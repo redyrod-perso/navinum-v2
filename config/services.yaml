@@ -5,6 +5,8 @@
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
     mercure.public_url: '%env(MERCURE_PUBLIC_URL)%'
+    # Médiathèque (#83) : fichiers servis sous /medias, hors du dépôt git
+    app.medias_dir: '%kernel.project_dir%/public/medias'
 
 services:
     # default configuration for services in *this* file
@@ -23,3 +25,7 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+when@test:
+    parameters:
+        app.medias_dir: '%kernel.project_dir%/var/test/medias'

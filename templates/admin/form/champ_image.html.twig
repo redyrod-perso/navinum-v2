@@ -1,0 +1,16 @@
+{% use 'bootstrap_5_layout.html.twig' %}
+
+{# Champ image (#83) : adresse + aperçu + sélection dans la médiathèque (script : admin/media/_selecteur.html.twig) #}
+{% block image_media_widget %}
+<div class="d-flex gap-3 align-items-start" data-selecteur-image>
+    <img data-apercu src="{{ value }}" alt="" class="border rounded bg-light flex-shrink-0" style="width: 96px; height: 96px; object-fit: contain" {{ value ? '' : 'hidden' }}>
+    <div class="flex-grow-1">
+        {%- set attr = attr|merge({ placeholder: attr.placeholder ?? '/medias/… ou adresse https://…' }) -%}
+        {{- block('form_widget_simple') -}}
+        <div class="d-flex flex-wrap gap-2 mt-2">
+            <button type="button" class="btn btn-outline-primary btn-sm" data-choisir><i class="bi bi-images"></i> Choisir dans la médiathèque</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-retirer {{ value ? '' : 'hidden' }}>Retirer</button>
+        </div>
+    </div>
+</div>
+{% endblock %}

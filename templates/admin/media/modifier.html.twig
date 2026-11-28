@@ -1,0 +1,44 @@
+{% extends 'admin/layout.html.twig' %}
+{% block title %}{{ media.titre }} · Médiathèque{% endblock %}
+{% block body %}
+<nav aria-label="Fil d'Ariane"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ path('admin_media_index') }}">Médiathèque</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ media.titre }}</li>
+</ol></nav>
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card"><div class="card-body text-center bg-light">
+            <img src="{{ media.adresse }}" alt="{{ media.texteAlternatif ?? '' }}" class="img-fluid" style="max-height: 60vh">
+        </div></div>
+        <dl class="row small mt-3 mb-0">
+            <dt class="col-4">Adresse</dt><dd class="col-8"><code class="user-select-all">{{ media.adresse }}</code></dd>
+            <dt class="col-4">Format</dt><dd class="col-8">{{ media.typeMime }}{% if media.largeur %} · {{ media.largeur }} × {{ media.hauteur }} px{% endif %} · {{ (media.taille / 1024)|round }} Ko</dd>
+            <dt class="col-4">Fichier envoyé</dt><dd class="col-8 text-break">{{ media.nomOriginal }}</dd>
+            <dt class="col-4">Ajoutée le</dt><dd class="col-8">{{ media.createdAt|date('d/m/Y H:i') }}</dd>
+        </dl>
+    </div>
+    <div class="col-lg-7">
+        <div class="card mb-3"><div class="card-body">
+            <form method="post">
+                <input type="hidden" name="_token" value="{{ csrf_token('media_' ~ media.id) }}">
+                {% include 'admin/media/_champs.html.twig' %}
+                <button class="btn btn-primary mt-3" type="submit"><i class="bi bi-check-lg"></i> Enregistrer</button>
+            </form>
+        </div></div>
+        <div class="card"><div class="card-body">
+            <h2 class="h6">Utilisée par</h2>
+            {% if utilisations is empty %}
+                <p class="text-secondary mb-3">Aucune médaille, aucun interactif ni aucune exposition.</p>
+            {% else %}
+                <ul class="mb-3">{% for u in utilisations %}<li>{{ u }}</li>{% endfor %}</ul>
+            {% endif %}
+            {% if is_granted('ROLE_ADMIN') %}
+            <form method="post" action="{{ path('admin_media_supprimer', { id: media.id }) }}" onsubmit="return confirm('Supprimer définitivement cette image ?')">
+                <input type="hidden" name="_token" value="{{ csrf_token('supprimer_media_' ~ media.id) }}">
+                <button class="btn btn-outline-danger btn-sm" type="submit" {{ utilisations is not empty ? 'disabled title="Image encore utilisée"' }}><i class="bi bi-trash"></i> Supprimer</button>
+            </form>
+            {% endif %}
+        </div></div>
+    </div>
+</div>
+{% endblock %}

@@ -28,7 +28,7 @@ class MedailleFormType extends AbstractType
                 'constraints' => [new NotBlank(), new Length(max: 255)],
             ])
             ->add('description', TextareaType::class, ['label' => 'Description', 'required' => false, 'attr' => ['rows' => 3]])
-            ->add('image', TextType::class, ['label' => 'Image (URL)', 'required' => false])
+            ->add('image', ImageMediaType::class, ['label' => 'Image'])
             ->add('medailleType', EntityType::class, [
                 'class' => MedailleType::class, 'choice_label' => 'libelle', 'label' => 'Type de médaille',
                 'required' => false, 'placeholder' => '— aucun —',
