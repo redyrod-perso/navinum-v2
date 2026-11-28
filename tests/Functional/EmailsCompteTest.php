@@ -59,6 +59,8 @@ class EmailsCompteTest extends WebTestCase
         $this->assertMatchesRegularExpression('#https?://[^/]+('.preg_quote($prefixe, '#').'[A-Za-z0-9_.-]+)#', (string) $email->getTextBody());
         preg_match('#https?://[^/]+('.preg_quote($prefixe, '#').'[A-Za-z0-9_.-]+)#', (string) $email->getTextBody(), $m);
         $this->assertStringContainsString($m[1], (string) $email->getHtmlBody());
+        // Habillage (#93) : logo et lien du site en adresses absolues (le gabarit peut être rendu par le worker)
+        $this->assertMatchesRegularExpression('#<img src="https?://[^/"]+/theme/logo-96\.png"#', (string) $email->getHtmlBody());
 
         return $m[1];
     }

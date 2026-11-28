@@ -1,11 +1,27 @@
+{# Habillage des e-mails (#93) : thème Navinum, variante claire « sable » (lisible dans toutes les messageries).
+   Styles en ligne et tableaux : seule mise en page fiable dans les clients de messagerie. Logo en PNG (SVG mal pris en charge). #}
 <!DOCTYPE html>
 <html lang="fr">
-<body style="margin:0;padding:24px;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;color:#1f2937">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center">
-        <table role="presentation" width="560" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:8px">
-            <tr><td style="padding:32px">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Navinum</title>
+</head>
+<body style="margin:0;padding:0;background:#f2e8cf;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#14213d;-webkit-text-size-adjust:100%">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f2e8cf"><tr><td align="center" style="padding:28px 12px">
+        <table role="presentation" width="560" cellspacing="0" cellpadding="0" style="width:100%;max-width:560px">
+            <tr><td style="padding:0 4px 18px">
+                <a href="{{ accueil }}" style="text-decoration:none;color:#14213d;font-weight:700;font-size:18px;letter-spacing:.02em">
+                    <img src="{{ logo }}" width="32" height="32" alt="" style="vertical-align:middle;border:0;margin-right:8px">Navinum
+                </a>
+            </td></tr>
+            <tr><td style="background:#ffffff;border-radius:16px;padding:32px 28px;border:1px solid #e2d3ad;font-size:16px;line-height:1.55;color:#2c3550">
                 {% block contenu %}{% endblock %}
-                <p style="margin-top:32px;font-size:12px;color:#6b7280">Vous recevez ce message parce qu'un compte Navinum a été créé ou utilisé avec cette adresse. Si ce n'est pas vous, ignorez-le : rien ne changera.</p>
+            </td></tr>
+            <tr><td style="padding:18px 4px 0;font-size:12px;line-height:1.5;color:#4a5878">
+                Vous recevez ce message parce qu'un compte Navinum a été créé ou utilisé avec cette adresse. Si ce n'est pas vous, ignorez-le : rien ne changera.<br>
+                <a href="{{ accueil }}" style="color:#b2472d">Navinum</a> — explorez le musée, jouez, gagnez des médailles.
             </td></tr>
         </table>
     </td></tr></table>
