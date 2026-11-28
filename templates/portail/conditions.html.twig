@@ -1,0 +1,12 @@
+{% extends 'portail/_layout.html.twig' %}
+{% block title %}Conditions d'utilisation · Navinum{% endblock %}
+{% block contenu %}
+<div class="portail-page portail-connexion-page">
+    <h1>Conditions d'utilisation</h1>
+    <div class="nv-carte">
+        <p>Le texte des conditions d'utilisation de ce service sera publié ici par le musée.</p>
+        <p class="nv-doux nv-petit">En attendant : vos points et vos médailles servent uniquement aux jeux du musée ; votre adresse e-mail n'est jamais affichée aux autres joueurs ; la newsletter n'est envoyée qu'avec votre accord, modifiable à tout moment dans « Mon profil ».</p>
+    </div>
+    <a class="nv-bouton nv-bouton--discret" href="{{ path('portail_accueil') }}">← Retour à l'accueil</a>
+</div>
+{% endblock %}

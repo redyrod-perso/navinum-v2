@@ -130,6 +130,28 @@ export class VisiteurAPI extends BaseResource {
     }
 
     /**
+     * Profil privé du visiteur connecté (#91) : pseudo, avatar, et pour un compte e-mail, prénom, nom, date de
+     * naissance, code postal, ville, consentement newsletter.
+     * @param {string} token
+     * @returns {Promise<ProfilVisiteur>}
+     * @throws {UnauthorizedError} code `NON_IDENTIFIE`
+     */
+    async profil(token) {
+        return this.client.get('/api/visiteur/moi/profil', { headers: { Authorization: `Bearer ${token}` } });
+    }
+
+    /**
+     * Modifie le profil : seuls les champs envoyés changent (chaîne vide = effacer).
+     * @param {string} token
+     * @param {Object} donnees
+     * @returns {Promise<ProfilVisiteur>} le profil à jour
+     * @throws {ValidationError} code `VALIDATION` ; {UnauthorizedError} `NON_IDENTIFIE`
+     */
+    async modifierProfil(token, donnees) {
+        return this.client.patch('/api/visiteur/moi/profil', donnees, { headers: { Authorization: `Bearer ${token}` } });
+    }
+
+    /**
      * Renvoie le lien de vérification de l'adresse du compte connecté (3 e-mails par 24 h au plus).
      * @param {string} token - Jeton visiteur d'un compte
      * @returns {Promise<{emailVerifie: boolean, envoye: boolean}>}

@@ -45,7 +45,7 @@
         <label class="nv-champ"><span>Mot de passe</span>
             <input class="nv-saisie" type="password" id="mot-de-passe" autocomplete="current-password">
             <small class="nv-aide">8 caractères au moins.</small></label>
-        <label class="nv-case"><input type="checkbox" id="newsletter"> J'accepte de recevoir la newsletter du musée</label>
+        <label class="nv-case"><input type="checkbox" id="conditions"> J'accepte les <a href="/conditions" target="_blank">conditions d'utilisation</a> (pour créer un compte)</label>
         <div class="nv-rangee">
             <button class="nv-bouton" id="connecter-compte">Se connecter</button>
             <button class="nv-bouton" id="creer-compte">Créer un compte</button>
@@ -113,8 +113,8 @@
         $('creer-compte').addEventListener('click', async () => {
             $('erreur').hidden = true;
             try {
-                // Consentement explicite : la case n'est jamais cochée par défaut
-                await api.auth.creerCompte({ ...compte(), newsletter: $('newsletter').checked });
+                // Conditions d'utilisation : case jamais cochée par défaut ; la newsletter se règle dans « Mon profil »
+                await api.auth.creerCompte({ ...compte(), conditions: $('conditions').checked });
             } catch (err) { afficherErreur(err); }
         });
         // Mot de passe oublié : Navinum envoie le lien et héberge la page du nouveau mot de passe.

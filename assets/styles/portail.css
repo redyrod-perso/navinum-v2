@@ -133,3 +133,18 @@ body.portail {
 .portail-connexion-page { display: grid; gap: var(--nv-esp-4); padding-top: var(--nv-esp-4); }
 .portail-connexion-page h1 { margin-bottom: 0; }
 .portail-connexion-page .h-carte { font-size: var(--nv-taille-titre-3); }
+
+/* ------------------------------------------------------------------ Mon profil (#91) */
+.portail-avatar img { width: 100%; height: 100%; border-radius: 50%; display: block; }
+.portail-fieldset { border: 1px solid var(--nv-bordure); }
+.portail-fieldset legend { float: left; width: 100%; padding: 0; margin-bottom: var(--nv-esp-3); }
+.portail-fieldset legend + * { clear: both; }
+.portail-avatars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--nv-esp-3); }
+.portail-avatar-choix { display: grid; place-items: center; cursor: pointer; }
+.portail-avatar-choix input { position: absolute; opacity: 0; pointer-events: none; }
+.portail-avatar-choix img { border-radius: 50%; outline: 3px solid transparent; outline-offset: 3px; transition: outline-color var(--nv-duree-rapide); }
+.portail-avatar-choix input:checked + img { outline-color: var(--nv-accent); }
+.portail-avatar-choix input:focus-visible + img { box-shadow: var(--nv-focus); }
+.portail-deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--nv-esp-3); }
+.portail-creation > summary { cursor: pointer; font-weight: var(--nv-graisse-forte); }
+.portail-creation[open] > summary { margin-bottom: var(--nv-esp-3); }

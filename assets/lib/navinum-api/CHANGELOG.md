@@ -7,6 +7,21 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.20.0] - 2026-11-28
+
+Inscription courte et « Mon profil » (#91).
+
+### Added
+- `api.auth.profil()` et `api.auth.modifierProfil(donnees)` (pseudo, avatar, prénom, nom, date de naissance, code
+  postal, ville, newsletter ; pseudo et avatar mis à jour sur l'appareil) ; `api.visiteurs.profil()`,
+  `modifierProfil()`.
+
+### Changed
+- `api.auth.creerCompte({ …, conditions: true })` : l'acceptation des conditions d'utilisation est **obligatoire**
+  (`conditionsAcceptees` envoyé au serveur) ; la newsletter se règle plutôt dans « Mon profil ».
+
+---
+
 ## [0.19.0] - 2026-11-28
 
 ### Added

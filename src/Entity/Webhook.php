@@ -20,6 +20,7 @@ class Webhook
         'medaille.obtenue' => 'Médaille obtenue',
         'partie.terminee' => 'Partie terminée',
         'visiteur.inscrit' => 'Visiteur inscrit (compte créé)',
+        'visiteur.modifie' => 'Profil du visiteur modifié (ex. consentement newsletter)',
     ];
 
     #[ORM\Column(length: 120)]

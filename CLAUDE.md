@@ -237,6 +237,11 @@ src/
   joueur avec « Se déconnecter ». Un interactif hors borne appelle `api.auth.exigerJoueur()` : joueur de l'appareil
   repris (tous modes, `api.auth.reprendre()`), sinon écran de connexion du portail puis retour ; le quiz ne demande
   plus de pseudo (sauf `modeBorne`, saisie sur place).
+  **Inscription courte et « Mon profil » (#91)** : création de compte = e-mail, mot de passe, pseudo, conditions
+  d'utilisation obligatoires (`conditionsAcceptees`, date dans `Visiteur.conditionsAccepteesAt`) ; `/profil` :
+  pseudo, avatar (galerie `/theme/avatars/*.svg`), et pour un compte prénom, nom, date de naissance, code postal,
+  ville, newsletter (`App\Service\ProfilVisiteur`, `GET|PATCH /api/visiteur/moi/profil`, webhook
+  `visiteur.modifie`). Écartés : genre, CSP, adresse postale, mobile ; langue en attente (#111).
   API utilisée par le portail via `api.portail` : `GET /api/portail/catalogue` (public, expositions en cours ou à venir → parcours → étapes, images
   absolues), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer : XP, `niveau` d'après `App\Portail\Niveaux`, médailles, état par

@@ -44,7 +44,7 @@ class EmailsCompteTest extends WebTestCase
 
     private function inscrire(): array
     {
-        $r = $this->post('/api/visiteur/inscription', ['email' => $this->email, 'motDePasse' => 'secret-123', 'pseudo' => 'Léa']);
+        $r = $this->post('/api/visiteur/inscription', ['conditionsAcceptees' => true, 'email' => $this->email, 'motDePasse' => 'secret-123', 'pseudo' => 'Léa']);
         $this->assertSame(201, $r['status']);
 
         return $r['body'];

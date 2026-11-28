@@ -38,10 +38,19 @@ export default class extends Controller {
     compte(event) {
         event.preventDefault();
         const donnees = new FormData(event.target);
-        const identifiants = { email: donnees.get('email'), motDePasse: donnees.get('motDePasse') };
-        this.essayer(() => (event.submitter?.value === 'creer'
-            ? api.auth.creerCompte(identifiants)
-            : api.auth.connecter({ mode: 'compte', ...identifiants })));
+        this.essayer(() => api.auth.connecter({ mode: 'compte', email: donnees.get('email'), motDePasse: donnees.get('motDePasse') }));
+    }
+
+    /** Inscription courte (#91) : e-mail, mot de passe, pseudo, conditions d'utilisation ; le reste dans « Mon profil ». */
+    creer(event) {
+        event.preventDefault();
+        const donnees = new FormData(event.target);
+        this.essayer(() => api.auth.creerCompte({
+            email: donnees.get('email'),
+            motDePasse: donnees.get('motDePasse'),
+            pseudo: donnees.get('pseudo') || undefined,
+            conditions: donnees.get('conditions') === 'on',
+        }));
     }
 
     /** Vers la page « Mot de passe oublié », avec l'adresse déjà saisie et la page où revenir. */

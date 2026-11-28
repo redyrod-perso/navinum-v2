@@ -8,6 +8,7 @@ use App\Service\CompteRefuse;
 use App\Service\CompteVisiteur;
 use App\Service\EmailsCompte;
 use App\Service\LienCompte;
+use App\Service\ProfilVisiteur;
 use App\Service\VisiteurToken;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -27,9 +28,10 @@ use Symfony\Component\Routing\Attribute\Route;
  * - POST /api/visiteur/renouveler  (Bearer)            → jeton prolongé de 30 min (12 h au plus)
  * - GET  /api/visiteur/moi         (Bearer)            → profil
  * - POST /api/visiteur/deconnexion (Bearer)            → révoque cet appareil
- * - POST /api/visiteur/inscription {email, motDePasse, pseudo?, newsletter?} (Bearer d'un invité facultatif : il
+ * - POST /api/visiteur/inscription {email, motDePasse, conditionsAcceptees: true, pseudo?, newsletter?} (Bearer d'un invité facultatif : il
  *                                  devient un compte, mêmes XP et médailles) → profil + jeton (+ appareil)
  * - POST /api/visiteur/connexion   {email, motDePasse}  → profil + jeton + appareil
+ * - GET|PATCH /api/visiteur/moi/profil (Bearer)       → profil privé du visiteur (#91), modification partielle
  *
  * E-mails de compte (#71, envoyés en arrière-plan ; liens vers les pages /compte/… de Navinum) :
  * - inscription, puis connexion d'un compte non vérifié : lien de vérification de l'adresse
@@ -55,6 +57,7 @@ final class VisiteurController extends AbstractController
         #[Autowire(service: 'limiter.inscription_visiteur')] private readonly RateLimiterFactory $inscriptionLimiter,
         private readonly EmailsCompte $emails,
         private readonly LienCompte $liens,
+        private readonly ProfilVisiteur $profils,
         #[Autowire(service: 'limiter.mot_de_passe_oublie_ip')] private readonly RateLimiterFactory $oublieIpLimiter,
         #[Autowire(service: 'limiter.mot_de_passe_oublie_email')] private readonly RateLimiterFactory $oublieEmailLimiter,
     ) {
@@ -79,6 +82,7 @@ final class VisiteurController extends AbstractController
                 isset($data['pseudo']) ? (string) $data['pseudo'] : null,
                 true === ($data['newsletter'] ?? false),
                 $invite,
+                true === ($data['conditionsAcceptees'] ?? false),
             );
         } catch (CompteRefuse $e) {
             return new JsonResponse(['error' => $e->getMessage(), 'code' => $e->codeMetier], 'EMAIL_DEJA_UTILISE' === $e->codeMetier ? 409 : 400);
@@ -123,6 +127,34 @@ final class VisiteurController extends AbstractController
         $this->em->flush();
 
         return $this->json(['visiteur' => self::profile($visiteur), ...$reponse, 'appareil' => $secret]);
+    }
+
+    /** Profil du visiteur connecté (#91) : lu par lui seul (« Mon profil »). */
+    #[Route('/moi/profil', name: 'profil', methods: ['GET'])]
+    public function profil(Request $request): JsonResponse
+    {
+        $visiteur = $this->tokens->fromRequest($request);
+
+        return null === $visiteur ? self::nonIdentifie('Connectez-vous pour voir votre profil.') : $this->json($this->profils->lire($visiteur));
+    }
+
+    /** Modification du profil (#91) : seuls les champs envoyés changent. */
+    #[Route('/moi/profil', name: 'profil_modifier', methods: ['PATCH'])]
+    public function modifierProfil(Request $request): JsonResponse
+    {
+        $visiteur = $this->tokens->fromRequest($request);
+        if (null === $visiteur) {
+            return self::nonIdentifie('Connectez-vous pour modifier votre profil.');
+        }
+        $data = json_decode($request->getContent(), true);
+        if (!\is_array($data)) {
+            return new JsonResponse(['error' => 'Corps JSON attendu.', 'code' => 'VALIDATION'], 400);
+        }
+        try {
+            return $this->json($this->profils->modifier($visiteur, $data));
+        } catch (CompteRefuse $e) {
+            return new JsonResponse(['error' => $e->getMessage(), 'code' => $e->codeMetier], 400);
+        }
     }
 
     #[Route('/email/renvoyer', name: 'email_renvoyer', methods: ['POST'])]

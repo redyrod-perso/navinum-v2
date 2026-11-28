@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Portail\Portail;
 use App\Portail\Retour;
+use App\Service\ProfilVisiteur;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -113,6 +114,20 @@ final class AccueilController extends AbstractController
             'email' => mb_substr((string) $request->query->get('email', ''), 0, 180),
             'retour' => Retour::nettoyer($request->query->get('retour')),
         ]);
+    }
+
+    /** « Mon profil » (#91) : rempli et enregistré dans le navigateur via @navinum/api (le joueur est sur l'appareil). */
+    #[Route('/profil', name: 'portail_profil', methods: ['GET'])]
+    public function profil(): Response
+    {
+        return $this->render('portail/profil.html.twig', ['index' => [], 'avatars' => ProfilVisiteur::AVATARS]);
+    }
+
+    /** Conditions d'utilisation (#91) ; leur contenu, modifiable dans l'admin, arrive avec #92. */
+    #[Route('/conditions', name: 'portail_conditions', methods: ['GET'])]
+    public function conditions(): Response
+    {
+        return $this->render('portail/conditions.html.twig', ['index' => []]);
     }
 
     /**
