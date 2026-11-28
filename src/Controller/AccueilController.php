@@ -82,6 +82,16 @@ final class AccueilController extends AbstractController
     }
 
     /**
+     * Écran de connexion du portail (#89) : invité, compte, fournisseurs OAuth. Les interactifs ouverts sans joueur y
+     * envoient le visiteur (`?retour=` : la page où revenir, sur le même site uniquement, vérifié dans le navigateur).
+     */
+    #[Route('/connexion', name: 'portail_connexion', methods: ['GET'])]
+    public function connexion(): Response
+    {
+        return $this->render('portail/connexion.html.twig', ['index' => []]);
+    }
+
+    /**
      * Index des étapes pour les contrôleurs (titre, exposition, image) : le bouton « Reprendre » et la fiche d'une
      * étape en ont besoin sans nouvel appel.
      *

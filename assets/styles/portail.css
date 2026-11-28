@@ -124,3 +124,12 @@ body.portail {
     .portail-ile, .portail-lecture, .portail-etape--dispo, .portail-etape--en_cours { animation: none; }
     @view-transition { navigation: none; }
 }
+
+/* ------------------------------------------------------------------ Menu du joueur, écran de connexion (#89) */
+.portail-menu { position: relative; }
+.portail-menu > summary { list-style: none; cursor: pointer; }
+.portail-menu > summary::-webkit-details-marker { display: none; }
+.portail-menu-contenu { position: absolute; right: 0; top: calc(100% + var(--nv-esp-2)); width: 220px; padding: var(--nv-esp-3); box-shadow: var(--nv-ombre); z-index: 20; }
+.portail-connexion-page { display: grid; gap: var(--nv-esp-4); padding-top: var(--nv-esp-4); }
+.portail-connexion-page h1 { margin-bottom: 0; }
+.portail-connexion-page .h-carte { font-size: var(--nv-taille-titre-3); }

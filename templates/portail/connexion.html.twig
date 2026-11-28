@@ -1,0 +1,33 @@
+{% extends 'portail/_layout.html.twig' %}
+{% block title %}Se connecter · Navinum{% endblock %}
+{% block contenu %}
+<div class="portail-page portail-connexion-page" data-controller="portail--connexion">
+    <h1>Qui joue&#160;?</h1>
+    <p class="nv-doux">Vos points et vos médailles seront à votre nom.</p>
+
+    <div class="nv-alerte nv-alerte--erreur" data-portail--connexion-target="erreur" role="alert" hidden></div>
+    <div class="nv-alerte" data-portail--connexion-target="info" role="status" hidden></div>
+
+    <form class="nv-carte" data-action="portail--connexion#invite">
+        <h2 class="h-carte">Jouer avec un pseudo</h2>
+        <label class="nv-champ"><span>Pseudo</span>
+            <input class="nv-saisie" name="pseudo" maxlength="40" minlength="2" required autocomplete="nickname" placeholder="2 à 40 caractères"></label>
+        <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Jouer</button>
+        <p class="nv-doux nv-petit">Sans compte : votre progression reste sur cet appareil.</p>
+    </form>
+
+    <form class="nv-carte" data-action="portail--connexion#compte">
+        <h2 class="h-carte">Avec un compte</h2>
+        <label class="nv-champ"><span>Adresse e-mail</span>
+            <input class="nv-saisie" type="email" name="email" required autocomplete="email" placeholder="lea@exemple.fr"></label>
+        <label class="nv-champ"><span>Mot de passe</span>
+            <input class="nv-saisie" type="password" name="motDePasse" required minlength="8" autocomplete="current-password"></label>
+        <div class="nv-rangee">
+            <button class="nv-bouton nv-bouton--principal" type="submit" name="action" value="connecter">Se connecter</button>
+            <button class="nv-bouton" type="submit" name="action" value="creer">Créer un compte</button>
+        </div>
+        <button class="nv-bouton nv-bouton--discret" type="button" data-action="portail--connexion#oublie">Mot de passe oublié&#160;?</button>
+        <div class="nv-pile" data-portail--connexion-target="fournisseurs"></div>
+    </form>
+</div>
+{% endblock %}

@@ -4,7 +4,7 @@
         <div class="nv-carte portail-invite">
             <p class="portail-invite-titre">Gardez vos découvertes</p>
             <p class="nv-doux nv-petit">Avec un compte, vos points et vos médailles vous suivent d'une visite à l'autre.</p>
-            <a class="nv-bouton nv-bouton--principal nv-bouton--large" href="/exemples/identification/index.html">Créer un compte</a>
+            <a class="nv-bouton nv-bouton--principal nv-bouton--large" href="{{ path('portail_connexion', { retour: app.request.requestUri }) }}">Se connecter ou créer un compte</a>
         </div>
     </div>
     <div data-portail--joueur-target="recapJoueur" hidden>

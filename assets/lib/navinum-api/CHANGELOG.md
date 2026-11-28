@@ -7,6 +7,19 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.18.0] - 2026-11-28
+
+Connexion par le portail (#89).
+
+### Added
+- `api.auth.reprendre()` : reprend le joueur conservé sur l'appareil quel que soit son mode (invité, compte, OAuth),
+  par sa session ou son secret d'appareil, et rattache la partie lancée ; null sans joueur (appareil révoqué : oublié).
+- `api.auth.exigerJoueur({ retour })` : joueur obligatoire ; sans joueur, envoie vers l'écran de connexion du portail
+  (`/connexion?retour=…`), qui ramène ensuite à l'interactif. À ne pas utiliser sur une borne.
+- `api.auth.urlConnexion(retour)`.
+
+---
+
 ## [0.17.0] - 2026-11-28
 
 Portail visiteur (#88, partie API).

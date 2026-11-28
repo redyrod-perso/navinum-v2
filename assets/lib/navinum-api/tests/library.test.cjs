@@ -947,3 +947,45 @@ test('portail : catalogue, lancement avec le joueur connecté, progression', asy
     assert.equal(p.niveau.numero, 3);
     assert.equal(fetch.calls.find((c) => c.path === '/api/visiteur/moi/progression').headers.Authorization, 'Bearer nvv2.lea');
 });
+
+// --- #89 : joueur exigé par un interactif, reprise quel que soit le mode --------------------------
+
+test('auth : reprendre le joueur de l’appareil (tous modes) et exiger un joueur', async () => {
+    const dans30 = () => new Date(Date.now() + 1800e3).toISOString();
+    let revoque = false;
+    const api = makeApi({
+        'POST /api/visiteur/reprendre': (call) => (revoque
+            ? { status: 401, body: { error: 'Appareil révoqué', code: 'NON_IDENTIFIE' } }
+            : { status: 200, body: { visiteur: { id: 'v1', pseudo: call.body.pseudo, anonyme: false }, token: 'nvv2.repris', expiresAt: dans30() } }),
+    }, { baseURL: 'https://musee.test/' });
+
+    assert.equal(await api.auth.reprendre(), null, 'personne sur l’appareil');
+
+    // Compte connecté par OAuth, session encore valide : repris tel quel, sans appel
+    api.client.config.storage.setItem('navinum.visiteur', JSON.stringify({ id: 'v1', pseudo: 'Léa', anonyme: false, token: 'nvv2.lea', expiresAt: dans30(), appareil: 'nva1.x', mode: 'oauth' }));
+    const lea = await api.auth.reprendre();
+    assert.equal(lea.token, 'nvv2.lea');
+    assert.equal(lea.mode, 'oauth');
+    assert.equal(api.auth.joueur().pseudo, 'Léa');
+
+    // Session expirée : reprise par le secret d'appareil
+    api.client.config.storage.setItem('navinum.visiteur', JSON.stringify({ id: 'v1', pseudo: 'Léa', token: 'nvv2.vieux', expiresAt: new Date(Date.now() - 60e3).toISOString(), appareil: 'nva1.x', mode: 'compte' }));
+    assert.equal((await api.auth.reprendre()).token, 'nvv2.repris');
+
+    // Appareil révoqué (déconnecté ailleurs) : plus de joueur, rien ne reste
+    revoque = true;
+    api.client.config.storage.setItem('navinum.visiteur', JSON.stringify({ id: 'v1', pseudo: 'Léa', token: 'nvv2.vieux', expiresAt: new Date(Date.now() - 60e3).toISOString(), appareil: 'nva1.x', mode: 'compte' }));
+    assert.equal(await api.auth.reprendre(), null);
+    assert.equal(api.client.config.storage.getItem('navinum.visiteur'), null);
+
+    // Sans joueur : direction l'écran de connexion du portail, avec retour à la page de l'interactif
+    const visites = [];
+    global.window = { location: { href: 'https://musee.test/quiz/index.html?nv=abc', assign: (u) => visites.push(u) } };
+    try {
+        api.auth.exigerJoueur();
+        await new Promise((r) => setTimeout(r, 0));
+        assert.deepEqual(visites, ['https://musee.test/connexion?retour=' + encodeURIComponent('https://musee.test/quiz/index.html?nv=abc')]);
+    } finally {
+        delete global.window;
+    }
+});
