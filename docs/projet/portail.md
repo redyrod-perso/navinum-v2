@@ -21,7 +21,9 @@
   **RGPD (#92)** : pages légales `/conditions`, `/confidentialite` (Markdown rédigé dans Admin › Réglages › Pages
   légales, HTML échappé) ; « Mon profil » › Mes données : export JSON (`GET /api/visiteur/moi/export`) et
   suppression (`DELETE /api/visiteur/moi {confirmation: "SUPPRIMER"}`) = **anonymisation** (`DonneesPersonnelles`,
-  webhook `visiteur.supprime`) ; `bin/console app:rgpd:purger` (à planifier chaque jour : invités inactifs depuis
+  webhook `visiteur.supprime`) ; `bin/console app:rgpd:purger` (planifiée chaque nuit à 3 h 15, heure de Paris,
+  par **Symfony Scheduler** : `src/Schedule.php`, exécutée par le conteneur `worker` qui consomme `scheduler_default` ;
+  `debug:scheduler` montre la prochaine exécution. Invités inactifs depuis
   `RGPD_INVITES_JOURS`, journaux d'envoi plus vieux que `RGPD_JOURNAUX_JOURS`).
   **QR codes (#94)** : adresse permanente d'une étape `/etapes/{id}` (crée le lancement au scan, joueur repris),
   QR code SVG/PNG par étape et planche imprimable par parcours dans l'admin (`App\Portail\QrCodes`,
