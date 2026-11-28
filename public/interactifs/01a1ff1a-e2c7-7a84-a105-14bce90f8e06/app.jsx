@@ -53,7 +53,7 @@ function BandeauErreur({ info, onClose, onRetry }) {
 }
 
 // Manifeste de l'interactif : son configSchema porte les valeurs par défaut
-const MANIFEST_URL = '/quiz/navinum.json';
+const MANIFEST_URL = new URL('navinum.json', document.baseURI).href; // à côté de la page, où que soit l'interactif
 
 // Jeton de lancement Navinum (?nv=) - null en mode autonome / développement
 const LAUNCH_TOKEN = NavinumAPI.getLaunchToken();

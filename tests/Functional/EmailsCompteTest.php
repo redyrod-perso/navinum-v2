@@ -165,13 +165,13 @@ class EmailsCompteTest extends WebTestCase
     public function testRetourVersLInteractifApresLeNouveauMotDePasse(): void
     {
         $this->inscrire();
-        $this->post('/api/visiteur/mot-de-passe/oublie', ['email' => $this->email, 'retour' => '/quiz/index.html?nv=abc']);
+        $this->post('/api/visiteur/mot-de-passe/oublie', ['email' => $this->email, 'retour' => '/interactifs/demo/index.html?nv=abc']);
         $email = $this->getMailerMessage();
-        $this->assertMatchesRegularExpression('#/compte/mot-de-passe/[^?\s]+\?retour=/quiz/index\.html\?nv%3Dabc\s#', (string) $email->getTextBody());
+        $this->assertMatchesRegularExpression('#/compte/mot-de-passe/[^?\s]+\?retour=/interactifs/demo/index\.html\?nv%3Dabc\s#', (string) $email->getTextBody());
         preg_match('#https?://[^/]+(/compte/mot-de-passe/\S+)#', (string) $email->getTextBody(), $m);
 
         $crawler = $this->client->request('POST', $m[1], ['motDePasse' => 'nouveau-456', 'confirmation' => 'nouveau-456']);
-        $this->assertSame('/connexion?retour=/quiz/index.html?nv%3Dabc', $crawler->selectLink('Se connecter')->attr('href'));
+        $this->assertSame('/connexion?retour=/interactifs/demo/index.html?nv%3Dabc', $crawler->selectLink('Se connecter')->attr('href'));
 
         // Adresse extérieure : ignorée (pas de redirection ouverte)
         $this->post('/api/visiteur/mot-de-passe/oublie', ['email' => $this->email, 'retour' => 'https://exemple.test/piege']);
@@ -179,7 +179,7 @@ class EmailsCompteTest extends WebTestCase
         foreach (['https://exemple.test/piege', '//exemple.test/piege', 'javascript:alert(1)', '/\\exemple.test', '', null, ['/'], str_repeat('/a', 300)] as $piege) {
             $this->assertNull(Retour::nettoyer($piege));
         }
-        $this->assertSame('/quiz/index.html?nv=abc', Retour::nettoyer('/quiz/index.html?nv=abc'));
+        $this->assertSame('/interactifs/demo/index.html?nv=abc', Retour::nettoyer('/interactifs/demo/index.html?nv=abc'));
     }
 
     public function testReinitialisationParLApiEtLienExpire(): void

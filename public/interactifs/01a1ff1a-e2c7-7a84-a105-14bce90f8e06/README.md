@@ -24,7 +24,7 @@ Le backend ne gère **que les sessions**, toute la logique du quiz est côté cl
 
 ### Frontend (React)
 
-**Fichier principal** : `public/quiz/app.jsx`
+**Fichier principal** : `public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/app.jsx`
 - Chargement de la configuration (jeton Navinum `?nv=` ou valeurs par défaut du manifeste)
 - Compte à rebours par question, nombre de questions et de joueurs configurables
 - Gestion du jeu (questions, réponses, scores)
@@ -34,7 +34,7 @@ Le backend ne gère **que les sessions**, toute la logique du quiz est côté cl
 ### Manifeste et configuration
 
 ```
-public/quiz/
+public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/
 ├── navinum.json            # Manifeste : libellé, version, événements, configSchema (avec thèmes par défaut)
 ├── app.jsx                 # Application React
 ├── index.html              # Point d'entrée
@@ -52,10 +52,10 @@ Le quiz déclare ses paramètres dans `navinum.json` (`configSchema`, JSON Schem
 
 **Source de la configuration au démarrage :**
 
-- **Lancé par Navinum** (`/quiz/index.html?nv=<token>`) : `api.launch()` récupère `ctx.config`
+- **Lancé par Navinum** (`/interactifs/<id>/index.html?nv=<token>`) : `api.launch()` récupère `ctx.config`
   (configuration du parcours, fusionnée côté serveur sur les défauts), fusionnée à nouveau
   sur les défauts du manifeste par sécurité. Le pseudo du visiteur est pré-rempli s'il est connu.
-- **Mode autonome / dev** (sans `?nv=`) : le quiz charge `/quiz/navinum.json` et utilise les
+- **Mode autonome / dev** (sans `?nv=`) : le quiz charge `navinum.json` (à côté de la page) et utilise les
   valeurs `default` du `configSchema`.
 - **Mise à jour en direct** (avec `?nv=` et `ctx.mercure` non null) : le quiz s'abonne via
   `ctx.onConfigChange()`. Une configuration enregistrée dans l'admin est nettoyée, fusionnée sur
@@ -92,7 +92,7 @@ frankenphp php-server --listen :8002 --root ./public
 
 ### Accéder au quiz
 
-Ouvrir plusieurs onglets/navigateurs sur : `http://localhost:8002/quiz/`
+Ouvrir plusieurs onglets/navigateurs sur : `http://localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/index.html`
 
 ## 📋 API Endpoints
 
@@ -264,7 +264,7 @@ Les thèmes et questions font partie de la configuration (`themes`) :
 
 - **Pour un parcours** : modifier la configuration de l'interactif dans l'administration du parcours.
 - **Par défaut (tous les parcours et mode autonome)** : ajouter le thème dans
-  `configSchema.properties.themes.default` de `public/quiz/navinum.json`.
+  `configSchema.properties.themes.default` de `public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json`.
 
 ## 🧹 Commandes utiles
 
@@ -324,7 +324,7 @@ mkdir -p var/cache/sessions
 
 ### Aucun thème / configuration introuvable
 
-1. Vérifier que `/quiz/navinum.json` est accessible et valide (`python3 -m json.tool public/quiz/navinum.json`)
+1. Vérifier que `navinum.json` (à côté de la page) est accessible et valide (`python3 -m json.tool public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json`)
 2. Avec `?nv=` : « Ce lien a expiré » = jeton expiré (410), « Lien de lancement invalide » = jeton inconnu (404)
 3. Un thème sans question valide (4 réponses, `correcte` entre 0 et 3) est ignoré
 

@@ -15,6 +15,7 @@ use Doctrine\DBAL\Types\Types;
 use App\Service\ConfigSchema;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Ignore;
+use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: InteractifRepository::class)]
 #[ORM\HasLifecycleCallbacks]
@@ -113,8 +114,20 @@ class Interactif
     #[ORM\Column(length: 128, nullable: true)]
     private ?string $url_scheme = null;
 
+    /** Adresse de lancement d'un interactif externe (emplacement `externe`). */
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $url_fichier_interactif = null;
+
+    /**
+     * Où vit l'interactif (#116) : `navinum` = hébergé dans `public/interactifs/<id>/`, `externe` = à l'adresse
+     * `url_fichier_interactif`.
+     */
+    #[ORM\Column(length: 10, options: ['default' => self::EMPLACEMENT_EXTERNE])]
+    private string $emplacement = self::EMPLACEMENT_EXTERNE;
+
+    /** Page d'entrée d'un interactif hébergé, relative à son dossier (défaut `index.html`). */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $point_entree = null;
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $url_pierre_de_rosette = null;
@@ -164,9 +177,21 @@ class Interactif
     #[ORM\Column(type: 'boolean', options: ['default' => 1])]
     private bool $is_tosync = true;
 
-    public function __construct()
+    public const EMPLACEMENT_NAVINUM = 'navinum';
+    public const EMPLACEMENT_EXTERNE = 'externe';
+    /** Dossier public des interactifs hébergés par Navinum. */
+    public const DOSSIER_HEBERGES = '/interactifs';
+
+    /**
+     * @param Uuid|null $id identifiant imposé (manifeste `id`) : le même dans tous les environnements, il nomme le
+     *                      dossier d'un interactif hébergé
+     */
+    public function __construct(?Uuid $id = null)
     {
         $this->initializeEntity();
+        if (null !== $id) {
+            $this->id = $id;
+        }
         $this->parcoursInteractifs = new ArrayCollection();
     }
 
@@ -559,6 +584,66 @@ class Interactif
         $this->url_fichier_interactif = $url_fichier_interactif;
 
         return $this;
+    }
+
+    public function getEmplacement(): string
+    {
+        return $this->emplacement;
+    }
+
+    public function setEmplacement(string $emplacement): static
+    {
+        if (!\in_array($emplacement, [self::EMPLACEMENT_NAVINUM, self::EMPLACEMENT_EXTERNE], true)) {
+            throw new \InvalidArgumentException(\sprintf('Emplacement inconnu : « %s ».', $emplacement));
+        }
+        $this->emplacement = $emplacement;
+
+        return $this;
+    }
+
+    public function isHeberge(): bool
+    {
+        return self::EMPLACEMENT_NAVINUM === $this->emplacement;
+    }
+
+    public function getPointEntree(): ?string
+    {
+        return $this->point_entree;
+    }
+
+    public function setPointEntree(?string $point_entree): static
+    {
+        $point_entree = null === $point_entree ? null : ltrim(trim($point_entree), '/');
+        $this->point_entree = '' === $point_entree ? null : $point_entree;
+
+        return $this;
+    }
+
+    /** Un point d'entrée reste dans le dossier de l'interactif : chemin relatif, sans `..` ni adresse. */
+    public static function pointEntreeValide(?string $point_entree): bool
+    {
+        return null === $point_entree || 1 === preg_match('#^[A-Za-z0-9._/-]+(\?[^\s]*)?$#', $point_entree)
+            && !str_contains($point_entree, '..') && !str_contains($point_entree, '//');
+    }
+
+    /** Dossier public d'un interactif hébergé : `/interactifs/<id>/`. */
+    public function getDossier(): string
+    {
+        return self::DOSSIER_HEBERGES.'/'.$this->getId()->toRfc4122().'/';
+    }
+
+    /**
+     * Adresse à ouvrir (sans jeton) : la page d'entrée du dossier pour un interactif hébergé, l'adresse saisie pour
+     * un interactif externe. Null si l'interactif n'est pas lançable.
+     */
+    public function getAdresseLancement(): ?string
+    {
+        if ($this->isHeberge()) {
+            return $this->getDossier().($this->point_entree ?? 'index.html');
+        }
+        $url = trim((string) $this->url_fichier_interactif);
+
+        return '' === $url ? null : $url;
     }
 
     public function getUrlPierreDeRosette(): ?string

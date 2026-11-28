@@ -9,11 +9,15 @@
   "editeur": "Navinum",
   "description": "…",
   "source_type": "html5",
-  "url": "/quiz/index.html",
+  "id": "01a1ff1a-e2c7-7a84-a105-14bce90f8e06",
+  "pointEntree": "index.html",
   "events": [{ "type": "quiz.completed", "description": "Payload : { score, total, … }" }],
   "configSchema": { "type": "object", "properties": { "tempsParQuestion": { "type": "integer", "default": 20 } } }
 }
 ```
+`id` : UUID de l'interactif, le même partout ; interactif hébergé dans `public/interactifs/<id>/<pointEntree>`
+(défaut `index.html`). Interactif externe : `"url": "https://…"` à la place de `pointEntree` (#116).
+
 Import : admin → Interactifs → « Importer un manifeste », ou `bin/console app:interactif:import chemin/navinum.json`.
 
 ## 2. Lancement

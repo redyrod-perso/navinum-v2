@@ -94,10 +94,30 @@ class InteractifType extends AbstractType
                 'widget' => 'single_text',
                 'required' => false,
             ])
-            ->add('url_fichier_interactif', TextType::class, [
-                'label' => 'URL de lancement',
+            ->add('emplacement', ChoiceType::class, [
+                'label' => 'Emplacement',
+                'expanded' => true,
+                'choices' => [
+                    'Hébergé par Navinum (dossier public/interactifs/<identifiant>/)' => Interactif::EMPLACEMENT_NAVINUM,
+                    'Adresse externe' => Interactif::EMPLACEMENT_EXTERNE,
+                ],
+                'help' => 'Sert à construire le lien de lancement (?nv=…).',
+            ])
+            ->add('point_entree', TextType::class, [
+                'label' => 'Page d\'entrée (hébergé)',
                 'required' => false,
-                'help' => 'URL ouverte avec le jeton ?nv=… (ex. /quiz/index.html ou https://jeu.exemple.org/).',
+                'attr' => ['placeholder' => 'index.html'],
+                'help' => 'Relative au dossier de l\'interactif ; index.html par défaut.',
+                'constraints' => [new Callback(static function (?string $value, ExecutionContextInterface $context): void {
+                    if (!Interactif::pointEntreeValide(null === $value ? null : ltrim(trim($value), '/'))) {
+                        $context->addViolation('Chemin relatif au dossier de l\'interactif, sans « .. » ni adresse complète.');
+                    }
+                })],
+            ])
+            ->add('url_fichier_interactif', TextType::class, [
+                'label' => 'Adresse externe',
+                'required' => false,
+                'help' => 'Adresse ouverte avec le jeton ?nv=… quand l\'interactif n\'est pas hébergé par Navinum (ex. https://jeu.exemple.org/).',
             ])
             ->add('variable', TextareaType::class, [
                 'label' => 'Configuration (JSON Schema)',

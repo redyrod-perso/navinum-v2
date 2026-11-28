@@ -14,8 +14,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * Enregistre ou met à jour un interactif depuis son manifeste.
  *
- *   bin/console app:interactif:import public/quiz/navinum.json
- *   bin/console app:interactif:import public/quiz/navinum.json --dry-run   # rapport seul, rien n'est enregistré
+ *   bin/console app:interactif:import public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json
+ *   bin/console app:interactif:import public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json --dry-run   # rapport seul, rien n'est enregistré
  *
  * Les règles de gamification déjà réglées dans l'admin ne sont jamais modifiées : seules les règles absentes
  * de l'interactif sont ajoutées (voir ManifestImporter).

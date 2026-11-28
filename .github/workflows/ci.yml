@@ -109,13 +109,23 @@ jobs:
             exit 1
           fi
 
-      - name: Syntaxe du quiz (JSX) et manifestes JSON
+      - name: Interactifs hébergés (public/interactifs/<id>) - syntaxe JSX et manifestes
         run: |
           node -e "
-            const fs = require('fs');
-            require('@babel/parser').parse(fs.readFileSync('../../../public/quiz/app.jsx', 'utf8'), { sourceType: 'script', plugins: ['jsx'] });
-            for (const f of ['../../../public/quiz/navinum.json']) JSON.parse(fs.readFileSync(f, 'utf8'));
-            console.log('Quiz et manifeste valides');
+            const fs = require('fs'), path = require('path');
+            const racine = '../../../public/interactifs';
+            const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+            for (const dossier of fs.readdirSync(racine)) {
+              const d = path.join(racine, dossier);
+              if (!uuid.test(dossier)) throw new Error(d + ' : le dossier doit porter l\\'identifiant (UUID) de l\\'interactif');
+              const m = JSON.parse(fs.readFileSync(path.join(d, 'navinum.json'), 'utf8'));
+              if (m.id !== dossier) throw new Error(d + '/navinum.json : id (' + m.id + ') différent du nom du dossier');
+              if (!fs.existsSync(path.join(d, (m.pointEntree || 'index.html').split('?')[0]))) throw new Error(d + ' : page d\\'entrée absente');
+              for (const f of fs.readdirSync(d).filter((f) => f.endsWith('.jsx'))) {
+                require('@babel/parser').parse(fs.readFileSync(path.join(d, f), 'utf8'), { sourceType: 'script', plugins: ['jsx'] });
+              }
+              console.log(dossier + ' : ' + m.libelle + ' valide');
+            }
           "
 
       - name: Les interactifs passent uniquement par la librairie (pas de fetch/EventSource/localStorage directs)

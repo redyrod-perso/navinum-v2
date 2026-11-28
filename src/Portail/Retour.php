@@ -4,7 +4,7 @@ namespace App\Portail;
 
 /**
  * Adresse de retour après une connexion ou un nouveau mot de passe (#89, #90) : seulement un chemin de ce site
- * (`/quiz/index.html?nv=…`), jamais une adresse extérieure (pas de redirection ouverte).
+ * (`/interactifs/<id>/index.html?nv=…`), jamais une adresse extérieure (pas de redirection ouverte).
  */
 final class Retour
 {

@@ -84,7 +84,7 @@ final class Portail
                         'categorie' => $pi->getInteractif()->getCategorie(),
                         'image' => $this->adresses->absolue($pi->getInteractif()->getLogo()),
                     ],
-                    'lancable' => '' !== trim((string) $pi->getInteractif()->getUrlFichierInteractif()),
+                    'lancable' => null !== $pi->getInteractif()->getAdresseLancement(),
                 ], $etapes),
             ];
         }, $parcours);

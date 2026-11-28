@@ -44,13 +44,13 @@ class OAuthTest extends WebTestCase
     /** Parcours complet : démarrer → (fournisseur) → retour → échange. Rend la session obtenue. */
     private function connexion(string $nom = 'google', ?string $invite = null): array
     {
-        $depart = $this->json('POST', "/api/visiteur/oauth/$nom/demarrer", ['retour' => '/quiz/index.html?nv=abc'], $invite);
+        $depart = $this->json('POST', "/api/visiteur/oauth/$nom/demarrer", ['retour' => '/interactifs/demo/index.html?nv=abc'], $invite);
         $this->assertSame(200, $depart['status']);
         parse_str((string) parse_url($depart['body']['url'], \PHP_URL_QUERY), $query);
 
         $this->client->request('GET', "/api/visiteur/oauth/$nom/retour", ['code' => 'code-du-fournisseur', 'state' => $query['state']]);
         $location = (string) $this->client->getResponse()->headers->get('Location');
-        $this->assertStringStartsWith('http://localhost/quiz/index.html?nv=abc#navinum-oauth=', $location, 'retour sur la page d\'origine, lancement conservé');
+        $this->assertStringStartsWith('http://localhost/interactifs/demo/index.html?nv=abc#navinum-oauth=', $location, 'retour sur la page d\'origine, lancement conservé');
 
         $code = substr($location, strpos($location, '=', strpos($location, '#')) + 1);
         $echange = $this->json('POST', '/api/visiteur/oauth/echange', ['code' => $code]);
