@@ -228,7 +228,7 @@ export class Auth {
      * @throws {NavinumAPIError} `VALIDATION`, `TROP_DE_TENTATIVES`
      *
      * @example
-     * const { message } = await api.auth.motDePasseOublie(champEmail.value, { retour: '/quiz/index.html' });
+     * const { message } = await api.auth.motDePasseOublie(champEmail.value, { retour: location.pathname + location.search });
      * zoneInfo.textContent = message; // « Si un compte existe avec cette adresse, un e-mail vient de lui être envoyé. »
      */
     async motDePasseOublie(email, { retour } = {}) {
