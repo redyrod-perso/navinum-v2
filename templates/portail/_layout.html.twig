@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#14213d">
+    <title>{% block title %}Navinum{% endblock %}</title>
+    <meta name="description" content="{% block description %}Explorez les expositions du musée, jouez et gagnez des médailles.{% endblock %}">
+    <link rel="icon" href="/theme/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/theme/navinum.css">
+    <link rel="stylesheet" href="{{ asset('styles/portail.css') }}">
+    {# Librairie @navinum/api (globale NavinumAPI), utilisée par les contrôleurs Stimulus pour tout ce qui touche au joueur #}
+    <script src="/build/navinum-api.js"></script>
+    {{ importmap('portail') }}
+</head>
+<body class="nv portail" data-controller="portail--joueur">
+    <header class="portail-entete">
+        <a class="nv-marque" href="{{ path('portail_accueil') }}"><img src="/theme/logo.svg" alt=""> Navinum</a>
+        <div class="nv-rangee">
+            <span class="nv-badge nv-badge--xp" data-portail--joueur-target="xp" hidden></span>
+            <span class="portail-avatar" data-portail--joueur-target="avatar" aria-hidden="true" hidden></span>
+            <a class="nv-bouton nv-bouton--discret portail-connexion" href="/exemples/identification/index.html" data-portail--joueur-target="connexion">Se connecter</a>
+        </div>
+    </header>
+    <main>{% block contenu %}{% endblock %}</main>
+    {# Étapes connues de la page (titre, exposition…), pour « Reprendre » et la fiche d'une étape #}
+    <script type="application/json" id="portail-etapes">{{ index|json_encode|raw }}</script>
+</body>
+</html>

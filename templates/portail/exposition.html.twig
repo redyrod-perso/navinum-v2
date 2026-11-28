@@ -1,0 +1,45 @@
+{% extends 'portail/_layout.html.twig' %}
+{% block title %}{{ expo.libelle }} · Navinum{% endblock %}
+{% block description %}{{ expo.synopsis ?? expo.libelle }}{% endblock %}
+{% block contenu %}
+<div class="portail-expo">
+    <div class="portail-bandeau" style="view-transition-name: expo-{{ expo.id }}">
+        {% if expo.image %}<img src="{{ expo.image }}" alt="">{% endif %}
+    </div>
+    <div class="portail-page">
+        <a class="nv-bouton portail-retour" href="{{ path('portail_accueil') }}">← Carte du musée</a>
+        <h1 class="portail-expo-titre">{{ expo.libelle }}</h1>
+        {% if expo.synopsis %}<p class="portail-expo-synopsis">{{ expo.synopsis }}</p>{% endif %}
+
+        {% if expo.parcours is empty %}
+            <div class="nv-carte"><p>Les parcours de cette exposition arrivent bientôt.</p></div>
+        {% else %}
+        <div class="portail-chemin" style="height: {{ hauteur }}px" data-controller="portail--etapes">
+            <svg class="portail-trace" viewBox="0 0 {{ largeur }} {{ hauteur }}" preserveAspectRatio="none" aria-hidden="true">
+                <polyline points="{{ trace }}" />
+            </svg>
+            {% for l in libelles %}
+                <p class="portail-parcours-libelle" style="top: {{ l.y }}px">{{ l.texte }}</p>
+            {% endfor %}
+            {% for parcours in expo.parcours %}{% for etape in parcours.etapes %}
+                <button type="button" class="portail-etape portail-etape--{{ etape.lancable ? 'dispo' : 'verrou' }}"
+                        style="left: {{ etape.x / largeur * 100 }}%; top: {{ etape.y }}px"
+                        data-portail--etapes-target="etape" data-etape-id="{{ etape.id }}"
+                        data-action="portail--etapes#choisir" aria-label="{{ etape.titre }}">
+                    <span aria-hidden="true">{{ etape.lancable ? '▶' : '?' }}</span>
+                </button>
+                <span class="portail-etape-libelle" style="left: {{ etape.x / largeur * 100 }}%; top: {{ etape.y + 34 }}px">{{ etape.titre }}</span>
+            {% endfor %}{% endfor %}
+
+            <div class="nv-carte portail-fiche" data-portail--etapes-target="fiche" role="region" aria-live="polite" hidden>
+                <p class="portail-surtitre" data-portail--etapes-target="ficheParcours"></p>
+                <p class="portail-fiche-titre" data-portail--etapes-target="ficheTitre"></p>
+                <p class="nv-doux nv-petit" data-portail--etapes-target="ficheDetail"></p>
+                <button type="button" class="nv-bouton nv-bouton--principal nv-bouton--large" data-portail--etapes-target="ficheAction" data-action="portail--etapes#jouer">Jouer</button>
+                <p class="nv-alerte nv-alerte--erreur" data-portail--etapes-target="ficheErreur" role="alert" hidden></p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

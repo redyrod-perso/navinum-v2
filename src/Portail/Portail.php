@@ -77,6 +77,7 @@ final class Portail
                 'etapes' => array_map(fn (ParcoursInteractif $pi) => [
                     'id' => $pi->getId()->toRfc4122(),
                     'ordre' => $pi->getOrdre(),
+                    'titre' => self::titre($pi),
                     'interactif' => [
                         'id' => $pi->getInteractif()->getId()->toRfc4122(),
                         'libelle' => $pi->getInteractif()->getLibelle(),
@@ -87,6 +88,24 @@ final class Portail
                 ], $etapes),
             ];
         }, $parcours);
+    }
+
+    /**
+     * Titre d'une étape pour le visiteur : `titre` de la configuration du placement s'il existe ; pour un quiz à un
+     * seul thème, « <interactif> : <thème> » ; sinon le libellé de l'interactif.
+     */
+    public static function titre(ParcoursInteractif $etape): string
+    {
+        $config = $etape->getEffectiveConfig();
+        if (\is_string($config['titre'] ?? null) && '' !== trim($config['titre'])) {
+            return trim($config['titre']);
+        }
+        $themes = $config['themes'] ?? null;
+        if (\is_array($themes) && 1 === \count($themes) && \is_string($themes[0]['libelle'] ?? null)) {
+            return $etape->getInteractif()->getLibelle().' : '.$themes[0]['libelle'];
+        }
+
+        return $etape->getInteractif()->getLibelle();
     }
 
     /**

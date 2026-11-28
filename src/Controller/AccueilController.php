@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Controller;
+
+use App\Portail\Portail;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Routing\Attribute\Route;
+
+/**
+ * Portail visiteur (#88) : la carte des expositions (« / ») et la carte d'une exposition avec le chemin de ses
+ * étapes. Rendu par Navinum (Twig) ; ce qui dépend du joueur (progression, reprendre, lancement) est complété dans
+ * le navigateur par les contrôleurs Stimulus, via @navinum/api : le joueur est connu de l'appareil, pas du serveur.
+ */
+final class AccueilController extends AbstractController
+{
+    /** Largeur de la carte (px) : les positions sont calculées dans ce repère et mises à l'échelle en CSS. */
+    private const LARGEUR = 400;
+
+    public function __construct(private readonly Portail $portail)
+    {
+    }
+
+    #[Route('/', name: 'portail_accueil', methods: ['GET'])]
+    public function accueil(): Response
+    {
+        $expositions = $this->portail->catalogue()['expositions'];
+        // Îles en zigzag sur la carte
+        foreach ($expositions as $i => &$expo) {
+            $expo['x'] = 0 === $i % 2 ? 24 : 214;
+            $expo['y'] = 140 + $i * 190;
+            $expo['nbEtapes'] = array_sum(array_map(static fn ($p) => \count($p['etapes']), $expo['parcours']));
+            $expo['etapeIds'] = array_merge(...array_map(static fn ($p) => array_column($p['etapes'], 'id'), $expo['parcours']) ?: [[]]);
+        }
+        unset($expo);
+
+        return $this->render('portail/accueil.html.twig', [
+            'expositions' => $expositions,
+            'hauteur' => max(560, 140 + \count($expositions) * 190 + 60),
+            'trace' => implode(' ', array_map(static fn ($e) => ($e['x'] + 81).','.($e['y'] + 70), $expositions)),
+            'index' => $this->index($expositions),
+        ]);
+    }
+
+    #[Route('/expositions/{id}', name: 'portail_exposition', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['GET'])]
+    public function exposition(string $id): Response
+    {
+        $expositions = $this->portail->catalogue()['expositions'];
+        $expo = current(array_filter($expositions, static fn ($e) => $e['id'] === $id)) ?: throw new NotFoundHttpException('Exposition introuvable.');
+
+        // Chemin des étapes : positions en lacets, un libellé au début de chaque parcours
+        $points = [];
+        $libelles = [];
+        $colonnes = [70, 200, 320, 200];
+        $n = 0;
+        foreach ($expo['parcours'] as &$parcours) {
+            $libelles[] = ['texte' => $parcours['libelle'], 'y' => 250 + $n * 110 - 34];
+            foreach ($parcours['etapes'] as &$etape) {
+                $etape['x'] = $colonnes[$n % 4];
+                $etape['y'] = 250 + $n * 110;
+                $etape['parcours'] = $parcours['libelle'];
+                $points[] = $etape['x'].','.$etape['y'];
+                ++$n;
+            }
+            unset($etape);
+        }
+        unset($parcours);
+
+        return $this->render('portail/exposition.html.twig', [
+            'expo' => $expo,
+            'hauteur' => max(640, 250 + $n * 110 + 200),
+            'trace' => implode(' ', array_merge(['40,190'], $points)),
+            'libelles' => $libelles,
+            'index' => $this->index($expositions),
+            'largeur' => self::LARGEUR,
+        ]);
+    }
+
+    /**
+     * Index des étapes pour les contrôleurs (titre, exposition, image) : le bouton « Reprendre » et la fiche d'une
+     * étape en ont besoin sans nouvel appel.
+     *
+     * @return array<string, array{titre: string, parcours: string, exposition: string, expositionId: string, image: ?string, lancable: bool}>
+     */
+    private function index(array $expositions): array
+    {
+        $index = [];
+        foreach ($expositions as $e) {
+            foreach ($e['parcours'] as $p) {
+                foreach ($p['etapes'] as $etape) {
+                    $index[$etape['id']] = [
+                        'titre' => $etape['titre'],
+                        'parcours' => $p['libelle'],
+                        'exposition' => $e['libelle'],
+                        'expositionId' => $e['id'],
+                        'image' => $e['image'],
+                        'lancable' => $etape['lancable'],
+                    ];
+                }
+            }
+        }
+
+        return $index;
+    }
+}

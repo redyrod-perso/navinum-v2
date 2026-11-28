@@ -1,0 +1,33 @@
+{% extends 'portail/_layout.html.twig' %}
+{% block title %}Navinum · Explorez le musée{% endblock %}
+{% block contenu %}
+<div class="portail-page">
+    <div class="portail-intro">
+        <h1 data-portail--joueur-target="salut">Bienvenue au musée</h1>
+        <p class="nv-doux">Où partez-vous explorer aujourd'hui&#160;?</p>
+    </div>
+
+    {% if expositions is empty %}
+        <div class="nv-carte"><p>Aucune exposition n'est ouverte pour le moment. Revenez bientôt&#160;!</p></div>
+    {% else %}
+    <div class="portail-carte" style="height: {{ hauteur }}px" data-controller="portail--carte">
+        <svg class="portail-trace" viewBox="0 0 400 {{ hauteur }}" preserveAspectRatio="none" aria-hidden="true">
+            <polyline points="{{ trace }}" />
+        </svg>
+        {% for expo in expositions %}
+        <a class="portail-ile" href="{{ path('portail_exposition', { id: expo.id }) }}"
+           style="left: {{ expo.x / 4 }}%; top: {{ expo.y }}px; animation-delay: {{ loop.index0 * -1.3 }}s"
+           data-portail--carte-target="ile" data-etapes="{{ expo.etapeIds|json_encode }}">
+            <span class="portail-ile-image" style="view-transition-name: expo-{{ expo.id }}">
+                {% if expo.image %}<img src="{{ expo.image }}" alt="">{% endif %}
+            </span>
+            <span class="portail-ile-titre">{{ expo.libelle }}</span>
+            <span class="portail-ile-progression" data-portail--carte-target="progression">{{ expo.nbEtapes }} étape{{ expo.nbEtapes > 1 ? 's' }}</span>
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% include 'portail/_recap.html.twig' %}
+</div>
+{% endblock %}
