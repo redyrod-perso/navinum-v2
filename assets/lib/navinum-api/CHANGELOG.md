@@ -7,6 +7,22 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.22.0] - 2026-11-28
+
+Interactifs servis sur leur sous-domaine (#118).
+
+### Added
+- `ctx.recupererJoueur()` / `api.launches.recupererJoueur(jeton)` : joueur rattaché au lancement remis à
+  l'interactif (`POST /api/launch/{jeton}/joueur`), une seule fois, dans les 15 minutes, jamais en mode borne.
+- `api.auth.reprendre()` (donc `exigerJoueur()`) l'utilise quand l'appareil n'a pas de joueur : un interactif servi
+  sur le sous-domaine des interactifs retrouve le joueur du portail.
+
+### Changed
+- `baseURL` par défaut : `window.APP_CONFIG.API_URL` (donné par `/config.js` sur le sous-domaine des interactifs),
+  sinon l'origine de la page.
+
+---
+
 ## [0.21.1] - 2026-11-28
 
 Interactifs hébergés dans `public/interactifs/<id>/` (#116).

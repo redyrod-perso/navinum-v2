@@ -14,6 +14,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use App\Portail\Retour;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
@@ -61,7 +62,7 @@ final class OAuthController extends AbstractController
     }
 
     #[Route('/{nom}/demarrer', name: 'demarrer', requirements: ['nom' => '[a-z]+'], methods: ['POST'])]
-    public function demarrer(string $nom, Request $request): JsonResponse
+    public function demarrer(string $nom, Request $request, Retour $retours): JsonResponse
     {
         $fournisseur = $this->fournisseurs->get($nom);
         if (null === $fournisseur) {
@@ -71,7 +72,7 @@ final class OAuthController extends AbstractController
             return new JsonResponse(['error' => 'Trop de tentatives : réessayez dans quelques minutes.', 'code' => 'TROP_DE_TENTATIVES'], 429);
         }
         $data = json_decode($request->getContent(), true);
-        $retour = self::retour($request, \is_array($data) ? ($data['retour'] ?? null) : null);
+        $retour = self::retour($request, \is_array($data) ? ($data['retour'] ?? null) : null, $retours);
         if (null === $retour) {
             return new JsonResponse(['error' => 'Adresse de retour invalide (même site uniquement).', 'code' => 'VALIDATION'], 400);
         }
@@ -147,7 +148,8 @@ final class OAuthController extends AbstractController
     }
 
     /** Adresse de retour autorisée : chemin relatif ou adresse absolue du même site. */
-    private static function retour(Request $request, mixed $retour): ?string
+    /** Adresse de retour : ce site, ou une page du sous-domaine des interactifs (#118). */
+    private static function retour(Request $request, mixed $retour, Retour $retours): ?string
     {
         if (!\is_string($retour) || '' === $retour || \strlen($retour) > 2048) {
             return null;
@@ -158,8 +160,9 @@ final class OAuthController extends AbstractController
         }
         $parts = parse_url($retour);
 
-        return \is_array($parts) && \in_array($parts['scheme'] ?? '', ['http', 'https'], true) && ($parts['host'] ?? '') === $request->getHost()
-            ? $retour : null;
+        $memeSite = \is_array($parts) && \in_array($parts['scheme'] ?? '', ['http', 'https'], true) && ($parts['host'] ?? '') === $request->getHost();
+
+        return $memeSite || $retours->estInteractif($retour) ? $retour : null;
     }
 
     private function redirection(string $nom): string

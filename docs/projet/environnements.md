@@ -4,7 +4,7 @@
 
 ## URLs utiles
 
-- **Quiz:** http://localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/index.html
+- **Quiz** (sous-domaine des interactifs, `*.localhost` = la machine, sans réglage) : http://interactif.localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/index.html
 - **Admin:** http://localhost:8002/admin (compte créé avec `bin/console app:user:create`)
 - **API Platform:** http://localhost:8002/api (si configuré)
 
@@ -20,6 +20,9 @@
     lus dans **`.env.prod.local`** (non suivi par git : secrets, Brevo, OAuth). Les fichiers suivis (`.env`, `.env.prod`)
     restent identiques au dépôt sur le VPS : jamais de réglage du serveur dedans (#87).
 - Un seul `Caddyfile` (worker FrankenPHP + Mercure + Vulcain), paramétré par variables d'environnement.
+- Adresses publiques (#118) : `NAVINUM_URL` (site) et `INTERACTIFS_URL` (sous-domaine des interactifs), passées au
+  conteneur (Caddyfile + Symfony) ; en prod, fixées dans `docker-compose.prod.yml` avec les règles Traefik. Un
+  `CORS_ALLOW_ORIGIN` resté dans un `.env.local` doit inclure le sous-domaine (`interactif\.localhost`).
 - Mercure est intégré à FrankenPHP : plus de conteneur `mercure` ; `MERCURE_URL` interne = `http://localhost/.well-known/mercure`.
 - `MERCURE_PUBLIC_URL` = `/.well-known/mercure` (relatif, même domaine que le site, identique partout) ; l'API de lancement
   le rend absolu pour les interactifs hébergés ailleurs.

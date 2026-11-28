@@ -90,4 +90,5 @@ npm run build:dev && npm test
 | Environnements, CI, suivi des tickets, URLs, dépannage | `docs/projet/environnements.md` |
 | Contrat de lancement des interactifs | `specs/005-interactifs-config/contracts/launch-api.md` |
 
-URLs locales : portail http://localhost:8002/, admin http://localhost:8002/admin, API http://localhost:8002/api.
+URLs locales : portail http://localhost:8002/, admin http://localhost:8002/admin, API http://localhost:8002/api,
+interactifs hébergés http://interactif.localhost:8002/interactifs/<id>/ (sous-domaine, #118).

@@ -3,10 +3,13 @@ import { api } from '../../portail/navinum.js';
 
 /*
  * Écran de connexion du portail (#89) : invité (pseudo), compte (e-mail + mot de passe, création), fournisseurs
- * OAuth. Une fois connecté, retour à la page demandée (`?retour=`, même site uniquement) ou à l'accueil.
+ * OAuth. Une fois connecté, retour à la page demandée (`?retour=` : ce site, ou un interactif de son sous-domaine,
+ * #118) ou à l'accueil. Retour vers un interactif lancé (`?nv=`) : le joueur est d'abord rattaché au lancement, pour
+ * que l'interactif puisse le récupérer (il ne voit pas le stockage de ce site).
  */
 export default class extends Controller {
     static targets = ['erreur', 'fournisseurs'];
+    static values = { interactifs: String };
 
     async connect() {
         try {
@@ -73,16 +76,37 @@ export default class extends Controller {
         }
     }
 
-    /** Page où revenir : `?retour=` s'il désigne ce site, sinon l'accueil. */
-    partir() {
-        window.location.assign(this.cheminDeRetour(new URLSearchParams(window.location.search).get('retour')));
+    /** Page où revenir : `?retour=` s'il désigne ce site ou un interactif, sinon l'accueil. */
+    async partir() {
+        const destination = this.cheminDeRetour(new URLSearchParams(window.location.search).get('retour'));
+        const lancement = this.estInteractif(destination) ? new URL(destination).searchParams.get('nv') : null;
+        if (lancement) {
+            try {
+                // Rattache le joueur au lancement : l'interactif le récupérera (api.auth.reprendre)
+                await api.launch(lancement);
+                await api.auth.reprendre();
+            } catch {
+                // Jamais bloquant : l'interactif proposera de se connecter
+            }
+        }
+        window.location.assign(destination);
     }
 
-    /** Chemin de ce site désigné par `retour` (adresse absolue ou chemin), sinon « / ». */
+    /** L'adresse est-elle une page du sous-domaine des interactifs (#118) ? */
+    estInteractif(adresse) {
+        try {
+            return Boolean(this.interactifsValue) && new URL(adresse).origin === new URL(this.interactifsValue).origin;
+        } catch {
+            return false;
+        }
+    }
+
+    /** Page désignée par `retour` (chemin de ce site, ou adresse d'un interactif), sinon « / ». */
     cheminDeRetour(retour) {
         try {
             const url = new URL(retour || '/', window.location.origin);
             if (url.origin === window.location.origin && !url.pathname.startsWith('/connexion')) return url.pathname + url.search + url.hash;
+            if (this.estInteractif(url.href)) return url.href;
         } catch {
             // adresse invalide : accueil
         }

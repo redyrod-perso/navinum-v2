@@ -265,7 +265,8 @@ export class Auth {
 
     /**
      * Reprend le joueur conservé sur cet appareil, quel que soit son mode (invité, compte, OAuth) : session encore
-     * valide, sinon reprise par le secret d'appareil (même profil). Rattache aussi la partie lancée (`?nv=`).
+     * valide, sinon reprise par le secret d'appareil (même profil) ; à défaut, le joueur remis par le lancement (interactif
+     * servi sur son sous-domaine, #118). Rattache aussi la partie lancée (`?nv=`).
      *
      * @param {Object} [options]
      * @param {Object} [options.lancement] - Contexte de lancement (par défaut celui de `api.launch()`)
@@ -275,7 +276,7 @@ export class Auth {
      * const joueur = await api.auth.reprendre();   // null : proposer la connexion
      */
     async reprendre(options = {}) {
-        const conserve = this.stockage.lire();
+        const conserve = this.stockage.lire() ?? await this.joueurDuLancement(options);
         if (!conserve || !conserve.pseudo) return null;
         let joueur = conserve;
         if (!conserve.token || ModeInvite.expire(conserve)) {
@@ -294,6 +295,34 @@ export class Auth {
         }
         this.memoriser = true;
         return this.ouvrir({ mode: 'invite', ...joueur }, options);
+    }
+
+    /**
+     * Joueur remis par le lancement (#118) : un interactif servi sur le sous-domaine des interactifs ne voit pas le
+     * joueur conservé sur le site Navinum ; le serveur le lui remet une fois après un lancement depuis le portail
+     * (ou après la connexion). Il est alors conservé sur cet appareil. Jamais bloquant.
+     * @param {Object} [options]
+     * @returns {Promise<Joueur|null>}
+     * @private
+     */
+    async joueurDuLancement(options = {}) {
+        const lancement = options.lancement !== undefined ? options.lancement : this.api.contexte;
+        if (!lancement?.visiteur || typeof lancement.recupererJoueur !== 'function') return null;
+        try {
+            const res = await lancement.recupererJoueur();
+            const joueur = {
+                ...res.visiteur,
+                token: res.token,
+                expiresAt: res.expiresAt,
+                appareil: res.appareil,
+                mode: res.visiteur?.anonyme === false ? 'compte' : 'invite',
+            };
+            this.stockage.ecrire(joueur);
+            return joueur;
+        } catch (error) {
+            this.api.config?.log?.('Joueur du lancement non remis', error);
+            return null;
+        }
     }
 
     /**

@@ -220,7 +220,7 @@ final class VisiteurController extends AbstractController
     }
 
     #[Route('/mot-de-passe/oublie', name: 'mot_de_passe_oublie', methods: ['POST'])]
-    public function motDePasseOublie(Request $request): JsonResponse
+    public function motDePasseOublie(Request $request, Retour $retours): JsonResponse
     {
         if (!$this->oublieIpLimiter->create((string) $request->getClientIp())->consume()->isAccepted()) {
             return self::tropDeTentatives();
@@ -233,7 +233,7 @@ final class VisiteurController extends AbstractController
         // Ne rien révéler : même réponse que le compte existe ou non, et au-delà de la limite par adresse
         $visiteur = $this->comptes->compteParEmail($email);
         if (null !== $visiteur && $this->oublieEmailLimiter->create($email)->consume()->isAccepted()) {
-            $this->emails->reinitialisation($visiteur, Retour::nettoyer($data['retour'] ?? null));
+            $this->emails->reinitialisation($visiteur, $retours->nettoyer($data['retour'] ?? null));
         }
 
         return new JsonResponse(['message' => 'Si un compte existe avec cette adresse, un e-mail vient de lui être envoyé.'], 202);

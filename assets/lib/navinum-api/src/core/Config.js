@@ -3,7 +3,11 @@
  */
 export class Config {
     constructor(options = {}) {
-        this.baseURL = options.baseURL || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost');
+        // Site Navinum : `window.APP_CONFIG.API_URL` (fourni par /config.js) quand l'interactif est servi sur le
+        // sous-domaine des interactifs (#118), sinon l'origine de la page
+        this.baseURL = options.baseURL
+            || (typeof window !== 'undefined' ? (window.APP_CONFIG?.API_URL || window.location?.origin) : null)
+            || 'http://localhost';
         this.timeout = options.timeout || 30000; // 30 secondes pour la production
         this.headers = options.headers || {
             'Content-Type': 'application/json',

@@ -71,7 +71,8 @@ class AdminParcoursInteractifTest extends WebTestCase
         $crawler = $client->request('GET', $base);
         $client->submit($crawler->filter('form[action$="/lancer"]')->form());
         $location = $client->getResponse()->headers->get('Location');
-        $this->assertMatchesRegularExpression('#^/interactifs/'.$quiz->getId()->toRfc4122().'/index\.html\?nv=[a-f0-9]{48}$#', $location);
+        // Interactif hébergé : servi sur le sous-domaine des interactifs (#118)
+        $this->assertMatchesRegularExpression('#^'.preg_quote(rtrim($_SERVER['INTERACTIFS_URL'], '/'), '#').'/interactifs/'.$quiz->getId()->toRfc4122().'/index\.html\?nv=[a-f0-9]{48}$#', $location);
 
         $client->request('GET', '/api/launch/'.substr($location, strpos($location, '=') + 1));
         $this->assertSame(45, json_decode($client->getResponse()->getContent(), true)['config']['tempsParQuestion']);

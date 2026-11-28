@@ -50,6 +50,13 @@ class LaunchToken
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $expiresAt;
 
+    /**
+     * Remise du joueur à l'interactif (#118) possible jusqu'à cette date, une seule fois : l'interactif, servi sur le
+     * sous-domaine des interactifs, ne voit pas le joueur conservé par le navigateur sur le site principal.
+     */
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $remiseJoueurAvant = null;
+
     public function __construct(Interactif $interactif, ?ParcoursInteractif $parcoursInteractif = null, string $ttl = self::DEFAULT_TTL)
     {
         $this->initializeEntity();
@@ -106,6 +113,18 @@ class LaunchToken
     public function setLogVisite(?LogVisite $logVisite): self
     {
         $this->logVisite = $logVisite;
+
+        return $this;
+    }
+
+    public function getRemiseJoueurAvant(): ?\DateTimeImmutable
+    {
+        return $this->remiseJoueurAvant;
+    }
+
+    public function setRemiseJoueurAvant(?\DateTimeImmutable $remiseJoueurAvant): self
+    {
+        $this->remiseJoueurAvant = $remiseJoueurAvant;
 
         return $this;
     }

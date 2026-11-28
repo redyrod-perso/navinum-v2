@@ -92,7 +92,7 @@ frankenphp php-server --listen :8002 --root ./public
 
 ### Accéder au quiz
 
-Ouvrir plusieurs onglets/navigateurs sur : `http://localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/index.html`
+Ouvrir plusieurs onglets/navigateurs sur : `http://interactif.localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/index.html`
 
 ## 📋 API Endpoints
 

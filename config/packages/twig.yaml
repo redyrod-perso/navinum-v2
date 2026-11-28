@@ -1,6 +1,9 @@
 twig:
     file_name_pattern: '*.twig'
     form_themes: ['bootstrap_5_layout.html.twig', 'admin/form/champ_image.html.twig']
+    globals:
+        # Sous-domaine des interactifs hébergés (#118) : adresses de retour acceptées par le portail
+        interactifs_url: '%env(INTERACTIFS_URL)%'
 
 when@test:
     twig:

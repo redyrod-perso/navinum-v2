@@ -43,6 +43,12 @@ En-tête `Authorization: Bearer <jeton visiteur>` (obtenu par `POST /api/visiteu
 plus tard par le module d'authentification en ligne / RFID). Rattache le visiteur au lancement et au `LogVisite`
 déjà commencé. 401 jeton visiteur invalide, 409 lancement déjà rattaché à un autre visiteur.
 
+### `POST /api/launch/{jeton}/joueur` → 200 (remise du joueur, #118)
+Un interactif servi sur le sous-domaine des interactifs ne voit pas le joueur conservé par le navigateur sur le site.
+Le joueur rattaché au lancement (lancé depuis le portail, ou rattaché après la connexion) lui est remis **une seule
+fois, dans les 15 minutes**, jamais en mode borne : `{ visiteur, token, expiresAt, appareil }` (comme une connexion,
+nouvel appareil). Sinon 401 `NON_IDENTIFIE`. Côté JS : `api.auth.reprendre()` s'en charge.
+
 ### `POST /api/launch/{jeton}/events` → 202
 Corps : `{ "type": "quiz.completed", "payload": { "score": 8 } }` →
 `{ "accepted": true, "logVisite": "uuid", "gamification": { "xp": [{ "typologie": "Joueur", "points": 80 }], "medailles": [{ "libelle": "Sans faute", "description": "…", "image": null }], "totalXp": 230 } }`

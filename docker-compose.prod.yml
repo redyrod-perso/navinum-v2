@@ -13,6 +13,9 @@ services:
       APP_ENV: prod
       APP_DEBUG: "0"
       FRANKENPHP_WORKER_WATCH: ""
+      # Adresses publiques (#118) : site et sous-domaine des interactifs (même domaine que les règles Traefik)
+      NAVINUM_URL: https://activites-touristiques.online
+      INTERACTIFS_URL: https://interactif.activites-touristiques.online
 
     # Ne pas exposer les ports - Traefik s'en charge
     # IMPORTANT: !reset est nécessaire pour supprimer les ports du fichier base
@@ -27,6 +30,13 @@ services:
       - "traefik.http.routers.navinum.tls.certresolver=mytlschallenge"
       - "traefik.http.routers.navinum.priority=100"
       - "traefik.http.services.navinum.loadbalancer.server.port=80"
+      # Sous-domaine des interactifs (#118) : même conteneur, le Caddyfile ne sert que les fichiers des interactifs
+      - "traefik.http.routers.navinum-interactifs.rule=Host(`interactif.activites-touristiques.online`)"
+      - "traefik.http.routers.navinum-interactifs.entrypoints=web,websecure"
+      - "traefik.http.routers.navinum-interactifs.tls=true"
+      - "traefik.http.routers.navinum-interactifs.tls.certresolver=mytlschallenge"
+      - "traefik.http.routers.navinum-interactifs.priority=100"
+      - "traefik.http.routers.navinum-interactifs.service=navinum"
       - "traefik.docker.network=root_default"
     
     # Rejoindre le réseau Traefik
@@ -43,6 +53,8 @@ services:
       APP_ENV: prod
       APP_DEBUG: "0"
       FRANKENPHP_WORKER_WATCH: ""
+      NAVINUM_URL: https://activites-touristiques.online
+      INTERACTIFS_URL: https://interactif.activites-touristiques.online
     networks:
       - navinum_network
       # Joindre n8n et les autres services du VPS (webhooks internes)
