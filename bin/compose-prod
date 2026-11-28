@@ -3,6 +3,9 @@
 # .env.prod.local (secrets, Brevo, OAuth…), fichier NON suivi par git. Les fichiers suivis (.env, .env.prod)
 # restent identiques au dépôt : plus de conflit au déploiement.
 #
+# Compose lit .env puis .env.prod.local, comme il lisait auparavant le seul .env du serveur. .env.prod n'est PAS lu
+# ici : c'est un fichier de Symfony, et ses valeurs changeraient la configuration des conteneurs.
+#
 #   bin/compose-prod up -d app worker
 #   bin/compose-prod build app worker
 #   bin/compose-prod config            # vérifier la configuration résolue
@@ -14,5 +17,5 @@ if [ ! -f .env.prod.local ]; then
     echo "Fichier .env.prod.local absent : y mettre les réglages propres au serveur (voir .env.prod)." >&2
     exit 1
 fi
-exec docker compose --env-file .env --env-file .env.prod --env-file .env.prod.local \
+exec docker compose --env-file .env --env-file .env.prod.local \
     -f docker-compose.yaml -f docker-compose.prod.yml "$@"
