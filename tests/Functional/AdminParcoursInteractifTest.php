@@ -20,7 +20,7 @@ class AdminParcoursInteractifTest extends WebTestCase
     private function seed(EntityManagerInterface $em, ?Organisateur $org = null): array
     {
         $s = bin2hex(random_bytes(3));
-        $quiz = (new Interactif())->setLibelle('Quiz '.$s)->setUrlFichierInteractif('/quiz/index.html')->setVariable(json_encode([
+        $quiz = (new Interactif())->setLibelle('Quiz '.$s)->setEmplacement(Interactif::EMPLACEMENT_NAVINUM)->setVariable(json_encode([
             'type' => 'object',
             'properties' => ['tempsParQuestion' => ['type' => 'integer', 'minimum' => 5, 'default' => 20]],
         ]));
@@ -71,7 +71,7 @@ class AdminParcoursInteractifTest extends WebTestCase
         $crawler = $client->request('GET', $base);
         $client->submit($crawler->filter('form[action$="/lancer"]')->form());
         $location = $client->getResponse()->headers->get('Location');
-        $this->assertMatchesRegularExpression('#^/quiz/index\.html\?nv=[a-f0-9]{48}$#', $location);
+        $this->assertMatchesRegularExpression('#^/interactifs/'.$quiz->getId()->toRfc4122().'/index\.html\?nv=[a-f0-9]{48}$#', $location);
 
         $client->request('GET', '/api/launch/'.substr($location, strpos($location, '=') + 1));
         $this->assertSame(45, json_decode($client->getResponse()->getContent(), true)['config']['tempsParQuestion']);
@@ -112,7 +112,7 @@ class AdminParcoursInteractifTest extends WebTestCase
         $client = static::createClient();
         $this->login($client);
         $crawler = $client->request('GET', '/admin/interactifs/import');
-        $manifest = json_decode(file_get_contents(dirname(__DIR__, 2).'/public/quiz/navinum.json'), true);
+        $manifest = json_decode(file_get_contents(dirname(__DIR__, 2).'/public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json'), true);
         $manifest['libelle'] .= ' '.bin2hex(random_bytes(3));
         $client->submit($crawler->filter('form')->form(['manifest' => json_encode($manifest)]));
         $this->assertResponseRedirects();

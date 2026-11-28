@@ -64,7 +64,7 @@ class AccueilTest extends WebTestCase
 
     public function testEcranDeConnexion(): void
     {
-        $crawler = $this->client->request('GET', '/connexion?retour=/quiz/index.html');
+        $crawler = $this->client->request('GET', '/connexion?retour=/interactifs/demo/index.html');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorExists('[data-controller="portail--connexion"]');
         $this->assertSelectorExists('input[name="pseudo"]');
@@ -79,11 +79,11 @@ class AccueilTest extends WebTestCase
 
     public function testMotDePasseOublie(): void
     {
-        $crawler = $this->client->request('GET', '/connexion/mot-de-passe-oublie?email=lea@exemple.test&retour=/quiz/index.html');
+        $crawler = $this->client->request('GET', '/connexion/mot-de-passe-oublie?email=lea@exemple.test&retour=/interactifs/demo/index.html');
         $this->assertResponseIsSuccessful();
         $this->assertSame('lea@exemple.test', $crawler->filter('input[name="email"]')->attr('value'));
-        $this->assertSame('/quiz/index.html', $crawler->filter('[data-controller="portail--oublie"]')->attr('data-portail--oublie-retour-value'));
-        $this->assertSame('/connexion?retour=/quiz/index.html', $crawler->selectLink('← Retour à la connexion')->attr('href'));
+        $this->assertSame('/interactifs/demo/index.html', $crawler->filter('[data-controller="portail--oublie"]')->attr('data-portail--oublie-retour-value'));
+        $this->assertSame('/connexion?retour=/interactifs/demo/index.html', $crawler->selectLink('← Retour à la connexion')->attr('href'));
 
         $crawler = $this->client->request('GET', '/connexion/mot-de-passe-oublie/envoye?email=lea@exemple.test&retour=https://exemple.test/piege');
         $this->assertResponseIsSuccessful();

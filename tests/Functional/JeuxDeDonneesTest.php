@@ -98,7 +98,7 @@ class JeuxDeDonneesTest extends KernelTestCase
     {
         // Le quiz et la typologie existent déjà, hors du jeu
         if (null === $this->em->getRepository(Interactif::class)->findOneBy(['libelle' => 'Quiz multi-joueurs'])) {
-            static::getContainer()->get(\App\Service\ManifestImporter::class)->import((string) file_get_contents(static::getContainer()->getParameter('kernel.project_dir').'/public/quiz/navinum.json'));
+            static::getContainer()->get(\App\Service\ManifestImporter::class)->import((string) file_get_contents(static::getContainer()->getParameter('kernel.project_dir').'/public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json'));
         }
         if (null === $this->em->getRepository(\App\Entity\Typologie::class)->findOneBy(['libelle' => 'Joueur'])) {
             $this->em->persist((new \App\Entity\Typologie())->setLibelle('Joueur'));
@@ -158,7 +158,7 @@ class JeuxDeDonneesTest extends KernelTestCase
             titre: Jeu invalide
             environnements: [test]
             interactif:
-              quiz: { manifeste: public/quiz/navinum.json }
+              quiz: { manifeste: public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json }
             parcours:
               mauvais:
                 libelle: Parcours mal configuré

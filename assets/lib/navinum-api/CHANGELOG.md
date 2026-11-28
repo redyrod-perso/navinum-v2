@@ -7,6 +7,17 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.21.1] - 2026-11-28
+
+Interactifs hébergés dans `public/interactifs/<id>/` (#116).
+
+### Changed
+- Documentation : `api.interactifs.chargerManifeste()` reçoit l'adresse du manifeste **relative à la page**
+  (`new URL('navinum.json', document.baseURI).href`), plus `/quiz/navinum.json` : un interactif ne connaît pas son
+  dossier. Aucun changement de code.
+
+---
+
 ## [0.21.0] - 2026-11-28
 
 RGPD (#92).

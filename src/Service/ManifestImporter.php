@@ -7,14 +7,18 @@ use App\Entity\Medaille;
 use App\Gamification\RulesSchema;
 use App\Repository\InteractifRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * Enregistre un interactif à partir de son manifeste `navinum.json`.
  *
  * Format attendu :
  * {
+ *   "id": "01a1ff1a-…",                // UUID de l'interactif, le même dans tous les environnements (#116)
  *   "libelle": "Quiz", "version": "1.0.0", "editeur": "…", "description": "…",
- *   "source_type": "html5", "url": "/quiz/index.html",
+ *   "source_type": "html5",
+ *   "pointEntree": "index.html",       // interactif hébergé : public/interactifs/<id>/<pointEntree>
+ *   "url": "https://jeu.exemple.org/", // OU interactif externe : adresse de lancement
  *   "events": [{"type": "quiz.completed", "description": "…"}],
  *   "configSchema": { JSON Schema avec valeurs default },
  *   "gamification": {
@@ -22,7 +26,8 @@ use Doctrine\ORM\EntityManagerInterface;
  *     "medailles": [{ "libelle": "Sans faute", "description": "…", "condition": "…", "unique": true }]
  *   }
  * }
- * L'interactif est retrouvé par son libellé (créé s'il n'existe pas).
+ * L'interactif est retrouvé par son `id` (créé avec cet identifiant s'il n'existe pas), ou à défaut par son libellé.
+ * Emplacement : `url` → externe ; sinon, avec un `id` → hébergé par Navinum dans le dossier de son identifiant.
  *
  * Règles de gamification : jamais d'écrasement des réglages de l'admin. Un interactif sans règles reçoit celles
  * du manifeste ; un interactif qui en a déjà reçoit **seulement les clés absentes** (ex. une nouvelle règle
@@ -70,7 +75,22 @@ final class ManifestImporter
             }
         }
 
-        $interactif = $target ?? $this->interactifs->findOneBy(['libelle' => $libelle]);
+        $id = $manifest['id'] ?? null;
+        if (null !== $id && (!\is_string($id) || !Uuid::isValid($id))) {
+            throw new \InvalidArgumentException('"id" doit être un UUID (identifiant de l\'interactif).');
+        }
+        $id = null === $id ? null : Uuid::fromString($id);
+        $url = isset($manifest['url']) && \is_string($manifest['url']) && '' !== trim($manifest['url']) ? trim($manifest['url']) : null;
+        $pointEntree = $manifest['pointEntree'] ?? null;
+        if (null !== $pointEntree && (!\is_string($pointEntree) || !Interactif::pointEntreeValide(ltrim(trim($pointEntree), '/')))) {
+            throw new \InvalidArgumentException('"pointEntree" doit être un chemin relatif au dossier de l\'interactif (ex. index.html).');
+        }
+
+        $interactif = $target ?? (null !== $id ? $this->interactifs->find($id) : null) ?? $this->interactifs->findOneBy(['libelle' => $libelle]);
+        if (null !== $interactif && null !== $id && !$interactif->getId()->equals($id)) {
+            throw new \InvalidArgumentException(\sprintf('L\'interactif « %s » existe déjà avec un autre identifiant (%s) que celui du manifeste (%s).',
+                $libelle, $interactif->getId()->toRfc4122(), $id->toRfc4122()));
+        }
         $created = null === $interactif;
 
         $regles = null !== $gamification && \is_array($gamification['regles'] ?? null) ? RulesSchema::normalize($gamification['regles']) : null;
@@ -90,15 +110,20 @@ final class ManifestImporter
             return [$interactif, $created, $rapport];
         }
 
-        $interactif ??= new Interactif();
+        $interactif ??= new Interactif($id);
 
         $interactif->setLibelle($libelle);
         foreach (['version' => 'setVersion', 'editeur' => 'setEditeur', 'description' => 'setDescription',
-            'synopsis' => 'setSynopsis', 'source_type' => 'setSourceType', 'url' => 'setUrlFichierInteractif',
+            'synopsis' => 'setSynopsis', 'source_type' => 'setSourceType',
             'logo' => 'setLogo', 'categorie' => 'setCategorie'] as $key => $setter) {
             if (isset($manifest[$key]) && \is_string($manifest[$key])) {
                 $interactif->$setter($manifest[$key]);
             }
+        }
+        if (null !== $url) {
+            $interactif->setEmplacement(Interactif::EMPLACEMENT_EXTERNE)->setUrlFichierInteractif($url)->setPointEntree(null);
+        } elseif (null !== $id) {
+            $interactif->setEmplacement(Interactif::EMPLACEMENT_NAVINUM)->setUrlFichierInteractif(null)->setPointEntree($pointEntree);
         }
         if (null !== $schema) {
             $interactif->setVariable(json_encode($schema, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES));

@@ -51,7 +51,7 @@ typologie:
 organisateur:
   musee: { libelle: Musée de démonstration Navinum }
 interactif:
-  quiz: { manifeste: public/quiz/navinum.json }   # interactif existant réutilisé, sinon importé
+  quiz: { manifeste: public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json }   # interactif existant réutilisé, sinon importé
 exposition:
   impressionnistes:
     libelle: Impressionnistes

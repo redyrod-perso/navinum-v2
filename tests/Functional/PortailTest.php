@@ -76,7 +76,7 @@ class PortailTest extends WebTestCase
 
         $sans = $this->json('POST', "/api/portail/etapes/$etapeId/lancer");
         $this->assertSame(201, $sans['status']);
-        $this->assertMatchesRegularExpression('#^https?://[^/]+/quiz/index\.html\?nv=[a-f0-9]{48}$#', $sans['body']['url']);
+        $this->assertMatchesRegularExpression('#^https?://[^/]+/interactifs/[0-9a-f-]{36}/index\.html\?nv=[a-f0-9]{48}$#', $sans['body']['url']);
 
         $invite = $this->json('POST', '/api/visiteur/invite', ['pseudo' => 'Léa']);
         $avec = $this->json('POST', "/api/portail/etapes/$etapeId/lancer", [], $invite['body']['token']);

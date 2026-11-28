@@ -34,12 +34,12 @@ export class InteractifAPI extends BaseResource {
      * Sert en mode autonome (lancé sans `?nv=`) et comme base de fusion des configurations
      * reçues de Navinum (`ctx.config`, `ctx.onConfigChange()`).
      *
-     * @param {string} url - URL du manifeste (ex. `/quiz/navinum.json`, relative à `baseURL`)
+     * @param {string} url - URL du manifeste (absolue, ou relative à `baseURL` ; pour un interactif : `new URL('navinum.json', document.baseURI).href`)
      * @returns {Promise<{manifest: Object, defaults: Object}>}
      * @throws {NotFoundError} Si le manifeste est introuvable
      *
      * @example
-     * const { manifest, defaults } = await api.interactifs.chargerManifeste('/quiz/navinum.json');
+     * const { manifest, defaults } = await api.interactifs.chargerManifeste(new URL('navinum.json', document.baseURI).href);
      * const config = ctx ? { ...defaults, ...ctx.config } : defaults;
      */
     async chargerManifeste(url) {

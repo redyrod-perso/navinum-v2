@@ -4,7 +4,7 @@
 {% endblock %}
 {% block row_actions %}
     <a class="btn btn-sm btn-outline-warning" href="{{ path('admin_interactif_gamification', {id: item.id}) }}" title="Règles de gamification (XP, médailles)"><i class="bi bi-trophy"></i></a>
-    {% if item.urlFichierInteractif %}
+    {% if item.adresseLancement %}
     <form class="d-inline" method="post" action="{{ path('admin_interactif_preview', {id: item.id}) }}" target="_blank">
         <input type="hidden" name="_token" value="{{ csrf_token('preview' ~ item.id) }}">
         <button class="btn btn-sm btn-outline-success" title="Aperçu avec la configuration par défaut"><i class="bi bi-play-fill"></i></button>

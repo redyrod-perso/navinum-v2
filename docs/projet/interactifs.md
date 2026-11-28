@@ -32,7 +32,7 @@ const res = await fetch('/api/session/create', { ... });
 
 ### Quiz Multi-joueur
 
-**Emplacement:** `public/quiz/`
+**Emplacement:** `public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/` (hébergé par Navinum)
 
 **Technologies:** React 18 + Navinum API Client
 
@@ -65,10 +65,10 @@ perdue quand plusieurs joueurs marquent en même temps. Parties sans activité d
 **Temps réel :** chaque changement de session est publié sur le hub Mercure intégré, topic
 `/navinum/sessions/{id}` (`{"type": "session", "session": {…}}`). Le quiz s'y abonne avec `EventSource` et relit l'état
 une fois à la connexion. Il n'y a plus de flux SSE tenu par PHP (`/api/session/{id}/stream` supprimé) : aucun thread
-PHP n'est bloqué pendant une partie. Les fichiers `public/quiz/*`, `public/exemples/*`, `public/build/*` et `/config.js` sont servis avec
+PHP n'est bloqué pendant une partie. Les fichiers `public/interactifs/*`, `public/exemples/*`, `public/build/*` et `/config.js` sont servis avec
 `Cache-Control: no-cache` pour que les navigateurs prennent la nouvelle version après un déploiement.
 
-**Configuration (thèmes, questions, temps, joueurs) :** déclarée dans `public/quiz/navinum.json` (`configSchema`,
+**Configuration (thèmes, questions, temps, joueurs) :** déclarée dans le `navinum.json` du dossier du quiz (`configSchema`,
 valeurs `default`) et modifiable par parcours dans l'admin (Parcours → Interactifs → Configurer). Plus de fichiers `.txt`.
 
 ### Interactifs configurables (spec `specs/005-interactifs-config`)
@@ -86,12 +86,27 @@ valeurs `default`) et modifiable par parcours dans l'admin (Parcours → Interac
 - Nouvel interactif = un manifeste `navinum.json` importé (admin → Interactifs → Importer, ou `app:interactif:import`).
 - Contrat complet : `specs/005-interactifs-config/contracts/launch-api.md`.
 
+### Emplacement des interactifs (#116)
+
+- **Hébergé par Navinum** : `public/interactifs/<id>/`, où `<id>` est l'**UUID de l'entité Interactif**, le même
+  dans tous les environnements : il est porté par le manifeste (`navinum.json` → `"id"`, généré une fois). L'import
+  crée l'interactif avec cet identifiant, ou retrouve celui qui l'a déjà (un libellé existant avec un autre identifiant
+  est refusé). Page d'entrée : `"pointEntree"` (défaut `index.html`, chemin relatif au dossier).
+- **Externe** : le manifeste donne `"url"` (ou l'admin, champ « Adresse externe »).
+- Admin › Interactifs : champ **« Emplacement »** ; le lien de lancement `?nv=` en découle
+  (`Interactif::getAdresseLancement()`). Un interactif externe sans adresse n'est pas lançable.
+- Dans l'interactif, toujours des chemins **relatifs à la page** (`new URL('navinum.json', document.baseURI)`) : il
+  pourra être servi depuis le sous-domaine des interactifs (#118).
+- CI : chaque dossier de `public/interactifs/` doit porter un UUID égal à l'`id` de son manifeste, avec sa page
+  d'entrée ; ses `.jsx` sont analysés.
+
 ### Développement frontend (nouvel interactif)
 
-1. Créer dossier dans `public/`
+1. Générer un UUID (`php -r 'require "vendor/autoload.php"; echo Symfony\Component\Uid\Uuid::v7();'`), créer
+   `public/interactifs/<uuid>/` avec `navinum.json` (`"id": "<uuid>"`) et `index.html`
 2. Inclure `<script src="/build/navinum-api.js"></script>`
 3. Utiliser la librairie pour appels API
-4. Tester dans le navigateur
+4. Importer le manifeste (`app:interactif:import`) et tester depuis l'admin (bouton ▶)
 
 ### Interactifs intelligents (IA)
 

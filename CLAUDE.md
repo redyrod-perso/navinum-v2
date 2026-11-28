@@ -24,7 +24,7 @@ src/Controller/Admin/   admin (un contrôleur par section)     src/Controller/Ap
 src/Entity/ Repository/ Form/ Dto/ State/                      src/Service/          services métier
 src/Portail/ Sante/ JeuxDeDonnees/ Gamification/ OAuth/ Webhook/  (domaines)
 templates/admin/  templates/portail/  templates/emails/        assets/controllers/portail/  (Stimulus)
-public/quiz/ (navinum.json = manifeste + JSON Schema)          public/theme/  public/build/  public/medias/ (hors git)
+public/interactifs/<uuid>/ (navinum.json : id, manifeste, schéma)  public/theme/  public/build/  public/medias/ (hors git)
 assets/lib/navinum-api/src/{core,resources,modules,react}      data/jeux/<nom>/jeu.yaml     tests/
 ```
 
@@ -36,7 +36,7 @@ docker exec -e APP_ENV=test -e DATABASE_URL=…/navinum_test navinum_app php bin
 
 bin/console doctrine:migrations:migrate | doctrine:schema:validate | debug:router
 bin/console app:user:create admin@exemple.fr --admin             # ou --organisateur="Musée X"
-bin/console app:interactif:import public/quiz/navinum.json [--dry-run]
+bin/console app:interactif:import public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json [--dry-run]
 bin/console app:jeu [charger|retirer] demo-musee [--dry-run]      # jeux de données (data/jeux/README.md)
 bin/console app:rgpd:purger                                       # planifiée chaque nuit (src/Schedule.php)
 

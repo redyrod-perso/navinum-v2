@@ -419,7 +419,7 @@ interactifs.forEach(interactif => {
 
 ```javascript
 // Valeurs `default` du configSchema de navinum.json (mode autonome, base de fusion)
-const { manifest, defaults } = await api.interactifs.chargerManifeste('/quiz/navinum.json');
+const { manifest, defaults } = await api.interactifs.chargerManifeste(new URL('navinum.json', document.baseURI).href);
 const ctx = await api.launch();
 const config = ctx ? { ...defaults, ...ctx.config } : defaults;
 ```
@@ -960,7 +960,7 @@ function Lobby({ partie }) {
 }
 ```
 
-Exemple complet : le quiz (`public/quiz/app.jsx`), qui ne contient plus que son affichage et ses questions.
+Exemple complet : le quiz (`public/interactifs/<id du quiz>/app.jsx`), qui ne contient plus que son affichage et ses questions.
 
 ## Gestion des erreurs
 
@@ -1492,7 +1492,7 @@ npm run build
 
 ```bash
 # Ouvrir le quiz de test
-open http://localhost:8002/quiz/index.html
+open http://localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/index.html
 
 # Vérifier les logs dans la console
 # avec debug: true

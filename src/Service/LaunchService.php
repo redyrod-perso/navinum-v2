@@ -81,12 +81,12 @@ final class LaunchService
 
     /**
      * URL d'ouverture de l'interactif avec son jeton (`?nv=`).
-     * Null si l'interactif n'a pas d'URL (`url_fichier_interactif`).
+     * Null si l'interactif n'est pas lançable (externe sans adresse). Voir `Interactif::getAdresseLancement()`.
      */
     public function launchUrl(LaunchToken $token): ?string
     {
-        $url = $token->getInteractif()->getUrlFichierInteractif();
-        if (null === $url || '' === trim($url)) {
+        $url = $token->getInteractif()->getAdresseLancement();
+        if (null === $url) {
             return null;
         }
         $separator = str_contains($url, '?') ? '&' : '?';

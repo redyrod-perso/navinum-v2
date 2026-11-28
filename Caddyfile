@@ -27,7 +27,7 @@
 
 	# Interactifs et librairie JS : le navigateur revalide à chaque chargement (ETag),
 	# sinon il garde une ancienne version après un déploiement.
-	@interactifs path /quiz/* /exemples/* /build/* /theme/* /config.js
+	@interactifs path /interactifs/* /exemples/* /build/* /theme/* /config.js
 	header @interactifs Cache-Control "no-cache"
 
 	# Médiathèque (#83) : fichiers envoyés dans l'admin. Jamais de script exécuté, même dans un SVG ouvert

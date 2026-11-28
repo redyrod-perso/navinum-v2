@@ -4,7 +4,7 @@
 
 ## URLs utiles
 
-- **Quiz:** http://localhost:8002/quiz/index.html
+- **Quiz:** http://localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/index.html
 - **Admin:** http://localhost:8002/admin (compte créé avec `bin/console app:user:create`)
 - **API Platform:** http://localhost:8002/api (si configuré)
 
