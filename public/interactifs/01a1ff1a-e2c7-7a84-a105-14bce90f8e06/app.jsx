@@ -104,27 +104,15 @@ function normalizeConfig(raw) {
 }
 
 /**
- * Charge la configuration du quiz :
- * - avec ?nv= : ctx.config (configuration du parcours) fusionnée sur les défauts du manifeste
- * - sans jeton : valeurs `default` du configSchema de navinum.json
+ * Charge la configuration du quiz (api.configuration, #97) :
+ * - avec ?nv= : configuration du lancement (manifeste ⊕ interactif ⊕ parcours)
+ * - sans jeton (mode autonome) : configuration de l'interactif réglée dans Navinum, à défaut celle du manifeste
  */
 async function loadQuizConfig() {
-    let defaults = {};
-    try {
-        ({ defaults } = await api.interactifs.chargerManifeste(MANIFEST_URL));
-        manifestDefaults = defaults;
-    } catch (err) {
-        // Sans jeton, le manifeste est la seule source de configuration
-        if (!LAUNCH_TOKEN) throw new Error('Impossible de charger ' + MANIFEST_URL + ' (' + err.message + ')');
-        console.warn('[Quiz] Manifeste indisponible, utilisation de ctx.config seul:', err);
-    }
-
-    if (!LAUNCH_TOKEN) {
-        return { config: normalizeConfig(defaults), ctx: null };
-    }
-
-    const ctx = await api.launch(LAUNCH_TOKEN);
-    return { config: normalizeConfig({ ...defaults, ...(ctx.config || {}) }), ctx };
+    const { config, ctx, defaults, source } = await api.configuration.charger({ manifeste: MANIFEST_URL, jeton: LAUNCH_TOKEN });
+    manifestDefaults = defaults;
+    console.info('[Quiz] Configuration :', source);
+    return { config: normalizeConfig(config), ctx };
 }
 
 function QuizApp() {
@@ -201,7 +189,7 @@ function QuizApp() {
         loadQuizConfig()
             .then(({ config, ctx }) => {
                 if (cancelled) return;
-                console.log(ctx ? '[Quiz] Lancé par Navinum :' : '[Quiz] Mode autonome : configuration par défaut de navinum.json', ctx ? ctx.interactif : '');
+                console.log(ctx ? '[Quiz] Lancé par Navinum :' : '[Quiz] Mode autonome : configuration de l’interactif (Navinum, à défaut navinum.json)', ctx ? ctx.interactif : '');
                 // Hors borne, le joueur est celui du portail Navinum : repris sur l'appareil, sinon le portail
                 // demande la connexion puis ramène ici (#89). Sur une borne, le pseudo se saisit sur place.
                 if (!config.modeBorne) {

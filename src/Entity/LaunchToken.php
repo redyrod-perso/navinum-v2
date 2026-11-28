@@ -142,6 +142,6 @@ class LaunchToken
     /** Config injectée : celle du placement dans le parcours, ou les défauts de l'interactif. */
     public function getConfig(): array
     {
-        return $this->parcoursInteractif?->getEffectiveConfig() ?? $this->interactif->getDefaultConfig();
+        return $this->parcoursInteractif?->getEffectiveConfig() ?? $this->interactif->getConfigurationEffective();
     }
 }

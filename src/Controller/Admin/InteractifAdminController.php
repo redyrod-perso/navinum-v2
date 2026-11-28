@@ -6,6 +6,7 @@ use App\Entity\Interactif;
 use App\Entity\Medaille;
 use App\Gamification\RulesSchema;
 use App\Form\InteractifType;
+use App\Service\ConfigSchema;
 use App\Service\LaunchService;
 use App\Service\ManifestImporter;
 use Doctrine\ORM\EntityManagerInterface;
@@ -15,8 +16,8 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Catalogue des interactifs (modules publiés). Leur configuration par parcours
- * se fait depuis la page du parcours (ParcoursAdminController).
+ * Catalogue des interactifs (modules publiés). Leur configuration propre (#97) se règle ici ; chaque parcours la
+ * complète depuis sa page (ParcoursAdminController).
  */
 #[Route('/admin/interactifs', name: 'admin_interactif_')]
 #[IsGranted('ROLE_ADMIN')]
@@ -123,6 +124,60 @@ final class InteractifAdminController extends AbstractCrudController
             'regles' => $submitted ?? json_encode($interactif->getGamification() ?? ['xp' => [], 'medailles' => []], \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
             'errors' => $errors,
             'medailles' => $medailles,
+        ]);
+    }
+
+    /**
+     * Configuration propre à l'interactif (#97) : formulaire généré depuis son schéma, sur ses valeurs par défaut.
+     * Seuls les écarts aux défauts sont enregistrés (un nouvel import ne les écrase jamais) ; chaque parcours peut
+     * encore la compléter. Publiée aux interactifs en cours.
+     */
+    #[Route('/{id}/configuration', name: 'config', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['GET', 'POST'])]
+    public function configuration(Request $request, string $id): Response
+    {
+        /** @var Interactif $interactif */
+        $interactif = $this->findEntity($id);
+        $schema = $interactif->getConfigSchema();
+        $isSchema = null !== $schema && ConfigSchema::isSchema($schema);
+        $errors = [];
+        $submitted = null;
+
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('configuration'.$id, (string) $request->request->get('_token'))) {
+                throw $this->createAccessDeniedException();
+            }
+            if ($request->request->has('reset')) {
+                $interactif->setConfiguration(null);
+            } else {
+                $submitted = (string) $request->request->get('config', '');
+                $config = json_decode($submitted, true);
+                if (!\is_array($config) || ([] !== $config && array_is_list($config))) {
+                    $errors[] = 'La configuration doit être un objet JSON valide.';
+                } elseif ($isSchema) {
+                    $errors = ConfigSchema::validate($schema, $config);
+                }
+                if ([] === $errors) {
+                    $interactif->setConfiguration(ConfigSchema::difference($interactif->getDefaultConfig(), $config));
+                }
+            }
+            if ([] === $errors) {
+                $this->em->flush();
+                foreach ($interactif->getParcoursInteractifs() as $placement) {
+                    $this->launch->publishConfig($placement);
+                }
+                $this->addFlash('success', $request->request->has('reset')
+                    ? 'Configuration de l\'interactif réinitialisée aux valeurs par défaut du manifeste.'
+                    : 'Configuration de l\'interactif enregistrée.');
+
+                return $this->redirectToRoute('admin_interactif_index');
+            }
+        }
+
+        return $this->render('admin/interactif/config.html.twig', [
+            'interactif' => $interactif,
+            'schema' => $isSchema ? $schema : null,
+            'config' => $submitted ?? json_encode((object) $interactif->getConfigurationEffective(), \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
+            'errors' => $errors,
         ]);
     }
 

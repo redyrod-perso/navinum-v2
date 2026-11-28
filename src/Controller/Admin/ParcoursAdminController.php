@@ -146,7 +146,9 @@ final class ParcoursAdminController extends AbstractCrudController
             }
 
             if ([] === $errors) {
-                $pi->setConfig($config);
+                // Seuls les réglages propres au parcours : le reste suit la configuration de l'interactif (#97)
+                $ecarts = ConfigSchema::difference($pi->getInteractif()->getConfigurationEffective(), $config);
+                $pi->setConfig([] === $ecarts ? null : $ecarts);
                 $this->em->flush();
                 $this->launch->publishConfig($pi);
                 $this->addFlash('success', 'Configuration enregistrée.');

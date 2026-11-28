@@ -7,6 +7,18 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.23.0] - 2026-11-28
+
+Configuration de l'interactif réglée dans l'admin (#97).
+
+### Added
+- `api.configuration.charger({ manifeste?, jeton? })` : configuration effective, lancé (`ctx.config`) ou autonome
+  (configuration de l'interactif lue dans Navinum, à défaut valeurs du manifeste) ; rend aussi `ctx`, `defaults`,
+  `source`.
+- `api.interactifs.configuration(id)` : `GET /api/interactifs/{id}/configuration`.
+
+---
+
 ## [0.22.0] - 2026-11-28
 
 Interactifs servis sur leur sous-domaine (#118).
