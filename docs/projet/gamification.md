@@ -40,4 +40,8 @@
   retrouvée : score 0, `verifie: false`.
 - Joueur non rattaché à un lancement réutilisé (#56) : ni gains, ni événements dans le journal du titulaire ; ses
   événements vont dans son propre `LogVisite` (`connection` = `launch:<jeton>:<visiteur>`).
+- **Jeux à trouvailles** (#100, 7 différences) : pour une partie avec `jeu`, `SessionScoreVerifier` reprend `score`
+  (éléments trouvés par le joueur), `total`, `trouveesEquipe`, `erreurs`, `indices`, `mode`, `victoire`, `termine`,
+  `duree` (secondes, côté serveur) et `joueurs`, plus les **seuils** `medailles.*` de la configuration du lancement (une
+  règle `score >= lynxMin` est ainsi réglable par `configSchema`, jamais par le navigateur).
 - À venir : webhooks n8n (#10).

@@ -221,6 +221,7 @@ final class JeuxDeDonnees
                 return $partage;
             }
             [$interactif] = $this->manifestes->import((string) json_encode($manifeste));
+            $this->configurer($interactif, $v, $id);
 
             return $this->suivre($jeu, $id, $interactif, true);
         }
@@ -239,7 +240,8 @@ final class JeuxDeDonnees
             }
         }
         if (null !== $existante && 'interactif' === $type) {
-            $this->rapport['misAJour'][] = $id; // interactif créé par le jeu : laissé tel quel
+            $this->rapport['misAJour'][] = $id; // interactif créé par le jeu : seule sa configuration est remise
+            $this->configurer($existante, $v, $id);
 
             return $existante;
         }
@@ -327,6 +329,29 @@ final class JeuxDeDonnees
                     ->setInteractif($this->reference($v['interactif'] ?? null, 'interactif'));
                 break;
         }
+    }
+
+    /**
+     * Configuration de l'interactif (#97, mode autonome) déclarée par le jeu (`configuration:`), validée par son
+     * schéma. Seulement pour un interactif créé par le jeu : un interactif partagé n'est jamais modifié.
+     *
+     * @param array<string, mixed> $v
+     */
+    private function configurer(Interactif $interactif, array $v, string $id): void
+    {
+        if (!isset($v['configuration'])) {
+            return;
+        }
+        $config = (array) $v['configuration'];
+        $schema = $interactif->getConfigSchema();
+        if (\is_array($schema) && ConfigSchema::isSchema($schema)) {
+            $erreurs = ConfigSchema::validate($schema, ConfigSchema::merge((array) ConfigSchema::defaults($schema), $config));
+            if ([] !== $erreurs) {
+                throw new JeuInvalide("$id : configuration invalide — ".implode(' ; ', \array_slice($erreurs, 0, 3)));
+            }
+        }
+        $interactif->setConfiguration($config);
+        $this->em->flush();
     }
 
     /** Placements des interactifs dans un parcours : remplacés à chaque chargement, configuration validée. */

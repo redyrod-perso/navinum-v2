@@ -22,10 +22,11 @@ Ce fichier ne garde que l'essentiel ; le détail de chaque domaine est dans `doc
 ```text
 src/Controller/Admin/   admin (un contrôleur par section)     src/Controller/Api/   API JSON maison
 src/Entity/ Repository/ Form/ Dto/ State/                      src/Service/          services métier
-src/Portail/ Sante/ JeuxDeDonnees/ Gamification/ OAuth/ Webhook/ TempsReel/  (domaines)
+src/Portail/ Sante/ JeuxDeDonnees/ Gamification/ OAuth/ Webhook/ TempsReel/ Partie/  (domaines)
 templates/admin/  templates/portail/  templates/emails/        assets/controllers/portail/  (Stimulus)
 public/interactifs/<uuid>/ (navinum.json : id, manifeste, schéma)  public/theme/  public/build/  public/medias/ (hors git)
 assets/lib/navinum-api/src/{core,resources,modules,react}      data/jeux/<nom>/jeu.yaml     tests/
+interactifs/<nom>/  sources des interactifs construits (Vite) → build commité dans public/interactifs/<uuid>/
 ```
 
 ## Commandes
@@ -43,6 +44,8 @@ bin/console app:rgpd:purger                                       # planifiée c
 # Librairie JS (dans assets/lib/navinum-api)
 npm run build && cp dist/navinum-api.min.js ../../../public/build/navinum-api.js
 npm run build:dev && npm test
+
+# Interactif construit (dans interactifs/<nom>) : npm ci && npm run build   (build commité, vérifié par la CI)
 
 # Local : docker compose -f docker-compose.yaml -f docker-compose.dev.yaml up -d   (Mailpit http://localhost:8025)
 ```

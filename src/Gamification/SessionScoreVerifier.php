@@ -3,6 +3,7 @@
 namespace App\Gamification;
 
 use App\Entity\LaunchToken;
+use App\Partie\Trouvailles;
 use App\Service\QuizSessions;
 
 /**
@@ -15,6 +16,11 @@ use App\Service\QuizSessions;
  * - `total` : nombre de questions du thème joué, d'après la configuration du lancement ;
  * - `victoire` : score >= total ; `joueurs` : nombre de joueurs de la session ;
  * - `verifie` : true. Session ou joueur introuvable : score 0, pas de victoire, `verifie` false.
+ *
+ * Jeu à trouvailles (#100, partie avec `jeu`) : `score` (éléments trouvés par le joueur), `total`, `trouveesEquipe`,
+ * `erreurs`, `indices`, `mode`, `victoire` (course : seul meilleur score ; coopératif : tout trouvé à temps), `duree`
+ * (secondes, début → fin côté serveur), `joueurs`, et les seuils `medailles.*` de la configuration du lancement (les
+ * règles de médailles peuvent ainsi être réglées par `configSchema`).
  *
  * Les autres événements sont transmis tels quels.
  */
@@ -49,6 +55,9 @@ final class SessionScoreVerifier
         }
 
         $score = max(0, (int) ($joueur['score'] ?? 0));
+        if (isset($session['jeu']) && \is_array($session['jeu'])) {
+            return $this->trouvailles($token, $session, $joueur, $score) + $payload;
+        }
         $total = $this->total($token, $session);
 
         return [
@@ -58,6 +67,33 @@ final class SessionScoreVerifier
             'joueurs' => \count($session['players'] ?? []),
             'verifie' => null !== $total,
         ] + $payload;
+    }
+
+    /** Résultat contrôlé d'un jeu à trouvailles (tout vient de la partie et de la configuration du lancement). */
+    private function trouvailles(LaunchToken $token, array $session, array $joueur, int $score): array
+    {
+        $jeu = $session['jeu'];
+        $fin = \is_int($jeu['fin'] ?? null) ? $jeu['fin'] : null;
+        $seuils = [];
+        foreach (\is_array($token->getConfig()['medailles'] ?? null) ? $token->getConfig()['medailles'] : [] as $nom => $valeur) {
+            if (\is_string($nom) && preg_match('/^[a-zA-Z][a-zA-Z0-9]*$/', $nom) && (is_numeric($valeur) || \is_bool($valeur))) {
+                $seuils[$nom] = $valeur;
+            }
+        }
+
+        return [
+            'score' => $score,
+            'total' => (int) ($jeu['total'] ?? 0),
+            'trouveesEquipe' => \count($jeu['trouvailles'] ?? []),
+            'erreurs' => max(0, (int) ($joueur['erreurs'] ?? 0)),
+            'indices' => max(0, (int) ($joueur['indices'] ?? 0)),
+            'mode' => (string) ($jeu['mode'] ?? 'course'),
+            'victoire' => Trouvailles::victoire($session, (string) $joueur['name']),
+            'termine' => null !== $fin,
+            'duree' => null !== $fin && \is_int($session['debut'] ?? null) ? (int) round(($fin - $session['debut']) / 1000) : null,
+            'joueurs' => \count($session['players'] ?? []),
+            'verifie' => true,
+        ] + $seuils; // les valeurs contrôlées l'emportent toujours sur un seuil du même nom
     }
 
     /** Nombre de questions de la partie : questions du thème joué, limitées à `nbQuestions` de la configuration. */

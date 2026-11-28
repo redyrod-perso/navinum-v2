@@ -15,6 +15,7 @@ Dans les tests PHPUnit (trait `DatabaseTestTrait`) : `$this->chargerJeu('test-mi
 | Jeu | Contenu | Environnements |
 |---|---|---|
 | `demo-musee` | Musée fictif : « Impressionnistes » et « Le monde marin », 4 parcours avec le quiz, 4 médailles, œuvres du domaine public | dev, prod |
+| `sept-differences` | Jeu des 7 différences (#100) : interactif, deux scènes et leurs différences secrètes, exposition, parcours course et coopératif, 3 médailles illustrées | dev, prod, test |
 | `test-minimal` | Une exposition, un parcours avec le quiz, deux médailles, une image | test, dev |
 
 ## Garanties
@@ -52,6 +53,7 @@ organisateur:
   musee: { libelle: Musée de démonstration Navinum }
 interactif:
   quiz: { manifeste: public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json }   # interactif existant réutilisé, sinon importé
+  # configuration: { … }   # configuration de l'interactif (mode autonome, secrets compris), seulement s'il est créé par le jeu
 exposition:
   impressionnistes:
     libelle: Impressionnistes

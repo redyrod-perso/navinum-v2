@@ -1,0 +1,237 @@
+# Jeu « 7 différences » (#100) : l'interactif (importé de son manifeste), ses scènes avec les différences secrètes,
+# une exposition et deux parcours (course et coopératif), trois médailles illustrées. Format : data/jeux/README.md.
+# Images : illustrations et médailles générées par IA (FLUX.2 Klein, Black Forest Labs) pour Navinum.
+titre: 7 différences
+description: Le jeu des 7 différences multijoueur, deux scènes (cabinet de curiosités, atelier du peintre), trois médailles.
+environnements: [dev, prod, test]
+
+image:
+  cabinet:
+    fichier: images/cabinet-de-curiosites.jpg
+    titre: Le cabinet de curiosités
+    texteAlternatif: Une grande vitrine en bois garnie d'un globe, de papillons, d'une longue-vue, de coquillages, d'une pendule et d'une chouette.
+    auteur: Navinum (illustration générée par IA, FLUX.2 Klein)
+    licence: Création Navinum
+  medaille-lynx:
+    fichier: images/medaille-oeil-de-lynx.jpg
+    titre: Médaille Œil de lynx
+    texteAlternatif: Médaille dorée ornée d'un œil et d'une loupe, entourée de lauriers
+    auteur: Navinum (illustration générée par IA, FLUX.2 Klein)
+    licence: Création Navinum
+  medaille-eclair:
+    fichier: images/medaille-eclair.jpg
+    titre: Médaille Éclair
+    texteAlternatif: Médaille argentée ornée d'un éclair corail traversant un sablier
+    auteur: Navinum (illustration générée par IA, FLUX.2 Klein)
+    licence: Création Navinum
+  medaille-equipe:
+    fichier: images/medaille-esprit-d-equipe.jpg
+    titre: Médaille Esprit d'équipe
+    texteAlternatif: Médaille en bronze où deux mains entourent une loupe turquoise
+    auteur: Navinum (illustration générée par IA, FLUX.2 Klein)
+    licence: Création Navinum
+
+typologie:
+  joueur:
+    libelle: Joueur
+
+organisateur:
+  navinum:
+    libelle: Navinum (jeux)
+
+interactif:
+  differences:
+    manifeste: public/interactifs/01a2240c-0aaa-7209-9a74-ca602ee32fd1/navinum.json
+    # Configuration de l'interactif (mode autonome, sans lancement) : les différences restent sur le serveur
+    configuration:
+      scenes: &scenes
+        [
+          {
+            "id": "cabinet",
+            "titre": "Le cabinet de curiosités",
+            "image": "scenes/cabinet-original.jpg",
+            "imageModifiee": "scenes/cabinet-modifiee.jpg",
+            "largeur": 1024,
+            "hauteur": 768,
+            "texteAlternatif": "Une grande vitrine en bois : globe, papillons encadrés, longue-vue, coquillages, pendule, livres, fougère, vase fleuri, chouette, bougie et sablier.",
+            "credit": "Illustration générée par IA (FLUX.2 Klein, Black Forest Labs) pour Navinum",
+            "differences": [
+              {
+                "x": 274,
+                "y": 144,
+                "r": 91,
+                "libelle": "Le globe est devenu une boule de cristal",
+                "anecdote": "Les globes des cabinets de curiosités montraient des terres encore mal connues : les cartographes y dessinaient parfois des monstres marins."
+              },
+              {
+                "x": 539,
+                "y": 204,
+                "r": 116,
+                "libelle": "Les coquillages ont laissé place à des étoiles de mer",
+                "anecdote": "Au XVIIIe siècle, les coquillages rares valaient une fortune : en 1796, un cône « gloire des mers » s'est vendu plus cher qu'un tableau de Vermeer."
+              },
+              {
+                "x": 279,
+                "y": 437,
+                "r": 67,
+                "libelle": "La pendule ronde est devenue carrée",
+                "anecdote": "Avec la pendule à balancier, inventée par Christiaan Huygens en 1656, une horloge ne dérivait plus que d'une quinzaine de secondes par jour."
+              },
+              {
+                "x": 579,
+                "y": 415,
+                "r": 83,
+                "libelle": "La fougère s'est changée en cactus",
+                "anecdote": "Au XIXe siècle, la « ptéridomanie » saisit l'Angleterre : on collectionnait les fougères avec une telle passion que des forêts entières en furent dépouillées."
+              },
+              {
+                "x": 754,
+                "y": 421,
+                "r": 81,
+                "libelle": "Le vase s'est paré de rayures bleues",
+                "anecdote": "Le bleu des porcelaines chinoises vient du cobalt, un pigment importé de Perse ; il a inspiré les faïenciers de Delft."
+              },
+              {
+                "x": 329,
+                "y": 634,
+                "r": 109,
+                "libelle": "La chouette porte une écharpe",
+                "anecdote": "La chouette était l'emblème d'Athéna : les pièces de monnaie d'Athènes, frappées à son image, étaient surnommées des « chouettes »."
+              },
+              {
+                "x": 487,
+                "y": 617,
+                "r": 93,
+                "libelle": "La bougie est devenue une lampe à huile",
+                "anecdote": "La lampe d'Argand (1780), à mèche creuse et cheminée de verre, éclairait bien mieux qu'une bougie : l'air passait au cœur de la flamme."
+              }
+            ]
+          },
+          {
+            "id": "atelier",
+            "titre": "L'atelier du peintre",
+            "image": "scenes/atelier-original.jpg",
+            "imageModifiee": "scenes/atelier-modifiee.jpg",
+            "largeur": 1024,
+            "hauteur": 768,
+            "texteAlternatif": "Un atelier lumineux : chevalet avec un paysage de rivière, palette, plante à la fenêtre, chat endormi, pinceaux, buste en plâtre, théière, coupe de fruits et lampe à huile.",
+            "credit": "Illustration générée par IA (FLUX.2 Klein, Black Forest Labs) pour Navinum",
+            "differences": [
+              {
+                "x": 189,
+                "y": 279,
+                "r": 102,
+                "libelle": "Un tournesol a poussé à la fenêtre",
+                "anecdote": "Van Gogh a peint sept bouquets de tournesols à Arles en 1888 et 1889 ; l'un d'eux a été détruit pendant la Seconde Guerre mondiale."
+              },
+              {
+                "x": 515,
+                "y": 99,
+                "r": 121,
+                "libelle": "Un chapeau de paille coiffe le chevalet",
+                "anecdote": "Peindre en plein air devient courant au XIXe siècle grâce au tube de peinture en métal, inventé en 1841 : plus besoin de broyer ses couleurs à l'atelier."
+              },
+              {
+                "x": 524,
+                "y": 244,
+                "r": 62,
+                "libelle": "Un voilier navigue sur la rivière du tableau",
+                "anecdote": "Les peintres de paysage ajoutaient souvent un petit bateau ou un promeneur : ce détail donne l'échelle et invite le regard dans le tableau."
+              },
+              {
+                "x": 714,
+                "y": 154,
+                "r": 54,
+                "libelle": "Un papillon s'est posé sur le mur",
+                "anecdote": "Le monarque migre chaque automne du Canada jusqu'au Mexique : environ 4 000 kilomètres pour un papillon de moins d'un gramme."
+              },
+              {
+                "x": 724,
+                "y": 354,
+                "r": 69,
+                "libelle": "Le buste porte une couronne de laurier",
+                "anecdote": "Dans la Grèce antique, la couronne de laurier récompensait les vainqueurs des jeux Pythiques de Delphes, donnés en l'honneur d'Apollon."
+              },
+              {
+                "x": 659,
+                "y": 554,
+                "r": 69,
+                "libelle": "Les pinceaux sont devenus des crayons de couleur",
+                "anecdote": "La mine de crayon moderne, mélange de graphite et d'argile cuits, a été mise au point par le Français Nicolas-Jacques Conté en 1795."
+              },
+              {
+                "x": 864,
+                "y": 544,
+                "r": 76,
+                "libelle": "Le raisin est devenu des bananes",
+                "anecdote": "Dans les natures mortes, un fruit qui commence à se gâter rappelait que tout passe : c'est le thème des « vanités »."
+              }
+            ]
+          }
+        ]
+
+exposition:
+  curiosites:
+    libelle: Œil de lynx au musée
+    synopsis: Observez, comparez, trouvez les 7 différences… et découvrez les histoires cachées dans les objets.
+    description: Un jeu à plusieurs pour regarder les œuvres et les objets de près. Chaque différence trouvée dévoile une anecdote.
+    logo: '@image:medaille-lynx'
+    illustration: '@image:cabinet'
+    publics: Tout public, dès 7 ans
+    langues: fr
+    debut: '2026-01-01'
+    fin: '2027-12-31'
+    editeur: '@organisateur:navinum'
+    diffuseur: '@organisateur:navinum'
+
+parcours:
+  course:
+    libelle: La course aux différences
+    ordre: 1
+    expositions: ['@exposition:curiosites']
+    interactifs:
+      - interactif: '@interactif:differences'
+        ordre: 1
+        config:
+          titre: 7 différences, la course
+          mode: course
+          duree: 180
+          scenes: *scenes
+  equipe:
+    libelle: Enquête en équipe
+    ordre: 2
+    expositions: ['@exposition:curiosites']
+    interactifs:
+      - interactif: '@interactif:differences'
+        ordre: 1
+        config:
+          titre: 7 différences en équipe
+          mode: cooperatif
+          duree: 240
+          scenes: *scenes
+
+medaille:
+  lynx:
+    libelle: Œil de lynx
+    description: Des différences trouvées sans un seul mauvais clic.
+    condition: Trouver au moins 3 différences sans aucun mauvais clic (seuil réglable).
+    unique: true
+    image: '@image:medaille-lynx'
+    exposition: '@exposition:curiosites'
+    interactif: '@interactif:differences'
+  eclair:
+    libelle: Éclair
+    description: Une victoire fulgurante au jeu des 7 différences.
+    condition: Gagner une partie en moins de 90 secondes (seuil réglable).
+    unique: true
+    image: '@image:medaille-eclair'
+    exposition: '@exposition:curiosites'
+    interactif: '@interactif:differences'
+  equipe:
+    libelle: Esprit d'équipe
+    description: Toutes les différences trouvées ensemble, à temps.
+    condition: Gagner une partie en mode coopératif avec au moins un autre joueur.
+    unique: true
+    image: '@image:medaille-equipe'
+    exposition: '@exposition:curiosites'
+    interactif: '@interactif:differences'

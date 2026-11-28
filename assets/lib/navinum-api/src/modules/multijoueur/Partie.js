@@ -10,6 +10,29 @@ import { Groupes } from './Groupes.js';
  * @property {number} score - Score
  * @property {boolean} leader - Leader du groupe (choisit le thème, démarre)
  * @property {boolean} moi - C'est le joueur de cette page
+ * @property {number} erreurs - Réponses fausses (jeu à trouvailles)
+ * @property {number} indices - Indices demandés (jeu à trouvailles)
+ */
+
+/**
+ * Élément trouvé dans un jeu à trouvailles.
+ * @typedef {Object} Trouvaille
+ * @property {number} index - Rang de l'élément dans le secret
+ * @property {string} joueur - Qui l'a trouvé
+ * @property {number} a - Quand (heure du serveur, ms)
+ * @property {Object} revele - Champs publics de l'élément (ex. `{ x, y, r, libelle, anecdote }`)
+ */
+
+/**
+ * Jeu « à trouvailles » (7 différences…) : le serveur garde le secret et décide.
+ * @typedef {Object} JeuPartie
+ * @property {string} cle - Secret cherché (pointeur dans la configuration, ex. `/scenes/0/differences`)
+ * @property {number} total - Nombre d'éléments à trouver
+ * @property {('course'|'cooperatif')} mode
+ * @property {number|null} echeance - Fin du chrono, heure absolue du serveur (ms) : `api.horloge.restant(jeu.echeance)`
+ * @property {Trouvaille[]} trouvailles - Éléments trouvés, dans l'ordre
+ * @property {number|null} fin - Fin de la recherche (ms), null pendant la partie
+ * @property {('gagne'|'perdu'|'termine'|null)} resultat
  */
 
 /**
@@ -28,11 +51,12 @@ import { Groupes } from './Groupes.js';
  * @property {boolean} victoire - Le joueur de cette page a gagné
  * @property {number|null} debut - Démarrage, heure absolue du serveur (ms) : `api.horloge.ecoule(etat.debut)`
  * @property {string[]} presents - Joueurs connectés en ce moment (présence temps réel), sans doublon
+ * @property {JeuPartie|null} jeu - Jeu à trouvailles (null pour un jeu « premier à l'objectif » comme le quiz)
  */
 
 const ETAT_INITIAL = Object.freeze({
     etape: 'hors', groupe: null, moi: null, joueurs: [], leader: false, joueursMax: null,
-    theme: null, objectif: null, score: 0, gagnant: null, victoire: false, debut: null, presents: [],
+    theme: null, objectif: null, score: 0, gagnant: null, victoire: false, debut: null, presents: [], jeu: null,
 });
 
 /**
@@ -65,6 +89,8 @@ export class Partie {
      * @param {NavinumAPI} api
      * @param {Object} [options={}]
      * @param {number|function(string): number} [options.objectif] - Score gagnant, ou fonction du thème
+     * @param {string} [options.interactif] - Identifiant de l'interactif (mode autonome, jeu à trouvailles : le serveur y
+     *        lit la configuration secrète ; lancé par Navinum, le jeton de lancement suffit)
      */
     constructor(api, options = {}) {
         this.api = api;
@@ -76,7 +102,8 @@ export class Partie {
 
     /** État courant (copie). @returns {EtatPartie} */
     etat() {
-        return { ...this.courant, joueurs: this.courant.joueurs.map(j => ({ ...j })), presents: [...this.courant.presents] };
+        const jeu = this.courant.jeu ? { ...this.courant.jeu, trouvailles: this.courant.jeu.trouvailles.map(t => ({ ...t })) } : null;
+        return { ...this.courant, joueurs: this.courant.joueurs.map(j => ({ ...j })), presents: [...this.courant.presents], jeu };
     }
 
     /**
@@ -107,12 +134,14 @@ export class Partie {
 
         await this.api.multijoueur.groupes.trouverOuCreer(g);
         const launchToken = this.api.contexte ? this.api.contexte.token : undefined;
+        // Mode autonome : l'interactif est désigné pour que le serveur retrouve sa configuration (secrets compris)
+        const interactif = this.options.interactif || undefined;
         let data;
         try {
-            data = await this.api.sessions.join(g, { playerName: n, launchToken });
+            data = await this.api.sessions.join(g, { playerName: n, launchToken, interactif });
         } catch (error) {
             if (!(error instanceof NotFoundError)) throw error;
-            data = await this.api.sessions.create({ playerName: n, sessionId: g, rfidGroupeName: g, launchToken });
+            data = await this.api.sessions.create({ playerName: n, sessionId: g, rfidGroupeName: g, launchToken, interactif });
         }
         if (!data || !data.session || !Array.isArray(data.session.players)) {
             throw erreurs.creer('SERVEUR', 'Réponse inattendue du serveur.');
@@ -128,17 +157,21 @@ export class Partie {
      * Démarre la partie (leader seulement). Le leader passe tout de suite à `en_cours` ; si le serveur
      * refuse, il revient au lobby et l'erreur est levée.
      *
-     * @param {string} theme - Thème choisi
+     * @param {string} theme - Thème choisi (7 différences : la scène)
+     * @param {Object} [options={}]
+     * @param {string} [options.cle] - Jeu à trouvailles : secret à chercher (ex. `/scenes/0/differences`) ; le serveur
+     *        fixe le total, le mode et l'échéance d'après la configuration
      * @returns {Promise<EtatPartie>}
      * @throws {NavinumAPIError} `NON_LEADER`, `VALIDATION`…
      */
-    async demarrer(theme) {
+    async demarrer(theme, options = {}) {
         if (this.courant.etape !== 'lobby') throw erreurs.creer('PARTIE_DEMARREE');
         if (!theme) throw new ValidationError('Veuillez sélectionner un thème.', { theme: 'requis' });
         if (!this.courant.leader) throw erreurs.creer('NON_LEADER');
         this.lancer(theme);
         try {
-            await this.api.sessions.start(this.courant.groupe, { theme, playerName: this.courant.moi });
+            const res = await this.api.sessions.start(this.courant.groupe, { theme, playerName: this.courant.moi, ...(options.cle ? { cle: options.cle } : {}) });
+            if (res && res.session) this.recevoir(res.session);
         } catch (error) {
             if (!erreurs.est(error, 'PARTIE_DEMARREE')) {
                 this.changer({ ...this.courant, etape: 'lobby', theme: null, objectif: null, debut: null });
@@ -166,6 +199,32 @@ export class Partie {
         return this.etat();
     }
 
+    /**
+     * Jeu à trouvailles : propose une réponse (ex. `{ x, y }` dans l'image de référence). Le serveur la compare au
+     * secret ; un élément trouvé est révélé à tout le groupe. Les erreurs sont comptées par le serveur.
+     *
+     * @param {*} reponse
+     * @returns {Promise<{juste: boolean, deja: boolean, index: (number|null), revele: (Object|null)}>}
+     * @throws {NavinumAPIError} `PARTIE_TERMINEE` (temps écoulé), `CONFLIT`…
+     */
+    async verifier(reponse) {
+        const { groupe, moi } = this.courant;
+        const res = await this.api.sessions.verifier(groupe, { playerName: moi, reponse });
+        if (res && res.session) this.recevoir(res.session);
+        return { juste: Boolean(res && res.juste), deja: Boolean(res && res.deja), index: res ? res.index ?? null : null, revele: res ? res.revele ?? null : null };
+    }
+
+    /**
+     * Jeu à trouvailles : demande un indice (zone élargie autour d'un élément non trouvé), compté par le serveur.
+     * @returns {Promise<{x: number, y: number, r: number, index: number}>}
+     */
+    async indice() {
+        const { groupe, moi } = this.courant;
+        const res = await this.api.sessions.indice(groupe, { playerName: moi });
+        if (res && res.session) this.recevoir(res.session);
+        return res.indice;
+    }
+
     /** Le joueur a fini (toutes les questions posées) sans atteindre l'objectif. */
     terminer() {
         if (this.courant.etape === 'en_cours') this.changer({ ...this.courant, etape: 'terminee' });
@@ -178,6 +237,7 @@ export class Partie {
      */
     async quitter() {
         const { groupe, moi, etape } = this.courant;
+        this.programmerEcheance(null);
         this.arrets.splice(0).forEach(arret => { try { arret(); } catch (e) { /* déjà arrêté */ } });
         this.changer({ ...ETAT_INITIAL });
         if (etape !== 'hors' && groupe && moi) {
@@ -239,6 +299,10 @@ export class Partie {
     recevoir(session) {
         const c = this.courant;
         if (c.etape === 'hors') return;
+        if (session && session.jeu) {
+            this.recevoirJeu(session);
+            return;
+        }
         if (c.etape === 'lobby') {
             this.changer({ ...c, ...this.depuisSession(session, c.moi) });
             if (session.status === 'playing' && session.theme) this.lancer(session.theme, session.debut);
@@ -269,9 +333,56 @@ export class Partie {
         }
     }
 
+    /**
+     * Jeu à trouvailles : le serveur décide de tout (trouvailles, scores, fin, gagnant) ; l'état reçu fait foi.
+     * @private
+     */
+    recevoirJeu(session) {
+        const c = this.courant;
+        const j = session.jeu;
+        const trouvailles = Object.entries(j.trouvailles || {})
+            .map(([index, t]) => ({ index: Number(index), joueur: t.joueur, a: t.a, revele: t.revele || {} }))
+            .sort((a, b) => a.a - b.a);
+        const jeu = { cle: j.cle, total: j.total, mode: j.mode, echeance: j.echeance ?? null, trouvailles, fin: j.fin ?? null, resultat: j.resultat ?? null };
+        const base = this.depuisSession(session, c.moi);
+        const termine = jeu.fin !== null;
+        const moi = base.joueurs.find(p => p.moi);
+        const victoire = termine && (jeu.mode === 'cooperatif' ? jeu.resultat === 'gagne' : j.gagnant === c.moi);
+        const enCours = session.status === 'playing' || termine;
+        this.changer({
+            ...c, ...base,
+            etape: termine ? 'terminee' : (enCours ? 'en_cours' : c.etape),
+            theme: session.theme ?? c.theme,
+            debut: Number.isFinite(session.debut) ? session.debut : c.debut,
+            objectif: null,
+            score: moi ? moi.score : c.score,
+            gagnant: j.gagnant ?? null,
+            victoire,
+            jeu,
+        });
+        this.programmerEcheance(termine ? null : jeu.echeance);
+    }
+
+    /**
+     * À l'échéance, demande la fin au serveur (qui décide du résultat). Un seul minuteur à la fois.
+     * @private
+     */
+    programmerEcheance(echeance) {
+        if (this.minuteur) clearTimeout(this.minuteur);
+        this.minuteur = null;
+        if (!Number.isFinite(echeance)) return;
+        const groupe = this.courant.groupe;
+        this.minuteur = setTimeout(() => {
+            this.minuteur = null;
+            this.api.sessions.fin(groupe)
+                .then(res => { if (res && res.session && this.courant.groupe === groupe) this.recevoir(res.session); })
+                .catch(error => this.api.config.log('Fin de partie non obtenue', error));
+        }, this.api.horloge.restant(echeance) + 300);
+    }
+
     /** @private */
     depuisSession(session, moi) {
-        const joueurs = (session.players || []).map(p => ({ nom: p.name, score: p.score || 0, leader: Boolean(p.isLeader), moi: p.name === moi }));
+        const joueurs = (session.players || []).map(p => ({ nom: p.name, score: p.score || 0, leader: Boolean(p.isLeader), moi: p.name === moi, erreurs: p.erreurs || 0, indices: p.indices || 0 }));
         return {
             joueurs,
             leader: joueurs.some(j => j.moi && j.leader),

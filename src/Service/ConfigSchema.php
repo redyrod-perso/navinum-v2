@@ -12,6 +12,10 @@ namespace App\Service;
  *
  * Sous-ensemble supporté (draft-07) : type, properties, required, items, enum,
  * minimum, maximum, minLength, maxLength, minItems, maxItems, default.
+ *
+ * **Champs secrets (#98)** : un nœud marqué `"x-navinum": { "secret": true }` (ex. positions des différences, bonnes
+ * réponses) n'est jamais envoyé au navigateur (`sansSecrets()`) ; l'interactif demande au serveur si une réponse est
+ * juste (`App\Partie\Verification`). Un secret ne peut pas avoir de `default` non vide (le manifeste est public).
  */
 final class ConfigSchema
 {
@@ -48,6 +52,96 @@ final class ConfigSchema
         }
 
         return null;
+    }
+
+    /** Le nœud du schéma est-il un secret (`x-navinum.secret`) ? */
+    public static function estSecret(array $schema): bool
+    {
+        return true === ($schema['x-navinum']['secret'] ?? false);
+    }
+
+    /**
+     * La configuration sans ses champs secrets : ce qui peut être envoyé au navigateur (lancement, mode autonome,
+     * mise à jour à chaud). Les objets perdent la clé secrète ; un secret à la racine donne null.
+     */
+    public static function sansSecrets(array $schema, mixed $valeur): mixed
+    {
+        if (self::estSecret($schema)) {
+            return null;
+        }
+        if (\is_array($valeur) && array_is_list($valeur) && [] !== $valeur) {
+            $items = \is_array($schema['items'] ?? null) ? $schema['items'] : [];
+
+            return array_map(fn ($v) => self::sansSecrets($items, $v), $valeur);
+        }
+        if (\is_array($valeur) && \is_array($schema['properties'] ?? null)) {
+            foreach ($schema['properties'] as $nom => $sous) {
+                if (!\array_key_exists($nom, $valeur) || !\is_array($sous)) {
+                    continue;
+                }
+                if (self::estSecret($sous)) {
+                    unset($valeur[$nom]);
+                } else {
+                    $valeur[$nom] = self::sansSecrets($sous, $valeur[$nom]);
+                }
+            }
+        }
+
+        return $valeur;
+    }
+
+    /**
+     * Le secret désigné par un pointeur JSON (`/scenes/0/differences`) : son schéma et sa valeur. Null si le chemin
+     * n'existe pas ou ne mène pas à un nœud secret (on ne vérifie jamais autre chose qu'un secret déclaré).
+     *
+     * @return array{schema: array, valeur: mixed}|null
+     */
+    public static function secret(array $schema, mixed $config, string $pointeur): ?array
+    {
+        if ('' === $pointeur || '/' !== $pointeur[0]) {
+            return null;
+        }
+        foreach (\array_slice(explode('/', $pointeur), 1) as $segment) {
+            $segment = str_replace(['~1', '~0'], ['/', '~'], $segment);
+            if (!\is_array($config) || !\array_key_exists(array_is_list($config) && ctype_digit($segment) ? (int) $segment : $segment, $config)) {
+                return null;
+            }
+            if (array_is_list($config)) {
+                if (!ctype_digit($segment)) {
+                    return null;
+                }
+                $config = $config[(int) $segment];
+                $schema = \is_array($schema['items'] ?? null) ? $schema['items'] : [];
+            } else {
+                $config = $config[$segment];
+                $schema = \is_array($schema['properties'][$segment] ?? null) ? $schema['properties'][$segment] : [];
+            }
+        }
+
+        return self::estSecret($schema) ? ['schema' => $schema, 'valeur' => $config] : null;
+    }
+
+    /**
+     * Erreurs de déclaration des secrets : un secret avec un `default` non vide serait publié par le manifeste.
+     *
+     * @return list<string>
+     */
+    public static function erreursSecrets(array $schema, string $chemin = ''): array
+    {
+        $erreurs = [];
+        if (self::estSecret($schema) && !empty($schema['default'])) {
+            $erreurs[] = ('' === $chemin ? 'configuration' : $chemin).' : un champ secret ne peut pas avoir de valeur par défaut (le manifeste est public)';
+        }
+        foreach (\is_array($schema['properties'] ?? null) ? $schema['properties'] : [] as $nom => $sous) {
+            if (\is_array($sous)) {
+                array_push($erreurs, ...self::erreursSecrets($sous, '' === $chemin ? (string) $nom : "$chemin.$nom"));
+            }
+        }
+        if (\is_array($schema['items'] ?? null)) {
+            array_push($erreurs, ...self::erreursSecrets($schema['items'], "{$chemin}[]"));
+        }
+
+        return $erreurs;
     }
 
     /**
