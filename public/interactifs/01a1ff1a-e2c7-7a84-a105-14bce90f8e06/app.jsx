@@ -183,6 +183,9 @@ function QuizApp() {
     );
 
     // Charger la configuration (jeton Navinum ou défauts du manifeste) et les thèmes
+    // Horloge commune (#95) : durée de la partie mesurée sur l'heure du serveur
+    useEffect(() => { api.horloge.synchroniser(); }, []);
+
     useEffect(() => {
         let unsubscribeConfig = () => {};
         let cancelled = false;
@@ -282,7 +285,7 @@ function QuizApp() {
                 gagnant: etat.gagnant,
                 victoire: etat.victoire,
                 joueurs: etat.joueurs.length,
-                duree: etat.debut ? Math.round((Date.now() - etat.debut) / 1000) : null,
+                duree: etat.debut ? Math.round(api.horloge.ecoule(etat.debut) / 1000) : null,
                 // Le serveur reprend score, total et victoire de cette session (règle scoreSession)
                 groupe: etat.groupe,
                 joueur: etat.moi
@@ -663,9 +666,11 @@ function QuizApp() {
                     <h2>Joueurs connectés ({players.length}/{etat.joueursMax || config.joueursMax})</h2>
                     <ul className="players-list">
                         {players.map(player => (
-                            <li key={player.name} className="player-item">
+                            <li key={player.name} className="player-item" data-present={etat.presents.includes(player.name) ? 'oui' : 'non'}
+                                style={etat.presents.length > 0 && !etat.presents.includes(player.name) ? { opacity: 0.5 } : undefined}>
                                 <span className="player-icon">{player.isLeader ? '👑' : '👤'}</span>
                                 <span className="player-name">{player.name}</span>
+                                {etat.presents.length > 0 && !etat.presents.includes(player.name) && <span className="player-absent"> (déconnecté)</span>}
                                 {player.isLeader && <span className="you-badge" style={{background: '#ffa500'}}>Leader</span>}
                                 {player.name === playerName && !player.isLeader && <span className="you-badge">(Vous)</span>}
                             </li>

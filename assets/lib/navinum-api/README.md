@@ -18,6 +18,8 @@ Librairie JavaScript complète pour interagir avec les APIs Symfony de Navinum. 
 - [Modules réutilisables](#modules-réutilisables)
 - [Authentification des joueurs](#authentification-des-joueurs)
 - [Gamification](#gamification)
+- [Multijoueur](#multijoueur)
+- [Temps réel](#temps-réel)
 - [Gestion des erreurs](#gestion-des-erreurs)
 - [Configuration avancée](#configuration-avancée)
 - [Exemples réels](#exemples-réels)
@@ -232,19 +234,16 @@ console.log('Joueurs:', data.session.players);
 console.log('Status:', data.session.status);
 ```
 
-#### Suivre la session en temps réel (Mercure)
+#### Suivre la session en temps réel (Mercure, canal privé)
 
-Pas de polling : la librairie s'abonne au hub Mercure (topic `/navinum/sessions/{id}`), relit l'état à chaque
-(re)connexion, puis transmet chaque changement (joueur qui rejoint, démarrage, scores, départ).
+Pas de polling. `create` et `join` renvoient, avec la session, l'autorisation d'abonnement du joueur (`mercure` :
+`{ hub, jeton, expire, topics: { partie } }`). Le module `api.multijoueur` s'en sert tout seul ; pour un autre jeu,
+voir [Temps réel](#temps-réel).
 
 ```javascript
-const stop = api.sessions.subscribe('Classe 4B', session => {
-    afficherJoueurs(session.players);
-    if (session.status === 'playing') demarrer(session.theme);
-}, { onError: err => console.warn('Relecture impossible', err) });
-
-// en quittant le lobby ou la partie
-stop();
+const { session, mercure } = await api.sessions.join('Classe 4B', { playerName: 'Léa' });
+// jeton expiré ou page rechargée :
+const { mercure: renouvele } = await api.sessions.abonnement('Classe 4B', { playerName: 'Léa' }); // NON_AUTORISE si hors du groupe
 ```
 
 #### Quitter une session
@@ -485,7 +484,7 @@ const groupe = await api.rfidGroupes.findByNom('Classe 4B');     // nom exact, o
 const cree = await api.rfidGroupes.create('Classe 4B');          // ValidationError si nom vide
 const g = await api.rfidGroupes.findOrCreate('Classe 4B');       // l'un ou l'autre
 
-// Nouveaux groupes en direct (Mercure, topic `rfid-groupes`)
+// Nouveaux groupes en direct (Mercure, topic public `rfid-groupes`, événement `groupe.cree`)
 const stop = api.rfidGroupes.onCreated(groupe => rafraichirListe());
 ```
 
@@ -559,7 +558,7 @@ if (ctx) {
     console.log(ctx.config);      // { tempsParQuestion: 20, nbQuestions: 10, ... }
     console.log(ctx.visiteur);    // { id, pseudo, anonyme } | null
     console.log(ctx.expiresAt);   // '2026-11-21T18:00:00+01:00'
-    console.log(ctx.mercure);     // { hub, topics: { config } } | null (0.3.0+)
+    console.log(ctx.mercure);     // { hub, jeton, expire, topics: { config } } | null (jeton : 0.24.0+)
 } else {
     // Aucun ?nv= : interactif lancé hors Navinum (mode autonome / dev)
     // -> utiliser les valeurs `default` du configSchema
@@ -583,8 +582,8 @@ Les types d'événements doivent être déclarés dans la clé `events` du manif
 
 > Depuis la version 0.3.0
 
-Quand un organisateur enregistre la configuration dans l'admin, Navinum publie
-`{"config": { …config effective complète… }}` sur le topic `ctx.mercure.topics.config`.
+Quand un organisateur enregistre la configuration dans l'admin, Navinum publie l'événement `config`
+(`donnees` : `{ config: { …config effective complète… } }`) sur le canal privé `ctx.mercure.topics.config`.
 
 ```javascript
 const unsubscribe = ctx.onConfigChange(config => {
@@ -592,13 +591,14 @@ const unsubscribe = ctx.onConfigChange(config => {
     console.log('Configuration mise à jour', config);
 });
 
-// Pour arrêter l'écoute (ferme l'EventSource)
+// Pour arrêter l'écoute
 unsubscribe();
 ```
 
-- Ouvre un `EventSource` sur `<hub>?topic=<topics.config>` (topic URL-encodé), abonnement anonyme.
-- `callback(config)` est appelé à chaque message contenant un objet `config` ; les messages illisibles sont ignorés.
-- Si `ctx.mercure` est `null` (aperçu hors parcours) ou si `EventSource` n'existe pas, c'est un no-op
+- S'abonne à `<topics.config>` avec le jeton `ctx.mercure.jeton` (en-tête `Authorization`), avec reprise (voir
+  [Temps réel](#temps-réel)).
+- `callback(config)` est appelé à chaque événement `config` ; les autres messages sont ignorés.
+- Si `ctx.mercure` est `null` (aperçu hors parcours) ou si `fetch` n'existe pas, c'est un no-op
   qui retourne une fonction vide : on peut appeler `unsubscribe()` sans test préalable.
 - Variante bas niveau : `LaunchAPI.subscribeConfig(mercure, callback)`.
 
@@ -706,6 +706,7 @@ n'en est qu'un exemple) :
 | auth | `api.auth` | identification, sessions (30 min / 12 h), reprise sur l'appareil, mode borne |
 | gamification | `api.gamification` | événements de la partie, XP et médailles gagnés, médaille demandée |
 | multijoueur | `api.multijoueur` | groupe, lobby, leader, démarrage synchronisé, scores en direct, gagnant, départs |
+| temps réel | `api.tempsReel`, `api.horloge` | canaux privés, reprise après coupure, présence, horloge commune |
 | React *(facultatif)* | `NavinumAPI.creerHooksReact(React)` | hooks `usePartie`, `useJoueur`, `useGains` (logique, pas de design) |
 
 **Interactif HTML** : un seul fichier, tous les modules — `<script src="/build/navinum-api.js"></script>`.
@@ -718,6 +719,7 @@ import { erreurs } from '@navinum/api/erreurs';           // utilisable seul, sa
 import { Auth } from '@navinum/api/auth';                 // classes, pour composer ou étendre
 import { Gamification } from '@navinum/api/gamification';
 import { Partie } from '@navinum/api/multijoueur';
+import { TempsReel, Horloge } from '@navinum/api/temps-reel';
 import { creerHooks } from '@navinum/api/react';
 ```
 
@@ -956,7 +958,7 @@ const partie = api.multijoueur.partie({ objectif: theme => questions(theme).leng
 
 partie.onChange((etat, avant) => {
     // etat : { etape: 'hors'|'lobby'|'en_cours'|'terminee', groupe, moi, joueurs: [{ nom, score, leader, moi }],
-    //          leader, joueursMax, theme, objectif, score, gagnant, victoire, debut }
+    //          leader, joueursMax, theme, objectif, score, gagnant, victoire, debut, presents }
     if (avant.etape === 'lobby' && etat.etape === 'en_cours') afficherQuestions(etat.theme);
     if (etat.etape === 'terminee') afficherPodium(etat.joueurs, etat.gagnant);
 });
@@ -974,8 +976,46 @@ await groupes.trouverOuCreer('Classe 4B');       // par nom exact, créé s'il n
 ```
 
 - Le jeton de lancement (`api.launch()`) est transmis : le serveur impose le nombre maximum de joueurs du parcours.
+- Temps réel sur le canal **privé** de la partie (jeton remis par le serveur, renouvelé s'il expire), état relu à
+  chaque (re)connexion, reprise sans perte après une coupure ; `etat.presents` = joueurs connectés en ce moment ;
+  `etat.debut` = heure absolue du démarrage côté serveur (`api.horloge.ecoule(etat.debut)`).
 - Après la fin, les scores continuent d'arriver (joueurs qui finissent après nous) ; notre score n'est jamais écrasé
   par un état plus ancien.
+
+## Temps réel
+
+> Depuis la version 0.24.0 (#95)
+
+Module `api.tempsReel` (et `api.horloge`), sans affichage. Tout passe par le hub Mercure de Navinum :
+
+- **Enveloppe unique** : chaque événement est `{ id, type, version, date, donnees }` (`date` = heure du serveur).
+- **Canaux privés** : l'API remet une autorisation `{ hub, jeton, expire, topics }` ; la librairie envoie le jeton
+  au hub dans l'en-tête `Authorization` (lecteur SSE sur `fetch`, pas d'`EventSource`).
+- **Reprise après coupure** : reconnexion automatique (1 s, doublée jusqu'à 30 s), `Last-Event-ID` renvoyé, le hub
+  rejoue ce qui a été manqué ; `onOpen` à chaque (re)connexion pour relire l'état complet.
+- **Présence** : qui est connecté au canal (`payload` du jeton, ex. `{ joueur: 'Léa' }`).
+- **Horloge commune** : les échéances sont absolues ; `api.horloge` corrige le décalage de l'appareil.
+- Rien n'est jamais levé : erreurs dans `onError`, jeton refusé deux fois → arrêt signalé.
+
+```javascript
+const { mercure } = await api.sessions.join(groupe, { playerName });
+const stop = api.tempsReel.suivre(mercure, {
+    onEvenement: ev => { if (ev.type === 'partie.etat') afficher(ev.donnees.session); },
+    onOpen: () => relireEtat(),                                  // à chaque (re)connexion
+    presence: true,
+    onPresence: presents => afficherConnectes(presents.map(p => p.payload.joueur)),
+    renouveler: async () => (await api.sessions.abonnement(groupe, { playerName })).mercure,
+    onError: e => console.warn('temps réel', e),
+});
+stop(); // en quittant
+
+await api.horloge.synchroniser();                 // GET /api/horloge, meilleure de 3 mesures ; jamais bloquant
+api.horloge.maintenant();                         // heure du serveur estimée (ms)
+api.horloge.restant(echeance);                    // ms restantes avant une échéance absolue (ms ou ISO), ≥ 0
+api.horloge.ecoule(etat.debut);                   // ms écoulées depuis un instant absolu
+```
+
+Avec un bundler : `import { TempsReel, Horloge } from '@navinum/api/temps-reel'`.
 
 ### Avec React
 
@@ -1449,12 +1489,13 @@ navinum-api/
 │   │   ├── ApiClient.js        # Client HTTP avec fetch
 │   │   ├── Config.js           # Gestion configuration
 │   │   ├── Errors.js           # Classes d'erreurs
-│   │   └── Realtime.js         # Abonnements Mercure
+│   │   └── Realtime.js         # Transport Mercure : lecteur SSE sur fetch, reprise, présence
 │   ├── modules/                # Modules réutilisables (un dossier, un point d'entrée index.js)
 │   │   ├── erreurs/            # NavinumAPI.erreurs
 │   │   ├── auth/               # api.auth : Auth, ModeInvite (session), Stockage (appareil)
 │   │   ├── gamification/       # api.gamification
-│   │   └── multijoueur/        # api.multijoueur (Partie)
+│   │   ├── multijoueur/        # api.multijoueur (Partie)
+│   │   └── tempsReel/          # api.tempsReel (canaux privés, présence), api.horloge
 │   ├── react/                  # Hooks React facultatifs (NavinumAPI.creerHooksReact)
 │   ├── resources/              # Appels HTTP par ressource du serveur (sans logique)
 │   │   ├── BaseResource.js     # Classe de base (CRUD)

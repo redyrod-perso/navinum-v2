@@ -4,21 +4,21 @@ namespace App\Controller;
 
 use App\Repository\LaunchTokenRepository;
 use App\Service\QuizSessions;
+use App\TempsReel\TempsReel;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Sessions de quiz multijoueur.
  *
- * Temps réel : chaque changement de session est publié sur le hub Mercure intégré à FrankenPHP,
- * topic `/navinum/sessions/{id}`, message `{"type": "session", "session": {…}}`.
- * Les clients s'y abonnent (EventSource) : aucune connexion PHP ne reste ouverte.
+ * Temps réel (#95) : chaque changement de session est publié sur le hub Mercure intégré à FrankenPHP, sur un
+ * canal **privé** `/navinum/parties/{hachage du nom}` (enveloppe `TempsReel`, type `partie.etat`, données
+ * `{ session }`). Les réponses de `create` et `join` portent l'autorisation d'abonnement du joueur (`mercure`),
+ * renouvelable par `POST /api/session/{id}/abonnement`. Aucune connexion PHP ne reste ouverte.
  */
 class SessionController extends AbstractController
 {
@@ -36,17 +36,37 @@ class SessionController extends AbstractController
     public const MAX_PLAYERS_LIMIT = 50;
 
     public function __construct(
-        private readonly HubInterface $hub,
+        private readonly TempsReel $tempsReel,
         private readonly LoggerInterface $logger,
         private readonly LaunchTokenRepository $launchTokens,
         private readonly QuizSessions $sessions,
     ) {
     }
 
-    /** Topic Mercure d'une session de quiz. */
+    /**
+     * Topic Mercure (privé) d'une session de quiz : le nom du groupe n'y apparaît pas (hachage), le topic ne contient
+     * que `[a-z0-9/]`.
+     */
     public static function sessionTopic(string $sessionId): string
     {
-        return '/navinum/sessions/'.$sessionId;
+        return '/navinum/parties/'.QuizSessions::cle($sessionId);
+    }
+
+    /**
+     * Autorisation d'abonnement d'un joueur au canal de sa partie (et à la présence du groupe, avec son nom).
+     *
+     * @return array{hub: string, jeton: string, expire: string, topics: array{partie: string}}
+     */
+    private function abonnement(string $sessionId, string $playerName): array
+    {
+        $topic = self::sessionTopic($sessionId);
+
+        return $this->tempsReel->abonnement([$topic], ['joueur' => $playerName], presence: true) + ['topics' => ['partie' => $topic]];
+    }
+
+    private static function estJoueur(array $session, string $playerName): bool
+    {
+        return \in_array($playerName, array_column($session['players'] ?? [], 'name'), true);
     }
 
     private static function isValidId(string $sessionId): bool
@@ -124,14 +144,7 @@ class SessionController extends AbstractController
         if (null === $session) {
             return;
         }
-        try {
-            $this->hub->publish(new Update(
-                self::sessionTopic($sessionId),
-                json_encode(['type' => 'session', 'session' => $session], \JSON_UNESCAPED_UNICODE),
-            ));
-        } catch (\Throwable $e) {
-            $this->logger->warning('Publication Mercure de la session impossible', ['session' => $sessionId, 'error' => $e->getMessage()]);
-        }
+        $this->tempsReel->publier(self::sessionTopic($sessionId), 'partie.etat', ['session' => $session]);
     }
 
     #[Route('/api/session/create', name: 'api_session_create', methods: ['POST'])]
@@ -189,7 +202,8 @@ class SessionController extends AbstractController
 
                 return new JsonResponse([
                     'sessionId' => $sessionId,
-                    'session' => $existingSession
+                    'session' => $existingSession,
+                    'mercure' => $this->abonnement($sessionId, $playerName),
                 ]);
             }
 
@@ -225,7 +239,8 @@ class SessionController extends AbstractController
 
         return new JsonResponse([
             'sessionId' => $sessionId,
-            'session' => $session
+            'session' => $session,
+            'mercure' => $this->abonnement($sessionId, $playerName),
         ]);
     }
 
@@ -267,7 +282,7 @@ class SessionController extends AbstractController
             $this->saveSession($sessionId, $session);
             $this->notifySessionUpdate($sessionId);
 
-            return new JsonResponse(['session' => $this->getSession($sessionId)]);
+            return new JsonResponse(['session' => $this->getSession($sessionId), 'mercure' => $this->abonnement($sessionId, (string) $playerName)]);
         }
 
         // Vérifier si le joueur existe déjà
@@ -293,7 +308,29 @@ class SessionController extends AbstractController
             $this->notifySessionUpdate($sessionId);
         }
 
-        return new JsonResponse(['session' => $session]);
+        return new JsonResponse(['session' => $session, 'mercure' => $this->abonnement($sessionId, (string) $playerName)]);
+    }
+
+    /**
+     * Renouvelle l'autorisation d'abonnement d'un joueur du groupe (jeton expiré, page rechargée).
+     */
+    #[Route('/api/session/{sessionId}/abonnement', name: 'api_session_abonnement', methods: ['POST'])]
+    public function abonnementSession(string $sessionId, Request $request): JsonResponse
+    {
+        $data = json_decode($request->getContent(), true);
+        $playerName = \is_array($data) ? ($data['playerName'] ?? null) : null;
+        if (!\is_string($playerName) || '' === $playerName) {
+            return self::error('Nom du joueur manquant', 'VALIDATION', 400);
+        }
+        $session = $this->getSession($sessionId);
+        if (!$session) {
+            return self::error('Session non trouvée', 'SESSION_INTROUVABLE', 404);
+        }
+        if (!self::estJoueur($session, $playerName)) {
+            return self::error('Seuls les joueurs du groupe peuvent suivre la partie.', 'NON_AUTORISE', 403);
+        }
+
+        return new JsonResponse(['mercure' => $this->abonnement($sessionId, $playerName)]);
     }
 
     #[Route('/api/session/{sessionId}', name: 'api_session_get', methods: ['GET'])]
@@ -415,6 +452,8 @@ class SessionController extends AbstractController
         $session['status'] = 'playing';
         $session['theme'] = $theme;
         $session['startedAt'] = time();
+        // Horloge commune : début absolu en millisecondes (les échéances d'un jeu s'en déduisent)
+        $session['debut'] = (int) floor(microtime(true) * 1000);
         $this->saveSession($sessionId, $session);
         $this->notifySessionUpdate($sessionId);
 

@@ -1,15 +1,24 @@
 /**
- * Temps réel Navinum : abonnement au hub Mercure (intégré à FrankenPHP).
+ * Temps réel Navinum : transport vers le hub Mercure (intégré à FrankenPHP).
  *
- * Les interactifs n'ouvrent jamais d'`EventSource` eux-mêmes : ils passent par les méthodes
- * de la librairie (`api.sessions.subscribe()`, `api.rfidGroupes.onCreated()`, `ctx.onConfigChange()`),
- * qui s'appuient toutes sur ce module.
+ * Les interactifs n'ouvrent jamais de connexion eux-mêmes : ils passent par la librairie
+ * (`api.tempsReel.suivre()`, `api.multijoueur.partie()`, `api.rfidGroupes.onCreated()`, `ctx.onConfigChange()`),
+ * qui s'appuie sur ce module.
+ *
+ * Lecteur SSE sur `fetch` (et non `EventSource`) pour envoyer le jeton d'abonnement dans l'en-tête
+ * `Authorization` (canaux privés, #95) et maîtriser la reprise : l'identifiant du dernier événement reçu est
+ * renvoyé dans `Last-Event-ID` à chaque reconnexion, le hub rejoue alors ce qui a été manqué (historique).
  *
  * @module core/Realtime
  */
 
 /** Chemin du hub Mercure intégré à Navinum (même domaine que l'API). */
 export const DEFAULT_MERCURE_HUB = '/.well-known/mercure';
+
+/** Délai de reconnexion initial (ms), doublé à chaque échec jusqu'à {@link DELAI_MAX}. */
+export const DELAI_INITIAL = 1000;
+/** Délai de reconnexion maximal (ms). */
+export const DELAI_MAX = 30000;
 
 /**
  * URL absolue du hub Mercure.
@@ -23,29 +32,78 @@ export function resolveHubUrl(hub, baseURL) {
 }
 
 /**
- * S'abonne à un ou plusieurs topics Mercure.
+ * Sélecteur Mercure des abonnements d'un topic (présence) : `/.well-known/mercure/subscriptions/{topic}{/subscriber}`.
  *
- * Les messages sont décodés en JSON ; les messages illisibles sont ignorés. La reconnexion est
- * assurée par `EventSource` ; `onOpen` est appelé à chaque (re)connexion, ce qui permet de
- * resynchroniser un état manqué pendant une coupure.
+ * @param {string} topic
+ * @returns {string}
+ */
+export function selecteurPresence(topic) {
+    return `/.well-known/mercure/subscriptions/${encodeURIComponent(topic)}{/subscriber}`;
+}
+
+/**
+ * Enveloppe d'un événement Navinum.
+ * @typedef {Object} Evenement
+ * @property {string} id - Identifiant unique (aussi `Last-Event-ID`)
+ * @property {string} type - Type (`partie.etat`, `config`, `groupe.cree`…)
+ * @property {number} version - Version de l'enveloppe
+ * @property {string} date - Heure du serveur (ISO 8601, millisecondes)
+ * @property {Object} donnees - Contenu propre au type
+ */
+
+/**
+ * Reconnaît une enveloppe Navinum `{ id, type, version, date, donnees }`.
+ *
+ * @param {*} message - Message décodé
+ * @returns {Evenement|null} L'enveloppe, ou null si le message n'en est pas une
+ */
+export function enveloppe(message) {
+    if (!message || typeof message !== 'object' || typeof message.type !== 'string'
+        || typeof message.id !== 'string' || !message.donnees || typeof message.donnees !== 'object') {
+        return null;
+    }
+    return message;
+}
+
+function fetchDisponible(options) {
+    if (options.fetch) return options.fetch;
+    if (typeof globalThis.fetch !== 'function') return null;
+    return (...args) => globalThis.fetch(...args);
+}
+
+function enTetes(jeton) {
+    return jeton ? { Authorization: `Bearer ${jeton}` } : {};
+}
+
+/**
+ * S'abonne à un ou plusieurs topics Mercure (lecteur SSE sur `fetch`).
+ *
+ * - Les messages sont décodés en JSON ; les messages illisibles sont ignorés.
+ * - Reconnexion automatique (1 s, puis doublée jusqu'à 30 s ; `retry:` du hub respecté), avec `Last-Event-ID`.
+ * - `onOpen` est appelé à chaque (re)connexion : l'appelant y relit l'état complet.
+ * - Jeton refusé (401/403) : `renouveler()` est appelé une fois pour obtenir un nouveau jeton ; à défaut, ou si le
+ *   nouveau jeton est refusé aussi, l'abonnement s'arrête (`onError`).
  *
  * @param {string} hubUrl - URL absolue du hub
- * @param {string|string[]} topics - Topic(s) à écouter
- * @param {function(Object): void} onMessage - Reçoit chaque message décodé
+ * @param {string|string[]} topics - Topic(s) ou sélecteur(s) à écouter
+ * @param {function(Object, {id: (string|null)}): void} onMessage - Reçoit chaque message décodé
  * @param {Object} [options={}]
+ * @param {string|null} [options.jeton] - Jeton d'abonnement (canaux privés), envoyé dans `Authorization`
+ * @param {function(): Promise<string|null>} [options.renouveler] - Nouveau jeton quand le hub refuse le courant
+ * @param {string|null} [options.lastEventId] - Reprendre après cet événement (première connexion)
  * @param {function(): void} [options.onOpen] - Appelé à chaque (re)connexion
- * @param {function(Event): void} [options.onError] - Appelé en cas d'erreur de connexion
+ * @param {function(Error): void} [options.onError] - Erreur de connexion (la reconnexion suit, sauf jeton refusé)
  * @param {function(...*): void} [options.log] - Journalisation (mode debug)
- * @returns {function(): void} Fonction de désabonnement (idempotente). Fonction vide si
- *          `EventSource` n'existe pas dans l'environnement.
+ * @param {Function} [options.fetch] - Implémentation de `fetch` (tests)
+ * @returns {function(): void} Fonction de désabonnement (idempotente). Fonction vide si `fetch` ou les flux
+ *          (`ReadableStream`) n'existent pas dans l'environnement.
  */
 export function subscribe(hubUrl, topics, onMessage, options = {}) {
     const noop = () => {};
     const log = options.log || noop;
-    const EventSourceImpl = options.EventSource || (typeof EventSource !== 'undefined' ? EventSource : null);
-
-    if (!EventSourceImpl) {
-        log('EventSource indisponible : pas de temps réel');
+    const fetchImpl = fetchDisponible(options);
+    if (!fetchImpl || typeof TextDecoder === 'undefined' || typeof AbortController === 'undefined') {
+        log('fetch ou flux indisponibles : pas de temps réel');
         return noop;
     }
 
@@ -55,28 +113,150 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
     }
     log('Abonnement Mercure', url.toString());
 
-    let source = new EventSourceImpl(url.toString());
-    source.onopen = () => {
-        if (options.onOpen) options.onOpen();
-    };
-    source.onerror = (event) => {
-        if (options.onError) options.onError(event);
-    };
-    source.onmessage = (event) => {
-        let data;
-        try {
-            data = JSON.parse(event.data);
-        } catch (error) {
-            log('Message Mercure illisible, ignoré', event.data);
-            return;
-        }
-        onMessage(data);
+    let jeton = options.jeton || null;
+    let dernierId = options.lastEventId || null;
+    let arrete = false;
+    let controleur = null;
+    let minuterie = null;
+    let delaiBase = DELAI_INITIAL;
+    let echecs = 0;
+    let renouvele = false;
+
+    const erreur = (e) => { if (options.onError) options.onError(e); };
+
+    const planifier = () => {
+        if (arrete) return;
+        const delai = Math.min(DELAI_MAX, delaiBase * (2 ** echecs));
+        echecs++;
+        minuterie = setTimeout(connecter, delai);
     };
 
-    return () => {
-        if (source) {
-            source.close();
-            source = null;
+    const traiter = (bloc) => {
+        let donnees = null;
+        for (const ligne of bloc.split(/\r\n|\r|\n/)) {
+            if (!ligne || ligne.startsWith(':')) continue;
+            const i = ligne.indexOf(':');
+            const champ = i === -1 ? ligne : ligne.slice(0, i);
+            let valeur = i === -1 ? '' : ligne.slice(i + 1);
+            if (valeur.startsWith(' ')) valeur = valeur.slice(1);
+            if (champ === 'data') donnees = donnees === null ? valeur : `${donnees}\n${valeur}`;
+            else if (champ === 'id') dernierId = valeur || null;
+            else if (champ === 'retry' && /^\d+$/.test(valeur)) delaiBase = Number(valeur);
         }
+        if (donnees === null) return;
+        let message;
+        try {
+            message = JSON.parse(donnees);
+        } catch (e) {
+            log('Message Mercure illisible, ignoré', donnees);
+            return;
+        }
+        try {
+            onMessage(message, { id: dernierId });
+        } catch (e) {
+            log('Erreur dans le traitement d’un message Mercure', e);
+        }
+    };
+
+    const lire = async (corps) => {
+        const lecteur = corps.getReader();
+        const decodeur = new TextDecoder();
+        let tampon = '';
+        for (;;) {
+            const { value, done } = await lecteur.read();
+            if (done || arrete) break;
+            tampon += decodeur.decode(value, { stream: true });
+            let fin;
+            while ((fin = tampon.search(/\r\n\r\n|\n\n|\r\r/)) !== -1) {
+                const bloc = tampon.slice(0, fin);
+                tampon = tampon.slice(fin).replace(/^(\r\n\r\n|\n\n|\r\r)/, '');
+                if (!arrete) traiter(bloc);
+            }
+        }
+    };
+
+    async function connecter() {
+        if (arrete) return;
+        controleur = new AbortController();
+        const headers = { Accept: 'text/event-stream', ...enTetes(jeton) };
+        if (dernierId) headers['Last-Event-ID'] = dernierId;
+        let reponse;
+        try {
+            reponse = await fetchImpl(url.toString(), { headers, signal: controleur.signal, credentials: 'omit', cache: 'no-store' });
+        } catch (e) {
+            if (arrete) return;
+            erreur(e);
+            planifier();
+            return;
+        }
+        if (arrete) return;
+
+        if (reponse.status === 401 || reponse.status === 403) {
+            if (options.renouveler && !renouvele) {
+                renouvele = true;
+                try {
+                    jeton = await options.renouveler();
+                } catch (e) {
+                    erreur(e);
+                    arrete = true;
+                    return;
+                }
+                connecter();
+                return;
+            }
+            erreur(Object.assign(new Error('Abonnement temps réel refusé'), { status: reponse.status }));
+            arrete = true;
+            return;
+        }
+        if (!reponse.ok || !reponse.body || typeof reponse.body.getReader !== 'function') {
+            erreur(Object.assign(new Error('Hub Mercure indisponible'), { status: reponse.status }));
+            planifier();
+            return;
+        }
+
+        echecs = 0;
+        renouvele = false;
+        if (options.onOpen) {
+            try { options.onOpen(); } catch (e) { log('Erreur dans onOpen', e); }
+        }
+        try {
+            await lire(reponse.body);
+        } catch (e) {
+            if (arrete) return;
+            erreur(e);
+        }
+        planifier(); // flux terminé ou coupé : reconnexion avec Last-Event-ID
+    }
+
+    connecter();
+
+    return () => {
+        arrete = true;
+        if (minuterie) clearTimeout(minuterie);
+        if (controleur) controleur.abort();
+    };
+}
+
+/**
+ * Liste des abonnements actifs d'un topic (présence), lue sur le hub (`GET <hub>/subscriptions/{topic}`).
+ *
+ * @param {string} hubUrl - URL absolue du hub
+ * @param {string} topic - Topic dont on veut les abonnés
+ * @param {string|null} jeton - Jeton d'abonnement autorisant la présence de ce topic
+ * @param {Object} [options={}]
+ * @param {Function} [options.fetch] - Implémentation de `fetch` (tests)
+ * @returns {Promise<{subscriptions: Array<{subscriber: string, active: boolean, payload: *}>, lastEventID: (string|null)}>}
+ * @throws {Error} Si le hub est injoignable ou refuse (`status`)
+ */
+export async function lireAbonnements(hubUrl, topic, jeton, options = {}) {
+    const fetchImpl = fetchDisponible(options);
+    if (!fetchImpl) throw new Error('fetch indisponible');
+    const url = `${hubUrl.replace(/\/$/, '')}/subscriptions/${encodeURIComponent(topic)}`;
+    const reponse = await fetchImpl(url, { headers: { Accept: 'application/ld+json', ...enTetes(jeton) }, credentials: 'omit', cache: 'no-store' });
+    if (!reponse.ok) throw Object.assign(new Error('Présence indisponible'), { status: reponse.status });
+    const corps = await reponse.json();
+    return {
+        subscriptions: Array.isArray(corps && corps.subscriptions) ? corps.subscriptions : [],
+        lastEventID: (corps && corps.lastEventID) || null,
     };
 }

@@ -93,15 +93,16 @@
 {% block javascripts %}
 <script>
 (() => {
-    // Hub Mercure intégré à FrankenPHP
-    const url = {{ mercure(events_topic)|json_encode|raw }};
+    // Hub Mercure intégré à FrankenPHP ; canal privé (#95) : autorisation d'abonnement posée en cookie par mercure()
+    const url = {{ mercure(events_topic, { subscribe: events_topic })|json_encode|raw }};
     const list = document.getElementById('live-events');
     const status = document.getElementById('live-status');
-    const source = new EventSource(url);
+    const source = new EventSource(url, { withCredentials: true });
     source.onopen = () => { status.textContent = 'connecté'; status.className = 'badge text-bg-success'; };
     source.onerror = () => { status.textContent = 'déconnecté'; status.className = 'badge text-bg-warning'; };
     source.onmessage = ({ data }) => {
-        const e = JSON.parse(data);
+        const e = JSON.parse(data).donnees; // enveloppe { id, type, version, date, donnees }
+        if (!e) return;
         document.getElementById('live-empty')?.remove();
         const li = document.createElement('li');
         li.className = 'list-group-item d-flex gap-2';

@@ -1,0 +1,132 @@
+<?php
+
+namespace App\TempsReel;
+
+use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Mercure\HubInterface;
+use Symfony\Component\Mercure\Jwt\TokenFactoryInterface;
+use Symfony\Component\Mercure\Update;
+use Symfony\Component\Uid\Uuid;
+
+/**
+ * Temps réel de Navinum (#95) : toutes les publications passent par ce service.
+ *
+ * - **Enveloppe unique** : `{ id, type, version, date, donnees }` ; `id` est aussi l'identifiant de l'événement
+ *   Mercure (SSE `id:`), ce qui permet la reprise après coupure (`Last-Event-ID`, historique du hub).
+ * - **Canaux privés** : les publications sont privées par défaut ; seul un abonné muni d'un jeton d'abonnement
+ *   (`abonnement()`, JWT limité aux topics donnés) les reçoit.
+ * - **Présence** : le jeton autorise aussi la lecture des abonnements Mercure du topic (qui est connecté), avec
+ *   le `payload` donné (ex. le nom du joueur).
+ * - **Horloge commune** : `date` est l'heure du serveur ; les échéances sont publiées en absolu.
+ * - Une indisponibilité du hub ne fait **jamais** échouer une requête : la publication est « best effort ».
+ */
+final class TempsReel
+{
+    /** Version de l'enveloppe (changera si sa forme change). */
+    public const VERSION = 1;
+
+    /** Durée de validité par défaut d'un jeton d'abonnement. */
+    public const DUREE_JETON = 4 * 3600;
+
+    public function __construct(
+        private readonly HubInterface $hub,
+        private readonly TokenFactoryInterface $defaultTokenFactory,
+        private readonly LoggerInterface $logger,
+        private readonly RequestStack $requests,
+        private readonly ClockInterface $clock,
+    ) {
+    }
+
+    /**
+     * Enveloppe d'un événement.
+     *
+     * @return array{id: string, type: string, version: int, date: string, donnees: array|object}
+     */
+    public function enveloppe(string $type, array|object $donnees, int $version = self::VERSION): array
+    {
+        return [
+            'id' => 'urn:uuid:'.Uuid::v7()->toRfc4122(),
+            'type' => $type,
+            'version' => $version,
+            'date' => $this->clock->now()->format('Y-m-d\TH:i:s.vP'),
+            'donnees' => [] === $donnees ? new \stdClass() : $donnees, // toujours un objet JSON
+        ];
+    }
+
+    /**
+     * Publie un événement (privé par défaut). Ne lève jamais d'exception.
+     *
+     * @return string|null Identifiant de l'événement, ou null si le hub n'a pas pu être joint
+     */
+    public function publier(string $topic, string $type, array|object $donnees, bool $prive = true): ?string
+    {
+        $enveloppe = $this->enveloppe($type, $donnees);
+        try {
+            $this->hub->publish(new Update($topic, json_encode($enveloppe, \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR), $prive, $enveloppe['id']));
+
+            return $enveloppe['id'];
+        } catch (\Throwable $e) {
+            $this->logger->warning('Publication Mercure impossible', ['topic' => $topic, 'type' => $type, 'error' => $e->getMessage()]);
+
+            return null;
+        }
+    }
+
+    /**
+     * Autorisation d'abonnement à des topics privés, à remettre à l'interactif (la librairie l'envoie au hub dans
+     * l'en-tête `Authorization`).
+     *
+     * @param list<string>         $topics   Topics autorisés (jamais de gabarit large)
+     * @param array<string, mixed> $payload  Visible des autres abonnés dans la présence (ex. `['joueur' => 'Léa']`)
+     * @param bool                 $presence Autoriser aussi la présence (abonnements Mercure) de ces topics
+     *
+     * @return array{hub: string, jeton: string, expire: string}
+     */
+    public function abonnement(array $topics, array $payload = [], bool $presence = false, ?\DateTimeImmutable $expire = null): array
+    {
+        $expire ??= $this->clock->now()->modify('+'.self::DUREE_JETON.' seconds');
+        $expire = (new \DateTimeImmutable())->setTimestamp($expire->getTimestamp()); // exp à la seconde
+        $autorises = array_values($topics);
+        if ($presence) {
+            foreach ($topics as $topic) {
+                $autorises[] = self::topicPresence($topic);
+            }
+        }
+        $claims = ['exp' => $expire];
+        if ([] !== $payload) {
+            $claims['mercure'] = ['payload' => $payload];
+        }
+
+        return [
+            'hub' => $this->hubPublic(),
+            'jeton' => $this->defaultTokenFactory->create($autorises, [], $claims),
+            'expire' => $expire->format(\DATE_ATOM),
+        ];
+    }
+
+    /**
+     * Sélecteur des abonnements Mercure d'un topic (présence). L'encodage est celui du hub : nos topics ne contiennent
+     * que `[a-z0-9/-]`, seul `/` est encodé (`%2F`).
+     */
+    public static function topicPresence(string $topic): string
+    {
+        return '/.well-known/mercure/subscriptions/'.rawurlencode($topic).'{/subscriber}';
+    }
+
+    /**
+     * URL publique du hub. Il est intégré à FrankenPHP, sur le site principal : une URL relative est rendue absolue
+     * pour les interactifs servis sur leur sous-domaine.
+     */
+    public function hubPublic(): string
+    {
+        $url = $this->hub->getPublicUrl();
+        $request = $this->requests->getCurrentRequest();
+        if (str_starts_with($url, '/') && null !== $request) {
+            return $request->getSchemeAndHttpHost().$url;
+        }
+
+        return $url;
+    }
+}

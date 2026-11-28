@@ -62,10 +62,10 @@ du nom du groupe (tout nom saisi reste une simple clé, 100 caractères max). Ch
 s'exécute sous un **verrou propre à la partie** (`sousVerrou`, verrou consultatif PostgreSQL) : pas de mise à jour
 perdue quand plusieurs joueurs marquent en même temps. Parties sans activité depuis 2 jours supprimées.
 
-**Temps réel :** chaque changement de session est publié sur le hub Mercure intégré, topic
-`/navinum/sessions/{id}` (`{"type": "session", "session": {…}}`). Le quiz s'y abonne avec `EventSource` et relit l'état
-une fois à la connexion. Il n'y a plus de flux SSE tenu par PHP (`/api/session/{id}/stream` supprimé) : aucun thread
-PHP n'est bloqué pendant une partie. Les fichiers `public/interactifs/*`, `public/exemples/*`, `public/build/*` et `/config.js` sont servis avec
+**Temps réel :** chaque changement de session est publié sur le hub Mercure intégré, canal **privé**
+`/navinum/parties/{hachage du nom}` (type `partie.etat`). Le module `Partie` le suit avec le jeton remis par
+`create`/`join`, relit l'état à chaque (re)connexion et suit la présence (`etat.presents`). Il n'y a plus de flux SSE
+tenu par PHP : aucun thread PHP n'est bloqué pendant une partie. Les fichiers `public/interactifs/*`, `public/exemples/*`, `public/build/*` et `/config.js` sont servis avec
 `Cache-Control: no-cache` pour que les navigateurs prennent la nouvelle version après un déploiement.
 
 **Configuration (thèmes, questions, temps, joueurs) :** déclarée dans le `navinum.json` du dossier du quiz (`configSchema`,
@@ -92,6 +92,25 @@ Interactifs → Configurer). Plus de fichiers `.txt`.
   `/navinum/parcours/{id}/events` (fil en direct de l'admin).
 - Nouvel interactif = un manifeste `navinum.json` importé (admin → Interactifs → Importer, ou `app:interactif:import`).
 - Contrat complet : `specs/005-interactifs-config/contracts/launch-api.md`.
+
+### Temps réel (#95)
+
+Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. Détail et topics :
+`specs/005-interactifs-config/contracts/launch-api.md` § 3.
+
+- **Enveloppe unique** `{ id, type, version, date, donnees }` ; `id` = identifiant SSE (`Last-Event-ID`).
+- **Canaux privés** (publication privée par défaut) : jeton d'abonnement JWT limité aux topics, remis par l'API
+  (`mercure` de `create`/`join`, renouvelé par `POST /api/session/{id}/abonnement` ; contexte de lancement pour la
+  config ; cookie `mercure()` pour le fil de l'admin). Seul `rfid-groupes` reste public. Côté librairie : lecteur SSE
+  maison sur `fetch` (`core/Realtime.js`), jeton dans `Authorization`, aucune dépendance.
+- **Reprise** : transport **bolt** du hub (`/data/caddy/mercure.db`, 5 000 événements, volume `caddy_data`),
+  `Last-Event-ID` renvoyé à la reconnexion (1 s puis doublé jusqu'à 30 s), état relu à chaque connexion.
+- **Présence** : API d'abonnements de Mercure (`subscriptions` dans le Caddyfile) ; le jeton porte `{ joueur }`.
+  `api.tempsReel.suivre(abonnement, { presence: true, onPresence })`.
+- **Horloge commune** : `GET /api/horloge` ; échéances absolues (`session.debut` en ms) ; `api.horloge`.
+- Une indisponibilité du hub ne fait jamais échouer une requête (testé).
+- Pour un nouveau jeu multijoueur (ex. 7 différences, #100) : publier ses événements par `TempsReel::publier()` sur le
+  topic de la partie, échéances en absolu, et les écouter avec `api.tempsReel.suivre()`.
 
 ### Emplacement des interactifs (#116)
 

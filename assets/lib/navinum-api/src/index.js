@@ -20,6 +20,7 @@ import { RfidGroupeAPI } from './resources/RfidGroupeAPI.js';
 import { LogVisiteAPI } from './resources/LogVisiteAPI.js';
 import { PortailAPI } from './resources/PortailAPI.js';
 import { LaunchAPI, LAUNCH_TOKEN_PARAM } from './resources/LaunchAPI.js';
+import { HorlogeAPI } from './resources/HorlogeAPI.js';
 import { Erreurs, erreurs, CODES, ACTIONS } from './modules/erreurs/Erreurs.js';
 import { Auth } from './modules/auth/Auth.js';
 import { Gamification } from './modules/gamification/Gamification.js';
@@ -27,6 +28,7 @@ import { Multijoueur, Partie } from './modules/multijoueur/Partie.js';
 import { Theme } from './modules/theme/Theme.js';
 import { Portail } from './modules/portail/Portail.js';
 import { Configuration } from './modules/configuration/Configuration.js';
+import { TempsReel, Horloge } from './modules/tempsReel/TempsReel.js';
 import { creerHooks } from './react/hooks.js';
 
 /**
@@ -72,6 +74,7 @@ export class NavinumAPI {
         this.logVisites = new LogVisiteAPI(this.client);
         this.launches = new LaunchAPI(this.client);
         this.portails = new PortailAPI(this.client);
+        this.horlogeServeur = new HorlogeAPI(this.client);
 
         // Modules
         /** Gestion des erreurs (voir {@link Erreurs}) ; aussi accessible par `NavinumAPI.erreurs`. */
@@ -81,6 +84,10 @@ export class NavinumAPI {
         this.visiteurs.auth = this.auth; // alias obsolètes api.visiteurs.identifier()/courant()/oublier()
         /** Gamification : événements, XP et médailles gagnés (voir {@link Gamification}). */
         this.gamification = new Gamification(this);
+        /** Temps réel : canaux privés, reprise, présence (voir {@link TempsReel}). */
+        this.tempsReel = new TempsReel(this);
+        /** Horloge commune : heure du serveur, temps restant avant une échéance (voir {@link Horloge}). */
+        this.horloge = new Horloge(this);
         /** Parties multijoueur : groupe, lobby, scores, gagnant (voir {@link Partie}). */
         this.multijoueur = new Multijoueur(this);
 

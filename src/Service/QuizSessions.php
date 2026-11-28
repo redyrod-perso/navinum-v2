@@ -80,7 +80,8 @@ final class QuizSessions
         });
     }
 
-    private static function cle(string $sessionId): string
+    /** Clé d'une partie (hachage du nom du groupe), aussi utilisée pour son topic Mercure. */
+    public static function cle(string $sessionId): string
     {
         return hash('sha256', $sessionId);
     }

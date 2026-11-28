@@ -48,8 +48,16 @@
 		mercure {
 			publisher_jwt {env.MERCURE_JWT_SECRET}
 			subscriber_jwt {env.MERCURE_JWT_SECRET}
+			# Canaux privés (#95) : les publications privées ne vont qu'aux abonnés munis d'un jeton délivré par l'API ;
+			# les abonnés anonymes ne reçoivent que les topics publics (groupes créés).
 			anonymous
+			# Présence : API d'abonnements (qui est connecté à un topic), réservée aux porteurs d'un jeton du topic
 			subscriptions
+			# Reprise après coupure : historique borné, rejoué à partir de Last-Event-ID (fichier par défaut du hub, volume caddy_data)
+			transport bolt {
+				path /data/caddy/mercure.db
+				size 5000
+			}
 			cors_origins {$NAVINUM_URL:http://localhost:8002} {$INTERACTIFS_URL:http://interactif.localhost}
 			publish_origins *
 		}
