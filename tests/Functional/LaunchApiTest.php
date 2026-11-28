@@ -55,6 +55,12 @@ class LaunchApiTest extends WebTestCase
         $this->assertStringStartsWith('Parcours test', $data['parcours']['libelle']);
         $this->assertNull($data['visiteur']);
         $this->assertStringContainsString('/navinum/parcours-interactif/', $data['mercure']['topics']['config']);
+
+        // Canal privé (#95) : autorisation d'abonnement limitée au topic de config, jusqu'à l'expiration du lancement
+        $claims = json_decode(base64_decode(strtr(explode('.', $data['mercure']['jeton'])[1], '-_', '+/')), true);
+        $this->assertSame([$data['mercure']['topics']['config']], $claims['mercure']['subscribe']);
+        $this->assertSame($token->getExpiresAt()->getTimestamp(), $claims['exp']);
+        $this->assertSame($data['expiresAt'], $data['mercure']['expire']);
     }
 
     public function testJetonInconnuEtExpire(): void

@@ -26,12 +26,13 @@ import { Groupes } from './Groupes.js';
  * @property {number} score - Score du joueur de cette page
  * @property {string|null} gagnant - Nom du gagnant, ou null
  * @property {boolean} victoire - Le joueur de cette page a gagné
- * @property {number|null} debut - Démarrage (horodatage ms), pour calculer une durée
+ * @property {number|null} debut - Démarrage, heure absolue du serveur (ms) : `api.horloge.ecoule(etat.debut)`
+ * @property {string[]} presents - Joueurs connectés en ce moment (présence temps réel), sans doublon
  */
 
 const ETAT_INITIAL = Object.freeze({
     etape: 'hors', groupe: null, moi: null, joueurs: [], leader: false, joueursMax: null,
-    theme: null, objectif: null, score: 0, gagnant: null, victoire: false, debut: null,
+    theme: null, objectif: null, score: 0, gagnant: null, victoire: false, debut: null, presents: [],
 });
 
 /**
@@ -40,7 +41,9 @@ const ETAT_INITIAL = Object.freeze({
  *
  * Règles (celles du quiz, réutilisables par tout jeu « le premier qui atteint l'objectif gagne ») :
  * - le premier joueur du groupe est leader ; s'il part, le suivant le devient (serveur) ;
- * - le leader démarre avec un thème ; tous les joueurs passent à `en_cours` en même temps (Mercure) ;
+ * - le leader démarre avec un thème ; tous les joueurs passent à `en_cours` en même temps (canal privé Mercure,
+ *   voir {@link TempsReel}) ; `debut` est l'heure absolue du démarrage côté serveur ;
+ * - `presents` : joueurs connectés en ce moment (présence) ;
  * - chaque bonne réponse : `marquerPoint()` (+1, contrôlé par le serveur) ;
  * - le premier à atteindre `objectif` gagne : la partie se termine pour tout le groupe ;
  * - `terminer()` quand le joueur a fini sans atteindre l'objectif (toutes les questions posées).
@@ -73,7 +76,7 @@ export class Partie {
 
     /** État courant (copie). @returns {EtatPartie} */
     etat() {
-        return { ...this.courant, joueurs: this.courant.joueurs.map(j => ({ ...j })) };
+        return { ...this.courant, joueurs: this.courant.joueurs.map(j => ({ ...j })), presents: [...this.courant.presents] };
     }
 
     /**
@@ -116,9 +119,7 @@ export class Partie {
         }
 
         this.changer({ ...ETAT_INITIAL, etape: 'lobby', groupe: g, moi: n, ...this.depuisSession(data.session, n) });
-        this.arrets.push(this.api.sessions.subscribe(g, session => this.recevoir(session), {
-            onError: error => this.api.config.log('Relecture de la session impossible', error),
-        }));
+        this.arrets.push(this.suivre(g, n, data.mercure));
         this.arrets.push(this.api.sessions.quitterEnPartant(g, { playerName: n }));
         return this.etat();
     }
@@ -188,13 +189,46 @@ export class Partie {
         }
     }
 
+    /**
+     * Canal privé de la partie (#95) : état publié par le serveur, relu à chaque (re)connexion, présence des
+     * joueurs ; jeton renouvelé s'il a expiré.
+     * @private
+     */
+    suivre(groupe, nom, abonnement) {
+        const log = (...args) => this.api.config.log(...args);
+        const relire = () => {
+            this.api.sessions.get(groupe)
+                .then(res => { if (res && res.session && this.courant.groupe === groupe) this.recevoir(res.session); })
+                .catch(error => log('Relecture de la session impossible', error));
+        };
+        if (!abonnement) {
+            log('Pas d’autorisation temps réel : état relu une fois');
+            relire();
+            return () => {};
+        }
+        return this.api.tempsReel.suivre(abonnement, {
+            presence: true,
+            onOpen: relire,
+            onEvenement: (ev) => {
+                if (ev.type === 'partie.etat' && ev.donnees.session && this.courant.groupe === groupe) this.recevoir(ev.donnees.session);
+            },
+            onPresence: (liste) => {
+                if (this.courant.etape === 'hors') return;
+                const presents = [...new Set(liste.map(p => p.payload && p.payload.joueur).filter(Boolean))];
+                this.changer({ ...this.courant, presents });
+            },
+            onError: error => log('Temps réel de la partie', error),
+            renouveler: async () => (await this.api.sessions.abonnement(groupe, { playerName: nom })).mercure,
+        });
+    }
+
     /** @private */
-    lancer(theme) {
+    lancer(theme, debut) {
         const objectif = typeof this.options.objectif === 'function' ? this.options.objectif(theme) : (this.options.objectif ?? null);
         this.changer({
             ...this.courant, etape: 'en_cours', theme, objectif: Number.isFinite(objectif) ? objectif : null,
             score: 0, joueurs: this.courant.joueurs.map(j => ({ ...j, score: 0 })), gagnant: null, victoire: false,
-            debut: Date.now(),
+            debut: Number.isFinite(debut) ? debut : this.api.horloge.maintenant(),
         });
     }
 
@@ -207,7 +241,7 @@ export class Partie {
         if (c.etape === 'hors') return;
         if (c.etape === 'lobby') {
             this.changer({ ...c, ...this.depuisSession(session, c.moi) });
-            if (session.status === 'playing' && session.theme) this.lancer(session.theme);
+            if (session.status === 'playing' && session.theme) this.lancer(session.theme, session.debut);
             return;
         }
 

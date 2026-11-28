@@ -33,7 +33,8 @@ Navinum ouvre `<url>?nv=<jeton>` (jeton : 48 caractères hexadécimaux, valable 
   "config":     { "…": "config effective = défauts du schéma ⊕ configuration de l'interactif (admin, #97) ⊕ config du parcours" },
   "visiteur":   { "id": "uuid", "pseudo": "Alice", "anonyme": false } | null,
   "expiresAt":  "2026-11-22T06:00:00+00:00",
-  "mercure":    { "hub": "https://…/.well-known/mercure", "topics": { "config": "/navinum/parcours-interactif/{uuid}/config" } } | null
+  "mercure":    { "hub": "https://…/.well-known/mercure", "jeton": "<JWT d'abonnement>", "expire": "2026-11-22T06:00:00+00:00",
+                  "topics": { "config": "/navinum/parcours-interactif/{uuid}/config" } } | null
 }
 ```
 404 jeton inconnu · 410 jeton expiré.
@@ -57,13 +58,45 @@ Corps : `{ "type": "quiz.completed", "payload": { "score": 8 } }` →
 - un type finissant par `.completed` ou `.ended` clôt la session ;
 - 400 si `type` absent/invalide, `payload` non objet ou > 64 Ko.
 
-## 3. Temps réel (Mercure, intégré à FrankenPHP)
+## 3. Temps réel (Mercure, intégré à FrankenPHP, #95)
 
-| Topic | Contenu | Abonnés |
-|---|---|---|
-| `/navinum/parcours-interactif/{id}/config` | `{ "config": { … } }` à chaque enregistrement (parcours, ou configuration de l'interactif) | l'interactif lancé (`ctx.onConfigChange`) |
-| `/navinum/sessions/{id}` | `{ "type": "session", "session": { … } }` à chaque changement (lobby, démarrage, scores) | joueurs du quiz multijoueur |
-| `/navinum/parcours/{id}/events` | `{ interactif, placement, type, score, session, at }` (sans identité visiteur) | page du parcours dans l'admin |
+**Enveloppe unique** de toute publication (service `App\TempsReel\TempsReel`) :
+
+```json
+{ "id": "urn:uuid:…", "type": "partie.etat", "version": 1, "date": "2026-11-28T20:56:57.806+00:00", "donnees": { … } }
+```
+
+`id` est aussi l'identifiant SSE de l'événement (`Last-Event-ID`) ; `date` = heure du serveur (ms) ; `donnees` est
+toujours un objet. Une indisponibilité du hub ne fait jamais échouer une requête (publication journalisée, ignorée).
+
+| Topic | Canal | `type` → `donnees` | Abonnés |
+|---|---|---|---|
+| `/navinum/parcours-interactif/{id}/config` | privé | `config` → `{ config }` à chaque enregistrement (parcours, ou configuration de l'interactif) | l'interactif lancé (`ctx.onConfigChange`), jeton du contexte de lancement |
+| `/navinum/parties/{sha256 du nom du groupe}` | privé | `partie.etat` → `{ session }` à chaque changement (lobby, démarrage, scores, départ) ; `session.debut` = début absolu (ms) | joueurs du groupe, jeton remis par `create`/`join` |
+| `/navinum/parcours/{id}/events` | privé | `interactif.evenement` → `{ interactif, placement, type, score, session, at }` (sans identité visiteur) | page du parcours dans l'admin (jeton remis à la page, suivi par la librairie) |
+| `rfid-groupes` | public | `groupe.cree` → `{ groupe: { id, nom } }` | liste des groupes du quiz |
+
+**Canaux privés.** Les publications privées ne vont qu'aux abonnés munis d'un jeton d'abonnement (JWT signé par
+Navinum, limité aux topics de l'abonnement, sans droit de publication). L'API le remet dans un bloc `mercure` :
+`{ hub, jeton, expire, topics }`. La librairie l'envoie au hub dans l'en-tête `Authorization: Bearer …` (lecteur SSE
+sur `fetch`), jamais dans l'URL ni dans un cookie (plusieurs parties possibles par onglet).
+
+- Partie : `POST /api/session/create` et `POST /api/session/{id}/join` → `{ session, mercure }` (jeton de 4 h, payload
+  `{ joueur }`) ; renouvellement : `POST /api/session/{id}/abonnement` `{ playerName }` → `{ mercure }` ;
+  403 `NON_AUTORISE` si le joueur n'est pas dans le groupe, 404 `SESSION_INTROUVABLE`, 400 `VALIDATION`.
+- Lancement : `mercure.jeton` valable jusqu'à l'expiration du lancement.
+
+**Reprise après coupure.** Le hub garde un historique borné (transport bolt, 5 000 événements) ; à la reconnexion, la
+librairie renvoie `Last-Event-ID` et le hub rejoue ce qui a été manqué ; elle relit aussi l'état complet
+(`GET /api/session/{id}`) à chaque (re)connexion.
+
+**Présence.** Le jeton d'une partie autorise aussi `GET <hub>/subscriptions/{topic encodé}` et le sélecteur
+`/.well-known/mercure/subscriptions/{topic encodé}{/subscriber}` (arrivées et départs en direct) ; chaque abonnement
+porte le `payload` du jeton (`{ joueur }`). Jamais la présence d'un autre topic (401).
+
+**Horloge commune.** `GET /api/horloge` (public, `no-store`) → `{ "maintenant": 1795899417806, "date": "…" }`.
+Les échéances sont publiées en absolu (ms ou ISO 8601) ; la librairie corrige le décalage de l'appareil
+(`api.horloge.synchroniser()`, `restant(echeance)`, `ecoule(instant)`).
 
 ## 4. Côté interactif (librairie `@navinum/api`)
 

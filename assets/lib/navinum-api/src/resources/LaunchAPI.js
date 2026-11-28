@@ -31,9 +31,11 @@ export const LAUNCH_TOKEN_PARAM = 'nv';
 /**
  * @typedef {Object} LaunchMercure
  * @property {string} hub - URL du hub Mercure (ex: `https://…/.well-known/mercure`)
+ * @property {string} jeton - Jeton d'abonnement au canal privé (JWT, limité au topic de config)
+ * @property {string} expire - Expiration du jeton (= celle du lancement, ISO 8601)
  * @property {Object} topics - Topics disponibles
  * @property {string} topics.config - Topic publié à chaque enregistrement de la configuration
- *           dans l'admin ; message : `{"config": { …config effective complète… }}`
+ *           dans l'admin ; événement `config`, `donnees` : `{ config: { …config effective complète… } }`
  */
 
 /**
@@ -114,16 +116,16 @@ export class LaunchAPI {
     /**
      * S'abonne aux mises à jour de configuration publiées par Navinum sur Mercure.
      *
-     * Ouvre un `EventSource` sur `<hub>?topic=<topics.config>` et appelle `callback(config)`
-     * à chaque message `{"config": {...}}` (configuration effective complète). Les messages
-     * illisibles ou sans objet `config` sont ignorés. La reconnexion est gérée par `EventSource`.
+     * S'abonne au canal privé `<topics.config>` avec le jeton du lancement (`mercure.jeton`) et appelle
+     * `callback(config)` à chaque événement `config` (enveloppe `{ id, type, version, date, donnees: { config } }`,
+     * configuration effective complète). Les autres messages sont ignorés. Reconnexion et reprise : `core/Realtime`.
      *
      * @param {LaunchMercure|null} mercure - Bloc `mercure` du contexte de lancement
      * @param {function(Object): void} callback - Reçoit la nouvelle configuration
      * @param {Object} [options={}]
      * @param {function(...*): void} [options.log] - Fonction de log (mode debug)
-     * @returns {function(): void} Fonction de désabonnement (ferme l'EventSource). Fonction vide
-     *          si `mercure` (ou son topic config) est absent ou si `EventSource` n'existe pas.
+     * @returns {function(): void} Fonction de désabonnement. Fonction vide si `mercure` (ou son topic config) est
+     *          absent ou si `fetch` n'existe pas.
      *
      * @example
      * const unsubscribe = LaunchAPI.subscribeConfig(ctx.mercure, config => console.log(config));
@@ -137,10 +139,10 @@ export class LaunchAPI {
             return noop;
         }
         return subscribe(mercure.hub, topic, (data) => {
-            if (data && data.config && typeof data.config === 'object') {
-                callback(data.config);
+            if (data && data.type === 'config' && data.donnees && data.donnees.config && typeof data.donnees.config === 'object') {
+                callback(data.donnees.config);
             }
-        }, { log: options.log, EventSource: options.EventSource });
+        }, { jeton: mercure.jeton || null, log: options.log, fetch: options.fetch });
     }
 
     /**

@@ -4,7 +4,7 @@
  *
  *   npm run build:dev && npm test
  *
- * fetch, EventSource et le stockage sont simulés : aucun serveur n'est nécessaire.
+ * fetch, le hub Mercure (flux SSE) et le stockage sont simulés : aucun serveur n'est nécessaire.
  */
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
@@ -19,6 +19,7 @@ function fakeFetch(routes) {
     const calls = [];
     const fn = async (url, init = {}) => {
         const u = new URL(url);
+        if (u.pathname.startsWith('/.well-known/mercure')) return FakeHub.repondre(u, init);
         const method = init.method || 'GET';
         const call = { method, path: decodeURIComponent(u.pathname), search: u.search, headers: init.headers || {}, body: init.body ? JSON.parse(init.body) : null };
         calls.push(call);
@@ -39,19 +40,54 @@ function fakeFetch(routes) {
     return fn;
 }
 
-/** EventSource simulé : garde les instances ouvertes pour pouvoir y « publier ». */
-class FakeEventSource {
-    constructor(url) {
+/** Connexion SSE simulée au hub : flux lisible par la librairie, dans lequel le test « publie ». */
+class FakeConnexion {
+    constructor(url, init) {
         this.url = url;
+        this.headers = init.headers || {};
         this.closed = false;
-        FakeEventSource.instances.push(this);
+        this.body = new ReadableStream({ start: (c) => { this.controller = c; } });
+        if (init.signal) {
+            init.signal.addEventListener('abort', () => {
+                this.closed = true;
+                try { this.controller.error(new Error('AbortError')); } catch (e) { /* déjà fermé */ }
+            });
+        }
     }
-    close() { this.closed = true; }
-    open() { if (this.onopen) this.onopen({}); }
-    emit(data) { if (this.onmessage) this.onmessage({ data: JSON.stringify(data) }); }
     get topics() { return new URL(this.url).searchParams.getAll('topic'); }
+    ecrire(texte) { if (!this.closed) this.controller.enqueue(new TextEncoder().encode(texte)); }
+    /** Publie un message (objet JSON) avec son identifiant SSE. */
+    emit(data, id) { this.ecrire(`${id ? `id: ${id}\n` : ''}data: ${JSON.stringify(data)}\n\n`); }
+    /** Coupure réseau : le flux se termine, la librairie se reconnecte. */
+    couper() { this.closed = true; this.controller.close(); }
 }
-FakeEventSource.instances = [];
+
+/** Hub Mercure simulé : connexions ouvertes, réponses imposées (401…), présence. */
+const FakeHub = {
+    instances: [],
+    statuts: [],          // statuts imposés aux prochaines connexions (ex. [401])
+    abonnements: {},      // topic → { subscriptions, lastEventID }
+    lectures: [],         // requêtes de présence reçues
+    reset() { this.instances = []; this.statuts = []; this.abonnements = {}; this.lectures = []; },
+    ouvertes(topic) { return this.instances.filter((c) => !c.closed && (!topic || c.topics.includes(topic))); },
+    async repondre(u, init) {
+        if (u.pathname.startsWith('/.well-known/mercure/subscriptions/')) {
+            const topic = decodeURIComponent(u.pathname.slice('/.well-known/mercure/subscriptions/'.length));
+            this.lectures.push({ topic, headers: init.headers || {} });
+            const body = this.abonnements[topic] || { subscriptions: [], lastEventID: null };
+            return { ok: true, status: 200, json: async () => body };
+        }
+        const statut = this.statuts.shift();
+        if (statut) return { ok: false, status: statut, body: null };
+        const connexion = new FakeConnexion(u.toString(), init);
+        this.instances.push(connexion);
+        return { ok: true, status: 200, body: connexion.body };
+    },
+};
+
+let numero = 0;
+/** Enveloppe Navinum d'un événement. */
+const env = (type, donnees) => ({ id: `urn:uuid:${++numero}`, type, version: 1, date: new Date().toISOString(), donnees });
 
 function memoryStorage() {
     const data = new Map();
@@ -63,6 +99,7 @@ function memoryStorage() {
 }
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function makeApi(routes, extra = {}) {
     global.fetch = fakeFetch(routes);
@@ -70,8 +107,7 @@ function makeApi(routes, extra = {}) {
 }
 
 beforeEach(() => {
-    FakeEventSource.instances = [];
-    global.EventSource = FakeEventSource;
+    FakeHub.reset();
 });
 
 // --- ApiClient ---------------------------------------------------------------------------------
@@ -100,15 +136,18 @@ test('rfidGroupes : recherche exacte par nom et création en JSON-LD', async () 
     await assert.rejects(() => api.rfidGroupes.create('  '), NavinumAPI.ValidationError);
 });
 
-test('rfidGroupes.onCreated : abonnement Mercure au topic rfid-groupes', () => {
+test('rfidGroupes.onCreated : abonnement Mercure au topic public rfid-groupes, sans jeton', async () => {
     const api = makeApi({});
     const recus = [];
     const stop = api.rfidGroupes.onCreated((g) => recus.push(g.nom));
-    const es = FakeEventSource.instances[0];
+    await flush();
+    const es = FakeHub.instances[0];
     assert.equal(new URL(es.url).origin + new URL(es.url).pathname, 'http://navinum.test/.well-known/mercure');
     assert.deepEqual(es.topics, ['rfid-groupes']);
-    es.emit({ type: 'groupe_created', groupe: { id: '9', nom: 'Nouveau' } });
-    es.emit({ type: 'autre' });
+    assert.equal(es.headers.Authorization, undefined);
+    es.emit(env('groupe.cree', { groupe: { id: '9', nom: 'Nouveau' } }));
+    es.emit(env('autre', {}));
+    await flush();
     assert.deepEqual(recus, ['Nouveau']);
     stop();
     assert.equal(es.closed, true);
@@ -116,23 +155,126 @@ test('rfidGroupes.onCreated : abonnement Mercure au topic rfid-groupes', () => {
 
 // --- Sessions en temps réel --------------------------------------------------------------------
 
-test('sessions.subscribe : relit l’état à la connexion puis suit les mises à jour', async () => {
-    const api = makeApi({ 'GET /api/session/Classe 4B': { status: 200, body: { session: { id: 'Classe 4B', status: 'lobby', players: [{ name: 'Léa' }] } } } });
-    const etats = [];
-    const stop = api.sessions.subscribe('Classe 4B', (s) => etats.push(`${s.status}:${s.players.length}`));
-    const es = FakeEventSource.instances[0];
-    assert.deepEqual(es.topics, ['/navinum/sessions/Classe 4B']);
+const ABONNEMENT = { hub: 'http://navinum.test/.well-known/mercure', jeton: 'jwt-1', expire: '2026-11-28T14:00:00+00:00', topics: { partie: '/navinum/parties/abc' } };
 
-    es.open(); // (re)connexion → relecture
-    await flush(); await flush();
-    es.emit({ type: 'session', session: { status: 'lobby', players: [{ name: 'Léa' }, { name: 'Tom' }] } });
-    es.emit({ type: 'session', session: { status: 'playing', players: [{ name: 'Léa' }, { name: 'Tom' }] } });
-    assert.deepEqual(etats, ['lobby:1', 'lobby:2', 'playing:2']);
+test('tempsReel.suivre : jeton en en-tête, relecture à la connexion, enveloppes seulement', async () => {
+    const api = makeApi({});
+    const evenements = [];
+    let ouvertures = 0;
+    const stop = api.tempsReel.suivre(ABONNEMENT, { onEvenement: (ev) => evenements.push(ev.type), onOpen: () => ouvertures++ });
+    await flush();
+    const es = FakeHub.instances[0];
+    assert.deepEqual(es.topics, ['/navinum/parties/abc']);
+    assert.equal(es.headers.Authorization, 'Bearer jwt-1', 'canal privé : jeton envoyé au hub');
+    assert.equal(es.headers['Last-Event-ID'], undefined);
+    assert.equal(ouvertures, 1);
+
+    es.emit(env('partie.etat', { session: {} }), 'urn:uuid:a');
+    es.ecrire(': battement\n\n');
+    es.ecrire('data: {illisible\n\n');
+    es.emit({ type: 'sans-enveloppe' });
+    // un message en plusieurs morceaux et plusieurs lignes data:
+    const morceau = JSON.stringify(env('partie.fin', { gagnant: 'Léa' }), null, 1).split('\n').map((l) => `data: ${l}`).join('\n');
+    es.ecrire(`id: urn:uuid:b\n${morceau.slice(0, 20)}`);
+    es.ecrire(`${morceau.slice(20)}\n\n`);
+    await flush();
+    assert.deepEqual(evenements, ['partie.etat', 'partie.fin']);
 
     stop();
-    es.emit({ type: 'session', session: { status: 'finished', players: [] } });
     assert.equal(es.closed, true);
-    assert.equal(etats.length, 3, 'plus aucun appel après désabonnement');
+    es.emit(env('partie.etat', {}));
+    await flush();
+    assert.equal(evenements.length, 2, 'plus rien après l’arrêt');
+});
+
+test('tempsReel : reprise après coupure avec Last-Event-ID, relecture de l’état', async () => {
+    const api = makeApi({});
+    const evenements = [];
+    let ouvertures = 0;
+    const stop = api.tempsReel.suivre(ABONNEMENT, { onEvenement: (ev) => evenements.push(ev.id), onOpen: () => ouvertures++ });
+    await flush();
+    const premiere = FakeHub.instances[0];
+    premiere.ecrire('retry: 5\n\n');
+    premiere.emit(env('partie.etat', {}), 'urn:uuid:dernier');
+    await flush();
+    premiere.couper();
+    await attendre(30);
+    const seconde = FakeHub.instances[1];
+    assert.ok(seconde, 'reconnexion');
+    assert.equal(seconde.headers['Last-Event-ID'], 'urn:uuid:dernier', 'le hub rejoue ce qui a été manqué');
+    assert.equal(ouvertures, 2, 'état relu à la reconnexion');
+    stop();
+});
+
+test('tempsReel : jeton refusé → renouvelé une fois puis reconnexion ; sinon arrêt sans exception', async () => {
+    const api = makeApi({});
+    FakeHub.statuts = [401];
+    const erreurs = [];
+    let renouvellements = 0;
+    const stop = api.tempsReel.suivre(ABONNEMENT, {
+        renouveler: async () => { renouvellements++; return { ...ABONNEMENT, jeton: 'jwt-2' }; },
+        onError: (e) => erreurs.push(e.status),
+    });
+    await flush(); await flush();
+    assert.equal(renouvellements, 1);
+    assert.equal(FakeHub.instances[0].headers.Authorization, 'Bearer jwt-2');
+    stop();
+
+    FakeHub.reset();
+    FakeHub.statuts = [401, 401];
+    const stop2 = api.tempsReel.suivre(ABONNEMENT, { renouveler: async () => ABONNEMENT, onError: (e) => erreurs.push(e.status) });
+    await flush(); await flush(); await flush();
+    assert.deepEqual(erreurs, [401], 'refusé deux fois : arrêt signalé');
+    assert.equal(FakeHub.instances.length, 0);
+    stop2();
+});
+
+test('tempsReel : présence initiale lue sur le hub puis suivie en direct (même connexion)', async () => {
+    const api = makeApi({});
+    const topic = ABONNEMENT.topics.partie;
+    FakeHub.abonnements[topic] = { lastEventID: 'urn:uuid:point', subscriptions: [
+        { subscriber: 's1', topic, active: true, payload: { joueur: 'Léa' } },
+    ] };
+    const listes = [];
+    const stop = api.tempsReel.suivre(ABONNEMENT, { presence: true, onPresence: (l) => listes.push(l.map((p) => p.payload.joueur).join(',')) });
+    await flush(); await flush();
+    assert.equal(FakeHub.lectures[0].topic, topic);
+    assert.equal(FakeHub.lectures[0].headers.Authorization, 'Bearer jwt-1');
+    const es = FakeHub.instances[0];
+    assert.deepEqual(es.topics, [topic, '/.well-known/mercure/subscriptions/%2Fnavinum%2Fparties%2Fabc{/subscriber}']);
+    assert.equal(es.headers['Last-Event-ID'], 'urn:uuid:point', 'aucun départ ni arrivée manqué entre lecture et connexion');
+
+    es.emit({ type: 'Subscription', subscriber: 's2', topic, active: true, payload: { joueur: 'Tom' } });
+    es.emit({ type: 'Subscription', subscriber: 's1', topic, active: false, payload: { joueur: 'Léa' } });
+    es.emit({ type: 'Subscription', subscriber: 's9', topic: '/autre', active: true, payload: { joueur: 'X' } });
+    await flush();
+    assert.deepEqual(listes, ['Léa', 'Léa,Tom', 'Tom']);
+    stop();
+});
+
+test('tempsReel : sans abonnement ni hub, rien n’est ouvert', async () => {
+    const api = makeApi({});
+    const stop = api.tempsReel.suivre(null, {});
+    stop();
+    assert.equal(FakeHub.instances.length, 0);
+});
+
+test('horloge : décalage corrigé de la moitié de l’aller-retour, temps restant ; jamais bloquante', async () => {
+    let local = 1_000_000;
+    const api = makeApi({ 'GET /api/horloge': () => { local += 100; return { status: 200, body: { maintenant: 2_000_050, date: '' } }; } });
+    api.horloge.local = () => local;
+    // départ 1_000_000, réponse serveur 2_000_050, arrivée 1_000_100 : aller-retour 100, décalage 2_000_050 + 50 − 1_000_100
+    const decalage = await api.horloge.synchroniser({ mesures: 1 });
+    assert.equal(decalage, 1_000_000);
+    assert.equal(api.horloge.maintenant(), local + 1_000_000);
+    assert.equal(api.horloge.restant(api.horloge.maintenant() + 5000), 5000);
+    assert.equal(api.horloge.restant(new Date(0).toISOString()), 0, 'échéance passée');
+    assert.equal(api.horloge.restant('illisible'), 0);
+    assert.equal(api.horloge.ecoule(api.horloge.maintenant() - 1234), 1234);
+
+    const horsLigne = makeApi({ 'GET /api/horloge': { status: 500, body: {} } });
+    assert.equal(await horsLigne.horloge.synchroniser({ mesures: 2 }), 0);
+    assert.equal(horsLigne.horloge.synchronisee, false);
 });
 
 // --- Identification ----------------------------------------------------------------------------
@@ -252,7 +394,7 @@ test('stockage désactivé (storage: null) : rien n’est conservé', async () =
 test('launch : contexte, identify et configuration à chaud', async () => {
     const token = 'a'.repeat(48);
     const api = makeApi({
-        [`GET /api/launch/${token}`]: { status: 200, body: { interactif: { id: 'i' }, config: { duree: 20 }, visiteur: null, mercure: { hub: 'http://navinum.test/.well-known/mercure', topics: { config: '/navinum/parcours-interactif/p/config' } } } },
+        [`GET /api/launch/${token}`]: { status: 200, body: { interactif: { id: 'i' }, config: { duree: 20 }, visiteur: null, mercure: { hub: 'http://navinum.test/.well-known/mercure', jeton: 'jwt-config', topics: { config: '/navinum/parcours-interactif/p/config' } } } },
         [`POST /api/launch/${token}/visiteur`]: { status: 200, body: { visiteur: { id: 'v1', pseudo: 'Léa', anonyme: true } } },
     });
     const ctx = await api.launch(token);
@@ -264,9 +406,13 @@ test('launch : contexte, identify et configuration à chaud', async () => {
 
     const configs = [];
     const stop = ctx.onConfigChange((c) => configs.push(c.duree));
-    const es = FakeEventSource.instances[0];
+    await flush();
+    const es = FakeHub.instances[0];
     assert.deepEqual(es.topics, ['/navinum/parcours-interactif/p/config']);
-    es.emit({ config: { duree: 45 } });
+    assert.equal(es.headers.Authorization, 'Bearer jwt-config', 'canal privé de la configuration');
+    es.emit(env('config', { config: { duree: 45 } }));
+    es.emit({ config: { duree: 99 } });
+    await flush();
     assert.deepEqual(configs, [45]);
     stop();
     assert.equal(es.closed, true);
@@ -525,9 +671,10 @@ test('points d’entrée par module (package.json exports) : chargeables seuls',
 /** Serveur de sessions simulé (un groupe), qui publie chaque changement sur Mercure. */
 function serveurPartie(groupe) {
     const etat = { session: null, departs: [], refuserDemarrage: false };
-    const publier = () => FakeEventSource.instances
-        .filter((es) => !es.closed && es.topics.includes(`/navinum/sessions/${groupe}`))
-        .forEach((es) => es.emit({ type: 'session', session: JSON.parse(JSON.stringify(etat.session)) }));
+    const topic = `/navinum/parties/${groupe}`;
+    const mercure = (joueur) => ({ hub: 'http://navinum.test/.well-known/mercure', jeton: `jwt-${joueur}`, expire: '', topics: { partie: topic } });
+    const publier = () => FakeHub.ouvertes(topic)
+        .forEach((es) => es.emit(env('partie.etat', { session: JSON.parse(JSON.stringify(etat.session)) })));
     const p = `/api/session/${groupe}`;
     const routes = {
         'GET /api/rfid_groupes': { status: 200, contentType: 'application/ld+json', body: { member: [] } },
@@ -535,18 +682,18 @@ function serveurPartie(groupe) {
         'POST /api/session/create': (call) => {
             etat.session = { id: groupe, status: 'lobby', theme: null, maxPlayers: 8, players: [{ name: call.body.playerName, score: 0, isLeader: true }] };
             publier();
-            return { status: 200, body: { session: etat.session } };
+            return { status: 200, body: { session: etat.session, mercure: mercure(call.body.playerName) } };
         },
         [`POST ${p}/join`]: (call) => {
             if (!etat.session) return { status: 404, body: { error: 'Session non trouvée', code: 'SESSION_INTROUVABLE' } };
             etat.session.players.push({ name: call.body.playerName, score: 0, isLeader: false });
             publier();
-            return { status: 200, body: { session: etat.session } };
+            return { status: 200, body: { session: etat.session, mercure: mercure(call.body.playerName) } };
         },
         [`GET ${p}`]: () => (etat.session ? { status: 200, body: { session: etat.session } } : { status: 404, body: {} }),
         [`POST ${p}/start`]: (call) => {
             if (etat.refuserDemarrage) return { status: 403, body: { error: 'Seul le leader du groupe peut démarrer le quiz', code: 'NON_LEADER' } };
-            Object.assign(etat.session, { status: 'playing', theme: call.body.theme });
+            Object.assign(etat.session, { status: 'playing', theme: call.body.theme, debut: 1_700_000_000_000 });
             publier();
             return { status: 200, body: { status: 'ok' } };
         },
@@ -555,13 +702,14 @@ function serveurPartie(groupe) {
             publier();
             return { status: 200, body: { status: 'ok' } };
         },
+        [`POST ${p}/abonnement`]: (call) => ({ status: 200, body: { mercure: mercure(call.body.playerName) } }),
         [`POST ${p}/leave`]: (call) => { etat.departs.push(call.body.playerName); return { status: 200, body: { status: 'ok' } }; },
     };
-    return { etat, routes };
+    return { etat, routes, topic };
 }
 
 test('multijoueur : lobby, démarrage synchronisé, premier à l’objectif gagne pour tout le groupe', async () => {
-    const { etat, routes } = serveurPartie('Salle');
+    const { etat, routes, topic } = serveurPartie('Salle');
     const apiA = makeApi(routes);
     const apiB = new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null });
     const objectif = (theme) => (theme === 'histoire' ? 3 : 10);
@@ -572,6 +720,14 @@ test('multijoueur : lobby, démarrage synchronisé, premier à l’objectif gagn
 
     await alice.rejoindre(' Salle ', 'Alice');
     await bob.rejoindre('Salle', 'Bob');
+    await flush(); await flush();
+    const connexionAlice = FakeHub.instances.find((c) => c.headers.Authorization === 'Bearer jwt-Alice');
+    assert.ok(connexionAlice, 'Alice suit le canal privé de sa partie avec son jeton');
+    assert.deepEqual(connexionAlice.topics, [topic, `/.well-known/mercure/subscriptions/${encodeURIComponent(topic)}{/subscriber}`]);
+    connexionAlice.emit({ type: 'Subscription', subscriber: 'b1', topic, active: true, payload: { joueur: 'Bob' } });
+    connexionAlice.emit({ type: 'Subscription', subscriber: 'b2', topic, active: true, payload: { joueur: 'Bob' } });
+    await flush();
+    assert.deepEqual(alice.etat().presents, ['Bob'], 'présence sans doublon (deux onglets)');
     assert.equal(fetch.calls.find((c) => c.method === 'POST' && c.path === '/api/rfid_groupes').body.nom, 'Salle', 'groupe créé');
     assert.deepEqual(alice.etat().joueurs.map((j) => `${j.nom}${j.leader ? '*' : ''}`), ['Alice*', 'Bob'], 'Alice voit Bob arriver');
     assert.equal(alice.etat().leader, true);
@@ -580,12 +736,15 @@ test('multijoueur : lobby, démarrage synchronisé, premier à l’objectif gagn
 
     await assert.rejects(() => bob.demarrer('histoire'), (e) => NavinumAPI.erreurs.est(e, 'NON_LEADER'));
     await alice.demarrer('histoire');
+    await flush();
     assert.equal(bob.etat().etape, 'en_cours', 'Bob démarre avec Alice');
+    assert.equal(bob.etat().debut, 1_700_000_000_000, 'début absolu publié par le serveur');
     assert.equal(bob.etat().theme, 'histoire');
     assert.equal(bob.etat().objectif, 3);
 
     await alice.marquerPoint();
     for (let i = 0; i < 3; i++) await bob.marquerPoint();
+    await flush();
     assert.equal(bob.etat().victoire, true);
     assert.equal(alice.etat().etape, 'terminee', 'la partie se termine pour Alice');
     assert.equal(alice.etat().gagnant, 'Bob');
@@ -596,7 +755,7 @@ test('multijoueur : lobby, démarrage synchronisé, premier à l’objectif gagn
     await alice.quitter();
     assert.equal(alice.etat().etape, 'hors');
     assert.deepEqual(etat.departs, ['Alice']);
-    assert.ok(FakeEventSource.instances.filter((es) => es.closed).length >= 1, 'abonnement fermé');
+    assert.ok(FakeHub.instances.filter((es) => es.closed).length >= 1, 'abonnement fermé');
 });
 
 test('multijoueur : démarrage refusé → retour au lobby ; notre score jamais écrasé par un état plus ancien', async () => {

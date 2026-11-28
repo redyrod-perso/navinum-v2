@@ -109,8 +109,10 @@ api.rfidGroupes.list()
 api.rfidGroupes.findOrCreate()
 api.rfidGroupes.onCreated()          // temps réel (Mercure)
 
-// Sessions en temps réel
-api.sessions.subscribe()             // Mercure, relecture de l'état à la connexion
+// Temps réel (#95) : canaux privés, reprise (Last-Event-ID), présence, horloge commune
+api.tempsReel.suivre(abonnement, { onEvenement, presence, onPresence, onOpen, renouveler })
+api.horloge.synchroniser() / maintenant() / restant(echeance) / ecoule(instant)
+api.sessions.abonnement(groupe, { playerName })   // renouvelle le jeton d'abonnement de la partie
 
 // Identification du joueur
 api.visiteurs.identifier()           // visiteur conservé sur l'appareil ou nouvel invité

@@ -1,6 +1,5 @@
 import { BaseResource } from './BaseResource.js';
 import { ValidationError } from '../core/Errors.js';
-import { resolveHubUrl, subscribe } from '../core/Realtime.js';
 
 /**
  * API pour gérer les sessions multi-joueurs
@@ -49,7 +48,8 @@ export class SessionAPI extends BaseResource {
     }
 
     /**
-     * Crée une nouvelle session ou rejoint une session existante
+     * Crée une nouvelle session ou rejoint une session existante. La réponse porte l'autorisation d'abonnement au
+     * canal privé de la partie (`mercure`, voir {@link TempsReel#suivre}).
      * @param {Object} data - { playerName, sessionId?, rfidGroupeName?, launchToken? } — `launchToken` (jeton `?nv=`)
      *        fixe le nombre maximum de joueurs (`joueursMax` de la configuration du lancement ; 8 sans jeton)
      * @throws {NavinumAPIError} code `GROUPE_COMPLET` (409) si le groupe est plein
@@ -59,7 +59,7 @@ export class SessionAPI extends BaseResource {
     }
 
     /**
-     * Rejoint une session existante
+     * Rejoint une session existante (réponse : `{ session, mercure }`, comme `create`)
      * @param {string} sessionId - Identifiant de la session
      * @param {Object} data - { playerName, launchToken? }
      * @throws {NavinumAPIError} code `GROUPE_COMPLET` (409) si le groupe est plein, `PARTIE_EN_COURS` (409)
@@ -120,55 +120,17 @@ export class SessionAPI extends BaseResource {
     }
 
     /**
-     * Suit une session en temps réel (hub Mercure, topic `/navinum/sessions/{id}`).
+     * Renouvelle l'autorisation d'abonnement d'un joueur au canal privé de sa partie (jeton expiré, page rechargée).
+     * `create` et `join` la renvoient déjà (`mercure`).
      *
-     * À chaque (re)connexion, l'état courant est relu une fois (`get`) pour ne rien manquer
-     * (arrivée dans le lobby, coupure réseau) ; ensuite chaque changement côté serveur
-     * (joueur qui rejoint, démarrage, scores, départ) est transmis au callback.
-     *
-     * @param {string} sessionId - Identifiant de la session (dans le quiz : le nom du groupe)
-     * @param {function(Object): void} callback - Reçoit l'état complet de la session
-     *        `{ id, status, theme, leader, players: [{ name, score, isLeader }], … }`
-     * @param {Object} [options={}]
-     * @param {function(Error): void} [options.onError] - Erreur de relecture de l'état
-     * @returns {function(): void} Fonction de désabonnement
-     *
-     * @example
-     * const stop = api.sessions.subscribe('Classe 4B', session => {
-     *     afficherJoueurs(session.players);
-     *     if (session.status === 'playing') demarrer(session.theme);
-     * });
-     * // en quittant la partie
-     * stop();
+     * @param {string} sessionId - Identifiant de la session (nom du groupe)
+     * @param {Object} data - { playerName }
+     * @returns {Promise<{mercure: Abonnement}>} `mercure` = `{ hub, jeton, expire, topics: { partie } }`
+     * @throws {NavinumAPIError} `NON_AUTORISE` (403) si le joueur n'est pas dans le groupe, `SESSION_INTROUVABLE` (404)
      */
-    subscribe(sessionId, callback, options = {}) {
-        if (!sessionId) {
-            throw new ValidationError('Identifiant de session manquant', { sessionId: 'requis' });
-        }
-        const config = this.client.config;
-        let active = true;
-
-        const resync = () => {
-            this.get(sessionId)
-                .then(res => { if (active && res && res.session) callback(res.session); })
-                .catch(error => { if (options.onError) options.onError(error); });
-        };
-
-        const unsubscribe = subscribe(
-            resolveHubUrl(config.mercureHub, config.baseURL),
-            SESSION_TOPIC_PREFIX + sessionId,
-            (data) => { if (active && data && data.type === 'session' && data.session) callback(data.session); },
-            { onOpen: resync, log: (...args) => config.log(...args) }
-        );
-
-        return () => {
-            active = false;
-            unsubscribe();
-        };
+    async abonnement(sessionId, data) {
+        return this.client.post(`${this.path(sessionId)}/abonnement`, data);
     }
 }
-
-/** Préfixe des topics Mercure de session publiés par Navinum. */
-export const SESSION_TOPIC_PREFIX = '/navinum/sessions/';
 
 export default SessionAPI;

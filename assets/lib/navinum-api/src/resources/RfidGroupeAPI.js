@@ -94,8 +94,9 @@ export class RfidGroupeAPI {
     onCreated(callback) {
         const config = this.client.config;
         return subscribe(resolveHubUrl(config.mercureHub, config.baseURL), RFID_GROUPES_TOPIC, (data) => {
-            if (data && data.type === 'groupe_created' && data.groupe) {
-                callback(data.groupe);
+            // Enveloppe { id, type, version, date, donnees } (#95) ; canal public
+            if (data && data.type === 'groupe.cree' && data.donnees && data.donnees.groupe) {
+                callback(data.donnees.groupe);
             }
         }, { log: (...args) => config.log(...args) });
     }

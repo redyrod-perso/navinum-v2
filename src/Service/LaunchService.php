@@ -13,9 +13,7 @@ use App\Entity\VisiteurAppareil;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
+use App\TempsReel\TempsReel;
 
 /**
  * Lancement des interactifs : création des jetons, contexte injecté, enregistrement des événements.
@@ -27,9 +25,8 @@ final class LaunchService
 
     public function __construct(
         private readonly EntityManagerInterface $em,
-        private readonly HubInterface $hub,
+        private readonly TempsReel $tempsReel,
         private readonly LoggerInterface $logger,
-        private readonly RequestStack $requests,
         private readonly ClockInterface $clock,
         private readonly VisiteurToken $visiteurTokens,
         #[Autowire('%env(INTERACTIFS_URL)%')] private readonly string $interactifsUrl,
@@ -38,21 +35,6 @@ final class LaunchService
 
     /** Délai pendant lequel l'interactif peut récupérer le joueur du lancement (une fois). */
     public const REMISE_JOUEUR = '+15 minutes';
-
-    /**
-     * URL publique du hub Mercure. Le hub est intégré à FrankenPHP, donc sur le même domaine que le site :
-     * une URL relative est rendue absolue pour les interactifs hébergés ailleurs.
-     */
-    private function hubPublicUrl(): string
-    {
-        $url = $this->hub->getPublicUrl();
-        $request = $this->requests->getCurrentRequest();
-        if (str_starts_with($url, '/') && null !== $request) {
-            return $request->getSchemeAndHttpHost().$url;
-        }
-
-        return $url;
-    }
 
     /** Topic Mercure des événements d'un parcours (fil en direct de l'admin). */
     public static function parcoursEventsTopic(string $parcoursId): string
@@ -69,7 +51,7 @@ final class LaunchService
     /** Publie la nouvelle configuration effective d'un placement aux interactifs en cours. */
     public function publishConfig(ParcoursInteractif $placement): void
     {
-        $this->publish(self::configTopic((string) $placement->getId()), ['config' => (object) $placement->getEffectiveConfig()]);
+        $this->tempsReel->publier(self::configTopic((string) $placement->getId()), 'config', ['config' => (object) $placement->getEffectiveConfig()]);
     }
 
     public function createToken(Interactif $interactif, ?ParcoursInteractif $placement = null, ?Visiteur $visiteur = null): LaunchToken
@@ -125,11 +107,12 @@ final class LaunchService
             'config' => (object) $token->getConfig(),
             'visiteur' => $visiteur ? VisiteurController::profile($visiteur) : null,
             'expiresAt' => $token->getExpiresAt()->format(\DATE_ATOM),
-            // Temps réel (hub Mercure intégré à FrankenPHP) : la config peut être mise à jour à chaud
-            'mercure' => $token->getParcoursInteractif() ? [
-                'hub' => $this->hubPublicUrl(),
-                'topics' => ['config' => self::configTopic((string) $token->getParcoursInteractif()->getId())],
-            ] : null,
+            // Temps réel (hub Mercure intégré à FrankenPHP, canal privé #95) : la config peut être mise à jour à chaud ;
+            // autorisation d'abonnement valable jusqu'à l'expiration du lancement
+            'mercure' => $token->getParcoursInteractif() ? $this->tempsReel->abonnement(
+                [$topic = self::configTopic((string) $token->getParcoursInteractif()->getId())],
+                expire: \DateTimeImmutable::createFromInterface($token->getExpiresAt()),
+            ) + ['topics' => ['config' => $topic]] : null,
         ];
     }
 
@@ -271,7 +254,7 @@ final class LaunchService
 
         if ($placement = $token->getParcoursInteractif()) {
             // Fil en direct de l'admin : pas d'identité visiteur, seulement l'événement
-            $this->publish(self::parcoursEventsTopic((string) $placement->getParcours()->getId()), [
+            $this->tempsReel->publier(self::parcoursEventsTopic((string) $placement->getParcours()->getId()), 'interactif.evenement', [
                 'interactif' => $token->getInteractif()->getLibelle(),
                 'placement' => (string) $placement->getId(),
                 'type' => $type,
@@ -282,15 +265,5 @@ final class LaunchService
         }
 
         return $log;
-    }
-
-    /** Publication Mercure « best effort » : une indisponibilité du hub ne bloque jamais l'interactif. */
-    private function publish(string $topic, array $data): void
-    {
-        try {
-            $this->hub->publish(new Update($topic, json_encode($data, \JSON_UNESCAPED_UNICODE)));
-        } catch (\Throwable $e) {
-            $this->logger->warning('Publication Mercure impossible', ['topic' => $topic, 'error' => $e->getMessage()]);
-        }
     }
 }

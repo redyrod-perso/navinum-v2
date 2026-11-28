@@ -10,6 +10,7 @@ use App\Portail\Portail;
 use App\Portail\QrCodes;
 use App\Service\ConfigSchema;
 use App\Service\LaunchService;
+use App\TempsReel\TempsReel;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -34,7 +35,7 @@ final class ParcoursAdminController extends AbstractCrudController
 
     private const ID = '[0-9a-f-]{36}';
 
-    public function __construct(EntityManagerInterface $em, private readonly LaunchService $launch)
+    public function __construct(EntityManagerInterface $em, private readonly LaunchService $launch, private readonly TempsReel $tempsReel)
     {
         parent::__construct($em);
     }
@@ -93,7 +94,9 @@ final class ParcoursAdminController extends AbstractCrudController
         return $this->render('admin/parcours/show.html.twig', [
             'parcours' => $parcours,
             'catalogue' => $catalogue,
-            'events_topic' => LaunchService::parcoursEventsTopic((string) $parcours->getId()),
+            // Fil en direct (canal privé, #95) : autorisation limitée au topic du parcours, envoyée au hub par la
+            // librairie dans l'en-tête Authorization (pas de cookie : le hub peut être sur un autre domaine)
+            'fil' => $this->tempsReel->abonnement([$topic = LaunchService::parcoursEventsTopic((string) $parcours->getId())]) + ['topics' => ['evenements' => $topic]],
         ]);
     }
 

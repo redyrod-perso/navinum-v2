@@ -7,6 +7,29 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.24.0] - 2026-11-28
+
+Temps réel robuste (#95) : enveloppe unique, canaux privés, reprise après coupure, présence, horloge commune.
+
+### Added
+- `api.tempsReel.suivre(abonnement, { onEvenement, onOpen, presence, onPresence, renouveler, onError })` : suit un
+  canal privé avec le jeton remis par l'API, présence comprise (une seule connexion).
+- `api.horloge` : `synchroniser()` (`GET /api/horloge`), `maintenant()`, `restant(echeance)`, `ecoule(instant)`.
+- `api.sessions.abonnement(groupe, { playerName })` : `POST /api/session/{id}/abonnement` (renouvellement du jeton).
+- `Partie` : `etat.presents` (joueurs connectés) ; `etat.debut` = début absolu donné par le serveur.
+- Point d'entrée `@navinum/api/temps-reel`.
+
+### Changed
+- `core/Realtime.js` : lecteur SSE sur `fetch` (plus d'`EventSource`) ; jeton dans `Authorization`,
+  `Last-Event-ID` renvoyé à la reconnexion (1 s doublée jusqu'à 30 s, `retry:` respecté), renouvellement du jeton.
+- Messages au format enveloppe `{ id, type, version, date, donnees }` : `partie.etat`, `config`, `groupe.cree`.
+- Topic d'une partie : `/navinum/parties/{hachage}` (privé). `ctx.mercure` porte `jeton` et `expire`.
+
+### Removed
+- `api.sessions.subscribe()` : remplacé par `api.tempsReel.suivre()` (le module `Partie` s'en charge).
+
+---
+
 ## [0.23.0] - 2026-11-28
 
 Configuration de l'interactif réglée dans l'admin (#97).
