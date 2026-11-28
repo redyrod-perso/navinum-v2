@@ -25,6 +25,7 @@ final class EmailsCompte
         private readonly LienCompte $liens,
         private readonly UrlGeneratorInterface $urls,
         private readonly LoggerInterface $logger,
+        private readonly AdressesMedias $adresses,
         #[Autowire('%env(MAILER_FROM)%')] private readonly string $expediteur,
         #[Autowire(service: 'limiter.email_verification')] private readonly RateLimiterFactory $limiteVerification,
     ) {
@@ -68,7 +69,12 @@ final class EmailsCompte
                 ->subject($sujet)
                 ->htmlTemplate($modele.'.html.twig')
                 ->textTemplate($modele.'.txt.twig')
-                ->context($contexte + ['pseudo' => VisiteurToken::pseudo($visiteur)]));
+                // Adresses calculées ici (requête en cours) : le gabarit peut être rendu plus tard par le worker
+                ->context($contexte + [
+                    'pseudo' => VisiteurToken::pseudo($visiteur),
+                    'accueil' => $this->urls->generate('portail_accueil', [], UrlGeneratorInterface::ABSOLUTE_URL),
+                    'logo' => $this->adresses->absolue('/theme/logo-96.png'),
+                ]));
 
             return true;
         } catch (\Throwable $e) {
