@@ -925,3 +925,25 @@ test('theme : charge la feuille de styles une seule fois, active le thème et ch
     await autre.theme.appliquer({ document: doc2 });
     assert.deepEqual(autre.theme.variables(undefined), {});
 });
+
+// --- #88 : portail visiteur ---------------------------------------------------------------------
+
+test('portail : catalogue, lancement avec le joueur connecté, progression', async () => {
+    const dans30 = () => new Date(Date.now() + 1800e3).toISOString();
+    const api = makeApi({
+        'GET /api/portail/catalogue': { status: 200, body: { expositions: [{ id: 'e1', libelle: 'Impressionnistes', parcours: [] }] } },
+        'POST /api/portail/etapes/p1/lancer': (call) => ({ status: 201, body: { url: 'https://musee.test/quiz/?nv=' + (call.headers.Authorization ? 'avecjoueur' : 'sansjoueur'), expiresAt: dans30() } }),
+        'POST /api/visiteur/invite': { status: 201, body: { visiteur: { id: 'v1', pseudo: 'Léa', anonyme: true }, token: 'nvv2.lea', expiresAt: dans30(), appareil: 'nva1.x' } },
+        'GET /api/visiteur/moi/progression': { status: 200, body: { totalXp: 240, niveau: { numero: 3, xpNiveau: 150, xpSuivant: 300, pourcentage: 60 }, medailles: 2, etapesJouees: 3, etapes: {}, reprendre: null } },
+    });
+
+    assert.equal((await api.portail.catalogue())[0].libelle, 'Impressionnistes');
+    assert.equal(await api.portail.progression(), null, 'sans joueur : pas de progression');
+    assert.equal(await api.portail.lancer('p1'), 'https://musee.test/quiz/?nv=sansjoueur');
+
+    await api.auth.connecter({ pseudo: 'Léa' });
+    assert.equal(await api.portail.lancer('p1'), 'https://musee.test/quiz/?nv=avecjoueur', 'partie rattachée au joueur');
+    const p = await api.portail.progression();
+    assert.equal(p.niveau.numero, 3);
+    assert.equal(fetch.calls.find((c) => c.path === '/api/visiteur/moi/progression').headers.Authorization, 'Bearer nvv2.lea');
+});

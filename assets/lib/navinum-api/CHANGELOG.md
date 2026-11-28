@@ -7,6 +7,18 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.17.0] - 2026-11-28
+
+Portail visiteur (#88, partie API).
+
+### Added
+- **Module `api.portail`** (`@navinum/api/portail`) : `catalogue()` (expositions → parcours → étapes),
+  `lancer(etapeId)` (adresse de l'interactif avec `?nv=`, partie rattachée au joueur connecté), `progression()`
+  (XP, niveau, médailles, étapes jouées, partie à reprendre ; null sans joueur).
+- `api.portails` : appels HTTP correspondants.
+
+---
+
 ## [0.16.0] - 2026-11-28
 
 Thème graphique Navinum « Exploration » (#82).

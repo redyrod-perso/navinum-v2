@@ -756,6 +756,17 @@ connecté. Le stockage se règle avec l'option `storage` (`localStorage` par dé
 
 ---
 
+### Portail visiteur
+
+```javascript
+const expositions = await api.portail.catalogue();      // [{ id, libelle, image, parcours: [{ libelle, etapes: [{ id, interactif }] }] }]
+const p = await api.portail.progression();              // null sans joueur connecté
+// p.niveau.pourcentage, p.medailles, p.etapes[etape.id]?.etat ('termine' | 'en_cours'), p.reprendre?.etape
+location.href = await api.portail.lancer(etape.id);     // partie rattachée au joueur connecté
+```
+
+---
+
 ### Thème graphique Navinum
 
 ```javascript

@@ -1,0 +1,198 @@
+<?php
+
+namespace App\Portail;
+
+use App\Entity\Exposition;
+use App\Entity\LaunchToken;
+use App\Entity\LogVisite;
+use App\Entity\ParcoursInteractif;
+use App\Entity\Visiteur;
+use App\Entity\VisiteurMedaille;
+use App\Service\AdressesMedias;
+use App\Service\LaunchService;
+use App\Service\XpService;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Uid\Uuid;
+
+/**
+ * Données du portail visiteur (#88) : catalogue public (expositions → parcours → étapes), lancement d'un
+ * interactif depuis le portail, progression du joueur connecté.
+ *
+ * Le portail est une application indépendante de Symfony : il n'utilise que ces réponses JSON (via @navinum/api).
+ */
+final class Portail
+{
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly LaunchService $lancements,
+        private readonly AdressesMedias $adresses,
+        private readonly XpService $xp,
+    ) {
+    }
+
+    /**
+     * Expositions en cours ou à venir (les terminées sont masquées), leurs parcours et leurs étapes.
+     *
+     * @return array{expositions: list<array<string, mixed>>}
+     */
+    public function catalogue(): array
+    {
+        $expositions = $this->em->getRepository(Exposition::class)->createQueryBuilder('e')
+            ->leftJoin('e.parcours', 'p')->addSelect('p')
+            ->leftJoin('p.parcoursInteractifs', 'pi')->addSelect('pi')
+            ->leftJoin('pi.interactif', 'i')->addSelect('i')
+            ->where('e.end_at IS NULL OR e.end_at >= :aujourdhui')
+            ->setParameter('aujourdhui', new \DateTime('today'))
+            ->orderBy('e.start_at', 'ASC')->addOrderBy('e.libelle', 'ASC')
+            ->getQuery()->getResult();
+
+        return ['expositions' => array_map(fn (Exposition $e) => [
+            'id' => $e->getId()->toRfc4122(),
+            'libelle' => $e->getLibelle(),
+            'synopsis' => $e->getSynopsis(),
+            'description' => $e->getDescription(),
+            'image' => $this->adresses->absolue($e->getLogo()),
+            'illustration' => $this->adresses->absolue($e->getUrlIllustration()),
+            'publics' => $e->getPublics(),
+            'debut' => $e->getStartAt()?->format('Y-m-d'),
+            'fin' => $e->getEndAt()?->format('Y-m-d'),
+            'organisateur' => $e->getOrganisateurDiffuseur()?->getLibelle() ?? $e->getOrganisateurEditeur()?->getLibelle(),
+            'parcours' => $this->parcours($e),
+        ], $expositions)];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function parcours(Exposition $exposition): array
+    {
+        $parcours = $exposition->getParcours()->toArray();
+        usort($parcours, static fn ($a, $b) => [$a->getOrdre() ?? PHP_INT_MAX, $a->getLibelle()] <=> [$b->getOrdre() ?? PHP_INT_MAX, $b->getLibelle()]);
+
+        return array_map(function ($p) {
+            $etapes = $p->getParcoursInteractifs()->toArray();
+            usort($etapes, static fn (ParcoursInteractif $a, ParcoursInteractif $b) => $a->getOrdre() <=> $b->getOrdre());
+
+            return [
+                'id' => $p->getId()->toRfc4122(),
+                'libelle' => $p->getLibelle(),
+                'etapes' => array_map(fn (ParcoursInteractif $pi) => [
+                    'id' => $pi->getId()->toRfc4122(),
+                    'ordre' => $pi->getOrdre(),
+                    'titre' => self::titre($pi),
+                    'interactif' => [
+                        'id' => $pi->getInteractif()->getId()->toRfc4122(),
+                        'libelle' => $pi->getInteractif()->getLibelle(),
+                        'categorie' => $pi->getInteractif()->getCategorie(),
+                        'image' => $this->adresses->absolue($pi->getInteractif()->getLogo()),
+                    ],
+                    'lancable' => '' !== trim((string) $pi->getInteractif()->getUrlFichierInteractif()),
+                ], $etapes),
+            ];
+        }, $parcours);
+    }
+
+    /**
+     * Titre d'une étape pour le visiteur : `titre` de la configuration du placement s'il existe ; pour un interactif à
+     * un seul thème, « <premier mot de l'interactif> : <thème> » (ex. « Quiz : Les peintres impressionnistes ») ;
+     * sinon le libellé de l'interactif.
+     */
+    public static function titre(ParcoursInteractif $etape): string
+    {
+        $config = $etape->getEffectiveConfig();
+        if (\is_string($config['titre'] ?? null) && '' !== trim($config['titre'])) {
+            return trim($config['titre']);
+        }
+        $themes = $config['themes'] ?? null;
+        if (\is_array($themes) && 1 === \count($themes) && \is_string($themes[0]['libelle'] ?? null)) {
+            // « Quiz multi-joueurs » → « Quiz : <thème> » (le premier mot suffit à dire le type de jeu)
+            $type = preg_split('/[\s-]+/u', trim($etape->getInteractif()->getLibelle()))[0] ?: $etape->getInteractif()->getLibelle();
+
+            return $type.' : '.$themes[0]['libelle'];
+        }
+
+        return $etape->getInteractif()->getLibelle();
+    }
+
+    /**
+     * Lance une étape : crée un jeton de lancement (rattaché au joueur s'il est connecté) et rend l'adresse de
+     * l'interactif. Null si l'étape n'existe pas ou n'a pas d'adresse.
+     *
+     * @return array{url: string, expiresAt: string}|null
+     */
+    public function lancer(string $etapeId, ?Visiteur $joueur): ?array
+    {
+        if (!Uuid::isValid($etapeId)) {
+            return null;
+        }
+        $etape = $this->em->find(ParcoursInteractif::class, Uuid::fromString($etapeId));
+        if (null === $etape) {
+            return null;
+        }
+        $jeton = $this->lancements->createToken($etape->getInteractif(), $etape, $joueur);
+        $url = $this->lancements->launchUrl($jeton);
+        if (null === $url) {
+            return null;
+        }
+
+        return ['url' => $this->adresses->absolue($url), 'expiresAt' => $jeton->getExpiresAt()->format(\DATE_ATOM)];
+    }
+
+    /**
+     * Progression du joueur : XP et niveau, médailles, étapes jouées (terminées ou en cours) et la partie à reprendre.
+     *
+     * @return array<string, mixed>
+     */
+    public function progression(Visiteur $joueur): array
+    {
+        $totalXp = $this->xp->getTotalByVisiteur($joueur->getId())['total'];
+        $medailles = $this->em->getRepository(VisiteurMedaille::class)->count(['visiteur' => $joueur]);
+
+        // Parties du joueur lancées par un jeton (connection « launch:<début du jeton>[:<joueur>] »)
+        $parties = $this->em->getRepository(LogVisite::class)->createQueryBuilder('l')
+            ->where('l.visiteur = :joueur')->andWhere('l.connection LIKE :lancement')
+            ->setParameter('joueur', $joueur)->setParameter('lancement', 'launch:%')
+            ->orderBy('l.start_at', 'DESC')->setMaxResults(500)
+            ->getQuery()->getResult();
+        $prefixes = array_values(array_unique(array_map(static fn (LogVisite $l) => explode(':', (string) $l->getConnection())[1] ?? '', $parties)));
+        $etapeDuPrefixe = [];
+        if ([] !== $prefixes) {
+            foreach ($this->em->createQuery('SELECT SUBSTRING(t.token, 1, 16) AS prefixe, IDENTITY(t.parcoursInteractif) AS etape FROM '.LaunchToken::class.' t WHERE SUBSTRING(t.token, 1, 16) IN (:prefixes) AND t.parcoursInteractif IS NOT NULL')
+                ->setParameter('prefixes', $prefixes)->getArrayResult() as $ligne) {
+                $etapeDuPrefixe[$ligne['prefixe']] = (string) $ligne['etape'];
+            }
+        }
+
+        $etapes = [];
+        $reprendre = null;
+        foreach ($parties as $partie) {
+            $etapeId = $etapeDuPrefixe[explode(':', (string) $partie->getConnection())[1] ?? ''] ?? null;
+            if (null === $etapeId) {
+                continue;
+            }
+            $etapeId = Uuid::fromString($etapeId)->toRfc4122();
+            $terminee = null !== $partie->getEndAt();
+            $etat = $etapes[$etapeId] ?? ['etat' => 'en_cours', 'meilleurScore' => null, 'parties' => 0, 'derniereFois' => $partie->getStartAt()->format(\DATE_ATOM)];
+            ++$etat['parties'];
+            if ($terminee) {
+                $etat['etat'] = 'termine';
+                $etat['meilleurScore'] = max($etat['meilleurScore'] ?? 0, (int) $partie->getScore());
+            }
+            $etapes[$etapeId] = $etat;
+            // La plus récente partie non terminée, si elle date de moins de 7 jours
+            if (null === $reprendre && !$terminee && $partie->getStartAt() > new \DateTime('-7 days')) {
+                $reprendre = ['etape' => $etapeId, 'depuis' => $partie->getStartAt()->format(\DATE_ATOM), 'score' => $partie->getScore()];
+            }
+        }
+        if (null !== $reprendre && 'termine' === ($etapes[$reprendre['etape']]['etat'] ?? null)) {
+            $reprendre = null; // rejouée et terminée depuis
+        }
+
+        return [
+            'totalXp' => $totalXp,
+            'niveau' => Niveaux::pour($totalXp),
+            'medailles' => $medailles,
+            'etapesJouees' => \count($etapes),
+            'etapes' => (object) $etapes,
+            'reprendre' => $reprendre,
+        ];
+    }
+}
