@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>QR codes · {{ parcours.libelle }}</title>
+    {# Planche imprimable (#94) : un cartel par étape, A4, sans dépendance en ligne #}
+    <style>
+        @page { size: A4; margin: 12mm; }
+        body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #14213d; }
+        header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 16px 0; }
+        header h1 { margin: 0; font-size: 20px; }
+        .planche { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10mm; }
+        .cartel { border: 1px dashed #a9b4c9; border-radius: 6mm; padding: 6mm; text-align: center; break-inside: avoid; }
+        .cartel svg { width: 55mm; height: 55mm; }
+        .cartel h2 { font-size: 15px; margin: 3mm 0 1mm; }
+        .cartel p { font-size: 11px; color: #4a5878; margin: 0; word-break: break-all; }
+        .consigne { font-size: 13px; margin-top: 2mm; }
+        button { font: inherit; padding: 8px 16px; cursor: pointer; }
+        @media print { header button { display: none; } }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>{{ parcours.libelle }} — QR codes des étapes</h1>
+        <button type="button" onclick="window.print()">Imprimer</button>
+    </header>
+    <div class="planche">
+        {% for c in cartels %}
+        <div class="cartel">
+            {{ c.svg|raw }}
+            <h2>{{ c.titre }}</h2>
+            <p class="consigne">Scannez pour jouer</p>
+            <p>{{ c.adresse }}</p>
+        </div>
+        {% endfor %}
+    </div>
+</body>
+</html>

@@ -6,14 +6,19 @@ use App\Entity\Interactif;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
 use App\Form\ParcoursType;
+use App\Portail\Portail;
+use App\Portail\QrCodes;
 use App\Service\ConfigSchema;
 use App\Service\LaunchService;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\String\Slugger\AsciiSlugger;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -206,6 +211,36 @@ final class ParcoursAdminController extends AbstractCrudController
         }
 
         return $this->redirect($url);
+    }
+
+    /** QR code d'une étape (#94) : SVG (ou PNG avec `?format=png`) de son adresse permanente, à imprimer. */
+    #[Route('/{id}/interactifs/{placement}/qr', name: 'qr', requirements: ['id' => self::ID, 'placement' => self::ID], methods: ['GET'])]
+    public function qr(Request $request, string $id, string $placement): Response
+    {
+        $pi = $this->findPlacement($id, $placement);
+        $adresse = $this->generateUrl('portail_etape', ['id' => $pi->getId()->toRfc4122()], UrlGeneratorInterface::ABSOLUTE_URL);
+        $png = 'png' === $request->query->get('format');
+        $nom = 'qr-'.(new AsciiSlugger('fr'))->slug(Portail::titre($pi))->lower().($png ? '.png' : '.svg');
+
+        return new Response($png ? QrCodes::png($adresse) : QrCodes::svg($adresse), 200, [
+            'Content-Type' => $png ? 'image/png' : 'image/svg+xml',
+            'Content-Disposition' => HeaderUtils::makeDisposition($request->query->getBoolean('telecharger') ? 'attachment' : 'inline', $nom),
+        ]);
+    }
+
+    /** Planche imprimable des QR codes d'un parcours (#94) : un cartel par étape. */
+    #[Route('/{id}/qr', name: 'qr_planche', requirements: ['id' => self::ID], methods: ['GET'])]
+    public function planche(string $id): Response
+    {
+        /** @var Parcours $parcours */
+        $parcours = $this->findEntity($id);
+        $cartels = [];
+        foreach ($parcours->getParcoursInteractifs() as $pi) {
+            $adresse = $this->generateUrl('portail_etape', ['id' => $pi->getId()->toRfc4122()], UrlGeneratorInterface::ABSOLUTE_URL);
+            $cartels[] = ['titre' => Portail::titre($pi), 'adresse' => $adresse, 'svg' => QrCodes::svg($adresse, 240)];
+        }
+
+        return $this->render('admin/parcours/qr.html.twig', ['parcours' => $parcours, 'cartels' => $cartels]);
     }
 
     private function findPlacement(string $parcoursId, string $placementId): ParcoursInteractif
