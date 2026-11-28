@@ -9,7 +9,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Purge RGPD (#92), à planifier chaque jour (cron du serveur) : invités inactifs anonymisés, journaux d'envoi des
+ * Purge RGPD (#92), planifiée chaque nuit par Symfony Scheduler (src/Schedule.php, conteneur worker) : invités inactifs anonymisés, journaux d'envoi des
  * webhooks anciens supprimés. Durées : RGPD_INVITES_JOURS, RGPD_JOURNAUX_JOURS.
  */
 #[AsCommand(name: 'app:rgpd:purger', description: 'Anonymise les invités inactifs et supprime les journaux anciens (RGPD)')]

@@ -7,7 +7,8 @@ Ce fichier ne garde que l'essentiel ; le détail de chaque domaine est dans `doc
 ## Stack
 
 - **Backend** : PHP 8.4, Symfony 7.4, Doctrine ORM, PostgreSQL 16, API Platform (GET par DTO, voir
-  `docs/dto-architecture.md`), Messenger (conteneur `worker`), Symfony Mailer.
+  `docs/dto-architecture.md`), Messenger et Scheduler (conteneur `worker`,
+  tâches planifiées dans `src/Schedule.php`, pas de cron serveur), Symfony Mailer.
 - **Serveur** : FrankenPHP en **mode worker** (application gardée en mémoire : services sans état, rien de propre à
   une requête dans une propriété de service), **hub Mercure intégré**, Vulcain. Un seul `Caddyfile`.
 - **Admin** : Symfony pur (`AbstractCrudController` + Twig Bootstrap 5). Sylius et EasyAdmin abandonnés.
@@ -37,7 +38,7 @@ bin/console doctrine:migrations:migrate | doctrine:schema:validate | debug:route
 bin/console app:user:create admin@exemple.fr --admin             # ou --organisateur="Musée X"
 bin/console app:interactif:import public/quiz/navinum.json [--dry-run]
 bin/console app:jeu [charger|retirer] demo-musee [--dry-run]      # jeux de données (data/jeux/README.md)
-bin/console app:rgpd:purger                                       # à planifier chaque jour
+bin/console app:rgpd:purger                                       # planifiée chaque nuit (src/Schedule.php)
 
 # Librairie JS (dans assets/lib/navinum-api)
 npm run build && cp dist/navinum-api.min.js ../../../public/build/navinum-api.js
