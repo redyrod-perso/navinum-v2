@@ -2,32 +2,32 @@
 
 namespace App\Service;
 
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 
 /**
- * Stockage des sessions de jeu multijoueur (une par groupe) : fichiers JSON de `var/cache/sessions/`, nommés
- * par un hachage de l'identifiant (le nom du groupe saisi par les joueurs) pour que n'importe quel nom reste
- * un simple fichier de ce dossier.
+ * Stockage des parties multijoueur (une par groupe), en base (#96, table `partie`) : l'état complet de la partie en
+ * JSON, sous une clé = hachage du nom du groupe (n'importe quel nom saisi reste une simple clé).
  *
- * Partagé par l'API des sessions (SessionController) et le contrôle des événements de fin de partie
- * (QuizCompletedVerifier).
+ * Mises à jour concurrentes : `sousVerrou()` exécute une action (lire, modifier, enregistrer) dans une transaction
+ * qui tient un verrou propre à la partie (PostgreSQL, verrou consultatif) : deux joueurs qui marquent en même temps
+ * ne s'écrasent plus. Les parties sans activité depuis 2 jours sont supprimées.
+ *
+ * Partagé par l'API des sessions (SessionController) et le contrôle des scores (SessionScoreVerifier).
  */
 final class QuizSessions
 {
-    private const DIR = '/var/cache/sessions';
+    /** Parties sans activité depuis ce délai : supprimées (une partie dure quelques minutes). */
+    public const CONSERVATION = '-2 days';
 
-    public function __construct(
-        #[Autowire('%kernel.project_dir%')] private readonly string $projectDir,
-    ) {
+    public function __construct(private readonly Connection $connexion)
+    {
     }
 
     public function get(string $sessionId): ?array
     {
-        $file = $this->file($sessionId);
-        if (!is_file($file)) {
-            return null;
-        }
-        $session = json_decode((string) file_get_contents($file), true);
+        $donnees = $this->connexion->fetchOne('SELECT donnees FROM partie WHERE cle = ?', [self::cle($sessionId)]);
+        $session = false === $donnees ? null : json_decode((string) $donnees, true);
 
         return \is_array($session) ? $session : null;
     }
@@ -35,42 +35,53 @@ final class QuizSessions
     public function save(string $sessionId, array $session): void
     {
         $session['lastUpdate'] = time();
-        file_put_contents($this->file($sessionId), json_encode($session));
+        $this->connexion->executeStatement(
+            'INSERT INTO partie (cle, groupe, donnees, maj_le) VALUES (:cle, :groupe, :donnees, :maj)
+             ON CONFLICT (cle) DO UPDATE SET donnees = EXCLUDED.donnees, maj_le = EXCLUDED.maj_le',
+            ['cle' => self::cle($sessionId), 'groupe' => mb_substr($sessionId, 0, 100), 'donnees' => json_encode($session, \JSON_UNESCAPED_UNICODE), 'maj' => (new \DateTimeImmutable())->format('Y-m-d H:i:s')],
+        );
     }
 
     public function delete(string $sessionId): void
     {
-        $file = $this->file($sessionId);
-        if (is_file($file)) {
-            unlink($file);
-        }
+        $this->connexion->executeStatement('DELETE FROM partie WHERE cle = ?', [self::cle($sessionId)]);
     }
 
-    /** Supprime toutes les sessions ; renvoie leur nombre. */
+    /** Supprime toutes les parties ; renvoie leur nombre. */
     public function clear(): int
     {
-        $count = 0;
-        foreach (glob($this->dir().'/*.json') ?: [] as $file) {
-            if (is_file($file) && unlink($file)) {
-                ++$count;
+        return (int) $this->connexion->executeStatement('DELETE FROM partie');
+    }
+
+    /** Supprime les parties sans activité depuis CONSERVATION ; renvoie leur nombre. */
+    public function nettoyer(): int
+    {
+        return (int) $this->connexion->executeStatement('DELETE FROM partie WHERE maj_le < ?', [(new \DateTimeImmutable(self::CONSERVATION))->format('Y-m-d H:i:s')]);
+    }
+
+    /**
+     * Exécute `$action` sous le verrou de la partie : aucune autre action sur la même partie ne peut s'intercaler
+     * entre la lecture et l'enregistrement. Le verrou est libéré à la fin de la transaction.
+     *
+     * @template T
+     *
+     * @param callable(): T $action
+     *
+     * @return T
+     */
+    public function sousVerrou(string $sessionId, callable $action): mixed
+    {
+        return $this->connexion->transactional(function () use ($sessionId, $action) {
+            if ($this->connexion->getDatabasePlatform() instanceof PostgreSQLPlatform) {
+                $this->connexion->executeStatement('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['partie:'.self::cle($sessionId)]);
             }
-        }
 
-        return $count;
+            return $action();
+        });
     }
 
-    private function file(string $sessionId): string
+    private static function cle(string $sessionId): string
     {
-        return $this->dir().'/'.hash('sha256', $sessionId).'.json';
-    }
-
-    private function dir(): string
-    {
-        $path = $this->projectDir.self::DIR;
-        if (!is_dir($path)) {
-            mkdir($path, 0777, true);
-        }
-
-        return $path;
+        return hash('sha256', $sessionId);
     }
 }
