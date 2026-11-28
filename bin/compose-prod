@@ -1,0 +1,18 @@
+#!/bin/sh
+# Docker Compose de production (#87) : mêmes fichiers que d'habitude, et les réglages propres au serveur lus dans
+# .env.prod.local (secrets, Brevo, OAuth…), fichier NON suivi par git. Les fichiers suivis (.env, .env.prod)
+# restent identiques au dépôt : plus de conflit au déploiement.
+#
+#   bin/compose-prod up -d app worker
+#   bin/compose-prod build app worker
+#   bin/compose-prod config            # vérifier la configuration résolue
+#
+# Symfony lit aussi .env.prod.local (APP_ENV=prod) pour les réglages qui ne passent pas par Compose.
+set -eu
+cd "$(dirname "$0")/.."
+if [ ! -f .env.prod.local ]; then
+    echo "Fichier .env.prod.local absent : y mettre les réglages propres au serveur (voir .env.prod)." >&2
+    exit 1
+fi
+exec docker compose --env-file .env --env-file .env.prod --env-file .env.prod.local \
+    -f docker-compose.yaml -f docker-compose.prod.yml "$@"

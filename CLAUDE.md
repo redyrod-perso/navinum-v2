@@ -513,7 +513,7 @@ valeurs `default`) et modifiable par parcours dans l'admin (Parcours → Interac
   adresse ; `inscription_visiteur` 20 / h par IP). Admin › Visiteurs : champ « Nouveau mot de passe » (haché ; plus
   jamais d'affichage du mot de passe). Côté JS : mode `compte`, `api.auth.creerCompte()`.
 - **E-mails de compte (#71)** : `EmailsCompte` (Symfony Mailer, envoi **par le worker** via Messenger ; Brevo en prod
-  avec `MAILER_DSN=brevo+api://…` et `MAILER_FROM` dans le `.env` du VPS ; **Mailpit en local**, http://localhost:8025,
+  avec `MAILER_DSN=brevo+api://…` et `MAILER_FROM` dans le `.env.prod.local` du VPS ; **Mailpit en local**, http://localhost:8025,
   jamais d'envoi réel ; `null://null` par défaut). Liens signés sans stockage (`LienCompte`, HMAC `APP_SECRET` +
   empreinte du compte) vers les pages publiques `/compte/email/{jeton}` (48 h) et `/compte/mot-de-passe/{jeton}` (1 h,
   usage unique car lié au hachage du mot de passe ; révoque toutes les sessions). Vérification envoyée à l'inscription
@@ -522,7 +522,7 @@ valeurs `default`) et modifiable par parcours dans l'admin (Parcours → Interac
   {jeton, motDePasse}`, `…/email/verifier {jeton}`, `…/email/renvoyer` (Bearer) ; refus `LIEN_COMPTE_INVALIDE`. JS :
   `api.auth.motDePasseOublie()`, `reinitialiserMotDePasse()`, `renvoyerVerification()`.
 - **OAuth multi-fournisseurs (#4)** : `App\OAuth\FournisseursOAuth` (préréglages Google, Microsoft, Facebook ; un
-  fournisseur est actif dès que `OAUTH_<NOM>_ID` et `OAUTH_<NOM>_SECRET` sont dans les `.env` du serveur, jamais dans
+  fournisseur est actif dès que `OAUTH_<NOM>_ID` et `OAUTH_<NOM>_SECRET` sont dans le `.env.prod.local` du serveur, jamais dans
   le dépôt ; adresse de redirection à déclarer chez lui : `https://<site>/api/visiteur/oauth/<nom>/retour`).
   Parcours : `GET /api/visiteur/oauth/fournisseurs` → `POST …/<nom>/demarrer {retour, memoriser}` (Bearer facultatif)
   → fournisseur → `GET …/<nom>/retour` → redirection `retour#navinum-oauth=<code>` → `POST …/echange {code}` (usage
@@ -613,14 +613,15 @@ Le hook vérifie automatiquement si la documentation a été mise à jour quand 
   ses conteneurs et casse le réseau entre conteneurs).
 - Même `docker-compose.yaml` ; seules différences dans les overrides :
   - local : `docker compose -f docker-compose.yaml -f docker-compose.dev.yaml up -d` (`FRANKENPHP_WORKER_WATCH=watch`)
-  - VPS : `docker compose -f docker-compose.yaml -f docker-compose.prod.yml up -d` (Traefik, `APP_ENV=prod`, `APP_DEBUG=0`)
+  - VPS : `bin/compose-prod up -d` (Traefik, `APP_ENV=prod`, `APP_DEBUG=0`) ; le script ajoute les réglages du serveur
+    lus dans **`.env.prod.local`** (non suivi par git : secrets, Brevo, OAuth). Les fichiers suivis (`.env`, `.env.prod`)
+    restent identiques au dépôt sur le VPS : jamais de réglage du serveur dedans (#87).
 - Un seul `Caddyfile` (worker FrankenPHP + Mercure + Vulcain), paramétré par variables d'environnement.
 - Mercure est intégré à FrankenPHP : plus de conteneur `mercure` ; `MERCURE_URL` interne = `http://localhost/.well-known/mercure`.
 - `MERCURE_PUBLIC_URL` = `/.well-known/mercure` (relatif, même domaine que le site, identique partout) ; l'API de lancement
   le rend absolu pour les interactifs hébergés ailleurs.
 - `MERCURE_JWT_SECRET` : **32 caractères minimum** (sinon la publication échoue : « Key provided is shorter than 256 bits »).
-  Docker Compose lit les `${VAR}` dans le fichier **`.env`** du dossier (pas dans `.env.local`) : en prod, mettre le vrai
-  secret dans le `.env` du VPS, jamais dans le dépôt.
+  En prod, le vrai secret va dans `.env.prod.local` du VPS (lu par `bin/compose-prod`), jamais dans le dépôt.
 - Worker FrankenPHP : l'application reste en mémoire entre les requêtes → services sans état, pas de données
   propres à une requête dans des propriétés de service.
 
