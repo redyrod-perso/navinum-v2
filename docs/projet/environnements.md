@@ -1,0 +1,76 @@
+# Environnements, CI et suivi
+
+> Stack identique local/VPS, CI GitHub Actions, suivi des tickets, URLs, dépannage. Index et règles communes : `CLAUDE.md`. À tenir à jour avec le code.
+
+## URLs utiles
+
+- **Quiz:** http://localhost:8002/quiz/index.html
+- **Admin:** http://localhost:8002/admin (compte créé avec `bin/console app:user:create`)
+- **API Platform:** http://localhost:8002/api (si configuré)
+
+## Environnements : même stack en local et sur le VPS
+
+**Règle : ce qui démarre en local doit démarrer sur le VPS, et inversement.**
+
+- Même Docker : **docker-ce officiel** (paquet apt) en local et sur le VPS. Pas le snap (AppArmor l'empêche d'arrêter
+  ses conteneurs et casse le réseau entre conteneurs).
+- Même `docker-compose.yaml` ; seules différences dans les overrides :
+  - local : `docker compose -f docker-compose.yaml -f docker-compose.dev.yaml up -d` (`FRANKENPHP_WORKER_WATCH=watch`)
+  - VPS : `bin/compose-prod up -d` (Traefik, `APP_ENV=prod`, `APP_DEBUG=0`) ; le script ajoute les réglages du serveur
+    lus dans **`.env.prod.local`** (non suivi par git : secrets, Brevo, OAuth). Les fichiers suivis (`.env`, `.env.prod`)
+    restent identiques au dépôt sur le VPS : jamais de réglage du serveur dedans (#87).
+- Un seul `Caddyfile` (worker FrankenPHP + Mercure + Vulcain), paramétré par variables d'environnement.
+- Mercure est intégré à FrankenPHP : plus de conteneur `mercure` ; `MERCURE_URL` interne = `http://localhost/.well-known/mercure`.
+- `MERCURE_PUBLIC_URL` = `/.well-known/mercure` (relatif, même domaine que le site, identique partout) ; l'API de lancement
+  le rend absolu pour les interactifs hébergés ailleurs.
+- `MERCURE_JWT_SECRET` : **32 caractères minimum** (sinon la publication échoue : « Key provided is shorter than 256 bits »).
+  En prod, le vrai secret va dans `.env.prod.local` du VPS (lu par `bin/compose-prod`), jamais dans le dépôt.
+- Worker FrankenPHP : l'application reste en mémoire entre les requêtes → services sans état, pas de données
+  propres à une requête dans des propriétés de service.
+
+### Intégration continue (GitHub Actions)
+
+`.github/workflows/ci.yml`, à chaque push sur `main` et chaque pull request (ne fusionner une PR que si tout est vert) :
+- **Symfony** (PHP 8.4 + PostgreSQL 16) : `composer install`, lint YAML/Twig/conteneur, migrations depuis une base vide,
+  `doctrine:schema:validate`, PHPUnit.
+- **Librairie JS et quiz** (Node 22) : `npm ci`, **tests de la librairie** (`npm test`), build, vérification que
+  `public/build/navinum-api.js` correspond au build (sinon : `npm run build` puis copier `dist/navinum-api.min.js`),
+  syntaxe JSX du quiz, manifestes JSON valides, **aucun appel direct dans les interactifs** (`bin/check-interactifs.sh`).
+- Un clone neuf doit suffire : toute variable d'environnement utilisée doit avoir une valeur par défaut dans `.env`.
+
+### Suivi
+
+- Les tickets de la feuille de route sont sur GitHub (étiquettes `auth`, `gamification`, `n8n`, `ia`, `quiz`, `infra`,
+  `dette-technique`), regroupés en **jalons de sprint** (Sprint 1 quiz gamifié, Sprint 2 comptes visiteurs, Sprint 3 n8n)
+  et suivis sur le tableau **GitHub Project « Navinum »** (champs Status et Sprint).
+- Modèles : tickets « Bug » (avec la règle « un bug = un nouveau test ») et « Fonctionnalité », modèle de PR avec la
+  check-list du projet (`.github/`).
+- `main` est protégée : fusion uniquement par PR, jobs de CI « Symfony » et « Librairie JS et quiz » obligatoires,
+  conversations résolues, pas de force-push.
+- Dependabot ouvre chaque semaine des PR de mise à jour (Composer, npm de la librairie ; mensuel pour Actions et Docker),
+  testées par la CI ; alertes et correctifs de sécurité activés. La protection contre les secrets bloque tout push
+  contenant un mot de passe ou une clé détectée.
+- ⚠️ Le dépôt est **public** : ne jamais y écrire (code, docs, tickets, messages de commit) d'adresse IP, de port exposé,
+  de secret ou de faille de sécurité non corrigée. Ces points se suivent hors du dépôt.
+
+## Troubleshooting
+
+### Build navinum-api échoue
+
+```bash
+cd assets/lib/navinum-api
+rm -rf node_modules package-lock.json
+npm install
+npm run build
+```
+
+### Quiz ne se connecte pas
+
+1. Vérifier que FrankenPHP tourne: `pgrep -f frankenphp`
+2. Vérifier la console navigateur: erreurs réseau ?
+3. Tester l'API directement:
+```bash
+curl -X POST http://localhost:8002/api/session/create \
+  -H "Content-Type: application/json" \
+  -d '{"playerName":"Test"}'
+```

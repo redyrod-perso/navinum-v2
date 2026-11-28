@@ -1,0 +1,43 @@
+# Gamification
+
+> XP, médailles, règles JSON, scores contrôlés par le serveur. Index et règles communes : `CLAUDE.md`. À tenir à jour avec le code.
+
+### Gamification (XP, médailles) — implémentée (#7)
+
+- **Règles en JSON dans `Interactif.gamification`**, éditées dans l'admin (Interactifs › 🏆, formulaire généré depuis
+  `App\Gamification\RulesSchema`, validation serveur de la structure et de la syntaxe des expressions) :
+  ```json
+  { "xp": [{ "evenement": "quiz.completed", "points": "score * 10", "typologie": "Joueur", "si": "victoire" }],
+    "medailles": [{ "medaille": "Sans faute", "evenement": "quiz.completed", "si": "score == total" }],
+    "attribuables": ["Explorateur"] }
+  ```
+- `evenement` exact ou préfixe (`quiz.*`) ; `points` et `si` sont des expressions sur les données de l'événement,
+  évaluées par `SafeExpressionLanguage` (ExpressionLanguage **sans** `constant()`/`enum()`, seules `min`, `max`,
+  `round`, `abs` ; variables scalaires uniquement : **aucune exécution de code**). Points arrondis, bornés à 0..100 000.
+- `GamificationEngine` (logique pure, testée) décide ; `GamificationService` enregistre une ligne `Xp` par gain et les
+  `VisiteurMedaille` (médaille `isUnique` : une seule fois par visiteur). Appelé à chaque `POST /api/launch/{jeton}/events`,
+  résultat renvoyé dans `gamification` (`{ xp, medailles, totalXp }`, `null` sans visiteur identifié).
+- Fonctionne **sans n8n ni Internet**. Une règle qui ne s'applique pas (variable absente, expression en erreur, médaille
+  inconnue) est ignorée et journalisée, jamais bloquante.
+- **Typologies** : facultatives, « Général » par défaut (créée automatiquement). Admin › Gamification : Médailles, Typologies.
+- **Manifeste** : section `gamification` `{ regles, medailles }` ; à l'import, jamais d'écrasement des réglages de
+  l'admin : un interactif sans règles reçoit celles du manifeste, sinon **seules les clés absentes** sont ajoutées
+  (ex. nouvelle règle `scoreSession`) — une clé présente, même vide, est conservée (#63). Les médailles absentes sont
+  créées. Rapport dans la commande et l'admin ; `app:interactif:import … --dry-run` montre l'effet sans rien écrire.
+- **Médaille demandée par l'interactif** (#8) : `POST /api/launch/{jeton}/medailles` `{medaille}` (JS :
+  `ctx.demanderMedaille()`), visiteur rattaché requis, médaille listée dans `attribuables` des règles (anti-triche ;
+  aucune par défaut), idempotent (unique : une fois par visiteur ; sinon une fois par partie), tracé dans le
+  `LogVisite` (`navinum.medaille`).
+- Le quiz affiche XP et médailles gagnés en fin de partie (#9).
+- **Catalogue des médailles pour les interactifs** : `GET /api/launch/{jeton}/medailles` → médailles rattachées à
+  l'interactif ou citées par ses règles (`medailles`, `attribuables`), avec `attribuable`, `obtenue`/`obtenueLe`
+  pour le joueur (Bearer, sinon visiteur rattaché ; null sans joueur). JS : `api.gamification.medailles()`.
+- Totaux d'XP hérités de la V1 : espace admin uniquement (`/admin/api/xp/total`, `/admin/api/xp/totalBestVisiteur`,
+  ROLE_ADMIN).
+- **Scores contrôlés par le serveur** (#57) : règle `scoreSession` (ex. `["quiz.completed"]`) — pour ces événements,
+  `SessionScoreVerifier` reprend `score`, `total` (questions du thème d'après la configuration du lancement) et
+  `victoire` de la session multijoueur (`payload.groupe`, `payload.joueur`), contrôlée point par point ; sans session
+  retrouvée : score 0, `verifie: false`.
+- Joueur non rattaché à un lancement réutilisé (#56) : ni gains, ni événements dans le journal du titulaire ; ses
+  événements vont dans son propre `LogVisite` (`connection` = `launch:<jeton>:<visiteur>`).
+- À venir : webhooks n8n (#10).
