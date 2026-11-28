@@ -96,7 +96,7 @@ class OAuthTest extends WebTestCase
 
     public function testPlusieursFournisseursPourUnMemeVisiteur(): void
     {
-        $compte = $this->json('POST', '/api/visiteur/inscription', ['email' => $this->profil['email'], 'motDePasse' => 'secret-123'])['body'];
+        $compte = $this->json('POST', '/api/visiteur/inscription', ['conditionsAcceptees' => true, 'email' => $this->profil['email'], 'motDePasse' => 'secret-123'])['body'];
 
         // Google garantit l'adresse : liaison au compte existant
         $this->assertSame($compte['visiteur']['id'], $this->connexion('google')['visiteur']['id']);

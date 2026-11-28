@@ -1,0 +1,16 @@
+{% extends 'portail/_layout.html.twig' %}
+{% block title %}{{ page.titre }} · Navinum{% endblock %}
+{% block contenu %}
+<div class="portail-page portail-connexion-page">
+    <h1>{{ page.titre }}</h1>
+    <article class="nv-carte portail-texte">
+        {% if page.contenu %}
+            {# Markdown rédigé dans l'admin ; le HTML saisi est échappé (league/commonmark, html_input: escape) #}
+            {{ page.contenu|markdown_to_html }}
+        {% else %}
+            <p>Ce texte sera publié ici par le musée.</p>
+        {% endif %}
+    </article>
+    <a class="nv-bouton nv-bouton--discret" href="{{ path('portail_accueil') }}">← Retour à l'accueil</a>
+</div>
+{% endblock %}

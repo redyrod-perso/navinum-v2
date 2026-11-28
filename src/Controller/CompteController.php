@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Portail\Retour;
 use App\Service\CompteRefuse;
 use App\Service\CompteVisiteur;
 use App\Service\LienCompte;
@@ -53,7 +54,7 @@ final class CompteController extends AbstractController
                 try {
                     $this->comptes->reinitialiserMotDePasse($visiteur, $motDePasse, $this->tokens);
 
-                    return $this->render('compte/mot_de_passe.html.twig', ['etat' => 'change']);
+                    return $this->render('compte/mot_de_passe.html.twig', ['etat' => 'change', 'retour' => Retour::nettoyer($request->query->get('retour'))]);
                 } catch (CompteRefuse $e) {
                     $erreur = $e->getMessage();
                 }

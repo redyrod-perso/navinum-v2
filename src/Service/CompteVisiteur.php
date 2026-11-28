@@ -37,12 +37,16 @@ final class CompteVisiteur
     }
 
     /**
-     * Crée un compte, ou transforme l'invité `$invite` en compte (même visiteur).
+     * Crée un compte, ou transforme l'invité `$invite` en compte (même visiteur). Les conditions d'utilisation
+     * doivent être acceptées (`$conditions`, date enregistrée, #91).
      *
      * @throws CompteRefuse code VALIDATION ou EMAIL_DEJA_UTILISE
      */
-    public function inscrire(string $email, string $motDePasse, ?string $pseudo, bool $newsletter, ?Visiteur $invite = null): Visiteur
+    public function inscrire(string $email, string $motDePasse, ?string $pseudo, bool $newsletter, ?Visiteur $invite = null, bool $conditions = false): Visiteur
     {
+        if (!$conditions) {
+            throw new CompteRefuse('VALIDATION', 'Acceptez les conditions d\'utilisation pour créer un compte.');
+        }
         $email = mb_strtolower(trim($email));
         if (!filter_var($email, \FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 180) {
             throw new CompteRefuse('VALIDATION', 'Adresse e-mail invalide.');
@@ -67,7 +71,8 @@ final class CompteVisiteur
             ->setPseudoSon(mb_substr($pseudo, 0, 40))
             ->setIsAnonyme(false)
             ->setType(self::TYPE)
-            ->setHasNewsletter($newsletter);
+            ->setHasNewsletter($newsletter)
+            ->setConditionsAccepteesAt(new \DateTimeImmutable());
         $this->em->persist($visiteur);
         $this->em->flush();
         $this->webhooks->publier('visiteur.inscrit', ['visiteur' => Webhooks::visiteur($visiteur), 'mode' => 'compte', 'depuisInvite' => $visiteur === $invite]);

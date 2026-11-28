@@ -1,0 +1,66 @@
+{% extends 'portail/_layout.html.twig' %}
+{% block title %}Mon profil · Navinum{% endblock %}
+{% block contenu %}
+<div class="portail-page portail-connexion-page" data-controller="portail--profil"
+     data-portail--profil-connexion-value="{{ path('portail_connexion', { retour: path('portail_profil') }) }}">
+    <h1>Mon profil</h1>
+    <p class="nv-doux" data-portail--profil-target="chargement">Chargement…</p>
+    <div class="nv-alerte nv-alerte--succes" data-portail--profil-target="succes" role="status" hidden>Profil enregistré.</div>
+    <div class="nv-alerte nv-alerte--erreur" data-portail--profil-target="erreur" role="alert" hidden></div>
+
+    <form class="nv-pile" data-portail--profil-target="formulaire" data-action="portail--profil#enregistrer" hidden>
+        <fieldset class="nv-carte portail-fieldset">
+            <legend class="h-carte">Dans les jeux</legend>
+            <label class="nv-champ"><span>Pseudo</span>
+                <input class="nv-saisie" name="pseudo" required minlength="2" maxlength="40" autocomplete="nickname"></label>
+            <span class="nv-libelle" id="libelle-avatar">Avatar</span>
+            <div class="portail-avatars" role="radiogroup" aria-labelledby="libelle-avatar">
+                {% for a in avatars %}
+                <label class="portail-avatar-choix">
+                    <input type="radio" name="avatar" value="{{ a }}">
+                    <img src="/theme/avatars/{{ a }}.svg" alt="{{ a }}" width="56" height="56">
+                </label>
+                {% endfor %}
+            </div>
+        </fieldset>
+
+        <fieldset class="nv-carte portail-fieldset" data-portail--profil-target="compte">
+            <legend class="h-carte">Mon compte</legend>
+            <p class="nv-petit nv-doux" data-portail--profil-target="email"></p>
+            <div class="portail-deux-colonnes">
+                <label class="nv-champ"><span>Prénom</span><input class="nv-saisie" name="prenom" maxlength="80" autocomplete="given-name"></label>
+                <label class="nv-champ"><span>Nom</span><input class="nv-saisie" name="nom" maxlength="80" autocomplete="family-name"></label>
+            </div>
+            <label class="nv-champ"><span>Date de naissance</span><input class="nv-saisie" type="date" name="dateNaissance" autocomplete="bday"></label>
+            <div class="portail-deux-colonnes">
+                <label class="nv-champ"><span>Code postal</span><input class="nv-saisie" name="codePostal" maxlength="10" autocomplete="postal-code" inputmode="text"></label>
+                <label class="nv-champ"><span>Ville</span><input class="nv-saisie" name="ville" maxlength="100" autocomplete="address-level2"></label>
+            </div>
+            <label class="nv-case"><input type="checkbox" name="newsletter"> J'accepte de recevoir la newsletter du musée</label>
+            <p class="nv-petit nv-doux">Facultatif. Ces informations ne sont jamais visibles par les autres joueurs.</p>
+        </fieldset>
+
+        <div class="nv-carte" data-portail--profil-target="invite" hidden>
+            <p>Vous jouez en invité : créez un compte pour garder votre progression sur tous vos appareils et compléter votre profil.</p>
+            <a class="nv-bouton" href="{{ path('portail_connexion', { retour: path('portail_profil') }) }}">Créer un compte</a>
+        </div>
+
+        <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Enregistrer</button>
+    </form>
+
+    <section class="nv-carte nv-pile" data-portail--profil-target="donnees" hidden aria-labelledby="titre-donnees">
+        <h2 class="h-carte" id="titre-donnees">Mes données</h2>
+        <p class="nv-petit nv-doux">Vous pouvez récupérer toutes vos données ou supprimer votre compte. Voir la <a href="{{ path('portail_confidentialite') }}">politique de confidentialité</a>.</p>
+        <button type="button" class="nv-bouton nv-bouton--large" data-action="portail--profil#telecharger">Télécharger mes données</button>
+        <details class="portail-suppression">
+            <summary class="nv-bouton nv-bouton--discret">Supprimer mon compte</summary>
+            <form class="nv-pile" data-action="portail--profil#supprimer">
+                <p class="nv-alerte nv-alerte--erreur">Définitif : vos données personnelles sont effacées et vous ne pourrez plus vous connecter. Vos points et médailles ne vous seront plus attribués.</p>
+                <label class="nv-champ"><span>Tapez SUPPRIMER pour confirmer</span>
+                    <input class="nv-saisie" name="confirmation" required pattern="SUPPRIMER" autocomplete="off"></label>
+                <button class="nv-bouton nv-bouton--large portail-bouton-danger" type="submit">Supprimer définitivement</button>
+            </form>
+        </details>
+    </section>
+</div>
+{% endblock %}

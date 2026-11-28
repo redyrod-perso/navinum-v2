@@ -1,0 +1,20 @@
+{% extends 'portail/_layout.html.twig' %}
+{% block title %}Vérifiez vos e-mails · Navinum{% endblock %}
+{% block contenu %}
+<div class="portail-page portail-connexion-page" data-controller="portail--oublie"
+     data-portail--oublie-email-value="{{ email }}" data-portail--oublie-retour-value="{{ retour }}"
+     data-portail--oublie-delai-value="60">
+    <h1>Vérifiez vos e-mails</h1>
+    <div class="nv-carte nv-pile">
+        <p>Si un compte existe pour <strong>{{ email ?: 'cette adresse' }}</strong>, vous allez recevoir un e-mail avec un lien pour choisir un nouveau mot de passe.</p>
+        <p class="nv-doux nv-petit">Le lien est valable 1 heure. Pensez à vérifier vos courriers indésirables.</p>
+        <div class="nv-alerte" data-portail--oublie-target="info" role="status" hidden></div>
+        <div class="nv-alerte nv-alerte--erreur" data-portail--oublie-target="erreur" role="alert" hidden></div>
+        {% if email %}
+        <button type="button" class="nv-bouton nv-bouton--large" data-portail--oublie-target="renvoyer" data-action="portail--oublie#renvoyer" disabled>Renvoyer</button>
+        {% endif %}
+    </div>
+    <a class="nv-bouton nv-bouton--principal nv-bouton--large" href="{{ path('portail_connexion', retour ? { retour: retour } : {}) }}">Retour à la connexion</a>
+    <a class="nv-bouton nv-bouton--discret" href="{{ path('portail_mot_de_passe_oublie', { email: email } + (retour ? { retour: retour } : {})) }}">Utiliser une autre adresse</a>
+</div>
+{% endblock %}

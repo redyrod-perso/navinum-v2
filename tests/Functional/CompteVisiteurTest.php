@@ -41,7 +41,7 @@ class CompteVisiteurTest extends WebTestCase
 
     public function testInscriptionEtConnexion(): void
     {
-        $inscription = $this->post('/api/visiteur/inscription', ['email' => strtoupper($this->email), 'motDePasse' => 'secret-123', 'pseudo' => 'Léa']);
+        $inscription = $this->post('/api/visiteur/inscription', ['conditionsAcceptees' => true, 'email' => strtoupper($this->email), 'motDePasse' => 'secret-123', 'pseudo' => 'Léa']);
         $this->assertSame(201, $inscription['status']);
         $this->assertSame(['id', 'pseudo', 'anonyme'], array_keys($inscription['body']['visiteur']), 'profil public : jamais l\'e-mail');
         $this->assertFalse($inscription['body']['visiteur']['anonyme']);
@@ -70,7 +70,7 @@ class CompteVisiteurTest extends WebTestCase
         $invite = $this->post('/api/visiteur/invite', ['pseudo' => 'Tom']);
         $id = $invite['body']['visiteur']['id'];
 
-        $compte = $this->post('/api/visiteur/inscription', ['email' => $this->email, 'motDePasse' => 'secret-123', 'newsletter' => true], $invite['body']['token']);
+        $compte = $this->post('/api/visiteur/inscription', ['conditionsAcceptees' => true, 'email' => $this->email, 'motDePasse' => 'secret-123', 'newsletter' => true], $invite['body']['token']);
         $this->assertSame(201, $compte['status']);
         $this->assertSame($id, $compte['body']['visiteur']['id'], 'même visiteur : mêmes XP, médailles, historique');
         $this->assertSame('Tom', $compte['body']['visiteur']['pseudo']);
@@ -84,19 +84,24 @@ class CompteVisiteurTest extends WebTestCase
 
     public function testRefus(): void
     {
-        $this->post('/api/visiteur/inscription', ['email' => $this->email, 'motDePasse' => 'secret-123']);
-        $doublon = $this->post('/api/visiteur/inscription', ['email' => strtoupper($this->email), 'motDePasse' => 'autre-secret']);
+        $this->post('/api/visiteur/inscription', ['conditionsAcceptees' => true, 'email' => $this->email, 'motDePasse' => 'secret-123']);
+        $doublon = $this->post('/api/visiteur/inscription', ['conditionsAcceptees' => true, 'email' => strtoupper($this->email), 'motDePasse' => 'autre-secret']);
         $this->assertSame([409, 'EMAIL_DEJA_UTILISE'], [$doublon['status'], $doublon['body']['code']]);
 
         foreach ([['email' => 'pas-une-adresse', 'motDePasse' => 'secret-123'], ['email' => 'b'.$this->email, 'motDePasse' => 'court'], ['email' => 'c'.$this->email, 'motDePasse' => 'secret-123', 'pseudo' => 'X']] as $data) {
-            $res = $this->post('/api/visiteur/inscription', $data);
+            $res = $this->post('/api/visiteur/inscription', $data + ['conditionsAcceptees' => true]);
             $this->assertSame([400, 'VALIDATION'], [$res['status'], $res['body']['code']], json_encode($data));
         }
+
+        // Conditions d'utilisation non acceptées (#91)
+        $res = $this->post('/api/visiteur/inscription', ['email' => 'd'.$this->email, 'motDePasse' => 'secret-123']);
+        $this->assertSame([400, 'VALIDATION'], [$res['status'], $res['body']['code']]);
+        $this->assertStringContainsString('conditions d\'utilisation', $res['body']['error']);
     }
 
     public function testTropDeTentativesDeConnexion(): void
     {
-        $this->post('/api/visiteur/inscription', ['email' => $this->email, 'motDePasse' => 'secret-123']);
+        $this->post('/api/visiteur/inscription', ['conditionsAcceptees' => true, 'email' => $this->email, 'motDePasse' => 'secret-123']);
         for ($i = 0; $i < 10; ++$i) {
             $this->assertSame(401, $this->post('/api/visiteur/connexion', ['email' => $this->email, 'motDePasse' => 'mauvais-'.$i])['status']);
         }
@@ -120,7 +125,7 @@ class CompteVisiteurTest extends WebTestCase
 
     public function testNouveauMotDePasseParLAdmin(): void
     {
-        $id = $this->post('/api/visiteur/inscription', ['email' => $this->email, 'motDePasse' => 'oublie-123'])['body']['visiteur']['id'];
+        $id = $this->post('/api/visiteur/inscription', ['conditionsAcceptees' => true, 'email' => $this->email, 'motDePasse' => 'oublie-123'])['body']['visiteur']['id'];
         $this->login($this->client);
         $crawler = $this->client->request('GET', "/admin/visiteurs/$id/edit");
         $form = $crawler->filter('form')->form();

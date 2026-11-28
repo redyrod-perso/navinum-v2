@@ -759,10 +759,10 @@ test('auth : créer un compte depuis un invité (même visiteur), se connecter, 
     assert.deepEqual(api.auth.modes(), ['invite', 'compte', 'oauth']);
 
     await api.auth.connecter({ pseudo: 'Tom' });
-    const compte = await api.auth.creerCompte({ email: 'tom@exemple.test', motDePasse: 'secret-123', newsletter: true });
+    const compte = await api.auth.creerCompte({ email: 'tom@exemple.test', motDePasse: 'secret-123', newsletter: true, conditions: true });
     const inscription = fetch.calls.find((c) => c.path === '/api/visiteur/inscription');
     assert.equal(inscription.headers.Authorization, 'Bearer nvv2.invite', 'l’invité est transmis : il devient le compte');
-    assert.deepEqual(inscription.body, { email: 'tom@exemple.test', motDePasse: 'secret-123', newsletter: true });
+    assert.deepEqual(inscription.body, { email: 'tom@exemple.test', motDePasse: 'secret-123', newsletter: true, conditionsAcceptees: true });
     assert.equal(compte.id, 'v1');
     assert.equal(compte.mode, 'compte');
     assert.equal(compte.appareil, 'nva1.tom', 'même appareil conservé');
@@ -800,6 +800,8 @@ test('auth : mot de passe oublié, réinitialisation, renvoi de la vérification
     const { message } = await api.auth.motDePasseOublie('  tom@exemple.test ');
     assert.match(message, /Si un compte existe/);
     assert.deepEqual(fetch.calls.find((c) => c.path === '/api/visiteur/mot-de-passe/oublie').body, { email: 'tom@exemple.test' });
+    await api.auth.motDePasseOublie('tom@exemple.test', { retour: '/quiz/index.html' });
+    assert.deepEqual(fetch.calls.filter((c) => c.path === '/api/visiteur/mot-de-passe/oublie')[1].body, { email: 'tom@exemple.test', retour: '/quiz/index.html' });
 
     assert.equal((await api.auth.reinitialiserMotDePasse('bon', 'nouveau-456')).message, 'ok');
     const refus = await api.auth.reinitialiserMotDePasse('vieux', 'nouveau-456').catch((e) => e);
@@ -988,4 +990,41 @@ test('auth : reprendre le joueur de l’appareil (tous modes) et exiger un joueu
     } finally {
         delete global.window;
     }
+});
+
+// --- #91 : « Mon profil » -------------------------------------------------------------------------
+
+test('auth : lire et modifier son profil, pseudo et avatar mis à jour sur l\u2019appareil', async () => {
+    const dans30 = () => new Date(Date.now() + 1800e3).toISOString();
+    const api = makeApi({
+        'GET /api/visiteur/moi/profil': { status: 200, body: { pseudo: 'Léa', avatar: null, compte: true, newsletter: false } },
+        'PATCH /api/visiteur/moi/profil': (call) => ({ status: 200, body: { pseudo: call.body.pseudo || 'Léa', avatar: call.body.avatar ?? null, compte: true, newsletter: call.body.newsletter === true } }),
+    });
+    assert.equal(await api.auth.profil(), null, 'sans joueur');
+    await assert.rejects(api.auth.modifierProfil({ avatar: 'etoile' }), (e) => NavinumAPI.erreurs.decrire(e).code === 'NON_IDENTIFIE');
+
+    api.client.config.storage.setItem('navinum.visiteur', JSON.stringify({ id: 'v1', pseudo: 'Léa', token: 'nvv2.lea', expiresAt: dans30(), appareil: 'nva1.x', mode: 'compte' }));
+    assert.equal((await api.auth.profil()).compte, true);
+    const profil = await api.auth.modifierProfil({ pseudo: 'Léa M.', avatar: 'etoile', newsletter: true });
+    assert.equal(profil.newsletter, true);
+    const appel = fetch.calls.find((c) => c.method === 'PATCH');
+    assert.equal(appel.headers.Authorization, 'Bearer nvv2.lea');
+    assert.deepEqual([api.auth.joueur().pseudo, api.auth.joueur().avatar], ['Léa M.', 'etoile']);
+    assert.equal(JSON.parse(api.client.config.storage.getItem('navinum.visiteur')).pseudo, 'Léa M.', 'conservé sur l\u2019appareil');
+});
+
+// --- #92 : RGPD ------------------------------------------------------------------------------------
+
+test('auth : exporter ses données et supprimer son compte', async () => {
+    const dans30 = () => new Date(Date.now() + 1800e3).toISOString();
+    const api = makeApi({
+        'GET /api/visiteur/moi/export': { status: 200, body: { profil: { pseudo: 'Léa' }, xp: [], medailles: [], parties: [] } },
+        'DELETE /api/visiteur/moi': (call) => (call.body && call.body.confirmation === 'SUPPRIMER' ? { status: 204, body: '' } : { status: 400, body: { code: 'VALIDATION' } }),
+    });
+    await assert.rejects(api.auth.exporterDonnees(), (e) => NavinumAPI.erreurs.decrire(e).code === 'NON_IDENTIFIE');
+    api.client.config.storage.setItem('navinum.visiteur', JSON.stringify({ id: 'v1', pseudo: 'Léa', token: 'nvv2.lea', expiresAt: dans30(), appareil: 'nva1.x', mode: 'compte' }));
+    assert.equal((await api.auth.exporterDonnees()).profil.pseudo, 'Léa');
+    await api.auth.supprimerCompte();
+    assert.equal(api.auth.joueur(), null, 'oublié sur l\u2019appareil');
+    assert.equal(fetch.calls.find((c) => c.method === 'DELETE').headers.Authorization, 'Bearer nvv2.lea');
 });

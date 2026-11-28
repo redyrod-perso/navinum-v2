@@ -1,0 +1,243 @@
+# Librairie @navinum/api
+
+> Commandes, documentation obligatoire, ressources, erreurs, modification de la librairie. Index et règles communes : `CLAUDE.md`. À tenir à jour avec le code.
+
+### JavaScript API Library
+
+```bash
+# Dans assets/lib/navinum-api/
+
+# Installation des dépendances
+npm install
+
+# Build
+npm run build          # Build dev + prod
+npm run build:dev      # Build développement avec source maps
+npm run build:prod     # Build production minifié
+npm run watch          # Watch mode pour développement
+
+# Documentation
+npm run doc:reminder   # Afficher le rappel de documentation
+
+# Tests (runner natif de Node, sur le bundle construit)
+npm run build:dev && npm test
+
+# Copier le build dans public
+cp dist/navinum-api.js ../../../public/build/
+
+# Installation du git hook (recommandé)
+cp .git-hooks/pre-commit-doc-reminder.sh .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
+```
+
+## Documentation Guidelines
+
+### ⚠️ RÈGLE IMPORTANTE
+
+**À CHAQUE modification de la librairie navinum-api OU des API Symfony, la documentation DOIT être mise à jour.**
+
+### Checklist de documentation
+
+Avant chaque commit touchant la librairie ou les APIs:
+
+- [ ] **JSDoc** à jour dans le code source (voir `assets/lib/navinum-api/.jsdoc-template.js`)
+- [ ] **README.md** mis à jour si API publique modifiée
+- [ ] **CHANGELOG.md** mis à jour avec version et changements
+- [ ] Exemples testés et fonctionnels
+- [ ] Build réussi (`npm run build`)
+
+### Fichiers de documentation
+
+| Fichier | Rôle | Quand modifier |
+|---------|------|----------------|
+| `assets/lib/navinum-api/README.md` | Documentation utilisateur | Modification API publique |
+| `assets/lib/navinum-api/CHANGELOG.md` | Historique versions | Chaque commit significatif |
+| `assets/lib/navinum-api/CONTRIBUTING.md` | Guide contribution | Changement de process |
+| `assets/lib/navinum-api/.jsdoc-template.js` | Templates JSDoc | Rarement |
+| `CLAUDE.md` + `docs/projet/*.md` | Règles et documentation du projet | Changement de règle ou de fonctionnalité |
+
+**Voir:** `assets/lib/navinum-api/CONTRIBUTING.md` pour le guide complet
+
+## Navinum API Client (@navinum/api)
+
+### Architecture
+
+La librairie JavaScript centralise tous les appels aux APIs Symfony pour les interactifs.
+
+**Pattern utilisé:** Resource Pattern avec héritage
+- Chaque ressource (Session, Exposition, etc.) = 1 classe
+- BaseResource fournit CRUD standard (getAll, getById, create, update, delete)
+- Classes spécifiques ajoutent méthodes métier
+
+### Ressources disponibles
+
+```javascript
+const api = new NavinumAPI({ debug: true });
+
+// Sessions (quiz multi-joueur)
+api.sessions.create()
+api.sessions.join()
+api.sessions.start()
+api.sessions.updateScore()
+api.sessions.get()
+
+// Expositions
+api.expositions.getAll()
+api.expositions.getById()
+api.expositions.getActive()
+api.expositions.search()
+
+// Parcours
+api.parcours.getAll()
+api.parcours.getByExposition()
+
+// Interactifs
+api.interactifs.getAll()
+api.interactifs.getByParcours()
+api.interactifs.logInteraction()
+
+// Visiteurs
+api.visiteurs.register()
+api.visiteurs.getByRfid()
+
+// RFID
+api.rfid.scan()
+api.rfid.associate()
+
+// Groupes de visiteurs (quiz : identifiant de session commun)
+api.rfidGroupes.list()
+api.rfidGroupes.findOrCreate()
+api.rfidGroupes.onCreated()          // temps réel (Mercure)
+
+// Sessions en temps réel
+api.sessions.subscribe()             // Mercure, relecture de l'état à la connexion
+
+// Identification du joueur
+api.visiteurs.identifier()           // visiteur conservé sur l'appareil ou nouvel invité
+api.visiteurs.courant()
+api.visiteurs.oublier()
+
+// Lancement et manifeste
+api.launch()                         // ctx.track(), ctx.identify(), ctx.onConfigChange()
+api.interactifs.chargerManifeste()   // { manifest, defaults }
+
+// Modules réutilisables (sans HTML ni design ; points d'entrée @navinum/api/erreurs|auth|gamification)
+api.gamification.evenement(type, payload)  // gains { xp, medailles, totalXp } ou null, jamais bloquant
+api.gamification.onGains(cb) / demanderMedaille() / bilan()
+api.multijoueur.partie({ objectif })      // rejoindre(), demarrer(), marquerPoint(), terminer(), quitter(), onChange()
+api.multijoueur.groupes                   // lister(), onCree(), trouver(), trouverOuCreer()
+// Règle : resources/ = appels HTTP seulement ; toute logique (session, groupes par nom…) dans modules/
+NavinumAPI.creerHooksReact(React)         // usePartie, useJoueur, useGains (hooks facultatifs)
+api.auth.connecter({ pseudo })       // joueur + jeton visiteur, partie lancée rattachée automatiquement
+api.auth.ajouterMode(nom, { connecter, entretenir?, deconnecter? })  // contrat des modes (compte, OAuth, RFID)
+// Exemple d'intégration sans React : public/exemples/identification/index.html
+api.auth.joueur() / deconnecter()
+NavinumAPI.erreurs.decrire(err)      // { code, titre, message, reessayable, action, … } — aucun affichage
+api.onError(info => …)               // toutes les erreurs d'API (journal)
+api.sessions.quitterEnPartant()      // quitte le groupe à la fermeture de la page
+
+// Log Visites
+api.logVisites.track()
+api.logVisites.getByVisiteur()
+api.logVisites.getStats()
+```
+
+### Ajouter une nouvelle ressource API
+
+1. **Créer le fichier** `src/resources/NouvelleAPI.js`:
+```javascript
+import { BaseResource } from './BaseResource.js';
+
+export class NouvelleAPI extends BaseResource {
+    constructor(client) {
+        super(client, 'resource_name', { basePath: '/api/nouvelle' });
+    }
+
+    // Méthodes spécifiques
+    async methodSpeciale(params) {
+        return this.client.get(`${this.basePath}/speciale`, { params });
+    }
+}
+```
+
+2. **Importer dans** `src/index.js`:
+```javascript
+import { NouvelleAPI } from './resources/NouvelleAPI.js';
+
+export class NavinumAPI {
+    constructor(options = {}) {
+        // ...
+        this.nouvelle = new NouvelleAPI(this.client);
+    }
+}
+```
+
+3. **Mettre à jour la documentation:**
+   - ✅ Ajouter section dans README.md avec exemples
+   - ✅ Ajouter entrée dans CHANGELOG.md
+   - ✅ JSDoc complète sur toutes les méthodes
+
+4. **Build et test:**
+```bash
+npm run build
+# Tester dans un interactif
+```
+
+### Gestion des erreurs
+
+La librairie fournit des erreurs typées:
+
+```javascript
+try {
+    const session = await api.sessions.join('global', { playerName: 'Bob' });
+} catch (error) {
+    if (error instanceof NavinumAPI.NetworkError) {
+        // Problème de connexion
+        alert('Vérifiez votre connexion');
+    } else if (error instanceof NavinumAPI.NotFoundError) {
+        // Ressource inexistante
+        console.log('Session non trouvée, création...');
+        await api.sessions.create({ ... });
+    } else if (error instanceof NavinumAPI.ValidationError) {
+        // Données invalides
+        console.error('Données invalides:', error.details);
+    }
+}
+```
+
+Types d'erreurs: `NetworkError`, `ValidationError`, `UnauthorizedError`, `NotFoundError`, `GoneError`, `ServerError`
+
+**Recommandé dans les interactifs : le module d'erreurs** (`NavinumAPI.erreurs.decrire(err)`), qui rend un **code
+stable** (`RESEAU`, `LIEN_EXPIRE`, `PARTIE_EN_COURS`, `GROUPE_COMPLET`…), un titre et un message en français et
+l'action conseillée. Côté Symfony, toute réponse d'erreur d'API destinée aux interactifs porte `{ "error": "…",
+"code": "…" }` avec un code du catalogue (`assets/lib/navinum-api/src/modules/Erreurs.js`).
+
+### Modification de l'API Client
+
+1. Modifier le code dans `assets/lib/navinum-api/src/`
+2. **Mettre à jour JSDoc** (utiliser `.jsdoc-template.js`)
+3. **Mettre à jour README.md** avec exemples
+4. **Mettre à jour CHANGELOG.md**
+5. Tester l'exemple
+6. Build: `npm run build`
+7. Copier dans public: `cp dist/navinum-api.js ../../../public/build/`
+8. Tester dans un interactif
+9. Commit avec doc à jour
+
+### Git Hook pour rappel doc
+
+Pour installer le hook qui rappelle de mettre à jour la doc:
+
+```bash
+cd assets/lib/navinum-api
+cp .git-hooks/pre-commit-doc-reminder.sh .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
+```
+
+Le hook vérifie automatiquement si la documentation a été mise à jour quand du code source change.
+
+### Documentation pas à jour
+
+1. Consulter `assets/lib/navinum-api/CONTRIBUTING.md`
+2. Utiliser les templates dans `.jsdoc-template.js`
+3. Lancer `npm run doc:reminder` pour la checklist

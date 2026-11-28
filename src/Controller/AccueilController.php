@@ -2,7 +2,12 @@
 
 namespace App\Controller;
 
+use App\Entity\PageLegale;
 use App\Portail\Portail;
+use Doctrine\ORM\EntityManagerInterface;
+use App\Portail\Retour;
+use App\Service\ProfilVisiteur;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -89,6 +94,56 @@ final class AccueilController extends AbstractController
     public function connexion(): Response
     {
         return $this->render('portail/connexion.html.twig', ['index' => []]);
+    }
+
+    /** « Mot de passe oublié » (#90) : adresse préremplie (`?email=`), retour conservé (`?retour=`). */
+    #[Route('/connexion/mot-de-passe-oublie', name: 'portail_mot_de_passe_oublie', methods: ['GET'])]
+    public function motDePasseOublie(Request $request): Response
+    {
+        return $this->render('portail/mot_de_passe_oublie.html.twig', [
+            'index' => [],
+            'email' => mb_substr((string) $request->query->get('email', ''), 0, 180),
+            'retour' => Retour::nettoyer($request->query->get('retour')),
+        ]);
+    }
+
+    /** Confirmation de la demande (#90) : même message que le compte existe ou non, « Renvoyer » après un délai. */
+    #[Route('/connexion/mot-de-passe-oublie/envoye', name: 'portail_mot_de_passe_envoye', methods: ['GET'])]
+    public function motDePasseEnvoye(Request $request): Response
+    {
+        return $this->render('portail/mot_de_passe_envoye.html.twig', [
+            'index' => [],
+            'email' => mb_substr((string) $request->query->get('email', ''), 0, 180),
+            'retour' => Retour::nettoyer($request->query->get('retour')),
+        ]);
+    }
+
+    /** « Mon profil » (#91) : rempli et enregistré dans le navigateur via @navinum/api (le joueur est sur l'appareil). */
+    #[Route('/profil', name: 'portail_profil', methods: ['GET'])]
+    public function profil(): Response
+    {
+        return $this->render('portail/profil.html.twig', ['index' => [], 'avatars' => ProfilVisiteur::AVATARS]);
+    }
+
+    /** Conditions d'utilisation (#91, #92) : texte rédigé dans l'admin (Réglages › Pages légales). */
+    #[Route('/conditions', name: 'portail_conditions', methods: ['GET'])]
+    public function conditions(EntityManagerInterface $em): Response
+    {
+        return $this->pageLegale($em, PageLegale::CONDITIONS);
+    }
+
+    /** Politique de confidentialité (#92). */
+    #[Route('/confidentialite', name: 'portail_confidentialite', methods: ['GET'])]
+    public function confidentialite(EntityManagerInterface $em): Response
+    {
+        return $this->pageLegale($em, PageLegale::CONFIDENTIALITE);
+    }
+
+    private function pageLegale(EntityManagerInterface $em, string $code): Response
+    {
+        $page = $em->getRepository(PageLegale::class)->findOneBy(['code' => $code]) ?? new PageLegale($code);
+
+        return $this->render('portail/page_legale.html.twig', ['index' => [], 'page' => $page]);
     }
 
     /**

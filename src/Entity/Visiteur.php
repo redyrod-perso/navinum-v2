@@ -46,9 +46,13 @@ class Visiteur
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $email = null;
 
-    /** Adresse vérifiée (lien envoyé par e-mail) ; null tant que l'envoi d'e-mails n'est pas branché. */
+    /** Adresse vérifiée (lien envoyé par e-mail, #71). */
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $emailVerifieAt = null;
+
+    /** Acceptation des conditions d'utilisation à la création du compte (#91). */
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $conditionsAccepteesAt = null;
 
     #[ORM\ManyToOne(targetEntity: Contexte::class)]
     #[ORM\JoinColumn(name: 'contexte_creation_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
@@ -138,6 +142,8 @@ class Visiteur
     /** Adresse enregistrée en minuscules (unicité insensible à la casse). */
     public function setEmail(?string $e): self { $this->email = null === $e ? null : mb_strtolower(trim($e)); return $this; }
     public function getEmailVerifieAt(): ?\DateTimeImmutable { return $this->emailVerifieAt; }
+    public function getConditionsAccepteesAt(): ?\DateTimeImmutable { return $this->conditionsAccepteesAt; }
+    public function setConditionsAccepteesAt(?\DateTimeImmutable $d): self { $this->conditionsAccepteesAt = $d; return $this; }
     public function setEmailVerifieAt(?\DateTimeImmutable $d): self { $this->emailVerifieAt = $d; return $this; }
 
     public function getContexteCreation(): ?Contexte { return $this->contexteCreation; }

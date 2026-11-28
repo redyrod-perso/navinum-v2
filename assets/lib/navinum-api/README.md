@@ -806,7 +806,8 @@ pas exiger de joueur : saisie du pseudo sur place, `api.auth.connecter({ pseudo,
 
 ```javascript
 // Un invité connecté qui crée un compte le **devient** : mêmes XP, médailles et historique
-const joueur = await api.auth.creerCompte({ email, motDePasse, newsletter: caseCochee }); // newsletter : jamais par défaut
+const joueur = await api.auth.creerCompte({ email, motDePasse, pseudo, conditions: caseConditions.checked }); // conditions obligatoires
+await api.auth.modifierProfil({ avatar: 'etoile', newsletter: caseNewsletter.checked });   // « Mon profil »
 await api.auth.connecter({ mode: 'compte', email, motDePasse });   // sur un autre appareil
 await api.auth.connecter({ mode: 'compte' });                      // plus tard, sans mot de passe : session reprise sur l'appareil
 ```

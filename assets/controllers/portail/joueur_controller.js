@@ -20,7 +20,14 @@ export default class extends Controller {
         if (this.hasSalutTarget) this.salutTarget.textContent = `Bonjour ${joueur.pseudo}`;
         this.xpTarget.textContent = `${progression.totalXp} XP`;
         this.xpTarget.hidden = false;
-        this.avatarTarget.textContent = (joueur.pseudo || '?').charAt(0).toUpperCase();
+        if (joueur.avatar) {
+            const image = document.createElement('img');
+            image.src = `/theme/avatars/${joueur.avatar}.svg`;
+            image.alt = '';
+            this.avatarTarget.replaceChildren(image);
+        } else {
+            this.avatarTarget.textContent = (joueur.pseudo || '?').charAt(0).toUpperCase();
+        }
         this.connexionTarget.hidden = true;
 
         if (!this.hasRecapJoueurTarget) return;
