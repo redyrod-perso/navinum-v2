@@ -40,6 +40,12 @@ final class Mediatheque
     ) {
     }
 
+    /** Dossier des fichiers (`public/medias`). */
+    public function dossier(): string
+    {
+        return $this->dossier;
+    }
+
     /**
      * @param array{titre?: ?string, texteAlternatif?: ?string, auteur?: ?string, source?: ?string, licence?: ?string} $infos
      *

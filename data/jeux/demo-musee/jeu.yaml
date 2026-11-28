@@ -1,0 +1,293 @@
+# Jeu de démonstration (#84) : un musée fictif avec deux expositions, leurs parcours, le quiz configuré avec de
+# vraies questions et des médailles illustrées. Chargé en local et en production (organisateur à part, retirable :
+# bin/console app:jeu retirer demo-musee). Format décrit dans data/jeux/README.md.
+#
+# Œuvres : domaine public, Wikimedia Commons (source indiquée pour chacune). Médailles : créations Navinum.
+titre: Musée de démonstration
+description: Deux expositions (« Impressionnistes », « Le monde marin »), quatre parcours avec le quiz, des médailles illustrées.
+environnements: [dev, prod]
+
+image:
+  impression-soleil-levant:
+    fichier: images/monet-impression-soleil-levant.jpg
+    titre: Impression, soleil levant (1872)
+    texteAlternatif: Un port dans la brume bleutée, un soleil orange qui se reflète sur l'eau et une barque au premier plan.
+    auteur: Claude Monet
+    source: https://commons.wikimedia.org/wiki/File:Monet_-_Impression,_Sunrise.jpg
+    licence: Domaine public
+  nympheas:
+    fichier: images/monet-nympheas.jpg
+    titre: Nymphéas (1906)
+    texteAlternatif: Des nénuphars roses et blancs flottent sur un bassin où se reflète le ciel.
+    auteur: Claude Monet
+    source: https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Water_Lilies_-_1906,_Ryerson.jpg
+    licence: Domaine public
+  moulin-de-la-galette:
+    fichier: images/renoir-bal-du-moulin-de-la-galette.jpg
+    titre: Bal du moulin de la Galette (1876)
+    texteAlternatif: Une foule joyeuse danse et discute en plein air sous les arbres, tachetée de lumière.
+    auteur: Pierre-Auguste Renoir
+    source: https://commons.wikimedia.org/wiki/File:Pierre-Auguste_Renoir,_Le_Moulin_de_la_Galette.jpg
+    licence: Domaine public
+  classe-de-danse:
+    fichier: images/degas-la-classe-de-danse.jpg
+    titre: La Classe de danse (vers 1874)
+    texteAlternatif: Des danseuses en tutu blanc écoutent un vieux maître de ballet appuyé sur sa canne.
+    auteur: Edgar Degas
+    source: https://commons.wikimedia.org/wiki/File:Edgar_Degas_-_The_Ballet_Class_-_Google_Art_Project.jpg
+    licence: Domaine public
+  nuit-etoilee:
+    fichier: images/van-gogh-la-nuit-etoilee.jpg
+    titre: La Nuit étoilée (1889)
+    texteAlternatif: Un ciel nocturne tourbillonnant d'étoiles au-dessus d'un village endormi et d'un grand cyprès sombre.
+    auteur: Vincent van Gogh
+    source: https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg
+    licence: Domaine public
+  rue-de-paris:
+    fichier: images/caillebotte-rue-de-paris-temps-de-pluie.jpg
+    titre: Rue de Paris, temps de pluie (1877)
+    texteAlternatif: Des passants élégants sous des parapluies traversent un carrefour pavé et mouillé de Paris.
+    auteur: Gustave Caillebotte
+    source: https://commons.wikimedia.org/wiki/File:Gustave_Caillebotte_-_Paris_Street;_Rainy_Day_-_Google_Art_Project.jpg
+    licence: Domaine public
+  grande-vague:
+    fichier: images/hokusai-la-grande-vague.jpg
+    titre: La Grande Vague de Kanagawa (vers 1831)
+    texteAlternatif: Une immense vague à l'écume en forme de griffes menace trois barques, le mont Fuji au loin.
+    auteur: Katsushika Hokusai
+    source: https://commons.wikimedia.org/wiki/File:Tsunami_by_hokusai_19th_century.jpg
+    licence: Domaine public
+  la-vague:
+    fichier: images/courbet-la-vague.jpg
+    titre: La Vague (vers 1869)
+    texteAlternatif: Une vague verte et sombre se brise sur le rivage sous un ciel chargé.
+    auteur: Gustave Courbet
+    source: https://commons.wikimedia.org/wiki/File:Gustave_Courbet_-_The_Wave_-_Google_Art_Project.jpg
+    licence: Domaine public
+  meduses:
+    fichier: images/haeckel-meduses.jpg
+    titre: Discomedusae, planche 8 des Formes artistiques de la nature (1904)
+    texteAlternatif: Une méduse vue de dessus, dessinée comme une rosace aux motifs délicats.
+    auteur: Ernst Haeckel
+    source: https://commons.wikimedia.org/wiki/File:Haeckel_Discomedusae_8.jpg
+    licence: Domaine public
+  medaille-oeil:
+    fichier: images/medaille-oeil-impressionniste.svg
+    titre: Médaille Œil impressionniste
+    texteAlternatif: Médaille dorée ornée d'un œil turquoise.
+    auteur: Navinum
+    licence: Création Navinum
+  medaille-lumiere:
+    fichier: images/medaille-maitre-de-la-lumiere.svg
+    titre: Médaille Maître de la lumière
+    texteAlternatif: Médaille dorée ornée d'un soleil rayonnant.
+    auteur: Navinum
+    licence: Création Navinum
+  medaille-abysses:
+    fichier: images/medaille-explorateur-des-abysses.svg
+    titre: Médaille Explorateur des abysses
+    texteAlternatif: Médaille dorée ornée d'une méduse.
+    auteur: Navinum
+    licence: Création Navinum
+  medaille-capitaine:
+    fichier: images/medaille-capitaine-au-long-cours.svg
+    titre: Médaille Capitaine au long cours
+    texteAlternatif: Médaille dorée ornée d'une ancre.
+    auteur: Navinum
+    licence: Création Navinum
+
+typologie:
+  joueur:
+    libelle: Joueur
+
+organisateur:
+  musee:
+    libelle: Musée de démonstration Navinum
+
+interactif:
+  quiz:
+    manifeste: public/quiz/navinum.json
+
+exposition:
+  impressionnistes:
+    libelle: Impressionnistes
+    synopsis: Saisir la lumière, le mouvement et la vie moderne, en plein air.
+    description: >-
+      En 1874, un groupe de jeunes peintres refusés par le Salon officiel expose chez le photographe Nadar.
+      Un critique se moque du tableau de Monet, « Impression, soleil levant » : le mot « impressionnisme » est né.
+      Monet, Renoir, Degas, Caillebotte puis Van Gogh peignent la lumière qui change, les foules, les gares
+      et les cafés. Une exposition à parcourir en famille, en quiz et en défis.
+    logo: '@image:impression-soleil-levant'
+    illustration: '@image:nympheas'
+    publics: Tout public, familles, scolaires
+    langues: fr
+    debut: '2026-01-15'
+    fin: '2027-06-30'
+    editeur: '@organisateur:musee'
+    diffuseur: '@organisateur:musee'
+  monde-marin:
+    libelle: Le monde marin
+    synopsis: Des vagues de Hokusai aux méduses de Haeckel, plongée dans l'océan des artistes et des savants.
+    description: >-
+      La mer fascine autant les artistes que les scientifiques. Hokusai fige une vague géante au pied du mont Fuji,
+      Courbet peint la houle de la côte normande, et le biologiste Ernst Haeckel dessine les créatures marines comme
+      des œuvres d'art. Une exposition courte pour découvrir l'océan, en jouant.
+    logo: '@image:grande-vague'
+    illustration: '@image:meduses'
+    publics: Tout public, familles, scolaires
+    langues: fr
+    debut: '2026-03-01'
+    fin: '2027-03-01'
+    editeur: '@organisateur:musee'
+    diffuseur: '@organisateur:musee'
+
+parcours:
+  lumiere-plein-air:
+    libelle: La lumière en plein air
+    ordre: 1
+    expositions: ['@exposition:impressionnistes']
+    interactifs:
+      - interactif: '@interactif:quiz'
+        ordre: 1
+        config:
+          nbQuestions: 5
+          tempsParQuestion: 20
+          themes:
+            - id: peintres-impressionnistes
+              libelle: Les peintres impressionnistes
+              questions:
+                - question: Quel tableau de Claude Monet a donné son nom à l'impressionnisme ?
+                  reponses: [Les Nymphéas, 'Impression, soleil levant', La Gare Saint-Lazare, Femmes au jardin]
+                  correcte: 1
+                - question: En quelle année a eu lieu la première exposition des impressionnistes ?
+                  reponses: ['1863', '1874', '1889', '1900']
+                  correcte: 1
+                - question: Chez quel photographe cette première exposition s'est-elle tenue ?
+                  reponses: [Niépce, Daguerre, Nadar, Atget]
+                  correcte: 2
+                - question: Quel peintre est célèbre pour ses danseuses de ballet ?
+                  reponses: [Paul Cézanne, Alfred Sisley, Camille Pissarro, Edgar Degas]
+                  correcte: 3
+                - question: Dans quel village Monet a-t-il peint ses Nymphéas ?
+                  reponses: [Giverny, Argenteuil, Étretat, Honfleur]
+                  correcte: 0
+                - question: Qui a peint le « Bal du moulin de la Galette » ?
+                  reponses: [Édouard Manet, Pierre-Auguste Renoir, Claude Monet, Gustave Caillebotte]
+                  correcte: 1
+  vie-moderne:
+    libelle: La vie moderne
+    ordre: 2
+    expositions: ['@exposition:impressionnistes']
+    interactifs:
+      - interactif: '@interactif:quiz'
+        ordre: 1
+        config:
+          nbQuestions: 5
+          tempsParQuestion: 20
+          themes:
+            - id: vie-moderne
+              libelle: Paris et la vie moderne
+              questions:
+                - question: Qui a peint « Rue de Paris, temps de pluie » ?
+                  reponses: [Gustave Caillebotte, Edgar Degas, Berthe Morisot, Paul Gauguin]
+                  correcte: 0
+                - question: Dans quel quartier de Paris se trouvait le moulin de la Galette ?
+                  reponses: [Le Marais, Montparnasse, Montmartre, Belleville]
+                  correcte: 2
+                - question: Dans quelle ville Van Gogh a-t-il peint « La Nuit étoilée » ?
+                  reponses: [Arles, Auvers-sur-Oise, Paris, Saint-Rémy-de-Provence]
+                  correcte: 3
+                - question: Quelle invention a aidé les impressionnistes à peindre en plein air ?
+                  reponses: [Le tube de peinture souple, La photographie couleur, L'ampoule électrique, Le pinceau en nylon]
+                  correcte: 0
+                - question: Quel sujet moderne Monet a-t-il peint plusieurs fois à Paris ?
+                  reponses: [La tour Eiffel, La gare Saint-Lazare, Le métro, Le Grand Palais]
+                  correcte: 1
+  vagues-tempetes:
+    libelle: Vagues et tempêtes
+    ordre: 1
+    expositions: ['@exposition:monde-marin']
+    interactifs:
+      - interactif: '@interactif:quiz'
+        ordre: 1
+        config:
+          nbQuestions: 5
+          tempsParQuestion: 20
+          themes:
+            - id: mer-dans-l-art
+              libelle: La mer dans l'art
+              questions:
+                - question: Qui a créé « La Grande Vague de Kanagawa » ?
+                  reponses: [Hiroshige, Utamaro, Hokusai, Sharaku]
+                  correcte: 2
+                - question: Quelle montagne aperçoit-on au loin, derrière la Grande Vague ?
+                  reponses: [Le mont Fuji, L'Everest, Le mont Blanc, Le Kilimandjaro]
+                  correcte: 0
+                - question: La Grande Vague fait partie d'une série d'estampes intitulée…
+                  reponses: [Les Cent Vues d'Edo, Trente-six vues du mont Fuji, Les Cinquante-trois Relais, Le Dit du Genji]
+                  correcte: 1
+                - question: Sur quelle côte Gustave Courbet a-t-il peint ses vagues ?
+                  reponses: [La Bretagne, La Méditerranée, La Vendée, La Normandie]
+                  correcte: 3
+                - question: Quel métier exerçait Ernst Haeckel, l'auteur des planches de méduses ?
+                  reponses: [Biologiste, Peintre de marine, Capitaine de navire, Architecte]
+                  correcte: 0
+  creatures-profondeurs:
+    libelle: Créatures des profondeurs
+    ordre: 2
+    expositions: ['@exposition:monde-marin']
+    interactifs:
+      - interactif: '@interactif:quiz'
+        ordre: 1
+        config:
+          nbQuestions: 5
+          tempsParQuestion: 15
+          themes:
+            - id: faune-marine
+              libelle: La faune marine
+              questions:
+                - question: Combien de cœurs possède une pieuvre ?
+                  reponses: ['1', '2', '3', '8']
+                  correcte: 2
+                - question: Quel est le plus grand animal ayant jamais vécu sur Terre ?
+                  reponses: [Le requin-baleine, La baleine bleue, Le calmar géant, Le mégalodon]
+                  correcte: 1
+                - question: Une méduse est composée d'eau à environ…
+                  reponses: [50 %, 75 %, 95 %, 100 %]
+                  correcte: 2
+                - question: Quel animal marin change de couleur pour se camoufler ?
+                  reponses: [La seiche, Le dauphin, Le requin, L'oursin]
+                  correcte: 0
+                - question: Comment s'appelle le plancton végétal ?
+                  reponses: [Le zooplancton, Le krill, Le corail, Le phytoplancton]
+                  correcte: 3
+
+medaille:
+  oeil-impressionniste:
+    libelle: Œil impressionniste
+    description: A parcouru toute l'exposition « Impressionnistes ».
+    condition: Terminer les deux parcours de l'exposition Impressionnistes.
+    unique: true
+    image: '@image:medaille-oeil'
+    exposition: '@exposition:impressionnistes'
+  maitre-lumiere:
+    libelle: Maître de la lumière
+    description: Sans faute au quiz « La lumière en plein air ».
+    condition: Répondre juste à toutes les questions du parcours « La lumière en plein air ».
+    unique: true
+    image: '@image:medaille-lumiere'
+    exposition: '@exposition:impressionnistes'
+    interactif: '@interactif:quiz'
+  explorateur-abysses:
+    libelle: Explorateur des abysses
+    description: A découvert les créatures des profondeurs.
+    condition: Terminer le parcours « Créatures des profondeurs ».
+    unique: true
+    image: '@image:medaille-abysses'
+    exposition: '@exposition:monde-marin'
+  capitaine:
+    libelle: Capitaine au long cours
+    description: A exploré les deux expositions du musée.
+    condition: Terminer un parcours dans chaque exposition.
+    unique: true
+    image: '@image:medaille-capitaine'

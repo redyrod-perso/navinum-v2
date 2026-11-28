@@ -1,0 +1,89 @@
+# Jeux de données (#84)
+
+Contenus prêts à charger : démonstration, tests, scénarios. Un dossier par jeu : `data/jeux/<nom>/jeu.yaml` et ses
+images (`images/`).
+
+```bash
+bin/console app:jeu                              # liste des jeux, chargés ou non
+bin/console app:jeu charger demo-musee --dry-run # ce qui serait créé ou mis à jour, sans rien écrire
+bin/console app:jeu charger demo-musee           # charge ou recharge (sans doublon)
+bin/console app:jeu retirer demo-musee           # supprime tout ce que le jeu a créé, images comprises
+```
+
+Dans les tests PHPUnit (trait `DatabaseTestTrait`) : `$this->chargerJeu('test-minimal')`, `$this->retirerJeu()`.
+
+| Jeu | Contenu | Environnements |
+|---|---|---|
+| `demo-musee` | Musée fictif : « Impressionnistes » et « Le monde marin », 4 parcours avec le quiz, 4 médailles, œuvres du domaine public | dev, prod |
+| `test-minimal` | Une exposition, un parcours avec le quiz, deux médailles, une image | test, dev |
+
+## Garanties
+
+- **Suivi** : chaque élément créé est enregistré (`jeu_donnees_element`). Recharger ne met à jour que ces éléments ;
+  retirer ne supprime qu'eux. Rien d'autre n'est jamais modifié.
+- **Partage** : un interactif (désigné par son manifeste) ou une typologie qui existe déjà est utilisé tel quel, et
+  n'est jamais retiré. S'il n'existe pas, le jeu le crée (et le retirera).
+- **Conflits refusés** : une médaille ou un organisateur du même nom qui n'appartient pas au jeu bloque le chargement.
+- **Transaction** : en cas d'erreur, rien n'est écrit (images comprises).
+- **Environnements** : `environnements: [dev, prod]` limite où le jeu peut être chargé (liste vide : partout).
+
+## Format de `jeu.yaml`
+
+Sections chargées dans cet ordre (une référence pointe vers une section précédente) : `image`, `typologie`,
+`organisateur`, `interactif`, `exposition`, `parcours`, `medaille`. Chaque élément a une **clé stable** (minuscules,
+chiffres, tirets) ; ne pas la changer, sinon l'élément est recréé. Références : `@type:cle`.
+
+```yaml
+titre: Musée de démonstration
+description: …
+environnements: [dev, prod]
+
+image:
+  nympheas:            # passe par la médiathèque : mêmes contrôles qu'un envoi dans l'admin
+    fichier: images/monet-nympheas.jpg
+    titre: Nymphéas (1906)
+    texteAlternatif: Des nénuphars…   # accessibilité
+    auteur: Claude Monet
+    source: https://commons.wikimedia.org/wiki/File:…
+    licence: Domaine public
+typologie:
+  joueur: { libelle: Joueur }
+organisateur:
+  musee: { libelle: Musée de démonstration Navinum }
+interactif:
+  quiz: { manifeste: public/quiz/navinum.json }   # interactif existant réutilisé, sinon importé
+exposition:
+  impressionnistes:
+    libelle: Impressionnistes
+    synopsis: …
+    description: …
+    logo: '@image:nympheas'           # ou une adresse
+    illustration: '@image:nympheas'
+    publics: Tout public
+    langues: fr
+    debut: '2026-01-15'
+    fin: '2027-06-30'
+    editeur: '@organisateur:musee'
+    diffuseur: '@organisateur:musee'
+parcours:
+  lumiere:
+    libelle: La lumière en plein air
+    ordre: 1
+    expositions: ['@exposition:impressionnistes']
+    interactifs:                      # placements, remplacés à chaque chargement
+      - interactif: '@interactif:quiz'
+        ordre: 1
+        config: { nbQuestions: 5, themes: [ … ] }   # validée par le JSON Schema de l'interactif
+medaille:
+  maitre-lumiere:
+    libelle: Maître de la lumière     # nom unique dans Navinum
+    description: …
+    condition: …                      # texte affiché aux visiteurs
+    unique: true
+    image: '@image:medaille-lumiere'
+    exposition: '@exposition:impressionnistes'
+    interactif: '@interactif:quiz'
+```
+
+Images : domaine public ou droits acquis, source et licence toujours renseignées ; 1 600 px au plus pour garder le
+dépôt léger.

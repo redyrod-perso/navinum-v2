@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Maître de la lumière">
+  <circle cx="64" cy="64" r="60" fill="#e9c46a"/>
+  <circle cx="64" cy="64" r="50" fill="#14213d" stroke="#f2e8cf" stroke-width="3"/>
+  <circle cx="64" cy="64" r="42" fill="none" stroke="#e76f51" stroke-width="2" stroke-dasharray="3 5"/>
+  <circle cx="64" cy="64" r="14" fill="#e9c46a"/><g stroke="#e9c46a" stroke-width="5" stroke-linecap="round"><path d="M64 34v8M64 86v8M34 64h8M86 64h8M43 43l6 6M79 79l6 6M85 43l-6 6M49 79l-6 6"/></g>
+</svg>

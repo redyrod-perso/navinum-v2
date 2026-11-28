@@ -53,4 +53,21 @@ trait DatabaseTestTrait
 
         return $user;
     }
+
+    /**
+     * Charge un jeu de données (#84, `data/jeux/<nom>`) dans la base de test, par exemple `test-minimal`.
+     * Rechargeable sans doublon ; retiré avec retirerJeu().
+     *
+     * @return array{crees: list<string>, misAJour: list<string>, partages: list<string>}
+     */
+    protected function chargerJeu(string $nom = 'test-minimal'): array
+    {
+        return static::getContainer()->get(\App\JeuxDeDonnees\JeuxDeDonnees::class)->charger($nom);
+    }
+
+    /** @return list<string> éléments retirés */
+    protected function retirerJeu(string $nom = 'test-minimal'): array
+    {
+        return static::getContainer()->get(\App\JeuxDeDonnees\JeuxDeDonnees::class)->retirer($nom);
+    }
 }
