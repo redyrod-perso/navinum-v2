@@ -6,7 +6,6 @@
     <p class="nv-doux">Vos points et vos médailles seront à votre nom.</p>
 
     <div class="nv-alerte nv-alerte--erreur" data-portail--connexion-target="erreur" role="alert" hidden></div>
-    <div class="nv-alerte" data-portail--connexion-target="info" role="status" hidden></div>
 
     <form class="nv-carte" data-action="portail--connexion#invite">
         <h2 class="h-carte">Jouer avec un pseudo</h2>
@@ -26,7 +25,7 @@
             <button class="nv-bouton nv-bouton--principal" type="submit" name="action" value="connecter">Se connecter</button>
             <button class="nv-bouton" type="submit" name="action" value="creer">Créer un compte</button>
         </div>
-        <button class="nv-bouton nv-bouton--discret" type="button" data-action="portail--connexion#oublie">Mot de passe oublié&#160;?</button>
+        <a class="nv-bouton nv-bouton--discret" href="{{ path('portail_mot_de_passe_oublie') }}" data-action="portail--connexion#oublie">Mot de passe oublié&#160;?</a>
         <div class="nv-pile" data-portail--connexion-target="fournisseurs"></div>
     </form>
 </div>

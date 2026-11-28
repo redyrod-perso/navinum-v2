@@ -51,11 +51,17 @@ final class EmailsCompte
         ]);
     }
 
-    /** Lien de réinitialisation du mot de passe (valable 1 h, une seule fois). */
-    public function reinitialisation(Visiteur $visiteur): bool
+    /**
+     * Lien de réinitialisation du mot de passe (valable 1 h, une seule fois).
+     *
+     * @param string|null $retour chemin de ce site où revenir après la reconnexion (déjà vérifié)
+     */
+    public function reinitialisation(Visiteur $visiteur, ?string $retour = null): bool
     {
+        $parametres = ['jeton' => $this->liens->creer(LienCompte::MOT_DE_PASSE, $visiteur)] + (null !== $retour ? ['retour' => $retour] : []);
+
         return $this->envoyer($visiteur, 'Réinitialisation de votre mot de passe', 'emails/mot_de_passe', [
-            'lien' => $this->urls->generate('compte_mot_de_passe', ['jeton' => $this->liens->creer(LienCompte::MOT_DE_PASSE, $visiteur)], UrlGeneratorInterface::ABSOLUTE_URL),
+            'lien' => $this->urls->generate('compte_mot_de_passe', $parametres, UrlGeneratorInterface::ABSOLUTE_URL),
         ]);
     }
 

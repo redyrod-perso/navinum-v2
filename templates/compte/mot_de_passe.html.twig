@@ -3,10 +3,12 @@
 {% block contenu %}
     {% if etat == 'change' %}
         <h1 class="nv-titre-succes">Mot de passe changé</h1>
-        <p>Vous avez été déconnecté de tous vos appareils. Reconnectez-vous dans l'interactif avec votre nouveau mot de passe.</p>
+        <p>Vous avez été déconnecté de tous vos appareils. Reconnectez-vous avec votre nouveau mot de passe.</p>
+        <a class="nv-bouton nv-bouton--principal nv-bouton--large" href="{{ path('portail_connexion', retour ? { retour: retour } : {}) }}">Se connecter</a>
     {% elseif etat == 'invalide' %}
         <h1>Lien plus valable</h1>
-        <p class="nv-doux">Ce lien a expiré (1 heure) ou a déjà servi. Refaites une demande « Mot de passe oublié » depuis l'interactif.</p>
+        <p class="nv-doux">Ce lien a expiré (1 heure) ou a déjà servi.</p>
+        <a class="nv-bouton nv-bouton--principal nv-bouton--large" href="{{ path('portail_mot_de_passe_oublie') }}">Demander un nouveau lien</a>
     {% else %}
         <h1>Nouveau mot de passe</h1>
         {% if erreur %}<div class="nv-alerte nv-alerte--erreur" role="alert">{{ erreur }}</div>{% endif %}

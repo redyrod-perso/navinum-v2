@@ -1,0 +1,17 @@
+{% extends 'portail/_layout.html.twig' %}
+{% block title %}Mot de passe oublié · Navinum{% endblock %}
+{% block contenu %}
+<div class="portail-page portail-connexion-page" data-controller="portail--oublie"
+     data-portail--oublie-confirmation-value="{{ path('portail_mot_de_passe_envoye') }}"
+     data-portail--oublie-retour-value="{{ retour }}">
+    <h1>Mot de passe oublié</h1>
+    <p class="nv-doux">Indiquez l'adresse de votre compte : nous vous envoyons un lien pour choisir un nouveau mot de passe.</p>
+    <div class="nv-alerte nv-alerte--erreur" data-portail--oublie-target="erreur" role="alert" hidden></div>
+    <form class="nv-carte" data-action="portail--oublie#envoyer">
+        <label class="nv-champ"><span>Adresse e-mail</span>
+            <input class="nv-saisie" type="email" name="email" value="{{ email }}" required autocomplete="email" placeholder="lea@exemple.fr" {{ email ? '' : 'autofocus' }}></label>
+        <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Envoyer le lien</button>
+    </form>
+    <a class="nv-bouton nv-bouton--discret" href="{{ path('portail_connexion', retour ? { retour: retour } : {}) }}">← Retour à la connexion</a>
+</div>
+{% endblock %}

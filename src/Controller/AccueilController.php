@@ -3,6 +3,8 @@
 namespace App\Controller;
 
 use App\Portail\Portail;
+use App\Portail\Retour;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -89,6 +91,28 @@ final class AccueilController extends AbstractController
     public function connexion(): Response
     {
         return $this->render('portail/connexion.html.twig', ['index' => []]);
+    }
+
+    /** « Mot de passe oublié » (#90) : adresse préremplie (`?email=`), retour conservé (`?retour=`). */
+    #[Route('/connexion/mot-de-passe-oublie', name: 'portail_mot_de_passe_oublie', methods: ['GET'])]
+    public function motDePasseOublie(Request $request): Response
+    {
+        return $this->render('portail/mot_de_passe_oublie.html.twig', [
+            'index' => [],
+            'email' => mb_substr((string) $request->query->get('email', ''), 0, 180),
+            'retour' => Retour::nettoyer($request->query->get('retour')),
+        ]);
+    }
+
+    /** Confirmation de la demande (#90) : même message que le compte existe ou non, « Renvoyer » après un délai. */
+    #[Route('/connexion/mot-de-passe-oublie/envoye', name: 'portail_mot_de_passe_envoye', methods: ['GET'])]
+    public function motDePasseEnvoye(Request $request): Response
+    {
+        return $this->render('portail/mot_de_passe_envoye.html.twig', [
+            'index' => [],
+            'email' => mb_substr((string) $request->query->get('email', ''), 0, 180),
+            'retour' => Retour::nettoyer($request->query->get('retour')),
+        ]);
     }
 
     /**

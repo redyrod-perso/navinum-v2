@@ -152,11 +152,12 @@ export class VisiteurAPI extends BaseResource {
     /**
      * Demande un lien de réinitialisation du mot de passe. Même réponse que le compte existe ou non.
      * @param {string} email
+     * @param {string} [retour] - Chemin de ce site où revenir après la reconnexion (suit le lien de l'e-mail)
      * @returns {Promise<{message: string}>}
      * @throws {ValidationError} code `VALIDATION` ; {NavinumAPIError} `TROP_DE_TENTATIVES` (429)
      */
-    async motDePasseOublie(email) {
-        return this.client.post('/api/visiteur/mot-de-passe/oublie', { email });
+    async motDePasseOublie(email, retour) {
+        return this.client.post('/api/visiteur/mot-de-passe/oublie', retour ? { email, retour } : { email });
     }
 
     /**

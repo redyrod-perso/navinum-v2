@@ -800,6 +800,8 @@ test('auth : mot de passe oublié, réinitialisation, renvoi de la vérification
     const { message } = await api.auth.motDePasseOublie('  tom@exemple.test ');
     assert.match(message, /Si un compte existe/);
     assert.deepEqual(fetch.calls.find((c) => c.path === '/api/visiteur/mot-de-passe/oublie').body, { email: 'tom@exemple.test' });
+    await api.auth.motDePasseOublie('tom@exemple.test', { retour: '/quiz/index.html' });
+    assert.deepEqual(fetch.calls.filter((c) => c.path === '/api/visiteur/mot-de-passe/oublie')[1].body, { email: 'tom@exemple.test', retour: '/quiz/index.html' });
 
     assert.equal((await api.auth.reinitialiserMotDePasse('bon', 'nouveau-456')).message, 'ok');
     const refus = await api.auth.reinitialiserMotDePasse('vieux', 'nouveau-456').catch((e) => e);

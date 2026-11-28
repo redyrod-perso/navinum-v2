@@ -3,6 +3,7 @@
 namespace App\Controller\Api;
 
 use App\Entity\Visiteur;
+use App\Portail\Retour;
 use App\Service\CompteRefuse;
 use App\Service\CompteVisiteur;
 use App\Service\EmailsCompte;
@@ -34,7 +35,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * - inscription, puis connexion d'un compte non vérifié : lien de vérification de l'adresse
  * - POST /api/visiteur/email/renvoyer (Bearer d'un compte) → 202, renvoie le lien de vérification
  * - POST /api/visiteur/email/verifier {jeton}           → 200 {emailVerifie: true}
- * - POST /api/visiteur/mot-de-passe/oublie {email}      → 202, **même réponse que le compte existe ou non**
+ * - POST /api/visiteur/mot-de-passe/oublie {email, retour?} → 202, **même réponse que le compte existe ou non** ;
+ *                                  `retour` (chemin de ce site) suit le lien de l'e-mail
  * - POST /api/visiteur/mot-de-passe/reinitialiser {jeton, motDePasse} → 200 ; toutes les sessions révoquées
  *
  * Refus : 401 `NON_IDENTIFIE` (jeton expiré, révoqué ou invalide ; secret d'appareil ou pseudo incorrect),
@@ -164,7 +166,7 @@ final class VisiteurController extends AbstractController
         // Ne rien révéler : même réponse que le compte existe ou non, et au-delà de la limite par adresse
         $visiteur = $this->comptes->compteParEmail($email);
         if (null !== $visiteur && $this->oublieEmailLimiter->create($email)->consume()->isAccepted()) {
-            $this->emails->reinitialisation($visiteur);
+            $this->emails->reinitialisation($visiteur, Retour::nettoyer($data['retour'] ?? null));
         }
 
         return new JsonResponse(['message' => 'Si un compte existe avec cette adresse, un e-mail vient de lui être envoyé.'], 202);

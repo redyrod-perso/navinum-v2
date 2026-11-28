@@ -7,6 +7,14 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.19.0] - 2026-11-28
+
+### Added
+- `api.auth.motDePasseOublie(email, { retour })` : chemin où revenir après la reconnexion, transmis dans le lien de
+  l'e-mail (#90).
+
+---
+
 ## [0.18.0] - 2026-11-28
 
 Connexion par le portail (#89).

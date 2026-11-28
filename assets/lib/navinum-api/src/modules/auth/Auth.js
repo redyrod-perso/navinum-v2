@@ -221,15 +221,17 @@ export class Auth {
      * nouveau mot de passe. La réponse est la même que le compte existe ou non : afficher un message neutre.
      *
      * @param {string} email
+     * @param {Object} [options]
+     * @param {string} [options.retour] - Chemin de ce site où revenir une fois reconnecté (ex. l'interactif)
      * @returns {Promise<{message: string}>}
      * @throws {NavinumAPIError} `VALIDATION`, `TROP_DE_TENTATIVES`
      *
      * @example
-     * const { message } = await api.auth.motDePasseOublie(champEmail.value);
+     * const { message } = await api.auth.motDePasseOublie(champEmail.value, { retour: '/quiz/index.html' });
      * zoneInfo.textContent = message; // « Si un compte existe avec cette adresse, un e-mail vient de lui être envoyé. »
      */
-    async motDePasseOublie(email) {
-        return this.api.visiteurs.motDePasseOublie(String(email || '').trim());
+    async motDePasseOublie(email, { retour } = {}) {
+        return this.api.visiteurs.motDePasseOublie(String(email || '').trim(), retour);
     }
 
     /**

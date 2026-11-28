@@ -77,6 +77,21 @@ class AccueilTest extends WebTestCase
         $this->assertSelectorExists('[data-action="portail--joueur#deconnecter"]');
     }
 
+    public function testMotDePasseOublie(): void
+    {
+        $crawler = $this->client->request('GET', '/connexion/mot-de-passe-oublie?email=lea@exemple.test&retour=/quiz/index.html');
+        $this->assertResponseIsSuccessful();
+        $this->assertSame('lea@exemple.test', $crawler->filter('input[name="email"]')->attr('value'));
+        $this->assertSame('/quiz/index.html', $crawler->filter('[data-controller="portail--oublie"]')->attr('data-portail--oublie-retour-value'));
+        $this->assertSame('/connexion?retour=/quiz/index.html', $crawler->selectLink('← Retour à la connexion')->attr('href'));
+
+        $crawler = $this->client->request('GET', '/connexion/mot-de-passe-oublie/envoye?email=lea@exemple.test&retour=https://exemple.test/piege');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('main', 'Si un compte existe pour lea@exemple.test');
+        $this->assertSame('/connexion', $crawler->selectLink('Retour à la connexion')->attr('href'), 'adresse extérieure ignorée');
+        $this->assertSelectorExists('button[data-portail--oublie-target="renvoyer"][disabled]');
+    }
+
     public function testExpositionInconnue(): void
     {
         $this->client->request('GET', '/expositions/00000000-0000-0000-0000-000000000000');

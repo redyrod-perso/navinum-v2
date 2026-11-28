@@ -6,7 +6,7 @@ import { api } from '../../portail/navinum.js';
  * OAuth. Une fois connecté, retour à la page demandée (`?retour=`, même site uniquement) ou à l'accueil.
  */
 export default class extends Controller {
-    static targets = ['erreur', 'info', 'fournisseurs'];
+    static targets = ['erreur', 'fournisseurs'];
 
     async connect() {
         try {
@@ -44,16 +44,14 @@ export default class extends Controller {
             : api.auth.connecter({ mode: 'compte', ...identifiants })));
     }
 
-    async oublie() {
+    /** Vers la page « Mot de passe oublié », avec l'adresse déjà saisie et la page où revenir. */
+    oublie(event) {
+        const lien = new URL(event.currentTarget.href, window.location.origin);
         const email = this.element.querySelector('input[name=email]').value;
-        this.cacher();
-        try {
-            const { message } = await api.auth.motDePasseOublie(email);
-            this.infoTarget.textContent = message;
-            this.infoTarget.hidden = false;
-        } catch (error) {
-            this.afficherErreur(error);
-        }
+        if (email) lien.searchParams.set('email', email);
+        const retour = new URLSearchParams(window.location.search).get('retour');
+        if (retour) lien.searchParams.set('retour', this.cheminDeRetour(retour));
+        event.currentTarget.href = lien.pathname + lien.search;
     }
 
     async essayer(action) {
@@ -68,15 +66,18 @@ export default class extends Controller {
 
     /** Page où revenir : `?retour=` s'il désigne ce site, sinon l'accueil. */
     partir() {
-        const retour = new URLSearchParams(window.location.search).get('retour');
-        let cible = '/';
+        window.location.assign(this.cheminDeRetour(new URLSearchParams(window.location.search).get('retour')));
+    }
+
+    /** Chemin de ce site désigné par `retour` (adresse absolue ou chemin), sinon « / ». */
+    cheminDeRetour(retour) {
         try {
             const url = new URL(retour || '/', window.location.origin);
-            if (url.origin === window.location.origin && url.pathname !== '/connexion') cible = url.pathname + url.search + url.hash;
+            if (url.origin === window.location.origin && !url.pathname.startsWith('/connexion')) return url.pathname + url.search + url.hash;
         } catch {
             // adresse invalide : accueil
         }
-        window.location.assign(cible);
+        return '/';
     }
 
     afficherErreur(error) {
@@ -87,6 +88,5 @@ export default class extends Controller {
 
     cacher() {
         this.erreurTarget.hidden = true;
-        this.infoTarget.hidden = true;
     }
 }
