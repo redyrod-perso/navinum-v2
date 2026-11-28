@@ -1,4 +1,4 @@
-import { ValidationError } from '../../core/Errors.js';
+import { ValidationError, UnauthorizedError } from '../../core/Errors.js';
 import { erreurs } from '../erreurs/Erreurs.js';
 import { ModeInvite } from './ModeInvite.js';
 import { Stockage } from './Stockage.js';
@@ -258,6 +258,71 @@ export class Auth {
             throw erreurs.creer('NON_IDENTIFIE', 'Connectez-vous à votre compte.');
         }
         return this.api.visiteurs.renvoyerVerification(joueur.token);
+    }
+
+    /**
+     * Reprend le joueur conservé sur cet appareil, quel que soit son mode (invité, compte, OAuth) : session encore
+     * valide, sinon reprise par le secret d'appareil (même profil). Rattache aussi la partie lancée (`?nv=`).
+     *
+     * @param {Object} [options]
+     * @param {Object} [options.lancement] - Contexte de lancement (par défaut celui de `api.launch()`)
+     * @returns {Promise<Joueur|null>} le joueur, ou null s'il n'y en a pas (ou plus : appareil révoqué)
+     *
+     * @example
+     * const joueur = await api.auth.reprendre();   // null : proposer la connexion
+     */
+    async reprendre(options = {}) {
+        const conserve = this.stockage.lire();
+        if (!conserve || !conserve.pseudo) return null;
+        let joueur = conserve;
+        if (!conserve.token || ModeInvite.expire(conserve)) {
+            if (!conserve.appareil) return null;
+            try {
+                const res = await this.api.visiteurs.reprendre({ pseudo: conserve.pseudo, appareil: conserve.appareil });
+                joueur = { ...conserve, ...res.visiteur, token: res.token, expiresAt: res.expiresAt };
+                this.stockage.ecrire(joueur);
+            } catch (error) {
+                if (error instanceof UnauthorizedError) {
+                    this.stockage.effacer();
+                    return null;
+                }
+                throw error;
+            }
+        }
+        this.memoriser = true;
+        return this.ouvrir({ mode: 'invite', ...joueur }, options);
+    }
+
+    /**
+     * Adresse de l'écran de connexion du portail Navinum, avec retour à `retour` une fois connecté.
+     * @param {string} [retour] - Par défaut, la page courante
+     * @returns {string}
+     */
+    urlConnexion(retour) {
+        const ici = typeof window !== 'undefined' ? window.location.href : '/';
+        return `${String(this.api.config.baseURL).replace(/\/+$/, '')}/connexion?retour=${encodeURIComponent(retour || ici)}`;
+    }
+
+    /**
+     * Joueur obligatoire : reprend le joueur de l'appareil, sinon envoie vers l'écran de connexion du portail, qui
+     * ramène ensuite ici. À utiliser au chargement d'un interactif, **sauf sur une borne partagée** (le joueur y
+     * saisit son pseudo sur place).
+     *
+     * @param {Object} [options]
+     * @param {string} [options.retour] - Page où revenir après la connexion (par défaut la page courante)
+     * @returns {Promise<Joueur>} le joueur ; sans joueur, la page est quittée (la promesse ne se résout pas)
+     *
+     * @example
+     * const joueur = await api.auth.exigerJoueur();
+     * afficher(`Vous jouez en tant que ${joueur.pseudo}`);
+     */
+    async exigerJoueur({ retour } = {}) {
+        const joueur = await this.reprendre();
+        if (joueur) return joueur;
+        if (typeof window !== 'undefined' && window.location) {
+            window.location.assign(this.urlConnexion(retour));
+        }
+        return new Promise(() => {});
     }
 
     /**

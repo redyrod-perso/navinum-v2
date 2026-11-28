@@ -787,6 +787,21 @@ Guide de style : `/theme/index.html`.
 
 ---
 
+### Joueur obligatoire : connexion par le portail
+
+```javascript
+// Hors borne : le joueur est celui du portail Navinum (même appareil, même jeton)
+const joueur = await api.auth.exigerJoueur();   // sans joueur : écran de connexion du portail, puis retour ici
+afficher(`Vous jouez en tant que ${joueur.pseudo}`);
+
+// Changer de joueur
+await api.auth.deconnecter();
+location.assign(api.auth.urlConnexion());
+```
+
+`api.auth.reprendre()` rend le joueur de l'appareil (ou null) sans quitter la page. Sur une **borne partagée**, ne
+pas exiger de joueur : saisie du pseudo sur place, `api.auth.connecter({ pseudo, memoriser: false })`.
+
 ### Comptes en ligne (e-mail + mot de passe)
 
 ```javascript

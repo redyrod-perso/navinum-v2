@@ -7,19 +7,20 @@ import { api, etapesDeLaPage, progressionDuJoueur } from '../../portail/navinum.
  * celle d'un visiteur non connecté, déjà rendue par le serveur.
  */
 export default class extends Controller {
-    static targets = ['xp', 'avatar', 'connexion', 'salut', 'recapInvite', 'recapJoueur', 'reprendre', 'reprendreImage',
+    static targets = ['xp', 'avatar', 'menu', 'menuNom', 'connexion', 'salut', 'recapInvite', 'recapJoueur', 'reprendre', 'reprendreImage',
         'reprendreTitre', 'reprendreDetail', 'joues', 'medailles', 'niveau', 'jauge'];
 
     async connect() {
         const joueur = api.auth.joueur();
         const progression = joueur ? await progressionDuJoueur() : null;
         if (!joueur || !progression) return;
+        this.menuTarget.hidden = false;
+        this.menuNomTarget.textContent = `Connecté : ${joueur.pseudo}`;
 
         if (this.hasSalutTarget) this.salutTarget.textContent = `Bonjour ${joueur.pseudo}`;
         this.xpTarget.textContent = `${progression.totalXp} XP`;
         this.xpTarget.hidden = false;
         this.avatarTarget.textContent = (joueur.pseudo || '?').charAt(0).toUpperCase();
-        this.avatarTarget.hidden = false;
         this.connexionTarget.hidden = true;
 
         if (!this.hasRecapJoueurTarget) return;
@@ -39,6 +40,12 @@ export default class extends Controller {
             if (etape.image) this.reprendreImageTarget.src = etape.image; else this.reprendreImageTarget.hidden = true;
             this.reprendreTarget.hidden = false;
         }
+    }
+
+    /** Déconnexion : session de l'appareil révoquée, retour à l'accueil non connecté. */
+    async deconnecter() {
+        await api.auth.deconnecter();
+        window.location.assign('/');
     }
 
     async reprendre(event) {

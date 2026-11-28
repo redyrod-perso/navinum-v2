@@ -17,7 +17,10 @@ export function etapesDeLaPage() {
 let progression;
 export function progressionDuJoueur() {
     if (!progression) {
-        progression = api.portail.progression().catch(() => null);
+        // Session du joueur reprise si besoin (jeton expiré → secret d'appareil), puis sa progression
+        progression = api.auth.reprendre()
+            .then((joueur) => (joueur ? api.portail.progression() : null))
+            .catch(() => null);
         progression.then((p) => window.dispatchEvent(new CustomEvent('portail:progression', { detail: p })));
     }
     return progression;

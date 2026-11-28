@@ -62,6 +62,21 @@ class AccueilTest extends WebTestCase
         $this->assertSelectorExists('[data-portail--etapes-target="fiche"][hidden]');
     }
 
+    public function testEcranDeConnexion(): void
+    {
+        $crawler = $this->client->request('GET', '/connexion?retour=/quiz/index.html');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('[data-controller="portail--connexion"]');
+        $this->assertSelectorExists('input[name="pseudo"]');
+        $this->assertSelectorExists('input[name="email"][type="email"]');
+        $this->assertSelectorExists('button[value="creer"]');
+
+        // Le lien « Se connecter » de l'en-tête ramène à la page où l'on était
+        $crawler = $this->client->request('GET', '/');
+        $this->assertSame('/connexion?retour=/', $crawler->filter('[data-portail--joueur-target="connexion"]')->attr('href'));
+        $this->assertSelectorExists('[data-action="portail--joueur#deconnecter"]');
+    }
+
     public function testExpositionInconnue(): void
     {
         $this->client->request('GET', '/expositions/00000000-0000-0000-0000-000000000000');

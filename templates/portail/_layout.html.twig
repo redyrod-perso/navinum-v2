@@ -18,8 +18,14 @@
         <a class="nv-marque" href="{{ path('portail_accueil') }}"><img src="/theme/logo.svg" alt=""> Navinum</a>
         <div class="nv-rangee">
             <span class="nv-badge nv-badge--xp" data-portail--joueur-target="xp" hidden></span>
-            <span class="portail-avatar" data-portail--joueur-target="avatar" aria-hidden="true" hidden></span>
-            <a class="nv-bouton nv-bouton--discret portail-connexion" href="/exemples/identification/index.html" data-portail--joueur-target="connexion">Se connecter</a>
+            <details class="portail-menu" data-portail--joueur-target="menu" hidden>
+                <summary class="portail-avatar" data-portail--joueur-target="avatar" aria-label="Mon compte"></summary>
+                <div class="portail-menu-contenu nv-carte">
+                    <p class="nv-petit nv-doux" data-portail--joueur-target="menuNom"></p>
+                    <button type="button" class="nv-bouton nv-bouton--large" data-action="portail--joueur#deconnecter">Se déconnecter</button>
+                </div>
+            </details>
+            <a class="nv-bouton nv-bouton--discret portail-connexion" href="{{ path('portail_connexion', { retour: app.request.requestUri }) }}" data-portail--joueur-target="connexion">Se connecter</a>
         </div>
     </header>
     <main>{% block contenu %}{% endblock %}</main>

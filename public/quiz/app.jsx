@@ -19,9 +19,9 @@ const { usePartie } = NavinumAPI.creerHooksReact(React);
 api.onError(info => console.warn(`[Quiz] Erreur API ${info.code} :`, info.message));
 
 /**
- * Connecte le joueur avec le module d'authentification (mode invité : visiteur conservé sur
- * l'appareil ou nouvel invité). La librairie rattache elle-même la partie lancée par Navinum.
- * Jamais bloquant : la partie continue sans identification.
+ * Borne partagée : connecte le joueur saisi sur place (mode invité, rien de conservé sur l'appareil). La librairie
+ * rattache elle-même la partie lancée par Navinum. Jamais bloquant : la partie continue sans identification.
+ * Hors borne, le joueur vient du portail (api.auth.exigerJoueur, au chargement).
  */
 async function identifyPlayer(pseudo, modeBorne = false) {
     try {
@@ -59,7 +59,6 @@ const MANIFEST_URL = '/quiz/navinum.json';
 const LAUNCH_TOKEN = NavinumAPI.getLaunchToken();
 
 // Contexte de lancement (résultat de api.launch()), null en mode autonome
-let launchContext = null;
 
 // Valeurs par défaut du configSchema (pour fusionner les mises à jour Mercure)
 let manifestDefaults = {};
@@ -202,20 +201,13 @@ function QuizApp() {
         loadQuizConfig()
             .then(({ config, ctx }) => {
                 if (cancelled) return;
-                launchContext = ctx;
-                if (ctx) {
-                    console.log('[Quiz] Lancé par Navinum:', ctx.interactif, ctx.parcours);
-                    if (config.modeBorne) {
-                        // Borne : jamais le nom du joueur précédent
-                    } else if (ctx.visiteur && !ctx.visiteur.anonyme && ctx.visiteur.pseudo) {
-                        setPlayerName(ctx.visiteur.pseudo);
-                    } else if (api.auth.joueur()?.pseudo) {
-                        setPlayerName(api.auth.joueur().pseudo); // joueur déjà venu sur ce navigateur
-                    }
-                } else {
-                    console.log('[Quiz] Mode autonome : configuration par défaut de navinum.json');
-                    // Joueur déjà venu sur ce navigateur (hors borne : la borne n'a pas de lien de lancement autonome)
-                    if (api.auth.joueur()?.pseudo) setPlayerName(api.auth.joueur().pseudo);
+                console.log(ctx ? '[Quiz] Lancé par Navinum :' : '[Quiz] Mode autonome : configuration par défaut de navinum.json', ctx ? ctx.interactif : '');
+                // Hors borne, le joueur est celui du portail Navinum : repris sur l'appareil, sinon le portail
+                // demande la connexion puis ramène ici (#89). Sur une borne, le pseudo se saisit sur place.
+                if (!config.modeBorne) {
+                    api.auth.exigerJoueur().then(joueur => {
+                        if (!cancelled) setPlayerName(joueur.pseudo);
+                    });
                 }
                 if (config.themes.length === 0) {
                     setConfigError(erreurs.decrire(erreurs.creer('VALIDATION', 'Aucun thème configuré pour ce quiz.')));
@@ -409,8 +401,8 @@ function QuizApp() {
         setBusy(true);
         setPlayerName(nom);
         try {
-            // Le joueur devient un visiteur Navinum (ses événements seront enregistrés à son nom)
-            const joueur = await identifyPlayer(nom, config.modeBorne);
+            // Borne : le pseudo saisi devient un visiteur Navinum ; sinon le joueur du portail, déjà repris
+            const joueur = config.modeBorne ? await identifyPlayer(nom, true) : api.auth.joueur();
 
             // Groupe retrouvé ou créé, lobby (le serveur impose le nombre maximum de joueurs du parcours)
             await partie.rejoindre(groupe, nom);
@@ -500,9 +492,8 @@ function QuizApp() {
             api.auth.deconnecter();
             setPlayerName('');
         } else {
-            // Conserver le pseudo du visiteur Navinum s'il est connu
-            const visiteur = (launchContext && launchContext.visiteur) || api.auth.joueur();
-            setPlayerName(visiteur && visiteur.pseudo ? visiteur.pseudo : '');
+            // Le joueur du portail reste le même
+            setPlayerName(api.auth.joueur()?.pseudo || '');
         }
         setGroupName('');
         setQuestions([]);
@@ -551,25 +542,29 @@ function QuizApp() {
                 {bandeauErreur}
                 <h2>Bienvenue !</h2>
 
-                <div className="input-group">
-                    <label>Votre nom :</label>
-                    <input
-                        type="text"
-                        value={playerName}
-                        onChange={(e) => setPlayerName(e.target.value)}
-                        placeholder="Entrez votre nom"
-                        onKeyDown={(e) => e.key === 'Enter' && (groupMode === 'select' ? document.getElementById('groupSelect').focus() : document.getElementById('groupNameInput').focus())}
-                    />
-                    {!config.modeBorne && playerName && api.auth.joueur()?.pseudo === playerName && (
+                {config.modeBorne ? (
+                    <div className="input-group">
+                        <label>Votre nom :</label>
+                        <input
+                            type="text"
+                            value={playerName}
+                            onChange={(e) => setPlayerName(e.target.value)}
+                            placeholder="Entrez votre nom"
+                            onKeyDown={(e) => e.key === 'Enter' && (groupMode === 'select' ? document.getElementById('groupSelect').focus() : document.getElementById('groupNameInput').focus())}
+                        />
+                    </div>
+                ) : (
+                    <div className="input-group joueur-connecte">
+                        <span>Vous jouez en tant que <strong>{playerName || '…'}</strong></span>
                         <button
                             type="button"
                             className="pas-moi"
-                            onClick={() => { api.auth.oublier(); setPlayerName(''); }}
+                            onClick={async () => { await api.auth.deconnecter(); window.location.assign(api.auth.urlConnexion()); }}
                         >
-                            Ce n’est pas moi
+                            Changer de joueur
                         </button>
-                    )}
-                </div>
+                    </div>
+                )}
 
                 <div className="input-group">
                     <label>Groupe :</label>
