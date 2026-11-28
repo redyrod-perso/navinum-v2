@@ -91,31 +91,34 @@
 {% endblock %}
 
 {% block javascripts %}
+<script src="/build/navinum-api.js"></script>
 <script>
 (() => {
-    // Hub Mercure intégré à FrankenPHP ; canal privé (#95) : autorisation d'abonnement posée en cookie par mercure()
-    const url = {{ mercure(events_topic, { subscribe: events_topic })|json_encode|raw }};
+    // Fil en direct : canal privé du hub Mercure (#95), suivi par la librairie (jeton, reprise après coupure)
+    const fil = {{ fil|json_encode|raw }};
     const list = document.getElementById('live-events');
     const status = document.getElementById('live-status');
-    const source = new EventSource(url, { withCredentials: true });
-    source.onopen = () => { status.textContent = 'connecté'; status.className = 'badge text-bg-success'; };
-    source.onerror = () => { status.textContent = 'déconnecté'; status.className = 'badge text-bg-warning'; };
-    source.onmessage = ({ data }) => {
-        const e = JSON.parse(data).donnees; // enveloppe { id, type, version, date, donnees }
-        if (!e) return;
-        document.getElementById('live-empty')?.remove();
-        const li = document.createElement('li');
-        li.className = 'list-group-item d-flex gap-2';
-        const time = new Date(e.at).toLocaleTimeString('fr-FR');
-        li.append(
-            Object.assign(document.createElement('span'), { className: 'text-secondary', textContent: time }),
-            Object.assign(document.createElement('strong'), { textContent: e.interactif }),
-            Object.assign(document.createElement('code'), { textContent: e.type }),
-            Object.assign(document.createElement('span'), { className: 'ms-auto text-secondary', textContent: (e.score !== null ? 'score ' + e.score + ' · ' : '') + 'session ' + e.session }),
-        );
-        list.prepend(li);
-        while (list.children.length > 50) list.lastElementChild.remove();
-    };
+    const etat = (texte, classe) => { status.textContent = texte; status.className = 'badge ' + classe; };
+    const api = new NavinumAPI({ baseURL: window.location.origin });
+    api.tempsReel.suivre(fil, {
+        onOpen: () => etat('connecté', 'text-bg-success'),
+        onError: () => etat('déconnecté', 'text-bg-warning'),
+        onEvenement: ({ type, donnees: e }) => {
+            if (type !== 'interactif.evenement') return;
+            document.getElementById('live-empty')?.remove();
+            const li = document.createElement('li');
+            li.className = 'list-group-item d-flex gap-2';
+            const time = new Date(e.at).toLocaleTimeString('fr-FR');
+            li.append(
+                Object.assign(document.createElement('span'), { className: 'text-secondary', textContent: time }),
+                Object.assign(document.createElement('strong'), { textContent: e.interactif }),
+                Object.assign(document.createElement('code'), { textContent: e.type }),
+                Object.assign(document.createElement('span'), { className: 'ms-auto text-secondary', textContent: (e.score !== null ? 'score ' + e.score + ' · ' : '') + 'session ' + e.session }),
+            );
+            list.prepend(li);
+            while (list.children.length > 50) list.lastElementChild.remove();
+        },
+    });
 })();
 </script>
 {% endblock %}

@@ -8,6 +8,7 @@ use App\Entity\Organisateur;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
 use App\Entity\User;
+use App\Service\LaunchService;
 use App\Tests\Traits\DatabaseTestTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -76,6 +77,31 @@ class AdminParcoursInteractifTest extends WebTestCase
 
         $client->request('GET', '/api/launch/'.substr($location, strpos($location, '=') + 1));
         $this->assertSame(45, json_decode($client->getResponse()->getContent(), true)['config']['tempsParQuestion']);
+    }
+
+    /**
+     * Fil en direct (#95) : autorisation limitée au topic du parcours, remise à la page et envoyée par la librairie
+     * (en-tête). Plus de cookie : la page s'affiche même quand le hub public est sur un autre domaine (CI, prod).
+     */
+    public function testFilEnDirectPriveSansCookie(): void
+    {
+        $client = static::createClient();
+        $em = $client->getContainer()->get(EntityManagerInterface::class);
+        $this->login($client);
+        [, $parcours] = $this->seed($em);
+
+        $crawler = $client->request('GET', 'http://admin.exemple.test/admin/parcours/'.$parcours->getId());
+        $this->assertResponseIsSuccessful();
+        $this->assertNull($client->getCookieJar()->get('mercureAuthorization'), 'pas de cookie d\'autorisation');
+        $this->assertCount(1, $crawler->filter('script[src="/build/navinum-api.js"]'));
+
+        $this->assertMatchesRegularExpression('#const fil = (\{.*?\});#', $client->getResponse()->getContent());
+        preg_match('#const fil = (\{.*?\});#', $client->getResponse()->getContent(), $m);
+        $fil = json_decode($m[1], true, flags: \JSON_THROW_ON_ERROR);
+        $topic = LaunchService::parcoursEventsTopic((string) $parcours->getId());
+        $this->assertSame(['evenements' => $topic], $fil['topics']);
+        $claims = json_decode(base64_decode(strtr(explode('.', $fil['jeton'])[1], '-_', '+/')), true);
+        $this->assertSame([$topic], $claims['mercure']['subscribe']);
     }
 
     public function testOrganisateurLimiteASesParcours(): void

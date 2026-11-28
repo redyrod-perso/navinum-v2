@@ -101,7 +101,8 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
 - **Enveloppe unique** `{ id, type, version, date, donnees }` ; `id` = identifiant SSE (`Last-Event-ID`).
 - **Canaux privés** (publication privée par défaut) : jeton d'abonnement JWT limité aux topics, remis par l'API
   (`mercure` de `create`/`join`, renouvelé par `POST /api/session/{id}/abonnement` ; contexte de lancement pour la
-  config ; cookie `mercure()` pour le fil de l'admin). Seul `rfid-groupes` reste public. Côté librairie : lecteur SSE
+  config ; jeton remis à la page du parcours pour le fil de l'admin, suivi par la librairie : pas de cookie, le hub
+  public peut être sur un autre domaine). Seul `rfid-groupes` reste public. Côté librairie : lecteur SSE
   maison sur `fetch` (`core/Realtime.js`), jeton dans `Authorization`, aucune dépendance.
 - **Reprise** : transport **bolt** du hub (`/data/caddy/mercure.db`, 5 000 événements, volume `caddy_data`),
   `Last-Event-ID` renvoyé à la reconnexion (1 s puis doublé jusqu'à 30 s), état relu à chaque connexion.

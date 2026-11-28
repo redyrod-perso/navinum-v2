@@ -73,7 +73,7 @@ toujours un objet. Une indisponibilité du hub ne fait jamais échouer une requ�
 |---|---|---|---|
 | `/navinum/parcours-interactif/{id}/config` | privé | `config` → `{ config }` à chaque enregistrement (parcours, ou configuration de l'interactif) | l'interactif lancé (`ctx.onConfigChange`), jeton du contexte de lancement |
 | `/navinum/parties/{sha256 du nom du groupe}` | privé | `partie.etat` → `{ session }` à chaque changement (lobby, démarrage, scores, départ) ; `session.debut` = début absolu (ms) | joueurs du groupe, jeton remis par `create`/`join` |
-| `/navinum/parcours/{id}/events` | privé | `interactif.evenement` → `{ interactif, placement, type, score, session, at }` (sans identité visiteur) | page du parcours dans l'admin (cookie posé par `mercure()`) |
+| `/navinum/parcours/{id}/events` | privé | `interactif.evenement` → `{ interactif, placement, type, score, session, at }` (sans identité visiteur) | page du parcours dans l'admin (jeton remis à la page, suivi par la librairie) |
 | `rfid-groupes` | public | `groupe.cree` → `{ groupe: { id, nom } }` | liste des groupes du quiz |
 
 **Canaux privés.** Les publications privées ne vont qu'aux abonnés munis d'un jeton d'abonnement (JWT signé par
