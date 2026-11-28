@@ -222,6 +222,10 @@ src/
   Champs image des formulaires : `ImageMediaType` (aperçu + sélecteur). Suppression réservée à ROLE_ADMIN et
   refusée tant que l'image est utilisée. Les entités gardent l'adresse relative `/medias/…` ; ce qui sort de
   Navinum (interactifs, webhooks) passe par `AdressesMedias::absolue()`. `/medias/*` servi avec CSP `sandbox`.
+- **Héritage V1 supprimé (nettoyage)** : entités et tables sans usage retirées (synchronisation `DeleteLog`/`SyncLog`,
+  `Rulerz*`, `Notification`, `SentMessage`, `TemplateMail`, `Evenement`, `ExpositionVisiteurNeeds`), anciennes pages
+  publiques et `base.html.twig`. Restent à traiter à part : champs `is_tosync`, `Visite`, `Peripherique`/`Flotte`
+  (refonte en postes connectés).
 - **Santé (#86)** : Admin › Réglages › Santé (`App\Sante\Sante`, ROLE_ADMIN) — base, worker (signal de vie en cache
   écrit par `SignalWorker` à chaque tour de boucle, muet au-delà de 2 min), hub Mercure, file d'envoi, envois en
   échec (file `failed` : réessayer ou supprimer depuis l'admin), webhooks en échec, espace disque. Alerte sur le
@@ -703,7 +707,7 @@ n8n tourne sur le VPS (`https://n8n.srv802003.hstgr.cloud`, même réseau Docker
   `GET /api/integration/statistiques`, `POST /api/integration/medailles {visiteur, medaille}` (via
   `GamificationService::attribuer()`, sans doublon, origine `integration:<clé>`). À venir : écriture de configuration
   en brouillon. n8n peut ainsi porter des règles de gamification « intelligentes » en complément des règles JSON.
-- Idées : mail de médaille ; **souvenir de visite** (récapitulatif, via `TemplateMail` / `SentMessage`, consentement
+- Idées : mail de médaille ; **souvenir de visite** (récapitulatif, e-mail Twig envoyé par `EmailsCompte`/Messenger, consentement
   `has_newsletter`) ; récapitulatif de groupe pour l'enseignant ; rapport hebdomadaire aux organisateurs ;
   **questions de quiz générées par IA** (validées par le JSON Schema, déposées en brouillon) ; traduction ; surveillance
   et alertes.

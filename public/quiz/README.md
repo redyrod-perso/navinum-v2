@@ -38,7 +38,6 @@ public/quiz/
 ├── navinum.json            # Manifeste : libellé, version, événements, configSchema (avec thèmes par défaut)
 ├── app.jsx                 # Application React
 ├── index.html              # Point d'entrée
-├── test-api.html           # Page de test des API
 └── README.md               # Ce fichier
 ```
 
