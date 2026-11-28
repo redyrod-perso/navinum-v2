@@ -2,7 +2,8 @@
 # Les différences passent par des variables d'environnement (voir docker-compose*.y*ml) :
 #   FRANKENPHP_WORKER_WATCH  "watch" en dev : le worker redémarre quand le code change ; vide en prod
 #   MERCURE_JWT_SECRET       clé de signature des JWT Mercure (publication et abonnement)
-#   MERCURE_CORS_ORIGINS     origines autorisées à s'abonner au hub Mercure
+#   NAVINUM_URL              adresse publique du site (API, portail, admin)
+#   INTERACTIFS_URL          adresse publique du sous-domaine des interactifs hébergés (#118)
 {
 	frankenphp
 	auto_https off
@@ -12,38 +13,70 @@
 	root * /app/public
 	encode zstd br gzip
 
-	# Hub Mercure intégré à FrankenPHP (temps réel : quiz multijoueur, événements des interactifs)
-	mercure {
-		publisher_jwt {env.MERCURE_JWT_SECRET}
-		subscriber_jwt {env.MERCURE_JWT_SECRET}
-		anonymous
-		subscriptions
-		cors_origins {$MERCURE_CORS_ORIGINS:*}
-		publish_origins *
+	# Sous-domaine des interactifs (#118) : code éventuellement tiers, servi sur une autre origine que l'admin et
+	# l'API (aucun cookie de session), en fichiers statiques seulement (jamais de PHP). Il ne parle qu'à
+	# Navinum (connect-src), à travers @navinum/api.
+	@hoteInteractifs expression `"{$INTERACTIFS_URL:http://interactif.localhost}".endsWith("//" + {http.request.hostport})`
+	handle @hoteInteractifs {
+		header {
+			Cache-Control "no-cache"
+			X-Content-Type-Options "nosniff"
+			Referrer-Policy "no-referrer"
+			# unpkg.com et 'unsafe-eval' : React et Babel du quiz, tant que le JSX n'est pas précompilé (#18)
+			Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com; style-src 'self' 'unsafe-inline' {$NAVINUM_URL:http://localhost:8002}; img-src 'self' data: blob: {$NAVINUM_URL:http://localhost:8002}; media-src 'self' blob: {$NAVINUM_URL:http://localhost:8002}; font-src 'self' data: {$NAVINUM_URL:http://localhost:8002}; connect-src 'self' {$NAVINUM_URL:http://localhost:8002}; frame-ancestors 'self' {$NAVINUM_URL:http://localhost:8002}; form-action 'self' {$NAVINUM_URL:http://localhost:8002}; base-uri 'self'; object-src 'none'"
+		}
+		# Configuration de la librairie : l'API et le hub Mercure sont sur le site principal
+		@config path /config.js
+		handle @config {
+			header Content-Type "application/javascript"
+			respond `window.APP_CONFIG = { API_URL: "{$NAVINUM_URL:http://localhost:8002}", MERCURE_PUBLIC_URL: "{$NAVINUM_URL:http://localhost:8002}/.well-known/mercure" };` 200
+		}
+		@fichiers path /interactifs/* /build/* /theme/*
+		handle @fichiers {
+			file_server
+		}
+		handle {
+			respond 404
+		}
 	}
 
-	# Vulcain : préchargement des ressources liées de l'API (Preload / Fields)
-	vulcain
+	# Site principal : les interactifs hébergés n'y sont plus servis (seulement sur leur sous-domaine)
+	handle {
+		respond /interactifs/* 404
 
-	# Interactifs et librairie JS : le navigateur revalide à chaque chargement (ETag),
-	# sinon il garde une ancienne version après un déploiement.
-	@interactifs path /interactifs/* /exemples/* /build/* /theme/* /config.js
-	header @interactifs Cache-Control "no-cache"
+		# Hub Mercure intégré à FrankenPHP (temps réel : quiz multijoueur, événements des interactifs)
+		mercure {
+			publisher_jwt {env.MERCURE_JWT_SECRET}
+			subscriber_jwt {env.MERCURE_JWT_SECRET}
+			anonymous
+			subscriptions
+			cors_origins {$NAVINUM_URL:http://localhost:8002} {$INTERACTIFS_URL:http://interactif.localhost}
+			publish_origins *
+		}
 
-	# Médiathèque (#83) : fichiers envoyés dans l'admin. Jamais de script exécuté, même dans un SVG ouvert
-	# directement ; type de fichier respecté ; mise en cache longue (nom de fichier unique, jamais réécrit).
-	@medias path /medias/*
-	header @medias {
-		Content-Security-Policy "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox"
-		X-Content-Type-Options "nosniff"
-		Cache-Control "public, max-age=31536000, immutable"
-	}
+		# Vulcain : préchargement des ressources liées de l'API (Preload / Fields)
+		vulcain
 
-	# Mode worker : l'application Symfony reste chargée en mémoire entre les requêtes
-	php_server {
-		worker {
-			file /app/public/index.php
-			{$FRANKENPHP_WORKER_WATCH}
+		# Interactifs et librairie JS : le navigateur revalide à chaque chargement (ETag),
+		# sinon il garde une ancienne version après un déploiement.
+		@interactifs path /exemples/* /build/* /theme/* /config.js
+		header @interactifs Cache-Control "no-cache"
+
+		# Médiathèque (#83) : fichiers envoyés dans l'admin. Jamais de script exécuté, même dans un SVG ouvert
+		# directement ; type de fichier respecté ; mise en cache longue (nom de fichier unique, jamais réécrit).
+		@medias path /medias/*
+		header @medias {
+			Content-Security-Policy "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox"
+			X-Content-Type-Options "nosniff"
+			Cache-Control "public, max-age=31536000, immutable"
+		}
+
+		# Mode worker : l'application Symfony reste chargée en mémoire entre les requêtes
+		php_server {
+			worker {
+				file /app/public/index.php 
+				{$FRANKENPHP_WORKER_WATCH}
+			}
 		}
 	}
 }

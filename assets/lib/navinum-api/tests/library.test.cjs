@@ -1028,3 +1028,46 @@ test('auth : exporter ses données et supprimer son compte', async () => {
     assert.equal(api.auth.joueur(), null, 'oublié sur l\u2019appareil');
     assert.equal(fetch.calls.find((c) => c.method === 'DELETE').headers.Authorization, 'Bearer nvv2.lea');
 });
+
+// --- #118 : interactif servi sur le sous-domaine des interactifs --------------------------------------
+
+test('config : l’API est celle de window.APP_CONFIG.API_URL (sous-domaine des interactifs), sinon l’origine', () => {
+    global.window = { location: { origin: 'https://interactif.musee.test' }, APP_CONFIG: { API_URL: 'https://musee.test' } };
+    try {
+        assert.equal(new NavinumAPI({ storage: null }).config.baseURL, 'https://musee.test');
+        delete global.window.APP_CONFIG;
+        assert.equal(new NavinumAPI({ storage: null }).config.baseURL, 'https://interactif.musee.test');
+        assert.equal(new NavinumAPI({ storage: null, baseURL: 'https://autre.test' }).config.baseURL, 'https://autre.test');
+    } finally {
+        delete global.window;
+    }
+});
+
+test('auth.reprendre : sans joueur sur l’appareil, le joueur du lancement est remis une fois puis conservé', async () => {
+    const dans30 = () => new Date(Date.now() + 1800e3).toISOString();
+    let remis = false;
+    const api = makeApi({
+        'GET /api/launch/abc': { status: 200, body: { interactif: { id: 'q' }, config: {}, visiteur: { id: 'v1', pseudo: 'Léa', anonyme: false } } },
+        'POST /api/launch/abc/joueur': () => (remis
+            ? { status: 401, body: { error: 'Aucun joueur à remettre', code: 'NON_IDENTIFIE' } }
+            : (remis = true, { status: 200, body: { visiteur: { id: 'v1', pseudo: 'Léa', anonyme: false }, token: 'nvv2.remis', expiresAt: dans30(), appareil: 'nva1.sous-domaine' } })),
+        'POST /api/launch/abc/visiteur': { status: 200, body: { interactif: { id: 'q' }, config: {}, visiteur: { id: 'v1', pseudo: 'Léa' } } },
+    });
+    await api.launch('abc');
+    const joueur = await api.auth.reprendre();
+    assert.equal(joueur.token, 'nvv2.remis');
+    assert.equal(joueur.mode, 'compte');
+    assert.equal(api.auth.stockage.lire().appareil, 'nva1.sous-domaine', 'conservé sur l’appareil (sous-domaine)');
+    assert.equal(fetch.calls.filter((c) => c.path === '/api/launch/abc/joueur').length, 1);
+
+    // Ensuite : le joueur de l'appareil, sans nouvelle remise ; s'il est oublié, la remise refusée ne bloque pas
+    assert.equal((await api.auth.reprendre()).token, 'nvv2.remis');
+    api.auth.stockage.effacer();
+    assert.equal(await api.auth.reprendre(), null);
+
+    // Lancement sans joueur (anonyme) : aucun appel de remise
+    const anonyme = makeApi({ 'GET /api/launch/xyz': { status: 200, body: { interactif: { id: 'q' }, config: {}, visiteur: null } } });
+    await anonyme.launch('xyz');
+    assert.equal(await anonyme.auth.reprendre(), null);
+    assert.equal(fetch.calls.some((c) => c.path.endsWith('/joueur')), false);
+});

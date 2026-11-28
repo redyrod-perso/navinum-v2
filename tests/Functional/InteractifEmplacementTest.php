@@ -56,7 +56,7 @@ final class InteractifEmplacementTest extends KernelTestCase
         $this->assertSame($id, $interactif->getId()->toRfc4122());
         $this->assertTrue($interactif->isHeberge());
         $this->assertSame("/interactifs/$id/jeu.html?mode=musee", $interactif->getAdresseLancement());
-        $this->assertMatchesRegularExpression("#^/interactifs/$id/jeu\\.html\\?mode=musee&nv=[a-f0-9]{48}$#", $this->lien($interactif));
+        $this->assertMatchesRegularExpression('#^'.preg_quote(rtrim($_SERVER['INTERACTIFS_URL'], '/'), '#')."/interactifs/$id/jeu\\.html\\?mode=musee&nv=[a-f0-9]{48}$#", $this->lien($interactif));
 
         // Réimport (autre environnement, nouvelle version) : même interactif, même libellé ou non
         $this->em->clear();

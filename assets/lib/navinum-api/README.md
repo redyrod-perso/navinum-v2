@@ -802,6 +802,21 @@ location.assign(api.auth.urlConnexion());
 `api.auth.reprendre()` rend le joueur de l'appareil (ou null) sans quitter la page. Sur une **borne partagée**, ne
 pas exiger de joueur : saisie du pseudo sur place, `api.auth.connecter({ pseudo, memoriser: false })`.
 
+#### Interactif servi sur le sous-domaine des interactifs (#118)
+
+Les interactifs hébergés par Navinum sont servis sur leur propre sous-domaine (ex. `interactif.<site>`), à part de
+l'administration et de l'API. Rien à changer dans l'interactif :
+
+- `<script src="/config.js">` donne l'adresse du site (`window.APP_CONFIG.API_URL`) : la librairie y envoie ses
+  appels et s'abonne à son hub Mercure ;
+- le navigateur conserve le joueur **par domaine** : sur le sous-domaine, `api.auth.reprendre()` (et donc
+  `exigerJoueur()`) récupère le joueur du lancement (`ctx.recupererJoueur()`, `POST /api/launch/{jeton}/joueur`),
+  **une seule fois, dans les 15 minutes** qui suivent le lancement depuis le portail ou la connexion, jamais en mode
+  borne ; il est ensuite conservé sur cet appareil. Le jeton visiteur ne passe jamais dans une adresse ;
+- l'écran de connexion du portail ramène à l'interactif (adresse complète) et rattache le joueur au lancement ;
+- la politique de sécurité du sous-domaine n'autorise les échanges qu'avec Navinum (`connect-src`) : tout passe par
+  la librairie.
+
 ### Comptes en ligne (e-mail + mot de passe)
 
 ```javascript
@@ -1099,7 +1114,7 @@ const api = new NavinumAPI({
 
 ```javascript
 const api = new NavinumAPI({
-    // URL de base de l'API
+    // URL de base de l'API (défaut : window.APP_CONFIG.API_URL donné par /config.js, sinon l'origine de la page)
     baseURL: 'http://localhost:8002',
 
     // Timeout des requêtes (ms)
@@ -1492,7 +1507,7 @@ npm run build
 
 ```bash
 # Ouvrir le quiz de test
-open http://localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/index.html
+open http://interactif.localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/index.html
 
 # Vérifier les logs dans la console
 # avec debug: true

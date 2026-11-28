@@ -75,6 +75,28 @@ final class LaunchController extends AbstractController
         return $this->json($this->launch->context($launchToken));
     }
 
+    /**
+     * Remise du joueur à l'interactif (#118). Servi sur le sous-domaine des interactifs, l'interactif ne voit pas le
+     * joueur conservé par le navigateur sur le site principal : le joueur rattaché au lancement (lancé depuis le
+     * portail, ou rattaché après la connexion) lui est remis **une seule fois, dans les 15 minutes**, jamais en mode
+     * borne. Réponse comme une connexion : `{visiteur, token, expiresAt, appareil}`.
+     * 401 `NON_IDENTIFIE` : aucun joueur à remettre (déjà remis, délai dépassé, lancement anonyme ou de borne).
+     */
+    #[Route('/joueur', name: 'joueur', methods: ['POST'])]
+    public function joueur(string $token): JsonResponse
+    {
+        $launchToken = $this->tokens->findOneByToken($token);
+        if ($error = $this->tokenError($launchToken)) {
+            return $error;
+        }
+        $remise = $this->launch->remettreJoueur($launchToken);
+        if (null === $remise) {
+            return $this->json(['error' => 'Aucun joueur à remettre pour ce lancement', 'code' => 'NON_IDENTIFIE'], 401);
+        }
+
+        return $this->json($remise);
+    }
+
     #[Route('/events', name: 'events', methods: ['POST'])]
     public function events(string $token, Request $request): JsonResponse
     {

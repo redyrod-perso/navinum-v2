@@ -95,6 +95,15 @@ valeurs `default`) et modifiable par parcours dans l'admin (Parcours → Interac
 - **Externe** : le manifeste donne `"url"` (ou l'admin, champ « Adresse externe »).
 - Admin › Interactifs : champ **« Emplacement »** ; le lien de lancement `?nv=` en découle
   (`Interactif::getAdresseLancement()`). Un interactif externe sans adresse n'est pas lançable.
+- **Sous-domaine des interactifs (#118)** : les interactifs hébergés sont servis sur `INTERACTIFS_URL` (prod :
+  `interactif.<domaine>`, local : `http://interactif.localhost:8002`, sans réglage), **jamais sur le site principal**
+  (`/interactifs/*` y répond 404). Le Caddyfile y sert seulement `/interactifs/*`, `/build/*`, `/theme/*` et un
+  `/config.js` statique (`APP_CONFIG.API_URL` = `NAVINUM_URL`) : ni PHP, ni API, ni cookie de session de l'admin.
+  Politique de sécurité : `connect-src` limité à Navinum (tout passe par la librairie), `frame-ancestors` Navinum,
+  `Referrer-Policy: no-referrer` (le jeton `?nv=` ne fuit pas) ; `unpkg.com` et `'unsafe-eval'` tolérés pour le quiz
+  tant que son JSX n'est pas précompilé (#18). CORS de l'API (`CORS_ALLOW_ORIGIN`) et du hub Mercure (`NAVINUM_URL`,
+  `INTERACTIFS_URL`) ouverts au sous-domaine ; adresses de retour (`App\Portail\Retour`, OAuth) acceptées vers lui
+  seul. Joueur : remis par le lancement (voir `visiteurs.md`). Prod : routeur Traefik `navinum-interactifs`.
 - Dans l'interactif, toujours des chemins **relatifs à la page** (`new URL('navinum.json', document.baseURI)`) : il
   pourra être servi depuis le sous-domaine des interactifs (#118).
 - CI : chaque dossier de `public/interactifs/` doit porter un UUID égal à l'`id` de son manifeste, avec sa page

@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use App\Entity\Interactif;
 use App\Entity\LaunchToken;
 use App\Entity\LogVisite;
@@ -30,8 +31,13 @@ final class LaunchService
         private readonly LoggerInterface $logger,
         private readonly RequestStack $requests,
         private readonly ClockInterface $clock,
+        private readonly VisiteurToken $visiteurTokens,
+        #[Autowire('%env(INTERACTIFS_URL)%')] private readonly string $interactifsUrl,
     ) {
     }
+
+    /** Délai pendant lequel l'interactif peut récupérer le joueur du lancement (une fois). */
+    public const REMISE_JOUEUR = '+15 minutes';
 
     /**
      * URL publique du hub Mercure. Le hub est intégré à FrankenPHP, donc sur le même domaine que le site :
@@ -69,6 +75,7 @@ final class LaunchService
     public function createToken(Interactif $interactif, ?ParcoursInteractif $placement = null, ?Visiteur $visiteur = null): LaunchToken
     {
         $token = (new LaunchToken($interactif, $placement))->setVisiteur($visiteur);
+        $this->ouvrirRemise($token);
         $exposition = $placement?->getParcours()->getExpositions()->first();
         if ($exposition) {
             $token->setExposition($exposition);
@@ -85,9 +92,14 @@ final class LaunchService
      */
     public function launchUrl(LaunchToken $token): ?string
     {
-        $url = $token->getInteractif()->getAdresseLancement();
+        $interactif = $token->getInteractif();
+        $url = $interactif->getAdresseLancement();
         if (null === $url) {
             return null;
+        }
+        if ($interactif->isHeberge()) {
+            // Interactifs hébergés : servis sur leur sous-domaine (#118), jamais sur le site principal
+            $url = rtrim($this->interactifsUrl, '/').$url;
         }
         $separator = str_contains($url, '?') ? '&' : '?';
 
@@ -146,9 +158,43 @@ final class LaunchService
         if (null !== ($log = $token->getLogVisite()) && null === $log->getVisiteur()) {
             $log->setVisiteur($visiteur);
         }
+        $this->ouvrirRemise($token);
         $this->em->flush();
 
         return true;
+    }
+
+    /**
+     * Le joueur rattaché pourra être remis à l'interactif, une fois, dans les 15 minutes (#118). Jamais en mode
+     * borne : un lien de borne passe de main en main.
+     */
+    private function ouvrirRemise(LaunchToken $token): void
+    {
+        $borne = true === ($token->getConfig()['modeBorne'] ?? false);
+        $token->setRemiseJoueurAvant(null !== $token->getVisiteur() && !$borne ? $this->clock->now()->modify(self::REMISE_JOUEUR) : null);
+    }
+
+    /**
+     * Remet le joueur du lancement à l'interactif (#118) : nouvel appareil et jeton visiteur, comme une connexion.
+     * Une seule fois, dans le délai ; jamais en mode borne. Le jeton visiteur ne passe jamais dans une URL.
+     *
+     * @return array{visiteur: array, token: string, expiresAt: string, appareil: string}|null null : rien à remettre
+     */
+    public function remettreJoueur(LaunchToken $token): ?array
+    {
+        $visiteur = $token->getVisiteur();
+        $avant = $token->getRemiseJoueurAvant();
+        if (null === $visiteur || null === $avant || $avant <= $this->clock->now() || !$visiteur->isActive()
+            || true === ($token->getConfig()['modeBorne'] ?? false)) {
+            return null;
+        }
+        $token->setRemiseJoueurAvant(null);
+        [$appareil, $secret] = $this->visiteurTokens->creerAppareil($visiteur);
+        $this->em->flush();
+        $session = $this->visiteurTokens->issue($appareil);
+        $this->em->flush();
+
+        return ['visiteur' => VisiteurController::profile($visiteur), ...$session, 'appareil' => $secret];
     }
 
     /** Journal de visite d'un joueur qui utilise un lancement rattaché à un autre visiteur (créé au besoin). */

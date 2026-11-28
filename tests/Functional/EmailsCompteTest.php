@@ -176,10 +176,20 @@ class EmailsCompteTest extends WebTestCase
         // Adresse extérieure : ignorée (pas de redirection ouverte)
         $this->post('/api/visiteur/mot-de-passe/oublie', ['email' => $this->email, 'retour' => 'https://exemple.test/piege']);
         $this->assertStringNotContainsString('retour=', (string) $this->getMailerMessage()->getTextBody());
-        foreach (['https://exemple.test/piege', '//exemple.test/piege', 'javascript:alert(1)', '/\\exemple.test', '', null, ['/'], str_repeat('/a', 300)] as $piege) {
-            $this->assertNull(Retour::nettoyer($piege));
+        $retours = static::getContainer()->get(Retour::class);
+        $interactifs = rtrim($_SERVER['INTERACTIFS_URL'], '/');
+        $hote = (string) parse_url($interactifs, \PHP_URL_HOST);
+        foreach (['https://exemple.test/piege', '//exemple.test/piege', 'javascript:alert(1)', '/\\exemple.test', '', null, ['/'], str_repeat('/a', 600),
+            // Sous-domaine des interactifs (#118) : exactement son origine, rien d'approchant
+            'https://'.$hote.'.exemple.test/', 'ftp://'.$hote.'/', 'http://pirate@'.$hote.'/', $interactifs.'.exemple.test/x', $interactifs.'/a b'] as $piege) {
+            $this->assertNull($retours->nettoyer($piege), \is_string($piege) ? $piege : 'non textuel');
         }
-        $this->assertSame('/interactifs/demo/index.html?nv=abc', Retour::nettoyer('/interactifs/demo/index.html?nv=abc'));
+        $this->assertSame('/interactifs/demo/index.html?nv=abc', $retours->nettoyer('/interactifs/demo/index.html?nv=abc'));
+        $this->assertSame($interactifs.'/interactifs/demo/index.html?nv=abc', $retours->nettoyer($interactifs.'/interactifs/demo/index.html?nv=abc'));
+
+        // E-mail de mot de passe oublié depuis un interactif du sous-domaine : le lien y ramène
+        $this->post('/api/visiteur/mot-de-passe/oublie', ['email' => $this->email, 'retour' => $interactifs.'/interactifs/demo/index.html?nv=abc']);
+        $this->assertMatchesRegularExpression('#\?retour=https?(:|%3A)//'.preg_quote($hote, '#').'#', (string) $this->getMailerMessage()->getTextBody());
     }
 
     public function testReinitialisationParLApiEtLienExpire(): void

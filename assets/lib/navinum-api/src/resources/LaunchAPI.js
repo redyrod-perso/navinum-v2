@@ -200,6 +200,25 @@ export class LaunchAPI {
     }
 
     /**
+     * Récupère le joueur rattaché au lancement (#118) : l'interactif, servi sur le sous-domaine des interactifs, ne
+     * voit pas le joueur conservé par le navigateur sur le site Navinum. Possible **une seule fois**, dans les
+     * 15 minutes qui suivent le lancement depuis le portail (ou la connexion), jamais en mode borne.
+     * Préférer `api.auth.reprendre()`, qui s'en charge.
+     *
+     * @param {string} token - Jeton de lancement
+     * @returns {Promise<{visiteur: Object, token: string, expiresAt: string, appareil: string}>} comme une connexion
+     * @throws {UnauthorizedError} `NON_IDENTIFIE` : aucun joueur à remettre (déjà remis, délai dépassé…)
+     * @throws {NotFoundError} Si le jeton est inconnu (404)
+     * @throws {GoneError} Si le jeton a expiré (410)
+     *
+     * @example
+     * const { visiteur, token } = await api.launches.recupererJoueur('abc123');
+     */
+    async recupererJoueur(token) {
+        return this.client.post(`${this.tokenPath(token)}/joueur`, {});
+    }
+
+    /**
      * En-tête du joueur qui joue : le serveur ne crédite les gains qu'au joueur rattaché au lancement
      * (réponse `rattache: false` sinon, et personne n'est crédité).
      * @param {string|null|undefined} visiteurToken
@@ -321,6 +340,7 @@ export class LaunchAPI {
             ),
             demanderMedaille: (medaille) => this.demanderMedaille(effectiveToken, medaille, { visiteurToken: jetonJoueur() }),
             medailles: () => this.medailles(effectiveToken, { visiteurToken: jetonJoueur() }),
+            recupererJoueur: () => this.recupererJoueur(effectiveToken),
             identify: async (visiteurToken) => {
                 const updated = await this.identify(effectiveToken, visiteurToken);
                 ctx.visiteur = updated?.visiteur ?? null;

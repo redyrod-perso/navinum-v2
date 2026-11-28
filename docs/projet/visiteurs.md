@@ -41,6 +41,10 @@
   identifiants factices dans `.env.test`. Côté JS : mode `oauth`, `api.auth.retourConnexion()`, `fournisseursOAuth()`.
 - **Authentificateur du pare-feu `api`** : `VisiteurAuthenticator`, jeton Bearer `nvv2` valide → `VisiteurUser`
   (ROLE_VISITEUR) ; tolérant (jeton invalide : requête sans authentification) ; point d'entrée 401 `NON_IDENTIFIE`.
+- **Remise du joueur à l'interactif (#118)** : servi sur son sous-domaine, l'interactif ne voit pas le stockage du
+  site. `POST /api/launch/{jeton}/joueur` lui remet le joueur rattaché au lancement (nouvel appareil + jeton), une
+  seule fois, dans les 15 min (`LaunchToken::remiseJoueurAvant`, ouvert par `createToken` et `identify`), jamais en
+  mode borne. L'écran de connexion du portail rattache le joueur au lancement (`?retour=` avec `nv`) avant d'y revenir.
 - **Borne partagée** : `modeBorne` dans la configuration du placement (quiz : déconnexion en fin de partie, rien de
   conservé sur l'appareil). Un nouveau joueur reprend le lancement si le précédent n'est plus actif, et **toujours** en
   mode borne (le joueur parti sans se déconnecter ne reçoit pas les gains des suivants). Les gains ne vont qu'au

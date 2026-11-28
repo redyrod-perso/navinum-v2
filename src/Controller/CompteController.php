@@ -38,7 +38,7 @@ final class CompteController extends AbstractController
     }
 
     #[Route('/mot-de-passe/{jeton}', name: 'mot_de_passe', methods: ['GET', 'POST'])]
-    public function motDePasse(Request $request, string $jeton): Response
+    public function motDePasse(Request $request, string $jeton, Retour $retours): Response
     {
         $visiteur = $this->liens->verifier(LienCompte::MOT_DE_PASSE, $jeton);
         if (null === $visiteur) {
@@ -54,7 +54,7 @@ final class CompteController extends AbstractController
                 try {
                     $this->comptes->reinitialiserMotDePasse($visiteur, $motDePasse, $this->tokens);
 
-                    return $this->render('compte/mot_de_passe.html.twig', ['etat' => 'change', 'retour' => Retour::nettoyer($request->query->get('retour'))]);
+                    return $this->render('compte/mot_de_passe.html.twig', ['etat' => 'change', 'retour' => $retours->nettoyer($request->query->get('retour'))]);
                 } catch (CompteRefuse $e) {
                     $erreur = $e->getMessage();
                 }
