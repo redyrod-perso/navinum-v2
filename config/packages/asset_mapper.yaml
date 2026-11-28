@@ -3,6 +3,10 @@ framework:
         # The paths to make available to the asset mapper.
         paths:
             - assets/
+        # La librairie @navinum/api a sa propre construction (webpack) : le portail charge /build/navinum-api.js.
+        # Ses sources et ses node_modules ne doivent pas être servis par AssetMapper.
+        excluded_patterns:
+            - '*/assets/lib/*'
         missing_import_mode: strict
 
 when@prod:

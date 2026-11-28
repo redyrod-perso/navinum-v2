@@ -91,8 +91,9 @@ final class Portail
     }
 
     /**
-     * Titre d'une étape pour le visiteur : `titre` de la configuration du placement s'il existe ; pour un quiz à un
-     * seul thème, « <interactif> : <thème> » ; sinon le libellé de l'interactif.
+     * Titre d'une étape pour le visiteur : `titre` de la configuration du placement s'il existe ; pour un interactif à
+     * un seul thème, « <premier mot de l'interactif> : <thème> » (ex. « Quiz : Les peintres impressionnistes ») ;
+     * sinon le libellé de l'interactif.
      */
     public static function titre(ParcoursInteractif $etape): string
     {
@@ -102,7 +103,10 @@ final class Portail
         }
         $themes = $config['themes'] ?? null;
         if (\is_array($themes) && 1 === \count($themes) && \is_string($themes[0]['libelle'] ?? null)) {
-            return $etape->getInteractif()->getLibelle().' : '.$themes[0]['libelle'];
+            // « Quiz multi-joueurs » → « Quiz : <thème> » (le premier mot suffit à dire le type de jeu)
+            $type = preg_split('/[\s-]+/u', trim($etape->getInteractif()->getLibelle()))[0] ?: $etape->getInteractif()->getLibelle();
+
+            return $type.' : '.$themes[0]['libelle'];
         }
 
         return $etape->getInteractif()->getLibelle();

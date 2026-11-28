@@ -17,6 +17,10 @@ final class AccueilController extends AbstractController
 {
     /** Largeur de la carte (px) : les positions sont calculées dans ce repère et mises à l'échelle en CSS. */
     private const LARGEUR = 400;
+    /** Hauteur de la première étape sur le chemin (px), sous le nom du premier parcours. */
+    private const HAUT = 80;
+    /** Écart vertical entre deux étapes (px) : de quoi placer le titre de l'étape et le nom du parcours suivant. */
+    private const PAS = 150;
 
     public function __construct(private readonly Portail $portail)
     {
@@ -55,10 +59,10 @@ final class AccueilController extends AbstractController
         $colonnes = [70, 200, 320, 200];
         $n = 0;
         foreach ($expo['parcours'] as &$parcours) {
-            $libelles[] = ['texte' => $parcours['libelle'], 'y' => 250 + $n * 110 - 34];
+            $libelles[] = ['texte' => $parcours['libelle'], 'y' => self::HAUT + $n * self::PAS - 62];
             foreach ($parcours['etapes'] as &$etape) {
                 $etape['x'] = $colonnes[$n % 4];
-                $etape['y'] = 250 + $n * 110;
+                $etape['y'] = self::HAUT + $n * self::PAS;
                 $etape['parcours'] = $parcours['libelle'];
                 $points[] = $etape['x'].','.$etape['y'];
                 ++$n;
@@ -69,8 +73,8 @@ final class AccueilController extends AbstractController
 
         return $this->render('portail/exposition.html.twig', [
             'expo' => $expo,
-            'hauteur' => max(640, 250 + $n * 110 + 200),
-            'trace' => implode(' ', array_merge(['40,190'], $points)),
+            'hauteur' => self::HAUT + $n * self::PAS + 140,
+            'trace' => implode(' ', array_merge(['20,'.(self::HAUT - 50)], $points)),
             'libelles' => $libelles,
             'index' => $this->index($expositions),
             'largeur' => self::LARGEUR,
