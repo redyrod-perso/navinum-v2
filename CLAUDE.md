@@ -88,6 +88,11 @@ bin/console app:user:create musee@exemple.fr --organisateur="Musée X"
 bin/console app:interactif:import public/quiz/navinum.json       # enregistre/maj un interactif depuis son manifeste
 bin/console app:interactif:import public/quiz/navinum.json --dry-run  # montre ce qui serait ajouté, sans rien écrire
 
+# Jeux de données (data/jeux/<nom>/jeu.yaml, voir data/jeux/README.md)
+bin/console app:jeu                               # liste
+bin/console app:jeu charger demo-musee [--dry-run] # musée de démonstration (dev et prod)
+bin/console app:jeu retirer demo-musee            # supprime exactement ce que le jeu a créé
+
 # Base de données
 bin/console doctrine:migrations:migrate
 bin/console doctrine:schema:validate
@@ -217,6 +222,10 @@ src/
   Champs image des formulaires : `ImageMediaType` (aperçu + sélecteur). Suppression réservée à ROLE_ADMIN et
   refusée tant que l'image est utilisée. Les entités gardent l'adresse relative `/medias/…` ; ce qui sort de
   Navinum (interactifs, webhooks) passe par `AdressesMedias::absolue()`. `/medias/*` servi avec CSP `sandbox`.
+- **Jeux de données (#84)** : `data/jeux/<nom>/jeu.yaml` + images, chargés par `App\JeuxDeDonnees\JeuxDeDonnees`
+  (commande `app:jeu`). Éléments suivis (`jeu_donnees_element`) : recharger met à jour, retirer supprime exactement
+  ce qui a été créé ; interactif et typologie existants partagés sans modification ; conflit de nom refusé ;
+  transaction. `demo-musee` (dev, prod), `test-minimal` (tests : `$this->chargerJeu()` du `DatabaseTestTrait`).
 - **Thème graphique « Exploration » (#82)** : `public/theme/navinum.css` (bleu nuit, sable, corail, turquoise ;
   variante claire `data-nv-theme="sable"`), logo `public/theme/logo.svg`, guide de style `/theme/index.html`.
   Toujours passer par les variables `--nv-*` et les composants `nv-*` (jamais de couleur en dur : marque blanche à

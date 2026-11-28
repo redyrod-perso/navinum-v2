@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Entity;
+
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Uid\Uuid;
+
+/**
+ * Suivi des jeux de données (#84) : chaque ligne relie un élément d'un jeu (`exposition:impressionnistes`) à
+ * l'entité qu'il a créée. Le chargement ne modifie que ces entités, et le retrait les supprime toutes, rien d'autre.
+ */
+#[ORM\Entity]
+#[ORM\HasLifecycleCallbacks]
+#[ORM\Table(name: 'jeu_donnees_element')]
+#[ORM\UniqueConstraint(name: 'uniq_jeu_donnees_element', columns: ['jeu', 'cle'])]
+class JeuDonneesElement
+{
+    use EntityTrait;
+
+    public function __construct(
+        #[ORM\Column(length: 60)]
+        private string $jeu,
+        /** Type et clé de l'élément dans le jeu, ex. `exposition:impressionnistes`. */
+        #[ORM\Column(length: 160)]
+        private string $cle,
+        /** @var class-string */
+        #[ORM\Column(length: 160)]
+        private string $classe,
+        #[ORM\Column(type: 'uuid')]
+        private Uuid $entiteId,
+    ) {
+        $this->initializeEntity();
+    }
+
+    public function getJeu(): string { return $this->jeu; }
+    public function getCle(): string { return $this->cle; }
+    /** @return class-string */
+    public function getClasse(): string { return $this->classe; }
+    public function getEntiteId(): Uuid { return $this->entiteId; }
+}

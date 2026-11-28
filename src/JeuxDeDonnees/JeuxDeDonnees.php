@@ -1,0 +1,432 @@
+<?php
+
+namespace App\JeuxDeDonnees;
+
+use App\Entity\Exposition;
+use App\Entity\Interactif;
+use App\Entity\JeuDonneesElement;
+use App\Entity\Medaille;
+use App\Entity\Media;
+use App\Entity\Organisateur;
+use App\Entity\Parcours;
+use App\Entity\Typologie;
+use App\Service\ConfigSchema;
+use App\Service\ManifestImporter;
+use App\Service\MediaRefuse;
+use App\Service\Mediatheque;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\Yaml\Yaml;
+
+/**
+ * Jeux de données (#84) : contenus prêts à charger (démonstration, tests), décrits en YAML dans
+ * `data/jeux/<nom>/jeu.yaml` avec leurs images.
+ *
+ * - **Sûr en production** : chaque élément créé est suivi (`JeuDonneesElement`) ; recharger un jeu met à jour ses
+ *   propres éléments, le retirer les supprime tous, et rien d'autre n'est jamais modifié.
+ * - **Partagé sans être modifié** : un interactif (désigné par son manifeste) ou une typologie qui existe déjà est
+ *   utilisé tel quel et n'est jamais retiré ; s'il n'existe pas, le jeu le crée (et le retirera).
+ * - **Conflits refusés** : une médaille ou un organisateur du même nom qui n'appartient pas au jeu bloque le
+ *   chargement (aucune prise de contrôle de données existantes).
+ * - Tout se fait dans une transaction ; `simuler` calcule le rapport sans rien écrire.
+ *
+ * Références entre éléments : `@type:cle` (ex. `@exposition:impressionnistes`, `@image:nympheas`).
+ */
+final class JeuxDeDonnees
+{
+    /** Ordre de chargement (les références pointent vers les types précédents) ; retrait en ordre inverse. */
+    private const TYPES = ['image', 'typologie', 'organisateur', 'interactif', 'exposition', 'parcours', 'medaille'];
+    private const CLASSES = [
+        'image' => Media::class,
+        'typologie' => Typologie::class,
+        'organisateur' => Organisateur::class,
+        'interactif' => Interactif::class,
+        'exposition' => Exposition::class,
+        'parcours' => Parcours::class,
+        'medaille' => Medaille::class,
+    ];
+
+    /** @var array<string, object> entités des éléments du jeu en cours, par `type:cle` */
+    private array $entites = [];
+    /** @var array{crees: list<string>, misAJour: list<string>, partages: list<string>} */
+    private array $rapport;
+    private string $dossierJeu;
+
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly ManifestImporter $manifestes,
+        private readonly Mediatheque $mediatheque,
+        #[Autowire('%kernel.project_dir%')] private readonly string $racine,
+        #[Autowire('%kernel.environment%')] private readonly string $environnement,
+    ) {
+    }
+
+    /**
+     * @return list<array{nom: string, titre: string, description: string, environnements: list<string>, charge: bool, elements: int}>
+     */
+    public function lister(): array
+    {
+        $jeux = [];
+        foreach (glob($this->racine.'/data/jeux/*/jeu.yaml') ?: [] as $fichier) {
+            $nom = basename(\dirname($fichier));
+            $def = $this->lire($nom);
+            $elements = $this->em->getRepository(JeuDonneesElement::class)->count(['jeu' => $nom]);
+            $jeux[] = [
+                'nom' => $nom,
+                'titre' => (string) ($def['titre'] ?? $nom),
+                'description' => (string) ($def['description'] ?? ''),
+                'environnements' => array_values((array) ($def['environnements'] ?? [])),
+                'charge' => $elements > 0,
+                'elements' => $elements,
+            ];
+        }
+
+        return $jeux;
+    }
+
+    /**
+     * Charge (ou recharge) un jeu.
+     *
+     * @return array{crees: list<string>, misAJour: list<string>, partages: list<string>}
+     *
+     * @throws JeuInvalide jeu introuvable, interdit dans cet environnement, contenu invalide ou conflit
+     */
+    public function charger(string $nom, bool $simuler = false): array
+    {
+        $def = $this->lire($nom);
+        $environnements = (array) ($def['environnements'] ?? []);
+        if ([] !== $environnements && !\in_array($this->environnement, $environnements, true)) {
+            throw new JeuInvalide(\sprintf('Le jeu « %s » n\'est pas prévu pour l\'environnement « %s » (%s).', $nom, $this->environnement, implode(', ', $environnements)));
+        }
+
+        $this->entites = [];
+        $this->rapport = ['crees' => [], 'misAJour' => [], 'partages' => []];
+        $fichiersCrees = [];
+
+        $this->em->beginTransaction();
+        try {
+            foreach (self::TYPES as $type) {
+                foreach ((array) ($def[$type] ?? []) as $cle => $valeurs) {
+                    $cle = (string) $cle;
+                    if (!preg_match('/^[a-z0-9-]+$/', $cle)) {
+                        throw new JeuInvalide(\sprintf('Clé « %s » invalide (minuscules, chiffres, tirets).', $cle));
+                    }
+                    $valeurs = \is_array($valeurs) ? $valeurs : [];
+                    $entite = $this->element($nom, $type, $cle, $valeurs, $simuler, $fichiersCrees);
+                    if (null !== $entite) {
+                        $this->entites[$type.':'.$cle] = $entite;
+                    }
+                }
+            }
+            $this->em->flush();
+            if ($simuler) {
+                $this->em->rollback();
+                $this->nettoyerFichiers($fichiersCrees);
+            } else {
+                $this->em->commit();
+            }
+        } catch (\Throwable $e) {
+            $this->em->rollback();
+            $this->nettoyerFichiers($fichiersCrees);
+            $this->em->clear();
+            throw $e instanceof JeuInvalide ? $e : new JeuInvalide('Chargement impossible : '.$e->getMessage(), 0, $e);
+        }
+        $this->em->clear();
+
+        return $this->rapport;
+    }
+
+    /**
+     * Retire tout ce que le jeu a créé (images comprises), en ordre inverse de chargement.
+     *
+     * @return list<string> éléments retirés
+     */
+    public function retirer(string $nom): array
+    {
+        $repo = $this->em->getRepository(JeuDonneesElement::class);
+        $suivis = $repo->findBy(['jeu' => $nom]);
+        $parType = [];
+        foreach ($suivis as $suivi) {
+            $parType[strstr($suivi->getCle(), ':', true)][] = $suivi;
+        }
+
+        $retires = [];
+        $medias = [];
+        $this->em->beginTransaction();
+        try {
+            foreach (array_reverse(self::TYPES) as $type) {
+                foreach ($parType[$type] ?? [] as $suivi) {
+                    $entite = $this->em->find($suivi->getClasse(), $suivi->getEntiteId());
+                    if ($entite instanceof Media) {
+                        $medias[] = $entite;
+                    } elseif (null !== $entite) {
+                        $this->em->remove($entite);
+                    }
+                    $this->em->remove($suivi);
+                    $retires[] = $suivi->getCle();
+                }
+                $this->em->flush();
+            }
+            $this->em->commit();
+        } catch (\Throwable $e) {
+            $this->em->rollback();
+            throw new JeuInvalide('Retrait impossible : '.$e->getMessage(), 0, $e);
+        }
+        foreach ($medias as $media) {
+            $this->mediatheque->supprimer($media);
+        }
+        $this->em->clear();
+
+        return $retires;
+    }
+
+    /** @return array<string, mixed> */
+    private function lire(string $nom): array
+    {
+        if (!preg_match('/^[a-z0-9-]+$/', $nom)) {
+            throw new JeuInvalide(\sprintf('Nom de jeu « %s » invalide.', $nom));
+        }
+        $this->dossierJeu = $this->racine.'/data/jeux/'.$nom;
+        $fichier = $this->dossierJeu.'/jeu.yaml';
+        if (!is_file($fichier)) {
+            throw new JeuInvalide(\sprintf('Jeu « %s » introuvable (%s).', $nom, 'data/jeux/'.$nom.'/jeu.yaml'));
+        }
+        $def = Yaml::parseFile($fichier);
+
+        return \is_array($def) ? $def : throw new JeuInvalide('jeu.yaml vide ou invalide.');
+    }
+
+    /**
+     * @param array<string, mixed> $v
+     * @param list<string>         $fichiersCrees
+     */
+    private function element(string $jeu, string $type, string $cle, array $v, bool $simuler, array &$fichiersCrees): ?object
+    {
+        $id = $type.':'.$cle;
+        $suivi = $this->em->getRepository(JeuDonneesElement::class)->findOneBy(['jeu' => $jeu, 'cle' => $id]);
+        $existante = null !== $suivi ? $this->em->find($suivi->getClasse(), $suivi->getEntiteId()) : null;
+        if (null !== $suivi && null === $existante) {
+            $this->em->remove($suivi); // supprimée à la main depuis : recréée
+            $suivi = null;
+        }
+
+        // Éléments partagés : réutilisés tels quels s'ils existent déjà hors du jeu
+        if (null === $existante && 'interactif' === $type) {
+            $manifeste = $this->manifeste($v);
+            $partage = $this->em->getRepository(Interactif::class)->findOneBy(['libelle' => $manifeste['libelle'] ?? null]);
+            if (null !== $partage) {
+                $this->rapport['partages'][] = $id;
+
+                return $partage;
+            }
+            [$interactif] = $this->manifestes->import((string) json_encode($manifeste));
+
+            return $this->suivre($jeu, $id, $interactif, true);
+        }
+        if (null === $existante && 'typologie' === $type) {
+            $partage = $this->em->getRepository(Typologie::class)->findOneBy(['libelle' => $this->texte($v, 'libelle', $id)]);
+            if (null !== $partage) {
+                $this->rapport['partages'][] = $id;
+
+                return $partage;
+            }
+        }
+        if (null === $existante && \in_array($type, ['medaille', 'organisateur'], true)) {
+            $classe = self::CLASSES[$type];
+            if (null !== $this->em->getRepository($classe)->findOneBy(['libelle' => $this->texte($v, 'libelle', $id)])) {
+                throw new JeuInvalide(\sprintf('%s : « %s » existe déjà hors de ce jeu (conflit, rien n\'a été modifié).', $id, $v['libelle']));
+            }
+        }
+        if (null !== $existante && 'interactif' === $type) {
+            $this->rapport['misAJour'][] = $id; // interactif créé par le jeu : laissé tel quel
+
+            return $existante;
+        }
+
+        $entite = $existante ?? match ($type) {
+            'image' => $this->image($v, $id, $fichiersCrees),
+            'typologie' => new Typologie(),
+            'organisateur' => new Organisateur(),
+            'exposition' => new Exposition(),
+            'parcours' => new Parcours(),
+            'medaille' => new Medaille(),
+        };
+        $this->remplir($type, $entite, $v, $id);
+        $this->em->persist($entite);
+        if (null === $existante) {
+            $this->em->flush();
+
+            return $this->suivre($jeu, $id, $entite, false);
+        }
+        $this->rapport['misAJour'][] = $id;
+
+        return $entite;
+    }
+
+    private function suivre(string $jeu, string $id, object $entite, bool $flush): object
+    {
+        $this->em->persist(new JeuDonneesElement($jeu, $id, $entite::class, $entite->getId()));
+        if ($flush) {
+            $this->em->flush();
+        }
+        $this->rapport['crees'][] = $id;
+
+        return $entite;
+    }
+
+    /** @param array<string, mixed> $v */
+    private function remplir(string $type, object $e, array $v, string $id): void
+    {
+        switch ($type) {
+            case 'image':
+                \assert($e instanceof Media);
+                $this->mediatheque->renseigner($e, array_intersect_key($v, array_flip(['titre', 'texteAlternatif', 'auteur', 'source', 'licence'])));
+                break;
+            case 'typologie':
+                \assert($e instanceof Typologie);
+                $e->setLibelle($this->texte($v, 'libelle', $id))->setDescription($v['description'] ?? null);
+                break;
+            case 'organisateur':
+                \assert($e instanceof Organisateur);
+                $e->setLibelle($this->texte($v, 'libelle', $id));
+                break;
+            case 'exposition':
+                \assert($e instanceof Exposition);
+                $e->setLibelle($this->texte($v, 'libelle', $id))
+                    ->setSynopsis($v['synopsis'] ?? null)
+                    ->setDescription($v['description'] ?? null)
+                    ->setLogo($this->adresseImage($v['logo'] ?? null))
+                    ->setUrlIllustration($this->adresseImage($v['illustration'] ?? null))
+                    ->setPublics($v['publics'] ?? null)
+                    ->setLangues($v['langues'] ?? null)
+                    ->setStartAt(isset($v['debut']) ? new \DateTime((string) $v['debut']) : null)
+                    ->setEndAt(isset($v['fin']) ? new \DateTime((string) $v['fin']) : null)
+                    ->setOrganisateurEditeur($this->reference($v['editeur'] ?? null, 'organisateur'))
+                    ->setOrganisateurDiffuseur($this->reference($v['diffuseur'] ?? null, 'organisateur'));
+                break;
+            case 'parcours':
+                \assert($e instanceof Parcours);
+                $e->setLibelle($this->texte($v, 'libelle', $id))->setOrdre(isset($v['ordre']) ? (int) $v['ordre'] : null);
+                foreach ($e->getExpositions()->toArray() as $exposition) {
+                    $e->removeExposition($exposition);
+                }
+                foreach ((array) ($v['expositions'] ?? []) as $ref) {
+                    $e->addExposition($this->reference($ref, 'exposition'));
+                }
+                $this->placements($e, (array) ($v['interactifs'] ?? []), $id);
+                break;
+            case 'medaille':
+                \assert($e instanceof Medaille);
+                $e->setLibelle($this->texte($v, 'libelle', $id))
+                    ->setDescription($v['description'] ?? null)
+                    ->setConditionObtention($v['condition'] ?? null)
+                    ->setIsUnique((bool) ($v['unique'] ?? true))
+                    ->setImage($this->adresseImage($v['image'] ?? null))
+                    ->setExposition($this->reference($v['exposition'] ?? null, 'exposition'))
+                    ->setInteractif($this->reference($v['interactif'] ?? null, 'interactif'));
+                break;
+        }
+    }
+
+    /** Placements des interactifs dans un parcours : remplacés à chaque chargement, configuration validée. */
+    private function placements(Parcours $parcours, array $placements, string $id): void
+    {
+        foreach ($parcours->getParcoursInteractifs()->toArray() as $placement) {
+            $parcours->removeParcoursInteractif($placement);
+        }
+        $this->em->flush();
+        foreach (array_values($placements) as $i => $p) {
+            $interactif = $this->reference($p['interactif'] ?? null, 'interactif') ?? throw new JeuInvalide("$id : interactif manquant dans un placement.");
+            $config = isset($p['config']) ? (array) $p['config'] : null;
+            $schema = json_decode((string) $interactif->getVariable(), true);
+            if (null !== $config && \is_array($schema) && ConfigSchema::isSchema($schema)) {
+                $erreurs = ConfigSchema::validate($schema, ConfigSchema::merge((array) ConfigSchema::defaults($schema), $config));
+                if ([] !== $erreurs) {
+                    throw new JeuInvalide("$id : configuration de « {$interactif->getLibelle()} » invalide — ".implode(' ; ', \array_slice($erreurs, 0, 3)));
+                }
+            }
+            $parcours->addInteractif($interactif, $config)->setOrdre((int) ($p['ordre'] ?? $i + 1));
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $v
+     * @param list<string>         $fichiersCrees
+     */
+    private function image(array $v, string $id, array &$fichiersCrees): Media
+    {
+        $relatif = $this->texte($v, 'fichier', $id);
+        $chemin = realpath($this->dossierJeu.'/'.$relatif);
+        if (false === $chemin || !str_starts_with($chemin, realpath($this->dossierJeu).'/') || !is_file($chemin)) {
+            throw new JeuInvalide("$id : fichier « $relatif » introuvable dans le jeu.");
+        }
+        try {
+            $media = $this->mediatheque->enregistrer(new UploadedFile($chemin, basename($chemin), null, null, true), ['titre' => $v['titre'] ?? null]);
+        } catch (MediaRefuse $e) {
+            throw new JeuInvalide("$id : ".$e->getMessage(), 0, $e);
+        }
+        array_push($fichiersCrees, ...array_filter([$media->getFichier(), $media->getMiniature()]));
+
+        return $media;
+    }
+
+    /** @param list<string> $fichiers */
+    private function nettoyerFichiers(array $fichiers): void
+    {
+        $dossier = $this->mediatheque->dossier();
+        foreach ($fichiers as $fichier) {
+            @unlink($dossier.'/'.$fichier);
+        }
+    }
+
+    /** `@type:cle` → entité du jeu (chargée plus tôt) ; null si vide. */
+    private function reference(mixed $ref, string $typeAttendu): ?object
+    {
+        if (null === $ref || '' === $ref) {
+            return null;
+        }
+        if (!\is_string($ref) || !preg_match('/^@([a-z]+):([a-z0-9-]+)$/', $ref, $m) || $m[1] !== $typeAttendu) {
+            throw new JeuInvalide(\sprintf('Référence « %s » invalide (attendu : @%s:cle).', \is_scalar($ref) ? $ref : 'tableau', $typeAttendu));
+        }
+
+        return $this->entites[$m[1].':'.$m[2]] ?? throw new JeuInvalide(\sprintf('Référence « %s » inconnue (élément absent ou déclaré plus loin).', $ref));
+    }
+
+    /** `@image:cle` → adresse de l'image ; une adresse ordinaire est gardée telle quelle. */
+    private function adresseImage(mixed $valeur): ?string
+    {
+        if (\is_string($valeur) && str_starts_with($valeur, '@')) {
+            $media = $this->reference($valeur, 'image');
+            \assert($media instanceof Media);
+
+            return $media->getAdresse();
+        }
+
+        return null === $valeur || '' === $valeur ? null : (string) $valeur;
+    }
+
+    /** @param array<string, mixed> $v */
+    private function manifeste(array $v): array
+    {
+        $relatif = $this->texte($v, 'manifeste', 'interactif');
+        $chemin = realpath($this->racine.'/'.$relatif);
+        if (false === $chemin || !str_starts_with($chemin, realpath($this->racine.'/public').'/') || !is_file($chemin)) {
+            throw new JeuInvalide("Manifeste « $relatif » introuvable (attendu sous public/).");
+        }
+        $manifeste = json_decode((string) file_get_contents($chemin), true);
+
+        return \is_array($manifeste) ? $manifeste : throw new JeuInvalide("Manifeste « $relatif » invalide.");
+    }
+
+    /** @param array<string, mixed> $v */
+    private function texte(array $v, string $champ, string $id): string
+    {
+        $valeur = $v[$champ] ?? null;
+        if (!\is_scalar($valeur) || '' === trim((string) $valeur)) {
+            throw new JeuInvalide("$id : champ « $champ » obligatoire.");
+        }
+
+        return trim((string) $valeur);
+    }
+}

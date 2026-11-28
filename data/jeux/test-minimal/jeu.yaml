@@ -1,0 +1,69 @@
+# Jeu de données minimal pour les tests automatiques (#84) : une exposition, un parcours avec le quiz, deux
+# médailles. Format décrit dans data/jeux/README.md.
+titre: Jeu minimal de test
+description: Une exposition, un parcours avec le quiz configuré et deux médailles.
+environnements: [test, dev]
+
+image:
+  medaille:
+    fichier: images/medaille-test.svg
+    titre: Médaille de test
+    texteAlternatif: Étoile sur une médaille dorée
+    licence: Création Navinum
+
+typologie:
+  joueur:
+    libelle: Joueur
+
+organisateur:
+  musee:
+    libelle: Musée de test (jeu minimal)
+
+interactif:
+  quiz:
+    manifeste: public/quiz/navinum.json
+
+exposition:
+  principale:
+    libelle: Exposition de test
+    synopsis: Une exposition pour les tests.
+    logo: '@image:medaille'
+    debut: '2026-01-01'
+    fin: '2026-12-31'
+    editeur: '@organisateur:musee'
+    diffuseur: '@organisateur:musee'
+
+parcours:
+  decouverte:
+    libelle: Parcours découverte (test)
+    ordre: 1
+    expositions: ['@exposition:principale']
+    interactifs:
+      - interactif: '@interactif:quiz'
+        ordre: 1
+        config:
+          nbQuestions: 2
+          themes:
+            - id: test
+              libelle: Thème de test
+              questions:
+                - question: Combien font 2 + 2 ?
+                  reponses: ['3', '4', '5', '22']
+                  correcte: 1
+                - question: Quelle est la couleur du ciel par beau temps ?
+                  reponses: [Vert, Rouge, Bleu, Jaune]
+                  correcte: 2
+
+medaille:
+  curieux:
+    libelle: Curieux (test)
+    description: A découvert l'exposition de test.
+    condition: Ouvrir l'exposition.
+    unique: true
+    image: '@image:medaille'
+    exposition: '@exposition:principale'
+  fidele:
+    libelle: Fidèle (test)
+    description: Revient souvent.
+    unique: false
+    interactif: '@interactif:quiz'

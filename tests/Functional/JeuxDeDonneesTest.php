@@ -1,0 +1,222 @@
+<?php
+
+namespace App\Tests\Functional;
+
+use App\Entity\Exposition;
+use App\Entity\Interactif;
+use App\Entity\JeuDonneesElement;
+use App\Entity\Medaille;
+use App\Entity\Media;
+use App\Entity\Parcours;
+use App\JeuxDeDonnees\JeuInvalide;
+use App\JeuxDeDonnees\JeuxDeDonnees;
+use App\Tests\Traits\DatabaseTestTrait;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Console\Tester\CommandTester;
+
+/** Jeux de données (#84) : chargement, rechargement, retrait, simulation, conflits, environnements. */
+class JeuxDeDonneesTest extends KernelTestCase
+{
+    use DatabaseTestTrait;
+
+    private EntityManagerInterface $em;
+    private JeuxDeDonnees $jeux;
+    private ?string $jeuTemporaire = null;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        $this->em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->jeux = static::getContainer()->get(JeuxDeDonnees::class);
+        $this->jeux->retirer('test-minimal'); // reste d'un test interrompu
+    }
+
+    protected function tearDown(): void
+    {
+        $this->jeux->retirer('test-minimal');
+        if (null !== $this->jeuTemporaire) {
+            $this->jeux->retirer(basename($this->jeuTemporaire));
+            array_map('unlink', glob($this->jeuTemporaire.'/*') ?: []);
+            @rmdir($this->jeuTemporaire);
+        }
+        parent::tearDown();
+    }
+
+    private function compter(string $classe, array $criteres = []): int
+    {
+        return $this->em->getRepository($classe)->count($criteres);
+    }
+
+    private function dossierMedias(): string
+    {
+        return (string) static::getContainer()->getParameter('app.medias_dir');
+    }
+
+    public function testChargerRechargerRetirer(): void
+    {
+        $rapport = $this->chargerJeu();
+        $this->assertContains('exposition:principale', $rapport['crees']);
+        $this->assertContains('medaille:curieux', $rapport['crees']);
+
+        $exposition = $this->em->getRepository(Exposition::class)->findOneBy(['libelle' => 'Exposition de test']);
+        $this->assertNotNull($exposition);
+        $this->assertSame('Musée de test (jeu minimal)', $exposition->getOrganisateurEditeur()->getLibelle());
+        $this->assertStringStartsWith('/medias/', $exposition->getLogo(), 'image chargée dans la médiathèque');
+        $media = $this->em->getRepository(Media::class)->findOneBy(['titre' => 'Médaille de test']);
+        $this->assertSame('Étoile sur une médaille dorée', $media->getTexteAlternatif());
+        $this->assertFileExists($this->dossierMedias().'/'.$media->getFichier());
+
+        $parcours = $this->em->getRepository(Parcours::class)->findOneBy(['libelle' => 'Parcours découverte (test)']);
+        $this->assertCount(1, $parcours->getParcoursInteractifs());
+        $placement = $parcours->getParcoursInteractifs()->first();
+        $this->assertSame('Thème de test', $placement->getEffectiveConfig()['themes'][0]['libelle']);
+        $this->assertSame(2, $placement->getEffectiveConfig()['nbQuestions']);
+        $medaille = $this->em->getRepository(Medaille::class)->findOneBy(['libelle' => 'Curieux (test)']);
+        $this->assertSame($exposition->getId()->toRfc4122(), $medaille->getExposition()->getId()->toRfc4122());
+
+        // Rechargement : rien de nouveau, tout est mis à jour
+        $avant = [$this->compter(Exposition::class), $this->compter(Medaille::class), $this->compter(Media::class), $this->compter(Parcours::class)];
+        $rapport = $this->chargerJeu();
+        $this->assertSame([], $rapport['crees']);
+        $this->assertContains('exposition:principale', $rapport['misAJour']);
+        $this->assertSame($avant, [$this->compter(Exposition::class), $this->compter(Medaille::class), $this->compter(Media::class), $this->compter(Parcours::class)]);
+
+        // Retrait : tout ce que le jeu a créé disparaît, images comprises ; l'interactif partagé reste
+        $fichier = $this->dossierMedias().'/'.$media->getFichier();
+        $retires = $this->retirerJeu();
+        $this->assertContains('exposition:principale', $retires);
+        $this->assertSame(0, $this->compter(Exposition::class, ['libelle' => 'Exposition de test']));
+        $this->assertSame(0, $this->compter(Medaille::class, ['libelle' => 'Curieux (test)']));
+        $this->assertSame(0, $this->compter(JeuDonneesElement::class, ['jeu' => 'test-minimal']));
+        $this->assertFileDoesNotExist($fichier);
+        $this->assertSame([], $this->retirerJeu(), 'retirer deux fois : rien à faire');
+    }
+
+    public function testInteractifEtTypologieDejaPresentsNonModifiesNiRetires(): void
+    {
+        // Le quiz et la typologie existent déjà, hors du jeu
+        if (null === $this->em->getRepository(Interactif::class)->findOneBy(['libelle' => 'Quiz multi-joueurs'])) {
+            static::getContainer()->get(\App\Service\ManifestImporter::class)->import((string) file_get_contents(static::getContainer()->getParameter('kernel.project_dir').'/public/quiz/navinum.json'));
+        }
+        if (null === $this->em->getRepository(\App\Entity\Typologie::class)->findOneBy(['libelle' => 'Joueur'])) {
+            $this->em->persist((new \App\Entity\Typologie())->setLibelle('Joueur'));
+            $this->em->flush();
+        }
+        $rapport = $this->chargerJeu();
+        $this->assertContains('interactif:quiz', $rapport['partages']);
+        $this->assertContains('typologie:joueur', $rapport['partages'], 'typologie existante : utilisée sans être reprise');
+        $quiz = $this->em->getRepository(Interactif::class)->findOneBy(['libelle' => 'Quiz multi-joueurs']);
+        $this->assertNotNull($quiz);
+
+        // Un quiz déjà présent avant le jeu n'est jamais retiré
+        $this->retirerJeu();
+        $this->em->clear();
+        $this->assertNotNull($this->em->getRepository(Interactif::class)->findOneBy(['libelle' => 'Quiz multi-joueurs']));
+    }
+
+    public function testSimulationNEcritRien(): void
+    {
+        $fichiers = \count(glob($this->dossierMedias().'/*/*/*') ?: []);
+        $expositions = $this->compter(Exposition::class);
+
+        $rapport = $this->jeux->charger('test-minimal', simuler: true);
+        $this->assertContains('exposition:principale', $rapport['crees']);
+        $this->assertSame($expositions, $this->compter(Exposition::class));
+        $this->assertSame(0, $this->compter(JeuDonneesElement::class, ['jeu' => 'test-minimal']));
+        $this->assertSame($fichiers, \count(glob($this->dossierMedias().'/*/*/*') ?: []), 'aucun fichier laissé');
+    }
+
+    public function testConflitAvecUneDonneeExistanteRefuseSansRienModifier(): void
+    {
+        $existante = (new Medaille())->setLibelle('Curieux (test)')->setDescription('Médaille d\'un vrai musée');
+        $this->em->persist($existante);
+        $this->em->flush();
+        $expositions = $this->compter(Exposition::class);
+
+        try {
+            $this->chargerJeu();
+            $this->fail('conflit attendu');
+        } catch (JeuInvalide $e) {
+            $this->assertStringContainsString('medaille:curieux', $e->getMessage());
+            $this->assertStringContainsString('existe déjà hors de ce jeu', $e->getMessage());
+        }
+        $this->assertSame($expositions, $this->compter(Exposition::class), 'transaction annulée');
+        $this->assertSame(0, $this->compter(JeuDonneesElement::class, ['jeu' => 'test-minimal']));
+        $this->assertSame('Médaille d\'un vrai musée', $this->em->getRepository(Medaille::class)->findOneBy(['libelle' => 'Curieux (test)'])->getDescription());
+
+        $this->em->remove($this->em->getRepository(Medaille::class)->findOneBy(['libelle' => 'Curieux (test)']));
+        $this->em->flush();
+    }
+
+    public function testJeuInvalideOuInterditDansCetEnvironnement(): void
+    {
+        $this->jeuTemporaire = static::getContainer()->getParameter('kernel.project_dir').'/data/jeux/tmp-'.bin2hex(random_bytes(3));
+        mkdir($this->jeuTemporaire);
+        file_put_contents($this->jeuTemporaire.'/jeu.yaml', <<<'YAML'
+            titre: Jeu invalide
+            environnements: [test]
+            interactif:
+              quiz: { manifeste: public/quiz/navinum.json }
+            parcours:
+              mauvais:
+                libelle: Parcours mal configuré
+                interactifs:
+                  - { interactif: '@interactif:quiz', config: { nbQuestions: trois } }
+            YAML);
+        try {
+            $this->jeux->charger(basename($this->jeuTemporaire));
+            $this->fail('configuration invalide attendue');
+        } catch (JeuInvalide $e) {
+            $this->assertStringContainsString('configuration de « Quiz multi-joueurs » invalide', $e->getMessage());
+        }
+        $this->assertSame(0, $this->compter(Parcours::class, ['libelle' => 'Parcours mal configuré']));
+
+        file_put_contents($this->jeuTemporaire.'/jeu.yaml', "environnements: [prod]\n");
+        $this->expectExceptionMessage('n\'est pas prévu pour l\'environnement « test »');
+        $this->jeux->charger(basename($this->jeuTemporaire));
+    }
+
+    public function testLeJeuDeDemonstrationNeSeChargePasDansLesTests(): void
+    {
+        $this->expectExceptionMessage('« demo-musee » n\'est pas prévu pour l\'environnement « test » (dev, prod)');
+        $this->jeux->charger('demo-musee');
+    }
+
+    public function testReferenceInconnueEtNomInvalide(): void
+    {
+        $this->jeuTemporaire = static::getContainer()->getParameter('kernel.project_dir').'/data/jeux/tmp-'.bin2hex(random_bytes(3));
+        mkdir($this->jeuTemporaire);
+        file_put_contents($this->jeuTemporaire.'/jeu.yaml', "exposition:\n  a: { libelle: A, editeur: '@organisateur:absent' }\n");
+        try {
+            $this->jeux->charger(basename($this->jeuTemporaire));
+            $this->fail('référence inconnue attendue');
+        } catch (JeuInvalide $e) {
+            $this->assertStringContainsString('@organisateur:absent', $e->getMessage());
+        }
+
+        $this->expectException(JeuInvalide::class);
+        $this->jeux->charger('../etc');
+    }
+
+    public function testCommande(): void
+    {
+        $commande = (new Application(static::$kernel))->find('app:jeu');
+        $testeur = new CommandTester($commande);
+
+        $testeur->execute(['action' => 'charger', 'nom' => 'test-minimal', '--dry-run' => true]);
+        $this->assertSame(0, $testeur->getStatusCode());
+        $this->assertStringContainsString('Simulation', $testeur->getDisplay());
+
+        $testeur->execute(['action' => 'charger', 'nom' => 'test-minimal']);
+        $testeur->execute([]);
+        $this->assertMatchesRegularExpression('/test-minimal\s+Jeu minimal de test\s+test, dev\s+oui/', $testeur->getDisplay());
+
+        $testeur->execute(['action' => 'retirer', 'nom' => 'test-minimal']);
+        $this->assertStringContainsString('retiré', $testeur->getDisplay());
+
+        $testeur->execute(['action' => 'charger', 'nom' => 'inexistant']);
+        $this->assertSame(1, $testeur->getStatusCode());
+    }
+}
