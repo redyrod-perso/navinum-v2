@@ -73,7 +73,7 @@ class WebhookTest extends WebTestCase
     public function testEnvoiSigneEtJournalise(): void
     {
         $this->webhook(['visiteur.inscrit']);
-        $this->client->jsonRequest('POST', '/api/visiteur/inscription', ['email' => 'wh.'.bin2hex(random_bytes(3)).'@exemple.test', 'motDePasse' => 'secret-123', 'newsletter' => true]);
+        $this->client->jsonRequest('POST', '/api/visiteur/inscription', ['conditionsAcceptees' => true, 'email' => 'wh.'.bin2hex(random_bytes(3)).'@exemple.test', 'motDePasse' => 'secret-123', 'newsletter' => true]);
         $this->assertSame(['visiteur.inscrit'], $this->enFile(), 'inscription → événement');
 
         $recu = [];

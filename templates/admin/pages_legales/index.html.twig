@@ -1,0 +1,14 @@
+{% extends 'admin/layout.html.twig' %}
+{% block title %}Pages légales{% endblock %}
+{% block body %}
+<h1 class="h3 mb-3">Pages légales</h1>
+<p class="text-secondary">Textes affichés sur le portail visiteur. La création d'un compte demande d'accepter les conditions d'utilisation.</p>
+<div class="list-group">
+    {% for page in pages %}
+    <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" href="{{ path('admin_pages_legales_modifier', { code: page.code }) }}">
+        <span>{{ page.titre }}</span>
+        <span class="small {{ page.contenu ? 'text-success' : 'text-danger' }}">{{ page.contenu ? 'Rédigée' : 'À rédiger' }}</span>
+    </a>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -6,8 +6,10 @@ use App\Entity\Visiteur;
 use App\Portail\Retour;
 use App\Service\CompteRefuse;
 use App\Service\CompteVisiteur;
+use App\Service\DonneesPersonnelles;
 use App\Service\EmailsCompte;
 use App\Service\LienCompte;
+use App\Service\ProfilVisiteur;
 use App\Service\VisiteurToken;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -27,9 +29,11 @@ use Symfony\Component\Routing\Attribute\Route;
  * - POST /api/visiteur/renouveler  (Bearer)            → jeton prolongé de 30 min (12 h au plus)
  * - GET  /api/visiteur/moi         (Bearer)            → profil
  * - POST /api/visiteur/deconnexion (Bearer)            → révoque cet appareil
- * - POST /api/visiteur/inscription {email, motDePasse, pseudo?, newsletter?} (Bearer d'un invité facultatif : il
+ * - POST /api/visiteur/inscription {email, motDePasse, conditionsAcceptees: true, pseudo?, newsletter?} (Bearer d'un invité facultatif : il
  *                                  devient un compte, mêmes XP et médailles) → profil + jeton (+ appareil)
  * - POST /api/visiteur/connexion   {email, motDePasse}  → profil + jeton + appareil
+ * - GET|PATCH /api/visiteur/moi/profil (Bearer)       → profil privé du visiteur (#91), modification partielle
+ * - GET /api/visiteur/moi/export, DELETE /api/visiteur/moi {confirmation: "SUPPRIMER"} (Bearer) → RGPD (#92)
  *
  * E-mails de compte (#71, envoyés en arrière-plan ; liens vers les pages /compte/… de Navinum) :
  * - inscription, puis connexion d'un compte non vérifié : lien de vérification de l'adresse
@@ -55,6 +59,8 @@ final class VisiteurController extends AbstractController
         #[Autowire(service: 'limiter.inscription_visiteur')] private readonly RateLimiterFactory $inscriptionLimiter,
         private readonly EmailsCompte $emails,
         private readonly LienCompte $liens,
+        private readonly ProfilVisiteur $profils,
+        private readonly DonneesPersonnelles $donnees,
         #[Autowire(service: 'limiter.mot_de_passe_oublie_ip')] private readonly RateLimiterFactory $oublieIpLimiter,
         #[Autowire(service: 'limiter.mot_de_passe_oublie_email')] private readonly RateLimiterFactory $oublieEmailLimiter,
     ) {
@@ -79,6 +85,7 @@ final class VisiteurController extends AbstractController
                 isset($data['pseudo']) ? (string) $data['pseudo'] : null,
                 true === ($data['newsletter'] ?? false),
                 $invite,
+                true === ($data['conditionsAcceptees'] ?? false),
             );
         } catch (CompteRefuse $e) {
             return new JsonResponse(['error' => $e->getMessage(), 'code' => $e->codeMetier], 'EMAIL_DEJA_UTILISE' === $e->codeMetier ? 409 : 400);
@@ -123,6 +130,66 @@ final class VisiteurController extends AbstractController
         $this->em->flush();
 
         return $this->json(['visiteur' => self::profile($visiteur), ...$reponse, 'appareil' => $secret]);
+    }
+
+    /** Profil du visiteur connecté (#91) : lu par lui seul (« Mon profil »). */
+    #[Route('/moi/profil', name: 'profil', methods: ['GET'])]
+    public function profil(Request $request): JsonResponse
+    {
+        $visiteur = $this->tokens->fromRequest($request);
+
+        return null === $visiteur ? self::nonIdentifie('Connectez-vous pour voir votre profil.') : $this->json($this->profils->lire($visiteur));
+    }
+
+    /** Modification du profil (#91) : seuls les champs envoyés changent. */
+    #[Route('/moi/profil', name: 'profil_modifier', methods: ['PATCH'])]
+    public function modifierProfil(Request $request): JsonResponse
+    {
+        $visiteur = $this->tokens->fromRequest($request);
+        if (null === $visiteur) {
+            return self::nonIdentifie('Connectez-vous pour modifier votre profil.');
+        }
+        $data = json_decode($request->getContent(), true);
+        if (!\is_array($data)) {
+            return new JsonResponse(['error' => 'Corps JSON attendu.', 'code' => 'VALIDATION'], 400);
+        }
+        try {
+            return $this->json($this->profils->modifier($visiteur, $data));
+        } catch (CompteRefuse $e) {
+            return new JsonResponse(['error' => $e->getMessage(), 'code' => $e->codeMetier], 400);
+        }
+    }
+
+    /** Export de toutes ses données (RGPD, #92), en fichier JSON. */
+    #[Route('/moi/export', name: 'export', methods: ['GET'])]
+    public function exporter(Request $request): Response
+    {
+        $visiteur = $this->tokens->fromRequest($request);
+        if (null === $visiteur) {
+            return self::nonIdentifie('Connectez-vous pour télécharger vos données.');
+        }
+        $reponse = new JsonResponse($this->donnees->exporter($visiteur), 200, [], false);
+        $reponse->setEncodingOptions(\JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
+        $reponse->headers->set('Content-Disposition', 'attachment; filename="mes-donnees-navinum.json"');
+
+        return $reponse;
+    }
+
+    /** Suppression de son compte (RGPD, #92) : `{confirmation: "SUPPRIMER"}`, définitive (anonymisation). */
+    #[Route('/moi', name: 'supprimer', methods: ['DELETE'])]
+    public function supprimer(Request $request): Response
+    {
+        $visiteur = $this->tokens->fromRequest($request);
+        if (null === $visiteur) {
+            return self::nonIdentifie('Connectez-vous pour supprimer votre compte.');
+        }
+        $data = json_decode($request->getContent(), true);
+        if (!\is_array($data) || 'SUPPRIMER' !== ($data['confirmation'] ?? null)) {
+            return new JsonResponse(['error' => 'Confirmation manquante : tapez SUPPRIMER.', 'code' => 'VALIDATION'], 400);
+        }
+        $this->donnees->supprimer($visiteur);
+
+        return new Response(null, 204);
     }
 
     #[Route('/email/renvoyer', name: 'email_renvoyer', methods: ['POST'])]

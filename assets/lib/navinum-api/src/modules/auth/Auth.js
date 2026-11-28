@@ -202,13 +202,14 @@ export class Auth {
      * @param {string} options.email - Adresse e-mail (jamais visible dans le profil public)
      * @param {string} options.motDePasse - 8 caractères au moins
      * @param {string} [options.pseudo] - Pseudo affiché (par défaut : celui de l'invité)
-     * @param {boolean} [options.newsletter=false] - Consentement explicite à la newsletter
+     * @param {boolean} options.conditions - Conditions d'utilisation acceptées (obligatoire, case non cochée par défaut)
+     * @param {boolean} [options.newsletter=false] - Consentement explicite à la newsletter (plutôt dans « Mon profil »)
      * @param {boolean} [options.memoriser=true]
      * @returns {Promise<Joueur>}
      * @throws {NavinumAPIError} `VALIDATION`, `EMAIL_DEJA_UTILISE`, `TROP_DE_TENTATIVES`
      *
      * @example
-     * const joueur = await api.auth.creerCompte({ email, motDePasse, newsletter: caseCochee });
+     * const joueur = await api.auth.creerCompte({ email, motDePasse, pseudo, conditions: caseConditions.checked });
      */
     async creerCompte(options = {}) {
         const joueur = { ...(await this.modeCompte.creerCompte(options, this.joueurCourant)), mode: 'compte' };
@@ -325,6 +326,69 @@ export class Auth {
             window.location.assign(this.urlConnexion(retour));
         }
         return new Promise(() => {});
+    }
+
+    /**
+     * Profil du joueur connecté (« Mon profil », #91), ou null sans joueur.
+     * @returns {Promise<ProfilVisiteur|null>}
+     */
+    async profil() {
+        const joueur = await this.reprendre();
+        return joueur ? this.api.visiteurs.profil(joueur.token) : null;
+    }
+
+    /**
+     * Modifie le profil du joueur connecté (seuls les champs fournis) ; le pseudo affiché est mis à jour.
+     *
+     * @param {{pseudo?: string, avatar?: ?string, prenom?: string, nom?: string, dateNaissance?: string,
+     *          codePostal?: string, ville?: string, newsletter?: boolean}} donnees
+     * @returns {Promise<ProfilVisiteur>}
+     * @throws {NavinumAPIError} `VALIDATION`, `NON_IDENTIFIE`
+     *
+     * @example
+     * await api.auth.modifierProfil({ avatar: 'etoile', newsletter: caseNewsletter.checked });
+     */
+    async modifierProfil(donnees) {
+        const joueur = await this.reprendre();
+        if (!joueur) throw erreurs.creer('NON_IDENTIFIE', 'Connectez-vous pour modifier votre profil.');
+        const profil = await this.api.visiteurs.modifierProfil(joueur.token, donnees);
+        if (profil.pseudo !== joueur.pseudo || profil.avatar !== joueur.avatar) {
+            const misAJour = { ...joueur, pseudo: profil.pseudo, avatar: profil.avatar };
+            if (this.memoriser !== false) this.stockage.ecrire(misAJour);
+            this.joueurCourant = misAJour;
+            this.notifier(misAJour);
+        }
+        return profil;
+    }
+
+    /**
+     * Données du joueur connecté (RGPD, #92), pour les télécharger.
+     * @returns {Promise<Object>}
+     * @throws {NavinumAPIError} `NON_IDENTIFIE`
+     *
+     * @example
+     * const donnees = await api.auth.exporterDonnees();
+     * const lien = URL.createObjectURL(new Blob([JSON.stringify(donnees, null, 2)], { type: 'application/json' }));
+     */
+    async exporterDonnees() {
+        const joueur = await this.reprendre();
+        if (!joueur) throw erreurs.creer('NON_IDENTIFIE', 'Connectez-vous pour télécharger vos données.');
+        return this.api.visiteurs.exporter(joueur.token);
+    }
+
+    /**
+     * Supprime définitivement le compte du joueur connecté (données personnelles effacées), puis l'oublie sur
+     * l'appareil. À n'appeler qu'après une confirmation explicite du visiteur.
+     * @returns {Promise<void>}
+     * @throws {NavinumAPIError} `NON_IDENTIFIE`
+     */
+    async supprimerCompte() {
+        const joueur = await this.reprendre();
+        if (!joueur) throw erreurs.creer('NON_IDENTIFIE', 'Connectez-vous pour supprimer votre compte.');
+        await this.api.visiteurs.supprimer(joueur.token);
+        this.stockage.effacer();
+        this.joueurCourant = null;
+        this.notifier(null);
     }
 
     /**

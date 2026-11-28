@@ -22,6 +22,7 @@
                 <summary class="portail-avatar" data-portail--joueur-target="avatar" aria-label="Mon compte"></summary>
                 <div class="portail-menu-contenu nv-carte">
                     <p class="nv-petit nv-doux" data-portail--joueur-target="menuNom"></p>
+                    <a class="nv-bouton nv-bouton--large" href="{{ path('portail_profil') }}">Mon profil</a>
                     <button type="button" class="nv-bouton nv-bouton--large" data-action="portail--joueur#deconnecter">Se déconnecter</button>
                 </div>
             </details>
@@ -29,6 +30,9 @@
         </div>
     </header>
     <main>{% block contenu %}{% endblock %}</main>
+    <footer class="portail-pied">
+        <a href="{{ path('portail_conditions') }}">Conditions d'utilisation</a> · <a href="{{ path('portail_confidentialite') }}">Confidentialité</a>
+    </footer>
     {# Étapes connues de la page (titre, exposition…), pour « Reprendre » et la fiche d'une étape #}
     <script type="application/json" id="portail-etapes">{{ index|json_encode|raw }}</script>
 </body>

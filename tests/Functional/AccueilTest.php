@@ -69,7 +69,7 @@ class AccueilTest extends WebTestCase
         $this->assertSelectorExists('[data-controller="portail--connexion"]');
         $this->assertSelectorExists('input[name="pseudo"]');
         $this->assertSelectorExists('input[name="email"][type="email"]');
-        $this->assertSelectorExists('button[value="creer"]');
+        $this->assertSelectorExists('form[data-action="portail--connexion#creer"]');
 
         // Le lien « Se connecter » de l'en-tête ramène à la page où l'on était
         $crawler = $this->client->request('GET', '/');
@@ -90,6 +90,23 @@ class AccueilTest extends WebTestCase
         $this->assertSelectorTextContains('main', 'Si un compte existe pour lea@exemple.test');
         $this->assertSame('/connexion', $crawler->selectLink('Retour à la connexion')->attr('href'), 'adresse extérieure ignorée');
         $this->assertSelectorExists('button[data-portail--oublie-target="renvoyer"][disabled]');
+    }
+
+    public function testProfilEtConditions(): void
+    {
+        $crawler = $this->client->request('GET', '/profil');
+        $this->assertResponseIsSuccessful();
+        $this->assertCount(8, $crawler->filter('input[name="avatar"]'), 'galerie d\'avatars');
+        foreach (['pseudo', 'prenom', 'nom', 'dateNaissance', 'codePostal', 'ville', 'newsletter'] as $champ) {
+            $this->assertCount(1, $crawler->filter("[name=\"$champ\"]"), $champ);
+        }
+        $this->assertCount(0, $crawler->filter('[name="genre"], [name="mobile"], [name="adresse"]'), 'champs écartés');
+
+        $crawler = $this->client->request('GET', '/connexion');
+        $this->assertSelectorExists('.portail-creation input[name="conditions"][required]');
+        $this->assertSame('/conditions', $crawler->filter('.portail-creation a')->attr('href'));
+        $this->client->request('GET', '/conditions');
+        $this->assertResponseIsSuccessful();
     }
 
     public function testExpositionInconnue(): void
