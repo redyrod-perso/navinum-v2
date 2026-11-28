@@ -53,6 +53,30 @@ final class ConfigSchema
     /**
      * Fusion récursive : les objets sont fusionnés clé par clé, les listes et scalaires sont remplacés.
      */
+    /**
+     * Ce qui, dans `$valeur`, diffère de `$base` (inverse de `merge` : `merge($base, difference($base, $valeur))`
+     * redonne `$valeur` pour les clés présentes). Objets comparés clé par clé, listes en entier. Sert à n'enregistrer
+     * que les réglages modifiés (#97) : un changement du niveau du dessous (défauts, interactif) s'applique ensuite
+     * aux clés non modifiées.
+     */
+    public static function difference(array $base, array $valeur): array
+    {
+        $ecarts = [];
+        foreach ($valeur as $cle => $v) {
+            if (!\array_key_exists($cle, $base)) {
+                $ecarts[$cle] = $v;
+            } elseif (\is_array($v) && !array_is_list($v) && [] !== $v && \is_array($base[$cle]) && !array_is_list($base[$cle])) {
+                if ([] !== ($sous = self::difference($base[$cle], $v))) {
+                    $ecarts[$cle] = $sous;
+                }
+            } elseif ($v !== $base[$cle]) {
+                $ecarts[$cle] = $v;
+            }
+        }
+
+        return $ecarts;
+    }
+
     public static function merge(array $base, array $override): array
     {
         foreach ($override as $key => $value) {

@@ -1071,3 +1071,37 @@ test('auth.reprendre : sans joueur sur l’appareil, le joueur du lancement est 
     assert.equal(await anonyme.auth.reprendre(), null);
     assert.equal(fetch.calls.some((c) => c.path.endsWith('/joueur')), false);
 });
+
+// --- #97 : configuration de l'interactif (lancé ou autonome) -----------------------------------------
+
+test('configuration.charger : lancement, sinon configuration de Navinum, sinon défauts du manifeste', async () => {
+    const manifeste = { id: 'q1', configSchema: { type: 'object', properties: { duree: { default: 20 }, theme: { default: 'art' } } } };
+    const routes = {
+        'GET /interactifs/q1/navinum.json': { status: 200, body: manifeste },
+        'GET /api/interactifs/q1/configuration': { status: 200, body: { interactif: { id: 'q1' }, config: { duree: 30, theme: 'art' } } },
+        'GET /api/launch/abc': { status: 200, body: { interactif: { id: 'q1' }, config: { duree: 45, theme: 'mer' }, visiteur: null } },
+    };
+    const url = 'http://navinum.test/interactifs/q1/navinum.json';
+
+    const lance = makeApi(routes);
+    const parLancement = await lance.configuration.charger({ manifeste: url, jeton: 'abc' });
+    assert.equal(parLancement.source, 'lancement');
+    assert.deepEqual(parLancement.config, { duree: 45, theme: 'mer' });
+    assert.equal(parLancement.ctx.token, 'abc');
+    assert.deepEqual(parLancement.defaults, { duree: 20, theme: 'art' });
+
+    const autonome = makeApi(routes);
+    const parNavinum = await autonome.configuration.charger({ manifeste: url, jeton: null });
+    assert.equal(parNavinum.source, 'navinum');
+    assert.deepEqual(parNavinum.config, { duree: 30, theme: 'art' });
+    assert.equal(parNavinum.ctx, null);
+
+    // Navinum injoignable (ou interactif inconnu) : valeurs du manifeste
+    const horsLigne = makeApi({ 'GET /interactifs/q1/navinum.json': routes['GET /interactifs/q1/navinum.json'] });
+    const parManifeste = await horsLigne.configuration.charger({ manifeste: url, jeton: null });
+    assert.equal(parManifeste.source, 'manifeste');
+    assert.deepEqual(parManifeste.config, { duree: 20, theme: 'art' });
+
+    // Ni manifeste ni lancement : erreur
+    await assert.rejects(makeApi({}).configuration.charger({ manifeste: url, jeton: null }));
+});

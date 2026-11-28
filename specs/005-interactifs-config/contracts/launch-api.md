@@ -30,7 +30,7 @@ Navinum ouvre `<url>?nv=<jeton>` (jeton : 48 caractères hexadécimaux, valable 
   "interactif": { "id": "uuid", "libelle": "Quiz", "version": "1.0.0" },
   "parcours":   { "id": "uuid", "libelle": "…" } | null,
   "exposition": { "id": "uuid", "libelle": "…" } | null,
-  "config":     { "…": "config effective = défauts du schéma ⊕ config du parcours" },
+  "config":     { "…": "config effective = défauts du schéma ⊕ configuration de l'interactif (admin, #97) ⊕ config du parcours" },
   "visiteur":   { "id": "uuid", "pseudo": "Alice", "anonyme": false } | null,
   "expiresAt":  "2026-11-22T06:00:00+00:00",
   "mercure":    { "hub": "https://…/.well-known/mercure", "topics": { "config": "/navinum/parcours-interactif/{uuid}/config" } } | null
@@ -61,7 +61,7 @@ Corps : `{ "type": "quiz.completed", "payload": { "score": 8 } }` →
 
 | Topic | Contenu | Abonnés |
 |---|---|---|
-| `/navinum/parcours-interactif/{id}/config` | `{ "config": { … } }` à chaque enregistrement | l'interactif lancé (`ctx.onConfigChange`) |
+| `/navinum/parcours-interactif/{id}/config` | `{ "config": { … } }` à chaque enregistrement (parcours, ou configuration de l'interactif) | l'interactif lancé (`ctx.onConfigChange`) |
 | `/navinum/sessions/{id}` | `{ "type": "session", "session": { … } }` à chaque changement (lobby, démarrage, scores) | joueurs du quiz multijoueur |
 | `/navinum/parcours/{id}/events` | `{ interactif, placement, type, score, session, at }` (sans identité visiteur) | page du parcours dans l'admin |
 
@@ -69,7 +69,6 @@ Corps : `{ "type": "quiz.completed", "payload": { "score": 8 } }` →
 
 ```js
 const api = new NavinumAPI();
-const ctx = await api.launch();           // lit ?nv= ; null si lancé hors Navinum
-const config = ctx ? ctx.config : defaultsFromManifest;
+const { config, ctx } = await api.configuration.charger(); // lancé : ctx.config ; autonome : GET /api/interactifs/{id}/configuration (#97)
 await ctx?.track('quiz.completed', { score: 8 });
 ```

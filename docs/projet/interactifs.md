@@ -69,7 +69,8 @@ PHP n'est bloqué pendant une partie. Les fichiers `public/interactifs/*`, `publ
 `Cache-Control: no-cache` pour que les navigateurs prennent la nouvelle version après un déploiement.
 
 **Configuration (thèmes, questions, temps, joueurs) :** déclarée dans le `navinum.json` du dossier du quiz (`configSchema`,
-valeurs `default`) et modifiable par parcours dans l'admin (Parcours → Interactifs → Configurer). Plus de fichiers `.txt`.
+valeurs `default`), modifiable pour l'interactif (Admin › Interactifs › Configuration) et par parcours (Parcours →
+Interactifs → Configurer). Plus de fichiers `.txt`.
 
 ### Interactifs configurables (spec `specs/005-interactifs-config`)
 
@@ -77,7 +78,13 @@ valeurs `default`) et modifiable par parcours dans l'admin (Parcours → Interac
 
 - `Interactif.variable` = **JSON Schema** (les `default` = config initiale). Outils : `App\Service\ConfigSchema`
   (defaults, merge, validate).
-- `Exposition → Parcours → ParcoursInteractif (ordre, config JSON) → Interactif`. Config effective = défauts ⊕ config du parcours.
+- `Exposition → Parcours → ParcoursInteractif (ordre, config JSON) → Interactif`. Config effective (#97) =
+  défauts du schéma ⊕ **configuration de l'interactif** (`Interactif.configuration`, Admin › Interactifs ›
+  Configuration ; jamais écrasée par un import) ⊕ config du parcours. Les deux niveaux réglés dans l'admin
+  n'enregistrent que leurs **écarts** (`ConfigSchema::difference`) : un changement du niveau du dessous s'applique aux
+  réglages non modifiés.
+- Mode autonome (sans `?nv=`) : `GET /api/interactifs/{id}/configuration` (public, comme le contexte de lancement) ;
+  côté JS `api.configuration.charger()` choisit la source (lancement, Navinum, à défaut le manifeste).
 - Admin : formulaire **généré** depuis le schéma (json-editor), validé aussi côté serveur.
 - Lancement : `<url>?nv=<jeton>` (`LaunchToken`, 12 h) → `GET /api/launch/{jeton}` (contexte + config),
   `POST /api/launch/{jeton}/events` (→ `LogVisite`, base de la gamification). Côté JS : `await api.launch()`.

@@ -26,6 +26,7 @@ import { Gamification } from './modules/gamification/Gamification.js';
 import { Multijoueur, Partie } from './modules/multijoueur/Partie.js';
 import { Theme } from './modules/theme/Theme.js';
 import { Portail } from './modules/portail/Portail.js';
+import { Configuration } from './modules/configuration/Configuration.js';
 import { creerHooks } from './react/hooks.js';
 
 /**
@@ -88,6 +89,8 @@ export class NavinumAPI {
 
         /** Portail visiteur (voir {@link Portail}) : catalogue, lancement, progression. */
         this.portail = new Portail(this);
+        /** Configuration de l'interactif, lancé ou autonome (voir {@link Configuration}) : `await api.configuration.charger()`. */
+        this.configuration = new Configuration(this);
         this.rfidGroupes.groupes = this.multijoueur.groupes; // alias obsolètes api.rfidGroupes.findByNom()/findOrCreate()
         /** Dernier contexte de lancement résolu par {@link NavinumAPI#launch} (null en mode autonome). */
         this.contexte = null;
@@ -233,6 +236,7 @@ export {
     Multijoueur,
     Partie,
     Theme,
+    Configuration,
     Portail,
     creerHooks
 };

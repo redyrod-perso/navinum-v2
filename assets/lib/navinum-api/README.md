@@ -518,6 +518,19 @@ await api.rfid.associate('TAG789', {
 
 ---
 
+### Configuration de l'interactif (lancé ou autonome)
+
+```javascript
+// Une seule source, quel que soit le mode : lancé par Navinum (?nv=) ou autonome (sans lien de lancement)
+const { config, ctx, defaults, source } = await api.configuration.charger();   // manifeste : navinum.json à côté de la page
+// source : 'lancement' (manifeste ⊕ interactif ⊕ parcours), 'navinum' (manifeste ⊕ interactif, réglée dans l'admin)
+//          ou 'manifeste' (Navinum injoignable)
+```
+
+Ordre de fusion : valeurs par défaut du manifeste → **configuration de l'interactif** (Admin › Interactifs ›
+Configuration) → configuration du parcours. En mode autonome, `GET /api/interactifs/{id}/configuration` (`id` du
+manifeste ; `api.interactifs.configuration(id)`).
+
 ### Lancement d'un interactif (jeton `?nv=`)
 
 > Depuis la version 0.2.0

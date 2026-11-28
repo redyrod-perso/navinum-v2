@@ -50,13 +50,14 @@ Le quiz déclare ses paramètres dans `navinum.json` (`configSchema`, JSON Schem
 | `joueursMax` | entier | 8 | Nombre maximum de joueurs par groupe |
 | `themes` | tableau | 3 thèmes | `{ id, libelle, questions: [{ question, reponses: [4 chaînes], correcte: 0-3 }] }` |
 
-**Source de la configuration au démarrage :**
+**Source de la configuration au démarrage** (`api.configuration.charger()`, #97) :
 
 - **Lancé par Navinum** (`/interactifs/<id>/index.html?nv=<token>`) : `api.launch()` récupère `ctx.config`
-  (configuration du parcours, fusionnée côté serveur sur les défauts), fusionnée à nouveau
+  (défauts du manifeste ⊕ configuration de l'interactif ⊕ configuration du parcours), fusionnée à nouveau
   sur les défauts du manifeste par sécurité. Le pseudo du visiteur est pré-rempli s'il est connu.
-- **Mode autonome / dev** (sans `?nv=`) : le quiz charge `navinum.json` (à côté de la page) et utilise les
-  valeurs `default` du `configSchema`.
+- **Mode autonome / dev** (sans `?nv=`) : configuration de l'interactif lue dans Navinum (Admin › Interactifs ›
+  Configuration ; `GET /api/interactifs/{id}/configuration`), à défaut valeurs `default` du `configSchema` de
+  `navinum.json`.
 - **Mise à jour en direct** (avec `?nv=` et `ctx.mercure` non null) : le quiz s'abonne via
   `ctx.onConfigChange()`. Une configuration enregistrée dans l'admin est nettoyée, fusionnée sur
   les défauts du manifeste et appliquée **aux prochaines parties uniquement** (jamais pendant une
@@ -263,7 +264,9 @@ Les thèmes et questions font partie de la configuration (`themes`) :
 ## ➕ Ajouter un nouveau thème
 
 - **Pour un parcours** : modifier la configuration de l'interactif dans l'administration du parcours.
-- **Par défaut (tous les parcours et mode autonome)** : ajouter le thème dans
+- **Pour tous les parcours et le mode autonome** : Admin › Interactifs › Configuration (bouton curseurs) ; jamais
+  écrasé par un nouvel import du manifeste.
+- **Valeur par défaut du manifeste** : ajouter le thème dans
   `configSchema.properties.themes.default` de `public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json`.
 
 ## 🧹 Commandes utiles

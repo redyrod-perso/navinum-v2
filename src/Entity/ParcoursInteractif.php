@@ -80,6 +80,6 @@ class ParcoursInteractif
     /** Configuration injectée dans l'interactif au lancement. */
     public function getEffectiveConfig(): array
     {
-        return ConfigSchema::merge($this->interactif->getDefaultConfig(), $this->config ?? []);
+        return ConfigSchema::merge($this->interactif->getConfigurationEffective(), $this->config ?? []);
     }
 }

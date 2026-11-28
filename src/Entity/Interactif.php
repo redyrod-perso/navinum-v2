@@ -104,6 +104,14 @@ class Interactif
     private ?string $variable = null;
 
     /**
+     * Configuration propre à l'interactif (#97), modifiée dans l'admin : appliquée sur les défauts du schéma, puis
+     * complétée par la configuration de chaque placement. Jamais écrasée par un nouvel import du manifeste.
+     */
+    #[ORM\Column(type: 'json', nullable: true)]
+    #[Ignore]
+    private ?array $configuration = null;
+
+    /**
      * Règles de gamification (XP, médailles) évaluées à chaque événement de l'interactif.
      * Format : voir App\Gamification\RulesSchema. Éditées dans l'admin (formulaire généré).
      */
@@ -547,6 +555,26 @@ class Interactif
         $this->variable = $variable;
 
         return $this;
+    }
+
+    #[Ignore]
+    public function getConfiguration(): ?array
+    {
+        return $this->configuration;
+    }
+
+    public function setConfiguration(?array $configuration): static
+    {
+        $this->configuration = [] === $configuration ? null : $configuration;
+
+        return $this;
+    }
+
+    /** Configuration de l'interactif hors parcours : défauts du schéma ⊕ configuration de l'interactif (#97). */
+    #[Ignore]
+    public function getConfigurationEffective(): array
+    {
+        return ConfigSchema::merge($this->getDefaultConfig(), $this->configuration ?? []);
     }
 
     #[Ignore]

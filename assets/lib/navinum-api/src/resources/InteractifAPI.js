@@ -48,6 +48,21 @@ export class InteractifAPI extends BaseResource {
     }
 
     /**
+     * Configuration de l'interactif hors lancement (#97) : défauts du manifeste ⊕ configuration réglée dans l'admin.
+     * Préférer `api.configuration.charger()`, qui choisit la bonne source.
+     *
+     * @param {string} id - Identifiant de l'interactif (`id` du manifeste)
+     * @returns {Promise<{interactif: {id: string, libelle: string, version: ?string}, config: Object}>}
+     * @throws {NotFoundError} `INTROUVABLE` si l'interactif n'existe pas dans Navinum
+     *
+     * @example
+     * const { config } = await api.interactifs.configuration('01a1ff1a-e2c7-7a84-a105-14bce90f8e06');
+     */
+    async configuration(id) {
+        return this.client.get(`/api/interactifs/${encodeURIComponent(id)}/configuration`);
+    }
+
+    /**
      * Valeurs par défaut décrites par un JSON Schema (récursif sur les objets).
      *
      * @param {Object|null|undefined} schema

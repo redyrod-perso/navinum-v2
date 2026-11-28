@@ -1,0 +1,21 @@
+{% extends 'admin/layout.html.twig' %}
+{% block title %}Configurer {{ interactif.libelle }}{% endblock %}
+{% block body %}
+<nav aria-label="Fil d'Ariane"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ path('admin_interactif_index') }}">Interactifs</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ interactif.libelle }}</li>
+</ol></nav>
+<h1 class="h3">{{ interactif.libelle }} <span class="text-secondary fs-6">configuration de l'interactif</span></h1>
+<p class="text-secondary">
+    Réglages et contenus de l'interactif, utilisés partout : dans chaque parcours (qui peut encore les compléter) et
+    en mode autonome, sans lien de lancement. Les valeurs non modifiées suivent celles du manifeste, et un nouvel
+    import du manifeste ne remplace jamais ce qui est enregistré ici.
+    {% if not schema %}Cet interactif ne déclare pas de JSON Schema : la configuration se saisit directement en JSON.{% endif %}
+</p>
+
+{{ include('admin/_config_formulaire.html.twig', {csrf_id: 'configuration' ~ interactif.id, annuler: path('admin_interactif_index'), reinitialiser: 'Revenir aux valeurs par défaut du manifeste ?'}) }}
+{% endblock %}
+
+{% block javascripts %}
+{{ include('admin/_config_script.html.twig') }}
+{% endblock %}
