@@ -7,6 +7,7 @@ use App\Entity\Interactif;
 use App\Entity\LogVisite;
 use App\Entity\Parcours;
 use App\Entity\Visiteur;
+use App\Sante\Sante;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,7 +20,7 @@ final class DashboardController extends AbstractController
     use OrganisateurScopeTrait;
 
     #[Route('/admin', name: 'admin_dashboard', methods: ['GET'])]
-    public function __invoke(EntityManagerInterface $em): Response
+    public function __invoke(EntityManagerInterface $em, Sante $sante): Response
     {
         $count = fn (string $class, ?callable $scope = null) => (int) ($scope ? $scope($em->getRepository($class)->createQueryBuilder('e')) : $em->getRepository($class)->createQueryBuilder('e'))
             ->select('COUNT(DISTINCT e.id)')->getQuery()->getSingleScalarResult();
@@ -38,6 +39,9 @@ final class DashboardController extends AbstractController
             ? $em->getRepository(LogVisite::class)->findBy([], ['start_at' => 'DESC'], 10)
             : [];
 
-        return $this->render('admin/dashboard.html.twig', ['stats' => $stats, 'recent' => $recent]);
+        // Alertes rapides (sans appel réseau) : envois en échec, worker arrêté (#86)
+        $alertes = $this->isFullAdmin() ? $sante->alertes() : [];
+
+        return $this->render('admin/dashboard.html.twig', ['stats' => $stats, 'recent' => $recent, 'alertes' => $alertes]);
     }
 }

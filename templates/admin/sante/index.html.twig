@@ -1,0 +1,56 @@
+{% extends 'admin/layout.html.twig' %}
+{% block title %}Santé{% endblock %}
+{% set couleurs = { ok: ['success', 'bi-check-circle-fill', 'Tout va bien'], alerte: ['warning', 'bi-exclamation-triangle-fill', 'À surveiller'], erreur: ['danger', 'bi-x-octagon-fill', 'Problème'] } %}
+{% block body %}
+<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+    <h1 class="h3 mb-0 me-auto">Santé de la plateforme</h1>
+    <span class="badge text-bg-{{ couleurs[etat][0] }} fs-6"><i class="bi {{ couleurs[etat][1] }}"></i> {{ couleurs[etat][2] }}</span>
+    <a class="btn btn-outline-secondary btn-sm" href="{{ path('admin_sante_index') }}"><i class="bi bi-arrow-clockwise"></i> Actualiser</a>
+</div>
+
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 mb-4">
+    {% for c in controles %}
+    <div class="col">
+        <div class="card h-100 border-{{ couleurs[c.etat][0] }}"><div class="card-body">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <i class="bi {{ couleurs[c.etat][1] }} text-{{ couleurs[c.etat][0] }}" aria-hidden="true"></i>
+                <h2 class="h6 mb-0">{{ c.nom }}</h2>
+                <span class="visually-hidden">{{ couleurs[c.etat][2] }}</span>
+            </div>
+            <p class="mb-0 small text-secondary">{{ c.texte }}</p>
+        </div></div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="card">
+    <div class="card-header bg-white fw-semibold">Envois en échec <span class="text-secondary fw-normal">({{ echecs|length }})</span></div>
+    {% if echecs is empty %}
+        <div class="card-body text-secondary">Aucun envoi en échec : tous les e-mails et webhooks sont partis.</div>
+    {% else %}
+    <div class="card-body small text-secondary pb-0">Ces messages ont été abandonnés après plusieurs essais. Corrigez la cause (par ex. une adresse IP à autoriser chez le fournisseur d'e-mails), puis réessayez.</div>
+    <div class="table-responsive"><table class="table align-middle mb-0">
+        <thead class="table-light"><tr><th>Envoi</th><th>Erreur</th><th>Dernier essai</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+        {% for e in echecs %}
+            <tr>
+                <td>{{ e.quoi }}<div class="small text-secondary">{{ e.tentatives }} essai(s)</div></td>
+                <td class="small text-break" style="max-width: 420px">{{ e.erreur ?? '—' }}</td>
+                <td class="small text-nowrap">{{ e.date ? e.date|date('d/m/Y H:i') : '—' }}</td>
+                <td class="text-end text-nowrap">
+                    <form class="d-inline" method="post" action="{{ path('admin_sante_reessayer', { id: e.id }) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('echec_' ~ e.id) }}">
+                        <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-arrow-repeat"></i> Réessayer</button>
+                    </form>
+                    <form class="d-inline" method="post" action="{{ path('admin_sante_supprimer', { id: e.id }) }}" onsubmit="return confirm('Supprimer ce message sans l\'envoyer ?')">
+                        <input type="hidden" name="_token" value="{{ csrf_token('echec_' ~ e.id) }}">
+                        <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i> Supprimer</button>
+                    </form>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+    {% endif %}
+</div>
+{% endblock %}
