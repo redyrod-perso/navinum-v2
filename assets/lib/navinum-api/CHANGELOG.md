@@ -7,6 +7,17 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.16.0] - 2026-11-28
+
+Thème graphique Navinum « Exploration » (#82).
+
+### Added
+- **Module `api.theme`** (`@navinum/api/theme`) : `appliquer({ variante })` charge `/theme/navinum.css` du serveur
+  Navinum (une seule fois, jamais bloquant) et active le thème ; `variante('nuit' | 'sable')` ; `variables()` rend
+  les couleurs et réglages actuels pour un canvas ou une animation.
+
+---
+
 ## [0.15.0] - 2026-11-26
 
 E-mails des comptes visiteurs (#71).

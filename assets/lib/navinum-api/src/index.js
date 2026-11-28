@@ -23,6 +23,7 @@ import { Erreurs, erreurs, CODES, ACTIONS } from './modules/erreurs/Erreurs.js';
 import { Auth } from './modules/auth/Auth.js';
 import { Gamification } from './modules/gamification/Gamification.js';
 import { Multijoueur, Partie } from './modules/multijoueur/Partie.js';
+import { Theme } from './modules/theme/Theme.js';
 import { creerHooks } from './react/hooks.js';
 
 /**
@@ -78,6 +79,9 @@ export class NavinumAPI {
         this.gamification = new Gamification(this);
         /** Parties multijoueur : groupe, lobby, scores, gagnant (voir {@link Partie}). */
         this.multijoueur = new Multijoueur(this);
+
+        /** Thème graphique Navinum (voir {@link Theme}) : `await api.theme.appliquer()`. */
+        this.theme = new Theme(this);
         this.rfidGroupes.groupes = this.multijoueur.groupes; // alias obsolètes api.rfidGroupes.findByNom()/findOrCreate()
         /** Dernier contexte de lancement résolu par {@link NavinumAPI#launch} (null en mode autonome). */
         this.contexte = null;
@@ -222,6 +226,7 @@ export {
     Gamification,
     Multijoueur,
     Partie,
+    Theme,
     creerHooks
 };
 

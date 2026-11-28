@@ -9,57 +9,64 @@
         À copier dans un nouvel interactif : tout passe par la librairie (jamais d'appel direct à l'API).
         Lancé par Navinum (?nv=…) : la partie est rattachée au joueur. Sans jeton : mode autonome.
     -->
+    <link rel="icon" href="/theme/logo.svg" type="image/svg+xml">
+    <!-- Thème Navinum (#82) : variables --nv-* et composants, voir /theme/ -->
+    <link rel="stylesheet" href="/theme/navinum.css">
     <style>
-        body { font-family: system-ui, sans-serif; max-width: 520px; margin: 40px auto; padding: 0 16px; color: #222; }
-        fieldset { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
-        input[type=text] { padding: 8px; width: 100%; box-sizing: border-box; margin: 6px 0 10px; }
-        button { padding: 8px 14px; margin-right: 6px; cursor: pointer; }
-        .erreur { background: #fdecea; border-left: 4px solid #f44336; padding: 10px; margin-bottom: 16px; }
-        .joueur { background: #f3f0ff; border-radius: 8px; padding: 12px; }
-        .discret { color: #777; font-size: 0.9em; }
-        [hidden] { display: none; }
+        fieldset { border: 0; padding: 0; margin: 0; }
+        /* légende dans la carte (et non sur sa bordure) */
+        legend { float: left; width: 100%; font-weight: var(--nv-graisse-forte); font-size: var(--nv-taille-titre-3); margin-bottom: var(--nv-esp-3); padding: 0; }
+        legend + * { clear: both; }
+        .nv-carte + .nv-carte, .nv-carte + .nv-alerte { margin-top: var(--nv-esp-4); }
+        #fournisseurs:empty { display: none; }
     </style>
 </head>
-<body>
-    <h1>Identifier le joueur</h1>
-    <p class="discret" id="lancement">Chargement…</p>
+<body class="nv">
+    <main class="nv-centre-ecran">
+    <div class="nv-panneau nv-apparition">
+    <p class="nv-centre"><span class="nv-marque"><img src="/theme/logo.svg" alt=""> Navinum</span></p>
+    <h1 class="nv-centre">Identifier le joueur</h1>
+    <p class="nv-doux nv-petit nv-centre" id="lancement">Chargement…</p>
 
-    <div class="erreur" id="erreur" hidden></div>
+    <div class="nv-alerte nv-alerte--erreur" id="erreur" role="alert" hidden></div>
 
-    <fieldset id="formulaire">
-        <legend>Connexion (mode invité)</legend>
-        <label for="pseudo">Pseudo</label>
-        <input type="text" id="pseudo" maxlength="40" placeholder="2 à 40 caractères">
-        <label><input type="checkbox" id="borne"> Appareil partagé (borne) : ne rien conserver</label>
-        <p><button id="connecter">Se connecter</button></p>
+    <fieldset id="formulaire" class="nv-carte">
+        <legend>Jouer en invité</legend>
+        <label class="nv-champ"><span>Pseudo</span>
+            <input class="nv-saisie" type="text" id="pseudo" maxlength="40" placeholder="2 à 40 caractères"></label>
+        <label class="nv-case"><input type="checkbox" id="borne"> Appareil partagé (borne) : ne rien conserver</label>
+        <button class="nv-bouton nv-bouton--principal nv-bouton--large" id="connecter">Jouer</button>
     </fieldset>
 
-    <fieldset id="formulaire-compte">
-        <legend>Compte en ligne (e-mail + mot de passe)</legend>
-        <label for="email">Adresse e-mail</label>
-        <input type="text" id="email" autocomplete="email">
-        <label for="mot-de-passe">Mot de passe (8 caractères au moins)</label>
-        <input type="password" id="mot-de-passe" autocomplete="current-password" style="padding: 8px; width: 100%; box-sizing: border-box; margin: 6px 0 10px;">
-        <label><input type="checkbox" id="newsletter"> J'accepte de recevoir la newsletter du musée</label>
-        <p>
-            <button id="connecter-compte">Se connecter</button>
-            <button id="creer-compte">Créer un compte</button>
-            <button id="mot-de-passe-oublie" type="button">Mot de passe oublié ?</button>
-        </p>
-        <p id="info-compte" class="discret" role="status" hidden></p>
-        <p class="discret">Connecté en invité ? « Créer un compte » garde vos XP et médailles.</p>
+    <fieldset id="formulaire-compte" class="nv-carte">
+        <legend>Compte en ligne</legend>
+        <label class="nv-champ"><span>Adresse e-mail</span>
+            <input class="nv-saisie" type="email" id="email" autocomplete="email" placeholder="lea@exemple.fr"></label>
+        <label class="nv-champ"><span>Mot de passe</span>
+            <input class="nv-saisie" type="password" id="mot-de-passe" autocomplete="current-password">
+            <small class="nv-aide">8 caractères au moins.</small></label>
+        <label class="nv-case"><input type="checkbox" id="newsletter"> J'accepte de recevoir la newsletter du musée</label>
+        <div class="nv-rangee">
+            <button class="nv-bouton" id="connecter-compte">Se connecter</button>
+            <button class="nv-bouton" id="creer-compte">Créer un compte</button>
+            <button class="nv-bouton nv-bouton--discret" id="mot-de-passe-oublie" type="button">Mot de passe oublié ?</button>
+        </div>
+        <div id="info-compte" class="nv-alerte" role="status" style="margin-top: var(--nv-esp-4)" hidden></div>
+        <p class="nv-doux nv-petit" style="margin-top: var(--nv-esp-4)">Connecté en invité ? « Créer un compte » garde vos XP et médailles.</p>
         <!-- Un bouton par fournisseur activé sur le serveur (Google, Microsoft, Facebook…) -->
-        <p id="fournisseurs"></p>
+        <div class="nv-pile" id="fournisseurs"></div>
     </fieldset>
 
-    <div class="joueur" id="joueur" hidden>
-        <p><strong id="nom"></strong> <span class="discret" id="details"></span></p>
-        <p id="rattachement" class="discret"></p>
-        <p>
-            <button id="pas-moi">Ce n'est pas moi</button>
-            <button id="deconnecter">Se déconnecter</button>
-        </p>
+    <div class="nv-carte" id="joueur" hidden>
+        <p><strong id="nom"></strong> <span class="nv-doux nv-petit" id="details"></span></p>
+        <p id="rattachement" class="nv-doux nv-petit"></p>
+        <div class="nv-rangee">
+            <button class="nv-bouton" id="pas-moi">Ce n'est pas moi</button>
+            <button class="nv-bouton nv-bouton--discret" id="deconnecter">Se déconnecter</button>
+        </div>
     </div>
+    </div>
+    </main>
 
     <script src="/build/navinum-api.js"></script>
     <script>
@@ -144,6 +151,7 @@
             // Boutons des fournisseurs OAuth activés ; un joueur connecté y lie le fournisseur choisi
             for (const f of await api.auth.fournisseursOAuth().catch(() => [])) {
                 const bouton = document.createElement('button');
+                bouton.className = 'nv-bouton nv-bouton--large';
                 bouton.textContent = `Continuer avec ${f.libelle}`;
                 bouton.addEventListener('click', () => api.auth.connecter({ mode: 'oauth', fournisseur: f.nom, memoriser: !$('borne').checked }).catch(afficherErreur));
                 $('fournisseurs').append(bouton);

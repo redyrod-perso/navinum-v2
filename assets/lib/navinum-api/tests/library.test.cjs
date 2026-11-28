@@ -879,3 +879,49 @@ test('gamification.medailles : catalogue de l’interactif, obtenues pour le jou
     assert.equal(fetch.calls.at(-1).headers.Authorization, 'Bearer nvv2.lea');
     assert.deepEqual(medailles.filter((m) => !m.obtenue).map((m) => m.libelle), ['Explorateur']);
 });
+
+// --- #82 : thème graphique ----------------------------------------------------------------------
+
+test('theme : charge la feuille de styles une seule fois, active le thème et change de variante', async () => {
+    const api = makeApi({}, { baseURL: 'https://navinum.exemple/' });
+    const ajoutes = [];
+    const attributs = {};
+    const lienFactice = () => {
+        const ecouteurs = {};
+        const attrs = {};
+        return {
+            ecouteurs, attrs,
+            setAttribute: (k, v) => { attrs[k] = v; },
+            addEventListener: (type, cb) => { ecouteurs[type] = cb; },
+        };
+    };
+    const doc = {
+        documentElement: {
+            setAttribute: (k, v) => { attributs[k] = v; },
+            removeAttribute: (k) => { delete attributs[k]; },
+        },
+        body: { classes: new Set(), classList: { add(c) { doc.body.classes.add(c); } } },
+        head: { appendChild: (el) => { ajoutes.push(el); } },
+        createElement: () => lienFactice(),
+        querySelector: () => ajoutes[0] || null,
+    };
+
+    const chargement = api.theme.appliquer({ variante: 'sable', document: doc });
+    assert.equal(ajoutes.length, 1);
+    assert.equal(ajoutes[0].href, 'https://navinum.exemple/theme/navinum.css');
+    assert.equal(ajoutes[0].rel, 'stylesheet');
+    assert.ok(doc.body.classes.has('nv'), 'classe nv sur le body');
+    assert.equal(attributs['data-nv-theme'], 'sable');
+    ajoutes[0].ecouteurs.load();
+    await chargement;
+
+    await api.theme.appliquer({ document: doc });
+    assert.equal(ajoutes.length, 1, 'feuille de styles chargée une seule fois');
+    assert.equal(attributs['data-nv-theme'], undefined, 'retour à la variante nuit');
+
+    // Thème indisponible (hors ligne…) : jamais bloquant
+    const autre = makeApi({});
+    const doc2 = { ...doc, head: { appendChild: (el) => { setTimeout(() => el.ecouteurs.error(), 0); } }, querySelector: () => null };
+    await autre.theme.appliquer({ document: doc2 });
+    assert.deepEqual(autre.theme.variables(undefined), {});
+});

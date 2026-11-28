@@ -1,0 +1,260 @@
+/*
+ * Thème Navinum « Exploration » (#82) — bleu nuit, sable, corail, turquoise.
+ *
+ * Règles :
+ * - toutes les valeurs passent par des variables `--nv-*` : un musée pourra les remplacer (marque blanche) ;
+ * - aucune ressource en ligne (polices système, icônes en SVG) : fonctionne sur un réseau local ;
+ * - contrastes AA (texte courant ≥ 4,5:1), focus visible, `prefers-reduced-motion` respecté.
+ *
+ * Utilisation : <link rel="stylesheet" href="/theme/navinum.css"> puis <body class="nv">.
+ * Variante claire : <html data-nv-theme="sable">. Guide de style : /theme/
+ */
+
+/* ---------------------------------------------------------------- Palette (ne pas utiliser directement) */
+:root {
+    --nv-nuit-950: #0b1426;
+    --nv-nuit-900: #0e1830;
+    --nv-nuit-800: #14213d;
+    --nv-nuit-700: #1e2f52;
+    --nv-nuit-600: #2c3f66;
+    --nv-nuit-400: #5b6e94;
+    --nv-brume: #a9b4c9;
+    --nv-sable-50: #fbf7ee;
+    --nv-sable-100: #f2e8cf;
+    --nv-sable-300: #e2d3ad;
+    --nv-corail: #e76f51;
+    --nv-corail-clair: #f08a70;
+    --nv-corail-fonce: #b2472d;
+    --nv-turquoise: #2a9d8f;
+    --nv-turquoise-clair: #5cc2b5;
+    --nv-turquoise-fonce: #1d6f65;
+    --nv-or: #e9c46a;
+    --nv-or-fonce: #8a6a12;
+    --nv-rouge: #ff8f7d;
+    --nv-rouge-fonce: #b3261e;
+}
+
+/* ---------------------------------------------------------------- Rôles : thème « nuit » (par défaut) */
+:root {
+    --nv-fond: var(--nv-nuit-800);
+    --nv-fond-profond: var(--nv-nuit-900);
+    --nv-surface: var(--nv-nuit-700);
+    --nv-surface-haute: var(--nv-nuit-600);
+    --nv-bordure: rgba(242, 232, 207, 0.14);
+    --nv-bordure-forte: rgba(242, 232, 207, 0.32);
+
+    --nv-texte: var(--nv-sable-100);
+    --nv-texte-doux: var(--nv-brume);
+    --nv-texte-discret: var(--nv-nuit-400);
+
+    /* Action principale (un seul bouton principal par écran) */
+    --nv-accent: var(--nv-corail);
+    --nv-accent-survol: var(--nv-corail-clair);
+    --nv-sur-accent: var(--nv-nuit-800);
+    --nv-lien: var(--nv-corail-clair);
+
+    /* Progression, réussite ; récompenses (XP, médailles) ; erreurs */
+    --nv-progression: var(--nv-turquoise);
+    --nv-progression-texte: var(--nv-turquoise-clair);
+    --nv-recompense: var(--nv-or);
+    --nv-sur-recompense: var(--nv-nuit-800);
+    --nv-erreur: var(--nv-rouge);
+    --nv-erreur-fond: rgba(255, 143, 125, 0.12);
+    --nv-succes: var(--nv-turquoise-clair);
+    --nv-succes-fond: rgba(92, 194, 181, 0.12);
+    --nv-info-fond: rgba(169, 180, 201, 0.12);
+
+    /* Typographie (polices du système : aucune dépendance en ligne) */
+    --nv-police: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, "Helvetica Neue", Arial, sans-serif;
+    --nv-police-titre: var(--nv-police);
+    --nv-police-chiffres: ui-rounded, var(--nv-police);
+    --nv-taille-petite: 0.875rem;
+    --nv-taille: 1rem;
+    --nv-taille-titre-3: 1.25rem;
+    --nv-taille-titre-2: 1.5rem;
+    --nv-taille-titre-1: clamp(1.75rem, 4vw, 2.5rem);
+    --nv-graisse-forte: 600;
+
+    /* Formes et espacements */
+    --nv-rayon-petit: 6px;
+    --nv-rayon: 10px;
+    --nv-rayon-grand: 16px;
+    --nv-rayon-rond: 999px;
+    --nv-esp-1: 4px;
+    --nv-esp-2: 8px;
+    --nv-esp-3: 12px;
+    --nv-esp-4: 16px;
+    --nv-esp-5: 24px;
+    --nv-esp-6: 32px;
+    --nv-esp-7: 48px;
+    --nv-largeur-texte: 34rem;
+    --nv-ombre: 0 8px 24px rgba(5, 10, 22, 0.35);
+    --nv-focus: 0 0 0 3px var(--nv-fond), 0 0 0 5px var(--nv-turquoise-clair);
+
+    /* Mouvement */
+    --nv-duree-rapide: 120ms;
+    --nv-duree: 220ms;
+    --nv-duree-lente: 480ms;
+    --nv-courbe: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --nv-courbe-rebond: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    color-scheme: dark;
+}
+
+/* ---------------------------------------------------------------- Variante claire « sable » (impression, e-mails, écrans très lumineux) */
+[data-nv-theme="sable"] {
+    --nv-fond: var(--nv-sable-100);
+    --nv-fond-profond: var(--nv-sable-300);
+    --nv-surface: var(--nv-sable-50);
+    --nv-surface-haute: #ffffff;
+    --nv-bordure: rgba(20, 33, 61, 0.14);
+    --nv-bordure-forte: rgba(20, 33, 61, 0.32);
+    --nv-texte: var(--nv-nuit-800);
+    --nv-texte-doux: #4a5878;
+    --nv-texte-discret: #6b7896;
+    --nv-accent: var(--nv-corail);
+    --nv-accent-survol: var(--nv-corail-fonce);
+    --nv-sur-accent: var(--nv-nuit-800);
+    --nv-lien: var(--nv-corail-fonce);
+    --nv-progression-texte: var(--nv-turquoise-fonce);
+    --nv-erreur: var(--nv-rouge-fonce);
+    --nv-erreur-fond: rgba(179, 38, 30, 0.08);
+    --nv-succes: var(--nv-turquoise-fonce);
+    --nv-succes-fond: rgba(42, 157, 143, 0.12);
+    --nv-info-fond: rgba(20, 33, 61, 0.06);
+    --nv-ombre: 0 8px 24px rgba(20, 33, 61, 0.12);
+    --nv-focus: 0 0 0 3px var(--nv-fond), 0 0 0 5px var(--nv-turquoise-fonce);
+    color-scheme: light;
+}
+
+/* ---------------------------------------------------------------- Base */
+.nv,
+.nv *,
+.nv *::before,
+.nv *::after { box-sizing: border-box; }
+
+body.nv {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--nv-fond);
+    color: var(--nv-texte);
+    font-family: var(--nv-police);
+    font-size: var(--nv-taille);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+}
+
+.nv h1, .nv h2, .nv h3 { font-family: var(--nv-police-titre); font-weight: var(--nv-graisse-forte); line-height: 1.2; margin: 0 0 var(--nv-esp-3); }
+.nv h1 { font-size: var(--nv-taille-titre-1); letter-spacing: -0.01em; }
+.nv h2 { font-size: var(--nv-taille-titre-2); }
+.nv h3 { font-size: var(--nv-taille-titre-3); }
+.nv p { margin: 0 0 var(--nv-esp-4); }
+/* liens du texte seulement (pas les boutons ni la marque) */
+.nv a:not([class]) { color: var(--nv-lien); text-underline-offset: 3px; }
+.nv a:not([class]):hover { text-decoration-thickness: 2px; }
+.nv :focus-visible { outline: none; box-shadow: var(--nv-focus); border-radius: var(--nv-rayon-petit); }
+.nv [hidden] { display: none !important; }
+
+.nv-doux { color: var(--nv-texte-doux); }
+.nv-petit { font-size: var(--nv-taille-petite); }
+.nv-centre { text-align: center; }
+.nv-pile > * + * { margin-top: var(--nv-esp-4); }
+.nv-rangee { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); align-items: center; }
+.sr-only, .nv-lecteur { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------------------------------------------------------------- Mise en page */
+.nv-conteneur { width: min(100% - 2 * var(--nv-esp-4), 72rem); margin-inline: auto; }
+.nv-centre-ecran { min-height: 100vh; display: grid; place-items: center; padding: var(--nv-esp-5) var(--nv-esp-4); }
+.nv-panneau { width: min(100%, 28rem); }
+
+.nv-entete {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--nv-esp-4);
+    padding: var(--nv-esp-3) var(--nv-esp-4);
+    border-bottom: 1px solid var(--nv-bordure);
+}
+.nv-marque { display: inline-flex; align-items: center; gap: var(--nv-esp-2); color: var(--nv-texte); text-decoration: none; font-weight: var(--nv-graisse-forte); letter-spacing: 0.02em; }
+.nv-marque img, .nv-marque svg { width: 28px; height: 28px; }
+
+/* ---------------------------------------------------------------- Cartes */
+.nv-carte {
+    background: var(--nv-surface);
+    border: 1px solid var(--nv-bordure);
+    border-radius: var(--nv-rayon-grand);
+    padding: var(--nv-esp-5);
+}
+.nv-carte--interactive { transition: transform var(--nv-duree) var(--nv-courbe), border-color var(--nv-duree); cursor: pointer; }
+.nv-carte--interactive:hover { transform: translateY(-2px); border-color: var(--nv-bordure-forte); }
+.nv-carte > :last-child { margin-bottom: 0; }
+
+/* ---------------------------------------------------------------- Boutons */
+.nv-bouton {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--nv-esp-2);
+    min-height: 44px; padding: 0 var(--nv-esp-5);
+    border: 1px solid var(--nv-bordure-forte); border-radius: var(--nv-rayon);
+    background: transparent; color: var(--nv-texte);
+    font: inherit; font-weight: var(--nv-graisse-forte); text-decoration: none; cursor: pointer;
+    transition: background var(--nv-duree-rapide), transform var(--nv-duree-rapide), border-color var(--nv-duree-rapide);
+}
+.nv-bouton:hover { background: var(--nv-surface-haute); }
+.nv-bouton:active { transform: scale(0.98); }
+.nv-bouton--principal { background: var(--nv-accent); border-color: var(--nv-accent); color: var(--nv-sur-accent); }
+.nv-bouton--principal:hover { background: var(--nv-accent-survol); border-color: var(--nv-accent-survol); }
+.nv-bouton--discret { border-color: transparent; color: var(--nv-texte-doux); }
+.nv-bouton--discret:hover { color: var(--nv-texte); background: var(--nv-surface); }
+.nv-bouton--large { width: 100%; }
+.nv-bouton[aria-busy="true"] { opacity: 0.7; cursor: progress; }
+
+/* ---------------------------------------------------------------- Formulaires */
+.nv-champ { display: block; margin-bottom: var(--nv-esp-4); }
+.nv-champ > span, .nv-libelle { display: block; font-weight: var(--nv-graisse-forte); font-size: var(--nv-taille-petite); margin-bottom: var(--nv-esp-1); }
+.nv-saisie {
+    width: 100%; min-height: 44px; padding: var(--nv-esp-2) var(--nv-esp-3);
+    background: var(--nv-fond-profond); color: var(--nv-texte);
+    border: 1px solid var(--nv-bordure-forte); border-radius: var(--nv-rayon);
+    font: inherit;
+}
+.nv-saisie::placeholder { color: var(--nv-texte-discret); }
+.nv-saisie:focus-visible { border-color: transparent; }
+.nv-aide { display: block; color: var(--nv-texte-doux); font-size: var(--nv-taille-petite); margin-top: var(--nv-esp-1); }
+.nv-case { display: flex; gap: var(--nv-esp-2); align-items: flex-start; margin-bottom: var(--nv-esp-3); cursor: pointer; }
+.nv-case input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--nv-accent); flex: none; }
+
+/* ---------------------------------------------------------------- Messages */
+.nv-alerte { padding: var(--nv-esp-3) var(--nv-esp-4); border-radius: var(--nv-rayon); background: var(--nv-info-fond); border-left: 4px solid var(--nv-texte-doux); margin-bottom: var(--nv-esp-4); }
+.nv-alerte--erreur { background: var(--nv-erreur-fond); border-left-color: var(--nv-erreur); }
+.nv-alerte--succes { background: var(--nv-succes-fond); border-left-color: var(--nv-succes); }
+.nv-alerte > :last-child { margin-bottom: 0; }
+.nv-titre-succes { color: var(--nv-succes); }
+
+/* ---------------------------------------------------------------- Gamification : badges, jauges, médailles */
+.nv-badge { display: inline-flex; align-items: center; gap: var(--nv-esp-1); padding: 2px var(--nv-esp-3); border-radius: var(--nv-rayon-rond); background: var(--nv-surface-haute); color: var(--nv-texte); font-size: var(--nv-taille-petite); font-weight: var(--nv-graisse-forte); }
+.nv-badge--xp { background: var(--nv-recompense); color: var(--nv-sur-recompense); font-family: var(--nv-police-chiffres); }
+.nv-badge--progression { background: var(--nv-succes-fond); color: var(--nv-progression-texte); }
+
+.nv-jauge { height: 8px; border-radius: var(--nv-rayon-rond); background: var(--nv-surface-haute); overflow: hidden; }
+.nv-jauge > span { display: block; height: 100%; width: var(--nv-valeur, 0%); background: var(--nv-progression); border-radius: inherit; transition: width var(--nv-duree-lente) var(--nv-courbe); }
+
+.nv-medaille {
+    --nv-medaille-taille: 56px;
+    width: var(--nv-medaille-taille); height: var(--nv-medaille-taille); flex: none;
+    display: inline-grid; place-items: center; border-radius: 50%;
+    background: var(--nv-recompense); color: var(--nv-sur-recompense);
+    box-shadow: inset 0 0 0 3px rgba(20, 33, 61, 0.25);
+}
+.nv-medaille img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.nv-medaille--verrouillee { background: var(--nv-surface-haute); color: var(--nv-texte-discret); }
+
+/* ---------------------------------------------------------------- Animations (désactivées si l'utilisateur réduit les animations) */
+@keyframes nv-apparition { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes nv-pop { 0% { transform: scale(0.4); opacity: 0; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+.nv-apparition { animation: nv-apparition var(--nv-duree-lente) var(--nv-courbe) both; }
+.nv-pop { animation: nv-pop var(--nv-duree-lente) var(--nv-courbe-rebond) both; }
+
+@media (prefers-reduced-motion: reduce) {
+    .nv *, .nv *::before, .nv *::after {
+        animation-duration: 1ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 1ms !important;
+        scroll-behavior: auto !important;
+    }
+}
