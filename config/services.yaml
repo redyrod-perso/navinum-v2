@@ -23,6 +23,15 @@ services:
             - '../src/Entity/'
             - '../src/Kernel.php'
 
+    # Markdown des pages légales (#92) : HTML saisi échappé, liens dangereux (javascript:…) refusés
+    app.commonmark:
+        class: League\CommonMark\CommonMarkConverter
+        arguments:
+            - { html_input: 'escape', allow_unsafe_links: false }
+    twig.markdown.default:
+        class: Twig\Extra\Markdown\LeagueMarkdown
+        arguments: ['@app.commonmark']
+
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
 

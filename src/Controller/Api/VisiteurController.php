@@ -6,6 +6,7 @@ use App\Entity\Visiteur;
 use App\Portail\Retour;
 use App\Service\CompteRefuse;
 use App\Service\CompteVisiteur;
+use App\Service\DonneesPersonnelles;
 use App\Service\EmailsCompte;
 use App\Service\LienCompte;
 use App\Service\ProfilVisiteur;
@@ -32,6 +33,7 @@ use Symfony\Component\Routing\Attribute\Route;
  *                                  devient un compte, mêmes XP et médailles) → profil + jeton (+ appareil)
  * - POST /api/visiteur/connexion   {email, motDePasse}  → profil + jeton + appareil
  * - GET|PATCH /api/visiteur/moi/profil (Bearer)       → profil privé du visiteur (#91), modification partielle
+ * - GET /api/visiteur/moi/export, DELETE /api/visiteur/moi {confirmation: "SUPPRIMER"} (Bearer) → RGPD (#92)
  *
  * E-mails de compte (#71, envoyés en arrière-plan ; liens vers les pages /compte/… de Navinum) :
  * - inscription, puis connexion d'un compte non vérifié : lien de vérification de l'adresse
@@ -58,6 +60,7 @@ final class VisiteurController extends AbstractController
         private readonly EmailsCompte $emails,
         private readonly LienCompte $liens,
         private readonly ProfilVisiteur $profils,
+        private readonly DonneesPersonnelles $donnees,
         #[Autowire(service: 'limiter.mot_de_passe_oublie_ip')] private readonly RateLimiterFactory $oublieIpLimiter,
         #[Autowire(service: 'limiter.mot_de_passe_oublie_email')] private readonly RateLimiterFactory $oublieEmailLimiter,
     ) {
@@ -155,6 +158,38 @@ final class VisiteurController extends AbstractController
         } catch (CompteRefuse $e) {
             return new JsonResponse(['error' => $e->getMessage(), 'code' => $e->codeMetier], 400);
         }
+    }
+
+    /** Export de toutes ses données (RGPD, #92), en fichier JSON. */
+    #[Route('/moi/export', name: 'export', methods: ['GET'])]
+    public function exporter(Request $request): Response
+    {
+        $visiteur = $this->tokens->fromRequest($request);
+        if (null === $visiteur) {
+            return self::nonIdentifie('Connectez-vous pour télécharger vos données.');
+        }
+        $reponse = new JsonResponse($this->donnees->exporter($visiteur), 200, [], false);
+        $reponse->setEncodingOptions(\JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
+        $reponse->headers->set('Content-Disposition', 'attachment; filename="mes-donnees-navinum.json"');
+
+        return $reponse;
+    }
+
+    /** Suppression de son compte (RGPD, #92) : `{confirmation: "SUPPRIMER"}`, définitive (anonymisation). */
+    #[Route('/moi', name: 'supprimer', methods: ['DELETE'])]
+    public function supprimer(Request $request): Response
+    {
+        $visiteur = $this->tokens->fromRequest($request);
+        if (null === $visiteur) {
+            return self::nonIdentifie('Connectez-vous pour supprimer votre compte.');
+        }
+        $data = json_decode($request->getContent(), true);
+        if (!\is_array($data) || 'SUPPRIMER' !== ($data['confirmation'] ?? null)) {
+            return new JsonResponse(['error' => 'Confirmation manquante : tapez SUPPRIMER.', 'code' => 'VALIDATION'], 400);
+        }
+        $this->donnees->supprimer($visiteur);
+
+        return new Response(null, 204);
     }
 
     #[Route('/email/renvoyer', name: 'email_renvoyer', methods: ['POST'])]

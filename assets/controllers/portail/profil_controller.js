@@ -8,7 +8,7 @@ import { api } from '../../portail/navinum.js';
 const CHAMPS_COMPTE = ['prenom', 'nom', 'dateNaissance', 'codePostal', 'ville'];
 
 export default class extends Controller {
-    static targets = ['chargement', 'formulaire', 'succes', 'erreur', 'compte', 'invite', 'email'];
+    static targets = ['chargement', 'formulaire', 'succes', 'erreur', 'compte', 'invite', 'email', 'donnees'];
     static values = { connexion: String };
 
     async connect() {
@@ -31,6 +31,33 @@ export default class extends Controller {
         this.emailTarget.textContent = profil.email ? `Adresse : ${profil.email}${profil.emailVerifie ? ' (vérifiée)' : ' (non vérifiée)'}` : '';
         this.chargementTarget.hidden = true;
         f.hidden = false;
+        this.donneesTarget.hidden = false;
+    }
+
+    /** Télécharge toutes ses données (RGPD) en fichier JSON. */
+    async telecharger() {
+        try {
+            const donnees = await api.auth.exporterDonnees();
+            const lien = document.createElement('a');
+            lien.href = URL.createObjectURL(new Blob([JSON.stringify(donnees, null, 2)], { type: 'application/json' }));
+            lien.download = 'mes-donnees-navinum.json';
+            lien.click();
+            setTimeout(() => URL.revokeObjectURL(lien.href), 1000);
+        } catch (error) {
+            this.afficherErreur(error);
+        }
+    }
+
+    /** Supprime le compte (confirmation « SUPPRIMER » tapée), puis retour à l'accueil. */
+    async supprimer(event) {
+        event.preventDefault();
+        if (event.target.confirmation.value !== 'SUPPRIMER') return;
+        try {
+            await api.auth.supprimerCompte();
+            window.location.assign('/');
+        } catch (error) {
+            this.afficherErreur(error);
+        }
     }
 
     async enregistrer(event) {

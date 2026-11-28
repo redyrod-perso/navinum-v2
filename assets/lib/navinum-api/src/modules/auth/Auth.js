@@ -362,6 +362,36 @@ export class Auth {
     }
 
     /**
+     * Données du joueur connecté (RGPD, #92), pour les télécharger.
+     * @returns {Promise<Object>}
+     * @throws {NavinumAPIError} `NON_IDENTIFIE`
+     *
+     * @example
+     * const donnees = await api.auth.exporterDonnees();
+     * const lien = URL.createObjectURL(new Blob([JSON.stringify(donnees, null, 2)], { type: 'application/json' }));
+     */
+    async exporterDonnees() {
+        const joueur = await this.reprendre();
+        if (!joueur) throw erreurs.creer('NON_IDENTIFIE', 'Connectez-vous pour télécharger vos données.');
+        return this.api.visiteurs.exporter(joueur.token);
+    }
+
+    /**
+     * Supprime définitivement le compte du joueur connecté (données personnelles effacées), puis l'oublie sur
+     * l'appareil. À n'appeler qu'après une confirmation explicite du visiteur.
+     * @returns {Promise<void>}
+     * @throws {NavinumAPIError} `NON_IDENTIFIE`
+     */
+    async supprimerCompte() {
+        const joueur = await this.reprendre();
+        if (!joueur) throw erreurs.creer('NON_IDENTIFIE', 'Connectez-vous pour supprimer votre compte.');
+        await this.api.visiteurs.supprimer(joueur.token);
+        this.stockage.effacer();
+        this.joueurCourant = null;
+        this.notifier(null);
+    }
+
+    /**
      * Rattache la partie lancée au joueur (jamais bloquant) puis le déclare connecté.
      * @private
      */

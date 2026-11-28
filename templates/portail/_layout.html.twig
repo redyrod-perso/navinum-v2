@@ -30,6 +30,9 @@
         </div>
     </header>
     <main>{% block contenu %}{% endblock %}</main>
+    <footer class="portail-pied">
+        <a href="{{ path('portail_conditions') }}">Conditions d'utilisation</a> · <a href="{{ path('portail_confidentialite') }}">Confidentialité</a>
+    </footer>
     {# Étapes connues de la page (titre, exposition…), pour « Reprendre » et la fiche d'une étape #}
     <script type="application/json" id="portail-etapes">{{ index|json_encode|raw }}</script>
 </body>

@@ -21,6 +21,7 @@ class Webhook
         'partie.terminee' => 'Partie terminée',
         'visiteur.inscrit' => 'Visiteur inscrit (compte créé)',
         'visiteur.modifie' => 'Profil du visiteur modifié (ex. consentement newsletter)',
+        'visiteur.supprime' => 'Compte du visiteur supprimé (retirer ses données des outils externes)',
     ];
 
     #[ORM\Column(length: 120)]
