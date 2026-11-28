@@ -2,7 +2,9 @@
 
 namespace App\Controller;
 
+use App\Entity\PageLegale;
 use App\Portail\Portail;
+use Doctrine\ORM\EntityManagerInterface;
 use App\Portail\Retour;
 use App\Service\ProfilVisiteur;
 use Symfony\Component\HttpFoundation\Request;
@@ -123,11 +125,25 @@ final class AccueilController extends AbstractController
         return $this->render('portail/profil.html.twig', ['index' => [], 'avatars' => ProfilVisiteur::AVATARS]);
     }
 
-    /** Conditions d'utilisation (#91) ; leur contenu, modifiable dans l'admin, arrive avec #92. */
+    /** Conditions d'utilisation (#91, #92) : texte rédigé dans l'admin (Réglages › Pages légales). */
     #[Route('/conditions', name: 'portail_conditions', methods: ['GET'])]
-    public function conditions(): Response
+    public function conditions(EntityManagerInterface $em): Response
     {
-        return $this->render('portail/conditions.html.twig', ['index' => []]);
+        return $this->pageLegale($em, PageLegale::CONDITIONS);
+    }
+
+    /** Politique de confidentialité (#92). */
+    #[Route('/confidentialite', name: 'portail_confidentialite', methods: ['GET'])]
+    public function confidentialite(EntityManagerInterface $em): Response
+    {
+        return $this->pageLegale($em, PageLegale::CONFIDENTIALITE);
+    }
+
+    private function pageLegale(EntityManagerInterface $em, string $code): Response
+    {
+        $page = $em->getRepository(PageLegale::class)->findOneBy(['code' => $code]) ?? new PageLegale($code);
+
+        return $this->render('portail/page_legale.html.twig', ['index' => [], 'page' => $page]);
     }
 
     /**

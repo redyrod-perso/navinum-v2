@@ -7,6 +7,20 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.21.0] - 2026-11-28
+
+RGPD (#92).
+
+### Added
+- `api.auth.exporterDonnees()` : toutes les données du joueur (profil, compte, XP, médailles, parties).
+- `api.auth.supprimerCompte()` : suppression définitive (anonymisation côté serveur), joueur oublié sur l'appareil.
+- `api.visiteurs.exporter()`, `supprimer()`.
+
+### Fixed
+- Le client HTTP envoie maintenant le corps des requêtes DELETE (confirmation de suppression).
+
+---
+
 ## [0.20.0] - 2026-11-28
 
 Inscription courte et « Mon profil » (#91).

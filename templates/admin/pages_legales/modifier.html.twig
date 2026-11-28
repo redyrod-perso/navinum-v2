@@ -1,0 +1,18 @@
+{% extends 'admin/layout.html.twig' %}
+{% block title %}{{ page.titre }}{% endblock %}
+{% block body %}
+<nav aria-label="Fil d'Ariane"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ path('admin_pages_legales_index') }}">Pages légales</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ page.titre }}</li>
+</ol></nav>
+<h1 class="h3 mb-3">{{ page.titre }}</h1>
+<form method="post" class="card"><div class="card-body">
+    <input type="hidden" name="_token" value="{{ csrf_token('page_legale_' ~ page.code) }}">
+    <label class="form-label" for="contenu">Texte (Markdown : <code>## Titre</code>, <code>**gras**</code>, listes <code>- élément</code>, liens <code>[texte](https://…)</code>)</label>
+    <textarea class="form-control font-monospace" id="contenu" name="contenu" rows="22">{{ page.contenu }}</textarea>
+    <div class="d-flex gap-2 mt-3">
+        <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Enregistrer</button>
+        <a class="btn btn-outline-secondary" href="{{ path('portail_' ~ page.code) }}" target="_blank">Voir sur le portail</a>
+    </div>
+</div></form>
+{% endblock %}

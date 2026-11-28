@@ -182,8 +182,8 @@ export class ApiClient {
             ...fetchOptions
         };
 
-        // Ajouter le body pour POST/PUT
-        if (data && (method === 'POST' || method === 'PUT' || method === 'PATCH')) {
+        // Ajouter le body pour POST/PUT/PATCH, et DELETE quand une confirmation est demandée
+        if (data && (method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE')) {
             requestConfig.body = JSON.stringify(data);
         }
 

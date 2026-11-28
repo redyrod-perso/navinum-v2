@@ -152,6 +152,25 @@ export class VisiteurAPI extends BaseResource {
     }
 
     /**
+     * Toutes les données du visiteur (RGPD, #92) : profil, compte, XP, médailles, parties.
+     * @param {string} token
+     * @returns {Promise<Object>}
+     */
+    async exporter(token) {
+        return this.client.get('/api/visiteur/moi/export', { headers: { Authorization: `Bearer ${token}` } });
+    }
+
+    /**
+     * Supprime le compte du visiteur (RGPD, #92) : anonymisation définitive.
+     * @param {string} token
+     * @returns {Promise<void>}
+     * @throws {ValidationError} code `VALIDATION` (confirmation manquante)
+     */
+    async supprimer(token) {
+        return this.client.requestWithRetry('DELETE', '/api/visiteur/moi', { confirmation: 'SUPPRIMER' }, { headers: { Authorization: `Bearer ${token}` } });
+    }
+
+    /**
      * Renvoie le lien de vérification de l'adresse du compte connecté (3 e-mails par 24 h au plus).
      * @param {string} token - Jeton visiteur d'un compte
      * @returns {Promise<{emailVerifie: boolean, envoye: boolean}>}

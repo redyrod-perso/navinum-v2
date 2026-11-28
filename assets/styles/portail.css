@@ -148,3 +148,14 @@ body.portail {
 .portail-deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--nv-esp-3); }
 .portail-creation > summary { cursor: pointer; font-weight: var(--nv-graisse-forte); }
 .portail-creation[open] > summary { margin-bottom: var(--nv-esp-3); }
+
+/* ------------------------------------------------------------------ Pages légales (#92) */
+.portail-texte h2 { font-size: var(--nv-taille-titre-3); margin-top: var(--nv-esp-5); }
+.portail-texte h2:first-child { margin-top: 0; }
+.portail-texte ul { padding-left: var(--nv-esp-5); }
+.portail-pied { margin-top: var(--nv-esp-6); text-align: center; font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); }
+.portail-pied a { color: var(--nv-texte-doux); }
+.portail-suppression > summary { list-style: none; cursor: pointer; }
+.portail-suppression > summary::-webkit-details-marker { display: none; }
+.portail-bouton-danger { border-color: var(--nv-erreur); color: var(--nv-erreur); }
+.portail-bouton-danger:hover { background: var(--nv-erreur-fond); }

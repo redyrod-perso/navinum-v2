@@ -1012,3 +1012,19 @@ test('auth : lire et modifier son profil, pseudo et avatar mis à jour sur l\u20
     assert.deepEqual([api.auth.joueur().pseudo, api.auth.joueur().avatar], ['Léa M.', 'etoile']);
     assert.equal(JSON.parse(api.client.config.storage.getItem('navinum.visiteur')).pseudo, 'Léa M.', 'conservé sur l\u2019appareil');
 });
+
+// --- #92 : RGPD ------------------------------------------------------------------------------------
+
+test('auth : exporter ses données et supprimer son compte', async () => {
+    const dans30 = () => new Date(Date.now() + 1800e3).toISOString();
+    const api = makeApi({
+        'GET /api/visiteur/moi/export': { status: 200, body: { profil: { pseudo: 'Léa' }, xp: [], medailles: [], parties: [] } },
+        'DELETE /api/visiteur/moi': (call) => (call.body && call.body.confirmation === 'SUPPRIMER' ? { status: 204, body: '' } : { status: 400, body: { code: 'VALIDATION' } }),
+    });
+    await assert.rejects(api.auth.exporterDonnees(), (e) => NavinumAPI.erreurs.decrire(e).code === 'NON_IDENTIFIE');
+    api.client.config.storage.setItem('navinum.visiteur', JSON.stringify({ id: 'v1', pseudo: 'Léa', token: 'nvv2.lea', expiresAt: dans30(), appareil: 'nva1.x', mode: 'compte' }));
+    assert.equal((await api.auth.exporterDonnees()).profil.pseudo, 'Léa');
+    await api.auth.supprimerCompte();
+    assert.equal(api.auth.joueur(), null, 'oublié sur l\u2019appareil');
+    assert.equal(fetch.calls.find((c) => c.method === 'DELETE').headers.Authorization, 'Bearer nvv2.lea');
+});

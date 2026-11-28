@@ -47,5 +47,20 @@
 
         <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Enregistrer</button>
     </form>
+
+    <section class="nv-carte nv-pile" data-portail--profil-target="donnees" hidden aria-labelledby="titre-donnees">
+        <h2 class="h-carte" id="titre-donnees">Mes données</h2>
+        <p class="nv-petit nv-doux">Vous pouvez récupérer toutes vos données ou supprimer votre compte. Voir la <a href="{{ path('portail_confidentialite') }}">politique de confidentialité</a>.</p>
+        <button type="button" class="nv-bouton nv-bouton--large" data-action="portail--profil#telecharger">Télécharger mes données</button>
+        <details class="portail-suppression">
+            <summary class="nv-bouton nv-bouton--discret">Supprimer mon compte</summary>
+            <form class="nv-pile" data-action="portail--profil#supprimer">
+                <p class="nv-alerte nv-alerte--erreur">Définitif : vos données personnelles sont effacées et vous ne pourrez plus vous connecter. Vos points et médailles ne vous seront plus attribués.</p>
+                <label class="nv-champ"><span>Tapez SUPPRIMER pour confirmer</span>
+                    <input class="nv-saisie" name="confirmation" required pattern="SUPPRIMER" autocomplete="off"></label>
+                <button class="nv-bouton nv-bouton--large portail-bouton-danger" type="submit">Supprimer définitivement</button>
+            </form>
+        </details>
+    </section>
 </div>
 {% endblock %}
