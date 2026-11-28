@@ -222,8 +222,14 @@ src/
   Champs image des formulaires : `ImageMediaType` (aperçu + sélecteur). Suppression réservée à ROLE_ADMIN et
   refusée tant que l'image est utilisée. Les entités gardent l'adresse relative `/medias/…` ; ce qui sort de
   Navinum (interactifs, webhooks) passe par `AdressesMedias::absolue()`. `/medias/*` servi avec CSP `sandbox`.
-- **Portail visiteur (#88)** : application indépendante (React, PWA, en cours) qui ne parle qu'à l'API via
-  `api.portail` : `GET /api/portail/catalogue` (public, expositions en cours ou à venir → parcours → étapes, images
+- **Portail visiteur (#88)** : pages de Navinum en **Twig + Stimulus** (AssetMapper) — `/` carte du musée,
+  `/expositions/{id}` chemin des étapes (`AccueilController`, gabarits `templates/portail/`, styles
+  `assets/styles/portail.css`, contrôleurs `assets/controllers/portail/` : joueur, carte, étapes). Le serveur rend le
+  catalogue ; tout ce qui dépend du joueur (XP, Reprendre, état des étapes, lancement) est complété dans le navigateur
+  via `@navinum/api` (`/build/navinum-api.js`), le joueur étant connu de l'appareil. Transitions entre pages par
+  View Transitions. **Prod : `bin/console asset-map:compile`** après chaque déploiement (sinon les modules JS ne sont
+  pas servis) ; `assets/lib` est exclu d'AssetMapper. Les interactifs, eux, sont des applications Vite indépendantes.
+  API utilisée par le portail via `api.portail` : `GET /api/portail/catalogue` (public, expositions en cours ou à venir → parcours → étapes, images
   absolues), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer : XP, `niveau` d'après `App\Portail\Niveaux`, médailles, état par
   étape `termine`/`en_cours`, partie à `reprendre` de moins de 7 jours). Service `App\Portail\Portail`.

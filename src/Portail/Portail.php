@@ -77,6 +77,7 @@ final class Portail
                 'etapes' => array_map(fn (ParcoursInteractif $pi) => [
                     'id' => $pi->getId()->toRfc4122(),
                     'ordre' => $pi->getOrdre(),
+                    'titre' => self::titre($pi),
                     'interactif' => [
                         'id' => $pi->getInteractif()->getId()->toRfc4122(),
                         'libelle' => $pi->getInteractif()->getLibelle(),
@@ -87,6 +88,28 @@ final class Portail
                 ], $etapes),
             ];
         }, $parcours);
+    }
+
+    /**
+     * Titre d'une étape pour le visiteur : `titre` de la configuration du placement s'il existe ; pour un interactif à
+     * un seul thème, « <premier mot de l'interactif> : <thème> » (ex. « Quiz : Les peintres impressionnistes ») ;
+     * sinon le libellé de l'interactif.
+     */
+    public static function titre(ParcoursInteractif $etape): string
+    {
+        $config = $etape->getEffectiveConfig();
+        if (\is_string($config['titre'] ?? null) && '' !== trim($config['titre'])) {
+            return trim($config['titre']);
+        }
+        $themes = $config['themes'] ?? null;
+        if (\is_array($themes) && 1 === \count($themes) && \is_string($themes[0]['libelle'] ?? null)) {
+            // « Quiz multi-joueurs » → « Quiz : <thème> » (le premier mot suffit à dire le type de jeu)
+            $type = preg_split('/[\s-]+/u', trim($etape->getInteractif()->getLibelle()))[0] ?: $etape->getInteractif()->getLibelle();
+
+            return $type.' : '.$themes[0]['libelle'];
+        }
+
+        return $etape->getInteractif()->getLibelle();
     }
 
     /**

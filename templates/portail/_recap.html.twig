@@ -1,0 +1,28 @@
+{# Récapitulatif du joueur (maquette retenue, #85) : rempli par le contrôleur portail--joueur #}
+<section class="portail-recap nv-apparition" aria-label="Votre progression">
+    <div data-portail--joueur-target="recapInvite">
+        <div class="nv-carte portail-invite">
+            <p class="portail-invite-titre">Gardez vos découvertes</p>
+            <p class="nv-doux nv-petit">Avec un compte, vos points et vos médailles vous suivent d'une visite à l'autre.</p>
+            <a class="nv-bouton nv-bouton--principal nv-bouton--large" href="/exemples/identification/index.html">Créer un compte</a>
+        </div>
+    </div>
+    <div data-portail--joueur-target="recapJoueur" hidden>
+        <a class="nv-carte portail-reprendre" data-portail--joueur-target="reprendre" href="#" hidden data-action="portail--joueur#reprendre">
+            <img src="" alt="" data-portail--joueur-target="reprendreImage">
+            <span class="portail-reprendre-texte">
+                <span class="portail-surtitre">Reprendre</span>
+                <span class="portail-reprendre-titre" data-portail--joueur-target="reprendreTitre"></span>
+                <span class="nv-doux nv-petit" data-portail--joueur-target="reprendreDetail"></span>
+            </span>
+            <span class="portail-lecture" aria-hidden="true">▶</span>
+        </a>
+        <div class="portail-chiffres">
+            <div class="portail-chiffre"><strong data-portail--joueur-target="joues">0</strong><span>étapes jouées</span></div>
+            <div class="portail-chiffre"><strong class="portail-or" data-portail--joueur-target="medailles">0</strong><span>médailles</span></div>
+            <div class="portail-chiffre"><strong class="portail-turquoise" data-portail--joueur-target="niveau">N1</strong>
+                <span class="nv-jauge" role="progressbar" aria-label="Progression vers le niveau suivant" aria-valuemin="0" aria-valuemax="100" data-portail--joueur-target="jauge"><span></span></span>
+            </div>
+        </div>
+    </div>
+</section>
