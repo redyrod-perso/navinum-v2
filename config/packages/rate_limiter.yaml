@@ -25,6 +25,11 @@ framework:
             policy: sliding_window
             limit: 3
             interval: '24 hours'
+        # Lancements d'interactifs depuis le portail (#88), par IP
+        lancement_portail:
+            policy: sliding_window
+            limit: 60
+            interval: '1 minute'
 
 when@test:
     framework:
@@ -37,3 +42,7 @@ when@test:
                 policy: sliding_window
                 limit: 100000
                 interval: '1 hour'
+            lancement_portail:
+                policy: sliding_window
+                limit: 100000
+                interval: '1 minute'

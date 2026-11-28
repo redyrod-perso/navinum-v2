@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Controller\Api;
+
+use App\Portail\Portail;
+use App\Service\VisiteurToken;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
+use Symfony\Component\Routing\Attribute\Route;
+
+/**
+ * API du portail visiteur (#88), utilisée par l'application du portail via @navinum/api.
+ *
+ * - GET  /api/portail/catalogue             → expositions en cours ou à venir, parcours, étapes (public)
+ * - POST /api/portail/etapes/{id}/lancer    → { url, expiresAt } : adresse de l'interactif avec son jeton `?nv=`
+ *                                             (Bearer visiteur facultatif : la partie lui est rattachée)
+ * - GET  /api/visiteur/moi/progression      → XP, niveau, médailles, étapes jouées, partie à reprendre (Bearer)
+ *
+ * Refus : 404 `INTROUVABLE` (étape inconnue ou sans adresse), 401 `NON_IDENTIFIE`, 429 `TROP_DE_TENTATIVES`.
+ */
+final class PortailController extends AbstractController
+{
+    public function __construct(
+        private readonly Portail $portail,
+        private readonly VisiteurToken $jetons,
+        #[Autowire(service: 'limiter.lancement_portail')] private readonly RateLimiterFactory $limiteLancement,
+    ) {
+    }
+
+    #[Route('/api/portail/catalogue', name: 'api_portail_catalogue', methods: ['GET'])]
+    public function catalogue(): JsonResponse
+    {
+        $reponse = $this->json($this->portail->catalogue());
+        $reponse->setPublic()->setMaxAge(60);
+
+        return $reponse;
+    }
+
+    #[Route('/api/portail/etapes/{id}/lancer', name: 'api_portail_lancer', methods: ['POST'])]
+    public function lancer(Request $request, string $id): JsonResponse
+    {
+        if (!$this->limiteLancement->create((string) $request->getClientIp())->consume()->isAccepted()) {
+            return new JsonResponse(['error' => 'Trop de lancements : réessayez dans un instant.', 'code' => 'TROP_DE_TENTATIVES'], 429);
+        }
+        $lancement = $this->portail->lancer($id, $this->jetons->fromRequest($request));
+
+        return null === $lancement
+            ? new JsonResponse(['error' => 'Étape introuvable ou interactif sans adresse.', 'code' => 'INTROUVABLE'], 404)
+            : $this->json($lancement, 201);
+    }
+
+    #[Route('/api/visiteur/moi/progression', name: 'api_visiteur_progression', methods: ['GET'])]
+    public function progression(Request $request): JsonResponse
+    {
+        $joueur = $this->jetons->fromRequest($request);
+        if (null === $joueur) {
+            return new JsonResponse(['error' => 'Connectez-vous pour voir votre progression.', 'code' => 'NON_IDENTIFIE'], 401);
+        }
+
+        return $this->json($this->portail->progression($joueur));
+    }
+}

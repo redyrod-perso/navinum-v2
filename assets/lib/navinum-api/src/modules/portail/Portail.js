@@ -1,0 +1,83 @@
+import { erreurs } from '../erreurs/Erreurs.js';
+
+/**
+ * @typedef {Object} Progression
+ * @property {number} totalXp
+ * @property {{numero: number, xpNiveau: number, xpSuivant: ?number, pourcentage: number}} niveau
+ * @property {number} medailles - Nombre de médailles obtenues
+ * @property {number} etapesJouees - Nombre d'étapes jouées (terminées ou en cours)
+ * @property {Object<string, {etat: 'termine'|'en_cours', meilleurScore: ?number, parties: number, derniereFois: string}>} etapes
+ *   État par identifiant d'étape
+ * @property {?{etape: string, depuis: string, score: ?number}} reprendre - Partie en cours la plus récente (7 jours)
+ */
+
+/**
+ * Module portail (#88) : ce dont a besoin une page d'accueil de musée — catalogue, lancement des étapes avec le
+ * joueur connecté, progression. Sans HTML ni design.
+ *
+ * @class
+ */
+export class Portail {
+    /**
+     * @param {NavinumAPI} api
+     */
+    constructor(api) {
+        this.api = api;
+    }
+
+    /**
+     * Expositions, parcours et étapes à afficher.
+     * @returns {Promise<Array<Object>>} les expositions
+     *
+     * @example
+     * const expositions = await api.portail.catalogue();
+     */
+    async catalogue() {
+        return (await this.api.portails.catalogue()).expositions || [];
+    }
+
+    /**
+     * Lance une étape : la partie est rattachée au joueur connecté (s'il y en a un), puis renvoie l'adresse de
+     * l'interactif à ouvrir.
+     *
+     * @param {string} etapeId
+     * @returns {Promise<string>} adresse de l'interactif (avec `?nv=`)
+     *
+     * @example
+     * location.href = await api.portail.lancer(etape.id);
+     */
+    async lancer(etapeId) {
+        const joueur = this.api.auth.joueur();
+        const token = joueur && joueur.token ? joueur.token : undefined;
+        try {
+            return (await this.api.portails.lancer(etapeId, token)).url;
+        } catch (error) {
+            // Jeton expiré : lancer sans joueur plutôt que bloquer (l'interactif proposera la connexion)
+            if (token && erreurs.est(error, 'NON_IDENTIFIE')) {
+                return (await this.api.portails.lancer(etapeId)).url;
+            }
+            throw error;
+        }
+    }
+
+    /**
+     * Progression du joueur connecté, ou null sans joueur.
+     * @returns {Promise<Progression|null>}
+     *
+     * @example
+     * const p = await api.portail.progression();
+     * jauge.style.width = p ? p.niveau.pourcentage + '%' : '0';
+     */
+    async progression() {
+        const joueur = this.api.auth.joueur();
+        if (!joueur || !joueur.token) return null;
+        try {
+            return await this.api.portails.progression(joueur.token);
+        } catch (error) {
+            if (erreurs.est(error, 'NON_IDENTIFIE')) return null;
+            throw error;
+        }
+    }
+}
+
+export default Portail;

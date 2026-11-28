@@ -18,12 +18,14 @@ import { VisiteurAPI } from './resources/VisiteurAPI.js';
 import { RfidAPI } from './resources/RfidAPI.js';
 import { RfidGroupeAPI } from './resources/RfidGroupeAPI.js';
 import { LogVisiteAPI } from './resources/LogVisiteAPI.js';
+import { PortailAPI } from './resources/PortailAPI.js';
 import { LaunchAPI, LAUNCH_TOKEN_PARAM } from './resources/LaunchAPI.js';
 import { Erreurs, erreurs, CODES, ACTIONS } from './modules/erreurs/Erreurs.js';
 import { Auth } from './modules/auth/Auth.js';
 import { Gamification } from './modules/gamification/Gamification.js';
 import { Multijoueur, Partie } from './modules/multijoueur/Partie.js';
 import { Theme } from './modules/theme/Theme.js';
+import { Portail } from './modules/portail/Portail.js';
 import { creerHooks } from './react/hooks.js';
 
 /**
@@ -68,6 +70,7 @@ export class NavinumAPI {
         this.rfidGroupes = new RfidGroupeAPI(this.client);
         this.logVisites = new LogVisiteAPI(this.client);
         this.launches = new LaunchAPI(this.client);
+        this.portails = new PortailAPI(this.client);
 
         // Modules
         /** Gestion des erreurs (voir {@link Erreurs}) ; aussi accessible par `NavinumAPI.erreurs`. */
@@ -82,6 +85,9 @@ export class NavinumAPI {
 
         /** Thème graphique Navinum (voir {@link Theme}) : `await api.theme.appliquer()`. */
         this.theme = new Theme(this);
+
+        /** Portail visiteur (voir {@link Portail}) : catalogue, lancement, progression. */
+        this.portail = new Portail(this);
         this.rfidGroupes.groupes = this.multijoueur.groupes; // alias obsolètes api.rfidGroupes.findByNom()/findOrCreate()
         /** Dernier contexte de lancement résolu par {@link NavinumAPI#launch} (null en mode autonome). */
         this.contexte = null;
@@ -227,6 +233,7 @@ export {
     Multijoueur,
     Partie,
     Theme,
+    Portail,
     creerHooks
 };
 
