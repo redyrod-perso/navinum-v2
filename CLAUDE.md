@@ -222,6 +222,10 @@ src/
   Champs image des formulaires : `ImageMediaType` (aperçu + sélecteur). Suppression réservée à ROLE_ADMIN et
   refusée tant que l'image est utilisée. Les entités gardent l'adresse relative `/medias/…` ; ce qui sort de
   Navinum (interactifs, webhooks) passe par `AdressesMedias::absolue()`. `/medias/*` servi avec CSP `sandbox`.
+- **Santé (#86)** : Admin › Réglages › Santé (`App\Sante\Sante`, ROLE_ADMIN) — base, worker (signal de vie en cache
+  écrit par `SignalWorker` à chaque tour de boucle, muet au-delà de 2 min), hub Mercure, file d'envoi, envois en
+  échec (file `failed` : réessayer ou supprimer depuis l'admin), webhooks en échec, espace disque. Alerte sur le
+  tableau de bord (échecs, worker arrêté).
 - **Jeux de données (#84)** : `data/jeux/<nom>/jeu.yaml` + images, chargés par `App\JeuxDeDonnees\JeuxDeDonnees`
   (commande `app:jeu`). Éléments suivis (`jeu_donnees_element`) : recharger met à jour, retirer supprime exactement
   ce qui a été créé ; interactif et typologie existants partagés sans modification ; conflit de nom refusé ;

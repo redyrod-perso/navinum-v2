@@ -2,6 +2,13 @@
 {% block title %}Tableau de bord{% endblock %}
 {% block body %}
 <h1 class="h3 mb-4">Bonjour {{ app.user }}</h1>
+{% if alertes is not empty %}
+<div class="alert alert-danger d-flex flex-wrap align-items-center gap-2" role="alert">
+    <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i>
+    <div class="me-auto">{% for a in alertes %}<div>{{ a }}</div>{% endfor %}</div>
+    <a class="btn btn-sm btn-outline-danger" href="{{ path('admin_sante_index') }}">Voir la santé</a>
+</div>
+{% endif %}
 {% set cards = {
     expositions: ['Expositions', 'bi-building', 'admin_exposition_index'],
     parcours: ['Parcours', 'bi-signpost-split', 'admin_parcours_index'],
