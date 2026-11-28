@@ -756,6 +756,26 @@ connecté. Le stockage se règle avec l'option `storage` (`localStorage` par dé
 
 ---
 
+### Thème graphique Navinum
+
+```javascript
+await api.theme.appliquer();                       // thème « nuit » (variante claire : { variante: 'sable' })
+const { accent, recompense } = api.theme.variables(); // couleurs actuelles, pour un canvas ou une animation
+```
+
+```html
+<button class="nv-bouton nv-bouton--principal">Jouer</button>
+<div class="nv-carte"><span class="nv-badge nv-badge--xp">240 XP</span></div>
+```
+
+La feuille de styles `/theme/navinum.css` du serveur Navinum fournit des variables `--nv-*` (couleurs, polices,
+rayons, durées) et des composants (`nv-bouton`, `nv-carte`, `nv-saisie`, `nv-alerte`, `nv-jauge`, `nv-medaille`…).
+Utiliser les variables plutôt que des couleurs en dur : un musée pourra personnaliser le thème (marque blanche) sans
+toucher à l'interactif. Aucune ressource en ligne, animations coupées si le visiteur réduit les animations.
+Guide de style : `/theme/index.html`.
+
+---
+
 ### Comptes en ligne (e-mail + mot de passe)
 
 ```javascript

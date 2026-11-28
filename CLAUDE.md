@@ -210,6 +210,12 @@ src/
 
 ### Frontend JavaScript
 
+- **Thème graphique « Exploration » (#82)** : `public/theme/navinum.css` (bleu nuit, sable, corail, turquoise ;
+  variante claire `data-nv-theme="sable"`), logo `public/theme/logo.svg`, guide de style `/theme/index.html`.
+  Toujours passer par les variables `--nv-*` et les composants `nv-*` (jamais de couleur en dur : marque blanche à
+  venir) ; aucune ressource en ligne (réseau local) ; `prefers-reduced-motion` respecté. Interactifs :
+  `await api.theme.appliquer()`. L'admin garde Bootstrap.
+
 - **Navinum API Client** : la librairie `@navinum/api` est le **seul point d'accès d'un interactif à Navinum**
   (API REST, temps réel Mercure, identification, lancement, manifeste). C'est une librairie indépendante, partagée
   avec les développeurs tiers, sur le même modèle que le futur module d'authentification.
