@@ -1,0 +1,240 @@
+{
+  "id": "01a2240c-0aaa-7209-9a74-ca602ee32fd1",
+  "libelle": "7 différences",
+  "version": "1.0.0",
+  "editeur": "Navinum",
+  "description": "Deux images côte à côte : le groupe cherche les 7 différences, en course (le premier qui trouve marque) ou en coopération contre le chrono. Chaque différence trouvée dévoile une anecdote.",
+  "source_type": "html5",
+  "pointEntree": "index.html",
+  "events": [
+    {
+      "type": "differences.started",
+      "description": "Début de la recherche. Payload : { scene, mode, joueurs, groupe }"
+    },
+    {
+      "type": "differences.found",
+      "description": "Le joueur a trouvé une différence (vérifiée par le serveur). Payload : { scene, index, deja }"
+    },
+    {
+      "type": "differences.missed",
+      "description": "Mauvais clic (vérifié par le serveur). Payload : { scene }"
+    },
+    {
+      "type": "differences.hint",
+      "description": "Indice demandé (zone élargie). Payload : { scene }"
+    },
+    {
+      "type": "differences.completed",
+      "description": "Fin de partie pour le joueur. Le serveur reprend score, total, erreurs, indices, victoire, duree, mode et joueurs de la partie (règle scoreSession). Payload : { scene, groupe, joueur }"
+    }
+  ],
+  "configSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Configuration du jeu des 7 différences",
+    "type": "object",
+    "properties": {
+      "mode": {
+        "title": "Mode de jeu",
+        "description": "course : le premier qui trouve une différence marque le point, elle se dévoile chez tous ; cooperatif : le groupe cherche ensemble les 7 différences contre le chrono.",
+        "type": "string",
+        "enum": [
+          "course",
+          "cooperatif"
+        ],
+        "default": "course"
+      },
+      "duree": {
+        "title": "Chrono (secondes)",
+        "description": "Temps commun pour trouver les différences ; 0 = pas de limite. L'échéance est fixée par le serveur.",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1800,
+        "default": 180
+      },
+      "joueursMax": {
+        "title": "Nombre maximum de joueurs",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 50,
+        "default": 6
+      },
+      "modeBorne": {
+        "title": "Mode borne (appareil partagé)",
+        "description": "Le joueur est déconnecté à la fin de chaque partie et rien n'est conservé sur l'appareil.",
+        "type": "boolean",
+        "default": false
+      },
+      "medailles": {
+        "title": "Seuils des médailles",
+        "type": "object",
+        "properties": {
+          "lynxMin": {
+            "title": "Œil de lynx : différences trouvées sans aucun mauvais clic",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7,
+            "default": 3
+          },
+          "eclairSecondes": {
+            "title": "Éclair : victoire en moins de (secondes)",
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 1800,
+            "default": 90
+          }
+        }
+      },
+      "scenes": {
+        "title": "Scènes",
+        "description": "Images de la partie (le leader choisit la scène). Les positions des différences restent sur le serveur.",
+        "type": "array",
+        "default": [],
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "titre",
+            "image",
+            "imageModifiee",
+            "largeur",
+            "hauteur",
+            "differences"
+          ],
+          "properties": {
+            "id": {
+              "title": "Identifiant",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "titre": {
+              "title": "Titre",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "image": {
+              "title": "Image d'origine (chemin relatif à l'interactif ou adresse)",
+              "type": "string",
+              "minLength": 1
+            },
+            "imageModifiee": {
+              "title": "Image modifiée",
+              "type": "string",
+              "minLength": 1
+            },
+            "largeur": {
+              "title": "Largeur de référence (px)",
+              "type": "integer",
+              "minimum": 1
+            },
+            "hauteur": {
+              "title": "Hauteur de référence (px)",
+              "type": "integer",
+              "minimum": 1
+            },
+            "texteAlternatif": {
+              "title": "Description de la scène (accessibilité)",
+              "type": "string"
+            },
+            "credit": {
+              "title": "Crédit",
+              "type": "string"
+            },
+            "differences": {
+              "title": "Différences (secrètes)",
+              "description": "Zones { x, y, r } en pixels de l'image de référence, avec un libellé et une anecdote dévoilés quand la différence est trouvée. Jamais envoyées au navigateur.",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "x-navinum": {
+                "secret": true,
+                "verification": {
+                  "type": "zone",
+                  "tolerance": 12
+                },
+                "revele": [
+                  "x",
+                  "y",
+                  "r",
+                  "libelle",
+                  "anecdote"
+                ]
+              },
+              "items": {
+                "type": "object",
+                "required": [
+                  "x",
+                  "y",
+                  "r",
+                  "libelle"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "r": {
+                    "type": "number",
+                    "minimum": 5
+                  },
+                  "libelle": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "anecdote": {
+                    "type": "string",
+                    "maxLength": 400
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "gamification": {
+    "regles": {
+      "xp": [
+        {
+          "evenement": "differences.completed",
+          "points": "max(0, score * 10 - erreurs * 2 - indices * 5)",
+          "typologie": "Joueur"
+        },
+        {
+          "evenement": "differences.completed",
+          "points": "20",
+          "typologie": "Joueur",
+          "si": "victoire"
+        }
+      ],
+      "medailles": [
+        {
+          "medaille": "Œil de lynx",
+          "evenement": "differences.completed",
+          "si": "termine and erreurs == 0 and score >= lynxMin"
+        },
+        {
+          "medaille": "Éclair",
+          "evenement": "differences.completed",
+          "si": "victoire and duree <= eclairSecondes"
+        },
+        {
+          "medaille": "Esprit d'équipe",
+          "evenement": "differences.completed",
+          "si": "mode == 'cooperatif' and victoire and joueurs > 1"
+        }
+      ],
+      "scoreSession": [
+        "differences.completed"
+      ]
+    },
+    "medailles": []
+  }
+}

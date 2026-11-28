@@ -958,7 +958,7 @@ const partie = api.multijoueur.partie({ objectif: theme => questions(theme).leng
 
 partie.onChange((etat, avant) => {
     // etat : { etape: 'hors'|'lobby'|'en_cours'|'terminee', groupe, moi, joueurs: [{ nom, score, leader, moi }],
-    //          leader, joueursMax, theme, objectif, score, gagnant, victoire, debut, presents }
+    //          leader, joueursMax, theme, objectif, score, gagnant, victoire, debut, presents, jeu }
     if (avant.etape === 'lobby' && etat.etape === 'en_cours') afficherQuestions(etat.theme);
     if (etat.etape === 'terminee') afficherPodium(etat.joueurs, etat.gagnant);
 });
@@ -1016,6 +1016,32 @@ api.horloge.ecoule(etat.debut);                   // ms écoulées depuis un ins
 ```
 
 Avec un bundler : `import { TempsReel, Horloge } from '@navinum/api/temps-reel'`.
+
+### Jeux « à trouvailles » (7 différences…)
+
+> Depuis la version 0.25.0 (#100)
+
+Le secret (positions des différences, bonnes réponses) reste sur le serveur : il est déclaré `x-navinum.secret` dans
+le schéma de configuration et n'arrive jamais dans `config`. Le serveur compare, compte les erreurs et les indices,
+tient le chrono (échéance absolue) et désigne le gagnant ; la librairie suit.
+
+```javascript
+const partie = api.multijoueur.partie({ interactif: manifest.id });   // mode autonome ; lancé : inutile
+await partie.rejoindre('Classe 4B', 'Léa');
+await partie.demarrer('cabinet', { cle: '/scenes/0/differences' });   // leader ; mode et durée viennent de la config
+const r = await partie.verifier({ x: 512, y: 300 });   // { juste, deja, index, revele: { libelle, anecdote, x, y, r } }
+const zone = await partie.indice();                    // { x, y, r, index } : zone élargie (compte comme indice)
+partie.onChange(etat => {
+    // etat.jeu = { total, mode: 'course'|'cooperatif', echeance, trouvailles: [{ index, joueur, revele }], fin, resultat }
+    const restant = api.horloge.restant(etat.jeu?.echeance);
+    if (etat.etape === 'terminee') afficherResultat(etat.jeu.resultat, etat.gagnant, etat.victoire);
+});
+```
+
+- Course : le premier qui trouve marque, la trouvaille se dévoile chez tous ; le meilleur score gagne (égalité : aucun).
+- Coopératif : le groupe gagne s'il trouve tout avant l'échéance (`resultat` `gagne` ou `perdu`).
+- À l'échéance, la librairie demande la fin au serveur ; ensuite `PARTIE_TERMINEE`.
+- Exemple complet : `interactifs/sept-differences` (React + Vite).
 
 ### Avec React
 

@@ -51,7 +51,7 @@ final class LaunchService
     /** Publie la nouvelle configuration effective d'un placement aux interactifs en cours. */
     public function publishConfig(ParcoursInteractif $placement): void
     {
-        $this->tempsReel->publier(self::configTopic((string) $placement->getId()), 'config', ['config' => (object) $placement->getEffectiveConfig()]);
+        $this->tempsReel->publier(self::configTopic((string) $placement->getId()), 'config', ['config' => (object) $placement->getInteractif()->configurationPublique($placement->getEffectiveConfig())]);
     }
 
     public function createToken(Interactif $interactif, ?ParcoursInteractif $placement = null, ?Visiteur $visiteur = null): LaunchToken
@@ -104,7 +104,7 @@ final class LaunchService
             ],
             'parcours' => $parcours ? ['id' => (string) $parcours->getId(), 'libelle' => $parcours->getLibelle()] : null,
             'exposition' => $exposition ? ['id' => (string) $exposition->getId(), 'libelle' => $exposition->getLibelle()] : null,
-            'config' => (object) $token->getConfig(),
+            'config' => (object) $interactif->configurationPublique($token->getConfig()), // sans secrets (#98)
             'visiteur' => $visiteur ? VisiteurController::profile($visiteur) : null,
             'expiresAt' => $token->getExpiresAt()->format(\DATE_ATOM),
             // Temps réel (hub Mercure intégré à FrankenPHP, canal privé #95) : la config peut être mise à jour à chaud ;

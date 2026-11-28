@@ -7,6 +7,25 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.25.0] - 2026-11-28
+
+Jeux « à trouvailles » vérifiés par le serveur (#100, avec #98 simplifié) : premier usage, les 7 différences.
+
+### Added
+- `api.multijoueur.partie({ interactif })` : en mode autonome, désigne l'interactif dont le serveur lit la configuration
+  secrète (lancé par Navinum, le jeton de lancement suffit).
+- `partie.demarrer(theme, { cle })` : démarre une recherche du secret `cle` (pointeur JSON, ex. `/scenes/0/differences`).
+- `partie.verifier(reponse)` → `{ juste, deja, index, revele }`, `partie.indice()` → `{ x, y, r, index }` ; à l'échéance,
+  la librairie demande elle-même la fin au serveur (`/fin`).
+- `etat().jeu` (`total`, `mode`, `echeance`, `trouvailles`, `fin`, `resultat`) ; `erreurs` et `indices` par joueur.
+- `api.sessions.verifier()`, `indice()`, `fin()` (HTTP).
+- Code d'erreur `PARTIE_TERMINEE`.
+
+### Changed
+- `api.sessions.start()` renvoie aussi l'état de la partie (`session`).
+
+---
+
 ## [0.24.0] - 2026-11-28
 
 Temps réel robuste (#95) : enveloppe unique, canaux privés, reprise après coupure, présence, horloge commune.

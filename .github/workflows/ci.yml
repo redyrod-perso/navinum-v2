@@ -128,6 +128,18 @@ jobs:
             }
           "
 
+      - name: Interactifs construits (interactifs/<nom>, Vite) - le build publié correspond aux sources
+        working-directory: .
+        run: |
+          for projet in interactifs/*/; do
+            (cd "$projet" && npm ci --no-audit --no-fund && npm run build) || exit 1
+          done
+          if [ -n "$(git status --porcelain public/interactifs)" ]; then
+            git status --short public/interactifs
+            echo "::error::Le build d'un interactif (public/interactifs) n'est pas à jour : lancer npm run build dans interactifs/<nom> (voir docs/projet/interactifs.md)"
+            exit 1
+          fi
+
       - name: Les interactifs passent uniquement par la librairie (pas de fetch/EventSource/localStorage directs)
         working-directory: .
         run: bin/check-interactifs.sh

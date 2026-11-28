@@ -1264,3 +1264,70 @@ test('configuration.charger : lancement, sinon configuration de Navinum, sinon d
     // Ni manifeste ni lancement : erreur
     await assert.rejects(makeApi({}).configuration.charger({ manifeste: url, jeton: null }));
 });
+
+// --- Jeu à trouvailles (#100) ------------------------------------------------------------------
+
+test('multijoueur, jeu à trouvailles : le serveur décide, l’échéance est demandée automatiquement', async () => {
+    const topic = '/navinum/parties/sept';
+    const mercure = (j) => ({ hub: 'http://navinum.test/.well-known/mercure', jeton: `jwt-${j}`, expire: '', topics: { partie: topic } });
+    const joueurs = [{ name: 'Léa', score: 0, isLeader: true }, { name: 'Tom', score: 0, isLeader: false }];
+    const jeu = (extra) => ({ cle: '/scenes/0/differences', total: 2, mode: 'course', echeance: Date.now() + 60, trouvailles: {}, fin: null, resultat: null, gagnant: null, ...extra });
+    let session = { id: 'Sept', status: 'lobby', players: joueurs, maxPlayers: 6 };
+    const appels = [];
+    const api = makeApi({
+        'GET /api/rfid_groupes': { status: 200, contentType: 'application/ld+json', body: { member: [{ id: 'g', nom: 'Sept' }] } },
+        'POST /api/session/Sept/join': (call) => { appels.push(['join', call.body.interactif]); return { status: 200, body: { session, mercure: mercure('Léa') } }; },
+        'GET /api/session/Sept': () => ({ status: 200, body: { session } }),
+        'POST /api/session/Sept/start': (call) => {
+            appels.push(['start', call.body.cle]);
+            session = { ...session, status: 'playing', theme: 'cabinet', debut: 1_700_000_000_000, jeu: jeu() };
+            return { status: 200, body: { status: 'ok', session } };
+        },
+        'POST /api/session/Sept/verifier': (call) => {
+            const juste = call.body.reponse.x === 100;
+            session = { ...session, players: [{ ...joueurs[0], score: juste ? 1 : 0, erreurs: juste ? 0 : 1 }, joueurs[1]],
+                jeu: { ...session.jeu, trouvailles: juste ? { 0: { joueur: 'Léa', a: 5, revele: { libelle: 'Globe', anecdote: 'Les globes…' } } } : {} } };
+            return { status: 200, body: { juste, deja: false, index: juste ? 0 : null, revele: juste ? { libelle: 'Globe' } : null, session } };
+        },
+        'POST /api/session/Sept/indice': () => ({ status: 200, body: { indice: { x: 1, y: 2, r: 90, index: 1 }, session } }),
+        'POST /api/session/Sept/fin': () => {
+            appels.push(['fin']);
+            session = { ...session, status: 'finished', jeu: { ...session.jeu, fin: Date.now(), resultat: 'termine', gagnant: 'Léa' } };
+            return { status: 200, body: { session } };
+        },
+    });
+    const partie = api.multijoueur.partie({ interactif: 'id-interactif' });
+    await partie.rejoindre('Sept', 'Léa');
+    assert.deepEqual(appels[0], ['join', 'id-interactif'], 'mode autonome : l’interactif est désigné');
+
+    await partie.demarrer('cabinet', { cle: '/scenes/0/differences' });
+    assert.deepEqual(appels[1], ['start', '/scenes/0/differences']);
+    let e = partie.etat();
+    assert.equal(e.etape, 'en_cours');
+    assert.equal(e.jeu.total, 2);
+    assert.equal(e.objectif, null, 'pas d’objectif : le serveur décide de la fin');
+    assert.equal(e.debut, 1_700_000_000_000);
+
+    assert.deepEqual(await partie.verifier({ x: 5, y: 5 }), { juste: false, deja: false, index: null, revele: null });
+    assert.equal(partie.etat().joueurs[0].erreurs, 1);
+    const ok = await partie.verifier({ x: 100, y: 100 });
+    assert.equal(ok.juste, true);
+    e = partie.etat();
+    assert.equal(e.score, 1);
+    assert.deepEqual(e.jeu.trouvailles.map((t) => [t.index, t.joueur, t.revele.anecdote]), [[0, 'Léa', 'Les globes…']]);
+    assert.deepEqual(await partie.indice(), { x: 1, y: 2, r: 90, index: 1 });
+
+    await attendre(450); // échéance + marge : la librairie demande la fin au serveur
+    assert.ok(appels.some((a) => a[0] === 'fin'));
+    e = partie.etat();
+    assert.equal(e.etape, 'terminee');
+    assert.equal(e.gagnant, 'Léa');
+    assert.equal(e.victoire, true);
+    await partie.quitter();
+});
+
+test('erreurs : PARTIE_TERMINEE est au catalogue', () => {
+    const info = NavinumAPI.erreurs.decrire(NavinumAPI.erreurs.creer('PARTIE_TERMINEE'));
+    assert.equal(info.code, 'PARTIE_TERMINEE');
+    assert.equal(info.reessayable, false);
+});

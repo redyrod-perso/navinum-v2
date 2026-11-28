@@ -113,6 +113,36 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
 - Pour un nouveau jeu multijoueur (ex. 7 différences, #100) : publier ses événements par `TempsReel::publier()` sur le
   topic de la partie, échéances en absolu, et les écouter avec `api.tempsReel.suivre()`.
 
+### Champs secrets et vérification par le serveur (#98, simplifié)
+
+- Dans le `configSchema`, un nœud `"x-navinum": { "secret": true, "verification": { "type": "zone"|"egalite", … },
+  "revele": [champs] }` n'est **jamais envoyé au navigateur** : `ConfigSchema::sansSecrets()` le retire du contexte de
+  lancement, de la configuration autonome et des mises à jour à chaud (`Interactif::configurationPublique()`). Un secret
+  ne peut pas avoir de `default` non vide (le manifeste est public) : l'import le refuse.
+- La partie retient d'où vient sa configuration (`source` : id du lancement ou de l'interactif, jamais le jeton).
+  `App\Partie\ConfigurationPartie` la retrouve, `App\Partie\Verification` compare (`egalite` : valeur ; `zone` : point
+  dans un cercle + `tolerance`), `App\Partie\Trouvailles` applique les règles (course, coopératif, échéance, erreurs,
+  indices). Routes : `start` avec `cle` (pointeur JSON vers le secret), `verifier`, `indice`, `fin` (contrat de lancement).
+- Le quiz ne s'en sert pas encore (ses bonnes réponses restent dans sa configuration) : à brancher (suite de #98).
+
+### 7 différences (#100)
+
+**Emplacement :** `public/interactifs/01a2240c-0aaa-7209-9a74-ca602ee32fd1/` (**build**, ne pas modifier à la main) ;
+sources React + Vite dans `interactifs/sept-differences/` (`npm run build`, voir son README). C'est le premier interactif
+construit : React est embarqué par Vite (plus d'unpkg ni de Babel dans le navigateur), la librairie et le thème restent
+servis par Navinum. La CI reconstruit et vérifie que le build publié correspond aux sources.
+
+- Deux images côte à côte (l'une sous l'autre sur mobile), zoom (boutons, pincement autorisé), toucher une différence sur
+  l'une ou l'autre ; repères trouvés = cercle + numéro (pas seulement une couleur), indice = cercle en pointillés.
+- Modes `course` (le premier qui trouve marque, la différence se dévoile chez tous) et `cooperatif` (tout trouver avant
+  l'échéance) ; chrono commun (`duree`, échéance absolue du serveur, `api.horloge`) ; mauvais clics et indices comptés
+  par le serveur et retirés de l'XP ; anecdote dévoilée à chaque différence.
+- Médailles « Œil de lynx », « Éclair », « Esprit d'équipe » (règles du manifeste, seuils `medailles.*` réglables dans la
+  configuration) ; illustrations dans la médiathèque.
+- Données : jeu `data/jeux/sept-differences` (interactif, deux scènes avec leurs 7 différences secrètes, exposition
+  « Œil de lynx au musée », parcours course et coopératif, médailles). Images générées par IA (FLUX.2 Klein), puis
+  composées : image d'origine = médiane des retouches, image modifiée = zones changées collées (zones vérifiées à l'œil).
+
 ### Emplacement des interactifs (#116)
 
 - **Hébergé par Navinum** : `public/interactifs/<id>/`, où `<id>` est l'**UUID de l'entité Interactif**, le même
@@ -137,6 +167,10 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   d'entrée ; ses `.jsx` sont analysés.
 
 ### Développement frontend (nouvel interactif)
+
+Deux façons : un dossier statique dans `public/interactifs/<uuid>/` (comme le quiz), ou un projet construit dans
+`interactifs/<nom>/` (Vite, comme les 7 différences : `outDir` vers `public/interactifs/<uuid>/`, `base: './'`,
+`modulePreload.polyfill: false`, manifeste et images dans son `public/`). Dans les deux cas :
 
 1. Générer un UUID (`php -r 'require "vendor/autoload.php"; echo Symfony\Component\Uid\Uuid::v7();'`), créer
    `public/interactifs/<uuid>/` avec `navinum.json` (`"id": "<uuid>"`) et `index.html`

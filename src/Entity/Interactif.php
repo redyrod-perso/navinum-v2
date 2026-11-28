@@ -289,6 +289,21 @@ class Interactif
         return \is_array($decoded) ? $decoded : null;
     }
 
+    /**
+     * Une configuration de cet interactif sans ses champs secrets (`x-navinum.secret`, #98) : ce qui peut partir vers
+     * le navigateur.
+     */
+    public function configurationPublique(array $config): array
+    {
+        $schema = $this->getConfigSchema();
+        if (null === $schema || !ConfigSchema::isSchema($schema)) {
+            return $config;
+        }
+        $publique = ConfigSchema::sansSecrets($schema, $config);
+
+        return \is_array($publique) ? $publique : [];
+    }
+
     /** L'interactif déclare-t-il un schéma de configuration ? */
     #[Ignore]
     public function isConfigurable(): bool

@@ -77,4 +77,38 @@ class ConfigSchemaTest extends TestCase
     {
         $this->assertSame(['configuration : type attendu « object »'], ConfigSchema::validate(self::SCHEMA, [1, 2]));
     }
+
+    private const SECRETS = ['type' => 'object', 'properties' => [
+        'mode' => ['type' => 'string'],
+        'bonne' => ['type' => 'integer', 'x-navinum' => ['secret' => true]],
+        'scenes' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
+            'id' => ['type' => 'string'],
+            'zones' => ['type' => 'array', 'x-navinum' => ['secret' => true, 'verification' => ['type' => 'zone']]],
+        ]]],
+    ]];
+
+    public function testSansSecretsRetireLesChampsSecretsJusqueDansLesListes(): void
+    {
+        $config = ['mode' => 'course', 'bonne' => 2, 'scenes' => [['id' => 'a', 'zones' => [['x' => 1]]], ['id' => 'b']], 'libre' => 'gardé'];
+        $this->assertSame(['mode' => 'course', 'scenes' => [['id' => 'a'], ['id' => 'b']], 'libre' => 'gardé'], ConfigSchema::sansSecrets(self::SECRETS, $config));
+        $this->assertNull(ConfigSchema::sansSecrets(['x-navinum' => ['secret' => true]], 'tout'));
+    }
+
+    public function testPointeurVersUnSecretSeulement(): void
+    {
+        $config = ['mode' => 'course', 'bonne' => 2, 'scenes' => [['id' => 'a', 'zones' => [['x' => 1]]]]];
+        $this->assertSame([['x' => 1]], ConfigSchema::secret(self::SECRETS, $config, '/scenes/0/zones')['valeur']);
+        $this->assertSame(2, ConfigSchema::secret(self::SECRETS, $config, '/bonne')['valeur']);
+        foreach (['/mode', '/scenes/0/id', '/scenes/1/zones', '/scenes/x/zones', 'bonne', '', '/inconnu'] as $pointeur) {
+            $this->assertNull(ConfigSchema::secret(self::SECRETS, $config, $pointeur), $pointeur);
+        }
+    }
+
+    public function testUnSecretNePeutPasAvoirDeValeurParDefaut(): void
+    {
+        $this->assertSame([], ConfigSchema::erreursSecrets(self::SECRETS));
+        $schema = self::SECRETS;
+        $schema['properties']['scenes']['items']['properties']['zones']['default'] = [['x' => 1]];
+        $this->assertSame(['scenes[].zones : un champ secret ne peut pas avoir de valeur par défaut (le manifeste est public)'], ConfigSchema::erreursSecrets($schema));
+    }
 }

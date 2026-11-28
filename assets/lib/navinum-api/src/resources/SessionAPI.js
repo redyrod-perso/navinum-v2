@@ -50,8 +50,9 @@ export class SessionAPI extends BaseResource {
     /**
      * Crée une nouvelle session ou rejoint une session existante. La réponse porte l'autorisation d'abonnement au
      * canal privé de la partie (`mercure`, voir {@link TempsReel#suivre}).
-     * @param {Object} data - { playerName, sessionId?, rfidGroupeName?, launchToken? } — `launchToken` (jeton `?nv=`)
-     *        fixe le nombre maximum de joueurs (`joueursMax` de la configuration du lancement ; 8 sans jeton)
+     * @param {Object} data - { playerName, sessionId?, rfidGroupeName?, launchToken?, interactif? } — `launchToken` (jeton
+     *        `?nv=`) fixe le nombre maximum de joueurs (`joueursMax` de la configuration du lancement ; 8 sans jeton) et
+     *        la configuration de la partie ; `interactif` (identifiant) la désigne en mode autonome
      * @throws {NavinumAPIError} code `GROUPE_COMPLET` (409) si le groupe est plein
      */
     async create(data) {
@@ -80,7 +81,7 @@ export class SessionAPI extends BaseResource {
     /**
      * Démarre une session (le jeu)
      * @param {string} sessionId - Identifiant de la session
-     * @param {Object} data - { theme }
+     * @param {Object} data - { theme, playerName, cle? } — `cle` : jeu à trouvailles (secret à chercher)
      */
     async start(sessionId, data) {
         return this.client.post(`${this.path(sessionId)}/start`, data);
@@ -117,6 +118,36 @@ export class SessionAPI extends BaseResource {
      */
     async get(sessionId) {
         return this.client.get(this.path(sessionId));
+    }
+
+    /**
+     * Jeu à trouvailles (#100) : propose une réponse, comparée par le serveur au secret de la configuration.
+     * @param {string} sessionId
+     * @param {Object} data - { playerName, reponse } (ex. `reponse: { x, y }`)
+     * @returns {Promise<{juste: boolean, deja: boolean, index: (number|null), revele: (Object|null), session: Object}>}
+     * @throws {NavinumAPIError} `PARTIE_TERMINEE` (409), `NON_AUTORISE` (403), `CONFLIT` (409)
+     */
+    async verifier(sessionId, data) {
+        return this.client.post(`${this.path(sessionId)}/verifier`, data);
+    }
+
+    /**
+     * Jeu à trouvailles : indice (zone élargie autour d'un élément non trouvé), compté au joueur.
+     * @param {string} sessionId
+     * @param {Object} data - { playerName }
+     * @returns {Promise<{indice: {x: number, y: number, r: number, index: number}, session: Object}>}
+     */
+    async indice(sessionId, data) {
+        return this.client.post(`${this.path(sessionId)}/indice`, data);
+    }
+
+    /**
+     * Jeu à trouvailles : à l'échéance, demande la fin de la partie (le serveur décide ; sans effet avant l'échéance).
+     * @param {string} sessionId
+     * @returns {Promise<{session: Object}>}
+     */
+    async fin(sessionId) {
+        return this.client.post(`${this.path(sessionId)}/fin`, {});
     }
 
     /**

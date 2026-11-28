@@ -32,7 +32,7 @@ final class InteractifConfigurationController extends AbstractController
                 'libelle' => $interactif->getLibelle(),
                 'version' => $interactif->getVersion(),
             ],
-            'config' => (object) $interactif->getConfigurationEffective(),
+            'config' => (object) $interactif->configurationPublique($interactif->getConfigurationEffective()), // sans secrets (#98)
         ]);
     }
 }

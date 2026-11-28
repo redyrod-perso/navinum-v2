@@ -98,6 +98,27 @@ porte le `payload` du jeton (`{ joueur }`). Jamais la présence d'un autre topic
 Les échéances sont publiées en absolu (ms ou ISO 8601) ; la librairie corrige le décalage de l'appareil
 (`api.horloge.synchroniser()`, `restant(echeance)`, `ecoule(instant)`).
 
+## 3 bis. Secrets et parties « à trouvailles » (#98 simplifié, #100)
+
+Champs `x-navinum.secret` du schéma : absents de `config` (lancement, `GET /api/interactifs/{id}/configuration`, mises à
+jour à chaud). Le serveur seul les compare.
+
+- `POST /api/session/create` et `/join` acceptent `interactif` (id, mode autonome) en plus de `launchToken` : la partie
+  retient `source` (`{ lancement: <id> }` ou `{ interactif: <id> }`, jamais le jeton).
+- `POST /api/session/{id}/start` `{ playerName, theme, cle }` : `cle` = pointeur JSON vers un secret vérifiable (ex.
+  `/scenes/0/differences`), sinon 400 `VALIDATION`. La partie reçoit `jeu = { cle, total, mode, echeance, trouvailles,
+  fin, resultat, gagnant }` (`mode` et `duree` lus dans la configuration ; `echeance` en ms, horloge du serveur) et
+  chaque joueur `erreurs`, `indices`. Réponse `{ status, session }`.
+- `POST /api/session/{id}/verifier` `{ playerName, reponse }` → `{ juste, deja, index, revele, session }` ; faux :
+  `erreurs` +1 ; trouvé : `score` +1 et `revele` publié à tout le groupe (`partie.etat`) ; tout trouvé → fin.
+- `POST /api/session/{id}/indice` `{ playerName }` → `{ indice: { x, y, r, index }, session }` (zone élargie, comparateur
+  `zone` seulement, sinon 409 `CONFLIT`) ; `indices` +1.
+- `POST /api/session/{id}/fin` : à l'échéance, termine la partie (sans effet avant) ; appelé par la librairie.
+- Course : meilleur score gagnant (égalité : aucun) ; coopératif : `resultat` `gagne` ou `perdu`. Après la fin ou
+  l'échéance : 409 `PARTIE_TERMINEE`. Joueur hors du groupe : 403 `NON_AUTORISE`.
+- Gamification : avec `scoreSession`, `score`, `total`, `trouveesEquipe`, `erreurs`, `indices`, `mode`, `victoire`,
+  `termine`, `duree`, `joueurs` sont repris de la partie, et les seuils `medailles.*` de la configuration du lancement.
+
 ## 4. Côté interactif (librairie `@navinum/api`)
 
 ```js

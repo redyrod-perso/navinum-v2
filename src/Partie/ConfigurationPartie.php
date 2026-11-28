@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Partie;
+
+use App\Entity\Interactif;
+use App\Entity\LaunchToken;
+use App\Repository\LaunchTokenRepository;
+use App\Service\ConfigSchema;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Uid\Uuid;
+
+/**
+ * Configuration complète (secrets compris) d'une partie multijoueur, côté serveur seulement.
+ *
+ * La partie retient d'où vient sa configuration (`source`, visible des joueurs, donc jamais le jeton lui-même) :
+ * - `{ lancement: <id du LaunchToken> }` : partie lancée depuis Navinum (`?nv=`), configuration du lancement ;
+ * - `{ interactif: <id> }` : mode autonome, configuration de l'interactif (défauts ⊕ réglages de l'admin).
+ */
+final class ConfigurationPartie
+{
+    public function __construct(
+        private readonly LaunchTokenRepository $lancements,
+        private readonly EntityManagerInterface $em,
+    ) {
+    }
+
+    /** Source à retenir à la création de la partie, ou null si rien n'est connu. */
+    public function source(mixed $jetonLancement, mixed $interactifId): ?array
+    {
+        if (\is_string($jetonLancement) && '' !== $jetonLancement && \strlen($jetonLancement) <= 128) {
+            $token = $this->lancements->findOneByToken($jetonLancement);
+            if (null !== $token && !$token->isExpired()) {
+                return ['lancement' => $token->getId()->toRfc4122()];
+            }
+        }
+        if (\is_string($interactifId) && Uuid::isValid($interactifId) && null !== $this->em->find(Interactif::class, Uuid::fromString($interactifId))) {
+            return ['interactif' => Uuid::fromString($interactifId)->toRfc4122()];
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array{interactif: Interactif, schema: array, config: array}|null
+     */
+    public function resoudre(array $session): ?array
+    {
+        $source = $session['source'] ?? null;
+        if (\is_string($source['lancement'] ?? null) && Uuid::isValid($source['lancement'])) {
+            $token = $this->em->find(LaunchToken::class, Uuid::fromString($source['lancement']));
+            if (null !== $token) {
+                return $this->avec($token->getInteractif(), $token->getConfig());
+            }
+        }
+        if (\is_string($source['interactif'] ?? null) && Uuid::isValid($source['interactif'])) {
+            $interactif = $this->em->find(Interactif::class, Uuid::fromString($source['interactif']));
+            if (null !== $interactif) {
+                return $this->avec($interactif, $interactif->getConfigurationEffective());
+            }
+        }
+
+        return null;
+    }
+
+    private function avec(Interactif $interactif, array $config): ?array
+    {
+        $schema = $interactif->getConfigSchema();
+
+        return null !== $schema && ConfigSchema::isSchema($schema) ? ['interactif' => $interactif, 'schema' => $schema, 'config' => $config] : null;
+    }
+}

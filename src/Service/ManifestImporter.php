@@ -63,6 +63,9 @@ final class ManifestImporter
         if (null !== $schema && (!\is_array($schema) || !ConfigSchema::isSchema($schema))) {
             throw new \InvalidArgumentException('"configSchema" doit être un JSON Schema (objet avec "type": "object").');
         }
+        if (\is_array($schema) && [] !== ($erreursSecrets = ConfigSchema::erreursSecrets($schema))) {
+            throw new \InvalidArgumentException(implode(' ; ', $erreursSecrets));
+        }
 
         $gamification = $manifest['gamification'] ?? null;
         if (null !== $gamification) {
