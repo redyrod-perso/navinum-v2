@@ -52,6 +52,9 @@
   contenant un mot de passe ou une clé détectée.
 - ⚠️ Le dépôt est **public** : ne jamais y écrire (code, docs, tickets, messages de commit) d'adresse IP, de port exposé,
   de secret ou de faille de sécurité non corrigée. Ces points se suivent hors du dépôt.
+- Claude Code : seul `.claude/settings.json` est versionné (autorisations communes au projet, à relire comme du code :
+  aucune adresse, aucun secret, aucune commande destructrice ou de déploiement). Les réglages personnels vont dans
+  `.claude/settings.local.json`, ignoré par git, comme les commandes speckit (`.claude/commands/`, liées à `/.specify`).
 
 ## Troubleshooting
 

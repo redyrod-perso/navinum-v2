@@ -1,7 +1,10 @@
 /navinumV1
 /.vscode
 /.specify
-/.claude
+# Claude Code : seul .claude/settings.json (règles communes) est versionné ;
+# settings.local.json et les commandes speckit (qui dépendent de /.specify) restent locaux.
+/.claude/*
+!/.claude/settings.json
 /.idea
 
 ###> symfony/framework-bundle ###
