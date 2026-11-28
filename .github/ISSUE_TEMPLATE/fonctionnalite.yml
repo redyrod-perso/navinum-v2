@@ -24,4 +24,4 @@ body:
     id: contexte
     attributes:
       label: Contexte, idées, liens
-      description: Décisions de conception concernées (voir CLAUDE.md › Feuille de route).
+      description: Décisions de conception concernées (voir docs/projet/).
