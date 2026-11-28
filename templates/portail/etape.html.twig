@@ -1,0 +1,16 @@
+{% extends 'portail/_layout.html.twig' %}
+{% block title %}{{ etape.titre }} · Navinum{% endblock %}
+{% block contenu %}
+<div class="portail-page portail-connexion-page" data-controller="portail--lancement" data-portail--lancement-etape-value="{{ etape.id }}">
+    <p class="portail-surtitre">{{ expo.libelle }} · {{ parcours.libelle }}</p>
+    <h1>{{ etape.titre }}</h1>
+    {% if etape.lancable %}
+        <p class="nv-doux" data-portail--lancement-target="statut" role="status">Ouverture de l'interactif…</p>
+        <div class="nv-alerte nv-alerte--erreur" data-portail--lancement-target="erreur" role="alert" hidden></div>
+        <button type="button" class="nv-bouton nv-bouton--principal nv-bouton--large" data-portail--lancement-target="bouton" data-action="portail--lancement#lancer" hidden>Jouer</button>
+    {% else %}
+        <p class="nv-doux">Cet interactif sera bientôt disponible.</p>
+    {% endif %}
+    <a class="nv-bouton nv-bouton--discret" href="{{ path('portail_exposition', { id: expo.id }) }}">Voir l'exposition « {{ expo.libelle }} »</a>
+</div>
+{% endblock %}

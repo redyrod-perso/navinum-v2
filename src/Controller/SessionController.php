@@ -151,7 +151,14 @@ class SessionController extends AbstractController
         if (!\is_string($sessionId) || !self::isValidId($sessionId)) {
             return self::error(\sprintf('Nom de groupe invalide (1 à %d caractères).', self::ID_MAX), 'SESSION_INVALIDE', 400);
         }
+        $this->sessions->nettoyer(); // parties abandonnées depuis plus de 2 jours
 
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->creer($sessionId, (string) $playerName, $rfidGroupeName, \is_array($data) ? $data : []));
+    }
+
+    /** Création (ou entrée dans le lobby existant), sous le verrou de la partie. */
+    private function creer(string $sessionId, string $playerName, mixed $rfidGroupeName, array $data): JsonResponse
+    {
         // Vérifier si la session existe déjà (pour les sessions personnalisées)
         $existingSession = $this->getSession($sessionId);
         if ($existingSession) {
@@ -224,6 +231,11 @@ class SessionController extends AbstractController
 
     #[Route('/api/session/{sessionId}/join', name: 'api_session_join', methods: ['POST'])]
     public function joinSession(string $sessionId, Request $request): JsonResponse
+    {
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->rejoindre($sessionId, $request));
+    }
+
+    private function rejoindre(string $sessionId, Request $request): JsonResponse
     {
         $data = json_decode($request->getContent(), true);
         $playerName = $data['playerName'] ?? null;
@@ -298,6 +310,11 @@ class SessionController extends AbstractController
     #[Route('/api/session/{sessionId}/leave', name: 'api_session_leave', methods: ['POST'])]
     public function leaveSession(string $sessionId, Request $request): JsonResponse
     {
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->quitter($sessionId, $request));
+    }
+
+    private function quitter(string $sessionId, Request $request): JsonResponse
+    {
         $data = json_decode($request->getContent(), true);
         $playerName = $data['playerName'] ?? null;
 
@@ -363,6 +380,11 @@ class SessionController extends AbstractController
     #[Route('/api/session/{sessionId}/start', name: 'api_session_start', methods: ['POST'])]
     public function startSession(string $sessionId, Request $request): JsonResponse
     {
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->demarrer($sessionId, $request));
+    }
+
+    private function demarrer(string $sessionId, Request $request): JsonResponse
+    {
         $data = json_decode($request->getContent(), true);
         $theme = $data['theme'] ?? null;
         $playerName = $data['playerName'] ?? null;
@@ -402,6 +424,11 @@ class SessionController extends AbstractController
 
     #[Route('/api/session/{sessionId}/score', name: 'api_session_score', methods: ['POST'])]
     public function updateScore(string $sessionId, Request $request): JsonResponse
+    {
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->marquer($sessionId, $request));
+    }
+
+    private function marquer(string $sessionId, Request $request): JsonResponse
     {
         $data = json_decode($request->getContent(), true);
         $playerName = $data['playerName'] ?? null;

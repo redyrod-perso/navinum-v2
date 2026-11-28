@@ -247,6 +247,9 @@ src/
   suppression (`DELETE /api/visiteur/moi {confirmation: "SUPPRIMER"}`) = **anonymisation** (`DonneesPersonnelles`,
   webhook `visiteur.supprime`) ; `bin/console app:rgpd:purger` (à planifier chaque jour : invités inactifs depuis
   `RGPD_INVITES_JOURS`, journaux d'envoi plus vieux que `RGPD_JOURNAUX_JOURS`).
+  **QR codes (#94)** : adresse permanente d'une étape `/etapes/{id}` (crée le lancement au scan, joueur repris),
+  QR code SVG/PNG par étape et planche imprimable par parcours dans l'admin (`App\Portail\QrCodes`,
+  endroid/qr-code) ; les jetons de lancement (12 h) ne sont jamais imprimés.
   API utilisée par le portail via `api.portail` : `GET /api/portail/catalogue` (public, expositions en cours ou à venir → parcours → étapes, images
   absolues), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer : XP, `niveau` d'après `App\Portail\Niveaux`, médailles, état par
@@ -496,8 +499,10 @@ Nombre maximum de joueurs **imposé par le serveur** : `create`/`join` reçoiven
 session garde `maxPlayers` = `joueursMax` de la configuration du lancement (8 sans jeton, 50 au plus) ; au-delà, 409
 `GROUPE_COMPLET`.
 
-Les sessions (service `QuizSessions`) sont des fichiers de `var/cache/sessions/` nommés par un hachage du nom du groupe (tout nom saisi reste
-un simple fichier de ce dossier, 100 caractères max).
+Les sessions (service `QuizSessions`) sont des lignes de la table `partie` (#96) : état JSON de la partie, clé = hachage
+du nom du groupe (tout nom saisi reste une simple clé, 100 caractères max). Chaque action qui modifie une partie
+s'exécute sous un **verrou propre à la partie** (`sousVerrou`, verrou consultatif PostgreSQL) : pas de mise à jour
+perdue quand plusieurs joueurs marquent en même temps. Parties sans activité depuis 2 jours supprimées.
 
 **Temps réel :** chaque changement de session est publié sur le hub Mercure intégré, topic
 `/navinum/sessions/{id}` (`{"type": "session", "session": {…}}`). Le quiz s'y abonne avec `EventSource` et relit l'état

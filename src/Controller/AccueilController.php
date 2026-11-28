@@ -147,6 +147,25 @@ final class AccueilController extends AbstractController
     }
 
     /**
+     * Adresse permanente d'une étape (#94), celle des QR codes : crée le lancement au moment du scan (rattaché au
+     * joueur connecté) puis ouvre l'interactif. Sans joueur, l'interactif proposera lui-même la connexion.
+     */
+    #[Route('/etapes/{id}', name: 'portail_etape', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['GET'])]
+    public function etape(string $id): Response
+    {
+        foreach ($this->portail->catalogue()['expositions'] as $expo) {
+            foreach ($expo['parcours'] as $parcours) {
+                foreach ($parcours['etapes'] as $etape) {
+                    if ($etape['id'] === $id) {
+                        return $this->render('portail/etape.html.twig', ['index' => [], 'etape' => $etape, 'expo' => $expo, 'parcours' => $parcours]);
+                    }
+                }
+            }
+        }
+        throw new NotFoundHttpException('Étape introuvable (exposition terminée ou étape retirée).');
+    }
+
+    /**
      * Index des étapes pour les contrôleurs (titre, exposition, image) : le bouton « Reprendre » et la fiche d'une
      * étape en ont besoin sans nouvel appel.
      *
