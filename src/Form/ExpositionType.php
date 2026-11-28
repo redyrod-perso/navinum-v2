@@ -52,7 +52,7 @@ class ExpositionType extends AbstractType
                 'required' => false,
                 'attr' => ['rows' => 8],
             ])
-            ->add('logo', TextType::class, [
+            ->add('logo', ImageMediaType::class, [
                 'label' => 'Logo',
                 'required' => false,
             ])

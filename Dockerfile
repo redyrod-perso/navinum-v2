@@ -14,8 +14,10 @@ WORKDIR /app
 
 COPY . /app
 
-# Extensions PHP
-RUN install-php-extensions pdo_pgsql intl
+# Extensions PHP (gd : lecture et miniatures des images de la médiathèque, #83)
+RUN install-php-extensions pdo_pgsql intl gd
+# Envoi d'images dans l'admin : 8 Mo par fichier
+RUN printf "upload_max_filesize = 8M\npost_max_size = 10M\n" > /usr/local/etc/php/conf.d/navinum-envois.ini
 # extension PHP zip
 RUN docker-php-ext-install zip
 

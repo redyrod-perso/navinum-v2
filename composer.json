@@ -13,6 +13,7 @@
         "doctrine/doctrine-bundle": "^2.19.4",
         "doctrine/doctrine-migrations-bundle": "^3.7.1",
         "doctrine/orm": "^3.8",
+        "enshrined/svg-sanitize": "^1.1",
         "knplabs/knp-menu-bundle": "^3.8",
         "nelmio/cors-bundle": "^2.5",
         "pagerfanta/doctrine-orm-adapter": "^4.11",

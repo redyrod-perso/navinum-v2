@@ -1,0 +1,27 @@
+{# Champs d'information d'une image (envoi et modification) ; `media` facultatif #}
+<div class="row g-3">
+    <div class="col-md-6">
+        <label class="form-label" for="titre">Titre</label>
+        <input class="form-control" id="titre" name="titre" maxlength="255" value="{{ media.titre ?? '' }}" placeholder="Nom du fichier par défaut">
+    </div>
+    <div class="col-md-6">
+        <label class="form-label" for="texteAlternatif">Texte alternatif</label>
+        <input class="form-control" id="texteAlternatif" name="texteAlternatif" maxlength="255" value="{{ media.texteAlternatif ?? '' }}" aria-describedby="aide-alt">
+        <div class="form-text" id="aide-alt">Ce que montre l'image, lu aux personnes aveugles ou malvoyantes.</div>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label" for="auteur">Auteur</label>
+        <input class="form-control" id="auteur" name="auteur" maxlength="255" value="{{ media.auteur ?? '' }}" placeholder="Claude Monet">
+    </div>
+    <div class="col-md-4">
+        <label class="form-label" for="source">Source</label>
+        <input class="form-control" id="source" name="source" maxlength="500" value="{{ media.source ?? '' }}" placeholder="Wikimedia Commons, collection du musée…">
+    </div>
+    <div class="col-md-4">
+        <label class="form-label" for="licence">Licence</label>
+        <input class="form-control" id="licence" name="licence" maxlength="120" value="{{ media.licence ?? '' }}" list="licences" placeholder="Domaine public">
+        <datalist id="licences">
+            <option value="Domaine public"><option value="CC0"><option value="CC BY 4.0"><option value="CC BY-SA 4.0"><option value="Collection du musée"><option value="Création Navinum">
+        </datalist>
+    </div>
+</div>

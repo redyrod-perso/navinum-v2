@@ -34,7 +34,7 @@ class InteractifType extends AbstractType
                 'required' => false,
                 'attr' => ['rows' => 8],
             ])
-            ->add('logo', TextType::class, [
+            ->add('logo', ImageMediaType::class, [
                 'label' => 'Logo',
                 'required' => false,
             ])
@@ -77,15 +77,15 @@ class InteractifType extends AbstractType
                 'required' => false,
                 'help' => 'séparer les langues par un point-virgule (fr;en)',
             ])
-            ->add('image1', TextType::class, [
+            ->add('image1', ImageMediaType::class, [
                 'label' => 'Image 1',
                 'required' => false,
             ])
-            ->add('image2', TextType::class, [
+            ->add('image2', ImageMediaType::class, [
                 'label' => 'Image 2',
                 'required' => false,
             ])
-            ->add('image3', TextType::class, [
+            ->add('image3', ImageMediaType::class, [
                 'label' => 'Image 3',
                 'required' => false,
             ])

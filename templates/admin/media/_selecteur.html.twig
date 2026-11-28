@@ -1,0 +1,121 @@
+{# Sélecteur d'images de la médiathèque (#83), utilisé par les champs « image » des formulaires (data-selecteur-image) #}
+<div class="modal fade" id="selecteur-media" tabindex="-1" aria-labelledby="selecteur-media-titre" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="selecteur-media-titre">Choisir une image</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <form class="row g-2 align-items-end border rounded p-3 mb-3 bg-light" data-envoi enctype="multipart/form-data">
+                    <input type="hidden" name="_token" value="{{ csrf_token('media_envoi') }}">
+                    <div class="col-md-4"><label class="form-label small" for="sel-fichier">Nouvelle image</label>
+                        <input class="form-control form-control-sm" type="file" id="sel-fichier" name="fichier" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml" required></div>
+                    <div class="col-md-3"><label class="form-label small" for="sel-titre">Titre</label>
+                        <input class="form-control form-control-sm" id="sel-titre" name="titre" maxlength="255"></div>
+                    <div class="col-md-3"><label class="form-label small" for="sel-alt">Texte alternatif</label>
+                        <input class="form-control form-control-sm" id="sel-alt" name="texteAlternatif" maxlength="255"></div>
+                    <div class="col-md-2"><button class="btn btn-primary btn-sm w-100" type="submit"><i class="bi bi-upload"></i> Envoyer</button></div>
+                    <div class="col-12 small text-danger" data-erreur role="alert" hidden></div>
+                </form>
+                <div class="input-group input-group-sm mb-3" style="max-width: 360px">
+                    <input class="form-control" type="search" data-recherche placeholder="Rechercher (titre, auteur)…" aria-label="Rechercher une image">
+                </div>
+                <div class="row row-cols-3 row-cols-md-5 row-cols-xl-6 g-2" data-grille aria-live="polite"></div>
+                <p class="text-secondary small mt-2" data-vide hidden>Aucune image : envoyez-en une ci-dessus.</p>
+            </div>
+            <div class="modal-footer"><a class="me-auto small" href="{{ path('admin_media_index') }}" target="_blank" rel="noopener">Ouvrir la médiathèque</a></div>
+        </div>
+    </div>
+</div>
+<script>
+(() => {
+    const fenetre = document.getElementById('selecteur-media');
+    if (!fenetre || !document.querySelector('[data-selecteur-image]')) return;
+    const modal = new bootstrap.Modal(fenetre);
+    const grille = fenetre.querySelector('[data-grille]');
+    const vide = fenetre.querySelector('[data-vide]');
+    const recherche = fenetre.querySelector('[data-recherche]');
+    const envoi = fenetre.querySelector('[data-envoi]');
+    const erreur = fenetre.querySelector('[data-erreur]');
+    let champ = null;
+
+    const appliquer = (conteneur, adresse) => {
+        const saisie = conteneur.querySelector('input');
+        const apercu = conteneur.querySelector('[data-apercu]');
+        saisie.value = adresse;
+        apercu.src = adresse;
+        apercu.hidden = !adresse;
+        conteneur.querySelector('[data-retirer]').hidden = !adresse;
+        saisie.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    const vignette = (media) => {
+        const col = document.createElement('div');
+        col.className = 'col';
+        const bouton = document.createElement('button');
+        bouton.type = 'button';
+        bouton.className = 'btn btn-outline-secondary p-1 w-100 h-100 text-start';
+        bouton.title = media.titre;
+        const cadre = document.createElement('div');
+        cadre.className = 'ratio ratio-1x1 bg-light rounded';
+        const img = document.createElement('img');
+        img.src = media.miniature;
+        img.alt = media.texteAlternatif || '';
+        img.loading = 'lazy';
+        img.style.objectFit = 'contain';
+        cadre.append(img);
+        const titre = document.createElement('div');
+        titre.className = 'small text-truncate mt-1';
+        titre.textContent = media.titre;
+        bouton.append(cadre, titre);
+        bouton.addEventListener('click', () => { appliquer(champ, media.adresse); modal.hide(); });
+        col.append(bouton);
+        return col;
+    };
+
+    let minuterie = null;
+    const charger = async () => {
+        const params = new URLSearchParams({ q: recherche.value.trim() });
+        const reponse = await fetch(`{{ path('admin_media_choisir') }}?${params}`, { headers: { Accept: 'application/json' } });
+        const donnees = await reponse.json();
+        grille.replaceChildren(...donnees.medias.map(vignette));
+        vide.hidden = donnees.medias.length > 0;
+    };
+    recherche.addEventListener('input', () => { clearTimeout(minuterie); minuterie = setTimeout(charger, 250); });
+
+    envoi.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        erreur.hidden = true;
+        const bouton = envoi.querySelector('[type=submit]');
+        bouton.disabled = true;
+        try {
+            const reponse = await fetch('{{ path('admin_media_envoyer') }}', { method: 'POST', body: new FormData(envoi), headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+            const donnees = await reponse.json();
+            if (!reponse.ok) throw new Error(donnees.error || 'Envoi impossible.');
+            envoi.reset();
+            appliquer(champ, donnees.media.adresse);
+            modal.hide();
+        } catch (err) {
+            erreur.textContent = err.message;
+            erreur.hidden = false;
+        } finally {
+            bouton.disabled = false;
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        const conteneur = e.target.closest('[data-selecteur-image]');
+        if (!conteneur) return;
+        if (e.target.closest('[data-choisir]')) { champ = conteneur; charger(); modal.show(); }
+        if (e.target.closest('[data-retirer]')) appliquer(conteneur, '');
+    });
+    document.addEventListener('input', (e) => {
+        const conteneur = e.target.closest('[data-selecteur-image]');
+        if (!conteneur || !e.target.matches('input')) return;
+        const apercu = conteneur.querySelector('[data-apercu]');
+        apercu.src = e.target.value;
+        apercu.hidden = !e.target.value;
+    });
+})();
+</script>

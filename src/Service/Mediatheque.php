@@ -1,0 +1,222 @@
+<?php
+
+namespace App\Service;
+
+use App\Entity\Exposition;
+use App\Entity\Interactif;
+use App\Entity\Media;
+use App\Entity\Medaille;
+use Doctrine\ORM\EntityManagerInterface;
+use enshrined\svgSanitize\Sanitizer;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\Uid\Uuid;
+
+/**
+ * Médiathèque (#83) : enregistre les images envoyées dans l'admin, contrôle leur contenu, crée une miniature et
+ * retrouve où une image est utilisée.
+ *
+ * - Types acceptés d'après le **contenu** du fichier (pas son extension) : JPEG, PNG, WebP, GIF, SVG.
+ * - SVG nettoyé (scripts, gestionnaires d'événements et références externes retirés) avant stockage.
+ * - 8 Mo et 6 000 px de côté au plus ; miniature de 480 px de large (WebP) pour les images plus grandes.
+ * - Fichiers sous `public/medias/AAAA/MM/<uuid>.<ext>`, nom imprévisible, jamais le nom envoyé.
+ */
+final class Mediatheque
+{
+    public const TAILLE_MAX = 8 * 1024 * 1024;
+    public const COTE_MAX = 6000;
+    public const LARGEUR_MINIATURE = 480;
+    public const TYPES = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+        'image/gif' => 'gif',
+        'image/svg+xml' => 'svg',
+    ];
+
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        #[Autowire('%app.medias_dir%')] private readonly string $dossier,
+    ) {
+    }
+
+    /**
+     * @param array{titre?: ?string, texteAlternatif?: ?string, auteur?: ?string, source?: ?string, licence?: ?string} $infos
+     *
+     * @throws MediaRefuse
+     */
+    public function enregistrer(UploadedFile $envoi, array $infos = []): Media
+    {
+        if (!$envoi->isValid()) {
+            throw new MediaRefuse(\UPLOAD_ERR_INI_SIZE === $envoi->getError() || \UPLOAD_ERR_FORM_SIZE === $envoi->getError()
+                ? 'Fichier trop lourd (8 Mo au plus).' : 'Envoi du fichier impossible.');
+        }
+        $taille = (int) $envoi->getSize();
+        if ($taille > self::TAILLE_MAX) {
+            throw new MediaRefuse('Fichier trop lourd (8 Mo au plus).');
+        }
+        if (0 === $taille) {
+            throw new MediaRefuse('Fichier vide.');
+        }
+
+        $chemin = $envoi->getPathname();
+        $type = self::typeReel($chemin);
+        if (null === $type) {
+            throw new MediaRefuse('Format non accepté : JPEG, PNG, WebP, GIF ou SVG uniquement.');
+        }
+
+        $contenuSvg = null;
+        $largeur = $hauteur = null;
+        if ('image/svg+xml' === $type) {
+            $contenuSvg = self::nettoyerSvg((string) file_get_contents($chemin));
+            if (null === $contenuSvg) {
+                throw new MediaRefuse('Fichier SVG invalide.');
+            }
+        } else {
+            $dimensions = @getimagesize($chemin);
+            if (false === $dimensions || $dimensions[0] < 1 || $dimensions[1] < 1) {
+                throw new MediaRefuse('Image illisible.');
+            }
+            [$largeur, $hauteur] = $dimensions;
+            if ($largeur > self::COTE_MAX || $hauteur > self::COTE_MAX) {
+                throw new MediaRefuse(\sprintf('Image trop grande (%d px de côté au plus).', self::COTE_MAX));
+            }
+        }
+
+        $sousDossier = date('Y/m');
+        $nom = Uuid::v7()->toRfc4122();
+        $fichier = $sousDossier.'/'.$nom.'.'.self::TYPES[$type];
+        $destination = $this->dossier.'/'.$sousDossier;
+        if (!is_dir($destination) && !@mkdir($destination, 0775, true) && !is_dir($destination)) {
+            throw new MediaRefuse('Dossier des médias inaccessible.');
+        }
+        if (null !== $contenuSvg) {
+            file_put_contents($this->dossier.'/'.$fichier, $contenuSvg);
+            $taille = \strlen($contenuSvg);
+        } elseif (!@copy($chemin, $this->dossier.'/'.$fichier)) {
+            throw new MediaRefuse('Enregistrement du fichier impossible.');
+        }
+
+        $media = (new Media())
+            ->setFichier($fichier)
+            ->setNomOriginal($envoi->getClientOriginalName())
+            ->setTypeMime($type)
+            ->setTaille($taille)
+            ->setLargeur($largeur)
+            ->setHauteur($hauteur);
+        $this->renseigner($media, $infos + ['titre' => pathinfo($envoi->getClientOriginalName(), \PATHINFO_FILENAME)]);
+        $media->setMiniature($this->miniature($media, $sousDossier.'/'.$nom));
+
+        $this->em->persist($media);
+        $this->em->flush();
+
+        return $media;
+    }
+
+    /** @param array{titre?: ?string, texteAlternatif?: ?string, auteur?: ?string, source?: ?string, licence?: ?string} $infos */
+    public function renseigner(Media $media, array $infos): void
+    {
+        $texte = static fn (string $cle, int $max) => \array_key_exists($cle, $infos) && null !== $infos[$cle] && '' !== trim((string) $infos[$cle])
+            ? mb_substr(trim((string) $infos[$cle]), 0, $max) : null;
+        if (null !== ($titre = $texte('titre', 255))) {
+            $media->setTitre($titre);
+        }
+        foreach (['texteAlternatif' => 255, 'auteur' => 255, 'source' => 500, 'licence' => 120] as $cle => $max) {
+            if (\array_key_exists($cle, $infos)) {
+                $media->{'set'.ucfirst($cle)}($texte($cle, $max));
+            }
+        }
+    }
+
+    /**
+     * Où l'image est utilisée (médailles, interactifs, expositions), pour prévenir avant suppression.
+     *
+     * @return list<string> ex. « Médaille « Œil de lynx » »
+     */
+    public function utilisations(Media $media): array
+    {
+        $adresses = array_unique([$media->getAdresse(), $media->getAdresseMiniature()]);
+        $resultat = [];
+        $chercher = function (string $classe, array $champs, string $libelle) use ($adresses, &$resultat): void {
+            $qb = $this->em->getRepository($classe)->createQueryBuilder('e');
+            $ou = $qb->expr()->orX();
+            foreach ($champs as $champ) {
+                $ou->add($qb->expr()->in('e.'.$champ, ':adresses'));
+            }
+            foreach ($qb->where($ou)->setParameter('adresses', $adresses)->getQuery()->getResult() as $entite) {
+                $resultat[] = \sprintf('%s « %s »', $libelle, method_exists($entite, 'getLibelle') ? $entite->getLibelle() : (string) $entite);
+            }
+        };
+        $chercher(Medaille::class, ['image'], 'Médaille');
+        $chercher(Interactif::class, ['logo', 'image1', 'image2', 'image3'], 'Interactif');
+        $chercher(Exposition::class, ['logo'], 'Exposition');
+
+        return $resultat;
+    }
+
+    /** Supprime l'image et ses fichiers. */
+    public function supprimer(Media $media): void
+    {
+        foreach (array_filter([$media->getFichier(), $media->getMiniature()]) as $fichier) {
+            $chemin = $this->dossier.'/'.$fichier;
+            if (is_file($chemin)) {
+                @unlink($chemin);
+            }
+        }
+        $this->em->remove($media);
+        $this->em->flush();
+    }
+
+    /** Type MIME d'après le contenu du fichier, parmi les types acceptés ; null sinon. */
+    private static function typeReel(string $chemin): ?string
+    {
+        $type = (new \finfo(\FILEINFO_MIME_TYPE))->file($chemin) ?: '';
+        if (\in_array($type, ['image/svg', 'text/xml', 'application/xml', 'text/plain', 'text/html'], true)) {
+            // finfo reconnaît mal certains SVG : on regarde le début du fichier
+            $debut = (string) file_get_contents($chemin, false, null, 0, 2048);
+            $type = 1 === preg_match('/<svg[\s>]/i', $debut) ? 'image/svg+xml' : $type;
+        }
+
+        return isset(self::TYPES[$type]) ? $type : null;
+    }
+
+    /** SVG débarrassé de tout ce qui peut exécuter du code ou charger une ressource externe ; null si invalide. */
+    private static function nettoyerSvg(string $svg): ?string
+    {
+        $sanitizer = new Sanitizer();
+        $sanitizer->removeRemoteReferences(true);
+        $sanitizer->minify(false);
+        $propre = $sanitizer->sanitize($svg);
+
+        return \is_string($propre) && '' !== trim($propre) ? $propre : null;
+    }
+
+    /** Miniature WebP (480 px de large) d'une image plus large ; null si inutile ou impossible (GD absent, GIF, SVG). */
+    private function miniature(Media $media, string $base): ?string
+    {
+        $type = $media->getTypeMime();
+        if (!\function_exists('imagecreatetruecolor') || null === $media->getLargeur()
+            || $media->getLargeur() <= self::LARGEUR_MINIATURE || !\in_array($type, ['image/jpeg', 'image/png', 'image/webp'], true)
+            || !\function_exists('imagewebp')) {
+            return null;
+        }
+        $source = match ($type) {
+            'image/jpeg' => @imagecreatefromjpeg($this->dossier.'/'.$media->getFichier()),
+            'image/png' => @imagecreatefrompng($this->dossier.'/'.$media->getFichier()),
+            'image/webp' => @imagecreatefromwebp($this->dossier.'/'.$media->getFichier()),
+        };
+        if (false === $source) {
+            return null;
+        }
+        $largeur = self::LARGEUR_MINIATURE;
+        $hauteur = max(1, (int) round($media->getHauteur() * $largeur / $media->getLargeur()));
+        $mini = imagecreatetruecolor($largeur, $hauteur);
+        imagealphablending($mini, false);
+        imagesavealpha($mini, true);
+        imagecopyresampled($mini, $source, 0, 0, 0, 0, $largeur, $hauteur, $media->getLargeur(), $media->getHauteur());
+        $fichier = $base.'-mini.webp';
+        $ok = imagewebp($mini, $this->dossier.'/'.$fichier, 82);
+
+        return $ok ? $fichier : null;
+    }
+}

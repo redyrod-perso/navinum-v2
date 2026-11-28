@@ -8,6 +8,7 @@ use App\Entity\Typologie;
 use App\Entity\Visiteur;
 use App\Entity\VisiteurMedaille;
 use App\Entity\Xp;
+use App\Service\AdressesMedias;
 use App\Service\XpService;
 use App\Webhook\Webhooks;
 use Doctrine\ORM\EntityManagerInterface;
@@ -29,6 +30,7 @@ final class GamificationService
         private readonly XpService $xpService,
         private readonly LoggerInterface $logger,
         private readonly Webhooks $webhooks,
+        private readonly AdressesMedias $adresses,
     ) {
     }
 
@@ -36,7 +38,7 @@ final class GamificationService
     private function publierMedaille(Visiteur $visiteur, Medaille $medaille, string $source, ?Interactif $interactif): void
     {
         $this->webhooks->publier('medaille.obtenue', [
-            'medaille' => ['libelle' => $medaille->getLibelle(), 'description' => $medaille->getDescription(), 'image' => $medaille->getImage()],
+            'medaille' => ['libelle' => $medaille->getLibelle(), 'description' => $medaille->getDescription(), 'image' => $this->adresses->absolue($medaille->getImage())],
             'visiteur' => Webhooks::visiteur($visiteur),
             'interactif' => $interactif?->getLibelle(),
             'source' => $source,
@@ -82,7 +84,7 @@ final class GamificationService
             $medailles[] = [
                 'libelle' => $medaille->getLibelle(),
                 'description' => $medaille->getDescription(),
-                'image' => $medaille->getImage(),
+                'image' => $this->adresses->absolue($medaille->getImage()),
             ];
             $obtenues[] = $medaille;
         }
@@ -168,7 +170,7 @@ final class GamificationService
             'medaille' => [
                 'libelle' => $medaille->getLibelle(),
                 'description' => $medaille->getDescription(),
-                'image' => $medaille->getImage(),
+                'image' => $this->adresses->absolue($medaille->getImage()),
             ],
             'nouvelle' => null === $deja,
             'totalXp' => $this->xpService->getTotalByVisiteur($visiteur->getId())['total'],
@@ -209,10 +211,10 @@ final class GamificationService
             }
         }
 
-        return array_values(array_map(static fn (Medaille $m) => [
+        return array_values(array_map(fn (Medaille $m) => [
             'libelle' => (string) $m->getLibelle(),
             'description' => $m->getDescription(),
-            'image' => $m->getImage(),
+            'image' => $this->adresses->absolue($m->getImage()),
             'condition' => $m->getConditionObtention(),
             'unique' => $m->isUnique(),
             'attribuable' => \in_array($m->getLibelle(), $attribuables, true),

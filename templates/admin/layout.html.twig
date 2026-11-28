@@ -44,6 +44,11 @@
                         <li><a class="dropdown-item" href="{{ path('admin_typologie_index') }}">Typologies</a></li>
                     </ul>
                 </li>
+                {% endif %}
+                {% if is_granted('ROLE_ORGANISATEUR') %}
+                <li class="nav-item"><a class="nav-link {{ route starts with 'admin_media_' ? 'active' }}" href="{{ path('admin_media_index') }}">Médiathèque</a></li>
+                {% endif %}
+                {% if is_granted('ROLE_ADMIN') %}
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Réglages</a>
                     <ul class="dropdown-menu">
@@ -76,6 +81,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% if is_granted('ROLE_ORGANISATEUR') %}{% include 'admin/media/_selecteur.html.twig' %}{% endif %}
 {% block javascripts %}{% endblock %}
 </body>
 </html>

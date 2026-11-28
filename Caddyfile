@@ -30,6 +30,15 @@
 	@interactifs path /quiz/* /exemples/* /build/* /theme/* /config.js
 	header @interactifs Cache-Control "no-cache"
 
+	# Médiathèque (#83) : fichiers envoyés dans l'admin. Jamais de script exécuté, même dans un SVG ouvert
+	# directement ; type de fichier respecté ; mise en cache longue (nom de fichier unique, jamais réécrit).
+	@medias path /medias/*
+	header @medias {
+		Content-Security-Policy "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox"
+		X-Content-Type-Options "nosniff"
+		Cache-Control "public, max-age=31536000, immutable"
+	}
+
 	# Mode worker : l'application Symfony reste chargée en mémoire entre les requêtes
 	php_server {
 		worker {
