@@ -237,6 +237,9 @@ src/
   joueur avec « Se déconnecter ». Un interactif hors borne appelle `api.auth.exigerJoueur()` : joueur de l'appareil
   repris (tous modes, `api.auth.reprendre()`), sinon écran de connexion du portail puis retour ; le quiz ne demande
   plus de pseudo (sauf `modeBorne`, saisie sur place).
+  **QR codes (#94)** : adresse permanente d'une étape `/etapes/{id}` (crée le lancement au scan, joueur repris),
+  QR code SVG/PNG par étape et planche imprimable par parcours dans l'admin (`App\Portail\QrCodes`,
+  endroid/qr-code) ; les jetons de lancement (12 h) ne sont jamais imprimés.
   API utilisée par le portail via `api.portail` : `GET /api/portail/catalogue` (public, expositions en cours ou à venir → parcours → étapes, images
   absolues), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer : XP, `niveau` d'après `App\Portail\Niveaux`, médailles, état par

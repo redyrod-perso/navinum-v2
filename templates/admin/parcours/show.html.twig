@@ -14,6 +14,9 @@
             {% for e in parcours.expositions %}<span class="badge text-bg-secondary">{{ e.libelle }}</span> {% else %}Rattaché à aucune exposition{% endfor %}
         </div>
     </div>
+    {% if parcours.parcoursInteractifs is not empty %}
+    <a class="btn btn-outline-secondary" href="{{ path('admin_parcours_qr_planche', {id: parcours.id}) }}" target="_blank"><i class="bi bi-printer"></i> Planche de QR codes</a>
+    {% endif %}
     <a class="btn btn-outline-secondary" href="{{ path('admin_parcours_edit', {id: parcours.id}) }}"><i class="bi bi-pencil"></i> Modifier le parcours</a>
 </div>
 
@@ -45,6 +48,7 @@
                 </div>
             </div>
             <a class="btn btn-sm btn-outline-primary" href="{{ path('admin_parcours_config', {id: parcours.id, placement: pi.id}) }}"><i class="bi bi-sliders"></i> Configurer</a>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ path('admin_parcours_qr', {id: parcours.id, placement: pi.id}) }}" target="_blank" title="QR code à imprimer (adresse permanente de l'étape)"><i class="bi bi-qr-code"></i> QR code</a>
             {% if i.urlFichierInteractif %}
             <form method="post" action="{{ path('admin_parcours_launch', {id: parcours.id, placement: pi.id}) }}" target="_blank">
                 <input type="hidden" name="_token" value="{{ token }}">
