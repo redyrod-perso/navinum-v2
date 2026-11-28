@@ -4,6 +4,7 @@ namespace App\Tests\Functional;
 
 use App\Entity\Interactif;
 use App\Entity\LaunchToken;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -105,7 +106,7 @@ class SessionLifecycleTest extends WebTestCase
         $this->assertSame([409, 'PARTIE_DEMARREE'], [$deja['status'], $deja['body']['code']]);
     }
 
-    /** Tout nom de groupe saisi par les joueurs reste une session du dossier des sessions. */
+    /** Tout nom de groupe saisi par les joueurs reste une simple clé de la table des parties (#96). */
     public function testNomDeGroupeQuelconque(): void
     {
         $dir = static::getContainer()->getParameter('kernel.project_dir');
@@ -115,10 +116,22 @@ class SessionLifecycleTest extends WebTestCase
         $this->assertSame(200, $res['status']);
         $this->assertSame($nom, $res['body']['session']['id']);
         $this->assertFileDoesNotExist($dir.'/'.substr($nom, 6).'.json');
-        $this->assertFileExists($dir.'/var/cache/sessions/'.hash('sha256', $nom).'.json');
+        $this->assertSame($nom, static::getContainer()->get(Connection::class)->fetchOne('SELECT groupe FROM partie WHERE cle = ?', [hash('sha256', $nom)]));
 
         $trop = $this->post('/api/session/create', ['playerName' => 'Ana', 'sessionId' => str_repeat('x', 101)]);
         $this->assertSame([400, 'SESSION_INVALIDE'], [$trop['status'], $trop['body']['code']]);
+    }
+
+    /** Parties sans activité depuis plus de 2 jours : supprimées à la création d'une partie (#96). */
+    public function testNettoyageDesPartiesAbandonnees(): void
+    {
+        $this->post('/api/session/create', ['playerName' => 'Alice', 'sessionId' => $this->groupe]);
+        $connexion = static::getContainer()->get(Connection::class);
+        $connexion->executeStatement('UPDATE partie SET maj_le = ? WHERE cle = ?', [(new \DateTimeImmutable('-3 days'))->format('Y-m-d H:i:s'), hash('sha256', $this->groupe)]);
+
+        $this->post('/api/session/create', ['playerName' => 'Bob', 'sessionId' => $this->groupe.'-autre']);
+        $this->client->request('GET', "/api/session/{$this->groupe}");
+        $this->assertResponseStatusCodeSame(404);
     }
 
     /** Les routes de maintenance (suppression de sessions) sont réservées à l'administration. */
@@ -183,11 +196,13 @@ class SessionLifecycleTest extends WebTestCase
         $this->assertSame(2, json_decode($this->client->getResponse()->getContent(), true)['session']['players'][0]['score']);
     }
 
+    /** Recule la dernière activité de la partie (stockée en base, #96). */
     private function vieillirSession(int $secondes): void
     {
-        $file = static::getContainer()->getParameter('kernel.project_dir').'/var/cache/sessions/'.hash('sha256', $this->groupe).'.json';
-        $session = json_decode(file_get_contents($file), true);
+        $connexion = static::getContainer()->get(Connection::class);
+        $cle = hash('sha256', $this->groupe);
+        $session = json_decode((string) $connexion->fetchOne('SELECT donnees FROM partie WHERE cle = ?', [$cle]), true);
         $session['lastUpdate'] -= $secondes;
-        file_put_contents($file, json_encode($session));
+        $connexion->executeStatement('UPDATE partie SET donnees = ? WHERE cle = ?', [json_encode($session), $cle]);
     }
 }
