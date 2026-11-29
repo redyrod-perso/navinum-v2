@@ -22,7 +22,7 @@ body:
     id: zone
     attributes:
       label: Zone
-      options: [Admin, API, Quiz / interactif, Librairie @navinum/api, Gamification, Infrastructure, Autre]
+      options: [Admin, API, Interactif, Librairie @navinum/api, Gamification, Infrastructure, Autre]
     validations: { required: true }
   - type: dropdown
     id: environnement
