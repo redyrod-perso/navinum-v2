@@ -21,6 +21,7 @@ Librairie JavaScript complète pour interagir avec les APIs Symfony de Navinum. 
 - [API Usage](#api-usage)
 - [Modules réutilisables](#modules-réutilisables)
 - [Authentification des joueurs](#authentification-des-joueurs)
+- [Mémoire du joueur](#mémoire-du-joueur)
 - [Gamification](#gamification)
 - [Multijoueur](#multijoueur)
 - [Bandeau Navinum](#bandeau-navinum)
@@ -730,6 +731,29 @@ try {
 }
 // « Ce n'est pas moi » : api.auth.oublier()   — fin de partie sur une borne : await api.auth.deconnecter()
 ```
+
+## Mémoire du joueur
+
+> Depuis la version 0.32.0 (#176)
+
+Un petit état gardé par Navinum, **propre au joueur connecté et à l'interactif** : dernier niveau atteint, record
+personnel, options… Il suit le joueur d'un appareil à l'autre et fonctionne en mode borne (où rien n'est gardé sur
+l'appareil). C'est la seule façon de retenir quelque chose d'une partie à l'autre : pas de `localStorage`.
+
+```javascript
+await api.configuration.charger();                 // interactif du lancement, ou du manifeste en mode autonome
+await api.auth.exigerJoueur();
+const memoire = (await api.memoire.lire()) ?? { niveau: 1, record: 0 };   // null : rien encore (ou sans joueur)
+// … fin de partie
+await api.memoire.ecrire({ niveau: niveauPerdu, record: Math.max(memoire.record, score) }); // remplace l'état
+await api.memoire.effacer();                       // recommencer de zéro
+```
+
+- Un **objet JSON de 4 Ko au plus** (sinon erreur `VALIDATION`) ; `ecrire()` remplace l'état en entier.
+- Navinum n'en lit pas le contenu ; il est exporté et effacé avec les données du joueur (RGPD).
+- Sans joueur connecté : `lire()` rend `null`, `ecrire()` n'enregistre rien et rend `null`.
+
+---
 
 ## Gamification
 

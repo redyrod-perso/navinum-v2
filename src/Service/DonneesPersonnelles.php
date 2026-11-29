@@ -19,7 +19,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *
  * Suppression = **anonymisation** : toutes les données personnelles sont effacées (adresse, mot de passe, nom,
  * prénom, date de naissance, lieu, avatar, comptes Google/…, appareils), le visiteur est désactivé et ne peut plus
- * se connecter ; ses parties, XP et médailles restent comptés dans les statistiques sans pouvoir être reliés à lui.
+ * se connecter, la mémoire de ses interactifs est effacée ; ses parties, XP et médailles restent comptés dans les statistiques sans pouvoir être reliés à lui.
  */
 final class DonneesPersonnelles
 {
@@ -31,6 +31,7 @@ final class DonneesPersonnelles
         private readonly ProfilVisiteur $profils,
         private readonly VisiteurToken $jetons,
         private readonly Webhooks $webhooks,
+        private readonly MemoireJoueurs $memoires,
         #[Autowire('%env(int:RGPD_INVITES_JOURS)%')] private readonly int $joursInvites,
         #[Autowire('%env(int:RGPD_JOURNAUX_JOURS)%')] private readonly int $joursJournaux,
     ) {
@@ -68,6 +69,7 @@ final class DonneesPersonnelles
             'parties' => array_map(static fn (LogVisite $l) => [
                 'interactif' => $l->getInteractifLibelle(), 'debut' => $date($l->getStartAt()), 'fin' => $date($l->getEndAt()), 'score' => $l->getScore(),
             ], $this->em->getRepository(LogVisite::class)->findBy(['visiteur' => $visiteur], ['start_at' => 'ASC'])),
+            'memoireDesInteractifs' => $this->memoires->exporter($visiteur),
         ];
     }
 
@@ -79,6 +81,7 @@ final class DonneesPersonnelles
         foreach ($this->em->getRepository(VisiteurIdentite::class)->findBy(['visiteur' => $visiteur]) as $identite) {
             $this->em->remove($identite);
         }
+        $this->memoires->effacerTout($visiteur); // progression gardée par les interactifs (#176)
         $visiteur->setEmail(null)->setPasswordSon(null)->setPrenom(null)->setNom(null)->setDateNaissance(null)
             ->setCodePostal(null)->setVille(null)->setUrlAvatar(null)->setHasNewsletter(false)->setPseudoSon(self::PSEUDO_SUPPRIME)
             ->setIsAnonyme(true)->setType(self::TYPE_SUPPRIME)->setIsActive(false)->setEmailVerifieAt(null);

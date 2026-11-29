@@ -15,6 +15,8 @@ export class Configuration {
     /** @param {import('../../index.js').NavinumAPI} api */
     constructor(api) {
         this.api = api;
+        /** Manifeste lu par le dernier {@link Configuration#charger} (null avant). */
+        this.manifest = null;
     }
 
     /**
@@ -36,6 +38,7 @@ export class Configuration {
         let erreurManifeste = null;
         try {
             ({ manifest, defaults } = await this.api.interactifs.chargerManifeste(adresse));
+            this.manifest = manifest;
         } catch (error) {
             erreurManifeste = error;
         }

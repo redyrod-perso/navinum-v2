@@ -7,6 +7,17 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.32.0] - 2026-11-29
+
+### Added
+- `api.memoire` (#176) : mémoire du joueur pour l'interactif, petit état JSON (4 Ko au plus) gardé par Navinum
+  (`lire()`, `ecrire(etat)` qui remplace l'état, `effacer()`), propre au joueur connecté et à l'interactif (celui
+  du lancement, sinon du manifeste lu par `api.configuration.charger()`). Sans joueur : `null`, rien d'enregistré.
+  API : `GET|PUT|DELETE /api/visiteur/moi/memoire/{interactif}` (Bearer).
+- `api.configuration.manifest` : manifeste lu par le dernier `charger()`.
+
+---
+
 ## [0.31.0] - 2026-11-29
 
 ### Added

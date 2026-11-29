@@ -60,6 +60,14 @@
 - Le futur **module d'authentification JS** (compte en ligne, **badge RFID** en réseau local) délivrera le même jeton :
   les interactifs n'auront rien à changer. Profil public uniquement (`id`, `pseudo`, `anonyme`), jamais d'email.
 
+### Mémoire du joueur par interactif (#176)
+
+- Entité `MemoireJoueur` (visiteur, interactif, `etat` JSON ; une par couple), service `App\Service\MemoireJoueurs`,
+  routes `GET|PUT|DELETE /api/visiteur/moi/memoire/{interactif}` (Bearer, toujours le visiteur du jeton ;
+  `NON_IDENTIFIE`, `INTROUVABLE`, `VALIDATION`). Objet JSON de 4 Ko au plus, remplacé en entier ; Navinum n'en lit
+  pas le contenu (socle générique). Librairie : `api.memoire`.
+- RGPD : dans l'export (`memoireDesInteractifs`), effacée à la suppression du compte et donc à la purge des invités.
+
 ### Sécurité de l'API
 
 - Pare-feu `api` (`^/api`) **sans session** ; les futurs modes d'authentification (clé d'intégration n8n, jeton visiteur,
