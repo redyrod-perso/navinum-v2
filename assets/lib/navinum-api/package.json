@@ -39,10 +39,10 @@
   "author": "Navinum",
   "license": "MIT",
   "devDependencies": {
-    "@babel/core": "^7.23.0",
-    "@babel/preset-env": "^7.23.0",
+    "@babel/core": "^7.29.13",
+    "@babel/preset-env": "^7.29.14",
     "babel-loader": "^10.1.1",
-    "webpack": "^5.89.0",
+    "webpack": "^5.113.0",
     "webpack-cli": "^7.3.1"
   }
 }
