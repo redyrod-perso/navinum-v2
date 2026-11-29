@@ -44,6 +44,11 @@ classes et méthodes dans `public/docs/librairie/`, servie par Navinum à `/docs
   `doc/types-typescript.cjs` les traduit pour JSDoc. Une autre syntaxe non comprise fait échouer `npm run doc`
   avec un message `ERROR: Unable to parse a tag's type expression` : corriger le commentaire.
 - Pas de date dans les pages : la génération est reproductible.
+- **Deux publics** : la référence ne montre que ce qu'un développeur d'interactif utilise. Le reste (portail, modes de
+  connexion, gestion du compte) est exclu (`source.exclude` de `jsdoc.json`) ou marqué `@interne` (plugin
+  `doc/interne.cjs`) ; documentation interne : `docs/projet/visiteurs.md`.
+- **Ressources en lecture seule** : `BaseResource` ne donne que `getAll` / `getById` ; une écriture permise à un
+  interactif est une méthode dédiée (`sessions.create`, `rfidGroupes.create`, `logVisites.track`…).
 
 ## Documentation Guidelines
 

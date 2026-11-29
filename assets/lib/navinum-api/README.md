@@ -262,6 +262,9 @@ l'administration.
 
 ### Expositions
 
+> **Lecture seule.** Expositions, parcours et interactifs sont saisis dans l'admin de Navinum, jamais par un
+> interactif : la librairie ne propose ni création, ni modification, ni suppression.
+
 #### Lister toutes les expositions
 
 ```javascript
@@ -275,38 +278,6 @@ const expositions = await api.expositions.getAll();
 const expo = await api.expositions.getById(1);
 console.log('Nom:', expo.nom);
 console.log('Description:', expo.description);
-```
-
-#### Créer une exposition
-
-```javascript
-const newExpo = await api.expositions.create({
-    nom: 'Expo 2025',
-    description: 'Nouvelle exposition temporaire',
-    dateDebut: '2025-01-01',
-    dateFin: '2025-12-31'
-});
-```
-
-#### Mettre à jour une exposition
-
-```javascript
-// Update complet (PUT)
-await api.expositions.update(1, {
-    nom: 'Expo 2025 Modifiée',
-    description: 'Description mise à jour'
-});
-
-// Update partiel (PATCH)
-await api.expositions.patch(1, {
-    nom: 'Nouveau nom'
-});
-```
-
-#### Supprimer une exposition
-
-```javascript
-await api.expositions.delete(1);
 ```
 
 #### Récupérer l'exposition active
@@ -342,24 +313,10 @@ const parcours = await api.parcours.getByExposition(1);
 console.log(`${parcours.length} parcours disponibles`);
 ```
 
-#### CRUD standard
+#### Récupérer un parcours
 
 ```javascript
-// Récupérer un parcours
 const p = await api.parcours.getById(1);
-
-// Créer un parcours
-const newParcours = await api.parcours.create({
-    nom: 'Parcours découverte',
-    expositionId: 1,
-    duree: 45
-});
-
-// Mettre à jour
-await api.parcours.update(1, { duree: 60 });
-
-// Supprimer
-await api.parcours.delete(1);
 ```
 
 ---
@@ -409,36 +366,10 @@ await api.interactifs.logInteraction(5, {
 
 ### Visiteurs
 
-Un interactif identifie son joueur par un **jeton visiteur** (`nvv1.…`). Pour le prototype, il s'obtient en créant
-un **visiteur invité** à partir d'un pseudo ; le futur module d'authentification (compte en ligne, badge RFID) délivrera
-le même jeton, sans changement pour les interactifs.
-
-#### Identifier le joueur (recommandé)
-
-`identifier()` réutilise le visiteur conservé sur l'appareil s'il porte le même pseudo et que son jeton est valide,
-sinon crée un visiteur invité et le conserve. Si l'API est injoignable, le visiteur connu est gardé.
-
-```javascript
-const joueur = await api.visiteurs.identifier('Alice');   // { id, pseudo, anonyme, token }
-const pseudoConnu = api.visiteurs.courant()?.pseudo;        // sans appel réseau (pré-remplir le formulaire)
-api.visiteurs.oublier();                                   // « ce n'est pas moi » / déconnexion
-```
-
-Le stockage se règle à la création du client : `new NavinumAPI({ storage: sessionStorage })`, ou `storage: null`
-pour ne rien conserver. Bas niveau : `api.visiteurs.inviter(pseudo)` et `api.visiteurs.moi(token)`.
-
-#### Rattacher la partie au visiteur
-
-```javascript
-const ctx = await api.launch();          // interactif lancé par Navinum (?nv=)
-if (ctx) await ctx.identify(joueur.token); // POST /api/launch/{token}/visiteur (joueur = api.visiteurs.identifier(…))
-// les événements ctx.track(...) sont désormais enregistrés au nom du visiteur (LogVisite)
-```
-
-> Le profil renvoyé (`{ id, pseudo, anonyme }`) ne contient jamais d'email ni de donnée personnelle.
-> Les opérations CRUD `api.visiteurs.getAll()`, `getById()`, `update()`… (`/api/visiteurs`) sont réservées à
-> l'admin : elles renvoient 401 depuis un interactif. `register()` et `getByRfid()` sont dépréciées (endpoints
-> inexistants) en attendant le module d'authentification.
+Un interactif ne gère pas les visiteurs lui-même : il reçoit son joueur par le module d'authentification
+(`api.auth.exigerJoueur()`, ou `api.auth.connecter({ pseudo })` sur une borne), voir
+[Authentification des joueurs](#authentification-des-joueurs). Les appels bas niveau (`api.visiteurs`) servent au
+portail et à la librairie elle-même.
 
 ---
 
@@ -699,61 +630,38 @@ incompatibles possibles sur une même page).
 
 ## Authentification des joueurs
 
-Module `api.auth` : **une seule API pour tous les modes de connexion**. Il rend un joueur et son **jeton visiteur**
-(`nvv1.…`) et, si l'interactif a été lancé par Navinum (`await api.launch()`), **rattache automatiquement la partie**
-au joueur (ses événements alimentent son parcours, ses XP et ses médailles).
+Pour un interactif, **l'authentification est une boîte noire** : il demande le joueur et le reçoit, avec son
+**jeton visiteur**. Comment le visiteur s'est connecté au portail (invité, compte e-mail, Google…, badge) ne change
+rien pour le jeu. Si l'interactif a été lancé par Navinum (`?nv=`), la partie est **rattachée automatiquement** au
+joueur (ses événements alimentent son parcours, ses XP et ses médailles).
 
 ```javascript
-const ctx = await api.launch();                              // facultatif (mode autonome : null)
-const joueur = await api.auth.connecter({ pseudo: 'Léa' });  // mode « invite » par défaut
-// { id, pseudo, anonyme: true, token: 'nvv1.…', mode: 'invite', rattache: true }
+// Hors borne : le joueur du portail (sans joueur : écran de connexion du portail, puis retour ici)
+const joueur = await api.auth.exigerJoueur();   // { id, pseudo, anonyme, token, … }
 
-api.auth.joueur();          // joueur connecté (ou conservé sur l'appareil), sans appel réseau
+// Borne partagée : pseudo saisi sur place, rien n'est conservé sur l'appareil
+const joueur = await api.auth.connecter({ pseudo: 'Léa', memoriser: false });
+
+api.auth.joueur();          // joueur connecté, sans appel réseau
 api.auth.onChange(j => …);  // connexion / déconnexion ; retourne la fonction de désabonnement
-api.auth.deconnecter();     // « ce n'est pas moi » : oublie le joueur sur l'appareil
-api.auth.modes();           // ['invite']
+await api.auth.deconnecter(); // fin de partie sur une borne : révoque la session et oublie le joueur
 ```
 
-| Mode | État |
-|------|------|
-| `invite` | Disponible : visiteur invité à partir d'un pseudo, réutilisé sur l'appareil |
-| `compte` | Disponible : adresse e-mail + mot de passe (voir ci-dessous) |
-| `oauth` | Disponible : Google, Microsoft, Facebook… selon les fournisseurs activés sur le serveur |
-| `rfid` | À venir : erreur `MODE_INDISPONIBLE` en attendant |
-| personnalisé | `api.auth.ajouterMode(nom, async (options, api) => ({ id, pseudo, anonyme, token }))` |
-
-**Session (lib 0.8.0) :** le jeton expire après **30 minutes d'inactivité** et au plus **12 heures** après
-l'identification. La librairie le prolonge toute seule à chaque événement de la partie (`ctx.track()`). Après
-expiration, `connecter()` avec le même pseudo **sur le même appareil** retrouve le même profil (XP, médailles) grâce
-au secret d'appareil qu'elle conserve ; sur un autre appareil, le joueur repart à zéro (compte en ligne à venir).
-
-| Méthode | Effet |
-|---------|-------|
-| `api.auth.connecter({ pseudo, memoriser })` | `memoriser: false` = **borne partagée** : rien n'est conservé sur l'appareil |
-| `await api.auth.deconnecter()` | révoque la session côté serveur et oublie le joueur (fin de partie sur une borne) |
-| `api.auth.oublier()` | oublie le joueur sur l'appareil sans révoquer (« Ce n'est pas moi ») |
-| `api.auth.entretenir()` | prolonge la session si elle expire bientôt (appelé automatiquement par `ctx.track()`) |
-
-Sur une borne, activer `modeBorne` dans la configuration du placement : le serveur laisse alors toujours le
-joueur suivant reprendre le lancement (un joueur parti sans se déconnecter ne reçoit pas ses gains).
-
+**Session :** le jeton expire après **30 minutes d'inactivité** et au plus **12 heures** ; la librairie le prolonge
+toute seule à chaque événement de la partie. Sur une borne, activer `modeBorne` dans la configuration du placement.
 Le rattachement de la partie n'est jamais bloquant : en cas d'échec, `joueur.rattache === false` et le joueur reste
-connecté. Le stockage se règle avec l'option `storage` (`localStorage` par défaut, `null` pour ne rien conserver).
+connecté.
+
+Les modes de connexion (compte en ligne, OAuth, ajout d'un mode) et la gestion du compte relèvent du portail
+Navinum : voir `docs/projet/visiteurs.md` dans le dépôt.
 
 ---
 
-### Portail visiteur
+### Thème graphique Navinum (facultatif)
 
-```javascript
-const expositions = await api.portail.catalogue();      // [{ id, libelle, image, parcours: [{ libelle, etapes: [{ id, interactif }] }] }]
-const p = await api.portail.progression();              // null sans joueur connecté
-// p.niveau.pourcentage, p.medailles, p.etapes[etape.id]?.etat ('termine' | 'en_cours'), p.reprendre?.etape
-location.href = await api.portail.lancer(etape.id);     // partie rattachée au joueur connecté
-```
-
----
-
-### Thème graphique Navinum
+Le thème est **une offre, pas une obligation** : sans thème demandé, l'interactif a le style qu'il veut. Pour suivre
+l'identité du musée (marque blanche), il utilise le thème Navinum ci-dessous. Dans tous les cas : aucune ressource en
+ligne (polices, CDN : les bornes peuvent être hors ligne) et les animations respectent `prefers-reduced-motion`.
 
 ```javascript
 await api.theme.appliquer();                       // thème « nuit » (variante claire : { variante: 'sable' })
@@ -767,8 +675,8 @@ const { accent, recompense } = api.theme.variables(); // couleurs actuelles, pou
 
 La feuille de styles `/theme/navinum.css` du serveur Navinum fournit des variables `--nv-*` (couleurs, polices,
 rayons, durées) et des composants (`nv-bouton`, `nv-carte`, `nv-saisie`, `nv-alerte`, `nv-jauge`, `nv-medaille`…).
-Utiliser les variables plutôt que des couleurs en dur : un musée pourra personnaliser le thème (marque blanche) sans
-toucher à l'interactif. Aucune ressource en ligne, animations coupées si le visiteur réduit les animations.
+Un interactif qui suit le thème utilise ces variables plutôt que des couleurs en dur : un musée pourra personnaliser
+le thème (marque blanche) sans toucher à l'interactif. Aucune ressource en ligne, animations coupées si le visiteur réduit les animations.
 Guide de style : `/theme/index.html`.
 
 ---
@@ -803,61 +711,6 @@ l'administration et de l'API. Rien à changer dans l'interactif :
 - la politique de sécurité du sous-domaine n'autorise les échanges qu'avec Navinum (`connect-src`) : tout passe par
   la librairie.
 
-### Comptes en ligne (e-mail + mot de passe)
-
-```javascript
-// Un invité connecté qui crée un compte le **devient** : mêmes XP, médailles et historique
-const joueur = await api.auth.creerCompte({ email, motDePasse, pseudo, conditions: caseConditions.checked }); // conditions obligatoires
-await api.auth.modifierProfil({ avatar: 'etoile', newsletter: caseNewsletter.checked });   // « Mon profil »
-await api.auth.connecter({ mode: 'compte', email, motDePasse });   // sur un autre appareil
-await api.auth.connecter({ mode: 'compte' });                      // plus tard, sans mot de passe : session reprise sur l'appareil
-```
-
-Erreurs (module d'erreurs) : `IDENTIFIANTS_INVALIDES` (message identique que l'adresse existe ou non),
-`EMAIL_DEJA_UTILISE`, `TROP_DE_TENTATIVES` (10 échecs en 15 min par adresse), `VALIDATION` (mot de passe de moins de
-8 caractères, adresse invalide). L'adresse n'apparaît jamais dans le profil public.
-
-#### E-mails de compte (vérification, mot de passe oublié)
-
-Navinum envoie lui-même les e-mails ; les liens ouvrent des pages de Navinum (`/compte/…`) : l'interactif n'a rien à
-héberger.
-
-```javascript
-// « Mot de passe oublié ? » : même réponse que le compte existe ou non → afficher le message tel quel
-const { message } = await api.auth.motDePasseOublie(champEmail.value);
-
-// Vérification de l'adresse : un lien part à l'inscription et à la connexion d'un compte non vérifié
-await api.auth.renvoyerVerification();                // { emailVerifie, envoye } — 3 e-mails par 24 h au plus
-
-// Facultatif : un interactif qui gère lui-même la page du lien
-await api.auth.reinitialiserMotDePasse(jeton, nouveauMotDePasse);
-```
-
-- Lien de vérification : 48 h ; lien de mot de passe : **1 h, une seule fois**. Le nouveau mot de passe déconnecte
-  le compte de tous ses appareils.
-- Erreurs : `LIEN_COMPTE_INVALIDE` (expiré, déjà utilisé), `TROP_DE_TENTATIVES` (10 demandes par heure et par
-  appareil ; au-delà de 3 par adresse, rien n'est envoyé, sans le dire).
-- L'administration peut toujours définir un nouveau mot de passe (Admin › Visiteurs).
-
-### Connexion par Google, Microsoft, Facebook… (OAuth)
-
-```javascript
-await api.launch();                                     // d'abord, pour rattacher la partie au retour
-try {
-    await api.auth.retourConnexion();                   // au chargement : termine une connexion OAuth (sinon null)
-} catch (err) { afficherErreur(NavinumAPI.erreurs.decrire(err)); } // CONNEXION_ANNULEE, NON_IDENTIFIE…
-
-for (const f of await api.auth.fournisseursOAuth()) {   // seulement les fournisseurs activés sur le serveur
-    ajouterBouton(`Continuer avec ${f.libelle}`, () => api.auth.connecter({ mode: 'oauth', fournisseur: f.nom }));
-}
-```
-
-- La page est quittée vers le fournisseur puis rouverte (même adresse, lancement `?nv=` conservé). Le jeton
-  n'apparaît jamais dans l'URL : seulement un code d'échange à usage unique (2 min).
-- Un joueur **connecté** (invité ou compte) qui choisit un fournisseur se le **lie** : un compte peut réunir Google,
-  Microsoft et Facebook ; un invité devient un compte et garde ses XP et médailles.
-- Un compte existant n'est retrouvé par son adresse que si le fournisseur la garantit (Google).
-
 ### Intégrer l'authentification dans un nouvel interactif
 
 Exemple complet en JavaScript simple (sans React), à copier : **`public/exemples/identification/index.html`**
@@ -877,23 +730,6 @@ try {
 }
 // « Ce n'est pas moi » : api.auth.oublier()   — fin de partie sur une borne : await api.auth.deconnecter()
 ```
-
-### Ajouter un mode de connexion
-
-Chaque mode (invité aujourd'hui ; compte en ligne, OAuth, badge RFID à venir) suit le même contrat et délivre le
-même **jeton visiteur** : l'interactif n'a rien à changer.
-
-```javascript
-api.auth.ajouterMode('rfid', {
-    connecter: async (options, api) => ({ id, pseudo, anonyme, token, expiresAt }), // obligatoire
-    entretenir: async (joueur, { memoriser }, api) => joueurProlonge,                 // facultatif
-    deconnecter: async (joueur, api) => { /* révoquer */ },                            // facultatif (défaut : révocation du jeton)
-});
-await api.auth.connecter({ mode: 'rfid', badge: '042' });
-```
-
-`connecter()` peut aussi être une simple fonction (mode sans prolongation de session). Le mode invité
-(`modules/auth/ModeInvite.js`) est l'implémentation de référence.
 
 ## Gamification
 

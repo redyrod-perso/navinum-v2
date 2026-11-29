@@ -34,7 +34,7 @@ réponse, tient les scores et désigne le gagnant. Il montre, dans `src/main.js`
 | Partie de groupe : lobby, leader, démarrage commun, temps réel | `api.multijoueur.partie()`, `rejoindre`, `demarrer` |
 | Réponses vérifiées par le serveur (solutions jamais envoyées au navigateur) | épreuve `/enigmes`, `partie.verifier(reponse, { element })` |
 | XP et médailles | `api.gamification.evenement('enigmes.terminees', …)` + règles du manifeste |
-| Thème marque blanche | classes `nv-*`, variables `--nv-*` (`src/styles.css`) |
+| Thème marque blanche (facultatif) | classes `nv-*`, variables `--nv-*` (`src/styles.css`) |
 
 React est possible (les 7 différences l'utilisent avec `NavinumAPI.creerHooksReact(React)`), mais le modèle reste
 sans framework pour être lisible par tous.
@@ -63,8 +63,12 @@ sans framework pour être lisible par tous.
 - **Build commité** : `npm run build` écrit dans `public/interactifs/<id>/` ; la CI reconstruit et compare.
 - `modulePreload: { polyfill: false }` dans `vite.config.js` (le polyfill de Vite utilise `fetch`).
 - La librairie, le thème et `/config.js` ne sont **jamais embarqués** : servis par Navinum.
-- Thème : uniquement les classes `nv-*` et variables `--nv-*` ; `prefers-reduced-motion` respecté ; aucune
-  ressource en ligne (polices, CDN).
+- Aucune ressource en ligne (polices, CDN : les bornes peuvent être hors ligne) ; `prefers-reduced-motion` respecté.
+- **Thème facultatif** : sans thème demandé, le jeu a le style qu'il veut. Pour suivre l'identité du musée (marque
+  blanche, comme le modèle), uniquement les classes `nv-*` et variables `--nv-*`, jamais de couleur en dur.
+- **Ce qui n'est pas l'affaire du jeu** : expositions, parcours et interactifs sont saisis dans l'admin (la librairie
+  ne les donne qu'en lecture) ; le joueur arrive par `exigerJoueur()` ou `connecter({ pseudo })`, quel que soit son
+  mode de connexion au portail (compte, Google…), que le jeu n'a pas à connaître.
 - Textes venant des joueurs ou de la configuration : jamais insérés comme HTML (`textContent`).
 - Les interactifs hébergés sont servis sur leur **sous-domaine** (#118), isolés de l'admin.
 

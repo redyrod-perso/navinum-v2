@@ -25,6 +25,7 @@ function changementDemande() {
  */
 
 /**
+ * @interne
  * Mode de connexion branchable (invité, compte en ligne, OAuth, badge RFID…). Tous délivrent le même jeton
  * visiteur Bearer (`nvv2.…`) : l'interactif ne voit aucune différence.
  *
@@ -53,13 +54,11 @@ const MODES_A_VENIR = ['rfid'];
  * retrouve le même profil (XP, médailles). En **mode borne** (`memoriser: false`), rien n'est conservé sur
  * l'appareil : appeler `deconnecter()` en fin de partie.
  *
- * Modes :
- * - `invite` (disponible) : visiteur invité à partir d'un pseudo, conservé sur l'appareil ;
- * - `compte` (disponible) : adresse e-mail + mot de passe ; `creerCompte()` transforme un invité en compte ;
- * - `oauth` (disponible) : Google, Microsoft, Facebook… selon le serveur (`fournisseursOAuth()`) ; la page est
- *   quittée puis `retourConnexion()` termine la connexion au retour ;
- * - `rfid` (à venir) : lève une erreur `MODE_INDISPONIBLE` en attendant ;
- * - modes personnalisés : {@link Auth#ajouterMode}.
+ * **Pour un interactif**, l'authentification est une boîte noire : `exigerJoueur()` (joueur venu du portail) ou
+ * `connecter({ pseudo })` (pseudo saisi sur une borne) rend le joueur, et c'est tout. Comment il s'est connecté au
+ * portail (invité, compte e-mail, Google…, badge) ne change rien pour le jeu : tous les modes délivrent le même
+ * joueur et le même jeton. Les modes de connexion et la gestion du compte sont l'affaire du portail Navinum
+ * (`docs/projet/visiteurs.md`).
  *
  * @class
  * @example
@@ -106,6 +105,7 @@ export class Auth {
      *
      * @example
      * if (api.auth.modes().includes('rfid')) afficherBoutonBadge();
+     * @interne Réservé au portail et au fonctionnement de Navinum : un interactif reçoit le joueur par `exigerJoueur()` / `connecter()`, quel que soit son mode de connexion.
      */
     modes() {
         return [...this.fournisseurs.keys()];
@@ -123,6 +123,7 @@ export class Auth {
      *     connecter: async ({ badge }, api) => echangerBadgeContreJeton(badge),
      *     entretenir: async (joueur) => prolonger(joueur),
      * });
+     * @interne Réservé au portail et au fonctionnement de Navinum : un interactif reçoit le joueur par `exigerJoueur()` / `connecter()`, quel que soit son mode de connexion.
      */
     ajouterMode(nom, mode) {
         const contrat = typeof mode === 'function' ? { connecter: mode } : mode;
@@ -177,6 +178,7 @@ export class Auth {
      * @example
      * for (const f of await api.auth.fournisseursOAuth()) ajouterBouton(`Continuer avec ${f.libelle}`,
      *     () => api.auth.connecter({ mode: 'oauth', fournisseur: f.nom }));
+     * @interne Réservé au portail et au fonctionnement de Navinum : un interactif reçoit le joueur par `exigerJoueur()` / `connecter()`, quel que soit son mode de connexion.
      */
     async fournisseursOAuth() {
         return this.api.visiteurs.fournisseursOAuth();
@@ -192,6 +194,7 @@ export class Auth {
      * @example
      * await api.launch();
      * const joueur = await api.auth.retourConnexion(); // null : pas de retour de connexion
+     * @interne Réservé au portail et au fonctionnement de Navinum : un interactif reçoit le joueur par `exigerJoueur()` / `connecter()`, quel que soit son mode de connexion.
      */
     async retourConnexion() {
         const resultat = await this.modeOAuth.terminer();
@@ -218,6 +221,7 @@ export class Auth {
      *
      * @example
      * const joueur = await api.auth.creerCompte({ email, motDePasse, pseudo, conditions: caseConditions.checked });
+     * @interne Réservé au portail et au fonctionnement de Navinum : un interactif reçoit le joueur par `exigerJoueur()` / `connecter()`, quel que soit son mode de connexion.
      */
     async creerCompte(options = {}) {
         const joueur = { ...(await this.modeCompte.creerCompte(options, this.joueurCourant)), mode: 'compte' };
@@ -238,6 +242,7 @@ export class Auth {
      * @example
      * const { message } = await api.auth.motDePasseOublie(champEmail.value, { retour: location.pathname + location.search });
      * zoneInfo.textContent = message; // « Si un compte existe avec cette adresse, un e-mail vient de lui être envoyé. »
+     * @interne Réservé au portail et au fonctionnement de Navinum : un interactif reçoit le joueur par `exigerJoueur()` / `connecter()`, quel que soit son mode de connexion.
      */
     async motDePasseOublie(email, { retour } = {}) {
         return this.api.visiteurs.motDePasseOublie(String(email || '').trim(), retour);
@@ -251,6 +256,7 @@ export class Auth {
      * @param {string} motDePasse - 8 caractères au moins
      * @returns {Promise<{message: string}>}
      * @throws {NavinumAPIError} `LIEN_COMPTE_INVALIDE`, `VALIDATION`
+     * @interne Réservé au portail et au fonctionnement de Navinum : un interactif reçoit le joueur par `exigerJoueur()` / `connecter()`, quel que soit son mode de connexion.
      */
     async reinitialiserMotDePasse(jeton, motDePasse) {
         return this.api.visiteurs.reinitialiserMotDePasse(jeton, motDePasse);
@@ -262,6 +268,7 @@ export class Auth {
      *
      * @returns {Promise<{emailVerifie: boolean, envoye: boolean}>}
      * @throws {NavinumAPIError} `NON_IDENTIFIE` sans compte connecté
+     * @interne Réservé au portail et au fonctionnement de Navinum : un interactif reçoit le joueur par `exigerJoueur()` / `connecter()`, quel que soit son mode de connexion.
      */
     async renvoyerVerification() {
         const joueur = this.joueurCourant;
@@ -385,6 +392,7 @@ export class Auth {
     /**
      * Profil du joueur connecté (« Mon profil », #91), ou null sans joueur.
      * @returns {Promise<ProfilVisiteur|null>}
+     * @interne Réservé au portail et au fonctionnement de Navinum : un interactif reçoit le joueur par `exigerJoueur()` / `connecter()`, quel que soit son mode de connexion.
      */
     async profil() {
         const joueur = await this.reprendre();
@@ -401,6 +409,7 @@ export class Auth {
      *
      * @example
      * await api.auth.modifierProfil({ avatar: 'etoile', newsletter: caseNewsletter.checked });
+     * @interne Réservé au portail et au fonctionnement de Navinum : un interactif reçoit le joueur par `exigerJoueur()` / `connecter()`, quel que soit son mode de connexion.
      */
     async modifierProfil(donnees) {
         const joueur = await this.reprendre();
@@ -423,6 +432,7 @@ export class Auth {
      * @example
      * const donnees = await api.auth.exporterDonnees();
      * const lien = URL.createObjectURL(new Blob([JSON.stringify(donnees, null, 2)], { type: 'application/json' }));
+     * @interne Réservé au portail et au fonctionnement de Navinum : un interactif reçoit le joueur par `exigerJoueur()` / `connecter()`, quel que soit son mode de connexion.
      */
     async exporterDonnees() {
         const joueur = await this.reprendre();
@@ -435,6 +445,7 @@ export class Auth {
      * l'appareil. À n'appeler qu'après une confirmation explicite du visiteur.
      * @returns {Promise<void>}
      * @throws {NavinumAPIError} `NON_IDENTIFIE`
+     * @interne Réservé au portail et au fonctionnement de Navinum : un interactif reçoit le joueur par `exigerJoueur()` / `connecter()`, quel que soit son mode de connexion.
      */
     async supprimerCompte() {
         const joueur = await this.reprendre();
@@ -448,6 +459,7 @@ export class Auth {
     /**
      * Rattache la partie lancée au joueur (jamais bloquant) puis le déclare connecté.
      * @private
+     * @interne Réservé au portail et au fonctionnement de Navinum : un interactif reçoit le joueur par `exigerJoueur()` / `connecter()`, quel que soit son mode de connexion.
      */
     async ouvrir(joueur, options) {
         const lancement = options.lancement !== undefined ? options.lancement : this.api.contexte;
@@ -520,6 +532,7 @@ export class Auth {
      * événement de la partie (`ctx.track()`). Jamais bloquant.
      *
      * @returns {Promise<Joueur|null>}
+     * @interne Réservé au portail et au fonctionnement de Navinum : un interactif reçoit le joueur par `exigerJoueur()` / `connecter()`, quel que soit son mode de connexion.
      */
     async entretenir() {
         const joueur = this.joueurCourant;

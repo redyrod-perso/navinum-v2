@@ -79,3 +79,124 @@
 - Actuel : visiteur invité par pseudo, session de 30 min (12 h au plus), profil repris sur le même appareil (#6) ;
   comptes e-mail + mot de passe et OAuth Google / Microsoft / Facebook (#4), e-mails de compte via Brevo (#71).
   À venir : badge RFID (#5), Apple (compte développeur payant).
+
+### Librairie : modes de connexion et compte (portail, pas les interactifs)
+
+> Déplacé du README de `@navinum/api` : un interactif reçoit son joueur par `api.auth.exigerJoueur()` ou
+> `api.auth.connecter({ pseudo })` et n'a pas à connaître ces modes. Ils servent au portail Twig (Stimulus) et à la
+> librairie elle-même ; leurs méthodes portent la balise JSDoc `@interne` et n'apparaissent pas dans la référence
+> publique (`/docs/librairie/`).
+
+#### Portail visiteur
+
+```javascript
+const expositions = await api.portail.catalogue();      // [{ id, libelle, image, parcours: [{ libelle, etapes: [{ id, interactif }] }] }]
+const p = await api.portail.progression();              // null sans joueur connecté
+// p.niveau.pourcentage, p.medailles, p.etapes[etape.id]?.etat ('termine' | 'en_cours'), p.reprendre?.etape
+location.href = await api.portail.lancer(etape.id);     // partie rattachée au joueur connecté
+```
+
+#### Comptes en ligne (e-mail + mot de passe)
+
+```javascript
+// Un invité connecté qui crée un compte le **devient** : mêmes XP, médailles et historique
+const joueur = await api.auth.creerCompte({ email, motDePasse, pseudo, conditions: caseConditions.checked }); // conditions obligatoires
+await api.auth.modifierProfil({ avatar: 'etoile', newsletter: caseNewsletter.checked });   // « Mon profil »
+await api.auth.connecter({ mode: 'compte', email, motDePasse });   // sur un autre appareil
+await api.auth.connecter({ mode: 'compte' });                      // plus tard, sans mot de passe : session reprise sur l'appareil
+```
+
+Erreurs (module d'erreurs) : `IDENTIFIANTS_INVALIDES` (message identique que l'adresse existe ou non),
+`EMAIL_DEJA_UTILISE`, `TROP_DE_TENTATIVES` (10 échecs en 15 min par adresse), `VALIDATION` (mot de passe de moins de
+8 caractères, adresse invalide). L'adresse n'apparaît jamais dans le profil public.
+
+##### E-mails de compte (vérification, mot de passe oublié)
+
+Navinum envoie lui-même les e-mails ; les liens ouvrent des pages de Navinum (`/compte/…`) : l'interactif n'a rien à
+héberger.
+
+```javascript
+// « Mot de passe oublié ? » : même réponse que le compte existe ou non → afficher le message tel quel
+const { message } = await api.auth.motDePasseOublie(champEmail.value);
+
+// Vérification de l'adresse : un lien part à l'inscription et à la connexion d'un compte non vérifié
+await api.auth.renvoyerVerification();                // { emailVerifie, envoye } — 3 e-mails par 24 h au plus
+
+// Facultatif : un interactif qui gère lui-même la page du lien
+await api.auth.reinitialiserMotDePasse(jeton, nouveauMotDePasse);
+```
+
+- Lien de vérification : 48 h ; lien de mot de passe : **1 h, une seule fois**. Le nouveau mot de passe déconnecte
+  le compte de tous ses appareils.
+- Erreurs : `LIEN_COMPTE_INVALIDE` (expiré, déjà utilisé), `TROP_DE_TENTATIVES` (10 demandes par heure et par
+  appareil ; au-delà de 3 par adresse, rien n'est envoyé, sans le dire).
+- L'administration peut toujours définir un nouveau mot de passe (Admin › Visiteurs).
+
+#### Connexion par Google, Microsoft, Facebook… (OAuth)
+
+```javascript
+await api.launch();                                     // d'abord, pour rattacher la partie au retour
+try {
+    await api.auth.retourConnexion();                   // au chargement : termine une connexion OAuth (sinon null)
+} catch (err) { afficherErreur(NavinumAPI.erreurs.decrire(err)); } // CONNEXION_ANNULEE, NON_IDENTIFIE…
+
+for (const f of await api.auth.fournisseursOAuth()) {   // seulement les fournisseurs activés sur le serveur
+    ajouterBouton(`Continuer avec ${f.libelle}`, () => api.auth.connecter({ mode: 'oauth', fournisseur: f.nom }));
+}
+```
+
+- La page est quittée vers le fournisseur puis rouverte (même adresse, lancement `?nv=` conservé). Le jeton
+  n'apparaît jamais dans l'URL : seulement un code d'échange à usage unique (2 min).
+- Un joueur **connecté** (invité ou compte) qui choisit un fournisseur se le **lie** : un compte peut réunir Google,
+  Microsoft et Facebook ; un invité devient un compte et garde ses XP et médailles.
+- Un compte existant n'est retrouvé par son adresse que si le fournisseur la garantit (Google).
+
+#### Ajouter un mode de connexion
+
+Chaque mode (invité aujourd'hui ; compte en ligne, OAuth, badge RFID à venir) suit le même contrat et délivre le
+même **jeton visiteur** : l'interactif n'a rien à changer.
+
+```javascript
+api.auth.ajouterMode('rfid', {
+    connecter: async (options, api) => ({ id, pseudo, anonyme, token, expiresAt }), // obligatoire
+    entretenir: async (joueur, { memoriser }, api) => joueurProlonge,                 // facultatif
+    deconnecter: async (joueur, api) => { /* révoquer */ },                            // facultatif (défaut : révocation du jeton)
+});
+await api.auth.connecter({ mode: 'rfid', badge: '042' });
+```
+
+`connecter()` peut aussi être une simple fonction (mode sans prolongation de session). Le mode invité
+(`modules/auth/ModeInvite.js`) est l'implémentation de référence.
+
+#### Visiteurs
+
+Un interactif identifie son joueur par un **jeton visiteur** (`nvv1.…`). Pour le prototype, il s'obtient en créant
+un **visiteur invité** à partir d'un pseudo ; le futur module d'authentification (compte en ligne, badge RFID) délivrera
+le même jeton, sans changement pour les interactifs.
+
+##### Identifier le joueur (recommandé)
+
+`identifier()` réutilise le visiteur conservé sur l'appareil s'il porte le même pseudo et que son jeton est valide,
+sinon crée un visiteur invité et le conserve. Si l'API est injoignable, le visiteur connu est gardé.
+
+```javascript
+const joueur = await api.visiteurs.identifier('Alice');   // { id, pseudo, anonyme, token }
+const pseudoConnu = api.visiteurs.courant()?.pseudo;        // sans appel réseau (pré-remplir le formulaire)
+api.visiteurs.oublier();                                   // « ce n'est pas moi » / déconnexion
+```
+
+Le stockage se règle à la création du client : `new NavinumAPI({ storage: sessionStorage })`, ou `storage: null`
+pour ne rien conserver. Bas niveau : `api.visiteurs.inviter(pseudo)` et `api.visiteurs.moi(token)`.
+
+##### Rattacher la partie au visiteur
+
+```javascript
+const ctx = await api.launch();          // interactif lancé par Navinum (?nv=)
+if (ctx) await ctx.identify(joueur.token); // POST /api/launch/{token}/visiteur (joueur = api.visiteurs.identifier(…))
+// les événements ctx.track(...) sont désormais enregistrés au nom du visiteur (LogVisite)
+```
+
+> Le profil renvoyé (`{ id, pseudo, anonyme }`) ne contient jamais d'email ni de donnée personnelle.
+> La lecture `api.visiteurs.getAll()` / `getById()` (`/api/visiteurs`) est réservée à
+> l'admin : elles renvoient 401 depuis un interactif. `register()` et `getByRfid()` sont dépréciées (endpoints
+> inexistants) en attendant le module d'authentification.
