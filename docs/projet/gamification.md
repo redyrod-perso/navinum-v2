@@ -24,6 +24,10 @@
   l'admin : un interactif sans règles reçoit celles du manifeste, sinon **seules les clés absentes** sont ajoutées
   (ex. nouvelle règle `scoreSession`) — une clé présente, même vide, est conservée (#63). Les médailles absentes sont
   créées. Rapport dans la commande et l'admin ; `app:interactif:import … --dry-run` montre l'effet sans rien écrire.
+  **Image d'une médaille** (#147) : `{ "libelle": …, "image": "medailles/eclair.jpg", "texteAlternatif": "…" }`, chemin
+  relatif au dossier de l'interactif (`public/interactifs/<id>/`, ou dossier du manifeste pour la commande), importé
+  dans la médiathèque avec les contrôles d'un envoi admin (titre « Médaille <libellé> ») ; seulement pour une médaille
+  créée (jamais d'écrasement) ; image introuvable, hors du dossier ou refusée → import refusé, rien d'enregistré.
 - **Médaille demandée par l'interactif** (#8) : `POST /api/launch/{jeton}/medailles` `{medaille}` (JS :
   `ctx.demanderMedaille()`), visiteur rattaché requis, médaille listée dans `attribuables` des règles (anti-triche ;
   aucune par défaut), idempotent (unique : une fois par visiteur ; sinon une fois par partie), tracé dans le

@@ -46,7 +46,8 @@ final class ImportManifestCommand extends Command
 
         $simulation = (bool) $input->getOption('dry-run');
         try {
-            [$interactif, $created, $rapport] = $this->importer->import((string) file_get_contents($path), null, $simulation);
+            // Images des médailles : relatives au dossier du manifeste
+            [$interactif, $created, $rapport] = $this->importer->import((string) file_get_contents($path), null, $simulation, \dirname((string) realpath($path)));
         } catch (\InvalidArgumentException $e) {
             $io->error($e->getMessage());
 
@@ -56,6 +57,7 @@ final class ImportManifestCommand extends Command
         $lignes = [
             'Règles ajoutées : '.([] === $rapport['reglesAjoutees'] ? 'aucune (règles existantes conservées)' : implode(', ', $rapport['reglesAjoutees'])),
             'Médailles créées : '.([] === $rapport['medaillesCreees'] ? 'aucune' : implode(', ', $rapport['medaillesCreees'])),
+            'Images de médailles importées dans la médiathèque : '.([] === $rapport['imagesImportees'] ? 'aucune' : implode(', ', $rapport['imagesImportees'])),
         ];
         if ($simulation) {
             $io->note(array_merge([\sprintf('Simulation : l\'interactif « %s » serait %s. Rien n\'a été enregistré.', $rapport['libelle'], $created ? 'créé' : 'mis à jour')], $lignes));
