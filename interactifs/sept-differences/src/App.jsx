@@ -69,6 +69,16 @@ function Partie(props) {
     const scenes = config.scenes;
     const indexScene = Math.max(0, scenes.findIndex((s) => s.id === (etat.variante || sceneId)));
     const scene = scenes[indexScene];
+    // Niveaux proposés (#166) : facile par défaut ; le choix n'apparaît que s'il existe des scènes difficiles
+    const niveauDe = (s) => (s.niveau === 'difficile' ? 'difficile' : 'facile');
+    const niveaux = [...new Set(scenes.map(niveauDe))];
+    const [niveau, setNiveau] = useState(niveauDe(scene));
+    const scenesDuNiveau = scenes.filter((s) => niveauDe(s) === niveau);
+    const choisirNiveau = (n) => {
+        setNiveau(n);
+        const premiere = scenes.find((s) => niveauDe(s) === n);
+        if (premiere) setSceneId(premiere.id);
+    };
 
     const agir = async (action) => {
         setErreur(null);
@@ -128,9 +138,19 @@ function Partie(props) {
                     </ul>
                     {etat.leader ? (
                         <>
+                            {niveaux.length > 1 && (
+                                <div className="sd-niveaux" role="group" aria-label="Niveau de difficulté">
+                                    {['facile', 'difficile'].filter((n) => niveaux.includes(n)).map((n) => (
+                                        <button key={n} type="button" className={`nv-bouton${n === niveau ? ' nv-bouton--principal' : ''}`} aria-pressed={n === niveau} onClick={() => choisirNiveau(n)}>
+                                            {n === 'facile' ? 'Facile' : 'Difficile'}
+                                        </button>
+                                    ))}
+                                    <p className="nv-doux sd-niveau-aide">{niveau === 'difficile' ? 'Petits détails discrets : ouvrez l’œil !' : 'Des objets entiers ont changé : idéal pour commencer.'}</p>
+                                </div>
+                            )}
                             <h3>Choisissez la scène</h3>
                             <div className="sd-scenes">
-                                {scenes.map((s) => (
+                                {scenesDuNiveau.map((s) => (
                                     <button key={s.id} type="button" className={`nv-carte nv-carte--interactive sd-vignette${s.id === scene.id ? ' sd-choisie' : ''}`} aria-pressed={s.id === scene.id} onClick={() => setSceneId(s.id)}>
                                         <img src={s.image} alt="" loading="lazy" />
                                         <span>{s.titre}</span>
@@ -208,7 +228,7 @@ function Jeu({ partie, etat, scene, config, agir, erreur }) {
     return (
         <main className="sd-jeu">
             <header className="sd-barre">
-                <h1 className="sd-titre">{scene.titre}</h1>
+                <h1 className="sd-titre">{scene.titre}{scene.niveau === 'difficile' && <span className="nv-badge sd-badge-niveau">Difficile</span>}</h1>
                 <div className="sd-compteurs" aria-live="off">
                     <span className="nv-badge" title="Différences trouvées">🔎 {trouvees.length} / {jeu ? jeu.total : 7}</span>
                     {restant !== null && <span className={`nv-badge${restant < 20000 && !termine ? ' sd-urgent' : ''}`} title="Temps restant (horloge commune)">⏱ {format(restant)}</span>}
