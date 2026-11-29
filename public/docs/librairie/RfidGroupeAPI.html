@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Classe RfidGroupeAPI · @navinum/api</title>
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <link type="text/css" rel="stylesheet" href="../../theme/navinum.css">
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+    <link type="text/css" rel="stylesheet" href="navinum-doc.css">
+</head>
+
+<body>
+
+<div id="main">
+    <h1 class="page-title">Classe RfidGroupeAPI</h1>
+    
+
+
+
+
+<section>
+
+<header>
+    
+        <h2><span class="attribs"><span class="type-signature"></span></span>RfidGroupeAPI<span class="signature">(client)</span><span class="type-signature"></span></h2>
+        
+            <div class="class-description"><p>Appels HTTP des groupes de visiteurs (<code>/api/rfid_groupes</code>, API Platform), sans logique de jeu.</p>
+<p>Lecture et création publiques ; modification et suppression réservées à l'admin. Pour les jeux,
+utiliser le module multijoueur : <code>api.multijoueur.groupes</code> (retrouver un groupe par son nom ou le créer).</p></div>
+        
+    
+</header>
+
+<article>
+    <div class="container-overview">
+    
+        
+
+    
+    <h2>Constructor</h2>
+    
+
+    
+    <h4 class="name" id="RfidGroupeAPI"><span class="type-signature"></span>new RfidGroupeAPI<span class="signature">(client)</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>client</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="ApiClient.html">ApiClient</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Client HTTP de la librairie</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>const groupes = await api.rfidGroupes.list();
+const cree = await api.rfidGroupes.create('Classe 4B');
+const stop = api.rfidGroupes.onCreated(g => console.log('Nouveau groupe', g.nom));</code></pre>
+
+
+
+    
+    </div>
+
+    
+
+    
+
+    
+        <h3 class="subsection-title">Classes</h3>
+
+        <dl>
+            <dt><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></dt>
+            <dd></dd>
+        </dl>
+    
+
+    
+
+    
+
+    
+
+    
+        <h3 class="subsection-title">Members</h3>
+
+        
+            
+<h4 class="name" id=".PAGES_MAX"><span class="type-signature">(static) </span>PAGES_MAX<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Garde-fou : nombre maximum de pages lues (30 groupes par page).</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+    
+
+    
+        <h3 class="subsection-title">Methods</h3>
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="create"><span class="type-signature">(async) </span>create<span class="signature">(nom)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#RfidGroupe">RfidGroupe</a>>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Crée un groupe.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>nom</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Nom du groupe (unique)</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>Si le nom est vide, ou s'il existe déjà (422 côté serveur)</p>
+        </div>
+    </dt>
+    <dd></dd>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type"><a href="ValidationError.html">ValidationError</a></span>
+
+
+            </dd>
+        </dl>
+    </dt>
+    <dd></dd>
+</dl>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Le groupe créé</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Promise.&lt;<a href="global.html#RfidGroupe">RfidGroupe</a>></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="findByNom"><span class="type-signature">(async) </span>findByNom<span class="signature">(nom)</span><span class="type-signature"> &rarr; {Promise.&lt;(<a href="global.html#RfidGroupe">RfidGroupe</a>|null)>}</span></h4>
+    
+
+    
+
+
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>nom</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+        <dt class="important tag-deprecated">Deprecated:</dt><dd><ul class="dummy"><li>Depuis 0.10.0 : utiliser `api.multijoueur.groupes.trouver(nom)`.</li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Promise.&lt;(<a href="global.html#RfidGroupe">RfidGroupe</a>|null)></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="findOrCreate"><span class="type-signature">(async) </span>findOrCreate<span class="signature">(nom)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#RfidGroupe">RfidGroupe</a>>}</span></h4>
+    
+
+    
+
+
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>nom</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+        <dt class="important tag-deprecated">Deprecated:</dt><dd><ul class="dummy"><li>Depuis 0.10.0 : utiliser `api.multijoueur.groupes.trouverOuCreer(nom)`.</li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Promise.&lt;<a href="global.html#RfidGroupe">RfidGroupe</a>></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="list"><span class="type-signature">(async) </span>list<span class="signature">(params<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;Array.&lt;<a href="global.html#RfidGroupe">RfidGroupe</a>>>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Liste de <strong>tous</strong> les groupes : les pages de l'API (30 groupes chacune) sont toutes lues.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>params</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    {}
+                
+                </td>
+            
+
+            <td class="description last"><p>Filtres API Platform (ex. <code>{ nom: 'Classe' }</code>, recherche partielle)</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>En cas d'erreur réseau</p>
+        </div>
+    </dt>
+    <dd></dd>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type"><a href="NetworkError.html">NetworkError</a></span>
+
+
+            </dd>
+        </dl>
+    </dt>
+    <dd></dd>
+</dl>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Promise.&lt;Array.&lt;<a href="global.html#RfidGroupe">RfidGroupe</a>>></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="onCreated"><span class="type-signature"></span>onCreated<span class="signature">(callback)</span><span class="type-signature"> &rarr; {function}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Suit en direct (Mercure) la création de nouveaux groupes.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>callback</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Reçoit chaque groupe créé <code>{ id, nom }</code></p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Fonction de désabonnement</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">function</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+    
+
+    
+
+    
+</article>
+
+</section>
+
+
+
+
+</div>
+
+<nav aria-label="Sommaire de la librairie">
+    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-core_Realtime.html">core/Realtime</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="LogVisiteAPI.html">LogVisiteAPI</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="ParcoursAPI.html">ParcoursAPI</a></li><li><a href="Partie.html">Partie</a></li><li><a href="RfidAPI.html">RfidAPI</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#FILE_MAX">FILE_MAX</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#erreurs">erreurs</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation de <strong>@navinum/api</strong>, générée depuis ses commentaires par JSDoc
+    4.0.5 (<code>npm run doc</code> dans <code>assets/lib/navinum-api</code>).
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

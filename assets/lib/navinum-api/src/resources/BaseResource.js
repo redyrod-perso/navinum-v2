@@ -1,6 +1,10 @@
 /**
- * Classe de base pour toutes les ressources API
- * Fournit les méthodes CRUD standards
+ * Classe de base des ressources API : **lecture seule** (liste et détail).
+ *
+ * Les expositions, parcours, interactifs… sont saisis dans l'admin de Navinum, jamais par un interactif : la
+ * librairie n'expose donc aucune création, modification ni suppression génériques (le serveur les réserve de toute
+ * façon à l'admin). Une écriture permise à un interactif (rejoindre une partie, créer un groupe, envoyer un
+ * événement…) est une méthode dédiée de la ressource concernée.
  */
 export class BaseResource {
     constructor(client, resourceName, options = {}) {
@@ -23,40 +27,6 @@ export class BaseResource {
      */
     async getById(id) {
         return this.client.get(`${this.basePath}/${id}`);
-    }
-
-    /**
-     * Crée une nouvelle ressource
-     * @param {Object} data - Données de la ressource à créer
-     */
-    async create(data) {
-        return this.client.post(this.basePath, data);
-    }
-
-    /**
-     * Met à jour une ressource existante
-     * @param {string|number} id - Identifiant de la ressource
-     * @param {Object} data - Nouvelles données
-     */
-    async update(id, data) {
-        return this.client.put(`${this.basePath}/${id}`, data);
-    }
-
-    /**
-     * Met à jour partiellement une ressource
-     * @param {string|number} id - Identifiant de la ressource
-     * @param {Object} data - Données à mettre à jour
-     */
-    async patch(id, data) {
-        return this.client.patch(`${this.basePath}/${id}`, data);
-    }
-
-    /**
-     * Supprime une ressource
-     * @param {string|number} id - Identifiant de la ressource
-     */
-    async delete(id) {
-        return this.client.delete(`${this.basePath}/${id}`);
     }
 }
 

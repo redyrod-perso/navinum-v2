@@ -1,0 +1,43 @@
+{
+  "source": {
+    "include": [
+      "src"
+    ],
+    "includePattern": "\\.js$",
+    "exclude": [
+      "src/modules/auth/ModeCompte.js",
+      "src/modules/auth/ModeOAuth.js",
+      "src/modules/auth/ModeInvite.js",
+      "src/modules/auth/Stockage.js",
+      "src/modules/bandeau/VueBandeau.js",
+      "src/modules/portail",
+      "src/resources/PortailAPI.js",
+      "src/resources/VisiteurAPI.js"
+    ]
+  },
+  "plugins": [
+    "plugins/markdown",
+    "doc/types-typescript.cjs",
+    "doc/interne.cjs"
+  ],
+  "opts": {
+    "destination": "../../../public/docs/librairie",
+    "readme": "README.md",
+    "recurse": true,
+    "encoding": "utf8"
+  },
+  "templates": {
+    "cleverLinks": true,
+    "default": {
+      "includeDate": false,
+      "useLongnameInNav": false,
+      "staticFiles": {
+        "include": [
+          "doc/navinum-doc.css"
+        ]
+      },
+      "outputSourceFiles": false,
+      "layoutFile": "doc/layout.tmpl"
+    }
+  }
+}

@@ -17,6 +17,7 @@ npm run build:prod     # Build production minifié
 npm run watch          # Watch mode pour développement
 
 # Documentation
+npm run doc            # Documentation de référence générée depuis le JSDoc (public/docs/librairie, commitée)
 npm run doc:reminder   # Afficher le rappel de documentation
 
 # Tests (runner natif de Node, sur le bundle construit)
@@ -29,6 +30,25 @@ cp dist/navinum-api.js ../../../public/build/
 cp .git-hooks/pre-commit-doc-reminder.sh .git/hooks/pre-commit
 chmod +x .git/hooks/pre-commit
 ```
+
+## Documentation de référence générée (#101)
+
+`npm run doc` génère avec **JSDoc** (modèle par défaut, page d'accueil = `README.md`) la référence de toutes les
+classes et méthodes dans `public/docs/librairie/`, servie par Navinum à `/docs/librairie/index.html`.
+
+- **Commitée et vérifiée par la CI** (comme le bundle) : après toute modification des commentaires de `src/` ou du
+  `README.md`, relancer `npm run doc` et commiter `public/docs/librairie`.
+- Habillage Navinum : `doc/layout.tmpl` (page en français, thème `/theme/navinum.css`) et `doc/navinum-doc.css`
+  (variables `--nv-*` seulement) ; `doc/apres.cjs` retire les polices du modèle (aucune ressource en ligne).
+- Les écritures de types à la TypeScript (`{a?: T}`, `import('…').Classe`, `function(A|B)`) sont acceptées :
+  `doc/types-typescript.cjs` les traduit pour JSDoc. Une autre syntaxe non comprise fait échouer `npm run doc`
+  avec un message `ERROR: Unable to parse a tag's type expression` : corriger le commentaire.
+- Pas de date dans les pages : la génération est reproductible.
+- **Deux publics** : la référence ne montre que ce qu'un développeur d'interactif utilise. Le reste (portail, modes de
+  connexion, gestion du compte) est exclu (`source.exclude` de `jsdoc.json`) ou marqué `@interne` (plugin
+  `doc/interne.cjs`) ; documentation interne : `docs/projet/visiteurs.md`.
+- **Ressources en lecture seule** : `BaseResource` ne donne que `getAll` / `getById` ; une écriture permise à un
+  interactif est une méthode dédiée (`sessions.create`, `rfidGroupes.create`, `logVisites.track`…).
 
 ## Documentation Guidelines
 

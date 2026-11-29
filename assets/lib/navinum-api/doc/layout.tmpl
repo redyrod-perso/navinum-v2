@@ -1,0 +1,40 @@
+<?js
+    // Titres en français (le modèle par défaut de JSDoc est en anglais)
+    var titre = title.replace(/^Home$/, 'Accueil').replace(/^Class: /, 'Classe ').replace(/^Module: /, 'Module ')
+        .replace(/^Namespace: /, 'Espace de noms ').replace(/^Global$/, 'Global');
+?><!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?js= titre ?> · @navinum/api</title>
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <link type="text/css" rel="stylesheet" href="../../theme/navinum.css">
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+    <link type="text/css" rel="stylesheet" href="navinum-doc.css">
+</head>
+
+<body>
+
+<div id="main">
+    <h1 class="page-title"><?js= titre ?></h1>
+    <?js= content ?>
+</div>
+
+<nav aria-label="Sommaire de la librairie">
+    <?js= this.nav ?>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation de <strong>@navinum/api</strong>, générée depuis ses commentaires par JSDoc
+    <?js= env.version.number ?> (<code>npm run doc</code> dans <code>assets/lib/navinum-api</code>).
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

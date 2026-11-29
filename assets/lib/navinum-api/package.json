@@ -1,6 +1,6 @@
 {
   "name": "@navinum/api",
-  "version": "0.30.0",
+  "version": "0.31.0",
   "description": "Navinum API Client - Librairie JavaScript pour interagir avec les APIs Symfony Navinum",
   "main": "dist/navinum-api.js",
   "module": "src/index.js",
@@ -28,7 +28,8 @@
     "watch": "webpack --mode development --watch",
     "doc:reminder": "cat .github-reminder.md",
     "precommit": "npm run doc:reminder && echo '\n⚠️  N'oubliez pas de mettre à jour la documentation !\n'",
-    "test": "node --test tests/*.test.cjs"
+    "test": "node --test tests/*.test.cjs",
+    "doc": "rm -rf ../../../public/docs/librairie && jsdoc -c jsdoc.json && node doc/apres.cjs"
   },
   "keywords": [
     "navinum",
@@ -42,6 +43,7 @@
     "@babel/core": "^7.29.13",
     "@babel/preset-env": "^7.29.14",
     "babel-loader": "^10.1.1",
+    "jsdoc": "4.0.5",
     "webpack": "^5.113.0",
     "webpack-cli": "^7.3.1"
   }

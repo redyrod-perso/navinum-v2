@@ -7,6 +7,27 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.31.0] - 2026-11-29
+
+### Added
+- Documentation de référence générée depuis le JSDoc (`npm run doc`, JSDoc 4) dans `public/docs/librairie/`, servie
+  par Navinum à `/docs/librairie/index.html`, aux couleurs du thème et sans ressource en ligne ; vérifiée par la CI
+  (#101). Elle ne montre que ce qu'un interactif utilise : les méthodes du portail et des modes de connexion
+  (balise `@interne`) et les modules internes en sont exclus.
+
+### Removed
+- `create`, `update`, `patch` et `delete` génériques des ressources (`api.expositions`, `api.parcours`,
+  `api.interactifs`, `api.visiteurs`, `api.rfid`, `api.logVisites`) : ces données sont saisies dans l'admin, jamais
+  par un interactif, et le serveur refusait déjà ces appels (`ROLE_ADMIN`). Les écritures permises restent des
+  méthodes dédiées (`sessions.create`, `rfidGroupes.create`, `logVisites.track`…).
+
+### Changed
+- README recentré sur le développeur d'interactif : authentification présentée comme une boîte noire
+  (`exigerJoueur()` / `connecter({ pseudo })`), thème Navinum facultatif ; comptes en ligne, OAuth, ajout d'un mode
+  et portail déplacés dans `docs/projet/visiteurs.md`.
+
+---
+
 ## [0.30.0] - 2026-11-29
 
 ### Added

@@ -109,6 +109,15 @@ jobs:
             exit 1
           fi
 
+      - name: La documentation générée (public/docs/librairie) correspond aux sources
+        run: |
+          npm run doc
+          if [ -n "$(git status --porcelain ../../../public/docs/librairie)" ]; then
+            git status --short ../../../public/docs/librairie
+            echo "::error::public/docs/librairie n'est pas à jour : lancer npm run doc dans assets/lib/navinum-api (voir docs/projet/librairie-js.md)"
+            exit 1
+          fi
+
       - name: Interactifs hébergés (public/interactifs/<id>) - manifestes et page d'entrée
         run: |
           node -e "

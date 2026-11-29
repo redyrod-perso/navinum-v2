@@ -118,6 +118,19 @@ test('les réponses application/ld+json (API Platform) sont décodées en objet'
     assert.deepEqual(groupes, [{ id: '1', nom: 'A' }]);
 });
 
+test('ressources saisies dans l’admin : lecture seule (aucune création, modification ni suppression)', () => {
+    const api = makeApi({});
+    for (const nom of ['expositions', 'parcours', 'interactifs', 'visiteurs', 'rfid', 'logVisites']) {
+        assert.equal(typeof api[nom].getAll, 'function', `${nom}.getAll`);
+        for (const ecriture of ['create', 'update', 'patch', 'delete']) {
+            assert.equal(api[nom][ecriture], undefined, `${nom}.${ecriture} ne doit pas exister`);
+        }
+    }
+    // Les écritures permises à un interactif restent des méthodes dédiées
+    assert.equal(typeof api.sessions.create, 'function');
+    assert.equal(typeof api.rfidGroupes.create, 'function');
+});
+
 // --- Groupes -----------------------------------------------------------------------------------
 
 test('rfidGroupes : recherche exacte par nom et création en JSON-LD', async () => {

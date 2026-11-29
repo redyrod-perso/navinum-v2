@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Accueil · @navinum/api</title>
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <link type="text/css" rel="stylesheet" href="../../theme/navinum.css">
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+    <link type="text/css" rel="stylesheet" href="navinum-doc.css">
+</head>
+
+<body>
+
+<div id="main">
+    <h1 class="page-title">Accueil</h1>
+    
+
+
+
+    
+
+
+    <h3> </h3>
+
+
+
+
+
+
+
+
+
+
+    
+
+
+
+
+    <section>
+        <article><h1>Navinum API Client</h1>
+<p>Librairie JavaScript complète pour interagir avec les APIs Symfony de Navinum. Supporte tous les interactifs (quiz, jeux, parcours, etc.) avec gestion des erreurs, retry automatique et mode debug.</p>
+<blockquote>
+<p><strong>Principe : c'est le seul point d'accès d'un interactif à Navinum.</strong> API REST, temps réel (Mercure),
+identification du joueur, lancement et configuration passent tous par cette librairie. Un interactif ne fait
+<strong>jamais</strong> de <code>fetch</code>, d'<code>EventSource</code> ni de <code>localStorage</code> direct (la CI de Navinum le vérifie). C'est ce qui
+permet aux développeurs tiers de créer un interactif sans connaître les détails de l'API, et à Navinum de faire
+évoluer ces détails (authentification OAuth / RFID, nouveaux endpoints) sans casser les interactifs.</p>
+</blockquote>
+<blockquote>
+<p><strong>Référence complète</strong> (toutes les classes et méthodes, générée depuis les commentaires) : servie par Navinum à
+<code>/docs/librairie/index.html</code>, régénérée par <code>npm run doc</code>. Pour créer un interactif, partir du guide
+<code>docs/projet/kit-developpeur.md</code> et du modèle <code>interactifs/modele</code>.</p>
+</blockquote>
+<hr>
+<h2>Table des matières</h2>
+<ul>
+<li><a href="#installation">Installation</a></li>
+<li><a href="#quick-start">Quick Start</a></li>
+<li><a href="#api-usage">API Usage</a></li>
+<li><a href="#modules-r%C3%A9utilisables">Modules réutilisables</a></li>
+<li><a href="#authentification-des-joueurs">Authentification des joueurs</a></li>
+<li><a href="#gamification">Gamification</a></li>
+<li><a href="#multijoueur">Multijoueur</a></li>
+<li><a href="#bandeau-navinum">Bandeau Navinum</a></li>
+<li><a href="#temps-r%C3%A9el">Temps réel</a></li>
+<li><a href="#gestion-des-erreurs">Gestion des erreurs</a></li>
+<li><a href="#configuration-avanc%C3%A9e">Configuration avancée</a></li>
+<li><a href="#exemples-r%C3%A9els">Exemples réels</a></li>
+<li><a href="#d%C3%A9veloppement">Développement</a></li>
+<li><a href="#contribuer">Contribuer</a></li>
+</ul>
+<hr>
+<h2>Installation</h2>
+<h3>Méthode 1 : Inclusion directe dans le HTML (Recommandé pour le développement)</h3>
+<pre class="prettyprint source lang-html"><code>&lt;!DOCTYPE html>
+&lt;html>
+&lt;head>
+    &lt;title>Mon Interactif&lt;/title>
+&lt;/head>
+&lt;body>
+    &lt;!-- Incluez la librairie avant votre code -->
+    &lt;script src=&quot;/build/navinum-api.js&quot;>&lt;/script>
+
+    &lt;script>
+        // La classe NavinumAPI est maintenant disponible globalement
+        const api = new NavinumAPI({
+            debug: true
+        });
+
+        // Utiliser l'API
+        api.sessions.create({ playerName: 'Alice' })
+            .then(data => console.log('Session créée:', data))
+            .catch(err => console.error('Erreur:', err));
+    &lt;/script>
+&lt;/body>
+&lt;/html>
+</code></pre>
+<h3>Méthode 2 : Build depuis les sources</h3>
+<pre class="prettyprint source lang-bash"><code># 1. Aller dans le dossier de la librairie
+cd assets/lib/navinum-api
+
+# 2. Installer les dépendances
+npm install
+
+# 3. Builder la librairie
+npm run build          # Build dev + prod
+# ou
+npm run build:dev      # Build développement uniquement
+npm run build:prod     # Build production (minifié) uniquement
+
+# 4. Copier le fichier build dans votre projet
+cp dist/navinum-api.js /path/to/your/public/build/
+</code></pre>
+<h3>Méthode 3 : Via npm (Futur - après publication)</h3>
+<pre class="prettyprint source lang-bash"><code>npm install @navinum/api
+</code></pre>
+<p>Puis dans votre code :</p>
+<pre class="prettyprint source lang-javascript"><code>// ESM
+import NavinumAPI from '@navinum/api';
+
+// CommonJS
+const NavinumAPI = require('@navinum/api');
+</code></pre>
+<hr>
+<h2>Quick Start</h2>
+<h3>Exemple simple : Créer et rejoindre une session de quiz</h3>
+<pre class="prettyprint source lang-javascript"><code>// 1. Initialiser l'API
+const api = new NavinumAPI({
+    baseURL: 'http://localhost:8002',  // URL de votre backend Symfony
+    debug: true                         // Voir les requêtes dans la console
+});
+
+// 2. Créer une session
+const createSession = async () => {
+    try {
+        const result = await api.sessions.create({
+            playerName: 'Alice',
+            sessionId: 'global'
+        });
+
+        console.log('Session créée:', result.session);
+        console.log('Joueurs:', result.session.players);
+    } catch (error) {
+        console.error('Erreur:', error.message);
+    }
+};
+
+// 3. Rejoindre une session existante
+const joinSession = async () => {
+    try {
+        const result = await api.sessions.join('global', {
+            playerName: 'Bob'
+        });
+
+        console.log('Session rejointe:', result.session);
+    } catch (error) {
+        if (error instanceof NavinumAPI.NotFoundError) {
+            console.error('Session introuvable');
+        }
+    }
+};
+
+// Exécuter
+createSession();
+</code></pre>
+<h3>Exemple : Gérer un parcours avec RFID</h3>
+<pre class="prettyprint source lang-javascript"><code>const api = new NavinumAPI({ debug: true });
+
+// Scanner un badge RFID
+const scanBadge = async (tagId) => {
+    try {
+        const result = await api.rfid.scan(tagId);
+        console.log('Tag scanné:', result);
+
+        // Récupérer le visiteur associé
+        const visiteur = await api.visiteurs.getByRfid(tagId);
+        console.log('Visiteur:', visiteur);
+
+        // Logger la visite
+        await api.logVisites.track({
+            visiteurId: visiteur.id,
+            action: 'scan_badge',
+            data: { tagId }
+        });
+
+        return visiteur;
+    } catch (error) {
+        console.error('Erreur scan:', error);
+    }
+};
+
+// Utilisation
+scanBadge('TAG123456');
+</code></pre>
+<hr>
+<h2>API Usage</h2>
+<h3>Sessions (Quiz, Jeux multi-joueurs)</h3>
+<blockquote>
+<p>Pour un jeu multijoueur, préférez le module <a href="#multijoueur"><code>api.multijoueur</code></a> : il fait tous ces appels lui-même.</p>
+</blockquote>
+<p><strong>Joueur identifié par son jeton visiteur (#58, 0.26.0)</strong> : chaque appel porte le jeton visiteur du joueur
+(<code>{ visiteurToken }</code> en dernier argument, joint en <code>Authorization: Bearer</code>). Le serveur reconnaît le joueur par ce
+jeton ; <code>playerName</code> n'est que son libellé, <strong>unique dans le groupe</strong> (<code>NOM_DEJA_PRIS</code> sinon). Sans jeton :
+<code>NON_IDENTIFIE</code> (401). L'état d'une partie n'est lu que par ses joueurs (<code>NON_AUTORISE</code>, 403), et l'identifiant des
+visiteurs n'y figure jamais.</p>
+<p><strong>Partie = interactif + groupe (#146, 0.27.0)</strong> : <code>create</code> / <code>join</code> désignent l'interactif (<code>launchToken</code> ou
+<code>interactif</code>) ; la partie le retient (<code>session.interactif</code>) et les appels suivants le repassent
+(<code>{ visiteurToken, interactif: session.interactif }</code>).</p>
+<pre class="prettyprint source lang-javascript"><code>const joueur = await api.auth.connecter({ pseudo: 'Alice' });
+const moi = { visiteurToken: joueur.token };
+
+// Créer (ou entrer dans le lobby existant)
+const { session, mercure } = await api.sessions.create({ playerName: 'Alice', sessionId: 'Classe 4B' }, moi);
+// session = { id, status: 'lobby', leader: 'Alice', players: [{ name: 'Alice', score: 0, isLeader: true }], … }
+
+// Rejoindre : le même visiteur qui revient retrouve sa place (libellé mis à jour)
+await api.sessions.join('Classe 4B', { playerName: 'Bob' }, { visiteurToken: jetonDeBob });
+
+// Démarrer (leader seulement), marquer un point (+1 au plus par appel), lire l'état
+await api.sessions.start('Classe 4B', { variante: 'sciences' }, moi);
+await api.sessions.updateScore('Classe 4B', { score: 1 }, moi);
+const { session: etat } = await api.sessions.get('Classe 4B', moi);
+
+// Quitter
+await api.sessions.leave('Classe 4B', {}, moi);
+</code></pre>
+<h4>Suivre la session en temps réel (Mercure, canal privé)</h4>
+<p>Pas de polling. <code>create</code> et <code>join</code> renvoient, avec la session, l'autorisation d'abonnement du joueur (<code>mercure</code> :
+<code>{ hub, jeton, expire, topics: { partie } }</code>). Le module <code>api.multijoueur</code> s'en sert tout seul ; pour un autre jeu,
+voir <a href="#temps-r%C3%A9el">Temps réel</a>.</p>
+<pre class="prettyprint source lang-javascript"><code>// jeton expiré ou page rechargée :
+const { mercure: renouvele } = await api.sessions.abonnement('Classe 4B', {}, moi); // NON_AUTORISE si hors du groupe
+</code></pre>
+<h4>Réinitialiser ou supprimer (administration)</h4>
+<pre class="prettyprint source lang-javascript"><code>await api.sessions.reset('global');   // ROLE_ADMIN
+await api.sessions.clearAll();        // ROLE_ADMIN
+</code></pre>
+<hr>
+<h4>Quitter le groupe à la fermeture de la page</h4>
+<pre class="prettyprint source lang-javascript"><code>// Dans le lobby ou en partie : le joueur quitte le groupe si la page est fermée ou rechargée.
+// Une fonction pour le jeton : il est relu au départ (prolongé entre-temps)
+const stop = api.sessions.quitterEnPartant('Classe 4B', {}, { visiteurToken: () => api.auth.joueur()?.token });
+// départ normal : retirer l'écouteur puis quitter
+stop();
+await api.sessions.leave('Classe 4B', {}, moi);
+</code></pre>
+<h4>Nombre maximum de joueurs (imposé par le serveur)</h4>
+<p>Transmettre le jeton de lancement à <code>create()</code> / <code>join()</code> : le serveur applique <code>joueursMax</code> de la configuration du
+parcours (8 sans jeton, 50 au plus) et refuse le joueur suivant avec <code>GROUPE_COMPLET</code>.</p>
+<pre class="prettyprint source lang-javascript"><code>await api.sessions.join('Classe 4B', { playerName: 'Léa', launchToken: NavinumAPI.getLaunchToken() });
+</code></pre>
+<p><code>updateScore()</code> n'accepte qu'une progression plausible : partie en cours, joueur du groupe, +1 au plus par appel
+(sinon <code>SCORE_REFUSE</code>).</p>
+<p>Les noms de groupe sont encodés dans l'URL (<code>?</code>, <code>#</code>, espaces, accents…). <code>reset()</code> et <code>clearAll()</code> sont réservés à
+l'administration.</p>
+<h3>Expositions</h3>
+<blockquote>
+<p><strong>Lecture seule.</strong> Expositions, parcours et interactifs sont saisis dans l'admin de Navinum, jamais par un
+interactif : la librairie ne propose ni création, ni modification, ni suppression.</p>
+</blockquote>
+<h4>Lister toutes les expositions</h4>
+<pre class="prettyprint source lang-javascript"><code>const expositions = await api.expositions.getAll();
+// Retourne un tableau d'expositions
+</code></pre>
+<h4>Récupérer une exposition par ID</h4>
+<pre class="prettyprint source lang-javascript"><code>const expo = await api.expositions.getById(1);
+console.log('Nom:', expo.nom);
+console.log('Description:', expo.description);
+</code></pre>
+<h4>Récupérer l'exposition active</h4>
+<pre class="prettyprint source lang-javascript"><code>const active = await api.expositions.getActive();
+console.log('Exposition active:', active.nom);
+</code></pre>
+<h4>Rechercher des expositions</h4>
+<pre class="prettyprint source lang-javascript"><code>const results = await api.expositions.search({
+    nom: 'Art',
+    annee: 2025
+});
+</code></pre>
+<hr>
+<h3>Parcours</h3>
+<h4>Lister tous les parcours</h4>
+<pre class="prettyprint source lang-javascript"><code>const parcours = await api.parcours.getAll();
+</code></pre>
+<h4>Récupérer les parcours d'une exposition</h4>
+<pre class="prettyprint source lang-javascript"><code>const parcours = await api.parcours.getByExposition(1);
+console.log(`${parcours.length} parcours disponibles`);
+</code></pre>
+<h4>Récupérer un parcours</h4>
+<pre class="prettyprint source lang-javascript"><code>const p = await api.parcours.getById(1);
+</code></pre>
+<hr>
+<h3>Interactifs (Jeux, Quiz, Points d'intérêt)</h3>
+<h4>Lister tous les interactifs</h4>
+<pre class="prettyprint source lang-javascript"><code>const interactifs = await api.interactifs.getAll();
+</code></pre>
+<h4>Récupérer les interactifs d'un parcours</h4>
+<pre class="prettyprint source lang-javascript"><code>const interactifs = await api.interactifs.getByParcours(1);
+
+interactifs.forEach(interactif => {
+    console.log('Interactif:', interactif.nom);
+    console.log('Type:', interactif.type);
+});
+</code></pre>
+<h4>Charger le manifeste et sa configuration par défaut</h4>
+<pre class="prettyprint source lang-javascript"><code>// Valeurs `default` du configSchema de navinum.json (mode autonome, base de fusion)
+const { manifest, defaults } = await api.interactifs.chargerManifeste(new URL('navinum.json', document.baseURI).href);
+const ctx = await api.launch();
+const config = ctx ? { ...defaults, ...ctx.config } : defaults;
+</code></pre>
+<h4>Enregistrer une interaction</h4>
+<pre class="prettyprint source lang-javascript"><code>await api.interactifs.logInteraction(5, {
+    visiteurId: 123,
+    data: {
+        score: 10,
+        tempsPassé: 120,
+        reponses: ['A', 'B', 'C']
+    }
+});
+</code></pre>
+<hr>
+<h3>Visiteurs</h3>
+<p>Un interactif ne gère pas les visiteurs lui-même : il reçoit son joueur par le module d'authentification
+(<code>api.auth.exigerJoueur()</code>, ou <code>api.auth.connecter({ pseudo })</code> sur une borne), voir
+<a href="#authentification-des-joueurs">Authentification des joueurs</a>. Les appels bas niveau (<code>api.visiteurs</code>) servent au
+portail et à la librairie elle-même.</p>
+<hr>
+<h3>Groupes de visiteurs</h3>
+<p>Classe, famille, équipe… Dans le quiz, le groupe sert aussi d'identifiant de session commun.
+Lecture et création publiques ; modification et suppression réservées à l'admin.</p>
+<pre class="prettyprint source lang-javascript"><code>const groupes = await api.rfidGroupes.list();                    // [{ id, nom }, …]
+const groupe = await api.rfidGroupes.findByNom('Classe 4B');     // nom exact, ou null
+const cree = await api.rfidGroupes.create('Classe 4B');          // ValidationError si nom vide
+const g = await api.rfidGroupes.findOrCreate('Classe 4B');       // l'un ou l'autre
+
+// Nouveaux groupes en direct (Mercure, topic public `rfid-groupes`, événement `groupe.cree`)
+const stop = api.rfidGroupes.onCreated(groupe => rafraichirListe());
+</code></pre>
+<hr>
+<h3>RFID</h3>
+<h4>Scanner un tag RFID</h4>
+<pre class="prettyprint source lang-javascript"><code>const result = await api.rfid.scan('TAG123456');
+console.log('Tag scanné:', result);
+</code></pre>
+<h4>Associer un tag à une ressource</h4>
+<pre class="prettyprint source lang-javascript"><code>// Associer un tag à un visiteur
+await api.rfid.associate('TAG123456', {
+    resourceType: 'visiteur',
+    resourceId: 123
+});
+
+// Associer un tag à un objet
+await api.rfid.associate('TAG789', {
+    resourceType: 'objet',
+    resourceId: 456
+});
+</code></pre>
+<hr>
+<h3>Configuration de l'interactif (lancé ou autonome)</h3>
+<pre class="prettyprint source lang-javascript"><code>// Une seule source, quel que soit le mode : lancé par Navinum (?nv=) ou autonome (sans lien de lancement)
+const { config, ctx, defaults, source } = await api.configuration.charger();   // manifeste : navinum.json à côté de la page
+// source : 'lancement' (manifeste ⊕ interactif ⊕ parcours), 'navinum' (manifeste ⊕ interactif, réglée dans l'admin)
+//          ou 'manifeste' (Navinum injoignable)
+</code></pre>
+<p>Ordre de fusion : valeurs par défaut du manifeste → <strong>configuration de l'interactif</strong> (Admin › Interactifs ›
+Configuration) → configuration du parcours. En mode autonome, <code>GET /api/interactifs/{id}/configuration</code> (<code>id</code> du
+manifeste ; <code>api.interactifs.configuration(id)</code>).</p>
+<h3>Lancement d'un interactif (jeton <code>?nv=</code>)</h3>
+<blockquote>
+<p>Depuis la version 0.2.0</p>
+</blockquote>
+<p>Navinum ouvre un interactif via <code>&lt;url de l'interactif&gt;?nv=&lt;token&gt;</code>. Le jeton donne accès au
+<strong>contexte de lancement</strong> : l'interactif, le parcours, l'exposition, le visiteur éventuel et
+surtout la <strong>configuration fusionnée</strong> (valeurs saisies pour le parcours par-dessus les <code>default</code>
+du <code>configSchema</code> déclaré par l'interactif dans son manifeste <code>navinum.json</code>).</p>
+<h4>Récupérer le contexte</h4>
+<pre class="prettyprint source lang-javascript"><code>const api = new NavinumAPI();
+
+// Lit automatiquement ?nv= dans window.location.search
+const ctx = await api.launch();
+
+// ...ou avec un jeton explicite
+// const ctx = await api.launch('abc123');
+
+if (ctx) {
+    console.log(ctx.token);       // 'abc123'
+    console.log(ctx.interactif);  // { id, libelle, version }
+    console.log(ctx.parcours);    // { id, libelle } | null
+    console.log(ctx.exposition);  // { id, libelle } | null
+    console.log(ctx.config);      // { tempsParQuestion: 20, nbQuestions: 10, ... }
+    console.log(ctx.visiteur);    // { id, pseudo, anonyme } | null
+    console.log(ctx.expiresAt);   // '2026-11-21T18:00:00+01:00'
+    console.log(ctx.mercure);     // { hub, jeton, expire, topics: { config } } | null (jeton : 0.24.0+)
+} else {
+    // Aucun ?nv= : interactif lancé hors Navinum (mode autonome / dev)
+    // -> utiliser les valeurs `default` du configSchema
+}
+</code></pre>
+<p><code>api.launch()</code> retourne <code>null</code> (sans appel réseau) quand aucun jeton n'est présent.
+Pour simplement tester la présence d'un jeton : <code>NavinumAPI.getLaunchToken()</code> (retourne le jeton ou <code>null</code>).</p>
+<h4>Envoyer des événements</h4>
+<pre class="prettyprint source lang-javascript"><code>await ctx.track('quiz.started', { theme: 'histoire' });
+await ctx.track('quiz.completed', { theme: 'histoire', score: 8, total: 10 });
+// -> POST /api/launch/{token}/events  { &quot;type&quot;: &quot;...&quot;, &quot;payload&quot;: { ... } }  => 202 { accepted: true }
+</code></pre>
+<p>Les types d'événements doivent être déclarés dans la clé <code>events</code> du manifeste <code>navinum.json</code> de l'interactif.</p>
+<h4>Suivre les modifications de configuration en direct (Mercure)</h4>
+<blockquote>
+<p>Depuis la version 0.3.0</p>
+</blockquote>
+<p>Quand un organisateur enregistre la configuration dans l'admin, Navinum publie l'événement <code>config</code>
+(<code>donnees</code> : <code>{ config: { …config effective complète… } }</code>) sur le canal privé <code>ctx.mercure.topics.config</code>.</p>
+<pre class="prettyprint source lang-javascript"><code>const unsubscribe = ctx.onConfigChange(config => {
+    // Nouvelle configuration complète (même forme que ctx.config)
+    console.log('Configuration mise à jour', config);
+});
+
+// Pour arrêter l'écoute
+unsubscribe();
+</code></pre>
+<ul>
+<li>S'abonne à <code>&lt;topics.config&gt;</code> avec le jeton <code>ctx.mercure.jeton</code> (en-tête <code>Authorization</code>), avec reprise (voir
+<a href="#temps-r%C3%A9el">Temps réel</a>).</li>
+<li><code>callback(config)</code> est appelé à chaque événement <code>config</code> ; les autres messages sont ignorés.</li>
+<li>Si <code>ctx.mercure</code> est <code>null</code> (aperçu hors parcours) ou si <code>fetch</code> n'existe pas, c'est un no-op
+qui retourne une fonction vide : on peut appeler <code>unsubscribe()</code> sans test préalable.</li>
+<li>Variante bas niveau : <code>LaunchAPI.subscribeConfig(mercure, callback)</code>.</li>
+</ul>
+<h4>Erreurs</h4>
+<pre class="prettyprint source lang-javascript"><code>try {
+    const ctx = await api.launch();
+} catch (error) {
+    if (error instanceof NavinumAPI.GoneError) {
+        // 410 : jeton expiré
+    } else if (error instanceof NavinumAPI.NotFoundError) {
+        // 404 : jeton inconnu
+    } else if (error instanceof NavinumAPI.NetworkError) {
+        // serveur injoignable
+    }
+}
+</code></pre>
+<h4>Accès bas niveau</h4>
+<pre class="prettyprint source lang-javascript"><code>const data = await api.launches.get('abc123');                          // GET /api/launch/{token}
+await api.launches.sendEvent('abc123', 'quiz.completed', { score: 8 }); // POST /api/launch/{token}/events
+</code></pre>
+<hr>
+<h4>Médaille demandée par l'interactif</h4>
+<pre class="prettyprint source lang-javascript"><code>const ctx = await api.launch();
+await api.auth.connecter({ pseudo: 'Léa' });          // le visiteur doit être rattaché au lancement
+const { medaille, nouvelle, totalXp } = await ctx.demanderMedaille('Explorateur');
+</code></pre>
+<p>Anti-triche : seules les médailles listées dans <code>attribuables</code> des règles de gamification de l'interactif
+(admin › Interactifs › 🏆, ou manifeste) sont accordées (<code>MEDAILLE_NON_ATTRIBUABLE</code> sinon). Idempotent : une médaille
+unique s'obtient une fois par visiteur (<code>nouvelle: false</code> ensuite), une autre au plus une fois par partie.</p>
+<h3>Log Visites (Analytics, Tracking)</h3>
+<h4>Enregistrer une action</h4>
+<pre class="prettyprint source lang-javascript"><code>await api.logVisites.track({
+    visiteurId: 123,
+    action: 'view_interactif',
+    data: {
+        interactifId: 5,
+        duree: 120,
+        score: 10
+    }
+});
+
+// Actions courantes :
+// - 'view_interactif'
+// - 'scan_badge'
+// - 'start_parcours'
+// - 'complete_parcours'
+// - 'answer_question'
+</code></pre>
+<h4>Récupérer les logs d'un visiteur</h4>
+<pre class="prettyprint source lang-javascript"><code>const logs = await api.logVisites.getByVisiteur(123, {
+    dateDebut: '2024-01-01',
+    dateFin: '2024-12-31',
+    action: 'view_interactif'  // Filtre optionnel
+});
+
+logs.forEach(log => {
+    console.log('Action:', log.action);
+    console.log('Date:', log.timestamp);
+    console.log('Data:', log.data);
+});
+</code></pre>
+<h4>Récupérer les statistiques</h4>
+<pre class="prettyprint source lang-javascript"><code>const stats = await api.logVisites.getStats({
+    dateDebut: '2024-01-01',
+    dateFin: '2024-12-31',
+    expositionId: 1  // Optionnel
+});
+
+console.log('Nombre de visiteurs:', stats.totalVisiteurs);
+console.log('Actions totales:', stats.totalActions);
+console.log('Top interactifs:', stats.topInteractifs);
+</code></pre>
+<hr>
+<h2>Modules réutilisables</h2>
+<p>La librairie est faite de <strong>modules sans HTML ni design</strong>, réutilisables par n'importe quel interactif (le quiz
+n'en est qu'un exemple) :</p>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Accès</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>socle</td>
+<td><code>new NavinumAPI()</code>, <code>api.launch()</code></td>
+<td>configuration, appels HTTP, temps réel Mercure, lancement <code>?nv=</code></td>
+</tr>
+<tr>
+<td>erreurs</td>
+<td><code>NavinumAPI.erreurs</code></td>
+<td>codes stables, messages, actions conseillées</td>
+</tr>
+<tr>
+<td>auth</td>
+<td><code>api.auth</code></td>
+<td>identification, sessions (30 min / 12 h), reprise sur l'appareil, mode borne</td>
+</tr>
+<tr>
+<td>gamification</td>
+<td><code>api.gamification</code></td>
+<td>événements de la partie, XP et médailles gagnés, médaille demandée</td>
+</tr>
+<tr>
+<td>multijoueur</td>
+<td><code>api.multijoueur</code></td>
+<td>groupe, lobby, leader, démarrage synchronisé, scores en direct, gagnant, départs</td>
+</tr>
+<tr>
+<td>temps réel</td>
+<td><code>api.tempsReel</code>, <code>api.horloge</code></td>
+<td>canaux privés, reprise après coupure, présence, horloge commune</td>
+</tr>
+<tr>
+<td>bandeau</td>
+<td><code>api.bandeau</code></td>
+<td>bandeau Navinum en haut de l'interactif (seul module avec un rendu DOM, isolé dans <code>VueBandeau</code>)</td>
+</tr>
+<tr>
+<td>React <em>(facultatif)</em></td>
+<td><code>NavinumAPI.creerHooksReact(React)</code></td>
+<td>hooks <code>usePartie</code>, <code>useJoueur</code>, <code>useGains</code> (logique, pas de design)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Interactif HTML</strong> : un seul fichier, tous les modules — <code>&lt;script src=&quot;/build/navinum-api.js&quot;&gt;&lt;/script&gt;</code>.</p>
+<p><strong>Avec un bundler</strong> (Vite, webpack…) : chaque module a son propre point d'entrée.</p>
+<pre class="prettyprint source lang-javascript"><code>import NavinumAPI from '@navinum/api';
+import { erreurs } from '@navinum/api/erreurs';           // utilisable seul, sans instance
+import { Auth } from '@navinum/api/auth';                 // classes, pour composer ou étendre
+import { Gamification } from '@navinum/api/gamification';
+import { Partie } from '@navinum/api/multijoueur';
+import { TempsReel, Horloge } from '@navinum/api/temps-reel';
+import { Bandeau } from '@navinum/api/bandeau';
+import { creerHooks } from '@navinum/api/react';
+</code></pre>
+<p>Pas de fichier <code>&lt;script&gt;</code> par module : chacun embarquerait le socle (code chargé plusieurs fois, versions
+incompatibles possibles sur une même page).</p>
+<h2>Authentification des joueurs</h2>
+<p>Pour un interactif, <strong>l'authentification est une boîte noire</strong> : il demande le joueur et le reçoit, avec son
+<strong>jeton visiteur</strong>. Comment le visiteur s'est connecté au portail (invité, compte e-mail, Google…, badge) ne change
+rien pour le jeu. Si l'interactif a été lancé par Navinum (<code>?nv=</code>), la partie est <strong>rattachée automatiquement</strong> au
+joueur (ses événements alimentent son parcours, ses XP et ses médailles).</p>
+<pre class="prettyprint source lang-javascript"><code>// Hors borne : le joueur du portail (sans joueur : écran de connexion du portail, puis retour ici)
+const joueur = await api.auth.exigerJoueur();   // { id, pseudo, anonyme, token, … }
+
+// Borne partagée : pseudo saisi sur place, rien n'est conservé sur l'appareil
+const joueur = await api.auth.connecter({ pseudo: 'Léa', memoriser: false });
+
+api.auth.joueur();          // joueur connecté, sans appel réseau
+api.auth.onChange(j => …);  // connexion / déconnexion ; retourne la fonction de désabonnement
+await api.auth.deconnecter(); // fin de partie sur une borne : révoque la session et oublie le joueur
+</code></pre>
+<p><strong>Session :</strong> le jeton expire après <strong>30 minutes d'inactivité</strong> et au plus <strong>12 heures</strong> ; la librairie le prolonge
+toute seule à chaque événement de la partie. Sur une borne, activer <code>modeBorne</code> dans la configuration du placement.
+Le rattachement de la partie n'est jamais bloquant : en cas d'échec, <code>joueur.rattache === false</code> et le joueur reste
+connecté.</p>
+<p>Les modes de connexion (compte en ligne, OAuth, ajout d'un mode) et la gestion du compte relèvent du portail
+Navinum : voir <code>docs/projet/visiteurs.md</code> dans le dépôt.</p>
+<hr>
+<h3>Thème graphique Navinum (facultatif)</h3>
+<p>Le thème est <strong>une offre, pas une obligation</strong> : sans thème demandé, l'interactif a le style qu'il veut. Pour suivre
+l'identité du musée (marque blanche), il utilise le thème Navinum ci-dessous. Dans tous les cas : aucune ressource en
+ligne (polices, CDN : les bornes peuvent être hors ligne) et les animations respectent <code>prefers-reduced-motion</code>.</p>
+<pre class="prettyprint source lang-javascript"><code>await api.theme.appliquer();                       // thème « nuit » (variante claire : { variante: 'sable' })
+const { accent, recompense } = api.theme.variables(); // couleurs actuelles, pour un canvas ou une animation
+</code></pre>
+<pre class="prettyprint source lang-html"><code>&lt;button class=&quot;nv-bouton nv-bouton--principal&quot;>Jouer&lt;/button>
+&lt;div class=&quot;nv-carte&quot;>&lt;span class=&quot;nv-badge nv-badge--xp&quot;>240 XP&lt;/span>&lt;/div>
+</code></pre>
+<p>La feuille de styles <code>/theme/navinum.css</code> du serveur Navinum fournit des variables <code>--nv-*</code> (couleurs, polices,
+rayons, durées) et des composants (<code>nv-bouton</code>, <code>nv-carte</code>, <code>nv-saisie</code>, <code>nv-alerte</code>, <code>nv-jauge</code>, <code>nv-medaille</code>…).
+Un interactif qui suit le thème utilise ces variables plutôt que des couleurs en dur : un musée pourra personnaliser
+le thème (marque blanche) sans toucher à l'interactif. Aucune ressource en ligne, animations coupées si le visiteur réduit les animations.
+Guide de style : <code>/theme/index.html</code>.</p>
+<hr>
+<h3>Joueur obligatoire : connexion par le portail</h3>
+<pre class="prettyprint source lang-javascript"><code>// Hors borne : le joueur est celui du portail Navinum (même appareil, même jeton)
+const joueur = await api.auth.exigerJoueur();   // sans joueur : écran de connexion du portail, puis retour ici
+afficher(`Vous jouez en tant que ${joueur.pseudo}`);
+
+// Changer de joueur
+await api.auth.deconnecter();
+location.assign(api.auth.urlConnexion());
+</code></pre>
+<p><code>api.auth.reprendre()</code> rend le joueur de l'appareil (ou null) sans quitter la page. Sur une <strong>borne partagée</strong>, ne
+pas exiger de joueur : saisie du pseudo sur place, <code>api.auth.connecter({ pseudo, memoriser: false })</code>.</p>
+<h4>Interactif servi sur le sous-domaine des interactifs (#118)</h4>
+<p>Les interactifs hébergés par Navinum sont servis sur leur propre sous-domaine (ex. <code>interactif.&lt;site&gt;</code>), à part de
+l'administration et de l'API. Rien à changer dans l'interactif :</p>
+<ul>
+<li><code>&lt;script src=&quot;/config.js&quot;&gt;</code> donne l'adresse du site (<code>window.APP_CONFIG.API_URL</code>) : la librairie y envoie ses
+appels et s'abonne à son hub Mercure ;</li>
+<li>le navigateur conserve le joueur <strong>par domaine</strong> : sur le sous-domaine, <code>api.auth.reprendre()</code> (et donc
+<code>exigerJoueur()</code>) récupère le joueur du lancement (<code>ctx.recupererJoueur()</code>, <code>POST /api/launch/{jeton}/joueur</code>),
+<strong>une seule fois, dans les 15 minutes</strong> qui suivent le lancement depuis le portail ou la connexion, jamais en mode
+borne ; il est ensuite conservé sur cet appareil. Le jeton visiteur ne passe jamais dans une adresse ;</li>
+<li>l'écran de connexion du portail ramène à l'interactif (adresse complète) et rattache le joueur au lancement ;</li>
+<li>la politique de sécurité du sous-domaine n'autorise les échanges qu'avec Navinum (<code>connect-src</code>) : tout passe par
+la librairie.</li>
+</ul>
+<h3>Intégrer l'authentification dans un nouvel interactif</h3>
+<p>Exemple complet en JavaScript simple (sans React), à copier : <strong><code>public/exemples/identification/index.html</code></strong>
+(en local : http://localhost:8002/exemples/identification/index.html). L'essentiel :</p>
+<pre class="prettyprint source lang-javascript"><code>const api = new NavinumAPI();
+const ctx = await api.launch();                        // null en mode autonome
+api.auth.onChange(joueur => afficher(joueur));          // connexion / déconnexion
+champPseudo.value = api.auth.joueur()?.pseudo ?? '';   // joueur déjà venu sur l'appareil
+
+try {
+    const joueur = await api.auth.connecter({ pseudo: champPseudo.value, memoriser: !borne });
+    if (joueur.rattache === false) prevenir(joueur.motif); // ex. DEJA_RATTACHE : gains non comptés
+} catch (err) {
+    afficherErreur(NavinumAPI.erreurs.decrire(err));     // titre + message, aucun HTML imposé
+}
+// « Ce n'est pas moi » : api.auth.oublier()   — fin de partie sur une borne : await api.auth.deconnecter()
+</code></pre>
+<h2>Gamification</h2>
+<p>Module <code>api.gamification</code>, sans affichage. Les XP et médailles se décident côté serveur, selon les règles de
+l'interactif (admin › Interactifs › 🏆, ou section <code>gamification</code> du manifeste).</p>
+<pre class="prettyprint source lang-javascript"><code>await api.launch();                                  // lancé par Navinum (?nv=)
+await api.auth.connecter({ pseudo: 'Léa' });         // joueur identifié
+
+api.gamification.onGains(gains => afficher(gains));  // à chaque XP ou nouvelle médaille
+const gains = await api.gamification.evenement('quiz.completed', { score: 8, total: 10 });
+// { xp: [{ typologie: 'Joueur', points: 80 }], medailles: [{ libelle: 'Sans faute', … }], totalXp: 240 }
+await api.gamification.demanderMedaille('Explorateur'); // médaille « attribuable » par l'interactif
+api.gamification.bilan();                            // { xp, medailles, totalXp } depuis l'ouverture de la page
+const medailles = await api.gamification.medailles(); // catalogue de l'interactif : [{ libelle, description, image,
+                                                     //   condition, unique, attribuable, obtenue, obtenueLe }]
+</code></pre>
+<ul>
+<li><code>evenement()</code> est <strong>jamais bloquant</strong> : en mode autonome (sans <code>?nv=</code>), sans joueur identifié ou en cas d'erreur
+réseau, il rend <code>null</code> et le jeu continue. Chaque appel prolonge aussi la session du joueur.</li>
+<li><code>medailles()</code> : médailles de l'interactif (définies dans l'admin ou son manifeste), avec <code>obtenue</code> pour le joueur
+connecté (null sans joueur) — de quoi afficher « à gagner » et « déjà gagnées ». Null en mode autonome.</li>
+<li><code>demanderMedaille()</code> lève les refus (<code>MEDAILLE_NON_ATTRIBUABLE</code>, <code>NON_IDENTIFIE</code>…, voir le module d'erreurs).</li>
+</ul>
+<h2>Multijoueur</h2>
+<p>Module <code>api.multijoueur</code>, sans affichage : tout ce qu'il faut pour un jeu à plusieurs dans un groupe. Règle par
+défaut : <strong>le premier qui atteint l'objectif gagne</strong>, et la partie se termine pour tout le groupe.</p>
+<p>Le joueur est le <strong>visiteur connecté</strong> (<code>api.auth</code>, #58) : son jeton est joint à chaque appel, le nom n'est qu'un
+libellé unique dans le groupe. Sans visiteur connecté, <code>rejoindre()</code> lève <code>NON_IDENTIFIE</code>.</p>
+<pre class="prettyprint source lang-javascript"><code>const partie = api.multijoueur.partie({ objectif: theme => questions(theme).length }); // ou un nombre
+
+partie.onChange((etat, avant) => {
+    // etat : { etape: 'hors'|'lobby'|'en_cours'|'terminee', groupe, moi, joueurs: [{ nom, score, leader, moi }],
+    //          leader, joueursMax, theme, objectif, score, gagnant, victoire, debut, presents, jeu }
+    if (avant.etape === 'lobby' && etat.etape === 'en_cours') afficherQuestions(etat.theme);
+    if (etat.etape === 'terminee') afficherPodium(etat.joueurs, etat.gagnant);
+});
+
+await api.auth.exigerJoueur();                  // ou api.auth.connecter({ pseudo }) : le joueur est ce visiteur
+await partie.rejoindre('Classe 4B', 'Léa');     // groupe créé si besoin ; lobby (GROUPE_COMPLET, NOM_DEJA_PRIS…)
+if (partie.etat().leader) await partie.demarrer('histoire'); // tous les joueurs démarrent ensemble
+await partie.marquerPoint();                    // bonne réponse : +1 (contrôlé par le serveur)
+partie.terminer();                              // fini sans atteindre l'objectif
+await partie.quitter();                         // aussi automatique à la fermeture de la page
+
+const { groupes } = api.multijoueur;
+await groupes.lister();                          // groupes existants (toutes les pages)
+groupes.onCree(g => …);                          // groupes créés en direct
+await groupes.trouverOuCreer('Classe 4B');       // par nom exact, créé s'il n'existe pas (fait par rejoindre())
+</code></pre>
+<ul>
+<li>Le jeton de lancement (<code>api.launch()</code>) est transmis : le serveur impose le nombre maximum de joueurs du parcours.</li>
+<li>Temps réel sur le canal <strong>privé</strong> de la partie (jeton remis par le serveur, renouvelé s'il expire), état relu à
+chaque (re)connexion, reprise sans perte après une coupure ; <code>etat.presents</code> = joueurs connectés en ce moment ;
+<code>etat.debut</code> = heure absolue du démarrage côté serveur (<code>api.horloge.ecoule(etat.debut)</code>).</li>
+<li>Après la fin, les scores continuent d'arriver (joueurs qui finissent après nous) ; notre score n'est jamais écrasé
+par un état plus ancien.</li>
+</ul>
+<h2>Bandeau Navinum</h2>
+<blockquote>
+<p>Depuis la version 0.29.0 (#150)</p>
+</blockquote>
+<p>Bande fixe en haut de l'interactif (60 px, <code>--nv-bandeau-hauteur</code>) : <strong>pseudo</strong> du joueur, <strong>score</strong> de la partie,
+<strong>XP</strong> (total, et par typologie sur grand écran ou au survol), <strong>médailles</strong>, mis à jour en direct, avec animations
+(<code>nv-pop</code>, <code>nv-apparition</code>, coupées si <code>prefers-reduced-motion</code>). Les <strong>notifications</strong> (gains du joueur, autres
+joueurs du groupe : arrivée, départ, point marqué, trouvaille, fin de partie) passent l'une après l'autre dans le
+bandeau, sans masquer le jeu, et sont lues par les lecteurs d'écran (<code>aria-live=&quot;polite&quot;</code>). Une <strong>languette</strong> le replie
+vers la gauche (clavier et toucher, <code>aria-expanded</code>). La page reçoit <code>body.nv-avec-bandeau</code> (marge haute réservée).</p>
+<pre class="prettyprint source lang-javascript"><code>const { config } = await api.configuration.charger();
+if (config.bandeau !== false) api.bandeau.afficher();   // réglage « bandeau » de la configuration (manifeste)
+
+api.bandeau.notifier({ texte: 'Bonus débloqué', type: 'recompense', icone: '★' }); // canal générique
+api.bandeau.replier(); api.bandeau.deplier();           // ou la languette
+api.bandeau.masquer();                                  // plein écran, fin de l'interactif…
+</code></pre>
+<ul>
+<li>Sources : <code>api.auth</code> (joueur), <code>api.portail.progression()</code> (XP total et par typologie, médailles), <code>api.gamification</code>
+(gains), et toute partie créée par <code>api.multijoueur.partie()</code> (suivie automatiquement, <code>api.bandeau.suivrePartie()</code>).</li>
+<li><strong>« Ce n'est pas moi »</strong> (depuis 0.30.0) : bouton affiché quand un joueur est connecté. Sur un appareil partagé
+(borne, tablette de classe), il quitte la partie en cours, déconnecte le joueur (<code>api.auth.deconnecter()</code>), puis
+recharge l'interactif, qui repart de zéro. Pour un autre comportement : <code>api.bandeau.afficher({ apresPasMoi: () =&gt; retourAccueil() })</code> ; aussi appelable par code : <code>await api.bandeau.pasMoi()</code>. Hors borne, l'interactif renvoie
+ensuite vers la connexion du portail avec <code>changer=1</code> : le portail oublie aussi son joueur (il a sa propre session).</li>
+<li>Types de notification : <code>info</code>, <code>succes</code>, <code>recompense</code>, <code>alerte</code> ; <code>duree</code> en ms (3 500 par défaut) ; 5 en attente au
+plus.</li>
+<li>Styles : composant <code>nv-bandeau</code> du thème (<code>/theme/navinum.css</code>, chargé par le bandeau s'il manque) ; aucune couleur
+propre à l'interactif. Rendu personnalisé : <code>new NavinumAPI.Bandeau(api, { vue: options =&gt; ({ rendre, detruire }) })</code>.</li>
+</ul>
+<h2>Temps réel</h2>
+<blockquote>
+<p>Depuis la version 0.24.0 (#95)</p>
+</blockquote>
+<p>Module <code>api.tempsReel</code> (et <code>api.horloge</code>), sans affichage. Tout passe par le hub Mercure de Navinum :</p>
+<ul>
+<li><strong>Enveloppe unique</strong> : chaque événement est <code>{ id, type, version, date, donnees }</code> (<code>date</code> = heure du serveur).</li>
+<li><strong>Canaux privés</strong> : l'API remet une autorisation <code>{ hub, jeton, expire, topics }</code> ; la librairie envoie le jeton
+au hub dans l'en-tête <code>Authorization</code> (lecteur SSE sur <code>fetch</code>, pas d'<code>EventSource</code>).</li>
+<li><strong>Reprise après coupure</strong> : reconnexion automatique (1 s, doublée jusqu'à 30 s), <code>Last-Event-ID</code> renvoyé, le hub
+rejoue ce qui a été manqué ; <code>onOpen</code> à chaque (re)connexion pour relire l'état complet.</li>
+<li><strong>Présence</strong> : qui est connecté au canal (<code>payload</code> du jeton, ex. <code>{ joueur: 'Léa' }</code>).</li>
+<li><strong>Horloge commune</strong> : les échéances sont absolues ; <code>api.horloge</code> corrige le décalage de l'appareil.</li>
+<li>Rien n'est jamais levé : erreurs dans <code>onError</code>, jeton refusé deux fois → arrêt signalé.</li>
+</ul>
+<pre class="prettyprint source lang-javascript"><code>const { mercure } = await api.sessions.join(groupe, { playerName });
+const stop = api.tempsReel.suivre(mercure, {
+    onEvenement: ev => { if (ev.type === 'partie.etat') afficher(ev.donnees.session); },
+    onOpen: () => relireEtat(),                                  // à chaque (re)connexion
+    presence: true,
+    onPresence: presents => afficherConnectes(presents.map(p => p.payload.joueur)),
+    renouveler: async () => (await api.sessions.abonnement(groupe, { playerName })).mercure,
+    onError: e => console.warn('temps réel', e),
+});
+stop(); // en quittant
+
+await api.horloge.synchroniser();                 // GET /api/horloge, meilleure de 3 mesures ; jamais bloquant
+api.horloge.maintenant();                         // heure du serveur estimée (ms)
+api.horloge.restant(echeance);                    // ms restantes avant une échéance absolue (ms ou ISO), ≥ 0
+api.horloge.ecoule(etat.debut);                   // ms écoulées depuis un instant absolu
+</code></pre>
+<p>Avec un bundler : <code>import { TempsReel, Horloge } from '@navinum/api/temps-reel'</code>.</p>
+<h3>Épreuves vérifiées par le serveur</h3>
+<blockquote>
+<p>Depuis la version 0.25.0 (#100), mécanique commune à tous les jeux depuis la 0.28.0</p>
+</blockquote>
+<p>Une <strong>épreuve</strong> : des éléments secrets de la configuration (positions à trouver, solutions…) que le navigateur ne
+connaît jamais. Ils sont déclarés <code>x-navinum.secret</code> dans le schéma de configuration et n'arrivent jamais dans
+<code>config</code>. Le serveur compare, compte les erreurs et les indices, tient le chrono (échéance absolue) et désigne le
+gagnant ; la librairie suit. Le moteur ne connaît aucun jeu : le comportement se règle dans la déclaration du secret.</p>
+<pre class="prettyprint source lang-json"><code>&quot;zones&quot;: { &quot;type&quot;: &quot;array&quot;, &quot;items&quot;: { … },
+  &quot;x-navinum&quot;: { &quot;secret&quot;: true, &quot;verification&quot;: { &quot;type&quot;: &quot;zone&quot;, &quot;tolerance&quot;: 12 }, &quot;revele&quot;: [&quot;x&quot;, &quot;y&quot;, &quot;r&quot;, &quot;anecdote&quot;] } }
+
+&quot;enigmes&quot;: { &quot;type&quot;: &quot;array&quot;, &quot;items&quot;: { &quot;type&quot;: &quot;object&quot;, &quot;properties&quot;: {
+  &quot;texte&quot;: { &quot;type&quot;: &quot;string&quot; },
+  &quot;solution&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;x-navinum&quot;: { &quot;secret&quot;: true, &quot;verification&quot;: { &quot;type&quot;: &quot;egalite&quot; }, &quot;revele&quot;: [&quot;solution&quot;],
+    &quot;epreuve&quot;: { &quot;partage&quot;: false, &quot;essais&quot;: 1, &quot;nombre&quot;: &quot;/nbEnigmes&quot; } } } } } }
+</code></pre>
+<table>
+<thead>
+<tr>
+<th><code>x-navinum.epreuve</code></th>
+<th>Défaut</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>partage</code></td>
+<td><code>true</code></td>
+<td>un élément trouvé l'est pour tout le groupe (le premier marque, il se révèle chez tous) ; <code>false</code> : chaque joueur joue chaque élément pour lui</td>
+</tr>
+<tr>
+<td><code>essais</code></td>
+<td>illimité</td>
+<td>réponses permises par joueur et par élément visé ; épuisées, l'élément est réglé pour le joueur (sans point)</td>
+</tr>
+<tr>
+<td><code>nombre</code></td>
+<td>tous</td>
+<td>pointeur (ou entier) : nombre d'éléments joués, les premiers de la liste</td>
+</tr>
+<tr>
+<td><code>mode</code>, <code>duree</code></td>
+<td><code>/mode</code>, <code>/duree</code></td>
+<td>pointeurs vers le mode (<code>course</code> ou <code>cooperatif</code>) et la durée en secondes (0 : pas de chrono)</td>
+</tr>
+</tbody>
+</table>
+<pre class="prettyprint source lang-javascript"><code>const partie = api.multijoueur.partie({ interactif: manifest.id });   // mode autonome ; lancé : inutile
+await partie.rejoindre('Classe 4B', 'Léa');
+await partie.demarrer('cabinet', { epreuve: '/scenes/0/zones' });       // leader : variante libre + éléments à trouver
+const r = await partie.verifier({ x: 512, y: 300 });   // { juste, deja, index, revele } : n'importe quel élément
+const s = await partie.verifier('Huygens', { element: 2 });   // vise l'élément de rang 2 (null : pas de réponse)
+const zone = await partie.indice();                    // { x, y, r, index } : zone élargie (compte comme indice)
+partie.onChange(etat => {
+    // etat.epreuve = { total, mode, partage, essais, echeance, resolus: [{ index, joueur, revele }], fin, resultat }
+    const restant = api.horloge.restant(etat.epreuve?.echeance);
+    if (etat.etape === 'terminee') afficherResultat(etat.epreuve.resultat, etat.gagnant, etat.victoire);
+});
+</code></pre>
+<ul>
+<li><code>revele</code> : champs publics de l'élément, donnés une fois l'élément réglé pour le joueur (trouvé, ou essais épuisés) ;
+dans une épreuve partagée, ils sont aussi révélés à tout le groupe (<code>epreuve.resolus</code>).</li>
+<li>Course : chaque élément trouvé vaut +1 ; le meilleur score gagne (égalité : aucun). Sans partage, le premier qui
+trouve tout termine la partie.</li>
+<li>Coopératif : le groupe gagne s'il trouve tout avant l'échéance (<code>resultat</code> <code>gagne</code> ou <code>perdu</code>).</li>
+<li>Fin décidée par le serveur (tout réglé, ou échéance : la librairie demande la fin) ; ensuite <code>PARTIE_TERMINEE</code>.
+<code>terminer()</code> marque que le joueur a fini sa part, le reste du groupe continue.</li>
+<li>Points déclarés par le navigateur refusés pendant une épreuve (<code>SCORE_REFUSE</code>).</li>
+<li>Exemples : <code>interactifs/sept-differences</code> (épreuve partagée, zones) et le quiz (épreuve individuelle, un essai).</li>
+</ul>
+<h3>Avec React</h3>
+<pre class="prettyprint source lang-javascript"><code>const { usePartie, useJoueur, useGains } = NavinumAPI.creerHooksReact(React);
+
+function Lobby({ partie }) {
+    const etat = usePartie(partie);   // re-rendu à chaque changement
+    return &lt;ul>{etat.joueurs.map(j => &lt;li key={j.nom}>{j.leader ? '👑' : '👤'} {j.nom}&lt;/li>)}&lt;/ul>;
+}
+</code></pre>
+<p>Exemple complet : le quiz (<code>interactifs/quiz/src/App.jsx</code>), qui ne contient plus que son affichage et ses questions.</p>
+<h2>Gestion des erreurs</h2>
+<h3>Module d'erreurs (recommandé)</h3>
+<p><code>NavinumAPI.erreurs</code> (ou <code>api.erreurs</code>) transforme <strong>n'importe quelle erreur</strong> en description exploitable, <strong>sans
+HTML ni design</strong> : chaque interactif choisit sa présentation.</p>
+<pre class="prettyprint source lang-javascript"><code>try {
+    await api.sessions.join('Classe 4B', { playerName: 'Léa' });
+} catch (err) {
+    const info = NavinumAPI.erreurs.decrire(err);
+    // { code: 'PARTIE_EN_COURS', titre: 'Partie en cours',
+    //   message: 'Une partie est en cours dans ce groupe : attendez la fin ou choisissez un autre groupe.',
+    //   reessayable: true, action: 'CHOISIR_AUTRE_GROUPE', status: 409, details: {…}, erreur: err }
+    afficherBandeau(info.titre, info.message, info.reessayable);
+}
+
+NavinumAPI.erreurs.est(err, 'LIEN_EXPIRE', 'LIEN_INVALIDE');               // test par code
+throw NavinumAPI.erreurs.creer('GROUPE_COMPLET', 'Ce groupe est complet.');   // erreur propre à l'interactif
+api.onError(info => console.warn(info.code, info.message));                  // toutes les erreurs d'API (journal, télémétrie)
+</code></pre>
+<p>Le message est celui du serveur quand il en fournit un (en français, plus précis), sinon celui du catalogue.
+Le serveur peut imposer le code : <code>{ &quot;error&quot;: &quot;…&quot;, &quot;code&quot;: &quot;PARTIE_EN_COURS&quot; }</code> (contrôleurs de Navinum).</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Cas</th>
+<th style="text-align:center">Réessayable</th>
+<th>Action conseillée</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RESEAU</code></td>
+<td>serveur injoignable, timeout</td>
+<td style="text-align:center">oui</td>
+<td><code>REESSAYER</code></td>
+</tr>
+<tr>
+<td><code>SERVEUR</code></td>
+<td>erreur 5xx</td>
+<td style="text-align:center">oui</td>
+<td><code>REESSAYER</code></td>
+</tr>
+<tr>
+<td><code>VALIDATION</code></td>
+<td>données invalides (400, 422)</td>
+<td style="text-align:center">non</td>
+<td><code>CORRIGER</code></td>
+</tr>
+<tr>
+<td><code>NON_IDENTIFIE</code></td>
+<td>jeton visiteur absent ou invalide (401)</td>
+<td style="text-align:center">non</td>
+<td><code>SE_RECONNECTER</code></td>
+</tr>
+<tr>
+<td><code>NON_AUTORISE</code></td>
+<td>action interdite (403)</td>
+<td style="text-align:center">non</td>
+<td><code>AUCUNE</code></td>
+</tr>
+<tr>
+<td><code>INTROUVABLE</code></td>
+<td>ressource inexistante (404)</td>
+<td style="text-align:center">non</td>
+<td><code>RECHARGER</code></td>
+</tr>
+<tr>
+<td><code>CONFLIT</code></td>
+<td>conflit non précisé (409)</td>
+<td style="text-align:center">oui</td>
+<td><code>ATTENDRE</code></td>
+</tr>
+<tr>
+<td><code>LIEN_INVALIDE</code></td>
+<td>jeton de lancement inconnu</td>
+<td style="text-align:center">non</td>
+<td><code>RELANCER</code></td>
+</tr>
+<tr>
+<td><code>LIEN_EXPIRE</code></td>
+<td>jeton de lancement expiré (410)</td>
+<td style="text-align:center">non</td>
+<td><code>RELANCER</code></td>
+</tr>
+<tr>
+<td><code>DEJA_RATTACHE</code></td>
+<td>partie déjà rattachée à un autre visiteur</td>
+<td style="text-align:center">non</td>
+<td><code>RELANCER</code></td>
+</tr>
+<tr>
+<td><code>SESSION_INTROUVABLE</code></td>
+<td>groupe (session) inexistant</td>
+<td style="text-align:center">non</td>
+<td><code>CHOISIR_AUTRE_GROUPE</code></td>
+</tr>
+<tr>
+<td><code>SESSION_INVALIDE</code></td>
+<td>nom de groupe invalide</td>
+<td style="text-align:center">non</td>
+<td><code>CORRIGER</code></td>
+</tr>
+<tr>
+<td><code>PARTIE_EN_COURS</code></td>
+<td>partie en cours dans le groupe</td>
+<td style="text-align:center">oui</td>
+<td><code>CHOISIR_AUTRE_GROUPE</code></td>
+</tr>
+<tr>
+<td><code>PARTIE_DEMARREE</code></td>
+<td>la partie a déjà commencé</td>
+<td style="text-align:center">non</td>
+<td><code>AUCUNE</code></td>
+</tr>
+<tr>
+<td><code>GROUPE_COMPLET</code></td>
+<td>groupe complet</td>
+<td style="text-align:center">non</td>
+<td><code>CHOISIR_AUTRE_GROUPE</code></td>
+</tr>
+<tr>
+<td><code>NON_LEADER</code></td>
+<td>action réservée au leader</td>
+<td style="text-align:center">non</td>
+<td><code>AUCUNE</code></td>
+</tr>
+<tr>
+<td><code>SCORE_REFUSE</code></td>
+<td>score non plausible (hors partie, saut de plus d'un point)</td>
+<td style="text-align:center">non</td>
+<td><code>AUCUNE</code></td>
+</tr>
+<tr>
+<td><code>MEDAILLE_NON_ATTRIBUABLE</code></td>
+<td>médaille absente des <code>attribuables</code> de l'interactif</td>
+<td style="text-align:center">non</td>
+<td><code>AUCUNE</code></td>
+</tr>
+<tr>
+<td><code>MEDAILLE_INCONNUE</code></td>
+<td>médaille inexistante</td>
+<td style="text-align:center">non</td>
+<td><code>AUCUNE</code></td>
+</tr>
+<tr>
+<td><code>MODE_INDISPONIBLE</code></td>
+<td>mode de connexion pas encore disponible</td>
+<td style="text-align:center">non</td>
+<td><code>AUCUNE</code></td>
+</tr>
+<tr>
+<td><code>INCONNU</code></td>
+<td>tout le reste</td>
+<td style="text-align:center">oui</td>
+<td><code>REESSAYER</code></td>
+</tr>
+</tbody>
+</table>
+<p>Codes et actions : <code>NavinumAPI.erreurs.codes</code>, <code>NavinumAPI.erreurs.actions</code>.</p>
+<h3>Classes d'erreurs disponibles</h3>
+<p>La librairie fournit une hiérarchie d'erreurs pour gérer les différents cas :</p>
+<ul>
+<li><code>NavinumAPIError</code> - Erreur de base</li>
+<li><code>NetworkError</code> - Problème réseau (timeout, connexion)</li>
+<li><code>ValidationError</code> - Données invalides (HTTP 400)</li>
+<li><code>UnauthorizedError</code> - Non autorisé (HTTP 401)</li>
+<li><code>NotFoundError</code> - Ressource introuvable (HTTP 404)</li>
+<li><code>GoneError</code> - Ressource expirée, ex. jeton de lancement (HTTP 410)</li>
+<li><code>ServerError</code> - Erreur serveur (HTTP 500+)</li>
+</ul>
+<p>Toutes portent <code>status</code> (code HTTP réel), <code>code</code> (code métier du serveur, ou null) et <code>body</code> (corps de la réponse).</p>
+<h3>Accès aux classes d'erreur</h3>
+<pre class="prettyprint source lang-javascript"><code>// Via la classe NavinumAPI
+const { NotFoundError, NetworkError } = NavinumAPI;
+
+// Ou via import (si module)
+import {
+    NavinumAPIError,
+    NetworkError,
+    ValidationError,
+    UnauthorizedError,
+    NotFoundError,
+    GoneError,
+    ServerError
+} from '@navinum/api';
+</code></pre>
+<h3>Exemple de gestion d'erreurs</h3>
+<pre class="prettyprint source lang-javascript"><code>try {
+    const session = await api.sessions.join('global', {
+        playerName: 'Alice'
+    });
+} catch (error) {
+    if (error instanceof NavinumAPI.NetworkError) {
+        // Problème de connexion
+        alert('Vérifiez votre connexion internet');
+    } else if (error instanceof NavinumAPI.NotFoundError) {
+        // Session n'existe pas
+        console.log('Session introuvable, création...');
+        const newSession = await api.sessions.create({
+            playerName: 'Alice',
+            sessionId: 'global'
+        });
+    } else if (error instanceof NavinumAPI.ValidationError) {
+        // Données invalides
+        console.error('Données invalides:', error.details);
+    } else if (error instanceof NavinumAPI.ServerError) {
+        // Erreur serveur
+        alert('Erreur serveur, réessayez plus tard');
+    } else {
+        // Autre erreur
+        console.error('Erreur:', error.message);
+    }
+}
+</code></pre>
+<h3>Retry automatique</h3>
+<p>La librairie gère automatiquement les retry en cas d'erreur réseau :</p>
+<pre class="prettyprint source lang-javascript"><code>const api = new NavinumAPI({
+    retryAttempts: 3,    // Nombre de tentatives
+    retryDelay: 1000     // Délai entre tentatives (ms)
+});
+
+// En cas d'erreur réseau, la requête sera retentée 3 fois
+// avec un délai de 1 seconde entre chaque tentative
+</code></pre>
+<hr>
+<h2>Configuration avancée</h2>
+<h3>Options de configuration</h3>
+<pre class="prettyprint source lang-javascript"><code>const api = new NavinumAPI({
+    // URL de base de l'API (défaut : window.APP_CONFIG.API_URL donné par /config.js, sinon l'origine de la page)
+    baseURL: 'http://localhost:8002',
+
+    // Timeout des requêtes (ms)
+    timeout: 10000,
+
+    // Headers HTTP personnalisés
+    headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-Custom-Header': 'value'
+    },
+
+    // Mode debug (affiche les logs dans la console)
+    debug: true,
+
+    // Nombre de tentatives en cas d'erreur réseau
+    retryAttempts: 3,
+
+    // Délai entre les tentatives (ms)
+    retryDelay: 2000,
+
+    // Hub Mercure (temps réel) : relatif à baseURL ou absolu (défaut : /.well-known/mercure)
+    mercureHub: '/.well-known/mercure',
+
+    // Stockage du visiteur identifié (défaut : localStorage ; null : ne rien conserver)
+    storage: localStorage
+});
+</code></pre>
+<h3>Intercepteurs</h3>
+<h4>Intercepteur de requête</h4>
+<pre class="prettyprint source lang-javascript"><code>// Ajouter un token d'authentification
+api.addRequestInterceptor((url, options) => {
+    const token = localStorage.getItem('token');
+    options.headers['Authorization'] = `Bearer ${token}`;
+    return { url, options };
+});
+
+// Modifier l'URL
+api.addRequestInterceptor((url, options) => {
+    url += '?version=2';
+    return { url, options };
+});
+</code></pre>
+<h4>Intercepteur de réponse</h4>
+<pre class="prettyprint source lang-javascript"><code>// Logger toutes les réponses
+api.addResponseInterceptor((response) => {
+    console.log('API Response:', response.status, response.url);
+    return response;
+});
+
+// Gérer le refresh token
+api.addResponseInterceptor(async (response) => {
+    if (response.status === 401) {
+        // Token expiré, refresh
+        await refreshToken();
+    }
+    return response;
+});
+</code></pre>
+<h3>Configuration dynamique</h3>
+<pre class="prettyprint source lang-javascript"><code>// Changer le baseURL
+api.setBaseURL('https://production.navinum.com');
+
+// Activer/désactiver le debug
+api.setDebug(true);
+
+// Accéder à la configuration
+console.log(api.config.baseURL);
+console.log(api.config.timeout);
+</code></pre>
+<hr>
+<h2>Exemples réels</h2>
+<h3>Exemple 1 : Quiz multi-joueur complet</h3>
+<pre class="prettyprint source lang-javascript"><code>const api = new NavinumAPI({ debug: true });
+
+// État de l'application
+let sessionId = 'global';
+let playerName = '';
+
+// 1. Rejoindre ou créer la session
+async function joinLobby(name) {
+    playerName = name;
+
+    try {
+        // Essayer de rejoindre
+        const result = await api.sessions.join(sessionId, {
+            playerName: name
+        });
+        updatePlayersList(result.session.players);
+    } catch (error) {
+        if (error instanceof NavinumAPI.NotFoundError) {
+            // Créer si n'existe pas
+            const result = await api.sessions.create({
+                playerName: name,
+                sessionId: sessionId
+            });
+            updatePlayersList(result.session.players);
+        }
+    }
+}
+
+// 2. Polling pour les mises à jour
+function startPolling() {
+    setInterval(async () => {
+        const data = await api.sessions.get(sessionId);
+
+        // Mettre à jour l'UI
+        updatePlayersList(data.session.players);
+
+        // Quiz démarré ?
+        if (data.session.status === 'playing') {
+            startQuiz(data.session.theme);
+        }
+    }, 1000);
+}
+
+// 3. Démarrer le quiz
+async function startQuiz(theme) {
+    await api.sessions.start(sessionId, { variante });
+}
+
+// 4. Enregistrer une réponse
+async function answerQuestion(isCorrect) {
+    if (isCorrect) {
+        const newScore = currentScore + 1;
+        await api.sessions.updateScore(sessionId, {
+            playerName: playerName,
+            score: newScore
+        });
+    }
+}
+
+// 5. Déconnexion
+async function disconnect() {
+    await api.sessions.leave(sessionId, {
+        playerName: playerName
+    });
+}
+</code></pre>
+<h3>Exemple 2 : Parcours avec RFID</h3>
+<pre class="prettyprint source lang-javascript"><code>const api = new NavinumAPI({ debug: true });
+
+// Flux complet d'une visite
+async function startVisit(rfidTag) {
+    try {
+        // 1. Scanner le badge
+        const scanResult = await api.rfid.scan(rfidTag);
+
+        // 2. Récupérer ou créer le visiteur
+        let visiteur;
+        try {
+            visiteur = await api.visiteurs.getByRfid(rfidTag);
+        } catch (error) {
+            // Premier scan, créer le visiteur
+            visiteur = await api.visiteurs.register({
+                nom: 'Anonyme',
+                prenom: 'Visiteur',
+                rfidTag: rfidTag
+            });
+
+            // Associer le tag au visiteur
+            await api.rfid.associate(rfidTag, {
+                resourceType: 'visiteur',
+                resourceId: visiteur.id
+            });
+        }
+
+        // 3. Logger le début de visite
+        await api.logVisites.track({
+            visiteurId: visiteur.id,
+            action: 'start_visit',
+            data: { timestamp: new Date().toISOString() }
+        });
+
+        // 4. Récupérer l'exposition active
+        const exposition = await api.expositions.getActive();
+
+        // 5. Récupérer les parcours disponibles
+        const parcours = await api.parcours.getByExposition(exposition.id);
+
+        // 6. Afficher les parcours au visiteur
+        displayParcours(parcours);
+
+        return { visiteur, exposition, parcours };
+
+    } catch (error) {
+        console.error('Erreur lors du démarrage de la visite:', error);
+        throw error;
+    }
+}
+
+// Sélection d'un parcours
+async function selectParcours(visiteurId, parcoursId) {
+    // Logger la sélection
+    await api.logVisites.track({
+        visiteurId: visiteurId,
+        action: 'start_parcours',
+        data: { parcoursId }
+    });
+
+    // Récupérer les interactifs du parcours
+    const interactifs = await api.interactifs.getByParcours(parcoursId);
+
+    return interactifs;
+}
+
+// Interaction avec un point d'intérêt
+async function interactWithPoint(visiteurId, interactifId, data) {
+    await api.interactifs.logInteraction(interactifId, {
+        visiteurId: visiteurId,
+        data: data
+    });
+
+    // Logger aussi dans les logs de visite
+    await api.logVisites.track({
+        visiteurId: visiteurId,
+        action: 'view_interactif',
+        data: {
+            interactifId,
+            ...data
+        }
+    });
+}
+
+// Fin de visite
+async function endVisit(visiteurId) {
+    await api.logVisites.track({
+        visiteurId: visiteurId,
+        action: 'end_visit',
+        data: { timestamp: new Date().toISOString() }
+    });
+
+    // Récupérer les stats de la visite
+    const logs = await api.logVisites.getByVisiteur(visiteurId);
+
+    return generateVisitSummary(logs);
+}
+</code></pre>
+<h3>Exemple 3 : Dashboard analytique</h3>
+<pre class="prettyprint source lang-javascript"><code>const api = new NavinumAPI();
+
+async function loadDashboard() {
+    const today = new Date().toISOString().split('T')[0];
+    const oneMonthAgo = new Date();
+    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+
+    // Récupérer les stats
+    const stats = await api.logVisites.getStats({
+        dateDebut: oneMonthAgo.toISOString().split('T')[0],
+        dateFin: today
+    });
+
+    // Afficher les KPIs
+    document.getElementById('totalVisiteurs').textContent = stats.totalVisiteurs;
+    document.getElementById('totalInteractions').textContent = stats.totalActions;
+
+    // Top interactifs
+    const topInteractifs = stats.topInteractifs.slice(0, 5);
+    displayChart(topInteractifs);
+
+    // Récupérer toutes les expositions
+    const expositions = await api.expositions.getAll();
+
+    // Pour chaque exposition, récupérer ses parcours
+    for (const expo of expositions) {
+        const parcours = await api.parcours.getByExposition(expo.id);
+        console.log(`${expo.nom}: ${parcours.length} parcours`);
+    }
+}
+</code></pre>
+<hr>
+<h2>Développement</h2>
+<h3>Scripts disponibles</h3>
+<pre class="prettyprint source lang-bash"><code># Build en mode développement (avec source maps)
+npm run build:dev
+
+# Build en mode production (minifié)
+npm run build:prod
+
+# Build les deux versions
+npm run build
+
+# Watch mode pour développement
+npm run watch
+</code></pre>
+<h3>Structure du projet</h3>
+<pre class="prettyprint source"><code>navinum-api/
+├── src/                        # Code source
+│   ├── core/                   # Composants core
+│   │   ├── ApiClient.js        # Client HTTP avec fetch
+│   │   ├── Config.js           # Gestion configuration
+│   │   ├── Errors.js           # Classes d'erreurs
+│   │   └── Realtime.js         # Transport Mercure : lecteur SSE sur fetch, reprise, présence
+│   ├── modules/                # Modules réutilisables (un dossier, un point d'entrée index.js)
+│   │   ├── erreurs/            # NavinumAPI.erreurs
+│   │   ├── auth/               # api.auth : Auth, ModeInvite (session), Stockage (appareil)
+│   │   ├── gamification/       # api.gamification
+│   │   ├── multijoueur/        # api.multijoueur (Partie)
+│   │   └── tempsReel/          # api.tempsReel (canaux privés, présence), api.horloge
+│   ├── react/                  # Hooks React facultatifs (NavinumAPI.creerHooksReact)
+│   ├── resources/              # Appels HTTP par ressource du serveur (sans logique)
+│   │   ├── BaseResource.js     # Classe de base (CRUD)
+│   │   ├── SessionAPI.js       # API Sessions
+│   │   ├── ExpositionAPI.js    # API Expositions
+│   │   ├── ParcoursAPI.js      # API Parcours
+│   │   ├── InteractifAPI.js    # API Interactifs
+│   │   ├── VisiteurAPI.js      # API Visiteurs
+│   │   ├── RfidAPI.js          # API RFID
+│   │   ├── LogVisiteAPI.js     # API Logs
+│   │   └── LaunchAPI.js        # API Lancement (jeton ?nv=)
+│   └── index.js                # Point d'entrée principal
+├── dist/                       # Builds générés
+│   ├── navinum-api.js          # Version développement
+│   └── navinum-api.min.js      # Version production
+├── package.json
+├── webpack.config.js
+├── .babelrc
+├── .gitignore
+└── README.md
+</code></pre>
+<h3>Ajouter une nouvelle ressource API</h3>
+<ol>
+<li>Créer le fichier dans <code>src/resources/</code> :</li>
+</ol>
+<pre class="prettyprint source lang-javascript"><code>// src/resources/MonNouvelleAPI.js
+import { BaseResource } from './BaseResource.js';
+
+export class MonNouvelleAPI extends BaseResource {
+    constructor(client) {
+        super(client, 'mon_resource', { basePath: '/api/mon-api' });
+    }
+
+    // Ajouter vos méthodes spécifiques
+    async maMethodeSpeciale(id, data) {
+        return this.client.post(`${this.basePath}/${id}/special`, data);
+    }
+}
+</code></pre>
+<ol start="2">
+<li>L'importer et l'ajouter dans <code>src/index.js</code> :</li>
+</ol>
+<pre class="prettyprint source lang-javascript"><code>import { MonNouvelleAPI } from './resources/MonNouvelleAPI.js';
+
+export class NavinumAPI {
+    constructor(options = {}) {
+        // ...
+        this.monNouvelle = new MonNouvelleAPI(this.client);
+    }
+}
+</code></pre>
+<ol start="3">
+<li>Rebuild :</li>
+</ol>
+<pre class="prettyprint source lang-bash"><code>npm run build
+</code></pre>
+<h3>Tests</h3>
+<pre class="prettyprint source lang-bash"><code># Ouvrir le quiz de test
+open http://interactif.localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/index.html
+
+# Vérifier les logs dans la console
+# avec debug: true
+</code></pre>
+<hr>
+<h2>Roadmap</h2>
+<ul>
+<li>[ ] Publication sur npm</li>
+<li>[ ] Obfuscation du code en production</li>
+<li>[ ] Support TypeScript (.d.ts)</li>
+<li>[ ] Tests unitaires (Jest)</li>
+<li>[ ] Support des WebSockets pour temps réel</li>
+<li>[ ] Cache intelligent des requêtes</li>
+<li>[ ] Support offline avec IndexedDB</li>
+</ul>
+<hr>
+<h2>Licence</h2>
+<p>Propriétaire - Navinum</p>
+<hr>
+<h2>Contribuer</h2>
+<p>⚠️ <strong>IMPORTANT</strong> : À chaque modification de la librairie ou des API Symfony, la documentation DOIT être mise à jour.</p>
+<h3>Checklist avant chaque commit</h3>
+<ul>
+<li>[ ] Code testé et fonctionnel</li>
+<li>[ ] JSDoc ajoutées/mises à jour dans le code source</li>
+<li>[ ] README.md mis à jour (si ajout/modification de méthode)</li>
+<li>[ ] CHANGELOG.md mis à jour avec la version et les changements</li>
+<li>[ ] Exemples testés et fonctionnels</li>
+<li>[ ] Build réussi (<code>npm run build</code>)</li>
+</ul>
+<h3>Fichiers à maintenir à jour</h3>
+<ol>
+<li><strong>Code source</strong> (<code>src/</code>) - Avec JSDoc complètes</li>
+<li><strong>README.md</strong> - Documentation utilisateur avec exemples</li>
+<li><strong>CHANGELOG.md</strong> - Historique des versions</li>
+<li><strong>CONTRIBUTING.md</strong> - Guide détaillé de contribution</li>
+</ol>
+<p><strong>📖 Voir <a href="./CONTRIBUTING.md">CONTRIBUTING.md</a> pour le guide complet de contribution et de documentation.</strong></p>
+<hr>
+<h2>Support</h2>
+<p>Pour toute question ou problème :</p>
+<ul>
+<li>Consulter <a href="./CONTRIBUTING.md">CONTRIBUTING.md</a> pour les guidelines</li>
+<li>Consulter <a href="./CHANGELOG.md">CHANGELOG.md</a> pour l'historique des versions</li>
+<li>Ouvrir une issue sur GitHub</li>
+<li>Contacter l'équipe technique Navinum</li>
+</ul></article>
+    </section>
+
+
+
+
+
+
+</div>
+
+<nav aria-label="Sommaire de la librairie">
+    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-core_Realtime.html">core/Realtime</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="LogVisiteAPI.html">LogVisiteAPI</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="ParcoursAPI.html">ParcoursAPI</a></li><li><a href="Partie.html">Partie</a></li><li><a href="RfidAPI.html">RfidAPI</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#FILE_MAX">FILE_MAX</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#erreurs">erreurs</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation de <strong>@navinum/api</strong>, générée depuis ses commentaires par JSDoc
+    4.0.5 (<code>npm run doc</code> dans <code>assets/lib/navinum-api</code>).
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>
