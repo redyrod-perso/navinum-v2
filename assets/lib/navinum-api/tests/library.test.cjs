@@ -402,6 +402,48 @@ test('stockage désactivé (storage: null) : rien n’est conservé', async () =
     assert.equal(api.visiteurs.courant(), null);
 });
 
+// --- Mémoire du joueur (#176) ------------------------------------------------------------------
+
+test('memoire : sans joueur, rien n’est lu ni écrit', async () => {
+    const api = makeApi({});
+    assert.equal(await api.memoire.lire({ interactif: 'i1' }), null);
+    assert.equal(await api.memoire.ecrire({ niveau: 2 }, { interactif: 'i1' }), null);
+    assert.equal(global.fetch.calls.length, 0, 'aucun appel sans joueur');
+    await assert.rejects(() => api.memoire.ecrire([1, 2]), (e) => e.code === 'VALIDATION');
+});
+
+test('memoire : lire, écrire (remplace) et effacer l’état du joueur pour l’interactif', async () => {
+    let etat = null;
+    const api = makeApi({
+        'POST /api/visiteur/invite': { status: 201, body: { visiteur: { id: 'v1', pseudo: 'Léa', anonyme: true }, token: 'nvv2.lea' } },
+        'GET /api/visiteur/moi/memoire/i1': () => ({ status: 200, body: { etat, modifieeLe: etat ? '2026-11-30T00:00:00+01:00' : null } }),
+        'PUT /api/visiteur/moi/memoire/i1': (call) => { etat = call.body.etat; return { status: 200, body: { etat, modifieeLe: '2026-11-30T00:00:00+01:00' } }; },
+        'DELETE /api/visiteur/moi/memoire/i1': () => { etat = null; return { status: 204, body: '' }; },
+    });
+    await api.auth.connecter({ pseudo: 'Léa' });
+    api.configuration.manifest = { id: 'i1' }; // mode autonome : interactif du manifeste
+
+    assert.equal(await api.memoire.lire(), null, 'rien au départ');
+    assert.deepEqual(await api.memoire.ecrire({ niveau: 3, record: 18600 }), { niveau: 3, record: 18600 });
+    const put = global.fetch.calls.find((c) => c.method === 'PUT');
+    assert.equal(put.headers.Authorization, 'Bearer nvv2.lea', 'jeton du joueur');
+    assert.deepEqual(put.body, { etat: { niveau: 3, record: 18600 } });
+    assert.deepEqual(await api.memoire.lire(), { niveau: 3, record: 18600 });
+    await api.memoire.effacer();
+    assert.equal(await api.memoire.lire(), null);
+});
+
+test('memoire : l’interactif du lancement passe avant celui du manifeste', async () => {
+    const api = makeApi({
+        'POST /api/visiteur/invite': { status: 201, body: { visiteur: { id: 'v1', pseudo: 'Léa', anonyme: true }, token: 'nvv2.lea' } },
+        'GET /api/visiteur/moi/memoire/lance': { status: 200, body: { etat: { niveau: 5 }, modifieeLe: null } },
+    });
+    await api.auth.connecter({ pseudo: 'Léa' });
+    api.configuration.manifest = { id: 'manifeste' };
+    api.contexte = { interactif: { id: 'lance' } };
+    assert.deepEqual(await api.memoire.lire(), { niveau: 5 });
+});
+
 // --- Lancement ---------------------------------------------------------------------------------
 
 test('launch : contexte, identify et configuration à chaud', async () => {

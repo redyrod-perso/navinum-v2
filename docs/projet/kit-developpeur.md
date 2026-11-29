@@ -33,6 +33,7 @@ réponse, tient les scores et désigne le gagnant. Il montre, dans `src/main.js`
 | Bandeau Navinum (pseudo, score, XP, médailles, « Ce n'est pas moi ») | `api.bandeau.afficher()` |
 | Partie de groupe : lobby, leader, démarrage commun, temps réel | `api.multijoueur.partie()`, `rejoindre`, `demarrer` |
 | Réponses vérifiées par le serveur (solutions jamais envoyées au navigateur) | épreuve `/enigmes`, `partie.verifier(reponse, { element })` |
+| Retenir quelque chose d'une partie à l'autre (niveau atteint, record) | `api.memoire.lire()` / `ecrire(etat)` (#176) |
 | XP et médailles | `api.gamification.evenement('enigmes.terminees', …)` + règles du manifeste |
 | Thème marque blanche (facultatif) | classes `nv-*`, variables `--nv-*` (`src/styles.css`) |
 

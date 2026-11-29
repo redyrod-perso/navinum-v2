@@ -111,6 +111,11 @@ api.expositions.search()
 api.parcours.getAll()
 api.parcours.getByExposition()
 
+// Mémoire du joueur pour l'interactif (#176) : petit état JSON gardé par Navinum
+api.memoire.lire()
+api.memoire.ecrire(etat)
+api.memoire.effacer()
+
 // Interactifs
 api.interactifs.getAll()
 api.interactifs.getByParcours()

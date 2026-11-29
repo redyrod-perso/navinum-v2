@@ -161,6 +161,37 @@ export class VisiteurAPI extends BaseResource {
     }
 
     /**
+     * Mémoire du joueur pour un interactif (#176) : `GET /api/visiteur/moi/memoire/{interactif}`.
+     * @param {string} token - Jeton visiteur
+     * @param {string} interactif - Identifiant (UUID) de l'interactif
+     * @returns {Promise<{etat: Object|null, modifieeLe: string|null}>}
+     */
+    async memoire(token, interactif) {
+        return this.client.get(`/api/visiteur/moi/memoire/${encodeURIComponent(interactif)}`, { headers: { Authorization: `Bearer ${token}` } });
+    }
+
+    /**
+     * Remplace la mémoire du joueur pour un interactif : `PUT /api/visiteur/moi/memoire/{interactif}`.
+     * @param {string} token
+     * @param {string} interactif
+     * @param {Object} etat - Objet JSON, 4 Ko au plus
+     * @returns {Promise<{etat: Object, modifieeLe: string}>}
+     */
+    async ecrireMemoire(token, interactif, etat) {
+        return this.client.put(`/api/visiteur/moi/memoire/${encodeURIComponent(interactif)}`, { etat }, { headers: { Authorization: `Bearer ${token}` } });
+    }
+
+    /**
+     * Efface la mémoire du joueur pour un interactif : `DELETE /api/visiteur/moi/memoire/{interactif}`.
+     * @param {string} token
+     * @param {string} interactif
+     * @returns {Promise<void>}
+     */
+    async effacerMemoire(token, interactif) {
+        return this.client.delete(`/api/visiteur/moi/memoire/${encodeURIComponent(interactif)}`, { headers: { Authorization: `Bearer ${token}` } });
+    }
+
+    /**
      * Supprime le compte du visiteur (RGPD, #92) : anonymisation définitive.
      * @param {string} token
      * @returns {Promise<void>}

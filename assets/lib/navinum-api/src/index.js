@@ -29,6 +29,7 @@ import { Theme } from './modules/theme/Theme.js';
 import { Bandeau } from './modules/bandeau/Bandeau.js';
 import { Portail } from './modules/portail/Portail.js';
 import { Configuration } from './modules/configuration/Configuration.js';
+import { Memoire } from './modules/memoire/Memoire.js';
 import { TempsReel, Horloge } from './modules/tempsReel/TempsReel.js';
 import { creerHooks } from './react/hooks.js';
 
@@ -99,6 +100,8 @@ export class NavinumAPI {
         this.portail = new Portail(this);
         /** Configuration de l'interactif, lancé ou autonome (voir {@link Configuration}) : `await api.configuration.charger()`. */
         this.configuration = new Configuration(this);
+        /** Mémoire du joueur pour cet interactif : petit état gardé par Navinum (voir {@link Memoire}). */
+        this.memoire = new Memoire(this);
         /** Bandeau Navinum en haut de l'interactif : joueur, score, XP, médailles, notifications (voir {@link Bandeau}). */
         this.bandeau = new Bandeau(this);
         this.rfidGroupes.groupes = this.multijoueur.groupes; // alias obsolètes api.rfidGroupes.findByNom()/findOrCreate()
@@ -250,6 +253,7 @@ export {
     Theme,
     Bandeau,
     Configuration,
+    Memoire,
     Portail,
     creerHooks
 };
