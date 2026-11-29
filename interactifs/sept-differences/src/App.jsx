@@ -39,6 +39,8 @@ export default function App() {
                 setChargement({ config, ctx, manifest, erreur: (config.scenes || []).length ? null : 'Aucune scène n’est configurée pour ce jeu.' });
                 setSceneId(config.scenes?.[0]?.id ?? null);
                 if (!config.modeBorne) api.auth.exigerJoueur().then((j) => setPseudo(j.pseudo));
+                // Bandeau Navinum (#150) : joueur, score, XP, médailles et notifications du groupe
+                if (config.bandeau !== false) api.bandeau.afficher();
             })
             .catch((e) => setChargement((c) => ({ ...c, erreur: erreurs.decrire(e).message })));
     }, []);

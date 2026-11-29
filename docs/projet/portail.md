@@ -30,5 +30,5 @@
   endroid/qr-code) ; les jetons de lancement (12 h) ne sont jamais imprimés.
   API utilisée par le portail via `api.portail` : `GET /api/portail/catalogue` (public, expositions en cours ou à venir → parcours → étapes, images
   absolues), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; 60/min par IP),
-  `GET /api/visiteur/moi/progression` (Bearer : XP, `niveau` d'après `App\Portail\Niveaux`, médailles, état par
+  `GET /api/visiteur/moi/progression` (Bearer : XP, `xpParTypologie` (#150, bandeau), `niveau` d'après `App\Portail\Niveaux`, médailles, état par
   étape `termine`/`en_cours`, partie à `reprendre` de moins de 7 jours). Service `App\Portail\Portail`.

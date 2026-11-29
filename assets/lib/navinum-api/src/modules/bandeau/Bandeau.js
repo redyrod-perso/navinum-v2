@@ -1,0 +1,260 @@
+import { VueBandeau } from './VueBandeau.js';
+
+/**
+ * Notification affichée dans le bandeau.
+ * @typedef {Object} NotificationBandeau
+ * @property {string} texte - Message (court)
+ * @property {('info'|'succes'|'recompense'|'alerte')} [type='info']
+ * @property {string} [icone] - Caractère ou emoji affiché devant le texte
+ * @property {number} [duree] - Durée d'affichage en ms (3 500 par défaut)
+ */
+
+/**
+ * État affiché par le bandeau.
+ * @typedef {Object} EtatBandeau
+ * @property {string|null} pseudo - Joueur connecté
+ * @property {number|null} score - Score de la partie en cours (null hors partie)
+ * @property {number} medailles - Médailles obtenues (toutes parties)
+ * @property {number|null} totalXp - XP total du joueur
+ * @property {Array<{typologie: string, points: number}>} xp - XP par typologie, du plus grand au plus petit
+ * @property {boolean} replie - Bandeau replié en languette à gauche
+ * @property {NotificationBandeau|null} notification - Notification affichée en ce moment
+ * @property {Array<('score'|'xp'|'medailles')>} animer - Valeurs qui viennent de changer (à animer)
+ */
+
+const DUREE_NOTIFICATION = 3500;
+/** Notifications en attente au plus (les plus anciennes sont abandonnées au-delà). */
+const FILE_MAX = 5;
+
+/**
+ * Bandeau Navinum (#150) : bande fixe en haut de l'interactif avec le pseudo du joueur, le score de la partie, l'XP
+ * (total et par typologie) et les médailles, mis à jour en direct, et une file de notifications brèves (gains, autres
+ * joueurs du groupe : arrivée, départ, point marqué, élément trouvé, fin de partie). Rétractable vers la gauche.
+ *
+ * Toute la logique est ici ; le rendu est délégué à {@link VueBandeau} (DOM, sans framework, thème `nv-*`), ce qui
+ * le rend utilisable avec React comme en HTML pur. Sources : `api.auth` (joueur), `api.portail.progression()` (XP,
+ * médailles), `api.gamification.onGains()` (gains en direct), les parties `api.multijoueur` (suivies
+ * automatiquement dès leur création, via le canal privé temps réel de la partie).
+ *
+ * @class
+ * @example
+ * api.bandeau.afficher();                       // une fois la configuration chargée (sauf `bandeau: false`)
+ * api.bandeau.notifier({ texte: 'Bonus débloqué', type: 'recompense', icone: '★' });
+ * api.bandeau.masquer();                        // interactif plein écran, borne…
+ */
+export class Bandeau {
+    /**
+     * @param {NavinumAPI} api
+     * @param {Object} [options]
+     * @param {function(Object): {rendre: function(EtatBandeau): void, detruire: function(): void}} [options.vue] -
+     *        Fabrique du rendu (tests, rendu personnalisé) ; par défaut {@link VueBandeau}
+     */
+    constructor(api, options = {}) {
+        this.api = api;
+        this.fabriqueVue = options.vue || (opts => new VueBandeau(opts));
+        this.vue = null;
+        this.arrets = [];
+        this.parties = new Map();
+        this.file = [];
+        this.minuteur = null;
+        this.courant = { pseudo: null, score: null, medailles: 0, totalXp: null, xp: [], replie: false, notification: null, animer: [] };
+    }
+
+    /** Le bandeau est-il affiché ? @returns {boolean} */
+    actif() {
+        return this.vue !== null;
+    }
+
+    /** État affiché (copie). @returns {EtatBandeau} */
+    etat() {
+        return { ...this.courant, xp: this.courant.xp.map(x => ({ ...x })), animer: [...this.courant.animer] };
+    }
+
+    /**
+     * Affiche le bandeau (idempotent) : charge le thème si besoin, lit le joueur et sa progression, puis suit les gains
+     * et les parties. Jamais bloquant : sans joueur ni réseau, le bandeau s'affiche avec ce qu'il sait.
+     *
+     * @param {Object} [options]
+     * @param {Document} [options.document] - Document (tests, iframe)
+     * @param {boolean} [options.replie=false] - Commencer replié
+     * @returns {Bandeau}
+     */
+    afficher(options = {}) {
+        if (this.vue) return this;
+        const doc = options.document || globalThis.document;
+        // Thème (styles `nv-bandeau`) : chargé s'il ne l'est pas encore, sans l'activer ni changer de variante
+        if (this.api.theme && doc && doc.querySelector && !doc.querySelector('link[data-navinum-theme], link[href$="theme/navinum.css"]')) {
+            const sable = doc.documentElement && doc.documentElement.getAttribute('data-nv-theme') === 'sable';
+            this.api.theme.appliquer({ activer: false, document: doc, variante: sable ? 'sable' : 'nuit' });
+        }
+        this.courant.replie = Boolean(options.replie);
+        this.vue = this.fabriqueVue({ document: doc, basculer: () => this.basculer() });
+
+        this.majJoueur(this.api.auth.joueur());
+        this.arrets.push(this.api.auth.onChange(joueur => this.majJoueur(joueur)));
+        this.arrets.push(this.api.gamification.onGains(gains => this.recevoirGains(gains)));
+        this.parties.forEach((_, partie) => this.brancherPartie(partie));
+        this.rendre();
+        return this;
+    }
+
+    /** Retire le bandeau de la page et arrête tous les suivis. */
+    masquer() {
+        this.arrets.splice(0).forEach(arret => { try { arret(); } catch (e) { /* déjà arrêté */ } });
+        this.parties.forEach((arret, partie) => { if (arret) arret(); this.parties.set(partie, null); });
+        if (this.minuteur) clearTimeout(this.minuteur);
+        this.minuteur = null;
+        this.file = [];
+        this.courant.notification = null;
+        if (this.vue) this.vue.detruire();
+        this.vue = null;
+    }
+
+    /** Replie le bandeau en languette (à gauche). */
+    replier() { this.changer({ replie: true }); }
+
+    /** Déplie le bandeau. */
+    deplier() { this.changer({ replie: false }); }
+
+    /** Replie ou déplie. */
+    basculer() { this.changer({ replie: !this.courant.replie }); }
+
+    /**
+     * Ajoute une notification à la file (affichées l'une après l'autre, sans masquer le jeu). Canal générique : pour
+     * l'interactif comme pour Navinum.
+     *
+     * @param {NotificationBandeau} notification
+     */
+    notifier(notification) {
+        if (!notification || !notification.texte) return;
+        this.file.push({ type: 'info', duree: DUREE_NOTIFICATION, ...notification });
+        if (this.file.length > FILE_MAX) this.file.splice(0, this.file.length - FILE_MAX);
+        if (!this.minuteur) this.suivante();
+    }
+
+    /**
+     * Suit une partie multijoueur : score affiché et notifications des autres joueurs. Appelé automatiquement pour
+     * chaque partie créée par `api.multijoueur.partie()`.
+     *
+     * @param {Partie} partie
+     * @returns {function(): void} Fonction d'arrêt
+     */
+    suivrePartie(partie) {
+        if (!this.parties.has(partie)) this.parties.set(partie, null);
+        if (this.vue) this.brancherPartie(partie);
+        return () => {
+            const arret = this.parties.get(partie);
+            if (arret) arret();
+            this.parties.delete(partie);
+        };
+    }
+
+    /** @private */
+    brancherPartie(partie) {
+        if (this.parties.get(partie)) return;
+        this.parties.set(partie, partie.onChange((etat, avant) => this.recevoirPartie(etat, avant)));
+        const e = partie.etat();
+        if (e.etape !== 'hors') this.changer({ score: e.score });
+    }
+
+    /** @private */
+    majJoueur(joueur) {
+        this.changer({ pseudo: joueur ? joueur.pseudo || null : null });
+        if (!joueur || !this.api.portail) return;
+        Promise.resolve(this.api.portail.progression())
+            .then(p => {
+                if (!p || !this.vue) return;
+                this.changer({ totalXp: p.totalXp ?? null, medailles: p.medailles || 0, xp: Array.isArray(p.xpParTypologie) ? p.xpParTypologie : [] });
+            })
+            .catch(error => this.api.config.log('Bandeau : progression indisponible', error));
+    }
+
+    /** @private */
+    recevoirGains(gains) {
+        const xp = this.courant.xp.map(x => ({ ...x }));
+        let gagne = 0;
+        for (const g of gains.xp || []) {
+            if (!g || !g.points) continue;
+            gagne += g.points;
+            const ligne = xp.find(x => x.typologie === g.typologie);
+            if (ligne) ligne.points += g.points; else xp.push({ typologie: g.typologie, points: g.points });
+        }
+        xp.sort((a, b) => b.points - a.points || a.typologie.localeCompare(b.typologie));
+        const medailles = gains.medailles || [];
+        const animer = [...(gagne ? ['xp'] : []), ...(medailles.length ? ['medailles'] : [])];
+        this.changer({
+            xp,
+            totalXp: typeof gains.totalXp === 'number' ? gains.totalXp : (this.courant.totalXp || 0) + gagne,
+            medailles: this.courant.medailles + medailles.length,
+        }, animer);
+        if (gagne) this.notifier({ texte: `+${gagne} XP`, type: 'recompense', icone: '★' });
+        medailles.forEach(m => this.notifier({ texte: `Médaille obtenue : ${m.libelle}`, type: 'recompense', icone: '🏅' }));
+    }
+
+    /**
+     * Partie suivie : score du joueur, et notifications de ce que font les autres.
+     * @private
+     */
+    recevoirPartie(etat, avant) {
+        if (etat.etape === 'hors') {
+            this.changer({ score: null });
+            return;
+        }
+        this.changer({ score: etat.score }, etat.score > (avant.score || 0) && avant.etape !== 'hors' ? ['score'] : []);
+        if (avant.etape === 'hors') return;
+
+        const autres = (liste) => new Map(liste.filter(j => !j.moi).map(j => [j.nom, j]));
+        const maintenant = autres(etat.joueurs);
+        const precedents = autres(avant.joueurs);
+        if (etat.etape === 'lobby') {
+            maintenant.forEach((j, nom) => { if (!precedents.has(nom)) this.notifier({ texte: `${nom} a rejoint le groupe`, icone: '👋' }); });
+            precedents.forEach((j, nom) => { if (!maintenant.has(nom)) this.notifier({ texte: `${nom} a quitté le groupe`, icone: '🚪' }); });
+        }
+        if (etat.etape === 'en_cours' || (etat.etape === 'terminee' && avant.etape === 'en_cours')) {
+            if (etat.epreuve && etat.epreuve.partage) {
+                // Épreuve partagée : chaque élément trouvé par un autre joueur (avec son libellé s'il est révélé)
+                const deja = new Set((avant.epreuve ? avant.epreuve.resolus : []).map(t => t.index));
+                etat.epreuve.resolus
+                    .filter(t => !deja.has(t.index) && t.joueur !== etat.moi)
+                    .forEach(t => this.notifier({ texte: `${t.joueur} a trouvé${t.revele && t.revele.libelle ? ` : ${t.revele.libelle}` : ' un élément'}`, icone: '🔍' }));
+            } else {
+                maintenant.forEach((j, nom) => {
+                    const p = precedents.get(nom);
+                    if (p && j.score > p.score) this.notifier({ texte: `${nom} marque un point`, icone: '✚' });
+                });
+            }
+        }
+        if (etat.etape === 'terminee' && avant.etape !== 'terminee') {
+            const texte = etat.victoire ? 'Vous avez gagné !' : (etat.gagnant ? `${etat.gagnant} gagne la partie` : 'Partie terminée');
+            this.notifier({ texte, type: etat.victoire ? 'succes' : 'info', icone: etat.victoire ? '🏆' : '🏁' });
+        }
+    }
+
+    /** @private */
+    suivante() {
+        const notification = this.file.shift() || null;
+        this.minuteur = null;
+        this.changer({ notification });
+        if (notification) {
+            this.minuteur = setTimeout(() => this.suivante(), notification.duree);
+        }
+    }
+
+    /** @private */
+    changer(valeurs, animer = []) {
+        this.courant = { ...this.courant, ...valeurs, animer };
+        this.rendre();
+    }
+
+    /** @private */
+    rendre() {
+        if (!this.vue) return;
+        try {
+            this.vue.rendre(this.etat());
+        } catch (error) {
+            this.api.config.log('Bandeau : rendu impossible', error);
+        }
+    }
+}
+
+export default Bandeau;

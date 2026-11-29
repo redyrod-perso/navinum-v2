@@ -188,6 +188,7 @@ final class Portail
 
         return [
             'totalXp' => $totalXp,
+            'xpParTypologie' => $this->xp->parTypologie($joueur->getId()),
             'niveau' => Niveaux::pour($totalXp),
             'medailles' => $medailles,
             'etapesJouees' => \count($etapes),

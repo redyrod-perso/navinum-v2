@@ -16,10 +16,11 @@ final class SocleGeneriqueTest extends TestCase
         'src/Controller/SessionController.php',
         'src/Gamification/SessionScoreVerifier.php',
         'assets/lib/navinum-api/src/modules/multijoueur',
+        'assets/lib/navinum-api/src/modules/bandeau',
         'assets/lib/navinum-api/src/resources/SessionAPI.js',
     ];
 
-    private const NOMS_DE_JEUX = '/\b(quiz\w*|questions?|trouvailles?|diff[ée]rences?|theme)\b/i';
+    private const NOMS_DE_JEUX = '/\b(quiz\w*|questions?|trouvailles?|diff[ée]rences?|themes)\b/i'; // « theme » seul : le thème visuel (api.theme), permis
 
     public function testAucunNomDeJeuDansLeMoteurDesParties(): void
     {

@@ -1,7 +1,7 @@
 {
   "id": "01a1ff1a-e2c7-7a84-a105-14bce90f8e06",
   "libelle": "Quiz multi-joueurs",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "editeur": "Navinum",
   "description": "Quiz à choix multiples en groupe : un leader choisit le thème, tous les joueurs du groupe répondent aux mêmes questions et les scores s'affichent en temps réel.",
   "source_type": "html5",
@@ -58,6 +58,12 @@
         "description": "Pour une borne utilisée par plusieurs visiteurs : le joueur est déconnecté à la fin de chaque partie et rien n'est conservé sur l'appareil.",
         "type": "boolean",
         "default": false
+      },
+      "bandeau": {
+        "title": "Bandeau Navinum",
+        "description": "Affiche en haut du jeu le bandeau Navinum (joueur, score, XP, médailles, notifications du groupe). Désactiver pour un affichage plein écran.",
+        "type": "boolean",
+        "default": true
       },
       "themes": {
         "title": "Thèmes",

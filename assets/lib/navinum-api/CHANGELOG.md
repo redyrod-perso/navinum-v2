@@ -7,6 +7,20 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.29.0] - 2026-11-29
+
+Bandeau Navinum en haut des interactifs (#150).
+
+### Added
+- Module `api.bandeau` (`@navinum/api/bandeau`) : pseudo, score de la partie, XP (total et par typologie), médailles,
+  mis à jour en direct ; notifications en file (gains, autres joueurs du groupe : arrivée, départ, point, trouvaille,
+  fin de partie) ; repli vers la gauche ; `afficher()`, `masquer()`, `notifier()`, `replier()`, `deplier()`,
+  `basculer()`, `suivrePartie()`. Logique dans `Bandeau`, rendu DOM sans framework dans `VueBandeau`.
+- Les parties créées par `api.multijoueur.partie()` sont suivies automatiquement par le bandeau.
+- `api.portail.progression()` renvoie `xpParTypologie`.
+
+---
+
 ## [0.28.0] - 2026-11-29
 
 Épreuves : une seule mécanique, commune à tous les jeux, vérifiée par le serveur (#149, suite de #98 et #100). Le quiz

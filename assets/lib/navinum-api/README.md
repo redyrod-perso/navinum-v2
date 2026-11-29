@@ -19,6 +19,7 @@ Librairie JavaScript complète pour interagir avec les APIs Symfony de Navinum. 
 - [Authentification des joueurs](#authentification-des-joueurs)
 - [Gamification](#gamification)
 - [Multijoueur](#multijoueur)
+- [Bandeau Navinum](#bandeau-navinum)
 - [Temps réel](#temps-réel)
 - [Gestion des erreurs](#gestion-des-erreurs)
 - [Configuration avancée](#configuration-avancée)
@@ -671,6 +672,7 @@ n'en est qu'un exemple) :
 | gamification | `api.gamification` | événements de la partie, XP et médailles gagnés, médaille demandée |
 | multijoueur | `api.multijoueur` | groupe, lobby, leader, démarrage synchronisé, scores en direct, gagnant, départs |
 | temps réel | `api.tempsReel`, `api.horloge` | canaux privés, reprise après coupure, présence, horloge commune |
+| bandeau | `api.bandeau` | bandeau Navinum en haut de l'interactif (seul module avec un rendu DOM, isolé dans `VueBandeau`) |
 | React *(facultatif)* | `NavinumAPI.creerHooksReact(React)` | hooks `usePartie`, `useJoueur`, `useGains` (logique, pas de design) |
 
 **Interactif HTML** : un seul fichier, tous les modules — `<script src="/build/navinum-api.js"></script>`.
@@ -684,6 +686,7 @@ import { Auth } from '@navinum/api/auth';                 // classes, pour compo
 import { Gamification } from '@navinum/api/gamification';
 import { Partie } from '@navinum/api/multijoueur';
 import { TempsReel, Horloge } from '@navinum/api/temps-reel';
+import { Bandeau } from '@navinum/api/bandeau';
 import { creerHooks } from '@navinum/api/react';
 ```
 
@@ -949,6 +952,33 @@ await groupes.trouverOuCreer('Classe 4B');       // par nom exact, créé s'il n
   `etat.debut` = heure absolue du démarrage côté serveur (`api.horloge.ecoule(etat.debut)`).
 - Après la fin, les scores continuent d'arriver (joueurs qui finissent après nous) ; notre score n'est jamais écrasé
   par un état plus ancien.
+
+## Bandeau Navinum
+
+> Depuis la version 0.29.0 (#150)
+
+Bande fixe en haut de l'interactif (60 px, `--nv-bandeau-hauteur`) : **pseudo** du joueur, **score** de la partie,
+**XP** (total, et par typologie sur grand écran ou au survol), **médailles**, mis à jour en direct, avec animations
+(`nv-pop`, `nv-apparition`, coupées si `prefers-reduced-motion`). Les **notifications** (gains du joueur, autres
+joueurs du groupe : arrivée, départ, point marqué, trouvaille, fin de partie) passent l'une après l'autre dans le
+bandeau, sans masquer le jeu, et sont lues par les lecteurs d'écran (`aria-live="polite"`). Une **languette** le replie
+vers la gauche (clavier et toucher, `aria-expanded`). La page reçoit `body.nv-avec-bandeau` (marge haute réservée).
+
+```javascript
+const { config } = await api.configuration.charger();
+if (config.bandeau !== false) api.bandeau.afficher();   // réglage « bandeau » de la configuration (manifeste)
+
+api.bandeau.notifier({ texte: 'Bonus débloqué', type: 'recompense', icone: '★' }); // canal générique
+api.bandeau.replier(); api.bandeau.deplier();           // ou la languette
+api.bandeau.masquer();                                  // plein écran, fin de l'interactif…
+```
+
+- Sources : `api.auth` (joueur), `api.portail.progression()` (XP total et par typologie, médailles), `api.gamification`
+  (gains), et toute partie créée par `api.multijoueur.partie()` (suivie automatiquement, `api.bandeau.suivrePartie()`).
+- Types de notification : `info`, `succes`, `recompense`, `alerte` ; `duree` en ms (3 500 par défaut) ; 5 en attente au
+  plus.
+- Styles : composant `nv-bandeau` du thème (`/theme/navinum.css`, chargé par le bandeau s'il manque) ; aucune couleur
+  propre à l'interactif. Rendu personnalisé : `new NavinumAPI.Bandeau(api, { vue: options => ({ rendre, detruire }) })`.
 
 ## Temps réel
 

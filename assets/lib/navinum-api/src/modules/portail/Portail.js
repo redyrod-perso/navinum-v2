@@ -3,6 +3,7 @@ import { erreurs } from '../erreurs/Erreurs.js';
 /**
  * @typedef {Object} Progression
  * @property {number} totalXp
+ * @property {Array<{typologie: string, points: number}>} xpParTypologie - XP par typologie, du plus grand au plus petit (#150)
  * @property {{numero: number, xpNiveau: number, xpSuivant: ?number, pourcentage: number}} niveau
  * @property {number} medailles - Nombre de médailles obtenues
  * @property {number} etapesJouees - Nombre d'étapes jouées (terminées ou en cours)
