@@ -66,6 +66,9 @@ class PartieTrouvaillesTest extends WebTestCase
 
     private function post(string $url, array $data = [], array $serveur = []): array
     {
+        if (str_starts_with($url, '/api/session/') && '/api/session/create' !== $url) {
+            $url .= '?interactif='.$this->jeu->getId()->toRfc4122(); // partie = interactif + groupe (#146), comme la librairie
+        }
         $this->client->jsonRequest('POST', $url, $data, $serveur + $this->enTetesJoueur($this->client, $data['playerName'] ?? 'Alice'));
 
         return json_decode($this->client->getResponse()->getContent(), true) ?? [];
@@ -105,7 +108,7 @@ class PartieTrouvaillesTest extends WebTestCase
         // La partie publique ne contient ni le jeton de lancement ni les secrets
         $g = $this->lobby($token->getToken());
         $this->demarrer($g);
-        $this->client->request('GET', "/api/session/$g", server: $this->enTetesJoueur($this->client, 'Alice'));
+        $this->client->request('GET', "/api/session/$g?interactif=".$this->jeu->getId()->toRfc4122(), server: $this->enTetesJoueur($this->client, 'Alice'));
         $public = $this->client->getResponse()->getContent();
         $this->assertStringNotContainsString($token->getToken(), $public);
         $this->assertStringNotContainsString('Huygens', $public, 'rien n\'est révélé avant d\'être trouvé');
@@ -163,7 +166,7 @@ class PartieTrouvaillesTest extends WebTestCase
         $this->horloge->sleep(31);
         $echu = $this->post("/api/session/$g/verifier", ['playerName' => 'Alice', 'reponse' => ['x' => 100, 'y' => 100]]);
         $this->assertSame('PARTIE_TERMINEE', $echu['code'], 'plus rien après l\'échéance');
-        $this->client->request('GET', "/api/session/$g", server: $this->enTetesJoueur($this->client, 'Alice'));
+        $this->client->request('GET', "/api/session/$g?interactif=".$this->jeu->getId()->toRfc4122(), server: $this->enTetesJoueur($this->client, 'Alice'));
         $jeu = json_decode($this->client->getResponse()->getContent(), true)['session']['jeu'];
         $this->assertSame('perdu', $jeu['resultat']);
         $this->assertSame(1795860031000, $jeu['fin']);

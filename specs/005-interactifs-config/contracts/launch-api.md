@@ -85,6 +85,9 @@ sur `fetch`), jamais dans l'URL ni dans un cookie (plusieurs parties possibles p
   le joueur est ce visiteur, `playerName` (create, join) n'est que son libellé, unique dans le groupe (409
   `NOM_DEJA_PRIS`). Sans jeton : 401 `NON_IDENTIFIE`. `GET /api/session/{id}`, `fin`, `abonnement` : joueurs seulement
   (403 `NON_AUTORISE`). L'état publié ne contient jamais l'identifiant des visiteurs.
+- Partie = **interactif + nom du groupe** (#146) : `create` / `join` désignent l'interactif (`launchToken`, sinon
+  `interactif`) ; la partie le retient (`session.interactif`) ; les appels suivants le repassent en paramètre d'URL
+  `?interactif=<id>` (sans : partie du nom seul).
 - Partie : `POST /api/session/create` et `POST /api/session/{id}/join` → `{ session, mercure }` (jeton de 4 h, payload
   `{ joueur }`) ; renouvellement : `POST /api/session/{id}/abonnement` → `{ mercure }` ;
   403 `NON_AUTORISE` si le joueur n'est pas dans le groupe, 404 `SESSION_INTROUVABLE`, 401 `NON_IDENTIFIE`.

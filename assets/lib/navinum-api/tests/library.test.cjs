@@ -689,7 +689,7 @@ function serveurPartie(groupe) {
         'GET /api/rfid_groupes': { status: 200, contentType: 'application/ld+json', body: { member: [] } },
         'POST /api/rfid_groupes': (call) => ({ status: 201, contentType: 'application/ld+json', body: { id: 'g', nom: call.body.nom } }),
         'POST /api/session/create': (call) => {
-            etat.session = { id: groupe, status: 'lobby', theme: null, maxPlayers: 8, players: [{ name: call.body.playerName, score: 0, isLeader: true }] };
+            etat.session = { id: groupe, interactif: call.body.interactif || null, status: 'lobby', theme: null, maxPlayers: 8, players: [{ name: call.body.playerName, score: 0, isLeader: true }] };
             publier();
             return { status: 200, body: { session: etat.session, mercure: mercure(call.body.playerName) } };
         },
@@ -787,6 +787,22 @@ test('multijoueur (#58) : chaque appel de session porte le jeton visiteur du jou
     assert.equal(fetch.calls.find((c) => c.path.endsWith('/score')).body.playerName, undefined, 'le nom ne désigne plus le joueur');
     assert.deepEqual(etat.departs, ['Léa']);
     assert.equal(NavinumAPI.erreurs.decrire(NavinumAPI.erreurs.creer('NOM_DEJA_PRIS')).action, 'CORRIGER');
+});
+
+test('multijoueur (#146) : la partie est celle de l’interactif + groupe ; l’interactif est repassé à chaque appel', async () => {
+    const { routes } = serveurPartie('Mixte');
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie({ objectif: 2, interactif: 'i-7' });
+    await partie.rejoindre('Mixte', 'Léa');
+    await partie.demarrer('histoire');
+    await partie.marquerPoint();
+    await flush();
+    await partie.quitter();
+    const creation = fetch.calls.find((c) => c.path === '/api/session/create');
+    assert.equal(creation.body.interactif, 'i-7', 'désigné à l’entrée (corps)');
+    const suivants = fetch.calls.filter((c) => c.path.startsWith('/api/session/Mixte') && !c.path.endsWith('/join'));
+    assert.ok(suivants.length >= 3);
+    for (const c of suivants) assert.equal(new URLSearchParams(c.search).get('interactif'), 'i-7', `${c.method} ${c.path}`);
 });
 
 test('multijoueur : démarrage refusé → retour au lobby ; notre score jamais écrasé par un état plus ancien', async () => {

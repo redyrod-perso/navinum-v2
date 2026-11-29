@@ -6,8 +6,9 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 
 /**
- * Stockage des parties multijoueur (une par groupe), en base (#96, table `partie`) : l'état complet de la partie en
- * JSON, sous une clé = hachage du nom du groupe (n'importe quel nom saisi reste une simple clé).
+ * Stockage des parties multijoueur (une par groupe et par interactif), en base (#96, table `partie`) : l'état complet
+ * de la partie en JSON, sous une clé = hachage de `id()` (interactif + nom du groupe, #146 ; n'importe quel nom saisi
+ * reste une simple clé). Les méthodes reçoivent cet identifiant de partie.
  *
  * Mises à jour concurrentes : `sousVerrou()` exécute une action (lire, modifier, enregistrer) dans une transaction
  * qui tient un verrou propre à la partie (PostgreSQL, verrou consultatif) : deux joueurs qui marquent en même temps
@@ -38,7 +39,7 @@ final class QuizSessions
         $this->connexion->executeStatement(
             'INSERT INTO partie (cle, groupe, donnees, maj_le) VALUES (:cle, :groupe, :donnees, :maj)
              ON CONFLICT (cle) DO UPDATE SET donnees = EXCLUDED.donnees, maj_le = EXCLUDED.maj_le',
-            ['cle' => self::cle($sessionId), 'groupe' => mb_substr($sessionId, 0, 100), 'donnees' => json_encode($session, \JSON_UNESCAPED_UNICODE), 'maj' => (new \DateTimeImmutable())->format('Y-m-d H:i:s')],
+            ['cle' => self::cle($sessionId), 'groupe' => mb_substr(\is_string($session['id'] ?? null) ? $session['id'] : $sessionId, 0, 100), 'donnees' => json_encode($session, \JSON_UNESCAPED_UNICODE), 'maj' => (new \DateTimeImmutable())->format('Y-m-d H:i:s')],
         );
     }
 
@@ -80,7 +81,16 @@ final class QuizSessions
         });
     }
 
-    /** Clé d'une partie (hachage du nom du groupe), aussi utilisée pour son topic Mercure. */
+    /**
+     * Identifiant d'une partie (#146) : un groupe « Classe 4B » du quiz et un groupe « Classe 4B » des 7 différences
+     * sont deux parties. Sans interactif connu : le nom seul.
+     */
+    public static function id(string $groupe, ?string $interactif): string
+    {
+        return null === $interactif ? $groupe : $interactif.'/'.$groupe;
+    }
+
+    /** Clé d'une partie (hachage de son identifiant), aussi utilisée pour son topic Mercure. */
     public static function cle(string $sessionId): string
     {
         return hash('sha256', $sessionId);

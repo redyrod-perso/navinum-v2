@@ -185,6 +185,10 @@ jeton ; `playerName` n'est que son libellé, **unique dans le groupe** (`NOM_DEJ
 `NON_IDENTIFIE` (401). L'état d'une partie n'est lu que par ses joueurs (`NON_AUTORISE`, 403), et l'identifiant des
 visiteurs n'y figure jamais.
 
+**Partie = interactif + groupe (#146, 0.27.0)** : `create` / `join` désignent l'interactif (`launchToken` ou
+`interactif`) ; la partie le retient (`session.interactif`) et les appels suivants le repassent
+(`{ visiteurToken, interactif: session.interactif }`).
+
 ```javascript
 const joueur = await api.auth.connecter({ pseudo: 'Alice' });
 const moi = { visiteurToken: joueur.token };

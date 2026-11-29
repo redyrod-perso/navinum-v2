@@ -63,10 +63,10 @@ class SessionScoreTest extends WebTestCase
     /** Partie dans le groupe $groupe, terminée avec $points bonnes réponses enregistrées par le serveur. */
     private function partie(string $groupe, int $points): void
     {
-        $this->post('/api/session/create', ['playerName' => 'Léa', 'sessionId' => $groupe]);
-        $this->post("/api/session/$groupe/start", ['playerName' => 'Léa', 'theme' => 'histoire']);
+        $this->post('/api/session/create', ['playerName' => 'Léa', 'sessionId' => $groupe, 'launchToken' => $this->launch]);
+        $this->post("/api/session/$groupe/start", ['playerName' => 'Léa', 'theme' => 'histoire', 'launchToken' => $this->launch]);
         for ($i = 1; $i <= $points; ++$i) {
-            $this->post("/api/session/$groupe/score", ['playerName' => 'Léa', 'score' => $i]);
+            $this->post("/api/session/$groupe/score", ['playerName' => 'Léa', 'score' => $i, 'launchToken' => $this->launch]);
         }
     }
 
@@ -98,11 +98,12 @@ class SessionScoreTest extends WebTestCase
     public function testScoreDuVisiteurCreditePasDuNomAnnonce(): void
     {
         $groupe = 'Duo '.$this->s;
-        $this->post('/api/session/create', ['playerName' => 'Léa', 'sessionId' => $groupe]);
-        $this->post("/api/session/$groupe/join", ['playerName' => 'Tom']);
-        $this->post("/api/session/$groupe/start", ['playerName' => 'Léa', 'theme' => 'histoire']);
+        $l = ['launchToken' => $this->launch];
+        $this->post('/api/session/create', ['playerName' => 'Léa', 'sessionId' => $groupe] + $l);
+        $this->post("/api/session/$groupe/join", ['playerName' => 'Tom'] + $l);
+        $this->post("/api/session/$groupe/start", ['playerName' => 'Léa', 'theme' => 'histoire'] + $l);
         for ($i = 1; $i <= 3; ++$i) {
-            $this->post("/api/session/$groupe/score", ['playerName' => 'Tom', 'score' => $i]);
+            $this->post("/api/session/$groupe/score", ['playerName' => 'Tom', 'score' => $i] + $l);
         }
 
         $gains = $this->post("/api/launch/{$this->launch}/events", ['type' => 'quiz.completed', 'payload' => [
