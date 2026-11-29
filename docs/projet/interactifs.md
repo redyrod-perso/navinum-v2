@@ -92,6 +92,10 @@ Interactifs → Configurer). Plus de fichiers `.txt`.
 - Mode autonome (sans `?nv=`) : `GET /api/interactifs/{id}/configuration` (public, comme le contexte de lancement) ;
   côté JS `api.configuration.charger()` choisit la source (lancement, Navinum, à défaut le manifeste).
 - Admin : formulaire **généré** depuis le schéma (json-editor), validé aussi côté serveur.
+- **Image de la médiathèque** (#148) : un champ `{ "type": "string", "format": "navinum-media" }` devient dans l'admin
+  une liste des images de la médiathèque (titre, aperçu), validée côté serveur (adresse d'une image existante, ou vide ;
+  aussi au chargement d'un jeu de données). La configuration garde l'adresse relative `/medias/…` ; ce qui part vers
+  les interactifs (lancement, mode autonome, mise à jour à chaud) reçoit l'adresse absolue (`App\Service\MediasConfiguration`).
 - Lancement : `<url>?nv=<jeton>` (`LaunchToken`, 12 h) → `GET /api/launch/{jeton}` (contexte + config),
   `POST /api/launch/{jeton}/events` (→ `LogVisite`, base de la gamification). Côté JS : `await api.launch()`.
 - Temps réel (Mercure) : topic `/navinum/parcours-interactif/{id}/config` (config à chaud),

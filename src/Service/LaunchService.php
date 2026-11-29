@@ -29,6 +29,7 @@ final class LaunchService
         private readonly LoggerInterface $logger,
         private readonly ClockInterface $clock,
         private readonly VisiteurToken $visiteurTokens,
+        private readonly MediasConfiguration $medias,
         #[Autowire('%env(INTERACTIFS_URL)%')] private readonly string $interactifsUrl,
     ) {
     }
@@ -51,7 +52,7 @@ final class LaunchService
     /** Publie la nouvelle configuration effective d'un placement aux interactifs en cours. */
     public function publishConfig(ParcoursInteractif $placement): void
     {
-        $this->tempsReel->publier(self::configTopic((string) $placement->getId()), 'config', ['config' => (object) $placement->getInteractif()->configurationPublique($placement->getEffectiveConfig())]);
+        $this->tempsReel->publier(self::configTopic((string) $placement->getId()), 'config', ['config' => (object) $this->medias->publique($placement->getInteractif(), $placement->getEffectiveConfig())]);
     }
 
     public function createToken(Interactif $interactif, ?ParcoursInteractif $placement = null, ?Visiteur $visiteur = null): LaunchToken
@@ -104,7 +105,7 @@ final class LaunchService
             ],
             'parcours' => $parcours ? ['id' => (string) $parcours->getId(), 'libelle' => $parcours->getLibelle()] : null,
             'exposition' => $exposition ? ['id' => (string) $exposition->getId(), 'libelle' => $exposition->getLibelle()] : null,
-            'config' => (object) $interactif->configurationPublique($token->getConfig()), // sans secrets (#98)
+            'config' => (object) $this->medias->publique($interactif, $token->getConfig()), // sans secrets (#98), images absolues (#148)
             'visiteur' => $visiteur ? VisiteurController::profile($visiteur) : null,
             'expiresAt' => $token->getExpiresAt()->format(\DATE_ATOM),
             // Temps réel (hub Mercure intégré à FrankenPHP, canal privé #95) : la config peut être mise à jour à chaud ;

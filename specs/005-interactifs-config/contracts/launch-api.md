@@ -107,6 +107,9 @@ Les échéances sont publiées en absolu (ms ou ISO 8601) ; la librairie corrige
 
 ## 3 bis. Secrets et parties « à trouvailles » (#98 simplifié, #100)
 
+Champs `"format": "navinum-media"` (#148) : image de la médiathèque choisie dans l'admin ; dans `config`, adresse
+absolue (`https://<navinum>/medias/…`).
+
 Champs `x-navinum.secret` du schéma : absents de `config` (lancement, `GET /api/interactifs/{id}/configuration`, mises à
 jour à chaud). Le serveur seul les compare.
 

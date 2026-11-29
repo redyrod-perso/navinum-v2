@@ -13,6 +13,7 @@ use App\Entity\Typologie;
 use App\Service\ConfigSchema;
 use App\Service\ManifestImporter;
 use App\Service\MediaRefuse;
+use App\Service\MediasConfiguration;
 use App\Service\Mediatheque;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -57,6 +58,7 @@ final class JeuxDeDonnees
         private readonly EntityManagerInterface $em,
         private readonly ManifestImporter $manifestes,
         private readonly Mediatheque $mediatheque,
+        private readonly MediasConfiguration $medias,
         #[Autowire('%kernel.project_dir%')] private readonly string $racine,
         #[Autowire('%kernel.environment%')] private readonly string $environnement,
     ) {
@@ -346,6 +348,7 @@ final class JeuxDeDonnees
         $schema = $interactif->getConfigSchema();
         if (\is_array($schema) && ConfigSchema::isSchema($schema)) {
             $erreurs = ConfigSchema::validate($schema, ConfigSchema::merge((array) ConfigSchema::defaults($schema), $config));
+            $erreurs = [...$erreurs, ...$this->medias->erreurs($schema, $config)];
             if ([] !== $erreurs) {
                 throw new JeuInvalide("$id : configuration invalide — ".implode(' ; ', \array_slice($erreurs, 0, 3)));
             }
@@ -367,6 +370,7 @@ final class JeuxDeDonnees
             $schema = json_decode((string) $interactif->getVariable(), true);
             if (null !== $config && \is_array($schema) && ConfigSchema::isSchema($schema)) {
                 $erreurs = ConfigSchema::validate($schema, ConfigSchema::merge((array) ConfigSchema::defaults($schema), $config));
+                $erreurs = [...$erreurs, ...$this->medias->erreurs($schema, $config)];
                 if ([] !== $erreurs) {
                     throw new JeuInvalide("$id : configuration de « {$interactif->getLibelle()} » invalide — ".implode(' ; ', \array_slice($erreurs, 0, 3)));
                 }

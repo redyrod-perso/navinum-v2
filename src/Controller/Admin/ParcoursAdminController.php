@@ -10,6 +10,7 @@ use App\Portail\Portail;
 use App\Portail\QrCodes;
 use App\Service\ConfigSchema;
 use App\Service\LaunchService;
+use App\Service\MediasConfiguration;
 use App\TempsReel\TempsReel;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
@@ -35,7 +36,7 @@ final class ParcoursAdminController extends AbstractCrudController
 
     private const ID = '[0-9a-f-]{36}';
 
-    public function __construct(EntityManagerInterface $em, private readonly LaunchService $launch, private readonly TempsReel $tempsReel)
+    public function __construct(EntityManagerInterface $em, private readonly LaunchService $launch, private readonly TempsReel $tempsReel, private readonly MediasConfiguration $medias)
     {
         parent::__construct($em);
     }
@@ -146,6 +147,7 @@ final class ParcoursAdminController extends AbstractCrudController
                 $errors[] = 'La configuration doit être un objet JSON valide.';
             } elseif ($isSchema) {
                 $errors = ConfigSchema::validate($schema, $config);
+                $errors = [...$errors, ...$this->medias->erreurs($schema, $config)]; // images de la médiathèque (#148)
             }
 
             if ([] === $errors) {
@@ -162,7 +164,7 @@ final class ParcoursAdminController extends AbstractCrudController
 
         return $this->render('admin/parcours/config.html.twig', [
             'placement' => $pi,
-            'schema' => $isSchema ? $schema : null,
+            'schema' => $isSchema ? $this->medias->schemaEditeur($schema) : null, // images : liste de la médiathèque (#148)
             'config' => $submitted ?? json_encode((object) $pi->getEffectiveConfig(), \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
             'errors' => $errors,
         ]);
