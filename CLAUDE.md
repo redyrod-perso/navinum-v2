@@ -26,7 +26,8 @@ src/Portail/ Sante/ JeuxDeDonnees/ Gamification/ OAuth/ Webhook/ TempsReel/ Part
 templates/admin/  templates/portail/  templates/emails/        assets/controllers/portail/  (Stimulus)
 public/interactifs/<uuid>/ (navinum.json : id, manifeste, schéma)  public/theme/  public/build/  public/medias/ (hors git)
 assets/lib/navinum-api/src/{core,resources,modules,react}      data/jeux/<nom>/jeu.yaml     tests/
-interactifs/<nom>/  sources des interactifs construits (Vite) → build commité dans public/interactifs/<uuid>/
+interactifs/<nom>/  sources des interactifs construits (Vite) → build commité dans public/interactifs/<uuid>/ ;
+                    interactifs/modele = modèle de départ (bin/nouvel-interactif)
 ```
 
 ## Commandes
@@ -95,6 +96,7 @@ npm run build:dev && npm test
 | Gamification : XP, médailles, règles, scores contrôlés | `docs/projet/gamification.md` |
 | n8n : webhooks sortants, clés d'intégration | `docs/projet/n8n.md` |
 | Environnements, CI, suivi des tickets, URLs, dépannage | `docs/projet/environnements.md` |
+| Kit du développeur d'interactif : modèle (`interactifs/modele`), `bin/nouvel-interactif`, bac à sable, manifeste, retours d'expérience | `docs/projet/kit-developpeur.md` |
 | Contrat de lancement des interactifs | `specs/005-interactifs-config/contracts/launch-api.md` |
 
 URLs locales : portail http://localhost:8002/, admin http://localhost:8002/admin, API http://localhost:8002/api,

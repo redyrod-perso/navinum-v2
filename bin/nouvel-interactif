@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Crée un nouvel interactif à partir du modèle (#101) : copie interactifs/modele vers interactifs/<nom>, avec un nouvel
+# identifiant (UUID), son libellé et un build dans public/interactifs/<identifiant>.
+#
+# Usage : bin/nouvel-interactif <nom> "<Libellé>"
+#   <nom>     dossier du projet (minuscules, chiffres, tirets), ex. chasse-au-tresor
+#   <Libellé> nom affiché du jeu, ex. "Chasse au trésor"
+#
+# Ensuite : cd interactifs/<nom> && npm install && npm run build, puis
+#   bin/console app:interactif:import public/interactifs/<identifiant>/navinum.json
+# et « Aperçu » dans l'admin (Interactifs) pour le tester sans parcours. Guide : docs/projet/kit-developpeur.md.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+nom="${1:-}"
+libelle="${2:-}"
+if [[ ! "$nom" =~ ^[a-z0-9-]+$ ]] || [ -z "$libelle" ]; then
+    echo "Usage : bin/nouvel-interactif <nom> \"<Libellé>\"   (nom : minuscules, chiffres, tirets)" >&2
+    exit 1
+fi
+if [ -e "interactifs/$nom" ]; then
+    echo "interactifs/$nom existe déjà." >&2
+    exit 1
+fi
+
+modele_id="$(python3 -c 'import json; print(json.load(open("interactifs/modele/public/navinum.json"))["id"])')"
+id="$(python3 -c 'import uuid; print(uuid.uuid4())')"
+
+mkdir -p "interactifs/$nom"
+tar -C interactifs/modele --exclude=node_modules -cf - . | tar -C "interactifs/$nom" -xf -
+
+NOM="$nom" LIBELLE="$libelle" ID="$id" MODELE_ID="$modele_id" python3 - <<'PY'
+import json, os
+nom, libelle, id_, modele = os.environ['NOM'], os.environ['LIBELLE'], os.environ['ID'], os.environ['MODELE_ID']
+dossier = f'interactifs/{nom}'
+
+# Manifeste : identifiant, libellé, version de départ, médaille renommée (les libellés de médailles sont uniques)
+chemin = f'{dossier}/public/navinum.json'
+m = json.load(open(chemin))
+ancienne = m['gamification']['medailles'][0]['libelle']
+nouvelle = f'{libelle} : sans faute'
+m.update({'id': id_, 'libelle': libelle, 'version': '0.1.0', 'description': f'{libelle} (créé à partir du modèle Navinum).'})
+for med in m['gamification']['medailles']:
+    if med['libelle'] == ancienne:
+        med['libelle'] = nouvelle
+for regle in m['gamification']['regles'].get('medailles', []):
+    if regle.get('medaille') == ancienne:
+        regle['medaille'] = nouvelle
+with open(chemin, 'w') as f:
+    json.dump(m, f, ensure_ascii=False, indent=2)
+    f.write('\n')
+
+# Projet : nom du paquet, dossier de build, titre de la page
+paquet = f'{dossier}/package.json'
+p = json.load(open(paquet))
+p.update({'name': f'@navinum/interactif-{nom}', 'version': '0.1.0', 'description': libelle})
+p.pop('_comment', None)
+with open(paquet, 'w') as f:
+    json.dump(p, f, ensure_ascii=False, indent=2)
+    f.write('\n')
+for fichier, avant, apres in [
+    (f'{dossier}/vite.config.js', modele, id_),
+    (f'{dossier}/index.html', '<title>Énigmes — Navinum</title>', f'<title>{libelle} — Navinum</title>'),
+]:
+    texte = open(fichier).read()
+    open(fichier, 'w').write(texte.replace(avant, apres))
+PY
+
+echo "Interactif « $libelle » créé : interactifs/$nom (identifiant $id)."
+echo "Étapes suivantes :"
+echo "  cd interactifs/$nom && npm install && npm run build"
+echo "  bin/console app:interactif:import public/interactifs/$id/navinum.json"
+echo "  Admin > Interactifs > « Aperçu » pour le tester (guide : docs/projet/kit-developpeur.md)"

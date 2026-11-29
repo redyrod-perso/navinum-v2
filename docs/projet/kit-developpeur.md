@@ -1,0 +1,83 @@
+# Kit du développeur d'interactif (#101)
+
+> Créer un jeu (un « interactif ») pour Navinum : modèle de départ, règles, tests et mise en ligne. À tenir à jour avec
+> le code. Référence de la librairie : `assets/lib/navinum-api/README.md` ; détails des interactifs :
+> `docs/projet/interactifs.md` ; contrat de lancement : `specs/005-interactifs-config/contracts/launch-api.md`.
+
+## En cinq minutes
+
+```bash
+bin/nouvel-interactif chasse-au-tresor "Chasse au trésor"   # copie le modèle avec un nouvel identifiant
+cd interactifs/chasse-au-tresor && npm install && npm run build
+bin/console app:interactif:import public/interactifs/<identifiant>/navinum.json
+```
+
+Puis, dans l'admin : **Interactifs › « Aperçu »** lance le jeu avec sa configuration par défaut, sans parcours ni
+exposition (le **bac à sable**). Pour le placer dans un parcours : admin › Parcours.
+
+Pendant le développement, `npm run dev` sert le jeu avec Vite (rechargement à chaud) ; la librairie, le thème et
+`/config.js` viennent du Navinum local. Pour tester avec un vrai lancement, ajouter à l'adresse de Vite le paramètre
+`?nv=<jeton>` d'un lancement « Aperçu ».
+
+## Le modèle : « Énigmes »
+
+`interactifs/modele/` est un vrai petit jeu, en JavaScript sans framework (Vite seulement), construit dans
+`public/interactifs/fd9e9d66-cccc-46d9-b387-1a90f0d3022a/`. Un groupe résout des énigmes ; le serveur vérifie chaque
+réponse, tient les scores et désigne le gagnant. Il montre, dans `src/main.js` :
+
+| Besoin | Dans le modèle |
+|---|---|
+| Configuration réglée dans l'admin (sans les champs secrets) | `api.configuration.charger()` |
+| Joueur connecté par le portail, ou pseudo saisi sur une borne | `api.auth.exigerJoueur()` / `api.auth.connecter({ pseudo, memoriser: false })` |
+| Bandeau Navinum (pseudo, score, XP, médailles, « Ce n'est pas moi ») | `api.bandeau.afficher()` |
+| Partie de groupe : lobby, leader, démarrage commun, temps réel | `api.multijoueur.partie()`, `rejoindre`, `demarrer` |
+| Réponses vérifiées par le serveur (solutions jamais envoyées au navigateur) | épreuve `/enigmes`, `partie.verifier(reponse, { element })` |
+| XP et médailles | `api.gamification.evenement('enigmes.terminees', …)` + règles du manifeste |
+| Thème marque blanche | classes `nv-*`, variables `--nv-*` (`src/styles.css`) |
+
+React est possible (les 7 différences l'utilisent avec `NavinumAPI.creerHooksReact(React)`), mais le modèle reste
+sans framework pour être lisible par tous.
+
+## Le manifeste (`public/navinum.json`)
+
+- `id` (UUID, le même dans tous les environnements), `libelle`, `version`, `editeur`, `description`, `pointEntree`.
+- `events` : les événements que le jeu envoie (`type`, `description` du payload).
+- `configSchema` : JSON Schema des réglages, éditables dans l'admin (par interactif et par placement dans un parcours).
+  Les valeurs par défaut sont publiques.
+- **Champs secrets** : `"x-navinum": { "secret": true, "verification": { "type": "egalite" | "zone", "tolerance": … },
+  "revele": [champs] }` ; jamais envoyés au navigateur, comparés par le serveur. Pas de `default` sur un secret.
+- **Épreuve** (`x-navinum.epreuve` du secret) : `partage` (un élément trouvé l'est pour tout le groupe, défaut) ou non
+  (chacun joue chaque élément), `essais` (par élément visé), `nombre` (pointeur ou entier), `mode` et `duree`
+  (pointeurs, défauts `/mode` et `/duree`). Le moteur est **le même pour tous les jeux** : aucun nom de jeu dans le
+  socle (règle de `CLAUDE.md`).
+- `gamification.regles` : `xp`, `medailles` (conditions sur le payload), `scoreSession` (événements dont le serveur
+  reprend score, total, erreurs, victoire… de la partie : un navigateur ne peut pas tricher).
+- `gamification.medailles` : **la seule déclaration des médailles du jeu** (libellé, description, condition, unique,
+  image relative au dossier du jeu). L'import les crée ; ensuite l'admin fait foi (#169).
+
+## Règles à respecter (vérifiées par la CI)
+
+- **Aucun accès direct** : pas de `fetch`, `XMLHttpRequest`, `EventSource`, `localStorage`/`sessionStorage`
+  (`bin/check-interactifs.sh`). Un besoin manquant → l'ajouter à `@navinum/api`, avec tests.
+- **Build commité** : `npm run build` écrit dans `public/interactifs/<id>/` ; la CI reconstruit et compare.
+- `modulePreload: { polyfill: false }` dans `vite.config.js` (le polyfill de Vite utilise `fetch`).
+- La librairie, le thème et `/config.js` ne sont **jamais embarqués** : servis par Navinum.
+- Thème : uniquement les classes `nv-*` et variables `--nv-*` ; `prefers-reduced-motion` respecté ; aucune
+  ressource en ligne (polices, CDN).
+- Textes venant des joueurs ou de la configuration : jamais insérés comme HTML (`textContent`).
+- Les interactifs hébergés sont servis sur leur **sous-domaine** (#118), isolés de l'admin.
+
+## Retours d'expérience des 7 différences
+
+- **Le serveur décide** : positions secrètes, scores, chrono (échéance absolue, `api.horloge`), fin et gagnant. Le
+  navigateur affiche et envoie des réponses ; il ne compte rien lui-même.
+- **Générique d'abord** : un besoin propre au jeu devient une option de configuration (épreuve, niveaux de scènes,
+  médailles du manifeste), jamais une branche « si c'est tel jeu » dans le socle.
+- **Images** : générées par IA (Cloudflare Workers AI) pour les scènes d'origine ; pour des différences fines et
+  exactes, la retouche programmée (`interactifs/sept-differences/outils/retouches.py`) fait mieux que l'IA.
+- **Niveaux** : plutôt que de remplacer du contenu, ajouter des variantes (scènes facile / difficile) choisies dans le
+  lobby.
+- **Zones cliquables sur mobile** : un détail de 10 px avec 12 px de tolérance fait environ 20 px à l'écran ; prévoir
+  un zoom.
+- **Tester tôt dans le bac à sable** (« Aperçu ») puis dans un parcours lancé depuis le portail (`?nv=`), en mode borne
+  et hors borne, à deux joueurs.
