@@ -1,6 +1,10 @@
 mercure:
     hubs:
         default:
+            # Protocole Mercure 0.x : jetons au format historique (claim `mercure`), lus par le hub intégré à FrankenPHP
+            # et attendus par la librairie. Le passage au protocole 1.0 (RFC 9068 : claims iss/sub/client_id) est à
+            # faire en même temps côté hub.
+            protocol_version: '0.x'
             url: '%env(MERCURE_URL)%'
             public_url: '%env(MERCURE_PUBLIC_URL)%'
             jwt:

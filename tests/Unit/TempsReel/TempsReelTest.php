@@ -9,6 +9,7 @@ use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Mercure\Jwt\LcobucciFactory;
+use Symfony\Component\Mercure\ProtocolVersion;
 use Symfony\Component\Mercure\Jwt\StaticTokenProvider;
 use Symfony\Component\Mercure\MockHub;
 use Symfony\Component\Mercure\Update;
@@ -41,7 +42,7 @@ final class TempsReelTest extends TestCase
             }
         };
 
-        return new TempsReel($mock, new LcobucciFactory(str_repeat('s', 32)), $journal, $requetes ?? new RequestStack(), new MockClock('2026-11-28 10:00:00.250 UTC'));
+        return new TempsReel($mock, new LcobucciFactory(str_repeat('s', 32), protocolVersion: ProtocolVersion::Legacy), $journal, $requetes ?? new RequestStack(), new MockClock('2026-11-28 10:00:00.250 UTC'));
     }
 
     private static function claims(string $jwt): array
