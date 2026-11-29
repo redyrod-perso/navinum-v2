@@ -1,0 +1,73 @@
+[
+  {
+    "op": "teinte",
+    "libelle": "Le papillon vert est devenu bleu",
+    "cx": 570,
+    "cy": 80,
+    "r": 24,
+    "decalage": 120,
+    "saturation": 1.3,
+    "plage": [
+      35,
+      120
+    ]
+  },
+  {
+    "op": "effacer",
+    "libelle": "Un petit papillon s'est envolé",
+    "cx": 575,
+    "cy": 161,
+    "r": 27
+  },
+  {
+    "op": "miroir",
+    "libelle": "Les aiguilles de la pendule ont changé d'heure",
+    "cx": 282,
+    "cy": 432,
+    "r": 29
+  },
+  {
+    "op": "effacer",
+    "libelle": "La poignée de la vitrine a disparu",
+    "cx": 960,
+    "cy": 377,
+    "r": 19,
+    "adoucir": 4,
+    "bruit": 2.0
+  },
+  {
+    "op": "teinte",
+    "libelle": "La fleur rose du bouquet est devenue jaune",
+    "cx": 765,
+    "cy": 345,
+    "r": 17,
+    "decalage": 55,
+    "saturation": 1.5,
+    "plage": [
+      295,
+      358
+    ],
+    "luminosite": 1.05
+  },
+  {
+    "op": "colorer",
+    "libelle": "La chouette a un œil doré",
+    "cx": 292,
+    "cy": 580,
+    "r": 9,
+    "couleur": [
+      230,
+      170,
+      40
+    ],
+    "force": 0.75,
+    "eclaircir": 2.2
+  },
+  {
+    "op": "miroir",
+    "libelle": "Un coquillage s'est retourné",
+    "cx": 533,
+    "cy": 215,
+    "r": 24
+  }
+]

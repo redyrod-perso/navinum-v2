@@ -1,0 +1,86 @@
+[
+  {
+    "op": "teinte",
+    "libelle": "La touche rouge de la palette est devenue verte",
+    "cx": 622,
+    "cy": 406,
+    "r": 11,
+    "plage": [
+      330,
+      30
+    ],
+    "decalage": 120,
+    "saturation": 1.1
+  },
+  {
+    "op": "effacer",
+    "libelle": "Le pompon du rideau a disparu",
+    "cx": 284,
+    "cy": 172,
+    "r": 36,
+    "rx": 16,
+    "sens": "horizontal",
+    "adoucir": 5,
+    "bruit": 1.5,
+    "cote": "avant"
+  },
+  {
+    "op": "colorer",
+    "libelle": "La fleur blanche de la plante est devenue mauve",
+    "cx": 175,
+    "cy": 210,
+    "r": 11,
+    "couleur": [
+      170,
+      100,
+      200
+    ],
+    "force": 0.38,
+    "eclaircir": 1.05
+  },
+  {
+    "op": "teinte",
+    "libelle": "La rose peinte sur la théière est bleue",
+    "cx": 732,
+    "cy": 620,
+    "r": 14,
+    "plage": [
+      320,
+      45
+    ],
+    "decalage": 210,
+    "saturation": 1.0,
+    "smin": 60
+  },
+  {
+    "op": "teinte",
+    "libelle": "Une pomme est verte",
+    "cx": 893,
+    "cy": 595,
+    "r": 25,
+    "plage": [
+      330,
+      35
+    ],
+    "decalage": 85,
+    "saturation": 0.75,
+    "luminosite": 0.92,
+    "smin": 50
+  },
+  {
+    "op": "effacer",
+    "libelle": "Le bouton du chevalet a disparu",
+    "cx": 513,
+    "cy": 621,
+    "r": 7,
+    "adoucir": 3,
+    "bruit": 2.0
+  },
+  {
+    "op": "miroir",
+    "libelle": "Le nuage du tableau s'est retourné",
+    "cx": 571,
+    "cy": 195,
+    "r": 20
+  }
+]

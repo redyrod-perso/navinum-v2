@@ -168,6 +168,9 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
 
 - Deux images côte à côte (l'une sous l'autre sur mobile), zoom (boutons, pincement autorisé), toucher une différence sur
   l'une ou l'autre ; repères trouvés = cercle + numéro (pas seulement une couleur), indice = cercle en pointillés.
+- **Niveaux** (#166) : chaque scène a un `niveau` (`facile` par défaut, ou `difficile` : 7 petits détails discrets,
+  rayon 7 à 30 px, images retouchées par `interactifs/sept-differences/outils/retouches.py`). Le lobby propose le choix du
+  niveau ; aucune règle de jeu dans le socle, ce sont des scènes de plus dans la configuration.
 - Modes `course` (le premier qui trouve marque, la différence se dévoile chez tous) et `cooperatif` (tout trouver avant
   l'échéance) ; chrono commun (`duree`, échéance absolue du serveur, `api.horloge`) ; mauvais clics et indices comptés
   par le serveur et retirés de l'XP ; anecdote dévoilée à chaque différence.

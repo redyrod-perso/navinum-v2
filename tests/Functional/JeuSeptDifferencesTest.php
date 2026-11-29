@@ -6,16 +6,19 @@ use App\Entity\Interactif;
 use App\Entity\Medaille;
 use App\Service\ManifestImporter;
 use App\Tests\Traits\DatabaseTestTrait;
+use App\Tests\Traits\JoueursTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * Le jeu de données « 7 différences » (#100) : interactif importé de son manifeste, scènes et différences secrètes,
- * trois médailles illustrées ; le manifeste public ne contient aucune position.
+ * trois médailles illustrées ; le manifeste public ne contient aucune position. Deux niveaux (#166) : chaque scène
+ * existe en « facile » (objets entiers changés) et en « difficile » (petits détails discrets).
  */
 class JeuSeptDifferencesTest extends WebTestCase
 {
     use DatabaseTestTrait;
+    use JoueursTrait;
 
     private const ID = '01a2240c-0aaa-7209-9a74-ca602ee32fd1';
 
@@ -28,8 +31,18 @@ class JeuSeptDifferencesTest extends WebTestCase
             $jeu = $em->find(Interactif::class, self::ID);
             $this->assertSame('7 différences', $jeu->getLibelle());
             $scenes = $jeu->getConfiguration()['scenes'];
-            $this->assertSame(['cabinet', 'atelier'], array_column($scenes, 'id'));
-            $this->assertSame([7, 7], array_map(fn ($s) => \count($s['differences']), $scenes));
+            $this->assertSame(['cabinet', 'atelier', 'cabinet-difficile', 'atelier-difficile'], array_column($scenes, 'id'));
+            $this->assertSame([7, 7, 7, 7], array_map(fn ($s) => \count($s['differences']), $scenes));
+            $this->assertSame(['facile', 'facile', 'difficile', 'difficile'], array_map(fn ($s) => $s['niveau'] ?? 'facile', $scenes));
+            foreach ($scenes as $scene) {
+                $rayons = array_column($scene['differences'], 'r');
+                if ('difficile' === ($scene['niveau'] ?? null)) {
+                    $this->assertLessThanOrEqual(30, max($rayons), $scene['id'].' : détails discrets');
+                    $this->assertFileExists(\dirname(__DIR__, 2).'/public/interactifs/'.self::ID.'/'.$scene['imageModifiee']);
+                } else {
+                    $this->assertGreaterThan(50, min($rayons), $scene['id'].' : objets entiers');
+                }
+            }
 
             foreach (['Œil de lynx', 'Éclair', 'Esprit d\'équipe'] as $nom) {
                 $medaille = $em->getRepository(Medaille::class)->findOneBy(['libelle' => $nom]);
@@ -46,6 +59,34 @@ class JeuSeptDifferencesTest extends WebTestCase
             $manifeste = (string) file_get_contents(\dirname(__DIR__, 2).'/public/interactifs/'.self::ID.'/navinum.json');
             $this->assertStringNotContainsString('Huygens', $manifeste, 'manifeste public sans différences');
             $this->assertStringContainsString('Huygens', json_encode($scenes, \JSON_UNESCAPED_UNICODE), 'elles sont dans la configuration (serveur)');
+        } finally {
+            $this->retirerJeu('sept-differences');
+        }
+    }
+
+    /** Scène difficile : la tolérance du clic suffit pour un petit détail, mais un clic à côté reste faux. */
+    public function testSceneDifficileDetailsFins(): void
+    {
+        $client = static::createClient();
+        $this->chargerJeu('sept-differences');
+        try {
+            $groupe = 'Difficile '.bin2hex(random_bytes(3));
+            $appel = function (string $chemin, array $corps) use ($client, $groupe): array {
+                $url = '/api/session/'.('create' === $chemin ? 'create' : rawurlencode($groupe).'/'.$chemin.'?interactif='.self::ID);
+                $client->jsonRequest('POST', $url, $corps + ['interactif' => self::ID], $this->enTetesJoueur($client, 'Léa'));
+
+                return json_decode($client->getResponse()->getContent(), true);
+            };
+            $appel('create', ['playerName' => 'Léa', 'sessionId' => $groupe]);
+            $depart = $appel('start', ['variante' => 'cabinet-difficile', 'epreuve' => '/scenes/2/differences']);
+            $this->assertSame(7, $depart['session']['epreuve']['total']);
+
+            // L'œil de la chouette : rayon 9 px (+ tolérance 12)
+            $rate = $appel('verifier', ['reponse' => ['x' => 330, 'y' => 600]]);
+            $this->assertFalse($rate['juste'], 'à côté du détail : faux');
+            $trouve = $appel('verifier', ['reponse' => ['x' => 300, 'y' => 586]]);
+            $this->assertTrue($trouve['juste']);
+            $this->assertSame('La chouette a un œil doré', $trouve['revele']['libelle']);
         } finally {
             $this->retirerJeu('sept-differences');
         }

@@ -167,6 +167,130 @@ interactif:
                 "anecdote": "Dans les natures mortes, un fruit qui commence à se gâter rappelait que tout passe : c'est le thème des « vanités »."
               }
             ]
+          },
+          {
+            "id": "cabinet-difficile",
+            "titre": "Le cabinet de curiosités",
+            "niveau": "difficile",
+            "image": "scenes/cabinet-original.jpg",
+            "imageModifiee": "scenes/cabinet-difficile.jpg",
+            "largeur": 1024,
+            "hauteur": 768,
+            "texteAlternatif": "Une grande vitrine en bois : globe, papillons encadrés, longue-vue, coquillages, pendule, livres, fougère, vase fleuri, chouette, bougie et sablier.",
+            "credit": "Illustration générée par IA (FLUX.2 Klein, Black Forest Labs) pour Navinum ; différences retouchées à la main",
+            "differences": [
+              {
+                "x": 570,
+                "y": 80,
+                "r": 24,
+                "libelle": "Le papillon vert est devenu bleu",
+                "anecdote": "Le bleu des papillons Morpho ne vient d'aucun pigment : de minuscules écailles sur leurs ailes renvoient la lumière bleue, comme un prisme."
+              },
+              {
+                "x": 575,
+                "y": 161,
+                "r": 27,
+                "libelle": "Un petit papillon s'est envolé",
+                "anecdote": "Les collectionneurs épinglaient leurs papillons ailes ouvertes, puis les rangeaient à l'abri de la lumière, qui fait passer leurs couleurs."
+              },
+              {
+                "x": 282,
+                "y": 432,
+                "r": 29,
+                "libelle": "Les aiguilles de la pendule ont changé d'heure",
+                "anecdote": "Sur beaucoup de cadrans, le quatre s'écrit « IIII » et non « IV » : une tradition d'horloger qui équilibre le cadran face au « VIII »."
+              },
+              {
+                "x": 960,
+                "y": 377,
+                "r": 19,
+                "libelle": "La poignée de la vitrine a disparu",
+                "anecdote": "Les vitrines des cabinets de curiosités fermaient à clé : les objets rapportés de voyages lointains valaient parfois une fortune."
+              },
+              {
+                "x": 765,
+                "y": 345,
+                "r": 17,
+                "libelle": "La fleur rose du bouquet est devenue jaune",
+                "anecdote": "Les bouquets de fleurs séchées étaient très à la mode au XIXe siècle : grâce au « langage des fleurs », chaque fleur portait un message."
+              },
+              {
+                "x": 292,
+                "y": 580,
+                "r": 9,
+                "libelle": "La chouette a un œil doré",
+                "anecdote": "La couleur des yeux d'une chouette renseigne souvent sur ses habitudes : des yeux jaunes ou orange chez les oiseaux actifs au jour ou au crépuscule, des yeux sombres chez les chasseurs de pleine nuit."
+              },
+              {
+                "x": 533,
+                "y": 215,
+                "r": 24,
+                "libelle": "Un coquillage s'est retourné",
+                "anecdote": "La plupart des coquillages en spirale s'enroulent vers la droite : les rares coquilles « gauchères » étaient très recherchées des collectionneurs."
+              }
+            ]
+          },
+          {
+            "id": "atelier-difficile",
+            "titre": "L'atelier du peintre",
+            "niveau": "difficile",
+            "image": "scenes/atelier-original.jpg",
+            "imageModifiee": "scenes/atelier-difficile.jpg",
+            "largeur": 1024,
+            "hauteur": 768,
+            "texteAlternatif": "Un atelier lumineux : chevalet avec un paysage de rivière, palette, plante à la fenêtre, chat endormi, pinceaux, buste en plâtre, théière, coupe de fruits et lampe à huile.",
+            "credit": "Illustration générée par IA (FLUX.2 Klein, Black Forest Labs) pour Navinum ; différences retouchées à la main",
+            "differences": [
+              {
+                "x": 622,
+                "y": 406,
+                "r": 11,
+                "libelle": "La touche rouge de la palette est devenue verte",
+                "anecdote": "Pendant des siècles, les peintres broyaient eux-mêmes leurs pigments ; le tube de peinture souple, inventé en 1841, a permis de peindre en plein air."
+              },
+              {
+                "x": 284,
+                "y": 172,
+                "r": 26,
+                "libelle": "Le pompon du rideau a disparu",
+                "anecdote": "Les peintres recherchaient la lumière venue du nord : indirecte, elle change peu au fil de la journée et ne fausse pas les couleurs."
+              },
+              {
+                "x": 175,
+                "y": 210,
+                "r": 11,
+                "libelle": "La fleur blanche de la plante est devenue mauve",
+                "anecdote": "Le mauve fut le premier colorant de synthèse : le jeune chimiste anglais William Perkin le découvrit par hasard en 1856."
+              },
+              {
+                "x": 732,
+                "y": 620,
+                "r": 14,
+                "libelle": "La rose peinte sur la théière est bleue",
+                "anecdote": "Aucune rose ne produit naturellement de pigment bleu : la rose bleue est longtemps restée le symbole de l'impossible."
+              },
+              {
+                "x": 893,
+                "y": 595,
+                "r": 25,
+                "libelle": "Une pomme est verte",
+                "anecdote": "Paul Cézanne a peint des dizaines de natures mortes aux pommes ; il aurait voulu « étonner Paris avec une pomme »."
+              },
+              {
+                "x": 513,
+                "y": 621,
+                "r": 7,
+                "libelle": "Le bouton du chevalet a disparu",
+                "anecdote": "Léger et pliant, le chevalet de campagne a suivi les peintres de plein air, comme les impressionnistes, au bord des rivières et dans les champs."
+              },
+              {
+                "x": 571,
+                "y": 195,
+                "r": 20,
+                "libelle": "Le nuage du tableau s'est retourné",
+                "anecdote": "Le peintre anglais John Constable a réalisé des dizaines d'études de nuages, en notant au dos l'heure et la direction du vent."
+              }
+            ]
           }
         ]
 

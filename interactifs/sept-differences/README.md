@@ -13,5 +13,23 @@ npm run dev     # serveur Vite ; /build et /theme sont relayés vers le Navinum 
 - `public/scenes/` : images (d'origine et modifiée) générées par IA (FLUX.2 Klein) pour Navinum.
 - Les différences (positions, anecdotes) ne sont **jamais** dans ce dossier : elles sont dans la configuration en base,
   chargée par le jeu de données `data/jeux/sept-differences` (`bin/console app:jeu charger sept-differences`).
-- Logique de partie : `api.multijoueur.partie({ interactif })`, `partie.demarrer(scene, { cle })`, `partie.verifier({ x, y })`,
-  `partie.indice()` ; le serveur décide des trouvailles, du chrono et du gagnant.
+- Logique de partie : `api.multijoueur.partie({ interactif })`, `partie.demarrer(scene, { epreuve })`,
+  `partie.verifier({ x, y })`, `partie.indice()` ; le serveur décide des trouvailles, du chrono et du gagnant.
+
+## Niveaux (#166)
+
+Chaque scène a un `niveau` : **facile** (objets entiers changés, rayon 50 à 120 px) ou **difficile** (petits détails
+discrets, rayon 7 à 30 px). Le lobby propose le choix du niveau dès qu'une scène difficile existe ; la partie affiche un
+badge « Difficile ».
+
+Les images difficiles (`public/scenes/*-difficile.jpg`) sont fabriquées **sans IA** par `outils/retouches.py`, à partir
+de l'image d'origine et d'un fichier de retouches (`outils/<scene>-difficile.json`, reproductible) :
+
+```bash
+python3 outils/retouches.py public/scenes/cabinet-original.jpg public/scenes/cabinet-difficile.jpg outils/cabinet-difficile.json
+```
+
+Opérations, chacune sur un petit disque adouci : `teinte` (décalage de teinte, limité aux pixels d'une plage de teintes,
+de luminosité ou de saturation), `colorer` (teinter une zone sombre), `miroir` (retourner le contenu), `effacer`
+(remplir à partir du décor voisin, verticalement ou horizontalement, d'un côté ou des deux). Vérifier chaque retouche à
+l'œil (avant/après zoomé), puis reporter `x`, `y`, `r`, `libelle` et une `anecdote` dans le jeu de données.

@@ -5,6 +5,9 @@ body { margin: 0; background: var(--nv-fond); color: var(--nv-texte); font-famil
 .sd-joueurs { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--nv-esp-2); }
 .sd-joueurs li { padding: var(--nv-esp-2) var(--nv-esp-3); border: 1px solid var(--nv-bordure); border-radius: var(--nv-rayon); background: var(--nv-surface); }
 .sd-absent { opacity: .55; font-style: italic; }
+.sd-niveaux { display: flex; flex-wrap: wrap; align-items: center; gap: var(--nv-esp-2); }
+.sd-niveau-aide { flex-basis: 100%; margin: 0; }
+.sd-badge-niveau { margin-left: var(--nv-esp-2); vertical-align: middle; font-size: var(--nv-taille-petite); }
 .sd-scenes { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--nv-esp-3); }
 .sd-vignette { display: grid; gap: var(--nv-esp-2); padding: var(--nv-esp-2); text-align: left; font: inherit; color: inherit; cursor: pointer; border: 3px solid transparent; }
 .sd-vignette img { width: 100%; border-radius: var(--nv-rayon-petit); display: block; }
