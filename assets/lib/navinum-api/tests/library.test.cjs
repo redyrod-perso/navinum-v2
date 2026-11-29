@@ -1156,6 +1156,16 @@ test('portail : catalogue, lancement avec le joueur connecté, progression', asy
     assert.equal(fetch.calls.find((c) => c.path === '/api/visiteur/moi/progression').headers.Authorization, 'Bearer nvv2.lea');
 });
 
+test('portail : jeton conservé expiré, pas d’appel de progression (401) avant le renouvellement de la session', async () => {
+    const api = makeApi({
+        'GET /api/visiteur/moi/progression': { status: 401, body: { error: 'Session expirée', code: 'NON_IDENTIFIE' } },
+    });
+    // Joueur conservé sur l'appareil dont le jeton a expiré : l'interactif va reprendre la session (même profil)
+    api.auth.joueurCourant = { id: 'v1', pseudo: 'Léa', anonyme: true, token: 'nvv2.vieux', expiresAt: new Date(Date.now() - 60e3).toISOString() };
+    assert.equal(await api.portail.progression(), null);
+    assert.equal(fetch.calls.filter((c) => c.path === '/api/visiteur/moi/progression').length, 0, 'aucune requête vouée au 401');
+});
+
 // --- #89 : joueur exigé par un interactif, reprise quel que soit le mode --------------------------
 
 test('auth : reprendre le joueur de l’appareil (tous modes) et exiger un joueur', async () => {
