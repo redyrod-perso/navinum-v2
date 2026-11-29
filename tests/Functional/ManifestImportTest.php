@@ -3,8 +3,11 @@
 namespace App\Tests\Functional;
 
 use App\Entity\Interactif;
+use App\Entity\Media;
+use App\Entity\Medaille;
 use App\Repository\InteractifRepository;
 use App\Service\ManifestImporter;
+use App\Service\Mediatheque;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -95,5 +98,69 @@ class ManifestImportTest extends KernelTestCase
         $this->assertSame(0, $commande->execute(['manifest' => $fichier]));
         $this->assertStringContainsString('créé', $commande->getDisplay());
         unlink($fichier);
+    }
+
+    /** Dossier temporaire d'un interactif, avec une image de médaille valide et un fichier qui n'est pas une image. */
+    private function dossierInteractif(): string
+    {
+        $dossier = sys_get_temp_dir().'/interactif-'.$this->s;
+        @mkdir($dossier.'/medailles', 0777, true);
+        copy(static::getContainer()->getParameter('kernel.project_dir').'/data/jeux/sept-differences/images/medaille-eclair.jpg', $dossier.'/medailles/eclair.jpg');
+        file_put_contents($dossier.'/medailles/pas-une-image.jpg', 'texte');
+
+        return $dossier;
+    }
+
+    private function manifesteAvecImages(string $image): string
+    {
+        return json_encode(['libelle' => 'Jeu illustré '.$this->s, 'gamification' => ['medailles' => [
+            ['libelle' => 'Éclair '.$this->s, 'image' => $image, 'texteAlternatif' => 'Médaille ornée d\'un éclair'],
+            ['libelle' => 'Sans image '.$this->s],
+        ]]]);
+    }
+
+    /** #147 : l'image d'une médaille du manifeste est importée dans la médiathèque. */
+    public function testImageDeMedailleImporteeDansLaMediatheque(): void
+    {
+        $dossier = $this->dossierInteractif();
+        [, , $simulation] = $this->importer->import($this->manifesteAvecImages('medailles/eclair.jpg'), null, true, $dossier);
+        $this->assertSame(['Éclair '.$this->s], $simulation['imagesImportees']);
+        $this->assertNull($this->em->getRepository(Medaille::class)->findOneBy(['libelle' => 'Éclair '.$this->s]), 'simulation : rien');
+
+        [, , $rapport] = $this->importer->import($this->manifesteAvecImages('medailles/eclair.jpg'), null, false, $dossier);
+        $this->assertSame(['Éclair '.$this->s], $rapport['imagesImportees']);
+        $medaille = $this->em->getRepository(Medaille::class)->findOneBy(['libelle' => 'Éclair '.$this->s]);
+        $media = $this->em->getRepository(Media::class)->findOneBy(['titre' => 'Médaille Éclair '.$this->s]);
+        $this->assertNotNull($media);
+        $this->assertSame($media->getAdresse(), $medaille->getImage());
+        $this->assertSame('Médaille ornée d\'un éclair', $media->getTexteAlternatif());
+        $this->assertNull($this->em->getRepository(Medaille::class)->findOneBy(['libelle' => 'Sans image '.$this->s])->getImage());
+
+        // Nouvel import : la médaille existe, son image n'est jamais remplacée ni réimportée
+        $medaille->setImage('/medias/choisie-par-l-admin.png');
+        $this->em->flush();
+        [, , $encore] = $this->importer->import($this->manifesteAvecImages('medailles/eclair.jpg'), null, false, $dossier);
+        $this->assertSame([], $encore['imagesImportees']);
+        $this->assertSame('/medias/choisie-par-l-admin.png', $medaille->getImage());
+
+        static::getContainer()->get(Mediatheque::class)->supprimer($media);
+    }
+
+    /** #147 : image hors du dossier, absente ou refusée par la médiathèque → import refusé, rien d'enregistré. */
+    public function testImageInvalideRefusee(): void
+    {
+        $dossier = $this->dossierInteractif();
+        $avant = $this->em->getRepository(Media::class)->count([]);
+        foreach (['../../etc/passwd', 'medailles/absente.png', 'medailles/pas-une-image.jpg', ''] as $image) {
+            try {
+                $this->importer->import($this->manifesteAvecImages($image), null, false, $dossier);
+                $this->fail("image « $image » acceptée");
+            } catch (\InvalidArgumentException $e) {
+                $this->assertStringContainsString('Éclair '.$this->s, $e->getMessage());
+            }
+        }
+        $this->assertNull($this->em->getRepository(Medaille::class)->findOneBy(['libelle' => 'Éclair '.$this->s]));
+        $this->assertNull(static::getContainer()->get(InteractifRepository::class)->findOneBy(['libelle' => 'Jeu illustré '.$this->s]));
+        $this->assertSame($avant, $this->em->getRepository(Media::class)->count([]));
     }
 }

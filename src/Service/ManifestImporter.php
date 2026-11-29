@@ -3,10 +3,13 @@
 namespace App\Service;
 
 use App\Entity\Interactif;
+use App\Entity\Media;
 use App\Entity\Medaille;
 use App\Gamification\RulesSchema;
 use App\Repository\InteractifRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -23,7 +26,8 @@ use Symfony\Component\Uid\Uuid;
  *   "configSchema": { JSON Schema avec valeurs default },
  *   "gamification": {
  *     "regles": { "xp": […], "medailles": […] },            // règles par défaut (voir RulesSchema)
- *     "medailles": [{ "libelle": "Sans faute", "description": "…", "condition": "…", "unique": true }]
+ *     "medailles": [{ "libelle": "Sans faute", "description": "…", "condition": "…", "unique": true,
+ *                     "image": "medailles/sans-faute.png", "texteAlternatif": "…" }]
  *   }
  * }
  * L'interactif est retrouvé par son `id` (créé avec cet identifiant s'il n'existe pas), ou à défaut par son libellé.
@@ -32,24 +36,33 @@ use Symfony\Component\Uid\Uuid;
  * Règles de gamification : jamais d'écrasement des réglages de l'admin. Un interactif sans règles reçoit celles
  * du manifeste ; un interactif qui en a déjà reçoit **seulement les clés absentes** (ex. une nouvelle règle
  * `scoreSession` apportée par une nouvelle version du manifeste). Une clé présente, même vide, est conservée.
+ *
+ * Image des médailles (#147) : `image` est un chemin relatif au dossier de l'interactif (`public/interactifs/<id>/`,
+ * ou le dossier du manifeste passé en paramètre), importé dans la médiathèque avec les mêmes contrôles qu'un envoi
+ * dans l'admin (format, poids, dimensions). Seulement pour une médaille créée : jamais d'écrasement d'une médaille
+ * existante ni de son image. Une image introuvable ou refusée fait échouer l'import (rien n'est enregistré).
  */
 final class ManifestImporter
 {
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly InteractifRepository $interactifs,
+        private readonly Mediatheque $mediatheque,
+        #[Autowire('%kernel.project_dir%')] private readonly string $racine,
     ) {
     }
 
     /**
-     * @param bool $simulation true : rien n'est enregistré, seul le rapport est calculé (`--dry-run`)
+     * @param bool        $simulation true : rien n'est enregistré, seul le rapport est calculé (`--dry-run`)
+     * @param string|null $dossier    Dossier des fichiers de l'interactif (images des médailles) ; par défaut
+     *                                `public/interactifs/<id>` d'un interactif hébergé
      *
-     * @return array{0: ?Interactif, 1: bool, 2: array{libelle: string, reglesAjoutees: list<string>, medaillesCreees: list<string>}}
+     * @return array{0: ?Interactif, 1: bool, 2: array{libelle: string, reglesAjoutees: list<string>, medaillesCreees: list<string>, imagesImportees: list<string>}}
      *         l'interactif (null en simulation d'une création), true s'il est (ou serait) créé, et le rapport
      *
      * @throws \InvalidArgumentException si le manifeste est invalide
      */
-    public function import(string $json, ?Interactif $target = null, bool $simulation = false): array
+    public function import(string $json, ?Interactif $target = null, bool $simulation = false, ?string $dossier = null): array
     {
         $manifest = json_decode($json, true);
         if (!\is_array($manifest)) {
@@ -108,10 +121,20 @@ final class ManifestImporter
                 $medaillesCreees[] = $nom;
             }
         }
-        $rapport = ['libelle' => $libelle, 'reglesAjoutees' => $reglesAjoutees, 'medaillesCreees' => $medaillesCreees];
+        // Images des médailles à créer : fichiers vérifiés avant tout enregistrement
+        $dossier ??= null !== $id ? $this->racine.'/public/interactifs/'.$id->toRfc4122() : null;
+        $images = [];
+        foreach (null !== $gamification ? ($gamification['medailles'] ?? []) : [] as $definition) {
+            $nom = \is_array($definition) ? trim((string) ($definition['libelle'] ?? '')) : '';
+            if (\in_array($nom, $medaillesCreees, true) && !isset($images[$nom]) && null !== ($definition['image'] ?? null)) {
+                $images[$nom] = ['chemin' => $this->fichierImage($definition['image'], $dossier, $nom), 'texteAlternatif' => $definition['texteAlternatif'] ?? null];
+            }
+        }
+        $rapport = ['libelle' => $libelle, 'reglesAjoutees' => $reglesAjoutees, 'medaillesCreees' => $medaillesCreees, 'imagesImportees' => array_keys($images)];
         if ($simulation) {
             return [$interactif, $created, $rapport];
         }
+        $medias = $this->importerImages($images);
 
         $interactif ??= new Interactif($id);
 
@@ -161,6 +184,7 @@ final class ManifestImporter
                     ->setDescription(isset($definition['description']) ? (string) $definition['description'] : null)
                     ->setConditionObtention(isset($definition['condition']) ? (string) $definition['condition'] : null)
                     ->setIsUnique((bool) ($definition['unique'] ?? true))
+                    ->setImage(isset($medias[$nom]) ? $medias[$nom]->getAdresse() : null)
                     ->setInteractif($interactif));
             }
         }
@@ -168,5 +192,49 @@ final class ManifestImporter
         $this->em->flush();
 
         return [$interactif, $created, $rapport];
+    }
+
+    /** Fichier image d'une médaille : chemin relatif, dans le dossier de l'interactif. */
+    private function fichierImage(mixed $relatif, ?string $dossier, string $medaille): string
+    {
+        $base = null !== $dossier ? realpath($dossier) : false;
+        if (false === $base) {
+            throw new \InvalidArgumentException(\sprintf('Médaille « %s » : image impossible à trouver (manifeste sans "id" ni dossier, ou dossier de l\'interactif absent).', $medaille));
+        }
+        if (!\is_string($relatif) || '' === trim($relatif)) {
+            throw new \InvalidArgumentException(\sprintf('Médaille « %s » : "image" doit être un chemin relatif au dossier de l\'interactif.', $medaille));
+        }
+        $chemin = realpath($base.'/'.ltrim(trim($relatif), '/'));
+        if (false === $chemin || !str_starts_with($chemin, $base.'/') || !is_file($chemin)) {
+            throw new \InvalidArgumentException(\sprintf('Médaille « %s » : image « %s » introuvable dans le dossier de l\'interactif.', $medaille, $relatif));
+        }
+
+        return $chemin;
+    }
+
+    /**
+     * Importe les images dans la médiathèque (contrôles de l'envoi admin). Une image refusée annule celles déjà importées.
+     *
+     * @param array<string, array{chemin: string, texteAlternatif: mixed}> $images
+     *
+     * @return array<string, Media>
+     */
+    private function importerImages(array $images): array
+    {
+        $medias = [];
+        try {
+            foreach ($images as $nom => $image) {
+                $media = $this->mediatheque->enregistrer(new UploadedFile($image['chemin'], basename($image['chemin']), null, null, true), ['titre' => 'Médaille '.$nom]);
+                $this->mediatheque->renseigner($media, ['texteAlternatif' => \is_string($image['texteAlternatif']) ? $image['texteAlternatif'] : null]);
+                $medias[$nom] = $media;
+            }
+        } catch (MediaRefuse $e) {
+            foreach ($medias as $media) {
+                $this->mediatheque->supprimer($media);
+            }
+            throw new \InvalidArgumentException(\sprintf('Médaille « %s » : image refusée (%s)', $nom, $e->getMessage()), 0, $e);
+        }
+
+        return $medias;
     }
 }
