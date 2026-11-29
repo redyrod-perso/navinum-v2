@@ -1011,6 +1011,20 @@ partie.onChange(etat => {
 - À l'échéance, la librairie demande la fin au serveur ; ensuite `PARTIE_TERMINEE`.
 - Exemple complet : `interactifs/sept-differences` (React + Vite).
 
+#### Jeu à questions (quiz, #149, 0.28.0)
+
+Chaque question de la liste porte un champ secret (ex. `correcte`, `"x-navinum": { "secret": true, "verification":
+{ "type": "egalite" } }`) : le navigateur ne connaît pas la bonne réponse, le serveur vérifie et tient le score
+(points déclarés refusés : `SCORE_REFUSE`). Le premier qui atteint l'objectif gagne, comme avant.
+
+```javascript
+const partie = api.multijoueur.partie({ interactif: () => manifest.id, objectif: theme => nbQuestions });
+await partie.rejoindre('Classe 4B', 'Léa');
+await partie.demarrer('histoire', { questions: '/themes/0/questions' }); // leader ; les `nbQuestions` premières
+const { juste, deja, attendu } = await partie.repondre(0, 2);        // rang de la question, réponse (null : temps écoulé)
+// attendu : la bonne réponse, donnée une fois la question répondue ; chaque question ne compte qu'une fois
+```
+
 ### Avec React
 
 ```javascript

@@ -40,7 +40,11 @@ const res = await fetch('/api/session/create', { ... });
 `app.jsx` ne contient que l'affichage et les questions : c'est l'exemple de référence pour un nouvel interactif)
 - Lobby multi-joueurs en temps réel (Mercure)
 - Sélection de thème
-- Questions à choix multiples
+- Questions à choix multiples, **vérifiées par le serveur** (#149) : `correcte` est un champ secret du manifeste
+  (comparateur `egalite`), jamais envoyé au navigateur ; le quiz démarre avec `{ questions: '/themes/<rang>/questions' }`
+  et répond par `partie.repondre(rang, réponse)` ; le score est tenu par le serveur (plus de `/score`). En mode
+  autonome, le quiz désigne son interactif (id du manifeste). Les questions par défaut du manifeste restent lisibles
+  dans `navinum.json` (public) : ce sont des exemples ; les vraies questions se règlent dans l'admin.
 - Scores en temps réel
 - Gestion des déconnexions
 

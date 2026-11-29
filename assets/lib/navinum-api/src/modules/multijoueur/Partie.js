@@ -93,8 +93,9 @@ export class Partie {
      * @param {NavinumAPI} api
      * @param {Object} [options={}]
      * @param {number|function(string): number} [options.objectif] - Score gagnant, ou fonction du thème
-     * @param {string} [options.interactif] - Identifiant de l'interactif (mode autonome, jeu à trouvailles : le serveur y
-     *        lit la configuration secrète ; lancé par Navinum, le jeton de lancement suffit)
+     * @param {(string|function(): (string|undefined))} [options.interactif] - Identifiant de l'interactif, ou fonction
+     *        qui le renvoie à l'entrée dans le groupe (mode autonome : le serveur y lit la configuration secrète et en fait
+     *        la clé de la partie ; lancé par Navinum, le jeton de lancement suffit)
      */
     constructor(api, options = {}) {
         this.api = api;
@@ -142,7 +143,7 @@ export class Partie {
         await this.api.multijoueur.groupes.trouverOuCreer(g);
         const launchToken = this.api.contexte ? this.api.contexte.token : undefined;
         // Mode autonome : l'interactif est désigné pour que le serveur retrouve sa configuration (secrets compris)
-        const interactif = this.options.interactif || undefined;
+        const interactif = (typeof this.options.interactif === 'function' ? this.options.interactif() : this.options.interactif) || undefined;
         let data;
         try {
             data = await this.api.sessions.join(g, { playerName: n, launchToken, interactif }, this.joueur());
@@ -170,6 +171,9 @@ export class Partie {
      * @param {Object} [options={}]
      * @param {string} [options.cle] - Jeu à trouvailles : secret à chercher (ex. `/scenes/0/differences`) ; le serveur
      *        fixe le total, le mode et l'échéance d'après la configuration
+     * @param {string} [options.questions] - Jeu à questions (#149) : liste des questions (ex. `/themes/0/questions`) dont
+     *        chaque élément porte un champ secret ; le serveur vérifie les réponses ({@link Partie#repondre}) et tient le
+     *        score (premières `nbQuestions` questions de la liste)
      * @returns {Promise<EtatPartie>}
      * @throws {NavinumAPIError} `NON_LEADER`, `VALIDATION`…
      */
@@ -179,7 +183,7 @@ export class Partie {
         if (!this.courant.leader) throw erreurs.creer('NON_LEADER');
         this.lancer(theme);
         try {
-            const res = await this.api.sessions.start(this.courant.groupe, { theme, ...(options.cle ? { cle: options.cle } : {}) }, this.joueur());
+            const res = await this.api.sessions.start(this.courant.groupe, { theme, ...(options.cle ? { cle: options.cle } : {}), ...(options.questions ? { questions: options.questions } : {}) }, this.joueur());
             if (res && res.session) this.recevoir(res.session);
         } catch (error) {
             if (!erreurs.est(error, 'PARTIE_DEMARREE')) {
@@ -191,7 +195,8 @@ export class Partie {
     }
 
     /**
-     * Bonne réponse : +1 point (envoyé au serveur). Atteindre l'objectif fait gagner la partie.
+     * Bonne réponse : +1 point (envoyé au serveur). Atteindre l'objectif fait gagner la partie. Pour un jeu à
+     * questions, utiliser {@link Partie#repondre} (le serveur refuse les points déclarés, `SCORE_REFUSE`).
      * @returns {Promise<EtatPartie>}
      */
     async marquerPoint() {
@@ -206,6 +211,32 @@ export class Partie {
         this.api.sessions.updateScore(this.courant.groupe, { score }, this.joueur())
             .catch(error => this.api.config.log('Score non enregistré', error));
         return this.etat();
+    }
+
+    /**
+     * Jeu à questions (#149) : répond à une question, vérifiée par le serveur (le navigateur ne connaît pas la bonne
+     * réponse). Juste : +1 au score tenu par le serveur ; atteindre l'objectif fait gagner la partie. Chaque question ne
+     * compte qu'une fois. `attendu` (la bonne réponse) n'est renvoyé qu'une fois la question répondue.
+     *
+     * @param {number} question - Rang de la question dans la liste (`demarrer(theme, { questions })`)
+     * @param {*} reponse - Réponse du joueur (ex. rang de la réponse choisie), null si le temps est écoulé
+     * @returns {Promise<{juste: boolean, deja: boolean, attendu: *}>}
+     * @throws {NavinumAPIError} `PARTIE_TERMINEE`, `VALIDATION` (question hors partie), `RESEAU`…
+     */
+    async repondre(question, reponse) {
+        if (this.courant.etape !== 'en_cours') throw erreurs.creer('PARTIE_TERMINEE');
+        const res = await this.api.sessions.verifier(this.courant.groupe, { question, reponse: reponse ?? null }, this.joueur());
+        if (res && res.session) {
+            const moi = (res.session.players || []).find(p => p.name === this.courant.moi);
+            const score = moi ? (moi.score || 0) : this.courant.score;
+            this.changer({ ...this.courant, score, joueurs: this.courant.joueurs.map(j => (j.moi ? { ...j, score } : j)) });
+            this.recevoir(res.session);
+            const c = this.courant;
+            if (c.etape === 'en_cours' && c.objectif !== null && c.score >= c.objectif) {
+                this.changer({ ...c, etape: 'terminee', gagnant: c.moi, victoire: true });
+            }
+        }
+        return { juste: Boolean(res && res.juste), deja: Boolean(res && res.deja), attendu: res ? res.attendu ?? null : null };
     }
 
     /**

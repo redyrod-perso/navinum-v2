@@ -1,7 +1,7 @@
 {
   "id": "01a1ff1a-e2c7-7a84-a105-14bce90f8e06",
   "libelle": "Quiz multi-joueurs",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "editeur": "Navinum",
   "description": "Quiz à choix multiples en groupe : un leader choisit le thème, tous les joueurs du groupe répondent aux mêmes questions et les scores s'affichent en temps réel.",
   "source_type": "html5",
@@ -13,7 +13,7 @@
     },
     {
       "type": "quiz.answered",
-      "description": "Le joueur a répondu à une question (ou le temps est écoulé). Payload : { theme, questionIndex, reponse (index ou null si temps écoulé), correcte, tempsReponse (secondes) }"
+      "description": "Le joueur a répondu à une question (ou le temps est écoulé). Payload : { theme, questionIndex, reponse (index ou null si temps écoulé), correcte (vérifiée par le serveur), tempsReponse (secondes) }"
     },
     {
       "type": "quiz.completed",
@@ -118,7 +118,7 @@
                   },
                   "correcte": {
                     "title": "Bonne réponse",
-                    "description": "Numéro de la bonne réponse (0 = première, 3 = quatrième).",
+                    "description": "Numéro de la bonne réponse (0 = première, 3 = quatrième). Secret : jamais envoyé au navigateur, le serveur vérifie les réponses.",
                     "type": "integer",
                     "enum": [
                       0,
@@ -126,7 +126,12 @@
                       2,
                       3
                     ],
-                    "default": 0
+                    "x-navinum": {
+                      "secret": true,
+                      "verification": {
+                        "type": "egalite"
+                      }
+                    }
                   }
                 }
               }

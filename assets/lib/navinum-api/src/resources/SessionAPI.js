@@ -115,7 +115,8 @@ export class SessionAPI extends BaseResource {
     /**
      * Démarre une session (le jeu), par le leader désigné par le jeton visiteur
      * @param {string} sessionId - Identifiant de la session
-     * @param {Object} data - { theme, cle? } — `cle` : jeu à trouvailles (secret à chercher)
+     * @param {Object} data - { theme, cle?, questions? } — `cle` : jeu à trouvailles (secret à chercher) ; `questions` :
+     *        jeu à questions (#149, liste dont chaque élément porte un champ secret)
      * @param {OptionsSession} [options]
      */
     async start(sessionId, data, options = {}) {
@@ -159,8 +160,9 @@ export class SessionAPI extends BaseResource {
 
     /**
      * Jeu à trouvailles (#100) : propose une réponse, comparée par le serveur au secret de la configuration.
+     * Jeu à questions (#149) : `{ question, reponse }` → `{ juste, deja, attendu, session }`.
      * @param {string} sessionId
-     * @param {Object} data - { reponse } (ex. `reponse: { x, y }`)
+     * @param {Object} data - { reponse } (ex. `reponse: { x, y }`), ou { question, reponse } (jeu à questions)
      * @param {OptionsSession} [options]
      * @returns {Promise<{juste: boolean, deja: boolean, index: (number|null), revele: (Object|null), session: Object}>}
      * @throws {NavinumAPIError} `PARTIE_TERMINEE` (409), `NON_AUTORISE` (403), `CONFLIT` (409)

@@ -62,6 +62,8 @@ const LAUNCH_TOKEN = NavinumAPI.getLaunchToken();
 
 // Valeurs par défaut du configSchema (pour fusionner les mises à jour Mercure)
 let manifestDefaults = {};
+// Identifiant de l'interactif (manifeste) : désigne la configuration (et les bonnes réponses) au serveur en mode autonome
+let interactifId = null;
 
 /**
  * Envoie un événement à Navinum (module gamification) : rend les gains (XP, médailles) ou null en mode
@@ -81,16 +83,18 @@ function normalizeConfig(raw) {
         return Math.min(max, Math.max(min, n));
     };
 
+    // Les bonnes réponses ne sont jamais envoyées au navigateur (#149, champ secret `correcte`) : le serveur vérifie.
+    // `rang` : position dans la configuration, utilisée pour désigner le thème et la question au serveur.
     const themes = (Array.isArray(raw.themes) ? raw.themes : [])
-        .filter(theme => theme && theme.id && Array.isArray(theme.questions))
-        .map(theme => ({
+        .map((theme, rang) => ({ theme, rang }))
+        .filter(({ theme }) => theme && theme.id && Array.isArray(theme.questions))
+        .map(({ theme, rang }) => ({
             id: String(theme.id),
+            rang,
             libelle: theme.libelle || String(theme.id),
-            questions: theme.questions.filter(q =>
-                q && q.question &&
-                Array.isArray(q.reponses) && q.reponses.length === 4 &&
-                Number.isInteger(q.correcte) && q.correcte >= 0 && q.correcte <= 3
-            )
+            questions: theme.questions
+                .map((q, rangQuestion) => ({ ...q, rang: rangQuestion }))
+                .filter(q => q && q.question && Array.isArray(q.reponses) && q.reponses.length === 4)
         }))
         .filter(theme => theme.questions.length > 0);
 
@@ -109,8 +113,9 @@ function normalizeConfig(raw) {
  * - sans jeton (mode autonome) : configuration de l'interactif réglée dans Navinum, à défaut celle du manifeste
  */
 async function loadQuizConfig() {
-    const { config, ctx, defaults, source } = await api.configuration.charger({ manifeste: MANIFEST_URL, jeton: LAUNCH_TOKEN });
+    const { config, ctx, defaults, source, manifest } = await api.configuration.charger({ manifeste: MANIFEST_URL, jeton: LAUNCH_TOKEN });
     manifestDefaults = defaults;
+    interactifId = manifest?.id || ctx?.interactif?.id || null;
     console.info('[Quiz] Configuration :', source);
     return { config: normalizeConfig(config), ctx };
 }
@@ -133,6 +138,7 @@ function QuizApp() {
     const partieRef = useRef(null);
     if (!partieRef.current) {
         partieRef.current = api.multijoueur.partie({
+            interactif: () => interactifId || undefined,
             objectif: themeId => {
                 const c = configRef.current;
                 const theme = c && c.themes.find(t => t.id === themeId);
@@ -157,6 +163,8 @@ function QuizApp() {
     const [questions, setQuestions] = useState([]);
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
     const [selectedAnswer, setSelectedAnswer] = useState(null);
+    // Bonne réponse de la question en cours, donnée par le serveur une fois la question répondue (#149)
+    const [bonneReponse, setBonneReponse] = useState(null);
     const [showResult, setShowResult] = useState(false);
     const [notification, setNotification] = useState(null);
     // Erreur affichée (décrite par NavinumAPI.erreurs) et action « Réessayer » associée
@@ -359,11 +367,11 @@ function QuizApp() {
         }
 
         // Les nbQuestions premières questions, dans l'ordre : identiques pour tous les joueurs
-        const questions = theme.questions.slice(0, config.nbQuestions).map((q, index) => ({
-            id: index,
+        // `id` : rang de la question dans la configuration (vérifiée par le serveur, #149)
+        const questions = theme.questions.slice(0, config.nbQuestions).map(q => ({
+            id: q.rang,
             question: q.question,
-            answers: q.reponses,
-            correctIndex: q.correcte
+            answers: q.reponses
         }));
 
         setQuestions(questions);
@@ -419,19 +427,29 @@ function QuizApp() {
         showNotification('Démarrage du quiz...');
 
         // Le leader démarre tout de suite ; les autres joueurs suivent. Refus : retour au lobby + message
-        partie.demarrer(selectedTheme).catch(err => afficherErreur(err));
+        const theme = config && config.themes.find(t => t.id === selectedTheme);
+        // Jeu à questions : le serveur vérifie les réponses de la liste désignée et tient le score
+        partie.demarrer(selectedTheme, theme ? { questions: `/themes/${theme.rang}/questions` } : {}).catch(err => afficherErreur(err));
     };
 
-    // answerIndex = null : temps écoulé
-    const selectAnswer = (answerIndex) => {
+    // answerIndex = null : temps écoulé. Le serveur dit si c'est juste et donne la bonne réponse (#149).
+    const selectAnswer = async (answerIndex) => {
         if (showResult) return;
 
         const question = questions[currentQuestionIndex];
         if (!question) return; // questions pas encore chargées
-        const isCorrect = answerIndex !== null && answerIndex === question.correctIndex;
 
         setSelectedAnswer(answerIndex);
         setShowResult(true);
+        setBonneReponse(null);
+        let isCorrect = false;
+        try {
+            const verdict = await partie.repondre(question.id, answerIndex);
+            isCorrect = verdict.juste;
+            setBonneReponse(Number.isInteger(verdict.attendu) ? verdict.attendu : null);
+        } catch (err) {
+            if (!erreurs.est(err, 'PARTIE_TERMINEE')) afficherErreur(err);
+        }
 
         track('quiz.answered', {
             theme: selectedTheme,
@@ -441,11 +459,8 @@ function QuizApp() {
             tempsReponse: config && config.tempsParQuestion > 0 ? config.tempsParQuestion - timeLeft : null
         });
 
-        if (isCorrect) {
-            // +1 (envoyé au serveur) ; atteindre l'objectif fait gagner la partie
-            partie.marquerPoint();
-            if (partie.etat().etape === 'terminee') return;
-        }
+        // Bonne réponse : +1 compté par le serveur ; atteindre l'objectif fait gagner la partie
+        if (partie.etat().etape === 'terminee') return;
 
         // Passer à la question suivante après 2 secondes
         gameRef.current.nextTimeout = setTimeout(() => {
@@ -787,7 +802,7 @@ function QuizApp() {
                             let className = 'answer-button';
 
                             if (showResult) {
-                                if (index === question.correctIndex) {
+                                if (index === bonneReponse) {
                                     className += ' correct';
                                 } else if (index === selectedAnswer) {
                                     className += ' incorrect';

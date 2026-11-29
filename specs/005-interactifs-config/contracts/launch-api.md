@@ -121,6 +121,12 @@ jour à chaud). Le serveur seul les compare.
 - `POST /api/session/{id}/indice` → `{ indice: { x, y, r, index }, session }` (zone élargie, comparateur
   `zone` seulement, sinon 409 `CONFLIT`) ; `indices` +1.
 - `POST /api/session/{id}/fin` : à l'échéance, termine la partie (sans effet avant) ; appelé par la librairie.
+- Jeu à questions (#149, quiz) : `POST /api/session/{id}/start` `{ theme, questions }` : `questions` = pointeur vers une
+  liste (non secrète) dont chaque élément a un champ secret à comparateur connu (quiz : `correcte`, `egalite`), sinon 400
+  `VALIDATION`. La partie reçoit `questions = { cle, champ, limite }` (`limite` : `nbQuestions` de la configuration, au
+  plus la taille de la liste) et chaque joueur `repondues`. `POST /api/session/{id}/verifier` `{ question, reponse }` →
+  `{ juste, deja, attendu, session }` : une réponse par question et par joueur, juste → `score` +1 ; question hors
+  `limite` : 400 `VALIDATION`. `POST /score` refusé (409 `SCORE_REFUSE`) : le serveur tient le score.
 - Course : meilleur score gagnant (égalité : aucun) ; coopératif : `resultat` `gagne` ou `perdu`. Après la fin ou
   l'échéance : 409 `PARTIE_TERMINEE`. Joueur hors du groupe : 403 `NON_AUTORISE`.
 - Gamification : avec `scoreSession`, `score`, `total`, `trouveesEquipe`, `erreurs`, `indices`, `mode`, `victoire`,

@@ -7,6 +7,21 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.28.0] - 2026-11-29
+
+Le quiz vérifie ses réponses côté serveur (#149, suite de #98).
+
+### Added
+- Jeu « à questions » : `partie.demarrer(theme, { questions: '/themes/0/questions' })` et
+  `partie.repondre(question, reponse)` → `{ juste, deja, attendu }`. Le serveur compare la réponse au champ secret de la
+  question et tient le score ; `attendu` (la bonne réponse) n'est donné qu'une fois la question répondue.
+- `api.multijoueur.partie({ interactif })` accepte une fonction (relue à l'entrée dans le groupe).
+
+### Changed
+- `api.sessions.start()` accepte `questions` ; `api.sessions.verifier()` accepte `{ question, reponse }`.
+
+---
+
 ## [0.27.0] - 2026-11-29
 
 Parties distinguées par interactif (#146).

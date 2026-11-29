@@ -1379,3 +1379,36 @@ test('erreurs : PARTIE_TERMINEE est au catalogue', () => {
     assert.equal(info.code, 'PARTIE_TERMINEE');
     assert.equal(info.reessayable, false);
 });
+
+// --- Jeu à questions (#149) --------------------------------------------------------------------
+
+test('multijoueur, jeu à questions : le serveur vérifie la réponse et tient le score ; l’objectif fait gagner', async () => {
+    const { etat, routes } = serveurPartie('Quiz');
+    const bonnes = [2, 0];
+    const recus = [];
+    routes['POST /api/session/Quiz/verifier'] = (call) => {
+        recus.push(call.body);
+        const moi = etat.session.players.find((j) => j.name === qui(call));
+        const juste = call.body.reponse === bonnes[call.body.question];
+        if (juste) moi.score += 1;
+        return { status: 200, body: { juste, deja: false, attendu: bonnes[call.body.question], session: etat.session } };
+    };
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie({ objectif: 2, interactif: () => 'i-quiz' });
+    await partie.rejoindre('Quiz', 'Léa');
+    assert.equal(fetch.calls.find((c) => c.path === '/api/session/create').body.interactif, 'i-quiz', 'interactif donné par une fonction');
+    await partie.demarrer('histoire', { questions: '/themes/0/questions' });
+    assert.equal(fetch.calls.find((c) => c.path.endsWith('/start')).body.questions, '/themes/0/questions');
+
+    assert.deepEqual(await partie.repondre(0, 1), { juste: false, deja: false, attendu: 2 });
+    assert.equal(partie.etat().score, 0);
+    assert.deepEqual(await partie.repondre(0, 2), { juste: true, deja: false, attendu: 2 });
+    assert.equal(partie.etat().score, 1, 'score repris du serveur');
+    await partie.repondre(1, null);
+    assert.deepEqual(recus[2], { question: 1, reponse: null }, 'temps écoulé : réponse nulle');
+    await partie.repondre(1, 0);
+    assert.equal(partie.etat().etape, 'terminee');
+    assert.equal(partie.etat().victoire, true);
+    await assert.rejects(() => partie.repondre(1, 0), (e) => NavinumAPI.erreurs.est(e, 'PARTIE_TERMINEE'));
+    assert.equal(fetch.calls.filter((c) => c.path.endsWith('/score')).length, 0, 'aucun score déclaré par le navigateur');
+});
