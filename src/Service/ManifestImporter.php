@@ -57,7 +57,10 @@ final class ManifestImporter
      * @param string|null $dossier    Dossier des fichiers de l'interactif (images des médailles) ; par défaut
      *                                `public/interactifs/<id>` d'un interactif hébergé
      *
-     * @return array{0: ?Interactif, 1: bool, 2: array{libelle: string, reglesAjoutees: list<string>, medaillesCreees: list<string>, imagesImportees: list<string>}}
+     * Médailles (#169) : le manifeste est la seule déclaration des médailles d'un interactif ; l'import crée celles qui
+     * n'existent pas encore et ne modifie jamais une médaille existante (l'admin fait foi ensuite).
+     *
+     * @return array{0: ?Interactif, 1: bool, 2: array{libelle: string, reglesAjoutees: list<string>, medaillesCreees: list<string>, medaillesExistantes: list<string>, imagesImportees: list<string>}}
      *         l'interactif (null en simulation d'une création), true s'il est (ou serait) créé, et le rapport
      *
      * @throws \InvalidArgumentException si le manifeste est invalide
@@ -115,10 +118,16 @@ final class ManifestImporter
             ? array_keys($regles)
             : array_values(array_diff(array_keys($regles), array_keys($existantes))));
         $medaillesCreees = [];
+        $medaillesExistantes = [];
         foreach (null !== $gamification ? ($gamification['medailles'] ?? []) : [] as $definition) {
             $nom = \is_array($definition) ? trim((string) ($definition['libelle'] ?? '')) : '';
-            if ('' !== $nom && !\in_array($nom, $medaillesCreees, true) && null === $this->em->getRepository(Medaille::class)->findOneBy(['libelle' => $nom])) {
+            if ('' === $nom || \in_array($nom, $medaillesCreees, true) || \in_array($nom, $medaillesExistantes, true)) {
+                continue;
+            }
+            if (null === $this->em->getRepository(Medaille::class)->findOneBy(['libelle' => $nom])) {
                 $medaillesCreees[] = $nom;
+            } else {
+                $medaillesExistantes[] = $nom; // déjà en base : laissée telle quelle
             }
         }
         // Images des médailles à créer : fichiers vérifiés avant tout enregistrement
@@ -130,7 +139,7 @@ final class ManifestImporter
                 $images[$nom] = ['chemin' => $this->fichierImage($definition['image'], $dossier, $nom), 'texteAlternatif' => $definition['texteAlternatif'] ?? null];
             }
         }
-        $rapport = ['libelle' => $libelle, 'reglesAjoutees' => $reglesAjoutees, 'medaillesCreees' => $medaillesCreees, 'imagesImportees' => array_keys($images)];
+        $rapport = ['libelle' => $libelle, 'reglesAjoutees' => $reglesAjoutees, 'medaillesCreees' => $medaillesCreees, 'medaillesExistantes' => $medaillesExistantes, 'imagesImportees' => array_keys($images)];
         if ($simulation) {
             return [$interactif, $created, $rapport];
         }

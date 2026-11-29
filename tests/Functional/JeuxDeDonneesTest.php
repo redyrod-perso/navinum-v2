@@ -184,6 +184,20 @@ class JeuxDeDonneesTest extends KernelTestCase
         $this->jeux->charger('demo-musee');
     }
 
+    /** #169 : une médaille déclarée par le manifeste de l'interactif n'est pas redéclarée par un jeu de données. */
+    public function testMedailleDInteractifRefusee(): void
+    {
+        $this->jeuTemporaire = static::getContainer()->getParameter('kernel.project_dir').'/data/jeux/tmp-'.bin2hex(random_bytes(3));
+        mkdir($this->jeuTemporaire);
+        file_put_contents($this->jeuTemporaire.'/jeu.yaml', "interactif:\n  quiz: { manifeste: public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json }\nmedaille:\n  m: { libelle: 'Sans faute', interactif: '@interactif:quiz' }\n");
+        try {
+            $this->jeux->charger(basename($this->jeuTemporaire));
+            $this->fail('médaille d\'interactif refusée attendue');
+        } catch (JeuInvalide $e) {
+            $this->assertStringContainsString('déjà déclarée dans le manifeste', $e->getMessage());
+        }
+    }
+
     public function testReferenceInconnueEtNomInvalide(): void
     {
         $this->jeuTemporaire = static::getContainer()->getParameter('kernel.project_dir').'/data/jeux/tmp-'.bin2hex(random_bytes(3));

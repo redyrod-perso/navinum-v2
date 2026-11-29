@@ -18,18 +18,6 @@ image:
     texteAlternatif: Médaille dorée ornée d'un œil et d'une loupe, entourée de lauriers
     auteur: Navinum (illustration générée par IA, FLUX.2 Klein)
     licence: Création Navinum
-  medaille-eclair:
-    fichier: images/medaille-eclair.jpg
-    titre: Médaille Éclair
-    texteAlternatif: Médaille argentée ornée d'un éclair corail traversant un sablier
-    auteur: Navinum (illustration générée par IA, FLUX.2 Klein)
-    licence: Création Navinum
-  medaille-equipe:
-    fichier: images/medaille-esprit-d-equipe.jpg
-    titre: Médaille Esprit d'équipe
-    texteAlternatif: Médaille en bronze où deux mains entourent une loupe turquoise
-    auteur: Navinum (illustration générée par IA, FLUX.2 Klein)
-    licence: Création Navinum
 
 typologie:
   joueur:
@@ -334,28 +322,5 @@ parcours:
           duree: 240
           scenes: *scenes
 
-medaille:
-  lynx:
-    libelle: Œil de lynx
-    description: Des différences trouvées sans un seul mauvais clic.
-    condition: Trouver au moins 3 différences sans aucun mauvais clic (seuil réglable).
-    unique: true
-    image: '@image:medaille-lynx'
-    exposition: '@exposition:curiosites'
-    interactif: '@interactif:differences'
-  eclair:
-    libelle: Éclair
-    description: Une victoire fulgurante au jeu des 7 différences.
-    condition: Gagner une partie en moins de 90 secondes (seuil réglable).
-    unique: true
-    image: '@image:medaille-eclair'
-    exposition: '@exposition:curiosites'
-    interactif: '@interactif:differences'
-  equipe:
-    libelle: Esprit d'équipe
-    description: Toutes les différences trouvées ensemble, à temps.
-    condition: Gagner une partie en mode coopératif avec au moins un autre joueur.
-    unique: true
-    image: '@image:medaille-equipe'
-    exposition: '@exposition:curiosites'
-    interactif: '@interactif:differences'
+# Médailles du jeu (Œil de lynx, Éclair, Esprit d'équipe) : déclarées dans le manifeste de l'interactif (#169),
+# créées à son import ; l'admin fait foi ensuite.

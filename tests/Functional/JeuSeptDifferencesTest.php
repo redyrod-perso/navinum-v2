@@ -92,6 +92,26 @@ class JeuSeptDifferencesTest extends WebTestCase
         }
     }
 
+    /** #169 : les médailles viennent du manifeste (créées à l'import, rattachées au jeu) et partent avec le jeu. */
+    public function testMedaillesDuManifesteCreeesPuisRetirees(): void
+    {
+        static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $medias = $em->getRepository(\App\Entity\Media::class)->count([]);
+        $this->chargerJeu('sept-differences');
+        try {
+            $medaille = $em->getRepository(Medaille::class)->findOneBy(['libelle' => 'Éclair']);
+            $this->assertNotNull($medaille);
+            $this->assertSame(self::ID, $medaille->getInteractif()?->getId()->toRfc4122(), 'rattachée à l\'interactif');
+            $this->assertSame('Une victoire fulgurante au jeu des 7 différences.', $medaille->getDescription(), 'texte du manifeste');
+        } finally {
+            $this->retirerJeu('sept-differences');
+        }
+        $em->clear();
+        $this->assertNull($em->getRepository(Medaille::class)->findOneBy(['libelle' => 'Éclair']), 'retirée avec le jeu');
+        $this->assertSame($medias, $em->getRepository(\App\Entity\Media::class)->count([]), 'images retirées aussi');
+    }
+
     public function testImportRefuseUnSecretAvecValeurParDefaut(): void
     {
         static::createClient();

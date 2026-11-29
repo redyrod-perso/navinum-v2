@@ -56,6 +56,22 @@ class ManifestImportTest extends KernelTestCase
         $this->assertSame(['jeu.fini'], $interactif->getGamification()['scoreSession']);
     }
 
+    /** #169 : l'admin fait foi ; un nouvel import ne réécrit jamais une médaille existante, il la signale. */
+    public function testMedailleModifieeDansLAdminJamaisReecrite(): void
+    {
+        $this->importer->import($this->manifeste());
+        $medaille = $this->em->getRepository(Medaille::class)->findOneBy(['libelle' => 'Rapide '.$this->s]);
+        $medaille->setDescription('Texte revu dans l\'admin');
+        $this->em->flush();
+
+        [, , $rapport] = $this->importer->import($this->manifeste());
+        $this->assertSame([], $rapport['medaillesCreees']);
+        $this->assertSame(['Rapide '.$this->s, 'Explorateur '.$this->s], $rapport['medaillesExistantes']);
+        $this->em->clear();
+        $this->assertSame('Texte revu dans l\'admin', $this->em->getRepository(Medaille::class)->findOneBy(['libelle' => 'Rapide '.$this->s])->getDescription());
+        $this->assertSame(1, $this->em->getRepository(Medaille::class)->count(['libelle' => 'Rapide '.$this->s]), 'aucun doublon');
+    }
+
     public function testReglesDeLAdminConserveesNouvellesReglesAjoutees(): void
     {
         $reglesAdmin = ['xp' => [['evenement' => 'jeu.fini', 'points' => '5']], 'medailles' => []];
@@ -105,7 +121,7 @@ class ManifestImportTest extends KernelTestCase
     {
         $dossier = sys_get_temp_dir().'/interactif-'.$this->s;
         @mkdir($dossier.'/medailles', 0777, true);
-        copy(static::getContainer()->getParameter('kernel.project_dir').'/data/jeux/sept-differences/images/medaille-eclair.jpg', $dossier.'/medailles/eclair.jpg');
+        copy(static::getContainer()->getParameter('kernel.project_dir').'/interactifs/sept-differences/public/medailles/eclair.jpg', $dossier.'/medailles/eclair.jpg');
         file_put_contents($dossier.'/medailles/pas-une-image.jpg', 'texte');
 
         return $dossier;

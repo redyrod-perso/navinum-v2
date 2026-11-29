@@ -74,6 +74,9 @@ final class InteractifAdminController extends AbstractCrudController
                     if ([] !== $rapport['medaillesCreees']) {
                         $this->addFlash('info', 'Médailles créées : '.implode(', ', $rapport['medaillesCreees']).'.');
                     }
+                    if ([] !== $rapport['medaillesExistantes']) {
+                        $this->addFlash('info', 'Médailles déjà présentes, laissées telles quelles : '.implode(', ', $rapport['medaillesExistantes']).'.');
+                    }
                     if ([] !== $rapport['imagesImportees']) {
                         $this->addFlash('info', 'Images de médailles importées dans la médiathèque : '.implode(', ', $rapport['imagesImportees']).'.');
                     }

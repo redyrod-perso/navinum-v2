@@ -15,7 +15,7 @@ Dans les tests PHPUnit (trait `DatabaseTestTrait`) : `$this->chargerJeu('test-mi
 | Jeu | Contenu | Environnements |
 |---|---|---|
 | `demo-musee` | Musée fictif : « Impressionnistes » et « Le monde marin », 4 parcours avec le quiz, 4 médailles, œuvres du domaine public | dev, prod |
-| `sept-differences` | Jeu des 7 différences (#100) : interactif, deux scènes en deux niveaux (facile, difficile #166) et leurs différences secrètes, exposition, parcours course et coopératif, 3 médailles illustrées | dev, prod, test |
+| `sept-differences` | Jeu des 7 différences (#100) : interactif, deux scènes en deux niveaux (facile, difficile #166) et leurs différences secrètes, exposition, parcours course et coopératif ; ses 3 médailles illustrées viennent de son manifeste (#169) | dev, prod, test |
 | `test-minimal` | Une exposition, un parcours avec le quiz, deux médailles, une image | test, dev |
 
 ## Garanties
@@ -25,6 +25,9 @@ Dans les tests PHPUnit (trait `DatabaseTestTrait`) : `$this->chargerJeu('test-mi
 - **Partage** : un interactif (désigné par son manifeste) ou une typologie qui existe déjà est utilisé tel quel, et
   n'est jamais retiré. S'il n'existe pas, le jeu le crée (et le retirera).
 - **Conflits refusés** : une médaille ou un organisateur du même nom qui n'appartient pas au jeu bloque le chargement.
+- **Médailles d'un jeu** (#169) : celles que déclare le manifeste d'un interactif sont créées par l'import du manifeste
+  (suivies par le jeu qui crée l'interactif, et retirées avec lui) ; un jeu de données ne les redéclare pas (chargement
+  refusé). Il peut en revanche ajouter des médailles propres au musée (ex. « Fidèle »).
 - **Transaction** : en cas d'erreur, rien n'est écrit (images comprises).
 - **Environnements** : `environnements: [dev, prod]` limite où le jeu peut être chargé (liste vide : partout).
 

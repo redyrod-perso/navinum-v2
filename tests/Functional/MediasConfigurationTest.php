@@ -41,7 +41,7 @@ final class MediasConfigurationTest extends WebTestCase
         $this->client = static::createClient();
         $this->client->disableReboot();
         $fichier = tempnam(sys_get_temp_dir(), 'media').'.jpg';
-        copy(static::getContainer()->getParameter('kernel.project_dir').'/data/jeux/sept-differences/images/medaille-eclair.jpg', $fichier);
+        copy(static::getContainer()->getParameter('kernel.project_dir').'/interactifs/sept-differences/public/medailles/eclair.jpg', $fichier);
         $this->media = static::getContainer()->get(Mediatheque::class)->enregistrer(new UploadedFile($fichier, 'eclair.jpg', null, null, true), ['titre' => 'Affiche '.bin2hex(random_bytes(3))]);
         $this->id = Uuid::v7()->toRfc4122();
         static::getContainer()->get(ManifestImporter::class)->import((string) json_encode(['id' => $this->id, 'libelle' => 'Illustré '.$this->id, 'configSchema' => self::SCHEMA]));

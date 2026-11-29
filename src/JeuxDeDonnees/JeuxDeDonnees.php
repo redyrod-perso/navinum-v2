@@ -50,6 +50,8 @@ final class JeuxDeDonnees
 
     /** @var array<string, object> entités des éléments du jeu en cours, par `type:cle` */
     private array $entites = [];
+    /** @var array<string, mixed> définition (YAML) du jeu en cours */
+    private array $definition = [];
     /** @var array{crees: list<string>, misAJour: list<string>, partages: list<string>} */
     private array $rapport;
     private string $dossierJeu;
@@ -103,6 +105,7 @@ final class JeuxDeDonnees
         }
 
         $this->entites = [];
+        $this->definition = $def;
         $this->rapport = ['crees' => [], 'misAJour' => [], 'partages' => []];
         $fichiersCrees = [];
 
@@ -222,10 +225,29 @@ final class JeuxDeDonnees
 
                 return $partage;
             }
-            [$interactif] = $this->manifestes->import((string) json_encode($manifeste));
+            [$interactif, , $importe] = $this->manifestes->import((string) json_encode($manifeste));
             $this->configurer($interactif, $v, $id);
+            $this->suivre($jeu, $id, $interactif, true);
+            // Médailles créées par l'import du manifeste (#169), et leurs images : elles appartiennent au jeu, qui les
+            // retire avec l'interactif (retrait dans l'ordre inverse : médailles, puis images)
+            foreach ($importe['medaillesCreees'] as $nom) {
+                $medaille = $this->em->getRepository(Medaille::class)->findOneBy(['libelle' => $nom]);
+                if (null === $medaille) {
+                    continue;
+                }
+                $suffixe = $cle.'-'.substr(md5($nom), 0, 8);
+                $this->suivreSansRapport($jeu, 'medaille:manifeste-'.$suffixe, $medaille);
+                $image = $medaille->getImage();
+                if (null !== $image && str_starts_with($image, Media::DOSSIER_PUBLIC)) {
+                    $media = $this->em->getRepository(Media::class)->findOneBy(['fichier' => substr($image, \strlen(Media::DOSSIER_PUBLIC))]);
+                    if (null !== $media) {
+                        $this->suivreSansRapport($jeu, 'image:manifeste-'.$suffixe, $media);
+                    }
+                }
+            }
+            $this->em->flush();
 
-            return $this->suivre($jeu, $id, $interactif, true);
+            return $interactif;
         }
         if (null === $existante && 'typologie' === $type) {
             $partage = $this->em->getRepository(Typologie::class)->findOneBy(['libelle' => $this->texte($v, 'libelle', $id)]);
@@ -234,6 +256,11 @@ final class JeuxDeDonnees
 
                 return $partage;
             }
+        }
+        // Médailles (#169) : une médaille déjà déclarée par le manifeste de l'interactif vient de l'import du manifeste
+        // (une seule source, gérée ensuite dans l'admin) ; le jeu de données ne la redéclare pas
+        if ('medaille' === $type && \in_array($this->texte($v, 'libelle', $id), $this->medaillesDuManifeste($v['interactif'] ?? null), true)) {
+            throw new JeuInvalide(\sprintf('%s : « %s » est déjà déclarée dans le manifeste de l\'interactif (« gamification.medailles ») ; une seule source : retirez-la du jeu de données.', $id, $v['libelle']));
         }
         if (null === $existante && \in_array($type, ['medaille', 'organisateur'], true)) {
             $classe = self::CLASSES[$type];
@@ -266,6 +293,12 @@ final class JeuxDeDonnees
         $this->rapport['misAJour'][] = $id;
 
         return $entite;
+    }
+
+    /** Suivi d'une entité créée indirectement (par l'import d'un manifeste), retirée avec le jeu. */
+    private function suivreSansRapport(string $jeu, string $id, object $entite): void
+    {
+        $this->em->persist(new JeuDonneesElement($jeu, $id, $entite::class, $entite->getId()));
     }
 
     private function suivre(string $jeu, string $id, object $entite, bool $flush): object
@@ -433,6 +466,25 @@ final class JeuxDeDonnees
         }
 
         return null === $valeur || '' === $valeur ? null : (string) $valeur;
+    }
+
+    /**
+     * Libellés des médailles déclarées par le manifeste de l'interactif `@interactif:<clé>` de ce jeu.
+     *
+     * @return list<string>
+     */
+    private function medaillesDuManifeste(mixed $reference): array
+    {
+        if (!\is_string($reference) || !str_starts_with($reference, '@interactif:')) {
+            return [];
+        }
+        $definition = $this->definition['interactif'][substr($reference, \strlen('@interactif:'))] ?? null;
+        if (!\is_array($definition) || !isset($definition['manifeste'])) {
+            return [];
+        }
+        $medailles = $this->manifeste($definition)['gamification']['medailles'] ?? [];
+
+        return array_values(array_filter(array_map(fn ($m) => \is_array($m) ? trim((string) ($m['libelle'] ?? '')) : '', \is_array($medailles) ? $medailles : [])));
     }
 
     /** @param array<string, mixed> $v */

@@ -28,6 +28,12 @@
   relatif au dossier de l'interactif (`public/interactifs/<id>/`, ou dossier du manifeste pour la commande), importé
   dans la médiathèque avec les contrôles d'un envoi admin (titre « Médaille <libellé> ») ; seulement pour une médaille
   créée (jamais d'écrasement) ; image introuvable, hors du dossier ou refusée → import refusé, rien d'enregistré.
+- **Une seule source pour les médailles d'un jeu** (#169) : le créateur d'un interactif (ou un agent) les décrit dans
+  son manifeste (`gamification.medailles` : libellé, description, condition, unique, image) ; l'import les crée en base,
+  rattachées à l'interactif, puis **l'admin fait foi** : un nouvel import ne réécrit jamais une médaille existante et la
+  signale (« déjà présentes », commande et admin). Un jeu de données ne redéclare pas une médaille du manifeste
+  (chargement refusé) ; il peut ajouter des médailles propres à un musée. Seuils réglables par la configuration
+  (`medailles.*`).
 - **Médaille demandée par l'interactif** (#8) : `POST /api/launch/{jeton}/medailles` `{medaille}` (JS :
   `ctx.demanderMedaille()`), visiteur rattaché requis, médaille listée dans `attribuables` des règles (anti-triche ;
   aucune par défaut), idempotent (unique : une fois par visiteur ; sinon une fois par partie), tracé dans le
