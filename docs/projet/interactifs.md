@@ -146,9 +146,13 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   dans un cercle + `tolerance`), `App\Partie\Epreuve` applique les règles, **communes à tous les jeux** et réglées par
   `x-navinum.epreuve` (partage, essais, nombre, mode, durée ; voir le contrat de lancement). Routes : `start` avec
   `epreuve` (pointeur JSON), `verifier` (avec `element` pour viser un élément), `indice`, `fin`.
-- **Socle générique** : le moteur (`src/Partie`, `SessionController`, `SessionScoreVerifier`, module `multijoueur`) ne
-  contient aucun nom ni comportement propre à un jeu (vérifié par `tests/Unit/Partie/SocleGeneriqueTest.php`) ; un
-  besoin d'un jeu devient une option générique de la déclaration. Les tests, eux, ont un scénario par jeu.
+- **Socle générique** : le moteur (`src/Partie`, `SessionController`, gamification, portail, `ConfigSchema`, module
+  `multijoueur`) ne contient aucun nom ni comportement propre à un jeu (vérifié par
+  `tests/Unit/Partie/SocleGeneriqueTest.php`) ; un besoin d'un jeu devient une option générique de la déclaration. Les
+  tests, eux, ont un scénario par jeu.
+- **Titre d'une étape** (portail, QR codes) : `titre` de la configuration du placement ; sinon une liste du
+  `configSchema` peut déclarer `"x-navinum": { "titre": "<champ>" }` : si la configuration n'en contient qu'un élément,
+  l'étape s'appelle « <premier mot de l'interactif> : <champ> » (le quiz le déclare sur `themes`, champ `libelle`).
 
 ### 7 différences (#100)
 

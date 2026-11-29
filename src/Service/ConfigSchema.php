@@ -13,8 +13,8 @@ namespace App\Service;
  * Sous-ensemble supporté (draft-07) : type, properties, required, items, enum,
  * minimum, maximum, minLength, maxLength, minItems, maxItems, default.
  *
- * **Champs secrets (#98)** : un nœud marqué `"x-navinum": { "secret": true }` (ex. positions des différences, bonnes
- * réponses) n'est jamais envoyé au navigateur (`sansSecrets()`) ; l'interactif demande au serveur si une réponse est
+ * **Champs secrets (#98)** : un nœud marqué `"x-navinum": { "secret": true }` (ex. positions à trouver, solutions
+ * attendues) n'est jamais envoyé au navigateur (`sansSecrets()`) ; l'interactif demande au serveur si une réponse est
  * juste (`App\Partie\Verification`). Un secret ne peut pas avoir de `default` non vide (le manifeste est public).
  */
 final class ConfigSchema
@@ -91,7 +91,7 @@ final class ConfigSchema
     }
 
     /**
-     * Le secret désigné par un pointeur JSON (`/scenes/0/differences`) : son schéma et sa valeur. Null si le chemin
+     * Le secret désigné par un pointeur JSON (`/scenes/0/zones`) : son schéma et sa valeur. Null si le chemin
      * n'existe pas ou ne mène pas à un nœud secret (on ne vérifie jamais autre chose qu'un secret déclaré).
      *
      * @return array{schema: array, valeur: mixed}|null
@@ -200,7 +200,7 @@ final class ConfigSchema
     /**
      * Valide une donnée contre le schéma.
      *
-     * @return list<string> messages d'erreur (vide si valide), préfixés par le chemin (ex. "themes[0].libelle")
+     * @return list<string> messages d'erreur (vide si valide), préfixés par le chemin (ex. "niveaux[0].libelle")
      */
     public static function validate(array $schema, mixed $data, string $path = ''): array
     {

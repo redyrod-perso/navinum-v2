@@ -18,11 +18,11 @@ use Symfony\Component\Uid\Uuid;
  * Format attendu :
  * {
  *   "id": "01a1ff1a-…",                // UUID de l'interactif, le même dans tous les environnements (#116)
- *   "libelle": "Quiz", "version": "1.0.0", "editeur": "…", "description": "…",
+ *   "libelle": "Chasse aux indices", "version": "1.0.0", "editeur": "…", "description": "…",
  *   "source_type": "html5",
  *   "pointEntree": "index.html",       // interactif hébergé : public/interactifs/<id>/<pointEntree>
  *   "url": "https://jeu.exemple.org/", // OU interactif externe : adresse de lancement
- *   "events": [{"type": "quiz.completed", "description": "…"}],
+ *   "events": [{"type": "jeu.termine", "description": "…"}],
  *   "configSchema": { JSON Schema avec valeurs default },
  *   "gamification": {
  *     "regles": { "xp": […], "medailles": […] },            // règles par défaut (voir RulesSchema)

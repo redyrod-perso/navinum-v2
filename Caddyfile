@@ -44,7 +44,7 @@
 	handle {
 		respond /interactifs/* 404
 
-		# Hub Mercure intégré à FrankenPHP (temps réel : quiz multijoueur, événements des interactifs)
+		# Hub Mercure intégré à FrankenPHP (temps réel : parties multijoueurs, événements des interactifs)
 		mercure {
 			publisher_jwt {env.MERCURE_JWT_SECRET}
 			subscriber_jwt {env.MERCURE_JWT_SECRET}
