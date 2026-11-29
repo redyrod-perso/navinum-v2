@@ -130,6 +130,11 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   `Last-Event-ID` renvoyé à la reconnexion (1 s puis doublé jusqu'à 30 s), état relu à chaque connexion.
 - **Présence** : API d'abonnements de Mercure (`subscriptions` dans le Caddyfile) ; le jeton porte `{ joueur }`.
   `api.tempsReel.suivre(abonnement, { presence: true, onPresence })`.
+- **Protocole Mercure 0.x** (`protocol_version: '0.x'` dans `config/packages/mercure.yaml`, mercure-bundle ≥ 0.6
+  prenant 1.0 par défaut) : jetons au format historique (claim `mercure.subscribe` + `mercure.payload`), créés par
+  `TokenFactoryInterface::create([new Grant([Grant::ACTION_SUBSCRIBE], $topics)], $claims)`. Passer au protocole 1.0
+  (RFC 9068 : claims `iss`, `sub`, `client_id`, `authorization_details`) demande d'adapter aussi le hub, la librairie et
+  les tests de présence.
 - **Horloge commune** : `GET /api/horloge` ; échéances absolues (`session.debut` en ms) ; `api.horloge`.
 - Une indisponibilité du hub ne fait jamais échouer une requête (testé).
 - Pour un nouveau jeu multijoueur (ex. 7 différences, #100) : publier ses événements par `TempsReel::publier()` sur le

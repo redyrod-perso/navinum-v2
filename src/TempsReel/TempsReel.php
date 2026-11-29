@@ -6,6 +6,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Mercure\HubInterface;
+use Symfony\Component\Mercure\Jwt\Grant;
 use Symfony\Component\Mercure\Jwt\TokenFactoryInterface;
 use Symfony\Component\Mercure\Update;
 use Symfony\Component\Uid\Uuid;
@@ -101,7 +102,8 @@ final class TempsReel
 
         return [
             'hub' => $this->hubPublic(),
-            'jeton' => $this->defaultTokenFactory->create($autorises, [], $claims),
+            // Droit d'abonnement seulement, jamais de publication (protocole 0.x : claim `mercure.subscribe`)
+            'jeton' => $this->defaultTokenFactory->create([new Grant([Grant::ACTION_SUBSCRIBE], $autorises)], $claims),
             'expire' => $expire->format(\DATE_ATOM),
         ];
     }

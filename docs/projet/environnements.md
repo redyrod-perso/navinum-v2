@@ -40,6 +40,8 @@
   `public/build/navinum-api.js` correspond au build (sinon : `npm run build` puis copier `dist/navinum-api.min.js`),
   syntaxe JSX du quiz, manifestes JSON valides, **aucun appel direct dans les interactifs** (`bin/check-interactifs.sh`).
 - Un clone neuf doit suffire : toute variable d'environnement utilisée doit avoir une valeur par défaut dans `.env`.
+- Composer est réglé sur la plateforme **PHP 8.4.28** (`config.platform` de `composer.json`, la version de l'image) :
+  aucune dépendance exigeant PHP 8.5 n'est installée ni proposée par Dependabot tant que l'image reste en 8.4.
 
 ### Suivi
 
