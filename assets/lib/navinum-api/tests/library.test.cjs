@@ -1497,3 +1497,22 @@ test('bandeau : les parties sont suivies automatiquement (score, arrivées, poin
     assert.equal(vue.dernier().score, null, 'hors partie : pas de score');
     api.bandeau.masquer();
 });
+
+test('bandeau : épreuve partagée, les éléments trouvés par les autres sont annoncés', async () => {
+    const { etat, routes } = serveurPartie('Epreuve');
+    const api = connecter(makeApi(routes), 'Léa');
+    const { vue, fabrique } = vueSimulee();
+    api.bandeau = new NavinumAPI.Bandeau(api, { vue: fabrique });
+    const partie = api.multijoueur.partie();
+    api.bandeau.afficher({ document: null });
+    const textes = () => [vue.dernier().notification, ...api.bandeau.file].filter(Boolean).map(n => n.texte);
+    await partie.rejoindre('Epreuve', 'Léa');
+    const epreuve = (resolus) => ({ cle: '/zones', total: 3, mode: 'course', partage: true, essais: null, echeance: null, resolus, fin: null, resultat: null, gagnant: null });
+    const joueurs = [{ name: 'Léa', score: 0, isLeader: true }, { name: 'Tom', score: 1 }];
+    partie.recevoir({ ...etat.session, status: 'playing', players: joueurs, epreuve: epreuve({}) });
+    partie.recevoir({ ...etat.session, status: 'playing', players: joueurs, epreuve: epreuve({ 0: { joueur: 'Tom', a: 1, revele: { libelle: 'Globe' } }, 1: { joueur: 'Léa', a: 2, revele: {} } }) });
+    assert.ok(textes().includes('Tom a trouvé : Globe'));
+    assert.ok(!textes().some(t => t.startsWith('Léa')), 'pas d’annonce pour soi-même');
+    await partie.quitter();
+    api.bandeau.masquer();
+});

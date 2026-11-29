@@ -20,7 +20,7 @@ final class SocleGeneriqueTest extends TestCase
         'assets/lib/navinum-api/src/resources/SessionAPI.js',
     ];
 
-    private const NOMS_DE_JEUX = '/\b(quiz\w*|questions?|trouvailles?|diff[ée]rences?|theme)\b/i';
+    private const NOMS_DE_JEUX = '/\b(quiz\w*|questions?|trouvailles?|diff[ée]rences?|themes)\b/i'; // « theme » seul : le thème visuel (api.theme), permis
 
     public function testAucunNomDeJeuDansLeMoteurDesParties(): void
     {
