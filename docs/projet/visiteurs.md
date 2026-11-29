@@ -41,6 +41,9 @@
   identifiants factices dans `.env.test`. Côté JS : mode `oauth`, `api.auth.retourConnexion()`, `fournisseursOAuth()`.
 - **Authentificateur du pare-feu `api`** : `VisiteurAuthenticator`, jeton Bearer `nvv2` valide → `VisiteurUser`
   (ROLE_VISITEUR) ; tolérant (jeton invalide : requête sans authentification) ; point d'entrée 401 `NON_IDENTIFIE`.
+- **Joueurs des parties multijoueur (#58)** : chaque appel `/api/session/…` porte le jeton visiteur (Bearer) ; le
+  joueur d'une partie est ce visiteur (`players[].visiteur`, jamais renvoyé ni publié), le nom n'est qu'un libellé
+  unique dans le groupe (`NOM_DEJA_PRIS`). Détail : `docs/projet/interactifs.md`.
 - **Remise du joueur à l'interactif (#118)** : servi sur son sous-domaine, l'interactif ne voit pas le stockage du
   site. `POST /api/launch/{jeton}/joueur` lui remet le joueur rattaché au lancement (nouvel appareil + jeton), une
   seule fois, dans les 15 min (`LaunchToken::remiseJoueurAvant`, ouvert par `createToken` et `identify`), jamais en

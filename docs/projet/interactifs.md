@@ -22,7 +22,7 @@
 ```javascript
 // ✅ BON - Utiliser la librairie
 const api = new NavinumAPI({ debug: true });
-const session = await api.sessions.create({ playerName: 'Alice' });
+const partie = api.multijoueur.partie(); await partie.rejoindre('Classe 4B', 'Alice');
 
 // ❌ MAUVAIS - Appel fetch direct
 const res = await fetch('/api/session/create', { ... });
@@ -44,7 +44,10 @@ const res = await fetch('/api/session/create', { ... });
 - Scores en temps réel
 - Gestion des déconnexions
 
-**Routes API utilisées:**
+**Routes API utilisées** (toutes avec le **jeton visiteur** du joueur, `Authorization: Bearer`, #58 : le joueur est
+ce visiteur, `playerName` n'est que son libellé, unique dans le groupe → 409 `NOM_DEJA_PRIS` ; sans jeton 401
+`NON_IDENTIFIE` ; l'état n'est lu que par les joueurs, 403 `NON_AUTORISE`, et ne contient jamais l'identifiant des
+visiteurs ; `SessionScoreVerifier` reprend le score du visiteur crédité par l'événement, pas du nom annoncé) :
 - `POST /api/session/create` - Créer session
 - `POST /api/session/{id}/join` - Rejoindre
 - `POST /api/session/{id}/start` - Démarrer

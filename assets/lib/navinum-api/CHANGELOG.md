@@ -7,6 +7,24 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.26.0] - 2026-11-29
+
+Joueurs des parties multijoueur identifiés par leur jeton visiteur (#58).
+
+### Changed
+- `api.multijoueur.partie()` : le joueur est le visiteur connecté (`api.auth`) ; son jeton visiteur est joint à chaque
+  appel de session (relu à chaque appel, donc toujours le jeton prolongé). Le nom n'est plus qu'un libellé.
+  `rejoindre()` sans visiteur connecté lève `NON_IDENTIFIE`.
+- `api.sessions.*` : dernier argument `{ visiteurToken }` (chaîne, ou fonction relue au moment de l'appel pour
+  `quitterEnPartant`), joint en `Authorization: Bearer`. `playerName` n'est plus envoyé pour `start`, `updateScore`,
+  `verifier`, `indice`, `abonnement` (le serveur l'ignore) ; il reste le libellé du joueur pour `create` et `join`.
+- Le serveur réserve l'état d'une partie (`get`, `fin`, `abonnement`) à ses joueurs.
+
+### Added
+- Code d'erreur `NOM_DEJA_PRIS` : un autre joueur du groupe porte déjà ce nom.
+
+---
+
 ## [0.25.0] - 2026-11-28
 
 Jeux « à trouvailles » vérifiés par le serveur (#100, avec #98 simplifié) : premier usage, les 7 différences.

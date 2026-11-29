@@ -76,7 +76,9 @@ npm run build
 2. Vérifier la console navigateur: erreurs réseau ?
 3. Tester l'API directement:
 ```bash
+JETON=$(curl -s -X POST http://localhost:8002/api/visiteur/invite -H "Content-Type: application/json" \
+  -d '{"pseudo":"Test"}' | jq -r .token)
 curl -X POST http://localhost:8002/api/session/create \
-  -H "Content-Type: application/json" \
+  -H "Content-Type: application/json" -H "Authorization: Bearer $JETON" \
   -d '{"playerName":"Test"}'
 ```

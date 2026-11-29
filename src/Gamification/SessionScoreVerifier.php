@@ -12,7 +12,8 @@ use App\Service\QuizSessions;
  * Pour les événements listés dans `scoreSession` des règles de l'interactif (ex. `quiz.completed`), le score
  * déclaré par le navigateur est remplacé par celui de la session de jeu, que le serveur contrôle déjà point par
  * point (+1 au plus par bonne réponse, pendant la partie) :
- * - `score` : score du joueur dans la session (`payload.groupe`, `payload.joueur`) ;
+ * - `score` : score du joueur dans la session (`payload.groupe`) ; le joueur est le visiteur crédité par l'événement
+ *   (#58 : reconnu par son jeton visiteur, pas par son nom) ;
  * - `total` : nombre de questions du thème joué, d'après la configuration du lancement ;
  * - `victoire` : score >= total ; `joueurs` : nombre de joueurs de la session ;
  * - `verifie` : true. Session ou joueur introuvable : score 0, pas de victoire, `verifie` false.
@@ -30,7 +31,10 @@ final class SessionScoreVerifier
     {
     }
 
-    public function verifier(LaunchToken $token, string $type, array $payload): array
+    /**
+     * @param string|null $visiteur Identifiant du visiteur crédité (celui qui joue), null si personne ne l'est
+     */
+    public function verifier(LaunchToken $token, string $type, array $payload, ?string $visiteur): array
     {
         $types = $token->getInteractif()->getGamification()['scoreSession'] ?? [];
         $concerne = false;
@@ -42,11 +46,10 @@ final class SessionScoreVerifier
         }
 
         $groupe = \is_string($payload['groupe'] ?? null) ? $payload['groupe'] : null;
-        $nom = \is_string($payload['joueur'] ?? null) ? $payload['joueur'] : null;
         $session = null !== $groupe && '' !== $groupe ? $this->sessions->get($groupe) : null;
         $joueur = null;
         foreach ($session['players'] ?? [] as $player) {
-            if (null !== $nom && ($player['name'] ?? null) === $nom) {
+            if (null !== $visiteur && ($player['visiteur'] ?? null) === $visiteur) {
                 $joueur = $player;
             }
         }

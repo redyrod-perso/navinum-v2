@@ -118,11 +118,12 @@ final class LaunchController extends AbstractController
             return $this->json(['error' => 'Payload trop volumineux (64 Ko max)', 'code' => 'VALIDATION'], 400);
         }
 
-        // Fin de partie multijoueur : score repris de la session contrôlée par le serveur (règle scoreSession)
-        $payload = $this->scores->verifier($launchToken, $type, $payload);
-
         // Gains et journal de visite : jamais au profit (ni au nom) d'un autre joueur que celui qui joue
         $rattache = $this->joueurRattache($launchToken, $request);
+
+        // Fin de partie multijoueur : score repris de la session contrôlée par le serveur (règle scoreSession),
+        // celui du joueur crédité dans la partie (reconnu par son visiteur)
+        $payload = $this->scores->verifier($launchToken, $type, $payload, $rattache ? $launchToken->getVisiteur()?->getId()->toRfc4122() : null);
         $log = $this->launch->recordEvent(
             $launchToken,
             $type,
