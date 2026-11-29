@@ -177,61 +177,32 @@ scanBadge('TAG123456');
 
 ### Sessions (Quiz, Jeux multi-joueurs)
 
-#### Créer une session
+> Pour un jeu multijoueur, préférez le module [`api.multijoueur`](#multijoueur) : il fait tous ces appels lui-même.
+
+**Joueur identifié par son jeton visiteur (#58, 0.26.0)** : chaque appel porte le jeton visiteur du joueur
+(`{ visiteurToken }` en dernier argument, joint en `Authorization: Bearer`). Le serveur reconnaît le joueur par ce
+jeton ; `playerName` n'est que son libellé, **unique dans le groupe** (`NOM_DEJA_PRIS` sinon). Sans jeton :
+`NON_IDENTIFIE` (401). L'état d'une partie n'est lu que par ses joueurs (`NON_AUTORISE`, 403), et l'identifiant des
+visiteurs n'y figure jamais.
 
 ```javascript
-const session = await api.sessions.create({
-    playerName: 'Alice',      // Nom du joueur créateur
-    sessionId: 'global',      // ID optionnel de la session
-    theme: 'sciences'         // Thème optionnel
-});
+const joueur = await api.auth.connecter({ pseudo: 'Alice' });
+const moi = { visiteurToken: joueur.token };
 
-// Retour :
-// {
-//   session: {
-//     id: 'global',
-//     players: [{ name: 'Alice', score: 0 }],
-//     status: 'waiting',
-//     theme: null
-//   }
-// }
-```
+// Créer (ou entrer dans le lobby existant)
+const { session, mercure } = await api.sessions.create({ playerName: 'Alice', sessionId: 'Classe 4B' }, moi);
+// session = { id, status: 'lobby', leader: 'Alice', players: [{ name: 'Alice', score: 0, isLeader: true }], … }
 
-#### Rejoindre une session
+// Rejoindre : le même visiteur qui revient retrouve sa place (libellé mis à jour)
+await api.sessions.join('Classe 4B', { playerName: 'Bob' }, { visiteurToken: jetonDeBob });
 
-```javascript
-const result = await api.sessions.join('global', {
-    playerName: 'Bob'
-});
+// Démarrer (leader seulement), marquer un point (+1 au plus par appel), lire l'état
+await api.sessions.start('Classe 4B', { theme: 'sciences' }, moi);
+await api.sessions.updateScore('Classe 4B', { score: 1 }, moi);
+const { session: etat } = await api.sessions.get('Classe 4B', moi);
 
-// La session contient maintenant 2 joueurs
-```
-
-#### Démarrer le jeu
-
-```javascript
-await api.sessions.start('global', {
-    theme: 'sciences'
-});
-
-// Status passe de 'waiting' à 'playing'
-```
-
-#### Mettre à jour le score
-
-```javascript
-await api.sessions.updateScore('global', {
-    playerName: 'Alice',
-    score: 5
-});
-```
-
-#### Récupérer l'état de la session
-
-```javascript
-const data = await api.sessions.get('global');
-console.log('Joueurs:', data.session.players);
-console.log('Status:', data.session.status);
+// Quitter
+await api.sessions.leave('Classe 4B', {}, moi);
 ```
 
 #### Suivre la session en temps réel (Mercure, canal privé)
@@ -241,27 +212,15 @@ Pas de polling. `create` et `join` renvoient, avec la session, l'autorisation d'
 voir [Temps réel](#temps-réel).
 
 ```javascript
-const { session, mercure } = await api.sessions.join('Classe 4B', { playerName: 'Léa' });
 // jeton expiré ou page rechargée :
-const { mercure: renouvele } = await api.sessions.abonnement('Classe 4B', { playerName: 'Léa' }); // NON_AUTORISE si hors du groupe
+const { mercure: renouvele } = await api.sessions.abonnement('Classe 4B', {}, moi); // NON_AUTORISE si hors du groupe
 ```
 
-#### Quitter une session
+#### Réinitialiser ou supprimer (administration)
 
 ```javascript
-await api.sessions.leave('global', {
-    playerName: 'Bob'
-});
-```
-
-#### Réinitialiser ou supprimer
-
-```javascript
-// Réinitialiser une session
-await api.sessions.reset('global');
-
-// Supprimer toutes les sessions
-await api.sessions.clearAll();
+await api.sessions.reset('global');   // ROLE_ADMIN
+await api.sessions.clearAll();        // ROLE_ADMIN
 ```
 
 ---
@@ -269,11 +228,12 @@ await api.sessions.clearAll();
 #### Quitter le groupe à la fermeture de la page
 
 ```javascript
-// Dans le lobby ou en partie : le joueur quitte le groupe si la page est fermée ou rechargée
-const stop = api.sessions.quitterEnPartant('Classe 4B', { playerName: 'Léa' });
+// Dans le lobby ou en partie : le joueur quitte le groupe si la page est fermée ou rechargée.
+// Une fonction pour le jeton : il est relu au départ (prolongé entre-temps)
+const stop = api.sessions.quitterEnPartant('Classe 4B', {}, { visiteurToken: () => api.auth.joueur()?.token });
 // départ normal : retirer l'écouteur puis quitter
 stop();
-await api.sessions.leave('Classe 4B', { playerName: 'Léa' });
+await api.sessions.leave('Classe 4B', {}, moi);
 ```
 
 #### Nombre maximum de joueurs (imposé par le serveur)
@@ -953,6 +913,9 @@ const medailles = await api.gamification.medailles(); // catalogue de l'interact
 Module `api.multijoueur`, sans affichage : tout ce qu'il faut pour un jeu à plusieurs dans un groupe. Règle par
 défaut : **le premier qui atteint l'objectif gagne**, et la partie se termine pour tout le groupe.
 
+Le joueur est le **visiteur connecté** (`api.auth`, #58) : son jeton est joint à chaque appel, le nom n'est qu'un
+libellé unique dans le groupe. Sans visiteur connecté, `rejoindre()` lève `NON_IDENTIFIE`.
+
 ```javascript
 const partie = api.multijoueur.partie({ objectif: theme => questions(theme).length }); // ou un nombre
 
@@ -963,7 +926,8 @@ partie.onChange((etat, avant) => {
     if (etat.etape === 'terminee') afficherPodium(etat.joueurs, etat.gagnant);
 });
 
-await partie.rejoindre('Classe 4B', 'Léa');     // groupe créé si besoin ; lobby (GROUPE_COMPLET, PARTIE_EN_COURS…)
+await api.auth.exigerJoueur();                  // ou api.auth.connecter({ pseudo }) : le joueur est ce visiteur
+await partie.rejoindre('Classe 4B', 'Léa');     // groupe créé si besoin ; lobby (GROUPE_COMPLET, NOM_DEJA_PRIS…)
 if (partie.etat().leader) await partie.demarrer('histoire'); // tous les joueurs démarrent ensemble
 await partie.marquerPoint();                    // bonne réponse : +1 (contrôlé par le serveur)
 partie.terminer();                              // fini sans atteindre l'objectif

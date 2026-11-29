@@ -4,6 +4,7 @@ namespace App\Tests\Functional;
 
 use App\Entity\Interactif;
 use App\Entity\LaunchToken;
+use App\Tests\Traits\JoueursTrait;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -18,6 +19,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 class SessionLifecycleTest extends WebTestCase
 {
+    use JoueursTrait;
+
     private KernelBrowser $client;
     private string $groupe;
 
@@ -29,7 +32,7 @@ class SessionLifecycleTest extends WebTestCase
 
     private function post(string $url, array $data): array
     {
-        $this->client->jsonRequest('POST', $url, $data);
+        $this->client->jsonRequest('POST', $url, $data, $this->enTetesJoueur($this->client, $data['playerName'] ?? null));
 
         return ['status' => $this->client->getResponse()->getStatusCode(), 'body' => json_decode($this->client->getResponse()->getContent(), true)];
     }
@@ -49,7 +52,7 @@ class SessionLifecycleTest extends WebTestCase
         $this->post("/api/session/{$this->groupe}/leave", ['playerName' => 'Bob']);
 
         // Tous partis : la session est supprimée, le groupe est de nouveau libre
-        $this->client->request('GET', "/api/session/{$this->groupe}");
+        $this->client->request('GET', "/api/session/{$this->groupe}", server: $this->enTetesJoueur($this->client, 'Alice'));
         $this->assertResponseStatusCodeSame(404);
         $res = $this->post('/api/session/create', ['playerName' => 'Bob', 'sessionId' => $this->groupe]);
         $this->assertSame(200, $res['status']);
@@ -130,7 +133,7 @@ class SessionLifecycleTest extends WebTestCase
         $connexion->executeStatement('UPDATE partie SET maj_le = ? WHERE cle = ?', [(new \DateTimeImmutable('-3 days'))->format('Y-m-d H:i:s'), hash('sha256', $this->groupe)]);
 
         $this->post('/api/session/create', ['playerName' => 'Bob', 'sessionId' => $this->groupe.'-autre']);
-        $this->client->request('GET', "/api/session/{$this->groupe}");
+        $this->client->request('GET', "/api/session/{$this->groupe}", server: $this->enTetesJoueur($this->client, 'Alice'));
         $this->assertResponseStatusCodeSame(404);
     }
 
@@ -141,7 +144,7 @@ class SessionLifecycleTest extends WebTestCase
         $this->assertSame(401, $this->post('/api/sessions/clear', [])['status']);
         $this->assertSame(401, $this->post("/api/session/{$this->groupe}/reset", [])['status']);
 
-        $this->client->request('GET', "/api/session/{$this->groupe}");
+        $this->client->request('GET', "/api/session/{$this->groupe}", server: $this->enTetesJoueur($this->client, 'Ana'));
         $this->assertResponseIsSuccessful();
     }
 
@@ -192,7 +195,7 @@ class SessionLifecycleTest extends WebTestCase
             $res = $score($data);
             $this->assertSame([409, 'SCORE_REFUSE'], [$res['status'], $res['body']['code']], json_encode($data));
         }
-        $this->client->request('GET', "/api/session/{$this->groupe}");
+        $this->client->request('GET', "/api/session/{$this->groupe}", server: $this->enTetesJoueur($this->client, 'Alice'));
         $this->assertSame(2, json_decode($this->client->getResponse()->getContent(), true)['session']['players'][0]['score']);
     }
 

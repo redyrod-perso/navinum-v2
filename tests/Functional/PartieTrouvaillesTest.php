@@ -5,6 +5,7 @@ namespace App\Tests\Functional;
 use App\Entity\Interactif;
 use App\Entity\LaunchToken;
 use App\Entity\Medaille;
+use App\Tests\Traits\JoueursTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -16,6 +17,8 @@ use Symfony\Component\Clock\MockClock;
  */
 class PartieTrouvaillesTest extends WebTestCase
 {
+    use JoueursTrait;
+
     private KernelBrowser $client;
     private MockClock $horloge;
     private string $s;
@@ -63,7 +66,7 @@ class PartieTrouvaillesTest extends WebTestCase
 
     private function post(string $url, array $data = [], array $serveur = []): array
     {
-        $this->client->jsonRequest('POST', $url, $data, $serveur);
+        $this->client->jsonRequest('POST', $url, $data, $serveur + $this->enTetesJoueur($this->client, $data['playerName'] ?? 'Alice'));
 
         return json_decode($this->client->getResponse()->getContent(), true) ?? [];
     }
@@ -102,7 +105,7 @@ class PartieTrouvaillesTest extends WebTestCase
         // La partie publique ne contient ni le jeton de lancement ni les secrets
         $g = $this->lobby($token->getToken());
         $this->demarrer($g);
-        $this->client->request('GET', "/api/session/$g");
+        $this->client->request('GET', "/api/session/$g", server: $this->enTetesJoueur($this->client, 'Alice'));
         $public = $this->client->getResponse()->getContent();
         $this->assertStringNotContainsString($token->getToken(), $public);
         $this->assertStringNotContainsString('Huygens', $public, 'rien n\'est révélé avant d\'être trouvé');
@@ -160,7 +163,7 @@ class PartieTrouvaillesTest extends WebTestCase
         $this->horloge->sleep(31);
         $echu = $this->post("/api/session/$g/verifier", ['playerName' => 'Alice', 'reponse' => ['x' => 100, 'y' => 100]]);
         $this->assertSame('PARTIE_TERMINEE', $echu['code'], 'plus rien après l\'échéance');
-        $this->client->request('GET', "/api/session/$g");
+        $this->client->request('GET', "/api/session/$g", server: $this->enTetesJoueur($this->client, 'Alice'));
         $jeu = json_decode($this->client->getResponse()->getContent(), true)['session']['jeu'];
         $this->assertSame('perdu', $jeu['resultat']);
         $this->assertSame(1795860031000, $jeu['fin']);
@@ -191,7 +194,8 @@ class PartieTrouvaillesTest extends WebTestCase
         }
         $this->demarrer($g);
         $this->assertSame('NON_AUTORISE', $this->post("/api/session/$g/verifier", ['playerName' => 'Intrus', 'reponse' => ['x' => 100, 'y' => 100]])['code']);
-        $this->assertSame('VALIDATION', $this->post("/api/session/$g/indice", [])['code']);
+        $this->client->jsonRequest('POST', "/api/session/$g/indice", []);
+        $this->assertSame('NON_IDENTIFIE', json_decode($this->client->getResponse()->getContent(), true)['code'], 'sans jeton visiteur');
         $r = $this->post("/api/session/$g/verifier", ['playerName' => 'Alice', 'reponse' => 'n\'importe quoi']);
         $this->assertFalse($r['juste'], 'réponse mal formée : simplement fausse');
     }
@@ -205,6 +209,7 @@ class PartieTrouvaillesTest extends WebTestCase
         $this->client->jsonRequest('POST', '/api/visiteur/invite', ['pseudo' => 'Alice']);
         $visiteur = json_decode($this->client->getResponse()->getContent(), true)['token'];
         $auth = ['HTTP_AUTHORIZATION' => 'Bearer '.$visiteur];
+        $this->jetonsJoueurs['Alice'] = $visiteur; // la joueuse créditée est celle de la partie
         $this->post('/api/launch/'.$token->getToken().'/visiteur', [], $auth);
 
         $g = $this->lobby($token->getToken());

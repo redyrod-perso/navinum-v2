@@ -4,6 +4,7 @@ namespace App\Tests\Functional;
 
 use App\Controller\SessionController;
 use App\TempsReel\TempsReel;
+use App\Tests\Traits\JoueursTrait;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Mercure\Jwt\StaticTokenProvider;
@@ -16,6 +17,8 @@ use Symfony\Component\Mercure\Update;
  */
 class SessionMercureTest extends WebTestCase
 {
+    use JoueursTrait;
+
     /** @var list<Update> */
     private array $publiees = [];
 
@@ -48,6 +51,12 @@ class SessionMercureTest extends WebTestCase
         return json_decode(base64_decode(strtr($partie, '-_', '+/')), true, flags: \JSON_THROW_ON_ERROR);
     }
 
+    /** POST au nom du joueur `playerName` (son jeton visiteur). */
+    private function poster(KernelBrowser $client, string $url, array $data): void
+    {
+        $client->jsonRequest('POST', $url, $data, $this->enTetesJoueur($client, $data['playerName'] ?? null));
+    }
+
     private static function donnees(KernelBrowser $client): array
     {
         return json_decode($client->getResponse()->getContent(), true);
@@ -57,11 +66,11 @@ class SessionMercureTest extends WebTestCase
     {
         $client = $this->client();
         $id = 'Classe 4B '.bin2hex(random_bytes(4));
-        $client->jsonRequest('POST', '/api/session/create', ['playerName' => 'Alice', 'sessionId' => $id]);
+        $this->poster($client, '/api/session/create', ['playerName' => 'Alice', 'sessionId' => $id]);
         $this->assertResponseIsSuccessful();
-        $client->jsonRequest('POST', '/api/session/'.rawurlencode($id).'/join', ['playerName' => 'Bob']);
+        $this->poster($client, '/api/session/'.rawurlencode($id).'/join', ['playerName' => 'Bob']);
         $this->assertResponseIsSuccessful();
-        $client->jsonRequest('POST', '/api/session/'.rawurlencode($id).'/start', ['playerName' => 'Alice', 'theme' => 'histoire']);
+        $this->poster($client, '/api/session/'.rawurlencode($id).'/start', ['playerName' => 'Alice', 'theme' => 'histoire']);
         $this->assertResponseIsSuccessful();
 
         $this->assertCount(3, $this->publiees);
@@ -81,6 +90,7 @@ class SessionMercureTest extends WebTestCase
         $session = $enveloppe['donnees']['session'];
         $this->assertSame('playing', $session['status']);
         $this->assertSame(['Alice', 'Bob'], array_column($session['players'], 'name'));
+        $this->assertSame([], array_filter(array_column($session['players'], 'visiteur')), 'identifiant des visiteurs jamais publié');
         $this->assertIsInt($session['debut'], 'début absolu en millisecondes (horloge commune)');
         $this->assertEqualsWithDelta(microtime(true) * 1000, $session['debut'], 60_000);
     }
@@ -89,9 +99,9 @@ class SessionMercureTest extends WebTestCase
     {
         $client = $this->client();
         $id = 'groupe-'.bin2hex(random_bytes(4));
-        $client->jsonRequest('POST', '/api/session/create', ['playerName' => 'Alice', 'sessionId' => $id]);
+        $this->poster($client, '/api/session/create', ['playerName' => 'Alice', 'sessionId' => $id]);
         $alice = self::donnees($client)['mercure'];
-        $client->jsonRequest('POST', "/api/session/$id/join", ['playerName' => 'Bob']);
+        $this->poster($client, "/api/session/$id/join", ['playerName' => 'Bob']);
         $bob = self::donnees($client)['mercure'];
 
         $topic = SessionController::sessionTopic($id);
@@ -111,21 +121,21 @@ class SessionMercureTest extends WebTestCase
     {
         $client = $this->client();
         $id = 'groupe-'.bin2hex(random_bytes(4));
-        $client->jsonRequest('POST', '/api/session/create', ['playerName' => 'Alice', 'sessionId' => $id]);
+        $this->poster($client, '/api/session/create', ['playerName' => 'Alice', 'sessionId' => $id]);
 
-        $client->jsonRequest('POST', "/api/session/$id/abonnement", ['playerName' => 'Alice']);
+        $this->poster($client, "/api/session/$id/abonnement", ['playerName' => 'Alice']);
         $this->assertResponseIsSuccessful();
         $this->assertSame(SessionController::sessionTopic($id), self::claims(self::donnees($client)['mercure']['jeton'])['mercure']['subscribe'][0]);
 
-        $client->jsonRequest('POST', "/api/session/$id/abonnement", ['playerName' => 'Intrus']);
+        $this->poster($client, "/api/session/$id/abonnement", ['playerName' => 'Intrus']);
         $this->assertResponseStatusCodeSame(403);
         $this->assertSame('NON_AUTORISE', self::donnees($client)['code']);
 
-        $client->jsonRequest('POST', "/api/session/$id/abonnement", []);
-        $this->assertResponseStatusCodeSame(400);
-        $this->assertSame('VALIDATION', self::donnees($client)['code']);
+        $this->poster($client, "/api/session/$id/abonnement", []);
+        $this->assertResponseStatusCodeSame(401);
+        $this->assertSame('NON_IDENTIFIE', self::donnees($client)['code'], 'sans jeton visiteur');
 
-        $client->jsonRequest('POST', '/api/session/inconnu-'.bin2hex(random_bytes(4)).'/abonnement', ['playerName' => 'Alice']);
+        $this->poster($client, '/api/session/inconnu-'.bin2hex(random_bytes(4)).'/abonnement', ['playerName' => 'Alice']);
         $this->assertResponseStatusCodeSame(404);
         $this->assertSame('SESSION_INTROUVABLE', self::donnees($client)['code']);
     }
@@ -134,14 +144,14 @@ class SessionMercureTest extends WebTestCase
     {
         $client = $this->client(new \RuntimeException('hub injoignable'));
         $id = 'groupe-'.bin2hex(random_bytes(4));
-        $client->jsonRequest('POST', '/api/session/create', ['playerName' => 'Alice', 'sessionId' => $id]);
+        $this->poster($client, '/api/session/create', ['playerName' => 'Alice', 'sessionId' => $id]);
         $this->assertResponseIsSuccessful();
         $this->assertArrayHasKey('jeton', self::donnees($client)['mercure']);
-        $client->jsonRequest('POST', "/api/session/$id/join", ['playerName' => 'Bob']);
+        $this->poster($client, "/api/session/$id/join", ['playerName' => 'Bob']);
         $this->assertResponseIsSuccessful();
-        $client->jsonRequest('POST', "/api/session/$id/start", ['playerName' => 'Alice', 'theme' => 'histoire']);
+        $this->poster($client, "/api/session/$id/start", ['playerName' => 'Alice', 'theme' => 'histoire']);
         $this->assertResponseIsSuccessful();
-        $client->jsonRequest('POST', "/api/session/$id/score", ['playerName' => 'Bob', 'score' => 1]);
+        $this->poster($client, "/api/session/$id/score", ['playerName' => 'Bob', 'score' => 1]);
         $this->assertResponseIsSuccessful();
         $this->assertSame([], $this->publiees);
     }

@@ -6,7 +6,7 @@ import { Groupes } from './Groupes.js';
 /**
  * Joueur d'une partie.
  * @typedef {Object} JoueurPartie
- * @property {string} nom - Nom du joueur (identifiant dans le groupe)
+ * @property {string} nom - Nom du joueur (libellé, unique dans le groupe ; le joueur est reconnu par son jeton visiteur)
  * @property {number} score - Score
  * @property {boolean} leader - Leader du groupe (choisit le thème, démarre)
  * @property {boolean} moi - C'est le joueur de cette page
@@ -72,6 +72,10 @@ const ETAT_INITIAL = Object.freeze({
  * - le premier à atteindre `objectif` gagne : la partie se termine pour tout le groupe ;
  * - `terminer()` quand le joueur a fini sans atteindre l'objectif (toutes les questions posées).
  *
+ * Joueur (#58) : le joueur est le **visiteur connecté** (`api.auth`), dont le jeton est joint à chaque appel ; le nom
+ * n'est qu'un libellé, unique dans le groupe (`NOM_DEJA_PRIS` sinon). Sans visiteur connecté : `NON_IDENTIFIE`.
+ * L'état d'une partie n'est lu que par ses joueurs.
+ *
  * @class
  * @example
  * const partie = api.multijoueur.partie({ objectif: theme => questionsDuTheme(theme).length });
@@ -118,18 +122,21 @@ export class Partie {
 
     /**
      * Rejoint le groupe (créé s'il n'existe pas) et entre dans le lobby. Le jeton de lancement éventuel
-     * (`api.launch()`) est transmis : le serveur impose le nombre maximum de joueurs du parcours.
+     * (`api.launch()`) est transmis : le serveur impose le nombre maximum de joueurs du parcours. Le joueur doit être
+     * connecté (`api.auth.connecter()`, `exigerJoueur()`…) : c'est son visiteur qui entre dans le groupe.
      *
      * @param {string} groupe - Nom du groupe
      * @param {string} nom - Nom du joueur
      * @returns {Promise<EtatPartie>}
-     * @throws {NavinumAPIError} `VALIDATION`, `GROUPE_COMPLET`, `PARTIE_EN_COURS`, `RESEAU`… (module d'erreurs)
+     * @throws {NavinumAPIError} `VALIDATION`, `NON_IDENTIFIE`, `NOM_DEJA_PRIS`, `GROUPE_COMPLET`, `PARTIE_EN_COURS`,
+     *         `RESEAU`… (module d'erreurs)
      */
     async rejoindre(groupe, nom) {
         const g = typeof groupe === 'string' ? groupe.trim() : '';
         const n = typeof nom === 'string' ? nom.trim() : '';
         if (!n) throw erreurs.creer('VALIDATION', 'Veuillez entrer votre nom.');
         if (!g) throw erreurs.creer('VALIDATION', 'Veuillez choisir ou créer un groupe.');
+        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifiez-vous pour jouer en groupe.');
         if (this.courant.etape !== 'hors') await this.quitter();
 
         await this.api.multijoueur.groupes.trouverOuCreer(g);
@@ -138,10 +145,10 @@ export class Partie {
         const interactif = this.options.interactif || undefined;
         let data;
         try {
-            data = await this.api.sessions.join(g, { playerName: n, launchToken, interactif });
+            data = await this.api.sessions.join(g, { playerName: n, launchToken, interactif }, this.joueur());
         } catch (error) {
             if (!(error instanceof NotFoundError)) throw error;
-            data = await this.api.sessions.create({ playerName: n, sessionId: g, rfidGroupeName: g, launchToken, interactif });
+            data = await this.api.sessions.create({ playerName: n, sessionId: g, rfidGroupeName: g, launchToken, interactif }, this.joueur());
         }
         if (!data || !data.session || !Array.isArray(data.session.players)) {
             throw erreurs.creer('SERVEUR', 'Réponse inattendue du serveur.');
@@ -149,7 +156,7 @@ export class Partie {
 
         this.changer({ ...ETAT_INITIAL, etape: 'lobby', groupe: g, moi: n, ...this.depuisSession(data.session, n) });
         this.arrets.push(this.suivre(g, n, data.mercure));
-        this.arrets.push(this.api.sessions.quitterEnPartant(g, { playerName: n }));
+        this.arrets.push(this.api.sessions.quitterEnPartant(g, { playerName: n }, { visiteurToken: () => this.jeton() }));
         return this.etat();
     }
 
@@ -170,7 +177,7 @@ export class Partie {
         if (!this.courant.leader) throw erreurs.creer('NON_LEADER');
         this.lancer(theme);
         try {
-            const res = await this.api.sessions.start(this.courant.groupe, { theme, playerName: this.courant.moi, ...(options.cle ? { cle: options.cle } : {}) });
+            const res = await this.api.sessions.start(this.courant.groupe, { theme, ...(options.cle ? { cle: options.cle } : {}) }, this.joueur());
             if (res && res.session) this.recevoir(res.session);
         } catch (error) {
             if (!erreurs.est(error, 'PARTIE_DEMARREE')) {
@@ -194,7 +201,7 @@ export class Partie {
             ...this.courant, score, joueurs,
             ...(gagne ? { etape: 'terminee', gagnant: this.courant.moi, victoire: true } : {}),
         });
-        this.api.sessions.updateScore(this.courant.groupe, { playerName: this.courant.moi, score })
+        this.api.sessions.updateScore(this.courant.groupe, { score }, this.joueur())
             .catch(error => this.api.config.log('Score non enregistré', error));
         return this.etat();
     }
@@ -208,8 +215,7 @@ export class Partie {
      * @throws {NavinumAPIError} `PARTIE_TERMINEE` (temps écoulé), `CONFLIT`…
      */
     async verifier(reponse) {
-        const { groupe, moi } = this.courant;
-        const res = await this.api.sessions.verifier(groupe, { playerName: moi, reponse });
+        const res = await this.api.sessions.verifier(this.courant.groupe, { reponse }, this.joueur());
         if (res && res.session) this.recevoir(res.session);
         return { juste: Boolean(res && res.juste), deja: Boolean(res && res.deja), index: res ? res.index ?? null : null, revele: res ? res.revele ?? null : null };
     }
@@ -219,8 +225,7 @@ export class Partie {
      * @returns {Promise<{x: number, y: number, r: number, index: number}>}
      */
     async indice() {
-        const { groupe, moi } = this.courant;
-        const res = await this.api.sessions.indice(groupe, { playerName: moi });
+        const res = await this.api.sessions.indice(this.courant.groupe, {}, this.joueur());
         if (res && res.session) this.recevoir(res.session);
         return res.indice;
     }
@@ -242,7 +247,7 @@ export class Partie {
         this.changer({ ...ETAT_INITIAL });
         if (etape !== 'hors' && groupe && moi) {
             try {
-                await this.api.sessions.leave(groupe, { playerName: moi });
+                await this.api.sessions.leave(groupe, { playerName: moi }, this.joueur());
             } catch (error) {
                 this.api.config.log('Départ non enregistré', error);
             }
@@ -257,7 +262,7 @@ export class Partie {
     suivre(groupe, nom, abonnement) {
         const log = (...args) => this.api.config.log(...args);
         const relire = () => {
-            this.api.sessions.get(groupe)
+            this.api.sessions.get(groupe, this.joueur())
                 .then(res => { if (res && res.session && this.courant.groupe === groupe) this.recevoir(res.session); })
                 .catch(error => log('Relecture de la session impossible', error));
         };
@@ -278,8 +283,23 @@ export class Partie {
                 this.changer({ ...this.courant, presents });
             },
             onError: error => log('Temps réel de la partie', error),
-            renouveler: async () => (await this.api.sessions.abonnement(groupe, { playerName: nom })).mercure,
+            renouveler: async () => (await this.api.sessions.abonnement(groupe, {}, this.joueur())).mercure,
         });
+    }
+
+    /**
+     * Jeton visiteur du joueur connecté (relu à chaque appel : il est prolongé par l'activité).
+     * @returns {string|undefined}
+     * @private
+     */
+    jeton() {
+        const joueur = this.api.auth ? this.api.auth.joueur() : null;
+        return joueur && joueur.token ? joueur.token : undefined;
+    }
+
+    /** Options d'un appel de session : le joueur connecté. @private */
+    joueur() {
+        return { visiteurToken: this.jeton() };
     }
 
     /** @private */
@@ -374,7 +394,7 @@ export class Partie {
         const groupe = this.courant.groupe;
         this.minuteur = setTimeout(() => {
             this.minuteur = null;
-            this.api.sessions.fin(groupe)
+            this.api.sessions.fin(groupe, this.joueur())
                 .then(res => { if (res && res.session && this.courant.groupe === groupe) this.recevoir(res.session); })
                 .catch(error => this.api.config.log('Fin de partie non obtenue', error));
         }, this.api.horloge.restant(echeance) + 300);

@@ -2,7 +2,15 @@ import { BaseResource } from './BaseResource.js';
 import { ValidationError } from '../core/Errors.js';
 
 /**
- * API pour gérer les sessions multi-joueurs
+ * API pour gérer les sessions multi-joueurs.
+ *
+ * Joueur (#58) : chaque appel porte le **jeton visiteur** du joueur (`options.visiteurToken`, joint en
+ * `Authorization: Bearer`) ; le serveur reconnaît le joueur par ce jeton, `playerName` n'est que son libellé (unique
+ * dans le groupe). Sans jeton : `NON_IDENTIFIE` (401). Le module {@link Partie} le joint lui-même (`api.auth`).
+ *
+ * @typedef {Object} OptionsSession
+ * @property {(string|function(): (string|undefined))} [visiteurToken] - Jeton visiteur du joueur (`nvv2.…`), ou fonction
+ *           qui le renvoie au moment de l'appel (jeton renouvelé entre-temps)
  */
 export class SessionAPI extends BaseResource {
     constructor(client) {
@@ -15,6 +23,17 @@ export class SessionAPI extends BaseResource {
      * @returns {string}
      * @private
      */
+    /**
+     * En-têtes d'un appel de session : le jeton visiteur du joueur.
+     * @param {OptionsSession} [options]
+     * @returns {Object}
+     * @private
+     */
+    static bearer(options = {}) {
+        const jeton = typeof options.visiteurToken === 'function' ? options.visiteurToken() : options.visiteurToken;
+        return jeton ? { headers: { Authorization: `Bearer ${jeton}` } } : {};
+    }
+
     path(sessionId) {
         if (!sessionId) {
             throw new ValidationError('Identifiant de session manquant', { sessionId: 'requis' });
@@ -28,20 +47,21 @@ export class SessionAPI extends BaseResource {
      *
      * @param {string} sessionId - Identifiant de la session
      * @param {Object} data - { playerName }
+     * @param {OptionsSession} [options] - Jeton visiteur du joueur (une fonction : relu au départ)
      * @returns {function(): void} Fonction de retrait (à appeler quand le joueur quitte normalement)
      *
      * @example
-     * const stop = api.sessions.quitterEnPartant('Classe 4B', { playerName: 'Léa' });
+     * const stop = api.sessions.quitterEnPartant('Classe 4B', { playerName: 'Léa' }, { visiteurToken: () => api.auth.joueur()?.token });
      * // départ normal :
-     * stop(); await api.sessions.leave('Classe 4B', { playerName: 'Léa' });
+     * stop(); await api.sessions.leave('Classe 4B', { playerName: 'Léa' }, { visiteurToken: api.auth.joueur()?.token });
      */
-    quitterEnPartant(sessionId, data) {
+    quitterEnPartant(sessionId, data, options = {}) {
         if (typeof window === 'undefined' || !window.addEventListener) {
             return () => {};
         }
         const path = `${this.path(sessionId)}/leave`;
         const onPageHide = () => {
-            this.client.executeRequest('POST', path, data, { keepalive: true }).catch(() => {});
+            this.client.executeRequest('POST', path, data, { keepalive: true, ...SessionAPI.bearer(options) }).catch(() => {});
         };
         window.addEventListener('pagehide', onPageHide);
         return () => window.removeEventListener('pagehide', onPageHide);
@@ -53,48 +73,55 @@ export class SessionAPI extends BaseResource {
      * @param {Object} data - { playerName, sessionId?, rfidGroupeName?, launchToken?, interactif? } — `launchToken` (jeton
      *        `?nv=`) fixe le nombre maximum de joueurs (`joueursMax` de la configuration du lancement ; 8 sans jeton) et
      *        la configuration de la partie ; `interactif` (identifiant) la désigne en mode autonome
-     * @throws {NavinumAPIError} code `GROUPE_COMPLET` (409) si le groupe est plein
+     * @param {OptionsSession} [options] - Jeton visiteur du joueur (requis par le serveur)
+     * @throws {NavinumAPIError} code `GROUPE_COMPLET` (409) si le groupe est plein, `NOM_DEJA_PRIS` (409) si un autre
+     *         joueur du groupe porte ce nom, `NON_IDENTIFIE` (401) sans jeton visiteur
      */
-    async create(data) {
-        return this.client.post('/api/session/create', data);
+    async create(data, options = {}) {
+        return this.client.post('/api/session/create', data, SessionAPI.bearer(options));
     }
 
     /**
      * Rejoint une session existante (réponse : `{ session, mercure }`, comme `create`)
      * @param {string} sessionId - Identifiant de la session
      * @param {Object} data - { playerName, launchToken? }
-     * @throws {NavinumAPIError} code `GROUPE_COMPLET` (409) si le groupe est plein, `PARTIE_EN_COURS` (409)
+     * @param {OptionsSession} [options] - Jeton visiteur du joueur ; le même visiteur qui revient retrouve sa place
+     * @throws {NavinumAPIError} code `GROUPE_COMPLET` (409) si le groupe est plein, `PARTIE_EN_COURS` (409),
+     *         `NOM_DEJA_PRIS` (409), `NON_IDENTIFIE` (401)
      */
-    async join(sessionId, data) {
-        return this.client.post(`${this.path(sessionId)}/join`, data);
+    async join(sessionId, data, options = {}) {
+        return this.client.post(`${this.path(sessionId)}/join`, data, SessionAPI.bearer(options));
     }
 
     /**
-     * Quitte une session
+     * Quitte une session (le joueur désigné par le jeton visiteur)
      * @param {string} sessionId - Identifiant de la session
-     * @param {Object} data - { playerName }
+     * @param {Object} [data] - { playerName } (facultatif, ignoré par le serveur)
+     * @param {OptionsSession} [options]
      */
-    async leave(sessionId, data) {
-        return this.client.post(`${this.path(sessionId)}/leave`, data);
+    async leave(sessionId, data = {}, options = {}) {
+        return this.client.post(`${this.path(sessionId)}/leave`, data, SessionAPI.bearer(options));
     }
 
     /**
-     * Démarre une session (le jeu)
+     * Démarre une session (le jeu), par le leader désigné par le jeton visiteur
      * @param {string} sessionId - Identifiant de la session
-     * @param {Object} data - { theme, playerName, cle? } — `cle` : jeu à trouvailles (secret à chercher)
+     * @param {Object} data - { theme, cle? } — `cle` : jeu à trouvailles (secret à chercher)
+     * @param {OptionsSession} [options]
      */
-    async start(sessionId, data) {
-        return this.client.post(`${this.path(sessionId)}/start`, data);
+    async start(sessionId, data, options = {}) {
+        return this.client.post(`${this.path(sessionId)}/start`, data, SessionAPI.bearer(options));
     }
 
     /**
      * Met à jour le score d'un joueur (partie en cours, +1 au plus par appel ; renvoyer le même score est sans effet)
      * @param {string} sessionId - Identifiant de la session
-     * @param {Object} data - { playerName, score }
+     * @param {Object} data - { score }
+     * @param {OptionsSession} [options] - Le joueur qui marque (jeton visiteur)
      * @throws {NavinumAPIError} code `SCORE_REFUSE` (409) si le score n'est pas plausible
      */
-    async updateScore(sessionId, data) {
-        return this.client.post(`${this.path(sessionId)}/score`, data);
+    async updateScore(sessionId, data, options = {}) {
+        return this.client.post(`${this.path(sessionId)}/score`, data, SessionAPI.bearer(options));
     }
 
     /**
@@ -113,41 +140,45 @@ export class SessionAPI extends BaseResource {
     }
 
     /**
-     * Récupère les informations d'une session
+     * Récupère l'état d'une session : réservé à ses joueurs (`NON_AUTORISE`, 403, sinon)
      * @param {string} sessionId - Identifiant de la session
+     * @param {OptionsSession} [options]
      */
-    async get(sessionId) {
-        return this.client.get(this.path(sessionId));
+    async get(sessionId, options = {}) {
+        return this.client.get(this.path(sessionId), SessionAPI.bearer(options));
     }
 
     /**
      * Jeu à trouvailles (#100) : propose une réponse, comparée par le serveur au secret de la configuration.
      * @param {string} sessionId
-     * @param {Object} data - { playerName, reponse } (ex. `reponse: { x, y }`)
+     * @param {Object} data - { reponse } (ex. `reponse: { x, y }`)
+     * @param {OptionsSession} [options]
      * @returns {Promise<{juste: boolean, deja: boolean, index: (number|null), revele: (Object|null), session: Object}>}
      * @throws {NavinumAPIError} `PARTIE_TERMINEE` (409), `NON_AUTORISE` (403), `CONFLIT` (409)
      */
-    async verifier(sessionId, data) {
-        return this.client.post(`${this.path(sessionId)}/verifier`, data);
+    async verifier(sessionId, data, options = {}) {
+        return this.client.post(`${this.path(sessionId)}/verifier`, data, SessionAPI.bearer(options));
     }
 
     /**
      * Jeu à trouvailles : indice (zone élargie autour d'un élément non trouvé), compté au joueur.
      * @param {string} sessionId
-     * @param {Object} data - { playerName }
+     * @param {Object} [data] - {}
+     * @param {OptionsSession} [options]
      * @returns {Promise<{indice: {x: number, y: number, r: number, index: number}, session: Object}>}
      */
-    async indice(sessionId, data) {
-        return this.client.post(`${this.path(sessionId)}/indice`, data);
+    async indice(sessionId, data = {}, options = {}) {
+        return this.client.post(`${this.path(sessionId)}/indice`, data, SessionAPI.bearer(options));
     }
 
     /**
      * Jeu à trouvailles : à l'échéance, demande la fin de la partie (le serveur décide ; sans effet avant l'échéance).
      * @param {string} sessionId
+     * @param {OptionsSession} [options] - Un joueur de la partie
      * @returns {Promise<{session: Object}>}
      */
-    async fin(sessionId) {
-        return this.client.post(`${this.path(sessionId)}/fin`, {});
+    async fin(sessionId, options = {}) {
+        return this.client.post(`${this.path(sessionId)}/fin`, {}, SessionAPI.bearer(options));
     }
 
     /**
@@ -155,12 +186,13 @@ export class SessionAPI extends BaseResource {
      * `create` et `join` la renvoient déjà (`mercure`).
      *
      * @param {string} sessionId - Identifiant de la session (nom du groupe)
-     * @param {Object} data - { playerName }
+     * @param {Object} [data] - {}
+     * @param {OptionsSession} [options] - Jeton visiteur du joueur
      * @returns {Promise<{mercure: Abonnement}>} `mercure` = `{ hub, jeton, expire, topics: { partie } }`
      * @throws {NavinumAPIError} `NON_AUTORISE` (403) si le joueur n'est pas dans le groupe, `SESSION_INTROUVABLE` (404)
      */
-    async abonnement(sessionId, data) {
-        return this.client.post(`${this.path(sessionId)}/abonnement`, data);
+    async abonnement(sessionId, data = {}, options = {}) {
+        return this.client.post(`${this.path(sessionId)}/abonnement`, data, SessionAPI.bearer(options));
     }
 }
 

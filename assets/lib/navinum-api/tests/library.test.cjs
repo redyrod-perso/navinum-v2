@@ -668,6 +668,15 @@ test('points d’entrée par module (package.json exports) : chargeables seuls',
 
 // --- Module multijoueur ------------------------------------------------------------------------
 
+/** Joueur connecté (#58) : la partie joint son jeton visiteur (`nvv2.<nom>`) à chaque appel de session. */
+function connecter(api, nom) {
+    api.auth.joueurCourant = { id: `v-${nom}`, pseudo: nom, anonyme: true, token: `nvv2.${nom}`, expiresAt: new Date(Date.now() + 3600e3).toISOString() };
+    return api;
+}
+
+/** Joueur désigné par le jeton visiteur d'une requête simulée. */
+const qui = (call) => String(call.headers.Authorization || '').replace(/^Bearer nvv2\./, '') || null;
+
 /** Serveur de sessions simulé (un groupe), qui publie chaque changement sur Mercure. */
 function serveurPartie(groupe) {
     const etat = { session: null, departs: [], refuserDemarrage: false };
@@ -698,20 +707,20 @@ function serveurPartie(groupe) {
             return { status: 200, body: { status: 'ok' } };
         },
         [`POST ${p}/score`]: (call) => {
-            etat.session.players.find((j) => j.name === call.body.playerName).score = call.body.score;
+            etat.session.players.find((j) => j.name === qui(call)).score = call.body.score;
             publier();
             return { status: 200, body: { status: 'ok' } };
         },
-        [`POST ${p}/abonnement`]: (call) => ({ status: 200, body: { mercure: mercure(call.body.playerName) } }),
-        [`POST ${p}/leave`]: (call) => { etat.departs.push(call.body.playerName); return { status: 200, body: { status: 'ok' } }; },
+        [`POST ${p}/abonnement`]: (call) => ({ status: 200, body: { mercure: mercure(qui(call)) } }),
+        [`POST ${p}/leave`]: (call) => { etat.departs.push(qui(call)); return { status: 200, body: { status: 'ok' } }; },
     };
     return { etat, routes, topic };
 }
 
 test('multijoueur : lobby, démarrage synchronisé, premier à l’objectif gagne pour tout le groupe', async () => {
     const { etat, routes, topic } = serveurPartie('Salle');
-    const apiA = makeApi(routes);
-    const apiB = new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null });
+    const apiA = connecter(makeApi(routes), 'Alice');
+    const apiB = connecter(new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null }), 'Bob');
     const objectif = (theme) => (theme === 'histoire' ? 3 : 10);
     const alice = apiA.multijoueur.partie({ objectif });
     const bob = apiB.multijoueur.partie({ objectif });
@@ -758,9 +767,31 @@ test('multijoueur : lobby, démarrage synchronisé, premier à l’objectif gagn
     assert.ok(FakeHub.instances.filter((es) => es.closed).length >= 1, 'abonnement fermé');
 });
 
+test('multijoueur (#58) : chaque appel de session porte le jeton visiteur du joueur ; sans joueur connecté, refus', async () => {
+    const { etat, routes } = serveurPartie('Jeton');
+    const api = makeApi(routes);
+    const partie = api.multijoueur.partie({ objectif: 2 });
+    await assert.rejects(() => partie.rejoindre('Jeton', 'Léa'), (e) => NavinumAPI.erreurs.est(e, 'NON_IDENTIFIE'));
+    assert.equal(fetch.calls.filter((c) => c.path.startsWith('/api/session')).length, 0, 'rien envoyé sans joueur');
+
+    connecter(api, 'Léa');
+    await partie.rejoindre('Jeton', 'Léa');
+    await partie.demarrer('histoire');
+    api.auth.joueurCourant.token = 'nvv2.Léa'; // jeton relu à chaque appel (prolongé entre-temps)
+    await partie.marquerPoint();
+    await flush();
+    await partie.quitter();
+    const appels = fetch.calls.filter((c) => c.path.startsWith('/api/session'));
+    assert.ok(appels.length >= 4);
+    for (const c of appels) assert.equal(c.headers.Authorization, 'Bearer nvv2.Léa', `${c.method} ${c.path}`);
+    assert.equal(fetch.calls.find((c) => c.path.endsWith('/score')).body.playerName, undefined, 'le nom ne désigne plus le joueur');
+    assert.deepEqual(etat.departs, ['Léa']);
+    assert.equal(NavinumAPI.erreurs.decrire(NavinumAPI.erreurs.creer('NOM_DEJA_PRIS')).action, 'CORRIGER');
+});
+
 test('multijoueur : démarrage refusé → retour au lobby ; notre score jamais écrasé par un état plus ancien', async () => {
     const { etat, routes } = serveurPartie('Duo');
-    const api = makeApi(routes);
+    const api = connecter(makeApi(routes), 'Léa');
     const partie = api.multijoueur.partie({ objectif: 5 });
     await partie.rejoindre('Duo', 'Léa');
 
@@ -784,7 +815,7 @@ test('multijoueur : démarrage refusé → retour au lobby ; notre score jamais 
 
 test('react : usePartie suit les changements d’état (React simulé)', async () => {
     const { routes } = serveurPartie('R');
-    const api = makeApi(routes);
+    const api = connecter(makeApi(routes), 'Zoé');
     const partie = api.multijoueur.partie();
     let valeur;
     const nettoyages = [];
@@ -1296,6 +1327,7 @@ test('multijoueur, jeu à trouvailles : le serveur décide, l’échéance est d
             return { status: 200, body: { session } };
         },
     });
+    connecter(api, 'Léa');
     const partie = api.multijoueur.partie({ interactif: 'id-interactif' });
     await partie.rejoindre('Sept', 'Léa');
     assert.deepEqual(appels[0], ['join', 'id-interactif'], 'mode autonome : l’interactif est désigné');

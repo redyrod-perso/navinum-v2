@@ -8,6 +8,7 @@ use App\Partie\Verification;
 use App\Repository\LaunchTokenRepository;
 use App\Service\ConfigSchema;
 use Psr\Clock\ClockInterface;
+use App\Security\VisiteurUser;
 use App\Service\QuizSessions;
 use App\TempsReel\TempsReel;
 use Psr\Log\LoggerInterface;
@@ -24,6 +25,11 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * canal **privé** `/navinum/parties/{hachage du nom}` (enveloppe `TempsReel`, type `partie.etat`, données
  * `{ session }`). Les réponses de `create` et `join` portent l'autorisation d'abonnement du joueur (`mercure`),
  * renouvelable par `POST /api/session/{id}/abonnement`. Aucune connexion PHP ne reste ouverte.
+ *
+ * Joueurs (#58) : chaque appel porte le **jeton visiteur** du joueur (`Authorization: Bearer nvv2.…`, module
+ * `api.auth`) ; le joueur d'une partie est ce visiteur, `playerName` n'est que son libellé (unique dans le groupe :
+ * `NOM_DEJA_PRIS`). Sans jeton : 401 `NON_IDENTIFIE`. L'état d'une partie n'est lu que par ses joueurs, et
+ * l'identifiant du visiteur n'apparaît jamais dans l'état publié (`publique()`).
  */
 class SessionController extends AbstractController
 {
@@ -77,9 +83,99 @@ class SessionController extends AbstractController
         return $this->tempsReel->abonnement([$topic], ['joueur' => $playerName], presence: true) + ['topics' => ['partie' => $topic]];
     }
 
-    private static function estJoueur(array $session, string $playerName): bool
+    /** Identifiant du visiteur qui appelle (jeton Bearer), ou null. */
+    private function visiteurId(): ?string
     {
-        return \in_array($playerName, array_column($session['players'] ?? [], 'name'), true);
+        $user = $this->getUser();
+
+        return $user instanceof VisiteurUser ? $user->getVisiteur()->getId()->toRfc4122() : null;
+    }
+
+    private static function nonIdentifie(): JsonResponse
+    {
+        return self::error('Identifiez-vous pour jouer en groupe.', 'NON_IDENTIFIE', 401);
+    }
+
+    /** Rang du joueur `$visiteur` dans la partie, ou null. */
+    private static function indexJoueur(array $session, ?string $visiteur): ?int
+    {
+        if (null === $visiteur) {
+            return null;
+        }
+        foreach ($session['players'] ?? [] as $i => $player) {
+            if (($player['visiteur'] ?? null) === $visiteur) {
+                return $i;
+            }
+        }
+
+        return null;
+    }
+
+    /** Un autre joueur du groupe porte-t-il déjà ce nom ? */
+    private static function nomPris(array $session, string $nom, string $visiteur): bool
+    {
+        foreach ($session['players'] ?? [] as $player) {
+            if (($player['visiteur'] ?? null) !== $visiteur && 0 === strcasecmp(trim((string) ($player['name'] ?? '')), trim($nom))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function nomDejaPris(): JsonResponse
+    {
+        return self::error('Un autre joueur du groupe porte déjà ce nom : choisissez-en un autre.', 'NOM_DEJA_PRIS', 409);
+    }
+
+    private static function nonJoueur(): JsonResponse
+    {
+        return self::error('Seuls les joueurs du groupe peuvent suivre la partie.', 'NON_AUTORISE', 403);
+    }
+
+    private static function joueur(string $nom, string $visiteur, bool $leader): array
+    {
+        return ['name' => $nom, 'visiteur' => $visiteur, 'score' => 0, 'joinedAt' => time(), 'isLeader' => $leader];
+    }
+
+    /** État d'une partie tel que le voient les joueurs : sans l'identifiant des visiteurs. */
+    public static function publique(?array $session): ?array
+    {
+        if (null === $session) {
+            return null;
+        }
+        foreach ($session['players'] ?? [] as $i => $player) {
+            unset($session['players'][$i]['visiteur']);
+        }
+
+        return $session;
+    }
+
+    /**
+     * Entrée du visiteur dans le lobby : déjà joueur (même visiteur, nom éventuellement mis à jour), ou nouveau
+     * joueur. Renvoie la partie à jour, ou une réponse d'erreur.
+     */
+    private static function entrer(array $session, string $nom, string $visiteur): array|JsonResponse
+    {
+        if (self::nomPris($session, $nom, $visiteur)) {
+            return self::nomDejaPris();
+        }
+        $index = self::indexJoueur($session, $visiteur);
+        if (null !== $index) {
+            $ancien = $session['players'][$index]['name'];
+            $session['players'][$index]['name'] = $nom;
+            if (($session['leader'] ?? null) === $ancien) {
+                $session['leader'] = $nom;
+            }
+
+            return $session;
+        }
+        if (self::isFull($session)) {
+            return self::groupeComplet($session);
+        }
+        $session['players'][] = self::joueur($nom, $visiteur, false);
+
+        return $session;
     }
 
     private static function isValidId(string $sessionId): bool
@@ -160,7 +256,7 @@ class SessionController extends AbstractController
         if (null === $session) {
             return;
         }
-        $this->tempsReel->publier(self::sessionTopic($sessionId), 'partie.etat', ['session' => $session]);
+        $this->tempsReel->publier(self::sessionTopic($sessionId), 'partie.etat', ['session' => self::publique($session)]);
     }
 
     #[Route('/api/session/create', name: 'api_session_create', methods: ['POST'])]
@@ -171,8 +267,12 @@ class SessionController extends AbstractController
         $customSessionId = $data['sessionId'] ?? null;
         $rfidGroupeName = $data['rfidGroupeName'] ?? null;
 
-        if (!$playerName) {
+        if (!\is_string($playerName) || '' === trim($playerName)) {
             return self::error('Nom du joueur manquant', 'VALIDATION', 400);
+        }
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
+            return self::nonIdentifie();
         }
 
         // Utiliser un ID personnalisé ou générer un ID de session unique
@@ -182,43 +282,27 @@ class SessionController extends AbstractController
         }
         $this->sessions->nettoyer(); // parties abandonnées depuis plus de 2 jours
 
-        return $this->sessions->sousVerrou($sessionId, fn () => $this->creer($sessionId, (string) $playerName, $rfidGroupeName, \is_array($data) ? $data : []));
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->creer($sessionId, trim($playerName), $visiteur, $rfidGroupeName, \is_array($data) ? $data : []));
     }
 
     /** Création (ou entrée dans le lobby existant), sous le verrou de la partie. */
-    private function creer(string $sessionId, string $playerName, mixed $rfidGroupeName, array $data): JsonResponse
+    private function creer(string $sessionId, string $playerName, string $visiteur, mixed $rfidGroupeName, array $data): JsonResponse
     {
         // Vérifier si la session existe déjà (pour les sessions personnalisées)
         $existingSession = $this->getSession($sessionId);
         if ($existingSession) {
             // Si la session existe et est en lobby, ajouter le joueur
             if ($existingSession['status'] === 'lobby') {
-                // Vérifier si le joueur existe déjà
-                $playerExists = false;
-                foreach ($existingSession['players'] as $player) {
-                    if ($player['name'] === $playerName) {
-                        $playerExists = true;
-                        break;
-                    }
+                $existingSession = self::entrer($existingSession, $playerName, $visiteur);
+                if ($existingSession instanceof JsonResponse) {
+                    return $existingSession;
                 }
-
-                if (!$playerExists) {
-                    if (self::isFull($existingSession)) {
-                        return self::groupeComplet($existingSession);
-                    }
-                    $existingSession['players'][] = [
-                        'name' => $playerName,
-                        'score' => 0,
-                        'joinedAt' => time(),
-                        'isLeader' => false
-                    ];
-                    $this->saveSession($sessionId, $existingSession);
-                    $this->notifySessionUpdate($sessionId);
-                }
+                $this->saveSession($sessionId, $existingSession);
+                $this->notifySessionUpdate($sessionId);
 
                 return new JsonResponse([
                     'sessionId' => $sessionId,
-                    'session' => $existingSession,
+                    'session' => self::publique($existingSession),
                     'mercure' => $this->abonnement($sessionId, $playerName),
                 ]);
             }
@@ -240,14 +324,7 @@ class SessionController extends AbstractController
             // D'où vient la configuration (secrets compris) : lancement ou interactif, jamais le jeton lui-même
             'source' => $this->configurations->source($data['launchToken'] ?? null, $data['interactif'] ?? null),
             'theme' => null,
-            'players' => [
-                [
-                    'name' => $playerName,
-                    'score' => 0,
-                    'joinedAt' => time(),
-                    'isLeader' => true
-                ]
-            ],
+            'players' => [self::joueur($playerName, $visiteur, true)],
             'createdAt' => time(),
             'lastUpdate' => time()
         ];
@@ -257,7 +334,7 @@ class SessionController extends AbstractController
 
         return new JsonResponse([
             'sessionId' => $sessionId,
-            'session' => $session,
+            'session' => self::publique($session),
             'mercure' => $this->abonnement($sessionId, $playerName),
         ]);
     }
@@ -273,8 +350,13 @@ class SessionController extends AbstractController
         $data = json_decode($request->getContent(), true);
         $playerName = $data['playerName'] ?? null;
 
-        if (!$playerName) {
+        if (!\is_string($playerName) || '' === trim($playerName)) {
             return self::error('Nom du joueur manquant', 'VALIDATION', 400);
+        }
+        $playerName = trim($playerName);
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
+            return self::nonIdentifie();
         }
 
         $session = $this->getSession($sessionId);
@@ -295,98 +377,90 @@ class SessionController extends AbstractController
                 'maxPlayers' => $this->maxPlayers($data['launchToken'] ?? null),
                 'source' => $this->configurations->source($data['launchToken'] ?? null, $data['interactif'] ?? null),
                 'theme' => null,
-                'players' => [['name' => $playerName, 'score' => 0, 'joinedAt' => time(), 'isLeader' => true]],
+                'players' => [self::joueur($playerName, $visiteur, true)],
                 'createdAt' => time(),
             ];
             $this->saveSession($sessionId, $session);
             $this->notifySessionUpdate($sessionId);
 
-            return new JsonResponse(['session' => $this->getSession($sessionId), 'mercure' => $this->abonnement($sessionId, (string) $playerName)]);
+            return new JsonResponse(['session' => self::publique($this->getSession($sessionId)), 'mercure' => $this->abonnement($sessionId, $playerName)]);
         }
 
-        // Vérifier si le joueur existe déjà
-        $playerExists = false;
-        foreach ($session['players'] as $player) {
-            if ($player['name'] === $playerName) {
-                $playerExists = true;
-                break;
-            }
+        $session = self::entrer($session, $playerName, $visiteur);
+        if ($session instanceof JsonResponse) {
+            return $session;
         }
+        $this->saveSession($sessionId, $session);
+        $this->notifySessionUpdate($sessionId);
 
-        if (!$playerExists) {
-            if (self::isFull($session)) {
-                return self::groupeComplet($session);
-            }
-            $session['players'][] = [
-                'name' => $playerName,
-                'score' => 0,
-                'joinedAt' => time(),
-                'isLeader' => false
-            ];
-            $this->saveSession($sessionId, $session);
-            $this->notifySessionUpdate($sessionId);
-        }
-
-        return new JsonResponse(['session' => $session, 'mercure' => $this->abonnement($sessionId, (string) $playerName)]);
+        return new JsonResponse(['session' => self::publique($session), 'mercure' => $this->abonnement($sessionId, $playerName)]);
     }
 
     /**
      * Renouvelle l'autorisation d'abonnement d'un joueur du groupe (jeton expiré, page rechargée).
      */
     #[Route('/api/session/{sessionId}/abonnement', name: 'api_session_abonnement', methods: ['POST'])]
-    public function abonnementSession(string $sessionId, Request $request): JsonResponse
+    public function abonnementSession(string $sessionId): JsonResponse
     {
-        $data = json_decode($request->getContent(), true);
-        $playerName = \is_array($data) ? ($data['playerName'] ?? null) : null;
-        if (!\is_string($playerName) || '' === $playerName) {
-            return self::error('Nom du joueur manquant', 'VALIDATION', 400);
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
+            return self::nonIdentifie();
         }
         $session = $this->getSession($sessionId);
         if (!$session) {
             return self::error('Session non trouvée', 'SESSION_INTROUVABLE', 404);
         }
-        if (!self::estJoueur($session, $playerName)) {
-            return self::error('Seuls les joueurs du groupe peuvent suivre la partie.', 'NON_AUTORISE', 403);
+        $index = self::indexJoueur($session, $visiteur);
+        if (null === $index) {
+            return self::nonJoueur();
         }
 
-        return new JsonResponse(['mercure' => $this->abonnement($sessionId, $playerName)]);
+        return new JsonResponse(['mercure' => $this->abonnement($sessionId, (string) $session['players'][$index]['name'])]);
     }
 
     #[Route('/api/session/{sessionId}', name: 'api_session_get', methods: ['GET'])]
     public function getSessionInfo(string $sessionId): JsonResponse
     {
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
+            return self::nonIdentifie();
+        }
         $session = $this->getSession($sessionId);
         if (!$session) {
             return self::error('Session non trouvée', 'SESSION_INTROUVABLE', 404);
         }
+        if (null === self::indexJoueur($session, $visiteur)) {
+            return self::nonJoueur();
+        }
 
-        return new JsonResponse(['session' => $session]);
+        return new JsonResponse(['session' => self::publique($session)]);
     }
 
     #[Route('/api/session/{sessionId}/leave', name: 'api_session_leave', methods: ['POST'])]
-    public function leaveSession(string $sessionId, Request $request): JsonResponse
+    public function leaveSession(string $sessionId): JsonResponse
     {
-        return $this->sessions->sousVerrou($sessionId, fn () => $this->quitter($sessionId, $request));
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->quitter($sessionId));
     }
 
-    private function quitter(string $sessionId, Request $request): JsonResponse
+    private function quitter(string $sessionId): JsonResponse
     {
-        $data = json_decode($request->getContent(), true);
-        $playerName = $data['playerName'] ?? null;
-
-        if (!$playerName) {
-            return self::error('Nom du joueur manquant', 'VALIDATION', 400);
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
+            return self::nonIdentifie();
         }
 
         $session = $this->getSession($sessionId);
         if (!$session) {
             return self::error('Session non trouvée', 'SESSION_INTROUVABLE', 404);
         }
+        $index = self::indexJoueur($session, $visiteur);
+        if (null === $index) {
+            return self::nonJoueur();
+        }
+        $playerName = $session['players'][$index]['name'];
 
         // Retirer le joueur de la session
-        $session['players'] = array_values(array_filter($session['players'], function($player) use ($playerName) {
-            return $player['name'] !== $playerName;
-        }));
+        array_splice($session['players'], $index, 1);
 
         // Plus personne : la session est supprimée, le groupe est libre pour une nouvelle partie
         if ([] === $session['players']) {
@@ -406,7 +480,7 @@ class SessionController extends AbstractController
         $this->saveSession($sessionId, $session);
         $this->notifySessionUpdate($sessionId);
 
-        return new JsonResponse(['status' => 'ok', 'session' => $session]);
+        return new JsonResponse(['status' => 'ok', 'session' => self::publique($session)]);
     }
 
     /** Maintenance : réservée à l'administration. */
@@ -443,14 +517,13 @@ class SessionController extends AbstractController
     {
         $data = json_decode($request->getContent(), true);
         $theme = $data['theme'] ?? null;
-        $playerName = $data['playerName'] ?? null;
 
         if (!$theme) {
             return self::error('Thème manquant', 'VALIDATION', 400);
         }
-
-        if (!$playerName) {
-            return self::error('Nom du joueur manquant', 'VALIDATION', 400);
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
+            return self::nonIdentifie();
         }
 
         $session = $this->getSession($sessionId);
@@ -463,7 +536,8 @@ class SessionController extends AbstractController
         }
 
         // Vérifier que le joueur est bien le leader
-        if (!isset($session['leader']) || $session['leader'] !== $playerName) {
+        $index = self::indexJoueur($session, $visiteur);
+        if (null === $index || !isset($session['leader']) || $session['leader'] !== $session['players'][$index]['name']) {
             return self::error('Seul le leader du groupe peut démarrer le quiz', 'NON_LEADER', 403);
         }
 
@@ -494,14 +568,14 @@ class SessionController extends AbstractController
         $this->notifySessionUpdate($sessionId);
 
         // État de la partie (jeu à trouvailles : total, mode, échéance fixés par le serveur)
-        return new JsonResponse(['status' => 'ok', 'session' => $session]);
+        return new JsonResponse(['status' => 'ok', 'session' => self::publique($session)]);
     }
 
     /**
      * Jeu à trouvailles (#100) : la réponse d'un joueur est-elle juste ? Le secret ne quitte jamais le serveur ; un
      * élément trouvé révèle ses champs publics (`revele`) à tout le groupe (publication `partie.etat`).
      *
-     * Corps `{ playerName, reponse }` → `{ juste, deja, index, revele, session }`.
+     * Corps `{ reponse }` → `{ juste, deja, index, revele, session }`.
      */
     #[Route('/api/session/{sessionId}/verifier', name: 'api_session_verifier', methods: ['POST'])]
     public function verifier(string $sessionId, Request $request): JsonResponse
@@ -523,7 +597,7 @@ class SessionController extends AbstractController
 
     /**
      * Jeu à trouvailles : indice (zone élargie autour d'un élément pas encore trouvé), compté au joueur.
-     * Corps `{ playerName }` → `{ indice: { x, y, r, index }, session }`.
+     * → `{ indice: { x, y, r, index }, session }`.
      */
     #[Route('/api/session/{sessionId}/indice', name: 'api_session_indice', methods: ['POST'])]
     public function indice(string $sessionId, Request $request): JsonResponse
@@ -545,16 +619,24 @@ class SessionController extends AbstractController
     #[Route('/api/session/{sessionId}/fin', name: 'api_session_fin', methods: ['POST'])]
     public function fin(string $sessionId): JsonResponse
     {
-        return $this->sessions->sousVerrou($sessionId, function () use ($sessionId): JsonResponse {
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
+            return self::nonIdentifie();
+        }
+
+        return $this->sessions->sousVerrou($sessionId, function () use ($sessionId, $visiteur): JsonResponse {
             $session = $this->getSession($sessionId);
             if (!$session) {
                 return self::error('Session non trouvée', 'SESSION_INTROUVABLE', 404);
+            }
+            if (null === self::indexJoueur($session, $visiteur)) {
+                return self::nonJoueur();
             }
             if (Trouvailles::echue($session, $this->maintenant())) {
                 return $this->enregistrer($sessionId, Trouvailles::terminer($session, $this->maintenant()), []);
             }
 
-            return new JsonResponse(['session' => $session]);
+            return new JsonResponse(['session' => self::publique($session)]);
         });
     }
 
@@ -567,16 +649,16 @@ class SessionController extends AbstractController
     {
         $data = json_decode($request->getContent(), true);
         $data = \is_array($data) ? $data : [];
-        $playerName = $data['playerName'] ?? null;
-        if (!\is_string($playerName) || '' === $playerName) {
-            return self::error('Nom du joueur manquant', 'VALIDATION', 400);
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
+            return self::nonIdentifie();
         }
         $session = $this->getSession($sessionId);
         if (!$session) {
             return self::error('Session non trouvée', 'SESSION_INTROUVABLE', 404);
         }
-        $joueur = array_search($playerName, array_column($session['players'] ?? [], 'name'), true);
-        if (false === $joueur) {
+        $joueur = self::indexJoueur($session, $visiteur);
+        if (null === $joueur) {
             return self::error('Seuls les joueurs du groupe peuvent jouer cette partie.', 'NON_AUTORISE', 403);
         }
         if (Trouvailles::echue($session, $this->maintenant())) {
@@ -605,7 +687,7 @@ class SessionController extends AbstractController
         $this->saveSession($sessionId, $session);
         $this->notifySessionUpdate($sessionId);
 
-        return new JsonResponse($reponse + ['session' => $this->getSession($sessionId)]);
+        return new JsonResponse($reponse + ['session' => self::publique($this->getSession($sessionId))]);
     }
 
     #[Route('/api/session/{sessionId}/score', name: 'api_session_score', methods: ['POST'])]
@@ -617,11 +699,10 @@ class SessionController extends AbstractController
     private function marquer(string $sessionId, Request $request): JsonResponse
     {
         $data = json_decode($request->getContent(), true);
-        $playerName = $data['playerName'] ?? null;
         $score = $data['score'] ?? null;
-
-        if (!$playerName) {
-            return self::error('Nom du joueur manquant', 'VALIDATION', 400);
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
+            return self::nonIdentifie();
         }
 
         $session = $this->getSession($sessionId);
@@ -634,13 +715,7 @@ class SessionController extends AbstractController
         if (!\is_int($score) || 'playing' !== ($session['status'] ?? null)) {
             return self::error('Score refusé : aucune partie en cours ou score invalide.', 'SCORE_REFUSE', 409);
         }
-        $index = null;
-        foreach ($session['players'] as $i => $player) {
-            if ($player['name'] === $playerName) {
-                $index = $i;
-                break;
-            }
-        }
+        $index = self::indexJoueur($session, $visiteur);
         $current = null === $index ? null : (int) ($session['players'][$index]['score'] ?? 0);
         if (null === $current || $score < $current || $score > $current + 1) {
             return self::error('Score refusé : il ne peut augmenter que d\'un point par bonne réponse.', 'SCORE_REFUSE', 409);
@@ -649,6 +724,6 @@ class SessionController extends AbstractController
         $this->saveSession($sessionId, $session);
         $this->notifySessionUpdate($sessionId);
 
-        return new JsonResponse(['status' => 'ok', 'session' => $session]);
+        return new JsonResponse(['status' => 'ok', 'session' => self::publique($session)]);
     }
 }

@@ -81,9 +81,13 @@ Navinum, limité aux topics de l'abonnement, sans droit de publication). L'API l
 `{ hub, jeton, expire, topics }`. La librairie l'envoie au hub dans l'en-tête `Authorization: Bearer …` (lecteur SSE
 sur `fetch`), jamais dans l'URL ni dans un cookie (plusieurs parties possibles par onglet).
 
+- Joueur (#58) : chaque appel `/api/session/…` porte le jeton visiteur du joueur (`Authorization: Bearer nvv2.…`) ;
+  le joueur est ce visiteur, `playerName` (create, join) n'est que son libellé, unique dans le groupe (409
+  `NOM_DEJA_PRIS`). Sans jeton : 401 `NON_IDENTIFIE`. `GET /api/session/{id}`, `fin`, `abonnement` : joueurs seulement
+  (403 `NON_AUTORISE`). L'état publié ne contient jamais l'identifiant des visiteurs.
 - Partie : `POST /api/session/create` et `POST /api/session/{id}/join` → `{ session, mercure }` (jeton de 4 h, payload
-  `{ joueur }`) ; renouvellement : `POST /api/session/{id}/abonnement` `{ playerName }` → `{ mercure }` ;
-  403 `NON_AUTORISE` si le joueur n'est pas dans le groupe, 404 `SESSION_INTROUVABLE`, 400 `VALIDATION`.
+  `{ joueur }`) ; renouvellement : `POST /api/session/{id}/abonnement` → `{ mercure }` ;
+  403 `NON_AUTORISE` si le joueur n'est pas dans le groupe, 404 `SESSION_INTROUVABLE`, 401 `NON_IDENTIFIE`.
 - Lancement : `mercure.jeton` valable jusqu'à l'expiration du lancement.
 
 **Reprise après coupure.** Le hub garde un historique borné (transport bolt, 5 000 événements) ; à la reconnexion, la
@@ -105,13 +109,13 @@ jour à chaud). Le serveur seul les compare.
 
 - `POST /api/session/create` et `/join` acceptent `interactif` (id, mode autonome) en plus de `launchToken` : la partie
   retient `source` (`{ lancement: <id> }` ou `{ interactif: <id> }`, jamais le jeton).
-- `POST /api/session/{id}/start` `{ playerName, theme, cle }` : `cle` = pointeur JSON vers un secret vérifiable (ex.
+- `POST /api/session/{id}/start` `{ theme, cle }` (leader) : `cle` = pointeur JSON vers un secret vérifiable (ex.
   `/scenes/0/differences`), sinon 400 `VALIDATION`. La partie reçoit `jeu = { cle, total, mode, echeance, trouvailles,
   fin, resultat, gagnant }` (`mode` et `duree` lus dans la configuration ; `echeance` en ms, horloge du serveur) et
   chaque joueur `erreurs`, `indices`. Réponse `{ status, session }`.
-- `POST /api/session/{id}/verifier` `{ playerName, reponse }` → `{ juste, deja, index, revele, session }` ; faux :
+- `POST /api/session/{id}/verifier` `{ reponse }` → `{ juste, deja, index, revele, session }` ; faux :
   `erreurs` +1 ; trouvé : `score` +1 et `revele` publié à tout le groupe (`partie.etat`) ; tout trouvé → fin.
-- `POST /api/session/{id}/indice` `{ playerName }` → `{ indice: { x, y, r, index }, session }` (zone élargie, comparateur
+- `POST /api/session/{id}/indice` → `{ indice: { x, y, r, index }, session }` (zone élargie, comparateur
   `zone` seulement, sinon 409 `CONFLIT`) ; `indices` +1.
 - `POST /api/session/{id}/fin` : à l'échéance, termine la partie (sans effet avant) ; appelé par la librairie.
 - Course : meilleur score gagnant (égalité : aucun) ; coopératif : `resultat` `gagne` ou `perdu`. Après la fin ou

@@ -112,7 +112,7 @@ api.rfidGroupes.onCreated()          // temps réel (Mercure)
 // Temps réel (#95) : canaux privés, reprise (Last-Event-ID), présence, horloge commune
 api.tempsReel.suivre(abonnement, { onEvenement, presence, onPresence, onOpen, renouveler })
 api.horloge.synchroniser() / maintenant() / restant(echeance) / ecoule(instant)
-api.sessions.abonnement(groupe, { playerName })   // renouvelle le jeton d'abonnement de la partie
+api.sessions.abonnement(groupe, {}, { visiteurToken }) // renouvelle le jeton d'abonnement de la partie (#58 : jeton visiteur à chaque appel de session)
 
 // Identification du joueur
 api.visiteurs.identifier()           // visiteur conservé sur l'appareil ou nouvel invité
@@ -192,7 +192,7 @@ La librairie fournit des erreurs typées:
 
 ```javascript
 try {
-    const session = await api.sessions.join('global', { playerName: 'Bob' });
+    const session = await api.sessions.join('global', { playerName: 'Bob' }, { visiteurToken: api.auth.joueur()?.token });
 } catch (error) {
     if (error instanceof NavinumAPI.NetworkError) {
         // Problème de connexion

@@ -5,6 +5,7 @@ namespace App\Tests\Functional;
 use App\Entity\Interactif;
 use App\Entity\LaunchToken;
 use App\Entity\Medaille;
+use App\Tests\Traits\JoueursTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -15,6 +16,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 class SessionScoreTest extends WebTestCase
 {
+    use JoueursTrait;
+
     private KernelBrowser $client;
     private string $s;
     private string $launch;
@@ -47,11 +50,12 @@ class SessionScoreTest extends WebTestCase
         $this->client->jsonRequest('POST', '/api/visiteur/invite', ['pseudo' => 'Léa']);
         $this->visiteur = json_decode($this->client->getResponse()->getContent(), true)['token'];
         $this->client->jsonRequest('POST', "/api/launch/{$this->launch}/visiteur", [], ['HTTP_AUTHORIZATION' => 'Bearer '.$this->visiteur]);
+        $this->jetonsJoueurs['Léa'] = $this->visiteur;
     }
 
     private function post(string $url, array $data): array
     {
-        $this->client->jsonRequest('POST', $url, $data, ['HTTP_AUTHORIZATION' => 'Bearer '.$this->visiteur]);
+        $this->client->jsonRequest('POST', $url, $data, $this->enTetesJoueur($this->client, $data['playerName'] ?? 'Léa'));
 
         return json_decode($this->client->getResponse()->getContent(), true);
     }
@@ -88,6 +92,23 @@ class SessionScoreTest extends WebTestCase
         ]])['gamification'];
         $this->assertSame(30, $gains['xp'][0]['points']);
         $this->assertSame(['Sans faute '.$this->s], array_column($gains['medailles'], 'libelle'), 'total repris de la configuration (3)');
+    }
+
+    /** #58 : le score repris est celui du visiteur crédité, quel que soit le nom annoncé par le navigateur. */
+    public function testScoreDuVisiteurCreditePasDuNomAnnonce(): void
+    {
+        $groupe = 'Duo '.$this->s;
+        $this->post('/api/session/create', ['playerName' => 'Léa', 'sessionId' => $groupe]);
+        $this->post("/api/session/$groupe/join", ['playerName' => 'Tom']);
+        $this->post("/api/session/$groupe/start", ['playerName' => 'Léa', 'theme' => 'histoire']);
+        for ($i = 1; $i <= 3; ++$i) {
+            $this->post("/api/session/$groupe/score", ['playerName' => 'Tom', 'score' => $i]);
+        }
+
+        $gains = $this->post("/api/launch/{$this->launch}/events", ['type' => 'quiz.completed', 'payload' => [
+            'score' => 3, 'total' => 3, 'groupe' => $groupe, 'joueur' => 'Tom',
+        ]])['gamification'];
+        $this->assertSame([], $gains['xp'], 'Léa (créditée) a 0 point ; ceux de Tom ne lui reviennent pas');
     }
 
     public function testSansSessionAucunPoint(): void
