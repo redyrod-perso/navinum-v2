@@ -140,7 +140,7 @@ export class NavinumAPI {
      * const ctx = await api.launch();
      * if (ctx) {
      *     console.log('Parcours :', ctx.parcours?.libelle, 'config :', ctx.config);
-     *     await ctx.track('quiz.completed', { score: 8, total: 10 });
+     *     await ctx.track('jeu.termine', { score: 8, total: 10 });
      *     // Mises à jour de configuration en direct (Mercure) ; no-op si ctx.mercure est null
      *     const unsubscribe = ctx.onConfigChange(config => console.log('Nouvelle config', config));
      * } else {

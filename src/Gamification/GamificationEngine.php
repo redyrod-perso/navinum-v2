@@ -27,7 +27,7 @@ final class GamificationEngine
 
     /**
      * @param array|null $rules   règles de l'interactif (format RulesSchema)
-     * @param string     $type    type d'événement (ex. quiz.completed)
+     * @param string     $type    type d'événement (ex. jeu.termine)
      * @param array      $payload données de l'événement
      *
      * @return array{xp: list<array{typologie: string, points: int}>, medailles: list<string>}
@@ -61,7 +61,7 @@ final class GamificationEngine
         return $result;
     }
 
-    /** `quiz.completed` correspond à `quiz.completed` et à `quiz.*`. */
+    /** `jeu.termine` correspond à `jeu.termine` et à `jeu.*`. */
     public static function matches(string $pattern, string $type): bool
     {
         $pattern = trim($pattern);

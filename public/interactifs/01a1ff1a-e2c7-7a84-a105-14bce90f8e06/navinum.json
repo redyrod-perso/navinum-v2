@@ -471,7 +471,10 @@
               }
             ]
           }
-        ]
+        ],
+        "x-navinum": {
+          "titre": "libelle"
+        }
       }
     },
     "required": [

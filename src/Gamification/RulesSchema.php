@@ -11,16 +11,16 @@ use Symfony\Component\ExpressionLanguage\SyntaxError;
  *
  * {
  *   "xp": [
- *     { "evenement": "quiz.completed", "points": "score * 10", "typologie": "Joueur", "si": "score > 0" }
+ *     { "evenement": "jeu.termine", "points": "score * 10", "typologie": "Joueur", "si": "score > 0" }
  *   ],
  *   "medailles": [
- *     { "medaille": "Sans faute", "evenement": "quiz.completed", "si": "score == total" }
+ *     { "medaille": "Sans faute", "evenement": "jeu.termine", "si": "score == total" }
  *   ],
  *   "attribuables": ["Explorateur"],
- *   "scoreSession": ["quiz.completed"]
+ *   "scoreSession": ["jeu.termine"]
  * }
  *
- * - `evenement` : type exact (`quiz.completed`) ou préfixe suivi de `*` (`quiz.*`).
+ * - `evenement` : type exact (`jeu.termine`) ou préfixe suivi de `*` (`jeu.*`).
  * - `points` : nombre ou expression sur les données de l'événement (résultat arrondi, borné à 0..100 000).
  * - `si` : condition facultative (expression).
  * - `typologie` : facultative, « Général » par défaut.
@@ -50,7 +50,7 @@ final class RulesSchema
                         'title' => 'Règle XP',
                         'required' => ['evenement', 'points'],
                         'properties' => [
-                            'evenement' => ['type' => 'string', 'title' => 'Événement', 'minLength' => 1, 'description' => 'Ex. quiz.completed, ou quiz.* pour tous les événements du quiz'],
+                            'evenement' => ['type' => 'string', 'title' => 'Événement', 'minLength' => 1, 'description' => 'Ex. jeu.termine, ou jeu.* pour tous les événements commençant par « jeu. »'],
                             'points' => ['type' => 'string', 'title' => 'Points', 'minLength' => 1, 'maxLength' => SafeExpressionLanguage::MAX_LENGTH, 'description' => 'Nombre ou calcul sur les données de l\'événement, ex. score * 10'],
                             'typologie' => ['type' => 'string', 'title' => 'Typologie', 'description' => 'Facultative (« Général » par défaut), ex. Joueur, Chercheur'],
                             'si' => $expression + ['title' => 'Condition', 'description' => 'Facultative, ex. score > 0'],
@@ -83,7 +83,7 @@ final class RulesSchema
                 'scoreSession' => [
                     'type' => 'array',
                     'title' => 'Scores contrôlés par le serveur',
-                    'description' => 'Événements de fin de partie multijoueur dont le score est repris de la session de jeu (anti-triche), ex. quiz.completed.',
+                    'description' => 'Événements de fin de partie multijoueur dont le score est repris de la session de jeu (anti-triche), ex. jeu.termine.',
                     'items' => ['type' => 'string', 'title' => 'Événement', 'minLength' => 1],
                     'default' => [],
                 ],

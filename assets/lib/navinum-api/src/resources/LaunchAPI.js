@@ -84,7 +84,7 @@ export const LAUNCH_TOKEN_PARAM = 'nv';
  * @class
  * @example
  * const ctx = await api.launches.get('abc123');
- * await api.launches.sendEvent('abc123', 'quiz.completed', { score: 8 });
+ * await api.launches.sendEvent('abc123', 'jeu.termine', { score: 8 });
  */
 export class LaunchAPI {
     /**
@@ -180,7 +180,7 @@ export class LaunchAPI {
      * Envoie un événement émis par l'interactif pour ce lancement.
      *
      * @param {string} token - Jeton de lancement
-     * @param {string} type - Type d'événement (ex: `quiz.completed`), déclaré dans le manifeste de l'interactif
+     * @param {string} type - Type d'événement (ex: `jeu.termine`), déclaré dans le manifeste de l'interactif
      * @param {Object} [payload={}] - Données libres de l'événement
      * @returns {Promise<Object>} `{ accepted: true }`
      * @throws {ValidationError} Si le jeton ou le type est vide
@@ -189,7 +189,7 @@ export class LaunchAPI {
      * @throws {NetworkError} En cas d'erreur réseau
      *
      * @example
-     * await api.launches.sendEvent('abc123', 'quiz.completed', { score: 8, total: 10 });
+     * await api.launches.sendEvent('abc123', 'jeu.termine', { score: 8, total: 10 });
      */
     async sendEvent(token, type, payload = {}, options = {}) {
         if (!type || typeof type !== 'string') {
@@ -313,7 +313,7 @@ export class LaunchAPI {
      *
      * @example
      * const ctx = await api.launches.resolve();
-     * if (ctx) await ctx.track('quiz.started', {});
+     * if (ctx) await ctx.track('jeu.demarre', {});
      */
     async resolve(token, options = {}) {
         // Jeton du joueur qui joue (module auth), joint aux événements et aux médailles demandées
