@@ -1,4 +1,5 @@
 import { erreurs } from '../erreurs/Erreurs.js';
+import { ModeInvite } from '../auth/ModeInvite.js';
 
 /**
  * @typedef {Object} Progression
@@ -62,7 +63,8 @@ export class Portail {
     }
 
     /**
-     * Progression du joueur connecté, ou null sans joueur.
+     * Progression du joueur connecté, ou null sans joueur (ou si son jeton a expiré : la session doit d'abord être
+     * reprise, voir `api.auth`).
      * @returns {Promise<Progression|null>}
      *
      * @example
@@ -71,7 +73,9 @@ export class Portail {
      */
     async progression() {
         const joueur = this.api.auth.joueur();
-        if (!joueur || !joueur.token) return null;
+        // Jeton expiré (joueur conservé sur l'appareil, session pas encore reprise) : pas de requête vouée au 401 ;
+        // la reprise de la session notifie `api.auth.onChange`, et l'appelant relit alors la progression
+        if (!joueur || !joueur.token || ModeInvite.expire(joueur)) return null;
         try {
             return await this.api.portails.progression(joueur.token);
         } catch (error) {

@@ -7,6 +7,15 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.29.1] - 2026-11-29
+
+### Fixed
+- `api.portail.progression()` (et donc le bandeau) ne fait plus de requête avec un jeton conservé déjà expiré : elle
+  rend `null` en attendant la reprise de la session (`api.auth.onChange`), au lieu d'un 401 dans la console au premier
+  chargement d'un interactif.
+
+---
+
 ## [0.29.0] - 2026-11-29
 
 Bandeau Navinum en haut des interactifs (#150).
