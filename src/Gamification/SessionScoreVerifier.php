@@ -12,7 +12,7 @@ use App\Service\QuizSessions;
  * Pour les événements listés dans `scoreSession` des règles de l'interactif (ex. `quiz.completed`), le score
  * déclaré par le navigateur est remplacé par celui de la session de jeu, que le serveur contrôle déjà point par
  * point (+1 au plus par bonne réponse, pendant la partie) :
- * - `score` : score du joueur dans la session (`payload.groupe`) ; le joueur est le visiteur crédité par l'événement
+ * - `score` : score du joueur dans la session (`payload.groupe`, partie de l'interactif lancé, #146) ; le joueur est le visiteur crédité par l'événement
  *   (#58 : reconnu par son jeton visiteur, pas par son nom) ;
  * - `total` : nombre de questions du thème joué, d'après la configuration du lancement ;
  * - `victoire` : score >= total ; `joueurs` : nombre de joueurs de la session ;
@@ -46,7 +46,7 @@ final class SessionScoreVerifier
         }
 
         $groupe = \is_string($payload['groupe'] ?? null) ? $payload['groupe'] : null;
-        $session = null !== $groupe && '' !== $groupe ? $this->sessions->get($groupe) : null;
+        $session = null !== $groupe && '' !== $groupe ? $this->sessions->get(QuizSessions::id($groupe, $token->getInteractif()->getId()->toRfc4122())) : null;
         $joueur = null;
         foreach ($session['players'] ?? [] as $player) {
             if (null !== $visiteur && ($player['visiteur'] ?? null) === $visiteur) {

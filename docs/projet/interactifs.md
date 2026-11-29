@@ -61,12 +61,15 @@ session garde `maxPlayers` = `joueursMax` de la configuration du lancement (8 sa
 `GROUPE_COMPLET`.
 
 Les sessions (service `QuizSessions`) sont des lignes de la table `partie` (#96) : état JSON de la partie, clé = hachage
-du nom du groupe (tout nom saisi reste une simple clé, 100 caractères max). Chaque action qui modifie une partie
+de **interactif + nom du groupe** (#146, `QuizSessions::id()` : un groupe « Classe 4B » du quiz et un des 7 différences
+sont deux parties ; tout nom saisi reste une simple clé, 100 caractères max). L'interactif vient du lancement
+(`launchToken`), sinon de `interactif` (mode autonome) ; il est retenu dans `session.interactif` et la librairie le
+repasse aux appels suivants (`?interactif=`). Sans interactif connu : le nom seul. Chaque action qui modifie une partie
 s'exécute sous un **verrou propre à la partie** (`sousVerrou`, verrou consultatif PostgreSQL) : pas de mise à jour
 perdue quand plusieurs joueurs marquent en même temps. Parties sans activité depuis 2 jours supprimées.
 
 **Temps réel :** chaque changement de session est publié sur le hub Mercure intégré, canal **privé**
-`/navinum/parties/{hachage du nom}` (type `partie.etat`). Le module `Partie` le suit avec le jeton remis par
+`/navinum/parties/{hachage interactif + nom}` (type `partie.etat`). Le module `Partie` le suit avec le jeton remis par
 `create`/`join`, relit l'état à chaque (re)connexion et suit la présence (`etat.presents`). Il n'y a plus de flux SSE
 tenu par PHP : aucun thread PHP n'est bloqué pendant une partie. Les fichiers `public/interactifs/*`, `public/exemples/*`, `public/build/*` et `/config.js` sont servis avec
 `Cache-Control: no-cache` pour que les navigateurs prennent la nouvelle version après un déploiement.

@@ -154,9 +154,11 @@ export class Partie {
             throw erreurs.creer('SERVEUR', 'Réponse inattendue du serveur.');
         }
 
+        // Partie = interactif + groupe (#146) : l'interactif retenu par le serveur est repassé aux appels suivants
+        this.interactifPartie = data.session.interactif || null;
         this.changer({ ...ETAT_INITIAL, etape: 'lobby', groupe: g, moi: n, ...this.depuisSession(data.session, n) });
         this.arrets.push(this.suivre(g, n, data.mercure));
-        this.arrets.push(this.api.sessions.quitterEnPartant(g, { playerName: n }, { visiteurToken: () => this.jeton() }));
+        this.arrets.push(this.api.sessions.quitterEnPartant(g, { playerName: n }, { visiteurToken: () => this.jeton(), interactif: this.interactifPartie }));
         return this.etat();
     }
 
@@ -297,9 +299,9 @@ export class Partie {
         return joueur && joueur.token ? joueur.token : undefined;
     }
 
-    /** Options d'un appel de session : le joueur connecté. @private */
+    /** Options d'un appel de session : le joueur connecté et l'interactif de la partie (#146). @private */
     joueur() {
-        return { visiteurToken: this.jeton() };
+        return { visiteurToken: this.jeton(), interactif: this.interactifPartie || undefined };
     }
 
     /** @private */

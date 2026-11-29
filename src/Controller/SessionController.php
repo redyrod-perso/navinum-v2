@@ -63,8 +63,8 @@ class SessionController extends AbstractController
     }
 
     /**
-     * Topic Mercure (privé) d'une session de quiz : le nom du groupe n'y apparaît pas (hachage), le topic ne contient
-     * que `[a-z0-9/]`.
+     * Topic Mercure (privé) d'une partie (clé `QuizSessions::id()`, interactif + nom) : le nom du groupe n'y apparaît
+     * pas (hachage), le topic ne contient que `[a-z0-9/]`.
      */
     public static function sessionTopic(string $sessionId): string
     {
@@ -81,6 +81,19 @@ class SessionController extends AbstractController
         $topic = self::sessionTopic($sessionId);
 
         return $this->tempsReel->abonnement([$topic], ['joueur' => $playerName], presence: true) + ['topics' => ['partie' => $topic]];
+    }
+
+    /**
+     * Clé de la partie (#146) : interactif + nom du groupe, pour que deux interactifs aient chacun leur groupe « Classe
+     * 4B ». L'interactif est celui du lancement (`launchToken`), sinon `interactif` (corps, ou paramètre d'URL pour les
+     * appels qui suivent l'entrée dans le groupe ; la librairie le reprend de `session.interactif`).
+     */
+    private function cle(string $nom, Request $request): string
+    {
+        $data = json_decode($request->getContent(), true);
+        $data = \is_array($data) ? $data : [];
+
+        return QuizSessions::id($nom, $this->configurations->interactif($data['launchToken'] ?? null, $data['interactif'] ?? $request->query->get('interactif')));
     }
 
     /** Identifiant du visiteur qui appelle (jeton Bearer), ou null. */
@@ -281,12 +294,14 @@ class SessionController extends AbstractController
             return self::error(\sprintf('Nom de groupe invalide (1 à %d caractères).', self::ID_MAX), 'SESSION_INVALIDE', 400);
         }
         $this->sessions->nettoyer(); // parties abandonnées depuis plus de 2 jours
+        $nom = $sessionId;
+        $sessionId = $this->cle($nom, $request); // partie = interactif + nom du groupe (#146)
 
-        return $this->sessions->sousVerrou($sessionId, fn () => $this->creer($sessionId, trim($playerName), $visiteur, $rfidGroupeName, \is_array($data) ? $data : []));
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->creer($sessionId, $nom, trim($playerName), $visiteur, $rfidGroupeName, \is_array($data) ? $data : []));
     }
 
     /** Création (ou entrée dans le lobby existant), sous le verrou de la partie. */
-    private function creer(string $sessionId, string $playerName, string $visiteur, mixed $rfidGroupeName, array $data): JsonResponse
+    private function creer(string $sessionId, string $nom, string $playerName, string $visiteur, mixed $rfidGroupeName, array $data): JsonResponse
     {
         // Vérifier si la session existe déjà (pour les sessions personnalisées)
         $existingSession = $this->getSession($sessionId);
@@ -301,7 +316,7 @@ class SessionController extends AbstractController
                 $this->notifySessionUpdate($sessionId);
 
                 return new JsonResponse([
-                    'sessionId' => $sessionId,
+                    'sessionId' => $nom,
                     'session' => self::publique($existingSession),
                     'mercure' => $this->abonnement($sessionId, $playerName),
                 ]);
@@ -316,7 +331,8 @@ class SessionController extends AbstractController
 
         // Créer une nouvelle session
         $session = [
-            'id' => $sessionId,
+            'id' => $nom,
+            'interactif' => $this->configurations->interactif($data['launchToken'] ?? null, $data['interactif'] ?? null),
             'rfidGroupeName' => $rfidGroupeName,
             'leader' => $playerName, // Le créateur est le leader
             'status' => 'lobby',
@@ -333,7 +349,7 @@ class SessionController extends AbstractController
         $this->notifySessionUpdate($sessionId);
 
         return new JsonResponse([
-            'sessionId' => $sessionId,
+            'sessionId' => $nom,
             'session' => self::publique($session),
             'mercure' => $this->abonnement($sessionId, $playerName),
         ]);
@@ -342,6 +358,7 @@ class SessionController extends AbstractController
     #[Route('/api/session/{sessionId}/join', name: 'api_session_join', methods: ['POST'])]
     public function joinSession(string $sessionId, Request $request): JsonResponse
     {
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
         return $this->sessions->sousVerrou($sessionId, fn () => $this->rejoindre($sessionId, $request));
     }
 
@@ -370,7 +387,8 @@ class SessionController extends AbstractController
             }
             // Partie terminée ou abandonnée : nouveau lobby, le joueur qui arrive en devient le leader
             $session = [
-                'id' => $sessionId,
+                'id' => $session['id'] ?? $sessionId,
+                'interactif' => $session['interactif'] ?? null,
                 'rfidGroupeName' => $session['rfidGroupeName'] ?? null,
                 'leader' => $playerName,
                 'status' => 'lobby',
@@ -400,8 +418,9 @@ class SessionController extends AbstractController
      * Renouvelle l'autorisation d'abonnement d'un joueur du groupe (jeton expiré, page rechargée).
      */
     #[Route('/api/session/{sessionId}/abonnement', name: 'api_session_abonnement', methods: ['POST'])]
-    public function abonnementSession(string $sessionId): JsonResponse
+    public function abonnementSession(string $sessionId, Request $request): JsonResponse
     {
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
         $visiteur = $this->visiteurId();
         if (null === $visiteur) {
             return self::nonIdentifie();
@@ -419,8 +438,9 @@ class SessionController extends AbstractController
     }
 
     #[Route('/api/session/{sessionId}', name: 'api_session_get', methods: ['GET'])]
-    public function getSessionInfo(string $sessionId): JsonResponse
+    public function getSessionInfo(string $sessionId, Request $request): JsonResponse
     {
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
         $visiteur = $this->visiteurId();
         if (null === $visiteur) {
             return self::nonIdentifie();
@@ -437,8 +457,9 @@ class SessionController extends AbstractController
     }
 
     #[Route('/api/session/{sessionId}/leave', name: 'api_session_leave', methods: ['POST'])]
-    public function leaveSession(string $sessionId): JsonResponse
+    public function leaveSession(string $sessionId, Request $request): JsonResponse
     {
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
         return $this->sessions->sousVerrou($sessionId, fn () => $this->quitter($sessionId));
     }
 
@@ -486,8 +507,9 @@ class SessionController extends AbstractController
     /** Maintenance : réservée à l'administration. */
     #[Route('/api/session/{sessionId}/reset', name: 'api_session_reset', methods: ['POST'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function resetSession(string $sessionId): JsonResponse
+    public function resetSession(string $sessionId, Request $request): JsonResponse
     {
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
         $this->deleteSession($sessionId);
 
         return new JsonResponse(['status' => 'ok', 'message' => 'Session réinitialisée']);
@@ -510,6 +532,7 @@ class SessionController extends AbstractController
     #[Route('/api/session/{sessionId}/start', name: 'api_session_start', methods: ['POST'])]
     public function startSession(string $sessionId, Request $request): JsonResponse
     {
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
         return $this->sessions->sousVerrou($sessionId, fn () => $this->demarrer($sessionId, $request));
     }
 
@@ -580,6 +603,7 @@ class SessionController extends AbstractController
     #[Route('/api/session/{sessionId}/verifier', name: 'api_session_verifier', methods: ['POST'])]
     public function verifier(string $sessionId, Request $request): JsonResponse
     {
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
         return $this->sessions->sousVerrou($sessionId, fn () => $this->avecJeu($sessionId, $request, function (array $session, int $joueur, array $partie, array $secret, array $data) use ($sessionId): JsonResponse {
             $index = Verification::comparer($secret['schema'], $secret['valeur'], $data['reponse'] ?? null);
             $deja = false;
@@ -602,6 +626,7 @@ class SessionController extends AbstractController
     #[Route('/api/session/{sessionId}/indice', name: 'api_session_indice', methods: ['POST'])]
     public function indice(string $sessionId, Request $request): JsonResponse
     {
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
         return $this->sessions->sousVerrou($sessionId, fn () => $this->avecJeu($sessionId, $request, function (array $session, int $joueur, array $partie, array $secret) use ($sessionId): JsonResponse {
             $indice = Verification::indice($secret['schema'], $secret['valeur'], Trouvailles::trouves($session));
             if (null === $indice) {
@@ -617,8 +642,9 @@ class SessionController extends AbstractController
      * résultat. Avant l'échéance, l'état courant est renvoyé sans changement.
      */
     #[Route('/api/session/{sessionId}/fin', name: 'api_session_fin', methods: ['POST'])]
-    public function fin(string $sessionId): JsonResponse
+    public function fin(string $sessionId, Request $request): JsonResponse
     {
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
         $visiteur = $this->visiteurId();
         if (null === $visiteur) {
             return self::nonIdentifie();
@@ -693,6 +719,7 @@ class SessionController extends AbstractController
     #[Route('/api/session/{sessionId}/score', name: 'api_session_score', methods: ['POST'])]
     public function updateScore(string $sessionId, Request $request): JsonResponse
     {
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
         return $this->sessions->sousVerrou($sessionId, fn () => $this->marquer($sessionId, $request));
     }
 

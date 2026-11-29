@@ -160,13 +160,14 @@ class SessionLifecycleTest extends WebTestCase
         $em->flush();
 
         $this->post('/api/session/create', ['playerName' => 'Alice', 'sessionId' => $this->groupe, 'launchToken' => $token->getToken()]);
-        $this->assertSame(200, $this->post("/api/session/{$this->groupe}/join", ['playerName' => 'Bob'])['status']);
-        $refus = $this->post("/api/session/{$this->groupe}/join", ['playerName' => 'Chloé']);
+        $lancement = ['launchToken' => $token->getToken()];
+        $this->assertSame(200, $this->post("/api/session/{$this->groupe}/join", ['playerName' => 'Bob'] + $lancement)['status']);
+        $refus = $this->post("/api/session/{$this->groupe}/join", ['playerName' => 'Chloé'] + $lancement);
         $this->assertSame([409, 'GROUPE_COMPLET'], [$refus['status'], $refus['body']['code']]);
         $this->assertStringContainsString('2 joueurs maximum', $refus['body']['error']);
-        $this->assertSame(409, $this->post('/api/session/create', ['playerName' => 'Chloé', 'sessionId' => $this->groupe])['status']);
+        $this->assertSame(409, $this->post('/api/session/create', ['playerName' => 'Chloé', 'sessionId' => $this->groupe] + $lancement)['status']);
         // Un joueur déjà présent peut revenir
-        $this->assertSame(200, $this->post("/api/session/{$this->groupe}/join", ['playerName' => 'Bob'])['status']);
+        $this->assertSame(200, $this->post("/api/session/{$this->groupe}/join", ['playerName' => 'Bob'] + $lancement)['status']);
     }
 
     public function testSansLancementHuitJoueursMaximum(): void

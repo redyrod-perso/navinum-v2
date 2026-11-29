@@ -8,9 +8,15 @@ import { ValidationError } from '../core/Errors.js';
  * `Authorization: Bearer`) ; le serveur reconnaît le joueur par ce jeton, `playerName` n'est que son libellé (unique
  * dans le groupe). Sans jeton : `NON_IDENTIFIE` (401). Le module {@link Partie} le joint lui-même (`api.auth`).
  *
+ * Partie (#146) : une partie est retrouvée par **interactif + nom du groupe**. `create` et `join` désignent
+ * l'interactif (`launchToken` ou `interactif` dans le corps) ; les appels suivants le repassent (`options.interactif`,
+ * paramètre d'URL `?interactif=`), tel que le serveur l'a retenu dans `session.interactif`.
+ *
  * @typedef {Object} OptionsSession
  * @property {(string|function(): (string|undefined))} [visiteurToken] - Jeton visiteur du joueur (`nvv2.…`), ou fonction
  *           qui le renvoie au moment de l'appel (jeton renouvelé entre-temps)
+ * @property {(string|null)} [interactif] - Interactif de la partie (`session.interactif`), pour les appels qui suivent
+ *           `create` / `join`
  */
 export class SessionAPI extends BaseResource {
     constructor(client) {
@@ -24,14 +30,17 @@ export class SessionAPI extends BaseResource {
      * @private
      */
     /**
-     * En-têtes d'un appel de session : le jeton visiteur du joueur.
+     * Options HTTP d'un appel de session : le jeton visiteur du joueur (en-tête) et l'interactif de la partie (URL).
      * @param {OptionsSession} [options]
      * @returns {Object}
      * @private
      */
     static bearer(options = {}) {
         const jeton = typeof options.visiteurToken === 'function' ? options.visiteurToken() : options.visiteurToken;
-        return jeton ? { headers: { Authorization: `Bearer ${jeton}` } } : {};
+        return {
+            ...(jeton ? { headers: { Authorization: `Bearer ${jeton}` } } : {}),
+            ...(options.interactif ? { params: { interactif: options.interactif } } : {}),
+        };
     }
 
     path(sessionId) {

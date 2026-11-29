@@ -41,6 +41,25 @@ final class ConfigurationPartie
     }
 
     /**
+     * Interactif d'une partie (#146, clé de la partie) : celui du lancement s'il est valide, sinon l'interactif désigné
+     * (mode autonome) s'il existe ; null si rien n'est connu.
+     */
+    public function interactif(mixed $jetonLancement, mixed $interactifId): ?string
+    {
+        if (\is_string($jetonLancement) && '' !== $jetonLancement && \strlen($jetonLancement) <= 128) {
+            $token = $this->lancements->findOneByToken($jetonLancement);
+            if (null !== $token && !$token->isExpired()) {
+                return $token->getInteractif()->getId()->toRfc4122();
+            }
+        }
+        if (\is_string($interactifId) && Uuid::isValid($interactifId) && null !== $this->em->find(Interactif::class, Uuid::fromString($interactifId))) {
+            return Uuid::fromString($interactifId)->toRfc4122();
+        }
+
+        return null;
+    }
+
+    /**
      * @return array{interactif: Interactif, schema: array, config: array}|null
      */
     public function resoudre(array $session): ?array

@@ -7,6 +7,20 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.27.0] - 2026-11-29
+
+Parties distinguées par interactif (#146).
+
+### Changed
+- Une partie est retrouvée par **interactif + nom du groupe** : un groupe « Classe 4B » du quiz et un groupe
+  « Classe 4B » des 7 différences sont deux parties. `api.multijoueur.partie()` retient `session.interactif` à
+  l'entrée et le repasse à chaque appel ; rien ne change pour les interactifs (en mode autonome, passer
+  `{ interactif: id }` comme les 7 différences).
+- `api.sessions.*` : option `{ interactif }` (paramètre d'URL `?interactif=`) pour les appels qui suivent `create` /
+  `join`.
+
+---
+
 ## [0.26.0] - 2026-11-29
 
 Joueurs des parties multijoueur identifiés par leur jeton visiteur (#58).
