@@ -124,7 +124,7 @@
                   },
                   "correcte": {
                     "title": "Bonne réponse",
-                    "description": "Numéro de la bonne réponse (0 = première, 3 = quatrième). Secret : jamais envoyé au navigateur, le serveur vérifie les réponses.",
+                    "description": "Numéro de la bonne réponse (0 = première, 3 = quatrième). Secret : jamais envoyé au navigateur ; le serveur vérifie les réponses et la révèle au joueur une fois la question répondue.",
                     "type": "integer",
                     "enum": [
                       0,
@@ -136,6 +136,14 @@
                       "secret": true,
                       "verification": {
                         "type": "egalite"
+                      },
+                      "revele": [
+                        "correcte"
+                      ],
+                      "epreuve": {
+                        "partage": false,
+                        "essais": 1,
+                        "nombre": "/nbQuestions"
                       }
                     }
                   }
