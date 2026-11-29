@@ -8,6 +8,7 @@ use App\Gamification\RulesSchema;
 use App\Form\InteractifType;
 use App\Service\ConfigSchema;
 use App\Service\LaunchService;
+use App\Service\MediasConfiguration;
 use App\Service\ManifestImporter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -27,6 +28,7 @@ final class InteractifAdminController extends AbstractCrudController
         EntityManagerInterface $em,
         private readonly ManifestImporter $importer,
         private readonly LaunchService $launch,
+        private readonly MediasConfiguration $medias,
     ) {
         parent::__construct($em);
     }
@@ -155,6 +157,7 @@ final class InteractifAdminController extends AbstractCrudController
                     $errors[] = 'La configuration doit être un objet JSON valide.';
                 } elseif ($isSchema) {
                     $errors = ConfigSchema::validate($schema, $config);
+                    $errors = [...$errors, ...$this->medias->erreurs($schema, $config)]; // images de la médiathèque (#148)
                 }
                 if ([] === $errors) {
                     $interactif->setConfiguration(ConfigSchema::difference($interactif->getDefaultConfig(), $config));
@@ -175,7 +178,7 @@ final class InteractifAdminController extends AbstractCrudController
 
         return $this->render('admin/interactif/config.html.twig', [
             'interactif' => $interactif,
-            'schema' => $isSchema ? $schema : null,
+            'schema' => $isSchema ? $this->medias->schemaEditeur($schema) : null, // images : liste de la médiathèque (#148)
             'config' => $submitted ?? json_encode((object) $interactif->getConfigurationEffective(), \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
             'errors' => $errors,
         ]);
