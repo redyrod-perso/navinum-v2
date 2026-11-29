@@ -66,7 +66,9 @@ npm run build:dev && npm test
   manquant → l'ajouter à la librairie, avec tests.
 - **Librairie** : `resources/` = appels HTTP seulement ; toute logique dans `modules/`. À chaque modification de la
   librairie ou d'une API Symfony : JSDoc, `README.md` et `CHANGELOG.md` de la librairie à jour, bundle reconstruit et
-  copié dans `public/build/` (la CI vérifie qu'il correspond).
+  copié dans `public/build/` (la CI vérifie qu'il correspond). **Doc du développeur d'interactif**
+  (`docs/projet/kit-developpeur.md`) mise à jour à chaque module ajouté ou modifié, et à chaque nouvel état ou
+  comportement visible par un interactif.
 - **Erreurs d'API** destinées aux interactifs : `{ "error": "…", "code": "…" }` avec un code du catalogue
   (`assets/lib/navinum-api/src/modules/Erreurs.js`).
 - **Thème** : toujours les variables `--nv-*` et composants `nv-*`, jamais de couleur en dur (marque blanche) ;

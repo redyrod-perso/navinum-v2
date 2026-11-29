@@ -33,12 +33,56 @@ réponse, tient les scores et désigne le gagnant. Il montre, dans `src/main.js`
 | Bandeau Navinum (pseudo, score, XP, médailles, « Ce n'est pas moi ») | `api.bandeau.afficher()` |
 | Partie de groupe : lobby, leader, démarrage commun, temps réel | `api.multijoueur.partie()`, `rejoindre`, `demarrer` |
 | Réponses vérifiées par le serveur (solutions jamais envoyées au navigateur) | épreuve `/enigmes`, `partie.verifier(reponse, { element })` |
-| Retenir quelque chose d'une partie à l'autre (niveau atteint, record) | `api.memoire.lire()` / `ecrire(etat)` (#176) |
 | XP et médailles | `api.gamification.evenement('enigmes.terminees', …)` + règles du manifeste |
 | Thème marque blanche (facultatif) | classes `nv-*`, variables `--nv-*` (`src/styles.css`) |
 
 React est possible (les 7 différences l'utilisent avec `NavinumAPI.creerHooksReact(React)`), mais le modèle reste
 sans framework pour être lisible par tous.
+
+## Ce que la librairie offre au jeu
+
+Les modules dont un interactif se sert. Référence complète : `/docs/librairie/index.html`. **Ce tableau est tenu à
+jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comportement visible du jeu** (règle de
+`CLAUDE.md`).
+
+| Module | Pour quoi faire | L'essentiel |
+|---|---|---|
+| `api.configuration` | Réglages de l'admin (par interactif, par placement) | `charger()` → `{ config, ctx, manifest }` ; `ctx.onConfigChange()` à chaud |
+| `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
+| `api.bandeau` | Bandeau Navinum (pseudo, XP, médailles, « Ce n'est pas moi ») | `afficher()` |
+| `api.multijoueur` | Partie de groupe : lobby, leader, démarrage, scores, épreuve vérifiée par le serveur | `partie()`, `rejoindre`, `demarrer`, `verifier`, `terminer` |
+| `api.horloge` | Heure du serveur, chrono commun | `synchroniser()`, temps restant avant une échéance |
+| `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, `medailles()` |
+| **`api.memoire`** | **Retenir quelque chose d'une partie à l'autre** (niveau atteint, record personnel, options) | voir ci-dessous |
+| `api.theme` | Thème Navinum (facultatif) | `appliquer()`, `variables()` |
+| `api.erreurs` | Messages d'erreur prêts à afficher | `decrire(err)` → `{ titre, message, action }` |
+
+### Mémoire du joueur (`api.memoire`, #176)
+
+Un petit état gardé par Navinum, **propre au joueur connecté et à l'interactif**. C'est le seul moyen de retenir
+quelque chose d'une partie à l'autre : `localStorage` est interdit, et en mode borne rien ne reste sur l'appareil.
+L'état suit le joueur d'un appareil à l'autre.
+
+```javascript
+await api.configuration.charger();        // fixe l'interactif (lancement, ou manifeste en mode autonome)
+await api.auth.exigerJoueur();
+const memoire = (await api.memoire.lire()) ?? { niveau: 1, record: 0 };
+// … partie perdue au niveau 4 avec 18 600 points
+await api.memoire.ecrire({ niveau: 4, record: Math.max(memoire.record, 18600) });
+await api.memoire.effacer();              // « Recommencer de zéro »
+```
+
+- **États** : `lire()` rend l'état, ou `null` s'il n'y en a pas encore (premier passage) ou sans joueur connecté.
+- **Comportements** :
+  - `ecrire()` **remplace** l'état en entier : relire, modifier, réécrire ;
+  - un objet JSON de **4 Ko au plus**, sinon erreur `VALIDATION` ;
+  - sans joueur, `ecrire()` n'enregistre rien et rend `null` ;
+  - un joueur ne voit jamais la mémoire d'un autre.
+- **Ce que le jeu y met** : ce qu'il veut (Navinum n'en lit pas le contenu). Gardez-le petit : niveau, record, une
+  ou deux options. Ni score de partie en cours (il ne survit pas à la page), ni donnée personnelle.
+- **RGPD** : la mémoire est dans l'export des données du joueur et effacée avec son compte.
+- **Exemple** : « Dévoilement » (#177) l'utilise pour reprendre au tableau du niveau perdu et afficher le record
+  personnel.
 
 ## Le manifeste (`public/navinum.json`)
 
