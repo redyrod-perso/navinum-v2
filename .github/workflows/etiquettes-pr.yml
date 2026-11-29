@@ -1,0 +1,29 @@
+# Ordre de fusion visible dans la liste des PR : labels « prête » / « bloquée » recalculés pour toutes les PR ouvertes
+# à chaque ouverture, modification de description ou fermeture (fusion) d'une PR. Voir bin/etiqueter-prs.sh.
+name: Étiquettes des PR
+
+on:
+  # pull_request_target : jeton en écriture, et c'est le script de main qui s'exécute (le code de la PR n'est jamais
+  # récupéré ni lancé ; sa description est seulement lue comme du texte)
+  pull_request_target:
+    types: [opened, reopened, edited, closed, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: etiquettes-pr
+  cancel-in-progress: false
+
+jobs:
+  etiqueter:
+    name: Étiquettes prête / bloquée
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: bin/etiqueter-prs.sh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

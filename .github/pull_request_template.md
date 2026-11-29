@@ -1,6 +1,7 @@
 ## Quoi et pourquoi
 
-<!-- Ce que change la PR, et pourquoi. Tickets : « Closes #… » -->
+<!-- Ce que change la PR, et pourquoi. Tickets : « Closes #… ». Si elle attend une autre PR : « Dépend de #… » (label
+     « bloquée » automatique jusqu'à sa fusion, puis « prête ») et base = la branche de cette PR. -->
 
 ## Vérifications
 

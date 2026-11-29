@@ -48,6 +48,12 @@
   et suivis sur le tableau **GitHub Project « Navinum »** (champs Status et Sprint).
 - Modèles : tickets « Bug » (avec la règle « un bug = un nouveau test ») et « Fonctionnalité », modèle de PR avec la
   check-list du projet (`.github/`).
+- **Ordre de fusion des PR** : une PR qui en attend une autre porte « Dépend de #X » dans sa description et cible la
+  branche de #X (diff limité à ses propres changements). Le workflow `.github/workflows/etiquettes-pr.yml`
+  (`bin/etiqueter-prs.sh`) recalcule à chaque ouverture, modification ou fusion de PR les labels **`prête`** (vert :
+  rien à fusionner avant) et **`bloquée`** (gris : #X encore ouverte) ; filtrer la liste des PR sur `prête` donne ce qui
+  peut être fusionné maintenant. **`sensible`** (rouge, posé à la main) : à fusionner et déployer seule. Relance à la
+  main : onglet Actions, « Étiquettes des PR », ou `bin/etiqueter-prs.sh --essai` en local pour voir les décisions.
 - `main` est protégée : fusion uniquement par PR, jobs de CI « Symfony » et « Librairie JS et quiz » obligatoires,
   conversations résolues, pas de force-push.
 - Dependabot ouvre chaque semaine des PR de mise à jour (Composer, npm de la librairie ; mensuel pour Actions et Docker),
