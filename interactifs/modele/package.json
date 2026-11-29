@@ -1,0 +1,14 @@
+{
+  "name": "@navinum/interactif-modele",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Modèle de départ d'un interactif Navinum (#101) : jeu « Énigmes » en JavaScript sans framework + Vite, n'accède à Navinum que par @navinum/api",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "vite": "6.4.6"
+  }
+}
