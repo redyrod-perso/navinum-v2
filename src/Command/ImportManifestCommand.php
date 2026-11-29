@@ -57,6 +57,7 @@ final class ImportManifestCommand extends Command
         $lignes = [
             'Règles ajoutées : '.([] === $rapport['reglesAjoutees'] ? 'aucune (règles existantes conservées)' : implode(', ', $rapport['reglesAjoutees'])),
             'Médailles créées : '.([] === $rapport['medaillesCreees'] ? 'aucune' : implode(', ', $rapport['medaillesCreees'])),
+            'Médailles déjà présentes, laissées telles quelles (l\'admin fait foi) : '.([] === $rapport['medaillesExistantes'] ? 'aucune' : implode(', ', $rapport['medaillesExistantes'])),
             'Images de médailles importées dans la médiathèque : '.([] === $rapport['imagesImportees'] ? 'aucune' : implode(', ', $rapport['imagesImportees'])),
         ];
         if ($simulation) {

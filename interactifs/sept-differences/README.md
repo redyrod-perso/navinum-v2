@@ -11,6 +11,8 @@ npm run dev     # serveur Vite ; /build et /theme sont relayés vers le Navinum 
 
 - `public/navinum.json` : manifeste (schéma de configuration, champ **secret** `differences`, règles de gamification).
 - `public/scenes/` : images (d'origine et modifiée) générées par IA (FLUX.2 Klein) pour Navinum.
+- `public/medailles/` : images des médailles « Œil de lynx », « Éclair », « Esprit d'équipe », déclarées dans le
+  manifeste (`gamification.medailles`, #169) : l'import les crée en base, l'admin fait foi ensuite.
 - Les différences (positions, anecdotes) ne sont **jamais** dans ce dossier : elles sont dans la configuration en base,
   chargée par le jeu de données `data/jeux/sept-differences` (`bin/console app:jeu charger sept-differences`).
 - Logique de partie : `api.multijoueur.partie({ interactif })`, `partie.demarrer(scene, { epreuve })`,
