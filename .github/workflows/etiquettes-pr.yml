@@ -1,5 +1,6 @@
-# Ordre de fusion visible dans la liste des PR : labels « prête » / « bloquée » recalculés pour toutes les PR ouvertes
-# à chaque ouverture, modification de description ou fermeture (fusion) d'une PR. Voir bin/etiqueter-prs.sh.
+# Ordre de fusion visible dans la liste des PR : labels « prête » / « bloquée » / « à rebaser » recalculés pour toutes
+# les PR ouvertes à chaque ouverture, modification de description ou fermeture (fusion) d'une PR. Rien n'est jamais
+# rebasé ni poussé. Voir bin/etiqueter-prs.sh.
 name: Étiquettes des PR
 
 on:
@@ -20,10 +21,12 @@ concurrency:
 
 jobs:
   etiqueter:
-    name: Étiquettes prête / bloquée
+    name: Étiquettes prête / bloquée / à rebaser
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - run: bin/etiqueter-prs.sh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # PR qui vient d'être fusionnée (citée dans le commentaire « à rebaser »), vide sinon
+          PR_FUSIONNEE: ${{ github.event.action == 'closed' && github.event.pull_request.merged && github.event.pull_request.number || '' }}
