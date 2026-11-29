@@ -13,7 +13,7 @@ Ce fichier ne garde que l'essentiel ; le détail de chaque domaine est dans `doc
   une requête dans une propriété de service), **hub Mercure intégré**, Vulcain. Un seul `Caddyfile`.
 - **Admin** : Symfony pur (`AbstractCrudController` + Twig Bootstrap 5). Sylius et EasyAdmin abandonnés.
 - **Portail visiteur** (pages de Navinum) : **Twig + Stimulus** (AssetMapper), thème `public/theme/navinum.css`.
-- **Interactifs** : applications **indépendantes de Symfony** (Vite/React ; le quiz historique en React sans build),
+- **Interactifs** : applications **indépendantes de Symfony** (Vite/React, sources dans `interactifs/<nom>`, build commité),
   qui ne parlent à Navinum **que par la librairie `@navinum/api`** (`assets/lib/navinum-api`, bundle
   `public/build/navinum-api.js`).
 

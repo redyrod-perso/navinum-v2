@@ -1076,7 +1076,7 @@ function Lobby({ partie }) {
 }
 ```
 
-Exemple complet : le quiz (`public/interactifs/<id du quiz>/app.jsx`), qui ne contient plus que son affichage et ses questions.
+Exemple complet : le quiz (`interactifs/quiz/src/App.jsx`), qui ne contient plus que son affichage et ses questions.
 
 ## Gestion des erreurs
 

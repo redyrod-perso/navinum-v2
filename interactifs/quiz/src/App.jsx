@@ -1,4 +1,4 @@
-const { useState, useEffect, useRef } = React;
+import React, { useState, useEffect, useRef } from 'react';
 
 // Client Navinum : SEUL point d'accès du quiz à Navinum (API, temps réel Mercure, identification).
 // Aucun fetch / EventSource / localStorage direct dans un interactif (vérifié par la CI).
@@ -883,4 +883,4 @@ function QuizApp() {
     return null;
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(<QuizApp />);
+export default QuizApp;

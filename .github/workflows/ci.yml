@@ -109,7 +109,7 @@ jobs:
             exit 1
           fi
 
-      - name: Interactifs hébergés (public/interactifs/<id>) - syntaxe JSX et manifestes
+      - name: Interactifs hébergés (public/interactifs/<id>) - manifestes et page d'entrée
         run: |
           node -e "
             const fs = require('fs'), path = require('path');
@@ -121,9 +121,6 @@ jobs:
               const m = JSON.parse(fs.readFileSync(path.join(d, 'navinum.json'), 'utf8'));
               if (m.id !== dossier) throw new Error(d + '/navinum.json : id (' + m.id + ') différent du nom du dossier');
               if (!fs.existsSync(path.join(d, (m.pointEntree || 'index.html').split('?')[0]))) throw new Error(d + ' : page d\\'entrée absente');
-              for (const f of fs.readdirSync(d).filter((f) => f.endsWith('.jsx'))) {
-                require('@babel/parser').parse(fs.readFileSync(path.join(d, f), 'utf8'), { sourceType: 'script', plugins: ['jsx'] });
-              }
               console.log(dossier + ' : ' + m.libelle + ' valide');
             }
           "
