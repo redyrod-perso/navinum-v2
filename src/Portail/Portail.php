@@ -91,9 +91,10 @@ final class Portail
     }
 
     /**
-     * Titre d'une étape pour le visiteur : `titre` de la configuration du placement s'il existe ; pour un interactif à
-     * un seul thème, « <premier mot de l'interactif> : <thème> » (ex. « Quiz : Les peintres impressionnistes ») ;
-     * sinon le libellé de l'interactif.
+     * Titre d'une étape pour le visiteur : `titre` de la configuration du placement s'il existe ; sinon, si le
+     * `configSchema` de l'interactif déclare une liste qui nomme l'étape (`"x-navinum": { "titre": "<champ>" }`) et que
+     * la configuration n'en contient qu'un élément, « <premier mot de l'interactif> : <champ de cet élément> » (ex. une
+     * étape réglée sur un seul thème) ; sinon le libellé de l'interactif.
      */
     public static function titre(ParcoursInteractif $etape): string
     {
@@ -101,15 +102,39 @@ final class Portail
         if (\is_string($config['titre'] ?? null) && '' !== trim($config['titre'])) {
             return trim($config['titre']);
         }
-        $themes = $config['themes'] ?? null;
-        if (\is_array($themes) && 1 === \count($themes) && \is_string($themes[0]['libelle'] ?? null)) {
-            // « Quiz multi-joueurs » → « Quiz : <thème> » (le premier mot suffit à dire le type de jeu)
+        $libelle = self::nomDeLElementUnique($etape->getInteractif()->getConfigSchema() ?? [], $config);
+        if (null !== $libelle) {
+            // Le premier mot du libellé de l'interactif suffit à dire le type de jeu
             $type = preg_split('/[\s-]+/u', trim($etape->getInteractif()->getLibelle()))[0] ?: $etape->getInteractif()->getLibelle();
 
-            return $type.' : '.$themes[0]['libelle'];
+            return $type.' : '.$libelle;
         }
 
         return $etape->getInteractif()->getLibelle();
+    }
+
+    /** Champ `x-navinum.titre` de l'unique élément d'une liste qui nomme l'étape, cherché dans les objets imbriqués. */
+    private static function nomDeLElementUnique(array $schema, mixed $config): ?string
+    {
+        if (!\is_array($config)) {
+            return null;
+        }
+        foreach (\is_array($schema['properties'] ?? null) ? $schema['properties'] : [] as $nom => $sous) {
+            if (!\is_array($sous) || !\array_key_exists($nom, $config)) {
+                continue;
+            }
+            $champ = $sous['x-navinum']['titre'] ?? null;
+            $valeur = $config[$nom];
+            if (\is_string($champ) && \is_array($valeur) && array_is_list($valeur) && 1 === \count($valeur)
+                && \is_string($valeur[0][$champ] ?? null) && '' !== trim($valeur[0][$champ])) {
+                return trim($valeur[0][$champ]);
+            }
+            if (null !== ($trouve = self::nomDeLElementUnique($sous, $valeur))) {
+                return $trouve;
+            }
+        }
+
+        return null;
     }
 
     /**

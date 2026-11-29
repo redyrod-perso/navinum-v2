@@ -7,8 +7,8 @@ export const RFID_GROUPES_TOPIC = 'rfid-groupes';
 const LD_JSON = { 'Content-Type': 'application/ld+json', Accept: 'application/ld+json' };
 
 /**
- * Groupe de visiteurs (classe, famille, équipe…). Dans le quiz, le groupe est aussi
- * l'identifiant de la session de jeu commune.
+ * Groupe de visiteurs (classe, famille, équipe…). Dans un jeu multijoueur, le groupe désigne aussi
+ * la partie commune.
  * @typedef {Object} RfidGroupe
  * @property {string} id - UUID du groupe
  * @property {string} nom - Nom du groupe (unique)

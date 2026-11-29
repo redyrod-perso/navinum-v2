@@ -19,7 +19,7 @@
  * await api.launch();
  * await api.auth.connecter({ pseudo: 'Léa' });
  * api.gamification.onGains(gains => afficherBadge(gains));          // à chaque gain
- * await api.gamification.evenement('quiz.completed', { score: 8, total: 10 });
+ * await api.gamification.evenement('jeu.termine', { score: 8, total: 10 });
  * await api.gamification.demanderMedaille('Explorateur');           // si « attribuable » par l'interactif
  * api.gamification.bilan();   // { xp: 80, medailles: [...], totalXp: 240 } depuis l'ouverture de la page
  */
@@ -34,7 +34,7 @@ export class Gamification {
     }
 
     /**
-     * Envoie un événement de la partie (type déclaré dans le manifeste, ex. `quiz.completed`).
+     * Envoie un événement de la partie (type déclaré dans le manifeste, ex. `jeu.termine`).
      *
      * @param {string} type - Type d'événement
      * @param {Object} [payload={}] - Données de l'événement (variables des règles : `score`, `total`…)

@@ -5,7 +5,7 @@ namespace App\Tests\Unit\Partie;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Le moteur des parties est un socle commun à tous les interactifs : aucun nom de jeu dans son code (classes, méthodes,
+ * Le moteur (parties, gamification, portail, configuration) est un socle commun à tous les interactifs : aucun nom de jeu dans son code (classes, méthodes,
  * variables, messages, commentaires). Les comportements propres à un jeu se règlent par sa configuration
  * (`x-navinum.epreuve`) ; seuls les tests ont des scénarios propres à chaque jeu.
  */
@@ -14,12 +14,15 @@ final class SocleGeneriqueTest extends TestCase
     private const FICHIERS = [
         'src/Partie',
         'src/Controller/SessionController.php',
-        'src/Gamification/SessionScoreVerifier.php',
+        'src/Gamification',
+        'src/Portail',
+        'src/Service/ConfigSchema.php',
         'assets/lib/navinum-api/src/modules/multijoueur',
         'assets/lib/navinum-api/src/resources/SessionAPI.js',
     ];
 
-    private const NOMS_DE_JEUX = '/\b(quiz\w*|questions?|trouvailles?|diff[ée]rences?|theme)\b/i';
+    // « difference » (anglais, singulier) reste permis : nom générique d'un écart entre deux configurations
+    private const NOMS_DE_JEUX = '/\b(quiz\w*|questions?|trouvailles?|diff[ée]rences|différence|themes?)\b/iu';
 
     public function testAucunNomDeJeuDansLeMoteurDesParties(): void
     {
