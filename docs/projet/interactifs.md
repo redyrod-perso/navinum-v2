@@ -46,6 +46,10 @@ build commité dans `public/interactifs/01a1ff1a-…/` (ne pas modifier à la ma
 - **Bandeau Navinum** (#150, `api.bandeau`) : pseudo, score, XP, médailles et notifications du groupe en haut de
   l'interactif ; réglage `bandeau` (booléen, vrai par défaut) dans le manifeste du quiz et des 7 différences pour le
   désactiver. Les 7 différences activent le thème sur `<body class="nv">`.
+  Bouton **« Ce n'est pas moi »** (joueur connecté) : quitte la partie, déconnecte le joueur et recharge l'interactif
+  (borne : pseudo à saisir ; sinon connexion du portail) ; gardé en mode borne (décision du porteur, 29/11).
+- Les thèmes livrés avec le quiz sont des **exemples** (bonnes réponses publiques dans le manifeste) : la description
+  du champ `themes`, affichée dans l'éditeur de configuration de l'admin, invite à les remplacer.
 - Questions à choix multiples, **vérifiées par le serveur** (#149) : `correcte` est un champ secret du manifeste
   (comparateur `egalite`), jamais envoyé au navigateur ; les questions du thème sont l'**épreuve** de la partie
   (`x-navinum.epreuve` : `partage: false`, `essais: 1`, `nombre: /nbQuestions`, `revele: [correcte]`) : le quiz démarre

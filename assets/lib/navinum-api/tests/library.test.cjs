@@ -1203,8 +1203,26 @@ test('auth : reprendre le joueur de l’appareil (tous modes) et exiger un joueu
         api.auth.exigerJoueur();
         await new Promise((r) => setTimeout(r, 0));
         assert.deepEqual(visites, ['https://musee.test/connexion?retour=' + encodeURIComponent('https://musee.test/quiz/index.html?nv=abc')]);
+
+        // Changement de joueur annoncé (« Ce n'est pas moi ») : le portail oubliera aussi le sien, une seule fois
+        const session = new Map();
+        global.sessionStorage = { getItem: (k) => session.get(k) ?? null, setItem: (k, v) => session.set(k, v), removeItem: (k) => session.delete(k) };
+        api.auth.changerJoueur();
+        api.auth.exigerJoueur();
+        await new Promise((r) => setTimeout(r, 0));
+        assert.ok(visites[1].endsWith('&changer=1'), 'changement de joueur demandé au portail');
+        api.auth.exigerJoueur();
+        await new Promise((r) => setTimeout(r, 0));
+        assert.ok(!visites[2].includes('changer'), 'demande consommée');
+        // Tant que la demande est en cours, le joueur remis par le lancement n'est pas repris
+        api.auth.changerJoueur();
+        let remis = 0;
+        assert.equal(await api.auth.reprendre({ lancement: { visiteur: { id: 'v1' }, recupererJoueur: async () => { remis += 1; return {}; } } }), null);
+        assert.equal(remis, 0, 'joueur du lancement ignoré');
+        session.clear();
     } finally {
         delete global.window;
+        delete global.sessionStorage;
     }
 });
 
@@ -1435,6 +1453,7 @@ function vueSimulee() {
     const vue = { rendus: [], detruit: false, basculer: null };
     const fabrique = (opts) => {
         vue.basculer = opts.basculer;
+        vue.pasMoi = opts.pasMoi;
         return { rendre: (etat) => vue.rendus.push(etat), detruire: () => { vue.detruit = true; } };
     };
     vue.dernier = () => vue.rendus[vue.rendus.length - 1];
@@ -1505,6 +1524,29 @@ test('bandeau : les parties sont suivies automatiquement (score, arrivées, poin
     assert.ok(textes().includes('Tom gagne la partie'), 'fin de partie annoncée');
     await partie.quitter();
     assert.equal(vue.dernier().score, null, 'hors partie : pas de score');
+    api.bandeau.masquer();
+});
+
+test('bandeau : « Ce n’est pas moi » quitte la partie, déconnecte le joueur, puis rend la main à l’interactif', async () => {
+    const { etat, routes } = serveurPartie('Borne');
+    routes['POST /api/visiteur/deconnexion'] = { status: 204, body: null };
+    const api = connecter(makeApi(routes), 'Léa');
+    const { vue, fabrique } = vueSimulee();
+    api.bandeau = new NavinumAPI.Bandeau(api, { vue: fabrique });
+    const partie = api.multijoueur.partie();
+    let rendue = 0;
+    api.bandeau.afficher({ document: null, apresPasMoi: () => { rendue += 1; } });
+    assert.equal(vue.dernier().pseudo, 'Léa', 'bouton visible : un joueur est connecté');
+    await partie.rejoindre('Borne', 'Léa');
+
+    await vue.pasMoi();
+    assert.equal(partie.etat().etape, 'hors', 'partie quittée');
+    assert.deepEqual(etat.departs, ['Léa'], 'départ envoyé au serveur');
+    assert.equal(api.auth.joueur(), null, 'joueur déconnecté');
+    assert.ok(fetch.calls.some((c) => c.path === '/api/visiteur/deconnexion'), 'session révoquée côté serveur');
+    assert.equal(vue.dernier().pseudo, null, 'bouton masqué : plus de joueur');
+    assert.equal(vue.dernier().deconnexion, false);
+    assert.equal(rendue, 1, 'main rendue à l’interactif (par défaut : rechargement)');
     api.bandeau.masquer();
 });
 

@@ -20,6 +20,7 @@ import { VueBandeau } from './VueBandeau.js';
  * @property {boolean} replie - Bandeau replié en languette à gauche
  * @property {NotificationBandeau|null} notification - Notification affichée en ce moment
  * @property {Array<('score'|'xp'|'medailles')>} animer - Valeurs qui viennent de changer (à animer)
+ * @property {boolean} deconnexion - « Ce n'est pas moi » en cours
  */
 
 const DUREE_NOTIFICATION = 3500;
@@ -57,7 +58,8 @@ export class Bandeau {
         this.parties = new Map();
         this.file = [];
         this.minuteur = null;
-        this.courant = { pseudo: null, score: null, medailles: 0, totalXp: null, xp: [], replie: false, notification: null, animer: [] };
+        this.courant = { pseudo: null, score: null, medailles: 0, totalXp: null, xp: [], replie: false, notification: null, animer: [], deconnexion: false };
+        this.apresPasMoi = null;
     }
 
     /** Le bandeau est-il affiché ? @returns {boolean} */
@@ -77,10 +79,13 @@ export class Bandeau {
      * @param {Object} [options]
      * @param {Document} [options.document] - Document (tests, iframe)
      * @param {boolean} [options.replie=false] - Commencer replié
+     * @param {function(): void} [options.apresPasMoi] - Après « Ce n'est pas moi » (joueur déconnecté) : par défaut
+     *        l'interactif est rechargé, ce qui le fait repartir de zéro (pseudo à saisir en borne, connexion sinon)
      * @returns {Bandeau}
      */
     afficher(options = {}) {
         if (this.vue) return this;
+        this.apresPasMoi = typeof options.apresPasMoi === 'function' ? options.apresPasMoi : null;
         const doc = options.document || globalThis.document;
         // Thème (styles `nv-bandeau`) : chargé s'il ne l'est pas encore, sans l'activer ni changer de variante
         if (this.api.theme && doc && doc.querySelector && !doc.querySelector('link[data-navinum-theme], link[href$="theme/navinum.css"]')) {
@@ -88,7 +93,7 @@ export class Bandeau {
             this.api.theme.appliquer({ activer: false, document: doc, variante: sable ? 'sable' : 'nuit' });
         }
         this.courant.replie = Boolean(options.replie);
-        this.vue = this.fabriqueVue({ document: doc, basculer: () => this.basculer() });
+        this.vue = this.fabriqueVue({ document: doc, basculer: () => this.basculer(), pasMoi: () => this.pasMoi() });
 
         this.majJoueur(this.api.auth.joueur());
         this.arrets.push(this.api.auth.onChange(joueur => this.majJoueur(joueur)));
@@ -108,6 +113,34 @@ export class Bandeau {
         this.courant.notification = null;
         if (this.vue) this.vue.detruire();
         this.vue = null;
+    }
+
+    /**
+     * « Ce n'est pas moi » (appareil partagé : borne, tablette de classe) : quitte les parties suivies, déconnecte le
+     * joueur (session révoquée, oublié sur l'appareil), puis rend la main à l'interactif (`apresPasMoi`, par défaut un
+     * rechargement de la page). Jamais bloquant : une partie ou un réseau qui ne répond pas n'empêche pas la
+     * déconnexion.
+     *
+     * @returns {Promise<void>}
+     */
+    async pasMoi() {
+        if (this.courant.deconnexion) return;
+        this.changer({ deconnexion: true });
+        const parties = [...this.parties.keys()].filter(p => p.etat().etape !== 'hors');
+        await Promise.all(parties.map(p => Promise.resolve().then(() => p.quitter()).catch(() => {})));
+        try {
+            await this.api.auth.deconnecter();
+        } catch (error) {
+            this.api.config.log('Bandeau : déconnexion impossible', error);
+        }
+        this.changer({ deconnexion: false });
+        // Au rechargement, le portail devra aussi oublier ce joueur (il a sa propre session sur son site)
+        if (typeof this.api.auth.changerJoueur === 'function') this.api.auth.changerJoueur();
+        if (this.apresPasMoi) {
+            this.apresPasMoi();
+        } else if (globalThis.location && typeof globalThis.location.reload === 'function') {
+            globalThis.location.reload();
+        }
     }
 
     /** Replie le bandeau en languette (à gauche). */

@@ -7,6 +7,17 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.30.0] - 2026-11-29
+
+### Added
+- Bandeau : bouton **« Ce n'est pas moi »** (affiché quand un joueur est connecté). Il quitte les parties suivies,
+  déconnecte le joueur (session révoquée) puis recharge l'interactif ; `afficher({ apresPasMoi })` remplace le
+  rechargement, `api.bandeau.pasMoi()` le déclenche par code. Utile sur une borne ou une tablette partagée.
+- `api.auth.urlConnexion(retour, { changer: true })` et `api.auth.changerJoueur()` : le portail déconnecte aussi son
+  propre joueur (`/connexion?changer=1`) ; `exigerJoueur()` le demande une fois après « Ce n'est pas moi ».
+
+---
+
 ## [0.29.1] - 2026-11-29
 
 ### Fixed

@@ -5,6 +5,14 @@ import { Stockage } from './Stockage.js';
 import { ModeCompte } from './ModeCompte.js';
 import { ModeOAuth } from './ModeOAuth.js';
 
+/** Clé de session : changement de joueur demandé (« Ce n'est pas moi »), lue au prochain `exigerJoueur()`. */
+const CHANGER_JOUEUR = 'navinum.changerJoueur';
+
+/** Un changement de joueur est-il demandé (sans consommer la demande) ? */
+function changementDemande() {
+    try { return globalThis.sessionStorage?.getItem(CHANGER_JOUEUR) === '1'; } catch (e) { return false; }
+}
+
 /**
  * Joueur connecté : profil public et jeton visiteur.
  * @typedef {Object} Joueur
@@ -276,7 +284,8 @@ export class Auth {
      * const joueur = await api.auth.reprendre();   // null : proposer la connexion
      */
     async reprendre(options = {}) {
-        const conserve = this.stockage.lire() ?? await this.joueurDuLancement(options);
+        // Après « Ce n'est pas moi », le joueur du lancement n'est jamais repris : c'est un autre joueur qui arrive
+        const conserve = this.stockage.lire() ?? (changementDemande() ? null : await this.joueurDuLancement(options));
         if (!conserve || !conserve.pseudo) return null;
         let joueur = conserve;
         if (!conserve.token || ModeInvite.expire(conserve)) {
@@ -328,11 +337,22 @@ export class Auth {
     /**
      * Adresse de l'écran de connexion du portail Navinum, avec retour à `retour` une fois connecté.
      * @param {string} [retour] - Par défaut, la page courante
+     * @param {Object} [options]
+     * @param {boolean} [options.changer=false] - Changement de joueur : le portail déconnecte d'abord son propre joueur
+     *        (il a sa propre session sur son site), pour que le joueur suivant ne le retrouve pas
      * @returns {string}
      */
-    urlConnexion(retour) {
+    urlConnexion(retour, { changer = false } = {}) {
         const ici = typeof window !== 'undefined' ? window.location.href : '/';
-        return `${String(this.api.config.baseURL).replace(/\/+$/, '')}/connexion?retour=${encodeURIComponent(retour || ici)}`;
+        return `${String(this.api.config.baseURL).replace(/\/+$/, '')}/connexion?retour=${encodeURIComponent(retour || ici)}${changer ? '&changer=1' : ''}`;
+    }
+
+    /**
+     * Annonce un changement de joueur pour le prochain passage par la connexion du portail ({@link Auth#exigerJoueur}),
+     * même après un rechargement de la page (« Ce n'est pas moi » du bandeau). Sans stockage de session : sans effet.
+     */
+    changerJoueur() {
+        try { globalThis.sessionStorage?.setItem(CHANGER_JOUEUR, '1'); } catch (e) { /* stockage indisponible */ }
     }
 
     /**
@@ -351,8 +371,13 @@ export class Auth {
     async exigerJoueur({ retour } = {}) {
         const joueur = await this.reprendre();
         if (joueur) return joueur;
+        let changer = false;
+        try {
+            changer = globalThis.sessionStorage?.getItem(CHANGER_JOUEUR) === '1';
+            if (changer) globalThis.sessionStorage.removeItem(CHANGER_JOUEUR);
+        } catch (e) { /* stockage indisponible */ }
         if (typeof window !== 'undefined' && window.location) {
-            window.location.assign(this.urlConnexion(retour));
+            window.location.assign(this.urlConnexion(retour, { changer }));
         }
         return new Promise(() => {});
     }
