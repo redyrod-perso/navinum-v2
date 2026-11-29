@@ -22,8 +22,8 @@
 			Cache-Control "no-cache"
 			X-Content-Type-Options "nosniff"
 			Referrer-Policy "no-referrer"
-			# unpkg.com et 'unsafe-eval' : React et Babel du quiz, tant que le JSX n'est pas précompilé (#18)
-			Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com; style-src 'self' 'unsafe-inline' {$NAVINUM_URL:http://localhost:8002}; img-src 'self' data: blob: {$NAVINUM_URL:http://localhost:8002}; media-src 'self' blob: {$NAVINUM_URL:http://localhost:8002}; font-src 'self' data: {$NAVINUM_URL:http://localhost:8002}; connect-src 'self' {$NAVINUM_URL:http://localhost:8002}; frame-ancestors 'self' {$NAVINUM_URL:http://localhost:8002}; form-action 'self' {$NAVINUM_URL:http://localhost:8002}; base-uri 'self'; object-src 'none'"
+			# Interactifs construits (Vite) : React embarqué, plus aucun script tiers ni eval (#18)
+			Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' {$NAVINUM_URL:http://localhost:8002}; img-src 'self' data: blob: {$NAVINUM_URL:http://localhost:8002}; media-src 'self' blob: {$NAVINUM_URL:http://localhost:8002}; font-src 'self' data: {$NAVINUM_URL:http://localhost:8002}; connect-src 'self' {$NAVINUM_URL:http://localhost:8002}; frame-ancestors 'self' {$NAVINUM_URL:http://localhost:8002}; form-action 'self' {$NAVINUM_URL:http://localhost:8002}; base-uri 'self'; object-src 'none'"
 		}
 		# Configuration de la librairie : l'API et le hub Mercure sont sur le site principal
 		@config path /config.js

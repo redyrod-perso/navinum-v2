@@ -1,0 +1,19 @@
+{
+  "name": "@navinum/interactif-quiz",
+  "private": true,
+  "version": "1.2.0",
+  "description": "Quiz multijoueur : React + Vite (#18), n'accède à Navinum que par @navinum/api",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "4.3.4",
+    "vite": "6.3.5"
+  }
+}

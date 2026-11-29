@@ -37,7 +37,10 @@ const res = await fetch('/api/session/create', { ... });
 **Technologies:** React 18 + Navinum API Client
 
 **Fonctionnalités:** (logique dans les modules de la librairie — `api.multijoueur`, `api.auth`, `api.gamification` ;
-`app.jsx` ne contient que l'affichage et les questions : c'est l'exemple de référence pour un nouvel interactif)
+`interactifs/quiz/src/App.jsx` ne contient que l'affichage et les questions : c'est l'exemple de référence pour un
+nouvel interactif). **Construit avec Vite depuis #18** : sources dans `interactifs/quiz/` (`npm ci && npm run build`),
+build commité dans `public/interactifs/01a1ff1a-…/` (ne pas modifier à la main), manifeste source
+`interactifs/quiz/public/navinum.json` (copié par le build), React 18.3.1 épinglé et embarqué.
 - Lobby multi-joueurs en temps réel (Mercure)
 - Sélection de thème
 - **Bandeau Navinum** (#150, `api.bandeau`) : pseudo, score, XP, médailles et notifications du groupe en haut de
@@ -179,8 +182,8 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
   (`/interactifs/*` y répond 404). Le Caddyfile y sert seulement `/interactifs/*`, `/build/*`, `/theme/*` et un
   `/config.js` statique (`APP_CONFIG.API_URL` = `NAVINUM_URL`) : ni PHP, ni API, ni cookie de session de l'admin.
   Politique de sécurité : `connect-src` limité à Navinum (tout passe par la librairie), `frame-ancestors` Navinum,
-  `Referrer-Policy: no-referrer` (le jeton `?nv=` ne fuit pas) ; `unpkg.com` et `'unsafe-eval'` tolérés pour le quiz
-  tant que son JSX n'est pas précompilé (#18). CORS de l'API (`CORS_ALLOW_ORIGIN`) et du hub Mercure (`NAVINUM_URL`,
+  `Referrer-Policy: no-referrer` (le jeton `?nv=` ne fuit pas) ; plus de script tiers ni de `'unsafe-eval'` depuis
+  que le quiz est construit (#18). CORS de l'API (`CORS_ALLOW_ORIGIN`) et du hub Mercure (`NAVINUM_URL`,
   `INTERACTIFS_URL`) ouverts au sous-domaine ; adresses de retour (`App\Portail\Retour`, OAuth) acceptées vers lui
   seul. Joueur : remis par le lancement (voir `visiteurs.md`). Prod : routeur Traefik `navinum-interactifs`.
 - Dans l'interactif, toujours des chemins **relatifs à la page** (`new URL('navinum.json', document.baseURI)`) : il

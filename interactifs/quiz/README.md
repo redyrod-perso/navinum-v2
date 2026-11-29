@@ -24,7 +24,8 @@ Le backend ne gère **que les sessions**, toute la logique du quiz est côté cl
 
 ### Frontend (React)
 
-**Fichier principal** : `public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/app.jsx`
+**Fichier principal** : `interactifs/quiz/src/App.jsx` (React + Vite, #18 ; `npm ci && npm run build` construit
+`public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/`, à commiter ; la CI vérifie que le build correspond)
 - Chargement de la configuration (jeton Navinum `?nv=` ou valeurs par défaut du manifeste)
 - Compte à rebours par question, nombre de questions et de joueurs configurables
 - Gestion du jeu (questions, réponses, scores)
@@ -34,10 +35,11 @@ Le backend ne gère **que les sessions**, toute la logique du quiz est côté cl
 ### Manifeste et configuration
 
 ```
-public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/
-├── navinum.json            # Manifeste : libellé, version, événements, configSchema (avec thèmes par défaut)
-├── app.jsx                 # Application React
-├── index.html              # Point d'entrée
+interactifs/quiz/
+├── public/navinum.json     # Manifeste : libellé, version, événements, configSchema (copié dans le build)
+├── src/App.jsx             # Application React
+├── src/main.jsx            # Montage
+├── index.html              # Point d'entrée (styles du quiz)
 └── README.md               # Ce fichier
 ```
 
@@ -338,15 +340,13 @@ mkdir -p var/cache/sessions
 ├── src/
 │   └── Controller/
 │       └── SessionController.php    # Gestion des sessions
-├── public/
-│   └── quiz/
-│       ├── index.html               # Point d'entrée
-│       ├── app.jsx                  # Application React
-│       ├── navinum.json             # Manifeste + configSchema (thèmes par défaut)
-│       └── README.md                # Documentation
-├── var/
-│   └── cache/
-│       └── sessions/                # Sessions JSON
+├── interactifs/quiz/                # Sources (React + Vite, #18)
+│   ├── index.html                   # Point d'entrée
+│   ├── src/App.jsx                  # Application React
+│   ├── src/main.jsx                 # Montage
+│   ├── public/navinum.json          # Manifeste + configSchema (thèmes par défaut)
+│   └── vite.config.js               # Build → public/interactifs/01a1ff1a-…/
+├── public/interactifs/01a1ff1a-…/   # Build commité (ne pas modifier à la main)
 └── Makefile                         # Commandes utiles
 ```
 
