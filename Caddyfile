@@ -48,6 +48,9 @@
 		mercure {
 			publisher_jwt {env.MERCURE_JWT_SECRET}
 			subscriber_jwt {env.MERCURE_JWT_SECRET}
+			# Jetons au protocole Mercure 0.x (claim `mercure`, émis par l'API, voir config/packages/mercure.yaml) : depuis
+			# FrankenPHP 1.14, les directives *_jwt n'existent qu'en mode compatibilité, à déclarer explicitement.
+			protocol_version_compatibility 8
 			# Canaux privés (#95) : les publications privées ne vont qu'aux abonnés munis d'un jeton délivré par l'API ;
 			# les abonnés anonymes ne reçoivent que les topics publics (groupes créés).
 			anonymous
