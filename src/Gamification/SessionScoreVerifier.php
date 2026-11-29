@@ -3,31 +3,31 @@
 namespace App\Gamification;
 
 use App\Entity\LaunchToken;
-use App\Partie\Trouvailles;
-use App\Service\QuizSessions;
+use App\Partie\Epreuve;
+use App\Partie\Parties;
 
 /**
  * Contrôle anti-triche des événements de fin de partie multijoueur.
  *
- * Pour les événements listés dans `scoreSession` des règles de l'interactif (ex. `quiz.completed`), le score
- * déclaré par le navigateur est remplacé par celui de la session de jeu, que le serveur contrôle déjà point par
- * point (+1 au plus par bonne réponse, pendant la partie) :
- * - `score` : score du joueur dans la session (`payload.groupe`, partie de l'interactif lancé, #146) ; le joueur est le visiteur crédité par l'événement
- *   (#58 : reconnu par son jeton visiteur, pas par son nom) ;
- * - `total` : nombre de questions du thème joué, d'après la configuration du lancement ;
- * - `victoire` : score >= total ; `joueurs` : nombre de joueurs de la session ;
- * - `verifie` : true. Session ou joueur introuvable : score 0, pas de victoire, `verifie` false.
+ * Pour les événements listés dans `scoreSession` des règles de l'interactif, le payload déclaré par le navigateur est
+ * complété par les valeurs que le serveur contrôle, qui l'emportent toujours. La partie est celle du groupe
+ * `payload.groupe` pour l'interactif lancé (#146) ; le joueur est le visiteur crédité par l'événement (#58).
  *
- * Jeu à trouvailles (#100, partie avec `jeu`) : `score` (éléments trouvés par le joueur), `total`, `trouveesEquipe`,
- * `erreurs`, `indices`, `mode`, `victoire` (course : seul meilleur score ; coopératif : tout trouvé à temps), `duree`
- * (secondes, début → fin côté serveur), `joueurs`, et les seuils `medailles.*` de la configuration du lancement (les
- * règles de médailles peuvent ainsi être réglées par `configSchema`).
+ * - Partie avec une **épreuve** (éléments secrets vérifiés par le serveur, `Epreuve`) : `score` (éléments trouvés par
+ *   le joueur), `total`, `trouvesEquipe`, `erreurs`, `indices`, `mode`, `victoire` (course : seul meilleur score ;
+ *   coopératif : tout trouvé à temps), `termine`, `duree` (secondes, début → fin côté serveur), `joueurs`, et les seuils
+ *   `medailles.*` de la configuration du lancement (les règles de médailles peuvent ainsi être réglées par
+ *   `configSchema`) ;
+ * - partie sans épreuve : seuls `score` (contrôlé point par point, +1 au plus par appel) et `joueurs` sont fiables ;
+ *   `total` (null) et `victoire` (false) déclarés par le navigateur sont ignorés, `verifie` false. Un jeu qui veut des
+ *   récompenses au total ou à la victoire déclare une épreuve ;
+ * - session ou joueur introuvable : score 0, pas de victoire, `verifie` false.
  *
  * Les autres événements sont transmis tels quels.
  */
 final class SessionScoreVerifier
 {
-    public function __construct(private readonly QuizSessions $sessions)
+    public function __construct(private readonly Parties $sessions)
     {
     }
 
@@ -46,7 +46,7 @@ final class SessionScoreVerifier
         }
 
         $groupe = \is_string($payload['groupe'] ?? null) ? $payload['groupe'] : null;
-        $session = null !== $groupe && '' !== $groupe ? $this->sessions->get(QuizSessions::id($groupe, $token->getInteractif()->getId()->toRfc4122())) : null;
+        $session = null !== $groupe && '' !== $groupe ? $this->sessions->get(Parties::id($groupe, $token->getInteractif()->getId()->toRfc4122())) : null;
         $joueur = null;
         foreach ($session['players'] ?? [] as $player) {
             if (null !== $visiteur && ($player['visiteur'] ?? null) === $visiteur) {
@@ -58,25 +58,25 @@ final class SessionScoreVerifier
         }
 
         $score = max(0, (int) ($joueur['score'] ?? 0));
-        if (isset($session['jeu']) && \is_array($session['jeu'])) {
-            return $this->trouvailles($token, $session, $joueur, $score) + $payload;
+        if (isset($session['epreuve']) && \is_array($session['epreuve'])) {
+            return $this->epreuve($token, $session, $joueur, $score) + $payload;
         }
-        $total = $this->total($token, $session);
 
+        // Sans épreuve, seul le score est contrôlé : ni total ni victoire déclarés par le navigateur ne sont crus
         return [
             'score' => $score,
-            'total' => $total ?? ($payload['total'] ?? null),
-            'victoire' => null !== $total && $total > 0 && $score >= $total,
+            'total' => null,
+            'victoire' => false,
             'joueurs' => \count($session['players'] ?? []),
-            'verifie' => null !== $total,
+            'verifie' => false,
         ] + $payload;
     }
 
-    /** Résultat contrôlé d'un jeu à trouvailles (tout vient de la partie et de la configuration du lancement). */
-    private function trouvailles(LaunchToken $token, array $session, array $joueur, int $score): array
+    /** Résultat contrôlé d'une épreuve (tout vient de la partie et de la configuration du lancement). */
+    private function epreuve(LaunchToken $token, array $session, array $joueur, int $score): array
     {
-        $jeu = $session['jeu'];
-        $fin = \is_int($jeu['fin'] ?? null) ? $jeu['fin'] : null;
+        $epreuve = $session['epreuve'];
+        $fin = \is_int($epreuve['fin'] ?? null) ? $epreuve['fin'] : null;
         $seuils = [];
         foreach (\is_array($token->getConfig()['medailles'] ?? null) ? $token->getConfig()['medailles'] : [] as $nom => $valeur) {
             if (\is_string($nom) && preg_match('/^[a-zA-Z][a-zA-Z0-9]*$/', $nom) && (is_numeric($valeur) || \is_bool($valeur))) {
@@ -86,12 +86,12 @@ final class SessionScoreVerifier
 
         return [
             'score' => $score,
-            'total' => (int) ($jeu['total'] ?? 0),
-            'trouveesEquipe' => \count($jeu['trouvailles'] ?? []),
+            'total' => (int) ($epreuve['total'] ?? 0),
+            'trouvesEquipe' => $this->trouvesEquipe($session),
             'erreurs' => max(0, (int) ($joueur['erreurs'] ?? 0)),
             'indices' => max(0, (int) ($joueur['indices'] ?? 0)),
-            'mode' => (string) ($jeu['mode'] ?? 'course'),
-            'victoire' => Trouvailles::victoire($session, (string) $joueur['name']),
+            'mode' => (string) ($epreuve['mode'] ?? 'course'),
+            'victoire' => Epreuve::victoire($session, (string) $joueur['name']),
             'termine' => null !== $fin,
             'duree' => null !== $fin && \is_int($session['debut'] ?? null) ? (int) round(($fin - $session['debut']) / 1000) : null,
             'joueurs' => \count($session['players'] ?? []),
@@ -99,19 +99,13 @@ final class SessionScoreVerifier
         ] + $seuils; // les valeurs contrôlées l'emportent toujours sur un seuil du même nom
     }
 
-    /** Nombre de questions de la partie : questions du thème joué, limitées à `nbQuestions` de la configuration. */
-    private function total(LaunchToken $token, array $session): ?int
+    /** Éléments trouvés par le groupe : épreuve partagée, ceux du groupe ; sinon, la somme des scores. */
+    private function trouvesEquipe(array $session): int
     {
-        $config = $token->getConfig();
-        foreach (\is_array($config['themes'] ?? null) ? $config['themes'] : [] as $theme) {
-            if (\is_array($theme) && (string) ($theme['id'] ?? '') === (string) ($session['theme'] ?? '') && \is_array($theme['questions'] ?? null)) {
-                $n = \count($theme['questions']);
-                $max = is_numeric($config['nbQuestions'] ?? null) ? (int) $config['nbQuestions'] : $n;
-
-                return min($n, max(1, $max));
-            }
+        if ($session['epreuve']['partage'] ?? true) {
+            return \count((array) ($session['epreuve']['resolus'] ?? []));
         }
 
-        return null;
+        return array_sum(array_map(static fn (array $j): int => max(0, (int) ($j['score'] ?? 0)), $session['players'] ?? []));
     }
 }

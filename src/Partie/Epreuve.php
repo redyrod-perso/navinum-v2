@@ -1,0 +1,274 @@
+<?php
+
+namespace App\Partie;
+
+use App\Service\ConfigSchema;
+
+/**
+ * Épreuve d'une partie multijoueur : le groupe doit trouver des **éléments secrets** de la configuration, que seul le
+ * serveur connaît et vérifie. Mécanique commune à tous les jeux, réglée par la déclaration du secret, jamais par le
+ * nom du jeu (logique pure : ni base, ni horloge propre).
+ *
+ * ## Éléments
+ * `cle` (pointeur JSON) désigne soit un **secret** (une liste d'éléments, ex. des zones à trouver dans une image), soit
+ * une **liste non secrète dont chaque élément porte un champ secret** (ex. une suite
+ * d'énigmes, chacune avec sa solution).
+ *
+ * ## Règles (`x-navinum.epreuve` du secret, toutes facultatives)
+ * - `partage` (défaut `true`) : un élément trouvé l'est pour tout le groupe (le premier le marque, il se révèle chez
+ *   tous) ; `false` : chaque joueur joue chaque élément pour lui (rien n'est révélé aux autres) ;
+ * - `essais` : réponses permises par joueur et par élément visé ; épuisées, l'élément est réglé pour le joueur (sans
+ *   point). Absent : essais illimités (les réponses fausses sont comptées dans `erreurs`) ;
+ * - `nombre` : pointeur vers le nombre d'éléments joués (les premiers de la liste), ou un entier ; défaut : tous ;
+ * - `mode` (défaut `/mode`) et `duree` (défaut `/duree`, secondes) : pointeurs vers le mode et la durée.
+ *
+ * ## Modes
+ * - **course** : chaque élément trouvé vaut +1 au joueur ; à la fin, le meilleur score gagne (égalité : pas de
+ *   gagnant). Sans partage, le premier qui trouve tous les éléments termine la partie ;
+ * - **cooperatif** : tout trouvé avant l'échéance → `gagne`, sinon `perdu`.
+ *
+ * Fin : tout est réglé (partage : tous les éléments trouvés ; sinon : chaque joueur a réglé tous ses éléments), ou
+ * l'échéance (heure absolue du serveur, ms) est passée : plus rien n'est accepté après.
+ *
+ * État ajouté à la partie : `epreuve = { cle, total, mode, partage, essais, echeance, resolus, fin, resultat,
+ * gagnant }` (`resolus` : éléments trouvés par le groupe, partage seulement) et, par joueur, `score`, `erreurs`,
+ * `indices`, `resolus` (rangs des éléments réglés par le joueur), `essais` (réponses fausses par élément visé).
+ */
+final class Epreuve
+{
+    public const MODES = ['course', 'cooperatif'];
+
+    /**
+     * Éléments et règles de l'épreuve désignée par `$cle`, ou null si `$cle` ne désigne pas un secret vérifiable.
+     *
+     * @return array{elements: list<array{schema: array, valeur: mixed, element: mixed}>, regles: array{partage: bool, essais: ?int, nombre: int, mode: string, duree: int}}|null
+     */
+    public static function resoudre(array $schema, array $config, string $cle): ?array
+    {
+        $noeud = ConfigSchema::noeud($schema, $config, $cle);
+        if (null === $noeud) {
+            return null;
+        }
+        $elements = [];
+        $declaration = null;
+        if (ConfigSchema::estSecret($noeud['schema'])) {
+            // Le secret est la liste des éléments (un secret simple compte pour un élément)
+            if (null === Verification::comparateur($noeud['schema'])) {
+                return null;
+            }
+            $declaration = $noeud['schema'];
+            foreach (Verification::elements($noeud['valeur']) as $element) {
+                $elements[] = ['schema' => $noeud['schema'], 'valeur' => $element, 'element' => $element];
+            }
+        } elseif (\is_array($noeud['valeur']) && array_is_list($noeud['valeur'])) {
+            // Liste dont chaque élément porte un champ secret vérifiable
+            foreach ($noeud['schema']['items']['properties'] ?? [] as $champ => $sous) {
+                if (\is_string($champ) && \is_array($sous) && ConfigSchema::estSecret($sous) && null !== Verification::comparateur($sous)) {
+                    $declaration = $sous;
+                    foreach ($noeud['valeur'] as $element) {
+                        $elements[] = ['schema' => $sous, 'valeur' => \is_array($element) ? ($element[$champ] ?? null) : null, 'element' => $element];
+                    }
+                    break;
+                }
+            }
+        }
+        if (null === $declaration || [] === $elements) {
+            return null;
+        }
+
+        $regles = \is_array($declaration['x-navinum']['epreuve'] ?? null) ? $declaration['x-navinum']['epreuve'] : [];
+        $lire = static fn (mixed $pointeur, string $defaut): mixed => (ConfigSchema::noeud($schema, $config, \is_string($pointeur) ? $pointeur : $defaut) ?? ['valeur' => null])['valeur'];
+        $nombre = \is_int($regles['nombre'] ?? null) ? $regles['nombre'] : (\is_string($regles['nombre'] ?? null) ? $lire($regles['nombre'], '') : null);
+        $mode = $lire($regles['mode'] ?? null, '/mode');
+        $duree = $lire($regles['duree'] ?? null, '/duree');
+        $elements = \array_slice($elements, 0, is_numeric($nombre) ? max(1, (int) $nombre) : \count($elements));
+
+        return [
+            'elements' => $elements,
+            'regles' => [
+                'partage' => false !== ($regles['partage'] ?? true),
+                'essais' => \is_int($regles['essais'] ?? null) && $regles['essais'] > 0 ? $regles['essais'] : null,
+                'nombre' => \count($elements),
+                'mode' => \in_array($mode, self::MODES, true) ? $mode : 'course',
+                'duree' => is_numeric($duree) ? max(0, (int) $duree) : 0,
+            ],
+        ];
+    }
+
+    /**
+     * Élément que désigne une réponse : l'élément visé (`$cible`) s'il est juste ; sans cible, l'élément le plus proche
+     * parmi tous (zones qui se chevauchent : la plus proche l'emporte). Null : réponse fausse.
+     *
+     * @param list<array{schema: array, valeur: mixed}> $elements
+     */
+    public static function chercher(array $elements, mixed $reponse, ?int $cible): ?int
+    {
+        if (null !== $cible) {
+            return isset($elements[$cible]) && null !== Verification::ecart($elements[$cible]['schema'], $elements[$cible]['valeur'], $reponse) ? $cible : null;
+        }
+        $meilleur = null;
+        $plusPetit = \INF;
+        foreach ($elements as $i => $element) {
+            $ecart = Verification::ecart($element['schema'], $element['valeur'], $reponse);
+            if (null !== $ecart && $ecart < $plusPetit) {
+                $meilleur = $i;
+                $plusPetit = $ecart;
+            }
+        }
+
+        return $meilleur;
+    }
+
+    /** Démarre l'épreuve (la partie passe à `playing` par ailleurs). */
+    public static function demarrer(array $session, string $cle, array $regles, int $maintenant): array
+    {
+        $session['epreuve'] = [
+            'cle' => $cle,
+            'total' => $regles['nombre'],
+            'mode' => $regles['mode'],
+            'partage' => $regles['partage'],
+            'essais' => $regles['essais'],
+            'echeance' => $regles['duree'] > 0 ? $maintenant + 1000 * $regles['duree'] : null,
+            'resolus' => new \stdClass(),
+            'fin' => null,
+            'resultat' => null,
+            'gagnant' => null,
+        ];
+        foreach ($session['players'] as $i => $joueur) {
+            $session['players'][$i] = array_merge($joueur, ['score' => 0, 'erreurs' => 0, 'indices' => 0, 'resolus' => [], 'essais' => new \stdClass()]);
+        }
+
+        return $session;
+    }
+
+    public static function enCours(array $session): bool
+    {
+        return isset($session['epreuve']) && 'playing' === ($session['status'] ?? null) && null === $session['epreuve']['fin'];
+    }
+
+    public static function echue(array $session, int $maintenant): bool
+    {
+        $echeance = $session['epreuve']['echeance'] ?? null;
+
+        return self::enCours($session) && null !== $echeance && $maintenant >= $echeance;
+    }
+
+    /** L'élément `$index` est-il réglé pour ce joueur (trouvé par le groupe, ou réglé par le joueur) ? */
+    public static function resolu(array $session, int $joueur, int $index): bool
+    {
+        return isset(((array) ($session['epreuve']['resolus'] ?? []))[(string) $index])
+            || \in_array($index, $session['players'][$joueur]['resolus'] ?? [], true);
+    }
+
+    /** Rangs des éléments réglés pour ce joueur. @return list<int> */
+    public static function resolus(array $session, int $joueur): array
+    {
+        $groupe = array_map('intval', array_keys((array) ($session['epreuve']['resolus'] ?? [])));
+
+        return array_values(array_unique([...$groupe, ...($session['players'][$joueur]['resolus'] ?? [])]));
+    }
+
+    /**
+     * Réponse d'un joueur. `$trouve` : élément que la réponse désigne (`chercher()`), null si elle est fausse ;
+     * `$cible` : élément visé, null si la réponse vaut pour n'importe lequel ; `$revele` : champs publics de l'élément,
+     * gardés dans l'état (révélés au groupe) seulement si l'épreuve est partagée.
+     *
+     * @return array{session: array, deja: bool, resolu: bool} `resolu` : l'élément est réglé pour le joueur par cette
+     *         réponse (trouvé, ou essais épuisés) ; `deja` : il l'était déjà, rien ne change
+     */
+    public static function jouer(array $session, int $joueur, ?int $cible, ?int $trouve, array $revele, int $maintenant): array
+    {
+        $index = $trouve ?? $cible;
+        if (null !== $index && self::resolu($session, $joueur, $index)) {
+            return ['session' => $session, 'deja' => true, 'resolu' => false];
+        }
+        $partage = (bool) $session['epreuve']['partage'];
+        $resolu = false;
+        if (null !== $trouve) {
+            ++$session['players'][$joueur]['score'];
+            $resolu = true;
+            if ($partage) {
+                $resolus = (array) $session['epreuve']['resolus'];
+                $resolus[(string) $trouve] = ['joueur' => $session['players'][$joueur]['name'], 'a' => $maintenant, 'revele' => (object) $revele];
+                $session['epreuve']['resolus'] = $resolus;
+            }
+        } else {
+            ++$session['players'][$joueur]['erreurs'];
+            $essais = $session['epreuve']['essais'];
+            if (null !== $cible && null !== $essais) {
+                $compte = (array) ($session['players'][$joueur]['essais'] ?? []);
+                $compte[(string) $cible] = ($compte[(string) $cible] ?? 0) + 1;
+                $session['players'][$joueur]['essais'] = $compte;
+                $resolu = $compte[(string) $cible] >= $essais;
+            }
+        }
+        if ($resolu && (!$partage || null === $trouve)) {
+            $session['players'][$joueur]['resolus'][] = $index;
+        }
+        if (self::fini($session)) {
+            $session = self::terminer($session, $maintenant);
+        }
+
+        return ['session' => $session, 'deja' => false, 'resolu' => $resolu];
+    }
+
+    public static function compterIndice(array $session, int $joueur): array
+    {
+        ++$session['players'][$joueur]['indices'];
+
+        return $session;
+    }
+
+    /** Tout est-il réglé ? Partage : tout trouvé ; sinon chaque joueur a tout réglé, ou (course) un joueur a tout trouvé. */
+    private static function fini(array $session): bool
+    {
+        $epreuve = $session['epreuve'];
+        if ($epreuve['partage']) {
+            return \count((array) $epreuve['resolus']) >= $epreuve['total'];
+        }
+        $tous = true;
+        foreach ($session['players'] as $joueur) {
+            if ('course' === $epreuve['mode'] && ($joueur['score'] ?? 0) >= $epreuve['total']) {
+                return true;
+            }
+            $tous = $tous && \count($joueur['resolus'] ?? []) >= $epreuve['total'];
+        }
+
+        return $tous;
+    }
+
+    /** Fin de l'épreuve (tout réglé, ou échéance) : résultat et gagnant. */
+    public static function terminer(array $session, int $maintenant): array
+    {
+        $epreuve = $session['epreuve'];
+        $epreuve['fin'] = $maintenant;
+        if ('cooperatif' === $epreuve['mode']) {
+            $toutTrouve = $epreuve['partage']
+                ? \count((array) $epreuve['resolus']) >= $epreuve['total']
+                : [] === array_filter($session['players'], static fn (array $j): bool => ($j['score'] ?? 0) < $epreuve['total']);
+            $epreuve['resultat'] = $toutTrouve ? 'gagne' : 'perdu';
+            $epreuve['gagnant'] = null;
+        } else {
+            $epreuve['resultat'] = 'termine';
+            $scores = array_column($session['players'], 'score', 'name');
+            $max = [] === $scores ? 0 : max($scores);
+            $meilleurs = array_keys($scores, $max, true);
+            $epreuve['gagnant'] = $max > 0 && 1 === \count($meilleurs) ? (string) $meilleurs[0] : null;
+        }
+        $session['epreuve'] = $epreuve;
+        $session['status'] = 'finished';
+
+        return $session;
+    }
+
+    /** Le joueur a-t-il gagné ? Course : seul meilleur score ; coopératif : le groupe a tout trouvé à temps. */
+    public static function victoire(array $session, string $nom): bool
+    {
+        $epreuve = $session['epreuve'] ?? null;
+        if (null === $epreuve || null === $epreuve['fin']) {
+            return false;
+        }
+
+        return 'cooperatif' === $epreuve['mode'] ? 'gagne' === $epreuve['resultat'] : $epreuve['gagnant'] === $nom;
+    }
+}

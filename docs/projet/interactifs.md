@@ -40,7 +40,13 @@ const res = await fetch('/api/session/create', { ... });
 `app.jsx` ne contient que l'affichage et les questions : c'est l'exemple de référence pour un nouvel interactif)
 - Lobby multi-joueurs en temps réel (Mercure)
 - Sélection de thème
-- Questions à choix multiples
+- Questions à choix multiples, **vérifiées par le serveur** (#149) : `correcte` est un champ secret du manifeste
+  (comparateur `egalite`), jamais envoyé au navigateur ; les questions du thème sont l'**épreuve** de la partie
+  (`x-navinum.epreuve` : `partage: false`, `essais: 1`, `nombre: /nbQuestions`, `revele: [correcte]`) : le quiz démarre
+  avec `{ epreuve: '/themes/<rang>/questions' }` et répond par `partie.verifier(réponse, { element: rang })` ; score,
+  fin et gagnant sont tenus par le serveur (plus de `/score`). En mode
+  autonome, le quiz désigne son interactif (id du manifeste). Les questions par défaut du manifeste restent lisibles
+  dans `navinum.json` (public) : ce sont des exemples ; les vraies questions se règlent dans l'admin.
 - Scores en temps réel
 - Gestion des déconnexions
 
@@ -60,8 +66,8 @@ Nombre maximum de joueurs **imposé par le serveur** : `create`/`join` reçoiven
 session garde `maxPlayers` = `joueursMax` de la configuration du lancement (8 sans jeton, 50 au plus) ; au-delà, 409
 `GROUPE_COMPLET`.
 
-Les sessions (service `QuizSessions`) sont des lignes de la table `partie` (#96) : état JSON de la partie, clé = hachage
-de **interactif + nom du groupe** (#146, `QuizSessions::id()` : un groupe « Classe 4B » du quiz et un des 7 différences
+Les sessions (service `Parties`) sont des lignes de la table `partie` (#96) : état JSON de la partie, clé = hachage
+de **interactif + nom du groupe** (#146, `Parties::id()` : un groupe « Classe 4B » du quiz et un des 7 différences
 sont deux parties ; tout nom saisi reste une simple clé, 100 caractères max). L'interactif vient du lancement
 (`launchToken`), sinon de `interactif` (mode autonome) ; il est retenu dans `session.interactif` et la librairie le
 repasse aux appels suivants (`?interactif=`). Sans interactif connu : le nom seul. Chaque action qui modifie une partie
@@ -131,9 +137,12 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   ne peut pas avoir de `default` non vide (le manifeste est public) : l'import le refuse.
 - La partie retient d'où vient sa configuration (`source` : id du lancement ou de l'interactif, jamais le jeton).
   `App\Partie\ConfigurationPartie` la retrouve, `App\Partie\Verification` compare (`egalite` : valeur ; `zone` : point
-  dans un cercle + `tolerance`), `App\Partie\Trouvailles` applique les règles (course, coopératif, échéance, erreurs,
-  indices). Routes : `start` avec `cle` (pointeur JSON vers le secret), `verifier`, `indice`, `fin` (contrat de lancement).
-- Le quiz ne s'en sert pas encore (ses bonnes réponses restent dans sa configuration) : à brancher (suite de #98).
+  dans un cercle + `tolerance`), `App\Partie\Epreuve` applique les règles, **communes à tous les jeux** et réglées par
+  `x-navinum.epreuve` (partage, essais, nombre, mode, durée ; voir le contrat de lancement). Routes : `start` avec
+  `epreuve` (pointeur JSON), `verifier` (avec `element` pour viser un élément), `indice`, `fin`.
+- **Socle générique** : le moteur (`src/Partie`, `SessionController`, `SessionScoreVerifier`, module `multijoueur`) ne
+  contient aucun nom ni comportement propre à un jeu (vérifié par `tests/Unit/Partie/SocleGeneriqueTest.php`) ; un
+  besoin d'un jeu devient une option générique de la déclaration. Les tests, eux, ont un scénario par jeu.
 
 ### 7 différences (#100)
 

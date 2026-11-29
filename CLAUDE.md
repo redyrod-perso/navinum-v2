@@ -54,6 +54,10 @@ npm run build:dev && npm test
 
 - **Un bug = un nouveau test** qui échoue sans le correctif ; toute nouvelle API ou règle métier arrive avec ses tests.
 - La suite PHPUnit sort en **code 0** (`phpunit.dist.xml` échoue sur toute dépréciation, notice ou avertissement).
+- **Socle générique** : Navinum (Symfony, API, librairie) est un moteur commun à tous les interactifs. Aucun nom ni
+  comportement propre à un jeu dans le socle (classes, méthodes, variables, routes, messages) : un besoin d'un jeu
+  devient une option générique réglée par la configuration (ex. `x-navinum.epreuve`). Les tests, eux, ont un scénario
+  par jeu (garde-fou : `tests/Unit/Partie/SocleGeneriqueTest.php`).
 - **Sécurité par défaut** : une ressource API est fermée (`ROLE_ADMIN`) tant qu'on n'a pas décidé de l'ouvrir ; ne
   jamais exposer une relation qui boucle.
 - **Interactifs** : `@navinum/api` est leur seul accès à Navinum. **Interdits** : `fetch`, `new EventSource`,

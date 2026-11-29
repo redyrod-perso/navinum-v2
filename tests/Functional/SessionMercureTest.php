@@ -70,7 +70,7 @@ class SessionMercureTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->poster($client, '/api/session/'.rawurlencode($id).'/join', ['playerName' => 'Bob']);
         $this->assertResponseIsSuccessful();
-        $this->poster($client, '/api/session/'.rawurlencode($id).'/start', ['playerName' => 'Alice', 'theme' => 'histoire']);
+        $this->poster($client, '/api/session/'.rawurlencode($id).'/start', ['playerName' => 'Alice', 'variante' => 'histoire']);
         $this->assertResponseIsSuccessful();
 
         $this->assertCount(3, $this->publiees);
@@ -149,7 +149,7 @@ class SessionMercureTest extends WebTestCase
         $this->assertArrayHasKey('jeton', self::donnees($client)['mercure']);
         $this->poster($client, "/api/session/$id/join", ['playerName' => 'Bob']);
         $this->assertResponseIsSuccessful();
-        $this->poster($client, "/api/session/$id/start", ['playerName' => 'Alice', 'theme' => 'histoire']);
+        $this->poster($client, "/api/session/$id/start", ['playerName' => 'Alice', 'variante' => 'histoire']);
         $this->assertResponseIsSuccessful();
         $this->poster($client, "/api/session/$id/score", ['playerName' => 'Bob', 'score' => 1]);
         $this->assertResponseIsSuccessful();

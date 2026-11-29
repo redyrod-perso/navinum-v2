@@ -127,7 +127,7 @@ api.interactifs.chargerManifeste()   // { manifest, defaults }
 api.gamification.evenement(type, payload)  // gains { xp, medailles, totalXp } ou null, jamais bloquant
 api.gamification.onGains(cb) / demanderMedaille() / bilan()
 api.multijoueur.partie({ objectif })      // rejoindre(), demarrer(), marquerPoint(), terminer(), quitter(), onChange()
-api.multijoueur.partie({ interactif })    // jeu à trouvailles : demarrer(scene, { cle }), verifier(reponse), indice()
+api.multijoueur.partie({ interactif })    // épreuve : demarrer(variante, { epreuve }), verifier(reponse, { element }), indice()
 api.multijoueur.groupes                   // lister(), onCree(), trouver(), trouverOuCreer()
 // Règle : resources/ = appels HTTP seulement ; toute logique (session, groupes par nom…) dans modules/
 NavinumAPI.creerHooksReact(React)         // usePartie, useJoueur, useGains (hooks facultatifs)

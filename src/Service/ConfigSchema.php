@@ -98,6 +98,18 @@ final class ConfigSchema
      */
     public static function secret(array $schema, mixed $config, string $pointeur): ?array
     {
+        $noeud = self::noeud($schema, $config, $pointeur);
+
+        return null !== $noeud && self::estSecret($noeud['schema']) ? $noeud : null;
+    }
+
+    /**
+     * Schéma et valeur d'un nœud de la configuration désigné par un pointeur JSON (RFC 6901), ou null s'il n'existe pas.
+     *
+     * @return array{schema: array, valeur: mixed}|null
+     */
+    public static function noeud(array $schema, mixed $config, string $pointeur): ?array
+    {
         if ('' === $pointeur || '/' !== $pointeur[0]) {
             return null;
         }
@@ -118,7 +130,7 @@ final class ConfigSchema
             }
         }
 
-        return self::estSecret($schema) ? ['schema' => $schema, 'valeur' => $config] : null;
+        return ['schema' => $schema, 'valeur' => $config];
     }
 
     /**

@@ -46,7 +46,7 @@ class SessionJoueursTest extends WebTestCase
         $this->assertSame('NON_IDENTIFIE', json_decode($this->client->getResponse()->getContent(), true)['code']);
 
         $this->creer('v1', 'Léa');
-        foreach ([['POST', '/join', ['playerName' => 'Tom']], ['GET', '', []], ['POST', '/leave', []], ['POST', '/score', ['score' => 1]], ['POST', '/start', ['theme' => 'histoire']], ['POST', '/fin', []]] as [$methode, $chemin, $data]) {
+        foreach ([['POST', '/join', ['playerName' => 'Tom']], ['GET', '', []], ['POST', '/leave', []], ['POST', '/score', ['score' => 1]], ['POST', '/start', ['variante' => 'histoire']], ['POST', '/fin', []]] as [$methode, $chemin, $data]) {
             $res = $this->appel($methode, $chemin, null, $data);
             $this->assertSame([401, 'NON_IDENTIFIE'], [$res['status'], $res['body']['code']], $methode.' '.$chemin);
         }
@@ -80,8 +80,8 @@ class SessionJoueursTest extends WebTestCase
         $this->appel('POST', '/join', 'v2', ['playerName' => 'Tom']);
 
         // Tom envoie le nom de Léa : c'est toujours Tom qui agit
-        $this->assertSame('NON_LEADER', $this->appel('POST', '/start', 'v2', ['playerName' => 'Léa', 'theme' => 'histoire'])['body']['code']);
-        $this->assertSame(200, $this->appel('POST', '/start', 'v1', ['theme' => 'histoire'])['status']);
+        $this->assertSame('NON_LEADER', $this->appel('POST', '/start', 'v2', ['playerName' => 'Léa', 'variante' => 'histoire'])['body']['code']);
+        $this->assertSame(200, $this->appel('POST', '/start', 'v1', ['variante' => 'histoire'])['status']);
         $this->appel('POST', '/score', 'v2', ['playerName' => 'Léa', 'score' => 1]);
         $session = $this->appel('GET', '', 'v1')['body']['session'];
         $this->assertSame(['Léa' => 0, 'Tom' => 1], array_column($session['players'], 'score', 'name'));

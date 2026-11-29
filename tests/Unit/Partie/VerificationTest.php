@@ -2,7 +2,6 @@
 
 namespace App\Tests\Unit\Partie;
 
-use App\Partie\Trouvailles;
 use App\Partie\Verification;
 use PHPUnit\Framework\TestCase;
 
@@ -16,7 +15,8 @@ final class VerificationTest extends TestCase
         $this->assertSame(1, Verification::comparer(self::EGALITE, ['a', 3], 3));
         $this->assertNull(Verification::comparer(self::EGALITE, 3, '4'));
         $this->assertNull(Verification::comparer(self::EGALITE, 3, ['x' => 1]));
-        $this->assertNull(Verification::indice(self::EGALITE, [1, 2], []), 'pas d\'indice sans zone');
+        $this->assertNull(Verification::indice(self::EGALITE, 1), 'pas d\'indice sans zone');
+        $this->assertSame(0.0, Verification::ecart(self::EGALITE, [2, 3], 3), 'une liste vaut « l\'une des valeurs »');
     }
 
     public function testZoneLaPlusProcheEtComparateurInconnu(): void
@@ -26,20 +26,9 @@ final class VerificationTest extends TestCase
         $this->assertSame(1, Verification::comparer($zone, $zones, ['x' => 25, 'y' => 0]));
         $this->assertNull(Verification::comparer($zone, $zones, ['x' => 200, 'y' => 0]));
         $this->assertNull(Verification::comparer(['x-navinum' => ['verification' => ['type' => 'eval']]], 1, 1));
-        $this->assertSame(['x' => 30.0, 'y' => 0.0, 'r' => 150.0, 'index' => 1], Verification::indice($zone, $zones, [0]));
+        $this->assertSame(['x' => 30.0, 'y' => 0.0, 'r' => 150.0], Verification::indice($zone, $zones[1]));
+        $this->assertNull(Verification::indice($zone, 'invalide'));
+        $this->assertSame(5.0, Verification::ecart($zone, $zones[1], ['x' => 25, 'y' => 0]));
         $this->assertSame(['x' => 0], Verification::revele(['x-navinum' => ['revele' => ['x']]], ['x' => 0, 'y' => 5]));
-    }
-
-    public function testCourseEgaliteSansGagnant(): void
-    {
-        $session = ['status' => 'playing', 'players' => [['name' => 'A'], ['name' => 'B']]];
-        $session = Trouvailles::demarrer($session, '/z', 2, 'inconnu', 0, 1000);
-        $this->assertSame('course', $session['jeu']['mode']);
-        $this->assertNull($session['jeu']['echeance'], 'durée 0 : pas de chrono');
-        [$session] = Trouvailles::trouver($session, 0, 0, [], 2000);
-        [$session] = Trouvailles::trouver($session, 1, 1, [], 3000);
-        $this->assertSame('finished', $session['status']);
-        $this->assertNull($session['jeu']['gagnant'], 'égalité');
-        $this->assertFalse(Trouvailles::victoire($session, 'A'));
     }
 }

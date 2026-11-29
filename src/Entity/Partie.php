@@ -6,8 +6,8 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * Partie multijoueur d'un groupe (#96) : état complet de la partie (joueurs, scores, statut…) en JSON, tel que le
- * rend l'API des sessions. Clé : hachage SHA-256 de interactif + nom du groupe (#146, `QuizSessions::id()`) ; `groupe` = nom affiché.
- * Lue et écrite par App\Service\QuizSessions (requêtes directes, verrou par partie).
+ * rend l'API des sessions. Clé : hachage SHA-256 de interactif + nom du groupe (#146, `Parties::id()`) ; `groupe` = nom affiché.
+ * Lue et écrite par App\Partie\Parties (requêtes directes, verrou par partie).
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'partie')]

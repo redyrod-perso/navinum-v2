@@ -115,7 +115,8 @@ export class SessionAPI extends BaseResource {
     /**
      * Démarre une session (le jeu), par le leader désigné par le jeton visiteur
      * @param {string} sessionId - Identifiant de la session
-     * @param {Object} data - { theme, cle? } — `cle` : jeu à trouvailles (secret à chercher)
+     * @param {Object} data - { variante?, epreuve? } — `epreuve` : éléments secrets à trouver (pointeur dans la
+     *        configuration), vérifiés par le serveur
      * @param {OptionsSession} [options]
      */
     async start(sessionId, data, options = {}) {
@@ -158,9 +159,9 @@ export class SessionAPI extends BaseResource {
     }
 
     /**
-     * Jeu à trouvailles (#100) : propose une réponse, comparée par le serveur au secret de la configuration.
+     * Épreuve : propose une réponse, comparée par le serveur au secret de la configuration.
      * @param {string} sessionId
-     * @param {Object} data - { reponse } (ex. `reponse: { x, y }`)
+     * @param {Object} data - { reponse, element? } (ex. `reponse: { x, y }` ; `element` : rang de l'élément visé)
      * @param {OptionsSession} [options]
      * @returns {Promise<{juste: boolean, deja: boolean, index: (number|null), revele: (Object|null), session: Object}>}
      * @throws {NavinumAPIError} `PARTIE_TERMINEE` (409), `NON_AUTORISE` (403), `CONFLIT` (409)
@@ -170,7 +171,7 @@ export class SessionAPI extends BaseResource {
     }
 
     /**
-     * Jeu à trouvailles : indice (zone élargie autour d'un élément non trouvé), compté au joueur.
+     * Épreuve : indice (zone élargie autour d'un élément non trouvé), compté au joueur.
      * @param {string} sessionId
      * @param {Object} [data] - {}
      * @param {OptionsSession} [options]
@@ -181,7 +182,7 @@ export class SessionAPI extends BaseResource {
     }
 
     /**
-     * Jeu à trouvailles : à l'échéance, demande la fin de la partie (le serveur décide ; sans effet avant l'échéance).
+     * Épreuve : à l'échéance, demande la fin de la partie (le serveur décide ; sans effet avant l'échéance).
      * @param {string} sessionId
      * @param {OptionsSession} [options] - Un joueur de la partie
      * @returns {Promise<{session: Object}>}

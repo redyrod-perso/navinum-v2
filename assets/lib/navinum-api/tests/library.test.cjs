@@ -689,7 +689,7 @@ function serveurPartie(groupe) {
         'GET /api/rfid_groupes': { status: 200, contentType: 'application/ld+json', body: { member: [] } },
         'POST /api/rfid_groupes': (call) => ({ status: 201, contentType: 'application/ld+json', body: { id: 'g', nom: call.body.nom } }),
         'POST /api/session/create': (call) => {
-            etat.session = { id: groupe, interactif: call.body.interactif || null, status: 'lobby', theme: null, maxPlayers: 8, players: [{ name: call.body.playerName, score: 0, isLeader: true }] };
+            etat.session = { id: groupe, interactif: call.body.interactif || null, status: 'lobby', variante: null, maxPlayers: 8, players: [{ name: call.body.playerName, score: 0, isLeader: true }] };
             publier();
             return { status: 200, body: { session: etat.session, mercure: mercure(call.body.playerName) } };
         },
@@ -701,8 +701,8 @@ function serveurPartie(groupe) {
         },
         [`GET ${p}`]: () => (etat.session ? { status: 200, body: { session: etat.session } } : { status: 404, body: {} }),
         [`POST ${p}/start`]: (call) => {
-            if (etat.refuserDemarrage) return { status: 403, body: { error: 'Seul le leader du groupe peut démarrer le quiz', code: 'NON_LEADER' } };
-            Object.assign(etat.session, { status: 'playing', theme: call.body.theme, debut: 1_700_000_000_000 });
+            if (etat.refuserDemarrage) return { status: 403, body: { error: 'Seul le leader du groupe peut démarrer la partie.', code: 'NON_LEADER' } };
+            Object.assign(etat.session, { status: 'playing', variante: call.body.variante, debut: 1_700_000_000_000 });
             publier();
             return { status: 200, body: { status: 'ok' } };
         },
@@ -748,7 +748,7 @@ test('multijoueur : lobby, démarrage synchronisé, premier à l’objectif gagn
     await flush();
     assert.equal(bob.etat().etape, 'en_cours', 'Bob démarre avec Alice');
     assert.equal(bob.etat().debut, 1_700_000_000_000, 'début absolu publié par le serveur');
-    assert.equal(bob.etat().theme, 'histoire');
+    assert.equal(bob.etat().variante, 'histoire');
     assert.equal(bob.etat().objectif, 3);
 
     await alice.marquerPoint();
@@ -1312,13 +1312,13 @@ test('configuration.charger : lancement, sinon configuration de Navinum, sinon d
     await assert.rejects(makeApi({}).configuration.charger({ manifeste: url, jeton: null }));
 });
 
-// --- Jeu à trouvailles (#100) ------------------------------------------------------------------
+// --- Épreuve partagée (ex. zones à trouver ensemble, #100) -----------------------------------
 
-test('multijoueur, jeu à trouvailles : le serveur décide, l’échéance est demandée automatiquement', async () => {
+test('multijoueur, épreuve partagée : le serveur décide, l’échéance est demandée automatiquement', async () => {
     const topic = '/navinum/parties/sept';
     const mercure = (j) => ({ hub: 'http://navinum.test/.well-known/mercure', jeton: `jwt-${j}`, expire: '', topics: { partie: topic } });
     const joueurs = [{ name: 'Léa', score: 0, isLeader: true }, { name: 'Tom', score: 0, isLeader: false }];
-    const jeu = (extra) => ({ cle: '/scenes/0/differences', total: 2, mode: 'course', echeance: Date.now() + 60, trouvailles: {}, fin: null, resultat: null, gagnant: null, ...extra });
+    const epreuve = (extra) => ({ cle: '/scenes/0/zones', total: 2, mode: 'course', partage: true, essais: null, echeance: Date.now() + 60, resolus: {}, fin: null, resultat: null, gagnant: null, ...extra });
     let session = { id: 'Sept', status: 'lobby', players: joueurs, maxPlayers: 6 };
     const appels = [];
     const api = makeApi({
@@ -1326,20 +1326,20 @@ test('multijoueur, jeu à trouvailles : le serveur décide, l’échéance est d
         'POST /api/session/Sept/join': (call) => { appels.push(['join', call.body.interactif]); return { status: 200, body: { session, mercure: mercure('Léa') } }; },
         'GET /api/session/Sept': () => ({ status: 200, body: { session } }),
         'POST /api/session/Sept/start': (call) => {
-            appels.push(['start', call.body.cle]);
-            session = { ...session, status: 'playing', theme: 'cabinet', debut: 1_700_000_000_000, jeu: jeu() };
+            appels.push(['start', call.body.epreuve, call.body.variante]);
+            session = { ...session, status: 'playing', variante: 'cabinet', debut: 1_700_000_000_000, epreuve: epreuve() };
             return { status: 200, body: { status: 'ok', session } };
         },
         'POST /api/session/Sept/verifier': (call) => {
             const juste = call.body.reponse.x === 100;
             session = { ...session, players: [{ ...joueurs[0], score: juste ? 1 : 0, erreurs: juste ? 0 : 1 }, joueurs[1]],
-                jeu: { ...session.jeu, trouvailles: juste ? { 0: { joueur: 'Léa', a: 5, revele: { libelle: 'Globe', anecdote: 'Les globes…' } } } : {} } };
+                epreuve: { ...session.epreuve, resolus: juste ? { 0: { joueur: 'Léa', a: 5, revele: { libelle: 'Globe', anecdote: 'Les globes…' } } } : {} } };
             return { status: 200, body: { juste, deja: false, index: juste ? 0 : null, revele: juste ? { libelle: 'Globe' } : null, session } };
         },
         'POST /api/session/Sept/indice': () => ({ status: 200, body: { indice: { x: 1, y: 2, r: 90, index: 1 }, session } }),
         'POST /api/session/Sept/fin': () => {
             appels.push(['fin']);
-            session = { ...session, status: 'finished', jeu: { ...session.jeu, fin: Date.now(), resultat: 'termine', gagnant: 'Léa' } };
+            session = { ...session, status: 'finished', epreuve: { ...session.epreuve, fin: Date.now(), resultat: 'termine', gagnant: 'Léa' } };
             return { status: 200, body: { session } };
         },
     });
@@ -1348,11 +1348,12 @@ test('multijoueur, jeu à trouvailles : le serveur décide, l’échéance est d
     await partie.rejoindre('Sept', 'Léa');
     assert.deepEqual(appels[0], ['join', 'id-interactif'], 'mode autonome : l’interactif est désigné');
 
-    await partie.demarrer('cabinet', { cle: '/scenes/0/differences' });
-    assert.deepEqual(appels[1], ['start', '/scenes/0/differences']);
+    await partie.demarrer('cabinet', { epreuve: '/scenes/0/zones' });
+    assert.deepEqual(appels[1], ['start', '/scenes/0/zones', 'cabinet']);
     let e = partie.etat();
     assert.equal(e.etape, 'en_cours');
-    assert.equal(e.jeu.total, 2);
+    assert.equal(e.epreuve.total, 2);
+    assert.equal(e.variante, 'cabinet');
     assert.equal(e.objectif, null, 'pas d’objectif : le serveur décide de la fin');
     assert.equal(e.debut, 1_700_000_000_000);
 
@@ -1362,7 +1363,7 @@ test('multijoueur, jeu à trouvailles : le serveur décide, l’échéance est d
     assert.equal(ok.juste, true);
     e = partie.etat();
     assert.equal(e.score, 1);
-    assert.deepEqual(e.jeu.trouvailles.map((t) => [t.index, t.joueur, t.revele.anecdote]), [[0, 'Léa', 'Les globes…']]);
+    assert.deepEqual(e.epreuve.resolus.map((t) => [t.index, t.joueur, t.revele.anecdote]), [[0, 'Léa', 'Les globes…']]);
     assert.deepEqual(await partie.indice(), { x: 1, y: 2, r: 90, index: 1 });
 
     await attendre(450); // échéance + marge : la librairie demande la fin au serveur
@@ -1378,4 +1379,41 @@ test('erreurs : PARTIE_TERMINEE est au catalogue', () => {
     const info = NavinumAPI.erreurs.decrire(NavinumAPI.erreurs.creer('PARTIE_TERMINEE'));
     assert.equal(info.code, 'PARTIE_TERMINEE');
     assert.equal(info.reessayable, false);
+});
+
+// --- Épreuve individuelle (ex. suite de questions, #149) ---------------------------------------
+
+test('multijoueur, épreuve individuelle : réponse vérifiée par élément visé, score et fin tenus par le serveur', async () => {
+    const { etat, routes } = serveurPartie('Suite');
+    const bonnes = [2, 0];
+    const recus = [];
+    routes['POST /api/session/Suite/start'] = (call) => {
+        Object.assign(etat.session, { status: 'playing', variante: call.body.variante, debut: 1_700_000_000_000,
+            epreuve: { cle: call.body.epreuve, total: 2, mode: 'course', partage: false, essais: 1, echeance: null, resolus: [], fin: null, resultat: null, gagnant: null } });
+        return { status: 200, body: { status: 'ok', session: etat.session } };
+    };
+    routes['POST /api/session/Suite/verifier'] = (call) => {
+        recus.push(call.body);
+        const moi = etat.session.players.find((j) => j.name === qui(call));
+        const juste = call.body.reponse === bonnes[call.body.element];
+        if (juste) moi.score += 1;
+        if (call.body.element === 1) Object.assign(etat.session, { status: 'finished', epreuve: { ...etat.session.epreuve, fin: 5, resultat: 'termine', gagnant: 'Léa' } });
+        return { status: 200, body: { juste, deja: false, index: juste ? call.body.element : null, revele: { bonne: bonnes[call.body.element] }, session: etat.session } };
+    };
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie({ interactif: () => 'i-suite' });
+    await partie.rejoindre('Suite', 'Léa');
+    assert.equal(fetch.calls.find((c) => c.path === '/api/session/create').body.interactif, 'i-suite', 'interactif donné par une fonction');
+    await partie.demarrer('histoire', { epreuve: '/themes/0/questions' });
+    assert.equal(fetch.calls.find((c) => c.path.endsWith('/start')).body.epreuve, '/themes/0/questions');
+    assert.equal(partie.etat().epreuve.partage, false);
+
+    assert.deepEqual(await partie.verifier(1, { element: 0 }), { juste: false, deja: false, index: null, revele: { bonne: 2 } });
+    assert.equal(partie.etat().score, 0);
+    await partie.verifier(null, { element: 1 });
+    assert.deepEqual(recus[1], { reponse: null, element: 1 }, 'pas de réponse (temps écoulé) : réponse nulle');
+    assert.equal(partie.etat().etape, 'terminee', 'fin décidée par le serveur');
+    assert.equal(partie.etat().victoire, true);
+    await assert.rejects(() => partie.verifier(0, { element: 1 }), (e) => NavinumAPI.erreurs.est(e, 'PARTIE_TERMINEE'));
+    assert.equal(fetch.calls.filter((c) => c.path.endsWith('/score')).length, 0, 'aucun score déclaré par le navigateur');
 });

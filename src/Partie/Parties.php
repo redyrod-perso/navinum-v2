@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Service;
+namespace App\Partie;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
@@ -16,7 +16,7 @@ use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
  *
  * Partagé par l'API des sessions (SessionController) et le contrôle des scores (SessionScoreVerifier).
  */
-final class QuizSessions
+final class Parties
 {
     /** Parties sans activité depuis ce délai : supprimées (une partie dure quelques minutes). */
     public const CONSERVATION = '-2 days';
@@ -82,8 +82,7 @@ final class QuizSessions
     }
 
     /**
-     * Identifiant d'une partie (#146) : un groupe « Classe 4B » du quiz et un groupe « Classe 4B » des 7 différences
-     * sont deux parties. Sans interactif connu : le nom seul.
+     * Identifiant d'une partie (#146) : deux interactifs qui ont chacun un groupe « Classe 4B » ont deux parties. Sans interactif connu : le nom seul.
      */
     public static function id(string $groupe, ?string $interactif): string
     {
