@@ -1,0 +1,122 @@
+/**
+ * Rendu DOM du bandeau Navinum (#150), sans framework : aucune logique ici (voir {@link Bandeau}).
+ *
+ * Deux éléments ajoutés au début de `<body>` :
+ * - le bandeau (`.nv-bandeau`, région nommée), fixe en haut, avec une languette (bouton) qui le replie vers la gauche ;
+ * - la notification visible (`.nv-bandeau__notification`, hors du bandeau pour rester visible quand il est replié),
+ *   doublée d'une région `aria-live="polite"` lue par les lecteurs d'écran.
+ * `<body>` reçoit `nv-avec-bandeau` (marge haute réservée, `--nv-bandeau-hauteur`), ou `nv-avec-bandeau--replie`.
+ * Styles : composant `nv-bandeau` du thème (`/theme/navinum.css`), variables `--nv-*` uniquement.
+ */
+export class VueBandeau {
+    /**
+     * @param {Object} options
+     * @param {Document} options.document
+     * @param {function(): void} options.basculer - Appelé par la languette (replier / déplier)
+     */
+    constructor({ document: doc, basculer }) {
+        this.doc = doc && doc.body ? doc : null;
+        if (!this.doc) return;
+        const creer = (balise, classe, parent) => {
+            const el = this.doc.createElement(balise);
+            if (classe) el.className = classe;
+            if (parent) parent.appendChild(el);
+            return el;
+        };
+
+        this.racine = creer('div', 'nv nv-bandeau');
+        this.racine.setAttribute('role', 'region');
+        this.racine.setAttribute('aria-label', 'Bandeau Navinum : joueur, score et gains');
+        const contenu = creer('div', 'nv-bandeau__contenu', this.racine);
+        contenu.id = 'nv-bandeau-contenu';
+        this.pseudo = creer('span', 'nv-bandeau__joueur', contenu);
+
+        const score = creer('span', 'nv-bandeau__stat', contenu);
+        creer('span', 'nv-bandeau__libelle', score).textContent = 'Score ';
+        this.score = creer('strong', null, score);
+        this.blocScore = score;
+
+        this.xp = creer('span', 'nv-badge nv-badge--xp', contenu);
+        this.typologies = creer('span', 'nv-bandeau__typologies', contenu);
+
+        const medailles = creer('span', 'nv-bandeau__stat', contenu);
+        const icone = creer('span', null, medailles);
+        icone.setAttribute('aria-hidden', 'true');
+        icone.textContent = '🏅 ';
+        this.medailles = creer('strong', null, medailles);
+        creer('span', 'nv-lecteur', medailles).textContent = ' médailles';
+
+        this.languette = creer('button', 'nv-bandeau__languette', this.racine);
+        this.languette.type = 'button';
+        this.languette.setAttribute('aria-controls', contenu.id);
+        const fleche = creer('span', 'nv-bandeau__fleche', this.languette);
+        fleche.setAttribute('aria-hidden', 'true');
+        fleche.textContent = '‹';
+        this.libelleLanguette = creer('span', 'nv-lecteur', this.languette);
+        this.languette.addEventListener('click', () => basculer());
+
+        this.notification = creer('p', 'nv nv-bandeau__notification');
+        this.notification.setAttribute('aria-hidden', 'true');
+        this.notification.hidden = true;
+        this.annonce = creer('p', 'nv-lecteur');
+        this.annonce.setAttribute('aria-live', 'polite');
+        this.annonce.setAttribute('role', 'status');
+
+        const body = this.doc.body;
+        body.insertBefore(this.annonce, body.firstChild);
+        body.insertBefore(this.notification, body.firstChild);
+        body.insertBefore(this.racine, body.firstChild);
+    }
+
+    /** @param {EtatBandeau} etat */
+    rendre(etat) {
+        if (!this.doc) return;
+        const body = this.doc.body;
+        body.classList.toggle('nv-avec-bandeau', !etat.replie);
+        body.classList.toggle('nv-avec-bandeau--replie', etat.replie);
+        this.racine.classList.toggle('nv-bandeau--replie', etat.replie);
+        this.languette.setAttribute('aria-expanded', String(!etat.replie));
+        this.libelleLanguette.textContent = etat.replie ? 'Déplier le bandeau Navinum' : 'Replier le bandeau Navinum';
+
+        this.pseudo.textContent = etat.pseudo || 'Visiteur';
+        this.blocScore.hidden = etat.score === null;
+        this.score.textContent = etat.score === null ? '' : String(etat.score);
+        this.xp.textContent = `${etat.totalXp ?? 0} XP`;
+        this.xp.title = etat.xp.map(x => `${x.typologie} : ${x.points} XP`).join('\n');
+        this.typologies.textContent = '';
+        etat.xp.slice(0, 3).forEach(x => {
+            const el = this.doc.createElement('span');
+            el.className = 'nv-badge';
+            el.textContent = `${x.typologie} ${x.points}`;
+            this.typologies.appendChild(el);
+        });
+        this.medailles.textContent = String(etat.medailles);
+
+        const animer = { score: this.score, xp: this.xp, medailles: this.medailles };
+        etat.animer.forEach(cle => {
+            const el = animer[cle];
+            if (!el) return;
+            el.classList.remove('nv-pop');
+            void el.offsetWidth; // relance l'animation
+            el.classList.add('nv-pop');
+        });
+
+        const n = etat.notification;
+        const texte = n ? `${n.icone ? `${n.icone} ` : ''}${n.texte}` : '';
+        if (this.notification.textContent !== texte) {
+            this.notification.textContent = texte;
+            this.notification.className = `nv nv-bandeau__notification${n ? ` nv-bandeau__notification--${n.type} nv-apparition` : ''}`;
+            this.notification.hidden = !n;
+            if (n) this.annonce.textContent = n.texte;
+        }
+    }
+
+    /** Retire le bandeau de la page. */
+    detruire() {
+        if (!this.doc) return;
+        [this.racine, this.notification, this.annonce].forEach(el => el.remove());
+        this.doc.body.classList.remove('nv-avec-bandeau', 'nv-avec-bandeau--replie');
+    }
+}
+
+export default VueBandeau;

@@ -40,6 +40,9 @@ const res = await fetch('/api/session/create', { ... });
 `app.jsx` ne contient que l'affichage et les questions : c'est l'exemple de référence pour un nouvel interactif)
 - Lobby multi-joueurs en temps réel (Mercure)
 - Sélection de thème
+- **Bandeau Navinum** (#150, `api.bandeau`) : pseudo, score, XP, médailles et notifications du groupe en haut de
+  l'interactif ; réglage `bandeau` (booléen, vrai par défaut) dans le manifeste du quiz et des 7 différences pour le
+  désactiver. Les 7 différences activent le thème sur `<body class="nv">`.
 - Questions à choix multiples, **vérifiées par le serveur** (#149) : `correcte` est un champ secret du manifeste
   (comparateur `egalite`), jamais envoyé au navigateur ; les questions du thème sont l'**épreuve** de la partie
   (`x-navinum.epreuve` : `partage: false`, `essais: 1`, `nombre: /nbQuestions`, `revele: [correcte]`) : le quiz démarre

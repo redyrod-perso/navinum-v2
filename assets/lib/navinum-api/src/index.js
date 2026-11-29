@@ -26,6 +26,7 @@ import { Auth } from './modules/auth/Auth.js';
 import { Gamification } from './modules/gamification/Gamification.js';
 import { Multijoueur, Partie } from './modules/multijoueur/Partie.js';
 import { Theme } from './modules/theme/Theme.js';
+import { Bandeau } from './modules/bandeau/Bandeau.js';
 import { Portail } from './modules/portail/Portail.js';
 import { Configuration } from './modules/configuration/Configuration.js';
 import { TempsReel, Horloge } from './modules/tempsReel/TempsReel.js';
@@ -98,6 +99,8 @@ export class NavinumAPI {
         this.portail = new Portail(this);
         /** Configuration de l'interactif, lancé ou autonome (voir {@link Configuration}) : `await api.configuration.charger()`. */
         this.configuration = new Configuration(this);
+        /** Bandeau Navinum en haut de l'interactif : joueur, score, XP, médailles, notifications (voir {@link Bandeau}). */
+        this.bandeau = new Bandeau(this);
         this.rfidGroupes.groupes = this.multijoueur.groupes; // alias obsolètes api.rfidGroupes.findByNom()/findOrCreate()
         /** Dernier contexte de lancement résolu par {@link NavinumAPI#launch} (null en mode autonome). */
         this.contexte = null;
@@ -220,6 +223,8 @@ NavinumAPI.Auth = Auth;
 NavinumAPI.Gamification = Gamification;
 NavinumAPI.Multijoueur = Multijoueur;
 NavinumAPI.Partie = Partie;
+/** Bandeau Navinum (#150) : `api.bandeau` ; la classe sert aux tests et aux rendus personnalisés. */
+NavinumAPI.Bandeau = Bandeau;
 /** Couche React facultative : `const { usePartie } = NavinumAPI.creerHooksReact(React)`. */
 NavinumAPI.creerHooksReact = creerHooks;
 
@@ -243,6 +248,7 @@ export {
     Multijoueur,
     Partie,
     Theme,
+    Bandeau,
     Configuration,
     Portail,
     creerHooks

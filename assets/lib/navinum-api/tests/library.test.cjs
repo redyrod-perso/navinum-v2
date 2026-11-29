@@ -1417,3 +1417,83 @@ test('multijoueur, épreuve individuelle : réponse vérifiée par élément vis
     await assert.rejects(() => partie.verifier(0, { element: 1 }), (e) => NavinumAPI.erreurs.est(e, 'PARTIE_TERMINEE'));
     assert.equal(fetch.calls.filter((c) => c.path.endsWith('/score')).length, 0, 'aucun score déclaré par le navigateur');
 });
+
+// --- Bandeau Navinum (#150) --------------------------------------------------------------------
+
+/** Rendu simulé du bandeau : garde chaque état rendu. */
+function vueSimulee() {
+    const vue = { rendus: [], detruit: false, basculer: null };
+    const fabrique = (opts) => {
+        vue.basculer = opts.basculer;
+        return { rendre: (etat) => vue.rendus.push(etat), detruire: () => { vue.detruit = true; } };
+    };
+    vue.dernier = () => vue.rendus[vue.rendus.length - 1];
+    return { vue, fabrique };
+}
+
+test('bandeau : joueur, progression, gains en direct (XP par typologie, médailles) et file de notifications', async () => {
+    const routes = {
+        'GET /api/visiteur/moi/progression': { status: 200, body: { totalXp: 50, medailles: 2, xpParTypologie: [{ typologie: 'Art', points: 30 }, { typologie: 'Science', points: 20 }] } },
+    };
+    const api = connecter(makeApi(routes), 'Léa');
+    const { vue, fabrique } = vueSimulee();
+    const bandeau = new NavinumAPI.Bandeau(api, { vue: fabrique });
+    assert.equal(bandeau.actif(), false);
+    bandeau.afficher({ document: null });
+    bandeau.afficher({ document: null }); // idempotent
+    await flush(); await flush();
+    let e = vue.dernier();
+    assert.equal(e.pseudo, 'Léa');
+    assert.deepEqual([e.totalXp, e.medailles, e.score, e.replie], [50, 2, null, false]);
+
+    api.gamification.enregistrer({ xp: [{ typologie: 'Science', points: 15 }, { typologie: 'Histoire', points: 5 }], medailles: [{ libelle: 'Lynx' }], totalXp: 70 });
+    e = vue.dernier();
+    assert.deepEqual(e.xp, [{ typologie: 'Science', points: 35 }, { typologie: 'Art', points: 30 }, { typologie: 'Histoire', points: 5 }], 'trié, cumulé');
+    assert.deepEqual([e.totalXp, e.medailles], [70, 3]);
+    assert.equal(e.notification.texte, '+20 XP', 'première notification affichée');
+    assert.equal(bandeau.file.length, 1, 'la médaille attend son tour');
+    assert.ok(vue.rendus.some(r => r.animer.includes('xp') && r.animer.includes('medailles')), 'valeurs animées');
+
+    bandeau.notifier({ texte: 'Message de l’interactif', duree: 5 });
+    clearTimeout(bandeau.minuteur); bandeau.suivante();
+    assert.equal(vue.dernier().notification.texte, 'Médaille obtenue : Lynx');
+    clearTimeout(bandeau.minuteur); bandeau.suivante();
+    assert.equal(vue.dernier().notification.texte, 'Message de l’interactif');
+    await attendre(20);
+    assert.equal(vue.dernier().notification, null, 'file vidée');
+
+    vue.basculer();
+    assert.equal(vue.dernier().replie, true, 'languette : repli');
+    bandeau.deplier();
+    assert.equal(vue.dernier().replie, false);
+
+    bandeau.masquer();
+    assert.equal(vue.detruit, true);
+    const n = vue.rendus.length;
+    api.gamification.enregistrer({ xp: [{ typologie: 'Art', points: 1 }], medailles: [] });
+    assert.equal(vue.rendus.length, n, 'plus aucun suivi une fois masqué');
+});
+
+test('bandeau : les parties sont suivies automatiquement (score, arrivées, points des autres, fin)', async () => {
+    const { etat, routes, topic } = serveurPartie('Bandeau');
+    const api = connecter(makeApi(routes), 'Léa');
+    const { vue, fabrique } = vueSimulee();
+    api.bandeau = new NavinumAPI.Bandeau(api, { vue: fabrique });
+    const partie = api.multijoueur.partie({ objectif: 2 }); // suivie dès sa création
+    api.bandeau.afficher({ document: null });
+    const textes = () => [vue.dernier().notification, ...api.bandeau.file].filter(Boolean).map(n => n.texte);
+
+    await partie.rejoindre('Bandeau', 'Léa');
+    assert.equal(vue.dernier().score, 0);
+    partie.recevoir({ ...etat.session, players: [...etat.session.players, { name: 'Tom', score: 0 }] });
+    assert.deepEqual(textes(), ['Tom a rejoint le groupe']);
+
+    await partie.demarrer('histoire');
+    partie.recevoir({ ...etat.session, status: 'playing', players: [{ name: 'Léa', score: 0, isLeader: true }, { name: 'Tom', score: 1 }] });
+    assert.ok(textes().includes('Tom marque un point'));
+    partie.recevoir({ ...etat.session, status: 'playing', players: [{ name: 'Léa', score: 0, isLeader: true }, { name: 'Tom', score: 2 }] });
+    assert.ok(textes().includes('Tom gagne la partie'), 'fin de partie annoncée');
+    await partie.quitter();
+    assert.equal(vue.dernier().score, null, 'hors partie : pas de score');
+    api.bandeau.masquer();
+});

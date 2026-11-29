@@ -16,6 +16,7 @@ final class SocleGeneriqueTest extends TestCase
         'src/Controller/SessionController.php',
         'src/Gamification/SessionScoreVerifier.php',
         'assets/lib/navinum-api/src/modules/multijoueur',
+        'assets/lib/navinum-api/src/modules/bandeau',
         'assets/lib/navinum-api/src/resources/SessionAPI.js',
     ];
 

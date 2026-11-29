@@ -103,6 +103,7 @@ function normalizeConfig(raw) {
         nbQuestions: toInt(raw.nbQuestions, 10, 1, 100),
         joueursMax: toInt(raw.joueursMax, 8, 1, 50),
         modeBorne: raw.modeBorne === true,
+        bandeau: raw.bandeau !== false,
         themes
     };
 }
@@ -204,6 +205,8 @@ function QuizApp() {
                         if (!cancelled) setPlayerName(joueur.pseudo);
                     });
                 }
+                // Bandeau Navinum (#150) : joueur, score, XP, médailles et notifications du groupe
+                if (config.bandeau) api.bandeau.afficher();
                 if (config.themes.length === 0) {
                     setConfigError(erreurs.decrire(erreurs.creer('VALIDATION', 'Aucun thème configuré pour ce quiz.')));
                     return;

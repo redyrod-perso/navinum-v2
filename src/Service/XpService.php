@@ -35,6 +35,24 @@ class XpService
     }
 
     /**
+     * XP d'un visiteur par typologie (#150, bandeau), du plus grand total au plus petit.
+     *
+     * @return list<array{typologie: string, points: int}>
+     */
+    public function parTypologie(Uuid $visiteurId): array
+    {
+        $lignes = $this->entityManager->createQuery(
+            'SELECT t.libelle AS typologie, SUM(x.score) AS points
+             FROM App\Entity\Xp x JOIN x.typologie t
+             WHERE x.visiteur = :visiteur
+             GROUP BY t.id, t.libelle
+             ORDER BY points DESC, t.libelle ASC'
+        )->setParameter('visiteur', $visiteurId, 'uuid')->getArrayResult();
+
+        return array_map(static fn (array $l) => ['typologie' => (string) $l['typologie'], 'points' => (int) $l['points']], $lignes);
+    }
+
+    /**
      * Retourne le visiteur avec le meilleur score total
      *
      * @return array{total: int, visiteur_id: string}|null

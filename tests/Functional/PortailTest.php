@@ -4,6 +4,9 @@ namespace App\Tests\Functional;
 
 use App\Entity\Exposition;
 use App\Entity\LaunchToken;
+use App\Entity\Typologie;
+use App\Entity\Visiteur;
+use App\Entity\Xp;
 use App\Portail\Niveaux;
 use App\Tests\Traits\DatabaseTestTrait;
 use Doctrine\ORM\EntityManagerInterface;
@@ -99,6 +102,7 @@ class PortailTest extends WebTestCase
         $jetonJoueur = $invite['body']['token'];
         $vide = $this->json('GET', '/api/visiteur/moi/progression', [], $jetonJoueur)['body'];
         $this->assertSame([0, 1, 0, 0, null], [$vide['totalXp'], $vide['niveau']['numero'], $vide['medailles'], $vide['etapesJouees'], $vide['reprendre']]);
+        $this->assertSame([], $vide['xpParTypologie']);
 
         $etapeId = $this->expositionDeTest()['parcours'][0]['etapes'][0]['id'];
         $jouer = function (bool $terminer, int $score) use ($etapeId, $jetonJoueur): void {
@@ -123,6 +127,27 @@ class PortailTest extends WebTestCase
         $this->assertSame(['termine', 7, 3], [$p['etapes'][$etapeId]['etat'], $p['etapes'][$etapeId]['meilleurScore'], $p['etapes'][$etapeId]['parties']]);
         $this->assertSame(1, $p['etapesJouees']);
         $this->assertNull($p['reprendre']);
+    }
+
+    /** #150 : XP du joueur par typologie (bandeau des interactifs), du plus grand au plus petit. */
+    public function testXpParTypologie(): void
+    {
+        $invite = $this->json('POST', '/api/visiteur/invite', ['pseudo' => 'Zoé']);
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $visiteur = $em->find(Visiteur::class, $invite['body']['visiteur']['id']);
+        $s = bin2hex(random_bytes(3));
+        $art = (new Typologie())->setLibelle('Art '.$s);
+        $science = (new Typologie())->setLibelle('Science '.$s);
+        $em->persist($art);
+        $em->persist($science);
+        foreach ([[$art, 10], [$science, 40], [$art, 5]] as [$typologie, $points]) {
+            $em->persist((new Xp())->setVisiteur($visiteur)->setTypologie($typologie)->setScore($points));
+        }
+        $em->flush();
+
+        $p = $this->json('GET', '/api/visiteur/moi/progression', [], $invite['body']['token'])['body'];
+        $this->assertSame([['typologie' => 'Science '.$s, 'points' => 40], ['typologie' => 'Art '.$s, 'points' => 15]], $p['xpParTypologie']);
+        $this->assertSame(55, $p['totalXp']);
     }
 
     /** @return iterable<array{int, int, int}> */

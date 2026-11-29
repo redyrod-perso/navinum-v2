@@ -128,6 +128,7 @@ api.gamification.evenement(type, payload)  // gains { xp, medailles, totalXp } o
 api.gamification.onGains(cb) / demanderMedaille() / bilan()
 api.multijoueur.partie({ objectif })      // rejoindre(), demarrer(), marquerPoint(), terminer(), quitter(), onChange()
 api.multijoueur.partie({ interactif })    // épreuve : demarrer(variante, { epreuve }), verifier(reponse, { element }), indice()
+api.bandeau.afficher() / notifier({ texte, type, icone }) / replier() / masquer()  // bandeau Navinum (#150), seul module avec un rendu DOM (VueBandeau)
 api.multijoueur.groupes                   // lister(), onCree(), trouver(), trouverOuCreer()
 // Règle : resources/ = appels HTTP seulement ; toute logique (session, groupes par nom…) dans modules/
 NavinumAPI.creerHooksReact(React)         // usePartie, useJoueur, useGains (hooks facultatifs)

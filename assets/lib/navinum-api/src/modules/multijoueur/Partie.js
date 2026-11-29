@@ -466,7 +466,10 @@ export class Multijoueur {
      * @returns {Partie}
      */
     partie(options = {}) {
-        return new Partie(this.api, options);
+        const partie = new Partie(this.api, options);
+        // Bandeau Navinum (#150) : score et notifications des autres joueurs, sans code dans l'interactif
+        if (this.api.bandeau) this.api.bandeau.suivrePartie(partie);
+        return partie;
     }
 }
 
