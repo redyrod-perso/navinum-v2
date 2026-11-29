@@ -12,6 +12,15 @@ export default class extends Controller {
     static values = { interactifs: String };
 
     async connect() {
+        // Changement de joueur demandé par un interactif (« Ce n'est pas moi ») : le joueur de ce site est déconnecté,
+        // puis la page se recharge sans le paramètre (en-tête du portail à jour)
+        const adresse = new URL(window.location.href);
+        if (adresse.searchParams.get('changer') === '1') {
+            try { await api.auth.deconnecter(); } catch { /* déjà déconnecté */ }
+            adresse.searchParams.delete('changer');
+            window.location.replace(adresse.toString());
+            return;
+        }
         try {
             // Retour d'un fournisseur OAuth (#navinum-oauth=…) : terminer la connexion
             if (await api.auth.retourConnexion()) return this.partir();

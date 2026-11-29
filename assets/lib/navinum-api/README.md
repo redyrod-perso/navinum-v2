@@ -975,6 +975,11 @@ api.bandeau.masquer();                                  // plein écran, fin de 
 
 - Sources : `api.auth` (joueur), `api.portail.progression()` (XP total et par typologie, médailles), `api.gamification`
   (gains), et toute partie créée par `api.multijoueur.partie()` (suivie automatiquement, `api.bandeau.suivrePartie()`).
+- **« Ce n'est pas moi »** (depuis 0.30.0) : bouton affiché quand un joueur est connecté. Sur un appareil partagé
+  (borne, tablette de classe), il quitte la partie en cours, déconnecte le joueur (`api.auth.deconnecter()`), puis
+  recharge l'interactif, qui repart de zéro. Pour un autre comportement : `api.bandeau.afficher({ apresPasMoi: () =>
+  retourAccueil() })` ; aussi appelable par code : `await api.bandeau.pasMoi()`. Hors borne, l'interactif renvoie
+  ensuite vers la connexion du portail avec `changer=1` : le portail oublie aussi son joueur (il a sa propre session).
 - Types de notification : `info`, `succes`, `recompense`, `alerte` ; `duree` en ms (3 500 par défaut) ; 5 en attente au
   plus.
 - Styles : composant `nv-bandeau` du thème (`/theme/navinum.css`, chargé par le bandeau s'il manque) ; aucune couleur

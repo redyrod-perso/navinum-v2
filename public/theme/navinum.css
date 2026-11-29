@@ -276,6 +276,14 @@ body.nv-avec-bandeau { padding-top: var(--nv-bandeau-hauteur); }
 }
 .nv-bandeau--replie .nv-bandeau__contenu { visibility: hidden; }
 .nv-bandeau__joueur { font-weight: var(--nv-graisse-forte); font-size: var(--nv-taille); overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 14rem; }
+.nv-bandeau__pas-moi {
+    flex: none; font: inherit; font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); cursor: pointer;
+    background: transparent; border: 1px solid var(--nv-bordure); border-radius: var(--nv-rayon-rond);
+    padding: 2px var(--nv-esp-2); min-height: 32px;
+}
+.nv-bandeau__pas-moi:hover { color: var(--nv-texte); border-color: var(--nv-bordure-forte); }
+.nv-bandeau__pas-moi[hidden] { display: none; }
+.nv-bandeau__pas-moi:disabled { opacity: .5; cursor: default; }
 .nv-bandeau__stat { display: inline-flex; align-items: baseline; gap: var(--nv-esp-1); }
 .nv-bandeau__stat strong { display: inline-block; font-family: var(--nv-police-chiffres); font-size: var(--nv-taille); }
 .nv-bandeau__libelle { color: var(--nv-texte-doux); }

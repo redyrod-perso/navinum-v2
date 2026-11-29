@@ -13,8 +13,9 @@ export class VueBandeau {
      * @param {Object} options
      * @param {Document} options.document
      * @param {function(): void} options.basculer - Appelé par la languette (replier / déplier)
+     * @param {function(): void} [options.pasMoi] - Appelé par le bouton « Ce n'est pas moi »
      */
-    constructor({ document: doc, basculer }) {
+    constructor({ document: doc, basculer, pasMoi }) {
         this.doc = doc && doc.body ? doc : null;
         if (!this.doc) return;
         const creer = (balise, classe, parent) => {
@@ -30,6 +31,12 @@ export class VueBandeau {
         const contenu = creer('div', 'nv-bandeau__contenu', this.racine);
         contenu.id = 'nv-bandeau-contenu';
         this.pseudo = creer('span', 'nv-bandeau__joueur', contenu);
+        // « Ce n'est pas moi » : joueur suivant sur un appareil partagé (borne, tablette de classe)
+        this.pasMoi = creer('button', 'nv-bandeau__pas-moi', contenu);
+        this.pasMoi.type = 'button';
+        this.pasMoi.textContent = 'Ce n\u2019est pas moi';
+        this.pasMoi.title = 'Se déconnecter pour laisser la place au joueur suivant';
+        this.pasMoi.addEventListener('click', () => { if (pasMoi) pasMoi(); });
 
         const score = creer('span', 'nv-bandeau__stat', contenu);
         creer('span', 'nv-bandeau__libelle', score).textContent = 'Score ';
@@ -79,6 +86,8 @@ export class VueBandeau {
         this.libelleLanguette.textContent = etat.replie ? 'Déplier le bandeau Navinum' : 'Replier le bandeau Navinum';
 
         this.pseudo.textContent = etat.pseudo || 'Visiteur';
+        this.pasMoi.hidden = !etat.pseudo;
+        this.pasMoi.disabled = Boolean(etat.deconnexion);
         this.blocScore.hidden = etat.score === null;
         this.score.textContent = etat.score === null ? '' : String(etat.score);
         this.xp.textContent = `${etat.totalXp ?? 0} XP`;
