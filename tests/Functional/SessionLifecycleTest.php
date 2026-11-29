@@ -42,7 +42,7 @@ class SessionLifecycleTest extends WebTestCase
     {
         $this->post('/api/session/create', ['playerName' => 'Alice', 'sessionId' => $this->groupe]);
         $this->post("/api/session/{$this->groupe}/join", ['playerName' => 'Bob']);
-        $this->assertSame(200, $this->post("/api/session/{$this->groupe}/start", ['playerName' => 'Alice', 'theme' => 'histoire'])['status']);
+        $this->assertSame(200, $this->post("/api/session/{$this->groupe}/start", ['playerName' => 'Alice', 'variante' => 'histoire'])['status']);
     }
 
     public function testRejouerDansLeMemeGroupeApresUnePartie(): void
@@ -101,11 +101,14 @@ class SessionLifecycleTest extends WebTestCase
 
         $this->post('/api/session/create', ['playerName' => 'Alice', 'sessionId' => $this->groupe]);
         $this->post("/api/session/{$this->groupe}/join", ['playerName' => 'Bob']);
-        $refus = $this->post("/api/session/{$this->groupe}/start", ['playerName' => 'Bob', 'theme' => 'histoire']);
+        $refus = $this->post("/api/session/{$this->groupe}/start", ['playerName' => 'Bob', 'variante' => 'histoire']);
         $this->assertSame([403, 'NON_LEADER'], [$refus['status'], $refus['body']['code']]);
 
-        $this->post("/api/session/{$this->groupe}/start", ['playerName' => 'Alice', 'theme' => 'histoire']);
-        $deja = $this->post("/api/session/{$this->groupe}/start", ['playerName' => 'Alice', 'theme' => 'histoire']);
+        $invalide = $this->post("/api/session/{$this->groupe}/start", ['playerName' => 'Alice', 'variante' => ['x']]);
+        $this->assertSame([400, 'VALIDATION'], [$invalide['status'], $invalide['body']['code']], 'variante : un texte libre');
+        $sans = $this->post("/api/session/{$this->groupe}/start", ['playerName' => 'Alice']);
+        $this->assertSame([200, null], [$sans['status'], $sans['body']['session']['variante']], 'variante facultative');
+        $deja = $this->post("/api/session/{$this->groupe}/start", ['playerName' => 'Alice', 'variante' => 'histoire']);
         $this->assertSame([409, 'PARTIE_DEMARREE'], [$deja['status'], $deja['body']['code']]);
     }
 
@@ -186,7 +189,7 @@ class SessionLifecycleTest extends WebTestCase
         $score = fn (array $data) => $this->post("/api/session/{$this->groupe}/score", $data);
 
         $this->assertSame('SCORE_REFUSE', $score(['playerName' => 'Alice', 'score' => 1])['body']['code'], 'pas avant le démarrage');
-        $this->post("/api/session/{$this->groupe}/start", ['playerName' => 'Alice', 'theme' => 'histoire']);
+        $this->post("/api/session/{$this->groupe}/start", ['playerName' => 'Alice', 'variante' => 'histoire']);
 
         $this->assertSame(200, $score(['playerName' => 'Alice', 'score' => 1])['status']);
         $this->assertSame(200, $score(['playerName' => 'Alice', 'score' => 1])['status'], 'même score renvoyé : sans effet');

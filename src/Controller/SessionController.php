@@ -3,14 +3,12 @@
 namespace App\Controller;
 
 use App\Partie\ConfigurationPartie;
-use App\Partie\Questions;
-use App\Partie\Trouvailles;
+use App\Partie\Epreuve;
 use App\Partie\Verification;
 use App\Repository\LaunchTokenRepository;
-use App\Service\ConfigSchema;
 use Psr\Clock\ClockInterface;
 use App\Security\VisiteurUser;
-use App\Service\QuizSessions;
+use App\Partie\Parties;
 use App\TempsReel\TempsReel;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -20,7 +18,8 @@ use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Sessions de quiz multijoueur.
+ * Parties multijoueur, communes à tous les interactifs : groupe, lobby et leader, démarrage, scores, épreuve vérifiée
+ * par le serveur (`Epreuve`). Aucune règle propre à un jeu : tout se règle par la configuration de l'interactif.
  *
  * Temps réel (#95) : chaque changement de session est publié sur le hub Mercure intégré à FrankenPHP, sur un
  * canal **privé** `/navinum/parties/{hachage du nom}` (enveloppe `TempsReel`, type `partie.etat`, données
@@ -42,7 +41,7 @@ class SessionController extends AbstractController
     /** Longueur maximale d'un identifiant de session (nom du groupe). */
     public const ID_MAX = 100;
 
-    /** Joueurs maximum par groupe sans configuration de lancement (= défaut `joueursMax` du manifeste du quiz). */
+    /** Joueurs maximum par groupe sans `joueursMax` dans la configuration du lancement. */
     public const MAX_PLAYERS_DEFAULT = 8;
     /** Plafond absolu, quelle que soit la configuration. */
     public const MAX_PLAYERS_LIMIT = 50;
@@ -51,7 +50,7 @@ class SessionController extends AbstractController
         private readonly TempsReel $tempsReel,
         private readonly LoggerInterface $logger,
         private readonly LaunchTokenRepository $launchTokens,
-        private readonly QuizSessions $sessions,
+        private readonly Parties $sessions,
         private readonly ConfigurationPartie $configurations,
         private readonly ClockInterface $clock,
     ) {
@@ -64,12 +63,12 @@ class SessionController extends AbstractController
     }
 
     /**
-     * Topic Mercure (privé) d'une partie (clé `QuizSessions::id()`, interactif + nom) : le nom du groupe n'y apparaît
+     * Topic Mercure (privé) d'une partie (clé `Parties::id()`, interactif + nom) : le nom du groupe n'y apparaît
      * pas (hachage), le topic ne contient que `[a-z0-9/]`.
      */
     public static function sessionTopic(string $sessionId): string
     {
-        return '/navinum/parties/'.QuizSessions::cle($sessionId);
+        return '/navinum/parties/'.Parties::cle($sessionId);
     }
 
     /**
@@ -94,7 +93,7 @@ class SessionController extends AbstractController
         $data = json_decode($request->getContent(), true);
         $data = \is_array($data) ? $data : [];
 
-        return QuizSessions::id($nom, $this->configurations->interactif($data['launchToken'] ?? null, $data['interactif'] ?? $request->query->get('interactif')));
+        return Parties::id($nom, $this->configurations->interactif($data['launchToken'] ?? null, $data['interactif'] ?? $request->query->get('interactif')));
     }
 
     /** Identifiant du visiteur qui appelle (jeton Bearer), ou null. */
@@ -247,7 +246,7 @@ class SessionController extends AbstractController
             return false;
         }
         if ('finished' === ($session['status'] ?? null)) {
-            return true; // recherche terminée (tout trouvé ou échéance) : le groupe peut rejouer
+            return true; // épreuve terminée (tout réglé ou échéance) : le groupe peut rejouer
         }
 
         return [] === ($session['players'] ?? []) || (time() - ($session['lastUpdate'] ?? 0)) > self::ABANDON_DELAY;
@@ -290,7 +289,7 @@ class SessionController extends AbstractController
         }
 
         // Utiliser un ID personnalisé ou générer un ID de session unique
-        $sessionId = $customSessionId ?: substr(md5(uniqid('quiz_', true)), 0, 8);
+        $sessionId = $customSessionId ?: substr(md5(uniqid('partie_', true)), 0, 8);
         if (!\is_string($sessionId) || !self::isValidId($sessionId)) {
             return self::error(\sprintf('Nom de groupe invalide (1 à %d caractères).', self::ID_MAX), 'SESSION_INVALIDE', 400);
         }
@@ -340,7 +339,7 @@ class SessionController extends AbstractController
             'maxPlayers' => $this->maxPlayers($data['launchToken'] ?? null),
             // D'où vient la configuration (secrets compris) : lancement ou interactif, jamais le jeton lui-même
             'source' => $this->configurations->source($data['launchToken'] ?? null, $data['interactif'] ?? null),
-            'theme' => null,
+            'variante' => null,
             'players' => [self::joueur($playerName, $visiteur, true)],
             'createdAt' => time(),
             'lastUpdate' => time()
@@ -395,7 +394,7 @@ class SessionController extends AbstractController
                 'status' => 'lobby',
                 'maxPlayers' => $this->maxPlayers($data['launchToken'] ?? null),
                 'source' => $this->configurations->source($data['launchToken'] ?? null, $data['interactif'] ?? null),
-                'theme' => null,
+                'variante' => null,
                 'players' => [self::joueur($playerName, $visiteur, true)],
                 'createdAt' => time(),
             ];
@@ -540,10 +539,11 @@ class SessionController extends AbstractController
     private function demarrer(string $sessionId, Request $request): JsonResponse
     {
         $data = json_decode($request->getContent(), true);
-        $theme = $data['theme'] ?? null;
-
-        if (!$theme) {
-            return self::error('Thème manquant', 'VALIDATION', 400);
+        $data = \is_array($data) ? $data : [];
+        // Variante choisie par le leader (libre : un thème, une scène, un niveau…), facultative
+        $variante = $data['variante'] ?? null;
+        if (null !== $variante && (!\is_scalar($variante) || mb_strlen((string) $variante) > self::ID_MAX)) {
+            return self::error('Variante invalide.', 'VALIDATION', 400);
         }
         $visiteur = $this->visiteurId();
         if (null === $visiteur) {
@@ -556,150 +556,103 @@ class SessionController extends AbstractController
         }
 
         if ($session['status'] !== 'lobby') {
-            return self::error('Le quiz a déjà commencé', 'PARTIE_DEMARREE', 409);
+            return self::error('La partie a déjà commencé.', 'PARTIE_DEMARREE', 409);
         }
 
         // Vérifier que le joueur est bien le leader
         $index = self::indexJoueur($session, $visiteur);
         if (null === $index || !isset($session['leader']) || $session['leader'] !== $session['players'][$index]['name']) {
-            return self::error('Seul le leader du groupe peut démarrer le quiz', 'NON_LEADER', 403);
+            return self::error('Seul le leader du groupe peut démarrer la partie.', 'NON_LEADER', 403);
         }
 
-        // Jeu « à trouvailles » (#100) : la clé désigne un secret vérifiable de la configuration
-        $cle = $data['cle'] ?? null;
+        // Épreuve : la clé désigne des éléments secrets de la configuration, vérifiés par le serveur
+        $cle = $data['epreuve'] ?? null;
         if (null !== $cle) {
-            $partie = \is_string($cle) ? $this->configurations->resoudre($session) : null;
-            $secret = null !== $partie ? ConfigSchema::secret($partie['schema'], $partie['config'], $cle) : null;
-            if (null === $secret || null === Verification::comparateur($secret['schema'])) {
+            $epreuve = \is_string($cle) ? $this->epreuve($session, $cle) : null;
+            if (null === $epreuve) {
                 return self::error('Aucun élément à trouver pour cette partie (clé inconnue ou configuration introuvable).', 'VALIDATION', 400);
             }
-            $config = $partie['config'];
-            $session = Trouvailles::demarrer(
-                $session, $cle, \count(Verification::elements($secret['valeur'])),
-                \is_string($config['mode'] ?? null) ? $config['mode'] : 'course',
-                is_numeric($config['duree'] ?? null) ? max(0, (int) $config['duree']) : 0,
-                $this->maintenant(),
-            );
-        }
-
-        // Jeu à questions (#149) : la clé désigne la liste des questions, dont chaque élément porte un champ secret
-        $questions = $data['questions'] ?? null;
-        if (null !== $questions) {
-            $partie = \is_string($questions) ? $this->configurations->resoudre($session) : null;
-            $liste = null !== $partie ? Questions::liste($partie['schema'], $partie['config'], $questions) : null;
-            if (null === $liste) {
-                return self::error('Aucune question vérifiable pour cette partie (clé inconnue ou configuration introuvable).', 'VALIDATION', 400);
-            }
-            // Questions jouées : les premières de la liste (`nbQuestions` de la configuration s'il existe)
-            $nb = is_numeric($partie['config']['nbQuestions'] ?? null) ? (int) $partie['config']['nbQuestions'] : \count($liste['liste']);
-            $session = Questions::demarrer($session, $questions, $liste['champ'], min(\count($liste['liste']), max(1, $nb)));
+            $session = Epreuve::demarrer($session, $cle, $epreuve['regles'], $this->maintenant());
         }
 
         // Démarrer la partie
         $session['status'] = 'playing';
-        $session['theme'] = $theme;
+        $session['variante'] = $variante;
         $session['startedAt'] = time();
         // Horloge commune : début absolu en millisecondes (les échéances d'un jeu s'en déduisent)
         $session['debut'] = $this->maintenant();
         $this->saveSession($sessionId, $session);
         $this->notifySessionUpdate($sessionId);
 
-        // État de la partie (jeu à trouvailles : total, mode, échéance fixés par le serveur)
+        // État de la partie (épreuve : total, mode, échéance fixés par le serveur)
         return new JsonResponse(['status' => 'ok', 'session' => self::publique($session)]);
     }
 
+    /** Éléments et règles de l'épreuve `$cle` de la configuration de la partie, ou null. */
+    private function epreuve(array $session, string $cle): ?array
+    {
+        $partie = $this->configurations->resoudre($session);
+
+        return null !== $partie ? Epreuve::resoudre($partie['schema'], $partie['config'], $cle) : null;
+    }
+
     /**
-     * Jeu à trouvailles (#100) : la réponse d'un joueur est-elle juste ? Le secret ne quitte jamais le serveur ; un
-     * élément trouvé révèle ses champs publics (`revele`) à tout le groupe (publication `partie.etat`).
+     * Épreuve : la réponse d'un joueur est-elle juste ? Le secret ne quitte jamais le serveur.
      *
-     * Corps `{ reponse }` → `{ juste, deja, index, revele, session }`. Jeu à questions (#149) : voir `repondre()`.
+     * Corps `{ reponse, element? }` : `element` vise un élément (rang) ; sans lui, la réponse vaut pour n'importe quel
+     * élément. → `{ juste, deja, index, revele, session }` : `index` = élément trouvé ; `revele` = champs publics de
+     * l'élément (`x-navinum.revele`), donnés une fois l'élément réglé pour le joueur (trouvé, ou essais épuisés). Une
+     * épreuve partagée les révèle à tout le groupe (publication `partie.etat`).
      */
     #[Route('/api/session/{sessionId}/verifier', name: 'api_session_verifier', methods: ['POST'])]
     public function verifier(string $sessionId, Request $request): JsonResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
-        if (isset($this->getSession($sessionId)['questions'])) {
-            return $this->sessions->sousVerrou($sessionId, fn () => $this->repondre($sessionId, $request));
-        }
 
-        return $this->sessions->sousVerrou($sessionId, fn () => $this->avecJeu($sessionId, $request, function (array $session, int $joueur, array $partie, array $secret, array $data) use ($sessionId): JsonResponse {
-            $index = Verification::comparer($secret['schema'], $secret['valeur'], $data['reponse'] ?? null);
-            $deja = false;
-            $revele = null;
-            if (null === $index) {
-                $session = Trouvailles::rater($session, $joueur);
-            } else {
-                $revele = Verification::revele($secret['schema'], Verification::elements($secret['valeur'])[$index]);
-                [$session, $deja] = Trouvailles::trouver($session, $joueur, $index, $revele, $this->maintenant());
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->avecEpreuve($sessionId, $request, function (array $session, int $joueur, array $elements, array $data) use ($sessionId): JsonResponse {
+            $cible = $data['element'] ?? null;
+            if (null !== $cible && (!\is_int($cible) || !isset($elements[$cible]))) {
+                return self::error('Élément inconnu pour cette partie.', 'VALIDATION', 400);
             }
+            $trouve = Epreuve::chercher($elements, $data['reponse'] ?? null, $cible);
+            $index = $trouve ?? $cible;
+            $revele = null !== $index ? Verification::revele($elements[$index]['schema'], $elements[$index]['element']) : [];
+            $r = Epreuve::jouer($session, $joueur, $cible, $trouve, $revele, $this->maintenant());
 
-            return $this->enregistrer($sessionId, $session, ['juste' => null !== $index, 'deja' => $deja, 'index' => $index, 'revele' => null === $revele ? null : (object) $revele]);
+            return $this->enregistrer($sessionId, $r['session'], [
+                'juste' => null !== $trouve,
+                'deja' => $r['deja'],
+                'index' => $trouve,
+                'revele' => $r['resolu'] || $r['deja'] ? (object) $revele : null,
+            ]);
         }));
     }
 
     /**
-     * Jeu à questions (#149, quiz) : la réponse du joueur à une question est comparée au champ secret de la question.
-     * Chaque question ne compte qu'une fois par joueur ; juste : score +1 (tenu par le serveur). Une fois la question
-     * répondue, la bonne réponse est renvoyée au joueur (`attendu`) pour l'affichage.
-     *
-     * Corps `{ question: <rang>, reponse }` (`reponse` null : temps écoulé) → `{ juste, deja, attendu, session }`.
-     */
-    private function repondre(string $sessionId, Request $request): JsonResponse
-    {
-        $data = json_decode($request->getContent(), true);
-        $data = \is_array($data) ? $data : [];
-        $visiteur = $this->visiteurId();
-        if (null === $visiteur) {
-            return self::nonIdentifie();
-        }
-        $session = $this->getSession($sessionId);
-        if (!$session) {
-            return self::error('Session non trouvée', 'SESSION_INTROUVABLE', 404);
-        }
-        $joueur = self::indexJoueur($session, $visiteur);
-        if (null === $joueur) {
-            return self::error('Seuls les joueurs du groupe peuvent jouer cette partie.', 'NON_AUTORISE', 403);
-        }
-        if ('playing' !== ($session['status'] ?? null)) {
-            return self::error('La partie est terminée.', 'PARTIE_TERMINEE', 409);
-        }
-        $question = $data['question'] ?? null;
-        if (!Questions::jouable($session, $question)) {
-            return self::error('Question inconnue pour cette partie.', 'VALIDATION', 400);
-        }
-        $partie = $this->configurations->resoudre($session);
-        $q = $session['questions'];
-        $secret = null !== $partie ? ConfigSchema::secret($partie['schema'], $partie['config'], $q['cle'].'/'.$question.'/'.$q['champ']) : null;
-        if (null === $secret) {
-            return self::error('Configuration de la partie introuvable.', 'CONFLIT', 409);
-        }
-        $juste = null !== Verification::comparer($secret['schema'], $secret['valeur'], $data['reponse'] ?? null);
-        [$session, $deja] = Questions::repondre($session, $joueur, $question, $juste);
-
-        return $this->enregistrer($sessionId, $session, ['juste' => $juste && !$deja, 'deja' => $deja, 'attendu' => $secret['valeur']]);
-    }
-
-    /**
-     * Jeu à trouvailles : indice (zone élargie autour d'un élément pas encore trouvé), compté au joueur.
-     * → `{ indice: { x, y, r, index }, session }`.
+     * Épreuve : indice (zone élargie autour d'un élément pas encore réglé pour le joueur), compté au joueur. Seulement
+     * pour un comparateur qui sait donner un indice (`zone`). → `{ indice: { x, y, r, index }, session }`.
      */
     #[Route('/api/session/{sessionId}/indice', name: 'api_session_indice', methods: ['POST'])]
     public function indice(string $sessionId, Request $request): JsonResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
-        return $this->sessions->sousVerrou($sessionId, fn () => $this->avecJeu($sessionId, $request, function (array $session, int $joueur, array $partie, array $secret) use ($sessionId): JsonResponse {
-            $indice = Verification::indice($secret['schema'], $secret['valeur'], Trouvailles::trouves($session));
-            if (null === $indice) {
-                return self::error('Aucun indice disponible pour cette partie.', 'CONFLIT', 409);
+
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->avecEpreuve($sessionId, $request, function (array $session, int $joueur, array $elements) use ($sessionId): JsonResponse {
+            $resolus = Epreuve::resolus($session, $joueur);
+            foreach ($elements as $i => $element) {
+                $indice = \in_array($i, $resolus, true) ? null : Verification::indice($element['schema'], $element['valeur']);
+                if (null !== $indice) {
+                    return $this->enregistrer($sessionId, Epreuve::compterIndice($session, $joueur), ['indice' => $indice + ['index' => $i]]);
+                }
             }
 
-            return $this->enregistrer($sessionId, Trouvailles::compterIndice($session, $joueur), ['indice' => $indice]);
+            return self::error('Aucun indice disponible pour cette partie.', 'CONFLIT', 409);
         }));
     }
 
     /**
-     * Jeu à trouvailles : à l'échéance, n'importe quel joueur demande la fin (idempotent) ; le serveur décide du
-     * résultat. Avant l'échéance, l'état courant est renvoyé sans changement.
+     * Épreuve : à l'échéance, n'importe quel joueur demande la fin (idempotent) ; le serveur décide du résultat. Avant
+     * l'échéance, l'état courant est renvoyé sans changement.
      */
     #[Route('/api/session/{sessionId}/fin', name: 'api_session_fin', methods: ['POST'])]
     public function fin(string $sessionId, Request $request): JsonResponse
@@ -718,8 +671,8 @@ class SessionController extends AbstractController
             if (null === self::indexJoueur($session, $visiteur)) {
                 return self::nonJoueur();
             }
-            if (Trouvailles::echue($session, $this->maintenant())) {
-                return $this->enregistrer($sessionId, Trouvailles::terminer($session, $this->maintenant()), []);
+            if (Epreuve::echue($session, $this->maintenant())) {
+                return $this->enregistrer($sessionId, Epreuve::terminer($session, $this->maintenant()), []);
             }
 
             return new JsonResponse(['session' => self::publique($session)]);
@@ -727,11 +680,11 @@ class SessionController extends AbstractController
     }
 
     /**
-     * Contrôles communs des actions d'un jeu à trouvailles, puis l'action. Une partie échue est terminée d'abord.
+     * Contrôles communs des actions d'une épreuve, puis l'action. Une partie échue est terminée d'abord.
      *
-     * @param callable(array, int, array, array, array): JsonResponse $action
+     * @param callable(array, int, list<array{schema: array, valeur: mixed, element: mixed}>, array): JsonResponse $action
      */
-    private function avecJeu(string $sessionId, Request $request, callable $action): JsonResponse
+    private function avecEpreuve(string $sessionId, Request $request, callable $action): JsonResponse
     {
         $data = json_decode($request->getContent(), true);
         $data = \is_array($data) ? $data : [];
@@ -747,24 +700,23 @@ class SessionController extends AbstractController
         if (null === $joueur) {
             return self::error('Seuls les joueurs du groupe peuvent jouer cette partie.', 'NON_AUTORISE', 403);
         }
-        if (Trouvailles::echue($session, $this->maintenant())) {
-            $this->enregistrer($sessionId, Trouvailles::terminer($session, $this->maintenant()), []);
+        if (Epreuve::echue($session, $this->maintenant())) {
+            $this->enregistrer($sessionId, Epreuve::terminer($session, $this->maintenant()), []);
 
             return self::error('Temps écoulé : la partie est terminée.', 'PARTIE_TERMINEE', 409);
         }
-        if (!isset($session['jeu'])) {
+        if (!isset($session['epreuve'])) {
             return self::error('Cette partie n\'a rien à trouver.', 'CONFLIT', 409);
         }
-        if (!Trouvailles::enCours($session)) {
+        if (!Epreuve::enCours($session)) {
             return self::error('La partie est terminée.', 'PARTIE_TERMINEE', 409);
         }
-        $partie = $this->configurations->resoudre($session);
-        $secret = null !== $partie ? ConfigSchema::secret($partie['schema'], $partie['config'], $session['jeu']['cle']) : null;
-        if (null === $secret) {
+        $epreuve = $this->epreuve($session, (string) $session['epreuve']['cle']);
+        if (null === $epreuve) {
             return self::error('Configuration de la partie introuvable.', 'CONFLIT', 409);
         }
 
-        return $action($session, (int) $joueur, $partie, $secret, $data);
+        return $action($session, (int) $joueur, $epreuve['elements'], $data);
     }
 
     /** Enregistre la partie, la publie au groupe et répond (avec l'état à jour). */
@@ -799,8 +751,8 @@ class SessionController extends AbstractController
 
         // Score plausible uniquement : partie en cours, joueur du groupe, +1 au plus par appel
         // (une bonne réponse à la fois ; renvoyer le même score est sans effet)
-        if (isset($session['questions'])) {
-            return self::error('Score refusé : le serveur compte lui-même les bonnes réponses de cette partie.', 'SCORE_REFUSE', 409);
+        if (isset($session['epreuve'])) {
+            return self::error('Score refusé : le serveur compte lui-même les éléments trouvés de cette partie.', 'SCORE_REFUSE', 409);
         }
         if (!\is_int($score) || 'playing' !== ($session['status'] ?? null)) {
             return self::error('Score refusé : aucune partie en cours ou score invalide.', 'SCORE_REFUSE', 409);

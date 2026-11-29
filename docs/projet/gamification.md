@@ -35,13 +35,13 @@
 - Totaux d'XP hérités de la V1 : espace admin uniquement (`/admin/api/xp/total`, `/admin/api/xp/totalBestVisiteur`,
   ROLE_ADMIN).
 - **Scores contrôlés par le serveur** (#57) : règle `scoreSession` (ex. `["quiz.completed"]`) — pour ces événements,
-  `SessionScoreVerifier` reprend `score`, `total` (questions du thème d'après la configuration du lancement) et
-  `victoire` de la session multijoueur (`payload.groupe`, `payload.joueur`), contrôlée point par point ; sans session
-  retrouvée : score 0, `verifie: false`.
+  `SessionScoreVerifier` reprend le résultat de la session multijoueur (`payload.groupe`, joueur = visiteur crédité) :
+  avec une épreuve, tout ce qui suit ; sans épreuve, seul `score` (contrôlé point par point) est fiable, `total` et
+  `victoire` déclarés sont ignorés ; sans session retrouvée : score 0, `verifie: false`.
 - Joueur non rattaché à un lancement réutilisé (#56) : ni gains, ni événements dans le journal du titulaire ; ses
   événements vont dans son propre `LogVisite` (`connection` = `launch:<jeton>:<visiteur>`).
-- **Jeux à trouvailles** (#100, 7 différences) : pour une partie avec `jeu`, `SessionScoreVerifier` reprend `score`
-  (éléments trouvés par le joueur), `total`, `trouveesEquipe`, `erreurs`, `indices`, `mode`, `victoire`, `termine`,
+- **Épreuves** (#100, #149) : pour une partie avec `epreuve`, `SessionScoreVerifier` reprend `score`
+  (éléments trouvés par le joueur), `total`, `trouvesEquipe`, `erreurs`, `indices`, `mode`, `victoire`, `termine`,
   `duree` (secondes, côté serveur) et `joueurs`, plus les **seuils** `medailles.*` de la configuration du lancement (une
   règle `score >= lynxMin` est ainsi réglable par `configSchema`, jamais par le navigateur).
 - À venir : webhooks n8n (#10).

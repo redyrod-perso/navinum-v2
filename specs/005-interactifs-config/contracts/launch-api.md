@@ -105,32 +105,33 @@ porte le `payload` du jeton (`{ joueur }`). Jamais la présence d'un autre topic
 Les échéances sont publiées en absolu (ms ou ISO 8601) ; la librairie corrige le décalage de l'appareil
 (`api.horloge.synchroniser()`, `restant(echeance)`, `ecoule(instant)`).
 
-## 3 bis. Secrets et parties « à trouvailles » (#98 simplifié, #100)
+## 3 bis. Secrets et épreuves (#98, #100, #149)
 
 Champs `x-navinum.secret` du schéma : absents de `config` (lancement, `GET /api/interactifs/{id}/configuration`, mises à
-jour à chaud). Le serveur seul les compare.
+jour à chaud). Le serveur seul les compare. Mécanique commune à tous les interactifs (`App\Partie\Epreuve`), réglée par
+`x-navinum.epreuve` du secret : `partage` (défaut `true`), `essais` (défaut illimité), `nombre` (pointeur ou entier),
+`mode` et `duree` (pointeurs, défauts `/mode` et `/duree`).
 
 - `POST /api/session/create` et `/join` acceptent `interactif` (id, mode autonome) en plus de `launchToken` : la partie
   retient `source` (`{ lancement: <id> }` ou `{ interactif: <id> }`, jamais le jeton).
-- `POST /api/session/{id}/start` `{ theme, cle }` (leader) : `cle` = pointeur JSON vers un secret vérifiable (ex.
-  `/scenes/0/differences`), sinon 400 `VALIDATION`. La partie reçoit `jeu = { cle, total, mode, echeance, trouvailles,
-  fin, resultat, gagnant }` (`mode` et `duree` lus dans la configuration ; `echeance` en ms, horloge du serveur) et
-  chaque joueur `erreurs`, `indices`. Réponse `{ status, session }`.
-- `POST /api/session/{id}/verifier` `{ reponse }` → `{ juste, deja, index, revele, session }` ; faux :
-  `erreurs` +1 ; trouvé : `score` +1 et `revele` publié à tout le groupe (`partie.etat`) ; tout trouvé → fin.
-- `POST /api/session/{id}/indice` → `{ indice: { x, y, r, index }, session }` (zone élargie, comparateur
-  `zone` seulement, sinon 409 `CONFLIT`) ; `indices` +1.
+- `POST /api/session/{id}/start` `{ variante?, epreuve? }` (leader) : `variante` libre (texte, facultatif) ; `epreuve` =
+  pointeur JSON vers un secret vérifiable, ou vers une liste dont chaque élément a un champ secret vérifiable, sinon 400
+  `VALIDATION`. La partie reçoit `epreuve = { cle, total, mode, partage, essais, echeance, resolus, fin, resultat,
+  gagnant }` (`echeance` en ms, horloge du serveur) et chaque joueur `erreurs`, `indices`, `resolus`, `essais`.
+- `POST /api/session/{id}/verifier` `{ reponse, element? }` → `{ juste, deja, index, revele, session }` : `element` vise
+  un élément (hors épreuve : 400 `VALIDATION`), sinon la réponse vaut pour n'importe lequel. Faux : `erreurs` +1 (et un
+  essai de l'élément visé) ; trouvé : `score` +1 ; `revele` donné une fois l'élément réglé pour le joueur (trouvé ou
+  essais épuisés), publié à tout le groupe si l'épreuve est partagée ; `deja` : rien ne change. Tout réglé → fin.
+- `POST /api/session/{id}/indice` → `{ indice: { x, y, r, index }, session }` (zone élargie, comparateur `zone`
+  seulement, sinon 409 `CONFLIT`) ; `indices` +1.
 - `POST /api/session/{id}/fin` : à l'échéance, termine la partie (sans effet avant) ; appelé par la librairie.
-- Jeu à questions (#149, quiz) : `POST /api/session/{id}/start` `{ theme, questions }` : `questions` = pointeur vers une
-  liste (non secrète) dont chaque élément a un champ secret à comparateur connu (quiz : `correcte`, `egalite`), sinon 400
-  `VALIDATION`. La partie reçoit `questions = { cle, champ, limite }` (`limite` : `nbQuestions` de la configuration, au
-  plus la taille de la liste) et chaque joueur `repondues`. `POST /api/session/{id}/verifier` `{ question, reponse }` →
-  `{ juste, deja, attendu, session }` : une réponse par question et par joueur, juste → `score` +1 ; question hors
-  `limite` : 400 `VALIDATION`. `POST /score` refusé (409 `SCORE_REFUSE`) : le serveur tient le score.
-- Course : meilleur score gagnant (égalité : aucun) ; coopératif : `resultat` `gagne` ou `perdu`. Après la fin ou
-  l'échéance : 409 `PARTIE_TERMINEE`. Joueur hors du groupe : 403 `NON_AUTORISE`.
-- Gamification : avec `scoreSession`, `score`, `total`, `trouveesEquipe`, `erreurs`, `indices`, `mode`, `victoire`,
+- `POST /score` refusé pendant une épreuve (409 `SCORE_REFUSE`) : le serveur tient le score.
+- Course : meilleur score gagnant (égalité : aucun ; sans partage, le premier qui trouve tout termine) ; coopératif :
+  `resultat` `gagne` ou `perdu`. Après la fin ou l'échéance : 409 `PARTIE_TERMINEE`. Joueur hors du groupe : 403
+  `NON_AUTORISE`.
+- Gamification : avec `scoreSession`, `score`, `total`, `trouvesEquipe`, `erreurs`, `indices`, `mode`, `victoire`,
   `termine`, `duree`, `joueurs` sont repris de la partie, et les seuils `medailles.*` de la configuration du lancement.
+  Partie sans épreuve : seul `score` est contrôlé (`total` null, `victoire` false).
 
 ## 4. Côté interactif (librairie `@navinum/api`)
 

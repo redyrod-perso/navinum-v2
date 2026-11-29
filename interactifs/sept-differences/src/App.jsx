@@ -65,7 +65,7 @@ function Partie(props) {
     const { partie, config, pseudo, setPseudo, groupes, groupe, setGroupe, sceneId, setSceneId, erreur, setErreur, occupe, setOccupe } = props;
     const etat = usePartie(partie);
     const scenes = config.scenes;
-    const indexScene = Math.max(0, scenes.findIndex((s) => s.id === (etat.theme || sceneId)));
+    const indexScene = Math.max(0, scenes.findIndex((s) => s.id === (etat.variante || sceneId)));
     const scene = scenes[indexScene];
 
     const agir = async (action) => {
@@ -89,7 +89,7 @@ function Partie(props) {
         });
     };
     const demarrer = () => agir(async () => {
-        await partie.demarrer(scene.id, { cle: `/scenes/${indexScene}/differences` });
+        await partie.demarrer(scene.id, { epreuve: `/scenes/${indexScene}/differences` });
         suivre('differences.started', { scene: scene.id, mode: config.mode, joueurs: etat.joueurs.length, groupe: etat.groupe });
     });
 
@@ -155,7 +155,7 @@ function Jeu({ partie, etat, scene, config, agir, erreur }) {
     const [zoom, setZoom] = useState(1);
     const [annonce, setAnnonce] = useState('');
     const [gains, setGains] = useState(undefined);
-    const jeu = etat.jeu;
+    const jeu = etat.epreuve;
     const termine = etat.etape === 'terminee';
 
     useEffect(() => {
@@ -174,7 +174,7 @@ function Jeu({ partie, etat, scene, config, agir, erreur }) {
         });
     }, [termine]);
 
-    const trouvees = useMemo(() => (jeu ? jeu.trouvailles : []), [jeu]);
+    const trouvees = useMemo(() => (jeu ? jeu.resolus : []), [jeu]);
     const restant = jeu && jeu.echeance ? api.horloge.restant(jeu.echeance) : null;
     void maintenant;
 
@@ -249,7 +249,7 @@ function Jeu({ partie, etat, scene, config, agir, erreur }) {
 }
 
 function Fin({ etat, gains, classement, partie }) {
-    const jeu = etat.jeu;
+    const jeu = etat.epreuve;
     const titre = jeu.mode === 'cooperatif'
         ? (jeu.resultat === 'gagne' ? 'Bravo, toutes les différences trouvées ensemble !' : 'Temps écoulé : il en restait à trouver…')
         : (etat.gagnant ? (etat.victoire ? 'Vous avez gagné la course !' : `${etat.gagnant} gagne la course`) : 'Égalité !');

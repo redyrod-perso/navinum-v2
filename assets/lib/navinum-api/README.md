@@ -201,7 +201,7 @@ const { session, mercure } = await api.sessions.create({ playerName: 'Alice', se
 await api.sessions.join('Classe 4B', { playerName: 'Bob' }, { visiteurToken: jetonDeBob });
 
 // Démarrer (leader seulement), marquer un point (+1 au plus par appel), lire l'état
-await api.sessions.start('Classe 4B', { theme: 'sciences' }, moi);
+await api.sessions.start('Classe 4B', { variante: 'sciences' }, moi);
 await api.sessions.updateScore('Classe 4B', { score: 1 }, moi);
 const { session: etat } = await api.sessions.get('Classe 4B', moi);
 
@@ -985,45 +985,55 @@ api.horloge.ecoule(etat.debut);                   // ms écoulées depuis un ins
 
 Avec un bundler : `import { TempsReel, Horloge } from '@navinum/api/temps-reel'`.
 
-### Jeux « à trouvailles » (7 différences…)
+### Épreuves vérifiées par le serveur
 
-> Depuis la version 0.25.0 (#100)
+> Depuis la version 0.25.0 (#100), mécanique commune à tous les jeux depuis la 0.28.0
 
-Le secret (positions des différences, bonnes réponses) reste sur le serveur : il est déclaré `x-navinum.secret` dans
-le schéma de configuration et n'arrive jamais dans `config`. Le serveur compare, compte les erreurs et les indices,
-tient le chrono (échéance absolue) et désigne le gagnant ; la librairie suit.
+Une **épreuve** : des éléments secrets de la configuration (positions à trouver, solutions…) que le navigateur ne
+connaît jamais. Ils sont déclarés `x-navinum.secret` dans le schéma de configuration et n'arrivent jamais dans
+`config`. Le serveur compare, compte les erreurs et les indices, tient le chrono (échéance absolue) et désigne le
+gagnant ; la librairie suit. Le moteur ne connaît aucun jeu : le comportement se règle dans la déclaration du secret.
+
+```json
+"zones": { "type": "array", "items": { … },
+  "x-navinum": { "secret": true, "verification": { "type": "zone", "tolerance": 12 }, "revele": ["x", "y", "r", "anecdote"] } }
+
+"enigmes": { "type": "array", "items": { "type": "object", "properties": {
+  "texte": { "type": "string" },
+  "solution": { "type": "string", "x-navinum": { "secret": true, "verification": { "type": "egalite" }, "revele": ["solution"],
+    "epreuve": { "partage": false, "essais": 1, "nombre": "/nbEnigmes" } } } } } }
+```
+
+| `x-navinum.epreuve` | Défaut | Effet |
+|---|---|---|
+| `partage` | `true` | un élément trouvé l'est pour tout le groupe (le premier marque, il se révèle chez tous) ; `false` : chaque joueur joue chaque élément pour lui |
+| `essais` | illimité | réponses permises par joueur et par élément visé ; épuisées, l'élément est réglé pour le joueur (sans point) |
+| `nombre` | tous | pointeur (ou entier) : nombre d'éléments joués, les premiers de la liste |
+| `mode`, `duree` | `/mode`, `/duree` | pointeurs vers le mode (`course` ou `cooperatif`) et la durée en secondes (0 : pas de chrono) |
 
 ```javascript
 const partie = api.multijoueur.partie({ interactif: manifest.id });   // mode autonome ; lancé : inutile
 await partie.rejoindre('Classe 4B', 'Léa');
-await partie.demarrer('cabinet', { cle: '/scenes/0/differences' });   // leader ; mode et durée viennent de la config
-const r = await partie.verifier({ x: 512, y: 300 });   // { juste, deja, index, revele: { libelle, anecdote, x, y, r } }
+await partie.demarrer('cabinet', { epreuve: '/scenes/0/zones' });       // leader : variante libre + éléments à trouver
+const r = await partie.verifier({ x: 512, y: 300 });   // { juste, deja, index, revele } : n'importe quel élément
+const s = await partie.verifier('Huygens', { element: 2 });   // vise l'élément de rang 2 (null : pas de réponse)
 const zone = await partie.indice();                    // { x, y, r, index } : zone élargie (compte comme indice)
 partie.onChange(etat => {
-    // etat.jeu = { total, mode: 'course'|'cooperatif', echeance, trouvailles: [{ index, joueur, revele }], fin, resultat }
-    const restant = api.horloge.restant(etat.jeu?.echeance);
-    if (etat.etape === 'terminee') afficherResultat(etat.jeu.resultat, etat.gagnant, etat.victoire);
+    // etat.epreuve = { total, mode, partage, essais, echeance, resolus: [{ index, joueur, revele }], fin, resultat }
+    const restant = api.horloge.restant(etat.epreuve?.echeance);
+    if (etat.etape === 'terminee') afficherResultat(etat.epreuve.resultat, etat.gagnant, etat.victoire);
 });
 ```
 
-- Course : le premier qui trouve marque, la trouvaille se dévoile chez tous ; le meilleur score gagne (égalité : aucun).
+- `revele` : champs publics de l'élément, donnés une fois l'élément réglé pour le joueur (trouvé, ou essais épuisés) ;
+  dans une épreuve partagée, ils sont aussi révélés à tout le groupe (`epreuve.resolus`).
+- Course : chaque élément trouvé vaut +1 ; le meilleur score gagne (égalité : aucun). Sans partage, le premier qui
+  trouve tout termine la partie.
 - Coopératif : le groupe gagne s'il trouve tout avant l'échéance (`resultat` `gagne` ou `perdu`).
-- À l'échéance, la librairie demande la fin au serveur ; ensuite `PARTIE_TERMINEE`.
-- Exemple complet : `interactifs/sept-differences` (React + Vite).
-
-#### Jeu à questions (quiz, #149, 0.28.0)
-
-Chaque question de la liste porte un champ secret (ex. `correcte`, `"x-navinum": { "secret": true, "verification":
-{ "type": "egalite" } }`) : le navigateur ne connaît pas la bonne réponse, le serveur vérifie et tient le score
-(points déclarés refusés : `SCORE_REFUSE`). Le premier qui atteint l'objectif gagne, comme avant.
-
-```javascript
-const partie = api.multijoueur.partie({ interactif: () => manifest.id, objectif: theme => nbQuestions });
-await partie.rejoindre('Classe 4B', 'Léa');
-await partie.demarrer('histoire', { questions: '/themes/0/questions' }); // leader ; les `nbQuestions` premières
-const { juste, deja, attendu } = await partie.repondre(0, 2);        // rang de la question, réponse (null : temps écoulé)
-// attendu : la bonne réponse, donnée une fois la question répondue ; chaque question ne compte qu'une fois
-```
+- Fin décidée par le serveur (tout réglé, ou échéance : la librairie demande la fin) ; ensuite `PARTIE_TERMINEE`.
+  `terminer()` marque que le joueur a fini sa part, le reste du groupe continue.
+- Points déclarés par le navigateur refusés pendant une épreuve (`SCORE_REFUSE`).
+- Exemples : `interactifs/sept-differences` (épreuve partagée, zones) et le quiz (épreuve individuelle, un essai).
 
 ### Avec React
 
@@ -1309,7 +1319,7 @@ function startPolling() {
 
 // 3. Démarrer le quiz
 async function startQuiz(theme) {
-    await api.sessions.start(sessionId, { theme });
+    await api.sessions.start(sessionId, { variante });
 }
 
 // 4. Enregistrer une réponse

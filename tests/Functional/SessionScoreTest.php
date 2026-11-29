@@ -64,7 +64,7 @@ class SessionScoreTest extends WebTestCase
     private function partie(string $groupe, int $points): void
     {
         $this->post('/api/session/create', ['playerName' => 'Léa', 'sessionId' => $groupe, 'launchToken' => $this->launch]);
-        $this->post("/api/session/$groupe/start", ['playerName' => 'Léa', 'theme' => 'histoire', 'launchToken' => $this->launch]);
+        $this->post("/api/session/$groupe/start", ['playerName' => 'Léa', 'variante' => 'histoire', 'launchToken' => $this->launch]);
         for ($i = 1; $i <= $points; ++$i) {
             $this->post("/api/session/$groupe/score", ['playerName' => 'Léa', 'score' => $i, 'launchToken' => $this->launch]);
         }
@@ -83,15 +83,16 @@ class SessionScoreTest extends WebTestCase
         $this->assertSame([], $gains['medailles'], 'pas de « Sans faute »');
     }
 
-    public function testVraiSansFauteReconnu(): void
+    /** Sans épreuve, le serveur ne connaît pas le total : un « sans-faute » déclaré par le navigateur n'est pas cru. */
+    public function testSansEpreuveTotalEtVictoireDeclaresIgnores(): void
     {
         $groupe = 'Parfait '.$this->s;
         $this->partie($groupe, 3);
         $gains = $this->post("/api/launch/{$this->launch}/events", ['type' => 'quiz.completed', 'payload' => [
-            'score' => 3, 'total' => 999, 'groupe' => $groupe, 'joueur' => 'Léa',
+            'score' => 3, 'total' => 3, 'victoire' => true, 'groupe' => $groupe, 'joueur' => 'Léa',
         ]])['gamification'];
-        $this->assertSame(30, $gains['xp'][0]['points']);
-        $this->assertSame(['Sans faute '.$this->s], array_column($gains['medailles'], 'libelle'), 'total repris de la configuration (3)');
+        $this->assertSame(30, $gains['xp'][0]['points'], 'le score contrôlé compte');
+        $this->assertSame([], $gains['medailles'], 'total déclaré ignoré');
     }
 
     /** #58 : le score repris est celui du visiteur crédité, quel que soit le nom annoncé par le navigateur. */
@@ -101,7 +102,7 @@ class SessionScoreTest extends WebTestCase
         $l = ['launchToken' => $this->launch];
         $this->post('/api/session/create', ['playerName' => 'Léa', 'sessionId' => $groupe] + $l);
         $this->post("/api/session/$groupe/join", ['playerName' => 'Tom'] + $l);
-        $this->post("/api/session/$groupe/start", ['playerName' => 'Léa', 'theme' => 'histoire'] + $l);
+        $this->post("/api/session/$groupe/start", ['playerName' => 'Léa', 'variante' => 'histoire'] + $l);
         for ($i = 1; $i <= 3; ++$i) {
             $this->post("/api/session/$groupe/score", ['playerName' => 'Tom', 'score' => $i] + $l);
         }

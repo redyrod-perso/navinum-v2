@@ -11,8 +11,9 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * #149 : le quiz garde ses bonnes réponses côté serveur (champ secret `correcte`, comparateur `egalite`) ; le serveur
- * vérifie chaque réponse et tient le score de la partie.
+ * #149, scénario d'un quiz sur le moteur générique des épreuves : bonnes réponses gardées côté serveur (champ secret
+ * `correcte`, comparateur `egalite`), épreuve individuelle à un essai par question (`x-navinum.epreuve`) ; le serveur
+ * vérifie chaque réponse, tient le score et décide de la fin.
  */
 class QuizVerifieTest extends WebTestCase
 {
@@ -37,7 +38,7 @@ class QuizVerifieTest extends WebTestCase
                     'questions' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
                         'question' => ['type' => 'string'],
                         'reponses' => ['type' => 'array'],
-                        'correcte' => ['type' => 'integer', 'x-navinum' => ['secret' => true, 'verification' => ['type' => 'egalite']]],
+                        'correcte' => ['type' => 'integer', 'x-navinum' => ['secret' => true, 'verification' => ['type' => 'egalite'], 'revele' => ['correcte'], 'epreuve' => ['partage' => false, 'essais' => 1, 'nombre' => '/nbQuestions']]],
                     ]]],
                 ]]],
             ]]))
@@ -88,33 +89,40 @@ class QuizVerifieTest extends WebTestCase
     public function testLeServeurVerifieEtCompteLesReponses(): void
     {
         $g = $this->partie(['interactif' => $this->id()]);
-        $depart = $this->post("/api/session/$g/start", ['theme' => 'histoire', 'questions' => '/themes/0/questions']);
+        $depart = $this->post("/api/session/$g/start", ['variante' => 'histoire', 'epreuve' => '/themes/0/questions']);
         $this->assertSame(200, $depart['status']);
-        $this->assertSame(['cle' => '/themes/0/questions', 'champ' => 'correcte', 'limite' => 2], $depart['body']['session']['questions'], 'nbQuestions = 2');
+        $epreuve = $depart['body']['session']['epreuve'];
+        $this->assertSame(['/themes/0/questions', 2, false, 1], [$epreuve['cle'], $epreuve['total'], $epreuve['partage'], $epreuve['essais']], 'nbQuestions = 2');
 
-        $faux = $this->post("/api/session/$g/verifier", ['question' => 0, 'reponse' => 1]);
-        $this->assertSame([false, false, 2], [$faux['body']['juste'], $faux['body']['deja'], $faux['body']['attendu']], 'bonne réponse révélée une fois répondu');
-        $deja = $this->post("/api/session/$g/verifier", ['question' => 0, 'reponse' => 2]);
-        $this->assertSame([false, true], [$deja['body']['juste'], $deja['body']['deja']], 'une seule réponse par question');
+        $faux = $this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 1]);
+        $this->assertSame([false, false, ['correcte' => 2]], [$faux['body']['juste'], $faux['body']['deja'], $faux['body']['revele']], 'bonne réponse révélée une fois répondu');
+        $this->assertSame([], $faux['body']['session']['epreuve']['resolus'], 'rien n\'est révélé aux autres joueurs');
+        $deja = $this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 2]);
+        $this->assertTrue($deja['body']['deja'], 'une seule réponse par question');
+        $this->assertSame(0, $deja['body']['session']['players'][0]['score'], 'rien ne change');
 
-        $juste = $this->post("/api/session/$g/verifier", ['question' => 1, 'reponse' => 0]);
+        $juste = $this->post("/api/session/$g/verifier", ['element' => 1, 'reponse' => 0]);
         $this->assertTrue($juste['body']['juste']);
+        $this->assertSame(['correcte' => 0], $juste['body']['revele']);
         $this->assertSame(['Léa' => 1, 'Tom' => 0], array_column($juste['body']['session']['players'], 'score', 'name'));
-        $this->assertTrue($this->post("/api/session/$g/verifier", ['question' => 0, 'reponse' => 2], 'Tom')['body']['juste'], 'chaque joueur répond pour lui');
-        $this->assertFalse($this->post("/api/session/$g/verifier", ['question' => 1, 'reponse' => null], 'Tom')['body']['juste'], 'temps écoulé : faux');
-
-        $hors = $this->post("/api/session/$g/verifier", ['question' => 2, 'reponse' => 1]);
+        $this->assertTrue($this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 2], 'Tom')['body']['juste'], 'chaque joueur répond pour lui');
+        $hors = $this->post("/api/session/$g/verifier", ['element' => 2, 'reponse' => 1]);
         $this->assertSame([400, 'VALIDATION'], [$hors['status'], $hors['body']['code']], 'au-delà de nbQuestions');
         $score = $this->post("/api/session/$g/score", ['score' => 2]);
         $this->assertSame([409, 'SCORE_REFUSE'], [$score['status'], $score['body']['code']], 'plus de score déclaré par le navigateur');
-        $this->assertSame(403, $this->post("/api/session/$g/verifier", ['question' => 0, 'reponse' => 2], 'Intrus')['status']);
+        $this->assertSame(403, $this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 2], 'Intrus')['status']);
+
+        $fin = $this->post("/api/session/$g/verifier", ['element' => 1, 'reponse' => null], 'Tom');
+        $this->assertFalse($fin['body']['juste'], 'temps écoulé : faux');
+        $this->assertSame('finished', $fin['body']['session']['status'], 'chaque joueur a répondu à tout : fin décidée par le serveur');
+        $this->assertNull($fin['body']['session']['epreuve']['gagnant'], '1 partout : pas de gagnant');
     }
 
     public function testDemarrageRefuseSansListeVerifiable(): void
     {
         $g = $this->partie(['interactif' => $this->id()]);
-        foreach (['/themes/0/questions/0/correcte', '/themes/0', '/themes/9/questions', '/nbQuestions', 'themes'] as $cle) {
-            $r = $this->post("/api/session/$g/start", ['theme' => 'histoire', 'questions' => $cle]);
+        foreach (['/themes/0/questions/0', '/themes/0', '/themes/9/questions', '/nbQuestions', 'themes'] as $cle) {
+            $r = $this->post("/api/session/$g/start", ['variante' => 'histoire', 'epreuve' => $cle]);
             $this->assertSame([400, 'VALIDATION'], [$r['status'], $r['body']['code']], $cle);
         }
     }
@@ -128,9 +136,10 @@ class QuizVerifieTest extends WebTestCase
         $this->post('/api/launch/'.$token->getToken().'/visiteur');
 
         $g = $this->partie(['launchToken' => $token->getToken()]);
-        $this->post("/api/session/$g/start", ['theme' => 'histoire', 'questions' => '/themes/0/questions']);
-        $this->post("/api/session/$g/verifier", ['question' => 0, 'reponse' => 2]);
-        $this->post("/api/session/$g/verifier", ['question' => 1, 'reponse' => 0]);
+        $this->post("/api/session/$g/start", ['variante' => 'histoire', 'epreuve' => '/themes/0/questions']);
+        $this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 2]);
+        $fin = $this->post("/api/session/$g/verifier", ['element' => 1, 'reponse' => 0]);
+        $this->assertSame(['finished', 'Léa'], [$fin['body']['session']['status'], $fin['body']['session']['epreuve']['gagnant']], 'sans-faute : premier à tout trouver');
 
         $gains = $this->post('/api/launch/'.$token->getToken().'/events', ['type' => 'quiz.completed', 'payload' => ['score' => 0, 'total' => 9, 'groupe' => rawurldecode($g)]])['body']['gamification'];
         $this->assertSame(20, $gains['xp'][0]['points']);

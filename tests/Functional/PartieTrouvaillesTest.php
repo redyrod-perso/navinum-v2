@@ -12,7 +12,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\MockClock;
 
 /**
- * Jeu à trouvailles (#100, avec #98 simplifié) : secrets jamais envoyés au navigateur, vérification par le serveur,
+ * Épreuve partagée, scénario d'un jeu de différences (#100, #98) : secrets jamais envoyés au navigateur, vérification par le serveur,
  * modes course et coopératif, échéance absolue, indices, score contrôlé pour la gamification.
  */
 class PartieTrouvaillesTest extends WebTestCase
@@ -87,7 +87,7 @@ class PartieTrouvaillesTest extends WebTestCase
 
     private function demarrer(string $g): array
     {
-        return $this->post("/api/session/$g/start", ['playerName' => 'Alice', 'theme' => 'cabinet', 'cle' => '/scenes/0/differences']);
+        return $this->post("/api/session/$g/start", ['playerName' => 'Alice', 'variante' => 'cabinet', 'epreuve' => '/scenes/0/differences']);
     }
 
     public function testLesSecretsNeSontJamaisEnvoyesAuNavigateur(): void
@@ -118,7 +118,7 @@ class PartieTrouvaillesTest extends WebTestCase
     {
         $g = $this->lobby();
         $depart = $this->demarrer($g);
-        $this->assertSame(['cle' => '/scenes/0/differences', 'total' => 3, 'mode' => 'course', 'echeance' => 1795860060000, 'trouvailles' => [], 'fin' => null, 'resultat' => null, 'gagnant' => null], $depart['session']['jeu']);
+        $this->assertSame(['cle' => '/scenes/0/differences', 'total' => 3, 'mode' => 'course', 'partage' => true, 'essais' => null, 'echeance' => 1795860060000, 'resolus' => [], 'fin' => null, 'resultat' => null, 'gagnant' => null], $depart['session']['epreuve']);
         $this->assertSame(1795860000000, $depart['session']['debut'], 'début absolu, horloge du serveur');
 
         $rate = $this->post("/api/session/$g/verifier", ['playerName' => 'Bob', 'reponse' => ['x' => 300, 'y' => 100]]);
@@ -138,11 +138,11 @@ class PartieTrouvaillesTest extends WebTestCase
         $fin = $this->post("/api/session/$g/verifier", ['playerName' => 'Alice', 'reponse' => ['x' => 900, 'y' => 500]]);
         $session = $fin['session'];
         $this->assertSame('finished', $session['status']);
-        $this->assertSame('termine', $session['jeu']['resultat']);
-        $this->assertSame('Alice', $session['jeu']['gagnant']);
+        $this->assertSame('termine', $session['epreuve']['resultat']);
+        $this->assertSame('Alice', $session['epreuve']['gagnant']);
         $this->assertSame([2, 1], array_column($session['players'], 'score'));
         $this->assertSame([0, 1], array_column($session['players'], 'erreurs'));
-        $this->assertSame('Huygens…', $session['jeu']['trouvailles']['1']['revele']['anecdote'], 'révélé à tout le groupe une fois trouvé');
+        $this->assertSame('Huygens…', $session['epreuve']['resolus']['1']['revele']['anecdote'], 'révélé à tout le groupe une fois trouvé');
 
         $apres = $this->post("/api/session/$g/verifier", ['playerName' => 'Bob', 'reponse' => ['x' => 1, 'y' => 1]]);
         $this->assertResponseStatusCodeSame(409);
@@ -154,20 +154,20 @@ class PartieTrouvaillesTest extends WebTestCase
         $this->jeu->setConfiguration(['mode' => 'cooperatif', 'duree' => 30] + $this->jeu->getConfiguration());
         static::getContainer()->get(EntityManagerInterface::class)->flush();
         $g = $this->lobby();
-        $this->assertSame('cooperatif', $this->demarrer($g)['session']['jeu']['mode']);
+        $this->assertSame('cooperatif', $this->demarrer($g)['session']['epreuve']['mode']);
 
         $indice = $this->post("/api/session/$g/indice", ['playerName' => 'Bob']);
         $this->assertSame(['x' => 100, 'y' => 100, 'r' => 90, 'index' => 0], $indice['indice'], 'zone élargie, premier non trouvé');
         $this->assertSame(1, $indice['session']['players'][1]['indices']);
 
         $this->post("/api/session/$g/fin");
-        $this->assertNull($this->post("/api/session/$g/fin")['session']['jeu']['fin'], 'avant l\'échéance : rien ne change');
+        $this->assertNull($this->post("/api/session/$g/fin")['session']['epreuve']['fin'], 'avant l\'échéance : rien ne change');
 
         $this->horloge->sleep(31);
         $echu = $this->post("/api/session/$g/verifier", ['playerName' => 'Alice', 'reponse' => ['x' => 100, 'y' => 100]]);
         $this->assertSame('PARTIE_TERMINEE', $echu['code'], 'plus rien après l\'échéance');
         $this->client->request('GET', "/api/session/$g?interactif=".$this->jeu->getId()->toRfc4122(), server: $this->enTetesJoueur($this->client, 'Alice'));
-        $jeu = json_decode($this->client->getResponse()->getContent(), true)['session']['jeu'];
+        $jeu = json_decode($this->client->getResponse()->getContent(), true)['session']['epreuve'];
         $this->assertSame('perdu', $jeu['resultat']);
         $this->assertSame(1795860031000, $jeu['fin']);
     }
@@ -180,7 +180,7 @@ class PartieTrouvaillesTest extends WebTestCase
         $this->demarrer($g);
         $this->post("/api/session/$g/verifier", ['playerName' => 'Alice', 'reponse' => ['x' => 100, 'y' => 100]]);
         $this->post("/api/session/$g/verifier", ['playerName' => 'Bob', 'reponse' => ['x' => 500, 'y' => 300]]);
-        $jeu = $this->post("/api/session/$g/verifier", ['playerName' => 'Bob', 'reponse' => ['x' => 900, 'y' => 500]])['session']['jeu'];
+        $jeu = $this->post("/api/session/$g/verifier", ['playerName' => 'Bob', 'reponse' => ['x' => 900, 'y' => 500]])['session']['epreuve'];
         $this->assertSame('gagne', $jeu['resultat']);
         $this->assertNull($jeu['gagnant']);
     }
@@ -192,7 +192,7 @@ class PartieTrouvaillesTest extends WebTestCase
         $this->assertSame('CONFLIT', json_decode($this->client->getResponse()->getContent(), true)['code'], 'partie pas démarrée');
 
         foreach (['/mode', '/scenes/0/titre', '/scenes/9/differences', 'scenes'] as $cle) {
-            $r = $this->post("/api/session/$g/start", ['playerName' => 'Alice', 'theme' => 'x', 'cle' => $cle]);
+            $r = $this->post("/api/session/$g/start", ['playerName' => 'Alice', 'variante' => 'x', 'epreuve' => $cle]);
             $this->assertSame('VALIDATION', $r['code'], "seul un secret vérifiable : $cle");
         }
         $this->demarrer($g);

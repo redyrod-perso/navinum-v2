@@ -9,16 +9,21 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [0.28.0] - 2026-11-29
 
-Le quiz vérifie ses réponses côté serveur (#149, suite de #98).
+Épreuves : une seule mécanique, commune à tous les jeux, vérifiée par le serveur (#149, suite de #98 et #100). Le quiz
+vérifie désormais ses réponses côté serveur.
 
 ### Added
-- Jeu « à questions » : `partie.demarrer(theme, { questions: '/themes/0/questions' })` et
-  `partie.repondre(question, reponse)` → `{ juste, deja, attendu }`. Le serveur compare la réponse au champ secret de la
-  question et tient le score ; `attendu` (la bonne réponse) n'est donné qu'une fois la question répondue.
+- `x-navinum.epreuve` dans le `configSchema` (`partage`, `essais`, `nombre`, `mode`, `duree`) : le comportement se règle
+  dans la déclaration du secret, jamais par le nom du jeu. Un secret peut aussi être un champ de chaque élément d'une
+  liste non secrète.
+- `partie.verifier(reponse, { element })` : réponse qui vise un élément ; `revele` donné une fois l'élément réglé.
 - `api.multijoueur.partie({ interactif })` accepte une fonction (relue à l'entrée dans le groupe).
 
-### Changed
-- `api.sessions.start()` accepte `questions` ; `api.sessions.verifier()` accepte `{ question, reponse }`.
+### Changed (rupture)
+- `partie.demarrer(variante, { epreuve })` remplace `{ cle }` ; `etat.epreuve` (avec `partage`, `essais`, `resolus`)
+  remplace `etat.jeu` (`trouvailles`) ; `etat.variante` remplace `etat.theme` (variante libre et facultative).
+- `api.sessions.start()` : `{ variante, epreuve }` ; `api.sessions.verifier()` : `{ reponse, element }`.
+- Fin et gagnant d'une partie avec épreuve décidés par le serveur ; `objectif` ne sert plus qu'aux parties sans épreuve.
 
 ---
 

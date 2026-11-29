@@ -5,7 +5,7 @@ namespace App\Tests\Functional;
 use App\Controller\SessionController;
 use App\Entity\Interactif;
 use App\Entity\LaunchToken;
-use App\Service\QuizSessions;
+use App\Partie\Parties;
 use App\Tests\Traits\JoueursTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -78,8 +78,8 @@ class SessionParInteractifTest extends WebTestCase
 
     public function testCleEtTopicDependentDeLInteractif(): void
     {
-        $this->assertSame('Classe 4B', QuizSessions::id('Classe 4B', null));
-        $this->assertNotSame(QuizSessions::cle(QuizSessions::id('Classe 4B', $this->quiz)), QuizSessions::cle(QuizSessions::id('Classe 4B', $this->sept)));
-        $this->assertMatchesRegularExpression('#^/navinum/parties/[0-9a-f]{64}$#', SessionController::sessionTopic(QuizSessions::id('Classe 4B', $this->quiz)));
+        $this->assertSame('Classe 4B', Parties::id('Classe 4B', null));
+        $this->assertNotSame(Parties::cle(Parties::id('Classe 4B', $this->quiz)), Parties::cle(Parties::id('Classe 4B', $this->sept)));
+        $this->assertMatchesRegularExpression('#^/navinum/parties/[0-9a-f]{64}$#', SessionController::sessionTopic(Parties::id('Classe 4B', $this->quiz)));
     }
 }

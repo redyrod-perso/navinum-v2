@@ -1,7 +1,7 @@
 {
   "id": "01a2240c-0aaa-7209-9a74-ca602ee32fd1",
   "libelle": "7 différences",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "editeur": "Navinum",
   "description": "Deux images côte à côte : le groupe cherche les 7 différences, en course (le premier qui trouve marque) ou en coopération contre le chrono. Chaque différence trouvée dévoile une anecdote.",
   "source_type": "html5",
