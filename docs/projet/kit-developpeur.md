@@ -1,7 +1,8 @@
 # Kit du développeur d'interactif (#101)
 
 > Créer un jeu (un « interactif ») pour Navinum : modèle de départ, règles, tests et mise en ligne. À tenir à jour avec
-> le code. Référence de la librairie : `assets/lib/navinum-api/README.md` ; détails des interactifs :
+> le code. Référence de la librairie : `/docs/librairie/index.html` (générée, voir `docs/projet/librairie-js.md`) et
+> `assets/lib/navinum-api/README.md` ; détails des interactifs :
 > `docs/projet/interactifs.md` ; contrat de lancement : `specs/005-interactifs-config/contracts/launch-api.md`.
 
 ## En cinq minutes

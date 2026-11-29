@@ -1,0 +1,32 @@
+{
+  "source": {
+    "include": [
+      "src"
+    ],
+    "includePattern": "\\.js$"
+  },
+  "plugins": [
+    "plugins/markdown",
+    "doc/types-typescript.cjs"
+  ],
+  "opts": {
+    "destination": "../../../public/docs/librairie",
+    "readme": "README.md",
+    "recurse": true,
+    "encoding": "utf8"
+  },
+  "templates": {
+    "cleverLinks": true,
+    "default": {
+      "includeDate": false,
+      "useLongnameInNav": false,
+      "staticFiles": {
+        "include": [
+          "doc/navinum-doc.css"
+        ]
+      },
+      "outputSourceFiles": false,
+      "layoutFile": "doc/layout.tmpl"
+    }
+  }
+}

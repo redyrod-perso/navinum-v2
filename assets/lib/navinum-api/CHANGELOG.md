@@ -7,6 +7,15 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [Non publié]
+
+### Added
+- Documentation de référence générée depuis le JSDoc (`npm run doc`, JSDoc 4) dans `public/docs/librairie/`, servie
+  par Navinum à `/docs/librairie/index.html`, aux couleurs du thème et sans ressource en ligne ; vérifiée par la CI
+  (#101). Aucun changement du code de la librairie.
+
+---
+
 ## [0.30.0] - 2026-11-29
 
 ### Added

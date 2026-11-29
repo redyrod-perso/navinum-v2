@@ -8,6 +8,10 @@ Librairie JavaScript complète pour interagir avec les APIs Symfony de Navinum. 
 > permet aux développeurs tiers de créer un interactif sans connaître les détails de l'API, et à Navinum de faire
 > évoluer ces détails (authentification OAuth / RFID, nouveaux endpoints) sans casser les interactifs.
 
+> **Référence complète** (toutes les classes et méthodes, générée depuis les commentaires) : servie par Navinum à
+> `/docs/librairie/index.html`, régénérée par `npm run doc`. Pour créer un interactif, partir du guide
+> `docs/projet/kit-developpeur.md` et du modèle `interactifs/modele`.
+
 ---
 
 ## Table des matières

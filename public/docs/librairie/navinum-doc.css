@@ -1,0 +1,25 @@
+/* Documentation de @navinum/api aux couleurs du thème Navinum : variables --nv-* uniquement (marque blanche),
+   polices du système (aucune ressource en ligne ; les polices du modèle JSDoc sont retirées par doc/apres.cjs). */
+body { background: var(--nv-fond); color: var(--nv-texte); font-family: var(--nv-police); }
+h1, h2, h3, h4, h5, .page-title { font-family: var(--nv-police-titre); color: var(--nv-texte); letter-spacing: 0; }
+a, a:visited, a:active { color: var(--nv-lien); }
+a:focus-visible { outline: 2px solid var(--nv-focus); outline-offset: 2px; }
+code, pre, .prettyprint, .name, .signature, .type-signature, tt { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+#main, nav { box-sizing: border-box; }
+nav { background: var(--nv-surface); border-left: 1px solid var(--nv-bordure); padding: var(--nv-esp-3); }
+nav h2 a, nav h3 { color: var(--nv-texte); font-family: var(--nv-police-titre); }
+nav ul a, nav ul a:visited { color: var(--nv-lien); font-family: var(--nv-police); }
+section, .prettyprint, table.params, table.props { background: var(--nv-surface); }
+.prettyprint { border: 1px solid var(--nv-bordure); border-radius: var(--nv-rayon-petit); box-shadow: none; }
+.params th, .props th { background: var(--nv-fond-profond); color: var(--nv-texte); }
+.params td, .props td, .params th, .props th { border-color: var(--nv-bordure); }
+.type-signature, .signature-attributes, .details dt, .description p { color: var(--nv-texte-doux, inherit); }
+footer { color: var(--nv-texte-doux, inherit); border-top: 1px solid var(--nv-bordure); padding: var(--nv-esp-3); font-style: normal; }
+@media (max-width: 680px) {
+    nav { width: auto; float: none; border-left: 0; border-top: 1px solid var(--nv-bordure); }
+    #main { width: auto; float: none; }
+}
+/* Tableaux de paramètres larges : défilement dans le tableau, jamais de la page */
+table.params, table.props, pre.prettyprint { display: block; max-width: 100%; overflow-x: auto; }
+pre.prettyprint { box-sizing: border-box; width: auto; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
