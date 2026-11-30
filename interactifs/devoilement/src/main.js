@@ -14,6 +14,7 @@
  */
 import './styles.css';
 import { normaliserNiveaux, imageDuNiveau } from './logique/niveaux.js';
+import { DUREE_QUIZ, pointsQuiz, preparerQuiz } from './logique/quiz.js';
 import { creerNiveau, pas, pourcentageDevoile } from './logique/moteur.js';
 import { Plateau } from './affichage/plateau.js';
 import { Commandes } from './affichage/commandes.js';
@@ -135,6 +136,7 @@ function regles() {
 }
 
 function ecranAccueil() {
+    api.bandeau.score(null);
     const total = jeu.niveaux.length;
     const reprise = jeu.memoire.niveau > 1 && jeu.memoire.niveau <= total ? jeu.memoire.niveau : null;
     const boutons = reprise
@@ -185,7 +187,7 @@ function ecranFin({ victoire, cause }) {
 
 // --- Partie ----------------------------------------------------------------------------------------------------------
 function commencerPartie(numero) {
-    jeu.partie = { numero: Math.max(0, Math.min(numero, jeu.niveaux.length - 1)), vies: jeu.config.vies, score: 0 };
+    jeu.partie = { numero: Math.max(0, Math.min(numero, jeu.niveaux.length - 1)), vies: jeu.config.vies, score: 0, bonnes: 0 };
     lancerNiveau();
 }
 
@@ -211,6 +213,7 @@ async function lancerNiveau() {
     jeu.etat = creerNiveau(niveau, { vies: partie.vies, score: partie.score, graine: Math.floor(Math.random() * 2 ** 31) });
     jeu.pause = false;
     construireEcranJeu(niveau);
+    api.bandeau.score(partie.score);
     jeu.plateau.preparer(jeu.etat, image);
     demarrerBoucle();
     jeu.commandes.actif = true;
@@ -347,6 +350,7 @@ function arreterBoucle() {
 
 function traiter(e) {
     const { plateau, etat, sons } = jeu;
+    if (e.type === 'capture' || e.type === 'gagne') api.bandeau.score(etat.score); // score de la partie, animé dans le bandeau
     if (e.type === 'capture') {
         plateau.capture(etat, e);
         sons.jouer('capture');
@@ -393,29 +397,106 @@ function niveauGagne() {
         viesRestantes: etat.vies,
         viesPerdues: etat.viesPerdues,
     });
-    // Mémoire : le prochain niveau à jouer (reprise même si la page est fermée), record personnel
-    ecrireMemoire(dernier ? 1 : partie.numero + 2);
-    if (dernier) evenement('partie.terminee', { niveauAtteint: partie.numero + 1, niveaux: jeu.niveaux.length, score: partie.score, victoire: true });
 
+    // Fin du niveau (après le quiz s'il y en a un) : mémoire, puis niveau suivant ou résultat
+    const terminer = () => {
+        // Mémoire : le prochain niveau à jouer (reprise même si la page est fermée), record personnel
+        ecrireMemoire(dernier ? 1 : partie.numero + 2);
+        if (dernier) evenement('partie.terminee', { niveauAtteint: partie.numero + 1, niveaux: jeu.niveaux.length, score: partie.score, victoire: true });
+    };
+    const suivant = el('button', {
+        class: 'nv-bouton nv-bouton--principal',
+        onclick: () => {
+            if (dernier) return ecranFin({ victoire: true });
+            partie.numero += 1;
+            return lancerNiveau();
+        },
+    }, dernier ? 'Voir le résultat' : 'Niveau suivant');
+    // Le crédit de la photo (souvent le nom du lieu) n'apparaît qu'après la réponse
+    const credit = niveau.credit ? el('p', { class: 'nv-petit nv-doux' }, niveau.credit) : null;
+
+    const quiz = preparerQuiz(niveau);
     const cartel = jeu.vues.cartel;
     cartel.replaceChildren(el('article', { class: 'nv-panneau nv-pile dv-cartel' },
         el('p', { class: 'nv-petit nv-doux' }, `Niveau ${partie.numero + 1} gagné · ${Math.floor(pourcentageDevoile(etat))} % dévoilé · +${nombre(pointsNiveau)} points`),
         el('h2', {}, niveau.titre),
         niveau.legende ? el('p', { class: 'dv-legende' }, niveau.legende) : null,
         niveau.anecdote ? el('p', {}, niveau.anecdote) : null,
-        niveau.credit ? el('p', { class: 'nv-petit nv-doux' }, niveau.credit) : null,
-        el('button', {
-            class: 'nv-bouton nv-bouton--principal',
-            onclick: () => {
-                if (dernier) return ecranFin({ victoire: true });
-                partie.numero += 1;
-                return lancerNiveau();
-            },
-        }, dernier ? 'Voir le résultat' : 'Niveau suivant')));
+        quiz ? blocQuiz(quiz, () => { terminer(); return [credit, suivant]; }) : [credit, suivant]));
+    if (!quiz) terminer();
     cartel.hidden = false;
     cartel.querySelector('button').focus();
     // L'image reste visible derrière le cartel : on redessine une dernière fois, entièrement dévoilée
     jeu.plateau.dessiner(etat, 1, 0);
+}
+
+/**
+ * Quiz du cartel : question, trois boutons, 30 secondes. Une bonne réponse augmente le score (animé dans le bandeau)
+ * et envoie `quiz.repondu` (XP, médailles du manifeste, célébrées par le bandeau).
+ * @param {{question: string, choix: string[], reponse: string}} quiz
+ * @param {function(): Node[]} apres - éléments à afficher une fois la réponse donnée (crédit, bouton suivant)
+ */
+function blocQuiz(quiz, apres) {
+    const { partie } = jeu;
+    const debut = performance.now();
+    const restant = () => Math.max(0, DUREE_QUIZ - (performance.now() - debut) / 1000);
+    const jauge = el('span', { class: 'dv-quiz__jauge' });
+    const secondes = el('span', { class: 'dv-quiz__secondes dv-chiffre' }, `${DUREE_QUIZ} s`);
+    const resultat = el('div', { class: 'nv-pile dv-quiz__resultat', 'aria-live': 'polite' });
+    let fini = false;
+    const boutons = quiz.choix.map((choix) => el('button', {
+        type: 'button',
+        class: 'nv-bouton dv-quiz__choix',
+        onclick: () => repondre(choix),
+    }, choix));
+
+    const minuteur = setInterval(() => {
+        const r = restant();
+        secondes.textContent = `${Math.ceil(r)} s`;
+        jauge.style.width = `${(100 * r) / DUREE_QUIZ}%`;
+        jauge.classList.toggle('dv-quiz__jauge--urgent', r <= 10);
+        if (r <= 0) repondre(null);
+    }, 200);
+
+    function repondre(choix) {
+        if (fini) return;
+        fini = true;
+        clearInterval(minuteur);
+        const r = restant();
+        const juste = choix === quiz.reponse;
+        const points = pointsQuiz(juste, r);
+        boutons.forEach((b) => {
+            b.disabled = true;
+            if (b.textContent === quiz.reponse) b.classList.add('dv-quiz__choix--juste');
+            else if (b.textContent === choix) b.classList.add('dv-quiz__choix--faux');
+        });
+        if (juste) {
+            partie.bonnes += 1;
+            partie.score += points;
+            jeu.etat.score = partie.score;
+            api.bandeau.score(partie.score);
+            mettreAJourPanneau();
+            jeu.sons.jouer('objet');
+        }
+        evenement('quiz.repondu', {
+            niveau: partie.numero + 1, niveaux: jeu.niveaux.length, juste, points,
+            secondes: Math.round(DUREE_QUIZ - r), bonnes: partie.bonnes,
+        });
+        resultat.replaceChildren(
+            el('p', { class: `nv-alerte nv-alerte--${juste ? 'succes' : 'info'}` },
+                juste ? `Bonne réponse ! +${nombre(points)} points.`
+                    : `${choix === null ? 'Temps écoulé.' : 'Raté.'} La bonne réponse : ${quiz.reponse}.`),
+            ...apres().filter(Boolean));
+        resultat.querySelector('button')?.focus();
+    }
+
+    return el('section', { class: 'nv-pile dv-quiz', 'aria-label': 'Quiz' },
+        el('div', { class: 'dv-quiz__entete' },
+            el('h3', { class: 'dv-quiz__question' }, quiz.question),
+            secondes),
+        el('span', { class: 'dv-quiz__temps', role: 'presentation' }, jauge),
+        el('div', { class: 'dv-quiz__choix-liste' }, ...boutons),
+        resultat);
 }
 
 function partiePerdue(cause) {

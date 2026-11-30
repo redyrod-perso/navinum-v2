@@ -2,6 +2,7 @@
  * Niveaux (logique pure) : réglages de la configuration (admin) bornés et complétés, pour que le moteur ne reçoive
  * jamais de valeur absurde.
  */
+import { normaliserQuiz } from './quiz.js';
 
 const borne = (v, min, max, defaut) => {
     const n = Number(v);
@@ -32,6 +33,7 @@ export function normaliserNiveau(brut = {}, rang = 0) {
         pieges: n.pieges === true,
         partPieges: Math.round(borne(n.partPieges, 0, 100, 35)),
         duree: Math.round(borne(n.duree, 0, 1800, 0)),
+        quiz: normaliserQuiz(n.quiz),
     };
 }
 

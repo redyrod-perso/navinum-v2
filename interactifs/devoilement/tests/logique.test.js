@@ -275,3 +275,32 @@ test('une partie se rejoue à l’identique avec la même graine', () => {
     };
     assert.equal(jouer(), jouer());
 });
+
+// --- Quiz du cartel ------------------------------------------------------------------------------------------------
+import { DUREE_QUIZ, POINTS_QUIZ, QUESTION_PAR_DEFAUT, normaliserQuiz, pointsQuiz, preparerQuiz } from '../src/logique/quiz.js';
+import { hasard } from '../src/logique/moteur.js';
+
+test('quiz : trois propositions mélangées, dont la bonne', () => {
+    const niveau = normaliserNiveau({ quiz: { reponse: 'Paris (France)', leurres: ['Londres (Royaume-Uni)', 'Madrid (Espagne)'] } });
+    const quiz = preparerQuiz(niveau, hasard(7));
+    assert.equal(quiz.question, QUESTION_PAR_DEFAUT);
+    assert.equal(quiz.reponse, 'Paris (France)');
+    assert.deepEqual([...quiz.choix].sort(), ['Londres (Royaume-Uni)', 'Madrid (Espagne)', 'Paris (France)']);
+    const positions = new Set(Array.from({ length: 30 }, (_, k) => preparerQuiz(niveau, hasard(k + 1)).choix.indexOf('Paris (France)')));
+    assert.equal(positions.size, 3, 'la bonne réponse n’est pas toujours au même endroit');
+});
+
+test('quiz : incomplet ou en double, pas de quiz', () => {
+    assert.equal(normaliserNiveau({}).quiz, null);
+    assert.equal(normaliserQuiz({ reponse: 'Paris', leurres: ['Rome'] }), null, 'un seul leurre');
+    assert.equal(normaliserQuiz({ reponse: 'Paris', leurres: ['paris', 'Rome'] }), null, 'leurre identique à la réponse');
+    assert.equal(normaliserQuiz({ reponse: '  ', leurres: ['A', 'B'] }), null, 'réponse vide');
+    assert.deepEqual(normaliserQuiz({ question: 'Où ?', reponse: 'A', leurres: ['B', 'C', 'D'] }), { question: 'Où ?', reponse: 'A', leurres: ['B', 'C'] });
+});
+
+test('quiz : points d’une bonne réponse, plus elle est rapide', () => {
+    assert.equal(pointsQuiz(false, 29), 0);
+    assert.equal(pointsQuiz(true, 0), POINTS_QUIZ.base, 'juste à la dernière seconde');
+    assert.equal(pointsQuiz(true, 20.7), POINTS_QUIZ.base + 20 * POINTS_QUIZ.parSeconde);
+    assert.equal(pointsQuiz(true, 99), POINTS_QUIZ.base + DUREE_QUIZ * POINTS_QUIZ.parSeconde, 'borné à 30 s');
+});

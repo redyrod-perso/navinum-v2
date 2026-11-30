@@ -193,7 +193,14 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
 - Jeu **solo** de capture de zones : le curseur circule sur les bords dévoilés, trace une ligne dans le voile, et
   chaque morceau fermé sans **rôdeur** est capturé (diffusion sur une grille de 160 × 100, calculée seulement à la
   fermeture). Ennemis : rôdeurs (étoiles, coupent le tracé), gardiens (carrés, sur les bords), traqueur (triangle,
-  remonte le tracé) ; **mèche** si le curseur s'arrête dans le voile. Bonus et pièges pris en les touchant avec le curseur ou en les entourant ; une fermeture qui ne dévoile rien (un rôdeur de chaque côté) est annoncée au joueur.
+  remonte le tracé) ; **mèche** si le curseur s'arrête dans le voile. Bonus et pièges pris en les touchant avec le
+  curseur ou en les entourant ; une fermeture qui ne dévoile rien (un rôdeur de chaque côté) est annoncée au joueur.
+- **Cartel et quiz** (1.2.0) : niveau gagné, le cartel montre titre, légende et anecdote **sans le lieu**, puis un quiz
+  (« Dans quelle ville est ce monument ? ») : trois boutons dans un ordre au hasard, **30 s** pour répondre. Une bonne
+  réponse rapporte 500 points + 25 par seconde restante, ajoutés au score (animé dans le bandeau : `api.bandeau.score`)
+  et l'événement `quiz.repondu` (XP, médailles « Petit voyageur » et « Globe-trotteur », célébrées par le bandeau).
+  La bonne réponse et le crédit de la photo n'apparaissent qu'après la réponse. Configuration : `quiz` de chaque
+  niveau (`question`, `reponse`, deux `leurres` ; incomplet : pas de quiz).
 - **Commandes** : flèches du clavier, le curseur avance tant que la flèche est tenue ; sur écran tactile
   (`hover: none` et `pointer: coarse`), bloc de quatre flèches de 64 px au pied du panneau, en bas à droite. Échap
   ou page en arrière-plan : pause.
@@ -201,7 +208,7 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   avec l'objectif, niveau, temps) ; sur téléphone, plateau en haut et panneau compact dessous.
 - **Nom affiché** : libellé de l'interactif du lancement (admin), sinon celui du manifeste ; jamais en dur.
 - **Configuration** (`configSchema`) : `niveaux` (image `navinum-media` de la médiathèque, sinon `imageLivree` du
-  dossier du jeu ; cartel : `titre`, `legende`, `anecdote`, `credit`, `texteAlternatif` ; réglages : `objectif`,
+  dossier du jeu ; cartel : `titre`, `legende`, `anecdote`, `credit`, `texteAlternatif`, `quiz` ; réglages : `objectif`,
   `rodeurs`, `gardiens`, `traqueur`, `vitesse`, `vitesseGardiens`, `bonus`, `pieges`, `partPieges`, `duree`), `vies`,
   `modeBorne`, `bandeau`. Les 8 niveaux par défaut suivent la progression du ticket (huit monuments, un par pays).
 - **Score calculé par le jeu** (pas de vérification par le serveur) : points par case capturée, multipliés pour les
