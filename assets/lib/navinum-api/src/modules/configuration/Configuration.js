@@ -7,9 +7,13 @@
  *   (`GET /api/interactifs/{id}/configuration`, `id` du manifeste) ; si Navinum ne répond pas, valeurs par défaut du
  *   manifeste.
  *
+ * Rend aussi l'**interactif** `{ id, libelle }` : son libellé est celui saisi dans l'admin (lancement ou mode
+ * autonome), à défaut celui du manifeste. Un jeu affiche ce nom, jamais un nom en dur.
+ *
  * @example
- * const { config, ctx, source } = await api.configuration.charger();
+ * const { config, ctx, source, interactif } = await api.configuration.charger();
  * // source : 'lancement' | 'navinum' | 'manifeste'
+ * document.title = interactif.libelle;
  */
 export class Configuration {
     /** @param {import('../../index.js').NavinumAPI} api */
@@ -26,8 +30,9 @@ export class Configuration {
      * @param {string} [options.manifeste] - Adresse du manifeste (défaut : `navinum.json` à côté de la page)
      * @param {string|null} [options.jeton] - Jeton de lancement (défaut : `?nv=` de la page)
      * @returns {Promise<{config: Object, ctx: Object|null, manifest: Object|null, defaults: Object,
-     *          source: 'lancement'|'navinum'|'manifeste'}>} `defaults` : valeurs par défaut du manifeste
-     *          (base de fusion de `ctx.onConfigChange()`)
+     *          source: 'lancement'|'navinum'|'manifeste', interactif: {id: (string|null), libelle: string}}>}
+     *          `defaults` : valeurs par défaut du manifeste (base de fusion de `ctx.onConfigChange()`) ;
+     *          `interactif` : libellé de l'admin, à défaut celui du manifeste (#182)
      * @throws {NavinumAPIError} Si le lancement est invalide ou expiré (`LIEN_INVALIDE`, `LIEN_EXPIRE`), ou si,
      *         sans lancement, ni Navinum ni le manifeste ne répondent
      */
@@ -46,19 +51,32 @@ export class Configuration {
         const token = jeton !== undefined ? jeton : this.api.constructor.getLaunchToken?.();
         if (token) {
             const ctx = await this.api.launch(token);
-            return { config: { ...defaults, ...(ctx?.config || {}) }, ctx, manifest, defaults, source: 'lancement' };
+            return { config: { ...defaults, ...(ctx?.config || {}) }, ctx, manifest, defaults, source: 'lancement', interactif: Configuration.interactif(ctx?.interactif, manifest) };
         }
 
         if (manifest?.id) {
             try {
-                const { config } = await this.api.interactifs.configuration(manifest.id);
-                return { config: { ...defaults, ...(config || {}) }, ctx: null, manifest, defaults, source: 'navinum' };
+                const { config, interactif } = await this.api.interactifs.configuration(manifest.id);
+                return { config: { ...defaults, ...(config || {}) }, ctx: null, manifest, defaults, source: 'navinum', interactif: Configuration.interactif(interactif, manifest) };
             } catch (error) {
                 this.api.config.log('Configuration de Navinum indisponible, valeurs du manifeste', error);
             }
         }
         if (erreurManifeste) throw erreurManifeste;
-        return { config: defaults, ctx: null, manifest, defaults, source: 'manifeste' };
+        return { config: defaults, ctx: null, manifest, defaults, source: 'manifeste', interactif: Configuration.interactif(null, manifest) };
+    }
+
+    /**
+     * Identité de l'interactif : celle de Navinum (admin) si elle a un libellé, sinon celle du manifeste.
+     * @returns {{id: (string|null), libelle: string}}
+     * @private
+     */
+    static interactif(navinum, manifest) {
+        const libelle = (v) => (typeof v === 'string' && v.trim() ? v.trim() : '');
+        return {
+            id: (navinum && navinum.id) || (manifest && manifest.id) || null,
+            libelle: libelle(navinum && navinum.libelle) || libelle(manifest && manifest.libelle),
+        };
     }
 
     /**

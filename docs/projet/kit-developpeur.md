@@ -47,7 +47,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 
 | Module | Pour quoi faire | L'essentiel |
 |---|---|---|
-| `api.configuration` | Réglages de l'admin (par interactif, par placement) | `charger()` → `{ config, ctx, manifest }` ; `ctx.onConfigChange()` à chaud |
+| `api.configuration` | Réglages de l'admin (par interactif, par placement), **nom du jeu** | `charger()` → `{ config, ctx, manifest, interactif }` (`interactif.libelle` : nom saisi dans l'admin, à afficher) ; `ctx.onConfigChange()` à chaud |
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
 | `api.bandeau` | Bandeau Navinum (pseudo, score, XP, médailles, « Ce n'est pas moi », retour au portail), gains animés | `afficher({ avantPortail })` ; jeu solo : `score(n)` |
 | `api.multijoueur` | Partie de groupe : lobby, leader, démarrage, scores, épreuve vérifiée par le serveur | `partie()`, `rejoindre`, `demarrer`, `verifier`, `terminer` |

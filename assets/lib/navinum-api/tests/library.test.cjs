@@ -1363,6 +1363,22 @@ test('auth.reprendre : sans joueur sur l’appareil, le joueur du lancement est 
 
 // --- #97 : configuration de l'interactif (lancé ou autonome) -----------------------------------------
 
+test('configuration.charger : le libellé de l’interactif vient de l’admin, aussi sans lancement (#182)', async () => {
+    const manifeste = { id: 'q1', libelle: 'Nom du manifeste', configSchema: { type: 'object', properties: {} } };
+    const routes = {
+        'GET /interactifs/q1/navinum.json': { status: 200, body: manifeste },
+        'GET /api/interactifs/q1/configuration': { status: 200, body: { interactif: { id: 'q1', libelle: 'Nom choisi dans l’admin' }, config: {} } },
+        'GET /api/launch/abc': { status: 200, body: { interactif: { id: 'q1', libelle: 'Nom du lancement' }, config: {}, visiteur: null } },
+    };
+    const url = 'http://navinum.test/interactifs/q1/navinum.json';
+    assert.deepEqual((await makeApi(routes).configuration.charger({ manifeste: url, jeton: 'abc' })).interactif, { id: 'q1', libelle: 'Nom du lancement' });
+    assert.deepEqual((await makeApi(routes).configuration.charger({ manifeste: url, jeton: null })).interactif, { id: 'q1', libelle: 'Nom choisi dans l’admin' }, 'mode autonome : libellé de l’admin');
+    const horsLigne = makeApi({ 'GET /interactifs/q1/navinum.json': routes['GET /interactifs/q1/navinum.json'] });
+    assert.deepEqual((await horsLigne.configuration.charger({ manifeste: url, jeton: null })).interactif, { id: 'q1', libelle: 'Nom du manifeste' }, 'Navinum injoignable : manifeste');
+    const sansLibelle = makeApi({ ...routes, 'GET /api/interactifs/q1/configuration': { status: 200, body: { interactif: { id: 'q1', libelle: '  ' }, config: {} } } });
+    assert.equal((await sansLibelle.configuration.charger({ manifeste: url, jeton: null })).interactif.libelle, 'Nom du manifeste', 'libellé vide : manifeste');
+});
+
 test('configuration.charger : lancement, sinon configuration de Navinum, sinon défauts du manifeste', async () => {
     const manifeste = { id: 'q1', configSchema: { type: 'object', properties: { duree: { default: 20 }, theme: { default: 'art' } } } };
     const routes = {
