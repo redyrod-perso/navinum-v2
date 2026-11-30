@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { CAPTURE, TRACE, VOILE, creerGrille, estBord, fermerTrace, indice, pourcentage } from '../src/logique/grille.js';
 import { bonusFin, multiplicateur, pointsCapture, POINTS_ELIMINATION } from '../src/logique/score.js';
 import { normaliserNiveau, normaliserNiveaux, imageDuNiveau } from '../src/logique/niveaux.js';
-import { DUREES, creerNiveau, pas, pourcentageDevoile } from '../src/logique/moteur.js';
+import { DUREES, PORTEE_OBJET, creerNiveau, pas, pourcentageDevoile } from '../src/logique/moteur.js';
 
 /** Trace une ligne verticale dans le voile, de y1 à y2 sur la colonne x. */
 function colonne(grille, x, y1, y2) {
@@ -220,6 +220,47 @@ test('un objet entouré est pris (vie en plus, cinq au plus)', () => {
     assert.ok(evenements.some((e) => e.type === 'objet' && e.objet === 'vie'));
     assert.equal(etat.vies, 4);
     assert.equal(etat.objets.length, 0);
+});
+
+test('un objet touché par le curseur est pris au passage (bonus comme piège)', () => {
+    const etat = creerNiveau(niveau(), { largeur: 40, hauteur: 20 });
+    sansDanger(etat, 35, 3);
+    etat.objets = [{ type: 'gel', x: 20, y: 12, restant: 10 }, { type: 'ralenti', x: 30, y: 15, restant: 10 }];
+    etat.curseur = { x: 20, y: 19 };
+    const evenements = [];
+    // Monte tout droit vers le gel : pris dès qu'il est à portée, sans rien entourer
+    for (let k = 0; k < 40 && !evenements.some((e) => e.type === 'objet'); k += 1) evenements.push(...pas(etat, 0.05, 'haut'));
+    assert.ok(evenements.some((e) => e.type === 'objet' && e.objet === 'gel'), 'gel pris au contact');
+    assert.ok(etat.curseur.y - 12 <= Math.ceil(PORTEE_OBJET), 'pris à portée, pas après l’avoir dépassé');
+    assert.ok(etat.effets.gel > 0, 'ennemis gelés');
+    assert.ok(!evenements.some((e) => e.type === 'capture'), 'sans fermer de zone');
+    assert.deepEqual(etat.objets.map((o) => o.type), ['ralenti'], 'l’autre objet, loin, reste');
+});
+
+test('une ligne droite d’un bord à l’autre dévoile le côté sans rôdeur', () => {
+    const etat = creerNiveau(niveau(), { largeur: 40, hauteur: 20 });
+    sansDanger(etat, 33, 10); // rôdeur à droite
+    etat.curseur = { x: 15, y: 19 }; // départ en bas, comme au début d'un niveau
+    const evenements = [];
+    for (let k = 0; k < 40 && !evenements.some((e) => e.type === 'capture'); k += 1) evenements.push(...pas(etat, 0.05, 'haut'));
+    const capture = evenements.find((e) => e.type === 'capture');
+    assert.ok(capture, 'le tracé est fermé en arrivant en haut');
+    assert.equal(capture.zone, 14 * 18, 'tout le côté gauche (colonnes 1 à 14) est dévoilé');
+    assert.equal(etat.grille.cases[indice(etat.grille, 5, 10)], CAPTURE);
+    assert.equal(etat.grille.cases[indice(etat.grille, 25, 10)], VOILE, 'le côté du rôdeur reste voilé');
+});
+
+test('un rôdeur de chaque côté : seul le tracé est dévoilé (zone 0, annoncé au joueur)', () => {
+    const etat = creerNiveau(niveau({ rodeurs: 2 }), { largeur: 40, hauteur: 20 });
+    etat.niveau.vitesse = 0.3;
+    etat.rodeurs = [{ x: 5, y: 10, angle: Math.PI / 2 }, { x: 33, y: 10, angle: Math.PI / 2 }];
+    etat.curseur = { x: 15, y: 19 };
+    const evenements = [];
+    for (let k = 0; k < 40 && !evenements.some((e) => e.type === 'capture'); k += 1) evenements.push(...pas(etat, 0.05, 'haut'));
+    const capture = evenements.find((e) => e.type === 'capture');
+    assert.ok(capture);
+    assert.equal(capture.zone, 0);
+    assert.equal(capture.taille, 18, 'les 18 cases du tracé');
 });
 
 test('éliminer un rôdeur rapporte un bonus', () => {

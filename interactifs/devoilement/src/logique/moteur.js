@@ -16,6 +16,8 @@ export const VITESSES = { curseur: 22, meche: 14, traqueur: 9, rodeur: 11, gardi
 /** Durées en secondes. */
 export const DUREES = { attenteMeche: 0.6, invulnerable: 2, gel: 5, pinceau: 10, ralenti: 5, brouillard: 5, objetVisible: 12 };
 export const VIES_MAX = 5;
+/** Distance (en cases) à laquelle le curseur touche un objet : il le prend au passage. */
+export const PORTEE_OBJET = 2.5;
 export const BONUS = ['gel', 'vie', 'bouclier', 'pinceau'];
 export const PIEGES = ['brouillard', 'ralenti'];
 
@@ -140,7 +142,22 @@ function deplacerCurseur(etat, dt, direction, evenements) {
             etat.avance = 0;
             break;
         }
+        if (!etat.fini) prendreObjetsTouches(etat, evenements);
     }
+}
+
+/** Objets touchés par le curseur : pris au passage (comme ceux qu'on entoure). */
+function prendreObjetsTouches(etat, evenements) {
+    const { curseur } = etat;
+    for (const objet of [...etat.objets]) {
+        if (Math.hypot(objet.x - curseur.x, objet.y - curseur.y) <= PORTEE_OBJET) prendreObjet(etat, objet, evenements);
+    }
+}
+
+function prendreObjet(etat, objet, evenements) {
+    etat.objets.splice(etat.objets.indexOf(objet), 1);
+    appliquerObjet(etat, objet.type);
+    evenements.push({ type: 'objet', objet: objet.type, x: objet.x, y: objet.y, piege: PIEGES.includes(objet.type) });
 }
 
 /** Un pas du curseur ; false s'il est bloqué (bord du plateau, propre tracé, ou vie perdue). */
@@ -188,6 +205,7 @@ function unPas(etat, [dx, dy], evenements) {
 function fermer(etat, evenements) {
     const { grille } = etat;
     const actifs = etat.rodeurs;
+    const longueurTrace = etat.trace.length;
     const resultat = fermerTrace(grille, etat.trace, actifs);
     const points = pointsCapture(resultat.taille, grille.interieur) + resultat.elimines.length * POINTS_ELIMINATION;
     etat.score += points;
@@ -200,6 +218,8 @@ function fermer(etat, evenements) {
         type: 'capture',
         cases: resultat.nouvelles,
         taille: resultat.taille,
+        // Cases dévoilées en plus du tracé : 0 quand chaque côté abrite un rôdeur
+        zone: Math.max(0, resultat.taille - longueurTrace),
         points,
         elimines: resultat.elimines.map((rang) => ({ x: actifs[rang].x, y: actifs[rang].y })),
         pourcentage: pourcentage(grille),
@@ -207,11 +227,7 @@ function fermer(etat, evenements) {
 
     // Objets entourés : pris
     for (const objet of [...etat.objets]) {
-        if (grille.cases[indice(grille, objet.x, objet.y)] === CAPTURE) {
-            etat.objets.splice(etat.objets.indexOf(objet), 1);
-            appliquerObjet(etat, objet.type);
-            evenements.push({ type: 'objet', objet: objet.type, x: objet.x, y: objet.y, piege: PIEGES.includes(objet.type) });
-        }
+        if (grille.cases[indice(grille, objet.x, objet.y)] === CAPTURE) prendreObjet(etat, objet, evenements);
     }
     // Les gardiens restent sur les bords
     for (const gardien of etat.gardiens) {

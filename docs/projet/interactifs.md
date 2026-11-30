@@ -193,7 +193,7 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
 - Jeu **solo** de capture de zones : le curseur circule sur les bords dévoilés, trace une ligne dans le voile, et
   chaque morceau fermé sans **rôdeur** est capturé (diffusion sur une grille de 160 × 100, calculée seulement à la
   fermeture). Ennemis : rôdeurs (étoiles, coupent le tracé), gardiens (carrés, sur les bords), traqueur (triangle,
-  remonte le tracé) ; **mèche** si le curseur s'arrête dans le voile. Bonus et pièges pris en les entourant.
+  remonte le tracé) ; **mèche** si le curseur s'arrête dans le voile. Bonus et pièges pris en les touchant avec le curseur ou en les entourant ; une fermeture qui ne dévoile rien (un rôdeur de chaque côté) est annoncée au joueur.
 - **Commandes** : flèches du clavier, le curseur avance tant que la flèche est tenue ; sur écran tactile
   (`hover: none` et `pointer: coarse`), bloc de quatre flèches de 64 px au pied du panneau, en bas à droite. Échap
   ou page en arrière-plan : pause.
