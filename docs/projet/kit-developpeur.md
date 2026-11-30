@@ -133,6 +133,43 @@ await api.memoire.effacer();              // « Recommencer de zéro »
 - Textes venant des joueurs ou de la configuration : jamais insérés comme HTML (`textContent`).
 - Les interactifs hébergés sont servis sur leur **sous-domaine** (#118), isolés de l'admin.
 
+## Smartphones : portrait et paysage (règles, retours de recette du 30/11)
+
+Un jeu Navinum se joue autant sur téléphone que sur borne ou ordinateur. **Le paysage d'abord** : c'est là que la
+hauteur manque le plus.
+
+- **Media queries obligatoires**, testées au moins à ces tailles :
+  - **812 × 375** et **640 × 360** (téléphone en paysage) ;
+  - **375 × 812** (portrait) ;
+  - tablette ;
+  - ordinateur et borne.
+
+  Repères utiles :
+  - `@media (orientation: landscape) and (max-height: 500px)` (téléphone en paysage) ;
+  - `@media (max-width: 480px)` (téléphone en portrait).
+- **Les commandes sont toujours visibles, sans faire défiler la page**. Ce sont la base du jeu : flèches tactiles,
+  boutons de réponse, « Valider ». En paysage, elles se placent sur le côté, ou en surimpression au bord du plateau.
+  Retour de recette : dans Dévoilement, les flèches sortaient de l'écran (#198).
+- **La page ne défile jamais pendant une partie** :
+  - hauteur en `100dvh` (et non `100vh`, faussé par la barre d'adresse des téléphones) ;
+  - le plateau se dimensionne sur la place restante.
+- **Masquer les blocs secondaires sur petit écran**, pour ne garder que l'essentiel : règles détaillées, rappel des
+  commandes clavier, record, libellés longs. Pas de texte réduit à l'illisible : on enlève plutôt qu'on rapetisse.
+- **Zones de toucher d'au moins 44 px** (56 px et plus pour les commandes de jeu). Prévoir les
+  `env(safe-area-inset-*)` des écrans à encoche.
+- **Tous les écrans** sont concernés, pas seulement le plateau :
+  - accueil ;
+  - cartel et quiz, dont les boutons doivent rester atteignables en paysage ;
+  - écran de fin ;
+  - pause.
+- **Bandeau Navinum** (#197) :
+  - sur un téléphone en paysage, il passe en colonne verticale sur le bord droit ;
+  - il reste rétractable ;
+  - le jeu doit laisser cette place : utiliser la marge que la librairie réserve sur `body`, sans position fixe en dur ;
+  - un bouton **plein écran** y est proposé, et il est masqué là où l'appareil ne le permet pas (iPhone).
+- **Vérification** : le navigateur de l'app de bureau (`resize_window`, mobile 375 × 812, ou une taille personnalisée
+  812 × 375) et un vrai téléphone, au doigt.
+
 ## Retours d'expérience des 7 différences
 
 - **Le serveur décide** : positions secrètes, scores, chrono (échéance absolue, `api.horloge`), fin et gagnant. Le
