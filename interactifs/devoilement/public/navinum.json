@@ -1,0 +1,370 @@
+{
+  "id": "579aa144-dca7-4ed9-bb5a-c82d218a5154",
+  "libelle": "Dévoilement",
+  "version": "1.0.0",
+  "editeur": "Navinum",
+  "description": "Jeu solo de capture de zones : tracez des lignes pour découper le voile et dévoiler une image du musée, niveau après niveau. Huit monuments du monde par défaut.",
+  "source_type": "html5",
+  "pointEntree": "index.html",
+  "events": [
+    {
+      "type": "niveau.termine",
+      "description": "Niveau gagné. Payload : { niveau (rang, 1 pour le premier), niveaux (nombre de niveaux), pourcentage (dévoilé), score (points gagnés dans ce niveau), duree (secondes), viesRestantes, viesPerdues (dans ce niveau) }"
+    },
+    {
+      "type": "partie.terminee",
+      "description": "Fin de partie : perdue (vies ou temps), abandonnée, ou dernier niveau gagné. Payload : { niveauAtteint, niveaux, score (total de la partie), victoire }"
+    }
+  ],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "niveaux": {
+        "title": "Niveaux",
+        "description": "Une image et ses réglages par niveau, joués dans l'ordre. Les monuments livrés avec le jeu sont des photos sous licence libre (crédits sur chaque niveau) : remplacez-les par les œuvres du musée.",
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 30,
+        "items": {
+          "type": "object",
+          "title": "Niveau",
+          "headerTemplate": "{{ i1 }}. {{ self.titre }}",
+          "required": [
+            "titre",
+            "objectif",
+            "rodeurs"
+          ],
+          "properties": {
+            "image": {
+              "title": "Image (médiathèque)",
+              "description": "Image cachée sous le voile, choisie dans la médiathèque. Vide : l'image livrée avec le jeu.",
+              "type": "string",
+              "format": "navinum-media"
+            },
+            "imageLivree": {
+              "title": "Image livrée avec le jeu",
+              "description": "Chemin dans le dossier du jeu, utilisé si aucune image de la médiathèque n'est choisie. Format paysage 16:10 conseillé.",
+              "type": "string"
+            },
+            "titre": {
+              "title": "Titre (cartel)",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "legende": {
+              "title": "Auteur ou lieu, date (cartel)",
+              "type": "string",
+              "maxLength": 200
+            },
+            "anecdote": {
+              "title": "Anecdote (cartel)",
+              "type": "string",
+              "maxLength": 600
+            },
+            "texteAlternatif": {
+              "title": "Texte alternatif de l'image",
+              "type": "string",
+              "maxLength": 300
+            },
+            "credit": {
+              "title": "Crédit de l'image",
+              "description": "Auteur et licence, affichés sur le cartel.",
+              "type": "string",
+              "maxLength": 200
+            },
+            "objectif": {
+              "title": "Objectif (% dévoilé)",
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 99
+            },
+            "rodeurs": {
+              "title": "Rôdeurs",
+              "description": "Ennemis qui rebondissent dans le voile.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "gardiens": {
+              "title": "Gardiens",
+              "description": "Ennemis qui patrouillent sur les bords dévoilés.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            },
+            "traqueur": {
+              "title": "Traqueur",
+              "description": "Un ennemi suit le tracé en cours dès son départ.",
+              "type": "boolean"
+            },
+            "vitesse": {
+              "title": "Vitesse des rôdeurs et du traqueur",
+              "description": "1 = normale, 0,7 = lente, 1,4 = rapide.",
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 3
+            },
+            "vitesseGardiens": {
+              "title": "Vitesse des gardiens",
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 3
+            },
+            "bonus": {
+              "title": "Bonus",
+              "description": "Gel, vie, bouclier, pinceau : à prendre en les entourant.",
+              "type": "boolean"
+            },
+            "pieges": {
+              "title": "Pièges",
+              "description": "Brouillard, ralenti : ils gênent, ils ne punissent pas.",
+              "type": "boolean"
+            },
+            "partPieges": {
+              "title": "Part des pièges (%)",
+              "description": "Parmi les objets qui apparaissent, quand bonus et pièges sont actifs.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "duree": {
+              "title": "Durée (secondes)",
+              "description": "0 : sans limite de temps.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1800
+            }
+          }
+        },
+        "default": [
+          {
+            "image": "",
+            "imageLivree": "images/tour-eiffel.jpg",
+            "titre": "La tour Eiffel",
+            "legende": "Gustave Eiffel et ses ingénieurs, Paris (France), 1889",
+            "anecdote": "Construite pour l'Exposition universelle de 1889, elle ne devait rester que vingt ans : les antennes de radio installées à son sommet l'ont sauvée de la démolition.",
+            "texteAlternatif": "La tour Eiffel au printemps, vue entre des arbres en fleurs sous un ciel bleu.",
+            "credit": "Photo : Jorge Royan, CC BY-SA 3.0, via Wikimedia Commons",
+            "objectif": 70,
+            "rodeurs": 1,
+            "gardiens": 0,
+            "traqueur": false,
+            "vitesse": 0.7,
+            "vitesseGardiens": 1,
+            "bonus": true,
+            "pieges": false,
+            "partPieges": 0,
+            "duree": 0
+          },
+          {
+            "image": "",
+            "imageLivree": "images/colisee.jpg",
+            "titre": "Le Colisée",
+            "legende": "Amphithéâtre flavien, Rome (Italie), 70-80 apr. J.-C.",
+            "anecdote": "Il accueillait environ 50 000 spectateurs. Un immense voile, le velarium, tendu par des marins de la flotte romaine, les protégeait du soleil.",
+            "texteAlternatif": "Le Colisée de Rome en plein jour, ses arcades de pierre sous un ciel bleu, des visiteurs à ses pieds.",
+            "credit": "Photo : Jebulon, CC0, via Wikimedia Commons",
+            "objectif": 72,
+            "rodeurs": 1,
+            "gardiens": 1,
+            "traqueur": false,
+            "vitesse": 1,
+            "vitesseGardiens": 0.7,
+            "bonus": true,
+            "pieges": false,
+            "partPieges": 0,
+            "duree": 0
+          },
+          {
+            "image": "",
+            "imageLivree": "images/big-ben.jpg",
+            "titre": "Big Ben (tour Elizabeth)",
+            "legende": "Palais de Westminster, Londres (Royaume-Uni), 1859",
+            "anecdote": "Big Ben est le surnom de la grande cloche de plus de 13 tonnes, pas de la tour : celle-ci s'appelle tour Elizabeth depuis 2012, en l'honneur du jubilé de diamant de la reine.",
+            "texteAlternatif": "La tour de l'horloge du palais de Westminster dominant les toits de Londres, vue d'en haut par temps nuageux.",
+            "credit": "Photo : Colin, CC BY-SA 4.0, via Wikimedia Commons",
+            "objectif": 75,
+            "rodeurs": 2,
+            "gardiens": 1,
+            "traqueur": false,
+            "vitesse": 1,
+            "vitesseGardiens": 1,
+            "bonus": true,
+            "pieges": false,
+            "partPieges": 0,
+            "duree": 0
+          },
+          {
+            "image": "",
+            "imageLivree": "images/pyramides-gizeh.jpg",
+            "titre": "Les pyramides de Gizeh",
+            "legende": "Plateau de Gizeh (Égypte), vers 2600-2500 av. J.-C.",
+            "anecdote": "Avec ses 146 mètres d'origine, la grande pyramide de Khéops est restée le plus haut monument bâti par l'homme pendant près de 4 000 ans.",
+            "texteAlternatif": "Les trois grandes pyramides de Gizeh et des pyramides plus petites, dans le désert sous un ciel clair.",
+            "credit": "Photo : Ricardo Liberato, CC BY-SA 2.0, via Wikimedia Commons",
+            "objectif": 75,
+            "rodeurs": 2,
+            "gardiens": 2,
+            "traqueur": false,
+            "vitesse": 1,
+            "vitesseGardiens": 1,
+            "bonus": true,
+            "pieges": false,
+            "partPieges": 0,
+            "duree": 180
+          },
+          {
+            "image": "",
+            "imageLivree": "images/taj-mahal.jpg",
+            "titre": "Le Taj Mahal",
+            "legende": "Agra (Inde), 1632-1653",
+            "anecdote": "L'empereur moghol Shah Jahan l'a fait élever en mémoire de son épouse Mumtaz Mahal. Son marbre blanc semble changer de couleur au fil de la journée.",
+            "texteAlternatif": "Le Taj Mahal en marbre blanc, avec ses quatre minarets, au bout d'un long bassin bordé d'arbres.",
+            "credit": "Photo : Yann, retouchée par King of Hearts, CC BY-SA 4.0, via Wikimedia Commons",
+            "objectif": 78,
+            "rodeurs": 2,
+            "gardiens": 2,
+            "traqueur": false,
+            "vitesse": 1.4,
+            "vitesseGardiens": 1,
+            "bonus": true,
+            "pieges": true,
+            "partPieges": 35,
+            "duree": 180
+          },
+          {
+            "image": "",
+            "imageLivree": "images/machu-picchu.jpg",
+            "titre": "Le Machu Picchu",
+            "legende": "Cité inca, région de Cuzco (Pérou), XVe siècle",
+            "anecdote": "Perchée à 2 430 mètres d'altitude, la cité a été bâtie sans mortier : ses plus beaux murs sont faits de pierres taillées pour s'emboîter parfaitement.",
+            "texteAlternatif": "Les ruines en pierre du Machu Picchu et leurs terrasses vertes, dominées par le pic du Huayna Picchu.",
+            "credit": "Photo : Diego Delso, CC BY-SA 4.0, via Wikimedia Commons",
+            "objectif": 80,
+            "rodeurs": 3,
+            "gardiens": 2,
+            "traqueur": true,
+            "vitesse": 1,
+            "vitesseGardiens": 1,
+            "bonus": true,
+            "pieges": true,
+            "partPieges": 35,
+            "duree": 150
+          },
+          {
+            "image": "",
+            "imageLivree": "images/grande-muraille.jpg",
+            "titre": "La Grande Muraille",
+            "legende": "Tronçon de Mutianyu, près de Pékin (Chine), dynastie Ming (XIVe-XVIIe siècle)",
+            "anecdote": "Contrairement à une idée répandue, on ne la voit pas à l'œil nu depuis la Lune : elle est immensément longue, mais bien trop étroite.",
+            "texteAlternatif": "La Grande Muraille serpentant sur la crête de collines boisées, sous un ciel bleu avec quelques nuages.",
+            "credit": "Photo : Velatrix, CC0, via Wikimedia Commons",
+            "objectif": 82,
+            "rodeurs": 3,
+            "gardiens": 3,
+            "traqueur": true,
+            "vitesse": 1.4,
+            "vitesseGardiens": 1,
+            "bonus": true,
+            "pieges": true,
+            "partPieges": 35,
+            "duree": 150
+          },
+          {
+            "image": "",
+            "imageLivree": "images/statue-liberte.jpg",
+            "titre": "La statue de la Liberté",
+            "legende": "Auguste Bartholdi et Gustave Eiffel, New York (États-Unis), 1886",
+            "anecdote": "Offerte par la France aux États-Unis, elle cache une charpente conçue par Gustave Eiffel. Sa couleur verte vient du cuivre, qui s'est oxydé avec le temps.",
+            "texteAlternatif": "La statue de la Liberté sur son île, vue depuis l'eau scintillante de la baie de New York.",
+            "credit": "Photo : Dietmar Rabich, CC BY-SA 4.0, via Wikimedia Commons",
+            "objectif": 85,
+            "rodeurs": 4,
+            "gardiens": 3,
+            "traqueur": true,
+            "vitesse": 1,
+            "vitesseGardiens": 1.4,
+            "bonus": true,
+            "pieges": true,
+            "partPieges": 60,
+            "duree": 120
+          }
+        ]
+      },
+      "vies": {
+        "title": "Vies au départ",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5,
+        "default": 3
+      },
+      "modeBorne": {
+        "title": "Mode borne (appareil partagé)",
+        "description": "Le joueur saisit son pseudo sur place et rien n'est conservé sur l'appareil.",
+        "type": "boolean",
+        "default": false
+      },
+      "bandeau": {
+        "title": "Bandeau Navinum",
+        "description": "Affiche en haut du jeu le bandeau Navinum (joueur, XP, médailles).",
+        "type": "boolean",
+        "default": true
+      }
+    }
+  },
+  "gamification": {
+    "regles": {
+      "xp": [
+        {
+          "evenement": "niveau.termine",
+          "points": "10 + 5 * niveau",
+          "typologie": "Joueur"
+        },
+        {
+          "evenement": "partie.terminee",
+          "points": "50",
+          "typologie": "Joueur",
+          "si": "victoire"
+        }
+      ],
+      "medailles": [
+        {
+          "medaille": "Premier coup de pinceau",
+          "evenement": "niveau.termine",
+          "si": "niveau == 1"
+        },
+        {
+          "medaille": "Sans une égratignure",
+          "evenement": "niveau.termine",
+          "si": "viesPerdues == 0"
+        },
+        {
+          "medaille": "Grand dévoilement",
+          "evenement": "partie.terminee",
+          "si": "victoire"
+        }
+      ]
+    },
+    "medailles": [
+      {
+        "libelle": "Premier coup de pinceau",
+        "description": "Une première image dévoilée au jeu Dévoilement.",
+        "condition": "Gagner le premier niveau de Dévoilement.",
+        "unique": true
+      },
+      {
+        "libelle": "Sans une égratignure",
+        "description": "Un niveau de Dévoilement gagné sans perdre une seule vie.",
+        "condition": "Gagner un niveau de Dévoilement sans perdre de vie.",
+        "unique": true
+      },
+      {
+        "libelle": "Grand dévoilement",
+        "description": "Toutes les images de Dévoilement dévoilées, jusqu'au dernier niveau.",
+        "condition": "Gagner le dernier niveau de Dévoilement.",
+        "unique": true
+      }
+    ]
+  }
+}

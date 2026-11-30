@@ -1,0 +1,47 @@
+/*
+ * Niveaux (logique pure) : réglages de la configuration (admin) bornés et complétés, pour que le moteur ne reçoive
+ * jamais de valeur absurde.
+ */
+
+const borne = (v, min, max, defaut) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : defaut;
+};
+
+/**
+ * @param {Object} brut - un élément de `niveaux` de la configuration
+ * @param {number} rang - 0 pour le premier niveau
+ */
+export function normaliserNiveau(brut = {}, rang = 0) {
+    const n = brut && typeof brut === 'object' ? brut : {};
+    return {
+        image: typeof n.image === 'string' ? n.image : '',
+        imageLivree: typeof n.imageLivree === 'string' ? n.imageLivree : '',
+        titre: typeof n.titre === 'string' && n.titre.trim() ? n.titre.trim() : `Niveau ${rang + 1}`,
+        legende: typeof n.legende === 'string' ? n.legende : '',
+        anecdote: typeof n.anecdote === 'string' ? n.anecdote : '',
+        credit: typeof n.credit === 'string' ? n.credit : '',
+        texteAlternatif: typeof n.texteAlternatif === 'string' ? n.texteAlternatif : '',
+        objectif: Math.round(borne(n.objectif, 10, 99, 75)),
+        rodeurs: Math.round(borne(n.rodeurs, 1, 8, 1)),
+        gardiens: Math.round(borne(n.gardiens, 0, 6, 0)),
+        traqueur: n.traqueur === true,
+        vitesse: borne(n.vitesse, 0.3, 3, 1),
+        vitesseGardiens: borne(n.vitesseGardiens, 0.3, 3, 1),
+        bonus: n.bonus !== false,
+        pieges: n.pieges === true,
+        partPieges: Math.round(borne(n.partPieges, 0, 100, 35)),
+        duree: Math.round(borne(n.duree, 0, 1800, 0)),
+    };
+}
+
+/** Liste des niveaux de la configuration (au moins un). */
+export function normaliserNiveaux(liste) {
+    const niveaux = Array.isArray(liste) ? liste : [];
+    return (niveaux.length ? niveaux : [{}]).map((n, i) => normaliserNiveau(n, i));
+}
+
+/** Image d'un niveau : celle de la médiathèque si elle est choisie, sinon celle livrée avec le jeu. */
+export function imageDuNiveau(niveau) {
+    return niveau.image || niveau.imageLivree || '';
+}

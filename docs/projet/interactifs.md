@@ -184,6 +184,39 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
   « Œil de lynx au musée », parcours course et coopératif, médailles). Images générées par IA (FLUX.2 Klein), puis
   composées : image d'origine = médiane des retouches, image modifiée = zones changées collées (zones vérifiées à l'œil).
 
+### Dévoilement (#177)
+
+**Emplacement :** `public/interactifs/579aa144-dca7-4ed9-bb5a-c82d218a5154/` (**build**, ne pas modifier à la main) ;
+sources JavaScript sans framework + Vite dans `interactifs/devoilement/` (créé avec `bin/nouvel-interactif`), tests de
+la logique par `npm test` (Node, lancés par la CI avant le build).
+
+- Jeu **solo** de capture de zones : le curseur circule sur les bords dévoilés, trace une ligne dans le voile, et
+  chaque morceau fermé sans **rôdeur** est capturé (diffusion sur une grille de 160 × 100, calculée seulement à la
+  fermeture). Ennemis : rôdeurs (étoiles, coupent le tracé), gardiens (carrés, sur les bords), traqueur (triangle,
+  remonte le tracé) ; **mèche** si le curseur s'arrête dans le voile. Bonus et pièges pris en les entourant.
+- **Commandes** : flèches du clavier, le curseur avance tant que la flèche est tenue ; sur écran tactile
+  (`hover: none` et `pointer: coarse`), bloc de quatre flèches de 64 px au pied du panneau, en bas à droite. Échap
+  ou page en arrière-plan : pause.
+- **Disposition** : plateau à gauche (deux tiers), panneau à droite (record personnel, joueur, pourcentage dévoilé
+  avec l'objectif, niveau, temps) ; sur téléphone, plateau en haut et panneau compact dessous.
+- **Nom affiché** : libellé de l'interactif du lancement (admin), sinon celui du manifeste ; jamais en dur.
+- **Configuration** (`configSchema`) : `niveaux` (image `navinum-media` de la médiathèque, sinon `imageLivree` du
+  dossier du jeu ; cartel : `titre`, `legende`, `anecdote`, `credit`, `texteAlternatif` ; réglages : `objectif`,
+  `rodeurs`, `gardiens`, `traqueur`, `vitesse`, `vitesseGardiens`, `bonus`, `pieges`, `partPieges`, `duree`), `vies`,
+  `modeBorne`, `bandeau`. Les 8 niveaux par défaut suivent la progression du ticket (huit monuments, un par pays).
+- **Score calculé par le jeu** (pas de vérification par le serveur) : points par case capturée, multipliés pour les
+  grandes zones, bonus de fin (pourcentage au-delà de l'objectif, temps restant), 500 points par rôdeur éliminé.
+- **Mémoire du joueur** (`api.memoire`, #176) : `{ niveau, record }` ; écrite à chaque niveau gagné (niveau suivant)
+  et en fin de partie (niveau perdu ou abandonné) ; l'accueil propose « Reprendre au niveau N », image recouverte.
+- **Événements** : `niveau.termine` (`niveau`, `niveaux`, `pourcentage`, `score` du niveau, `duree`,
+  `viesRestantes`, `viesPerdues`) et `partie.terminee` (`niveauAtteint`, `niveaux`, `score`, `victoire`). XP par niveau
+  (`10 + 5 * niveau`, 50 pour une victoire) ; médailles du manifeste « Premier coup de pinceau », « Sans une
+  égratignure » (`viesPerdues == 0`), « Grand dévoilement » (dernier niveau gagné).
+- Couleurs du plateau : `api.theme.variables()` ; animations réduites : voile fixe, sans particules ni secousses,
+  fondus courts. Sons synthétisés (Web Audio), coupés par défaut.
+- Données : jeu `data/jeux/devoilement` (interactif, exposition « Monuments du monde », parcours). Test :
+  `tests/Functional/JeuDevoilementTest.php`.
+
 ### Emplacement des interactifs (#116)
 
 - **Hébergé par Navinum** : `public/interactifs/<id>/`, où `<id>` est l'**UUID de l'entité Interactif**, le même

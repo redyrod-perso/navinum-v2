@@ -47,8 +47,10 @@ final class ScheduleTest extends KernelTestCase
         $trigger = $this->purge()->getTrigger();
 
         // En journée : la prochaine purge est la nuit suivante
-        $suivante = $trigger->getNextRunDate(new \DateTimeImmutable('2026-11-28 12:00', $paris));
-        self::assertSame('2026-11-29 03:15', $suivante?->setTimezone($paris)->format('Y-m-d H:i'));
+        // (date relative : la planification commence à la prochaine nuit, une date fixe finit par être passée)
+        $midi = new \DateTimeImmutable('tomorrow 12:00', $paris);
+        $suivante = $trigger->getNextRunDate($midi);
+        self::assertSame($midi->modify('+1 day')->format('Y-m-d').' 03:15', $suivante?->setTimezone($paris)->format('Y-m-d H:i'));
 
         // Puis tous les jours, y compris au passage à l'heure d'été
         $apres = $trigger->getNextRunDate(new \DateTimeImmutable('2027-03-28 03:16', $paris));
