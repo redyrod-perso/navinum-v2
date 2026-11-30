@@ -49,7 +49,8 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 |---|---|---|
 | `api.configuration` | Réglages de l'admin (par interactif, par placement), **nom du jeu** | `charger()` → `{ config, ctx, manifest, interactif }` (`interactif.libelle` : nom saisi dans l'admin, à afficher) ; `ctx.onConfigChange()` à chaud |
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
-| `api.bandeau` | Bandeau Navinum (pseudo, score, XP, médailles, « Ce n'est pas moi », retour au portail), gains animés | `afficher({ avantPortail })` ; jeu solo : `score(n)` |
+| `api.bandeau` | Bandeau Navinum (pseudo, score, XP, médailles, « Ce n'est pas moi », retour au portail, plein écran), gains animés ; colonne à droite sur téléphone en paysage | `afficher({ avantPortail })` ; jeu solo : `score(n)` |
+| `api.pleinEcran` | Plein écran de la page (masqué si impossible, iPhone) | `possible()`, `basculer()`, `onChange()` |
 | `api.multijoueur` | Partie de groupe : lobby, leader, démarrage, scores, épreuve vérifiée par le serveur | `partie()`, `rejoindre`, `demarrer`, `verifier`, `terminer` |
 | `api.horloge` | Heure du serveur, chrono commun | `synchroniser()`, temps restant avant une échéance |
 | `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, `medailles()` |

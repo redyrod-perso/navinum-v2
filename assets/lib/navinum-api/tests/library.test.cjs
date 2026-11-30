@@ -1654,6 +1654,63 @@ test('bandeau : sans bouton portail sur demande, et un avantPortail qui échoue 
     bandeau.masquer();
 });
 
+// --- Plein écran (#197) -------------------------------------------------------------------------
+
+/** Document simulé pour l'API Fullscreen. */
+function docPleinEcran({ possible = true, refuse = false } = {}) {
+    const ecouteurs = {};
+    const d = {
+        fullscreenEnabled: possible,
+        fullscreenElement: null,
+        addEventListener: (t, f) => { (ecouteurs[t] = ecouteurs[t] || []).push(f); },
+        removeEventListener: (t, f) => { ecouteurs[t] = (ecouteurs[t] || []).filter(g => g !== f); },
+        emettre: (t) => (ecouteurs[t] || []).forEach(f => f()),
+        ecouteurs,
+        exitFullscreen: async () => { d.fullscreenElement = null; d.emettre('fullscreenchange'); },
+    };
+    d.documentElement = { requestFullscreen: async () => { if (refuse) throw new Error('refusé'); d.fullscreenElement = d.documentElement; d.emettre('fullscreenchange'); } };
+    return d;
+}
+
+test('pleinEcran : possible, entrer, sortir, suivre les changements ; refus ou appareil incompatible sans erreur', async () => {
+    const d = docPleinEcran();
+    const pe = new NavinumAPI.PleinEcran(d);
+    assert.equal(pe.possible(), true);
+    const vus = [];
+    const arret = pe.onChange(a => vus.push(a));
+    assert.equal(await pe.basculer(), true, 'entrée');
+    assert.equal(pe.actif(), true);
+    assert.equal(await pe.basculer(), false, 'sortie');
+    assert.deepEqual(vus, [true, false]);
+    arret();
+    assert.equal((d.ecouteurs.fullscreenchange || []).length, 0, 'désabonné');
+
+    assert.equal(new NavinumAPI.PleinEcran(docPleinEcran({ possible: false })).possible(), false, 'iPhone : impossible');
+    assert.equal(await new NavinumAPI.PleinEcran(docPleinEcran({ possible: false })).basculer(), false);
+    assert.equal(await new NavinumAPI.PleinEcran(docPleinEcran({ refuse: true })).basculer(), false, 'refus du navigateur : pas d’erreur');
+});
+
+test('bandeau : bouton plein écran affiché seulement si possible, état suivi', async () => {
+    const api = connecter(makeApi({ 'GET /api/visiteur/moi/progression': { status: 200, body: { totalXp: 0, medailles: 0, xpParTypologie: [] } } }), 'Léa');
+    const d = docPleinEcran();
+    api.pleinEcran = new NavinumAPI.PleinEcran(d);
+    const { vue, fabrique } = vueSimulee();
+    const bandeau = new NavinumAPI.Bandeau(api, { vue: fabrique });
+    bandeau.afficher({ document: null });
+    assert.deepEqual([vue.dernier().pleinEcranPossible, vue.dernier().pleinEcranActif], [true, false]);
+    await bandeau.basculerPleinEcran();
+    assert.equal(vue.dernier().pleinEcranActif, true);
+    await d.exitFullscreen(); // sortie par Échap ou par le système
+    assert.equal(vue.dernier().pleinEcranActif, false, 'suivi même hors du bouton');
+    bandeau.masquer();
+
+    const sans = new NavinumAPI.Bandeau(api, { vue: vueSimulee().fabrique });
+    api.pleinEcran = new NavinumAPI.PleinEcran(docPleinEcran({ possible: false }));
+    sans.afficher({ document: null });
+    assert.equal(sans.etat().pleinEcranPossible, false, 'masqué si l’appareil ne le permet pas');
+    sans.masquer();
+});
+
 test('bandeau : les parties sont suivies automatiquement (score, arrivées, points des autres, fin)', async () => {
     const { etat, routes, topic } = serveurPartie('Bandeau');
     const api = connecter(makeApi(routes), 'Léa');

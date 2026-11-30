@@ -846,6 +846,12 @@ api.bandeau.masquer();                                  // plein écran, fin de 
   recharge l'interactif, qui repart de zéro. Pour un autre comportement : `api.bandeau.afficher({ apresPasMoi: () =>
   retourAccueil() })` ; aussi appelable par code : `await api.bandeau.pasMoi()`. Hors borne, l'interactif renvoie
   ensuite vers la connexion du portail avec `changer=1` : le portail oublie aussi son joueur (il a sa propre session).
+- **Téléphone et plein écran** (depuis 0.36.0) :
+  - **en paysage**, le bandeau devient une colonne sur le bord droit, rétractable, et la page lui réserve la place
+    (`padding-right` sur `body`) ;
+  - **en portrait**, il tient sur une ligne ;
+  - un **bouton plein écran** apparaît si l'appareil le permet (pas sur iPhone), avec `pleinEcran: false` pour le
+    masquer. Le même service est disponible pour un jeu : `api.pleinEcran.possible()`, `basculer()`, `onChange()`.
 - **Retour au portail** (depuis 0.34.0) : icône maison dans le bandeau, confirmée par un **appui maintenu 1,5 s**
   (un anneau se remplit ; relâcher annule ; au clavier, maintenir Entrée ou Espace ; un appui bref rappelle la marche à
   suivre). Elle ramène à la page de l'exposition du lancement, sinon à l'accueil du portail. Pour enregistrer quelque

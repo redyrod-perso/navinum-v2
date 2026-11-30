@@ -39,6 +39,8 @@ export const DUREE_MAINTIEN_PORTAIL = 1500;
  * @property {boolean} deconnexion - « Ce n'est pas moi » en cours
  * @property {boolean} portail - Bouton « retour au portail » affiché
  * @property {boolean} depart - Retour au portail en cours
+ * @property {boolean} pleinEcranPossible - Bouton plein écran affiché (l'appareil le permet)
+ * @property {boolean} pleinEcranActif - La page est en plein écran
  */
 
 const DUREE_NOTIFICATION = 3500;
@@ -82,7 +84,7 @@ export class Bandeau {
         this.parties = new Map();
         this.file = [];
         this.minuteur = null;
-        this.courant = { portail: true, depart: false, pseudo: null, score: null, medailles: 0, totalXp: null, xp: [], replie: false, notification: null, animer: [], gains: { score: 0, xp: 0 }, celebration: null, deconnexion: false };
+        this.courant = { portail: true, depart: false, pleinEcranPossible: false, pleinEcranActif: false, pseudo: null, score: null, medailles: 0, totalXp: null, xp: [], replie: false, notification: null, animer: [], gains: { score: 0, xp: 0 }, celebration: null, deconnexion: false };
         this.celebrations = [];
         this.minuteurCelebration = null;
         this.apresPasMoi = null;
@@ -110,6 +112,7 @@ export class Bandeau {
      * @param {function(): void} [options.apresPasMoi] - Après « Ce n'est pas moi » (joueur déconnecté) : par défaut
      *        l'interactif est rechargé, ce qui le fait repartir de zéro (pseudo à saisir en borne, connexion sinon)
      * @param {boolean} [options.portail=true] - Bouton « retour au portail » (maintenir 1,5 s pour confirmer)
+     * @param {boolean} [options.pleinEcran=true] - Bouton plein écran (masqué si l'appareil ne le permet pas)
      * @param {function(): (void|Promise<void>)} [options.avantPortail] - Appelé avant le retour au portail (enregistrer
      *        la mémoire du joueur…) ; attendu 2 s au plus
      * @returns {Bandeau}
@@ -119,6 +122,9 @@ export class Bandeau {
         this.apresPasMoi = typeof options.apresPasMoi === 'function' ? options.apresPasMoi : null;
         this.avantPortail = typeof options.avantPortail === 'function' ? options.avantPortail : null;
         this.courant.portail = options.portail !== false;
+        const pleinEcran = this.api.pleinEcran;
+        this.courant.pleinEcranPossible = options.pleinEcran !== false && Boolean(pleinEcran && pleinEcran.possible());
+        this.courant.pleinEcranActif = Boolean(pleinEcran && pleinEcran.actif());
         const doc = options.document || globalThis.document;
         // Thème (styles `nv-bandeau`) : chargé s'il ne l'est pas encore, sans l'activer ni changer de variante
         if (this.api.theme && doc && doc.querySelector && !doc.querySelector('link[data-navinum-theme], link[href$="theme/navinum.css"]')) {
@@ -131,6 +137,7 @@ export class Bandeau {
             basculer: () => this.basculer(),
             pasMoi: () => this.pasMoi(),
             portail: () => this.retourPortail(),
+            pleinEcran: () => this.basculerPleinEcran(),
             indicePortail: () => this.notifier({ texte: 'Maintenez pour revenir au portail', icone: '⌂', duree: 2500 }),
             dureeMaintien: DUREE_MAINTIEN_PORTAIL,
         });
@@ -138,6 +145,7 @@ export class Bandeau {
         this.majJoueur(this.api.auth.joueur());
         this.arrets.push(this.api.auth.onChange(joueur => this.majJoueur(joueur)));
         this.arrets.push(this.api.gamification.onGains(gains => this.recevoirGains(gains)));
+        if (pleinEcran) this.arrets.push(pleinEcran.onChange(actif => this.changer({ pleinEcranActif: actif })));
         this.parties.forEach((_, partie) => this.brancherPartie(partie));
         this.rendre();
         return this;
@@ -217,7 +225,17 @@ export class Bandeau {
         this.naviguer(this.urlPortail());
     }
 
-    /** Replie le bandeau en languette (à gauche). */
+    /**
+     * Met la page en plein écran, ou en sort (bouton du bandeau, #197).
+     * @returns {Promise<void>}
+     */
+    async basculerPleinEcran() {
+        if (!this.api.pleinEcran || !this.courant.pleinEcranPossible) return;
+        const actif = await this.api.pleinEcran.basculer();
+        this.changer({ pleinEcranActif: actif });
+    }
+
+    /** Replie le bandeau en languette (à gauche, ou à droite en paysage sur téléphone). */
     replier() { this.changer({ replie: true }); }
 
     /** Déplie le bandeau. */

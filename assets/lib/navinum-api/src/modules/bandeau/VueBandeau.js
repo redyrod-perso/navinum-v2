@@ -21,8 +21,9 @@ export class VueBandeau {
      * @param {function(): void} [options.portail] - Appelé quand le bouton « retour au portail » a été maintenu
      * @param {function(): void} [options.indicePortail] - Appelé sur un appui trop bref (« Maintenez… »)
      * @param {number} [options.dureeMaintien=1500] - Durée d'appui pour confirmer le retour au portail, en ms
+     * @param {function(): void} [options.pleinEcran] - Appelé par le bouton plein écran
      */
-    constructor({ document: doc, basculer, pasMoi, portail, indicePortail, dureeMaintien = 1500 }) {
+    constructor({ document: doc, basculer, pasMoi, portail, indicePortail, dureeMaintien = 1500, pleinEcran }) {
         this.doc = doc && doc.body ? doc : null;
         if (!this.doc) return;
         const creer = (balise, classe, parent) => {
@@ -64,7 +65,17 @@ export class VueBandeau {
         this.portail.addEventListener('click', (e) => e.preventDefault()); // un clic seul ne fait rien
         this.portail.addEventListener('contextmenu', (e) => e.preventDefault()); // appui long tactile : pas de menu
 
+        // Plein écran (#197) : bascule, masqué si l'appareil ne le permet pas (iPhone)
+        this.pleinEcran = creer('button', 'nv-bandeau__plein-ecran', contenu);
+        this.pleinEcran.type = 'button';
+        this.pleinEcran.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="nv-bandeau__entrer" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path>'
+            + '<path class="nv-bandeau__sortir" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"></path></svg>';
+        this.pleinEcran.addEventListener('click', () => { if (pleinEcran) pleinEcran(); });
+
         this.pseudo = creer('span', 'nv-bandeau__joueur', contenu);
+        // Initiale du joueur : seule visible quand le bandeau est en colonne (téléphone en paysage)
+        this.initiale = creer('span', 'nv-bandeau__initiale', contenu);
+        this.initiale.setAttribute('aria-hidden', 'true');
         // « Ce n'est pas moi » : joueur suivant sur un appareil partagé (borne, tablette de classe)
         this.pasMoi = creer('button', 'nv-bandeau__pas-moi', contenu);
         this.pasMoi.type = 'button';
@@ -137,8 +148,15 @@ export class VueBandeau {
         this.libelleLanguette.textContent = etat.replie ? 'Déplier le bandeau Navinum' : 'Replier le bandeau Navinum';
 
         this.portail.hidden = etat.portail === false;
+        this.pleinEcran.hidden = !etat.pleinEcranPossible;
+        this.pleinEcran.setAttribute('aria-pressed', String(Boolean(etat.pleinEcranActif)));
+        this.pleinEcran.setAttribute('aria-label', etat.pleinEcranActif ? 'Quitter le plein écran' : 'Plein écran');
+        this.pleinEcran.title = etat.pleinEcranActif ? 'Quitter le plein écran' : 'Plein écran';
+        this.pleinEcran.classList.toggle('nv-bandeau__plein-ecran--actif', Boolean(etat.pleinEcranActif));
         this.portail.disabled = Boolean(etat.depart);
         this.pseudo.textContent = etat.pseudo || 'Visiteur';
+        this.initiale.textContent = (etat.pseudo || 'V').charAt(0).toUpperCase();
+        this.initiale.title = etat.pseudo || 'Visiteur';
         this.pasMoi.hidden = !etat.pseudo;
         this.pasMoi.disabled = Boolean(etat.deconnexion);
         this.blocScore.hidden = etat.score === null;

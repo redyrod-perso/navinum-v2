@@ -7,6 +7,22 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.36.0] - 2026-11-30
+
+### Added
+- `api.pleinEcran` (#197) : `possible()`, `actif()`, `basculer()`, `onChange()`. Mettre la page en plein écran, ou en
+  sortir. Masqué là où l'appareil ne le permet pas (iPhone). Aussi `NavinumAPI.PleinEcran`.
+- Bandeau : **bouton plein écran**, suivi même quand on sort par Échap ou par le système ; option `pleinEcran: false`.
+
+### Changed
+- Bandeau sur téléphone (#197), dans le thème :
+  - **en paysage**, une colonne sur le bord droit (initiale du joueur, retour au portail, plein écran, score, XP,
+    médailles), rétractable vers la droite, et la page lui réserve la place à droite ;
+  - **en portrait**, une seule ligne compacte (initiale à la place du pseudo, libellés masqués) ;
+  - notifications et célébrations repositionnées, encoches respectées (`safe-area`).
+
+---
+
 ## [0.35.0] - 2026-11-30
 
 ### Added

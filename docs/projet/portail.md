@@ -32,3 +32,5 @@
   absolues), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer : XP, `xpParTypologie` (#150, bandeau), `niveau` d'après `App\Portail\Niveaux`, médailles, état par
   étape `termine`/`en_cours`, partie à `reprendre` de moins de 7 jours). Service `App\Portail\Portail`.
+- **Plein écran** (#197) : bouton dans l'en-tête (`portail--plein-ecran`, `api.pleinEcran` de la librairie), affiché seulement
+  si l'appareil le permet (pas sur iPhone) ; le même bouton existe dans le bandeau des jeux.
