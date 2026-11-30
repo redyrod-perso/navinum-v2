@@ -208,6 +208,11 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
 - **Gardiens toujours visibles** (1.2.1) : contour clair et halo sombre (un carré doré se perdait sur une image
   dorée), dessinés entiers dans le plateau ; deux gardiens qui se rejoignent dans le même sens se séparent ; le
   plateau se place sous le bandeau Navinum au lancement d'un niveau (le bord haut, où ils patrouillent, y était caché).
+- **Téléphone** (1.3.2, #198, règles du kit) :
+  - **en paysage**, le plateau occupe toute la hauteur à gauche ; une colonne étroite à droite garde l'essentiel (%, vies,
+    niveau, pause, son) et les **flèches tactiles toujours visibles en bas**, sans défilement ;
+  - cartel, quiz et pause passent sur tout l'écran, en deux colonnes ;
+  - **en portrait**, les blocs secondaires (record, aide clavier) sont masqués.
 - **Curseur toujours sur un bord** (1.2.2) : après une capture qui entoure sa case de zones dévoilées, il rejoint le
   bord le plus proche (`recalerCurseur`) ; il ne traverse jamais l'image déjà conquise (avant, il pouvait y errer et ne
   plus suivre les tracés).
