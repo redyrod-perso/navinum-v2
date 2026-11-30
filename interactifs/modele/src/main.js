@@ -23,7 +23,7 @@ const { erreurs } = NavinumAPI;
 api.onError((info) => console.warn(`[Énigmes] ${info.code} :`, info.message));
 
 const app = document.getElementById('app');
-const etatLocal = { config: null, partie: null, pseudo: '', groupes: [], erreur: null, occupe: false, enigme: 0, retour: null, finEnvoyee: false };
+const etatLocal = { nom: 'Énigmes', config: null, partie: null, pseudo: '', groupes: [], erreur: null, occupe: false, enigme: 0, retour: null, finEnvoyee: false };
 
 // --- Petit outil de rendu : du DOM, jamais de HTML construit à partir de textes (joueurs, configuration) ----------
 function el(balise, attributs = {}, ...enfants) {
@@ -40,7 +40,7 @@ function el(balise, attributs = {}, ...enfants) {
 }
 
 function afficher(...contenu) {
-    app.replaceChildren(el('h1', {}, 'Énigmes'), ...contenu);
+    app.replaceChildren(el('h1', {}, etatLocal.nom), ...contenu);
 }
 
 function alerte() {
@@ -171,8 +171,11 @@ function rendre() {
 async function demarrer() {
     try {
         api.horloge.synchroniser(); // heure du serveur, pour un chrono commun
-        const { config, manifest } = await api.configuration.charger();
+        const { config, manifest, interactif } = await api.configuration.charger();
         etatLocal.config = config;
+        // Nom du jeu : celui saisi dans l'admin (lancé ou autonome), à défaut celui du manifeste ; jamais en dur
+        etatLocal.nom = interactif.libelle || etatLocal.nom;
+        document.title = `${etatLocal.nom} — Navinum`;
         etatLocal.partie = api.multijoueur.partie({ interactif: manifest?.id });
         etatLocal.partie.onChange((etat, avant) => {
             if (avant.etape !== etat.etape) { etatLocal.enigme = 0; etatLocal.retour = null; }

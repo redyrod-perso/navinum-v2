@@ -34,7 +34,9 @@ configuration de l'interactif réglée dans l'admin ⊕ configuration du parcour
 <li><strong>Mode autonome</strong> (sans <code>?nv=</code>) : configuration de l'interactif lue dans Navinum
 (<code>GET /api/interactifs/{id}/configuration</code>, <code>id</code> du manifeste) ; si Navinum ne répond pas, valeurs par défaut du
 manifeste.</li>
-</ul></div>
+</ul>
+<p>Rend aussi l'<strong>interactif</strong> <code>{ id, libelle }</code> : son libellé est celui saisi dans l'admin (lancement ou mode
+autonome), à défaut celui du manifeste. Un jeu affiche ce nom, jamais un nom en dur.</p></div>
         
     
 </header>
@@ -172,8 +174,9 @@ manifeste.</li>
 
     <h5>Example</h5>
     
-    <pre class="prettyprint"><code>const { config, ctx, source } = await api.configuration.charger();
-// source : 'lancement' | 'navinum' | 'manifeste'</code></pre>
+    <pre class="prettyprint"><code>const { config, ctx, source, interactif } = await api.configuration.charger();
+// source : 'lancement' | 'navinum' | 'manifeste'
+document.title = interactif.libelle;</code></pre>
 
 
 
@@ -271,7 +274,7 @@ manifeste.</li>
     
 
     
-    <h4 class="name" id="charger"><span class="type-signature">(async) </span>charger<span class="signature">(options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;{config: Object, ctx: (Object|null), manifest: (Object|null), defaults: Object, source: ('lancement'|'navinum'|'manifeste')}>}</span></h4>
+    <h4 class="name" id="charger"><span class="type-signature">(async) </span>charger<span class="signature">(options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;{config: Object, ctx: (Object|null), manifest: (Object|null), defaults: Object, source: ('lancement'|'navinum'|'manifeste'), interactif: {id: (string|null), libelle: string}}>}</span></h4>
     
 
     
@@ -535,8 +538,8 @@ sans lancement, ni Navinum ni le manifeste ne répondent</p>
 
         
 <div class="param-desc">
-    <p><code>defaults</code> : valeurs par défaut du manifeste
-(base de fusion de <code>ctx.onConfigChange()</code>)</p>
+    <p><code>defaults</code> : valeurs par défaut du manifeste (base de fusion de <code>ctx.onConfigChange()</code>) ;
+<code>interactif</code> : libellé de l'admin, à défaut celui du manifeste (#182)</p>
 </div>
 
 
@@ -547,7 +550,7 @@ sans lancement, ni Navinum ni le manifeste ne répondent</p>
     </dt>
     <dd>
         
-<span class="param-type">Promise.&lt;{config: Object, ctx: (Object|null), manifest: (Object|null), defaults: Object, source: ('lancement'|'navinum'|'manifeste')}></span>
+<span class="param-type">Promise.&lt;{config: Object, ctx: (Object|null), manifest: (Object|null), defaults: Object, source: ('lancement'|'navinum'|'manifeste'), interactif: {id: (string|null), libelle: string}}></span>
 
 
     </dd>

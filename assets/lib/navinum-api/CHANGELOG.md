@@ -7,6 +7,14 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.35.0] - 2026-11-30
+
+### Added
+- `api.configuration.charger()` rend aussi `interactif: { id, libelle }` (#182) : le libellé saisi dans l'admin, en
+  lancement **comme en mode autonome** (avant, seul le lancement le donnait), à défaut celui du manifeste.
+
+---
+
 ## [0.34.0] - 2026-11-30
 
 ### Added

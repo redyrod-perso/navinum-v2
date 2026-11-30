@@ -422,7 +422,8 @@ await api.rfid.associate('TAG789', {
 
 ```javascript
 // Une seule source, quel que soit le mode : lancé par Navinum (?nv=) ou autonome (sans lien de lancement)
-const { config, ctx, defaults, source } = await api.configuration.charger();   // manifeste : navinum.json à côté de la page
+const { config, ctx, defaults, source, interactif } = await api.configuration.charger();   // manifeste : navinum.json à côté de la page
+document.title = interactif.libelle; // nom saisi dans l'admin (lancé ou autonome), à défaut celui du manifeste
 // source : 'lancement' (manifeste ⊕ interactif ⊕ parcours), 'navinum' (manifeste ⊕ interactif, réglée dans l'admin)
 //          ou 'manifeste' (Navinum injoignable)
 ```

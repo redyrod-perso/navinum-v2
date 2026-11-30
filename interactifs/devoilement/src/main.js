@@ -533,11 +533,11 @@ function abandonner() {
 // --- Démarrage ---------------------------------------------------------------------------------------------------
 async function demarrer() {
     try {
-        const { config, ctx, manifest, defaults } = await api.configuration.charger();
+        const { config, ctx, manifest, defaults, interactif } = await api.configuration.charger();
         jeu.defauts = defaults ?? {};
         appliquerConfiguration(config);
         // Nom affiché : libellé de l'interactif dans l'admin (lancement), sinon celui du manifeste
-        jeu.nom = ctx?.interactif?.libelle || manifest?.libelle || '';
+        jeu.nom = interactif.libelle; // nom saisi dans l'admin (lancé ou autonome), à défaut celui du manifeste
         document.title = jeu.nom ? `${jeu.nom} — Navinum` : document.title;
         ctx?.onConfigChange?.((nouvelle) => appliquerConfiguration({ ...jeu.defauts, ...nouvelle })); // pris en compte au prochain niveau
         if (config.bandeau !== false) api.bandeau.afficher();
