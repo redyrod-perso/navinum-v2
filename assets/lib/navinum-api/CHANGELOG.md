@@ -7,6 +7,19 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.34.0] - 2026-11-30
+
+### Added
+- Bandeau : bouton **« retour au portail »** (icône maison, #189), confirmé par un **appui maintenu 1,5 s** (un anneau se
+  remplit ; relâcher annule ; au clavier, maintenir Entrée ou Espace) au lieu d'une boîte « oui / non ». Un appui bref
+  rappelle « Maintenez pour revenir au portail ». Destination : la page de l'exposition du lancement, sinon l'accueil
+  du portail (`api.bandeau.urlPortail()`).
+- `api.bandeau.afficher({ avantPortail, portail })` : `avantPortail()` est appelé (attendu 2 s au plus, jamais
+  bloquant) avant le départ, pour enregistrer la mémoire du joueur ; `portail: false` masque le bouton.
+- `api.bandeau.retourPortail()` : le même départ, appelable par code.
+
+---
+
 ## [0.33.0] - 2026-11-30
 
 ### Added

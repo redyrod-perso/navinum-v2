@@ -20,6 +20,9 @@ import { VueBandeau } from './VueBandeau.js';
 /** Durée d'une célébration de médaille, en ms. */
 export const DUREE_CELEBRATION = 3600;
 
+/** Durée d'appui pour revenir au portail (confirmation par appui maintenu), en ms. */
+export const DUREE_MAINTIEN_PORTAIL = 1500;
+
 /**
  * État affiché par le bandeau.
  * @typedef {Object} EtatBandeau
@@ -34,6 +37,8 @@ export const DUREE_CELEBRATION = 3600;
  * @property {{score: number, xp: number}} gains - Ce qui vient d'être gagné à ce rendu (« +N » qui s'envole), 0 sinon
  * @property {MedailleCelebree|null} celebration - Nouvelle médaille célébrée en ce moment
  * @property {boolean} deconnexion - « Ce n'est pas moi » en cours
+ * @property {boolean} portail - Bouton « retour au portail » affiché
+ * @property {boolean} depart - Retour au portail en cours
  */
 
 const DUREE_NOTIFICATION = 3500;
@@ -59,6 +64,7 @@ const FILE_MAX = 5;
  * api.bandeau.afficher();                       // une fois la configuration chargée (sauf `bandeau: false`)
  * api.bandeau.notifier({ texte: 'Bonus débloqué', type: 'recompense', icone: '★' });
  * api.bandeau.score(1250);                      // jeu solo : score de la partie, animé s'il augmente
+ * api.bandeau.afficher({ avantPortail: () => api.memoire.ecrire(etat) }); // avant le retour au portail
  * api.bandeau.masquer();                        // interactif plein écran, borne…
  */
 export class Bandeau {
@@ -76,10 +82,12 @@ export class Bandeau {
         this.parties = new Map();
         this.file = [];
         this.minuteur = null;
-        this.courant = { pseudo: null, score: null, medailles: 0, totalXp: null, xp: [], replie: false, notification: null, animer: [], gains: { score: 0, xp: 0 }, celebration: null, deconnexion: false };
+        this.courant = { portail: true, depart: false, pseudo: null, score: null, medailles: 0, totalXp: null, xp: [], replie: false, notification: null, animer: [], gains: { score: 0, xp: 0 }, celebration: null, deconnexion: false };
         this.celebrations = [];
         this.minuteurCelebration = null;
         this.apresPasMoi = null;
+        this.avantPortail = null;
+        this.naviguer = options.naviguer || (url => { if (globalThis.location) globalThis.location.assign(url); });
     }
 
     /** Le bandeau est-il affiché ? @returns {boolean} */
@@ -101,11 +109,16 @@ export class Bandeau {
      * @param {boolean} [options.replie=false] - Commencer replié
      * @param {function(): void} [options.apresPasMoi] - Après « Ce n'est pas moi » (joueur déconnecté) : par défaut
      *        l'interactif est rechargé, ce qui le fait repartir de zéro (pseudo à saisir en borne, connexion sinon)
+     * @param {boolean} [options.portail=true] - Bouton « retour au portail » (maintenir 1,5 s pour confirmer)
+     * @param {function(): (void|Promise<void>)} [options.avantPortail] - Appelé avant le retour au portail (enregistrer
+     *        la mémoire du joueur…) ; attendu 2 s au plus
      * @returns {Bandeau}
      */
     afficher(options = {}) {
         if (this.vue) return this;
         this.apresPasMoi = typeof options.apresPasMoi === 'function' ? options.apresPasMoi : null;
+        this.avantPortail = typeof options.avantPortail === 'function' ? options.avantPortail : null;
+        this.courant.portail = options.portail !== false;
         const doc = options.document || globalThis.document;
         // Thème (styles `nv-bandeau`) : chargé s'il ne l'est pas encore, sans l'activer ni changer de variante
         if (this.api.theme && doc && doc.querySelector && !doc.querySelector('link[data-navinum-theme], link[href$="theme/navinum.css"]')) {
@@ -113,7 +126,14 @@ export class Bandeau {
             this.api.theme.appliquer({ activer: false, document: doc, variante: sable ? 'sable' : 'nuit' });
         }
         this.courant.replie = Boolean(options.replie);
-        this.vue = this.fabriqueVue({ document: doc, basculer: () => this.basculer(), pasMoi: () => this.pasMoi() });
+        this.vue = this.fabriqueVue({
+            document: doc,
+            basculer: () => this.basculer(),
+            pasMoi: () => this.pasMoi(),
+            portail: () => this.retourPortail(),
+            indicePortail: () => this.notifier({ texte: 'Maintenez pour revenir au portail', icone: '⌂', duree: 2500 }),
+            dureeMaintien: DUREE_MAINTIEN_PORTAIL,
+        });
 
         this.majJoueur(this.api.auth.joueur());
         this.arrets.push(this.api.auth.onChange(joueur => this.majJoueur(joueur)));
@@ -165,6 +185,36 @@ export class Bandeau {
         } else if (globalThis.location && typeof globalThis.location.reload === 'function') {
             globalThis.location.reload();
         }
+    }
+
+    /**
+     * Adresse du portail où revenir : la page de l'exposition du lancement (`?nv=`), sinon l'accueil du portail.
+     * @returns {string}
+     */
+    urlPortail() {
+        const base = String(this.api.config.baseURL || '').replace(/\/+$/, '');
+        const exposition = this.api.contexte && this.api.contexte.exposition;
+        return exposition && /^[0-9a-f-]{36}$/i.test(String(exposition.id))
+            ? `${base}/expositions/${exposition.id}`
+            : `${base}/`;
+    }
+
+    /**
+     * Retour au portail, une fois confirmé (bouton maintenu {@link DUREE_MAINTIEN_PORTAIL} ms) : prévient le jeu
+     * (`avantPortail`, attendu 2 s au plus, jamais bloquant), puis ouvre {@link Bandeau#urlPortail}.
+     * @returns {Promise<void>}
+     */
+    async retourPortail() {
+        if (this.courant.depart) return;
+        this.changer({ depart: true });
+        if (this.avantPortail) {
+            try {
+                await Promise.race([Promise.resolve().then(() => this.avantPortail()), new Promise(r => setTimeout(r, 2000))]);
+            } catch (error) {
+                this.api.config.log('Bandeau : avantPortail en erreur', error);
+            }
+        }
+        this.naviguer(this.urlPortail());
     }
 
     /** Replie le bandeau en languette (à gauche). */
