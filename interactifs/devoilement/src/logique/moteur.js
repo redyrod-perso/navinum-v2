@@ -210,6 +210,8 @@ function fermer(etat, evenements) {
     const resultat = fermerTrace(grille, etat.trace, actifs);
     const points = pointsCapture(resultat.taille, grille.interieur) + resultat.elimines.length * POINTS_ELIMINATION;
     etat.score += points;
+    // Rôdeurs en fuite : ils rejoignent la plus grande zone
+    for (const fuite of resultat.fuites) Object.assign(actifs[fuite.rang], fuite.vers);
     etat.rodeurs = actifs.filter((_, rang) => !resultat.elimines.includes(rang));
     etat.trace = [];
     etat.depart = null;
@@ -223,6 +225,7 @@ function fermer(etat, evenements) {
         zone: Math.max(0, resultat.taille - longueurTrace),
         points,
         elimines: resultat.elimines.map((rang) => ({ x: actifs[rang].x, y: actifs[rang].y })),
+        fuites: resultat.fuites.map(({ depuis, vers }) => ({ depuis, vers })),
         pourcentage: pourcentage(grille),
     });
 
