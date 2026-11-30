@@ -743,7 +743,20 @@ api.bandeau.masquer();                                  // plein écran, fin de 
 <ul>
 <li>Sources : <code>api.auth</code> (joueur), <code>api.portail.progression()</code> (XP total et par typologie, médailles), <code>api.gamification</code>
 (gains), et toute partie créée par <code>api.multijoueur.partie()</code> (suivie automatiquement, <code>api.bandeau.suivrePartie()</code>).</li>
-<li><strong>« Ce n'est pas moi »</strong> (depuis 0.30.0) : bouton affiché quand un joueur est connecté. Sur un appareil partagé
+<li><strong>Actions du jeu</strong> (depuis 0.37.0) : le jeu place ses propres boutons (son, pause…) dans le bandeau, commun à tous
+les jeux, au lieu de les garder dans son écran :<pre class="prettyprint source lang-javascript"><code>api.bandeau.actions([
+    { id: 'pause', icone: '⏸', libelle: 'Pause', actif: false, onClick: () => basculerPause() },
+    { id: 'son', icone: '🔇', libelle: 'Activer le son', actif: false, onClick: () => basculerSon() },
+]);
+api.bandeau.majAction('son', { actif: true, icone: '🔊', libelle: 'Couper le son' }); // après une bascule
+api.bandeau.actions([]);                                                               // hors partie
+</code></pre>
+Ce sont des boutons-icônes de 44 px avec <code>aria-label</code>, et <code>aria-pressed</code> pour une bascule. Ils sont en ligne en
+portrait et en colonne en paysage. Le jeu garde la main sur leur effet ; sans bandeau (<code>bandeau: false</code>), il affiche
+ses propres boutons.</li>
+<li><strong>Menu du joueur</strong> (depuis 0.37.0) : l'icône (initiale) ou le pseudo ouvre un menu avec « Ce n'est pas moi ». Il se
+ferme par Échap ou par un toucher ailleurs.</li>
+<li><strong>« Ce n'est pas moi »</strong> (depuis 0.30.0, dans le menu du joueur depuis 0.37.0) : Sur un appareil partagé
 (borne, tablette de classe), il quitte la partie en cours, déconnecte le joueur (<code>api.auth.deconnecter()</code>), puis
 recharge l'interactif, qui repart de zéro. Pour un autre comportement : <code>api.bandeau.afficher({ apresPasMoi: () =&gt; retourAccueil() })</code> ; aussi appelable par code : <code>await api.bandeau.pasMoi()</code>. Hors borne, l'interactif renvoie
 ensuite vers la connexion du portail avec <code>changer=1</code> : le portail oublie aussi son joueur (il a sa propre session).</li>

@@ -841,7 +841,22 @@ api.bandeau.masquer();                                  // plein écran, fin de 
 
 - Sources : `api.auth` (joueur), `api.portail.progression()` (XP total et par typologie, médailles), `api.gamification`
   (gains), et toute partie créée par `api.multijoueur.partie()` (suivie automatiquement, `api.bandeau.suivrePartie()`).
-- **« Ce n'est pas moi »** (depuis 0.30.0) : bouton affiché quand un joueur est connecté. Sur un appareil partagé
+- **Actions du jeu** (depuis 0.37.0) : le jeu place ses propres boutons (son, pause…) dans le bandeau, commun à tous
+  les jeux, au lieu de les garder dans son écran :
+  ```javascript
+  api.bandeau.actions([
+      { id: 'pause', icone: '⏸', libelle: 'Pause', actif: false, onClick: () => basculerPause() },
+      { id: 'son', icone: '🔇', libelle: 'Activer le son', actif: false, onClick: () => basculerSon() },
+  ]);
+  api.bandeau.majAction('son', { actif: true, icone: '🔊', libelle: 'Couper le son' }); // après une bascule
+  api.bandeau.actions([]);                                                               // hors partie
+  ```
+  Ce sont des boutons-icônes de 44 px avec `aria-label`, et `aria-pressed` pour une bascule. Ils sont en ligne en
+  portrait et en colonne en paysage. Le jeu garde la main sur leur effet ; sans bandeau (`bandeau: false`), il affiche
+  ses propres boutons.
+- **Menu du joueur** (depuis 0.37.0) : l'icône (initiale) ou le pseudo ouvre un menu avec « Ce n'est pas moi ». Il se
+  ferme par Échap ou par un toucher ailleurs.
+- **« Ce n'est pas moi »** (depuis 0.30.0, dans le menu du joueur depuis 0.37.0) : Sur un appareil partagé
   (borne, tablette de classe), il quitte la partie en cours, déconnecte le joueur (`api.auth.deconnecter()`), puis
   recharge l'interactif, qui repart de zéro. Pour un autre comportement : `api.bandeau.afficher({ apresPasMoi: () =>
   retourAccueil() })` ; aussi appelable par code : `await api.bandeau.pasMoi()`. Hors borne, l'interactif renvoie

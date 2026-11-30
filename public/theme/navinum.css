@@ -315,7 +315,41 @@ body.nv-avec-bandeau { padding-top: var(--nv-bandeau-hauteur); }
 .nv-bandeau__plein-ecran svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .nv-bandeau__plein-ecran .nv-bandeau__sortir, .nv-bandeau__plein-ecran--actif .nv-bandeau__entrer { display: none; }
 .nv-bandeau__plein-ecran--actif .nv-bandeau__sortir { display: inline; }
-.nv-bandeau__initiale { display: none; }
+/* Actions du jeu (#212) : son, pause… placées par l'interactif */
+.nv-bandeau__actions { display: inline-flex; gap: var(--nv-esp-1); flex: none; }
+.nv-bandeau__actions[hidden] { display: none; }
+.nv-bandeau__action {
+    width: 44px; height: 44px; padding: 0; display: grid; place-items: center; flex: none;
+    border: 0; border-radius: 50%; background: transparent; color: var(--nv-texte);
+    font: inherit; font-size: 1.15rem; cursor: pointer;
+}
+.nv-bandeau__action:hover { background: var(--nv-surface); }
+.nv-bandeau__action:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--nv-turquoise-clair); }
+.nv-bandeau__action[aria-pressed="true"] { background: var(--nv-surface-haute); }
+.nv-bandeau__action:disabled { opacity: .5; cursor: default; }
+/* Joueur (#212) : l'icône et le pseudo ouvrent un menu (« Ce n'est pas moi ») */
+.nv-bandeau__zone-joueur { display: inline-flex; min-width: 0; }
+.nv-bandeau__joueur-bouton {
+    display: inline-flex; align-items: center; gap: var(--nv-esp-2); min-width: 0; min-height: 44px;
+    padding: 0 var(--nv-esp-2) 0 0; border: 0; border-radius: var(--nv-rayon-rond); background: transparent;
+    color: var(--nv-texte); font: inherit; cursor: pointer;
+}
+.nv-bandeau__joueur-bouton:hover { background: var(--nv-surface); }
+.nv-bandeau__joueur-bouton:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--nv-turquoise-clair); }
+.nv-bandeau__joueur-bouton:disabled { cursor: default; background: transparent; }
+.nv-bandeau__joueur-bouton .nv-bandeau__initiale {
+    display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; flex: none;
+    background: var(--nv-progression); color: var(--nv-sur-accent); font-weight: var(--nv-graisse-forte);
+}
+.nv-bandeau__menu {
+    position: fixed; z-index: 1003; top: calc(var(--nv-bandeau-hauteur) - var(--nv-esp-1)); left: var(--nv-esp-3);
+    display: flex; flex-direction: column; gap: var(--nv-esp-2); min-width: 14rem; max-width: calc(100vw - 2 * var(--nv-esp-3));
+    padding: var(--nv-esp-3); border-radius: var(--nv-rayon); background: var(--nv-surface-haute);
+    border: 1px solid var(--nv-bordure); box-shadow: var(--nv-ombre); white-space: normal;
+}
+.nv-bandeau__menu[hidden] { display: none; }
+.nv-bandeau__menu-nom { margin: 0; color: var(--nv-texte-doux); font-size: var(--nv-taille-petite); overflow-wrap: anywhere; }
+.nv-bandeau__menu .nv-bandeau__pas-moi { min-height: 44px; font-size: var(--nv-taille); }
 .nv-bandeau__stat { display: inline-flex; align-items: baseline; gap: var(--nv-esp-1); }
 .nv-bandeau__stat strong { display: inline-block; font-family: var(--nv-police-chiffres); font-size: var(--nv-taille); }
 .nv-bandeau__libelle { color: var(--nv-texte-doux); }
@@ -352,11 +386,8 @@ body.nv-avec-bandeau { padding-top: var(--nv-bandeau-hauteur); }
 @media (max-width: 480px) {
     .nv-bandeau__contenu { gap: var(--nv-esp-2); padding: 0 var(--nv-esp-2); }
     .nv-bandeau__libelle, .nv-bandeau__typologies, .nv-bandeau__joueur { display: none; }
-    .nv-bandeau__initiale {
-        display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; flex: none;
-        background: var(--nv-progression); color: var(--nv-sur-accent); font-weight: var(--nv-graisse-forte);
-    }
-    .nv-bandeau__pas-moi { padding: 2px var(--nv-esp-1); font-size: 0.75rem; }
+    .nv-bandeau__joueur-bouton { padding: 0; }
+    .nv-bandeau__action { width: 40px; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
     :root { --nv-bandeau-colonne: 64px; }
@@ -379,15 +410,13 @@ body.nv-avec-bandeau { padding-top: var(--nv-bandeau-hauteur); }
         gap: var(--nv-esp-2); padding: var(--nv-esp-2) 0; overflow-x: hidden; overflow-y: auto; white-space: normal;
     }
     .nv-bandeau__joueur, .nv-bandeau__libelle, .nv-bandeau__typologies { display: none; }
-    .nv-bandeau__initiale {
-        display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; flex: none;
-        background: var(--nv-progression); color: var(--nv-sur-accent); font-weight: var(--nv-graisse-forte);
-    }
+    .nv-bandeau__joueur-bouton { padding: 0; }
+    .nv-bandeau__actions { flex-direction: column; }
+    .nv-bandeau__menu { top: var(--nv-esp-2); left: auto; right: calc(var(--nv-bandeau-colonne) + var(--nv-esp-2) + env(safe-area-inset-right)); }
     .nv-bandeau__portail { margin-left: 0; }
     .nv-bandeau__stat { flex-direction: column; align-items: center; gap: 0; }
     .nv-bandeau__stat strong { font-size: var(--nv-taille-petite); }
     .nv-bandeau .nv-badge--xp { font-size: 0.7rem; padding: 2px 6px; white-space: nowrap; }
-    .nv-bandeau__pas-moi { font-size: 0.7rem; line-height: 1.1; padding: 4px; text-align: center; min-height: 44px; width: 56px; }
     .nv-bandeau__languette {
         align-self: stretch; width: auto; height: var(--nv-bandeau-languette);
         border-left: 0; border-bottom: 1px solid var(--nv-bordure);

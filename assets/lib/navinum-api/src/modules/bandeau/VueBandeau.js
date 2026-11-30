@@ -22,8 +22,10 @@ export class VueBandeau {
      * @param {function(): void} [options.indicePortail] - Appelé sur un appui trop bref (« Maintenez… »)
      * @param {number} [options.dureeMaintien=1500] - Durée d'appui pour confirmer le retour au portail, en ms
      * @param {function(): void} [options.pleinEcran] - Appelé par le bouton plein écran
+     * @param {function(string): void} [options.action] - Appelé par un bouton d'action du jeu (son identifiant)
+     * @param {function(boolean=): void} [options.menu] - Ouvre ou ferme le menu du joueur (sans argument : bascule)
      */
-    constructor({ document: doc, basculer, pasMoi, portail, indicePortail, dureeMaintien = 1500, pleinEcran }) {
+    constructor({ document: doc, basculer, pasMoi, portail, indicePortail, dureeMaintien = 1500, pleinEcran, action, menu }) {
         this.doc = doc && doc.body ? doc : null;
         if (!this.doc) return;
         const creer = (balise, classe, parent) => {
@@ -72,16 +74,38 @@ export class VueBandeau {
             + '<path class="nv-bandeau__sortir" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"></path></svg>';
         this.pleinEcran.addEventListener('click', () => { if (pleinEcran) pleinEcran(); });
 
-        this.pseudo = creer('span', 'nv-bandeau__joueur', contenu);
-        // Initiale du joueur : seule visible quand le bandeau est en colonne (téléphone en paysage)
-        this.initiale = creer('span', 'nv-bandeau__initiale', contenu);
+        // Actions du jeu (#212) : son, pause… placées par l'interactif avec api.bandeau.actions()
+        this.actions = creer('span', 'nv-bandeau__actions', contenu);
+        this.actions.setAttribute('role', 'group');
+        this.actions.setAttribute('aria-label', 'Actions du jeu');
+        this.surAction = action;
+        this.boutonsActions = new Map();
+
+        // Joueur (#212) : son icône (initiale) et son pseudo ouvrent un menu, avec « Ce n'est pas moi »
+        const zoneJoueur = creer('span', 'nv-bandeau__zone-joueur', contenu);
+        this.boutonJoueur = creer('button', 'nv-bandeau__joueur-bouton', zoneJoueur);
+        this.boutonJoueur.type = 'button';
+        this.boutonJoueur.setAttribute('aria-haspopup', 'true');
+        this.boutonJoueur.setAttribute('aria-controls', 'nv-bandeau-menu');
+        this.initiale = creer('span', 'nv-bandeau__initiale', this.boutonJoueur);
         this.initiale.setAttribute('aria-hidden', 'true');
+        this.pseudo = creer('span', 'nv-bandeau__joueur', this.boutonJoueur);
+        this.boutonJoueur.addEventListener('click', () => { if (menu) menu(); });
+        this.menu = creer('div', 'nv-bandeau__menu', zoneJoueur);
+        this.menu.id = 'nv-bandeau-menu';
+        this.menu.hidden = true;
+        this.menuNom = creer('p', 'nv-bandeau__menu-nom', this.menu);
         // « Ce n'est pas moi » : joueur suivant sur un appareil partagé (borne, tablette de classe)
-        this.pasMoi = creer('button', 'nv-bandeau__pas-moi', contenu);
+        this.pasMoi = creer('button', 'nv-bandeau__pas-moi', this.menu);
         this.pasMoi.type = 'button';
         this.pasMoi.textContent = 'Ce n\u2019est pas moi';
         this.pasMoi.title = 'Se déconnecter pour laisser la place au joueur suivant';
         this.pasMoi.addEventListener('click', () => { if (pasMoi) pasMoi(); });
+        // Fermeture du menu : Échap, ou un toucher ailleurs
+        this.fermerMenuDehors = (e) => { if (!this.menu.hidden && !zoneJoueur.contains(e.target) && menu) menu(false); };
+        this.fermerMenuEchap = (e) => { if (e.key === 'Escape' && !this.menu.hidden && menu) { menu(false); this.boutonJoueur.focus(); } };
+        this.doc.addEventListener('pointerdown', this.fermerMenuDehors);
+        this.doc.addEventListener('keydown', this.fermerMenuEchap);
 
         const score = creer('span', 'nv-bandeau__stat', contenu);
         creer('span', 'nv-bandeau__libelle', score).textContent = 'Score ';
@@ -156,9 +180,13 @@ export class VueBandeau {
         this.portail.disabled = Boolean(etat.depart);
         this.pseudo.textContent = etat.pseudo || 'Visiteur';
         this.initiale.textContent = (etat.pseudo || 'V').charAt(0).toUpperCase();
-        this.initiale.title = etat.pseudo || 'Visiteur';
-        this.pasMoi.hidden = !etat.pseudo;
+        this.boutonJoueur.setAttribute('aria-label', `${etat.pseudo || 'Visiteur'} : menu du joueur`);
+        this.boutonJoueur.setAttribute('aria-expanded', String(Boolean(etat.menuOuvert)));
+        this.boutonJoueur.disabled = !etat.pseudo;
+        this.menu.hidden = !(etat.menuOuvert && etat.pseudo);
+        this.menuNom.textContent = etat.pseudo ? `Connecté : ${etat.pseudo}` : '';
         this.pasMoi.disabled = Boolean(etat.deconnexion);
+        this.rendreActions(etat.actions || []);
         this.blocScore.hidden = etat.score === null;
         this.defiler('score', this.score, etat.score, etat.animer.includes('score'), v => (v === null ? '' : String(v)));
         this.defiler('xp', this.xp, etat.totalXp ?? 0, etat.animer.includes('xp'), v => `${v ?? 0} XP`);
@@ -202,6 +230,8 @@ export class VueBandeau {
      */
     commencerMaintien(duree, fin) {
         this.arreterMaintien();
+        this.doc.removeEventListener('pointerdown', this.fermerMenuDehors);
+        this.doc.removeEventListener('keydown', this.fermerMenuEchap);
         const vue = this.doc.defaultView;
         const maintenant = () => (vue.performance ? vue.performance.now() : Date.now());
         this.maintien.debut = maintenant();
@@ -235,6 +265,36 @@ export class VueBandeau {
             this.portail.style.setProperty('--nv-maintien', '0');
         }
         return enCours;
+    }
+
+    /**
+     * Boutons d'action du jeu : créés, mis à jour ou retirés selon la liste (icône et libellé en texte, jamais en HTML).
+     * @private
+     */
+    rendreActions(actions) {
+        const vus = new Set();
+        actions.forEach((a) => {
+            vus.add(a.id);
+            let bouton = this.boutonsActions.get(a.id);
+            if (!bouton) {
+                bouton = this.doc.createElement('button');
+                bouton.type = 'button';
+                bouton.className = 'nv-bandeau__action';
+                bouton.addEventListener('click', () => { if (this.surAction) this.surAction(a.id); });
+                this.boutonsActions.set(a.id, bouton);
+            }
+            this.actions.appendChild(bouton); // dans l'ordre de la liste
+            bouton.textContent = a.icone || a.libelle.charAt(0);
+            bouton.setAttribute('aria-label', a.libelle);
+            bouton.title = a.libelle;
+            if (typeof a.actif === 'boolean') bouton.setAttribute('aria-pressed', String(a.actif));
+            else bouton.removeAttribute('aria-pressed');
+            bouton.disabled = Boolean(a.desactive);
+        });
+        this.boutonsActions.forEach((bouton, id) => {
+            if (!vus.has(id)) { bouton.remove(); this.boutonsActions.delete(id); }
+        });
+        this.actions.hidden = actions.length === 0;
     }
 
     /** Animations réduites demandées par le visiteur ? */

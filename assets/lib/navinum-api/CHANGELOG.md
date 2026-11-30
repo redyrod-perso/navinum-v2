@@ -7,6 +7,21 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.37.0] - 2026-11-30
+
+### Added
+- Bandeau : **actions du jeu** (#212). `api.bandeau.actions([{ id, icone, libelle, actif?, desactive?, onClick }])`
+  place les boutons propres au jeu (son, pause…) dans le bandeau, en ligne en portrait et en colonne en paysage.
+  `majAction(id, changements)` met à jour une bascule ; `actions([])` les retire.
+- Bandeau : **menu du joueur**. Toucher l'icône (initiale) ou le pseudo ouvre un menu avec le pseudo et « Ce n'est pas
+  moi ». Il se ferme par Échap ou par un toucher ailleurs (`aria-expanded`).
+
+### Changed
+- « Ce n'est pas moi » quitte la barre du bandeau pour le menu du joueur. L'action est la même (`pasMoi()`,
+  `apresPasMoi`).
+
+---
+
 ## [0.36.0] - 2026-11-30
 
 ### Added
