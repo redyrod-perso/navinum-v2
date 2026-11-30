@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { CAPTURE, TRACE, VOILE, creerGrille, estBord, fermerTrace, indice, pourcentage } from '../src/logique/grille.js';
 import { bonusFin, multiplicateur, pointsCapture, POINTS_ELIMINATION } from '../src/logique/score.js';
 import { normaliserNiveau, normaliserNiveaux, imageDuNiveau } from '../src/logique/niveaux.js';
-import { DUREES, PORTEE_OBJET, creerNiveau, pas, pourcentageDevoile } from '../src/logique/moteur.js';
+import { DUREES, PORTEE_OBJET, creerNiveau, pas, pourcentageDevoile, separerGardiens } from '../src/logique/moteur.js';
 
 /** Trace une ligne verticale dans le voile, de y1 à y2 sur la colonne x. */
 function colonne(grille, x, y1, y2) {
@@ -303,4 +303,22 @@ test('quiz : points d’une bonne réponse, plus elle est rapide', () => {
     assert.equal(pointsQuiz(true, 0), POINTS_QUIZ.base, 'juste à la dernière seconde');
     assert.equal(pointsQuiz(true, 20.7), POINTS_QUIZ.base + 20 * POINTS_QUIZ.parSeconde);
     assert.equal(pointsQuiz(true, 99), POINTS_QUIZ.base + DUREE_QUIZ * POINTS_QUIZ.parSeconde, 'borné à 30 s');
+});
+
+test('deux gardiens qui se rejoignent dans le même sens se séparent (aucun ne disparaît sous l’autre)', () => {
+    const gardiens = [{ x: 10, y: 0, dx: 1, dy: 0 }, { x: 10, y: 0, dx: 1, dy: 0 }, { x: 4, y: 0, dx: 1, dy: 0 }];
+    separerGardiens(gardiens);
+    assert.deepEqual([gardiens[1].dx, gardiens[1].dy], [-1, 0], 'le second fait demi-tour');
+    assert.deepEqual([gardiens[0].dx, gardiens[2].dx], [1, 1], 'les autres continuent');
+
+    // En jeu : partis collés, ils ne restent pas ensemble
+    const etat = creerNiveau(niveau({ gardiens: 2 }), { largeur: 40, hauteur: 20 });
+    sansDanger(etat, 35, 10);
+    etat.gardiens = [{ x: 10, y: 0, dx: 1, dy: 0, avance: 0 }, { x: 10, y: 0, dx: 1, dy: 0, avance: 0 }];
+    let colles = 0;
+    for (let k = 0; k < 60; k += 1) {
+        pas(etat, 0.05, null);
+        if (etat.gardiens[0].x === etat.gardiens[1].x && etat.gardiens[0].y === etat.gardiens[1].y) colles += 1;
+    }
+    assert.ok(colles <= 2, `collés ${colles} fois sur 60`);
 });

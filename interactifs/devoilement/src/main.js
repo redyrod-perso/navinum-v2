@@ -205,6 +205,16 @@ async function chargerImage(adresse) {
     }
 }
 
+/** Le plateau entier à l'écran, sous le bandeau Navinum (sinon le bord haut, où patrouillent les gardiens, est caché). */
+function montrerPlateau() {
+    const canvas = app.querySelector('canvas');
+    const bandeau = document.querySelector('.nv-bandeau:not(.nv-bandeau--replie)');
+    const haut = bandeau ? bandeau.getBoundingClientRect().bottom : 0;
+    if (canvas && canvas.getBoundingClientRect().top < haut) {
+        canvas.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+}
+
 async function lancerNiveau() {
     const { partie } = jeu;
     const niveau = jeu.niveaux[partie.numero];
@@ -214,6 +224,7 @@ async function lancerNiveau() {
     jeu.pause = false;
     construireEcranJeu(niveau);
     api.bandeau.score(partie.score);
+    montrerPlateau();
     jeu.plateau.preparer(jeu.etat, image);
     demarrerBoucle();
     jeu.commandes.actif = true;

@@ -309,6 +309,24 @@ function deplacerGardiens(etat, dt) {
             gardien.y += choix[1];
         }
     }
+    separerGardiens(etat.gardiens);
+}
+
+/**
+ * Deux gardiens sur la même case et dans le même sens avanceraient ensuite collés, l'un caché sous l'autre (« un
+ * gardien disparaît ») : le second fait demi-tour.
+ */
+export function separerGardiens(gardiens) {
+    for (let a = 0; a < gardiens.length; a += 1) {
+        for (let b = a + 1; b < gardiens.length; b += 1) {
+            const g = gardiens[a];
+            const h = gardiens[b];
+            if (g.x === h.x && g.y === h.y && g.dx === h.dx && g.dy === h.dy) {
+                h.dx = -h.dx || 0;
+                h.dy = -h.dy || 0;
+            }
+        }
+    }
 }
 
 function verifierContacts(etat, evenements) {

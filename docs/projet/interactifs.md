@@ -201,6 +201,9 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   et l'événement `quiz.repondu` (XP, médailles « Petit voyageur » et « Globe-trotteur », célébrées par le bandeau).
   La bonne réponse et le crédit de la photo n'apparaissent qu'après la réponse. Configuration : `quiz` de chaque
   niveau (`question`, `reponse`, deux `leurres` ; incomplet : pas de quiz).
+- **Gardiens toujours visibles** (1.2.1) : contour clair et halo sombre (un carré doré se perdait sur une image
+  dorée), dessinés entiers dans le plateau ; deux gardiens qui se rejoignent dans le même sens se séparent ; le
+  plateau se place sous le bandeau Navinum au lancement d'un niveau (le bord haut, où ils patrouillent, y était caché).
 - **Commandes** : flèches du clavier, le curseur avance tant que la flèche est tenue ; sur écran tactile
   (`hover: none` et `pointer: coarse`), bloc de quatre flèches de 64 px au pied du panneau, en bas à droite. Échap
   ou page en arrière-plan : pause.

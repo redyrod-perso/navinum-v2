@@ -22,6 +22,8 @@
     width: 100%;
     aspect-ratio: 16 / 10;
     max-height: calc(100dvh - 2 * var(--nv-esp-3));
+    /* Jamais sous le bandeau Navinum (fixe en haut) : les gardiens du bord haut y étaient cachés */
+    scroll-margin-top: calc(var(--nv-bandeau-hauteur) + var(--nv-esp-2));
     border-radius: var(--nv-rayon);
     background: var(--nv-fond-profond);
     touch-action: none;
@@ -125,3 +127,6 @@
 .dv-quiz__choix--faux, .dv-quiz__choix--faux:disabled { background: var(--nv-erreur-fond); border-color: var(--nv-erreur); color: var(--nv-texte); opacity: 1; }
 .dv-quiz__resultat:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .dv-quiz__jauge { transition: none; } }
+
+/* Avec le bandeau Navinum, le plateau tient dans la hauteur visible sous le bandeau */
+body.nv-avec-bandeau .dv-canvas { max-height: calc(100dvh - var(--nv-bandeau-hauteur) - 2 * var(--nv-esp-3)); }
