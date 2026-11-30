@@ -26,6 +26,16 @@ body.portail {
     display: inline-grid; place-items: center;
     background: var(--nv-progression); color: var(--nv-sur-accent); font-weight: var(--nv-graisse-forte);
 }
+.portail-plein-ecran {
+    width: 44px; height: 44px; padding: 0; display: inline-grid; place-items: center;
+    border: 0; border-radius: 50%; background: transparent; color: var(--nv-texte); cursor: pointer;
+}
+.portail-plein-ecran[hidden] { display: none; }
+.portail-plein-ecran:hover { background: var(--nv-surface); }
+.portail-plein-ecran:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--nv-turquoise-clair); }
+.portail-plein-ecran svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.portail-plein-ecran .sortir, .portail-plein-ecran--actif .entrer { display: none; }
+.portail-plein-ecran--actif .sortir { display: inline; }
 .portail-connexion { min-height: 40px; border-color: var(--nv-bordure-forte); }
 
 .portail-page { width: min(100% - 2 * var(--nv-esp-4), 30rem); margin-inline: auto; padding-bottom: var(--nv-esp-6); }

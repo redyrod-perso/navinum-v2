@@ -17,6 +17,10 @@
     <header class="portail-entete">
         <a class="nv-marque" href="{{ path('portail_accueil') }}"><img src="/theme/logo.svg" alt=""> Navinum</a>
         <div class="nv-rangee">
+            {# Plein écran (#197) : affiché par le contrôleur seulement si l'appareil le permet #}
+            <button type="button" class="portail-plein-ecran" data-controller="portail--plein-ecran" data-action="portail--plein-ecran#basculer" aria-label="Plein écran" aria-pressed="false" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path class="entrer" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path><path class="sortir" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"></path></svg>
+            </button>
             <span class="nv-badge nv-badge--xp" data-portail--joueur-target="xp" hidden></span>
             <details class="portail-menu" data-portail--joueur-target="menu" hidden>
                 <summary class="portail-avatar" data-portail--joueur-target="avatar" aria-label="Mon compte"></summary>

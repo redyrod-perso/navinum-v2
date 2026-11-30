@@ -30,6 +30,7 @@ import { Bandeau } from './modules/bandeau/Bandeau.js';
 import { Portail } from './modules/portail/Portail.js';
 import { Configuration } from './modules/configuration/Configuration.js';
 import { Memoire } from './modules/memoire/Memoire.js';
+import { PleinEcran } from './modules/pleinEcran/PleinEcran.js';
 import { TempsReel, Horloge } from './modules/tempsReel/TempsReel.js';
 import { creerHooks } from './react/hooks.js';
 
@@ -102,6 +103,8 @@ export class NavinumAPI {
         this.configuration = new Configuration(this);
         /** Mémoire du joueur pour cet interactif : petit état gardé par Navinum (voir {@link Memoire}). */
         this.memoire = new Memoire(this);
+        /** Plein écran de la page (voir {@link PleinEcran}) : bouton du bandeau et du portail. */
+        this.pleinEcran = new PleinEcran(options.document);
         /** Bandeau Navinum en haut de l'interactif : joueur, score, XP, médailles, notifications (voir {@link Bandeau}). */
         this.bandeau = new Bandeau(this);
         this.rfidGroupes.groupes = this.multijoueur.groupes; // alias obsolètes api.rfidGroupes.findByNom()/findOrCreate()
@@ -228,6 +231,7 @@ NavinumAPI.Multijoueur = Multijoueur;
 NavinumAPI.Partie = Partie;
 /** Bandeau Navinum (#150) : `api.bandeau` ; la classe sert aux tests et aux rendus personnalisés. */
 NavinumAPI.Bandeau = Bandeau;
+NavinumAPI.PleinEcran = PleinEcran;
 /** Couche React facultative : `const { usePartie } = NavinumAPI.creerHooksReact(React)`. */
 NavinumAPI.creerHooksReact = creerHooks;
 
@@ -254,6 +258,7 @@ export {
     Bandeau,
     Configuration,
     Memoire,
+    PleinEcran,
     Portail,
     creerHooks
 };

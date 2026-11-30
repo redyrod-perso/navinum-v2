@@ -305,6 +305,17 @@ body.nv-avec-bandeau { padding-top: var(--nv-bandeau-hauteur); }
 }
 .nv-bandeau__portail--maintenu .nv-bandeau__anneau circle { opacity: 1; }
 .nv-bandeau__portail--maintenu { background: var(--nv-surface); }
+.nv-bandeau__plein-ecran {
+    flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
+    border: 0; border-radius: 50%; background: transparent; color: var(--nv-texte); cursor: pointer;
+}
+.nv-bandeau__plein-ecran[hidden] { display: none; }
+.nv-bandeau__plein-ecran:hover { background: var(--nv-surface); }
+.nv-bandeau__plein-ecran:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--nv-turquoise-clair); }
+.nv-bandeau__plein-ecran svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.nv-bandeau__plein-ecran .nv-bandeau__sortir, .nv-bandeau__plein-ecran--actif .nv-bandeau__entrer { display: none; }
+.nv-bandeau__plein-ecran--actif .nv-bandeau__sortir { display: inline; }
+.nv-bandeau__initiale { display: none; }
 .nv-bandeau__stat { display: inline-flex; align-items: baseline; gap: var(--nv-esp-1); }
 .nv-bandeau__stat strong { display: inline-block; font-family: var(--nv-police-chiffres); font-size: var(--nv-taille); }
 .nv-bandeau__libelle { color: var(--nv-texte-doux); }
@@ -335,6 +346,61 @@ body.nv-avec-bandeau { padding-top: var(--nv-bandeau-hauteur); }
 .nv-bandeau__notification--recompense { border-left-color: var(--nv-recompense); }
 .nv-bandeau__notification--succes { border-left-color: var(--nv-succes); }
 .nv-bandeau__notification--alerte { border-left-color: var(--nv-erreur); }
+
+/* Bandeau sur téléphone (#197). Portrait : une ligne compacte. Paysage : une colonne sur le bord droit, rétractable
+   vers la droite, pour laisser toute la hauteur au jeu. */
+@media (max-width: 480px) {
+    .nv-bandeau__contenu { gap: var(--nv-esp-2); padding: 0 var(--nv-esp-2); }
+    .nv-bandeau__libelle, .nv-bandeau__typologies, .nv-bandeau__joueur { display: none; }
+    .nv-bandeau__initiale {
+        display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; flex: none;
+        background: var(--nv-progression); color: var(--nv-sur-accent); font-weight: var(--nv-graisse-forte);
+    }
+    .nv-bandeau__pas-moi { padding: 2px var(--nv-esp-1); font-size: 0.75rem; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+    :root { --nv-bandeau-colonne: 64px; }
+    body.nv-avec-bandeau { padding-top: 0; padding-right: calc(var(--nv-bandeau-colonne) + env(safe-area-inset-right)); }
+    body.nv-avec-bandeau--replie { padding-right: 0; }
+    .nv-bandeau {
+        top: 0; bottom: 0; left: auto; right: 0; height: auto;
+        width: calc(var(--nv-bandeau-colonne) + env(safe-area-inset-right));
+        flex-direction: column-reverse; align-items: stretch;
+        border-bottom: 0; border-left: 1px solid var(--nv-bordure);
+        padding-right: env(safe-area-inset-right);
+    }
+    .nv-bandeau--replie {
+        transform: translateX(calc(100% - var(--nv-bandeau-languette)));
+        height: auto; bottom: auto; width: var(--nv-bandeau-colonne);
+        border-bottom-right-radius: 0; border-bottom-left-radius: var(--nv-rayon);
+    }
+    .nv-bandeau__contenu {
+        flex-direction: column; justify-content: flex-start; align-items: center;
+        gap: var(--nv-esp-2); padding: var(--nv-esp-2) 0; overflow-x: hidden; overflow-y: auto; white-space: normal;
+    }
+    .nv-bandeau__joueur, .nv-bandeau__libelle, .nv-bandeau__typologies { display: none; }
+    .nv-bandeau__initiale {
+        display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; flex: none;
+        background: var(--nv-progression); color: var(--nv-sur-accent); font-weight: var(--nv-graisse-forte);
+    }
+    .nv-bandeau__portail { margin-left: 0; }
+    .nv-bandeau__stat { flex-direction: column; align-items: center; gap: 0; }
+    .nv-bandeau__stat strong { font-size: var(--nv-taille-petite); }
+    .nv-bandeau .nv-badge--xp { font-size: 0.7rem; padding: 2px 6px; white-space: nowrap; }
+    .nv-bandeau__pas-moi { font-size: 0.7rem; line-height: 1.1; padding: 4px; text-align: center; min-height: 44px; width: 56px; }
+    .nv-bandeau__languette {
+        align-self: stretch; width: auto; height: var(--nv-bandeau-languette);
+        border-left: 0; border-bottom: 1px solid var(--nv-bordure);
+    }
+    .nv-bandeau__fleche { transform: rotate(180deg); }
+    .nv-bandeau--replie .nv-bandeau__fleche { transform: none; }
+    .nv-bandeau__notification {
+        top: var(--nv-esp-2); right: calc(var(--nv-bandeau-colonne) + var(--nv-esp-2) + env(safe-area-inset-right));
+        max-width: min(20rem, calc(100vw - var(--nv-bandeau-colonne) - 2 * var(--nv-esp-3)));
+    }
+    .nv-celebration { top: var(--nv-esp-2); left: calc(50% - var(--nv-bandeau-colonne) / 2); }
+    .nv-celebration__medaille { width: 48px; height: 48px; font-size: 30px; }
+}
 
 /* Gains animés du bandeau (communs à tous les jeux) : « +N » qui s'envole, célébration d'une nouvelle médaille */
 .nv-gain {
