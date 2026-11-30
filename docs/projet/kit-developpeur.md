@@ -39,6 +39,15 @@ réponse, tient les scores et désigne le gagnant. Il montre, dans `src/main.js`
 React est possible (les 7 différences l'utilisent avec `NavinumAPI.creerHooksReact(React)`), mais le modèle reste
 sans framework pour être lisible par tous.
 
+**Moteurs conseillés**, empaquetés par Vite dans l'interactif et sans exception aux règles du kit :
+- **Phaser** pour un jeu 2D animé ;
+- **PixiJS** pour un rendu 2D riche en WebGL ;
+- **Babylon.js** pour la 3D.
+
+Tous trois sont en JavaScript ou TypeScript, sans WebAssembly, sous licence libre, et livrés avec le jeu, sans aucune
+ressource en ligne. Les moteurs à éditeur exporté en WebAssembly (Cocos, Godot, Unity) demanderaient des adaptations du
+socle : garde-fou de la CI, politique de sécurité, vérification du build. Ils sont à étudier au cas par cas.
+
 ## Ce que la librairie offre au jeu
 
 Les modules dont un interactif se sert. Référence complète : `/docs/librairie/index.html`. **Ce tableau est tenu à
