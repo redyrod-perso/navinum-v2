@@ -213,6 +213,7 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
     niveau, pause, son) et les **flèches tactiles toujours visibles en bas**, sans défilement ;
   - cartel, quiz et pause passent sur tout l'écran, en deux colonnes ;
   - **en portrait**, les blocs secondaires (record, aide clavier) sont masqués.
+- **Pause et son dans le bandeau** (1.4.0, #212) : `api.bandeau.actions` ; sans bandeau, les boutons restent dans le panneau.
 - **Curseur toujours sur un bord** (1.2.2) : après une capture qui entoure sa case de zones dévoilées, il rejoint le
   bord le plus proche (`recalerCurseur`) ; il ne traverse jamais l'image déjà conquise (avant, il pouvait y errer et ne
   plus suivre les tracés).

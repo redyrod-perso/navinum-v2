@@ -137,6 +137,7 @@ function regles() {
 
 function ecranAccueil() {
     api.bandeau.score(null);
+    api.bandeau.actions([]); // hors partie : pas de pause ni de son dans le bandeau
     const total = jeu.niveaux.length;
     const reprise = jeu.memoire.niveau > 1 && jeu.memoire.niveau <= total ? jeu.memoire.niveau : null;
     const boutons = reprise
@@ -157,6 +158,7 @@ function ecranAccueil() {
 }
 
 function ecranFin({ victoire, cause }) {
+    api.bandeau.actions([]);
     arreterBoucle();
     const { partie } = jeu;
     const nouveauRecord = partie.score > 0 && partie.score >= jeu.memoire.record;
@@ -253,10 +255,8 @@ function construireEcranJeu(niveau) {
                 el('button', { class: 'nv-bouton nv-bouton--principal', onclick: () => basculerPause(false) }, 'Reprendre'),
                 el('button', { class: 'nv-bouton nv-bouton--discret', onclick: () => abandonner() }, 'Abandonner'))),
         cartel: el('div', { class: 'dv-voile-pause', hidden: true }),
-        son: el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret', 'aria-pressed': String(jeu.sons.actif), onclick: (e) => {
-            e.currentTarget.setAttribute('aria-pressed', String(jeu.sons.basculer()));
-            e.currentTarget.textContent = jeu.sons.actif ? '🔊 Son' : '🔇 Son';
-        } }, jeu.sons.actif ? '🔊 Son' : '🔇 Son'),
+        son: el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret', 'aria-pressed': String(jeu.sons.actif), onclick: () => basculerSon() },
+            jeu.sons.actif ? '🔊 Son' : '🔇 Son'),
     };
     jeu.vues = v;
     const marque = el('span', { class: 'dv-objectif', style: `left: ${niveau.objectif}%` });
@@ -275,7 +275,8 @@ function construireEcranJeu(niveau) {
                 el('p', {}, v.niveau, ' ', v.temps)),
             v.effets,
             v.annonce,
-            el('div', { class: 'nv-rangee dv-outils' },
+            // Pause et son : dans le bandeau Navinum quand il est affiché (#212), sinon ici
+            bandeauActif() ? null : el('div', { class: 'nv-rangee dv-outils' },
                 el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret', onclick: () => basculerPause() }, '⏸ Pause'), v.son),
             el('p', { class: 'nv-petit nv-doux dv-aide-clavier' }, 'Flèches du clavier : diriger · Échap : pause'),
             el('div', { class: 'dv-fleches', role: 'group', 'aria-label': 'Flèches de direction' },
@@ -283,6 +284,30 @@ function construireEcranJeu(niveau) {
     );
     jeu.plateau = new Plateau(canvas, { variables: api.theme.variables(), reduit });
     mettreAJourPanneau();
+    actionsDuBandeau();
+}
+
+/** Le bandeau Navinum est-il affiché ? (sinon le jeu garde ses propres boutons pause et son) */
+function bandeauActif() {
+    return api.bandeau.actif();
+}
+
+/** Pause et son dans le bandeau Navinum (#212), commun à tous les jeux : le jeu garde la main sur leur effet. */
+function actionsDuBandeau() {
+    if (!bandeauActif()) return;
+    api.bandeau.actions([
+        { id: 'pause', icone: '⏸', libelle: 'Pause', actif: false, onClick: () => basculerPause() },
+        { id: 'son', icone: jeu.sons.actif ? '🔊' : '🔇', libelle: jeu.sons.actif ? 'Couper le son' : 'Activer le son', actif: jeu.sons.actif, onClick: () => basculerSon() },
+    ]);
+}
+
+function basculerSon() {
+    const actif = jeu.sons.basculer();
+    if (jeu.vues?.son) {
+        jeu.vues.son.setAttribute('aria-pressed', String(actif));
+        jeu.vues.son.textContent = actif ? '🔊 Son' : '🔇 Son';
+    }
+    if (bandeauActif()) api.bandeau.majAction('son', { actif, icone: actif ? '🔊' : '🔇', libelle: actif ? 'Couper le son' : 'Activer le son' });
 }
 
 const NOMS_EFFETS = { gel: 'Gel', pinceau: 'Pinceau', ralenti: 'Ralenti', brouillard: 'Brouillard' };
@@ -392,6 +417,7 @@ function basculerPause(valeur = !jeu.pause) {
     if (!jeu.etat || jeu.etat.fini || !jeu.vues) return;
     jeu.pause = valeur;
     jeu.vues.pause.hidden = !valeur;
+    if (bandeauActif()) api.bandeau.majAction('pause', { actif: valeur, icone: valeur ? '▶' : '⏸', libelle: valeur ? 'Reprendre' : 'Pause' });
     if (valeur) jeu.vues.pause.querySelector('button')?.focus();
 }
 

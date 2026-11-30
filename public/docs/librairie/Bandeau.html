@@ -402,6 +402,148 @@ api.bandeau.masquer();                        // interactif plein écran, borne�
     
 
     
+    <h4 class="name" id="actions"><span class="type-signature"></span>actions<span class="signature">(liste)</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Place les boutons d'action du jeu dans le bandeau (#212) : son, pause… Remplace la liste précédente ; <code>[]</code> les
+retire (fin de partie, retour à l'accueil). Commun à tous les jeux : le bandeau les affiche, le jeu garde la main
+sur ce qu'ils font.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>liste</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#ActionBandeau">ActionBandeau</a>></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>api.bandeau.actions([
+    { id: 'pause', icone: '⏸', libelle: 'Pause', onClick: () => basculerPause() },
+    { id: 'son', icone: '🔇', libelle: 'Son', actif: false, onClick: () => basculerSon() },
+]);</code></pre>
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id="afficher"><span class="type-signature"></span>afficher<span class="signature">(options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {<a href="Bandeau.html">Bandeau</a>}</span></h4>
     
 
@@ -1175,6 +1317,166 @@ la mémoire du joueur…) ; attendu 2 s au plus</p></td>
     
 
     
+    <h4 class="name" id="majAction"><span class="type-signature"></span>majAction<span class="signature">(id, changements)</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Met à jour une action déjà placée (état d'une bascule, icône, libellé…), sans toucher aux autres.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>id</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>changements</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Partial.&lt;<a href="global.html#ActionBandeau">ActionBandeau</a>></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>api.bandeau.majAction('son', { actif: true, icone: '🔊' });</code></pre>
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id="masquer"><span class="type-signature"></span>masquer<span class="signature">()</span><span class="type-signature"></span></h4>
     
 
@@ -1192,6 +1494,150 @@ la mémoire du joueur…) ; attendu 2 s au plus</p></td>
 
 
 
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="menuJoueur"><span class="type-signature"></span>menuJoueur<span class="signature">(ouvert<span class="signature-attributes">opt</span>)</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Ouvre ou ferme le menu du joueur (icône du joueur : « Ce n'est pas moi »).</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>ouvert</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>sans argument : bascule</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
 
 
 

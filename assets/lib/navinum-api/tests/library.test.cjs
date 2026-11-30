@@ -1711,6 +1711,35 @@ test('bandeau : bouton plein écran affiché seulement si possible, état suivi'
     sans.masquer();
 });
 
+test('bandeau : actions du jeu (son, pause), mises à jour et retirées ; menu du joueur (#212)', async () => {
+    const api = connecter(makeApi({ 'GET /api/visiteur/moi/progression': { status: 200, body: { totalXp: 0, medailles: 0, xpParTypologie: [] } } }), 'Léa');
+    const { vue, fabrique } = vueSimulee();
+    let options;
+    const bandeau = new NavinumAPI.Bandeau(api, { vue: (o) => { options = o; return fabrique(o); } });
+    bandeau.afficher({ document: null });
+    const appels = [];
+    bandeau.actions([
+        { id: 'pause', icone: '⏸', libelle: 'Pause', onClick: () => appels.push('pause') },
+        { id: 'son', icone: '🔇', libelle: 'Son', actif: false, onClick: () => appels.push('son') },
+        { libelle: 'sans id, ignorée' },
+    ]);
+    assert.deepEqual(vue.dernier().actions.map(a => [a.id, a.actif]), [['pause', undefined], ['son', false]]);
+    assert.equal(vue.dernier().actions[0].onClick, undefined, 'les fonctions ne partent pas vers le rendu');
+    options.action('son'); options.action('pause'); options.action('inconnue');
+    assert.deepEqual(appels, ['son', 'pause']);
+    bandeau.majAction('son', { actif: true, icone: '🔊' });
+    assert.deepEqual([vue.dernier().actions[1].actif, vue.dernier().actions[1].icone, vue.dernier().actions[0].icone], [true, '🔊', '⏸']);
+    bandeau.actions([]);
+    assert.deepEqual(vue.dernier().actions, [], 'retirées en fin de partie');
+
+    assert.equal(vue.dernier().menuOuvert, false);
+    options.menu();
+    assert.equal(vue.dernier().menuOuvert, true, 'icône du joueur : le menu s’ouvre');
+    options.menu(false);
+    assert.equal(vue.dernier().menuOuvert, false, 'Échap ou toucher ailleurs : fermé');
+    bandeau.masquer();
+});
+
 test('bandeau : les parties sont suivies automatiquement (score, arrivées, points des autres, fin)', async () => {
     const { etat, routes, topic } = serveurPartie('Bandeau');
     const api = connecter(makeApi(routes), 'Léa');

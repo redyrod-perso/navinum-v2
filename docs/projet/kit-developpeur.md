@@ -49,7 +49,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 |---|---|---|
 | `api.configuration` | Réglages de l'admin (par interactif, par placement), **nom du jeu** | `charger()` → `{ config, ctx, manifest, interactif }` (`interactif.libelle` : nom saisi dans l'admin, à afficher) ; `ctx.onConfigChange()` à chaud |
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
-| `api.bandeau` | Bandeau Navinum (pseudo, score, XP, médailles, « Ce n'est pas moi », retour au portail, plein écran), gains animés ; colonne à droite sur téléphone en paysage | `afficher({ avantPortail })` ; jeu solo : `score(n)` |
+| `api.bandeau` | Bandeau Navinum : joueur et son menu (« Ce n'est pas moi »), **actions du jeu** (son, pause…), score, XP, médailles, retour au portail, plein écran, gains animés ; colonne à droite sur téléphone en paysage | `afficher({ avantPortail })` ; `actions([…])`, `majAction(id, …)` ; jeu solo : `score(n)` |
 | `api.pleinEcran` | Plein écran de la page (masqué si impossible, iPhone) | `possible()`, `basculer()`, `onChange()` |
 | `api.multijoueur` | Partie de groupe : lobby, leader, démarrage, scores, épreuve vérifiée par le serveur | `partie()`, `rejoindre`, `demarrer`, `verifier`, `terminer` |
 | `api.horloge` | Heure du serveur, chrono commun | `synchroniser()`, temps restant avant une échéance |
@@ -70,6 +70,41 @@ montrer aussi le score de la partie : `api.bandeau.score(score)` à chaque chang
 - **Comportements** : une baisse du score ne s'anime pas ; avec `prefers-reduced-motion`, rien ne bouge, les valeurs
   changent directement et la médaille s'affiche sans mouvement ; tout est annoncé aux lecteurs d'écran.
 - **Le jeu garde la main sur ses propres animations** (dans son plateau) ; le bandeau ne s'occupe que des gains.
+
+### Actions du jeu dans le bandeau et menu du joueur (`api.bandeau`, 0.37.0, #212)
+
+**Règle commune à tous les jeux** : les commandes générales d'une partie (son, pause, et toute bascule du même genre)
+vont **dans le bandeau Navinum**, pas dans l'écran du jeu. L'écran garde ainsi toute sa place, ce qui compte
+surtout sur téléphone en paysage. « Ce n'est pas moi » n'est plus dans la barre : on y accède en **touchant l'icône du
+joueur**.
+
+```javascript
+// Au lancement d'une partie
+api.bandeau.actions([
+    { id: 'pause', icone: '⏸', libelle: 'Pause', actif: false, onClick: () => basculerPause() },
+    { id: 'son', icone: '🔇', libelle: 'Activer le son', actif: false, onClick: () => basculerSon() },
+]);
+// Quand l'état change (pause, son), le jeu met le bouton à jour
+api.bandeau.majAction('pause', { actif: true, icone: '▶', libelle: 'Reprendre' });
+// Hors partie (accueil, écran de fin) : on retire les actions
+api.bandeau.actions([]);
+```
+
+- **Ce que fait le jeu** :
+  - déclarer ses actions au début d'une partie, puis les retirer à la fin ;
+  - mettre à jour l'état des bascules (`actif`, icône, libellé) ;
+  - garder ses raccourcis clavier (Échap = pause) ;
+  - **sans bandeau** (`bandeau: false` dans la configuration), afficher ses propres boutons dans son écran.
+    `api.bandeau.actif()` dit si le bandeau est affiché.
+- **Ce que fait le bandeau** :
+  - des boutons-icônes de 44 px, dans l'ordre de la liste, avec `aria-label` (le libellé), `aria-pressed` pour une
+    bascule et un focus visible ;
+  - en ligne en portrait, dans la colonne de droite en paysage ;
+  - icône et libellé toujours insérés en texte.
+- **Menu du joueur** : l'icône (initiale) ou le pseudo ouvre un menu avec le pseudo et « Ce n'est pas moi », qui fait
+  la même chose qu'avant (`pasMoi()`, `apresPasMoi`). Le menu se ferme par Échap, par un toucher ailleurs ou après le
+  choix. Il s'ouvre sous la barre en portrait, et à gauche de la colonne en paysage. Rien à faire dans le jeu.
+- **Exemple** : Dévoilement (pause et son).
 
 ### Retour au portail (`api.bandeau`, 0.34.0)
 

@@ -17,6 +17,17 @@ import { VueBandeau } from './VueBandeau.js';
  * @property {string|null} image - Adresse absolue de l'illustration, ou null (icône par défaut)
  */
 
+/**
+ * Bouton d'action d'un jeu dans le bandeau (#212).
+ * @typedef {Object} ActionBandeau
+ * @property {string} id - Identifiant (unique dans le jeu)
+ * @property {string} libelle - Libellé lu par les lecteurs d'écran et affiché au survol
+ * @property {string} [icone] - Caractère affiché (ex. '⏸', '🔇') ; à défaut, l'initiale du libellé
+ * @property {boolean} [actif] - Pour une bascule (son, pause) : état actuel (`aria-pressed`)
+ * @property {boolean} [desactive] - Bouton grisé
+ * @property {function(): void} onClick - Appelé au toucher
+ */
+
 /** Durée d'une célébration de médaille, en ms. */
 export const DUREE_CELEBRATION = 3600;
 
@@ -41,6 +52,8 @@ export const DUREE_MAINTIEN_PORTAIL = 1500;
  * @property {boolean} depart - Retour au portail en cours
  * @property {boolean} pleinEcranPossible - Bouton plein écran affiché (l'appareil le permet)
  * @property {boolean} pleinEcranActif - La page est en plein écran
+ * @property {Array<ActionBandeau>} actions - Boutons d'action du jeu (son, pause…)
+ * @property {boolean} menuOuvert - Menu du joueur ouvert (« Ce n'est pas moi »)
  */
 
 const DUREE_NOTIFICATION = 3500;
@@ -84,7 +97,7 @@ export class Bandeau {
         this.parties = new Map();
         this.file = [];
         this.minuteur = null;
-        this.courant = { portail: true, depart: false, pleinEcranPossible: false, pleinEcranActif: false, pseudo: null, score: null, medailles: 0, totalXp: null, xp: [], replie: false, notification: null, animer: [], gains: { score: 0, xp: 0 }, celebration: null, deconnexion: false };
+        this.courant = { actions: [], menuOuvert: false, portail: true, depart: false, pleinEcranPossible: false, pleinEcranActif: false, pseudo: null, score: null, medailles: 0, totalXp: null, xp: [], replie: false, notification: null, animer: [], gains: { score: 0, xp: 0 }, celebration: null, deconnexion: false };
         this.celebrations = [];
         this.minuteurCelebration = null;
         this.apresPasMoi = null;
@@ -99,7 +112,7 @@ export class Bandeau {
 
     /** État affiché (copie). @returns {EtatBandeau} */
     etat() {
-        return { ...this.courant, xp: this.courant.xp.map(x => ({ ...x })), animer: [...this.courant.animer], gains: { ...this.courant.gains } };
+        return { ...this.courant, actions: this.courant.actions.map(({ onClick, ...a }) => ({ ...a })), xp: this.courant.xp.map(x => ({ ...x })), animer: [...this.courant.animer], gains: { ...this.courant.gains } };
     }
 
     /**
@@ -138,6 +151,8 @@ export class Bandeau {
             pasMoi: () => this.pasMoi(),
             portail: () => this.retourPortail(),
             pleinEcran: () => this.basculerPleinEcran(),
+            action: (id) => this.declencherAction(id),
+            menu: (ouvert) => this.menuJoueur(ouvert),
             indicePortail: () => this.notifier({ texte: 'Maintenez pour revenir au portail', icone: '⌂', duree: 2500 }),
             dureeMaintien: DUREE_MAINTIEN_PORTAIL,
         });
@@ -177,7 +192,7 @@ export class Bandeau {
      */
     async pasMoi() {
         if (this.courant.deconnexion) return;
-        this.changer({ deconnexion: true });
+        this.changer({ deconnexion: true, menuOuvert: false });
         const parties = [...this.parties.keys()].filter(p => p.etat().etape !== 'hors');
         await Promise.all(parties.map(p => Promise.resolve().then(() => p.quitter()).catch(() => {})));
         try {
@@ -233,6 +248,57 @@ export class Bandeau {
         if (!this.api.pleinEcran || !this.courant.pleinEcranPossible) return;
         const actif = await this.api.pleinEcran.basculer();
         this.changer({ pleinEcranActif: actif });
+    }
+
+    /**
+     * Place les boutons d'action du jeu dans le bandeau (#212) : son, pause… Remplace la liste précédente ; `[]` les
+     * retire (fin de partie, retour à l'accueil). Commun à tous les jeux : le bandeau les affiche, le jeu garde la main
+     * sur ce qu'ils font.
+     *
+     * @param {Array<ActionBandeau>} liste
+     * @example
+     * api.bandeau.actions([
+     *     { id: 'pause', icone: '⏸', libelle: 'Pause', onClick: () => basculerPause() },
+     *     { id: 'son', icone: '🔇', libelle: 'Son', actif: false, onClick: () => basculerSon() },
+     * ]);
+     */
+    actions(liste) {
+        const actions = (Array.isArray(liste) ? liste : [])
+            .filter(a => a && a.id && a.libelle)
+            .map(a => ({ id: String(a.id), libelle: String(a.libelle), icone: a.icone ? String(a.icone) : '', actif: typeof a.actif === 'boolean' ? a.actif : undefined, desactive: Boolean(a.desactive), onClick: typeof a.onClick === 'function' ? a.onClick : null }));
+        this.changer({ actions });
+    }
+
+    /**
+     * Met à jour une action déjà placée (état d'une bascule, icône, libellé…), sans toucher aux autres.
+     * @param {string} id
+     * @param {Partial<ActionBandeau>} changements
+     * @example
+     * api.bandeau.majAction('son', { actif: true, icone: '🔊' });
+     */
+    majAction(id, changements = {}) {
+        const actions = this.courant.actions.map(a => (a.id === id ? { ...a, ...changements, id: a.id } : a));
+        this.changer({ actions });
+    }
+
+    /** @private */
+    declencherAction(id) {
+        const action = this.courant.actions.find(a => a.id === id);
+        if (!action || action.desactive || !action.onClick) return;
+        try {
+            action.onClick();
+        } catch (error) {
+            this.api.config.log(`Bandeau : action « ${id} » en erreur`, error);
+        }
+    }
+
+    /**
+     * Ouvre ou ferme le menu du joueur (icône du joueur : « Ce n'est pas moi »).
+     * @param {boolean} [ouvert] - sans argument : bascule
+     */
+    menuJoueur(ouvert) {
+        const valeur = typeof ouvert === 'boolean' ? ouvert : !this.courant.menuOuvert;
+        if (valeur !== this.courant.menuOuvert) this.changer({ menuOuvert: valeur });
     }
 
     /** Replie le bandeau en languette (à gauche, ou à droite en paysage sur téléphone). */
