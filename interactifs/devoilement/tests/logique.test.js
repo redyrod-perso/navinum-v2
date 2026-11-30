@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { CAPTURE, TRACE, VOILE, creerGrille, estBord, fermerTrace, indice, pourcentage } from '../src/logique/grille.js';
 import { bonusFin, multiplicateur, pointsCapture, POINTS_ELIMINATION } from '../src/logique/score.js';
 import { normaliserNiveau, normaliserNiveaux, imageDuNiveau } from '../src/logique/niveaux.js';
-import { DUREES, PORTEE_OBJET, creerNiveau, pas, pourcentageDevoile, separerGardiens } from '../src/logique/moteur.js';
+import { DUREES, PORTEE_OBJET, creerNiveau, pas, pourcentageDevoile, recalerCurseur, separerGardiens } from '../src/logique/moteur.js';
 
 /** Trace une ligne verticale dans le voile, de y1 à y2 sur la colonne x. */
 function colonne(grille, x, y1, y2) {
@@ -321,4 +321,35 @@ test('deux gardiens qui se rejoignent dans le même sens se séparent (aucun ne 
         if (etat.gardiens[0].x === etat.gardiens[1].x && etat.gardiens[0].y === etat.gardiens[1].y) colles += 1;
     }
     assert.ok(colles <= 2, `collés ${colles} fois sur 60`);
+});
+
+test('hors tracé, le curseur reste toujours sur un bord, même après une capture qui entoure sa case', () => {
+    // Parties au hasard (directions tirées avec une graine) : jamais le curseur au milieu de l'image dévoilée
+    const DIRS = ['haut', 'bas', 'gauche', 'droite', null];
+    let horsBord = 0;
+    for (let g = 1; g <= 80; g += 1) {
+        const etat = creerNiveau(niveau({ rodeurs: 2, objectif: 95 }), { graine: g, largeur: 60, hauteur: 40 });
+        etat.vies = 99;
+        const tirage = hasard(g * 31);
+        let direction = 'haut';
+        for (let k = 0; k < 1500 && !etat.fini; k += 1) {
+            if (tirage() < 0.06) direction = DIRS[Math.floor(tirage() * DIRS.length)];
+            pas(etat, 0.05, direction);
+            const { x, y } = etat.curseur;
+            if (etat.trace.length === 0 && !estBord(etat.grille, x, y)) horsBord += 1;
+        }
+    }
+    assert.equal(horsBord, 0);
+});
+
+test('recalerCurseur : une case entourée de zones dévoilées renvoie le curseur au bord le plus proche', () => {
+    const etat = creerNiveau(niveau(), { largeur: 20, hauteur: 12 });
+    const g = etat.grille;
+    // Tout dévoilé sauf une bande voilée à droite : la case (5, 5) n'est plus un bord
+    for (let y = 1; y < 11; y += 1) for (let x = 1; x < 15; x += 1) g.cases[indice(g, x, y)] = CAPTURE;
+    etat.curseur = { x: 5, y: 5 };
+    assert.equal(estBord(g, 5, 5), false);
+    recalerCurseur(etat);
+    assert.ok(estBord(g, etat.curseur.x, etat.curseur.y), `curseur en ${etat.curseur.x},${etat.curseur.y}`);
+    assert.equal(etat.curseur.x, 14, 'bord le plus proche : la limite du voile');
 });

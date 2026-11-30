@@ -204,6 +204,9 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
 - **Gardiens toujours visibles** (1.2.1) : contour clair et halo sombre (un carré doré se perdait sur une image
   dorée), dessinés entiers dans le plateau ; deux gardiens qui se rejoignent dans le même sens se séparent ; le
   plateau se place sous le bandeau Navinum au lancement d'un niveau (le bord haut, où ils patrouillent, y était caché).
+- **Curseur toujours sur un bord** (1.2.2) : après une capture qui entoure sa case de zones dévoilées, il rejoint le
+  bord le plus proche (`recalerCurseur`) ; il ne traverse jamais l'image déjà conquise (avant, il pouvait y errer et ne
+  plus suivre les tracés).
 - **Commandes** : flèches du clavier, le curseur avance tant que la flèche est tenue ; sur écran tactile
   (`hover: none` et `pointer: coarse`), bloc de quatre flèches de 64 px au pied du panneau, en bas à droite. Échap
   ou page en arrière-plan : pause.
