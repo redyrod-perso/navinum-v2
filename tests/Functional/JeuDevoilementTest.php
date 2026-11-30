@@ -23,7 +23,7 @@ class JeuDevoilementTest extends WebTestCase
     use JoueursTrait;
 
     private const ID = '579aa144-dca7-4ed9-bb5a-c82d218a5154';
-    private const MEDAILLES = ['Premier coup de pinceau', 'Sans une égratignure', 'Grand dévoilement'];
+    private const MEDAILLES = ['Premier coup de pinceau', 'Sans une égratignure', 'Grand dévoilement', 'Petit voyageur', 'Globe-trotteur'];
 
     private function dossier(): string
     {
@@ -41,7 +41,7 @@ class JeuDevoilementTest extends WebTestCase
         $manifeste = $this->manifeste();
         $this->assertSame(self::ID, $manifeste['id']);
         $this->assertSame('Dévoilement', $manifeste['libelle'], 'libellé par défaut (le nom affiché est celui de l\'admin)');
-        $this->assertSame(['niveau.termine', 'partie.terminee'], array_column($manifeste['events'], 'type'));
+        $this->assertSame(['niveau.termine', 'partie.terminee', 'quiz.repondu'], array_column($manifeste['events'], 'type'));
 
         $schema = $manifeste['configSchema']['properties']['niveaux'];
         $this->assertSame('navinum-media', $schema['items']['properties']['image']['format'], 'image choisie dans la médiathèque');
@@ -59,6 +59,13 @@ class JeuDevoilementTest extends WebTestCase
 
         foreach ($niveaux as $niveau) {
             $this->assertSame('', $niveau['image'], 'aucune image de la médiathèque par défaut');
+            // Quiz : une réponse et deux leurres, tous différents ; le cartel ne donne pas la réponse (demande du porteur)
+            $quiz = $niveau['quiz'];
+            $this->assertCount(3, array_unique([$quiz['reponse'], ...$quiz['leurres']]), $niveau['titre'].' : trois propositions');
+            $lieu = trim(explode('(', $quiz['reponse'])[0]);
+            foreach (['legende', 'anecdote'] as $champ) {
+                $this->assertStringNotContainsString($lieu, $niveau[$champ], $niveau['titre'].' : '.$champ.' sans la réponse du quiz');
+            }
             $this->assertFileExists($this->dossier().'/'.$niveau['imageLivree'], $niveau['titre'].' : image livrée avec le jeu');
             $this->assertNotSame('', $niveau['credit'], $niveau['titre'].' : crédit de la photo');
             $this->assertNotSame('', $niveau['anecdote'], $niveau['titre'].' : cartel');
@@ -144,6 +151,15 @@ class JeuDevoilementTest extends WebTestCase
             $this->assertSame([], $gains['medailles']);
             $gains = $evenement('partie.terminee', ['niveauAtteint' => 8, 'niveaux' => 8, 'score' => 300000, 'victoire' => true]);
             $this->assertSame(['Grand dévoilement'], array_column($gains['medailles'], 'libelle'));
+
+            // Quiz du cartel : XP et « Petit voyageur » à la première bonne réponse, « Globe-trotteur » quand tout est juste
+            $gains = $evenement('quiz.repondu', ['niveau' => 1, 'niveaux' => 8, 'juste' => false, 'points' => 0, 'secondes' => 30, 'bonnes' => 0]);
+            $this->assertSame([[], []], [$gains['xp'], $gains['medailles']], 'mauvaise réponse : rien');
+            $gains = $evenement('quiz.repondu', ['niveau' => 1, 'niveaux' => 8, 'juste' => true, 'points' => 1200, 'secondes' => 2, 'bonnes' => 1]);
+            $this->assertSame(10, $gains['xp'][0]['points']);
+            $this->assertSame(['Petit voyageur'], array_column($gains['medailles'], 'libelle'));
+            $gains = $evenement('quiz.repondu', ['niveau' => 8, 'niveaux' => 8, 'juste' => true, 'points' => 900, 'secondes' => 16, 'bonnes' => 8]);
+            $this->assertSame(['Globe-trotteur'], array_column($gains['medailles'], 'libelle'));
 
             // Reprise : la mémoire du joueur garde le niveau perdu et le record (#176), lue au lancement suivant
             $url = '/api/visiteur/moi/memoire/'.self::ID;

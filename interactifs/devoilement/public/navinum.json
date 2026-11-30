@@ -1,7 +1,7 @@
 {
   "id": "579aa144-dca7-4ed9-bb5a-c82d218a5154",
   "libelle": "Dévoilement",
-  "version": "1.1.0",
+  "version": "1.2.1",
   "editeur": "Navinum",
   "description": "Jeu solo de capture de zones : tracez des lignes pour découper le voile et dévoiler une image du musée, niveau après niveau. Huit monuments du monde par défaut.",
   "source_type": "html5",
@@ -14,6 +14,10 @@
     {
       "type": "partie.terminee",
       "description": "Fin de partie : perdue (vies ou temps), abandonnée, ou dernier niveau gagné. Payload : { niveauAtteint, niveaux, score (total de la partie), victoire }"
+    },
+    {
+      "type": "quiz.repondu",
+      "description": "Réponse au quiz du cartel : niveau, niveaux, juste (booléen), points, secondes (temps de réponse), bonnes (bonnes réponses depuis le début de la partie)."
     }
   ],
   "configSchema": {
@@ -53,7 +57,7 @@
               "maxLength": 120
             },
             "legende": {
-              "title": "Auteur ou lieu, date (cartel)",
+              "title": "Auteur, date (cartel, sans le lieu : il est demandé par le quiz)",
               "type": "string",
               "maxLength": 200
             },
@@ -134,6 +138,34 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 1800
+            },
+            "quiz": {
+              "title": "Quiz de fin de niveau",
+              "description": "Question sur l'image dévoilée, posée sur le cartel avec 30 secondes pour répondre. Trois propositions : la bonne réponse et deux leurres. Sans bonne réponse ni deux leurres, pas de quiz.",
+              "type": "object",
+              "properties": {
+                "question": {
+                  "title": "Question",
+                  "type": "string",
+                  "maxLength": 120,
+                  "default": "Dans quelle ville est ce monument ?"
+                },
+                "reponse": {
+                  "title": "Bonne réponse",
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "leurres": {
+                  "title": "Deux mauvaises réponses",
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 80
+                  }
+                }
+              }
             }
           }
         },
@@ -142,7 +174,7 @@
             "image": "",
             "imageLivree": "images/tour-eiffel.jpg",
             "titre": "La tour Eiffel",
-            "legende": "Gustave Eiffel et ses ingénieurs, Paris (France), 1889",
+            "legende": "Gustave Eiffel et ses ingénieurs, 1889",
             "anecdote": "Construite pour l'Exposition universelle de 1889, elle ne devait rester que vingt ans : les antennes de radio installées à son sommet l'ont sauvée de la démolition.",
             "texteAlternatif": "La tour Eiffel au printemps, vue entre des arbres en fleurs sous un ciel bleu.",
             "credit": "Photo : Jorge Royan, CC BY-SA 3.0, via Wikimedia Commons",
@@ -155,14 +187,22 @@
             "bonus": true,
             "pieges": false,
             "partPieges": 0,
-            "duree": 0
+            "duree": 0,
+            "quiz": {
+              "question": "Dans quelle ville est ce monument ?",
+              "reponse": "Paris (France)",
+              "leurres": [
+                "Londres (Royaume-Uni)",
+                "Madrid (Espagne)"
+              ]
+            }
           },
           {
             "image": "",
             "imageLivree": "images/colisee.jpg",
             "titre": "Le Colisée",
-            "legende": "Amphithéâtre flavien, Rome (Italie), 70-80 apr. J.-C.",
-            "anecdote": "Il accueillait environ 50 000 spectateurs. Un immense voile, le velarium, tendu par des marins de la flotte romaine, les protégeait du soleil.",
+            "legende": "Amphithéâtre flavien, 70-80 apr. J.-C.",
+            "anecdote": "Il accueillait environ 50 000 spectateurs. Un immense voile, le velarium, tendu par des marins, les protégeait du soleil.",
             "texteAlternatif": "Le Colisée de Rome en plein jour, ses arcades de pierre sous un ciel bleu, des visiteurs à ses pieds.",
             "credit": "Photo : Jebulon, CC0, via Wikimedia Commons",
             "objectif": 72,
@@ -174,14 +214,22 @@
             "bonus": true,
             "pieges": false,
             "partPieges": 0,
-            "duree": 0
+            "duree": 0,
+            "quiz": {
+              "question": "Dans quelle ville est ce monument ?",
+              "reponse": "Rome (Italie)",
+              "leurres": [
+                "Athènes (Grèce)",
+                "Istanbul (Turquie)"
+              ]
+            }
           },
           {
             "image": "",
             "imageLivree": "images/big-ben.jpg",
             "titre": "Big Ben (tour Elizabeth)",
-            "legende": "Palais de Westminster, Londres (Royaume-Uni), 1859",
-            "anecdote": "Big Ben est le surnom de la grande cloche de plus de 13 tonnes, pas de la tour : celle-ci s'appelle tour Elizabeth depuis 2012, en l'honneur du jubilé de diamant de la reine.",
+            "legende": "Tour de l’horloge d’un palais parlementaire, 1859",
+            "anecdote": "Big Ben est le surnom de la grande cloche de plus de 13 tonnes, pas de la tour, qui porte un autre nom depuis 2012.",
             "texteAlternatif": "La tour de l'horloge du palais de Westminster dominant les toits de Londres, vue d'en haut par temps nuageux.",
             "credit": "Photo : Colin, CC BY-SA 4.0, via Wikimedia Commons",
             "objectif": 75,
@@ -193,13 +241,21 @@
             "bonus": true,
             "pieges": false,
             "partPieges": 0,
-            "duree": 0
+            "duree": 0,
+            "quiz": {
+              "question": "Dans quelle ville est ce monument ?",
+              "reponse": "Londres (Royaume-Uni)",
+              "leurres": [
+                "Dublin (Irlande)",
+                "Bruxelles (Belgique)"
+              ]
+            }
           },
           {
             "image": "",
             "imageLivree": "images/pyramides-gizeh.jpg",
             "titre": "Les pyramides de Gizeh",
-            "legende": "Plateau de Gizeh (Égypte), vers 2600-2500 av. J.-C.",
+            "legende": "Vers 2600-2500 av. J.-C.",
             "anecdote": "Avec ses 146 mètres d'origine, la grande pyramide de Khéops est restée le plus haut monument bâti par l'homme pendant près de 4 000 ans.",
             "texteAlternatif": "Les trois grandes pyramides de Gizeh et des pyramides plus petites, dans le désert sous un ciel clair.",
             "credit": "Photo : Ricardo Liberato, CC BY-SA 2.0, via Wikimedia Commons",
@@ -212,14 +268,22 @@
             "bonus": true,
             "pieges": false,
             "partPieges": 0,
-            "duree": 180
+            "duree": 180,
+            "quiz": {
+              "question": "Dans quel pays sont ces pyramides ?",
+              "reponse": "Égypte",
+              "leurres": [
+                "Mexique",
+                "Irak"
+              ]
+            }
           },
           {
             "image": "",
             "imageLivree": "images/taj-mahal.jpg",
             "titre": "Le Taj Mahal",
-            "legende": "Agra (Inde), 1632-1653",
-            "anecdote": "L'empereur moghol Shah Jahan l'a fait élever en mémoire de son épouse Mumtaz Mahal. Son marbre blanc semble changer de couleur au fil de la journée.",
+            "legende": "1632-1653",
+            "anecdote": "Un empereur l’a fait élever en mémoire de son épouse. Son marbre blanc semble changer de couleur au fil de la journée.",
             "texteAlternatif": "Le Taj Mahal en marbre blanc, avec ses quatre minarets, au bout d'un long bassin bordé d'arbres.",
             "credit": "Photo : Yann, retouchée par King of Hearts, CC BY-SA 4.0, via Wikimedia Commons",
             "objectif": 78,
@@ -231,14 +295,22 @@
             "bonus": true,
             "pieges": true,
             "partPieges": 35,
-            "duree": 180
+            "duree": 180,
+            "quiz": {
+              "question": "Dans quelle ville est ce monument ?",
+              "reponse": "Agra (Inde)",
+              "leurres": [
+                "Téhéran (Iran)",
+                "Le Caire (Égypte)"
+              ]
+            }
           },
           {
             "image": "",
             "imageLivree": "images/machu-picchu.jpg",
             "titre": "Le Machu Picchu",
-            "legende": "Cité inca, région de Cuzco (Pérou), XVe siècle",
-            "anecdote": "Perchée à 2 430 mètres d'altitude, la cité a été bâtie sans mortier : ses plus beaux murs sont faits de pierres taillées pour s'emboîter parfaitement.",
+            "legende": "Cité perchée du XVe siècle",
+            "anecdote": "Perchée à 2 430 mètres d’altitude, la cité a été bâtie sans mortier : ses plus beaux murs sont faits de pierres taillées pour s’emboîter parfaitement.",
             "texteAlternatif": "Les ruines en pierre du Machu Picchu et leurs terrasses vertes, dominées par le pic du Huayna Picchu.",
             "credit": "Photo : Diego Delso, CC BY-SA 4.0, via Wikimedia Commons",
             "objectif": 80,
@@ -250,13 +322,21 @@
             "bonus": true,
             "pieges": true,
             "partPieges": 35,
-            "duree": 150
+            "duree": 150,
+            "quiz": {
+              "question": "Dans quel pays est cette cité ?",
+              "reponse": "Pérou",
+              "leurres": [
+                "Mexique",
+                "Népal"
+              ]
+            }
           },
           {
             "image": "",
             "imageLivree": "images/grande-muraille.jpg",
             "titre": "La Grande Muraille",
-            "legende": "Tronçon de Mutianyu, près de Pékin (Chine), dynastie Ming (XIVe-XVIIe siècle)",
+            "legende": "Tronçon de Mutianyu, XIVe-XVIIe siècle",
             "anecdote": "Contrairement à une idée répandue, on ne la voit pas à l'œil nu depuis la Lune : elle est immensément longue, mais bien trop étroite.",
             "texteAlternatif": "La Grande Muraille serpentant sur la crête de collines boisées, sous un ciel bleu avec quelques nuages.",
             "credit": "Photo : Velatrix, CC0, via Wikimedia Commons",
@@ -269,14 +349,22 @@
             "bonus": true,
             "pieges": true,
             "partPieges": 35,
-            "duree": 150
+            "duree": 150,
+            "quiz": {
+              "question": "Près de quelle ville est ce tronçon ?",
+              "reponse": "Pékin (Chine)",
+              "leurres": [
+                "Tokyo (Japon)",
+                "Séoul (Corée du Sud)"
+              ]
+            }
           },
           {
             "image": "",
             "imageLivree": "images/statue-liberte.jpg",
             "titre": "La statue de la Liberté",
-            "legende": "Auguste Bartholdi et Gustave Eiffel, New York (États-Unis), 1886",
-            "anecdote": "Offerte par la France aux États-Unis, elle cache une charpente conçue par Gustave Eiffel. Sa couleur verte vient du cuivre, qui s'est oxydé avec le temps.",
+            "legende": "Auguste Bartholdi et Gustave Eiffel, 1886",
+            "anecdote": "Offerte pour le centenaire de l’indépendance du pays, elle cache une charpente conçue par Gustave Eiffel. Sa couleur verte vient du cuivre, qui s’est oxydé avec le temps.",
             "texteAlternatif": "La statue de la Liberté sur son île, vue depuis l'eau scintillante de la baie de New York.",
             "credit": "Photo : Dietmar Rabich, CC BY-SA 4.0, via Wikimedia Commons",
             "objectif": 85,
@@ -288,7 +376,15 @@
             "bonus": true,
             "pieges": true,
             "partPieges": 60,
-            "duree": 120
+            "duree": 120,
+            "quiz": {
+              "question": "Dans quelle ville est ce monument ?",
+              "reponse": "New York (États-Unis)",
+              "leurres": [
+                "Rio de Janeiro (Brésil)",
+                "Sydney (Australie)"
+              ]
+            }
           }
         ]
       },
@@ -326,6 +422,12 @@
           "points": "50",
           "typologie": "Joueur",
           "si": "victoire"
+        },
+        {
+          "evenement": "quiz.repondu",
+          "points": "10",
+          "typologie": "Joueur",
+          "si": "juste"
         }
       ],
       "medailles": [
@@ -343,6 +445,16 @@
           "medaille": "Grand dévoilement",
           "evenement": "partie.terminee",
           "si": "victoire"
+        },
+        {
+          "medaille": "Petit voyageur",
+          "evenement": "quiz.repondu",
+          "si": "juste"
+        },
+        {
+          "medaille": "Globe-trotteur",
+          "evenement": "quiz.repondu",
+          "si": "juste and bonnes == niveaux"
         }
       ]
     },
@@ -363,6 +475,18 @@
         "libelle": "Grand dévoilement",
         "description": "Toutes les images de Dévoilement dévoilées, jusqu'au dernier niveau.",
         "condition": "Gagner le dernier niveau de Dévoilement.",
+        "unique": true
+      },
+      {
+        "libelle": "Petit voyageur",
+        "description": "Un monument reconnu au quiz de Dévoilement.",
+        "condition": "Répondre juste au quiz d'un cartel de Dévoilement.",
+        "unique": true
+      },
+      {
+        "libelle": "Globe-trotteur",
+        "description": "Tous les monuments de Dévoilement reconnus dans une même partie.",
+        "condition": "Répondre juste à tous les quiz d'une partie de Dévoilement.",
         "unique": true
       }
     ]

@@ -250,16 +250,26 @@ export class Plateau {
             c.strokeStyle = this.couleurs.fond;
             c.stroke();
         });
-        // Gardiens : carrés qui patrouillent sur les bords
+        // Gardiens : carrés qui patrouillent sur les bords. Contour clair et halo sombre pour rester visibles sur
+        // n'importe quelle image (une pierre dorée cachait le carré doré), et toujours entiers dans le plateau.
+        const L = this.canvas.width;
+        const H = this.canvas.height;
         for (const g of etat.gardiens) {
-            const x = (g.x + 0.5) * s;
-            const y = (g.y + 0.5) * s;
-            const r = Math.max(5, s * 1.5);
+            const r = Math.max(7, s * 1.9);
+            const x = Math.min(L - r - 2, Math.max(r + 2, (g.x + 0.5) * s));
+            const y = Math.min(H - r - 2, Math.max(r + 2, (g.y + 0.5) * s));
+            c.save();
+            c.shadowColor = this.couleurs.fond;
+            c.shadowBlur = this.reduit ? 0 : r;
             c.fillStyle = gel ? this.couleurs.texte : this.couleurs.recompense;
-            c.strokeStyle = this.couleurs.fond;
-            c.lineWidth = Math.max(1, s * 0.3);
             c.fillRect(x - r, y - r, 2 * r, 2 * r);
+            c.restore();
+            c.lineWidth = Math.max(2, s * 0.45);
+            c.strokeStyle = this.couleurs.fond;
             c.strokeRect(x - r, y - r, 2 * r, 2 * r);
+            c.lineWidth = Math.max(1, s * 0.2);
+            c.strokeStyle = this.couleurs.texte;
+            c.strokeRect(x - r - c.lineWidth * 2, y - r - c.lineWidth * 2, 2 * r + c.lineWidth * 4, 2 * r + c.lineWidth * 4);
             c.fillStyle = this.couleurs.fond;
             c.fillRect(x - r * 0.35, y - r * 0.35, r * 0.7, r * 0.7);
         }
