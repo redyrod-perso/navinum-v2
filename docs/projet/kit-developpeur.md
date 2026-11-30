@@ -49,7 +49,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 |---|---|---|
 | `api.configuration` | Réglages de l'admin (par interactif, par placement) | `charger()` → `{ config, ctx, manifest }` ; `ctx.onConfigChange()` à chaud |
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
-| `api.bandeau` | Bandeau Navinum (pseudo, score, XP, médailles, « Ce n'est pas moi »), gains animés | `afficher()` ; jeu solo : `score(n)` |
+| `api.bandeau` | Bandeau Navinum (pseudo, score, XP, médailles, « Ce n'est pas moi », retour au portail), gains animés | `afficher({ avantPortail })` ; jeu solo : `score(n)` |
 | `api.multijoueur` | Partie de groupe : lobby, leader, démarrage, scores, épreuve vérifiée par le serveur | `partie()`, `rejoindre`, `demarrer`, `verifier`, `terminer` |
 | `api.horloge` | Heure du serveur, chrono commun | `synchroniser()`, temps restant avant une échéance |
 | `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, `medailles()` |
@@ -69,6 +69,17 @@ montrer aussi le score de la partie : `api.bandeau.score(score)` à chaque chang
 - **Comportements** : une baisse du score ne s'anime pas ; avec `prefers-reduced-motion`, rien ne bouge, les valeurs
   changent directement et la médaille s'affiche sans mouvement ; tout est annoncé aux lecteurs d'écran.
 - **Le jeu garde la main sur ses propres animations** (dans son plateau) ; le bandeau ne s'occupe que des gains.
+
+### Retour au portail (`api.bandeau`, 0.34.0)
+
+Le bandeau a une icône maison : **maintenue 1,5 s**, elle ramène le joueur au portail (page de l'exposition du
+lancement, sinon accueil). Pas de boîte « oui / non » : l'appui maintenu est la confirmation ; un appui bref affiche
+« Maintenez pour revenir au portail ».
+
+- **À faire dans le jeu** : rien, sauf s'il doit enregistrer quelque chose avant le départ :
+  `api.bandeau.afficher({ avantPortail: () => api.memoire.ecrire(etat) })` (attendu 2 s au plus, jamais bloquant).
+- **États** : bouton affiché par défaut, désactivé pendant le départ ; `portail: false` le masque (borne dédiée).
+- **Comportements** : relâcher avant 1,5 s annule ; au clavier, maintenir Entrée ou Espace.
 
 ### Mémoire du joueur (`api.memoire`, #176)
 

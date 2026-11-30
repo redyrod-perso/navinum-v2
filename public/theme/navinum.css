@@ -284,6 +284,27 @@ body.nv-avec-bandeau { padding-top: var(--nv-bandeau-hauteur); }
 .nv-bandeau__pas-moi:hover { color: var(--nv-texte); border-color: var(--nv-bordure-forte); }
 .nv-bandeau__pas-moi[hidden] { display: none; }
 .nv-bandeau__pas-moi:disabled { opacity: .5; cursor: default; }
+.nv-bandeau__portail {
+    /* Retour au portail : maintenir appuyé, l'anneau se remplit (--nv-maintien de 0 à 1) */
+    --nv-maintien: 0;
+    position: relative; flex: none; width: 44px; height: 44px; padding: 0; margin-left: calc(-1 * var(--nv-esp-2));
+    display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent;
+    color: var(--nv-texte); cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+}
+.nv-bandeau__portail[hidden] { display: none; }
+.nv-bandeau__portail:hover { background: var(--nv-surface); }
+.nv-bandeau__portail:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--nv-turquoise-clair); }
+.nv-bandeau__portail:disabled { opacity: .5; cursor: default; }
+.nv-bandeau__maison { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.nv-bandeau__anneau { position: absolute; inset: 2px; width: 40px; height: 40px; transform: rotate(-90deg); }
+.nv-bandeau__anneau circle {
+    fill: none; stroke: var(--nv-progression); stroke-width: 3; stroke-linecap: round;
+    stroke-dasharray: 100.53; stroke-dashoffset: calc(100.53 * (1 - var(--nv-maintien)));
+    opacity: 0;
+}
+.nv-bandeau__portail--maintenu .nv-bandeau__anneau circle { opacity: 1; }
+.nv-bandeau__portail--maintenu { background: var(--nv-surface); }
 .nv-bandeau__stat { display: inline-flex; align-items: baseline; gap: var(--nv-esp-1); }
 .nv-bandeau__stat strong { display: inline-block; font-family: var(--nv-police-chiffres); font-size: var(--nv-taille); }
 .nv-bandeau__libelle { color: var(--nv-texte-doux); }

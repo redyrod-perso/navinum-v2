@@ -1602,6 +1602,42 @@ test('bandeau : chaque nouvelle médaille est célébrée, une à la fois, illus
     bandeau.masquer();
 });
 
+test('bandeau : retour au portail (exposition du lancement), le jeu est prévenu avant le départ', async () => {
+    const api = connecter(makeApi({ 'GET /api/visiteur/moi/progression': { status: 200, body: { totalXp: 0, medailles: 0, xpParTypologie: [] } } }), 'Léa');
+    const { vue, fabrique } = vueSimulee();
+    const visites = [];
+    const bandeau = new NavinumAPI.Bandeau(api, { vue: fabrique, naviguer: (url) => visites.push(url) });
+    const ordre = [];
+    bandeau.afficher({ document: null, avantPortail: async () => { ordre.push('memoire'); } });
+    await flush();
+    assert.equal(vue.dernier().portail, true, 'bouton affiché par défaut');
+    assert.equal(bandeau.urlPortail(), 'http://navinum.test/', 'sans lancement : accueil du portail');
+    api.contexte = { exposition: { id: '01a22db2-88a3-70be-88c2-ac12b46156cf', libelle: 'Monuments' } };
+    assert.equal(bandeau.urlPortail(), 'http://navinum.test/expositions/01a22db2-88a3-70be-88c2-ac12b46156cf');
+    api.contexte = { exposition: { id: '../admin', libelle: 'piège' } };
+    assert.equal(bandeau.urlPortail(), 'http://navinum.test/', 'identifiant douteux : accueil');
+    api.contexte = { exposition: { id: '01a22db2-88a3-70be-88c2-ac12b46156cf' } };
+    const depart = bandeau.retourPortail();
+    bandeau.retourPortail(); // double déclenchement : ignoré
+    await depart;
+    assert.deepEqual(ordre, ['memoire'], 'avantPortail appelé une fois, avant de partir');
+    assert.deepEqual(visites, ['http://navinum.test/expositions/01a22db2-88a3-70be-88c2-ac12b46156cf']);
+    assert.equal(vue.dernier().depart, true, 'bouton désactivé pendant le départ');
+    bandeau.masquer();
+});
+
+test('bandeau : sans bouton portail sur demande, et un avantPortail qui échoue ou traîne ne bloque pas', async () => {
+    const api = connecter(makeApi({ 'GET /api/visiteur/moi/progression': { status: 200, body: { totalXp: 0, medailles: 0, xpParTypologie: [] } } }), 'Léa');
+    const { vue, fabrique } = vueSimulee();
+    const visites = [];
+    const bandeau = new NavinumAPI.Bandeau(api, { vue: fabrique, naviguer: (url) => visites.push(url) });
+    bandeau.afficher({ document: null, portail: false, avantPortail: () => { throw new Error('mémoire indisponible'); } });
+    assert.equal(vue.dernier().portail, false);
+    await bandeau.retourPortail();
+    assert.equal(visites.length, 1, 'on part quand même');
+    bandeau.masquer();
+});
+
 test('bandeau : les parties sont suivies automatiquement (score, arrivées, points des autres, fin)', async () => {
     const { etat, routes, topic } = serveurPartie('Bandeau');
     const api = connecter(makeApi(routes), 'Léa');

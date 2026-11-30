@@ -18,8 +18,11 @@ export class VueBandeau {
      * @param {Document} options.document
      * @param {function(): void} options.basculer - Appelé par la languette (replier / déplier)
      * @param {function(): void} [options.pasMoi] - Appelé par le bouton « Ce n'est pas moi »
+     * @param {function(): void} [options.portail] - Appelé quand le bouton « retour au portail » a été maintenu
+     * @param {function(): void} [options.indicePortail] - Appelé sur un appui trop bref (« Maintenez… »)
+     * @param {number} [options.dureeMaintien=1500] - Durée d'appui pour confirmer le retour au portail, en ms
      */
-    constructor({ document: doc, basculer, pasMoi }) {
+    constructor({ document: doc, basculer, pasMoi, portail, indicePortail, dureeMaintien = 1500 }) {
         this.doc = doc && doc.body ? doc : null;
         if (!this.doc) return;
         const creer = (balise, classe, parent) => {
@@ -34,6 +37,33 @@ export class VueBandeau {
         this.racine.setAttribute('aria-label', 'Bandeau Navinum : joueur, score et gains');
         const contenu = creer('div', 'nv-bandeau__contenu', this.racine);
         contenu.id = 'nv-bandeau-contenu';
+        // Retour au portail : confirmé par un appui maintenu (anneau qui se remplit), pas par une boîte oui / non
+        this.portail = creer('button', 'nv-bandeau__portail', contenu);
+        this.portail.type = 'button';
+        this.portail.setAttribute('aria-label', 'Retour au portail : maintenir le bouton appuyé');
+        this.portail.title = 'Maintenez pour revenir au portail';
+        this.portail.innerHTML = '<svg class="nv-bandeau__anneau" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16"></circle></svg>'
+            + '<svg class="nv-bandeau__maison" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5M6.5 9.5V20h4.5v-5.5h2V20h4.5V9.5"></path></svg>';
+        this.maintien = { debut: null, minuteur: null, image: null };
+        const commencer = (e) => {
+            if (e.type === 'keydown' && ((e.key !== 'Enter' && e.key !== ' ') || e.repeat)) return;
+            if (e.type === 'pointerdown' && e.button !== 0) return;
+            e.preventDefault();
+            if (e.pointerId !== undefined && this.portail.setPointerCapture) {
+                try { this.portail.setPointerCapture(e.pointerId); } catch (err) { /* pointeur déjà relâché */ }
+            }
+            this.commencerMaintien(dureeMaintien, () => { if (portail) portail(); });
+        };
+        const arreter = (e) => {
+            if (e && e.type === 'keyup' && e.key !== 'Enter' && e.key !== ' ') return;
+            if (this.arreterMaintien() && indicePortail) indicePortail();
+        };
+        this.portail.addEventListener('pointerdown', commencer);
+        this.portail.addEventListener('keydown', commencer);
+        ['pointerup', 'pointerleave', 'pointercancel', 'keyup', 'blur'].forEach(t => this.portail.addEventListener(t, arreter));
+        this.portail.addEventListener('click', (e) => e.preventDefault()); // un clic seul ne fait rien
+        this.portail.addEventListener('contextmenu', (e) => e.preventDefault()); // appui long tactile : pas de menu
+
         this.pseudo = creer('span', 'nv-bandeau__joueur', contenu);
         // « Ce n'est pas moi » : joueur suivant sur un appareil partagé (borne, tablette de classe)
         this.pasMoi = creer('button', 'nv-bandeau__pas-moi', contenu);
@@ -106,6 +136,8 @@ export class VueBandeau {
         this.languette.setAttribute('aria-expanded', String(!etat.replie));
         this.libelleLanguette.textContent = etat.replie ? 'Déplier le bandeau Navinum' : 'Replier le bandeau Navinum';
 
+        this.portail.hidden = etat.portail === false;
+        this.portail.disabled = Boolean(etat.depart);
         this.pseudo.textContent = etat.pseudo || 'Visiteur';
         this.pasMoi.hidden = !etat.pseudo;
         this.pasMoi.disabled = Boolean(etat.deconnexion);
@@ -143,6 +175,48 @@ export class VueBandeau {
             this.notification.hidden = !n;
             if (n) this.annonce.textContent = n.texte;
         }
+    }
+
+    /**
+     * Début de l'appui sur « retour au portail » : l'anneau se remplit (`--nv-maintien` de 0 à 1) ; au bout de
+     * `duree` ms, `fin()` est appelé.
+     * @private
+     */
+    commencerMaintien(duree, fin) {
+        this.arreterMaintien();
+        const vue = this.doc.defaultView;
+        const maintenant = () => (vue.performance ? vue.performance.now() : Date.now());
+        this.maintien.debut = maintenant();
+        this.portail.classList.add('nv-bandeau__portail--maintenu');
+        const etape = () => {
+            const p = Math.min(1, (maintenant() - this.maintien.debut) / duree);
+            this.portail.style.setProperty('--nv-maintien', String(p));
+            this.maintien.image = p < 1 && vue.requestAnimationFrame ? vue.requestAnimationFrame(etape) : null;
+        };
+        etape();
+        this.maintien.minuteur = setTimeout(() => {
+            this.maintien.debut = null;
+            this.maintien.minuteur = null;
+            this.portail.style.setProperty('--nv-maintien', '1');
+            fin();
+        }, duree);
+    }
+
+    /**
+     * Fin de l'appui avant la durée : annule (l'anneau se vide).
+     * @returns {boolean} true si un appui était en cours (donc trop bref)
+     * @private
+     */
+    arreterMaintien() {
+        const enCours = this.maintien.debut !== null;
+        if (this.maintien.minuteur) clearTimeout(this.maintien.minuteur);
+        if (this.maintien.image && this.doc.defaultView.cancelAnimationFrame) this.doc.defaultView.cancelAnimationFrame(this.maintien.image);
+        this.maintien = { debut: null, minuteur: null, image: null };
+        if (this.portail) {
+            this.portail.classList.remove('nv-bandeau__portail--maintenu');
+            this.portail.style.setProperty('--nv-maintien', '0');
+        }
+        return enCours;
     }
 
     /** Animations réduites demandées par le visiteur ? */
@@ -213,6 +287,7 @@ export class VueBandeau {
     detruire() {
         if (!this.doc) return;
         this.defilements.forEach(id => this.doc.defaultView.cancelAnimationFrame(id));
+        this.arreterMaintien();
         [this.racine, this.notification, this.celebration, this.annonce].forEach(el => el.remove());
         this.doc.body.classList.remove('nv-avec-bandeau', 'nv-avec-bandeau--replie');
     }

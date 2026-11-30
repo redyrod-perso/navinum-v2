@@ -845,6 +845,11 @@ api.bandeau.masquer();                                  // plein écran, fin de 
   recharge l'interactif, qui repart de zéro. Pour un autre comportement : `api.bandeau.afficher({ apresPasMoi: () =>
   retourAccueil() })` ; aussi appelable par code : `await api.bandeau.pasMoi()`. Hors borne, l'interactif renvoie
   ensuite vers la connexion du portail avec `changer=1` : le portail oublie aussi son joueur (il a sa propre session).
+- **Retour au portail** (depuis 0.34.0) : icône maison dans le bandeau, confirmée par un **appui maintenu 1,5 s**
+  (un anneau se remplit ; relâcher annule ; au clavier, maintenir Entrée ou Espace ; un appui bref rappelle la marche à
+  suivre). Elle ramène à la page de l'exposition du lancement, sinon à l'accueil du portail. Pour enregistrer quelque
+  chose avant le départ : `api.bandeau.afficher({ avantPortail: () => api.memoire.ecrire(etat) })` (attendu 2 s au
+  plus) ; `portail: false` masque le bouton (ex. borne dédiée à un seul jeu).
 - **Gains animés** (depuis 0.33.0, communs à tous les jeux) : quand le score ou l'XP augmente, le chiffre défile
   jusqu'à sa nouvelle valeur et un « +N » s'envole au-dessus. Chaque **nouvelle médaille** est célébrée sous le
   bandeau (illustration ou 🏅, « Nouvelle médaille ! », libellé, description) pendant 3,6 s, une à la fois, et
