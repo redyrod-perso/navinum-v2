@@ -134,6 +134,7 @@ function deplacerCurseur(etat, dt, direction, evenements) {
         etat.avance = 0;
         return;
     }
+    recalerCurseur(etat);
     const vitesse = VITESSES.curseur * (etat.effets.pinceau ? 1.6 : 1) * (etat.effets.ralenti ? 0.5 : 1);
     etat.avance += dt * vitesse;
     while (etat.avance >= 1 && !etat.fini) {
@@ -171,8 +172,8 @@ function unPas(etat, [dx, dy], evenements) {
 
     if (!enTrace(etat)) {
         if (v === CAPTURE) {
-            // Sur les bords dévoilés ; on peut toujours quitter une case qui n'en est plus un (après une capture)
-            if (!estBord(grille, nx, ny) && estBord(grille, curseur.x, curseur.y)) return false;
+            // Toujours sur les bords dévoilés : jamais à travers l'image déjà conquise
+            if (!estBord(grille, nx, ny)) return false;
             curseur.x = nx;
             curseur.y = ny;
             return true;
@@ -229,7 +230,8 @@ function fermer(etat, evenements) {
     for (const objet of [...etat.objets]) {
         if (grille.cases[indice(grille, objet.x, objet.y)] === CAPTURE) prendreObjet(etat, objet, evenements);
     }
-    // Les gardiens restent sur les bords
+    // Le curseur et les gardiens restent sur les bords : une capture peut avoir entouré leur case de zones dévoilées
+    recalerCurseur(etat);
     for (const gardien of etat.gardiens) {
         const bord = bordLePlusProche(grille, gardien.x, gardien.y);
         if (bord) Object.assign(gardien, bord);
@@ -241,6 +243,18 @@ function fermer(etat, evenements) {
         etat.fini = 'gagne';
         evenements.push({ type: 'gagne', bonus, pourcentage: pourcentage(grille) });
     }
+}
+
+/**
+ * Hors tracé, le curseur est toujours sur un bord (case dévoilée qui touche le voile). Après une capture, sa case
+ * peut se retrouver au milieu de l'image dévoilée : il rejoint alors le bord le plus proche (sinon il errait dans
+ * l'image sans plus suivre les tracés).
+ */
+export function recalerCurseur(etat) {
+    const { grille, curseur } = etat;
+    if (enTrace(etat) || estBord(grille, curseur.x, curseur.y)) return;
+    const bord = bordLePlusProche(grille, curseur.x, curseur.y);
+    if (bord) Object.assign(curseur, bord);
 }
 
 function appliquerObjet(etat, type) {
@@ -363,6 +377,7 @@ export function perdreVie(etat, cause, evenements) {
     if (etat.depart) Object.assign(etat.curseur, etat.depart);
     etat.trace = [];
     etat.depart = null;
+    recalerCurseur(etat);
     etat.meche = null;
     etat.traqueur = null;
     etat.avance = 0;
