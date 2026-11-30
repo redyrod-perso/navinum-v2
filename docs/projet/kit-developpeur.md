@@ -106,6 +106,9 @@ await api.memoire.effacer();              // « Recommencer de zéro »
 - **Aucun accès direct** : pas de `fetch`, `XMLHttpRequest`, `EventSource`, `localStorage`/`sessionStorage`
   (`bin/check-interactifs.sh`). Un besoin manquant → l'ajouter à `@navinum/api`, avec tests.
 - **Build commité** : `npm run build` écrit dans `public/interactifs/<id>/` ; la CI reconstruit et compare.
+- **Tests de la logique** : un script `test` dans le `package.json` du jeu (ex. `node --test tests/*.test.js`) est lancé
+  par la CI avant le build. Garder la logique de jeu dans des modules sans DOM pour la tester (exemple :
+  `interactifs/devoilement/src/logique/`).
 - `modulePreload: { polyfill: false }` dans `vite.config.js` (le polyfill de Vite utilise `fetch`).
 - La librairie, le thème et `/config.js` ne sont **jamais embarqués** : servis par Navinum.
 - Aucune ressource en ligne (polices, CDN : les bornes peuvent être hors ligne) ; `prefers-reduced-motion` respecté.

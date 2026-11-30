@@ -1,0 +1,159 @@
+<?php
+
+namespace App\Tests\Functional;
+
+use App\Entity\Interactif;
+use App\Entity\LaunchToken;
+use App\Entity\Medaille;
+use App\Entity\Parcours;
+use App\Service\ManifestImporter;
+use App\Tests\Traits\DatabaseTestTrait;
+use App\Tests\Traits\JoueursTrait;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * Scénario du jeu « Dévoilement » (#177) : manifeste (8 niveaux par défaut, images livrées, médailles), jeu de
+ * données (chargement et retrait), XP et médailles des événements, mémoire du joueur pour la reprise. Le jeu ne
+ * demande rien de propre à lui au socle : tout passe par sa déclaration.
+ */
+class JeuDevoilementTest extends WebTestCase
+{
+    use DatabaseTestTrait;
+    use JoueursTrait;
+
+    private const ID = '579aa144-dca7-4ed9-bb5a-c82d218a5154';
+    private const MEDAILLES = ['Premier coup de pinceau', 'Sans une égratignure', 'Grand dévoilement'];
+
+    private function dossier(): string
+    {
+        return \dirname(__DIR__, 2).'/public/interactifs/'.self::ID;
+    }
+
+    /** @return array<string, mixed> */
+    private function manifeste(): array
+    {
+        return json_decode((string) file_get_contents($this->dossier().'/navinum.json'), true, flags: \JSON_THROW_ON_ERROR);
+    }
+
+    public function testManifesteHuitNiveauxProgressifsAvecLeursImages(): void
+    {
+        $manifeste = $this->manifeste();
+        $this->assertSame(self::ID, $manifeste['id']);
+        $this->assertSame('Dévoilement', $manifeste['libelle'], 'libellé par défaut (le nom affiché est celui de l\'admin)');
+        $this->assertSame(['niveau.termine', 'partie.terminee'], array_column($manifeste['events'], 'type'));
+
+        $schema = $manifeste['configSchema']['properties']['niveaux'];
+        $this->assertSame('navinum-media', $schema['items']['properties']['image']['format'], 'image choisie dans la médiathèque');
+        $niveaux = $schema['default'];
+        $this->assertCount(8, $niveaux);
+        // Progression du ticket (§ 3)
+        $this->assertSame([70, 72, 75, 75, 78, 80, 82, 85], array_column($niveaux, 'objectif'));
+        $this->assertSame([1, 1, 2, 2, 2, 3, 3, 4], array_column($niveaux, 'rodeurs'));
+        $this->assertSame([0, 1, 1, 2, 2, 2, 3, 3], array_column($niveaux, 'gardiens'));
+        $this->assertSame([false, false, false, false, false, true, true, true], array_column($niveaux, 'traqueur'));
+        $this->assertSame([false, false, false, false, true, true, true, true], array_column($niveaux, 'pieges'));
+        $this->assertSame([0, 0, 0, 180, 180, 150, 150, 120], array_column($niveaux, 'duree'));
+        $this->assertSame('La tour Eiffel', $niveaux[0]['titre']);
+        $this->assertCount(8, array_unique(array_column($niveaux, 'titre')), 'un monument par niveau');
+
+        foreach ($niveaux as $niveau) {
+            $this->assertSame('', $niveau['image'], 'aucune image de la médiathèque par défaut');
+            $this->assertFileExists($this->dossier().'/'.$niveau['imageLivree'], $niveau['titre'].' : image livrée avec le jeu');
+            $this->assertNotSame('', $niveau['credit'], $niveau['titre'].' : crédit de la photo');
+            $this->assertNotSame('', $niveau['anecdote'], $niveau['titre'].' : cartel');
+            $this->assertNotSame('', $niveau['texteAlternatif'], $niveau['titre'].' : accessibilité');
+        }
+        $this->assertSame(self::MEDAILLES, array_column($manifeste['gamification']['medailles'], 'libelle'));
+    }
+
+    public function testImportDuManifesteCreeLesMedailles(): void
+    {
+        static::createClient();
+        [, $cree, $rapport] = static::getContainer()->get(ManifestImporter::class)->import((string) file_get_contents($this->dossier().'/navinum.json'), simulation: true);
+        $this->assertTrue($cree);
+        $this->assertSame(self::MEDAILLES, $rapport['medaillesCreees']);
+    }
+
+    public function testJeuDeDonneesChargeEtRetire(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $medias = $em->getRepository(\App\Entity\Media::class)->count([]);
+        $this->chargerJeu('devoilement');
+        try {
+            $jeu = $em->find(Interactif::class, self::ID);
+            $this->assertNotNull($jeu);
+            $this->assertSame('Dévoilement', $jeu->getLibelle());
+            foreach (self::MEDAILLES as $nom) {
+                $medaille = $em->getRepository(Medaille::class)->findOneBy(['libelle' => $nom]);
+                $this->assertNotNull($medaille, $nom);
+                $this->assertSame(self::ID, $medaille->getInteractif()?->getId()->toRfc4122(), "$nom : rattachée au jeu");
+            }
+            $parcours = $em->getRepository(Parcours::class)->findOneBy(['libelle' => 'Le tour du monde en huit monuments']);
+            $this->assertNotNull($parcours);
+            $this->assertCount(1, $parcours->getParcoursInteractifs());
+
+            // Mode autonome : la configuration publique donne les niveaux et leurs images livrées
+            $client->request('GET', '/api/interactifs/'.self::ID.'/configuration');
+            $this->assertResponseIsSuccessful();
+            $config = json_decode($client->getResponse()->getContent(), true)['config'];
+            $this->assertCount(8, $config['niveaux']);
+            $this->assertSame('images/tour-eiffel.jpg', $config['niveaux'][0]['imageLivree']);
+        } finally {
+            $this->retirerJeu('devoilement');
+        }
+        $em->clear();
+        $this->assertNull($em->find(Interactif::class, self::ID), 'interactif retiré avec le jeu');
+        foreach (self::MEDAILLES as $nom) {
+            $this->assertNull($em->getRepository(Medaille::class)->findOneBy(['libelle' => $nom]), "$nom : retirée avec le jeu");
+        }
+        $this->assertSame($medias, $em->getRepository(\App\Entity\Media::class)->count([]), 'images retirées aussi');
+    }
+
+    /** Les événements du jeu donnent XP et médailles (règles du manifeste) ; la mémoire garde le niveau à reprendre. */
+    public function testEvenementsXpMedaillesEtMemoire(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->chargerJeu('devoilement');
+        try {
+            $token = new LaunchToken($em->find(Interactif::class, self::ID));
+            $em->persist($token);
+            $em->flush();
+            $entetes = $this->enTetesJoueur($client, 'Léa');
+            $client->jsonRequest('POST', '/api/launch/'.$token->getToken().'/visiteur', [], $entetes);
+            $this->assertResponseIsSuccessful();
+
+            $evenement = function (string $type, array $payload) use ($client, $token, $entetes): array {
+                $client->jsonRequest('POST', '/api/launch/'.$token->getToken().'/events', ['type' => $type, 'payload' => $payload], $entetes);
+                $this->assertResponseIsSuccessful();
+
+                return json_decode($client->getResponse()->getContent(), true)['gamification'];
+            };
+
+            $gains = $evenement('niveau.termine', ['niveau' => 1, 'niveaux' => 8, 'pourcentage' => 74, 'score' => 40690, 'duree' => 95, 'viesRestantes' => 3, 'viesPerdues' => 0]);
+            $this->assertSame(15, $gains['xp'][0]['points'], 'XP : 10 + 5 × niveau');
+            $this->assertSame(['Premier coup de pinceau', 'Sans une égratignure'], array_column($gains['medailles'], 'libelle'));
+
+            $gains = $evenement('niveau.termine', ['niveau' => 2, 'niveaux' => 8, 'pourcentage' => 72, 'score' => 20000, 'duree' => 120, 'viesRestantes' => 1, 'viesPerdues' => 2]);
+            $this->assertSame(20, $gains['xp'][0]['points']);
+            $this->assertSame([], $gains['medailles'], 'vies perdues : pas de médaille');
+
+            $gains = $evenement('partie.terminee', ['niveauAtteint' => 3, 'niveaux' => 8, 'score' => 60690, 'victoire' => false]);
+            $this->assertSame([], $gains['medailles']);
+            $gains = $evenement('partie.terminee', ['niveauAtteint' => 8, 'niveaux' => 8, 'score' => 300000, 'victoire' => true]);
+            $this->assertSame(['Grand dévoilement'], array_column($gains['medailles'], 'libelle'));
+
+            // Reprise : la mémoire du joueur garde le niveau perdu et le record (#176), lue au lancement suivant
+            $url = '/api/visiteur/moi/memoire/'.self::ID;
+            $client->jsonRequest('PUT', $url, ['etat' => ['niveau' => 3, 'record' => 60690]], $entetes);
+            $this->assertResponseIsSuccessful();
+            $client->request('GET', $url, [], [], $entetes);
+            $this->assertSame(['niveau' => 3, 'record' => 60690], json_decode($client->getResponse()->getContent(), true)['etat']);
+            static::getContainer()->get(EntityManagerInterface::class)->clear(); // la mémoire part avec l'interactif (cascade de la base)
+        } finally {
+            $this->retirerJeu('devoilement');
+        }
+    }
+}

@@ -1,0 +1,467 @@
+/*
+ * « Dévoilement » (#177) : jeu solo de capture de zones. Le joueur trace des lignes dans le voile ; chaque zone fermée
+ * sans ennemi dévoile un morceau de l'image du niveau. Objectif atteint : l'image entière et son cartel.
+ *
+ * Navinum, uniquement par la librairie @navinum/api (aucun fetch ni stockage direct, vérifié par la CI) :
+ * - configuration des niveaux réglée dans l'admin : api.configuration.charger() (mise à jour à chaud si lancé par un
+ *   parcours) ; le nom affiché est le libellé de l'interactif (lancement), sinon celui du manifeste ;
+ * - joueur : api.auth.exigerJoueur(), ou pseudo saisi en mode borne (rien n'est gardé sur l'appareil) ;
+ * - mémoire du joueur (api.memoire) : niveau à reprendre et record personnel ;
+ * - événements niveau.termine et partie.terminee (XP et médailles, règles du manifeste). Le score est calculé par le
+ *   jeu (pas de vérification par le serveur, décision du porteur).
+ *
+ * La logique (grille, capture, ennemis, mèche, score) est dans src/logique, sans DOM, testée par `npm test`.
+ */
+import './styles.css';
+import { normaliserNiveaux, imageDuNiveau } from './logique/niveaux.js';
+import { creerNiveau, pas, pourcentageDevoile } from './logique/moteur.js';
+import { Plateau } from './affichage/plateau.js';
+import { Commandes } from './affichage/commandes.js';
+import { Sons } from './affichage/sons.js';
+
+const { NavinumAPI } = window;
+const api = new NavinumAPI({
+    debug: /[?&]debug\b/.test(window.location.search),
+    mercureHub: window.APP_CONFIG?.MERCURE_PUBLIC_URL,
+});
+const { erreurs } = NavinumAPI;
+const app = document.getElementById('app');
+const reduit = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+const jeu = {
+    nom: '',
+    config: null,
+    defauts: {},
+    niveaux: [],
+    joueur: null,
+    memoire: { niveau: 1, record: 0 },
+    partie: null, // { numero, vies, score }
+    etat: null,
+    pause: false,
+    boucle: null,
+    sons: new Sons(),
+    commandes: null,
+    plateau: null,
+    vues: null,
+};
+
+// --- Petit outil de rendu : du DOM, jamais de HTML construit à partir de textes (configuration, joueur) ----------
+function el(balise, attributs = {}, ...enfants) {
+    const noeud = document.createElement(balise);
+    for (const [nom, valeur] of Object.entries(attributs)) {
+        if (nom.startsWith('on')) noeud.addEventListener(nom.slice(2), valeur);
+        else if (valeur === true) noeud.setAttribute(nom, '');
+        else if (valeur !== false && valeur != null) noeud.setAttribute(nom, valeur);
+    }
+    for (const enfant of enfants.flat()) {
+        if (enfant != null && enfant !== false) noeud.append(enfant instanceof Node ? enfant : document.createTextNode(String(enfant)));
+    }
+    return noeud;
+}
+
+const nombre = (n) => Math.round(n).toLocaleString('fr-FR');
+
+function afficher(...contenu) {
+    app.className = 'nv-conteneur dv-page';
+    app.replaceChildren(el('h1', {}, jeu.nom), ...contenu);
+}
+
+function erreurBloquante(e) {
+    arreterBoucle();
+    const { titre, message } = erreurs.decrire(e);
+    afficher(el('p', { class: 'nv-alerte nv-alerte--erreur', role: 'alert' }, `${titre} : ${message}`));
+}
+
+// --- Mémoire du joueur : niveau à reprendre et record personnel (api.memoire, #176) -------------------------------
+async function lireMemoire() {
+    try {
+        const memoire = await api.memoire.lire();
+        jeu.memoire = {
+            niveau: Number.isInteger(memoire?.niveau) && memoire.niveau >= 1 ? memoire.niveau : 1,
+            record: Number.isFinite(memoire?.record) ? memoire.record : 0,
+        };
+    } catch (e) {
+        console.warn('[jeu] mémoire du joueur indisponible :', e);
+    }
+}
+
+async function ecrireMemoire(niveau) {
+    jeu.memoire = { niveau, record: Math.max(jeu.memoire.record, jeu.partie?.score ?? 0) };
+    try {
+        await api.memoire.ecrire(jeu.memoire);
+    } catch (e) {
+        console.warn('[jeu] mémoire du joueur non enregistrée :', e);
+    }
+}
+
+function evenement(type, donnees) {
+    api.gamification.evenement(type, donnees).catch(() => null);
+}
+
+// --- Écrans hors jeu -------------------------------------------------------------------------------------------------
+function ecranPseudo() {
+    const formulaire = el('form', {
+        class: 'nv-panneau nv-pile',
+        onsubmit: async (e) => {
+            e.preventDefault();
+            const pseudo = String(new FormData(e.target).get('pseudo') || '').trim();
+            if (!pseudo) return;
+            formulaire.querySelector('button').disabled = true;
+            try {
+                // Borne : joueur créé sur place, rien n'est conservé sur l'appareil
+                jeu.joueur = await api.auth.connecter({ pseudo, memoriser: false });
+                await lireMemoire();
+                ecranAccueil();
+            } catch (err) {
+                erreurBloquante(err);
+            }
+        },
+    },
+    el('label', { class: 'nv-champ' }, el('span', {}, 'Votre nom'),
+        el('input', { class: 'nv-saisie', name: 'pseudo', required: true, maxlength: '40', autocomplete: 'off' })),
+    el('button', { class: 'nv-bouton nv-bouton--principal nv-bouton--large' }, 'Jouer'));
+    afficher(regles(), formulaire);
+    formulaire.querySelector('input').focus();
+}
+
+function regles() {
+    return el('div', { class: 'nv-pile dv-regles' },
+        el('p', {}, 'Tracez des lignes dans le voile pour découper le plateau : chaque zone fermée sans ennemi dévoile un morceau de l’image.'),
+        el('ul', { class: 'nv-doux' },
+            el('li', {}, 'Le curseur avance tant que la flèche est tenue ; pendant un tracé, il est vulnérable.'),
+            el('li', {}, 'Rôdeurs (étoiles) : ils empêchent de capturer leur zone et coupent les tracés. Gardiens (carrés) : ils patrouillent sur les bords.'),
+            el('li', {}, 'Ne restez pas immobile dans le voile : une mèche remonte votre tracé.'),
+            el('li', {}, 'Entourez les bonus (ronds) pour les prendre ; les pièges (triangles) gênent un moment.')));
+}
+
+function ecranAccueil() {
+    const total = jeu.niveaux.length;
+    const reprise = jeu.memoire.niveau > 1 && jeu.memoire.niveau <= total ? jeu.memoire.niveau : null;
+    const boutons = reprise
+        ? [
+            el('button', { class: 'nv-bouton nv-bouton--principal nv-bouton--large', onclick: () => commencerPartie(reprise - 1) },
+                `Reprendre au niveau ${reprise} : ${jeu.niveaux[reprise - 1].titre}`),
+            el('button', { class: 'nv-bouton', onclick: () => commencerPartie(0) }, 'Recommencer au niveau 1'),
+        ]
+        : [el('button', { class: 'nv-bouton nv-bouton--principal nv-bouton--large', onclick: () => commencerPartie(0) }, 'Jouer')];
+    afficher(
+        el('section', { class: 'nv-panneau nv-pile' },
+            el('p', {}, `Joueur : ${jeu.joueur?.pseudo ?? ''}`),
+            el('p', {}, `Record personnel : ${nombre(jeu.memoire.record)} points`),
+            el('p', { class: 'nv-doux' }, `${total} niveau${total > 1 ? 'x' : ''}, ${jeu.config.vies} vies au départ.`),
+            ...boutons),
+        regles());
+    app.querySelector('button')?.focus();
+}
+
+function ecranFin({ victoire, cause }) {
+    arreterBoucle();
+    const { partie } = jeu;
+    const nouveauRecord = partie.score > 0 && partie.score >= jeu.memoire.record;
+    const titre = victoire ? 'Tout est dévoilé, bravo !' : ({ temps: 'Temps écoulé', abandon: 'Partie abandonnée' }[cause] ?? 'Plus de vies');
+    const niveauReprise = jeu.memoire.niveau;
+    const actions = victoire
+        ? [el('button', { class: 'nv-bouton nv-bouton--principal', onclick: () => commencerPartie(0) }, 'Rejouer depuis le niveau 1')]
+        : [
+            el('button', { class: 'nv-bouton nv-bouton--principal', onclick: () => commencerPartie(niveauReprise - 1) }, `Reprendre au niveau ${niveauReprise}`),
+            el('button', { class: 'nv-bouton', onclick: () => commencerPartie(0) }, 'Recommencer au niveau 1'),
+        ];
+    if (jeu.config.modeBorne) {
+        actions.push(el('button', {
+            class: 'nv-bouton nv-bouton--discret',
+            onclick: async () => {
+                await api.auth.deconnecter().catch(() => null);
+                window.location.reload();
+            },
+        }, 'Joueur suivant'));
+    }
+    afficher(el('section', { class: 'nv-panneau nv-pile' },
+        el('h2', { class: victoire ? 'nv-titre-succes' : '' }, titre),
+        el('p', {}, `Score : ${nombre(partie.score)} points (niveau ${partie.numero + 1} sur ${jeu.niveaux.length})`),
+        el('p', {}, nouveauRecord ? 'Nouveau record personnel !' : `Record personnel : ${nombre(jeu.memoire.record)} points`),
+        el('div', { class: 'nv-rangee dv-actions' }, actions)));
+    app.querySelector('button')?.focus();
+}
+
+// --- Partie ----------------------------------------------------------------------------------------------------------
+function commencerPartie(numero) {
+    jeu.partie = { numero: Math.max(0, Math.min(numero, jeu.niveaux.length - 1)), vies: jeu.config.vies, score: 0 };
+    lancerNiveau();
+}
+
+async function chargerImage(adresse) {
+    if (!adresse) return null;
+    const image = new Image();
+    image.decoding = 'async';
+    image.src = new URL(adresse, document.baseURI).href;
+    try {
+        await image.decode();
+        return image;
+    } catch {
+        console.warn('[jeu] image introuvable :', adresse);
+        return null;
+    }
+}
+
+async function lancerNiveau() {
+    const { partie } = jeu;
+    const niveau = jeu.niveaux[partie.numero];
+    afficher(el('p', { class: 'nv-doux' }, `Niveau ${partie.numero + 1} : chargement…`));
+    const image = await chargerImage(imageDuNiveau(niveau));
+    jeu.etat = creerNiveau(niveau, { vies: partie.vies, score: partie.score, graine: Math.floor(Math.random() * 2 ** 31) });
+    jeu.pause = false;
+    construireEcranJeu(niveau);
+    jeu.plateau.preparer(jeu.etat, image);
+    demarrerBoucle();
+    jeu.commandes.actif = true;
+}
+
+function construireEcranJeu(niveau) {
+    const canvas = el('canvas', { class: 'dv-canvas', role: 'img', 'aria-label': `${niveau.texteAlternatif || niveau.titre}, en partie cachée par un voile` });
+    const fleche = (direction, symbole, libelle) => {
+        const bouton = el('button', { type: 'button', class: `dv-fleche dv-fleche--${direction}`, 'aria-label': libelle }, symbole);
+        jeu.commandes.brancherBouton(bouton, direction);
+        return bouton;
+    };
+    const v = {
+        record: el('strong', { class: 'dv-chiffre' }),
+        score: el('strong', { class: 'dv-chiffre' }),
+        vies: el('span', { class: 'dv-vies' }),
+        pourcentage: el('strong', { class: 'dv-chiffre dv-grand' }),
+        jauge: el('span'),
+        niveau: el('span'),
+        temps: el('span', { class: 'dv-temps' }),
+        effets: el('p', { class: 'nv-petit dv-effets' }),
+        annonce: el('p', { class: 'dv-annonce', 'aria-live': 'polite' }),
+        pause: el('div', { class: 'dv-voile-pause', hidden: true },
+            el('div', { class: 'nv-panneau nv-pile' },
+                el('h2', {}, 'Pause'),
+                el('button', { class: 'nv-bouton nv-bouton--principal', onclick: () => basculerPause(false) }, 'Reprendre'),
+                el('button', { class: 'nv-bouton nv-bouton--discret', onclick: () => abandonner() }, 'Abandonner'))),
+        cartel: el('div', { class: 'dv-voile-pause', hidden: true }),
+        son: el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret', 'aria-pressed': String(jeu.sons.actif), onclick: (e) => {
+            e.currentTarget.setAttribute('aria-pressed', String(jeu.sons.basculer()));
+            e.currentTarget.textContent = jeu.sons.actif ? '🔊 Son' : '🔇 Son';
+        } }, jeu.sons.actif ? '🔊 Son' : '🔇 Son'),
+    };
+    jeu.vues = v;
+    const marque = el('span', { class: 'dv-objectif', style: `left: ${niveau.objectif}%` });
+    app.className = 'dv-jeu';
+    app.replaceChildren(
+        el('div', { class: 'dv-plateau' }, canvas, v.pause, v.cartel),
+        el('aside', { class: 'dv-panneau nv-panneau', 'aria-label': 'Tableau de bord' },
+            el('h1', { class: 'dv-nom' }, jeu.nom),
+            el('section', { class: 'dv-bloc' }, el('h2', {}, 'Record personnel'), v.record),
+            el('section', { class: 'dv-bloc' }, el('h2', {}, jeu.joueur?.pseudo ?? 'Joueur'),
+                el('p', {}, 'Score ', v.score), el('p', {}, 'Vies ', v.vies)),
+            el('section', { class: 'dv-bloc' }, el('h2', {}, 'Dévoilé'),
+                v.pourcentage,
+                el('div', { class: 'nv-jauge dv-jauge', role: 'presentation' }, v.jauge, marque),
+                el('p', { class: 'nv-petit' }, `Objectif ${niveau.objectif} %`),
+                el('p', {}, v.niveau, ' ', v.temps)),
+            v.effets,
+            v.annonce,
+            el('div', { class: 'nv-rangee dv-outils' },
+                el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret', onclick: () => basculerPause() }, '⏸ Pause'), v.son),
+            el('p', { class: 'nv-petit nv-doux dv-aide-clavier' }, 'Flèches du clavier : diriger · Échap : pause'),
+            el('div', { class: 'dv-fleches', role: 'group', 'aria-label': 'Flèches de direction' },
+                fleche('haut', '▲', 'Haut'), fleche('gauche', '◀', 'Gauche'), fleche('bas', '▼', 'Bas'), fleche('droite', '▶', 'Droite'))),
+    );
+    jeu.plateau = new Plateau(canvas, { variables: api.theme.variables(), reduit });
+    mettreAJourPanneau();
+}
+
+const NOMS_EFFETS = { gel: 'Gel', pinceau: 'Pinceau', ralenti: 'Ralenti', brouillard: 'Brouillard' };
+const ANNONCES_OBJETS = {
+    gel: 'Gel : ennemis immobiles 5 s', vie: 'Une vie en plus !', bouclier: 'Bouclier : le prochain contact est sans danger',
+    pinceau: 'Pinceau : curseur plus rapide 10 s', brouillard: 'Piège : brouillard', ralenti: 'Piège : curseur ralenti',
+};
+
+function mettreAJourPanneau() {
+    const { etat, vues: v, partie } = jeu;
+    if (!etat || !v) return;
+    const pourcent = Math.floor(pourcentageDevoile(etat));
+    v.record.textContent = `${nombre(Math.max(jeu.memoire.record, etat.score))} pts`;
+    v.score.textContent = nombre(etat.score);
+    v.vies.textContent = '♥'.repeat(Math.max(0, etat.vies));
+    v.vies.setAttribute('aria-label', `${etat.vies} vies`);
+    v.pourcentage.textContent = `${pourcent} %`;
+    v.jauge.style.width = `${Math.min(100, pourcent)}%`;
+    v.niveau.textContent = `Niveau ${partie.numero + 1} / ${jeu.niveaux.length}`;
+    if (etat.tempsRestant !== null) {
+        const s = Math.ceil(etat.tempsRestant);
+        v.temps.textContent = `· ⏱ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        v.temps.classList.toggle('dv-temps--court', s <= 20);
+    } else {
+        v.temps.textContent = '';
+    }
+    const effets = Object.entries(NOMS_EFFETS).filter(([cle]) => etat.effets[cle] > 0).map(([cle, nom]) => `${nom} ${Math.ceil(etat.effets[cle])} s`);
+    if (etat.effets.bouclier) effets.push('Bouclier');
+    v.effets.textContent = effets.join(' · ');
+}
+
+function annoncer(texte) {
+    if (jeu.vues) jeu.vues.annonce.textContent = texte;
+}
+
+// --- Boucle de jeu ---------------------------------------------------------------------------------------------------
+function demarrerBoucle() {
+    arreterBoucle();
+    let precedent = performance.now();
+    let total = 0;
+    let fin = null;
+    const image = (maintenant) => {
+        const dt = Math.min(0.1, (maintenant - precedent) / 1000);
+        precedent = maintenant;
+        total += dt;
+        const { etat } = jeu;
+        if (!jeu.pause && !fin) {
+            for (const e of pas(etat, dt, jeu.commandes.direction())) traiter(e);
+            if (etat.fini) {
+                fin = { etat: etat.fini, depuis: 0 };
+                jeu.commandes.actif = false;
+                if (etat.fini === 'gagne') jeu.plateau.toutDevoiler();
+            }
+            mettreAJourPanneau();
+        }
+        jeu.plateau.dessiner(etat, jeu.pause ? 0 : dt, total);
+        if (fin) {
+            fin.depuis += dt;
+            if (fin.depuis >= (reduit ? 0.4 : 1.4)) {
+                jeu.boucle = null;
+                if (fin.etat === 'gagne') return niveauGagne();
+                return partiePerdue(etat.tempsRestant === 0 ? 'temps' : 'vies');
+            }
+        }
+        jeu.boucle = requestAnimationFrame(image);
+        return undefined;
+    };
+    jeu.boucle = requestAnimationFrame(image);
+}
+
+function arreterBoucle() {
+    if (jeu.boucle) cancelAnimationFrame(jeu.boucle);
+    jeu.boucle = null;
+    if (jeu.commandes) jeu.commandes.actif = false;
+}
+
+function traiter(e) {
+    const { plateau, etat, sons } = jeu;
+    if (e.type === 'capture') {
+        plateau.capture(etat, e);
+        sons.jouer('capture');
+        annoncer(`Zone dévoilée : +${nombre(e.points)} points, ${Math.floor(e.pourcentage)} %${e.elimines.length ? ' (rôdeur éliminé !)' : ''}`);
+    } else if (e.type === 'vie-perdue') {
+        plateau.viePerdue(etat);
+        sons.jouer('vie');
+        annoncer({ meche: 'La mèche vous a rattrapé !', traqueur: 'Le traqueur vous a rattrapé !', gardien: 'Touché par un gardien !' }[e.cause] ?? 'Touché par un rôdeur !');
+    } else if (e.type === 'bouclier') {
+        annoncer('Le bouclier vous a protégé.');
+    } else if (e.type === 'objet') {
+        sons.jouer(e.piege ? 'piege' : 'objet');
+        annoncer(ANNONCES_OBJETS[e.objet]);
+    } else if (e.type === 'gagne') {
+        sons.jouer('gagne');
+    } else if (e.type === 'perdu') {
+        sons.jouer('perdu');
+    }
+}
+
+function basculerPause(valeur = !jeu.pause) {
+    if (!jeu.etat || jeu.etat.fini || !jeu.vues) return;
+    jeu.pause = valeur;
+    jeu.vues.pause.hidden = !valeur;
+    if (valeur) jeu.vues.pause.querySelector('button')?.focus();
+}
+
+// --- Fin de niveau, fin de partie ----------------------------------------------------------------------------------
+function niveauGagne() {
+    const { etat, partie } = jeu;
+    const niveau = jeu.niveaux[partie.numero];
+    const dernier = partie.numero >= jeu.niveaux.length - 1;
+    const pointsNiveau = etat.score - etat.scoreDepart;
+    partie.score = etat.score;
+    partie.vies = etat.vies;
+    evenement('niveau.termine', {
+        niveau: partie.numero + 1,
+        niveaux: jeu.niveaux.length,
+        pourcentage: Math.floor(pourcentageDevoile(etat)),
+        score: pointsNiveau,
+        duree: Math.round(etat.temps),
+        viesRestantes: etat.vies,
+        viesPerdues: etat.viesPerdues,
+    });
+    // Mémoire : le prochain niveau à jouer (reprise même si la page est fermée), record personnel
+    ecrireMemoire(dernier ? 1 : partie.numero + 2);
+    if (dernier) evenement('partie.terminee', { niveauAtteint: partie.numero + 1, niveaux: jeu.niveaux.length, score: partie.score, victoire: true });
+
+    const cartel = jeu.vues.cartel;
+    cartel.replaceChildren(el('article', { class: 'nv-panneau nv-pile dv-cartel' },
+        el('p', { class: 'nv-petit nv-doux' }, `Niveau ${partie.numero + 1} gagné · ${Math.floor(pourcentageDevoile(etat))} % dévoilé · +${nombre(pointsNiveau)} points`),
+        el('h2', {}, niveau.titre),
+        niveau.legende ? el('p', { class: 'dv-legende' }, niveau.legende) : null,
+        niveau.anecdote ? el('p', {}, niveau.anecdote) : null,
+        niveau.credit ? el('p', { class: 'nv-petit nv-doux' }, niveau.credit) : null,
+        el('button', {
+            class: 'nv-bouton nv-bouton--principal',
+            onclick: () => {
+                if (dernier) return ecranFin({ victoire: true });
+                partie.numero += 1;
+                return lancerNiveau();
+            },
+        }, dernier ? 'Voir le résultat' : 'Niveau suivant')));
+    cartel.hidden = false;
+    cartel.querySelector('button').focus();
+    // L'image reste visible derrière le cartel : on redessine une dernière fois, entièrement dévoilée
+    jeu.plateau.dessiner(etat, 1, 0);
+}
+
+function partiePerdue(cause) {
+    const { partie, etat } = jeu;
+    partie.score = etat.score;
+    evenement('partie.terminee', { niveauAtteint: partie.numero + 1, niveaux: jeu.niveaux.length, score: partie.score, victoire: false });
+    // Reprise au tableau du niveau perdu, image entièrement recouverte (décision du porteur, q16)
+    ecrireMemoire(partie.numero + 1);
+    ecranFin({ victoire: false, cause });
+}
+
+function abandonner() {
+    if (!jeu.etat) return;
+    jeu.etat.fini = 'perdu';
+    arreterBoucle();
+    partiePerdue('abandon');
+}
+
+// --- Démarrage ---------------------------------------------------------------------------------------------------
+async function demarrer() {
+    try {
+        const { config, ctx, manifest, defaults } = await api.configuration.charger();
+        jeu.defauts = defaults ?? {};
+        appliquerConfiguration(config);
+        // Nom affiché : libellé de l'interactif dans l'admin (lancement), sinon celui du manifeste
+        jeu.nom = ctx?.interactif?.libelle || manifest?.libelle || '';
+        document.title = jeu.nom ? `${jeu.nom} — Navinum` : document.title;
+        ctx?.onConfigChange?.((nouvelle) => appliquerConfiguration({ ...jeu.defauts, ...nouvelle })); // pris en compte au prochain niveau
+        if (config.bandeau !== false) api.bandeau.afficher();
+
+        jeu.commandes = new Commandes({ onPause: () => basculerPause() });
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && jeu.etat && !jeu.etat.fini && jeu.boucle) basculerPause(true);
+        });
+        window.addEventListener('resize', () => jeu.plateau?.dimensionner());
+
+        if (config.modeBorne) return ecranPseudo();
+        jeu.joueur = await api.auth.exigerJoueur();
+        await lireMemoire();
+        return ecranAccueil();
+    } catch (e) {
+        return erreurBloquante(e);
+    }
+}
+
+function appliquerConfiguration(config) {
+    jeu.config = { ...config, vies: Math.min(5, Math.max(1, Math.round(Number(config.vies) || 3))) };
+    jeu.niveaux = normaliserNiveaux(config.niveaux);
+}
+
+demarrer();

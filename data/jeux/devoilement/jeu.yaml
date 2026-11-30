@@ -1,0 +1,76 @@
+# Jeu « Dévoilement » (#177) : l'interactif (importé de son manifeste, avec ses 8 niveaux et ses 3 médailles), une
+# exposition et un parcours de démonstration. Format : data/jeux/README.md.
+#
+# Images : les huit monuments par défaut sont livrés avec le jeu (public/interactifs/<id>/images/, recadrés en
+# 1600 × 1000), photos de jour sous licence libre de Wikimedia Commons, auteur et licence vérifiés le 2026-11-30 :
+#   1. tour-eiffel.jpg      « Paris - The Eiffel Tower in spring - 2307.jpg », Jorge Royan, CC BY-SA 3.0
+#                           https://commons.wikimedia.org/wiki/File:Paris_-_The_Eiffel_Tower_in_spring_-_2307.jpg
+#   2. colisee.jpg          « Colosseo Rome 2.jpg », Jebulon, CC0
+#                           https://commons.wikimedia.org/wiki/File:Colosseo_Rome_2.jpg
+#   3. big-ben.jpg          « Palace of Westminster from the dome on Methodist Central Hall.jpg », Colin, CC BY-SA 4.0
+#                           https://commons.wikimedia.org/wiki/File:Palace_of_Westminster_from_the_dome_on_Methodist_Central_Hall.jpg
+#   4. pyramides-gizeh.jpg  « All Gizah Pyramids.jpg », Ricardo Liberato, CC BY-SA 2.0
+#                           https://commons.wikimedia.org/wiki/File:All_Gizah_Pyramids.jpg
+#   5. taj-mahal.jpg        « Taj Mahal, Agra, India edit2.jpg », Yann, retouchée par King of Hearts, CC BY-SA 4.0
+#                           https://commons.wikimedia.org/wiki/File:Taj_Mahal,_Agra,_India_edit2.jpg
+#   6. machu-picchu.jpg     « Machu Picchu, Perú, 2015-07-30, DD 47.JPG », Diego Delso, CC BY-SA 4.0
+#                           https://commons.wikimedia.org/wiki/File:Machu_Picchu,_Perú,_2015-07-30,_DD_47.JPG
+#   7. grande-muraille.jpg  « Great Wall of China July 2006.JPG », Velatrix, CC0
+#                           https://commons.wikimedia.org/wiki/File:Great_Wall_of_China_July_2006.JPG
+#   8. statue-liberte.jpg   « New York City (New York, USA), Statue of Liberty -- 2012 -- 6660.jpg », Dietmar Rabich,
+#                           CC BY-SA 4.0
+#                           https://commons.wikimedia.org/wiki/File:New_York_City_(New_York,_USA),_Statue_of_Liberty_--_2012_--_6660.jpg
+# Le crédit de chaque photo est aussi dans la configuration du niveau (champ `credit`), affiché sur le cartel.
+# Les photos sous CC BY-SA restent sous CC BY-SA une fois recadrées.
+titre: Dévoilement
+description: Le jeu de capture de zones Dévoilement, huit monuments du monde en huit niveaux, une exposition et un parcours.
+environnements: [dev, prod, test]
+
+image:
+  tour-eiffel:
+    fichier: images/tour-eiffel.jpg
+    titre: La tour Eiffel au printemps
+    texteAlternatif: La tour Eiffel au printemps, vue entre des arbres en fleurs sous un ciel bleu.
+    auteur: Jorge Royan
+    source: https://commons.wikimedia.org/wiki/File:Paris_-_The_Eiffel_Tower_in_spring_-_2307.jpg
+    licence: CC BY-SA 3.0
+
+typologie:
+  joueur:
+    libelle: Joueur
+
+organisateur:
+  navinum:
+    libelle: Navinum (jeu Dévoilement)
+
+interactif:
+  devoilement:
+    manifeste: public/interactifs/579aa144-dca7-4ed9-bb5a-c82d218a5154/navinum.json
+
+exposition:
+  monuments:
+    libelle: Monuments du monde
+    synopsis: Huit monuments cachés sous un voile, de Paris à New York. À vous de les dévoiler !
+    description: Un jeu d'arcade pour tous les âges. Tracez des lignes pour découper le voile, évitez les rôdeurs et les gardiens, et découvrez l'histoire de chaque monument.
+    logo: '@image:tour-eiffel'
+    illustration: '@image:tour-eiffel'
+    publics: Tout public, dès 7 ans
+    langues: fr
+    debut: '2026-01-01'
+    fin: '2027-12-31'
+    editeur: '@organisateur:navinum'
+    diffuseur: '@organisateur:navinum'
+
+parcours:
+  tour-du-monde:
+    libelle: Le tour du monde en huit monuments
+    ordre: 1
+    expositions: ['@exposition:monuments']
+    interactifs:
+      - interactif: '@interactif:devoilement'
+        ordre: 1
+        config:
+          titre: Dévoilement, le tour du monde
+
+# Médailles du jeu (Premier coup de pinceau, Sans une égratignure, Grand dévoilement) : déclarées dans le manifeste
+# de l'interactif (#169), créées à son import ; l'admin fait foi ensuite.
