@@ -31,12 +31,19 @@
     inset: 0;
     display: grid;
     place-items: center;
-    padding: var(--nv-esp-3);
+    padding: var(--nv-esp-5);
     background: color-mix(in srgb, var(--nv-fond) 55%, transparent);
     border-radius: var(--nv-rayon);
 }
 .dv-voile-pause[hidden] { display: none; }
-.dv-cartel { max-width: 32rem; max-height: 100%; overflow: auto; background: var(--nv-surface); box-shadow: var(--nv-ombre); }
+.dv-voile-pause > .nv-panneau {
+    box-sizing: border-box;
+    padding: var(--nv-esp-5);
+    background: var(--nv-surface);
+    border-radius: var(--nv-rayon-grand);
+    box-shadow: var(--nv-ombre);
+}
+.dv-cartel { width: min(100%, 34rem); max-height: 100%; overflow: auto; }
 .dv-cartel h2 { margin: 0; }
 .dv-legende { font-style: italic; color: var(--nv-texte-doux); }
 

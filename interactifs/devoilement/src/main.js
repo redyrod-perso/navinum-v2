@@ -131,7 +131,7 @@ function regles() {
             el('li', {}, 'Le curseur avance tant que la flèche est tenue ; pendant un tracé, il est vulnérable.'),
             el('li', {}, 'Rôdeurs (étoiles) : ils empêchent de capturer leur zone et coupent les tracés. Gardiens (carrés) : ils patrouillent sur les bords.'),
             el('li', {}, 'Ne restez pas immobile dans le voile : une mèche remonte votre tracé.'),
-            el('li', {}, 'Entourez les bonus (ronds) pour les prendre ; les pièges (triangles) gênent un moment.')));
+            el('li', {}, 'Touchez ou entourez les bonus (ronds) pour les prendre ; les pièges (triangles) gênent un moment.')));
 }
 
 function ecranAccueil() {
@@ -350,7 +350,9 @@ function traiter(e) {
     if (e.type === 'capture') {
         plateau.capture(etat, e);
         sons.jouer('capture');
-        annoncer(`Zone dévoilée : +${nombre(e.points)} points, ${Math.floor(e.pourcentage)} %${e.elimines.length ? ' (rôdeur éliminé !)' : ''}`);
+        annoncer(e.zone === 0
+            ? 'Chaque côté du tracé abrite un rôdeur : seul le tracé est dévoilé. Isolez un côté sans rôdeur !'
+            : `Zone dévoilée : +${nombre(e.points)} points, ${Math.floor(e.pourcentage)} %${e.elimines.length ? ' (rôdeur éliminé !)' : ''}`);
     } else if (e.type === 'vie-perdue') {
         plateau.viePerdue(etat);
         sons.jouer('vie');
