@@ -1,10 +1,14 @@
 /**
  * Rendu DOM du bandeau Navinum (#150), sans framework : aucune logique ici (voir {@link Bandeau}).
  *
- * Deux éléments ajoutés au début de `<body>` :
+ * Éléments ajoutés au début de `<body>` :
  * - le bandeau (`.nv-bandeau`, région nommée), fixe en haut, avec une languette (bouton) qui le replie vers la gauche ;
  * - la notification visible (`.nv-bandeau__notification`, hors du bandeau pour rester visible quand il est replié),
- *   doublée d'une région `aria-live="polite"` lue par les lecteurs d'écran.
+ *   doublée d'une région `aria-live="polite"` lue par les lecteurs d'écran ;
+ * - la célébration d'une nouvelle médaille (`.nv-celebration`), sous le bandeau, décorative (l'annonce passe par la
+ *   notification).
+ * Animations : score et XP défilent jusqu'à leur nouvelle valeur, un « +N » (`.nv-gain`) s'envole ; immédiat si le
+ * visiteur réduit les animations.
  * `<body>` reçoit `nv-avec-bandeau` (marge haute réservée, `--nv-bandeau-hauteur`), ou `nv-avec-bandeau--replie`.
  * Styles : composant `nv-bandeau` du thème (`/theme/navinum.css`), variables `--nv-*` uniquement.
  */
@@ -62,6 +66,20 @@ export class VueBandeau {
         this.libelleLanguette = creer('span', 'nv-lecteur', this.languette);
         this.languette.addEventListener('click', () => basculer());
 
+        // Célébration d'une nouvelle médaille
+        this.celebration = creer('div', 'nv nv-celebration');
+        this.celebration.setAttribute('aria-hidden', 'true');
+        this.celebration.hidden = true;
+        const medaille = creer('span', 'nv-celebration__medaille', this.celebration);
+        this.celebrationImage = creer('img', null, medaille);
+        this.celebrationImage.alt = '';
+        this.celebrationIcone = creer('span', 'nv-celebration__icone', medaille);
+        this.celebrationIcone.textContent = '🏅';
+        const texte = creer('span', 'nv-celebration__texte', this.celebration);
+        creer('span', 'nv-celebration__titre', texte).textContent = 'Nouvelle médaille !';
+        this.celebrationLibelle = creer('strong', 'nv-celebration__libelle', texte);
+        this.celebrationDescription = creer('span', 'nv-celebration__description', texte);
+
         this.notification = creer('p', 'nv nv-bandeau__notification');
         this.notification.setAttribute('aria-hidden', 'true');
         this.notification.hidden = true;
@@ -71,7 +89,10 @@ export class VueBandeau {
 
         const body = this.doc.body;
         body.insertBefore(this.annonce, body.firstChild);
+        body.insertBefore(this.celebration, body.firstChild);
         body.insertBefore(this.notification, body.firstChild);
+        this.affiche = { score: null, xp: null };
+        this.defilements = new Map();
         body.insertBefore(this.racine, body.firstChild);
     }
 
@@ -89,8 +110,8 @@ export class VueBandeau {
         this.pasMoi.hidden = !etat.pseudo;
         this.pasMoi.disabled = Boolean(etat.deconnexion);
         this.blocScore.hidden = etat.score === null;
-        this.score.textContent = etat.score === null ? '' : String(etat.score);
-        this.xp.textContent = `${etat.totalXp ?? 0} XP`;
+        this.defiler('score', this.score, etat.score, etat.animer.includes('score'), v => (v === null ? '' : String(v)));
+        this.defiler('xp', this.xp, etat.totalXp ?? 0, etat.animer.includes('xp'), v => `${v ?? 0} XP`);
         this.xp.title = etat.xp.map(x => `${x.typologie} : ${x.points} XP`).join('\n');
         this.typologies.textContent = '';
         etat.xp.slice(0, 3).forEach(x => {
@@ -110,6 +131,10 @@ export class VueBandeau {
             el.classList.add('nv-pop');
         });
 
+        if (etat.gains && etat.gains.score > 0) this.envoler(this.blocScore, `+${etat.gains.score}`);
+        if (etat.gains && etat.gains.xp > 0) this.envoler(this.xp, `+${etat.gains.xp} XP`);
+        this.rendreCelebration(etat.celebration);
+
         const n = etat.notification;
         const texte = n ? `${n.icone ? `${n.icone} ` : ''}${n.texte}` : '';
         if (this.notification.textContent !== texte) {
@@ -120,10 +145,75 @@ export class VueBandeau {
         }
     }
 
+    /** Animations réduites demandées par le visiteur ? */
+    reduit() {
+        const vue = this.doc.defaultView;
+        return !vue || !vue.matchMedia || vue.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    /**
+     * Affiche une valeur ; si elle augmente et doit être animée, elle défile depuis l'ancienne (600 ms).
+     * @private
+     */
+    defiler(cle, el, valeur, animer, format) {
+        const avant = this.affiche[cle];
+        this.affiche[cle] = valeur;
+        const enCours = this.defilements.get(cle);
+        if (enCours) { this.doc.defaultView.cancelAnimationFrame(enCours); this.defilements.delete(cle); }
+        const vue = this.doc.defaultView;
+        if (!animer || typeof avant !== 'number' || typeof valeur !== 'number' || valeur <= avant || this.reduit() || !vue.requestAnimationFrame) {
+            el.textContent = format(valeur);
+            return;
+        }
+        const debut = vue.performance ? vue.performance.now() : Date.now();
+        const etape = (maintenant) => {
+            const p = Math.min(1, (maintenant - debut) / 600);
+            const adouci = 1 - (1 - p) ** 3;
+            el.textContent = format(Math.round(avant + (valeur - avant) * adouci));
+            if (p < 1) this.defilements.set(cle, vue.requestAnimationFrame(etape));
+            else this.defilements.delete(cle);
+        };
+        el.textContent = format(avant);
+        this.defilements.set(cle, vue.requestAnimationFrame(etape));
+    }
+
+    /** « +N » qui s'envole au-dessus d'un élément du bandeau (décoratif). @private */
+    envoler(cible, texte) {
+        if (this.reduit() || !cible || cible.hidden) return;
+        const gain = this.doc.createElement('span');
+        gain.className = 'nv-gain';
+        gain.setAttribute('aria-hidden', 'true');
+        gain.textContent = texte;
+        cible.style.position = 'relative';
+        cible.appendChild(gain);
+        const retirer = () => gain.remove();
+        gain.addEventListener('animationend', retirer);
+        setTimeout(retirer, 2000);
+    }
+
+    /** @private */
+    rendreCelebration(medaille) {
+        const cle = medaille ? `${medaille.libelle}|${medaille.image || ''}` : '';
+        if (this.celebrationCle === cle) return;
+        this.celebrationCle = cle;
+        this.celebration.hidden = !medaille;
+        if (!medaille) return;
+        this.celebrationLibelle.textContent = medaille.libelle;
+        this.celebrationDescription.textContent = medaille.description || '';
+        this.celebrationDescription.hidden = !medaille.description;
+        if (medaille.image) this.celebrationImage.src = medaille.image; else this.celebrationImage.removeAttribute('src');
+        this.celebrationImage.hidden = !medaille.image;
+        this.celebrationIcone.hidden = Boolean(medaille.image);
+        this.celebration.classList.remove('nv-celebration--entree');
+        void this.celebration.offsetWidth; // relance l'animation
+        this.celebration.classList.add('nv-celebration--entree');
+    }
+
     /** Retire le bandeau de la page. */
     detruire() {
         if (!this.doc) return;
-        [this.racine, this.notification, this.annonce].forEach(el => el.remove());
+        this.defilements.forEach(id => this.doc.defaultView.cancelAnimationFrame(id));
+        [this.racine, this.notification, this.celebration, this.annonce].forEach(el => el.remove());
         this.doc.body.classList.remove('nv-avec-bandeau', 'nv-avec-bandeau--replie');
     }
 }

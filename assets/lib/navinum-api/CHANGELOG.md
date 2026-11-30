@@ -7,6 +7,21 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.33.0] - 2026-11-30
+
+### Added
+- Bandeau : **gains animés communs à tous les jeux**. Score et XP défilent jusqu'à leur nouvelle valeur avec un « +N »
+  qui s'envole (`.nv-gain`) ; chaque nouvelle médaille est **célébrée** sous le bandeau (`.nv-celebration` :
+  illustration ou 🏅, libellé, description ; une à la fois, 3,6 s). Animations réduites avec `prefers-reduced-motion`.
+- `api.bandeau.score(n)` : score de la partie d'un jeu solo dans le bandeau (`null` le retire).
+- État du bandeau : `gains` (`{score, xp}` gagnés à ce rendu) et `celebration` (médaille célébrée).
+
+### Changed
+- La notification d'une médaille dit « Nouvelle médaille : … » (elle double la célébration pour les lecteurs
+  d'écran).
+
+---
+
 ## [0.32.0] - 2026-11-29
 
 ### Added

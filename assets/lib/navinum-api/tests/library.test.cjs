@@ -1540,7 +1540,7 @@ test('bandeau : joueur, progression, gains en direct (XP par typologie, médaill
 
     bandeau.notifier({ texte: 'Message de l’interactif', duree: 5 });
     clearTimeout(bandeau.minuteur); bandeau.suivante();
-    assert.equal(vue.dernier().notification.texte, 'Médaille obtenue : Lynx');
+    assert.equal(vue.dernier().notification.texte, 'Nouvelle médaille : Lynx');
     clearTimeout(bandeau.minuteur); bandeau.suivante();
     assert.equal(vue.dernier().notification.texte, 'Message de l’interactif');
     await attendre(20);
@@ -1556,6 +1556,50 @@ test('bandeau : joueur, progression, gains en direct (XP par typologie, médaill
     const n = vue.rendus.length;
     api.gamification.enregistrer({ xp: [{ typologie: 'Art', points: 1 }], medailles: [] });
     assert.equal(vue.rendus.length, n, 'plus aucun suivi une fois masqué');
+});
+
+test('bandeau : score d’un jeu solo et gains animés (« +N » envolés)', async () => {
+    const api = connecter(makeApi({ 'GET /api/visiteur/moi/progression': { status: 200, body: { totalXp: 50, medailles: 0, xpParTypologie: [] } } }), 'Léa');
+    const { vue, fabrique } = vueSimulee();
+    const bandeau = new NavinumAPI.Bandeau(api, { vue: fabrique });
+    bandeau.afficher({ document: null });
+    await flush(); await flush();
+    bandeau.score(100);
+    assert.deepEqual([vue.dernier().score, vue.dernier().gains.score, vue.dernier().animer], [100, 0, []], 'première valeur : pas d’envol');
+    bandeau.score(350);
+    assert.deepEqual([vue.dernier().score, vue.dernier().gains.score], [350, 250]);
+    assert.ok(vue.dernier().animer.includes('score'), 'le score défile');
+    bandeau.score(300);
+    assert.deepEqual([vue.dernier().gains.score, vue.dernier().animer], [0, []], 'une baisse ne s’anime pas');
+    bandeau.score(null);
+    assert.equal(vue.dernier().score, null, 'score retiré');
+    const n = vue.rendus.length;
+    api.gamification.enregistrer({ xp: [{ typologie: 'Art', points: 12 }], medailles: [] });
+    assert.ok(vue.rendus.slice(n).some(r => r.gains.xp === 12 && r.animer.includes('xp')), '+12 XP envolé, XP qui défile');
+    bandeau.score(10);
+    assert.equal(vue.dernier().gains.xp, 0, 'un envol ne se rejoue pas au rendu suivant');
+    bandeau.masquer();
+});
+
+test('bandeau : chaque nouvelle médaille est célébrée, une à la fois, illustration en adresse absolue', async () => {
+    const api = connecter(makeApi({ 'GET /api/visiteur/moi/progression': { status: 200, body: { totalXp: 0, medailles: 0, xpParTypologie: [] } } }), 'Léa');
+    const { vue, fabrique } = vueSimulee();
+    const bandeau = new NavinumAPI.Bandeau(api, { vue: fabrique });
+    bandeau.afficher({ document: null });
+    await flush(); await flush();
+    api.gamification.enregistrer({ xp: [], medailles: [
+        { libelle: 'Globe-trotteur', description: 'Toutes les villes', image: '/medias/globe.png' },
+        { libelle: 'Lynx', image: 'javascript:alert(1)' },
+    ] });
+    assert.deepEqual(vue.dernier().celebration, { libelle: 'Globe-trotteur', description: 'Toutes les villes', image: 'http://navinum.test/medias/globe.png' });
+    assert.equal(vue.dernier().medailles, 2);
+    assert.equal(bandeau.celebrations.length, 1, 'la seconde attend son tour');
+    clearTimeout(bandeau.minuteurCelebration); bandeau.celebrationSuivante();
+    assert.deepEqual(vue.dernier().celebration, { libelle: 'Lynx', description: null, image: null }, 'adresse non http : icône par défaut');
+    clearTimeout(bandeau.minuteurCelebration); bandeau.celebrationSuivante();
+    assert.equal(vue.dernier().celebration, null);
+    assert.equal(NavinumAPI.Bandeau.DUREE_CELEBRATION ?? 3600, 3600);
+    bandeau.masquer();
 });
 
 test('bandeau : les parties sont suivies automatiquement (score, arrivées, points des autres, fin)', async () => {

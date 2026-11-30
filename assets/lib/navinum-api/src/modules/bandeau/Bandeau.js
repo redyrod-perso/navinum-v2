@@ -10,6 +10,17 @@ import { VueBandeau } from './VueBandeau.js';
  */
 
 /**
+ * Médaille célébrée par le bandeau (animation « Nouvelle médaille »).
+ * @typedef {Object} MedailleCelebree
+ * @property {string} libelle
+ * @property {string|null} description
+ * @property {string|null} image - Adresse absolue de l'illustration, ou null (icône par défaut)
+ */
+
+/** Durée d'une célébration de médaille, en ms. */
+export const DUREE_CELEBRATION = 3600;
+
+/**
  * État affiché par le bandeau.
  * @typedef {Object} EtatBandeau
  * @property {string|null} pseudo - Joueur connecté
@@ -20,6 +31,8 @@ import { VueBandeau } from './VueBandeau.js';
  * @property {boolean} replie - Bandeau replié en languette à gauche
  * @property {NotificationBandeau|null} notification - Notification affichée en ce moment
  * @property {Array<('score'|'xp'|'medailles')>} animer - Valeurs qui viennent de changer (à animer)
+ * @property {{score: number, xp: number}} gains - Ce qui vient d'être gagné à ce rendu (« +N » qui s'envole), 0 sinon
+ * @property {MedailleCelebree|null} celebration - Nouvelle médaille célébrée en ce moment
  * @property {boolean} deconnexion - « Ce n'est pas moi » en cours
  */
 
@@ -32,6 +45,10 @@ const FILE_MAX = 5;
  * (total et par typologie) et les médailles, mis à jour en direct, et une file de notifications brèves (gains, autres
  * joueurs du groupe : arrivée, départ, point marqué, élément trouvé, fin de partie). Rétractable vers la gauche.
  *
+ * Animations communes à tous les jeux : score et XP qui défilent jusqu'à leur nouvelle valeur avec un « +N » qui
+ * s'envole, et **célébration de chaque nouvelle médaille** (une à la fois). Le score d'un jeu solo s'affiche avec
+ * {@link Bandeau#score}. Animations réduites si le visiteur le demande (`prefers-reduced-motion`).
+ *
  * Toute la logique est ici ; le rendu est délégué à {@link VueBandeau} (DOM, sans framework, thème `nv-*`), ce qui
  * le rend utilisable avec React comme en HTML pur. Sources : `api.auth` (joueur), `api.portail.progression()` (XP,
  * médailles), `api.gamification.onGains()` (gains en direct), les parties `api.multijoueur` (suivies
@@ -41,6 +58,7 @@ const FILE_MAX = 5;
  * @example
  * api.bandeau.afficher();                       // une fois la configuration chargée (sauf `bandeau: false`)
  * api.bandeau.notifier({ texte: 'Bonus débloqué', type: 'recompense', icone: '★' });
+ * api.bandeau.score(1250);                      // jeu solo : score de la partie, animé s'il augmente
  * api.bandeau.masquer();                        // interactif plein écran, borne…
  */
 export class Bandeau {
@@ -58,7 +76,9 @@ export class Bandeau {
         this.parties = new Map();
         this.file = [];
         this.minuteur = null;
-        this.courant = { pseudo: null, score: null, medailles: 0, totalXp: null, xp: [], replie: false, notification: null, animer: [], deconnexion: false };
+        this.courant = { pseudo: null, score: null, medailles: 0, totalXp: null, xp: [], replie: false, notification: null, animer: [], gains: { score: 0, xp: 0 }, celebration: null, deconnexion: false };
+        this.celebrations = [];
+        this.minuteurCelebration = null;
         this.apresPasMoi = null;
     }
 
@@ -69,7 +89,7 @@ export class Bandeau {
 
     /** État affiché (copie). @returns {EtatBandeau} */
     etat() {
-        return { ...this.courant, xp: this.courant.xp.map(x => ({ ...x })), animer: [...this.courant.animer] };
+        return { ...this.courant, xp: this.courant.xp.map(x => ({ ...x })), animer: [...this.courant.animer], gains: { ...this.courant.gains } };
     }
 
     /**
@@ -108,9 +128,13 @@ export class Bandeau {
         this.arrets.splice(0).forEach(arret => { try { arret(); } catch (e) { /* déjà arrêté */ } });
         this.parties.forEach((arret, partie) => { if (arret) arret(); this.parties.set(partie, null); });
         if (this.minuteur) clearTimeout(this.minuteur);
+        if (this.minuteurCelebration) clearTimeout(this.minuteurCelebration);
         this.minuteur = null;
+        this.minuteurCelebration = null;
         this.file = [];
+        this.celebrations = [];
         this.courant.notification = null;
+        this.courant.celebration = null;
         if (this.vue) this.vue.detruire();
         this.vue = null;
     }
@@ -151,6 +175,21 @@ export class Bandeau {
 
     /** Replie ou déplie. */
     basculer() { this.changer({ replie: !this.courant.replie }); }
+
+    /**
+     * Affiche le score de la partie d'un jeu **solo** (les parties `api.multijoueur` sont suivies d'elles-mêmes) :
+     * s'il augmente, il défile jusqu'à sa nouvelle valeur avec un « +N » qui s'envole. `null` le retire.
+     *
+     * @param {number|null} valeur
+     * @example
+     * api.bandeau.score(etat.score);
+     */
+    score(valeur) {
+        const nouveau = typeof valeur === 'number' && Number.isFinite(valeur) ? valeur : null;
+        const avant = this.courant.score;
+        const ecart = nouveau !== null && avant !== null ? nouveau - avant : 0;
+        this.changer({ score: nouveau }, ecart > 0 ? ['score'] : [], { score: ecart > 0 ? ecart : 0, xp: 0 });
+    }
 
     /**
      * Ajoute une notification à la file (affichées l'une après l'autre, sans masquer le jeu). Canal générique : pour
@@ -219,9 +258,50 @@ export class Bandeau {
             xp,
             totalXp: typeof gains.totalXp === 'number' ? gains.totalXp : (this.courant.totalXp || 0) + gagne,
             medailles: this.courant.medailles + medailles.length,
-        }, animer);
+        }, animer, { score: 0, xp: gagne });
         if (gagne) this.notifier({ texte: `+${gagne} XP`, type: 'recompense', icone: '★' });
-        medailles.forEach(m => this.notifier({ texte: `Médaille obtenue : ${m.libelle}`, type: 'recompense', icone: '🏅' }));
+        medailles.forEach(m => this.celebrer(m));
+    }
+
+    /**
+     * Célèbre une nouvelle médaille (une à la fois, {@link DUREE_CELEBRATION} ms chacune).
+     * @param {{libelle: string, description?: string|null, image?: string|null}} medaille
+     * @private
+     */
+    celebrer(medaille) {
+        if (!medaille || !medaille.libelle) return;
+        this.celebrations.push({
+            libelle: String(medaille.libelle),
+            description: medaille.description ? String(medaille.description) : null,
+            image: this.adresseImage(medaille.image),
+        });
+        // Les lecteurs d'écran l'entendent aussi par la file de notifications
+        this.notifier({ texte: `Nouvelle médaille : ${medaille.libelle}`, type: 'recompense', icone: '🏅' });
+        if (!this.courant.celebration) this.celebrationSuivante();
+    }
+
+    /** @private */
+    celebrationSuivante() {
+        const celebration = this.celebrations.shift() || null;
+        this.minuteurCelebration = null;
+        this.changer({ celebration });
+        if (celebration) this.minuteurCelebration = setTimeout(() => this.celebrationSuivante(), DUREE_CELEBRATION);
+    }
+
+    /**
+     * Illustration d'une médaille en adresse absolue (elle vient de Navinum, l'interactif peut être sur un autre
+     * domaine) ; seulement http(s), sinon null.
+     * @private
+     */
+    adresseImage(image) {
+        if (!image || typeof image !== 'string') return null;
+        try {
+            const base = this.api.config && this.api.config.baseURL ? this.api.config.baseURL : (globalThis.location ? globalThis.location.href : undefined);
+            const url = new URL(image, base);
+            return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+        } catch (e) {
+            return null;
+        }
     }
 
     /**
@@ -233,7 +313,8 @@ export class Bandeau {
             this.changer({ score: null });
             return;
         }
-        this.changer({ score: etat.score }, etat.score > (avant.score || 0) && avant.etape !== 'hors' ? ['score'] : []);
+        const ecart = avant.etape !== 'hors' ? etat.score - (avant.score || 0) : 0;
+        this.changer({ score: etat.score }, ecart > 0 ? ['score'] : [], { score: ecart > 0 ? ecart : 0, xp: 0 });
         if (avant.etape === 'hors') return;
 
         const autres = (liste) => new Map(liste.filter(j => !j.moi).map(j => [j.nom, j]));
@@ -274,8 +355,8 @@ export class Bandeau {
     }
 
     /** @private */
-    changer(valeurs, animer = []) {
-        this.courant = { ...this.courant, ...valeurs, animer };
+    changer(valeurs, animer = [], gains = { score: 0, xp: 0 }) {
+        this.courant = { ...this.courant, ...valeurs, animer, gains };
         this.rendre();
     }
 
