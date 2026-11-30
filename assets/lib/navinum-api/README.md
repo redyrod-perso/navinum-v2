@@ -833,6 +833,7 @@ const { config } = await api.configuration.charger();
 if (config.bandeau !== false) api.bandeau.afficher();   // réglage « bandeau » de la configuration (manifeste)
 
 api.bandeau.notifier({ texte: 'Bonus débloqué', type: 'recompense', icone: '★' }); // canal générique
+api.bandeau.score(etat.score);                          // jeu solo : score de la partie (animé s'il augmente)
 api.bandeau.replier(); api.bandeau.deplier();           // ou la languette
 api.bandeau.masquer();                                  // plein écran, fin de l'interactif…
 ```
@@ -844,6 +845,12 @@ api.bandeau.masquer();                                  // plein écran, fin de 
   recharge l'interactif, qui repart de zéro. Pour un autre comportement : `api.bandeau.afficher({ apresPasMoi: () =>
   retourAccueil() })` ; aussi appelable par code : `await api.bandeau.pasMoi()`. Hors borne, l'interactif renvoie
   ensuite vers la connexion du portail avec `changer=1` : le portail oublie aussi son joueur (il a sa propre session).
+- **Gains animés** (depuis 0.33.0, communs à tous les jeux) : quand le score ou l'XP augmente, le chiffre défile
+  jusqu'à sa nouvelle valeur et un « +N » s'envole au-dessus. Chaque **nouvelle médaille** est célébrée sous le
+  bandeau (illustration ou 🏅, « Nouvelle médaille ! », libellé, description) pendant 3,6 s, une à la fois, et
+  annoncée aux lecteurs d'écran. Le jeu n'a rien à faire : les gains de `api.gamification` suffisent. Score d'un jeu
+  solo : `api.bandeau.score(n)` ; celui des parties `api.multijoueur` est suivi tout seul. Avec
+  `prefers-reduced-motion`, les valeurs changent sans défiler et la célébration s'affiche sans mouvement.
 - Types de notification : `info`, `succes`, `recompense`, `alerte` ; `duree` en ms (3 500 par défaut) ; 5 en attente au
   plus.
 - Styles : composant `nv-bandeau` du thème (`/theme/navinum.css`, chargé par le bandeau s'il manque) ; aucune couleur

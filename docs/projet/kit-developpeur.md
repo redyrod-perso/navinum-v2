@@ -49,13 +49,26 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 |---|---|---|
 | `api.configuration` | Réglages de l'admin (par interactif, par placement) | `charger()` → `{ config, ctx, manifest }` ; `ctx.onConfigChange()` à chaud |
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
-| `api.bandeau` | Bandeau Navinum (pseudo, XP, médailles, « Ce n'est pas moi ») | `afficher()` |
+| `api.bandeau` | Bandeau Navinum (pseudo, score, XP, médailles, « Ce n'est pas moi »), gains animés | `afficher()` ; jeu solo : `score(n)` |
 | `api.multijoueur` | Partie de groupe : lobby, leader, démarrage, scores, épreuve vérifiée par le serveur | `partie()`, `rejoindre`, `demarrer`, `verifier`, `terminer` |
 | `api.horloge` | Heure du serveur, chrono commun | `synchroniser()`, temps restant avant une échéance |
 | `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, `medailles()` |
 | **`api.memoire`** | **Retenir quelque chose d'une partie à l'autre** (niveau atteint, record personnel, options) | voir ci-dessous |
 | `api.theme` | Thème Navinum (facultatif) | `appliquer()`, `variables()` |
 | `api.erreurs` | Messages d'erreur prêts à afficher | `decrire(err)` → `{ titre, message, action }` |
+
+### Gains animés du bandeau (`api.bandeau`, 0.33.0)
+
+Communs à tous les jeux, sans rien à coder : dès qu'un événement de jeu rapporte de l'XP ou une médaille
+(`api.gamification.evenement`), le bandeau fait **défiler** l'XP avec un « +N » qui s'envole et **célèbre chaque
+nouvelle médaille** sous le bandeau (illustration, libellé, description ; une à la fois, 3,6 s). Pour un jeu **solo**,
+montrer aussi le score de la partie : `api.bandeau.score(score)` à chaque changement (il défile s'il augmente) ;
+`api.bandeau.score(null)` le retire. Les parties `api.multijoueur` sont suivies toutes seules.
+
+- **États** : `score` null (rien d'affiché) ou un nombre ; une célébration à la fois, les suivantes attendent.
+- **Comportements** : une baisse du score ne s'anime pas ; avec `prefers-reduced-motion`, rien ne bouge, les valeurs
+  changent directement et la médaille s'affiche sans mouvement ; tout est annoncé aux lecteurs d'écran.
+- **Le jeu garde la main sur ses propres animations** (dans son plateau) ; le bandeau ne s'occupe que des gains.
 
 ### Mémoire du joueur (`api.memoire`, #176)
 
