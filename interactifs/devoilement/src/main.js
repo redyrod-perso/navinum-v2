@@ -130,7 +130,7 @@ function regles() {
         el('p', {}, 'Tracez des lignes dans le voile pour découper le plateau : chaque zone fermée sans ennemi dévoile un morceau de l’image.'),
         el('ul', { class: 'nv-doux' },
             el('li', {}, 'Le curseur avance tant que la flèche est tenue ; pendant un tracé, il est vulnérable.'),
-            el('li', {}, 'Rôdeurs (étoiles) : ils empêchent de capturer leur zone et coupent les tracés. Gardiens (carrés) : ils patrouillent sur les bords.'),
+            el('li', {}, 'Rôdeurs (étoiles) : leur zone reste voilée et ils coupent les tracés ; si chaque côté en abrite un, la plus petite zone se dévoile et ses rôdeurs s’enfuient. Gardiens (carrés) : ils patrouillent sur les bords.'),
             el('li', {}, 'Ne restez pas immobile dans le voile : une mèche remonte votre tracé.'),
             el('li', {}, 'Touchez ou entourez les bonus (ronds) pour les prendre ; les pièges (triangles) gênent un moment.')));
 }
@@ -365,9 +365,13 @@ function traiter(e) {
     if (e.type === 'capture') {
         plateau.capture(etat, e);
         sons.jouer('capture');
-        annoncer(e.zone === 0
-            ? 'Chaque côté du tracé abrite un rôdeur : seul le tracé est dévoilé. Isolez un côté sans rôdeur !'
-            : `Zone dévoilée : +${nombre(e.points)} points, ${Math.floor(e.pourcentage)} %${e.elimines.length ? ' (rôdeur éliminé !)' : ''}`);
+        if (e.fuites.length) {
+            annoncer(`${e.fuites.length > 1 ? 'Les rôdeurs s’enfuient' : 'Le rôdeur s’enfuit'} dans l’autre zone ! +${nombre(e.points)} points, ${Math.floor(e.pourcentage)} %`);
+        } else {
+            annoncer(e.zone === 0
+                ? 'Seul le tracé est dévoilé : fermez une zone pour dévoiler l’image.'
+                : `Zone dévoilée : +${nombre(e.points)} points, ${Math.floor(e.pourcentage)} %${e.elimines.length ? ' (rôdeur éliminé !)' : ''}`);
+        }
     } else if (e.type === 'vie-perdue') {
         plateau.viePerdue(etat);
         sons.jouer('vie');

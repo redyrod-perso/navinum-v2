@@ -103,7 +103,19 @@ export class Plateau {
     capture(etat, evenement) {
         this.calculerBords(etat.grille);
         for (const i of evenement.cases) this.opacite[i] = Math.min(this.opacite[i], 1);
+        // Rôdeurs en fuite : leur ancienne traînée est effacée (sinon un trait traverserait le plateau)
+        if ((evenement.fuites || []).length) this.traines = new Map();
         if (this.reduit) return;
+        // … et une traînée d'étincelles rouges va de leur ancienne place à leur refuge
+        for (const { depuis, vers } of evenement.fuites || []) {
+            for (let k = 0; k <= 16; k += 1) {
+                const f = k / 16;
+                this.particules.push({
+                    x: depuis.x + (vers.x - depuis.x) * f, y: depuis.y + (vers.y - depuis.y) * f,
+                    vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 3, vie: 0.3 + 0.7 * f, couleur: this.couleurs.erreur,
+                });
+            }
+        }
         for (let k = 0; k < Math.min(60, evenement.cases.length); k += 1) {
             const i = evenement.cases[Math.floor(Math.random() * evenement.cases.length)];
             this.particules.push({
@@ -335,8 +347,8 @@ export class Plateau {
 
     dessinerParticules(c, s, dt) {
         if (!this.particules.length) return;
-        c.fillStyle = this.couleurs.progression;
         this.particules = this.particules.filter((p) => {
+            c.fillStyle = p.couleur ?? this.couleurs.progression;
             p.vie -= dt;
             p.x += p.vx * dt;
             p.y += p.vy * dt;

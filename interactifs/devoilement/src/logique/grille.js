@@ -79,8 +79,9 @@ function caseDuRodeur(grille, rodeur) {
  * @param {ReturnType<typeof creerGrille>} grille - modifiée
  * @param {number[]} trace - indices des cases du tracé
  * @param {{x: number, y: number}[]} rodeurs - rôdeurs actifs
- * @returns {{nouvelles: number[], taille: number, elimines: number[]}} cases dévoilées (tracé compris), leur nombre,
- *          rangs des rôdeurs éliminés
+ * @returns {{nouvelles: number[], taille: number, elimines: number[], fuites: Array<{rang: number, depuis: {x: number,
+ *          y: number}, vers: {x: number, y: number}}>}} cases dévoilées (tracé compris), leur nombre, rangs des rôdeurs
+ *          éliminés, rôdeurs en fuite (chaque zone en abritait un : la plus petite est dévoilée quand même)
  */
 export function fermerTrace(grille, trace, rodeurs) {
     const { cases, largeur, hauteur } = grille;
@@ -137,6 +138,23 @@ export function fermerTrace(grille, trace, rodeurs) {
         if (!garde[e]) elimines.push(...rodeursParMorceau[e]);
     }
 
+    // Chaque morceau abrite un rôdeur (rien à capturer) : la plus petite zone est quand même dévoilée et ses rôdeurs
+    // s'enfuient dans la plus grande (décision du porteur : un tracé dévoile toujours quelque chose, sans retirer
+    // d'ennemi). Seulement dans ce cas : s'il existe une zone sans rôdeur, elle est capturée normalement.
+    const fuites = [];
+    const gardes = [];
+    for (let e = 1; e < tailles.length; e += 1) if (garde[e]) gardes.push(e);
+    const libre = etiquettes.some((e, i) => cases[i] === VOILE && !garde[e]);
+    if (!libre && gardes.length >= 2) {
+        const refuge = gardes.reduce((a, b) => (tailles[b] > tailles[a] ? b : a));
+        const plusPetite = gardes.filter((e) => e !== refuge).reduce((a, b) => (tailles[b] < tailles[a] ? b : a));
+        garde[plusPetite] = false;
+        for (const rang of rodeursParMorceau[plusPetite]) {
+            const depart = rodeurs[rang];
+            fuites.push({ rang, depuis: { x: depart.x, y: depart.y }, vers: caseRefuge(grille, etiquettes, refuge, depart) });
+        }
+    }
+
     for (let i = 0; i < cases.length; i += 1) {
         if (cases[i] === VOILE && !garde[etiquettes[i]]) {
             cases[i] = CAPTURE;
@@ -144,7 +162,34 @@ export function fermerTrace(grille, trace, rodeurs) {
         }
     }
     grille.captures += nouvelles.length;
-    return { nouvelles, taille: nouvelles.length, elimines: elimines.sort((a, b) => a - b) };
+    return { nouvelles, taille: nouvelles.length, elimines: elimines.sort((a, b) => a - b), fuites };
+}
+
+/**
+ * Case du refuge où atterrit un rôdeur en fuite : la plus proche de lui, mais à au moins deux cases du bord du
+ * refuge quand c'est possible (pour qu'il ne touche pas aussitôt le tracé suivant).
+ * @returns {{x: number, y: number}} centre de la case
+ */
+function caseRefuge(grille, etiquettes, refuge, depart) {
+    const { largeur, cases } = grille;
+    let meilleure = null;
+    let secours = null;
+    for (let i = 0; i < etiquettes.length; i += 1) {
+        if (etiquettes[i] !== refuge || cases[i] !== VOILE) continue;
+        const x = i % largeur;
+        const y = (i - x) / largeur;
+        const d = (x + 0.5 - depart.x) ** 2 + (y + 0.5 - depart.y) ** 2;
+        if (!secours || d < secours.d) secours = { x, y, d };
+        let interieur = true;
+        for (let dy = -2; dy <= 2 && interieur; dy += 1) {
+            for (let dx = -2; dx <= 2; dx += 1) {
+                if (valeur(grille, x + dx, y + dy) !== VOILE) { interieur = false; break; }
+            }
+        }
+        if (interieur && (!meilleure || d < meilleure.d)) meilleure = { x, y, d };
+    }
+    const c = meilleure ?? secours;
+    return { x: c.x + 0.5, y: c.y + 0.5 };
 }
 
 /** Efface le tracé (vie perdue) : ses cases redeviennent voilées. */

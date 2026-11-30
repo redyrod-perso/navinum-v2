@@ -46,14 +46,14 @@ test('fermer un tracé capture le morceau sans rôdeur', () => {
     assert.deepEqual(res.elimines, []);
 });
 
-test('une zone qui contient un rôdeur n’est jamais capturée', () => {
+test('la zone d’un rôdeur reste voilée tant qu’une autre zone sans rôdeur peut être capturée', () => {
     const g = creerGrille(12, 7);
     const trace = colonne(g, 4, 1, 5);
-    // Un rôdeur de chaque côté : rien d'autre que le tracé n'est capturé
-    const res = fermerTrace(g, trace, [{ x: 2.5, y: 2.5 }, { x: 8.5, y: 3.5 }]);
-    assert.equal(res.taille, 5);
-    assert.equal(g.cases[indice(g, 2, 2)], VOILE);
+    // Rôdeur à droite seulement : la gauche est capturée, la droite reste voilée
+    const res = fermerTrace(g, trace, [{ x: 8.5, y: 3.5 }]);
+    assert.equal(g.cases[indice(g, 2, 2)], CAPTURE);
     assert.equal(g.cases[indice(g, 8, 2)], VOILE);
+    assert.deepEqual(res.fuites, []);
 });
 
 test('un rôdeur enfermé dans une zone minuscule (< 1 %) est éliminé et la zone capturée', () => {
@@ -250,17 +250,44 @@ test('une ligne droite d’un bord à l’autre dévoile le côté sans rôdeur'
     assert.equal(etat.grille.cases[indice(etat.grille, 25, 10)], VOILE, 'le côté du rôdeur reste voilé');
 });
 
-test('un rôdeur de chaque côté : seul le tracé est dévoilé (zone 0, annoncé au joueur)', () => {
+test('un rôdeur de chaque côté : la plus petite zone est dévoilée et son rôdeur s’enfuit dans la plus grande', () => {
     const etat = creerNiveau(niveau({ rodeurs: 2 }), { largeur: 40, hauteur: 20 });
     etat.niveau.vitesse = 0.3;
     etat.rodeurs = [{ x: 5, y: 10, angle: Math.PI / 2 }, { x: 33, y: 10, angle: Math.PI / 2 }];
-    etat.curseur = { x: 15, y: 19 };
+    etat.curseur = { x: 15, y: 19 }; // tracé en x = 15 : gauche 14 colonnes, droite 24
     const evenements = [];
     for (let k = 0; k < 40 && !evenements.some((e) => e.type === 'capture'); k += 1) evenements.push(...pas(etat, 0.05, 'haut'));
     const capture = evenements.find((e) => e.type === 'capture');
     assert.ok(capture);
-    assert.equal(capture.zone, 0);
-    assert.equal(capture.taille, 18, 'les 18 cases du tracé');
+    assert.equal(capture.zone, 14 * 18, 'le côté gauche, le plus petit, est dévoilé');
+    assert.equal(capture.fuites.length, 1, 'un rôdeur en fuite');
+    assert.equal(etat.rodeurs.length, 2, 'aucun ennemi retiré : la difficulté reste la même');
+    const fuyard = etat.rodeurs[0];
+    assert.ok(fuyard.x > 16, `le rôdeur a rejoint le côté droit (x = ${fuyard.x})`);
+    assert.equal(etat.grille.cases[indice(etat.grille, Math.floor(fuyard.x), Math.floor(fuyard.y))], VOILE, 'il atterrit dans le voile');
+    assert.equal(etat.grille.cases[indice(etat.grille, 5, 10)], CAPTURE);
+    assert.equal(etat.grille.cases[indice(etat.grille, 30, 10)], VOILE, 'le côté droit reste voilé');
+});
+
+test('fuite seulement si toutes les zones ont un rôdeur : une zone libre est capturée comme d’habitude', () => {
+    const g = creerGrille(30, 12);
+    const trace = [...colonne(g, 10, 1, 10), ...colonne(g, 20, 1, 10)]; // trois bandes : 1-9 | 11-19 | 21-28
+    const r = fermerTrace(g, trace, [{ x: 4, y: 5 }, { x: 25, y: 5 }]);
+    assert.deepEqual(r.fuites, [], 'la bande du milieu, sans rôdeur, suffit');
+    assert.equal(g.cases[indice(g, 15, 5)], CAPTURE);
+    assert.equal(g.cases[indice(g, 4, 5)], VOILE);
+    assert.equal(g.cases[indice(g, 25, 5)], VOILE);
+});
+
+test('trois zones à rôdeur : seule la plus petite est dévoilée, ses rôdeurs vont dans la plus grande', () => {
+    const g = creerGrille(32, 12);
+    const trace = [...colonne(g, 6, 1, 10), ...colonne(g, 18, 1, 10)]; // 1-5 (5 col.) | 7-17 (11) | 19-30 (12)
+    const r = fermerTrace(g, trace, [{ x: 3, y: 5 }, { x: 12, y: 5 }, { x: 25, y: 5 }]);
+    assert.equal(r.fuites.length, 1);
+    assert.equal(r.fuites[0].rang, 0, 'le rôdeur de la plus petite zone');
+    assert.ok(r.fuites[0].vers.x > 19, 'réfugié dans la plus grande (à droite)');
+    assert.equal(g.cases[indice(g, 3, 5)], CAPTURE);
+    assert.equal(g.cases[indice(g, 12, 5)], VOILE, 'la zone moyenne reste voilée');
 });
 
 test('éliminer un rôdeur rapporte un bonus', () => {

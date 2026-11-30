@@ -194,7 +194,11 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   chaque morceau fermé sans **rôdeur** est capturé (diffusion sur une grille de 160 × 100, calculée seulement à la
   fermeture). Ennemis : rôdeurs (étoiles, coupent le tracé), gardiens (carrés, sur les bords), traqueur (triangle,
   remonte le tracé) ; **mèche** si le curseur s'arrête dans le voile. Bonus et pièges pris en les touchant avec le
-  curseur ou en les entourant ; une fermeture qui ne dévoile rien (un rôdeur de chaque côté) est annoncée au joueur.
+  curseur ou en les entourant.
+- **Rôdeurs en fuite** (1.3.0, décision du porteur) : si chaque zone fermée abrite un rôdeur, la **plus petite est
+  dévoilée quand même** et ses rôdeurs s'enfuient dans la plus grande (traînée d'étincelles, « Le rôdeur s'enfuit ») :
+  un tracé dévoile toujours quelque chose, sans retirer d'ennemi. S'il existe une zone sans rôdeur, elle seule est
+  capturée, comme avant.
 - **Cartel et quiz** (1.2.0) : niveau gagné, le cartel montre titre, légende et anecdote **sans le lieu**, puis un quiz
   (« Dans quelle ville est ce monument ? ») : trois boutons dans un ordre au hasard, **30 s** pour répondre. Une bonne
   réponse rapporte 500 points + 25 par seconde restante, ajoutés au score (animé dans le bandeau : `api.bandeau.score`)
