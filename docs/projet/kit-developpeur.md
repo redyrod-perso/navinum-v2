@@ -165,6 +165,8 @@ await api.memoire.effacer();              // « Recommencer de zéro »
 ## Le manifeste (`public/navinum.json`)
 
 - `id` (UUID, le même dans tous les environnements), `libelle`, `version`, `editeur`, `description`, `pointEntree`.
+  **Montez la `version`** quand vous ajoutez des règles de gamification : au réimport, seules les règles d'une nouvelle
+  version sont ajoutées à un interactif déjà installé (celles réglées dans l'admin ne sont jamais modifiées).
 - `events` : les événements que le jeu envoie (`type`, `description` du payload).
 - `configSchema` : JSON Schema des réglages, éditables dans l'admin (par interactif et par placement dans un parcours).
   Les valeurs par défaut sont publiques.

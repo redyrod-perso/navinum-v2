@@ -22,7 +22,10 @@
 - **Typologies** : facultatives, « Général » par défaut (créée automatiquement). Admin › Gamification : Médailles, Typologies.
 - **Manifeste** : section `gamification` `{ regles, medailles }` ; à l'import, jamais d'écrasement des réglages de
   l'admin : un interactif sans règles reçoit celles du manifeste, sinon **seules les clés absentes** sont ajoutées
-  (ex. nouvelle règle `scoreSession`) — une clé présente, même vide, est conservée (#63). Les médailles absentes sont
+  (ex. nouvelle règle `scoreSession`) — une clé présente, même vide, est conservée (#63). **Nouvelle `version` du
+  manifeste** (#185) : les règles nouvelles sont aussi ajoutées une à une dans les listes existantes (règle XP d'un
+  `evenement` qui n'en a pas, règle d'une `medaille` qui n'en a pas, entrée absente de `attribuables`/`scoreSession`),
+  sans rien modifier ni retirer ; à version égale, une règle supprimée dans l'admin ne revient pas. Les médailles absentes sont
   créées. Rapport dans la commande et l'admin ; `app:interactif:import … --dry-run` montre l'effet sans rien écrire.
   **Image d'une médaille** (#147) : `{ "libelle": …, "image": "medailles/eclair.jpg", "texteAlternatif": "…" }`, chemin
   relatif au dossier de l'interactif (`public/interactifs/<id>/`, ou dossier du manifeste pour la commande), importé

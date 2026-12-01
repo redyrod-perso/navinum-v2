@@ -90,6 +90,36 @@ class ManifestImportTest extends KernelTestCase
         $this->assertSame([], $this->importer->import($this->manifeste())[2]['reglesAjoutees']);
     }
 
+    /** #185 : une nouvelle version du manifeste ajoute ses règles nouvelles, une à une, sans toucher à celles de l'admin. */
+    public function testNouvelleVersionAjouteLesNouvellesReglesSansToucherALAdmin(): void
+    {
+        $reglesAdmin = ['xp' => [['evenement' => 'jeu.fini', 'points' => '5']], 'medailles' => [], 'attribuables' => [], 'scoreSession' => []];
+        $this->em->persist((new Interactif())->setLibelle('Jeu '.$this->s)->setVersion('1.0.0')->setGamification($reglesAdmin));
+        $this->em->flush();
+        $manifeste = json_decode($this->manifeste(), true);
+        $manifeste['version'] = '1.1.0';
+        $manifeste['gamification']['regles']['xp'][] = ['evenement' => 'quiz.repondu', 'points' => '20', 'si' => 'correct'];
+
+        $simulation = $this->importer->import(json_encode($manifeste), null, true)[2]['reglesAjoutees'];
+        [$interactif, , $rapport] = $this->importer->import(json_encode($manifeste));
+
+        $attendus = ['xp:quiz.repondu', 'medailles:Rapide '.$this->s, 'attribuables:Explorateur '.$this->s, 'scoreSession:jeu.fini'];
+        $this->assertSame($attendus, $simulation, 'la simulation annonce les mêmes ajouts');
+        $this->assertSame($attendus, $rapport['reglesAjoutees']);
+        $regles = $interactif->getGamification();
+        $this->assertSame([['evenement' => 'jeu.fini', 'points' => '5'], ['evenement' => 'quiz.repondu', 'points' => '20', 'si' => 'correct']],
+            $regles['xp'], 'règle de l\'admin intacte (points 5), nouvelle règle ajoutée');
+        $this->assertSame('Rapide '.$this->s, $regles['medailles'][0]['medaille']);
+        $this->assertSame('1.1.0', $interactif->getVersion());
+
+        // Règle retirée dans l'admin : un nouvel import de la même version ne la remet pas
+        $regles['xp'] = [$regles['xp'][0]];
+        $interactif->setGamification($regles);
+        $this->em->flush();
+        $this->assertSame([], $this->importer->import(json_encode($manifeste))[2]['reglesAjoutees']);
+        $this->assertCount(1, $interactif->getGamification()['xp']);
+    }
+
     public function testSimulationNEnregistreRien(): void
     {
         [$interactif, $cree, $rapport] = $this->importer->import($this->manifeste(), null, true);
