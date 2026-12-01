@@ -63,6 +63,17 @@ final class CheckPoidsInteractifsTest extends TestCase
         $this->assertStringContainsString('JavaScript 1000, moteur '.(self::JS_MAX + 1), $sortie);
     }
 
+    public function testPlusieursFichiersDUnMoteurComptentDansLeMoteur(): void
+    {
+        $this->ecrire('public/interactifs/0000-uuid/assets/vendor-phaser-abc.js', self::JS_MAX);
+        $this->ecrire('public/interactifs/0000-uuid/assets/vendor-phaser-def.js', self::JS_MAX);
+
+        [$code, $sortie] = $this->lancer();
+
+        $this->assertSame(0, $code, $sortie);
+        $this->assertStringContainsString('JavaScript 0, moteur '.(2 * self::JS_MAX), $sortie);
+    }
+
     public function testRefuseUnMoteurTropLourd(): void
     {
         $this->ecrire('public/interactifs/0000-uuid/assets/vendor-phaser-abc.js', self::MOTEUR_MAX + 1);

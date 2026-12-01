@@ -39,7 +39,7 @@ for dossier in public/interactifs/*/; do
     build=$(find "$dossier" -type f | somme)
     moteurs=''
     for m in $MOTEURS; do
-        moteurs="$moteurs $(find "$dossier/assets" -path "$dossier/assets/vendor-$m-*.js" -type f 2>/dev/null)"
+        moteurs="$moteurs $(find "$dossier/assets" -path "$dossier/assets/vendor-$m-*.js" -type f 2>/dev/null | tr '\n' ' ')"
     done
     js=$(find "$dossier" -type f \( -name '*.js' -o -name '*.mjs' \) | while IFS= read -r f; do
         case " $moteurs " in *" $f "*) ;; *) echo "$f" ;; esac
