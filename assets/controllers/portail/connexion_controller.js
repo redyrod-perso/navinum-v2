@@ -5,7 +5,8 @@ import { api } from '../../portail/navinum.js';
  * Écran de connexion du portail (#89) : invité (pseudo), compte (e-mail + mot de passe, création), fournisseurs
  * OAuth. Une fois connecté, retour à la page demandée (`?retour=` : ce site, ou un interactif de son sous-domaine,
  * #118) ou à l'accueil. Retour vers un interactif lancé (`?nv=`) : le joueur est d'abord rattaché au lancement, pour
- * que l'interactif puisse le récupérer (il ne voit pas le stockage de ce site).
+ * que l'interactif puisse le récupérer (il ne voit pas le stockage de ce site). Interactif ouvert directement, sans
+ * `?nv=` (#173) : un lancement sans étape est créé pour lui remettre le joueur.
  */
 export default class extends Controller {
     static targets = ['erreur', 'fournisseurs'];
@@ -24,6 +25,9 @@ export default class extends Controller {
         try {
             // Retour d'un fournisseur OAuth (#navinum-oauth=…) : terminer la connexion
             if (await api.auth.retourConnexion()) return this.partir();
+            // Envoyé par un interactif alors que le joueur est déjà connecté ici : il lui est remis tout de suite (#173)
+            const retour = adresse.searchParams.get('retour');
+            if (retour && this.estInteractif(this.cheminDeRetour(retour)) && await api.auth.reprendre()) return this.partir();
         } catch (error) {
             this.afficherErreur(error);
         }
@@ -88,6 +92,7 @@ export default class extends Controller {
     /** Page où revenir : `?retour=` s'il désigne ce site ou un interactif, sinon l'accueil. */
     async partir() {
         const destination = this.cheminDeRetour(new URLSearchParams(window.location.search).get('retour'));
+        let adresse = destination;
         const lancement = this.estInteractif(destination) ? new URL(destination).searchParams.get('nv') : null;
         if (lancement) {
             try {
@@ -97,8 +102,16 @@ export default class extends Controller {
             } catch {
                 // Jamais bloquant : l'interactif proposera de se connecter
             }
+        } else if (this.estInteractif(destination)) {
+            // Interactif ouvert directement, sans lancement (#173) : un lancement sans étape lui remet le joueur
+            const id = new URL(destination).pathname.match(/\/interactifs\/([0-9a-f-]{36})\//i)?.[1];
+            try {
+                adresse = (id && await api.portail.lancerInteractif(id)) || destination;
+            } catch {
+                // Jamais bloquant : l'interactif s'arrête (exigerJoueur) au lieu de boucler
+            }
         }
-        window.location.assign(destination);
+        window.location.assign(adresse);
     }
 
     /** L'adresse est-elle une page du sous-domaine des interactifs (#118) ? */

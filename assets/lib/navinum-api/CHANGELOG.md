@@ -7,6 +7,19 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.39.0] - 2026-12-01
+
+### Added
+- `api.portail.lancerInteractif(id)` (interne, portail) : lancement sans étape d'un interactif hébergé ouvert
+  directement, pour lui remettre le joueur connecté (`POST /api/portail/interactifs/{id}/lancer`, #173).
+
+### Fixed
+- `api.auth.exigerJoueur()` ne boucle plus vers la connexion du portail quand un interactif est ouvert sans `?nv=`
+  (#173). La connexion crée désormais un lancement pour lui remettre le joueur ; si la remise échoue quand même, le
+  second retour sans joueur **rejette** avec `NON_IDENTIFIE` (un seul aller-retour par 5 minutes).
+
+---
+
 ## [0.38.0] - 2026-12-01
 
 ### Removed

@@ -548,6 +548,11 @@ l'administration et de l'API. Rien à changer dans l'interactif :
   **une seule fois, dans les 15 minutes** qui suivent le lancement depuis le portail ou la connexion, jamais en mode
   borne ; il est ensuite conservé sur cet appareil. Le jeton visiteur ne passe jamais dans une adresse ;
 - l'écran de connexion du portail ramène à l'interactif (adresse complète) et rattache le joueur au lancement ;
+- **interactif ouvert directement**, sans `?nv=` (QR code, favori ; depuis 0.39.0, #173) : l'écran de connexion crée
+  un lancement sans étape (`POST /api/portail/interactifs/{id}/lancer`) et ramène à l'interactif avec son `?nv=`. Un
+  joueur déjà connecté au portail y est renvoyé sans rien ressaisir. Si le joueur ne peut toujours pas être remis,
+  `exigerJoueur()` **rejette** avec le code `NON_IDENTIFIE` au lieu de renvoyer encore vers la connexion (un seul
+  aller-retour) : afficher le message et proposer de passer par le portail ;
 - la politique de sécurité du sous-domaine n'autorise les échanges qu'avec Navinum (`connect-src`) : tout passe par
   la librairie.
 

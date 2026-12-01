@@ -66,7 +66,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | Module | Pour quoi faire | L'essentiel |
 |---|---|---|
 | `api.configuration` | Réglages de l'admin (par interactif, par placement), **nom du jeu** | `charger()` → `{ config, ctx, manifest, interactif }` (`interactif.libelle` : nom saisi dans l'admin, à afficher) ; `ctx.onConfigChange()` à chaud |
-| `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
+| `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
 | `api.bandeau` | Bandeau Navinum : joueur et son menu (« Ce n'est pas moi »), **actions du jeu** (son, pause…), score, XP, médailles, retour au portail, plein écran, gains animés ; colonne à droite sur téléphone en paysage | `afficher({ avantPortail })` ; `actions([…])`, `majAction(id, …)` ; jeu solo : `score(n)` |
 | `api.pleinEcran` | Plein écran de la page (masqué si impossible, iPhone) | `possible()`, `basculer()`, `onChange()` |
 | `api.multijoueur` | Partie de groupe : lobby, leader, démarrage, scores, épreuve vérifiée par le serveur | `partie()`, `rejoindre`, `demarrer`, `verifier`, `terminer` |
@@ -75,6 +75,23 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | **`api.memoire`** | **Retenir quelque chose d'une partie à l'autre** (niveau atteint, record personnel, options) | voir ci-dessous |
 | `api.theme` | Thème Navinum (facultatif) | `appliquer()`, `variables()` |
 | `api.erreurs` | Messages d'erreur prêts à afficher | `decrire(err)` → `{ titre, message, action }` |
+
+### Joueur obligatoire, même ouvert sans le portail (`api.auth.exigerJoueur()`, 0.39.0, #173)
+
+Un interactif peut être ouvert **directement** (QR code ou favori vers son adresse, sans `?nv=`). `exigerJoueur()`
+envoie alors vers la connexion du portail, qui ramène au jeu avec un lancement : rien à faire dans le jeu. Si le
+joueur ne peut toujours pas être remis, `exigerJoueur()` **rejette** (`NON_IDENTIFIE`) au lieu de boucler : afficher
+le message et un lien vers le portail.
+
+```javascript
+try {
+    joueur = await api.auth.exigerJoueur();
+} catch (erreur) {
+    const { titre, message } = NavinumAPI.erreurs.decrire(erreur);
+    afficherErreur(titre, message);   // ex. « Ouvrez-le depuis le portail Navinum »
+    return;
+}
+```
 
 ### Gains animés du bandeau (`api.bandeau`, 0.33.0)
 
@@ -143,7 +160,7 @@ L'état suit le joueur d'un appareil à l'autre.
 
 ```javascript
 await api.configuration.charger();        // fixe l'interactif (lancement, ou manifeste en mode autonome)
-await api.auth.exigerJoueur();
+await api.auth.exigerJoueur();            // peut rejeter NON_IDENTIFIE (voir « Joueur obligatoire, même ouvert sans le portail »)
 const memoire = (await api.memoire.lire()) ?? { niveau: 1, record: 0 };
 // … partie perdue au niveau 4 avec 18 600 points
 await api.memoire.ecrire({ niveau: 4, record: Math.max(memoire.record, 18600) });

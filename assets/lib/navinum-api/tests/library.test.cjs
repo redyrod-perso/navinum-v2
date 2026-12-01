@@ -1274,6 +1274,7 @@ test('auth : reprendre le joueur de l’appareil (tous modes) et exiger un joueu
         api.auth.exigerJoueur();
         await new Promise((r) => setTimeout(r, 0));
         assert.ok(visites[1].endsWith('&changer=1'), 'changement de joueur demandé au portail');
+        session.delete('navinum.connexionDemandee'); // visite ultérieure (sinon : garde-fou anti-boucle, #173)
         api.auth.exigerJoueur();
         await new Promise((r) => setTimeout(r, 0));
         assert.ok(!visites[2].includes('changer'), 'demande consommée');
@@ -1287,6 +1288,56 @@ test('auth : reprendre le joueur de l’appareil (tous modes) et exiger un joueu
         delete global.window;
         delete global.sessionStorage;
     }
+});
+
+// #173 : interactif ouvert sans ?nv= ; si le portail n'a pas pu remettre le joueur, un seul aller-retour
+test('auth : exigerJoueur ne boucle jamais vers la connexion du portail', async () => {
+    const api = makeApi({}, { baseURL: 'https://musee.test/' });
+    const visites = [];
+    const session = new Map();
+    global.window = { location: { href: 'https://jeux.test/interactifs/x/index.html', assign: (u) => visites.push(u) } };
+    global.sessionStorage = { getItem: (k) => session.get(k) ?? null, setItem: (k, v) => session.set(k, v), removeItem: (k) => session.delete(k) };
+    try {
+        api.auth.exigerJoueur();
+        await new Promise((r) => setTimeout(r, 0));
+        assert.equal(visites.length, 1, 'premier passage : vers la connexion');
+
+        // Retour du portail sans joueur : arrêt avec une erreur claire, sans nouvel envoi
+        await assert.rejects(() => api.auth.exigerJoueur(), (e) => NavinumAPI.erreurs.decrire(e).code === 'NON_IDENTIFIE');
+        assert.equal(visites.length, 1, 'pas de boucle');
+
+        // Rechargement suivant (ou demande ancienne) : un nouvel aller-retour est permis
+        api.auth.exigerJoueur();
+        await new Promise((r) => setTimeout(r, 0));
+        assert.equal(visites.length, 2);
+        session.set('navinum.connexionDemandee', String(Date.now() - 10 * 60e3));
+        api.auth.exigerJoueur();
+        await new Promise((r) => setTimeout(r, 0));
+        assert.equal(visites.length, 3, 'demande trop ancienne : nouvel aller-retour');
+
+        // Joueur remis : rendu normalement, la demande est effacée
+        api.client.config.storage.setItem('navinum.visiteur', JSON.stringify({ id: 'v1', pseudo: 'Léa', token: 'nvv2.l', expiresAt: new Date(Date.now() + 1800e3).toISOString() }));
+        assert.equal((await api.auth.exigerJoueur()).pseudo, 'Léa');
+        assert.equal(session.get('navinum.connexionDemandee'), undefined);
+    } finally {
+        delete global.window;
+        delete global.sessionStorage;
+    }
+});
+
+test('portail : lancerInteractif remet le joueur à un interactif ouvert directement (#173)', async () => {
+    const api = makeApi({
+        'POST /api/portail/interactifs/abc/lancer': (call) => (call.headers.Authorization === 'Bearer nvv2.l'
+            ? { status: 201, body: { url: 'https://jeux.test/interactifs/abc/index.html?nv=x', expiresAt: 'z' } }
+            : { status: 401, body: { error: 'Connectez-vous', code: 'NON_IDENTIFIE' } }),
+        'POST /api/portail/interactifs/inconnu/lancer': { status: 404, body: { error: 'Introuvable', code: 'INTROUVABLE' } },
+    });
+    assert.equal(await api.portail.lancerInteractif('abc'), null, 'sans joueur : rien');
+    assert.equal(fetch.calls.length, 0, 'aucun appel sans joueur');
+    api.client.config.storage.setItem('navinum.visiteur', JSON.stringify({ id: 'v1', pseudo: 'Léa', token: 'nvv2.l', expiresAt: new Date(Date.now() + 1800e3).toISOString() }));
+    await api.auth.reprendre();
+    assert.equal(await api.portail.lancerInteractif('abc'), 'https://jeux.test/interactifs/abc/index.html?nv=x');
+    assert.equal(await api.portail.lancerInteractif('inconnu'), null, 'interactif non hébergé : null');
 });
 
 // --- #91 : « Mon profil » -------------------------------------------------------------------------

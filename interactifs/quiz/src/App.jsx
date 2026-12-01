@@ -203,6 +203,9 @@ function QuizApp() {
                 if (!config.modeBorne) {
                     api.auth.exigerJoueur().then(joueur => {
                         if (!cancelled) setPlayerName(joueur.pseudo);
+                    }).catch(e => {
+                        // Joueur impossible à remettre (ouvert sans le portail, #173) : message au lieu d'une boucle
+                        if (!cancelled) setConfigError(erreurs.decrire(e));
                     });
                 }
                 // Bandeau Navinum (#150) : joueur, score, XP, médailles et notifications du groupe
