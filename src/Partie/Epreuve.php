@@ -12,7 +12,7 @@ use App\Service\ConfigSchema;
  * ## Éléments
  * `cle` (pointeur JSON) désigne soit un **secret** (une liste d'éléments, ex. des zones à trouver dans une image), soit
  * une **liste non secrète dont chaque élément porte un champ secret** (ex. une suite
- * d'énigmes, chacune avec sa solution).
+ * d'éléments à deviner, chacun avec sa solution).
  *
  * ## Règles (`x-navinum.epreuve` du secret, toutes facultatives)
  * - `partage` (défaut `true`) : un élément trouvé l'est pour tout le groupe (le premier le marque, il se révèle chez
