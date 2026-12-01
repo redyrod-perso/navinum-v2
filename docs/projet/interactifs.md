@@ -242,6 +242,20 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
 - Données : jeu `data/jeux/devoilement` (interactif, exposition « Monuments du monde », parcours). Test :
   `tests/Functional/JeuDevoilementTest.php`.
 
+### Les Archives oubliées (#254, phase 1 : #260)
+
+**Emplacement :** `public/interactifs/2c8cd72a-9b69-4b47-a1aa-27bd0aaaba65/` (**build**) ; sources Vite + **Phaser
+3.90.0** dans `interactifs/archives-oubliees/` (README du dossier : organisation, projection, carte Tiled).
+
+- Escape game coopératif en vue isométrique (spécifications : #254). **Phase 1** : une salle jouable en solo,
+  déplacement libre (flèches, ZQSD, joystick tactile), collisions et profondeur calculées dans le monde
+  (`src/monde/`, testé par `npm test`), caméra bornée, trois objets à examiner (Entrée ou bouton « Examiner »,
+  panneau `<dialog>`), fiches des objets dans la configuration (`objets`).
+- Pas de pause (jeu en direct, décision du porteur) : aucune action dans le bandeau. Pas de son en phase 1.
+- Événements `objet.examine` et `salle.exploree` (XP du manifeste), envoyés seulement lors d'un lancement (`?nv=`).
+- Graphismes et carte dessinés par les scripts `outils/` du dossier, en **CC0** (`LICENCE-GRAPHISMES.md`) ; ils
+  seront remplacés par les décors définitifs (#264).
+
 ### Emplacement des interactifs (#116)
 
 - **Hébergé par Navinum** : `public/interactifs/<id>/`, où `<id>` est l'**UUID de l'entité Interactif**, le même
