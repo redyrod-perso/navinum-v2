@@ -10,6 +10,8 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use App\Repository\PeripheriqueRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 
 #[ORM\Entity(repositoryClass: PeripheriqueRepository::class)]
 #[ORM\HasLifecycleCallbacks]
@@ -25,6 +27,7 @@ use Doctrine\ORM\Mapping as ORM;
 )]
 #[ORM\Table(name: 'peripherique')]
 #[ORM\UniqueConstraint(name: 'uniq_peripherique_adresse_mac', columns: ['adresse_mac'])]
+#[UniqueEntity(fields: ['adresse_mac'], message: 'Un périphérique a déjà cette adresse MAC.')]
 class Peripherique
 {
     use EntityTrait;
@@ -33,6 +36,8 @@ class Peripherique
     {
         $this->initializeEntity();
     }
+    #[Assert\NotBlank(message: 'L’adresse MAC est obligatoire.')]
+    #[Assert\Length(max: 64, maxMessage: 'Ce champ est trop long ({{ limit }} caractères au plus).')]
     #[ORM\Column(length: 64)]
     private string $adresse_mac;
 

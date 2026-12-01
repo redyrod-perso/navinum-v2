@@ -6,15 +6,20 @@ use App\Repository\ParcoursRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 
 #[ORM\Entity(repositoryClass: ParcoursRepository::class)]
 #[ORM\HasLifecycleCallbacks]
 #[ORM\Table(name: 'parcours')]
 #[ORM\UniqueConstraint(name: 'uniq_parcours_libelle', columns: ['libelle'])]
+#[UniqueEntity(fields: ['libelle'], message: 'Un parcours porte déjà ce libellé.')]
 class Parcours
 {
     use EntityTrait;
 
+    #[Assert\NotBlank(message: 'Le libellé est obligatoire.')]
+    #[Assert\Length(max: 255, maxMessage: 'Ce champ est trop long ({{ limit }} caractères au plus).')]
     #[ORM\Column(length: 255)]
     private string $libelle;
 

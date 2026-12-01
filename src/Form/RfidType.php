@@ -17,14 +17,17 @@ class RfidType extends AbstractType
     {
         $builder
             ->add('valeur1', TextType::class, [
+                'empty_data' => '', // champ vidé : message de validation, jamais d'erreur 500
                 'label' => 'UID',
                 'required' => false,
             ])
             ->add('valeur2', TextType::class, [
+                'empty_data' => '', // champ vidé : message de validation, jamais d'erreur 500
                 'label' => 'Valeur 2',
                 'required' => false,
             ])
             ->add('valeur3', TextType::class, [
+                'empty_data' => '', // champ vidé : message de validation, jamais d'erreur 500
                 'label' => 'Valeur 3',
                 'required' => false,
             ])

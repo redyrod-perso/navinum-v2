@@ -9,6 +9,10 @@
   Champs image des formulaires : `ImageMediaType` (aperçu + sélecteur). Suppression réservée à ROLE_ADMIN et
   refusée tant que l'image est utilisée. Les entités gardent l'adresse relative `/medias/…` ; ce qui sort de
   Navinum (interactifs, webhooks) passe par `AdressesMedias::absolue()`. `/medias/*` servi avec CSP `sandbox`.
+- **Validation des formulaires (#222)** : chaque champ obligatoire a sa contrainte sur l'entité (`Assert\NotBlank`,
+  `Assert\Length`, `UniqueEntity` pour les libellés uniques : expositions, parcours, interactifs, organisateurs,
+  flottes, adresse MAC des périphériques, UID des badges RFID) et `'empty_data' => ''` dans le formulaire : un champ
+  vide ou en double réaffiche le formulaire avec un message (422), jamais une erreur 500 (`AdminCrudTest`).
 - **Héritage V1 supprimé (nettoyage)** : entités et tables sans usage retirées (synchronisation `DeleteLog`/`SyncLog`,
   `Rulerz*`, `Notification`, `SentMessage`, `TemplateMail`, `Evenement`, `ExpositionVisiteurNeeds`), anciennes pages
   publiques et `base.html.twig`. Restent à traiter à part : champs `is_tosync`, `Visite`, `Peripherique`/`Flotte`

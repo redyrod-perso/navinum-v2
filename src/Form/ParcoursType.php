@@ -23,6 +23,7 @@ class ParcoursType extends AbstractType
     {
         $builder
             ->add('libelle', TextType::class, [
+                'empty_data' => '', // champ vidé : message de validation, jamais d'erreur 500
                 'label' => 'Libellé',
                 'attr' => [
                     'class' => 'form-control',

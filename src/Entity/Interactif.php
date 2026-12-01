@@ -14,6 +14,8 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use App\Service\ConfigSchema;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\Ignore;
 use Symfony\Component\Uid\Uuid;
 
@@ -31,10 +33,13 @@ use Symfony\Component\Uid\Uuid;
 )]
 #[ORM\Table(name: 'interactif')]
 #[ORM\UniqueConstraint(name: 'uniq_interactif_libelle', columns: ['libelle'])]
+#[UniqueEntity(fields: ['libelle'], message: 'Un interactif porte déjà ce libellé.')]
 class Interactif
 {
     use EntityTrait;
 
+    #[Assert\NotBlank(message: 'Le libellé est obligatoire.')]
+    #[Assert\Length(max: 255, maxMessage: 'Ce champ est trop long ({{ limit }} caractères au plus).')]
     #[ORM\Column(length: 255)]
     private string $libelle;
 
