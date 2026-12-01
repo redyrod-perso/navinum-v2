@@ -9,9 +9,12 @@
 
 ```bash
 bin/nouvel-interactif chasse-au-tresor "Chasse au trésor"   # copie le modèle avec un nouvel identifiant
-cd interactifs/chasse-au-tresor && npm install && npm run build
+cd interactifs/chasse-au-tresor && npm install && npm test && npm run build
 bin/console app:interactif:import public/interactifs/<identifiant>/navinum.json
 ```
+
+Après `npm install` (qui crée le `package-lock.json` du jeu), la CI utilise `npm ci`. La CI vérifie aussi que le
+modèle donne, par `bin/nouvel-interactif`, un jeu qui passe ses tests et se construit sans retouche.
 
 Puis, dans l'admin : **Interactifs › « Aperçu »** lance le jeu avec sa configuration par défaut, sans parcours ni
 exposition (le **bac à sable**). Pour le placer dans un parcours : admin › Parcours.
@@ -160,6 +163,45 @@ await api.memoire.effacer();              // « Recommencer de zéro »
   reprend score, total, erreurs, victoire… de la partie : un navigateur ne peut pas tricher).
 - `gamification.medailles` : **la seule déclaration des médailles du jeu** (libellé, description, condition, unique,
   image relative au dossier du jeu). L'import les crée ; ensuite l'admin fait foi (#169).
+
+## Un moteur partagé par plusieurs jeux (ex. jeux de carte, #192)
+
+Quand plusieurs jeux partagent le même code (moteur de carte, règles communes), ce code vit dans **son propre dossier
+`interactifs/<moteur>/`**, comme un **paquet local** : pas de build, des tests, et un `package.json` qui l'exporte.
+Chaque jeu le déclare en dépendance `file:` ; `npm ci` crée un lien vers le dossier et Vite l'intègre au build du jeu.
+
+```json
+// interactifs/carte-moteur/package.json
+{
+  "name": "@navinum/carte-moteur",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": { ".": "./src/index.js" },
+  "scripts": { "test": "node --test tests/*.test.js" }
+}
+```
+
+```bash
+bin/nouvel-interactif carte-villes "Pile sur la carte : villes" --moteur carte-moteur
+# → dépendance "@navinum/carte-moteur": "file:../carte-moteur" et server.fs.allow ['..'] (npm run dev) dans le jeu
+```
+
+```javascript
+import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'importe quel paquet
+```
+
+- **Créer le moteur** : son dossier, son `package.json` (ci-dessus), puis `npm install` dans le dossier pour créer son
+  `package-lock.json`, **à commiter** (la CI lance `npm ci` partout). Après `bin/nouvel-interactif … --moteur`, lancer
+  `npm install` dans le jeu : il ajoute le moteur à son `package-lock.json`, à commiter aussi.
+- **Le moteur** respecte les mêmes règles qu'un jeu : aucun accès direct à Navinum (il reçoit `api` du jeu s'il en a
+  besoin), aucune couleur en dur, logique testée. `bin/check-interactifs.sh` le vérifie aussi.
+- **La CI** lance, dans chaque dossier de `interactifs/`, `npm ci`, les tests, et le build **s'il y en a un** : un
+  moteur n'a que ses tests. Elle reconstruit tous les jeux à chaque fois, donc un changement du moteur qui modifie un
+  jeu sans que son build soit commité est refusé.
+- **Changer le moteur** : relancer `npm test` dans le moteur, puis `npm run build` dans **chaque** jeu qui l'utilise, et
+  commiter les builds avec le moteur (une seule PR).
+- **Version** : le moteur a sa version (CHANGELOG court dans son README) ; chaque jeu garde la sienne (manifeste).
 
 ## Règles à respecter (vérifiées par la CI)
 

@@ -137,14 +137,34 @@ jobs:
       - name: Interactifs construits (interactifs/<nom>, Vite) - tests de leur logique, build publié conforme aux sources
         working-directory: .
         run: |
+          # Un moteur partagé (interactifs/<moteur>, sans build) n'a que des tests ; un jeu a ses tests et son build
           for projet in interactifs/*/; do
-            (cd "$projet" && npm ci --no-audit --no-fund && npm run --if-present test && npm run build) || exit 1
+            (cd "$projet" && npm ci --no-audit --no-fund && npm run --if-present test && npm run --if-present build) || exit 1
           done
           if [ -n "$(git status --porcelain public/interactifs)" ]; then
             git status --short public/interactifs
             echo "::error::Le build d'un interactif (public/interactifs) n'est pas à jour : lancer npm run build dans interactifs/<nom> (voir docs/projet/interactifs.md)"
             exit 1
           fi
+
+      - name: Le modèle donne un jeu qui passe ses tests et se construit sans retouche (bin/nouvel-interactif)
+        working-directory: .
+        run: |
+          bin/nouvel-interactif essai-ci "Essai de la CI"
+          id=$(node -p "require('./interactifs/essai-ci/public/navinum.json').id")
+          (cd interactifs/essai-ci && npm ci --no-audit --no-fund && npm run --if-present test && npm run build)
+          test -f "public/interactifs/$id/index.html"
+          rm -rf interactifs/essai-ci "public/interactifs/$id"
+          # Avec un moteur partagé (--moteur) : le jeu importe le moteur et son build l'intègre
+          mkdir -p interactifs/moteur-ci/src
+          echo '{"name":"@navinum/moteur-ci","private":true,"version":"0.1.0","type":"module","exports":{".":"./src/index.js"}}' > interactifs/moteur-ci/package.json
+          echo "export const MARQUE = 'moteur-ci-integre';" > interactifs/moteur-ci/src/index.js
+          bin/nouvel-interactif essai-moteur-ci "Essai du moteur" --moteur moteur-ci
+          id=$(node -p "require('./interactifs/essai-moteur-ci/public/navinum.json').id")
+          sed -i "s#^import './styles.css';#import './styles.css';\nimport { MARQUE } from '@navinum/moteur-ci';\nconsole.info(MARQUE);#" interactifs/essai-moteur-ci/src/main.js
+          (cd interactifs/essai-moteur-ci && npm install --no-audit --no-fund && npm run build)
+          grep -rq 'moteur-ci-integre' "public/interactifs/$id/assets"
+          rm -rf interactifs/moteur-ci interactifs/essai-moteur-ci "public/interactifs/$id"
 
       - name: Les interactifs passent uniquement par la librairie (pas de fetch/EventSource/localStorage directs)
         working-directory: .
