@@ -9,7 +9,8 @@
   Champs image des formulaires : `ImageMediaType` (aperçu + sélecteur). Suppression réservée à ROLE_ADMIN et
   refusée tant que l'image est utilisée (médaille, interactif, exposition, et champs `navinum-media` des
   configurations d'un interactif ou d'une étape, #223 ; `app:jeu retirer` garde aussi une image utilisée ailleurs). Les entités gardent l'adresse relative `/medias/…` ; ce qui sort de
-  Navinum (interactifs, webhooks) passe par `AdressesMedias::absolue()`. `/medias/*` servi avec CSP `sandbox`.
+  Navinum (interactifs, webhooks) passe par `AdressesMedias::absolue()`. `/medias/*` servi avec CSP `sandbox`,
+  lisible en CORS par le seul sous-domaine des interactifs (moteurs de jeu, #232).
 - **Validation des formulaires (#222)** : chaque champ obligatoire a sa contrainte sur l'entité (`Assert\NotBlank`,
   `Assert\Length`, `UniqueEntity` pour les libellés uniques : expositions, parcours, interactifs, organisateurs,
   flottes, adresse MAC des périphériques, UID des badges RFID) et `'empty_data' => ''` dans le formulaire : un champ

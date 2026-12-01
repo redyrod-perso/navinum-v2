@@ -57,4 +57,46 @@ final class DurcissementSiteTest extends WebTestCase
         }
         $this->assertMatchesRegularExpression('/request_body @api \{\s*max_size 1MB\s*\}/', $site);
     }
+
+    /**
+     * CSP du sous-domaine des interactifs (#232) : les moteurs de jeu (Phaser, PixiJS) tournent sans eval, sans
+     * WebAssembly et sans worker. L'ouvrir se décide dans une PR relue, avec un jeu d'essai (voir le kit du développeur).
+     */
+    public function testCaddyfileCspDuSousDomaineDesInteractifs(): void
+    {
+        $caddyfile = (string) file_get_contents(\dirname(__DIR__, 2).'/Caddyfile');
+        $debut = (int) strpos($caddyfile, 'handle @hoteInteractifs');
+        $bloc = substr($caddyfile, $debut, (int) strpos($caddyfile, '# Site principal') - $debut);
+        $this->assertSame(1, preg_match('/Content-Security-Policy "([^"]+)"/', $bloc, $csp));
+
+        $directives = [];
+        foreach (explode(';', $csp[1]) as $directive) {
+            $mots = preg_split('/\s+/', trim($directive)) ?: [];
+            $directives[array_shift($mots)] = $mots;
+        }
+
+        $this->assertSame(["'self'"], $directives['default-src']);
+        $this->assertSame(["'self'", "'unsafe-inline'"], $directives['script-src']);
+        $this->assertSame(["'none'"], $directives['object-src']);
+        foreach (['worker-src', 'child-src', 'script-src-elem'] as $directive) {
+            $this->assertArrayNotHasKey($directive, $directives);
+        }
+        foreach (["'unsafe-eval'", "'wasm-unsafe-eval'"] as $source) {
+            $this->assertStringNotContainsString($source, $csp[1]);
+        }
+    }
+
+    /**
+     * Médiathèque lisible par le seul sous-domaine des interactifs (#232) : un moteur de jeu charge les médias de sa
+     * configuration par XHR ou fetch pour WebGL. Sans cookie : jamais d'Allow-Credentials ni d'origine « * ».
+     */
+    public function testCaddyfileMediasLisiblesParLesInteractifsSeulement(): void
+    {
+        $caddyfile = (string) file_get_contents(\dirname(__DIR__, 2).'/Caddyfile');
+        $this->assertSame(1, preg_match('/header @medias \{(.*?)\n\t\t\}/s', $caddyfile, $medias));
+
+        $this->assertStringContainsString('Access-Control-Allow-Origin "{$INTERACTIFS_URL:http://interactif.localhost}"', $medias[1]);
+        $this->assertSame(1, substr_count($caddyfile, 'Access-Control-Allow-Origin'));
+        $this->assertStringNotContainsString('Access-Control-Allow-Credentials', $caddyfile);
+    }
 }
