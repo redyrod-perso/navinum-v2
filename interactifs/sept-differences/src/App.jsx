@@ -131,7 +131,8 @@ function Partie(props) {
     if (etat.etape === 'lobby') {
         return (
             <Ecran>
-                <section className="nv-panneau nv-pile">
+                <section className="nv-panneau nv-pile sd-lobby">
+                    <div className="nv-pile sd-lobby-groupe">
                     <h2>Groupe « {etat.groupe} »</h2>
                     <p className="nv-doux">Mode : <strong>{config.mode === 'cooperatif' ? 'coopératif — trouvez-les toutes ensemble avant la fin du chrono' : 'course — le premier qui trouve une différence marque le point'}</strong></p>
                     <ul className="sd-joueurs" aria-label="Joueurs du groupe">
@@ -140,9 +141,7 @@ function Partie(props) {
                             return <li key={j.nom} className={absent ? 'sd-absent' : ''}>{j.leader ? '👑' : '👤'} {j.nom}{j.moi ? ' (vous)' : ''}{absent ? ' — déconnecté' : ''}</li>;
                         })}
                     </ul>
-                    {etat.leader ? (
-                        <>
-                            {niveaux.length > 1 && (
+                    {etat.leader && niveaux.length > 1 && (
                                 <div className="sd-niveaux" role="group" aria-label="Niveau de difficulté">
                                     {['facile', 'difficile'].filter((n) => niveaux.includes(n)).map((n) => (
                                         <button key={n} type="button" className={`nv-bouton${n === niveau ? ' nv-bouton--principal' : ''}`} aria-pressed={n === niveau} onClick={() => choisirNiveau(n)}>
@@ -151,7 +150,11 @@ function Partie(props) {
                                     ))}
                                     <p className="nv-doux sd-niveau-aide">{niveau === 'difficile' ? 'Petits détails discrets : ouvrez l’œil !' : 'Des objets entiers ont changé : idéal pour commencer.'}</p>
                                 </div>
-                            )}
+                    )}
+                    </div>
+                    <div className="nv-pile sd-lobby-scene">
+                    {etat.leader ? (
+                        <>
                             <h3>Choisissez la scène</h3>
                             <div className="sd-scenes">
                                 {scenesDuNiveau.map((s) => (
@@ -161,11 +164,12 @@ function Partie(props) {
                                     </button>
                                 ))}
                             </div>
-                            <button className="nv-bouton nv-bouton--principal nv-bouton--large" disabled={occupe} onClick={demarrer}>Lancer la partie</button>
+                            <button className="nv-bouton nv-bouton--principal nv-bouton--large sd-lancer" disabled={occupe} onClick={demarrer}>Lancer la partie</button>
                         </>
                     ) : <p className="nv-doux" aria-live="polite">Le leader choisit la scène et lance la partie…</p>}
                     {erreur && <p className="nv-alerte nv-alerte--erreur" role="alert">{erreur}</p>}
                     <button className="nv-bouton nv-bouton--discret" onClick={() => partie.quitter()}>Quitter le groupe</button>
+                    </div>
                 </section>
             </Ecran>
         );
@@ -230,7 +234,7 @@ function Jeu({ partie, etat, scene, config, agir, erreur }) {
     const classement = [...etat.joueurs].sort((a, b) => b.score - a.score || a.erreurs - b.erreurs);
 
     return (
-        <main className="sd-jeu">
+        <main className={`sd-jeu${termine ? ' sd-jeu--termine' : ''}`}>
             <header className="sd-barre">
                 <h1 className="sd-titre">{scene.titre}{scene.niveau === 'difficile' && <span className="nv-badge sd-badge-niveau">Difficile</span>}</h1>
                 <div className="sd-compteurs" aria-live="off">

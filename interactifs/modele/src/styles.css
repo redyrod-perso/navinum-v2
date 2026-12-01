@@ -4,6 +4,38 @@
 .en-question { font-size: var(--nv-taille-titre-3); font-weight: var(--nv-graisse-forte); }
 .en-regles { margin-block: var(--nv-esp-3); }
 
+/* Smartphones (#199) : modèle des règles du kit du développeur (« Smartphones : portrait et paysage »).
+   - la page tient dans l'écran pendant la partie : on retire le secondaire plutôt que de rapetisser le texte ; une
+     hauteur pleine page s'écrit en 100dvh (pas 100vh), sans oublier la place du bandeau ;
+   - zones de toucher d'au moins 44 px ; encoches : env(safe-area-inset-*) ;
+   - le bandeau Navinum réserve lui-même sa place sur body (colonne à droite en paysage) : ne rien fixer en dur. */
+.en-page .nv-bouton, .en-page .nv-saisie { min-height: 44px; }
+
+/* Téléphone en portrait */
+@media (max-width: 480px) {
+    .en-page { padding-block: var(--nv-esp-3) var(--nv-esp-4); }
+    .en-page > h1 { font-size: var(--nv-taille-titre-2); }
+}
+
+/* Téléphone en paysage : la hauteur manque le plus ; marges réduites, les règles (secondaires) se masquent */
+@media (orientation: landscape) and (max-height: 500px) {
+    .en-page {
+        padding-block: var(--nv-esp-2);
+        padding-inline: max(var(--nv-esp-3), env(safe-area-inset-left));
+    }
+    .en-page > h1 { font-size: var(--nv-taille-titre-3); margin: 0 0 var(--nv-esp-2); }
+    .en-page .nv-panneau { width: 100%; box-sizing: border-box; padding: var(--nv-esp-3); }
+    .en-page .nv-pile { gap: var(--nv-esp-2); }
+    .en-page p { margin: 0; }
+    .en-regles { display: none; }
+    .en-question { font-size: var(--nv-taille); }
+    /* « Valider » à côté du champ : il reste visible au-dessus du clavier du téléphone */
+    .en-reponse { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-auto-flow: row dense; align-items: end; column-gap: var(--nv-esp-2); }
+    .en-reponse > * { grid-column: 1 / -1; }
+    .en-reponse > .nv-champ { grid-column: 1; margin: 0; }
+    .en-reponse > .nv-bouton { grid-column: 2; }
+}
+
 /* Animation légère du message de réponse ; toujours une version sans mouvement (prefers-reduced-motion) */
 .en-retour { animation: en-apparition 200ms ease-out; }
 @keyframes en-apparition { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

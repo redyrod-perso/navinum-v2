@@ -296,6 +296,17 @@ hauteur manque le plus.
   - un bouton **plein écran** y est proposé, et il est masqué là où l'appareil ne le permet pas (iPhone).
 - **Vérification** : le navigateur de l'app de bureau (`resize_window`, mobile 375 × 812, ou une taille personnalisée
   812 × 375) et un vrai téléphone, au doigt.
+- **Exemples à reprendre** (#199) :
+  - **modèle** (`interactifs/modele/src/styles.css`) : les deux media queries commentées ; en paysage, « Valider » à
+    côté du champ, pour rester visible au-dessus du clavier du téléphone ;
+  - **7 différences** : deux images qui se partagent la place restante, côte à côte en paysage et l'une sous l'autre
+    en portrait, grâce aux *container queries*
+    (`container-type: size` puis `width: min(100cqw, 100cqh * ratio)`). Le zoom agrandit l'image dans son cadre, qui
+    défile seul. Le lobby passe en deux colonnes en paysage. En fin de partie, le résultat s'affiche avant les images ;
+  - **quiz** : en paysage, les réponses passent sur deux colonnes, les scores sur une ligne, et les notifications à
+    gauche de la colonne du bandeau (`var(--nv-bandeau-colonne)`).
+- **Styles en ligne** (`style={{ … }}`) : à éviter pour la mise en page, car une media query ne peut pas les
+  remplacer. Utiliser des classes.
 
 ## Retours d'expérience des 7 différences
 

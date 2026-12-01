@@ -151,7 +151,7 @@ function ecranJeu(etat) {
         return;
     }
     const formulaire = el('form', {
-        class: 'nv-panneau nv-pile',
+        class: 'nv-panneau nv-pile en-reponse',
         onsubmit: (e) => {
             e.preventDefault();
             const reponse = String(new FormData(e.target).get('reponse') || '').trim();

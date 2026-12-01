@@ -20,7 +20,7 @@ export default function Scene({ image, alt, scene, trouvees, rate, indice, onPoi
 
     return (
         <figure className="sd-scene">
-            <div ref={ref} className="sd-cadre" onClick={toucher} style={{ aspectRatio: `${largeur} / ${hauteur}` }}>
+            <div ref={ref} className="sd-cadre" onClick={toucher} style={{ aspectRatio: `${largeur} / ${hauteur}`, '--sd-ratio': largeur / hauteur }}>
                 <img src={image} alt={alt} draggable="false" />
                 <svg viewBox={`0 0 ${largeur} ${hauteur}`} aria-hidden="true" focusable="false">
                     {indice && <circle className="sd-indice" cx={indice.x} cy={indice.y} r={indice.r} />}
