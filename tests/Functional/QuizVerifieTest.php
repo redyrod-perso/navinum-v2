@@ -118,6 +118,21 @@ class QuizVerifieTest extends WebTestCase
         $this->assertNull($fin['body']['session']['epreuve']['gagnant'], '1 partout : pas de gagnant');
     }
 
+    /** #105 : groupe privé créé par l'hôte, l'invité entre par le code ; l'épreuve est vérifiée comme d'habitude. */
+    public function testGroupePriveRejointParCode(): void
+    {
+        $session = $this->post('/api/session/create', ['playerName' => 'Léa', 'prive' => true, 'interactif' => $this->id()])['body']['session'];
+        $this->assertSame($this->id(), $session['interactif']);
+        $entree = $this->post('/api/session/code/'.$session['code'].'/join', ['playerName' => 'Tom'], 'Tom');
+        $this->assertSame([200, $session['id']], [$entree['status'], $entree['body']['sessionId']], 'l\'invité n\'a besoin que du code');
+
+        $g = rawurlencode($session['id']);
+        $this->assertSame(200, $this->post("/api/session/$g/start", ['variante' => 'histoire', 'epreuve' => '/themes/0/questions'])['status']);
+        $juste = $this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 2], 'Tom');
+        $this->assertTrue($juste['body']['juste']);
+        $this->assertSame(['Léa' => 0, 'Tom' => 1], array_column($juste['body']['session']['players'], 'score', 'name'));
+    }
+
     public function testDemarrageRefuseSansListeVerifiable(): void
     {
         $g = $this->partie(['interactif' => $this->id()]);

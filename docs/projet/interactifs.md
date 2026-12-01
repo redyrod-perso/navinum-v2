@@ -70,7 +70,25 @@ visiteurs ; `SessionScoreVerifier` reprend le score du visiteur crédité par l'
 - `GET /api/session/{id}` - État session (lecture initiale)
 - `POST /api/session/{id}/score` - Mettre à jour score (refusé si non plausible : hors partie, +1 au plus par appel → `SCORE_REFUSE`)
 - `POST /api/session/{id}/leave` - Quitter (aussi à la fermeture de la page : `api.sessions.quitterEnPartant()`)
+- `POST /api/session/code/{code}/join` - Rejoindre par le code d'invitation (#105 ; 404 `SESSION_INTROUVABLE` si
+  inconnu, 429 `TROP_DE_TENTATIVES` au-delà de 60 essais par minute et par adresse, limiteur `code_groupe`)
+- `POST /api/session/{id}/reglages` - Hôte, lobby : `{ nom?, options? }` (nom d'un groupe privé, options libres ≤ 4 000
+  caractères publiées dans `session.options`)
+- `POST /api/session/{id}/exclure` - Hôte, lobby : `{ joueur }` ; le visiteur exclu ne revient plus (403 `EXCLU`), son
+  nom est publié dans `session.exclusions`
 - `POST /api/session/{id}/reset`, `POST /api/sessions/clear` - maintenance, **réservées à `ROLE_ADMIN`**
+
+**Création de groupe (#105).** Chaque groupe a un **code** de 6 caractères (sans I, O, 0, 1 ; `App\Partie\Invitation`,
+colonne unique `partie.code`) et un **nom** affiché (`session.nom`, généré s'il n'est pas donné : « Les Castors
+curieux »). Un groupe **public** (défaut de `create`) est rejoint par son nom (qui est son identifiant) ou son code. Un
+groupe **privé** (`create` avec `prive: true`) n'est rejoint que par son code : son identifiant est `#<code>`, son nom
+n'est qu'un libellé que l'hôte peut changer, et il n'est jamais annoncé dans les groupes publics (`rfid-groupes`).
+L'hôte est le leader : il règle le groupe, exclut un joueur (dans le lobby), démarre. Pour un jeu en ligne (public
+mineur), pas de recherche de joueurs inconnus : l'hôte crée un groupe privé et partage le code ou le lien
+(`partie.lienInvitation()`, `?nvgroupe=<code>`). Nettoyage : un groupe vide est supprimé au dernier départ ; un lobby
+sans activité depuis une heure (`LOBBY_ABANDON`) est rouvert pour le joueur qui arrive, qui en devient l'hôte.
+Limite connue : un joueur exclu garde jusqu'à son expiration (4 h) le jeton d'abonnement déjà reçu, mais ne peut ni
+le renouveler, ni lire l'état, ni revenir.
 
 Nombre maximum de joueurs **imposé par le serveur** : `create`/`join` reçoivent `launchToken` (jeton `?nv=`), la
 session garde `maxPlayers` = `joueursMax` de la configuration du lancement (8 sans jeton, 50 au plus) ; au-delà, 409

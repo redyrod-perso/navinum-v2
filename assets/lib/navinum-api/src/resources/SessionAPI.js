@@ -77,9 +77,53 @@ export class SessionAPI extends BaseResource {
     }
 
     /**
+     * Entre dans un groupe par son code d'invitation (#105), public ou privé (un groupe privé ne se rejoint que
+     * ainsi). Le code est remis en forme par le serveur (majuscules, espaces et tirets ignorés). Réponse :
+     * `{ sessionId, session, mercure }` — `sessionId` est l'identifiant de la partie pour les appels suivants.
+     * @param {string} code - Code du groupe (6 caractères)
+     * @param {Object} data - { playerName, launchToken?, interactif? }
+     * @param {OptionsSession} [options] - Jeton visiteur du joueur
+     * @throws {NavinumAPIError} `SESSION_INTROUVABLE` (404) code inconnu, `EXCLU` (403), `GROUPE_COMPLET`,
+     *         `PARTIE_EN_COURS`, `NOM_DEJA_PRIS` (409), `TROP_DE_TENTATIVES` (429), `NON_IDENTIFIE` (401)
+     */
+    async rejoindreParCode(code, data, options = {}) {
+        const c = typeof code === 'string' ? code.trim() : '';
+        if (!c) {
+            throw new ValidationError('Code du groupe manquant', { code: 'requis' });
+        }
+        return this.client.post(`/api/session/code/${encodeURIComponent(c)}/join`, data, SessionAPI.bearer(options));
+    }
+
+    /**
+     * Réglages du groupe par l'hôte, dans le lobby (#105) : nom d'un groupe privé, options libres publiées au groupe.
+     * @param {string} sessionId - Identifiant de la session
+     * @param {Object} data - { nom?, options? } (`options` : objet, ou null pour l'effacer)
+     * @param {OptionsSession} [options]
+     * @returns {Promise<{session: Object}>}
+     * @throws {NavinumAPIError} `NON_LEADER` (403), `PARTIE_DEMARREE` (409), `VALIDATION`, `SESSION_INVALIDE` (400)
+     */
+    async reglages(sessionId, data, options = {}) {
+        return this.client.post(`${this.path(sessionId)}/reglages`, data, SessionAPI.bearer(options));
+    }
+
+    /**
+     * L'hôte exclut un joueur du lobby (#105) ; le joueur exclu ne peut plus revenir dans le groupe.
+     * @param {string} sessionId - Identifiant de la session
+     * @param {Object} data - { joueur } (nom du joueur)
+     * @param {OptionsSession} [options]
+     * @returns {Promise<{session: Object}>}
+     * @throws {NavinumAPIError} `NON_LEADER` (403), `PARTIE_DEMARREE` (409), `VALIDATION` (400)
+     */
+    async exclure(sessionId, data, options = {}) {
+        return this.client.post(`${this.path(sessionId)}/exclure`, data, SessionAPI.bearer(options));
+    }
+
+    /**
      * Crée une nouvelle session ou rejoint une session existante. La réponse porte l'autorisation d'abonnement au
      * canal privé de la partie (`mercure`, voir {@link TempsReel#suivre}).
-     * @param {Object} data - { playerName, sessionId?, rfidGroupeName?, launchToken?, interactif? } — `launchToken` (jeton
+     * @param {Object} data - { playerName, sessionId?, nom?, prive?, rfidGroupeName?, launchToken?, interactif? } —
+     *        `prive` (#105) : groupe rejoint par son code seulement (identifiant `#<code>`, `nom` = libellé) ; sans nom,
+     *        le serveur en génère un ; chaque groupe reçoit un code (`session.code`) ; `launchToken` (jeton
      *        `?nv=`) fixe le nombre maximum de joueurs (`joueursMax` de la configuration du lancement ; 8 sans jeton) et
      *        la configuration de la partie ; `interactif` (identifiant) la désigne en mode autonome
      * @param {OptionsSession} [options] - Jeton visiteur du joueur (requis par le serveur)
@@ -96,7 +140,8 @@ export class SessionAPI extends BaseResource {
      * @param {Object} data - { playerName, launchToken? }
      * @param {OptionsSession} [options] - Jeton visiteur du joueur ; le même visiteur qui revient retrouve sa place
      * @throws {NavinumAPIError} code `GROUPE_COMPLET` (409) si le groupe est plein, `PARTIE_EN_COURS` (409),
-     *         `NOM_DEJA_PRIS` (409), `NON_IDENTIFIE` (401)
+     *         `NOM_DEJA_PRIS` (409), `NON_IDENTIFIE` (401), `SESSION_INTROUVABLE` (404, aussi pour un groupe privé),
+     *         `EXCLU` (403)
      */
     async join(sessionId, data, options = {}) {
         return this.client.post(`${this.path(sessionId)}/join`, data, SessionAPI.bearer(options));

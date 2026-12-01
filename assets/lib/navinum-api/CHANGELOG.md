@@ -7,6 +7,26 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.40.0] - 2026-12-01
+
+### Added
+- Création de groupe améliorée (#105), module `api.multijoueur` :
+  - `partie.creer(nom, { prive, nomGroupe, options })` : l'hôte crée un groupe, **privé par défaut** (rejoint par son
+    code seulement, jamais annoncé dans la liste publique), au nom généré s'il n'est pas choisi ;
+  - `partie.rejoindreParCode(code, nom)` et `api.multijoueur.codeInvitation()` (code lu dans le lien `?nvgroupe=`) ;
+  - `partie.lienInvitation()` : adresse de la page avec le code, sans le jeton de lancement ;
+  - `partie.regler({ nomGroupe, options })` et `partie.exclure(joueur)` : hôte seulement, dans le lobby ;
+  - état : `nomGroupe`, `code`, `prive`, `places` (places restantes), `options`, `exclu`.
+- Ressource `api.sessions` : `rejoindreParCode()`, `reglages()`, `exclure()` (`POST /api/session/code/{code}/join`,
+  `/{id}/reglages`, `/{id}/exclure`).
+- Code d'erreur `EXCLU` (403, action `CHOISIR_AUTRE_GROUPE`).
+
+### Changed
+- `etat.groupe` est l'**identifiant** du groupe (son nom pour un groupe public, `#<code>` pour un groupe privé) : à
+  l'écran, afficher `etat.nomGroupe`. Rien ne change pour les groupes publics.
+
+---
+
 ## [0.39.0] - 2026-12-01
 
 ### Added

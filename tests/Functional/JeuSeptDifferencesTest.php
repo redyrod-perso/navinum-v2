@@ -92,6 +92,31 @@ class JeuSeptDifferencesTest extends WebTestCase
         }
     }
 
+    /** #105 : groupe privé de l'hôte, l'invité entre par le code et trouve une différence pour tout le groupe. */
+    public function testGroupePriveRejointParCode(): void
+    {
+        $client = static::createClient();
+        $this->chargerJeu('sept-differences');
+        try {
+            $appel = function (string $url, array $corps, string $joueur) use ($client): array {
+                $client->jsonRequest('POST', $url, $corps, $this->enTetesJoueur($client, $joueur));
+
+                return json_decode($client->getResponse()->getContent(), true);
+            };
+            $session = $appel('/api/session/create', ['playerName' => 'Léa', 'prive' => true, 'interactif' => self::ID], 'Léa')['session'];
+            $entree = $appel('/api/session/code/'.$session['code'].'/join', ['playerName' => 'Tom', 'interactif' => self::ID], 'Tom');
+            $this->assertSame($session['id'], $entree['sessionId']);
+            $url = fn (string $action) => '/api/session/'.rawurlencode($session['id']).'/'.$action.'?interactif='.self::ID;
+            $depart = $appel($url('start'), ['variante' => 'cabinet-difficile', 'epreuve' => '/scenes/2/differences'], 'Léa');
+            $this->assertSame(7, $depart['session']['epreuve']['total']);
+            $trouve = $appel($url('verifier'), ['reponse' => ['x' => 300, 'y' => 586]], 'Tom');
+            $this->assertTrue($trouve['juste']);
+            $this->assertCount(1, $trouve['session']['epreuve']['resolus'], 'trouvée pour tout le groupe');
+        } finally {
+            $this->retirerJeu('sept-differences');
+        }
+    }
+
     /** #169 : les médailles viennent du manifeste (créées à l'import, rattachées au jeu) et partent avec le jeu. */
     public function testMedaillesDuManifesteCreeesPuisRetirees(): void
     {
