@@ -244,6 +244,9 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
   `localStorage`/`sessionStorage`, `indexedDB`, `document.cookie`, `importScripts`. `bin/check-interactifs.sh` les
   cherche dans les sources (`interactifs/<nom>/`, extensions `.js .jsx .mjs .cjs .ts .tsx .html`) et dans le build
   (`public/interactifs/<id>/`), commentaires exclus. Un besoin manquant → l'ajouter à `@navinum/api`, avec tests.
+  C'est une recherche textuelle : un alias (`const f = fetch;`), un nom construit (`window['fe' + 'tch']`), `eval`,
+  `new Worker` ou un `import('https://…')` lui échappent mais restent **interdits** (relecture de la PR). Un commentaire
+  de fin de ligne qui contient un guillemet ou une apostrophe n'est pas reconnu : le mettre sur sa propre ligne.
 - **Moteur de jeu tiers (Phaser, PixiJS)** : son code contient ces appels (chargeur d'images et de sons, détection de
   l'appareil), il doit donc être isolé dans **un seul fichier du build, nommé `vendor-<moteur>-<hash>.js`**, que le
   garde-fou ignore ; le code du jeu reste vérifié (sources et reste du build). Moteurs reconnus : `phaser`, `pixi`
