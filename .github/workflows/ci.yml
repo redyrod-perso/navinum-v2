@@ -91,7 +91,11 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: assets/lib/navinum-api/package-lock.json
+          # Cache npm commun à la librairie et aux interactifs construits : un jeu à moteur (Phaser, PixiJS) télécharge
+          # plus de 100 Mo de dépendances, environ 12 s par jeu sans cache contre 1 s avec (mesuré le 01/12, #232)
+          cache-dependency-path: |
+            assets/lib/navinum-api/package-lock.json
+            interactifs/*/package-lock.json
 
       - name: Dépendances
         run: npm ci
@@ -146,6 +150,10 @@ jobs:
             echo "::error::Le build d'un interactif (public/interactifs) n'est pas à jour : lancer npm run build dans interactifs/<nom> (voir docs/projet/interactifs.md)"
             exit 1
           fi
+
+      - name: Poids des interactifs construits (moteur de jeu, JavaScript, build) dans les limites du kit
+        working-directory: .
+        run: bin/check-poids-interactifs.sh
 
       - name: Le modèle donne un jeu qui passe ses tests et se construit sans retouche (bin/nouvel-interactif)
         working-directory: .

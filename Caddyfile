@@ -22,7 +22,11 @@
 			Cache-Control "no-cache"
 			X-Content-Type-Options "nosniff"
 			Referrer-Policy "no-referrer"
-			# Interactifs construits (Vite) : React embarqué, plus aucun script tiers ni eval (#18)
+			# Interactifs construits (Vite) : React embarqué, plus aucun script tiers ni eval (#18). Moteurs de jeu (#232,
+			# essais du 01/12) : Phaser 3.90 et 4.2 tournent tels quels (WebGL, Web Audio, chargeur par XHR et blob: d'images
+			# et de sons) ; PixiJS 8 aussi, avec son import pixi.js/unsafe-eval et preferWorkers: false (kit du développeur).
+			# Restent donc fermés : eval et new Function ('unsafe-eval'), WebAssembly ('wasm-unsafe-eval'), workers (pas de
+			# worker-src : script-src s'applique, donc ni blob: ni data:).
 			Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' {$NAVINUM_URL:http://localhost:8002}; img-src 'self' data: blob: {$NAVINUM_URL:http://localhost:8002}; media-src 'self' blob: {$NAVINUM_URL:http://localhost:8002}; font-src 'self' data: {$NAVINUM_URL:http://localhost:8002}; connect-src 'self' {$NAVINUM_URL:http://localhost:8002}; frame-ancestors 'self' {$NAVINUM_URL:http://localhost:8002}; form-action 'self' {$NAVINUM_URL:http://localhost:8002}; base-uri 'self'; object-src 'none'"
 		}
 		# Configuration de la librairie : l'API et le hub Mercure sont sur le site principal
@@ -90,11 +94,15 @@
 
 		# Médiathèque (#83) : fichiers envoyés dans l'admin. Jamais de script exécuté, même dans un SVG ouvert
 		# directement ; type de fichier respecté ; mise en cache longue (nom de fichier unique, jamais réécrit).
+		# CORS pour le seul sous-domaine des interactifs (#232) : un moteur de jeu (Phaser, PixiJS) charge les médias de
+		# sa configuration par XHR ou fetch et les envoie à WebGL, qui refuse une image d'une autre origine sans CORS.
+		# Lecture seule de fichiers déjà publics, sans cookie (pas d'Allow-Credentials).
 		@medias path /medias/*
 		header @medias {
 			Content-Security-Policy "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox"
 			X-Content-Type-Options "nosniff"
 			Cache-Control "public, max-age=31536000, immutable"
+			Access-Control-Allow-Origin "{$INTERACTIFS_URL:http://interactif.localhost}"
 		}
 
 		# Mode worker : l'application Symfony reste chargée en mémoire entre les requêtes

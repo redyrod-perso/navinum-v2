@@ -270,7 +270,10 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
   Le chargeur du moteur ne charge que **les fichiers du jeu** (`public/` du jeu, chemins relatifs) **ou les médias
   fournis par la configuration** : jamais une URL de l'API de Navinum ni d'un autre site, ni une sauvegarde par le
   stockage du moteur (la mémoire du joueur passe par `api.memoire`). Vérifié le 01/12 avec Phaser 4.2.1 et
-  PixiJS 8.23 : sans `manualChunks`, le moteur part dans `index-<hash>.js` et la CI échoue.
+  PixiJS 8.23 : sans `manualChunks`, le moteur part dans `index-<hash>.js` et la CI échoue. Le reste (CSP,
+  accessibilité, poids) : section [Moteurs de jeu](#moteurs-de-jeu-phaser-pixijs) ci-dessous.
+- **Poids** (`bin/check-poids-interactifs.sh`, CI) : moteur ≤ 2 000 000 octets, JavaScript hors moteur ≤ 500 000,
+  build entier ≤ 10 000 000 (détails dans la section Moteurs de jeu).
 - **Build commité** : `npm run build` écrit dans `public/interactifs/<id>/` ; la CI reconstruit et compare.
 - **Tests de la logique** : un script `test` dans le `package.json` du jeu (ex. `node --test tests/*.test.js`) est lancé
   par la CI avant le build. Garder la logique de jeu dans des modules sans DOM pour la tester (exemple :
@@ -289,6 +292,120 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
   `tests/Unit/Partie/SocleGeneriqueTest.php`. Ce test parcourt tout le moteur (`src/`, `templates/`, `config/`,
   contrôleurs du portail, librairie) et refuse tout nom de jeu, commentaires compris : un besoin du jeu devient une
   option générique de sa configuration.
+
+## Moteurs de jeu (Phaser, PixiJS)
+
+Pour un jeu d'action, de plateau animé ou en vue isométrique, un moteur de jeu dessine dans un `<canvas>` (WebGL).
+**Phaser** (scènes, chargeur, sons, physique arcade, cartes de tuiles) convient à un jeu complet ; **PixiJS** n'est
+qu'un moteur de rendu, plus léger, pour animer une scène dont le jeu gère lui-même la logique. Le jeu reste un
+interactif comme les autres : il part du modèle (`bin/nouvel-interactif`), ne parle à Navinum que par `@navinum/api`
+et garde sa logique dans des modules sans DOM ni moteur, testés par `node --test`.
+
+Essais du 01/12 (#232), avec Vite 6.4.6, servis sur le sous-domaine des interactifs avec sa vraie CSP :
+
+| Moteur | Fichier `vendor-…` | Compressé (gzip) | Sur le sous-domaine |
+|---|---|---|---|
+| Phaser 4.2.1 | 1 684 942 octets | 377 Ko | tourne tel quel (WebGL, Web Audio) |
+| Phaser 3.90.0 | 1 481 792 octets | 335 Ko | tourne tel quel (WebGL, Web Audio) |
+| PixiJS 8.23.0 | 629 000 octets | 183 Ko | avec les deux réglages ci-dessous |
+
+### Installation
+
+```bash
+bin/nouvel-interactif archives "Les archives"
+cd interactifs/archives && npm install --save-exact phaser@4.2.1   # version exacte, la même dans tous les jeux
+```
+
+- **Isoler le moteur** par `manualChunks` dans `vite.config.js` (voir « Règles à respecter » : un seul fichier
+  `assets/vendor-<moteur>-<hash>.js`). Son nom ne dépend que du moteur : modifier le jeu ne le change pas, git ne le
+  stocke qu'une fois par version. **Version exacte** (`--save-exact`), et la même pour tous les jeux d'un moteur : on
+  monte de version rarement, pour tous les jeux dans une seule PR.
+- **Chemins relatifs** : le chargeur lit les fichiers du `public/` du jeu (`this.load.image('tuile', 'tuiles/sol.png')`),
+  jamais une adresse en `/…` (le jeu est servi sous `/interactifs/<id>/`).
+- **Médias de la configuration** (médiathèque) : leur URL absolue vient de `api.configuration.charger()` et se charge
+  comme un fichier du jeu (`this.load.image('oeuvre', config.image)`). `/medias/*` répond au sous-domaine des
+  interactifs avec un en-tête CORS (#232) : sans lui, le chargeur (XHR ou `fetch`) puis WebGL refusaient l'image. Avec
+  `npm run dev`, le jeu est sur une autre origine (Vite) : les médias de la médiathèque n'y passent pas, les tester dans
+  le build (bac à sable).
+- **Tester le build sur le sous-domaine**, pas seulement `npm run dev` : le serveur de Vite n'applique pas la CSP.
+  Console ouverte : aucune erreur `Content Security Policy`.
+
+### Politique de sécurité (CSP) du sous-domaine
+
+Le sous-domaine (`Caddyfile`) n'autorise que les scripts du jeu (`script-src 'self' 'unsafe-inline'`) et les médias de
+Navinum ; **aucun de ces moteurs n'a demandé de l'ouvrir** (essais ci-dessus). Restent fermés, et verrouillés par
+`tests/Functional/DurcissementSiteTest.php` :
+
+- **`eval` et `new Function`** (`'unsafe-eval'`) : Phaser n'en a pas besoin. PixiJS 8 en a besoin pour ses shaders,
+  sauf avec son module de remplacement, à importer **avant** tout le reste :
+
+  ```javascript
+  import 'pixi.js/unsafe-eval';   // sinon : « Current environment does not allow unsafe-eval »
+  import { Application, Assets } from 'pixi.js';
+  ```
+
+- **Les workers** (pas de `worker-src`, donc `script-src`, sans `blob:`) : le chargeur d'images de PixiJS 8 décode dans
+  un worker créé depuis un `blob:` ; sans lui, `Assets.load` ne répond jamais. Le désactiver :
+
+  ```javascript
+  await Assets.init({ preferences: { preferWorkers: false } });
+  ```
+
+- **WebAssembly** (`'wasm-unsafe-eval'`) : bloqué (`WebAssembly.instantiate` refusé). Ni Phaser ni PixiJS n'en ont
+  besoin ; la physique arcade de Phaser (ou Matter, intégrée) est en JavaScript. Un moteur physique en WebAssembly
+  (Rapier, Box2D compilé) demanderait d'ouvrir la CSP : ticket, jeu d'essai et PR relue (étiquette `sensible`).
+- Ce qui passe déjà : WebGL, Web Audio, images et sons chargés par XHR puis lus en `blob:` (`img-src`, `media-src`),
+  JSON (cartes de tuiles), polices du jeu (`font-src 'self'`).
+
+Un besoin qui casse la CSP ne se contourne pas dans le jeu : le signaler (ticket), avec le message exact de la console.
+
+### Accessibilité du canvas (règle)
+
+Un canvas est une image muette pour un lecteur d'écran et ne reçoit pas le clavier par défaut. Modèle à suivre :
+Dévoilement (`interactifs/devoilement/src/main.js`).
+
+- **Le canvas est une image décrite** : `role="img"` et un `aria-label` qui dit ce qu'on voit, mis à jour quand la
+  scène change. Avec Phaser, créer le canvas soi-même et le passer au jeu (`new Phaser.Game({ canvas, type:
+  Phaser.WEBGL, … })`), ou poser les attributs sur `game.canvas` après le démarrage.
+- **Annonces** : un élément `aria-live="polite"` hors du canvas reçoit, en texte, ce qui se passe (objet trouvé, tour du
+  joueur, fin de partie). Jamais une information donnée seulement par le dessin, la couleur ou le son.
+- **Commandes en `<button>` HTML hors du canvas** (flèches, actions, pause, son), avec un libellé (`aria-label`) et
+  `aria-pressed` pour les bascules ; zones de toucher de 44 px au moins (voir Smartphones). Les menus, règles, scores et
+  écrans de fin sont aussi en HTML, pas dessinés.
+- **Un équivalent clavier pour chaque geste** : clic ou toucher sur une case → la sélectionner aux flèches et valider
+  par Entrée ; glisser → touches ; survol → focus. Les touches sont rappelées à l'écran (masquées sur petit écran).
+- **Phaser capture le clavier de toute la page** : une touche déclarée par `addKey`, `addKeys` ou `createCursorKeys`
+  appelle `preventDefault` partout, et Espace ou Entrée n'activent plus les `<button>`. Déclarer les touches sans
+  capture (`this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT', false)`), ou `this.input.keyboard.disableGlobalCapture()`.
+- **`prefers-reduced-motion`** : le lire au démarrage (`matchMedia('(prefers-reduced-motion: reduce)')`) et couper
+  tremblements de caméra, particules, défilements automatiques, clignotements ; raccourcir les interpolations (tweens).
+- **Son** : coupé par un bouton visible ; jamais d'information donnée seulement par le son. Le navigateur ne démarre
+  l'audio qu'après un geste du joueur (Phaser le gère).
+
+### Poids et performances
+
+- **Limites vérifiées par la CI** (`bin/check-poids-interactifs.sh`, octets non compressés, tels que commités) :
+  - fichier du moteur (`vendor-<moteur>-*.js`) : **2 000 000** (Phaser 4.2.1 en pèse 1 684 942) ;
+  - tout le reste du JavaScript du build : **500 000** (le quiz, avec React, en pèse 158 545) ;
+  - le dossier entier du build (images, sons, polices compris) : **10 000 000** (Dévoilement : 2,7 Mo).
+
+  Pourquoi : le build est commité dans le dossier de chaque jeu, le moteur est donc recopié par jeu (sans cache commun
+  entre jeux) ; une borne ou un téléphone télécharge tout au premier lancement. Le serveur compresse (zstd, brotli,
+  gzip) : Phaser arrive en moins de 400 Ko. Les photos d'œuvres et vidéos viennent de la médiathèque, par la
+  configuration, pas du build. Relever une limite = la changer dans le script, avec la raison, dans une PR relue.
+- **Images** : planches de sprites (atlas) plutôt que des centaines de fichiers ; WebP ou PNG optimisé ; tuiles à la
+  taille d'affichage. **Sons** : OGG ou MP3 courts, pas de WAV.
+- **Rendu** : `type: Phaser.WEBGL` (repli `Phaser.AUTO` si une borne n'a pas WebGL) ; `fps: { limit: 30 }` suffit à un
+  jeu de plateau et ménage les téléphones ; mettre en pause ce qui ne bouge pas.
+- **Mesurer tôt** sur un téléphone d'entrée de gamme et sur la borne, pas seulement sur un ordinateur.
+
+### Durée de la CI
+
+La CI reconstruit chaque jeu à chaque PR. Mesuré le 01/12 : le job « Librairie JS et quiz » dure 21 s, dont 4,5 s pour
+les quatre interactifs actuels. Un jeu à moteur ajoute environ 12 s de `npm ci` sans cache (plus de 100 Mo de
+dépendances) et 2 à 3 s de build : huit jeux Phaser ≈ 2 min sans cache. Parade en place : le cache npm de la CI couvre
+les `package-lock.json` de tous les interactifs (`npm ci` tombe à 1 s par jeu), soit moins de 30 s pour huit jeux. Si
+cela ne suffit plus : ne reconstruire que les jeux dont le dossier a changé (moteurs partagés compris).
 
 ## Smartphones : portrait et paysage (règles, retours de recette du 30/11)
 
