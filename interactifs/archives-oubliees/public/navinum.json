@@ -1,0 +1,127 @@
+{
+  "id": "2c8cd72a-9b69-4b47-a1aa-27bd0aaaba65",
+  "libelle": "Les Archives oubliées",
+  "version": "0.1.0",
+  "editeur": "Navinum",
+  "description": "Escape game coopératif en vue isométrique (prototype, phase 1) : explorez seul la salle des archives et examinez ses objets au clavier ou au joystick tactile.",
+  "source_type": "html5",
+  "pointEntree": "index.html",
+  "events": [
+    {
+      "type": "objet.examine",
+      "description": "Un objet examiné pour la première fois dans la partie. Payload : { objet (identifiant), nombre (objets examinés), total }"
+    },
+    {
+      "type": "salle.exploree",
+      "description": "Tous les objets de la salle examinés. Payload : { objets (nombre), secondes (depuis l'entrée dans la salle) }"
+    }
+  ],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "modeBorne": {
+        "title": "Mode borne (appareil partagé)",
+        "description": "Le joueur saisit son pseudo sur place et rien n'est conservé sur l'appareil.",
+        "type": "boolean",
+        "default": false
+      },
+      "bandeau": {
+        "title": "Bandeau Navinum",
+        "description": "Affiche en haut du jeu le bandeau Navinum (joueur, score, XP, médailles, notifications du groupe).",
+        "type": "boolean",
+        "default": true
+      },
+      "vitesse": {
+        "title": "Vitesse du personnage (tuiles par seconde)",
+        "type": "number",
+        "minimum": 1.5,
+        "maximum": 6,
+        "default": 3.5
+      },
+      "objets": {
+        "title": "Objets à examiner",
+        "description": "Fiches des objets interactifs de la salle, reliées par leur identifiant aux objets placés sur la carte (pupitre, globe, vitrine).",
+        "type": "array",
+        "maxItems": 20,
+        "items": {
+          "type": "object",
+          "title": "Objet",
+          "headerTemplate": "{{ self.id }} : {{ self.titre }}",
+          "required": [
+            "id",
+            "titre",
+            "texte"
+          ],
+          "properties": {
+            "id": {
+              "title": "Identifiant (celui de l'objet sur la carte)",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "titre": {
+              "title": "Titre",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "texte": {
+              "title": "Texte du panneau d'examen",
+              "type": "string",
+              "format": "textarea",
+              "minLength": 1,
+              "maxLength": 1200
+            },
+            "legende": {
+              "title": "Légende de l'image",
+              "type": "string",
+              "maxLength": 200
+            },
+            "image": {
+              "title": "Image (chemin dans le dossier du jeu)",
+              "description": "Vide : l'illustration livrée avec la carte.",
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        },
+        "default": [
+          {
+            "id": "pupitre",
+            "titre": "Le registre des entrées",
+            "texte": "Le dernier archiviste notait ici chaque document entré aux Archives. La dernière ligne, du 3 mars 2049, s'arrête au milieu d'un mot : « Transféré vers la salle des chron… ». Un registre d'entrées permet de retrouver d'où vient chaque document : c'est la mémoire de la mémoire.",
+            "legende": "Registre manuscrit sur son pupitre (illustration du jeu)."
+          },
+          {
+            "id": "globe",
+            "titre": "Un globe d'un autre temps",
+            "texte": "Sur ce globe, plusieurs frontières n'existent plus et certains pays portent un autre nom. Un globe ne se met pas à jour : on en fabrique un nouveau. Les anciens globes sont donc de précieux témoins de la façon dont on voyait le monde à leur époque.",
+            "legende": "Globe terrestre sur pied de laiton (illustration du jeu)."
+          },
+          {
+            "id": "vitrine",
+            "titre": "Le pli scellé",
+            "texte": "Sous la vitrine, un sceau de cire rouge ferme un pli que personne n'a ouvert. Autrefois, un sceau intact prouvait qu'une lettre n'avait pas été lue en chemin, et son motif disait qui l'avait envoyée.",
+            "legende": "Sceau de cire sous vitrine (illustration du jeu)."
+          }
+        ]
+      }
+    }
+  },
+  "gamification": {
+    "regles": {
+      "xp": [
+        {
+          "evenement": "objet.examine",
+          "points": "2",
+          "typologie": "Joueur"
+        },
+        {
+          "evenement": "salle.exploree",
+          "points": "10",
+          "typologie": "Joueur"
+        }
+      ]
+    }
+  }
+}

@@ -312,9 +312,12 @@ Essais du 01/12 (#232), avec Vite 6.4.6, servis sur le sous-domaine des interact
 ### Installation
 
 ```bash
-bin/nouvel-interactif archives "Les archives"
-cd interactifs/archives && npm install --save-exact phaser@4.2.1   # version exacte, la même dans tous les jeux
+bin/nouvel-interactif chasse "La chasse"
+cd interactifs/chasse && npm install --save-exact phaser@3.90.0   # version exacte, la même dans tous les jeux
 ```
+
+Version des jeux Phaser de Navinum : **3.90.0** (premier jeu : « Les Archives oubliées », #260, spécifié en
+Phaser 3). Passer à Phaser 4 se fera pour tous les jeux à la fois.
 
 - **Isoler le moteur** par `manualChunks` dans `vite.config.js` (voir « Règles à respecter » : un seul fichier
   `assets/vendor-<moteur>-<hash>.js`). Son nom ne dépend que du moteur : modifier le jeu ne le change pas, git ne le
@@ -398,6 +401,12 @@ Dévoilement (`interactifs/devoilement/src/main.js`).
 - **Rendu** : `type: Phaser.WEBGL` (repli `Phaser.AUTO` si une borne n'a pas WebGL) ; `fps: { limit: 30 }` suffit à un
   jeu de plateau et ménage les téléphones ; mettre en pause ce qui ne bouge pas.
 - **Mesurer tôt** sur un téléphone d'entrée de gamme et sur la borne, pas seulement sur un ordinateur.
+- **Exemple complet** : « Les Archives oubliées » (`interactifs/archives-oubliees`, #260) : salle isométrique (carte
+  Tiled), logique du monde séparée et testée (`src/monde/` : projection, collisions, profondeur), Phaser chargé à
+  la demande (`import()` à l'entrée dans la salle), aucune entrée Phaser (clavier et joystick écoutés dans la page),
+  canvas créé par la page (`role="img"`), panneau d'examen en `<dialog>`, `?fps` pour afficher les images par seconde.
+  Mesuré le 01/12 : 60 images/s sur ordinateur et en émulation de téléphone (processeur ÷ 6), 0,4 à 1 ms de calcul
+  par image ; moteur 1 481 669 octets (340 Ko gzip), JavaScript du jeu 18 Ko.
 
 ### Durée de la CI
 
