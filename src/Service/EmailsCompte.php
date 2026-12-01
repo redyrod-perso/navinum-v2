@@ -25,8 +25,9 @@ final class EmailsCompte
         private readonly LienCompte $liens,
         private readonly UrlGeneratorInterface $urls,
         private readonly LoggerInterface $logger,
-        private readonly AdressesMedias $adresses,
         #[Autowire('%env(MAILER_FROM)%')] private readonly string $expediteur,
+        // Adresse publique du site : les liens des e-mails n'utilisent jamais l'hôte de la requête
+        #[Autowire('%env(NAVINUM_URL)%')] private readonly string $site,
         #[Autowire(service: 'limiter.email_verification')] private readonly RateLimiterFactory $limiteVerification,
     ) {
     }
@@ -48,7 +49,7 @@ final class EmailsCompte
         }
 
         return $this->envoyer($visiteur, 'Confirmez votre adresse e-mail', 'emails/verification', [
-            'lien' => $this->urls->generate('compte_verifier_email', ['jeton' => $this->liens->creer(LienCompte::VERIFICATION, $visiteur)], UrlGeneratorInterface::ABSOLUTE_URL),
+            'lien' => $this->adresse('compte_verifier_email', ['jeton' => $this->liens->creer(LienCompte::VERIFICATION, $visiteur)]),
         ]);
     }
 
@@ -62,8 +63,14 @@ final class EmailsCompte
         $parametres = ['jeton' => $this->liens->creer(LienCompte::MOT_DE_PASSE, $visiteur)] + (null !== $retour ? ['retour' => $retour] : []);
 
         return $this->envoyer($visiteur, 'Réinitialisation de votre mot de passe', 'emails/mot_de_passe', [
-            'lien' => $this->urls->generate('compte_mot_de_passe', $parametres, UrlGeneratorInterface::ABSOLUTE_URL),
+            'lien' => $this->adresse('compte_mot_de_passe', $parametres),
         ]);
+    }
+
+    /** Adresse absolue d'une page du site, construite sur `NAVINUM_URL`. */
+    private function adresse(string $route, array $parametres = []): string
+    {
+        return rtrim($this->site, '/').$this->urls->generate($route, $parametres, UrlGeneratorInterface::ABSOLUTE_PATH);
     }
 
     private function envoyer(Visiteur $visiteur, string $sujet, string $modele, array $contexte): bool
@@ -78,8 +85,8 @@ final class EmailsCompte
                 // Adresses calculées ici (requête en cours) : le gabarit peut être rendu plus tard par le worker
                 ->context($contexte + [
                     'pseudo' => VisiteurToken::pseudo($visiteur),
-                    'accueil' => $this->urls->generate('portail_accueil', [], UrlGeneratorInterface::ABSOLUTE_URL),
-                    'logo' => $this->adresses->absolue('/theme/logo-96.png'),
+                    'accueil' => $this->adresse('portail_accueil'),
+                    'logo' => rtrim($this->site, '/').'/theme/logo-96.png',
                 ]));
 
             return true;
