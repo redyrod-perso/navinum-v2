@@ -24,17 +24,32 @@ Pendant le développement, `npm run dev` sert le jeu avec Vite (rechargement à 
 
 `interactifs/modele/` est un vrai petit jeu, en JavaScript sans framework (Vite seulement), construit dans
 `public/interactifs/fd9e9d66-cccc-46d9-b387-1a90f0d3022a/`. Un groupe résout des énigmes ; le serveur vérifie chaque
-réponse, tient les scores et désigne le gagnant. Il montre, dans `src/main.js` :
+réponse, tient les scores et désigne le gagnant. Son organisation est celle à garder dans un nouveau jeu :
+
+- `src/logique/` : les règles, en fonctions pures, testées par `npm test` (`tests/*.test.js`, `node --test`) ;
+- `src/affichage/` : le rendu (DOM créé élément par élément, jamais de HTML à partir de textes) ;
+- `src/main.js` : les écrans et le lien avec Navinum.
+
+**Rendu en multijoueur** : l'écran se redessine quand un autre joueur marque. `remplacer()` (`src/affichage/dom.js`)
+garde le texte saisi et le focus ; un champ qui change de sens prend une autre `data-cle` et repart vide. Le focus
+n'est donné qu'à l'arrivée d'une nouvelle question, jamais repris pendant que le joueur fait autre chose. Les
+annonces aux lecteurs d'écran passent par une zone `aria-live` dédiée (`annoncer()`), pas par tout l'écran.
+
+Il montre, dans `src/main.js` :
 
 | Besoin | Dans le modèle |
 |---|---|
 | Configuration réglée dans l'admin (sans les champs secrets) | `api.configuration.charger()` |
 | Joueur connecté par le portail, ou pseudo saisi sur une borne | `api.auth.exigerJoueur()` / `api.auth.connecter({ pseudo, memoriser: false })` |
 | Bandeau Navinum (pseudo, score, XP, médailles, « Ce n'est pas moi ») | `api.bandeau.afficher()` |
+| Action du jeu dans le bandeau (bascule « Règles »), et bouton à l'écran sans bandeau | `api.bandeau.actions([…])`, `majAction`, `api.bandeau.actif()` |
+| Mémoire du joueur d'une partie à l'autre (dernier groupe, record) | `api.memoire.lire()` / `ecrire()` |
 | Partie de groupe : lobby, leader, démarrage commun, temps réel | `api.multijoueur.partie()`, `rejoindre`, `demarrer` |
 | Réponses vérifiées par le serveur (solutions jamais envoyées au navigateur) | épreuve `/enigmes`, `partie.verifier(reponse, { element })` |
 | XP et médailles | `api.gamification.evenement('enigmes.terminees', …)` + règles du manifeste |
 | Thème marque blanche (facultatif) | classes `nv-*`, variables `--nv-*` (`src/styles.css`) |
+| Animation avec sa version sans mouvement | `@media (prefers-reduced-motion: reduce)` (`src/styles.css`) |
+| Logique testée | `npm test` (`tests/logique.test.js`), lancé par la CI |
 
 React est possible (les 7 différences l'utilisent avec `NavinumAPI.creerHooksReact(React)`), mais le modèle reste
 sans framework pour être lisible par tous.
