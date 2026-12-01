@@ -209,5 +209,5 @@ if (ctx) await ctx.identify(joueur.token); // POST /api/launch/{token}/visiteur 
 
 > Le profil renvoyé (`{ id, pseudo, anonyme }`) ne contient jamais d'email ni de donnée personnelle.
 > La lecture `api.visiteurs.getAll()` / `getById()` (`/api/visiteurs`) est réservée à
-> l'admin : elles renvoient 401 depuis un interactif. `register()` et `getByRfid()` sont dépréciées (endpoints
-> inexistants) en attendant le module d'authentification.
+> l'admin : elles renvoient 401 depuis un interactif. `register()` et `getByRfid()`, qui appelaient des routes
+> inexistantes, ont été retirées (lib 0.38.0, #216).
