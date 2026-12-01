@@ -38,7 +38,11 @@ export default function App() {
                 partieRef.current = api.multijoueur.partie({ interactif: manifest?.id });
                 setChargement({ config, ctx, manifest, erreur: (config.scenes || []).length ? null : 'Aucune scène n’est configurée pour ce jeu.' });
                 setSceneId(config.scenes?.[0]?.id ?? null);
-                if (!config.modeBorne) api.auth.exigerJoueur().then((j) => setPseudo(j.pseudo));
+                if (!config.modeBorne) {
+                    api.auth.exigerJoueur().then((j) => setPseudo(j.pseudo))
+                        // Joueur impossible à remettre (ouvert sans le portail, #173) : message au lieu d'une boucle
+                        .catch((e) => setChargement((c) => ({ ...c, erreur: erreurs.decrire(e).message })));
+                }
                 // Bandeau Navinum (#150) : joueur, score, XP, médailles et notifications du groupe
                 if (config.bandeau !== false) api.bandeau.afficher();
             })

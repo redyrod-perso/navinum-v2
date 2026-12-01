@@ -8,6 +8,14 @@ import { ModeOAuth } from './ModeOAuth.js';
 /** Clé de session : changement de joueur demandé (« Ce n'est pas moi »), lue au prochain `exigerJoueur()`. */
 const CHANGER_JOUEUR = 'navinum.changerJoueur';
 
+/**
+ * Clé de session : heure du dernier envoi vers la connexion du portail par `exigerJoueur()` (#173). Revenir sans
+ * joueur peu après signifie que le portail n'a pas pu le remettre : on s'arrête au lieu de boucler.
+ */
+const CONNEXION_DEMANDEE = 'navinum.connexionDemandee';
+/** Délai pendant lequel un retour sans joueur est considéré comme l'échec de la remise (ms). */
+const DELAI_RETOUR_CONNEXION = 5 * 60 * 1000;
+
 /** Un changement de joueur est-il demandé (sans consommer la demande) ? */
 function changementDemande() {
     try { return globalThis.sessionStorage?.getItem(CHANGER_JOUEUR) === '1'; } catch (e) { return false; }
@@ -370,6 +378,8 @@ export class Auth {
      * @param {Object} [options]
      * @param {string} [options.retour] - Page où revenir après la connexion (par défaut la page courante)
      * @returns {Promise<Joueur>} le joueur ; sans joueur, la page est quittée (la promesse ne se résout pas)
+     * @throws {NavinumAPIError} `NON_IDENTIFIE` si, de retour de la connexion, le joueur n'a toujours pas pu être remis :
+     *         un seul aller-retour, jamais de boucle (#173). Afficher le message et proposer de passer par le portail.
      *
      * @example
      * const joueur = await api.auth.exigerJoueur();
@@ -377,13 +387,23 @@ export class Auth {
      */
     async exigerJoueur({ retour } = {}) {
         const joueur = await this.reprendre();
+        let demandee = null;
+        try {
+            demandee = Number(globalThis.sessionStorage?.getItem(CONNEXION_DEMANDEE)) || null;
+            globalThis.sessionStorage?.removeItem(CONNEXION_DEMANDEE);
+        } catch (e) { /* stockage indisponible */ }
         if (joueur) return joueur;
+        if (demandee && Date.now() - demandee < DELAI_RETOUR_CONNEXION) {
+            throw erreurs.creer('NON_IDENTIFIE',
+                'Le joueur connecté au portail n’a pas pu être transmis au jeu. Ouvrez-le depuis le portail Navinum.');
+        }
         let changer = false;
         try {
             changer = globalThis.sessionStorage?.getItem(CHANGER_JOUEUR) === '1';
             if (changer) globalThis.sessionStorage.removeItem(CHANGER_JOUEUR);
         } catch (e) { /* stockage indisponible */ }
         if (typeof window !== 'undefined' && window.location) {
+            try { globalThis.sessionStorage?.setItem(CONNEXION_DEMANDEE, String(Date.now())); } catch (e) { /* stockage indisponible */ }
             window.location.assign(this.urlConnexion(retour, { changer }));
         }
         return new Promise(() => {});

@@ -4,6 +4,7 @@ namespace App\Tests\Functional;
 
 use App\Entity\Exposition;
 use App\Entity\LaunchToken;
+use App\Entity\ParcoursInteractif;
 use App\Entity\Typologie;
 use App\Entity\Visiteur;
 use App\Entity\Xp;
@@ -90,6 +91,35 @@ class PortailTest extends WebTestCase
 
         foreach (['00000000-0000-0000-0000-000000000000', 'pas-un-uuid'] as $inconnu) {
             $r = $this->json('POST', "/api/portail/etapes/$inconnu/lancer");
+            $this->assertSame([404, 'INTROUVABLE'], [$r['status'], $r['body']['code']]);
+        }
+    }
+
+    /** #173 : interactif ouvert directement (sans ?nv=) → lancement créé à la volée pour remettre le joueur. */
+    public function testLancerUnInteractifOuvertDirectement(): void
+    {
+        $etape = $this->expositionDeTest()['parcours'][0]['etapes'][0];
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $interactifId = $em->find(ParcoursInteractif::class, $etape['id'])->getInteractif()->getId()->toRfc4122();
+
+        $sans = $this->json('POST', "/api/portail/interactifs/$interactifId/lancer");
+        $this->assertSame([401, 'NON_IDENTIFIE'], [$sans['status'], $sans['body']['code']], 'joueur obligatoire');
+
+        $invite = $this->json('POST', '/api/visiteur/invite', ['pseudo' => 'Noé']);
+        $r = $this->json('POST', "/api/portail/interactifs/$interactifId/lancer", [], $invite['body']['token']);
+        $this->assertSame(201, $r['status']);
+        $this->assertMatchesRegularExpression('#^https?://[^/]+/interactifs/'.$interactifId.'/index\.html\?nv=[a-f0-9]{48}$#', $r['body']['url']);
+        $lancement = $em->getRepository(LaunchToken::class)->findOneBy(['token' => substr($r['body']['url'], -48)]);
+        $this->assertSame($invite['body']['visiteur']['id'], $lancement->getVisiteur()->getId()->toRfc4122(), 'joueur remis à l\'interactif');
+        $this->assertNull($lancement->getParcoursInteractif(), 'sans étape');
+
+        // L'interactif récupère le joueur par son lancement
+        $contexte = $this->json('GET', '/api/launch/'.$lancement->getToken());
+        $this->assertSame(200, $contexte['status']);
+        $this->assertSame('Noé', $contexte['body']['visiteur']['pseudo'] ?? null);
+
+        foreach (['00000000-0000-0000-0000-000000000000', 'pas-un-uuid'] as $inconnu) {
+            $r = $this->json('POST', "/api/portail/interactifs/$inconnu/lancer", [], $invite['body']['token']);
             $this->assertSame([404, 'INTROUVABLE'], [$r['status'], $r['body']['code']]);
         }
     }

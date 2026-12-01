@@ -33,6 +33,19 @@ export class PortailAPI {
     }
 
     /**
+     * Crée un lancement pour un interactif hébergé ouvert directement, sans étape (#173), et rend son adresse
+     * (`?nv=`) : le joueur lui est remis.
+     * @param {string} interactifId - Identifiant de l'interactif
+     * @param {string} token - Jeton visiteur (obligatoire)
+     * @returns {Promise<{url: string, expiresAt: string}>}
+     * @throws {NavinumAPIError} `NON_IDENTIFIE` (401), `INTROUVABLE` (404), `TROP_DE_TENTATIVES` (429)
+     */
+    async lancerInteractif(interactifId, token) {
+        return this.client.post(`/api/portail/interactifs/${encodeURIComponent(interactifId)}/lancer`, {},
+            { headers: { Authorization: `Bearer ${token}` } });
+    }
+
+    /**
      * Progression du joueur connecté.
      * @param {string} token - Jeton visiteur
      * @returns {Promise<Progression>}
