@@ -18,6 +18,7 @@ class PeripheriqueType extends AbstractType
     {
         $builder
             ->add('adresse_mac', TextType::class, [
+                'empty_data' => '', // champ vidé : message de validation, jamais d'erreur 500
                 'label' => 'Adresse MAC',
                 'required' => true,
             ])

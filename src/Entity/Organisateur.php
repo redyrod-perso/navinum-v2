@@ -10,6 +10,8 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use App\Repository\OrganisateurRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 
 #[ORM\Entity(repositoryClass: OrganisateurRepository::class)]
 #[ORM\HasLifecycleCallbacks]
@@ -25,6 +27,7 @@ use Doctrine\ORM\Mapping as ORM;
 )]
 #[ORM\Table(name: 'organisateur')]
 #[ORM\UniqueConstraint(name: 'uniq_organisateur_libelle', columns: ['libelle'])]
+#[UniqueEntity(fields: ['libelle'], message: 'Un organisateur porte déjà ce libellé.')]
 class Organisateur
 {
     use EntityTrait;
@@ -34,6 +37,8 @@ class Organisateur
         $this->initializeEntity();
     }
 
+    #[Assert\NotBlank(message: 'Le libellé est obligatoire.')]
+    #[Assert\Length(max: 255, maxMessage: 'Ce champ est trop long ({{ limit }} caractères au plus).')]
     #[ORM\Column(length: 255)]
     private string $libelle;
 

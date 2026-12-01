@@ -10,6 +10,8 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use App\Repository\FlotteRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 
 #[ORM\Entity(repositoryClass: FlotteRepository::class)]
 #[ORM\HasLifecycleCallbacks]
@@ -25,6 +27,7 @@ use Doctrine\ORM\Mapping as ORM;
 )]
 #[ORM\Table(name: 'flotte')]
 #[ORM\UniqueConstraint(name: 'uniq_flotte_libelle', columns: ['libelle'])]
+#[UniqueEntity(fields: ['libelle'], message: 'Une flotte porte déjà ce libellé.')]
 class Flotte
 {
     use EntityTrait;
@@ -33,6 +36,8 @@ class Flotte
     {
         $this->initializeEntity();
     }
+    #[Assert\NotBlank(message: 'Le libellé est obligatoire.')]
+    #[Assert\Length(max: 255, maxMessage: 'Ce champ est trop long ({{ limit }} caractères au plus).')]
     #[ORM\Column(length: 255)]
     private string $libelle;
 

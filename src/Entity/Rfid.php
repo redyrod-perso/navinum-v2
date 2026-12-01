@@ -10,6 +10,7 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use App\Repository\RfidRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: RfidRepository::class)]
 #[ORM\HasLifecycleCallbacks]
@@ -40,6 +41,8 @@ class Rfid
     #[ORM\Column(length: 64, nullable: true)]
     private ?string $type = null; // admin | animateur | visiteur
 
+    #[Assert\NotBlank(message: 'L’UID du badge est obligatoire.')]
+    #[Assert\Length(max: 255, maxMessage: 'Ce champ est trop long ({{ limit }} caractères au plus).')]
     #[ORM\Column(length: 255, options: ['default' => ''])]
     private string $valeur1 = '';
 
