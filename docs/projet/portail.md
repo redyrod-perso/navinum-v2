@@ -11,7 +11,10 @@
   pas servis) ; `assets/lib` est exclu d'AssetMapper. Les interactifs, eux, sont des applications Vite indépendantes.
   **Connexion (#89)** : `/connexion?retour=…` (invité, compte, OAuth ; retour sur le même site uniquement), menu du
   joueur avec « Se déconnecter ». Un interactif hors borne appelle `api.auth.exigerJoueur()` : joueur de l'appareil
-  repris (tous modes, `api.auth.reprendre()`), sinon écran de connexion du portail puis retour ; le quiz ne demande
+  repris (tous modes, `api.auth.reprendre()`), sinon écran de connexion du portail puis retour. Interactif hébergé
+  ouvert sans `?nv=` (#173) : la connexion crée un lancement sans étape (`POST /api/portail/interactifs/{id}/lancer`,
+  Bearer obligatoire) et renvoie avec `?nv=` ; joueur déjà connecté : renvoyé aussitôt ; jamais de boucle
+  (`exigerJoueur()` rejette `NON_IDENTIFIE` au second retour sans joueur). Le quiz ne demande
   plus de pseudo (sauf `modeBorne`, saisie sur place).
   **Inscription courte et « Mon profil » (#91)** : création de compte = e-mail, mot de passe, pseudo, conditions
   d'utilisation obligatoires (`conditionsAcceptees`, date dans `Visiteur.conditionsAccepteesAt`) ; `/profil` :

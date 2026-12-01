@@ -145,40 +145,6 @@ const joinSession = async () => {
 createSession();
 ```
 
-### Exemple : Gérer un parcours avec RFID
-
-```javascript
-const api = new NavinumAPI({ debug: true });
-
-// Scanner un badge RFID
-const scanBadge = async (tagId) => {
-    try {
-        const result = await api.rfid.scan(tagId);
-        console.log('Tag scanné:', result);
-
-        // Récupérer le visiteur associé
-        const visiteur = await api.visiteurs.getByRfid(tagId);
-        console.log('Visiteur:', visiteur);
-
-        // Logger la visite
-        await api.logVisites.track({
-            visiteurId: visiteur.id,
-            action: 'scan_badge',
-            data: { tagId }
-        });
-
-        return visiteur;
-    } catch (error) {
-        console.error('Erreur scan:', error);
-    }
-};
-
-// Utilisation
-scanBadge('TAG123456');
-```
-
----
-
 ## API Usage
 
 ### Sessions (Quiz, Jeux multi-joueurs)
@@ -281,13 +247,6 @@ console.log('Nom:', expo.nom);
 console.log('Description:', expo.description);
 ```
 
-#### Récupérer l'exposition active
-
-```javascript
-const active = await api.expositions.getActive();
-console.log('Exposition active:', active.nom);
-```
-
 #### Rechercher des expositions
 
 ```javascript
@@ -295,29 +254,6 @@ const results = await api.expositions.search({
     nom: 'Art',
     annee: 2025
 });
-```
-
----
-
-### Parcours
-
-#### Lister tous les parcours
-
-```javascript
-const parcours = await api.parcours.getAll();
-```
-
-#### Récupérer les parcours d'une exposition
-
-```javascript
-const parcours = await api.parcours.getByExposition(1);
-console.log(`${parcours.length} parcours disponibles`);
-```
-
-#### Récupérer un parcours
-
-```javascript
-const p = await api.parcours.getById(1);
 ```
 
 ---
@@ -350,21 +286,6 @@ const ctx = await api.launch();
 const config = ctx ? { ...defaults, ...ctx.config } : defaults;
 ```
 
-#### Enregistrer une interaction
-
-```javascript
-await api.interactifs.logInteraction(5, {
-    visiteurId: 123,
-    data: {
-        score: 10,
-        tempsPassé: 120,
-        reponses: ['A', 'B', 'C']
-    }
-});
-```
-
----
-
 ### Visiteurs
 
 Un interactif ne gère pas les visiteurs lui-même : il reçoit son joueur par le module d'authentification
@@ -381,39 +302,11 @@ Lecture et création publiques ; modification et suppression réservées à l'ad
 
 ```javascript
 const groupes = await api.rfidGroupes.list();                    // [{ id, nom }, …]
-const groupe = await api.rfidGroupes.findByNom('Classe 4B');     // nom exact, ou null
 const cree = await api.rfidGroupes.create('Classe 4B');          // ValidationError si nom vide
-const g = await api.rfidGroupes.findOrCreate('Classe 4B');       // l'un ou l'autre
+// Recherche par nom exact, ou création : api.multijoueur.groupes.trouver(nom) / trouverOuCreer(nom)
 
 // Nouveaux groupes en direct (Mercure, topic public `rfid-groupes`, événement `groupe.cree`)
 const stop = api.rfidGroupes.onCreated(groupe => rafraichirListe());
-```
-
----
-
-### RFID
-
-#### Scanner un tag RFID
-
-```javascript
-const result = await api.rfid.scan('TAG123456');
-console.log('Tag scanné:', result);
-```
-
-#### Associer un tag à une ressource
-
-```javascript
-// Associer un tag à un visiteur
-await api.rfid.associate('TAG123456', {
-    resourceType: 'visiteur',
-    resourceId: 123
-});
-
-// Associer un tag à un objet
-await api.rfid.associate('TAG789', {
-    resourceType: 'objet',
-    resourceId: 456
-});
 ```
 
 ---
@@ -541,61 +434,6 @@ Anti-triche : seules les médailles listées dans `attribuables` des règles de 
 (admin › Interactifs › 🏆, ou manifeste) sont accordées (`MEDAILLE_NON_ATTRIBUABLE` sinon). Idempotent : une médaille
 unique s'obtient une fois par visiteur (`nouvelle: false` ensuite), une autre au plus une fois par partie.
 
-### Log Visites (Analytics, Tracking)
-
-#### Enregistrer une action
-
-```javascript
-await api.logVisites.track({
-    visiteurId: 123,
-    action: 'view_interactif',
-    data: {
-        interactifId: 5,
-        duree: 120,
-        score: 10
-    }
-});
-
-// Actions courantes :
-// - 'view_interactif'
-// - 'scan_badge'
-// - 'start_parcours'
-// - 'complete_parcours'
-// - 'answer_question'
-```
-
-#### Récupérer les logs d'un visiteur
-
-```javascript
-const logs = await api.logVisites.getByVisiteur(123, {
-    dateDebut: '2024-01-01',
-    dateFin: '2024-12-31',
-    action: 'view_interactif'  // Filtre optionnel
-});
-
-logs.forEach(log => {
-    console.log('Action:', log.action);
-    console.log('Date:', log.timestamp);
-    console.log('Data:', log.data);
-});
-```
-
-#### Récupérer les statistiques
-
-```javascript
-const stats = await api.logVisites.getStats({
-    dateDebut: '2024-01-01',
-    dateFin: '2024-12-31',
-    expositionId: 1  // Optionnel
-});
-
-console.log('Nombre de visiteurs:', stats.totalVisiteurs);
-console.log('Actions totales:', stats.totalActions);
-console.log('Top interactifs:', stats.topInteractifs);
-```
-
----
-
 ## Modules réutilisables
 
 La librairie est faite de **modules sans HTML ni design**, réutilisables par n'importe quel interactif (le quiz
@@ -710,6 +548,11 @@ l'administration et de l'API. Rien à changer dans l'interactif :
   **une seule fois, dans les 15 minutes** qui suivent le lancement depuis le portail ou la connexion, jamais en mode
   borne ; il est ensuite conservé sur cet appareil. Le jeton visiteur ne passe jamais dans une adresse ;
 - l'écran de connexion du portail ramène à l'interactif (adresse complète) et rattache le joueur au lancement ;
+- **interactif ouvert directement**, sans `?nv=` (QR code, favori ; depuis 0.39.0, #173) : l'écran de connexion crée
+  un lancement sans étape (`POST /api/portail/interactifs/{id}/lancer`) et ramène à l'interactif avec son `?nv=`. Un
+  joueur déjà connecté au portail y est renvoyé sans rien ressaisir. Si le joueur ne peut toujours pas être remis,
+  `exigerJoueur()` **rejette** avec le code `NON_IDENTIFIE` au lieu de renvoyer encore vers la connexion (un seul
+  aller-retour) : afficher le message et proposer de passer par le portail ;
 - la politique de sécurité du sous-domaine n'autorise les échanges qu'avec Navinum (`connect-src`) : tout passe par
   la librairie.
 
@@ -1274,145 +1117,6 @@ async function disconnect() {
 }
 ```
 
-### Exemple 2 : Parcours avec RFID
-
-```javascript
-const api = new NavinumAPI({ debug: true });
-
-// Flux complet d'une visite
-async function startVisit(rfidTag) {
-    try {
-        // 1. Scanner le badge
-        const scanResult = await api.rfid.scan(rfidTag);
-
-        // 2. Récupérer ou créer le visiteur
-        let visiteur;
-        try {
-            visiteur = await api.visiteurs.getByRfid(rfidTag);
-        } catch (error) {
-            // Premier scan, créer le visiteur
-            visiteur = await api.visiteurs.register({
-                nom: 'Anonyme',
-                prenom: 'Visiteur',
-                rfidTag: rfidTag
-            });
-
-            // Associer le tag au visiteur
-            await api.rfid.associate(rfidTag, {
-                resourceType: 'visiteur',
-                resourceId: visiteur.id
-            });
-        }
-
-        // 3. Logger le début de visite
-        await api.logVisites.track({
-            visiteurId: visiteur.id,
-            action: 'start_visit',
-            data: { timestamp: new Date().toISOString() }
-        });
-
-        // 4. Récupérer l'exposition active
-        const exposition = await api.expositions.getActive();
-
-        // 5. Récupérer les parcours disponibles
-        const parcours = await api.parcours.getByExposition(exposition.id);
-
-        // 6. Afficher les parcours au visiteur
-        displayParcours(parcours);
-
-        return { visiteur, exposition, parcours };
-
-    } catch (error) {
-        console.error('Erreur lors du démarrage de la visite:', error);
-        throw error;
-    }
-}
-
-// Sélection d'un parcours
-async function selectParcours(visiteurId, parcoursId) {
-    // Logger la sélection
-    await api.logVisites.track({
-        visiteurId: visiteurId,
-        action: 'start_parcours',
-        data: { parcoursId }
-    });
-
-    // Récupérer les interactifs du parcours
-    const interactifs = await api.interactifs.getByParcours(parcoursId);
-
-    return interactifs;
-}
-
-// Interaction avec un point d'intérêt
-async function interactWithPoint(visiteurId, interactifId, data) {
-    await api.interactifs.logInteraction(interactifId, {
-        visiteurId: visiteurId,
-        data: data
-    });
-
-    // Logger aussi dans les logs de visite
-    await api.logVisites.track({
-        visiteurId: visiteurId,
-        action: 'view_interactif',
-        data: {
-            interactifId,
-            ...data
-        }
-    });
-}
-
-// Fin de visite
-async function endVisit(visiteurId) {
-    await api.logVisites.track({
-        visiteurId: visiteurId,
-        action: 'end_visit',
-        data: { timestamp: new Date().toISOString() }
-    });
-
-    // Récupérer les stats de la visite
-    const logs = await api.logVisites.getByVisiteur(visiteurId);
-
-    return generateVisitSummary(logs);
-}
-```
-
-### Exemple 3 : Dashboard analytique
-
-```javascript
-const api = new NavinumAPI();
-
-async function loadDashboard() {
-    const today = new Date().toISOString().split('T')[0];
-    const oneMonthAgo = new Date();
-    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
-
-    // Récupérer les stats
-    const stats = await api.logVisites.getStats({
-        dateDebut: oneMonthAgo.toISOString().split('T')[0],
-        dateFin: today
-    });
-
-    // Afficher les KPIs
-    document.getElementById('totalVisiteurs').textContent = stats.totalVisiteurs;
-    document.getElementById('totalInteractions').textContent = stats.totalActions;
-
-    // Top interactifs
-    const topInteractifs = stats.topInteractifs.slice(0, 5);
-    displayChart(topInteractifs);
-
-    // Récupérer toutes les expositions
-    const expositions = await api.expositions.getAll();
-
-    // Pour chaque exposition, récupérer ses parcours
-    for (const expo of expositions) {
-        const parcours = await api.parcours.getByExposition(expo.id);
-        console.log(`${expo.nom}: ${parcours.length} parcours`);
-    }
-}
-```
-
----
-
 ## Développement
 
 ### Scripts disponibles
@@ -1452,11 +1156,8 @@ navinum-api/
 │   │   ├── BaseResource.js     # Classe de base (CRUD)
 │   │   ├── SessionAPI.js       # API Sessions
 │   │   ├── ExpositionAPI.js    # API Expositions
-│   │   ├── ParcoursAPI.js      # API Parcours
 │   │   ├── InteractifAPI.js    # API Interactifs
 │   │   ├── VisiteurAPI.js      # API Visiteurs
-│   │   ├── RfidAPI.js          # API RFID
-│   │   ├── LogVisiteAPI.js     # API Logs
 │   │   └── LaunchAPI.js        # API Lancement (jeton ?nv=)
 │   └── index.js                # Point d'entrée principal
 ├── dist/                       # Builds générés

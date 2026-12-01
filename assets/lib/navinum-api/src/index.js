@@ -12,12 +12,9 @@ import {
 
 import { SessionAPI } from './resources/SessionAPI.js';
 import { ExpositionAPI } from './resources/ExpositionAPI.js';
-import { ParcoursAPI } from './resources/ParcoursAPI.js';
 import { InteractifAPI } from './resources/InteractifAPI.js';
 import { VisiteurAPI } from './resources/VisiteurAPI.js';
-import { RfidAPI } from './resources/RfidAPI.js';
 import { RfidGroupeAPI } from './resources/RfidGroupeAPI.js';
-import { LogVisiteAPI } from './resources/LogVisiteAPI.js';
 import { PortailAPI } from './resources/PortailAPI.js';
 import { LaunchAPI, LAUNCH_TOKEN_PARAM } from './resources/LaunchAPI.js';
 import { HorlogeAPI } from './resources/HorlogeAPI.js';
@@ -69,12 +66,9 @@ export class NavinumAPI {
         // Initialisation de toutes les ressources
         this.sessions = new SessionAPI(this.client);
         this.expositions = new ExpositionAPI(this.client);
-        this.parcours = new ParcoursAPI(this.client);
         this.interactifs = new InteractifAPI(this.client);
         this.visiteurs = new VisiteurAPI(this.client);
-        this.rfid = new RfidAPI(this.client);
         this.rfidGroupes = new RfidGroupeAPI(this.client);
-        this.logVisites = new LogVisiteAPI(this.client);
         this.launches = new LaunchAPI(this.client);
         this.portails = new PortailAPI(this.client);
         this.horlogeServeur = new HorlogeAPI(this.client);
@@ -84,7 +78,6 @@ export class NavinumAPI {
         this.erreurs = erreurs;
         /** Authentification des joueurs (voir {@link Auth}). */
         this.auth = new Auth(this);
-        this.visiteurs.auth = this.auth; // alias obsolètes api.visiteurs.identifier()/courant()/oublier()
         /** Gamification : événements, XP et médailles gagnés (voir {@link Gamification}). */
         this.gamification = new Gamification(this);
         /** Temps réel : canaux privés, reprise, présence (voir {@link TempsReel}). */
@@ -107,7 +100,6 @@ export class NavinumAPI {
         this.pleinEcran = new PleinEcran(options.document);
         /** Bandeau Navinum en haut de l'interactif : joueur, score, XP, médailles, notifications (voir {@link Bandeau}). */
         this.bandeau = new Bandeau(this);
-        this.rfidGroupes.groupes = this.multijoueur.groupes; // alias obsolètes api.rfidGroupes.findByNom()/findOrCreate()
         /** Dernier contexte de lancement résolu par {@link NavinumAPI#launch} (null en mode autonome). */
         this.contexte = null;
     }

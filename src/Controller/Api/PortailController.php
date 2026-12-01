@@ -17,6 +17,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * - GET  /api/portail/catalogue             → expositions en cours ou à venir, parcours, étapes (public)
  * - POST /api/portail/etapes/{id}/lancer    → { url, expiresAt } : adresse de l'interactif avec son jeton `?nv=`
  *                                             (Bearer visiteur facultatif : la partie lui est rattachée)
+ * - POST /api/portail/interactifs/{id}/lancer → { url, expiresAt } : interactif hébergé ouvert directement, sans
+ *                                             étape (#173) ; Bearer visiteur obligatoire (le joueur lui est remis)
  * - GET  /api/visiteur/moi/progression      → XP, niveau, médailles, étapes jouées, partie à reprendre (Bearer)
  *
  * Refus : 404 `INTROUVABLE` (étape inconnue ou sans adresse), 401 `NON_IDENTIFIE`, 429 `TROP_DE_TENTATIVES`.
@@ -49,6 +51,23 @@ final class PortailController extends AbstractController
 
         return null === $lancement
             ? new JsonResponse(['error' => 'Étape introuvable ou interactif sans adresse.', 'code' => 'INTROUVABLE'], 404)
+            : $this->json($lancement, 201);
+    }
+
+    #[Route('/api/portail/interactifs/{id}/lancer', name: 'api_portail_lancer_interactif', methods: ['POST'])]
+    public function lancerInteractif(Request $request, string $id): JsonResponse
+    {
+        if (!$this->limiteLancement->create((string) $request->getClientIp())->consume()->isAccepted()) {
+            return new JsonResponse(['error' => 'Trop de lancements : réessayez dans un instant.', 'code' => 'TROP_DE_TENTATIVES'], 429);
+        }
+        $joueur = $this->jetons->fromRequest($request);
+        if (null === $joueur) {
+            return new JsonResponse(['error' => 'Connectez-vous pour jouer.', 'code' => 'NON_IDENTIFIE'], 401);
+        }
+        $lancement = $this->portail->lancerInteractif($id, $joueur);
+
+        return null === $lancement
+            ? new JsonResponse(['error' => 'Interactif introuvable ou non hébergé par Navinum.', 'code' => 'INTROUVABLE'], 404)
             : $this->json($lancement, 201);
     }
 

@@ -3,6 +3,7 @@
 namespace App\Portail;
 
 use App\Entity\Exposition;
+use App\Entity\Interactif;
 use App\Entity\LaunchToken;
 use App\Entity\LogVisite;
 use App\Entity\ParcoursInteractif;
@@ -159,6 +160,25 @@ final class Portail
         }
 
         return ['url' => $this->adresses->absolue($url), 'expiresAt' => $jeton->getExpiresAt()->format(\DATE_ATOM)];
+    }
+
+    /**
+     * Lancement d'un interactif hébergé ouvert directement, sans étape (#173) : remet le joueur connecté au portail à
+     * l'interactif (il ne voit pas la session du portail, servi sur son sous-domaine). Configuration de l'interactif,
+     * sans parcours.
+     *
+     * @return array{url: string, expiresAt: string}|null null : interactif inconnu ou non hébergé par Navinum
+     */
+    public function lancerInteractif(string $interactifId, Visiteur $joueur): ?array
+    {
+        $interactif = Uuid::isValid($interactifId) ? $this->em->find(Interactif::class, Uuid::fromString($interactifId)) : null;
+        if (null === $interactif || !$interactif->isHeberge()) {
+            return null;
+        }
+        $jeton = $this->lancements->createToken($interactif, null, $joueur);
+        $url = $this->lancements->launchUrl($jeton);
+
+        return null === $url ? null : ['url' => $this->adresses->absolue($url), 'expiresAt' => $jeton->getExpiresAt()->format(\DATE_ATOM)];
     }
 
     /**

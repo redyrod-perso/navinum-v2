@@ -8,16 +8,6 @@ export class ExpositionAPI extends BaseResource {
         super(client, 'exposition', { basePath: '/api/expositions' });
     }
 
-    // Méthodes spécifiques aux expositions peuvent être ajoutées ici
-    // Par exemple :
-
-    /**
-     * Récupère les expositions actives
-     */
-    async getActive() {
-        return this.client.get(`${this.basePath}/active`);
-    }
-
     /**
      * Recherche des expositions par critères
      * @param {Object} criteria - Critères de recherche

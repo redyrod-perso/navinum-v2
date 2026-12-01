@@ -273,49 +273,6 @@ export class VisiteurAPI extends BaseResource {
     async echangeOAuth(code) {
         return this.client.post('/api/visiteur/oauth/echange', { code });
     }
-
-    /**
-     * @deprecated Depuis 0.9.0 : utiliser `api.auth.connecter({ pseudo, memoriser })` (module d'authentification).
-     * @param {string} pseudo
-     * @param {Object} [options={}]
-     * @returns {Promise<Object>}
-     */
-    async identifier(pseudo, options = {}) {
-        return this.auth.modeInvite.connecter({ pseudo, memoriser: options.memoriser });
-    }
-
-    /**
-     * @deprecated Depuis 0.9.0 : utiliser `api.auth.joueur()`.
-     * @returns {Object|null} Le joueur conservé sur cet appareil, sans appel réseau
-     */
-    courant() {
-        return this.auth.stockage.lire();
-    }
-
-    /**
-     * @deprecated Depuis 0.9.0 : utiliser `api.auth.oublier()`.
-     */
-    oublier() {
-        this.auth.stockage.effacer();
-    }
-
-    /**
-     * @deprecated Endpoint inexistant côté serveur : sera remplacé par l'identification par badge
-     * du futur module d'authentification.
-     * @param {string} rfidTag - Tag RFID du visiteur
-     */
-    async getByRfid(rfidTag) {
-        return this.client.get(`${this.basePath}/rfid/${rfidTag}`);
-    }
-
-    /**
-     * @deprecated Endpoint inexistant côté serveur : utiliser {@link VisiteurAPI#inviter} (prototype)
-     * en attendant le module d'authentification.
-     * @param {Object} data - Données du visiteur
-     */
-    async register(data) {
-        return this.client.post(`${this.basePath}/register`, data);
-    }
 }
 
 export default VisiteurAPI;
