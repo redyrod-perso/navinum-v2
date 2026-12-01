@@ -56,8 +56,9 @@
   le visiteur rattaché au lancement, personne n'est crédité (`rattache: false`).
 - `POST /api/launch/{jeton}/visiteur` (Bearer) rattache le visiteur au lancement : ses événements alimentent son `LogVisite`.
 - Côté JS (lib 0.6.0) : **module `api.auth`** — `api.auth.connecter({ pseudo })` (mode invité ; `compte`, `oauth`,
-  `rfid` à venir derrière la même API) rattache aussi la partie lancée. En dessous : `api.visiteurs.identifier(pseudo)` (visiteur conservé sur l'appareil, clé `navinum.visiteur`,
-  ou nouvel invité), `courant()`, `oublier()`, puis `ctx.identify(token)`. Le quiz ne touche jamais au stockage lui-même.
+  `rfid` à venir derrière la même API) rattache aussi la partie lancée : visiteur conservé sur l'appareil (clé
+  `navinum.visiteur`) ou nouvel invité ; `api.auth.joueur()` et `api.auth.oublier()`. Les anciens alias
+  `api.visiteurs.identifier()`, `courant()` et `oublier()` sont retirés (lib 0.38.0, #216). Le quiz ne touche jamais au stockage lui-même.
 - Le futur **module d'authentification JS** (compte en ligne, **badge RFID** en réseau local) délivrera le même jeton :
   les interactifs n'auront rien à changer. Profil public uniquement (`id`, `pseudo`, `anonyme`), jamais d'email.
 
@@ -186,13 +187,13 @@ le même jeton, sans changement pour les interactifs.
 
 ##### Identifier le joueur (recommandé)
 
-`identifier()` réutilise le visiteur conservé sur l'appareil s'il porte le même pseudo et que son jeton est valide,
+`api.auth.connecter({ pseudo })` réutilise le visiteur conservé sur l'appareil s'il porte le même pseudo et que son jeton est valide,
 sinon crée un visiteur invité et le conserve. Si l'API est injoignable, le visiteur connu est gardé.
 
 ```javascript
-const joueur = await api.visiteurs.identifier('Alice');   // { id, pseudo, anonyme, token }
-const pseudoConnu = api.visiteurs.courant()?.pseudo;        // sans appel réseau (pré-remplir le formulaire)
-api.visiteurs.oublier();                                   // « ce n'est pas moi » / déconnexion
+const joueur = await api.auth.connecter({ pseudo: 'Alice' }); // { id, pseudo, anonyme, token }
+const pseudoConnu = api.auth.joueur()?.pseudo;                // sans appel réseau (pré-remplir le formulaire)
+api.auth.oublier();                                           // « ce n'est pas moi » sur cet appareil
 ```
 
 Le stockage se règle à la création du client : `new NavinumAPI({ storage: sessionStorage })`, ou `storage: null`
@@ -202,7 +203,7 @@ pour ne rien conserver. Bas niveau : `api.visiteurs.inviter(pseudo)` et `api.vis
 
 ```javascript
 const ctx = await api.launch();          // interactif lancé par Navinum (?nv=)
-if (ctx) await ctx.identify(joueur.token); // POST /api/launch/{token}/visiteur (joueur = api.visiteurs.identifier(…))
+if (ctx) await ctx.identify(joueur.token); // POST /api/launch/{token}/visiteur (fait automatiquement par api.auth.connecter())
 // les événements ctx.track(...) sont désormais enregistrés au nom du visiteur (LogVisite)
 ```
 

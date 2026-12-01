@@ -120,7 +120,7 @@ test('les réponses application/ld+json (API Platform) sont décodées en objet'
 
 test('ressources saisies dans l’admin : lecture seule (aucune création, modification ni suppression)', () => {
     const api = makeApi({});
-    for (const nom of ['expositions', 'parcours', 'interactifs', 'visiteurs', 'rfid', 'logVisites']) {
+    for (const nom of ['expositions', 'interactifs', 'visiteurs']) {
         assert.equal(typeof api[nom].getAll, 'function', `${nom}.getAll`);
         for (const ecriture of ['create', 'update', 'patch', 'delete']) {
             assert.equal(api[nom][ecriture], undefined, `${nom}.${ecriture} ne doit pas exister`);
@@ -131,6 +131,18 @@ test('ressources saisies dans l’admin : lecture seule (aucune création, modif
     assert.equal(typeof api.rfidGroupes.create, 'function');
 });
 
+// #216 : méthodes qui appelaient des routes inexistantes, et alias obsolètes, retirés
+test('aucune méthode vers une route inexistante ni alias obsolète', () => {
+    const api = makeApi({});
+    for (const nom of ['parcours', 'rfid', 'logVisites']) assert.equal(api[nom], undefined, `api.${nom} retiré`);
+    assert.equal(api.expositions.getActive, undefined);
+    assert.equal(api.interactifs.logInteraction, undefined);
+    for (const m of ['identifier', 'courant', 'oublier', 'getByRfid', 'register', 'auth']) {
+        assert.equal(api.visiteurs[m], undefined, `visiteurs.${m} retiré`);
+    }
+    for (const m of ['findByNom', 'findOrCreate', 'groupes']) assert.equal(api.rfidGroupes[m], undefined, `rfidGroupes.${m} retiré`);
+});
+
 // --- Groupes -----------------------------------------------------------------------------------
 
 test('rfidGroupes : recherche exacte par nom et création en JSON-LD', async () => {
@@ -138,7 +150,7 @@ test('rfidGroupes : recherche exacte par nom et création en JSON-LD', async () 
         'GET /api/rfid_groupes': { status: 200, contentType: 'application/ld+json', body: { member: [{ id: '1', nom: 'Classe 4B bis' }, { id: '2', nom: 'Classe 4B' }] } },
         'POST /api/rfid_groupes': (call) => ({ status: 201, contentType: 'application/ld+json', body: { id: '3', nom: call.body.nom } }),
     });
-    assert.equal((await api.rfidGroupes.findByNom('  Classe 4B ')).id, '2');
+    assert.equal((await api.multijoueur.groupes.trouver('  Classe 4B ')).id, '2');
     assert.equal(fetch.calls[0].search, '?nom=Classe+4B');
 
     const cree = await api.rfidGroupes.create(' Duo ');
@@ -316,19 +328,19 @@ function serveurVisiteurs() {
     return { etat, routes };
 }
 
-test('visiteurs.identifier : session valide réutilisée ; expirée → même profil repris sur l’appareil', async () => {
+test('auth (invité) : session valide réutilisée ; expirée → même profil repris sur l’appareil', async () => {
     const { etat, routes } = serveurVisiteurs();
     const api = makeApi(routes);
 
-    const zoe = await api.visiteurs.identifier('Zoé');
+    const zoe = await api.auth.modeInvite.connecter({ pseudo: 'Zoé' });
     assert.equal(zoe.id, 'v1');
     assert.equal(zoe.appareil, 'nva1.v1');
-    assert.equal((await api.visiteurs.identifier(' Zoé ')).token, 'nvv2.v1.t0', 'session encore valide');
+    assert.equal((await api.auth.modeInvite.connecter({ pseudo: ' Zoé ' })).token, 'nvv2.v1.t0', 'session encore valide');
     assert.equal(fetch.calls.at(-1).path, '/api/visiteur/moi');
 
     // 30 min d'inactivité : jeton expiré → reprise, même visiteur
-    api.client.config.storage.setItem('navinum.visiteur', JSON.stringify({ ...api.visiteurs.courant(), expiresAt: dans(-1) }));
-    const reprise = await api.visiteurs.identifier('Zoé');
+    api.client.config.storage.setItem('navinum.visiteur', JSON.stringify({ ...api.auth.stockage.lire(), expiresAt: dans(-1) }));
+    const reprise = await api.auth.modeInvite.connecter({ pseudo: 'Zoé' });
     assert.equal(reprise.id, 'v1', 'même profil (XP, médailles)');
     assert.equal(reprise.token, 'nvv2.v1.r1');
     assert.equal(reprise.appareil, 'nva1.v1', 'secret d’appareil conservé');
@@ -336,25 +348,25 @@ test('visiteurs.identifier : session valide réutilisée ; expirée → même pr
     assert.equal(etat.invites, 1);
 
     // Autre pseudo : nouvel invité
-    assert.equal((await api.visiteurs.identifier('Tom')).id, 'v2');
+    assert.equal((await api.auth.modeInvite.connecter({ pseudo: 'Tom' })).id, 'v2');
 });
 
-test('visiteurs.identifier : appareil révoqué → nouvel invité ; ancien jeton nvv1 échangé ; hors ligne → conservé', async () => {
+test('auth (invité) : appareil révoqué → nouvel invité ; ancien jeton nvv1 échangé ; hors ligne → conservé', async () => {
     const { etat, routes } = serveurVisiteurs();
     const api = makeApi(routes);
-    await api.visiteurs.identifier('Léa');
+    await api.auth.modeInvite.connecter({ pseudo: 'Léa' });
     etat.revoques.add('nva1.v1');
-    api.client.config.storage.setItem('navinum.visiteur', JSON.stringify({ ...api.visiteurs.courant(), expiresAt: dans(-1) }));
-    assert.equal((await api.visiteurs.identifier('Léa')).id, 'v2', 'déconnecté partout : nouveau visiteur');
+    api.client.config.storage.setItem('navinum.visiteur', JSON.stringify({ ...api.auth.stockage.lire(), expiresAt: dans(-1) }));
+    assert.equal((await api.auth.modeInvite.connecter({ pseudo: 'Léa' })).id, 'v2', 'déconnecté partout : nouveau visiteur');
 
     routes['POST /api/visiteur/reprendre'] = (call) => ({ status: 200, body: { visiteur: { id: 'ancien', pseudo: call.body.pseudo }, token: 'nvv2.ancien.x', expiresAt: dans(30), appareil: 'nva1.ancien' } });
     api.client.config.storage.setItem('navinum.visiteur', JSON.stringify({ id: 'ancien', pseudo: 'Léa', token: 'nvv1.ancien.sig' }));
-    const migre = await api.visiteurs.identifier('Léa');
+    const migre = await api.auth.modeInvite.connecter({ pseudo: 'Léa' });
     assert.deepEqual(fetch.calls.at(-1).body, { pseudo: 'Léa', ancienJeton: 'nvv1.ancien.sig' });
     assert.equal(migre.appareil, 'nva1.ancien');
 
     routes['GET /api/visiteur/moi'] = { throw: new TypeError('Failed to fetch') };
-    assert.equal((await api.visiteurs.identifier('Léa')).id, 'ancien', 'hors ligne : on garde le visiteur connu');
+    assert.equal((await api.auth.modeInvite.connecter({ pseudo: 'Léa' })).id, 'ancien', 'hors ligne : on garde le visiteur connu');
 });
 
 test('auth : la session est prolongée par l’activité de la partie (ctx.track)', async () => {
@@ -376,7 +388,7 @@ test('auth : la session est prolongée par l’activité de la partie (ctx.track
     await flush(); await flush();
     assert.equal(etat.renouvellements, 1);
     assert.equal(api.auth.joueur().token, 'nvv2.renouvele.1');
-    assert.equal(api.visiteurs.courant().token, 'nvv2.renouvele.1', 'conservé sur l’appareil');
+    assert.equal(api.auth.stockage.lire().token, 'nvv2.renouvele.1', 'conservé sur l’appareil');
 });
 
 test('auth : mode borne (memoriser: false) et déconnexion côté serveur', async () => {
@@ -384,7 +396,7 @@ test('auth : mode borne (memoriser: false) et déconnexion côté serveur', asyn
     const api = makeApi(routes);
     const joueur = await api.auth.connecter({ pseudo: 'Borne', memoriser: false });
     assert.equal(joueur.pseudo, 'Borne');
-    assert.equal(api.visiteurs.courant(), null, 'rien conservé sur la borne');
+    assert.equal(api.auth.stockage.lire(), null, 'rien conservé sur la borne');
 
     await api.auth.deconnecter();
     assert.equal(etat.deconnecte, `Bearer ${joueur.token}`, 'session révoquée côté serveur');
@@ -393,13 +405,13 @@ test('auth : mode borne (memoriser: false) et déconnexion côté serveur', asyn
     await api.auth.connecter({ pseudo: 'Moi' });
     api.auth.oublier();
     assert.equal(etat.deconnecte, `Bearer ${joueur.token}`, 'oublier() ne révoque pas');
-    assert.equal(api.visiteurs.courant(), null);
+    assert.equal(api.auth.stockage.lire(), null);
 });
 
 test('stockage désactivé (storage: null) : rien n’est conservé', async () => {
     const api = makeApi({ 'POST /api/visiteur/invite': { status: 201, body: { visiteur: { id: 'v1', pseudo: 'Ana' }, token: 't' } } }, { storage: null });
-    await api.visiteurs.identifier('Ana');
-    assert.equal(api.visiteurs.courant(), null);
+    await api.auth.modeInvite.connecter({ pseudo: 'Ana' });
+    assert.equal(api.auth.stockage.lire(), null);
 });
 
 // --- Mémoire du joueur (#176) ------------------------------------------------------------------
@@ -700,14 +712,12 @@ test('gamification : événements → gains notifiés et cumulés ; mode autonom
     assert.equal(await api.gamification.evenement('quiz.answered', {}), null);
 });
 
-test('auth : la logique de session est dans le module (api.visiteurs ne garde que des alias)', async () => {
+test('auth : la logique de session est dans le module, pas dans api.visiteurs', async () => {
     const api = makeApi({ 'POST /api/visiteur/invite': (call) => ({ status: 201, body: { visiteur: { id: 'v1', pseudo: call.body.pseudo }, token: 't', expiresAt: new Date(Date.now() + 1800e3).toISOString(), appareil: 'nva1.x' } }) });
     const joueur = await api.auth.connecter({ pseudo: 'Ana' });
     assert.equal(api.auth.stockage.lire().appareil, 'nva1.x');
-    assert.equal(api.visiteurs.courant().id, joueur.id, 'alias obsolète toujours fonctionnel');
+    assert.equal(api.auth.joueur(), joueur);
     assert.equal(typeof api.visiteurs.entretenir, 'undefined', 'plus de logique de session dans la ressource');
-    api.visiteurs.oublier();
-    assert.equal(api.auth.joueur(), joueur, 'joueur de la page conservé ; seul le stockage est effacé');
 });
 
 test('points d’entrée par module (package.json exports) : chargeables seuls', async () => {
@@ -916,7 +926,7 @@ test('rfidGroupes.list : toutes les pages sont lues', async () => {
     const groupes = await api.rfidGroupes.list({ nom: 'Classe' });
     assert.equal(groupes.length, 31);
     assert.equal(fetch.calls[1].search, '?nom=Classe&page=2', 'filtre conservé sur les pages suivantes');
-    assert.equal((await api.rfidGroupes.findByNom('Classe 4B')).id, 'x');
+    assert.equal((await api.multijoueur.groupes.trouver('Classe 4B')).id, 'x');
 });
 
 // Bug : un lien réutilisé par un autre joueur encore actif créditait le joueur précédent.
@@ -955,8 +965,6 @@ test('multijoueur.groupes : logique de nom dans le module ; api.rfidGroupes ne f
     assert.equal(fetch.calls.filter((c) => c.method === 'POST').length, 1);
     await assert.rejects(() => groupes.trouver('  '), NavinumAPI.ValidationError);
     assert.equal((await groupes.lister()).length, 2);
-
-    assert.equal((await api.rfidGroupes.findOrCreate('Classe 4B')).id, '2', 'alias obsolète toujours fonctionnel');
 });
 
 // --- #3 : modes de connexion branchables ---------------------------------------------------------
@@ -1113,7 +1121,7 @@ test('auth oauth : départ vers le fournisseur (joueur connecté transmis), reto
     assert.equal(joueur.mode, 'oauth');
     assert.equal(joueur.fournisseur, 'google');
     assert.equal(joueur.rattache, true, 'partie lancée rattachée');
-    assert.equal(api.visiteurs.courant().appareil, 'nva1.g');
+    assert.equal(api.auth.stockage.lire().appareil, 'nva1.g');
 
     lieu.hash = '#navinum-oauth-erreur=CONNEXION_ANNULEE';
     const annule = await api.auth.retourConnexion().catch((e) => e);

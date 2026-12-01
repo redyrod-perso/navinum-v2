@@ -68,24 +68,6 @@ export class RfidGroupeAPI {
     }
 
     /**
-     * @deprecated Depuis 0.10.0 : utiliser `api.multijoueur.groupes.trouver(nom)`.
-     * @param {string} nom
-     * @returns {Promise<RfidGroupe|null>}
-     */
-    async findByNom(nom) {
-        return this.groupes.trouver(nom);
-    }
-
-    /**
-     * @deprecated Depuis 0.10.0 : utiliser `api.multijoueur.groupes.trouverOuCreer(nom)`.
-     * @param {string} nom
-     * @returns {Promise<RfidGroupe>}
-     */
-    async findOrCreate(nom) {
-        return this.groupes.trouverOuCreer(nom);
-    }
-
-    /**
      * Suit en direct (Mercure) la création de nouveaux groupes.
      *
      * @param {function(RfidGroupe): void} callback - Reçoit chaque groupe créé `{ id, nom }`

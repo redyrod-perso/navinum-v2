@@ -277,19 +277,17 @@ Suivre le format [Keep a Changelog](https://keepachangelog.com/) :
 **Exemple :**
 ```javascript
 /**
- * Récupère les parcours d'une exposition
- * @param {number} expositionId - ID de l'exposition
+ * Récupère les interactifs d'un parcours
+ * @param {number} parcoursId - ID du parcours
  * @param {Object} [params={}] - Paramètres optionnels de filtrage
- * @param {boolean} [params.actif] - Filtrer uniquement les parcours actifs
- * @returns {Promise<Array>} Liste des parcours
- * @throws {NotFoundError} Si l'exposition n'existe pas
+ * @returns {Promise<Array>} Liste des interactifs
  * @example
- * const parcours = await api.parcours.getByExposition(1);
- * console.log(`${parcours.length} parcours trouvés`);
+ * const interactifs = await api.interactifs.getByParcours(1);
+ * console.log(`${interactifs.length} interactifs trouvés`);
  */
-async getByExposition(expositionId, params = {}) {
+async getByParcours(parcoursId, params = {}) {
     return this.client.get(`${this.basePath}`, {
-        params: { exposition: expositionId, ...params }
+        params: { parcours: parcoursId, ...params }
     });
 }
 ```
@@ -306,24 +304,18 @@ async getByExposition(expositionId, params = {}) {
 
 **Bon exemple :**
 ```javascript
-// Rechercher un visiteur par son badge RFID et démarrer sa visite
-const visiteur = await api.visiteurs.getByRfid('TAG123456');
+// Fin de partie : envoyer le score, puis afficher les gains (XP, médailles)
+const gains = await api.gamification.evenement('jeu.termine', { score, total });
 
-if (visiteur) {
-    console.log(`Bienvenue ${visiteur.prenom} ${visiteur.nom}`);
-
-    // Logger le début de visite
-    await api.logVisites.track({
-        visiteurId: visiteur.id,
-        action: 'start_visit'
-    });
+if (gains) {
+    console.log(`+${gains.xp} XP`, gains.medailles.map((m) => m.libelle));
 }
 ```
 
 **Mauvais exemple :**
 ```javascript
 // Trop simple, sans contexte
-const data = await api.visiteurs.getByRfid('TAG');
+const data = await api.gamification.evenement('fin', {});
 console.log(data);
 ```
 

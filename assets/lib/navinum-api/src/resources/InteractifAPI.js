@@ -19,15 +19,6 @@ export class InteractifAPI extends BaseResource {
     }
 
     /**
-     * Enregistre une interaction
-     * @param {number} interactifId - ID de l'interactif
-     * @param {Object} data - Données de l'interaction
-     */
-    async logInteraction(interactifId, data) {
-        return this.client.post(`${this.basePath}/${interactifId}/interact`, data);
-    }
-
-    /**
      * Charge le manifeste `navinum.json` de l'interactif et en extrait la configuration par défaut
      * (valeurs `default` de son `configSchema`).
      *

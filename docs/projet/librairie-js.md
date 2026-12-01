@@ -48,7 +48,7 @@ classes et méthodes dans `public/docs/librairie/`, servie par Navinum à `/docs
   connexion, gestion du compte) est exclu (`source.exclude` de `jsdoc.json`) ou marqué `@interne` (plugin
   `doc/interne.cjs`) ; documentation interne : `docs/projet/visiteurs.md`.
 - **Ressources en lecture seule** : `BaseResource` ne donne que `getAll` / `getById` ; une écriture permise à un
-  interactif est une méthode dédiée (`sessions.create`, `rfidGroupes.create`, `logVisites.track`…).
+  interactif est une méthode dédiée (`sessions.create`, `rfidGroupes.create`…).
 
 ## Documentation Guidelines
 
@@ -104,12 +104,7 @@ api.sessions.get()
 // Expositions
 api.expositions.getAll()
 api.expositions.getById()
-api.expositions.getActive()
 api.expositions.search()
-
-// Parcours
-api.parcours.getAll()
-api.parcours.getByExposition()
 
 // Mémoire du joueur pour l'interactif (#176) : petit état JSON gardé par Navinum
 api.memoire.lire()
@@ -119,30 +114,15 @@ api.memoire.effacer()
 // Interactifs
 api.interactifs.getAll()
 api.interactifs.getByParcours()
-api.interactifs.logInteraction()
-
-// Visiteurs
-api.visiteurs.register()
-api.visiteurs.getByRfid()
-
-// RFID
-api.rfid.scan()
-api.rfid.associate()
 
 // Groupes de visiteurs (quiz : identifiant de session commun)
 api.rfidGroupes.list()
-api.rfidGroupes.findOrCreate()
 api.rfidGroupes.onCreated()          // temps réel (Mercure)
 
 // Temps réel (#95) : canaux privés, reprise (Last-Event-ID), présence, horloge commune
 api.tempsReel.suivre(abonnement, { onEvenement, presence, onPresence, onOpen, renouveler })
 api.horloge.synchroniser() / maintenant() / restant(echeance) / ecoule(instant)
 api.sessions.abonnement(groupe, {}, { visiteurToken }) // renouvelle le jeton d'abonnement de la partie (#58 : jeton visiteur à chaque appel de session)
-
-// Identification du joueur
-api.visiteurs.identifier()           // visiteur conservé sur l'appareil ou nouvel invité
-api.visiteurs.courant()
-api.visiteurs.oublier()
 
 // Lancement et manifeste
 api.launch()                         // ctx.track(), ctx.identify(), ctx.onConfigChange()
@@ -164,11 +144,6 @@ api.auth.joueur() / deconnecter()
 NavinumAPI.erreurs.decrire(err)      // { code, titre, message, reessayable, action, … } — aucun affichage
 api.onError(info => …)               // toutes les erreurs d'API (journal)
 api.sessions.quitterEnPartant()      // quitte le groupe à la fermeture de la page
-
-// Log Visites
-api.logVisites.track()
-api.logVisites.getByVisiteur()
-api.logVisites.getStats()
 ```
 
 ### Ajouter une nouvelle ressource API

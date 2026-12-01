@@ -7,6 +7,19 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.38.0] - 2026-12-01
+
+### Removed
+- Méthodes qui appelaient des **routes inexistantes** côté serveur (404), jamais utilisées par un interactif (#216) :
+  `api.parcours`, `api.rfid` et `api.logVisites` en entier, `api.expositions.getActive()`,
+  `api.interactifs.logInteraction()`, `api.visiteurs.getByRfid()` et `register()`. Un besoin réel passera par un
+  module documenté et testé.
+- Alias obsolètes : `api.visiteurs.identifier()`, `courant()`, `oublier()` (depuis 0.9.0 : `api.auth.connecter()`,
+  `joueur()`, `oublier()`) et `api.rfidGroupes.findByNom()`, `findOrCreate()` (depuis 0.10.0 :
+  `api.multijoueur.groupes.trouver()`, `trouverOuCreer()`).
+
+---
+
 ## [0.37.0] - 2026-11-30
 
 ### Added

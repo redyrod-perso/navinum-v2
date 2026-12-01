@@ -167,36 +167,6 @@ const joinSession = async () => {
 // Exécuter
 createSession();
 </code></pre>
-<h3>Exemple : Gérer un parcours avec RFID</h3>
-<pre class="prettyprint source lang-javascript"><code>const api = new NavinumAPI({ debug: true });
-
-// Scanner un badge RFID
-const scanBadge = async (tagId) => {
-    try {
-        const result = await api.rfid.scan(tagId);
-        console.log('Tag scanné:', result);
-
-        // Récupérer le visiteur associé
-        const visiteur = await api.visiteurs.getByRfid(tagId);
-        console.log('Visiteur:', visiteur);
-
-        // Logger la visite
-        await api.logVisites.track({
-            visiteurId: visiteur.id,
-            action: 'scan_badge',
-            data: { tagId }
-        });
-
-        return visiteur;
-    } catch (error) {
-        console.error('Erreur scan:', error);
-    }
-};
-
-// Utilisation
-scanBadge('TAG123456');
-</code></pre>
-<hr>
 <h2>API Usage</h2>
 <h3>Sessions (Quiz, Jeux multi-joueurs)</h3>
 <blockquote>
@@ -271,27 +241,11 @@ interactif : la librairie ne propose ni création, ni modification, ni suppressi
 console.log('Nom:', expo.nom);
 console.log('Description:', expo.description);
 </code></pre>
-<h4>Récupérer l'exposition active</h4>
-<pre class="prettyprint source lang-javascript"><code>const active = await api.expositions.getActive();
-console.log('Exposition active:', active.nom);
-</code></pre>
 <h4>Rechercher des expositions</h4>
 <pre class="prettyprint source lang-javascript"><code>const results = await api.expositions.search({
     nom: 'Art',
     annee: 2025
 });
-</code></pre>
-<hr>
-<h3>Parcours</h3>
-<h4>Lister tous les parcours</h4>
-<pre class="prettyprint source lang-javascript"><code>const parcours = await api.parcours.getAll();
-</code></pre>
-<h4>Récupérer les parcours d'une exposition</h4>
-<pre class="prettyprint source lang-javascript"><code>const parcours = await api.parcours.getByExposition(1);
-console.log(`${parcours.length} parcours disponibles`);
-</code></pre>
-<h4>Récupérer un parcours</h4>
-<pre class="prettyprint source lang-javascript"><code>const p = await api.parcours.getById(1);
 </code></pre>
 <hr>
 <h3>Interactifs (Jeux, Quiz, Points d'intérêt)</h3>
@@ -312,17 +266,6 @@ const { manifest, defaults } = await api.interactifs.chargerManifeste(new URL('n
 const ctx = await api.launch();
 const config = ctx ? { ...defaults, ...ctx.config } : defaults;
 </code></pre>
-<h4>Enregistrer une interaction</h4>
-<pre class="prettyprint source lang-javascript"><code>await api.interactifs.logInteraction(5, {
-    visiteurId: 123,
-    data: {
-        score: 10,
-        tempsPassé: 120,
-        reponses: ['A', 'B', 'C']
-    }
-});
-</code></pre>
-<hr>
 <h3>Visiteurs</h3>
 <p>Un interactif ne gère pas les visiteurs lui-même : il reçoit son joueur par le module d'authentification
 (<code>api.auth.exigerJoueur()</code>, ou <code>api.auth.connecter({ pseudo })</code> sur une borne), voir
@@ -333,31 +276,11 @@ portail et à la librairie elle-même.</p>
 <p>Classe, famille, équipe… Dans le quiz, le groupe sert aussi d'identifiant de session commun.
 Lecture et création publiques ; modification et suppression réservées à l'admin.</p>
 <pre class="prettyprint source lang-javascript"><code>const groupes = await api.rfidGroupes.list();                    // [{ id, nom }, …]
-const groupe = await api.rfidGroupes.findByNom('Classe 4B');     // nom exact, ou null
 const cree = await api.rfidGroupes.create('Classe 4B');          // ValidationError si nom vide
-const g = await api.rfidGroupes.findOrCreate('Classe 4B');       // l'un ou l'autre
+// Recherche par nom exact, ou création : api.multijoueur.groupes.trouver(nom) / trouverOuCreer(nom)
 
 // Nouveaux groupes en direct (Mercure, topic public `rfid-groupes`, événement `groupe.cree`)
 const stop = api.rfidGroupes.onCreated(groupe => rafraichirListe());
-</code></pre>
-<hr>
-<h3>RFID</h3>
-<h4>Scanner un tag RFID</h4>
-<pre class="prettyprint source lang-javascript"><code>const result = await api.rfid.scan('TAG123456');
-console.log('Tag scanné:', result);
-</code></pre>
-<h4>Associer un tag à une ressource</h4>
-<pre class="prettyprint source lang-javascript"><code>// Associer un tag à un visiteur
-await api.rfid.associate('TAG123456', {
-    resourceType: 'visiteur',
-    resourceId: 123
-});
-
-// Associer un tag à un objet
-await api.rfid.associate('TAG789', {
-    resourceType: 'objet',
-    resourceId: 456
-});
 </code></pre>
 <hr>
 <h3>Configuration de l'interactif (lancé ou autonome)</h3>
@@ -457,50 +380,6 @@ const { medaille, nouvelle, totalXp } = await ctx.demanderMedaille('Explorateur'
 <p>Anti-triche : seules les médailles listées dans <code>attribuables</code> des règles de gamification de l'interactif
 (admin › Interactifs › 🏆, ou manifeste) sont accordées (<code>MEDAILLE_NON_ATTRIBUABLE</code> sinon). Idempotent : une médaille
 unique s'obtient une fois par visiteur (<code>nouvelle: false</code> ensuite), une autre au plus une fois par partie.</p>
-<h3>Log Visites (Analytics, Tracking)</h3>
-<h4>Enregistrer une action</h4>
-<pre class="prettyprint source lang-javascript"><code>await api.logVisites.track({
-    visiteurId: 123,
-    action: 'view_interactif',
-    data: {
-        interactifId: 5,
-        duree: 120,
-        score: 10
-    }
-});
-
-// Actions courantes :
-// - 'view_interactif'
-// - 'scan_badge'
-// - 'start_parcours'
-// - 'complete_parcours'
-// - 'answer_question'
-</code></pre>
-<h4>Récupérer les logs d'un visiteur</h4>
-<pre class="prettyprint source lang-javascript"><code>const logs = await api.logVisites.getByVisiteur(123, {
-    dateDebut: '2024-01-01',
-    dateFin: '2024-12-31',
-    action: 'view_interactif'  // Filtre optionnel
-});
-
-logs.forEach(log => {
-    console.log('Action:', log.action);
-    console.log('Date:', log.timestamp);
-    console.log('Data:', log.data);
-});
-</code></pre>
-<h4>Récupérer les statistiques</h4>
-<pre class="prettyprint source lang-javascript"><code>const stats = await api.logVisites.getStats({
-    dateDebut: '2024-01-01',
-    dateFin: '2024-12-31',
-    expositionId: 1  // Optionnel
-});
-
-console.log('Nombre de visiteurs:', stats.totalVisiteurs);
-console.log('Actions totales:', stats.totalActions);
-console.log('Top interactifs:', stats.topInteractifs);
-</code></pre>
-<hr>
 <h2>Modules réutilisables</h2>
 <p>La librairie est faite de <strong>modules sans HTML ni design</strong>, réutilisables par n'importe quel interactif (le quiz
 n'en est qu'un exemple) :</p>
@@ -1264,138 +1143,6 @@ async function disconnect() {
     });
 }
 </code></pre>
-<h3>Exemple 2 : Parcours avec RFID</h3>
-<pre class="prettyprint source lang-javascript"><code>const api = new NavinumAPI({ debug: true });
-
-// Flux complet d'une visite
-async function startVisit(rfidTag) {
-    try {
-        // 1. Scanner le badge
-        const scanResult = await api.rfid.scan(rfidTag);
-
-        // 2. Récupérer ou créer le visiteur
-        let visiteur;
-        try {
-            visiteur = await api.visiteurs.getByRfid(rfidTag);
-        } catch (error) {
-            // Premier scan, créer le visiteur
-            visiteur = await api.visiteurs.register({
-                nom: 'Anonyme',
-                prenom: 'Visiteur',
-                rfidTag: rfidTag
-            });
-
-            // Associer le tag au visiteur
-            await api.rfid.associate(rfidTag, {
-                resourceType: 'visiteur',
-                resourceId: visiteur.id
-            });
-        }
-
-        // 3. Logger le début de visite
-        await api.logVisites.track({
-            visiteurId: visiteur.id,
-            action: 'start_visit',
-            data: { timestamp: new Date().toISOString() }
-        });
-
-        // 4. Récupérer l'exposition active
-        const exposition = await api.expositions.getActive();
-
-        // 5. Récupérer les parcours disponibles
-        const parcours = await api.parcours.getByExposition(exposition.id);
-
-        // 6. Afficher les parcours au visiteur
-        displayParcours(parcours);
-
-        return { visiteur, exposition, parcours };
-
-    } catch (error) {
-        console.error('Erreur lors du démarrage de la visite:', error);
-        throw error;
-    }
-}
-
-// Sélection d'un parcours
-async function selectParcours(visiteurId, parcoursId) {
-    // Logger la sélection
-    await api.logVisites.track({
-        visiteurId: visiteurId,
-        action: 'start_parcours',
-        data: { parcoursId }
-    });
-
-    // Récupérer les interactifs du parcours
-    const interactifs = await api.interactifs.getByParcours(parcoursId);
-
-    return interactifs;
-}
-
-// Interaction avec un point d'intérêt
-async function interactWithPoint(visiteurId, interactifId, data) {
-    await api.interactifs.logInteraction(interactifId, {
-        visiteurId: visiteurId,
-        data: data
-    });
-
-    // Logger aussi dans les logs de visite
-    await api.logVisites.track({
-        visiteurId: visiteurId,
-        action: 'view_interactif',
-        data: {
-            interactifId,
-            ...data
-        }
-    });
-}
-
-// Fin de visite
-async function endVisit(visiteurId) {
-    await api.logVisites.track({
-        visiteurId: visiteurId,
-        action: 'end_visit',
-        data: { timestamp: new Date().toISOString() }
-    });
-
-    // Récupérer les stats de la visite
-    const logs = await api.logVisites.getByVisiteur(visiteurId);
-
-    return generateVisitSummary(logs);
-}
-</code></pre>
-<h3>Exemple 3 : Dashboard analytique</h3>
-<pre class="prettyprint source lang-javascript"><code>const api = new NavinumAPI();
-
-async function loadDashboard() {
-    const today = new Date().toISOString().split('T')[0];
-    const oneMonthAgo = new Date();
-    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
-
-    // Récupérer les stats
-    const stats = await api.logVisites.getStats({
-        dateDebut: oneMonthAgo.toISOString().split('T')[0],
-        dateFin: today
-    });
-
-    // Afficher les KPIs
-    document.getElementById('totalVisiteurs').textContent = stats.totalVisiteurs;
-    document.getElementById('totalInteractions').textContent = stats.totalActions;
-
-    // Top interactifs
-    const topInteractifs = stats.topInteractifs.slice(0, 5);
-    displayChart(topInteractifs);
-
-    // Récupérer toutes les expositions
-    const expositions = await api.expositions.getAll();
-
-    // Pour chaque exposition, récupérer ses parcours
-    for (const expo of expositions) {
-        const parcours = await api.parcours.getByExposition(expo.id);
-        console.log(`${expo.nom}: ${parcours.length} parcours`);
-    }
-}
-</code></pre>
-<hr>
 <h2>Développement</h2>
 <h3>Scripts disponibles</h3>
 <pre class="prettyprint source lang-bash"><code># Build en mode développement (avec source maps)
@@ -1429,11 +1176,8 @@ npm run watch
 │   │   ├── BaseResource.js     # Classe de base (CRUD)
 │   │   ├── SessionAPI.js       # API Sessions
 │   │   ├── ExpositionAPI.js    # API Expositions
-│   │   ├── ParcoursAPI.js      # API Parcours
 │   │   ├── InteractifAPI.js    # API Interactifs
 │   │   ├── VisiteurAPI.js      # API Visiteurs
-│   │   ├── RfidAPI.js          # API RFID
-│   │   ├── LogVisiteAPI.js     # API Logs
 │   │   └── LaunchAPI.js        # API Lancement (jeton ?nv=)
 │   └── index.js                # Point d'entrée principal
 ├── dist/                       # Builds générés
@@ -1540,7 +1284,7 @@ open http://interactif.localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce9
 </div>
 
 <nav aria-label="Sommaire de la librairie">
-    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-core_Realtime.html">core/Realtime</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="LogVisiteAPI.html">LogVisiteAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="ParcoursAPI.html">ParcoursAPI</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="RfidAPI.html">RfidAPI</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#FILE_MAX">FILE_MAX</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#erreurs">erreurs</a></li></ul>
+    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-core_Realtime.html">core/Realtime</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#FILE_MAX">FILE_MAX</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#erreurs">erreurs</a></li></ul>
 </nav>
 
 <br class="clear">
