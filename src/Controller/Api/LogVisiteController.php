@@ -7,9 +7,15 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Uid\Uuid;
 
+/**
+ * Routes historiques du journal des visites : fermées par défaut (`ROLE_ADMIN`), comme toute ressource de l'API tant
+ * qu'aucune ouverture n'a été décidée. Les visiteurs lisent leur progression par `/api/visiteur/moi/progression`.
+ */
 #[Route('/api/log_visite', name: 'api_log_visite_')]
+#[IsGranted('ROLE_ADMIN')]
 class LogVisiteController extends AbstractController
 {
     public function __construct(

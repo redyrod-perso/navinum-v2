@@ -244,6 +244,7 @@ class LogVisiteServiceTest extends TestCase
         // Mock entities
         $mockVisiteur = $this->createMock(\App\Entity\Visiteur::class);
         $mockVisiteur->method('getId')->willReturn($visiteurId);
+        $mockVisiteur->method('getPseudoSon')->willReturn('Léa');
 
         $mockInteractif = $this->createMock(\App\Entity\Interactif::class);
         $mockInteractif->method('getId')->willReturn($interactifId);
@@ -285,6 +286,8 @@ class LogVisiteServiceTest extends TestCase
         $this->assertIsArray($result);
         $this->assertEquals(1000, $result['highScore']);
         $this->assertEquals($visiteurId->__toString(), $result['visiteur_id']);
+        // Seulement l'identifiant et le pseudo du visiteur, jamais l'entité
+        $this->assertSame(['id' => $visiteurId->__toString(), 'pseudo' => 'Léa'], $result['visiteur']);
     }
 
     public function testGetHighScoreWhenNoData(): void

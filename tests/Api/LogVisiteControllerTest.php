@@ -7,293 +7,89 @@ use App\Entity\Exposition;
 use App\Entity\Interactif;
 use App\Entity\LogVisite;
 use App\Entity\Visiteur;
+use App\Service\LogVisiteService;
 
+/**
+ * Routes historiques du journal des visites : fermées par défaut (`ROLE_ADMIN`). Ni un anonyme ni un visiteur ne les
+ * lisent ; la logique du calcul est couverte par `tests/Unit/Service/LogVisiteServiceTest.php`.
+ */
 class LogVisiteControllerTest extends ApiTestCase
 {
     // Comportement explicite (défaut futur d'API Platform 5) : le noyau démarre avec chaque client de test
     protected static ?bool $alwaysBootKernel = true;
 
+    private const EMAIL = 'compte.journal@exemple.test';
+
+    private Visiteur $visiteur;
+    private Exposition $exposition;
+    private Interactif $interactif;
+
     protected function setUp(): void
     {
         parent::setUp();
-
-        // Clean database before each test
         $em = static::getContainer()->get('doctrine')->getManager();
-        $connection = $em->getConnection();
+        $em->getConnection()->executeStatement('TRUNCATE TABLE log_visite, visiteur, interactif, exposition CASCADE');
 
-        // Vide les tables (PostgreSQL : CASCADE gère les clés étrangères)
-        $connection->executeStatement('TRUNCATE TABLE log_visite, visiteur, interactif, exposition CASCADE');
-    }
-
-    public function testGetTotalWithoutParams(): void
-    {
-        $client = static::createClient();
-        $client->request('GET', '/api/log_visite/total');
-
-        $this->assertResponseStatusCodeSame(400);
-        $this->assertJsonContains([
-            'error' => 'Au moins un paramètre (visiteur_id, visite_id ou interactif_id) est requis'
-        ]);
-    }
-
-    public function testGetTotalWithInvalidVisiteurId(): void
-    {
-        $client = static::createClient();
-        $client->request('GET', '/api/log_visite/total?visiteur_id=invalid');
-
-        $this->assertResponseStatusCodeSame(400);
-        $this->assertJsonContains([
-            'error' => 'Le visiteur_id doit être un UUID valide'
-        ]);
-    }
-
-    public function testGetTotalSuccess(): void
-    {
-        $client = static::createClient();
-        $em = $client->getContainer()->get('doctrine')->getManager();
-
-        // Créer un visiteur
-        $visiteur = new Visiteur();
-        $em->persist($visiteur);
-
-        // Créer une exposition
-        $exposition = new Exposition();
-        $exposition->setLibelle('Expo Test ' . uniqid());
-        $em->persist($exposition);
-
-        // Créer un interactif
-        $interactif = new Interactif();
-        $interactif->setLibelle('Interactif Test ' . uniqid());
-        $em->persist($interactif);
-
-        // Créer des logs de visite
-        $log1 = new LogVisite();
-        $log1->setVisiteur($visiteur);
-        $log1->setExposition($exposition);
-        $log1->setInteractif($interactif);
-        $log1->setScore(100);
-        $log1->setStartAt(new \DateTime());
-        $em->persist($log1);
-
-        $log2 = new LogVisite();
-        $log2->setVisiteur($visiteur);
-        $log2->setExposition($exposition);
-        $log2->setInteractif($interactif);
-        $log2->setScore(50);
-        $log2->setStartAt(new \DateTime());
-        $em->persist($log2);
-
+        // Un compte (e-mail, mot de passe) qui a le meilleur score : rien de lui ne doit sortir
+        $this->visiteur = (new Visiteur())->setPseudoSon('Léa')->setIsAnonyme(false)->setEmail(self::EMAIL)
+            ->setPasswordSon('$2y$04$empreinte.de.test.qui.ne.doit.jamais.sortir');
+        $this->exposition = (new Exposition())->setLibelle('Expo '.uniqid());
+        $this->interactif = (new Interactif())->setLibelle('Interactif '.uniqid());
+        $log = (new LogVisite())->setVisiteur($this->visiteur)->setExposition($this->exposition)
+            ->setInteractif($this->interactif)->setScore(500)->setStartAt(new \DateTime());
+        foreach ([$this->visiteur, $this->exposition, $this->interactif, $log] as $entite) {
+            $em->persist($entite);
+        }
         $em->flush();
-
-        $client->request('GET', '/api/log_visite/total?visiteur_id=' . $visiteur->getId());
-
-        $this->assertResponseIsSuccessful();
-        $this->assertJsonContains([
-            [
-                'total' => 150
-            ]
-        ]);
     }
 
-    public function testVisiteurExpositionsWithoutVisiteurId(): void
+    /** @return list<string> */
+    private function routes(): array
     {
-        $client = static::createClient();
-        $client->request('GET', '/api/log_visite/visiteurExpositions');
+        $v = $this->visiteur->getId();
 
-        $this->assertResponseStatusCodeSame(400);
-        $this->assertJsonContains([
-            'error' => 'Le paramètre visiteur_id est requis'
-        ]);
+        return [
+            '/api/log_visite/total?visiteur_id='.$v,
+            '/api/log_visite/visiteurExpositions?visiteur_id='.$v,
+            '/api/log_visite/visiteurInteractifsExposition?visiteur_id='.$v.'&exposition_id='.$this->exposition->getId(),
+            '/api/log_visite/highScore',
+            '/api/log_visite/highScore?visiteur_id='.$v,
+        ];
     }
 
-    public function testVisiteurExpositionsSuccess(): void
+    public function testFermeesSansJeton(): void
     {
         $client = static::createClient();
-        $em = $client->getContainer()->get('doctrine')->getManager();
-
-        // Créer un visiteur
-        $visiteur = new Visiteur();
-        $em->persist($visiteur);
-
-        // Créer deux expositions
-        $exposition1 = new Exposition();
-        $exposition1->setLibelle('Expo 1 ' . uniqid());
-        $em->persist($exposition1);
-
-        $exposition2 = new Exposition();
-        $exposition2->setLibelle('Expo 2 ' . uniqid());
-        $em->persist($exposition2);
-
-        // Créer des interactifs
-        $interactif1 = new Interactif();
-        $interactif1->setLibelle('Interactif 1 ' . uniqid());
-        $em->persist($interactif1);
-
-        $interactif2 = new Interactif();
-        $interactif2->setLibelle('Interactif 2 ' . uniqid());
-        $em->persist($interactif2);
-
-        // Logs: Expo1 avec interactif1 et interactif2, Expo2 avec interactif1
-        $log1 = new LogVisite();
-        $log1->setVisiteur($visiteur);
-        $log1->setExposition($exposition1);
-        $log1->setInteractif($interactif1);
-        $log1->setScore(100);
-        $log1->setStartAt(new \DateTime());
-        $em->persist($log1);
-
-        $log2 = new LogVisite();
-        $log2->setVisiteur($visiteur);
-        $log2->setExposition($exposition1);
-        $log2->setInteractif($interactif2);
-        $log2->setScore(50);
-        $log2->setStartAt(new \DateTime());
-        $em->persist($log2);
-
-        $log3 = new LogVisite();
-        $log3->setVisiteur($visiteur);
-        $log3->setExposition($exposition2);
-        $log3->setInteractif($interactif1);
-        $log3->setScore(75);
-        $log3->setStartAt(new \DateTime());
-        $em->persist($log3);
-
-        $em->flush();
-
-        $client->request('GET', '/api/log_visite/visiteurExpositions?visiteur_id=' . $visiteur->getId());
-
-        $this->assertResponseIsSuccessful();
-        $data = json_decode($client->getResponse()->getContent(), true);
-
-        $this->assertIsArray($data);
-        $this->assertCount(2, $data); // 2 expositions
-
-        // Vérifier la structure
-        $this->assertArrayHasKey('exposition_id', $data[0]);
-        $this->assertArrayHasKey('libelle', $data[0]);
-        $this->assertArrayHasKey('interactif_id', $data[0]);
-        $this->assertIsArray($data[0]['interactif_id']);
+        foreach ($this->routes() as $url) {
+            $client->request('GET', $url);
+            $this->assertResponseStatusCodeSame(401, $url);
+            $this->assertStringNotContainsString(self::EMAIL, $client->getResponse()->getContent(false), $url);
+        }
     }
 
-    public function testVisiteurInteractifsExpositionWithoutParams(): void
+    public function testFermeesAUnVisiteur(): void
     {
         $client = static::createClient();
-        $client->request('GET', '/api/log_visite/visiteurInteractifsExposition');
+        $client->request('POST', '/api/visiteur/invite', ['json' => ['pseudo' => 'Tom']]);
+        $jeton = $client->getResponse()->toArray()['token'];
 
-        $this->assertResponseStatusCodeSame(400);
+        foreach ($this->routes() as $url) {
+            $client->request('GET', $url, ['headers' => ['Authorization' => 'Bearer '.$jeton]]);
+            $this->assertResponseStatusCodeSame(403, $url);
+            $this->assertStringNotContainsString(self::EMAIL, $client->getResponse()->getContent(false), $url);
+        }
     }
 
-    public function testVisiteurInteractifsExpositionSuccess(): void
+    public function testMeilleurScoreSansDonneePersonnelle(): void
     {
-        $client = static::createClient();
-        $em = $client->getContainer()->get('doctrine')->getManager();
+        static::createClient();
+        $service = static::getContainer()->get(LogVisiteService::class);
 
-        // Créer un visiteur
-        $visiteur = new Visiteur();
-        $em->persist($visiteur);
+        // Filtre « comptes seulement » : la requête DQL est valide (le champ s'appelle is_anonyme)
+        $resultat = $service->getHighScore($this->interactif->getId(), null, false);
 
-        // Créer une exposition
-        $exposition = new Exposition();
-        $exposition->setLibelle('Expo Test ' . uniqid());
-        $em->persist($exposition);
-
-        // Créer deux interactifs
-        $interactif1 = new Interactif();
-        $interactif1->setLibelle('Interactif 1 ' . uniqid());
-        $em->persist($interactif1);
-
-        $interactif2 = new Interactif();
-        $interactif2->setLibelle('Interactif 2 ' . uniqid());
-        $em->persist($interactif2);
-
-        // Créer des logs
-        $log1 = new LogVisite();
-        $log1->setVisiteur($visiteur);
-        $log1->setExposition($exposition);
-        $log1->setInteractif($interactif1);
-        $log1->setScore(100);
-        $log1->setStartAt(new \DateTime());
-        $em->persist($log1);
-
-        $log2 = new LogVisite();
-        $log2->setVisiteur($visiteur);
-        $log2->setExposition($exposition);
-        $log2->setInteractif($interactif2);
-        $log2->setScore(50);
-        $log2->setStartAt(new \DateTime());
-        $em->persist($log2);
-
-        $em->flush();
-
-        $client->request('GET', '/api/log_visite/visiteurInteractifsExposition?visiteur_id=' . $visiteur->getId() . '&exposition_id=' . $exposition->getId());
-
-        $this->assertResponseIsSuccessful();
-        $data = json_decode($client->getResponse()->getContent(), true);
-
-        $this->assertIsArray($data);
-        $this->assertCount(2, $data); // 2 interactifs
-        $this->assertEquals($interactif1->getId()->__toString(), $data[0]);
-        $this->assertEquals($interactif2->getId()->__toString(), $data[1]);
-    }
-
-    public function testHighScoreSuccess(): void
-    {
-        $client = static::createClient();
-        $em = $client->getContainer()->get('doctrine')->getManager();
-
-        // Créer des visiteurs
-        $visiteur1 = new Visiteur();
-        $em->persist($visiteur1);
-
-        $visiteur2 = new Visiteur();
-        $em->persist($visiteur2);
-
-        // Créer une exposition
-        $exposition = new Exposition();
-        $exposition->setLibelle('Expo Test ' . uniqid());
-        $em->persist($exposition);
-
-        // Créer un interactif
-        $interactif = new Interactif();
-        $interactif->setLibelle('Interactif Test ' . uniqid());
-        $em->persist($interactif);
-
-        // Créer des logs avec différents scores
-        $log1 = new LogVisite();
-        $log1->setVisiteur($visiteur1);
-        $log1->setExposition($exposition);
-        $log1->setInteractif($interactif);
-        $log1->setScore(500); // Meilleur score
-        $log1->setStartAt(new \DateTime());
-        $em->persist($log1);
-
-        $log2 = new LogVisite();
-        $log2->setVisiteur($visiteur2);
-        $log2->setExposition($exposition);
-        $log2->setInteractif($interactif);
-        $log2->setScore(300);
-        $log2->setStartAt(new \DateTime());
-        $em->persist($log2);
-
-        $em->flush();
-
-        $client->request('GET', '/api/log_visite/highScore');
-
-        $this->assertResponseIsSuccessful();
-        $data = json_decode($client->getResponse()->getContent(), true);
-
-        $this->assertIsArray($data);
-        $this->assertCount(1, $data);
-        $this->assertEquals(500, $data[0]['highScore']);
-        $this->assertEquals($visiteur1->getId()->__toString(), $data[0]['visiteur_id']);
-    }
-
-    public function testHighScoreWhenNoData(): void
-    {
-        $client = static::createClient();
-        $client->request('GET', '/api/log_visite/highScore');
-
-        $this->assertResponseIsSuccessful();
-        $this->assertJsonEquals([]);
+        $this->assertSame(500, $resultat['highScore']);
+        $this->assertSame(['id' => (string) $this->visiteur->getId(), 'pseudo' => 'Léa'], $resultat['visiteur']);
+        $this->assertNull($service->getHighScore($this->interactif->getId(), null, true));
     }
 }

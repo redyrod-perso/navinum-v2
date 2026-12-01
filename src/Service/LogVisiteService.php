@@ -156,7 +156,7 @@ class LogVisiteService
         }
 
         if ($isAnonyme !== null) {
-            $qb->andWhere('vis.isAnonyme = :isAnonyme')
+            $qb->andWhere('vis.is_anonyme = :isAnonyme')
                ->setParameter('isAnonyme', $isAnonyme);
         }
 
@@ -176,7 +176,8 @@ class LogVisiteService
             'start_at' => $logVisite->getStartAt(),
             'end_at' => $logVisite->getEndAt(),
             'visite_id' => $logVisite->getVisite() ? (string) $logVisite->getVisite()->getId() : null,
-            'visiteur' => $visiteur
+            // Jamais l'entité : seulement l'identifiant et le pseudo public
+            'visiteur' => $visiteur ? ['id' => (string) $visiteur->getId(), 'pseudo' => $visiteur->getPseudoSon()] : null,
         ];
     }
 }
