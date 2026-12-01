@@ -11,8 +11,10 @@
 - **Navinum API Client** : la librairie `@navinum/api` est le **seul point d'accès d'un interactif à Navinum**
   (API REST, temps réel Mercure, identification, lancement, manifeste). C'est une librairie indépendante, partagée
   avec les développeurs tiers, sur le même modèle que le futur module d'authentification.
-  **Interdit dans un interactif** : `fetch`, `new EventSource`, `XMLHttpRequest`, `localStorage`/`sessionStorage`
-  directs. Vérifié par `bin/check-interactifs.sh` (CI) ; un besoin manquant → l'ajouter à la librairie (avec tests).
+  **Interdit dans un interactif** : `fetch`, `EventSource`, `XMLHttpRequest`, `WebSocket`, `navigator.sendBeacon`,
+  `localStorage`/`sessionStorage`, `indexedDB`, `document.cookie`, `importScripts` directs. Vérifié par
+  `bin/check-interactifs.sh` (CI, sources et builds ; seul le fichier `vendor-<moteur>-*.js` d'un moteur de jeu connu
+  est ignoré, voir `kit-developpeur.md`) ; un besoin manquant → l'ajouter à la librairie (avec tests).
 - React: Functional components avec hooks (useState, useEffect)
 - Naming: camelCase pour variables/fonctions, PascalCase pour composants
 - Async/await pour les appels asynchrones
