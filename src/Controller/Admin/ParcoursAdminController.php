@@ -76,7 +76,7 @@ final class ParcoursAdminController extends AbstractCrudController
 
     protected function formOptions(object $entity): array
     {
-        return ['organisateur' => $this->isFullAdmin() ? null : $this->currentOrganisateur()];
+        return ['organisateur' => $this->currentOrganisateur(), 'restreint' => !$this->isFullAdmin()];
     }
 
     protected function redirectAfterSave(object $entity): Response

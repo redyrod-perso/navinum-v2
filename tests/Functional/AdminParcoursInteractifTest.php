@@ -134,6 +134,44 @@ class AdminParcoursInteractifTest extends WebTestCase
         $this->assertResponseStatusCodeSame(403);
     }
 
+    public function testFormulairesLimitesAuPerimetreDeLOrganisateur(): void
+    {
+        $client = static::createClient();
+        $em = $client->getContainer()->get(EntityManagerInterface::class);
+        $mine = (new Organisateur())->setLibelle('Org A '.bin2hex(random_bytes(3)));
+        $other = (new Organisateur())->setLibelle('Org B '.bin2hex(random_bytes(3)));
+        $em->persist($mine);
+        $em->persist($other);
+        $em->flush();
+        [, $myParcours] = $this->seed($em, $mine);
+        [, $otherParcours] = $this->seed($em, $other);
+        $myExpo = $myParcours->getExpositions()->first()->getLibelle();
+        $otherExpo = $otherParcours->getExpositions()->first()->getLibelle();
+
+        // Organisateur : ses expositions seulement dans le formulaire de parcours, aucun parcours d'un autre musée
+        $this->login($client, User::ROLE_ORGANISATEUR, $mine);
+        $client->request('GET', '/admin/parcours/new');
+        $this->assertResponseIsSuccessful();
+        $this->assertStringContainsString($myExpo, $client->getResponse()->getContent());
+        $this->assertStringNotContainsString($otherExpo, $client->getResponse()->getContent());
+        $client->request('GET', '/admin/expositions/new');
+        $this->assertResponseIsSuccessful();
+        $this->assertStringNotContainsString($otherParcours->getLibelle(), $client->getResponse()->getContent());
+
+        // Organisateur sans organisateur (le sien a été supprimé) : aucune exposition proposée
+        $this->login($client, User::ROLE_ORGANISATEUR);
+        $client->request('GET', '/admin/parcours/new');
+        $this->assertResponseIsSuccessful();
+        $this->assertStringNotContainsString($myExpo, $client->getResponse()->getContent());
+        $this->assertStringNotContainsString($otherExpo, $client->getResponse()->getContent());
+
+        // Admin : toutes les expositions
+        $this->login($client);
+        $client->request('GET', '/admin/parcours/new');
+        $this->assertStringContainsString($myExpo, $client->getResponse()->getContent());
+        $this->assertStringContainsString($otherExpo, $client->getResponse()->getContent());
+    }
+
     public function testImportDuManifesteDuQuiz(): void
     {
         $client = static::createClient();

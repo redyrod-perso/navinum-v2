@@ -62,6 +62,12 @@ final class CreateUserCommand extends Command
         }
 
         $user = $this->users->findOneBy(['email' => $email]);
+        // Un compte organisateur est toujours rattaché à un organisateur (sinon sa connexion est refusée)
+        if (!$input->getOption('admin') && !$input->getOption('organisateur') && null === $user?->getOrganisateur()) {
+            $io->error('Un compte organisateur doit être rattaché à un organisateur : --organisateur="Musée X" (ou --admin).');
+
+            return Command::INVALID;
+        }
         $created = null === $user;
         $user ??= (new User())->setEmail($email);
 

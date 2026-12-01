@@ -26,4 +26,7 @@
 ### Rôles de l'admin
 
 - `ROLE_ADMIN` : tout. `ROLE_ORGANISATEUR` : expositions de son organisateur (éditeur ou diffuseur) et leurs parcours.
+  Un compte organisateur sans organisateur (le sien a été supprimé) ne peut plus se connecter (`UserChecker`) et ne
+  voit aucune exposition. Les formulaires ne proposent que ce qui appartient à l'organisateur ; le lien entre un
+  parcours et ses expositions se fait depuis le formulaire du parcours (`ParcoursType`, option `restreint`).
 - Comptes en base (`admin_user`) ; plus d'utilisateur en mémoire.
