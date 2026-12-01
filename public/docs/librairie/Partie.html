@@ -557,7 +557,7 @@ refuse, il revient au lobby et l'erreur est levée.</p>
             
 
             <td class="description last"><p>Éléments secrets à trouver (pointeur dans la configuration, ex.
-<code>/scenes/0/zones</code> ou <code>/niveaux/2/enigmes</code>) ; le serveur fixe le total, le mode, les essais et l'échéance
+<code>/scenes/0/zones</code> ou <code>/niveaux/2/elements</code>) ; le serveur fixe le total, le mode, les essais et l'échéance
 d'après la configuration et vérifie les réponses (<a href="Partie.html#verifier"><code>Partie#verifier</code></a>)</p></td>
         </tr>
 
@@ -1609,7 +1609,7 @@ connecté (<code>api.auth.connecter()</code>, <code>exigerJoueur()</code>…) : 
 score tenu par le serveur. Les réponses fausses sont comptées (<code>erreurs</code>).</p>
 <ul>
 <li>sans <code>element</code> : la réponse vaut pour n'importe quel élément (ex. un point <code>{ x, y }</code> dans une image) ;</li>
-<li>avec <code>element</code> : elle vise cet élément (ex. la réponse à l'énigme de rang 2) ; une fois les essais épuisés,
+<li>avec <code>element</code> : elle vise cet élément (ex. la réponse à l'élément de rang 2) ; une fois les essais épuisés,
 l'élément est réglé pour le joueur.</li>
 </ul>
 <p><code>revele</code> : champs publics de l'élément (<code>x-navinum.revele</code>), donnés une fois l'élément réglé pour le joueur
