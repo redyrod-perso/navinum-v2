@@ -744,7 +744,7 @@ const qui = (call) => String(call.headers.Authorization || '').replace(/^Bearer 
 
 /** Serveur de sessions simulé (un groupe), qui publie chaque changement sur Mercure. */
 function serveurPartie(groupe) {
-    const etat = { session: null, departs: [], refuserDemarrage: false };
+    const etat = { session: null, departs: [], refuserDemarrage: false, signaux: [] };
     const topic = `/navinum/parties/${groupe}`;
     const mercure = (joueur) => ({ hub: 'http://navinum.test/.well-known/mercure', jeton: `jwt-${joueur}`, expire: '', topics: { partie: topic } });
     const publier = () => FakeHub.ouvertes(topic)
@@ -754,7 +754,7 @@ function serveurPartie(groupe) {
         'GET /api/rfid_groupes': { status: 200, contentType: 'application/ld+json', body: { member: [] } },
         'POST /api/rfid_groupes': (call) => ({ status: 201, contentType: 'application/ld+json', body: { id: 'g', nom: call.body.nom } }),
         'POST /api/session/create': (call) => {
-            etat.session = { id: groupe, interactif: call.body.interactif || null, status: 'lobby', variante: null, maxPlayers: 8, players: [{ name: call.body.playerName, score: 0, isLeader: true }] };
+            etat.session = { id: groupe, interactif: call.body.interactif || null, status: 'lobby', variante: null, maxPlayers: 8, signaux: { intervalle: 40 }, players: [{ name: call.body.playerName, score: 0, isLeader: true }] };
             publier();
             return { status: 200, body: { session: etat.session, mercure: mercure(call.body.playerName) } };
         },
@@ -778,6 +778,12 @@ function serveurPartie(groupe) {
         },
         [`POST ${p}/abonnement`]: (call) => ({ status: 200, body: { mercure: mercure(qui(call)) } }),
         [`POST ${p}/leave`]: (call) => { etat.departs.push(qui(call)); return { status: 200, body: { status: 'ok' } }; },
+        [`POST ${p}/signal`]: (call) => {
+            if (etat.refuserSignaux) return { status: 429, body: { error: 'Signaux trop rapprochés', code: 'TROP_DE_REQUETES' } };
+            etat.signaux.push({ ...call.body, joueur: qui(call), t: Date.now() });
+            FakeHub.ouvertes(topic).forEach((es) => es.emit(env('partie.signal', { joueur: qui(call), type: call.body.type, donnees: call.body.donnees })));
+            return { status: 202, body: { status: 'ok' } };
+        },
     };
     return { etat, routes, topic };
 }
@@ -1972,4 +1978,74 @@ test('bandeau : épreuve partagée, les éléments trouvés par les autres sont 
     assert.ok(!textes().some(t => t.startsWith('Léa')), 'pas d’annonce pour soi-même');
     await partie.quitter();
     api.bandeau.masquer();
+});
+
+// --- Signaux éphémères (#255) ------------------------------------------------------------------
+
+test('multijoueur (#255) : signaler regroupe les envois trop rapprochés, onSignal reçoit ceux du groupe', async () => {
+    const { etat, routes } = serveurPartie('Signaux');
+    const apiA = connecter(makeApi(routes), 'Alice');
+    const apiB = connecter(new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null }), 'Bob');
+    const alice = apiA.multijoueur.partie();
+    const bob = apiB.multijoueur.partie();
+    assert.equal(alice.signaler('position', { x: 0 }), false, 'hors d’un groupe : rien n’est envoyé');
+    await alice.rejoindre('Signaux', 'Alice');
+    await bob.rejoindre('Signaux', 'Bob');
+    await flush(); await flush();
+    const recus = [];
+    const arret = bob.onSignal((s) => recus.push(s));
+
+    // Un signal part tout de suite ; les suivants attendent l'intervalle (40 ms, donné par le serveur)
+    assert.equal(alice.signaler('position', { x: 1 }), true);
+    for (let x = 2; x <= 6; x++) alice.signaler('position', { x });   // 60 images : seul le dernier part
+    alice.signaler('viens-ici', { x: 9, y: 9 });
+    alice.signaler('position', { x: 7 });                              // remplace, garde son tour
+    await flush();
+    assert.deepEqual(etat.signaux.map((s) => s.donnees.x), [1], 'un seul envoi immédiat');
+    await attendre(130);
+    assert.deepEqual(etat.signaux.map((s) => `${s.type}:${s.donnees.x}`), ['position:1', 'position:7', 'viens-ici:9']);
+    assert.ok(etat.signaux.every((s) => s.joueur === 'Alice'), 'jeton visiteur du joueur');
+    for (let i = 1; i < etat.signaux.length; i++) {
+        assert.ok(etat.signaux[i].t - etat.signaux[i - 1].t >= 35, 'intervalle respecté entre deux envois');
+    }
+    await flush();
+    assert.deepEqual(recus.map((s) => `${s.joueur}:${s.type}:${s.donnees.x}:${s.moi}`), ['Alice:position:1:false', 'Alice:position:7:false', 'Alice:viens-ici:9:false']);
+    assert.equal(typeof recus[0].a, 'number', 'heure du serveur');
+
+    // Nos propres signaux reviennent aussi (moi: true) ; désabonnement
+    const miens = [];
+    alice.onSignal((s) => miens.push(s));
+    bob.signaler('reaction.bravo');
+    await flush(); await flush();
+    assert.deepEqual(miens.map((s) => [s.joueur, s.type, s.donnees, s.moi]), [['Bob', 'reaction.bravo', null, false]]);
+    assert.equal(recus.at(-1).moi, true, 'Bob reçoit son propre signal, marqué moi');
+    arret();
+    alice.signaler('ping');
+    await attendre(50);
+    assert.equal(recus.at(-1).type, 'reaction.bravo', 'plus rien après le désabonnement');
+
+    // Validation locale, comme le serveur
+    for (const type of ['', 'Position', 'a b', 'x'.repeat(33), 42]) {
+        assert.throws(() => alice.signaler(type), (e) => NavinumAPI.erreurs.est(e, 'VALIDATION'), String(type));
+    }
+    assert.throws(() => alice.signaler('note', 'é'.repeat(300)), (e) => NavinumAPI.erreurs.est(e, 'VALIDATION'), 'octets, pas caractères');
+    assert.doesNotThrow(() => alice.signaler('note', 'a'.repeat(510)));
+
+    // Refus du serveur (débit) : journalisé, jamais levé
+    etat.refuserSignaux = true;
+    await attendre(50);
+    alice.signaler('position', { x: 8 });
+    await attendre(50);
+    assert.equal(NavinumAPI.erreurs.decrire(NavinumAPI.erreurs.creer('TROP_DE_REQUETES')).action, 'ATTENDRE');
+
+    // En quittant le groupe, ce qui attend est abandonné
+    etat.refuserSignaux = false;
+    const avant = etat.signaux.length;
+    alice.signaler('position', { x: 10 });
+    alice.signaler('position', { x: 11 });
+    await alice.quitter();
+    await bob.quitter();
+    await attendre(60);
+    assert.ok(etat.signaux.length <= avant + 1, 'rien ne part après le départ');
+    assert.ok(!etat.signaux.some((s) => s.donnees && s.donnees.x === 11));
 });

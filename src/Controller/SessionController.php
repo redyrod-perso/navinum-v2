@@ -10,6 +10,7 @@ use App\Repository\LaunchTokenRepository;
 use Psr\Clock\ClockInterface;
 use App\Security\VisiteurUser;
 use App\Partie\Parties;
+use App\Partie\Signaux;
 use App\TempsReel\TempsReel;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -41,6 +42,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * groupe dans le lobby (`reglages` : nom d'un groupe privé, options libres publiées au groupe), en exclut un joueur
  * (`exclure` : il ne peut plus revenir) et démarre la partie. Un groupe vide est supprimé ; un lobby sans activité
  * depuis LOBBY_ABANDON est rouvert pour le joueur qui arrive.
+ *
+ * Signaux éphémères (#255) : `POST /api/session/{id}/signal` publie au groupe un message court d'un joueur (`partie.signal`
+ * → `{ joueur, type, donnees }`), sans rien écrire en base ; débit borné par `Signaux`.
  */
 class SessionController extends AbstractController
 {
@@ -71,6 +75,7 @@ class SessionController extends AbstractController
         private readonly ConfigurationPartie $configurations,
         private readonly ClockInterface $clock,
         #[Autowire(service: 'limiter.code_groupe')] private readonly RateLimiterFactory $codeLimiter,
+        private readonly Signaux $signaux,
     ) {
     }
 
@@ -385,6 +390,7 @@ class SessionController extends AbstractController
     {
         $jeton = $data['launchToken'] ?? null;
         $lancement = \is_string($jeton) && '' !== $jeton;
+        $source = $this->configurations->source($jeton, $data['interactif'] ?? null) ?? $groupe['source'] ?? null;
 
         return [
             'id' => $groupe['id'],
@@ -397,7 +403,9 @@ class SessionController extends AbstractController
             'status' => 'lobby',
             'maxPlayers' => $lancement || !isset($groupe['maxPlayers']) ? $this->maxPlayers($jeton) : $groupe['maxPlayers'],
             // D'où vient la configuration (secrets compris) : lancement ou interactif, jamais le jeton lui-même
-            'source' => $this->configurations->source($jeton, $data['interactif'] ?? null) ?? $groupe['source'] ?? null,
+            'source' => $source,
+            // Signaux éphémères (#255) : intervalle minimal entre deux signaux d'un joueur (ms), connu des joueurs
+            'signaux' => ['intervalle' => $this->signaux->intervalle($this->configurations->intervalleSignaux($source))],
             'variante' => null,
             'options' => $groupe['options'] ?? null,
             'exclus' => $groupe['exclus'] ?? [],
@@ -626,6 +634,56 @@ class SessionController extends AbstractController
         }
 
         return new JsonResponse(['mercure' => $this->abonnement($sessionId, (string) $session['players'][$index]['name'])]);
+    }
+
+    /**
+     * Signal éphémère (#255) : `{ type, donnees }` publié tel quel aux joueurs du groupe (`partie.signal` →
+     * `{ joueur, type, donnees }`, joueur = son libellé), jamais gardé (ni en base, ni dans l'état de la partie). Pour
+     * les positions des joueurs d'un jeu en temps réel, des signaux prédéfinis, des réactions. Joueurs de la partie
+     * seulement ; `type` court (Signaux::MOTIF_TYPE), `donnees` ≤ Signaux::TAILLE_MAX octets en JSON. Au-delà du débit
+     * permis (`session.signaux.intervalle`) : 429 `TROP_DE_REQUETES`, le signal est ignoré. → 202.
+     */
+    #[Route('/api/session/{sessionId}/signal', name: 'api_session_signal', methods: ['POST'])]
+    public function signal(string $sessionId, Request $request): JsonResponse
+    {
+        $contenu = $request->getContent();
+        if (\strlen($contenu) > 4 * Signaux::TAILLE_MAX) {
+            return self::error(\sprintf('Signal trop volumineux (%d octets au plus).', Signaux::TAILLE_MAX), 'VALIDATION', 400);
+        }
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
+            return self::nonIdentifie();
+        }
+        $corps = json_decode($contenu, false); // objets JSON gardés tels quels (`{}` reste un objet)
+        $type = $corps instanceof \stdClass ? ($corps->type ?? null) : null;
+        if (!\is_string($type) || !preg_match(Signaux::MOTIF_TYPE, $type)) {
+            return self::error('Type de signal invalide (lettres minuscules, chiffres, « . », « _ », « - », 32 caractères au plus).', 'VALIDATION', 400);
+        }
+        $donnees = $corps->donnees ?? null;
+        $encodees = json_encode($donnees, \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
+        if (false === $encodees || \strlen($encodees) > Signaux::TAILLE_MAX) {
+            return self::error(\sprintf('Signal trop volumineux (%d octets au plus).', Signaux::TAILLE_MAX), 'VALIDATION', 400);
+        }
+        $session = $this->getSession($sessionId);
+        if (!$session) {
+            return self::error('Session non trouvée', 'SESSION_INTROUVABLE', 404);
+        }
+        $index = self::indexJoueur($session, $visiteur);
+        if (null === $index) {
+            return self::error('Seuls les joueurs du groupe peuvent envoyer des signaux.', 'NON_AUTORISE', 403);
+        }
+        $intervalle = $this->signaux->intervalle($session['signaux']['intervalle'] ?? null);
+        if (!$this->signaux->accepter(Parties::cle($sessionId).'|'.$visiteur, $intervalle)) {
+            return self::error(\sprintf('Signaux trop rapprochés : un toutes les %d ms au plus.', $intervalle), 'TROP_DE_REQUETES', 429);
+        }
+        $this->tempsReel->publier(self::sessionTopic($sessionId), 'partie.signal', [
+            'joueur' => (string) $session['players'][$index]['name'],
+            'type' => $type,
+            'donnees' => $donnees,
+        ]);
+
+        return new JsonResponse(['status' => 'ok'], 202);
     }
 
     #[Route('/api/session/{sessionId}', name: 'api_session_get', methods: ['GET'])]

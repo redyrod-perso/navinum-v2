@@ -688,6 +688,37 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
 - Après la fin, les scores continuent d'arriver (joueurs qui finissent après nous) ; notre score n'est jamais écrasé
   par un état plus ancien.
 
+### Signaux éphémères : positions, signaux prédéfinis, réactions (#255)
+
+> Depuis la version 0.41.0
+
+Messages courts entre les joueurs d'un groupe, **jamais gardés** (ni en base ni dans l'état de la partie) : position
+de chaque joueur dans un jeu en temps réel, « Viens ici », repère posé, réaction. Seuls les joueurs connectés les
+reçoivent ; un joueur qui arrive ne voit pas les anciens.
+
+```javascript
+// Envoi : appeler aussi souvent qu'on veut, la librairie tient le rythme du groupe
+partie.signaler('position', { x: Math.round(perso.x), y: Math.round(perso.y), dir: perso.direction });
+partie.signaler('viens-ici', { x: 12, y: 40 });
+
+// Réception : { joueur, type, donnees, moi, a } (a = heure du serveur, ms)
+partie.onSignal(({ joueur, type, donnees, moi }) => {
+    if (moi) return;                                     // le hub renvoie aussi nos propres signaux
+    if (type === 'position') fantomes.get(joueur)?.allerVers(donnees.x, donnees.y);   // à interpoler
+});
+```
+
+- **Rythme** : un signal par joueur tous les `x-navinum.signaux.intervalle` ms (racine du `configSchema` de
+  l'interactif, **250 ms par défaut**, jamais moins que la limite du serveur, 100 ms par défaut). Un signal qui arrive
+  trop tôt attend son tour ; un nouveau signal **du même type remplace** celui qui attend (seul le dernier part) ; les
+  types en attente partent chacun leur tour.
+- `type` : `^[a-z][a-z0-9._-]{0,31}$` ; `donnees` : JSON, **512 octets** au plus. Sinon `signaler()` lève `VALIDATION`.
+- Jamais bloquant : erreurs réseau et refus du serveur (`TROP_DE_REQUETES`, 429) journalisés ; hors d'un groupe,
+  `signaler()` rend `false`.
+- Pour des positions : envoyer quand la direction ou la vitesse change (pas à chaque image), interpoler chez les autres.
+- Sans le module : `api.sessions.signal(groupe, { type, donnees }, { visiteurToken })` (`POST /api/session/{id}/signal`
+  → 202), publié sur le canal de la partie (`partie.signal` → `{ joueur, type, donnees }`).
+
 ## Bandeau Navinum
 
 > Depuis la version 0.29.0 (#150)

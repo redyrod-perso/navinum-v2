@@ -72,7 +72,7 @@ toujours un objet. Une indisponibilité du hub ne fait jamais échouer une requ�
 | Topic | Canal | `type` → `donnees` | Abonnés |
 |---|---|---|---|
 | `/navinum/parcours-interactif/{id}/config` | privé | `config` → `{ config }` à chaque enregistrement (parcours, ou configuration de l'interactif) | l'interactif lancé (`ctx.onConfigChange`), jeton du contexte de lancement |
-| `/navinum/parties/{sha256 du nom du groupe}` | privé | `partie.etat` → `{ session }` à chaque changement (lobby, démarrage, scores, départ) ; `session.debut` = début absolu (ms) | joueurs du groupe, jeton remis par `create`/`join` |
+| `/navinum/parties/{sha256 du nom du groupe}` | privé | `partie.etat` → `{ session }` à chaque changement (lobby, démarrage, scores, départ) ; `session.debut` = début absolu (ms) ; `partie.signal` → `{ joueur, type, donnees }` (signal éphémère d'un joueur, #255) | joueurs du groupe, jeton remis par `create`/`join` |
 | `/navinum/parcours/{id}/events` | privé | `interactif.evenement` → `{ interactif, placement, type, score, session, at }` (sans identité visiteur) | page du parcours dans l'admin (jeton remis à la page, suivi par la librairie) |
 | `rfid-groupes` | public | `groupe.cree` → `{ groupe: { id, nom } }` | liste des groupes du quiz |
 
@@ -99,6 +99,13 @@ sur `fetch`), jamais dans l'URL ni dans un cookie (plusieurs parties possibles p
   `{ joueur }` (403 `NON_LEADER`, 409 `PARTIE_DEMARREE`) ; un joueur exclu : 403 `EXCLU`. L'état publié porte `code`,
   `nom`, `prive`, `options`, `exclusions` (noms), jamais les visiteurs exclus. Lien d'invitation : page de l'interactif
   + `?nvgroupe=<code>` (sans `nv`).
+- Signaux éphémères (#255) : `POST /api/session/{id}/signal` `{ type, donnees }` → 202, publié aux joueurs
+  (`partie.signal` → `{ joueur, type, donnees }`, `joueur` = libellé, jamais l'identifiant du visiteur), **rien n'est
+  gardé** (ni en base, ni dans l'état). Joueurs seulement (403 `NON_AUTORISE`) ; `type` `^[a-z][a-z0-9._-]{0,31}$`,
+  `donnees` JSON ≤ 512 octets (400 `VALIDATION`). Débit par joueur : un signal par `session.signaux.intervalle` ms
+  (racine du `configSchema` : `"x-navinum": { "signaux": { "intervalle": 250 } }`, 250 par défaut, borné par
+  `PARTIE_SIGNAL_INTERVALLE_MIN` du serveur, 100 par défaut, et 60 000), rafale de 3 tolérée ; au-delà 429
+  `TROP_DE_REQUETES`, le signal est ignoré, les autres routes ne sont pas touchées.
 - Lancement : `mercure.jeton` valable jusqu'à l'expiration du lancement.
 
 **Reprise après coupure.** Le hub garde un historique borné (transport bolt, 5 000 événements) ; à la reconnexion, la

@@ -65,6 +65,23 @@ import { Groupes } from './Groupes.js';
  * @property {EpreuvePartie|null} epreuve - Épreuve vérifiée par le serveur (null : partie « premier à l'objectif »)
  */
 
+/**
+ * Signal éphémère reçu d'un joueur du groupe (#255).
+ * @typedef {Object} SignalPartie
+ * @property {string} joueur - Nom du joueur qui l'a envoyé
+ * @property {string} type - Type choisi par le jeu (ex. `position`, `viens-ici`, `reaction.bravo`)
+ * @property {*} donnees - Données du jeu (512 octets au plus en JSON), ou null
+ * @property {boolean} moi - C'est le joueur de cette page (le hub renvoie aussi nos propres signaux)
+ * @property {number|null} a - Heure du serveur à la publication (ms) : `api.horloge.ecoule(signal.a)`
+ */
+
+/** Type d'un signal : comme le serveur. */
+const MOTIF_TYPE_SIGNAL = /^[a-z][a-z0-9._-]{0,31}$/;
+/** Taille maximale des données d'un signal (JSON, octets). */
+export const TAILLE_MAX_SIGNAL = 512;
+/** Intervalle entre deux signaux si le serveur n'en donne pas (ms). */
+export const INTERVALLE_SIGNAUX_DEFAUT = 250;
+
 /** Paramètre d'adresse du lien d'invitation (#105) : `?nvgroupe=<code>`. */
 export const PARAM_INVITATION = 'nvgroupe';
 
@@ -98,6 +115,10 @@ const ETAT_INITIAL = Object.freeze({
  *   `objectif` gagne, la partie se termine pour tout le groupe ;
  * - `terminer()` quand le joueur a fini sa part (le reste du groupe peut continuer).
  *
+ * Signaux éphémères (#255) : {@link Partie#signaler} envoie un message court au groupe (position du joueur, signal
+ * prédéfini, réaction), jamais gardé ; {@link Partie#onSignal} reçoit ceux des joueurs. Les envois trop rapprochés
+ * sont regroupés (seul le dernier de chaque type part), au rythme permis par le serveur (`x-navinum.signaux`).
+ *
  * Joueur (#58) : le joueur est le **visiteur connecté** (`api.auth`), dont le jeton est joint à chaque appel ; le nom
  * n'est qu'un libellé, unique dans le groupe (`NOM_DEJA_PRIS` sinon). Sans visiteur connecté : `NON_IDENTIFIE`.
  * L'état d'une partie n'est lu que par ses joueurs.
@@ -130,6 +151,12 @@ export class Partie {
         this.ecouteurs = [];
         this.courant = { ...ETAT_INITIAL };
         this.arrets = [];
+        this.ecouteursSignaux = [];
+        /** Dernières données en attente, par type de signal (ordre d'arrivée des types). @private */
+        this.signauxEnAttente = new Map();
+        this.minuteurSignaux = null;
+        this.dernierSignal = -Infinity;
+        this.intervalleSignaux = INTERVALLE_SIGNAUX_DEFAUT;
     }
 
     /** État courant (copie). @returns {EtatPartie} */
@@ -318,6 +345,9 @@ export class Partie {
         const g = data.sessionId || data.session.id || groupe;
         // Partie = interactif + groupe (#146) : l'interactif retenu par le serveur est repassé aux appels suivants
         this.interactifPartie = data.session.interactif || null;
+        // Signaux (#255) : rythme permis par le serveur pour ce groupe
+        const intervalle = data.session.signaux && data.session.signaux.intervalle;
+        this.intervalleSignaux = Number.isInteger(intervalle) && intervalle > 0 ? intervalle : INTERVALLE_SIGNAUX_DEFAUT;
         this.changer({ ...ETAT_INITIAL, etape: 'lobby', groupe: g, moi: nom, ...this.depuisSession(data.session, nom) });
         this.arrets.push(this.suivre(g, nom, data.mercure));
         this.arrets.push(this.api.sessions.quitterEnPartant(g, { playerName: nom }, { visiteurToken: () => this.jeton(), interactif: this.interactifPartie }));
@@ -414,6 +444,87 @@ export class Partie {
     }
 
     /**
+     * Envoie un signal éphémère au groupe (#255) : position du joueur dans un jeu en temps réel, signal prédéfini
+     * (« Viens ici »), repère posé, réaction. Rien n'est gardé : les joueurs connectés le reçoivent
+     * ({@link Partie#onSignal}), les autres jamais.
+     *
+     * Jamais bloquant : un signal part tout de suite si l'intervalle du groupe est écoulé (`x-navinum.signaux.intervalle`
+     * de l'interactif, 250 ms par défaut, borné par le serveur) ; sinon il attend son tour, et un nouveau signal du même
+     * type **remplace** celui qui attend (seul le dernier part : appeler `signaler('position', …)` à chaque image ne
+     * coûte rien). Les types en attente partent chacun leur tour. Erreurs (réseau, `TROP_DE_REQUETES`) : journalisées,
+     * jamais levées.
+     *
+     * @param {string} type - Libre côté jeu, court : `^[a-z][a-z0-9._-]{0,31}$` (ex. `position`, `viens-ici`)
+     * @param {*} [donnees=null] - Données JSON, 512 octets au plus (ex. `{ x, y, dir }`)
+     * @returns {boolean} false hors d'un groupe (rien n'est envoyé)
+     * @throws {NavinumAPIError} `VALIDATION` : type invalide ou données trop volumineuses
+     * @example
+     * // À chaque changement de direction du personnage : au plus 4 par seconde partent
+     * partie.signaler('position', { x: Math.round(perso.x), y: Math.round(perso.y), dir: perso.direction });
+     * partie.signaler('viens-ici', { x: 12, y: 40 });
+     */
+    signaler(type, donnees = null) {
+        if (typeof type !== 'string' || !MOTIF_TYPE_SIGNAL.test(type)) {
+            throw erreurs.creer('VALIDATION', 'Type de signal invalide (lettres minuscules, chiffres, « . », « _ », « - », 32 caractères au plus).');
+        }
+        const valeur = donnees === undefined ? null : donnees;
+        const json = JSON.stringify(valeur);
+        if (json === undefined || new TextEncoder().encode(json).length > TAILLE_MAX_SIGNAL) {
+            throw erreurs.creer('VALIDATION', `Signal trop volumineux (${TAILLE_MAX_SIGNAL} octets au plus).`);
+        }
+        if (this.courant.etape === 'hors' || !this.courant.groupe) return false;
+        this.signauxEnAttente.set(type, valeur);
+        this.envoyerSignaux();
+        return true;
+    }
+
+    /**
+     * Reçoit les signaux éphémères des joueurs du groupe (#255), dans l'ordre de publication. Le hub renvoie aussi nos
+     * propres signaux (`moi: true`) : les ignorer au besoin.
+     * @param {function(SignalPartie): void} callback
+     * @returns {function(): void} Fonction de désabonnement
+     * @example
+     * partie.onSignal(({ joueur, type, donnees, moi }) => {
+     *     if (moi) return;
+     *     if (type === 'position') autres.get(joueur)?.allerVers(donnees.x, donnees.y);   // interpolé
+     * });
+     */
+    onSignal(callback) {
+        this.ecouteursSignaux.push(callback);
+        return () => { this.ecouteursSignaux = this.ecouteursSignaux.filter(c => c !== callback); };
+    }
+
+    /**
+     * Envoie le plus ancien type en attente si l'intervalle est écoulé, sinon programme l'envoi.
+     * @private
+     */
+    envoyerSignaux() {
+        if (this.minuteurSignaux || this.signauxEnAttente.size === 0) return;
+        const attente = this.dernierSignal + this.intervalleSignaux - Date.now();
+        if (attente > 0) {
+            this.minuteurSignaux = setTimeout(() => { this.minuteurSignaux = null; this.envoyerSignaux(); }, attente);
+            return;
+        }
+        const [type, donnees] = this.signauxEnAttente.entries().next().value;
+        this.signauxEnAttente.delete(type);
+        this.dernierSignal = Date.now();
+        this.api.sessions.signal(this.courant.groupe, { type, donnees }, this.joueur())
+            .catch(error => this.api.config.log('Signal non envoyé', error));
+        this.envoyerSignaux();
+    }
+
+    /** @private */
+    recevoirSignal(ev) {
+        const d = ev.donnees || {};
+        if (typeof d.joueur !== 'string' || typeof d.type !== 'string') return;
+        const a = Date.parse(ev.date);
+        const signal = { joueur: d.joueur, type: d.type, donnees: d.donnees ?? null, moi: d.joueur === this.courant.moi, a: Number.isFinite(a) ? a : null };
+        for (const ecouteur of this.ecouteursSignaux) {
+            try { ecouteur(signal); } catch (e) { /* un écouteur ne bloque pas la partie */ }
+        }
+    }
+
+    /**
      * Quitte le groupe (abonnements arrêtés, départ envoyé au serveur). Jamais bloquant.
      * @returns {Promise<void>}
      */
@@ -435,6 +546,9 @@ export class Partie {
      */
     sortir(suite = {}) {
         this.programmerEcheance(null);
+        clearTimeout(this.minuteurSignaux);
+        this.minuteurSignaux = null;
+        this.signauxEnAttente.clear();
         this.arrets.splice(0).forEach(arret => { try { arret(); } catch (e) { /* déjà arrêté */ } });
         this.changer({ ...ETAT_INITIAL, ...suite });
     }
@@ -470,6 +584,7 @@ export class Partie {
             onOpen: relire,
             onEvenement: (ev) => {
                 if (ev.type === 'partie.etat' && ev.donnees.session && this.courant.groupe === groupe) this.recevoir(ev.donnees.session);
+                if (ev.type === 'partie.signal' && this.courant.groupe === groupe) this.recevoirSignal(ev);
             },
             onPresence: (liste) => {
                 if (this.courant.etape === 'hors') return;
