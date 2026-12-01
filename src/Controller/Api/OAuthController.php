@@ -151,7 +151,9 @@ final class OAuthController extends AbstractController
     /** Adresse de retour : ce site, ou une page du sous-domaine des interactifs (#118). */
     private static function retour(Request $request, mixed $retour, Retour $retours): ?string
     {
-        if (!\is_string($retour) || '' === $retour || \strlen($retour) > 2048) {
+        // Mêmes règles que Retour::nettoyer() : ni barre oblique inverse ni caractère de contrôle ou espace (lus
+        // autrement par parse_url() et par les navigateurs)
+        if (!\is_string($retour) || '' === $retour || \strlen($retour) > 2048 || str_contains($retour, '\\') || preg_match('/[\x00-\x1f\s]/', $retour)) {
             return null;
         }
         $retour = strtok($retour, '#');
@@ -160,7 +162,8 @@ final class OAuthController extends AbstractController
         }
         $parts = parse_url($retour);
 
-        $memeSite = \is_array($parts) && \in_array($parts['scheme'] ?? '', ['http', 'https'], true) && ($parts['host'] ?? '') === $request->getHost();
+        $memeSite = \is_array($parts) && \in_array($parts['scheme'] ?? '', ['http', 'https'], true) && !isset($parts['user']) && !isset($parts['pass'])
+            && ($parts['host'] ?? '') === $request->getHost();
 
         return $memeSite || $retours->estInteractif($retour) ? $retour : null;
     }

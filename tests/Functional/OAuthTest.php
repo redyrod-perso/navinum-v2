@@ -119,6 +119,11 @@ class OAuthTest extends WebTestCase
     {
         $this->assertSame(400, $this->json('POST', '/api/visiteur/oauth/google/demarrer', ['retour' => 'https://site-pirate.example/vol'])['status'], 'retour vers un autre site refusé');
         $this->assertSame(400, $this->json('POST', '/api/visiteur/oauth/google/demarrer', ['retour' => '//site-pirate.example/vol'])['status']);
+        // Adresses ambiguës (barre oblique inverse, identifiants, caractères de contrôle) : toujours refusées
+        foreach (['http://site-pirate.example\\@localhost/vol', 'http://pirate@localhost/vol', "http://localhost/vol\tx", 'https:\\\\site-pirate.example/vol'] as $retour) {
+            $this->assertSame(400, $this->json('POST', '/api/visiteur/oauth/google/demarrer', ['retour' => $retour])['status'], $retour);
+        }
+        $this->assertSame(200, $this->json('POST', '/api/visiteur/oauth/google/demarrer', ['retour' => 'http://localhost/jeu/'])['status'], 'même site : accepté');
 
         $this->client->request('GET', '/api/visiteur/oauth/google/retour', ['code' => 'x', 'state' => 'faux.etat']);
         $this->assertResponseStatusCodeSame(400);

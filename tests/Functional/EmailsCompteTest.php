@@ -220,4 +220,18 @@ class EmailsCompteTest extends WebTestCase
         }
         $this->assertSame(400, $this->post('/api/visiteur/mot-de-passe/oublie', ['email' => 'pas-une-adresse'])['status']);
     }
+
+    public function testLiensDesEmailsSurLAdresseDuSite(): void
+    {
+        $this->inscrire();
+        $site = rtrim($_SERVER['NAVINUM_URL'], '/');
+
+        // Requête reçue sous un autre nom d'hôte : le lien reste sur l'adresse publique du site
+        $this->client->jsonRequest('POST', '/api/visiteur/mot-de-passe/oublie', ['email' => $this->email], ['HTTP_HOST' => 'autre-hote.test']);
+        $this->assertResponseStatusCodeSame(202);
+        $corps = (string) $this->getMailerMessage()->getTextBody();
+        $this->assertStringContainsString($site.'/compte/mot-de-passe/', $corps);
+        $this->assertStringNotContainsString('autre-hote.test', $corps);
+        $this->assertStringContainsString('<img src="'.$site.'/theme/logo-96.png"', (string) $this->getMailerMessage()->getHtmlBody());
+    }
 }
