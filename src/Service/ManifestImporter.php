@@ -36,6 +36,10 @@ use Symfony\Component\Uid\Uuid;
  * Règles de gamification : jamais d'écrasement des réglages de l'admin. Un interactif sans règles reçoit celles
  * du manifeste ; un interactif qui en a déjà reçoit **seulement les clés absentes** (ex. une nouvelle règle
  * `scoreSession` apportée par une nouvelle version du manifeste). Une clé présente, même vide, est conservée.
+ * **Nouvelle version** (#185) : quand la `version` du manifeste diffère de celle de l'interactif, les règles nouvelles
+ * sont aussi ajoutées une à une dans les listes existantes : une règle XP dont l'`evenement` n'a encore aucune règle,
+ * une règle de médaille pour une `medaille` qui n'en a pas, une entrée absente de `attribuables` ou `scoreSession`.
+ * Rien n'est modifié ni retiré ; à version égale, une règle supprimée dans l'admin n'est donc jamais remise.
  *
  * Image des médailles (#147) : `image` est un chemin relatif au dossier de l'interactif (`public/interactifs/<id>/`,
  * ou le dossier du manifeste passé en paramètre), importé dans la médiathèque avec les mêmes contrôles qu'un envoi
@@ -114,9 +118,11 @@ final class ManifestImporter
 
         $regles = null !== $gamification && \is_array($gamification['regles'] ?? null) ? RulesSchema::normalize($gamification['regles']) : null;
         $existantes = $interactif?->getGamification();
-        $reglesAjoutees = null === $regles ? [] : (null === $existantes
-            ? array_keys($regles)
-            : array_values(array_diff(array_keys($regles), array_keys($existantes))));
+        $nouvelleVersion = null !== $interactif && \is_string($manifest['version'] ?? null)
+            && $manifest['version'] !== $interactif->getVersion();
+        [$reglesFusionnees, $reglesAjoutees] = null === $regles ? [null, []] : (null === $existantes
+            ? [$regles, array_keys($regles)]
+            : self::fusionnerRegles($existantes, $regles, $nouvelleVersion));
         $medaillesCreees = [];
         $medaillesExistantes = [];
         foreach (null !== $gamification ? ($gamification['medailles'] ?? []) : [] as $definition) {
@@ -175,11 +181,9 @@ final class ManifestImporter
         $this->em->persist($interactif);
 
         if (null !== $gamification) {
-            // Règles : celles du manifeste si l'interactif n'en a pas ; sinon seulement les clés absentes
-            if (null !== $regles && [] !== $reglesAjoutees) {
-                $interactif->setGamification(null === $existantes
-                    ? $regles
-                    : $existantes + array_intersect_key($regles, array_flip($reglesAjoutees)));
+            // Règles : celles du manifeste si l'interactif n'en a pas ; sinon seulement ce qui manque (voir fusionnerRegles)
+            if (null !== $reglesFusionnees && [] !== $reglesAjoutees) {
+                $interactif->setGamification($reglesFusionnees);
             }
             // Médailles déclarées : créées si absentes (rattachées à l'interactif)
             foreach ($gamification['medailles'] ?? [] as $definition) {
@@ -245,5 +249,47 @@ final class ManifestImporter
         }
 
         return $medias;
+    }
+
+    /**
+     * Ajoute aux règles existantes ce que le manifeste apporte (#63, #185), sans rien modifier ni retirer.
+     *
+     * @param array<string, mixed> $existantes
+     * @param array<string, mixed> $manifeste
+     *
+     * @return array{0: array<string, mixed>, 1: list<string>} règles fusionnées, ajouts (`cle` ou `cle:identifiant`)
+     */
+    private static function fusionnerRegles(array $existantes, array $manifeste, bool $nouvelleVersion): array
+    {
+        $ajouts = [];
+        foreach ($manifeste as $cle => $valeur) {
+            if (!\array_key_exists($cle, $existantes)) {
+                $existantes[$cle] = $valeur;
+                $ajouts[] = (string) $cle;
+                continue;
+            }
+            if (!$nouvelleVersion || !\is_array($valeur) || !\is_array($existantes[$cle]) || !array_is_list($existantes[$cle])) {
+                continue;
+            }
+            // Identité d'une entrée : l'événement d'une règle XP, la médaille d'une règle de médaille, sinon sa valeur
+            $identite = static fn (mixed $e): ?string => match (true) {
+                \is_string($e) => $e,
+                \is_array($e) && 'xp' === $cle => isset($e['evenement']) ? (string) $e['evenement'] : null,
+                \is_array($e) && 'medailles' === $cle => isset($e['medaille']) ? (string) $e['medaille'] : null,
+                default => null,
+            };
+            $connues = array_filter(array_map($identite, $existantes[$cle]), static fn ($i) => null !== $i);
+            foreach ($valeur as $entree) {
+                $id = $identite($entree);
+                if (null === $id || \in_array($id, $connues, true)) {
+                    continue;
+                }
+                $existantes[$cle][] = $entree;
+                $connues[] = $id;
+                $ajouts[] = $cle.':'.$id;
+            }
+        }
+
+        return [$existantes, array_values(array_unique($ajouts))];
     }
 }
