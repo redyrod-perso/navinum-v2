@@ -128,6 +128,12 @@ partie.onSignal(({ joueur, type, donnees, moi, a }) => {
   `VALIDATION`, levée tout de suite). Coordonnées arrondies : moins d'octets, autant de précision à l'écran.
 - Jamais bloquant ; `signaler()` rend `false` hors d'un groupe. Refus du serveur (`TROP_DE_REQUETES`) journalisé.
 - Chiffres mesurés (8 joueurs à 4 signaux par seconde) : `docs/projet/interactifs.md`, « Signaux éphémères ».
+- **Présence** (`etat.presents`, 0.41.1) : liste des joueurs connectés, lue à l'entrée et **relue à chaque
+  reconnexion**, puis tenue à jour en direct (arrivée, départ, page fermée). Un joueur qui vient d'arriver ne connaît
+  pas encore les positions des autres : renvoyer la sienne quand `presents` gagne un nom, et toutes les quelques
+  secondes à l'arrêt (battement), pour qu'un joueur reconnecté retrouve tout le monde.
+- **Exemple** : « Les Archives oubliées », phase 2 (`interactifs/archives-oubliees/src/reseau/` : interpolation,
+  envoi des positions, signaux prédéfinis, chronomètre commun ; tout est testé sans navigateur).
 
 ### Joueur obligatoire, même ouvert sans le portail (`api.auth.exigerJoueur()`, 0.39.0, #173)
 
