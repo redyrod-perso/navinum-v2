@@ -658,22 +658,14 @@ function QuizApp() {
 
         return (
             <div className="quiz-container">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                    <h1 style={{ margin: 0 }}>🎯 Lobby du Quiz</h1>
+                <div className="quiz-entete">
+                    <h1>🎯 Lobby du Quiz</h1>
                     <button className="disconnect-button" onClick={disconnect}>
                         Se déconnecter
                     </button>
                 </div>
 
-                <div style={{
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                    color: 'white',
-                    padding: '15px 20px',
-                    borderRadius: '10px',
-                    marginBottom: '20px',
-                    textAlign: 'center',
-                    boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
-                }}>
+                <div className="groupe-info">
                     <strong>🏠 Groupe :</strong> {groupName || sessionId}
                 </div>
 
@@ -717,23 +709,16 @@ function QuizApp() {
                             className="start-button"
                             onClick={startQuiz}
                             disabled={!selectedTheme}
-                            style={{ marginTop: '20px' }}
                         >
                             Démarrer le Quiz
                         </button>
                     </>
                 ) : (
-                    <div style={{
-                        textAlign: 'center',
-                        padding: '30px',
-                        background: '#f8f9fa',
-                        borderRadius: '15px',
-                        marginTop: '20px'
-                    }}>
-                        <p style={{ fontSize: '1.2em', color: '#666', marginBottom: '10px' }}>
+                    <div className="attente-leader">
+                        <p className="attente-titre">
                             ⏳ En attente du leader...
                         </p>
-                        <p style={{ color: '#999' }}>
+                        <p className="attente-detail">
                             Le leader du groupe va choisir le thème et démarrer le quiz
                         </p>
                     </div>
@@ -764,8 +749,8 @@ function QuizApp() {
 
         return (
             <div className="quiz-container">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                    <h1 style={{ margin: 0 }}>🎯 Quiz - {themeLabel(selectedTheme)}</h1>
+                <div className="quiz-entete">
+                    <h1>🎯 Quiz - {themeLabel(selectedTheme)}</h1>
                     <button className="disconnect-button" onClick={disconnect}>
                         Se déconnecter
                     </button>
@@ -791,11 +776,11 @@ function QuizApp() {
 
                 <div className="question-card">
                     <div className="question-text">
-                        Question {currentQuestionIndex + 1}/{questions.length}: {question.question}
+                        <span className="question-numero">Question {currentQuestionIndex + 1}/{questions.length} : </span>{question.question}
                     </div>
 
                     {config.tempsParQuestion > 0 && (
-                        <div className="timer" style={{ textAlign: 'right', marginBottom: '15px', fontWeight: 'bold', color: timeLeft <= 5 ? '#f44336' : '#667eea' }}>
+                        <div className={`timer${timeLeft <= 5 ? ' timer--urgent' : ''}`}>
                             {showResult && selectedAnswer === null ? '⏰ Temps écoulé !' : `⏱ ${Math.max(0, timeLeft)} s`}
                         </div>
                     )}

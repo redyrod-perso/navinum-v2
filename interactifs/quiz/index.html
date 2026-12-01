@@ -411,6 +411,82 @@
             list-style: none;
             margin-top: 10px;
         }
+        /* En-têtes et blocs du lobby (anciens styles en ligne, pour pouvoir les adapter aux petits écrans) */
+        .quiz-entete { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 20px; }
+        .quiz-entete h1 { margin: 0; }
+        .groupe-info {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .theme-selection-lobby + .start-button { margin-top: 20px; }
+        .attente-leader { text-align: center; padding: 30px; background: #f8f9fa; border-radius: 15px; margin-top: 20px; }
+        .attente-titre { font-size: 1.2em; color: #666; margin-bottom: 10px; }
+        .attente-detail { color: #999; }
+        .timer { text-align: right; margin-bottom: 15px; font-weight: bold; color: #667eea; }
+        .timer--urgent { color: #f44336; }
+        .answer-button { min-height: 56px; }
+
+        /* Smartphones (#199, règles du kit du développeur) : la page ne défile pas pendant la partie, les réponses
+           restent visibles ; on retire le secondaire plutôt que de rapetisser le texte. */
+        body { min-height: 100dvh; }
+        @media (max-width: 480px) {
+            body { padding: 10px; align-items: flex-start; }
+            .quiz-container { padding: 18px 16px; border-radius: 14px; }
+            h1 { font-size: 1.6em; margin-bottom: 16px; }
+            h2 { font-size: 1.3em; margin-bottom: 12px; }
+            .quiz-entete h1 { font-size: 1.3em; }
+            .answers-grid, .theme-selection { grid-template-columns: 1fr; gap: 10px; }
+            .question-card { padding: 16px; margin-bottom: 0; }
+            .question-text { font-size: 1.15em; }
+            .score-board { padding: 10px; margin-bottom: 14px; flex-wrap: wrap; gap: 8px; }
+            .player-score .score { font-size: 1.5em; }
+        }
+        @media (orientation: landscape) and (max-height: 500px) {
+            body {
+                padding: 6px max(8px, env(safe-area-inset-left)) 6px max(8px, env(safe-area-inset-left));
+                align-items: flex-start;
+            }
+            #root { max-width: 900px; }
+            .quiz-container { padding: 12px 18px; border-radius: 12px; }
+            h1 { font-size: 1.35em; margin-bottom: 8px; }
+            h2 { font-size: 1.1em; margin-bottom: 8px; }
+            .quiz-entete { margin-bottom: 8px; }
+            .quiz-entete h1 { font-size: 1.15em; }
+            .disconnect-button { padding: 6px 12px; }
+            .input-group { margin-bottom: 10px; }
+            .input-group input, .input-group select { padding: 8px 10px; }
+            .groupe-info { padding: 8px 12px; margin-bottom: 10px; }
+            .lobby-players { margin-bottom: 10px; }
+            .players-list { padding: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+            .player-item { margin-bottom: 0; padding: 6px 10px; }
+            .theme-selection { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 0; }
+            .theme-button { padding: 12px; }
+            .theme-selection-lobby + .start-button, .attente-leader { margin-top: 10px; }
+            .attente-leader { padding: 12px; }
+            .start-button { padding: 12px; font-size: 1.05em; }
+            /* Partie : scores sur une ligne, question puis réponses en deux colonnes, sans défilement */
+            .score-board { padding: 6px 10px; margin-bottom: 8px; gap: 10px; justify-content: flex-start; flex-wrap: wrap; }
+            .player-score { display: flex; align-items: baseline; gap: 6px; }
+            .player-score .name { margin-bottom: 0; font-size: 0.95em; }
+            .player-score .score { font-size: 1.2em; }
+            .progress-bar { height: 5px; margin-bottom: 8px; }
+            .question-card { padding: 10px 14px; margin-bottom: 0; }
+            .question-text { font-size: 1.05em; margin-bottom: 8px; }
+            .timer { margin: -4px 0 6px; }
+            .answers-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+            .answer-button { padding: 8px 12px; min-height: 48px; }
+            .winner-message { padding: 12px; margin-bottom: 10px; }
+            .gamification { margin-bottom: 8px; }
+            .config-notice { display: none; }
+            #root { margin-top: 6px; }
+            /* Notification à gauche de la colonne du bandeau Navinum (#197) */
+            .notification { top: 8px; right: calc(var(--nv-bandeau-colonne, 0px) + 12px); }
+        }
     </style>
 </head>
 <body>

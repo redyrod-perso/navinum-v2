@@ -49,6 +49,56 @@ body { margin: 0; background: var(--nv-fond); color: var(--nv-texte); font-famil
 .sd-medaille { display: flex; align-items: center; gap: var(--nv-esp-3); padding: var(--nv-esp-3); }
 .sd-medaille .nv-medaille { --nv-medaille-taille: 88px; }
 
+/* Smartphones (#199, règles du kit du développeur) : pendant la partie, la page ne défile pas. Les deux images se
+   partagent la place restante (côte à côte en paysage, l'une sous l'autre en portrait) et gardent leurs proportions
+   (container queries) ; le zoom les agrandit dans leur cadre, qui défile seul. Consigne, crédit et anecdotes : après la
+   partie. */
+.sd-outils .nv-bouton { min-width: 44px; min-height: 44px; }
+@media (max-width: 480px), (orientation: landscape) and (max-height: 500px) {
+    .sd-jeu:not(.sd-jeu--termine) {
+        height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column;
+        padding: var(--nv-esp-2) max(var(--nv-esp-2), env(safe-area-inset-left)) max(var(--nv-esp-2), env(safe-area-inset-bottom));
+    }
+    body.nv-avec-bandeau .sd-jeu:not(.sd-jeu--termine) { height: calc(100dvh - var(--nv-bandeau-hauteur, 0px)); }
+    .sd-jeu:not(.sd-jeu--termine) :is(.sd-consigne, .sd-credit, .sd-anecdotes) { display: none; }
+    .sd-barre { gap: var(--nv-esp-2); }
+    .sd-barre .sd-titre { font-size: var(--nv-taille-titre-3); }
+    .sd-annonce { min-height: 1.3em; margin: var(--nv-esp-1) 0; font-size: var(--nv-taille-petite); }
+    /* Lobby : petites vignettes, pour que « Lancer la partie » reste à l'écran */
+    .sd-scenes { grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: var(--nv-esp-2); }
+    .sd-vignette { padding: var(--nv-esp-1); }
+    .sd-vignette img { height: 64px; object-fit: cover; }
+    .sd-jeu:not(.sd-jeu--termine) .sd-images { flex: 1 1 auto; min-height: 0; overflow: hidden; gap: var(--nv-esp-2); }
+    .sd-jeu:not(.sd-jeu--termine) .sd-scene { container-type: size; height: 100%; display: grid; place-items: center; }
+    .sd-jeu:not(.sd-jeu--termine) .sd-cadre {
+        width: calc(min(100cqw, 100cqh * var(--sd-ratio, 1.5)) * var(--sd-zoom, 1));
+        place-self: start center;
+    }
+}
+@media (max-width: 480px), (orientation: landscape) and (max-height: 500px) {
+    /* Fin de partie : le résultat d'abord, juste sous la barre (les images et les anecdotes suivent) */
+    .sd-jeu--termine { display: flex; flex-direction: column; }
+    .sd-jeu--termine .sd-barre { order: -2; }
+    .sd-jeu--termine .sd-fin { order: -1; margin-top: var(--nv-esp-2); }
+}
+@media (max-width: 480px) {
+    .sd-jeu:not(.sd-jeu--termine) .sd-images { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+    .sd-images { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body.nv-avec-bandeau .sd-jeu:not(.sd-jeu--termine) { height: 100dvh; }
+    .sd-barre { flex-wrap: nowrap; }
+    .sd-barre .sd-titre { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .sd-ecran { padding: var(--nv-esp-2) var(--nv-esp-3); max-width: none; }
+    .sd-ecran > .sd-titre { font-size: var(--nv-taille-titre-3); margin-bottom: var(--nv-esp-2); }
+    /* Lobby en deux colonnes : groupe et joueurs à gauche, scènes et « Lancer la partie » à droite */
+    .sd-lobby { width: 100%; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--nv-esp-4); align-items: start; padding: var(--nv-esp-3); }
+    .sd-lobby .nv-pile { gap: var(--nv-esp-2); }
+    .sd-lobby p { margin: 0; }
+    .sd-niveau-aide { display: none; }
+    .sd-lobby h2, .sd-lobby h3 { font-size: var(--nv-taille-titre-3); margin: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .sd-rate path { animation: none; }
     .nv-apparition, .nv-pop { animation: none !important; }
