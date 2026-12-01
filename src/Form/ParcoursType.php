@@ -48,15 +48,19 @@ class ParcoursType extends AbstractType
             ])
             ->add('expositions', EntityType::class, [
                 'class' => Exposition::class,
-                // Un organisateur ne voit que ses expositions
+                // Un organisateur ne voit que ses expositions ; sans organisateur, aucune. Seul l'admin voit tout.
                 'query_builder' => static function (EntityRepository $repo) use ($options) {
                     $qb = $repo->createQueryBuilder('x')->orderBy('x.libelle', 'ASC');
-                    if ($org = $options['organisateur']) {
-                        $qb->andWhere('x.organisateurEditeur = :org OR x.organisateurDiffuseur = :org')
-                            ->setParameter('org', $org->getId(), 'uuid');
+                    if (!$options['restreint']) {
+                        return $qb;
+                    }
+                    $org = $options['organisateur'];
+                    if (null === $org) {
+                        return $qb->andWhere('1 = 0');
                     }
 
-                    return $qb;
+                    return $qb->andWhere('x.organisateurEditeur = :org OR x.organisateurDiffuseur = :org')
+                        ->setParameter('org', $org->getId(), 'uuid');
                 },
                 'choice_label' => 'libelle',
                 'multiple' => true,
@@ -83,8 +87,11 @@ class ParcoursType extends AbstractType
         $resolver->setDefaults([
             'data_class' => Parcours::class,
             'organisateur' => null,
+            // Restreint par défaut : seul un admin passe `restreint: false` pour voir toutes les expositions
+            'restreint' => true,
         ]);
         $resolver->setAllowedTypes('organisateur', ['null', Organisateur::class]);
+        $resolver->setAllowedTypes('restreint', 'bool');
     }
 
     public function getBlockPrefix(): string

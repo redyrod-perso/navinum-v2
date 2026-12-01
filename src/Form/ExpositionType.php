@@ -5,7 +5,6 @@ namespace App\Form;
 use App\Entity\Contexte;
 use App\Entity\Exposition;
 use App\Entity\Organisateur;
-use App\Entity\Parcours;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -82,14 +81,6 @@ class ExpositionType extends AbstractType
             ->add('end_at', DateType::class, [
                 'label' => 'Fini le',
                 'widget' => 'single_text',
-                'required' => false,
-            ])
-            ->add('parcours', EntityType::class, [
-                'class' => Parcours::class,
-                'choice_label' => 'libelle',
-                'label' => 'Parcours',
-                'multiple' => true,
-                'expanded' => true,
                 'required' => false,
             ])
             ->add('is_tosync', CheckboxType::class, [
