@@ -144,10 +144,11 @@ final class JeuxDeDonnees
 
     /**
      * Retire tout ce que le jeu a créé (images comprises), en ordre inverse de chargement.
+     * En simulation, tout est fait dans une transaction annulée : rien n'est supprimé, ni en base ni sur le disque.
      *
-     * @return list<string> éléments retirés
+     * @return list<string> éléments retirés (ou qui le seraient, en simulation)
      */
-    public function retirer(string $nom): array
+    public function retirer(string $nom, bool $simuler = false): array
     {
         $repo = $this->em->getRepository(JeuDonneesElement::class);
         $suivis = $repo->findBy(['jeu' => $nom]);
@@ -173,13 +174,16 @@ final class JeuxDeDonnees
                 }
                 $this->em->flush();
             }
-            $this->em->commit();
+            $simuler ? $this->em->rollback() : $this->em->commit();
         } catch (\Throwable $e) {
             $this->em->rollback();
+            $this->em->clear();
             throw new JeuInvalide('Retrait impossible : '.$e->getMessage(), 0, $e);
         }
-        foreach ($medias as $media) {
-            $this->mediatheque->supprimer($media);
+        if (!$simuler) {
+            foreach ($medias as $media) {
+                $this->mediatheque->supprimer($media);
+            }
         }
         $this->em->clear();
 
