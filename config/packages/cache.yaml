@@ -15,5 +15,7 @@ framework:
         #app: cache.adapter.apcu
 
         # Namespaced pools use the above "app" backend by default
-        #pools:
-            #my.dedicated.cache: null
+        pools:
+            # Débit des signaux éphémères des parties (#255, App\Partie\Signaux) : rien d'autre n'y est gardé
+            cache.signaux:
+                adapter: cache.app

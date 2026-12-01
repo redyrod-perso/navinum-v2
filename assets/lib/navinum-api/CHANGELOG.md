@@ -7,6 +7,19 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.41.0] - 2026-12-01
+
+### Added
+- Signaux éphémères entre les joueurs d'un groupe (#255), module `api.multijoueur` :
+  - `partie.signaler(type, donnees)` : message court au groupe (position, signal prédéfini, réaction), jamais gardé ;
+    les envois trop rapprochés sont regroupés (seul le dernier de chaque type part), au rythme du groupe
+    (`session.signaux.intervalle`, réglé par `x-navinum.signaux.intervalle` de l'interactif, 250 ms par défaut) ;
+  - `partie.onSignal(callback)` : `{ joueur, type, donnees, moi, a }` reçus sur le canal de la partie (`partie.signal`).
+- Ressource `api.sessions` : `signal()` (`POST /api/session/{id}/signal`).
+- Code d'erreur `TROP_DE_REQUETES` (429, action `ATTENDRE`).
+
+---
+
 ## [0.40.0] - 2026-12-01
 
 ### Added

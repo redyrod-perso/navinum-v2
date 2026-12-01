@@ -69,7 +69,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
 | `api.bandeau` | Bandeau Navinum : joueur et son menu (« Ce n'est pas moi »), **actions du jeu** (son, pause…), score, XP, médailles, retour au portail, plein écran, gains animés ; colonne à droite sur téléphone en paysage | `afficher({ avantPortail })` ; `actions([…])`, `majAction(id, …)` ; jeu solo : `score(n)` |
 | `api.pleinEcran` | Plein écran de la page (masqué si impossible, iPhone) | `possible()`, `basculer()`, `onChange()` |
-| `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `exclure`, `demarrer`, `verifier`, `terminer` ; `codeInvitation()` |
+| `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur, **signaux éphémères** (positions, signaux prédéfinis, réactions) | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `exclure`, `demarrer`, `verifier`, `terminer`, `signaler`, `onSignal` ; `codeInvitation()` |
 | `api.horloge` | Heure du serveur, chrono commun | `synchroniser()`, temps restant avant une échéance |
 | `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, `medailles()` |
 | **`api.memoire`** | **Retenir quelque chose d'une partie à l'autre** (niveau atteint, record personnel, options) | voir ci-dessous |
@@ -102,6 +102,32 @@ privé), `code`, `prive`, `places` (places restantes), `options` (réglées par 
 l'hôte vous a retiré, étape `hors`). Erreurs : `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `TROP_DE_TENTATIVES`,
 `NON_LEADER`, `PARTIE_DEMARREE`. `rejoindre(nomDuGroupe, pseudo)` reste le chemin des groupes **publics** nommés
 (borne, classe au musée). Le QR code du lien est à la charge du jeu (aucun générateur dans la librairie).
+
+### Positions des joueurs, signaux, réactions (`partie.signaler`, 0.41.0, #255)
+
+Pour un jeu en temps réel (personnages qui se déplacent, curseurs des autres joueurs), un « Viens ici », un repère posé
+ou une réaction : des messages **courts et éphémères** au groupe. Rien n'est gardé : un joueur qui arrive ou se
+reconnecte ne reçoit pas les anciens (ce qui doit durer passe par l'état de la partie ou l'épreuve).
+
+```js
+// Envoyer quand la direction ou la vitesse change (pas à chaque image) ; la librairie tient le rythme
+partie.signaler('position', { x: Math.round(perso.x), y: Math.round(perso.y), dir: perso.direction });
+partie.signaler('viens-ici', { x: 12, y: 40 });
+
+partie.onSignal(({ joueur, type, donnees, moi, a }) => {
+    if (moi) return;                                   // nos propres signaux reviennent aussi
+    if (type === 'position') fantomes.get(joueur)?.allerVers(donnees.x, donnees.y);   // interpoler (≈ 250 ms)
+});
+```
+
+- **Rythme** : un signal par joueur toutes les 250 ms (4 par seconde) par défaut ; pour un autre rythme, à la racine du
+  `configSchema` du manifeste : `"x-navinum": { "signaux": { "intervalle": 500 } }` (ms ; le serveur impose un minimum,
+  100 ms par défaut). Un signal trop tôt attend son tour ; un nouveau signal **du même type remplace** celui qui
+  attend : appeler `signaler('position', …)` souvent ne coûte rien.
+- `type` : minuscules, chiffres, `.`, `_`, `-` (32 caractères) ; `donnees` : 512 octets de JSON au plus (sinon
+  `VALIDATION`, levée tout de suite). Coordonnées arrondies : moins d'octets, autant de précision à l'écran.
+- Jamais bloquant ; `signaler()` rend `false` hors d'un groupe. Refus du serveur (`TROP_DE_REQUETES`) journalisé.
+- Chiffres mesurés (8 joueurs à 4 signaux par seconde) : `docs/projet/interactifs.md`, « Signaux éphémères ».
 
 ### Joueur obligatoire, même ouvert sans le portail (`api.auth.exigerJoueur()`, 0.39.0, #173)
 
@@ -220,6 +246,9 @@ await api.memoire.effacer();              // « Recommencer de zéro »
   (chacun joue chaque élément), `essais` (par élément visé), `nombre` (pointeur ou entier), `mode` et `duree`
   (pointeurs, défauts `/mode` et `/duree`). Le moteur est **le même pour tous les jeux** : aucun nom de jeu dans le
   socle (règle de `CLAUDE.md`).
+- **Rythme des signaux** (`partie.signaler`, #255) : à la racine du `configSchema`,
+  `"x-navinum": { "signaux": { "intervalle": 250 } }` (ms entre deux signaux d'un joueur ; 250 par défaut, le serveur
+  impose un minimum).
 - `gamification.regles` : `xp`, `medailles` (conditions sur le payload), `scoreSession` (événements dont le serveur
   reprend score, total, erreurs, victoire… de la partie : un navigateur ne peut pas tricher).
 - `gamification.medailles` : **la seule déclaration des médailles du jeu** (libellé, description, condition, unique,

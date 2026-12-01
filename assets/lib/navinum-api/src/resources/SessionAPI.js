@@ -249,6 +249,21 @@ export class SessionAPI extends BaseResource {
     async abonnement(sessionId, data = {}, options = {}) {
         return this.client.post(`${this.path(sessionId)}/abonnement`, data, SessionAPI.bearer(options));
     }
+
+    /**
+     * Signal éphémère au groupe (#255) : publié aux joueurs (`partie.signal` → `{ joueur, type, donnees }`), jamais
+     * gardé. Préférer `partie.signaler()` (module multijoueur), qui respecte l'intervalle du groupe.
+     *
+     * @param {string} sessionId - Identifiant de la session (nom du groupe)
+     * @param {{type: string, donnees: *}} data - `type` : `^[a-z][a-z0-9._-]{0,31}$` ; `donnees` : 512 octets au plus en JSON
+     * @param {OptionsSession} [options] - Jeton visiteur du joueur
+     * @returns {Promise<{status: string}>} 202
+     * @throws {NavinumAPIError} `VALIDATION` (400), `NON_AUTORISE` (403), `SESSION_INTROUVABLE` (404),
+     *         `TROP_DE_REQUETES` (429, signal ignoré)
+     */
+    async signal(sessionId, data, options = {}) {
+        return this.client.post(`${this.path(sessionId)}/signal`, data, SessionAPI.bearer(options));
+    }
 }
 
 export default SessionAPI;

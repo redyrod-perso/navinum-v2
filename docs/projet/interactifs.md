@@ -76,6 +76,8 @@ visiteurs ; `SessionScoreVerifier` reprend le score du visiteur crédité par l'
   caractères publiées dans `session.options`)
 - `POST /api/session/{id}/exclure` - Hôte, lobby : `{ joueur }` ; le visiteur exclu ne revient plus (403 `EXCLU`), son
   nom est publié dans `session.exclusions`
+- `POST /api/session/{id}/signal` - Signal éphémère d'un joueur (#255) : `{ type, donnees }` → 202, publié
+  `partie.signal` ; rien en base (voir « Signaux éphémères » ci-dessous)
 - `POST /api/session/{id}/reset`, `POST /api/sessions/clear` - maintenance, **réservées à `ROLE_ADMIN`**
 
 **Création de groupe (#105).** Chaque groupe a un **code** de 6 caractères (sans I, O, 0, 1 ; `App\Partie\Invitation`,
@@ -161,6 +163,67 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
 - Une indisponibilité du hub ne fait jamais échouer une requête (testé).
 - Pour un nouveau jeu multijoueur (ex. 7 différences, #100) : publier ses événements par `TempsReel::publier()` sur le
   topic de la partie, échéances en absolu, et les écouter avec `api.tempsReel.suivre()`.
+
+### Signaux éphémères (#255)
+
+Messages courts entre les joueurs d'une partie (positions dans un jeu en temps réel, signaux prédéfinis, réactions),
+publiés au groupe et **jamais gardés**. Route `POST /api/session/{id}/signal` `{ type, donnees }` → 202, publication
+`partie.signal` → `{ joueur, type, donnees }` sur le topic de la partie ; librairie : `partie.signaler(type, donnees)`
+et `partie.onSignal()` (0.41.0). Contrat : `specs/005-interactifs-config/contracts/launch-api.md` § 3.
+
+- **Rien en base** : la route lit la partie (joueurs) et le jeton visiteur, n'écrit rien (testé : seulement des
+  `SELECT`). L'état de la partie n'est pas modifié.
+- **Débit** (`App\Partie\Signaux`) : un signal par joueur et par `session.signaux.intervalle` ms, fixé à la création du
+  lobby d'après `x-navinum.signaux.intervalle` (racine du `configSchema`, défaut 250 ms), jamais en dessous de
+  `PARTIE_SIGNAL_INTERVALLE_MIN` (`.env`, 100 ms) ni au-dessus de 60 s. Comptage GCRA (seau de 3 jetons rempli d'un
+  jeton par intervalle, à la milliseconde) dans le pool `cache.signaux` : rien en mémoire du service (mode worker).
+  Le limiteur de Symfony n'est pas utilisé : il ne connaît que des intervalles en secondes entières. Au-delà : 429
+  `TROP_DE_REQUETES`, signal ignoré, autres routes non touchées.
+- `type` `^[a-z][a-z0-9._-]{0,31}$`, `donnees` ≤ 512 octets en JSON (corps > 2 048 octets refusé avant décodage).
+- La librairie regroupe : un signal trop tôt attend son tour, un nouveau du même type le remplace (seul le dernier
+  part), les types en attente partent chacun leur tour.
+- **Historique du hub** : les signaux passent dans l'historique bolt (5 000 événements, partagé par tous les topics).
+  Avec des parties en temps réel, il ne couvre plus que quelques dizaines de secondes : à une reconnexion plus longue,
+  `Last-Event-ID` ne rejoue plus tout, mais la librairie relit l'état complet à chaque (re)connexion (rien de perdu
+  pour `partie.etat`) ; les signaux rejoués après une coupure sont anciens : un jeu interpole vers la dernière
+  position reçue.
+
+#### Mesure de charge (01/12/2026, serveur local)
+
+Conteneur jetable de l'image de l'application (FrankenPHP **mode worker**, `APP_ENV=prod`, hub Mercure intégré,
+PostgreSQL du poste), script Node hors dépôt sur la même machine : N parties de **8 joueurs**, chacun abonné au canal
+privé de sa partie (SSE) et envoyant **4 signaux/s** (`position`, ~70 octets) ; latence = réception chez chaque
+abonné − envoi (même horloge). Mesures de 45 s (90 s pour 1 partie) ; CPU en % d'un cœur (`docker stats`). Seule
+modification pour la mesure : limite de création d'invités relevée dans le conteneur (300/h par adresse).
+
+| Processeurs | Parties | Signaux/s | Réponse p50 / p99 | Latence d'arrivée p50 / p99 | Pertes | CPU app + hub | CPU base | Mémoire app |
+|---|---|---|---|---|---|---|---|---|
+| 16 fils | 1 (90 s) | 32 | 8 / 21 ms | 7 / 19 ms | 0 | 23 % | 5 % | 165 Mo |
+| 16 fils | 5 | 160 | 5 / 24 ms | 5 / 24 ms | 0 | 92 % | ~17 % | 230 Mo |
+| 16 fils | 10 | 320 | 4 / 23 ms | 4 / 24 ms | 0 | 154 % | 30 % | 320 Mo |
+| 16 fils | 20 | 640 | 5 / 18 ms | 5 / 23 ms | 0 | 281 % | 55 % | 490 Mo |
+| 16 fils | 40 | 1 220 | 29 / 143 ms | **1,2 / 3,4 s** | 0 | 656 % | 139 % | 835 Mo |
+| 16 fils | 80 | 1 470 (sur 2 560) | 391 / 913 ms | **32 / 39 s** | 56 % | 729 % | 159 % | 890 Mo |
+| 2 CPU (`--cpus=2`) | 1 | 32 | 7 / 21 ms | 7 / 20 ms | 0 | 22 % | 5 % | 100 Mo |
+| 2 CPU | 5 | 160 | 5 / 28 ms | 5 / 28 ms | 0 | 90 % | 18 % | 155 Mo |
+| 2 CPU | 10 | 240 (sur 320) | **4,7 / 13 s** | **4,7 / 13 s** | 0 | 199 % (saturé) | 41 % | 490 Mo |
+| 2 CPU | 20 | 360 (sur 640) | 13 / 21 s | 13 / 21 s | 0 | 198 % (saturé) | 41 % | 970 Mo |
+
+Lecture :
+- **4 signaux/s par joueur sont tenables** : une partie de 8 joueurs coûte ~0,2 cœur (≈ 5,5 ms de CPU par signal,
+  requête PHP + publication + diffusion aux 8 abonnés), latence d'arrivée p99 ≈ 20 ms, aucune perte. Aucun 429 au rythme de
+  250 ms (un seul, en saturation).
+- Le coût croît **linéairement** avec le nombre de parties ; quand les processeurs sont pleins, rien n'échoue, mais
+  les requêtes attendent : la latence passe de quelques ms à plusieurs secondes (injouable). La base n'est jamais le
+  goulot (lectures seulement).
+- **Sur 2 CPU** (taille d'un petit VPS ; un cœur de serveur peut être plus lent que celui de la mesure) : 5 parties
+  simultanées (40 joueurs) à ~45 % du total, **ça coince entre 8 et 10 parties**. Avec 1 vCPU : 2 à 3 parties
+  confortables. Sur la machine de mesure (16 fils, partagés avec le script de charge) : 20 parties à l'aise, 40
+  saturent le hub (latence > 1 s).
+- Pistes si besoin de plus : n'envoyer qu'aux **changements** de direction (en ligne droite rien ne part : le débit
+  réel d'un joueur est plutôt 1 à 2/s, deux à quatre fois plus de parties) ; intervalle plus long par la
+  configuration (`x-navinum.signaux.intervalle`) ; publication par la fonction Mercure native de FrankenPHP au lieu
+  d'une requête HTTP interne au hub (à mesurer, non fait) ; plus de vCPU.
 
 ### Champs secrets et vérification par le serveur (#98, simplifié)
 

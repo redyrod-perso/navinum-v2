@@ -60,6 +60,22 @@ final class ConfigurationPartie
     }
 
     /**
+     * Intervalle des signaux (#255) déclaré par l'interactif de cette source (`x-navinum.signaux.intervalle` à la
+     * racine de son `configSchema`), ou null.
+     */
+    public function intervalleSignaux(?array $source): ?int
+    {
+        $interactif = null;
+        if (\is_string($source['lancement'] ?? null) && Uuid::isValid($source['lancement'])) {
+            $interactif = $this->em->find(LaunchToken::class, Uuid::fromString($source['lancement']))?->getInteractif();
+        } elseif (\is_string($source['interactif'] ?? null) && Uuid::isValid($source['interactif'])) {
+            $interactif = $this->em->find(Interactif::class, Uuid::fromString($source['interactif']));
+        }
+
+        return Signaux::intervalleDeclare($interactif?->getConfigSchema());
+    }
+
+    /**
      * @return array{interactif: Interactif, schema: array, config: array}|null
      */
     public function resoudre(array $session): ?array

@@ -25,13 +25,13 @@ final class SocleGeneriqueTest extends TestCase
      * deux configurations) et « theme » (thème visuel, api.theme).
      */
     private const NOMS_DE_JEUX = '/\b(quiz\w*|questions?|trouvailles?|diff[ée]rences|différence|themes|d[ée]voilement'
-        .'|sept[- _]?diff\w*|[ée]nigmes?|restaurateur|faussaire|pile sur la carte|loupe du conservateur)\b/iu';
+        .'|sept[- _]?diff\w*|[ée]nigmes?|restaurateur|faussaire|pile sur la carte|loupe du conservateur|archives oubli[ée]es)\b/iu';
 
     /**
      * Noms sans ambiguïté, cherchés aussi À L'INTÉRIEUR des identifiants (`getQuizId`, `jeu_devoilement`), que les
      * limites de mot de NOMS_DE_JEUX laissent passer.
      */
-    private const NOMS_DANS_LES_IDENTIFIANTS = '/(quiz|d[ée]voilement|septdiff|sept_diff|faussaire|restaurateur)/iu';
+    private const NOMS_DANS_LES_IDENTIFIANTS = '/(quiz|d[ée]voilement|septdiff|sept_diff|faussaire|restaurateur|archivesoubli)/iu';
 
     /** Expressions courantes du français qui contiennent un de ces mots sans désigner un jeu. */
     private const EXPRESSIONS_PERMISES = ['question de confirmation', 'aucune différence'];
