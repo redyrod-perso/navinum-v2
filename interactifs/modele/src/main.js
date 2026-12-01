@@ -1,11 +1,17 @@
 /*
  * Modèle d'interactif Navinum (#101) : le jeu « Énigmes », en JavaScript sans framework.
  *
+ * Organisation à garder dans un nouveau jeu :
+ * - src/logique/ : les règles du jeu, en fonctions pures (sans DOM ni librairie), testées par `npm test` (tests/) ;
+ * - src/affichage/ : les outils d'affichage (DOM, annonces aux lecteurs d'écran) ;
+ * - src/main.js (ce fichier) : les écrans et le lien avec Navinum.
+ *
  * Il montre tout ce dont un jeu a besoin, toujours par la librairie @navinum/api (SEUL accès à Navinum : aucun fetch,
  * EventSource ou localStorage direct, vérifié par la CI) :
  * - la configuration (réglée dans l'admin, sans les champs secrets) : api.configuration.charger() ;
  * - le joueur : connecté par le portail (api.auth.exigerJoueur), ou pseudo saisi sur place en mode borne ;
- * - le bandeau Navinum (pseudo, score, XP, médailles, notifications) : api.bandeau.afficher() ;
+ * - le bandeau Navinum (pseudo, score, XP, médailles) et ses actions du jeu : api.bandeau.afficher(), actions() ;
+ * - la mémoire du joueur d'une partie à l'autre (dernier groupe, record) : api.memoire ;
  * - une partie de groupe dont l'épreuve est vérifiée par le serveur (api.multijoueur.partie, partie.verifier) : les
  *   solutions ne quittent jamais le serveur, qui tient les scores, la fin et le gagnant ;
  * - un événement de fin de partie pour la gamification (XP, médailles), dont le serveur reprend le résultat.
@@ -13,6 +19,8 @@
  * Pour démarrer un nouveau jeu : bin/nouvel-interactif <nom> "<Libellé>" (copie ce modèle avec un nouvel identifiant).
  */
 import './styles.css';
+import { annoncer, el, remplacer } from './affichage/dom.js';
+import { classement, ecranDe, memoireApresPartie, memoireDepart, suiteDuVerdict, titreDeFin } from './logique/enigmes.js';
 
 const { NavinumAPI } = window;
 const api = new NavinumAPI({
@@ -20,27 +28,17 @@ const api = new NavinumAPI({
     mercureHub: window.APP_CONFIG?.MERCURE_PUBLIC_URL,
 });
 const { erreurs } = NavinumAPI;
-api.onError((info) => console.warn(`[Énigmes] ${info.code} :`, info.message));
-
 const app = document.getElementById('app');
-const etatLocal = { nom: 'Énigmes', config: null, partie: null, pseudo: '', groupes: [], erreur: null, occupe: false, enigme: 0, retour: null, finEnvoyee: false };
+const etatLocal = {
+    nom: document.title.split(' — ')[0], config: null, partie: null, pseudo: '', groupes: [], erreur: null, occupe: false,
+    enigme: 0, retour: null, finEnvoyee: false, memoire: memoireDepart(null), recordBattu: false, regles: false,
+    enigmeFocalisee: null,
+};
 
-// --- Petit outil de rendu : du DOM, jamais de HTML construit à partir de textes (joueurs, configuration) ----------
-function el(balise, attributs = {}, ...enfants) {
-    const noeud = document.createElement(balise);
-    for (const [nom, valeur] of Object.entries(attributs)) {
-        if (nom.startsWith('on')) noeud.addEventListener(nom.slice(2), valeur);
-        else if (valeur === true) noeud.setAttribute(nom, '');
-        else if (valeur !== false && valeur != null) noeud.setAttribute(nom, valeur);
-    }
-    for (const enfant of enfants.flat()) {
-        if (enfant != null && enfant !== false) noeud.append(enfant instanceof Node ? enfant : document.createTextNode(String(enfant)));
-    }
-    return noeud;
-}
+api.onError((info) => console.warn(`[${etatLocal.nom}] ${info.code} :`, info.message));
 
 function afficher(...contenu) {
-    app.replaceChildren(el('h1', {}, etatLocal.nom), ...contenu);
+    remplacer(app, el('h1', {}, etatLocal.nom), ...contenu);
 }
 
 function alerte() {
@@ -62,6 +60,37 @@ async function agir(action) {
     }
 }
 
+/** Mémoire du joueur : jamais bloquante (un échec n'empêche pas de jouer). */
+function memoriser() {
+    api.memoire.ecrire(etatLocal.memoire).catch(() => null);
+}
+
+// --- Actions du jeu dans le bandeau (règle du kit : les commandes générales vont dans le bandeau) -----------------
+function basculerRegles() {
+    etatLocal.regles = !etatLocal.regles;
+    if (api.bandeau.actif()) {
+        api.bandeau.majAction('regles', { actif: etatLocal.regles, libelle: etatLocal.regles ? 'Masquer les règles' : 'Afficher les règles' });
+    }
+    rendre();
+}
+
+function actionsDePartie(enPartie) {
+    if (!api.bandeau.actif()) return;
+    api.bandeau.actions(enPartie
+        ? [{ id: 'regles', icone: '❔', libelle: 'Afficher les règles', actif: etatLocal.regles, onClick: basculerRegles }]
+        : []);
+}
+
+function panneauRegles(etat) {
+    if (!etatLocal.regles) return null;
+    const cooperatif = etat.epreuve?.mode === 'cooperatif';
+    return el('aside', { class: 'nv-panneau en-regles', 'aria-label': 'Règles' },
+        el('p', {}, cooperatif
+            ? 'Le groupe gagne si toutes les énigmes sont résolues avant la fin.'
+            : 'Chaque bonne réponse rapporte des points : le meilleur score gagne.'),
+        el('p', { class: 'nv-doux' }, 'Le serveur vérifie chaque réponse (les majuscules ne comptent pas).'));
+}
+
 // --- Écrans ------------------------------------------------------------------------------------------------------
 function ecranAccueil() {
     const { config } = etatLocal;
@@ -76,17 +105,22 @@ function ecranAccueil() {
                 // Borne : le joueur est créé sur place, rien n'est conservé sur l'appareil
                 if (config.modeBorne) await api.auth.connecter({ pseudo, memoriser: false });
                 await etatLocal.partie.rejoindre(groupe, pseudo);
+                if (!config.modeBorne) { etatLocal.memoire.groupe = groupe; memoriser(); }
             });
         },
     },
     el('label', { class: 'nv-champ' }, el('span', {}, 'Votre nom'),
         el('input', { class: 'nv-saisie', name: 'pseudo', value: etatLocal.pseudo, required: true, maxlength: '40', readonly: !config.modeBorne && Boolean(etatLocal.pseudo) })),
     el('label', { class: 'nv-champ' }, el('span', {}, 'Groupe'),
-        el('input', { class: 'nv-saisie', name: 'groupe', list: 'groupes', required: true, maxlength: '100', placeholder: 'Nom du groupe (choisi ou nouveau)' }),
+        el('input', { class: 'nv-saisie', name: 'groupe', list: 'groupes', required: true, maxlength: '100', value: etatLocal.memoire.groupe, placeholder: 'Nom du groupe (choisi ou nouveau)' }),
         el('datalist', { id: 'groupes' }, etatLocal.groupes.map((g) => el('option', { value: g })))),
     alerte(),
     el('button', { class: 'nv-bouton nv-bouton--principal nv-bouton--large', disabled: etatLocal.occupe }, 'Rejoindre le groupe'));
-    afficher(el('p', { class: 'nv-doux' }, 'Résolvez les énigmes avant les autres, ou tous ensemble.'), formulaire);
+    afficher(
+        el('p', { class: 'nv-doux' }, 'Résolvez les énigmes avant les autres, ou tous ensemble.'),
+        etatLocal.memoire.record > 0 ? el('p', { class: 'nv-doux' }, `Votre record : ${etatLocal.memoire.record}`) : null,
+        formulaire,
+    );
 }
 
 function ecranLobby(etat) {
@@ -113,7 +147,7 @@ function ecranJeu(etat) {
     const total = etat.epreuve ? etat.epreuve.total : 0;
     const enigme = (etatLocal.config.enigmes || [])[etatLocal.enigme];
     if (!enigme || etatLocal.enigme >= total) {
-        afficher(el('p', { class: 'nv-doux' }, 'Bravo, vous avez fini ! En attente des autres joueurs…'));
+        afficher(el('p', { class: 'nv-doux', role: 'status' }, 'Bravo, vous avez fini ! En attente des autres joueurs…'));
         return;
     }
     const formulaire = el('form', {
@@ -123,36 +157,42 @@ function ecranJeu(etat) {
             const reponse = String(new FormData(e.target).get('reponse') || '').trim();
             agir(async () => {
                 const verdict = await etatLocal.partie.verifier(reponse, { element: etatLocal.enigme });
-                // `revele` arrive quand l'énigme est réglée pour ce joueur : trouvée, ou essais épuisés
-                etatLocal.retour = verdict.juste
-                    ? { type: 'succes', texte: 'Bonne réponse !' }
-                    : { type: 'erreur', texte: verdict.revele ? `Raté : la solution était « ${verdict.revele.solution} ».` : 'Ce n’est pas ça, réessayez.' };
-                if (verdict.juste || verdict.revele || verdict.deja) {
-                    etatLocal.enigme += 1;
-                    if (etatLocal.enigme >= total) etatLocal.partie.terminer();
-                }
+                const suite = suiteDuVerdict(verdict, { enigme: etatLocal.enigme, total });
+                etatLocal.retour = suite.retour;
+                etatLocal.enigme = suite.suivante;
+                if (suite.terminer) etatLocal.partie.terminer();
+                else annoncer(suite.retour.texte); // à la dernière énigme, c'est le titre de fin qui est annoncé
             });
         },
     },
     el('p', { class: 'nv-doux' }, `Énigme ${etatLocal.enigme + 1} sur ${total}`),
     el('p', { class: 'en-question' }, enigme.question),
     el('label', { class: 'nv-champ' }, el('span', {}, 'Votre réponse'),
-        el('input', { class: 'nv-saisie', name: 'reponse', required: true, autocomplete: 'off', maxlength: '100' })),
-    etatLocal.retour ? el('p', { class: `nv-alerte nv-alerte--${etatLocal.retour.type}` }, etatLocal.retour.texte) : null,
+        // data-cle : la saisie survit aux rendus de la même énigme, et repart vide à l'énigme suivante
+        el('input', { class: 'nv-saisie', name: 'reponse', 'data-cle': `reponse-${etatLocal.enigme}`, required: true, autocomplete: 'off', maxlength: '100' })),
+    etatLocal.retour ? el('p', { class: `nv-alerte nv-alerte--${etatLocal.retour.type} en-retour`, role: 'status' }, etatLocal.retour.texte) : null,
     alerte(),
     el('button', { class: 'nv-bouton nv-bouton--principal', disabled: etatLocal.occupe }, 'Valider'));
-    afficher(formulaire, el('p', { class: 'nv-doux' }, `Score : ${etat.score}`));
-    formulaire.querySelector('input').focus();
+    afficher(
+        formulaire,
+        // Sans bandeau (`bandeau: false`), le jeu affiche lui-même ses commandes générales
+        api.bandeau.actif() ? null : el('button', { class: 'nv-bouton nv-bouton--discret', 'aria-pressed': String(etatLocal.regles), onclick: basculerRegles }, 'Règles'),
+        panneauRegles(etat),
+        el('p', { class: 'nv-doux' }, `Score : ${etat.score}`),
+    );
+    // Focus sur le champ à chaque NOUVELLE énigme seulement (jamais volé pendant que le joueur fait autre chose)
+    if (etatLocal.enigmeFocalisee !== etatLocal.enigme) {
+        etatLocal.enigmeFocalisee = etatLocal.enigme;
+        formulaire.querySelector('input').focus();
+    }
 }
 
 function ecranFin(etat) {
-    const classement = [...etat.joueurs].sort((a, b) => b.score - a.score);
-    const titre = etat.epreuve?.mode === 'cooperatif'
-        ? (etat.epreuve.resultat === 'gagne' ? 'Bravo, le groupe a tout résolu !' : 'Partie terminée : il restait des énigmes…')
-        : (etat.victoire ? 'Vous avez gagné !' : (etat.gagnant ? `${etat.gagnant} gagne la partie` : 'Égalité !'));
+    const titre = titreDeFin(etat);
     afficher(el('section', { class: 'nv-panneau nv-pile' },
         el('h2', { class: etat.victoire ? 'nv-titre-succes' : '' }, titre),
-        el('ol', {}, classement.map((j) => el('li', {}, `${j.nom}${j.moi ? ' (vous)' : ''} : ${j.score}`))),
+        etatLocal.recordBattu ? el('p', { class: 'nv-alerte nv-alerte--succes', role: 'status' }, `Nouveau record : ${etatLocal.memoire.record} !`) : null,
+        el('ol', {}, classement(etat.joueurs).map((j) => el('li', {}, `${j.nom}${j.moi ? ' (vous)' : ''} : ${j.score}`))),
         el('button', { class: 'nv-bouton nv-bouton--principal', onclick: () => etatLocal.partie.quitter() }, 'Nouvelle partie')));
 }
 
@@ -160,11 +200,32 @@ function rendre() {
     const { config, partie } = etatLocal;
     if (!config || !partie) return;
     const etat = partie.etat();
-    if (etat.etape === 'hors') return ecranAccueil();
-    if (etat.etape === 'lobby') return ecranLobby(etat);
-    // Fin décidée par le serveur (tout résolu par chacun, ou chrono écoulé)
-    if (etat.epreuve && etat.epreuve.fin !== null) return ecranFin(etat);
-    return ecranJeu(etat);
+    const ecrans = { accueil: ecranAccueil, lobby: ecranLobby, jeu: ecranJeu, fin: ecranFin };
+    return ecrans[ecranDe(etat)](etat);
+}
+
+/** Changement d'état de la partie (le joueur, un autre joueur ou le serveur). */
+function surChangement(etat, avant) {
+    const ecran = ecranDe(etat);
+    if (avant.etape !== etat.etape) {
+        etatLocal.enigme = 0;
+        etatLocal.retour = null;
+        etatLocal.enigmeFocalisee = null;
+        actionsDePartie(ecran === 'jeu');
+    }
+    // Fin de partie : une fois ; le serveur reprend score, total et victoire de la partie
+    if (ecran === 'fin' && !etatLocal.finEnvoyee) {
+        etatLocal.finEnvoyee = true;
+        actionsDePartie(false);
+        api.gamification.evenement('enigmes.terminees', { groupe: etat.groupe, joueur: etat.moi }).catch(() => null);
+        const apres = memoireApresPartie(etatLocal.memoire, etat.score);
+        etatLocal.memoire = apres.memoire;
+        etatLocal.recordBattu = apres.battu;
+        if (!etatLocal.config.modeBorne) memoriser();
+        annoncer(titreDeFin(etat));
+    }
+    if (ecran === 'accueil') { etatLocal.finEnvoyee = false; etatLocal.recordBattu = false; }
+    rendre();
 }
 
 // --- Démarrage ---------------------------------------------------------------------------------------------------
@@ -174,21 +235,16 @@ async function demarrer() {
         const { config, manifest, interactif } = await api.configuration.charger();
         etatLocal.config = config;
         // Nom du jeu : celui saisi dans l'admin (lancé ou autonome), à défaut celui du manifeste ; jamais en dur
-        etatLocal.nom = interactif.libelle || etatLocal.nom;
+        etatLocal.nom = interactif.libelle || manifest?.libelle || etatLocal.nom;
         document.title = `${etatLocal.nom} — Navinum`;
         etatLocal.partie = api.multijoueur.partie({ interactif: manifest?.id });
-        etatLocal.partie.onChange((etat, avant) => {
-            if (avant.etape !== etat.etape) { etatLocal.enigme = 0; etatLocal.retour = null; }
-            // Fin de partie : événement envoyé une fois ; le serveur reprend score, total et victoire de la partie
-            if (etat.epreuve?.fin != null && !etatLocal.finEnvoyee) {
-                etatLocal.finEnvoyee = true;
-                api.gamification.evenement('enigmes.terminees', { groupe: etat.groupe, joueur: etat.moi }).catch(() => null);
-            }
-            if (etat.etape === 'hors') etatLocal.finEnvoyee = false;
-            rendre();
-        });
+        etatLocal.partie.onChange(surChangement);
         if (config.bandeau !== false) api.bandeau.afficher();
-        if (!config.modeBorne) etatLocal.pseudo = (await api.auth.exigerJoueur()).pseudo;
+        if (!config.modeBorne) {
+            etatLocal.pseudo = (await api.auth.exigerJoueur()).pseudo;
+            // Mémoire du joueur : dernier groupe et record (null au premier passage)
+            etatLocal.memoire = memoireDepart(await api.memoire.lire().catch(() => null));
+        }
         api.multijoueur.groupes.lister().then((liste) => { etatLocal.groupes = liste.map((g) => g.nom); rendre(); }).catch(() => {});
         rendre();
     } catch (e) {

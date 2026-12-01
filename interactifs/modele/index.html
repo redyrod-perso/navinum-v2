@@ -11,10 +11,11 @@
     <script src="/build/navinum-api.js"></script>
 </head>
 <body class="nv">
-    <main class="nv-conteneur en-page" id="app" aria-live="polite">
-        <h1>Énigmes</h1>
+    <!-- Le titre du jeu vient de l'admin ; les annonces aux lecteurs d'écran passent par la zone #annonce -->
+    <main class="nv-conteneur en-page" id="app">
         <p class="nv-doux">Chargement…</p>
     </main>
+    <p id="annonce" class="nv-lecteur" aria-live="polite"></p>
     <script type="module" src="/src/main.js"></script>
 </body>
 </html>

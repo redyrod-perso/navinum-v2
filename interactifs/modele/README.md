@@ -11,8 +11,16 @@ npm run dev                               # Vite ; /build, /theme et /config.js 
 
 - `public/navinum.json` : manifeste (configuration, énigmes avec solution **secrète**, épreuve, gamification et
   médaille).
-- `src/main.js` : tout le jeu, commenté (configuration, joueur, bandeau, partie de groupe, réponses vérifiées par le
-  serveur, événement de fin).
-- `src/styles.css` : styles propres au jeu, uniquement avec les variables `--nv-*` du thème.
+- `src/logique/` : les règles du jeu en fonctions pures (sans DOM ni librairie), testées par `npm test` (`tests/`).
+- `src/affichage/dom.js` : rendu sans framework (jamais de HTML construit à partir de textes), qui garde la saisie et
+  le focus d'un rendu à l'autre, et annonces aux lecteurs d'écran.
+- `src/main.js` : les écrans et le lien avec Navinum (configuration, joueur, bandeau et ses actions, mémoire du joueur,
+  partie de groupe, réponses vérifiées par le serveur, événement de fin).
+- `src/styles.css` : styles propres au jeu, uniquement avec les variables `--nv-*` du thème, avec une version sans
+  mouvement (`prefers-reduced-motion`).
+
+```bash
+npm test        # logique du jeu (node --test), lancé aussi par la CI avant le build
+```
 
 Guide complet : `docs/projet/kit-developpeur.md`.
