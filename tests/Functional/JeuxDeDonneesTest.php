@@ -145,6 +145,26 @@ class JeuxDeDonneesTest extends KernelTestCase
         $this->assertFileExists($fichier, 'images conservées');
     }
 
+    public function testRetraitGardeUneImageUtiliseeAilleurs(): void
+    {
+        $this->chargerJeu();
+        $media = $this->em->getRepository(Media::class)->findOneBy(['titre' => 'Médaille de test']);
+        $fichier = $this->dossierMedias().'/'.$media->getFichier();
+        // Un autre jeu, hors du jeu de données, utilise cette image dans sa configuration
+        $autre = (new Interactif())->setLibelle('Autre jeu '.bin2hex(random_bytes(3)))
+            ->setVariable(json_encode(['type' => 'object', 'properties' => ['fond' => ['type' => 'string', 'format' => 'navinum-media']]]))
+            ->setConfiguration(['fond' => $media->getAdresse()]);
+        $this->em->persist($autre);
+        $this->em->flush();
+
+        $this->jeux->retirer('test-minimal');
+
+        $this->assertFileExists($fichier, 'image encore utilisée : conservée');
+        $this->em->remove($this->em->find(Interactif::class, $autre->getId()));
+        $this->em->remove($this->em->find(Media::class, $media->getId()));
+        $this->em->flush();
+    }
+
     public function testConflitAvecUneDonneeExistanteRefuseSansRienModifier(): void
     {
         $existante = (new Medaille())->setLibelle('Curieux (test)')->setDescription('Médaille d\'un vrai musée');

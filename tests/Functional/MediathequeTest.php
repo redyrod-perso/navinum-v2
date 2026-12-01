@@ -2,10 +2,14 @@
 
 namespace App\Tests\Functional;
 
+use App\Entity\Interactif;
 use App\Entity\Medaille;
 use App\Entity\Media;
+use App\Entity\Parcours;
+use App\Entity\ParcoursInteractif;
 use App\Entity\User;
 use App\Service\AdressesMedias;
+use App\Service\Mediatheque;
 use App\Tests\Traits\DatabaseTestTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -176,6 +180,37 @@ class MediathequeTest extends WebTestCase
         $this->assertNull($this->media($id));
         $this->assertFileDoesNotExist($this->dossier.'/'.$media->getFichier());
         $this->assertFileDoesNotExist($this->dossier.'/'.$media->getMiniature());
+    }
+
+    public function testImageDeLaConfigurationDUnJeuNonSupprimee(): void
+    {
+        $this->login($this->client);
+        $id = $this->envoyer($this->fichier('fond.png', $this->png(600, 400)))['body']['media']['id'];
+        $adresse = $this->media($id)->getAdresse();
+
+        // Jeu dont la configuration a un champ image (format navinum-media), rempli par l'admin et par une étape
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $s = bin2hex(random_bytes(3));
+        $schema = ['type' => 'object', 'properties' => ['scenes' => ['type' => 'array', 'items' => [
+            'type' => 'object', 'properties' => ['image' => ['type' => 'string', 'format' => 'navinum-media']],
+        ]]]];
+        $jeu = (new Interactif())->setLibelle('Jeu '.$s)->setVariable(json_encode($schema))
+            ->setConfiguration(['scenes' => [['image' => $adresse]]]);
+        $parcours = (new Parcours())->setLibelle('Parcours '.$s);
+        $etape = (new ParcoursInteractif($parcours, $jeu))->setConfig(['scenes' => [['image' => $adresse]]]);
+        foreach ([$jeu, $parcours, $etape] as $entite) {
+            $em->persist($entite);
+        }
+        $em->flush();
+
+        $utilisations = static::getContainer()->get(Mediatheque::class)->utilisations($this->media($id));
+        $this->assertContains('Configuration de l’interactif « Jeu '.$s.' »', $utilisations);
+        $this->assertContains('Étape « Jeu '.$s.' » du parcours « Parcours '.$s.' »', $utilisations);
+
+        $crawler = $this->client->request('GET', '/admin/medias/'.$id);
+        $jeton = (string) $crawler->filter('form[action$="/supprimer"] input[name=_token]')->attr('value');
+        $this->client->request('POST', '/admin/medias/'.$id.'/supprimer', ['_token' => $jeton]);
+        $this->assertNotNull($this->media($id), 'image utilisée par un jeu : non supprimée');
     }
 
     public function testDroitsDesOrganisateurs(): void

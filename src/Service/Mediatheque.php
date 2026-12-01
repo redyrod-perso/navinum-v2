@@ -6,6 +6,7 @@ use App\Entity\Exposition;
 use App\Entity\Interactif;
 use App\Entity\Media;
 use App\Entity\Medaille;
+use App\Entity\ParcoursInteractif;
 use Doctrine\ORM\EntityManagerInterface;
 use enshrined\svgSanitize\Sanitizer;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -156,6 +157,30 @@ final class Mediatheque
         $chercher(Medaille::class, ['image'], 'Médaille');
         $chercher(Interactif::class, ['logo', 'image1', 'image2', 'image3'], 'Interactif');
         $chercher(Exposition::class, ['logo'], 'Exposition');
+
+        // Champs `navinum-media` des configurations : celle de l'interactif et celle de chaque étape (#223)
+        $dansLaConfiguration = static function (?array $schema, ?array $config) use ($adresses): bool {
+            $trouve = false;
+            if (null !== $schema && null !== $config) {
+                MediasConfiguration::parcourir($schema, $config, static function (mixed $valeur) use ($adresses, &$trouve) {
+                    $trouve = $trouve || (\is_string($valeur) && \in_array($valeur, $adresses, true));
+
+                    return $valeur;
+                });
+            }
+
+            return $trouve;
+        };
+        foreach ($this->em->getRepository(Interactif::class)->findAll() as $interactif) {
+            if ($dansLaConfiguration($interactif->getConfigSchema(), $interactif->getConfiguration())) {
+                $resultat[] = \sprintf('Configuration de l’interactif « %s »', $interactif->getLibelle());
+            }
+        }
+        foreach ($this->em->getRepository(ParcoursInteractif::class)->findAll() as $etape) {
+            if ($dansLaConfiguration($etape->getInteractif()->getConfigSchema(), $etape->getConfig())) {
+                $resultat[] = \sprintf('Étape « %s » du parcours « %s »', $etape->getInteractif()->getLibelle(), $etape->getParcours()->getLibelle());
+            }
+        }
 
         return $resultat;
     }
