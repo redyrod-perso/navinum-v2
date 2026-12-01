@@ -57,6 +57,7 @@ final class VisiteurController extends AbstractController
         private readonly CompteVisiteur $comptes,
         #[Autowire(service: 'limiter.connexion_visiteur')] private readonly RateLimiterFactory $connexionLimiter,
         #[Autowire(service: 'limiter.inscription_visiteur')] private readonly RateLimiterFactory $inscriptionLimiter,
+        #[Autowire(service: 'limiter.invite_visiteur')] private readonly RateLimiterFactory $inviteLimiter,
         private readonly EmailsCompte $emails,
         private readonly LienCompte $liens,
         private readonly ProfilVisiteur $profils,
@@ -270,6 +271,9 @@ final class VisiteurController extends AbstractController
     #[Route('/invite', name: 'invite', methods: ['POST'])]
     public function invite(Request $request): JsonResponse
     {
+        if (!$this->inviteLimiter->create((string) $request->getClientIp())->consume()->isAccepted()) {
+            return $this->json(['error' => 'Trop de tentatives : réessayez dans quelques minutes.', 'code' => 'TROP_DE_TENTATIVES'], 429);
+        }
         $pseudo = self::pseudo($request);
         if (null === $pseudo) {
             return self::invalidPseudo();

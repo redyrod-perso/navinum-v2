@@ -20,6 +20,9 @@
     lus dans **`.env.prod.local`** (non suivi par git : secrets, Brevo, OAuth). Les fichiers suivis (`.env`, `.env.prod`)
     restent identiques au dépôt sur le VPS : jamais de réglage du serveur dedans (#87).
 - Un seul `Caddyfile` (worker FrankenPHP + Mercure + Vulcain), paramétré par variables d'environnement.
+  Site principal : `X-Frame-Options: SAMEORIGIN`, `nosniff`, `Referrer-Policy` ; corps des requêtes `/api/*` limité à
+  1 Mo (413 au-delà). Le Caddyfile est lu au démarrage : après une modification, redémarrer le conteneur
+  (ou `frankenphp reload --config /etc/frankenphp/Caddyfile` dans le conteneur).
 - Adresses publiques (#118) : `NAVINUM_URL` (site) et `INTERACTIFS_URL` (sous-domaine des interactifs), passées au
   conteneur (Caddyfile + Symfony) ; en prod, fixées dans `docker-compose.prod.yml` avec les règles Traefik. Un
   `CORS_ALLOW_ORIGIN` resté dans un `.env.local` doit inclure le sous-domaine (`interactif\.localhost`).

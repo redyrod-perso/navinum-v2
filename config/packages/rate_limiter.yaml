@@ -30,6 +30,11 @@ framework:
             policy: sliding_window
             limit: 60
             interval: '1 minute'
+        # Création de visiteurs invités : large (un musée partage souvent une seule adresse IP), contre les scripts
+        invite_visiteur:
+            policy: sliding_window
+            limit: 300
+            interval: '1 hour'
 
 when@test:
     framework:
@@ -46,3 +51,7 @@ when@test:
                 policy: sliding_window
                 limit: 100000
                 interval: '1 minute'
+            invite_visiteur:
+                policy: sliding_window
+                limit: 100000
+                interval: '1 hour'
