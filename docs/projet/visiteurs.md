@@ -74,7 +74,8 @@
   RFID) s'y brancheront.
 - API Platform : catalogue en lecture publique (expositions, interactifs, organisateurs) ; visiteurs, badges RFID,
   flottes, périphériques réservés à `ROLE_ADMIN` ; toute écriture réservée à `ROLE_ADMIN`. Groupes RFID : lecture et
-  création publiques (quiz), modification/suppression admin.
+  création publiques (quiz), modification/suppression admin. Routes historiques du journal des visites
+  (`/api/log_visite/*`) : `ROLE_ADMIN` ; un visiteur lit sa progression par `/api/visiteur/moi/progression`.
 - Ne jamais exposer une relation qui boucle (ex. `Exposition.parcours` est `#[Ignore]`).
 
 ### Authentification (visiteurs et interactifs)
