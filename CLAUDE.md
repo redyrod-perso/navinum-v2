@@ -61,9 +61,10 @@ npm run build:dev && npm test
   par jeu (garde-fou : `tests/Unit/Partie/SocleGeneriqueTest.php`).
 - **Sécurité par défaut** : une ressource API est fermée (`ROLE_ADMIN`) tant qu'on n'a pas décidé de l'ouvrir ; ne
   jamais exposer une relation qui boucle.
-- **Interactifs** : `@navinum/api` est leur seul accès à Navinum. **Interdits** : `fetch`, `new EventSource`,
-  `XMLHttpRequest`, `localStorage`/`sessionStorage` directs (vérifié par `bin/check-interactifs.sh` en CI). Un besoin
-  manquant → l'ajouter à la librairie, avec tests.
+- **Interactifs** : `@navinum/api` est leur seul accès à Navinum. **Interdits** : `fetch`, `EventSource`,
+  `XMLHttpRequest`, `WebSocket`, `sendBeacon`, `localStorage`/`sessionStorage`, `indexedDB`, `document.cookie` directs
+  (vérifié par `bin/check-interactifs.sh` en CI ; un moteur de jeu tiers est isolé dans `vendor-<moteur>-*.js`, voir le
+  kit). Un besoin manquant → l'ajouter à la librairie, avec tests.
 - **Librairie** : `resources/` = appels HTTP seulement ; toute logique dans `modules/`. À chaque modification de la
   librairie ou d'une API Symfony : JSDoc, `README.md` et `CHANGELOG.md` de la librairie à jour, bundle reconstruit et
   copié dans `public/build/` (la CI vérifie qu'il correspond). **Doc du développeur d'interactif**

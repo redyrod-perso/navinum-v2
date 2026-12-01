@@ -239,8 +239,38 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
 
 ## Règles à respecter (vérifiées par la CI)
 
-- **Aucun accès direct** : pas de `fetch`, `XMLHttpRequest`, `EventSource`, `localStorage`/`sessionStorage`
-  (`bin/check-interactifs.sh`). Un besoin manquant → l'ajouter à `@navinum/api`, avec tests.
+- **Aucun accès direct** au réseau ni au stockage du navigateur : pas de `fetch` (ni `window.fetch`,
+  `window['fetch']`), `XMLHttpRequest`, `EventSource`, `WebSocket`, `navigator.sendBeacon`,
+  `localStorage`/`sessionStorage`, `indexedDB`, `document.cookie`, `importScripts`. `bin/check-interactifs.sh` les
+  cherche dans les sources (`interactifs/<nom>/`, extensions `.js .jsx .mjs .cjs .ts .tsx .html`) et dans le build
+  (`public/interactifs/<id>/`), commentaires exclus. Un besoin manquant → l'ajouter à `@navinum/api`, avec tests.
+  C'est une recherche textuelle : un alias (`const f = fetch;`), un nom construit (`window['fe' + 'tch']`), `eval`,
+  `new Worker` ou un `import('https://…')` lui échappent mais restent **interdits** (relecture de la PR). Un commentaire
+  de fin de ligne qui contient un guillemet ou une apostrophe n'est pas reconnu : le mettre sur sa propre ligne.
+- **Moteur de jeu tiers (Phaser, PixiJS)** : son code contient ces appels (chargeur d'images et de sons, détection de
+  l'appareil), il doit donc être isolé dans **un seul fichier du build, nommé `vendor-<moteur>-<hash>.js`**, que le
+  garde-fou ignore ; le code du jeu reste vérifié (sources et reste du build). Moteurs reconnus : `phaser`, `pixi`
+  (liste `MOTEURS` du script ; en ajouter un = l'ajouter au script, avec un test dans
+  `tests/Unit/Kit/CheckInteractifsTest.php`). Dans `vite.config.js` :
+
+  ```javascript
+  build: {
+      // …
+      rollupOptions: {
+          output: {
+              // assets/vendor-phaser-<hash>.js (pour PixiJS : '/node_modules/pixi.js/' et '/node_modules/@pixi/' → 'vendor-pixi')
+              manualChunks(id) {
+                  if (id.includes('/node_modules/phaser/')) return 'vendor-phaser';
+              },
+          },
+      },
+  },
+  ```
+
+  Le chargeur du moteur ne charge que **les fichiers du jeu** (`public/` du jeu, chemins relatifs) **ou les médias
+  fournis par la configuration** : jamais une URL de l'API de Navinum ni d'un autre site, ni une sauvegarde par le
+  stockage du moteur (la mémoire du joueur passe par `api.memoire`). Vérifié le 01/12 avec Phaser 4.2.1 et
+  PixiJS 8.23 : sans `manualChunks`, le moteur part dans `index-<hash>.js` et la CI échoue.
 - **Build commité** : `npm run build` écrit dans `public/interactifs/<id>/` ; la CI reconstruit et compare.
 - **Tests de la logique** : un script `test` dans le `package.json` du jeu (ex. `node --test tests/*.test.js`) est lancé
   par la CI avant le build. Garder la logique de jeu dans des modules sans DOM pour la tester (exemple :
