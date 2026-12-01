@@ -236,6 +236,10 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
   mode de connexion au portail (compte, Google…), que le jeu n'a pas à connaître.
 - Textes venant des joueurs ou de la configuration : jamais insérés comme HTML (`textContent`).
 - Les interactifs hébergés sont servis sur leur **sous-domaine** (#118), isolés de l'admin.
+- **Socle générique** : un nouveau jeu ajoute son nom (et ses variantes) à `NOMS_DE_JEUX` dans
+  `tests/Unit/Partie/SocleGeneriqueTest.php`. Ce test parcourt tout le moteur (`src/`, `templates/`, `config/`,
+  contrôleurs du portail, librairie) et refuse tout nom de jeu, commentaires compris : un besoin du jeu devient une
+  option générique de sa configuration.
 
 ## Smartphones : portrait et paysage (règles, retours de recette du 30/11)
 

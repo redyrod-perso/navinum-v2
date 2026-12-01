@@ -175,7 +175,7 @@ export class Partie {
      * @param {string} [variante] - Variante choisie (thème, scène, niveau…), reprise par tous les joueurs
      * @param {Object} [options={}]
      * @param {string} [options.epreuve] - Éléments secrets à trouver (pointeur dans la configuration, ex.
-     *        `/scenes/0/zones` ou `/niveaux/2/enigmes`) ; le serveur fixe le total, le mode, les essais et l'échéance
+     *        `/scenes/0/zones` ou `/niveaux/2/elements`) ; le serveur fixe le total, le mode, les essais et l'échéance
      *        d'après la configuration et vérifie les réponses ({@link Partie#verifier})
      * @returns {Promise<EtatPartie>}
      * @throws {NavinumAPIError} `NON_LEADER`, `VALIDATION`…
@@ -221,7 +221,7 @@ export class Partie {
      * score tenu par le serveur. Les réponses fausses sont comptées (`erreurs`).
      *
      * - sans `element` : la réponse vaut pour n'importe quel élément (ex. un point `{ x, y }` dans une image) ;
-     * - avec `element` : elle vise cet élément (ex. la réponse à l'énigme de rang 2) ; une fois les essais épuisés,
+     * - avec `element` : elle vise cet élément (ex. la réponse à l'élément de rang 2) ; une fois les essais épuisés,
      *   l'élément est réglé pour le joueur.
      *
      * `revele` : champs publics de l'élément (`x-navinum.revele`), donnés une fois l'élément réglé pour le joueur
