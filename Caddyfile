@@ -44,6 +44,21 @@
 	handle {
 		respond /interactifs/* 404
 
+		# En-têtes de sécurité du site (admin, portail, API) : jamais encadré par un autre site, type de fichier
+		# respecté, adresse d'origine seule envoyée aux autres sites. Le portail encadre les interactifs de leur
+		# sous-domaine, et non l'inverse : SAMEORIGIN ne gêne pas.
+		header {
+			X-Frame-Options "SAMEORIGIN"
+			X-Content-Type-Options "nosniff"
+			Referrer-Policy "strict-origin-when-cross-origin"
+		}
+
+		# API : corps de requête limité (JSON seulement, les envois de fichiers passent par l'admin)
+		@api path /api/*
+		request_body @api {
+			max_size 1MB
+		}
+
 		# Hub Mercure intégré à FrankenPHP (temps réel : parties multijoueurs, événements des interactifs)
 		mercure {
 			publisher_jwt {env.MERCURE_JWT_SECRET}

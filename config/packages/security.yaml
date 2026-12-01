@@ -41,6 +41,10 @@ security:
                 check_path: app_login
                 enable_csrf: true
                 default_target_path: admin_dashboard
+            # Connexion à l'admin : 5 échecs par compte et par adresse IP sur 15 minutes
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
             logout:
                 path: app_logout
                 target: app_login

@@ -18,7 +18,8 @@
   (hasher `visiteur`, champ `password_son`), newsletter seulement sur consentement explicite, `emailVerifieAt`
   (renseignée par le lien de vérification envoyé par e-mail, #71). Refus : `IDENTIFIANTS_INVALIDES` (message identique compte existant
   ou non), `EMAIL_DEJA_UTILISE`, `TROP_DE_TENTATIVES` (rate limiter `connexion_visiteur` 10 échecs / 15 min par IP +
-  adresse ; `inscription_visiteur` 20 / h par IP). Admin › Visiteurs : champ « Nouveau mot de passe » (haché ; plus
+  adresse ; `inscription_visiteur` 20 / h par IP ; `invite_visiteur` 300 invités / h par IP, large car un musée partage
+  souvent une adresse). Connexion à l'admin : `login_throttling`, 5 échecs / 15 min. Admin › Visiteurs : champ « Nouveau mot de passe » (haché ; plus
   jamais d'affichage du mot de passe). Côté JS : mode `compte`, `api.auth.creerCompte()`.
 - **E-mails de compte (#71)** : `EmailsCompte` (Symfony Mailer, envoi **par le worker** via Messenger ; Brevo en prod
   avec `MAILER_DSN=brevo+api://…` et `MAILER_FROM` dans le `.env.prod.local` du VPS ; **Mailpit en local**, http://localhost:8025,
