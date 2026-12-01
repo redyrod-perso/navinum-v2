@@ -128,6 +128,23 @@ class JeuxDeDonneesTest extends KernelTestCase
         $this->assertSame($fichiers, \count(glob($this->dossierMedias().'/*/*/*') ?: []), 'aucun fichier laissé');
     }
 
+    public function testSimulationDuRetraitNeSupprimeRien(): void
+    {
+        $this->chargerJeu();
+        $media = $this->em->getRepository(Media::class)->findOneBy(['titre' => 'Médaille de test']);
+        $fichier = $this->dossierMedias().'/'.$media->getFichier();
+        $suivis = $this->compter(JeuDonneesElement::class, ['jeu' => 'test-minimal']);
+
+        $retires = $this->jeux->retirer('test-minimal', simuler: true);
+
+        $this->assertContains('exposition:principale', $retires, 'la simulation liste ce qui serait supprimé');
+        $this->em->clear();
+        $this->assertSame(1, $this->compter(Exposition::class, ['libelle' => 'Exposition de test']));
+        $this->assertSame(1, $this->compter(Medaille::class, ['libelle' => 'Curieux (test)']));
+        $this->assertSame($suivis, $this->compter(JeuDonneesElement::class, ['jeu' => 'test-minimal']));
+        $this->assertFileExists($fichier, 'images conservées');
+    }
+
     public function testConflitAvecUneDonneeExistanteRefuseSansRienModifier(): void
     {
         $existante = (new Medaille())->setLibelle('Curieux (test)')->setDescription('Médaille d\'un vrai musée');
@@ -227,8 +244,20 @@ class JeuxDeDonneesTest extends KernelTestCase
         $testeur->execute([]);
         $this->assertMatchesRegularExpression('/test-minimal\s+Jeu minimal de test\s+test, dev\s+oui/', $testeur->getDisplay());
 
+        // Retrait : simulation, puis confirmation refusée, puis acceptée ; rien n'est supprimé avant la confirmation
+        $testeur->execute(['action' => 'retirer', 'nom' => 'test-minimal', '--dry-run' => true]);
+        $this->assertStringContainsString('Simulation du retrait', $testeur->getDisplay());
+        $testeur->setInputs(['no']);
+        $testeur->execute(['action' => 'retirer', 'nom' => 'test-minimal']);
+        $this->assertSame(1, $testeur->getStatusCode());
+        $this->assertStringContainsString('annulé', $testeur->getDisplay());
+        $this->em->clear();
+        $this->assertSame(1, $this->compter(Exposition::class, ['libelle' => 'Exposition de test']), 'toujours chargé');
+        $testeur->setInputs(['yes']);
         $testeur->execute(['action' => 'retirer', 'nom' => 'test-minimal']);
         $this->assertStringContainsString('retiré', $testeur->getDisplay());
+        $this->em->clear();
+        $this->assertSame(0, $this->compter(Exposition::class, ['libelle' => 'Exposition de test']));
 
         $testeur->execute(['action' => 'charger', 'nom' => 'inexistant']);
         $this->assertSame(1, $testeur->getStatusCode());

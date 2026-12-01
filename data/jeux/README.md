@@ -7,7 +7,9 @@ images (`images/`).
 bin/console app:jeu                              # liste des jeux, chargés ou non
 bin/console app:jeu charger demo-musee --dry-run # ce qui serait créé ou mis à jour, sans rien écrire
 bin/console app:jeu charger demo-musee           # charge ou recharge (sans doublon)
-bin/console app:jeu retirer demo-musee           # supprime tout ce que le jeu a créé, images comprises
+bin/console app:jeu retirer demo-musee --dry-run # ce qui serait supprimé, sans rien supprimer
+bin/console app:jeu retirer demo-musee           # supprime tout ce que le jeu a créé, images comprises (confirmation ;
+                                                 # -n pour un script)
 ```
 
 Dans les tests PHPUnit (trait `DatabaseTestTrait`) : `$this->chargerJeu('test-minimal')`, `$this->retirerJeu()`.

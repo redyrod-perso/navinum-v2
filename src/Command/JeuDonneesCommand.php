@@ -8,10 +8,12 @@ use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Jeux de données (#84) : `app:jeu` (liste), `app:jeu charger <nom> [--dry-run]`, `app:jeu retirer <nom>`.
+ * Jeux de données (#84) : `app:jeu` (liste), `app:jeu charger <nom> [--dry-run]`, `app:jeu retirer <nom> [--dry-run]`.
+ * `retirer` demande une confirmation, sauf en simulation ou avec `--no-interaction`.
  * Les jeux sont décrits dans `data/jeux/<nom>/jeu.yaml`.
  */
 #[AsCommand(name: 'app:jeu', description: 'Liste, charge ou retire un jeu de données (data/jeux/<nom>)')]
@@ -23,15 +25,16 @@ final class JeuDonneesCommand
 
     public function __invoke(
         SymfonyStyle $io,
+        InputInterface $input,
         #[Argument('lister, charger ou retirer')] string $action = 'lister',
         #[Argument('Nom du jeu (dossier de data/jeux)')] ?string $nom = null,
-        #[Option('Montre ce qui serait chargé, sans rien écrire', name: 'dry-run')] bool $simuler = false,
+        #[Option('Montre ce qui serait chargé ou retiré, sans rien écrire ni supprimer', name: 'dry-run')] bool $simuler = false,
     ): int {
         try {
             return match ($action) {
                 'lister' => $this->lister($io),
                 'charger' => $this->charger($io, $this->nom($nom), $simuler),
-                'retirer' => $this->retirer($io, $this->nom($nom)),
+                'retirer' => $this->retirer($io, $input, $this->nom($nom), $simuler),
                 default => throw new JeuInvalide(\sprintf('Action « %s » inconnue : lister, charger ou retirer.', $action)),
             };
         } catch (JeuInvalide $e) {
@@ -65,8 +68,23 @@ final class JeuDonneesCommand
         return Command::SUCCESS;
     }
 
-    private function retirer(SymfonyStyle $io, string $nom): int
+    private function retirer(SymfonyStyle $io, InputInterface $input, string $nom, bool $simuler): int
     {
+        if ($simuler) {
+            $retires = $this->jeux->retirer($nom, simuler: true);
+            $io->section("Simulation du retrait de « $nom » (rien n'est supprimé)");
+            if ([] !== $retires) {
+                $io->writeln('<info>Seraient supprimés</info> ('.\count($retires).') : '.implode(', ', $retires));
+            }
+            $io->success([] === $retires ? "Le jeu « $nom » n'est pas chargé." : 'Simulation terminée.');
+
+            return Command::SUCCESS;
+        }
+        if ($input->isInteractive() && !$io->confirm("Supprimer définitivement tout ce que le jeu « $nom » a créé, images comprises ?", false)) {
+            $io->warning('Retrait annulé.');
+
+            return Command::FAILURE;
+        }
         $retires = $this->jeux->retirer($nom);
         $io->success([] === $retires ? "Le jeu « $nom » n'était pas chargé." : \sprintf('Jeu « %s » retiré : %d éléments supprimés.', $nom, \count($retires)));
 
