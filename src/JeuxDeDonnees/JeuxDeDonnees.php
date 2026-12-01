@@ -182,7 +182,10 @@ final class JeuxDeDonnees
         }
         if (!$simuler) {
             foreach ($medias as $media) {
-                $this->mediatheque->supprimer($media);
+                // Image encore utilisée ailleurs (configuration d'un autre jeu, médaille…) : conservée
+                if ([] === $this->mediatheque->utilisations($media)) {
+                    $this->mediatheque->supprimer($media);
+                }
             }
         }
         $this->em->clear();
