@@ -12,6 +12,8 @@
     background: var(--nv-fond-profond);
 }
 body.nv-avec-bandeau .ao-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur, 0px)); }
+/* Pendant la partie, rien ne dépasse (la zone d'annonce aux lecteurs d'écran est sous la salle) */
+body:has(.ao-jeu) { overflow: hidden; }
 .ao-scene { position: absolute; inset: 0; }
 .ao-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
