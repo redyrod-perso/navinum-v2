@@ -2,9 +2,11 @@
 # Crée un nouvel interactif à partir du modèle (#101) : copie interactifs/modele vers interactifs/<nom>, avec un nouvel
 # identifiant (UUID), son libellé et un build dans public/interactifs/<identifiant>.
 #
-# Usage : bin/nouvel-interactif <nom> "<Libellé>"
+# Usage : bin/nouvel-interactif <nom> "<Libellé>" [--moteur <dossier>]
 #   <nom>     dossier du projet (minuscules, chiffres, tirets), ex. chasse-au-tresor
 #   <Libellé> nom affiché du jeu, ex. "Chasse au trésor"
+#   --moteur  moteur partagé par plusieurs jeux (interactifs/<dossier>, paquet local sans build), ex. carte-moteur :
+#             ajouté aux dépendances du jeu ("file:../<dossier>") et autorisé par le serveur de développement de Vite
 #
 # Ensuite : cd interactifs/<nom> && npm install && npm run build, puis
 #   bin/console app:interactif:import public/interactifs/<identifiant>/navinum.json
@@ -14,8 +16,16 @@ cd "$(dirname "$0")/.."
 
 nom="${1:-}"
 libelle="${2:-}"
-if [[ ! "$nom" =~ ^[a-z0-9-]+$ ]] || [ -z "$libelle" ]; then
-    echo "Usage : bin/nouvel-interactif <nom> \"<Libellé>\"   (nom : minuscules, chiffres, tirets)" >&2
+moteur=""
+if [ "${3:-}" = "--moteur" ]; then
+    moteur="${4:-}"
+fi
+if [[ ! "$nom" =~ ^[a-z0-9-]+$ ]] || [ -z "$libelle" ] || { [ -n "${3:-}" ] && [[ ! "$moteur" =~ ^[a-z0-9-]+$ ]]; }; then
+    echo "Usage : bin/nouvel-interactif <nom> \"<Libellé>\" [--moteur <dossier>]   (minuscules, chiffres, tirets)" >&2
+    exit 1
+fi
+if [ -n "$moteur" ] && [ ! -f "interactifs/$moteur/package.json" ]; then
+    echo "Moteur introuvable : interactifs/$moteur/package.json" >&2
     exit 1
 fi
 if [ -e "interactifs/$nom" ]; then
@@ -29,9 +39,10 @@ id="$(python3 -c 'import uuid; print(uuid.uuid4())')"
 mkdir -p "interactifs/$nom"
 tar -C interactifs/modele --exclude=node_modules -cf - . | tar -C "interactifs/$nom" -xf -
 
-NOM="$nom" LIBELLE="$libelle" ID="$id" MODELE_ID="$modele_id" python3 - <<'PY'
+NOM="$nom" LIBELLE="$libelle" ID="$id" MODELE_ID="$modele_id" MOTEUR="$moteur" python3 - <<'PY'
 import json, os
 nom, libelle, id_, modele = os.environ['NOM'], os.environ['LIBELLE'], os.environ['ID'], os.environ['MODELE_ID']
+moteur = os.environ['MOTEUR']
 dossier = f'interactifs/{nom}'
 
 # Manifeste : identifiant, libellé, version de départ, médaille renommée (les libellés de médailles sont uniques)
@@ -55,6 +66,10 @@ paquet = f'{dossier}/package.json'
 p = json.load(open(paquet))
 p.update({'name': f'@navinum/interactif-{nom}', 'version': '0.1.0', 'description': libelle})
 p.pop('_comment', None)
+if moteur:
+    # Moteur partagé : paquet local, lié par npm (lien symbolique) et intégré au build du jeu par Vite
+    nom_moteur = json.load(open(f'interactifs/{moteur}/package.json'))['name']
+    p.setdefault('dependencies', {})[nom_moteur] = f'file:../{moteur}'
 with open(paquet, 'w') as f:
     json.dump(p, f, ensure_ascii=False, indent=2)
     f.write('\n')
@@ -64,10 +79,15 @@ for fichier, avant, apres in [
 ]:
     texte = open(fichier).read()
     open(fichier, 'w').write(texte.replace(avant, apres))
+if moteur:
+    # `npm run dev` : Vite sert aussi les fichiers du moteur, qui est hors du dossier du jeu
+    fichier = f'{dossier}/vite.config.js'
+    texte = open(fichier).read()
+    open(fichier, 'w').write(texte.replace('    server: {\n', "    server: {\n        fs: { allow: ['..'] },\n", 1))
 PY
 
 echo "Interactif « $libelle » créé : interactifs/$nom (identifiant $id)."
 echo "Étapes suivantes :"
-echo "  cd interactifs/$nom && npm install && npm run build"
+echo "  cd interactifs/$nom && npm install && npm test && npm run build"
 echo "  bin/console app:interactif:import public/interactifs/$id/navinum.json"
 echo "  Admin > Interactifs > « Aperçu » pour le tester (guide : docs/projet/kit-developpeur.md)"
