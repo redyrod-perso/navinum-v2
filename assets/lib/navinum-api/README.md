@@ -635,8 +635,9 @@ libellé unique dans le groupe. Sans visiteur connecté, `rejoindre()` lève `NO
 const partie = api.multijoueur.partie({ objectif: theme => questions(theme).length }); // ou un nombre
 
 partie.onChange((etat, avant) => {
-    // etat : { etape: 'hors'|'lobby'|'en_cours'|'terminee', groupe, moi, joueurs: [{ nom, score, leader, moi }],
-    //          leader, joueursMax, theme, objectif, score, gagnant, victoire, debut, presents, jeu }
+    // etat : { etape: 'hors'|'lobby'|'en_cours'|'terminee', groupe, nomGroupe, code, prive, places, options, exclu,
+    //          moi, joueurs: [{ nom, score, leader, moi }], leader, joueursMax, variante, objectif, score, gagnant,
+    //          victoire, debut, presents, epreuve }
     if (avant.etape === 'lobby' && etat.etape === 'en_cours') afficherQuestions(etat.theme);
     if (etat.etape === 'terminee') afficherPodium(etat.joueurs, etat.gagnant);
 });
@@ -653,6 +654,32 @@ await groupes.lister();                          // groupes existants (toutes le
 groupes.onCree(g => …);                          // groupes créés en direct
 await groupes.trouverOuCreer('Classe 4B');       // par nom exact, créé s'il n'existe pas (fait par rejoindre())
 ```
+
+### Créer un groupe et inviter (#105)
+
+Pour un jeu en ligne, l'**hôte** crée le groupe et partage un **code court** ou un **lien** ; il n'y a pas de recherche
+de joueurs inconnus. Un groupe créé par `creer()` est **privé par défaut** : il ne se rejoint que par son code et
+n'apparaît jamais dans la liste publique des groupes.
+
+```javascript
+// Hôte
+const etat = await partie.creer('Léa');                 // privé, nom généré (« Les Castors curieux »)
+// ou : partie.creer('Léa', { nomGroupe: 'Les Archivistes', prive: false, options: { niveau: 2 } })
+afficher(etat.nomGroupe, etat.code, partie.lienInvitation()); // lien = page + ?nvgroupe=K7P2QX, sans le jeton ?nv=
+await partie.regler({ nomGroupe: 'Les Explorateurs', options: { difficulte: 'difficile' } }); // lobby, hôte seulement
+await partie.exclure('Tom');                            // Tom ne peut plus revenir ; chez lui : etape 'hors', exclu: true
+if (etat.leader) await partie.demarrer();
+
+// Invités
+const code = api.multijoueur.codeInvitation();          // code lu dans le lien, ou null
+await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minuscules tolérés
+```
+
+- État : `groupe` (identifiant à transmettre tel quel, ex. événements `groupe`), `nomGroupe` (à afficher), `code`,
+  `prive`, `places` (places restantes), `options` (réglées par l'hôte, `{}` sinon), `exclu`.
+- Erreurs : `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `TROP_DE_TENTATIVES` (trop de codes essayés),
+  `NON_LEADER`, `PARTIE_DEMARREE` (réglages et exclusion : dans le lobby seulement).
+- `rejoindre(nom, joueur)` reste le chemin des groupes **publics** désignés par leur nom (borne, classe au musée).
 
 - Le jeton de lancement (`api.launch()`) est transmis : le serveur impose le nombre maximum de joueurs du parcours.
 - Temps réel sur le canal **privé** de la partie (jeton remis par le serveur, renouvelé s'il expire), état relu à

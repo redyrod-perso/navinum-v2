@@ -42,10 +42,18 @@ import { Groupes } from './Groupes.js';
  * État d'une partie multijoueur, transmis à chaque changement.
  * @typedef {Object} EtatPartie
  * @property {('hors'|'lobby'|'en_cours'|'terminee')} etape
- * @property {string|null} groupe - Nom du groupe (identifiant de session)
+ * @property {string|null} groupe - Identifiant du groupe (session) : son nom pour un groupe public, `#<code>` pour un
+ *           groupe privé. À transmettre tel quel (événements de gamification `groupe`) ; à l'écran, `nomGroupe`
+ * @property {string|null} nomGroupe - Nom affiché du groupe (généré s'il n'a pas été choisi ; l'hôte d'un groupe privé
+ *           peut le changer)
+ * @property {string|null} code - Code d'invitation (6 caractères) : à partager à l'oral, ou par {@link Partie#lienInvitation}
+ * @property {boolean} prive - Groupe privé : rejoint par son code seulement
+ * @property {number|null} places - Places restantes (joueursMax − joueurs), null si inconnu
+ * @property {Object} options - Options réglées par l'hôte dans le lobby ({@link Partie#regler}), `{}` sans réglage
+ * @property {boolean} exclu - Le joueur de cette page vient d'être exclu par l'hôte (étape `hors`)
  * @property {string|null} moi - Nom du joueur de cette page
  * @property {JoueurPartie[]} joueurs - Joueurs (après la fin : figés, y compris ceux partis)
- * @property {boolean} leader - Le joueur de cette page est le leader
+ * @property {boolean} leader - Le joueur de cette page est le leader (l'hôte)
  * @property {number|null} joueursMax - Joueurs maximum imposés par le serveur
  * @property {string|null} variante - Variante choisie par le leader au démarrage (thème, scène, niveau…)
  * @property {number|null} objectif - Score qui fait gagner (partie sans épreuve, option `objectif`)
@@ -57,8 +65,12 @@ import { Groupes } from './Groupes.js';
  * @property {EpreuvePartie|null} epreuve - Épreuve vérifiée par le serveur (null : partie « premier à l'objectif »)
  */
 
+/** Paramètre d'adresse du lien d'invitation (#105) : `?nvgroupe=<code>`. */
+export const PARAM_INVITATION = 'nvgroupe';
+
 const ETAT_INITIAL = Object.freeze({
-    etape: 'hors', groupe: null, moi: null, joueurs: [], leader: false, joueursMax: null,
+    etape: 'hors', groupe: null, nomGroupe: null, code: null, prive: false, places: null, options: {}, exclu: false,
+    moi: null, joueurs: [], leader: false, joueursMax: null,
     variante: null, objectif: null, score: 0, gagnant: null, victoire: false, debut: null, presents: [], epreuve: null,
 });
 
@@ -66,8 +78,17 @@ const ETAT_INITIAL = Object.freeze({
  * Partie multijoueur dans un groupe, sans affichage : rejoindre ou créer le groupe, lobby et leader,
  * démarrage synchronisé, scores en direct, gagnant, départs (y compris à la fermeture de la page).
  *
+ * Entrer dans un groupe (#105) :
+ * - {@link Partie#creer} : l'hôte crée un nouveau groupe, **privé par défaut** (rejoint par son code seulement, jamais
+ *   listé), au nom généré s'il n'en choisit pas ; il partage le code (`etat.code`) ou le lien
+ *   ({@link Partie#lienInvitation}) ;
+ * - {@link Partie#rejoindreParCode} : les invités entrent avec ce code (lien : {@link Multijoueur#codeInvitation}) ;
+ * - {@link Partie#rejoindre} : groupe **public** désigné par son nom, créé s'il n'existe pas (borne, classe au musée).
+ *
  * Règles communes à tous les jeux :
- * - le premier joueur du groupe est leader ; s'il part, le suivant le devient (serveur) ;
+ * - le premier joueur du groupe est leader (l'hôte) ; s'il part, le suivant le devient (serveur) ;
+ * - dans le lobby, l'hôte règle le groupe ({@link Partie#regler} : nom d'un groupe privé, options) et peut exclure un
+ *   joueur ({@link Partie#exclure}) ; `places` dit combien de joueurs peuvent encore arriver ;
  * - le leader démarre, avec une variante libre (thème, scène…) ; tous les joueurs passent à `en_cours` en même temps
  *   (canal privé Mercure, voir {@link TempsReel}) ; `debut` est l'heure absolue du démarrage côté serveur ;
  * - `presents` : joueurs connectés en ce moment (présence) ;
@@ -114,7 +135,7 @@ export class Partie {
     /** État courant (copie). @returns {EtatPartie} */
     etat() {
         const epreuve = this.courant.epreuve ? { ...this.courant.epreuve, resolus: this.courant.epreuve.resolus.map(t => ({ ...t })) } : null;
-        return { ...this.courant, joueurs: this.courant.joueurs.map(j => ({ ...j })), presents: [...this.courant.presents], epreuve };
+        return { ...this.courant, joueurs: this.courant.joueurs.map(j => ({ ...j })), presents: [...this.courant.presents], options: { ...this.courant.options }, epreuve };
     }
 
     /**
@@ -147,25 +168,159 @@ export class Partie {
         if (this.courant.etape !== 'hors') await this.quitter();
 
         await this.api.multijoueur.groupes.trouverOuCreer(g);
-        const launchToken = this.api.contexte ? this.api.contexte.token : undefined;
-        // Mode autonome : l'interactif est désigné pour que le serveur retrouve sa configuration (secrets compris)
-        const interactif = (typeof this.options.interactif === 'function' ? this.options.interactif() : this.options.interactif) || undefined;
+        const entree = this.entree(n);
         let data;
         try {
-            data = await this.api.sessions.join(g, { playerName: n, launchToken, interactif }, this.joueur());
+            data = await this.api.sessions.join(g, entree, this.joueur());
         } catch (error) {
             if (!(error instanceof NotFoundError)) throw error;
-            data = await this.api.sessions.create({ playerName: n, sessionId: g, rfidGroupeName: g, launchToken, interactif }, this.joueur());
+            data = await this.api.sessions.create({ ...entree, sessionId: g, rfidGroupeName: g }, this.joueur());
         }
+        return this.entrer(data, n, g);
+    }
+
+    /**
+     * Crée un nouveau groupe dont le joueur est l'hôte (#105), et entre dans son lobby. Le serveur donne un code court
+     * (`etat.code`) à partager, et un nom (`etat.nomGroupe`) s'il n'est pas choisi.
+     *
+     * - **privé** (par défaut) : rejoint par son code seulement ({@link Partie#rejoindreParCode}), jamais listé ni annoncé
+     *   dans les groupes publics ; son nom, simple libellé, est modifiable par l'hôte ({@link Partie#regler}) ;
+     * - **public** (`prive: false`) : son nom est aussi son identifiant (rejoint par son nom ou son code) ; un groupe
+     *   public de ce nom déjà ouvert est rejoint.
+     *
+     * @param {string} nom - Nom du joueur (l'hôte)
+     * @param {Object} [options={}]
+     * @param {boolean} [options.prive=true] - Groupe privé
+     * @param {string} [options.nomGroupe] - Nom du groupe (généré sinon, ex. « Les Castors curieux »)
+     * @param {Object} [options.options] - Options du groupe, réglées tout de suite (voir {@link Partie#regler})
+     * @returns {Promise<EtatPartie>}
+     * @throws {NavinumAPIError} `VALIDATION`, `NON_IDENTIFIE`, `SESSION_INVALIDE` (nom de groupe), `RESEAU`…
+     *
+     * @example
+     * const etat = await partie.creer('Léa');               // groupe privé, nom généré
+     * afficher(etat.nomGroupe, etat.code, partie.lienInvitation());
+     */
+    async creer(nom, options = {}) {
+        const n = typeof nom === 'string' ? nom.trim() : '';
+        if (!n) throw erreurs.creer('VALIDATION', 'Veuillez entrer votre nom.');
+        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifiez-vous pour jouer en groupe.');
+        if (this.courant.etape !== 'hors') await this.quitter();
+
+        const prive = options.prive !== false;
+        const nomGroupe = typeof options.nomGroupe === 'string' && options.nomGroupe.trim() ? options.nomGroupe.trim() : undefined;
+        // Un groupe public nommé reste visible dans la liste des groupes ; un groupe privé n'y apparaît jamais
+        if (!prive && nomGroupe) await this.api.multijoueur.groupes.trouverOuCreer(nomGroupe);
+        const data = await this.api.sessions.create({
+            ...this.entree(n), prive, ...(nomGroupe ? { nom: nomGroupe } : {}), ...(!prive && nomGroupe ? { rfidGroupeName: nomGroupe } : {}),
+        }, this.joueur());
+        const etat = this.entrer(data, n, data && data.sessionId);
+        if (options.options && typeof options.options === 'object') return this.regler({ options: options.options });
+        return etat;
+    }
+
+    /**
+     * Entre dans un groupe (public ou privé) par son code d'invitation (#105), saisi ou lu dans le lien
+     * ({@link Multijoueur#codeInvitation}). Espaces, tirets et minuscules sont tolérés.
+     *
+     * @param {string} code - Code du groupe
+     * @param {string} nom - Nom du joueur
+     * @returns {Promise<EtatPartie>}
+     * @throws {NavinumAPIError} `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `GROUPE_COMPLET`, `PARTIE_EN_COURS`,
+     *         `NOM_DEJA_PRIS`, `TROP_DE_TENTATIVES`, `NON_IDENTIFIE`, `VALIDATION`…
+     */
+    async rejoindreParCode(code, nom) {
+        const c = typeof code === 'string' ? code.trim() : '';
+        const n = typeof nom === 'string' ? nom.trim() : '';
+        if (!n) throw erreurs.creer('VALIDATION', 'Veuillez entrer votre nom.');
+        if (!c) throw erreurs.creer('VALIDATION', 'Veuillez entrer le code du groupe.');
+        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifiez-vous pour jouer en groupe.');
+        if (this.courant.etape !== 'hors') await this.quitter();
+
+        const data = await this.api.sessions.rejoindreParCode(c, this.entree(n), this.joueur());
+        return this.entrer(data, n, data && data.sessionId);
+    }
+
+    /**
+     * Hôte seulement, dans le lobby (#105) : renomme un groupe privé et/ou règle les options du groupe (difficulté,
+     * durée, thème… libres : objet JSON de 4 000 caractères au plus), publiées à tous les joueurs (`etat.options`).
+     *
+     * @param {Object} reglages
+     * @param {string} [reglages.nomGroupe] - Nouveau nom (groupe privé ; celui d'un groupe public ne change pas)
+     * @param {(Object|null)} [reglages.options] - Options du groupe (remplacent les précédentes ; null les efface)
+     * @returns {Promise<EtatPartie>}
+     * @throws {NavinumAPIError} `NON_LEADER`, `PARTIE_DEMARREE`, `VALIDATION`, `SESSION_INVALIDE`
+     */
+    async regler(reglages = {}) {
+        if (this.courant.etape !== 'lobby') throw erreurs.creer('PARTIE_DEMARREE');
+        if (!this.courant.leader) throw erreurs.creer('NON_LEADER');
+        const data = {
+            ...(typeof reglages.nomGroupe === 'string' ? { nom: reglages.nomGroupe } : {}),
+            ...('options' in reglages ? { options: reglages.options } : {}),
+        };
+        const res = await this.api.sessions.reglages(this.courant.groupe, data, this.joueur());
+        if (res && res.session) this.recevoir(res.session);
+        return this.etat();
+    }
+
+    /**
+     * Hôte seulement, dans le lobby (#105) : exclut un joueur du groupe. Il ne peut plus y revenir ; de son côté, sa
+     * partie passe à `hors` avec `exclu: true`.
+     *
+     * @param {string} joueur - Nom du joueur à exclure
+     * @returns {Promise<EtatPartie>}
+     * @throws {NavinumAPIError} `NON_LEADER`, `PARTIE_DEMARREE`, `VALIDATION` (joueur inconnu, ou l'hôte lui-même)
+     */
+    async exclure(joueur) {
+        if (this.courant.etape !== 'lobby') throw erreurs.creer('PARTIE_DEMARREE');
+        if (!this.courant.leader) throw erreurs.creer('NON_LEADER');
+        const res = await this.api.sessions.exclure(this.courant.groupe, { joueur }, this.joueur());
+        if (res && res.session) this.recevoir(res.session);
+        return this.etat();
+    }
+
+    /**
+     * Lien d'invitation dans le groupe (#105) : l'adresse de la page avec le code (`?nvgroupe=<code>`), sans le jeton de
+     * lancement (propre à ce joueur). L'invité qui l'ouvre lit le code par {@link Multijoueur#codeInvitation}. À
+     * afficher, copier ou montrer en QR code.
+     *
+     * @param {string} [adresse] - Adresse de base (par défaut, celle de la page)
+     * @returns {string|null} null hors d'un groupe ou sans adresse connue
+     */
+    lienInvitation(adresse) {
+        const base = adresse || (typeof window !== 'undefined' && window.location ? window.location.href : null);
+        if (!this.courant.code || !base) return null;
+        const url = new URL(base);
+        url.searchParams.delete('nv');
+        url.searchParams.set(PARAM_INVITATION, this.courant.code);
+        url.hash = '';
+        return url.toString();
+    }
+
+    /**
+     * Corps commun de l'entrée dans un groupe : nom, jeton de lancement éventuel (`api.launch()`, le serveur impose
+     * le nombre maximum de joueurs du parcours), interactif en mode autonome (le serveur y lit la configuration).
+     * @private
+     */
+    entree(nom) {
+        const launchToken = this.api.contexte ? this.api.contexte.token : undefined;
+        const interactif = (typeof this.options.interactif === 'function' ? this.options.interactif() : this.options.interactif) || undefined;
+        return { playerName: nom, launchToken, interactif };
+    }
+
+    /**
+     * Entrée dans le lobby après la réponse du serveur : état, canal privé, départ à la fermeture de la page.
+     * @private
+     */
+    entrer(data, nom, groupe) {
         if (!data || !data.session || !Array.isArray(data.session.players)) {
             throw erreurs.creer('SERVEUR', 'Réponse inattendue du serveur.');
         }
-
+        const g = data.sessionId || data.session.id || groupe;
         // Partie = interactif + groupe (#146) : l'interactif retenu par le serveur est repassé aux appels suivants
         this.interactifPartie = data.session.interactif || null;
-        this.changer({ ...ETAT_INITIAL, etape: 'lobby', groupe: g, moi: n, ...this.depuisSession(data.session, n) });
-        this.arrets.push(this.suivre(g, n, data.mercure));
-        this.arrets.push(this.api.sessions.quitterEnPartant(g, { playerName: n }, { visiteurToken: () => this.jeton(), interactif: this.interactifPartie }));
+        this.changer({ ...ETAT_INITIAL, etape: 'lobby', groupe: g, moi: nom, ...this.depuisSession(data.session, nom) });
+        this.arrets.push(this.suivre(g, nom, data.mercure));
+        this.arrets.push(this.api.sessions.quitterEnPartant(g, { playerName: nom }, { visiteurToken: () => this.jeton(), interactif: this.interactifPartie }));
         return this.etat();
     }
 
@@ -264,9 +419,7 @@ export class Partie {
      */
     async quitter() {
         const { groupe, moi, etape } = this.courant;
-        this.programmerEcheance(null);
-        this.arrets.splice(0).forEach(arret => { try { arret(); } catch (e) { /* déjà arrêté */ } });
-        this.changer({ ...ETAT_INITIAL });
+        this.sortir();
         if (etape !== 'hors' && groupe && moi) {
             try {
                 await this.api.sessions.leave(groupe, { playerName: moi }, this.joueur());
@@ -274,6 +427,25 @@ export class Partie {
                 this.api.config.log('Départ non enregistré', error);
             }
         }
+    }
+
+    /**
+     * Sortie du groupe côté page : minuteur et abonnements arrêtés, état initial (avec `exclu` si l'hôte nous a exclu).
+     * @private
+     */
+    sortir(suite = {}) {
+        this.programmerEcheance(null);
+        this.arrets.splice(0).forEach(arret => { try { arret(); } catch (e) { /* déjà arrêté */ } });
+        this.changer({ ...ETAT_INITIAL, ...suite });
+    }
+
+    /**
+     * Le joueur `moi` a-t-il été exclu par l'hôte ? Son nom est dans `exclusions` et plus parmi les joueurs.
+     * @private
+     */
+    static estExclu(session, moi) {
+        return Boolean(session && moi && Array.isArray(session.exclusions) && session.exclusions.includes(moi)
+            && !(session.players || []).some(p => p.name === moi));
     }
 
     /**
@@ -341,6 +513,10 @@ export class Partie {
     recevoir(session) {
         const c = this.courant;
         if (c.etape === 'hors') return;
+        if (c.etape === 'lobby' && Partie.estExclu(session, c.moi)) {
+            this.sortir({ exclu: true });
+            return;
+        }
         if (session && session.epreuve) {
             this.recevoirEpreuve(session);
             return;
@@ -430,10 +606,17 @@ export class Partie {
     /** @private */
     depuisSession(session, moi) {
         const joueurs = (session.players || []).map(p => ({ nom: p.name, score: p.score || 0, leader: Boolean(p.isLeader), moi: p.name === moi, erreurs: p.erreurs || 0, indices: p.indices || 0 }));
+        const joueursMax = Number.isInteger(session.maxPlayers) ? session.maxPlayers : this.courant.joueursMax;
+        const options = session.options && typeof session.options === 'object' && !Array.isArray(session.options) ? { ...session.options } : {};
         return {
             joueurs,
             leader: joueurs.some(j => j.moi && j.leader),
-            joueursMax: Number.isInteger(session.maxPlayers) ? session.maxPlayers : this.courant.joueursMax,
+            joueursMax,
+            places: Number.isInteger(joueursMax) ? Math.max(0, joueursMax - joueurs.length) : null,
+            nomGroupe: session.nom || session.id || this.courant.nomGroupe,
+            code: session.code || this.courant.code,
+            prive: session.prive === undefined ? this.courant.prive : Boolean(session.prive),
+            options,
         };
     }
 
@@ -458,6 +641,23 @@ export class Multijoueur {
         this.api = api;
         /** Groupes : lister, suivre en direct, retrouver ou créer par nom (voir {@link Groupes}). */
         this.groupes = new Groupes(api.rfidGroupes);
+    }
+
+    /**
+     * Code d'invitation présent dans l'adresse de la page (lien de {@link Partie#lienInvitation}, `?nvgroupe=`), ou
+     * null : l'interactif propose alors d'entrer dans ce groupe ({@link Partie#rejoindreParCode}).
+     * @param {string} [adresse] - Adresse à lire (par défaut, celle de la page)
+     * @returns {string|null}
+     */
+    codeInvitation(adresse) {
+        const base = adresse || (typeof window !== 'undefined' && window.location ? window.location.href : null);
+        if (!base) return null;
+        try {
+            const code = new URL(base).searchParams.get(PARAM_INVITATION);
+            return code && code.trim() ? code.trim().toUpperCase() : null;
+        } catch (e) {
+            return null;
+        }
     }
 
     /**

@@ -14,6 +14,8 @@ use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
  * qui tient un verrou propre à la partie (PostgreSQL, verrou consultatif) : deux joueurs qui marquent en même temps
  * ne s'écrasent plus. Les parties sans activité depuis 2 jours sont supprimées.
  *
+ * Code d'invitation (#105) : colonne `code`, unique, pour retrouver une partie sans connaître son nom ni son interactif.
+ *
  * Partagé par l'API des sessions (SessionController) et le contrôle des scores (SessionScoreVerifier).
  */
 final class Parties
@@ -37,10 +39,34 @@ final class Parties
     {
         $session['lastUpdate'] = time();
         $this->connexion->executeStatement(
-            'INSERT INTO partie (cle, groupe, donnees, maj_le) VALUES (:cle, :groupe, :donnees, :maj)
-             ON CONFLICT (cle) DO UPDATE SET donnees = EXCLUDED.donnees, maj_le = EXCLUDED.maj_le',
-            ['cle' => self::cle($sessionId), 'groupe' => mb_substr(\is_string($session['id'] ?? null) ? $session['id'] : $sessionId, 0, 100), 'donnees' => json_encode($session, \JSON_UNESCAPED_UNICODE), 'maj' => (new \DateTimeImmutable())->format('Y-m-d H:i:s')],
+            'INSERT INTO partie (cle, groupe, code, donnees, maj_le) VALUES (:cle, :groupe, :code, :donnees, :maj)
+             ON CONFLICT (cle) DO UPDATE SET donnees = EXCLUDED.donnees, code = EXCLUDED.code, maj_le = EXCLUDED.maj_le',
+            [
+                'cle' => self::cle($sessionId),
+                'groupe' => mb_substr(\is_string($session['id'] ?? null) ? $session['id'] : $sessionId, 0, 100),
+                'code' => \is_string($session['code'] ?? null) ? $session['code'] : null,
+                'donnees' => json_encode($session, \JSON_UNESCAPED_UNICODE),
+                'maj' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
+            ],
         );
+    }
+
+    /**
+     * Partie dont le code d'invitation est `$code` (#105), ou null. L'identifiant de partie s'en déduit :
+     * `Parties::id($session['id'], $session['interactif'] ?? null)`.
+     */
+    public function parCode(string $code): ?array
+    {
+        $donnees = $this->connexion->fetchOne('SELECT donnees FROM partie WHERE code = ?', [$code]);
+        $session = false === $donnees ? null : json_decode((string) $donnees, true);
+
+        return \is_array($session) ? $session : null;
+    }
+
+    /** Ce code d'invitation est-il déjà pris par une partie ? */
+    public function codePris(string $code): bool
+    {
+        return false !== $this->connexion->fetchOne('SELECT 1 FROM partie WHERE code = ?', [$code]);
     }
 
     public function delete(string $sessionId): void

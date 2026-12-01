@@ -12,6 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 #[ORM\Table(name: 'partie')]
 #[ORM\Index(name: 'idx_partie_maj', columns: ['maj_le'])]
+#[ORM\UniqueConstraint(name: 'uniq_partie_code', columns: ['code'])]
 class Partie
 {
     #[ORM\Id]
@@ -20,6 +21,10 @@ class Partie
 
     #[ORM\Column(length: 100)]
     private string $groupe;
+
+    /** Code d'invitation (#105), unique : rejoindre le groupe sans connaître son nom. */
+    #[ORM\Column(length: 8, nullable: true)]
+    private ?string $code = null;
 
     /** @var array<string, mixed> */
     #[ORM\Column(type: 'json')]
@@ -37,6 +42,7 @@ class Partie
 
     public function getCle(): string { return $this->cle; }
     public function getGroupe(): string { return $this->groupe; }
+    public function getCode(): ?string { return $this->code; }
     /** @return array<string, mixed> */
     public function getDonnees(): array { return $this->donnees; }
     public function getMajLe(): \DateTimeImmutable { return $this->majLe; }

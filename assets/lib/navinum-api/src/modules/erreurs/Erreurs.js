@@ -52,6 +52,7 @@ export const CODES = Object.freeze({
     PARTIE_TERMINEE: { titre: 'Partie terminée', message: 'La partie est terminée : plus aucune réponse n’est acceptée.', reessayable: false, action: ACTIONS.AUCUNE },
     GROUPE_COMPLET: { titre: 'Groupe complet', message: 'Ce groupe est complet : choisissez-en un autre.', reessayable: false, action: ACTIONS.CHOISIR_AUTRE_GROUPE },
     NOM_DEJA_PRIS: { titre: 'Nom déjà pris', message: 'Un autre joueur du groupe porte déjà ce nom : choisissez-en un autre.', reessayable: false, action: ACTIONS.CORRIGER },
+    EXCLU: { titre: 'Retiré du groupe', message: 'L’hôte vous a retiré de ce groupe : vous ne pouvez pas le rejoindre.', reessayable: false, action: ACTIONS.CHOISIR_AUTRE_GROUPE },
     NON_LEADER: { titre: 'Réservé au leader', message: 'Seul le leader du groupe peut faire cette action.', reessayable: false, action: ACTIONS.AUCUNE },
     SCORE_REFUSE: { titre: 'Score refusé', message: 'Ce score n’a pas été accepté par le serveur.', reessayable: false, action: ACTIONS.AUCUNE },
     MEDAILLE_NON_ATTRIBUABLE: { titre: 'Médaille non attribuable', message: 'Cette médaille ne peut pas être attribuée par cet interactif.', reessayable: false, action: ACTIONS.AUCUNE },

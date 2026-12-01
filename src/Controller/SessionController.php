@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Partie\ConfigurationPartie;
 use App\Partie\Epreuve;
+use App\Partie\Invitation;
 use App\Partie\Verification;
 use App\Repository\LaunchTokenRepository;
 use Psr\Clock\ClockInterface;
@@ -12,8 +13,10 @@ use App\Partie\Parties;
 use App\TempsReel\TempsReel;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -30,11 +33,25 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * `api.auth`) ; le joueur d'une partie est ce visiteur, `playerName` n'est que son libellé (unique dans le groupe :
  * `NOM_DEJA_PRIS`). Sans jeton : 401 `NON_IDENTIFIE`. L'état d'une partie n'est lu que par ses joueurs, et
  * l'identifiant du visiteur n'apparaît jamais dans l'état publié (`publique()`).
+ *
+ * Création de groupe (#105) : chaque groupe a un **code** court (`Invitation`), à partager à l'oral ou par un lien, et
+ * un nom affiché (`nom`, généré s'il n'est pas donné). Un groupe **public** est rejoint par son nom ou son code ; un
+ * groupe **privé** (`prive: true` à la création) seulement par son code (`POST /api/session/code/{code}/join`) : son
+ * identifiant de partie est `#<code>` et son nom, modifiable par l'hôte, n'est qu'un libellé. L'hôte (leader) règle le
+ * groupe dans le lobby (`reglages` : nom d'un groupe privé, options libres publiées au groupe), en exclut un joueur
+ * (`exclure` : il ne peut plus revenir) et démarre la partie. Un groupe vide est supprimé ; un lobby sans activité
+ * depuis LOBBY_ABANDON est rouvert pour le joueur qui arrive.
  */
 class SessionController extends AbstractController
 {
     /** Une partie sans activité depuis ce délai est considérée comme abandonnée (le groupe est libéré). */
     public const ABANDON_DELAY = 15 * 60;
+
+    /** Un lobby sans activité depuis ce délai est abandonné : le joueur qui arrive en ouvre un nouveau (#105). */
+    public const LOBBY_ABANDON = 60 * 60;
+
+    /** Taille maximale des options d'un groupe (JSON encodé). */
+    public const OPTIONS_MAX = 4000;
 
     private const PARTIE_EN_COURS = 'Une partie est en cours dans ce groupe : attendez la fin ou choisissez un autre groupe.';
 
@@ -53,6 +70,7 @@ class SessionController extends AbstractController
         private readonly Parties $sessions,
         private readonly ConfigurationPartie $configurations,
         private readonly ClockInterface $clock,
+        #[Autowire(service: 'limiter.code_groupe')] private readonly RateLimiterFactory $codeLimiter,
     ) {
     }
 
@@ -160,6 +178,7 @@ class SessionController extends AbstractController
         foreach ($session['players'] ?? [] as $i => $player) {
             unset($session['players'][$i]['visiteur']);
         }
+        unset($session['exclus']);
 
         return $session;
     }
@@ -170,6 +189,9 @@ class SessionController extends AbstractController
      */
     private static function entrer(array $session, string $nom, string $visiteur): array|JsonResponse
     {
+        if (self::exclu($session, $visiteur)) {
+            return self::refusExclu();
+        }
         if (self::nomPris($session, $nom, $visiteur)) {
             return self::nomDejaPris();
         }
@@ -189,6 +211,17 @@ class SessionController extends AbstractController
         $session['players'][] = self::joueur($nom, $visiteur, false);
 
         return $session;
+    }
+
+    /** Ce visiteur a-t-il été exclu du groupe par l'hôte ? */
+    private static function exclu(array $session, string $visiteur): bool
+    {
+        return \in_array($visiteur, $session['exclus'] ?? [], true);
+    }
+
+    private static function refusExclu(): JsonResponse
+    {
+        return self::error('L\'hôte vous a retiré de ce groupe : vous ne pouvez pas le rejoindre.', 'EXCLU', 403);
     }
 
     private static function isValidId(string $sessionId): bool
@@ -238,12 +271,13 @@ class SessionController extends AbstractController
 
     /**
      * Partie terminée ou abandonnée : plus en lobby, et soit plus aucun joueur, soit plus d'activité depuis
-     * ABANDON_DELAY. Le groupe peut alors repartir sur un nouveau lobby.
+     * ABANDON_DELAY ; ou lobby sans activité depuis LOBBY_ABANDON (joueurs partis sans prévenir). Le groupe peut alors
+     * repartir sur un nouveau lobby.
      */
     private function isOver(array $session): bool
     {
         if ('lobby' === ($session['status'] ?? null)) {
-            return false;
+            return (time() - ($session['lastUpdate'] ?? time())) > self::LOBBY_ABANDON;
         }
         if ('finished' === ($session['status'] ?? null)) {
             return true; // épreuve terminée (tout réglé ou échéance) : le groupe peut rejouer
@@ -276,9 +310,9 @@ class SessionController extends AbstractController
     public function createSession(Request $request): JsonResponse
     {
         $data = json_decode($request->getContent(), true);
+        $data = \is_array($data) ? $data : [];
         $playerName = $data['playerName'] ?? null;
-        $customSessionId = $data['sessionId'] ?? null;
-        $rfidGroupeName = $data['rfidGroupeName'] ?? null;
+        $prive = true === ($data['prive'] ?? false);
 
         if (!\is_string($playerName) || '' === trim($playerName)) {
             return self::error('Nom du joueur manquant', 'VALIDATION', 400);
@@ -288,83 +322,160 @@ class SessionController extends AbstractController
             return self::nonIdentifie();
         }
 
-        // Utiliser un ID personnalisé ou générer un ID de session unique
-        $sessionId = $customSessionId ?: substr(md5(uniqid('partie_', true)), 0, 8);
-        if (!\is_string($sessionId) || !self::isValidId($sessionId)) {
-            return self::error(\sprintf('Nom de groupe invalide (1 à %d caractères).', self::ID_MAX), 'SESSION_INVALIDE', 400);
+        // Nom du groupe : donné (`sessionId` ou `nom`), sinon généré. Public : c'est aussi son identifiant ; privé : un
+        // simple libellé, l'identifiant étant le code.
+        $nom = $prive ? ($data['nom'] ?? null ?: $data['sessionId'] ?? null) : ($data['sessionId'] ?? null ?: $data['nom'] ?? null);
+        $nom = \is_string($nom) ? trim($nom) : $nom;
+        $nom = null === $nom || '' === $nom ? ($prive ? Invitation::nom() : $this->nomLibre($request)) : $nom;
+        if (!\is_string($nom) || !self::isValidId($nom) || (!$prive && str_starts_with($nom, Invitation::PREFIXE_PRIVE))) {
+            return self::error(\sprintf('Nom de groupe invalide (1 à %d caractères, sans « # » au début).', self::ID_MAX), 'SESSION_INVALIDE', 400);
         }
         $this->sessions->nettoyer(); // parties abandonnées depuis plus de 2 jours
-        $nom = $sessionId;
-        $sessionId = $this->cle($nom, $request); // partie = interactif + nom du groupe (#146)
-
-        return $this->sessions->sousVerrou($sessionId, fn () => $this->creer($sessionId, $nom, trim($playerName), $visiteur, $rfidGroupeName, \is_array($data) ? $data : []));
-    }
-
-    /** Création (ou entrée dans le lobby existant), sous le verrou de la partie. */
-    private function creer(string $sessionId, string $nom, string $playerName, string $visiteur, mixed $rfidGroupeName, array $data): JsonResponse
-    {
-        // Vérifier si la session existe déjà (pour les sessions personnalisées)
-        $existingSession = $this->getSession($sessionId);
-        if ($existingSession) {
-            // Si la session existe et est en lobby, ajouter le joueur
-            if ($existingSession['status'] === 'lobby') {
-                $existingSession = self::entrer($existingSession, $playerName, $visiteur);
-                if ($existingSession instanceof JsonResponse) {
-                    return $existingSession;
-                }
-                $this->saveSession($sessionId, $existingSession);
-                $this->notifySessionUpdate($sessionId);
-
-                return new JsonResponse([
-                    'sessionId' => $nom,
-                    'session' => self::publique($existingSession),
-                    'mercure' => $this->abonnement($sessionId, $playerName),
-                ]);
-            }
-
-            // Partie réellement en cours : ne pas l'écraser
-            if (!$this->isOver($existingSession)) {
-                return self::error(self::PARTIE_EN_COURS, 'PARTIE_EN_COURS', 409);
-            }
-            // Partie terminée ou abandonnée : on repart sur un nouveau lobby (ci-dessous)
-        }
-
-        // Créer une nouvelle session
-        $session = [
-            'id' => $nom,
+        $code = $prive ? $this->nouveauCode() : null;
+        $id = $prive ? Invitation::idPrive($code) : $nom;
+        $sessionId = $this->cle($id, $request); // partie = interactif + identifiant du groupe (#146)
+        $groupe = [
+            'id' => $id,
+            'nom' => $nom,
+            'prive' => $prive,
+            'code' => $code,
             'interactif' => $this->configurations->interactif($data['launchToken'] ?? null, $data['interactif'] ?? null),
-            'rfidGroupeName' => $rfidGroupeName,
-            'leader' => $playerName, // Le créateur est le leader
-            'status' => 'lobby',
-            'maxPlayers' => $this->maxPlayers($data['launchToken'] ?? null),
-            // D'où vient la configuration (secrets compris) : lancement ou interactif, jamais le jeton lui-même
-            'source' => $this->configurations->source($data['launchToken'] ?? null, $data['interactif'] ?? null),
-            'variante' => null,
-            'players' => [self::joueur($playerName, $visiteur, true)],
-            'createdAt' => time(),
-            'lastUpdate' => time()
+            'rfidGroupeName' => $prive ? null : ($data['rfidGroupeName'] ?? null),
         ];
 
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->creer($sessionId, $groupe, trim($playerName), $visiteur, $data));
+    }
+
+    /** Création (ou entrée dans le lobby existant d'un groupe public), sous le verrou de la partie. */
+    private function creer(string $sessionId, array $groupe, string $playerName, string $visiteur, array $data): JsonResponse
+    {
+        $existante = $this->getSession($sessionId);
+        if (null !== $existante && !$this->isOver($existante)) {
+            if ('lobby' !== $existante['status']) {
+                return self::error(self::PARTIE_EN_COURS, 'PARTIE_EN_COURS', 409); // partie réellement en cours
+            }
+            // Lobby du groupe public de ce nom : le joueur y entre
+            $existante = self::entrer($existante, $playerName, $visiteur);
+            if ($existante instanceof JsonResponse) {
+                return $existante;
+            }
+            $this->saveSession($sessionId, $existante);
+            $this->notifySessionUpdate($sessionId);
+
+            return $this->entree($sessionId, $existante, $playerName);
+        }
+        if (null !== $existante && self::exclu($existante, $visiteur)) {
+            return self::refusExclu();
+        }
+
+        // Nouveau lobby (ou partie terminée ou abandonnée : le groupe repart, avec son code et ses exclus)
+        $session = $this->nouveauLobby(array_filter($groupe, static fn ($v) => null !== $v) + array_intersect_key($existante ?? [], array_flip(['code', 'exclus', 'exclusions', 'options', 'maxPlayers', 'source'])), $playerName, $visiteur, $data);
         $this->saveSession($sessionId, $session);
         $this->notifySessionUpdate($sessionId);
 
+        return $this->entree($sessionId, $session, $playerName);
+    }
+
+    /**
+     * Nouveau lobby dont le joueur qui arrive est l'hôte (leader). `$groupe` porte ce qui reste d'une partie à l'autre
+     * dans le même groupe : identifiant, nom, confidentialité, code, interactif, options, joueurs exclus. Le nombre
+     * maximum de joueurs et la source de la configuration viennent du lancement du joueur, sinon de la partie précédente.
+     */
+    private function nouveauLobby(array $groupe, string $playerName, string $visiteur, array $data): array
+    {
+        $jeton = $data['launchToken'] ?? null;
+        $lancement = \is_string($jeton) && '' !== $jeton;
+
+        return [
+            'id' => $groupe['id'],
+            'nom' => $groupe['nom'] ?? $groupe['id'],
+            'prive' => (bool) ($groupe['prive'] ?? false),
+            'code' => $groupe['code'] ?? $this->nouveauCode(),
+            'interactif' => $groupe['interactif'] ?? null,
+            'rfidGroupeName' => $groupe['rfidGroupeName'] ?? null,
+            'leader' => $playerName, // le joueur qui ouvre le lobby en est l'hôte
+            'status' => 'lobby',
+            'maxPlayers' => $lancement || !isset($groupe['maxPlayers']) ? $this->maxPlayers($jeton) : $groupe['maxPlayers'],
+            // D'où vient la configuration (secrets compris) : lancement ou interactif, jamais le jeton lui-même
+            'source' => $this->configurations->source($jeton, $data['interactif'] ?? null) ?? $groupe['source'] ?? null,
+            'variante' => null,
+            'options' => $groupe['options'] ?? null,
+            'exclus' => $groupe['exclus'] ?? [],
+            'exclusions' => $groupe['exclusions'] ?? [],
+            'players' => [self::joueur($playerName, $visiteur, true)],
+            'createdAt' => time(),
+            'lastUpdate' => time(),
+        ];
+    }
+
+    /** Réponse d'entrée dans un groupe : identifiant de partie, état, autorisation temps réel. */
+    private function entree(string $sessionId, array $session, string $playerName): JsonResponse
+    {
         return new JsonResponse([
-            'sessionId' => $nom,
+            'sessionId' => $session['id'] ?? null,
             'session' => self::publique($session),
             'mercure' => $this->abonnement($sessionId, $playerName),
         ]);
+    }
+
+    /** Code d'invitation libre. */
+    private function nouveauCode(): string
+    {
+        $code = Invitation::code();
+        for ($i = 0; $i < 10 && $this->sessions->codePris($code); ++$i) {
+            $code = Invitation::code();
+        }
+
+        return $code;
+    }
+
+    /** Nom généré pour un groupe public, pas déjà pris par un groupe de cet interactif. */
+    private function nomLibre(Request $request): string
+    {
+        for ($i = 0; $i < 5; ++$i) {
+            $nom = Invitation::nom();
+            if (null === $this->getSession($this->cle($nom, $request))) {
+                return $nom;
+            }
+        }
+
+        return Invitation::nom().' '.Invitation::code();
     }
 
     #[Route('/api/session/{sessionId}/join', name: 'api_session_join', methods: ['POST'])]
     public function joinSession(string $sessionId, Request $request): JsonResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
-        return $this->sessions->sousVerrou($sessionId, fn () => $this->rejoindre($sessionId, $request));
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->rejoindre($sessionId, $request, false));
     }
 
-    private function rejoindre(string $sessionId, Request $request): JsonResponse
+    /**
+     * Entrée dans un groupe par son code d'invitation (#105), public ou privé, quel que soit l'interactif qui appelle.
+     * Code inconnu : 404 `SESSION_INTROUVABLE` ; trop d'essais depuis une adresse : 429 `TROP_DE_TENTATIVES`.
+     */
+    #[Route('/api/session/code/{code}/join', name: 'api_session_code_join', methods: ['POST'])]
+    public function joinParCode(string $code, Request $request): JsonResponse
+    {
+        if (null === $this->visiteurId()) {
+            return self::nonIdentifie();
+        }
+        if (!$this->codeLimiter->create((string) $request->getClientIp())->consume()->isAccepted()) {
+            return self::error('Trop de codes essayés : réessayez dans une minute.', 'TROP_DE_TENTATIVES', 429);
+        }
+        $code = Invitation::normaliser($code);
+        $session = null !== $code ? $this->sessions->parCode($code) : null;
+        if (null === $session || !\is_string($session['id'] ?? null)) {
+            return self::error('Aucun groupe avec ce code : vérifiez-le auprès de l\'hôte.', 'SESSION_INTROUVABLE', 404);
+        }
+        $sessionId = Parties::id($session['id'], $session['interactif'] ?? null);
+
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->rejoindre($sessionId, $request, true));
+    }
+
+    private function rejoindre(string $sessionId, Request $request, bool $parCode): JsonResponse
     {
         $data = json_decode($request->getContent(), true);
+        $data = \is_array($data) ? $data : [];
         $playerName = $data['playerName'] ?? null;
 
         if (!\is_string($playerName) || '' === trim($playerName)) {
@@ -377,46 +488,126 @@ class SessionController extends AbstractController
         }
 
         $session = $this->getSession($sessionId);
-        if (!$session) {
+        // Un groupe privé ne se rejoint que par son code : par son nom, il n'existe pas
+        if (!$session || (!$parCode && !empty($session['prive']))) {
             return self::error('Session non trouvée', 'SESSION_INTROUVABLE', 404);
         }
 
-        if ($session['status'] !== 'lobby') {
-            if (!$this->isOver($session)) {
-                return self::error(self::PARTIE_EN_COURS, 'PARTIE_EN_COURS', 409);
+        if ($this->isOver($session)) {
+            if (self::exclu($session, $visiteur)) {
+                return self::refusExclu();
             }
-            // Partie terminée ou abandonnée : nouveau lobby, le joueur qui arrive en devient le leader
-            $session = [
-                'id' => $session['id'] ?? $sessionId,
-                'interactif' => $session['interactif'] ?? null,
-                'rfidGroupeName' => $session['rfidGroupeName'] ?? null,
-                'leader' => $playerName,
-                'status' => 'lobby',
-                'maxPlayers' => $this->maxPlayers($data['launchToken'] ?? null),
-                'source' => $this->configurations->source($data['launchToken'] ?? null, $data['interactif'] ?? null),
-                'variante' => null,
-                'players' => [self::joueur($playerName, $visiteur, true)],
-                'createdAt' => time(),
-            ];
-            $this->saveSession($sessionId, $session);
-            $this->notifySessionUpdate($sessionId);
-
-            return new JsonResponse(['session' => self::publique($this->getSession($sessionId)), 'mercure' => $this->abonnement($sessionId, $playerName)]);
-        }
-
-        $session = self::entrer($session, $playerName, $visiteur);
-        if ($session instanceof JsonResponse) {
-            return $session;
+            // Partie terminée ou abandonnée : nouveau lobby, le joueur qui arrive en devient l'hôte
+            $session = $this->nouveauLobby($session, $playerName, $visiteur, $data);
+        } elseif ('lobby' !== $session['status']) {
+            return self::error(self::PARTIE_EN_COURS, 'PARTIE_EN_COURS', 409);
+        } else {
+            $session = self::entrer($session, $playerName, $visiteur);
+            if ($session instanceof JsonResponse) {
+                return $session;
+            }
         }
         $this->saveSession($sessionId, $session);
         $this->notifySessionUpdate($sessionId);
 
-        return new JsonResponse(['session' => self::publique($session), 'mercure' => $this->abonnement($sessionId, $playerName)]);
+        return $this->entree($sessionId, $session, $playerName);
     }
 
     /**
-     * Renouvelle l'autorisation d'abonnement d'un joueur du groupe (jeton expiré, page rechargée).
+     * Réglages du groupe par l'hôte, dans le lobby (#105). Corps `{ nom?, options? }` : `nom` = nouveau nom d'un groupe
+     * **privé** (celui d'un groupe public est son identifiant) ; `options` = objet libre (≤ OPTIONS_MAX en JSON), publié
+     * au groupe (`session.options`), ou null pour l'effacer. → `{ session }`.
      */
+    #[Route('/api/session/{sessionId}/reglages', name: 'api_session_reglages', methods: ['POST'])]
+    public function reglages(string $sessionId, Request $request): JsonResponse
+    {
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
+
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->parLHote($sessionId, $request, function (array $session, array $data) use ($sessionId): JsonResponse {
+            if (\array_key_exists('nom', $data)) {
+                $nom = \is_string($data['nom']) ? trim($data['nom']) : '';
+                if (!self::isValidId($nom)) {
+                    return self::error(\sprintf('Nom de groupe invalide (1 à %d caractères).', self::ID_MAX), 'SESSION_INVALIDE', 400);
+                }
+                if (empty($session['prive'])) {
+                    return self::error('Le nom d\'un groupe public ne change pas : c\'est par lui que les joueurs le rejoignent.', 'VALIDATION', 400);
+                }
+                $session['nom'] = $nom;
+            }
+            if (\array_key_exists('options', $data)) {
+                $options = $data['options'];
+                if (null !== $options && (!\is_array($options) || ([] !== $options && array_is_list($options)) || \strlen((string) json_encode($options)) > self::OPTIONS_MAX)) {
+                    return self::error(\sprintf('Options invalides : un objet JSON de %d caractères au plus.', self::OPTIONS_MAX), 'VALIDATION', 400);
+                }
+                $session['options'] = [] === $options ? null : $options;
+            }
+
+            return $this->enregistrer($sessionId, $session, []);
+        }));
+    }
+
+    /**
+     * L'hôte exclut un joueur du lobby (#105) : corps `{ joueur }` (son nom). Le joueur exclu ne peut plus revenir dans
+     * le groupe (403 `EXCLU`), ni renouveler son abonnement ; son nom est publié dans `session.exclusions`. → `{ session }`.
+     */
+    #[Route('/api/session/{sessionId}/exclure', name: 'api_session_exclure', methods: ['POST'])]
+    public function exclure(string $sessionId, Request $request): JsonResponse
+    {
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
+
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->parLHote($sessionId, $request, function (array $session, array $data, int $hote) use ($sessionId): JsonResponse {
+            $nom = \is_string($data['joueur'] ?? null) ? trim($data['joueur']) : '';
+            $cible = null;
+            foreach ($session['players'] as $i => $player) {
+                if ('' !== $nom && 0 === strcasecmp(trim((string) $player['name']), $nom)) {
+                    $cible = $i;
+                }
+            }
+            if (null === $cible) {
+                return self::error('Aucun joueur de ce nom dans le groupe.', 'VALIDATION', 400);
+            }
+            if ($cible === $hote) {
+                return self::error('L\'hôte ne s\'exclut pas lui-même : il quitte le groupe.', 'VALIDATION', 400);
+            }
+            $session['exclus'][] = $session['players'][$cible]['visiteur'];
+            $session['exclusions'] = \array_slice([...$session['exclusions'] ?? [], $session['players'][$cible]['name']], -self::MAX_PLAYERS_LIMIT);
+            array_splice($session['players'], $cible, 1);
+
+            return $this->enregistrer($sessionId, $session, []);
+        }));
+    }
+
+    /**
+     * Action réservée à l'hôte (leader) du groupe, dans le lobby.
+     *
+     * @param callable(array, array, int): JsonResponse $action Reçoit la partie, le corps et le rang de l'hôte
+     */
+    private function parLHote(string $sessionId, Request $request, callable $action): JsonResponse
+    {
+        $data = json_decode($request->getContent(), true);
+        $data = \is_array($data) ? $data : [];
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
+            return self::nonIdentifie();
+        }
+        $session = $this->getSession($sessionId);
+        if (!$session) {
+            return self::error('Session non trouvée', 'SESSION_INTROUVABLE', 404);
+        }
+        $index = self::indexJoueur($session, $visiteur);
+        if (null === $index) {
+            return self::nonJoueur();
+        }
+        if (($session['leader'] ?? null) !== $session['players'][$index]['name']) {
+            return self::error('Seul l\'hôte du groupe peut faire cette action.', 'NON_LEADER', 403);
+        }
+        if ('lobby' !== ($session['status'] ?? null)) {
+            return self::error('La partie a déjà commencé.', 'PARTIE_DEMARREE', 409);
+        }
+
+        return $action($session, $data, $index);
+    }
+
     #[Route('/api/session/{sessionId}/abonnement', name: 'api_session_abonnement', methods: ['POST'])]
     public function abonnementSession(string $sessionId, Request $request): JsonResponse
     {

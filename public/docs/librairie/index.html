@@ -580,8 +580,9 @@ libellé unique dans le groupe. Sans visiteur connecté, <code>rejoindre()</code
 <pre class="prettyprint source lang-javascript"><code>const partie = api.multijoueur.partie({ objectif: theme => questions(theme).length }); // ou un nombre
 
 partie.onChange((etat, avant) => {
-    // etat : { etape: 'hors'|'lobby'|'en_cours'|'terminee', groupe, moi, joueurs: [{ nom, score, leader, moi }],
-    //          leader, joueursMax, theme, objectif, score, gagnant, victoire, debut, presents, jeu }
+    // etat : { etape: 'hors'|'lobby'|'en_cours'|'terminee', groupe, nomGroupe, code, prive, places, options, exclu,
+    //          moi, joueurs: [{ nom, score, leader, moi }], leader, joueursMax, variante, objectif, score, gagnant,
+    //          victoire, debut, presents, epreuve }
     if (avant.etape === 'lobby' && etat.etape === 'en_cours') afficherQuestions(etat.theme);
     if (etat.etape === 'terminee') afficherPodium(etat.joueurs, etat.gagnant);
 });
@@ -598,13 +599,46 @@ await groupes.lister();                          // groupes existants (toutes le
 groupes.onCree(g => …);                          // groupes créés en direct
 await groupes.trouverOuCreer('Classe 4B');       // par nom exact, créé s'il n'existe pas (fait par rejoindre())
 </code></pre>
+<h3>Créer un groupe et inviter (#105)</h3>
+<p>Pour un jeu en ligne, l'<strong>hôte</strong> crée le groupe et partage un <strong>code court</strong> ou un <strong>lien</strong> ; il n'y a pas de recherche
+de joueurs inconnus. Un groupe créé par <code>creer()</code> est <strong>privé par défaut</strong> : il ne se rejoint que par son code et
+n'apparaît jamais dans la liste publique des groupes.</p>
+<pre class="prettyprint source lang-javascript"><code>// Hôte
+const etat = await partie.creer('Léa');                 // privé, nom généré (« Les Castors curieux »)
+// ou : partie.creer('Léa', { nomGroupe: 'Les Archivistes', prive: false, options: { niveau: 2 } })
+afficher(etat.nomGroupe, etat.code, partie.lienInvitation()); // lien = page + ?nvgroupe=K7P2QX, sans le jeton ?nv=
+await partie.regler({ nomGroupe: 'Les Explorateurs', options: { difficulte: 'difficile' } }); // lobby, hôte seulement
+await partie.exclure('Tom');                            // Tom ne peut plus revenir ; chez lui : etape 'hors', exclu: true
+if (etat.leader) await partie.demarrer();
+
+// Invités
+const code = api.multijoueur.codeInvitation();          // code lu dans le lien, ou null
+await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minuscules tolérés
+</code></pre>
 <ul>
-<li>Le jeton de lancement (<code>api.launch()</code>) est transmis : le serveur impose le nombre maximum de joueurs du parcours.</li>
-<li>Temps réel sur le canal <strong>privé</strong> de la partie (jeton remis par le serveur, renouvelé s'il expire), état relu à
+<li>
+<p>État : <code>groupe</code> (identifiant à transmettre tel quel, ex. événements <code>groupe</code>), <code>nomGroupe</code> (à afficher), <code>code</code>,
+<code>prive</code>, <code>places</code> (places restantes), <code>options</code> (réglées par l'hôte, <code>{}</code> sinon), <code>exclu</code>.</p>
+</li>
+<li>
+<p>Erreurs : <code>SESSION_INTROUVABLE</code> (code inconnu), <code>EXCLU</code>, <code>TROP_DE_TENTATIVES</code> (trop de codes essayés),
+<code>NON_LEADER</code>, <code>PARTIE_DEMARREE</code> (réglages et exclusion : dans le lobby seulement).</p>
+</li>
+<li>
+<p><code>rejoindre(nom, joueur)</code> reste le chemin des groupes <strong>publics</strong> désignés par leur nom (borne, classe au musée).</p>
+</li>
+<li>
+<p>Le jeton de lancement (<code>api.launch()</code>) est transmis : le serveur impose le nombre maximum de joueurs du parcours.</p>
+</li>
+<li>
+<p>Temps réel sur le canal <strong>privé</strong> de la partie (jeton remis par le serveur, renouvelé s'il expire), état relu à
 chaque (re)connexion, reprise sans perte après une coupure ; <code>etat.presents</code> = joueurs connectés en ce moment ;
-<code>etat.debut</code> = heure absolue du démarrage côté serveur (<code>api.horloge.ecoule(etat.debut)</code>).</li>
-<li>Après la fin, les scores continuent d'arriver (joueurs qui finissent après nous) ; notre score n'est jamais écrasé
-par un état plus ancien.</li>
+<code>etat.debut</code> = heure absolue du démarrage côté serveur (<code>api.horloge.ecoule(etat.debut)</code>).</p>
+</li>
+<li>
+<p>Après la fin, les scores continuent d'arriver (joueurs qui finissent après nous) ; notre score n'est jamais écrasé
+par un état plus ancien.</p>
+</li>
 </ul>
 <h2>Bandeau Navinum</h2>
 <blockquote>
@@ -1289,7 +1323,7 @@ open http://interactif.localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce9
 </div>
 
 <nav aria-label="Sommaire de la librairie">
-    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-core_Realtime.html">core/Realtime</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#FILE_MAX">FILE_MAX</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#erreurs">erreurs</a></li></ul>
+    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-core_Realtime.html">core/Realtime</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#FILE_MAX">FILE_MAX</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#erreurs">erreurs</a></li></ul>
 </nav>
 
 <br class="clear">

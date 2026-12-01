@@ -47,7 +47,7 @@ Il montre, dans `src/main.js` :
 | Bandeau Navinum (pseudo, score, XP, médailles, « Ce n'est pas moi ») | `api.bandeau.afficher()` |
 | Action du jeu dans le bandeau (bascule « Règles »), et bouton à l'écran sans bandeau | `api.bandeau.actions([…])`, `majAction`, `api.bandeau.actif()` |
 | Mémoire du joueur d'une partie à l'autre (dernier groupe, record) | `api.memoire.lire()` / `ecrire()` |
-| Partie de groupe : lobby, leader, démarrage commun, temps réel | `api.multijoueur.partie()`, `rejoindre`, `demarrer` |
+| Partie de groupe : lobby, leader, démarrage commun, temps réel | `api.multijoueur.partie()`, `rejoindre`, `demarrer` (en ligne : `creer`, `rejoindreParCode`, voir ci-dessous) |
 | Réponses vérifiées par le serveur (solutions jamais envoyées au navigateur) | épreuve `/enigmes`, `partie.verifier(reponse, { element })` |
 | XP et médailles | `api.gamification.evenement('enigmes.terminees', …)` + règles du manifeste |
 | Thème marque blanche (facultatif) | classes `nv-*`, variables `--nv-*` (`src/styles.css`) |
@@ -69,12 +69,39 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
 | `api.bandeau` | Bandeau Navinum : joueur et son menu (« Ce n'est pas moi »), **actions du jeu** (son, pause…), score, XP, médailles, retour au portail, plein écran, gains animés ; colonne à droite sur téléphone en paysage | `afficher({ avantPortail })` ; `actions([…])`, `majAction(id, …)` ; jeu solo : `score(n)` |
 | `api.pleinEcran` | Plein écran de la page (masqué si impossible, iPhone) | `possible()`, `basculer()`, `onChange()` |
-| `api.multijoueur` | Partie de groupe : lobby, leader, démarrage, scores, épreuve vérifiée par le serveur | `partie()`, `rejoindre`, `demarrer`, `verifier`, `terminer` |
+| `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `exclure`, `demarrer`, `verifier`, `terminer` ; `codeInvitation()` |
 | `api.horloge` | Heure du serveur, chrono commun | `synchroniser()`, temps restant avant une échéance |
 | `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, `medailles()` |
 | **`api.memoire`** | **Retenir quelque chose d'une partie à l'autre** (niveau atteint, record personnel, options) | voir ci-dessous |
 | `api.theme` | Thème Navinum (facultatif) | `appliquer()`, `variables()` |
 | `api.erreurs` | Messages d'erreur prêts à afficher | `decrire(err)` → `{ titre, message, action }` |
+
+### Groupe en ligne : l'hôte crée, les invités entrent par code (`api.multijoueur`, 0.40.0, #105)
+
+Pas de recherche de joueurs inconnus (public mineur) : l'**hôte** crée un groupe **privé** et partage son code court
+ou un lien ; les invités entrent par ce code. Un groupe privé n'est jamais listé.
+
+```js
+const partie = api.multijoueur.partie({ interactif: manifest.id });
+const code = api.multijoueur.codeInvitation();            // ouvert par un lien d'invitation ? sinon null
+if (code) await partie.rejoindreParCode(code, pseudo);     // invité (ou code saisi : espaces, tirets tolérés)
+else await partie.creer(pseudo);                           // hôte : privé, nom généré (« Les Castors curieux »)
+
+const e = partie.etat();
+afficher(e.nomGroupe, e.code, partie.lienInvitation(), e.places); // lien sans le jeton ?nv= de l'hôte
+if (e.leader) {
+    await partie.regler({ nomGroupe: 'Les Archivistes', options: { difficulte: 'facile' } }); // publié au groupe
+    await partie.exclure('Tom');                           // Tom ne revient plus
+    await partie.demarrer();
+}
+partie.onChange((etat) => { if (etat.exclu) afficherMessage('L’hôte vous a retiré du groupe.'); });
+```
+
+États nouveaux : `nomGroupe` (à afficher ; `groupe` reste l'identifiant à transmettre, `#<code>` pour un groupe
+privé), `code`, `prive`, `places` (places restantes), `options` (réglées par l'hôte, `{}` sinon), `exclu` (vrai quand
+l'hôte vous a retiré, étape `hors`). Erreurs : `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `TROP_DE_TENTATIVES`,
+`NON_LEADER`, `PARTIE_DEMARREE`. `rejoindre(nomDuGroupe, pseudo)` reste le chemin des groupes **publics** nommés
+(borne, classe au musée). Le QR code du lien est à la charge du jeu (aucun générateur dans la librairie).
 
 ### Joueur obligatoire, même ouvert sans le portail (`api.auth.exigerJoueur()`, 0.39.0, #173)
 

@@ -870,6 +870,115 @@ test('multijoueur (#146) : la partie est celle de l’interactif + groupe ; l’
     for (const c of suivants) assert.equal(new URLSearchParams(c.search).get('interactif'), 'i-7', `${c.method} ${c.path}`);
 });
 
+/** Serveur simulé d'un groupe privé (#105) : créé par l'hôte, rejoint par code, réglé, joueur exclu. */
+function serveurInvitation() {
+    const code = 'K7P2QX';
+    const id = `#${code}`;
+    const etat = { session: null, appels: [] };
+    const topic = `/navinum/parties/${code}`;
+    const mercure = (joueur) => ({ hub: 'http://navinum.test/.well-known/mercure', jeton: `jwt-${joueur}`, expire: '', topics: { partie: topic } });
+    const publier = () => FakeHub.ouvertes(topic)
+        .forEach((es) => es.emit(env('partie.etat', { session: JSON.parse(JSON.stringify(etat.session)) })));
+    const reponse = (status, body) => ({ status, body });
+    const p = `/api/session/${id}`;
+    const routes = {
+        'POST /api/session/create': (call) => {
+            etat.session = {
+                id: call.body.prive ? id : (call.body.sessionId || call.body.nom), nom: call.body.nom || 'Les Castors curieux', prive: call.body.prive, code,
+                interactif: 'i-9', status: 'lobby', maxPlayers: 4, options: null, exclusions: [],
+                players: [{ name: call.body.playerName, score: 0, isLeader: true }],
+            };
+            publier();
+            return reponse(200, { sessionId: etat.session.id, session: etat.session, mercure: mercure(call.body.playerName) });
+        },
+        [`POST /api/session/code/${code}/join`]: (call) => {
+            if (etat.session.exclusions.includes(qui(call))) return reponse(403, { error: 'L’hôte vous a retiré de ce groupe.', code: 'EXCLU' });
+            etat.session.players.push({ name: call.body.playerName, score: 0, isLeader: false });
+            publier();
+            return reponse(200, { sessionId: id, session: etat.session, mercure: mercure(call.body.playerName) });
+        },
+        [`GET ${p}`]: () => reponse(200, { session: etat.session }),
+        [`POST ${p}/reglages`]: (call) => {
+            if (qui(call) !== 'Hôte') return reponse(403, { error: 'Seul l’hôte…', code: 'NON_LEADER' });
+            if ('nom' in call.body) etat.session.nom = call.body.nom;
+            if ('options' in call.body) etat.session.options = call.body.options;
+            publier();
+            return reponse(200, { session: etat.session });
+        },
+        [`POST ${p}/exclure`]: (call) => {
+            etat.session.players = etat.session.players.filter((j) => j.name !== call.body.joueur);
+            etat.session.exclusions.push(call.body.joueur);
+            publier();
+            return reponse(200, { session: etat.session });
+        },
+        [`POST ${p}/abonnement`]: (call) => reponse(200, { mercure: mercure(qui(call)) }),
+        [`POST ${p}/leave`]: () => reponse(200, { status: 'ok' }),
+    };
+    return { etat, routes, code, id };
+}
+
+test('multijoueur (#105) : l’hôte crée un groupe privé, partage code et lien ; les invités entrent par le code', async () => {
+    const { etat, routes, code, id } = serveurInvitation();
+    const apiH = connecter(makeApi(routes), 'Hôte');
+    const hote = apiH.multijoueur.partie({ interactif: 'i-9' });
+    await hote.creer('Hôte');
+    const creation = fetch.calls.find((c) => c.path === '/api/session/create');
+    assert.equal(creation.body.prive, true, 'privé par défaut');
+    assert.equal(creation.body.nom, undefined, 'nom généré par le serveur');
+    assert.equal(creation.body.sessionId, undefined);
+    assert.equal(fetch.calls.filter((c) => c.path === '/api/rfid_groupes').length, 0, 'un groupe privé n’est jamais annoncé dans la liste publique');
+    const e = hote.etat();
+    assert.deepEqual([e.etape, e.groupe, e.nomGroupe, e.code, e.prive, e.leader, e.places, e.exclu], ['lobby', id, 'Les Castors curieux', code, true, true, 3, false]);
+    assert.deepEqual(e.options, {});
+
+    const lien = hote.lienInvitation('https://jeux.test/i/?nv=jeton-perso&mode=1#ecran');
+    assert.equal(lien, `https://jeux.test/i/?mode=1&nvgroupe=${code}`, 'sans le jeton de lancement, propre à l’hôte');
+    const apiL = connecter(new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null }), 'Léa');
+    assert.equal(apiL.multijoueur.codeInvitation(lien.replace(code, code.toLowerCase())), code);
+    assert.equal(apiL.multijoueur.codeInvitation('https://jeux.test/i/'), null);
+    assert.equal(apiL.multijoueur.codeInvitation('pas une adresse'), null);
+
+    const lea = apiL.multijoueur.partie();
+    await lea.rejoindreParCode(apiL.multijoueur.codeInvitation(lien), 'Léa');
+    await flush(); await flush();
+    assert.deepEqual([lea.etat().groupe, lea.etat().nomGroupe, lea.etat().leader], [id, 'Les Castors curieux', false]);
+    assert.deepEqual(hote.etat().joueurs.map((j) => j.nom), ['Hôte', 'Léa'], 'salle d’attente vivante');
+    assert.equal(hote.etat().places, 2);
+
+    await assert.rejects(() => lea.regler({ options: { niveau: 2 } }), (err) => NavinumAPI.erreurs.est(err, 'NON_LEADER'));
+    await hote.regler({ nomGroupe: 'Les Archivistes', options: { niveau: 2 } });
+    await flush();
+    assert.deepEqual([lea.etat().nomGroupe, lea.etat().options], ['Les Archivistes', { niveau: 2 }], 'réglages publiés au groupe');
+    const reglage = fetch.calls.find((c) => c.path === `${`/api/session/${id}`}/reglages`);
+    assert.deepEqual(reglage.body, { nom: 'Les Archivistes', options: { niveau: 2 } });
+    assert.equal(new URLSearchParams(reglage.search).get('interactif'), 'i-9', 'partie = interactif + identifiant');
+
+    const etapesLea = [];
+    lea.onChange((n) => etapesLea.push(n.etape));
+    await hote.exclure('Léa');
+    await flush();
+    assert.deepEqual(hote.etat().joueurs.map((j) => j.nom), ['Hôte']);
+    assert.deepEqual([lea.etat().etape, lea.etat().exclu, lea.etat().groupe], ['hors', true, null], 'Léa sait qu’elle a été exclue');
+    assert.deepEqual(etapesLea, ['hors']);
+    await assert.rejects(() => lea.rejoindreParCode(code, 'Léa'), (err) => NavinumAPI.erreurs.decrire(err).action === 'CHOISIR_AUTRE_GROUPE' && NavinumAPI.erreurs.est(err, 'EXCLU'));
+    assert.equal(etat.session.players.length, 1);
+    await assert.rejects(() => lea.rejoindreParCode(' ', 'Léa'), (err) => NavinumAPI.erreurs.est(err, 'VALIDATION'));
+});
+
+test('multijoueur (#105) : groupe public nommé, annoncé dans la liste ; options réglées dès la création', async () => {
+    const { routes } = serveurInvitation();
+    routes['GET /api/rfid_groupes'] = { status: 200, contentType: 'application/ld+json', body: { member: [] } };
+    routes['POST /api/rfid_groupes'] = (call) => ({ status: 201, contentType: 'application/ld+json', body: { id: 'g', nom: call.body.nom } });
+    routes['POST /api/session/Classe 4B/reglages'] = (call) => ({ status: 200, body: { session: { id: 'Classe 4B', nom: 'Classe 4B', prive: false, code: 'K7P2QX', maxPlayers: 4, options: call.body.options, players: [{ name: 'Hôte', isLeader: true }] } } });
+    const api = connecter(makeApi(routes), 'Hôte');
+    const partie = api.multijoueur.partie();
+    await partie.creer('Hôte', { prive: false, nomGroupe: ' Classe 4B ', options: { duree: 5 } });
+    const creation = fetch.calls.find((c) => c.path === '/api/session/create');
+    assert.deepEqual([creation.body.prive, creation.body.nom, creation.body.rfidGroupeName], [false, 'Classe 4B', 'Classe 4B']);
+    assert.equal(fetch.calls.find((c) => c.method === 'POST' && c.path === '/api/rfid_groupes').body.nom, 'Classe 4B');
+    assert.deepEqual([partie.etat().groupe, partie.etat().prive, partie.etat().options], ['Classe 4B', false, { duree: 5 }]);
+});
+
 test('multijoueur : démarrage refusé → retour au lobby ; notre score jamais écrasé par un état plus ancien', async () => {
     const { etat, routes } = serveurPartie('Duo');
     const api = connecter(makeApi(routes), 'Léa');

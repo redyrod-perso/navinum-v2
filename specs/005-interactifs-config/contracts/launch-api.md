@@ -88,9 +88,17 @@ sur `fetch`), jamais dans l'URL ni dans un cookie (plusieurs parties possibles p
 - Partie = **interactif + nom du groupe** (#146) : `create` / `join` désignent l'interactif (`launchToken`, sinon
   `interactif`) ; la partie le retient (`session.interactif`) ; les appels suivants le repassent en paramètre d'URL
   `?interactif=<id>` (sans : partie du nom seul).
-- Partie : `POST /api/session/create` et `POST /api/session/{id}/join` → `{ session, mercure }` (jeton de 4 h, payload
-  `{ joueur }`) ; renouvellement : `POST /api/session/{id}/abonnement` → `{ mercure }` ;
+- Partie : `POST /api/session/create`, `POST /api/session/{id}/join` et `POST /api/session/code/{code}/join` →
+  `{ sessionId, session, mercure }` (jeton de 4 h, payload `{ joueur }`) ; renouvellement :
+  `POST /api/session/{id}/abonnement` → `{ mercure }` ;
   403 `NON_AUTORISE` si le joueur n'est pas dans le groupe, 404 `SESSION_INTROUVABLE`, 401 `NON_IDENTIFIE`.
+- Groupe (#105) : chaque partie a un `code` (6 caractères) et un `nom` affiché (généré s'il manque). `create` avec
+  `prive: true` → groupe **privé**, identifiant `sessionId` = `#<code>`, rejoint **par code seulement**
+  (`join` par nom : 404 `SESSION_INTROUVABLE`) ; groupe public : identifiant = nom, rejoint par nom ou code. Hôte
+  (leader), dans le lobby : `POST /api/session/{id}/reglages` `{ nom?, options? }` et `POST /api/session/{id}/exclure`
+  `{ joueur }` (403 `NON_LEADER`, 409 `PARTIE_DEMARREE`) ; un joueur exclu : 403 `EXCLU`. L'état publié porte `code`,
+  `nom`, `prive`, `options`, `exclusions` (noms), jamais les visiteurs exclus. Lien d'invitation : page de l'interactif
+  + `?nvgroupe=<code>` (sans `nv`).
 - Lancement : `mercure.jeton` valable jusqu'à l'expiration du lancement.
 
 **Reprise après coupure.** Le hub garde un historique borné (transport bolt, 5 000 événements) ; à la reconnexion, la

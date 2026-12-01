@@ -35,6 +35,11 @@ framework:
             policy: sliding_window
             limit: 300
             interval: '1 hour'
+        # Entrée dans un groupe par son code d'invitation (#105), par IP : contre la recherche de codes
+        code_groupe:
+            policy: sliding_window
+            limit: 60
+            interval: '1 minute'
 
 when@test:
     framework:
@@ -55,3 +60,7 @@ when@test:
                 policy: sliding_window
                 limit: 100000
                 interval: '1 hour'
+            code_groupe:
+                policy: sliding_window
+                limit: 100000
+                interval: '1 minute'
