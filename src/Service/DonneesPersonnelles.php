@@ -49,6 +49,21 @@ final class DonneesPersonnelles
         return [
             'exporteLe' => (new \DateTimeImmutable())->format(\DATE_ATOM),
             'profil' => $this->profils->lire($visiteur),
+            // Champs de l'ancien modèle de données, remplis par l'admin ou un import : exportés aussi
+            'autresDonnees' => [
+                'genre' => $visiteur->getGenre(),
+                'adresse' => $visiteur->getAdresse(),
+                'codePostal' => $visiteur->getCodePostal(),
+                'ville' => $visiteur->getVille(),
+                'telephone' => $visiteur->getNumMobile(),
+                'categorieSocioProfessionnelle' => $visiteur->getCsp()?->getLibelle(),
+                'langue' => $visiteur->getLangue()?->getLibelle(),
+                'preferencesMedias' => array_values(array_map(static fn ($p) => $p->getLibelle(), $visiteur->getPreferenceMedias()->toArray())),
+                'identifiantsReseauxSociaux' => array_filter([
+                    'facebook' => $visiteur->getFacebookId(), 'google' => $visiteur->getGoogleId(), 'twitter' => $visiteur->getTwitterId(),
+                    'flickr' => $visiteur->getFlickrId(), 'dailymotion' => $visiteur->getDailymotionId(),
+                ]),
+            ],
             'compte' => [
                 'type' => $visiteur->getType(),
                 'creeLe' => $date($visiteur->getCreatedAt()),
@@ -82,9 +97,17 @@ final class DonneesPersonnelles
             $this->em->remove($identite);
         }
         $this->memoires->effacerTout($visiteur); // progression gardée par les interactifs (#176)
+        // Tous les champs personnels, y compris ceux de l'ancien modèle de données (réseaux sociaux, adresse…) ;
+        // RgpdTest::testSuppressionEffaceTousLesChampsPersonnels échoue si un nouveau champ n'est pas traité ici.
         $visiteur->setEmail(null)->setPasswordSon(null)->setPrenom(null)->setNom(null)->setDateNaissance(null)
-            ->setCodePostal(null)->setVille(null)->setUrlAvatar(null)->setHasNewsletter(false)->setPseudoSon(self::PSEUDO_SUPPRIME)
+            ->setCodePostal(null)->setVille(null)->setAdresse(null)->setNumMobile(null)->setGenre(null)->setUrlAvatar(null)
+            ->setHasPhoto(false)->setFacebookId(null)->setGoogleId(null)->setTwitterId(null)->setFlickrId(null)->setDailymotionId(null)
+            ->setCsp(null)->setLangue(null)->setContexteCreation(null)->setConditionsAccepteesAt(null)
+            ->setHasNewsletter(false)->setPseudoSon(self::PSEUDO_SUPPRIME)
             ->setIsAnonyme(true)->setType(self::TYPE_SUPPRIME)->setIsActive(false)->setEmailVerifieAt(null);
+        foreach ($visiteur->getPreferenceMedias()->toArray() as $preference) {
+            $visiteur->removePreferenceMedia($preference);
+        }
         $this->em->flush();
         // n8n / Brevo : retirer l'adresse des listes de diffusion
         $this->webhooks->publier('visiteur.supprime', ['visiteur' => ['id' => $id]]);

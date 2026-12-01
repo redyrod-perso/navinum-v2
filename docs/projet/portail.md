@@ -21,7 +21,9 @@
   **RGPD (#92)** : pages légales `/conditions`, `/confidentialite` (Markdown rédigé dans Admin › Réglages › Pages
   légales, HTML échappé) ; « Mon profil » › Mes données : export JSON (`GET /api/visiteur/moi/export`) et
   suppression (`DELETE /api/visiteur/moi {confirmation: "SUPPRIMER"}`) = **anonymisation** (`DonneesPersonnelles`,
-  webhook `visiteur.supprime`) ; `bin/console app:rgpd:purger` (planifiée chaque nuit à 3 h 15, heure de Paris,
+  webhook `visiteur.supprime`) : **tous** les champs personnels sont effacés, y compris ceux de l'ancien modèle
+  (adresse, téléphone, réseaux sociaux, préférences), et l'export les contient (`autresDonnees`) ; un test échoue si un
+  nouveau champ de `Visiteur` n'est pas traité (#215) ; `bin/console app:rgpd:purger` (planifiée chaque nuit à 3 h 15, heure de Paris,
   par **Symfony Scheduler** : `src/Schedule.php`, exécutée par le conteneur `worker` qui consomme `scheduler_default` ;
   `debug:scheduler` montre la prochaine exécution. Invités inactifs depuis
   `RGPD_INVITES_JOURS`, journaux d'envoi plus vieux que `RGPD_JOURNAUX_JOURS`).

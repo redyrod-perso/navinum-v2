@@ -81,8 +81,47 @@ class RgpdTest extends WebTestCase
         $nouveau = $this->json('POST', '/api/visiteur/inscription', ['email' => $this->email, 'motDePasse' => 'secret-456', 'conditionsAcceptees' => true]);
         $this->assertSame(201, $nouveau['status'], 'adresse libérée');
 
-        $envoi = $this->em->getRepository(WebhookEnvoi::class)->findOneBy(['evenement' => 'visiteur.supprime'], ['createdAt' => 'DESC']);
-        $this->assertSame(['visiteur' => ['id' => $compte['visiteur']['id']]], $envoi->getDonnees(), 'n8n prévenu, sans donnée personnelle');
+        // L'envoi de CE visiteur (d'autres tests suppriment aussi des comptes) : son identifiant, rien d'autre
+        $envois = array_filter($this->em->getRepository(WebhookEnvoi::class)->findBy(['evenement' => 'visiteur.supprime']),
+            static fn (WebhookEnvoi $e) => ($e->getDonnees()['visiteur']['id'] ?? null) === $compte['visiteur']['id']);
+        $this->assertNotEmpty($envois, 'n8n prévenu');
+        $this->assertSame(['visiteur' => ['id' => $compte['visiteur']['id']]], reset($envois)->getDonnees(), 'sans donnée personnelle');
+    }
+
+    public function testSuppressionEffaceTousLesChampsPersonnels(): void
+    {
+        // Visiteur dont tous les champs (y compris ceux de l'ancien modèle de données) sont remplis
+        $visiteur = (new Visiteur())->setEmail('complet-'.bin2hex(random_bytes(3)).'@exemple.test')->setPasswordSon(bin2hex(random_bytes(8)))
+            ->setPrenom('Léa')->setNom('Martin')->setDateNaissance(new \DateTimeImmutable('2000-01-01'))->setGenre('F')
+            ->setAdresse('1 rue du Musée')->setCodePostal('75001')->setVille('Paris')->setNumMobile('0600000000')
+            ->setUrlAvatar('/medias/a.webp')->setHasPhoto(true)->setFacebookId('fb')->setGoogleId('g')->setTwitterId('tw')
+            ->setFlickrId('fl')->setDailymotionId('dm')->setHasNewsletter(true)->setPseudoSon('Léa')->setIsAnonyme(false)
+            ->setConditionsAccepteesAt(new \DateTimeImmutable())->setEmailVerifieAt(new \DateTimeImmutable());
+        $this->em->persist($visiteur);
+        $this->em->flush();
+
+        $export = static::getContainer()->get(DonneesPersonnelles::class)->exporter($visiteur);
+        $this->assertSame(['genre' => 'F', 'adresse' => '1 rue du Musée', 'telephone' => '0600000000'],
+            array_intersect_key($export['autresDonnees'], ['genre' => 1, 'adresse' => 1, 'telephone' => 1]));
+        $this->assertCount(5, $export['autresDonnees']['identifiantsReseauxSociaux']);
+
+        static::getContainer()->get(DonneesPersonnelles::class)->supprimer($visiteur);
+        $this->em->clear();
+        $supprime = $this->em->getRepository(Visiteur::class)->find($visiteur->getId());
+
+        // Seuls restent ces champs (aucun n'identifie la personne) ; tout autre champ, actuel ou futur, doit être vide
+        $gardes = ['id', 'type', 'is_active', 'is_tosync', 'createdAt', 'updatedAt', 'is_anonyme', 'pseudo_son'];
+        $meta = $this->em->getClassMetadata(Visiteur::class);
+        foreach ($meta->getFieldNames() as $champ) {
+            if (!\in_array($champ, $gardes, true)) {
+                $this->assertContains($meta->getFieldValue($supprime, $champ), [null, false, ''], "champ « $champ » non effacé");
+            }
+        }
+        foreach ($meta->getAssociationNames() as $relation) {
+            $valeur = $meta->getFieldValue($supprime, $relation);
+            $this->assertTrue(null === $valeur || (is_countable($valeur) && 0 === \count($valeur)), "relation « $relation » non effacée");
+        }
+        $this->assertSame(DonneesPersonnelles::PSEUDO_SUPPRIME, $supprime->getPseudoSon());
     }
 
     public function testPurgeDesInvitesInactifsEtDesJournaux(): void
