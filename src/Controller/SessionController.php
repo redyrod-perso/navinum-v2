@@ -15,10 +15,13 @@ use App\Security\VisiteurUser;
 use App\Partie\Parties;
 use App\Partie\Retour;
 use App\Partie\Signaux;
+use App\Partie\Vocaux;
 use App\TempsReel\TempsReel;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
@@ -102,6 +105,8 @@ class SessionController extends AbstractController
         #[Autowire(service: 'limiter.code_groupe')] private readonly RateLimiterFactory $codeLimiter,
         private readonly Signaux $signaux,
         private readonly Presence $presence,
+        private readonly Vocaux $vocaux,
+        #[Autowire(service: 'monolog.logger.moderation')] private readonly LoggerInterface $moderation,
     ) {
     }
 
@@ -139,7 +144,8 @@ class SessionController extends AbstractController
      */
     private function cle(string $nom, Request $request): string
     {
-        $data = json_decode($request->getContent(), true);
+        // Envoi de fichier (multipart, messages vocaux #265) : mêmes champs dans le formulaire
+        $data = 'form' === $request->getContentTypeFormat() ? $request->request->all() : json_decode($request->getContent(), true);
         $data = \is_array($data) ? $data : [];
 
         return Parties::id($nom, $this->configurations->interactif($data['launchToken'] ?? null, $data['interactif'] ?? $request->query->get('interactif')));
@@ -336,11 +342,15 @@ class SessionController extends AbstractController
     private function deleteSession(string $sessionId): void
     {
         $this->sessions->delete($sessionId);
+        $this->vocaux->effacer($sessionId); // messages vocaux : conservation courte (#265)
     }
 
     private function saveSession(string $sessionId, array $session): void
     {
         $this->sessions->save($sessionId, $session);
+        if ('playing' !== ($session['status'] ?? null)) {
+            $this->vocaux->effacer($sessionId); // messages vocaux effacés dès que la partie n'est plus en cours (#265)
+        }
     }
 
     /** Publie l'état courant de la session aux joueurs abonnés (best effort : n'interrompt jamais le jeu). */
@@ -378,6 +388,7 @@ class SessionController extends AbstractController
             return self::error(\sprintf('Nom de groupe invalide (1 à %d caractères, sans « # » au début).', self::ID_MAX), 'SESSION_INVALIDE', 400);
         }
         $this->sessions->nettoyer(); // parties abandonnées depuis plus de 2 jours
+        $this->vocaux->purger(); // messages vocaux oubliés (partie abandonnée sans fin), #265
         $code = $prive ? $this->nouveauCode() : null;
         $id = $prive ? Invitation::idPrive($code) : $nom;
         $sessionId = $this->cle($id, $request); // partie = interactif + identifiant du groupe (#146)
@@ -753,6 +764,135 @@ class SessionController extends AbstractController
     }
 
     /**
+     * Message vocal (#265) : multipart `fichier` (WebM, Ogg ou MP4, reconnu à son contenu) et `duree` (ms), plus
+     * `launchToken` ou `interactif` comme les autres appels. Joueurs d'une partie en cours seulement ; messages
+     * désactivables par le jeu et par le musée (voir Vocaux). Publié au groupe : `partie.vocal` → `{ joueur, url,
+     * duree }` ; `url` se lit avec le jeton du joueur (GET). → 201 `{ url, duree }`. Erreurs : 401 `NON_IDENTIFIE`,
+     * 403 `NON_AUTORISE` (pas joueur, ou messages désactivés), 404 `SESSION_INTROUVABLE`, 409 `PARTIE_TERMINEE` (partie
+     * pas en cours), 400 `VALIDATION` (fichier, type, durée, taille), 429 `TROP_DE_REQUETES`.
+     */
+    #[Route('/api/session/{sessionId}/vocal', name: 'api_session_vocal', methods: ['POST'])]
+    public function vocal(string $sessionId, Request $request): JsonResponse
+    {
+        $nom = $sessionId;
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
+            return self::nonIdentifie();
+        }
+        $session = $this->getSession($sessionId);
+        if (!$session) {
+            return self::error('Session non trouvée', 'SESSION_INTROUVABLE', 404);
+        }
+        $index = self::indexJoueur($session, $visiteur);
+        if (null === $index) {
+            return self::error('Seuls les joueurs du groupe peuvent envoyer un message vocal.', 'NON_AUTORISE', 403);
+        }
+        $configuration = $this->configurations->resoudre($session);
+        $reglages = Vocaux::reglages($configuration['schema'] ?? null, $configuration['config'] ?? []);
+        if (!$reglages['actif']) {
+            return self::error('Les messages vocaux sont désactivés pour ce jeu.', 'NON_AUTORISE', 403);
+        }
+        if ('playing' !== ($session['status'] ?? null)) {
+            return self::error('La partie n\'est pas en cours.', 'PARTIE_TERMINEE', 409);
+        }
+        $fichier = $request->files->get('fichier');
+        if (!$fichier instanceof UploadedFile || !$fichier->isValid()) {
+            return self::error(\sprintf('Message vocal manquant ou trop volumineux (%d octets au plus).', Vocaux::TAILLE_MAX), 'VALIDATION', 400);
+        }
+        $taille = (int) $fichier->getSize();
+        $duree = filter_var($request->request->get('duree'), \FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $erreur = Vocaux::controler($taille, false === $duree ? null : $duree, $reglages['duree']);
+        if (null !== $erreur) {
+            return self::error($erreur, 'VALIDATION', 400);
+        }
+        $contenu = (string) file_get_contents($fichier->getPathname());
+        $extension = Vocaux::typeDe(substr($contenu, 0, 12));
+        if (null === $extension) {
+            return self::error('Format audio non accepté (WebM, Ogg ou MP4).', 'VALIDATION', 400);
+        }
+        if (!$this->signaux->accepter('vocal|'.Parties::cle($sessionId).'|'.$visiteur, Vocaux::INTERVALLE)) {
+            return self::error(\sprintf('Messages vocaux trop rapprochés : un toutes les %d secondes au plus.', intdiv(Vocaux::INTERVALLE, 1000)), 'TROP_DE_REQUETES', 429);
+        }
+        $this->vocaux->purger(); // filet de sécurité : messages oubliés d'autres parties
+        $joueur = (string) $session['players'][$index]['name'];
+        $nomFichier = $this->vocaux->enregistrer($sessionId, $contenu, $extension, ['joueur' => $joueur, 'visiteur' => $visiteur, 'duree' => $duree]);
+        $url = '/api/session/'.rawurlencode($nom).'/vocal/'.$nomFichier
+            .(\is_string($session['interactif'] ?? null) ? '?interactif='.rawurlencode($session['interactif']) : '');
+        $this->tempsReel->publier(self::sessionTopic($sessionId), 'partie.vocal', ['joueur' => $joueur, 'url' => $url, 'duree' => $duree]);
+
+        return new JsonResponse(['url' => $url, 'duree' => $duree], 201);
+    }
+
+    /** Lecture d'un message vocal (#265) : joueurs de la partie seulement, jamais mis en cache. */
+    #[Route('/api/session/{sessionId}/vocal/{fichier}', name: 'api_session_vocal_lire', methods: ['GET'])]
+    public function lireVocal(string $sessionId, string $fichier, Request $request): JsonResponse|BinaryFileResponse
+    {
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
+        $refus = $this->accesVocal($sessionId);
+        if (null !== $refus) {
+            return $refus;
+        }
+        $chemin = $this->vocaux->chemin($sessionId, $fichier);
+        if (null === $chemin) {
+            return self::error('Message vocal introuvable (effacé à la fin de la partie).', 'INTROUVABLE', 404);
+        }
+        $reponse = new BinaryFileResponse($chemin, 200, ['Content-Type' => Vocaux::TYPES[pathinfo($chemin, \PATHINFO_EXTENSION)]]);
+        $reponse->setPrivate();
+        $reponse->headers->addCacheControlDirective('no-store');
+        $reponse->headers->set('X-Content-Type-Options', 'nosniff');
+
+        return $reponse;
+    }
+
+    /**
+     * Signaler un message vocal reçu (#265) : journalisé pour l'organisateur (interactif, groupe, émetteur, joueur qui
+     * signale) ; le message reste lisible jusqu'à la fin de la partie. Joueurs de la partie seulement. → 202.
+     */
+    #[Route('/api/session/{sessionId}/vocal/{fichier}/signaler', name: 'api_session_vocal_signaler', methods: ['POST'])]
+    public function signalerVocal(string $sessionId, string $fichier, Request $request): JsonResponse
+    {
+        $nom = $sessionId;
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
+        $refus = $this->accesVocal($sessionId);
+        if (null !== $refus) {
+            return $refus;
+        }
+        $meta = $this->vocaux->meta($sessionId, $fichier);
+        if (null === $meta) {
+            return self::error('Message vocal introuvable (effacé à la fin de la partie).', 'INTROUVABLE', 404);
+        }
+        $session = (array) $this->getSession($sessionId);
+        $this->moderation->warning('Message vocal signalé par un joueur', [
+            'interactif' => $session['interactif'] ?? null,
+            'groupe' => $nom,
+            'fichier' => $fichier,
+            'emetteur' => $meta['joueur'] ?? null,
+            'emetteurVisiteur' => $meta['visiteur'] ?? null,
+            'signalePar' => $this->visiteurId(),
+        ]);
+
+        return new JsonResponse(['status' => 'ok'], 202);
+    }
+
+    /** Refus d'accès à un message vocal de la partie (non identifié, partie inconnue, pas joueur), ou null. */
+    private function accesVocal(string $sessionId): ?JsonResponse
+    {
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
+            return self::nonIdentifie();
+        }
+        $session = $this->getSession($sessionId);
+        if (!$session) {
+            return self::error('Session non trouvée', 'SESSION_INTROUVABLE', 404);
+        }
+
+        return null === self::indexJoueur($session, $visiteur)
+            ? self::error('Seuls les joueurs du groupe peuvent écouter ses messages vocaux.', 'NON_AUTORISE', 403)
+            : null;
+    }
+
+    /**
      * État partagé de la partie (#256) : `{ etat, version }` (`etat` null et `version` 0 tant que personne n'a écrit).
      * Joueurs de la partie seulement. À relire à chaque (re)connexion.
      */
@@ -1073,6 +1213,7 @@ class SessionController extends AbstractController
     public function clearAllSessions(): JsonResponse
     {
         $count = $this->sessions->clear();
+        $this->vocaux->toutEffacer();
 
         return new JsonResponse([
             'status' => 'ok',

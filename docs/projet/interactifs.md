@@ -197,6 +197,32 @@ et `partie.onSignal()` (0.41.0). Contrat : `specs/005-interactifs-config/contrac
   pour `partie.etat`) ; les signaux rejoués après une coupure sont anciens : un jeu interpole vers la dernière
   position reçue.
 
+### Messages vocaux (#265, partie 1/2 : serveur)
+
+Un joueur maintient un bouton, sa voix (20 s au plus) part à son groupe, qui l'entend à la fin de l'enregistrement :
+pas de conversation continue, aucun service extérieur (décision du porteur). `App\Partie\Vocaux`, routes dans
+`SessionController`, tests `PartieVocalTest`. La librairie (`api.voix`) viendra en partie 2/2.
+
+- `POST /api/session/{id}/vocal` (multipart : `fichier`, `duree` en ms, plus `launchToken` ou `interactif` comme les
+  autres appels) → 201 `{ url, duree }` ; publication `partie.vocal` → `{ joueur, url, duree }` sur le topic de la
+  partie. Joueurs d'une partie **en cours** seulement (`playing` ; lobby ou partie finie : 409 `PARTIE_TERMINEE`).
+- **Contrôles** : type reconnu au **contenu** (WebM, Ogg, MP4 pour Safari), jamais au nom ni au type déclaré ; durée
+  déclarée ≤ durée maximale + 1 s ; taille ≤ 480 000 octets et ≤ 16 000 + 16 000 × secondes (128 kbit/s : la durée
+  n'est pas mesurée, la taille borne le contenu réel). Débit : un message toutes les 3 s par joueur (rafale de 3,
+  comptage de `Signaux`) → 429 `TROP_DE_REQUETES`. Erreurs `VALIDATION` (400), `NON_AUTORISE` (403).
+- `GET /api/session/{id}/vocal/{fichier}` : joueurs de la partie seulement (jeton Bearer, la librairie lira le fichier
+  et le jouera), `Cache-Control: private, no-store`, `nosniff` ; nom de fichier contrôlé (UUID + extension).
+- **Réglages** : le jeu, à la racine de son `configSchema` : `"x-navinum": { "vocal": false }` (aucun message) ou
+  `{ "vocal": { "duree": 15 } }` (défaut 20 s, 30 s au plus) ; le musée : `vocal: false` dans la configuration du
+  placement ou de l'interactif, et `modeBorne: true` les coupe aussi (403 `NON_AUTORISE`).
+- **Conservation courte** : fichiers dans `var/vocaux/<env>/<partie>/` (hors `public/`, hors base : jamais dans ses
+  sauvegardes) ; effacés dès que la partie n'est plus en cours (fin, nouveau lobby, suppression, groupe dispersé) ;
+  filet de sécurité au-delà de 6 h (`Vocaux::purger()`), appelé par l'application à chaque envoi et création de partie,
+  et par `app:rgpd:purger`.
+- **Signaler** : `POST /api/session/{id}/vocal/{fichier}/signaler` → 202, journalisé sur le canal Monolog
+  `moderation` (interactif, groupe, émetteur et son visiteur, joueur qui signale ; écrit en production même sans
+  erreur). L'écran de modération pour l'organisateur reste à préciser.
+
 #### Mesure de charge (01/12/2026, serveur local)
 
 Conteneur jetable de l'image de l'application (FrankenPHP **mode worker**, `APP_ENV=prod`, hub Mercure intégré,
