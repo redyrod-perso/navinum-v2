@@ -4,6 +4,8 @@ Escape game coopératif en vue isométrique, avec **Phaser 3** (licence MIT). Sp
 **Phase 1 (#260)** : une salle jouable en solo (rendu, profondeur, collisions, caméra, trois objets à examiner).
 **Phase 2 (#261)** : la même salle en équipe de 2 à 8 (l'hôte crée l'équipe et partage un code ou un lien, puis lance
 la partie) : on voit bouger les autres, signaux prédéfinis, présence, chronomètre commun, aucune pause.
+**Phase 3 (#262)** : les énigmes de la mission, **pilotées par la configuration** (une nouvelle énigme = des données,
+jamais du code), vérifiées par le serveur. Voir « Énigmes » ci-dessous.
 
 ```bash
 npm ci && npm test && npm run build      # build commité dans public/interactifs/<identifiant>/
@@ -33,6 +35,12 @@ librairie et expose la partie (`window.archivesPartie`) pour les essais à plusi
     sous quelle forme (`{ x, y, o, m }`, centièmes de tuile) ; lecture prudente des positions reçues ;
   - `signaux.js` : les quatre signaux prédéfinis (pas de texte libre), leur lecture, la file affichée, l'anti-répétition ;
   - `equipe.js` : écran selon l'étape, avatars, présence, point de départ, chronomètre commun.
+- `src/enigmes/` : les énigmes (#262), logique **sans DOM** testée par `npm test` (`tests/enigmes.test.js`) :
+  - `mission.js` : lecture de `enigmes` de la configuration (rang = rang de l'élément de l'épreuve côté serveur),
+    statut pour le joueur (ouverte, fermée par une dépendance, résolue), progression, débriefing, nouveautés à annoncer ;
+  - `reponses.js` : mise en forme de la réponse selon le type (voir le tableau), messages après vérification ;
+  - `indices.js` : mes indices répartis, indices partagés et indices progressifs de l'équipe ;
+  - `affichage.js` : un affichage par **type générique** (DOM, clavier) ; aucune énigme n'a de code propre.
 - `src/scenes/` : Phaser (chargé à l'entrée dans la salle). `salle.js` dessine et ne décide de rien.
 - `src/interface/commandes.js` : écoute du clavier et du joystick (aucune entrée Phaser : Espace et Entrée restent
   aux boutons de la page).
@@ -77,3 +85,30 @@ en se déplaçant) : les données reçues sont seulement lues et bornées à la 
   déclarée au bandeau ; l'option générique « pas de pause » de #253 n'existe pas encore et n'est pas nécessaire ici.
 - **Pas de son** (`audio: { noAudio: true }`).
 - Fiches des objets dans la configuration (`objets`) ; la mission complète viendra en phase 3–4.
+
+## Énigmes (#262)
+
+Configuration `enigmes` (formulaire de l'admin, ou jeu de données `data/jeux/archives-oubliees`, mission de
+démonstration : une énigme de chaque type). Chaque énigme est cachée dans un **objet** de la salle (`objet` = `id` de
+l'objet sur la carte) : « Examiner » l'objet liste ses énigmes et leur statut. Les champs **secrets** (`solution`,
+`indices`, `indicesRepartis`, `explication`, `anecdote`) restent sur le serveur : le navigateur ne les reçoit jamais.
+
+| Type | Le joueur | Réponse envoyée (et `solution` à saisir) |
+|---|---|---|
+| `code` | saisit un texte | le texte (`1455`) |
+| `choix` | coche une réponse parmi `choix` | le texte du choix (`1991`) |
+| `ordre` | classe les `choix` avec ↑ ↓ (donnés dans le désordre !) | numéros dans l'ordre choisi (`2,4,3,1`) |
+| `association` | relie chaque `choix` (gauche) à un `associes` (droite) | pour chaque gauche, le numéro de droite (`3,1,2`) |
+| `zone` | touche une case de l'image (`image`, grille `colonnes` × `lignes`) | la case (`F2`) |
+
+Majuscules et espaces autour sont ignorés par le serveur (comparateur `egalite`). Ce que le socle apporte, sans rien
+de propre au jeu (`x-navinum.epreuve` du champ `solution`) : dépendances `requiert` (une énigme fermée s'ouvre quand
+celles qu'elle requiert sont résolues), validation **à deux** (`ensemble` : deux joueurs en 5 s ; seul, deux fois de
+suite), indices progressifs d'**équipe** (« Demander un indice »), indices **répartis** entre les joueurs au lancement
+(« Partager cet indice », panneau « Indices » : touche I), débriefing (explication et anecdote) pour toute l'équipe
+une fois l'énigme résolue, et dans le bilan de fin. Mode `cooperatif` (défaut) : l'équipe gagne si tout est résolu
+avant l'échéance (`duree`). **Entraînement seul** : une partie à un seul joueur, lancée sans salon.
+
+Limite connue : une énigme `zone` se règle sur **une** case (le comparateur `egalite` n'accepte qu'une solution par
+élément) ; choisir une grille dont une case contient bien la cible.
+

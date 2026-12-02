@@ -7,6 +7,19 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.46.1] - 2026-12-02
+
+### Fixed
+- Indices d'équipe (#259, `x-navinum.epreuve.indices.equipe`) : `etat.epreuve.indices` (rang → `[{ texte, joueur, a }]`),
+  documenté depuis 0.45.0, n'était pas rempli ; il l'est désormais à chaque état reçu (`{}` sans indice révélé). Constaté
+  en branchant le panneau « Indices de l'équipe » des Archives oubliées (#262).
+- Informations réparties (#257) : l'hôte qui lance la partie (`partie.demarrer()`) lisait sa part au démarrage local,
+  avant que le serveur ait réparti les éléments : il recevait une part vide et ne la relisait pas. La part est désormais
+  lue après la réponse du serveur (les autres joueurs n'étaient pas touchés). Constaté en essayant les Archives
+  oubliées (#262), où l'entraînement en solo n'avait aucun indice.
+
+---
+
 ## [0.46.0] - 2026-12-02
 
 ### Added

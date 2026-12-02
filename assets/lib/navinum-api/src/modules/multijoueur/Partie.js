@@ -46,6 +46,16 @@ import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
  * @property {number[]} verrouilles - Rangs des éléments encore verrouillés pour le joueur de cette page : un élément
  *           s'ouvre quand ceux qu'il requiert sont réglés (comparer avec l'état précédent dans `onChange` pour
  *           annoncer un déblocage)
+ * @property {Object<string, IndiceEquipe[]>} indices - Indices d'équipe déjà révélés (#259, épreuve partagée avec
+ *           `x-navinum.epreuve.indices.equipe`) : rang de l'élément → textes dans l'ordre (`{}` sinon)
+ */
+
+/**
+ * Indice texte révélé à toute l'équipe (#259).
+ * @typedef {Object} IndiceEquipe
+ * @property {string} texte - Texte de l'indice
+ * @property {string|null} joueur - Joueur qui l'a demandé
+ * @property {number|null} a - Heure de la demande (serveur, ms)
  */
 
 /**
@@ -249,6 +259,8 @@ export class Partie {
         /** Dernière part reçue (null : jamais lue). @private */
         this.partConnue = null;
         this.minuteursPart = [];
+        /** Démarrage local de l'hôte en cours (la part se lit après la réponse du serveur, #257). @private */
+        this.demarrageLocal = false;
         /** Dernier état partagé connu (null : jamais lu). @private */
         this.etatPartageConnu = null;
         /**
@@ -569,10 +581,14 @@ export class Partie {
         if (this.courant.etape !== 'lobby') throw erreurs.creer('PARTIE_DEMARREE');
         if (!this.courant.leader) throw erreurs.creer('NON_LEADER');
         const v = variante ?? null;
+        // Démarrage local (optimiste) : la part (#257) n'existe qu'une fois la partie démarrée par le serveur
+        this.demarrageLocal = true;
         this.lancer(v);
+        this.demarrageLocal = false;
         try {
             const res = await this.api.sessions.start(this.courant.groupe, { variante: v, ...(options.epreuve ? { epreuve: options.epreuve } : {}) }, this.joueur());
             if (res && res.session) this.recevoir(res.session);
+            this.relirePart();
         } catch (error) {
             if (!erreurs.est(error, 'PARTIE_DEMARREE')) {
                 this.changer({ ...this.courant, etape: 'lobby', variante: null, objectif: null, debut: null });
@@ -1079,6 +1095,7 @@ export class Partie {
             echeance: e.echeance ?? null, resolus, fin: e.fin ?? null, resultat: e.resultat ?? null,
             requiert: e.requiert && typeof e.requiert === 'object' ? { ...e.requiert } : {},
             verrouilles: [],
+            indices: Partie.indicesEquipeDe(e),
         };
         const base = this.depuisSession(session, c.moi);
         const termine = epreuve.fin !== null;
@@ -1139,6 +1156,19 @@ export class Partie {
         };
     }
 
+    /** Indices d'équipe révélés d'une épreuve reçue (#259) : rang → `[{ texte, joueur, a }]`, entrées mal formées ignorées. @private */
+    static indicesEquipeDe(epreuve) {
+        const indices = {};
+        const recus = epreuve && epreuve.indices && typeof epreuve.indices === 'object' ? epreuve.indices : {};
+        for (const [rang, liste] of Object.entries(recus)) {
+            if (!/^\d+$/.test(rang) || !Array.isArray(liste)) continue;
+            const textes = liste.filter(i => i && typeof i.texte === 'string')
+                .map(i => ({ texte: i.texte, joueur: typeof i.joueur === 'string' ? i.joueur : null, a: Number.isFinite(i.a) ? i.a : null }));
+            if (textes.length) indices[rang] = textes;
+        }
+        return indices;
+    }
+
     /** Éléments partagés d'un état reçu (#257), ou `defaut`. @private */
     static partagesDe(session, defaut) {
         const r = session && session.repartition;
@@ -1149,7 +1179,8 @@ export class Partie {
     changer(suivant) {
         const avant = this.etat();
         this.courant = suivant;
-        if (avant.etape !== 'en_cours' && suivant.etape === 'en_cours') this.relirePart();   // part reçue au démarrage (#257)
+        // Part reçue au démarrage (#257) ; pas au démarrage local de l'hôte : demarrer() la lit après la réponse du serveur
+        if (avant.etape !== 'en_cours' && suivant.etape === 'en_cours' && !this.demarrageLocal) this.relirePart();
         const apres = this.etat();
         for (const ecouteur of this.ecouteurs) {
             try { ecouteur(apres, avant); } catch (e) { /* un écouteur ne bloque pas la partie */ }

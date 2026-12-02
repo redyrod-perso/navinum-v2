@@ -1,0 +1,129 @@
+# Jeu « Les Archives oubliées » (#254), mission de démonstration de la phase 3 (#262) : une énigme de chaque type
+# (code, ordre, choix, zone, association), cachées dans les trois objets de la salle ; la dernière, à valider à deux,
+# s'ouvre quand les quatre autres sont résolues. Les solutions, indices, explications et anecdotes sont des champs
+# secrets : ils restent sur le serveur (jamais dans le manifeste public). Format : data/jeux/README.md.
+titre: Les Archives oubliées
+description: Escape game coopératif en isométrique, mission de démonstration (cinq énigmes, une de chaque type).
+environnements: [dev, prod, test]
+
+interactif:
+  archives:
+    manifeste: public/interactifs/2c8cd72a-9b69-4b47-a1aa-27bd0aaaba65/navinum.json
+
+exposition:
+  archives-oubliees:
+    libelle: Les Archives oubliées
+    synopsis: 2049. Les Archives ont fermé leurs portes il y a dix ans. Entrez en équipe et percez leurs secrets.
+    description: Un escape game coopératif de 2 à 8 joueurs, dès 12 ans. Explorez la salle des archives, rassemblez les indices répartis entre vous et résolvez les énigmes avant la fin du chronomètre.
+    publics: Dès 12 ans, en équipe de 2 à 8
+    langues: fr
+    debut: '2026-12-01'
+    fin: '2027-12-31'
+
+parcours:
+  salle-des-archives:
+    libelle: La salle des archives
+    ordre: 1
+    expositions: ['@exposition:archives-oubliees']
+    interactifs:
+      - interactif: '@interactif:archives'
+        ordre: 1
+        config:
+          mode: cooperatif
+          duree: 900
+          enigmes:
+            - id: registre
+              objet: pupitre
+              type: code
+              titre: Le premier livre imprimé
+              enonce: "Sur la première page du registre, l'archiviste a recopié une question : « En quelle année Gutenberg a-t-il achevé sa Bible, le premier grand livre imprimé en Europe avec des caractères mobiles ? » Le cadenas du registre attend cette année, en quatre chiffres."
+              solution: '1455'
+              indicesRepartis:
+                - Le livre a été achevé au milieu du XVe siècle, dans les années 1450.
+                - Les deux derniers chiffres de l'année sont identiques.
+                - L'année se termine par 0 ou par 5.
+              indices:
+                - Le XVe siècle va de l'an 1401 à l'an 1500.
+                - Cherchez entre 1450 et 1459.
+                - Les deux derniers chiffres sont pareils et l'année se termine par 5.
+              explication: Vers 1455, à Mayence, Johannes Gutenberg achève la première Bible imprimée en Europe avec des caractères mobiles en métal. Un livre qui demandait des années de copie à la main peut désormais être reproduit en quelques mois.
+              anecdote: On connaît encore une cinquantaine d'exemplaires de la Bible de Gutenberg, complets ou en partie. Certains sont imprimés sur parchemin, une peau d'animal préparée.
+
+            - id: supports
+              objet: pupitre
+              type: ordre
+              titre: Les supports de l'écriture
+              enonce: "Le registre ouvert, une page volante en tombe : « Classe ces supports d'écriture du plus ancien au plus récent. »"
+              choix: [Le papier, La tablette d'argile, Le parchemin, Le papyrus]
+              solution: '2,4,3,1'
+              requiert: [registre]
+              indicesRepartis:
+                - Les toutes premières écritures, en Mésopotamie, étaient tracées dans l'argile.
+                - Le papier a été inventé en Chine, il y a environ 2 000 ans.
+                - Le papyrus est une plante d'Égypte ; le parchemin, une peau d'animal préparée, est venu après lui.
+              indices:
+                - Le plus ancien se travaille avec un roseau taillé, dans de la terre humide.
+                - Le papier arrive en dernier.
+                - Le papyrus est plus ancien que le parchemin.
+              explication: Vers 3300 avant notre ère, les Sumériens écrivent sur des tablettes d'argile. Les Égyptiens utilisent ensuite le papyrus. Le parchemin se répand dans l'Antiquité. Le papier, inventé en Chine au début de notre ère, n'arrive en Europe qu'au Moyen Âge.
+              anecdote: Le mot « parchemin » vient de Pergame, une cité grecque d'Asie Mineure (aujourd'hui en Turquie), célèbre pour ses peaux préparées.
+
+            - id: pays-disparu
+              objet: globe
+              type: choix
+              titre: Un pays disparu
+              enonce: Sur le globe, un immense pays s'étend de l'Europe jusqu'au Pacifique, l'URSS. Il n'existe plus aujourd'hui. En quelle année a-t-il disparu ?
+              choix: ['1945', '1989', '1991', '2000']
+              solution: '1991'
+              indicesRepartis:
+                - Le mur de Berlin est tombé deux ans avant la disparition de l'URSS.
+                - Le mur de Berlin est tombé en 1989.
+              indices:
+                - Ce n'est pas l'année de la chute du mur de Berlin.
+                - C'est au début des années 1990.
+              explication: L'Union des républiques socialistes soviétiques (URSS) a été dissoute en décembre 1991. Quinze pays indépendants sont nés à sa place, dont la Russie, l'Ukraine et le Kazakhstan.
+              anecdote: Un globe ne se met pas à jour. Les musées en gardent de toutes les époques, comme des photographies du monde.
+
+            - id: etoile-du-nord
+              objet: globe
+              type: zone
+              titre: L'étoile du Nord
+              enonce: Au pied du globe, une carte du ciel. Les navigateurs d'autrefois retrouvaient le nord grâce à une étoile. Touchez la case où elle se trouve.
+              image: graphismes/enigme-ciel.png
+              texteImage: Carte du ciel étoilé. En bas à gauche, sept étoiles reliées dessinent une grande casserole ; d'autres étoiles brillent un peu partout.
+              colonnes: 8
+              lignes: 5
+              solution: F2
+              indicesRepartis:
+                - La Grande Ourse ressemble à une casserole.
+                - Prolongez la ligne des deux étoiles du bord de la casserole, à l'opposé du manche.
+                - L'étoile cherchée est la plus brillante de ce prolongement.
+              indices:
+                - Repérez d'abord la Grande Ourse, reliée en bas à gauche.
+                - Partez des deux étoiles du bord droit de la casserole et montez tout droit.
+                - Elle est dans la colonne F.
+              explication: L'étoile Polaire est presque exactement au-dessus du pôle Nord. Pendant la nuit, toutes les étoiles semblent tourner autour d'elle. Dans le vrai ciel, on la trouve en prolongeant d'environ cinq fois l'écart entre les deux étoiles du bord de la « casserole » (la carte est simplifiée).
+              anecdote: La Polaire ne sera pas toujours l'étoile du Nord. L'axe de la Terre se balance lentement, et dans environ 12 000 ans, ce sera l'étoile Véga.
+
+            - id: pli-scelle
+              objet: vitrine
+              type: association
+              titre: Les trois marques
+              enonce: "La vitrine s'ouvre avec deux clés tournées en même temps : deux archivistes doivent donner la bonne réponse à quelques secondes d'intervalle. Reliez chaque marque à ce qu'elle permet de reconnaître."
+              choix: [Le sceau de cire, Le filigrane, La signature]
+              associes:
+                - Une image prise dans le papier, visible à contre-jour
+                - La personne qui écrit, tracée de sa main
+                - Qui envoie le pli, et qu'il n'a pas été ouvert
+              solution: '3,1,2'
+              ensemble: true
+              requiert: [registre, supports, pays-disparu, etoile-du-nord]
+              indicesRepartis:
+                - Le filigrane se voit en tenant la feuille devant une lampe.
+                - Un sceau brisé montre que la lettre a été lue en chemin.
+                - Une signature se trace à la main, au bas de la lettre.
+              indices:
+                - Le filigrane fait partie du papier lui-même.
+                - Le sceau protège le secret d'une lettre.
+              explication: Un sceau de cire intact prouve qu'un pli n'a pas été ouvert, et son motif dit qui l'envoie. Le filigrane est un dessin pris dans la feuille au moment de sa fabrication. La signature, tracée à la main, engage la personne qui écrit.
+              anecdote: Les billets de banque ont encore un filigrane. Tenez-en un devant la lumière, un portrait apparaît !

@@ -2399,6 +2399,36 @@ test('multijoueur (#259) : indice(element) envoie l’élément visé et rend l�
     await alice.quitter();
 });
 
+test('multijoueur (#259) : les indices d’équipe révélés sont dans etat().epreuve.indices (rang → textes), {} sinon', async () => {
+    const { etat, routes } = serveurPartie('Equipe');
+    const api = connecter(makeApi(routes), 'Alice');
+    const alice = api.multijoueur.partie();
+    await alice.rejoindre('Equipe', 'Alice');
+    await flush();
+    const epreuve = { cle: '/etapes', total: 2, mode: 'cooperatif', partage: true, resolus: {} };
+    alice.recevoir({ ...etat.session, status: 'playing', epreuve });
+    assert.deepEqual(alice.etat().epreuve.indices, {}, 'aucun indice révélé');
+    alice.recevoir({ ...etat.session, status: 'playing', epreuve: { ...epreuve, indices: { 1: [{ texte: 'Mayence', joueur: 'Bob', a: 5 }, { texte: 42 }], x: 'mal formé' } } });
+    assert.deepEqual(alice.etat().epreuve.indices, { 1: [{ texte: 'Mayence', joueur: 'Bob', a: 5 }] }, 'entrées mal formées ignorées');
+    await alice.quitter();
+});
+
+test('multijoueur (#257) : l’hôte qui démarre reçoit sa part, lue une fois la partie démarrée par le serveur (pas avant)', async () => {
+    const { etat, routes } = serveurPartie('Hote');
+    // La part n'existe qu'une fois la partie démarrée par le serveur (répartition au `start`)
+    routes['GET /api/session/Hote/part'] = () => ({ status: 200, body: { part: etat.session.status === 'playing' ? [{ element: '/e/0', valeur: 'IND-1' }] : [], partages: [] } });
+    const api = connecter(makeApi(routes), 'Alice');
+    const alice = api.multijoueur.partie();
+    await alice.creer('Alice');
+    const recues = [];
+    alice.onPart((p) => recues.push(p.map((e) => e.valeur)));
+    await alice.demarrer('salle');
+    await flush(); await flush();
+    assert.equal(etat.session.status, 'playing');
+    assert.deepEqual(recues.at(-1), ['IND-1'], 'part de l’hôte lue après la réponse du serveur');
+    await alice.quitter();
+});
+
 // --- Informations réparties (#257) ----------------------------------------------------------------
 
 test('multijoueur (#257) : part reçue au démarrage, relue quand le serveur la change ou qu’un joueur disparaît, partage public', async () => {

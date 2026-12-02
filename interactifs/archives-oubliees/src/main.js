@@ -1,24 +1,32 @@
 /*
  * « Les Archives oubliées » : salle isométrique avec Phaser 3, en solo (phase 1, #260, mode entraînement) ou en
- * équipe de 2 à 8 joueurs qui se voient bouger (phase 2, #261).
+ * équipe de 2 à 8 joueurs qui se voient bouger (phase 2, #261), avec les énigmes de la mission (phase 3, #262).
  *
  * Organisation :
  * - src/monde/ : la logique du monde (projection, carte Tiled, collisions, profondeur, commandes, objets, caméra), en
  *   fonctions pures sans DOM ni Phaser, testées par `npm test` ;
  * - src/reseau/ : la logique du multijoueur (interpolation des autres joueurs, envoi des positions, signaux
  *   prédéfinis, équipe, chronomètre commun), en fonctions pures testées par `npm test` ;
+ * - src/enigmes/ : les énigmes, pilotées par la configuration (un affichage par type générique : code, choix, ordre,
+ *   association, zone), logique testée par `npm test` ;
  * - src/scenes/ : Phaser (dessin de la salle et du personnage), chargé à la demande ;
  * - src/interface/ : commandes de la page (clavier, joystick virtuel) ;
  * - src/main.js (ce fichier) : les écrans HTML et le lien avec Navinum.
  *
  * Navinum, uniquement par la librairie @navinum/api (aucun fetch ni stockage direct, vérifié par la CI) :
- * configuration (fiches des objets, vitesse, durée), joueur, bandeau, événements de jeu (XP), équipe
- * (`api.multijoueur` : l'hôte crée un groupe privé et partage son code ou son lien, puis lance la partie), positions et
- * signaux (`partie.signaler`), présence, chronomètre commun (`api.horloge`). Pas de pause : le jeu se joue en direct
+ * configuration (fiches des objets, énigmes sans leurs secrets, vitesse, durée), joueur, bandeau, événements de jeu
+ * (XP), équipe (`api.multijoueur` : l'hôte crée un groupe privé et partage son code ou son lien, puis lance la
+ * partie), positions et signaux (`partie.signaler`), présence, chronomètre commun (`api.horloge`, échéance de
+ * l'épreuve), énigmes vérifiées par le serveur (`partie.verifier`, dépendances, validation à deux, indices
+ * progressifs `partie.indice`, indices répartis `partie.onPart` / `partager`). Pas de pause : le jeu se joue en direct
  * à plusieurs (décision du porteur) ; aucune action n'est donc déclarée au bandeau.
  */
 import './styles.css';
 import { annoncer, el, remplacer } from './affichage/dom.js';
+import { listeEnigmesObjet, listeEquipe, listeMiens, vueEnigme } from './enigmes/affichage.js';
+import { indicesEquipe, indicesPour, mesIndices } from './enigmes/indices.js';
+import { debriefing, lireEnigmes, nouveautes, progression } from './enigmes/mission.js';
+import { encoderReponse, messageVerification } from './enigmes/reponses.js';
 import { ecouterCommandes } from './interface/commandes.js';
 import { fichesDesObjets, suiviExamens } from './monde/interactions.js';
 import {
@@ -55,7 +63,18 @@ const etat = {
     repere: false, // en train de poser un repère
     chrono: null,
     finie: false,
+    enigmes: [], // énigmes de la configuration (sans leurs secrets)
+    ouverte: null, // énigme affichée dans le panneau
+    saisies: new Map(), // rang → réponse en cours (gardée d'un rendu à l'autre)
+    messages: new Map(), // rang → dernier message de vérification
+    part: [], // mes indices répartis (serveur)
+    entrainement: false, // « S'entraîner seul » : la partie se lance seule
 };
+
+/** Partie avec une épreuve (énigmes vérifiées par le serveur) ? */
+const epreuve = () => (etat.multi ? etat.partie?.etat().epreuve ?? null : null);
+/** Seul dans la partie (entraînement) : une énigme « à deux » se valide en deux temps. */
+const seul = () => (etat.partie?.etat().joueurs.filter((j) => !j.parti).length ?? 1) <= 1;
 
 function afficher(...contenu) {
     app.className = 'nv-conteneur ao-page';
@@ -75,7 +94,8 @@ function evenement(type, donnees) {
 function aide() {
     return el('ul', { class: 'nv-doux ao-aide' },
         el('li', {}, 'Flèches ou Z Q S D : se déplacer (joystick sur écran tactile).'),
-        el('li', {}, 'Entrée ou « Examiner » : examiner l’objet signalé par la loupe.'));
+        el('li', {}, 'Entrée ou « Examiner » : examiner l’objet signalé par la loupe ; les énigmes s’y cachent.'),
+        el('li', {}, 'I : vos indices et ceux de l’équipe.'));
 }
 
 function ecranPseudo() {
@@ -107,14 +127,33 @@ function ecranAccueil(message = null) {
     afficher(
         message ? el('p', { class: 'nv-alerte', role: 'status' }, message) : null,
         el('section', { class: 'nv-panneau nv-pile' },
-            el('p', {}, '2049. Les Archives ont fermé leurs portes il y a dix ans. Entrez en équipe dans la salle des archives : trois objets y attendent quelqu’un pour raconter leur histoire.'),
+            el('p', {}, etat.enigmes.length
+                ? `2049. Les Archives ont fermé leurs portes il y a dix ans. Entrez en équipe dans la salle des archives : ${etat.enigmes.length} énigmes se cachent dans ses objets. Chacun de vous détient une partie des indices : partagez-les !`
+                : '2049. Les Archives ont fermé leurs portes il y a dix ans. Entrez en équipe dans la salle des archives : trois objets y attendent quelqu’un pour raconter leur histoire.'),
             aide(),
             el('div', { class: 'ao-choix' },
                 el('button', { class: 'nv-bouton nv-bouton--principal nv-bouton--large', onclick: creerEquipe }, 'Créer une équipe'),
                 el('button', { class: 'nv-bouton nv-bouton--large', onclick: () => ecranRejoindre(invitation) }, 'Rejoindre une équipe'),
-                el('button', { class: 'nv-bouton nv-bouton--large', onclick: () => entrer() }, 'S’entraîner seul'))),
+                el('button', { class: 'nv-bouton nv-bouton--large', onclick: sEntrainer }, 'S’entraîner seul'))),
     );
     app.querySelector('button')?.focus();
+}
+
+/**
+ * Entraînement en solo (q32) : avec des énigmes, une partie à un seul joueur, lancée tout de suite (le serveur vérifie
+ * les réponses ; un mécanisme à deux se fait en deux temps) ; sans énigme, la salle seule, hors ligne (phase 1).
+ */
+async function sEntrainer(e) {
+    if (!etat.enigmes.length) return entrer();
+    e.target.disabled = true;
+    etat.entrainement = true;
+    try {
+        await etat.partie.creer(nomDuJoueur()); // surPartie lance la partie dès le salon
+    } catch (err) {
+        etat.entrainement = false;
+        erreurBloquante(err);
+    }
+    return undefined;
 }
 
 /** Joueur identifié : ouvert par un lien d'invitation, on propose tout de suite d'entrer dans l'équipe. */
@@ -206,11 +245,17 @@ function rendreSalon(e) {
 }
 
 async function lancerPartie(ev) {
-    ev.target.disabled = true;
+    if (ev) ev.target.disabled = true;
     try {
-        await etat.partie.demarrer('salle-archives');
+        // Avec des énigmes : épreuve vérifiée par le serveur (`enigmes` de la configuration : solutions, dépendances,
+        // validation à deux, indices ; durée et mode lus par le serveur dans la configuration)
+        await etat.partie.demarrer('salle-archives', etat.enigmes.length ? { epreuve: '/enigmes' } : {});
     } catch (err) {
-        ev.target.disabled = false;
+        if (ev) ev.target.disabled = false;
+        if (etat.entrainement) {
+            etat.entrainement = false;
+            rendreSalon(etat.partie.etat()); // l'hôte (seul) peut relancer, ou quitter
+        }
         annoncer(erreurs.decrire(err).message);
     }
 }
@@ -223,7 +268,15 @@ async function quitterEquipe() {
 /** Changement d'état de la partie (serveur, temps réel) : écran à montrer, équipe dans la salle, présence. */
 function surPartie(e, avant) {
     const ecran = ecranDe(e);
-    if (ecran === 'salon') return rendreSalon(e);
+    if (ecran === 'salon') {
+        if (!etat.entrainement) return rendreSalon(e);
+        // Entraînement : rien à attendre, la partie se lance seule (une fois)
+        if (avant.etape !== 'lobby' && e.leader) {
+            afficher(el('p', { role: 'status' }, 'Préparation de l’entraînement…'));
+            lancerPartie();
+        }
+        return undefined;
+    }
     if (ecran === 'jeu') {
         if (!etat.multi) return entrer({ multi: true });
         etat.scene?.majEquipe(autresJoueurs(e));
@@ -233,7 +286,12 @@ function surPartie(e, avant) {
         // Un joueur arrive ou revient : il doit nous voir, même si nous ne bougeons pas
         if (changements.arrives.length) etat.emetteur?.forcer();
         majEquipeHud(e);
+        majEnigmes(e, avant);
         return undefined;
+    }
+    if (ecran === 'fin' && etat.multi) {
+        majEnigmes(e, avant);
+        return finDePartie(e);
     }
     if (ecran === 'accueil' && avant.etape !== 'hors' && !etat.multi) {
         return ecranAccueil(e.exclu ? 'L’hôte vous a retiré de l’équipe.' : null);
@@ -307,7 +365,8 @@ function basculerRepere(oui = !etat.repere) {
 
 function chronometre() {
     const e = etat.partie.etat();
-    const fin = echeance(e.debut, etat.config.duree);
+    // Avec une épreuve, l'échéance est celle du serveur (début + durée de la configuration) ; sinon on la calcule
+    const fin = e.epreuve?.echeance ?? echeance(e.debut, etat.config.duree);
     let avant = Infinity;
     const tic = () => {
         const restant = api.horloge.restant(fin);
@@ -325,6 +384,12 @@ function chronometre() {
 function tempsEcoule() {
     clearInterval(etat.chrono);
     if (etat.finie) return;
+    if (epreuve()) {
+        // Le serveur décide de la fin (la librairie la lui demande à l'échéance) : finDePartie suit
+        etat.scene?.figer(true);
+        annoncer('Temps écoulé !');
+        return;
+    }
     etat.finie = true;
     etat.scene?.figer(true);
     basculerRepere(false);
@@ -341,9 +406,232 @@ function tempsEcoule() {
 async function quitterSalle() {
     clearInterval(etat.chrono);
     etat.lance?.jeu.destroy(false);
-    Object.assign(etat, { multi: false, scene: null, lance: null, finie: false, repere: false, emetteur: null });
+    Object.assign(etat, { multi: false, scene: null, lance: null, finie: false, repere: false, emetteur: null, ouverte: null, part: [], entrainement: false });
+    etat.saisies.clear();
+    etat.messages.clear();
     await etat.partie.quitter();
     ecranAccueil();
+}
+
+// --- Énigmes (#262) --------------------------------------------------------------------------------------------------
+/** L'état de la partie a changé : annonces (énigme résolue, énigme ouverte), progression, panneaux ouverts. */
+function majEnigmes(e, avant) {
+    if (!etat.enigmes.length || !e.epreuve) return;
+    const { resolues, ouvertes } = nouveautes(avant?.epreuve, e.epreuve, etat.enigmes);
+    // Une seule annonce pour tout ce qui vient de changer (sinon la dernière masquerait les autres)
+    const phrases = resolues.filter(({ joueur }) => joueur && joueur !== e.moi)
+        .map(({ enigme, joueur }) => `${joueur} a résolu « ${enigme.titre} » !`);
+    for (const enigme of ouvertes) {
+        const objet = etat.fiches.find((f) => f.id === enigme.objet)?.titre;
+        phrases.push(`Nouvelle énigme accessible : « ${enigme.titre} »${objet ? ` (${objet})` : ''}.`);
+    }
+    if (phrases.length) journal(phrases.join(' '));
+    majProgressionEnigmes();
+    if (etat.panneau) rendrePanneau();
+    if (etat.vues?.indices?.open) rendreIndices();
+}
+
+function majProgressionEnigmes() {
+    const zone = etat.vues?.enigmesHud;
+    const ep = epreuve();
+    if (!zone || !ep || !etat.enigmes.length) return;
+    if (zone.hidden) {
+        zone.hidden = false;
+        etat.vues.boutonIndices.hidden = false;
+        etat.vues.touches.textContent += ' · I : indices';
+    }
+    const { resolues, total } = progression(etat.enigmes, ep);
+    zone.textContent = `Énigmes : ${resolues} / ${total}`;
+    const bouton = etat.vues.boutonIndices;
+    if (bouton) bouton.textContent = `Indices (${mesIndices(etat.part, etat.enigmes).length + indicesEquipe(etat.partie.etat(), etat.enigmes).length})`;
+}
+
+/** Redessine un conteneur en gardant le focus sur le contrôle qui l'avait (même `data-cle`), et la saisie en cours. */
+function redessiner(conteneur, ...enfants) {
+    const cle = conteneur.contains(document.activeElement) ? document.activeElement?.dataset?.cle : null;
+    remplacer(conteneur, ...enfants);
+    if (cle) {
+        const cible = conteneur.querySelector(`[data-cle="${CSS.escape(cle)}"]`);
+        // Bouton devenu inactif (élément arrivé en tête ou en queue) : l'autre bouton de la même ligne
+        const actif = cible?.disabled ? cible.closest('li')?.querySelector('button:not([disabled])') : cible;
+        actif?.focus();
+    }
+}
+
+/** Panneau de l'objet examiné : sa fiche et ses énigmes, ou l'énigme ouverte. */
+function rendrePanneau() {
+    const { panneau } = etat.vues;
+    const fiche = etat.panneau;
+    if (!fiche) return;
+    const ep = epreuve();
+    const enigme = etat.ouverte;
+    if (enigme) {
+        redessiner(panneau, ...vueEnigme({
+            enigme,
+            enigmes: etat.enigmes,
+            epreuve: ep ?? null,
+            saisie: etat.saisies.get(enigme.rang),
+            maj: (valeur, redessinerAussi = true) => {
+                etat.saisies.set(enigme.rang, valeur);
+                if (redessinerAussi) rendrePanneau();
+            },
+            message: etat.messages.get(enigme.rang) ?? null,
+            indices: indicesPour(enigme, etat.part, etat.partie?.etat(), etat.enigmes),
+            actions: {
+                valider: () => validerEnigme(enigme),
+                indice: () => demanderIndice(enigme),
+                partager: seul() ? null : partagerIndice, // seul : personne avec qui partager
+                retour: () => ouvrirEnigme(null),
+            },
+        }));
+        return;
+    }
+    redessiner(panneau,
+        el('h2', { id: 'ao-panneau-titre' }, fiche.titre),
+        fiche.image ? el('img', { class: 'ao-panneau__image', src: fiche.image, alt: fiche.legende || fiche.titre }) : null,
+        el('p', {}, fiche.texte),
+        fiche.legende ? el('p', { class: 'nv-doux ao-panneau__legende' }, fiche.legende) : null,
+        ep ? listeEnigmesObjet(etat.enigmes, fiche.id, ep, ouvrirEnigme) : null,
+        el('form', { method: 'dialog' }, el('button', { class: 'nv-bouton nv-bouton--principal', 'data-cle': 'fermer' }, 'Fermer')),
+    );
+}
+
+/** Ouvre une énigme dans le panneau (null : retour à la fiche de l'objet), focus sur son titre. */
+function ouvrirEnigme(enigme) {
+    etat.ouverte = enigme;
+    rendrePanneau();
+    const cible = enigme
+        ? etat.vues.panneau.querySelector('input, button[aria-pressed], select, button')
+        : etat.vues.panneau.querySelector(`[data-cle="enigme-${etat.dernierOuverte}"]`) ?? etat.vues.panneau.querySelector('button');
+    if (enigme) etat.dernierOuverte = enigme.rang;
+    cible?.focus();
+}
+
+async function validerEnigme(enigme) {
+    const r = encoderReponse(enigme, etat.saisies.get(enigme.rang));
+    if (r.erreur) {
+        etat.messages.set(enigme.rang, { ton: 'erreur', texte: r.erreur });
+        rendrePanneau();
+        annoncer(r.erreur);
+        return;
+    }
+    try {
+        const resultat = await etat.partie.verifier(r.reponse, { element: enigme.rang });
+        const message = messageVerification(resultat, { seul: seul() });
+        etat.messages.set(enigme.rang, message);
+        annoncer(message.texte);
+        if (message.ton === 'succes') {
+            const d = debriefing(enigme, epreuve());
+            if (d?.explication) annoncer(`Énigme résolue ! ${d.explication}`);
+        }
+    } catch (err) {
+        const texte = erreurs.est(err, 'VERROUILLE') ? 'Cette énigme est encore fermée.' : erreurs.decrire(err).message;
+        etat.messages.set(enigme.rang, { ton: 'erreur', texte });
+        annoncer(texte);
+    }
+    rendrePanneau();
+}
+
+async function demanderIndice(enigme) {
+    try {
+        const indice = await etat.partie.indice(enigme.rang);
+        const texte = indice?.texte ? `Indice ${indice.rang} : ${indice.texte}` : 'Indice reçu.';
+        etat.messages.set(enigme.rang, { ton: 'indice', texte: indice?.reste === 0 ? `${texte} (c’était le dernier)` : texte });
+        annoncer(texte);
+    } catch (err) {
+        const texte = erreurs.est(err, 'CONFLIT') ? 'Plus d’indice pour cette énigme : comptez sur l’équipe !' : erreurs.decrire(err).message;
+        etat.messages.set(enigme.rang, { ton: 'erreur', texte });
+        annoncer(texte);
+    }
+    rendrePanneau();
+    majProgressionEnigmes();
+}
+
+async function partagerIndice(indice) {
+    try {
+        await etat.partie.partager(indice.element);
+        annoncer('Indice partagé avec l’équipe.');
+    } catch (err) {
+        annoncer(erreurs.decrire(err).message);
+    }
+    if (etat.panneau) rendrePanneau();
+    if (etat.vues?.indices?.open) rendreIndices();
+    majProgressionEnigmes();
+}
+
+/** Un joueur a validé une énigme « à deux » : on prévient l'équipe qu'il attend un second joueur, et combien de temps. */
+function surAttente(a) {
+    if (a.moi || a.prets >= a.requis) return;
+    const enigme = etat.enigmes.find((e) => e.rang === a.index);
+    if (!enigme) return;
+    const secondes = a.expire ? Math.max(1, Math.ceil(api.horloge.restant(a.expire) / 1000)) : null;
+    journal(`${a.joueur ?? 'Un coéquipier'} a validé « ${enigme.titre} » : il faut un second joueur${secondes ? ` dans les ${secondes} s` : ''} !`);
+}
+
+/** Mes indices répartis ont changé (démarrage, redistribution après un départ). */
+function surPart(part) {
+    etat.part = part;
+    majProgressionEnigmes();
+    if (etat.panneau) rendrePanneau();
+    if (etat.vues?.indices?.open) rendreIndices();
+}
+
+/** Panneau « Indices » : les miens (à partager) et ceux de l'équipe, toutes énigmes confondues. */
+function rendreIndices() {
+    const { indices } = etat.vues;
+    const miens = mesIndices(etat.part, etat.enigmes, etat.partie.etat().partages);
+    const equipe = indicesEquipe(etat.partie.etat(), etat.enigmes);
+    redessiner(indices,
+        el('h2', { id: 'ao-indices-titre' }, 'Indices'),
+        el('h3', {}, 'Vos indices'),
+        miens.length
+            ? listeMiens(miens.map((i) => ({ ...i, texte: i.enigme ? `${i.enigme.titre} : ${i.texte}` : i.texte })), seul() ? null : partagerIndice)
+            : el('p', { class: 'nv-doux' }, 'Vous n’avez pas d’indice en propre : vos coéquipiers en ont peut-être.'),
+        el('h3', {}, 'Indices de l’équipe'),
+        equipe.length ? listeEquipe(equipe) : el('p', { class: 'nv-doux' }, 'Aucun indice partagé pour l’instant.'),
+        el('form', { method: 'dialog' }, el('button', { class: 'nv-bouton nv-bouton--principal', 'data-cle': 'fermer-indices' }, 'Fermer')));
+}
+
+function ouvrirIndices() {
+    const { indices } = etat.vues;
+    if (!epreuve() || etat.finie || etat.panneau || indices.open) return;
+    etat.scene?.figer(true);
+    rendreIndices();
+    indices.showModal();
+    indices.querySelector('button')?.focus();
+}
+
+/** Fin de la partie décidée par le serveur : mission réussie ou temps écoulé, et ce que l'équipe a résolu. */
+function finDePartie(e) {
+    if (etat.finie) return;
+    etat.finie = true;
+    clearInterval(etat.chrono);
+    etat.scene?.figer(true);
+    basculerRepere(false);
+    for (const d of [etat.vues.panneau, etat.vues.indices]) if (d?.open) d.close();
+    const ep = e.epreuve;
+    const { resolues, total } = progression(etat.enigmes, ep);
+    const gagne = ep?.mode === 'cooperatif' ? ep.resultat === 'gagne' : resolues === total;
+    const titre = gagne ? 'Mission accomplie !' : 'Temps écoulé';
+    const resume = ep?.mode === 'course' && !seul()
+        ? (e.gagnant ? `${e.gagnant === e.moi ? 'Vous gagnez' : `${e.gagnant} gagne`} la course aux énigmes.` : 'Égalité : pas de gagnant.')
+        : `${seul() ? 'Entraînement' : 'Équipe'} : ${resolues} énigme${resolues > 1 ? 's' : ''} résolue${resolues > 1 ? 's' : ''} sur ${total}.`;
+    const { fin } = etat.vues;
+    fin.replaceChildren(
+        el('h2', { id: 'ao-fin-titre' }, titre),
+        el('p', {}, resume),
+        // Débriefing : explication et anecdote de chaque énigme résolue, à déplier
+        el('ul', { class: 'ao-bilan' }, etat.enigmes.map((enigme) => {
+            const d = debriefing(enigme, ep);
+            const ligne = [d ? '✓ ' : '✗ ', el('strong', {}, enigme.titre), d?.joueur ? ` (résolue par ${d.joueur})` : (d ? '' : ' (non résolue)')];
+            return el('li', {}, d && (d.explication || d.anecdote)
+                ? el('details', {}, el('summary', {}, ...ligne), d.explication ? el('p', {}, d.explication) : null, d.anecdote ? el('p', { class: 'ao-debrief__anecdote' }, d.anecdote) : null)
+                : ligne);
+        })),
+        el('button', { class: 'nv-bouton nv-bouton--principal', onclick: quitterSalle }, 'Revenir à l’accueil'));
+    fin.showModal();
+    fin.querySelector('button').focus();
+    annoncer(`${titre} ${resume}`);
 }
 
 // --- La salle --------------------------------------------------------------------------------------------------------
@@ -360,6 +648,14 @@ async function entrer({ multi = false } = {}) {
     const fps = el('p', { class: 'ao-fps', hidden: !afficherFps });
     const chrono = el('p', { class: 'ao-chrono', hidden: !multi, 'aria-label': 'Temps restant' });
     const equipe = el('p', { class: 'ao-equipe-hud', hidden: !multi });
+    // Énigmes : affichées dès que l'épreuve est connue (le démarrage est d'abord local, l'épreuve suit du serveur)
+    const enigmesHud = el('p', { class: 'ao-progression', hidden: true });
+    const boutonIndices = el('button', { type: 'button', class: 'nv-bouton ao-bouton-indices', hidden: true, title: 'Indices (touche I)', onclick: ouvrirIndices }, 'Indices');
+    const touches = el('p', { class: 'ao-touches nv-doux' }, multi
+        ? 'Flèches / ZQSD : se déplacer · Entrée : examiner · 1 à 4 : signaux'
+        : 'Flèches / ZQSD : se déplacer · Entrée : examiner');
+    const indices = el('dialog', { class: 'nv-panneau ao-panneau', 'aria-labelledby': 'ao-indices-titre' });
+    indices.addEventListener('close', () => { if (!etat.panneau && !etat.finie) etat.scene?.figer(false); });
     const journalZone = el('p', { class: 'ao-journal', hidden: true });
     const joystick = el('div', { class: 'ao-joystick', 'aria-hidden': 'true' }, el('span', { class: 'ao-joystick__bouton' }));
     const examiner = el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal ao-examiner', disabled: true, onclick: examinerObjet }, 'Examiner');
@@ -376,17 +672,16 @@ async function entrer({ multi = false } = {}) {
         onclick: () => (type === 'repere' ? basculerRepere() : envoyerSignal(type)),
     }, el('span', { 'aria-hidden': 'true' }, def.icone), ` ${def.libelle}`)]));
     const signaux = el('div', { class: 'ao-signaux', role: 'group', 'aria-label': 'Signaux à l’équipe', hidden: !multi }, [...boutonsSignaux.values()]);
-    etat.vues = { canvas, progression, fps, examiner, panneau, chrono, equipe, journal: journalZone, fin, boutonsSignaux };
+    etat.vues = { canvas, progression, fps, examiner, panneau, chrono, equipe, journal: journalZone, fin, boutonsSignaux, enigmesHud, boutonIndices, indices, touches };
 
     app.className = 'ao-jeu';
     app.replaceChildren(scene,
-        el('div', { class: 'ao-hud' }, el('h1', { class: 'ao-titre' }, etat.nom), chrono, progression, equipe, fps),
+        el('div', { class: 'ao-hud' }, el('h1', { class: 'ao-titre' }, etat.nom), chrono, enigmesHud, progression, equipe, fps),
         journalZone,
-        el('p', { class: 'ao-touches nv-doux' }, multi
-            ? 'Flèches / ZQSD : se déplacer · Entrée : examiner · 1 à 4 : signaux'
-            : 'Flèches / ZQSD : se déplacer · Entrée : examiner'),
-        signaux, joystick, examiner, panneau, fin);
+        touches,
+        el('div', { class: 'ao-actions' }, boutonIndices, signaux), joystick, examiner, panneau, indices, fin);
     mettreAJourProgression();
+    majProgressionEnigmes();
 
     if (multi) {
         etat.emetteur = creerEmetteur();
@@ -455,7 +750,7 @@ async function entrer({ multi = false } = {}) {
 }
 
 let touchesSignauxEcoutees = false;
-/** Touches 1 à 4 : signaux ; Échap : annule le repère. Hors des champs de saisie et des panneaux. */
+/** Touches 1 à 4 : signaux ; I : indices ; Échap : annule le repère. Hors des champs de saisie et des panneaux. */
 function ecouterTouchesSignaux() {
     if (touchesSignauxEcoutees) return;
     touchesSignauxEcoutees = true;
@@ -465,6 +760,11 @@ function ecouterTouchesSignaux() {
         if (ev.target instanceof HTMLElement && ev.target.closest('input, textarea, select, dialog')) return;
         if (ev.key === 'Escape' && etat.repere) {
             basculerRepere(false);
+            return;
+        }
+        if (ev.key === 'i' || ev.key === 'I') {
+            ev.preventDefault();
+            ouvrirIndices();
             return;
         }
         const type = types[Number(ev.key) - 1];
@@ -502,17 +802,13 @@ function examinerObjet() {
     etat.scene?.interagir();
     etat.scene?.figer(true);
     etat.panneau = fiche;
+    etat.ouverte = null;
 
+    // Fiche de l'objet et, en partie avec épreuve, ses énigmes (rendrePanneau, redessiné quand la partie change)
     const { panneau } = etat.vues;
-    panneau.replaceChildren(
-        el('h2', { id: 'ao-panneau-titre' }, fiche.titre),
-        fiche.image ? el('img', { class: 'ao-panneau__image', src: fiche.image, alt: fiche.legende || fiche.titre }) : null,
-        el('p', {}, fiche.texte),
-        fiche.legende ? el('p', { class: 'nv-doux ao-panneau__legende' }, fiche.legende) : null,
-        el('form', { method: 'dialog' }, el('button', { class: 'nv-bouton nv-bouton--principal' }, 'Fermer')),
-    );
+    rendrePanneau();
     panneau.showModal();
-    panneau.querySelector('button').focus();
+    (panneau.querySelector('.ao-enigme-bouton') ?? panneau.querySelector('button')).focus();
 
     if (etat.suivi.examiner(fiche.id)) {
         etat.scene?.marquerExamine(fiche.id);
@@ -527,7 +823,8 @@ function examinerObjet() {
 
 function fermerPanneau() {
     etat.panneau = null;
-    etat.scene?.figer(false);
+    etat.ouverte = null;
+    if (!etat.finie) etat.scene?.figer(false);
     const { suivi } = etat;
     if (suivi?.complet) annoncer('Tous les objets de la salle ont été examinés. Bravo, la salle est explorée !');
     if (suivi?.complet) etat.vues.progression.textContent = `Salle explorée : ${suivi.total} / ${suivi.total} objets`;
@@ -542,6 +839,7 @@ function appliquerConfiguration(config) {
         duree: dureeMission(config.duree),
         intervalleSignaux: 250,
     };
+    etat.enigmes = lireEnigmes(config); // sans solution, indices, explication ni anecdote : ils restent sur le serveur
 }
 
 async function demarrer() {
@@ -554,6 +852,10 @@ async function demarrer() {
         etat.partie = api.multijoueur.partie({ interactif: manifest?.id });
         etat.partie.onChange(surPartie);
         etat.partie.onSignal(surSignal);
+        if (etat.enigmes.length) {
+            etat.partie.onPart(surPart); // mes indices répartis : lus au démarrage, relus quand ils changent
+            etat.partie.onAttente(surAttente); // énigme à valider à deux : un coéquipier attend
+        }
         if (/[?&]debug\b/.test(window.location.search)) Object.assign(window, { archivesPartie: etat.partie, archivesEtat: etat }); // essais
         api.horloge.synchroniser().catch(() => null); // chronomètre commun : heure du serveur
         // Nom du jeu : celui saisi dans l'admin (lancé ou autonome), à défaut celui du manifeste ; jamais en dur

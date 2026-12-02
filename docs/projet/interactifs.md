@@ -409,7 +409,7 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
 - Données : jeu `data/jeux/devoilement` (interactif, exposition « Monuments du monde », parcours). Test :
   `tests/Functional/JeuDevoilementTest.php`.
 
-### Les Archives oubliées (#254, phase 1 : #260, phase 2 : #261)
+### Les Archives oubliées (#254, phase 1 : #260, phase 2 : #261, phase 3 : #262)
 
 **Emplacement :** `public/interactifs/2c8cd72a-9b69-4b47-a1aa-27bd0aaaba65/` (**build**) ; sources Vite + **Phaser
 3.90.0** dans `interactifs/archives-oubliees/` (README du dossier : organisation, projection, carte Tiled).
@@ -437,6 +437,22 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   chronomètre repris ; départ d'un joueur annoncé. Deux défauts de la librairie trouvés et corrigés (0.41.1, présence
   en direct). Un joueur qui recharge sa page en pleine partie y revient (`partie.reprendre()` au démarrage, #276 ; pas
   en mode borne) ; une coupure réseau, elle, est reprise.
+- **Phase 3 (#262)** : énigmes pilotées par la configuration (`enigmes` : `id`, `objet`, `type` parmi `code`,
+  `choix`, `ordre`, `association`, `zone`, `titre`, `enonce`, `choix`, `associes`, `image`, grille, `requiert`,
+  `ensemble` ; secrets : `solution`, `indices`, `indicesRepartis`, `explication`, `anecdote`). Le jeu lance la partie
+  avec l'épreuve `/enigmes` (`x-navinum.epreuve` du champ `solution` : comparateur `egalite`, `revele` explication et
+  anecdote, `requiert`, `conjoint` sur le champ `ensemble`, indices d'équipe) ; le serveur fixe l'échéance (`duree`)
+  et le mode (`mode`, coopératif par défaut). Réponses mises en forme par le jeu (texte, texte du choix, `2,4,3,1`,
+  `3,1,2`, case `F2`). Examiner un objet liste ses énigmes (ouverte, fermée, résolue) ; panneau « Indices » (touche I) :
+  mes indices répartis à partager, indices de l'équipe ; annonces (énigme résolue par un coéquipier, énigme ouverte,
+  coéquipier qui attend un second joueur) ; bilan de fin avec le débriefing de chaque énigme. Entraînement seul :
+  partie à un joueur lancée sans salon (mécanisme à deux en deux temps). Mission de démonstration : jeu de données
+  `archives-oubliees` (secrets dans la configuration du placement, jamais dans le manifeste public). Tests :
+  `tests/enigmes.test.js` du jeu et `PartieArchivesEnigmesTest` (vrai schéma, vraie mission, une énigme de chaque
+  type, aucun secret dans la configuration publique ni dans les publications).
+- Essai du 02/12 (#262, conteneur local à part, mode borne) : entraînement seul de bout en bout, puis équipe de deux
+  (indices répartis 7 / 7, partage, validation à deux annoncée au coéquipier, fin et bilan chez les deux). Deux défauts
+  de la librairie trouvés et corrigés (0.46.1) : part vide pour l'hôte, `etat.epreuve.indices` jamais rempli.
 - Pas de pause (jeu en direct, décision du porteur) : aucune action dans le bandeau. Pas de son en phase 1.
 - Événements `objet.examine` et `salle.exploree` (XP du manifeste), envoyés seulement lors d'un lancement (`?nv=`).
 - Graphismes et carte dessinés par les scripts `outils/` du dossier, en **CC0** (`LICENCE-GRAPHISMES.md`) ; ils

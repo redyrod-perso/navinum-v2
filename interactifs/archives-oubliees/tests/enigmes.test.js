@@ -1,0 +1,114 @@
+// Logique des énigmes (#262) : lecture de la configuration, statuts, réponses par type, indices. Sans DOM ni Phaser.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+    debriefing, enigmesDe, libelleStatut, lireEnigmes, nouveautes, progression, requisManquants, statut,
+} from '../src/enigmes/mission.js';
+import {
+    caseDe, deplacer, encoderReponse, lettreColonne, messageVerification, nomCase, ordreInitial,
+} from '../src/enigmes/reponses.js';
+import { enigmeDuPointeur, indicesEquipe, indicesPour, mesIndices } from '../src/enigmes/indices.js';
+
+// Configuration publique (celle que reçoit le navigateur) : sans solution, indices, explication ni anecdote
+const CONFIG = {
+    enigmes: [
+        { id: 'registre', objet: 'pupitre', type: 'code', titre: 'Le registre', enonce: 'Quelle année ?' },
+        { id: 'supports', objet: 'pupitre', type: 'ordre', titre: 'Les supports', enonce: 'Classez.', choix: ['Papier', 'Argile', 'Parchemin', 'Papyrus'], requiert: ['registre'] },
+        { id: 'urss', objet: 'globe', type: 'choix', titre: 'Le globe', enonce: 'Quand ?', choix: ['1989', '1991'] },
+        { objet: 'globe', type: 'zone', titre: 'Sans image' },                                   // écartée : rien à toucher
+        { id: 'ciel', objet: 'globe', type: 'zone', titre: 'La Polaire', enonce: 'Touchez.', image: 'graphismes/enigme-ciel.png', colonnes: 99 },
+        { id: 'sceaux', objet: 'vitrine', type: 'association', titre: 'Les marques', enonce: 'Reliez.', choix: ['Sceau', 'Filigrane'], associes: ['Image', 'Cire'], ensemble: true, requiert: ['registre', 'urss', 'inconnue'] },
+        { id: 'x', objet: 'vitrine', type: 'devinette', titre: 'Type inconnu' },               // écartée
+        null,
+    ],
+};
+const ENIGMES = lireEnigmes(CONFIG);
+const parId = (id) => ENIGMES.find((e) => e.id === id);
+
+test('lecture : énigmes jouables seulement, rang = position dans la configuration (celui du serveur), valeurs bornées', () => {
+    assert.deepEqual(ENIGMES.map((e) => [e.id, e.rang]), [['registre', 0], ['supports', 1], ['urss', 2], ['ciel', 4], ['sceaux', 5]]);
+    assert.equal(parId('ciel').colonnes, 12, 'colonnes bornées');
+    assert.equal(parId('ciel').lignes, 5, 'lignes par défaut');
+    assert.equal(parId('sceaux').ensemble, true);
+    assert.deepEqual(lireEnigmes({}), []);
+    assert.deepEqual(lireEnigmes({ enigmes: 'non' }), []);
+    assert.deepEqual(enigmesDe(ENIGMES, 'globe').map((e) => e.id), ['urss', 'ciel']);
+});
+
+test('statuts : hors épreuve, ouverte, fermée (dépendance), résolue ; énigmes requises manquantes', () => {
+    assert.equal(statut(parId('registre'), null), 'hors');
+    const epreuve = { resolus: [{ index: 0, joueur: 'Bob', a: 1, revele: { explication: 'Gutenberg', anecdote: '49 exemplaires' } }], verrouilles: [5] };
+    assert.equal(statut(parId('registre'), epreuve), 'resolue');
+    assert.equal(statut(parId('supports'), epreuve), 'ouverte');
+    assert.equal(statut(parId('sceaux'), epreuve), 'verrouillee');
+    assert.deepEqual(requisManquants(parId('sceaux'), ENIGMES, epreuve), ['Le globe'], 'résolue et inconnue ignorées');
+    assert.deepEqual(progression(ENIGMES, epreuve), { resolues: 1, total: 5 });
+    assert.deepEqual(debriefing(parId('registre'), epreuve), { joueur: 'Bob', explication: 'Gutenberg', anecdote: '49 exemplaires' });
+    assert.equal(debriefing(parId('urss'), epreuve), null);
+    assert.equal(libelleStatut('verrouillee'), 'fermée');
+});
+
+test('nouveautés : énigmes résolues (et par qui), énigmes qui s’ouvrent', () => {
+    const avant = { resolus: [{ index: 0, joueur: 'Bob' }], verrouilles: [5] };
+    const apres = { resolus: [{ index: 0, joueur: 'Bob' }, { index: 2, joueur: 'Alice' }], verrouilles: [] };
+    const n = nouveautes(avant, apres, ENIGMES);
+    assert.deepEqual(n.resolues.map((r) => [r.enigme.id, r.joueur]), [['urss', 'Alice']]);
+    assert.deepEqual(n.ouvertes.map((e) => e.id), ['sceaux']);
+    assert.deepEqual(nouveautes(null, apres, ENIGMES).ouvertes, [], 'premier état : rien d’annoncé comme « ouvert »');
+});
+
+test('réponses : code, choix (texte du choix), ordre et association (numéros), zone (case)', () => {
+    assert.deepEqual(encoderReponse(parId('registre'), '  1455 '), { reponse: '1455' });
+    assert.ok(encoderReponse(parId('registre'), '  ').erreur);
+    assert.deepEqual(encoderReponse(parId('urss'), 1), { reponse: '1991' });
+    assert.ok(encoderReponse(parId('urss'), 7).erreur);
+    assert.deepEqual(encoderReponse(parId('supports'), [1, 3, 2, 0]), { reponse: '2,4,3,1' });
+    assert.ok(encoderReponse(parId('supports'), [1, 1, 2, 0]).erreur, 'pas une permutation');
+    assert.ok(encoderReponse(parId('supports'), [1, 2]).erreur);
+    assert.deepEqual(encoderReponse(parId('sceaux'), [1, 0]), { reponse: '2,1' });
+    assert.equal(encoderReponse(parId('sceaux'), [1, 1]).erreur, 'Chaque élément de droite ne sert qu’une fois.');
+    assert.ok(encoderReponse(parId('sceaux'), [1, null]).erreur);
+    assert.deepEqual(encoderReponse(parId('ciel'), { colonne: 5, ligne: 1 }), { reponse: 'F2' });
+    assert.ok(encoderReponse(parId('ciel'), { colonne: 12, ligne: 1 }).erreur, 'hors de la grille');
+    assert.ok(encoderReponse({ type: 'autre' }, 'x').erreur);
+});
+
+test('grille et ordre : noms des cases, case d’un point, déplacements', () => {
+    assert.equal(lettreColonne(0), 'A');
+    assert.equal(nomCase(7, 4), 'H5');
+    assert.deepEqual(caseDe(0.69, 0.3, 8, 5), { colonne: 5, ligne: 1 });
+    assert.deepEqual(caseDe(1, 1, 8, 5), { colonne: 7, ligne: 4 }, 'bord droit et bas : dernière case');
+    assert.deepEqual(caseDe(-0.1, 0, 8, 5), { colonne: 0, ligne: 0 });
+    assert.deepEqual(ordreInitial(3), [0, 1, 2]);
+    assert.deepEqual(deplacer([0, 1, 2], 2, -1), [0, 2, 1]);
+    assert.deepEqual(deplacer([0, 1, 2], 0, -1), [0, 1, 2], 'déjà en haut');
+});
+
+test('message après vérification : faux, juste, juste mais en attente d’un second joueur (équipe ou seul)', () => {
+    assert.equal(messageVerification({ juste: false }).ton, 'erreur');
+    assert.equal(messageVerification({ juste: true, attente: null }).ton, 'succes');
+    const attente = { juste: true, attente: { prets: 1, requis: 2 } };
+    assert.match(messageVerification(attente).texte, /coéquipier.*1 sur 2/);
+    assert.match(messageVerification(attente, { seul: true }).texte, /seconde fois/);
+    assert.equal(messageVerification({ juste: true, attente: { prets: 2, requis: 2 } }).ton, 'succes');
+});
+
+test('indices : ma part rattachée à son énigme, déjà partagée ou non ; indices de l’équipe dans l’ordre', () => {
+    assert.equal(enigmeDuPointeur('/enigmes/5/indicesRepartis/0', ENIGMES).id, 'sceaux');
+    assert.equal(enigmeDuPointeur('/autre/0', ENIGMES), null);
+    const part = [
+        { element: '/enigmes/5/indicesRepartis/1', valeur: 'La cire est rouge.' },
+        { element: '/enigmes/0/indicesRepartis/0', valeur: 'Le XVe siècle.' },
+        { element: '/enigmes/0/indicesRepartis/2', valeur: null },
+    ];
+    const partages = [{ element: '/enigmes/0/indicesRepartis/0', joueur: 'Moi', valeur: 'Le XVe siècle.', a: 30 }];
+    assert.deepEqual(mesIndices(part, ENIGMES, partages).map((i) => [i.enigme.id, i.texte, i.partage]), [
+        ['registre', 'Le XVe siècle.', true], ['sceaux', 'La cire est rouge.', false],
+    ]);
+    const etat = { partages, epreuve: { indices: { 0: [{ texte: 'Cherchez l’imprimerie.', joueur: 'Bob', a: 10 }] } } };
+    assert.deepEqual(indicesEquipe(etat, ENIGMES).map((i) => [i.source, i.joueur, i.enigme.id]), [['indice', 'Bob', 'registre'], ['partage', 'Moi', 'registre']]);
+    const pour = indicesPour(parId('registre'), part, etat, ENIGMES);
+    assert.equal(pour.miens.length, 1);
+    assert.equal(pour.equipe.length, 2);
+    assert.deepEqual(indicesEquipe({}, ENIGMES), []);
+});

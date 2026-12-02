@@ -145,14 +145,16 @@ body:has(.ao-jeu) { overflow: hidden; }
     box-shadow: var(--nv-ombre);
     pointer-events: none;
 }
-.ao-signaux {
+.ao-actions {
     position: absolute;
     top: 50%;
     right: max(var(--nv-esp-2), env(safe-area-inset-right));
     transform: translateY(-50%);
     display: grid;
-    gap: var(--nv-esp-1);
+    gap: var(--nv-esp-2);
 }
+.ao-signaux { display: grid; gap: var(--nv-esp-1); }
+.ao-bouton-indices { min-height: 44px; }
 .ao-signal { min-height: 44px; justify-content: flex-start; }
 .ao-signal[aria-pressed="true"] { outline: 3px solid var(--nv-accent); outline-offset: 2px; }
 .ao-canvas--repere { cursor: crosshair; }
@@ -161,6 +163,64 @@ body:has(.ao-jeu) { overflow: hidden; }
     .ao-signal { font-size: var(--nv-taille-petite); }
     .ao-equipe-hud { display: none; }
 }
+
+/* Énigmes (#262) : liste dans le panneau d'un objet, réponse selon le type, indices, débriefing */
+.ao-enigmes__liste, .ao-indices__liste, .ao-bilan { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--nv-esp-2); }
+.ao-enigme-bouton { width: 100%; justify-content: flex-start; text-align: start; }
+.ao-enigme-bouton__icone { display: inline-block; min-width: 1.5em; text-align: center; }
+.ao-enigme-bouton__statut { color: var(--nv-texte-doux); font-size: var(--nv-taille-petite); }
+.ao-enigme-bouton--resolue { border-color: var(--nv-succes); }
+.ao-enigme-bouton--verrouillee { opacity: 0.8; }
+.ao-enigme__enonce { white-space: pre-line; }
+.ao-reponse { border: 0; padding: 0; margin: 0; display: grid; gap: var(--nv-esp-2); }
+.ao-reponse legend { font-weight: var(--nv-graisse-forte); margin-bottom: var(--nv-esp-2); }
+.ao-reponse__option { display: flex; align-items: center; gap: var(--nv-esp-2); min-height: 44px; }
+.ao-ordre { margin: 0; padding-inline-start: var(--nv-esp-5); display: grid; gap: var(--nv-esp-1); }
+.ao-ordre__element { display: flex; align-items: center; gap: var(--nv-esp-1); }
+.ao-ordre__texte { flex: 1 1 auto; }
+.ao-ordre__element .nv-bouton { min-width: 44px; }
+.ao-association__ligne { display: grid; gap: var(--nv-esp-1); }
+.ao-association__gauche { font-weight: var(--nv-graisse-forte); }
+.ao-zone__cadre {
+    display: grid;
+    grid-template-columns: 1.5em 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 2px;
+}
+.ao-zone__colonnes, .ao-zone__lignes { display: grid; font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); text-align: center; }
+.ao-zone__colonnes { grid-column: 2; grid-template-columns: repeat(var(--ao-colonnes), 1fr); }
+.ao-zone__lignes { grid-row: 2; grid-template-rows: repeat(var(--ao-lignes), 1fr); align-items: center; }
+.ao-zone__image { grid-column: 2; grid-row: 2; position: relative; }
+.ao-zone__image img { display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: var(--nv-rayon-petit); }
+.ao-zone__grille {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--ao-colonnes), 1fr);
+    grid-template-rows: repeat(var(--ao-lignes), 1fr);
+}
+.ao-zone__case {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 1px solid color-mix(in srgb, var(--nv-texte) 22%, transparent);
+    cursor: pointer;
+}
+.ao-zone__case:hover { background: color-mix(in srgb, var(--nv-accent) 20%, transparent); }
+.ao-zone__case:focus-visible { outline: 3px solid var(--nv-focus); outline-offset: -3px; }
+.ao-zone__case[aria-pressed="true"] { background: color-mix(in srgb, var(--nv-accent) 40%, transparent); border: 2px solid var(--nv-accent); }
+.ao-message { margin: 0; padding: var(--nv-esp-2) var(--nv-esp-3); border-radius: var(--nv-rayon); }
+.ao-message--erreur { background: var(--nv-erreur-fond); }
+.ao-message--succes { background: var(--nv-succes-fond); }
+.ao-message--attente, .ao-message--indice { background: var(--nv-info-fond); }
+.ao-indices { display: grid; gap: var(--nv-esp-2); margin-top: var(--nv-esp-4); }
+.ao-indices h3, .ao-enigmes h3, .ao-debrief h3 { margin: 0; font-size: var(--nv-taille); }
+.ao-debrief { display: grid; gap: var(--nv-esp-1); }
+.ao-indice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--nv-esp-1) var(--nv-esp-2); }
+.ao-indice__texte { flex: 1 1 14rem; }
+.ao-bilan summary { cursor: pointer; min-height: 44px; display: list-item; }
+.ao-bilan details p { margin: var(--nv-esp-1) 0 0; }
+.ao-debrief__anecdote { font-style: italic; }
 
 @media (prefers-reduced-motion: reduce) {
     .ao-panneau[open] { animation: none; }

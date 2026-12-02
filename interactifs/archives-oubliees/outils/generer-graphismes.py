@@ -13,6 +13,7 @@ Sorties dans public/graphismes/ :
 - personnage.png  planche 8 × 2 images de 32 × 48 (repos ×2, marche ×4, interaction ×2 ; face puis dos)
 - loupe.png       indication « à examiner » 16 × 16
 - examen-*.png    illustrations des panneaux d'examen, 320 × 200
+- enigme-ciel.png  carte du ciel de l’énigme « zone » de démonstration (#262), 320 × 200, grille 8 × 5
 """
 import os
 import random
@@ -378,8 +379,47 @@ def examens(tuiles):
         fond.convert('RGB').save(os.path.join(SORTIE, f'examen-{nom}.png'), optimize=True)
 
 
+def etoile(d, x, y, eclat):
+    """Étoile en pixels : un point, et une croix pour les plus brillantes."""
+    blanc = (250, 244, 214)
+    d.point((x, y), fill=blanc)
+    if eclat >= 2:
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            d.point((x + dx, y + dy), fill=assombrir(blanc, 0.8))
+    if eclat >= 3:
+        for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2)):
+            d.point((x + dx, y + dy), fill=assombrir(blanc, 0.5))
+
+
+def carte_du_ciel():
+    """
+    Énigme « zone » de démonstration (#262) : carte du ciel 320 × 200, grille de 8 × 5 cases de 40 px. La Grande
+    Ourse (reliée) est en bas à gauche ; l'étoile Polaire, dans le prolongement des deux étoiles du bord de la
+    « casserole », est dans la case F2. Les autres étoiles brouillent la recherche.
+    """
+    img = Image.new('RGB', (320, 200), (14, 20, 44))
+    d = ImageDraw.Draw(img)
+    rnd = random.Random(1492)
+    for _ in range(70):  # étoiles faibles, hors de la case de la Polaire
+        x, y = rnd.randrange(6, 314), rnd.randrange(6, 194)
+        if not (196 <= x <= 244 and 36 <= y <= 84):
+            etoile(d, x, y, 1)
+    grande_ourse = [(74, 152), (100, 144), (124, 150), (152, 158), (146, 182), (186, 178), (192, 154)]
+    for a, b in zip(grande_ourse, grande_ourse[1:]):
+        d.line([a, b], fill=(70, 86, 130))
+    d.line([grande_ourse[3], grande_ourse[6]], fill=(70, 86, 130))  # la casserole se ferme
+    for x, y in grande_ourse:
+        etoile(d, x, y, 2)
+    # Polaire (case F2), puis d'autres étoiles brillantes pour ne pas la désigner trop vite
+    for x, y in ((216, 58), (262, 40), (282, 66), (300, 42), (52, 40), (120, 70), (164, 28), (276, 118), (40, 104)):
+        etoile(d, x, y, 3 if (x, y) == (216, 58) else 2)
+    d.rectangle([0, 0, 319, 199], outline=LAITON, width=2)
+    img.save(os.path.join(SORTIE, 'enigme-ciel.png'), optimize=True)
+
+
 if __name__ == '__main__':
     sol()
+    carte_du_ciel()
     examens(blocs())
     collision()
     personnage()

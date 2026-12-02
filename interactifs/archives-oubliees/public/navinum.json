@@ -1,9 +1,9 @@
 {
   "id": "2c8cd72a-9b69-4b47-a1aa-27bd0aaaba65",
   "libelle": "Les Archives oubliées",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "editeur": "Navinum",
-  "description": "Escape game coopératif en vue isométrique (prototype, phases 1 et 2) : en équipe de 2 à 8 (l'hôte crée l'équipe et partage un code ou un lien) ou seul pour s'entraîner, explorez la salle des archives, voyez bouger vos coéquipiers et envoyez-leur des signaux, avant la fin du chronomètre commun.",
+  "description": "Escape game coopératif en vue isométrique (prototype, phases 1 à 3) : en équipe de 2 à 8 (l'hôte crée l'équipe et partage un code ou un lien) ou seul pour s'entraîner, explorez la salle des archives, rassemblez les indices répartis entre vous et résolvez ensemble les énigmes cachées dans les objets (code, choix, chronologie, association, image), vérifiées par le serveur, avant la fin du chronomètre commun.",
   "source_type": "html5",
   "pointEntree": "index.html",
   "events": [
@@ -45,11 +45,21 @@
       },
       "duree": {
         "title": "Durée de la partie en équipe (secondes)",
-        "description": "Chronomètre commun à toute l'équipe, à partir du lancement par l'hôte.",
+        "description": "Chronomètre commun à toute l'équipe (et à l'entraînement en solo), à partir du lancement : les énigmes doivent être résolues avant la fin.",
         "type": "integer",
         "minimum": 60,
         "maximum": 3600,
         "default": 900
+      },
+      "mode": {
+        "title": "Mode de jeu",
+        "description": "Coopératif : l'équipe gagne si toutes les énigmes sont résolues avant la fin du chronomètre. Course : chaque énigme résolue rapporte un point à celui qui la résout.",
+        "type": "string",
+        "enum": [
+          "cooperatif",
+          "course"
+        ],
+        "default": "cooperatif"
       },
       "objets": {
         "title": "Objets à examiner",
@@ -118,6 +128,210 @@
             "legende": "Sceau de cire sous vitrine (illustration du jeu)."
           }
         ]
+      },
+      "enigmes": {
+        "title": "Énigmes",
+        "description": "Énigmes de la mission, cachées dans les objets de la salle. Une nouvelle énigme = des données, jamais du code. Les champs marqués secrets (solution, indices, explication, anecdote) restent sur le serveur : jamais envoyés au navigateur.",
+        "type": "array",
+        "maxItems": 30,
+        "items": {
+          "type": "object",
+          "title": "Énigme",
+          "headerTemplate": "{{ self.id }} : {{ self.titre }}",
+          "required": [
+            "id",
+            "objet",
+            "type",
+            "titre",
+            "enonce",
+            "solution"
+          ],
+          "properties": {
+            "id": {
+              "title": "Identifiant",
+              "description": "Court et unique (lettres, chiffres, tirets) : sert aux dépendances (« requiert »).",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "objet": {
+              "title": "Objet de la salle",
+              "description": "Identifiant de l'objet où l'énigme se trouve (pupitre, globe, vitrine).",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "type": {
+              "title": "Type",
+              "description": "code : réponse saisie ; choix : une réponse parmi « choix » ; ordre : remettre « choix » dans l'ordre ; association : relier chaque « choix » à un « associes » ; zone : toucher la bonne case d'une image.",
+              "type": "string",
+              "enum": [
+                "code",
+                "choix",
+                "ordre",
+                "association",
+                "zone"
+              ]
+            },
+            "titre": {
+              "title": "Titre",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "enonce": {
+              "title": "Énoncé",
+              "type": "string",
+              "maxLength": 1200,
+              "format": "textarea",
+              "minLength": 1
+            },
+            "choix": {
+              "title": "Choix / éléments",
+              "description": "choix : les réponses proposées ; ordre : les éléments à classer (dans le désordre !) ; association : la colonne de gauche.",
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              }
+            },
+            "associes": {
+              "title": "Éléments à associer",
+              "description": "association : la colonne de droite.",
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              }
+            },
+            "image": {
+              "title": "Image (zone)",
+              "description": "Chemin dans le dossier du jeu, ex. graphismes/enigme-ciel.png.",
+              "type": "string",
+              "maxLength": 200
+            },
+            "texteImage": {
+              "title": "Texte alternatif de l'image",
+              "type": "string",
+              "maxLength": 300
+            },
+            "colonnes": {
+              "title": "Colonnes de la grille (zone)",
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 12,
+              "default": 8
+            },
+            "lignes": {
+              "title": "Lignes de la grille (zone)",
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 10,
+              "default": 5
+            },
+            "requiert": {
+              "title": "Requiert",
+              "description": "Identifiants des énigmes à résoudre avant celle-ci.",
+              "type": "array",
+              "maxItems": 30,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              }
+            },
+            "ensemble": {
+              "title": "À valider à deux",
+              "description": "Deux joueurs doivent donner la bonne réponse à quelques secondes d'intervalle (seul : deux fois de suite).",
+              "type": "boolean",
+              "default": false
+            },
+            "solution": {
+              "title": "Solution",
+              "description": "Secret. code : le texte attendu ; choix : le texte du bon choix ; ordre : les numéros des éléments dans le bon ordre, ex. « 2,4,3,1 » ; association : pour chaque élément de gauche, le numéro de l'élément de droite, ex. « 2,1,3 » ; zone : la case, lettre de colonne puis numéro de ligne, ex. « F2 ». Majuscules et espaces autour ignorés.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120,
+              "x-navinum": {
+                "secret": true,
+                "verification": {
+                  "type": "egalite"
+                },
+                "revele": [
+                  "explication",
+                  "anecdote"
+                ],
+                "epreuve": {
+                  "requiert": true,
+                  "conjoint": {
+                    "joueurs": 2,
+                    "fenetre": 5000,
+                    "champ": "ensemble"
+                  },
+                  "indices": {
+                    "equipe": true
+                  }
+                }
+              }
+            },
+            "indices": {
+              "title": "Indices progressifs",
+              "description": "Secret : révélés un par un à la demande, à toute l'équipe (du plus vague au plus précis).",
+              "type": "array",
+              "maxItems": 5,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "x-navinum": {
+                "secret": true
+              }
+            },
+            "indicesRepartis": {
+              "title": "Indices répartis",
+              "description": "Secret : distribués entre les joueurs au lancement ; chacun ne voit que les siens et peut les partager.",
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "x-navinum": {
+                "secret": true,
+                "repartition": {
+                  "absence": 30
+                }
+              }
+            },
+            "explication": {
+              "title": "Explication (débriefing)",
+              "description": "Secret : montrée à l'équipe une fois l'énigme résolue.",
+              "type": "string",
+              "maxLength": 1200,
+              "format": "textarea",
+              "x-navinum": {
+                "secret": true
+              }
+            },
+            "anecdote": {
+              "title": "Anecdote (débriefing)",
+              "description": "Secret : montrée avec l'explication.",
+              "type": "string",
+              "maxLength": 600,
+              "format": "textarea",
+              "x-navinum": {
+                "secret": true
+              }
+            }
+          }
+        },
+        "default": []
       }
     }
   },
