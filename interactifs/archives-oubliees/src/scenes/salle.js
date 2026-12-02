@@ -6,7 +6,7 @@
  * DOM (src/interface/commandes.js), ce qui laisse Espace et Entrée aux <button> de la page.
  */
 import * as Phaser from 'phaser';
-import { lireCarte } from '../monde/carte.js';
+import { imagesTilesets, lireCarte } from '../monde/carte.js';
 import { deplacer, estLibre } from '../monde/collisions.js';
 import { PROFONDEUR_SOL, profondeurPoint, profondeurTuile } from '../monde/profondeur.js';
 import { TUILE, directionMonde, orientation, versEcran, versMonde } from '../monde/projection.js';
@@ -74,9 +74,20 @@ export class SalleScene extends Phaser.Scene {
     }
 
     preload() {
-        if (!this.cache.tilemap.exists(this.cleCarte)) this.load.tilemapTiledJSON(this.cleCarte, this.salleCourante.carte);
-        this.load.image('sol', 'graphismes/sol.png');
-        this.load.spritesheet('blocs', 'graphismes/blocs.png', { frameWidth: 64, frameHeight: 128 });
+        // Décors de la salle (#264) : images des tilesets déclarées par sa carte, chargées une fois la carte lue
+        const chargerDecors = (json) => {
+            const images = imagesTilesets(json, this.salleCourante.carte);
+            this.cleSol = `sol:${images.sol}`;
+            this.cleBlocs = `blocs:${images.blocs}`;
+            if (!this.textures.exists(this.cleSol)) this.load.image(this.cleSol, images.sol);
+            if (!this.textures.exists(this.cleBlocs)) this.load.spritesheet(this.cleBlocs, images.blocs, { frameWidth: 64, frameHeight: 128 });
+        };
+        if (this.cache.tilemap.exists(this.cleCarte)) chargerDecors(this.cache.tilemap.get(this.cleCarte).data);
+        else {
+            this.load.tilemapTiledJSON(this.cleCarte, this.salleCourante.carte);
+            // La carte n'est mise en cache qu'à la fin du chargement : son contenu arrive avec l'événement
+            this.load.once(`filecomplete-tilemapJSON-${this.cleCarte}`, (cle, type, json) => chargerDecors(json));
+        }
         this.load.spritesheet('personnage', 'graphismes/personnage.png', { frameWidth: 32, frameHeight: 48 });
         this.load.image('loupe', 'graphismes/loupe.png');
     }
@@ -88,13 +99,13 @@ export class SalleScene extends Phaser.Scene {
         // Sol : calque Tiled dessiné par Phaser. Phaser place une tuile par le coin de son rectangle, la projection par
         // la pointe du losange : décalage d'une demi-tuile (voir src/monde/projection.js).
         const carte = this.make.tilemap({ key: this.cleCarte });
-        carte.createLayer('sol', carte.addTilesetImage('sol', 'sol'), -TUILE.largeur / 2, 0).setDepth(PROFONDEUR_SOL);
+        carte.createLayer('sol', carte.addTilesetImage('sol', this.cleSol), -TUILE.largeur / 2, 0).setDepth(PROFONDEUR_SOL);
 
         // Murs, meubles et objets : une image par tuile, posée par sa base (pointe basse du losange) et triée en profondeur
         this.imagesObjets = new Map();
         for (const d of this.monde.decors) {
             const base = versEcran(d.tx + 1, d.ty + 1);
-            const image = this.add.image(base.x, base.y, 'blocs', d.indice).setOrigin(0.5, 1).setDepth(profondeurTuile(d.tx, d.ty));
+            const image = this.add.image(base.x, base.y, this.cleBlocs, d.indice).setOrigin(0.5, 1).setDepth(profondeurTuile(d.tx, d.ty));
             const objet = this.monde.objets.find((o) => o.tx === d.tx && o.ty === d.ty);
             if (objet) this.imagesObjets.set(objet.id, image);
         }
