@@ -38,7 +38,8 @@ class XpControllerTest extends ApiTestCase
 
         $this->assertResponseStatusCodeSame(400);
         $this->assertJsonContains([
-            'error' => 'Le paramètre visiteur_id est requis'
+            'error' => 'Le paramètre visiteur_id est requis',
+            'code' => 'VALIDATION',
         ]);
     }
 
@@ -51,7 +52,8 @@ class XpControllerTest extends ApiTestCase
 
         $this->assertResponseStatusCodeSame(400);
         $this->assertJsonContains([
-            'error' => 'Le visiteur_id doit être un UUID valide'
+            'error' => 'Le visiteur_id doit être un UUID valide',
+            'code' => 'VALIDATION',
         ]);
     }
 

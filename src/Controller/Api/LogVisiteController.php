@@ -34,7 +34,7 @@ class LogVisiteController extends AbstractController
                 $params['visiteur_id'] = Uuid::fromString($visiteurId);
             } catch (\InvalidArgumentException $e) {
                 return $this->json(
-                    ['error' => 'Le visiteur_id doit être un UUID valide'],
+                    ['error' => 'Le visiteur_id doit être un UUID valide', 'code' => 'VALIDATION'],
                     400
                 );
             }
@@ -45,7 +45,7 @@ class LogVisiteController extends AbstractController
                 $params['visite_id'] = Uuid::fromString($visiteId);
             } catch (\InvalidArgumentException $e) {
                 return $this->json(
-                    ['error' => 'Le visite_id doit être un UUID valide'],
+                    ['error' => 'Le visite_id doit être un UUID valide', 'code' => 'VALIDATION'],
                     400
                 );
             }
@@ -56,7 +56,7 @@ class LogVisiteController extends AbstractController
                 $params['interactif_id'] = Uuid::fromString($interactifId);
             } catch (\InvalidArgumentException $e) {
                 return $this->json(
-                    ['error' => 'L\'interactif_id doit être un UUID valide'],
+                    ['error' => 'L\'interactif_id doit être un UUID valide', 'code' => 'VALIDATION'],
                     400
                 );
             }
@@ -65,7 +65,7 @@ class LogVisiteController extends AbstractController
         // Au moins un paramètre est requis
         if (empty($params)) {
             return $this->json(
-                ['error' => 'Au moins un paramètre (visiteur_id, visite_id ou interactif_id) est requis'],
+                ['error' => 'Au moins un paramètre (visiteur_id, visite_id ou interactif_id) est requis', 'code' => 'VALIDATION'],
                 400
             );
         }
@@ -82,7 +82,7 @@ class LogVisiteController extends AbstractController
 
         if (!$visiteurId) {
             return $this->json(
-                ['error' => 'Le paramètre visiteur_id est requis'],
+                ['error' => 'Le paramètre visiteur_id est requis', 'code' => 'VALIDATION'],
                 400
             );
         }
@@ -91,7 +91,7 @@ class LogVisiteController extends AbstractController
             $uuid = Uuid::fromString($visiteurId);
         } catch (\InvalidArgumentException $e) {
             return $this->json(
-                ['error' => 'Le visiteur_id doit être un UUID valide'],
+                ['error' => 'Le visiteur_id doit être un UUID valide', 'code' => 'VALIDATION'],
                 400
             );
         }
@@ -109,14 +109,14 @@ class LogVisiteController extends AbstractController
 
         if (!$visiteurId) {
             return $this->json(
-                ['error' => 'Le paramètre visiteur_id est requis'],
+                ['error' => 'Le paramètre visiteur_id est requis', 'code' => 'VALIDATION'],
                 400
             );
         }
 
         if (!$expositionId) {
             return $this->json(
-                ['error' => 'Le paramètre exposition_id est requis'],
+                ['error' => 'Le paramètre exposition_id est requis', 'code' => 'VALIDATION'],
                 400
             );
         }
@@ -125,7 +125,7 @@ class LogVisiteController extends AbstractController
             $visiteurUuid = Uuid::fromString($visiteurId);
         } catch (\InvalidArgumentException $e) {
             return $this->json(
-                ['error' => 'Le visiteur_id doit être un UUID valide'],
+                ['error' => 'Le visiteur_id doit être un UUID valide', 'code' => 'VALIDATION'],
                 400
             );
         }
@@ -141,7 +141,7 @@ class LogVisiteController extends AbstractController
             );
         } catch (\InvalidArgumentException $e) {
             return $this->json(
-                ['error' => 'Tous les exposition_id doivent être des UUIDs valides'],
+                ['error' => 'Tous les exposition_id doivent être des UUIDs valides', 'code' => 'VALIDATION'],
                 400
             );
         }
@@ -167,7 +167,7 @@ class LogVisiteController extends AbstractController
                 $interactifId = Uuid::fromString($interactifIdStr);
             } catch (\InvalidArgumentException $e) {
                 return $this->json(
-                    ['error' => 'L\'interactif_id doit être un UUID valide'],
+                    ['error' => 'L\'interactif_id doit être un UUID valide', 'code' => 'VALIDATION'],
                     400
                 );
             }
@@ -178,7 +178,7 @@ class LogVisiteController extends AbstractController
                 $visiteurId = Uuid::fromString($visiteurIdStr);
             } catch (\InvalidArgumentException $e) {
                 return $this->json(
-                    ['error' => 'Le visiteur_id doit être un UUID valide'],
+                    ['error' => 'Le visiteur_id doit être un UUID valide', 'code' => 'VALIDATION'],
                     400
                 );
             }

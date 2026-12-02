@@ -23,7 +23,8 @@ n8n tourne sur le VPS (`https://n8n.srv802003.hstgr.cloud`, même réseau Docker
   (`statistiques`, `medailles`). `IntegrationAuthenticator` sur le pare-feu `api` (strict : clé inconnue ou révoquée →
   401 `NON_IDENTIFIE`) → `IntegrationUser` (ROLE_INTEGRATION_<DROIT>). Routes : `GET /api/integration/moi`,
   `GET /api/integration/statistiques`, `POST /api/integration/medailles {visiteur, medaille}` (via
-  `GamificationService::attribuer()`, sans doublon, origine `integration:<clé>`). À venir : écriture de configuration
+  `GamificationService::attribuer()`, sans doublon, origine `integration:<clé>` ; refus 400 `VALIDATION`,
+  404 `MEDAILLE_INCONNUE` ou `INTROUVABLE` pour un visiteur inconnu, codes du catalogue des erreurs). À venir : écriture de configuration
   en brouillon. n8n peut ainsi porter des règles de gamification « intelligentes » en complément des règles JSON.
 - Idées : mail de médaille ; **souvenir de visite** (récapitulatif, e-mail Twig envoyé par `EmailsCompte`/Messenger, consentement
   `has_newsletter`) ; récapitulatif de groupe pour l'enseignant ; rapport hebdomadaire aux organisateurs ;

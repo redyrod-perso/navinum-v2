@@ -81,7 +81,7 @@ class IntegrationTest extends WebTestCase
         $this->assertStringStartsWith('integration:', $lien->getConnection(), 'origine tracée');
 
         $this->assertSame('MEDAILLE_INCONNUE', $this->appel('POST', '/api/integration/medailles', $secret, ['visiteur' => $visiteur, 'medaille' => 'Inexistante'])['body']['code']);
-        $this->assertSame('VISITEUR_INCONNU', $this->appel('POST', '/api/integration/medailles', $secret, ['visiteur' => '01900000-0000-7000-8000-000000000000', 'medaille' => $libelle])['body']['code']);
+        $this->assertSame('INTROUVABLE', $this->appel('POST', '/api/integration/medailles', $secret, ['visiteur' => '01900000-0000-7000-8000-000000000000', 'medaille' => $libelle])['body']['code']);
         $this->assertSame('VALIDATION', $this->appel('POST', '/api/integration/medailles', $secret, ['medaille' => $libelle])['body']['code']);
     }
 
