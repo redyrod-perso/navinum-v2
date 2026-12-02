@@ -3,6 +3,7 @@
 namespace App\Tests\Functional;
 
 use App\Partie\Invitation;
+use App\Partie\Parties;
 use App\Tests\Traits\JoueursTrait;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -56,6 +57,9 @@ class SessionInvitationTest extends WebTestCase
 
         $parNom = $this->appel('POST', self::chemin($session['id'], '/join'), 'Léa', ['playerName' => 'Léa']);
         $this->assertSame([404, 'SESSION_INTROUVABLE'], [$parNom['status'], $parNom['body']['code']], 'pas par son identifiant');
+        // Le nom généré est tiré d'une petite liste : un groupe PUBLIC du même nom, laissé par un autre test, se
+        // rejoindrait par ce nom (c'est un autre groupe, voir le test suivant). Ici, aucun homonyme (#280).
+        static::getContainer()->get(Parties::class)->delete(Parties::id($session['nom'], null));
         $parNom = $this->appel('POST', self::chemin($session['nom'], '/join'), 'Léa', ['playerName' => 'Léa']);
         $this->assertSame(404, $parNom['status'], 'ni par son nom');
 
@@ -70,6 +74,29 @@ class SessionInvitationTest extends WebTestCase
         $etat = $this->appel('GET', self::chemin($session['id']), 'Léa');
         $this->assertSame(200, $etat['status']);
         $this->assertSame(200, $this->appel('POST', self::chemin($session['id'], '/start'), 'Hôte')['status']);
+    }
+
+    /**
+     * #280 : un groupe public qui porte le même nom qu'un groupe privé se rejoint par ce nom, mais on n'entre jamais
+     * ainsi dans le groupe privé (il ne se rejoint que par son code). Ce cas faisait échouer le test précédent au hasard.
+     */
+    public function testUnGroupePublicHomonymeNeMeneJamaisAuGroupePrive(): void
+    {
+        $prive = $this->groupePrive();
+        $parties = static::getContainer()->get(Parties::class);
+        $parties->delete(Parties::id($prive['nom'], null));
+        $public = $this->appel('POST', '/api/session/create', 'Max', ['playerName' => 'Max', 'sessionId' => $prive['nom']]);
+        $this->assertSame(200, $public['status'], json_encode($public['body']));
+        $this->assertFalse($public['body']['session']['prive'] ?? false);
+
+        $parNom = $this->appel('POST', self::chemin($prive['nom'], '/join'), 'Léa', ['playerName' => 'Léa']);
+        $this->assertSame(200, $parNom['status'], 'le groupe public homonyme se rejoint par son nom');
+        $this->assertNotSame($prive['id'], $parNom['body']['sessionId']);
+        $this->assertSame(['Max', 'Léa'], array_column($parNom['body']['session']['players'], 'name'));
+
+        $etat = $this->appel('GET', self::chemin($prive['id']), 'Hôte');
+        $this->assertSame(['Hôte'], array_column($etat['body']['session']['players'], 'name'), 'personne n\'est entré dans le groupe privé');
+        $parties->delete(Parties::id($prive['nom'], null));
     }
 
     public function testCodeInconnuOuInvalideEtSansJeton(): void
