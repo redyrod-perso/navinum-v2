@@ -69,7 +69,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
 | `api.bandeau` | Bandeau Navinum : joueur et son menu (« Ce n'est pas moi »), **actions du jeu** (son, pause…), score, XP, médailles, retour au portail, plein écran, gains animés ; colonne à droite sur téléphone en paysage | `afficher({ avantPortail })` ; `actions([…])`, `majAction(id, …)` ; jeu solo : `score(n)` |
 | `api.pleinEcran` | Plein écran de la page (masqué si impossible, iPhone) | `possible()`, `basculer()`, `onChange()` |
-| `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur, **signaux éphémères** (positions, signaux prédéfinis, réactions) | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `exclure`, `demarrer`, `verifier`, `terminer`, `signaler`, `onSignal` ; `codeInvitation()` |
+| `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur, **signaux éphémères** (positions, signaux prédéfinis, réactions) | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `exclure`, `demarrer`, `verifier`, `terminer`, `signaler`, `onSignal`, `etatPartage` (`lire`, `ecrire`, `modifier`, `actuel`), `onEtatPartage` ; `codeInvitation()` |
 | `api.horloge` | Heure du serveur, chrono commun | `synchroniser()`, temps restant avant une échéance |
 | `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, `medailles()` |
 | **`api.memoire`** | **Retenir quelque chose d'une partie à l'autre** (niveau atteint, record personnel, options) | voir ci-dessous |
@@ -128,6 +128,27 @@ partie.onSignal(({ joueur, type, donnees, moi, a }) => {
   `VALIDATION`, levée tout de suite). Coordonnées arrondies : moins d'octets, autant de précision à l'écran.
 - Jamais bloquant ; `signaler()` rend `false` hors d'un groupe. Refus du serveur (`TROP_DE_REQUETES`) journalisé.
 - Chiffres mesurés (8 joueurs à 4 signaux par seconde) : `docs/projet/interactifs.md`, « Signaux éphémères ».
+
+### Étapes qui s'ouvrent et état commun de l'équipe (`requiert`, `partie.etatPartage`, 0.42.0, #256)
+
+**Dépendances** : dans `x-navinum.epreuve` du secret, `"requiert": true` ; chaque élément liste dans son champ
+`requiert` les identifiants (champ `id`, ou `identifiant` choisi) ou rangs des éléments à régler avant lui. Le serveur
+refuse de vérifier un élément fermé (`VERROUILLE`) ; `etat.epreuve.verrouilles` dit ce qui est encore fermé pour ce
+joueur, `verifier()` rend `debloques`. Pour annoncer un déblocage (porte qui s'ouvre), comparer `avant.epreuve.verrouilles`
+et `etat.epreuve.verrouilles` dans `onChange`. Un prérequis réglé sans être trouvé (essais épuisés) compte comme réglé.
+
+**État partagé** : ce qui n'est ni secret ni décisif (objets ramassés, levier abaissé, salle de chacun, plateau) va dans
+un JSON commun au groupe, 16 Ko au plus.
+
+```js
+partie.onEtatPartage(({ etat, moi }) => afficherObjets(etat?.objets ?? {}));   // écritures + relecture à la reconnexion
+await partie.etatPartage.modifier(etat => ({ ...etat, objets: { ...etat?.objets, [objet]: monNom } }));
+```
+
+- Toujours passer par `modifier(fn)` (ou `ecrire(etat, version)` avec la version lue) : deux joueurs qui écrivent en
+  même temps ne s'écrasent pas (`CONFLIT`, relecture, nouvel essai).
+- Ne compte ni pour le score ni pour la victoire : ce qui décide passe par l'épreuve (vérifiée par le serveur).
+- Effacé avec la partie ; vide quand le groupe rejoue. Hors d'un groupe : `CONFLIT`.
 
 ### Joueur obligatoire, même ouvert sans le portail (`api.auth.exigerJoueur()`, 0.39.0, #173)
 

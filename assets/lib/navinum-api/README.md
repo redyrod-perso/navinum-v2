@@ -869,6 +869,56 @@ partie.onChange(etat => {
 - Points déclarés par le navigateur refusés pendant une épreuve (`SCORE_REFUSE`).
 - Exemples : `interactifs/sept-differences` (épreuve partagée, zones) et le quiz (épreuve individuelle, un essai).
 
+#### Dépendances entre éléments (`requiert`)
+
+> Depuis la version 0.42.0 (#256)
+
+Un élément peut en exiger d'autres (étapes qui s'ouvrent l'une après l'autre, épreuve finale qui exige toutes les
+autres). Dans `x-navinum.epreuve` : `"requiert": true` (champ `requiert` de chaque élément) ou le nom du champ ;
+chaque entrée est l'identifiant d'un élément (champ `identifiant`, défaut `id`) ou son rang.
+
+```json
+"etapes": { "type": "array", "items": { "type": "object", "properties": {
+  "id": { "type": "string" }, "requiert": { "type": "array", "items": { "type": "string" } },
+  "solution": { "type": "string", "x-navinum": { "secret": true, "verification": { "type": "egalite" },
+    "epreuve": { "requiert": true } } } } } }
+```
+
+```javascript
+partie.onChange((etat, avant) => {
+    const ouverts = (avant.epreuve?.verrouilles ?? []).filter(i => !etat.epreuve?.verrouilles.includes(i));
+    ouverts.forEach(ouvrirPorte);                      // déblocage, publié à tout le groupe
+});
+const { juste, debloques } = await partie.verifier('1492', { element: 1 });   // VERROUILLE si encore fermé
+```
+
+- `etat.epreuve.verrouilles` : rangs encore fermés pour ce joueur (un prérequis réglé sans être trouvé, essais épuisés,
+  compte comme réglé : jamais de blocage définitif) ; `etat.epreuve.requiert` : rang → rangs requis.
+- Une réponse sans `element` ne désigne jamais un élément verrouillé ; aucun indice n'est donné pour lui.
+- Entrées inconnues, hors des éléments joués, ou en cycle : ignorées par le serveur.
+
+### État partagé de la partie
+
+> Depuis la version 0.42.0 (#256)
+
+Un petit JSON libre commun au groupe (objets ramassés, mécanisme actionné, salle de chacun, plateau d'un jeu de
+société), **16 Ko** au plus, avec un numéro de version. Il ne compte ni pour le score ni pour la victoire (c'est le
+rôle de l'épreuve). Gardé avec la partie, effacé avec elle ; vide dans un nouveau lobby.
+
+```javascript
+partie.onEtatPartage(({ etat, version, joueur, moi }) => afficherObjets(etat?.objets ?? {}));
+await partie.etatPartage.modifier(etat => ({ ...etat, objets: { ...etat?.objets, 'cle-bronze': moi } }));
+
+const { etat, version } = await partie.etatPartage.lire();
+await partie.etatPartage.ecrire({ ...etat, levier: 'bas' }, version);   // CONFLIT si quelqu'un a écrit entre-temps
+```
+
+- `ecrire(etat, version)` : `version` = celle lue (0 au départ), obligatoire ; `CONFLIT` si l'état a changé : relire
+  puis réécrire, ce que fait `modifier(fn)` (5 essais).
+- `onEtatPartage` reçoit chaque écriture (la nôtre comprise, `moi`) et la relecture faite à chaque (re)connexion
+  (`joueur` null) ; les versions plus anciennes que la dernière connue sont ignorées. `actuel()` : dernier état connu.
+- Lobby et partie en cours ; après la fin : `PARTIE_TERMINEE`. Trop gros, ou sans version : `VALIDATION`.
+
 ### Avec React
 
 ```javascript

@@ -264,6 +264,33 @@ export class SessionAPI extends BaseResource {
     async signal(sessionId, data, options = {}) {
         return this.client.post(`${this.path(sessionId)}/signal`, data, SessionAPI.bearer(options));
     }
+
+    /**
+     * État partagé de la partie (#256) : petit JSON libre commun au groupe. Préférer `partie.etatPartage` (module
+     * multijoueur).
+     *
+     * @param {string} sessionId - Identifiant de la session (nom du groupe)
+     * @param {OptionsSession} [options] - Jeton visiteur du joueur
+     * @returns {Promise<{etat: *, version: number}>} `etat` null et `version` 0 tant que personne n'a écrit
+     * @throws {NavinumAPIError} `NON_AUTORISE` (403), `SESSION_INTROUVABLE` (404)
+     */
+    async lireEtat(sessionId, options = {}) {
+        return this.client.get(`${this.path(sessionId)}/etat`, SessionAPI.bearer(options));
+    }
+
+    /**
+     * Écrit l'état partagé de la partie (#256), publié au groupe (`partie.etat-partage`).
+     *
+     * @param {string} sessionId - Identifiant de la session (nom du groupe)
+     * @param {{etat: *, version: number}} data - `version` : celle lue (obligatoire) ; `etat` : 16 Ko au plus en JSON
+     * @param {OptionsSession} [options] - Jeton visiteur du joueur
+     * @returns {Promise<{etat: *, version: number}>} Nouvelle version
+     * @throws {NavinumAPIError} `CONFLIT` (409 : l'état a changé depuis la lecture), `VALIDATION` (400),
+     *         `PARTIE_TERMINEE` (409), `NON_AUTORISE` (403), `SESSION_INTROUVABLE` (404)
+     */
+    async ecrireEtat(sessionId, data, options = {}) {
+        return this.client.put(`${this.path(sessionId)}/etat`, data, SessionAPI.bearer(options));
+    }
 }
 
 export default SessionAPI;

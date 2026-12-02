@@ -45,6 +45,12 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  *
  * Signaux éphémères (#255) : `POST /api/session/{id}/signal` publie au groupe un message court d'un joueur (`partie.signal`
  * → `{ joueur, type, donnees }`), sans rien écrire en base ; débit borné par `Signaux`.
+ *
+ * Dépendances (#256) : les éléments d'une épreuve peuvent en requérir d'autres (`x-navinum.epreuve.requiert`) ;
+ * l'état publié donne à chaque joueur ses `verrouilles`, `verifier` refuse un élément verrouillé (409 `VERROUILLE`).
+ * État partagé (#256) : `GET`/`PUT /api/session/{id}/etat` → `{ etat, version }`, petit JSON libre commun au groupe
+ * (ETAT_PARTAGE_MAX octets), écrit avec la version lue (409 `CONFLIT` si elle a changé), publié au groupe
+ * (`partie.etat-partage`), gardé dans la partie (effacé avec elle, vide dans un nouveau lobby), hors de `partie.etat`.
  */
 class SessionController extends AbstractController
 {
@@ -61,6 +67,9 @@ class SessionController extends AbstractController
 
     /** Longueur maximale d'un identifiant de session (nom du groupe). */
     public const ID_MAX = 100;
+
+    /** Taille maximale de l'état partagé d'une partie (#256), en octets de JSON. */
+    public const ETAT_PARTAGE_MAX = 16384;
 
     /** Joueurs maximum par groupe sans `joueursMax` dans la configuration du lancement. */
     public const MAX_PLAYERS_DEFAULT = 8;
@@ -180,10 +189,15 @@ class SessionController extends AbstractController
         if (null === $session) {
             return null;
         }
+        $dependances = isset($session['epreuve']['requiert']);
         foreach ($session['players'] ?? [] as $i => $player) {
             unset($session['players'][$i]['visiteur']);
+            if ($dependances) {
+                $session['players'][$i]['verrouilles'] = Epreuve::verrouilles($session, $i);
+            }
         }
-        unset($session['exclus']);
+        // L'état partagé a son propre appel et sa propre publication (#256) : hors de l'état de la partie
+        unset($session['exclus'], $session['etatPartage']);
 
         return $session;
     }
@@ -686,6 +700,98 @@ class SessionController extends AbstractController
         return new JsonResponse(['status' => 'ok'], 202);
     }
 
+    /**
+     * État partagé de la partie (#256) : `{ etat, version }` (`etat` null et `version` 0 tant que personne n'a écrit).
+     * Joueurs de la partie seulement. À relire à chaque (re)connexion.
+     */
+    #[Route('/api/session/{sessionId}/etat', name: 'api_session_etat_lire', methods: ['GET'])]
+    public function lireEtat(string $sessionId, Request $request): JsonResponse
+    {
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
+            return self::nonIdentifie();
+        }
+        $session = $this->getSession($sessionId);
+        if (!$session) {
+            return self::error('Session non trouvée', 'SESSION_INTROUVABLE', 404);
+        }
+        if (null === self::indexJoueur($session, $visiteur)) {
+            return self::nonJoueur();
+        }
+
+        return new JsonResponse(self::etatPartage($session));
+    }
+
+    /**
+     * Écrit l'état partagé (#256) : corps `{ etat, version }`, `version` = celle lue (obligatoire). Si l'état a changé
+     * entre-temps : 409 `CONFLIT` (le client relit, puis réécrit). `etat` : JSON quelconque, ETAT_PARTAGE_MAX octets au
+     * plus. Lobby ou partie en cours ; refusé une fois la partie terminée (`PARTIE_TERMINEE`). → `{ etat, version }`
+     * (version + 1), publié au groupe (`partie.etat-partage` → `{ etat, version, joueur }`). Ne compte ni pour le score
+     * ni pour la victoire.
+     */
+    #[Route('/api/session/{sessionId}/etat', name: 'api_session_etat_ecrire', methods: ['PUT'])]
+    public function ecrireEtat(string $sessionId, Request $request): JsonResponse
+    {
+        $contenu = $request->getContent();
+        if (\strlen($contenu) > 2 * self::ETAT_PARTAGE_MAX) {
+            return self::error(\sprintf('État partagé trop volumineux (%d octets au plus).', self::ETAT_PARTAGE_MAX), 'VALIDATION', 400);
+        }
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
+            return self::nonIdentifie();
+        }
+        $corps = json_decode($contenu, false); // objets JSON gardés tels quels (`{}` reste un objet)
+        if (!$corps instanceof \stdClass || !property_exists($corps, 'etat')) {
+            return self::error('Corps attendu : { etat, version }.', 'VALIDATION', 400);
+        }
+        $version = $corps->version ?? null;
+        if (!\is_int($version) || $version < 0) {
+            return self::error('La version lue de l\'état est obligatoire (entier, 0 pour un état encore vide).', 'VALIDATION', 400);
+        }
+        $etat = $corps->etat;
+        $encode = json_encode($etat, \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
+        if (false === $encode || \strlen($encode) > self::ETAT_PARTAGE_MAX) {
+            return self::error(\sprintf('État partagé trop volumineux (%d octets au plus).', self::ETAT_PARTAGE_MAX), 'VALIDATION', 400);
+        }
+
+        return $this->sessions->sousVerrou($sessionId, function () use ($sessionId, $visiteur, $version, $encode): JsonResponse {
+            $session = $this->getSession($sessionId);
+            if (!$session) {
+                return self::error('Session non trouvée', 'SESSION_INTROUVABLE', 404);
+            }
+            $index = self::indexJoueur($session, $visiteur);
+            if (null === $index) {
+                return self::nonJoueur();
+            }
+            if (!\in_array($session['status'] ?? null, ['lobby', 'playing'], true)) {
+                return self::error('La partie est terminée.', 'PARTIE_TERMINEE', 409);
+            }
+            if ($version !== self::etatPartage($session)['version']) {
+                return self::error('L\'état partagé a changé depuis votre lecture : relisez-le, puis réessayez.', 'CONFLIT', 409);
+            }
+            // Gardé encodé : un objet vide reste un objet, une liste reste une liste
+            $session['etatPartage'] = ['json' => $encode, 'version' => $version + 1];
+            $this->saveSession($sessionId, $session);
+            $etat = self::etatPartage($session);
+            $this->tempsReel->publier(self::sessionTopic($sessionId), 'partie.etat-partage', $etat + ['joueur' => (string) $session['players'][$index]['name']]);
+
+            return new JsonResponse($etat);
+        });
+    }
+
+    /** @return array{etat: mixed, version: int} */
+    private static function etatPartage(array $session): array
+    {
+        $partage = $session['etatPartage'] ?? null;
+        if (!\is_array($partage) || !\is_string($partage['json'] ?? null)) {
+            return ['etat' => null, 'version' => 0];
+        }
+
+        return ['etat' => json_decode($partage['json'], false), 'version' => (int) ($partage['version'] ?? 0)];
+    }
+
     #[Route('/api/session/{sessionId}', name: 'api_session_get', methods: ['GET'])]
     public function getSessionInfo(string $sessionId, Request $request): JsonResponse
     {
@@ -863,7 +969,11 @@ class SessionController extends AbstractController
             if (null !== $cible && (!\is_int($cible) || !isset($elements[$cible]))) {
                 return self::error('Élément inconnu pour cette partie.', 'VALIDATION', 400);
             }
-            $trouve = Epreuve::chercher($elements, $data['reponse'] ?? null, $cible);
+            $verrouilles = Epreuve::verrouilles($session, $joueur);
+            if (null !== $cible && \in_array($cible, $verrouilles, true)) {
+                return self::error('Cet élément est encore verrouillé : réglez d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
+            }
+            $trouve = Epreuve::chercher($elements, $data['reponse'] ?? null, $cible, $verrouilles);
             $index = $trouve ?? $cible;
             $revele = null !== $index ? Verification::revele($elements[$index]['schema'], $elements[$index]['element']) : [];
             $r = Epreuve::jouer($session, $joueur, $cible, $trouve, $revele, $this->maintenant());
@@ -873,6 +983,8 @@ class SessionController extends AbstractController
                 'deja' => $r['deja'],
                 'index' => $trouve,
                 'revele' => $r['resolu'] || $r['deja'] ? (object) $revele : null,
+                // Éléments que cette réponse ouvre pour le joueur (#256)
+                'debloques' => array_values(array_diff($verrouilles, Epreuve::verrouilles($r['session'], $joueur))),
             ]);
         }));
     }
@@ -887,7 +999,7 @@ class SessionController extends AbstractController
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
 
         return $this->sessions->sousVerrou($sessionId, fn () => $this->avecEpreuve($sessionId, $request, function (array $session, int $joueur, array $elements) use ($sessionId): JsonResponse {
-            $resolus = Epreuve::resolus($session, $joueur);
+            $resolus = [...Epreuve::resolus($session, $joueur), ...Epreuve::verrouilles($session, $joueur)];
             foreach ($elements as $i => $element) {
                 $indice = \in_array($i, $resolus, true) ? null : Verification::indice($element['schema'], $element['valeur']);
                 if (null !== $indice) {

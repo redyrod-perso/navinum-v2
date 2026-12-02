@@ -80,6 +80,8 @@ visiteurs ; `SessionScoreVerifier` reprend le score du visiteur crédité par l'
   nom est publié dans `session.exclusions`
 - `POST /api/session/{id}/signal` - Signal éphémère d'un joueur (#255) : `{ type, donnees }` → 202, publié
   `partie.signal` ; rien en base (voir « Signaux éphémères » ci-dessous)
+- `GET`/`PUT /api/session/{id}/etat` - État partagé de la partie (#256) : `{ etat, version }`, 16 Ko, version
+  obligatoire (409 `CONFLIT` si elle a changé), publié `partie.etat-partage` (voir « Dépendances et état partagé »)
 - `POST /api/session/{id}/reset`, `POST /api/sessions/clear` - maintenance, **réservées à `ROLE_ADMIN`**
 
 **Création de groupe (#105).** Chaque groupe a un **code** de 6 caractères (sans I, O, 0, 1 ; `App\Partie\Invitation`,
@@ -226,6 +228,21 @@ Lecture :
   réel d'un joueur est plutôt 1 à 2/s, deux à quatre fois plus de parties) ; intervalle plus long par la
   configuration (`x-navinum.signaux.intervalle`) ; publication par la fonction Mercure native de FrankenPHP au lieu
   d'une requête HTTP interne au hub (à mesurer, non fait) ; plus de vCPU.
+
+### Dépendances et état partagé (#256)
+
+- **Dépendances** (`App\Partie\Epreuve::dependances()`) : `x-navinum.epreuve.requiert` (`true` ou nom du champ) ; chaque
+  élément liste les identifiants (champ `identifiant`, défaut `id`) ou rangs des éléments requis. Calculées au
+  démarrage et gardées dans `epreuve.requiert` (rang → rangs, objet JSON, seulement s'il y en a) ; entrées inconnues,
+  hors des éléments joués ou en cycle (tri de Kahn) ignorées. `verrouilles` est **déduit** à chaque publication
+  (`SessionController::publique()`, par joueur, à partir des éléments réglés) : rien à écrire par le client.
+  `verifier` : élément visé fermé → 409 `VERROUILLE` ; sans cible, les éléments fermés sont exclus de la recherche (une
+  bonne réponse à une étape fermée ne fuit pas) ; réponse avec `debloques`. `indice` saute les éléments fermés.
+- **État partagé** : `session.etatPartage = { json, version }` (gardé **encodé** pour qu'un objet vide reste un objet),
+  dans la ligne de la partie : effacé avec elle, absent d'un nouveau lobby, retiré de `publique()` (ni dans
+  `GET /api/session/{id}` ni dans `partie.etat`). `PUT` sous le verrou de la partie : version comparée puis +1,
+  publication `partie.etat-partage` → `{ etat, version, joueur }`. 16 384 octets (`ETAT_PARTAGE_MAX`), version
+  obligatoire, lobby ou partie en cours. La librairie le relit à chaque (re)connexion si le jeu s'en sert.
 
 ### Champs secrets et vérification par le serveur (#98, simplifié)
 
