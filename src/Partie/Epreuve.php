@@ -49,7 +49,8 @@ use App\Service\ConfigSchema;
  * l'échéance (heure absolue du serveur, ms) est passée : plus rien n'est accepté après.
  *
  * État ajouté à la partie : `epreuve = { cle, total, mode, partage, essais, echeance, resolus, fin, resultat,
- * gagnant }` (`resolus` : éléments trouvés par le groupe, partage seulement), plus `requiert` (rang → rangs requis)
+ * gagnant }` (`resolus` : éléments trouvés par le groupe, partage seulement, avec `participants` pour un élément
+ * conjoint, #283), plus `requiert` (rang → rangs requis)
  * s'il y a des dépendances, `conjoint` (`{ fenetre, delai, joueurs: rang → joueurs requis }`) et `attentes` (rang →
  * activations `[{ joueur, a }]` encore dans la fenêtre) s'il y a des éléments conjoints ; et, par joueur, `score`, `erreurs`, `indices`, `resolus` (rangs des éléments réglés par
  * le joueur), `essais` (réponses fausses par élément visé), `indicesVus` (rang → indices texte révélés au joueur,
@@ -279,6 +280,64 @@ final class Epreuve
             'session' => self::compterIndice($session, $joueur),
             'indice' => ['texte' => $texte, 'rang' => $vus + 1, 'reste' => \count($textes) - $vus - 1, 'index' => $index],
         ];
+    }
+
+    /**
+     * Indice de coopération du joueur `$joueur` (#283), calculé à partir d'actions vérifiables seulement (jamais des
+     * clics ni des signaux), dans une partie d'au moins deux joueurs :
+     * - +1 par élément réparti (#257) qu'il a **partagé** et qui appartient à un élément de l'épreuve **résolu ensuite**
+     *   par le groupe (le pointeur de l'élément réparti est sous celui de l'élément : `<cle>/<rang>/…`) ;
+     * - +1 par élément conjoint (#258) résolu auquel il a **participé**, avec au moins un autre joueur.
+     * Déduit de l'état à chaque publication : rien à écrire, rien à recalculer après un retour (#276).
+     */
+    public static function cooperation(array $session, int $joueur): int
+    {
+        $joueurs = $session['players'] ?? [];
+        $nom = $joueurs[$joueur]['name'] ?? null;
+        if (!\is_string($nom) || \count($joueurs) < 2 || !isset($session['epreuve'])) {
+            return 0;
+        }
+        $cle = rtrim((string) ($session['epreuve']['cle'] ?? ''), '/');
+        $partages = (array) ($session['repartition']['partages'] ?? []);
+        $points = 0;
+        foreach ((array) ($session['epreuve']['resolus'] ?? []) as $rang => $resolution) {
+            $resolution = (array) $resolution;
+            $participants = array_values(array_unique(array_filter((array) ($resolution['participants'] ?? []), 'is_string')));
+            if (\count($participants) >= 2 && \in_array($nom, $participants, true)) {
+                ++$points;
+            }
+            $prefixe = "$cle/$rang/";
+            foreach ($partages as $pointeur => $partage) {
+                $partage = (array) $partage;
+                if (str_starts_with((string) $pointeur, $prefixe) && ($partage['joueur'] ?? null) === $nom
+                    && (int) ($partage['a'] ?? \PHP_INT_MAX) <= (int) ($resolution['a'] ?? 0)) {
+                    ++$points;
+                }
+            }
+        }
+
+        return $points;
+    }
+
+    /**
+     * Garde les joueurs qui ont activé un élément conjoint (#258) dans sa résolution (`participants`, noms sans
+     * doublon) : les activations en attente sont effacées quand l'élément est trouvé, l'indice de coopération (#283)
+     * en a besoin ensuite. Élément non résolu pour le groupe : rien ne change.
+     *
+     * @param list<string> $noms
+     */
+    public static function noterParticipants(array $session, int $index, array $noms): array
+    {
+        $resolus = (array) ($session['epreuve']['resolus'] ?? []);
+        if (!isset($resolus[(string) $index])) {
+            return $session;
+        }
+        $resolution = (array) $resolus[(string) $index];
+        $resolution['participants'] = array_values(array_unique(array_filter($noms, 'is_string')));
+        $resolus[(string) $index] = $resolution;
+        $session['epreuve']['resolus'] = $resolus;
+
+        return $session;
     }
 
     /** Nombre de joueurs requis pour l'élément `$index` s'il est conjoint, sinon null. */

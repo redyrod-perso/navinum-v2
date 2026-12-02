@@ -2429,6 +2429,18 @@ test('multijoueur (#257) : l’hôte qui démarre reçoit sa part, lue une fois 
     await alice.quitter();
 });
 
+test('multijoueur (#283) : l’indice de coopération de chaque joueur est dans etat().joueurs[].cooperation (0 par défaut)', async () => {
+    const { etat, routes } = serveurPartie('Coop');
+    const api = connecter(makeApi(routes), 'Alice');
+    const alice = api.multijoueur.partie();
+    await alice.rejoindre('Coop', 'Alice');
+    await flush();
+    const epreuve = { cle: '/etapes', total: 2, mode: 'cooperatif', partage: true, resolus: {} };
+    alice.recevoir({ ...etat.session, status: 'playing', epreuve, players: [{ name: 'Alice', score: 1, cooperation: 2 }, { name: 'Bob', score: 0 }, { name: 'Chloé', cooperation: 'x' }] });
+    assert.deepEqual(alice.etat().joueurs.map((j) => [j.nom, j.cooperation]), [['Alice', 2], ['Bob', 0], ['Chloé', 0]]);
+    await alice.quitter();
+});
+
 // --- Informations réparties (#257) ----------------------------------------------------------------
 
 test('multijoueur (#257) : part reçue au démarrage, relue quand le serveur la change ou qu’un joueur disparaît, partage public', async () => {

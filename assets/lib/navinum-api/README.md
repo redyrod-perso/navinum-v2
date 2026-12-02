@@ -997,6 +997,25 @@ await partie.etatPartage.ecrire({ ...etat, levier: 'bas' }, version);   // CONFL
   (`joueur` null) ; les versions plus anciennes que la dernière connue sont ignorées. `actuel()` : dernier état connu.
 - Lobby et partie en cours ; après la fin : `PARTIE_TERMINEE`. Trop gros, ou sans version : `VALIDATION`.
 
+### Indice de coopération
+
+> Depuis la version 0.47.0 (#283)
+
+Dans une partie d'équipe avec une épreuve, le serveur compte pour chaque joueur un **indice de coopération**,
+`etat.joueurs[].cooperation`, à partir d'actions qu'il vérifie lui-même (jamais des clics ni des signaux) :
+
+- +1 par élément réparti (#257) que le joueur a **partagé** et qui appartient à un élément **résolu ensuite** par
+  l'équipe ;
+- +1 par élément conjoint (#258) résolu auquel il a **participé** avec au moins un autre joueur.
+
+```javascript
+const meilleurs = [...partie.etat().joueurs].sort((a, b) => b.cooperation - a.cooperation);
+bilan.afficher(meilleurs.map(j => `${j.nom} : ${j.cooperation}`));
+```
+
+0 seul ou sans épreuve. Le compte est déduit de l'état de la partie à chaque publication : il reste juste après un
+retour (#276). Les participants d'un élément conjoint sont gardés dans sa résolution (`epreuve.resolus[].participants`).
+
 ### Reprendre sa place après un rechargement
 
 > Depuis la version 0.46.0 (#276)

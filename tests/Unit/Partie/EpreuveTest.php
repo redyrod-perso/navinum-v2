@@ -215,4 +215,51 @@ final class EpreuveTest extends TestCase
         $this->assertFalse($a['complet']);
         $this->assertTrue(Epreuve::activer($a['session'], 0, 0, 10_400)['complet'], 'petit groupe : Alice compte de nouveau après le délai');
     }
+
+    /** Partie d'équipe à l'épreuve `/etapes` : deux éléments résolus (le 0 à 50, le 1 à deux joueurs à 90). */
+    private static function equipe(): array
+    {
+        return [
+            'players' => [['name' => 'Alice'], ['name' => 'Bob'], ['name' => 'Chloé']],
+            'epreuve' => ['cle' => '/etapes', 'partage' => true, 'resolus' => [
+                '0' => ['joueur' => 'Alice', 'a' => 50],
+                '1' => ['joueur' => 'Bob', 'a' => 90, 'participants' => ['Alice', 'Bob']],
+            ]],
+            'repartition' => ['partages' => [
+                '/etapes/0/indices/0' => ['joueur' => 'Bob', 'a' => 10],     // partagé, puis l'étape 0 est résolue : +1
+                '/etapes/0/indices/1' => ['joueur' => 'Bob', 'a' => 20],     // un second indice qui a servi : +1
+                '/etapes/1/indices/0' => ['joueur' => 'Chloé', 'a' => 95],   // partagé APRÈS la résolution : rien
+                '/etapes/2/indices/0' => ['joueur' => 'Chloé', 'a' => 30],   // étape jamais résolue : rien
+                '/etapes/10/indices/0' => ['joueur' => 'Chloé', 'a' => 30],  // n'est pas sous l'étape 1
+            ]],
+        ];
+    }
+
+    public function testCooperationCompteLesIndicesPartagesQuiOntServiEtLaParticipationAuxElementsConjoints(): void
+    {
+        $session = self::equipe();
+        $this->assertSame(1, Epreuve::cooperation($session, 0), 'Alice : participation à l\'élément conjoint');
+        $this->assertSame(3, Epreuve::cooperation($session, 1), 'Bob : deux indices partagés utiles + l\'élément conjoint');
+        $this->assertSame(0, Epreuve::cooperation($session, 2), 'Chloé : partages trop tardifs ou inutiles');
+    }
+
+    public function testCooperationNulleSeulSansEpreuveOuSansPartage(): void
+    {
+        $seul = self::equipe();
+        $seul['players'] = [['name' => 'Bob']];
+        $this->assertSame(0, Epreuve::cooperation($seul, 0), 'seul : pas de coopération');
+        $this->assertSame(0, Epreuve::cooperation(['players' => [['name' => 'A'], ['name' => 'B']]], 0), 'sans épreuve');
+        $session = self::equipe();
+        $session['epreuve']['resolus']['1']['participants'] = ['Bob'];
+        $this->assertSame(0, Epreuve::cooperation($session, 0), 'une activation d\'un seul joueur n\'est pas une coopération');
+        $this->assertSame(2, Epreuve::cooperation($session, 1));
+    }
+
+    public function testLesParticipantsDUnElementConjointSontGardesQuandIlEstTrouve(): void
+    {
+        $session = ['players' => [['name' => 'Alice'], ['name' => 'Bob']], 'epreuve' => ['partage' => true, 'resolus' => ['0' => ['joueur' => 'Bob', 'a' => 5]]]];
+        $avec = Epreuve::noterParticipants($session, 0, ['Alice', 'Bob', 'Alice']);
+        $this->assertSame(['Alice', 'Bob'], $avec['epreuve']['resolus']['0']['participants']);
+        $this->assertSame($session, Epreuve::noterParticipants($session, 1, ['Alice']), 'élément non résolu : rien');
+    }
 }
