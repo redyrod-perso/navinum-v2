@@ -555,6 +555,8 @@ Dévoilement (`interactifs/devoilement/src/main.js`).
   écrans de fin sont aussi en HTML, pas dessinés.
 - **Un équivalent clavier pour chaque geste** : clic ou toucher sur une case → la sélectionner aux flèches et valider
   par Entrée ; glisser → touches ; survol → focus. Les touches sont rappelées à l'écran (masquées sur petit écran).
+  Désigner un point libre d'une image (sans cases) : viseur déplacé aux flèches, position annoncée en texte, comme les
+  7 différences (`interactifs/sept-differences/src/logique/viseur.js`, #233).
 - **Phaser capture le clavier de toute la page** : une touche déclarée par `addKey`, `addKeys` ou `createCursorKeys`
   appelle `preventDefault` partout, et Espace ou Entrée n'activent plus les `<button>`. Déclarer les touches sans
   capture (`this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT', false)`), ou `this.input.keyboard.disableGlobalCapture()`.

@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Scene from './Scene.jsx';
+import { decrirePosition, viseurInitial } from './logique/viseur.js';
+import { classement as classer, formatDuree, resultatVerification } from './logique/partie.js';
 
 // Client Navinum : SEUL accès de l'interactif à Navinum (API, temps réel, joueur, gamification).
 // Aucun fetch / EventSource / localStorage direct (vérifié par la CI) : tout passe par la librairie.
@@ -14,11 +16,6 @@ api.onError((info) => console.warn(`[7 différences] ${info.code} :`, info.messa
 
 /** Envoie un événement de partie (lancé par Navinum seulement) ; gains renvoyés, jamais bloquant. */
 const suivre = (type, payload) => api.gamification.evenement(type, payload).catch(() => null);
-
-const format = (ms) => {
-    const s = Math.ceil(ms / 1000);
-    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-};
 
 export default function App() {
     const [chargement, setChargement] = useState({ config: null, ctx: null, manifest: null, erreur: null });
@@ -184,6 +181,13 @@ function Jeu({ partie, etat, scene, config, agir, erreur }) {
     const [indice, setIndice] = useState(null);
     const [zoom, setZoom] = useState(1);
     const [annonce, setAnnonce] = useState('');
+    // Viseur au clavier (#233), commun aux deux images ; sa position est annoncée à part du résultat
+    const [viseur, setViseur] = useState(() => viseurInitial(scene));
+    const [position, setPosition] = useState('');
+    const deplacerViseur = (v) => {
+        setViseur(v);
+        setPosition(decrirePosition(v, scene));
+    };
     const [gains, setGains] = useState(undefined);
     const jeu = etat.epreuve;
     const termine = etat.etape === 'terminee';
@@ -211,15 +215,13 @@ function Jeu({ partie, etat, scene, config, agir, erreur }) {
     const cliquer = (point) => agir(async () => {
         if (termine) return;
         const r = await partie.verifier(point);
-        if (r.juste && !r.deja) {
-            setAnnonce(`Trouvé : ${r.revele?.libelle ?? 'une différence'}.`);
+        const resultat = resultatVerification(r);
+        setAnnonce(resultat.annonce);
+        if (resultat.type === 'trouve') {
             setIndice((i) => (i && i.index === r.index ? null : i));
             suivre('differences.found', { scene: scene.id, index: r.index, deja: false });
-        } else if (r.deja) {
-            setAnnonce('Cette différence a déjà été trouvée.');
-        } else {
+        } else if (resultat.type === 'rate') {
             setRate({ ...point, cle: Date.now() });
-            setAnnonce('Raté : ce n’est pas une différence.');
             suivre('differences.missed', { scene: scene.id });
         }
     });
@@ -231,7 +233,7 @@ function Jeu({ partie, etat, scene, config, agir, erreur }) {
     });
 
     const moi = etat.joueurs.find((j) => j.moi) || { score: 0, erreurs: 0, indices: 0 };
-    const classement = [...etat.joueurs].sort((a, b) => b.score - a.score || a.erreurs - b.erreurs);
+    const classement = classer(etat.joueurs);
 
     return (
         <main className={`sd-jeu${termine ? ' sd-jeu--termine' : ''}`}>
@@ -239,7 +241,7 @@ function Jeu({ partie, etat, scene, config, agir, erreur }) {
                 <h1 className="sd-titre">{scene.titre}{scene.niveau === 'difficile' && <span className="nv-badge sd-badge-niveau">Difficile</span>}</h1>
                 <div className="sd-compteurs" aria-live="off">
                     <span className="nv-badge" title="Différences trouvées">🔎 {trouvees.length} / {jeu ? jeu.total : 7}</span>
-                    {restant !== null && <span className={`nv-badge${restant < 20000 && !termine ? ' sd-urgent' : ''}`} title="Temps restant (horloge commune)">⏱ {format(restant)}</span>}
+                    {restant !== null && <span className={`nv-badge${restant < 20000 && !termine ? ' sd-urgent' : ''}`} title="Temps restant (horloge commune)">⏱ {formatDuree(restant)}</span>}
                     <span className="nv-badge" title="Vos mauvais clics">✗ {moi.erreurs}</span>
                 </div>
                 <div className="sd-outils">
@@ -252,11 +254,15 @@ function Jeu({ partie, etat, scene, config, agir, erreur }) {
                 ? 'Ensemble, touchez les différences sur l’une ou l’autre image. Un mauvais clic coûte des points.'
                 : 'Touchez une différence sur l’une ou l’autre image : le premier qui la trouve marque. Un mauvais clic coûte des points.')}</p>
             <p className="sd-annonce" aria-live="polite">{annonce}</p>
+            <p className="sd-position nv-lecteur" aria-live="polite">{position}</p>
+            {!termine && <p id="sd-aide-clavier" className="nv-petit nv-doux sd-aide-clavier">Au clavier : flèches pour déplacer le viseur (Maj pour un pas fin, Origine pour le recentrer), Entrée ou Espace pour désigner une différence.</p>}
             {erreur && <p className="nv-alerte nv-alerte--erreur" role="alert">{erreur}</p>}
 
             <div className="sd-images" style={{ '--sd-zoom': zoom }}>
-                <Scene image={scene.image} alt={`Image d'origine : ${scene.texteAlternatif || scene.titre}`} scene={scene} trouvees={trouvees} rate={rate} indice={indice} onPoint={cliquer} desactive={termine} />
-                <Scene image={scene.imageModifiee} alt={`Image modifiée : ${scene.texteAlternatif || scene.titre}`} scene={scene} trouvees={trouvees} rate={rate} indice={indice} onPoint={cliquer} desactive={termine} />
+                <Scene image={scene.image} alt={`Image d'origine : ${scene.texteAlternatif || scene.titre}`} scene={scene} trouvees={trouvees} rate={rate} indice={indice} onPoint={cliquer} desactive={termine}
+                    viseur={viseur} onViseur={deplacerViseur} aide="sd-aide-clavier" />
+                <Scene image={scene.imageModifiee} alt={`Image modifiée : ${scene.texteAlternatif || scene.titre}`} scene={scene} trouvees={trouvees} rate={rate} indice={indice} onPoint={cliquer} desactive={termine}
+                    viseur={viseur} onViseur={deplacerViseur} aide="sd-aide-clavier" />
             </div>
             {scene.credit && <p className="nv-petit nv-doux sd-credit">{scene.credit}</p>}
 
