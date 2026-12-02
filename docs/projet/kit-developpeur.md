@@ -156,7 +156,7 @@ await partie.etatPartage.modifier(etat => ({ ...etat, objets: { ...etat?.objets,
 - Ne compte ni pour le score ni pour la victoire : ce qui décide passe par l'épreuve (vérifiée par le serveur).
 - Effacé avec la partie ; vide quand le groupe rejoue. Hors d'un groupe : `CONFLIT`.
 
-### Revenir dans la partie après un rechargement (`partie.reprendre()`, 0.45.0, #276)
+### Revenir dans la partie après un rechargement (`partie.reprendre()`, 0.46.0, #276)
 
 Sur téléphone, une page rechargée ou tuée par le système est fréquente. Le joueur ne perd plus sa place dans une
 partie **en cours** : il reste dans la partie, avec son rang (donc son avatar, s'il dépend du rang), son libellé et son
@@ -179,6 +179,23 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange reçoit 
 - **Mode borne** (`memoriser: false`) : pas de retour, rien n'est gardé sur l'appareil ; le joueur suivant repart de
   l'accueil.
 - **Exemple** : « Les Archives oubliées » (`interactifs/archives-oubliees/src/main.js`, `demarrer()`).
+
+### Indices progressifs en texte (`partie.indice(element)`, 0.45.0, #259)
+
+Pour aider sans donner la réponse : chaque élément porte une liste `indices` (du plus vague au plus précis), déclarée
+**secrète** (`"x-navinum": { "secret": true }` sur le champ ; une liste publique est ignorée). `partie.indice(rang)`
+rend le suivant : `{ texte, rang, reste, index }` ; `CONFLIT` quand il n'en reste plus.
+
+```js
+const { texte, rang, reste } = await partie.indice(etape);
+bulle.afficher(`Indice ${rang} : ${texte}`);
+boutonIndice.disabled = reste === 0;
+```
+
+- Chaque indice compte dans `indices` du joueur (le manifeste peut en faire un coût en XP).
+- Indices d'équipe : `"epreuve": { "indices": { "equipe": true } }` (épreuve partagée) ; les indices déjà révélés sont
+  dans `etat.epreuve.indices[rang]` (`[{ texte, joueur, a }]`) : les afficher à tous depuis `onChange`.
+- L'indice de zone (`partie.indice()` sans élément, comparateur `zone`) ne change pas.
 
 ### Éléments à actionner ensemble (`conjoint`, `partie.onAttente`, 0.44.0, #258)
 

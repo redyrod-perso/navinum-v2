@@ -287,6 +287,16 @@ Lecture :
 - Tests : `PartieConjointTest` (Archives oubliées : deux leviers ; quiz d'équipe « appuyez ensemble »),
   `EpreuveTest` (règles, fenêtre, petit groupe).
 
+### Indices progressifs en texte (#259)
+
+- `Epreuve::indicesTexte()` lit à **chaque demande** les textes dans la configuration (champ `indices` ou celui de
+  `x-navinum.epreuve.indices`), seulement s'ils sont secrets ; ils ne sont jamais copiés dans l'état de la partie avant
+  d'être révélés. `Epreuve::indiceTexte()` : progression par joueur (`players[].indicesVus`) ou commune
+  (`epreuve.indices`, textes révélés publiés) avec `equipe` dans une épreuve partagée ; compte `indices` +1.
+- `SessionController::indice()` : `{ element? }` ; zone élargie d'abord (comportement d'origine), puis texte.
+- Tests : `PartieIndicesTest` (Archives oubliées : indices d'équipe, ordre, fin de liste, rien d'exposé avant la
+  demande ; quiz : chacun les siens ; liste non secrète ignorée ; élément verrouillé) ; zone : `PartieTrouvaillesTest`.
+
 ### Informations réparties (#257)
 
 - `App\Partie\Repartition` (logique pure) : `elements()` parcourt schéma et configuration et retient les éléments des

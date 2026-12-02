@@ -1822,7 +1822,7 @@ partie passe à <code>hors</code> avec <code>exclu: true</code>.</p>
     
 
     
-    <h4 class="name" id="indice"><span class="type-signature">(async) </span>indice<span class="signature">()</span><span class="type-signature"> &rarr; {Promise.&lt;{x: number, y: number, r: number, index: number}>}</span></h4>
+    <h4 class="name" id="indice"><span class="type-signature">(async) </span>indice<span class="signature">(element<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;({texte: string, rang: number, reste: number, index: number}|{x: number, y: number, r: number, index: number})>}</span></h4>
     
 
     
@@ -1830,8 +1830,15 @@ partie passe à <code>hors</code> avec <code>exclu: true</code>.</p>
 
 
 <div class="description">
-    <p>Épreuve : demande un indice (zone élargie autour d'un élément pas encore trouvé, comparateur <code>zone</code>), compté par
-le serveur.</p>
+    <p>Épreuve : demande un indice, compté par le serveur (<code>indices</code> du joueur). Deux formes :</p>
+<ul>
+<li><strong>texte</strong> (#259) : l'élément porte une liste secrète d'indices (<code>indices</code>), révélés un par un, jamais avant
+la demande → <code>{ texte, rang, reste, index }</code> (<code>rang</code> : 1 pour le premier ; <code>reste</code> : combien il en reste).
+Indices d'équipe (<code>x-navinum.epreuve.indices.equipe</code>, épreuve partagée) : progression commune, textes révélés
+dans <code>etat.epreuve.indices</code> (rang de l'élément → <code>[{ texte, joueur, a }]</code>) ;</li>
+<li><strong>zone</strong> (comparateur <code>zone</code>) : zone élargie autour d'un élément pas encore trouvé → <code>{ x, y, r, index }</code>.</li>
+</ul>
+<p>Sans <code>element</code> : zone élargie si possible, sinon l'indice texte suivant du premier élément non réglé qui en a.</p>
 </div>
 
 
@@ -1840,6 +1847,67 @@ le serveur.</p>
 
 
 
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>element</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Rang de l'élément visé</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
 
 
 
@@ -1893,6 +1961,36 @@ le serveur.</p>
 
 
 
+<h5>Throws:</h5>
+
+        
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p><code>CONFLIT</code> (plus d'indice, élément déjà réglé ou sans indice), <code>VERROUILLE</code>,
+<code>VALIDATION</code> (élément hors partie), <code>PARTIE_TERMINEE</code></p>
+        </div>
+    </dt>
+    <dd></dd>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type"><a href="NavinumAPIError.html">NavinumAPIError</a></span>
+
+
+            </dd>
+        </dl>
+    </dt>
+    <dd></dd>
+</dl>
+
+
+    
 
 
 <h5>Returns:</h5>
@@ -1906,7 +2004,7 @@ le serveur.</p>
     </dt>
     <dd>
         
-<span class="param-type">Promise.&lt;{x: number, y: number, r: number, index: number}></span>
+<span class="param-type">Promise.&lt;({texte: string, rang: number, reste: number, index: number}|{x: number, y: number, r: number, index: number})></span>
 
 
     </dd>
@@ -1915,6 +2013,12 @@ le serveur.</p>
     
 
 
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>const { texte, rang, reste } = await partie.indice(2);
+bulle.afficher(`Indice ${rang} : ${texte}`); boutonIndice.disabled = reste === 0;</code></pre>
 
 
 

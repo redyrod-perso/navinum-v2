@@ -666,12 +666,24 @@ export class Partie {
     }
 
     /**
-     * Épreuve : demande un indice (zone élargie autour d'un élément pas encore trouvé, comparateur `zone`), compté par
-     * le serveur.
-     * @returns {Promise<{x: number, y: number, r: number, index: number}>}
+     * Épreuve : demande un indice, compté par le serveur (`indices` du joueur). Deux formes :
+     * - **texte** (#259) : l'élément porte une liste secrète d'indices (`indices`), révélés un par un, jamais avant
+     *   la demande → `{ texte, rang, reste, index }` (`rang` : 1 pour le premier ; `reste` : combien il en reste).
+     *   Indices d'équipe (`x-navinum.epreuve.indices.equipe`, épreuve partagée) : progression commune, textes révélés
+     *   dans `etat.epreuve.indices` (rang de l'élément → `[{ texte, joueur, a }]`) ;
+     * - **zone** (comparateur `zone`) : zone élargie autour d'un élément pas encore trouvé → `{ x, y, r, index }`.
+     *
+     * Sans `element` : zone élargie si possible, sinon l'indice texte suivant du premier élément non réglé qui en a.
+     * @param {number} [element] - Rang de l'élément visé
+     * @returns {Promise<({texte: string, rang: number, reste: number, index: number}|{x: number, y: number, r: number, index: number})>}
+     * @throws {NavinumAPIError} `CONFLIT` (plus d'indice, élément déjà réglé ou sans indice), `VERROUILLE`,
+     *         `VALIDATION` (élément hors partie), `PARTIE_TERMINEE`
+     * @example
+     * const { texte, rang, reste } = await partie.indice(2);
+     * bulle.afficher(`Indice ${rang} : ${texte}`); boutonIndice.disabled = reste === 0;
      */
-    async indice() {
-        const res = await this.api.sessions.indice(this.courant.groupe, {}, this.joueur());
+    async indice(element) {
+        const res = await this.api.sessions.indice(this.courant.groupe, Number.isInteger(element) ? { element } : {}, this.joueur());
         if (res && res.session) this.recevoir(res.session);
         return res.indice;
     }

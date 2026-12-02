@@ -7,7 +7,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
-## [0.45.0] - 2026-12-02
+## [0.46.0] - 2026-12-02
 
 ### Added
 - Retour dans une partie après un rechargement ou une fermeture de la page (#276), module `api.multijoueur` :
@@ -27,6 +27,16 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   resté seul peut actionner les deux leviers (règle du petit groupe).
 - `partie.quitter()` reste un départ définitif et efface la partie gardée sur l'appareil. La partie n'est jamais gardée
   en mode borne (`memoriser: false`).
+
+---
+
+## [0.45.0] - 2026-12-02
+
+### Added
+- Indices progressifs en texte (#259) : `partie.indice(element)` rend l'indice suivant d'un élément qui porte une
+  liste secrète `indices` (`{ texte, rang, reste, index }`, `CONFLIT` quand il n'en reste plus) ; indices d'équipe
+  (`x-navinum.epreuve.indices.equipe`) révélés dans `etat.epreuve.indices`. L'indice de zone est inchangé.
+- Ressource `api.sessions.indice()` : corps `{ element? }`.
 
 ---
 
