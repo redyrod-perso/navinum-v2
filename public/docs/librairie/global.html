@@ -1876,6 +1876,292 @@ function Lobby({ partie }) {
 
             
                 
+<h4 class="name" id="AttenteEpreuve">AttenteEpreuve</h4>
+
+
+
+
+<div class="description">
+    <p>Attente d'un élément conjoint (#258, <code>x-navinum.epreuve.conjoint</code>), reçue par <a href="Partie.html#onAttente"><code>Partie#onAttente</code></a> et rendue par
+<a href="Partie.html#verifier"><code>Partie#verifier</code></a> : combien de joueurs ont activé l'élément dans la fenêtre.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>index</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Rang de l'élément</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>joueur</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Joueur de cette activation</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>prets</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Activations comptées dans la fenêtre (égal à <code>requis</code> : l'élément est trouvé)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>requis</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Activations nécessaires</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>joueurs</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;string></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Joueurs qui l'ont activé dans la fenêtre</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>compte</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>La dernière activation a compté (false : même joueur déjà compté, ou trop tôt en
+petit groupe)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>expire</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Heure absolue du serveur (ms) où la plus ancienne activation sort de la fenêtre
+(null : élément trouvé)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>moi</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Activation du joueur de cette page</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
 <h4 class="name" id="ElementPart">ElementPart</h4>
 
 

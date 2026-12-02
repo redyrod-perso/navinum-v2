@@ -130,7 +130,7 @@ jour à chaud). Le serveur seul les compare. Mécanique commune à tous les inte
 `x-navinum.epreuve` du secret : `partage` (défaut `true`), `essais` (défaut illimité), `nombre` (pointeur ou entier),
 `mode` et `duree` (pointeurs, défauts `/mode` et `/duree`), `requiert` (#256 : `true` ou nom du champ de chaque élément
 qui liste les éléments à régler avant lui, par identifiant — champ `identifiant`, défaut `id` — ou par rang ; entrées
-inconnues ou en cycle ignorées).
+inconnues ou en cycle ignorées), `conjoint` (#258 : `{ joueurs, fenetre, delai?, champ? }`, voir plus bas).
 
 - `POST /api/session/create` et `/join` acceptent `interactif` (id, mode autonome) en plus de `launchToken` : la partie
   retient `source` (`{ lancement: <id> }` ou `{ interactif: <id> }`, jamais le jeton).
@@ -147,6 +147,17 @@ inconnues ou en cycle ignorées).
   essais épuisés). `verifier` visant un élément verrouillé → 409 `VERROUILLE` ; sans élément visé, un élément
   verrouillé n'est jamais désigné ; la réponse porte `debloques` (rangs que cette réponse ouvre pour le joueur) ;
   `indice` ignore les éléments verrouillés. Les déblocages sont publiés au groupe (`partie.etat`).
+- Éléments conjoints (#258) : `conjoint: { joueurs (≥ 2), fenetre (ms, > 0), delai? (ms, défaut min(1000, fenetre/2)),
+  champ? }` ; avec `champ`, seuls les éléments dont ce champ vaut `true` (ou un entier ≥ 2, qui remplace `joueurs`)
+  sont conjoints, sinon tous ; réglages invalides : option ignorée. La partie reçoit `epreuve.conjoint = { fenetre,
+  delai, joueurs: { rang: requis } }` et `epreuve.attentes` (rang → `[{ joueur, a }]`, gardé dans la partie en base).
+  Une bonne réponse à un élément conjoint est une **activation** (horloge du serveur) : celles sorties de la fenêtre
+  sont oubliées ; un joueur déjà compté dans la fenêtre ne compte pas à nouveau, sauf si le groupe compte moins de
+  joueurs que requis (dont le solo) et que sa dernière activation date d'au moins `delai` ms. Tant qu'il en manque :
+  `{ juste: true, revele: null, debloques: [], attente, session }` ; la dernière trouve l'élément (réponse habituelle,
+  avec `attente`). `attente = { index, joueur, prets, requis, joueurs, compte, expire }` (`expire` : heure où la plus
+  ancienne activation sort de la fenêtre, null une fois trouvé), publiée `epreuve.attente` au groupe à chaque
+  activation. Réponses fausses comptées comme d'habitude ; après la fin : 409 `PARTIE_TERMINEE`.
 - `POST /api/session/{id}/indice` → `{ indice: { x, y, r, index }, session }` (zone élargie, comparateur `zone`
   seulement, sinon 409 `CONFLIT`) ; `indices` +1.
 - `POST /api/session/{id}/fin` : à l'échéance, termine la partie (sans effet avant) ; appelé par la librairie.

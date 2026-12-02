@@ -899,6 +899,31 @@ const { juste, debloques } = await partie.verifier('1492', { element: 1 });   //
 - Une réponse sans `element` ne désigne jamais un élément verrouillé ; aucun indice n'est donné pour lui.
 - Entrées inconnues, hors des éléments joués, ou en cycle : ignorées par le serveur.
 
+#### Éléments à activer à plusieurs (`conjoint`)
+
+> Depuis la version 0.44.0 (#258)
+
+Un élément peut exiger que **plusieurs joueurs distincts** donnent la bonne réponse dans une courte fenêtre (deux
+leviers à actionner ensemble, « appuyez ensemble » d'un quiz d'équipe). Dans `x-navinum.epreuve` :
+`"conjoint": { "joueurs": 2, "fenetre": 3000, "delai": 800, "champ": "ensemble" }` (fenêtre et délai en ms, horloge
+du serveur ; `champ` facultatif : seuls les éléments dont ce champ vaut `true`, ou un entier ≥ 2 qui remplace
+`joueurs`, sont conjoints ; sans lui, tous les éléments le sont).
+
+```javascript
+partie.onAttente(({ index, joueur, prets, requis, expire, moi }) => {   // publiée à tout le groupe
+    if (prets < requis) levier(index).clignoter(api.horloge.restant(expire));
+});
+const { juste, attente, revele } = await partie.verifier('TIRER', { element: 1 });
+// juste && attente.prets < attente.requis : activation gardée, élément pas encore trouvé (revele: null)
+```
+
+- Rien de nouveau à appeler : `verifier()` rend `attente` (`{ index, joueur, prets, requis, joueurs, compte, expire }`)
+  pour un élément conjoint ; la dernière activation trouve l'élément (état publié, comme toute réponse juste).
+- Un même joueur ne compte qu'une fois dans la fenêtre (`compte: false`). Groupe plus petit que `joueurs` (dont le
+  solo, mode entraînement) : il peut compter plusieurs fois, ses activations séparées d'au moins `delai` ms (défaut :
+  la moitié de la fenêtre, 1 s au plus).
+- Les réponses fausses sont comptées comme d'habitude (`erreurs`, `essais`) ; après la fin, `PARTIE_TERMINEE`.
+
 ### Informations réparties entre les joueurs
 
 > Depuis la version 0.43.0 (#257)

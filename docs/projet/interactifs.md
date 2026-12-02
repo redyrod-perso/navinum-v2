@@ -85,6 +85,8 @@ visiteurs ; `SessionScoreVerifier` reprend le score du visiteur crédité par l'
   obligatoire (409 `CONFLIT` si elle a changé), publié `partie.etat-partage` (voir « Dépendances et état partagé »)
 - `GET /api/session/{id}/part`, `POST /api/session/{id}/partager` - Informations réparties (#257) : part du seul
   joueur qui la demande, partage d'un élément de sa part (voir « Informations réparties »)
+- `POST /api/session/{id}/verifier` sur un élément conjoint (#258) : rend `attente`, publie `epreuve.attente` (voir
+  « Éléments conjoints »)
 - `POST /api/session/{id}/reset`, `POST /api/sessions/clear` - maintenance, **réservées à `ROLE_ADMIN`**
 
 **Création de groupe (#105).** Chaque groupe a un **code** de 6 caractères (sans I, O, 0, 1 ; `App\Partie\Invitation`,
@@ -271,6 +273,19 @@ Lecture :
   cache de navigation (`pageshow` persistant) revient seule. L'état partagé est relu à la reconnexion.
 - **Mode borne** : pas de retour. Rien n'est gardé sur l'appareil (`memoriser: false`) et le joueur suivant est un
   autre visiteur ; une page rechargée en borne repart de l'accueil.
+
+### Éléments conjoints (#258)
+
+- `x-navinum.epreuve.conjoint = { joueurs, fenetre, delai?, champ? }` (`Epreuve::reglesConjoint()`) : l'élément n'est
+  trouvé que quand `joueurs` joueurs distincts ont donné la bonne réponse dans `fenetre` ms. Les activations en
+  attente sont dans la ligne de la partie (`epreuve.attentes`, rang → `[{ joueur, a }]`), écrites sous le verrou de la
+  partie : **jamais** dans une propriété de service (mode worker de FrankenPHP). Horloge du serveur seulement
+  (`ClockInterface`), aucune heure du client.
+- `verifier` : bonne réponse à un élément conjoint pas encore réglé → `Epreuve::activer()` (purge de la fenêtre, règle
+  du joueur déjà compté, petit groupe, compté sur les joueurs présents (`Retour::presents`, #276) : même joueur après `delai` ms) ; incomplet → réponse `attente`, rien de révélé ;
+  complet → `Epreuve::jouer()` comme d'habitude. Publication `epreuve.attente` après l'enregistrement.
+- Tests : `PartieConjointTest` (Archives oubliées : deux leviers ; quiz d'équipe « appuyez ensemble »),
+  `EpreuveTest` (règles, fenêtre, petit groupe).
 
 ### Informations réparties (#257)
 

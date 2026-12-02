@@ -180,6 +180,28 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange reçoit 
   l'accueil.
 - **Exemple** : « Les Archives oubliées » (`interactifs/archives-oubliees/src/main.js`, `demarrer()`).
 
+### Éléments à actionner ensemble (`conjoint`, `partie.onAttente`, 0.44.0, #258)
+
+Deux leviers à abaisser en même temps, « appuyez ensemble » : dans `x-navinum.epreuve` du secret,
+`"conjoint": { "joueurs": 2, "fenetre": 3000, "champ": "ensemble" }` (sans `champ`, tous les éléments sont conjoints ;
+avec, seuls ceux dont le champ vaut `true` ou un nombre de joueurs). Rien de nouveau à appeler : chaque joueur envoie
+sa réponse avec `verifier()`.
+
+```js
+const { juste, attente } = await partie.verifier('TIRER', { element: 1 });
+if (juste && attente && attente.prets < attente.requis) afficher('Il faut quelqu’un sur l’autre levier !');
+partie.onAttente(({ index, joueur, prets, requis, expire, moi }) => {          // toute l'équipe, à chaque activation
+    if (prets < requis) levier(index).clignoter(api.horloge.restant(expire));
+});
+```
+
+- L'élément est trouvé à la dernière activation (état publié comme pour toute réponse juste) ; avant, `revele` reste
+  null : ne rien montrer du secret.
+- Un même joueur ne compte qu'une fois dans la fenêtre (`attente.compte === false`). Seul (mode entraînement) ou
+  groupe trop petit (joueurs présents : un joueur parti qui peut revenir ne compte pas, #276) : le même joueur compte de nouveau après `delai` ms (défaut : la moitié de la fenêtre, 1 s au
+  plus) ; le dire au joueur (« actionnez le second levier »).
+- Afficher le temps restant avec `api.horloge.restant(expire)` (heure du serveur), jamais `Date.now()`.
+
 ### Informations réparties entre les joueurs (`partie.part`, `partager`, 0.43.0, #257)
 
 Pour qu'il faille coopérer (chacun détient des indices, une moitié d'image, sa propre question) : déclarer la liste

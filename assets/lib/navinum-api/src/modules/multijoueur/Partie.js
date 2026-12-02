@@ -49,6 +49,22 @@ import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
  */
 
 /**
+ * Attente d'un élément conjoint (#258, `x-navinum.epreuve.conjoint`), reçue par {@link Partie#onAttente} et rendue par
+ * {@link Partie#verifier} : combien de joueurs ont activé l'élément dans la fenêtre.
+ * @typedef {Object} AttenteEpreuve
+ * @property {number} index - Rang de l'élément
+ * @property {string} joueur - Joueur de cette activation
+ * @property {number} prets - Activations comptées dans la fenêtre (égal à `requis` : l'élément est trouvé)
+ * @property {number} requis - Activations nécessaires
+ * @property {string[]} joueurs - Joueurs qui l'ont activé dans la fenêtre
+ * @property {boolean} compte - La dernière activation a compté (false : même joueur déjà compté, ou trop tôt en
+ *           petit groupe)
+ * @property {(number|null)} expire - Heure absolue du serveur (ms) où la plus ancienne activation sort de la fenêtre
+ *           (null : élément trouvé)
+ * @property {boolean} moi - Activation du joueur de cette page
+ */
+
+/**
  * État partagé de la partie (#256), reçu par {@link Partie#onEtatPartage}.
  * @typedef {Object} EtatPartage
  * @property {*} etat - JSON libre du jeu (null tant que personne n'a écrit)
@@ -164,6 +180,11 @@ const ETAT_INITIAL = Object.freeze({
  * Dépendances (#256) : dans une épreuve dont les éléments en requièrent d'autres, `epreuve.verrouilles` liste ceux
  * encore fermés pour le joueur ; {@link Partie#verifier} les refuse (`VERROUILLE`) et rend `debloques`.
  *
+ * Éléments conjoints (#258) : un élément déclaré `x-navinum.epreuve.conjoint` n'est trouvé que quand plusieurs joueurs
+ * distincts donnent la bonne réponse dans une courte fenêtre (horloge du serveur). Rien de nouveau à appeler :
+ * {@link Partie#verifier} rend `attente` tant qu'il manque des joueurs, et {@link Partie#onAttente} prévient tout le
+ * groupe à chaque activation.
+ *
  * État partagé (#256) : {@link Partie#etatPartage} lit et écrit un petit JSON commun au groupe (objets ramassés,
  * mécanisme actionné, plateau), avec un numéro de version ; {@link Partie#onEtatPartage} reçoit chaque changement et
  * la relecture faite à chaque (re)connexion. Il ne compte ni pour le score ni pour la victoire.
@@ -224,6 +245,7 @@ export class Partie {
         /** Délai de retour de la partie (s), donné par le serveur (#276). @private */
         this.delaiRetour = null;
         this.ecouteursPart = [];
+        this.ecouteursAttente = [];
         /** Dernière part reçue (null : jamais lue). @private */
         this.partConnue = null;
         this.minuteursPart = [];
@@ -594,8 +616,11 @@ export class Partie {
      * @param {Object} [options={}]
      * @param {number} [options.element] - Rang de l'élément visé
      * `debloques` (#256) : rangs des éléments que cette réponse ouvre pour le joueur (dépendances de l'épreuve).
+     * `attente` (#258) : pour un élément conjoint, état des activations ({@link AttenteEpreuve}) ; tant que
+     * `attente.prets < attente.requis`, la réponse est juste mais l'élément n'est pas encore trouvé (`revele: null`).
+     * Null pour un élément ordinaire.
      *
-     * @returns {Promise<{juste: boolean, deja: boolean, index: (number|null), revele: (Object|null), debloques: number[]}>}
+     * @returns {Promise<{juste: boolean, deja: boolean, index: (number|null), revele: (Object|null), debloques: number[], attente: (AttenteEpreuve|null)}>}
      * @throws {NavinumAPIError} `PARTIE_TERMINEE` (temps écoulé), `VALIDATION` (élément hors partie), `VERROUILLE`
      *         (élément visé encore verrouillé), `CONFLIT`…
      */
@@ -604,7 +629,40 @@ export class Partie {
         const data = { reponse: reponse ?? null, ...(Number.isInteger(options.element) ? { element: options.element } : {}) };
         const res = await this.api.sessions.verifier(this.courant.groupe, data, this.joueur());
         if (res && res.session) this.recevoir(res.session);
-        return { juste: Boolean(res && res.juste), deja: Boolean(res && res.deja), index: res ? res.index ?? null : null, revele: res ? res.revele ?? null : null, debloques: res && Array.isArray(res.debloques) ? res.debloques : [] };
+        return { juste: Boolean(res && res.juste), deja: Boolean(res && res.deja), index: res ? res.index ?? null : null, revele: res ? res.revele ?? null : null, debloques: res && Array.isArray(res.debloques) ? res.debloques : [], attente: res && res.attente ? this.attente(res.attente) : null };
+    }
+
+    /**
+     * Suit les activations des éléments conjoints (#258) : appelé à chaque activation d'un joueur du groupe (la nôtre
+     * comprise, `moi: true`), publiée par le serveur (`epreuve.attente`). L'élément est trouvé quand `prets` atteint
+     * `requis` (l'état de la partie suit, comme pour toute réponse juste).
+     * @param {function(AttenteEpreuve): void} callback
+     * @returns {function(): void} Fonction de désabonnement
+     * @example
+     * partie.onAttente(({ index, prets, requis, expire }) => {
+     *     if (prets < requis) levier(index).clignoter(api.horloge.restant(expire));   // « Il faut actionner l'autre ! »
+     * });
+     */
+    onAttente(callback) {
+        this.ecouteursAttente.push(callback);
+        return () => { this.ecouteursAttente = this.ecouteursAttente.filter(c => c !== callback); };
+    }
+
+    /** Attente reçue du serveur, normalisée (null si mal formée). @private */
+    attente(d) {
+        if (!d || !Number.isInteger(d.index) || !Number.isInteger(d.prets) || !Number.isInteger(d.requis)) return null;
+        const joueur = typeof d.joueur === 'string' ? d.joueur : null;
+        const joueurs = Array.isArray(d.joueurs) ? d.joueurs.filter(j => typeof j === 'string') : [];
+        return { index: d.index, joueur, prets: d.prets, requis: d.requis, joueurs, compte: d.compte !== false, expire: Number.isFinite(d.expire) ? d.expire : null, moi: joueur !== null && joueur === this.courant.moi };
+    }
+
+    /** @private */
+    recevoirAttente(d) {
+        const attente = this.attente(d);
+        if (!attente) return;
+        for (const ecouteur of this.ecouteursAttente) {
+            try { ecouteur(attente); } catch (e) { /* un écouteur ne bloque pas la partie */ }
+        }
     }
 
     /**
@@ -895,6 +953,7 @@ export class Partie {
                 if (ev.type === 'partie.etat' && ev.donnees.session && this.courant.groupe === groupe) this.recevoir(ev.donnees.session);
                 if (ev.type === 'partie.signal' && this.courant.groupe === groupe) this.recevoirSignal(ev);
                 if (ev.type === 'partie.part' && this.courant.groupe === groupe && Array.isArray(ev.donnees.joueurs) && ev.donnees.joueurs.includes(this.courant.moi)) this.relirePart();
+                if (ev.type === 'epreuve.attente' && this.courant.groupe === groupe) this.recevoirAttente(ev.donnees);
                 if (ev.type === 'partie.etat-partage' && this.courant.groupe === groupe) this.recevoirEtatPartage(ev.donnees, typeof ev.donnees.joueur === 'string' ? ev.donnees.joueur : null);
             },
             onPresence: (liste) => {

@@ -1688,7 +1688,7 @@ test('multijoueur, épreuve partagée : le serveur décide, l’échéance est d
     assert.equal(e.objectif, null, 'pas d’objectif : le serveur décide de la fin');
     assert.equal(e.debut, 1_700_000_000_000);
 
-    assert.deepEqual(await partie.verifier({ x: 5, y: 5 }), { juste: false, deja: false, index: null, revele: null, debloques: [] });
+    assert.deepEqual(await partie.verifier({ x: 5, y: 5 }), { juste: false, deja: false, index: null, revele: null, debloques: [], attente: null });
     assert.equal(partie.etat().joueurs[0].erreurs, 1);
     const ok = await partie.verifier({ x: 100, y: 100 });
     assert.equal(ok.juste, true);
@@ -1739,7 +1739,7 @@ test('multijoueur, épreuve individuelle : réponse vérifiée par élément vis
     assert.equal(fetch.calls.find((c) => c.path.endsWith('/start')).body.epreuve, '/themes/0/questions');
     assert.equal(partie.etat().epreuve.partage, false);
 
-    assert.deepEqual(await partie.verifier(1, { element: 0 }), { juste: false, deja: false, index: null, revele: { bonne: 2 }, debloques: [] });
+    assert.deepEqual(await partie.verifier(1, { element: 0 }), { juste: false, deja: false, index: null, revele: { bonne: 2 }, debloques: [], attente: null });
     assert.equal(partie.etat().score, 0);
     await partie.verifier(null, { element: 1 });
     assert.deepEqual(recus[1], { reponse: null, element: 1 }, 'pas de réponse (temps écoulé) : réponse nulle');
@@ -2323,6 +2323,58 @@ test('multijoueur (#276) : rien à reprendre → null (délai passé, refus du s
     borne.auth.memoriser = false;
     await borne.multijoueur.partie({ interactif: 'i-7' }).creer('Léa');
     assert.equal(stockage.getItem('navinum.partie'), null);
+});
+
+// --- Éléments conjoints (#258) ---------------------------------------------------------------------
+
+test('multijoueur (#258) : verifier rend l’attente d’un élément conjoint, onAttente reçoit les activations du groupe', async () => {
+    const { etat, routes, topic } = serveurPartie('Leviers');
+    let appels = 0;
+    routes['POST /api/session/Leviers/verifier'] = (call) => {
+        appels++;
+        const attente = { index: 1, joueur: qui(call), prets: appels, requis: 2, joueurs: appels === 1 ? [qui(call)] : ['Bob', qui(call)], compte: true, expire: appels === 1 ? 13000 : null };
+        return { status: 200, body: { juste: true, deja: false, index: 1, revele: appels === 1 ? null : { explication: 'La crypte s’ouvre.' }, debloques: [], attente } };
+    };
+    const api = connecter(makeApi(routes), 'Alice');
+    const alice = api.multijoueur.partie();
+    await alice.rejoindre('Leviers', 'Alice');
+    await flush();
+    alice.recevoir({ ...etat.session, status: 'playing' });
+    const recues = [];
+    const arret = alice.onAttente((a) => recues.push(a));
+
+    const r = await alice.verifier('TIRER', { element: 1 });
+    assert.equal(r.juste, true);
+    assert.equal(r.revele, null, 'pas encore trouvé');
+    assert.deepEqual(r.attente, { index: 1, joueur: 'Alice', prets: 1, requis: 2, joueurs: ['Alice'], compte: true, expire: 13000, moi: true });
+
+    // Publication au groupe : l'activation de Bob, puis une donnée mal formée ignorée
+    FakeHub.ouvertes(topic).forEach((es) => es.emit(env('epreuve.attente', { index: 1, joueur: 'Bob', prets: 1, requis: 2, joueurs: ['Bob'], compte: true, expire: 15000 })));
+    FakeHub.ouvertes(topic).forEach((es) => es.emit(env('epreuve.attente', { index: 'x' })));
+    await flush();
+    assert.deepEqual(recues.map((a) => [a.joueur, a.prets, a.moi, a.expire]), [['Bob', 1, false, 15000]]);
+
+    const fin = await alice.verifier('TIRER', { element: 1 });
+    assert.equal(fin.attente.prets, 2);
+    assert.equal(fin.attente.expire, null);
+    assert.deepEqual(fin.revele, { explication: 'La crypte s’ouvre.' });
+    arret();
+    FakeHub.ouvertes(topic).forEach((es) => es.emit(env('epreuve.attente', { index: 1, joueur: 'Bob', prets: 1, requis: 2, joueurs: ['Bob'] })));
+    await flush();
+    assert.equal(recues.length, 1, 'plus rien après le désabonnement');
+    await alice.quitter();
+});
+
+test('multijoueur (#258) : un élément ordinaire n’a pas d’attente', async () => {
+    const { etat, routes } = serveurPartie('Ordinaire');
+    routes['POST /api/session/Ordinaire/verifier'] = () => ({ status: 200, body: { juste: true, deja: false, index: 0, revele: {}, debloques: [] } });
+    const api = connecter(makeApi(routes), 'Alice');
+    const alice = api.multijoueur.partie();
+    await alice.rejoindre('Ordinaire', 'Alice');
+    await flush();
+    alice.recevoir({ ...etat.session, status: 'playing' });
+    assert.equal((await alice.verifier('X', { element: 0 })).attente, null);
+    await alice.quitter();
 });
 
 // --- Informations réparties (#257) ----------------------------------------------------------------

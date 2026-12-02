@@ -52,6 +52,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  *
  * Dépendances (#256) : les éléments d'une épreuve peuvent en requérir d'autres (`x-navinum.epreuve.requiert`) ;
  * l'état publié donne à chaque joueur ses `verrouilles`, `verifier` refuse un élément verrouillé (409 `VERROUILLE`).
+ * Éléments conjoints (#258) : `x-navinum.epreuve.conjoint` exige plusieurs joueurs distincts dans une fenêtre ;
+ * `verifier` garde les activations dans l'état de la partie et publie `epreuve.attente` au groupe.
  * État partagé (#256) : `GET`/`PUT /api/session/{id}/etat` → `{ etat, version }`, petit JSON libre commun au groupe
  * (ETAT_PARTAGE_MAX octets), écrit avec la version lue (409 `CONFLIT` si elle a changé), publié au groupe
  * (`partie.etat-partage`), gardé dans la partie (effacé avec elle, vide dans un nouveau lobby), hors de `partie.etat`.
@@ -1157,6 +1159,11 @@ class SessionController extends AbstractController
      * élément. → `{ juste, deja, index, revele, session }` : `index` = élément trouvé ; `revele` = champs publics de
      * l'élément (`x-navinum.revele`), donnés une fois l'élément réglé pour le joueur (trouvé, ou essais épuisés). Une
      * épreuve partagée les révèle à tout le groupe (publication `partie.etat`).
+     *
+     * Élément conjoint (#258, `x-navinum.epreuve.conjoint`) : une bonne réponse n'est qu'une **activation** tant que
+     * le nombre de joueurs requis n'est pas atteint dans la fenêtre : `juste: true`, `revele: null`, `attente: { index,
+     * joueur, prets, requis, joueurs, compte, expire }`, publiée au groupe (`epreuve.attente`) ; la dernière activation trouve
+     * l'élément (réponse habituelle, avec `attente`).
      */
     #[Route('/api/session/{sessionId}/verifier', name: 'api_session_verifier', methods: ['POST'])]
     public function verifier(string $sessionId, Request $request): JsonResponse
@@ -1173,9 +1180,27 @@ class SessionController extends AbstractController
                 return self::error('Cet élément est encore verrouillé : réglez d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
             }
             $trouve = Epreuve::chercher($elements, $data['reponse'] ?? null, $cible, $verrouilles);
+            $attente = null;
+            if (null !== $trouve && null !== Epreuve::requisConjoint($session, $trouve) && !Epreuve::resolu($session, $joueur, $trouve)) {
+                // Élément conjoint (#258) : trouvé seulement quand assez de joueurs l'ont activé dans la fenêtre
+                $a = Epreuve::activer($session, $joueur, $trouve, $this->maintenant());
+                $session = $a['session'];
+                $attente = $a['attente'];
+                if (!$a['complet']) {
+                    $reponse = $this->enregistrer($sessionId, $session, [
+                        'juste' => true, 'deja' => false, 'index' => $trouve, 'revele' => null, 'debloques' => [], 'attente' => $attente,
+                    ]);
+                    $this->tempsReel->publier(self::sessionTopic($sessionId), 'epreuve.attente', $attente);
+
+                    return $reponse;
+                }
+            }
             $index = $trouve ?? $cible;
             $revele = null !== $index ? Verification::revele($elements[$index]['schema'], $elements[$index]['element']) : [];
             $r = Epreuve::jouer($session, $joueur, $cible, $trouve, $revele, $this->maintenant());
+            if (null !== $attente) {
+                $this->tempsReel->publier(self::sessionTopic($sessionId), 'epreuve.attente', $attente);
+            }
 
             return $this->enregistrer($sessionId, $r['session'], [
                 'juste' => null !== $trouve,
@@ -1184,7 +1209,7 @@ class SessionController extends AbstractController
                 'revele' => $r['resolu'] || $r['deja'] ? (object) $revele : null,
                 // Éléments que cette réponse ouvre pour le joueur (#256)
                 'debloques' => array_values(array_diff($verrouilles, Epreuve::verrouilles($r['session'], $joueur))),
-            ]);
+            ] + (null !== $attente ? ['attente' => $attente] : []));
         }));
     }
 

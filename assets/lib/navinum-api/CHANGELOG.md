@@ -23,8 +23,21 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   `quitterEnPartant()` acceptent `revenir: true`.
 
 ### Changed
+- Élément conjoint (#258) : un joueur parti qui peut encore revenir ne compte pas dans la taille du groupe ; le joueur
+  resté seul peut actionner les deux leviers (règle du petit groupe).
 - `partie.quitter()` reste un départ définitif et efface la partie gardée sur l'appareil. La partie n'est jamais gardée
   en mode borne (`memoriser: false`).
+
+---
+
+## [0.44.0] - 2026-12-02
+
+### Added
+- Éléments d'épreuve à activer par plusieurs joueurs (#258, `x-navinum.epreuve.conjoint`), module `api.multijoueur` :
+  - `partie.verifier()` rend `attente` (`{ index, joueur, prets, requis, joueurs, compte, expire }`) pour un élément
+    conjoint : juste mais pas encore trouvé tant que `prets < requis` ;
+  - `partie.onAttente(callback)` : chaque activation d'un joueur du groupe (publication `epreuve.attente`), `moi`
+    pour la nôtre.
 
 ---
 

@@ -41,10 +41,10 @@ final class EpreuveTest extends TestCase
     public function testResoudreLitLesReglesDeLaDeclaration(): void
     {
         $zones = Epreuve::resoudre(self::ZONES, ['mode' => 'cooperatif', 'duree' => 60, 'zones' => [['x' => 0, 'y' => 0, 'r' => 5], ['x' => 50, 'y' => 0, 'r' => 5]]], '/zones');
-        $this->assertSame(['partage' => true, 'essais' => null, 'nombre' => 2, 'mode' => 'cooperatif', 'duree' => 60, 'requiert' => []], $zones['regles']);
+        $this->assertSame(['partage' => true, 'essais' => null, 'nombre' => 2, 'mode' => 'cooperatif', 'duree' => 60, 'requiert' => [], 'conjoint' => null], $zones['regles']);
 
         $suite = Epreuve::resoudre(self::SUITE, ['nb' => 2, 'suite' => [['texte' => 'a', 'bonne' => 1], ['texte' => 'b', 'bonne' => 0], ['texte' => 'c', 'bonne' => 2]]], '/suite');
-        $this->assertSame(['partage' => false, 'essais' => 1, 'nombre' => 2, 'mode' => 'course', 'duree' => 0, 'requiert' => []], $suite['regles']);
+        $this->assertSame(['partage' => false, 'essais' => 1, 'nombre' => 2, 'mode' => 'course', 'duree' => 0, 'requiert' => [], 'conjoint' => null], $suite['regles']);
         $this->assertSame([1, 0], array_column($suite['elements'], 'valeur'), 'les `nombre` premiers éléments');
 
         $this->assertNull(Epreuve::resoudre(self::SUITE, ['suite' => []], '/suite'), 'rien à trouver');
@@ -174,5 +174,45 @@ final class EpreuveTest extends TestCase
         // Une réponse sans élément visé ne désigne jamais un élément verrouillé
         $this->assertNull(Epreuve::chercher($epreuve['elements'], '3', null, [2]));
         $this->assertSame(2, Epreuve::chercher($epreuve['elements'], '3', null, []));
+    }
+
+    public function testReglesConjointParChampDefautsEtOptionsInvalides(): void
+    {
+        $elements = [['element' => ['id' => 'a']], ['element' => ['id' => 'b', 'ensemble' => true]], ['element' => ['id' => 'c', 'ensemble' => 3]], ['element' => ['id' => 'd', 'ensemble' => 1]]];
+        $this->assertSame(['fenetre' => 3000, 'delai' => 1000, 'joueurs' => [1 => 2, 2 => 3]], Epreuve::reglesConjoint($elements, ['joueurs' => 2, 'fenetre' => 3000, 'champ' => 'ensemble']));
+        // Sans champ : tous les éléments ; délai par défaut : la moitié d'une fenêtre courte, borné à la fenêtre
+        $this->assertSame(['fenetre' => 600, 'delai' => 300, 'joueurs' => [2, 2, 2, 2]], Epreuve::reglesConjoint($elements, ['joueurs' => 2, 'fenetre' => 600]));
+        $this->assertSame(600, Epreuve::reglesConjoint($elements, ['joueurs' => 2, 'fenetre' => 600, 'delai' => 5000])['delai']);
+        foreach ([null, true, ['joueurs' => 1, 'fenetre' => 1000], ['joueurs' => 2], ['joueurs' => 2, 'fenetre' => 0], ['joueurs' => '2', 'fenetre' => 1000], ['joueurs' => 2, 'fenetre' => 1000, 'champ' => 'absent']] as $invalide) {
+            $this->assertNull(Epreuve::reglesConjoint($elements, $invalide));
+        }
+    }
+
+    public function testActivationsConjointesFenetreJoueursDistinctsEtPetitGroupe(): void
+    {
+        $session = ['players' => [['name' => 'Alice'], ['name' => 'Bob']], 'epreuve' => ['conjoint' => ['fenetre' => 1000, 'delai' => 400, 'joueurs' => ['0' => 2]], 'attentes' => new \stdClass()]];
+        $a = Epreuve::activer($session, 0, 0, 10_000);
+        $this->assertFalse($a['complet']);
+        $this->assertSame(11_000, $a['attente']['expire']);
+        $deux = Epreuve::activer($a['session'], 0, 0, 10_600);
+        $this->assertFalse($deux['attente']['compte'], 'groupe complet : un joueur ne compte qu\'une fois');
+        $b = Epreuve::activer($deux['session'], 1, 0, 11_000);
+        $this->assertTrue($b['complet'], 'fenêtre incluse');
+        $this->assertSame([], (array) $b['session']['epreuve']['attentes'], 'activations effacées une fois l\'élément trouvé');
+        $this->assertSame(0, Epreuve::requisConjoint($session, 1) ?? 0);
+
+        $seul = ['players' => [['name' => 'Alice']]] + $session;
+        $s1 = Epreuve::activer($seul, 0, 0, 0);
+        $this->assertFalse(Epreuve::activer($s1['session'], 0, 0, 399)['attente']['compte']);
+        $this->assertTrue(Epreuve::activer($s1['session'], 0, 0, 400)['complet']);
+    }
+
+    public function testUnJoueurPartiQuiPeutRevenirNeComptePasDansLeGroupe(): void
+    {
+        // Bob a fermé sa page (#276) : il garde sa place mais n'est pas là, Alice est seule à pouvoir actionner
+        $session = ['players' => [['name' => 'Alice'], ['name' => 'Bob', 'parti' => 9]], 'epreuve' => ['conjoint' => ['fenetre' => 1000, 'delai' => 400, 'joueurs' => ['0' => 2]], 'attentes' => new \stdClass()]];
+        $a = Epreuve::activer($session, 0, 0, 10_000);
+        $this->assertFalse($a['complet']);
+        $this->assertTrue(Epreuve::activer($a['session'], 0, 0, 10_400)['complet'], 'petit groupe : Alice compte de nouveau après le délai');
     }
 }
