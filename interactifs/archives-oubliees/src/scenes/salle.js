@@ -11,6 +11,7 @@ import { deplacer, estLibre } from '../monde/collisions.js';
 import { PROFONDEUR_SOL, profondeurPoint, profondeurTuile } from '../monde/profondeur.js';
 import { TUILE, directionMonde, orientation, versEcran, versMonde } from '../monde/projection.js';
 import { objetAPortee } from '../monde/interactions.js';
+import { arrivee } from '../monde/salles.js';
 import { bornesCamera, rectangleSalle, zoomPourVue } from '../monde/camera.js';
 import { creerSuivi } from '../reseau/interpolation.js';
 import { TEINTES, departDe } from '../reseau/equipe.js';
@@ -35,23 +36,45 @@ export class SalleScene extends Phaser.Scene {
      * @param {number} [options.delaiInterpolation] retard d'affichage des autres joueurs (ms)
      * @param {(position: {x: number, y: number}, dir: {x: number, y: number}, orient: string, bouge: boolean) => void} [options.surDeplacement]
      *        appelé à chaque image (multijoueur : l'émetteur décide s'il faut envoyer la position)
+     * @param {{id: string, carte: string}} options.salle salle de départ (#263) ; `changerSalle()` en change
      */
     constructor(options) {
         super({ key: 'salle' });
         this.options = options;
+    }
+
+    /**
+     * (Re)démarrage de la scène : dans la salle de départ, ou dans `donnees.salle` en venant de la salle
+     * `donnees.origine` après une porte (#263). Tout ce qui est propre à une salle repart de zéro (les autres joueurs y
+     * sont redessinés).
+     */
+    init(donnees = {}) {
+        this.salleCourante = donnees.salle ?? this.options.salle;
+        this.origine = donnees.origine ?? null;
         this.figee = false;
         this.aPortee = null;
-        this.orient = 'so';
+        this.orient = donnees.orient ?? 'so';
         this.interactionJusqua = 0;
         /** Autres joueurs (multijoueur) : nom → { sprite, etiquette, suivi, present }. */
         this.autres = new Map();
         this.fileSignaux = creerFileSignaux();
         /** Signaux dessinés : clé → objets Phaser. */
         this.dessinsSignaux = new Map();
+        this.monde = null;
+    }
+
+    /** Clé de la carte de la salle dans le cache de Phaser (chargée une fois). */
+    get cleCarte() {
+        return `carte-${this.salleCourante.id}`;
+    }
+
+    /** Passe dans une autre salle (#263) : la scène redémarre avec sa carte, le joueur devant la porte du retour. */
+    changerSalle(salle, { origine } = {}) {
+        this.scene.restart({ salle, origine, orient: this.orient });
     }
 
     preload() {
-        this.load.tilemapTiledJSON('salle', 'cartes/salle-archives.json');
+        if (!this.cache.tilemap.exists(this.cleCarte)) this.load.tilemapTiledJSON(this.cleCarte, this.salleCourante.carte);
         this.load.image('sol', 'graphismes/sol.png');
         this.load.spritesheet('blocs', 'graphismes/blocs.png', { frameWidth: 64, frameHeight: 128 });
         this.load.spritesheet('personnage', 'graphismes/personnage.png', { frameWidth: 32, frameHeight: 48 });
@@ -60,11 +83,11 @@ export class SalleScene extends Phaser.Scene {
 
     create() {
         const { reduit } = this.options;
-        this.monde = lireCarte(this.cache.tilemap.get('salle').data);
+        this.monde = lireCarte(this.cache.tilemap.get(this.cleCarte).data);
 
         // Sol : calque Tiled dessiné par Phaser. Phaser place une tuile par le coin de son rectangle, la projection par
         // la pointe du losange : décalage d'une demi-tuile (voir src/monde/projection.js).
-        const carte = this.make.tilemap({ key: 'salle' });
+        const carte = this.make.tilemap({ key: this.cleCarte });
         carte.createLayer('sol', carte.addTilesetImage('sol', 'sol'), -TUILE.largeur / 2, 0).setDepth(PROFONDEUR_SOL);
 
         // Murs, meubles et objets : une image par tuile, posée par sa base (pointe basse du losange) et triée en profondeur
@@ -88,8 +111,13 @@ export class SalleScene extends Phaser.Scene {
             this.loupes.set(o.id, loupe);
         }
 
-        // Personnage
-        this.position = departDe(this.monde.depart, this.options.avatar, (x, y) => estLibre(this.monde, x, y, RAYON));
+        // Portes fermées (#263) : losange rouge au sol devant elles (majPortes)
+        this.marquesPortes = this.add.graphics().setDepth(PROFONDEUR_SOL + 1);
+
+        // Personnage : à l'arrivée d'une porte, sinon au départ de la carte (décalé selon l'avatar)
+        const libre = (x, y) => estLibre(this.monde, x, y, RAYON);
+        const point = this.origine ? arrivee(this.monde, this.origine) : null;
+        this.position = point && libre(point.x, point.y) ? point : departDe(this.monde.depart, this.options.avatar, libre);
         const depart = versEcran(this.position.x, this.position.y);
         this.joueur = this.add.sprite(depart.x, depart.y, 'personnage', 0).setOrigin(0.5, 44 / 48);
         this.creerAnimations();
@@ -106,9 +134,23 @@ export class SalleScene extends Phaser.Scene {
         this.salle = rectangleSalle(this.monde, HAUTEUR_MURS, TUILE.largeur / 2);
         this.cameras.main.startFollow(this.joueur, true, reduit ? 1 : 0.12, reduit ? 1 : 0.12);
         this.cadrer();
-        this.scale.on('resize', () => this.cadrer());
+        if (!this.ecouteRedimension) { // une seule fois : la scène redémarre à chaque salle
+            this.ecouteRedimension = true;
+            this.scale.on('resize', () => { if (this.monde) this.cadrer(); });
+        }
 
-        this.options.surPret?.(this.monde);
+        this.options.surPret?.(this.monde, this.salleCourante);
+    }
+
+    /** Marque au sol les portes fermées (`fermee(porte)` : vrai si la salle où elle mène est encore fermée). */
+    majPortes(fermee) {
+        if (!this.monde) return;
+        this.marquesPortes.clear();
+        for (const p of this.monde.portes) {
+            if (!fermee(p)) continue;
+            const pts = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => versEcran(p.tx + x, p.ty + y));
+            this.marquesPortes.lineStyle(2, 0xd05050, 1).fillStyle(0xd05050, 0.25).fillPoints(pts, true).strokePoints(pts, true);
+        }
     }
 
     creerAnimations() {
@@ -287,11 +329,12 @@ export class SalleScene extends Phaser.Scene {
     }
 
     suivrePortee() {
-        const objet = objetAPortee(this.monde.objets, this.position.x, this.position.y, PORTEE);
+        // Objets à examiner et portes vers les autres salles (#263) : le plus proche à portée
+        const objet = objetAPortee([...this.monde.objets, ...this.monde.portes], this.position.x, this.position.y, PORTEE);
         if (objet === this.aPortee) return;
         this.aPortee = objet;
         this.surlignage.clear().setVisible(Boolean(objet));
-        for (const [id, image] of this.imagesObjets) image.setTint(objet?.id === id ? 0xfff2c0 : 0xffffff);
+        for (const [id, image] of this.imagesObjets) image.setTint(objet?.id && objet.id === id ? 0xfff2c0 : 0xffffff);
         if (objet) {
             const pts = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => versEcran(objet.tx + x, objet.ty + y));
             this.surlignage.lineStyle(2, 0x60dce6, 1).fillStyle(0x60dce6, 0.25);

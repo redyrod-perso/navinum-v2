@@ -9,8 +9,12 @@ import { profondeurPoint, profondeurTuile } from '../src/monde/profondeur.js';
 import { borneJoystick, directionClavier, directionJoystick, estToucheDeplacement } from '../src/monde/commandes.js';
 import { distanceATuile, fichesDesObjets, objetAPortee, suiviExamens } from '../src/monde/interactions.js';
 import { bornesCamera, rectangleSalle, zoomPourVue } from '../src/monde/camera.js';
+import { SALLES_DEFAUT, acces, arrivee, lireSalles, phrasePorteFermee } from '../src/monde/salles.js';
+import { lireEnigmes } from '../src/enigmes/mission.js';
 
-const json = JSON.parse(readFileSync(new URL('../public/cartes/salle-archives.json', import.meta.url), 'utf8'));
+const carte = (nom) => JSON.parse(readFileSync(new URL(`../public/cartes/${nom}.json`, import.meta.url), 'utf8'));
+const SALLES = ['vestibule', 'chroniques', 'observatoire'];
+const json = carte('chroniques');
 const proche = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) <= eps, `${a} ≉ ${b}`);
 
 /** Petit monde de test : 5 × 5, bord plein, une tuile pleine au centre. */
@@ -23,7 +27,7 @@ function petitMonde() {
         const y = Math.floor(i / 5);
         if (x === 0 || y === 0 || x === 4 || y === 4 || (x === 2 && y === 2)) solides[i] = 1;
     }
-    return { largeur, hauteur, solides, decors: [], objets: [], depart: { x: 1.5, y: 1.5 } };
+    return { largeur, hauteur, solides, decors: [], objets: [], portes: [], depart: { x: 1.5, y: 1.5 } };
 }
 
 test('projection : les coins de tuile tombent sur les pointes du losange, et versMonde est l’inverse', () => {
@@ -63,21 +67,23 @@ test('orientation : quatre diagonales de l’écran, la précédente gardée à 
     assert.equal(orientation(directionMonde(1, 0), 'no'), 'ne'); // droite pure : garde le haut ou le bas précédent
 });
 
-test('carte : la salle Tiled est lue (calques, décors, objets, départ)', () => {
+test('carte : une salle Tiled est lue (calques, décors, objets, portes, départ)', () => {
     const monde = lireCarte(json);
     assert.equal(monde.largeur, 18);
     assert.equal(monde.hauteur, 14);
     assert.deepEqual(monde.depart, { x: 8.5, y: 11.5 });
-    assert.deepEqual(monde.objets.map((o) => o.id).sort(), ['globe', 'pupitre', 'vitrine']);
+    assert.deepEqual(monde.objets.map((o) => o.id), ['globe']);
+    assert.deepEqual(monde.portes.map((p) => [p.vers, p.tx, p.ty]), [['vestibule', 8, 13], ['observatoire', 1, 8]]);
     assert.ok(monde.decors.some((d) => d.calque === 'murs' && d.tileset === 'blocs'));
     assert.ok(estSolide(monde, 0, 0), 'les murs du fond sont pleins');
     assert.ok(!estSolide(monde, 8, 11), 'le départ est libre');
     assert.ok(estSolide(monde, -1, 3) && estSolide(monde, 18, 3), 'hors de la carte : plein');
     for (const o of monde.objets) assert.ok(estSolide(monde, o.tx, o.ty), `${o.id} bloque le passage`);
+    for (const p of monde.portes) assert.ok(!estSolide(monde, p.tx, p.ty), `porte vers ${p.vers} : on peut s'y tenir`);
 });
 
-test('carte : chaque objet interactif est accessible à pied depuis le départ', () => {
-    const monde = lireCarte(json);
+/** Tuiles atteignables à pied depuis le départ d'une salle. */
+function atteignables(monde) {
     const vus = new Set();
     const file = [[Math.floor(monde.depart.x), Math.floor(monde.depart.y)]];
     while (file.length) {
@@ -87,10 +93,26 @@ test('carte : chaque objet interactif est accessible à pied depuis le départ',
         vus.add(cle);
         file.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
     }
-    for (const o of monde.objets) {
-        const voisins = [[o.tx + 1, o.ty], [o.tx - 1, o.ty], [o.tx, o.ty + 1], [o.tx, o.ty - 1]];
-        assert.ok(voisins.some(([x, y]) => vus.has(`${x},${y}`)), `${o.id} inaccessible`);
+    return vus;
+}
+
+test('carte : dans chaque salle, chaque objet et chaque porte sont accessibles à pied depuis le départ', () => {
+    for (const nom of SALLES) {
+        const monde = lireCarte(carte(nom));
+        const vus = atteignables(monde);
+        for (const o of monde.objets) {
+            const voisins = [[o.tx + 1, o.ty], [o.tx - 1, o.ty], [o.tx, o.ty + 1], [o.tx, o.ty - 1]];
+            assert.ok(voisins.some(([x, y]) => vus.has(`${x},${y}`)), `${nom} : ${o.id} inaccessible`);
+        }
+        for (const p of monde.portes) assert.ok(vus.has(`${p.tx},${p.ty}`), `${nom} : porte vers ${p.vers} inaccessible`);
     }
+});
+
+test('cartes : les trois salles sont reliées dans les deux sens (vestibule ⇄ chroniques ⇄ observatoire)', () => {
+    const portes = Object.fromEntries(SALLES.map((nom) => [nom, lireCarte(carte(nom)).portes.map((p) => p.vers).sort()]));
+    assert.deepEqual(portes, { vestibule: ['chroniques'], chroniques: ['observatoire', 'vestibule'], observatoire: ['chroniques'] });
+    const objets = SALLES.flatMap((nom) => lireCarte(carte(nom)).objets.map((o) => o.id));
+    assert.deepEqual(objets, ['pupitre', 'globe', 'vitrine'], 'un objet n’est que dans une salle');
 });
 
 test('carte : erreurs claires et gids retournés', () => {
@@ -208,3 +230,39 @@ test('caméra : salle bornée, élargie et centrée si la vue est plus grande, z
     assert.equal(zoomPourVue(10000, 10000), 3, 'jamais au-dessus de 3');
     assert.equal(zoomPourVue(1536, 900), 2);
 });
+
+// --- Salles (#263) ---------------------------------------------------------------------------------------------------
+test('salles : liste de la configuration (ordre, valeurs bornées, doublons et salles sans carte écartés), défaut', () => {
+    const salles = lireSalles({ salles: [
+        { id: 'a', titre: 'A', carte: 'cartes/a.json', requiert: ['x', 3, ''] },
+        { id: 'a', carte: 'cartes/autre.json' },
+        { id: 'b', carte: '' },
+        { id: 'c', carte: 'cartes/c.json' },
+    ] });
+    assert.deepEqual(salles.map((s) => [s.id, s.titre, s.requiert]), [['a', 'A', ['x']], ['c', 'c', []]]);
+    assert.deepEqual(lireSalles({}).map((s) => s.id), ['vestibule', 'chroniques', 'observatoire']);
+    for (const s of SALLES_DEFAUT) assert.ok(readFileSync(new URL(`../public/${s.carte}`, import.meta.url)), `${s.carte} livrée`);
+});
+
+test('salles : une salle s’ouvre quand ses énigmes requises sont résolues ; sans épreuve tout est ouvert', () => {
+    const enigmes = lireEnigmes({ enigmes: [
+        { id: 'registre', objet: 'pupitre', type: 'code', titre: 'Le registre' },
+        { id: 'globe', objet: 'globe', type: 'code', titre: 'Le globe' },
+    ] });
+    const salle = { id: 'observatoire', titre: 'L’observatoire', requiert: ['registre', 'globe', 'inconnue'] };
+    assert.deepEqual(acces(salle, enigmes, null), { ouverte: true, manquantes: [] });
+    const epreuve = { resolus: [{ index: 0, joueur: 'Bob' }], verrouilles: [] };
+    assert.deepEqual(acces(salle, enigmes, epreuve), { ouverte: false, manquantes: ['Le globe'] });
+    assert.equal(phrasePorteFermee(salle, ['Le globe']), 'La porte vers l’observatoire est fermée : résolvez d’abord « Le globe ».');
+    assert.equal(acces(salle, enigmes, { resolus: [{ index: 0 }, { index: 1 }] }).ouverte, true);
+    assert.equal(acces(null, enigmes, epreuve).ouverte, false);
+});
+
+test('salles : on arrive devant la porte qui ramène à la salle d’où l’on vient, sinon au départ', () => {
+    const chroniques = lireCarte(json);
+    assert.deepEqual(arrivee(chroniques, 'vestibule'), { x: 8.5, y: 13.5 });
+    assert.deepEqual(arrivee(chroniques, 'observatoire'), { x: 1.5, y: 8.5 });
+    assert.deepEqual(arrivee(chroniques, null), { x: 8.5, y: 11.5 });
+    assert.deepEqual(arrivee(chroniques, 'ailleurs'), { x: 8.5, y: 11.5 });
+});
+

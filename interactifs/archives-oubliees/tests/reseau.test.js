@@ -89,11 +89,11 @@ test('positions : encodage court (centièmes de tuile) et lecture prudente des d
     const d = encoderPosition({ x: 3.14159, y: 7.5 }, 'ne', true);
     assert.deepEqual(d, { x: 314, y: 750, o: 'ne', m: 1 });
     assert.ok(JSON.stringify(d).length < 40);
-    assert.deepEqual(lirePosition(d, 20, 20), { x: 3.14, y: 7.5, orient: 'ne', bouge: true });
+    assert.deepEqual(lirePosition(d, 20, 20), { x: 3.14, y: 7.5, orient: 'ne', bouge: true, salle: null });
     assert.equal(lirePosition(null, 20, 20), null);
     assert.equal(lirePosition({ x: 'a', y: 1 }, 20, 20), null);
     // Hors de la salle : ramené au bord ; orientation inconnue : par défaut
-    assert.deepEqual(lirePosition({ x: -500, y: 99999, o: '<img>', m: 'oui' }, 20, 15), { x: 0, y: 15, orient: 'so', bouge: false });
+    assert.deepEqual(lirePosition({ x: -500, y: 99999, o: '<img>', m: 'oui' }, 20, 15), { x: 0, y: 15, orient: 'so', bouge: false, salle: null });
 });
 
 test('émetteur : envoie au départ, en marchant, au changement de direction et à l’arrêt ; rien à l’arrêt ensuite', () => {
@@ -128,7 +128,7 @@ test('signaux : quatre signaux prédéfinis, pas de texte libre', () => {
 
 test('signaux : lecture prudente (type inconnu, données invalides, hors de la salle, objet tronqué)', () => {
     const d = encoderSignal({ x: 2.5, y: 4 }, 'globe');
-    assert.deepEqual(lireSignal('trouve', d, 10, 10), { type: 'trouve', libelle: 'J’ai trouvé', icone: '★', x: 2.5, y: 4, objet: 'globe' });
+    assert.deepEqual(lireSignal('trouve', d, 10, 10), { type: 'trouve', libelle: 'J’ai trouvé', icone: '★', x: 2.5, y: 4, objet: 'globe', salle: null });
     assert.equal(lireSignal('message', { x: 1, y: 1 }, 10, 10), null);
     assert.equal(lireSignal('__proto__', { x: 1, y: 1 }, 10, 10), null);
     assert.equal(lireSignal('aide', { x: null, y: 'z' }, 10, 10), null);
@@ -217,3 +217,20 @@ test('départ : décalé selon l’avatar si la place est libre, sinon le dépar
     const places = new Set(Array.from({ length: 8 }, (_, i) => JSON.stringify(departDe(depart, i, () => true))));
     assert.equal(places.size, 8, 'huit joueurs, huit places');
 });
+
+// --- Salles (#263) ---------------------------------------------------------------------------------------------------
+test('salles : la salle voyage avec la position et les signaux ; changer de salle fait repartir la position', () => {
+    const d = encoderPosition({ x: 1, y: 2 }, 'se', false, 'observatoire');
+    assert.equal(d.s, 'observatoire');
+    assert.equal(lirePosition(d, 10, 10).salle, 'observatoire');
+    assert.equal(lirePosition({ ...d, s: 42 }, 10, 10).salle, null, 'donnée invalide ignorée');
+    assert.equal(lireSignal('aide', encoderSignal({ x: 1, y: 1 }, null, 'vestibule'), 10, 10).salle, 'vestibule');
+    assert.equal(encoderPosition({ x: 1, y: 2 }, 'se', false).s, undefined, 'sans salle : rien de plus');
+
+    const e = creerEmetteur();
+    const p = { x: 3, y: 3 };
+    assert.ok(e.suivant(p, { x: 0, y: 0 }, 'se', false, 0, 'vestibule'), 'première position');
+    assert.equal(e.suivant(p, { x: 0, y: 0 }, 'se', false, 100, 'vestibule'), null, 'rien de neuf');
+    assert.equal(e.suivant(p, { x: 0, y: 0 }, 'se', false, 200, 'chroniques').s, 'chroniques', 'nouvelle salle : envoyée tout de suite');
+});
+

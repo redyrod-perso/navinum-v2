@@ -1,5 +1,5 @@
-# Jeu « Les Archives oubliées » (#254), mission de démonstration de la phase 3 (#262) : une énigme de chaque type
-# (code, ordre, choix, zone, association), cachées dans les trois objets de la salle ; la dernière, à valider à deux,
+# Jeu « Les Archives oubliées » (#254), mission de démonstration (#262, #263) : une énigme de chaque type
+# (code, ordre, choix, zone, association), cachées dans les objets des trois salles reliées ; la dernière, à valider à deux,
 # s'ouvre quand les quatre autres sont résolues. Les solutions, indices, explications et anecdotes sont des champs
 # secrets : ils restent sur le serveur (jamais dans le manifeste public). Format : data/jeux/README.md.
 titre: Les Archives oubliées
@@ -31,6 +31,12 @@ parcours:
         config:
           mode: cooperatif
           duree: 900
+          # Trois salles reliées (#263) : la salle des chroniques s'ouvre avec le registre, l'observatoire quand les
+          # énigmes du vestibule et des chroniques sont résolues
+          salles:
+            - { id: vestibule, titre: Le vestibule, carte: cartes/vestibule.json, texte: "L'entrée des Archives, silencieuse depuis dix ans." }
+            - { id: chroniques, titre: La salle des chroniques, carte: cartes/chroniques.json, texte: "Des siècles d'histoire rangés sur des étagères.", requiert: [registre] }
+            - { id: observatoire, titre: L'observatoire, carte: cartes/observatoire.json, texte: "Sous la coupole, la vitrine scellée attend.", requiert: [supports, pays-disparu, etoile-du-nord] }
           enigmes:
             - id: registre
               objet: pupitre

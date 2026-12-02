@@ -21,9 +21,14 @@ export function directionDiscrete(dir) {
     return (Math.round(angle / (Math.PI / 4)) + 8) % 8;
 }
 
-/** Données du signal `position` : { x, y, o, m } (centièmes de tuile, orientation, marche 1/0). */
-export function encoderPosition({ x, y }, orient, bouge) {
-    return { x: Math.round(x * ECHELLE), y: Math.round(y * ECHELLE), o: orient, m: bouge ? 1 : 0 };
+/** Données du signal `position` : { x, y, o, m, s } (centièmes de tuile, orientation, marche 1/0, salle #263). */
+export function encoderPosition({ x, y }, orient, bouge, salle = null) {
+    return { x: Math.round(x * ECHELLE), y: Math.round(y * ECHELLE), o: orient, m: bouge ? 1 : 0, ...(salle ? { s: String(salle).slice(0, 40) } : {}) };
+}
+
+/** Salle d'un signal reçu (`s`, #263), ou null (ancien jeu, ou donnée invalide). */
+export function salleDe(donnees) {
+    return donnees && typeof donnees.s === 'string' && donnees.s ? donnees.s.slice(0, 40) : null;
 }
 
 /**
@@ -40,6 +45,7 @@ export function lirePosition(donnees, largeur, hauteur) {
         y: Math.min(hauteur, Math.max(0, y)),
         orient: ORIENTATIONS.includes(donnees.o) ? donnees.o : 'so',
         bouge: donnees.m === 1,
+        salle: salleDe(donnees),
     };
 }
 
@@ -56,15 +62,17 @@ export function creerEmetteur({ battement = BATTEMENT } = {}) {
         forcer() {
             force = true;
         },
-        suivant(position, dir, orient, bouge, t = 0) {
+        /** `salle` (#263) : la salle du joueur, jointe à chaque position (changer de salle force l'envoi). */
+        suivant(position, dir, orient, bouge, t = 0, salle = null) {
             const d = bouge ? directionDiscrete(dir) : -1;
             const change = !derniere || derniere.d !== d || derniere.bouge !== bouge;
             const avance = bouge && (position.x !== derniere?.x || position.y !== derniere?.y);
             const bat = Boolean(derniere) && t - derniere.t >= battement;
-            if (!force && !change && !avance && !bat) return null;
+            const autreSalle = Boolean(derniere) && derniere.salle !== salle;
+            if (!force && !change && !avance && !bat && !autreSalle) return null;
             force = false;
-            derniere = { d, bouge, x: position.x, y: position.y, t };
-            return encoderPosition(position, orient, bouge);
+            derniere = { d, bouge, x: position.x, y: position.y, t, salle };
+            return encoderPosition(position, orient, bouge, salle);
         },
     };
 }

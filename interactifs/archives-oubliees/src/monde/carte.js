@@ -5,7 +5,9 @@
  * - `sol` (tuiles) : dessiné tel quel par Phaser ;
  * - `murs`, `obstacles` (tuiles) : chaque tuile devient un décor posé dans le monde, trié en profondeur ;
  * - `collisions` (tuiles, invisible) : toute tuile non vide est infranchissable ;
- * - `objets` (objets) : objets interactifs (propriété `id`) et point de départ (`type`/`class` « depart »).
+ * - `objets` (objets) : objets interactifs (propriété `id`), point de départ (`type`/`class` « depart ») et portes vers
+ *   d'autres salles (`type`/`class` « porte », propriété `vers` : identifiant de la salle, #263), posées sur la tuile de
+ *   sol devant l'ouverture.
  *
  * Dans une carte isométrique, Tiled donne la position d'un objet en pixels où UNE tuile vaut `tileheight` sur les deux
  * axes : x du monde = objet.x / tileheight.
@@ -35,7 +37,8 @@ export function tuileDuGid(tilesets, gid) {
 }
 
 /**
- * Carte Tiled (JSON) → monde : { largeur, hauteur, solides (Uint8Array, 1 = infranchissable), decors, objets, depart }.
+ * Carte Tiled (JSON) → monde : { largeur, hauteur, solides (Uint8Array, 1 = infranchissable), decors, objets, portes,
+ * depart }.
  * Lève une erreur si la carte n'est pas isométrique ou si un calque obligatoire manque.
  */
 export function lireCarte(json) {
@@ -59,6 +62,7 @@ export function lireCarte(json) {
     }
 
     const objets = [];
+    const portes = [];
     let depart = null;
     for (const o of calque(json, 'objets', 'objectgroup')?.objects ?? []) {
         const x = o.x / tileheight;
@@ -66,13 +70,16 @@ export function lireCarte(json) {
         const genre = o.type ?? o.class ?? '';
         if (genre === 'depart') {
             depart = { x, y };
+        } else if (genre === 'porte' && propriete(o, 'vers')) {
+            // Porte : la tuile de sol devant l'ouverture (franchissable), où l'on arrive en venant de l'autre salle
+            portes.push({ vers: String(propriete(o, 'vers')), nom: o.name ?? '', tx: Math.floor(x), ty: Math.floor(y) });
         } else if (propriete(o, 'id')) {
             // Un objet interactif occupe la tuile où il est posé (il y bloque le passage, voir le calque collisions)
             objets.push({ id: propriete(o, 'id'), nom: o.name ?? '', tx: Math.floor(x), ty: Math.floor(y), image: propriete(o, 'image', '') });
         }
     }
     if (!depart) throw new Error('Carte : point de départ (objet de type « depart ») manquant.');
-    return { largeur, hauteur, solides, decors, objets, depart };
+    return { largeur, hauteur, solides, decors, objets, portes, depart };
 }
 
 /** Une tuile est-elle infranchissable ? Hors de la carte : oui. */
