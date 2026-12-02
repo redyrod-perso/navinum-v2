@@ -743,7 +743,9 @@ propre à l'interactif. Rendu personnalisé : <code>new NavinumAPI.Bandeau(api, 
 au hub dans l'en-tête <code>Authorization</code> (lecteur SSE sur <code>fetch</code>, pas d'<code>EventSource</code>).</li>
 <li><strong>Reprise après coupure</strong> : reconnexion automatique (1 s, doublée jusqu'à 30 s), <code>Last-Event-ID</code> renvoyé, le hub
 rejoue ce qui a été manqué ; <code>onOpen</code> à chaque (re)connexion pour relire l'état complet.</li>
-<li><strong>Présence</strong> : qui est connecté au canal (<code>payload</code> du jeton, ex. <code>{ joueur: 'Léa' }</code>).</li>
+<li><strong>Présence</strong> : qui est connecté au canal (<code>payload</code> du jeton, ex. <code>{ joueur: 'Léa' }</code>) : liste lue à la connexion et
+relue à chaque reconnexion, puis arrivées et départs en direct (événements d'abonnement du hub, « subscription » ou
+« Subscription » ; corrigé en 0.41.1).</li>
 <li><strong>Horloge commune</strong> : les échéances sont absolues ; <code>api.horloge</code> corrige le décalage de l'appareil.</li>
 <li>Rien n'est jamais levé : erreurs dans <code>onError</code>, jeton refusé deux fois → arrêt signalé.</li>
 </ul>

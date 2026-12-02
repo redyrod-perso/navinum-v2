@@ -323,7 +323,7 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
 - Données : jeu `data/jeux/devoilement` (interactif, exposition « Monuments du monde », parcours). Test :
   `tests/Functional/JeuDevoilementTest.php`.
 
-### Les Archives oubliées (#254, phase 1 : #260)
+### Les Archives oubliées (#254, phase 1 : #260, phase 2 : #261)
 
 **Emplacement :** `public/interactifs/2c8cd72a-9b69-4b47-a1aa-27bd0aaaba65/` (**build**) ; sources Vite + **Phaser
 3.90.0** dans `interactifs/archives-oubliees/` (README du dossier : organisation, projection, carte Tiled).
@@ -332,6 +332,25 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   déplacement libre (flèches, ZQSD, joystick tactile), collisions et profondeur calculées dans le monde
   (`src/monde/`, testé par `npm test`), caméra bornée, trois objets à examiner (Entrée ou bouton « Examiner »,
   panneau `<dialog>`), fiches des objets dans la configuration (`objets`).
+- **Phase 2 (#261)** : équipe de 2 à 8 joueurs. Accueil : « Créer une équipe » (l'hôte, groupe privé
+  `partie.creer`), « Rejoindre une équipe » (code, ou lien `?nvgroupe=` qui ouvre directement ce choix), « S'entraîner
+  seul » (phase 1). Salon : nom généré, code lisible, lien à copier, joueurs ; seul l'hôte lance
+  (`partie.demarrer('salle-archives')`, sans épreuve en phase 2). Dans la salle : avatars distincts (teinte selon le
+  rang dans la partie, le même chez tous ; départ décalé), libellé du joueur au-dessus de lui, positions par
+  `partie.signaler('position')` au départ, à l'arrêt, au changement de direction et pendant la marche (au plus une par
+  intervalle `x-navinum.signaux.intervalle`, 250 ms), battement toutes les 5 s à l'arrêt ; **interpolation** des
+  autres avec un retard d'intervalle + 100 ms ; présence (arrivées et départs annoncés, joueur déconnecté estompé) ;
+  **chronomètre commun** = `etat.debut` (serveur) + `duree` de la configuration (900 s par défaut), lu par
+  `api.horloge.restant()`, annonces à 10, 5, 1 min et 10 s ; à 0, panneau « Temps écoulé » (la vraie fin viendra avec
+  l'épreuve, phase 3). Signaux prédéfinis (touches 1 à 4 ou boutons) : « Viens ici », « J'ai trouvé » (avec l'objet à
+  portée), « Aide-moi », « Repère » (posé au doigt ou à la souris, Entrée : à ses pieds) ; affichés 5 s dans la
+  salle, annoncés aux lecteurs d'écran ; un même signal au plus toutes les 1,5 s. Logique dans `src/reseau/`
+  (interpolation, positions, signaux, équipe), testée par `npm test`.
+- Essai du 02/12 (3 joueurs dans 3 onglets, conteneur local à part) : positions reçues toutes les 245 à 255 ms en
+  marche ; signal reçu et annoncé ; serveur coupé 10 s et 60 s en pleine partie : reconnexion, présence, étape et
+  chronomètre repris ; départ d'un joueur annoncé. Deux défauts de la librairie trouvés et corrigés (0.41.1, présence
+  en direct). **Limite connue** : un joueur qui recharge sa page en pleine partie ne peut plus y revenir
+  (`PARTIE_EN_COURS`, règle du socle) ; une coupure réseau, elle, est reprise.
 - Pas de pause (jeu en direct, décision du porteur) : aucune action dans le bandeau. Pas de son en phase 1.
 - Événements `objet.examine` et `salle.exploree` (XP du manifeste), envoyés seulement lors d'un lancement (`?nv=`).
 - Graphismes et carte dessinés par les scripts `outils/` du dossier, en **CC0** (`LICENCE-GRAPHISMES.md`) ; ils
