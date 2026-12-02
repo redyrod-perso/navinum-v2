@@ -69,7 +69,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
 | `api.bandeau` | Bandeau Navinum : joueur et son menu (« Ce n'est pas moi »), **actions du jeu** (son, pause…), score, XP, médailles, retour au portail, plein écran, gains animés ; colonne à droite sur téléphone en paysage | `afficher({ avantPortail })` ; `actions([…])`, `majAction(id, …)` ; jeu solo : `score(n)` |
 | `api.pleinEcran` | Plein écran de la page (masqué si impossible, iPhone) | `possible()`, `basculer()`, `onChange()` |
-| `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur, **signaux éphémères** (positions, signaux prédéfinis, réactions) | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `exclure`, `demarrer`, `verifier`, `terminer`, `signaler`, `onSignal`, `etatPartage` (`lire`, `ecrire`, `modifier`, `actuel`), `onEtatPartage` ; `codeInvitation()` |
+| `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur, **signaux éphémères** (positions, signaux prédéfinis, réactions) | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `exclure`, `demarrer`, `verifier`, `terminer`, `signaler`, `onSignal`, `etatPartage` (`lire`, `ecrire`, `modifier`, `actuel`), `onEtatPartage`, `part`, `onPart`, `partager` ; `codeInvitation()` |
 | `api.horloge` | Heure du serveur, chrono commun | `synchroniser()`, temps restant avant une échéance |
 | `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, `medailles()` |
 | **`api.memoire`** | **Retenir quelque chose d'une partie à l'autre** (niveau atteint, record personnel, options) | voir ci-dessous |
@@ -149,6 +149,22 @@ await partie.etatPartage.modifier(etat => ({ ...etat, objets: { ...etat?.objets,
   même temps ne s'écrasent pas (`CONFLIT`, relecture, nouvel essai).
 - Ne compte ni pour le score ni pour la victoire : ce qui décide passe par l'épreuve (vérifiée par le serveur).
 - Effacé avec la partie ; vide quand le groupe rejoue. Hors d'un groupe : `CONFLIT`.
+
+### Informations réparties entre les joueurs (`partie.part`, `partager`, 0.43.0, #257)
+
+Pour qu'il faille coopérer (chacun détient des indices, une moitié d'image, sa propre question) : déclarer la liste
+`"x-navinum": { "secret": true, "repartition": { "absence": 30 } }`. Le serveur répartit au démarrage et n'envoie à
+chaque joueur que sa part.
+
+```js
+partie.onPart(part => panneauIndices.afficher(part));                 // [{ element, valeur }]
+boutonPartager.onclick = () => partie.partager(indice.element);       // devient public : etat.partages
+```
+
+- Ne jamais mettre ces éléments dans une liste publique : la répartition n'existe que sur un secret.
+- La part change en cours de partie (un joueur part, ou disparaît `absence` secondes) : afficher ce que donne
+  `onPart`, pas une copie gardée au démarrage. Un joueur qui revient garde sa part.
+- `etat.partages` : ce que l'équipe a partagé (`{ element, joueur, valeur, a }`), pour un panneau « Indices de l'équipe ».
 
 ### Joueur obligatoire, même ouvert sans le portail (`api.auth.exigerJoueur()`, 0.39.0, #173)
 

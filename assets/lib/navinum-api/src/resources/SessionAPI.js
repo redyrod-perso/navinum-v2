@@ -291,6 +291,32 @@ export class SessionAPI extends BaseResource {
     async ecrireEtat(sessionId, data, options = {}) {
         return this.client.put(`${this.path(sessionId)}/etat`, data, SessionAPI.bearer(options));
     }
+
+    /**
+     * Part du joueur (#257) : ses éléments des listes réparties (`x-navinum.repartition`), jamais ceux d'un autre.
+     * Préférer `partie.part()` (module multijoueur).
+     *
+     * @param {string} sessionId - Identifiant de la session (nom du groupe)
+     * @param {OptionsSession} [options] - Jeton visiteur du joueur
+     * @returns {Promise<{part: Array<{element: string, valeur: *}>, partages: Array<{element: string, joueur: string, valeur: *, a: number}>}>}
+     * @throws {NavinumAPIError} `NON_AUTORISE` (403), `SESSION_INTROUVABLE` (404)
+     */
+    async part(sessionId, options = {}) {
+        return this.client.get(`${this.path(sessionId)}/part`, SessionAPI.bearer(options));
+    }
+
+    /**
+     * Partage un élément de sa part avec le groupe (#257) : il devient public (`session.repartition.partages`).
+     *
+     * @param {string} sessionId - Identifiant de la session (nom du groupe)
+     * @param {{element: string}} data - Élément reçu dans la part
+     * @param {OptionsSession} [options] - Jeton visiteur du joueur
+     * @returns {Promise<{partage: {element: string, joueur: string, valeur: *, a: number}, session: Object}>}
+     * @throws {NavinumAPIError} `NON_AUTORISE` (403 : pas dans sa part), `VALIDATION` (400), `PARTIE_TERMINEE` (409)
+     */
+    async partager(sessionId, data, options = {}) {
+        return this.client.post(`${this.path(sessionId)}/partager`, data, SessionAPI.bearer(options));
+    }
 }
 
 export default SessionAPI;

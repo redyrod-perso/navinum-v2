@@ -5,6 +5,9 @@ namespace App\Controller;
 use App\Partie\ConfigurationPartie;
 use App\Partie\Epreuve;
 use App\Partie\Invitation;
+use App\Partie\Repartition;
+use App\Service\ConfigSchema;
+use App\TempsReel\Presence;
 use App\Partie\Verification;
 use App\Repository\LaunchTokenRepository;
 use Psr\Clock\ClockInterface;
@@ -51,6 +54,12 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * État partagé (#256) : `GET`/`PUT /api/session/{id}/etat` → `{ etat, version }`, petit JSON libre commun au groupe
  * (ETAT_PARTAGE_MAX octets), écrit avec la version lue (409 `CONFLIT` si elle a changé), publié au groupe
  * (`partie.etat-partage`), gardé dans la partie (effacé avec elle, vide dans un nouveau lobby), hors de `partie.etat`.
+ *
+ * Informations réparties (#257, `Repartition`) : les listes secrètes déclarées `x-navinum.repartition` sont réparties
+ * entre les joueurs au démarrage ; `GET /api/session/{id}/part` rend sa part au seul joueur qui la demande (jamais
+ * publiée), `POST /api/session/{id}/partager` rend un élément public (`session.repartition.partages`). Quand une part
+ * change (départ, absence constatée par le serveur), `partie.part` → `{ joueurs }` prévient les joueurs concernés,
+ * sans aucun contenu.
  */
 class SessionController extends AbstractController
 {
@@ -85,6 +94,7 @@ class SessionController extends AbstractController
         private readonly ClockInterface $clock,
         #[Autowire(service: 'limiter.code_groupe')] private readonly RateLimiterFactory $codeLimiter,
         private readonly Signaux $signaux,
+        private readonly Presence $presence,
     ) {
     }
 
@@ -198,6 +208,10 @@ class SessionController extends AbstractController
         }
         // L'état partagé a son propre appel et sa propre publication (#256) : hors de l'état de la partie
         unset($session['exclus'], $session['etatPartage']);
+        // Informations réparties (#257) : jamais l'attribution (qui détient quoi), seulement les éléments partagés
+        if (isset($session['repartition']) && \is_array($session['repartition'])) {
+            $session['repartition'] = Repartition::publique($session['repartition']);
+        }
 
         return $session;
     }
@@ -853,10 +867,139 @@ class SessionController extends AbstractController
             }
         }
 
+        // Informations réparties (#257) : la part du joueur parti revient aux autres
+        $changes = [];
+        if (isset($session['repartition'])) {
+            $r = Repartition::redistribuer($session['repartition'], array_column($session['players'], 'visiteur'), null, $this->maintenant());
+            $session['repartition'] = $r['repartition'];
+            $changes = $r['changes'];
+        }
+
         $this->saveSession($sessionId, $session);
         $this->notifySessionUpdate($sessionId);
+        $this->prevenirParts($sessionId, $session, $changes);
 
         return new JsonResponse(['status' => 'ok', 'session' => self::publique($session)]);
+    }
+
+    /** Prévient les joueurs dont la part a changé (#257) : leurs noms seulement, jamais le contenu. */
+    private function prevenirParts(string $sessionId, array $session, array $visiteurs): void
+    {
+        $noms = [];
+        foreach ($visiteurs as $visiteur) {
+            $index = self::indexJoueur($session, $visiteur);
+            if (null !== $index) {
+                $noms[] = (string) $session['players'][$index]['name'];
+            }
+        }
+        if ([] !== $noms) {
+            $this->tempsReel->publier(self::sessionTopic($sessionId), 'partie.part', ['joueurs' => $noms]);
+        }
+    }
+
+    /**
+     * Part du joueur (#257) : `{ part: [{ element, valeur }], partages: [{ element, joueur, valeur, a }] }`, seulement
+     * pour lui (jamais publiée). Avant de répondre, le serveur constate la présence du groupe (hub Mercure) : la part
+     * d'un joueur absent depuis `x-navinum.repartition.absence` secondes est redistribuée aux présents. Partie sans
+     * informations réparties : part vide.
+     */
+    #[Route('/api/session/{sessionId}/part', name: 'api_session_part', methods: ['GET'])]
+    public function part(string $sessionId, Request $request): JsonResponse
+    {
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
+
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->avecRepartition($sessionId, function (array $session, string $visiteur, ?array $partie) use ($sessionId): JsonResponse {
+            if (isset($session['repartition']) && 'playing' === ($session['status'] ?? null)) {
+                $session = $this->constaterPresence($sessionId, $session);
+            }
+            $part = [];
+            foreach (Repartition::pointeurs($session['repartition'] ?? [], $visiteur) as $pointeur) {
+                $part[] = ['element' => $pointeur, 'valeur' => null !== $partie ? (ConfigSchema::noeud($partie['schema'], $partie['config'], $pointeur) ?? ['valeur' => null])['valeur'] : null];
+            }
+
+            return new JsonResponse(['part' => $part, 'partages' => Repartition::publique($session['repartition'] ?? [])['partages']]);
+        }));
+    }
+
+    /**
+     * Partage un élément de sa part (#257) : corps `{ element }` (pointeur reçu dans la part). Il devient public dans la
+     * partie (`session.repartition.partages`, publié `partie.etat`). Élément hors de sa part : 403 `NON_AUTORISE`.
+     * Partie en cours seulement. → `{ partage, session }`.
+     */
+    #[Route('/api/session/{sessionId}/partager', name: 'api_session_partager', methods: ['POST'])]
+    public function partager(string $sessionId, Request $request): JsonResponse
+    {
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
+        $data = json_decode($request->getContent(), true);
+        $element = \is_array($data) ? ($data['element'] ?? null) : null;
+        if (!\is_string($element) || '' === $element || \strlen($element) > 500) {
+            return self::error('Élément à partager attendu (celui reçu dans votre part).', 'VALIDATION', 400);
+        }
+
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->avecRepartition($sessionId, function (array $session, string $visiteur, ?array $partie) use ($sessionId, $element): JsonResponse {
+            if ('playing' !== ($session['status'] ?? null)) {
+                return self::error('La partie n\'est pas en cours.', 'PARTIE_TERMINEE', 409);
+            }
+            if (!\in_array($element, Repartition::pointeurs($session['repartition'] ?? [], $visiteur), true) || null === $partie) {
+                return self::error('Cet élément ne fait pas partie de votre part.', 'NON_AUTORISE', 403);
+            }
+            $index = (int) self::indexJoueur($session, $visiteur);
+            $valeur = (ConfigSchema::noeud($partie['schema'], $partie['config'], $element) ?? ['valeur' => null])['valeur'];
+            $session['repartition'] = Repartition::partager($session['repartition'], $element, (string) $session['players'][$index]['name'], $valeur, $this->maintenant());
+            $partage = ['element' => $element] + (array) ((array) $session['repartition']['partages'])[$element];
+
+            return $this->enregistrer($sessionId, $session, ['partage' => $partage]);
+        }));
+    }
+
+    /**
+     * Contrôles communs de la part et du partage : joueur identifié, partie existante, joueur du groupe.
+     *
+     * @param callable(array, string, ?array): JsonResponse $action reçoit la partie, le visiteur et la configuration
+     */
+    private function avecRepartition(string $sessionId, callable $action): JsonResponse
+    {
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
+            return self::nonIdentifie();
+        }
+        $session = $this->getSession($sessionId);
+        if (!$session) {
+            return self::error('Session non trouvée', 'SESSION_INTROUVABLE', 404);
+        }
+        if (null === self::indexJoueur($session, $visiteur)) {
+            return self::nonJoueur();
+        }
+
+        return $action($session, $visiteur, isset($session['repartition']) ? $this->configurations->resoudre($session) : null);
+    }
+
+    /**
+     * Présence constatée par le serveur (hub) : absences tenues à jour, part des absents redistribuée. Enregistre et
+     * prévient si quelque chose change. Hub muet : rien ne change.
+     */
+    private function constaterPresence(string $sessionId, array $session): array
+    {
+        $abonnes = $this->presence->abonnes(self::sessionTopic($sessionId));
+        if (null === $abonnes) {
+            return $session;
+        }
+        $noms = array_filter(array_map(static fn (array $p): mixed => $p['joueur'] ?? null, $abonnes), 'is_string');
+        $presents = [];
+        foreach ($session['players'] as $joueur) {
+            if (\in_array($joueur['name'], $noms, true)) {
+                $presents[] = $joueur['visiteur'];
+            }
+        }
+        $avant = $session['repartition'];
+        $r = Repartition::redistribuer($avant, array_column($session['players'], 'visiteur'), $presents, $this->maintenant());
+        if ($r['repartition'] != $avant) {
+            $session['repartition'] = $r['repartition'];
+            $this->saveSession($sessionId, $session);
+            $this->prevenirParts($sessionId, $session, $r['changes']);
+        }
+
+        return $session;
     }
 
     /** Maintenance : réservée à l'administration. */
@@ -928,6 +1071,13 @@ class SessionController extends AbstractController
                 return self::error('Aucun élément à trouver pour cette partie (clé inconnue ou configuration introuvable).', 'VALIDATION', 400);
             }
             $session = Epreuve::demarrer($session, $cle, $epreuve['regles'], $this->maintenant());
+        }
+
+        // Informations réparties (#257) : chaque élément d'une liste `x-navinum.repartition` va à un joueur
+        $partie = $this->configurations->resoudre($session);
+        $reparties = null !== $partie ? Repartition::elements($partie['schema'], $partie['config']) : null;
+        if (null !== $reparties) {
+            $session['repartition'] = Repartition::demarrer(array_keys($reparties['elements']), array_column($session['players'], 'visiteur'), $reparties['absence']);
         }
 
         // Démarrer la partie
