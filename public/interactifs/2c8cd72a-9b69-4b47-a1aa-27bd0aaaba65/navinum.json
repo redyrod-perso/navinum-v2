@@ -1,7 +1,7 @@
 {
   "id": "2c8cd72a-9b69-4b47-a1aa-27bd0aaaba65",
   "libelle": "Les Archives oubliées",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "editeur": "Navinum",
   "description": "Escape game coopératif en vue isométrique (prototype, mission « La bibliothèque interdite ») : en équipe de 2 à 8 (l'hôte crée l'équipe et partage un code ou un lien) ou seul pour s'entraîner, explorez les trois salles des archives (vestibule, salle des chroniques, observatoire), reliées par des portes qui s'ouvrent au fil des énigmes, rassemblez les indices répartis entre vous et résolvez ensemble les énigmes cachées dans les objets (code, choix, chronologie, association, image), vérifiées par le serveur, avant la fin du chronomètre commun.",
   "source_type": "html5",
@@ -14,6 +14,10 @@
     {
       "type": "salle.exploree",
       "description": "Tous les objets de la salle examinés. Payload : { objets (nombre), secondes (depuis l'entrée dans la salle) }"
+    },
+    {
+      "type": "mission.terminee",
+      "description": "Fin de la mission (réussie ou temps écoulé), envoyée par chaque joueur. Payload : { groupe, joueur }. Le serveur reprend le résultat de la partie (scoreSession) : score (énigmes résolues par le joueur), trouvesEquipe, total, indices, indicesEquipe, erreurs, victoire, duree, restant, cooperation, joueurs."
     }
   ],
   "configSchema": {
@@ -482,6 +486,27 @@
           }
         },
         "default": []
+      },
+      "medailles": {
+        "title": "Seuils des médailles",
+        "type": "object",
+        "properties": {
+          "rapideSecondes": {
+            "title": "Contre la montre : mission réussie en moins de (secondes)",
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 3600,
+            "default": 900
+          },
+          "cooperationMin": {
+            "title": "Main dans la main : indice de coopération minimal",
+            "description": "Indices répartis partagés qui ont servi à résoudre une énigme, et énigmes validées à plusieurs.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 2
+          }
+        }
       }
     }
   },
@@ -497,8 +522,82 @@
           "evenement": "salle.exploree",
           "points": "10",
           "typologie": "Joueur"
+        },
+        {
+          "evenement": "mission.terminee",
+          "points": "max(0, trouvesEquipe * 20 + score * 10 - indicesEquipe * 5)",
+          "typologie": "Joueur"
+        },
+        {
+          "evenement": "mission.terminee",
+          "points": "50 + round(restant / 30)",
+          "typologie": "Joueur",
+          "si": "victoire"
+        },
+        {
+          "evenement": "mission.terminee",
+          "points": "30",
+          "typologie": "Joueur",
+          "si": "victoire and indicesEquipe == 0"
+        },
+        {
+          "evenement": "mission.terminee",
+          "points": "cooperation * 10",
+          "typologie": "Joueur",
+          "si": "cooperation > 0"
         }
+      ],
+      "medailles": [
+        {
+          "medaille": "Gardiens des archives",
+          "evenement": "mission.terminee",
+          "si": "victoire and joueurs > 1"
+        },
+        {
+          "medaille": "Sans un indice",
+          "evenement": "mission.terminee",
+          "si": "victoire and joueurs > 1 and indicesEquipe == 0"
+        },
+        {
+          "medaille": "Contre la montre",
+          "evenement": "mission.terminee",
+          "si": "victoire and joueurs > 1 and duree <= rapideSecondes"
+        },
+        {
+          "medaille": "Main dans la main",
+          "evenement": "mission.terminee",
+          "si": "termine and cooperation >= cooperationMin"
+        }
+      ],
+      "scoreSession": [
+        "mission.terminee"
       ]
-    }
+    },
+    "medailles": [
+      {
+        "libelle": "Gardiens des archives",
+        "description": "Une mission des Archives oubliées réussie en équipe.",
+        "condition": "Résoudre toutes les énigmes de la mission avant la fin du chronomètre, à deux joueurs ou plus.",
+        "unique": true
+      },
+      {
+        "libelle": "Sans un indice",
+        "description": "Une mission réussie sans qu'aucun membre de l'équipe ne demande d'indice.",
+        "condition": "Réussir la mission en équipe sans aucun indice demandé (les indices répartis ne comptent pas).",
+        "unique": true
+      },
+      {
+        "libelle": "Contre la montre",
+        "description": "Une mission réussie en un temps record.",
+        "condition": "Réussir la mission en équipe en moins de 15 minutes (seuil réglable).",
+        "unique": true
+      },
+      {
+        "libelle": "Main dans la main",
+        "description": "Vos indices partagés et vos validations à plusieurs ont fait avancer l'équipe.",
+        "condition": "Atteindre un indice de coopération de 2 dans une mission (seuil réglable) : indice réparti partagé qui a servi, énigme validée à plusieurs.",
+        "unique": true
+      }
+    ]
   }
 }
