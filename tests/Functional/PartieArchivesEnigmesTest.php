@@ -127,7 +127,7 @@ class PartieArchivesEnigmesTest extends WebTestCase
         $session = $this->appel('GET', $chemin, 'Alice')['session'];
         $this->assertSame('cooperatif', $session['epreuve']['mode']);
         $this->assertSame(5, $session['epreuve']['total']);
-        $this->assertNotNull($session['epreuve']['echeance'], 'durée de la configuration (900 s)');
+        $this->assertSame($session['debut'] + 1500 * 1000, $session['epreuve']['echeance'], 'durée de la mission : 25 min (configuration)');
 
         // Dépendances : les « supports » attendent le registre ; la vitrine, les quatre autres
         $this->verifier($chemin, 'Alice', '2,4,3,1', $this->rang('supports'));
@@ -214,6 +214,57 @@ class PartieArchivesEnigmesTest extends WebTestCase
         $partage = $this->appel('POST', "$chemin/partager", 'Bob', ['element' => $bob[0]['element']]);
         $this->assertSame($bob[0]['valeur'], $partage['partage']['valeur']);
         $this->assertSame('Bob', $partage['session']['repartition']['partages'][0]['joueur']);
+    }
+
+    /**
+     * #263 : la mission complète est jouable de bout en bout. Chaque énigme est dans un objet d'une carte, les salles
+     * requièrent des énigmes qui existent, et en ouvrant les salles au fil des résolutions, toutes les énigmes se
+     * résolvent (aucune porte ni dépendance ne bloque) ; la finale, à deux, est la dernière.
+     */
+    public function testLaMissionCompleteSeResoutSansBlocageDeSalleEnSalle(): void
+    {
+        $racine = static::getContainer()->getParameter('kernel.project_dir').'/public/interactifs/2c8cd72a-9b69-4b47-a1aa-27bd0aaaba65/';
+        $salleDeObjet = [];
+        foreach ($this->mission['salles'] as $salle) {
+            $carte = json_decode((string) file_get_contents($racine.$salle['carte']), true);
+            $this->assertIsArray($carte, "carte de {$salle['id']}");
+            foreach (array_column($carte['layers'], null, 'name')['objets']['objects'] as $o) {
+                foreach ($o['properties'] ?? [] as $p) {
+                    if ('id' === $p['name']) {
+                        $this->assertArrayNotHasKey($p['value'], $salleDeObjet, "objet {$p['value']} dans une seule salle");
+                        $salleDeObjet[$p['value']] = $salle['id'];
+                    }
+                }
+            }
+        }
+        $enigmes = array_column($this->mission['enigmes'], null, 'id');
+        $this->assertCount(5, $enigmes);
+        $this->assertSame(['code', 'ordre', 'choix', 'zone', 'association'], array_column($this->mission['enigmes'], 'type'), 'une énigme de chaque type');
+        foreach ($enigmes as $id => $e) {
+            $this->assertArrayHasKey($e['objet'], $salleDeObjet, "l'objet de « $id » est sur une carte");
+        }
+        $requis = array_column($this->mission['salles'], 'requiert', 'id');
+        foreach ($requis as $salle => $liste) {
+            foreach ($liste ?? [] as $id) {
+                $this->assertArrayHasKey($id, $enigmes, "la salle $salle requiert une énigme qui existe");
+            }
+        }
+
+        // Partie simulée : on résout tout ce qui est accessible, jusqu'à ne plus rien pouvoir faire
+        $resolues = [];
+        do {
+            $avant = \count($resolues);
+            foreach ($enigmes as $id => $e) {
+                $salleOuverte = [] === array_diff($requis[$salleDeObjet[$e['objet']]] ?? [], $resolues);
+                if (!\in_array($id, $resolues, true) && $salleOuverte && [] === array_diff($e['requiert'] ?? [], $resolues)) {
+                    $resolues[] = $id;
+                }
+            }
+        } while (\count($resolues) > $avant);
+        $this->assertEqualsCanonicalizing(array_keys($enigmes), $resolues, 'toutes les énigmes se résolvent');
+        $this->assertSame('pli-scelle', end($resolues), 'la finale à deux est la dernière');
+        $this->assertTrue($enigmes['pli-scelle']['ensemble']);
+        $this->assertSame('observatoire', $salleDeObjet[$enigmes['pli-scelle']['objet']]);
     }
 
     public function testLeJeuDeDonneesDeLaMissionEstValide(): void

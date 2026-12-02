@@ -25,7 +25,7 @@ import './styles.css';
 import { annoncer, el, remplacer } from './affichage/dom.js';
 import { listeEnigmesObjet, listeEquipe, listeMiens, vueEnigme } from './enigmes/affichage.js';
 import { indicesEquipe, indicesPour, mesIndices } from './enigmes/indices.js';
-import { debriefing, lireEnigmes, nouveautes, progression } from './enigmes/mission.js';
+import { alerteEntre, bilan, debriefing, formaterDuree, lireEnigmes, lireMission, nouveautes, progression } from './enigmes/mission.js';
 import { encoderReponse, messageVerification } from './enigmes/reponses.js';
 import { ecouterCommandes } from './interface/commandes.js';
 import { fichesDesObjets, suiviExamens } from './monde/interactions.js';
@@ -139,9 +139,10 @@ function ecranAccueil(message = null) {
     afficher(
         message ? el('p', { class: 'nv-alerte', role: 'status' }, message) : null,
         el('section', { class: 'nv-panneau nv-pile' },
+            etat.enigmes.length ? el('h2', {}, `Mission : ${etat.mission.titre}`) : null,
             el('p', {}, etat.enigmes.length
-                ? `2049. Les Archives ont fermé leurs portes il y a dix ans. Entrez en équipe dans la salle des archives : ${etat.enigmes.length} énigmes se cachent dans ses objets. Chacun de vous détient une partie des indices : partagez-les !`
-                : '2049. Les Archives ont fermé leurs portes il y a dix ans. Entrez en équipe dans la salle des archives : trois objets y attendent quelqu’un pour raconter leur histoire.'),
+                ? `2049. Les Archives ont fermé leurs portes il y a dix ans. Entrez en équipe : ${etat.enigmes.length} énigmes se cachent dans les objets de ses ${etat.salles.length} salles, et les portes ne s’ouvrent qu’au fil des énigmes. Chacun de vous détient une partie des indices : partagez-les !`
+                : '2049. Les Archives ont fermé leurs portes il y a dix ans. Entrez en équipe dans les archives : des objets y attendent quelqu’un pour raconter leur histoire.'),
             aide(),
             el('div', { class: 'ao-choix' },
                 el('button', { class: 'nv-bouton nv-bouton--principal nv-bouton--large', onclick: creerEquipe }, 'Créer une équipe'),
@@ -400,8 +401,18 @@ function chronometre() {
         const restant = api.horloge.restant(fin);
         etat.vues.chrono.textContent = formaterRestant(restant);
         const secondes = Math.ceil(restant / 1000);
+        // Alertes de la mission (#263, ex. 15, 10, 5 min) : texte de la configuration, à toute l'équipe ; sinon les
+        // annonces ordinaires du chronomètre
+        const alerte = epreuve() ? alerteEntre(etat.mission.alertes, avant, secondes) : null;
         const annonce = annonceChrono(avant, secondes);
-        if (annonce && Number.isFinite(avant)) annoncer(annonce);
+        if (alerte) {
+            journal(alerte.texte);
+            etat.vues.chrono.classList.remove('ao-chrono--alerte');
+            void etat.vues.chrono.offsetWidth; // relance l'animation
+            etat.vues.chrono.classList.add('ao-chrono--alerte');
+        } else if (annonce && Number.isFinite(avant)) {
+            annoncer(annonce);
+        }
         avant = secondes;
         if (restant <= 0) tempsEcoule();
     };
@@ -646,13 +657,21 @@ function finDePartie(e) {
     const { resolues, total } = progression(etat.enigmes, ep);
     const gagne = ep?.mode === 'cooperatif' ? ep.resultat === 'gagne' : resolues === total;
     const titre = gagne ? 'Mission accomplie !' : 'Temps écoulé';
+    const b = bilan(e, etat.enigmes);
     const resume = ep?.mode === 'course' && !seul()
         ? (e.gagnant ? `${e.gagnant === e.moi ? 'Vous gagnez' : `${e.gagnant} gagne`} la course aux énigmes.` : 'Égalité : pas de gagnant.')
         : `${seul() ? 'Entraînement' : 'Équipe'} : ${resolues} énigme${resolues > 1 ? 's' : ''} résolue${resolues > 1 ? 's' : ''} sur ${total}.`;
     const { fin } = etat.vues;
     fin.replaceChildren(
         el('h2', { id: 'ao-fin-titre' }, titre),
+        el('p', { class: 'nv-doux' }, etat.mission.titre),
         el('p', {}, resume),
+        // Résultats (#263) : temps, indices, réponses fausses, et ce que chacun a résolu
+        el('dl', { class: 'ao-resultats' },
+            b.duree !== null && gagne ? [el('dt', {}, 'Temps'), el('dd', {}, formaterDuree(b.duree))] : null,
+            el('dt', {}, 'Indices demandés'), el('dd', {}, String(b.indices)),
+            el('dt', {}, 'Réponses fausses'), el('dd', {}, String(b.erreurs)),
+            seul() ? null : b.parJoueur.map((j) => [el('dt', {}, j.moi ? `${j.nom} (vous)` : j.nom), el('dd', {}, j.resolues.length ? j.resolues.join(', ') : '—')])),
         // Débriefing : explication et anecdote de chaque énigme résolue, à déplier
         el('ul', { class: 'ao-bilan' }, etat.enigmes.map((enigme) => {
             const d = debriefing(enigme, ep);
@@ -699,6 +718,8 @@ async function entrer({ multi = false } = {}) {
     const examiner = el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal ao-examiner', disabled: true, onclick: examinerObjet }, 'Examiner');
     const panneau = el('dialog', { class: 'nv-panneau ao-panneau', 'aria-labelledby': 'ao-panneau-titre' });
     panneau.addEventListener('close', fermerPanneau);
+    const briefing = el('dialog', { class: 'nv-panneau ao-panneau', 'aria-labelledby': 'ao-briefing-titre' });
+    briefing.addEventListener('close', () => { if (!etat.panneau && !etat.finie) etat.scene?.figer(false); });
     const fin = el('dialog', { class: 'nv-panneau ao-panneau', 'aria-labelledby': 'ao-fin-titre' });
     fin.addEventListener('cancel', (ev) => ev.preventDefault()); // la partie est finie : on revient par le bouton
     // Signaux prédéfinis (multijoueur) : touches 1 à 4, ou boutons
@@ -710,14 +731,14 @@ async function entrer({ multi = false } = {}) {
         onclick: () => (type === 'repere' ? basculerRepere() : envoyerSignal(type)),
     }, el('span', { 'aria-hidden': 'true' }, def.icone), ` ${def.libelle}`)]));
     const signaux = el('div', { class: 'ao-signaux', role: 'group', 'aria-label': 'Signaux à l’équipe', hidden: !multi }, [...boutonsSignaux.values()]);
-    etat.vues = { canvas, progression, fps, examiner, panneau, chrono, equipe, journal: journalZone, fin, boutonsSignaux, enigmesHud, boutonIndices, indices, touches };
+    etat.vues = { canvas, progression, fps, examiner, panneau, chrono, equipe, journal: journalZone, fin, boutonsSignaux, enigmesHud, boutonIndices, indices, touches, briefing };
 
     app.className = 'ao-jeu';
     app.replaceChildren(scene,
         el('div', { class: 'ao-hud' }, el('h1', { class: 'ao-titre' }, etat.nom), chrono, enigmesHud, progression, equipe, fps),
         journalZone,
         touches,
-        el('div', { class: 'ao-actions' }, boutonIndices, signaux), joystick, examiner, panneau, indices, fin);
+        el('div', { class: 'ao-actions' }, boutonIndices, signaux), joystick, examiner, panneau, indices, briefing, fin);
     mettreAJourProgression();
     majProgressionEnigmes();
 
@@ -834,9 +855,22 @@ function surSallePrete(monde, salle, multi) {
         annoncer(multi
             ? `La partie commence. Vous êtes dans ${dansLaPhrase(salle.titre)} avec votre équipe : ${objets}.${texte}`
             : `Vous êtes dans ${dansLaPhrase(salle.titre)} : ${objets}.${texte}`);
+        if (multi && etat.mission.briefing) ouvrirBriefing();
     } else {
         journal(`Vous entrez dans ${dansLaPhrase(salle.titre)} : ${objets}.${texte}`);
     }
+}
+
+/** Briefing de la mission (#263), au début de la partie : le chronomètre tourne déjà, on le ferme pour jouer. */
+function ouvrirBriefing() {
+    const { briefing } = etat.vues;
+    etat.scene?.figer(true);
+    briefing.replaceChildren(
+        el('h2', { id: 'ao-briefing-titre' }, etat.mission.titre),
+        el('p', { class: 'ao-enigme__enonce' }, etat.mission.briefing),
+        el('form', { method: 'dialog' }, el('button', { class: 'nv-bouton nv-bouton--principal' }, 'C’est parti !')));
+    briefing.showModal();
+    briefing.querySelector('button').focus();
 }
 
 /** Salle où mène une porte. */
@@ -948,6 +982,7 @@ function appliquerConfiguration(config) {
     };
     etat.enigmes = lireEnigmes(config); // sans solution, indices, explication ni anecdote : ils restent sur le serveur
     etat.salles = lireSalles(config); // #263 : les salles de la mission, reliées par les portes des cartes
+    etat.mission = lireMission(config); // #263 : titre, briefing, alertes de fin
 }
 
 async function demarrer() {

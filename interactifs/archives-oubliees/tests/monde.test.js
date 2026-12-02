@@ -72,7 +72,7 @@ test('carte : une salle Tiled est lue (calques, décors, objets, portes, départ
     assert.equal(monde.largeur, 18);
     assert.equal(monde.hauteur, 14);
     assert.deepEqual(monde.depart, { x: 8.5, y: 11.5 });
-    assert.deepEqual(monde.objets.map((o) => o.id), ['globe']);
+    assert.deepEqual(monde.objets.map((o) => o.id), ['globe', 'chronique']);
     assert.deepEqual(monde.portes.map((p) => [p.vers, p.tx, p.ty]), [['vestibule', 8, 13], ['observatoire', 1, 8]]);
     assert.ok(monde.decors.some((d) => d.calque === 'murs' && d.tileset === 'blocs'));
     assert.ok(estSolide(monde, 0, 0), 'les murs du fond sont pleins');
@@ -112,7 +112,7 @@ test('cartes : les trois salles sont reliées dans les deux sens (vestibule ⇄ 
     const portes = Object.fromEntries(SALLES.map((nom) => [nom, lireCarte(carte(nom)).portes.map((p) => p.vers).sort()]));
     assert.deepEqual(portes, { vestibule: ['chroniques'], chroniques: ['observatoire', 'vestibule'], observatoire: ['chroniques'] });
     const objets = SALLES.flatMap((nom) => lireCarte(carte(nom)).objets.map((o) => o.id));
-    assert.deepEqual(objets, ['pupitre', 'globe', 'vitrine'], 'un objet n’est que dans une salle');
+    assert.deepEqual(objets, ['pupitre', 'globe', 'chronique', 'vitrine', 'lunette'], 'un objet n’est que dans une salle');
 });
 
 test('carte : erreurs claires et gids retournés', () => {

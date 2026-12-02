@@ -222,6 +222,14 @@ body:has(.ao-jeu) { overflow: hidden; }
 .ao-bilan details p { margin: var(--nv-esp-1) 0 0; }
 .ao-debrief__anecdote { font-style: italic; }
 
+/* Résultats de fin (#263) et alerte du chronomètre */
+.ao-resultats { display: grid; grid-template-columns: auto 1fr; gap: var(--nv-esp-1) var(--nv-esp-3); margin: 0 0 var(--nv-esp-3); }
+.ao-resultats dt { font-weight: var(--nv-graisse-forte); }
+.ao-resultats dd { margin: 0; }
+.ao-chrono--alerte { color: var(--nv-erreur); animation: ao-alerte 600ms ease-in-out 3; }
+@keyframes ao-alerte { 50% { transform: scale(1.25); } }
+
 @media (prefers-reduced-motion: reduce) {
     .ao-panneau[open] { animation: none; }
+    .ao-chrono--alerte { animation: none; }
 }

@@ -8,7 +8,7 @@ téléchargée : relancer le script redonne exactement les mêmes fichiers.
 
 Sorties dans public/graphismes/ :
 - sol.png         4 tuiles de sol 64 × 32 (parquet, parquet clair, tapis, dalle)        → tileset « sol » de la carte
-- blocs.png       tuiles hautes 64 × 128 (murs, meubles, objets, portes #263)            → tileset « blocs »
+- blocs.png       tuiles hautes 64 × 128 (murs, meubles, objets, portes et objets #263)   → tileset « blocs »
 - collision.png   1 tuile 64 × 32, pour éditer le calque collisions dans Tiled (pas chargée par le jeu)
 - personnage.png  planche 8 × 2 images de 32 × 48 (repos ×2, marche ×4, interaction ×2 ; face puis dos)
 - loupe.png       indication « à examiner » 16 × 16
@@ -238,6 +238,39 @@ def porte(cote_visible):
     return t
 
 
+def chronique():
+    """Lutrin des chroniques (#263) : un grand livre ouvert sur un pied de bois, un ruban rouge."""
+    t = tuile_haute()
+    d = ImageDraw.Draw(t)
+    b = HB - 1
+    d.polygon(losange(32, b - 24, 30, 15), fill=BOIS_SOMBRE, outline=CONTOUR)
+    d.rectangle([29, b - 56, 35, b - 12], fill=BOIS_SOMBRE, outline=CONTOUR)
+    d.polygon([(8, b - 60), (32, b - 72), (56, b - 60), (32, b - 48)], fill=BOIS, outline=CONTOUR)
+    papier = (236, 226, 196)
+    d.polygon([(12, b - 62), (32, b - 71), (32, b - 54), (13, b - 55)], fill=papier, outline=assombrir(papier, 0.6))
+    d.polygon([(32, b - 71), (52, b - 62), (51, b - 55), (32, b - 54)], fill=assombrir(papier, 0.94), outline=assombrir(papier, 0.6))
+    for k in range(4):
+        d.line([(16, b - 62 + 2 * k), (29, b - 67 + 2 * k)], fill=(110, 100, 90))
+        d.line([(35, b - 67 + 2 * k), (48, b - 62 + 2 * k)], fill=(110, 100, 90))
+    d.line([(32, b - 54), (33, b - 44)], fill=(170, 40, 50), width=2)  # ruban
+    return t
+
+
+def lunette():
+    """Lunette astronomique (#263) sur trépied de laiton, tube pointé vers le ciel."""
+    t = tuile_haute()
+    d = ImageDraw.Draw(t)
+    b = HB - 1
+    for pied in ((18, b - 6), (46, b - 6), (32, b - 2)):
+        d.line([(32, b - 40), pied], fill=LAITON, width=2)
+    d.ellipse([28, b - 44, 36, b - 36], fill=LAITON, outline=CONTOUR)
+    d.polygon([(14, b - 46), (48, b - 80), (54, b - 74), (20, b - 40)], fill=(70, 80, 110), outline=CONTOUR)
+    d.polygon([(46, b - 82), (52, b - 88), (58, b - 80), (52, b - 74)], fill=LAITON, outline=CONTOUR)  # objectif
+    d.line([(14, b - 46), (20, b - 40)], fill=LAITON, width=3)  # oculaire
+    d.line([(22, b - 50), (50, b - 78)], fill=CYAN)  # reflet
+    return t
+
+
 def muret():
     """Rebord bas des bords avant de la salle : ne cache jamais le personnage (16 px)."""
     t = tuile_haute()
@@ -293,7 +326,7 @@ def vitrine():
 
 def blocs():
     tuiles = [mur('x'), mur('y'), etagere(), table(), colonne(), caisses(), plante(), muret(), pupitre(), globe(), vitrine(),
-              porte('x'), porte('y')]
+              porte('x'), porte('y'), chronique(), lunette()]
     img = Image.new('RGBA', (L * len(tuiles), HB), (0, 0, 0, 0))
     for i, t in enumerate(tuiles):
         img.paste(t, (i * L, 0), t)
@@ -381,7 +414,7 @@ def loupe():
 
 def examens(tuiles):
     """Illustrations des panneaux d'examen : l'objet agrandi (pixels nets) sur un fond de la salle."""
-    for nom, indice in (('pupitre', 8), ('globe', 9), ('vitrine', 10)):
+    for nom, indice in (('pupitre', 8), ('globe', 9), ('vitrine', 10), ('chronique', 13), ('lunette', 14)):
         fond = Image.new('RGBA', (320, 200), PIERRE_SOMBRE)
         d = ImageDraw.Draw(fond)
         for y in range(120, 200, 8):

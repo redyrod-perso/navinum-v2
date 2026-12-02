@@ -1,5 +1,5 @@
 # Jeu « Les Archives oubliées » (#254), mission de démonstration (#262, #263) : une énigme de chaque type
-# (code, ordre, choix, zone, association), cachées dans les objets des trois salles reliées ; la dernière, à valider à deux,
+# (code, ordre, choix, zone, association), cachées dans les objets des trois salles reliées (#263 : mission complète) ; la dernière, à valider à deux,
 # s'ouvre quand les quatre autres sont résolues. Les solutions, indices, explications et anecdotes sont des champs
 # secrets : ils restent sur le serveur (jamais dans le manifeste public). Format : data/jeux/README.md.
 titre: Les Archives oubliées
@@ -30,13 +30,17 @@ parcours:
         ordre: 1
         config:
           mode: cooperatif
-          duree: 900
-          # Trois salles reliées (#263) : la salle des chroniques s'ouvre avec le registre, l'observatoire quand les
-          # énigmes du vestibule et des chroniques sont résolues
+          duree: 1500
+          # Mission « La bibliothèque interdite » (#263) : briefing au départ, alertes par défaut à 15, 10 et 5 min
+          mission:
+            titre: La bibliothèque interdite
+            briefing: "2049. Les Archives ont fermé leurs portes il y a dix ans, et la bibliothèque interdite avec elles. Votre équipe a une nuit pour en percer les secrets : explorez les salles, examinez les objets, partagez vos indices. Les portes ne s'ouvrent qu'au fil des énigmes, et la dernière se résout à deux."
+          # Trois salles reliées : le vestibule (prise en main), la salle des chroniques (histoire, indices répartis)
+          # qui s'ouvre avec le registre, l'observatoire (science, finale à deux) quand les chroniques sont résolues
           salles:
             - { id: vestibule, titre: Le vestibule, carte: cartes/vestibule.json, texte: "L'entrée des Archives, silencieuse depuis dix ans." }
             - { id: chroniques, titre: La salle des chroniques, carte: cartes/chroniques.json, texte: "Des siècles d'histoire rangés sur des étagères.", requiert: [registre] }
-            - { id: observatoire, titre: L'observatoire, carte: cartes/observatoire.json, texte: "Sous la coupole, la vitrine scellée attend.", requiert: [supports, pays-disparu, etoile-du-nord] }
+            - { id: observatoire, titre: L'observatoire, carte: cartes/observatoire.json, texte: "Sous la coupole, une lunette et la vitrine scellée.", requiert: [supports, pays-disparu] }
           enigmes:
             - id: registre
               objet: pupitre
@@ -56,10 +60,10 @@ parcours:
               anecdote: On connaît encore une cinquantaine d'exemplaires de la Bible de Gutenberg, complets ou en partie. Certains sont imprimés sur parchemin, une peau d'animal préparée.
 
             - id: supports
-              objet: pupitre
+              objet: chronique
               type: ordre
               titre: Les supports de l'écriture
-              enonce: "Le registre ouvert, une page volante en tombe : « Classe ces supports d'écriture du plus ancien au plus récent. »"
+              enonce: "Sur la dernière page du grand livre, le chroniqueur a laissé une consigne : « Classe ces supports d'écriture du plus ancien au plus récent. »"
               choix: [Le papier, La tablette d'argile, Le parchemin, Le papyrus]
               solution: '2,4,3,1'
               requiert: [registre]
@@ -91,10 +95,10 @@ parcours:
               anecdote: Un globe ne se met pas à jour. Les musées en gardent de toutes les époques, comme des photographies du monde.
 
             - id: etoile-du-nord
-              objet: globe
+              objet: lunette
               type: zone
               titre: L'étoile du Nord
-              enonce: Au pied du globe, une carte du ciel. Les navigateurs d'autrefois retrouvaient le nord grâce à une étoile. Touchez la case où elle se trouve.
+              enonce: Contre l'oculaire de la lunette, une carte du ciel. Les navigateurs d'autrefois retrouvaient le nord grâce à une étoile. Touchez la case où elle se trouve.
               image: graphismes/enigme-ciel.png
               texteImage: Carte du ciel étoilé. En bas à gauche, sept étoiles reliées dessinent une grande casserole ; d'autres étoiles brillent un peu partout.
               colonnes: 8
