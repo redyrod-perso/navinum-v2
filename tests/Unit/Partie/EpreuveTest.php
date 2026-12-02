@@ -206,4 +206,13 @@ final class EpreuveTest extends TestCase
         $this->assertFalse(Epreuve::activer($s1['session'], 0, 0, 399)['attente']['compte']);
         $this->assertTrue(Epreuve::activer($s1['session'], 0, 0, 400)['complet']);
     }
+
+    public function testUnJoueurPartiQuiPeutRevenirNeComptePasDansLeGroupe(): void
+    {
+        // Bob a fermé sa page (#276) : il garde sa place mais n'est pas là, Alice est seule à pouvoir actionner
+        $session = ['players' => [['name' => 'Alice'], ['name' => 'Bob', 'parti' => 9]], 'epreuve' => ['conjoint' => ['fenetre' => 1000, 'delai' => 400, 'joueurs' => ['0' => 2]], 'attentes' => new \stdClass()]];
+        $a = Epreuve::activer($session, 0, 0, 10_000);
+        $this->assertFalse($a['complet']);
+        $this->assertTrue(Epreuve::activer($a['session'], 0, 0, 10_400)['complet'], 'petit groupe : Alice compte de nouveau après le délai');
+    }
 }

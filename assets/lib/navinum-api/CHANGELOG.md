@@ -7,6 +7,29 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.46.0] - 2026-12-02
+
+### Added
+- Retour dans une partie après un rechargement ou une fermeture de la page (#276), module `api.multijoueur` :
+  - `partie.reprendre()` : au démarrage, une fois le joueur connecté, revient dans la dernière partie de ce joueur sur
+    cet appareil (rang, libellé et score gardés par le serveur) ; null s'il n'y a rien à reprendre (aucune partie
+    gardée, mode borne, autre interactif, délai de retour passé, partie finie) ;
+  - la page fermée ou rechargée envoie un départ « pour revenir » (`leave` avec `revenir: true`) : le joueur d'une
+    partie en cours y garde sa place pendant le délai de retour (`x-navinum.retour.delai`, 120 s par défaut) ;
+  - une page restaurée par le navigateur (retour arrière) revient seule dans la partie ;
+  - `joueurs[].parti` : joueur parti en gardant sa place (il peut revenir) ;
+  - la partie retrouvée passe tout de suite à `en_cours`, l'état partagé est relu comme à toute connexion.
+- Ressource `api.sessions` : `join()` / `rejoindreParCode()` acceptent `reprendre: true`, `leave()` /
+  `quitterEnPartant()` acceptent `revenir: true`.
+
+### Changed
+- Élément conjoint (#258) : un joueur parti qui peut encore revenir ne compte pas dans la taille du groupe ; le joueur
+  resté seul peut actionner les deux leviers (règle du petit groupe).
+- `partie.quitter()` reste un départ définitif et efface la partie gardée sur l'appareil. La partie n'est jamais gardée
+  en mode borne (`memoriser: false`).
+
+---
+
 ## [0.45.0] - 2026-12-02
 
 ### Added

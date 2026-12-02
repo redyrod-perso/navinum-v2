@@ -65,6 +65,21 @@ final class ConfigurationPartie
      */
     public function intervalleSignaux(?array $source): ?int
     {
+        return Signaux::intervalleDeclare($this->schema($source));
+    }
+
+    /**
+     * Délai de retour d'un joueur parti (#276) déclaré par l'interactif de cette source (`x-navinum.retour.delai` à la
+     * racine de son `configSchema`, secondes), ou null.
+     */
+    public function delaiRetour(?array $source): ?int
+    {
+        return Retour::delaiDeclare($this->schema($source));
+    }
+
+    /** `configSchema` de l'interactif de cette source (lancement ou interactif), ou null. */
+    private function schema(?array $source): ?array
+    {
         $interactif = null;
         if (\is_string($source['lancement'] ?? null) && Uuid::isValid($source['lancement'])) {
             $interactif = $this->em->find(LaunchToken::class, Uuid::fromString($source['lancement']))?->getInteractif();
@@ -72,7 +87,7 @@ final class ConfigurationPartie
             $interactif = $this->em->find(Interactif::class, Uuid::fromString($source['interactif']));
         }
 
-        return Signaux::intervalleDeclare($interactif?->getConfigSchema());
+        return $interactif?->getConfigSchema();
     }
 
     /**

@@ -71,7 +71,8 @@ visiteurs ; `SessionScoreVerifier` reprend le score du visiteur crédité par l'
 - `POST /api/session/{id}/start` - Démarrer
 - `GET /api/session/{id}` - État session (lecture initiale)
 - `POST /api/session/{id}/score` - Mettre à jour score (refusé si non plausible : hors partie, +1 au plus par appel → `SCORE_REFUSE`)
-- `POST /api/session/{id}/leave` - Quitter (aussi à la fermeture de la page : `api.sessions.quitterEnPartant()`)
+- `POST /api/session/{id}/leave` - Quitter (aussi à la fermeture de la page : `api.sessions.quitterEnPartant()`, avec
+  `revenir: true` : le joueur d'une partie en cours garde sa place, voir « Retour dans une partie » ci-dessous)
 - `POST /api/session/code/{code}/join` - Rejoindre par le code d'invitation (#105 ; 404 `SESSION_INTROUVABLE` si
   inconnu, 429 `TROP_DE_TENTATIVES` au-delà de 60 essais par minute et par adresse, limiteur `code_groupe`)
 - `POST /api/session/{id}/reglages` - Hôte, lobby : `{ nom?, options? }` (nom d'un groupe privé, options libres ≤ 4 000
@@ -248,6 +249,31 @@ Lecture :
   publication `partie.etat-partage` → `{ etat, version, joueur }`. 16 384 octets (`ETAT_PARTAGE_MAX`), version
   obligatoire, lobby ou partie en cours. La librairie le relit à chaque (re)connexion si le jeu s'en sert.
 
+### Retour dans une partie après un rechargement (#276)
+
+- **Problème** : une page rechargée ou fermée (téléphone qui change d'application, page tuée par le système) envoyait
+  le départ du joueur, et le serveur refusait ensuite d'entrer dans une partie lancée (`PARTIE_EN_COURS`).
+- **Départ « pour revenir »** : la librairie envoie `leave` avec `revenir: true` à la fermeture de la page (`pagehide`).
+  Dans une partie **en cours** (`playing`), le joueur n'est pas retiré : `players[i].parti` = date du départ (secondes),
+  publié `parti: true` ; son rang (donc son avatar), son libellé et son score restent. Lobby, partie finie, délai 0 ou
+  départ volontaire (`partie.quitter()`, sans `revenir`) : retiré comme avant. L'hôte qui part passe la main au premier
+  joueur présent (s'il n'en reste aucun, le premier qui revient la reprend).
+- **Retour** (`App\Partie\Retour`) : `join` (nom ou code) d'une partie en cours par **le même visiteur** (jeton) rend sa
+  place au joueur présent ou parti depuis moins du délai ; il garde son ancien libellé. Tout autre visiteur, ou le
+  joueur après le délai : 409 `PARTIE_EN_COURS`. `reprendre: true` dans le corps : revenir seulement (partie finie ou
+  abandonnée → 404 `SESSION_INTROUVABLE`, pas de nouveau lobby).
+- **Délai** : `x-navinum.retour.delai` à la racine du `configSchema` (secondes, défaut 120, 0 : pas de retour, borné à
+  900 = abandon d'une partie), fixé à l'ouverture du lobby dans `session.retour.delai` (connu des joueurs).
+- **Léger pour le serveur** : aucune tâche de fond ni minuteur ; le délai est comparé à la date de départ à chaque
+  demande. Une partie dont tous les joueurs sont partis reste fermée aux nouveaux venus pendant le délai, puis est
+  abandonnée (`isOver()` : personne de présent ni de revenable). Les joueurs partis ne bloquent pas la fin d'une épreuve
+  (« chacun a tout réglé », `Epreuve::enJeu()`).
+- **Librairie** : la partie (code, libellé, interactif, délai, heure du départ) est gardée sur l'appareil
+  (`navinum.partie`, aucun secret) ; `partie.reprendre()` au démarrage y revient par le code ; une page restaurée du
+  cache de navigation (`pageshow` persistant) revient seule. L'état partagé est relu à la reconnexion.
+- **Mode borne** : pas de retour. Rien n'est gardé sur l'appareil (`memoriser: false`) et le joueur suivant est un
+  autre visiteur ; une page rechargée en borne repart de l'accueil.
+
 ### Éléments conjoints (#258)
 
 - `x-navinum.epreuve.conjoint = { joueurs, fenetre, delai?, champ? }` (`Epreuve::reglesConjoint()`) : l'élément n'est
@@ -256,7 +282,7 @@ Lecture :
   partie : **jamais** dans une propriété de service (mode worker de FrankenPHP). Horloge du serveur seulement
   (`ClockInterface`), aucune heure du client.
 - `verifier` : bonne réponse à un élément conjoint pas encore réglé → `Epreuve::activer()` (purge de la fenêtre, règle
-  du joueur déjà compté, petit groupe : même joueur après `delai` ms) ; incomplet → réponse `attente`, rien de révélé ;
+  du joueur déjà compté, petit groupe, compté sur les joueurs présents (`Retour::presents`, #276) : même joueur après `delai` ms) ; incomplet → réponse `attente`, rien de révélé ;
   complet → `Epreuve::jouer()` comme d'habitude. Publication `epreuve.attente` après l'enregistrement.
 - Tests : `PartieConjointTest` (Archives oubliées : deux leviers ; quiz d'équipe « appuyez ensemble »),
   `EpreuveTest` (règles, fenêtre, petit groupe).
@@ -409,8 +435,8 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
 - Essai du 02/12 (3 joueurs dans 3 onglets, conteneur local à part) : positions reçues toutes les 245 à 255 ms en
   marche ; signal reçu et annoncé ; serveur coupé 10 s et 60 s en pleine partie : reconnexion, présence, étape et
   chronomètre repris ; départ d'un joueur annoncé. Deux défauts de la librairie trouvés et corrigés (0.41.1, présence
-  en direct). **Limite connue** : un joueur qui recharge sa page en pleine partie ne peut plus y revenir
-  (`PARTIE_EN_COURS`, règle du socle) ; une coupure réseau, elle, est reprise.
+  en direct). Un joueur qui recharge sa page en pleine partie y revient (`partie.reprendre()` au démarrage, #276 ; pas
+  en mode borne) ; une coupure réseau, elle, est reprise.
 - Pas de pause (jeu en direct, décision du porteur) : aucune action dans le bandeau. Pas de son en phase 1.
 - Événements `objet.examine` et `salle.exploree` (XP du manifeste), envoyés seulement lors d'un lancement (`?nv=`).
 - Graphismes et carte dessinés par les scripts `outils/` du dossier, en **CC0** (`LICENCE-GRAPHISMES.md`) ; ils

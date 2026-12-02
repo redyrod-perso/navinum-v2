@@ -156,6 +156,30 @@ await partie.etatPartage.modifier(etat => ({ ...etat, objets: { ...etat?.objets,
 - Ne compte ni pour le score ni pour la victoire : ce qui décide passe par l'épreuve (vérifiée par le serveur).
 - Effacé avec la partie ; vide quand le groupe rejoue. Hors d'un groupe : `CONFLIT`.
 
+### Revenir dans la partie après un rechargement (`partie.reprendre()`, 0.46.0, #276)
+
+Sur téléphone, une page rechargée ou tuée par le système est fréquente. Le joueur ne perd plus sa place dans une
+partie **en cours** : il reste dans la partie, avec son rang (donc son avatar, s'il dépend du rang), son libellé et son
+score, pendant le délai de retour. Au démarrage du jeu, une fois le joueur connecté :
+
+```js
+await api.auth.exigerJoueur();
+if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange reçoit la partie (lobby → en_cours)
+```
+
+- **Délai** : 120 s par défaut ; pour un autre, à la racine du `configSchema` :
+  `"x-navinum": { "retour": { "delai": 300 } }` (secondes, 900 au plus, 0 : pas de retour).
+- `reprendre()` rend null sans erreur s'il n'y a rien à reprendre (aucune partie, délai passé, partie finie, autre
+  interactif) : afficher l'accueil. Une erreur réseau est levée comme ailleurs.
+- Les autres joueurs voient `joueurs[].parti` (vrai tant qu'il n'est pas revenu) : estomper son personnage plutôt que
+  le retirer. Le retour se voit dans `presents` et `parti`.
+- Une page restaurée par le bouton « retour » du navigateur revient seule. L'état partagé est relu à la reconnexion ;
+  ce que le jeu garde côté serveur (épreuve, informations du joueur) arrive avec l'état de la partie.
+- `partie.quitter()` (bouton « Quitter ») reste **définitif** : pas de retour.
+- **Mode borne** (`memoriser: false`) : pas de retour, rien n'est gardé sur l'appareil ; le joueur suivant repart de
+  l'accueil.
+- **Exemple** : « Les Archives oubliées » (`interactifs/archives-oubliees/src/main.js`, `demarrer()`).
+
 ### Indices progressifs en texte (`partie.indice(element)`, 0.45.0, #259)
 
 Pour aider sans donner la réponse : chaque élément porte une liste `indices` (du plus vague au plus précis), déclarée
@@ -191,7 +215,7 @@ partie.onAttente(({ index, joueur, prets, requis, expire, moi }) => {          /
 - L'élément est trouvé à la dernière activation (état publié comme pour toute réponse juste) ; avant, `revele` reste
   null : ne rien montrer du secret.
 - Un même joueur ne compte qu'une fois dans la fenêtre (`attente.compte === false`). Seul (mode entraînement) ou
-  groupe trop petit : le même joueur compte de nouveau après `delai` ms (défaut : la moitié de la fenêtre, 1 s au
+  groupe trop petit (joueurs présents : un joueur parti qui peut revenir ne compte pas, #276) : le même joueur compte de nouveau après `delai` ms (défaut : la moitié de la fenêtre, 1 s au
   plus) ; le dire au joueur (« actionnez le second levier »).
 - Afficher le temps restant avec `api.horloge.restant(expire)` (heure du serveur), jamais `Date.now()`.
 
@@ -331,6 +355,9 @@ await api.memoire.effacer();              // « Recommencer de zéro »
 - **Rythme des signaux** (`partie.signaler`, #255) : à la racine du `configSchema`,
   `"x-navinum": { "signaux": { "intervalle": 250 } }` (ms entre deux signaux d'un joueur ; 250 par défaut, le serveur
   impose un minimum).
+- **Retour après un rechargement** (`partie.reprendre()`, #276) : à la racine du `configSchema`,
+  `"x-navinum": { "retour": { "delai": 120 } }` (secondes pendant lesquelles un joueur parti garde sa place dans une
+  partie en cours ; 120 par défaut, 900 au plus, 0 : pas de retour).
 - `gamification.regles` : `xp`, `medailles` (conditions sur le payload), `scoreSession` (événements dont le serveur
   reprend score, total, erreurs, victoire… de la partie : un navigateur ne peut pas tricher).
 - `gamification.medailles` : **la seule déclaration des médailles du jeu** (libellé, description, condition, unique,

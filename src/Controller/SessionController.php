@@ -13,6 +13,7 @@ use App\Repository\LaunchTokenRepository;
 use Psr\Clock\ClockInterface;
 use App\Security\VisiteurUser;
 use App\Partie\Parties;
+use App\Partie\Retour;
 use App\Partie\Signaux;
 use App\TempsReel\TempsReel;
 use Psr\Log\LoggerInterface;
@@ -57,6 +58,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * (ETAT_PARTAGE_MAX octets), écrit avec la version lue (409 `CONFLIT` si elle a changé), publié au groupe
  * (`partie.etat-partage`), gardé dans la partie (effacé avec elle, vide dans un nouveau lobby), hors de `partie.etat`.
  *
+ * Retour (#276) : le départ envoyé à la fermeture de la page (`leave` avec `revenir: true`) garde le joueur d'une partie
+ * en cours (`parti`, rang, libellé et score conservés) ; le même visiteur y revient par `join` (nom ou code) pendant le
+ * délai de `Retour` (`x-navinum.retour.delai`), sinon `PARTIE_EN_COURS`. `reprendre: true` dans le corps de `join` :
+ * revenir seulement, sans ouvrir de nouveau lobby si la partie est finie (404 `SESSION_INTROUVABLE`).
  * Informations réparties (#257, `Repartition`) : les listes secrètes déclarées `x-navinum.repartition` sont réparties
  * entre les joueurs au démarrage ; `GET /api/session/{id}/part` rend sa part au seul joueur qui la demande (jamais
  * publiée), `POST /api/session/{id}/partager` rend un élément public (`session.repartition.partages`). Quand une part
@@ -204,6 +209,9 @@ class SessionController extends AbstractController
         $dependances = isset($session['epreuve']['requiert']);
         foreach ($session['players'] ?? [] as $i => $player) {
             unset($session['players'][$i]['visiteur']);
+            if (Retour::parti($player)) {
+                $session['players'][$i]['parti'] = true; // parti en gardant sa place (#276) : il peut revenir
+            }
             if ($dependances) {
                 $session['players'][$i]['verrouilles'] = Epreuve::verrouilles($session, $i);
             }
@@ -318,7 +326,8 @@ class SessionController extends AbstractController
             return true; // épreuve terminée (tout réglé ou échéance) : le groupe peut rejouer
         }
 
-        return [] === ($session['players'] ?? []) || (time() - ($session['lastUpdate'] ?? 0)) > self::ABANDON_DELAY;
+        // Plus personne, ni présent ni parti depuis moins du délai de retour (#276)
+        return !Retour::occupee($session, time()) || (time() - ($session['lastUpdate'] ?? 0)) > self::ABANDON_DELAY;
     }
 
     private function deleteSession(string $sessionId): void
@@ -387,7 +396,8 @@ class SessionController extends AbstractController
         $existante = $this->getSession($sessionId);
         if (null !== $existante && !$this->isOver($existante)) {
             if ('lobby' !== $existante['status']) {
-                return self::error(self::PARTIE_EN_COURS, 'PARTIE_EN_COURS', 409); // partie réellement en cours
+                // Partie réellement en cours : seul un de ses joueurs y revient (#276)
+                return $this->retourEnPartie($sessionId, $existante, $visiteur);
             }
             // Lobby du groupe public de ce nom : le joueur y entre
             $existante = self::entrer($existante, $playerName, $visiteur);
@@ -436,6 +446,8 @@ class SessionController extends AbstractController
             'source' => $source,
             // Signaux éphémères (#255) : intervalle minimal entre deux signaux d'un joueur (ms), connu des joueurs
             'signaux' => ['intervalle' => $this->signaux->intervalle($this->configurations->intervalleSignaux($source))],
+            // Retour d'un joueur parti en pleine partie (#276) : délai en secondes, connu des joueurs
+            'retour' => ['delai' => Retour::delai($this->configurations->delaiRetour($source))],
             'variante' => null,
             'options' => $groupe['options'] ?? null,
             'exclus' => $groupe['exclus'] ?? [],
@@ -532,13 +544,17 @@ class SessionController extends AbstractController
         }
 
         if ($this->isOver($session)) {
+            if (true === ($data['reprendre'] ?? false)) {
+                // Retour demandé (#276) : la partie n'existe plus, on n'en ouvre pas une autre
+                return self::error('Cette partie est terminée.', 'SESSION_INTROUVABLE', 404);
+            }
             if (self::exclu($session, $visiteur)) {
                 return self::refusExclu();
             }
             // Partie terminée ou abandonnée : nouveau lobby, le joueur qui arrive en devient l'hôte
             $session = $this->nouveauLobby($session, $playerName, $visiteur, $data);
         } elseif ('lobby' !== $session['status']) {
-            return self::error(self::PARTIE_EN_COURS, 'PARTIE_EN_COURS', 409);
+            return $this->retourEnPartie($sessionId, $session, $visiteur);
         } else {
             $session = self::entrer($session, $playerName, $visiteur);
             if ($session instanceof JsonResponse) {
@@ -549,6 +565,23 @@ class SessionController extends AbstractController
         $this->notifySessionUpdate($sessionId);
 
         return $this->entree($sessionId, $session, $playerName);
+    }
+
+    /**
+     * Partie en cours (#276) : un de ses joueurs y revient (présent, ou parti depuis moins du délai de retour) avec son
+     * libellé, son score et son rang ; tout autre visiteur reçoit 409 `PARTIE_EN_COURS`.
+     */
+    private function retourEnPartie(string $sessionId, array $session, string $visiteur): JsonResponse
+    {
+        $index = self::indexJoueur($session, $visiteur);
+        if (null === $index || !Retour::peutRevenir($session, $session['players'][$index], time())) {
+            return self::error(self::PARTIE_EN_COURS, 'PARTIE_EN_COURS', 409);
+        }
+        $session = Retour::revenir($session, $index);
+        $this->saveSession($sessionId, $session);
+        $this->notifySessionUpdate($sessionId);
+
+        return $this->entree($sessionId, $session, (string) $session['players'][$index]['name']);
     }
 
     /**
@@ -831,10 +864,17 @@ class SessionController extends AbstractController
     public function leaveSession(string $sessionId, Request $request): JsonResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
-        return $this->sessions->sousVerrou($sessionId, fn () => $this->quitter($sessionId));
+        $data = json_decode($request->getContent(), true);
+        $revenir = \is_array($data) && true === ($data['revenir'] ?? false);
+
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->quitter($sessionId, $revenir));
     }
 
-    private function quitter(string $sessionId): JsonResponse
+    /**
+     * Départ du joueur. `$revenir` (page fermée ou rechargée, #276) : dans une partie en cours, le joueur garde sa place
+     * pendant le délai de retour ; sinon (départ volontaire, lobby, partie finie) il est retiré du groupe.
+     */
+    private function quitter(string $sessionId, bool $revenir = false): JsonResponse
     {
         $visiteur = $this->visiteurId();
         if (null === $visiteur) {
@@ -851,6 +891,14 @@ class SessionController extends AbstractController
         }
         $playerName = $session['players'][$index]['name'];
 
+        if ($revenir && 'playing' === ($session['status'] ?? null) && Retour::delaiPartie($session) > 0) {
+            $session = Retour::partir($session, $index, time());
+            $this->saveSession($sessionId, $session);
+            $this->notifySessionUpdate($sessionId);
+
+            return new JsonResponse(['status' => 'ok', 'session' => self::publique($session)]);
+        }
+
         // Retirer le joueur de la session
         array_splice($session['players'], $index, 1);
 
@@ -861,11 +909,12 @@ class SessionController extends AbstractController
             return new JsonResponse(['status' => 'ok', 'session' => null]);
         }
 
-        // Le leader est parti : le joueur arrivé le plus tôt prend le relais
+        // Le leader est parti : le joueur présent arrivé le plus tôt prend le relais
         if (($session['leader'] ?? null) === $playerName) {
-            $session['leader'] = $session['players'][0]['name'];
+            $relais = Retour::presents($session)[0] ?? 0;
+            $session['leader'] = $session['players'][$relais]['name'];
             foreach ($session['players'] as $i => $player) {
-                $session['players'][$i]['isLeader'] = 0 === $i;
+                $session['players'][$i]['isLeader'] = $relais === $i;
             }
         }
 

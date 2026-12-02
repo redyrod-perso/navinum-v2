@@ -63,6 +63,12 @@ groupe à chaque activation.</p>
 <p>État partagé (#256) : <a href="Partie.html#etatPartage"><code>Partie#etatPartage</code></a> lit et écrit un petit JSON commun au groupe (objets ramassés,
 mécanisme actionné, plateau), avec un numéro de version ; <a href="Partie.html#onEtatPartage"><code>Partie#onEtatPartage</code></a> reçoit chaque changement et
 la relecture faite à chaque (re)connexion. Il ne compte ni pour le score ni pour la victoire.</p>
+<p>Retour après un rechargement (#276) : fermer ou recharger la page ne fait pas perdre sa place dans une partie en
+cours. Le joueur reste dans la partie (<code>parti: true</code> pour les autres), avec son rang, son libellé et son score,
+pendant le délai de retour réglé par l'interactif (<code>x-navinum.retour.delai</code>, 120 s par défaut). Au démarrage de la
+page, <a href="Partie.html#reprendre"><code>Partie#reprendre</code></a> l'y fait revenir ; une page restaurée par le navigateur (retour arrière) revient seule.
+Pas de retour en mode borne (<code>memoriser: false</code>) : rien n'est gardé sur l'appareil. <a href="Partie.html#quitter"><code>Partie#quitter</code></a> reste un
+départ définitif.</p>
 <p>Informations réparties (#257) : avec des listes <code>x-navinum.repartition</code> dans la configuration, chaque joueur reçoit
 sa part au démarrage (<a href="Partie.html#part"><code>Partie#part</code></a>, <a href="Partie.html#onPart"><code>Partie#onPart</code></a>), jamais celle d'un autre, et peut en partager un
 élément (<a href="Partie.html#partager"><code>Partie#partager</code></a> → <code>etat.partages</code>). La part d'un joueur parti ou absent est redistribuée par le
@@ -404,6 +410,63 @@ await partie.quitter();</code></pre>
 
         
             
+<h4 class="name" id="delaiRetour"><span class="type-signature"></span>delaiRetour<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Délai de retour de la partie (s), donné par le serveur (#276). @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
 <h4 class="name" id="etatPartage"><span class="type-signature"></span>etatPartage<span class="type-signature"> :Object</span></h4>
 
 
@@ -549,6 +612,63 @@ await partie.etatPartage.modifier((etat) => ({ ...etat, objets: { ...etat?.objet
 
 <div class="description">
     <p>Dernière part reçue (null : jamais lue). @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="reprise"><span class="type-signature"></span>reprise<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Dernière partie, gardée sur l'appareil pour y revenir après un rechargement (#276). @private</p>
 </div>
 
 
@@ -4232,6 +4352,151 @@ connecté (<code>api.auth.connecter()</code>, <code>exigerJoueur()</code>…) : 
 
 
 
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="reprendre"><span class="type-signature">(async) </span>reprendre<span class="signature">()</span><span class="type-signature"> &rarr; {Promise.&lt;(<a href="global.html#EtatPartie">EtatPartie</a>|null)>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Revient dans la dernière partie de ce joueur sur cet appareil (#276), après un rechargement ou une fermeture de
+la page : à appeler au démarrage, une fois le joueur connecté. Le serveur rend sa place au même visiteur (rang,
+libellé, score) si la partie est encore en cours et le délai de retour pas écoulé (<code>x-navinum.retour.delai</code>) ;
+l'état partagé et les informations du joueur sont relus comme à toute (re)connexion.</p>
+<p>Renvoie null, sans erreur, quand il n'y a rien à reprendre : aucune partie gardée, mode borne (<code>memoriser: false</code>),
+autre interactif, délai passé, partie finie ou commencée sans ce joueur. Une erreur réseau est levée.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p><code>RESEAU</code>, <code>TROP_DE_TENTATIVES</code>…</p>
+        </div>
+    </dt>
+    <dd></dd>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type"><a href="NavinumAPIError.html">NavinumAPIError</a></span>
+
+
+            </dd>
+        </dl>
+    </dt>
+    <dd></dd>
+</dl>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>L'état de la partie retrouvée (lobby ou en cours), ou null</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Promise.&lt;(<a href="global.html#EtatPartie">EtatPartie</a>|null)></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>await api.auth.exigerJoueur();
+if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre la partie retrouvée</code></pre>
 
 
 
