@@ -217,11 +217,13 @@ export class SessionAPI extends BaseResource {
     }
 
     /**
-     * Épreuve : indice (zone élargie autour d'un élément non trouvé), compté au joueur.
+     * Épreuve : indice, compté au joueur : texte suivant d'un élément (#259, `{ texte, rang, reste, index }`) ou zone
+     * élargie autour d'un élément non trouvé (`{ x, y, r, index }`). Préférer `partie.indice()`.
      * @param {string} sessionId
-     * @param {Object} [data] - {}
+     * @param {Object} [data] - `{ element? }` : rang de l'élément visé
      * @param {OptionsSession} [options]
-     * @returns {Promise<{indice: {x: number, y: number, r: number, index: number}, session: Object}>}
+     * @returns {Promise<{indice: Object, session: Object}>}
+     * @throws {NavinumAPIError} `CONFLIT` (409, plus d'indice), `VERROUILLE` (409), `VALIDATION` (400)
      */
     async indice(sessionId, data = {}, options = {}) {
         return this.client.post(`${this.path(sessionId)}/indice`, data, SessionAPI.bearer(options));

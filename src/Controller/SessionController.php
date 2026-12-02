@@ -1165,20 +1165,49 @@ class SessionController extends AbstractController
     }
 
     /**
-     * Épreuve : indice (zone élargie autour d'un élément pas encore réglé pour le joueur), compté au joueur. Seulement
-     * pour un comparateur qui sait donner un indice (`zone`). → `{ indice: { x, y, r, index }, session }`.
+     * Épreuve : indice, compté au joueur (`indices`). Deux formes :
+     * - **texte** (#259) : corps `{ element }`, élément qui porte des indices texte secrets (`Epreuve::indicesTexte()`)
+     *   → `{ indice: { texte, rang, reste, index }, session }` (`rang` : 1 pour le premier) ; 409 `CONFLIT` quand il
+     *   n'en reste plus. Indices d'équipe : publiés au groupe (`epreuve.indices`, publication `partie.etat`) ;
+     * - **zone** (comparateur `zone`) : zone élargie autour d'un élément pas encore réglé (le visé, sinon le premier)
+     *   → `{ indice: { x, y, r, index }, session }`.
+     * Sans `element` : zone élargie si possible, sinon le texte suivant du premier élément non réglé qui en a encore.
+     * Élément verrouillé : 409 `VERROUILLE` ; élément déjà réglé ou sans indice : 409 `CONFLIT`.
      */
     #[Route('/api/session/{sessionId}/indice', name: 'api_session_indice', methods: ['POST'])]
     public function indice(string $sessionId, Request $request): JsonResponse
     {
         $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
 
-        return $this->sessions->sousVerrou($sessionId, fn () => $this->avecEpreuve($sessionId, $request, function (array $session, int $joueur, array $elements) use ($sessionId): JsonResponse {
-            $resolus = [...Epreuve::resolus($session, $joueur), ...Epreuve::verrouilles($session, $joueur)];
-            foreach ($elements as $i => $element) {
-                $indice = \in_array($i, $resolus, true) ? null : Verification::indice($element['schema'], $element['valeur']);
-                if (null !== $indice) {
-                    return $this->enregistrer($sessionId, Epreuve::compterIndice($session, $joueur), ['indice' => $indice + ['index' => $i]]);
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->avecEpreuve($sessionId, $request, function (array $session, int $joueur, array $elements, array $data, array $regles) use ($sessionId): JsonResponse {
+            $cible = $data['element'] ?? null;
+            if (null !== $cible && (!\is_int($cible) || !isset($elements[$cible]))) {
+                return self::error('Élément inconnu pour cette partie.', 'VALIDATION', 400);
+            }
+            $verrouilles = Epreuve::verrouilles($session, $joueur);
+            if (null !== $cible && \in_array($cible, $verrouilles, true)) {
+                return self::error('Cet élément est encore verrouillé : réglez d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
+            }
+            $exclus = [...Epreuve::resolus($session, $joueur), ...$verrouilles];
+            $textes = $regles['indices']['textes'] ?? [];
+            $candidats = null !== $cible ? [$cible] : array_keys($elements);
+            // Zone élargie d'abord (comportement d'origine), puis indices texte
+            foreach ($candidats as $i) {
+                $zone = \in_array($i, $exclus, true) ? null : Verification::indice($elements[$i]['schema'], $elements[$i]['valeur']);
+                if (null !== $zone && (null === $cible || !isset($textes[$i]))) {
+                    return $this->enregistrer($sessionId, Epreuve::compterIndice($session, $joueur), ['indice' => $zone + ['index' => $i]]);
+                }
+            }
+            foreach ($candidats as $i) {
+                if (\in_array($i, $exclus, true) || !isset($textes[$i])) {
+                    continue;
+                }
+                $r = Epreuve::indiceTexte($session, $joueur, $i, $textes[$i], (bool) ($regles['indices']['equipe'] ?? false), $this->maintenant());
+                if (null !== $r) {
+                    return $this->enregistrer($sessionId, $r['session'], ['indice' => $r['indice']]);
+                }
+                if (null !== $cible) {
+                    return self::error('Plus d\'indice pour cet élément.', 'CONFLIT', 409);
                 }
             }
 
@@ -1218,7 +1247,7 @@ class SessionController extends AbstractController
     /**
      * Contrôles communs des actions d'une épreuve, puis l'action. Une partie échue est terminée d'abord.
      *
-     * @param callable(array, int, list<array{schema: array, valeur: mixed, element: mixed}>, array): JsonResponse $action
+     * @param callable(array, int, list<array{schema: array, valeur: mixed, element: mixed}>, array, array): JsonResponse $action
      */
     private function avecEpreuve(string $sessionId, Request $request, callable $action): JsonResponse
     {
@@ -1252,7 +1281,7 @@ class SessionController extends AbstractController
             return self::error('Configuration de la partie introuvable.', 'CONFLIT', 409);
         }
 
-        return $action($session, (int) $joueur, $epreuve['elements'], $data);
+        return $action($session, (int) $joueur, $epreuve['elements'], $data, $epreuve['regles']);
     }
 
     /** Enregistre la partie, la publie au groupe et répond (avec l'état à jour). */

@@ -2188,6 +2188,28 @@ test('multijoueur (#258) : un élément ordinaire n’a pas d’attente', async 
     await alice.quitter();
 });
 
+// --- Indices progressifs en texte (#259) -----------------------------------------------------------
+
+test('multijoueur (#259) : indice(element) envoie l’élément visé et rend l’indice texte ; sans élément, corps vide', async () => {
+    const { etat, routes } = serveurPartie('Aide');
+    const corps = [];
+    routes['POST /api/session/Aide/indice'] = (call) => {
+        corps.push(call.body);
+        if (corps.length === 3) return { status: 409, body: { error: 'Plus d’indice pour cet élément.', code: 'CONFLIT' } };
+        return { status: 200, body: { indice: call.body.element === 1 ? { texte: 'Mayence', rang: 1, reste: 1, index: 1 } : { x: 1, y: 2, r: 30, index: 0 }, session: { ...etat.session, status: 'playing' } } };
+    };
+    const api = connecter(makeApi(routes), 'Alice');
+    const alice = api.multijoueur.partie();
+    await alice.rejoindre('Aide', 'Alice');
+    await flush();
+    alice.recevoir({ ...etat.session, status: 'playing' });
+    assert.deepEqual(await alice.indice(1), { texte: 'Mayence', rang: 1, reste: 1, index: 1 });
+    assert.deepEqual(await alice.indice(), { x: 1, y: 2, r: 30, index: 0 });
+    await assert.rejects(alice.indice(1), (e) => NavinumAPI.erreurs.est(e, 'CONFLIT'));
+    assert.deepEqual(corps.map((c) => c.element ?? null), [1, null, 1]);
+    await alice.quitter();
+});
+
 // --- Informations réparties (#257) ----------------------------------------------------------------
 
 test('multijoueur (#257) : part reçue au démarrage, relue quand le serveur la change ou qu’un joueur disparaît, partage public', async () => {

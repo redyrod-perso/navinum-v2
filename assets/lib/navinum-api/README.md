@@ -852,6 +852,7 @@ await partie.demarrer('cabinet', { epreuve: '/scenes/0/zones' });       // leade
 const r = await partie.verifier({ x: 512, y: 300 });   // { juste, deja, index, revele } : n'importe quel élément
 const s = await partie.verifier('Huygens', { element: 2 });   // vise l'élément de rang 2 (null : pas de réponse)
 const zone = await partie.indice();                    // { x, y, r, index } : zone élargie (compte comme indice)
+const aide = await partie.indice(2);                   // { texte, rang, reste, index } : indice texte suivant (#259)
 partie.onChange(etat => {
     // etat.epreuve = { total, mode, partage, essais, echeance, resolus: [{ index, joueur, revele }], fin, resultat }
     const restant = api.horloge.restant(etat.epreuve?.echeance);
@@ -896,6 +897,31 @@ const { juste, debloques } = await partie.verifier('1492', { element: 1 });   //
   compte comme réglé : jamais de blocage définitif) ; `etat.epreuve.requiert` : rang → rangs requis.
 - Une réponse sans `element` ne désigne jamais un élément verrouillé ; aucun indice n'est donné pour lui.
 - Entrées inconnues, hors des éléments joués, ou en cycle : ignorées par le serveur.
+
+#### Indices progressifs en texte (`indices`)
+
+> Depuis la version 0.45.0 (#259)
+
+Chaque élément peut porter une liste d'indices, du plus vague au plus précis, **secrète** (tout le secret, ou un champ
+`x-navinum.secret` des éléments d'une liste publique ; sinon ignorée). Champ `indices` par défaut ; dans
+`x-navinum.epreuve` : `"indices": "aide"` (autre champ) ou `{ "champ": "aide", "equipe": true }`.
+
+```json
+"etapes": { "type": "array", "items": { "type": "object", "properties": {
+  "indices": { "type": "array", "items": { "type": "string" }, "x-navinum": { "secret": true } },
+  "solution": { "type": "string", "x-navinum": { "secret": true, "verification": { "type": "egalite" },
+    "epreuve": { "indices": { "equipe": true } } } } } } }
+```
+
+```javascript
+const { texte, rang, reste } = await partie.indice(1);   // CONFLIT quand il n'en reste plus
+```
+
+- Révélés un par un, jamais avant la demande ; chacun compte dans `indices` du joueur (coût réglé par les règles de
+  gamification du manifeste).
+- `equipe: true` (épreuve partagée) : progression commune ; textes révélés dans `etat.epreuve.indices` (rang →
+  `[{ texte, joueur, a }]`), publiés à tout le groupe. Sinon chaque joueur a les siens.
+- Élément déjà réglé, sans indice ou verrouillé : `CONFLIT` / `VERROUILLE`.
 
 #### Éléments à activer à plusieurs (`conjoint`)
 

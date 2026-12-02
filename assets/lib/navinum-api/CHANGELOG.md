@@ -7,6 +7,16 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.45.0] - 2026-12-02
+
+### Added
+- Indices progressifs en texte (#259) : `partie.indice(element)` rend l'indice suivant d'un élément qui porte une
+  liste secrète `indices` (`{ texte, rang, reste, index }`, `CONFLIT` quand il n'en reste plus) ; indices d'équipe
+  (`x-navinum.epreuve.indices.equipe`) révélés dans `etat.epreuve.indices`. L'indice de zone est inchangé.
+- Ressource `api.sessions.indice()` : corps `{ element? }`.
+
+---
+
 ## [0.44.0] - 2026-12-02
 
 ### Added
