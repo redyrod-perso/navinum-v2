@@ -743,7 +743,9 @@ propre à l'interactif. Rendu personnalisé : <code>new NavinumAPI.Bandeau(api, 
 au hub dans l'en-tête <code>Authorization</code> (lecteur SSE sur <code>fetch</code>, pas d'<code>EventSource</code>).</li>
 <li><strong>Reprise après coupure</strong> : reconnexion automatique (1 s, doublée jusqu'à 30 s), <code>Last-Event-ID</code> renvoyé, le hub
 rejoue ce qui a été manqué ; <code>onOpen</code> à chaque (re)connexion pour relire l'état complet.</li>
-<li><strong>Présence</strong> : qui est connecté au canal (<code>payload</code> du jeton, ex. <code>{ joueur: 'Léa' }</code>).</li>
+<li><strong>Présence</strong> : qui est connecté au canal (<code>payload</code> du jeton, ex. <code>{ joueur: 'Léa' }</code>) : liste lue à la connexion et
+relue à chaque reconnexion, puis arrivées et départs en direct (événements d'abonnement du hub, « subscription » ou
+« Subscription » ; corrigé en 0.41.1).</li>
 <li><strong>Horloge commune</strong> : les échéances sont absolues ; <code>api.horloge</code> corrige le décalage de l'appareil.</li>
 <li>Rien n'est jamais levé : erreurs dans <code>onError</code>, jeton refusé deux fois → arrêt signalé.</li>
 </ul>
@@ -817,6 +819,7 @@ await partie.demarrer('cabinet', { epreuve: '/scenes/0/zones' });       // leade
 const r = await partie.verifier({ x: 512, y: 300 });   // { juste, deja, index, revele } : n'importe quel élément
 const s = await partie.verifier('Huygens', { element: 2 });   // vise l'élément de rang 2 (null : pas de réponse)
 const zone = await partie.indice();                    // { x, y, r, index } : zone élargie (compte comme indice)
+const aide = await partie.indice(2);                   // { texte, rang, reste, index } : indice texte suivant (#259)
 partie.onChange(etat => {
     // etat.epreuve = { total, mode, partage, essais, echeance, resolus: [{ index, joueur, revele }], fin, resultat }
     const restant = api.horloge.restant(etat.epreuve?.echeance);
@@ -857,6 +860,50 @@ const { juste, debloques } = await partie.verifier('1492', { element: 1 });   //
 compte comme réglé : jamais de blocage définitif) ; <code>etat.epreuve.requiert</code> : rang → rangs requis.</li>
 <li>Une réponse sans <code>element</code> ne désigne jamais un élément verrouillé ; aucun indice n'est donné pour lui.</li>
 <li>Entrées inconnues, hors des éléments joués, ou en cycle : ignorées par le serveur.</li>
+</ul>
+<h4>Indices progressifs en texte (<code>indices</code>)</h4>
+<blockquote>
+<p>Depuis la version 0.45.0 (#259)</p>
+</blockquote>
+<p>Chaque élément peut porter une liste d'indices, du plus vague au plus précis, <strong>secrète</strong> (tout le secret, ou un champ
+<code>x-navinum.secret</code> des éléments d'une liste publique ; sinon ignorée). Champ <code>indices</code> par défaut ; dans
+<code>x-navinum.epreuve</code> : <code>&quot;indices&quot;: &quot;aide&quot;</code> (autre champ) ou <code>{ &quot;champ&quot;: &quot;aide&quot;, &quot;equipe&quot;: true }</code>.</p>
+<pre class="prettyprint source lang-json"><code>&quot;etapes&quot;: { &quot;type&quot;: &quot;array&quot;, &quot;items&quot;: { &quot;type&quot;: &quot;object&quot;, &quot;properties&quot;: {
+  &quot;indices&quot;: { &quot;type&quot;: &quot;array&quot;, &quot;items&quot;: { &quot;type&quot;: &quot;string&quot; }, &quot;x-navinum&quot;: { &quot;secret&quot;: true } },
+  &quot;solution&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;x-navinum&quot;: { &quot;secret&quot;: true, &quot;verification&quot;: { &quot;type&quot;: &quot;egalite&quot; },
+    &quot;epreuve&quot;: { &quot;indices&quot;: { &quot;equipe&quot;: true } } } } } } }
+</code></pre>
+<pre class="prettyprint source lang-javascript"><code>const { texte, rang, reste } = await partie.indice(1);   // CONFLIT quand il n'en reste plus
+</code></pre>
+<ul>
+<li>Révélés un par un, jamais avant la demande ; chacun compte dans <code>indices</code> du joueur (coût réglé par les règles de
+gamification du manifeste).</li>
+<li><code>equipe: true</code> (épreuve partagée) : progression commune ; textes révélés dans <code>etat.epreuve.indices</code> (rang →
+<code>[{ texte, joueur, a }]</code>), publiés à tout le groupe. Sinon chaque joueur a les siens.</li>
+<li>Élément déjà réglé, sans indice ou verrouillé : <code>CONFLIT</code> / <code>VERROUILLE</code>.</li>
+</ul>
+<h4>Éléments à activer à plusieurs (<code>conjoint</code>)</h4>
+<blockquote>
+<p>Depuis la version 0.44.0 (#258)</p>
+</blockquote>
+<p>Un élément peut exiger que <strong>plusieurs joueurs distincts</strong> donnent la bonne réponse dans une courte fenêtre (deux
+leviers à actionner ensemble, « appuyez ensemble » d'un quiz d'équipe). Dans <code>x-navinum.epreuve</code> :
+<code>&quot;conjoint&quot;: { &quot;joueurs&quot;: 2, &quot;fenetre&quot;: 3000, &quot;delai&quot;: 800, &quot;champ&quot;: &quot;ensemble&quot; }</code> (fenêtre et délai en ms, horloge
+du serveur ; <code>champ</code> facultatif : seuls les éléments dont ce champ vaut <code>true</code>, ou un entier ≥ 2 qui remplace
+<code>joueurs</code>, sont conjoints ; sans lui, tous les éléments le sont).</p>
+<pre class="prettyprint source lang-javascript"><code>partie.onAttente(({ index, joueur, prets, requis, expire, moi }) => {   // publiée à tout le groupe
+    if (prets &lt; requis) levier(index).clignoter(api.horloge.restant(expire));
+});
+const { juste, attente, revele } = await partie.verifier('TIRER', { element: 1 });
+// juste && attente.prets &lt; attente.requis : activation gardée, élément pas encore trouvé (revele: null)
+</code></pre>
+<ul>
+<li>Rien de nouveau à appeler : <code>verifier()</code> rend <code>attente</code> (<code>{ index, joueur, prets, requis, joueurs, compte, expire }</code>)
+pour un élément conjoint ; la dernière activation trouve l'élément (état publié, comme toute réponse juste).</li>
+<li>Un même joueur ne compte qu'une fois dans la fenêtre (<code>compte: false</code>). Groupe plus petit que <code>joueurs</code> (dont le
+solo, mode entraînement) : il peut compter plusieurs fois, ses activations séparées d'au moins <code>delai</code> ms (défaut :
+la moitié de la fenêtre, 1 s au plus).</li>
+<li>Les réponses fausses sont comptées comme d'habitude (<code>erreurs</code>, <code>essais</code>) ; après la fin, <code>PARTIE_TERMINEE</code>.</li>
 </ul>
 <h3>Informations réparties entre les joueurs</h3>
 <blockquote>
