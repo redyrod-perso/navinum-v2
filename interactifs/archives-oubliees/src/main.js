@@ -33,6 +33,7 @@ import {
     annonceChrono, autresJoueurs, avatars, changementsPresence, codeLisible, dureeMission, echeance, ecranDe,
     formaterRestant, phrasePresence,
 } from './reseau/equipe.js';
+import { acces, dansLaPhrase, lireSalles, phrasePorteFermee } from './monde/salles.js';
 import { creerEmetteur, lirePosition } from './reseau/positions.js';
 import { SIGNAUX, creerLimiteur, encoderSignal, lireSignal } from './reseau/signaux.js';
 
@@ -69,7 +70,18 @@ const etat = {
     messages: new Map(), // rang → dernier message de vérification
     part: [], // mes indices répartis (serveur)
     entrainement: false, // « S'entraîner seul » : la partie se lance seule
+    salles: [], // salles de la mission (#263), la première est celle où l'on entre
+    salle: null, // salle où est le joueur
+    sallesJoueurs: new Map(), // nom → salle où est chaque coéquipier (d'après ses positions)
+    sallesExplorees: new Set(),
 };
+
+/** Titre d'un objet de la mission (fiche de la configuration), où qu'il soit. */
+const titreObjet = (id) => (etat.config?.objets || []).find((f) => f?.id === id)?.titre || id;
+/** Titre d'une salle. */
+const titreSalle = (id) => etat.salles.find((s) => s.id === id)?.titre ?? id;
+/** Coéquipiers dans la même salle que nous (salle inconnue : on les suppose avec nous). */
+const memeSalle = (nom) => (etat.sallesJoueurs.get(nom) ?? etat.salles[0]?.id) === etat.salle?.id;
 
 /** Partie avec une épreuve (énigmes vérifiées par le serveur) ? */
 const epreuve = () => (etat.multi ? etat.partie?.etat().epreuve ?? null : null);
@@ -279,7 +291,7 @@ function surPartie(e, avant) {
     }
     if (ecran === 'jeu') {
         if (!etat.multi) return entrer({ multi: true });
-        etat.scene?.majEquipe(autresJoueurs(e));
+        majEquipeScene(e);
         const changements = changementsPresence(avant.presents, e.presents, e.moi);
         const phrase = phrasePresence(changements);
         if (phrase) journal(phrase);
@@ -287,6 +299,7 @@ function surPartie(e, avant) {
         if (changements.arrives.length) etat.emetteur?.forcer();
         majEquipeHud(e);
         majEnigmes(e, avant);
+        majPortes();
         return undefined;
     }
     if (ecran === 'fin' && etat.multi) {
@@ -307,17 +320,31 @@ function surSignal({ joueur, type, donnees, moi }) {
     if (type === 'position') {
         if (moi) return;
         const position = lirePosition(donnees, monde.largeur, monde.hauteur);
-        if (position) scene.positionDistante(joueur, position);
+        if (!position) return;
+        // Salle du coéquipier (#263) : il n'est dessiné que s'il est dans la nôtre
+        const salle = position.salle ?? etat.salles[0]?.id;
+        if (etat.sallesJoueurs.get(joueur) !== salle) {
+            etat.sallesJoueurs.set(joueur, salle);
+            majEquipeScene(etat.partie.etat());
+            majEquipeHud(etat.partie.etat());
+        }
+        if (salle === etat.salle?.id) scene.positionDistante(joueur, position);
         return;
     }
     const signal = lireSignal(type, donnees, monde.largeur, monde.hauteur);
     if (!signal) return;
+    const ailleurs = signal.salle && signal.salle !== etat.salle?.id; // posé dans une autre salle : annoncé, pas dessiné
     const avatar = avatars(etat.partie.etat().joueurs).get(joueur) ?? 0;
-    scene.afficherSignal(moi ? `${joueur} (vous)` : joueur, signal, avatar);
+    if (!ailleurs) scene.afficherSignal(moi ? `${joueur} (vous)` : joueur, signal, avatar);
     if (!moi) {
-        const objet = signal.objet ? etat.fiches.find((f) => f.id === signal.objet)?.titre : null;
-        journal(`${joueur} : ${signal.libelle}${objet ? ` (${objet})` : ''}.`);
+        const objet = signal.objet ? titreObjet(signal.objet) : null;
+        journal(`${joueur}${ailleurs ? ` (${titreSalle(signal.salle)})` : ''} : ${signal.libelle}${objet ? ` (${objet})` : ''}.`);
     }
+}
+
+/** Coéquipiers à dessiner : ceux de notre salle. */
+function majEquipeScene(e) {
+    etat.scene?.majEquipe(autresJoueurs(e).filter((j) => memeSalle(j.nom)));
 }
 
 /** Message court dans la salle (présence, signaux), annoncé aussi aux lecteurs d'écran. */
@@ -336,7 +363,8 @@ function majEquipeHud(e) {
     const zone = etat.vues?.equipe;
     if (!zone) return;
     const presents = new Set(e.presents);
-    zone.textContent = `Équipe : ${e.joueurs.map((j) => (j.moi ? `${j.nom} (vous)` : `${j.nom}${presents.has(j.nom) ? '' : ' (déconnecté)'}`)).join(', ')}`;
+    const ou = (j) => (etat.salles.length > 1 && !memeSalle(j.nom) ? ` (${titreSalle(etat.sallesJoueurs.get(j.nom))})` : '');
+    zone.textContent = `Équipe : ${e.joueurs.map((j) => (j.moi ? `${j.nom} (vous)` : `${j.nom}${presents.has(j.nom) ? ou(j) : ' (déconnecté)'}`)).join(', ')}`;
 }
 
 /** Envoie un signal prédéfini, au point donné (repère) ou à la position du joueur. */
@@ -347,9 +375,9 @@ function envoyerSignal(type, point = null) {
         return;
     }
     const ou = point || etat.scene.positionJoueur();
-    const objet = type === 'trouve' ? etat.aPortee?.id : null;
+    const objet = type === 'trouve' ? etat.aPortee?.id ?? null : null;
     try {
-        etat.partie.signaler(type, encoderSignal(ou, objet));
+        etat.partie.signaler(type, encoderSignal(ou, objet, etat.salle?.id));
     } catch (err) {
         annoncer(erreurs.decrire(err).message);
     }
@@ -406,7 +434,7 @@ function tempsEcoule() {
 async function quitterSalle() {
     clearInterval(etat.chrono);
     etat.lance?.jeu.destroy(false);
-    Object.assign(etat, { multi: false, scene: null, lance: null, finie: false, repere: false, emetteur: null, ouverte: null, part: [], entrainement: false });
+    Object.assign(etat, { multi: false, scene: null, lance: null, finie: false, repere: false, emetteur: null, ouverte: null, part: [], entrainement: false, debut: 0, salle: null });
     etat.saisies.clear();
     etat.messages.clear();
     await etat.partie.quitter();
@@ -422,8 +450,13 @@ function majEnigmes(e, avant) {
     const phrases = resolues.filter(({ joueur }) => joueur && joueur !== e.moi)
         .map(({ enigme, joueur }) => `${joueur} a résolu « ${enigme.titre} » !`);
     for (const enigme of ouvertes) {
-        const objet = etat.fiches.find((f) => f.id === enigme.objet)?.titre;
-        phrases.push(`Nouvelle énigme accessible : « ${enigme.titre} »${objet ? ` (${objet})` : ''}.`);
+        phrases.push(`Nouvelle énigme accessible : « ${enigme.titre} » (${titreObjet(enigme.objet)}).`);
+    }
+    // Salles qui viennent de s'ouvrir (#263)
+    for (const salle of etat.salles) {
+        if (salle.requiert.length && avant?.epreuve && !acces(salle, etat.enigmes, avant.epreuve).ouverte && acces(salle, etat.enigmes, e.epreuve).ouverte) {
+            phrases.push(`La porte vers ${dansLaPhrase(salle.titre)} est maintenant ouverte !`);
+        }
     }
     if (phrases.length) journal(phrases.join(' '));
     majProgressionEnigmes();
@@ -641,8 +674,13 @@ async function entrer({ multi = false } = {}) {
     etat.multi = multi;
     etat.finie = false;
     const partie = multi ? etat.partie.etat() : null;
+    // On entre par la première salle (#263) ; les objets examinés se comptent sur toute la mission
+    etat.salle = etat.salles[0];
+    etat.sallesJoueurs.clear();
+    etat.sallesExplorees.clear();
+    etat.suivi = suiviExamens((etat.config.objets || []).map((f) => f?.id).filter(Boolean));
 
-    const canvas = el('canvas', { class: 'ao-canvas', role: 'img', 'aria-label': 'Salle des archives, vue de dessus en perspective.' });
+    const canvas = el('canvas', { class: 'ao-canvas', role: 'img', 'aria-label': `${etat.salle.titre}, vue de dessus en perspective.` });
     const scene = el('div', { class: 'ao-scene' }, canvas);
     const progression = el('p', { class: 'ao-progression' });
     const fps = el('p', { class: 'ao-fps', hidden: !afficherFps });
@@ -721,21 +759,13 @@ async function entrer({ multi = false } = {}) {
             avatar,
             libelle: multi ? partie.moi : undefined,
             delaiInterpolation: multi ? etat.config.intervalleSignaux + 100 : undefined,
+            salle: etat.salle,
             direction: () => commandes.direction(),
             surDeplacement: multi ? (position, dir, orient, bouge) => {
-                const donnees = etat.emetteur?.suivant(position, dir, orient, bouge, performance.now());
+                const donnees = etat.emetteur?.suivant(position, dir, orient, bouge, performance.now(), etat.salle?.id);
                 if (donnees) etat.partie.signaler('position', donnees);
             } : undefined,
-            surPret: (monde) => {
-                etat.fiches = fichesDesObjets(monde.objets, etat.config.objets);
-                etat.suivi = suiviExamens(etat.fiches.map((f) => f.id));
-                etat.debut = performance.now();
-                mettreAJourProgression();
-                if (multi) etat.scene?.majEquipe(autresJoueurs(etat.partie.etat()));
-                annoncer(multi
-                    ? `La partie commence. Vous êtes dans la salle des archives avec votre équipe. ${etat.fiches.length} objets sont à examiner.`
-                    : `Vous êtes dans la salle des archives. ${etat.fiches.length} objets sont à examiner.`);
-            },
+            surPret: (monde, salle) => surSallePrete(monde, salle, multi),
             surPortee,
         });
         etat.scene = lance.scene;
@@ -784,19 +814,91 @@ function ficheDe(objet) {
     return etat.fiches.find((f) => f.id === objet?.id) ?? null;
 }
 
+/** Une salle est chargée (entrée dans la partie, ou porte franchie) : fiches de ses objets, coéquipiers, portes. */
+function surSallePrete(monde, salle, multi) {
+    const premiere = !etat.debut;
+    etat.salle = salle;
+    etat.fiches = fichesDesObjets(monde.objets, etat.config.objets);
+    for (const f of etat.fiches) if (etat.suivi.estVu(f.id)) etat.scene?.marquerExamine(f.id);
+    etat.debut ||= performance.now();
+    etat.debutSalle = performance.now();
+    mettreAJourProgression();
+    if (multi) {
+        majEquipeScene(etat.partie.etat());
+        majEquipeHud(etat.partie.etat()); // « Bob (L'observatoire) » : relatif à notre salle
+    }
+    majPortes();
+    const objets = `${etat.fiches.length} objet${etat.fiches.length > 1 ? 's' : ''} à examiner ici`;
+    const texte = salle.texte ? ` ${salle.texte}` : '';
+    if (premiere) {
+        annoncer(multi
+            ? `La partie commence. Vous êtes dans ${dansLaPhrase(salle.titre)} avec votre équipe : ${objets}.${texte}`
+            : `Vous êtes dans ${dansLaPhrase(salle.titre)} : ${objets}.${texte}`);
+    } else {
+        journal(`Vous entrez dans ${dansLaPhrase(salle.titre)} : ${objets}.${texte}`);
+    }
+}
+
+/** Salle où mène une porte. */
+const salleDeLaPorte = (porte) => etat.salles.find((s) => s.id === porte?.vers) ?? null;
+
+/** Accès à la salle où mène une porte (ouverte quand ses énigmes requises sont résolues). */
+const accesPorte = (porte) => acces(salleDeLaPorte(porte), etat.enigmes, epreuve());
+
+/** Marque au sol les portes fermées de la salle. */
+function majPortes() {
+    etat.scene?.majPortes((p) => !accesPorte(p).ouverte);
+    if (etat.aPortee?.vers && etat.vues) surPortee(etat.aPortee); // devant une porte qui vient de s'ouvrir
+}
+
+/** Franchir une porte : la scène redémarre dans l'autre salle, devant la porte qui ramène. */
+function passerPorte(porte) {
+    const cible = salleDeLaPorte(porte);
+    if (!cible || etat.finie) return;
+    const { ouverte, manquantes } = accesPorte(porte);
+    if (!ouverte) {
+        journal(phrasePorteFermee(cible, manquantes));
+        return;
+    }
+    const origine = etat.salle.id;
+    etat.salle = cible;
+    etat.aPortee = null;
+    etat.emetteur?.forcer(); // les coéquipiers doivent savoir tout de suite que nous avons changé de salle
+    etat.vues.canvas.setAttribute('aria-label', `${cible.titre}, vue de dessus en perspective.`);
+    // La carte n'est lue qu'au chargement : l'arrivée exacte (devant la porte du retour) est calculée par la scène
+    etat.scene.changerSalle(cible, { origine });
+}
+
 function surPortee(objet) {
     etat.aPortee = objet;
-    const fiche = ficheDe(objet);
     const { examiner, canvas } = etat.vues;
+    if (objet?.vers) {
+        // Porte vers une autre salle (#263)
+        const cible = salleDeLaPorte(objet);
+        const { ouverte } = accesPorte(objet);
+        examiner.disabled = !cible;
+        examiner.textContent = cible ? `${ouverte ? 'Entrer' : 'Fermée'} : ${cible.titre}` : 'Porte';
+        canvas.setAttribute('aria-label', `${etat.salle.titre}. Vous êtes devant la porte : ${cible?.titre ?? 'sans issue'}${ouverte ? '' : ' (fermée)'}.`);
+        if (cible) annoncer(`Porte : ${cible.titre}${ouverte ? '. Entrée pour y aller.' : ', fermée.'}`);
+        return;
+    }
+    const fiche = ficheDe(objet);
     examiner.disabled = !fiche;
     examiner.textContent = fiche ? `Examiner : ${fiche.titre}` : 'Examiner';
     canvas.setAttribute('aria-label', fiche
-        ? `Salle des archives. Vous êtes devant : ${fiche.titre}.`
-        : 'Salle des archives, vue de dessus en perspective.');
+        ? `${etat.salle.titre}. Vous êtes devant : ${fiche.titre}.`
+        : `${etat.salle.titre}, vue de dessus en perspective.`);
     if (fiche) annoncer(`${fiche.titre} à portée. Entrée pour examiner.`);
 }
 
+/** La salle courante a-t-elle été entièrement examinée ? (tous ses objets) */
+const salleExaminee = () => etat.fiches.length > 0 && etat.fiches.every((f) => etat.suivi.estVu(f.id));
+
 function examinerObjet() {
+    if (etat.aPortee?.vers) {
+        passerPorte(etat.aPortee);
+        return;
+    }
     const fiche = ficheDe(etat.aPortee);
     if (!fiche || etat.panneau) return;
     etat.scene?.interagir();
@@ -815,8 +917,10 @@ function examinerObjet() {
         mettreAJourProgression();
         const { nombre, total } = etat.suivi;
         evenement('objet.examine', { objet: fiche.id, nombre, total });
-        if (etat.suivi.complet) {
-            evenement('salle.exploree', { objets: total, secondes: Math.round((performance.now() - etat.debut) / 1000) });
+        if (salleExaminee() && !etat.sallesExplorees.has(etat.salle.id)) {
+            etat.sallesExplorees.add(etat.salle.id);
+            etat.salleTermineeAAnnoncer = true;
+            evenement('salle.exploree', { salle: etat.salle.id, objets: etat.fiches.length, secondes: Math.round((performance.now() - etat.debutSalle) / 1000) });
         }
     }
 }
@@ -825,9 +929,12 @@ function fermerPanneau() {
     etat.panneau = null;
     etat.ouverte = null;
     if (!etat.finie) etat.scene?.figer(false);
-    const { suivi } = etat;
-    if (suivi?.complet) annoncer('Tous les objets de la salle ont été examinés. Bravo, la salle est explorée !');
-    if (suivi?.complet) etat.vues.progression.textContent = `Salle explorée : ${suivi.total} / ${suivi.total} objets`;
+    if (etat.salleTermineeAAnnoncer) {
+        etat.salleTermineeAAnnoncer = false;
+        annoncer(etat.suivi.complet
+            ? 'Tous les objets de la mission ont été examinés. Bravo, les archives sont explorées !'
+            : `Tous les objets de ${etat.dansLaPhrase(salle.titre)} ont été examinés.`);
+    }
 }
 
 // --- Démarrage -------------------------------------------------------------------------------------------------------
@@ -840,6 +947,7 @@ function appliquerConfiguration(config) {
         intervalleSignaux: 250,
     };
     etat.enigmes = lireEnigmes(config); // sans solution, indices, explication ni anecdote : ils restent sur le serveur
+    etat.salles = lireSalles(config); // #263 : les salles de la mission, reliées par les portes des cartes
 }
 
 async function demarrer() {

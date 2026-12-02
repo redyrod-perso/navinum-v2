@@ -1,9 +1,9 @@
 {
   "id": "2c8cd72a-9b69-4b47-a1aa-27bd0aaaba65",
   "libelle": "Les Archives oubliées",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "editeur": "Navinum",
-  "description": "Escape game coopératif en vue isométrique (prototype, phases 1 à 3) : en équipe de 2 à 8 (l'hôte crée l'équipe et partage un code ou un lien) ou seul pour s'entraîner, explorez la salle des archives, rassemblez les indices répartis entre vous et résolvez ensemble les énigmes cachées dans les objets (code, choix, chronologie, association, image), vérifiées par le serveur, avant la fin du chronomètre commun.",
+  "description": "Escape game coopératif en vue isométrique (prototype, phases 1 à 4) : en équipe de 2 à 8 (l'hôte crée l'équipe et partage un code ou un lien) ou seul pour s'entraîner, explorez les trois salles des archives (vestibule, salle des chroniques, observatoire), reliées par des portes qui s'ouvrent au fil des énigmes, rassemblez les indices répartis entre vous et résolvez ensemble les énigmes cachées dans les objets (code, choix, chronologie, association, image), vérifiées par le serveur, avant la fin du chronomètre commun.",
   "source_type": "html5",
   "pointEntree": "index.html",
   "events": [
@@ -61,9 +61,86 @@
         ],
         "default": "cooperatif"
       },
+      "salles": {
+        "title": "Salles",
+        "description": "Salles de la mission, reliées par les portes des cartes (la première est celle où l'on entre). Une salle s'ouvre quand les énigmes qu'elle requiert sont résolues.",
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 10,
+        "items": {
+          "type": "object",
+          "title": "Salle",
+          "headerTemplate": "{{ self.id }} : {{ self.titre }}",
+          "required": [
+            "id",
+            "titre",
+            "carte"
+          ],
+          "properties": {
+            "id": {
+              "title": "Identifiant (celui des portes des cartes)",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "titre": {
+              "title": "Titre",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "carte": {
+              "title": "Carte Tiled (chemin dans le dossier du jeu)",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "texte": {
+              "title": "Texte annoncé à l'entrée",
+              "type": "string",
+              "format": "textarea",
+              "maxLength": 600
+            },
+            "requiert": {
+              "title": "Énigmes à résoudre pour y entrer",
+              "description": "Identifiants des énigmes ; vide : toujours ouverte.",
+              "type": "array",
+              "maxItems": 30,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              }
+            }
+          }
+        },
+        "default": [
+          {
+            "id": "vestibule",
+            "titre": "Le vestibule",
+            "carte": "cartes/vestibule.json",
+            "texte": "L'entrée des Archives, silencieuse depuis dix ans.",
+            "requiert": []
+          },
+          {
+            "id": "chroniques",
+            "titre": "La salle des chroniques",
+            "carte": "cartes/chroniques.json",
+            "texte": "Des siècles d'histoire rangés sur des étagères.",
+            "requiert": []
+          },
+          {
+            "id": "observatoire",
+            "titre": "L'observatoire",
+            "carte": "cartes/observatoire.json",
+            "texte": "Sous la coupole, la vitrine scellée attend.",
+            "requiert": []
+          }
+        ]
+      },
       "objets": {
         "title": "Objets à examiner",
-        "description": "Fiches des objets interactifs de la salle, reliées par leur identifiant aux objets placés sur la carte (pupitre, globe, vitrine).",
+        "description": "Fiches des objets interactifs, reliées par leur identifiant aux objets placés sur les cartes des salles (pupitre dans le vestibule, globe dans la salle des chroniques, vitrine dans l'observatoire).",
         "type": "array",
         "maxItems": 20,
         "items": {

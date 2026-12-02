@@ -409,7 +409,7 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
 - Données : jeu `data/jeux/devoilement` (interactif, exposition « Monuments du monde », parcours). Test :
   `tests/Functional/JeuDevoilementTest.php`.
 
-### Les Archives oubliées (#254, phase 1 : #260, phase 2 : #261, phase 3 : #262)
+### Les Archives oubliées (#254, phase 1 : #260, phase 2 : #261, phase 3 : #262, phase 4 : #263)
 
 **Emplacement :** `public/interactifs/2c8cd72a-9b69-4b47-a1aa-27bd0aaaba65/` (**build**) ; sources Vite + **Phaser
 3.90.0** dans `interactifs/archives-oubliees/` (README du dossier : organisation, projection, carte Tiled).
@@ -453,6 +453,13 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
 - Essai du 02/12 (#262, conteneur local à part, mode borne) : entraînement seul de bout en bout, puis équipe de deux
   (indices répartis 7 / 7, partage, validation à deux annoncée au coéquipier, fin et bilan chez les deux). Deux défauts
   de la librairie trouvés et corrigés (0.46.1) : part vide pour l'hôte, `etat.epreuve.indices` jamais rempli.
+- **Phase 4 (#263), salles** : trois cartes Tiled (`vestibule`, `chroniques`, `observatoire`, générées par
+  `outils/generer-carte.py`) reliées par des portes (objets `porte`, propriété `vers`) ; configuration `salles`
+  (`id`, `titre`, `carte`, `texte`, `requiert` : énigmes à résoudre pour entrer). Changement de salle = redémarrage de
+  la scène Phaser avec l'autre carte, arrivée devant la porte du retour. En équipe, la salle voyage dans les positions
+  et les signaux (`s`) : seuls les coéquipiers de la salle sont dessinés, les autres sont nommés avec leur salle. Rien
+  côté serveur : le verrou des salles est une aide (le serveur refuse déjà les énigmes fermées). Mission complète,
+  événements de fin et gamification : PR suivantes de #263 (questions q39, q40).
 - Pas de pause (jeu en direct, décision du porteur) : aucune action dans le bandeau. Pas de son en phase 1.
 - Événements `objet.examine` et `salle.exploree` (XP du manifeste), envoyés seulement lors d'un lancement (`?nv=`).
 - Graphismes et carte dessinés par les scripts `outils/` du dossier, en **CC0** (`LICENCE-GRAPHISMES.md`) ; ils

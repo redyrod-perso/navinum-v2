@@ -8,7 +8,7 @@ téléchargée : relancer le script redonne exactement les mêmes fichiers.
 
 Sorties dans public/graphismes/ :
 - sol.png         4 tuiles de sol 64 × 32 (parquet, parquet clair, tapis, dalle)        → tileset « sol » de la carte
-- blocs.png       tuiles hautes 64 × 128 (murs, meubles, objets)                         → tileset « blocs »
+- blocs.png       tuiles hautes 64 × 128 (murs, meubles, objets, portes #263)            → tileset « blocs »
 - collision.png   1 tuile 64 × 32, pour éditer le calque collisions dans Tiled (pas chargée par le jeu)
 - personnage.png  planche 8 × 2 images de 32 × 48 (repos ×2, marche ×4, interaction ×2 ; face puis dos)
 - loupe.png       indication « à examiner » 16 × 16
@@ -226,6 +226,18 @@ def plante():
     return t
 
 
+def porte(cote_visible):
+    """Porte vers une autre salle (#263) : le mur, percé sur la face qui regarde la salle d'une ouverture encadrée de laiton."""
+    t = mur(cote_visible)
+    d = ImageDraw.Draw(t)
+    face = 'gauche' if cote_visible == 'x' else 'droite'
+    quad_face(d, HB, face, 0.2, 0.8, 0, 66, LAITON, CONTOUR)              # chambranle
+    quad_face(d, HB, face, 0.28, 0.72, 0, 60, (18, 20, 30))              # ouverture sombre
+    quad_face(d, HB, face, 0.28, 0.72, 0, 6, assombrir(PIERRE_CLAIRE, 0.6))  # seuil
+    d.line([point_face(HB, face, 0.28, 58), point_face(HB, face, 0.72, 58)], fill=CYAN, width=2)
+    return t
+
+
 def muret():
     """Rebord bas des bords avant de la salle : ne cache jamais le personnage (16 px)."""
     t = tuile_haute()
@@ -280,7 +292,8 @@ def vitrine():
 
 
 def blocs():
-    tuiles = [mur('x'), mur('y'), etagere(), table(), colonne(), caisses(), plante(), muret(), pupitre(), globe(), vitrine()]
+    tuiles = [mur('x'), mur('y'), etagere(), table(), colonne(), caisses(), plante(), muret(), pupitre(), globe(), vitrine(),
+              porte('x'), porte('y')]
     img = Image.new('RGBA', (L * len(tuiles), HB), (0, 0, 0, 0))
     for i, t in enumerate(tuiles):
         img.paste(t, (i * L, 0), t)

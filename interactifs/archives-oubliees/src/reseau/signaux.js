@@ -16,14 +16,22 @@ export const SIGNAUX = Object.freeze({
 export const DUREE_SIGNAL = 5000;
 export const ATTENTE_SIGNAL = 1500;
 
-/** Données d'un signal : { x, y } en centièmes de tuile, et l'objet à portée s'il y en a un (« J'ai trouvé »). */
-export function encoderSignal({ x, y }, objet = null) {
-    return { x: Math.round(x * 100), y: Math.round(y * 100), ...(objet ? { objet: String(objet).slice(0, 40) } : {}) };
+/**
+ * Données d'un signal : { x, y } en centièmes de tuile, l'objet à portée s'il y en a un (« J'ai trouvé ») et la salle
+ * où il est posé (`s`, #263).
+ */
+export function encoderSignal({ x, y }, objet = null, salle = null) {
+    return {
+        x: Math.round(x * 100), y: Math.round(y * 100),
+        ...(objet ? { objet: String(objet).slice(0, 40) } : {}),
+        ...(salle ? { s: String(salle).slice(0, 40) } : {}),
+    };
 }
 
 /**
- * Lit un signal reçu (venu d'un autre navigateur : jamais de confiance). Rend { type, libelle, icone, x, y, objet }
- * ou null pour un type inconnu ou des données invalides.
+ * Lit un signal reçu (venu d'un autre navigateur : jamais de confiance). Rend { type, libelle, icone, x, y, objet,
+ * salle } ou null pour un type inconnu ou des données invalides. Les coordonnées sont bornées à la salle de la page :
+ * un signal posé dans une autre salle (`salle` différente) ne se dessine pas, il s'annonce.
  */
 export function lireSignal(type, donnees, largeur, hauteur) {
     const def = Object.hasOwn(SIGNAUX, type) ? SIGNAUX[type] : null;
@@ -38,6 +46,7 @@ export function lireSignal(type, donnees, largeur, hauteur) {
         x: Math.min(largeur, Math.max(0, x)),
         y: Math.min(hauteur, Math.max(0, y)),
         objet: typeof donnees.objet === 'string' ? donnees.objet.slice(0, 40) : null,
+        salle: typeof donnees.s === 'string' && donnees.s ? donnees.s.slice(0, 40) : null,
     };
 }
 

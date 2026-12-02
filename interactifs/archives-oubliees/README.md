@@ -6,12 +6,14 @@ Escape game coopératif en vue isométrique, avec **Phaser 3** (licence MIT). Sp
 la partie) : on voit bouger les autres, signaux prédéfinis, présence, chronomètre commun, aucune pause.
 **Phase 3 (#262)** : les énigmes de la mission, **pilotées par la configuration** (une nouvelle énigme = des données,
 jamais du code), vérifiées par le serveur. Voir « Énigmes » ci-dessous.
+**Phase 4 (#263), première partie** : trois salles reliées par des portes (vestibule, salle des chroniques,
+observatoire), qui s'ouvrent au fil des énigmes. Voir « Salles » ci-dessous.
 
 ```bash
 npm ci && npm test && npm run build      # build commité dans public/interactifs/<identifiant>/
 npm run dev                              # Vite ; /build, /theme et /config.js relayés vers le Navinum local
 python3 outils/generer-graphismes.py     # redessine public/graphismes/ (CC0, voir LICENCE-GRAPHISMES.md)
-python3 outils/generer-carte.py          # recrée la carte Tiled de départ (à ne plus lancer une fois retouchée dans Tiled)
+python3 outils/generer-carte.py          # recrée les cartes Tiled des trois salles (à ne plus lancer une fois retouchées dans Tiled)
 ```
 
 Ajouter `?fps` à l'adresse affiche les images par seconde dans le coin de la salle ; `?debug` journalise la
@@ -27,7 +29,8 @@ librairie et expose la partie (`window.archivesPartie`) pour les essais à plusi
   - `profondeur.js` : tri de profondeur par x + y du monde (pieds du personnage, centre des tuiles) ;
   - `commandes.js` : clavier (flèches, ZQSD, WASD) et joystick virtuel ;
   - `interactions.js` : objet à portée, fiches de la configuration, objets examinés ;
-  - `camera.js` : bornes de la salle et zoom selon la vue.
+  - `camera.js` : bornes de la salle et zoom selon la vue ;
+  - `salles.js` : salles de la configuration, accès (énigmes requises résolues), arrivée devant la porte du retour.
 - `src/reseau/` : la logique du multijoueur, **sans DOM ni Phaser**, testée par `npm test` (`tests/reseau.test.js`) :
   - `interpolation.js` : les autres joueurs dessinés un peu dans le passé, entre deux positions reçues ; saut sans
     animation au-delà de 3 tuiles ; un joueur qui marchait continue au plus 200 ms ;
@@ -45,7 +48,8 @@ librairie et expose la partie (`window.archivesPartie`) pour les essais à plusi
 - `src/interface/commandes.js` : écoute du clavier et du joystick (aucune entrée Phaser : Espace et Entrée restent
   aux boutons de la page).
 - `src/main.js` : écrans HTML (accueil, panneau d'examen en `<dialog>`, indications) et lien avec Navinum.
-- `public/cartes/salle-archives.json` : carte **Tiled** (isométrique, s'ouvre dans Tiled) ;
+- `public/cartes/vestibule.json`, `chroniques.json`, `observatoire.json` : cartes **Tiled** (isométriques, s'ouvrent
+  dans Tiled) ;
   `public/graphismes/` : tuiles et personnage (CC0).
 
 ## Projection
@@ -63,9 +67,11 @@ une tuile par le coin de son rectangle, pas par la pointe du losange).
 
 Orientation isométrique, tuiles 64 × 32. Trois tilesets : `sol` (64 × 32), `blocs` (tuiles hautes 64 × 128 : murs,
 meubles, objets), `collision` (pour peindre le calque `collisions`, non chargé par le jeu). Objets (calque `objets`) :
-un point de type `depart`, et un point par objet interactif avec les propriétés `id` (relie la fiche de la
-configuration) et `image` (illustration par défaut). Un objet interactif bloque sa tuile : la peindre aussi dans
-`collisions`.
+un point de type `depart`, un point par objet interactif avec les propriétés `id` (relie la fiche de la
+configuration) et `image` (illustration par défaut), et un point de type `porte` par porte, avec la propriété `vers`
+(identifiant de la salle où elle mène). Un objet interactif bloque sa tuile : la peindre aussi dans `collisions`. Une
+porte se pose sur la tuile de sol **devant** l'ouverture (tuiles `porte-rangee`, `porte-colonne` du mur du fond), ou
+dans une brèche du muret de l'avant (tuile laissée vide) ; on y arrive en venant de l'autre salle.
 
 ## Multijoueur (phase 2)
 
@@ -111,4 +117,19 @@ avant l'échéance (`duree`). **Entraînement seul** : une partie à un seul jou
 
 Limite connue : une énigme `zone` se règle sur **une** case (le comparateur `egalite` n'accepte qu'une solution par
 élément) ; choisir une grille dont une case contient bien la cible.
+
+## Salles (#263)
+
+Configuration `salles` (défaut : les trois salles de « La bibliothèque interdite ») : `id` (celui des portes des
+cartes), `titre`, `carte`, `texte` (annoncé à l'entrée) et `requiert` (énigmes à résoudre pour y entrer). On entre
+par la première. Devant une porte, le bouton devient « Entrer : … » (Entrée au clavier), ou « Fermée : … » avec les
+énigmes qui manquent ; une porte fermée est marquée en rouge au sol, son ouverture est annoncée à toute l'équipe. La
+scène Phaser redémarre avec la carte de l'autre salle, le joueur devant la porte du retour.
+
+En équipe, chacun va où il veut : la salle voyage avec les positions et les signaux (`s`). On ne dessine que les
+coéquipiers de sa salle ; la ligne « Équipe » dit où sont les autres, et un signal posé dans une autre salle est
+annoncé (« Alice (La salle des chroniques) : Aide-moi »). Les objets examinés se comptent sur toute la mission ; une
+salle entièrement examinée envoie `salle.exploree` (avec son identifiant). Le verrou des salles est une aide à la
+progression : le serveur, lui, refuse de toute façon une énigme fermée (`requiert` des énigmes). Une page rechargée
+repart de la première salle.
 

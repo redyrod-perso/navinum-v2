@@ -1,130 +1,189 @@
 #!/usr/bin/env python3
 """
-Carte de la salle du prototype (phase 1, #260), au format JSON de Tiled (carte isométrique 64 × 32), écrite dans
-public/cartes/salle-archives.json. Elle s'ouvre et se modifie dans Tiled (https://www.mapeditor.org, libre) ; ce
-script n'est qu'un point de départ reproductible : une fois la carte retouchée dans Tiled, ne plus le relancer.
+Cartes des trois salles de la mission (#263) : le vestibule, la salle des chroniques et l'observatoire, au format JSON
+de Tiled (cartes isométriques 64 × 32), écrites dans public/cartes/<salle>.json. Elles s'ouvrent et se modifient dans
+Tiled (https://www.mapeditor.org, libre) ; ce script n'est qu'un point de départ reproductible : une fois une carte
+retouchée dans Tiled, ne plus le relancer (ou retirer cette salle du script).
 
     python3 outils/generer-carte.py        # depuis interactifs/archives-oubliees
 
 Calques (noms lus par le jeu, src/monde/carte.js) : sol, murs, obstacles, collisions (invisible), objets.
+Objets : un point `depart` (entrée dans la partie), un point par objet interactif (propriétés `id`, `image`) et un
+point par porte (`type` « porte », propriété `vers` : identifiant de la salle où elle mène). Une porte se pose sur la
+tuile de sol devant l'ouverture : devant une porte du mur du fond, ou dans une brèche du muret de l'avant.
+
+Salles reliées : vestibule ⇄ chroniques (porte du fond du vestibule, brèche avant des chroniques),
+chroniques ⇄ observatoire (porte du mur de gauche des chroniques, brèche avant de l'observatoire).
 """
 import json
 import os
 import random
 
 ICI = os.path.dirname(os.path.abspath(__file__))
-SORTIE = os.path.join(ICI, '..', 'public', 'cartes', 'salle-archives.json')
+DOSSIER = os.path.join(ICI, '..', 'public', 'cartes')
 
-LARGEUR, HAUTEUR = 18, 14
-SOL, BLOCS, COLLISION = 1, 5, 16  # firstgid des trois tilesets
-BLOC = {nom: BLOCS + i for i, nom in enumerate(
-    ['mur-rangee', 'mur-colonne', 'etagere', 'table', 'colonne', 'caisses', 'plante', 'muret', 'pupitre', 'globe', 'vitrine'])}
-
-
-def grille():
-    return [[0] * LARGEUR for _ in range(HAUTEUR)]
-
-
-def aplatir(g):
-    return [v for rangee in g for v in rangee]
-
-
-sol, murs, obstacles = grille(), grille(), grille()
-rnd = random.Random(2049)
-for y in range(HAUTEUR):
-    for x in range(LARGEUR):
-        sol[y][x] = SOL + (1 if rnd.random() < 0.18 else 0)
-for y in range(6, 10):
-    for x in range(7, 11):
-        sol[y][x] = SOL + 2          # tapis central
-for x in range(6, 12):
-    sol[12][x] = SOL + 3             # dalles de l'entrée
-
-# Murs du fond (rangée y = 0, colonne x = 0) et rebords bas à l'avant (ils ne cachent jamais le personnage)
-for x in range(LARGEUR):
-    murs[0][x] = BLOC['mur-rangee']
-for y in range(1, HAUTEUR):
-    murs[y][0] = BLOC['mur-colonne']
-for x in range(1, LARGEUR):
-    murs[HAUTEUR - 1][x] = BLOC['muret']
-for y in range(1, HAUTEUR - 1):
-    murs[y][LARGEUR - 1] = BLOC['muret']
-
-# Mobilier : les meubles hauts (étagères) contre les murs du fond, pour ne jamais cacher le centre de la salle ;
-# au milieu, des meubles bas et des colonnes fines
-for x in list(range(2, 7)) + list(range(9, 13)):
-    obstacles[1][x] = BLOC['etagere']
-for y in list(range(3, 7)) + [9, 10]:
-    obstacles[y][1] = BLOC['etagere']
-for x in (13, 14):
-    obstacles[4][x] = BLOC['etagere']
-for x, y in ((6, 4), (6, 9), (12, 8)):
-    obstacles[y][x] = BLOC['colonne']
-for x, y in ((8, 7), (9, 7)):
-    obstacles[y][x] = BLOC['table']
-for x, y in ((15, 11), (16, 11), (16, 10)):
-    obstacles[y][x] = BLOC['caisses']
-for x, y in ((1, 12), (16, 1), (8, 2)):
-    obstacles[y][x] = BLOC['plante']
-
-# Objets interactifs (fiches dans la configuration de l'interactif, par leur id)
-INTERACTIFS = [
-    ('pupitre', 'Pupitre de l’archiviste', 4, 6, 'graphismes/examen-pupitre.png'),
-    ('globe', 'Globe terrestre', 14, 6, 'graphismes/examen-globe.png'),
-    ('vitrine', 'Vitrine scellée', 11, 12, 'graphismes/examen-vitrine.png'),
-]
-for ident, _, x, y, _ in INTERACTIFS:
-    obstacles[y][x] = BLOC[ident]
-
-collisions = grille()
-for y in range(HAUTEUR):
-    for x in range(LARGEUR):
-        if murs[y][x] or obstacles[y][x]:
-            collisions[y][x] = COLLISION
-
-
-def calque(ident, nom, donnees, visible=True):
-    return {'id': ident, 'name': nom, 'type': 'tilelayer', 'width': LARGEUR, 'height': HAUTEUR, 'x': 0, 'y': 0,
-            'opacity': 1, 'visible': visible, 'data': aplatir(donnees)}
+NOMS_BLOCS = ['mur-rangee', 'mur-colonne', 'etagere', 'table', 'colonne', 'caisses', 'plante', 'muret', 'pupitre',
+              'globe', 'vitrine', 'porte-rangee', 'porte-colonne']
+SOL, BLOCS = 1, 5
+COLLISION = BLOCS + len(NOMS_BLOCS)  # firstgid des trois tilesets
+BLOC = {nom: BLOCS + i for i, nom in enumerate(NOMS_BLOCS)}
+IMAGES = {
+    'pupitre': 'graphismes/examen-pupitre.png',
+    'globe': 'graphismes/examen-globe.png',
+    'vitrine': 'graphismes/examen-vitrine.png',
+}
 
 
 def prop(nom, valeur):
     return {'name': nom, 'type': 'string', 'value': valeur}
 
 
-objets = [{'id': 1, 'name': 'Départ', 'type': 'depart', 'point': True, 'x': 8.5 * 32, 'y': 11.5 * 32,
-           'width': 0, 'height': 0, 'rotation': 0, 'visible': True}]
-for i, (ident, nom, x, y, image) in enumerate(INTERACTIFS, start=2):
-    objets.append({'id': i, 'name': nom, 'type': 'interactif', 'point': True, 'x': (x + 0.5) * 32, 'y': (y + 0.5) * 32,
-                   'width': 0, 'height': 0, 'rotation': 0, 'visible': True,
-                   'properties': [prop('id', ident), prop('image', image)]})
+class Salle:
+    def __init__(self, ident, titre, largeur, hauteur, graine):
+        self.ident, self.titre, self.l, self.h = ident, titre, largeur, hauteur
+        grille = lambda: [[0] * largeur for _ in range(hauteur)]
+        self.sol, self.murs, self.obstacles = grille(), grille(), grille()
+        self.breches = set()  # tuiles du muret avant laissées ouvertes (portes vers une autre salle)
+        self.objets = []
+        rnd = random.Random(graine)
+        for y in range(hauteur):
+            for x in range(largeur):
+                self.sol[y][x] = SOL + (1 if rnd.random() < 0.18 else 0)
+        # Murs du fond (rangée y = 0, colonne x = 0) et rebords bas à l'avant (ils ne cachent jamais le personnage)
+        for x in range(largeur):
+            self.murs[0][x] = BLOC['mur-rangee']
+        for y in range(1, hauteur):
+            self.murs[y][0] = BLOC['mur-colonne']
+        for x in range(1, largeur):
+            self.murs[hauteur - 1][x] = BLOC['muret']
+        for y in range(1, hauteur - 1):
+            self.murs[y][largeur - 1] = BLOC['muret']
 
-carte = {
-    'type': 'map', 'version': '1.10', 'tiledversion': '1.11.0', 'orientation': 'isometric', 'renderorder': 'right-down',
-    'width': LARGEUR, 'height': HAUTEUR, 'tilewidth': 64, 'tileheight': 32, 'infinite': False, 'compressionlevel': -1,
-    'nextlayerid': 6, 'nextobjectid': len(objets) + 1,
-    'properties': [prop('salle', 'Salle des archives')],
-    'tilesets': [
-        {'firstgid': SOL, 'name': 'sol', 'image': '../graphismes/sol.png', 'imagewidth': 256, 'imageheight': 32,
-         'tilewidth': 64, 'tileheight': 32, 'tilecount': 4, 'columns': 4, 'margin': 0, 'spacing': 0},
-        {'firstgid': BLOCS, 'name': 'blocs', 'image': '../graphismes/blocs.png', 'imagewidth': 64 * len(BLOC),
-         'imageheight': 128, 'tilewidth': 64, 'tileheight': 128, 'tilecount': len(BLOC), 'columns': len(BLOC),
-         'margin': 0, 'spacing': 0},
-        {'firstgid': COLLISION, 'name': 'collision', 'image': '../graphismes/collision.png', 'imagewidth': 64,
-         'imageheight': 32, 'tilewidth': 64, 'tileheight': 32, 'tilecount': 1, 'columns': 1, 'margin': 0, 'spacing': 0},
-    ],
-    'layers': [
-        calque(1, 'sol', sol),
-        calque(2, 'murs', murs),
-        calque(3, 'obstacles', obstacles),
-        calque(4, 'collisions', collisions, visible=False),
-        {'id': 5, 'name': 'objets', 'type': 'objectgroup', 'draworder': 'topdown', 'x': 0, 'y': 0, 'opacity': 1,
-         'visible': True, 'objects': objets},
-    ],
-}
+    def zone_sol(self, x0, x1, y0, y1, decalage):
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                self.sol[y][x] = SOL + decalage
 
-os.makedirs(os.path.dirname(SORTIE), exist_ok=True)
-with open(SORTIE, 'w', encoding='utf-8') as f:
-    json.dump(carte, f, ensure_ascii=False, separators=(',', ':'))
-    f.write('\n')
-print('Carte écrite :', os.path.normpath(SORTIE))
+    def poser(self, nom, *tuiles):
+        for x, y in tuiles:
+            self.obstacles[y][x] = BLOC[nom]
+
+    def interactif(self, ident, nom, x, y):
+        self.obstacles[y][x] = BLOC[ident]
+        self.objets.append(('interactif', nom, x + 0.5, y + 0.5, [prop('id', ident), prop('image', IMAGES[ident])]))
+
+    def depart(self, x, y):
+        self.objets.insert(0, ('depart', 'Départ', x, y, None))
+
+    def porte_fond(self, vers, nom, x=None, y=None):
+        """Porte dans le mur du fond : rangée y = 0 (donner x) ou colonne x = 0 (donner y) ; point devant elle."""
+        if x is not None:
+            self.murs[0][x] = BLOC['porte-rangee']
+            self.objets.append(('porte', nom, x + 0.5, 1.5, [prop('vers', vers)]))
+        else:
+            self.murs[y][0] = BLOC['porte-colonne']
+            self.objets.append(('porte', nom, 1.5, y + 0.5, [prop('vers', vers)]))
+
+    def breche_avant(self, vers, nom, x):
+        """Brèche dans le muret de l'avant (rangée du bas) : le point est sur la tuile de la brèche."""
+        self.murs[self.h - 1][x] = 0
+        self.breches.add((x, self.h - 1))
+        self.sol[self.h - 1][x] = SOL + 3
+        self.objets.append(('porte', nom, x + 0.5, self.h - 0.5, [prop('vers', vers)]))
+
+    def ecrire(self):
+        l, h = self.l, self.h
+        collisions = [[COLLISION if (self.murs[y][x] or self.obstacles[y][x]) else 0 for x in range(l)] for y in range(h)]
+        aplatir = lambda g: [v for rangee in g for v in rangee]
+        calque = lambda ident, nom, donnees, visible=True: {
+            'id': ident, 'name': nom, 'type': 'tilelayer', 'width': l, 'height': h, 'x': 0, 'y': 0, 'opacity': 1,
+            'visible': visible, 'data': aplatir(donnees)}
+        objets = []
+        for i, (genre, nom, x, y, proprietes) in enumerate(self.objets, start=1):
+            o = {'id': i, 'name': nom, 'type': genre, 'point': True, 'x': x * 32, 'y': y * 32, 'width': 0, 'height': 0,
+                 'rotation': 0, 'visible': True}
+            if proprietes:
+                o['properties'] = proprietes
+            objets.append(o)
+        carte = {
+            'type': 'map', 'version': '1.10', 'tiledversion': '1.11.0', 'orientation': 'isometric',
+            'renderorder': 'right-down', 'width': l, 'height': h, 'tilewidth': 64, 'tileheight': 32, 'infinite': False,
+            'compressionlevel': -1, 'nextlayerid': 6, 'nextobjectid': len(objets) + 1,
+            'properties': [prop('salle', self.titre)],
+            'tilesets': [
+                {'firstgid': SOL, 'name': 'sol', 'image': '../graphismes/sol.png', 'imagewidth': 256, 'imageheight': 32,
+                 'tilewidth': 64, 'tileheight': 32, 'tilecount': 4, 'columns': 4, 'margin': 0, 'spacing': 0},
+                {'firstgid': BLOCS, 'name': 'blocs', 'image': '../graphismes/blocs.png', 'imagewidth': 64 * len(BLOC),
+                 'imageheight': 128, 'tilewidth': 64, 'tileheight': 128, 'tilecount': len(BLOC), 'columns': len(BLOC),
+                 'margin': 0, 'spacing': 0},
+                {'firstgid': COLLISION, 'name': 'collision', 'image': '../graphismes/collision.png', 'imagewidth': 64,
+                 'imageheight': 32, 'tilewidth': 64, 'tileheight': 32, 'tilecount': 1, 'columns': 1, 'margin': 0,
+                 'spacing': 0},
+            ],
+            'layers': [
+                calque(1, 'sol', self.sol),
+                calque(2, 'murs', self.murs),
+                calque(3, 'obstacles', self.obstacles),
+                calque(4, 'collisions', collisions, visible=False),
+                {'id': 5, 'name': 'objets', 'type': 'objectgroup', 'draworder': 'topdown', 'x': 0, 'y': 0,
+                 'opacity': 1, 'visible': True, 'objects': objets},
+            ],
+        }
+        chemin = os.path.join(DOSSIER, f'{self.ident}.json')
+        with open(chemin, 'w', encoding='utf-8') as f:
+            json.dump(carte, f, ensure_ascii=False, separators=(',', ':'))
+            f.write('\n')
+        print('Carte écrite :', os.path.normpath(chemin))
+
+
+def vestibule():
+    s = Salle('vestibule', 'Le vestibule', 12, 10, 1949)
+    s.zone_sol(4, 8, 3, 7, 2)  # tapis
+    s.zone_sol(4, 8, 8, 9, 3)  # dalles de l'entrée
+    s.poser('etagere', (2, 1), (3, 1), (4, 1), (8, 1), (9, 1), (10, 1), (1, 3), (1, 4), (1, 5))
+    s.poser('colonne', (3, 7), (9, 7))
+    s.poser('plante', (1, 8), (10, 8), (5, 1))
+    s.poser('caisses', (10, 4), (10, 5))
+    s.interactif('pupitre', 'Pupitre de l’archiviste', 3, 4)
+    s.porte_fond('chroniques', 'Vers la salle des chroniques', x=6)
+    s.depart(6.5, 7.5)
+    s.ecrire()
+
+
+def chroniques():
+    s = Salle('chroniques', 'La salle des chroniques', 18, 14, 2049)
+    s.zone_sol(7, 11, 6, 10, 2)  # tapis central
+    s.zone_sol(6, 12, 12, 13, 3)  # dalles de l'entrée
+    # Les meubles hauts (étagères) contre les murs du fond, pour ne jamais cacher le centre de la salle
+    s.poser('etagere', *[(x, 1) for x in list(range(2, 7)) + list(range(9, 13))], *[(1, y) for y in (3, 4, 5, 6, 10, 11)])
+    s.poser('etagere', (13, 4), (14, 4))
+    s.poser('colonne', (6, 4), (6, 9), (12, 8))
+    s.poser('table', (8, 7), (9, 7))
+    s.poser('caisses', (15, 11), (16, 11), (16, 10))
+    s.poser('plante', (1, 12), (16, 1), (8, 2))
+    s.interactif('globe', 'Globe terrestre', 14, 6)
+    s.breche_avant('vestibule', 'Vers le vestibule', 8)
+    s.porte_fond('observatoire', 'Vers l’observatoire', y=8)
+    s.depart(8.5, 11.5)
+    s.ecrire()
+
+
+def observatoire():
+    s = Salle('observatoire', 'L’observatoire', 14, 12, 1610)
+    s.zone_sol(5, 9, 3, 7, 2)  # tapis sous la vitrine
+    s.zone_sol(5, 10, 10, 11, 3)  # dalles de l'entrée
+    s.poser('etagere', (2, 1), (3, 1), (10, 1), (11, 1), (1, 3), (1, 4), (1, 7), (1, 8))
+    s.poser('colonne', (4, 3), (9, 3), (4, 7), (9, 7))
+    s.poser('table', (11, 5), (11, 6))
+    s.poser('plante', (1, 10), (12, 1), (12, 10))
+    s.interactif('vitrine', 'Vitrine scellée', 7, 5)
+    s.breche_avant('chroniques', 'Vers la salle des chroniques', 7)
+    s.depart(7.5, 9.5)
+    s.ecrire()
+
+
+if __name__ == '__main__':
+    os.makedirs(DOSSIER, exist_ok=True)
+    vestibule()
+    chroniques()
+    observatoire()

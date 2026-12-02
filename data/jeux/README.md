@@ -19,7 +19,7 @@ Dans les tests PHPUnit (trait `DatabaseTestTrait`) : `$this->chargerJeu('test-mi
 | `demo-musee` | Musée fictif : « Impressionnistes » et « Le monde marin », 4 parcours avec le quiz, 4 médailles, œuvres du domaine public | dev, prod |
 | `sept-differences` | Jeu des 7 différences (#100) : interactif, deux scènes en deux niveaux (facile, difficile #166) et leurs différences secrètes, exposition, parcours course et coopératif ; ses 3 médailles illustrées viennent de son manifeste (#169) | dev, prod, test |
 | `devoilement` | Jeu « Dévoilement » (#177) : interactif et ses 8 niveaux (monuments du monde, photos libres de Wikimedia Commons créditées), exposition « Monuments du monde », parcours ; ses 3 médailles viennent de son manifeste | dev, prod, test |
-| `archives-oubliees` | « Les Archives oubliées » (#254), mission de démonstration de la phase 3 (#262) : cinq énigmes (une de chaque type : code, ordre, choix, zone, association), solutions, indices et débriefings secrets dans la configuration du placement ; exposition et parcours | dev, prod, test |
+| `archives-oubliees` | « Les Archives oubliées » (#254), mission de démonstration (#262, #263) : trois salles reliées qui s'ouvrent au fil des énigmes, cinq énigmes (une de chaque type : code, ordre, choix, zone, association), solutions, indices et débriefings secrets dans la configuration du placement ; exposition et parcours | dev, prod, test |
 | `test-minimal` | Une exposition, un parcours avec le quiz, deux médailles, une image | test, dev |
 
 ## Garanties
