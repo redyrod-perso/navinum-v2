@@ -7,6 +7,22 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.42.0] - 2026-12-02
+
+### Added
+- Dépendances entre les éléments d'une épreuve (#256, `x-navinum.epreuve.requiert`), module `api.multijoueur` :
+  `etat.epreuve.requiert` (rang → rangs requis), `etat.epreuve.verrouilles` (éléments encore fermés pour le joueur,
+  aussi par joueur : `joueurs[].verrouilles`) ; `partie.verifier()` rend `debloques` (éléments que la réponse ouvre).
+- État partagé de la partie (#256), module `api.multijoueur` :
+  - `partie.etatPartage.lire()`, `.ecrire(etat, version)` (version lue obligatoire, `CONFLIT` si un autre joueur a
+    écrit entre-temps), `.modifier(fn)` (lit, applique, écrit, recommence sur `CONFLIT`), `.actuel()` ;
+  - `partie.onEtatPartage(callback)` : `{ etat, version, joueur, moi }` à chaque écriture (publication
+    `partie.etat-partage`) et à chaque relecture (connexion, reconnexion) ; 16 Ko au plus.
+- Ressource `api.sessions` : `lireEtat()` (`GET /api/session/{id}/etat`), `ecrireEtat()` (`PUT`).
+- Code d'erreur `VERROUILLE` (409, élément d'épreuve encore verrouillé).
+
+---
+
 ## [0.41.1] - 2026-12-02
 
 ### Fixed

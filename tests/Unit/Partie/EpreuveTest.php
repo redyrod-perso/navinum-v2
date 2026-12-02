@@ -41,10 +41,10 @@ final class EpreuveTest extends TestCase
     public function testResoudreLitLesReglesDeLaDeclaration(): void
     {
         $zones = Epreuve::resoudre(self::ZONES, ['mode' => 'cooperatif', 'duree' => 60, 'zones' => [['x' => 0, 'y' => 0, 'r' => 5], ['x' => 50, 'y' => 0, 'r' => 5]]], '/zones');
-        $this->assertSame(['partage' => true, 'essais' => null, 'nombre' => 2, 'mode' => 'cooperatif', 'duree' => 60], $zones['regles']);
+        $this->assertSame(['partage' => true, 'essais' => null, 'nombre' => 2, 'mode' => 'cooperatif', 'duree' => 60, 'requiert' => []], $zones['regles']);
 
         $suite = Epreuve::resoudre(self::SUITE, ['nb' => 2, 'suite' => [['texte' => 'a', 'bonne' => 1], ['texte' => 'b', 'bonne' => 0], ['texte' => 'c', 'bonne' => 2]]], '/suite');
-        $this->assertSame(['partage' => false, 'essais' => 1, 'nombre' => 2, 'mode' => 'course', 'duree' => 0], $suite['regles']);
+        $this->assertSame(['partage' => false, 'essais' => 1, 'nombre' => 2, 'mode' => 'course', 'duree' => 0, 'requiert' => []], $suite['regles']);
         $this->assertSame([1, 0], array_column($suite['elements'], 'valeur'), 'les `nombre` premiers éléments');
 
         $this->assertNull(Epreuve::resoudre(self::SUITE, ['suite' => []], '/suite'), 'rien à trouver');
@@ -117,5 +117,62 @@ final class EpreuveTest extends TestCase
         $session = Epreuve::terminer(Epreuve::jouer($session, 0, null, 0, [], 5000)['session'], 11000);
         $this->assertSame('perdu', $session['epreuve']['resultat']);
         $this->assertFalse(Epreuve::victoire($session, 'A'));
+    }
+
+    /** Étapes qui s'ouvrent les unes après les autres (#256), ex. salles d'un escape game, chasse au trésor. */
+    private const ETAPES = [
+        'type' => 'object',
+        'properties' => [
+            'etapes' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
+                'id' => ['type' => 'string'],
+                'requiert' => ['type' => 'array'],
+                'solution' => ['type' => 'string', 'x-navinum' => ['secret' => true, 'verification' => ['type' => 'egalite'], 'epreuve' => ['requiert' => true, 'mode' => 'cooperatif', 'essais' => 2]]],
+            ]]],
+        ],
+    ];
+
+    public function testDependancesParIdentifiantOuRangEntreesInconnuesEtCyclesIgnores(): void
+    {
+        $etapes = [
+            ['id' => 'a', 'solution' => '1'],
+            ['id' => 'b', 'solution' => '2', 'requiert' => ['a']],
+            ['id' => 'c', 'solution' => '3', 'requiert' => [0, 'b', 'inconnue', 2]],   // rang, identifiant, inconnue, elle-même
+            ['id' => 'd', 'solution' => '4', 'requiert' => ['e']],                       // cycle d ↔ e
+            ['id' => 'e', 'solution' => '5', 'requiert' => ['d']],
+            ['id' => 'f', 'solution' => '6', 'requiert' => 'c'],                         // une seule entrée
+        ];
+        $regles = Epreuve::resoudre(self::ETAPES, ['etapes' => $etapes], '/etapes')['regles'];
+        $this->assertSame([1 => [0], 2 => [0, 1], 5 => [2]], $regles['requiert']);
+
+        // Champ nommé et identifiant choisi par l'interactif ; une entrée hors des éléments joués est ignorée
+        $schema = self::ETAPES;
+        $schema['properties']['etapes']['items']['properties']['solution']['x-navinum']['epreuve'] = ['requiert' => 'apres', 'identifiant' => 'cle', 'nombre' => 2];
+        $regles = Epreuve::resoudre($schema, ['etapes' => [['cle' => 'x', 'solution' => '1', 'apres' => ['y']], ['cle' => 'y', 'solution' => '2', 'apres' => ['z']], ['cle' => 'z', 'solution' => '3']]], '/etapes')['regles'];
+        $this->assertSame([0 => [1]], $regles['requiert']);
+    }
+
+    public function testUnElementSOuvreQuandSesPrerequisSontReglesPourLeJoueur(): void
+    {
+        $etapes = [['id' => 'a', 'solution' => '1'], ['id' => 'b', 'solution' => '2'], ['id' => 'finale', 'solution' => '3', 'requiert' => ['a', 'b']]];
+        $epreuve = Epreuve::resoudre(self::ETAPES, ['etapes' => $etapes], '/etapes');
+        $session = Epreuve::demarrer(self::partie(), '/etapes', $epreuve['regles'], 0);
+        $this->assertEquals((object) ['2' => [0, 1]], $session['epreuve']['requiert'], 'objet JSON : les rangs restent des clés');
+        $this->assertSame([2], Epreuve::verrouilles($session, 0));
+
+        // Partagée : A trouve a, la finale reste verrouillée pour tous
+        $session = Epreuve::jouer($session, 0, 0, 0, [], 1)['session'];
+        $this->assertSame([2], Epreuve::verrouilles($session, 1));
+        // B épuise ses essais sur b : réglé pour B seulement (jamais de blocage définitif), pas pour A
+        $session = Epreuve::jouer($session, 1, 1, null, [], 2)['session'];
+        $session = Epreuve::jouer($session, 1, 1, null, [], 3)['session'];
+        $this->assertSame([], Epreuve::verrouilles($session, 1));
+        $this->assertTrue(Epreuve::verrouille($session, 0, 2));
+        // A trouve b : la finale s'ouvre pour tout le groupe
+        $session = Epreuve::jouer($session, 0, 1, 1, [], 4)['session'];
+        $this->assertSame([], Epreuve::verrouilles($session, 0));
+
+        // Une réponse sans élément visé ne désigne jamais un élément verrouillé
+        $this->assertNull(Epreuve::chercher($epreuve['elements'], '3', null, [2]));
+        $this->assertSame(2, Epreuve::chercher($epreuve['elements'], '3', null, []));
     }
 }

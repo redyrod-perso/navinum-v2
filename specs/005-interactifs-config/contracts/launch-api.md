@@ -128,7 +128,9 @@ absolue (`https://<navinum>/medias/…`).
 Champs `x-navinum.secret` du schéma : absents de `config` (lancement, `GET /api/interactifs/{id}/configuration`, mises à
 jour à chaud). Le serveur seul les compare. Mécanique commune à tous les interactifs (`App\Partie\Epreuve`), réglée par
 `x-navinum.epreuve` du secret : `partage` (défaut `true`), `essais` (défaut illimité), `nombre` (pointeur ou entier),
-`mode` et `duree` (pointeurs, défauts `/mode` et `/duree`).
+`mode` et `duree` (pointeurs, défauts `/mode` et `/duree`), `requiert` (#256 : `true` ou nom du champ de chaque élément
+qui liste les éléments à régler avant lui, par identifiant — champ `identifiant`, défaut `id` — ou par rang ; entrées
+inconnues ou en cycle ignorées).
 
 - `POST /api/session/create` et `/join` acceptent `interactif` (id, mode autonome) en plus de `launchToken` : la partie
   retient `source` (`{ lancement: <id> }` ou `{ interactif: <id> }`, jamais le jeton).
@@ -140,6 +142,11 @@ jour à chaud). Le serveur seul les compare. Mécanique commune à tous les inte
   un élément (hors épreuve : 400 `VALIDATION`), sinon la réponse vaut pour n'importe lequel. Faux : `erreurs` +1 (et un
   essai de l'élément visé) ; trouvé : `score` +1 ; `revele` donné une fois l'élément réglé pour le joueur (trouvé ou
   essais épuisés), publié à tout le groupe si l'épreuve est partagée ; `deja` : rien ne change. Tout réglé → fin.
+- Dépendances (#256) : la partie reçoit `epreuve.requiert` (objet rang → rangs requis, seulement s'il y en a) et l'état
+  publié donne à chaque joueur `verrouilles` (rangs encore fermés pour lui : un prérequis n'est pas réglé, trouvé ou
+  essais épuisés). `verifier` visant un élément verrouillé → 409 `VERROUILLE` ; sans élément visé, un élément
+  verrouillé n'est jamais désigné ; la réponse porte `debloques` (rangs que cette réponse ouvre pour le joueur) ;
+  `indice` ignore les éléments verrouillés. Les déblocages sont publiés au groupe (`partie.etat`).
 - `POST /api/session/{id}/indice` → `{ indice: { x, y, r, index }, session }` (zone élargie, comparateur `zone`
   seulement, sinon 409 `CONFLIT`) ; `indices` +1.
 - `POST /api/session/{id}/fin` : à l'échéance, termine la partie (sans effet avant) ; appelé par la librairie.
@@ -147,6 +154,12 @@ jour à chaud). Le serveur seul les compare. Mécanique commune à tous les inte
 - Course : meilleur score gagnant (égalité : aucun ; sans partage, le premier qui trouve tout termine) ; coopératif :
   `resultat` `gagne` ou `perdu`. Après la fin ou l'échéance : 409 `PARTIE_TERMINEE`. Joueur hors du groupe : 403
   `NON_AUTORISE`.
+- État partagé (#256) : `GET /api/session/{id}/etat` → `{ etat, version }` (`null`, 0 au départ) ; `PUT` même chemin
+  `{ etat, version }` → `{ etat, version: version + 1 }`, publié `partie.etat-partage` → `{ etat, version, joueur }`.
+  `version` obligatoire (400 `VALIDATION` sinon), égale à la version courante (409 `CONFLIT` sinon : relire) ; `etat`
+  JSON quelconque, 16 384 octets au plus (400 `VALIDATION`) ; lobby ou partie en cours (409 `PARTIE_TERMINEE` après).
+  Joueurs de la partie seulement (401 `NON_IDENTIFIE`, 403 `NON_AUTORISE`). Hors de l'état de la partie
+  (`GET /api/session/{id}`, `partie.etat`) ; effacé avec la partie, vide dans un nouveau lobby.
 - Gamification : avec `scoreSession`, `score`, `total`, `trouvesEquipe`, `erreurs`, `indices`, `mode`, `victoire`,
   `termine`, `duree`, `joueurs` sont repris de la partie, et les seuils `medailles.*` de la configuration du lancement.
   Partie sans épreuve : seul `score` est contrôlé (`total` null, `victoire` false).

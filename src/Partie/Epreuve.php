@@ -20,7 +20,13 @@ use App\Service\ConfigSchema;
  * - `essais` : réponses permises par joueur et par élément visé ; épuisées, l'élément est réglé pour le joueur (sans
  *   point). Absent : essais illimités (les réponses fausses sont comptées dans `erreurs`) ;
  * - `nombre` : pointeur vers le nombre d'éléments joués (les premiers de la liste), ou un entier ; défaut : tous ;
- * - `mode` (défaut `/mode`) et `duree` (défaut `/duree`, secondes) : pointeurs vers le mode et la durée.
+ * - `mode` (défaut `/mode`) et `duree` (défaut `/duree`, secondes) : pointeurs vers le mode et la durée ;
+ * - `requiert` (#256) : nom du champ de chaque élément qui liste les éléments à régler avant lui (`true` : champ
+ *   `requiert`) ; chaque entrée est l'identifiant d'un élément (champ `identifiant`, défaut `id`) ou son rang. Un
+ *   élément dont un prérequis n'est pas réglé pour le joueur est **verrouillé** : le vérifier est refusé (409
+ *   `VERROUILLE`), une réponse sans élément visé ne le désigne jamais, aucun indice n'est donné pour lui. Entrées
+ *   inconnues, hors des éléments joués ou formant un cycle : ignorées (jamais de blocage définitif). Un prérequis
+ *   réglé sans être trouvé (essais épuisés) compte comme réglé.
  *
  * ## Modes
  * - **course** : chaque élément trouvé vaut +1 au joueur ; à la fin, le meilleur score gagne (égalité : pas de
@@ -31,8 +37,10 @@ use App\Service\ConfigSchema;
  * l'échéance (heure absolue du serveur, ms) est passée : plus rien n'est accepté après.
  *
  * État ajouté à la partie : `epreuve = { cle, total, mode, partage, essais, echeance, resolus, fin, resultat,
- * gagnant }` (`resolus` : éléments trouvés par le groupe, partage seulement) et, par joueur, `score`, `erreurs`,
- * `indices`, `resolus` (rangs des éléments réglés par le joueur), `essais` (réponses fausses par élément visé).
+ * gagnant }` (`resolus` : éléments trouvés par le groupe, partage seulement), plus `requiert` (rang → rangs requis)
+ * s'il y a des dépendances ; et, par joueur, `score`, `erreurs`, `indices`, `resolus` (rangs des éléments réglés par
+ * le joueur), `essais` (réponses fausses par élément visé). L'état publié ajoute à chaque joueur ses `verrouilles`
+ * (rangs encore verrouillés pour lui, `verrouilles()`) quand l'épreuve a des dépendances.
  */
 final class Epreuve
 {
@@ -41,7 +49,7 @@ final class Epreuve
     /**
      * Éléments et règles de l'épreuve désignée par `$cle`, ou null si `$cle` ne désigne pas un secret vérifiable.
      *
-     * @return array{elements: list<array{schema: array, valeur: mixed, element: mixed}>, regles: array{partage: bool, essais: ?int, nombre: int, mode: string, duree: int}}|null
+     * @return array{elements: list<array{schema: array, valeur: mixed, element: mixed}>, regles: array{partage: bool, essais: ?int, nombre: int, mode: string, duree: int, requiert: array<int, list<int>>}}|null
      */
     public static function resoudre(array $schema, array $config, string $cle): ?array
     {
@@ -91,8 +99,87 @@ final class Epreuve
                 'nombre' => \count($elements),
                 'mode' => \in_array($mode, self::MODES, true) ? $mode : 'course',
                 'duree' => is_numeric($duree) ? max(0, (int) $duree) : 0,
+                'requiert' => self::dependances($elements, $regles['requiert'] ?? null, $regles['identifiant'] ?? null),
             ],
         ];
+    }
+
+    /**
+     * Dépendances entre les éléments joués : rang → rangs requis (seulement les éléments qui en ont). Les entrées
+     * inconnues, l'élément lui-même et les dépendances qui forment un cycle sont ignorées.
+     *
+     * @param list<array{element: mixed}> $elements
+     *
+     * @return array<int, list<int>>
+     */
+    public static function dependances(array $elements, mixed $champ, mixed $identifiant): array
+    {
+        $champ = true === $champ ? 'requiert' : $champ;
+        if (!\is_string($champ) || '' === $champ) {
+            return [];
+        }
+        $identifiant = \is_string($identifiant) && '' !== $identifiant ? $identifiant : 'id';
+        $rangs = [];
+        foreach ($elements as $i => $e) {
+            $id = \is_array($e['element']) ? ($e['element'][$identifiant] ?? null) : null;
+            if ((\is_string($id) || \is_int($id)) && !isset($rangs[(string) $id])) {
+                $rangs[(string) $id] = $i;
+            }
+        }
+        $requiert = [];
+        foreach ($elements as $i => $e) {
+            $liste = \is_array($e['element']) ? ($e['element'][$champ] ?? null) : null;
+            $liste = \is_string($liste) || \is_int($liste) ? [$liste] : (\is_array($liste) ? $liste : []);
+            $requis = [];
+            foreach ($liste as $entree) {
+                $rang = \is_string($entree) ? ($rangs[$entree] ?? null) : (\is_int($entree) && isset($elements[$entree]) ? $entree : null);
+                if (null !== $rang && $rang !== $i) {
+                    $requis[] = $rang;
+                }
+            }
+            if ([] !== $requis) {
+                $requiert[$i] = array_values(array_unique($requis));
+            }
+        }
+
+        // Cycles : un élément qui ne peut jamais s'ouvrir perd ses dépendances (tri topologique de Kahn)
+        $restants = $requiert;
+        do {
+            $avance = false;
+            foreach ($restants as $i => $requis) {
+                if ([] === array_intersect($requis, array_keys($restants))) {
+                    unset($restants[$i]);
+                    $avance = true;
+                }
+            }
+        } while ($avance);
+        foreach (array_keys($restants) as $i) {
+            unset($requiert[$i]);
+        }
+        ksort($requiert);
+
+        return $requiert;
+    }
+
+    /** Rangs des éléments encore verrouillés pour ce joueur (un prérequis n'est pas réglé). @return list<int> */
+    public static function verrouilles(array $session, int $joueur): array
+    {
+        $verrouilles = [];
+        foreach ((array) ($session['epreuve']['requiert'] ?? []) as $i => $requis) {
+            foreach ((array) $requis as $rang) {
+                if (!self::resolu($session, $joueur, (int) $rang)) {
+                    $verrouilles[] = (int) $i;
+                    break;
+                }
+            }
+        }
+
+        return $verrouilles;
+    }
+
+    public static function verrouille(array $session, int $joueur, int $index): bool
+    {
+        return \in_array($index, self::verrouilles($session, $joueur), true);
     }
 
     /**
@@ -100,8 +187,9 @@ final class Epreuve
      * parmi tous (zones qui se chevauchent : la plus proche l'emporte). Null : réponse fausse.
      *
      * @param list<array{schema: array, valeur: mixed}> $elements
+     * @param list<int>                                  $exclus   rangs à ignorer sans cible (éléments verrouillés)
      */
-    public static function chercher(array $elements, mixed $reponse, ?int $cible): ?int
+    public static function chercher(array $elements, mixed $reponse, ?int $cible, array $exclus = []): ?int
     {
         if (null !== $cible) {
             return isset($elements[$cible]) && null !== Verification::ecart($elements[$cible]['schema'], $elements[$cible]['valeur'], $reponse) ? $cible : null;
@@ -109,6 +197,9 @@ final class Epreuve
         $meilleur = null;
         $plusPetit = \INF;
         foreach ($elements as $i => $element) {
+            if (\in_array($i, $exclus, true)) {
+                continue;
+            }
             $ecart = Verification::ecart($element['schema'], $element['valeur'], $reponse);
             if (null !== $ecart && $ecart < $plusPetit) {
                 $meilleur = $i;
@@ -134,6 +225,10 @@ final class Epreuve
             'resultat' => null,
             'gagnant' => null,
         ];
+        if ([] !== ($regles['requiert'] ?? [])) {
+            // Clés en texte : l'objet JSON garde les rangs (une liste se renumérote)
+            $session['epreuve']['requiert'] = (object) array_combine(array_map('strval', array_keys($regles['requiert'])), array_values($regles['requiert']));
+        }
         foreach ($session['players'] as $i => $joueur) {
             $session['players'][$i] = array_merge($joueur, ['score' => 0, 'erreurs' => 0, 'indices' => 0, 'resolus' => [], 'essais' => new \stdClass()]);
         }

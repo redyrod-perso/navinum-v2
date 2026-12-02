@@ -12,6 +12,8 @@ import { Groupes } from './Groupes.js';
  * @property {boolean} moi - C'est le joueur de cette page
  * @property {number} erreurs - Réponses fausses (épreuve)
  * @property {number} indices - Indices demandés (épreuve)
+ * @property {number[]} verrouilles - Épreuve avec dépendances (#256) : rangs des éléments encore verrouillés pour ce
+ *           joueur (vide sans dépendances)
  */
 
 /**
@@ -36,7 +38,20 @@ import { Groupes } from './Groupes.js';
  * @property {ElementTrouve[]} resolus - Éléments trouvés par le groupe, dans l'ordre (épreuve partagée)
  * @property {number|null} fin - Fin de l'épreuve (ms), null pendant la partie
  * @property {('gagne'|'perdu'|'termine'|null)} resultat
+ * @property {Object<string, number[]>} requiert - Dépendances (#256, `x-navinum.epreuve.requiert`) : rang → rangs
+ *           requis (`{}` sans dépendances)
+ * @property {number[]} verrouilles - Rangs des éléments encore verrouillés pour le joueur de cette page : un élément
+ *           s'ouvre quand ceux qu'il requiert sont réglés (comparer avec l'état précédent dans `onChange` pour
+ *           annoncer un déblocage)
  */
+
+/**
+ * État partagé de la partie (#256), reçu par {@link Partie#onEtatPartage}.
+ * @typedef {Object} EtatPartage
+ * @property {*} etat - JSON libre du jeu (null tant que personne n'a écrit)
+ * @property {number} version - Numéro de version (0 au départ) : à renvoyer à l'écriture
+ * @property {string|null} joueur - Qui l'a écrit (null pour une relecture)
+ * @property {boolean} moi - C'est le joueur de cette page
 
 /**
  * État d'une partie multijoueur, transmis à chaque changement.
@@ -82,6 +97,11 @@ export const TAILLE_MAX_SIGNAL = 512;
 /** Intervalle entre deux signaux si le serveur n'en donne pas (ms). */
 export const INTERVALLE_SIGNAUX_DEFAUT = 250;
 
+/** Taille maximale de l'état partagé (JSON, octets), comme le serveur (#256). */
+export const TAILLE_MAX_ETAT_PARTAGE = 16384;
+/** Essais de `etatPartage.modifier()` quand d'autres joueurs écrivent en même temps. */
+const ESSAIS_MODIFIER = 5;
+
 /** Paramètre d'adresse du lien d'invitation (#105) : `?nvgroupe=<code>`. */
 export const PARAM_INVITATION = 'nvgroupe';
 
@@ -118,6 +138,13 @@ const ETAT_INITIAL = Object.freeze({
  * Signaux éphémères (#255) : {@link Partie#signaler} envoie un message court au groupe (position du joueur, signal
  * prédéfini, réaction), jamais gardé ; {@link Partie#onSignal} reçoit ceux des joueurs. Les envois trop rapprochés
  * sont regroupés (seul le dernier de chaque type part), au rythme permis par le serveur (`x-navinum.signaux`).
+ *
+ * Dépendances (#256) : dans une épreuve dont les éléments en requièrent d'autres, `epreuve.verrouilles` liste ceux
+ * encore fermés pour le joueur ; {@link Partie#verifier} les refuse (`VERROUILLE`) et rend `debloques`.
+ *
+ * État partagé (#256) : {@link Partie#etatPartage} lit et écrit un petit JSON commun au groupe (objets ramassés,
+ * mécanisme actionné, plateau), avec un numéro de version ; {@link Partie#onEtatPartage} reçoit chaque changement et
+ * la relecture faite à chaque (re)connexion. Il ne compte ni pour le score ni pour la victoire.
  *
  * Joueur (#58) : le joueur est le **visiteur connecté** (`api.auth`), dont le jeton est joint à chaque appel ; le nom
  * n'est qu'un libellé, unique dans le groupe (`NOM_DEJA_PRIS` sinon). Sans visiteur connecté : `NON_IDENTIFIE`.
@@ -157,12 +184,35 @@ export class Partie {
         this.minuteurSignaux = null;
         this.dernierSignal = -Infinity;
         this.intervalleSignaux = INTERVALLE_SIGNAUX_DEFAUT;
+        this.ecouteursEtatPartage = [];
+        /** Dernier état partagé connu (null : jamais lu). @private */
+        this.etatPartageConnu = null;
+        /**
+         * État partagé de la partie (#256) : petit JSON libre commun au groupe (16 Ko au plus), versionné.
+         * - `lire()` → `{ etat, version }` (relu au serveur) ;
+         * - `ecrire(etat, version)` : `version` = celle lue ; si un autre joueur a écrit entre-temps, `CONFLIT` (relire,
+         *   puis réécrire) ;
+         * - `modifier(fn)` : lit, applique `fn(etat)` (qui renvoie le nouvel état) et écrit, en recommençant sur
+         *   `CONFLIT` (5 essais) : le plus simple pour ajouter un objet ramassé sans écraser celui d'un autre ;
+         * - `actuel()` : dernier état connu, sans appel (null si jamais lu).
+         * @type {{lire: function(): Promise<{etat: *, version: number}>, ecrire: function(*, number): Promise<{etat: *, version: number}>, modifier: function(function(*): *): Promise<{etat: *, version: number}>, actuel: function(): ({etat: *, version: number}|null)}}
+         * @example
+         * partie.onEtatPartage(({ etat }) => afficherObjets(etat?.objets ?? {}));
+         * await partie.etatPartage.modifier((etat) => ({ ...etat, objets: { ...etat?.objets, 'cle-bronze': moi } }));
+         */
+        this.etatPartage = {
+            lire: () => this.lireEtatPartage(),
+            ecrire: (etat, version) => this.ecrireEtatPartage(etat, version),
+            modifier: (fn) => this.modifierEtatPartage(fn),
+            actuel: () => (this.etatPartageConnu ? { ...this.etatPartageConnu } : null),
+        };
     }
 
     /** État courant (copie). @returns {EtatPartie} */
     etat() {
-        const epreuve = this.courant.epreuve ? { ...this.courant.epreuve, resolus: this.courant.epreuve.resolus.map(t => ({ ...t })) } : null;
-        return { ...this.courant, joueurs: this.courant.joueurs.map(j => ({ ...j })), presents: [...this.courant.presents], options: { ...this.courant.options }, epreuve };
+        const e = this.courant.epreuve;
+        const epreuve = e ? { ...e, resolus: e.resolus.map(t => ({ ...t })), requiert: { ...e.requiert }, verrouilles: [...e.verrouilles] } : null;
+        return { ...this.courant, joueurs: this.courant.joueurs.map(j => ({ ...j, ...(j.verrouilles ? { verrouilles: [...j.verrouilles] } : {}) })), presents: [...this.courant.presents], options: { ...this.courant.options }, epreuve };
     }
 
     /**
@@ -415,15 +465,18 @@ export class Partie {
      * @param {*} reponse - Réponse du joueur (null : pas de réponse, ex. temps écoulé)
      * @param {Object} [options={}]
      * @param {number} [options.element] - Rang de l'élément visé
-     * @returns {Promise<{juste: boolean, deja: boolean, index: (number|null), revele: (Object|null)}>}
-     * @throws {NavinumAPIError} `PARTIE_TERMINEE` (temps écoulé), `VALIDATION` (élément hors partie), `CONFLIT`…
+     * `debloques` (#256) : rangs des éléments que cette réponse ouvre pour le joueur (dépendances de l'épreuve).
+     *
+     * @returns {Promise<{juste: boolean, deja: boolean, index: (number|null), revele: (Object|null), debloques: number[]}>}
+     * @throws {NavinumAPIError} `PARTIE_TERMINEE` (temps écoulé), `VALIDATION` (élément hors partie), `VERROUILLE`
+     *         (élément visé encore verrouillé), `CONFLIT`…
      */
     async verifier(reponse, options = {}) {
         if (this.courant.etape !== 'en_cours') throw erreurs.creer('PARTIE_TERMINEE');
         const data = { reponse: reponse ?? null, ...(Number.isInteger(options.element) ? { element: options.element } : {}) };
         const res = await this.api.sessions.verifier(this.courant.groupe, data, this.joueur());
         if (res && res.session) this.recevoir(res.session);
-        return { juste: Boolean(res && res.juste), deja: Boolean(res && res.deja), index: res ? res.index ?? null : null, revele: res ? res.revele ?? null : null };
+        return { juste: Boolean(res && res.juste), deja: Boolean(res && res.deja), index: res ? res.index ?? null : null, revele: res ? res.revele ?? null : null, debloques: res && Array.isArray(res.debloques) ? res.debloques : [] };
     }
 
     /**
@@ -525,6 +578,68 @@ export class Partie {
     }
 
     /**
+     * Reçoit l'état partagé de la partie (#256) à chaque écriture d'un joueur (y compris la nôtre) et à chaque
+     * relecture (connexion, reconnexion). Les versions plus anciennes que celle déjà connue sont ignorées.
+     * @param {function(EtatPartage): void} callback
+     * @returns {function(): void} Fonction de désabonnement
+     */
+    onEtatPartage(callback) {
+        this.ecouteursEtatPartage.push(callback);
+        return () => { this.ecouteursEtatPartage = this.ecouteursEtatPartage.filter(c => c !== callback); };
+    }
+
+    /** @private */
+    async lireEtatPartage() {
+        if (!this.courant.groupe) throw erreurs.creer('CONFLIT');
+        const groupe = this.courant.groupe;
+        const res = await this.api.sessions.lireEtat(groupe, this.joueur());
+        if (this.courant.groupe === groupe) this.recevoirEtatPartage(res, null);
+        return { etat: res.etat ?? null, version: res.version };
+    }
+
+    /** @private */
+    async ecrireEtatPartage(etat, version) {
+        if (!this.courant.groupe) throw erreurs.creer('CONFLIT');
+        if (!Number.isInteger(version) || version < 0) throw new ValidationError('Version de l’état partagé obligatoire (celle lue, 0 au départ).');
+        const json = JSON.stringify(etat ?? null);
+        if (new TextEncoder().encode(json).length > TAILLE_MAX_ETAT_PARTAGE) {
+            throw new ValidationError(`État partagé trop volumineux (${TAILLE_MAX_ETAT_PARTAGE} octets au plus).`);
+        }
+        const groupe = this.courant.groupe;
+        const res = await this.api.sessions.ecrireEtat(groupe, { etat: etat ?? null, version }, this.joueur());
+        if (this.courant.groupe === groupe) this.recevoirEtatPartage(res, this.courant.moi);
+        return { etat: res.etat ?? null, version: res.version };
+    }
+
+    /** @private */
+    async modifierEtatPartage(fn) {
+        for (let essai = 1; ; essai++) {
+            const { etat, version } = await this.lireEtatPartage();
+            try {
+                return await this.ecrireEtatPartage(fn(etat), version);
+            } catch (e) {
+                if (essai >= ESSAIS_MODIFIER || !erreurs.est(e, 'CONFLIT')) throw e;
+            }
+        }
+    }
+
+    /**
+     * État partagé reçu (publication, réponse ou relecture) : seulement s'il est plus récent que celui connu.
+     * @private
+     */
+    recevoirEtatPartage(donnees, joueur) {
+        if (!donnees || !Number.isInteger(donnees.version)) return;
+        const connu = this.etatPartageConnu;
+        if (connu && donnees.version < connu.version) return;
+        if (connu && donnees.version === connu.version && joueur === null) return;   // relecture sans changement
+        this.etatPartageConnu = { etat: donnees.etat ?? null, version: donnees.version };
+        const recu = { etat: donnees.etat ?? null, version: donnees.version, joueur: joueur ?? null, moi: joueur !== null && joueur === this.courant.moi };
+        for (const ecouteur of this.ecouteursEtatPartage) {
+            try { ecouteur(recu); } catch (e) { /* un écouteur ne bloque pas la partie */ }
+        }
+    }
+
+    /**
      * Quitte le groupe (abonnements arrêtés, départ envoyé au serveur). Jamais bloquant.
      * @returns {Promise<void>}
      */
@@ -549,6 +664,7 @@ export class Partie {
         clearTimeout(this.minuteurSignaux);
         this.minuteurSignaux = null;
         this.signauxEnAttente.clear();
+        this.etatPartageConnu = null;
         this.arrets.splice(0).forEach(arret => { try { arret(); } catch (e) { /* déjà arrêté */ } });
         this.changer({ ...ETAT_INITIAL, ...suite });
     }
@@ -573,6 +689,10 @@ export class Partie {
             this.api.sessions.get(groupe, this.joueur())
                 .then(res => { if (res && res.session && this.courant.groupe === groupe) this.recevoir(res.session); })
                 .catch(error => log('Relecture de la session impossible', error));
+            // État partagé (#256) : relu seulement si le jeu s'en sert (écouteur, ou déjà lu)
+            if (this.ecouteursEtatPartage.length > 0 || this.etatPartageConnu) {
+                this.lireEtatPartage().catch(error => log('Relecture de l’état partagé impossible', error));
+            }
         };
         if (!abonnement) {
             log('Pas d’autorisation temps réel : état relu une fois');
@@ -585,6 +705,7 @@ export class Partie {
             onEvenement: (ev) => {
                 if (ev.type === 'partie.etat' && ev.donnees.session && this.courant.groupe === groupe) this.recevoir(ev.donnees.session);
                 if (ev.type === 'partie.signal' && this.courant.groupe === groupe) this.recevoirSignal(ev);
+                if (ev.type === 'partie.etat-partage' && this.courant.groupe === groupe) this.recevoirEtatPartage(ev.donnees, typeof ev.donnees.joueur === 'string' ? ev.donnees.joueur : null);
             },
             onPresence: (liste) => {
                 if (this.courant.etape === 'hors') return;
@@ -680,10 +801,13 @@ export class Partie {
         const epreuve = {
             cle: e.cle, total: e.total, mode: e.mode, partage: e.partage !== false, essais: e.essais ?? null,
             echeance: e.echeance ?? null, resolus, fin: e.fin ?? null, resultat: e.resultat ?? null,
+            requiert: e.requiert && typeof e.requiert === 'object' ? { ...e.requiert } : {},
+            verrouilles: [],
         };
         const base = this.depuisSession(session, c.moi);
         const termine = epreuve.fin !== null;
         const moi = base.joueurs.find(p => p.moi);
+        epreuve.verrouilles = moi ? [...moi.verrouilles] : [];
         const victoire = termine && (epreuve.mode === 'cooperatif' ? epreuve.resultat === 'gagne' : e.gagnant === c.moi);
         const enCours = session.status === 'playing' || termine;
         const etape = termine || c.etape === 'terminee' ? 'terminee' : (enCours ? 'en_cours' : c.etape);
@@ -720,7 +844,7 @@ export class Partie {
 
     /** @private */
     depuisSession(session, moi) {
-        const joueurs = (session.players || []).map(p => ({ nom: p.name, score: p.score || 0, leader: Boolean(p.isLeader), moi: p.name === moi, erreurs: p.erreurs || 0, indices: p.indices || 0 }));
+        const joueurs = (session.players || []).map(p => ({ nom: p.name, score: p.score || 0, leader: Boolean(p.isLeader), moi: p.name === moi, erreurs: p.erreurs || 0, indices: p.indices || 0, verrouilles: Array.isArray(p.verrouilles) ? p.verrouilles : [] }));
         const joueursMax = Number.isInteger(session.maxPlayers) ? session.maxPlayers : this.courant.joueursMax;
         const options = session.options && typeof session.options === 'object' && !Array.isArray(session.options) ? { ...session.options } : {};
         return {

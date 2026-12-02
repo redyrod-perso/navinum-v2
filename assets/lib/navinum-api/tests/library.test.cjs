@@ -795,7 +795,7 @@ const qui = (call) => String(call.headers.Authorization || '').replace(/^Bearer 
 
 /** Serveur de sessions simulé (un groupe), qui publie chaque changement sur Mercure. */
 function serveurPartie(groupe) {
-    const etat = { session: null, departs: [], refuserDemarrage: false, signaux: [] };
+    const etat = { session: null, departs: [], refuserDemarrage: false, signaux: [], partage: { etat: null, version: 0 } };
     const topic = `/navinum/parties/${groupe}`;
     const mercure = (joueur) => ({ hub: 'http://navinum.test/.well-known/mercure', jeton: `jwt-${joueur}`, expire: '', topics: { partie: topic } });
     const publier = () => FakeHub.ouvertes(topic)
@@ -829,6 +829,13 @@ function serveurPartie(groupe) {
         },
         [`POST ${p}/abonnement`]: (call) => ({ status: 200, body: { mercure: mercure(qui(call)) } }),
         [`POST ${p}/leave`]: (call) => { etat.departs.push(qui(call)); return { status: 200, body: { status: 'ok' } }; },
+        [`GET ${p}/etat`]: () => ({ status: 200, body: etat.partage }),
+        [`PUT ${p}/etat`]: (call) => {
+            if (call.body.version !== etat.partage.version) return { status: 409, body: { error: 'L’état partagé a changé', code: 'CONFLIT' } };
+            etat.partage = { etat: call.body.etat, version: etat.partage.version + 1 };
+            FakeHub.ouvertes(topic).forEach((es) => es.emit(env('partie.etat-partage', { ...etat.partage, joueur: qui(call) })));
+            return { status: 200, body: etat.partage };
+        },
         [`POST ${p}/signal`]: (call) => {
             if (etat.refuserSignaux) return { status: 429, body: { error: 'Signaux trop rapprochés', code: 'TROP_DE_REQUETES' } };
             etat.signaux.push({ ...call.body, joueur: qui(call), t: Date.now() });
@@ -1681,7 +1688,7 @@ test('multijoueur, épreuve partagée : le serveur décide, l’échéance est d
     assert.equal(e.objectif, null, 'pas d’objectif : le serveur décide de la fin');
     assert.equal(e.debut, 1_700_000_000_000);
 
-    assert.deepEqual(await partie.verifier({ x: 5, y: 5 }), { juste: false, deja: false, index: null, revele: null });
+    assert.deepEqual(await partie.verifier({ x: 5, y: 5 }), { juste: false, deja: false, index: null, revele: null, debloques: [] });
     assert.equal(partie.etat().joueurs[0].erreurs, 1);
     const ok = await partie.verifier({ x: 100, y: 100 });
     assert.equal(ok.juste, true);
@@ -1732,7 +1739,7 @@ test('multijoueur, épreuve individuelle : réponse vérifiée par élément vis
     assert.equal(fetch.calls.find((c) => c.path.endsWith('/start')).body.epreuve, '/themes/0/questions');
     assert.equal(partie.etat().epreuve.partage, false);
 
-    assert.deepEqual(await partie.verifier(1, { element: 0 }), { juste: false, deja: false, index: null, revele: { bonne: 2 } });
+    assert.deepEqual(await partie.verifier(1, { element: 0 }), { juste: false, deja: false, index: null, revele: { bonne: 2 }, debloques: [] });
     assert.equal(partie.etat().score, 0);
     await partie.verifier(null, { element: 1 });
     assert.deepEqual(recus[1], { reponse: null, element: 1 }, 'pas de réponse (temps écoulé) : réponse nulle');
@@ -2099,4 +2106,83 @@ test('multijoueur (#255) : signaler regroupe les envois trop rapprochés, onSign
     await attendre(60);
     assert.ok(etat.signaux.length <= avant + 1, 'rien ne part après le départ');
     assert.ok(!etat.signaux.some((s) => s.donnees && s.donnees.x === 11));
+});
+
+// --- Dépendances et état partagé (#256) ----------------------------------------------------------
+
+test('multijoueur (#256) : état partagé versionné, publié au groupe, relu à la reconnexion, modifier() recommence sur CONFLIT', async () => {
+    const { etat, routes, topic } = serveurPartie('Archives');
+    const apiA = connecter(makeApi(routes), 'Alice');
+    const apiB = connecter(new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null }), 'Bob');
+    const alice = apiA.multijoueur.partie();
+    const bob = apiB.multijoueur.partie();
+    await assert.rejects(alice.etatPartage.lire(), (e) => NavinumAPI.erreurs.est(e, 'CONFLIT'), 'hors d’un groupe');
+    await alice.rejoindre('Archives', 'Alice');
+    await bob.rejoindre('Archives', 'Bob');
+    await flush(); await flush();
+    const recus = [];
+    bob.onEtatPartage((e) => recus.push(e));
+
+    assert.deepEqual(await alice.etatPartage.lire(), { etat: null, version: 0 });
+    assert.deepEqual(await alice.etatPartage.ecrire({ objets: { 'cle-bronze': 'Alice' } }, 0), { etat: { objets: { 'cle-bronze': 'Alice' } }, version: 1 });
+    await flush();
+    assert.deepEqual(recus, [{ etat: { objets: { 'cle-bronze': 'Alice' } }, version: 1, joueur: 'Alice', moi: false }]);
+    assert.deepEqual(bob.etatPartage.actuel(), { etat: { objets: { 'cle-bronze': 'Alice' } }, version: 1 });
+
+    // Version périmée : CONFLIT ; modifier() relit et recommence sans écraser l'écriture de l'autre
+    await assert.rejects(bob.etatPartage.ecrire({ objets: {} }, 0), (e) => NavinumAPI.erreurs.est(e, 'CONFLIT'));
+    let course = true;
+    const res = await bob.etatPartage.modifier((e) => {
+        if (course) { course = false; etat.partage = { etat: { ...etat.partage.etat, levier: 'bas' }, version: etat.partage.version + 1 }; }   // Alice écrit entre-temps
+        return { ...e, objets: { ...e.objets, parchemin: 'Bob' } };
+    });
+    assert.deepEqual(res, { etat: { objets: { 'cle-bronze': 'Alice', parchemin: 'Bob' }, levier: 'bas' }, version: 3 });
+
+    // Contrôles locaux, comme le serveur
+    await assert.rejects(bob.etatPartage.ecrire({}), (e) => NavinumAPI.erreurs.est(e, 'VALIDATION'), 'version obligatoire');
+    await assert.rejects(bob.etatPartage.ecrire('é'.repeat(9000), 3), (e) => NavinumAPI.erreurs.est(e, 'VALIDATION'), 'octets, pas caractères');
+    assert.equal(NavinumAPI.erreurs.decrire(NavinumAPI.erreurs.creer('VERROUILLE')).reessayable, false);
+
+    // Reconnexion : l'état est relu (un changement manqué arrive) ; une version plus ancienne est ignorée
+    etat.partage = { etat: { salle: 'observatoire' }, version: 7 };
+    const avant = recus.length;
+    FakeHub.ouvertes(topic).forEach((es) => { es.ecrire('retry: 5\n\n'); });
+    await flush();
+    FakeHub.ouvertes(topic).forEach((es) => es.couper());
+    await attendre(60);
+    assert.deepEqual(recus.slice(avant).map((e) => [e.version, e.joueur]), [[7, null]], 'relu à la reconnexion, sans auteur');
+    FakeHub.ouvertes(topic).forEach((es) => es.emit(env('partie.etat-partage', { etat: {}, version: 5, joueur: 'Alice' })));
+    await flush();
+    assert.equal(bob.etatPartage.actuel().version, 7, 'version plus ancienne ignorée');
+
+    await bob.quitter();
+    assert.equal(bob.etatPartage.actuel(), null, 'oublié en quittant le groupe');
+    await alice.quitter();
+});
+
+test('multijoueur (#256) : éléments verrouillés de l’épreuve et déblocages', async () => {
+    const { etat, routes } = serveurPartie('Salles');
+    const session = (verrouilles) => ({ ...etat.session, status: 'playing', epreuve: { cle: '/mission/etapes', total: 3, mode: 'cooperatif', partage: true, essais: null, echeance: null, resolus: {}, fin: null, resultat: null, gagnant: null, requiert: { 1: [0], 2: [0, 1] } }, players: etat.session.players.map((p) => ({ ...p, verrouilles })) });
+    routes['POST /api/session/Salles/verifier'] = (call) => (call.body.element === 2
+        ? { status: 409, body: { error: 'Cet élément est encore verrouillé', code: 'VERROUILLE' } }
+        : { status: 200, body: { juste: true, deja: false, index: 0, revele: {}, debloques: [1], session: session([2]) } });
+    const api = connecter(makeApi(routes), 'Alice');
+    const alice = api.multijoueur.partie();
+    await alice.rejoindre('Salles', 'Alice');
+    await flush();
+    const deblocages = [];
+    alice.onChange((e, avant) => {
+        if (avant.epreuve && e.epreuve) deblocages.push(...avant.epreuve.verrouilles.filter((i) => !e.epreuve.verrouilles.includes(i)));
+    });
+    alice.recevoir(session([1, 2]));
+    assert.deepEqual(alice.etat().epreuve.verrouilles, [1, 2]);
+    assert.deepEqual(alice.etat().epreuve.requiert, { 1: [0], 2: [0, 1] });
+
+    await assert.rejects(alice.verifier('ALEXANDRIE', { element: 2 }), (e) => NavinumAPI.erreurs.est(e, 'VERROUILLE'));
+    const r = await alice.verifier('GUTENBERG', { element: 0 });
+    assert.deepEqual(r.debloques, [1]);
+    assert.deepEqual(alice.etat().epreuve.verrouilles, [2]);
+    assert.deepEqual(deblocages, [1], 'déblocage visible dans onChange');
+    assert.deepEqual(alice.etat().joueurs[0].verrouilles, [2]);
+    await alice.quitter();
 });

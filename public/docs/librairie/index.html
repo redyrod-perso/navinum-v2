@@ -836,6 +836,50 @@ trouve tout termine la partie.</li>
 <li>Points déclarés par le navigateur refusés pendant une épreuve (<code>SCORE_REFUSE</code>).</li>
 <li>Exemples : <code>interactifs/sept-differences</code> (épreuve partagée, zones) et le quiz (épreuve individuelle, un essai).</li>
 </ul>
+<h4>Dépendances entre éléments (<code>requiert</code>)</h4>
+<blockquote>
+<p>Depuis la version 0.42.0 (#256)</p>
+</blockquote>
+<p>Un élément peut en exiger d'autres (étapes qui s'ouvrent l'une après l'autre, épreuve finale qui exige toutes les
+autres). Dans <code>x-navinum.epreuve</code> : <code>&quot;requiert&quot;: true</code> (champ <code>requiert</code> de chaque élément) ou le nom du champ ;
+chaque entrée est l'identifiant d'un élément (champ <code>identifiant</code>, défaut <code>id</code>) ou son rang.</p>
+<pre class="prettyprint source lang-json"><code>&quot;etapes&quot;: { &quot;type&quot;: &quot;array&quot;, &quot;items&quot;: { &quot;type&quot;: &quot;object&quot;, &quot;properties&quot;: {
+  &quot;id&quot;: { &quot;type&quot;: &quot;string&quot; }, &quot;requiert&quot;: { &quot;type&quot;: &quot;array&quot;, &quot;items&quot;: { &quot;type&quot;: &quot;string&quot; } },
+  &quot;solution&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;x-navinum&quot;: { &quot;secret&quot;: true, &quot;verification&quot;: { &quot;type&quot;: &quot;egalite&quot; },
+    &quot;epreuve&quot;: { &quot;requiert&quot;: true } } } } } }
+</code></pre>
+<pre class="prettyprint source lang-javascript"><code>partie.onChange((etat, avant) => {
+    const ouverts = (avant.epreuve?.verrouilles ?? []).filter(i => !etat.epreuve?.verrouilles.includes(i));
+    ouverts.forEach(ouvrirPorte);                      // déblocage, publié à tout le groupe
+});
+const { juste, debloques } = await partie.verifier('1492', { element: 1 });   // VERROUILLE si encore fermé
+</code></pre>
+<ul>
+<li><code>etat.epreuve.verrouilles</code> : rangs encore fermés pour ce joueur (un prérequis réglé sans être trouvé, essais épuisés,
+compte comme réglé : jamais de blocage définitif) ; <code>etat.epreuve.requiert</code> : rang → rangs requis.</li>
+<li>Une réponse sans <code>element</code> ne désigne jamais un élément verrouillé ; aucun indice n'est donné pour lui.</li>
+<li>Entrées inconnues, hors des éléments joués, ou en cycle : ignorées par le serveur.</li>
+</ul>
+<h3>État partagé de la partie</h3>
+<blockquote>
+<p>Depuis la version 0.42.0 (#256)</p>
+</blockquote>
+<p>Un petit JSON libre commun au groupe (objets ramassés, mécanisme actionné, salle de chacun, plateau d'un jeu de
+société), <strong>16 Ko</strong> au plus, avec un numéro de version. Il ne compte ni pour le score ni pour la victoire (c'est le
+rôle de l'épreuve). Gardé avec la partie, effacé avec elle ; vide dans un nouveau lobby.</p>
+<pre class="prettyprint source lang-javascript"><code>partie.onEtatPartage(({ etat, version, joueur, moi }) => afficherObjets(etat?.objets ?? {}));
+await partie.etatPartage.modifier(etat => ({ ...etat, objets: { ...etat?.objets, 'cle-bronze': moi } }));
+
+const { etat, version } = await partie.etatPartage.lire();
+await partie.etatPartage.ecrire({ ...etat, levier: 'bas' }, version);   // CONFLIT si quelqu'un a écrit entre-temps
+</code></pre>
+<ul>
+<li><code>ecrire(etat, version)</code> : <code>version</code> = celle lue (0 au départ), obligatoire ; <code>CONFLIT</code> si l'état a changé : relire
+puis réécrire, ce que fait <code>modifier(fn)</code> (5 essais).</li>
+<li><code>onEtatPartage</code> reçoit chaque écriture (la nôtre comprise, <code>moi</code>) et la relecture faite à chaque (re)connexion
+(<code>joueur</code> null) ; les versions plus anciennes que la dernière connue sont ignorées. <code>actuel()</code> : dernier état connu.</li>
+<li>Lobby et partie en cours ; après la fin : <code>PARTIE_TERMINEE</code>. Trop gros, ou sans version : <code>VALIDATION</code>.</li>
+</ul>
 <h3>Avec React</h3>
 <pre class="prettyprint source lang-javascript"><code>const { usePartie, useJoueur, useGains } = NavinumAPI.creerHooksReact(React);
 
@@ -1354,7 +1398,7 @@ open http://interactif.localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce9
 </div>
 
 <nav aria-label="Sommaire de la librairie">
-    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-core_Realtime.html">core/Realtime</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#FILE_MAX">FILE_MAX</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#erreurs">erreurs</a></li></ul>
+    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-core_Realtime.html">core/Realtime</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX">FILE_MAX</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#erreurs">erreurs</a></li></ul>
 </nav>
 
 <br class="clear">
