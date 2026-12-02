@@ -194,7 +194,8 @@ boutonIndice.disabled = reste === 0;
 
 - Chaque indice compte dans `indices` du joueur (le manifeste peut en faire un coût en XP).
 - Indices d'équipe : `"epreuve": { "indices": { "equipe": true } }` (épreuve partagée) ; les indices déjà révélés sont
-  dans `etat.epreuve.indices[rang]` (`[{ texte, joueur, a }]`) : les afficher à tous depuis `onChange`.
+  dans `etat.epreuve.indices[rang]` (`[{ texte, joueur, a }]`, rempli depuis 0.46.1) : les afficher à tous depuis
+  `onChange`.
 - L'indice de zone (`partie.indice()` sans élément, comparateur `zone`) ne change pas.
 
 ### Éléments à actionner ensemble (`conjoint`, `partie.onAttente`, 0.44.0, #258)
@@ -234,6 +235,15 @@ boutonPartager.onclick = () => partie.partager(indice.element);       // devient
 - La part change en cours de partie (un joueur part, ou disparaît `absence` secondes) : afficher ce que donne
   `onPart`, pas une copie gardée au démarrage. Un joueur qui revient garde sa part.
 - `etat.partages` : ce que l'équipe a partagé (`{ element, joueur, valeur, a }`), pour un panneau « Indices de l'équipe ».
+- L'hôte qui lance la partie reçoit aussi sa part, lue après la réponse du serveur (0.46.1 ; avant, elle arrivait vide).
+- `element` est le pointeur de l'élément dans la configuration (`/enigmes/2/indicesRepartis/0`) : le jeu y retrouve
+  l'énigme concernée.
+
+**Exemple complet** (dépendances, validation à deux, indices progressifs et répartis, débriefing, un affichage par
+type d'énigme piloté par la configuration) : « Les Archives oubliées », phase 3 (`interactifs/archives-oubliees/src/enigmes/`,
+README du jeu, scénario PHP `tests/Functional/PartieArchivesEnigmesTest.php`). Une solution qui n'est pas un simple
+texte (ordre, associations, case d'une image) est **mise en forme par le jeu** (`2,4,3,1`, `F2`) et comparée par le
+comparateur `egalite` : rien de propre au jeu côté serveur.
 
 ### Joueur obligatoire, même ouvert sans le portail (`api.auth.exigerJoueur()`, 0.39.0, #173)
 
