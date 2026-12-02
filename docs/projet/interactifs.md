@@ -83,6 +83,8 @@ visiteurs ; `SessionScoreVerifier` reprend le score du visiteur crédité par l'
   `partie.signal` ; rien en base (voir « Signaux éphémères » ci-dessous)
 - `GET`/`PUT /api/session/{id}/etat` - État partagé de la partie (#256) : `{ etat, version }`, 16 Ko, version
   obligatoire (409 `CONFLIT` si elle a changé), publié `partie.etat-partage` (voir « Dépendances et état partagé »)
+- `GET /api/session/{id}/part`, `POST /api/session/{id}/partager` - Informations réparties (#257) : part du seul
+  joueur qui la demande, partage d'un élément de sa part (voir « Informations réparties »)
 - `POST /api/session/{id}/reset`, `POST /api/sessions/clear` - maintenance, **réservées à `ROLE_ADMIN`**
 
 **Création de groupe (#105).** Chaque groupe a un **code** de 6 caractères (sans I, O, 0, 1 ; `App\Partie\Invitation`,
@@ -269,6 +271,22 @@ Lecture :
   cache de navigation (`pageshow` persistant) revient seule. L'état partagé est relu à la reconnexion.
 - **Mode borne** : pas de retour. Rien n'est gardé sur l'appareil (`memoriser: false`) et le joueur suivant est un
   autre visiteur ; une page rechargée en borne repart de l'accueil.
+
+### Informations réparties (#257)
+
+- `App\Partie\Repartition` (logique pure) : `elements()` parcourt schéma et configuration et retient les éléments des
+  listes **secrètes** déclarées `x-navinum.repartition` (pointeur → valeur ; une liste publique est ignorée) ;
+  `demarrer()` les attribue en tourniquet aux visiteurs (dans l'ordre des joueurs) au `start`. La partie garde
+  `repartition = { attribution: { pointeur: [visiteurs] }, partages, absence, absents }` : **jamais le contenu** d'un
+  élément non partagé (relu dans la configuration à chaque `GET …/part`), et `publique()` remplace le tout par
+  `{ total, absence, partages }`.
+- Redistribution (copie : l'absent qui revient garde sa part) : au `leave`, et à chaque `GET …/part` en partie, après
+  lecture de la présence par le serveur (`App\TempsReel\Presence` : API des abonnements du hub intégré, jeton
+  d'abonnement limité au topic, délai 1 s ; hub muet → rien ne change). Un élément dont aucun détenteur n'est là va au
+  présent qui en détient le moins. `partie.part` → `{ joueurs }` (noms) prévient, sans contenu ; la librairie relit
+  aussi la part quand un nom quitte sa liste de présence (tout de suite, puis après `absence` s).
+- Tests de non-fuite : `PartieRepartitionTest` (réponses des autres joueurs, état de la partie, configuration publique,
+  toutes les publications Mercure).
 
 ### Champs secrets et vérification par le serveur (#98, simplifié)
 

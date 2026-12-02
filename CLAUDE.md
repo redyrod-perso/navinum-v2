@@ -93,7 +93,7 @@ npm run build:dev && npm test
 | Conventions backend, DTO API Platform | `docs/projet/backend.md`, `docs/dto-architecture.md` |
 | Admin : médiathèque, santé, jeux de données, rôles | `docs/projet/admin.md` |
 | Portail : carte, connexion, profil, RGPD, QR codes, API `api.portail` | `docs/projet/portail.md` |
-| Interactifs : thème, quiz multijoueur, 7 différences, Dévoilement, temps réel (Mercure privé, présence, horloge), dépendances et état partagé des parties, configuration par JSON Schema, lancement `?nv=` | `docs/projet/interactifs.md` |
+| Interactifs : thème, quiz multijoueur, 7 différences, Dévoilement, temps réel (Mercure privé, présence, horloge), dépendances, état partagé et informations réparties des parties, configuration par JSON Schema, lancement `?nv=` | `docs/projet/interactifs.md` |
 | Librairie `@navinum/api` : ressources, modules, erreurs, documentation | `docs/projet/librairie-js.md`, `assets/lib/navinum-api/README.md` |
 | Visiteurs : invités, sessions, comptes, e-mails, OAuth, borne, sécurité de l'API | `docs/projet/visiteurs.md` |
 | Gamification : XP, médailles, règles, scores contrôlés | `docs/projet/gamification.md` |

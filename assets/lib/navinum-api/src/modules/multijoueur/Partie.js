@@ -81,6 +81,24 @@ import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
  * @property {number|null} debut - Démarrage, heure absolue du serveur (ms) : `api.horloge.ecoule(etat.debut)`
  * @property {string[]} presents - Joueurs connectés en ce moment (présence temps réel), sans doublon
  * @property {EpreuvePartie|null} epreuve - Épreuve vérifiée par le serveur (null : partie « premier à l'objectif »)
+ * @property {ElementPartage[]} partages - Informations réparties (#257) rendues publiques par leur détenteur
+ *           ({@link Partie#partager}), dans l'ordre ; `[]` sans répartition
+ */
+
+/**
+ * Élément d'une part (#257), reçu par {@link Partie#part} et {@link Partie#onPart}.
+ * @typedef {Object} ElementPart
+ * @property {string} element - Identifiant de l'élément (à passer à {@link Partie#partager})
+ * @property {*} valeur - Contenu (texte, image, donnée du jeu…)
+ */
+
+/**
+ * Élément partagé avec le groupe (#257).
+ * @typedef {Object} ElementPartage
+ * @property {string} element - Identifiant de l'élément
+ * @property {string} joueur - Qui l'a partagé
+ * @property {*} valeur - Contenu
+ * @property {number} a - Quand (heure du serveur, ms)
  */
 
 /**
@@ -112,6 +130,7 @@ const ETAT_INITIAL = Object.freeze({
     etape: 'hors', groupe: null, nomGroupe: null, code: null, prive: false, places: null, options: {}, exclu: false,
     moi: null, joueurs: [], leader: false, joueursMax: null,
     variante: null, objectif: null, score: 0, gagnant: null, victoire: false, debut: null, presents: [], epreuve: null,
+    partages: [],
 });
 
 /**
@@ -155,6 +174,11 @@ const ETAT_INITIAL = Object.freeze({
  * page, {@link Partie#reprendre} l'y fait revenir ; une page restaurée par le navigateur (retour arrière) revient seule.
  * Pas de retour en mode borne (`memoriser: false`) : rien n'est gardé sur l'appareil. {@link Partie#quitter} reste un
  * départ définitif.
+   *
+ * Informations réparties (#257) : avec des listes `x-navinum.repartition` dans la configuration, chaque joueur reçoit
+ * sa part au démarrage ({@link Partie#part}, {@link Partie#onPart}), jamais celle d'un autre, et peut en partager un
+ * élément ({@link Partie#partager} → `etat.partages`). La part d'un joueur parti ou absent est redistribuée par le
+ * serveur ; la librairie relit la part quand le serveur la change ou quand un joueur disparaît de la présence.
  *
  * Joueur (#58) : le joueur est le **visiteur connecté** (`api.auth`), dont le jeton est joint à chaque appel ; le nom
  * n'est qu'un libellé, unique dans le groupe (`NOM_DEJA_PRIS` sinon). Sans visiteur connecté : `NON_IDENTIFIE`.
@@ -199,6 +223,10 @@ export class Partie {
         this.reprise = new Stockage(api.config, PARTIE_STORAGE_KEY);
         /** Délai de retour de la partie (s), donné par le serveur (#276). @private */
         this.delaiRetour = null;
+        this.ecouteursPart = [];
+        /** Dernière part reçue (null : jamais lue). @private */
+        this.partConnue = null;
+        this.minuteursPart = [];
         /** Dernier état partagé connu (null : jamais lu). @private */
         this.etatPartageConnu = null;
         /**
@@ -226,7 +254,7 @@ export class Partie {
     etat() {
         const e = this.courant.epreuve;
         const epreuve = e ? { ...e, resolus: e.resolus.map(t => ({ ...t })), requiert: { ...e.requiert }, verrouilles: [...e.verrouilles] } : null;
-        return { ...this.courant, joueurs: this.courant.joueurs.map(j => ({ ...j, ...(j.verrouilles ? { verrouilles: [...j.verrouilles] } : {}) })), presents: [...this.courant.presents], options: { ...this.courant.options }, epreuve };
+        return { ...this.courant, partages: this.courant.partages.map(p => ({ ...p })), joueurs: this.courant.joueurs.map(j => ({ ...j, ...(j.verrouilles ? { verrouilles: [...j.verrouilles] } : {}) })), presents: [...this.courant.presents], options: { ...this.courant.options }, epreuve };
     }
 
     /**
@@ -678,6 +706,64 @@ export class Partie {
     }
 
     /**
+     * Part du joueur (#257) : ses éléments des listes réparties de la configuration (`x-navinum.repartition`), lus au
+     * serveur, qui ne les envoie qu'à lui. Vide sans répartition. Avant de répondre, le serveur redistribue la part des
+     * joueurs absents depuis le délai réglé.
+     * @returns {Promise<ElementPart[]>}
+     * @throws {NavinumAPIError} `CONFLIT` hors d'un groupe, `NON_AUTORISE`, `RESEAU`…
+     */
+    async part() {
+        if (!this.courant.groupe) throw erreurs.creer('CONFLIT');
+        const groupe = this.courant.groupe;
+        const res = await this.api.sessions.part(groupe, this.joueur());
+        const part = Array.isArray(res && res.part) ? res.part.map(e => ({ element: e.element, valeur: e.valeur ?? null })) : [];
+        if (this.courant.groupe === groupe) {
+            const change = JSON.stringify(part) !== JSON.stringify(this.partConnue);
+            this.partConnue = part;
+            if (change) {
+                for (const ecouteur of this.ecouteursPart) {
+                    try { ecouteur(part.map(e => ({ ...e }))); } catch (e) { /* un écouteur ne bloque pas la partie */ }
+                }
+            }
+        }
+        return part.map(e => ({ ...e }));
+    }
+
+    /**
+     * Partage un élément de sa part avec le groupe (#257, « Partager cet indice ») : il devient public, tous les joueurs
+     * le voient dans `etat.partages`.
+     * @param {string} element - `element` d'un {@link ElementPart}
+     * @returns {Promise<ElementPartage>}
+     * @throws {NavinumAPIError} `NON_AUTORISE` (pas dans sa part), `PARTIE_TERMINEE`, `VALIDATION`…
+     */
+    async partager(element) {
+        if (typeof element !== 'string' || element === '') throw new ValidationError('Élément à partager attendu (celui reçu dans la part).');
+        const res = await this.api.sessions.partager(this.courant.groupe, { element }, this.joueur());
+        if (res && res.session) this.recevoir(res.session);
+        return res.partage;
+    }
+
+    /**
+     * Suit sa part (#257) : appelé avec la part complète au démarrage de la partie et à chaque changement
+     * (redistribution après un départ ou une absence). La librairie la lit elle-même.
+     * @param {function(ElementPart[]): void} callback
+     * @returns {function(): void} Fonction de désabonnement
+     * @example
+     * partie.onPart((part) => panneauIndices.afficher(part.map(e => e.valeur)));
+     */
+    onPart(callback) {
+        this.ecouteursPart.push(callback);
+        if (this.courant.etape === 'en_cours') this.relirePart();
+        return () => { this.ecouteursPart = this.ecouteursPart.filter(c => c !== callback); };
+    }
+
+    /** Relit la part si le jeu la suit (jamais bloquant). @private */
+    relirePart() {
+        if (this.ecouteursPart.length === 0 || !this.courant.groupe) return;
+        this.part().catch(error => this.api.config.log('Part non relue', error));
+    }
+
+    /**
      * Reçoit l'état partagé de la partie (#256) à chaque écriture d'un joueur (y compris la nôtre) et à chaque
      * relecture (connexion, reconnexion). Les versions plus anciennes que celle déjà connue sont ignorées.
      * @param {function(EtatPartage): void} callback
@@ -766,6 +852,8 @@ export class Partie {
         this.minuteurSignaux = null;
         this.signauxEnAttente.clear();
         this.etatPartageConnu = null;
+        this.partConnue = null;
+        this.minuteursPart.splice(0).forEach(clearTimeout);
         this.arrets.splice(0).forEach(arret => { try { arret(); } catch (e) { /* déjà arrêté */ } });
         this.changer({ ...ETAT_INITIAL, ...suite });
     }
@@ -806,16 +894,31 @@ export class Partie {
             onEvenement: (ev) => {
                 if (ev.type === 'partie.etat' && ev.donnees.session && this.courant.groupe === groupe) this.recevoir(ev.donnees.session);
                 if (ev.type === 'partie.signal' && this.courant.groupe === groupe) this.recevoirSignal(ev);
+                if (ev.type === 'partie.part' && this.courant.groupe === groupe && Array.isArray(ev.donnees.joueurs) && ev.donnees.joueurs.includes(this.courant.moi)) this.relirePart();
                 if (ev.type === 'partie.etat-partage' && this.courant.groupe === groupe) this.recevoirEtatPartage(ev.donnees, typeof ev.donnees.joueur === 'string' ? ev.donnees.joueur : null);
             },
             onPresence: (liste) => {
                 if (this.courant.etape === 'hors') return;
                 const presents = [...new Set(liste.map(p => p.payload && p.payload.joueur).filter(Boolean))];
+                const partis = this.courant.presents.filter(j => !presents.includes(j));
                 this.changer({ ...this.courant, presents });
+                if (partis.length > 0) this.surveillerAbsence();
             },
             onError: error => log('Temps réel de la partie', error),
             renouveler: async () => (await this.api.sessions.abonnement(groupe, {}, this.joueur())).mercure,
         });
+    }
+
+    /**
+     * Un joueur a disparu de la présence (#257) : le serveur note son absence à la prochaine lecture de part, puis
+     * redistribue sa part passé le délai (`session.repartition.absence`) ; la librairie relit donc la part maintenant et
+     * juste après le délai.
+     * @private
+     */
+    surveillerAbsence() {
+        if (this.courant.etape !== 'en_cours' || !Number.isInteger(this.absenceRepartition) || this.ecouteursPart.length === 0) return;
+        this.relirePart();
+        this.minuteursPart.push(setTimeout(() => this.relirePart(), this.absenceRepartition * 1000 + 500));
     }
 
     /**
@@ -881,11 +984,11 @@ export class Partie {
         const premier = c.objectif !== null ? joueurs.find(j => j.score >= c.objectif) : null;
         if (c.etape === 'en_cours' && premier && !premier.moi) {
             // Un autre joueur a atteint l'objectif : la partie se termine pour tout le groupe
-            this.changer({ ...c, joueurs, etape: 'terminee', gagnant: premier.nom, victoire: false });
+            this.changer({ ...c, partages: Partie.partagesDe(session, c.partages), joueurs, etape: 'terminee', gagnant: premier.nom, victoire: false });
         } else if (c.etape === 'terminee' && !c.gagnant && premier) {
-            this.changer({ ...c, joueurs, gagnant: premier.nom, victoire: premier.moi });
+            this.changer({ ...c, partages: Partie.partagesDe(session, c.partages), joueurs, gagnant: premier.nom, victoire: premier.moi });
         } else {
-            this.changer({ ...c, joueurs });
+            this.changer({ ...c, partages: Partie.partagesDe(session, c.partages), joueurs });
         }
     }
 
@@ -946,6 +1049,9 @@ export class Partie {
 
     /** @private */
     depuisSession(session, moi) {
+        const r = session.repartition && typeof session.repartition === 'object' ? session.repartition : null;
+        this.absenceRepartition = r && Number.isInteger(r.absence) ? r.absence : null;
+        const partages = Partie.partagesDe(session, []);
         const joueurs = (session.players || []).map(p => ({ nom: p.name, score: p.score || 0, leader: Boolean(p.isLeader), moi: p.name === moi, erreurs: p.erreurs || 0, indices: p.indices || 0, verrouilles: Array.isArray(p.verrouilles) ? p.verrouilles : [], parti: p.parti === true }));
         const joueursMax = Number.isInteger(session.maxPlayers) ? session.maxPlayers : this.courant.joueursMax;
         const options = session.options && typeof session.options === 'object' && !Array.isArray(session.options) ? { ...session.options } : {};
@@ -958,13 +1064,21 @@ export class Partie {
             code: session.code || this.courant.code,
             prive: session.prive === undefined ? this.courant.prive : Boolean(session.prive),
             options,
+            partages,
         };
+    }
+
+    /** Éléments partagés d'un état reçu (#257), ou `defaut`. @private */
+    static partagesDe(session, defaut) {
+        const r = session && session.repartition;
+        return r && Array.isArray(r.partages) ? r.partages.map(p => ({ ...p })) : defaut;
     }
 
     /** @private */
     changer(suivant) {
         const avant = this.etat();
         this.courant = suivant;
+        if (avant.etape !== 'en_cours' && suivant.etape === 'en_cours') this.relirePart();   // part reçue au démarrage (#257)
         const apres = this.etat();
         for (const ecouteur of this.ecouteurs) {
             try { ecouteur(apres, avant); } catch (e) { /* un écouteur ne bloque pas la partie */ }

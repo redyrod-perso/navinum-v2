@@ -166,6 +166,15 @@ inconnues ou en cycle ignorées).
   JSON quelconque, 16 384 octets au plus (400 `VALIDATION`) ; lobby ou partie en cours (409 `PARTIE_TERMINEE` après).
   Joueurs de la partie seulement (401 `NON_IDENTIFIE`, 403 `NON_AUTORISE`). Hors de l'état de la partie
   (`GET /api/session/{id}`, `partie.etat`) ; effacé avec la partie, vide dans un nouveau lobby.
+- Informations réparties (#257) : chaque liste secrète déclarée `x-navinum.repartition` (`true` ou `{ absence: N }`,
+  secondes, défaut 30) est répartie au `start` (tourniquet sur les joueurs, dans l'ordre de la configuration ;
+  élément = son pointeur JSON). `GET /api/session/{id}/part` → `{ part: [{ element, valeur }], partages }`, au seul
+  joueur qui la demande ; avant de répondre, le serveur lit la présence du canal (API des abonnements du hub) et
+  redistribue la part des joueurs absents depuis N secondes (et, au `leave`, celle du joueur parti) au joueur présent
+  qui en détient le moins ; `partie.part` → `{ joueurs }` (noms, sans contenu) prévient ceux dont la part change.
+  `POST /api/session/{id}/partager` `{ element }` → `{ partage: { element, joueur, valeur, a }, session }` : élément de
+  sa part seulement (403 `NON_AUTORISE`), partie en cours (409 `PARTIE_TERMINEE`) ; publié `partie.etat`. L'état
+  publié ne porte que `repartition = { total, absence, partages }`, jamais qui détient quoi.
 - Gamification : avec `scoreSession`, `score`, `total`, `trouvesEquipe`, `erreurs`, `indices`, `mode`, `victoire`,
   `termine`, `duree`, `joueurs` sont repris de la partie, et les seuils `medailles.*` de la configuration du lancement.
   Partie sans épreuve : seul `score` est contrôlé (`total` null, `victoire` false).

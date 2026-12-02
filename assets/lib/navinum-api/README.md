@@ -899,6 +899,31 @@ const { juste, debloques } = await partie.verifier('1492', { element: 1 });   //
 - Une réponse sans `element` ne désigne jamais un élément verrouillé ; aucun indice n'est donné pour lui.
 - Entrées inconnues, hors des éléments joués, ou en cycle : ignorées par le serveur.
 
+### Informations réparties entre les joueurs
+
+> Depuis la version 0.43.0 (#257)
+
+Une liste **secrète** de la configuration déclarée `x-navinum.repartition` (`true`, ou `{ "absence": 30 }`) est
+répartie au démarrage : chaque élément va à un joueur (tourniquet ; un joueur seul reçoit tout). Chacun ne reçoit que
+**sa part** : le serveur ne l'envoie qu'à lui (rien n'est envoyé à tous puis masqué).
+
+```json
+"indicesRepartis": { "type": "array", "items": { "type": "string" },
+  "x-navinum": { "secret": true, "repartition": { "absence": 30 } } }
+```
+
+```javascript
+partie.onPart(part => panneau.afficher(part.map(e => e.valeur)));   // au démarrage, puis à chaque changement
+await partie.partager(part[0].element);                              // « Partager cet indice »
+partie.onChange(etat => equipe.afficher(etat.partages));             // [{ element, joueur, valeur, a }]
+```
+
+- Plusieurs listes (une par étape d'une mission, par exemple) sont réparties ensemble, dans l'ordre de la configuration.
+- Un joueur qui part, ou absent du canal temps réel depuis `absence` secondes (30 par défaut, présence constatée par le
+  serveur), voit ses éléments redistribués aux autres (au joueur présent qui en a le moins) ; s'il revient, il garde
+  sa part. La librairie relit la part toute seule.
+- `partager()` d'un élément qui n'est pas dans sa part : `NON_AUTORISE`. Partie terminée : `PARTIE_TERMINEE`.
+
 ### État partagé de la partie
 
 > Depuis la version 0.42.0 (#256)

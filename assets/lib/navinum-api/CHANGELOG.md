@@ -28,6 +28,18 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.43.0] - 2026-12-02
+
+### Added
+- Informations réparties entre les joueurs (#257, `x-navinum.repartition`), module `api.multijoueur` :
+  - `partie.part()` : les éléments du joueur (`[{ element, valeur }]`), envoyés à lui seul par le serveur ;
+  - `partie.onPart(callback)` : part complète au démarrage et à chaque changement (redistribution après un départ ou
+    une absence : publication `partie.part` sans contenu, ou disparition d'un joueur de la présence) ;
+  - `partie.partager(element)` : l'élément devient public, `etat.partages` (`[{ element, joueur, valeur, a }]`).
+- Ressource `api.sessions` : `part()` (`GET /api/session/{id}/part`), `partager()` (`POST …/partager`).
+
+---
+
 ## [0.42.0] - 2026-12-02
 
 ### Added

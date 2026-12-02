@@ -2324,3 +2324,60 @@ test('multijoueur (#276) : rien à reprendre → null (délai passé, refus du s
     await borne.multijoueur.partie({ interactif: 'i-7' }).creer('Léa');
     assert.equal(stockage.getItem('navinum.partie'), null);
 });
+
+// --- Informations réparties (#257) ----------------------------------------------------------------
+
+test('multijoueur (#257) : part reçue au démarrage, relue quand le serveur la change ou qu’un joueur disparaît, partage public', async () => {
+    const { etat, routes, topic } = serveurPartie('Indices');
+    const parts = { Alice: [{ element: '/e/0', valeur: 'IND-1' }], Bob: [{ element: '/e/1', valeur: 'IND-2' }] };
+    const lectures = [];
+    routes['GET /api/session/Indices/part'] = (call) => { lectures.push(qui(call)); return { status: 200, body: { part: parts[qui(call)], partages: [] } }; };
+    routes['POST /api/session/Indices/partager'] = (call) => {
+        if (!parts[qui(call)].some((e) => e.element === call.body.element)) return { status: 403, body: { error: 'Cet élément ne fait pas partie de votre part.', code: 'NON_AUTORISE' } };
+        const partage = { element: call.body.element, joueur: qui(call), valeur: 'IND-1', a: 5 };
+        etat.session.repartition = { total: 2, absence: 0, partages: [partage] };
+        FakeHub.ouvertes(topic).forEach((es) => es.emit(env('partie.etat', { session: JSON.parse(JSON.stringify(etat.session)) })));
+        return { status: 200, body: { partage, session: etat.session } };
+    };
+    const apiA = connecter(makeApi(routes), 'Alice');
+    const apiB = connecter(new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null }), 'Bob');
+    const alice = apiA.multijoueur.partie();
+    const bob = apiB.multijoueur.partie();
+    await alice.rejoindre('Indices', 'Alice');
+    await bob.rejoindre('Indices', 'Bob');
+    await flush(); await flush();
+    const recues = [];
+    bob.onPart((p) => recues.push(p.map((e) => e.valeur)));
+    assert.deepEqual(lectures, [], 'rien avant le démarrage');
+
+    etat.session.repartition = { total: 2, absence: 0, partages: [] };
+    await alice.demarrer('mission');
+    await flush(); await flush();
+    assert.deepEqual(recues, [['IND-2']], 'part reçue au démarrage');
+    assert.ok(!lectures.includes('Alice'), 'Alice ne suit pas sa part : rien n’est lu pour elle');
+
+    // Le serveur prévient (sans contenu) : seuls les joueurs nommés relisent
+    parts.Bob = [...parts.Bob, { element: '/e/0', valeur: 'IND-1' }];
+    FakeHub.ouvertes(topic).forEach((es) => es.emit(env('partie.part', { joueurs: ['Bob'] })));
+    await flush(); await flush();
+    assert.deepEqual(recues.at(-1), ['IND-2', 'IND-1']);
+    FakeHub.ouvertes(topic).forEach((es) => es.emit(env('partie.part', { joueurs: ['Chloé'] })));
+    await flush(); await flush();
+    assert.equal(recues.length, 2, 'pas nommé : rien');
+
+    // Un joueur disparaît de la présence : part relue tout de suite puis après le délai (0 s ici)
+    const avant = lectures.length;
+    bob.surveillerAbsence();   // appelé par onPresence quand un nom quitte la liste des présents
+    await attendre(600);
+    assert.ok(lectures.length - avant >= 2, 'relue maintenant et après le délai');
+
+    // Partager : public pour tout le groupe ; l'élément d'un autre est refusé
+    assert.deepEqual(await alice.partager('/e/0'), { element: '/e/0', joueur: 'Alice', valeur: 'IND-1', a: 5 });
+    await flush(); await flush();
+    assert.deepEqual(bob.etat().partages.map((p) => p.valeur), ['IND-1']);
+    await assert.rejects(alice.partager('/e/1'), (e) => NavinumAPI.erreurs.est(e, 'NON_AUTORISE'));
+    await assert.rejects(alice.partager(''), (e) => NavinumAPI.erreurs.est(e, 'VALIDATION'));
+    assert.deepEqual(await bob.part(), [{ element: '/e/1', valeur: 'IND-2' }, { element: '/e/0', valeur: 'IND-1' }]);
+    await alice.quitter();
+    await bob.quitter();
+});
