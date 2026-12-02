@@ -7,6 +7,17 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.44.0] - 2026-12-02
+
+### Added
+- Éléments d'épreuve à activer par plusieurs joueurs (#258, `x-navinum.epreuve.conjoint`), module `api.multijoueur` :
+  - `partie.verifier()` rend `attente` (`{ index, joueur, prets, requis, joueurs, compte, expire }`) pour un élément
+    conjoint : juste mais pas encore trouvé tant que `prets < requis` ;
+  - `partie.onAttente(callback)` : chaque activation d'un joueur du groupe (publication `epreuve.attente`), `moi`
+    pour la nôtre.
+
+---
+
 ## [0.43.0] - 2026-12-02
 
 ### Added
