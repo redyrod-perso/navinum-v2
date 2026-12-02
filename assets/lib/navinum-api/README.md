@@ -20,6 +20,7 @@ Librairie JavaScript complète pour interagir avec les APIs Symfony de Navinum. 
 - [Quick Start](#quick-start)
 - [API Usage](#api-usage)
 - [Modules réutilisables](#modules-réutilisables)
+- [Référence des exports](#référence-des-exports)
 - [Authentification des joueurs](#authentification-des-joueurs)
 - [Mémoire du joueur](#mémoire-du-joueur)
 - [Gamification](#gamification)
@@ -467,6 +468,54 @@ import { creerHooks } from '@navinum/api/react';
 
 Pas de fichier `<script>` par module : chacun embarquerait le socle (code chargé plusieurs fois, versions
 incompatibles possibles sur une même page).
+
+## Référence des exports
+
+Tout ce que `src/index.js` exporte (`import { … } from '@navinum/api'`) ; dans le bundle `<script>`, les mêmes noms
+sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDoc complète est publiée dans
+`/docs/librairie/` du serveur Navinum.
+
+| Export | Accès | Rôle |
+|--------|-------|------|
+| `NavinumAPI` (défaut) | `new NavinumAPI(options)` | point d'entrée, instancie les ressources et les modules |
+| `NavinumAPIError`, `NetworkError`, `ValidationError`, `UnauthorizedError`, `NotFoundError`, `GoneError`, `ServerError` | `NavinumAPI.<Classe>` | classes d'erreur (voir [Gestion des erreurs](#gestion-des-erreurs)) |
+| `Erreurs`, `erreurs` | `NavinumAPI.Erreurs`, `NavinumAPI.erreurs`, `api.erreurs` | module d'erreurs (classe et instance prête) |
+| `CODES` | — | catalogue figé des codes d'erreur stables : `{ titre, message, reessayable, action }` par code |
+| `ACTIONS` | — | actions conseillées : `REESSAYER`, `RECHARGER`, `RELANCER`, `CORRIGER`, `SE_RECONNECTER`, `CHOISIR_AUTRE_GROUPE`, `ATTENDRE`, `AUCUNE` |
+| `LaunchAPI` | `api.launches` | appels HTTP du lancement `?nv=` (voir [Lancement](#lancement-dun-interactif-jeton-nv)) |
+| `RfidGroupeAPI` | `api.rfidGroupes` | appels HTTP des groupes : `list(params)`, `create(nom)`, `onCreated(callback)` (temps réel), `RfidGroupeAPI.normalizeNom(nom)` ; pour un jeu, préférer `api.multijoueur.groupes` |
+| `Auth` | `NavinumAPI.Auth`, `api.auth` | identification des joueurs (voir [Authentification](#authentification-des-joueurs)) |
+| `Gamification` | `NavinumAPI.Gamification`, `api.gamification` | XP et médailles (voir [Gamification](#gamification)) |
+| `Multijoueur`, `Partie` | `NavinumAPI.Multijoueur`, `NavinumAPI.Partie`, `api.multijoueur` | groupe, lobby, partie (voir [Multijoueur](#multijoueur)) |
+| `Theme` | `api.theme` | thème graphique : `adresse()`, `appliquer({ variante, activer })`, `variante(nom)`, `variables()` (voir [Thème](#thème-graphique-navinum-facultatif)) |
+| `Bandeau` | `NavinumAPI.Bandeau`, `api.bandeau` | bandeau Navinum (voir [Bandeau](#bandeau-navinum)) |
+| `Configuration` | `api.configuration` | manifeste et configuration de l'interactif (voir [Configuration](#configuration-de-linteractif-lancé-ou-autonome)) |
+| `Memoire` | `api.memoire` | mémoire du joueur par interactif : `lire()`, `ecrire(etat)`, `effacer()` (voir [Mémoire](#mémoire-du-joueur)) |
+| `PleinEcran` | `NavinumAPI.PleinEcran`, `api.pleinEcran` | plein écran : `possible()`, `actif()`, `basculer()`, `onChange(callback)` |
+| `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()`, `lancer(etapeId)`, `lancerInteractif(interactifId)`, `progression()` |
+| `creerHooks` | `NavinumAPI.creerHooksReact` | hooks React facultatifs (voir [Avec React](#avec-react)) |
+
+### Méthodes réservées au portail et à Navinum
+
+Marquées `@interne` dans la JSDoc : un interactif n'en a pas besoin (il reçoit le joueur par `exigerJoueur()` /
+`connecter()`, quel que soit le mode de connexion), mais elles sont publiques pour les pages de Navinum.
+
+| Méthode | Rôle |
+|---------|------|
+| `api.auth.profil()` | profil du joueur connecté (« Mon profil »), ou `null` sans joueur |
+| `api.auth.modifierProfil(donnees)` | modifie les champs fournis (`pseudo`, `avatar`, `prenom`, `nom`, `dateNaissance`, `codePostal`, `ville`, `newsletter`) ; erreurs `VALIDATION`, `NON_IDENTIFIE` |
+| `api.auth.supprimerCompte()` | supprime définitivement le compte, après confirmation explicite du visiteur ; erreur `NON_IDENTIFIE` |
+| `api.auth.exporterDonnees()` | données du joueur (RGPD) à télécharger ; erreur `NON_IDENTIFIE` |
+| `api.auth.creerCompte({ email, motDePasse, pseudo, conditions, newsletter, memoriser })` | crée un compte (un invité connecté devient ce compte et garde ses gains) ; erreurs `VALIDATION`, `EMAIL_DEJA_UTILISE`, `TROP_DE_TENTATIVES` |
+| `api.auth.motDePasseOublie(email, { retour })` | envoie un lien de nouveau mot de passe (1 h, usage unique) ; réponse neutre, que le compte existe ou non |
+| `api.auth.reinitialiserMotDePasse(jeton, motDePasse)` | nouveau mot de passe depuis le lien reçu ; révoque toutes les sessions ; erreurs `LIEN_COMPTE_INVALIDE`, `VALIDATION` |
+| `api.auth.renvoyerVerification()` | renvoie l'e-mail de vérification de l'adresse (3 par 24 h au plus) ; erreur `NON_IDENTIFIE` |
+| `api.bandeau.urlPortail()` | adresse du retour au portail : page de l'exposition du lancement, sinon accueil du portail |
+| `api.bandeau.retourPortail()` | retour au portail une fois confirmé : appelle `avantPortail` (2 s au plus), puis ouvre `urlPortail()` |
+
+Fonctions internes (`@private`, susceptibles de changer, à ne pas appeler) : `Erreurs.codeDe(erreur)`,
+`Erreurs.detailsDe(erreur)` (utiliser `api.erreurs.decrire()` / `api.erreurs.est()`), `Partie#recevoirEpreuve()`
+(appelée par la partie à chaque état reçu du serveur).
 
 ## Authentification des joueurs
 

@@ -5,7 +5,8 @@
 - **Thème graphique « Exploration » (#82)** : `public/theme/navinum.css` (bleu nuit, sable, corail, turquoise ;
   variante claire `data-nv-theme="sable"`), logo `public/theme/logo.svg`, guide de style `/theme/index.html`.
   Toujours passer par les variables `--nv-*` et les composants `nv-*` (jamais de couleur en dur : marque blanche à
-  venir) ; aucune ressource en ligne (réseau local) ; `prefers-reduced-motion` respecté. Interactifs :
+  venir ; dans la feuille elle-même, une couleur n'apparaît que dans la définition d'une variable `--nv-*`, vérifié
+  par `tests/Unit/Kit/ThemeSansCouleurEnDurTest.php`, #220) ; aucune ressource en ligne (réseau local) ; `prefers-reduced-motion` respecté. Interactifs :
   `await api.theme.appliquer()`. L'admin garde Bootstrap.
 
 - **Navinum API Client** : la librairie `@navinum/api` est le **seul point d'accès d'un interactif à Navinum**
