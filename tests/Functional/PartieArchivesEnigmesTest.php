@@ -216,6 +216,33 @@ class PartieArchivesEnigmesTest extends WebTestCase
         $this->assertSame('Bob', $partage['session']['repartition']['partages'][0]['joueur']);
     }
 
+    /**
+     * #283 : indice de coopération compté par le serveur, publié avec chaque joueur. Bob partage un indice du registre
+     * qu'Alice résout ensuite (+1 pour Bob) ; la vitrine se valide à deux (+1 chacun). Les signaux ne comptent pas.
+     */
+    public function testIndiceDeCooperationPartageUtileEtValidationADeux(): void
+    {
+        $chemin = $this->partie('Alice', 'Bob');
+        $bob = $this->appel('GET', "$chemin/part", 'Bob')['part'];
+        $indiceDuRegistre = array_values(array_filter($bob, fn (array $e): bool => str_starts_with($e['element'], '/enigmes/'.$this->rang('registre').'/')))[0]
+            ?? $this->fail('Bob détient au moins un indice du registre (répartition en tourniquet)');
+        $this->appel('POST', "$chemin/partager", 'Bob', ['element' => $indiceDuRegistre['element']]);
+        $this->appel('POST', "$chemin/signal", 'Alice', ['type' => 'aide', 'donnees' => ['x' => 1, 'y' => 1]]);
+
+        $this->horloge->sleep(1);
+        $session = $this->verifier($chemin, 'Alice', '1455', $this->rang('registre'))['session'];
+        $this->assertSame(['Alice' => 0, 'Bob' => 1], array_column($session['players'], 'cooperation', 'name'), 'l\'indice partagé a servi ; le signal ne compte pas');
+
+        foreach (['supports' => '2,4,3,1', 'pays-disparu' => '1991', 'etoile-du-nord' => 'F2'] as $id => $reponse) {
+            $this->verifier($chemin, 'Bob', $reponse, $this->rang($id));
+        }
+        $this->verifier($chemin, 'Alice', '3,1,2', $this->rang('pli-scelle'));
+        $fin = $this->verifier($chemin, 'Bob', '3,1,2', $this->rang('pli-scelle'))['session'];
+        $this->assertSame('gagne', $fin['epreuve']['resultat']);
+        $this->assertSame(['Alice' => 1, 'Bob' => 2], array_column($fin['players'], 'cooperation', 'name'), 'validation à deux : +1 chacun');
+        $this->assertSame(['Alice', 'Bob'], $fin['epreuve']['resolus'][$this->rang('pli-scelle')]['participants']);
+    }
+
     public function testLeJeuDeDonneesDeLaMissionEstValide(): void
     {
         $rapport = static::getContainer()->get(JeuxDeDonnees::class)->charger('archives-oubliees', simuler: true);

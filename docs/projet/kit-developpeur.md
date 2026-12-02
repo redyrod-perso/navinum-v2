@@ -238,6 +238,9 @@ boutonPartager.onclick = () => partie.partager(indice.element);       // devient
 - L'hôte qui lance la partie reçoit aussi sa part, lue après la réponse du serveur (0.46.1 ; avant, elle arrivait vide).
 - `element` est le pointeur de l'élément dans la configuration (`/enigmes/2/indicesRepartis/0`) : le jeu y retrouve
   l'énigme concernée.
+- **Indice de coopération** (0.47.0, #283) : `etat.joueurs[].cooperation`, compté par le serveur (+1 par indice
+  partagé qui a servi à résoudre un élément, +1 par élément conjoint résolu à plusieurs). À montrer au bilan ou à
+  récompenser ; ne jamais compter soi-même des clics ou des signaux.
 
 **Exemple complet** (dépendances, validation à deux, indices progressifs et répartis, débriefing, un affichage par
 type d'énigme piloté par la configuration) : « Les Archives oubliées », phase 3 (`interactifs/archives-oubliees/src/enigmes/`,

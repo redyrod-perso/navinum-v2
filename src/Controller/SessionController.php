@@ -215,6 +215,9 @@ class SessionController extends AbstractController
             if ($dependances) {
                 $session['players'][$i]['verrouilles'] = Epreuve::verrouilles($session, $i);
             }
+            if (isset($session['epreuve'])) {
+                $session['players'][$i]['cooperation'] = Epreuve::cooperation($session, $i); // #283
+            }
         }
         // L'état partagé a son propre appel et sa propre publication (#256) : hors de l'état de la partie
         unset($session['exclus'], $session['etatPartage']);
@@ -1199,6 +1202,8 @@ class SessionController extends AbstractController
             $revele = null !== $index ? Verification::revele($elements[$index]['schema'], $elements[$index]['element']) : [];
             $r = Epreuve::jouer($session, $joueur, $cible, $trouve, $revele, $this->maintenant());
             if (null !== $attente) {
+                // Qui a actionné l'élément conjoint (#283, indice de coopération), avant que l'attente ne s'efface
+                $r['session'] = Epreuve::noterParticipants($r['session'], $trouve, $attente['joueurs']);
                 $this->tempsReel->publier(self::sessionTopic($sessionId), 'epreuve.attente', $attente);
             }
 

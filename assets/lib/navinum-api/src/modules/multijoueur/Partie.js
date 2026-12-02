@@ -17,6 +17,9 @@ import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
  *           joueur (vide sans dépendances)
  * @property {boolean} parti - Partie en cours (#276) : le joueur a fermé ou rechargé sa page ; il garde sa place (rang,
  *           libellé, score) et peut revenir pendant le délai de retour ({@link Partie#reprendre})
+ * @property {number} cooperation - Indice de coopération (#283), compté par le serveur sur des actions vérifiables :
+ *           +1 par élément réparti partagé qui a servi à résoudre un élément, +1 par élément conjoint résolu avec un
+ *           autre joueur (0 seul, ou sans épreuve)
  */
 
 /**
@@ -1140,7 +1143,7 @@ export class Partie {
         const r = session.repartition && typeof session.repartition === 'object' ? session.repartition : null;
         this.absenceRepartition = r && Number.isInteger(r.absence) ? r.absence : null;
         const partages = Partie.partagesDe(session, []);
-        const joueurs = (session.players || []).map(p => ({ nom: p.name, score: p.score || 0, leader: Boolean(p.isLeader), moi: p.name === moi, erreurs: p.erreurs || 0, indices: p.indices || 0, verrouilles: Array.isArray(p.verrouilles) ? p.verrouilles : [], parti: p.parti === true }));
+        const joueurs = (session.players || []).map(p => ({ nom: p.name, score: p.score || 0, leader: Boolean(p.isLeader), moi: p.name === moi, erreurs: p.erreurs || 0, indices: p.indices || 0, verrouilles: Array.isArray(p.verrouilles) ? p.verrouilles : [], parti: p.parti === true, cooperation: Number.isInteger(p.cooperation) ? p.cooperation : 0 }));
         const joueursMax = Number.isInteger(session.maxPlayers) ? session.maxPlayers : this.courant.joueursMax;
         const options = session.options && typeof session.options === 'object' && !Array.isArray(session.options) ? { ...session.options } : {};
         return {
