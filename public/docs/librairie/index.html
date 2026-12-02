@@ -860,6 +860,27 @@ compte comme réglé : jamais de blocage définitif) ; <code>etat.epreuve.requie
 <li>Une réponse sans <code>element</code> ne désigne jamais un élément verrouillé ; aucun indice n'est donné pour lui.</li>
 <li>Entrées inconnues, hors des éléments joués, ou en cycle : ignorées par le serveur.</li>
 </ul>
+<h3>Informations réparties entre les joueurs</h3>
+<blockquote>
+<p>Depuis la version 0.43.0 (#257)</p>
+</blockquote>
+<p>Une liste <strong>secrète</strong> de la configuration déclarée <code>x-navinum.repartition</code> (<code>true</code>, ou <code>{ &quot;absence&quot;: 30 }</code>) est
+répartie au démarrage : chaque élément va à un joueur (tourniquet ; un joueur seul reçoit tout). Chacun ne reçoit que
+<strong>sa part</strong> : le serveur ne l'envoie qu'à lui (rien n'est envoyé à tous puis masqué).</p>
+<pre class="prettyprint source lang-json"><code>&quot;indicesRepartis&quot;: { &quot;type&quot;: &quot;array&quot;, &quot;items&quot;: { &quot;type&quot;: &quot;string&quot; },
+  &quot;x-navinum&quot;: { &quot;secret&quot;: true, &quot;repartition&quot;: { &quot;absence&quot;: 30 } } }
+</code></pre>
+<pre class="prettyprint source lang-javascript"><code>partie.onPart(part => panneau.afficher(part.map(e => e.valeur)));   // au démarrage, puis à chaque changement
+await partie.partager(part[0].element);                              // « Partager cet indice »
+partie.onChange(etat => equipe.afficher(etat.partages));             // [{ element, joueur, valeur, a }]
+</code></pre>
+<ul>
+<li>Plusieurs listes (une par étape d'une mission, par exemple) sont réparties ensemble, dans l'ordre de la configuration.</li>
+<li>Un joueur qui part, ou absent du canal temps réel depuis <code>absence</code> secondes (30 par défaut, présence constatée par le
+serveur), voit ses éléments redistribués aux autres (au joueur présent qui en a le moins) ; s'il revient, il garde
+sa part. La librairie relit la part toute seule.</li>
+<li><code>partager()</code> d'un élément qui n'est pas dans sa part : <code>NON_AUTORISE</code>. Partie terminée : <code>PARTIE_TERMINEE</code>.</li>
+</ul>
 <h3>État partagé de la partie</h3>
 <blockquote>
 <p>Depuis la version 0.42.0 (#256)</p>

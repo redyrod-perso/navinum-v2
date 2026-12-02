@@ -59,6 +59,10 @@ encore fermés pour le joueur ; <a href="Partie.html#verifier"><code>Partie#veri
 <p>État partagé (#256) : <a href="Partie.html#etatPartage"><code>Partie#etatPartage</code></a> lit et écrit un petit JSON commun au groupe (objets ramassés,
 mécanisme actionné, plateau), avec un numéro de version ; <a href="Partie.html#onEtatPartage"><code>Partie#onEtatPartage</code></a> reçoit chaque changement et
 la relecture faite à chaque (re)connexion. Il ne compte ni pour le score ni pour la victoire.</p>
+<p>Informations réparties (#257) : avec des listes <code>x-navinum.repartition</code> dans la configuration, chaque joueur reçoit
+sa part au démarrage (<a href="Partie.html#part"><code>Partie#part</code></a>, <a href="Partie.html#onPart"><code>Partie#onPart</code></a>), jamais celle d'un autre, et peut en partager un
+élément (<a href="Partie.html#partager"><code>Partie#partager</code></a> → <code>etat.partages</code>). La part d'un joueur parti ou absent est redistribuée par le
+serveur ; la librairie relit la part quand le serveur la change ou quand un joueur disparaît de la présence.</p>
 <p>Joueur (#58) : le joueur est le <strong>visiteur connecté</strong> (<code>api.auth</code>), dont le jeton est joint à chaque appel ; le nom
 n'est qu'un libellé, unique dans le groupe (<code>NOM_DEJA_PRIS</code> sinon). Sans visiteur connecté : <code>NON_IDENTIFIE</code>.
 L'état d'une partie n'est lu que par ses joueurs.</p></div>
@@ -484,6 +488,63 @@ await partie.etatPartage.modifier((etat) => ({ ...etat, objets: { ...etat?.objet
 
 <div class="description">
     <p>Dernier état partagé connu (null : jamais lu). @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="partConnue"><span class="type-signature"></span>partConnue<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Dernière part reçue (null : jamais lue). @private</p>
 </div>
 
 
@@ -2321,6 +2382,166 @@ relecture (connexion, reconnexion). Les versions plus anciennes que celle déjà
     
 
     
+    <h4 class="name" id="onPart"><span class="type-signature"></span>onPart<span class="signature">(callback)</span><span class="type-signature"> &rarr; {function}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Suit sa part (#257) : appelé avec la part complète au démarrage de la partie et à chaque changement
+(redistribution après un départ ou une absence). La librairie la lit elle-même.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>callback</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Fonction de désabonnement</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">function</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>partie.onPart((part) => panneauIndices.afficher(part.map(e => e.valeur)));</code></pre>
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id="onSignal"><span class="type-signature"></span>onSignal<span class="signature">(callback)</span><span class="type-signature"> &rarr; {function}</span></h4>
     
 
@@ -2475,6 +2696,318 @@ propres signaux (<code>moi: true</code>) : les ignorer au besoin.</p>
     if (moi) return;
     if (type === 'position') autres.get(joueur)?.allerVers(donnees.x, donnees.y);   // interpolé
 });</code></pre>
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="part"><span class="type-signature">(async) </span>part<span class="signature">()</span><span class="type-signature"> &rarr; {Promise.&lt;Array.&lt;<a href="global.html#ElementPart">ElementPart</a>>>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Part du joueur (#257) : ses éléments des listes réparties de la configuration (<code>x-navinum.repartition</code>), lus au
+serveur, qui ne les envoie qu'à lui. Vide sans répartition. Avant de répondre, le serveur redistribue la part des
+joueurs absents depuis le délai réglé.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p><code>CONFLIT</code> hors d'un groupe, <code>NON_AUTORISE</code>, <code>RESEAU</code>…</p>
+        </div>
+    </dt>
+    <dd></dd>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type"><a href="NavinumAPIError.html">NavinumAPIError</a></span>
+
+
+            </dd>
+        </dl>
+    </dt>
+    <dd></dd>
+</dl>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Promise.&lt;Array.&lt;<a href="global.html#ElementPart">ElementPart</a>>></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="partager"><span class="type-signature">(async) </span>partager<span class="signature">(element)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#ElementPartage">ElementPartage</a>>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Partage un élément de sa part avec le groupe (#257, « Partager cet indice ») : il devient public, tous les joueurs
+le voient dans <code>etat.partages</code>.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>element</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p><code>element</code> d'un <a href="global.html#ElementPart"><code>ElementPart</code></a></p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p><code>NON_AUTORISE</code> (pas dans sa part), <code>PARTIE_TERMINEE</code>, <code>VALIDATION</code>…</p>
+        </div>
+    </dt>
+    <dd></dd>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type"><a href="NavinumAPIError.html">NavinumAPIError</a></span>
+
+
+            </dd>
+        </dl>
+    </dt>
+    <dd></dd>
+</dl>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Promise.&lt;<a href="global.html#ElementPartage">ElementPartage</a>></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
 
 
 
@@ -3271,6 +3804,89 @@ connecté (<code>api.auth.connecter()</code>, <code>exigerJoueur()</code>…) : 
     
 
     
+    <h4 class="name" id="relirePart"><span class="type-signature"></span>relirePart<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Relit la part si le jeu la suit (jamais bloquant). @private</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id="signaler"><span class="type-signature"></span>signaler<span class="signature">(type, donnees<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {boolean}</span></h4>
     
 
@@ -3900,6 +4516,89 @@ l'élément est réglé pour le joueur.</li>
 </dl>
 
     
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".partagesDe"><span class="type-signature">(static) </span>partagesDe<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Éléments partagés d'un état reçu (#257), ou <code>defaut</code>. @private</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
