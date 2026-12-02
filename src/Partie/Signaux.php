@@ -30,6 +30,8 @@ final class Signaux
 
     /** Signaux qu'un joueur peut envoyer d'affilée avant d'être tenu à l'intervalle (gigue du réseau). */
     public const RAFALE = 3;
+    /** Durée minimale de conservation de l'état d'un joueur dans le cache (secondes de temps réel). */
+    public const GARDE_ETAT = 60;
 
     /** Taille maximale des données d'un signal (JSON encodé, octets). */
     public const TAILLE_MAX = 512;
@@ -75,7 +77,10 @@ final class Signaux
         }
         $suivant = $prevu + $intervalle;
         $item->set($suivant);
-        $item->expiresAfter(max(1, (int) ceil(($suivant - $maintenant) / 1000)));
+        // L'expiration du cache se compte en temps réel, pas avec l'horloge du serveur : on garde l'état au moins une
+        // minute pour qu'il ne dépende pas de la vitesse de la machine (un état plus ancien ne change rien au calcul,
+        // l'heure prévue étant bornée par l'heure actuelle).
+        $item->expiresAfter(max(self::GARDE_ETAT, (int) ceil(($suivant - $maintenant) / 1000)));
         $this->cache->save($item);
 
         return true;
