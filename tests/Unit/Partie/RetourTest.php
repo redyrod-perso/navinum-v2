@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Tests\Unit\Partie;
+
+use App\Partie\Epreuve;
+use App\Partie\Retour;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Retour d'un joueur parti en pleine partie (#276) : délai réglé par l'interactif, vérifié à la demande (aucune tâche
+ * de fond), hôte transmis, joueurs partis qui ne bloquent pas la fin d'une épreuve.
+ */
+final class RetourTest extends TestCase
+{
+    private static function partie(int $delai = 60): array
+    {
+        return ['status' => 'playing', 'leader' => 'A', 'retour' => ['delai' => $delai], 'players' => [
+            ['name' => 'A', 'isLeader' => true], ['name' => 'B', 'isLeader' => false], ['name' => 'C', 'isLeader' => false],
+        ]];
+    }
+
+    public function testDelaiDeclareParLInteractifEtBorne(): void
+    {
+        $this->assertSame(45, Retour::delaiDeclare(['x-navinum' => ['retour' => ['delai' => 45]]]));
+        $this->assertSame(0, Retour::delaiDeclare(['x-navinum' => ['retour' => ['delai' => 0]]]), '0 : pas de retour');
+        $this->assertNull(Retour::delaiDeclare(['x-navinum' => ['retour' => ['delai' => -1]]]));
+        $this->assertNull(Retour::delaiDeclare(['x-navinum' => ['retour' => ['delai' => '60']]]));
+        $this->assertNull(Retour::delaiDeclare(null));
+
+        $this->assertSame(Retour::DELAI_DEFAUT, Retour::delai(null));
+        $this->assertSame(0, Retour::delai(0));
+        $this->assertSame(Retour::DELAI_MAX, Retour::delai(86400), 'jamais au-delà de l\'abandon d\'une partie');
+        $this->assertSame(Retour::DELAI_DEFAUT, Retour::delaiPartie(['status' => 'playing']), 'partie ouverte avant #276');
+    }
+
+    public function testLeJoueurPartiPeutRevenirPendantLeDelai(): void
+    {
+        $session = Retour::partir(self::partie(), 1, 1000);
+        $b = $session['players'][1];
+        $this->assertTrue(Retour::parti($b));
+        $this->assertTrue(Retour::peutRevenir($session, $b, 1060));
+        $this->assertFalse(Retour::peutRevenir($session, $b, 1061));
+        $this->assertTrue(Retour::peutRevenir($session, $session['players'][0], 99999), 'un joueur présent revient toujours');
+        $this->assertSame([0, 2], Retour::presents($session));
+
+        $session = Retour::revenir($session, 1);
+        $this->assertFalse(Retour::parti($session['players'][1]));
+        $this->assertSame('A', $session['leader'], 'l\'hôte présent le reste');
+    }
+
+    public function testLHoteQuiPartPasseLaMainEtLaPartieAttendLesRetours(): void
+    {
+        $session = Retour::partir(self::partie(), 0, 1000);
+        $this->assertSame('B', $session['leader']);
+        $this->assertSame([false, true, false], array_column($session['players'], 'isLeader'));
+
+        $session = Retour::partir(Retour::partir($session, 1, 1010), 2, 1020);
+        $this->assertSame('C', $session['leader'], 'le dernier parti reste hôte faute de présent');
+        $this->assertTrue(Retour::occupee($session, 1080), 'C peut encore revenir');
+        $this->assertFalse(Retour::occupee($session, 1081), 'plus personne ne peut revenir : partie abandonnée');
+
+        $session = Retour::revenir($session, 0);
+        $this->assertSame('A', $session['leader'], 'hôte parti : celui qui revient le devient');
+        $this->assertSame([true, false, false], array_column($session['players'], 'isLeader'));
+    }
+
+    /** Suite d'éléments joués par chaque joueur (ex. quiz) : un joueur parti ne bloque pas la fin. */
+    public function testUnJoueurPartiNeBloquePasLaFinDeLEpreuve(): void
+    {
+        $schema = ['type' => 'object', 'properties' => ['suite' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
+            'bonne' => ['type' => 'integer', 'x-navinum' => ['secret' => true, 'verification' => ['type' => 'egalite'], 'epreuve' => ['partage' => false, 'essais' => 1]]],
+        ]]]]];
+        $elements = Epreuve::resoudre($schema, ['suite' => [['bonne' => 1], ['bonne' => 0]]], '/suite');
+        $session = Epreuve::demarrer(['status' => 'playing', 'players' => [['name' => 'A'], ['name' => 'B']]], '/suite', $elements['regles'], 1000);
+        $session = Retour::partir($session, 1, 2);
+
+        $session = Epreuve::jouer($session, 0, 0, 0, [], 2000)['session'];
+        $session = Epreuve::jouer($session, 0, 1, 1, [], 2100)['session'];
+        $this->assertSame('finished', $session['status'], 'B, parti, n\'est pas attendu');
+        $this->assertSame('A', $session['epreuve']['gagnant']);
+    }
+}

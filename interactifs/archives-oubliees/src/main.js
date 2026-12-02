@@ -564,6 +564,8 @@ async function demarrer() {
         if (api.bandeau.actif()) api.bandeau.actions([]);
         if (config.modeBorne) return ecranPseudo();
         etat.joueur = await api.auth.exigerJoueur();
+        // Page rechargée ou fermée en pleine partie : le joueur reprend sa place (#276) ; surPartie montre la salle
+        if (await etat.partie.reprendre()) return undefined;
         return apresIdentification();
     } catch (e) {
         return erreurBloquante(e);

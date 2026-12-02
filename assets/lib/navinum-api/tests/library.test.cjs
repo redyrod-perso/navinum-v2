@@ -2186,3 +2186,141 @@ test('multijoueur (#256) : éléments verrouillés de l’épreuve et déblocage
     assert.deepEqual(alice.etat().joueurs[0].verrouilles, [2]);
     await alice.quitter();
 });
+
+/** Fenêtre simulée : écouteurs `pagehide` / `pageshow` déclenchables par le test. */
+function fenetreSimulee() {
+    const ecouteurs = {};
+    return {
+        location: { href: 'https://jeux.test/i/' },
+        addEventListener: (type, fn) => { (ecouteurs[type] ||= []).push(fn); },
+        removeEventListener: (type, fn) => { ecouteurs[type] = (ecouteurs[type] || []).filter((f) => f !== fn); },
+        declencher: (type, ev = {}) => (ecouteurs[type] || []).forEach((fn) => fn(ev)),
+        nombre: (type) => (ecouteurs[type] || []).length,
+    };
+}
+
+/** Serveur simulé d'une partie en cours (#276) : départ « pour revenir », retour par le code avec `reprendre`. */
+function serveurRetour() {
+    const code = 'R7T4UV';
+    const id = `#${code}`;
+    const topic = `/navinum/parties/${code}`;
+    const etat = { session: null, departs: [], retours: [], refus: null };
+    const mercure = (joueur) => ({ hub: 'http://navinum.test/.well-known/mercure', jeton: `jwt-${joueur}`, expire: '', topics: { partie: topic } });
+    const routes = {
+        'POST /api/session/create': (call) => {
+            etat.session = {
+                id, nom: 'Les Castors', prive: true, code, interactif: 'i-7', status: 'lobby', maxPlayers: 4, retour: { delai: 90 },
+                players: [{ name: call.body.playerName, score: 0, isLeader: true }, { name: 'Bob', score: 2, isLeader: false }],
+            };
+            return { status: 200, body: { sessionId: id, session: etat.session, mercure: mercure(call.body.playerName) } };
+        },
+        [`POST /api/session/code/${code}/join`]: (call) => {
+            etat.retours.push(call.body);
+            if (etat.refus) return { status: 409, body: { error: 'Partie en cours', code: etat.refus } };
+            etat.session.players.forEach((j) => { if (j.name === call.body.playerName) delete j.parti; });
+            return { status: 200, body: { sessionId: id, session: etat.session, mercure: mercure(call.body.playerName) } };
+        },
+        [`GET /api/session/${id}`]: () => ({ status: 200, body: { session: etat.session } }),
+        [`POST /api/session/${id}/abonnement`]: (call) => ({ status: 200, body: { mercure: mercure(qui(call)) } }),
+        [`POST /api/session/${id}/leave`]: (call) => { etat.departs.push(call.body); return { status: 200, body: { status: 'ok', session: etat.session } }; },
+    };
+    return { etat, routes, code, id };
+}
+
+test('multijoueur (#276) : page rechargée en pleine partie, le joueur reprend sa place (rang, libellé) ; quitter() efface tout', async () => {
+    const fenetre = fenetreSimulee();
+    global.window = fenetre;
+    try {
+        const { etat, routes, code, id } = serveurRetour();
+        const stockage = memoryStorage();
+        const api = connecter(makeApi(routes, { storage: stockage }), 'Léa');
+        const partie = api.multijoueur.partie({ interactif: 'i-7' });
+        await partie.creer('Léa');
+        etat.session.status = 'playing';
+        etat.session.debut = 1_700_000_000_000;
+        await flush();
+
+        // Rechargement : départ « pour revenir », heure du départ gardée sur l'appareil
+        fenetre.declencher('pagehide');
+        await flush();
+        assert.deepEqual(etat.departs.at(-1), { playerName: 'Léa', revenir: true });
+        const garde = JSON.parse(stockage.getItem('navinum.partie'));
+        assert.deepEqual([garde.code, garde.nom, garde.interactif, garde.delai], [code, 'Léa', 'i-7', 90]);
+        assert.ok(Number.isFinite(garde.parti));
+
+        // Nouvelle page (même appareil, même visiteur) : reprendre() revient par le code, sans ouvrir de lobby
+        etat.session.players[0].parti = true;
+        const fenetre2 = fenetreSimulee();
+        global.window = fenetre2;
+        const api2 = connecter(makeApi(routes, { storage: stockage }), 'Léa');
+        const vue = api2.multijoueur.partie({ interactif: 'i-7' });
+        const etapes = [];
+        vue.onChange((n) => etapes.push(n.etape));
+        const repris = await vue.reprendre();
+        assert.equal(repris.groupe, id);
+        assert.deepEqual(etat.retours.at(-1), { playerName: 'Léa', interactif: 'i-7', reprendre: true });
+        assert.equal(repris.etape, 'en_cours', 'en cours dès le retour, sans attendre la relecture');
+        assert.deepEqual([etapes[0], etapes.at(-1)], ['lobby', 'en_cours']);
+        await flush(); await flush();
+        assert.equal(vue.etat().etape, 'en_cours');
+        assert.deepEqual(vue.etat().joueurs.map((j) => [j.nom, j.moi, j.parti]), [['Léa', true, false], ['Bob', false, false]], 'même rang, même libellé');
+
+        // Un autre joueur ferme sa page : les autres le voient « parti »
+        etat.session.players[1].parti = true;
+        FakeHub.ouvertes().forEach((es) => es.emit(env('partie.etat', { session: JSON.parse(JSON.stringify(etat.session)) })));
+        await flush();
+        assert.equal(vue.etat().joueurs[1].parti, true);
+
+        // Page restaurée par le navigateur (retour arrière) : retour seul, sans repasser par l'accueil
+        const avant = etat.retours.length;
+        fenetre2.declencher('pageshow', { persisted: false });
+        fenetre2.declencher('pageshow', { persisted: true });
+        await flush();
+        assert.equal(etat.retours.length, avant + 1);
+
+        // Départ voulu : définitif, plus rien à reprendre, écouteurs retirés
+        await vue.quitter();
+        assert.deepEqual(etat.departs.at(-1), { playerName: 'Léa' });
+        assert.equal(stockage.getItem('navinum.partie'), null);
+        assert.deepEqual([fenetre2.nombre('pagehide'), fenetre2.nombre('pageshow')], [0, 0]);
+        assert.equal(await api2.multijoueur.partie({ interactif: 'i-7' }).reprendre(), null);
+    } finally {
+        delete global.window;
+    }
+});
+
+test('multijoueur (#276) : rien à reprendre → null (délai passé, refus du serveur, autre interactif, mode borne)', async () => {
+    const { etat, routes, code } = serveurRetour();
+    const stockage = memoryStorage();
+    const api = connecter(makeApi(routes, { storage: stockage }), 'Léa');
+    etat.session = { id: `#${code}`, code, interactif: 'i-7', status: 'playing', players: [{ name: 'Léa', score: 0 }] };
+    const garder = (extra = {}) => stockage.setItem('navinum.partie', JSON.stringify({ code, nom: 'Léa', interactif: 'i-7', delai: 90, ...extra }));
+
+    assert.equal(await api.multijoueur.partie({ interactif: 'i-7' }).reprendre(), null, 'aucune partie gardée');
+
+    garder({ parti: Date.now() - 91_000 });
+    assert.equal(await api.multijoueur.partie({ interactif: 'i-7' }).reprendre(), null, 'délai passé : pas d’appel');
+    assert.equal(etat.retours.length, 0);
+    assert.equal(stockage.getItem('navinum.partie'), null);
+
+    garder();
+    assert.equal(await api.multijoueur.partie({ interactif: 'autre' }).reprendre(), null, 'autre interactif');
+    assert.equal(etat.retours.length, 0);
+    assert.notEqual(stockage.getItem('navinum.partie'), null, 'gardée pour son interactif');
+
+    etat.refus = 'PARTIE_EN_COURS';
+    assert.equal(await api.multijoueur.partie({ interactif: 'i-7' }).reprendre(), null, 'refus du serveur (délai passé)');
+    assert.equal(stockage.getItem('navinum.partie'), null);
+
+    etat.refus = null;
+    garder();
+    const sansJoueur = makeApi(routes, { storage: stockage });
+    assert.equal(await sansJoueur.multijoueur.partie({ interactif: 'i-7' }).reprendre(), null, 'joueur pas connecté');
+
+    // Mode borne : la partie n'est jamais gardée sur l'appareil
+    stockage.removeItem('navinum.partie');
+    const borne = connecter(makeApi(routes, { storage: stockage }), 'Léa');
+    borne.auth.memoriser = false;
+    await borne.multijoueur.partie({ interactif: 'i-7' }).creer('Léa');
+    assert.equal(stockage.getItem('navinum.partie'), null);
+});

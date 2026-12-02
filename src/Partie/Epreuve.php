@@ -322,7 +322,7 @@ final class Epreuve
             return \count((array) $epreuve['resolus']) >= $epreuve['total'];
         }
         $tous = true;
-        foreach ($session['players'] as $joueur) {
+        foreach (self::enJeu($session) as $joueur) {
             if ('course' === $epreuve['mode'] && ($joueur['score'] ?? 0) >= $epreuve['total']) {
                 return true;
             }
@@ -330,6 +330,19 @@ final class Epreuve
         }
 
         return $tous;
+    }
+
+    /**
+     * Joueurs dont on attend la part : les présents, sans ceux partis en gardant leur place (#276, `Retour`), qui ne
+     * bloquent pas le groupe ; tous si personne n'est présent.
+     *
+     * @return list<array>
+     */
+    private static function enJeu(array $session): array
+    {
+        $presents = array_values(array_filter($session['players'], static fn (array $j): bool => !Retour::parti($j)));
+
+        return [] === $presents ? array_values($session['players']) : $presents;
     }
 
     /** Fin de l'épreuve (tout réglé, ou échéance) : résultat et gagnant. */
@@ -340,7 +353,7 @@ final class Epreuve
         if ('cooperatif' === $epreuve['mode']) {
             $toutTrouve = $epreuve['partage']
                 ? \count((array) $epreuve['resolus']) >= $epreuve['total']
-                : [] === array_filter($session['players'], static fn (array $j): bool => ($j['score'] ?? 0) < $epreuve['total']);
+                : [] === array_filter(self::enJeu($session), static fn (array $j): bool => ($j['score'] ?? 0) < $epreuve['total']);
             $epreuve['resultat'] = $toutTrouve ? 'gagne' : 'perdu';
             $epreuve['gagnant'] = null;
         } else {

@@ -132,6 +132,7 @@ api.interactifs.chargerManifeste()   // { manifest, defaults }
 api.gamification.evenement(type, payload)  // gains { xp, medailles, totalXp } ou null, jamais bloquant
 api.gamification.onGains(cb) / demanderMedaille() / bilan()
 api.multijoueur.partie({ objectif })      // rejoindre(), demarrer(), marquerPoint(), terminer(), quitter(), onChange()
+                                          // reprendre() : retour après un rechargement (#276, x-navinum.retour.delai)
 api.multijoueur.partie({ interactif })    // épreuve : demarrer(variante, { epreuve }), verifier(reponse, { element }), indice()
 api.bandeau.afficher() / notifier({ texte, type, icone }) / replier() / masquer()  // bandeau Navinum (#150), seul module avec un rendu DOM (VueBandeau)
 api.multijoueur.groupes                   // lister(), onCree(), trouver(), trouverOuCreer()

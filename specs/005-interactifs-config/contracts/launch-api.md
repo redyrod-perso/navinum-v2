@@ -154,6 +154,12 @@ inconnues ou en cycle ignorées).
 - Course : meilleur score gagnant (égalité : aucun ; sans partage, le premier qui trouve tout termine) ; coopératif :
   `resultat` `gagne` ou `perdu`. Après la fin ou l'échéance : 409 `PARTIE_TERMINEE`. Joueur hors du groupe : 403
   `NON_AUTORISE`.
+- Retour (#276) : `POST /api/session/{id}/leave` avec `{ revenir: true }` (page fermée) garde le joueur d'une partie en
+  cours (`players[].parti: true`, rang, libellé et score conservés) pendant `session.retour.delai` secondes
+  (`x-navinum.retour.delai` à la racine du `configSchema`, défaut 120, 0..900) ; sans `revenir`, ou hors d'une partie
+  en cours, il est retiré. `join` (nom ou code) par le même visiteur pendant le délai → 200, sa place ; après, ou autre
+  visiteur → 409 `PARTIE_EN_COURS`. `{ reprendre: true }` dans `join` : partie finie ou abandonnée → 404
+  `SESSION_INTROUVABLE` (aucun nouveau lobby). Mode borne : pas de retour (visiteur non gardé).
 - État partagé (#256) : `GET /api/session/{id}/etat` → `{ etat, version }` (`null`, 0 au départ) ; `PUT` même chemin
   `{ etat, version }` → `{ etat, version: version + 1 }`, publié `partie.etat-partage` → `{ etat, version, joueur }`.
   `version` obligatoire (400 `VALIDATION` sinon), égale à la version courante (409 `CONFLIT` sinon : relire) ; `etat`

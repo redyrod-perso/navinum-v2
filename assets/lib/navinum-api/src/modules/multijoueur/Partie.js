@@ -2,6 +2,7 @@ import { ValidationError } from '../../core/Errors.js';
 import { NotFoundError } from '../../core/Errors.js';
 import { erreurs } from '../erreurs/Erreurs.js';
 import { Groupes } from './Groupes.js';
+import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
 
 /**
  * Joueur d'une partie.
@@ -14,6 +15,8 @@ import { Groupes } from './Groupes.js';
  * @property {number} indices - Indices demandés (épreuve)
  * @property {number[]} verrouilles - Épreuve avec dépendances (#256) : rangs des éléments encore verrouillés pour ce
  *           joueur (vide sans dépendances)
+ * @property {boolean} parti - Partie en cours (#276) : le joueur a fermé ou rechargé sa page ; il garde sa place (rang,
+ *           libellé, score) et peut revenir pendant le délai de retour ({@link Partie#reprendre})
  */
 
 /**
@@ -146,6 +149,13 @@ const ETAT_INITIAL = Object.freeze({
  * mécanisme actionné, plateau), avec un numéro de version ; {@link Partie#onEtatPartage} reçoit chaque changement et
  * la relecture faite à chaque (re)connexion. Il ne compte ni pour le score ni pour la victoire.
  *
+ * Retour après un rechargement (#276) : fermer ou recharger la page ne fait pas perdre sa place dans une partie en
+ * cours. Le joueur reste dans la partie (`parti: true` pour les autres), avec son rang, son libellé et son score,
+ * pendant le délai de retour réglé par l'interactif (`x-navinum.retour.delai`, 120 s par défaut). Au démarrage de la
+ * page, {@link Partie#reprendre} l'y fait revenir ; une page restaurée par le navigateur (retour arrière) revient seule.
+ * Pas de retour en mode borne (`memoriser: false`) : rien n'est gardé sur l'appareil. {@link Partie#quitter} reste un
+ * départ définitif.
+ *
  * Joueur (#58) : le joueur est le **visiteur connecté** (`api.auth`), dont le jeton est joint à chaque appel ; le nom
  * n'est qu'un libellé, unique dans le groupe (`NOM_DEJA_PRIS` sinon). Sans visiteur connecté : `NON_IDENTIFIE`.
  * L'état d'une partie n'est lu que par ses joueurs.
@@ -185,6 +195,10 @@ export class Partie {
         this.dernierSignal = -Infinity;
         this.intervalleSignaux = INTERVALLE_SIGNAUX_DEFAUT;
         this.ecouteursEtatPartage = [];
+        /** Dernière partie, gardée sur l'appareil pour y revenir après un rechargement (#276). @private */
+        this.reprise = new Stockage(api.config, PARTIE_STORAGE_KEY);
+        /** Délai de retour de la partie (s), donné par le serveur (#276). @private */
+        this.delaiRetour = null;
         /** Dernier état partagé connu (null : jamais lu). @private */
         this.etatPartageConnu = null;
         /**
@@ -318,6 +332,45 @@ export class Partie {
     }
 
     /**
+     * Revient dans la dernière partie de ce joueur sur cet appareil (#276), après un rechargement ou une fermeture de
+     * la page : à appeler au démarrage, une fois le joueur connecté. Le serveur rend sa place au même visiteur (rang,
+     * libellé, score) si la partie est encore en cours et le délai de retour pas écoulé (`x-navinum.retour.delai`) ;
+     * l'état partagé et les informations du joueur sont relus comme à toute (re)connexion.
+     *
+     * Renvoie null, sans erreur, quand il n'y a rien à reprendre : aucune partie gardée, mode borne (`memoriser: false`),
+     * autre interactif, délai passé, partie finie ou commencée sans ce joueur. Une erreur réseau est levée.
+     *
+     * @returns {Promise<EtatPartie|null>} L'état de la partie retrouvée (lobby ou en cours), ou null
+     * @throws {NavinumAPIError} `RESEAU`, `TROP_DE_TENTATIVES`…
+     *
+     * @example
+     * await api.auth.exigerJoueur();
+     * if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre la partie retrouvée
+     */
+    async reprendre() {
+        if (this.courant.etape !== 'hors') return this.etat();
+        const r = this.reprise.lire();
+        if (!r || typeof r.code !== 'string' || typeof r.nom !== 'string' || !this.jeton()) return null;
+        // Même interactif seulement : celui de l'option `interactif`, sinon celui du lancement
+        const contexte = this.api.contexte && this.api.contexte.interactif;
+        const interactif = this.entree(r.nom).interactif || (contexte && contexte.id) || null;
+        const ecoule = Number.isFinite(r.parti) && Number.isFinite(r.delai) && Date.now() - r.parti > r.delai * 1000;
+        if (ecoule || interactif !== (r.interactif || null)) {
+            if (ecoule) this.reprise.effacer();
+            return null;
+        }
+        let data;
+        try {
+            data = await this.api.sessions.rejoindreParCode(r.code, { ...this.entree(r.nom), reprendre: true }, this.joueur());
+        } catch (error) {
+            if (!erreurs.est(error, 'SESSION_INTROUVABLE', 'PARTIE_EN_COURS', 'EXCLU', 'GROUPE_COMPLET', 'NOM_DEJA_PRIS', 'NON_IDENTIFIE')) throw error;
+            this.reprise.effacer();
+            return null;
+        }
+        return this.entrer(data, r.nom, data && data.sessionId);
+    }
+
+    /**
      * Hôte seulement, dans le lobby (#105) : renomme un groupe privé et/ou règle les options du groupe (difficulté,
      * durée, thème… libres : objet JSON de 4 000 caractères au plus), publiées à tous les joueurs (`etat.options`).
      *
@@ -398,10 +451,57 @@ export class Partie {
         // Signaux (#255) : rythme permis par le serveur pour ce groupe
         const intervalle = data.session.signaux && data.session.signaux.intervalle;
         this.intervalleSignaux = Number.isInteger(intervalle) && intervalle > 0 ? intervalle : INTERVALLE_SIGNAUX_DEFAUT;
+        // Retour (#276) : délai donné par le serveur pour ce groupe
+        const delai = data.session.retour && data.session.retour.delai;
+        this.delaiRetour = Number.isInteger(delai) && delai >= 0 ? delai : null;
         this.changer({ ...ETAT_INITIAL, etape: 'lobby', groupe: g, moi: nom, ...this.depuisSession(data.session, nom) });
+        // Retour dans une partie déjà lancée (#276) : tout de suite en cours, sans attendre la relecture
+        if (data.session.status && data.session.status !== 'lobby') this.recevoir(data.session);
         this.arrets.push(this.suivre(g, nom, data.mercure));
-        this.arrets.push(this.api.sessions.quitterEnPartant(g, { playerName: nom }, { visiteurToken: () => this.jeton(), interactif: this.interactifPartie }));
+        // Page fermée ou rechargée : départ « pour revenir » (le joueur d'une partie en cours garde sa place, #276)
+        this.arrets.push(this.api.sessions.quitterEnPartant(g, { playerName: nom, revenir: true }, { visiteurToken: () => this.jeton(), interactif: this.interactifPartie }));
+        this.arrets.push(this.garderPourRevenir());
         return this.etat();
+    }
+
+    /**
+     * Retour (#276) : garde la partie sur l'appareil (groupe, libellé, interactif ; jamais en mode borne), note l'heure
+     * du départ quand la page se ferme, et revient seul quand le navigateur restaure la page (retour arrière).
+     * @returns {function(): void} Arrêt (sortie du groupe)
+     * @private
+     */
+    garderPourRevenir() {
+        const memoriser = !this.api.auth || this.api.auth.memoriser !== false;
+        const noter = (parti) => {
+            if (!memoriser || !this.courant.code || !this.courant.moi) return;
+            this.reprise.ecrire({
+                code: this.courant.code, nom: this.courant.moi, interactif: this.interactifPartie || null,
+                delai: this.delaiRetour, ...(parti ? { parti: Date.now() } : {}),
+            });
+        };
+        noter(false);
+        if (typeof window === 'undefined' || !window.addEventListener) return () => {};
+        const surDepart = () => noter(true);
+        const surRetour = (ev) => { if (ev && ev.persisted) this.revenirSurPlace(); };
+        window.addEventListener('pagehide', surDepart);
+        window.addEventListener('pageshow', surRetour);
+        return () => {
+            window.removeEventListener('pagehide', surDepart);
+            window.removeEventListener('pageshow', surRetour);
+        };
+    }
+
+    /**
+     * Page restaurée par le navigateur après un départ « pour revenir » (#276) : le joueur reprend sa place sans quitter
+     * la partie côté page. Jamais bloquant.
+     * @private
+     */
+    revenirSurPlace() {
+        const { code, moi, groupe } = this.courant;
+        if (!code || !moi || this.courant.etape === 'hors') return;
+        this.api.sessions.rejoindreParCode(code, { ...this.entree(moi), reprendre: true }, this.joueur())
+            .then(res => { if (res && res.session && this.courant.groupe === groupe) this.recevoir(res.session); })
+            .catch(error => this.api.config.log('Retour dans la partie impossible', error));
     }
 
     /**
@@ -645,6 +745,7 @@ export class Partie {
      */
     async quitter() {
         const { groupe, moi, etape } = this.courant;
+        this.reprise.effacer(); // départ voulu : rien à reprendre (#276)
         this.sortir();
         if (etape !== 'hors' && groupe && moi) {
             try {
@@ -750,6 +851,7 @@ export class Partie {
         const c = this.courant;
         if (c.etape === 'hors') return;
         if (c.etape === 'lobby' && Partie.estExclu(session, c.moi)) {
+            this.reprise.effacer();
             this.sortir({ exclu: true });
             return;
         }
@@ -770,11 +872,11 @@ export class Partie {
         const joueurs = c.joueurs.map(j => {
             const p = recus.get(j.nom);
             if (!p) return j;
-            return { ...j, score: j.moi ? Math.max(c.score, p.score || 0) : (p.score || 0), leader: Boolean(p.isLeader) };
+            return { ...j, score: j.moi ? Math.max(c.score, p.score || 0) : (p.score || 0), leader: Boolean(p.isLeader), parti: p.parti === true };
         });
         if (c.etape === 'en_cours') {
             (session.players || []).filter(p => !c.joueurs.some(j => j.nom === p.name))
-                .forEach(p => joueurs.push({ nom: p.name, score: p.score || 0, leader: Boolean(p.isLeader), moi: false }));
+                .forEach(p => joueurs.push({ nom: p.name, score: p.score || 0, leader: Boolean(p.isLeader), moi: false, parti: p.parti === true }));
         }
         const premier = c.objectif !== null ? joueurs.find(j => j.score >= c.objectif) : null;
         if (c.etape === 'en_cours' && premier && !premier.moi) {
@@ -844,7 +946,7 @@ export class Partie {
 
     /** @private */
     depuisSession(session, moi) {
-        const joueurs = (session.players || []).map(p => ({ nom: p.name, score: p.score || 0, leader: Boolean(p.isLeader), moi: p.name === moi, erreurs: p.erreurs || 0, indices: p.indices || 0, verrouilles: Array.isArray(p.verrouilles) ? p.verrouilles : [] }));
+        const joueurs = (session.players || []).map(p => ({ nom: p.name, score: p.score || 0, leader: Boolean(p.isLeader), moi: p.name === moi, erreurs: p.erreurs || 0, indices: p.indices || 0, verrouilles: Array.isArray(p.verrouilles) ? p.verrouilles : [], parti: p.parti === true }));
         const joueursMax = Number.isInteger(session.maxPlayers) ? session.maxPlayers : this.courant.joueursMax;
         const options = session.options && typeof session.options === 'object' && !Array.isArray(session.options) ? { ...session.options } : {};
         return {

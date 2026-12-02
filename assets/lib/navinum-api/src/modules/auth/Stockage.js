@@ -1,8 +1,12 @@
 /** Clé de stockage du joueur conservé sur l'appareil. */
 export const VISITEUR_STORAGE_KEY = 'navinum.visiteur';
 
+/** Clé de stockage de la dernière partie multijoueur, pour y revenir après un rechargement (#276). */
+export const PARTIE_STORAGE_KEY = 'navinum.partie';
+
 /**
- * Joueur conservé sur l'appareil (profil public, jeton, secret d'appareil).
+ * Données conservées sur l'appareil : le joueur (profil public, jeton, secret d'appareil), et la dernière partie
+ * multijoueur (#276, groupe et libellé, aucun secret).
  *
  * Seul endroit de la librairie qui touche au stockage du navigateur : les interactifs n'y accèdent jamais
  * directement. Le stockage se règle avec l'option `storage` de NavinumAPI (`localStorage` par défaut,
@@ -13,13 +17,15 @@ export const VISITEUR_STORAGE_KEY = 'navinum.visiteur';
 export class Stockage {
     /**
      * @param {Config} config - Configuration de la librairie (`config.storage`)
+     * @param {string} [cle] - Clé de stockage (le joueur par défaut)
      */
-    constructor(config) {
+    constructor(config, cle = VISITEUR_STORAGE_KEY) {
         this.config = config;
+        this.cle = cle;
     }
 
     /**
-     * Joueur conservé, ou null (aucun, stockage indisponible ou illisible).
+     * Donnée conservée (le joueur par défaut), ou null (aucun, stockage indisponible ou illisible).
      * @returns {Object|null}
      */
     lire() {
@@ -28,24 +34,24 @@ export class Stockage {
             return null;
         }
         try {
-            return JSON.parse(storage.getItem(VISITEUR_STORAGE_KEY) || 'null');
+            return JSON.parse(storage.getItem(this.cle) || 'null');
         } catch (error) {
             return null;
         }
     }
 
     /**
-     * @param {Object} joueur
+     * @param {Object} donnee - Le joueur, ou la partie
      */
-    ecrire(joueur) {
+    ecrire(donnee) {
         try {
-            this.config.storage?.setItem(VISITEUR_STORAGE_KEY, JSON.stringify(joueur));
-        } catch (error) { /* stockage indisponible ou plein : le joueur ne sera pas retrouvé */ }
+            this.config.storage?.setItem(this.cle, JSON.stringify(donnee));
+        } catch (error) { /* stockage indisponible ou plein : la donnée ne sera pas retrouvée */ }
     }
 
     effacer() {
         try {
-            this.config.storage?.removeItem(VISITEUR_STORAGE_KEY);
+            this.config.storage?.removeItem(this.cle);
         } catch (error) { /* stockage indisponible */ }
     }
 }

@@ -52,10 +52,11 @@ export class SessionAPI extends BaseResource {
 
     /**
      * Quitte la session quand la page est fermée ou rechargée (requête `keepalive`, envoyée même
-     * si la page disparaît) : le joueur ne reste pas « fantôme » dans le lobby.
+     * si la page disparaît) : le joueur ne reste pas « fantôme » dans le lobby. Avec `revenir: true` (#276), le joueur
+     * d'une partie en cours y garde sa place pendant le délai de retour (`session.retour.delai`).
      *
      * @param {string} sessionId - Identifiant de la session
-     * @param {Object} data - { playerName }
+     * @param {Object} data - { playerName, revenir? }
      * @param {OptionsSession} [options] - Jeton visiteur du joueur (une fonction : relu au départ)
      * @returns {function(): void} Fonction de retrait (à appeler quand le joueur quitte normalement)
      *
@@ -137,8 +138,10 @@ export class SessionAPI extends BaseResource {
     /**
      * Rejoint une session existante (réponse : `{ session, mercure }`, comme `create`)
      * @param {string} sessionId - Identifiant de la session
-     * @param {Object} data - { playerName, launchToken? }
-     * @param {OptionsSession} [options] - Jeton visiteur du joueur ; le même visiteur qui revient retrouve sa place
+     * @param {Object} data - { playerName, launchToken?, reprendre? } — `reprendre: true` (#276) : revenir seulement
+     *        (partie finie : 404 `SESSION_INTROUVABLE`, sans ouvrir de nouveau lobby)
+     * @param {OptionsSession} [options] - Jeton visiteur du joueur ; le même visiteur qui revient retrouve sa place,
+     *        y compris dans une partie en cours pendant le délai de retour (#276)
      * @throws {NavinumAPIError} code `GROUPE_COMPLET` (409) si le groupe est plein, `PARTIE_EN_COURS` (409),
      *         `NOM_DEJA_PRIS` (409), `NON_IDENTIFIE` (401), `SESSION_INTROUVABLE` (404, aussi pour un groupe privé),
      *         `EXCLU` (403)
@@ -150,7 +153,8 @@ export class SessionAPI extends BaseResource {
     /**
      * Quitte une session (le joueur désigné par le jeton visiteur)
      * @param {string} sessionId - Identifiant de la session
-     * @param {Object} [data] - { playerName } (facultatif, ignoré par le serveur)
+     * @param {Object} [data] - { playerName (facultatif, ignoré par le serveur), revenir? } — `revenir: true` (#276) :
+     *        départ involontaire (page fermée), le joueur d'une partie en cours garde sa place pendant le délai de retour
      * @param {OptionsSession} [options]
      */
     async leave(sessionId, data = {}, options = {}) {

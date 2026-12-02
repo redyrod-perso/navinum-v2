@@ -636,7 +636,7 @@ const partie = api.multijoueur.partie({ objectif: theme => questions(theme).leng
 
 partie.onChange((etat, avant) => {
     // etat : { etape: 'hors'|'lobby'|'en_cours'|'terminee', groupe, nomGroupe, code, prive, places, options, exclu,
-    //          moi, joueurs: [{ nom, score, leader, moi }], leader, joueursMax, variante, objectif, score, gagnant,
+    //          moi, joueurs: [{ nom, score, leader, moi, parti }], leader, joueursMax, variante, objectif, score, gagnant,
     //          victoire, debut, presents, epreuve }
     if (avant.etape === 'lobby' && etat.etape === 'en_cours') afficherQuestions(etat.theme);
     if (etat.etape === 'terminee') afficherPodium(etat.joueurs, etat.gagnant);
@@ -647,7 +647,7 @@ await partie.rejoindre('Classe 4B', 'Léa');     // groupe créé si besoin ; lo
 if (partie.etat().leader) await partie.demarrer('histoire'); // tous les joueurs démarrent ensemble
 await partie.marquerPoint();                    // bonne réponse : +1 (contrôlé par le serveur)
 partie.terminer();                              // fini sans atteindre l'objectif
-await partie.quitter();                         // aussi automatique à la fermeture de la page
+await partie.quitter();                         // départ définitif ; page fermée : place gardée (reprendre())
 
 const { groupes } = api.multijoueur;
 await groupes.lister();                          // groupes existants (toutes les pages)
@@ -920,6 +920,28 @@ await partie.etatPartage.ecrire({ ...etat, levier: 'bas' }, version);   // CONFL
 - `onEtatPartage` reçoit chaque écriture (la nôtre comprise, `moi`) et la relecture faite à chaque (re)connexion
   (`joueur` null) ; les versions plus anciennes que la dernière connue sont ignorées. `actuel()` : dernier état connu.
 - Lobby et partie en cours ; après la fin : `PARTIE_TERMINEE`. Trop gros, ou sans version : `VALIDATION`.
+
+### Reprendre sa place après un rechargement
+
+> Depuis la version 0.45.0 (#276)
+
+Une page rechargée ou fermée en pleine partie (téléphone qui change d'application, page tuée par le système) ne fait
+plus perdre sa place : le joueur reste dans la partie (`joueurs[].parti` pour les autres), avec son rang, son libellé
+et son score, pendant le **délai de retour** réglé par l'interactif à la racine de son `configSchema`
+(`"x-navinum": { "retour": { "delai": 120 } }`, secondes, 120 par défaut, 900 au plus, 0 : pas de retour).
+
+```javascript
+await api.auth.exigerJoueur();
+if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre la partie retrouvée (en_cours)
+```
+
+- `reprendre()` rejoint la dernière partie de ce joueur sur cet appareil (même visiteur, même interactif) ; null s'il
+  n'y a rien à reprendre (délai passé, partie finie, autre interactif). Les autres joueurs voient revenir le joueur.
+- Une page restaurée par le navigateur (retour arrière) revient seule. L'état partagé est relu comme à toute
+  connexion ; un jeu qui garde d'autres informations côté serveur les relit de même.
+- `quitter()` reste définitif. L'hôte qui part passe la main au premier joueur présent ; il revient comme joueur.
+- **Mode borne** (`memoriser: false`) : rien n'est gardé sur l'appareil et le visiteur suivant est un autre joueur ;
+  le retour est impossible.
 
 ### Avec React
 
