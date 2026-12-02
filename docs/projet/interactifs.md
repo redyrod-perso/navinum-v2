@@ -468,8 +468,13 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   (`id`, `titre`, `carte`, `texte`, `requiert` : énigmes à résoudre pour entrer). Changement de salle = redémarrage de
   la scène Phaser avec l'autre carte, arrivée devant la porte du retour. En équipe, la salle voyage dans les positions
   et les signaux (`s`) : seuls les coéquipiers de la salle sont dessinés, les autres sont nommés avec leur salle. Rien
-  côté serveur : le verrou des salles est une aide (le serveur refuse déjà les énigmes fermées). Mission complète,
-  événements de fin et gamification : PR suivantes de #263 (questions q39, q40).
+  côté serveur : le verrou des salles est une aide (le serveur refuse déjà les énigmes fermées).
+- **Phase 4 (#263), mission complète** « La bibliothèque interdite » : objets `chronique` (lutrin, salle des
+  chroniques) et `lunette` (observatoire) ajoutés ; configuration `mission` (`titre`, `briefing` montré au départ,
+  `alertes` avant la fin, défaut 15, 10 et 5 min) ; durée par défaut 25 min ; écran de résultats (temps, indices,
+  réponses fausses, énigmes de chaque joueur, débriefings). Jeu de données : cinq énigmes réparties dans les salles,
+  finale à deux dans l'observatoire ; `PartieArchivesEnigmesTest` vérifie qu'elle se résout sans blocage. Reste de
+  #263 : gamification (questions q39, q40).
 - Pas de pause (jeu en direct, décision du porteur) : aucune action dans le bandeau. Pas de son en phase 1.
 - Événements `objet.examine` et `salle.exploree` (XP du manifeste), envoyés seulement lors d'un lancement (`?nv=`).
 - Graphismes et carte dessinés par les scripts `outils/` du dossier, en **CC0** (`LICENCE-GRAPHISMES.md`) ; ils

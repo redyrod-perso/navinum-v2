@@ -23,7 +23,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 DOSSIER = os.path.join(ICI, '..', 'public', 'cartes')
 
 NOMS_BLOCS = ['mur-rangee', 'mur-colonne', 'etagere', 'table', 'colonne', 'caisses', 'plante', 'muret', 'pupitre',
-              'globe', 'vitrine', 'porte-rangee', 'porte-colonne']
+              'globe', 'vitrine', 'porte-rangee', 'porte-colonne', 'chronique', 'lunette']
 SOL, BLOCS = 1, 5
 COLLISION = BLOCS + len(NOMS_BLOCS)  # firstgid des trois tilesets
 BLOC = {nom: BLOCS + i for i, nom in enumerate(NOMS_BLOCS)}
@@ -31,6 +31,8 @@ IMAGES = {
     'pupitre': 'graphismes/examen-pupitre.png',
     'globe': 'graphismes/examen-globe.png',
     'vitrine': 'graphismes/examen-vitrine.png',
+    'chronique': 'graphismes/examen-chronique.png',
+    'lunette': 'graphismes/examen-lunette.png',
 }
 
 
@@ -162,6 +164,7 @@ def chroniques():
     s.poser('caisses', (15, 11), (16, 11), (16, 10))
     s.poser('plante', (1, 12), (16, 1), (8, 2))
     s.interactif('globe', 'Globe terrestre', 14, 6)
+    s.interactif('chronique', 'Lutrin des chroniques', 10, 4)
     s.breche_avant('vestibule', 'Vers le vestibule', 8)
     s.porte_fond('observatoire', 'Vers l’observatoire', y=8)
     s.depart(8.5, 11.5)
@@ -177,6 +180,7 @@ def observatoire():
     s.poser('table', (11, 5), (11, 6))
     s.poser('plante', (1, 10), (12, 1), (12, 10))
     s.interactif('vitrine', 'Vitrine scellée', 7, 5)
+    s.interactif('lunette', 'Lunette astronomique', 10, 9)
     s.breche_avant('chroniques', 'Vers la salle des chroniques', 7)
     s.depart(7.5, 9.5)
     s.ecrire()

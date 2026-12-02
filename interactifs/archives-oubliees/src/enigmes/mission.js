@@ -118,3 +118,74 @@ export function nouveautes(avant, apres, enigmes) {
 export function libelleStatut(s) {
     return { resolue: 'résolue', verrouillee: 'fermée', ouverte: 'à résoudre', hors: 'en équipe seulement' }[s] ?? '';
 }
+
+// --- Mission (#263) : titre, briefing, alertes de fin, bilan -----------------------------------------------------------
+
+/** Mission par défaut : « La bibliothèque interdite », alertes à 15, 10 et 5 minutes de la fin. */
+export const MISSION_DEFAUT = Object.freeze({
+    titre: 'La bibliothèque interdite',
+    briefing: '',
+    alertes: Object.freeze([
+        { restant: 900, texte: 'Plus que 15 minutes : les lumières des Archives commencent à faiblir.' },
+        { restant: 600, texte: 'Plus que 10 minutes : la ventilation s’arrête, les portes vont se refermer.' },
+        { restant: 300, texte: 'Plus que 5 minutes : l’alarme retentit, dépêchez-vous !' },
+    ]),
+});
+
+/**
+ * Titre, briefing et alertes de la mission (configuration `mission`), alertes triées de la plus lointaine à la plus
+ * proche de la fin. Une alerte sans texte ou hors durée (secondes restantes ≤ 0) est écartée ; sans liste, celles par
+ * défaut.
+ */
+export function lireMission(config) {
+    const m = config?.mission && typeof config.mission === 'object' ? config.mission : {};
+    const alertes = Array.isArray(m.alertes)
+        ? m.alertes.filter((a) => Number.isInteger(a?.restant) && a.restant > 0 && texte(a.texte, 300))
+            .map((a) => ({ restant: a.restant, texte: texte(a.texte, 300) }))
+        : MISSION_DEFAUT.alertes.map((a) => ({ ...a }));
+    return {
+        titre: texte(m.titre, 80) || MISSION_DEFAUT.titre,
+        briefing: texte(m.briefing, 1500),
+        alertes: alertes.sort((a, b) => b.restant - a.restant),
+    };
+}
+
+/**
+ * Alerte à donner en passant de `avant` à `apres` secondes restantes (la plus proche de la fin si plusieurs), ou null.
+ * Premier tic (`avant` infini : entrée ou retour en cours de partie) : aucune alerte rattrapée.
+ */
+export function alerteEntre(alertes, avant, apres) {
+    if (!Number.isFinite(avant)) return null;
+    const franchies = alertes.filter((a) => avant > a.restant && apres <= a.restant);
+    return franchies.length ? franchies[franchies.length - 1] : null;
+}
+
+/**
+ * Bilan de fin de partie d'après l'état publié : énigmes résolues, indices demandés et réponses fausses de toute
+ * l'équipe, durée jouée (ms, du début à la fin de l'épreuve), et pour chaque joueur les énigmes qu'il a résolues.
+ */
+export function bilan(etat, enigmes) {
+    const ep = etat?.epreuve ?? null;
+    const joueurs = etat?.joueurs ?? [];
+    const { resolues, total } = progression(enigmes, ep);
+    const somme = (champ) => joueurs.reduce((n, j) => n + (Number.isInteger(j[champ]) ? j[champ] : 0), 0);
+    const fin = Number.isFinite(ep?.fin) ? ep.fin : null;
+    return {
+        resolues,
+        total,
+        indices: somme('indices'),
+        erreurs: somme('erreurs'),
+        duree: fin !== null && Number.isFinite(etat?.debut) ? Math.max(0, fin - etat.debut) : null,
+        parJoueur: joueurs.map((j) => ({
+            nom: j.nom,
+            moi: Boolean(j.moi),
+            resolues: enigmes.filter((e) => resolution(e, ep)?.joueur === j.nom).map((e) => e.titre),
+        })),
+    };
+}
+
+/** Durée (ms) → « 12 min 05 s ». */
+export function formaterDuree(ms) {
+    const s = Math.max(0, Math.round(ms / 1000));
+    return `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`;
+}

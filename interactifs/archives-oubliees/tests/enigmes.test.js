@@ -112,3 +112,41 @@ test('indices : ma part rattachée à son énigme, déjà partagée ou non ; ind
     assert.equal(pour.equipe.length, 2);
     assert.deepEqual(indicesEquipe({}, ENIGMES), []);
 });
+
+// --- Mission (#263) ---------------------------------------------------------------------------------------------------
+import { MISSION_DEFAUT, alerteEntre, bilan, formaterDuree, lireMission } from '../src/enigmes/mission.js';
+
+test('mission : titre, briefing et alertes (triées, invalides écartées), valeurs par défaut', () => {
+    const m = lireMission({ mission: { titre: ' Mission X ', briefing: 'Entrez.', alertes: [
+        { restant: 60, texte: 'Une minute !' }, { restant: 600, texte: 'Dix minutes.' }, { restant: 0, texte: 'non' }, { restant: 120 }, { restant: 1.5, texte: 'non' },
+    ] } });
+    assert.equal(m.titre, 'Mission X');
+    assert.equal(m.briefing, 'Entrez.');
+    assert.deepEqual(m.alertes.map((a) => a.restant), [600, 60]);
+    const defaut = lireMission({});
+    assert.equal(defaut.titre, 'La bibliothèque interdite');
+    assert.deepEqual(defaut.alertes.map((a) => a.restant), [900, 600, 300]);
+    assert.deepEqual(lireMission({ mission: { alertes: [] } }).alertes, [], 'liste vide : aucune alerte');
+    assert.equal(MISSION_DEFAUT.alertes.length, 3);
+});
+
+test('mission : une alerte au passage de son seuil, une seule fois ; la plus proche de la fin si plusieurs', () => {
+    const { alertes } = lireMission({});
+    assert.equal(alerteEntre(alertes, 901, 900).restant, 900);
+    assert.equal(alerteEntre(alertes, 900, 899), null, 'déjà passée');
+    assert.equal(alerteEntre(alertes, Infinity, 650), null, 'reprise en cours de partie : pas d’alerte rattrapée au premier tic');
+    assert.equal(alerteEntre(alertes, 950, 250).restant, 300, 'onglet en veille : la plus récente');
+});
+
+test('mission : bilan (résolues, indices, erreurs, durée, énigmes de chaque joueur)', () => {
+    const e = {
+        debut: 1000,
+        joueurs: [{ nom: 'Alice', moi: true, indices: 2, erreurs: 1 }, { nom: 'Bob', indices: 1, erreurs: 3 }],
+        epreuve: { fin: 1000 + 754_000, resolus: [{ index: 0, joueur: 'Bob' }, { index: 2, joueur: 'Alice' }] },
+    };
+    const b = bilan(e, ENIGMES);
+    assert.deepEqual([b.resolues, b.total, b.indices, b.erreurs, b.duree], [2, 5, 3, 4, 754_000]);
+    assert.deepEqual(b.parJoueur.map((j) => [j.nom, j.resolues]), [['Alice', ['Le globe']], ['Bob', ['Le registre']]]);
+    assert.equal(formaterDuree(754_000), '12 min 34 s');
+    assert.equal(bilan({}, ENIGMES).duree, null);
+});

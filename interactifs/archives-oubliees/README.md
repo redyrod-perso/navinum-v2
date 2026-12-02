@@ -6,8 +6,9 @@ Escape game coopératif en vue isométrique, avec **Phaser 3** (licence MIT). Sp
 la partie) : on voit bouger les autres, signaux prédéfinis, présence, chronomètre commun, aucune pause.
 **Phase 3 (#262)** : les énigmes de la mission, **pilotées par la configuration** (une nouvelle énigme = des données,
 jamais du code), vérifiées par le serveur. Voir « Énigmes » ci-dessous.
-**Phase 4 (#263), première partie** : trois salles reliées par des portes (vestibule, salle des chroniques,
-observatoire), qui s'ouvrent au fil des énigmes. Voir « Salles » ci-dessous.
+**Phase 4 (#263)** : trois salles reliées par des portes (vestibule, salle des chroniques, observatoire), qui
+s'ouvrent au fil des énigmes (« Salles » ci-dessous), puis la mission complète « La bibliothèque interdite » :
+briefing, alertes avant la fin, écran de résultats (« Mission » ci-dessous).
 
 ```bash
 npm ci && npm test && npm run build      # build commité dans public/interactifs/<identifiant>/
@@ -132,4 +133,19 @@ annoncé (« Alice (La salle des chroniques) : Aide-moi »). Les objets examiné
 salle entièrement examinée envoie `salle.exploree` (avec son identifiant). Le verrou des salles est une aide à la
 progression : le serveur, lui, refuse de toute façon une énigme fermée (`requiert` des énigmes). Une page rechargée
 repart de la première salle.
+
+## Mission (#263)
+
+Configuration `mission` : `titre` (accueil, résultats), `briefing` (montré à chaque joueur au début de la partie ;
+vide : pas de briefing) et `alertes` (`{ restant, texte }` : message à toute l'équipe quand il reste ce nombre de
+secondes ; défaut : 15, 10 et 5 minutes). Durée par défaut : 25 minutes (`duree`).
+
+« La bibliothèque interdite » (jeu de données `archives-oubliees`) : cinq énigmes, une de chaque type, réparties dans
+les salles : le **vestibule** pour la prise en main (le registre, code), la **salle des chroniques** pour l'histoire
+(le lutrin, ordre, et le globe, choix, avec des indices répartis), l'**observatoire** pour la science (la lunette,
+zone) et l'**épreuve finale à deux** (la vitrine, association, qui requiert toutes les autres). Le scénario PHP vérifie
+que la mission se résout de salle en salle sans blocage.
+
+Résultats de fin : mission réussie ou temps écoulé, temps mis, indices demandés, réponses fausses, énigmes de chaque
+joueur, et le débriefing de chaque énigme à déplier.
 
