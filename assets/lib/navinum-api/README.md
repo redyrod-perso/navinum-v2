@@ -795,7 +795,9 @@ Module `api.tempsReel` (et `api.horloge`), sans affichage. Tout passe par le hub
   au hub dans l'en-tête `Authorization` (lecteur SSE sur `fetch`, pas d'`EventSource`).
 - **Reprise après coupure** : reconnexion automatique (1 s, doublée jusqu'à 30 s), `Last-Event-ID` renvoyé, le hub
   rejoue ce qui a été manqué ; `onOpen` à chaque (re)connexion pour relire l'état complet.
-- **Présence** : qui est connecté au canal (`payload` du jeton, ex. `{ joueur: 'Léa' }`).
+- **Présence** : qui est connecté au canal (`payload` du jeton, ex. `{ joueur: 'Léa' }`) : liste lue à la connexion et
+  relue à chaque reconnexion, puis arrivées et départs en direct (événements d'abonnement du hub, « subscription » ou
+  « Subscription » ; corrigé en 0.41.1).
 - **Horloge commune** : les échéances sont absolues ; `api.horloge` corrige le décalage de l'appareil.
 - Rien n'est jamais levé : erreurs dans `onError`, jeton refusé deux fois → arrêt signalé.
 

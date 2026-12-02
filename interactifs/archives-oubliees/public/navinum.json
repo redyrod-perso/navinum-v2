@@ -1,9 +1,9 @@
 {
   "id": "2c8cd72a-9b69-4b47-a1aa-27bd0aaaba65",
   "libelle": "Les Archives oubliées",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "editeur": "Navinum",
-  "description": "Escape game coopératif en vue isométrique (prototype, phase 1) : explorez seul la salle des archives et examinez ses objets au clavier ou au joystick tactile.",
+  "description": "Escape game coopératif en vue isométrique (prototype, phases 1 et 2) : en équipe de 2 à 8 (l'hôte crée l'équipe et partage un code ou un lien) ou seul pour s'entraîner, explorez la salle des archives, voyez bouger vos coéquipiers et envoyez-leur des signaux, avant la fin du chronomètre commun.",
   "source_type": "html5",
   "pointEntree": "index.html",
   "events": [
@@ -17,6 +17,11 @@
     }
   ],
   "configSchema": {
+    "x-navinum": {
+      "signaux": {
+        "intervalle": 250
+      }
+    },
     "type": "object",
     "properties": {
       "modeBorne": {
@@ -37,6 +42,14 @@
         "minimum": 1.5,
         "maximum": 6,
         "default": 3.5
+      },
+      "duree": {
+        "title": "Durée de la partie en équipe (secondes)",
+        "description": "Chronomètre commun à toute l'équipe, à partir du lancement par l'hôte.",
+        "type": "integer",
+        "minimum": 60,
+        "maximum": 3600,
+        "default": 900
       },
       "objets": {
         "title": "Objets à examiner",
