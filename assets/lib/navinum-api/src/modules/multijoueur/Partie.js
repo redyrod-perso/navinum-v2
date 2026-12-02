@@ -86,7 +86,7 @@ import { Groupes } from './Groupes.js';
  * Élément d'une part (#257), reçu par {@link Partie#part} et {@link Partie#onPart}.
  * @typedef {Object} ElementPart
  * @property {string} element - Identifiant de l'élément (à passer à {@link Partie#partager})
- * @property {*} valeur - Contenu (texte d'un indice, question…)
+ * @property {*} valeur - Contenu (texte, image, donnée du jeu…)
  */
 
 /**
