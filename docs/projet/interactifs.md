@@ -297,6 +297,16 @@ Lecture :
 - Tests : `PartieIndicesTest` (Archives oubliées : indices d'équipe, ordre, fin de liste, rien d'exposé avant la
   demande ; quiz : chacun les siens ; liste non secrète ignorée ; élément verrouillé) ; zone : `PartieTrouvaillesTest`.
 
+### Indice de coopération (#283)
+
+- `Epreuve::cooperation()` : déduit à chaque publication (`SessionController::publique()`, `players[].cooperation`),
+  rien de stocké en plus. +1 par élément réparti partagé (`repartition.partages`, pointeur sous `<cle>/<rang>/`) avant
+  la résolution de l'élément `rang` ; +1 par élément conjoint résolu dont le joueur est un des `participants` (au moins
+  deux). Les participants sont gardés dans la résolution (`Epreuve::noterParticipants()`, au moment où l'élément
+  conjoint est trouvé, car les attentes s'effacent alors). 0 pour une partie d'un seul joueur. Les signaux ne comptent
+  jamais.
+- Tests : `EpreuveTest` (règles), `PartieArchivesEnigmesTest` (partage utile, validation à deux, signal ignoré).
+
 ### Informations réparties (#257)
 
 - `App\Partie\Repartition` (logique pure) : `elements()` parcourt schéma et configuration et retient les éléments des

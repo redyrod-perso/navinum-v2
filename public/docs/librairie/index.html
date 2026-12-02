@@ -946,6 +946,22 @@ puis réécrire, ce que fait <code>modifier(fn)</code> (5 essais).</li>
 (<code>joueur</code> null) ; les versions plus anciennes que la dernière connue sont ignorées. <code>actuel()</code> : dernier état connu.</li>
 <li>Lobby et partie en cours ; après la fin : <code>PARTIE_TERMINEE</code>. Trop gros, ou sans version : <code>VALIDATION</code>.</li>
 </ul>
+<h3>Indice de coopération</h3>
+<blockquote>
+<p>Depuis la version 0.47.0 (#283)</p>
+</blockquote>
+<p>Dans une partie d'équipe avec une épreuve, le serveur compte pour chaque joueur un <strong>indice de coopération</strong>,
+<code>etat.joueurs[].cooperation</code>, à partir d'actions qu'il vérifie lui-même (jamais des clics ni des signaux) :</p>
+<ul>
+<li>+1 par élément réparti (#257) que le joueur a <strong>partagé</strong> et qui appartient à un élément <strong>résolu ensuite</strong> par
+l'équipe ;</li>
+<li>+1 par élément conjoint (#258) résolu auquel il a <strong>participé</strong> avec au moins un autre joueur.</li>
+</ul>
+<pre class="prettyprint source lang-javascript"><code>const meilleurs = [...partie.etat().joueurs].sort((a, b) => b.cooperation - a.cooperation);
+bilan.afficher(meilleurs.map(j => `${j.nom} : ${j.cooperation}`));
+</code></pre>
+<p>0 seul ou sans épreuve. Le compte est déduit de l'état de la partie à chaque publication : il reste juste après un
+retour (#276). Les participants d'un élément conjoint sont gardés dans sa résolution (<code>epreuve.resolus[].participants</code>).</p>
 <h3>Reprendre sa place après un rechargement</h3>
 <blockquote>
 <p>Depuis la version 0.46.0 (#276)</p>

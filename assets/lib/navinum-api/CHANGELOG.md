@@ -7,6 +7,15 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.47.0] - 2026-12-02
+
+### Added
+- Indice de coopération (#283), module `api.multijoueur` : `etat.joueurs[].cooperation`, compté par le serveur à
+  partir d'actions vérifiables (élément réparti partagé qui a servi à résoudre un élément, élément conjoint résolu
+  avec un autre joueur) ; 0 seul ou sans épreuve.
+
+---
+
 ## [0.46.1] - 2026-12-02
 
 ### Fixed
