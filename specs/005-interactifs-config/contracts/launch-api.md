@@ -130,7 +130,8 @@ jour à chaud). Le serveur seul les compare. Mécanique commune à tous les inte
 `x-navinum.epreuve` du secret : `partage` (défaut `true`), `essais` (défaut illimité), `nombre` (pointeur ou entier),
 `mode` et `duree` (pointeurs, défauts `/mode` et `/duree`), `requiert` (#256 : `true` ou nom du champ de chaque élément
 qui liste les éléments à régler avant lui, par identifiant — champ `identifiant`, défaut `id` — ou par rang ; entrées
-inconnues ou en cycle ignorées), `conjoint` (#258 : `{ joueurs, fenetre, delai?, champ? }`, voir plus bas).
+inconnues ou en cycle ignorées), `conjoint` (#258 : `{ joueurs, fenetre, delai?, champ? }`, voir plus bas), `indices` (#259 : nom du champ des
+indices texte, ou `{ champ?, equipe? }`, défaut champ `indices`).
 
 - `POST /api/session/create` et `/join` acceptent `interactif` (id, mode autonome) en plus de `launchToken` : la partie
   retient `source` (`{ lancement: <id> }` ou `{ interactif: <id> }`, jamais le jeton).
@@ -158,8 +159,16 @@ inconnues ou en cycle ignorées), `conjoint` (#258 : `{ joueurs, fenetre, delai?
   avec `attente`). `attente = { index, joueur, prets, requis, joueurs, compte, expire }` (`expire` : heure où la plus
   ancienne activation sort de la fenêtre, null une fois trouvé), publiée `epreuve.attente` au groupe à chaque
   activation. Réponses fausses comptées comme d'habitude ; après la fin : 409 `PARTIE_TERMINEE`.
-- `POST /api/session/{id}/indice` → `{ indice: { x, y, r, index }, session }` (zone élargie, comparateur `zone`
-  seulement, sinon 409 `CONFLIT`) ; `indices` +1.
+- `POST /api/session/{id}/indice` `{ element? }` ; `indices` +1 du joueur. Deux formes :
+  - texte (#259) : l'élément porte une liste d'indices **secrète** (tout le secret, ou champ `x-navinum.secret` des
+    éléments d'une liste publique ; non secrète : ignorée) → `{ indice: { texte, rang, reste, index }, session }`
+    (`rang` 1 pour le premier), révélés un par un, jamais avant la demande ; plus d'indice : 409 `CONFLIT`. Sans
+    `equipe` : progression du joueur (`players[].indicesVus`, rang → nombre). `equipe: true` dans une épreuve
+    partagée : progression commune, textes révélés gardés dans `epreuve.indices` (rang → `[{ texte, joueur, a }]`),
+    publiés `partie.etat` ;
+  - zone (comparateur `zone`) : `{ indice: { x, y, r, index }, session }` (zone élargie autour du visé, ou du premier
+    élément non réglé). Sans `element` : zone si possible, sinon texte du premier élément non réglé qui en a encore.
+  Élément inconnu : 400 `VALIDATION` ; verrouillé : 409 `VERROUILLE` ; réglé ou sans indice : 409 `CONFLIT`.
 - `POST /api/session/{id}/fin` : à l'échéance, termine la partie (sans effet avant) ; appelé par la librairie.
 - `POST /score` refusé pendant une épreuve (409 `SCORE_REFUSE`) : le serveur tient le score.
 - Course : meilleur score gagnant (égalité : aucun ; sans partage, le premier qui trouve tout termine) ; coopératif :

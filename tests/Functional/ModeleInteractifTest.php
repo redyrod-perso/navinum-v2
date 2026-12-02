@@ -40,7 +40,7 @@ class ModeleInteractifTest extends KernelTestCase
 
             $epreuve = Epreuve::resoudre($interactif->getConfigSchema(), $interactif->getConfigurationEffective(), '/enigmes');
             $this->assertNotNull($epreuve, 'épreuve vérifiable');
-            $this->assertSame(['partage' => false, 'essais' => 3, 'nombre' => 3, 'mode' => 'course', 'duree' => 0, 'requiert' => [], 'conjoint' => null], $epreuve['regles']);
+            $this->assertSame(['partage' => false, 'essais' => 3, 'nombre' => 3, 'mode' => 'course', 'duree' => 0, 'requiert' => [], 'conjoint' => null, 'indices' => null], $epreuve['regles']);
         } finally {
             foreach ($em->getRepository(Medaille::class)->findBy(['interactif' => $interactif]) as $medaille) {
                 $em->remove($medaille);
