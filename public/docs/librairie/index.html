@@ -860,6 +860,29 @@ compte comme réglé : jamais de blocage définitif) ; <code>etat.epreuve.requie
 <li>Une réponse sans <code>element</code> ne désigne jamais un élément verrouillé ; aucun indice n'est donné pour lui.</li>
 <li>Entrées inconnues, hors des éléments joués, ou en cycle : ignorées par le serveur.</li>
 </ul>
+<h4>Éléments à activer à plusieurs (<code>conjoint</code>)</h4>
+<blockquote>
+<p>Depuis la version 0.44.0 (#258)</p>
+</blockquote>
+<p>Un élément peut exiger que <strong>plusieurs joueurs distincts</strong> donnent la bonne réponse dans une courte fenêtre (deux
+leviers à actionner ensemble, « appuyez ensemble » d'un quiz d'équipe). Dans <code>x-navinum.epreuve</code> :
+<code>&quot;conjoint&quot;: { &quot;joueurs&quot;: 2, &quot;fenetre&quot;: 3000, &quot;delai&quot;: 800, &quot;champ&quot;: &quot;ensemble&quot; }</code> (fenêtre et délai en ms, horloge
+du serveur ; <code>champ</code> facultatif : seuls les éléments dont ce champ vaut <code>true</code>, ou un entier ≥ 2 qui remplace
+<code>joueurs</code>, sont conjoints ; sans lui, tous les éléments le sont).</p>
+<pre class="prettyprint source lang-javascript"><code>partie.onAttente(({ index, joueur, prets, requis, expire, moi }) => {   // publiée à tout le groupe
+    if (prets &lt; requis) levier(index).clignoter(api.horloge.restant(expire));
+});
+const { juste, attente, revele } = await partie.verifier('TIRER', { element: 1 });
+// juste && attente.prets &lt; attente.requis : activation gardée, élément pas encore trouvé (revele: null)
+</code></pre>
+<ul>
+<li>Rien de nouveau à appeler : <code>verifier()</code> rend <code>attente</code> (<code>{ index, joueur, prets, requis, joueurs, compte, expire }</code>)
+pour un élément conjoint ; la dernière activation trouve l'élément (état publié, comme toute réponse juste).</li>
+<li>Un même joueur ne compte qu'une fois dans la fenêtre (<code>compte: false</code>). Groupe plus petit que <code>joueurs</code> (dont le
+solo, mode entraînement) : il peut compter plusieurs fois, ses activations séparées d'au moins <code>delai</code> ms (défaut :
+la moitié de la fenêtre, 1 s au plus).</li>
+<li>Les réponses fausses sont comptées comme d'habitude (<code>erreurs</code>, <code>essais</code>) ; après la fin, <code>PARTIE_TERMINEE</code>.</li>
+</ul>
 <h3>Informations réparties entre les joueurs</h3>
 <blockquote>
 <p>Depuis la version 0.43.0 (#257)</p>
