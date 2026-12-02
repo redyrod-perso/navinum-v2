@@ -51,7 +51,8 @@ export class TempsReel {
      * @param {Object} [options={}]
      * @param {string[]} [options.topics] - Topics à suivre (défaut : tous ceux de l'abonnement)
      * @param {function(Evenement): void} [options.onEvenement] - Chaque événement Navinum reçu
-     * @param {boolean} [options.presence=false] - Suivre aussi la présence des topics
+     * @param {boolean} [options.presence=false] - Suivre aussi la présence des topics (liste lue à la connexion et à chaque
+     *        reconnexion, puis arrivées et départs en direct)
      * @param {function(Present[]): void} [options.onPresence] - Liste des connectés, à chaque changement
      * @param {function(): void} [options.onOpen] - À chaque (re)connexion : relire l'état
      * @param {function(Error): void} [options.onError] - Erreur de connexion (jamais levée)
@@ -83,11 +84,29 @@ export class TempsReel {
         };
 
         let jeton = abonnement.jeton || null;
+        /** Liste des connectés lue sur le hub ; elle REMPLACE la liste connue (anciens abonnés oubliés). */
+        const lirePresence = () => Promise.all(topics.map(t => lireAbonnements(abonnement.hub, t, jeton, { fetch: options.fetch })))
+            .then((reponses) => {
+                presents.clear();
+                reponses.forEach(r => r.subscriptions.forEach(s => { if (s.active) presents.set(s.subscriber, s.payload || {}); }));
+                signalerPresence();
+                return reponses;
+            });
+        let connexions = 0;
+        const surOuverture = () => {
+            connexions += 1;
+            // Reconnexion : la présence est relue. Un hub redémarré ne publie jamais le départ des abonnés d'avant la
+            // coupure ; sans relecture, un joueur parti ensuite resterait « présent » sous son ancien identifiant.
+            if (options.presence && connexions > 1) lirePresence().catch(e => log('Présence non relue', e));
+            if (options.onOpen) options.onOpen();
+        };
         const demarrer = (lastEventId) => {
             if (arrete) return;
             const selecteurs = options.presence ? [...topics, ...topics.map(selecteurPresence)] : topics;
             arreter = subscribe(abonnement.hub, selecteurs, (message) => {
-                if (message && message.type === 'Subscription') {
+                // Événement de présence du hub : « Subscription » (protocole Mercure historique) ou « subscription »
+                // (hub de FrankenPHP 1.14) ; les deux sont acceptés
+                if (message && typeof message.type === 'string' && message.type.toLowerCase() === 'subscription') {
                     if (options.presence) surAbonnement(message);
                     return;
                 }
@@ -96,7 +115,7 @@ export class TempsReel {
             }, {
                 jeton,
                 lastEventId,
-                onOpen: options.onOpen,
+                onOpen: surOuverture,
                 onError: options.onError,
                 renouveler: options.renouveler ? async () => {
                     const nouvel = await options.renouveler();
@@ -110,12 +129,8 @@ export class TempsReel {
 
         if (options.presence) {
             // Présence initiale, puis connexion à partir du même point de l'historique : rien n'est manqué entre les deux
-            Promise.all(topics.map(t => lireAbonnements(abonnement.hub, t, jeton, { fetch: options.fetch })))
-                .then((reponses) => {
-                    reponses.forEach(r => r.subscriptions.forEach(s => { if (s.active) presents.set(s.subscriber, s.payload || {}); }));
-                    signalerPresence();
-                    demarrer(reponses[0].lastEventID);
-                })
+            lirePresence()
+                .then((reponses) => demarrer(reponses[0].lastEventID))
                 .catch((e) => {
                     log('Présence initiale indisponible', e);
                     demarrer(null);
