@@ -36,6 +36,32 @@ export function tuileDuGid(tilesets, gid) {
     return choisi ? { tileset: choisi.name, indice: brut - choisi.firstgid } : null;
 }
 
+/** Images par défaut des tilesets, si la carte n'en donne pas (graphismes communs aux salles). */
+export const IMAGES_PAR_DEFAUT = { sol: 'graphismes/sol.png', blocs: 'graphismes/blocs.png' };
+
+/** Chemin relatif `relatif` résolu depuis le fichier `depuis` (chemins relatifs à la page, sans « .. » restant). */
+export function resoudreChemin(depuis, relatif) {
+    if (/^([a-z]+:)?\//i.test(relatif)) return relatif;
+    const parties = depuis.split('/').slice(0, -1);
+    for (const p of relatif.split('/')) {
+        if (p === '..') parties.pop();
+        else if (p !== '.' && p !== '') parties.push(p);
+    }
+    return parties.join('/');
+}
+
+/**
+ * Images des tilesets `sol` et `blocs` d'une carte (#264) : celles que déclare la carte Tiled (chemin relatif au fichier
+ * de la carte), sinon les graphismes communs. Chaque salle peut ainsi avoir ses propres décors, aux mêmes indices.
+ */
+export function imagesTilesets(json, urlCarte) {
+    const images = { ...IMAGES_PAR_DEFAUT };
+    for (const t of json?.tilesets ?? []) {
+        if (t.name in images && typeof t.image === 'string' && t.image) images[t.name] = resoudreChemin(urlCarte, t.image);
+    }
+    return images;
+}
+
 /**
  * Carte Tiled (JSON) → monde : { largeur, hauteur, solides (Uint8Array, 1 = infranchissable), decors, objets, portes,
  * depart }.

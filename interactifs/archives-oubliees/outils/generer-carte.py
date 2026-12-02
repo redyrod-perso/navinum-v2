@@ -47,6 +47,7 @@ class Salle:
         self.sol, self.murs, self.obstacles = grille(), grille(), grille()
         self.breches = set()  # tuiles du muret avant laissées ouvertes (portes vers une autre salle)
         self.objets = []
+        self.graphismes = ''  # sous-dossier de graphismes/ propre à la salle (#264 : décors rendus dans Blender)
         rnd = random.Random(graine)
         for y in range(hauteur):
             for x in range(largeur):
@@ -113,9 +114,9 @@ class Salle:
             'compressionlevel': -1, 'nextlayerid': 6, 'nextobjectid': len(objets) + 1,
             'properties': [prop('salle', self.titre)],
             'tilesets': [
-                {'firstgid': SOL, 'name': 'sol', 'image': '../graphismes/sol.png', 'imagewidth': 256, 'imageheight': 32,
+                {'firstgid': SOL, 'name': 'sol', 'image': f'../graphismes/{self.graphismes}sol.png', 'imagewidth': 256, 'imageheight': 32,
                  'tilewidth': 64, 'tileheight': 32, 'tilecount': 4, 'columns': 4, 'margin': 0, 'spacing': 0},
-                {'firstgid': BLOCS, 'name': 'blocs', 'image': '../graphismes/blocs.png', 'imagewidth': 64 * len(BLOC),
+                {'firstgid': BLOCS, 'name': 'blocs', 'image': f'../graphismes/{self.graphismes}blocs.png', 'imagewidth': 64 * len(BLOC),
                  'imageheight': 128, 'tilewidth': 64, 'tileheight': 128, 'tilecount': len(BLOC), 'columns': len(BLOC),
                  'margin': 0, 'spacing': 0},
                 {'firstgid': COLLISION, 'name': 'collision', 'image': '../graphismes/collision.png', 'imagewidth': 64,
@@ -140,6 +141,7 @@ class Salle:
 
 def vestibule():
     s = Salle('vestibule', 'Le vestibule', 12, 10, 1949)
+    s.graphismes = 'vestibule/'  # décors rendus dans Blender (outils/blender/, #264)
     s.zone_sol(4, 8, 3, 7, 2)  # tapis
     s.zone_sol(4, 8, 8, 9, 3)  # dalles de l'entrée
     s.poser('etagere', (2, 1), (3, 1), (4, 1), (8, 1), (9, 1), (10, 1), (1, 3), (1, 4), (1, 5))

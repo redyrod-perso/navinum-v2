@@ -580,6 +580,12 @@ Dévoilement (`interactifs/devoilement/src/main.js`).
   configuration, pas du build. Relever une limite = la changer dans le script, avec la raison, dans une PR relue.
 - **Images** : planches de sprites (atlas) plutôt que des centaines de fichiers ; WebP ou PNG optimisé ; tuiles à la
   taille d'affichage. **Sons** : OGG ou MP3 courts, pas de WAV.
+- **Graphismes d'un jeu : 3 Mo au plus** (décision du porteur, #264) pour toutes ses images (décors, tuiles,
+  personnages, illustrations), optimisées par un outil noté dans le README du jeu (pngquant, oxipng, WebP, ou
+  quantification en palette avec Pillow comme les Archives oubliées) ; poids avant et après optimisation donné dans
+  chaque PR qui en ajoute. Décors rendus en 3D (Blender) : la scène est décrite par un **script** versionné qui la
+  reconstruit et la rend ; les `.blend` et rendus bruts restent hors du dépôt (dossier `blender/` ignoré par git).
+  Exemple : `interactifs/archives-oubliees/outils/blender/`.
 - **Rendu** : `type: Phaser.WEBGL` (repli `Phaser.AUTO` si une borne n'a pas WebGL) ; `fps: { limit: 30 }` suffit à un
   jeu de plateau et ménage les téléphones ; mettre en pause ce qui ne bouge pas.
 - **Mesurer tôt** sur un téléphone d'entrée de gamme et sur la borne, pas seulement sur un ordinateur.
