@@ -277,6 +277,57 @@ test('tempsReel : présence initiale lue sur le hub puis suivie en direct (même
     stop();
 });
 
+test('tempsReel : présence suivie en direct avec les événements du hub réel (type « subscription » en minuscules, #261)', async () => {
+    // FrankenPHP 1.14 (hub Mercure) publie `"type":"subscription"` : l'ancienne comparaison stricte avec « Subscription »
+    // ignorait toutes les arrivées et tous les départs ; seule la liste lue à la connexion comptait.
+    const api = makeApi({});
+    const topic = ABONNEMENT.topics.partie;
+    FakeHub.abonnements[topic] = { lastEventID: 'urn:uuid:point', subscriptions: [] };
+    const listes = [];
+    const evenements = [];
+    const stop = api.tempsReel.suivre(ABONNEMENT, {
+        presence: true,
+        onPresence: (l) => listes.push(l.map((p) => p.payload.joueur).join(',')),
+        onEvenement: (ev) => evenements.push(ev),
+    });
+    await flush(); await flush();
+    const es = FakeHub.instances[0];
+    es.emit({ id: '/.well-known/mercure/subscriptions/x/s2', type: 'subscription', subscriber: 's2', topic, active: true, payload: { joueur: 'Tom' } });
+    es.emit({ id: '/.well-known/mercure/subscriptions/x/s2', type: 'subscription', subscriber: 's2', topic, active: false, payload: { joueur: 'Tom' } });
+    await flush();
+    assert.deepEqual(listes, ['', 'Tom', '']);
+    assert.equal(evenements.length, 0, 'un événement de présence n’est pas un événement Navinum');
+    stop();
+});
+
+test('tempsReel : présence relue à chaque reconnexion (hub redémarré : les anciens abonnés ne sont jamais annoncés partis, #261)', async () => {
+    const api = makeApi({});
+    const topic = ABONNEMENT.topics.partie;
+    FakeHub.abonnements[topic] = { lastEventID: 'urn:uuid:point', subscriptions: [
+        { subscriber: 's1', topic, active: true, payload: { joueur: 'Léa' } },
+        { subscriber: 's2', topic, active: true, payload: { joueur: 'Tom' } },
+    ] };
+    const listes = [];
+    const stop = api.tempsReel.suivre(ABONNEMENT, { presence: true, onPresence: (l) => listes.push(l.map((p) => p.payload.joueur).sort().join(',')) });
+    await flush(); await flush();
+    const premiere = FakeHub.instances[0];
+    premiere.ecrire('retry: 5\n\n');
+    await flush();
+    // Le hub redémarre : Léa et Tom se reconnectent avec de nouveaux identifiants ; puis Tom ferme sa page
+    FakeHub.abonnements[topic] = { lastEventID: null, subscriptions: [
+        { subscriber: 's3', topic, active: true, payload: { joueur: 'Léa' } },
+        { subscriber: 's4', topic, active: true, payload: { joueur: 'Tom' } },
+    ] };
+    premiere.couper();
+    await attendre(30); await flush();
+    assert.ok(FakeHub.instances[1], 'reconnexion');
+    assert.equal(FakeHub.lectures.length, 2, 'présence relue à la reconnexion');
+    FakeHub.instances[1].emit({ type: 'subscription', subscriber: 's4', topic, active: false, payload: { joueur: 'Tom' } });
+    await flush();
+    assert.equal(listes[listes.length - 1], 'Léa', 'Tom est parti : aucun ancien identifiant ne le garde présent');
+    stop();
+});
+
 test('tempsReel : sans abonnement ni hub, rien n’est ouvert', async () => {
     const api = makeApi({});
     const stop = api.tempsReel.suivre(null, {});

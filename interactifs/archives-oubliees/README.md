@@ -2,6 +2,8 @@
 
 Escape game coopératif en vue isométrique, avec **Phaser 3** (licence MIT). Spécifications : ticket #254.
 **Phase 1 (#260)** : une salle jouable en solo (rendu, profondeur, collisions, caméra, trois objets à examiner).
+**Phase 2 (#261)** : la même salle en équipe de 2 à 8 (l'hôte crée l'équipe et partage un code ou un lien, puis lance
+la partie) : on voit bouger les autres, signaux prédéfinis, présence, chronomètre commun, aucune pause.
 
 ```bash
 npm ci && npm test && npm run build      # build commité dans public/interactifs/<identifiant>/
@@ -10,7 +12,8 @@ python3 outils/generer-graphismes.py     # redessine public/graphismes/ (CC0, vo
 python3 outils/generer-carte.py          # recrée la carte Tiled de départ (à ne plus lancer une fois retouchée dans Tiled)
 ```
 
-Ajouter `?fps` à l'adresse affiche les images par seconde dans le coin de la salle.
+Ajouter `?fps` à l'adresse affiche les images par seconde dans le coin de la salle ; `?debug` journalise la
+librairie et expose la partie (`window.archivesPartie`) pour les essais à plusieurs.
 
 ## Organisation
 
@@ -23,6 +26,13 @@ Ajouter `?fps` à l'adresse affiche les images par seconde dans le coin de la sa
   - `commandes.js` : clavier (flèches, ZQSD, WASD) et joystick virtuel ;
   - `interactions.js` : objet à portée, fiches de la configuration, objets examinés ;
   - `camera.js` : bornes de la salle et zoom selon la vue.
+- `src/reseau/` : la logique du multijoueur, **sans DOM ni Phaser**, testée par `npm test` (`tests/reseau.test.js`) :
+  - `interpolation.js` : les autres joueurs dessinés un peu dans le passé, entre deux positions reçues ; saut sans
+    animation au-delà de 3 tuiles ; un joueur qui marchait continue au plus 200 ms ;
+  - `positions.js` : quand envoyer sa position (départ, arrêt, changement de direction, marche, battement de 5 s) et
+    sous quelle forme (`{ x, y, o, m }`, centièmes de tuile) ; lecture prudente des positions reçues ;
+  - `signaux.js` : les quatre signaux prédéfinis (pas de texte libre), leur lecture, la file affichée, l'anti-répétition ;
+  - `equipe.js` : écran selon l'étape, avatars, présence, point de départ, chronomètre commun.
 - `src/scenes/` : Phaser (chargé à l'entrée dans la salle). `salle.js` dessine et ne décide de rien.
 - `src/interface/commandes.js` : écoute du clavier et du joystick (aucune entrée Phaser : Espace et Entrée restent
   aux boutons de la page).
@@ -48,6 +58,18 @@ meubles, objets), `collision` (pour peindre le calque `collisions`, non chargé 
 un point de type `depart`, et un point par objet interactif avec les propriétés `id` (relie la fiche de la
 configuration) et `image` (illustration par défaut). Un objet interactif bloque sa tuile : la peindre aussi dans
 `collisions`.
+
+## Multijoueur (phase 2)
+
+| Signal (`partie.signaler`) | Données | Quand |
+|---|---|---|
+| `position` | `{ x, y, o, m }` (centièmes de tuile, orientation, marche) | départ, arrêt, direction, marche (≤ 1 par intervalle), battement 5 s |
+| `viens-ici`, `trouve`, `aide` | `{ x, y }` (+ `objet` pour `trouve`) | bouton ou touches 1 à 3 |
+| `repere` | `{ x, y }` | bouton ou touche 4, puis toucher la salle (Entrée : à ses pieds) |
+
+Réglages : `duree` (s, chronomètre commun) et `x-navinum.signaux.intervalle` (ms) dans le manifeste. Avatars : rang
+du joueur dans la partie (le même chez tous), 8 teintes. Rien d'important ne dépend des positions (on ne triche pas
+en se déplaçant) : les données reçues sont seulement lues et bornées à la salle.
 
 ## Choix de la phase 1
 

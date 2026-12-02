@@ -35,6 +35,18 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.41.1] - 2026-12-02
+
+### Fixed
+- Présence en direct (`api.tempsReel.suivre(…, { presence: true })`, donc `etat.presents` d'une partie) : les arrivées
+  et départs publiés par le hub de FrankenPHP (`"type": "subscription"`, en minuscules) étaient ignorés ; seule la liste
+  lue à la connexion comptait. Les deux écritures sont désormais acceptées (#261).
+- Présence après une reconnexion (coupure réseau, hub redémarré) : la liste des connectés est **relue** et remplace
+  l'ancienne. Avant, les identifiants d'abonnés d'avant la coupure restaient : un joueur parti ensuite restait
+  « présent » (#261).
+
+---
+
 ## [0.41.0] - 2026-12-01
 
 ### Added

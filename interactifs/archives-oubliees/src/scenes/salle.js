@@ -7,11 +7,14 @@
  */
 import * as Phaser from 'phaser';
 import { lireCarte } from '../monde/carte.js';
-import { deplacer } from '../monde/collisions.js';
+import { deplacer, estLibre } from '../monde/collisions.js';
 import { PROFONDEUR_SOL, profondeurPoint, profondeurTuile } from '../monde/profondeur.js';
-import { TUILE, directionMonde, orientation, versEcran } from '../monde/projection.js';
+import { TUILE, directionMonde, orientation, versEcran, versMonde } from '../monde/projection.js';
 import { objetAPortee } from '../monde/interactions.js';
 import { bornesCamera, rectangleSalle, zoomPourVue } from '../monde/camera.js';
+import { creerSuivi } from '../reseau/interpolation.js';
+import { TEINTES, departDe } from '../reseau/equipe.js';
+import { creerFileSignaux } from '../reseau/signaux.js';
 
 /** Rayon du personnage au sol et portée d'interaction (unités de tuile). */
 export const RAYON = 0.28;
@@ -27,6 +30,11 @@ export class SalleScene extends Phaser.Scene {
      * @param {(monde: object) => void} options.surPret le monde est chargé
      * @param {number} options.vitesse tuiles par seconde
      * @param {boolean} options.reduit prefers-reduced-motion
+     * @param {number} [options.avatar] avatar du joueur (multijoueur, teinte du personnage)
+     * @param {string} [options.libelle] libellé du joueur, affiché au-dessus de lui (multijoueur)
+     * @param {number} [options.delaiInterpolation] retard d'affichage des autres joueurs (ms)
+     * @param {(position: {x: number, y: number}, dir: {x: number, y: number}, orient: string, bouge: boolean) => void} [options.surDeplacement]
+     *        appelé à chaque image (multijoueur : l'émetteur décide s'il faut envoyer la position)
      */
     constructor(options) {
         super({ key: 'salle' });
@@ -35,6 +43,11 @@ export class SalleScene extends Phaser.Scene {
         this.aPortee = null;
         this.orient = 'so';
         this.interactionJusqua = 0;
+        /** Autres joueurs (multijoueur) : nom → { sprite, etiquette, suivi, present }. */
+        this.autres = new Map();
+        this.fileSignaux = creerFileSignaux();
+        /** Signaux dessinés : clé → objets Phaser. */
+        this.dessinsSignaux = new Map();
     }
 
     preload() {
@@ -76,7 +89,7 @@ export class SalleScene extends Phaser.Scene {
         }
 
         // Personnage
-        this.position = { ...this.monde.depart };
+        this.position = departDe(this.monde.depart, this.options.avatar, (x, y) => estLibre(this.monde, x, y, RAYON));
         const depart = versEcran(this.position.x, this.position.y);
         this.joueur = this.add.sprite(depart.x, depart.y, 'personnage', 0).setOrigin(0.5, 44 / 48);
         this.creerAnimations();
@@ -85,6 +98,8 @@ export class SalleScene extends Phaser.Scene {
         // (elle se confond avec lui), elle le montre quand un meuble le cache.
         this.silhouette = this.add.sprite(depart.x, depart.y, 'personnage', 0).setOrigin(0.5, 44 / 48).setAlpha(0.35)
             .setDepth(Number.MAX_SAFE_INTEGER);
+        if (Number.isInteger(this.options.avatar)) this.joueur.setTint(TEINTES[this.options.avatar]);
+        if (this.options.libelle) this.etiquette = this.creerEtiquette(this.options.libelle, true);
         this.placerJoueur();
 
         // Caméra : suit le joueur, bornée à la salle, zoom selon la taille de la vue
@@ -138,6 +153,110 @@ export class SalleScene extends Phaser.Scene {
     placerJoueur() {
         const e = versEcran(this.position.x, this.position.y);
         this.joueur.setPosition(e.x, e.y).setDepth(profondeurPoint(this.position.x, this.position.y));
+        this.etiquette?.setPosition(e.x, e.y - 46);
+    }
+
+    // --- Multijoueur : autres joueurs et signaux (la logique est dans src/reseau, testée sans Phaser) ---------------
+    // Heures : performance.now(), la même horloge que la page. L'horloge de la scène (this.time.now) ne commence qu'à la
+    // première image et s'arrête quand l'onglet est caché : des positions ou signaux reçus avant ou pendant seraient
+    // datés à tort (signal jamais affiché, interpolation figée).
+    creerEtiquette(texte, moi = false) {
+        // Libellé du joueur (jamais un nom réel) ; texte Phaser : aucun HTML interprété
+        return this.add.text(0, 0, texte, {
+            fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: moi ? '#fff6c8' : '#ffffff',
+            stroke: '#1b1b24', strokeThickness: 3, resolution: 2,
+        }).setOrigin(0.5, 1).setDepth(Number.MAX_SAFE_INTEGER - 1);
+    }
+
+    /**
+     * Met à jour les autres joueurs : [{ nom, avatar, present }]. Un joueur déconnecté est estompé (il peut revenir) ;
+     * un joueur absent de la liste est retiré.
+     */
+    majEquipe(liste) {
+        if (!this.monde) return;
+        const noms = new Set(liste.map((j) => j.nom));
+        for (const [nom, a] of this.autres) {
+            if (!noms.has(nom)) {
+                a.sprite.destroy();
+                a.etiquette.destroy();
+                this.autres.delete(nom);
+                this.effacerSignaux(this.fileSignaux.retirerJoueur(nom));
+            }
+        }
+        for (const j of liste) {
+            let a = this.autres.get(j.nom);
+            if (!a) {
+                const sprite = this.add.sprite(0, 0, 'personnage', 0).setOrigin(0.5, 44 / 48).setVisible(false);
+                a = { sprite, etiquette: this.creerEtiquette(j.nom).setVisible(false), suivi: creerSuivi({ delai: this.options.delaiInterpolation }), orient: 'so' };
+                this.autres.set(j.nom, a);
+            }
+            a.sprite.setTint(TEINTES[j.avatar ?? 0]);
+            a.present = j.present;
+            a.sprite.setAlpha(j.present ? 1 : 0.4);
+            a.etiquette.setText(j.present ? j.nom : `${j.nom} (déconnecté)`).setAlpha(j.present ? 1 : 0.6);
+        }
+    }
+
+    /** Position reçue d'un autre joueur (déjà lue et bornée par src/reseau/positions.js). */
+    positionDistante(nom, position) {
+        this.autres.get(nom)?.suivi.recevoir(position, performance.now());
+    }
+
+    /** Affiche un signal (déjà lu par src/reseau/signaux.js) au point qu'il désigne, pendant quelques secondes. */
+    afficherSignal(joueur, signal, avatar = 0) {
+        if (!this.monde) return;
+        const { cle, remplace, retires } = this.fileSignaux.ajouter(joueur, signal, performance.now());
+        this.effacerSignaux([remplace, ...retires].filter(Boolean));
+        const e = versEcran(signal.x, signal.y);
+        const teinte = TEINTES[avatar] ?? 0xffffff;
+        const sol = this.add.graphics().setDepth(PROFONDEUR_SOL + 2);
+        sol.lineStyle(3, teinte, 1).strokeEllipse(e.x, e.y, 40, 20);
+        const bulle = this.add.text(e.x, e.y - 58, `${signal.icone} ${signal.libelle}\n${joueur}`, {
+            fontFamily: 'system-ui, sans-serif', fontSize: '12px', align: 'center', color: '#1b1b24',
+            backgroundColor: '#fffbea', padding: { x: 6, y: 3 }, resolution: 2,
+        }).setOrigin(0.5, 1).setDepth(Number.MAX_SAFE_INTEGER - 2);
+        if (!this.options.reduit) this.tweens.add({ targets: sol, alpha: 0.3, duration: 500, yoyo: true, repeat: -1 });
+        this.dessinsSignaux.set(cle, [sol, bulle]);
+    }
+
+    effacerSignaux(cles) {
+        for (const cle of cles) {
+            for (const o of this.dessinsSignaux.get(cle) || []) {
+                this.tweens.killTweensOf(o);
+                o.destroy();
+            }
+            this.dessinsSignaux.delete(cle);
+        }
+    }
+
+    /** Point du monde sous un point de la page (repère posé au doigt ou à la souris), ou null hors de la salle. */
+    pointDuMonde(clientX, clientY) {
+        if (!this.monde) return null;
+        const rect = this.game.canvas.getBoundingClientRect();
+        const p = this.cameras.main.getWorldPoint(clientX - rect.left, clientY - rect.top);
+        const m = versMonde(p.x, p.y);
+        if (m.x < 0 || m.y < 0 || m.x > this.monde.largeur || m.y > this.monde.hauteur) return null;
+        return m;
+    }
+
+    /** Position du joueur de cette page (dans le monde). */
+    positionJoueur() {
+        return { ...this.position };
+    }
+
+    dessinerAutres() {
+        const t = performance.now();
+        for (const a of this.autres.values()) {
+            const p = a.suivi.position(t);
+            if (!p) continue;
+            const e = versEcran(p.x, p.y);
+            a.sprite.setVisible(true).setPosition(e.x, e.y).setDepth(profondeurPoint(p.x, p.y));
+            a.etiquette.setVisible(true).setPosition(e.x, e.y - 46);
+            const face = p.orient[0] === 's' ? 'face' : 'dos';
+            a.sprite.setFlipX(p.orient[1] === 'o');
+            a.sprite.play(`${p.bouge && a.present ? 'marche' : 'repos'}-${face}`, true);
+        }
+        this.effacerSignaux(this.fileSignaux.expirer(t));
     }
 
     update(_temps, delta) {
@@ -153,6 +272,8 @@ export class SalleScene extends Phaser.Scene {
             this.placerJoueur();
         }
         this.animer(bouge);
+        this.options.surDeplacement?.(this.position, dir, this.orient, bouge);
+        if (this.autres.size || this.dessinsSignaux.size) this.dessinerAutres();
         this.silhouette.setFrame(this.joueur.frame.name).setFlipX(this.joueur.flipX).setPosition(this.joueur.x, this.joueur.y);
         this.suivrePortee();
     }
