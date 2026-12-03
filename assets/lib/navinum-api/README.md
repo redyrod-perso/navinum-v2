@@ -446,6 +446,7 @@ n'en est qu'un exemple) :
 | auth | `api.auth` | identification, sessions (30 min / 12 h), reprise sur l'appareil, mode borne |
 | gamification | `api.gamification` | événements de la partie, XP et médailles gagnés, médaille demandée |
 | multijoueur | `api.multijoueur` | groupe, lobby, leader, démarrage synchronisé, scores en direct, gagnant, départs |
+| voix | `api.voix` | messages vocaux d'une partie : bouton « parler », envoi, lecture à la suite |
 | temps réel | `api.tempsReel`, `api.horloge` | canaux privés, reprise après coupure, présence, horloge commune |
 | bandeau | `api.bandeau` | bandeau Navinum en haut de l'interactif (seul module avec un rendu DOM, isolé dans `VueBandeau`) |
 | React *(facultatif)* | `NavinumAPI.creerHooksReact(React)` | hooks `usePartie`, `useJoueur`, `useGains` (logique, pas de design) |
@@ -461,6 +462,7 @@ import { Auth } from '@navinum/api/auth';                 // classes, pour compo
 import { Gamification } from '@navinum/api/gamification';
 import { Partie } from '@navinum/api/multijoueur';
 import { TempsReel, Horloge } from '@navinum/api/temps-reel';
+import { Voix } from '@navinum/api/voix';
 import { Bandeau } from '@navinum/api/bandeau';
 import { creerHooks } from '@navinum/api/react';
 ```
@@ -718,6 +720,49 @@ partie.onSignal(({ joueur, type, donnees, moi }) => {
 - Pour des positions : envoyer quand la direction ou la vitesse change (pas à chaque image), interpoler chez les autres.
 - Sans le module : `api.sessions.signal(groupe, { type, donnees }, { visiteurToken })` (`POST /api/session/{id}/signal`
   → 202), publié sur le canal de la partie (`partie.signal` → `{ joueur, type, donnees }`).
+
+### Messages vocaux : bouton « parler » (#265)
+
+> Depuis la version 0.48.0
+
+Le joueur **maintient** un bouton, sa voix (20 s au plus par défaut) part à son groupe, qui l'entend dès la fin de
+l'enregistrement. Ce n'est pas une conversation en continu, et aucun service extérieur n'est utilisé.
+
+```javascript
+const voix = api.voix.pour(partie, { touche: 'v' });          // touche dédiée facultative
+const debrancher = voix.brancher(document.querySelector('#parler'));
+voix.onEtat(({ disponible, micro, restant, parle, lectureBloquee }) => {
+    boutonParler.hidden = !disponible && !micro;
+    jauge.textContent = micro && restant !== null ? `${Math.ceil(restant / 1000)} s` : '';
+    qui.textContent = parle ? `${parle} parle…` : '';          // indication de qui parle
+    boutonEcouter.hidden = !lectureBloquee;                    // bouton qui appelle voix.ecouter()
+});
+voix.onErreur((info) => afficherMessage(info.message));       // micro refusé, TROP_DE_REQUETES…
+voix.onMessageVocal(({ joueur, moi }) => { if (!moi) journal.ajouter(`Message de ${joueur}`); });
+```
+
+- **Micro coupé par défaut** : l'accès n'est demandé qu'au premier appui ; le micro est rendu dès l'arrêt. Refus du
+  joueur ou navigateur sans enregistreur : `MICRO_INDISPONIBLE` (réessayable).
+- **Bouton** (`brancher`) : maintenu à la souris ou au doigt, ou **Espace / Entrée** quand il a le focus, ou la touche
+  dédiée n'importe où dans la page (sauf dans un champ de saisie). Il reçoit `aria-pressed` et `data-nv-voix`
+  (`pret`, `micro`, `envoi`, `indisponible`) pour son style ; lui donner `touch-action: none` (sinon un début de
+  défilement sur écran tactile coupe l'enregistrement). Sans `brancher` : `commencer()` / `arreter()` / `annuler()`.
+  Une seule instance `api.voix.pour(partie)` par partie.
+- **Enregistrement** : `MediaRecorder`, WebM/Opus (MP4/AAC sur Safari), 32 kbit/s ; arrêt et envoi **automatiques** à
+  la durée maximale ; un appui de moins de 0,4 s n'envoie rien (fausse manœuvre).
+- **Lecture** : les messages des autres sont lus **à la suite** (file d'attente, 20 au plus), jamais pendant son propre
+  enregistrement (le message coupé reprend après) ; ses propres messages ne sont pas rejoués
+  (`ecouterMesMessages: true` pour le faire, `lecture: false` pour les lire soi-même). Si le navigateur refuse la
+  lecture automatique, `lectureBloquee` passe à `true` : appeler `voix.ecouter()` depuis un clic.
+- **Disponible** (`disponible`, `raison`) : navigateur capable (`navigateur`), messages permis par le jeu et le musée
+  (`desactive`), partie en cours (`hors-partie`), au moins deux joueurs (`seul`). Réglages donnés par le serveur
+  (`session.vocal` → `{ actif, duree }`), qui recontrôle tout à chaque envoi.
+- `voix.signaler(message)` : signale un message reçu (contenu déplacé), journalisé pour l'organisateur.
+- `voix.fermer()` : arrête tout (à la sortie de l'écran de jeu).
+- Côté jeu : `"x-navinum": { "vocal": false }` à la racine du `configSchema` pour s'en passer, ou
+  `{ "vocal": { "duree": 15 } }` (30 s au plus). Le musée les coupe avec `vocal: false` ou en mode borne.
+- Sans le module : `api.sessions.envoyerVocal(groupe, { fichier, duree }, options)`, `lireVocal(url, options)` (Blob),
+  `signalerVocal(url, options)`.
 
 ## Bandeau Navinum
 
@@ -1098,6 +1143,7 @@ Le serveur peut imposer le code : `{ "error": "…", "code": "PARTIE_EN_COURS" }
 | `SCORE_REFUSE` | score non plausible (hors partie, saut de plus d'un point) | non | `AUCUNE` |
 | `MEDAILLE_NON_ATTRIBUABLE` | médaille absente des `attribuables` de l'interactif | non | `AUCUNE` |
 | `MEDAILLE_INCONNUE` | médaille inexistante | non | `AUCUNE` |
+| `MICRO_INDISPONIBLE` | accès au micro refusé, ou navigateur sans enregistreur (messages vocaux) | oui | `REESSAYER` |
 | `MODE_INDISPONIBLE` | mode de connexion pas encore disponible | non | `AUCUNE` |
 | `INCONNU` | tout le reste | oui | `REESSAYER` |
 
