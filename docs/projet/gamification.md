@@ -55,6 +55,8 @@
   événements vont dans son propre `LogVisite` (`connection` = `launch:<jeton>:<visiteur>`).
 - **Épreuves** (#100, #149) : pour une partie avec `epreuve`, `SessionScoreVerifier` reprend `score`
   (éléments trouvés par le joueur), `total`, `trouvesEquipe`, `erreurs`, `indices`, `mode`, `victoire`, `termine`,
-  `duree` (secondes, côté serveur) et `joueurs`, plus les **seuils** `medailles.*` de la configuration du lancement (une
+  `duree` (secondes, côté serveur), `restant` (secondes qui restaient avant l'échéance à la fin, null sans échéance),
+  `indicesEquipe` (indices demandés par tout le groupe), `cooperation` (indice de coopération du joueur, #283, #263)
+  et `joueurs`, plus les **seuils** `medailles.*` de la configuration du lancement (une
   règle `score >= lynxMin` est ainsi réglable par `configSchema`, jamais par le navigateur).
 - À venir : webhooks n8n (#10).

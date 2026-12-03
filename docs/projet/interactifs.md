@@ -307,6 +307,8 @@ Lecture :
   conjoint est trouvé, car les attentes s'effacent alors). 0 pour une partie d'un seul joueur. Les signaux ne comptent
   jamais.
 - Tests : `EpreuveTest` (règles), `PartieArchivesEnigmesTest` (partage utile, validation à deux, signal ignoré).
+- Gamification : `cooperation` du joueur est reprise par `SessionScoreVerifier` pour les événements `scoreSession`
+  (règle `cooperation >= …`, voir `gamification.md`).
 
 ### Informations réparties (#257)
 
@@ -478,8 +480,15 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   chroniques) et `lunette` (observatoire) ajoutés ; configuration `mission` (`titre`, `briefing` montré au départ,
   `alertes` avant la fin, défaut 15, 10 et 5 min) ; durée par défaut 25 min ; écran de résultats (temps, indices,
   réponses fausses, énigmes de chaque joueur, débriefings). Jeu de données : cinq énigmes réparties dans les salles,
-  finale à deux dans l'observatoire ; `PartieArchivesEnigmesTest` vérifie qu'elle se résout sans blocage. Reste de
-  #263 : gamification (questions q39, q40).
+  finale à deux dans l'observatoire ; `PartieArchivesEnigmesTest` vérifie qu'elle se résout sans blocage.
+- **Phase 4 (#263), gamification** (manifeste 0.6.0) : à la fin, chaque joueur envoie `mission.terminee`
+  (`{ groupe, joueur }`, règle `scoreSession` : le serveur reprend le résultat de la partie). XP : énigmes de l'équipe
+  (×20) et les siennes (×10), moins 5 par indice demandé par l'équipe ; victoire 50 + 1 par 30 s restantes ; 30 sans
+  aucun indice ; 10 par point de coopération. Médailles d'équipe (à deux ou plus) : « Gardiens des archives »
+  (mission réussie), « Sans un indice », « Contre la montre » (`medailles.rapideSecondes`, 900 par défaut) ; et « Main
+  dans la main » (indice de coopération ≥ `medailles.cooperationMin`, 2 par défaut). Découvertes : `objet.examine`,
+  `salle.exploree`. Test : `JeuArchivesGamificationTest` (vrai jeu de données, valeurs déclarées par le navigateur
+  ignorées).
 - Pas de pause (jeu en direct, décision du porteur) : aucune action dans le bandeau. Pas de son en phase 1.
 - Événements `objet.examine` et `salle.exploree` (XP du manifeste), envoyés seulement lors d'un lancement (`?nv=`).
 - Graphismes et carte dessinés par les scripts `outils/` du dossier, en **CC0** (`LICENCE-GRAPHISMES.md`) ; ils

@@ -684,6 +684,8 @@ function finDePartie(e) {
     fin.showModal();
     fin.querySelector('button').focus();
     annoncer(`${titre} ${resume}`);
+    // Gamification (#263) : le serveur reprend le résultat de la partie (scoreSession) ; gains affichés par le bandeau
+    if (e.groupe) evenement('mission.terminee', { groupe: e.groupe, joueur: e.moi });
 }
 
 // --- La salle --------------------------------------------------------------------------------------------------------

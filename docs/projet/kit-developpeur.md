@@ -240,7 +240,8 @@ boutonPartager.onclick = () => partie.partager(indice.element);       // devient
   l'énigme concernée.
 - **Indice de coopération** (0.47.0, #283) : `etat.joueurs[].cooperation`, compté par le serveur (+1 par indice
   partagé qui a servi à résoudre un élément, +1 par élément conjoint résolu à plusieurs). À montrer au bilan ou à
-  récompenser ; ne jamais compter soi-même des clics ou des signaux.
+  récompenser (variable `cooperation` des règles `scoreSession`, #263) ; ne jamais compter soi-même des clics ou des
+  signaux.
 
 **Exemple complet** (dépendances, validation à deux, indices progressifs et répartis, débriefing, un affichage par
 type d'énigme piloté par la configuration) : « Les Archives oubliées », phase 3 (`interactifs/archives-oubliees/src/enigmes/`,
@@ -372,7 +373,10 @@ await api.memoire.effacer();              // « Recommencer de zéro »
   `"x-navinum": { "retour": { "delai": 120 } }` (secondes pendant lesquelles un joueur parti garde sa place dans une
   partie en cours ; 120 par défaut, 900 au plus, 0 : pas de retour).
 - `gamification.regles` : `xp`, `medailles` (conditions sur le payload), `scoreSession` (événements dont le serveur
-  reprend score, total, erreurs, victoire… de la partie : un navigateur ne peut pas tricher).
+  reprend score, total, erreurs, victoire… de la partie : un navigateur ne peut pas tricher). Avec une épreuve, les
+  règles disposent aussi de `trouvesEquipe`, `indices`, `indicesEquipe`, `duree`, `restant` (secondes restantes à la
+  fin), `cooperation` (#263) et des seuils `medailles.*` de la configuration. Exemple complet : manifeste des Archives
+  oubliées (événement `mission.terminee`).
 - `gamification.medailles` : **la seule déclaration des médailles du jeu** (libellé, description, condition, unique,
   image relative au dossier du jeu). L'import les crée ; ensuite l'admin fait foi (#169).
 

@@ -149,3 +149,21 @@ que la mission se résout de salle en salle sans blocage.
 Résultats de fin : mission réussie ou temps écoulé, temps mis, indices demandés, réponses fausses, énigmes de chaque
 joueur, et le débriefing de chaque énigme à déplier.
 
+## Gamification (#263)
+
+Tout est dans le manifeste (`gamification`), rien dans le code du jeu ni dans le socle. À la fin, chaque joueur envoie
+`mission.terminee` (`{ groupe, joueur }`) ; règle `scoreSession` : le serveur reprend le résultat de la partie, le
+navigateur ne peut rien gonfler. Les gains s'affichent dans le bandeau Navinum.
+
+| Règle | Points ou condition |
+|---|---|
+| Énigmes résolues, indices utilisés | `trouvesEquipe × 20 + score × 10 − indicesEquipe × 5` (jamais négatif) |
+| Mission réussie, temps restant | `50 + restant / 30` (1 XP par 30 s restantes) |
+| Sans indice | 30, si l'équipe n'a demandé aucun indice |
+| Coopération | `cooperation × 10` (indice de coopération du serveur) |
+| Découvertes | `objet.examine` 2, `salle.exploree` 10 |
+| Médailles d'équipe (2 joueurs ou plus) | « Gardiens des archives » (réussite), « Sans un indice », « Contre la montre » (`medailles.rapideSecondes`, 900) |
+| Médaille de coopération | « Main dans la main » (`cooperation ≥ medailles.cooperationMin`, 2) |
+
+Les seuils se règlent dans la configuration (`medailles`). Médailles sans illustration pour l'instant (🏅 par défaut).
+
