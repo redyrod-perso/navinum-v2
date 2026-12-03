@@ -18,6 +18,7 @@ import { bornesCamera, rectangleSalle, zoomPourVue } from '../monde/camera.js';
 import { creerSuivi } from '../reseau/interpolation.js';
 import { TEINTES, departDe } from '../reseau/equipe.js';
 import { creerFileSignaux } from '../reseau/signaux.js';
+import { libelleJoueur, libelleMoi } from '../reseau/voix.js';
 
 /** Rayon du personnage au sol et portée d'interaction (unités de tuile). */
 export const RAYON = 0.28;
@@ -66,6 +67,8 @@ export class SalleScene extends Phaser.Scene {
         /** Signaux dessinés : clé → objets Phaser. */
         this.dessinsSignaux = new Map();
         this.monde = null;
+        /** Messages vocaux (#293) : coéquipier qu'on entend, et si l'on parle soi-même (gardé d'une salle à l'autre). */
+        this.parole ??= { qui: null, moi: false };
     }
 
     /** Clé de la carte de la salle dans le cache de Phaser (chargée une fois). */
@@ -209,7 +212,7 @@ export class SalleScene extends Phaser.Scene {
             .setDepth(Number.MAX_SAFE_INTEGER);
         // Manteau à la couleur du joueur (multijoueur) : superposé au personnage, image par image
         this.vetement = this.creerVetement(this.options.avatar);
-        if (this.options.libelle) this.etiquette = this.creerEtiquette(this.options.libelle, true);
+        if (this.options.libelle) this.etiquette = this.creerEtiquette(libelleMoi(this.options.libelle, { enregistre: this.parole.moi }), true);
         this.placerJoueur();
 
         // Caméra : suit le joueur, bornée à la salle, zoom selon la taille de la vue
@@ -341,8 +344,19 @@ export class SalleScene extends Phaser.Scene {
             }
             a.present = j.present;
             a.sprite.setAlpha(j.present ? 1 : 0.4);
-            a.etiquette.setText(j.present ? j.nom : `${j.nom} (déconnecté)`).setAlpha(j.present ? 1 : 0.6);
+            a.etiquette.setText(libelleJoueur(j.nom, { present: j.present, parle: this.parole.qui === j.nom })).setAlpha(j.present ? 1 : 0.6);
         }
+    }
+
+    /**
+     * Messages vocaux (#293) : indique au-dessus des personnages qui parle (`qui` : coéquipier qu'on entend, ou null) et
+     * si le joueur de cette page enregistre (`moi`).
+     */
+    majParole(qui, moi) {
+        this.parole = { qui: qui ?? null, moi: Boolean(moi) };
+        if (!this.monde) return;
+        for (const [nom, a] of this.autres) a.etiquette.setText(libelleJoueur(nom, { present: a.present !== false, parle: this.parole.qui === nom }));
+        if (this.etiquette && this.options.libelle) this.etiquette.setText(libelleMoi(this.options.libelle, { enregistre: this.parole.moi }));
     }
 
     /** Position reçue d'un autre joueur (déjà lue et bornée par src/reseau/positions.js). */
