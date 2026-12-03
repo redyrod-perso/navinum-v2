@@ -55,17 +55,20 @@ final class ImportManifestCommand extends Command
         }
 
         $lignes = [
-            'Règles ajoutées : '.([] === $rapport['reglesAjoutees'] ? 'aucune (règles existantes conservées)' : implode(', ', $rapport['reglesAjoutees'])),
+            'Règles ajoutées : '.([] === $rapport['reglesAjoutees'] ? 'aucune' : implode(', ', $rapport['reglesAjoutees'])),
             'Médailles créées : '.([] === $rapport['medaillesCreees'] ? 'aucune' : implode(', ', $rapport['medaillesCreees'])),
             'Médailles déjà présentes, laissées telles quelles (l\'admin fait foi) : '.([] === $rapport['medaillesExistantes'] ? 'aucune' : implode(', ', $rapport['medaillesExistantes'])),
             'Images de médailles importées dans la médiathèque : '.([] === $rapport['imagesImportees'] ? 'aucune' : implode(', ', $rapport['imagesImportees'])),
         ];
         if ($simulation) {
             $io->note(array_merge([\sprintf('Simulation : l\'interactif « %s » serait %s. Rien n\'a été enregistré.', $rapport['libelle'], $created ? 'créé' : 'mis à jour')], $lignes));
-
-            return Command::SUCCESS;
+        } else {
+            $io->success(array_merge([\sprintf('Interactif « %s » %s (%s).', $interactif->getLibelle(), $created ? 'créé' : 'mis à jour', $interactif->getId())], $lignes));
         }
-        $io->success(array_merge([\sprintf('Interactif « %s » %s (%s).', $interactif->getLibelle(), $created ? 'créé' : 'mis à jour', $interactif->getId())], $lignes));
+        // Ce que l'import n'a pas appliqué (#226) : à regarder, rien n'a été modifié pour autant
+        if ([] !== ($alertes = ManifestImporter::alertes($rapport))) {
+            $io->warning($alertes);
+        }
 
         return Command::SUCCESS;
     }

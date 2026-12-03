@@ -111,4 +111,19 @@ class ConfigSchemaTest extends TestCase
         $schema['properties']['scenes']['items']['properties']['zones']['default'] = [['x' => 1]];
         $this->assertSame(['scenes[].zones : un champ secret ne peut pas avoir de valeur par défaut (le manifeste est public)'], ConfigSchema::erreursSecrets($schema));
     }
+
+    /** #226 : une seule validation du schéma, pour l'import d'un manifeste et pour le champ de l'admin. */
+    public function testErreursDuSchema(): void
+    {
+        $this->assertSame([], ConfigSchema::erreursDuSchema(self::SECRETS));
+        $this->assertSame([], ConfigSchema::erreursDuSchema(['type' => 'object']));
+        foreach ([[1, 2, 3], [], ['duree' => 30], 'texte', 12, null] as $refuse) {
+            $this->assertSame(['La configuration doit être un JSON Schema (objet avec "type": "object").'],
+                ConfigSchema::erreursDuSchema($refuse), json_encode($refuse));
+        }
+        $schema = self::SECRETS;
+        $schema['properties']['scenes']['items']['properties']['zones']['default'] = [['x' => 1]];
+        $this->assertSame(ConfigSchema::erreursSecrets($schema), ConfigSchema::erreursDuSchema($schema));
+        $this->assertNotSame([], ConfigSchema::erreursDuSchema($schema));
+    }
 }
