@@ -493,6 +493,13 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
 - Événements `objet.examine` et `salle.exploree` (XP du manifeste), envoyés seulement lors d'un lancement (`?nv=`).
 - Graphismes et carte dessinés par les scripts `outils/` du dossier, en **CC0** (`LICENCE-GRAPHISMES.md`) ; ils
   seront remplacés par les décors définitifs (#264).
+- **Décors définitifs (#264)**, en trois parties. Partie 1/3 (vestibule, manifeste 0.6.1) : la scène est décrite et
+  rendue par `outils/blender/vestibule.py`, avec une géométrie et des matières procédurales, et un rendu reproductible.
+  `outils/blender/assembler.py` monte ensuite les planches `graphismes/vestibule/sol.png` et `blocs.png`, avec les
+  **mêmes indices** que les tuiles du prototype. Chaque carte Tiled peut déclarer les images de ses tilesets `sol` et
+  `blocs` (`imagesTilesets()` de `src/monde/carte.js`) ; sinon, ce sont les graphismes communs. Les sources Blender
+  (`.blend`, rendus bruts) restent hors dépôt (`blender/`, ignoré par git). Les graphismes du jeu ne dépassent pas
+  3 Mo au total.
 
 ### Emplacement des interactifs (#116)
 

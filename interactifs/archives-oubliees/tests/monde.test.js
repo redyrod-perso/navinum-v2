@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TUILE, directionMonde, orientation, versEcran, versMonde } from '../src/monde/projection.js';
-import { estSolide, lireCarte, propriete, tuileDuGid } from '../src/monde/carte.js';
+import { IMAGES_PAR_DEFAUT, estSolide, imagesTilesets, lireCarte, propriete, resoudreChemin, tuileDuGid } from '../src/monde/carte.js';
 import { deplacer, estLibre } from '../src/monde/collisions.js';
 import { profondeurPoint, profondeurTuile } from '../src/monde/profondeur.js';
 import { borneJoystick, directionClavier, directionJoystick, estToucheDeplacement } from '../src/monde/commandes.js';
@@ -266,3 +266,33 @@ test('salles : on arrive devant la porte qui ramène à la salle d’où l’on 
     assert.deepEqual(arrivee(chroniques, 'ailleurs'), { x: 8.5, y: 11.5 });
 });
 
+
+test('chemins des tilesets résolus depuis le fichier de la carte', () => {
+    assert.equal(resoudreChemin('cartes/vestibule.json', '../graphismes/vestibule/sol.png'), 'graphismes/vestibule/sol.png');
+    assert.equal(resoudreChemin('cartes/vestibule.json', './tuiles.png'), 'cartes/tuiles.png');
+    assert.equal(resoudreChemin('vestibule.json', 'sol.png'), 'sol.png');
+    assert.equal(resoudreChemin('cartes/a.json', '/graphismes/sol.png'), '/graphismes/sol.png', 'chemin absolu gardé');
+});
+
+test('chaque salle charge les décors déclarés par sa carte, sinon les graphismes communs (#264)', () => {
+    const json = { tilesets: [
+        { name: 'sol', image: '../graphismes/vestibule/sol.png' },
+        { name: 'blocs', image: '../graphismes/vestibule/blocs.png' },
+        { name: 'collision', image: '../graphismes/collision.png' },
+    ] };
+    assert.deepEqual(imagesTilesets(json, 'cartes/vestibule.json'), { sol: 'graphismes/vestibule/sol.png', blocs: 'graphismes/vestibule/blocs.png' });
+    assert.deepEqual(imagesTilesets({ tilesets: [{ name: 'sol', image: '' }] }, 'cartes/x.json'), IMAGES_PAR_DEFAUT);
+    assert.deepEqual(imagesTilesets(null, 'cartes/x.json'), IMAGES_PAR_DEFAUT);
+});
+
+test('les cartes du jeu désignent des images de tilesets qui existent, aux dimensions des tilesets', () => {
+    for (const salle of ['vestibule', 'chroniques', 'observatoire']) {
+        const url = `cartes/${salle}.json`;
+        const json = JSON.parse(readFileSync(new URL(`../public/${url}`, import.meta.url), 'utf8'));
+        for (const [nom, chemin] of Object.entries(imagesTilesets(json, url))) {
+            const png = readFileSync(new URL(`../public/${chemin}`, import.meta.url));
+            const tileset = json.tilesets.find((t) => t.name === nom);
+            assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [tileset.imagewidth, tileset.imageheight], `${salle} : ${chemin}`);
+        }
+    }
+});
