@@ -794,7 +794,7 @@ class SessionController extends AbstractController
             return self::error('Les messages vocaux sont désactivés pour ce jeu.', 'NON_AUTORISE', 403);
         }
         if ('playing' !== ($session['status'] ?? null)) {
-            return self::error('La partie n\'est pas en cours.', 'PARTIE_TERMINEE', 409);
+            return self::error('La partie n\'est pas en cours.', 'PARTIE_TERMINEE', 409); // avant de lire le fichier
         }
         $fichier = $request->files->get('fichier');
         if (!$fichier instanceof UploadedFile || !$fichier->isValid()) {
@@ -811,17 +811,34 @@ class SessionController extends AbstractController
         if (null === $extension) {
             return self::error('Format audio non accepté (WebM, Ogg ou MP4).', 'VALIDATION', 400);
         }
-        if (!$this->signaux->accepter('vocal|'.Parties::cle($sessionId).'|'.$visiteur, Vocaux::INTERVALLE)) {
-            return self::error(\sprintf('Messages vocaux trop rapprochés : un toutes les %d secondes au plus.', intdiv(Vocaux::INTERVALLE, 1000)), 'TROP_DE_REQUETES', 429);
-        }
         $this->vocaux->purger(); // filet de sécurité : messages oubliés d'autres parties
-        $joueur = (string) $session['players'][$index]['name'];
-        $nomFichier = $this->vocaux->enregistrer($sessionId, $contenu, $extension, ['joueur' => $joueur, 'visiteur' => $visiteur, 'duree' => $duree]);
-        $url = '/api/session/'.rawurlencode($nom).'/vocal/'.$nomFichier
-            .(\is_string($session['interactif'] ?? null) ? '?interactif='.rawurlencode($session['interactif']) : '');
-        $this->tempsReel->publier(self::sessionTopic($sessionId), 'partie.vocal', ['joueur' => $joueur, 'url' => $url, 'duree' => $duree]);
 
-        return new JsonResponse(['url' => $url, 'duree' => $duree], 201);
+        // Sous le verrou de la partie : aucun message écrit après sa fin (qui efface les messages)
+        return $this->sessions->sousVerrou($sessionId, function () use ($sessionId, $nom, $visiteur, $contenu, $extension, $duree): JsonResponse {
+            $session = $this->getSession($sessionId);
+            $index = null === $session ? null : self::indexJoueur($session, $visiteur);
+            if (null === $session || null === $index) {
+                return self::error('Seuls les joueurs du groupe peuvent envoyer un message vocal.', 'NON_AUTORISE', 403);
+            }
+            if (Epreuve::echue($session, $this->maintenant())) {
+                $this->enregistrer($sessionId, Epreuve::terminer($session, $this->maintenant()), []);
+
+                return self::error('Temps écoulé : la partie est terminée.', 'PARTIE_TERMINEE', 409);
+            }
+            if ('playing' !== ($session['status'] ?? null)) {
+                return self::error('La partie n\'est pas en cours.', 'PARTIE_TERMINEE', 409);
+            }
+            if (!$this->signaux->accepter('vocal|'.Parties::cle($sessionId).'|'.$visiteur, Vocaux::INTERVALLE)) {
+                return self::error(\sprintf('Messages vocaux trop rapprochés : un toutes les %d secondes au plus.', intdiv(Vocaux::INTERVALLE, 1000)), 'TROP_DE_REQUETES', 429);
+            }
+            $joueur = (string) $session['players'][$index]['name'];
+            $nomFichier = $this->vocaux->enregistrer($sessionId, $contenu, $extension, ['joueur' => $joueur, 'visiteur' => $visiteur, 'duree' => $duree]);
+            $url = '/api/session/'.rawurlencode($nom).'/vocal/'.$nomFichier
+                .(\is_string($session['interactif'] ?? null) ? '?interactif='.rawurlencode($session['interactif']) : '');
+            $this->tempsReel->publier(self::sessionTopic($sessionId), 'partie.vocal', ['joueur' => $joueur, 'url' => $url, 'duree' => $duree]);
+
+            return new JsonResponse(['url' => $url, 'duree' => $duree], 201);
+        });
     }
 
     /** Lecture d'un message vocal (#265) : joueurs de la partie seulement, jamais mis en cache. */

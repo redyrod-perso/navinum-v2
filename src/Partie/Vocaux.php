@@ -44,6 +44,8 @@ final class Vocaux
     public const ENTETE = 16_000;
     /** Intervalle minimal entre deux messages d'un joueur (ms). */
     public const INTERVALLE = 3000;
+    /** Messages gardés par partie : au-delà, les plus anciens (déjà entendus) sont effacés ; borne le disque. */
+    public const MAX_PAR_PARTIE = 60;
     /** Au-delà, un fichier est effacé même si sa partie semble encore en cours. */
     public const CONSERVATION = '-6 hours';
 
@@ -111,9 +113,10 @@ final class Vocaux
         if (!is_dir($dossier) && !mkdir($dossier, 0o770, true) && !is_dir($dossier)) {
             throw new \RuntimeException('Dossier des messages vocaux impossible à créer.');
         }
-        $nom = Uuid::v4()->toRfc4122().'.'.$extension;
+        $nom = Uuid::v7()->toRfc4122().'.'.$extension; // ordonné dans le temps (limiter()), 74 bits aléatoires
         file_put_contents("$dossier/$nom", $contenu, \LOCK_EX);
         file_put_contents("$dossier/".pathinfo($nom, \PATHINFO_FILENAME).'.json', json_encode($meta + ['a' => $this->clock->now()->format(\DATE_ATOM)]), \LOCK_EX);
+        $this->limiter($dossier);
 
         return $nom;
     }
@@ -172,6 +175,20 @@ final class Vocaux
     {
         return array_values(array_filter(array_map('basename', glob($this->dossierDe($sessionId).'/*') ?: []),
             static fn (string $f): bool => 1 === preg_match(self::MOTIF_FICHIER, $f)));
+    }
+
+    /** Garde les MAX_PAR_PARTIE messages les plus récents du dossier (noms UUID v7 : l'ordre des noms est celui d'écriture). */
+    private function limiter(string $dossier): void
+    {
+        $messages = array_values(array_filter(glob($dossier.'/*') ?: [], static fn (string $f): bool => 1 === preg_match(self::MOTIF_FICHIER, basename($f))));
+        if (\count($messages) <= self::MAX_PAR_PARTIE) {
+            return;
+        }
+        usort($messages, static fn (string $a, string $b): int => basename($a) <=> basename($b));
+        foreach (\array_slice($messages, 0, \count($messages) - self::MAX_PAR_PARTIE) as $ancien) {
+            @unlink($ancien);
+            @unlink(substr($ancien, 0, (int) strrpos($ancien, '.')).'.json');
+        }
     }
 
     private function dossierDe(string $sessionId): string

@@ -249,6 +249,20 @@ class PartieVocalTest extends WebTestCase
         $this->assertSame('PARTIE_TERMINEE', $this->envoyer('Alice')['code'] ?? null);
     }
 
+    public function testRienNEstAccepteApresLEcheance(): void
+    {
+        $this->interactif();
+        $this->partie();
+        $this->envoyer('Bob');
+        $this->horloge->sleep(601); // durée de la partie : 600 s, personne n'a rien appelé depuis
+
+        $this->assertSame('PARTIE_TERMINEE', $this->envoyer('Alice')['code'] ?? null, 'temps écoulé : refusé');
+        $this->assertResponseStatusCodeSame(409);
+        $this->assertSame([], $this->fichiers(), 'la partie échue est terminée, ses messages effacés');
+        $this->client->request('GET', "$this->chemin$this->suffixe", server: $this->enTetesJoueur($this->client, 'Alice'));
+        $this->assertSame('finished', json_decode((string) $this->client->getResponse()->getContent(), true)['session']['status'] ?? null);
+    }
+
     public function testMessagesEffacesQuandLeGroupeSeDisperse(): void
     {
         $this->interactif();
