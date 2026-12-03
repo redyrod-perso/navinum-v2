@@ -1,0 +1,432 @@
+<?php
+
+namespace App\Tests\Functional;
+
+use App\Entity\Exposition;
+use App\Entity\Interactif;
+use App\Entity\Organisateur;
+use App\Entity\PageLegale;
+use App\Entity\Parcours;
+use App\Entity\ParcoursInteractif;
+use App\Entity\User;
+use App\Tests\Traits\DatabaseTestTrait;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Routing\RouterInterface;
+use Symfony\Component\Uid\Uuid;
+
+/**
+ * Cloisonnement de l'admin entre organisateurs (#228) : chaque route de l'admin a une règle déclarée ici, et chaque
+ * règle est vérifiée par une requête réelle.
+ *
+ * - `admin` : section réservée à ROLE_ADMIN : un organisateur reçoit 403, l'admin y accède ;
+ * - `ressource` : ressource d'un organisateur (exposition, parcours, étape) : celle d'un autre organisateur donne 403
+ *   ou 404 et n'est pas modifiée ; la sienne est accessible ; l'admin accède à toutes ;
+ * - `liste` : liste filtrée sur l'organisateur (rien d'un autre) ;
+ * - `creation` : formulaire de création, qui ne rattache rien à un autre organisateur ;
+ * - `commun` : ouvert à tout compte de l'admin, sans ressource propre à un organisateur (tableau de bord, médiathèque
+ *   commune, voir docs/projet/admin.md).
+ *
+ * Une route admin ajoutée sans règle fait échouer testChaqueRouteAdminASaRegle(). Les requêtes POST portent un jeton
+ * CSRF valide : c'est le périmètre qui refuse, pas le jeton.
+ */
+final class AdminCloisonnementTest extends WebTestCase
+{
+    use DatabaseTestTrait;
+
+    private const REGLES = [
+        'admin_dashboard' => 'commun',
+        'admin_exposition_index' => 'liste',
+        'admin_exposition_new' => 'creation',
+        'admin_exposition_edit' => 'ressource',
+        'admin_exposition_delete' => 'ressource',
+        'admin_flotte_index' => 'admin',
+        'admin_flotte_new' => 'admin',
+        'admin_flotte_edit' => 'admin',
+        'admin_flotte_delete' => 'admin',
+        'admin_integration_index' => 'admin',
+        'admin_integration_revoquer' => 'admin',
+        'admin_integration_webhook_creer' => 'admin',
+        'admin_integration_webhook_action' => 'admin',
+        'admin_interactif_import' => 'admin',
+        'admin_interactif_gamification' => 'admin',
+        'admin_interactif_config' => 'admin',
+        'admin_interactif_preview' => 'admin',
+        'admin_interactif_index' => 'admin',
+        'admin_interactif_new' => 'admin',
+        'admin_interactif_edit' => 'admin',
+        'admin_interactif_delete' => 'admin',
+        'admin_medaille_index' => 'admin',
+        'admin_medaille_new' => 'admin',
+        'admin_medaille_edit' => 'admin',
+        'admin_medaille_delete' => 'admin',
+        'admin_media_index' => 'commun',
+        'admin_media_choisir' => 'commun',
+        'admin_media_envoyer' => 'commun',
+        'admin_media_modifier' => 'commun',
+        'admin_media_supprimer' => 'admin',
+        'admin_organisateur_index' => 'admin',
+        'admin_organisateur_new' => 'admin',
+        'admin_organisateur_edit' => 'admin',
+        'admin_organisateur_delete' => 'admin',
+        'admin_pages_legales_index' => 'admin',
+        'admin_pages_legales_modifier' => 'admin',
+        'admin_parcours_show' => 'ressource',
+        'admin_parcours_add_interactif' => 'ressource',
+        'admin_parcours_config' => 'ressource',
+        'admin_parcours_move' => 'ressource',
+        'admin_parcours_remove_interactif' => 'ressource',
+        'admin_parcours_launch' => 'ressource',
+        'admin_parcours_qr' => 'ressource',
+        'admin_parcours_qr_planche' => 'ressource',
+        'admin_parcours_index' => 'liste',
+        'admin_parcours_new' => 'creation',
+        'admin_parcours_edit' => 'ressource',
+        'admin_parcours_delete' => 'ressource',
+        'admin_peripherique_index' => 'admin',
+        'admin_peripherique_new' => 'admin',
+        'admin_peripherique_edit' => 'admin',
+        'admin_peripherique_delete' => 'admin',
+        'admin_rfid_index' => 'admin',
+        'admin_rfid_new' => 'admin',
+        'admin_rfid_edit' => 'admin',
+        'admin_rfid_delete' => 'admin',
+        'admin_sante_index' => 'admin',
+        'admin_sante_reessayer' => 'admin',
+        'admin_sante_supprimer' => 'admin',
+        'admin_typologie_index' => 'admin',
+        'admin_typologie_new' => 'admin',
+        'admin_typologie_edit' => 'admin',
+        'admin_typologie_delete' => 'admin',
+        'admin_user_delete' => 'admin',
+        'admin_user_index' => 'admin',
+        'admin_user_new' => 'admin',
+        'admin_user_edit' => 'admin',
+        'admin_visiteur_deconnecter' => 'admin',
+        'admin_visiteur_index' => 'admin',
+        'admin_visiteur_new' => 'admin',
+        'admin_visiteur_edit' => 'admin',
+        'admin_visiteur_delete' => 'admin',
+        'admin_api_xp_total' => 'admin',
+        'admin_api_xp_total_best_visiteur' => 'admin',
+    ];
+
+    /** Identifiant du jeton CSRF attendu par chaque route POST (sinon : celui de la suppression générique). */
+    private const JETONS = [
+        'admin_integration_revoquer' => 'revoquer{id}',
+        'admin_integration_webhook_creer' => 'webhook',
+        'admin_integration_webhook_action' => 'webhook{id}',
+        'admin_interactif_preview' => 'preview{id}',
+        'admin_media_envoyer' => 'media_envoi',
+        'admin_media_supprimer' => 'supprimer_media_{id}',
+        'admin_parcours_add_interactif' => 'placement{id}',
+        'admin_parcours_move' => 'placement{id}',
+        'admin_parcours_remove_interactif' => 'placement{id}',
+        'admin_parcours_launch' => 'placement{id}',
+        'admin_sante_reessayer' => 'echec_{id}',
+        'admin_sante_supprimer' => 'echec_{id}',
+        'admin_visiteur_deconnecter' => 'deconnecter{id}',
+    ];
+
+    private KernelBrowser $client;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->client->disableReboot();
+    }
+
+    private function em(): EntityManagerInterface
+    {
+        return static::getContainer()->get(EntityManagerInterface::class);
+    }
+
+    /** Routes de l'admin : celles dont le nom commence par `admin_`, ou dont le chemin commence par `/admin`. */
+    private static function routesAdmin(): array
+    {
+        $routes = [];
+        foreach (static::getContainer()->get(RouterInterface::class)->getRouteCollection() as $nom => $route) {
+            if (str_starts_with($nom, 'admin_') || preg_match('#^/admin(/|$)#', $route->getPath())) {
+                $routes[$nom] = $route;
+            }
+        }
+
+        return $routes;
+    }
+
+    public function testChaqueRouteAdminASaRegle(): void
+    {
+        $routes = self::routesAdmin();
+        $sansRegle = array_diff(array_keys($routes), array_keys(self::REGLES));
+        $this->assertSame([], array_values($sansRegle), 'Route(s) de l\'admin sans règle de cloisonnement : l\'ajouter à '
+            .'AdminCloisonnementTest::REGLES (admin, ressource, liste, creation ou commun), avec son jeton CSRF dans JETONS '
+            .'si elle accepte POST, puis vérifier que le test la couvre.');
+        $this->assertSame([], array_values(array_diff(array_keys(self::REGLES), array_keys($routes))), 'Règle d\'une route qui n\'existe plus : la retirer de REGLES.');
+        foreach ($routes as $nom => $route) {
+            if (['POST'] === $route->getMethods() && 'ressource' !== self::REGLES[$nom] && !isset(self::JETONS[$nom]) && !str_ends_with($nom, '_delete')) {
+                $this->fail("$nom n'accepte que POST : déclarer son jeton CSRF dans AdminCloisonnementTest::JETONS.");
+            }
+        }
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function routesReserveesAdmin(): iterable
+    {
+        foreach (self::REGLES as $nom => $regle) {
+            if ('admin' === $regle) {
+                yield $nom => [$nom];
+            }
+        }
+    }
+
+    /** Section réservée à l'admin : 403 pour un organisateur (avec un jeton CSRF valide), accessible à l'admin. */
+    #[DataProvider('routesReserveesAdmin')]
+    public function testSectionReserveeALAdmin(string $nom): void
+    {
+        $route = self::routesAdmin()[$nom];
+        $parametres = [];
+        foreach ($route->compile()->getPathVariables() as $variable) {
+            $parametres[$variable] = match ($variable) {
+                'code' => array_key_first(PageLegale::PAGES),
+                'action' => 'desactiver',
+                default => 'admin_sante_reessayer' === $nom || 'admin_sante_supprimer' === $nom ? '123' : Uuid::v7()->toRfc4122(),
+            };
+        }
+        $url = static::getContainer()->get(RouterInterface::class)->generate($nom, $parametres);
+        $methode = \in_array('GET', $route->getMethods(), true) || [] === $route->getMethods() ? 'GET' : 'POST';
+
+        $this->login($this->client, User::ROLE_ORGANISATEUR, $this->organisateur('Org'));
+        $this->requete($methode, $url, $nom, $parametres);
+        $this->assertSame(403, $this->client->getResponse()->getStatusCode(), "$methode $url : un organisateur doit recevoir 403");
+
+        $this->login($this->client);
+        $this->requete($methode, $url, $nom, $parametres);
+        $statut = $this->client->getResponse()->getStatusCode();
+        $this->assertNotSame(403, $statut, "$methode $url : l'admin doit y accéder");
+        $this->assertLessThan(500, $statut, "$methode $url");
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function routesRessources(): iterable
+    {
+        foreach (self::REGLES as $nom => $regle) {
+            if ('ressource' === $regle) {
+                yield $nom => [$nom];
+            }
+        }
+    }
+
+    /**
+     * Ressource d'un autre organisateur : 403 ou 404, rien de modifié. La sienne : accessible. L'admin : accessible.
+     * Les étapes sont aussi visées sous son propre parcours (étape d'un autre parcours : 404).
+     */
+    #[DataProvider('routesRessources')]
+    public function testRessourceDUnAutreOrganisateur(string $nom): void
+    {
+        $monde = $this->monde();
+        $this->login($this->client, User::ROLE_ORGANISATEUR, $monde['orgA']);
+
+        // Ressource de l'autre organisateur
+        [$methode, $url, $parametres] = $this->cible($nom, $monde['parcoursB'], $monde['expoB'], $monde['placementB']);
+        $this->requete($methode, $url, $nom, $parametres);
+        $this->assertContains($this->client->getResponse()->getStatusCode(), [403, 404], "$methode $url : ressource d'un autre organisateur");
+        $this->assertIntact($monde);
+
+        // Étape d'un autre organisateur sous son propre parcours
+        if (\array_key_exists('placement', $parametres)) {
+            [$methode, $url, $parametres] = $this->cible($nom, $monde['parcoursA'], $monde['expoA'], $monde['placementB']);
+            $this->requete($methode, $url, $nom, $parametres);
+            $this->assertContains($this->client->getResponse()->getStatusCode(), [403, 404], "$methode $url : étape d'un autre parcours");
+            $this->assertIntact($monde);
+        }
+
+        // Sa propre ressource : accessible (le refus vient bien du périmètre, et le jeton CSRF est valide)
+        [$methode, $url, $parametres] = $this->cible($nom, $monde['parcoursA'], $monde['expoA'], $monde['placementA']);
+        $this->requete($methode, $url, $nom, $parametres);
+        $this->assertLessThan(400, $this->client->getResponse()->getStatusCode(), "$methode $url : sa propre ressource");
+        if (str_ends_with($nom, '_delete')) { // la suppression a eu lieu : le jeton était valide (sinon 302 sans rien faire)
+            $this->em()->clear();
+            $classe = str_starts_with($nom, 'admin_exposition_') ? Exposition::class : Parcours::class;
+            $this->assertNull($this->em()->find($classe, Uuid::fromString($parametres['id'])), "$url : sa propre ressource supprimée");
+        }
+
+        // L'admin accède à celle de l'autre organisateur
+        $this->login($this->client);
+        [$methode, $url, $parametres] = $this->cible($nom, $monde['parcoursB'], $monde['expoB'], $monde['placementB']);
+        $this->requete($methode, $url, $nom, $parametres);
+        $this->assertLessThan(400, $this->client->getResponse()->getStatusCode(), "$methode $url : l'admin");
+    }
+
+    /** Listes : seulement ce qui appartient à l'organisateur ; l'admin voit tout. */
+    public function testListesFiltreesSurLOrganisateur(): void
+    {
+        $monde = $this->monde();
+        $this->login($this->client, User::ROLE_ORGANISATEUR, $monde['orgA']);
+        foreach (['/admin/expositions' => 'expo', '/admin/parcours' => 'parcours'] as $url => $cle) {
+            $this->client->request('GET', $url.'?q='.$monde['suffixe']);
+            $this->assertResponseIsSuccessful($url);
+            $page = (string) $this->client->getResponse()->getContent();
+            $this->assertStringContainsString($monde[$cle.'A']->getLibelle(), $page, "$url : les siens");
+            $this->assertStringNotContainsString($monde[$cle.'B']->getLibelle(), $page, "$url : rien d'un autre organisateur");
+        }
+
+        $this->login($this->client);
+        foreach (['/admin/expositions' => 'expo', '/admin/parcours' => 'parcours'] as $url => $cle) {
+            $this->client->request('GET', $url.'?q='.$monde['suffixe']);
+            $this->assertStringContainsString($monde[$cle.'B']->getLibelle(), (string) $this->client->getResponse()->getContent(), "$url : l'admin voit tout");
+        }
+    }
+
+    /** Tableau de bord : ouvert à l'organisateur, sans les chiffres réservés à l'admin (visiteurs, visites). */
+    public function testTableauDeBordDeLOrganisateur(): void
+    {
+        $this->login($this->client, User::ROLE_ORGANISATEUR, $this->organisateur('Org'));
+        $this->client->request('GET', '/admin');
+        $this->assertResponseIsSuccessful();
+        $page = (string) $this->client->getResponse()->getContent();
+        foreach (['/admin/visiteurs', '/admin/interactifs', '/admin/comptes', '/admin/sante', '/admin/organisateurs'] as $lien) {
+            $this->assertStringNotContainsString('href="'.$lien.'"', $page, "lien vers $lien réservé à l'admin");
+        }
+        $this->assertStringContainsString('href="/admin/expositions"', $page);
+    }
+
+    /** Création d'un parcours : une exposition d'un autre organisateur est refusée ; la sienne est acceptée. */
+    public function testCreationDeParcoursLimiteeASesExpositions(): void
+    {
+        $monde = $this->monde();
+        $this->login($this->client, User::ROLE_ORGANISATEUR, $monde['orgA']);
+        $crawler = $this->client->request('GET', '/admin/parcours/new');
+        $this->assertResponseIsSuccessful();
+        $options = $crawler->filter('select[name="app_parcours[expositions][]"] option')->each(fn ($o) => $o->attr('value'));
+        $this->assertContains($monde['expoA']->getId()->toRfc4122(), $options);
+        $this->assertNotContains($monde['expoB']->getId()->toRfc4122(), $options, 'exposition d\'un autre organisateur proposée');
+
+        foreach ([[$monde['expoB'], false], [$monde['expoA'], true]] as [$exposition, $accepte]) {
+            $libelle = 'Cloison nouveau '.bin2hex(random_bytes(4));
+            $formulaire = $this->client->request('GET', '/admin/parcours/new')->filter('form[name="app_parcours"]')->form();
+            $formulaire->disableValidation();
+            $valeurs = $formulaire->getPhpValues();
+            $valeurs['app_parcours']['libelle'] = $libelle;
+            $valeurs['app_parcours']['expositions'] = [$exposition->getId()->toRfc4122()];
+            $this->client->request('POST', '/admin/parcours/new', $valeurs);
+            $this->em()->clear();
+            $cree = $this->em()->getRepository(Parcours::class)->findOneBy(['libelle' => $libelle]);
+            if ($accepte) {
+                $this->assertNotNull($cree, 'parcours sur sa propre exposition');
+            } else {
+                $this->assertNull($cree, 'parcours rattaché à l\'exposition d\'un autre organisateur');
+            }
+        }
+    }
+
+    // --- Outils ---------------------------------------------------------------------------------------------------
+
+    private function organisateur(string $nom): Organisateur
+    {
+        $org = (new Organisateur())->setLibelle($nom.' '.bin2hex(random_bytes(4)));
+        $this->em()->persist($org);
+        $this->em()->flush();
+
+        return $org;
+    }
+
+    /**
+     * Deux organisateurs A et B, chacun avec une exposition, un parcours de cette exposition et deux étapes.
+     *
+     * @return array<string, mixed>
+     */
+    private function monde(): array
+    {
+        $em = $this->em();
+        $suffixe = bin2hex(random_bytes(4));
+        $monde = ['suffixe' => $suffixe];
+        $interactif = (new Interactif())->setLibelle('Cloison '.$suffixe);
+        $em->persist($interactif);
+        foreach (['A', 'B'] as $c) {
+            $org = (new Organisateur())->setLibelle("Org $c $suffixe");
+            $expo = (new Exposition())->setLibelle("Expo $c $suffixe")->setOrganisateurEditeur($org);
+            $parcours = (new Parcours())->setLibelle("Parcours $c $suffixe");
+            $parcours->addExposition($expo);
+            $placement = $parcours->addInteractif($interactif);
+            $parcours->addInteractif($interactif); // une seconde étape : le déplacement a un voisin
+            $em->persist($org);
+            $em->persist($expo);
+            $em->persist($parcours);
+            $monde += ["org$c" => $org, "expo$c" => $expo, "parcours$c" => $parcours, "placement$c" => $placement];
+        }
+        $monde['interactif'] = $interactif;
+        $em->flush();
+
+        return $monde;
+    }
+
+    /** @return array{string, string, array<string, string>} méthode, adresse, paramètres de la route */
+    private function cible(string $nom, Parcours $parcours, Exposition $expo, ParcoursInteractif $placement): array
+    {
+        $route = self::routesAdmin()[$nom];
+        $parametres = [];
+        foreach ($route->compile()->getPathVariables() as $variable) {
+            $parametres[$variable] = match ($variable) {
+                'id' => (str_starts_with($nom, 'admin_exposition_') ? $expo : $parcours)->getId()->toRfc4122(),
+                'placement' => $placement->getId()->toRfc4122(),
+                'direction' => 'down',
+            };
+        }
+        $methode = \in_array('GET', $route->getMethods(), true) ? 'GET' : 'POST';
+
+        return [$methode, static::getContainer()->get(RouterInterface::class)->generate($nom, $parametres), $parametres];
+    }
+
+    /** Envoie la requête ; en POST, avec un jeton CSRF valide pour la session du compte connecté. */
+    private function requete(string $methode, string $url, string $nom, array $parametres): void
+    {
+        $donnees = [];
+        if ('POST' === $methode) {
+            $id = strtr(self::JETONS[$nom] ?? 'delete{id}', ['{id}' => $parametres['id'] ?? '']);
+            $donnees = ['_token' => $this->jeton($id), 'interactif' => $this->interactifQuelconque()];
+        }
+        $this->client->request($methode, $url, $donnees);
+    }
+
+    /** Interactif à ajouter à un parcours (route add_interactif) : celui du monde courant, ou n'importe lequel. */
+    private function interactifQuelconque(): string
+    {
+        $i = $this->em()->getRepository(Interactif::class)->findOneBy([], ['createdAt' => 'DESC']);
+
+        return null === $i ? '' : $i->getId()->toRfc4122();
+    }
+
+    /** Jeton CSRF valide pour la session du client (celle du compte connecté). */
+    private function jeton(string $id): string
+    {
+        $this->client->request('GET', '/admin'); // ouvert à tout compte de l'admin : la session est chargée
+        $requete = $this->client->getRequest();
+        $pile = static::getContainer()->get('request_stack');
+        $pile->push($requete);
+        try {
+            $valeur = static::getContainer()->get('security.csrf.token_manager')->getToken($id)->getValue();
+        } finally {
+            $pile->pop();
+        }
+        $requete->getSession()->save();
+
+        return $valeur;
+    }
+
+    /** Les ressources de B n'ont pas bougé : exposition, parcours, étapes et leur ordre. */
+    private function assertIntact(array $monde): void
+    {
+        $em = $this->em();
+        $em->clear();
+        $this->assertNotNull($em->find(Exposition::class, $monde['expoB']->getId()), 'exposition de B supprimée');
+        $parcours = $em->find(Parcours::class, $monde['parcoursB']->getId());
+        $this->assertNotNull($parcours, 'parcours de B supprimé');
+        $etapes = $parcours->getParcoursInteractifs()->toArray();
+        $this->assertCount(2, $etapes, 'étapes du parcours de B modifiées');
+        $premiere = array_values(array_filter($etapes, fn (ParcoursInteractif $pi) => $pi->getId()->equals($monde['placementB']->getId())));
+        $this->assertSame(0, $premiere[0]->getOrdre(), 'ordre des étapes de B modifié');
+        $this->assertSame([$monde['expoB']->getId()->toRfc4122()], array_map(fn (Exposition $x) => $x->getId()->toRfc4122(), $parcours->getExpositions()->toArray()), 'expositions du parcours de B modifiées');
+    }
+}

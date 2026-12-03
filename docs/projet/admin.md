@@ -36,4 +36,9 @@
   Un compte organisateur sans organisateur (le sien a été supprimé) ne peut plus se connecter (`UserChecker`) et ne
   voit aucune exposition. Les formulaires ne proposent que ce qui appartient à l'organisateur ; le lien entre un
   parcours et ses expositions se fait depuis le formulaire du parcours (`ParcoursType`, option `restreint`).
+- **Cloisonnement vérifié par test (#228)** : `tests/Functional/AdminCloisonnementTest.php` lit toutes les routes
+  `admin_*` (et `/admin/*`) du routeur ; chacune doit avoir une règle dans `REGLES` (`admin`, `ressource`, `liste`,
+  `creation`, `commun`), sinon le test échoue. Une route qui n'accepte que POST déclare l'identifiant de son jeton CSRF
+  dans `JETONS` : les requêtes portent un jeton valide, c'est donc le périmètre qui refuse. **Nouvelle route de
+  l'admin → lui donner sa règle.**
 - Comptes en base (`admin_user`) ; plus d'utilisateur en mémoire.
