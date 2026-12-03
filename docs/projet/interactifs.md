@@ -352,6 +352,10 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
 
 - Deux images côte à côte (l'une sous l'autre sur mobile), zoom (boutons, pincement autorisé), toucher une différence sur
   l'une ou l'autre ; repères trouvés = cercle + numéro (pas seulement une couleur), indice = cercle en pointillés.
+- **Au clavier** (#233) : chaque image prend le focus (`role="application"`), les flèches déplacent un viseur commun aux
+  deux images (5 % de l'image par appui, Maj : 1 %, Origine : centre), Entrée ou Espace désigne le point ; position
+  (« Viseur en haut à gauche : 10 % … ») et résultat annoncés par `aria-live`. Logique dans
+  `src/logique/viseur.js` et `src/logique/partie.js`, testée par `npm test`.
 - **Niveaux** (#166) : chaque scène a un `niveau` (`facile` par défaut, ou `difficile` : 7 petits détails discrets,
   rayon 7 à 30 px, images retouchées par `interactifs/sept-differences/outils/retouches.py`). Le lobby propose le choix du
   niveau ; aucune règle de jeu dans le socle, ce sont des scènes de plus dans la configuration.
