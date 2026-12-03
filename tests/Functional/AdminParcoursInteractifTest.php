@@ -23,7 +23,7 @@ class AdminParcoursInteractifTest extends WebTestCase
         $s = bin2hex(random_bytes(3));
         $quiz = (new Interactif())->setLibelle('Quiz '.$s)->setEmplacement(Interactif::EMPLACEMENT_NAVINUM)->setVariable(json_encode([
             'type' => 'object',
-            'properties' => ['tempsParQuestion' => ['type' => 'integer', 'minimum' => 5, 'default' => 20]],
+            'properties' => ['tempsParQuestion' => ['type' => 'integer', 'title' => 'Temps par question', 'minimum' => 5, 'default' => 20]],
         ]));
         $expo = (new Exposition())->setLibelle('Expo '.$s)->setOrganisateurEditeur($org);
         $parcours = (new Parcours())->setLibelle('Parcours '.$s)->addExposition($expo);
@@ -61,7 +61,13 @@ class AdminParcoursInteractifTest extends WebTestCase
         // Valeur hors bornes : refusée par la validation serveur
         $client->submit($crawler->filter('#config-form')->form(['config' => '{"tempsParQuestion": 1}']));
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('.alert-danger', 'tempsParQuestion : doit être ≥ 5');
+        $this->assertSelectorTextContains('.alert-danger', '« Temps par question » : doit valoir au moins 5.', 'champ nommé par son titre (#225)');
+        $this->assertSelectorTextNotContains('.alert-danger', 'tempsParQuestion');
+
+        // JSON mal écrit : la cause et sa position, pas seulement « JSON invalide » (#225)
+        $client->submit($crawler->filter('#config-form')->form(['config' => "{\n  \"tempsParQuestion\": 30,\n}"]));
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('.alert-danger', 'Le JSON n\'est pas valide (ligne 3, colonne 1) : nom de champ entre guillemets doubles attendu (virgule de trop avant « } » ?).');
 
         $client->submit($crawler->filter('#config-form')->form(['config' => '{"tempsParQuestion": 45}']));
         $this->assertResponseRedirects($base);

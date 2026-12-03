@@ -360,6 +360,18 @@ await api.memoire.effacer();              // « Recommencer de zéro »
 - `events` : les événements que le jeu envoie (`type`, `description` du payload).
 - `configSchema` : JSON Schema des réglages, éditables dans l'admin (par interactif et par placement dans un parcours).
   Les valeurs par défaut sont publiques.
+- **`title` obligatoire pour chaque champ** (#225) : c'est le nom que le musée voit dans le formulaire de l'admin et
+  dans les messages d'erreur (« « Rayon de la zone » (Scène 1 › Différence 3) : un nombre entier attendu. »). Donnez
+  aussi un `title` aux éléments d'une liste (`items`, ex. « Scène ») pour les numéroter, et une `description` dès
+  que le champ n'est pas évident (unité, exemple). Un champ sans `title` est signalé à l'import (commande et admin,
+  sans bloquer) ; un test refuse un manifeste livré qui en a (`ManifesteTitresTest`).
+- **Ce que Navinum valide** (`App\Service\ConfigSchema`, à l'enregistrement dans l'admin, aux jeux de données et aux
+  règles de gamification) : `type`, `properties`, `required`, `items`, `enum`, `minimum`, `maximum`, `minLength`,
+  `maxLength`, `minItems`, `maxItems`, plus les images de la médiathèque (`"format": "navinum-media"`). **Tout le reste
+  est ignoré par le serveur** : `pattern`, `format` (autre que `navinum-media`), `oneOf`/`anyOf`/`allOf`, `const`,
+  `uniqueItems`, `multipleOf`, `additionalProperties` (une clé inconnue est gardée telle quelle), et un `type` inconnu
+  est accepté. Le formulaire (json-editor) en contrôle une partie dans le navigateur, mais ce n'est pas une garantie :
+  **le jeu doit relire prudemment sa configuration**. Validation complète prévue dans #19.
 - **Champs secrets** : `"x-navinum": { "secret": true, "verification": { "type": "egalite" | "zone", "tolerance": … },
   "revele": [champs] }` ; jamais envoyés au navigateur, comparés par le serveur. Pas de `default` sur un secret.
 - **Épreuve** (`x-navinum.epreuve` du secret) : `partage` (un élément trouvé l'est pour tout le groupe, défaut) ou non

@@ -36,9 +36,58 @@
     const sync = () => { textarea.value = JSON.stringify(editor.getValue(), null, 2); };
     editor.on('change', sync);
 
+    // Erreurs listées à côté du formulaire (#225), champs nommés par leur titre comme côté serveur
+    // (ConfigSchema::messages) : « Durée » (Étape 2 › Élément 3) : message.
+    const boite = document.createElement('div');
+    boite.className = 'alert alert-danger d-none';
+    boite.setAttribute('role', 'alert');
+    boite.tabIndex = -1;
+    document.getElementById('config-form').prepend(boite); // en tête du formulaire, comme les erreurs du serveur
+    const afficher = (titre, lignes) => {
+        boite.replaceChildren();
+        const p = document.createElement('p');
+        p.className = 'fw-semibold mb-1';
+        p.textContent = titre;
+        const ul = document.createElement('ul');
+        ul.className = 'mb-0';
+        for (const ligne of lignes) {
+            const li = document.createElement('li');
+            li.textContent = ligne;
+            ul.append(li);
+        }
+        boite.append(p, ul);
+        boite.classList.remove('d-none');
+        boite.focus();
+    };
+    const masquer = () => boite.classList.add('d-none');
+    const titreDe = (chemin) => editor.getEditor(chemin)?.schema?.title || null;
+    const libelle = (erreur) => {
+        const segments = erreur.path.split('.').slice(1); // sans « root »
+        const titres = [];
+        let chemin = 'root';
+        segments.forEach((segment, i) => {
+            const parent = chemin;
+            chemin += '.' + segment;
+            if (/^\d+$/.test(segment)) {
+                const liste = titres.pop() ?? 'Élément';
+                const titreItem = editor.getEditor(parent)?.schema?.items?.title;
+                titres.push(titreItem ? `${titreItem} ${Number(segment) + 1}` : `${liste} n° ${Number(segment) + 1}`);
+            } else {
+                titres.push(titreDe(chemin) || segment);
+            }
+        });
+        const champ = titres.pop();
+        const ou = titres.length ? ` (${titres.join(' › ')})` : '';
+        return `${champ ? `« ${champ} »` : 'La configuration'}${ou} : ${erreur.message}`;
+    };
+
     document.getElementById('apply-json').addEventListener('click', () => {
-        try { editor.setValue(JSON.parse(textarea.value)); }
-        catch (e) { alert('JSON invalide : ' + e.message); }
+        try {
+            editor.setValue(JSON.parse(textarea.value));
+            masquer();
+        } catch (e) {
+            afficher('Le JSON n\'est pas valide : le formulaire n\'a pas été modifié.', [e.message]);
+        }
     });
 
     document.getElementById('config-form').addEventListener('submit', (event) => {
@@ -49,7 +98,9 @@
             event.preventDefault();
             editor.options.show_errors = 'always';
             editor.onChange();
-            alert('Certains champs ne sont pas valides (' + errors.length + ').');
+            afficher(`${errors.length} champ(s) à corriger avant d'enregistrer :`, errors.map(libelle));
+        } else {
+            masquer();
         }
     });
 })();
