@@ -1,5 +1,5 @@
 import { ValidationError } from '../core/Errors.js';
-import { subscribe } from '../core/Realtime.js';
+import { Lancement } from '../modules/lancement/Lancement.js';
 
 /**
  * Nom du paramètre d'URL portant le jeton de lancement.
@@ -133,16 +133,7 @@ export class LaunchAPI {
      * unsubscribe();
      */
     static subscribeConfig(mercure, callback, options = {}) {
-        const noop = () => {};
-        const topic = mercure && mercure.topics && mercure.topics.config;
-        if (!mercure || !mercure.hub || !topic || typeof callback !== 'function') {
-            return noop;
-        }
-        return subscribe(mercure.hub, topic, (data) => {
-            if (data && data.type === 'config' && data.donnees && data.donnees.config && typeof data.donnees.config === 'object') {
-                callback(data.donnees.config);
-            }
-        }, { jeton: mercure.jeton || null, log: options.log, fetch: options.fetch });
+        return Lancement.suivreConfiguration(mercure, callback, options); // logique : module lancement (#217)
     }
 
     /**
@@ -272,8 +263,7 @@ export class LaunchAPI {
      * medailles.forEach(m => afficherMedaille(m.libelle, m.image, m.obtenue));
      */
     async medailles(token, options = {}) {
-        const res = await this.client.get(`${this.tokenPath(token)}/medailles`, LaunchAPI.bearer(options.visiteurToken));
-        return (res && res.medailles) || [];
+        return Lancement.medailles(await this.client.get(`${this.tokenPath(token)}/medailles`, LaunchAPI.bearer(options.visiteurToken)));
     }
 
     /**
@@ -316,41 +306,7 @@ export class LaunchAPI {
      * if (ctx) await ctx.track('jeu.demarre', {});
      */
     async resolve(token, options = {}) {
-        // Jeton du joueur qui joue (module auth), joint aux événements et aux médailles demandées
-        const jetonJoueur = typeof options.jetonJoueur === 'function' ? options.jetonJoueur : () => null;
-        const effectiveToken = token || LaunchAPI.getTokenFromUrl();
-        if (!effectiveToken) {
-            return null;
-        }
-
-        const data = await this.get(effectiveToken);
-
-        const ctx = {
-            token: effectiveToken,
-            interactif: data?.interactif ?? null,
-            parcours: data?.parcours ?? null,
-            exposition: data?.exposition ?? null,
-            config: data?.config ?? {},
-            visiteur: data?.visiteur ?? null,
-            expiresAt: data?.expiresAt ?? null,
-            mercure: data?.mercure ?? null,
-            track: (type, payload = {}) => this.sendEvent(effectiveToken, type, payload, { visiteurToken: jetonJoueur() }),
-            onConfigChange: (callback) => LaunchAPI.subscribeConfig(
-                data?.mercure ?? null,
-                callback,
-                { log: (...args) => this.client.config.log(...args) }
-            ),
-            demanderMedaille: (medaille) => this.demanderMedaille(effectiveToken, medaille, { visiteurToken: jetonJoueur() }),
-            medailles: () => this.medailles(effectiveToken, { visiteurToken: jetonJoueur() }),
-            recupererJoueur: () => this.recupererJoueur(effectiveToken),
-            identify: async (visiteurToken) => {
-                const updated = await this.identify(effectiveToken, visiteurToken);
-                ctx.visiteur = updated?.visiteur ?? null;
-                return ctx.visiteur;
-            }
-        };
-
-        return ctx;
+        return Lancement.resoudre(this, token, options); // construction du contexte : module lancement (#217)
     }
 }
 

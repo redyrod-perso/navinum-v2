@@ -2497,3 +2497,130 @@ test('multijoueur (#257) : part reçue au démarrage, relue quand le serveur la 
     await alice.quitter();
     await bob.quitter();
 });
+
+// --- Logique sortie des ressources (#217) ------------------------------------------------------
+
+/** Ressource des lancements simulée : chaque appel HTTP est noté. */
+function fausseRessourceLancement() {
+    const appels = [];
+    const note = (nom) => async (...args) => { appels.push([nom, ...args]); return nom === 'identify' ? { visiteur: { id: 'v2', pseudo: 'Max' } } : { ok: nom }; };
+    return { appels, sendEvent: note('sendEvent'), demanderMedaille: note('demanderMedaille'), medailles: note('medailles'), recupererJoueur: note('recupererJoueur'), identify: note('identify') };
+}
+
+test('Lancement.contexte : données du lancement, valeurs absentes, fonctions liées au jeton et au joueur', async () => {
+    const launches = fausseRessourceLancement();
+    let joueur = null;
+    const ctx = NavinumAPI.Lancement.contexte(launches, 'jeton', { interactif: { id: 'i' }, config: { duree: 5 }, expiresAt: '2030-01-01' }, { jetonJoueur: () => joueur });
+    assert.deepEqual([ctx.token, ctx.interactif.id, ctx.config.duree, ctx.parcours, ctx.exposition, ctx.visiteur, ctx.mercure], ['jeton', 'i', 5, null, null, null, null]);
+
+    await ctx.track('jeu.fini', { score: 3 });
+    joueur = 'nvv1.joueur';
+    await ctx.track('jeu.fini');
+    await ctx.demanderMedaille('Explorateur');
+    await ctx.medailles();
+    await ctx.recupererJoueur();
+    assert.deepEqual(launches.appels, [
+        ['sendEvent', 'jeton', 'jeu.fini', { score: 3 }, { visiteurToken: null }],
+        ['sendEvent', 'jeton', 'jeu.fini', {}, { visiteurToken: 'nvv1.joueur' }], // joueur lu à chaque appel
+        ['demanderMedaille', 'jeton', 'Explorateur', { visiteurToken: 'nvv1.joueur' }],
+        ['medailles', 'jeton', { visiteurToken: 'nvv1.joueur' }],
+        ['recupererJoueur', 'jeton'],
+    ]);
+
+    assert.equal((await ctx.identify('nvv1.autre')).pseudo, 'Max');
+    assert.equal(ctx.visiteur.id, 'v2', 'identify met à jour le contexte');
+
+    const vide = NavinumAPI.Lancement.contexte(launches, 'j', null);
+    assert.deepEqual([vide.config, vide.interactif, vide.expiresAt], [{}, null, null]);
+    assert.equal(typeof vide.onConfigChange(() => {}), 'function', 'sans Mercure : désabonnement sans effet');
+    await vide.track('x');
+    assert.deepEqual(launches.appels.at(-1).at(-1), { visiteurToken: null }, 'sans joueur : aucun jeton');
+});
+
+test('Lancement.suivreConfiguration : seules les enveloppes config portant un objet ; rien sans hub, topic ou callback', async () => {
+    const mercure = { hub: 'http://navinum.test/.well-known/mercure', jeton: 'jwt', topics: { config: '/cfg' } };
+    for (const [m, cb] of [[null, () => {}], [{ ...mercure, hub: '' }, () => {}], [{ ...mercure, topics: {} }, () => {}], [mercure, null]]) {
+        const stop = NavinumAPI.Lancement.suivreConfiguration(m, cb, { fetch: fakeFetch({}) });
+        assert.equal(typeof stop, 'function');
+        stop();
+    }
+    await flush();
+    assert.equal(FakeHub.instances.length, 0, 'aucune connexion ouverte');
+
+    global.fetch = fakeFetch({});
+    const recues = [];
+    const stop = NavinumAPI.Lancement.suivreConfiguration(mercure, (c) => recues.push(c));
+    await flush();
+    const es = FakeHub.instances[0];
+    es.emit(env('config', { config: 'pas un objet' }));
+    es.emit(env('autre', { config: { a: 1 } }));
+    es.emit(env('config', {}));
+    es.emit(env('config', { config: { a: 2 } }));
+    await flush();
+    assert.deepEqual(recues, [{ a: 2 }]);
+    stop();
+});
+
+test('Lancement.medailles : toujours une liste', () => {
+    assert.deepEqual(NavinumAPI.Lancement.medailles(null), []);
+    assert.deepEqual(NavinumAPI.Lancement.medailles({}), []);
+    assert.deepEqual(NavinumAPI.Lancement.medailles({ medailles: 'inattendu' }), []);
+    assert.deepEqual(NavinumAPI.Lancement.medailles({ medailles: [{ libelle: 'A' }] }), [{ libelle: 'A' }]);
+});
+
+test('Collections.toutesLesPages : suit view.next et hydra:next, garde les en-têtes, s’arrête au maximum', async () => {
+    const pages = {
+        '/c': { member: [1, 2], view: { next: '/c?page=2' } },
+        '/c?page=2': { 'hydra:member': [3], 'hydra:view': { 'hydra:next': '/c?page=3' } },
+        '/c?page=3': { member: [4] },
+    };
+    const lus = [];
+    const lire = async (adresse, options) => { lus.push([adresse, options]); return pages[adresse]; };
+    const entetes = { Accept: 'application/ld+json' };
+    assert.deepEqual(await NavinumAPI.Collections.toutesLesPages(lire, '/c', { params: { nom: 'x' }, headers: entetes }), [1, 2, 3, 4]);
+    assert.deepEqual(lus, [['/c', { params: { nom: 'x' }, headers: entetes }], ['/c?page=2', { headers: entetes }], ['/c?page=3', { headers: entetes }]]);
+
+    lus.length = 0;
+    assert.deepEqual(await NavinumAPI.Collections.toutesLesPages(lire, '/c', {}, 2), [1, 2, 3], 'deux pages au plus');
+    assert.equal(lus.length, 2);
+    assert.deepEqual(await NavinumAPI.Collections.toutesLesPages(async () => null, '/vide'), [], 'réponse vide');
+    assert.equal(NavinumAPI.Collections.PAGES_MAX, 50);
+});
+
+test('rfidGroupes.list : toutes les pages de la collection', async () => {
+    const api = makeApi({
+        'GET /api/rfid_groupes': (call) => ({ status: 200, contentType: 'application/ld+json', body: call.search.includes('page=2')
+            ? { member: [{ id: '2', nom: 'B' }] }
+            : { member: [{ id: '1', nom: 'A' }], view: { next: '/api/rfid_groupes?page=2' } } }),
+    });
+    assert.deepEqual((await api.rfidGroupes.list()).map((g) => g.nom), ['A', 'B']);
+    assert.equal(fetch.calls.length, 2);
+});
+
+test('Configuration.defauts : valeurs par défaut d’un configSchema (même calcul que interactifs.defaultsFromSchema)', () => {
+    const schema = { type: 'object', properties: {
+        duree: { type: 'integer', default: 20 },
+        options: { type: 'object', properties: { son: { type: 'boolean', default: false }, vide: { type: 'string' } } },
+        liste: { type: 'array', default: [1] },
+        sansDefaut: { type: 'string' },
+    } };
+    const attendu = { duree: 20, options: { son: false }, liste: [1] };
+    assert.deepEqual(NavinumAPI.Configuration.defauts(schema), attendu);
+    assert.deepEqual(new NavinumAPI({ baseURL: 'http://navinum.test' }).interactifs.constructor.defaultsFromSchema(schema), attendu);
+    assert.deepEqual(NavinumAPI.Configuration.defauts({ type: 'object', default: { a: 1 }, properties: { b: { default: 2 } } }), { a: 1 }, 'default de la racine');
+    for (const rien of [null, undefined, 'texte', { type: 'array', default: [1, 2] }, { type: 'string' }]) {
+        assert.deepEqual(NavinumAPI.Configuration.defauts(rien), {}, JSON.stringify(rien));
+    }
+});
+
+test('configuration.charger : manifeste lu tel quel, défauts calculés par le module', async () => {
+    const api = makeApi({
+        'GET /jeu/navinum.json': { status: 200, body: { id: 'x', libelle: 'Jeu', configSchema: { type: 'object', properties: { duree: { type: 'integer', default: 30 } } } } },
+        'GET /api/interactifs/x/configuration': { status: 200, body: { interactif: { id: 'x', libelle: 'Jeu (admin)' }, config: { niveau: 2 } } },
+    });
+    const { config, defaults, source, manifest } = await api.configuration.charger({ manifeste: 'http://navinum.test/jeu/navinum.json', jeton: null });
+    assert.equal(source, 'navinum');
+    assert.equal(manifest.libelle, 'Jeu');
+    assert.deepEqual(defaults, { duree: 30 });
+    assert.deepEqual(config, { duree: 30, niveau: 2 });
+});
