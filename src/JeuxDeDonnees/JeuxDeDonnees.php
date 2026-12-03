@@ -388,7 +388,7 @@ final class JeuxDeDonnees
         $schema = $interactif->getConfigSchema();
         if (\is_array($schema) && ConfigSchema::isSchema($schema)) {
             $erreurs = ConfigSchema::validate($schema, ConfigSchema::merge((array) ConfigSchema::defaults($schema), $config));
-            $erreurs = [...$erreurs, ...$this->medias->erreurs($schema, $config)];
+            $erreurs = [...$erreurs, ...$this->medias->erreurs($schema, $config, $interactif)];
             if ([] !== $erreurs) {
                 throw new JeuInvalide("$id : configuration invalide — ".implode(' ; ', \array_slice($erreurs, 0, 3)));
             }
@@ -410,7 +410,7 @@ final class JeuxDeDonnees
             $schema = json_decode((string) $interactif->getVariable(), true);
             if (null !== $config && \is_array($schema) && ConfigSchema::isSchema($schema)) {
                 $erreurs = ConfigSchema::validate($schema, ConfigSchema::merge((array) ConfigSchema::defaults($schema), $config));
-                $erreurs = [...$erreurs, ...$this->medias->erreurs($schema, $config)];
+                $erreurs = [...$erreurs, ...$this->medias->erreurs($schema, $config, $interactif)];
                 if ([] !== $erreurs) {
                     throw new JeuInvalide("$id : configuration de « {$interactif->getLibelle()} » invalide — ".implode(' ; ', \array_slice($erreurs, 0, 3)));
                 }

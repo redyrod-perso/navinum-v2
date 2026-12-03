@@ -147,7 +147,7 @@ final class ParcoursAdminController extends AbstractCrudController
                 $errors[] = 'La configuration doit être un objet JSON valide.';
             } elseif ($isSchema) {
                 $errors = ConfigSchema::validate($schema, $config);
-                $errors = [...$errors, ...$this->medias->erreurs($schema, $config)]; // images de la médiathèque (#148)
+                $errors = [...$errors, ...$this->medias->erreurs($schema, $config, $pi->getInteractif())]; // médiathèque (#148) ou image livrée (#183)
             }
 
             if ([] === $errors) {
@@ -164,7 +164,7 @@ final class ParcoursAdminController extends AbstractCrudController
 
         return $this->render('admin/parcours/config.html.twig', [
             'placement' => $pi,
-            'schema' => $isSchema ? $this->medias->schemaEditeur($schema) : null, // images : liste de la médiathèque (#148)
+            'schema' => $isSchema ? $this->medias->schemaEditeur($schema, $pi->getInteractif()) : null, // images : livrées (#183) et médiathèque (#148)
             'config' => $submitted ?? json_encode((object) $pi->getEffectiveConfig(), \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
             'errors' => $errors,
         ]);

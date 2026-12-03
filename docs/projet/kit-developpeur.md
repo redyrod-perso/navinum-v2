@@ -512,6 +512,11 @@ Phaser 3). Passer à Phaser 4 se fera pour tous les jeux à la fois.
   interactifs avec un en-tête CORS (#232) : sans lui, le chargeur (XHR ou `fetch`) puis WebGL refusaient l'image. Avec
   `npm run dev`, le jeu est sur une autre origine (Vite) : les médias de la médiathèque n'y passent pas, les tester dans
   le build (bac à sable).
+- **Image par défaut livrée avec le jeu** (#183) : un champ `navinum-media` peut avoir pour valeur par défaut un fichier
+  du dossier du jeu, en chemin relatif : `{ "type": "string", "format": "navinum-media", "default": "images/x.jpg" }`.
+  Le fichier doit exister dans `public/` du jeu, donc dans le build : sinon, l'import du manifeste échoue. Pas de `..`,
+  pas d'adresse, pas de chemin absolu. Le jeu reçoit une adresse absolue, `<INTERACTIFS_URL>/interactifs/<id>/images/x.jpg`,
+  à charger telle quelle, comme une image de la médiathèque. Inutile de prévoir un second champ pour l'image livrée.
 - **Tester le build sur le sous-domaine**, pas seulement `npm run dev` : le serveur de Vite n'applique pas la CSP.
   Console ouverte : aucune erreur `Content Security Policy`.
 

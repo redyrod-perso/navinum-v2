@@ -163,7 +163,7 @@ final class InteractifAdminController extends AbstractCrudController
                     $errors[] = 'La configuration doit être un objet JSON valide.';
                 } elseif ($isSchema) {
                     $errors = ConfigSchema::validate($schema, $config);
-                    $errors = [...$errors, ...$this->medias->erreurs($schema, $config)]; // images de la médiathèque (#148)
+                    $errors = [...$errors, ...$this->medias->erreurs($schema, $config, $interactif)]; // médiathèque (#148) ou image livrée (#183)
                 }
                 if ([] === $errors) {
                     $interactif->setConfiguration(ConfigSchema::difference($interactif->getDefaultConfig(), $config));
@@ -184,7 +184,7 @@ final class InteractifAdminController extends AbstractCrudController
 
         return $this->render('admin/interactif/config.html.twig', [
             'interactif' => $interactif,
-            'schema' => $isSchema ? $this->medias->schemaEditeur($schema) : null, // images : liste de la médiathèque (#148)
+            'schema' => $isSchema ? $this->medias->schemaEditeur($schema, $interactif) : null, // images : livrées (#183) et médiathèque (#148)
             'config' => $submitted ?? json_encode((object) $interactif->getConfigurationEffective(), \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
             'errors' => $errors,
         ]);

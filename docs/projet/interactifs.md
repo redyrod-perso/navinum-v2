@@ -142,6 +142,15 @@ Interactifs → Configurer). Plus de fichiers `.txt`.
   une liste des images de la médiathèque (titre, aperçu), validée côté serveur (adresse d'une image existante, ou vide ;
   aussi au chargement d'un jeu de données). La configuration garde l'adresse relative `/medias/…` ; ce qui part vers
   les interactifs (lancement, mode autonome, mise à jour à chaud) reçoit l'adresse absolue (`App\Service\MediasConfiguration`).
+- **Image livrée avec le jeu** (#183) : la valeur d'un champ `navinum-media` peut aussi être un chemin relatif au dossier
+  de l'interactif hébergé (`images/x.jpg`), le plus souvent sa valeur par défaut dans le manifeste. Une valeur qui
+  commence par `/` est une adresse de la médiathèque ; toute autre valeur est un chemin livré. Ce chemin est refusé
+  s'il commence par un schéma (`http:`, `data:`…), s'il est absolu, s'il sort du dossier (`..`, y compris par un lien
+  symbolique), s'il contient `\`, `?` ou `#`, ou si le fichier n'existe pas dans `public/interactifs/<id>/`. Il est
+  aussi refusé pour un interactif externe. La même validation s'applique à l'import du manifeste (valeurs par défaut),
+  dans l'admin et au chargement d'un jeu de données. L'admin propose « Image livrée avec le jeu : … » (les chemins des
+  valeurs par défaut) avant les images de la médiathèque. Les interactifs reçoivent l'adresse absolue
+  `<INTERACTIFS_URL>/interactifs/<id>/<chemin>`.
 - Lancement : `<url>?nv=<jeton>` (`LaunchToken`, 12 h) → `GET /api/launch/{jeton}` (contexte + config),
   `POST /api/launch/{jeton}/events` (→ `LogVisite`, base de la gamification). Côté JS : `await api.launch()`.
 - Temps réel (Mercure) : topic `/navinum/parcours-interactif/{id}/config` (config à chaud),
@@ -409,8 +418,8 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
 - **Disposition** : plateau à gauche (deux tiers), panneau à droite (record personnel, joueur, pourcentage dévoilé
   avec l'objectif, niveau, temps) ; sur téléphone, plateau en haut et panneau compact dessous.
 - **Nom affiché** : libellé de l'interactif du lancement (admin), sinon celui du manifeste ; jamais en dur.
-- **Configuration** (`configSchema`) : `niveaux` (image `navinum-media` de la médiathèque, sinon `imageLivree` du
-  dossier du jeu ; cartel : `titre`, `legende`, `anecdote`, `credit`, `texteAlternatif`, `quiz` ; réglages : `objectif`,
+- **Configuration** (`configSchema`) : `niveaux` (`image`, de type `navinum-media` : par défaut l'image livrée dans
+  `images/`, sinon une image de la médiathèque ; le champ `imageLivree` a été retiré en 1.5.0, #183 ; cartel : `titre`, `legende`, `anecdote`, `credit`, `texteAlternatif`, `quiz` ; réglages : `objectif`,
   `rodeurs`, `gardiens`, `traqueur`, `vitesse`, `vitesseGardiens`, `bonus`, `pieges`, `partPieges`, `duree`), `vies`,
   `modeBorne`, `bandeau`. Les 8 niveaux par défaut suivent la progression du ticket (huit monuments, un par pays).
 - **Score calculé par le jeu** (pas de vérification par le serveur) : points par case capturée, multipliés pour les
