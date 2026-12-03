@@ -63,7 +63,14 @@ final class ParcoursAdminController extends AbstractCrudController
             return $qb;
         }
 
-        return $this->scopeExpositions($qb->innerJoin('e.expositions', 'x'), 'x');
+        // Parcours des expositions de l'organisateur, une seule fois chacun même s'il est dans plusieurs expositions
+        // (#227 : une jointure le dupliquait, ce qui faussait le nombre de lignes par page et le total)
+        $sous = $this->scopeExpositions($this->em->createQueryBuilder()->select('p2.id')->from(Parcours::class, 'p2')->innerJoin('p2.expositions', 'x'), 'x');
+        foreach ($sous->getParameters() as $parametre) {
+            $qb->setParameter($parametre->getName(), $parametre->getValue(), $parametre->getType());
+        }
+
+        return $qb->andWhere($qb->expr()->in('e.id', $sous->getDQL()));
     }
 
     protected function denyUnlessAllowed(object $entity): void
@@ -262,10 +269,11 @@ final class ParcoursAdminController extends AbstractCrudController
         throw $this->createNotFoundException();
     }
 
-    private function checkCsrf(Request $request, string $id): void
+    /** Supprimé en cascade avec l'élément : chiffré dans la confirmation de suppression (#227). */
+    protected function cascades(): array
     {
-        if (!$this->isCsrfTokenValid($id, (string) $request->request->get('_token'))) {
-            throw $this->createAccessDeniedException('Jeton de sécurité invalide.');
-        }
+        return [
+            [ParcoursInteractif::class, 'parcours', 'étape (interactif placé)', 'étapes (interactifs placés)'],
+        ];
     }
 }

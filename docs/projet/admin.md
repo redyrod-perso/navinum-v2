@@ -2,6 +2,23 @@
 
 > Médiathèque, santé, jeux de données, rôles de l'admin, nettoyage de l'héritage V1. Index et règles communes : `CLAUDE.md`. À tenir à jour avec le code.
 
+- **CRUD de l'admin (#227)** :
+  - **CSRF** : `checkCsrf($request, $id)` (`VerificationCsrfTrait`, utilisé par `AbstractCrudController` et par les
+    contrôleurs hors CRUD : intégrations, médiathèque, pages légales, santé). Un jeton invalide donne partout une
+    **403**, et rien n'est modifié. Le sélecteur d'images (fetch) reçoit la même 403, en JSON.
+  - **Pagination** (`admin/_pagination.html.twig`, `App\Admin\Pagination`, fonction Twig `pagination_admin`) :
+    précédente, première, deux pages de chaque côté, dernière, suivante, avec une ellipse ; neuf numéros au plus. Les
+    paramètres de l'adresse, dont la recherche, sont gardés. La liste des parcours d'un organisateur filtre par une
+    sous-requête : un parcours présent dans plusieurs de ses expositions n'apparaît qu'une fois.
+  - **Confirmation de suppression** : elle chiffre ce qui part en cascade, d'après le nombre réel en base.
+    `cascades()` d'un contrôleur CRUD donne `[classe liée, champ, singulier, pluriel]` ; le compte se fait en une
+    requête groupée par cascade, pour toute la page. Les cascades déclarées :
+    - typologie : lignes d'XP ;
+    - médaille : médailles gagnées ;
+    - interactif : étapes de parcours, jetons de lancement, mémoires de joueurs, périphériques ;
+    - parcours : étapes ;
+    - visiteur : XP, médailles gagnées, mémoires, visites.
+
 - **Médiathèque (#83)** : Admin › Médiathèque (`MediaAdminController`, service `Mediatheque`, entité `Media`).
   Fichiers dans `public/medias/AAAA/MM/<uuid>.<ext>` (**hors git**, à sauvegarder avec la base), contrôlés d'après
   leur contenu (JPEG, PNG, WebP, GIF, SVG nettoyé par `enshrined/svg-sanitize`), 8 Mo et 6 000 px au plus,

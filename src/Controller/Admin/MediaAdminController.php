@@ -26,6 +26,8 @@ use Symfony\Component\Uid\Uuid;
 #[IsGranted('ROLE_ORGANISATEUR')]
 final class MediaAdminController extends AbstractController
 {
+    use VerificationCsrfTrait;
+
     private const PAR_PAGE = 48;
     private const CHAMPS = ['titre', 'texteAlternatif', 'auteur', 'source', 'licence'];
 
@@ -68,9 +70,11 @@ final class MediaAdminController extends AbstractController
     public function envoyer(Request $request): Response
     {
         $json = 'json' === $request->getPreferredFormat() || $request->isXmlHttpRequest();
-        if (!$this->isCsrfTokenValid('media_envoi', (string) $request->request->get('_token'))) {
-            return $this->refus($json, 'Jeton de sécurité invalide : rechargez la page.');
+        if ($json && !$this->isCsrfTokenValid('media_envoi', (string) $request->request->get('_token'))) {
+            // Sélecteur d'images (fetch) : même refus 403, en JSON pour qu'il affiche le message (#227)
+            return $this->json(['error' => 'Jeton de sécurité invalide : rechargez la page.', 'code' => 'NON_AUTORISE'], 403);
         }
+        $this->checkCsrf($request, 'media_envoi');
         $fichier = $request->files->get('fichier');
         if (null === $fichier) {
             return $this->refus($json, 'Choisissez un fichier.');
@@ -95,15 +99,12 @@ final class MediaAdminController extends AbstractController
     {
         $media = $this->trouver($id);
         if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('media_'.$id, (string) $request->request->get('_token'))) {
-                $this->addFlash('danger', 'Jeton de sécurité invalide : rechargez la page.');
-            } else {
-                $this->mediatheque->renseigner($media, $this->infos($request));
-                $this->em->flush();
-                $this->addFlash('success', 'Informations enregistrées.');
+            $this->checkCsrf($request, 'media_'.$id);
+            $this->mediatheque->renseigner($media, $this->infos($request));
+            $this->em->flush();
+            $this->addFlash('success', 'Informations enregistrées.');
 
-                return $this->redirectToRoute('admin_media_modifier', ['id' => $id]);
-            }
+            return $this->redirectToRoute('admin_media_modifier', ['id' => $id]);
         }
 
         return $this->render('admin/media/modifier.html.twig', [
@@ -117,11 +118,7 @@ final class MediaAdminController extends AbstractController
     public function supprimer(Request $request, string $id): Response
     {
         $media = $this->trouver($id);
-        if (!$this->isCsrfTokenValid('supprimer_media_'.$id, (string) $request->request->get('_token'))) {
-            $this->addFlash('danger', 'Jeton de sécurité invalide, suppression annulée.');
-
-            return $this->redirectToRoute('admin_media_modifier', ['id' => $id]);
-        }
+        $this->checkCsrf($request, 'supprimer_media_'.$id);
         $utilisations = $this->mediatheque->utilisations($media);
         if ([] !== $utilisations) {
             $this->addFlash('danger', 'Image encore utilisée ('.implode(', ', $utilisations).') : remplacez-la d\'abord.');

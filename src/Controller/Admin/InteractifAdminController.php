@@ -2,6 +2,10 @@
 
 namespace App\Controller\Admin;
 
+use App\Entity\Peripherique;
+use App\Entity\MemoireJoueur;
+use App\Entity\LaunchToken;
+use App\Entity\ParcoursInteractif;
 use App\Entity\Interactif;
 use App\Entity\Medaille;
 use App\Gamification\RulesSchema;
@@ -62,29 +66,26 @@ final class InteractifAdminController extends AbstractCrudController
         $json = (string) $request->request->get('manifest', '');
         $error = null;
         if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('import_manifest', (string) $request->request->get('_token'))) {
-                $error = 'Jeton de sécurité invalide.';
-            } else {
-                try {
-                    [$interactif, $created, $rapport] = $this->importer->import($json);
-                    $this->addFlash('success', \sprintf('Interactif « %s » %s depuis son manifeste.', $interactif->getLibelle(), $created ? 'créé' : 'mis à jour'));
-                    if (!$created && [] !== $rapport['reglesAjoutees']) {
-                        $this->addFlash('info', 'Règles de gamification ajoutées depuis le manifeste : '.implode(', ', $rapport['reglesAjoutees']).' (vos réglages existants sont conservés).');
-                    }
-                    if ([] !== $rapport['medaillesCreees']) {
-                        $this->addFlash('info', 'Médailles créées : '.implode(', ', $rapport['medaillesCreees']).'.');
-                    }
-                    if ([] !== $rapport['medaillesExistantes']) {
-                        $this->addFlash('info', 'Médailles déjà présentes, laissées telles quelles : '.implode(', ', $rapport['medaillesExistantes']).'.');
-                    }
-                    if ([] !== $rapport['imagesImportees']) {
-                        $this->addFlash('info', 'Images de médailles importées dans la médiathèque : '.implode(', ', $rapport['imagesImportees']).'.');
-                    }
-
-                    return $this->redirectToRoute('admin_interactif_edit', ['id' => $interactif->getId()]);
-                } catch (\InvalidArgumentException $e) {
-                    $error = $e->getMessage();
+            $this->checkCsrf($request, 'import_manifest');
+            try {
+                [$interactif, $created, $rapport] = $this->importer->import($json);
+                $this->addFlash('success', \sprintf('Interactif « %s » %s depuis son manifeste.', $interactif->getLibelle(), $created ? 'créé' : 'mis à jour'));
+                if (!$created && [] !== $rapport['reglesAjoutees']) {
+                    $this->addFlash('info', 'Règles de gamification ajoutées depuis le manifeste : '.implode(', ', $rapport['reglesAjoutees']).' (vos réglages existants sont conservés).');
                 }
+                if ([] !== $rapport['medaillesCreees']) {
+                    $this->addFlash('info', 'Médailles créées : '.implode(', ', $rapport['medaillesCreees']).'.');
+                }
+                if ([] !== $rapport['medaillesExistantes']) {
+                    $this->addFlash('info', 'Médailles déjà présentes, laissées telles quelles : '.implode(', ', $rapport['medaillesExistantes']).'.');
+                }
+                if ([] !== $rapport['imagesImportees']) {
+                    $this->addFlash('info', 'Images de médailles importées dans la médiathèque : '.implode(', ', $rapport['imagesImportees']).'.');
+                }
+
+                return $this->redirectToRoute('admin_interactif_edit', ['id' => $interactif->getId()]);
+            } catch (\InvalidArgumentException $e) {
+                $error = $e->getMessage();
             }
         }
 
@@ -104,9 +105,7 @@ final class InteractifAdminController extends AbstractCrudController
         $submitted = null;
 
         if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('gamification'.$id, (string) $request->request->get('_token'))) {
-                throw $this->createAccessDeniedException();
-            }
+            $this->checkCsrf($request, 'gamification'.$id);
             $submitted = (string) $request->request->get('regles', '');
             $regles = json_decode($submitted, true);
             $errors = RulesSchema::validate($regles);
@@ -151,9 +150,7 @@ final class InteractifAdminController extends AbstractCrudController
         $submitted = null;
 
         if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('configuration'.$id, (string) $request->request->get('_token'))) {
-                throw $this->createAccessDeniedException();
-            }
+            $this->checkCsrf($request, 'configuration'.$id);
             if ($request->request->has('reset')) {
                 $interactif->setConfiguration(null);
             } else {
@@ -196,9 +193,7 @@ final class InteractifAdminController extends AbstractCrudController
     {
         /** @var Interactif $interactif */
         $interactif = $this->findEntity($id);
-        if (!$this->isCsrfTokenValid('preview'.$id, (string) $request->request->get('_token'))) {
-            throw $this->createAccessDeniedException();
-        }
+        $this->checkCsrf($request, 'preview'.$id);
         $url = $this->launch->launchUrl($this->launch->createToken($interactif));
         if (null === $url) {
             $this->addFlash('warning', 'Cet interactif n\'a pas d\'URL de lancement (champ « URL fichier interactif »).');
@@ -207,5 +202,16 @@ final class InteractifAdminController extends AbstractCrudController
         }
 
         return $this->redirect($url);
+    }
+
+    /** Supprimé en cascade avec l'élément : chiffré dans la confirmation de suppression (#227). */
+    protected function cascades(): array
+    {
+        return [
+            [ParcoursInteractif::class, 'interactif', 'étape de parcours', 'étapes de parcours'],
+            [LaunchToken::class, 'interactif', 'jeton de lancement', 'jetons de lancement'],
+            [MemoireJoueur::class, 'interactif', 'mémoire de joueur', 'mémoires de joueurs'],
+            [Peripherique::class, 'interactif', 'périphérique', 'périphériques'],
+        ];
     }
 }

@@ -1,0 +1,19 @@
+{# Pagination des listes de l'admin (#227) : précédente, numéros avec ellipse (App\Admin\Pagination), suivante.
+   Variables : page, pages. Les autres paramètres de l'adresse (recherche q…) sont gardés. #}
+{% if pages > 1 %}
+{% set route = app.request.attributes.get('_route') %}
+{% set parametres = app.request.attributes.get('_route_params')|merge(app.request.query.all) %}
+<nav class="mt-3" aria-label="Pagination">
+    <ul class="pagination flex-wrap">
+        <li class="page-item {{ page <= 1 ? 'disabled' }}"><a class="page-link" href="{{ path(route, parametres|merge({page: page - 1})) }}" aria-label="Page précédente">‹</a></li>
+        {% for p in pagination_admin(page, pages) %}
+            {% if p is null %}
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% else %}
+                <li class="page-item {{ p == page ? 'active' }}"><a class="page-link" href="{{ path(route, parametres|merge({page: p})) }}"{% if p == page %} aria-current="page"{% endif %}>{{ p }}</a></li>
+            {% endif %}
+        {% endfor %}
+        <li class="page-item {{ page >= pages ? 'disabled' }}"><a class="page-link" href="{{ path(route, parametres|merge({page: page + 1})) }}" aria-label="Page suivante">›</a></li>
+    </ul>
+</nav>
+{% endif %}

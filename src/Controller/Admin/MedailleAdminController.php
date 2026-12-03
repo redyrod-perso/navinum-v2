@@ -2,6 +2,7 @@
 
 namespace App\Controller\Admin;
 
+use App\Entity\VisiteurMedaille;
 use App\Entity\Medaille;
 use App\Form\MedailleFormType;
 use Symfony\Component\Routing\Attribute\Route;
@@ -22,6 +23,14 @@ final class MedailleAdminController extends AbstractCrudController
             'columns' => ['libelle' => 'Libellé', 'interactif' => 'Interactif', 'exposition' => 'Exposition', 'unique' => 'Unique'],
             'search' => ['libelle'],
             'sort' => ['libelle' => 'ASC'],
+        ];
+    }
+
+    /** Supprimé en cascade avec l'élément : chiffré dans la confirmation de suppression (#227). */
+    protected function cascades(): array
+    {
+        return [
+            [VisiteurMedaille::class, 'medaille', 'médaille gagnée par un visiteur', 'médailles gagnées par des visiteurs'],
         ];
     }
 }
