@@ -9,6 +9,7 @@ use App\Tests\Traits\DatabaseTestTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Mailer\Event\MessageEvent;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Uid\Uuid;
 
@@ -50,11 +51,38 @@ class EmailsCompteTest extends WebTestCase
         return $r['body'];
     }
 
+    /**
+     * E-mails mis en file par la dernière requête. Depuis Symfony 8.2, assertQueuedEmailCount() et getMailerMessage()
+     * comptent tous les e-mails du test (requêtes précédentes comprises) : l'écouteur du conteneur courant, lui, ne
+     * voit que la dernière requête.
+     *
+     * @return list<Email>
+     */
+    private function emailsDeLaDerniereRequete(): array
+    {
+        $evenements = static::getContainer()->get('mailer.message_logger_listener')->getEvents()->getEvents();
+
+        return array_values(array_map(static fn (MessageEvent $e) => $e->getMessage(), array_filter($evenements, static fn (MessageEvent $e): bool => $e->isQueued())));
+    }
+
+    private function assertEmailsDeLaDerniereRequete(int $nombre, string $message = ''): void
+    {
+        $this->assertCount($nombre, $this->emailsDeLaDerniereRequete(), $message);
+    }
+
+    private function dernierEmail(): Email
+    {
+        $emails = $this->emailsDeLaDerniereRequete();
+        $this->assertNotEmpty($emails, 'aucun e-mail mis en file par la dernière requête');
+
+        return $emails[0];
+    }
+
     /** Lien (chemin) contenu dans le dernier e-mail mis en file pour l'envoi, et vérifie son destinataire. */
     private function lienDuDernierEmail(string $prefixe): string
     {
-        $this->assertQueuedEmailCount(1);
-        $email = $this->getMailerMessage();
+        $this->assertEmailsDeLaDerniereRequete(1);
+        $email = $this->dernierEmail();
         $this->assertInstanceOf(Email::class, $email);
         $this->assertEmailAddressContains($email, 'to', $this->email);
         $this->assertMatchesRegularExpression('#https?://[^/]+('.preg_quote($prefixe, '#').'[A-Za-z0-9_.-]+)#', (string) $email->getTextBody());
@@ -83,7 +111,7 @@ class EmailsCompteTest extends WebTestCase
 
         // Compte vérifié : plus d'e-mail à la connexion
         $this->post('/api/visiteur/connexion', ['email' => $this->email, 'motDePasse' => 'secret-123']);
-        $this->assertQueuedEmailCount(0);
+        $this->assertEmailsDeLaDerniereRequete(0);
     }
 
     public function testLiensRefuses(): void
@@ -113,12 +141,12 @@ class EmailsCompteTest extends WebTestCase
 
         $renvoi = $this->post('/api/visiteur/email/renvoyer', [], $connexion['body']['token']);
         $this->assertSame([202, false, true], [$renvoi['status'], $renvoi['body']['emailVerifie'], $renvoi['body']['envoye']]);
-        $this->assertQueuedEmailCount(1);
+        $this->assertEmailsDeLaDerniereRequete(1);
 
         // Limite : 3 e-mails de vérification par 24 h et par compte (inscription comprise : celle-ci est la 4e)
         $renvoi = $this->post('/api/visiteur/email/renvoyer', [], $connexion['body']['token']);
         $this->assertFalse($renvoi['body']['envoye']);
-        $this->assertQueuedEmailCount(0);
+        $this->assertEmailsDeLaDerniereRequete(0);
 
         $invite = $this->post('/api/visiteur/invite', ['pseudo' => 'Tom']);
         $this->assertSame(401, $this->post('/api/visiteur/email/renvoyer', [], $invite['body']['token'])['status'], 'réservé aux comptes');
@@ -133,7 +161,7 @@ class EmailsCompteTest extends WebTestCase
         $existant = $this->post('/api/visiteur/mot-de-passe/oublie', ['email' => strtoupper($this->email)]);
         $lien = $this->lienDuDernierEmail('/compte/mot-de-passe/');
         $inconnu = $this->post('/api/visiteur/mot-de-passe/oublie', ['email' => 'inconnu.'.$this->email]);
-        $this->assertQueuedEmailCount(0);
+        $this->assertEmailsDeLaDerniereRequete(0);
         $this->assertSame([202, $existant['body']], [$inconnu['status'], $inconnu['body']], 'même réponse : ne révèle pas les comptes existants');
 
         // Page du lien : formulaire, puis refus si les deux saisies diffèrent ou si le mot de passe est trop court
@@ -166,7 +194,7 @@ class EmailsCompteTest extends WebTestCase
     {
         $this->inscrire();
         $this->post('/api/visiteur/mot-de-passe/oublie', ['email' => $this->email, 'retour' => '/interactifs/demo/index.html?nv=abc']);
-        $email = $this->getMailerMessage();
+        $email = $this->dernierEmail();
         $this->assertMatchesRegularExpression('#/compte/mot-de-passe/[^?\s]+\?retour=/interactifs/demo/index\.html\?nv%3Dabc\s#', (string) $email->getTextBody());
         preg_match('#https?://[^/]+(/compte/mot-de-passe/\S+)#', (string) $email->getTextBody(), $m);
 
@@ -175,7 +203,7 @@ class EmailsCompteTest extends WebTestCase
 
         // Adresse extérieure : ignorée (pas de redirection ouverte)
         $this->post('/api/visiteur/mot-de-passe/oublie', ['email' => $this->email, 'retour' => 'https://exemple.test/piege']);
-        $this->assertStringNotContainsString('retour=', (string) $this->getMailerMessage()->getTextBody());
+        $this->assertStringNotContainsString('retour=', (string) $this->dernierEmail()->getTextBody());
         $retours = static::getContainer()->get(Retour::class);
         $interactifs = rtrim($_SERVER['INTERACTIFS_URL'], '/');
         $hote = (string) parse_url($interactifs, \PHP_URL_HOST);
@@ -189,7 +217,7 @@ class EmailsCompteTest extends WebTestCase
 
         // E-mail de mot de passe oublié depuis un interactif du sous-domaine : le lien y ramène
         $this->post('/api/visiteur/mot-de-passe/oublie', ['email' => $this->email, 'retour' => $interactifs.'/interactifs/demo/index.html?nv=abc']);
-        $this->assertMatchesRegularExpression('#\?retour=https?(:|%3A)//'.preg_quote($hote, '#').'#', (string) $this->getMailerMessage()->getTextBody());
+        $this->assertMatchesRegularExpression('#\?retour=https?(:|%3A)//'.preg_quote($hote, '#').'#', (string) $this->dernierEmail()->getTextBody());
     }
 
     public function testReinitialisationParLApiEtLienExpire(): void
@@ -216,7 +244,7 @@ class EmailsCompteTest extends WebTestCase
         for ($i = 1; $i <= 4; ++$i) {
             $r = $this->post('/api/visiteur/mot-de-passe/oublie', ['email' => $this->email]);
             $this->assertSame(202, $r['status'], 'même réponse, même au-delà de la limite');
-            $this->assertQueuedEmailCount($i <= 3 ? 1 : 0, null, 'au plus 3 e-mails par heure et par adresse');
+            $this->assertEmailsDeLaDerniereRequete($i <= 3 ? 1 : 0, 'au plus 3 e-mails par heure et par adresse');
         }
         $this->assertSame(400, $this->post('/api/visiteur/mot-de-passe/oublie', ['email' => 'pas-une-adresse'])['status']);
     }
@@ -229,9 +257,9 @@ class EmailsCompteTest extends WebTestCase
         // Requête reçue sous un autre nom d'hôte : le lien reste sur l'adresse publique du site
         $this->client->jsonRequest('POST', '/api/visiteur/mot-de-passe/oublie', ['email' => $this->email], ['HTTP_HOST' => 'autre-hote.test']);
         $this->assertResponseStatusCodeSame(202);
-        $corps = (string) $this->getMailerMessage()->getTextBody();
+        $corps = (string) $this->dernierEmail()->getTextBody();
         $this->assertStringContainsString($site.'/compte/mot-de-passe/', $corps);
         $this->assertStringNotContainsString('autre-hote.test', $corps);
-        $this->assertStringContainsString('<img src="'.$site.'/theme/logo-96.png"', (string) $this->getMailerMessage()->getHtmlBody());
+        $this->assertStringContainsString('<img src="'.$site.'/theme/logo-96.png"', (string) $this->dernierEmail()->getHtmlBody());
     }
 }

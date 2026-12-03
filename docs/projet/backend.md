@@ -27,6 +27,23 @@
 - Requêtes directes (`App\Partie\Parties`, `Sante`) : API `fetchOne`/`executeStatement`, inchangée en DBAL 4.
 - Commande retirée : `doctrine:query:sql` → `dbal:run-sql`.
 
+#### Symfony 8.2 (#46)
+
+- **Version** : Symfony **8.2** (8.0 n'est plus maintenue et Composer refuse ses versions, visées par des avis de
+  sécurité). Ce n'est pas une LTS : une montée par version mineure (tous les six mois), jusqu'à la 8.4 LTS.
+- **Attributs** : `Symfony\Component\Routing\Attribute\Route` et `Symfony\Component\Serializer\Attribute\Groups`
+  (les anciens `…\Annotation\…` n'existent plus). PHP **ignore sans erreur** un attribut dont la classe n'existe pas :
+  `tests/Unit/AttributsExistantsTest.php` le vérifie pour tout `src/`.
+- **Autowiring par nom de paramètre déprécié** : nommer la cible avec `#[Target]` (ex. `#[Target('default')]` sur la
+  fabrique de jetons Mercure de `App\TempsReel\TempsReel`).
+- **Configuration** : les fichiers gardent la forme `framework: mailer: …` (toujours acceptée) ; les recettes de 8.2
+  écrivent `mailer: …` à la racine. `config/reference.php` est régénéré (et commité) ; `config/schema.json`, son schéma
+  JSON pour les éditeurs, est ignoré par git.
+- **Tests** : le client rattache maintenant aux assertions de Mailer les e-mails de **toutes** les requêtes du test
+  (`assertQueuedEmailCount`, `getMailerMessage`) ; pour la dernière requête seule, voir `EmailsCompteTest`. Après une
+  requête du client, le noyau a redémarré : reprendre `EntityManagerInterface` dans `static::getContainer()` avant
+  d'écrire (les entités de l'ancien gestionnaire sont détachées, un `flush` n'y écrit rien).
+
 #### Architecture DTO pour API Platform
 
 **Principe:** Les opérations GET utilisent des DTOs (Data Transfer Objects) au lieu de serialization groups.

@@ -173,6 +173,9 @@ class MediathequeTest extends WebTestCase
         $this->client->request('POST', '/admin/medias/'.$id.'/supprimer', ['_token' => $jeton]);
         $this->assertNotNull($this->media($id), 'image utilisée : non supprimée');
 
+        // Le client a redémarré le noyau : gestionnaire d'entités du conteneur courant (Symfony 8.2 détache les entités
+        // de l'ancien à son arrêt, un flush n'y écrirait rien)
+        $em = static::getContainer()->get(EntityManagerInterface::class);
         $em->getRepository(Medaille::class)->find($medaille->getId())->setImage(null);
         $em->flush();
         $this->client->request('POST', '/admin/medias/'.$id.'/supprimer', ['_token' => $jeton]);

@@ -4,6 +4,7 @@ namespace App\TempsReel;
 
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Jwt\Grant;
@@ -33,7 +34,8 @@ final class TempsReel
 
     public function __construct(
         private readonly HubInterface $hub,
-        private readonly TokenFactoryInterface $defaultTokenFactory,
+        #[Target('default')] // fabrique de jetons du hub par défaut (autowiring par nom déprécié en Symfony 8.1)
+        private readonly TokenFactoryInterface $jetons,
         private readonly LoggerInterface $logger,
         private readonly RequestStack $requests,
         private readonly ClockInterface $clock,
@@ -103,7 +105,7 @@ final class TempsReel
         return [
             'hub' => $this->hubPublic(),
             // Droit d'abonnement seulement, jamais de publication (protocole 0.x : claim `mercure.subscribe`)
-            'jeton' => $this->defaultTokenFactory->create([new Grant([Grant::ACTION_SUBSCRIBE], $autorises)], $claims),
+            'jeton' => $this->jetons->create([new Grant([Grant::ACTION_SUBSCRIBE], $autorises)], $claims),
             'expire' => $expire->format(\DATE_ATOM),
         ];
     }
