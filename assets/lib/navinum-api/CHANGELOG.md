@@ -14,7 +14,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   maintenu à la souris, au doigt, à Espace / Entrée ou à une touche dédiée), micro demandé seulement à l'appui et
   rendu dès l'arrêt, enregistrement `MediaRecorder` (Opus, MP4/AAC sur Safari) arrêté et envoyé à la durée maximale,
   messages reçus lus à la suite (`onMessageVocal`, file d'attente), indication de qui parle et état du bouton
-  (`onEtat`), `signaler()`, `onErreur()`. Disponible seulement pendant une partie d'au moins deux joueurs dont le jeu
+  (`onEtat`), `couperSon()` (son des messages reçus coupé par le joueur), `signaler()`, `onErreur()`. Disponible seulement pendant une partie d'au moins deux joueurs dont le jeu
   et le musée permettent les messages (`session.vocal`).
 - Code d'erreur `MICRO_INDISPONIBLE` (accès au micro refusé ou navigateur sans enregistreur).
 - `api.sessions.envoyerVocal()`, `lireVocal()`, `signalerVocal()` ; `partie.reglagesVocal()` et `partie.onVocal()`

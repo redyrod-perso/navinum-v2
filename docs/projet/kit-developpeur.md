@@ -164,6 +164,7 @@ voix.onErreur((info) => afficherMessage(info.message));
   `{ "vocal": { "duree": 15 } }`. Le musée peut les couper (`vocal: false`, mode borne) : le bouton disparaît.
 - Le micro demande une page sécurisée (HTTPS, ou `localhost` en développement). La CSP du sous-domaine permet déjà la
   lecture des messages (`media-src blob:`).
+- Prévoir un bouton pour couper le son des messages reçus : `voix.couperSon(true | false)` (état `sonCoupe`).
 - `voix.fermer()` en quittant l'écran de jeu. Détail : README de la librairie, « Messages vocaux ».
 
 ### Étapes qui s'ouvrent et état commun de l'équipe (`requiert`, `partie.etatPartage`, 0.42.0, #256)

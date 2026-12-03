@@ -757,6 +757,8 @@ voix.onMessageVocal(({ joueur, moi }) => { if (!moi) journal.ajouter(`Message de
 - **Disponible** (`disponible`, `raison`) : navigateur capable (`navigateur`), messages permis par le jeu et le musée
   (`desactive`), partie en cours (`hors-partie`), au moins deux joueurs (`seul`). Réglages donnés par le serveur
   (`session.vocal` → `{ actif, duree }`), qui recontrôle tout à chaque envoi.
+- `voix.couperSon(true | false)` : coupe ou rétablit le son des messages reçus (`sonCoupe`) ; ils restent annoncés par
+  `onMessageVocal`.
 - `voix.signaler(message)` : signale un message reçu (contenu déplacé), journalisé pour l'organisateur.
 - `voix.fermer()` : arrête tout (à la sortie de l'écran de jeu).
 - Côté jeu : `"x-navinum": { "vocal": false }` à la racine du `configSchema` pour s'en passer, ou
