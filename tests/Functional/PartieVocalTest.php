@@ -233,6 +233,67 @@ class PartieVocalTest extends WebTestCase
         $this->assertCount(5, $this->fichiers());
     }
 
+    public function testAuMoinsDeuxJoueurs(): void
+    {
+        $this->interactif();
+        $this->post('/api/session/create', 'Alice', ['playerName' => 'Alice', 'sessionId' => $this->nom, 'interactif' => $this->jeu->getId()->toRfc4122()]);
+        $this->post("$this->chemin/start$this->suffixe", 'Alice', ['playerName' => 'Alice', 'variante' => 'x', 'epreuve' => '/zones']);
+        $this->assertResponseIsSuccessful('entraînement seul');
+
+        $reponse = $this->envoyer('Alice');
+        $this->assertResponseStatusCodeSame(403);
+        $this->assertSame('NON_AUTORISE', $reponse['code'] ?? null);
+        $this->assertSame('Les messages vocaux demandent au moins deux joueurs.', $reponse['error'] ?? null);
+        $this->assertSame([], $this->fichiers());
+    }
+
+    public function testDebitParVisiteurToutesPartiesConfondues(): void
+    {
+        $this->interactif();
+        $this->partie();
+        for ($i = 0; $i < 3; ++$i) {
+            $this->envoyer('Alice');
+            $this->assertResponseStatusCodeSame(201);
+        }
+        $premiere = Parties::id($this->nom, $this->jeu->getId()->toRfc4122());
+
+        // Alice ouvre une seconde partie (autre groupe) : son débit la suit
+        $this->nom = 'Autre '.$this->s;
+        $this->chemin = '/api/session/'.rawurlencode($this->nom);
+        $this->partie();
+        $this->assertSame('TROP_DE_REQUETES', $this->envoyer('Alice')['code'] ?? null, 'même visiteur, autre partie : refusé');
+        $this->assertResponseStatusCodeSame(429);
+        $this->envoyer('Bob');
+        $this->assertResponseStatusCodeSame(201, 'les autres visiteurs ne sont pas touchés');
+        $this->horloge->sleep(Vocaux::INTERVALLE / 1000);
+        $this->envoyer('Alice');
+        $this->assertResponseStatusCodeSame(201, 'un message de plus par intervalle');
+        static::getContainer()->get(Vocaux::class)->effacer($premiere);
+    }
+
+    public function testPlaceDuServeurBornee(): void
+    {
+        $dossier = static::getContainer()->getParameter('kernel.project_dir').'/var/vocaux/test';
+        static::getContainer()->set(Vocaux::class, new Vocaux($dossier, $this->horloge, 200)); // VOCAUX_DISQUE_MAX minuscule
+        $this->interactif();
+        $this->partie();
+
+        $this->envoyer('Alice', self::WEBM.'voix');
+        $this->assertResponseStatusCodeSame(201, 'message et métadonnées : moins de 200 octets');
+        $reponse = $this->envoyer('Bob', self::WEBM.str_repeat('a', 100));
+        $this->assertResponseStatusCodeSame(429, 'plus de place, rien à purger');
+        $this->assertSame('TROP_DE_REQUETES', $reponse['code'] ?? null);
+        $this->assertCount(1, $this->fichiers());
+
+        foreach (glob("$dossier/*/*") ?: [] as $f) {
+            touch($f, $this->horloge->now()->getTimestamp() - 7 * 3600);
+        }
+        $this->horloge->sleep(Vocaux::INTERVALLE / 1000);
+        $this->envoyer('Bob', self::WEBM.str_repeat('a', 100));
+        $this->assertResponseStatusCodeSame(201, 'place libérée par la purge des messages oubliés');
+        $this->assertCount(1, $this->fichiers());
+    }
+
     public function testMessagesEffacesALaFinDeLaPartie(): void
     {
         $this->interactif();

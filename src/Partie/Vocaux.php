@@ -26,8 +26,12 @@ use Symfony\Component\Uid\Uuid;
  * ## Contrôles
  * Type reconnu à son contenu (WebM, Ogg ou MP4, jamais au type déclaré), taille ≤ TAILLE_MAX et cohérente avec la durée
  * déclarée (DEBIT_MAX octets par seconde, plus ENTETE), durée déclarée ≤ durée maximale (la durée n'est pas mesurée :
- * la taille borne le contenu réel). Débit : un message toutes les INTERVALLE ms par joueur (petite rafale tolérée,
- * voir Signaux).
+ * la taille borne le contenu réel). Débit : un message toutes les INTERVALLE ms par joueur et par partie, et autant
+ * par visiteur toutes parties confondues (petite rafale tolérée, voir Signaux). Partie d'au moins deux joueurs.
+ *
+ * ## Disque
+ * MAX_PAR_PARTIE messages par partie ; place totale bornée par `VOCAUX_DISQUE_MAX` (`.env`) : au-delà, purge des
+ * messages oubliés, puis refus tant que la place manque.
  */
 final class Vocaux
 {
@@ -57,7 +61,33 @@ final class Vocaux
     public function __construct(
         #[Autowire('%kernel.project_dir%/var/vocaux/%kernel.environment%')] private readonly string $dossier,
         private readonly ClockInterface $clock,
+        #[Autowire('%env(int:VOCAUX_DISQUE_MAX)%')] private readonly int $disqueMax = 200_000_000,
     ) {
+    }
+
+    /** Place occupée par tous les messages (octets) : un `glob` des dossiers de parties, bon marché à cette échelle. */
+    public function taille(): int
+    {
+        $total = 0;
+        foreach (glob($this->dossier.'/*/*') ?: [] as $fichier) {
+            $total += (int) @filesize($fichier);
+        }
+
+        return $total;
+    }
+
+    /**
+     * Reste-t-il de la place pour un message de `$taille` octets (VOCAUX_DISQUE_MAX) ? Sinon, purge les messages
+     * oubliés (purger()) et regarde à nouveau.
+     */
+    public function placePour(int $taille): bool
+    {
+        if ($this->taille() + $taille <= $this->disqueMax) {
+            return true;
+        }
+        $this->purger();
+
+        return $this->taille() + $taille <= $this->disqueMax;
     }
 
     /**

@@ -768,8 +768,9 @@ class SessionController extends AbstractController
      * `launchToken` ou `interactif` comme les autres appels. Joueurs d'une partie en cours seulement ; messages
      * désactivables par le jeu et par le musée (voir Vocaux). Publié au groupe : `partie.vocal` → `{ joueur, url,
      * duree }` ; `url` se lit avec le jeton du joueur (GET). → 201 `{ url, duree }`. Erreurs : 401 `NON_IDENTIFIE`,
-     * 403 `NON_AUTORISE` (pas joueur, ou messages désactivés), 404 `SESSION_INTROUVABLE`, 409 `PARTIE_TERMINEE` (partie
-     * pas en cours), 400 `VALIDATION` (fichier, type, durée, taille), 429 `TROP_DE_REQUETES`.
+     * 403 `NON_AUTORISE` (pas joueur, messages désactivés, moins de deux joueurs), 404 `SESSION_INTROUVABLE`, 409
+     * `PARTIE_TERMINEE` (partie pas en cours), 400 `VALIDATION` (fichier, type, durée, taille), 429 `TROP_DE_REQUETES`
+     * (débit du joueur dans la partie ou du visiteur toutes parties confondues, ou place du serveur épuisée).
      */
     #[Route('/api/session/{sessionId}/vocal', name: 'api_session_vocal', methods: ['POST'])]
     public function vocal(string $sessionId, Request $request): JsonResponse
@@ -795,6 +796,9 @@ class SessionController extends AbstractController
         }
         if ('playing' !== ($session['status'] ?? null)) {
             return self::error('La partie n\'est pas en cours.', 'PARTIE_TERMINEE', 409); // avant de lire le fichier
+        }
+        if (\count($session['players'] ?? []) < 2) {
+            return self::error('Les messages vocaux demandent au moins deux joueurs.', 'NON_AUTORISE', 403);
         }
         $fichier = $request->files->get('fichier');
         if (!$fichier instanceof UploadedFile || !$fichier->isValid()) {
@@ -828,8 +832,16 @@ class SessionController extends AbstractController
             if ('playing' !== ($session['status'] ?? null)) {
                 return self::error('La partie n\'est pas en cours.', 'PARTIE_TERMINEE', 409);
             }
-            if (!$this->signaux->accepter('vocal|'.Parties::cle($sessionId).'|'.$visiteur, Vocaux::INTERVALLE)) {
+            if (\count($session['players'] ?? []) < 2) {
+                return self::error('Les messages vocaux demandent au moins deux joueurs.', 'NON_AUTORISE', 403);
+            }
+            // Débit par joueur dans la partie, et par visiteur toutes parties confondues (plusieurs parties ouvertes)
+            if (!$this->signaux->accepter('vocal|'.$visiteur, Vocaux::INTERVALLE)
+                || !$this->signaux->accepter('vocal|'.Parties::cle($sessionId).'|'.$visiteur, Vocaux::INTERVALLE)) {
                 return self::error(\sprintf('Messages vocaux trop rapprochés : un toutes les %d secondes au plus.', intdiv(Vocaux::INTERVALLE, 1000)), 'TROP_DE_REQUETES', 429);
+            }
+            if (!$this->vocaux->placePour(\strlen($contenu))) {
+                return self::error('Trop de messages vocaux en ce moment : réessayez dans un instant.', 'TROP_DE_REQUETES', 429);
             }
             $joueur = (string) $session['players'][$index]['name'];
             $nomFichier = $this->vocaux->enregistrer($sessionId, $contenu, $extension, ['joueur' => $joueur, 'visiteur' => $visiteur, 'duree' => $duree]);
