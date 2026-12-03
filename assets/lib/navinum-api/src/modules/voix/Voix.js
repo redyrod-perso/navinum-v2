@@ -34,6 +34,7 @@ export const FILE_MAX_VOIX = 20;
  * @property {number} attente - Messages reçus qui attendent leur tour
  * @property {boolean} lectureBloquee - Le navigateur refuse la lecture automatique : appeler `ecouter()` depuis un geste
  *           du joueur (clic, touche)
+ * @property {boolean} sonCoupe - Le joueur a coupé le son des messages reçus (`couperSon(true)`)
  */
 
 /**
@@ -112,6 +113,7 @@ export class MessagesVocaux {
         this.file = [];
         this.lecture = null;
         this.lectureBloquee = false;
+        this.sonCoupe = false;
         this.minuteurRestant = null;
         this.ferme = false;
 
@@ -339,6 +341,18 @@ export class MessagesVocaux {
     }
 
     /**
+     * Coupe (ou rétablit) le son des messages reçus : le message en cours s'arrête, ceux qui attendaient sont abandonnés,
+     * les suivants ne sont plus lus. Ils restent annoncés par `onMessageVocal` (qui parle, signaler). Le joueur peut
+     * toujours parler.
+     * @param {boolean} [oui=true]
+     */
+    couperSon(oui = true) {
+        this.sonCoupe = Boolean(oui);
+        if (this.sonCoupe) this.viderFile();
+        this.notifier();
+    }
+
+    /**
      * Signale un message reçu (contenu déplacé) : journalisé pour l'organisateur ; le message reste lisible.
      * @param {MessageVocal|string} message - Message reçu, ou son adresse
      * @returns {Promise<{status: string}>}
@@ -384,6 +398,7 @@ export class MessagesVocaux {
             parle: this.lecture ? this.lecture.message.joueur : null,
             attente: this.file.length,
             lectureBloquee: this.lectureBloquee,
+            sonCoupe: this.sonCoupe,
         };
     }
 
@@ -430,7 +445,7 @@ export class MessagesVocaux {
         for (const ecouteur of this.ecouteursMessages) {
             try { ecouteur({ ...message }); } catch (e) { /* un écouteur ne bloque pas le module */ }
         }
-        if (this.options.lecture === false || (message.moi && !this.options.ecouterMesMessages)) return;
+        if (this.options.lecture === false || this.sonCoupe || (message.moi && !this.options.ecouterMesMessages)) return;
         this.file.push(message);
         if (this.file.length > FILE_MAX_VOIX) this.file.shift();
         this.notifier();

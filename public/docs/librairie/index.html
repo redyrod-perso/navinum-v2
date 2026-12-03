@@ -866,6 +866,8 @@ lecture automatique, <code>lectureBloquee</code> passe à <code>true</code> : ap
 <li><strong>Disponible</strong> (<code>disponible</code>, <code>raison</code>) : navigateur capable (<code>navigateur</code>), messages permis par le jeu et le musée
 (<code>desactive</code>), partie en cours (<code>hors-partie</code>), au moins deux joueurs (<code>seul</code>). Réglages donnés par le serveur
 (<code>session.vocal</code> → <code>{ actif, duree }</code>), qui recontrôle tout à chaque envoi.</li>
+<li><code>voix.couperSon(true | false)</code> : coupe ou rétablit le son des messages reçus (<code>sonCoupe</code>) ; ils restent annoncés par
+<code>onMessageVocal</code>.</li>
 <li><code>voix.signaler(message)</code> : signale un message reçu (contenu déplacé), journalisé pour l'organisateur.</li>
 <li><code>voix.fermer()</code> : arrête tout (à la sortie de l'écran de jeu).</li>
 <li>Côté jeu : <code>&quot;x-navinum&quot;: { &quot;vocal&quot;: false }</code> à la racine du <code>configSchema</code> pour s'en passer, ou

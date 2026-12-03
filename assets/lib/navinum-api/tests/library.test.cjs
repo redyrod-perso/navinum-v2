@@ -2777,6 +2777,35 @@ test('voix (#265) : messages lus à la suite, pas pendant son enregistrement ; l
     assert.equal(voixB.etat().parle, null);
     assert.equal(voixB.etat().attente, 0);
 
+    // Son coupé par le joueur : lecture arrêtée, messages annoncés mais pas lus ; rétabli, les suivants sont lus
+    etat.effaces = false;
+    const annonces = [];
+    voixB.onMessageVocal((m) => annonces.push(m.joueur));
+    await voixA.commencer();
+    await attendre(420);
+    await voixA.arreter();
+    await flush(); await flush(); await flush();
+    const enCours = FakeAudio.lectures.at(-1);
+    assert.equal(voixB.etat().parle, 'Alice');
+    voixB.couperSon(true);
+    assert.equal(enCours.coupe, true, 'message en cours arrêté');
+    assert.deepEqual([voixB.etat().sonCoupe, voixB.etat().parle, voixB.etat().attente], [true, null, 0]);
+    const lecturesAvant = FakeAudio.lectures.length;
+    await voixA.commencer();
+    await attendre(420);
+    await voixA.arreter();
+    await flush(); await flush(); await flush();
+    assert.equal(FakeAudio.lectures.length, lecturesAvant, 'rien n’est lu, son coupé');
+    assert.deepEqual(annonces, ['Alice', 'Alice'], 'mais toujours annoncé');
+    voixB.couperSon(false);
+    assert.equal(voixB.etat().sonCoupe, false);
+    await voixA.commencer();
+    await attendre(420);
+    await voixA.arreter();
+    await flush(); await flush(); await flush();
+    assert.equal(FakeAudio.lectures.length, lecturesAvant + 1, 'son rétabli : lu');
+    FakeAudio.lectures.at(-1).finir();
+
     // Fin de la partie : file vidée, enregistrement abandonné sans envoi
     await voixA.commencer();
     await bob.quitter();
