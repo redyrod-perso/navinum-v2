@@ -45,6 +45,8 @@ const api = new NavinumAPI({
 const { erreurs } = NavinumAPI;
 const app = document.getElementById('app');
 const reduit = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+/** Mission gagnée : temps laissé aux personnages pour sauter de joie avant le bilan (ms ; pose fixe si mouvement réduit). */
+const DELAI_VICTOIRE = reduit ? 900 : 1800;
 const afficherFps = /[?&]fps\b/.test(window.location.search);
 
 const etat = {
@@ -681,9 +683,22 @@ function finDePartie(e) {
                 : ligne);
         })),
         el('button', { class: 'nv-bouton nv-bouton--principal', onclick: quitterSalle }, 'Revenir à l’accueil'));
-    fin.showModal();
-    fin.querySelector('button').focus();
-    annoncer(`${titre} ${resume}`);
+    // Mission gagnée (#264) : les personnages sautent de joie un instant, puis le bilan s'ouvre (sauf salle quittée)
+    const scene = etat.scene;
+    const montrer = () => {
+        if (!etat.finie || etat.scene !== scene || fin.open) return;
+        fin.showModal();
+        fin.querySelector('button').focus();
+        annoncer(`${titre} ${resume}`);
+    };
+    if (gagne && scene) {
+        scene.celebrer();
+        setTimeout(montrer, DELAI_VICTOIRE);
+    } else {
+        montrer();
+    }
+    // Gamification (#263) : le serveur reprend le résultat de la partie (scoreSession) ; gains affichés par le bandeau
+    if (e.groupe) evenement('mission.terminee', { groupe: e.groupe, joueur: e.moi });
 }
 
 // --- La salle --------------------------------------------------------------------------------------------------------

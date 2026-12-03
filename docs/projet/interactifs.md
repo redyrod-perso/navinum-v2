@@ -5,7 +5,8 @@
 - **Thème graphique « Exploration » (#82)** : `public/theme/navinum.css` (bleu nuit, sable, corail, turquoise ;
   variante claire `data-nv-theme="sable"`), logo `public/theme/logo.svg`, guide de style `/theme/index.html`.
   Toujours passer par les variables `--nv-*` et les composants `nv-*` (jamais de couleur en dur : marque blanche à
-  venir) ; aucune ressource en ligne (réseau local) ; `prefers-reduced-motion` respecté. Interactifs :
+  venir ; dans la feuille elle-même, une couleur n'apparaît que dans la définition d'une variable `--nv-*`, vérifié
+  par `tests/Unit/Kit/ThemeSansCouleurEnDurTest.php`, #220) ; aucune ressource en ligne (réseau local) ; `prefers-reduced-motion` respecté. Interactifs :
   `await api.theme.appliquer()`. L'admin garde Bootstrap.
 
 - **Navinum API Client** : la librairie `@navinum/api` est le **seul point d'accès d'un interactif à Navinum**
@@ -345,6 +346,8 @@ Lecture :
   conjoint est trouvé, car les attentes s'effacent alors). 0 pour une partie d'un seul joueur. Les signaux ne comptent
   jamais.
 - Tests : `EpreuveTest` (règles), `PartieArchivesEnigmesTest` (partage utile, validation à deux, signal ignoré).
+- Gamification : `cooperation` du joueur est reprise par `SessionScoreVerifier` pour les événements `scoreSession`
+  (règle `cooperation >= …`, voir `gamification.md`).
 
 ### Informations réparties (#257)
 
@@ -390,6 +393,10 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
 
 - Deux images côte à côte (l'une sous l'autre sur mobile), zoom (boutons, pincement autorisé), toucher une différence sur
   l'une ou l'autre ; repères trouvés = cercle + numéro (pas seulement une couleur), indice = cercle en pointillés.
+- **Au clavier** (#233) : chaque image prend le focus (`role="application"`), les flèches déplacent un viseur commun aux
+  deux images (5 % de l'image par appui, Maj : 1 %, Origine : centre), Entrée ou Espace désigne le point ; position
+  (« Viseur en haut à gauche : 10 % … ») et résultat annoncés par `aria-live`. Logique dans
+  `src/logique/viseur.js` et `src/logique/partie.js`, testée par `npm test`.
 - **Niveaux** (#166) : chaque scène a un `niveau` (`facile` par défaut, ou `difficile` : 7 petits détails discrets,
   rayon 7 à 30 px, images retouchées par `interactifs/sept-differences/outils/retouches.py`). Le lobby propose le choix du
   niveau ; aucune règle de jeu dans le socle, ce sont des scènes de plus dans la configuration.
@@ -512,12 +519,36 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   chroniques) et `lunette` (observatoire) ajoutés ; configuration `mission` (`titre`, `briefing` montré au départ,
   `alertes` avant la fin, défaut 15, 10 et 5 min) ; durée par défaut 25 min ; écran de résultats (temps, indices,
   réponses fausses, énigmes de chaque joueur, débriefings). Jeu de données : cinq énigmes réparties dans les salles,
-  finale à deux dans l'observatoire ; `PartieArchivesEnigmesTest` vérifie qu'elle se résout sans blocage. Reste de
-  #263 : gamification (questions q39, q40).
+  finale à deux dans l'observatoire ; `PartieArchivesEnigmesTest` vérifie qu'elle se résout sans blocage.
+- **Phase 4 (#263), gamification** (manifeste 0.6.0) : à la fin, chaque joueur envoie `mission.terminee`
+  (`{ groupe, joueur }`, règle `scoreSession` : le serveur reprend le résultat de la partie). XP : énigmes de l'équipe
+  (×20) et les siennes (×10), moins 5 par indice demandé par l'équipe ; victoire 50 + 1 par 30 s restantes ; 30 sans
+  aucun indice ; 10 par point de coopération. Médailles d'équipe (à deux ou plus) : « Gardiens des archives »
+  (mission réussie), « Sans un indice », « Contre la montre » (`medailles.rapideSecondes`, 900 par défaut) ; et « Main
+  dans la main » (indice de coopération ≥ `medailles.cooperationMin`, 2 par défaut). Découvertes : `objet.examine`,
+  `salle.exploree`. Test : `JeuArchivesGamificationTest` (vrai jeu de données, valeurs déclarées par le navigateur
+  ignorées).
 - Pas de pause (jeu en direct, décision du porteur) : aucune action dans le bandeau. Pas de son en phase 1.
 - Événements `objet.examine` et `salle.exploree` (XP du manifeste), envoyés seulement lors d'un lancement (`?nv=`).
 - Graphismes et carte dessinés par les scripts `outils/` du dossier, en **CC0** (`LICENCE-GRAPHISMES.md`) ; ils
   seront remplacés par les décors définitifs (#264).
+- **Décors définitifs (#264)**, en trois parties. Partie 1/3 (vestibule, manifeste 0.6.1) : la scène est décrite et
+  rendue par `outils/blender/vestibule.py`, avec une géométrie et des matières procédurales, et un rendu reproductible.
+  `outils/blender/assembler.py` monte ensuite les planches `graphismes/vestibule/sol.png` et `blocs.png`, avec les
+  **mêmes indices** que les tuiles du prototype. Chaque carte Tiled peut déclarer les images de ses tilesets `sol` et
+  `blocs` (`imagesTilesets()` de `src/monde/carte.js`) ; sinon, ce sont les graphismes communs. Les sources Blender
+  (`.blend`, rendus bruts) restent hors dépôt (`blender/`, ignoré par git). Les graphismes du jeu ne dépassent pas
+  3 Mo au total.
+  Partie 2/3 (manifeste 0.7.0) : la salle des chroniques et l'observatoire, avec la même méthode et une bibliothèque
+  commune (`outils/blender/commun.py` : lumière, palette, toutes les tuiles ; un script par salle). Effets d'ambiance
+  déclarés par la carte (objets `effet` : torches, poussière, étincelles, lus par `src/monde/effets.js`) ;
+  `prefers-reduced-motion` les fige (torches fixes) ou les retire (particules). Graphismes : environ 80 Ko au total.
+  Partie 3/3 (manifeste 0.8.0) : le personnage rendu dans Blender (`outils/blender/personnage.py`), sur une planche
+  de 40 × 56 px : 4 directions (aucune image retournée) × repos, marche, interaction (examiner un objet) et victoire
+  (mission gagnée : tous les personnages sautent de joie avant le bilan). Le manteau est aussi rendu seul
+  (`personnage-vetement.png`) et teinté par le jeu à la couleur de chaque coéquipier. Le choix de l'animation et les
+  numéros d'images sont dans `src/monde/animation.js` (testé, avec une pose fixe si le mouvement est réduit).
+  Graphismes : environ 105 Ko au total.
 
 ### Emplacement des interactifs (#116)
 

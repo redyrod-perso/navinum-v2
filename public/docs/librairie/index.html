@@ -61,6 +61,7 @@ permet aux développeurs tiers de créer un interactif sans connaître les déta
 <li><a href="#quick-start">Quick Start</a></li>
 <li><a href="#api-usage">API Usage</a></li>
 <li><a href="#modules-r%C3%A9utilisables">Modules réutilisables</a></li>
+<li><a href="#r%C3%A9f%C3%A9rence-des-exports">Référence des exports</a></li>
 <li><a href="#authentification-des-joueurs">Authentification des joueurs</a></li>
 <li><a href="#m%C3%A9moire-du-joueur">Mémoire du joueur</a></li>
 <li><a href="#gamification">Gamification</a></li>
@@ -453,6 +454,162 @@ import { creerHooks } from '@navinum/api/react';
 </code></pre>
 <p>Pas de fichier <code>&lt;script&gt;</code> par module : chacun embarquerait le socle (code chargé plusieurs fois, versions
 incompatibles possibles sur une même page).</p>
+<h2>Référence des exports</h2>
+<p>Tout ce que <code>src/index.js</code> exporte (<code>import { … } from '@navinum/api'</code>) ; dans le bundle <code>&lt;script&gt;</code>, les mêmes noms
+sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indique. La JSDoc complète est publiée dans
+<code>/docs/librairie/</code> du serveur Navinum.</p>
+<table>
+<thead>
+<tr>
+<th>Export</th>
+<th>Accès</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NavinumAPI</code> (défaut)</td>
+<td><code>new NavinumAPI(options)</code></td>
+<td>point d'entrée, instancie les ressources et les modules</td>
+</tr>
+<tr>
+<td><code>NavinumAPIError</code>, <code>NetworkError</code>, <code>ValidationError</code>, <code>UnauthorizedError</code>, <code>NotFoundError</code>, <code>GoneError</code>, <code>ServerError</code></td>
+<td><code>NavinumAPI.&lt;Classe&gt;</code></td>
+<td>classes d'erreur (voir <a href="#gestion-des-erreurs">Gestion des erreurs</a>)</td>
+</tr>
+<tr>
+<td><code>Erreurs</code>, <code>erreurs</code></td>
+<td><code>NavinumAPI.Erreurs</code>, <code>NavinumAPI.erreurs</code>, <code>api.erreurs</code></td>
+<td>module d'erreurs (classe et instance prête)</td>
+</tr>
+<tr>
+<td><code>CODES</code></td>
+<td>—</td>
+<td>catalogue figé des codes d'erreur stables : <code>{ titre, message, reessayable, action }</code> par code</td>
+</tr>
+<tr>
+<td><code>ACTIONS</code></td>
+<td>—</td>
+<td>actions conseillées : <code>REESSAYER</code>, <code>RECHARGER</code>, <code>RELANCER</code>, <code>CORRIGER</code>, <code>SE_RECONNECTER</code>, <code>CHOISIR_AUTRE_GROUPE</code>, <code>ATTENDRE</code>, <code>AUCUNE</code></td>
+</tr>
+<tr>
+<td><code>LaunchAPI</code></td>
+<td><code>api.launches</code></td>
+<td>appels HTTP du lancement <code>?nv=</code> (voir <a href="#lancement-dun-interactif-jeton-nv">Lancement</a>)</td>
+</tr>
+<tr>
+<td><code>RfidGroupeAPI</code></td>
+<td><code>api.rfidGroupes</code></td>
+<td>appels HTTP des groupes : <code>list(params)</code>, <code>create(nom)</code>, <code>onCreated(callback)</code> (temps réel), <code>RfidGroupeAPI.normalizeNom(nom)</code> ; pour un jeu, préférer <code>api.multijoueur.groupes</code></td>
+</tr>
+<tr>
+<td><code>Auth</code></td>
+<td><code>NavinumAPI.Auth</code>, <code>api.auth</code></td>
+<td>identification des joueurs (voir <a href="#authentification-des-joueurs">Authentification</a>)</td>
+</tr>
+<tr>
+<td><code>Gamification</code></td>
+<td><code>NavinumAPI.Gamification</code>, <code>api.gamification</code></td>
+<td>XP et médailles (voir <a href="#gamification">Gamification</a>)</td>
+</tr>
+<tr>
+<td><code>Multijoueur</code>, <code>Partie</code></td>
+<td><code>NavinumAPI.Multijoueur</code>, <code>NavinumAPI.Partie</code>, <code>api.multijoueur</code></td>
+<td>groupe, lobby, partie (voir <a href="#multijoueur">Multijoueur</a>)</td>
+</tr>
+<tr>
+<td><code>Theme</code></td>
+<td><code>api.theme</code></td>
+<td>thème graphique : <code>adresse()</code>, <code>appliquer({ variante, activer })</code>, <code>variante(nom)</code>, <code>variables()</code> (voir <a href="#th%C3%A8me-graphique-navinum-facultatif">Thème</a>)</td>
+</tr>
+<tr>
+<td><code>Bandeau</code></td>
+<td><code>NavinumAPI.Bandeau</code>, <code>api.bandeau</code></td>
+<td>bandeau Navinum (voir <a href="#bandeau-navinum">Bandeau</a>)</td>
+</tr>
+<tr>
+<td><code>Configuration</code></td>
+<td><code>api.configuration</code></td>
+<td>manifeste et configuration de l'interactif (voir <a href="#configuration-de-linteractif-lanc%C3%A9-ou-autonome">Configuration</a>)</td>
+</tr>
+<tr>
+<td><code>Memoire</code></td>
+<td><code>api.memoire</code></td>
+<td>mémoire du joueur par interactif : <code>lire()</code>, <code>ecrire(etat)</code>, <code>effacer()</code> (voir <a href="#m%C3%A9moire-du-joueur">Mémoire</a>)</td>
+</tr>
+<tr>
+<td><code>PleinEcran</code></td>
+<td><code>NavinumAPI.PleinEcran</code>, <code>api.pleinEcran</code></td>
+<td>plein écran : <code>possible()</code>, <code>actif()</code>, <code>basculer()</code>, <code>onChange(callback)</code></td>
+</tr>
+<tr>
+<td><code>Portail</code></td>
+<td><code>api.portail</code></td>
+<td>page d'accueil de musée, sans HTML : <code>catalogue()</code>, <code>lancer(etapeId)</code>, <code>lancerInteractif(interactifId)</code>, <code>progression()</code></td>
+</tr>
+<tr>
+<td><code>creerHooks</code></td>
+<td><code>NavinumAPI.creerHooksReact</code></td>
+<td>hooks React facultatifs (voir <a href="#avec-react">Avec React</a>)</td>
+</tr>
+</tbody>
+</table>
+<h3>Méthodes réservées au portail et à Navinum</h3>
+<p>Marquées <code>@interne</code> dans la JSDoc : un interactif n'en a pas besoin (il reçoit le joueur par <code>exigerJoueur()</code> /
+<code>connecter()</code>, quel que soit le mode de connexion), mais elles sont publiques pour les pages de Navinum.</p>
+<table>
+<thead>
+<tr>
+<th>Méthode</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>api.auth.profil()</code></td>
+<td>profil du joueur connecté (« Mon profil »), ou <code>null</code> sans joueur</td>
+</tr>
+<tr>
+<td><code>api.auth.modifierProfil(donnees)</code></td>
+<td>modifie les champs fournis (<code>pseudo</code>, <code>avatar</code>, <code>prenom</code>, <code>nom</code>, <code>dateNaissance</code>, <code>codePostal</code>, <code>ville</code>, <code>newsletter</code>) ; erreurs <code>VALIDATION</code>, <code>NON_IDENTIFIE</code></td>
+</tr>
+<tr>
+<td><code>api.auth.supprimerCompte()</code></td>
+<td>supprime définitivement le compte, après confirmation explicite du visiteur ; erreur <code>NON_IDENTIFIE</code></td>
+</tr>
+<tr>
+<td><code>api.auth.exporterDonnees()</code></td>
+<td>données du joueur (RGPD) à télécharger ; erreur <code>NON_IDENTIFIE</code></td>
+</tr>
+<tr>
+<td><code>api.auth.creerCompte({ email, motDePasse, pseudo, conditions, newsletter, memoriser })</code></td>
+<td>crée un compte (un invité connecté devient ce compte et garde ses gains) ; erreurs <code>VALIDATION</code>, <code>EMAIL_DEJA_UTILISE</code>, <code>TROP_DE_TENTATIVES</code></td>
+</tr>
+<tr>
+<td><code>api.auth.motDePasseOublie(email, { retour })</code></td>
+<td>envoie un lien de nouveau mot de passe (1 h, usage unique) ; réponse neutre, que le compte existe ou non</td>
+</tr>
+<tr>
+<td><code>api.auth.reinitialiserMotDePasse(jeton, motDePasse)</code></td>
+<td>nouveau mot de passe depuis le lien reçu ; révoque toutes les sessions ; erreurs <code>LIEN_COMPTE_INVALIDE</code>, <code>VALIDATION</code></td>
+</tr>
+<tr>
+<td><code>api.auth.renvoyerVerification()</code></td>
+<td>renvoie l'e-mail de vérification de l'adresse (3 par 24 h au plus) ; erreur <code>NON_IDENTIFIE</code></td>
+</tr>
+<tr>
+<td><code>api.bandeau.urlPortail()</code></td>
+<td>adresse du retour au portail : page de l'exposition du lancement, sinon accueil du portail</td>
+</tr>
+<tr>
+<td><code>api.bandeau.retourPortail()</code></td>
+<td>retour au portail une fois confirmé : appelle <code>avantPortail</code> (2 s au plus), puis ouvre <code>urlPortail()</code></td>
+</tr>
+</tbody>
+</table>
+<p>Fonctions internes (<code>@private</code>, susceptibles de changer, à ne pas appeler) : <code>Erreurs.codeDe(erreur)</code>,
+<code>Erreurs.detailsDe(erreur)</code> (utiliser <code>api.erreurs.decrire()</code> / <code>api.erreurs.est()</code>), <code>Partie#recevoirEpreuve()</code>
+(appelée par la partie à chaque état reçu du serveur).</p>
 <h2>Authentification des joueurs</h2>
 <p>Pour un interactif, <strong>l'authentification est une boîte noire</strong> : il demande le joueur et le reçoit, avec son
 <strong>jeton visiteur</strong>. Comment le visiteur s'est connecté au portail (invité, compte e-mail, Google…, badge) ne change

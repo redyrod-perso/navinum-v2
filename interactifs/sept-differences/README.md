@@ -17,6 +17,11 @@ npm run dev     # serveur Vite ; /build et /theme sont relayés vers le Navinum 
   chargée par le jeu de données `data/jeux/sept-differences` (`bin/console app:jeu charger sept-differences`).
 - Logique de partie : `api.multijoueur.partie({ interactif })`, `partie.demarrer(scene, { epreuve })`,
   `partie.verifier({ x, y })`, `partie.indice()` ; le serveur décide des trouvailles, du chrono et du gagnant.
+- Logique côté jeu, sans React ni DOM, testée par `npm test` (`tests/logique.test.js`) : `src/logique/viseur.js`
+  (point d'un clic, viseur au clavier, position décrite) et `src/logique/partie.js` (résultat annoncé, classement,
+  durée).
+- **Clavier** (#233) : Tab jusqu'à une image, flèches pour déplacer le viseur (Maj : pas fin, Origine : centre),
+  Entrée ou Espace pour désigner ; position et résultat lus par les lecteurs d'écran.
 
 ## Niveaux (#166)
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Graphismes du prototype (phase 1, #260) : tuiles isométriques, personnage et illustrations des objets, dessinés par
+Graphismes du prototype (phase 1, #260) : tuiles isométriques et illustrations des objets, dessinés par
 ce script (Pillow) et placés dans le domaine public (CC0 1.0, voir ../LICENCE-GRAPHISMES.md). Aucune ressource
 téléchargée : relancer le script redonne exactement les mêmes fichiers.
 
@@ -10,7 +10,6 @@ Sorties dans public/graphismes/ :
 - sol.png         4 tuiles de sol 64 × 32 (parquet, parquet clair, tapis, dalle)        → tileset « sol » de la carte
 - blocs.png       tuiles hautes 64 × 128 (murs, meubles, objets, portes et objets #263)   → tileset « blocs »
 - collision.png   1 tuile 64 × 32, pour éditer le calque collisions dans Tiled (pas chargée par le jeu)
-- personnage.png  planche 8 × 2 images de 32 × 48 (repos ×2, marche ×4, interaction ×2 ; face puis dos)
 - loupe.png       indication « à examiner » 16 × 16
 - examen-*.png    illustrations des panneaux d'examen, 320 × 200
 - enigme-ciel.png  carte du ciel de l’énigme « zone » de démonstration (#262), 320 × 200, grille 8 × 5
@@ -340,67 +339,7 @@ def collision():
     t.save(os.path.join(SORTIE, 'collision.png'), optimize=True)
 
 
-# --- Personnage : une archiviste en manteau, vue de face (vers le bas) et de dos (vers le haut) ----------------------
-PEAU = (226, 178, 140)
-CHEVEUX = (70, 44, 30)
-MANTEAU = (40, 110, 120)
-MANTEAU_SOMBRE = (28, 80, 90)
-PANTALON = (44, 46, 62)
-CHAUSSURE = (30, 26, 28)
-
-
-def personnage_image(dos, phase, action):
-    """Une image 32 × 48, tournée vers la droite (le jeu la retourne pour la gauche)."""
-    t = Image.new('RGBA', (32, 48), (0, 0, 0, 0))
-    d = ImageDraw.Draw(t)
-    d.ellipse([8, 42, 24, 47], fill=(0, 0, 0, 70))  # ombre portée
-    balancement = [0, 2, 0, -2][phase] if action == 'marche' else 0
-    souffle = 1 if (action == 'repos' and phase == 1) else 0
-    # Jambes
-    for cote, sens in ((12, 1), (18, -1)):
-        dx = balancement * sens
-        d.rectangle([cote + dx, 32, cote + 3 + dx, 42], fill=PANTALON)
-        d.rectangle([cote - 1 + dx, 42, cote + 4 + dx, 44], fill=CHAUSSURE)
-    # Manteau
-    haut = 18 + souffle
-    d.polygon([(10, haut), (22, haut), (24, 36), (8, 36)], fill=MANTEAU, outline=CONTOUR)
-    d.line([(16, haut + 2), (16, 35)], fill=MANTEAU_SOMBRE)
-    if not dos:
-        d.rectangle([14, haut + 1, 18, haut + 4], fill=LAITON)  # badge des Archives
-    # Bras : balancés en marchant, tendu vers l'avant pour interagir
-    if action == 'interaction':
-        lev = 4 if phase == 0 else 7
-        d.line([(21, haut + 3), (27, haut + 3 - lev)], fill=MANTEAU_SOMBRE, width=3)
-        d.ellipse([25, haut - lev, 29, haut + 4 - lev], fill=PEAU)
-        d.line([(11, haut + 3), (9, 30)], fill=MANTEAU_SOMBRE, width=3)
-    else:
-        d.line([(11, haut + 3), (9 - balancement, 30)], fill=MANTEAU_SOMBRE, width=3)
-        d.line([(21, haut + 3), (23 + balancement, 30)], fill=MANTEAU_SOMBRE, width=3)
-    # Tête
-    ht = 6 + souffle
-    d.ellipse([10, ht, 22, ht + 13], fill=PEAU, outline=CONTOUR)
-    if dos:
-        d.ellipse([10, ht - 1, 22, ht + 11], fill=CHEVEUX)
-        d.rectangle([14, ht + 9, 18, ht + 14], fill=CHEVEUX)  # nuque
-    else:
-        d.chord([10, ht - 1, 22, ht + 9], 180, 360, fill=CHEVEUX)
-        d.point([(17, ht + 7), (20, ht + 7)], fill=CONTOUR)  # yeux (tournés vers la droite)
-        d.line([(17, ht + 10), (19, ht + 10)], fill=(170, 100, 90))
-    # Lunettes connectées (2049) : un trait cyan
-    if not dos:
-        d.line([(15, ht + 6), (21, ht + 6)], fill=CYAN)
-    return t
-
-
-def personnage():
-    planche = Image.new('RGBA', (32 * 8, 48 * 2), (0, 0, 0, 0))
-    for rang, dos in enumerate((False, True)):
-        images = [personnage_image(dos, 0, 'repos'), personnage_image(dos, 1, 'repos')]
-        images += [personnage_image(dos, p, 'marche') for p in range(4)]
-        images += [personnage_image(dos, p, 'interaction') for p in range(2)]
-        for i, im in enumerate(images):
-            planche.paste(im, (32 * i, 48 * rang), im)
-    planche.save(os.path.join(SORTIE, 'personnage.png'), optimize=True)
+# Personnage : rendu dans Blender depuis #264 (outils/blender/personnage.py, puis assembler.py personnage).
 
 
 def loupe():
@@ -468,6 +407,5 @@ if __name__ == '__main__':
     carte_du_ciel()
     examens(blocs())
     collision()
-    personnage()
     loupe()
     print('Graphismes écrits dans', os.path.normpath(SORTIE))

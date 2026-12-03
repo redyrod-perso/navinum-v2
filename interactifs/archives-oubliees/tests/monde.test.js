@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TUILE, directionMonde, orientation, versEcran, versMonde } from '../src/monde/projection.js';
-import { estSolide, lireCarte, propriete, tuileDuGid } from '../src/monde/carte.js';
+import { IMAGES_PAR_DEFAUT, estSolide, imagesTilesets, lireCarte, propriete, resoudreChemin, tuileDuGid } from '../src/monde/carte.js';
 import { deplacer, estLibre } from '../src/monde/collisions.js';
 import { profondeurPoint, profondeurTuile } from '../src/monde/profondeur.js';
 import { borneJoystick, directionClavier, directionJoystick, estToucheDeplacement } from '../src/monde/commandes.js';
@@ -11,6 +11,7 @@ import { distanceATuile, fichesDesObjets, objetAPortee, suiviExamens } from '../
 import { bornesCamera, rectangleSalle, zoomPourVue } from '../src/monde/camera.js';
 import { SALLES_DEFAUT, acces, arrivee, lireSalles, phrasePorteFermee } from '../src/monde/salles.js';
 import { lireEnigmes } from '../src/enigmes/mission.js';
+import { IMAGES_TORCHE, flammeEcran, imageEffets, lireEffets, planEffets, pointPoussiere } from '../src/monde/effets.js';
 
 const carte = (nom) => JSON.parse(readFileSync(new URL(`../public/cartes/${nom}.json`, import.meta.url), 'utf8'));
 const SALLES = ['vestibule', 'chroniques', 'observatoire'];
@@ -266,3 +267,114 @@ test('salles : on arrive devant la porte qui ramène à la salle d’où l’on 
     assert.deepEqual(arrivee(chroniques, 'ailleurs'), { x: 8.5, y: 11.5 });
 });
 
+
+test('chemins des tilesets résolus depuis le fichier de la carte', () => {
+    assert.equal(resoudreChemin('cartes/vestibule.json', '../graphismes/vestibule/sol.png'), 'graphismes/vestibule/sol.png');
+    assert.equal(resoudreChemin('cartes/vestibule.json', './tuiles.png'), 'cartes/tuiles.png');
+    assert.equal(resoudreChemin('vestibule.json', 'sol.png'), 'sol.png');
+    assert.equal(resoudreChemin('cartes/a.json', '/graphismes/sol.png'), '/graphismes/sol.png', 'chemin absolu gardé');
+});
+
+test('chaque salle charge les décors déclarés par sa carte, sinon les graphismes communs (#264)', () => {
+    const json = { tilesets: [
+        { name: 'sol', image: '../graphismes/vestibule/sol.png' },
+        { name: 'blocs', image: '../graphismes/vestibule/blocs.png' },
+        { name: 'collision', image: '../graphismes/collision.png' },
+    ] };
+    assert.deepEqual(imagesTilesets(json, 'cartes/vestibule.json'), { sol: 'graphismes/vestibule/sol.png', blocs: 'graphismes/vestibule/blocs.png' });
+    assert.deepEqual(imagesTilesets({ tilesets: [{ name: 'sol', image: '' }] }, 'cartes/x.json'), IMAGES_PAR_DEFAUT);
+    assert.deepEqual(imagesTilesets(null, 'cartes/x.json'), IMAGES_PAR_DEFAUT);
+});
+
+test('les cartes du jeu désignent des images de tilesets qui existent, aux dimensions des tilesets', () => {
+    for (const salle of ['vestibule', 'chroniques', 'observatoire']) {
+        const url = `cartes/${salle}.json`;
+        const json = JSON.parse(readFileSync(new URL(`../public/${url}`, import.meta.url), 'utf8'));
+        for (const [nom, chemin] of Object.entries(imagesTilesets(json, url))) {
+            const png = readFileSync(new URL(`../public/${chemin}`, import.meta.url));
+            const tileset = json.tilesets.find((t) => t.name === nom);
+            assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [tileset.imagewidth, tileset.imageheight], `${salle} : ${chemin}`);
+        }
+    }
+});
+
+// --- Effets d'ambiance (#264, partie 2/3) ----------------------------------------------------------------------------
+const effetTiled = (x, y, proprietes) => ({ type: 'effet', name: 'e', x: x * 32, y: y * 32,
+    properties: Object.entries(proprietes).map(([name, value]) => ({ name, value })) });
+const carteEffets = (objets) => ({ tileheight: 32, layers: [{ name: 'objets', type: 'objectgroup', objects: objets }] });
+
+test('effets : lecture des objets « effet » de la carte, inconnus ignorés, rayon borné', () => {
+    const effets = lireEffets(carteEffets([
+        effetTiled(7.5, 0.5, { effet: 'torche', face: 'gauche' }),
+        effetTiled(0.5, 7.5, { effet: 'torche', face: 'droite' }),
+        effetTiled(0.5, 3.5, { effet: 'torche', face: 'n’importe' }),
+        effetTiled(6, 5, { effet: 'poussiere' }),
+        effetTiled(7.5, 5.5, { effet: 'etincelles', rayon: 99 }),
+        effetTiled(1, 1, { effet: 'feu-d-artifice' }),
+        { type: 'porte', x: 0, y: 0, properties: [{ name: 'vers', value: 'x' }] },
+    ]));
+    assert.deepEqual(effets.map((e) => e.effet), ['torche', 'torche', 'torche', 'poussiere', 'etincelles']);
+    assert.deepEqual([effets[0].tx, effets[0].ty, effets[0].face], [7, 0, 'gauche']);
+    assert.equal(effets[1].face, 'droite');
+    assert.equal(effets[2].face, 'gauche', 'face inconnue : celle du mur du fond');
+    assert.equal(effets[4].rayon, 3, 'rayon borné');
+    assert.deepEqual(lireEffets({}), []);
+});
+
+test('effets : torches devant leur mur, flamme au-dessus de la face visible ; rien ne bouge en mouvement réduit', () => {
+    const effets = [
+        { effet: 'torche', tx: 7, ty: 0, face: 'gauche' },
+        { effet: 'torche', tx: 0, ty: 7, face: 'droite' },
+        { effet: 'poussiere', x: 6, y: 5 },
+        { effet: 'etincelles', x: 7.5, y: 5.5, rayon: 0.5 },
+    ];
+    const plan = planEffets(effets);
+    assert.equal(plan.torches.length, 2);
+    const [fond, gauche] = plan.torches;
+    assert.deepEqual([fond.applique, fond.imageFlamme, gauche.applique, gauche.imageFlamme],
+        [IMAGES_TORCHE.gauche.applique, IMAGES_TORCHE.gauche.flamme, IMAGES_TORCHE.droite.applique, IMAGES_TORCHE.droite.flamme]);
+    assert.deepEqual(fond.base, versEcran(8, 1), 'posée comme la tuile du mur');
+    assert.ok(fond.profondeur > profondeurTuile(7, 0) && fond.profondeur < profondeurTuile(7, 1), 'devant le mur, derrière la rangée suivante');
+    assert.ok(fond.flamme.x < versEcran(7.5, 0.5).x, 'face gauche : flamme à gauche du centre du mur');
+    assert.ok(gauche.flamme.x > versEcran(0.5, 7.5).x, 'face droite : flamme à droite du centre du mur');
+    assert.ok(fond.flamme.y < fond.base.y - 48, 'flamme en hauteur sur le mur');
+    assert.deepEqual(flammeEcran(effets[0]), fond.flamme);
+    assert.ok(fond.anime && plan.poussiere && plan.etincelles.length === 1);
+    assert.equal(plan.etincelles[0].rayon, 16);
+
+    const reduit = planEffets(effets, { reduit: true });
+    assert.equal(reduit.torches.length, 2, 'torches toujours allumées');
+    assert.ok(reduit.torches.every((t) => !t.anime), 'sans vaciller');
+    assert.equal(reduit.poussiere, false);
+    assert.deepEqual(reduit.etincelles, []);
+});
+
+test('effets : la poussière flotte au-dessus du sol de la salle', () => {
+    const monde = { largeur: 12, hauteur: 10 };
+    for (const [a, b, c] of [[0, 0, 0], [0.999, 0.999, 0.999], [0.5, 0.2, 0.7]]) {
+        const valeurs = [a, b, c];
+        const p = pointPoussiere(monde, () => valeurs.shift());
+        const sol = versEcran(1 + a * 10, 1 + b * 8);
+        assert.equal(p.x, sol.x);
+        assert.ok(p.y <= sol.y - 4 && p.y >= sol.y - 90, `${p.y} au-dessus de ${sol.y}`);
+    }
+});
+
+test('effets des cartes du jeu : torches sur un mur, devant une tuile libre ; planche effets.png livrée', () => {
+    for (const salle of SALLES) {
+        const json = carte(salle);
+        const monde = lireCarte(json);
+        const effets = lireEffets(json);
+        const torches = effets.filter((e) => e.effet === 'torche');
+        assert.ok(torches.length >= 1, `${salle} : au moins une torche`);
+        assert.ok(effets.some((e) => e.effet === 'poussiere'), `${salle} : poussière`);
+        const murs = new Set(monde.decors.filter((d) => d.calque === 'murs').map((d) => `${d.tx},${d.ty}`));
+        for (const t of torches) {
+            assert.ok(murs.has(`${t.tx},${t.ty}`), `${salle} : torche (${t.tx}, ${t.ty}) sur un mur`);
+            const [dx, dy] = t.face === 'gauche' ? [t.tx, t.ty + 1] : [t.tx + 1, t.ty];
+            assert.ok(!monde.decors.some((d) => d.tx === dx && d.ty === dy), `${salle} : rien devant la torche (${dx}, ${dy})`);
+        }
+        const png = readFileSync(new URL(`../public/${imageEffets(imagesTilesets(json, `cartes/${salle}.json`))}`, import.meta.url));
+        assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [256, 128], `${salle} : effets.png`);
+    }
+});

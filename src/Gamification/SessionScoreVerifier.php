@@ -15,7 +15,9 @@ use App\Partie\Parties;
  *
  * - Partie avec une **épreuve** (éléments secrets vérifiés par le serveur, `Epreuve`) : `score` (éléments trouvés par
  *   le joueur), `total`, `trouvesEquipe`, `erreurs`, `indices`, `mode`, `victoire` (course : seul meilleur score ;
- *   coopératif : tout trouvé à temps), `termine`, `duree` (secondes, début → fin côté serveur), `joueurs`, et les seuils
+ *   coopératif : tout trouvé à temps), `termine`, `duree` (secondes, début → fin côté serveur), `restant` (secondes
+ *   qui restaient avant l'échéance à la fin, null sans échéance ou partie en cours), `indicesEquipe` (indices demandés
+ *   par tout le groupe), `cooperation` (indice de coopération du joueur, #283), `joueurs`, et les seuils
  *   `medailles.*` de la configuration du lancement (les règles de médailles peuvent ainsi être réglées par
  *   `configSchema`) ;
  * - partie sans épreuve : seuls `score` (contrôlé point par point, +1 au plus par appel) et `joueurs` sont fiables ;
@@ -48,9 +50,11 @@ final class SessionScoreVerifier
         $groupe = \is_string($payload['groupe'] ?? null) ? $payload['groupe'] : null;
         $session = null !== $groupe && '' !== $groupe ? $this->sessions->get(Parties::id($groupe, $token->getInteractif()->getId()->toRfc4122())) : null;
         $joueur = null;
-        foreach ($session['players'] ?? [] as $player) {
+        $rang = null;
+        foreach ($session['players'] ?? [] as $i => $player) {
             if (null !== $visiteur && ($player['visiteur'] ?? null) === $visiteur) {
                 $joueur = $player;
+                $rang = $i;
             }
         }
         if (null === $joueur) {
@@ -59,7 +63,7 @@ final class SessionScoreVerifier
 
         $score = max(0, (int) ($joueur['score'] ?? 0));
         if (isset($session['epreuve']) && \is_array($session['epreuve'])) {
-            return $this->epreuve($token, $session, $joueur, $score) + $payload;
+            return $this->epreuve($token, $session, $joueur, (int) $rang, $score) + $payload;
         }
 
         // Sans épreuve, seul le score est contrôlé : ni total ni victoire déclarés par le navigateur ne sont crus
@@ -73,10 +77,11 @@ final class SessionScoreVerifier
     }
 
     /** Résultat contrôlé d'une épreuve (tout vient de la partie et de la configuration du lancement). */
-    private function epreuve(LaunchToken $token, array $session, array $joueur, int $score): array
+    private function epreuve(LaunchToken $token, array $session, array $joueur, int $rang, int $score): array
     {
         $epreuve = $session['epreuve'];
         $fin = \is_int($epreuve['fin'] ?? null) ? $epreuve['fin'] : null;
+        $echeance = \is_int($epreuve['echeance'] ?? null) ? $epreuve['echeance'] : null;
         $seuils = [];
         foreach (\is_array($token->getConfig()['medailles'] ?? null) ? $token->getConfig()['medailles'] : [] as $nom => $valeur) {
             if (\is_string($nom) && preg_match('/^[a-zA-Z][a-zA-Z0-9]*$/', $nom) && (is_numeric($valeur) || \is_bool($valeur))) {
@@ -94,6 +99,9 @@ final class SessionScoreVerifier
             'victoire' => Epreuve::victoire($session, (string) $joueur['name']),
             'termine' => null !== $fin,
             'duree' => null !== $fin && \is_int($session['debut'] ?? null) ? (int) round(($fin - $session['debut']) / 1000) : null,
+            'restant' => null !== $fin && null !== $echeance ? max(0, intdiv($echeance - $fin, 1000)) : null,
+            'indicesEquipe' => array_sum(array_map(static fn (array $j): int => max(0, (int) ($j['indices'] ?? 0)), $session['players'] ?? [])),
+            'cooperation' => Epreuve::cooperation($session, $rang),
             'joueurs' => \count($session['players'] ?? []),
             'verifie' => true,
         ] + $seuils; // les valeurs contrôlées l'emportent toujours sur un seuil du même nom

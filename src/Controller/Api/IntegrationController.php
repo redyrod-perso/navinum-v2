@@ -27,7 +27,7 @@ use Symfony\Component\Uid\Uuid;
  *        sans doublon (médaille unique : une fois par visiteur ; autre : une fois par clé)
  *
  * Refus : 401 `NON_IDENTIFIE` (clé absente, inconnue ou révoquée), 403 (droit manquant), 404 `MEDAILLE_INCONNUE`,
- * `VISITEUR_INCONNU`, 400 `VALIDATION`.
+ * `INTROUVABLE` (visiteur inconnu), 400 `VALIDATION`.
  */
 #[Route('/api/integration', name: 'api_integration_')]
 #[IsGranted('ROLE_INTEGRATION')]
@@ -74,7 +74,7 @@ final class IntegrationController extends AbstractController
         }
         $visiteur = $this->em->getRepository(Visiteur::class)->find(Uuid::fromString($id));
         if (null === $visiteur || !$visiteur->isActive()) {
-            return new JsonResponse(['error' => 'Visiteur inconnu', 'code' => 'VISITEUR_INCONNU'], 404);
+            return new JsonResponse(['error' => 'Visiteur inconnu', 'code' => 'INTROUVABLE'], 404);
         }
 
         try {
