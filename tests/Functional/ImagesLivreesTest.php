@@ -37,6 +37,12 @@ final class ImagesLivreesTest extends WebTestCase
     protected function tearDown(): void
     {
         (new Filesystem())->remove($this->dossier);
+        // Interactif importé par le test : retiré, pour ne pas allonger les listes de l'admin des autres tests
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        if (null !== ($interactif = $em->find(Interactif::class, $this->id))) {
+            $em->remove($interactif);
+            $em->flush();
+        }
         parent::tearDown();
     }
 
