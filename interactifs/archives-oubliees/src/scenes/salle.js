@@ -12,6 +12,7 @@ import { PROFONDEUR_SOL, profondeurPoint, profondeurTuile } from '../monde/profo
 import { TUILE, directionMonde, orientation, versEcran, versMonde } from '../monde/projection.js';
 import { objetAPortee } from '../monde/interactions.js';
 import { imageEffets, lireEffets, planEffets, pointPoussiere } from '../monde/effets.js';
+import { DUREE_INTERACTION, IMAGE, animationDe, definitions } from '../monde/animation.js';
 import { arrivee } from '../monde/salles.js';
 import { bornesCamera, rectangleSalle, zoomPourVue } from '../monde/camera.js';
 import { creerSuivi } from '../reseau/interpolation.js';
@@ -22,7 +23,9 @@ import { creerFileSignaux } from '../reseau/signaux.js';
 export const RAYON = 0.28;
 export const PORTEE = 0.6;
 const HAUTEUR_MURS = 96;
-const IMAGES_PAR_FACE = 8; // planche du personnage : 8 images par rangée (face, puis dos)
+/** Origine des sprites du personnage : ses pieds (src/monde/animation.js) ; hauteur de l'étiquette au-dessus. */
+const ORIGINE_Y = IMAGE.pieds / IMAGE.hauteur;
+const HAUT_ETIQUETTE = 48;
 
 export class SalleScene extends Phaser.Scene {
     /**
@@ -56,6 +59,7 @@ export class SalleScene extends Phaser.Scene {
         this.aPortee = null;
         this.orient = donnees.orient ?? 'so';
         this.interactionJusqua = 0;
+        this.victoire = false;
         /** Autres joueurs (multijoueur) : nom → { sprite, etiquette, suivi, present }. */
         this.autres = new Map();
         this.fileSignaux = creerFileSignaux();
@@ -94,7 +98,10 @@ export class SalleScene extends Phaser.Scene {
             // La carte n'est mise en cache qu'à la fin du chargement : son contenu arrive avec l'événement
             this.load.once(`filecomplete-tilemapJSON-${this.cleCarte}`, (cle, type, json) => chargerDecors(json));
         }
-        this.load.spritesheet('personnage', 'graphismes/personnage.png', { frameWidth: 32, frameHeight: 48 });
+        // Personnage rendu dans Blender (#264) : planche des animations, et son manteau seul, teinté par joueur
+        const cadre = { frameWidth: IMAGE.largeur, frameHeight: IMAGE.hauteur };
+        this.load.spritesheet('personnage', 'graphismes/personnage.png', cadre);
+        this.load.spritesheet('personnage-vetement', 'graphismes/personnage-vetement.png', cadre);
         this.load.image('loupe', 'graphismes/loupe.png');
     }
 
@@ -193,14 +200,15 @@ export class SalleScene extends Phaser.Scene {
         const point = this.origine ? arrivee(this.monde, this.origine) : null;
         this.position = point && libre(point.x, point.y) ? point : departDe(this.monde.depart, this.options.avatar, libre);
         const depart = versEcran(this.position.x, this.position.y);
-        this.joueur = this.add.sprite(depart.x, depart.y, 'personnage', 0).setOrigin(0.5, 44 / 48);
+        this.joueur = this.add.sprite(depart.x, depart.y, 'personnage', 0).setOrigin(0.5, ORIGINE_Y);
         this.creerAnimations();
-        this.joueur.play('repos-face');
+        this.joueur.play(animationDe({ orient: this.orient }));
         // Silhouette : la même image, translucide, au-dessus de tout. Invisible quand le personnage est à découvert
         // (elle se confond avec lui), elle le montre quand un meuble le cache.
-        this.silhouette = this.add.sprite(depart.x, depart.y, 'personnage', 0).setOrigin(0.5, 44 / 48).setAlpha(0.35)
+        this.silhouette = this.add.sprite(depart.x, depart.y, 'personnage', 0).setOrigin(0.5, ORIGINE_Y).setAlpha(0.35)
             .setDepth(Number.MAX_SAFE_INTEGER);
-        if (Number.isInteger(this.options.avatar)) this.joueur.setTint(TEINTES[this.options.avatar]);
+        // Manteau à la couleur du joueur (multijoueur) : superposé au personnage, image par image
+        this.vetement = this.creerVetement(this.options.avatar);
         if (this.options.libelle) this.etiquette = this.creerEtiquette(this.options.libelle, true);
         this.placerJoueur();
 
@@ -227,14 +235,27 @@ export class SalleScene extends Phaser.Scene {
         }
     }
 
+    /** Animations du personnage (src/monde/animation.js), une seule fois pour le jeu : la scène redémarre à chaque salle. */
     creerAnimations() {
-        const faces = [['face', 0], ['dos', IMAGES_PAR_FACE]];
-        for (const [nom, debut] of faces) {
-            const images = (de, a) => this.anims.generateFrameNumbers('personnage', { start: debut + de, end: debut + a });
-            this.anims.create({ key: `repos-${nom}`, frames: images(0, 1), frameRate: 2, repeat: -1 });
-            this.anims.create({ key: `marche-${nom}`, frames: images(2, 5), frameRate: 8, repeat: -1 });
-            this.anims.create({ key: `interaction-${nom}`, frames: images(6, 7), frameRate: 6, repeat: 0 });
+        for (const d of definitions(this.options.reduit)) {
+            if (this.anims.exists(d.cle)) continue;
+            this.anims.create({
+                key: d.cle, frames: d.images.map((frame) => ({ key: 'personnage', frame })), frameRate: d.cadence, repeat: d.repetition,
+            });
         }
+    }
+
+    /** Manteau teinté d'un joueur (avatar 0 : le personnage tel quel, sans manteau superposé). */
+    creerVetement(avatar) {
+        if (!Number.isInteger(avatar) || avatar <= 0) return null;
+        return this.add.sprite(0, 0, 'personnage-vetement', 0).setOrigin(0.5, ORIGINE_Y).setTint(TEINTES[avatar % TEINTES.length])
+            .setVisible(false); // montré par habiller(), une fois le personnage placé
+    }
+
+    /** Recopie l'image, la place et la visibilité du personnage sur son manteau teinté (juste devant lui). */
+    habiller(sprite, vetement) {
+        vetement?.setFrame(sprite.frame.name).setPosition(sprite.x, sprite.y).setDepth(sprite.depth + 0.01)
+            .setVisible(sprite.visible).setAlpha(sprite.alpha);
     }
 
     cadrer() {
@@ -251,10 +272,16 @@ export class SalleScene extends Phaser.Scene {
         this.figee = oui;
     }
 
-    /** Geste d'interaction du personnage (quelques dixièmes de seconde). */
+    /** Geste d'interaction du personnage (quelques dixièmes de seconde) : il tend les mains vers l'objet. */
     interagir() {
-        this.interactionJusqua = this.time.now + 450;
-        this.joueur.play(`interaction-${this.orient[0] === 's' ? 'face' : 'dos'}`, true);
+        if (this.victoire) return;
+        this.interactionJusqua = this.time.now + DUREE_INTERACTION;
+        this.joueur.play(animationDe({ interaction: true, orient: this.orient }));
+    }
+
+    /** Mission gagnée : tous les personnages de la salle sautent de joie (jusqu'au changement de salle). */
+    celebrer() {
+        this.victoire = true;
     }
 
     /** L'objet a été examiné : sa loupe disparaît. */
@@ -269,7 +296,7 @@ export class SalleScene extends Phaser.Scene {
     placerJoueur() {
         const e = versEcran(this.position.x, this.position.y);
         this.joueur.setPosition(e.x, e.y).setDepth(profondeurPoint(this.position.x, this.position.y));
-        this.etiquette?.setPosition(e.x, e.y - 46);
+        this.etiquette?.setPosition(e.x, e.y - HAUT_ETIQUETTE);
     }
 
     // --- Multijoueur : autres joueurs et signaux (la logique est dans src/reseau, testée sans Phaser) ---------------
@@ -294,6 +321,7 @@ export class SalleScene extends Phaser.Scene {
         for (const [nom, a] of this.autres) {
             if (!noms.has(nom)) {
                 a.sprite.destroy();
+                a.vetement?.destroy();
                 a.etiquette.destroy();
                 this.autres.delete(nom);
                 this.effacerSignaux(this.fileSignaux.retirerJoueur(nom));
@@ -302,11 +330,15 @@ export class SalleScene extends Phaser.Scene {
         for (const j of liste) {
             let a = this.autres.get(j.nom);
             if (!a) {
-                const sprite = this.add.sprite(0, 0, 'personnage', 0).setOrigin(0.5, 44 / 48).setVisible(false);
+                const sprite = this.add.sprite(0, 0, 'personnage', 0).setOrigin(0.5, ORIGINE_Y).setVisible(false);
                 a = { sprite, etiquette: this.creerEtiquette(j.nom).setVisible(false), suivi: creerSuivi({ delai: this.options.delaiInterpolation }), orient: 'so' };
                 this.autres.set(j.nom, a);
             }
-            a.sprite.setTint(TEINTES[j.avatar ?? 0]);
+            if (a.avatar !== (j.avatar ?? 0)) { // manteau à la couleur de son rang (#276), refait si le rang change
+                a.avatar = j.avatar ?? 0;
+                a.vetement?.destroy();
+                a.vetement = this.creerVetement(a.avatar);
+            }
             a.present = j.present;
             a.sprite.setAlpha(j.present ? 1 : 0.4);
             a.etiquette.setText(j.present ? j.nom : `${j.nom} (déconnecté)`).setAlpha(j.present ? 1 : 0.6);
@@ -367,10 +399,9 @@ export class SalleScene extends Phaser.Scene {
             if (!p) continue;
             const e = versEcran(p.x, p.y);
             a.sprite.setVisible(true).setPosition(e.x, e.y).setDepth(profondeurPoint(p.x, p.y));
-            a.etiquette.setVisible(true).setPosition(e.x, e.y - 46);
-            const face = p.orient[0] === 's' ? 'face' : 'dos';
-            a.sprite.setFlipX(p.orient[1] === 'o');
-            a.sprite.play(`${p.bouge && a.present ? 'marche' : 'repos'}-${face}`, true);
+            a.etiquette.setVisible(true).setPosition(e.x, e.y - HAUT_ETIQUETTE);
+            a.sprite.play(animationDe({ bouge: p.bouge && a.present, orient: p.orient, victoire: this.victoire }), true);
+            this.habiller(a.sprite, a.vetement);
         }
         this.effacerSignaux(this.fileSignaux.expirer(t));
     }
@@ -390,16 +421,16 @@ export class SalleScene extends Phaser.Scene {
         this.animer(bouge);
         this.options.surDeplacement?.(this.position, dir, this.orient, bouge);
         if (this.autres.size || this.dessinsSignaux.size) this.dessinerAutres();
-        this.silhouette.setFrame(this.joueur.frame.name).setFlipX(this.joueur.flipX).setPosition(this.joueur.x, this.joueur.y);
+        this.silhouette.setFrame(this.joueur.frame.name).setPosition(this.joueur.x, this.joueur.y);
+        this.habiller(this.joueur, this.vetement);
         this.suivrePortee();
     }
 
     animer(bouge) {
-        const face = this.orient[0] === 's' ? 'face' : 'dos';
-        // Les images sont dessinées tournées vers la droite : retournées pour la gauche
-        this.joueur.setFlipX(this.orient[1] === 'o');
-        if (this.time.now < this.interactionJusqua && !bouge) return;
-        this.joueur.play(`${bouge ? 'marche' : 'repos'}-${face}`, true);
+        // Le geste d'interaction (interagir) se joue une fois jusqu'au bout, sauf si le personnage repart.
+        // Quatre directions rendues : aucune image retournée (la lumière vient toujours du même côté).
+        if (this.time.now < this.interactionJusqua && !bouge && !this.victoire) return;
+        this.joueur.play(animationDe({ bouge, orient: this.orient, victoire: this.victoire }), true);
     }
 
     suivrePortee() {

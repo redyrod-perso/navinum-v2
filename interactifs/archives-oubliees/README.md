@@ -34,7 +34,9 @@ librairie et expose la partie (`window.archivesPartie`) pour les essais à plusi
   - `interactions.js` : objet à portée, fiches de la configuration, objets examinés ;
   - `camera.js` : bornes de la salle et zoom selon la vue ;
   - `salles.js` : salles de la configuration, accès (énigmes requises résolues), arrivée devant la porte du retour ;
-  - `effets.js` : effets d'ambiance déclarés par la carte (torches, poussière, étincelles), selon le mouvement réduit.
+  - `effets.js` : effets d'ambiance déclarés par la carte (torches, poussière, étincelles), selon le mouvement réduit ;
+  - `animation.js` : planche du personnage (taille des images, directions, animations) et choix de l'animation
+    (`tests/personnage.test.js`).
 - `src/reseau/` : la logique du multijoueur, **sans DOM ni Phaser**, testée par `npm test` (`tests/reseau.test.js`) :
   - `interpolation.js` : les autres joueurs dessinés un peu dans le passé, entre deux positions reçues ; saut sans
     animation au-delà de 3 tuiles ; un joueur qui marchait continue au plus 200 ms ;
@@ -91,8 +93,7 @@ en se déplaçant) : les données reçues sont seulement lues et bornées à la 
 
 ## Décors rendus dans Blender (#264)
 
-Parties 1/3 (le vestibule) et 2/3 (la salle des chroniques, l'observatoire et les effets). Les personnages viendront en
-partie 3/3.
+Parties 1/3 (le vestibule), 2/3 (la salle des chroniques, l'observatoire et les effets) et 3/3 (le personnage).
 
 - `outils/blender/commun.py` décrit tout : scène, lumière (soleil chaud fixe, ciel bleu nuit), caméra, matières
   procédurales de la palette « Archives 2049 » et **toutes les tuiles**, aux indices des tilesets. Aucune ressource
@@ -111,7 +112,26 @@ partie 3/3.
   que tous les graphismes du jeu restent sous 3 Mo.
 - Chaque carte Tiled désigne les images de ses tilesets (`tilesets[].image`, relatif à la carte) : le jeu les charge
   salle par salle (`imagesTilesets()` dans `src/monde/carte.js`) ; `generer-carte.py` le reproduit (`graphismes`).
-- `blender/` (ignoré par git) : `<salle>.blend` reconstruits par les scripts, `rendus/<salle>/` (images brutes).
+- `blender/` (ignoré par git ; lien vers le dépôt séparé des sources Blender, voir le kit) : `<salle>.blend` et
+  `personnage.blend` reconstruits par les scripts, `rendus/<salle>/` et `rendus/personnage/` (images brutes).
+
+### Personnage (#264, partie 3/3)
+
+`outils/blender/personnage.py` modèle l'archiviste (manteau sarcelle, badge, lunettes cyan) en volumes simples sur des
+pivots (hanches, épaules, cou), le pose image par image et le rend avec la scène, la lumière et la caméra des salles ;
+`assembler.py personnage` monte les images.
+
+- `public/graphismes/personnage.png` : **22 images de 40 × 56 par rangée**, une rangée par direction de l'écran
+  (`se`, `so`, `ne`, `no`, rendues chacune : aucune image retournée, la lumière reste du même côté) ; colonnes :
+  repos (4), marche (8), interaction (4), victoire (6). Pieds à 52 px du haut (origine du sprite), ombre portée.
+- `public/graphismes/personnage-vetement.png` : même disposition, le manteau seul en blanc éclairé (le reste du corps
+  rendu en cache, contour retiré). Le jeu le superpose au personnage, teint à la couleur du joueur (avatars 1 à 7 ;
+  l'avatar 0 garde le manteau sarcelle) : chacun reconnaît ses coéquipiers.
+- `src/monde/animation.js` donne les numéros d'images et choisit l'animation : **victoire** (mission gagnée, tous les
+  personnages de la salle sautent de joie, le bilan s'ouvre 1,8 s après), puis **interaction** (le joueur tend les
+  mains vers l'objet qu'il examine ; un déplacement l'interrompt), puis marche ou repos. `npm test` vérifie que les
+  planches livrées et les deux scripts Blender ont les mêmes tailles, directions et animations.
+- `prefers-reduced-motion` : une pose fixe par animation (la marche garde la pose de repos), bilan après 0,9 s.
 
 ### Effets d'ambiance
 
