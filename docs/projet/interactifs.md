@@ -498,7 +498,8 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   `outils/blender/assembler.py` monte ensuite les planches `graphismes/vestibule/sol.png` et `blocs.png`, avec les
   **mêmes indices** que les tuiles du prototype. Chaque carte Tiled peut déclarer les images de ses tilesets `sol` et
   `blocs` (`imagesTilesets()` de `src/monde/carte.js`) ; sinon, ce sont les graphismes communs. Les sources Blender
-  (`.blend`, rendus bruts) restent hors dépôt (`blender/`, ignoré par git). Les graphismes du jeu ne dépassent pas
+  (`.blend`, rendus bruts) sont dans le dépôt privé `navinum-blender`, relié par le lien symbolique `blender/`
+  (`bin/blender-sauvegarder`, #287 ; kit du développeur, « Sources Blender »). Les graphismes du jeu ne dépassent pas
   3 Mo au total.
 
 ### Emplacement des interactifs (#116)

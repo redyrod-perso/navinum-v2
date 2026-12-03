@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# Sources Blender des interactifs (#287) : elles vivent dans un dépôt git séparé (navinum-blender), relié à chaque jeu
+# par un lien symbolique interactifs/<jeu>/blender. Ce script crée le lien (--lier) et sauvegarde les sources
+# (commit et push dans le dépôt Blender). Voir docs/projet/kit-developpeur.md, « Sources Blender ».
+set -euo pipefail
+
+LIMITE_OCTETS=$((100 * 1024 * 1024)) # GitHub refuse tout fichier de plus de 100 Mo
+RACINE=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+DEPOT=${NAVINUM_BLENDER:-$RACINE/../navinum-blender}
+
+aide() {
+    cat <<AIDE
+Usage : bin/blender-sauvegarder [interactif] ["message"]
+        bin/blender-sauvegarder --lier interactif
+
+Sauvegarde les sources Blender dans leur dépôt git (commit puis push) :
+  - avec un interactif : son dossier, en suivant le lien interactifs/<interactif>/blender ;
+  - sans interactif (ou "") : tout le dépôt des sources Blender, ex. bin/blender-sauvegarder "" "message".
+Ne fait rien s'il n'y a rien de nouveau. Refuse un fichier de plus de 100 Mo (limite de GitHub).
+
+  --lier interactif  crée le lien interactifs/<interactif>/blender vers <dépôt>/<interactif>
+                     (nouveau poste, nouveau worktree), puis s'arrête.
+  -h, --help         affiche cette aide.
+
+Dépôt des sources Blender : \$NAVINUM_BLENDER, sinon ../navinum-blender à côté de ce dépôt
+(actuellement : $DEPOT).
+AIDE
+}
+
+erreur() {
+    echo "Erreur : $*" >&2
+    exit 1
+}
+
+lier=0
+args=()
+for a in "$@"; do
+    case $a in
+        -h | --help) aide; exit 0 ;;
+        --lier) lier=1 ;;
+        -*) echo "Option inconnue : $a" >&2; aide >&2; exit 2 ;;
+        *) args+=("$a") ;;
+    esac
+done
+interactif=${args[0]:-}
+message=${args[1]:-}
+
+if [ -n "$interactif" ]; then
+    [[ $interactif =~ ^[a-z0-9][a-z0-9-]*$ ]] || erreur "nom d'interactif invalide : $interactif"
+    [ -d "$RACINE/interactifs/$interactif" ] || erreur "interactif introuvable : interactifs/$interactif"
+fi
+[ -d "$DEPOT/.git" ] || erreur "dépôt des sources Blender introuvable : $DEPOT (clonez-le à côté de Navinum, ou réglez NAVINUM_BLENDER)."
+DEPOT=$(cd "$DEPOT" && pwd)
+
+# --lier : crée interactifs/<interactif>/blender → <dépôt>/<interactif>
+if [ "$lier" = 1 ]; then
+    [ -n "$interactif" ] || erreur "--lier demande un interactif (ex. --lier archives-oubliees)."
+    lien=$RACINE/interactifs/$interactif/blender
+    cible=$DEPOT/$interactif
+    if [ -L "$lien" ]; then
+        [ "$(readlink -f "$lien")" = "$(readlink -f "$cible")" ] || erreur "$lien pointe déjà ailleurs : $(readlink "$lien")"
+        echo "Lien déjà en place : interactifs/$interactif/blender → $cible"
+        exit 0
+    fi
+    [ ! -e "$lien" ] || erreur "interactifs/$interactif/blender existe déjà et n'est pas un lien : déplacez son contenu dans $cible, supprimez le dossier, puis relancez."
+    mkdir -p "$cible"
+    ln -s "$cible" "$lien"
+    echo "Lien créé : interactifs/$interactif/blender → $cible"
+    exit 0
+fi
+
+# Dossier à sauvegarder : celui de l'interactif (en suivant son lien), sinon tout le dépôt
+if [ -n "$interactif" ]; then
+    lien=$RACINE/interactifs/$interactif/blender
+    if [ -L "$lien" ]; then
+        dossier=$(readlink -f "$lien")
+    else
+        dossier=$DEPOT/$interactif
+    fi
+    [ -d "$dossier" ] || erreur "aucune source Blender pour $interactif ($dossier) : créez le lien avec --lier."
+else
+    dossier=$DEPOT
+fi
+depot=$(git -C "$dossier" rev-parse --show-toplevel 2>/dev/null) || erreur "$dossier n'est pas dans un dépôt git."
+chemin=$(realpath --relative-to="$depot" "$dossier")
+
+# Fichiers trop gros parmi ceux que git ajouterait (le .gitignore du dépôt Blender s'applique)
+trop_gros=()
+while IFS= read -r -d '' f; do
+    [ -f "$depot/$f" ] || continue
+    taille=$(stat -c %s "$depot/$f")
+    if [ "$taille" -gt "$LIMITE_OCTETS" ]; then
+        trop_gros+=("$f ($((taille / 1024 / 1024)) Mo)")
+    fi
+done < <(git -C "$depot" ls-files -z --others --modified --exclude-standard -- "$chemin")
+if [ "${#trop_gros[@]}" -gt 0 ]; then
+    {
+        echo "Erreur : fichier(s) de plus de 100 Mo, refusés par GitHub (rien n'a été sauvegardé) :"
+        printf '  - %s\n' "${trop_gros[@]}"
+        echo "Allégez-les (textures compressées, modèles simplifiés) ou sortez-les du dossier."
+    } >&2
+    exit 1
+fi
+
+git -C "$depot" add -A -- "$chemin"
+if git -C "$depot" diff --cached --quiet -- "$chemin"; then
+    echo "Rien de nouveau à sauvegarder ($dossier)."
+    exit 0
+fi
+[ -n "$message" ] || message="Sauvegarde des sources Blender${interactif:+ ($interactif)} du $(date '+%d/%m/%Y %H:%M')"
+git -C "$depot" commit -q -m "$message" -- "$chemin"
+echo "Commit : $(git -C "$depot" log -1 --format='%h %s')"
+
+if ! git -C "$depot" remote get-url origin >/dev/null 2>&1; then
+    echo "Pas de dépôt distant « origin » : sauvegarde locale seulement."
+    exit 0
+fi
+if git -C "$depot" rev-parse --abbrev-ref --symbolic-full-name '@{u}' >/dev/null 2>&1; then
+    git -C "$depot" push -q
+else
+    git -C "$depot" push -q -u origin HEAD
+fi
+echo "Envoyé sur $(git -C "$depot" remote get-url origin | sed -E 's#^[a-z]+://[^@/]*@#https://#')."

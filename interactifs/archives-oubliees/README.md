@@ -104,7 +104,10 @@ Partie 1/3 : **le vestibule**. Les deux autres salles gardent les graphismes du 
 - Chaque carte Tiled désigne les images de ses tilesets (`tilesets[].image`, relatif à la carte) : le jeu les charge
   salle par salle (`imagesTilesets()` dans `src/monde/carte.js`). `vestibule.json` pointe vers
   `../graphismes/vestibule/` ; `generer-carte.py` le reproduit (`graphismes` d'une salle).
-- `blender/` (ignoré par git) : `vestibule.blend` reconstruit par le script, `rendus/` (images brutes), `captures/`.
+- `blender/` : **lien symbolique** vers le dépôt privé des sources Blender (`../navinum-blender/archives-oubliees`,
+  ignoré par git, #287) : `.blend` des salles reconstruits par les scripts, `rendus/` (images brutes), `captures/`.
+  Créer le lien : `bin/blender-sauvegarder --lier archives-oubliees` ; sauvegarder :
+  `bin/blender-sauvegarder archives-oubliees "message"` (kit du développeur, « Sources Blender »).
 
 ## Choix de la phase 1
 

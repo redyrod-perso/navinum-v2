@@ -586,8 +586,8 @@ Dévoilement (`interactifs/devoilement/src/main.js`).
   personnages, illustrations), optimisées par un outil noté dans le README du jeu (pngquant, oxipng, WebP, ou
   quantification en palette avec Pillow comme les Archives oubliées) ; poids avant et après optimisation donné dans
   chaque PR qui en ajoute. Décors rendus en 3D (Blender) : la scène est décrite par un **script** versionné qui la
-  reconstruit et la rend ; les `.blend` et rendus bruts restent hors du dépôt (dossier `blender/` ignoré par git).
-  Exemple : `interactifs/archives-oubliees/outils/blender/`.
+  reconstruit et la rend ; les `.blend` et rendus bruts restent hors du dépôt Navinum, dans le dépôt des sources
+  Blender (voir « Sources Blender » ci-dessous). Exemple : `interactifs/archives-oubliees/outils/blender/`.
 - **Rendu** : `type: Phaser.WEBGL` (repli `Phaser.AUTO` si une borne n'a pas WebGL) ; `fps: { limit: 30 }` suffit à un
   jeu de plateau et ménage les téléphones ; mettre en pause ce qui ne bouge pas.
 - **Mesurer tôt** sur un téléphone d'entrée de gamme et sur la borne, pas seulement sur un ordinateur.
@@ -605,6 +605,34 @@ les quatre interactifs actuels. Un jeu à moteur ajoute environ 12 s de `npm ci`
 dépendances) et 2 à 3 s de build : huit jeux Phaser ≈ 2 min sans cache. Parade en place : le cache npm de la CI couvre
 les `package-lock.json` de tous les interactifs (`npm ci` tombe à 1 s par jeu), soit moins de 30 s pour huit jeux. Si
 cela ne suffit plus : ne reconstruire que les jeux dont le dossier a changé (moteurs partagés compris).
+
+## Sources Blender (#287)
+
+Les fichiers `.blend`, les rendus bruts et les modèles tiers d'origine sont versionnés dans un **dépôt git séparé et
+privé**, `navinum-blender`, cloné **à côté** de Navinum (`../navinum-blender` ; autre emplacement : variable
+`NAVINUM_BLENDER`). Il a un dossier par interactif, du nom de son dossier dans `interactifs/`. Dans le jeu,
+`interactifs/<jeu>/blender` est un **lien symbolique** vers ce dossier : les scripts Blender du jeu y lisent et écrivent
+comme dans un dossier ordinaire, et tous les worktrees partagent les mêmes sources.
+
+```bash
+bin/blender-sauvegarder --lier archives-oubliees              # nouveau poste ou worktree : crée le lien
+bin/blender-sauvegarder archives-oubliees "Salle du jardin"   # commit et push du dossier du jeu
+bin/blender-sauvegarder "" "Message"                          # tout le dépôt des sources Blender
+```
+
+- **Sauvegarder** après chaque séance de travail dans Blender : le script suit le lien, ajoute tout le dossier dans le
+  dépôt Blender (le `.gitignore` de Navinum ne s'y applique pas), commit et push. S'il n'y a rien de nouveau, il ne
+  fait rien.
+- **100 Mo au plus par fichier** (limite de GitHub) : le script refuse un fichier plus gros, avant tout commit. Il
+  faut alors alléger le fichier (textures compressées, modèles simplifiés). Git LFS n'est pas en place. Les copies de
+  secours de Blender (`*.blend1`) ne sont pas versionnées.
+- **`.gitignore` du jeu** : `/blender` **sans barre finale** (`blender/` ne correspondrait qu'à un dossier, et le lien
+  apparaîtrait dans `git status`).
+- **Licences** : modèles et textures tiers en CC0 uniquement, notés dans le README du dépôt Blender **et** dans
+  `LICENCE-GRAPHISMES.md` du jeu. Le dépôt Blender est privé : on n'en cite le contenu ni dans un ticket ni dans un
+  commit de Navinum (dépôt public), seulement le nom.
+- **Nouveau jeu avec des sources Blender** : créer son dossier dans le dépôt Blender en lançant
+  `bin/blender-sauvegarder --lier <jeu>`, puis ajouter `/blender` à son `.gitignore`.
 
 ## Smartphones : portrait et paysage (règles, retours de recette du 30/11)
 
