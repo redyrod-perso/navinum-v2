@@ -400,6 +400,11 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   - cartel, quiz et pause passent sur tout l'écran, en deux colonnes ;
   - **en portrait**, les blocs secondaires (record, aide clavier) sont masqués.
 - **Pause et son dans le bandeau** (1.4.0, #212) : `api.bandeau.actions` ; sans bandeau, les boutons restent dans le panneau.
+- **La pause arrête tout** (1.4.1, #253) : le plateau et ses animations, et aussi le compte à rebours du quiz du cartel
+  (`src/logique/chrono.js`, testé : le temps restant est figé puis repris). Elle est possible pendant le niveau et pendant
+  le quiz tant qu'il n'a pas de réponse. Le voile commun du thème `nv-voile-pause` est opaque et couvre toute la page
+  sous le bandeau, avec un grand bouton ▶ au centre ; le reste devient `inert`. ▶, Échap ou le bandeau reprennent la
+  partie. « Abandonner » reste dans le voile pendant le niveau, mais pas pendant le quiz (le niveau est déjà gagné).
 - **Curseur toujours sur un bord** (1.2.2) : après une capture qui entoure sa case de zones dévoilées, il rejoint le
   bord le plus proche (`recalerCurseur`) ; il ne traverse jamais l'image déjà conquise (avant, il pouvait y errer et ne
   plus suivre les tracés).

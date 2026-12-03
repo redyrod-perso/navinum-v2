@@ -1,7 +1,7 @@
 {
   "id": "579aa144-dca7-4ed9-bb5a-c82d218a5154",
   "libelle": "Dévoilement",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "editeur": "Navinum",
   "description": "Jeu solo de capture de zones : tracez des lignes pour découper le voile et dévoiler une image du musée, niveau après niveau. Huit monuments du monde par défaut.",
   "source_type": "html5",
