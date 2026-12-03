@@ -30,7 +30,7 @@ class XpController extends AbstractController
 
         if (!$visiteurId) {
             return $this->json(
-                ['error' => 'Le paramètre visiteur_id est requis'],
+                ['error' => 'Le paramètre visiteur_id est requis', 'code' => 'VALIDATION'],
                 400
             );
         }
@@ -39,7 +39,7 @@ class XpController extends AbstractController
             $uuid = Uuid::fromString($visiteurId);
         } catch (\InvalidArgumentException $e) {
             return $this->json(
-                ['error' => 'Le visiteur_id doit être un UUID valide'],
+                ['error' => 'Le visiteur_id doit être un UUID valide', 'code' => 'VALIDATION'],
                 400
             );
         }

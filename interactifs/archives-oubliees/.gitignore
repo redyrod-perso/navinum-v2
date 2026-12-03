@@ -1,1 +1,3 @@
 node_modules/
+# Sources Blender (.blend, rendus bruts) : hors dépôt (#264)
+/blender/

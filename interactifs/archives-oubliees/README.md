@@ -15,6 +15,7 @@ npm ci && npm test && npm run build      # build commité dans public/interactif
 npm run dev                              # Vite ; /build, /theme et /config.js relayés vers le Navinum local
 python3 outils/generer-graphismes.py     # redessine public/graphismes/ (CC0, voir LICENCE-GRAPHISMES.md)
 python3 outils/generer-carte.py          # recrée les cartes Tiled des trois salles (à ne plus lancer une fois retouchées dans Tiled)
+blender -b -P outils/blender/vestibule.py && python3 outils/blender/assembler.py   # décors du vestibule (Blender, #264)
 ```
 
 Ajouter `?fps` à l'adresse affiche les images par seconde dans le coin de la salle ; `?debug` journalise la
@@ -86,6 +87,25 @@ Réglages : `duree` (s, chronomètre commun) et `x-navinum.signaux.intervalle` (
 du joueur dans la partie (le même chez tous), 8 teintes. Rien d'important ne dépend des positions (on ne triche pas
 en se déplaçant) : les données reçues sont seulement lues et bornées à la salle.
 
+## Décors rendus dans Blender (#264)
+
+Partie 1/3 : **le vestibule**. Les deux autres salles gardent les graphismes du prototype (`generer-graphismes.py`).
+
+- `outils/blender/vestibule.py` décrit toute la scène (géométrie et matières procédurales, palette « Archives 2049 »,
+  soleil chaud fixe, ciel bleu nuit, aucune ressource téléchargée) et la rend avec Cycles (CPU, graine fixe) :
+  relancer le script redonne les mêmes images. Caméra orthographique inclinée de 60° (losange 2:1) et tournée de 135° :
+  1 unité de Blender = 1 tuile ; une hauteur de `px` pixels à l'écran vaut `px / 39,19` unités.
+- `outils/blender/assembler.py` monte les rendus en tilesets aux **mêmes indices** que le prototype :
+  `public/graphismes/vestibule/sol.png` (4 × 64 × 32, découpé au losange exact) et `blocs.png` (15 × 64 × 128 ; les
+  tuiles absentes du vestibule sont reprises du prototype), ajoute un contour sombre d'un pixel (cohérence avec les
+  autres salles), puis optimise : **transparence franche et palette de 256 couleurs avec Pillow** (`quantize`,
+  `optimize`). Poids : 73 Ko bruts → 16 Ko optimisés. Le script vérifie que tous les graphismes du jeu restent sous
+  3 Mo.
+- Chaque carte Tiled désigne les images de ses tilesets (`tilesets[].image`, relatif à la carte) : le jeu les charge
+  salle par salle (`imagesTilesets()` dans `src/monde/carte.js`). `vestibule.json` pointe vers
+  `../graphismes/vestibule/` ; `generer-carte.py` le reproduit (`graphismes` d'une salle).
+- `blender/` (ignoré par git) : `vestibule.blend` reconstruit par le script, `rendus/` (images brutes), `captures/`.
+
 ## Choix de la phase 1
 
 - **Pas de pause** : le jeu final se joue en direct à plusieurs (décision du porteur, q31). Aucune action n'est
@@ -148,4 +168,22 @@ que la mission se résout de salle en salle sans blocage.
 
 Résultats de fin : mission réussie ou temps écoulé, temps mis, indices demandés, réponses fausses, énigmes de chaque
 joueur, et le débriefing de chaque énigme à déplier.
+
+## Gamification (#263)
+
+Tout est dans le manifeste (`gamification`), rien dans le code du jeu ni dans le socle. À la fin, chaque joueur envoie
+`mission.terminee` (`{ groupe, joueur }`) ; règle `scoreSession` : le serveur reprend le résultat de la partie, le
+navigateur ne peut rien gonfler. Les gains s'affichent dans le bandeau Navinum.
+
+| Règle | Points ou condition |
+|---|---|
+| Énigmes résolues, indices utilisés | `trouvesEquipe × 20 + score × 10 − indicesEquipe × 5` (jamais négatif) |
+| Mission réussie, temps restant | `50 + restant / 30` (1 XP par 30 s restantes) |
+| Sans indice | 30, si l'équipe n'a demandé aucun indice |
+| Coopération | `cooperation × 10` (indice de coopération du serveur) |
+| Découvertes | `objet.examine` 2, `salle.exploree` 10 |
+| Médailles d'équipe (2 joueurs ou plus) | « Gardiens des archives » (réussite), « Sans un indice », « Contre la montre » (`medailles.rapideSecondes`, 900) |
+| Médaille de coopération | « Main dans la main » (`cooperation ≥ medailles.cooperationMin`, 2) |
+
+Les seuils se règlent dans la configuration (`medailles`). Médailles sans illustration pour l'instant (🏅 par défaut).
 

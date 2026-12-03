@@ -90,6 +90,7 @@
     --nv-largeur-texte: 34rem;
     --nv-ombre: 0 8px 24px rgba(5, 10, 22, 0.35);
     --nv-focus: 0 0 0 3px var(--nv-fond), 0 0 0 5px var(--nv-turquoise-clair);
+    --nv-medaille-liseret: rgba(20, 33, 61, 0.25); /* cercle intérieur de .nv-medaille, sur le fond « récompense » */
 
     /* Mouvement */
     --nv-duree-rapide: 120ms;
@@ -245,7 +246,7 @@ body.nv {
     width: var(--nv-medaille-taille); height: var(--nv-medaille-taille); flex: none;
     display: inline-grid; place-items: center; border-radius: 50%;
     background: var(--nv-recompense); color: var(--nv-sur-recompense);
-    box-shadow: inset 0 0 0 3px rgba(20, 33, 61, 0.25);
+    box-shadow: inset 0 0 0 3px var(--nv-medaille-liseret);
 }
 .nv-medaille img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .nv-medaille--verrouillee { background: var(--nv-surface-haute); color: var(--nv-texte-discret); }
