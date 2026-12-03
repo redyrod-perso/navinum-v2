@@ -1,3 +1,5 @@
 node_modules/
 # Sources Blender (.blend, rendus bruts) : hors dépôt (#264)
 /blender/
+# Bytecode de commun.py importé par les scripts Blender
+__pycache__/

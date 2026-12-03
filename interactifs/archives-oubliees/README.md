@@ -15,7 +15,8 @@ npm ci && npm test && npm run build      # build commité dans public/interactif
 npm run dev                              # Vite ; /build, /theme et /config.js relayés vers le Navinum local
 python3 outils/generer-graphismes.py     # redessine public/graphismes/ (CC0, voir LICENCE-GRAPHISMES.md)
 python3 outils/generer-carte.py          # recrée les cartes Tiled des trois salles (à ne plus lancer une fois retouchées dans Tiled)
-blender -b -P outils/blender/vestibule.py && python3 outils/blender/assembler.py   # décors du vestibule (Blender, #264)
+for s in vestibule chroniques observatoire; do blender -b -P outils/blender/$s.py; done
+python3 outils/blender/assembler.py      # décors des trois salles et torches (Blender, #264)
 ```
 
 Ajouter `?fps` à l'adresse affiche les images par seconde dans le coin de la salle ; `?debug` journalise la
@@ -32,7 +33,8 @@ librairie et expose la partie (`window.archivesPartie`) pour les essais à plusi
   - `commandes.js` : clavier (flèches, ZQSD, WASD) et joystick virtuel ;
   - `interactions.js` : objet à portée, fiches de la configuration, objets examinés ;
   - `camera.js` : bornes de la salle et zoom selon la vue ;
-  - `salles.js` : salles de la configuration, accès (énigmes requises résolues), arrivée devant la porte du retour.
+  - `salles.js` : salles de la configuration, accès (énigmes requises résolues), arrivée devant la porte du retour ;
+  - `effets.js` : effets d'ambiance déclarés par la carte (torches, poussière, étincelles), selon le mouvement réduit.
 - `src/reseau/` : la logique du multijoueur, **sans DOM ni Phaser**, testée par `npm test` (`tests/reseau.test.js`) :
   - `interpolation.js` : les autres joueurs dessinés un peu dans le passé, entre deux positions reçues ; saut sans
     animation au-delà de 3 tuiles ; un joueur qui marchait continue au plus 200 ms ;
@@ -89,22 +91,40 @@ en se déplaçant) : les données reçues sont seulement lues et bornées à la 
 
 ## Décors rendus dans Blender (#264)
 
-Partie 1/3 : **le vestibule**. Les deux autres salles gardent les graphismes du prototype (`generer-graphismes.py`).
+Parties 1/3 (le vestibule) et 2/3 (la salle des chroniques, l'observatoire et les effets). Les personnages viendront en
+partie 3/3.
 
-- `outils/blender/vestibule.py` décrit toute la scène (géométrie et matières procédurales, palette « Archives 2049 »,
-  soleil chaud fixe, ciel bleu nuit, aucune ressource téléchargée) et la rend avec Cycles (CPU, graine fixe) :
-  relancer le script redonne les mêmes images. Caméra orthographique inclinée de 60° (losange 2:1) et tournée de 135° :
-  1 unité de Blender = 1 tuile ; une hauteur de `px` pixels à l'écran vaut `px / 39,19` unités.
-- `outils/blender/assembler.py` monte les rendus en tilesets aux **mêmes indices** que le prototype :
-  `public/graphismes/vestibule/sol.png` (4 × 64 × 32, découpé au losange exact) et `blocs.png` (15 × 64 × 128 ; les
-  tuiles absentes du vestibule sont reprises du prototype), ajoute un contour sombre d'un pixel (cohérence avec les
-  autres salles), puis optimise : **transparence franche et palette de 256 couleurs avec Pillow** (`quantize`,
-  `optimize`). Poids : 73 Ko bruts → 16 Ko optimisés. Le script vérifie que tous les graphismes du jeu restent sous
-  3 Mo.
+- `outils/blender/commun.py` décrit tout : scène, lumière (soleil chaud fixe, ciel bleu nuit), caméra, matières
+  procédurales de la palette « Archives 2049 » et **toutes les tuiles**, aux indices des tilesets. Aucune ressource
+  téléchargée. Un script par salle (`vestibule.py`, `chroniques.py`, `observatoire.py`) choisit ses tuiles et ses
+  variantes de sol, puis rend avec Cycles (CPU, graine fixe) : relancer le script redonne les mêmes images. Une seule
+  lumière, une seule palette et une seule échelle : rien ne dépareille d'une salle à l'autre.
+- Caméra orthographique inclinée de 60° (losange 2:1) et tournée de 135° : 1 unité de Blender = 1 tuile ; une hauteur
+  de `px` pixels à l'écran vaut `px / 39,19` unités.
+- Variantes : chroniques, tapis bleu nuit au galon doré ; observatoire, dalles bleu nuit et mosaïque du ciel étoilé
+  sous la vitrine. Tuiles propres aux salles : table, globe, lutrin, porte du mur de gauche (chroniques) ; vitrine en
+  verre (transparence partielle gardée) et lunette (observatoire).
+- `outils/blender/assembler.py [salle…]` monte les rendus en `public/graphismes/<salle>/sol.png` (4 × 64 × 32, découpé
+  au losange exact), `blocs.png` (15 × 64 × 128 ; les tuiles qu'une salle n'utilise pas sont reprises du prototype) et
+  `effets.png` (torches), ajoute un contour sombre d'un pixel, puis optimise : **transparence franche et palette de
+  256 couleurs avec Pillow** (`quantize`, `optimize`, la plus légère des deux versions est gardée). Le script vérifie
+  que tous les graphismes du jeu restent sous 3 Mo.
 - Chaque carte Tiled désigne les images de ses tilesets (`tilesets[].image`, relatif à la carte) : le jeu les charge
-  salle par salle (`imagesTilesets()` dans `src/monde/carte.js`). `vestibule.json` pointe vers
-  `../graphismes/vestibule/` ; `generer-carte.py` le reproduit (`graphismes` d'une salle).
-- `blender/` (ignoré par git) : `vestibule.blend` reconstruit par le script, `rendus/` (images brutes), `captures/`.
+  salle par salle (`imagesTilesets()` dans `src/monde/carte.js`) ; `generer-carte.py` le reproduit (`graphismes`).
+- `blender/` (ignoré par git) : `<salle>.blend` reconstruits par les scripts, `rendus/<salle>/` (images brutes).
+
+### Effets d'ambiance
+
+Objets `effet` du calque `objets` (propriété `effet`), lus par `src/monde/effets.js` (testé) et dessinés par la scène :
+
+| `effet` | Propriétés | Rendu |
+|---|---|---|
+| `torche` | `face` : `gauche` (mur du fond) ou `droite` (mur de gauche) ; posée sur la tuile du mur | applique et flamme rendues dans Blender (`effets.png`), halo additif ; la flamme vacille |
+| `poussiere` | (aucune) | grains clairs qui flottent lentement dans toute la salle |
+| `etincelles` | `rayon` (tuiles, 3 au plus) | reflets cyan qui scintillent autour du point (la vitrine de l'observatoire) |
+
+`prefers-reduced-motion` : les torches restent allumées mais ne vacillent pas, la poussière et les étincelles ne sont
+pas créées. Une torche se pose sur un mur sans meuble devant (vérifié par `npm test` sur les trois cartes).
 
 ## Choix de la phase 1
 
