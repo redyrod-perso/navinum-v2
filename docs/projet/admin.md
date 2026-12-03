@@ -2,6 +2,17 @@
 
 > Médiathèque, santé, jeux de données, rôles de l'admin, nettoyage de l'héritage V1. Index et règles communes : `CLAUDE.md`. À tenir à jour avec le code.
 
+- **Sans CDN (#224)** : Bootstrap 5.3.3 (CSS et JS, avec Popper), Bootstrap Icons 1.11.3 (polices comprises) et
+  json-editor 2.15.1 sont servis par Navinum via AssetMapper (`importmap.php`, point d'entrée `assets/admin.js`,
+  `{{ importmap('admin') }}` dans `templates/admin/layout.html.twig`). L'admin garde donc sa mise en page sans accès à
+  Internet (réseau du musée). Les fichiers sont téléchargés une fois par `importmap:install` (lancé par
+  `composer install`) dans `assets/vendor/`, hors git ; en production, **`bin/console asset-map:compile`** après chaque
+  déploiement. `bootstrap` reste global (`window.bootstrap`) : un script de page qui s'en sert, ou qui importe
+  json-editor (`import { JSONEditor } from '@json-editor/json-editor'`), est en `<script type="module">`, exécuté
+  après le module de l'admin. **Secours** (`templates/admin/_editeur_secours.html.twig`) : si l'éditeur de
+  formulaire ne se charge pas, un message le remplace et le JSON brut s'ouvre (configuration et règles de
+  gamification), le serveur validant toujours. Aucune adresse `cdn.` dans `templates/`.
+
 - **Médiathèque (#83)** : Admin › Médiathèque (`MediaAdminController`, service `Mediatheque`, entité `Media`).
   Fichiers dans `public/medias/AAAA/MM/<uuid>.<ext>` (**hors git**, à sauvegarder avec la base), contrôlés d'après
   leur contenu (JPEG, PNG, WebP, GIF, SVG nettoyé par `enshrined/svg-sanitize`), 8 Mo et 6 000 px au plus,

@@ -28,7 +28,7 @@
         </div>
     </div>
 </div>
-<script>
+<script type="module">{# après le module admin, qui rend bootstrap global (#224) #}
 (() => {
     const fenetre = document.getElementById('selecteur-media');
     if (!fenetre || !document.querySelector('[data-selecteur-image]')) return;
