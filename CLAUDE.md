@@ -71,7 +71,7 @@ npm run build:dev && npm test
   (`docs/projet/kit-developpeur.md`) mise à jour à chaque module ajouté ou modifié, et à chaque nouvel état ou
   comportement visible par un interactif.
 - **Erreurs d'API** destinées aux interactifs : `{ "error": "…", "code": "…" }` avec un code du catalogue
-  (`assets/lib/navinum-api/src/modules/Erreurs.js`).
+  (`assets/lib/navinum-api/src/modules/erreurs/Erreurs.js`).
 - **Thème** : toujours les variables `--nv-*` et composants `nv-*`, jamais de couleur en dur (marque blanche) ;
   aucune ressource en ligne ; `prefers-reduced-motion` respecté. L'admin garde Bootstrap.
 - **Un clone neuf doit suffire** : toute variable d'environnement a une valeur par défaut dans `.env`. Réglages du
