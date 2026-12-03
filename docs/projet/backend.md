@@ -13,6 +13,20 @@
 - Controllers: une action = une responsabilité
 - Services injectés via autowiring
 
+#### Doctrine (DBAL 4, ORM 3, doctrine-bundle 3), #168
+
+- **Dates** : DBAL 4 refuse un `DateTimeImmutable` dans une colonne `datetime`/`date` (mutable). Les colonnes de
+  date sont en `datetime_immutable`/`date_immutable` ; les setters acceptent un `\DateTimeInterface` (formulaires :
+  `DateType` donne un `DateTime`) et le convertissent (`DateTimeImmutable::createFromInterface`). Une nouvelle colonne
+  de date : type immuable. Seule exception : `Interactif::date_diff` (mutable, setter en `\DateTime`).
+- **Plus de commentaires `(DC2Type:…)`** : `datetime` et `datetime_immutable` donnent la même colonne SQL ; changer
+  l'un pour l'autre ne demande pas de migration. La migration `Version20261203180000` a retiré les anciens commentaires
+  et passé `messenger_messages.id` en `IDENTITY`.
+- Points de sauvegarde toujours actifs (option `use_savepoints` retirée) ; objets paresseux natifs de PHP 8.4 (plus
+  de proxies générés : options `auto_generate_proxy_classes`, `proxy_dir`, `enable_lazy_ghost_objects` retirées).
+- Requêtes directes (`App\Partie\Parties`, `Sante`) : API `fetchOne`/`executeStatement`, inchangée en DBAL 4.
+- Commande retirée : `doctrine:query:sql` → `dbal:run-sql`.
+
 #### Architecture DTO pour API Platform
 
 **Principe:** Les opérations GET utilisent des DTOs (Data Transfer Objects) au lieu de serialization groups.

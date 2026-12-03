@@ -38,11 +38,11 @@ class LogVisite
     #[ORM\Column(length: 64, nullable: true)]
     private ?string $connection = null;
 
-    #[ORM\Column(type: 'datetime')]
-    private \DateTimeInterface $start_at;
+    #[ORM\Column(type: 'datetime_immutable')]
+    private \DateTimeImmutable $start_at;
 
-    #[ORM\Column(type: 'datetime', nullable: true)]
-    private ?\DateTimeInterface $end_at = null;
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $end_at = null;
 
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $resultats = null;
@@ -126,7 +126,7 @@ class LogVisite
 
     public function setStartAt(\DateTimeInterface $start_at): self
     {
-        $this->start_at = $start_at;
+        $this->start_at = \DateTimeImmutable::createFromInterface($start_at);
         return $this;
     }
 
@@ -137,7 +137,7 @@ class LogVisite
 
     public function setEndAt(?\DateTimeInterface $end_at): self
     {
-        $this->end_at = $end_at;
+        $this->end_at = null === $end_at ? null : \DateTimeImmutable::createFromInterface($end_at);
         return $this;
     }
 

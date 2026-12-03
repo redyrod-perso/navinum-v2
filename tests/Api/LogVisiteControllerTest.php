@@ -92,4 +92,16 @@ class LogVisiteControllerTest extends ApiTestCase
         $this->assertSame(['id' => (string) $this->visiteur->getId(), 'pseudo' => 'Léa'], $resultat['visiteur']);
         $this->assertNull($service->getHighScore($this->interactif->getId(), null, true));
     }
+
+    /** Requêtes sur la vraie base (DBAL 4, #168) : les identifiants sont comparés à des colonnes `uuid` PostgreSQL. */
+    public function testRequetesDesExpositionsSurLaBase(): void
+    {
+        static::createClient();
+        $service = static::getContainer()->get(LogVisiteService::class);
+        $autre = \Symfony\Component\Uid\Uuid::v7();
+
+        $this->assertSame([(string) $this->interactif->getId()], array_map('strval', $service->getVisiteurInteractifsExposition($this->visiteur->getId(), [$this->exposition->getId(), $autre])));
+        $this->assertSame([], $service->getVisiteurInteractifsExposition($this->visiteur->getId(), [$autre]));
+        $this->assertNotEmpty($service->getVisiteurExpositions($this->visiteur->getId()));
+    }
 }
