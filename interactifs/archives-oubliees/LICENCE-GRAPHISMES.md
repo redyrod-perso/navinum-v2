@@ -8,9 +8,12 @@ Ils sont placés dans le **domaine public** : [CC0 1.0 Universel](https://creati
 Chacun peut les copier, modifier, distribuer et utiliser, même à des fins commerciales, sans demander l'autorisation
 ni citer l'auteur.
 
-Décors du vestibule (`public/graphismes/vestibule/`, #264) : rendus dans Blender par `outils/blender/vestibule.py`
-(géométrie et matières procédurales écrites dans le script, aucun modèle ni texture tiers), montés par
-`outils/blender/assembler.py`. Même licence : **CC0 1.0**. Aucun modèle CC0 externe n'est utilisé à ce jour ; tout
+Décors des trois salles et torches (`public/graphismes/vestibule/`, `chroniques/`, `observatoire/`, #264) : rendus
+dans Blender par `outils/blender/<salle>.py` et la bibliothèque commune `outils/blender/commun.py` (géométrie et
+matières procédurales écrites dans le script, aucun modèle ni texture tiers), montés par `outils/blender/assembler.py`.
+Personnage (`public/graphismes/personnage.png` et `personnage-vetement.png`, #264) : modelé, posé et rendu par
+`outils/blender/personnage.py`, monté par `assembler.py personnage` (aucun modèle ni texture tiers). Il remplace celui
+du prototype. Halo des torches, poussière et étincelles : dessinés par le jeu (`src/scenes/salle.js`), sans image. Même licence : **CC0 1.0**. Aucun modèle CC0 externe n'est utilisé à ce jour ; tout
 modèle ou texture ajouté (Poly Haven, Kenney, ambientCG…) sera noté ici avec sa source, son auteur et sa licence.
 
 Graphismes de prototype (phase 1, #260) : ils seront remplacés par les décors définitifs (#264). Tout lot ajouté ici

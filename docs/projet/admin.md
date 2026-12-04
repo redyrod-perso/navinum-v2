@@ -45,7 +45,8 @@
   (commande `app:jeu`). Éléments suivis (`jeu_donnees_element`) : recharger met à jour, retirer supprime exactement
   ce qui a été créé ; interactif et typologie existants partagés sans modification ; conflit de nom refusé ;
   transaction. `--dry-run` vaut pour `charger` et `retirer` (transaction annulée, aucun fichier touché) ; `retirer`
-  demande une confirmation (`-n` pour un script). `demo-musee` (dev, prod), `test-minimal` (tests : `$this->chargerJeu()` du `DatabaseTestTrait`).
+  demande une confirmation (`-n` pour un script). Un `jeu.yaml` mal formé donne un message avec la ligne de l'erreur
+  (`JeuInvalide`, #226), pour `lister` comme pour `charger`. `demo-musee` (dev, prod), `test-minimal` (tests : `$this->chargerJeu()` du `DatabaseTestTrait`).
 
 ### Rôles de l'admin
 

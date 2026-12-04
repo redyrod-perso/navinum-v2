@@ -11,6 +11,7 @@ use App\Entity\Medaille;
 use App\Gamification\RulesSchema;
 use App\Form\InteractifType;
 use App\Service\ConfigSchema;
+use App\Service\JsonLisible;
 use App\Service\LaunchService;
 use App\Service\MediasConfiguration;
 use App\Service\ManifestImporter;
@@ -79,8 +80,14 @@ final class InteractifAdminController extends AbstractCrudController
                 if ([] !== $rapport['medaillesExistantes']) {
                     $this->addFlash('info', 'Médailles déjà présentes, laissées telles quelles : '.implode(', ', $rapport['medaillesExistantes']).'.');
                 }
+                if ([] !== $rapport['avertissements']) { // champs sans « title » : import fait, à corriger dans le manifeste (#225)
+                    $this->addFlash('warning', \sprintf('%d avertissement(s) du manifeste : %s', \count($rapport['avertissements']), implode(' ', $rapport['avertissements'])));
+                }
                 if ([] !== $rapport['imagesImportees']) {
                     $this->addFlash('info', 'Images de médailles importées dans la médiathèque : '.implode(', ', $rapport['imagesImportees']).'.');
+                }
+                foreach (ManifestImporter::alertes($rapport) as $alerte) { // ce que l'import n'a pas appliqué (#226)
+                    $this->addFlash('warning', $alerte);
                 }
 
                 return $this->redirectToRoute('admin_interactif_edit', ['id' => $interactif->getId()]);
@@ -157,9 +164,9 @@ final class InteractifAdminController extends AbstractCrudController
                 $submitted = (string) $request->request->get('config', '');
                 $config = json_decode($submitted, true);
                 if (!\is_array($config) || ([] !== $config && array_is_list($config))) {
-                    $errors[] = 'La configuration doit être un objet JSON valide.';
+                    $errors[] = JsonLisible::erreur($submitted) ?? 'La configuration doit être un objet JSON : { … }.';
                 } elseif ($isSchema) {
-                    $errors = ConfigSchema::validate($schema, $config);
+                    $errors = ConfigSchema::messages($schema, $config); // champs nommés par leur titre (#225)
                     $errors = [...$errors, ...$this->medias->erreurs($schema, $config)]; // images de la médiathèque (#148)
                 }
                 if ([] === $errors) {

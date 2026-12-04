@@ -64,7 +64,13 @@ final class ManifestImporter
      * Médailles (#169) : le manifeste est la seule déclaration des médailles d'un interactif ; l'import crée celles qui
      * n'existent pas encore et ne modifie jamais une médaille existante (l'admin fait foi ensuite).
      *
-     * @return array{0: ?Interactif, 1: bool, 2: array{libelle: string, reglesAjoutees: list<string>, medaillesCreees: list<string>, medaillesExistantes: list<string>, imagesImportees: list<string>}}
+     * Rapport (#226) : en plus de ce qui est fait, ce que l'import **n'applique pas** et qui mérite un regard :
+     * `reglesNonAppliquees` (règles du manifeste absentes ou différentes de celles gardées par l'interactif, au format
+     * de `reglesAjoutees`), `medaillesPartagees` (médaille du manifeste déjà rattachée à un autre interactif : elle
+     * n'est ni recréée ni rattachée à celui-ci) et `configurationsInvalides` (configuration de l'interactif ou d'une
+     * étape qui ne respecte plus le nouveau schéma ; rien n'est modifié).
+     *
+     * @return array{0: ?Interactif, 1: bool, 2: array{libelle: string, reglesAjoutees: list<string>, reglesNonAppliquees: list<string>, medaillesCreees: list<string>, medaillesExistantes: list<string>, medaillesPartagees: list<string>, imagesImportees: list<string>, configurationsInvalides: list<string>, avertissements: list<string>}}
      *         l'interactif (null en simulation d'une création), true s'il est (ou serait) créé, et le rapport
      *
      * @throws \InvalidArgumentException si le manifeste est invalide
@@ -80,11 +86,8 @@ final class ManifestImporter
             throw new \InvalidArgumentException('Le manifeste doit contenir "libelle".');
         }
         $schema = $manifest['configSchema'] ?? null;
-        if (null !== $schema && (!\is_array($schema) || !ConfigSchema::isSchema($schema))) {
-            throw new \InvalidArgumentException('"configSchema" doit être un JSON Schema (objet avec "type": "object").');
-        }
-        if (\is_array($schema) && [] !== ($erreursSecrets = ConfigSchema::erreursSecrets($schema))) {
-            throw new \InvalidArgumentException(implode(' ; ', $erreursSecrets));
+        if (null !== $schema && [] !== ($erreursSchema = ConfigSchema::erreursDuSchema($schema))) {
+            throw new \InvalidArgumentException('"configSchema" : '.implode(' ; ', $erreursSchema));
         }
 
         $gamification = $manifest['gamification'] ?? null;
@@ -123,17 +126,24 @@ final class ManifestImporter
         [$reglesFusionnees, $reglesAjoutees] = null === $regles ? [null, []] : (null === $existantes
             ? [$regles, array_keys($regles)]
             : self::fusionnerRegles($existantes, $regles, $nouvelleVersion));
+        $reglesNonAppliquees = null === $regles ? [] : self::nonAppliquees($regles, $reglesFusionnees);
         $medaillesCreees = [];
         $medaillesExistantes = [];
+        $medaillesPartagees = [];
         foreach (null !== $gamification ? ($gamification['medailles'] ?? []) : [] as $definition) {
             $nom = \is_array($definition) ? trim((string) ($definition['libelle'] ?? '')) : '';
             if ('' === $nom || \in_array($nom, $medaillesCreees, true) || \in_array($nom, $medaillesExistantes, true)) {
                 continue;
             }
-            if (null === $this->em->getRepository(Medaille::class)->findOneBy(['libelle' => $nom])) {
+            $medaille = $this->em->getRepository(Medaille::class)->findOneBy(['libelle' => $nom]);
+            if (null === $medaille) {
                 $medaillesCreees[] = $nom;
-            } else {
-                $medaillesExistantes[] = $nom; // déjà en base : laissée telle quelle
+                continue;
+            }
+            $medaillesExistantes[] = $nom; // déjà en base : laissée telle quelle
+            $autre = $medaille->getInteractif();
+            if (null !== $autre && (null === $interactif || !$autre->getId()->equals($interactif->getId()))) {
+                $medaillesPartagees[] = \sprintf('%s (interactif « %s »)', $nom, $autre->getLibelle());
             }
         }
         // Images des médailles à créer : fichiers vérifiés avant tout enregistrement
@@ -145,8 +155,20 @@ final class ManifestImporter
                 $images[$nom] = ['chemin' => $this->fichierImage($definition['image'], $dossier, $nom), 'texteAlternatif' => $definition['texteAlternatif'] ?? null];
             }
         }
-        $rapport = ['libelle' => $libelle, 'reglesAjoutees' => $reglesAjoutees, 'medaillesCreees' => $medaillesCreees, 'medaillesExistantes' => $medaillesExistantes, 'imagesImportees' => array_keys($images)];
+        $rapport = [
+            'libelle' => $libelle,
+            'reglesAjoutees' => $reglesAjoutees,
+            'reglesNonAppliquees' => $reglesNonAppliquees,
+            'medaillesCreees' => $medaillesCreees,
+            'medaillesExistantes' => $medaillesExistantes,
+            'medaillesPartagees' => $medaillesPartagees,
+            'imagesImportees' => array_keys($images),
+            'configurationsInvalides' => \is_array($schema) && null !== $interactif ? self::configurationsInvalides($interactif, $schema) : [],
+            'avertissements' => self::avertissements(\is_array($schema) ? $schema : null), // #225
+        ];
         if ($simulation) {
+            $this->verifierImages($images); // mêmes contrôles que l'import réel, sans rien enregistrer
+
             return [$interactif, $created, $rapport];
         }
         $medias = $this->importerImages($images);
@@ -226,6 +248,51 @@ final class ManifestImporter
     }
 
     /**
+     * Contrôles des images, sans rien enregistrer (simulation) : format, poids, dimensions, comme `importerImages`.
+     *
+     * @param array<string, array{chemin: string, texteAlternatif: mixed}> $images
+     */
+    private function verifierImages(array $images): void
+    {
+        foreach ($images as $nom => $image) {
+            try {
+                $this->mediatheque->verifier(new UploadedFile($image['chemin'], basename($image['chemin']), null, null, true));
+            } catch (MediaRefuse $e) {
+                throw new \InvalidArgumentException(\sprintf('Médaille « %s » : image refusée (%s)', $nom, $e->getMessage()), 0, $e);
+            }
+        }
+    }
+
+    /**
+     * Configurations existantes (de l'interactif, puis de chacune de ses étapes) qui ne respectent pas le nouveau schéma.
+     * Seules celles réglées dans l'admin sont vérifiées (une configuration vide suit les défauts du schéma).
+     *
+     * @param array<string, mixed> $schema
+     *
+     * @return list<string> « où : erreurs »
+     */
+    private static function configurationsInvalides(Interactif $interactif, array $schema): array
+    {
+        $defauts = ConfigSchema::defaults($schema);
+        $base = ConfigSchema::merge(\is_array($defauts) ? $defauts : [], $interactif->getConfiguration() ?? []);
+        $invalides = [];
+        if (null !== $interactif->getConfiguration() && [] !== ($erreurs = ConfigSchema::validate($schema, $base))) {
+            $invalides[] = 'configuration de l\'interactif : '.implode(' ; ', $erreurs);
+        }
+        foreach ($interactif->getParcoursInteractifs() as $etape) {
+            if (null === $etape->getConfig()) {
+                continue;
+            }
+            $erreurs = ConfigSchema::validate($schema, ConfigSchema::merge($base, $etape->getConfig()));
+            if ([] !== $erreurs) {
+                $invalides[] = \sprintf('parcours « %s », étape %d : %s', $etape->getParcours()->getLibelle(), $etape->getOrdre() + 1, implode(' ; ', $erreurs));
+            }
+        }
+
+        return $invalides;
+    }
+
+    /**
      * Importe les images dans la médiathèque (contrôles de l'envoi admin). Une image refusée annule celles déjà importées.
      *
      * @param array<string, array{chemin: string, texteAlternatif: mixed}> $images
@@ -271,13 +338,7 @@ final class ManifestImporter
             if (!$nouvelleVersion || !\is_array($valeur) || !\is_array($existantes[$cle]) || !array_is_list($existantes[$cle])) {
                 continue;
             }
-            // Identité d'une entrée : l'événement d'une règle XP, la médaille d'une règle de médaille, sinon sa valeur
-            $identite = static fn (mixed $e): ?string => match (true) {
-                \is_string($e) => $e,
-                \is_array($e) && 'xp' === $cle => isset($e['evenement']) ? (string) $e['evenement'] : null,
-                \is_array($e) && 'medailles' === $cle => isset($e['medaille']) ? (string) $e['medaille'] : null,
-                default => null,
-            };
+            $identite = static fn (mixed $e): ?string => self::identite((string) $cle, $e);
             $connues = array_filter(array_map($identite, $existantes[$cle]), static fn ($i) => null !== $i);
             foreach ($valeur as $entree) {
                 $id = $identite($entree);
@@ -292,4 +353,82 @@ final class ManifestImporter
 
         return [$existantes, array_values(array_unique($ajouts))];
     }
+
+    /** Identité d'une entrée de règles : l'événement d'une règle XP, la médaille d'une règle de médaille, sinon sa valeur. */
+    private static function identite(string $cle, mixed $entree): ?string
+    {
+        return match (true) {
+            \is_string($entree) => $entree,
+            \is_array($entree) && 'xp' === $cle => isset($entree['evenement']) ? (string) $entree['evenement'] : null,
+            \is_array($entree) && 'medailles' === $cle => isset($entree['medaille']) ? (string) $entree['medaille'] : null,
+            default => null,
+        };
+    }
+
+    /**
+     * Règles du manifeste que l'interactif ne garde pas telles quelles après l'import (#226) : entrée de liste absente
+     * ou différente (règle gardée de l'admin, ou nouvelle règle d'une version déjà importée), autre valeur différente.
+     *
+     * @param array<string, mixed> $manifeste
+     * @param array<string, mixed> $resultat  règles de l'interactif après l'import
+     *
+     * @return list<string> `cle` ou `cle:identifiant`
+     */
+    private static function nonAppliquees(array $manifeste, array $resultat): array
+    {
+        $manquantes = [];
+        foreach ($manifeste as $cle => $valeur) {
+            $actuelle = $resultat[$cle] ?? null;
+            if (\is_array($valeur) && array_is_list($valeur) && \is_array($actuelle) && array_is_list($actuelle)) {
+                foreach ($valeur as $entree) {
+                    if (!\in_array($entree, $actuelle)) { // comparaison des contenus (==), indépendante de l'ordre des clés
+                        $id = self::identite((string) $cle, $entree);
+                        $manquantes[] = null === $id ? (string) $cle : $cle.':'.$id;
+                    }
+                }
+            } elseif ($actuelle != $valeur) {
+                $manquantes[] = (string) $cle;
+            }
+        }
+
+        return array_values(array_unique($manquantes));
+    }
+
+    /**
+     * Lignes d'alerte du rapport d'import : règles non appliquées, médailles partagées, configurations invalides.
+     *
+     * @param array{reglesNonAppliquees: list<string>, medaillesPartagees: list<string>, configurationsInvalides: list<string>} $rapport
+     *
+     * @return list<string>
+     */
+    public static function alertes(array $rapport): array
+    {
+        $alertes = [];
+        if ([] !== $rapport['reglesNonAppliquees']) {
+            $alertes[] = 'Règles du manifeste non appliquées (l\'interactif garde les siennes ; à reporter dans l\'admin, Interactifs › Gamification, si besoin) : '.implode(', ', $rapport['reglesNonAppliquees']).'.';
+        }
+        if ([] !== $rapport['medaillesPartagees']) {
+            $alertes[] = 'Médailles déjà déclarées par un autre interactif (ni recréées ni rattachées à celui-ci) : '.implode(', ', $rapport['medaillesPartagees']).'.';
+        }
+        foreach ($rapport['configurationsInvalides'] as $configuration) {
+            $alertes[] = 'Configuration qui ne respecte plus le schéma (à corriger dans l\'admin) : '.$configuration.'.';
+        }
+
+        return $alertes;
+    }
+
+    /**
+     * Avertissements de l'import (#225), qui ne l'empêchent pas : un champ du `configSchema` sans `title` n'aurait que
+     * son nom technique dans le formulaire de l'admin.
+     *
+     * @return list<string>
+     */
+    public static function avertissements(?array $schema): array
+    {
+        return array_map(
+            static fn (string $chemin): string => \sprintf('Champ sans « title » dans le configSchema : %s (le formulaire de l\'admin affichera « %s »).', $chemin, preg_replace('/^.*[.\]]/', '', $chemin)),
+            null === $schema ? [] : ConfigSchema::champsSansTitre($schema),
+        );
+    }
+
 }

@@ -26,7 +26,13 @@
   manifeste** (#185) : les règles nouvelles sont aussi ajoutées une à une dans les listes existantes (règle XP d'un
   `evenement` qui n'en a pas, règle d'une `medaille` qui n'en a pas, entrée absente de `attribuables`/`scoreSession`),
   sans rien modifier ni retirer ; à version égale, une règle supprimée dans l'admin ne revient pas. Les médailles absentes sont
-  créées. Rapport dans la commande et l'admin ; `app:interactif:import … --dry-run` montre l'effet sans rien écrire.
+  créées. Rapport dans la commande et l'admin ; `app:interactif:import … --dry-run` montre l'effet sans rien écrire
+  (images des médailles comprises : mêmes contrôles de format, poids et dimensions, #226). **Ce qui n'est pas
+  appliqué est signalé** en alerte (#226) : règles du manifeste absentes ou différentes de celles que garde
+  l'interactif (`reglesNonAppliquees`, ex. `xp:jeu.fini` réglée autrement dans l'admin, ou nouvelle règle d'une
+  version déjà importée), médailles déjà déclarées par un autre interactif (`medaillesPartagees` : ni recréées ni
+  rattachées), configurations de l'interactif ou de ses étapes qui ne respectent plus le nouveau `configSchema`
+  (`configurationsInvalides`). Rien n'est modifié pour autant : à reporter dans l'admin si besoin.
   **Image d'une médaille** (#147) : `{ "libelle": …, "image": "medailles/eclair.jpg", "texteAlternatif": "…" }`, chemin
   relatif au dossier de l'interactif (`public/interactifs/<id>/`, ou dossier du manifeste pour la commande), importé
   dans la médiathèque avec les contrôles d'un envoi admin (titre « Médaille <libellé> ») ; seulement pour une médaille

@@ -158,9 +158,26 @@ body:has(.ao-jeu) { overflow: hidden; }
 .ao-signal { min-height: 44px; justify-content: flex-start; }
 .ao-signal[aria-pressed="true"] { outline: 3px solid var(--nv-accent); outline-offset: 2px; }
 .ao-canvas--repere { cursor: crosshair; }
+/* Messages vocaux (#293) : bouton à maintenir (aucun geste du navigateur dessus : ni défilement, ni menu, ni sélection) */
+.ao-voix { display: grid; gap: var(--nv-esp-1); max-width: 14rem; }
+.ao-parler, .ao-son { min-height: 44px; justify-content: flex-start; }
+.ao-parler { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ao-parler[data-nv-voix="micro"] { outline: 3px solid var(--nv-accent); outline-offset: 2px; background: var(--nv-accent); color: var(--nv-sur-accent); }
+.ao-vocal {
+    margin: 0;
+    padding: var(--nv-esp-1) var(--nv-esp-2);
+    font-size: var(--nv-taille-petite);
+    background: color-mix(in srgb, var(--nv-surface) 90%, transparent);
+    border-radius: var(--nv-rayon);
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--nv-esp-1);
+}
+.ao-signaler { min-height: 32px; font-size: var(--nv-taille-petite); padding-block: 0; }
 @media (max-width: 480px), (orientation: landscape) and (max-height: 500px) {
-    .ao-signal { padding-inline: var(--nv-esp-2); }
-    .ao-signal { font-size: var(--nv-taille-petite); }
+    .ao-signal, .ao-parler, .ao-son { padding-inline: var(--nv-esp-2); }
+    .ao-signal, .ao-parler, .ao-son { font-size: var(--nv-taille-petite); }
+    /* Signaux et voix sur deux colonnes : la colonne des actions laisse la place au bouton « Examiner » */
+    .ao-signaux, .ao-voix { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 17rem; }
+    .ao-vocal { grid-column: 1 / -1; }
     .ao-equipe-hud { display: none; }
 }
 
