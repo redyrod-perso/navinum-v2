@@ -198,11 +198,16 @@ et `partie.onSignal()` (0.41.0). Contrat : `specs/005-interactifs-config/contrac
   pour `partie.etat`) ; les signaux rejoués après une coupure sont anciens : un jeu interpole vers la dernière
   position reçue.
 
-### Messages vocaux (#265, partie 1/2 : serveur)
+### Messages vocaux (#265)
 
 Un joueur maintient un bouton, sa voix (20 s au plus) part à son groupe, qui l'entend à la fin de l'enregistrement :
-pas de conversation continue, aucun service extérieur (décision du porteur). `App\Partie\Vocaux`, routes dans
-`SessionController`, tests `PartieVocalTest`. La librairie (`api.voix`) viendra en partie 2/2.
+pas de conversation continue, aucun service extérieur (décision du porteur). Serveur : `App\Partie\Vocaux`, routes
+dans `SessionController`, tests `PartieVocalTest`. Librairie : module `api.voix` (0.48.0 ; micro demandé à l'appui,
+`MediaRecorder`, lecture à la suite, clavier), voir le kit du développeur et le README de la librairie.
+
+- **Réglages connus des joueurs** : la session porte `vocal` → `{ actif, duree }` (calculé à l'ouverture du lobby
+  d'après le jeu et la configuration du lancement), pour afficher ou non le bouton et régler l'arrêt automatique. Le
+  serveur recalcule tout à chaque envoi : c'est lui qui fait foi.
 
 - `POST /api/session/{id}/vocal` (multipart : `fichier`, `duree` en ms, plus `launchToken` ou `interactif` comme les
   autres appels) → 201 `{ url, duree }` ; publication `partie.vocal` → `{ joueur, url, duree }` sur le topic de la

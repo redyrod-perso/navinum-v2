@@ -378,6 +378,24 @@ class PartieVocalTest extends WebTestCase
         $this->assertSame([], $this->fichiers());
     }
 
+    /** Les joueurs connaissent les réglages (bouton affiché ou non, durée maximale) dès l'entrée dans le groupe. */
+    public function testReglagesConnusDesJoueurs(): void
+    {
+        $this->interactif(['duree' => 15]);
+        $cree = $this->post('/api/session/create', 'Alice', ['playerName' => 'Alice', 'sessionId' => $this->nom, 'interactif' => $this->jeu->getId()->toRfc4122()]);
+        $this->assertSame(['actif' => true, 'duree' => 15], $cree['session']['vocal'] ?? null);
+        $rejoint = $this->post("$this->chemin/join$this->suffixe", 'Bob', ['playerName' => 'Bob']);
+        $this->assertSame(['actif' => true, 'duree' => 15], $rejoint['session']['vocal'] ?? null);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('desactivations')]
+    public function testReglagesDesactivesConnusDesJoueurs(array|false|null $vocal, array $config): void
+    {
+        $this->interactif($vocal, $config);
+        $cree = $this->post('/api/session/create', 'Alice', ['playerName' => 'Alice', 'sessionId' => $this->nom, 'interactif' => $this->jeu->getId()->toRfc4122()]);
+        $this->assertSame(['actif' => false, 'duree' => Vocaux::DUREE_DEFAUT], $cree['session']['vocal'] ?? null);
+    }
+
     public function testSignalementJournalisePourLOrganisateur(): void
     {
         $this->interactif();

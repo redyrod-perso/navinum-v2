@@ -462,6 +462,8 @@ class SessionController extends AbstractController
             'signaux' => ['intervalle' => $this->signaux->intervalle($this->configurations->intervalleSignaux($source))],
             // Retour d'un joueur parti en pleine partie (#276) : délai en secondes, connu des joueurs
             'retour' => ['delai' => Retour::delai($this->configurations->delaiRetour($source))],
+            // Messages vocaux (#265) : permis ou non, durée maximale (s), connus des joueurs (recalculés à chaque envoi)
+            'vocal' => $this->configurations->vocal($source),
             'variante' => null,
             'options' => $groupe['options'] ?? null,
             'exclus' => $groupe['exclus'] ?? [],

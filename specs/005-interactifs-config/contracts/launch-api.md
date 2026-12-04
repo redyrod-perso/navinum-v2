@@ -115,6 +115,7 @@ sur `fetch`), jamais dans l'URL ni dans un cookie (plusieurs parties possibles p
   Désactivés par `"x-navinum": { "vocal": false }`, ou par la configuration (`vocal: false`, `modeBorne: true`).
   `GET /api/session/{id}/vocal/{fichier}` (joueurs seulement, jamais mis en cache) ; `POST …/{fichier}/signaler` → 202.
   Fichiers effacés dès que la partie n'est plus en cours ; 60 au plus par partie (les plus anciens sont effacés : 404).
+  La session porte `vocal` → `{ actif, duree }` (s) pour régler le bouton ; librairie : module `api.voix` (0.48.0).
 - Lancement : `mercure.jeton` valable jusqu'à l'expiration du lancement.
 
 **Reprise après coupure.** Le hub garde un historique borné (transport bolt, 5 000 événements) ; à la reconnexion, la
