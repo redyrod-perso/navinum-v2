@@ -5,6 +5,7 @@ namespace App\Service;
 use App\Entity\Interactif;
 use App\Entity\Media;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Images de la médiathèque dans la configuration d'un interactif (#148).
@@ -14,6 +15,12 @@ use Doctrine\ORM\EntityManagerInterface;
  * - à l'enregistrement, la valeur doit être l'adresse d'une image existante, ou vide (`erreurs()`) ;
  * - la configuration garde l'adresse relative (`/medias/…`, valable en ligne comme en réseau local) ; ce qui part vers
  *   les interactifs reçoit l'adresse absolue (`publique()`), comme les autres images (#83).
+ *
+ * Image livrée avec le jeu (#183) : la valeur peut aussi être un chemin relatif au dossier d'un interactif hébergé
+ * (`images/x.jpg`), le plus souvent la valeur par défaut du manifeste. Une valeur qui commence par `/` est une adresse
+ * de la médiathèque ; toute autre valeur est un chemin livré, refusé s'il a un schéma (`http:`, `data:`…), sort du
+ * dossier (`..`), ou si le fichier n'existe pas dans `public/interactifs/<id>/`. Les interactifs le reçoivent en
+ * adresse absolue sur le domaine des interactifs : `INTERACTIFS_URL/interactifs/<id>/images/x.jpg`.
  */
 final class MediasConfiguration
 {
@@ -22,6 +29,8 @@ final class MediasConfiguration
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly AdressesMedias $adresses,
+        #[Autowire('%kernel.project_dir%')] private readonly string $racine,
+        #[Autowire('%env(INTERACTIFS_URL)%')] private readonly string $interactifsUrl,
     ) {
     }
 
@@ -67,22 +76,79 @@ final class MediasConfiguration
         if (null === $schema || !ConfigSchema::isSchema($schema)) {
             return $publique;
         }
-        $absolue = self::parcourir($schema, $publique, fn ($v) => \is_string($v) ? $this->adresses->absolue($v) : $v);
+        $absolue = self::parcourir($schema, $publique, fn ($v) => match (true) {
+            !\is_string($v) || '' === $v => $v,
+            self::estMediatheque($v) => $this->adresses->absolue($v),
+            // Image livrée : servie depuis le dossier de l'interactif, sur le domaine des interactifs (#183)
+            $interactif->isHeberge() && null === self::erreurChemin($v) => rtrim($this->interactifsUrl, '/').$interactif->getDossier().$v,
+            default => $v,
+        });
 
         return \is_array($absolue) ? $absolue : [];
     }
 
     /**
-     * Erreurs des champs image : valeur qui n'est ni vide ni l'adresse d'une image de la médiathèque.
+     * Erreurs des champs image : valeur qui n'est ni vide, ni l'adresse d'une image de la médiathèque, ni une image
+     * livrée dans le dossier de l'interactif (hébergé par Navinum).
      *
      * @return list<string>
      */
-    public function erreurs(array $schema, array $config): array
+    public function erreurs(array $schema, array $config, ?Interactif $interactif = null): array
+    {
+        return $this->erreursValeurs($schema, $config, $this->dossier($interactif));
+    }
+
+    /**
+     * Erreurs des valeurs par défaut des champs image d'un schéma (import du manifeste) : mêmes règles que `erreurs()`.
+     * `$dossier` : dossier des fichiers de l'interactif (null : pas d'image livrée possible).
+     *
+     * @return list<string>
+     */
+    public function erreursDesDefauts(array $schema, ?string $dossier): array
+    {
+        $erreurs = [];
+        foreach (self::defauts($schema) as [$noeud, $defaut]) {
+            $erreurs = [...$erreurs, ...$this->erreursValeurs($noeud, $defaut, $dossier)];
+        }
+
+        return array_values(array_unique($erreurs));
+    }
+
+    /**
+     * Forme d'un chemin d'image livrée (sans regarder le disque) : la raison du refus, ou null s'il est acceptable.
+     * Chemin relatif au dossier de l'interactif, sans schéma, sans `..`, sans `\`, ni `?` ou `#`.
+     */
+    public static function erreurChemin(string $chemin): ?string
+    {
+        return match (true) {
+            1 === preg_match('#^[a-z][a-z0-9+.-]*:#i', $chemin) => 'une adresse (http:, data:…) n\'est pas acceptée, seulement une image de la médiathèque ou un chemin du dossier du jeu',
+            str_starts_with($chemin, '/') || str_starts_with($chemin, '\\') => 'chemin absolu : il doit être relatif au dossier du jeu (ex. images/photo.jpg)',
+            1 === preg_match('#(^|[/\\\\])\.\.([/\\\\]|$)#', $chemin) => 'le chemin sort du dossier du jeu (..)',
+            1 === preg_match('#[\\\\?\#\x00-\x1f]#', $chemin) => 'caractère interdit dans le chemin (\\, ?, # ou caractère de contrôle)',
+            default => null,
+        };
+    }
+
+    /** Une adresse de la médiathèque commence par `/` (et pas `//`, adresse d'un autre site). */
+    private static function estMediatheque(string $valeur): bool
+    {
+        return str_starts_with($valeur, '/') && !str_starts_with($valeur, '//');
+    }
+
+    /** @return list<string> */
+    private function erreursValeurs(array $schema, mixed $config, ?string $dossier): array
     {
         $erreurs = [];
         $connues = null;
-        self::parcourir($schema, $config, function ($v) use (&$erreurs, &$connues) {
+        self::parcourir($schema, $config, function ($v) use (&$erreurs, &$connues, $dossier) {
             if (null === $v || '' === $v) {
+                return $v;
+            }
+            if (\is_string($v) && !self::estMediatheque($v) && !str_starts_with($v, '//')) {
+                if (null !== ($erreur = $this->erreurLivree($v, $dossier))) {
+                    $erreurs[] = \sprintf('Image « %s » : %s.', $v, $erreur);
+                }
+
                 return $v;
             }
             $connues ??= array_flip($this->adressesConnues());
@@ -96,18 +162,85 @@ final class MediasConfiguration
         return $erreurs;
     }
 
+    /** Image livrée : forme du chemin, puis fichier présent dans le dossier de l'interactif (sans en sortir). */
+    private function erreurLivree(string $chemin, ?string $dossier): ?string
+    {
+        if (null !== ($erreur = self::erreurChemin($chemin))) {
+            return $erreur;
+        }
+        $base = null !== $dossier ? realpath($dossier) : false;
+        if (false === $base) {
+            return 'image livrée impossible, l\'interactif n\'est pas hébergé par Navinum (ou son dossier est absent)';
+        }
+        $fichier = realpath($base.'/'.$chemin);
+        if (false === $fichier || !str_starts_with($fichier, $base.\DIRECTORY_SEPARATOR) || !is_file($fichier)) {
+            return 'fichier introuvable dans le dossier du jeu';
+        }
+
+        return null;
+    }
+
+    /** Dossier des fichiers d'un interactif hébergé (`public/interactifs/<id>`), null sinon. */
+    private function dossier(?Interactif $interactif): ?string
+    {
+        return null !== $interactif && $interactif->isHeberge() ? $this->racine.'/public'.rtrim($interactif->getDossier(), '/') : null;
+    }
+
     /**
-     * Schéma pour l'éditeur de l'admin : chaque champ image devient une liste des images de la médiathèque (titre),
-     * avec un aperçu de l'image choisie. Le schéma enregistré n'est pas modifié.
+     * Valeurs par défaut d'un schéma, avec leur nœud : [nœud, défaut] pour chaque `default` (objets et listes compris).
+     *
+     * @return list<array{0: array, 1: mixed}>
      */
-    public function schemaEditeur(array $schema): array
+    private static function defauts(array $schema): array
+    {
+        $trouves = \array_key_exists('default', $schema) ? [[$schema, $schema['default']]] : [];
+        if (\is_array($schema['items'] ?? null)) {
+            $trouves = [...$trouves, ...self::defauts($schema['items'])];
+        }
+        foreach (\is_array($schema['properties'] ?? null) ? $schema['properties'] : [] as $sous) {
+            if (\is_array($sous)) {
+                $trouves = [...$trouves, ...self::defauts($sous)];
+            }
+        }
+
+        return $trouves;
+    }
+
+    /** Images livrées citées par les valeurs par défaut du schéma (liste de l'admin). @return list<string> */
+    private static function imagesLivrees(array $schema): array
+    {
+        $chemins = [];
+        foreach (self::defauts($schema) as [$noeud, $defaut]) {
+            self::parcourir($noeud, $defaut, function ($v) use (&$chemins) {
+                if (\is_string($v) && '' !== $v && !self::estMediatheque($v) && null === self::erreurChemin($v)) {
+                    $chemins[$v] = true;
+                }
+
+                return $v;
+            });
+        }
+
+        return array_keys($chemins);
+    }
+
+    /**
+     * Schéma pour l'éditeur de l'admin : chaque champ image devient une liste : les images livrées avec le jeu (citées
+     * par les valeurs par défaut du manifeste, #183), puis celles de la médiathèque (titre), avec un aperçu de l'image
+     * choisie. Le schéma enregistré n'est pas modifié.
+     */
+    public function schemaEditeur(array $schema, ?Interactif $interactif = null): array
     {
         $medias = null;
-        $transformer = function (array $noeud) use (&$transformer, &$medias): array {
+        $livrees = null !== $this->dossier($interactif) ? self::imagesLivrees($schema) : [];
+        $transformer = function (array $noeud) use (&$transformer, &$medias, $livrees): array {
             if (self::estMedia($noeud)) {
                 $medias ??= $this->em->getRepository(Media::class)->findBy([], ['titre' => 'ASC']);
-                $noeud['enum'] = ['', ...array_map(static fn (Media $m) => $m->getAdresse(), $medias)];
-                $noeud['options'] = ($noeud['options'] ?? []) + ['enum_titles' => ['— Aucune image —', ...array_map(static fn (Media $m) => $m->getTitre(), $medias)]];
+                $noeud['enum'] = ['', ...$livrees, ...array_map(static fn (Media $m) => $m->getAdresse(), $medias)];
+                $noeud['options'] = ($noeud['options'] ?? []) + ['enum_titles' => [
+                    '— Aucune image —',
+                    ...array_map(static fn (string $c) => 'Image livrée avec le jeu : '.$c, $livrees),
+                    ...array_map(static fn (Media $m) => $m->getTitre(), $medias),
+                ]];
                 $noeud['links'] = [['rel' => 'Aperçu', 'href' => '{{self}}', 'mediaType' => 'image/*']];
                 unset($noeud['format']);
 

@@ -17,7 +17,6 @@ export function normaliserNiveau(brut = {}, rang = 0) {
     const n = brut && typeof brut === 'object' ? brut : {};
     return {
         image: typeof n.image === 'string' ? n.image : '',
-        imageLivree: typeof n.imageLivree === 'string' ? n.imageLivree : '',
         titre: typeof n.titre === 'string' && n.titre.trim() ? n.titre.trim() : `Niveau ${rang + 1}`,
         legende: typeof n.legende === 'string' ? n.legende : '',
         anecdote: typeof n.anecdote === 'string' ? n.anecdote : '',
@@ -43,7 +42,10 @@ export function normaliserNiveaux(liste) {
     return (niveaux.length ? niveaux : [{}]).map((n, i) => normaliserNiveau(n, i));
 }
 
-/** Image d'un niveau : celle de la médiathèque si elle est choisie, sinon celle livrée avec le jeu. */
+/**
+ * Image d'un niveau : adresse donnée par Navinum, une image de la médiathèque ou une image livrée avec le jeu (#183,
+ * adresse absolue dans le dossier du jeu) ; un chemin relatif (`images/x.jpg`) se charge aussi tel quel.
+ */
 export function imageDuNiveau(niveau) {
-    return niveau.image || niveau.imageLivree || '';
+    return niveau.image || '';
 }

@@ -133,7 +133,10 @@ Les échéances sont publiées en absolu (ms ou ISO 8601) ; la librairie corrige
 ## 3 bis. Secrets et épreuves (#98, #100, #149)
 
 Champs `"format": "navinum-media"` (#148) : image de la médiathèque choisie dans l'admin ; dans `config`, adresse
-absolue (`https://<navinum>/medias/…`).
+absolue (`https://<navinum>/medias/…`). Image livrée avec le jeu (#183) : la valeur enregistrée est un chemin relatif
+au dossier de l'interactif hébergé (`images/x.jpg`, souvent la valeur par défaut du manifeste) ; dans `config`, elle
+devient l'adresse absolue du fichier sur le domaine des interactifs : `<INTERACTIFS_URL>/interactifs/<id>/images/x.jpg`.
+Dans les deux cas, le jeu la charge telle quelle. Une valeur vide reste vide.
 
 Champs `x-navinum.secret` du schéma : absents de `config` (lancement, `GET /api/interactifs/{id}/configuration`, mises à
 jour à chaud). Le serveur seul les compare. Mécanique commune à tous les interactifs (`App\Partie\Epreuve`), réglée par

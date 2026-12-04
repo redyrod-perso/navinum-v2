@@ -41,6 +41,9 @@ use Symfony\Component\Uid\Uuid;
  * une règle de médaille pour une `medaille` qui n'en a pas, une entrée absente de `attribuables` ou `scoreSession`.
  * Rien n'est modifié ni retiré ; à version égale, une règle supprimée dans l'admin n'est donc jamais remise.
  *
+ * Images par défaut des champs `navinum-media` du schéma (#183) : vide, adresse de la médiathèque, ou chemin d'une image
+ * livrée dans le dossier de l'interactif (`MediasConfiguration::erreursDesDefauts()`) ; sinon l'import échoue.
+ *
  * Image des médailles (#147) : `image` est un chemin relatif au dossier de l'interactif (`public/interactifs/<id>/`,
  * ou le dossier du manifeste passé en paramètre), importé dans la médiathèque avec les mêmes contrôles qu'un envoi
  * dans l'admin (format, poids, dimensions). Seulement pour une médaille créée : jamais d'écrasement d'une médaille
@@ -52,6 +55,7 @@ final class ManifestImporter
         private readonly EntityManagerInterface $em,
         private readonly InteractifRepository $interactifs,
         private readonly Mediatheque $mediatheque,
+        private readonly MediasConfiguration $medias,
         #[Autowire('%kernel.project_dir%')] private readonly string $racine,
     ) {
     }
@@ -148,6 +152,11 @@ final class ManifestImporter
         }
         // Images des médailles à créer : fichiers vérifiés avant tout enregistrement
         $dossier ??= null !== $id ? $this->racine.'/public/interactifs/'.$id->toRfc4122() : null;
+        // Images par défaut des champs `navinum-media` : médiathèque, ou image livrée dans le dossier du jeu (#183),
+        // avec les mêmes règles que l'admin ; un interactif externe (`url`) n'a pas de dossier chez Navinum
+        if (\is_array($schema) && [] !== ($erreursImages = $this->medias->erreursDesDefauts($schema, null === $url ? $dossier : null))) {
+            throw new \InvalidArgumentException('Valeurs par défaut de "configSchema" : '.implode(' ; ', $erreursImages));
+        }
         $images = [];
         foreach (null !== $gamification ? ($gamification['medailles'] ?? []) : [] as $definition) {
             $nom = \is_array($definition) ? trim((string) ($definition['libelle'] ?? '')) : '';
