@@ -1,5 +1,7 @@
 import { ValidationError } from '../core/Errors.js';
-import { resolveHubUrl, subscribe } from '../core/Realtime.js';
+import { resolveHubUrl } from '../core/Realtime.js';
+import { Collections } from '../modules/collections/Collections.js';
+import { suivreEnveloppes } from '../modules/tempsReel/Enveloppes.js';
 
 /** Topic Mercure publié par Navinum à chaque création de groupe. */
 export const RFID_GROUPES_TOPIC = 'rfid-groupes';
@@ -43,17 +45,9 @@ export class RfidGroupeAPI {
      * @throws {NetworkError} En cas d'erreur réseau
      */
     async list(params = {}) {
-        const groupes = [];
-        let data = await this.client.get(this.basePath, { params, headers: LD_JSON });
-        for (let page = 1; ; page++) {
-            const members = data && (data.member || data['hydra:member']);
-            if (Array.isArray(members)) groupes.push(...members);
-            const view = data && (data.view || data['hydra:view']);
-            const suivante = view && (view.next || view['hydra:next']);
-            if (!suivante || page >= RfidGroupeAPI.PAGES_MAX) break;
-            data = await this.client.get(suivante, { headers: LD_JSON });
-        }
-        return groupes;
+        // Pages suivies par le module collections (#217)
+        return Collections.toutesLesPages((adresse, options) => this.client.get(adresse, options), this.basePath,
+            { params, headers: LD_JSON }, RfidGroupeAPI.PAGES_MAX);
     }
 
     /**
@@ -75,12 +69,9 @@ export class RfidGroupeAPI {
      */
     onCreated(callback) {
         const config = this.client.config;
-        return subscribe(resolveHubUrl(config.mercureHub, config.baseURL), RFID_GROUPES_TOPIC, (data) => {
-            // Enveloppe { id, type, version, date, donnees } (#95) ; canal public
-            if (data && data.type === 'groupe.cree' && data.donnees && data.donnees.groupe) {
-                callback(data.donnees.groupe);
-            }
-        }, { log: (...args) => config.log(...args) });
+        // Enveloppe { id, type, version, date, donnees } (#95) ; canal public. Filtrage : module temps réel (#217)
+        return suivreEnveloppes(resolveHubUrl(config.mercureHub, config.baseURL), RFID_GROUPES_TOPIC,
+            { type: 'groupe.cree', champ: 'groupe' }, callback, { log: (...args) => config.log(...args) });
     }
 
     /**

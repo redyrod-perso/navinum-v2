@@ -1474,7 +1474,10 @@ navinum-api/
 │   │   ├── auth/               # api.auth : Auth, ModeInvite (session), Stockage (appareil)
 │   │   ├── gamification/       # api.gamification
 │   │   ├── multijoueur/        # api.multijoueur (Partie)
-│   │   └── tempsReel/          # api.tempsReel (canaux privés, présence), api.horloge
+│   │   ├── configuration/      # api.configuration ; Schema.js : défauts d'un configSchema
+│   │   ├── lancement/          # contexte de api.launch() (Lancement), configuration à chaud
+│   │   ├── collections/        # collections paginées d'API Platform (Collections.toutesLesPages)
+│   │   └── tempsReel/          # api.tempsReel (canaux privés, présence), api.horloge ; Enveloppes.js
 │   ├── react/                  # Hooks React facultatifs (NavinumAPI.creerHooksReact)
 │   ├── resources/              # Appels HTTP par ressource du serveur (sans logique)
 │   │   ├── BaseResource.js     # Classe de base (CRUD)
@@ -1482,7 +1485,8 @@ navinum-api/
 │   │   ├── ExpositionAPI.js    # API Expositions
 │   │   ├── InteractifAPI.js    # API Interactifs
 │   │   ├── VisiteurAPI.js      # API Visiteurs
-│   │   └── LaunchAPI.js        # API Lancement (jeton ?nv=)
+│   │   ├── RfidGroupeAPI.js    # API Groupes (pages : module collections)
+│   │   └── LaunchAPI.js        # API Lancement (jeton ?nv= ; contexte : module lancement)
 │   └── index.js                # Point d'entrée principal
 ├── dist/                       # Builds générés
 │   ├── navinum-api.js          # Version développement

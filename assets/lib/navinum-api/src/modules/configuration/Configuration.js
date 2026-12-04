@@ -1,3 +1,5 @@
+import { defautsDuSchema } from './Schema.js';
+
 /**
  * Configuration de l'interactif (#97), quel que soit le mode de lancement.
  *
@@ -24,6 +26,16 @@ export class Configuration {
     }
 
     /**
+     * Valeurs par défaut d'un `configSchema` (le `default` d'un nœud l'emporte ; sinon les `properties` qui en ont un).
+     *
+     * @param {Object|null|undefined} schema - JSON Schema de la configuration
+     * @returns {Object} Valeurs par défaut (objet vide si aucune)
+     */
+    static defauts(schema) {
+        return defautsDuSchema(schema);
+    }
+
+    /**
      * Charge la configuration effective de l'interactif.
      *
      * @param {Object} [options]
@@ -42,7 +54,8 @@ export class Configuration {
         let defaults = {};
         let erreurManifeste = null;
         try {
-            ({ manifest, defaults } = await this.api.interactifs.chargerManifeste(adresse));
+            manifest = await this.api.interactifs.lireManifeste(adresse);
+            defaults = defautsDuSchema(manifest && manifest.configSchema);
             this.manifest = manifest;
         } catch (error) {
             erreurManifeste = error;

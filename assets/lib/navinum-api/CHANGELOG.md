@@ -7,6 +7,24 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.48.1] - 2026-12-04
+
+### Changed
+- Logique sortie des ressources vers des modules (#217), sans changement de l'API publique :
+  - `modules/lancement` (`Lancement`) : contexte de `api.launch()` / `api.launches.resolve()` (fonctions liées au
+    jeton, `identify()` qui met à jour `ctx.visiteur`), abonnement à la configuration (`LaunchAPI.subscribeConfig`,
+    `ctx.onConfigChange`) et catalogue des médailles (`ctx.medailles()` rend toujours une liste) ;
+  - `modules/collections` (`Collections.toutesLesPages`) : pages d'une collection API Platform
+    (`api.rfidGroupes.list`) ;
+  - `modules/tempsReel/Enveloppes.js` (`suivreEnveloppes`) : filtrage des enveloppes Mercure par type
+    (`api.rfidGroupes.onCreated`, configuration à chaud) ;
+  - `modules/configuration/Schema.js` (`defautsDuSchema`, `Configuration.defauts`) : défauts d'un `configSchema`
+    (`InteractifAPI.defaultsFromSchema` y délègue). Nouvelle méthode `api.interactifs.lireManifeste(url)` (appel
+    seul) ; `chargerManifeste` est gardée.
+- `NavinumAPI.Lancement`, `NavinumAPI.Collections`, `NavinumAPI.Configuration` exposés (tests, usages avancés).
+
+---
+
 ## [0.48.0] - 2026-12-03
 
 ### Added

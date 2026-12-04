@@ -26,6 +26,8 @@ import { Theme } from './modules/theme/Theme.js';
 import { Bandeau } from './modules/bandeau/Bandeau.js';
 import { Portail } from './modules/portail/Portail.js';
 import { Configuration } from './modules/configuration/Configuration.js';
+import { Lancement } from './modules/lancement/Lancement.js';
+import { Collections } from './modules/collections/Collections.js';
 import { Memoire } from './modules/memoire/Memoire.js';
 import { PleinEcran } from './modules/pleinEcran/PleinEcran.js';
 import { TempsReel, Horloge } from './modules/tempsReel/TempsReel.js';
@@ -227,6 +229,10 @@ NavinumAPI.Partie = Partie;
 /** Bandeau Navinum (#150) : `api.bandeau` ; la classe sert aux tests et aux rendus personnalisés. */
 NavinumAPI.Bandeau = Bandeau;
 NavinumAPI.PleinEcran = PleinEcran;
+/** Logique des ressources (#217) : contexte de lancement, collections paginées, configuration (servent aux tests). */
+NavinumAPI.Lancement = Lancement;
+NavinumAPI.Collections = Collections;
+NavinumAPI.Configuration = Configuration;
 NavinumAPI.Voix = Voix;
 /** Couche React facultative : `const { usePartie } = NavinumAPI.creerHooksReact(React)`. */
 NavinumAPI.creerHooksReact = creerHooks;
@@ -253,6 +259,8 @@ export {
     Theme,
     Bandeau,
     Configuration,
+    Lancement,
+    Collections,
     Memoire,
     PleinEcran,
     Voix,
