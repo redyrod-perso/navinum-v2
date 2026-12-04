@@ -22,6 +22,8 @@ use Symfony\Component\Uid\Uuid;
  */
 abstract class AbstractCrudController extends AbstractController
 {
+    use VerificationCsrfTrait;
+
     protected const PER_PAGE = 30;
 
     public function __construct(protected readonly EntityManagerInterface $em)
@@ -68,6 +70,7 @@ abstract class AbstractCrudController extends AbstractController
         return $this->render($this->template('index'), [
             'crud' => $config,
             'items' => $items,
+            'confirmations' => $this->confirmationsSuppression($items),
             'q' => $q,
             'page' => $page,
             'pages' => max(1, (int) ceil($total / static::PER_PAGE)),
@@ -117,18 +120,26 @@ abstract class AbstractCrudController extends AbstractController
     {
         $this->denyIfReadonly();
         $entity = $this->findEntity($id);
-        if (!$this->isCsrfTokenValid('delete'.$id, (string) $request->request->get('_token'))) {
-            $this->addFlash('danger', 'Jeton de sécurité invalide, suppression annulée.');
-        } else {
-            $this->em->remove($entity);
-            $this->em->flush();
-            $this->addFlash('success', $this->config()['label'].' supprimé(e).');
-        }
+        $this->checkCsrf($request, 'delete'.$id);
+        $this->em->remove($entity);
+        $this->em->flush();
+        $this->addFlash('success', $this->config()['label'].' supprimé(e).');
 
         return $this->redirectToRoute($this->config()['route'].'index');
     }
 
     // --- Points d'extension -------------------------------------------------
+
+    /**
+     * Ce qui part en cascade (clés étrangères ON DELETE CASCADE) quand une entité est supprimée, chiffré dans la
+     * confirmation de suppression (#227) : [classe liée, champ qui désigne l'entité, libellé au singulier, au pluriel].
+     *
+     * @return list<array{0: class-string, 1: string, 2: string, 3: string}>
+     */
+    protected function cascades(): array
+    {
+        return [];
+    }
 
     /** Requête de liste ; à surcharger pour restreindre (ex. organisateur). Alias obligatoire : e. */
     protected function listQueryBuilder(): QueryBuilder
@@ -185,6 +196,36 @@ abstract class AbstractCrudController extends AbstractController
         $this->denyUnlessAllowed($entity);
 
         return $entity;
+    }
+
+    /**
+     * Texte de confirmation de suppression de chaque élément de la page, avec le nombre réel de ce qui partira en
+     * cascade (une requête groupée par cascade, pour toute la page).
+     *
+     * @param list<object> $items
+     *
+     * @return array<string, string> identifiant => texte
+     */
+    private function confirmationsSuppression(array $items): array
+    {
+        $ids = array_map(static fn (object $e): string => (string) $e->getId(), $items);
+        $pertes = array_fill_keys($ids, []);
+        foreach ([] === $ids ? [] : $this->cascades() as [$classe, $champ, $un, $plusieurs]) {
+            $lignes = $this->em->createQueryBuilder()
+                ->select("IDENTITY(c.$champ) AS cible, COUNT(c) AS nombre")
+                ->from($classe, 'c')
+                ->where("c.$champ IN (:ids)")
+                ->setParameter('ids', $ids)
+                ->groupBy("c.$champ")
+                ->getQuery()->getArrayResult();
+            foreach ($lignes as $ligne) {
+                $n = (int) $ligne['nombre'];
+                $pertes[(string) $ligne['cible']][] = $n.' '.(1 === $n ? $un : $plusieurs);
+            }
+        }
+
+        return array_map(static fn (array $p): string => 'Supprimer définitivement cet élément ?'
+            .([] === $p ? '' : ' Seront aussi supprimés : '.implode(', ', $p).'.'), $pertes);
     }
 
     private function denyIfReadonly(): void
