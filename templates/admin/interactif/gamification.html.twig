@@ -59,8 +59,10 @@
 {% endblock %}
 
 {% block javascripts %}
-<script src="https://cdn.jsdelivr.net/npm/@json-editor/json-editor@2.15.1/dist/jsoneditor.min.js"></script>
-<script>
+{# json-editor 2.15.1 servi par Navinum (AssetMapper, #224) ; secours : _editeur_secours.html.twig #}
+<script type="module">
+import { JSONEditor } from '@json-editor/json-editor';
+
 (() => {
     JSONEditor.defaults.languages.fr = {
         error_notset: 'Ce champ est obligatoire', error_notempty: 'Valeur obligatoire', error_minLength: 'Au moins {{ '{{0}}' }} caractère(s)',
@@ -98,6 +100,8 @@
             editor.onChange();
         }
     });
+    document.getElementById('regles-editor').dataset.pret = '1';
 })();
 </script>
+{{ include('admin/_editeur_secours.html.twig', {editeur: 'regles-editor'}) }}
 {% endblock %}
