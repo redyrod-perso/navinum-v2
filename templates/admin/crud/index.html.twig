@@ -10,9 +10,17 @@
     {% endif %}
 </div>
 
+{% if filtre %}
+<div class="alert alert-light border d-flex flex-wrap align-items-center gap-2 py-2">
+    <span><i class="bi bi-funnel"></i> {{ crud.labelPlural }} {{ filtre.titre }}{{ filtre.libelle ? ' « ' ~ filtre.libelle ~ ' »' }}</span>
+    <a class="ms-auto" href="{{ path(crud.route ~ 'index') }}">Tout afficher</a>
+</div>
+{% endif %}
+
 {% if crud.search ?? false %}
 <form class="mb-3" method="get" role="search">
     <div class="input-group" style="max-width: 420px">
+        {% if filtre %}<input type="hidden" name="{{ filtre.parametre }}" value="{{ filtre.id }}">{% endif %}
         <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Rechercher…" aria-label="Rechercher">
         <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search"></i></button>
     </div>
@@ -32,7 +40,8 @@
             {% for item in items %}
                 <tr>
                     {% for field, label in crud.columns %}
-                        <td>{{ m.value(attribute(item, field)) }}</td>
+                        {% set lien = (crud.liens ?? {})[field] ?? null %}
+                        <td>{% if lien %}<a href="{{ path(lien.route, {(lien.parametre): item.id}) }}" title="Voir les {{ label|lower }} de « {{ item.libelle ?? '' }} »">{{ m.value(attribute(item, field)) }}</a>{% else %}{{ m.value(attribute(item, field)) }}{% endif %}</td>
                     {% endfor %}
                     <td class="text-end text-nowrap">
                         {% block row_actions %}{% endblock %}

@@ -50,8 +50,11 @@ final class ParcoursAdminController extends AbstractCrudController
             'route' => 'admin_parcours_',
             'label' => 'Parcours',
             'labelPlural' => 'Parcours',
-            'columns' => ['libelle' => 'Libellé', 'expositions' => 'Expositions', 'parcoursInteractifs' => 'Interactifs', 'ordre' => 'Ordre'],
+            'columns' => ['libelle' => 'Libellé', 'parcoursInteractifs' => 'Interactifs', 'ordre' => 'Ordre'],
+            // Nombre d'interactifs : lien vers la page des interactifs du parcours (ajout, ordre, configuration)
+            'liens' => ['parcoursInteractifs' => ['route' => 'admin_parcours_show', 'parametre' => 'id']],
             'search' => ['libelle'],
+            'filtres' => ['exposition' => ['relation' => 'expositions', 'titre' => "de l'exposition"]],
             'sort' => ['ordre' => \SortDirection::Ascending, 'libelle' => \SortDirection::Ascending],
             'templates' => 'parcours',
         ];

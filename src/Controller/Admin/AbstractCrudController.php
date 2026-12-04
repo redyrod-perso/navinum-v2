@@ -59,6 +59,7 @@ abstract class AbstractCrudController extends AbstractController
             }
             $qb->andWhere($or)->setParameter('q', '%'.mb_strtolower($q).'%');
         }
+        $filtre = $this->filtre($request, $qb);
         foreach ($config['sort'] ?? ['createdAt' => \SortDirection::Descending] as $field => $dir) {
             $qb->addOrderBy("e.$field", $dir);
         }
@@ -72,6 +73,7 @@ abstract class AbstractCrudController extends AbstractController
             'items' => $items,
             'confirmations' => $this->confirmationsSuppression($items),
             'q' => $q,
+            'filtre' => null === $filtre ? null : $filtre + ['libelle' => $this->libelleFiltre($items, $filtre)],
             'page' => $page,
             'pages' => max(1, (int) ceil($total / static::PER_PAGE)),
             'total' => $total,
@@ -139,6 +141,49 @@ abstract class AbstractCrudController extends AbstractController
     protected function cascades(): array
     {
         return [];
+    }
+
+    /**
+     * Filtre de la liste par une entité liée (config `filtres` : paramètre de l'adresse => relation et texte du
+     * bandeau, ex. `['exposition' => ['relation' => 'expositions', 'titre' => "de l'exposition"]]` pour
+     * `/admin/parcours?exposition=<id>`). Un seul filtre à la fois ; un identifiant invalide est ignoré.
+     *
+     * @return array{parametre: string, relation: string, titre: string, id: string}|null
+     */
+    private function filtre(Request $request, QueryBuilder $qb): ?array
+    {
+        foreach ($this->config()['filtres'] ?? [] as $parametre => ['relation' => $relation, 'titre' => $titre]) {
+            $id = (string) $request->query->get($parametre, '');
+            if (!Uuid::isValid($id)) {
+                continue;
+            }
+            $qb->innerJoin("e.$relation", 'filtre')->andWhere('filtre.id = :filtre')->setParameter('filtre', Uuid::fromString($id), 'uuid');
+
+            return ['parametre' => $parametre, 'relation' => $relation, 'titre' => $titre, 'id' => $id];
+        }
+
+        return null;
+    }
+
+    /**
+     * Libellé de l'entité du filtre, pris parmi les éléments affichés (déjà autorisés) : rien n'est révélé d'une entité
+     * hors de portée de l'utilisateur.
+     *
+     * @param list<object>                        $items
+     * @param array{relation: string, id: string} $filtre
+     */
+    private function libelleFiltre(array $items, array $filtre): ?string
+    {
+        $getter = 'get'.ucfirst($filtre['relation']);
+        foreach ($items as $item) {
+            foreach ($item->$getter() as $lie) {
+                if ($lie->getId()->toRfc4122() === $filtre['id']) {
+                    return method_exists($lie, 'getLibelle') ? $lie->getLibelle() : (string) $lie;
+                }
+            }
+        }
+
+        return null;
     }
 
     /** Requête de liste ; à surcharger pour restreindre (ex. organisateur). Alias obligatoire : e. */

@@ -20,6 +20,13 @@
     précédente, première, deux pages de chaque côté, dernière, suivante, avec une ellipse ; neuf numéros au plus. Les
     paramètres de l'adresse, dont la recherche, sont gardés. La liste des parcours d'un organisateur filtre par une
     sous-requête : un parcours présent dans plusieurs de ses expositions n'apparaît qu'une fois.
+  - **Liens et filtres** : `liens` dans la config d'un contrôleur CRUD rend une colonne cliquable vers une autre liste
+    (#315 : le nombre de parcours d'une exposition mène à `/admin/parcours?exposition=<id>`, le nombre d'interactifs
+    d'un parcours à sa page d'interactifs ; plus de colonne « Expositions » ni de bouton « Interactifs » dans la liste
+    des parcours) ; `filtres` déclare les
+    paramètres acceptés (relation filtrée, texte du bandeau « Parcours de l'exposition « … » », lien « Tout afficher »).
+    Le filtre s'ajoute au périmètre de l'organisateur ; le nom affiché vient des éléments listés, jamais d'une entité
+    hors de portée.
   - **Confirmation de suppression** : elle chiffre ce qui part en cascade, d'après le nombre réel en base.
     `cascades()` d'un contrôleur CRUD donne `[classe liée, champ, singulier, pluriel]` ; le compte se fait en une
     requête groupée par cascade, pour toute la page. Les cascades déclarées :
