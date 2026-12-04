@@ -21,7 +21,7 @@ final class OrganisateurAdminController extends AbstractCrudController
             'labelPlural' => 'Organisateurs',
             'columns' => ['libelle' => 'Libellé', 'tosync' => 'Sync V1'],
             'search' => ['libelle'],
-            'sort' => ['libelle' => 'ASC'],
+            'sort' => ['libelle' => \SortDirection::Ascending],
         ];
     }
 }

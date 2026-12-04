@@ -96,8 +96,8 @@ class Interactif
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $image3 = null;
 
-    #[ORM\Column(type: 'date', nullable: true)]
-    private ?\DateTimeInterface $date_diff = null;
+    #[ORM\Column(type: 'date_immutable', nullable: true)]
+    private ?\DateTimeImmutable $date_diff = null;
 
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $explications_resultats = null;
@@ -529,14 +529,14 @@ class Interactif
         return $this;
     }
 
-    public function getDateDiff(): ?\DateTime
+    public function getDateDiff(): ?\DateTimeInterface
     {
         return $this->date_diff;
     }
 
-    public function setDateDiff(?\DateTime $date_diff): static
+    public function setDateDiff(?\DateTimeInterface $date_diff): static
     {
-        $this->date_diff = $date_diff;
+        $this->date_diff = null === $date_diff ? null : \DateTimeImmutable::createFromInterface($date_diff);
 
         return $this;
     }

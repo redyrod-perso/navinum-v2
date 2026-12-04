@@ -68,6 +68,6 @@ final class MemoireJoueurs
             'interactif' => $m->getInteractif()->getLibelle(),
             'etat' => $m->getEtat(),
             'modifieeLe' => $m->getUpdatedAt()->format(\DATE_ATOM),
-        ], $this->em->getRepository(MemoireJoueur::class)->findBy(['visiteur' => $visiteur], ['createdAt' => 'ASC']));
+        ], $this->em->getRepository(MemoireJoueur::class)->findBy(['visiteur' => $visiteur], ['createdAt' => \SortDirection::Ascending]));
     }
 }

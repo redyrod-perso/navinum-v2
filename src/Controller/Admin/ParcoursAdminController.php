@@ -52,7 +52,7 @@ final class ParcoursAdminController extends AbstractCrudController
             'labelPlural' => 'Parcours',
             'columns' => ['libelle' => 'Libellé', 'expositions' => 'Expositions', 'parcoursInteractifs' => 'Interactifs', 'ordre' => 'Ordre'],
             'search' => ['libelle'],
-            'sort' => ['ordre' => 'ASC', 'libelle' => 'ASC'],
+            'sort' => ['ordre' => \SortDirection::Ascending, 'libelle' => \SortDirection::Ascending],
             'templates' => 'parcours',
         ];
     }
@@ -98,7 +98,7 @@ final class ParcoursAdminController extends AbstractCrudController
     {
         /** @var Parcours $parcours */
         $parcours = $this->findEntity($id);
-        $catalogue = $this->em->getRepository(Interactif::class)->findBy([], ['libelle' => 'ASC']);
+        $catalogue = $this->em->getRepository(Interactif::class)->findBy([], ['libelle' => \SortDirection::Ascending]);
 
         return $this->render('admin/parcours/show.html.twig', [
             'parcours' => $parcours,

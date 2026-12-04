@@ -33,7 +33,7 @@ final class UserAdminController extends AbstractCrudController
             'labelPlural' => 'Comptes',
             'columns' => ['email' => 'Email', 'nom' => 'Nom', 'storedRoles' => 'Rôles', 'organisateur' => 'Organisateur', 'active' => 'Actif'],
             'search' => ['email', 'nom'],
-            'sort' => ['email' => 'ASC'],
+            'sort' => ['email' => \SortDirection::Ascending],
         ];
     }
 

@@ -73,17 +73,17 @@ final class DonneesPersonnelles
                     $this->em->getRepository(VisiteurIdentite::class)->findBy(['visiteur' => $visiteur])),
                 'appareils' => array_map(static fn (VisiteurAppareil $a) => [
                     'ajouteLe' => $date($a->getCreatedAt()), 'derniereActivite' => $date($a->getLastSeenAt()), 'revoqueLe' => $date($a->getRevokedAt()),
-                ], $this->em->getRepository(VisiteurAppareil::class)->findBy(['visiteur' => $visiteur], ['createdAt' => 'ASC'])),
+                ], $this->em->getRepository(VisiteurAppareil::class)->findBy(['visiteur' => $visiteur], ['createdAt' => \SortDirection::Ascending])),
             ],
             'xp' => array_map(static fn (Xp $x) => [
                 'date' => $date($x->getCreatedAt()), 'typologie' => $x->getTypologie()?->getLibelle(), 'points' => $x->getScore(),
-            ], $this->em->getRepository(Xp::class)->findBy(['visiteur' => $visiteur], ['createdAt' => 'ASC'])),
+            ], $this->em->getRepository(Xp::class)->findBy(['visiteur' => $visiteur], ['createdAt' => \SortDirection::Ascending])),
             'medailles' => array_map(static fn (VisiteurMedaille $m) => [
                 'date' => $date($m->getCreatedAt()), 'medaille' => $m->getMedaille()->getLibelle(),
-            ], $this->em->getRepository(VisiteurMedaille::class)->findBy(['visiteur' => $visiteur], ['createdAt' => 'ASC'])),
+            ], $this->em->getRepository(VisiteurMedaille::class)->findBy(['visiteur' => $visiteur], ['createdAt' => \SortDirection::Ascending])),
             'parties' => array_map(static fn (LogVisite $l) => [
                 'interactif' => $l->getInteractifLibelle(), 'debut' => $date($l->getStartAt()), 'fin' => $date($l->getEndAt()), 'score' => $l->getScore(),
-            ], $this->em->getRepository(LogVisite::class)->findBy(['visiteur' => $visiteur], ['start_at' => 'ASC'])),
+            ], $this->em->getRepository(LogVisite::class)->findBy(['visiteur' => $visiteur], ['start_at' => \SortDirection::Ascending])),
             'memoireDesInteractifs' => $this->memoires->exporter($visiteur),
         ];
     }

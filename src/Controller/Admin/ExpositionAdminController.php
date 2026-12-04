@@ -32,7 +32,7 @@ final class ExpositionAdminController extends AbstractCrudController
                 'parcours' => 'Parcours',
             ],
             'search' => ['libelle'],
-            'sort' => ['createdAt' => 'DESC'],
+            'sort' => ['createdAt' => \SortDirection::Descending],
         ];
     }
 

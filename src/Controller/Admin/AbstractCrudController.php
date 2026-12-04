@@ -39,7 +39,7 @@ abstract class AbstractCrudController extends AbstractController
      *   labelPlural: string,
      *   columns: array<string, string>,
      *   search?: list<string>,
-     *   sort?: array<string, 'ASC'|'DESC'>,
+     *   sort?: array<string, \SortDirection>,
      *   readonly?: bool,
      *   templates?: string,
      * }
@@ -59,7 +59,7 @@ abstract class AbstractCrudController extends AbstractController
             }
             $qb->andWhere($or)->setParameter('q', '%'.mb_strtolower($q).'%');
         }
-        foreach ($config['sort'] ?? ['createdAt' => 'DESC'] as $field => $dir) {
+        foreach ($config['sort'] ?? ['createdAt' => \SortDirection::Descending] as $field => $dir) {
             $qb->addOrderBy("e.$field", $dir);
         }
 

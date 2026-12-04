@@ -50,11 +50,11 @@ final class IntegrationAdminController extends AbstractController
         }
 
         return $this->render('admin/integration/index.html.twig', [
-            'cles' => $this->em->getRepository(CleIntegration::class)->findBy([], ['createdAt' => 'DESC']),
+            'cles' => $this->em->getRepository(CleIntegration::class)->findBy([], ['createdAt' => \SortDirection::Descending]),
             'droits' => CleIntegration::DROITS,
-            'webhooks' => $this->em->getRepository(Webhook::class)->findBy([], ['createdAt' => 'DESC']),
+            'webhooks' => $this->em->getRepository(Webhook::class)->findBy([], ['createdAt' => \SortDirection::Descending]),
             'evenements' => Webhook::EVENEMENTS,
-            'envois' => $this->em->getRepository(WebhookEnvoi::class)->findBy([], ['createdAt' => 'DESC'], 20),
+            'envois' => $this->em->getRepository(WebhookEnvoi::class)->findBy([], ['createdAt' => \SortDirection::Descending], 20),
             'secret' => $secret,
             'erreur' => $erreur,
         ]);

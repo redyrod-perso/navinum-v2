@@ -43,11 +43,19 @@
   (`assertQueuedEmailCount`, `getMailerMessage`) ; pour la dernière requête seule, voir `EmailsCompteTest`. Après une
   requête du client, le noyau a redémarré : reprendre `EntityManagerInterface` dans `static::getContainer()` avant
   d'écrire (les entités de l'ancien gestionnaire sont détachées, un `flush` n'y écrit rien).
-- **Dépréciations restantes** (journal `var/log/dev.log`, canal `deprecation` : PHPUnit ne les voit pas, elles passent
-  par `doctrine/deprecations`) : filtres d'opération de `RfidGroupe` (API Platform 4.4, `parameters` à utiliser) ;
-  Doctrine ORM 3.8 et DBAL 4 (#168) : direction de tri en texte (`orderBy(…, 'DESC')`, `#[ORM\OrderBy(['ordre' =>
-  'ASC'])]` de `Parcours`) au lieu de `SortDirection`, types `date` et `datetime` mutables au lieu de leurs versions
-  `_immutable`. Aucune ne casse rien aujourd'hui ; à traiter avant les versions qui les retireront.
+- **Dépréciations Doctrine et API Platform** (#309) : aucune restante. Règles pour qu'elles ne reviennent pas :
+  - direction de tri toujours en `\SortDirection::Ascending` / `::Descending` (énumération de PHP 8.6, fournie par
+    `symfony/polyfill-php86` avant) : `orderBy()`, `addOrderBy()`, `findBy(…, [champ => …])`,
+    `#[ORM\OrderBy]`, `'sort'` des contrôleurs CRUD de l'admin ; ordre par défaut des listes d'API Platform
+    (`defaults.order` de `config/packages/api_platform.yaml`, identifiant croissant) ;
+  - colonnes et paramètres de date immuables (`date_immutable`, `datetime_immutable`, `\DateTimeImmutable` en
+    paramètre de requête : un `\DateTime` fait choisir à DBAL le type `datetime` déprécié) ;
+  - filtres d'API Platform déclarés en `parameters` (`QueryParameter`) de l'opération, plus par `#[ApiFilter]` ;
+  - `use_schema_editor_api: true` (`doctrine.yaml`, outil de schéma de DBAL 4.5+).
+  - **PHPUnit les voit** : `DOCTRINE_DEPRECATIONS=trigger` (sans déduplication) dans `phpunit.dist.xml` fait passer
+    `doctrine/deprecations` par `trigger_error`, et `ignoreIndirectDeprecations="false"` compte aussi celles levées
+    par une bibliothèque appelée depuis notre code (tri passé à Doctrine, filtres lus par API Platform) : la suite
+    échoue sur toute nouvelle dépréciation. Hors tests, elles vont au journal `dev` (canal `deprecation`).
 - **Recette** (04/12, serveur d'essai, base copiée) : admin (toutes les sections et fiches), page Santé (worker, hub,
   file, disque), tâche planifiée `app:rgpd:purger` (`debug:scheduler`), e-mail d'inscription envoyé par le worker
   (Mailpit), lancement `?nv=` du quiz depuis « Aperçu », quiz réel (joueur, bandeau, groupes), partie à deux par la

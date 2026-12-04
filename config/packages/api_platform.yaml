@@ -5,3 +5,7 @@ api_platform:
         stateless: true
         cache_headers:
             vary: ['Content-Type', 'Authorization', 'Origin']
+        # Ordre par défaut des listes (le même qu'avant : identifiant croissant), donné en SortDirection : sans lui,
+        # API Platform passe 'ASC' en texte à Doctrine ORM, ce qui est déprécié (#309)
+        order:
+            id: !php/enum SortDirection::Ascending

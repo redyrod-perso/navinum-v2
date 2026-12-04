@@ -36,7 +36,7 @@ class ExpositionType extends AbstractType
             // Seul l'admin choisit l'éditeur ; pour un organisateur, c'est le sien (imposé par le contrôleur, #228)
             $builder->add('organisateurEditeur', EntityType::class, [
                 'class' => Organisateur::class,
-                'query_builder' => static fn (EntityRepository $repo) => $repo->createQueryBuilder('o')->orderBy('o.libelle', 'ASC'),
+                'query_builder' => static fn (EntityRepository $repo) => $repo->createQueryBuilder('o')->orderBy('o.libelle', \SortDirection::Ascending),
                 'choice_label' => 'libelle',
                 'label' => 'Organisateur éditeur',
                 'required' => false,
@@ -47,7 +47,7 @@ class ExpositionType extends AbstractType
                 'class' => Organisateur::class,
                 // Organisateur (non admin) : son organisateur, et le diffuseur déjà enregistré s'il en a un autre
                 'query_builder' => static function (EntityRepository $repo) use ($options) {
-                    $qb = $repo->createQueryBuilder('o')->orderBy('o.libelle', 'ASC');
+                    $qb = $repo->createQueryBuilder('o')->orderBy('o.libelle', \SortDirection::Ascending);
                     if (!$options['restreint']) {
                         return $qb;
                     }

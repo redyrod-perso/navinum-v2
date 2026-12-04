@@ -55,7 +55,7 @@ final class InteractifAdminController extends AbstractCrudController
                 'parcoursInteractifs' => 'Parcours',
             ],
             'search' => ['libelle', 'editeur', 'categorie'],
-            'sort' => ['libelle' => 'ASC'],
+            'sort' => ['libelle' => \SortDirection::Ascending],
             'templates' => 'interactif',
         ];
     }
@@ -129,7 +129,7 @@ final class InteractifAdminController extends AbstractCrudController
 
         $medailles = array_map(
             static fn (Medaille $m) => $m->getLibelle(),
-            $this->em->getRepository(Medaille::class)->findBy([], ['libelle' => 'ASC']),
+            $this->em->getRepository(Medaille::class)->findBy([], ['libelle' => \SortDirection::Ascending]),
         );
 
         return $this->render('admin/interactif/gamification.html.twig', [

@@ -21,7 +21,7 @@ final class PeripheriqueAdminController extends AbstractCrudController
             'labelPlural' => 'Périphériques',
             'columns' => ['adresseMac' => 'Adresse MAC', 'adresseIp' => 'Adresse IP', 'serialNumber' => 'N° de série', 'flotte' => 'Flotte', 'interactif' => 'Interactif'],
             'search' => ['adresse_mac', 'adresse_ip', 'serial_number'],
-            'sort' => ['createdAt' => 'DESC'],
+            'sort' => ['createdAt' => \SortDirection::Descending],
         ];
     }
 }

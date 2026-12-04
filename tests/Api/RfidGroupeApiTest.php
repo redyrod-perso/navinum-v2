@@ -303,6 +303,34 @@ class RfidGroupeApiTest extends ApiTestCase
     }
 
     /**
+     * Filtres par identifiant et par date de création, déclarés en `parameters` (#309) : ils filtrent toujours.
+     */
+    public function testFiltresIdEtDateDeCreation(): void
+    {
+        $client = static::createClient();
+        $cree = $client->request('POST', '/api/rfid_groupes', [
+            'headers' => ['Content-Type' => 'application/ld+json'],
+            'json' => ['nom' => 'Filtre A'],
+        ])->toArray();
+        $client->request('POST', '/api/rfid_groupes', [
+            'headers' => ['Content-Type' => 'application/ld+json'],
+            'json' => ['nom' => 'Filtre B'],
+        ]);
+
+        $parId = $client->request('GET', '/api/rfid_groupes?id='.$cree['id'])->toArray();
+        $this->assertSame(['Filtre A'], array_column($parId['member'], 'nom'));
+
+        $avant = $client->request('GET', '/api/rfid_groupes?nom=Filtre&createdAt[after]=2000-01-01')->toArray();
+        $this->assertCount(2, $avant['member']);
+        $apres = $client->request('GET', '/api/rfid_groupes?nom=Filtre&createdAt[after]=2999-01-01')->toArray();
+        $this->assertCount(0, $apres['member']);
+
+        // Recherche partielle sensible à la casse, comme avec l'ancien SearchFilter « partial »
+        $casse = $client->request('GET', '/api/rfid_groupes?nom=filtre')->toArray();
+        $this->assertCount(0, $casse['member']);
+    }
+
+    /**
      * Test que la collection retourne tous les groupes sans filtre
      */
     public function testGetAllWithoutFilter(): void

@@ -51,7 +51,7 @@ class ParcoursType extends AbstractType
                 'class' => Exposition::class,
                 // Un organisateur ne voit que ses expositions ; sans organisateur, aucune. Seul l'admin voit tout.
                 'query_builder' => static function (EntityRepository $repo) use ($options) {
-                    $qb = $repo->createQueryBuilder('x')->orderBy('x.libelle', 'ASC');
+                    $qb = $repo->createQueryBuilder('x')->orderBy('x.libelle', \SortDirection::Ascending);
                     if (!$options['restreint']) {
                         return $qb;
                     }

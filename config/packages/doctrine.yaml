@@ -9,6 +9,8 @@ doctrine:
         profiling_collect_backtrace: '%kernel.debug%'
     orm:
         validate_xml_mapping: true
+        # API d'édition de schéma de DBAL 4.5+ (outil de schéma, migrations) : l'ancienne voie est dépréciée avant ORM 4 (#309)
+        use_schema_editor_api: true
         naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
         identity_generation_preferences:
             Doctrine\DBAL\Platforms\PostgreSQLPlatform: identity

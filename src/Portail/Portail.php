@@ -43,8 +43,8 @@ final class Portail
             ->leftJoin('p.parcoursInteractifs', 'pi')->addSelect('pi')
             ->leftJoin('pi.interactif', 'i')->addSelect('i')
             ->where('e.end_at IS NULL OR e.end_at >= :aujourdhui')
-            ->setParameter('aujourdhui', new \DateTime('today'))
-            ->orderBy('e.start_at', 'ASC')->addOrderBy('e.libelle', 'ASC')
+            ->setParameter('aujourdhui', new \DateTimeImmutable('today'))
+            ->orderBy('e.start_at', \SortDirection::Ascending)->addOrderBy('e.libelle', \SortDirection::Ascending)
             ->getQuery()->getResult();
 
         return ['expositions' => array_map(fn (Exposition $e) => [
@@ -195,7 +195,7 @@ final class Portail
         $parties = $this->em->getRepository(LogVisite::class)->createQueryBuilder('l')
             ->where('l.visiteur = :joueur')->andWhere('l.connection LIKE :lancement')
             ->setParameter('joueur', $joueur)->setParameter('lancement', 'launch:%')
-            ->orderBy('l.start_at', 'DESC')->setMaxResults(500)
+            ->orderBy('l.start_at', \SortDirection::Descending)->setMaxResults(500)
             ->getQuery()->getResult();
         $prefixes = array_values(array_unique(array_map(static fn (LogVisite $l) => explode(':', (string) $l->getConnection())[1] ?? '', $parties)));
         $etapeDuPrefixe = [];

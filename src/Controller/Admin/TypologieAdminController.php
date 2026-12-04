@@ -22,7 +22,7 @@ final class TypologieAdminController extends AbstractCrudController
             'labelPlural' => 'Typologies',
             'columns' => ['libelle' => 'Libellé', 'description' => 'Description'],
             'search' => ['libelle'],
-            'sort' => ['libelle' => 'ASC'],
+            'sort' => ['libelle' => \SortDirection::Ascending],
         ];
     }
 
