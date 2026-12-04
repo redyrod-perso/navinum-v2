@@ -3,12 +3,17 @@
 # identifiant (UUID), son libellé et un build dans public/interactifs/<identifiant>.
 #
 # Usage : bin/nouvel-interactif <nom> "<Libellé>" [--moteur <dossier>]
-#   <nom>     dossier du projet (minuscules, chiffres, tirets), ex. chasse-au-tresor
+#   <nom>     dossier du projet (minuscules, chiffres, tirets, 40 caractères au plus), ex. chasse-au-tresor ; il sert
+#             aussi de préfixe aux événements du jeu (<nom>.demarrees, <nom>.terminees)
 #   <Libellé> nom affiché du jeu, ex. "Chasse au trésor"
 #   --moteur  moteur partagé par plusieurs jeux (interactifs/<dossier>, paquet local sans build), ex. carte-moteur :
 #             ajouté aux dépendances du jeu ("file:../<dossier>") et autorisé par le serveur de développement de Vite
 #
-# Ensuite : cd interactifs/<nom> && npm install && npm run build, puis
+# Le jeu créé ne garde rien du nom du modèle (« Énigmes ») : libellé, préfixe des événements, README, nom du paquet et
+# de son package-lock.json, et vocabulaire (les « énigmes » du modèle y deviennent des « questions ») ; le script le
+# vérifie à la fin.
+#
+# Ensuite : cd interactifs/<nom> && npm ci && npm test && npm run build, puis
 #   bin/console app:interactif:import public/interactifs/<identifiant>/navinum.json
 # et « Aperçu » dans l'admin (Interactifs) pour le tester sans parcours. Guide : docs/projet/kit-developpeur.md.
 set -euo pipefail
@@ -20,8 +25,8 @@ moteur=""
 if [ "${3:-}" = "--moteur" ]; then
     moteur="${4:-}"
 fi
-if [[ ! "$nom" =~ ^[a-z0-9-]+$ ]] || [ -z "$libelle" ] || { [ -n "${3:-}" ] && [[ ! "$moteur" =~ ^[a-z0-9-]+$ ]]; }; then
-    echo "Usage : bin/nouvel-interactif <nom> \"<Libellé>\" [--moteur <dossier>]   (minuscules, chiffres, tirets)" >&2
+if [[ ! "$nom" =~ ^[a-z0-9-]{1,40}$ ]] || [ -z "$libelle" ] || { [ -n "${3:-}" ] && [[ ! "$moteur" =~ ^[a-z0-9-]+$ ]]; }; then
+    echo "Usage : bin/nouvel-interactif <nom> \"<Libellé>\" [--moteur <dossier>]   (minuscules, chiffres, tirets, 40 au plus)" >&2
     exit 1
 fi
 if [ -n "$moteur" ] && [ ! -f "interactifs/$moteur/package.json" ]; then
@@ -39,11 +44,60 @@ id="$(python3 -c 'import uuid; print(uuid.uuid4())')"
 mkdir -p "interactifs/$nom"
 tar -C interactifs/modele --exclude=node_modules -cf - . | tar -C "interactifs/$nom" -xf -
 
-NOM="$nom" LIBELLE="$libelle" ID="$id" MODELE_ID="$modele_id" MOTEUR="$moteur" python3 - <<'PY'
-import json, os
+NOM="$nom" LIBELLE="$libelle" ID="$id" MODELE_ID="$modele_id" MOTEUR="$moteur" python3 - <<'PY' || { rm -rf "interactifs/$nom"; exit 1; }
+import json, os, re
 nom, libelle, id_, modele = os.environ['NOM'], os.environ['LIBELLE'], os.environ['ID'], os.environ['MODELE_ID']
 moteur = os.environ['MOTEUR']
 dossier = f'interactifs/{nom}'
+
+# Vocabulaire du modèle (jeu « Énigmes ») : nom du jeu, préfixe des événements, puis « énigme » → « question »
+# (féminin aussi : les accords restent justes). Le jeu créé n'a encore aucune configuration enregistrée : renommer ses
+# clés (questions, nbQuestions) ne perd rien. Le libellé et le nom sont posés après, pour ne jamais être modifiés.
+MARQUE, MARQUE_NOM = '\x00LIBELLE\x00', '\x00NOM\x00'
+VOCABULAIRE = [
+    ("Modèle d'interactif Navinum (#101) : le jeu", 'Interactif Navinum créé à partir du modèle : le jeu'),
+    ('« Énigmes »', f'« {MARQUE} »'),
+    ('<title>Énigmes — Navinum</title>', f'<title>{MARQUE} — Navinum</title>'),
+    ("'enigmes.", f"'{MARQUE_NOM}."), ('"enigmes.', f'"{MARQUE_NOM}.'),
+    ("d'énigmes", 'de questions'), ("l'énigme", 'la question'),
+    ('Énigmes', 'Questions'), ('Énigme', 'Question'), ('énigmes', 'questions'), ('énigme', 'question'),
+    ('Enigmes', 'Questions'), ('Enigme', 'Question'), ('enigmes', 'questions'), ('enigme', 'question'),
+]
+os.rename(f'{dossier}/src/logique/enigmes.js', f'{dossier}/src/logique/questions.js')
+for racine, _, fichiers in os.walk(dossier):
+    for nom_fichier in fichiers:
+        if nom_fichier == 'package-lock.json' or not nom_fichier.endswith(('.js', '.json', '.html', '.css', '.md')):
+            continue
+        chemin = os.path.join(racine, nom_fichier)
+        texte = open(chemin, encoding='utf-8').read()
+        nouveau = texte
+        for avant, apres in VOCABULAIRE:
+            nouveau = nouveau.replace(avant, apres)
+        if nouveau != texte:
+            open(chemin, 'w', encoding='utf-8').write(nouveau.replace(MARQUE, libelle).replace(MARQUE_NOM, nom))
+
+# README court au nom du jeu (celui du modèle décrit le modèle)
+with open(f'{dossier}/README.md', 'w', encoding='utf-8') as f:
+    f.write(f"""# {libelle}
+
+Interactif Navinum créé à partir du modèle (`bin/nouvel-interactif`). Il ne parle à Navinum **que par
+`@navinum/api`**.
+
+```bash
+npm ci          # dépendances, d'après package-lock.json (comme la CI)
+npm test        # logique du jeu (src/logique, node --test)
+npm run build   # → public/interactifs/<identifiant>/ (à commiter ; la CI le vérifie)
+npm run dev     # Vite ; /build, /theme et /config.js relayés vers le Navinum local
+```
+
+- `public/navinum.json` : manifeste (configuration, épreuve, événements `{nom}.*`, gamification). Monter sa
+  `version` à chaque changement, sinon les nouvelles règles ne sont pas importées.
+- `src/logique/` : règles du jeu en fonctions pures, testées par `npm test` ; `src/affichage/` : rendu ;
+  `src/main.js` : écrans et lien avec Navinum.
+- Scénario PHP du jeu à écrire dans `tests/Functional/` (règle du dépôt).
+
+Guide : `docs/projet/kit-developpeur.md`.
+""")
 
 # Manifeste : identifiant, libellé, version de départ, médaille renommée (les libellés de médailles sont uniques)
 chemin = f'{dossier}/public/navinum.json'
@@ -73,9 +127,16 @@ if moteur:
 with open(paquet, 'w') as f:
     json.dump(p, f, ensure_ascii=False, indent=2)
     f.write('\n')
+# package-lock.json : même nom et même version que package.json (npm ci les compare)
+verrou = f'{dossier}/package-lock.json'
+v = json.load(open(verrou))
+v.update({'name': p['name'], 'version': p['version']})
+v['packages'][''].update({'name': p['name'], 'version': p['version']})
+with open(verrou, 'w') as f:
+    json.dump(v, f, ensure_ascii=False, indent=2)
+    f.write('\n')
 for fichier, avant, apres in [
     (f'{dossier}/vite.config.js', modele, id_),
-    (f'{dossier}/index.html', '<title>Énigmes — Navinum</title>', f'<title>{libelle} — Navinum</title>'),
 ]:
     texte = open(fichier).read()
     open(fichier, 'w').write(texte.replace(avant, apres))
@@ -84,10 +145,29 @@ if moteur:
     fichier = f'{dossier}/vite.config.js'
     texte = open(fichier).read()
     open(fichier, 'w').write(texte.replace('    server: {\n', "    server: {\n        fs: { allow: ['..'] },\n", 1))
+
+# Contrôle : plus rien du nom du modèle (hors libellé et nom choisis, qui peuvent contenir le mot)
+restes = []
+for racine, _, fichiers in os.walk(dossier):
+    for nom_fichier in fichiers:
+        chemin = os.path.join(racine, nom_fichier)
+        try:
+            texte = open(chemin, encoding='utf-8').read().replace(libelle, '').replace(nom, '')
+        except UnicodeDecodeError:
+            continue
+        restes += [f'{chemin}: {m}' for m in sorted(set(re.findall(r'\w*[ée]nigm\w*|modele', texte, re.IGNORECASE)))]
+if restes:
+    print('Le modèle a laissé des traces (compléter VOCABULAIRE dans bin/nouvel-interactif) :', *restes, sep='\n  ')
+    raise SystemExit(1)
 PY
 
 echo "Interactif « $libelle » créé : interactifs/$nom (identifiant $id)."
 echo "Étapes suivantes :"
-echo "  cd interactifs/$nom && npm install && npm test && npm run build"
+# Avec un moteur, npm install l'ajoute au package-lock.json (à commiter) ; sinon npm ci, comme la CI
+installer="npm ci"
+if [ -n "$moteur" ]; then
+    installer="npm install"
+fi
+echo "  cd interactifs/$nom && $installer && npm test && npm run build"
 echo "  bin/console app:interactif:import public/interactifs/$id/navinum.json"
 echo "  Admin > Interactifs > « Aperçu » pour le tester (guide : docs/projet/kit-developpeur.md)"

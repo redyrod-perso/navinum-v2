@@ -9,12 +9,35 @@
 
 ```bash
 bin/nouvel-interactif chasse-au-tresor "Chasse au trésor"   # copie le modèle avec un nouvel identifiant
-cd interactifs/chasse-au-tresor && npm install && npm test && npm run build
+cd interactifs/chasse-au-tresor && npm ci && npm test && npm run build
 bin/console app:interactif:import public/interactifs/<identifiant>/navinum.json
 ```
 
-Après `npm install` (qui crée le `package-lock.json` du jeu), la CI utilise `npm ci`. La CI vérifie aussi que le
-modèle donne, par `bin/nouvel-interactif`, un jeu qui passe ses tests et se construit sans retouche.
+`npm ci` installe exactement ce que fixe le `package-lock.json` copié du modèle, comme la CI. `npm install` ne sert
+que pour ajouter ou changer une dépendance (il met à jour le `package-lock.json`, à commiter). La CI vérifie aussi que
+le modèle donne, par `bin/nouvel-interactif`, un jeu qui passe ses tests et se construit sans retouche.
+
+**Ce que `bin/nouvel-interactif` change dans la copie** : identifiant, libellé (titre de la page, manifeste,
+médaille), nom du paquet dans `package.json` **et** `package-lock.json`, un `README.md` court au nom du jeu, le
+**préfixe des événements** (`enigmes.terminees` → `chasse-au-tresor.terminees`, dans le manifeste et dans
+`src/main.js`), et le vocabulaire du modèle : ses « énigmes » deviennent des « questions » (clés de configuration
+`questions` et `nbQuestions`, épreuve `/questions`, `src/logique/questions.js`). Le script vérifie à la fin qu'il ne
+reste rien du nom du modèle. Ajouter un mot propre au modèle oblige donc à compléter sa table `VOCABULAIRE`.
+
+**Renommer un événement** (ou en ajouter un) : il apparaît des deux côtés, à changer ensemble.
+
+- Dans `public/navinum.json` : `events[].type`, et chaque règle qui le cite (`gamification.regles.xp[].evenement`,
+  `medailles[].evenement`, liste `scoreSession`).
+- Dans le code : l'appel `api.gamification.evenement('<type>', …)`.
+
+Puis **monter la `version`** du manifeste (sinon les nouvelles règles ne sont pas importées) et réimporter. Un
+événement envoyé sans règle ne rapporte rien, sans erreur : vérifier dans l'admin (Interactifs › Gamification).
+
+**Écrire le scénario PHP du jeu** (règle du dépôt : un scénario par jeu) : un test dans `tests/Functional/` qui
+importe le manifeste et joue une partie par l'API, comme la librairie le ferait. Il vérifie notamment les réponses
+vérifiées par le serveur, les événements et l'XP ou les médailles attendus. Points de départ :
+`tests/Functional/ModeleInteractifTest.php` (import du manifeste du modèle, solutions gardées secrètes) et
+`PartieArchivesEnigmesTest.php` (partie complète jouée par l'API).
 
 Puis, dans l'admin : **Interactifs › « Aperçu »** lance le jeu avec sa configuration par défaut, sans parcours ni
 exposition (le **bac à sable**). Pour le placer dans un parcours : admin › Parcours.
