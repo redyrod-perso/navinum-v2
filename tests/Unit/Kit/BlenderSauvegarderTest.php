@@ -136,4 +136,47 @@ final class BlenderSauvegarderTest extends TestCase
         [$code, $sortie] = $this->lancer('jeu');
         $this->assertSame(0, $code, 'un fichier ignoré par le dépôt Blender ne bloque pas : '.$sortie);
     }
+
+    public function testFichierDejaIndexeDePlusDe100MoRefuseEtRetireDeLIndex(): void
+    {
+        $this->lancer('--lier jeu');
+        exec('truncate -s 101M '.escapeshellarg($this->blender.'/jeu/enorme.blend'));
+        $this->git('-C '.escapeshellarg($this->blender).' add jeu/enorme.blend'); // indexé à la main (ou exécution interrompue)
+
+        [$code, $sortie] = $this->lancer('jeu');
+        $this->assertSame(1, $code, $sortie);
+        $this->assertStringContainsString('jeu/enorme.blend (101 Mo)', $sortie);
+        $this->assertSame('', $this->git('-C '.escapeshellarg($this->blender).' diff --cached --name-only'), 'retiré de l\'index');
+        exec('git -C '.escapeshellarg($this->blender).' rev-parse --verify -q HEAD', $rien, $sansCommit);
+        $this->assertNotSame(0, $sansCommit, 'aucun commit');
+    }
+
+    public function testLienVersUnAutreDepotRefuse(): void
+    {
+        $autre = $this->base.'/autre';
+        $this->git('init -q '.escapeshellarg($autre));
+        mkdir($autre.'/jeu');
+        file_put_contents($autre.'/jeu/salle.blend', 'BLENDER');
+        symlink($autre.'/jeu', $this->navinum.'/interactifs/jeu/blender');
+
+        [$code, $sortie] = $this->lancer('jeu');
+        $this->assertSame(1, $code, $sortie);
+        $this->assertStringContainsString("n'est pas dans le dépôt des sources Blender", $sortie);
+        exec('git -C '.escapeshellarg($autre).' rev-parse --verify -q HEAD', $rien, $sansCommit);
+        $this->assertNotSame(0, $sansCommit, 'aucun commit dans l\'autre dépôt');
+        $this->assertSame('', $this->git('-C '.escapeshellarg($autre).' diff --cached --name-only'), 'rien d\'indexé non plus');
+    }
+
+    public function testTeteDetacheeRefuseeAvecUnMessageClair(): void
+    {
+        $this->lancer('--lier jeu');
+        file_put_contents($this->blender.'/jeu/salle.blend', 'BLENDER');
+        $this->assertSame(0, $this->lancer('jeu')[0]);
+        $this->git('-C '.escapeshellarg($this->blender).' checkout -q --detach');
+        file_put_contents($this->blender.'/jeu/salle.blend', 'BLENDER v2');
+
+        [$code, $sortie] = $this->lancer('jeu');
+        $this->assertSame(1, $code, $sortie);
+        $this->assertStringContainsString('tête détachée', $sortie);
+    }
 }

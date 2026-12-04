@@ -622,10 +622,13 @@ bin/blender-sauvegarder "" "Message"                          # tout le dépôt 
 
 - **Sauvegarder** après chaque séance de travail dans Blender : le script suit le lien, ajoute tout le dossier dans le
   dépôt Blender (le `.gitignore` de Navinum ne s'y applique pas), commit et push. S'il n'y a rien de nouveau, il ne
-  fait rien.
-- **100 Mo au plus par fichier** (limite de GitHub) : le script refuse un fichier plus gros, avant tout commit. Il
-  faut alors alléger le fichier (textures compressées, modèles simplifiés). Git LFS n'est pas en place. Les copies de
-  secours de Blender (`*.blend1`) ne sont pas versionnées.
+  fait rien. Il refuse de commiter si le lien mène hors du dépôt Blender (autre dépôt, Navinum lui-même) ou si ce
+  dépôt est en tête détachée (revenir d'abord sur une branche).
+- **100 Mo au plus par fichier** (limite de GitHub) : le script refuse un fichier plus gros parmi tout ce qui partirait
+  au commit, y compris un fichier déjà indexé à la main ; il le retire alors de l'index, sans rien commiter. Il
+  faut alléger le fichier (textures compressées, modèles simplifiés). Git LFS n'est pas en place.
+- **Copies de secours de Blender** (`*.blend1`) : jamais versionnées. C'est le `.gitignore` **du dépôt Blender** qui les
+  exclut (le script n'écarte rien lui-même) : à garder si ce fichier est réécrit.
 - **`.gitignore` du jeu** : `/blender` **sans barre finale** (`blender/` ne correspondrait qu'à un dossier, et le lien
   apparaîtrait dans `git status`).
 - **Licences** : modèles et textures tiers en CC0 uniquement, notés dans le README du dépôt Blender **et** dans

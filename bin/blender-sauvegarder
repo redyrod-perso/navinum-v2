@@ -50,7 +50,7 @@ if [ -n "$interactif" ]; then
     [ -d "$RACINE/interactifs/$interactif" ] || erreur "interactif introuvable : interactifs/$interactif"
 fi
 [ -d "$DEPOT/.git" ] || erreur "dépôt des sources Blender introuvable : $DEPOT (clonez-le à côté de Navinum, ou réglez NAVINUM_BLENDER)."
-DEPOT=$(cd "$DEPOT" && pwd)
+DEPOT=$(cd "$DEPOT" && pwd -P) # chemin physique, comparable à celui que donne git
 
 # --lier : crée interactifs/<interactif>/blender → <dépôt>/<interactif>
 if [ "$lier" = 1 ]; then
@@ -82,9 +82,15 @@ else
     dossier=$DEPOT
 fi
 depot=$(git -C "$dossier" rev-parse --show-toplevel 2>/dev/null) || erreur "$dossier n'est pas dans un dépôt git."
+# Jamais de commit ailleurs que dans le dépôt Blender (lien qui pointerait vers un autre dépôt, voire Navinum)
+[ "$depot" = "$DEPOT" ] || erreur "$dossier n'est pas dans le dépôt des sources Blender ($DEPOT) mais dans $depot : rien n'a été sauvegardé."
+git -C "$depot" symbolic-ref -q HEAD >/dev/null || erreur "le dépôt des sources Blender est en tête détachée : revenez sur une branche (git -C $depot switch main), puis relancez."
 chemin=$(realpath --relative-to="$depot" "$dossier")
 
-# Fichiers trop gros parmi ceux que git ajouterait (le .gitignore du dépôt Blender s'applique)
+git -C "$depot" add -A -- "$chemin"
+
+# Fichiers trop gros parmi ceux qui partiraient au commit (y compris ceux déjà indexés à la main ou par une exécution
+# interrompue ; le .gitignore du dépôt Blender s'applique) : retirés de l'index avant de refuser
 trop_gros=()
 while IFS= read -r -d '' f; do
     [ -f "$depot/$f" ] || continue
@@ -92,8 +98,9 @@ while IFS= read -r -d '' f; do
     if [ "$taille" -gt "$LIMITE_OCTETS" ]; then
         trop_gros+=("$f ($((taille / 1024 / 1024)) Mo)")
     fi
-done < <(git -C "$depot" ls-files -z --others --modified --exclude-standard -- "$chemin")
+done < <(git -C "$depot" diff --cached --name-only -z -- "$chemin")
 if [ "${#trop_gros[@]}" -gt 0 ]; then
+    git -C "$depot" reset -q -- "$chemin"
     {
         echo "Erreur : fichier(s) de plus de 100 Mo, refusés par GitHub (rien n'a été sauvegardé) :"
         printf '  - %s\n' "${trop_gros[@]}"
@@ -102,7 +109,6 @@ if [ "${#trop_gros[@]}" -gt 0 ]; then
     exit 1
 fi
 
-git -C "$depot" add -A -- "$chemin"
 if git -C "$depot" diff --cached --quiet -- "$chemin"; then
     echo "Rien de nouveau à sauvegarder ($dossier)."
     exit 0
