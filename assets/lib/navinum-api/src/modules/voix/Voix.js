@@ -243,7 +243,9 @@ export class MessagesVocaux {
             this.notifier();
             return null;
         }
-        const duree = Math.min(Date.now() - prise.debut, this.calculerEtat().duree * 1000);
+        // Arrêt automatique : toute la durée maximale (un minuteur peut se déclencher une milliseconde avant l'horloge)
+        const max = this.calculerEtat().duree * 1000;
+        const duree = prise.automatique ? max : Math.min(Date.now() - prise.debut, max);
         if (prise.enregistreur.state !== 'inactive') prise.enregistreur.stop();
         await prise.fin;
         this.terminerPrise(prise);
@@ -427,6 +429,7 @@ export class MessagesVocaux {
 
     /** Arrêt automatique (durée maximale atteinte) : envoi, erreurs vers `onErreur`. @private */
     arreterEtSignaler() {
+        if (this.prise) this.prise.automatique = true;
         this.arreter().catch((e) => this.signalerErreur(e));
     }
 
