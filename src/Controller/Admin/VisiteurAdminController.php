@@ -61,7 +61,7 @@ final class VisiteurAdminController extends AbstractCrudController
             'labelPlural' => 'Visiteurs',
             'columns' => ['pseudoSon' => 'Pseudo', 'prenom' => 'Prénom', 'nom' => 'Nom', 'email' => 'Email', 'active' => 'Actif'],
             'search' => ['nom', 'prenom', 'email', 'pseudo_son'],
-            'sort' => ['createdAt' => 'DESC'],
+            'sort' => ['createdAt' => \SortDirection::Descending],
             'templates' => 'visiteur',
         ];
     }

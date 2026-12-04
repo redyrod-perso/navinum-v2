@@ -36,7 +36,7 @@ final class DashboardController extends AbstractController
         }
 
         $recent = $this->isFullAdmin()
-            ? $em->getRepository(LogVisite::class)->findBy([], ['start_at' => 'DESC'], 10)
+            ? $em->getRepository(LogVisite::class)->findBy([], ['start_at' => \SortDirection::Descending], 10)
             : [];
 
         // Alertes rapides (sans appel réseau) : envois en échec, worker arrêté (#86)

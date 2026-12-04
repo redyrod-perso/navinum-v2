@@ -21,7 +21,7 @@ final class FlotteAdminController extends AbstractCrudController
             'labelPlural' => 'Flottes',
             'columns' => ['libelle' => 'Libellé', 'exposition' => 'Exposition', 'tosync' => 'Sync V1'],
             'search' => ['libelle'],
-            'sort' => ['libelle' => 'ASC'],
+            'sort' => ['libelle' => \SortDirection::Ascending],
         ];
     }
 }

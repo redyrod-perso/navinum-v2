@@ -206,7 +206,7 @@ final class GamificationService
 
         $obtenues = [];
         if (null !== $visiteur && [] !== $medailles) {
-            foreach ($this->em->getRepository(VisiteurMedaille::class)->findBy(['visiteur' => $visiteur, 'medaille' => array_values($medailles)], ['createdAt' => 'ASC']) as $vm) {
+            foreach ($this->em->getRepository(VisiteurMedaille::class)->findBy(['visiteur' => $visiteur, 'medaille' => array_values($medailles)], ['createdAt' => \SortDirection::Ascending]) as $vm) {
                 $obtenues[$vm->getMedaille()->getLibelle()] ??= $vm->getCreatedAt()->format(\DATE_ATOM);
             }
         }

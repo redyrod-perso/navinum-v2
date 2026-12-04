@@ -21,7 +21,7 @@ final class RfidAdminController extends AbstractCrudController
             'labelPlural' => 'Badges RFID',
             'columns' => ['valeur1' => 'Valeur', 'type' => 'Type', 'groupe' => 'Groupe', 'active' => 'Actif'],
             'search' => ['valeur1', 'type'],
-            'sort' => ['createdAt' => 'DESC'],
+            'sort' => ['createdAt' => \SortDirection::Descending],
         ];
     }
 }

@@ -22,7 +22,7 @@ final class MedailleAdminController extends AbstractCrudController
             'labelPlural' => 'Médailles',
             'columns' => ['libelle' => 'Libellé', 'interactif' => 'Interactif', 'exposition' => 'Exposition', 'unique' => 'Unique'],
             'search' => ['libelle'],
-            'sort' => ['libelle' => 'ASC'],
+            'sort' => ['libelle' => \SortDirection::Ascending],
         ];
     }
 

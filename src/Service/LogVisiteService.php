@@ -66,7 +66,7 @@ class LogVisiteService
             ->andWhere('lv.exposition IS NOT NULL')
             ->andWhere('lv.interactif IS NOT NULL')
             ->groupBy('e.id', 'i.id', 'e.libelle', 'e.logo', 'e.description', 'e.synopsis')
-            ->orderBy('e.id', 'ASC')
+            ->orderBy('e.id', \SortDirection::Ascending)
             ->setParameter('visiteurId', $visiteurId, 'uuid');
 
         $results = $qb->getQuery()->getResult();
@@ -141,8 +141,8 @@ class LogVisiteService
             ->addSelect('vis')
             ->leftJoin('lv.visiteur', 'vis')
             ->where('lv.visiteur IS NOT NULL')
-            ->orderBy('lv.score', 'DESC')
-            ->addOrderBy('lv.createdAt', 'DESC')
+            ->orderBy('lv.score', \SortDirection::Descending)
+            ->addOrderBy('lv.createdAt', \SortDirection::Descending)
             ->setMaxResults(1);
 
         if ($interactifId) {

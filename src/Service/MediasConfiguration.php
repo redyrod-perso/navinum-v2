@@ -234,7 +234,7 @@ final class MediasConfiguration
         $livrees = null !== $this->dossier($interactif) ? self::imagesLivrees($schema) : [];
         $transformer = function (array $noeud) use (&$transformer, &$medias, $livrees): array {
             if (self::estMedia($noeud)) {
-                $medias ??= $this->em->getRepository(Media::class)->findBy([], ['titre' => 'ASC']);
+                $medias ??= $this->em->getRepository(Media::class)->findBy([], ['titre' => \SortDirection::Ascending]);
                 $noeud['enum'] = ['', ...$livrees, ...array_map(static fn (Media $m) => $m->getAdresse(), $medias)];
                 $noeud['options'] = ($noeud['options'] ?? []) + ['enum_titles' => [
                     '— Aucune image —',

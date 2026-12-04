@@ -2,7 +2,9 @@
 
 namespace App\Tests\Functional;
 
+use App\Entity\Exposition;
 use App\Entity\Interactif;
+use App\Entity\Typologie;
 use App\Tests\Traits\DatabaseTestTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -100,6 +102,32 @@ class AdminCrudTest extends WebTestCase
         $this->assertResponseRedirects($url);
         $crawler = $client->request('GET', $url.'?q='.urlencode($value.'Bis'));
         $this->assertCount(0, $crawler->filter('a[title="Modifier"]'), 'L\'élément doit avoir été supprimé');
+    }
+
+    /**
+     * Ordre des listes inchangé depuis le passage à SortDirection (#309) : expositions par date de création décroissante
+     * (`DESC`), typologies par libellé croissant (`ASC`).
+     */
+    public function testOrdreDesListes(): void
+    {
+        $client = static::createClient();
+        $this->login($client);
+        $em = $client->getContainer()->get(EntityManagerInterface::class);
+        $prefixe = 'Ordre'.bin2hex(random_bytes(3));
+        foreach (['2020-01-01' => 'Ancienne', '2022-01-01' => 'Recente', '2021-01-01' => 'Moyenne'] as $date => $nom) {
+            $em->persist((new Exposition())->setLibelle($prefixe.$nom)->setCreatedAt(new \DateTimeImmutable($date)));
+        }
+        foreach (['Cerise', 'Abricot', 'Banane'] as $nom) {
+            $em->persist((new Typologie())->setLibelle($prefixe.$nom));
+        }
+        $em->flush();
+
+        $lignes = fn (string $url) => array_values(array_filter(array_map(
+            fn (string $texte) => preg_match('/'.$prefixe.'(\w+)/', $texte, $m) ? $m[1] : null,
+            $client->request('GET', $url.'?q='.$prefixe)->filter('table tbody tr')->each(fn ($tr) => $tr->text()),
+        )));
+        $this->assertSame(['Recente', 'Moyenne', 'Ancienne'], $lignes('/admin/expositions'));
+        $this->assertSame(['Abricot', 'Banane', 'Cerise'], $lignes('/admin/typologies'));
     }
 
     public function testMenuEtTableauDeBord(): void

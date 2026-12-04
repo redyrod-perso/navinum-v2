@@ -134,7 +134,7 @@ final class MediaAdminController extends AbstractController
     /** @return array{0: list<Media>, 1: int, 2: int, 3: string} */
     private function recherche(Request $request): array
     {
-        $qb = $this->em->getRepository(Media::class)->createQueryBuilder('m')->orderBy('m.createdAt', 'DESC');
+        $qb = $this->em->getRepository(Media::class)->createQueryBuilder('m')->orderBy('m.createdAt', \SortDirection::Descending);
         $q = trim((string) $request->query->get('q', ''));
         if ('' !== $q) {
             $qb->andWhere('LOWER(m.titre) LIKE :q OR LOWER(m.auteur) LIKE :q OR LOWER(m.nomOriginal) LIKE :q')

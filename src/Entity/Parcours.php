@@ -37,7 +37,7 @@ class Parcours
 
     /** @var Collection<int, ParcoursInteractif> */
     #[ORM\OneToMany(targetEntity: ParcoursInteractif::class, mappedBy: 'parcours', cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['ordre' => 'ASC'])]
+    #[ORM\OrderBy(['ordre' => \SortDirection::Ascending])]
     private Collection $parcoursInteractifs;
 
     public function __construct()

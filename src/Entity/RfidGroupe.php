@@ -3,14 +3,15 @@
 namespace App\Entity;
 
 use ApiPlatform\Doctrine\Orm\Filter\DateFilter;
-use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
-use ApiPlatform\Metadata\ApiFilter;
+use ApiPlatform\Doctrine\Orm\Filter\PartialSearchFilter;
+use ApiPlatform\Doctrine\Orm\Filter\ExactFilter;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
+use ApiPlatform\Metadata\QueryParameter;
 use App\Dto\RfidGroupeOutput;
 use App\Repository\RfidGroupeRepository;
 use App\State\Provider\RfidGroupeProvider;
@@ -29,7 +30,14 @@ use Symfony\Component\Validator\Constraints as Assert;
 )]
 #[ApiResource(
     operations: [
-        new GetCollection(),
+        // Filtres de la liste (API Platform 4.4 : `parameters` au lieu de #[ApiFilter]) : ?id=, ?nom= (partiel,
+        // sensible à la casse comme avant), ?createdAt[after]= / [before]=, idem updatedAt
+        new GetCollection(parameters: [
+            'id' => new QueryParameter(filter: new ExactFilter(), property: 'id'),
+            'nom' => new QueryParameter(filter: new PartialSearchFilter(caseSensitive: true), property: 'nom'),
+            'createdAt' => new QueryParameter(filter: new DateFilter(), property: 'createdAt'),
+            'updatedAt' => new QueryParameter(filter: new DateFilter(), property: 'updatedAt'),
+        ]),
         new Get(),
         new Post(
             validationContext: ['groups' => ['Default', 'rfid_groupe:create']],
@@ -50,11 +58,6 @@ use Symfony\Component\Validator\Constraints as Assert;
     paginationEnabled: true,
     paginationItemsPerPage: 30
 )]
-#[ApiFilter(SearchFilter::class, properties: [
-    'id' => 'exact',
-    'nom' => 'partial'
-])]
-#[ApiFilter(DateFilter::class, properties: ['createdAt', 'updatedAt'])]
 class RfidGroupe
 {
     use EntityTrait;
