@@ -70,7 +70,7 @@ final class ManifestImporter
      * n'est ni recréée ni rattachée à celui-ci) et `configurationsInvalides` (configuration de l'interactif ou d'une
      * étape qui ne respecte plus le nouveau schéma ; rien n'est modifié).
      *
-     * @return array{0: ?Interactif, 1: bool, 2: array{libelle: string, reglesAjoutees: list<string>, reglesNonAppliquees: list<string>, medaillesCreees: list<string>, medaillesExistantes: list<string>, medaillesPartagees: list<string>, imagesImportees: list<string>, configurationsInvalides: list<string>}}
+     * @return array{0: ?Interactif, 1: bool, 2: array{libelle: string, reglesAjoutees: list<string>, reglesNonAppliquees: list<string>, medaillesCreees: list<string>, medaillesExistantes: list<string>, medaillesPartagees: list<string>, imagesImportees: list<string>, configurationsInvalides: list<string>, avertissements: list<string>}}
      *         l'interactif (null en simulation d'une création), true s'il est (ou serait) créé, et le rapport
      *
      * @throws \InvalidArgumentException si le manifeste est invalide
@@ -164,6 +164,7 @@ final class ManifestImporter
             'medaillesPartagees' => $medaillesPartagees,
             'imagesImportees' => array_keys($images),
             'configurationsInvalides' => \is_array($schema) && null !== $interactif ? self::configurationsInvalides($interactif, $schema) : [],
+            'avertissements' => self::avertissements(\is_array($schema) ? $schema : null), // #225
         ];
         if ($simulation) {
             $this->verifierImages($images); // mêmes contrôles que l'import réel, sans rien enregistrer
@@ -415,4 +416,19 @@ final class ManifestImporter
 
         return $alertes;
     }
+
+    /**
+     * Avertissements de l'import (#225), qui ne l'empêchent pas : un champ du `configSchema` sans `title` n'aurait que
+     * son nom technique dans le formulaire de l'admin.
+     *
+     * @return list<string>
+     */
+    public static function avertissements(?array $schema): array
+    {
+        return array_map(
+            static fn (string $chemin): string => \sprintf('Champ sans « title » dans le configSchema : %s (le formulaire de l\'admin affichera « %s »).', $chemin, preg_replace('/^.*[.\]]/', '', $chemin)),
+            null === $schema ? [] : ConfigSchema::champsSansTitre($schema),
+        );
+    }
+
 }

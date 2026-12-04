@@ -324,6 +324,67 @@ export class SessionAPI extends BaseResource {
     async partager(sessionId, data, options = {}) {
         return this.client.post(`${this.path(sessionId)}/partager`, data, SessionAPI.bearer(options));
     }
+
+    /**
+     * Envoie un message vocal au groupe (#265), en multipart : publié aux joueurs (`partie.vocal` → `{ joueur, url,
+     * duree }`). Préférer le module `api.voix`, qui enregistre, envoie et lit les messages.
+     *
+     * @param {string} sessionId - Identifiant de la session (nom du groupe)
+     * @param {{fichier: Blob, duree: number}} data - Enregistrement (WebM/Opus, Ogg/Opus ou MP4/AAC) et sa durée en ms
+     * @param {OptionsSession} [options] - Jeton visiteur du joueur
+     * @returns {Promise<{url: string, duree: number}>} 201
+     * @throws {NavinumAPIError} `VALIDATION` (400 : type, taille, durée), `NON_AUTORISE` (403 : pas joueur, messages
+     *         désactivés, moins de deux joueurs), `SESSION_INTROUVABLE` (404), `PARTIE_TERMINEE` (409 : partie pas en
+     *         cours), `TROP_DE_REQUETES` (429 : messages trop rapprochés, ou place du serveur épuisée)
+     */
+    async envoyerVocal(sessionId, data, options = {}) {
+        const formulaire = new FormData();
+        const type = (data && data.fichier && data.fichier.type) || '';
+        const extension = type.includes('ogg') ? 'ogg' : (type.includes('mp4') ? 'm4a' : 'webm');
+        formulaire.append('fichier', data.fichier, `message.${extension}`);
+        formulaire.append('duree', String(Math.round(data.duree)));
+        return this.client.post(`${this.path(sessionId)}/vocal`, formulaire, SessionAPI.bearer(options));
+    }
+
+    /**
+     * Lit un message vocal du groupe (#265) avec le jeton du joueur : `url` est celle publiée dans `partie.vocal`.
+     *
+     * @param {string} url - Adresse publiée par le serveur (`/api/session/<groupe>/vocal/<fichier>?interactif=…`)
+     * @param {OptionsSession} [options] - Jeton visiteur du joueur (l'interactif est déjà dans `url`)
+     * @returns {Promise<Blob>} Le fichier audio
+     * @throws {NavinumAPIError} `INTROUVABLE` (404 : effacé à la fin de la partie), `NON_AUTORISE` (403)
+     */
+    async lireVocal(url, options = {}) {
+        return this.client.get(SessionAPI.adresseVocal(url), { ...SessionAPI.bearer({ visiteurToken: options.visiteurToken }), reponse: 'blob' });
+    }
+
+    /**
+     * Signale un message vocal reçu (#265) : journalisé pour l'organisateur ; le message reste lisible.
+     *
+     * @param {string} url - Adresse du message (celle publiée dans `partie.vocal`)
+     * @param {OptionsSession} [options] - Jeton visiteur du joueur
+     * @returns {Promise<{status: string}>} 202
+     * @throws {NavinumAPIError} `INTROUVABLE` (404), `NON_AUTORISE` (403)
+     */
+    async signalerVocal(url, options = {}) {
+        const adresse = new URL(SessionAPI.adresseVocal(url), 'http://navinum.invalid');
+        return this.client.post(`${adresse.pathname}/signaler${adresse.search}`, {}, SessionAPI.bearer({ visiteurToken: options.visiteurToken }));
+    }
+
+    /**
+     * Adresse d'un message vocal, contrôlée : un chemin relatif de Navinum (`/api/session/…/vocal/…`), jamais une autre
+     * origine (le jeton du joueur n'est envoyé qu'au serveur Navinum).
+     * @param {string} url
+     * @returns {string}
+     * @private
+     */
+    static adresseVocal(url) {
+        const chemin = typeof url === 'string' ? url.split('?')[0] : '';
+        if (!/^\/api\/session\/[^/?#]+\/vocal\/[^/?#]+(\?[^#]*)?$/.test(url) || /(^|\/)(\.|%2e){1,2}(\/|$)/i.test(chemin)) {
+            throw new ValidationError('Adresse de message vocal invalide', { url: 'chemin /api/session/…/vocal/… attendu' });
+        }
+        return url;
+    }
 }
 
 export default SessionAPI;

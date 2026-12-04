@@ -419,6 +419,11 @@ n'en est qu'un exemple) :</p>
 <td>groupe, lobby, leader, démarrage synchronisé, scores en direct, gagnant, départs</td>
 </tr>
 <tr>
+<td>voix</td>
+<td><code>api.voix</code></td>
+<td>messages vocaux d'une partie : bouton « parler », envoi, lecture à la suite</td>
+</tr>
+<tr>
 <td>temps réel</td>
 <td><code>api.tempsReel</code>, <code>api.horloge</code></td>
 <td>canaux privés, reprise après coupure, présence, horloge commune</td>
@@ -443,6 +448,7 @@ import { Auth } from '@navinum/api/auth';                 // classes, pour compo
 import { Gamification } from '@navinum/api/gamification';
 import { Partie } from '@navinum/api/multijoueur';
 import { TempsReel, Horloge } from '@navinum/api/temps-reel';
+import { Voix } from '@navinum/api/voix';
 import { Bandeau } from '@navinum/api/bandeau';
 import { creerHooks } from '@navinum/api/react';
 </code></pre>
@@ -825,6 +831,49 @@ types en attente partent chacun leur tour.</li>
 <li>Pour des positions : envoyer quand la direction ou la vitesse change (pas à chaque image), interpoler chez les autres.</li>
 <li>Sans le module : <code>api.sessions.signal(groupe, { type, donnees }, { visiteurToken })</code> (<code>POST /api/session/{id}/signal</code>
 → 202), publié sur le canal de la partie (<code>partie.signal</code> → <code>{ joueur, type, donnees }</code>).</li>
+</ul>
+<h3>Messages vocaux : bouton « parler » (#265)</h3>
+<blockquote>
+<p>Depuis la version 0.48.0</p>
+</blockquote>
+<p>Le joueur <strong>maintient</strong> un bouton, sa voix (20 s au plus par défaut) part à son groupe, qui l'entend dès la fin de
+l'enregistrement. Ce n'est pas une conversation en continu, et aucun service extérieur n'est utilisé.</p>
+<pre class="prettyprint source lang-javascript"><code>const voix = api.voix.pour(partie, { touche: 'v' });          // touche dédiée facultative
+const debrancher = voix.brancher(document.querySelector('#parler'));
+voix.onEtat(({ disponible, micro, restant, parle, lectureBloquee }) => {
+    boutonParler.hidden = !disponible && !micro;
+    jauge.textContent = micro && restant !== null ? `${Math.ceil(restant / 1000)} s` : '';
+    qui.textContent = parle ? `${parle} parle…` : '';          // indication de qui parle
+    boutonEcouter.hidden = !lectureBloquee;                    // bouton qui appelle voix.ecouter()
+});
+voix.onErreur((info) => afficherMessage(info.message));       // micro refusé, TROP_DE_REQUETES…
+voix.onMessageVocal(({ joueur, moi }) => { if (!moi) journal.ajouter(`Message de ${joueur}`); });
+</code></pre>
+<ul>
+<li><strong>Micro coupé par défaut</strong> : l'accès n'est demandé qu'au premier appui ; le micro est rendu dès l'arrêt. Refus du
+joueur ou navigateur sans enregistreur : <code>MICRO_INDISPONIBLE</code> (réessayable).</li>
+<li><strong>Bouton</strong> (<code>brancher</code>) : maintenu à la souris ou au doigt, ou <strong>Espace / Entrée</strong> quand il a le focus, ou la touche
+dédiée n'importe où dans la page (sauf dans un champ de saisie). Il reçoit <code>aria-pressed</code> et <code>data-nv-voix</code>
+(<code>pret</code>, <code>micro</code>, <code>envoi</code>, <code>indisponible</code>) pour son style ; lui donner <code>touch-action: none</code> (sinon un début de
+défilement sur écran tactile coupe l'enregistrement). Sans <code>brancher</code> : <code>commencer()</code> / <code>arreter()</code> / <code>annuler()</code>.
+Une seule instance <code>api.voix.pour(partie)</code> par partie.</li>
+<li><strong>Enregistrement</strong> : <code>MediaRecorder</code>, WebM/Opus (MP4/AAC sur Safari), 32 kbit/s ; arrêt et envoi <strong>automatiques</strong> à
+la durée maximale ; un appui de moins de 0,4 s n'envoie rien (fausse manœuvre).</li>
+<li><strong>Lecture</strong> : les messages des autres sont lus <strong>à la suite</strong> (file d'attente, 20 au plus), jamais pendant son propre
+enregistrement (le message coupé reprend après) ; ses propres messages ne sont pas rejoués
+(<code>ecouterMesMessages: true</code> pour le faire, <code>lecture: false</code> pour les lire soi-même). Si le navigateur refuse la
+lecture automatique, <code>lectureBloquee</code> passe à <code>true</code> : appeler <code>voix.ecouter()</code> depuis un clic.</li>
+<li><strong>Disponible</strong> (<code>disponible</code>, <code>raison</code>) : navigateur capable (<code>navigateur</code>), messages permis par le jeu et le musée
+(<code>desactive</code>), partie en cours (<code>hors-partie</code>), au moins deux joueurs (<code>seul</code>). Réglages donnés par le serveur
+(<code>session.vocal</code> → <code>{ actif, duree }</code>), qui recontrôle tout à chaque envoi.</li>
+<li><code>voix.couperSon(true | false)</code> : coupe ou rétablit le son des messages reçus (<code>sonCoupe</code>) ; ils restent annoncés par
+<code>onMessageVocal</code>.</li>
+<li><code>voix.signaler(message)</code> : signale un message reçu (contenu déplacé), journalisé pour l'organisateur.</li>
+<li><code>voix.fermer()</code> : arrête tout (à la sortie de l'écran de jeu).</li>
+<li>Côté jeu : <code>&quot;x-navinum&quot;: { &quot;vocal&quot;: false }</code> à la racine du <code>configSchema</code> pour s'en passer, ou
+<code>{ &quot;vocal&quot;: { &quot;duree&quot;: 15 } }</code> (30 s au plus). Le musée les coupe avec <code>vocal: false</code> ou en mode borne.</li>
+<li>Sans le module : <code>api.sessions.envoyerVocal(groupe, { fichier, duree }, options)</code>, <code>lireVocal(url, options)</code> (Blob),
+<code>signalerVocal(url, options)</code>.</li>
 </ul>
 <h2>Bandeau Navinum</h2>
 <blockquote>
@@ -1293,6 +1342,12 @@ Le serveur peut imposer le code : <code>{ &quot;error&quot;: &quot;…&quot;, &q
 <td><code>AUCUNE</code></td>
 </tr>
 <tr>
+<td><code>MICRO_INDISPONIBLE</code></td>
+<td>accès au micro refusé, ou navigateur sans enregistreur (messages vocaux)</td>
+<td style="text-align:center">oui</td>
+<td><code>REESSAYER</code></td>
+</tr>
+<tr>
 <td><code>MODE_INDISPONIBLE</code></td>
 <td>mode de connexion pas encore disponible</td>
 <td style="text-align:center">non</td>
@@ -1657,7 +1712,7 @@ open http://interactif.localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce9
 </div>
 
 <nav aria-label="Sommaire de la librairie">
-    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-core_Realtime.html">core/Realtime</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX">FILE_MAX</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#erreurs">erreurs</a></li></ul>
+    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-core_Realtime.html">core/Realtime</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX">FILE_MAX</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#erreurs">erreurs</a></li></ul>
 </nav>
 
 <br class="clear">

@@ -9,6 +9,7 @@ use App\Form\ParcoursType;
 use App\Portail\Portail;
 use App\Portail\QrCodes;
 use App\Service\ConfigSchema;
+use App\Service\JsonLisible;
 use App\Service\LaunchService;
 use App\Service\MediasConfiguration;
 use App\TempsReel\TempsReel;
@@ -144,9 +145,9 @@ final class ParcoursAdminController extends AbstractCrudController
             $submitted = (string) $request->request->get('config', '');
             $config = json_decode($submitted, true);
             if (!\is_array($config) || ([] !== $config && array_is_list($config))) {
-                $errors[] = 'La configuration doit être un objet JSON valide.';
+                $errors[] = JsonLisible::erreur($submitted) ?? 'La configuration doit être un objet JSON : { … }.';
             } elseif ($isSchema) {
-                $errors = ConfigSchema::validate($schema, $config);
+                $errors = ConfigSchema::messages($schema, $config); // champs nommés par leur titre (#225)
                 $errors = [...$errors, ...$this->medias->erreurs($schema, $config)]; // images de la médiathèque (#148)
             }
 
