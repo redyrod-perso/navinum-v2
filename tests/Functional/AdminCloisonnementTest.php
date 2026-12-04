@@ -321,7 +321,141 @@ final class AdminCloisonnementTest extends WebTestCase
         }
     }
 
+    /**
+     * Formulaire d'exposition d'un organisateur : l'éditeur est son organisateur (champ absent, valeur imposée), le
+     * diffuseur se choisit parmi son organisateur et celui déjà enregistré ; aucun autre organisateur n'est proposé.
+     */
+    public function testFormulaireDExpositionLimiteASonOrganisateur(): void
+    {
+        $monde = $this->monde();
+        [$a, $b] = [$monde['orgA'], $monde['orgB']];
+        $this->login($this->client, User::ROLE_ORGANISATEUR, $a);
+
+        // Choix proposés : son organisateur seulement, pas de champ éditeur
+        $crawler = $this->client->request('GET', '/admin/expositions/new');
+        $this->assertResponseIsSuccessful();
+        $this->assertCount(0, $crawler->filter('[name="exposition[organisateurEditeur]"]'), 'champ éditeur absent');
+        $this->assertSame([$a->getId()->toRfc4122()], $this->choix($crawler, 'organisateurDiffuseur'));
+        $this->assertStringNotContainsString($b->getLibelle(), (string) $this->client->getResponse()->getContent());
+
+        // Création : éditeur = son organisateur
+        $libelle = 'Expo créée '.$monde['suffixe'];
+        $this->soumettreExposition('/admin/expositions/new', ['libelle' => $libelle]);
+        $this->assertResponseRedirects();
+        $creee = $this->exposition($libelle);
+        $this->assertTrue($creee->getOrganisateurEditeur()?->getId()->equals($a->getId()), 'éditeur = son organisateur');
+
+        // Éditeur B envoyé quand même (création ou modification) : refusé, rien n'est attribué à B
+        $this->soumettreExposition('/admin/expositions/new', ['libelle' => 'Expo forcée '.$monde['suffixe'], 'organisateurEditeur' => $b->getId()->toRfc4122()]);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertNull($this->em()->getRepository(Exposition::class)->findOneBy(['libelle' => 'Expo forcée '.$monde['suffixe']]));
+        $this->soumettreExposition('/admin/expositions/'.$creee->getId().'/edit', ['organisateurEditeur' => $b->getId()->toRfc4122()]);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertTrue($this->exposition($libelle)->getOrganisateurEditeur()?->getId()->equals($a->getId()), 'éditeur inchangé');
+
+        // Diffuseur B : refusé (création et modification)
+        $this->soumettreExposition('/admin/expositions/new', ['libelle' => 'Expo diffusée '.$monde['suffixe'], 'organisateurDiffuseur' => $b->getId()->toRfc4122()]);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertNull($this->em()->getRepository(Exposition::class)->findOneBy(['libelle' => 'Expo diffusée '.$monde['suffixe']]));
+        $this->soumettreExposition('/admin/expositions/'.$creee->getId().'/edit', ['organisateurDiffuseur' => $b->getId()->toRfc4122()]);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertNull($this->exposition($libelle)->getOrganisateurDiffuseur());
+    }
+
+    /** Diffuseur déjà enregistré par un admin (un autre organisateur) : proposé et gardé quand l'organisateur modifie. */
+    public function testDiffuseurDejaEnPlaceGarde(): void
+    {
+        $monde = $this->monde();
+        $tiers = $this->organisateur('Tiers');
+        $expo = $this->em()->find(Exposition::class, $monde['expoA']->getId())->setOrganisateurDiffuseur($tiers);
+        $this->em()->flush();
+        $this->login($this->client, User::ROLE_ORGANISATEUR, $monde['orgA']);
+
+        $crawler = $this->client->request('GET', '/admin/expositions/'.$expo->getId().'/edit');
+        $choix = $this->choix($crawler, 'organisateurDiffuseur');
+        sort($choix);
+        $attendus = [$monde['orgA']->getId()->toRfc4122(), $tiers->getId()->toRfc4122()];
+        sort($attendus);
+        $this->assertSame($attendus, $choix, 'son organisateur et le diffuseur déjà en place');
+        $this->assertStringNotContainsString($monde['orgB']->getLibelle(), (string) $this->client->getResponse()->getContent());
+
+        $this->soumettreExposition('/admin/expositions/'.$expo->getId().'/edit', ['libelle' => 'Expo A renommée '.$monde['suffixe']]);
+        $this->assertResponseRedirects();
+        $apres = $this->exposition('Expo A renommée '.$monde['suffixe']);
+        $this->assertTrue($apres->getOrganisateurDiffuseur()?->getId()->equals($tiers->getId()), 'diffuseur tiers gardé');
+        $this->assertTrue($apres->getOrganisateurEditeur()?->getId()->equals($monde['orgA']->getId()));
+    }
+
+    /**
+     * Organisateur seulement diffuseur (éditeur posé par un admin) : il ne change pas l'éditeur, et vider le diffuseur
+     * ne lui retire pas l'accès (il reste diffuseur).
+     */
+    public function testDiffuseurNeChangePasLEditeurNiNePerdLAcces(): void
+    {
+        $monde = $this->monde();
+        $expo = $this->em()->find(Exposition::class, $monde['expoB']->getId())->setOrganisateurDiffuseur($this->em()->find(Organisateur::class, $monde['orgA']->getId()));
+        $this->em()->flush();
+        $this->login($this->client, User::ROLE_ORGANISATEUR, $monde['orgA']);
+
+        $this->soumettreExposition('/admin/expositions/'.$expo->getId().'/edit', ['libelle' => 'Expo B diffusée '.$monde['suffixe'], 'organisateurDiffuseur' => '']);
+        $this->assertResponseRedirects();
+        $apres = $this->exposition('Expo B diffusée '.$monde['suffixe']);
+        $this->assertTrue($apres->getOrganisateurEditeur()?->getId()->equals($monde['orgB']->getId()), 'éditeur posé par l\'admin gardé');
+        $this->assertTrue($apres->getOrganisateurDiffuseur()?->getId()->equals($monde['orgA']->getId()), 'toujours diffuseur');
+    }
+
+    /** L'admin choisit librement l'éditeur et le diffuseur, parmi tous les organisateurs. */
+    public function testAdminChoisitEditeurEtDiffuseur(): void
+    {
+        $monde = $this->monde();
+        $this->login($this->client);
+        $crawler = $this->client->request('GET', '/admin/expositions/new');
+        foreach (['organisateurEditeur', 'organisateurDiffuseur'] as $champ) {
+            $choix = $this->choix($crawler, $champ);
+            $this->assertContains($monde['orgA']->getId()->toRfc4122(), $choix, $champ);
+            $this->assertContains($monde['orgB']->getId()->toRfc4122(), $choix, $champ);
+        }
+        $libelle = 'Expo admin '.$monde['suffixe'];
+        $this->soumettreExposition('/admin/expositions/new', ['libelle' => $libelle, 'organisateurEditeur' => $monde['orgB']->getId()->toRfc4122(), 'organisateurDiffuseur' => $monde['orgA']->getId()->toRfc4122()]);
+        $this->assertResponseRedirects();
+        $expo = $this->exposition($libelle);
+        $this->assertTrue($expo->getOrganisateurEditeur()?->getId()->equals($monde['orgB']->getId()));
+        $this->assertTrue($expo->getOrganisateurDiffuseur()?->getId()->equals($monde['orgA']->getId()));
+    }
+
     // --- Outils ---------------------------------------------------------------------------------------------------
+
+    /** @return list<string> valeurs proposées par la liste `exposition[<champ>]` (hors choix vide) */
+    private function choix(\Symfony\Component\DomCrawler\Crawler $crawler, string $champ): array
+    {
+        return array_values(array_filter($crawler->filter('select[name="exposition['.$champ.']"] option')->each(fn ($o) => (string) $o->attr('value'))));
+    }
+
+    /**
+     * Soumet le formulaire d'exposition de la page (jeton CSRF compris) avec ces valeurs, y compris un champ que le
+     * formulaire ne propose pas (requête forgée).
+     *
+     * @param array<string, string> $valeurs
+     */
+    private function soumettreExposition(string $url, array $valeurs): void
+    {
+        $formulaire = $this->client->request('GET', $url)->filter('form[name="exposition"]')->form();
+        $formulaire->disableValidation();
+        $donnees = $formulaire->getPhpValues();
+        foreach ($valeurs as $champ => $valeur) {
+            $donnees['exposition'][$champ] = $valeur;
+        }
+        $this->client->request('POST', $url, $donnees);
+    }
+
+    private function exposition(string $libelle): Exposition
+    {
+        $this->em()->clear();
+        $expo = $this->em()->getRepository(Exposition::class)->findOneBy(['libelle' => $libelle]);
+        $this->assertNotNull($expo, "exposition « $libelle »");
+
+        return $expo;
+    }
 
     private function organisateur(string $nom): Organisateur
     {
