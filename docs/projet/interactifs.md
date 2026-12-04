@@ -543,6 +543,12 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   commune (`outils/blender/commun.py` : lumière, palette, toutes les tuiles ; un script par salle). Effets d'ambiance
   déclarés par la carte (objets `effet` : torches, poussière, étincelles, lus par `src/monde/effets.js`) ;
   `prefers-reduced-motion` les fige (torches fixes) ou les retire (particules). Graphismes : environ 80 Ko au total.
+  Partie 3/3 (manifeste 0.8.0) : le personnage rendu dans Blender (`outils/blender/personnage.py`), sur une planche
+  de 40 × 56 px : 4 directions (aucune image retournée) × repos, marche, interaction (examiner un objet) et victoire
+  (mission gagnée : tous les personnages sautent de joie avant le bilan). Le manteau est aussi rendu seul
+  (`personnage-vetement.png`) et teinté par le jeu à la couleur de chaque coéquipier. Le choix de l'animation et les
+  numéros d'images sont dans `src/monde/animation.js` (testé, avec une pose fixe si le mouvement est réduit).
+  Graphismes : environ 105 Ko au total.
 
 ### Emplacement des interactifs (#116)
 

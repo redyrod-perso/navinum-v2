@@ -5,7 +5,14 @@ Assemble les rendus Blender d'une salle (#264) en tilesets pour Phaser, puis les
     blender -b -P outils/blender/<salle>.py              # 1. rendus bruts dans blender/rendus/<salle>/ (hors dépôt)
     python3 outils/blender/assembler.py <salle> [...]    # 2. public/graphismes/<salle>/{sol,blocs,effets}.png
 
-Salles : vestibule, chroniques, observatoire (toutes si aucune n'est donnée).
+Salles : vestibule, chroniques, observatoire (toutes si aucune n'est donnée), et `personnage` (#264, partie 3/3) :
+
+    blender -b -P outils/blender/personnage.py && python3 outils/blender/assembler.py personnage
+
+- personnage.png          : planche du personnage, une rangée par direction (se, so, ne, no), images de 40 × 56
+  (repos ×4, marche ×8, interaction ×4, victoire ×6 : src/monde/animation.js), contour sombre d'un pixel, ombre au sol ;
+- personnage-vetement.png : le manteau seul, en blanc éclairé, aux mêmes places : le jeu le superpose teinté à la
+  couleur de chaque coéquipier (son contour reste celui de la planche du personnage).
 
 - sol.png    : 4 tuiles 64 × 32, aux indices du tileset « sol » ; découpées au losange exact (bords nets, pas de joint) ;
 - blocs.png  : 15 tuiles 64 × 128, aux indices du tileset « blocs ». Les tuiles rendues reçoivent un contour sombre
@@ -117,6 +124,41 @@ def optimiser(img):
     return img.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
 
 
+# Personnage (mêmes valeurs que personnage.py et src/monde/animation.js)
+PERSO_L, PERSO_H, PERSO_PIEDS = 40, 56, 52
+PERSO_DIRECTIONS = ('se', 'so', 'ne', 'no')
+PERSO_ANIMATIONS = (('repos', 4), ('marche', 8), ('interaction', 4), ('victoire', 6))
+OMBRE = (0, 0, 0, 70)
+
+
+def personnage(rendus):
+    """Les deux planches du personnage : (personnage, vêtement)."""
+    images = [(d, a, k) for d in PERSO_DIRECTIONS for a, n in PERSO_ANIMATIONS for k in range(n)]
+    par_rangee = sum(n for _, n in PERSO_ANIMATIONS)
+    planche = Image.new('RGBA', (PERSO_L * par_rangee, PERSO_H * len(PERSO_DIRECTIONS)), (0, 0, 0, 0))
+    vetements = planche.copy()
+    for i, (d, a, k) in enumerate(images):
+        x, y = (i % par_rangee) * PERSO_L, (i // par_rangee) * PERSO_H
+        base = franchir(Image.open(os.path.join(rendus, 'base', f'{d}-{a}-{k}.png')).convert('RGBA'))
+        net = contourner(base)
+        # Ombre au sol sous les pieds (comme le prototype), derrière le personnage
+        ombre = Image.new('RGBA', (PERSO_L, PERSO_H), (0, 0, 0, 0))
+        ImageDraw.Draw(ombre).ellipse([PERSO_L // 2 - 9, PERSO_PIEDS - 3, PERSO_L // 2 + 9, PERSO_PIEDS + 3], fill=OMBRE)
+        ombre.alpha_composite(net)
+        planche.paste(ombre, (x, y))
+        # Vêtement : pixels du manteau, sauf ceux du contour (le contour du personnage reste visible)
+        vet = franchir(Image.open(os.path.join(rendus, 'vetement', f'{d}-{a}-{k}.png')).convert('RGBA'))
+        alpha = vet.getchannel('A')
+        a_vet, src, dst = alpha.load(), base.load(), net.load()
+        for py in range(PERSO_H):
+            for px in range(PERSO_L):
+                if a_vet[px, py] and src[px, py] != dst[px, py]:
+                    a_vet[px, py] = 0
+        vet.putalpha(alpha)
+        vetements.paste(vet, (x, y))
+    return planche, vetements
+
+
 def taille_dossier(dossier):
     return sum(os.path.getsize(os.path.join(r, f)) for r, _, fichiers in os.walk(dossier) for f in fichiers)
 
@@ -140,11 +182,31 @@ def assembler(salle):
     print(f'{salle} : tuiles hautes rendues dans Blender : {rendues}')
 
 
+def ecrire(nom, img, sortie=GRAPHISMES):
+    brut = poids_png(img)
+    donnees = min(poids_png(optimiser(img), optimize=True), poids_png(img, optimize=True), key=len)  # le plus léger
+    with open(os.path.join(sortie, nom), 'wb') as f:
+        f.write(donnees)
+    print(f'{nom:23} {len(brut):>7} octets bruts → {len(donnees):>7} octets optimisés')
+
+
+def assembler_personnage():
+    rendus = os.path.join(RENDUS, 'personnage')
+    if not os.path.isdir(os.path.join(rendus, 'vetement')):
+        sys.exit(f'Rendus absents ({rendus}) : lancer d\'abord blender -b -P outils/blender/personnage.py')
+    planche, vetements = personnage(rendus)
+    ecrire('personnage.png', planche)
+    ecrire('personnage-vetement.png', vetements)
+
+
 def main():
-    salles = sys.argv[1:] or list(SALLES)
+    salles = sys.argv[1:] or [*SALLES, 'personnage']
     for salle in salles:
+        if salle == 'personnage':
+            assembler_personnage()
+            continue
         if salle not in SALLES:
-            sys.exit(f'Salle inconnue : {salle} ({", ".join(SALLES)})')
+            sys.exit(f'Salle inconnue : {salle} ({", ".join(SALLES)}, personnage)')
         assembler(salle)
     total = taille_dossier(GRAPHISMES)
     print(f'Graphismes du jeu (public/graphismes) : {total} octets (limite {POIDS_MAX})')
