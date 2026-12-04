@@ -5,6 +5,7 @@ namespace App\Form;
 use App\Entity\Contexte;
 use App\Entity\Exposition;
 use App\Entity\Organisateur;
+use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -30,14 +31,33 @@ class ExpositionType extends AbstractType
                 'label' => 'Contexte',
                 'required' => false,
             ])
-            ->add('organisateurEditeur', EntityType::class, [
+        ;
+        if (!$options['restreint']) {
+            // Seul l'admin choisit l'éditeur ; pour un organisateur, c'est le sien (imposé par le contrôleur, #228)
+            $builder->add('organisateurEditeur', EntityType::class, [
                 'class' => Organisateur::class,
+                'query_builder' => static fn (EntityRepository $repo) => $repo->createQueryBuilder('o')->orderBy('o.libelle', 'ASC'),
                 'choice_label' => 'libelle',
                 'label' => 'Organisateur éditeur',
                 'required' => false,
-            ])
+            ]);
+        }
+        $builder
             ->add('organisateurDiffuseur', EntityType::class, [
                 'class' => Organisateur::class,
+                // Organisateur (non admin) : son organisateur, et le diffuseur déjà enregistré s'il en a un autre
+                'query_builder' => static function (EntityRepository $repo) use ($options) {
+                    $qb = $repo->createQueryBuilder('o')->orderBy('o.libelle', 'ASC');
+                    if (!$options['restreint']) {
+                        return $qb;
+                    }
+                    $ids = array_values(array_filter([$options['organisateur']?->getId(), $options['diffuseurActuel']?->getId()]));
+                    if ([] === $ids) {
+                        return $qb->andWhere('1 = 0');
+                    }
+
+                    return $qb->andWhere('o.id IN (:ids)')->setParameter('ids', array_map(static fn ($id) => $id->toRfc4122(), $ids));
+                },
                 'choice_label' => 'libelle',
                 'label' => 'Organisateur diffuseur',
                 'required' => false,
@@ -95,7 +115,15 @@ class ExpositionType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => Exposition::class,
+            'organisateur' => null,
+            // Diffuseur déjà enregistré (par un admin) : gardé dans les choix d'un organisateur
+            'diffuseurActuel' => null,
+            // Restreint par défaut : seul un admin passe `restreint: false` (choix libre de l'éditeur et du diffuseur)
+            'restreint' => true,
         ]);
+        $resolver->setAllowedTypes('organisateur', ['null', Organisateur::class]);
+        $resolver->setAllowedTypes('diffuseurActuel', ['null', Organisateur::class]);
+        $resolver->setAllowedTypes('restreint', 'bool');
     }
 }
 
