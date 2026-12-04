@@ -59,7 +59,7 @@ abstract class AbstractCrudController extends AbstractController
             }
             $qb->andWhere($or)->setParameter('q', '%'.mb_strtolower($q).'%');
         }
-        $filtre = $this->filtre($request, $qb);
+        $filtres = $this->filtres($request, $qb);
         foreach ($config['sort'] ?? ['createdAt' => \SortDirection::Descending] as $field => $dir) {
             $qb->addOrderBy("e.$field", $dir);
         }
@@ -73,7 +73,7 @@ abstract class AbstractCrudController extends AbstractController
             'items' => $items,
             'confirmations' => $this->confirmationsSuppression($items),
             'q' => $q,
-            'filtre' => null === $filtre ? null : $filtre + ['libelle' => $this->libelleFiltre($items, $filtre)],
+            'filtres' => $filtres,
             'page' => $page,
             'pages' => max(1, (int) ceil($total / static::PER_PAGE)),
             'total' => $total,
@@ -144,46 +144,48 @@ abstract class AbstractCrudController extends AbstractController
     }
 
     /**
-     * Filtre de la liste par une entité liée (config `filtres` : paramètre de l'adresse => relation et texte du
-     * bandeau, ex. `['exposition' => ['relation' => 'expositions', 'titre' => "de l'exposition"]]` pour
-     * `/admin/parcours?exposition=<id>`). Un seul filtre à la fois ; un identifiant invalide est ignoré.
+     * Filtres de la liste par une entité liée, en listes déroulantes (config `filtres` : paramètre de l'adresse =>
+     * chemin de la relation et libellé, ex. `['exposition' => ['relation' => 'expositions', 'libelle' => 'Exposition']]`
+     * pour `/admin/parcours?exposition=<id>`, ou `'parcoursInteractifs.parcours'` à travers une entité intermédiaire).
+     * Les choix viennent de {@see choixFiltre()}, déjà limités au périmètre de l'utilisateur : un identifiant hors des
+     * choix (invalide, ou d'un autre organisateur) est ignoré. Sous-requête : un élément lié plusieurs fois n'apparaît
+     * qu'une fois.
      *
-     * @return array{parametre: string, relation: string, titre: string, id: string}|null
+     * @return list<array{parametre: string, libelle: string, choix: array<string, string>, valeur: ?string}>
      */
-    private function filtre(Request $request, QueryBuilder $qb): ?array
+    private function filtres(Request $request, QueryBuilder $qb): array
     {
-        foreach ($this->config()['filtres'] ?? [] as $parametre => ['relation' => $relation, 'titre' => $titre]) {
-            $id = (string) $request->query->get($parametre, '');
-            if (!Uuid::isValid($id)) {
-                continue;
+        $filtres = [];
+        foreach ($this->config()['filtres'] ?? [] as $parametre => ['relation' => $relation, 'libelle' => $libelle]) {
+            $choix = $this->choixFiltre($parametre);
+            $valeur = (string) $request->query->get($parametre, '');
+            if (!isset($choix[$valeur])) {
+                $valeur = null;
+            } else {
+                $sous = $this->em->createQueryBuilder()->select("f_{$parametre}_0.id")->from($this->config()['entity'], "f_{$parametre}_0");
+                $alias = "f_{$parametre}_0";
+                foreach (explode('.', $relation) as $n => $segment) {
+                    $sous->innerJoin("$alias.$segment", $suivant = "f_{$parametre}_".($n + 1));
+                    $alias = $suivant;
+                }
+                $qb->andWhere($qb->expr()->in('e.id', $sous->andWhere("$alias.id = :f_$parametre")->getDQL()))
+                    ->setParameter("f_$parametre", Uuid::fromString($valeur), 'uuid');
             }
-            $qb->innerJoin("e.$relation", 'filtre')->andWhere('filtre.id = :filtre')->setParameter('filtre', Uuid::fromString($id), 'uuid');
-
-            return ['parametre' => $parametre, 'relation' => $relation, 'titre' => $titre, 'id' => $id];
+            $filtres[] = ['parametre' => $parametre, 'libelle' => $libelle, 'choix' => $choix, 'valeur' => $valeur];
         }
 
-        return null;
+        return $filtres;
     }
 
     /**
-     * Libellé de l'entité du filtre, pris parmi les éléments affichés (déjà autorisés) : rien n'est révélé d'une entité
-     * hors de portée de l'utilisateur.
+     * Choix d'un filtre de la liste (identifiant => libellé), dans le périmètre de l'utilisateur. À surcharger par
+     * chaque contrôleur qui déclare des `filtres`.
      *
-     * @param list<object>                        $items
-     * @param array{relation: string, id: string} $filtre
+     * @return array<string, string>
      */
-    private function libelleFiltre(array $items, array $filtre): ?string
+    protected function choixFiltre(string $parametre): array
     {
-        $getter = 'get'.ucfirst($filtre['relation']);
-        foreach ($items as $item) {
-            foreach ($item->$getter() as $lie) {
-                if ($lie->getId()->toRfc4122() === $filtre['id']) {
-                    return method_exists($lie, 'getLibelle') ? $lie->getLibelle() : (string) $lie;
-                }
-            }
-        }
-
-        return null;
+        return [];
     }
 
     /** Requête de liste ; à surcharger pour restreindre (ex. organisateur). Alias obligatoire : e. */

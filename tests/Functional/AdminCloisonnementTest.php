@@ -295,8 +295,10 @@ final class AdminCloisonnementTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $page = (string) $this->client->getResponse()->getContent();
         $this->assertStringContainsString($monde['parcoursA']->getLibelle(), $page);
-        $this->assertStringContainsString('Parcours de l&#039;exposition « '.$monde['expoA']->getLibelle().' »', $page);
-        // Le nombre d'interactifs mène à la page des interactifs du parcours ; plus de colonne Expositions ni de bouton
+        $this->assertStringContainsString('<option value="'.$monde['expoA']->getId()->toRfc4122().'" selected>', $page, 'filtre Exposition appliqué');
+        $this->assertStringNotContainsString($monde['expoB']->getLibelle(), $page, 'seulement ses expositions dans le filtre');
+        // Organisateur (sans accès au catalogue) : le nombre d'interactifs mène à la page des interactifs du parcours ;
+        // plus de colonne Expositions ni de bouton
         $this->assertStringContainsString('href="/admin/parcours/'.$monde['parcoursA']->getId()->toRfc4122().'"', $page);
         $this->assertStringNotContainsString('<th scope="col">Expositions</th>', $page);
         $this->assertStringNotContainsString('bi-joystick', $page);
@@ -312,6 +314,18 @@ final class AdminCloisonnementTest extends WebTestCase
         $page = (string) $this->client->getResponse()->getContent();
         $this->assertStringContainsString($monde['parcoursB']->getLibelle(), $page);
         $this->assertStringNotContainsString($monde['parcoursA']->getLibelle(), $page, 'filtré sur l\'exposition');
+        // Admin : le nombre d'interactifs mène au catalogue filtré sur le parcours
+        $idB = $monde['parcoursB']->getId()->toRfc4122();
+        $this->assertStringContainsString('href="/admin/interactifs?parcours='.$idB.'"', $page);
+
+        $this->client->request('GET', '/admin/interactifs?parcours='.$idB);
+        $this->assertResponseIsSuccessful();
+        $page = (string) $this->client->getResponse()->getContent();
+        $this->assertStringContainsString('<option value="'.$idB.'" selected>', $page, 'filtre Parcours appliqué');
+        $edition = 'href="/admin/interactifs/'.$monde['interactif']->getId()->toRfc4122().'/edit"';
+        $this->assertSame(1, substr_count($page, $edition), 'placé deux fois dans le parcours, listé une fois');
+        $this->assertStringContainsString('href="/admin/parcours/'.$idB.'"', $page, 'ordre et configuration dans le parcours');
+        $this->assertStringContainsString('(1)', $page, 'un seul interactif dans ce parcours');
 
         $this->client->request('GET', '/admin/parcours?exposition=pas-un-identifiant');
         $this->assertResponseIsSuccessful('identifiant invalide : filtre ignoré');

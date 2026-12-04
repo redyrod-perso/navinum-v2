@@ -1,5 +1,8 @@
 {% extends 'admin/crud/index.html.twig' %}
 {% block actions %}
+    {% for f in filtres|filter(f => f.parametre == 'parcours' and f.valeur) %}
+    <a class="btn btn-primary" href="{{ path('admin_parcours_show', {id: f.valeur}) }}"><i class="bi bi-list-ol"></i> Ordre et configuration dans « {{ f.choix[f.valeur] }} »</a>
+    {% endfor %}
     <a class="btn btn-outline-primary" href="{{ path('admin_interactif_import') }}"><i class="bi bi-filetype-json"></i> Importer un manifeste</a>
 {% endblock %}
 {% block row_actions %}
