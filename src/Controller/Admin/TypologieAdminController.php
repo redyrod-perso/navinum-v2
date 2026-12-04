@@ -2,6 +2,7 @@
 
 namespace App\Controller\Admin;
 
+use App\Entity\Xp;
 use App\Entity\Typologie;
 use App\Form\TypologieFormType;
 use Symfony\Component\Routing\Attribute\Route;
@@ -22,6 +23,14 @@ final class TypologieAdminController extends AbstractCrudController
             'columns' => ['libelle' => 'Libellé', 'description' => 'Description'],
             'search' => ['libelle'],
             'sort' => ['libelle' => 'ASC'],
+        ];
+    }
+
+    /** Supprimé en cascade avec l'élément : chiffré dans la confirmation de suppression (#227). */
+    protected function cascades(): array
+    {
+        return [
+            [Xp::class, 'typologie', 'ligne d’XP de visiteur', 'lignes d’XP de visiteurs'],
         ];
     }
 }

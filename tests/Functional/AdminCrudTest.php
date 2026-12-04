@@ -113,6 +113,51 @@ class AdminCrudTest extends WebTestCase
         }
     }
 
+    /** #226 : le schéma de configuration saisi dans l'admin est validé comme à l'import d'un manifeste. */
+    public function testSchemaDeConfigurationValideCommeALImport(): void
+    {
+        $client = static::createClient();
+        $this->login($client);
+        $libelle = 'Schéma '.bin2hex(random_bytes(4));
+        $refuses = [
+            '[1,2,3]' => 'doit être un JSON Schema',
+            '{"duree": 30}' => 'doit être un JSON Schema',
+            '{"type": "object", "properties": {"zones": {"type": "array", "default": [1], "x-navinum": {"secret": true}}}}' => 'un champ secret ne peut pas avoir de valeur par défaut',
+            '{"type": ' => 'JSON invalide',
+        ];
+        foreach ($refuses as $schema => $message) {
+            $crawler = $client->request('GET', '/admin/interactifs/new');
+            $client->submit($crawler->filter('form[name="interactif"]')->form(), ['interactif[libelle]' => $libelle, 'interactif[variable]' => $schema]);
+            $this->assertResponseStatusCodeSame(422, $schema);
+            $this->assertStringContainsString($message, (string) $client->getResponse()->getContent(), $schema);
+        }
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->assertNull($em->getRepository(Interactif::class)->findOneBy(['libelle' => $libelle]));
+
+        $crawler = $client->request('GET', '/admin/interactifs/new');
+        $client->submit($crawler->filter('form[name="interactif"]')->form(), ['interactif[libelle]' => $libelle, 'interactif[variable]' => '{"type": "object", "properties": {"duree": {"type": "integer", "default": 30}}}']);
+        $this->assertResponseRedirects();
+    }
+
+    /** #226 : l'import d'un manifeste dans l'admin affiche en alerte les règles qu'il n'a pas appliquées. */
+    public function testImportAffichantLesReglesNonAppliquees(): void
+    {
+        $client = static::createClient();
+        $this->login($client);
+        $libelle = 'Import '.bin2hex(random_bytes(4));
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist((new Interactif())->setLibelle($libelle)->setVersion('1.0.0')->setGamification(['xp' => [['evenement' => 'jeu.fini', 'points' => '5']]]));
+        $em->flush();
+
+        $manifeste = ['libelle' => $libelle, 'version' => '1.0.0', 'gamification' => ['regles' => ['xp' => [['evenement' => 'jeu.fini', 'points' => '50']]]]];
+        $crawler = $client->request('GET', '/admin/interactifs/import');
+        $client->submit($crawler->filter('form[method="post"]')->form(), ['manifest' => json_encode($manifeste)]);
+        $this->assertResponseRedirects();
+        $client->followRedirect();
+        $this->assertSelectorTextContains('.alert-warning', 'Règles du manifeste non appliquées');
+        $this->assertSelectorTextContains('.alert-warning', 'xp:jeu.fini');
+    }
+
     public function testMauvaisJetonCsrfALaSuppression(): void
     {
         $client = static::createClient();

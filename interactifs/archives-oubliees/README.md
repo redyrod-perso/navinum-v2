@@ -15,7 +15,8 @@ npm ci && npm test && npm run build      # build commité dans public/interactif
 npm run dev                              # Vite ; /build, /theme et /config.js relayés vers le Navinum local
 python3 outils/generer-graphismes.py     # redessine public/graphismes/ (CC0, voir LICENCE-GRAPHISMES.md)
 python3 outils/generer-carte.py          # recrée les cartes Tiled des trois salles (à ne plus lancer une fois retouchées dans Tiled)
-blender -b -P outils/blender/vestibule.py && python3 outils/blender/assembler.py   # décors du vestibule (Blender, #264)
+for s in vestibule chroniques observatoire; do blender -b -P outils/blender/$s.py; done
+python3 outils/blender/assembler.py      # décors des trois salles et torches (Blender, #264)
 ```
 
 Ajouter `?fps` à l'adresse affiche les images par seconde dans le coin de la salle ; `?debug` journalise la
@@ -32,7 +33,10 @@ librairie et expose la partie (`window.archivesPartie`) pour les essais à plusi
   - `commandes.js` : clavier (flèches, ZQSD, WASD) et joystick virtuel ;
   - `interactions.js` : objet à portée, fiches de la configuration, objets examinés ;
   - `camera.js` : bornes de la salle et zoom selon la vue ;
-  - `salles.js` : salles de la configuration, accès (énigmes requises résolues), arrivée devant la porte du retour.
+  - `salles.js` : salles de la configuration, accès (énigmes requises résolues), arrivée devant la porte du retour ;
+  - `effets.js` : effets d'ambiance déclarés par la carte (torches, poussière, étincelles), selon le mouvement réduit ;
+  - `animation.js` : planche du personnage (taille des images, directions, animations) et choix de l'animation
+    (`tests/personnage.test.js`).
 - `src/reseau/` : la logique du multijoueur, **sans DOM ni Phaser**, testée par `npm test` (`tests/reseau.test.js`) :
   - `interpolation.js` : les autres joueurs dessinés un peu dans le passé, entre deux positions reçues ; saut sans
     animation au-delà de 3 tuiles ; un joueur qui marchait continue au plus 200 ms ;
@@ -87,24 +91,79 @@ Réglages : `duree` (s, chronomètre commun) et `x-navinum.signaux.intervalle` (
 du joueur dans la partie (le même chez tous), 8 teintes. Rien d'important ne dépend des positions (on ne triche pas
 en se déplaçant) : les données reçues sont seulement lues et bornées à la salle.
 
+### Messages vocaux (#293)
+
+Bouton **« Parler »** (colonne des actions, sous les signaux) : le maintenir enfoncé (souris, doigt, ou Espace /
+Entrée quand il a le focus), ou maintenir la touche **V** n'importe où (hors d'un panneau ou d'un champ), puis
+relâcher pour envoyer à l'équipe (20 s au plus : `x-navinum.vocal.duree` du manifeste). Tout passe par `api.voix` de la
+librairie (micro demandé seulement au premier appui, envoi, lecture à la suite) ; le jeu n'en fait que l'affichage,
+dont la logique est dans `src/reseau/voix.js` (testée).
+
+- **Qui parle** : « 🔊 Nom » au-dessus du personnage pendant qu'on entend son message, « Nom parle (message vocal). »
+  dans le journal (annoncé aux lecteurs d'écran) ; « 🎙 » au-dessus du sien pendant qu'on enregistre.
+- **Couper le son** des messages reçus (bouton sous « Parler ») ; un message arrivé son coupé est annoncé dans le
+  journal. Si le navigateur bloque la lecture automatique : bouton « Écouter les messages ».
+- **Signaler** : le dernier message reçu d'un coéquipier reste affiché avec un bouton « Signaler » (journalisé pour
+  l'organisateur).
+- **Pas de bouton** en entraînement seul, à moins de deux joueurs, quand le musée a coupé la voix (configuration
+  `vocal: false`, mode borne), ou avec une librairie sans `api.voix` : le jeu reste jouable sans la voix.
+- Micro refusé : un message clair dans le journal (« Le jeu continue sans »), aucune nouvelle demande avant le prochain
+  appui.
+
 ## Décors rendus dans Blender (#264)
 
-Partie 1/3 : **le vestibule**. Les deux autres salles gardent les graphismes du prototype (`generer-graphismes.py`).
+Parties 1/3 (le vestibule), 2/3 (la salle des chroniques, l'observatoire et les effets) et 3/3 (le personnage).
 
-- `outils/blender/vestibule.py` décrit toute la scène (géométrie et matières procédurales, palette « Archives 2049 »,
-  soleil chaud fixe, ciel bleu nuit, aucune ressource téléchargée) et la rend avec Cycles (CPU, graine fixe) :
-  relancer le script redonne les mêmes images. Caméra orthographique inclinée de 60° (losange 2:1) et tournée de 135° :
-  1 unité de Blender = 1 tuile ; une hauteur de `px` pixels à l'écran vaut `px / 39,19` unités.
-- `outils/blender/assembler.py` monte les rendus en tilesets aux **mêmes indices** que le prototype :
-  `public/graphismes/vestibule/sol.png` (4 × 64 × 32, découpé au losange exact) et `blocs.png` (15 × 64 × 128 ; les
-  tuiles absentes du vestibule sont reprises du prototype), ajoute un contour sombre d'un pixel (cohérence avec les
-  autres salles), puis optimise : **transparence franche et palette de 256 couleurs avec Pillow** (`quantize`,
-  `optimize`). Poids : 73 Ko bruts → 16 Ko optimisés. Le script vérifie que tous les graphismes du jeu restent sous
-  3 Mo.
+- `outils/blender/commun.py` décrit tout : scène, lumière (soleil chaud fixe, ciel bleu nuit), caméra, matières
+  procédurales de la palette « Archives 2049 » et **toutes les tuiles**, aux indices des tilesets. Aucune ressource
+  téléchargée. Un script par salle (`vestibule.py`, `chroniques.py`, `observatoire.py`) choisit ses tuiles et ses
+  variantes de sol, puis rend avec Cycles (CPU, graine fixe) : relancer le script redonne les mêmes images. Une seule
+  lumière, une seule palette et une seule échelle : rien ne dépareille d'une salle à l'autre.
+- Caméra orthographique inclinée de 60° (losange 2:1) et tournée de 135° : 1 unité de Blender = 1 tuile ; une hauteur
+  de `px` pixels à l'écran vaut `px / 39,19` unités.
+- Variantes : chroniques, tapis bleu nuit au galon doré ; observatoire, dalles bleu nuit et mosaïque du ciel étoilé
+  sous la vitrine. Tuiles propres aux salles : table, globe, lutrin, porte du mur de gauche (chroniques) ; vitrine en
+  verre (transparence partielle gardée) et lunette (observatoire).
+- `outils/blender/assembler.py [salle…]` monte les rendus en `public/graphismes/<salle>/sol.png` (4 × 64 × 32, découpé
+  au losange exact), `blocs.png` (15 × 64 × 128 ; les tuiles qu'une salle n'utilise pas sont reprises du prototype) et
+  `effets.png` (torches), ajoute un contour sombre d'un pixel, puis optimise : **transparence franche et palette de
+  256 couleurs avec Pillow** (`quantize`, `optimize`, la plus légère des deux versions est gardée). Le script vérifie
+  que tous les graphismes du jeu restent sous 3 Mo.
 - Chaque carte Tiled désigne les images de ses tilesets (`tilesets[].image`, relatif à la carte) : le jeu les charge
-  salle par salle (`imagesTilesets()` dans `src/monde/carte.js`). `vestibule.json` pointe vers
-  `../graphismes/vestibule/` ; `generer-carte.py` le reproduit (`graphismes` d'une salle).
-- `blender/` (ignoré par git) : `vestibule.blend` reconstruit par le script, `rendus/` (images brutes), `captures/`.
+  salle par salle (`imagesTilesets()` dans `src/monde/carte.js`) ; `generer-carte.py` le reproduit (`graphismes`).
+- `blender/` (ignoré par git ; lien vers le dépôt séparé des sources Blender, voir le kit) : `<salle>.blend` et
+  `personnage.blend` reconstruits par les scripts, `rendus/<salle>/` et `rendus/personnage/` (images brutes).
+
+### Personnage (#264, partie 3/3)
+
+`outils/blender/personnage.py` modèle l'archiviste (manteau sarcelle, badge, lunettes cyan) en volumes simples sur des
+pivots (hanches, épaules, cou), le pose image par image et le rend avec la scène, la lumière et la caméra des salles ;
+`assembler.py personnage` monte les images.
+
+- `public/graphismes/personnage.png` : **22 images de 40 × 56 par rangée**, une rangée par direction de l'écran
+  (`se`, `so`, `ne`, `no`, rendues chacune : aucune image retournée, la lumière reste du même côté) ; colonnes :
+  repos (4), marche (8), interaction (4), victoire (6). Pieds à 52 px du haut (origine du sprite), ombre portée.
+- `public/graphismes/personnage-vetement.png` : même disposition, le manteau seul en blanc éclairé (le reste du corps
+  rendu en cache, contour retiré). Le jeu le superpose au personnage, teint à la couleur du joueur (avatars 1 à 7 ;
+  l'avatar 0 garde le manteau sarcelle) : chacun reconnaît ses coéquipiers.
+- `src/monde/animation.js` donne les numéros d'images et choisit l'animation : **victoire** (mission gagnée, tous les
+  personnages de la salle sautent de joie, le bilan s'ouvre 1,8 s après), puis **interaction** (le joueur tend les
+  mains vers l'objet qu'il examine ; un déplacement l'interrompt), puis marche ou repos. `npm test` vérifie que les
+  planches livrées et les deux scripts Blender ont les mêmes tailles, directions et animations.
+- `prefers-reduced-motion` : une pose fixe par animation (la marche garde la pose de repos), bilan après 0,9 s.
+
+### Effets d'ambiance
+
+Objets `effet` du calque `objets` (propriété `effet`), lus par `src/monde/effets.js` (testé) et dessinés par la scène :
+
+| `effet` | Propriétés | Rendu |
+|---|---|---|
+| `torche` | `face` : `gauche` (mur du fond) ou `droite` (mur de gauche) ; posée sur la tuile du mur | applique et flamme rendues dans Blender (`effets.png`), halo additif ; la flamme vacille |
+| `poussiere` | (aucune) | grains clairs qui flottent lentement dans toute la salle |
+| `etincelles` | `rayon` (tuiles, 3 au plus) | reflets cyan qui scintillent autour du point (la vitrine de l'observatoire) |
+
+`prefers-reduced-motion` : les torches restent allumées mais ne vacillent pas, la poussière et les étincelles ne sont
+pas créées. Une torche se pose sur un mur sans meuble devant (vérifié par `npm test` sur les trois cartes).
 
 ## Choix de la phase 1
 

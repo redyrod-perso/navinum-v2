@@ -2,6 +2,33 @@
 
 > Médiathèque, santé, jeux de données, rôles de l'admin, nettoyage de l'héritage V1. Index et règles communes : `CLAUDE.md`. À tenir à jour avec le code.
 
+- **Sans CDN (#224)** : Bootstrap 5.3.3 (CSS et JS, avec Popper), Bootstrap Icons 1.11.3 (polices comprises) et
+  json-editor 2.15.1 sont servis par Navinum via AssetMapper (`importmap.php`, point d'entrée `assets/admin.js`,
+  `{{ importmap('admin') }}` dans `templates/admin/layout.html.twig`). L'admin garde donc sa mise en page sans accès à
+  Internet (réseau du musée). Les fichiers sont téléchargés une fois par `importmap:install` (lancé par
+  `composer install`) dans `assets/vendor/`, hors git ; en production, **`bin/console asset-map:compile`** après chaque
+  déploiement. `bootstrap` reste global (`window.bootstrap`) : un script de page qui s'en sert, ou qui importe
+  json-editor (`import { JSONEditor } from '@json-editor/json-editor'`), est en `<script type="module">`, exécuté
+  après le module de l'admin. **Secours** (`templates/admin/_editeur_secours.html.twig`) : si l'éditeur de
+  formulaire ne se charge pas, un message le remplace et le JSON brut s'ouvre (configuration et règles de
+  gamification), le serveur validant toujours. Aucune adresse `cdn.` dans `templates/`.
+- **CRUD de l'admin (#227)** :
+  - **CSRF** : `checkCsrf($request, $id)` (`VerificationCsrfTrait`, utilisé par `AbstractCrudController` et par les
+    contrôleurs hors CRUD : intégrations, médiathèque, pages légales, santé). Un jeton invalide donne partout une
+    **403**, et rien n'est modifié. Le sélecteur d'images (fetch) reçoit la même 403, en JSON.
+  - **Pagination** (`admin/_pagination.html.twig`, `App\Admin\Pagination`, fonction Twig `pagination_admin`) :
+    précédente, première, deux pages de chaque côté, dernière, suivante, avec une ellipse ; neuf numéros au plus. Les
+    paramètres de l'adresse, dont la recherche, sont gardés. La liste des parcours d'un organisateur filtre par une
+    sous-requête : un parcours présent dans plusieurs de ses expositions n'apparaît qu'une fois.
+  - **Confirmation de suppression** : elle chiffre ce qui part en cascade, d'après le nombre réel en base.
+    `cascades()` d'un contrôleur CRUD donne `[classe liée, champ, singulier, pluriel]` ; le compte se fait en une
+    requête groupée par cascade, pour toute la page. Les cascades déclarées :
+    - typologie : lignes d'XP ;
+    - médaille : médailles gagnées ;
+    - interactif : étapes de parcours, jetons de lancement, mémoires de joueurs, périphériques ;
+    - parcours : étapes ;
+    - visiteur : XP, médailles gagnées, mémoires, visites.
+
 - **Médiathèque (#83)** : Admin › Médiathèque (`MediaAdminController`, service `Mediatheque`, entité `Media`).
   Fichiers dans `public/medias/AAAA/MM/<uuid>.<ext>` (**hors git**, à sauvegarder avec la base), contrôlés d'après
   leur contenu (JPEG, PNG, WebP, GIF, SVG nettoyé par `enshrined/svg-sanitize`), 8 Mo et 6 000 px au plus,
@@ -28,7 +55,8 @@
   (commande `app:jeu`). Éléments suivis (`jeu_donnees_element`) : recharger met à jour, retirer supprime exactement
   ce qui a été créé ; interactif et typologie existants partagés sans modification ; conflit de nom refusé ;
   transaction. `--dry-run` vaut pour `charger` et `retirer` (transaction annulée, aucun fichier touché) ; `retirer`
-  demande une confirmation (`-n` pour un script). `demo-musee` (dev, prod), `test-minimal` (tests : `$this->chargerJeu()` du `DatabaseTestTrait`).
+  demande une confirmation (`-n` pour un script). Un `jeu.yaml` mal formé donne un message avec la ligne de l'erreur
+  (`JeuInvalide`, #226), pour `lister` comme pour `charger`. `demo-musee` (dev, prod), `test-minimal` (tests : `$this->chargerJeu()` du `DatabaseTestTrait`).
 
 ### Rôles de l'admin
 
@@ -36,4 +64,13 @@
   Un compte organisateur sans organisateur (le sien a été supprimé) ne peut plus se connecter (`UserChecker`) et ne
   voit aucune exposition. Les formulaires ne proposent que ce qui appartient à l'organisateur ; le lien entre un
   parcours et ses expositions se fait depuis le formulaire du parcours (`ParcoursType`, option `restreint`).
+- **Formulaire d'exposition (#228)** : pour un organisateur, l'éditeur d'une exposition qu'il crée est son
+  organisateur (pas de champ éditeur) ; il ne change pas l'éditeur d'une exposition existante. Le diffuseur se choisit
+  parmi son organisateur et celui déjà enregistré par un admin (`ExpositionType`, options `organisateur`,
+  `diffuseurActuel`, `restreint`). Seul l'admin choisit librement l'éditeur et le diffuseur.
+- **Cloisonnement vérifié par test (#228)** : `tests/Functional/AdminCloisonnementTest.php` lit toutes les routes
+  `admin_*` (et `/admin/*`) du routeur ; chacune doit avoir une règle dans `REGLES` (`admin`, `ressource`, `liste`,
+  `creation`, `commun`), sinon le test échoue. Une route qui n'accepte que POST déclare l'identifiant de son jeton CSRF
+  dans `JETONS` : les requêtes portent un jeton valide, c'est donc le périmètre qui refuse. **Nouvelle route de
+  l'admin → lui donner sa règle.**
 - Comptes en base (`admin_user`) ; plus d'utilisateur en mémoire.

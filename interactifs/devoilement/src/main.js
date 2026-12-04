@@ -15,6 +15,7 @@
 import './styles.css';
 import { normaliserNiveaux, imageDuNiveau } from './logique/niveaux.js';
 import { DUREE_QUIZ, pointsQuiz, preparerQuiz } from './logique/quiz.js';
+import { creerChrono } from './logique/chrono.js';
 import { creerNiveau, pas, pourcentageDevoile } from './logique/moteur.js';
 import { Plateau } from './affichage/plateau.js';
 import { Commandes } from './affichage/commandes.js';
@@ -39,6 +40,8 @@ const jeu = {
     partie: null, // { numero, vies, score }
     etat: null,
     pause: false,
+    /** Compte à rebours du quiz du cartel en attente d'une réponse (null sinon) : la pause l'arrête. */
+    quiz: null,
     boucle: null,
     sons: new Sons(),
     commandes: null,
@@ -224,6 +227,7 @@ async function lancerNiveau() {
     const image = await chargerImage(imageDuNiveau(niveau));
     jeu.etat = creerNiveau(niveau, { vies: partie.vies, score: partie.score, graine: Math.floor(Math.random() * 2 ** 31) });
     jeu.pause = false;
+    jeu.quiz = null;
     construireEcranJeu(niveau);
     api.bandeau.score(partie.score);
     montrerPlateau();
@@ -249,11 +253,11 @@ function construireEcranJeu(niveau) {
         temps: el('span', { class: 'dv-temps' }),
         effets: el('p', { class: 'nv-petit dv-effets' }),
         annonce: el('p', { class: 'dv-annonce', 'aria-live': 'polite' }),
-        pause: el('div', { class: 'dv-voile-pause', hidden: true },
-            el('div', { class: 'nv-panneau nv-pile' },
-                el('h2', {}, 'Pause'),
-                el('button', { class: 'nv-bouton nv-bouton--principal', onclick: () => basculerPause(false) }, 'Reprendre'),
-                el('button', { class: 'nv-bouton nv-bouton--discret', onclick: () => abandonner() }, 'Abandonner'))),
+        // Voile commun du thème (#253) : opaque, rien du plateau ni du quiz ne reste lisible pendant la pause
+        pause: el('div', { class: 'nv-voile-pause', hidden: true },
+            el('button', { type: 'button', class: 'nv-voile-pause__reprendre', 'aria-label': 'Reprendre la partie', onclick: () => basculerPause(false) }, '▶'),
+            el('p', { class: 'nv-voile-pause__titre' }, 'Pause'),
+            el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret dv-abandonner', onclick: () => abandonner() }, 'Abandonner')),
         cartel: el('div', { class: 'dv-voile-pause', hidden: true }),
         son: el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret', 'aria-pressed': String(jeu.sons.actif), onclick: () => basculerSon() },
             jeu.sons.actif ? '🔊 Son' : '🔇 Son'),
@@ -262,7 +266,8 @@ function construireEcranJeu(niveau) {
     const marque = el('span', { class: 'dv-objectif', style: `left: ${niveau.objectif}%` });
     app.className = 'dv-jeu';
     app.replaceChildren(
-        el('div', { class: 'dv-plateau' }, canvas, v.pause, v.cartel),
+        el('div', { class: 'dv-plateau' }, canvas, v.cartel),
+        v.pause,
         el('aside', { class: 'dv-panneau nv-panneau', 'aria-label': 'Tableau de bord' },
             el('h1', { class: 'dv-nom' }, jeu.nom),
             el('section', { class: 'dv-bloc dv-secondaire' }, el('h2', {}, 'Record personnel'), v.record),
@@ -352,7 +357,7 @@ function demarrerBoucle() {
     const image = (maintenant) => {
         const dt = Math.min(0.1, (maintenant - precedent) / 1000);
         precedent = maintenant;
-        total += dt;
+        if (!jeu.pause) total += dt; // les animations du plateau s'arrêtent aussi en pause
         const { etat } = jeu;
         if (!jeu.pause && !fin) {
             for (const e of pas(etat, dt, jeu.commandes.direction())) traiter(e);
@@ -413,12 +418,34 @@ function traiter(e) {
     }
 }
 
+/** Peut-on mettre en pause ? Pendant le niveau (avant sa fin), ou pendant le quiz du cartel tant qu'il n'est pas répondu. */
+function pausable() {
+    if (!jeu.etat || !jeu.vues) return false;
+    return Boolean(jeu.quiz) || (!jeu.etat.fini && Boolean(jeu.boucle));
+}
+
+/**
+ * Pause (#253) : arrête le plateau, ses animations et le compte à rebours du quiz ; voile opaque du thème avec ▶ au
+ * centre. Rend vrai si l'état a changé (Échap n'est alors pas laissé au navigateur).
+ */
 function basculerPause(valeur = !jeu.pause) {
-    if (!jeu.etat || jeu.etat.fini || !jeu.vues) return;
+    if (valeur === jeu.pause || (valeur && !pausable())) return false;
     jeu.pause = valeur;
-    jeu.vues.pause.hidden = !valeur;
+    if (jeu.quiz) jeu.quiz[valeur ? 'pause' : 'reprendre']();
+    const voile = jeu.vues.pause;
+    voile.hidden = !valeur;
+    // Rien derrière le voile n'est atteignable au clavier (Tab) ni lisible par un lecteur d'écran
+    for (const enfant of app.children) if (enfant !== voile) enfant.inert = valeur;
+    voile.querySelector('.dv-abandonner').hidden = Boolean(jeu.quiz); // niveau déjà gagné : rien à abandonner
     if (bandeauActif()) api.bandeau.majAction('pause', { actif: valeur, icone: valeur ? '▶' : '⏸', libelle: valeur ? 'Reprendre' : 'Pause' });
-    if (valeur) jeu.vues.pause.querySelector('button')?.focus();
+    if (valeur) {
+        jeu.focusAvantPause = document.activeElement;
+        voile.querySelector('button').focus();
+    } else {
+        jeu.focusAvantPause?.focus?.();
+        jeu.focusAvantPause = null;
+    }
+    return true;
 }
 
 // --- Fin de niveau, fin de partie ----------------------------------------------------------------------------------
@@ -479,8 +506,10 @@ function niveauGagne() {
  */
 function blocQuiz(quiz, apres) {
     const { partie } = jeu;
-    const debut = performance.now();
-    const restant = () => Math.max(0, DUREE_QUIZ - (performance.now() - debut) / 1000);
+    // Compte à rebours arrêté par la pause (#253) : jeu.quiz le temps que la question attend une réponse
+    const chrono = creerChrono(DUREE_QUIZ, () => performance.now());
+    const restant = chrono.restant;
+    jeu.quiz = chrono;
     const jauge = el('span', { class: 'dv-quiz__jauge' });
     const secondes = el('span', { class: 'dv-quiz__secondes dv-chiffre' }, `${DUREE_QUIZ} s`);
     const resultat = el('div', { class: 'nv-pile dv-quiz__resultat', 'aria-live': 'polite' });
@@ -500,8 +529,9 @@ function blocQuiz(quiz, apres) {
     }, 200);
 
     function repondre(choix) {
-        if (fini) return;
+        if (fini || jeu.pause) return;
         fini = true;
+        jeu.quiz = null;
         clearInterval(minuteur);
         const r = restant();
         const juste = choix === quiz.reponse;
@@ -551,6 +581,7 @@ function partiePerdue(cause) {
 
 function abandonner() {
     if (!jeu.etat) return;
+    basculerPause(false);
     jeu.etat.fini = 'perdu';
     arreterBoucle();
     partiePerdue('abandon');
@@ -570,7 +601,7 @@ async function demarrer() {
 
         jeu.commandes = new Commandes({ onPause: () => basculerPause() });
         document.addEventListener('visibilitychange', () => {
-            if (document.hidden && jeu.etat && !jeu.etat.fini && jeu.boucle) basculerPause(true);
+            if (document.hidden) basculerPause(true);
         });
         window.addEventListener('resize', () => jeu.plateau?.dimensionner());
 

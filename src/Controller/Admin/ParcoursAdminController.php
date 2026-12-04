@@ -9,6 +9,7 @@ use App\Form\ParcoursType;
 use App\Portail\Portail;
 use App\Portail\QrCodes;
 use App\Service\ConfigSchema;
+use App\Service\JsonLisible;
 use App\Service\LaunchService;
 use App\Service\MediasConfiguration;
 use App\TempsReel\TempsReel;
@@ -63,7 +64,14 @@ final class ParcoursAdminController extends AbstractCrudController
             return $qb;
         }
 
-        return $this->scopeExpositions($qb->innerJoin('e.expositions', 'x'), 'x');
+        // Parcours des expositions de l'organisateur, une seule fois chacun même s'il est dans plusieurs expositions
+        // (#227 : une jointure le dupliquait, ce qui faussait le nombre de lignes par page et le total)
+        $sous = $this->scopeExpositions($this->em->createQueryBuilder()->select('p2.id')->from(Parcours::class, 'p2')->innerJoin('p2.expositions', 'x'), 'x');
+        foreach ($sous->getParameters() as $parametre) {
+            $qb->setParameter($parametre->getName(), $parametre->getValue(), $parametre->getType());
+        }
+
+        return $qb->andWhere($qb->expr()->in('e.id', $sous->getDQL()));
     }
 
     protected function denyUnlessAllowed(object $entity): void
@@ -144,10 +152,10 @@ final class ParcoursAdminController extends AbstractCrudController
             $submitted = (string) $request->request->get('config', '');
             $config = json_decode($submitted, true);
             if (!\is_array($config) || ([] !== $config && array_is_list($config))) {
-                $errors[] = 'La configuration doit être un objet JSON valide.';
+                $errors[] = JsonLisible::erreur($submitted) ?? 'La configuration doit être un objet JSON : { … }.';
             } elseif ($isSchema) {
-                $errors = ConfigSchema::validate($schema, $config);
-                $errors = [...$errors, ...$this->medias->erreurs($schema, $config)]; // images de la médiathèque (#148)
+                $errors = ConfigSchema::messages($schema, $config); // champs nommés par leur titre (#225)
+                $errors = [...$errors, ...$this->medias->erreurs($schema, $config, $pi->getInteractif())]; // médiathèque (#148) ou image livrée (#183)
             }
 
             if ([] === $errors) {
@@ -164,7 +172,7 @@ final class ParcoursAdminController extends AbstractCrudController
 
         return $this->render('admin/parcours/config.html.twig', [
             'placement' => $pi,
-            'schema' => $isSchema ? $this->medias->schemaEditeur($schema) : null, // images : liste de la médiathèque (#148)
+            'schema' => $isSchema ? $this->medias->schemaEditeur($schema, $pi->getInteractif()) : null, // images : livrées (#183) et médiathèque (#148)
             'config' => $submitted ?? json_encode((object) $pi->getEffectiveConfig(), \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
             'errors' => $errors,
         ]);
@@ -262,10 +270,11 @@ final class ParcoursAdminController extends AbstractCrudController
         throw $this->createNotFoundException();
     }
 
-    private function checkCsrf(Request $request, string $id): void
+    /** Supprimé en cascade avec l'élément : chiffré dans la confirmation de suppression (#227). */
+    protected function cascades(): array
     {
-        if (!$this->isCsrfTokenValid($id, (string) $request->request->get('_token'))) {
-            throw $this->createAccessDeniedException('Jeton de sécurité invalide.');
-        }
+        return [
+            [ParcoursInteractif::class, 'parcours', 'étape (interactif placé)', 'étapes (interactifs placés)'],
+        ];
     }
 }

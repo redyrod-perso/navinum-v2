@@ -235,6 +235,23 @@ class JeuxDeDonneesTest extends KernelTestCase
         }
     }
 
+    /** #226 : un jeu.yaml mal formé donne un message lisible (fichier, ligne), pas une trace brute. */
+    public function testJeuYamlMalForme(): void
+    {
+        $this->jeuTemporaire = static::getContainer()->getParameter('kernel.project_dir').'/data/jeux/tmp-'.bin2hex(random_bytes(3));
+        mkdir($this->jeuTemporaire);
+        file_put_contents($this->jeuTemporaire.'/jeu.yaml', "exposition:\n  a: { libelle: A\n  b: [\n");
+        foreach (['charger' => fn () => $this->jeux->charger(basename($this->jeuTemporaire), true), 'lister' => fn () => $this->jeux->lister()] as $action => $appel) {
+            try {
+                $appel();
+                $this->fail("$action : JeuInvalide attendue");
+            } catch (JeuInvalide $e) {
+                $this->assertStringContainsString('data/jeux/'.basename($this->jeuTemporaire).'/jeu.yaml mal formé', $e->getMessage(), $action);
+                $this->assertStringContainsString('line', $e->getMessage(), $action.' : la ligne de l\'erreur est donnée');
+            }
+        }
+    }
+
     public function testReferenceInconnueEtNomInvalide(): void
     {
         $this->jeuTemporaire = static::getContainer()->getParameter('kernel.project_dir').'/data/jeux/tmp-'.bin2hex(random_bytes(3));

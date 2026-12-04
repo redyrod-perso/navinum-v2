@@ -135,7 +135,7 @@ class MediathequeTest extends WebTestCase
 
         // Sans jeton de sécurité
         $this->client->request('POST', '/admin/medias/envoyer', ['_token' => 'faux'], ['fichier' => $this->fichier('a.png', $this->png(10, 10))], ['HTTP_ACCEPT' => 'application/json']);
-        $this->assertResponseStatusCodeSame(400);
+        $this->assertResponseStatusCodeSame(403); // jeton invalide : 403 partout dans l'admin (#227)
     }
 
     public function testSvgNettoye(): void

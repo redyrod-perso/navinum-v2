@@ -54,6 +54,58 @@ final class Mediatheque
      */
     public function enregistrer(UploadedFile $envoi, array $infos = []): Media
     {
+        [$type, $largeur, $hauteur, $contenuSvg] = $this->controler($envoi);
+        $chemin = $envoi->getPathname();
+        $taille = (int) $envoi->getSize();
+
+        $sousDossier = date('Y/m');
+        $nom = Uuid::v7()->toRfc4122();
+        $fichier = $sousDossier.'/'.$nom.'.'.self::TYPES[$type];
+        $destination = $this->dossier.'/'.$sousDossier;
+        if (!is_dir($destination) && !@mkdir($destination, 0775, true) && !is_dir($destination)) {
+            throw new MediaRefuse('Dossier des médias inaccessible.');
+        }
+        if (null !== $contenuSvg) {
+            file_put_contents($this->dossier.'/'.$fichier, $contenuSvg);
+            $taille = \strlen($contenuSvg);
+        } elseif (!@copy($chemin, $this->dossier.'/'.$fichier)) {
+            throw new MediaRefuse('Enregistrement du fichier impossible.');
+        }
+
+        $media = (new Media())
+            ->setFichier($fichier)
+            ->setNomOriginal($envoi->getClientOriginalName())
+            ->setTypeMime($type)
+            ->setTaille($taille)
+            ->setLargeur($largeur)
+            ->setHauteur($hauteur);
+        $this->renseigner($media, $infos + ['titre' => pathinfo($envoi->getClientOriginalName(), \PATHINFO_FILENAME)]);
+        $media->setMiniature($this->miniature($media, $sousDossier.'/'.$nom));
+
+        $this->em->persist($media);
+        $this->em->flush();
+
+        return $media;
+    }
+
+    /**
+     * Contrôles d'un envoi, sans rien enregistrer (#226) : ceux de `enregistrer()`, pour une simulation (import d'un
+     * manifeste en `--dry-run`) qui doit refuser ce que l'import réel refuserait.
+     *
+     * @throws MediaRefuse
+     */
+    public function verifier(UploadedFile $envoi): void
+    {
+        $this->controler($envoi);
+    }
+
+    /**
+     * @return array{0: string, 1: ?int, 2: ?int, 3: ?string} type MIME réel, largeur, hauteur, SVG nettoyé
+     *
+     * @throws MediaRefuse
+     */
+    private function controler(UploadedFile $envoi): array
+    {
         if (!$envoi->isValid()) {
             throw new MediaRefuse(\UPLOAD_ERR_INI_SIZE === $envoi->getError() || \UPLOAD_ERR_FORM_SIZE === $envoi->getError()
                 ? 'Fichier trop lourd (8 Mo au plus).' : 'Envoi du fichier impossible.');
@@ -90,34 +142,7 @@ final class Mediatheque
             }
         }
 
-        $sousDossier = date('Y/m');
-        $nom = Uuid::v7()->toRfc4122();
-        $fichier = $sousDossier.'/'.$nom.'.'.self::TYPES[$type];
-        $destination = $this->dossier.'/'.$sousDossier;
-        if (!is_dir($destination) && !@mkdir($destination, 0775, true) && !is_dir($destination)) {
-            throw new MediaRefuse('Dossier des médias inaccessible.');
-        }
-        if (null !== $contenuSvg) {
-            file_put_contents($this->dossier.'/'.$fichier, $contenuSvg);
-            $taille = \strlen($contenuSvg);
-        } elseif (!@copy($chemin, $this->dossier.'/'.$fichier)) {
-            throw new MediaRefuse('Enregistrement du fichier impossible.');
-        }
-
-        $media = (new Media())
-            ->setFichier($fichier)
-            ->setNomOriginal($envoi->getClientOriginalName())
-            ->setTypeMime($type)
-            ->setTaille($taille)
-            ->setLargeur($largeur)
-            ->setHauteur($hauteur);
-        $this->renseigner($media, $infos + ['titre' => pathinfo($envoi->getClientOriginalName(), \PATHINFO_FILENAME)]);
-        $media->setMiniature($this->miniature($media, $sousDossier.'/'.$nom));
-
-        $this->em->persist($media);
-        $this->em->flush();
-
-        return $media;
+        return [$type, $largeur, $hauteur, $contenuSvg];
     }
 
     /** @param array{titre?: ?string, texteAlternatif?: ?string, auteur?: ?string, source?: ?string, licence?: ?string} $infos */

@@ -119,6 +119,9 @@ api.interactifs.getByParcours()
 api.rfidGroupes.list()
 api.rfidGroupes.onCreated()          // temps réel (Mercure)
 
+// Messages vocaux d'une partie (#265) : bouton « parler », lecture à la suite
+api.voix.pour(partie, { touche }) // → brancher(bouton), onEtat, onMessageVocal, onErreur, ecouter(), signaler(), fermer()
+
 // Temps réel (#95) : canaux privés, reprise (Last-Event-ID), présence, horloge commune
 api.tempsReel.suivre(abonnement, { onEvenement, presence, onPresence, onOpen, renouveler })
 api.horloge.synchroniser() / maintenant() / restant(echeance) / ecoule(instant)
@@ -137,6 +140,9 @@ api.multijoueur.partie({ interactif })    // épreuve : demarrer(variante, { epr
 api.bandeau.afficher() / notifier({ texte, type, icone }) / replier() / masquer()  // bandeau Navinum (#150), seul module avec un rendu DOM (VueBandeau)
 api.multijoueur.groupes                   // lister(), onCree(), trouver(), trouverOuCreer()
 // Règle : resources/ = appels HTTP seulement ; toute logique (session, groupes par nom…) dans modules/
+// (#217 : contexte de lancement → modules/lancement, pages API Platform → modules/collections,
+//  enveloppes Mercure → modules/tempsReel/Enveloppes.js, défauts d'un configSchema → modules/configuration/Schema.js ;
+//  une ressource peut déléguer à un module pour garder son API publique)
 NavinumAPI.creerHooksReact(React)         // usePartie, useJoueur, useGains (hooks facultatifs)
 api.auth.connecter({ pseudo })       // joueur + jeton visiteur, partie lancée rattachée automatiquement
 api.auth.ajouterMode(nom, { connecter, entretenir?, deconnecter? })  // contrat des modes (compte, OAuth, RFID)

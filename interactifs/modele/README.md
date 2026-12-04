@@ -5,7 +5,7 @@ Jeu « Énigmes », en JavaScript sans framework + Vite : le point de départ d'
 
 ```bash
 bin/nouvel-interactif <nom> "<Libellé>"   # depuis la racine du dépôt : copie ce modèle avec un nouvel identifiant
-npm install && npm run build              # → public/interactifs/<identifiant>/ (à committer ; la CI le vérifie)
+npm ci && npm run build                   # → public/interactifs/<identifiant>/ (à committer ; la CI le vérifie)
 npm run dev                               # Vite ; /build, /theme et /config.js relayés vers le Navinum local
 ```
 

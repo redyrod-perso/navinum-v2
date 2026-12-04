@@ -504,3 +504,39 @@ body.nv-avec-bandeau { padding-top: var(--nv-bandeau-hauteur); }
         scroll-behavior: auto !important;
     }
 }
+
+/* ---------------------------------------------------------------- Voile de pause (#253)
+   Commun à tous les jeux qui déclarent une pause : il couvre toute la page sous le bandeau, opaque (rien du jeu ne reste
+   lisible : question, choix, plateau), avec un grand bouton ▶ au centre qui prend le focus. Le jeu l'affiche et le
+   masque (attribut hidden) ; Échap et le bouton Pause du bandeau reprennent aussi la partie (kit-developpeur.md).
+   <div class="nv-voile-pause" hidden>
+       <button type="button" class="nv-voile-pause__reprendre" aria-label="Reprendre la partie">▶</button>
+       <p class="nv-voile-pause__titre">Pause</p>             (facultatif : texte, autres boutons…)
+   </div> */
+.nv-voile-pause {
+    position: fixed; inset: 0; z-index: 900; /* sous le bandeau (1000), qui reste utilisable */
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--nv-esp-4);
+    padding: var(--nv-esp-4);
+    background: var(--nv-fond); color: var(--nv-texte);
+    animation: nv-apparition var(--nv-duree-rapide) ease-out;
+}
+.nv-voile-pause[hidden] { display: none; }
+body.nv-avec-bandeau .nv-voile-pause { top: var(--nv-bandeau-hauteur); }
+.nv-voile-pause__reprendre {
+    display: grid; place-items: center;
+    width: clamp(56px, 22vmin, 112px); aspect-ratio: 1; padding: 0 0 0 0.12em; /* le triangle paraît centré */
+    border: 0; border-radius: 50%;
+    background: var(--nv-accent); color: var(--nv-sur-accent);
+    font: inherit; font-size: clamp(1.75rem, 9vmin, 3.5rem); line-height: 1; cursor: pointer;
+    box-shadow: var(--nv-ombre);
+    transition: background var(--nv-duree-rapide), transform var(--nv-duree-rapide);
+}
+.nv-voile-pause__reprendre:hover { background: var(--nv-accent-survol); transform: scale(1.04); }
+/* Focus du thème (.nv :focus-visible), en gardant le cercle */
+.nv-voile-pause__reprendre:focus-visible { outline: none; border-radius: 50%; box-shadow: var(--nv-focus), var(--nv-ombre); }
+.nv-voile-pause__titre { margin: 0; font-weight: var(--nv-graisse-forte); font-size: var(--nv-taille-titre-2); }
+@media (orientation: landscape) and (max-height: 500px) {
+    body.nv-avec-bandeau .nv-voile-pause { top: 0; right: calc(var(--nv-bandeau-colonne) + env(safe-area-inset-right)); }
+    body.nv-avec-bandeau--replie .nv-voile-pause { right: 0; }
+    .nv-voile-pause { gap: var(--nv-esp-2); padding: var(--nv-esp-2); }
+}

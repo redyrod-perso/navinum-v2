@@ -78,6 +78,45 @@ class ConfigSchemaTest extends TestCase
         $this->assertSame(['configuration : type attendu « object »'], ConfigSchema::validate(self::SCHEMA, [1, 2]));
     }
 
+    /** Schéma d'un jeu à scènes (titres des champs, des listes et de leurs éléments), #225. */
+    private const SCENES = ['type' => 'object', 'properties' => [
+        'duree' => ['type' => 'integer', 'title' => 'Durée de la partie', 'minimum' => 30],
+        'scenes' => ['type' => 'array', 'title' => 'Scènes', 'items' => ['type' => 'object', 'title' => 'Scène', 'required' => ['image'], 'properties' => [
+            'image' => ['type' => 'string', 'title' => 'Image de la scène'],
+            'differences' => ['type' => 'array', 'title' => 'Différences', 'items' => ['type' => 'object', 'properties' => [
+                'r' => ['type' => 'integer', 'title' => 'Rayon'],
+                'x' => ['type' => 'integer'],
+            ]]],
+        ]]],
+    ]];
+
+    public function testMessagesNommentLeChampParSonTitre(): void
+    {
+        $config = ['duree' => 10, 'scenes' => [
+            ['image' => 'a.png'],
+            ['differences' => [['r' => 4, 'x' => 1], ['r' => 4], ['r' => 'grand', 'x' => 'gauche']]],
+        ]];
+        $this->assertSame([
+            '« Durée de la partie » : doit valoir au moins 30.',
+            '« Image de la scène » (Scène 2) : obligatoire.',
+            '« Rayon » (Scène 2 › Différences n° 3) : un nombre entier attendu.',
+            '« x » (Scène 2 › Différences n° 3) : un nombre entier attendu.',
+        ], ConfigSchema::messages(self::SCENES, $config), 'titre, sinon la clé ; éléments numérotés à partir de 1');
+        $this->assertContains('scenes[1].differences[2].r : type attendu « integer »', ConfigSchema::validate(self::SCENES, $config),
+            'validate() garde ses chemins techniques (règles de gamification, jeux de données)');
+        $this->assertSame(['La configuration : un groupe de réglages attendu.'], ConfigSchema::messages(self::SCENES, [1, 2]));
+        $this->assertSame([], ConfigSchema::messages(self::SCENES, ['duree' => 60]));
+        $this->assertSame(['« Seuil » : un nombre entier ou une valeur vide attendu.'], ConfigSchema::messages(
+            ['type' => 'object', 'properties' => ['seuil' => ['type' => ['integer', 'null'], 'title' => 'Seuil']]], ['seuil' => 'haut']));
+    }
+
+    public function testChampsSansTitre(): void
+    {
+        $this->assertSame(['scenes[].differences[].x'], ConfigSchema::champsSansTitre(self::SCENES));
+        $this->assertSame(['duree', 'mode', 'themes', 'themes[].id', 'options', 'options.son', 'sansDefaut'], ConfigSchema::champsSansTitre(self::SCHEMA));
+        $this->assertSame([], ConfigSchema::champsSansTitre(['type' => 'object']));
+    }
+
     private const SECRETS = ['type' => 'object', 'properties' => [
         'mode' => ['type' => 'string'],
         'bonne' => ['type' => 'integer', 'x-navinum' => ['secret' => true]],
@@ -110,5 +149,20 @@ class ConfigSchemaTest extends TestCase
         $schema = self::SECRETS;
         $schema['properties']['scenes']['items']['properties']['zones']['default'] = [['x' => 1]];
         $this->assertSame(['scenes[].zones : un champ secret ne peut pas avoir de valeur par défaut (le manifeste est public)'], ConfigSchema::erreursSecrets($schema));
+    }
+
+    /** #226 : une seule validation du schéma, pour l'import d'un manifeste et pour le champ de l'admin. */
+    public function testErreursDuSchema(): void
+    {
+        $this->assertSame([], ConfigSchema::erreursDuSchema(self::SECRETS));
+        $this->assertSame([], ConfigSchema::erreursDuSchema(['type' => 'object']));
+        foreach ([[1, 2, 3], [], ['duree' => 30], 'texte', 12, null] as $refuse) {
+            $this->assertSame(['La configuration doit être un JSON Schema (objet avec "type": "object").'],
+                ConfigSchema::erreursDuSchema($refuse), json_encode($refuse));
+        }
+        $schema = self::SECRETS;
+        $schema['properties']['scenes']['items']['properties']['zones']['default'] = [['x' => 1]];
+        $this->assertSame(ConfigSchema::erreursSecrets($schema), ConfigSchema::erreursDuSchema($schema));
+        $this->assertNotSame([], ConfigSchema::erreursDuSchema($schema));
     }
 }

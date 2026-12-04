@@ -129,7 +129,10 @@ Interactifs → Configurer). Plus de fichiers `.txt`.
 **Principe :** l'interactif décrit lui-même ses réglages. Aucun formulaire spécifique par interactif dans Navinum.
 
 - `Interactif.variable` = **JSON Schema** (les `default` = config initiale). Outils : `App\Service\ConfigSchema`
-  (defaults, merge, validate).
+  (defaults, merge, validate). **Une seule validation du schéma** (`ConfigSchema::erreursDuSchema`, #226), à l'import
+  d'un manifeste comme dans le champ « Configuration (JSON Schema) » de l'admin : un objet JSON Schema (pas une liste,
+  pas un simple JSON de valeurs), sans valeur par défaut sur un champ secret. Un ancien interactif dont `variable`
+  contient un JSON de valeurs reste lu tel quel, mais il faut le convertir en schéma pour réenregistrer sa fiche.
 - `Exposition → Parcours → ParcoursInteractif (ordre, config JSON) → Interactif`. Config effective (#97) =
   défauts du schéma ⊕ **configuration de l'interactif** (`Interactif.configuration`, Admin › Interactifs ›
   Configuration ; jamais écrasée par un import) ⊕ config du parcours. Les deux niveaux réglés dans l'admin
@@ -137,11 +140,26 @@ Interactifs → Configurer). Plus de fichiers `.txt`.
   réglages non modifiés.
 - Mode autonome (sans `?nv=`) : `GET /api/interactifs/{id}/configuration` (public, comme le contexte de lancement) ;
   côté JS `api.configuration.charger()` choisit la source (lancement, Navinum, à défaut le manifeste).
-- Admin : formulaire **généré** depuis le schéma (json-editor), validé aussi côté serveur.
+- Admin : formulaire **généré** depuis le schéma (json-editor), validé aussi côté serveur. Messages (#225) : chaque
+  champ est nommé par son `title` et situé (`ConfigSchema::messages()` : « « Rayon de la zone » (Scène 1 ›
+  Différence 3) : un nombre entier attendu. ») ; dans le navigateur, les erreurs sont listées en tête du formulaire
+  (plus d'`alert()`). Un JSON mal écrit donne sa cause et sa position (`App\Service\JsonLisible` : « ligne 3,
+  colonne 1 : … (virgule de trop avant « } » ?) »). `validate()` garde ses chemins techniques (règles de
+  gamification, jeux de données en ligne de commande). À l'import d'un manifeste, chaque champ sans `title` est
+  signalé (avertissement, l'import se fait) ; ce que le serveur valide vraiment : `kit-developpeur.md`.
 - **Image de la médiathèque** (#148) : un champ `{ "type": "string", "format": "navinum-media" }` devient dans l'admin
   une liste des images de la médiathèque (titre, aperçu), validée côté serveur (adresse d'une image existante, ou vide ;
   aussi au chargement d'un jeu de données). La configuration garde l'adresse relative `/medias/…` ; ce qui part vers
   les interactifs (lancement, mode autonome, mise à jour à chaud) reçoit l'adresse absolue (`App\Service\MediasConfiguration`).
+- **Image livrée avec le jeu** (#183) : la valeur d'un champ `navinum-media` peut aussi être un chemin relatif au dossier
+  de l'interactif hébergé (`images/x.jpg`), le plus souvent sa valeur par défaut dans le manifeste. Une valeur qui
+  commence par `/` est une adresse de la médiathèque ; toute autre valeur est un chemin livré. Ce chemin est refusé
+  s'il commence par un schéma (`http:`, `data:`…), s'il est absolu, s'il sort du dossier (`..`, y compris par un lien
+  symbolique), s'il contient `\`, `?` ou `#`, ou si le fichier n'existe pas dans `public/interactifs/<id>/`. Il est
+  aussi refusé pour un interactif externe. La même validation s'applique à l'import du manifeste (valeurs par défaut),
+  dans l'admin et au chargement d'un jeu de données. L'admin propose « Image livrée avec le jeu : … » (les chemins des
+  valeurs par défaut) avant les images de la médiathèque. Les interactifs reçoivent l'adresse absolue
+  `<INTERACTIFS_URL>/interactifs/<id>/<chemin>`.
 - Lancement : `<url>?nv=<jeton>` (`LaunchToken`, 12 h) → `GET /api/launch/{jeton}` (contexte + config),
   `POST /api/launch/{jeton}/events` (→ `LogVisite`, base de la gamification). Côté JS : `await api.launch()`.
 - Temps réel (Mercure) : topic `/navinum/parcours-interactif/{id}/config` (config à chaud),
@@ -197,6 +215,45 @@ et `partie.onSignal()` (0.41.0). Contrat : `specs/005-interactifs-config/contrac
   `Last-Event-ID` ne rejoue plus tout, mais la librairie relit l'état complet à chaque (re)connexion (rien de perdu
   pour `partie.etat`) ; les signaux rejoués après une coupure sont anciens : un jeu interpole vers la dernière
   position reçue.
+
+### Messages vocaux (#265)
+
+Un joueur maintient un bouton, sa voix (20 s au plus) part à son groupe, qui l'entend à la fin de l'enregistrement :
+pas de conversation continue, aucun service extérieur (décision du porteur). Serveur : `App\Partie\Vocaux`, routes
+dans `SessionController`, tests `PartieVocalTest`. Librairie : module `api.voix` (0.48.0 ; micro demandé à l'appui,
+`MediaRecorder`, lecture à la suite, clavier), voir le kit du développeur et le README de la librairie.
+
+- **Réglages connus des joueurs** : la session porte `vocal` → `{ actif, duree }` (calculé à l'ouverture du lobby
+  d'après le jeu et la configuration du lancement), pour afficher ou non le bouton et régler l'arrêt automatique. Le
+  serveur recalcule tout à chaque envoi : c'est lui qui fait foi.
+
+- `POST /api/session/{id}/vocal` (multipart : `fichier`, `duree` en ms, plus `launchToken` ou `interactif` comme les
+  autres appels) → 201 `{ url, duree }` ; publication `partie.vocal` → `{ joueur, url, duree }` sur le topic de la
+  partie. Joueurs d'une partie **en cours** seulement (`playing` ; lobby, partie finie ou temps écoulé : 409
+  `PARTIE_TERMINEE`, une partie échue est alors terminée). Contrôle d'état et écriture sous le verrou de la partie :
+  aucun message écrit après sa fin. Partie d'**au moins deux joueurs** (sinon 403 `NON_AUTORISE`, « Les messages
+  vocaux demandent au moins deux joueurs. » : pas de message en entraînement seul).
+- **Contrôles** : type reconnu au **contenu** (WebM, Ogg, MP4 pour Safari), jamais au nom ni au type déclaré ; durée
+  déclarée ≤ durée maximale + 1 s ; taille ≤ 480 000 octets et ≤ 16 000 + 16 000 × secondes (128 kbit/s : la durée
+  n'est pas mesurée, la taille borne le contenu réel). Débit : un message toutes les 3 s par joueur dans la
+  partie, **et** par visiteur toutes parties confondues (rafale de 3, comptage de `Signaux`, clés `vocal|<partie>|<visiteur>`
+  et `vocal|<visiteur>`) → 429 `TROP_DE_REQUETES`. Erreurs `VALIDATION` (400), `NON_AUTORISE` (403).
+- `GET /api/session/{id}/vocal/{fichier}` : joueurs de la partie seulement (jeton Bearer, la librairie lira le fichier
+  et le jouera), `Cache-Control: private, no-store`, `nosniff` ; nom de fichier contrôlé (UUID + extension).
+- **Réglages** : le jeu, à la racine de son `configSchema` : `"x-navinum": { "vocal": false }` (aucun message) ou
+  `{ "vocal": { "duree": 15 } }` (défaut 20 s, 30 s au plus) ; le musée : `vocal: false` dans la configuration du
+  placement ou de l'interactif, et `modeBorne: true` les coupe aussi (403 `NON_AUTORISE`).
+- **Conservation courte** : fichiers dans `var/vocaux/<env>/<partie>/` (hors `public/`, hors base : jamais dans ses
+  sauvegardes) ; effacés dès que la partie n'est plus en cours (fin, nouveau lobby, suppression, groupe dispersé) ;
+  filet de sécurité au-delà de 6 h (`Vocaux::purger()`), appelé par l'application à chaque envoi et création de partie,
+  et par `app:rgpd:purger`. 60 messages gardés par partie au plus (`MAX_PAR_PARTIE`, noms UUID v7 ordonnés dans le
+  temps) : au-delà, les plus anciens, déjà entendus, sont effacés (leur adresse répond 404). **Place totale** bornée
+  par `VOCAUX_DISQUE_MAX` (`.env`, 200 Mo ; métadonnées comprises, somme calculée par un `glob` des dossiers) : un
+  envoi qui la dépasserait purge d'abord les messages oubliés, puis est refusé tant que la place manque (429
+  `TROP_DE_REQUETES`, réessayable : le catalogue n'a pas de code « service indisponible »).
+- **Signaler** : `POST /api/session/{id}/vocal/{fichier}/signaler` → 202, journalisé sur le canal Monolog
+  `moderation` (interactif, groupe, émetteur et son visiteur, joueur qui signale ; écrit en production même sans
+  erreur). L'écran de modération pour l'organisateur reste à préciser.
 
 #### Mesure de charge (01/12/2026, serveur local)
 
@@ -400,6 +457,11 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   - cartel, quiz et pause passent sur tout l'écran, en deux colonnes ;
   - **en portrait**, les blocs secondaires (record, aide clavier) sont masqués.
 - **Pause et son dans le bandeau** (1.4.0, #212) : `api.bandeau.actions` ; sans bandeau, les boutons restent dans le panneau.
+- **La pause arrête tout** (1.4.1, #253) : le plateau et ses animations, et aussi le compte à rebours du quiz du cartel
+  (`src/logique/chrono.js`, testé : le temps restant est figé puis repris). Elle est possible pendant le niveau et pendant
+  le quiz tant qu'il n'a pas de réponse. Le voile commun du thème `nv-voile-pause` est opaque et couvre toute la page
+  sous le bandeau, avec un grand bouton ▶ au centre ; le reste devient `inert`. ▶, Échap ou le bandeau reprennent la
+  partie. « Abandonner » reste dans le voile pendant le niveau, mais pas pendant le quiz (le niveau est déjà gagné).
 - **Curseur toujours sur un bord** (1.2.2) : après une capture qui entoure sa case de zones dévoilées, il rejoint le
   bord le plus proche (`recalerCurseur`) ; il ne traverse jamais l'image déjà conquise (avant, il pouvait y errer et ne
   plus suivre les tracés).
@@ -409,8 +471,8 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
 - **Disposition** : plateau à gauche (deux tiers), panneau à droite (record personnel, joueur, pourcentage dévoilé
   avec l'objectif, niveau, temps) ; sur téléphone, plateau en haut et panneau compact dessous.
 - **Nom affiché** : libellé de l'interactif du lancement (admin), sinon celui du manifeste ; jamais en dur.
-- **Configuration** (`configSchema`) : `niveaux` (image `navinum-media` de la médiathèque, sinon `imageLivree` du
-  dossier du jeu ; cartel : `titre`, `legende`, `anecdote`, `credit`, `texteAlternatif`, `quiz` ; réglages : `objectif`,
+- **Configuration** (`configSchema`) : `niveaux` (`image`, de type `navinum-media` : par défaut l'image livrée dans
+  `images/`, sinon une image de la médiathèque ; le champ `imageLivree` a été retiré en 1.5.0, #183 ; cartel : `titre`, `legende`, `anecdote`, `credit`, `texteAlternatif`, `quiz` ; réglages : `objectif`,
   `rodeurs`, `gardiens`, `traqueur`, `vitesse`, `vitesseGardiens`, `bonus`, `pieges`, `partPieges`, `duree`), `vies`,
   `modeBorne`, `bandeau`. Les 8 niveaux par défaut suivent la progression du ticket (huit monuments, un par pays).
 - **Score calculé par le jeu** (pas de vérification par le serveur) : points par case capturée, multipliés pour les
@@ -449,6 +511,11 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   portée), « Aide-moi », « Repère » (posé au doigt ou à la souris, Entrée : à ses pieds) ; affichés 5 s dans la
   salle, annoncés aux lecteurs d'écran ; un même signal au plus toutes les 1,5 s. Logique dans `src/reseau/`
   (interpolation, positions, signaux, équipe), testée par `npm test`.
+- **Messages vocaux (#293)** : bouton « Parler » à maintenir (souris, doigt, Espace / Entrée) ou touche **V**,
+  « Couper le son », dernier message reçu avec « Signaler » ; « 🔊 Nom » au-dessus de qui parle, « 🎙 » au-dessus de
+  soi pendant l'enregistrement, « Nom parle » dans le journal (annoncé). Tout par `api.voix` (librairie 0.48.0) ;
+  logique d'affichage dans `src/reseau/voix.js` (testée). Pas de bouton en entraînement, à moins de deux joueurs, voix
+  coupée par le musée, ou librairie sans `api.voix`. Manifeste 0.9.0 : `x-navinum.vocal.duree` = 20 s.
 - Essai du 02/12 (3 joueurs dans 3 onglets, conteneur local à part) : positions reçues toutes les 245 à 255 ms en
   marche ; signal reçu et annoncé ; serveur coupé 10 s et 60 s en pleine partie : reconnexion, présence, étape et
   chronomètre repris ; départ d'un joueur annoncé. Deux défauts de la librairie trouvés et corrigés (0.41.1, présence
@@ -500,6 +567,16 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   `blocs` (`imagesTilesets()` de `src/monde/carte.js`) ; sinon, ce sont les graphismes communs. Les sources Blender
   (`.blend`, rendus bruts) restent hors dépôt (`blender/`, ignoré par git). Les graphismes du jeu ne dépassent pas
   3 Mo au total.
+  Partie 2/3 (manifeste 0.7.0) : la salle des chroniques et l'observatoire, avec la même méthode et une bibliothèque
+  commune (`outils/blender/commun.py` : lumière, palette, toutes les tuiles ; un script par salle). Effets d'ambiance
+  déclarés par la carte (objets `effet` : torches, poussière, étincelles, lus par `src/monde/effets.js`) ;
+  `prefers-reduced-motion` les fige (torches fixes) ou les retire (particules). Graphismes : environ 80 Ko au total.
+  Partie 3/3 (manifeste 0.8.0) : le personnage rendu dans Blender (`outils/blender/personnage.py`), sur une planche
+  de 40 × 56 px : 4 directions (aucune image retournée) × repos, marche, interaction (examiner un objet) et victoire
+  (mission gagnée : tous les personnages sautent de joie avant le bilan). Le manteau est aussi rendu seul
+  (`personnage-vetement.png`) et teinté par le jeu à la couleur de chaque coéquipier. Le choix de l'animation et les
+  numéros d'images sont dans `src/monde/animation.js` (testé, avec une pose fixe si le mouvement est réduit).
+  Graphismes : environ 105 Ko au total.
 
 ### Emplacement des interactifs (#116)
 

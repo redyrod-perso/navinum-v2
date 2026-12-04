@@ -64,6 +64,7 @@ export const CODES = Object.freeze({
     TROP_DE_TENTATIVES: { titre: 'Trop de tentatives', message: 'Trop de tentatives : réessayez dans quelques minutes.', reessayable: true, action: ACTIONS.ATTENDRE },
     TROP_DE_REQUETES: { titre: 'Trop rapide', message: 'Trop de messages envoyés coup sur coup : ralentissez.', reessayable: true, action: ACTIONS.ATTENDRE },
     CONNEXION_ANNULEE: { titre: 'Connexion annulée', message: 'La connexion a été annulée.', reessayable: true, action: ACTIONS.REESSAYER },
+    MICRO_INDISPONIBLE: { titre: 'Micro inaccessible', message: 'Le micro n’est pas accessible : autorisez-le dans le navigateur pour envoyer un message vocal.', reessayable: true, action: ACTIONS.REESSAYER },
     MODE_INDISPONIBLE: { titre: 'Connexion indisponible', message: 'Ce mode de connexion n’est pas encore disponible.', reessayable: false, action: ACTIONS.AUCUNE },
     INCONNU: { titre: 'Erreur inattendue', message: 'Une erreur inattendue est survenue.', reessayable: true, action: ACTIONS.REESSAYER }
 });

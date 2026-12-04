@@ -49,12 +49,32 @@ final class ExpositionAdminController extends AbstractCrudController
         }
     }
 
+    protected function formOptions(object $entity): array
+    {
+        /** @var Exposition $entity */
+        return [
+            'organisateur' => $this->currentOrganisateur(),
+            'diffuseurActuel' => $entity->getOrganisateurDiffuseur(),
+            'restreint' => !$this->isFullAdmin(),
+        ];
+    }
+
+    /**
+     * Organisateur (non admin), #228 : l'éditeur d'une exposition qu'il crée est son organisateur ; il ne change pas
+     * l'éditeur d'une exposition existante (le sien s'il n'y en avait pas). Le diffuseur se limite au sien, ou à
+     * celui déjà enregistré (choix du formulaire). Il ne peut pas se retirer l'accès à l'exposition.
+     */
     protected function beforeSave(object $entity, FormInterface $form, bool $isNew): bool
     {
         /** @var Exposition $entity */
-        // Un organisateur ne peut pas « perdre » son exposition : il en reste au moins l'éditeur.
-        if (!$this->isFullAdmin() && !$this->canManageExposition($entity)) {
+        if ($this->isFullAdmin()) {
+            return true;
+        }
+        if ($isNew || null === $entity->getOrganisateurEditeur()) {
             $entity->setOrganisateurEditeur($this->currentOrganisateur());
+        }
+        if (!$this->canManageExposition($entity)) {
+            $entity->setOrganisateurDiffuseur($this->currentOrganisateur());
         }
 
         return true;

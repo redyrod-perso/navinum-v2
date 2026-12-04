@@ -1,7 +1,7 @@
 {
   "id": "579aa144-dca7-4ed9-bb5a-c82d218a5154",
   "libelle": "Dévoilement",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "editeur": "Navinum",
   "description": "Jeu solo de capture de zones : tracez des lignes pour découper le voile et dévoiler une image du musée, niveau après niveau. Huit monuments du monde par défaut.",
   "source_type": "html5",
@@ -40,15 +40,10 @@
           ],
           "properties": {
             "image": {
-              "title": "Image (médiathèque)",
-              "description": "Image cachée sous le voile, choisie dans la médiathèque. Vide : l'image livrée avec le jeu.",
+              "title": "Image",
+              "description": "Image cachée sous le voile : une image livrée avec le jeu, ou une image de la médiathèque. Format paysage 16:10 conseillé.",
               "type": "string",
               "format": "navinum-media"
-            },
-            "imageLivree": {
-              "title": "Image livrée avec le jeu",
-              "description": "Chemin dans le dossier du jeu, utilisé si aucune image de la médiathèque n'est choisie. Format paysage 16:10 conseillé.",
-              "type": "string"
             },
             "titre": {
               "title": "Titre (cartel)",
@@ -171,8 +166,7 @@
         },
         "default": [
           {
-            "image": "",
-            "imageLivree": "images/tour-eiffel.jpg",
+            "image": "images/tour-eiffel.jpg",
             "titre": "La tour Eiffel",
             "legende": "Gustave Eiffel et ses ingénieurs, 1889",
             "anecdote": "Construite pour l'Exposition universelle de 1889, elle ne devait rester que vingt ans : les antennes de radio installées à son sommet l'ont sauvée de la démolition.",
@@ -198,8 +192,7 @@
             }
           },
           {
-            "image": "",
-            "imageLivree": "images/colisee.jpg",
+            "image": "images/colisee.jpg",
             "titre": "Le Colisée",
             "legende": "Amphithéâtre flavien, 70-80 apr. J.-C.",
             "anecdote": "Il accueillait environ 50 000 spectateurs. Un immense voile, le velarium, tendu par des marins, les protégeait du soleil.",
@@ -225,8 +218,7 @@
             }
           },
           {
-            "image": "",
-            "imageLivree": "images/big-ben.jpg",
+            "image": "images/big-ben.jpg",
             "titre": "Big Ben (tour Elizabeth)",
             "legende": "Tour de l’horloge d’un palais parlementaire, 1859",
             "anecdote": "Big Ben est le surnom de la grande cloche de plus de 13 tonnes, pas de la tour, qui porte un autre nom depuis 2012.",
@@ -252,8 +244,7 @@
             }
           },
           {
-            "image": "",
-            "imageLivree": "images/pyramides-gizeh.jpg",
+            "image": "images/pyramides-gizeh.jpg",
             "titre": "Les pyramides de Gizeh",
             "legende": "Vers 2600-2500 av. J.-C.",
             "anecdote": "Avec ses 146 mètres d'origine, la grande pyramide de Khéops est restée le plus haut monument bâti par l'homme pendant près de 4 000 ans.",
@@ -279,8 +270,7 @@
             }
           },
           {
-            "image": "",
-            "imageLivree": "images/taj-mahal.jpg",
+            "image": "images/taj-mahal.jpg",
             "titre": "Le Taj Mahal",
             "legende": "1632-1653",
             "anecdote": "Un empereur l’a fait élever en mémoire de son épouse. Son marbre blanc semble changer de couleur au fil de la journée.",
@@ -306,8 +296,7 @@
             }
           },
           {
-            "image": "",
-            "imageLivree": "images/machu-picchu.jpg",
+            "image": "images/machu-picchu.jpg",
             "titre": "Le Machu Picchu",
             "legende": "Cité perchée du XVe siècle",
             "anecdote": "Perchée à 2 430 mètres d’altitude, la cité a été bâtie sans mortier : ses plus beaux murs sont faits de pierres taillées pour s’emboîter parfaitement.",
@@ -333,8 +322,7 @@
             }
           },
           {
-            "image": "",
-            "imageLivree": "images/grande-muraille.jpg",
+            "image": "images/grande-muraille.jpg",
             "titre": "La Grande Muraille",
             "legende": "Tronçon de Mutianyu, XIVe-XVIIe siècle",
             "anecdote": "Contrairement à une idée répandue, on ne la voit pas à l'œil nu depuis la Lune : elle est immensément longue, mais bien trop étroite.",
@@ -360,8 +348,7 @@
             }
           },
           {
-            "image": "",
-            "imageLivree": "images/statue-liberte.jpg",
+            "image": "images/statue-liberte.jpg",
             "titre": "La statue de la Liberté",
             "legende": "Auguste Bartholdi et Gustave Eiffel, 1886",
             "anecdote": "Offerte pour le centenaire de l’indépendance du pays, elle cache une charpente conçue par Gustave Eiffel. Sa couleur verte vient du cuivre, qui s’est oxydé avec le temps.",

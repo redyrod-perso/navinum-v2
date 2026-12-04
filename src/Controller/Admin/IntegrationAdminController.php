@@ -23,6 +23,8 @@ use Symfony\Component\Uid\Uuid;
 #[IsGranted('ROLE_ADMIN')]
 final class IntegrationAdminController extends AbstractController
 {
+    use VerificationCsrfTrait;
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly ClesIntegration $cles,
@@ -36,9 +38,7 @@ final class IntegrationAdminController extends AbstractController
         $secret = null;
         $erreur = null;
         if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('cle_integration', (string) $request->request->get('_token'))) {
-                throw $this->createAccessDeniedException();
-            }
+            $this->checkCsrf($request, 'cle_integration');
             $libelle = trim((string) $request->request->get('libelle', ''));
             $droits = array_values(array_filter((array) $request->request->all('droits'), 'is_string'));
             if ('' === $libelle || [] === array_intersect($droits, array_keys(CleIntegration::DROITS))) {
@@ -64,9 +64,7 @@ final class IntegrationAdminController extends AbstractController
     public function revoquer(Request $request, string $id): Response
     {
         $cle = $this->em->getRepository(CleIntegration::class)->find(Uuid::fromString($id)) ?? throw $this->createNotFoundException();
-        if (!$this->isCsrfTokenValid('revoquer'.$id, (string) $request->request->get('_token'))) {
-            throw $this->createAccessDeniedException();
-        }
+        $this->checkCsrf($request, 'revoquer'.$id);
         $this->cles->revoquer($cle);
         $this->addFlash('success', \sprintf('Clé « %s » révoquée : elle ne donne plus accès à l’API.', $cle->getLibelle()));
 
@@ -77,9 +75,7 @@ final class IntegrationAdminController extends AbstractController
     #[Route('/webhooks', name: 'webhook_creer', methods: ['POST'])]
     public function creerWebhook(Request $request): Response
     {
-        if (!$this->isCsrfTokenValid('webhook', (string) $request->request->get('_token'))) {
-            throw $this->createAccessDeniedException();
-        }
+        $this->checkCsrf($request, 'webhook');
         $libelle = trim((string) $request->request->get('libelle', ''));
         $url = trim((string) $request->request->get('url', ''));
         $evenements = array_values(array_intersect(array_keys(Webhook::EVENEMENTS), (array) $request->request->all('evenements')));
@@ -101,9 +97,7 @@ final class IntegrationAdminController extends AbstractController
     public function actionWebhook(Request $request, string $id, string $action): Response
     {
         $webhook = $this->em->getRepository(Webhook::class)->find(Uuid::fromString($id)) ?? throw $this->createNotFoundException();
-        if (!$this->isCsrfTokenValid('webhook'.$id, (string) $request->request->get('_token'))) {
-            throw $this->createAccessDeniedException();
-        }
+        $this->checkCsrf($request, 'webhook'.$id);
         match ($action) {
             'tester' => $this->webhooks->tester($webhook),
             'activer' => $webhook->setActif(true),
