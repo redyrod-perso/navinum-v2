@@ -539,6 +539,10 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   `blocs` (`imagesTilesets()` de `src/monde/carte.js`) ; sinon, ce sont les graphismes communs. Les sources Blender
   (`.blend`, rendus bruts) restent hors dépôt (`blender/`, ignoré par git). Les graphismes du jeu ne dépassent pas
   3 Mo au total.
+  Partie 2/3 (manifeste 0.7.0) : la salle des chroniques et l'observatoire, avec la même méthode et une bibliothèque
+  commune (`outils/blender/commun.py` : lumière, palette, toutes les tuiles ; un script par salle). Effets d'ambiance
+  déclarés par la carte (objets `effet` : torches, poussière, étincelles, lus par `src/monde/effets.js`) ;
+  `prefers-reduced-motion` les fige (torches fixes) ou les retire (particules). Graphismes : environ 80 Ko au total.
 
 ### Emplacement des interactifs (#116)
 

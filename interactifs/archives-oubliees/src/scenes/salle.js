@@ -11,6 +11,7 @@ import { deplacer, estLibre } from '../monde/collisions.js';
 import { PROFONDEUR_SOL, profondeurPoint, profondeurTuile } from '../monde/profondeur.js';
 import { TUILE, directionMonde, orientation, versEcran, versMonde } from '../monde/projection.js';
 import { objetAPortee } from '../monde/interactions.js';
+import { imageEffets, lireEffets, planEffets, pointPoussiere } from '../monde/effets.js';
 import { arrivee } from '../monde/salles.js';
 import { bornesCamera, rectangleSalle, zoomPourVue } from '../monde/camera.js';
 import { creerSuivi } from '../reseau/interpolation.js';
@@ -81,6 +82,11 @@ export class SalleScene extends Phaser.Scene {
             this.cleBlocs = `blocs:${images.blocs}`;
             if (!this.textures.exists(this.cleSol)) this.load.image(this.cleSol, images.sol);
             if (!this.textures.exists(this.cleBlocs)) this.load.spritesheet(this.cleBlocs, images.blocs, { frameWidth: 64, frameHeight: 128 });
+            // Torches (#264) : appliques et flammes, rangées avec les tuiles hautes de la salle
+            this.cleEffets = lireEffets(json).some((e) => e.effet === 'torche') ? `effets:${imageEffets(images)}` : null;
+            if (this.cleEffets && !this.textures.exists(this.cleEffets)) {
+                this.load.spritesheet(this.cleEffets, imageEffets(images), { frameWidth: 64, frameHeight: 128 });
+            }
         };
         if (this.cache.tilemap.exists(this.cleCarte)) chargerDecors(this.cache.tilemap.get(this.cleCarte).data);
         else {
@@ -90,6 +96,61 @@ export class SalleScene extends Phaser.Scene {
         }
         this.load.spritesheet('personnage', 'graphismes/personnage.png', { frameWidth: 32, frameHeight: 48 });
         this.load.image('loupe', 'graphismes/loupe.png');
+    }
+
+    /**
+     * Effets d'ambiance de la salle (#264, src/monde/effets.js) : torches (applique, flamme et halo ; la flamme vacille
+     * sauf avec prefers-reduced-motion), poussière en suspension et étincelles (absentes avec prefers-reduced-motion).
+     * Halo et grains sont dessinés ici (aucune image de plus).
+     */
+    creerEffets(reduit) {
+        const plan = planEffets(lireEffets(this.cache.tilemap.get(this.cleCarte).data), { reduit });
+        const texture = (cle, taille, dessiner) => {
+            if (this.textures.exists(cle)) return;
+            const g = this.make.graphics({ x: 0, y: 0 }, false);
+            dessiner(g);
+            g.generateTexture(cle, taille, taille);
+            g.destroy();
+        };
+        texture('halo', 64, (g) => {
+            for (let r = 32; r > 0; r -= 2) g.fillStyle(0xffa64a, 0.035).fillCircle(32, 32, r);
+        });
+        texture('grain', 3, (g) => g.fillStyle(0xfff1d0, 1).fillRect(0, 0, 2, 2));
+        texture('eclat', 5, (g) => g.fillStyle(0xbff6ff, 1).fillRect(2, 0, 1, 5).fillRect(0, 2, 5, 1));
+
+        for (const t of plan.torches) {
+            this.add.image(t.base.x, t.base.y, this.cleEffets, t.applique).setOrigin(0.5, 1).setDepth(t.profondeur);
+            const flamme = this.add.image(t.base.x, t.base.y, this.cleEffets, t.imageFlamme)
+                .setOrigin(0.5, 1).setDepth(t.profondeur + 0.1);
+            const halo = this.add.image(t.flamme.x, t.flamme.y, 'halo').setBlendMode(Phaser.BlendModes.ADD)
+                .setDepth(t.profondeur + 0.2).setScale(1.5).setAlpha(0.8);
+            if (!t.anime) continue;
+            const duree = 140 + Math.floor(Math.random() * 120);
+            this.tweens.add({ targets: halo, alpha: 1, scale: 1.7, duration: duree, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+            this.tweens.add({ targets: flamme, alpha: 0.82, duration: duree * 0.7, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+        }
+        if (plan.poussiere) {
+            const surface = this.monde.largeur * this.monde.hauteur;
+            this.add.particles(0, 0, 'grain', {
+                emitZone: { type: 'random', source: { getRandomPoint: (p) => Object.assign(p, pointPoussiere(this.monde)) } },
+                lifespan: 7000,
+                frequency: Math.max(60, Math.round(24000 / surface)),
+                speedX: { min: -3, max: 3 },
+                speedY: { min: -5, max: 1 },
+                alpha: { values: [0, 0.45, 0] },
+                scale: { min: 0.5, max: 1 },
+            }).setDepth(Number.MAX_SAFE_INTEGER - 2);
+        }
+        for (const e of plan.etincelles) {
+            this.add.particles(e.x, e.y, 'eclat', {
+                emitZone: { type: 'random', source: new Phaser.Geom.Circle(0, 0, e.rayon) },
+                lifespan: 900,
+                frequency: 260,
+                alpha: { values: [0, 1, 0] },
+                scale: { min: 0.6, max: 1.2 },
+                blendMode: Phaser.BlendModes.ADD,
+            }).setDepth(e.profondeur);
+        }
     }
 
     create() {
@@ -109,6 +170,8 @@ export class SalleScene extends Phaser.Scene {
             const objet = this.monde.objets.find((o) => o.tx === d.tx && o.ty === d.ty);
             if (objet) this.imagesObjets.set(objet.id, image);
         }
+
+        this.creerEffets(reduit);
 
         // Indications des objets interactifs : losange au sol (à portée) et loupe au-dessus (pas encore examiné)
         this.surlignage = this.add.graphics().setDepth(PROFONDEUR_SOL + 1).setVisible(false);
