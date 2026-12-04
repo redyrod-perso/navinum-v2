@@ -84,12 +84,14 @@ test('score : multiplicateur des grandes zones, bonus de fin', () => {
 });
 
 test('niveaux : valeurs bornées et image par défaut', () => {
-    const n = normaliserNiveau({ objectif: 150, rodeurs: 0, vitesse: 'x', imageLivree: 'images/a.jpg' }, 2);
+    const n = normaliserNiveau({ objectif: 150, rodeurs: 0, vitesse: 'x', image: 'images/a.jpg', imageLivree: 'images/ancienne.jpg' }, 2);
     assert.equal(n.objectif, 99);
     assert.equal(n.rodeurs, 1);
     assert.equal(n.vitesse, 1);
     assert.equal(n.titre, 'Niveau 3');
     assert.equal(imageDuNiveau(n), 'images/a.jpg');
+    assert.equal(n.imageLivree, undefined, 'imageLivree retiré (#183) : l\'image livrée est la valeur de « image »');
+    assert.equal(imageDuNiveau(normaliserNiveau({})), '');
     assert.equal(imageDuNiveau({ ...n, image: 'https://musee/medias/b.jpg' }), 'https://musee/medias/b.jpg');
     assert.equal(normaliserNiveaux([]).length, 1);
 });

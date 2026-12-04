@@ -106,6 +106,16 @@ sur `fetch`), jamais dans l'URL ni dans un cookie (plusieurs parties possibles p
   (racine du `configSchema` : `"x-navinum": { "signaux": { "intervalle": 250 } }`, 250 par défaut, borné par
   `PARTIE_SIGNAL_INTERVALLE_MIN` du serveur, 100 par défaut, et 60 000), rafale de 3 tolérée ; au-delà 429
   `TROP_DE_REQUETES`, le signal est ignoré, les autres routes ne sont pas touchées.
+- Messages vocaux (#265) : `POST /api/session/{id}/vocal` (multipart `fichier`, `duree` en ms, `launchToken` ou
+  `interactif`) → 201 `{ url, duree }`, publié aux joueurs (`partie.vocal` → `{ joueur, url, duree }`). Partie en
+  cours d'au moins deux joueurs, joueurs seulement (403 `NON_AUTORISE`, 409 `PARTIE_TERMINEE`) ; WebM, Ogg ou MP4 reconnu au contenu, durée
+  ≤ maximum du jeu (`"x-navinum": { "vocal": { "duree": 20 } }`, 30 s au plus) + 1 s, taille ≤ 480 000 octets et
+  cohérente avec la durée (400 `VALIDATION`) ; un message toutes les 3 s par joueur dans la partie et par visiteur toutes parties
+  confondues, place du serveur limitée (429 `TROP_DE_REQUETES`).
+  Désactivés par `"x-navinum": { "vocal": false }`, ou par la configuration (`vocal: false`, `modeBorne: true`).
+  `GET /api/session/{id}/vocal/{fichier}` (joueurs seulement, jamais mis en cache) ; `POST …/{fichier}/signaler` → 202.
+  Fichiers effacés dès que la partie n'est plus en cours ; 60 au plus par partie (les plus anciens sont effacés : 404).
+  La session porte `vocal` → `{ actif, duree }` (s) pour régler le bouton ; librairie : module `api.voix` (0.48.0).
 - Lancement : `mercure.jeton` valable jusqu'à l'expiration du lancement.
 
 **Reprise après coupure.** Le hub garde un historique borné (transport bolt, 5 000 événements) ; à la reconnexion, la
@@ -123,7 +133,10 @@ Les échéances sont publiées en absolu (ms ou ISO 8601) ; la librairie corrige
 ## 3 bis. Secrets et épreuves (#98, #100, #149)
 
 Champs `"format": "navinum-media"` (#148) : image de la médiathèque choisie dans l'admin ; dans `config`, adresse
-absolue (`https://<navinum>/medias/…`).
+absolue (`https://<navinum>/medias/…`). Image livrée avec le jeu (#183) : la valeur enregistrée est un chemin relatif
+au dossier de l'interactif hébergé (`images/x.jpg`, souvent la valeur par défaut du manifeste) ; dans `config`, elle
+devient l'adresse absolue du fichier sur le domaine des interactifs : `<INTERACTIFS_URL>/interactifs/<id>/images/x.jpg`.
+Dans les deux cas, le jeu la charge telle quelle. Une valeur vide reste vide.
 
 Champs `x-navinum.secret` du schéma : absents de `config` (lancement, `GET /api/interactifs/{id}/configuration`, mises à
 jour à chaud). Le serveur seul les compare. Mécanique commune à tous les interactifs (`App\Partie\Epreuve`), réglée par

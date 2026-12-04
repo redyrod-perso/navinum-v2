@@ -100,11 +100,29 @@
                     <h3 style="margin-top: var(--nv-esp-3)">Impressionnistes</h3>
                     <p class="nv-doux">3 parcours · 7 interactifs</p>
                 </div>
+
+                <div class="nv-carte">
+                    <h3>Voile de pause</h3>
+                    <p class="nv-doux nv-petit">Opaque, sous le bandeau ; ▶, Échap ou le bouton reprennent.</p>
+                    <button class="nv-bouton" type="button" id="essai-pause">Essayer la pause</button>
+                </div>
             </div>
         </section>
     </main>
 
+    <div class="nv-voile-pause" id="voile-pause" hidden>
+        <button type="button" class="nv-voile-pause__reprendre" aria-label="Reprendre la partie">▶</button>
+        <p class="nv-voile-pause__titre">Pause</p>
+    </div>
+
     <script>
+        // Voile de pause (#253) : affiché par le bouton d'essai, retiré par ▶ ou Échap
+        const voile = document.getElementById('voile-pause');
+        const essai = document.getElementById('essai-pause');
+        const reprendre = () => { voile.hidden = true; essai.focus(); };
+        essai.addEventListener('click', () => { voile.hidden = false; voile.querySelector('button').focus(); });
+        voile.querySelector('button').addEventListener('click', reprendre);
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !voile.hidden) reprendre(); });
         // Bascule de démonstration entre le thème « nuit » (par défaut) et la variante « sable »
         const bouton = document.getElementById('variante');
         bouton.addEventListener('click', () => {

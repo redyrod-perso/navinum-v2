@@ -16,6 +16,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 final class SanteAdminController extends AbstractController
 {
+    use VerificationCsrfTrait;
+
     public function __construct(private readonly Sante $sante)
     {
     }
@@ -35,10 +37,9 @@ final class SanteAdminController extends AbstractController
     #[Route('/echecs/{id}/reessayer', name: 'reessayer', requirements: ['id' => '[\w-]{1,64}'], methods: ['POST'])]
     public function reessayer(Request $request, string $id): Response
     {
-        if ($this->jetonValide($request, $id)) {
-            $ok = $this->sante->reessayer($id);
-            $this->addFlash($ok ? 'success' : 'warning', $ok ? 'Message remis dans la file d\'envoi : le worker le renvoie.' : 'Message introuvable (déjà traité ?).');
-        }
+        $this->checkCsrf($request, 'echec_'.$id);
+        $ok = $this->sante->reessayer($id);
+        $this->addFlash($ok ? 'success' : 'warning', $ok ? 'Message remis dans la file d\'envoi : le worker le renvoie.' : 'Message introuvable (déjà traité ?).');
 
         return $this->redirectToRoute('admin_sante_index');
     }
@@ -46,21 +47,10 @@ final class SanteAdminController extends AbstractController
     #[Route('/echecs/{id}/supprimer', name: 'supprimer', requirements: ['id' => '[\w-]{1,64}'], methods: ['POST'])]
     public function supprimer(Request $request, string $id): Response
     {
-        if ($this->jetonValide($request, $id)) {
-            $ok = $this->sante->supprimer($id);
-            $this->addFlash($ok ? 'success' : 'warning', $ok ? 'Message supprimé.' : 'Message introuvable (déjà traité ?).');
-        }
+        $this->checkCsrf($request, 'echec_'.$id);
+        $ok = $this->sante->supprimer($id);
+        $this->addFlash($ok ? 'success' : 'warning', $ok ? 'Message supprimé.' : 'Message introuvable (déjà traité ?).');
 
         return $this->redirectToRoute('admin_sante_index');
-    }
-
-    private function jetonValide(Request $request, string $id): bool
-    {
-        if ($this->isCsrfTokenValid('echec_'.$id, (string) $request->request->get('_token'))) {
-            return true;
-        }
-        $this->addFlash('danger', 'Jeton de sécurité invalide : rechargez la page.');
-
-        return false;
     }
 }

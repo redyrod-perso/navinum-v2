@@ -16,6 +16,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 final class PagesLegalesAdminController extends AbstractController
 {
+    use VerificationCsrfTrait;
+
     public function __construct(private readonly EntityManagerInterface $em)
     {
     }
@@ -39,16 +41,13 @@ final class PagesLegalesAdminController extends AbstractController
         }
         $page = $this->em->getRepository(PageLegale::class)->findOneBy(['code' => $code]) ?? new PageLegale($code);
         if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('page_legale_'.$code, (string) $request->request->get('_token'))) {
-                $this->addFlash('danger', 'Jeton de sécurité invalide : rechargez la page.');
-            } else {
-                $page->setContenu(mb_substr((string) $request->request->get('contenu', ''), 0, 100000));
-                $this->em->persist($page);
-                $this->em->flush();
-                $this->addFlash('success', \sprintf('« %s » enregistrée.', $page->getTitre()));
+            $this->checkCsrf($request, 'page_legale_'.$code);
+            $page->setContenu(mb_substr((string) $request->request->get('contenu', ''), 0, 100000));
+            $this->em->persist($page);
+            $this->em->flush();
+            $this->addFlash('success', \sprintf('« %s » enregistrée.', $page->getTitre()));
 
-                return $this->redirectToRoute('admin_pages_legales_index');
-            }
+            return $this->redirectToRoute('admin_pages_legales_index');
         }
 
         return $this->render('admin/pages_legales/modifier.html.twig', ['page' => $page]);

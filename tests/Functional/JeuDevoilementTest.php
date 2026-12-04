@@ -58,7 +58,10 @@ class JeuDevoilementTest extends WebTestCase
         $this->assertCount(8, array_unique(array_column($niveaux, 'titre')), 'un monument par niveau');
 
         foreach ($niveaux as $niveau) {
-            $this->assertSame('', $niveau['image'], 'aucune image de la médiathèque par défaut');
+            // Image livrée avec le jeu, en valeur par défaut du champ navinum-media (#183) : plus de champ imageLivree
+            $this->assertStringStartsWith('images/', $niveau['image'], $niveau['titre'].' : image livrée par défaut');
+            $this->assertFileExists($this->dossier().'/'.$niveau['image'], $niveau['titre'].' : image livrée avec le jeu');
+            $this->assertArrayNotHasKey('imageLivree', $niveau);
             // Quiz : une réponse et deux leurres, tous différents ; le cartel ne donne pas la réponse (demande du porteur)
             $quiz = $niveau['quiz'];
             $this->assertCount(3, array_unique([$quiz['reponse'], ...$quiz['leurres']]), $niveau['titre'].' : trois propositions');
@@ -66,7 +69,6 @@ class JeuDevoilementTest extends WebTestCase
             foreach (['legende', 'anecdote'] as $champ) {
                 $this->assertStringNotContainsString($lieu, $niveau[$champ], $niveau['titre'].' : '.$champ.' sans la réponse du quiz');
             }
-            $this->assertFileExists($this->dossier().'/'.$niveau['imageLivree'], $niveau['titre'].' : image livrée avec le jeu');
             $this->assertNotSame('', $niveau['credit'], $niveau['titre'].' : crédit de la photo');
             $this->assertNotSame('', $niveau['anecdote'], $niveau['titre'].' : cartel');
             $this->assertNotSame('', $niveau['texteAlternatif'], $niveau['titre'].' : accessibilité');
@@ -106,7 +108,8 @@ class JeuDevoilementTest extends WebTestCase
             $this->assertResponseIsSuccessful();
             $config = json_decode($client->getResponse()->getContent(), true)['config'];
             $this->assertCount(8, $config['niveaux']);
-            $this->assertSame('images/tour-eiffel.jpg', $config['niveaux'][0]['imageLivree']);
+            // Image livrée : adresse absolue dans le dossier du jeu, chargeable telle quelle (#183)
+            $this->assertSame(rtrim((string) $_SERVER['INTERACTIFS_URL'], '/').'/interactifs/'.self::ID.'/images/tour-eiffel.jpg', $config['niveaux'][0]['image']);
         } finally {
             $this->retirerJeu('devoilement');
         }

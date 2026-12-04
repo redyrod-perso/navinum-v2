@@ -18,6 +18,7 @@ use App\Service\Mediatheque;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 
 /**
@@ -204,7 +205,12 @@ final class JeuxDeDonnees
         if (!is_file($fichier)) {
             throw new JeuInvalide(\sprintf('Jeu « %s » introuvable (%s).', $nom, 'data/jeux/'.$nom.'/jeu.yaml'));
         }
-        $def = Yaml::parseFile($fichier);
+        try {
+            $def = Yaml::parseFile($fichier);
+        } catch (ParseException $e) {
+            // Un message lisible (ligne de l'erreur) plutôt qu'une trace brute (#226)
+            throw new JeuInvalide(\sprintf('data/jeux/%s/jeu.yaml mal formé : %s', $nom, $e->getMessage()), 0, $e);
+        }
 
         return \is_array($def) ? $def : throw new JeuInvalide('jeu.yaml vide ou invalide.');
     }
@@ -388,7 +394,7 @@ final class JeuxDeDonnees
         $schema = $interactif->getConfigSchema();
         if (\is_array($schema) && ConfigSchema::isSchema($schema)) {
             $erreurs = ConfigSchema::validate($schema, ConfigSchema::merge((array) ConfigSchema::defaults($schema), $config));
-            $erreurs = [...$erreurs, ...$this->medias->erreurs($schema, $config)];
+            $erreurs = [...$erreurs, ...$this->medias->erreurs($schema, $config, $interactif)];
             if ([] !== $erreurs) {
                 throw new JeuInvalide("$id : configuration invalide — ".implode(' ; ', \array_slice($erreurs, 0, 3)));
             }
@@ -410,7 +416,7 @@ final class JeuxDeDonnees
             $schema = json_decode((string) $interactif->getVariable(), true);
             if (null !== $config && \is_array($schema) && ConfigSchema::isSchema($schema)) {
                 $erreurs = ConfigSchema::validate($schema, ConfigSchema::merge((array) ConfigSchema::defaults($schema), $config));
-                $erreurs = [...$erreurs, ...$this->medias->erreurs($schema, $config)];
+                $erreurs = [...$erreurs, ...$this->medias->erreurs($schema, $config, $interactif)];
                 if ([] !== $erreurs) {
                     throw new JeuInvalide("$id : configuration de « {$interactif->getLibelle()} » invalide — ".implode(' ; ', \array_slice($erreurs, 0, 3)));
                 }

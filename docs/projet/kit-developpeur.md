@@ -135,6 +135,40 @@ partie.onSignal(({ joueur, type, donnees, moi, a }) => {
 - **Exemple** : « Les Archives oubliées », phase 2 (`interactifs/archives-oubliees/src/reseau/` : interpolation,
   envoi des positions, signaux prédéfinis, chronomètre commun ; tout est testé sans navigateur).
 
+### Messages vocaux : bouton « parler » (`api.voix`, 0.48.0, #265)
+
+Pour un jeu d'équipe à distance : le joueur **maintient** un bouton, sa voix part au groupe, qui l'entend à la fin de
+l'enregistrement (20 s au plus par défaut). Le module fait tout sauf l'affichage : micro, enregistrement, envoi,
+lecture à la suite, clavier.
+
+```js
+const voix = api.voix.pour(partie, { touche: 'v' });
+const debrancher = voix.brancher(boutonParler);              // souris, doigt, Espace / Entrée, touche « v »
+voix.onEtat(({ disponible, micro, restant, parle, lectureBloquee }) => {
+    boutonParler.hidden = !disponible && !micro;
+    indicateur.textContent = parle ? `${parle} parle…` : '';  // qui parle (obligatoire : accessibilité)
+    boutonEcouter.hidden = !lectureBloquee;                   // son clic appelle voix.ecouter()
+});
+voix.onErreur((info) => afficherMessage(info.message));
+```
+
+- **Micro coupé par défaut**, demandé au premier appui, rendu dès l'arrêt ; refus : `MICRO_INDISPONIBLE`.
+- Style du bouton par `[data-nv-voix="pret|micro|envoi|indisponible"]` et `aria-pressed` ; donner au bouton un texte
+  (« Maintenir pour parler »), `touch-action: none` (sinon un début de défilement sur écran tactile coupe
+  l'enregistrement), et afficher le temps restant (`restant`, ms). Une seule instance `api.voix.pour(partie)` par partie.
+- Messages des autres lus **à la suite**, jamais pendant son propre enregistrement. Le navigateur peut refuser la
+  lecture avant le premier geste du joueur : prévoir le bouton « Écouter » (`lectureBloquee`).
+- Disponible seulement pendant une partie **d'au moins deux joueurs** (`raison` : `navigateur`, `desactive`,
+  `hors-partie`, `seul`). Le serveur limite à un message toutes les 3 s (`TROP_DE_REQUETES`).
+- Manifeste : `"x-navinum": { "vocal": false }` à la racine du `configSchema` si le jeu n'en veut pas, ou
+  `{ "vocal": { "duree": 15 } }`. Le musée peut les couper (`vocal: false`, mode borne) : le bouton disparaît.
+- Le micro demande une page sécurisée (HTTPS, ou `localhost` en développement). La CSP du sous-domaine permet déjà la
+  lecture des messages (`media-src blob:`).
+- Prévoir un bouton pour couper le son des messages reçus : `voix.couperSon(true | false)` (état `sonCoupe`).
+- `voix.fermer()` en quittant l'écran de jeu. Détail : README de la librairie, « Messages vocaux ».
+- **Exemple** : « Les Archives oubliées » (#293) : `brancherVoix()` dans `src/main.js`, affichage dans
+  `src/reseau/voix.js` (testé) ; sa touche V se branche à côté des signaux, pour être ignorée quand un panneau est ouvert.
+
 ### Étapes qui s'ouvrent et état commun de l'équipe (`requiert`, `partie.etatPartage`, 0.42.0, #256)
 
 **Dépendances** : dans `x-navinum.epreuve` du secret, `"requiert": true` ; chaque élément liste dans son champ
@@ -314,6 +348,43 @@ api.bandeau.actions([]);
   choix. Il s'ouvre sous la barre en portrait, et à gauche de la colonne en paysage. Rien à faire dans le jeu.
 - **Exemple** : Dévoilement (pause et son).
 
+### Pause : tout s'arrête, rien ne reste lisible (#253)
+
+Un jeu qui déclare une pause s'engage à ce qu'elle **arrête tout** et ne **donne aucun avantage** :
+
+- **Tous les chronos s'arrêtent**, puis reprennent là où ils étaient : la boucle de jeu, ses animations et les minuteurs
+  (un compte à rebours de quiz compris). Un temps mesuré à l'heure réelle (`performance.now()`) doit donc pouvoir être
+  figé. Dévoilement le fait avec un petit module pur testé (`src/logique/chrono.js` : `pause()`, `reprendre()`,
+  `restant()`).
+- **Voile opaque commun du thème**, `nv-voile-pause` : il couvre toute la page sous le bandeau (en haut ou dans la
+  colonne de droite en paysage). Il est opaque pour qu'on ne puisse pas mettre en pause et lire la question en
+  attendant. Il porte un grand bouton ▶ (`nv-voile-pause__reprendre`, 56 px au moins), qui prend le focus. Le reste de
+  l'écran devient `inert` : Tab n'atteint rien derrière le voile.
+- **Reprendre** : le bouton ▶, la touche **Échap**, ou le bouton Pause du bandeau. Le bandeau reste à jour (icône ▶ ou ⏸).
+  Une page qui passe en arrière-plan (`visibilitychange`) se met en pause d'elle-même.
+
+```javascript
+const voile = el('div', { class: 'nv-voile-pause', hidden: true },
+    el('button', { type: 'button', class: 'nv-voile-pause__reprendre', 'aria-label': 'Reprendre la partie',
+        onclick: () => basculerPause(false) }, '▶'),
+    el('p', { class: 'nv-voile-pause__titre' }, 'Pause'));      // texte et autres boutons facultatifs
+app.append(voile);                                               // enfant direct de la page (position fixe)
+
+function basculerPause(valeur) {
+    jeu.pause = valeur;                                          // la boucle ne fait plus avancer le jeu
+    chronoQuiz?.[valeur ? 'pause' : 'reprendre']();              // minuteurs figés
+    voile.hidden = !valeur;
+    for (const enfant of app.children) if (enfant !== voile) enfant.inert = valeur;
+    api.bandeau.majAction('pause', { actif: valeur, icone: valeur ? '▶' : '⏸', libelle: valeur ? 'Reprendre' : 'Pause' });
+    if (valeur) voile.querySelector('button').focus();
+}
+```
+
+**Un jeu en direct à plusieurs ne déclare pas de pause** (`api.bandeau.actions([])`, ou pas d'action `pause`) : un
+joueur ne peut pas arrêter le chronomètre officiel de l'équipe, que le serveur fait avancer pour tous. C'est le cas des
+Archives oubliées, du quiz multijoueur et du modèle `interactifs/modele`. Aucun réglage n'est nécessaire : ni le
+bandeau ni le thème n'affichent de pause d'eux-mêmes.
+
 ### Retour au portail (`api.bandeau`, 0.34.0)
 
 Le bandeau a une icône maison : **maintenue 1,5 s**, elle ramène le joueur au portail (page de l'exposition du
@@ -360,6 +431,18 @@ await api.memoire.effacer();              // « Recommencer de zéro »
 - `events` : les événements que le jeu envoie (`type`, `description` du payload).
 - `configSchema` : JSON Schema des réglages, éditables dans l'admin (par interactif et par placement dans un parcours).
   Les valeurs par défaut sont publiques.
+- **`title` obligatoire pour chaque champ** (#225) : c'est le nom que le musée voit dans le formulaire de l'admin et
+  dans les messages d'erreur (« « Rayon de la zone » (Scène 1 › Différence 3) : un nombre entier attendu. »). Donnez
+  aussi un `title` aux éléments d'une liste (`items`, ex. « Scène ») pour les numéroter, et une `description` dès
+  que le champ n'est pas évident (unité, exemple). Un champ sans `title` est signalé à l'import (commande et admin,
+  sans bloquer) ; un test refuse un manifeste livré qui en a (`ManifesteTitresTest`).
+- **Ce que Navinum valide** (`App\Service\ConfigSchema`, à l'enregistrement dans l'admin, aux jeux de données et aux
+  règles de gamification) : `type`, `properties`, `required`, `items`, `enum`, `minimum`, `maximum`, `minLength`,
+  `maxLength`, `minItems`, `maxItems`, plus les images de la médiathèque (`"format": "navinum-media"`). **Tout le reste
+  est ignoré par le serveur** : `pattern`, `format` (autre que `navinum-media`), `oneOf`/`anyOf`/`allOf`, `const`,
+  `uniqueItems`, `multipleOf`, `additionalProperties` (une clé inconnue est gardée telle quelle), et un `type` inconnu
+  est accepté. Le formulaire (json-editor) en contrôle une partie dans le navigateur, mais ce n'est pas une garantie :
+  **le jeu doit relire prudemment sa configuration**. Validation complète prévue dans #19.
 - **Champs secrets** : `"x-navinum": { "secret": true, "verification": { "type": "egalite" | "zone", "tolerance": … },
   "revele": [champs] }` ; jamais envoyés au navigateur, comparés par le serveur. Pas de `default` sur un secret.
 - **Épreuve** (`x-navinum.epreuve` du secret) : `partage` (un élément trouvé l'est pour tout le groupe, défaut) ou non
@@ -372,6 +455,8 @@ await api.memoire.effacer();              // « Recommencer de zéro »
 - **Retour après un rechargement** (`partie.reprendre()`, #276) : à la racine du `configSchema`,
   `"x-navinum": { "retour": { "delai": 120 } }` (secondes pendant lesquelles un joueur parti garde sa place dans une
   partie en cours ; 120 par défaut, 900 au plus, 0 : pas de retour).
+- **Messages vocaux** (`api.voix`, #265) : à la racine du `configSchema`, `"x-navinum": { "vocal": false }` (aucun
+  message) ou `{ "vocal": { "duree": 15 } }` (s ; 20 par défaut, 30 au plus).
 - `gamification.regles` : `xp`, `medailles` (conditions sur le payload), `scoreSession` (événements dont le serveur
   reprend score, total, erreurs, victoire… de la partie : un navigateur ne peut pas tricher). Avec une épreuve, les
   règles disposent aussi de `trouvesEquipe`, `indices`, `indicesEquipe`, `duree`, `restant` (secondes restantes à la
@@ -512,6 +597,11 @@ Phaser 3). Passer à Phaser 4 se fera pour tous les jeux à la fois.
   interactifs avec un en-tête CORS (#232) : sans lui, le chargeur (XHR ou `fetch`) puis WebGL refusaient l'image. Avec
   `npm run dev`, le jeu est sur une autre origine (Vite) : les médias de la médiathèque n'y passent pas, les tester dans
   le build (bac à sable).
+- **Image par défaut livrée avec le jeu** (#183) : un champ `navinum-media` peut avoir pour valeur par défaut un fichier
+  du dossier du jeu, en chemin relatif : `{ "type": "string", "format": "navinum-media", "default": "images/x.jpg" }`.
+  Le fichier doit exister dans `public/` du jeu, donc dans le build : sinon, l'import du manifeste échoue. Pas de `..`,
+  pas d'adresse, pas de chemin absolu. Le jeu reçoit une adresse absolue, `<INTERACTIFS_URL>/interactifs/<id>/images/x.jpg`,
+  à charger telle quelle, comme une image de la médiathèque. Inutile de prévoir un second champ pour l'image livrée.
 - **Tester le build sur le sous-domaine**, pas seulement `npm run dev` : le serveur de Vite n'applique pas la CSP.
   Console ouverte : aucune erreur `Content Security Policy`.
 

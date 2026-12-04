@@ -29,7 +29,8 @@
   nouveau champ de `Visiteur` n'est pas traité (#215) ; `bin/console app:rgpd:purger` (planifiée chaque nuit à 3 h 15, heure de Paris,
   par **Symfony Scheduler** : `src/Schedule.php`, exécutée par le conteneur `worker` qui consomme `scheduler_default` ;
   `debug:scheduler` montre la prochaine exécution. Invités inactifs depuis
-  `RGPD_INVITES_JOURS`, journaux d'envoi plus vieux que `RGPD_JOURNAUX_JOURS`).
+  `RGPD_INVITES_JOURS`, journaux d'envoi plus vieux que `RGPD_JOURNAUX_JOURS`, messages vocaux des parties de plus de
+  6 h, #265).
   **QR codes (#94)** : adresse permanente d'une étape `/etapes/{id}` (crée le lancement au scan, joueur repris),
   QR code SVG/PNG par étape et planche imprimable par parcours dans l'admin (`App\Portail\QrCodes`,
   endroid/qr-code) ; les jetons de lancement (12 h) ne sont jamais imprimés.

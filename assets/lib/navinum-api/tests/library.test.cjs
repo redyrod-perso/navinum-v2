@@ -21,7 +21,7 @@ function fakeFetch(routes) {
         const u = new URL(url);
         if (u.pathname.startsWith('/.well-known/mercure')) return FakeHub.repondre(u, init);
         const method = init.method || 'GET';
-        const call = { method, path: decodeURIComponent(u.pathname), search: u.search, headers: init.headers || {}, body: init.body ? JSON.parse(init.body) : null };
+        const call = { method, path: decodeURIComponent(u.pathname), search: u.search, headers: init.headers || {}, body: typeof init.body === 'string' ? JSON.parse(init.body) : (init.body ?? null) };
         calls.push(call);
         let route = routes[`${method} ${call.path}`];
         if (typeof route === 'function') route = route(call);
@@ -34,6 +34,7 @@ function fakeFetch(routes) {
             headers: { get: (h) => (h.toLowerCase() === 'content-type' ? contentType : null) },
             json: async () => route.body,
             text: async () => (typeof route.body === 'string' ? route.body : JSON.stringify(route.body)),
+            blob: async () => route.body,
         };
     };
     fn.calls = calls;
@@ -2496,4 +2497,394 @@ test('multijoueur (#257) : part reçue au démarrage, relue quand le serveur la 
     assert.deepEqual(await bob.part(), [{ element: '/e/1', valeur: 'IND-2' }, { element: '/e/0', valeur: 'IND-1' }]);
     await alice.quitter();
     await bob.quitter();
+});
+
+// --- Messages vocaux (#265) ----------------------------------------------------------------------
+
+/** Enregistreur simulé (MediaRecorder) : stop() livre un morceau puis « onstop ». */
+class FakeRecorder {
+    static instances = [];
+    static types = ['audio/webm;codecs=opus', 'audio/mp4'];
+    static isTypeSupported(type) { return FakeRecorder.types.includes(type); }
+    constructor(flux, options) { this.flux = flux; this.options = options; this.mimeType = options.mimeType || ''; this.state = 'inactive'; FakeRecorder.instances.push(this); }
+    start() { this.state = 'recording'; }
+    stop() {
+        this.state = 'inactive';
+        setTimeout(() => { if (this.ondataavailable) this.ondataavailable({ data: new Blob(['voix'], { type: this.mimeType }) }); if (this.onstop) this.onstop(); }, 0);
+    }
+}
+
+/** Lecteur audio simulé : `finir()` joue la fin du message ; `bloquer` imite le refus de lecture automatique. */
+class FakeAudio {
+    static lectures = [];
+    static bloquer = false;
+    constructor(src) { this.src = src; this.ecouteurs = {}; FakeAudio.lectures.push(this); }
+    addEventListener(type, fn) { (this.ecouteurs[type] ??= []).push(fn); }
+    play() {
+        if (FakeAudio.bloquer) { const e = new Error('lecture automatique refusée'); e.name = 'NotAllowedError'; return Promise.reject(e); }
+        this.joue = true;
+        return Promise.resolve();
+    }
+    pause() { this.coupe = true; }
+    finir() { (this.ecouteurs.ended || []).forEach((fn) => fn()); }
+}
+
+/** Micro, URL d'objets et lecteur simulés, à passer en `options.media`. */
+function fauxMedia() {
+    const micro = { demandes: 0, pistes: [], refuser: false, delai: 0 };
+    const url = { creees: [], revoquees: [], createObjectURL(b) { this.creees.push(b); return `blob:${this.creees.length}`; }, revokeObjectURL(u) { this.revoquees.push(u); } };
+    const getUserMedia = async (contraintes) => {
+        micro.demandes++;
+        micro.contraintes = contraintes;
+        if (micro.delai) await attendre(micro.delai);
+        if (micro.refuser) { const e = new Error('refus'); e.name = 'NotAllowedError'; throw e; }
+        const piste = { arretee: false, stop() { this.arretee = true; } };
+        micro.pistes.push(piste);
+        return { getTracks: () => [piste] };
+    };
+    return { micro, url, media: { getUserMedia, MediaRecorder: FakeRecorder, Audio: FakeAudio, URL: url } };
+}
+
+/** Partie de deux joueurs (Alice, Bob) avec les routes vocales simulées ; démarrée si `demarrer`. */
+async function partieVocale(groupe, { vocal = { actif: true, duree: 20 }, demarrer = true, seul = false } = {}) {
+    FakeRecorder.instances = [];
+    FakeAudio.lectures = [];
+    FakeAudio.bloquer = false;
+    const { etat, routes, topic } = serveurPartie(groupe);
+    const p = `/api/session/${groupe}`;
+    etat.vocaux = [];
+    etat.signalements = [];
+    const creer = routes['POST /api/session/create'];
+    routes['POST /api/session/create'] = (call) => { const r = creer(call); etat.session.vocal = vocal; return r; };
+    routes[`POST ${p}/vocal`] = (call) => {
+        if (etat.refuserVocal) return { status: 429, body: { error: 'Messages vocaux trop rapprochés', code: 'TROP_DE_REQUETES' } };
+        const fichier = call.body.get('fichier');
+        const n = etat.vocaux.length + 1;
+        const url = `${p}/vocal/m${n}.webm?interactif=i1`;
+        etat.vocaux.push({ joueur: qui(call), fichier, nom: fichier.name, duree: Number(call.body.get('duree')), url, search: call.search });
+        routes[`GET ${p}/vocal/m${n}.webm`] = (lecture) => { if (etat.effaces) return { status: 404, body: { error: 'Message vocal introuvable', code: 'INTROUVABLE' } }; etat.vocaux[n - 1].lu = (etat.vocaux[n - 1].lu || []).concat(qui(lecture) + lecture.search); return { status: 200, contentType: 'audio/webm', body: fichier }; };
+        FakeHub.ouvertes(topic).forEach((es) => es.emit(env('partie.vocal', { joueur: qui(call), url, duree: Number(call.body.get('duree')) })));
+        return { status: 201, body: { url, duree: Number(call.body.get('duree')) } };
+    };
+    const apiA = connecter(makeApi(routes), 'Alice');
+    const apiB = connecter(new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null }), 'Bob');
+    const alice = apiA.multijoueur.partie();
+    const bob = apiB.multijoueur.partie();
+    await alice.rejoindre(groupe, 'Alice');
+    if (!seul) await bob.rejoindre(groupe, 'Bob');
+    if (demarrer) await alice.demarrer('x');
+    await flush(); await flush();
+    return { etat, routes, apiA, apiB, alice, bob };
+}
+
+test('voix (#265) : micro demandé seulement à l’appui, enregistrement envoyé au groupe, lu chez les autres, micro rendu', async () => {
+    const { etat, apiA, apiB, alice, bob } = await partieVocale('Voix');
+    const a = fauxMedia();
+    const b = fauxMedia();
+    const voixA = apiA.voix.pour(alice, { media: a.media });
+    const voixB = apiB.voix.pour(bob, { media: b.media });
+    const etatsB = [];
+    voixB.onEtat((e) => etatsB.push(e));
+    const recusA = [];
+    const recusB = [];
+    voixA.onMessageVocal((m) => recusA.push(m));
+    voixB.onMessageVocal((m) => recusB.push(m));
+
+    assert.equal(voixA.disponible(), true);
+    assert.equal(voixA.etat().duree, 20, 'durée maximale donnée par le serveur');
+    assert.equal(a.micro.demandes, 0, 'micro coupé par défaut : rien demandé avant l’appui');
+
+    assert.equal(await voixA.commencer(), true);
+    assert.equal(a.micro.demandes, 1);
+    assert.equal(voixA.etat().enregistre, true);
+    assert.ok(voixA.etat().restant <= 20000 && voixA.etat().restant > 19000);
+    const enregistreur = FakeRecorder.instances[0];
+    assert.equal(enregistreur.options.mimeType, 'audio/webm;codecs=opus', 'format compact (Opus)');
+    assert.equal(enregistreur.options.audioBitsPerSecond, 32000);
+    assert.equal(await voixA.commencer(), false, 'déjà en cours');
+    await attendre(450);
+    const envoye = await voixA.arreter();
+    assert.equal(a.micro.pistes[0].arretee, true, 'micro rendu dès l’arrêt');
+    assert.equal(voixA.etat().micro, false);
+    assert.equal(etat.vocaux.length, 1);
+    assert.equal(etat.vocaux[0].joueur, 'Alice', 'jeton visiteur du joueur');
+    assert.equal(etat.vocaux[0].fichier.type, 'audio/webm');
+    assert.equal(etat.vocaux[0].nom, 'message.webm');
+    assert.ok(etat.vocaux[0].duree >= 400 && etat.vocaux[0].duree < 2000, 'durée mesurée (ms)');
+    assert.equal(envoye.url, etat.vocaux[0].url);
+    const post = fetch.calls.find((c) => c.path === '/api/session/Voix/vocal');
+    assert.equal(Object.keys(post.headers).some((h) => h.toLowerCase() === 'content-type'), false, 'multipart : Content-Type laissé au navigateur');
+
+    await flush(); await flush(); await flush();
+    assert.deepEqual(recusB.map((m) => [m.joueur, m.moi]), [['Alice', false]]);
+    assert.deepEqual(recusA.map((m) => [m.joueur, m.moi]), [['Alice', true]], 'son propre message est annoncé…');
+    assert.equal(a.url.creees.length, 0, '… mais pas rejoué');
+    assert.deepEqual(etat.vocaux[0].lu, ['Bob?interactif=i1'], 'lu par Bob avec son jeton');
+    assert.equal(FakeAudio.lectures.length, 1);
+    assert.equal(FakeAudio.lectures[0].joue, true);
+    assert.equal(voixB.etat().parle, 'Alice', 'indication de qui parle');
+    assert.ok(etatsB.some((e) => e.parle === 'Alice'));
+    FakeAudio.lectures[0].finir();
+    assert.equal(voixB.etat().parle, null);
+    assert.deepEqual(b.url.revoquees, ['blob:1'], 'adresse du fichier libérée après lecture');
+
+    // Signaler un message reçu : même adresse, interactif gardé
+    let signale = null;
+    etat.routes = null;
+    const routesB = { [`POST /api/session/Voix/vocal/m1.webm/signaler`]: (call) => { signale = call; return { status: 202, body: { status: 'ok' } }; } };
+    const fetchAvant = global.fetch;
+    global.fetch = async (u, init) => (new URL(u).pathname.endsWith('/signaler') ? fakeFetch(routesB)(u, init) : fetchAvant(u, init));
+    await voixB.signaler(recusB[0]);
+    global.fetch = fetchAvant;
+    assert.equal(signale.search, '?interactif=i1');
+    assert.equal(qui(signale), 'Bob');
+    await assert.rejects(() => voixB.signaler('https://ailleurs.test/api/session/Voix/vocal/m1.webm'), (e) => NavinumAPI.erreurs.est(e, 'VALIDATION'), 'jeton jamais envoyé ailleurs');
+    for (const piege of ['/api/visiteurs/moi', '/api/session/../vocal/x', '/api/session/Voix/vocal/..', '/api/session/%2E%2E/vocal/x?i=1', '//ailleurs.test/api/session/a/vocal/b']) {
+        await assert.rejects(() => apiB.sessions.lireVocal(piege), (e) => NavinumAPI.erreurs.est(e, 'VALIDATION'), piege);
+    }
+    voixA.fermer(); voixB.fermer();
+    await alice.quitter(); await bob.quitter();
+});
+
+test('voix (#265) : appui trop court ou relâché avant l’accès au micro → rien n’est envoyé ; micro refusé → MICRO_INDISPONIBLE', async () => {
+    const { etat, apiA, alice, bob } = await partieVocale('Court');
+    const a = fauxMedia();
+    const voix = apiA.voix.pour(alice, { media: a.media });
+
+    await voix.commencer();
+    assert.equal(await voix.arreter(), null, 'fausse manœuvre (< 0,4 s)');
+    assert.equal(a.micro.pistes[0].arretee, true);
+
+    a.micro.delai = 30;
+    const debut = voix.commencer();
+    assert.equal(voix.etat().micro, true, 'demande d’accès en cours');
+    assert.equal(await voix.arreter(), null);
+    assert.equal(await debut, false, 'relâché avant l’accès : pas d’enregistrement');
+    assert.equal(a.micro.pistes[1].arretee, true, 'micro rendu tout de suite');
+    assert.equal(FakeRecorder.instances.length, 1);
+    assert.equal(voix.etat().micro, false);
+
+    a.micro.delai = 0;
+    a.micro.refuser = true;
+    await assert.rejects(() => voix.commencer(), (e) => NavinumAPI.erreurs.est(e, 'MICRO_INDISPONIBLE'));
+    assert.equal(NavinumAPI.erreurs.decrire(NavinumAPI.erreurs.creer('MICRO_INDISPONIBLE')).reessayable, true);
+    assert.equal(voix.etat().micro, false);
+    assert.equal(etat.vocaux.length, 0);
+    voix.fermer();
+    await alice.quitter(); await bob.quitter();
+});
+
+test('voix (#265) : indisponible hors partie, seul, désactivé par le jeu ou le musée, ou sans enregistreur', async () => {
+    const lobby = await partieVocale('Lobby', { demarrer: false });
+    const v1 = lobby.apiA.voix.pour(lobby.alice, { media: fauxMedia().media });
+    assert.deepEqual([v1.disponible(), v1.etat().raison], [false, 'hors-partie']);
+    await assert.rejects(() => v1.commencer(), (e) => NavinumAPI.erreurs.est(e, 'NON_AUTORISE'));
+    await lobby.alice.demarrer('x');
+    await flush(); await flush();
+    assert.deepEqual([v1.disponible(), v1.etat().raison], [true, null], 'disponible une fois la partie lancée');
+    const sansMedia = lobby.apiA.voix.pour(lobby.alice, { media: { getUserMedia: null, MediaRecorder: null } });
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices) assert.equal(sansMedia.etat().raison, 'navigateur');
+    await assert.rejects(() => sansMedia.commencer(), (e) => NavinumAPI.erreurs.est(e, 'MICRO_INDISPONIBLE'));
+    await lobby.alice.quitter(); await lobby.bob.quitter();
+
+    const seul = await partieVocale('Seul', { seul: true });
+    const v3 = seul.apiA.voix.pour(seul.alice, { media: fauxMedia().media });
+    assert.deepEqual([v3.disponible(), v3.etat().raison], [false, 'seul'], 'entraînement seul');
+    await seul.alice.quitter();
+
+    const coupee = await partieVocale('Coupee', { vocal: { actif: false, duree: 20 } });
+    const v2 = coupee.apiA.voix.pour(coupee.alice, { media: fauxMedia().media });
+    assert.deepEqual([v2.disponible(), v2.etat().raison], [false, 'desactive']);
+    await assert.rejects(() => v2.commencer(), (e) => NavinumAPI.erreurs.est(e, 'NON_AUTORISE'));
+    await coupee.alice.quitter(); await coupee.bob.quitter();
+});
+
+test('voix (#265) : arrêt et envoi automatiques à la durée maximale ; refus du serveur vers onErreur', async () => {
+    const { etat, apiA, alice, bob } = await partieVocale('Max', { vocal: { actif: true, duree: 1 } });
+    const a = fauxMedia();
+    const voix = apiA.voix.pour(alice, { media: a.media });
+    const erreursRecues = [];
+    voix.onErreur((info) => erreursRecues.push(info.code));
+    await voix.commencer();
+    await attendre(1100);
+    assert.equal(etat.vocaux.length, 1, 'envoyé sans relâcher');
+    assert.equal(etat.vocaux[0].duree, 1000, 'durée bornée au maximum');
+    assert.equal(a.micro.pistes[0].arretee, true);
+    assert.equal(await voix.arreter(), null, 'relâcher ensuite n’envoie rien de plus');
+    assert.equal(etat.vocaux.length, 1);
+
+    etat.refuserVocal = true;
+    await voix.commencer();
+    await attendre(1100);
+    assert.deepEqual(erreursRecues, ['TROP_DE_REQUETES']);
+    voix.fermer();
+    await alice.quitter(); await bob.quitter();
+});
+
+test('voix (#265) : messages lus à la suite, pas pendant son enregistrement ; lecture bloquée reprise par ecouter()', async () => {
+    const { etat, apiA, apiB, alice, bob } = await partieVocale('File');
+    const a = fauxMedia();
+    const b = fauxMedia();
+    const voixA = apiA.voix.pour(alice, { media: a.media });
+    const voixB = apiB.voix.pour(bob, { media: b.media });
+
+    // Deux messages d'Alice coup sur coup : le second attend la fin du premier
+    for (let i = 0; i < 2; i++) {
+        await voixA.commencer();
+        await attendre(420);
+        await voixA.arreter();
+    }
+    await flush(); await flush(); await flush();
+    assert.equal(FakeAudio.lectures.length, 1, 'un seul message lu à la fois');
+    assert.equal(voixB.etat().attente, 1);
+    FakeAudio.lectures[0].finir();
+    await flush(); await flush(); await flush();
+    assert.equal(FakeAudio.lectures.length, 2, 'le suivant enchaîne');
+    assert.equal(voixB.etat().attente, 0);
+
+    // Pendant qu'il enregistre, Bob n'entend rien : le message en cours reprend après
+    await voixB.commencer();
+    assert.equal(FakeAudio.lectures[1].coupe, true, 'lecture coupée à l’appui');
+    assert.equal(voixB.etat().parle, null);
+    assert.equal(voixB.etat().attente, 1, 'remis en file');
+    await voixB.arreter(); // trop court : rien d'envoyé, la lecture reprend
+    await flush(); await flush(); await flush();
+    assert.equal(FakeAudio.lectures.length, 3);
+    FakeAudio.lectures[2].finir();
+
+    // Lecture automatique refusée par le navigateur : le message attend un geste du joueur
+    FakeAudio.bloquer = true;
+    await voixA.commencer();
+    await attendre(420);
+    await voixA.arreter();
+    await flush(); await flush(); await flush(); await flush();
+    assert.equal(voixB.etat().lectureBloquee, true);
+    assert.equal(voixB.etat().attente, 1);
+    FakeAudio.bloquer = false;
+    voixB.ecouter();
+    await flush(); await flush(); await flush();
+    assert.equal(FakeAudio.lectures.at(-1).joue, true);
+    assert.equal(voixB.etat().parle, 'Alice');
+
+    // Message déjà effacé (404) : on passe au suivant sans bloquer
+    etat.effaces = true;
+    FakeAudio.lectures.at(-1).finir();
+    await voixA.commencer();
+    await attendre(420);
+    await voixA.arreter();
+    await flush(); await flush(); await flush();
+    assert.ok(fetch.calls.some((c) => c.path === '/api/session/File/vocal/m4.webm' && qui(c) === 'Bob'), 'lecture tentée (404)');
+    assert.equal(voixB.etat().parle, null);
+    assert.equal(voixB.etat().attente, 0);
+
+    // Son coupé par le joueur : lecture arrêtée, messages annoncés mais pas lus ; rétabli, les suivants sont lus
+    etat.effaces = false;
+    const annonces = [];
+    voixB.onMessageVocal((m) => annonces.push(m.joueur));
+    await voixA.commencer();
+    await attendre(420);
+    await voixA.arreter();
+    await flush(); await flush(); await flush();
+    const enCours = FakeAudio.lectures.at(-1);
+    assert.equal(voixB.etat().parle, 'Alice');
+    voixB.couperSon(true);
+    assert.equal(enCours.coupe, true, 'message en cours arrêté');
+    assert.deepEqual([voixB.etat().sonCoupe, voixB.etat().parle, voixB.etat().attente], [true, null, 0]);
+    const lecturesAvant = FakeAudio.lectures.length;
+    await voixA.commencer();
+    await attendre(420);
+    await voixA.arreter();
+    await flush(); await flush(); await flush();
+    assert.equal(FakeAudio.lectures.length, lecturesAvant, 'rien n’est lu, son coupé');
+    assert.deepEqual(annonces, ['Alice', 'Alice'], 'mais toujours annoncé');
+    voixB.couperSon(false);
+    assert.equal(voixB.etat().sonCoupe, false);
+    await voixA.commencer();
+    await attendre(420);
+    await voixA.arreter();
+    await flush(); await flush(); await flush();
+    assert.equal(FakeAudio.lectures.length, lecturesAvant + 1, 'son rétabli : lu');
+    FakeAudio.lectures.at(-1).finir();
+
+    // Fin de la partie : file vidée, enregistrement abandonné sans envoi
+    await voixA.commencer();
+    await bob.quitter();
+    await alice.quitter();
+    await flush();
+    assert.equal(voixA.etat().micro, false);
+    assert.equal(a.micro.pistes.at(-1).arretee, true);
+    voixA.fermer(); voixB.fermer();
+});
+
+test('voix (#265) : bouton branché, maintenu à la souris, à Espace ou à la touche dédiée (pas dans un champ)', async () => {
+    const { etat, apiA, alice, bob } = await partieVocale('Bouton');
+    const a = fauxMedia();
+    const voix = apiA.voix.pour(alice, { media: a.media, touche: 'v' });
+    const doc = new EventTarget();
+    doc.defaultView = new EventTarget();
+    const bouton = new EventTarget();
+    bouton.ownerDocument = doc;
+    bouton.attributs = {};
+    bouton.setAttribute = (k, v) => { bouton.attributs[k] = v; };
+    const evenement = (type, props = {}, cible = null) => {
+        const ev = Object.assign(new Event(type, { cancelable: true }), props);
+        if (cible) Object.defineProperty(ev, 'target', { value: cible });
+        return ev;
+    };
+    const detacher = voix.brancher(bouton);
+    assert.equal(bouton.attributs['data-nv-voix'], 'pret');
+    assert.equal(bouton.attributs['aria-pressed'], 'false');
+
+    // Souris : maintenir puis relâcher
+    const appui = evenement('pointerdown', { button: 0 });
+    bouton.dispatchEvent(appui);
+    assert.equal(appui.defaultPrevented, true);
+    await flush(); await flush();
+    assert.equal(bouton.attributs['aria-pressed'], 'true');
+    assert.equal(bouton.attributs['data-nv-voix'], 'micro');
+    await attendre(420);
+    bouton.dispatchEvent(evenement('pointerup'));
+    bouton.dispatchEvent(evenement('lostpointercapture')); // suit pointerup : pas de second envoi
+    await attendre(20);
+    assert.equal(etat.vocaux.length, 1);
+    assert.equal(bouton.attributs['aria-pressed'], 'false');
+
+    // Espace sur le bouton (répétition de la touche ignorée), sans défilement
+    await attendre(10);
+    const espace = evenement('keydown', { key: ' ', repeat: false });
+    bouton.dispatchEvent(espace);
+    assert.equal(espace.defaultPrevented, true);
+    await flush(); await flush();
+    bouton.dispatchEvent(evenement('keydown', { key: ' ', repeat: true }));
+    await attendre(420);
+    bouton.dispatchEvent(evenement('keyup', { key: ' ' }));
+    await attendre(20);
+    assert.equal(etat.vocaux.length, 2);
+    assert.equal(FakeRecorder.instances.length, 2, 'la répétition n’ouvre pas un second enregistrement');
+
+    // Touche dédiée n'importe où dans la page, mais pas quand on écrit dans un champ
+    doc.dispatchEvent(evenement('keydown', { key: 'v' }, { tagName: 'INPUT' }));
+    await flush(); await flush();
+    assert.equal(voix.etat().micro, false, 'ignorée dans un champ');
+    doc.dispatchEvent(evenement('keydown', { key: 'V' }, { tagName: 'DIV' }));
+    await flush(); await flush();
+    assert.equal(voix.etat().micro, true);
+    await attendre(420);
+    doc.dispatchEvent(evenement('keyup', { key: 'v' }, { tagName: 'DIV' }));
+    await attendre(20);
+    assert.equal(etat.vocaux.length, 3);
+
+    // Page quittée en maintenant la touche : arrêt ; débrancher retire tout
+    doc.dispatchEvent(evenement('keydown', { key: 'v' }, { tagName: 'DIV' }));
+    await flush(); await flush();
+    doc.defaultView.dispatchEvent(evenement('blur'));
+    await attendre(20);
+    assert.equal(voix.etat().micro, false);
+    detacher();
+    doc.dispatchEvent(evenement('keydown', { key: 'v' }, { tagName: 'DIV' }));
+    bouton.dispatchEvent(evenement('pointerdown', { button: 0 }));
+    await flush(); await flush();
+    assert.equal(voix.etat().micro, false, 'débranché');
+    voix.fermer();
+    await alice.quitter(); await bob.quitter();
 });

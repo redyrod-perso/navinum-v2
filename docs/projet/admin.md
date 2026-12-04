@@ -12,6 +12,22 @@
   après le module de l'admin. **Secours** (`templates/admin/_editeur_secours.html.twig`) : si l'éditeur de
   formulaire ne se charge pas, un message le remplace et le JSON brut s'ouvre (configuration et règles de
   gamification), le serveur validant toujours. Aucune adresse `cdn.` dans `templates/`.
+- **CRUD de l'admin (#227)** :
+  - **CSRF** : `checkCsrf($request, $id)` (`VerificationCsrfTrait`, utilisé par `AbstractCrudController` et par les
+    contrôleurs hors CRUD : intégrations, médiathèque, pages légales, santé). Un jeton invalide donne partout une
+    **403**, et rien n'est modifié. Le sélecteur d'images (fetch) reçoit la même 403, en JSON.
+  - **Pagination** (`admin/_pagination.html.twig`, `App\Admin\Pagination`, fonction Twig `pagination_admin`) :
+    précédente, première, deux pages de chaque côté, dernière, suivante, avec une ellipse ; neuf numéros au plus. Les
+    paramètres de l'adresse, dont la recherche, sont gardés. La liste des parcours d'un organisateur filtre par une
+    sous-requête : un parcours présent dans plusieurs de ses expositions n'apparaît qu'une fois.
+  - **Confirmation de suppression** : elle chiffre ce qui part en cascade, d'après le nombre réel en base.
+    `cascades()` d'un contrôleur CRUD donne `[classe liée, champ, singulier, pluriel]` ; le compte se fait en une
+    requête groupée par cascade, pour toute la page. Les cascades déclarées :
+    - typologie : lignes d'XP ;
+    - médaille : médailles gagnées ;
+    - interactif : étapes de parcours, jetons de lancement, mémoires de joueurs, périphériques ;
+    - parcours : étapes ;
+    - visiteur : XP, médailles gagnées, mémoires, visites.
 
 - **Médiathèque (#83)** : Admin › Médiathèque (`MediaAdminController`, service `Mediatheque`, entité `Media`).
   Fichiers dans `public/medias/AAAA/MM/<uuid>.<ext>` (**hors git**, à sauvegarder avec la base), contrôlés d'après
@@ -39,7 +55,8 @@
   (commande `app:jeu`). Éléments suivis (`jeu_donnees_element`) : recharger met à jour, retirer supprime exactement
   ce qui a été créé ; interactif et typologie existants partagés sans modification ; conflit de nom refusé ;
   transaction. `--dry-run` vaut pour `charger` et `retirer` (transaction annulée, aucun fichier touché) ; `retirer`
-  demande une confirmation (`-n` pour un script). `demo-musee` (dev, prod), `test-minimal` (tests : `$this->chargerJeu()` du `DatabaseTestTrait`).
+  demande une confirmation (`-n` pour un script). Un `jeu.yaml` mal formé donne un message avec la ligne de l'erreur
+  (`JeuInvalide`, #226), pour `lister` comme pour `charger`. `demo-musee` (dev, prod), `test-minimal` (tests : `$this->chargerJeu()` du `DatabaseTestTrait`).
 
 ### Rôles de l'admin
 
