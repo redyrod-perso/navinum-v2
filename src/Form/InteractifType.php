@@ -3,6 +3,7 @@
 namespace App\Form;
 
 use App\Entity\Interactif;
+use App\Service\ConfigSchema;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -129,8 +130,15 @@ class InteractifType extends AbstractType
                     if (null === $value || '' === trim($value)) {
                         return;
                     }
-                    if (!\is_array(json_decode($value, true))) {
+                    $schema = json_decode($value, true);
+                    if (\JSON_ERROR_NONE !== json_last_error()) {
                         $context->addViolation('JSON invalide : '.json_last_error_msg());
+
+                        return;
+                    }
+                    // Même validation que l'import d'un manifeste (#226)
+                    foreach (ConfigSchema::erreursDuSchema($schema) as $erreur) {
+                        $context->addViolation($erreur);
                     }
                 })],
             ])

@@ -135,6 +135,22 @@ final class ConfigSchema
     }
 
     /**
+     * Erreurs d'un JSON Schema de configuration (#226) : la même validation pour l'import d'un manifeste
+     * (`configSchema`) et pour le champ « Configuration (JSON Schema) » de l'admin. Un objet JSON Schema (`isSchema`),
+     * sans valeur par défaut sur un champ secret.
+     *
+     * @return list<string> messages d'erreur (vide si le schéma est accepté)
+     */
+    public static function erreursDuSchema(mixed $schema): array
+    {
+        if (!\is_array($schema) || array_is_list($schema) || !self::isSchema($schema)) {
+            return ['La configuration doit être un JSON Schema (objet avec "type": "object").'];
+        }
+
+        return self::erreursSecrets($schema);
+    }
+
+    /**
      * Erreurs de déclaration des secrets : un secret avec un `default` non vide serait publié par le manifeste.
      *
      * @return list<string>

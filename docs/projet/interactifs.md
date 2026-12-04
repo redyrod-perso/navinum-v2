@@ -129,7 +129,10 @@ Interactifs → Configurer). Plus de fichiers `.txt`.
 **Principe :** l'interactif décrit lui-même ses réglages. Aucun formulaire spécifique par interactif dans Navinum.
 
 - `Interactif.variable` = **JSON Schema** (les `default` = config initiale). Outils : `App\Service\ConfigSchema`
-  (defaults, merge, validate).
+  (defaults, merge, validate). **Une seule validation du schéma** (`ConfigSchema::erreursDuSchema`, #226), à l'import
+  d'un manifeste comme dans le champ « Configuration (JSON Schema) » de l'admin : un objet JSON Schema (pas une liste,
+  pas un simple JSON de valeurs), sans valeur par défaut sur un champ secret. Un ancien interactif dont `variable`
+  contient un JSON de valeurs reste lu tel quel, mais il faut le convertir en schéma pour réenregistrer sa fiche.
 - `Exposition → Parcours → ParcoursInteractif (ordre, config JSON) → Interactif`. Config effective (#97) =
   défauts du schéma ⊕ **configuration de l'interactif** (`Interactif.configuration`, Admin › Interactifs ›
   Configuration ; jamais écrasée par un import) ⊕ config du parcours. Les deux niveaux réglés dans l'admin

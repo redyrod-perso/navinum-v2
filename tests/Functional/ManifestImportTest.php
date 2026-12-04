@@ -5,6 +5,8 @@ namespace App\Tests\Functional;
 use App\Entity\Interactif;
 use App\Entity\Media;
 use App\Entity\Medaille;
+use App\Entity\Parcours;
+use App\Gamification\RulesSchema;
 use App\Repository\InteractifRepository;
 use App\Service\ManifestImporter;
 use App\Service\Mediatheque;
@@ -88,6 +90,87 @@ class ManifestImportTest extends KernelTestCase
 
         // Nouvel import : plus rien à ajouter
         $this->assertSame([], $this->importer->import($this->manifeste())[2]['reglesAjoutees']);
+    }
+
+    /**
+     * #226 : à version égale, les règles du manifeste qui ne sont pas reprises sont listées dans le rapport (la règle
+     * XP gardée de l'admin, les listes laissées vides), sans rien modifier ; la commande les affiche en alerte.
+     */
+    public function testReglesNonAppliqueesSignalees(): void
+    {
+        $reglesAdmin = ['xp' => [['evenement' => 'jeu.fini', 'points' => '5']], 'medailles' => [], 'attribuables' => [], 'scoreSession' => []];
+        $this->em->persist((new Interactif())->setLibelle('Jeu '.$this->s)->setVersion('1.0.0')->setGamification($reglesAdmin));
+        $this->em->flush();
+        $manifeste = json_decode($this->manifeste(), true);
+        $manifeste['version'] = '1.0.0';
+
+        [$interactif, , $rapport] = $this->importer->import(json_encode($manifeste));
+        $this->assertSame([], $rapport['reglesAjoutees']);
+        $this->assertSame(['xp:jeu.fini', 'medailles:Rapide '.$this->s, 'attribuables:Explorateur '.$this->s, 'scoreSession:jeu.fini'], $rapport['reglesNonAppliquees']);
+        $this->assertSame($reglesAdmin, $interactif->getGamification(), 'rien n\'est modifié');
+
+        $fichier = tempnam(sys_get_temp_dir(), 'manifeste');
+        file_put_contents($fichier, json_encode($manifeste));
+        $commande = new CommandTester((new Application(self::$kernel))->find('app:interactif:import'));
+        $this->assertSame(0, $commande->execute(['manifest' => $fichier, '--dry-run' => true]));
+        unlink($fichier);
+        $affichage = preg_replace('/[\s!\]\[]+/', ' ', $commande->getDisplay());
+        $this->assertStringContainsString('Règles du manifeste non appliquées', $affichage);
+        $this->assertStringContainsString('scoreSession:jeu.fini', $affichage);
+
+        // Une fois les règles reportées dans l'admin, plus rien à signaler
+        $interactif->setGamification(RulesSchema::normalize($manifeste['gamification']['regles']));
+        $this->em->flush();
+        $this->assertSame([], $this->importer->import(json_encode($manifeste))[2]['reglesNonAppliquees']);
+    }
+
+    /** #226 : une médaille du manifeste déjà déclarée par un autre interactif est signalée, et reste à celui-ci. */
+    public function testMedailleDUnAutreInteractifSignalee(): void
+    {
+        $this->importer->import($this->manifeste()); // « Jeu … » déclare Rapide et Explorateur
+        $autre = json_decode($this->manifeste(), true);
+        $autre['libelle'] = 'Autre '.$this->s;
+
+        [$interactif, , $rapport] = $this->importer->import(json_encode($autre));
+        $this->assertSame(['Rapide '.$this->s.' (interactif « Jeu '.$this->s.' »)', 'Explorateur '.$this->s.' (interactif « Jeu '.$this->s.' »)'], $rapport['medaillesPartagees']);
+        $this->em->clear();
+        $this->assertSame('Jeu '.$this->s, $this->em->getRepository(Medaille::class)->findOneBy(['libelle' => 'Rapide '.$this->s])->getInteractif()->getLibelle());
+
+        // Le jeu qui les a déclarées n'est pas concerné
+        $this->assertSame([], $this->importer->import($this->manifeste())[2]['medaillesPartagees']);
+    }
+
+    /**
+     * #226 : un nouveau schéma que ne respectent plus les configurations réglées (interactif, étape d'un parcours) les
+     * liste dans le rapport, sans les modifier ; une étape sans réglage propre n'est pas listée.
+     */
+    public function testConfigurationsDevenuesInvalidesSignalees(): void
+    {
+        $schema = fn (string $type, mixed $defaut) => ['type' => 'object', 'properties' => ['duree' => ['type' => $type, 'default' => $defaut]]];
+        $interactif = (new Interactif())->setLibelle('Jeu '.$this->s)
+            ->setVariable((string) json_encode($schema('integer', 30)))->setConfiguration(['duree' => 40]);
+        $parcours = (new Parcours())->setLibelle('Parcours '.$this->s);
+        $parcours->addInteractif($interactif, ['duree' => 50]);
+        $parcours->addInteractif($interactif); // sans réglage propre
+        $this->em->persist($interactif);
+        $this->em->persist($parcours);
+        $this->em->flush();
+        $this->em->clear(); // l'import relit l'interactif et ses étapes en base, comme dans une vraie requête
+
+        $manifeste = ['libelle' => 'Jeu '.$this->s, 'configSchema' => $schema('integer', 60)];
+        $this->assertSame([], $this->importer->import(json_encode($manifeste), null, true)[2]['configurationsInvalides'], 'schéma compatible');
+
+        $manifeste['configSchema'] = $schema('string', 'courte');
+        $simulation = $this->importer->import(json_encode($manifeste), null, true)[2]['configurationsInvalides'];
+        [, , $rapport] = $this->importer->import(json_encode($manifeste));
+        $this->assertSame($simulation, $rapport['configurationsInvalides']);
+        $this->assertCount(2, $rapport['configurationsInvalides']);
+        $this->assertStringStartsWith('configuration de l\'interactif : duree', $rapport['configurationsInvalides'][0]);
+        $this->assertStringStartsWith('parcours « Parcours '.$this->s.' », étape 1 : duree', $rapport['configurationsInvalides'][1]);
+        $this->em->clear();
+        $recharge = $this->em->find(Interactif::class, $interactif->getId());
+        $this->assertSame(['duree' => 40], $recharge->getConfiguration(), 'rien n\'est modifié');
+        $this->assertSame(['duree' => 50], $recharge->getParcoursInteractifs()->first()->getConfig());
     }
 
     /** #185 : une nouvelle version du manifeste ajoute ses règles nouvelles, une à une, sans toucher à celles de l'admin. */
@@ -235,5 +318,20 @@ class ManifestImportTest extends KernelTestCase
         $this->assertNull($this->em->getRepository(Medaille::class)->findOneBy(['libelle' => 'Éclair '.$this->s]));
         $this->assertNull(static::getContainer()->get(InteractifRepository::class)->findOneBy(['libelle' => 'Jeu illustré '.$this->s]));
         $this->assertSame($avant, $this->em->getRepository(Media::class)->count([]));
+    }
+
+    /** #226 : la simulation (`--dry-run`) fait les contrôles des images (format, poids, dimensions) sans rien enregistrer. */
+    public function testSimulationControleLesImages(): void
+    {
+        $dossier = $this->dossierInteractif();
+        $avant = $this->em->getRepository(Media::class)->count([]);
+        try {
+            $this->importer->import($this->manifesteAvecImages('medailles/pas-une-image.jpg'), null, true, $dossier);
+            $this->fail('image refusée par l\'import réel, acceptée par la simulation');
+        } catch (\InvalidArgumentException $e) {
+            $this->assertStringContainsString('Éclair '.$this->s.' » : image refusée', $e->getMessage());
+        }
+        $this->assertSame(['Éclair '.$this->s], $this->importer->import($this->manifesteAvecImages('medailles/eclair.jpg'), null, true, $dossier)[2]['imagesImportees']);
+        $this->assertSame($avant, $this->em->getRepository(Media::class)->count([]), 'rien dans la médiathèque');
     }
 }
