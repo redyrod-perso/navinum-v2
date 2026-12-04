@@ -60,6 +60,9 @@ final class ImportManifestCommand extends Command
             'Médailles déjà présentes, laissées telles quelles (l\'admin fait foi) : '.([] === $rapport['medaillesExistantes'] ? 'aucune' : implode(', ', $rapport['medaillesExistantes'])),
             'Images de médailles importées dans la médiathèque : '.([] === $rapport['imagesImportees'] ? 'aucune' : implode(', ', $rapport['imagesImportees'])),
         ];
+        if ([] !== $rapport['avertissements']) {
+            $io->warning($rapport['avertissements']); // n'empêchent pas l'import (#225)
+        }
         if ($simulation) {
             $io->note(array_merge([\sprintf('Simulation : l\'interactif « %s » serait %s. Rien n\'a été enregistré.', $rapport['libelle'], $created ? 'créé' : 'mis à jour')], $lignes));
 

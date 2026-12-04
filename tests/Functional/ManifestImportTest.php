@@ -146,6 +146,33 @@ class ManifestImportTest extends KernelTestCase
         unlink($fichier);
     }
 
+    public function testChampSansTitreSignaleSansEmpecherLImport(): void
+    {
+        $manifeste = json_decode($this->manifeste(), true);
+        $manifeste['configSchema'] = ['type' => 'object', 'properties' => [
+            'duree' => ['type' => 'integer', 'title' => 'Durée (secondes)', 'default' => 60],
+            'scenes' => ['type' => 'array', 'title' => 'Scènes', 'items' => ['type' => 'object', 'properties' => [
+                'titre' => ['type' => 'string', 'title' => 'Titre de la scène'],
+                'r' => ['type' => 'integer'],
+            ]]],
+            'son' => ['type' => 'boolean', 'title' => '  '],
+        ]];
+        $fichier = tempnam(sys_get_temp_dir(), 'manifeste');
+        file_put_contents($fichier, json_encode($manifeste));
+        $commande = new CommandTester((new Application(self::$kernel))->find('app:interactif:import'));
+
+        $this->assertSame(0, $commande->execute(['manifest' => $fichier]), 'un avertissement n\'empêche pas l\'import');
+        $affichage = preg_replace('/[\s!]+/', ' ', $commande->getDisplay());
+        $this->assertStringContainsString('Champ sans « title » dans le configSchema : scenes[].r (le formulaire de l\'admin affichera « r »).', $affichage);
+        $this->assertStringContainsString('Champ sans « title » dans le configSchema : son', $affichage, 'titre vide : signalé');
+        $this->assertStringNotContainsString('duree', $affichage);
+        $this->assertNotNull(static::getContainer()->get(InteractifRepository::class)->findOneBy(['libelle' => 'Jeu '.$this->s]));
+        unlink($fichier);
+
+        [, , $rapport] = $this->importer->import($this->manifeste(), null, true);
+        $this->assertSame([], $rapport['avertissements'], 'sans configSchema : rien à signaler');
+    }
+
     /** Dossier temporaire d'un interactif, avec une image de médaille valide et un fichier qui n'est pas une image. */
     private function dossierInteractif(): string
     {

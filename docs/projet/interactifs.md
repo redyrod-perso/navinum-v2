@@ -137,7 +137,13 @@ Interactifs → Configurer). Plus de fichiers `.txt`.
   réglages non modifiés.
 - Mode autonome (sans `?nv=`) : `GET /api/interactifs/{id}/configuration` (public, comme le contexte de lancement) ;
   côté JS `api.configuration.charger()` choisit la source (lancement, Navinum, à défaut le manifeste).
-- Admin : formulaire **généré** depuis le schéma (json-editor), validé aussi côté serveur.
+- Admin : formulaire **généré** depuis le schéma (json-editor), validé aussi côté serveur. Messages (#225) : chaque
+  champ est nommé par son `title` et situé (`ConfigSchema::messages()` : « « Rayon de la zone » (Scène 1 ›
+  Différence 3) : un nombre entier attendu. ») ; dans le navigateur, les erreurs sont listées en tête du formulaire
+  (plus d'`alert()`). Un JSON mal écrit donne sa cause et sa position (`App\Service\JsonLisible` : « ligne 3,
+  colonne 1 : … (virgule de trop avant « } » ?) »). `validate()` garde ses chemins techniques (règles de
+  gamification, jeux de données en ligne de commande). À l'import d'un manifeste, chaque champ sans `title` est
+  signalé (avertissement, l'import se fait) ; ce que le serveur valide vraiment : `kit-developpeur.md`.
 - **Image de la médiathèque** (#148) : un champ `{ "type": "string", "format": "navinum-media" }` devient dans l'admin
   une liste des images de la médiathèque (titre, aperçu), validée côté serveur (adresse d'une image existante, ou vide ;
   aussi au chargement d'un jeu de données). La configuration garde l'adresse relative `/medias/…` ; ce qui part vers

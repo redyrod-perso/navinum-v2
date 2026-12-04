@@ -11,7 +11,8 @@ namespace App\Service;
  *  - à valider la configuration saisie pour un parcours.
  *
  * Sous-ensemble supporté (draft-07) : type, properties, required, items, enum,
- * minimum, maximum, minLength, maxLength, minItems, maxItems, default.
+ * minimum, maximum, minLength, maxLength, minItems, maxItems, default. Tout autre mot-clé est ignoré (voir
+ * docs/projet/kit-developpeur.md, « Ce que Navinum valide » ; validation complète : #19).
  *
  * **Champs secrets (#98)** : un nœud marqué `"x-navinum": { "secret": true }` (ex. positions à trouver, solutions
  * attendues) n'est jamais envoyé au navigateur (`sansSecrets()`) ; l'interactif demande au serveur si une réponse est
@@ -204,49 +205,136 @@ final class ConfigSchema
      */
     public static function validate(array $schema, mixed $data, string $path = ''): array
     {
-        $errors = [];
-        $label = '' === $path ? 'configuration' : $path;
+        return array_map(static fn (array $e): string => ('' === $e['chemin'] ? 'configuration' : $e['chemin']).' : '.match ($e['regle']) {
+            'type' => "type attendu « {$e['valeur']} »",
+            'enum' => 'valeur non autorisée',
+            'minimum' => "doit être ≥ {$e['valeur']}",
+            'maximum' => "doit être ≤ {$e['valeur']}",
+            'minLength' => "au moins {$e['valeur']} caractère(s)",
+            'maxLength' => "au plus {$e['valeur']} caractère(s)",
+            'minItems' => "au moins {$e['valeur']} élément(s)",
+            'maxItems' => "au plus {$e['valeur']} élément(s)",
+            'required' => 'obligatoire',
+        }, self::erreurs($schema, $data, $path, []));
+    }
 
-        if (isset($schema['type']) && !self::matchesType($schema['type'], $data)) {
-            $expected = \is_array($schema['type']) ? implode('|', $schema['type']) : $schema['type'];
+    /**
+     * Les mêmes erreurs que validate(), écrites pour la personne qui remplit le formulaire de l'admin (#225) : le champ
+     * est nommé par son `title` (à défaut, par sa clé), avec où il se trouve, sans chemin technique.
+     * Ex. « Durée » (Étape 2 › Élément 3) : un nombre entier attendu.
+     *
+     * @return list<string>
+     */
+    public static function messages(array $schema, mixed $data): array
+    {
+        return array_map(static function (array $e): string {
+            $titres = $e['titres'];
+            $champ = array_pop($titres);
+            $nom = null === $champ ? 'La configuration' : "« $champ »";
+            $ou = [] === $titres ? '' : ' ('.implode(' › ', $titres).')';
 
-            return ["$label : type attendu « $expected »"];
+            return $nom.$ou.' : '.match ($e['regle']) {
+                'type' => implode(' ou ', array_map(static fn (string $t): string => self::TYPES_LISIBLES[$t] ?? $t, explode('|', (string) $e['valeur']))).' attendu',
+                'enum' => 'valeur non autorisée',
+                'minimum' => "doit valoir au moins {$e['valeur']}",
+                'maximum' => "doit valoir au plus {$e['valeur']}",
+                'minLength' => "au moins {$e['valeur']} caractère(s)",
+                'maxLength' => "au plus {$e['valeur']} caractère(s)",
+                'minItems' => "au moins {$e['valeur']} élément(s)",
+                'maxItems' => "au plus {$e['valeur']} élément(s)",
+                'required' => 'obligatoire',
+            }.'.';
+        }, self::erreurs($schema, $data, '', []));
+    }
+
+    /** Nom des types JSON pour la personne qui remplit le formulaire. */
+    private const TYPES_LISIBLES = [
+        'object' => 'un groupe de réglages', 'array' => 'une liste', 'string' => 'un texte', 'integer' => 'un nombre entier',
+        'number' => 'un nombre', 'boolean' => 'oui ou non', 'null' => 'une valeur vide',
+    ];
+
+    /**
+     * Champs du schéma sans `title` (#225) : l'admin n'aurait que leur nom technique à afficher. Chemins au format de
+     * validate(), `[]` pour les éléments d'une liste (ex. `etapes[].elements[].duree`).
+     *
+     * @return list<string>
+     */
+    public static function champsSansTitre(array $schema, string $chemin = ''): array
+    {
+        $manquants = [];
+        foreach (\is_array($schema['properties'] ?? null) ? $schema['properties'] : [] as $nom => $sous) {
+            if (!\is_array($sous)) {
+                continue;
+            }
+            $ici = '' === $chemin ? (string) $nom : "$chemin.$nom";
+            if (!\is_string($sous['title'] ?? null) || '' === trim($sous['title'])) {
+                $manquants[] = $ici;
+            }
+            array_push($manquants, ...self::champsSansTitre($sous, $ici));
+        }
+        if (\is_array($schema['items'] ?? null)) {
+            array_push($manquants, ...self::champsSansTitre($schema['items'], "{$chemin}[]"));
         }
 
+        return $manquants;
+    }
+
+    /**
+     * Erreurs de validation, structurées : chemin technique, titres lisibles du champ (vide à la racine), règle
+     * enfreinte et sa valeur.
+     *
+     * @param list<string> $titres titres des nœuds parents (déjà mis en forme)
+     *
+     * @return list<array{chemin: string, titres: list<string>, regle: string, valeur: mixed}>
+     */
+    private static function erreurs(array $schema, mixed $data, string $path, array $titres): array
+    {
+        $erreur = static fn (string $regle, mixed $valeur = null): array => ['chemin' => $path, 'titres' => $titres, 'regle' => $regle, 'valeur' => $valeur];
+
+        if (isset($schema['type']) && !self::matchesType($schema['type'], $data)) {
+            return [$erreur('type', \is_array($schema['type']) ? implode('|', $schema['type']) : $schema['type'])];
+        }
+
+        $errors = [];
         if (isset($schema['enum']) && \is_array($schema['enum']) && !\in_array($data, $schema['enum'], true)) {
-            $errors[] = "$label : valeur non autorisée";
+            $errors[] = $erreur('enum');
         }
 
         if (\is_int($data) || \is_float($data)) {
             if (isset($schema['minimum']) && $data < $schema['minimum']) {
-                $errors[] = "$label : doit être ≥ {$schema['minimum']}";
+                $errors[] = $erreur('minimum', $schema['minimum']);
             }
             if (isset($schema['maximum']) && $data > $schema['maximum']) {
-                $errors[] = "$label : doit être ≤ {$schema['maximum']}";
+                $errors[] = $erreur('maximum', $schema['maximum']);
             }
         }
 
         if (\is_string($data)) {
             $len = mb_strlen($data);
             if (isset($schema['minLength']) && $len < $schema['minLength']) {
-                $errors[] = "$label : au moins {$schema['minLength']} caractère(s)";
+                $errors[] = $erreur('minLength', $schema['minLength']);
             }
             if (isset($schema['maxLength']) && $len > $schema['maxLength']) {
-                $errors[] = "$label : au plus {$schema['maxLength']} caractère(s)";
+                $errors[] = $erreur('maxLength', $schema['maxLength']);
             }
         }
 
         if (\is_array($data) && array_is_list($data) && ($schema['type'] ?? null) === 'array') {
             $count = \count($data);
             if (isset($schema['minItems']) && $count < $schema['minItems']) {
-                $errors[] = "$label : au moins {$schema['minItems']} élément(s)";
+                $errors[] = $erreur('minItems', $schema['minItems']);
             }
             if (isset($schema['maxItems']) && $count > $schema['maxItems']) {
-                $errors[] = "$label : au plus {$schema['maxItems']} élément(s)";
+                $errors[] = $erreur('maxItems', $schema['maxItems']);
             }
             if (isset($schema['items']) && \is_array($schema['items'])) {
+                // Un élément : « Scène 3 » (titre des éléments), sinon « Scènes n° 3 » (titre de la liste) à sa place
+                $liste = $titres;
+                $titreListe = array_pop($liste) ?? 'Élément';
                 foreach ($data as $i => $item) {
-                    $errors = [...$errors, ...self::validate($schema['items'], $item, "{$path}[{$i}]")];
+                    $titreItem = self::titre($schema['items']);
+                    $segment = null !== $titreItem ? $titreItem.' '.($i + 1) : $titreListe.' n° '.($i + 1);
+                    $errors = [...$errors, ...self::erreurs($schema['items'], $item, "{$path}[{$i}]", [...$liste, $segment])];
                 }
             }
         }
@@ -254,17 +342,25 @@ final class ConfigSchema
         if (\is_array($data) && (!array_is_list($data) || [] === $data) && isset($schema['properties'])) {
             foreach ($schema['required'] ?? [] as $required) {
                 if (!\array_key_exists($required, $data)) {
-                    $errors[] = ('' === $path ? '' : "$path.")."$required : obligatoire";
+                    $sous = \is_array($schema['properties'][$required] ?? null) ? $schema['properties'][$required] : [];
+                    $errors[] = ['chemin' => ('' === $path ? '' : "$path.").$required, 'titres' => [...$titres, self::titre($sous) ?? (string) $required],
+                        'regle' => 'required', 'valeur' => null];
                 }
             }
             foreach ($schema['properties'] as $name => $sub) {
                 if (\array_key_exists($name, $data) && \is_array($sub)) {
-                    $errors = [...$errors, ...self::validate($sub, $data[$name], '' === $path ? $name : "$path.$name")];
+                    $errors = [...$errors, ...self::erreurs($sub, $data[$name], '' === $path ? (string) $name : "$path.$name", [...$titres, self::titre($sub) ?? (string) $name])];
                 }
             }
         }
 
         return $errors;
+    }
+
+    /** `title` d'un nœud du schéma, ou null. */
+    private static function titre(array $schema): ?string
+    {
+        return \is_string($schema['title'] ?? null) && '' !== trim($schema['title']) ? trim($schema['title']) : null;
     }
 
     private static function matchesType(string|array $type, mixed $data): bool
