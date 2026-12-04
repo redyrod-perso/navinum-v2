@@ -14,6 +14,8 @@
 /config/secrets/prod/prod.decrypt.private.php
 /public/bundles/
 /var/
+# Schéma JSON de la configuration, régénéré par Symfony 8.2 à chaque compilation en debug (aide des éditeurs)
+/config/schema.json
 /vendor/
 ###< symfony/framework-bundle ###
 

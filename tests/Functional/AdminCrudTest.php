@@ -20,12 +20,15 @@ class AdminCrudTest extends WebTestCase
     public static function sections(): iterable
     {
         // [url, préfixe du formulaire, champ modifié, données de création]
-        yield 'expositions' => ['/admin/expositions', 'exposition', 'libelle', fn (string $v) => ['exposition[libelle]' => $v]];
+        // Champs date compris (colonnes `date_immutable` depuis DBAL 4, #168 : le formulaire donne un DateTime)
+        yield 'expositions' => ['/admin/expositions', 'exposition', 'libelle', fn (string $v) => [
+            'exposition[libelle]' => $v, 'exposition[start_at]' => '2026-03-01', 'exposition[end_at]' => '2026-09-30',
+        ]];
         yield 'parcours' => ['/admin/parcours', 'app_parcours', 'libelle', fn (string $v) => ['app_parcours[libelle]' => $v]];
-        yield 'interactifs' => ['/admin/interactifs', 'interactif', 'libelle', fn (string $v) => ['interactif[libelle]' => $v]];
+        yield 'interactifs' => ['/admin/interactifs', 'interactif', 'libelle', fn (string $v) => ['interactif[libelle]' => $v, 'interactif[date_diff]' => '2026-04-01']];
         yield 'organisateurs' => ['/admin/organisateurs', 'organisateur', 'libelle', fn (string $v) => ['organisateur[libelle]' => $v]];
         yield 'flottes' => ['/admin/flottes', 'flotte', 'libelle', fn (string $v) => ['flotte[libelle]' => $v]];
-        yield 'visiteurs' => ['/admin/visiteurs', 'visiteur', 'nom', fn (string $v) => ['visiteur[nom]' => $v]];
+        yield 'visiteurs' => ['/admin/visiteurs', 'visiteur', 'nom', fn (string $v) => ['visiteur[nom]' => $v, 'visiteur[date_naissance]' => '2001-05-12']];
         yield 'peripheriques' => ['/admin/peripheriques', 'peripherique', 'adresse_mac', fn (string $v, KernelBrowser $c) => [
             'peripherique[adresse_mac]' => $v,
             'peripherique[interactif]' => (string) self::anyInteractif($c)->getId(),

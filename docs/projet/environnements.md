@@ -35,6 +35,24 @@
 - Worker FrankenPHP : l'application reste en mémoire entre les requêtes → services sans état, pas de données
   propres à une requête dans des propriétés de service.
 
+### Déployer la montée Symfony 8.2 (#168, #46)
+
+Tout `vendor/` change (Symfony 7.4 → 8.2, Doctrine DBAL 4) et deux migrations s'ajoutent. Le dossier du dépôt est
+monté sur `/app` (`docker-compose.yaml`) : le `vendor/` construit dans l'image est masqué, il faut donc l'installer
+après la mise à jour du code. Ordre (détail des commandes : procédure de déploiement du porteur) :
+
+1. **Sauvegarder la base avant tout** (`pg_dump` au format personnalisé, hors du dossier du dépôt), et noter le
+   commit déployé pour un retour arrière.
+2. Mettre à jour le code (`main`), puis dans le conteneur de l'application :
+   `composer install --no-dev --optimize-autoloader --no-interaction`.
+3. `bin/console doctrine:migrations:migrate -n`, puis `bin/console cache:clear` et **`bin/console asset-map:compile`**.
+4. **Redémarrer l'application et le worker** (`docker restart navinum_app navinum_worker`) : l'ancien code reste en
+   mémoire sinon (worker FrankenPHP et `messenger:consume`).
+5. Vérifier : Admin › Santé tout au vert (worker « Actif »), `bin/console debug:scheduler` (purge RGPD planifiée), une
+   connexion à l'admin, un interactif lancé depuis « Aperçu ».
+
+Retour arrière : restaurer la sauvegarde, revenir au commit noté, `composer install`, vider le cache, redémarrer.
+
 ### Intégration continue (GitHub Actions)
 
 `.github/workflows/ci.yml`, à chaque push sur `main` et chaque pull request (ne fusionner une PR que si tout est vert) :

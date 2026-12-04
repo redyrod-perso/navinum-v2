@@ -73,11 +73,11 @@ class Exposition
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $url_studio = null;
 
-    #[ORM\Column(type: 'date', nullable: true)]
-    private ?\DateTimeInterface $start_at = null;
+    #[ORM\Column(type: 'date_immutable', nullable: true)]
+    private ?\DateTimeImmutable $start_at = null;
 
-    #[ORM\Column(type: 'date', nullable: true)]
-    private ?\DateTimeInterface $end_at = null;
+    #[ORM\Column(type: 'date_immutable', nullable: true)]
+    private ?\DateTimeImmutable $end_at = null;
 
     #[ORM\Column(type: 'boolean', options: ['default' => 1])]
     private bool $is_tosync = true;
@@ -221,7 +221,7 @@ class Exposition
 
     public function setStartAt(?\DateTimeInterface $date): self
     {
-        $this->start_at = $date;
+        $this->start_at = null === $date ? null : \DateTimeImmutable::createFromInterface($date);
         return $this;
     }
 
@@ -232,7 +232,7 @@ class Exposition
 
     public function setEndAt(?\DateTimeInterface $date): self
     {
-        $this->end_at = $date;
+        $this->end_at = null === $date ? null : \DateTimeImmutable::createFromInterface($date);
         return $this;
     }
 

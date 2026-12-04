@@ -13,6 +13,47 @@
 - Controllers: une action = une responsabilité
 - Services injectés via autowiring
 
+#### Doctrine (DBAL 4, ORM 3, doctrine-bundle 3), #168
+
+- **Dates** : DBAL 4 refuse un `DateTimeImmutable` dans une colonne `datetime`/`date` (mutable). Les colonnes de
+  date sont en `datetime_immutable`/`date_immutable` ; les setters acceptent un `\DateTimeInterface` (formulaires :
+  `DateType` donne un `DateTime`) et le convertissent (`DateTimeImmutable::createFromInterface`). Une nouvelle colonne
+  de date : type immuable. Seule exception : `Interactif::date_diff` (mutable, setter en `\DateTime`).
+- **Plus de commentaires `(DC2Type:…)`** : `datetime` et `datetime_immutable` donnent la même colonne SQL ; changer
+  l'un pour l'autre ne demande pas de migration. La migration `Version20261203180000` a retiré les anciens commentaires
+  et passé `messenger_messages.id` en `IDENTITY`.
+- Points de sauvegarde toujours actifs (option `use_savepoints` retirée) ; objets paresseux natifs de PHP 8.4 (plus
+  de proxies générés : options `auto_generate_proxy_classes`, `proxy_dir`, `enable_lazy_ghost_objects` retirées).
+- Requêtes directes (`App\Partie\Parties`, `Sante`) : API `fetchOne`/`executeStatement`, inchangée en DBAL 4.
+- Commande retirée : `doctrine:query:sql` → `dbal:run-sql`.
+
+#### Symfony 8.2 (#46)
+
+- **Version** : Symfony **8.2** (8.0 n'est plus maintenue et Composer refuse ses versions, visées par des avis de
+  sécurité). Ce n'est pas une LTS : une montée par version mineure (tous les six mois), jusqu'à la 8.4 LTS.
+- **Attributs** : `Symfony\Component\Routing\Attribute\Route` et `Symfony\Component\Serializer\Attribute\Groups`
+  (les anciens `…\Annotation\…` n'existent plus). PHP **ignore sans erreur** un attribut dont la classe n'existe pas :
+  `tests/Unit/AttributsExistantsTest.php` le vérifie pour tout `src/`.
+- **Autowiring par nom de paramètre déprécié** : nommer la cible avec `#[Target]` (ex. `#[Target('default')]` sur la
+  fabrique de jetons Mercure de `App\TempsReel\TempsReel`).
+- **Configuration** : les fichiers gardent la forme `framework: mailer: …` (toujours acceptée) ; les recettes de 8.2
+  écrivent `mailer: …` à la racine. `config/reference.php` est régénéré (et commité) ; `config/schema.json`, son schéma
+  JSON pour les éditeurs, est ignoré par git.
+- **Tests** : le client rattache maintenant aux assertions de Mailer les e-mails de **toutes** les requêtes du test
+  (`assertQueuedEmailCount`, `getMailerMessage`) ; pour la dernière requête seule, voir `EmailsCompteTest`. Après une
+  requête du client, le noyau a redémarré : reprendre `EntityManagerInterface` dans `static::getContainer()` avant
+  d'écrire (les entités de l'ancien gestionnaire sont détachées, un `flush` n'y écrit rien).
+- **Dépréciations restantes** (journal `var/log/dev.log`, canal `deprecation` : PHPUnit ne les voit pas, elles passent
+  par `doctrine/deprecations`) : filtres d'opération de `RfidGroupe` (API Platform 4.4, `parameters` à utiliser) ;
+  Doctrine ORM 3.8 et DBAL 4 (#168) : direction de tri en texte (`orderBy(…, 'DESC')`, `#[ORM\OrderBy(['ordre' =>
+  'ASC'])]` de `Parcours`) au lieu de `SortDirection`, types `date` et `datetime` mutables au lieu de leurs versions
+  `_immutable`. Aucune ne casse rien aujourd'hui ; à traiter avant les versions qui les retireront.
+- **Recette** (04/12, serveur d'essai, base copiée) : admin (toutes les sections et fiches), page Santé (worker, hub,
+  file, disque), tâche planifiée `app:rgpd:purger` (`debug:scheduler`), e-mail d'inscription envoyé par le worker
+  (Mailpit), lancement `?nv=` du quiz depuis « Aperçu », quiz réel (joueur, bandeau, groupes), partie à deux par la
+  librairie (lobby, présence, démarrage commun, score et fin reçus par Mercure), horloge, gains d'XP contrôlés par le
+  serveur (`scoreSession`).
+
 #### Architecture DTO pour API Platform
 
 **Principe:** Les opérations GET utilisent des DTOs (Data Transfer Objects) au lieu de serialization groups.

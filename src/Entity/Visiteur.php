@@ -71,8 +71,8 @@ class Visiteur
     #[ORM\Column(length: 10, nullable: true)]
     private ?string $genre = null;
 
-    #[ORM\Column(type: 'date', nullable: true)]
-    private ?\DateTimeInterface $date_naissance = null;
+    #[ORM\Column(type: 'date_immutable', nullable: true)]
+    private ?\DateTimeImmutable $date_naissance = null;
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $adresse = null;
@@ -162,7 +162,7 @@ class Visiteur
     public function setGenre(?string $g): self { $this->genre = $g; return $this; }
 
     public function getDateNaissance(): ?\DateTimeInterface { return $this->date_naissance; }
-    public function setDateNaissance(?\DateTimeInterface $d): self { $this->date_naissance = $d; return $this; }
+    public function setDateNaissance(?\DateTimeInterface $d): self { $this->date_naissance = null === $d ? null : \DateTimeImmutable::createFromInterface($d); return $this; }
 
     public function getAdresse(): ?string { return $this->adresse; }
     public function setAdresse(?string $a): self { $this->adresse = $a; return $this; }
