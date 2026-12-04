@@ -43,6 +43,16 @@
   (`assertQueuedEmailCount`, `getMailerMessage`) ; pour la dernière requête seule, voir `EmailsCompteTest`. Après une
   requête du client, le noyau a redémarré : reprendre `EntityManagerInterface` dans `static::getContainer()` avant
   d'écrire (les entités de l'ancien gestionnaire sont détachées, un `flush` n'y écrit rien).
+- **Dépréciations restantes** (journal `var/log/dev.log`, canal `deprecation` : PHPUnit ne les voit pas, elles passent
+  par `doctrine/deprecations`) : filtres d'opération de `RfidGroupe` (API Platform 4.4, `parameters` à utiliser) ;
+  Doctrine ORM 3.8 et DBAL 4 (#168) : direction de tri en texte (`orderBy(…, 'DESC')`, `#[ORM\OrderBy(['ordre' =>
+  'ASC'])]` de `Parcours`) au lieu de `SortDirection`, types `date` et `datetime` mutables au lieu de leurs versions
+  `_immutable`. Aucune ne casse rien aujourd'hui ; à traiter avant les versions qui les retireront.
+- **Recette** (04/12, serveur d'essai, base copiée) : admin (toutes les sections et fiches), page Santé (worker, hub,
+  file, disque), tâche planifiée `app:rgpd:purger` (`debug:scheduler`), e-mail d'inscription envoyé par le worker
+  (Mailpit), lancement `?nv=` du quiz depuis « Aperçu », quiz réel (joueur, bandeau, groupes), partie à deux par la
+  librairie (lobby, présence, démarrage commun, score et fin reçus par Mercure), horloge, gains d'XP contrôlés par le
+  serveur (`scoreSession`).
 
 #### Architecture DTO pour API Platform
 
