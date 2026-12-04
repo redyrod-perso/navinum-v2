@@ -348,6 +348,43 @@ api.bandeau.actions([]);
   choix. Il s'ouvre sous la barre en portrait, et à gauche de la colonne en paysage. Rien à faire dans le jeu.
 - **Exemple** : Dévoilement (pause et son).
 
+### Pause : tout s'arrête, rien ne reste lisible (#253)
+
+Un jeu qui déclare une pause s'engage à ce qu'elle **arrête tout** et ne **donne aucun avantage** :
+
+- **Tous les chronos s'arrêtent**, puis reprennent là où ils étaient : la boucle de jeu, ses animations et les minuteurs
+  (un compte à rebours de quiz compris). Un temps mesuré à l'heure réelle (`performance.now()`) doit donc pouvoir être
+  figé. Dévoilement le fait avec un petit module pur testé (`src/logique/chrono.js` : `pause()`, `reprendre()`,
+  `restant()`).
+- **Voile opaque commun du thème**, `nv-voile-pause` : il couvre toute la page sous le bandeau (en haut ou dans la
+  colonne de droite en paysage). Il est opaque pour qu'on ne puisse pas mettre en pause et lire la question en
+  attendant. Il porte un grand bouton ▶ (`nv-voile-pause__reprendre`, 56 px au moins), qui prend le focus. Le reste de
+  l'écran devient `inert` : Tab n'atteint rien derrière le voile.
+- **Reprendre** : le bouton ▶, la touche **Échap**, ou le bouton Pause du bandeau. Le bandeau reste à jour (icône ▶ ou ⏸).
+  Une page qui passe en arrière-plan (`visibilitychange`) se met en pause d'elle-même.
+
+```javascript
+const voile = el('div', { class: 'nv-voile-pause', hidden: true },
+    el('button', { type: 'button', class: 'nv-voile-pause__reprendre', 'aria-label': 'Reprendre la partie',
+        onclick: () => basculerPause(false) }, '▶'),
+    el('p', { class: 'nv-voile-pause__titre' }, 'Pause'));      // texte et autres boutons facultatifs
+app.append(voile);                                               // enfant direct de la page (position fixe)
+
+function basculerPause(valeur) {
+    jeu.pause = valeur;                                          // la boucle ne fait plus avancer le jeu
+    chronoQuiz?.[valeur ? 'pause' : 'reprendre']();              // minuteurs figés
+    voile.hidden = !valeur;
+    for (const enfant of app.children) if (enfant !== voile) enfant.inert = valeur;
+    api.bandeau.majAction('pause', { actif: valeur, icone: valeur ? '▶' : '⏸', libelle: valeur ? 'Reprendre' : 'Pause' });
+    if (valeur) voile.querySelector('button').focus();
+}
+```
+
+**Un jeu en direct à plusieurs ne déclare pas de pause** (`api.bandeau.actions([])`, ou pas d'action `pause`) : un
+joueur ne peut pas arrêter le chronomètre officiel de l'équipe, que le serveur fait avancer pour tous. C'est le cas des
+Archives oubliées, du quiz multijoueur et du modèle `interactifs/modele`. Aucun réglage n'est nécessaire : ni le
+bandeau ni le thème n'affichent de pause d'eux-mêmes.
+
 ### Retour au portail (`api.bandeau`, 0.34.0)
 
 Le bandeau a une icône maison : **maintenue 1,5 s**, elle ramène le joueur au portail (page de l'exposition du
