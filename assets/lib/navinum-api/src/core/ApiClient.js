@@ -173,7 +173,8 @@ export class ApiClient {
      * Exécute la requête HTTP
      */
     async executeRequest(method, endpoint, data = null, options = {}) {
-        const { params = {}, headers = {}, ...fetchOptions } = options;
+        // `reponse: 'blob'` : corps d'une réponse réussie lu en binaire (fichier audio…), erreurs toujours en JSON
+        const { params = {}, headers = {}, reponse: typeReponse = null, ...fetchOptions } = options;
 
         // Configuration de la requête
         let requestConfig = {
@@ -184,7 +185,13 @@ export class ApiClient {
 
         // Ajouter le body pour POST/PUT/PATCH, et DELETE quand une confirmation est demandée
         if (data && (method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE')) {
-            requestConfig.body = JSON.stringify(data);
+            if (typeof FormData !== 'undefined' && data instanceof FormData) {
+                // Formulaire multipart (fichier) : le navigateur pose lui-même le Content-Type et sa frontière
+                requestConfig.body = data;
+                requestConfig.headers = Object.fromEntries(Object.entries(requestConfig.headers).filter(([nom]) => nom.toLowerCase() !== 'content-type'));
+            } else {
+                requestConfig.body = JSON.stringify(data);
+            }
         }
 
         // Intercepteurs de requête
@@ -212,7 +219,9 @@ export class ApiClient {
             const contentType = response.headers.get('content-type');
 
             // application/json, mais aussi application/ld+json (API Platform) et application/problem+json
-            if (contentType && /[/+]json\b/.test(contentType)) {
+            if (response.ok && typeReponse === 'blob') {
+                responseData = await response.blob();
+            } else if (contentType && /[/+]json\b/.test(contentType)) {
                 responseData = await response.json();
             } else {
                 responseData = await response.text();

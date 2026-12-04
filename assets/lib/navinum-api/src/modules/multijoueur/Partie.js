@@ -149,6 +149,8 @@ export const INTERVALLE_SIGNAUX_DEFAUT = 250;
 
 /** Taille maximale de l'état partagé (JSON, octets), comme le serveur (#256). */
 export const TAILLE_MAX_ETAT_PARTAGE = 16384;
+/** Durée maximale d'un message vocal (s) quand le serveur ne la donne pas (#265). */
+export const DUREE_VOCAL_DEFAUT = 20;
 /** Essais de `etatPartage.modifier()` quand d'autres joueurs écrivent en même temps. */
 const ESSAIS_MODIFIER = 5;
 
@@ -253,6 +255,10 @@ export class Partie {
         this.dernierSignal = -Infinity;
         this.intervalleSignaux = INTERVALLE_SIGNAUX_DEFAUT;
         this.ecouteursEtatPartage = [];
+        /** Messages vocaux reçus (#265), pour `api.voix`. @private */
+        this.ecouteursVocaux = [];
+        /** Réglages des messages vocaux donnés par le serveur (#265). @private */
+        this.reglagesVocalConnus = { actif: true, duree: DUREE_VOCAL_DEFAUT };
         /** Dernière partie, gardée sur l'appareil pour y revenir après un rechargement (#276). @private */
         this.reprise = new Stockage(api.config, PARTIE_STORAGE_KEY);
         /** Délai de retour de la partie (s), donné par le serveur (#276). @private */
@@ -519,6 +525,12 @@ export class Partie {
         // Retour (#276) : délai donné par le serveur pour ce groupe
         const delai = data.session.retour && data.session.retour.delai;
         this.delaiRetour = Number.isInteger(delai) && delai >= 0 ? delai : null;
+        // Messages vocaux (#265) : permis ou non, durée maximale (le serveur les recontrôle à chaque envoi)
+        const vocal = data.session.vocal;
+        this.reglagesVocalConnus = {
+            actif: !(vocal && vocal.actif === false),
+            duree: vocal && Number.isInteger(vocal.duree) && vocal.duree > 0 ? vocal.duree : DUREE_VOCAL_DEFAUT,
+        };
         this.changer({ ...ETAT_INITIAL, etape: 'lobby', groupe: g, moi: nom, ...this.depuisSession(data.session, nom) });
         // Retour dans une partie déjà lancée (#276) : tout de suite en cours, sans attendre la relecture
         if (data.session.status && data.session.status !== 'lobby') this.recevoir(data.session);
@@ -795,6 +807,37 @@ export class Partie {
     }
 
     /**
+     * Réglages des messages vocaux de la partie (#265), donnés par le serveur à l'entrée dans le groupe : `actif` (le
+     * jeu et le musée les permettent) et `duree` maximale d'un message (s). Le module `api.voix` s'en sert.
+     * @returns {{actif: boolean, duree: number}}
+     */
+    reglagesVocal() {
+        return { ...this.reglagesVocalConnus };
+    }
+
+    /**
+     * Reçoit les messages vocaux publiés au groupe (#265), y compris les siens (`moi: true`). Bas niveau : préférer
+     * `api.voix.pour(partie).onMessageVocal()`, qui les lit à la suite.
+     * @param {function({joueur: string, url: string, duree: number, moi: boolean, a: (number|null)}): void} callback
+     * @returns {function(): void} Fonction de désabonnement
+     */
+    onVocal(callback) {
+        this.ecouteursVocaux.push(callback);
+        return () => { this.ecouteursVocaux = this.ecouteursVocaux.filter(c => c !== callback); };
+    }
+
+    /** @private */
+    recevoirVocal(ev) {
+        const d = ev.donnees || {};
+        if (typeof d.joueur !== 'string' || typeof d.url !== 'string') return;
+        const a = Date.parse(ev.date);
+        const message = { joueur: d.joueur, url: d.url, duree: Number.isFinite(d.duree) ? d.duree : null, moi: d.joueur === this.courant.moi, a: Number.isFinite(a) ? a : null };
+        for (const ecouteur of this.ecouteursVocaux) {
+            try { ecouteur(message); } catch (e) { /* un écouteur ne bloque pas la partie */ }
+        }
+    }
+
+    /**
      * Part du joueur (#257) : ses éléments des listes réparties de la configuration (`x-navinum.repartition`), lus au
      * serveur, qui ne les envoie qu'à lui. Vide sans répartition. Avant de répondre, le serveur redistribue la part des
      * joueurs absents depuis le délai réglé.
@@ -983,6 +1026,7 @@ export class Partie {
             onEvenement: (ev) => {
                 if (ev.type === 'partie.etat' && ev.donnees.session && this.courant.groupe === groupe) this.recevoir(ev.donnees.session);
                 if (ev.type === 'partie.signal' && this.courant.groupe === groupe) this.recevoirSignal(ev);
+                if (ev.type === 'partie.vocal' && this.courant.groupe === groupe) this.recevoirVocal(ev);
                 if (ev.type === 'partie.part' && this.courant.groupe === groupe && Array.isArray(ev.donnees.joueurs) && ev.donnees.joueurs.includes(this.courant.moi)) this.relirePart();
                 if (ev.type === 'epreuve.attente' && this.courant.groupe === groupe) this.recevoirAttente(ev.donnees);
                 if (ev.type === 'partie.etat-partage' && this.courant.groupe === groupe) this.recevoirEtatPartage(ev.donnees, typeof ev.donnees.joueur === 'string' ? ev.donnees.joueur : null);

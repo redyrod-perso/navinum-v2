@@ -77,6 +77,19 @@ final class ConfigurationPartie
         return Retour::delaiDeclare($this->schema($source));
     }
 
+    /**
+     * Réglages des messages vocaux (#265) pour cette source : `actif` et `duree` maximale (s), voir {@see Vocaux::reglages()}.
+     * Donnés aux joueurs pour régler leur bouton ; le serveur les recalcule à chaque envoi (ils font foi).
+     *
+     * @return array{actif: bool, duree: int}
+     */
+    public function vocal(?array $source): array
+    {
+        $configuration = $this->resoudre(['source' => $source]);
+
+        return Vocaux::reglages($configuration['schema'] ?? null, $configuration['config'] ?? []);
+    }
+
     /** `configSchema` de l'interactif de cette source (lancement ou interactif), ou null. */
     private function schema(?array $source): ?array
     {

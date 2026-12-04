@@ -1,3 +1,6 @@
 node_modules/
-# Sources Blender (.blend, rendus bruts) : hors dépôt (#264)
-/blender/
+# Sources Blender : lien symbolique vers le dépôt séparé navinum-blender (#287, bin/blender-sauvegarder).
+# Sans barre finale : « blender/ » ne correspondrait qu'à un dossier, pas à un lien.
+/blender
+# Bytecode de commun.py importé par les scripts Blender
+__pycache__/

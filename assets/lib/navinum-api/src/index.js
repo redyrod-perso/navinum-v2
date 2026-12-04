@@ -31,6 +31,7 @@ import { Collections } from './modules/collections/Collections.js';
 import { Memoire } from './modules/memoire/Memoire.js';
 import { PleinEcran } from './modules/pleinEcran/PleinEcran.js';
 import { TempsReel, Horloge } from './modules/tempsReel/TempsReel.js';
+import { Voix, MessagesVocaux } from './modules/voix/Voix.js';
 import { creerHooks } from './react/hooks.js';
 
 /**
@@ -88,6 +89,8 @@ export class NavinumAPI {
         this.horloge = new Horloge(this);
         /** Parties multijoueur : groupe, lobby, scores, gagnant (voir {@link Partie}). */
         this.multijoueur = new Multijoueur(this);
+        /** Messages vocaux d'une partie : bouton « parler », lecture à la suite (voir {@link MessagesVocaux}, #265). */
+        this.voix = new Voix(this);
 
         /** Thème graphique Navinum (voir {@link Theme}) : `await api.theme.appliquer()`. */
         this.theme = new Theme(this);
@@ -230,6 +233,7 @@ NavinumAPI.PleinEcran = PleinEcran;
 NavinumAPI.Lancement = Lancement;
 NavinumAPI.Collections = Collections;
 NavinumAPI.Configuration = Configuration;
+NavinumAPI.Voix = Voix;
 /** Couche React facultative : `const { usePartie } = NavinumAPI.creerHooksReact(React)`. */
 NavinumAPI.creerHooksReact = creerHooks;
 
@@ -259,6 +263,8 @@ export {
     Collections,
     Memoire,
     PleinEcran,
+    Voix,
+    MessagesVocaux,
     Portail,
     creerHooks
 };

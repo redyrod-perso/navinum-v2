@@ -135,6 +135,38 @@ partie.onSignal(({ joueur, type, donnees, moi, a }) => {
 - **Exemple** : « Les Archives oubliées », phase 2 (`interactifs/archives-oubliees/src/reseau/` : interpolation,
   envoi des positions, signaux prédéfinis, chronomètre commun ; tout est testé sans navigateur).
 
+### Messages vocaux : bouton « parler » (`api.voix`, 0.48.0, #265)
+
+Pour un jeu d'équipe à distance : le joueur **maintient** un bouton, sa voix part au groupe, qui l'entend à la fin de
+l'enregistrement (20 s au plus par défaut). Le module fait tout sauf l'affichage : micro, enregistrement, envoi,
+lecture à la suite, clavier.
+
+```js
+const voix = api.voix.pour(partie, { touche: 'v' });
+const debrancher = voix.brancher(boutonParler);              // souris, doigt, Espace / Entrée, touche « v »
+voix.onEtat(({ disponible, micro, restant, parle, lectureBloquee }) => {
+    boutonParler.hidden = !disponible && !micro;
+    indicateur.textContent = parle ? `${parle} parle…` : '';  // qui parle (obligatoire : accessibilité)
+    boutonEcouter.hidden = !lectureBloquee;                   // son clic appelle voix.ecouter()
+});
+voix.onErreur((info) => afficherMessage(info.message));
+```
+
+- **Micro coupé par défaut**, demandé au premier appui, rendu dès l'arrêt ; refus : `MICRO_INDISPONIBLE`.
+- Style du bouton par `[data-nv-voix="pret|micro|envoi|indisponible"]` et `aria-pressed` ; donner au bouton un texte
+  (« Maintenir pour parler »), `touch-action: none` (sinon un début de défilement sur écran tactile coupe
+  l'enregistrement), et afficher le temps restant (`restant`, ms). Une seule instance `api.voix.pour(partie)` par partie.
+- Messages des autres lus **à la suite**, jamais pendant son propre enregistrement. Le navigateur peut refuser la
+  lecture avant le premier geste du joueur : prévoir le bouton « Écouter » (`lectureBloquee`).
+- Disponible seulement pendant une partie **d'au moins deux joueurs** (`raison` : `navigateur`, `desactive`,
+  `hors-partie`, `seul`). Le serveur limite à un message toutes les 3 s (`TROP_DE_REQUETES`).
+- Manifeste : `"x-navinum": { "vocal": false }` à la racine du `configSchema` si le jeu n'en veut pas, ou
+  `{ "vocal": { "duree": 15 } }`. Le musée peut les couper (`vocal: false`, mode borne) : le bouton disparaît.
+- Le micro demande une page sécurisée (HTTPS, ou `localhost` en développement). La CSP du sous-domaine permet déjà la
+  lecture des messages (`media-src blob:`).
+- Prévoir un bouton pour couper le son des messages reçus : `voix.couperSon(true | false)` (état `sonCoupe`).
+- `voix.fermer()` en quittant l'écran de jeu. Détail : README de la librairie, « Messages vocaux ».
+
 ### Étapes qui s'ouvrent et état commun de l'équipe (`requiert`, `partie.etatPartage`, 0.42.0, #256)
 
 **Dépendances** : dans `x-navinum.epreuve` du secret, `"requiert": true` ; chaque élément liste dans son champ
@@ -372,6 +404,8 @@ await api.memoire.effacer();              // « Recommencer de zéro »
 - **Retour après un rechargement** (`partie.reprendre()`, #276) : à la racine du `configSchema`,
   `"x-navinum": { "retour": { "delai": 120 } }` (secondes pendant lesquelles un joueur parti garde sa place dans une
   partie en cours ; 120 par défaut, 900 au plus, 0 : pas de retour).
+- **Messages vocaux** (`api.voix`, #265) : à la racine du `configSchema`, `"x-navinum": { "vocal": false }` (aucun
+  message) ou `{ "vocal": { "duree": 15 } }` (s ; 20 par défaut, 30 au plus).
 - `gamification.regles` : `xp`, `medailles` (conditions sur le payload), `scoreSession` (événements dont le serveur
   reprend score, total, erreurs, victoire… de la partie : un navigateur ne peut pas tricher). Avec une épreuve, les
   règles disposent aussi de `trouvesEquipe`, `indices`, `indicesEquipe`, `duree`, `restant` (secondes restantes à la
