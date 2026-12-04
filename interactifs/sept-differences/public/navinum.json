@@ -1,7 +1,7 @@
 {
   "id": "01a2240c-0aaa-7209-9a74-ca602ee32fd1",
   "libelle": "7 différences",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "editeur": "Navinum",
   "description": "Deux images côte à côte : le groupe cherche les 7 différences, en course (le premier qui trouve marque) ou en coopération contre le chrono. Chaque différence trouvée dévoile une anecdote.",
   "source_type": "html5",
@@ -96,6 +96,7 @@
         "type": "array",
         "default": [],
         "items": {
+          "title": "Scène",
           "type": "object",
           "required": [
             "id",
@@ -178,6 +179,7 @@
                 ]
               },
               "items": {
+                "title": "Différence",
                 "type": "object",
                 "required": [
                   "x",
@@ -187,23 +189,33 @@
                 ],
                 "properties": {
                   "x": {
+                    "title": "Position horizontale (x)",
+                    "description": "Centre de la zone, en pixels depuis le bord gauche de l'image de référence.",
                     "type": "number",
                     "minimum": 0
                   },
                   "y": {
+                    "title": "Position verticale (y)",
+                    "description": "Centre de la zone, en pixels depuis le haut de l'image de référence.",
                     "type": "number",
                     "minimum": 0
                   },
                   "r": {
+                    "title": "Rayon de la zone",
+                    "description": "En pixels de l'image de référence (5 au moins) : un clic dans ce cercle trouve la différence.",
                     "type": "number",
                     "minimum": 5
                   },
                   "libelle": {
+                    "title": "Libellé",
+                    "description": "Ce qui a changé, montré au joueur quand il trouve la différence (ex. « La plume a disparu »).",
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 120
                   },
                   "anecdote": {
+                    "title": "Anecdote",
+                    "description": "Facultative : un mot sur l'objet, dévoilé avec la différence.",
                     "type": "string",
                     "maxLength": 400
                   }

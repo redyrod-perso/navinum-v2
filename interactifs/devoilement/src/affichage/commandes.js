@@ -1,22 +1,22 @@
 /*
  * Commandes : flèches du clavier et flèches tactiles. Le curseur avance tant qu'une flèche est tenue (décision du
- * porteur, q19) ; la dernière flèche enfoncée l'emporte. Échap met en pause.
+ * porteur, q19) ; la dernière flèche enfoncée l'emporte. Échap met en pause ou reprend, même quand les flèches sont
+ * inactives (quiz du cartel) : `onPause` dit s'il l'a pris en compte.
  */
 const TOUCHES = { ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite' };
 
 export class Commandes {
-    /** @param {{onPause: () => void}} options */
+    /** @param {{onPause: () => boolean}} options - onPause : vrai si la touche a mis en pause ou repris la partie */
     constructor({ onPause }) {
         this.tenues = [];
         this.onPause = onPause;
         this.actif = false;
         this.clavierBas = (e) => {
-            if (!this.actif) return;
             if (e.key === 'Escape') {
-                e.preventDefault();
-                this.onPause();
+                if (this.onPause()) e.preventDefault();
                 return;
             }
+            if (!this.actif) return;
             const direction = TOUCHES[e.key];
             if (!direction) return;
             e.preventDefault();

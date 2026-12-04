@@ -119,6 +119,9 @@ api.interactifs.getByParcours()
 api.rfidGroupes.list()
 api.rfidGroupes.onCreated()          // temps réel (Mercure)
 
+// Messages vocaux d'une partie (#265) : bouton « parler », lecture à la suite
+api.voix.pour(partie, { touche }) // → brancher(bouton), onEtat, onMessageVocal, onErreur, ecouter(), signaler(), fermer()
+
 // Temps réel (#95) : canaux privés, reprise (Last-Event-ID), présence, horloge commune
 api.tempsReel.suivre(abonnement, { onEvenement, presence, onPresence, onOpen, renouveler })
 api.horloge.synchroniser() / maintenant() / restant(echeance) / ecoule(instant)

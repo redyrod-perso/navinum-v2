@@ -1,6 +1,7 @@
 monolog:
     channels:
         - deprecation # Deprecations are logged in the dedicated "deprecation" channel when it exists
+        - moderation # Signalements des joueurs (messages vocaux, #265) : toujours écrits, même sans erreur
 
 when@dev:
     monolog:
@@ -59,4 +60,10 @@ when@prod:
                 type: stream
                 channels: [deprecation]
                 path: php://stderr
+                formatter: monolog.formatter.json
+            moderation:
+                type: stream
+                channels: [moderation]
+                path: php://stderr
+                level: info
                 formatter: monolog.formatter.json
