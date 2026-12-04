@@ -91,6 +91,25 @@ Réglages : `duree` (s, chronomètre commun) et `x-navinum.signaux.intervalle` (
 du joueur dans la partie (le même chez tous), 8 teintes. Rien d'important ne dépend des positions (on ne triche pas
 en se déplaçant) : les données reçues sont seulement lues et bornées à la salle.
 
+### Messages vocaux (#293)
+
+Bouton **« Parler »** (colonne des actions, sous les signaux) : le maintenir enfoncé (souris, doigt, ou Espace /
+Entrée quand il a le focus), ou maintenir la touche **V** n'importe où (hors d'un panneau ou d'un champ), puis
+relâcher pour envoyer à l'équipe (20 s au plus : `x-navinum.vocal.duree` du manifeste). Tout passe par `api.voix` de la
+librairie (micro demandé seulement au premier appui, envoi, lecture à la suite) ; le jeu n'en fait que l'affichage,
+dont la logique est dans `src/reseau/voix.js` (testée).
+
+- **Qui parle** : « 🔊 Nom » au-dessus du personnage pendant qu'on entend son message, « Nom parle (message vocal). »
+  dans le journal (annoncé aux lecteurs d'écran) ; « 🎙 » au-dessus du sien pendant qu'on enregistre.
+- **Couper le son** des messages reçus (bouton sous « Parler ») ; un message arrivé son coupé est annoncé dans le
+  journal. Si le navigateur bloque la lecture automatique : bouton « Écouter les messages ».
+- **Signaler** : le dernier message reçu d'un coéquipier reste affiché avec un bouton « Signaler » (journalisé pour
+  l'organisateur).
+- **Pas de bouton** en entraînement seul, à moins de deux joueurs, quand le musée a coupé la voix (configuration
+  `vocal: false`, mode borne), ou avec une librairie sans `api.voix` : le jeu reste jouable sans la voix.
+- Micro refusé : un message clair dans le journal (« Le jeu continue sans »), aucune nouvelle demande avant le prochain
+  appui.
+
 ## Décors rendus dans Blender (#264)
 
 Parties 1/3 (le vestibule), 2/3 (la salle des chroniques, l'observatoire et les effets) et 3/3 (le personnage).

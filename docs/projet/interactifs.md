@@ -488,6 +488,11 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   portée), « Aide-moi », « Repère » (posé au doigt ou à la souris, Entrée : à ses pieds) ; affichés 5 s dans la
   salle, annoncés aux lecteurs d'écran ; un même signal au plus toutes les 1,5 s. Logique dans `src/reseau/`
   (interpolation, positions, signaux, équipe), testée par `npm test`.
+- **Messages vocaux (#293)** : bouton « Parler » à maintenir (souris, doigt, Espace / Entrée) ou touche **V**,
+  « Couper le son », dernier message reçu avec « Signaler » ; « 🔊 Nom » au-dessus de qui parle, « 🎙 » au-dessus de
+  soi pendant l'enregistrement, « Nom parle » dans le journal (annoncé). Tout par `api.voix` (librairie 0.48.0) ;
+  logique d'affichage dans `src/reseau/voix.js` (testée). Pas de bouton en entraînement, à moins de deux joueurs, voix
+  coupée par le musée, ou librairie sans `api.voix`. Manifeste 0.9.0 : `x-navinum.vocal.duree` = 20 s.
 - Essai du 02/12 (3 joueurs dans 3 onglets, conteneur local à part) : positions reçues toutes les 245 à 255 ms en
   marche ; signal reçu et annoncé ; serveur coupé 10 s et 60 s en pleine partie : reconnexion, présence, étape et
   chronomètre repris ; départ d'un joueur annoncé. Deux défauts de la librairie trouvés et corrigés (0.41.1, présence
