@@ -1,6 +1,7 @@
 /*
- * « Dévoilement » (#177) : jeu solo de capture de zones. Le joueur trace des lignes dans le voile ; chaque zone fermée
- * sans ennemi dévoile un morceau de l'image du niveau. Objectif atteint : l'image entière et son cartel.
+ * « Dévoilement » (#177) : jeu à plusieurs de capture de zones (#333). Chaque mineur trace des lignes dans le voile ;
+ * chaque zone fermée sans ennemi dévoile un morceau de l'image du niveau et compte pour sa surface. Fin de manche
+ * (objectif, temps, dernier en jeu) : l'image entière, le classement et son cartel.
  *
  * Navinum, uniquement par la librairie @navinum/api (aucun fetch ni stockage direct, vérifié par la CI) :
  * - configuration des niveaux réglée dans l'admin : api.configuration.charger() (mise à jour à chaud si lancé par un
@@ -16,7 +17,7 @@ import './styles.css';
 import { normaliserNiveaux, imageDuNiveau } from './logique/niveaux.js';
 import { DUREE_QUIZ, pointsQuiz, preparerQuiz } from './logique/quiz.js';
 import { creerChrono } from './logique/chrono.js';
-import { creerNiveau, pas, pourcentageDevoile } from './logique/moteur.js';
+import { classement, creerNiveau, pas, pourcentageDe, pourcentageDevoile } from './logique/moteur.js';
 import { Plateau } from './affichage/plateau.js';
 import { Commandes } from './affichage/commandes.js';
 import { Sons } from './affichage/sons.js';
@@ -144,6 +145,7 @@ function regles() {
             el('li', {}, 'Le mineur avance tant que la flèche est tenue ; pendant un tracé, il est vulnérable.'),
             el('li', {}, 'Rôdeurs (étoiles) : leur zone reste voilée et ils coupent les tracés ; si chaque côté en abrite un, la plus petite zone se dévoile et ses rôdeurs s’enfuient. Gardiens (carrés) : ils patrouillent sur les bords.'),
             el('li', {}, 'Ne restez pas immobile dans le voile : une mèche remonte votre tracé.'),
+            el('li', {}, 'À plusieurs : toucher le tracé d’un autre mineur y allume une mèche ; refermez le vôtre avant qu’elle vous rattrape. Le plus de surface dévoilée gagne la manche.'),
             el('li', {}, 'Touchez ou entourez les bonus (ronds) pour les prendre ; les pièges (triangles) gênent un moment.')));
 }
 
@@ -169,12 +171,14 @@ function ecranAccueil() {
     app.querySelector('button')?.focus();
 }
 
-function ecranFin({ victoire, cause }) {
+function ecranFin({ victoire, rang = null }) {
     api.bandeau.actions([]);
     arreterBoucle();
     const { partie } = jeu;
     const nouveauRecord = partie.score > 0 && partie.score >= jeu.memoire.record;
-    const titre = victoire ? 'Tout est dévoilé, bravo !' : ({ temps: 'Temps écoulé', abandon: 'Partie abandonnée' }[cause] ?? 'Plus de vies');
+    const titre = victoire
+        ? (rang === 1 ? 'Tout est dévoilé, bravo : vous gagnez !' : `Tout est dévoilé : vous finissez ${rang}e`)
+        : 'Partie abandonnée';
     const niveauReprise = jeu.memoire.niveau;
     const actions = victoire
         ? [el('button', { class: 'nv-bouton nv-bouton--principal', onclick: () => commencerPartie(0) }, 'Rejouer depuis le niveau 1')]
@@ -201,8 +205,15 @@ function ecranFin({ victoire, cause }) {
 }
 
 // --- Partie ----------------------------------------------------------------------------------------------------------
+/**
+ * Joueurs de la partie (#333). En attendant le bot (#334) et le réseau (#335), le joueur de cette page (rang 0) a
+ * pour adversaire un second mineur immobile sur son départ.
+ */
+const NOMS_JOUEURS = (pseudo) => [pseudo || 'Vous', 'Mineur 2'];
+
 function commencerPartie(numero) {
-    jeu.partie = { numero: Math.max(0, Math.min(numero, jeu.niveaux.length - 1)), vies: jeu.config.vies, score: 0, bonnes: 0 };
+    const noms = NOMS_JOUEURS(jeu.joueur?.pseudo);
+    jeu.partie = { numero: Math.max(0, Math.min(numero, jeu.niveaux.length - 1)), noms, scores: noms.map(() => 0), score: 0, bonnes: 0 };
     lancerNiveau();
 }
 
@@ -235,7 +246,8 @@ async function lancerNiveau() {
     const niveau = jeu.niveaux[partie.numero];
     afficher(el('p', { class: 'nv-doux' }, `Niveau ${partie.numero + 1} : chargement…`));
     const image = await chargerImage(imageDuNiveau(niveau));
-    jeu.etat = creerNiveau(niveau, { vies: partie.vies, score: partie.score, graine: Math.floor(Math.random() * 2 ** 31) });
+    // Vies remises au départ de chaque manche ; scores cumulés
+    jeu.etat = creerNiveau(niveau, { joueurs: partie.noms.length, vies: jeu.config.vies, scores: partie.scores, graine: Math.floor(Math.random() * 2 ** 31) });
     jeu.pause = false;
     jeu.quiz = null;
     construireEcranJeu(niveau);
@@ -297,7 +309,7 @@ function construireEcranJeu(niveau) {
             el('div', { class: 'dv-fleches', role: 'group', 'aria-label': 'Flèches de direction' },
                 fleche('haut', '▲', 'Haut'), fleche('gauche', '◀', 'Gauche'), fleche('bas', '▼', 'Bas'), fleche('droite', '▶', 'Droite'))),
     );
-    jeu.plateau = new Plateau(canvas, { variables: api.theme.variables(), reduit, palette: jeu.config.palette });
+    jeu.plateau = new Plateau(canvas, { variables: api.theme.variables(), reduit, palette: jeu.config.palette, moi: MOI });
     mettreAJourPanneau();
     actionsDuBandeau();
 }
@@ -331,14 +343,19 @@ const ANNONCES_OBJETS = {
     pinceau: 'Pinceau : mineur plus rapide 10 s', brouillard: 'Piège : brouillard', ralenti: 'Piège : mineur ralenti',
 };
 
+/** Rang du joueur de cette page dans la manche. */
+const MOI = 0;
+const moi = () => jeu.etat.joueurs[MOI];
+
 function mettreAJourPanneau() {
     const { etat, vues: v, partie } = jeu;
     if (!etat || !v) return;
+    const j = moi();
     const pourcent = Math.floor(pourcentageDevoile(etat));
-    v.record.textContent = `${nombre(Math.max(jeu.memoire.record, etat.score))} pts`;
-    v.score.textContent = nombre(etat.score);
-    v.vies.textContent = '♥'.repeat(Math.max(0, etat.vies));
-    v.vies.setAttribute('aria-label', `${etat.vies} vies`);
+    v.record.textContent = `${nombre(Math.max(jeu.memoire.record, j.score))} pts`;
+    v.score.textContent = nombre(j.score);
+    v.vies.textContent = j.elimine ? 'éliminé' : '♥'.repeat(Math.max(0, j.vies));
+    v.vies.setAttribute('aria-label', j.elimine ? 'éliminé de la manche' : `${j.vies} vies`);
     v.pourcentage.textContent = `${pourcent} %`;
     v.jauge.style.width = `${Math.min(100, pourcent)}%`;
     v.niveau.textContent = `Niveau ${partie.numero + 1} / ${jeu.niveaux.length}`;
@@ -349,8 +366,9 @@ function mettreAJourPanneau() {
     } else {
         v.temps.textContent = '';
     }
-    const effets = Object.entries(NOMS_EFFETS).filter(([cle]) => etat.effets[cle] > 0).map(([cle, nom]) => `${nom} ${Math.ceil(etat.effets[cle])} s`);
-    if (etat.effets.bouclier) effets.push('Bouclier');
+    const duree = (cle) => (cle === 'gel' ? etat.effets.gel : j.effets[cle]); // le gel vaut pour tous
+    const effets = Object.entries(NOMS_EFFETS).filter(([cle]) => duree(cle) > 0).map(([cle, nom]) => `${nom} ${Math.ceil(duree(cle))} s`);
+    if (j.effets.bouclier) effets.push('Bouclier');
     v.effets.textContent = effets.join(' · ');
 }
 
@@ -370,11 +388,12 @@ function demarrerBoucle() {
         if (!jeu.pause) total += dt; // les animations du plateau s'arrêtent aussi en pause
         const { etat } = jeu;
         if (!jeu.pause && !fin) {
-            for (const e of pas(etat, dt, jeu.commandes.direction())) traiter(e);
+            const directions = etat.joueurs.map((j) => (j.rang === MOI ? jeu.commandes.direction() : null));
+            for (const e of pas(etat, dt, directions)) traiter(e);
             if (etat.fini) {
                 fin = { etat: etat.fini, depuis: 0 };
                 jeu.commandes.actif = false;
-                if (etat.fini === 'gagne') jeu.plateau.toutDevoiler();
+                jeu.plateau.toutDevoiler();
             }
             mettreAJourPanneau();
         }
@@ -383,8 +402,7 @@ function demarrerBoucle() {
             fin.depuis += dt;
             if (fin.depuis >= (reduit ? 0.4 : 1.4)) {
                 jeu.boucle = null;
-                if (fin.etat === 'gagne') return niveauGagne();
-                return partiePerdue(etat.tempsRestant === 0 ? 'temps' : 'vies');
+                return niveauGagne(); // manche finie : cartel et quiz pour chacun, puis manche suivante pour tous
             }
         }
         jeu.boucle = requestAnimationFrame(image);
@@ -400,9 +418,12 @@ function arreterBoucle() {
 }
 
 function traiter(e) {
-    const { plateau, etat, sons } = jeu;
-    if (e.type === 'capture' || e.type === 'gagne') api.bandeau.score(etat.score); // score de la partie, animé dans le bandeau
-    if (e.type === 'capture') {
+    const { plateau, etat, sons, partie } = jeu;
+    const miens = e.joueur === undefined || e.joueur === MOI;
+    if ((e.type === 'capture' && miens) || e.type === 'objectif') api.bandeau.score(moi().score); // score de la partie, animé dans le bandeau
+    if (e.type === 'capture' && !miens) {
+        plateau.capture(etat, e);
+    } else if (e.type === 'capture') {
         plateau.capture(etat, e);
         sons.jouer('capture');
         if (e.fuites.length) {
@@ -414,17 +435,31 @@ function traiter(e) {
         }
     } else if (e.type === 'vie-perdue') {
         plateau.viePerdue(etat);
+        if (!miens) return;
         sons.jouer('vie');
-        annoncer({ meche: 'La mèche vous a rattrapé !', traqueur: 'Le traqueur vous a rattrapé !', gardien: 'Touché par un gardien !' }[e.cause] ?? 'Touché par un rôdeur !');
-    } else if (e.type === 'bouclier') {
+        annoncer({
+            meche: 'La mèche vous a rattrapé !', traqueur: 'Le traqueur vous a rattrapé !', gardien: 'Touché par un gardien !',
+            contact: `La mèche allumée par ${partie.noms[e.par] ?? 'un autre mineur'} vous a rattrapé !`,
+        }[e.cause] ?? 'Touché par un rôdeur !');
+    } else if (e.type === 'contact' && e.joueur === MOI) {
+        sons.jouer('piege');
+        annoncer(`${partie.noms[e.par]} a touché votre tracé. Refermez-le avant que la mèche vous rattrape.`);
+    } else if (e.type === 'contact' && e.par === MOI) {
+        annoncer(`Vous avez touché le tracé de ${partie.noms[e.joueur]} : sa mèche est allumée.`);
+    } else if (e.type === 'elimine') {
+        if (miens) {
+            sons.jouer('perdu');
+            annoncer('Plus de vies : vous êtes éliminé de cette manche, votre surface compte toujours.');
+        } else {
+            annoncer(`${partie.noms[e.joueur]} est éliminé de la manche.`);
+        }
+    } else if (e.type === 'bouclier' && miens) {
         annoncer('Le bouclier vous a protégé.');
-    } else if (e.type === 'objet') {
+    } else if (e.type === 'objet' && miens) {
         sons.jouer(e.piege ? 'piege' : 'objet');
         annoncer(ANNONCES_OBJETS[e.objet]);
-    } else if (e.type === 'gagne') {
-        sons.jouer('gagne');
-    } else if (e.type === 'perdu') {
-        sons.jouer('perdu');
+    } else if (e.type === 'fin') {
+        sons.jouer(e.classement.find((c) => c.joueur === MOI)?.rang === 1 ? 'gagne' : 'perdu');
     }
 }
 
@@ -459,33 +494,46 @@ function basculerPause(valeur = !jeu.pause) {
 }
 
 // --- Fin de niveau, fin de partie ----------------------------------------------------------------------------------
+/** Rang de chaque joueur au total des scores (ex aequo au même rang). */
+function rangsAuTotal(scores) {
+    return scores.map((score) => scores.filter((autre) => autre > score).length + 1);
+}
+
 function niveauGagne() {
     const { etat, partie } = jeu;
     const niveau = jeu.niveaux[partie.numero];
     const dernier = partie.numero >= jeu.niveaux.length - 1;
-    const pointsNiveau = etat.score - etat.scoreDepart;
-    partie.score = etat.score;
-    partie.vies = etat.vies;
+    const j = moi();
+    const pointsNiveau = j.score - j.scoreDepart;
+    const rang = classement(etat).find((c) => c.joueur === MOI).rang;
+    partie.scores = etat.joueurs.map((joueur) => joueur.score);
+    partie.score = j.score;
     evenement('niveau.termine', {
         niveau: partie.numero + 1,
         niveaux: jeu.niveaux.length,
         pourcentage: Math.floor(pourcentageDevoile(etat)),
         score: pointsNiveau,
         duree: Math.round(etat.temps),
-        viesRestantes: etat.vies,
-        viesPerdues: etat.viesPerdues,
+        viesRestantes: Math.max(0, j.vies),
+        viesPerdues: j.viesPerdues,
+        rang,
+        joueurs: etat.joueurs.length,
     });
 
     // Fin du niveau (après le quiz s'il y en a un) : mémoire, puis niveau suivant ou résultat
     const terminer = () => {
         // Mémoire : le prochain niveau à jouer (reprise même si la page est fermée), record personnel
         ecrireMemoire(dernier ? 1 : partie.numero + 2);
-        if (dernier) evenement('partie.terminee', { niveauAtteint: partie.numero + 1, niveaux: jeu.niveaux.length, score: partie.score, victoire: true });
+        if (dernier) {
+            const rangFinal = rangsAuTotal(partie.scores)[MOI];
+            // victoire : partie menée jusqu'au dernier niveau (médailles inchangées) ; rang : au total des scores
+            evenement('partie.terminee', { niveauAtteint: partie.numero + 1, niveaux: jeu.niveaux.length, score: partie.score, victoire: true, rang: rangFinal, joueurs: partie.scores.length });
+        }
     };
     const suivant = el('button', {
         class: 'nv-bouton nv-bouton--principal',
         onclick: () => {
-            if (dernier) return ecranFin({ victoire: true });
+            if (dernier) return ecranFin({ victoire: true, rang: rangsAuTotal(partie.scores)[MOI] });
             partie.numero += 1;
             return lancerNiveau();
         },
@@ -496,7 +544,7 @@ function niveauGagne() {
     const quiz = preparerQuiz(niveau);
     const cartel = jeu.vues.cartel;
     cartel.replaceChildren(el('article', { class: 'nv-panneau nv-pile dv-cartel' },
-        el('p', { class: 'nv-petit nv-doux' }, `Niveau ${partie.numero + 1} gagné · ${Math.floor(pourcentageDevoile(etat))} % dévoilé · +${nombre(pointsNiveau)} points`),
+        el('p', { class: 'nv-petit nv-doux' }, `Manche ${partie.numero + 1} terminée · ${rang}${rang === 1 ? 'er' : 'e'} sur ${etat.joueurs.length} · ${Math.floor(pourcentageDe(etat, j))} % dévoilé par vous · +${nombre(pointsNiveau)} points`),
         el('h2', {}, niveau.titre),
         niveau.legende ? el('p', { class: 'dv-legende' }, niveau.legende) : null,
         niveau.anecdote ? el('p', {}, niveau.anecdote) : null,
@@ -554,7 +602,8 @@ function blocQuiz(quiz, apres) {
         if (juste) {
             partie.bonnes += 1;
             partie.score += points;
-            jeu.etat.score = partie.score;
+            partie.scores[MOI] = partie.score;
+            moi().score = partie.score;
             api.bandeau.score(partie.score);
             mettreAJourPanneau();
             jeu.sons.jouer('objet');
@@ -581,9 +630,9 @@ function blocQuiz(quiz, apres) {
 }
 
 function partiePerdue(cause) {
-    const { partie, etat } = jeu;
-    partie.score = etat.score;
-    evenement('partie.terminee', { niveauAtteint: partie.numero + 1, niveaux: jeu.niveaux.length, score: partie.score, victoire: false });
+    const { partie } = jeu;
+    partie.score = moi().score;
+    evenement('partie.terminee', { niveauAtteint: partie.numero + 1, niveaux: jeu.niveaux.length, score: partie.score, victoire: false, rang: partie.noms.length, joueurs: partie.noms.length });
     // Reprise au tableau du niveau perdu, image entièrement recouverte (décision du porteur, q16)
     ecrireMemoire(partie.numero + 1);
     ecranFin({ victoire: false, cause });
@@ -592,7 +641,7 @@ function partiePerdue(cause) {
 function abandonner() {
     if (!jeu.etat) return;
     basculerPause(false);
-    jeu.etat.fini = 'perdu';
+    jeu.etat.fini = 'abandon';
     arreterBoucle();
     partiePerdue('abandon');
 }

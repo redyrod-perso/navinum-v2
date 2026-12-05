@@ -439,11 +439,29 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
 sources JavaScript sans framework + Vite dans `interactifs/devoilement/` (créé avec `bin/nouvel-interactif`), tests de
 la logique par `npm test` (Node, lancés par la CI avant le build).
 
-- Jeu **solo** de capture de zones : le curseur (le mineur) circule sur les bords dévoilés, trace une ligne dans le voile, et
-  chaque morceau fermé sans **rôdeur** est capturé (diffusion sur une grille de 160 × 100, calculée seulement à la
+- Jeu **à plusieurs** de capture de zones (1.7.0, #333 ; solo jusqu'en 1.6.0) : chaque mineur circule sur les bords
+  dévoilés, trace une ligne dans le voile, et chaque morceau fermé sans **rôdeur** est capturé (diffusion sur une grille de 160 × 100, calculée seulement à la
   fermeture). Ennemis : rôdeurs (étoiles, coupent le tracé), gardiens (carrés, sur les bords), traqueur (triangle,
   remonte le tracé) ; **mèche** si le curseur s'arrête dans le voile. Bonus et pièges pris en les touchant avec le
   curseur ou en les entourant.
+- **À plusieurs** (1.7.0, #333, partie 1/2 : logique ; graphisme en partie 2/2) : `etat.joueurs[]` dans
+  `src/logique/moteur.js`, 2 à 6 mineurs, jamais seul (le second est le bot, #334 ; en attendant, un mineur immobile).
+  - **Départs** (`departs(n)`) régulièrement espacés sur le pourtour : le joueur 1 au milieu du bord haut, puis dans le
+    sens des aiguilles d'une montre (à 2 : milieu haut et bas ; à 4 : milieu de chaque bord).
+  - Une zone fermée revient à celui qui la ferme : `grille.proprietaires` (rang + 1 par case), surface par joueur.
+    `grille.traces` retient à qui est chaque case de tracé en cours.
+  - **Contact** : un mineur qui entre dans le tracé en cours d'un autre (il est arrêté net), ou une capture dont la
+    zone traverse ce tracé, allume une **mèche de contact** au début du tracé touché ; elle le remonte à la vitesse de
+    la mèche d'arrêt, même quand le mineur avance. Refermé à temps : sauvé ; sinon une vie en moins, retour au bord.
+    L'auteur du contact ne perd rien. La diffusion de la capture traverse les tracés des autres ; si un tracé effacé
+    était dans la zone d'un autre, ses cases reviennent dévoilées à ce dernier.
+  - À zéro vie, le joueur est **éliminé** de la manche (il garde sa surface) ; **vies remises** à chaque manche.
+  - **Fin de manche** : objectif atteint (bonus de fin à chaque joueur en jeu), temps limite, ou dernier joueur en jeu
+    (`etat.fini` = `objectif`, `temps`, `dernier`) ; événement `fin` avec le **classement à la surface** (ex aequo au
+    même rang). Plus de « partie perdue » : tout le monde passe au cartel, au quiz, puis à la manche suivante.
+  - Ennemis à plusieurs moins nombreux : `rodeursAPlusieurs`, `gardiensAPlusieurs` par niveau (par défaut la moitié,
+    arrondie au-dessus) ; gardiens répartis en haut et en bas, entre les départs. Gel : pour tous ; ralenti, brouillard,
+    pinceau, bouclier, vie : pour celui qui les prend.
 - **Rôdeurs en fuite** (1.3.0, décision du porteur) : si chaque zone fermée abrite un rôdeur, la **plus petite est
   dévoilée quand même** et ses rôdeurs s'enfuient dans la plus grande (traînée d'étincelles, « Le rôdeur s'enfuit ») :
   un tracé dévoile toujours quelque chose, sans retirer d'ennemi. S'il existe une zone sans rôdeur, elle seule est
@@ -480,14 +498,17 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
 - **Nom affiché** : libellé de l'interactif du lancement (admin), sinon celui du manifeste ; jamais en dur.
 - **Configuration** (`configSchema`) : `niveaux` (`image`, de type `navinum-media` : par défaut l'image livrée dans
   `images/`, sinon une image de la médiathèque ; le champ `imageLivree` a été retiré en 1.5.0, #183 ; cartel : `titre`, `legende`, `anecdote`, `credit`, `texteAlternatif`, `quiz` ; réglages : `objectif`,
-  `rodeurs`, `gardiens`, `traqueur`, `vitesse`, `vitesseGardiens`, `bonus`, `pieges`, `partPieges`, `duree`), `vies`,
+  `rodeurs`, `gardiens`, `rodeursAPlusieurs`, `gardiensAPlusieurs`, `traqueur`, `vitesse`, `vitesseGardiens`, `bonus`,
+  `pieges`, `partPieges`, `duree`), `vies` (par manche),
   `palette` (1.6.0), `modeBorne`, `bandeau`. Les 8 niveaux par défaut suivent la progression du ticket (huit monuments, un par pays).
 - **Score calculé par le jeu** (pas de vérification par le serveur) : points par case capturée, multipliés pour les
   grandes zones, bonus de fin (pourcentage au-delà de l'objectif, temps restant), 500 points par rôdeur éliminé.
-- **Mémoire du joueur** (`api.memoire`, #176) : `{ niveau, record }` ; écrite à chaque niveau gagné (niveau suivant)
-  et en fin de partie (niveau perdu ou abandonné) ; l'accueil propose « Reprendre au niveau N », image recouverte.
+- **Mémoire du joueur** (`api.memoire`, #176) : `{ niveau, record }` ; écrite à chaque manche terminée (niveau
+  suivant) et en fin de partie (abandon) ; l'accueil propose « Reprendre au niveau N », image recouverte.
 - **Événements** : `niveau.termine` (`niveau`, `niveaux`, `pourcentage`, `score` du niveau, `duree`,
-  `viesRestantes`, `viesPerdues`) et `partie.terminee` (`niveauAtteint`, `niveaux`, `score`, `victoire`). XP par niveau
+  `viesRestantes`, `viesPerdues`, plus `rang` à la surface et `joueurs` depuis 1.7.0) et `partie.terminee`
+  (`niveauAtteint`, `niveaux`, `score`, `victoire` = partie menée jusqu'au dernier niveau, plus `rang` au total des
+  scores et `joueurs`). XP par niveau
   (`10 + 5 * niveau`, 50 pour une victoire) ; médailles du manifeste « Premier coup de pinceau », « Sans une
   égratignure » (`viesPerdues == 0`), « Grand dévoilement » (dernier niveau gagné).
 - **Graphisme du plateau** (1.6.0, #319) :

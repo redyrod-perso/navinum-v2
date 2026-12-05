@@ -1,9 +1,20 @@
 /*
- * Moteur d'un niveau (logique pure, sans DOM, déterministe avec sa graine : testé par `npm test`).
+ * Moteur d'une manche (logique pure, sans DOM, déterministe avec sa graine : testé par `npm test`).
  *
- * `creerNiveau()` prépare le plateau, `pas(etat, dt, direction)` avance le jeu de `dt` secondes et rend la liste des
- * événements survenus (capture, vie perdue, objet pris, niveau gagné, partie perdue…), que l'affichage traduit en
- * animations et en sons. Le curseur avance d'une case à la fois tant qu'une direction est tenue.
+ * `creerNiveau()` prépare le plateau et ses mineurs (2 à 6 joueurs, #333), `pas(etat, dt, directions)` avance le jeu
+ * de `dt` secondes et rend la liste des événements survenus (capture, contact, vie perdue, objet pris, fin de
+ * manche…), que l'affichage traduit en animations et en sons. Chaque mineur avance d'une case à la fois tant qu'une
+ * direction est tenue.
+ *
+ * Règles à plusieurs (#333) :
+ * - les joueurs partent de points régulièrement espacés sur le pourtour (`departs`) ;
+ * - une zone fermée revient à celui qui la ferme (`grille.proprietaires`) et compte pour sa surface ;
+ * - **contact** : un mineur qui entre dans le tracé en cours d'un autre, ou une capture qui le traverse, allume une
+ *   mèche au début de ce tracé ; elle le remonte à la vitesse de la mèche d'arrêt. Refermé à temps : sauvé ; sinon,
+ *   une vie en moins. Le joueur qui touche ne perd rien ;
+ * - à zéro vie, un joueur est éliminé de la manche (il garde sa surface) ;
+ * - la manche finit à l'objectif, au temps limite, ou quand il ne reste qu'un joueur en jeu : classement à la
+ *   surface (`classement`).
  */
 import { CAPTURE, TRACE, VOILE, bordLePlusProche, creerGrille, dans, effacerTrace, estBord, fermerTrace, indice, pourcentage, valeur } from './grille.js';
 import { POINTS_ELIMINATION, bonusFin, pointsCapture } from './score.js';
@@ -16,7 +27,10 @@ export const VITESSES = { curseur: 22, meche: 14, traqueur: 9, rodeur: 11, gardi
 /** Durées en secondes. */
 export const DUREES = { attenteMeche: 0.6, invulnerable: 2, gel: 5, pinceau: 10, ralenti: 5, brouillard: 5, objetVisible: 12 };
 export const VIES_MAX = 5;
-/** Distance (en cases) à laquelle le curseur touche un objet : il le prend au passage. */
+/** Joueurs d'une manche : au moins 2 (un joueur seul a un bot, #332), au plus 6. */
+export const JOUEURS_MIN = 2;
+export const JOUEURS_MAX = 6;
+/** Distance (en cases) à laquelle un mineur touche un objet : il le prend au passage. */
 export const PORTEE_OBJET = 2.5;
 export const BONUS = ['gel', 'vie', 'bouclier', 'pinceau'];
 export const PIEGES = ['brouillard', 'ralenti'];
@@ -36,141 +50,233 @@ export function hasard(graine = 1) {
 }
 
 /**
- * @param {ReturnType<import('./niveaux.js').normaliserNiveau>} niveau
- * @param {{vies?: number, score?: number, graine?: number, largeur?: number, hauteur?: number}} [options]
+ * Points de départ de `n` joueurs, régulièrement espacés sur le pourtour du cadre : le joueur 1 au milieu du bord
+ * haut, puis dans le sens des aiguilles d'une montre, tous les `pourtour / n` (à 2 : milieu haut et milieu bas ; à 4 :
+ * milieu de chaque bord).
+ * @returns {{x: number, y: number}[]}
  */
-export function creerNiveau(niveau, options = {}) {
-    const largeur = options.largeur ?? LARGEUR;
-    const hauteur = options.hauteur ?? HAUTEUR;
-    const aleatoire = hasard(options.graine ?? 1);
-    const grille = creerGrille(largeur, hauteur);
-    const etat = {
-        niveau,
-        grille,
-        aleatoire,
-        curseur: { x: Math.floor(largeur / 2), y: hauteur - 1 },
+export function departs(n, largeur = LARGEUR, hauteur = HAUTEUR) {
+    const L = largeur - 1;
+    const H = hauteur - 1;
+    const pourtour = 2 * (L + H);
+    const debut = Math.floor(largeur / 2);
+    const point = (d) => {
+        // Pourtour parcouru dans le sens des aiguilles d'une montre depuis le coin haut gauche
+        const t = ((d % pourtour) + pourtour) % pourtour;
+        if (t <= L) return { x: t, y: 0 };
+        if (t <= L + H) return { x: L, y: t - L };
+        if (t <= 2 * L + H) return { x: L - (t - L - H), y: H };
+        return { x: 0, y: H - (t - 2 * L - H) };
+    };
+    return Array.from({ length: n }, (_, k) => point(debut + Math.round((k * pourtour) / n)));
+}
+
+/** Mineur d'un joueur au départ de la manche. */
+function nouveauJoueur(rang, depart, vies, score) {
+    return {
+        rang,
+        curseur: { ...depart },
         trace: [],
         depart: null,
         meche: null,
         arret: 0,
+        contact: null,
         traqueur: null,
+        effets: { pinceau: 0, ralenti: 0, brouillard: 0, bouclier: false },
+        vies,
+        viesPerdues: 0,
+        invulnerable: 0,
+        avance: 0,
+        surface: 0,
+        score,
+        scoreDepart: score,
+        elimine: false,
+    };
+}
+
+/**
+ * @param {ReturnType<import('./niveaux.js').normaliserNiveau>} niveau
+ * @param {{joueurs?: number, vies?: number, scores?: number[], graine?: number, largeur?: number, hauteur?: number}} [options]
+ *        `joueurs` : nombre de joueurs (2 par défaut, 6 au plus) ; `scores` : score de chacun au départ (cumulé)
+ */
+export function creerNiveau(niveau, options = {}) {
+    const largeur = options.largeur ?? LARGEUR;
+    const hauteur = options.hauteur ?? HAUTEUR;
+    const n = Math.max(1, Math.min(JOUEURS_MAX, Math.round(options.joueurs ?? JOUEURS_MIN)));
+    const aleatoire = hasard(options.graine ?? 1);
+    const grille = creerGrille(largeur, hauteur);
+    const vies = options.vies ?? 3;
+    const etat = {
+        niveau,
+        grille,
+        aleatoire,
+        joueurs: departs(n, largeur, hauteur).map((d, rang) => nouveauJoueur(rang, d, vies, options.scores?.[rang] ?? 0)),
         rodeurs: [],
         gardiens: [],
         objets: [],
         prochainObjet: 6 + aleatoire() * 4,
-        effets: { gel: 0, pinceau: 0, ralenti: 0, brouillard: 0, bouclier: false },
-        vies: options.vies ?? 3,
-        score: options.score ?? 0,
-        scoreDepart: options.score ?? 0,
-        viesPerdues: 0,
+        effets: { gel: 0 },
         temps: 0,
         tempsRestant: niveau.duree > 0 ? niveau.duree : null,
-        invulnerable: 0,
-        avance: 0,
         fini: null,
     };
-    for (let k = 0; k < niveau.rodeurs; k += 1) {
+    // Ennemis moins nombreux à plusieurs (réglages `rodeursAPlusieurs`, `gardiensAPlusieurs` du niveau)
+    const nbRodeurs = n > 1 ? niveau.rodeursAPlusieurs ?? niveau.rodeurs : niveau.rodeurs;
+    const nbGardiens = n > 1 ? niveau.gardiensAPlusieurs ?? niveau.gardiens : niveau.gardiens;
+    for (let k = 0; k < nbRodeurs; k += 1) {
         const angle = (Math.PI / 4) * (1 + 2 * Math.floor(aleatoire() * 4)) + (aleatoire() - 0.5) * 0.4;
         etat.rodeurs.push({
             x: largeur * (0.25 + 0.5 * aleatoire()),
-            y: hauteur * (0.2 + 0.45 * aleatoire()),
+            y: hauteur * (0.3 + 0.4 * aleatoire()),
             angle,
         });
     }
-    for (let k = 0; k < niveau.gardiens; k += 1) {
-        // Répartis sur le haut du cadre, loin du curseur (en bas)
-        const x = Math.max(1, Math.min(largeur - 2, Math.round(((k + 1) * largeur) / (niveau.gardiens + 1))));
-        etat.gardiens.push({ x, y: 0, dx: k % 2 ? -1 : 1, dy: 0, avance: 0 });
+    for (let k = 0; k < nbGardiens; k += 1) {
+        // Répartis sur les côtés du cadre, entre les départs (haut et bas)
+        const y = k % 2 ? hauteur - 1 : 0;
+        const x = Math.max(1, Math.min(largeur - 2, Math.round(((k + 1) * largeur) / (nbGardiens + 1) + largeur / (2 * (nbGardiens + 1)))));
+        etat.gardiens.push({ x, y, dx: k % 2 ? -1 : 1, dy: 0, avance: 0 });
     }
     return etat;
 }
 
-export function enTrace(etat) {
-    return etat.trace.length > 0;
+export function enTrace(joueur) {
+    return joueur.trace.length > 0;
 }
 
 export function pourcentageDevoile(etat) {
     return pourcentage(etat.grille);
 }
 
+/** Part de l'intérieur dévoilée par ce joueur, en pourcentage. */
+export function pourcentageDe(etat, joueur) {
+    return (100 * joueur.surface) / etat.grille.interieur;
+}
+
+/** Joueurs encore en jeu dans la manche. */
+export function enJeu(etat) {
+    return etat.joueurs.filter((j) => !j.elimine);
+}
+
 /**
- * Avance le niveau de `dt` secondes.
+ * Classement de la manche à la surface dévoilée (les éliminés gardent la leur) ; ex aequo au même rang.
+ * @returns {{rang: number, joueur: number, surface: number, pourcentage: number, viesPerdues: number, points: number, elimine: boolean}[]}
+ */
+export function classement(etat) {
+    const tries = [...etat.joueurs].sort((a, b) => b.surface - a.surface || a.rang - b.rang);
+    return tries.map((j) => ({
+        rang: tries.findIndex((k) => k.surface === j.surface) + 1,
+        joueur: j.rang,
+        surface: j.surface,
+        pourcentage: pourcentageDe(etat, j),
+        viesPerdues: j.viesPerdues,
+        points: j.score - j.scoreDepart,
+        elimine: j.elimine,
+    }));
+}
+
+/**
+ * Avance la manche de `dt` secondes.
  * @param {ReturnType<typeof creerNiveau>} etat - modifié
  * @param {number} dt - secondes (bornées à 0,1 pour éviter les sauts après une pause)
- * @param {'haut'|'bas'|'gauche'|'droite'|null} direction - direction tenue par le joueur, ou null
- * @returns {Object[]} événements
+ * @param {Array<'haut'|'bas'|'gauche'|'droite'|null>|'haut'|'bas'|'gauche'|'droite'|null} directions - direction
+ *        tenue par chaque joueur (par rang), ou celle du joueur 1 seul (les autres immobiles)
+ * @returns {Object[]} événements (ceux d'un joueur portent son rang : `joueur`)
  */
-export function pas(etat, dt, direction) {
+export function pas(etat, dt, directions) {
     const evenements = [];
     if (etat.fini) return evenements;
+    const dirs = Array.isArray(directions) ? directions : [directions];
     dt = Math.min(Math.max(dt, 0), 0.1);
     etat.temps += dt;
-    for (const nom of ['gel', 'pinceau', 'ralenti', 'brouillard']) etat.effets[nom] = Math.max(0, etat.effets[nom] - dt);
-    etat.invulnerable = Math.max(0, etat.invulnerable - dt);
+    etat.effets.gel = Math.max(0, etat.effets.gel - dt);
+    for (const j of etat.joueurs) {
+        for (const nom of ['pinceau', 'ralenti', 'brouillard']) j.effets[nom] = Math.max(0, j.effets[nom] - dt);
+        j.invulnerable = Math.max(0, j.invulnerable - dt);
+    }
 
     if (etat.tempsRestant !== null) {
         etat.tempsRestant = Math.max(0, etat.tempsRestant - dt);
-        if (etat.tempsRestant === 0) {
-            etat.fini = 'perdu';
-            evenements.push({ type: 'perdu', cause: 'temps' });
-            return evenements;
-        }
+        if (etat.tempsRestant === 0) return terminer(etat, 'temps', evenements);
     }
 
-    deplacerCurseur(etat, dt, direction, evenements);
-    if (etat.fini) return evenements;
-    avancerMecheEtTraqueur(etat, dt, direction, evenements);
+    for (const j of enJeu(etat)) {
+        deplacerCurseur(etat, j, dt, dirs[j.rang] ?? null, evenements);
+        if (etat.fini) return evenements;
+    }
+    for (const j of enJeu(etat)) avancerMeches(etat, j, dt, dirs[j.rang] ?? null, evenements);
     if (!etat.effets.gel) {
         deplacerRodeurs(etat, dt);
         deplacerGardiens(etat, dt);
     }
-    verifierContacts(etat, evenements);
+    for (const j of enJeu(etat)) verifierContacts(etat, j, evenements);
     gererObjets(etat, dt, evenements);
+    verifierFin(etat, evenements);
     return evenements;
 }
 
-function deplacerCurseur(etat, dt, direction, evenements) {
+/** Fin de manche : il ne reste qu'un joueur en jeu (ou aucun). */
+function verifierFin(etat, evenements) {
+    if (etat.fini) return;
+    const restants = enJeu(etat).length;
+    if (restants === 0 || (etat.joueurs.length > 1 && restants <= 1)) terminer(etat, 'dernier', evenements);
+}
+
+function terminer(etat, cause, evenements) {
+    etat.fini = cause;
+    evenements.push({ type: 'fin', cause, classement: classement(etat), pourcentage: pourcentage(etat.grille) });
+    return evenements;
+}
+
+function deplacerCurseur(etat, j, dt, direction, evenements) {
     if (!direction || !DIRECTIONS[direction]) {
-        etat.avance = 0;
+        j.avance = 0;
         return;
     }
-    recalerCurseur(etat);
-    const vitesse = VITESSES.curseur * (etat.effets.pinceau ? 1.6 : 1) * (etat.effets.ralenti ? 0.5 : 1);
-    etat.avance += dt * vitesse;
-    while (etat.avance >= 1 && !etat.fini) {
-        etat.avance -= 1;
-        if (!unPas(etat, DIRECTIONS[direction], evenements)) {
-            etat.avance = 0;
+    recalerCurseur(etat, j);
+    const vitesse = VITESSES.curseur * (j.effets.pinceau ? 1.6 : 1) * (j.effets.ralenti ? 0.5 : 1);
+    j.avance += dt * vitesse;
+    while (j.avance >= 1 && !etat.fini && !j.elimine) {
+        j.avance -= 1;
+        if (!unPas(etat, j, DIRECTIONS[direction], evenements)) {
+            j.avance = 0;
             break;
         }
-        if (!etat.fini) prendreObjetsTouches(etat, evenements);
+        if (!etat.fini) prendreObjetsTouches(etat, j, evenements);
     }
 }
 
-/** Objets touchés par le curseur : pris au passage (comme ceux qu'on entoure). */
-function prendreObjetsTouches(etat, evenements) {
-    const { curseur } = etat;
+/** Objets touchés par le mineur : pris au passage (comme ceux qu'on entoure). */
+function prendreObjetsTouches(etat, j, evenements) {
+    const { curseur } = j;
     for (const objet of [...etat.objets]) {
-        if (Math.hypot(objet.x - curseur.x, objet.y - curseur.y) <= PORTEE_OBJET) prendreObjet(etat, objet, evenements);
+        if (Math.hypot(objet.x - curseur.x, objet.y - curseur.y) <= PORTEE_OBJET) prendreObjet(etat, j, objet, evenements);
     }
 }
 
-function prendreObjet(etat, objet, evenements) {
+function prendreObjet(etat, j, objet, evenements) {
     etat.objets.splice(etat.objets.indexOf(objet), 1);
-    appliquerObjet(etat, objet.type);
-    evenements.push({ type: 'objet', objet: objet.type, x: objet.x, y: objet.y, piege: PIEGES.includes(objet.type) });
+    appliquerObjet(etat, j, objet.type);
+    evenements.push({ type: 'objet', joueur: j.rang, objet: objet.type, x: objet.x, y: objet.y, piege: PIEGES.includes(objet.type) });
 }
 
-/** Un pas du curseur ; false s'il est bloqué (bord du plateau, propre tracé, ou vie perdue). */
-function unPas(etat, [dx, dy], evenements) {
-    const { grille, curseur } = etat;
+/** Un pas du mineur ; false s'il est bloqué (bord du plateau, un tracé, ou vie perdue). */
+function unPas(etat, j, [dx, dy], evenements) {
+    const { grille } = etat;
+    const { curseur } = j;
     const nx = curseur.x + dx;
     const ny = curseur.y + dy;
     if (!dans(grille, nx, ny)) return false;
     const v = valeur(grille, nx, ny);
     const i = indice(grille, nx, ny);
 
-    if (!enTrace(etat)) {
+    // Contact : le mineur bute sur le tracé en cours d'un autre joueur, qui voit s'allumer une mèche
+    if (v === TRACE && grille.traces[i] !== j.rang + 1) {
+        toucher(etat, etat.joueurs[grille.traces[i] - 1], j, evenements);
+        return false;
+    }
+
+    if (!enTrace(j)) {
         if (v === CAPTURE) {
             // Toujours sur les bords dévoilés : jamais à travers l'image déjà conquise
             if (!estBord(grille, nx, ny)) return false;
@@ -179,15 +285,15 @@ function unPas(etat, [dx, dy], evenements) {
             return true;
         }
         // Entrée dans le voile : le tracé commence
-        etat.depart = { x: curseur.x, y: curseur.y };
-        etat.meche = null;
-        etat.arret = 0;
-        etat.traqueur = etat.niveau.traqueur ? 0 : null;
-        grille.cases[i] = TRACE;
-        etat.trace.push(i);
+        j.depart = { x: curseur.x, y: curseur.y };
+        j.meche = null;
+        j.contact = null;
+        j.arret = 0;
+        j.traqueur = etat.niveau.traqueur ? 0 : null;
+        marquerTrace(grille, j, i);
         curseur.x = nx;
         curseur.y = ny;
-        evenements.push({ type: 'trace' });
+        evenements.push({ type: 'trace', joueur: j.rang });
         return true;
     }
 
@@ -195,30 +301,45 @@ function unPas(etat, [dx, dy], evenements) {
     curseur.x = nx;
     curseur.y = ny;
     if (v === VOILE) {
-        grille.cases[i] = TRACE;
-        etat.trace.push(i);
+        marquerTrace(grille, j, i);
         return true;
     }
-    fermer(etat, evenements);
+    fermer(etat, j, evenements);
     return false;
 }
 
-function fermer(etat, evenements) {
+function marquerTrace(grille, j, i) {
+    grille.cases[i] = TRACE;
+    grille.traces[i] = j.rang + 1;
+    j.trace.push(i);
+}
+
+/** Le tracé en cours de `cible` est touché par `auteur` : une mèche s'allume à son début (une seule à la fois). */
+function toucher(etat, cible, auteur, evenements) {
+    if (!cible || cible.elimine || !enTrace(cible) || cible.contact) return;
+    cible.contact = { par: auteur.rang, position: 0 };
+    evenements.push({ type: 'contact', joueur: cible.rang, par: auteur.rang });
+}
+
+function fermer(etat, j, evenements) {
     const { grille } = etat;
     const actifs = etat.rodeurs;
-    const longueurTrace = etat.trace.length;
-    const resultat = fermerTrace(grille, etat.trace, actifs);
+    const longueurTrace = j.trace.length;
+    const resultat = fermerTrace(grille, j.trace, actifs, j.rang + 1);
     const points = pointsCapture(resultat.taille, grille.interieur) + resultat.elimines.length * POINTS_ELIMINATION;
-    etat.score += points;
+    j.score += points;
+    j.surface += resultat.taille;
     // Rôdeurs en fuite : ils rejoignent la plus grande zone
     for (const fuite of resultat.fuites) Object.assign(actifs[fuite.rang], fuite.vers);
     etat.rodeurs = actifs.filter((_, rang) => !resultat.elimines.includes(rang));
-    etat.trace = [];
-    etat.depart = null;
-    etat.meche = null;
-    etat.traqueur = null;
+    j.trace = [];
+    j.depart = null;
+    j.meche = null;
+    j.contact = null;
+    j.traqueur = null;
     evenements.push({
         type: 'capture',
+        joueur: j.rang,
         cases: resultat.nouvelles,
         taille: resultat.taille,
         // Cases dévoilées en plus du tracé : 0 quand chaque côté abrite un rôdeur
@@ -229,12 +350,16 @@ function fermer(etat, evenements) {
         pourcentage: pourcentage(grille),
     });
 
+    // Capture par-dessus le tracé d'un autre : contact
+    const touches = new Set(resultat.traverses.map((i) => grille.traces[i] - 1));
+    for (const rang of touches) if (rang !== j.rang) toucher(etat, etat.joueurs[rang], j, evenements);
+
     // Objets entourés : pris
     for (const objet of [...etat.objets]) {
-        if (grille.cases[indice(grille, objet.x, objet.y)] === CAPTURE) prendreObjet(etat, objet, evenements);
+        if (grille.cases[indice(grille, objet.x, objet.y)] === CAPTURE) prendreObjet(etat, j, objet, evenements);
     }
-    // Le curseur et les gardiens restent sur les bords : une capture peut avoir entouré leur case de zones dévoilées
-    recalerCurseur(etat);
+    // Les mineurs et les gardiens restent sur les bords : une capture peut avoir entouré leur case de zones dévoilées
+    for (const autre of etat.joueurs) recalerCurseur(etat, autre);
     for (const gardien of etat.gardiens) {
         const bord = bordLePlusProche(grille, gardien.x, gardien.y);
         if (bord) Object.assign(gardien, bord);
@@ -242,50 +367,54 @@ function fermer(etat, evenements) {
 
     if (pourcentage(grille) >= etat.niveau.objectif) {
         const bonus = bonusFin({ pourcentage: pourcentage(grille), objectif: etat.niveau.objectif, tempsRestant: etat.tempsRestant });
-        etat.score += bonus;
-        etat.fini = 'gagne';
-        evenements.push({ type: 'gagne', bonus, pourcentage: pourcentage(grille) });
+        for (const autre of enJeu(etat)) autre.score += bonus;
+        evenements.push({ type: 'objectif', joueur: j.rang, bonus, pourcentage: pourcentage(grille) });
+        terminer(etat, 'objectif', evenements);
     }
 }
 
 /**
- * Hors tracé, le curseur est toujours sur un bord (case dévoilée qui touche le voile). Après une capture, sa case
- * peut se retrouver au milieu de l'image dévoilée : il rejoint alors le bord le plus proche (sinon il errait dans
- * l'image sans plus suivre les tracés).
+ * Hors tracé, un mineur est toujours sur un bord (case dévoilée qui touche le voile). Après une capture, sa case peut
+ * se retrouver au milieu de l'image dévoilée : il rejoint alors le bord le plus proche.
  */
-export function recalerCurseur(etat) {
-    const { grille, curseur } = etat;
-    if (enTrace(etat) || estBord(grille, curseur.x, curseur.y)) return;
+export function recalerCurseur(etat, j) {
+    const { grille } = etat;
+    const { curseur } = j;
+    if (enTrace(j) || estBord(grille, curseur.x, curseur.y)) return;
     const bord = bordLePlusProche(grille, curseur.x, curseur.y);
     if (bord) Object.assign(curseur, bord);
 }
 
-function appliquerObjet(etat, type) {
-    if (type === 'vie') etat.vies = Math.min(VIES_MAX, etat.vies + 1);
-    else if (type === 'bouclier') etat.effets.bouclier = true;
-    else etat.effets[type] = DUREES[type];
+function appliquerObjet(etat, j, type) {
+    if (type === 'vie') j.vies = Math.min(VIES_MAX, j.vies + 1);
+    else if (type === 'bouclier') j.effets.bouclier = true;
+    else if (type === 'gel') etat.effets.gel = DUREES.gel; // le gel arrête les ennemis pour tous
+    else j.effets[type] = DUREES[type]; // pinceau, ralenti, brouillard : pour celui qui le prend
 }
 
-function avancerMecheEtTraqueur(etat, dt, direction, evenements) {
-    if (!enTrace(etat)) return;
-    // Mèche : brûle tant que le curseur est arrêté dans le voile ; elle s'immobilise (sans reculer) quand il repart
+function avancerMeches(etat, j, dt, direction, evenements) {
+    if (!enTrace(j) || j.elimine) return;
+    // Mèche d'arrêt : brûle tant que le mineur est arrêté dans le voile ; elle s'immobilise (sans reculer) quand il repart
     if (direction) {
-        etat.arret = 0;
+        j.arret = 0;
     } else {
-        etat.arret += dt;
-        if (etat.arret >= DUREES.attenteMeche) {
-            etat.meche = (etat.meche ?? 0) + dt * VITESSES.meche;
-            if (etat.meche >= etat.trace.length) {
-                perdreVie(etat, 'meche', evenements);
-                return;
-            }
+        j.arret += dt;
+        if (j.arret >= DUREES.attenteMeche) {
+            j.meche = (j.meche ?? 0) + dt * VITESSES.meche;
+            if (j.meche >= j.trace.length) return perdreVie(etat, j, 'meche', evenements);
         }
     }
-    // Traqueur : remonte le tracé dès son début, plus lentement que la mèche
-    if (etat.traqueur !== null && !etat.effets.gel) {
-        etat.traqueur += dt * VITESSES.traqueur * etat.niveau.vitesse;
-        if (etat.traqueur >= etat.trace.length) perdreVie(etat, 'traqueur', evenements);
+    // Mèche de contact : allumée par un autre joueur, elle remonte le tracé même quand le mineur avance
+    if (j.contact) {
+        j.contact.position += dt * VITESSES.meche;
+        if (j.contact.position >= j.trace.length) return perdreVie(etat, j, 'contact', evenements);
     }
+    // Traqueur : remonte le tracé dès son début, plus lentement que la mèche
+    if (j.traqueur !== null && !etat.effets.gel) {
+        j.traqueur += dt * VITESSES.traqueur * etat.niveau.vitesse;
+        if (j.traqueur >= j.trace.length) perdreVie(etat, j, 'traqueur', evenements);
+    }
+    return undefined;
 }
 
 function deplacerRodeurs(etat, dt) {
@@ -300,7 +429,7 @@ function deplacerRodeurs(etat, dt) {
             reste -= d;
             const vx = Math.cos(rodeur.angle) * d;
             const vy = Math.sin(rodeur.angle) * d;
-            // Rebond sur ce qui est dévoilé ; le tracé, lui, se traverse (et coûte une vie au joueur)
+            // Rebond sur ce qui est dévoilé ; les tracés, eux, se traversent (et coûtent une vie)
             if (valeur(grille, Math.floor(rodeur.x + vx), Math.floor(rodeur.y)) === CAPTURE) rodeur.angle = Math.PI - rodeur.angle;
             else rodeur.x += vx;
             if (valeur(grille, Math.floor(rodeur.x), Math.floor(rodeur.y + vy)) === CAPTURE) rodeur.angle = -rodeur.angle;
@@ -346,49 +475,61 @@ export function separerGardiens(gardiens) {
     }
 }
 
-function verifierContacts(etat, evenements) {
-    if (etat.fini) return;
-    const { grille, curseur } = etat;
-    if (enTrace(etat)) {
+function verifierContacts(etat, j, evenements) {
+    if (etat.fini || j.elimine) return undefined;
+    const { grille } = etat;
+    const { curseur } = j;
+    if (enTrace(j)) {
         for (const rodeur of etat.rodeurs) {
-            const surTrace = valeur(grille, Math.floor(rodeur.x), Math.floor(rodeur.y)) === TRACE;
+            const i = indice(grille, Math.floor(rodeur.x), Math.floor(rodeur.y));
+            const surTrace = dans(grille, Math.floor(rodeur.x), Math.floor(rodeur.y)) && grille.cases[i] === TRACE && grille.traces[i] === j.rang + 1;
             const surCurseur = Math.hypot(rodeur.x - (curseur.x + 0.5), rodeur.y - (curseur.y + 0.5)) < 1.2;
-            if (surTrace || surCurseur) return perdreVie(etat, 'rodeur', evenements);
+            if (surTrace || surCurseur) return perdreVie(etat, j, 'rodeur', evenements);
         }
     } else {
         for (const gardien of etat.gardiens) {
-            if (Math.abs(gardien.x - curseur.x) + Math.abs(gardien.y - curseur.y) <= 1) return perdreVie(etat, 'gardien', evenements);
+            if (Math.abs(gardien.x - curseur.x) + Math.abs(gardien.y - curseur.y) <= 1) return perdreVie(etat, j, 'gardien', evenements);
         }
     }
     return undefined;
 }
 
-/** Contact : le bouclier l'absorbe, sinon une vie est perdue, le tracé s'efface et le curseur revient à son départ. */
-export function perdreVie(etat, cause, evenements) {
-    if (etat.invulnerable > 0 || etat.fini) return;
-    if (etat.effets.bouclier) {
-        etat.effets.bouclier = false;
-        etat.invulnerable = DUREES.invulnerable;
-        if (etat.meche !== null) etat.meche = 0;
-        if (etat.traqueur !== null) etat.traqueur = 0;
-        evenements.push({ type: 'bouclier', cause });
+/**
+ * Le bouclier absorbe le contact ; sinon une vie est perdue, le tracé s'efface et le mineur revient à son départ. À
+ * zéro vie, le joueur est éliminé de la manche (il garde sa surface).
+ */
+export function perdreVie(etat, j, cause, evenements) {
+    if (j.invulnerable > 0 || etat.fini || j.elimine) return;
+    if (j.effets.bouclier) {
+        j.effets.bouclier = false;
+        j.invulnerable = DUREES.invulnerable;
+        if (j.meche !== null) j.meche = 0;
+        if (j.contact) j.contact.position = 0;
+        if (j.traqueur !== null) j.traqueur = 0;
+        evenements.push({ type: 'bouclier', joueur: j.rang, cause });
         return;
     }
-    etat.vies -= 1;
-    etat.viesPerdues += 1;
-    effacerTrace(etat.grille, etat.trace);
-    if (etat.depart) Object.assign(etat.curseur, etat.depart);
-    etat.trace = [];
-    etat.depart = null;
-    recalerCurseur(etat);
-    etat.meche = null;
-    etat.traqueur = null;
-    etat.avance = 0;
-    etat.invulnerable = DUREES.invulnerable;
-    evenements.push({ type: 'vie-perdue', cause, vies: etat.vies });
-    if (etat.vies <= 0) {
-        etat.fini = 'perdu';
-        evenements.push({ type: 'perdu', cause: 'vies' });
+    j.vies -= 1;
+    j.viesPerdues += 1;
+    // Les cases du tracé prises dans la zone d'un autre lui reviennent
+    for (const i of effacerTrace(etat.grille, j.trace)) {
+        const proprietaire = etat.joueurs[etat.grille.proprietaires[i] - 1];
+        if (proprietaire) proprietaire.surface += 1;
+    }
+    if (j.depart) Object.assign(j.curseur, j.depart);
+    const par = j.contact?.par ?? null;
+    j.trace = [];
+    j.depart = null;
+    recalerCurseur(etat, j);
+    j.meche = null;
+    j.contact = null;
+    j.traqueur = null;
+    j.avance = 0;
+    j.invulnerable = DUREES.invulnerable;
+    evenements.push({ type: 'vie-perdue', joueur: j.rang, cause, par, vies: j.vies });
+    if (j.vies <= 0) {
+        j.elimine = true;
+        evenements.push({ type: 'elimine', joueur: j.rang });
     }
 }
 

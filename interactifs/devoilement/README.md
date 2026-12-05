@@ -1,7 +1,9 @@
 # Dévoilement (#177)
 
-Jeu solo de capture de zones, en JavaScript sans framework + Vite, créé à partir du modèle (`bin/nouvel-interactif`).
-Le joueur trace des lignes dans le voile ; chaque zone fermée sans rôdeur dévoile un morceau de l'image du niveau.
+Jeu à plusieurs de capture de zones (1.7.0, #333), en JavaScript sans framework + Vite, créé à partir du modèle
+(`bin/nouvel-interactif`). Chaque mineur trace des lignes dans le voile ; chaque zone fermée sans rôdeur dévoile un
+morceau de l'image du niveau et compte pour sa surface. Toucher le tracé d'un autre y allume une mèche. La plus grande
+surface gagne la manche ; jamais seul (le second mineur est un bot, #334 ; en attendant, un mineur immobile).
 Il ne parle à Navinum **que par `@navinum/api`** (servie par Navinum, comme le thème et `/config.js`).
 
 ```bash
@@ -12,7 +14,8 @@ npm run dev                           # Vite ; /build, /theme et /config.js rela
 - `public/navinum.json` : manifeste (8 niveaux par défaut, configuration, événements, règles et médailles).
 - `public/images/` : les huit monuments par défaut (photos libres de Wikimedia Commons, crédits dans chaque niveau
   et dans `data/jeux/devoilement/jeu.yaml`), recadrées en 1600 × 1000.
-- `src/logique/` : grille, capture par diffusion, ennemis, mèche, objets, score. **Sans DOM**, testée par `npm test`
+- `src/logique/` : grille (propriétaire de chaque case), capture par diffusion, mineurs (départs, contacts, mèches,
+  élimination, classement), ennemis, objets, score. **Sans DOM**, testée par `npm test`
   (`tests/logique.test.js`, grilles réduites ; `tests/palette.test.js` pour la palette).
 - `src/affichage/` : canvas (plateau), palette d'ambiance du plateau (`palette.js`, réglage `palette` : `theme`,
   `parchemin`, `nuit`), commandes (clavier, flèches tactiles), sons synthétisés (Web Audio).

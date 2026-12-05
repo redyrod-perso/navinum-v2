@@ -34,6 +34,22 @@ export const PALETTES = {
     },
 };
 
+/**
+ * Couleurs des joueurs (#333) : corail, lavande, bleu, rose, vert, sable, distinctes des bords, de la mèche et des
+ * ennemis de chaque palette. Couleurs de secours en attendant les variables `--nv-joueur-1` à `6` du thème (#332) ;
+ * contrastes vérifiés avec le graphisme à plusieurs (partie 2/2).
+ */
+export const COULEURS_JOUEURS = {
+    theme: ['#ff9e7a', '#b39ddb', '#5b8def', '#f48fb1', '#9ccc65', '#e6d3a3'],
+    parchemin: ['#d0603f', '#7b5ea7', '#2f6fb0', '#b0417a', '#3f7f3a', '#8a6d3b'],
+    nuit: ['#ff9a76', '#b8a4ff', '#6fa8ff', '#ff7ac6', '#8ee06b', '#e8d5b0'],
+};
+
+/** Couleurs des six joueurs pour une palette (inconnue : `theme`). */
+export function couleursJoueurs(nom) {
+    return [...(COULEURS_JOUEURS[nom] ?? COULEURS_JOUEURS.theme)];
+}
+
 /** Noms des palettes proposées dans la configuration (le premier est le défaut). */
 export const NOMS_PALETTES = ['theme', ...Object.keys(PALETTES)];
 

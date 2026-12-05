@@ -1,19 +1,19 @@
 {
   "id": "579aa144-dca7-4ed9-bb5a-c82d218a5154",
   "libelle": "Dévoilement",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "editeur": "Navinum",
-  "description": "Jeu solo de capture de zones : tracez des lignes pour découper le voile et dévoiler une image du musée, niveau après niveau. Huit monuments du monde par défaut.",
+  "description": "Jeu à plusieurs de capture de zones : chaque mineur trace des lignes pour découper le voile et dévoiler une image du musée ; la plus grande surface dévoilée gagne la manche. Huit monuments du monde par défaut.",
   "source_type": "html5",
   "pointEntree": "index.html",
   "events": [
     {
       "type": "niveau.termine",
-      "description": "Niveau gagné. Payload : { niveau (rang, 1 pour le premier), niveaux (nombre de niveaux), pourcentage (dévoilé), score (points gagnés dans ce niveau), duree (secondes), viesRestantes, viesPerdues (dans ce niveau) }"
+      "description": "Manche terminée (objectif, temps ou dernier mineur en jeu). Payload : { niveau (rang, 1 pour le premier), niveaux (nombre de niveaux), pourcentage (dévoilé par tous), score (points gagnés dans ce niveau), duree (secondes), viesRestantes, viesPerdues (dans ce niveau), rang (classement à la surface, 1 pour le premier), joueurs (nombre de mineurs) }"
     },
     {
       "type": "partie.terminee",
-      "description": "Fin de partie : perdue (vies ou temps), abandonnée, ou dernier niveau gagné. Payload : { niveauAtteint, niveaux, score (total de la partie), victoire }"
+      "description": "Fin de partie : dernier niveau joué, ou abandonnée. Payload : { niveauAtteint, niveaux, score (total de la partie), victoire (partie menée jusqu'au dernier niveau), rang (au total des scores, 1 pour le premier), joueurs (nombre de mineurs) }"
     },
     {
       "type": "quiz.repondu",
@@ -88,6 +88,20 @@
             "gardiens": {
               "title": "Gardiens",
               "description": "Ennemis qui patrouillent sur les bords dévoilés.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            },
+            "rodeursAPlusieurs": {
+              "title": "Rôdeurs à plusieurs",
+              "description": "Rôdeurs quand plusieurs mineurs jouent ensemble (vide : la moitié des rôdeurs, arrondie au-dessus).",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "gardiensAPlusieurs": {
+              "title": "Gardiens à plusieurs",
+              "description": "Gardiens quand plusieurs mineurs jouent ensemble (vide : la moitié des gardiens, arrondie au-dessus).",
               "type": "integer",
               "minimum": 0,
               "maximum": 6

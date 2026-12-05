@@ -4,7 +4,10 @@ import assert from 'node:assert/strict';
 import { CAPTURE, TRACE, VOILE, creerGrille, estBord, fermerTrace, indice, pourcentage } from '../src/logique/grille.js';
 import { bonusFin, multiplicateur, pointsCapture, POINTS_ELIMINATION } from '../src/logique/score.js';
 import { normaliserNiveau, normaliserNiveaux, imageDuNiveau } from '../src/logique/niveaux.js';
-import { DUREES, PORTEE_OBJET, creerNiveau, pas, pourcentageDevoile, recalerCurseur, separerGardiens } from '../src/logique/moteur.js';
+import { DUREES, PORTEE_OBJET, classement, creerNiveau, departs, pas, pourcentageDe, pourcentageDevoile, recalerCurseur, separerGardiens } from '../src/logique/moteur.js';
+
+/** Le joueur 1 (les tests le dirigent ; le second mineur reste immobile sur son départ). */
+const moi = (etat) => etat.joueurs[0];
 
 /** Trace une ligne verticale dans le voile, de y1 à y2 sur la colonne x. */
 function colonne(grille, x, y1, y2) {
@@ -99,128 +102,136 @@ test('niveaux : valeurs bornées et image par défaut', () => {
 test('le curseur avance tant que la flèche est tenue, s’arrête au relâchement', () => {
     const etat = creerNiveau(niveau(), { largeur: 40, hauteur: 20 });
     sansDanger(etat, 30, 5);
-    const depart = { ...etat.curseur };
+    const depart = { ...moi(etat).curseur };
     pas(etat, 0.1, 'gauche');
     pas(etat, 0.1, 'gauche');
-    assert.ok(etat.curseur.x < depart.x - 2, 'il a avancé sur le cadre');
-    const x = etat.curseur.x;
+    assert.ok(moi(etat).curseur.x < depart.x - 2, 'il a avancé sur le cadre');
+    const x = moi(etat).curseur.x;
     pas(etat, 0.1, null);
-    assert.equal(etat.curseur.x, x, 'relâché : il s’arrête');
+    assert.equal(moi(etat).curseur.x, x, 'relâché : il s’arrête');
 });
 
 test('fermer une zone au clavier : tracé, capture et points', () => {
     const etat = creerNiveau(niveau(), { largeur: 40, hauteur: 20 });
     sansDanger(etat, 35, 3);
-    etat.curseur = { x: 5, y: 19 };
+    moi(etat).curseur = { x: 5, y: 19 };
     const evenements = [];
     for (let k = 0; k < 30 && !evenements.some((e) => e.type === 'capture'); k += 1) evenements.push(...pas(etat, 0.05, 'haut'));
     const capture = evenements.find((e) => e.type === 'capture');
     assert.ok(capture, 'la ligne a rejoint le cadre du haut');
     // Colonne 5 tracée (18 cases) + colonnes 1 à 4 (4 × 18) capturées
     assert.equal(capture.taille, 18 * 5);
-    assert.equal(etat.score, capture.points);
+    assert.equal(moi(etat).score, capture.points);
     assert.ok(pourcentageDevoile(etat) > 0);
-    assert.equal(etat.trace.length, 0);
+    assert.equal(moi(etat).trace.length, 0);
 });
 
 test('la mèche rattrape un curseur arrêté dans le voile : vie perdue, tracé effacé', () => {
     const etat = creerNiveau(niveau(), { largeur: 40, hauteur: 20 });
     sansDanger(etat, 35, 3);
-    etat.curseur = { x: 10, y: 19 };
+    moi(etat).curseur = { x: 10, y: 19 };
     pas(etat, 0.1, 'haut');
     pas(etat, 0.1, 'haut');
-    assert.ok(etat.trace.length > 0);
+    assert.ok(moi(etat).trace.length > 0);
     const evenements = [];
     for (let k = 0; k < 40 && !evenements.some((e) => e.type === 'vie-perdue'); k += 1) evenements.push(...pas(etat, 0.1, null));
     const perte = evenements.find((e) => e.type === 'vie-perdue');
     assert.equal(perte?.cause, 'meche');
-    assert.equal(etat.vies, 2);
-    assert.deepEqual(etat.curseur, { x: 10, y: 19 }, 'retour au point de départ du tracé');
+    assert.equal(moi(etat).vies, 2);
+    assert.deepEqual(moi(etat).curseur, { x: 10, y: 19 }, 'retour au point de départ du tracé');
     assert.equal(etat.grille.cases.filter((c) => c === TRACE).length, 0);
 });
 
 test('la mèche attend un peu, et ne brûle pas tant que le curseur avance', () => {
     const etat = creerNiveau(niveau(), { largeur: 40, hauteur: 30 });
     sansDanger(etat, 35, 3);
-    etat.curseur = { x: 10, y: 29 };
+    moi(etat).curseur = { x: 10, y: 29 };
     pas(etat, 0.1, 'haut');
     pas(etat, DUREES.attenteMeche / 2, null);
-    assert.equal(etat.meche, null, 'pas encore allumée');
+    assert.equal(moi(etat).meche, null, 'pas encore allumée');
     for (let k = 0; k < 5; k += 1) pas(etat, 0.05, 'haut');
-    assert.equal(etat.meche, null);
+    assert.equal(moi(etat).meche, null);
 });
 
-test('un rôdeur qui touche le tracé coûte une vie ; plus de vies : partie perdue', () => {
+test('un rôdeur qui touche le tracé coûte une vie ; plus de vies : éliminé, et la manche finit (dernier en jeu)', () => {
     const etat = creerNiveau(niveau(), { largeur: 40, hauteur: 20, vies: 1 });
-    etat.curseur = { x: 10, y: 19 };
+    moi(etat).curseur = { x: 10, y: 19 };
     pas(etat, 0.1, 'haut'); // tracé (10,18) (10,17)
     etat.rodeurs = [{ x: 10.5, y: 17.5, angle: 0 }];
     const evenements = pas(etat, 0.01, 'haut');
-    assert.ok(evenements.some((e) => e.type === 'vie-perdue' && e.cause === 'rodeur'));
-    assert.ok(evenements.some((e) => e.type === 'perdu' && e.cause === 'vies'));
-    assert.equal(etat.fini, 'perdu');
+    assert.ok(evenements.some((e) => e.type === 'vie-perdue' && e.cause === 'rodeur' && e.joueur === 0));
+    assert.ok(evenements.some((e) => e.type === 'elimine' && e.joueur === 0));
+    assert.equal(moi(etat).elimine, true);
+    assert.equal(etat.fini, 'dernier', 'il ne reste qu’un joueur en jeu');
+    assert.equal(evenements.at(-1).type, 'fin');
 });
 
 test('le bouclier absorbe le prochain contact', () => {
     const etat = creerNiveau(niveau(), { largeur: 40, hauteur: 20 });
-    etat.effets.bouclier = true;
-    etat.curseur = { x: 10, y: 19 };
+    moi(etat).effets.bouclier = true;
+    moi(etat).curseur = { x: 10, y: 19 };
     pas(etat, 0.1, 'haut');
     etat.rodeurs = [{ x: 10.5, y: 18.5, angle: 0 }];
     const evenements = pas(etat, 0.01, null);
     assert.ok(evenements.some((e) => e.type === 'bouclier'));
-    assert.equal(etat.vies, 3);
-    assert.equal(etat.effets.bouclier, false);
+    assert.equal(moi(etat).vies, 3);
+    assert.equal(moi(etat).effets.bouclier, false);
 });
 
 test('un gardien qui touche le curseur sur un bord coûte une vie', () => {
     const etat = creerNiveau(niveau({ gardiens: 1 }), { largeur: 40, hauteur: 20 });
     sansDanger(etat, 35, 5);
-    etat.gardiens[0] = { x: 21, y: 19, dx: -1, dy: 0, avance: 0 };
+    etat.gardiens[0] = { x: 21, y: 0, dx: -1, dy: 0, avance: 0 }; // à côté du joueur 1 (milieu du bord haut)
     const evenements = pas(etat, 0.01, null);
-    assert.ok(evenements.some((e) => e.type === 'vie-perdue' && e.cause === 'gardien'));
+    assert.ok(evenements.some((e) => e.type === 'vie-perdue' && e.cause === 'gardien' && e.joueur === 0));
+    assert.equal(etat.joueurs[1].vies, 3, 'le second mineur, loin, ne perd rien');
 });
 
 test('le traqueur suit le tracé dès son début', () => {
     const etat = creerNiveau(niveau({ traqueur: true }), { largeur: 40, hauteur: 60 });
     sansDanger(etat, 35, 3);
-    etat.curseur = { x: 10, y: 59 };
+    moi(etat).curseur = { x: 10, y: 59 };
     pas(etat, 0.1, 'haut');
-    assert.equal(etat.traqueur !== null, true);
-    const avant = etat.traqueur;
+    assert.equal(moi(etat).traqueur !== null, true);
+    const avant = moi(etat).traqueur;
     pas(etat, 0.1, 'haut');
-    assert.ok(etat.traqueur > avant, 'il avance même quand le curseur bouge');
+    assert.ok(moi(etat).traqueur > avant, 'il avance même quand le curseur bouge');
 });
 
-test('objectif atteint : niveau gagné avec son bonus', () => {
+test('objectif atteint : manche finie, bonus à chaque joueur en jeu', () => {
     const etat = creerNiveau(niveau({ objectif: 20 }), { largeur: 40, hauteur: 20 });
     sansDanger(etat, 35, 3);
-    etat.curseur = { x: 10, y: 19 };
+    moi(etat).curseur = { x: 10, y: 19 };
     const evenements = [];
     for (let k = 0; k < 40 && !etat.fini; k += 1) evenements.push(...pas(etat, 0.05, 'haut'));
-    const gagne = evenements.find((e) => e.type === 'gagne');
-    assert.ok(gagne);
-    assert.equal(etat.fini, 'gagne');
-    assert.ok(gagne.bonus > 0, 'au-delà de l’objectif');
+    const objectif = evenements.find((e) => e.type === 'objectif');
+    assert.ok(objectif);
+    assert.equal(etat.fini, 'objectif');
+    assert.ok(objectif.bonus > 0, 'au-delà de l’objectif');
+    assert.equal(etat.joueurs[1].score, objectif.bonus, 'le second mineur, en jeu, a le bonus aussi');
+    const fin = evenements.at(-1);
+    assert.equal(fin.type, 'fin');
+    assert.deepEqual(fin.classement.map((c) => [c.rang, c.joueur]), [[1, 0], [2, 1]]);
 });
 
-test('niveau chronométré : temps écoulé, partie perdue', () => {
+test('manche chronométrée : temps écoulé, manche finie', () => {
     const etat = creerNiveau(niveau({ duree: 1 }), { largeur: 40, hauteur: 20 });
     sansDanger(etat, 35, 3);
     const evenements = [];
     for (let k = 0; k < 15; k += 1) evenements.push(...pas(etat, 0.1, null));
-    assert.ok(evenements.some((e) => e.type === 'perdu' && e.cause === 'temps'));
+    assert.ok(evenements.some((e) => e.type === 'fin' && e.cause === 'temps'));
+    assert.equal(etat.fini, 'temps');
 });
 
 test('un objet entouré est pris (vie en plus, cinq au plus)', () => {
     const etat = creerNiveau(niveau(), { largeur: 40, hauteur: 20 });
     sansDanger(etat, 35, 3);
     etat.objets = [{ type: 'vie', x: 3, y: 10, restant: 10 }];
-    etat.curseur = { x: 6, y: 19 };
+    moi(etat).curseur = { x: 6, y: 19 };
     const evenements = [];
     for (let k = 0; k < 30 && !evenements.some((e) => e.type === 'capture'); k += 1) evenements.push(...pas(etat, 0.05, 'haut'));
     assert.ok(evenements.some((e) => e.type === 'objet' && e.objet === 'vie'));
-    assert.equal(etat.vies, 4);
+    assert.equal(moi(etat).vies, 4);
     assert.equal(etat.objets.length, 0);
 });
 
@@ -228,12 +239,12 @@ test('un objet touché par le curseur est pris au passage (bonus comme piège)',
     const etat = creerNiveau(niveau(), { largeur: 40, hauteur: 20 });
     sansDanger(etat, 35, 3);
     etat.objets = [{ type: 'gel', x: 20, y: 12, restant: 10 }, { type: 'ralenti', x: 30, y: 15, restant: 10 }];
-    etat.curseur = { x: 20, y: 19 };
+    moi(etat).curseur = { x: 20, y: 19 };
     const evenements = [];
     // Monte tout droit vers le gel : pris dès qu'il est à portée, sans rien entourer
     for (let k = 0; k < 40 && !evenements.some((e) => e.type === 'objet'); k += 1) evenements.push(...pas(etat, 0.05, 'haut'));
     assert.ok(evenements.some((e) => e.type === 'objet' && e.objet === 'gel'), 'gel pris au contact');
-    assert.ok(etat.curseur.y - 12 <= Math.ceil(PORTEE_OBJET), 'pris à portée, pas après l’avoir dépassé');
+    assert.ok(moi(etat).curseur.y - 12 <= Math.ceil(PORTEE_OBJET), 'pris à portée, pas après l’avoir dépassé');
     assert.ok(etat.effets.gel > 0, 'ennemis gelés');
     assert.ok(!evenements.some((e) => e.type === 'capture'), 'sans fermer de zone');
     assert.deepEqual(etat.objets.map((o) => o.type), ['ralenti'], 'l’autre objet, loin, reste');
@@ -242,7 +253,7 @@ test('un objet touché par le curseur est pris au passage (bonus comme piège)',
 test('une ligne droite d’un bord à l’autre dévoile le côté sans rôdeur', () => {
     const etat = creerNiveau(niveau(), { largeur: 40, hauteur: 20 });
     sansDanger(etat, 33, 10); // rôdeur à droite
-    etat.curseur = { x: 15, y: 19 }; // départ en bas, comme au début d'un niveau
+    moi(etat).curseur = { x: 15, y: 19 }; // départ en bas, comme au début d'un niveau
     const evenements = [];
     for (let k = 0; k < 40 && !evenements.some((e) => e.type === 'capture'); k += 1) evenements.push(...pas(etat, 0.05, 'haut'));
     const capture = evenements.find((e) => e.type === 'capture');
@@ -256,7 +267,7 @@ test('un rôdeur de chaque côté : la plus petite zone est dévoilée et son r�
     const etat = creerNiveau(niveau({ rodeurs: 2 }), { largeur: 40, hauteur: 20 });
     etat.niveau.vitesse = 0.3;
     etat.rodeurs = [{ x: 5, y: 10, angle: Math.PI / 2 }, { x: 33, y: 10, angle: Math.PI / 2 }];
-    etat.curseur = { x: 15, y: 19 }; // tracé en x = 15 : gauche 14 colonnes, droite 24
+    moi(etat).curseur = { x: 15, y: 19 }; // tracé en x = 15 : gauche 14 colonnes, droite 24
     const evenements = [];
     for (let k = 0; k < 40 && !evenements.some((e) => e.type === 'capture'); k += 1) evenements.push(...pas(etat, 0.05, 'haut'));
     const capture = evenements.find((e) => e.type === 'capture');
@@ -300,9 +311,148 @@ test('une partie se rejoue à l’identique avec la même graine', () => {
     const jouer = () => {
         const etat = creerNiveau(niveau({ rodeurs: 2, gardiens: 1, bonus: true }), { graine: 42 });
         for (let k = 0; k < 300; k += 1) pas(etat, 1 / 60, k % 90 < 45 ? 'gauche' : 'haut');
-        return JSON.stringify({ r: etat.rodeurs, g: etat.gardiens, c: etat.curseur, s: etat.score });
+        return JSON.stringify({ r: etat.rodeurs, g: etat.gardiens, c: moi(etat).curseur, s: moi(etat).score });
     };
     assert.equal(jouer(), jouer());
+});
+
+// --- À plusieurs (#333) ----------------------------------------------------------------------------------------------
+
+/** Avance la manche de `n` pas de 0,05 s avec ces directions (une par joueur) ; rend les événements. */
+function avancer(etat, directions, n) {
+    const evenements = [];
+    for (let k = 0; k < n && !etat.fini; k += 1) evenements.push(...pas(etat, 0.05, directions));
+    return evenements;
+}
+
+/** Manche à deux sur 40 × 20, rôdeur immobile à droite ; le joueur 2 trace la colonne 10, de y = 18 à y = 11. */
+function deuxAvecTrace() {
+    const etat = creerNiveau(niveau(), { largeur: 40, hauteur: 20 });
+    sansDanger(etat, 35, 10);
+    const b = etat.joueurs[1];
+    b.curseur = { x: 10, y: 19 };
+    while (b.trace.length < 8) pas(etat, 0.01, [null, 'haut']);
+    return { etat, a: etat.joueurs[0], b };
+}
+
+test('départs régulièrement espacés sur le pourtour, à 2, 3, 4 et 6 joueurs', () => {
+    assert.deepEqual(departs(2), [{ x: 80, y: 0 }, { x: 79, y: 99 }], 'milieu haut, milieu bas');
+    assert.deepEqual(departs(4), [{ x: 80, y: 0 }, { x: 159, y: 50 }, { x: 79, y: 99 }, { x: 0, y: 49 }], 'milieu de chaque bord');
+    assert.deepEqual(departs(3), [{ x: 80, y: 0 }, { x: 159, y: 93 }, { x: 0, y: 92 }]);
+    assert.deepEqual(departs(6), [{ x: 80, y: 0 }, { x: 159, y: 7 }, { x: 159, y: 93 }, { x: 79, y: 99 }, { x: 0, y: 92 }, { x: 0, y: 6 }]);
+    const etat = creerNiveau(niveau(), { joueurs: 4 });
+    assert.deepEqual(etat.joueurs.map((j) => j.curseur), departs(4));
+    assert.equal(creerNiveau(niveau()).joueurs.length, 2, 'deux joueurs par défaut (le second est le bot)');
+});
+
+test('contact : un mineur qui touche le tracé d’un autre allume une mèche au début de ce tracé ; il ne perd rien', () => {
+    const { etat, a, b } = deuxAvecTrace();
+    a.curseur = { x: 5, y: 0 };
+    let evenements = avancer(etat, ['bas', null], 13); // A descend la colonne 5 jusqu'à y ≈ 14
+    while (a.curseur.y < 14) evenements.push(...pas(etat, 0.01, ['bas', null]));
+    evenements = [];
+    for (let k = 0; k < 40 && !evenements.some((e) => e.type === 'contact'); k += 1) evenements.push(...pas(etat, 0.01, ['droite', 'gauche']));
+    const contact = evenements.find((e) => e.type === 'contact');
+    assert.deepEqual([contact?.joueur, contact?.par], [1, 0], 'le tracé de B est touché par A');
+    assert.equal(a.curseur.x, 9, 'A bute sur le tracé de B');
+    assert.deepEqual(b.contact, { par: 0, position: b.contact.position });
+    assert.ok(b.contact.position < 1, 'la mèche part du début du tracé');
+    assert.equal(a.vies, 3);
+});
+
+test('mèche de contact arrivée : une vie en moins et retour au bord ; refermer à temps : sauvé', () => {
+    // B ne bouge plus : la mèche remonte ses 8 cases à 14 cases/s
+    let { etat, a, b } = deuxAvecTrace();
+    a.curseur = { x: 10, y: 10 }; // A juste au-dessus du bout du tracé de B
+    let evenements = avancer(etat, ['bas', null], 1);
+    assert.ok(evenements.some((e) => e.type === 'contact'));
+    evenements = avancer(etat, [null, null], 20);
+    const perte = evenements.find((e) => e.type === 'vie-perdue');
+    assert.deepEqual([perte?.joueur, perte?.cause, perte?.par], [1, 'contact', 0]);
+    assert.equal(b.vies, 2);
+    assert.deepEqual(b.curseur, { x: 10, y: 19 }, 'retour au départ du tracé, sur le bord');
+    assert.equal(etat.grille.cases.filter((c) => c === TRACE).length, a.trace.length, 'tracé de B effacé');
+
+    // Même contact, mais B file vers le haut et referme avant la mèche
+    ({ etat, a, b } = deuxAvecTrace());
+    a.curseur = { x: 10, y: 10 };
+    avancer(etat, ['bas', null], 1);
+    assert.ok(b.contact);
+    evenements = [];
+    for (let k = 0; k < 200 && !evenements.some((e) => e.type === 'capture'); k += 1) evenements.push(...pas(etat, 0.01, [null, 'gauche']));
+    assert.ok(evenements.some((e) => e.type === 'capture' && e.joueur === 1), 'B referme son tracé sur le bord gauche');
+    assert.ok(!evenements.some((e) => e.type === 'vie-perdue'));
+    assert.equal(b.vies, 3);
+    assert.equal(b.contact, null);
+});
+
+test('à zéro vie, éliminé de la manche : il garde sa surface, la manche finit s’il ne reste qu’un joueur', () => {
+    const { etat, a, b } = deuxAvecTrace();
+    b.vies = 1;
+    b.surface = 42;
+    a.curseur = { x: 10, y: 10 };
+    const evenements = avancer(etat, ['bas', null], 1).concat(avancer(etat, [null, null], 20));
+    assert.ok(evenements.some((e) => e.type === 'elimine' && e.joueur === 1));
+    assert.equal(b.elimine, true);
+    assert.equal(b.surface, 42);
+    assert.equal(etat.fini, 'dernier');
+    assert.deepEqual(evenements.at(-1).classement.map((c) => [c.rang, c.joueur, c.elimine]), [[1, 1, true], [2, 0, false]], 'classement à la surface');
+});
+
+test('capture par-dessus le tracé d’un autre : contact ; si ce tracé est effacé, ses cases reviennent à celui qui a capturé', () => {
+    const { etat, a, b } = deuxAvecTrace(); // tracé de B : colonne 10, y = 11 à 18 ; rôdeur à droite
+    a.curseur = { x: 15, y: 0 };
+    const evenements = [];
+    for (let k = 0; k < 200 && !evenements.some((e) => e.type === 'capture'); k += 1) evenements.push(...pas(etat, 0.01, ['bas', null]));
+    const capture = evenements.find((e) => e.type === 'capture');
+    assert.equal(capture.joueur, 0);
+    assert.ok(evenements.some((e) => e.type === 'contact' && e.joueur === 1 && e.par === 0), 'la zone capturée traverse le tracé de B');
+    assert.equal(etat.grille.cases[indice(etat.grille, 10, 15)], TRACE, 'le tracé de B reste un tracé');
+    assert.equal(etat.grille.cases[indice(etat.grille, 5, 15)], CAPTURE);
+    assert.equal(etat.grille.proprietaires[indice(etat.grille, 5, 15)], 1, 'case de A');
+    const surfaceA = a.surface;
+    assert.equal(surfaceA, capture.taille);
+
+    // B ne bouge plus : la mèche l'atteint, son tracé (dans la zone de A) revient à A
+    const longueur = b.trace.length;
+    avancer(etat, [null, null], 30);
+    assert.equal(b.vies, 2);
+    assert.equal(etat.grille.cases[indice(etat.grille, 10, 15)], CAPTURE);
+    assert.equal(a.surface, surfaceA + longueur);
+    assert.equal(etat.grille.captures, a.surface + b.surface);
+});
+
+test('surfaces par joueur et classement, ex aequo au même rang', () => {
+    const etat = creerNiveau(niveau(), { joueurs: 3, largeur: 40, hauteur: 20 });
+    sansDanger(etat, 35, 10);
+    moi(etat).curseur = { x: 10, y: 19 };
+    const evenements = [];
+    for (let k = 0; k < 40 && !evenements.some((e) => e.type === 'capture'); k += 1) evenements.push(...pas(etat, 0.05, ['haut', null, null]));
+    const capture = evenements.find((e) => e.type === 'capture');
+    assert.equal(moi(etat).surface, capture.taille);
+    assert.equal(pourcentageDe(etat, moi(etat)), (100 * capture.taille) / etat.grille.interieur);
+    assert.deepEqual(classement(etat).map((c) => [c.rang, c.joueur]), [[1, 0], [2, 1], [2, 2]], 'les deux autres ex aequo');
+    etat.joueurs[2].surface = capture.taille;
+    assert.deepEqual(classement(etat).map((c) => [c.rang, c.joueur]), [[1, 0], [1, 2], [3, 1]]);
+    assert.equal(classement(etat)[0].points, moi(etat).score);
+});
+
+test('bonus et pièges : le gel vaut pour tous, le ralenti pour celui qui le prend ; ennemis moins nombreux à plusieurs', () => {
+    const etat = creerNiveau(niveau(), { largeur: 40, hauteur: 20 });
+    sansDanger(etat, 35, 3);
+    etat.objets = [{ type: 'ralenti', x: 20, y: 3, restant: 10 }];
+    avancer(etat, ['bas', null], 4);
+    assert.ok(moi(etat).effets.ralenti > 0);
+    assert.equal(etat.joueurs[1].effets.ralenti, 0);
+    etat.objets = [{ type: 'gel', x: moi(etat).curseur.x, y: moi(etat).curseur.y + 1, restant: 10 }];
+    avancer(etat, ['bas', null], 1);
+    assert.ok(etat.effets.gel > 0, 'gel commun');
+
+    const n = normaliserNiveau({ rodeurs: 5, gardiens: 3 });
+    assert.deepEqual([n.rodeursAPlusieurs, n.gardiensAPlusieurs], [3, 2], 'la moitié, arrondie au-dessus');
+    assert.equal(normaliserNiveau({ rodeurs: 5, rodeursAPlusieurs: 4 }).rodeursAPlusieurs, 4);
+    assert.equal(creerNiveau(n, { graine: 3 }).rodeurs.length, 3);
+    assert.equal(creerNiveau(n, { graine: 3, joueurs: 1 }).rodeurs.length, 5);
 });
 
 // --- Quiz du cartel ------------------------------------------------------------------------------------------------
@@ -358,14 +508,15 @@ test('hors tracé, le curseur reste toujours sur un bord, même après une captu
     let horsBord = 0;
     for (let g = 1; g <= 80; g += 1) {
         const etat = creerNiveau(niveau({ rodeurs: 2, objectif: 95 }), { graine: g, largeur: 60, hauteur: 40 });
-        etat.vies = 99;
+        moi(etat).vies = 99;
         const tirage = hasard(g * 31);
         let direction = 'haut';
         for (let k = 0; k < 1500 && !etat.fini; k += 1) {
             if (tirage() < 0.06) direction = DIRS[Math.floor(tirage() * DIRS.length)];
             pas(etat, 0.05, direction);
-            const { x, y } = etat.curseur;
-            if (etat.trace.length === 0 && !estBord(etat.grille, x, y)) horsBord += 1;
+            const { x, y } = moi(etat).curseur;
+            // Manche finie : tout peut être dévoilé (plus aucun bord)
+            if (!etat.fini && moi(etat).trace.length === 0 && !estBord(etat.grille, x, y)) horsBord += 1;
         }
     }
     assert.equal(horsBord, 0);
@@ -376,9 +527,9 @@ test('recalerCurseur : une case entourée de zones dévoilées renvoie le curseu
     const g = etat.grille;
     // Tout dévoilé sauf une bande voilée à droite : la case (5, 5) n'est plus un bord
     for (let y = 1; y < 11; y += 1) for (let x = 1; x < 15; x += 1) g.cases[indice(g, x, y)] = CAPTURE;
-    etat.curseur = { x: 5, y: 5 };
+    moi(etat).curseur = { x: 5, y: 5 };
     assert.equal(estBord(g, 5, 5), false);
-    recalerCurseur(etat);
-    assert.ok(estBord(g, etat.curseur.x, etat.curseur.y), `curseur en ${etat.curseur.x},${etat.curseur.y}`);
-    assert.equal(etat.curseur.x, 14, 'bord le plus proche : la limite du voile');
+    recalerCurseur(etat, moi(etat));
+    assert.ok(estBord(g, moi(etat).curseur.x, moi(etat).curseur.y), `curseur en ${moi(etat).curseur.x},${moi(etat).curseur.y}`);
+    assert.equal(moi(etat).curseur.x, 14, 'bord le plus proche : la limite du voile');
 });
