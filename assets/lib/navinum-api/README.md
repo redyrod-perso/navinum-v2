@@ -493,7 +493,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `Bandeau` | `NavinumAPI.Bandeau`, `api.bandeau` | bandeau Navinum (voir [Bandeau](#bandeau-navinum)) |
 | `Configuration` | `api.configuration` | manifeste et configuration de l'interactif (voir [Configuration](#configuration-de-linteractif-lancé-ou-autonome)) |
 | `Memoire` | `api.memoire` | mémoire du joueur par interactif : `lire()`, `ecrire(etat)`, `effacer()` (voir [Mémoire](#mémoire-du-joueur)) |
-| `PleinEcran` | `NavinumAPI.PleinEcran`, `api.pleinEcran` | plein écran : `possible()`, `actif()`, `basculer()`, `onChange(callback)` |
+| `PleinEcran` | `NavinumAPI.PleinEcran`, `api.pleinEcran` | plein écran : `possible()`, `actif()`, `basculer()`, `onChange(callback)` ; orientation en plein écran : `verrouillerOrientation('landscape')`, `deverrouillerOrientation()` (Android ; `false` sans erreur ailleurs) |
 | `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`), `lancer(etapeId)`, `lancerInteractif(interactifId)`, `progression()` |
 | `creerHooks` | `NavinumAPI.creerHooksReact` | hooks React facultatifs (voir [Avec React](#avec-react)) |
 
@@ -864,6 +864,9 @@ api.bandeau.masquer();                                  // plein écran, fin de 
   - **en portrait**, il tient sur une ligne ;
   - un **bouton plein écran** apparaît si l'appareil le permet (pas sur iPhone), avec `pleinEcran: false` pour le
     masquer. Le même service est disponible pour un jeu : `api.pleinEcran.possible()`, `basculer()`, `onChange()`.
+    Un jeu qui se joue en paysage peut verrouiller l'orientation dès l'entrée en plein écran :
+    `api.pleinEcran.onChange(actif => { if (actif) api.pleinEcran.verrouillerOrientation('landscape'); })` (Android ;
+    rend `false` sans erreur sur iPhone et sur ordinateur).
 - **Retour au portail** (depuis 0.34.0) : icône maison dans le bandeau, confirmée par un **appui maintenu 1,5 s**
   (un anneau se remplit ; relâcher annule ; au clavier, maintenir Entrée ou Espace ; un appui bref rappelle la marche à
   suivre). Elle ramène à la page de l'exposition du lancement, sinon à l'accueil du portail. Pour enregistrer quelque

@@ -3,22 +3,29 @@
 .ao-page { padding-block: var(--nv-esp-5) var(--nv-esp-6); }
 .ao-aide { padding-inline-start: var(--nv-esp-5); display: grid; gap: var(--nv-esp-1); }
 
-/* Écran de jeu : la salle occupe toute la place laissée par le bandeau (qui réserve sa marge sur body), la page ne
-   défile jamais (règles « Smartphones » du kit) ; tout le reste est en surimpression au bord. */
+/* Écran de jeu : la place laissée par le bandeau (qui réserve sa marge sur body), la page ne défile jamais (règles
+   « Smartphones » du kit). Deux zones (#321) : la salle, avec en surimpression aux coins le HUD, le joystick et
+   « Examiner » ; les actions d'équipe (indices, signaux, voix) à côté, jamais par-dessus la salle : colonne à droite
+   (ordinateur, paysage ; à gauche de la colonne du bandeau), barre en bas en portrait. Phaser suit la taille de la
+   salle (Scale.RESIZE sur .ao-scene). */
 .ao-jeu {
     position: relative;
     height: 100dvh;
     overflow: hidden;
     background: var(--nv-fond-profond);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr);
 }
 body.nv-avec-bandeau .ao-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur, 0px)); }
 /* Pendant la partie, rien ne dépasse (la zone d'annonce aux lecteurs d'écran est sous la salle) */
 body:has(.ao-jeu) { overflow: hidden; }
-.ao-scene { position: absolute; inset: 0; }
+.ao-scene { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
 .ao-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
 .ao-hud {
     position: absolute;
+    z-index: 1;
     top: var(--nv-esp-2);
     left: max(var(--nv-esp-2), env(safe-area-inset-left));
     display: grid;
@@ -108,13 +115,42 @@ body:has(.ao-jeu) { overflow: hidden; }
     .ao-page { padding-block: var(--nv-esp-3) var(--nv-esp-4); }
     .ao-hud .ao-titre, .ao-touches { display: none; }
     .ao-joystick { width: 112px; height: 112px; }
+    /* HUD compact (#321) : chrono, énigmes et objets examinés à la suite, sur une ou deux lignes */
+    .ao-hud { top: var(--nv-esp-1); right: var(--nv-esp-2); padding: var(--nv-esp-1) var(--nv-esp-2); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--nv-esp-3); width: fit-content; }
 }
+
+/* « Tournez votre téléphone » (#321) : téléphone en portrait, par-dessus la salle, ignorable (« Jouer quand même ») */
+.ao-tourner {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: var(--nv-esp-5);
+    text-align: center;
+    background: var(--nv-fond-profond);
+    color: var(--nv-texte);
+}
+.ao-tourner[hidden] { display: none; }
+.ao-tourner__icone { font-size: 3rem; margin: 0 0 var(--nv-esp-3); }
+.ao-tourner .nv-bouton { min-height: 56px; }
+@media (prefers-reduced-motion: no-preference) {
+    .ao-tourner__icone { animation: ao-tourner 2.4s ease-in-out infinite; }
+}
+@keyframes ao-tourner { 0%, 40% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
+
+/* Marges entre un texte et le bouton qui le suit (#321, porteur) : quelques pixels, là où le jeu avait mis la marge à
+   zéro (listes des panneaux, bilan de fin, champ de réponse) ; les paragraphes et autres listes gardent celle du thème */
+:is(.ao-enigmes__liste, .ao-indices__liste, .ao-bilan, .ao-reponse):not(:last-child) { margin-bottom: var(--nv-esp-2); }
 
 /* Téléphone en paysage : le bandeau passe en colonne à droite, la salle prend toute la hauteur */
 @media (orientation: landscape) and (max-height: 500px) {
     body.nv-avec-bandeau .ao-jeu { height: 100dvh; }
     .ao-hud .ao-titre, .ao-touches { display: none; }
-    .ao-hud { padding: var(--nv-esp-1) var(--nv-esp-2); }
+    /* HUD sur une ligne (#321) : chrono · énigmes · objets examinés */
+    .ao-hud { padding: var(--nv-esp-1) var(--nv-esp-2); top: var(--nv-esp-1); display: flex; align-items: baseline; gap: var(--nv-esp-1) var(--nv-esp-3); white-space: nowrap; }
     .ao-joystick { width: 112px; height: 112px; left: max(var(--nv-esp-3), env(safe-area-inset-left)); bottom: var(--nv-esp-3); }
     .ao-panneau { padding: var(--nv-esp-3); }
     .ao-panneau__image { max-height: 40dvh; width: auto; margin-inline: auto; }
@@ -146,16 +182,27 @@ body:has(.ao-jeu) { overflow: hidden; }
     pointer-events: none;
 }
 .ao-actions {
-    position: absolute;
-    top: 50%;
-    right: max(var(--nv-esp-2), env(safe-area-inset-right));
-    transform: translateY(-50%);
-    display: grid;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
     gap: var(--nv-esp-2);
+    width: 13rem;
+    box-sizing: border-box;
+    padding: var(--nv-esp-2);
+    padding-right: max(var(--nv-esp-2), env(safe-area-inset-right));
+    overflow-y: auto;
+    background: var(--nv-surface);
+    border-left: 1px solid var(--nv-bordure);
 }
+/* Rien à montrer (entraînement seul, avant les énigmes) : la salle prend toute la place */
+.ao-actions:not(:has(> :not([hidden]))) { display: none; }
 .ao-signaux { display: grid; gap: var(--nv-esp-1); }
 .ao-bouton-indices { min-height: 44px; }
 .ao-signal { min-height: 44px; justify-content: flex-start; }
+/* Écran tactile : zones de toucher de 56 px au moins (#321) */
+@media (pointer: coarse) {
+    .ao-bouton-indices, .ao-signal, .ao-parler, .ao-son { min-height: 56px; }
+}
 .ao-signal[aria-pressed="true"] { outline: 3px solid var(--nv-accent); outline-offset: 2px; }
 .ao-canvas--repere { cursor: crosshair; }
 /* Messages vocaux (#293) : bouton à maintenir (aucun geste du navigateur dessus : ni défilement, ni menu, ni sélection) */
@@ -175,10 +222,32 @@ body:has(.ao-jeu) { overflow: hidden; }
 @media (max-width: 480px), (orientation: landscape) and (max-height: 500px) {
     .ao-signal, .ao-parler, .ao-son { padding-inline: var(--nv-esp-2); }
     .ao-signal, .ao-parler, .ao-son { font-size: var(--nv-taille-petite); }
-    /* Signaux et voix sur deux colonnes : la colonne des actions laisse la place au bouton « Examiner » */
-    .ao-signaux, .ao-voix { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 17rem; }
-    .ao-vocal { grid-column: 1 / -1; }
     .ao-equipe-hud { display: none; }
+}
+/* Téléphone en paysage : colonne d'actions sur deux colonnes de boutons, pour tenir dans la hauteur */
+@media (orientation: landscape) and (max-height: 500px) {
+    .ao-actions { width: clamp(9.5rem, 26vw, 12rem); justify-content: flex-start; padding-block: var(--nv-esp-1); gap: var(--nv-esp-1); }
+    .ao-signaux, .ao-voix { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; }
+    .ao-vocal { grid-column: 1 / -1; }
+}
+/* Boutons d'action étroits (portrait, téléphone en paysage) : icône au-dessus du libellé */
+@media (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
+    .ao-signal, .ao-parler, .ao-son { flex-direction: column; justify-content: center; gap: 0; padding-inline: var(--nv-esp-1); line-height: 1.15; text-align: center; }
+}
+/* Portrait : barre d'actions en bas, sous la salle (là où l'écran était vide) ; icône au-dessus du libellé */
+@media (orientation: portrait) {
+    .ao-jeu { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+    .ao-actions {
+        width: auto;
+        max-height: 40dvh;
+        padding: var(--nv-esp-2) max(var(--nv-esp-2), env(safe-area-inset-right)) max(var(--nv-esp-2), env(safe-area-inset-bottom)) max(var(--nv-esp-2), env(safe-area-inset-left));
+        border-left: 0;
+        border-top: 1px solid var(--nv-bordure);
+        gap: var(--nv-esp-1);
+    }
+    .ao-signaux { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .ao-voix { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: none; }
+    .ao-vocal { grid-column: 1 / -1; }
 }
 
 /* Énigmes (#262) : liste dans le panneau d'un objet, réponse selon le type, indices, débriefing */

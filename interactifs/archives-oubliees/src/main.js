@@ -33,7 +33,7 @@ import {
     annonceChrono, autresJoueurs, avatars, changementsPresence, codeLisible, dureeMission, echeance, ecranDe,
     formaterRestant, phrasePresence,
 } from './reseau/equipe.js';
-import { acces, dansLaPhrase, lireSalles, phrasePorteFermee } from './monde/salles.js';
+import { acces, dansLaPhrase, lireSalles, phrasePorteFermee, phraseSalleExaminee } from './monde/salles.js';
 import { creerEmetteur, lirePosition } from './reseau/positions.js';
 import { SIGNAUX, creerLimiteur, encoderSignal, lireSignal } from './reseau/signaux.js';
 import { TOUCHE_PARLER, boutonParler, debutParole, dernierMessage, dureeLisible, messageErreurVoix, phraseMessageMuet, phraseParole } from './reseau/voix.js';
@@ -70,6 +70,8 @@ const etat = {
     enigmes: [], // énigmes de la configuration (sans leurs secrets)
     ouverte: null, // énigme affichée dans le panneau
     saisies: new Map(), // rang → réponse en cours (gardée d'un rendu à l'autre)
+    portraitAccepte: false, // « Jouer quand même » en portrait (#321) : on ne le redemande plus de la visite
+    arretOrientation: null,
     messages: new Map(), // rang → dernier message de vérification
     part: [], // mes indices répartis (serveur)
     entrainement: false, // « S'entraîner seul » : la partie se lance seule
@@ -436,6 +438,7 @@ function tempsEcoule() {
         return;
     }
     etat.finie = true;
+    majTourner();
     etat.scene?.figer(true);
     basculerRepere(false);
     const { fin } = etat.vues;
@@ -451,12 +454,46 @@ function tempsEcoule() {
 async function quitterSalle() {
     clearInterval(etat.chrono);
     fermerVoix();
+    etat.arretOrientation?.();
+    etat.arretOrientation = null;
+    api.pleinEcran?.deverrouillerOrientation?.();
     etat.lance?.jeu.destroy(false);
     Object.assign(etat, { multi: false, scene: null, lance: null, finie: false, repere: false, emetteur: null, ouverte: null, part: [], entrainement: false, debut: 0, salle: null });
     etat.saisies.clear();
     etat.messages.clear();
     await etat.partie.quitter();
     ecranAccueil();
+}
+
+// --- Orientation (#321) ---------------------------------------------------------------------------------------------
+/** Téléphone tenu en portrait (écran tactile étroit) : c'est là qu'on propose de tourner l'appareil. */
+const portraitTelephone = window.matchMedia?.('(orientation: portrait) and (pointer: coarse) and (max-width: 700px)') ?? null;
+
+/** Montre « Tournez votre téléphone » en portrait sur téléphone, tant que le joueur n'a pas choisi de jouer quand même. */
+function majTourner() {
+    const tourner = etat.vues?.tourner;
+    if (!tourner?.isConnected) return;
+    const montrer = Boolean(portraitTelephone?.matches) && !etat.portraitAccepte && !etat.finie;
+    if (tourner.hidden === !montrer) return;
+    tourner.hidden = !montrer;
+    if (montrer) tourner.querySelector('button').focus();
+}
+
+/**
+ * Pendant la partie : suit l'orientation (écran « Tournez votre téléphone ») et, en plein écran, verrouille le paysage
+ * si l'appareil le permet (Android ; rien sur iPhone ni sur ordinateur, sans erreur), par la librairie.
+ */
+function suivreOrientation() {
+    etat.arretOrientation?.();
+    const verrouiller = (actif) => { if (actif) api.pleinEcran?.verrouillerOrientation?.('landscape'); };
+    const arretPleinEcran = api.pleinEcran?.onChange?.(verrouiller) ?? (() => {});
+    verrouiller(api.pleinEcran?.actif?.());
+    portraitTelephone?.addEventListener?.('change', majTourner);
+    etat.arretOrientation = () => {
+        arretPleinEcran();
+        portraitTelephone?.removeEventListener?.('change', majTourner);
+    };
+    majTourner();
 }
 
 // --- Énigmes (#262) --------------------------------------------------------------------------------------------------
@@ -656,6 +693,7 @@ function ouvrirIndices() {
 function finDePartie(e) {
     if (etat.finie) return;
     etat.finie = true;
+    majTourner();
     clearInterval(etat.chrono);
     etat.scene?.figer(true);
     basculerRepere(false);
@@ -760,12 +798,23 @@ async function entrer({ multi = false } = {}) {
     const voix = el('div', { class: 'ao-voix', role: 'group', 'aria-label': 'Messages vocaux', hidden: true }, boutonParlerVue, boutonSon, boutonEcouter, dernierVocal);
     etat.vues = { canvas, progression, fps, examiner, panneau, chrono, equipe, journal: journalZone, fin, boutonsSignaux, enigmesHud, boutonIndices, indices, touches, briefing, voix, boutonParler: boutonParlerVue, boutonSon, boutonEcouter, dernierVocal };
 
+    // Téléphone en portrait (#321) : le jeu se joue mieux en paysage ; on le propose, sans l'imposer
+    const tourner = el('div', { class: 'ao-tourner', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ao-tourner-titre', hidden: true },
+        el('p', { class: 'ao-tourner__icone', 'aria-hidden': 'true' }, '📱'),
+        el('h2', { id: 'ao-tourner-titre' }, 'Tournez votre téléphone'),
+        el('p', {}, 'Les Archives se jouent mieux en paysage : la salle est plus grande et les commandes ne la cachent pas.'),
+        el('button', { type: 'button', class: 'nv-bouton', onclick: () => { etat.portraitAccepte = true; majTourner(); } }, 'Jouer quand même'));
+    etat.vues.tourner = tourner;
+
+    // La salle, et ses commandes en surimpression aux coins (HUD, joystick, « Examiner ») ; les actions d'équipe
+    // (indices, signaux, voix) sont HORS de la salle (#321) : barre en bas en portrait, colonne sur le côté sinon
     app.className = 'ao-jeu';
-    app.replaceChildren(scene,
+    scene.append(
         el('div', { class: 'ao-hud' }, el('h1', { class: 'ao-titre' }, etat.nom), chrono, enigmesHud, progression, equipe, fps),
-        journalZone,
-        touches,
-        el('div', { class: 'ao-actions' }, boutonIndices, signaux, voix), joystick, examiner, panneau, indices, briefing, fin);
+        journalZone, touches, joystick, examiner);
+    app.replaceChildren(scene,
+        el('div', { class: 'ao-actions' }, boutonIndices, signaux, voix), tourner, panneau, indices, briefing, fin);
+    suivreOrientation();
     mettreAJourProgression();
     majProgressionEnigmes();
 
@@ -1091,9 +1140,7 @@ function fermerPanneau() {
     if (!etat.finie) etat.scene?.figer(false);
     if (etat.salleTermineeAAnnoncer) {
         etat.salleTermineeAAnnoncer = false;
-        annoncer(etat.suivi.complet
-            ? 'Tous les objets de la mission ont été examinés. Bravo, les archives sont explorées !'
-            : `Tous les objets de ${etat.dansLaPhrase(salle.titre)} ont été examinés.`);
+        annoncer(phraseSalleExaminee(etat.salle, etat.suivi.complet));
     }
 }
 

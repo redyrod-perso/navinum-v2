@@ -91,7 +91,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.configuration` | Réglages de l'admin (par interactif, par placement), **nom du jeu** | `charger()` → `{ config, ctx, manifest, interactif }` (`interactif.libelle` : nom saisi dans l'admin, à afficher) ; `ctx.onConfigChange()` à chaud |
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
 | `api.bandeau` | Bandeau Navinum : joueur et son menu (« Ce n'est pas moi »), **actions du jeu** (son, pause…), score, XP, médailles, retour au portail, plein écran, gains animés ; colonne à droite sur téléphone en paysage | `afficher({ avantPortail })` ; `actions([…])`, `majAction(id, …)` ; jeu solo : `score(n)` |
-| `api.pleinEcran` | Plein écran de la page (masqué si impossible, iPhone) | `possible()`, `basculer()`, `onChange()` |
+| `api.pleinEcran` | Plein écran de la page (masqué si impossible, iPhone) ; orientation verrouillée en plein écran (Android) | `possible()`, `basculer()`, `onChange()`, `verrouillerOrientation('landscape')` |
 | `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur, **signaux éphémères** (positions, signaux prédéfinis, réactions) | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `exclure`, `demarrer`, `verifier`, `terminer`, `signaler`, `onSignal`, `etatPartage` (`lire`, `ecrire`, `modifier`, `actuel`), `onEtatPartage`, `part`, `onPart`, `partager` ; `codeInvitation()` |
 | `api.horloge` | Heure du serveur, chrono commun | `synchroniser()`, temps restant avant une échéance |
 | `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, `medailles()` |
@@ -764,6 +764,15 @@ hauteur manque le plus.
     défile seul. Le lobby passe en deux colonnes en paysage. En fin de partie, le résultat s'affiche avant les images ;
   - **quiz** : en paysage, les réponses passent sur deux colonnes, les scores sur une ligne, et les notifications à
     gauche de la colonne du bandeau (`var(--nv-bandeau-colonne)`).
+  - **Archives oubliées** (#321) : la salle et les actions d'équipe (indices, signaux, voix) sont deux zones d'une
+    grille, jamais l'une par-dessus l'autre : colonne opaque à droite (à gauche de celle du bandeau) en paysage, barre
+    en bas en portrait, boutons de 56 px ; seuls le HUD (une ligne en paysage), le joystick et « Examiner » restent en
+    surimpression aux coins de la salle. En portrait sur téléphone, un écran « Tournez votre téléphone » qu'on peut
+    ignorer (« Jouer quand même ») ; en plein écran, l'orientation est verrouillée en paysage par
+    `api.pleinEcran.verrouillerOrientation('landscape')` là où l'appareil le permet (Android).
+- **Orientation** : un jeu qui se joue mieux en paysage le **propose** en portrait sans l'imposer, et peut verrouiller
+  le paysage en plein écran (`api.pleinEcran.onChange(actif => actif && api.pleinEcran.verrouillerOrientation())`) ;
+  jamais `screen.orientation` en direct (règle des interactifs : tout passe par la librairie).
 - **Styles en ligne** (`style={{ … }}`) : à éviter pour la mise en page, car une media query ne peut pas les
   remplacer. Utiliser des classes.
 

@@ -13,6 +13,14 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 - `api.portail.catalogue()` : l'interactif de chaque étape porte aussi `synopsis`, `description` et `images` (liste
   d'adresses absolues), pour présenter l'étape au visiteur (#317). Réponse du serveur seulement, librairie inchangée.
 
+## [0.49.0] - 2026-12-05
+
+### Added
+- `api.pleinEcran.verrouillerOrientation(orientation = 'landscape')` et `deverrouillerOrientation()` (#321) :
+  verrouillent l'orientation de l'écran pendant le plein écran (`screen.orientation.lock`), pour un jeu qui se joue
+  mieux en paysage. Rend `false` sans erreur hors plein écran ou là où l'appareil ne le permet pas (iPhone,
+  ordinateur) ; le verrou tombe à la sortie du plein écran.
+
 ## [0.48.1] - 2026-12-04
 
 ### Changed

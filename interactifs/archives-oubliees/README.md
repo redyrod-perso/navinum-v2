@@ -87,6 +87,13 @@ dans une brèche du muret de l'avant (tuile laissée vide) ; on y arrive en vena
 | `viens-ici`, `trouve`, `aide` | `{ x, y }` (+ `objet` pour `trouve`) | bouton ou touches 1 à 3 |
 | `repere` | `{ x, y }` | bouton ou touche 4, puis toucher la salle (Entrée : à ses pieds) |
 
+Écran de jeu (#321) : la salle et les actions d'équipe (Indices, signaux, voix) sont deux zones distinctes, jamais
+l'une sur l'autre : colonne opaque à droite (ordinateur, téléphone en paysage, à gauche de la colonne du bandeau),
+barre en bas en portrait ; boutons de 56 px sur écran tactile. Le HUD (chrono, énigmes, objets examinés) reste en
+haut de la salle, sur une ligne en paysage ; joystick et « Examiner » aux coins bas de la salle. En portrait sur
+téléphone : « Tournez votre téléphone », qu'on peut ignorer (« Jouer quand même », pour toute la visite) ; en plein
+écran, le paysage est verrouillé là où l'appareil le permet (Android, `api.pleinEcran.verrouillerOrientation`).
+
 Réglages : `duree` (s, chronomètre commun) et `x-navinum.signaux.intervalle` (ms) dans le manifeste. Avatars : rang
 du joueur dans la partie (le même chez tous), 8 teintes. Rien d'important ne dépend des positions (on ne triche pas
 en se déplaçant) : les données reçues sont seulement lues et bornées à la salle.

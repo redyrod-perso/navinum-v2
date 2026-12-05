@@ -69,6 +69,21 @@ export function dansLaPhrase(titre) {
     return titre ? titre.charAt(0).toLowerCase() + titre.slice(1) : '';
 }
 
+/** Annonce quand tous les objets d'une salle (ou de toute la mission) ont été examinés. */
+export function phraseSalleExaminee(salle, missionComplete) {
+    return missionComplete
+        ? 'Tous les objets de la mission ont été examinés. Bravo, les archives sont explorées !'
+        : `Tous les objets ${deLaSalle(salle?.titre)} ont été examinés.`;
+}
+
+/** « de » devant le titre d'une salle, contracté : du vestibule, des archives, de la salle, de l'observatoire. */
+function deLaSalle(titre) {
+    const t = dansLaPhrase(titre) || 'la salle';
+    if (t.startsWith('le ')) return `du ${t.slice(3)}`;
+    if (t.startsWith('les ')) return `des ${t.slice(4)}`;
+    return `de ${t}`;
+}
+
 /** Phrase d'une porte fermée (accordée à la porte, quel que soit le titre de la salle). */
 export function phrasePorteFermee(salle, manquantes) {
     const vers = `La porte vers ${dansLaPhrase(salle.titre)} est fermée`;
