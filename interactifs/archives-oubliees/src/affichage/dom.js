@@ -2,7 +2,10 @@
  * Petit outil de rendu, sans framework : du DOM, jamais de HTML construit à partir de textes (joueurs, configuration).
  */
 
-/** Crée un élément : `el('button', { class: 'nv-bouton', onclick: f }, 'Valider')`. */
+/**
+ * Crée un élément : `el('button', { class: 'nv-bouton', onclick: f }, 'Valider')`. Les enfants peuvent être des
+ * tableaux imbriqués à toute profondeur (ex. `liste.map(x => [el('dt'), el('dd')])`), aplatis dans l'ordre (#320).
+ */
 export function el(balise, attributs = {}, ...enfants) {
     const noeud = document.createElement(balise);
     for (const [nom, valeur] of Object.entries(attributs)) {
@@ -10,7 +13,7 @@ export function el(balise, attributs = {}, ...enfants) {
         else if (valeur === true) noeud.setAttribute(nom, '');
         else if (valeur !== false && valeur != null) noeud.setAttribute(nom, valeur);
     }
-    for (const enfant of enfants.flat()) {
+    for (const enfant of enfants.flat(Infinity)) {
         if (enfant != null && enfant !== false) noeud.append(enfant instanceof Node ? enfant : document.createTextNode(String(enfant)));
     }
     return noeud;
@@ -30,7 +33,7 @@ export function remplacer(conteneur, ...enfants) {
     const saisies = new Map();
     conteneur.querySelectorAll('input[name], textarea[name]').forEach((champ) => saisies.set(cleDe(champ), champ.value));
 
-    conteneur.replaceChildren(...enfants.flat().filter((e) => e != null && e !== false));
+    conteneur.replaceChildren(...enfants.flat(Infinity).filter((e) => e != null && e !== false));
 
     conteneur.querySelectorAll('input[name], textarea[name]').forEach((champ) => {
         const avant = saisies.get(cleDe(champ));

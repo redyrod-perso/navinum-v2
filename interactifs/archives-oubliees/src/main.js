@@ -676,9 +676,9 @@ function finDePartie(e) {
         el('p', {}, resume),
         // Résultats (#263) : temps, indices, réponses fausses, et ce que chacun a résolu
         el('dl', { class: 'ao-resultats' },
-            b.duree !== null && gagne ? [el('dt', {}, 'Temps'), el('dd', {}, formaterDuree(b.duree))] : null,
-            el('dt', {}, 'Indices demandés'), el('dd', {}, String(b.indices)),
-            el('dt', {}, 'Réponses fausses'), el('dd', {}, String(b.erreurs)),
+            b.duree !== null && gagne ? [el('dt', {}, 'Temps'), el('dd', { class: 'ao-resultats__nombre' }, formaterDuree(b.duree))] : null,
+            el('dt', {}, 'Indices demandés'), el('dd', { class: 'ao-resultats__nombre' }, String(b.indices)),
+            el('dt', {}, 'Réponses fausses'), el('dd', { class: 'ao-resultats__nombre' }, String(b.erreurs)),
             seul() ? null : b.parJoueur.map((j) => [el('dt', {}, j.moi ? `${j.nom} (vous)` : j.nom), el('dd', {}, j.resolues.length ? j.resolues.join(', ') : '—')])),
         // Débriefing : explication et anecdote de chaque énigme résolue, à déplier
         el('ul', { class: 'ao-bilan' }, etat.enigmes.map((enigme) => {

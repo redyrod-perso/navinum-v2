@@ -226,7 +226,9 @@ zone) et l'**épreuve finale à deux** (la vitrine, association, qui requiert to
 que la mission se résout de salle en salle sans blocage.
 
 Résultats de fin : mission réussie ou temps écoulé, temps mis, indices demandés, réponses fausses, énigmes de chaque
-joueur, et le débriefing de chaque énigme à déplier.
+joueur, et le débriefing de chaque énigme à déplier. Grille des résultats : libellés (noms des joueurs) sur la moitié de la largeur au plus,
+coupés s'ils sont trop longs ; valeurs chiffrées (« 10 min 54 s ») jamais coupées ; le bilan défile dans la fenêtre
+sur téléphone (#320).
 
 ## Gamification (#263)
 
