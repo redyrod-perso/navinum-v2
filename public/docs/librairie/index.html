@@ -540,7 +540,7 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 <tr>
 <td><code>PleinEcran</code></td>
 <td><code>NavinumAPI.PleinEcran</code>, <code>api.pleinEcran</code></td>
-<td>plein écran : <code>possible()</code>, <code>actif()</code>, <code>basculer()</code>, <code>onChange(callback)</code></td>
+<td>plein écran : <code>possible()</code>, <code>actif()</code>, <code>basculer()</code>, <code>onChange(callback)</code> ; orientation en plein écran : <code>verrouillerOrientation('landscape')</code>, <code>deverrouillerOrientation()</code> (Android ; <code>false</code> sans erreur ailleurs)</td>
 </tr>
 <tr>
 <td><code>Portail</code></td>
@@ -919,7 +919,10 @@ ensuite vers la connexion du portail avec <code>changer=1</code> : le portail ou
 (<code>padding-right</code> sur <code>body</code>) ;</li>
 <li><strong>en portrait</strong>, il tient sur une ligne ;</li>
 <li>un <strong>bouton plein écran</strong> apparaît si l'appareil le permet (pas sur iPhone), avec <code>pleinEcran: false</code> pour le
-masquer. Le même service est disponible pour un jeu : <code>api.pleinEcran.possible()</code>, <code>basculer()</code>, <code>onChange()</code>.</li>
+masquer. Le même service est disponible pour un jeu : <code>api.pleinEcran.possible()</code>, <code>basculer()</code>, <code>onChange()</code>.
+Un jeu qui se joue en paysage peut verrouiller l'orientation dès l'entrée en plein écran :
+<code>api.pleinEcran.onChange(actif =&gt; { if (actif) api.pleinEcran.verrouillerOrientation('landscape'); })</code> (Android ;
+rend <code>false</code> sans erreur sur iPhone et sur ordinateur).</li>
 </ul>
 </li>
 <li><strong>Retour au portail</strong> (depuis 0.34.0) : icône maison dans le bandeau, confirmée par un <strong>appui maintenu 1,5 s</strong>

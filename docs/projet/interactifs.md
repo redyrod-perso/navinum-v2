@@ -552,6 +552,12 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   multijoueur (`el()` n'aplatissait qu'un niveau de tableaux ; il aplatit maintenant à toute profondeur, test
   `tests/dom.test.js`) ; les valeurs chiffrées des résultats ne se coupent plus, les libellés (noms longs) prennent la
   moitié de la largeur au plus.
+  Téléphone (#321, manifeste 0.10.0) : actions d'équipe (indices, signaux, voix) hors de la salle, en colonne opaque
+  à droite en paysage et en barre en bas en portrait (boutons de 56 px) ; HUD sur une ligne en paysage ; « Tournez
+  votre téléphone » en portrait, ignorable ; paysage verrouillé en plein écran (librairie 0.49.0,
+  `api.pleinEcran.verrouillerOrientation`) ; quelques pixels entre les listes des panneaux et le bouton qui suit.
+  Corrigé au passage : fermer le panneau du dernier objet d'une salle levait une erreur (`salle` non déclarée) et
+  l'annonce « Tous les objets du vestibule ont été examinés » ne partait pas (`phraseSalleExaminee`, testée).
 - **Phase 4 (#263), gamification** (manifeste 0.6.0) : à la fin, chaque joueur envoie `mission.terminee`
   (`{ groupe, joueur }`, règle `scoreSession` : le serveur reprend le résultat de la partie). XP : énigmes de l'équipe
   (×20) et les siennes (×10), moins 5 par indice demandé par l'équipe ; victoire 50 + 1 par 30 s restantes ; 30 sans

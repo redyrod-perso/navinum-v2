@@ -56,6 +56,47 @@ export class PleinEcran {
     }
 
     /**
+     * Écran de la page (`screen`), celui du document injecté en test.
+     * @private
+     */
+    ecran() {
+        if (this.docInjecte) return this.docInjecte.defaultView?.screen || null;
+        return typeof screen !== 'undefined' ? screen : null;
+    }
+
+    /**
+     * Verrouille l'orientation de l'écran (#321), par exemple en paysage pour un jeu qui s'y joue mieux. Le navigateur
+     * ne l'accepte qu'en plein écran et sur certains appareils (Android ; pas sur iPhone ni sur ordinateur) : ailleurs,
+     * rend false, sans erreur. Le verrou tombe de lui-même à la sortie du plein écran.
+     *
+     * @param {'landscape'|'portrait'|'any'|'natural'|string} [orientation='landscape'] - Valeur de `screen.orientation.lock()`
+     * @returns {Promise<boolean>} true si l'orientation est verrouillée
+     * @example
+     * // Jeu en paysage : verrouiller dès que le joueur passe en plein écran (bouton du bandeau)
+     * api.pleinEcran.onChange(actif => { if (actif) api.pleinEcran.verrouillerOrientation('landscape'); });
+     */
+    async verrouillerOrientation(orientation = 'landscape') {
+        const o = this.ecran()?.orientation;
+        if (!o || typeof o.lock !== 'function' || !this.actif()) return false;
+        try {
+            await o.lock(orientation);
+            return true;
+        } catch (e) {
+            return false; // appareil qui ne le permet pas, ou refus du navigateur
+        }
+    }
+
+    /** Libère l'orientation verrouillée par {@link PleinEcran#verrouillerOrientation} (sans effet sinon). */
+    deverrouillerOrientation() {
+        const o = this.ecran()?.orientation;
+        try {
+            if (o && typeof o.unlock === 'function') o.unlock();
+        } catch (e) {
+            /* rien de verrouillé */
+        }
+    }
+
+    /**
      * Suit les entrées et sorties du plein écran (bouton, touche Échap, geste du système).
      * @param {function(boolean): void} callback
      * @returns {function(): void} Fonction de désabonnement

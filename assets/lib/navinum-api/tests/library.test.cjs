@@ -1923,6 +1923,34 @@ test('pleinEcran : possible, entrer, sortir, suivre les changements ; refus ou a
     assert.equal(await new NavinumAPI.PleinEcran(docPleinEcran({ refuse: true })).basculer(), false, 'refus du navigateur : pas d’erreur');
 });
 
+test('pleinEcran : verrouiller l’orientation seulement en plein écran, sans erreur si l’appareil refuse (#321)', async () => {
+    const appels = [];
+    const orientation = { lock: async (o) => { appels.push(`lock ${o}`); }, unlock: () => appels.push('unlock') };
+    const d = docPleinEcran();
+    d.defaultView = { screen: { orientation } };
+    const pe = new NavinumAPI.PleinEcran(d);
+    assert.equal(await pe.verrouillerOrientation(), false, 'hors plein écran : rien');
+    assert.deepEqual(appels, []);
+    await pe.basculer();
+    assert.equal(await pe.verrouillerOrientation(), true, 'paysage par défaut');
+    assert.equal(await pe.verrouillerOrientation('portrait'), true);
+    pe.deverrouillerOrientation();
+    assert.deepEqual(appels, ['lock landscape', 'lock portrait', 'unlock']);
+
+    // iPhone ou ordinateur : pas de lock(), ou lock() refusé
+    const refus = docPleinEcran();
+    refus.defaultView = { screen: { orientation: { lock: async () => { throw new Error('NotSupportedError'); } } } };
+    const peRefus = new NavinumAPI.PleinEcran(refus);
+    await peRefus.basculer();
+    assert.equal(await peRefus.verrouillerOrientation(), false, 'refus : false, pas d’erreur');
+    const sans = docPleinEcran();
+    sans.defaultView = { screen: {} };
+    const peSans = new NavinumAPI.PleinEcran(sans);
+    await peSans.basculer();
+    assert.equal(await peSans.verrouillerOrientation(), false, 'pas d’API : false');
+    assert.doesNotThrow(() => peSans.deverrouillerOrientation());
+});
+
 test('bandeau : bouton plein écran affiché seulement si possible, état suivi', async () => {
     const api = connecter(makeApi({ 'GET /api/visiteur/moi/progression': { status: 200, body: { totalXp: 0, medailles: 0, xpParTypologie: [] } } }), 'Léa');
     const d = docPleinEcran();

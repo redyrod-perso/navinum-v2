@@ -9,7 +9,7 @@ import { profondeurPoint, profondeurTuile } from '../src/monde/profondeur.js';
 import { borneJoystick, directionClavier, directionJoystick, estToucheDeplacement } from '../src/monde/commandes.js';
 import { distanceATuile, fichesDesObjets, objetAPortee, suiviExamens } from '../src/monde/interactions.js';
 import { bornesCamera, rectangleSalle, zoomPourVue } from '../src/monde/camera.js';
-import { SALLES_DEFAUT, acces, arrivee, lireSalles, phrasePorteFermee } from '../src/monde/salles.js';
+import { SALLES_DEFAUT, acces, arrivee, lireSalles, phrasePorteFermee, phraseSalleExaminee } from '../src/monde/salles.js';
 import { lireEnigmes } from '../src/enigmes/mission.js';
 import { IMAGES_TORCHE, flammeEcran, imageEffets, lireEffets, planEffets, pointPoussiere } from '../src/monde/effets.js';
 
@@ -377,4 +377,13 @@ test('effets des cartes du jeu : torches sur un mur, devant une tuile libre ; pl
         const png = readFileSync(new URL(`../public/${imageEffets(imagesTilesets(json, `cartes/${salle}.json`))}`, import.meta.url));
         assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [256, 128], `${salle} : effets.png`);
     }
+});
+
+test('phraseSalleExaminee : salle terminée, ou toute la mission (annonce après le dernier objet, #321)', () => {
+    assert.equal(phraseSalleExaminee({ titre: 'Le vestibule' }, false), 'Tous les objets du vestibule ont été examinés.');
+    assert.equal(phraseSalleExaminee({ titre: 'L’observatoire' }, false), 'Tous les objets de l’observatoire ont été examinés.');
+    assert.equal(phraseSalleExaminee({ titre: 'Les réserves' }, false), 'Tous les objets des réserves ont été examinés.');
+    assert.equal(phraseSalleExaminee({ titre: 'La salle des chroniques' }, false), 'Tous les objets de la salle des chroniques ont été examinés.');
+    assert.equal(phraseSalleExaminee(null, false), 'Tous les objets de la salle ont été examinés.');
+    assert.match(phraseSalleExaminee({ titre: 'Le vestibule' }, true), /de la mission/);
 });

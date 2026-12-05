@@ -407,6 +407,89 @@ api.pleinEcran.onChange(actif => bouton.setAttribute('aria-pressed', String(acti
     
 
     
+    <h4 class="name" id="deverrouillerOrientation"><span class="type-signature"></span>deverrouillerOrientation<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Libère l'orientation verrouillée par <a href="PleinEcran.html#verrouillerOrientation"><code>PleinEcran#verrouillerOrientation</code></a> (sans effet sinon).</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id="onChange"><span class="type-signature"></span>onChange<span class="signature">(callback)</span><span class="type-signature"> &rarr; {function}</span></h4>
     
 
@@ -635,6 +718,200 @@ api.pleinEcran.onChange(actif => bouton.setAttribute('aria-pressed', String(acti
 
 
 
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="verrouillerOrientation"><span class="type-signature">(async) </span>verrouillerOrientation<span class="signature">(orientation<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;boolean>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Verrouille l'orientation de l'écran (#321), par exemple en paysage pour un jeu qui s'y joue mieux. Le navigateur
+ne l'accepte qu'en plein écran et sur certains appareils (Android ; pas sur iPhone ni sur ordinateur) : ailleurs,
+rend false, sans erreur. Le verrou tombe de lui-même à la sortie du plein écran.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>orientation</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">'landscape'</span>
+|
+
+<span class="param-type">'portrait'</span>
+|
+
+<span class="param-type">'any'</span>
+|
+
+<span class="param-type">'natural'</span>
+|
+
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    'landscape'
+                
+                </td>
+            
+
+            <td class="description last"><p>Valeur de <code>screen.orientation.lock()</code></p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>true si l'orientation est verrouillée</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Promise.&lt;boolean></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>// Jeu en paysage : verrouiller dès que le joueur passe en plein écran (bouton du bandeau)
+api.pleinEcran.onChange(actif => { if (actif) api.pleinEcran.verrouillerOrientation('landscape'); });</code></pre>
 
 
 
