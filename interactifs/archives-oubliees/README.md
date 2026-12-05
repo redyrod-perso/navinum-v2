@@ -102,6 +102,16 @@ message vocal reçu. Annonce aux lecteurs d'écran (« Objet à examiner : … �
 Pas de vibreur : la librairie ne l'offre pas. « Signaler » un message vocal se confirme (« Oui, signaler » /
 « Annuler ») ; 44 px sur écran tactile.
 
+Tutoriel (#323, `src/interface/tutoriel.js`, testé) : à la première partie, après le briefing (ou dès l'entrée s'il
+n'y en a pas), une carte propose « Voir le tutoriel (1 min) » / « Passer ». Le choix est retenu dans la mémoire du
+joueur (`api.memoire`, `{ tutoriel: true }`, le reste de la mémoire gardé) : proposé une seule fois, puis rouvert par
+le bouton « ? » en haut à droite de la salle. Étapes courtes (se déplacer, examiner, énigme, indices, signaux, portes,
+parler), seulement celles qui servent dans la partie, chacune montrant l'élément concerné (contour pointillé). La carte
+ne bloque rien : la partie continue pour l'équipe et le chrono tourne (dit dans le texte). « Passer » à chaque étape,
+Échap au clavier, annonce aux lecteurs d'écran ; sur petit téléphone en paysage, elle s'arrête au-dessus du joystick.
+Textes réglables dans le manifeste (`tutoriel` : `proposer`, `proposition`, `avertissement`, `etapes.<id>.titre|texte`),
+valeurs par défaut identiques dans le module (test).
+
 Réglages : `duree` (s, chronomètre commun) et `x-navinum.signaux.intervalle` (ms) dans le manifeste. Avatars : rang
 du joueur dans la partie (le même chez tous), 8 teintes. Rien d'important ne dépend des positions (on ne triche pas
 en se déplaçant) : les données reçues sont seulement lues et bornées à la salle.

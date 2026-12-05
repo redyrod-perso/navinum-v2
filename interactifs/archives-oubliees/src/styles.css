@@ -130,6 +130,60 @@ body:has(.ao-jeu) { overflow: hidden; }
     .ao-hud { top: var(--nv-esp-1); right: var(--nv-esp-2); padding: var(--nv-esp-1) var(--nv-esp-2); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--nv-esp-3); width: fit-content; }
 }
 
+/* Tutoriel (#323) : « ? » en haut à droite de la salle, et la carte des étapes dessous, sans bloquer la partie */
+.ao-aide-tuto {
+    position: absolute;
+    z-index: 1;
+    top: var(--nv-esp-2);
+    right: max(var(--nv-esp-2), env(safe-area-inset-right));
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    font-weight: var(--nv-graisse-forte);
+    background: var(--nv-surface);
+    box-shadow: var(--nv-ombre);
+}
+.ao-tuto {
+    position: absolute;
+    z-index: 1;
+    top: calc(44px + 2 * var(--nv-esp-2));
+    right: max(var(--nv-esp-2), env(safe-area-inset-right));
+    width: min(22rem, calc(100% - 2 * var(--nv-esp-2)));
+    max-height: calc(100% - 44px - 3 * var(--nv-esp-2));
+    overflow-y: auto;
+    padding: var(--nv-esp-3);
+    background: var(--nv-surface);
+    border: 1px solid var(--nv-accent);
+    border-radius: var(--nv-rayon);
+    box-shadow: var(--nv-ombre);
+}
+.ao-tuto h2 { margin: 0 0 var(--nv-esp-1); font-size: calc(var(--nv-taille) * 1.15); }
+.ao-tuto p { margin: 0 0 var(--nv-esp-2); }
+.ao-tuto__rang { font-size: var(--nv-taille-petite); font-weight: normal; color: var(--nv-texte-doux); white-space: nowrap; }
+.ao-tuto__boutons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--nv-esp-2); }
+.ao-tuto__boutons .nv-bouton { min-height: 44px; padding-inline: var(--nv-esp-3); }
+/* « Passer » à gauche, à part ; « Précédent » et « Suivant » à droite */
+.ao-tuto__boutons .nv-bouton:last-child { order: -1; margin-inline-end: auto; }
+/* L'élément dont parle l'étape : contour d'accent (pas d'animation) */
+.ao-tuto-cible { outline: 3px dashed var(--nv-accent); outline-offset: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+    .ao-tuto:not([hidden]) { animation: ao-apparition 180ms ease-out; }
+}
+/* Téléphone en paysage : carte compacte ; sur un petit téléphone (la salle est étroite), elle s'arrête au-dessus du
+   joystick (128 px) pour le laisser utilisable */
+@media (max-height: 480px) {
+    .ao-tuto { padding: var(--nv-esp-2) var(--nv-esp-3); font-size: var(--nv-taille-petite); }
+    .ao-tuto h2 { font-size: var(--nv-taille); }
+}
+@media (max-height: 480px) and (max-width: 700px) {
+    .ao-tuto { max-height: calc(100% - 44px - 128px - 3 * var(--nv-esp-2) - var(--nv-esp-4)); }
+}
+/* Portrait : le HUD laisse la place au « ? » */
+@media (max-width: 480px) {
+    .ao-hud { right: calc(44px + 2 * var(--nv-esp-2)); }
+}
+
 /* « Tournez votre téléphone » (#321) : téléphone en portrait, par-dessus la salle, ignorable (« Jouer quand même ») */
 .ao-tourner {
     position: absolute;

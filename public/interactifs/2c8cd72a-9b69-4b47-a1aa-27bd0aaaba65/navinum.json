@@ -1,7 +1,7 @@
 {
   "id": "2c8cd72a-9b69-4b47-a1aa-27bd0aaaba65",
   "libelle": "Les Archives oubliées",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "editeur": "Navinum",
   "description": "Escape game coopératif en vue isométrique (prototype, mission « La bibliothèque interdite ») : en équipe de 2 à 8 (l'hôte crée l'équipe et partage un code ou un lien) ou seul pour s'entraîner, explorez les trois salles des archives (vestibule, salle des chroniques, observatoire), reliées par des portes qui s'ouvrent au fil des énigmes, rassemblez les indices répartis entre vous et résolvez ensemble les énigmes cachées dans les objets (code, choix, chronologie, association, image), vérifiées par le serveur, avant la fin du chronomètre commun.",
   "source_type": "html5",
@@ -126,6 +126,170 @@
                 "texte": "Plus que 5 minutes : l’alarme retentit, dépêchez-vous !"
               }
             ]
+          }
+        }
+      },
+      "tutoriel": {
+        "title": "Tutoriel",
+        "description": "Tutoriel rapide (une minute) proposé une seule fois à chaque joueur à son entrée dans la salle, puis accessible par le bouton « ? ». Une étape n'est montrée que si elle sert dans la partie.",
+        "type": "object",
+        "properties": {
+          "proposer": {
+            "title": "Proposer le tutoriel à la première partie",
+            "type": "boolean",
+            "default": true
+          },
+          "proposition": {
+            "title": "Texte de la proposition",
+            "type": "string",
+            "maxLength": 300,
+            "default": "Première visite ? Un tutoriel d’une minute vous montre les commandes."
+          },
+          "avertissement": {
+            "title": "Avertissement en équipe",
+            "description": "Ajouté à la proposition quand il y a des coéquipiers.",
+            "type": "string",
+            "maxLength": 300,
+            "default": "La partie continue pour vos coéquipiers et le chronomètre tourne pendant le tutoriel."
+          },
+          "etapes": {
+            "title": "Étapes",
+            "type": "object",
+            "properties": {
+              "deplacer": {
+                "title": "Étape : Se déplacer",
+                "type": "object",
+                "properties": {
+                  "titre": {
+                    "title": "Titre",
+                    "type": "string",
+                    "maxLength": 60,
+                    "default": "Se déplacer"
+                  },
+                  "texte": {
+                    "title": "Texte",
+                    "type": "string",
+                    "format": "textarea",
+                    "maxLength": 300,
+                    "default": "Le joystick en bas à gauche, ou les flèches (ZQSD) du clavier, déplacent votre personnage."
+                  }
+                }
+              },
+              "examiner": {
+                "title": "Étape : Examiner un objet",
+                "type": "object",
+                "properties": {
+                  "titre": {
+                    "title": "Titre",
+                    "type": "string",
+                    "maxLength": 60,
+                    "default": "Examiner un objet"
+                  },
+                  "texte": {
+                    "title": "Texte",
+                    "type": "string",
+                    "format": "textarea",
+                    "maxLength": 300,
+                    "default": "Approchez-vous d’un objet marqué d’une loupe : le bouton « Examiner » s’allume. Touchez-le, ou appuyez sur Entrée."
+                  }
+                }
+              },
+              "enigme": {
+                "title": "Étape : Répondre à une énigme",
+                "type": "object",
+                "properties": {
+                  "titre": {
+                    "title": "Titre",
+                    "type": "string",
+                    "maxLength": 60,
+                    "default": "Répondre à une énigme"
+                  },
+                  "texte": {
+                    "title": "Texte",
+                    "type": "string",
+                    "format": "textarea",
+                    "maxLength": 300,
+                    "default": "Certains objets cachent une énigme : écrivez votre réponse dans le panneau de l’objet et validez."
+                  }
+                }
+              },
+              "indice": {
+                "title": "Étape : Les indices",
+                "type": "object",
+                "properties": {
+                  "titre": {
+                    "title": "Titre",
+                    "type": "string",
+                    "maxLength": 60,
+                    "default": "Les indices"
+                  },
+                  "texte": {
+                    "title": "Texte",
+                    "type": "string",
+                    "format": "textarea",
+                    "maxLength": 300,
+                    "default": "Bloqué ? « Indices » montre ceux que vous détenez, à partager avec l’équipe, et permet d’en demander un."
+                  }
+                }
+              },
+              "signaux": {
+                "title": "Étape : Signaux à l’équipe (en équipe)",
+                "type": "object",
+                "properties": {
+                  "titre": {
+                    "title": "Titre",
+                    "type": "string",
+                    "maxLength": 60,
+                    "default": "Signaux à l’équipe"
+                  },
+                  "texte": {
+                    "title": "Texte",
+                    "type": "string",
+                    "format": "textarea",
+                    "maxLength": 300,
+                    "default": "« Viens ici », « J’ai trouvé », « Aide-moi » et « Repère » préviennent vos coéquipiers d’un geste (touches 1 à 4)."
+                  }
+                }
+              },
+              "portes": {
+                "title": "Étape : Les portes (plusieurs salles)",
+                "type": "object",
+                "properties": {
+                  "titre": {
+                    "title": "Titre",
+                    "type": "string",
+                    "maxLength": 60,
+                    "default": "Les portes"
+                  },
+                  "texte": {
+                    "title": "Texte",
+                    "type": "string",
+                    "format": "textarea",
+                    "maxLength": 300,
+                    "default": "Les portes s’ouvrent au fil des énigmes résolues. Devant une porte ouverte, le bouton devient « Entrer » : touchez-le pour changer de salle."
+                  }
+                }
+              },
+              "voix": {
+                "title": "Étape : Parler (en équipe, si la voix est active)",
+                "type": "object",
+                "properties": {
+                  "titre": {
+                    "title": "Titre",
+                    "type": "string",
+                    "maxLength": 60,
+                    "default": "Parler"
+                  },
+                  "texte": {
+                    "title": "Texte",
+                    "type": "string",
+                    "format": "textarea",
+                    "maxLength": 300,
+                    "default": "Maintenez « Parler » (ou la touche V) pour envoyer un court message vocal à l’équipe."
+                  }
+                }
+              }
+            }
           }
         }
       },
