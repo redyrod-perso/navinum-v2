@@ -558,6 +558,10 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   `api.pleinEcran.verrouillerOrientation`) ; quelques pixels entre les listes des panneaux et le bouton qui suit.
   Corrigé au passage : fermer le panneau du dernier objet d'une salle levait une erreur (`salle` non déclarée) et
   l'annonce « Tous les objets du vestibule ont été examinés » ne partait pas (`phraseSalleExaminee`, testée).
+  Appel d'attention (#322, manifeste 0.11.0) : « Examiner » / « Entrer » / « Parler » se signalent quand ils deviennent
+  utiles (objet pas encore examiné, coéquipier qui attend sur une énigme à deux, porte ouverte avec une flèche dans la
+  salle, premier message vocal), trois pulsations au plus, contour seul si mouvement réduit, éteints dès qu'on agit ;
+  « Signaler » un message vocal demande une confirmation.
 - **Phase 4 (#263), gamification** (manifeste 0.6.0) : à la fin, chaque joueur envoie `mission.terminee`
   (`{ groupe, joueur }`, règle `scoreSession` : le serveur reprend le résultat de la partie). XP : énigmes de l'équipe
   (×20) et les siennes (×10), moins 5 par indice demandé par l'équipe ; victoire 50 + 1 par 30 s restantes ; 30 sans

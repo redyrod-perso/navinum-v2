@@ -27,6 +27,7 @@ import { listeEnigmesObjet, listeEquipe, listeMiens, vueEnigme } from './enigmes
 import { indicesEquipe, indicesPour, mesIndices } from './enigmes/indices.js';
 import { alerteEntre, bilan, debriefing, formaterDuree, lireEnigmes, lireMission, nouveautes, progression } from './enigmes/mission.js';
 import { encoderReponse, messageVerification } from './enigmes/reponses.js';
+import { appliquerAttention, suiviAttention } from './interface/attention.js';
 import { ecouterCommandes } from './interface/commandes.js';
 import { fichesDesObjets, suiviExamens } from './monde/interactions.js';
 import {
@@ -71,6 +72,9 @@ const etat = {
     ouverte: null, // énigme affichée dans le panneau
     saisies: new Map(), // rang → réponse en cours (gardée d'un rendu à l'autre)
     portraitAccepte: false, // « Jouer quand même » en portrait (#321) : on ne le redemande plus de la visite
+    // Boutons qui se signalent quand ils deviennent utiles (#322) ; énigme à deux qui attend un second joueur
+    attention: { examiner: suiviAttention(), parler: suiviAttention() },
+    attenteConjointe: null, // { objet, rang, expire }
     arretOrientation: null,
     messages: new Map(), // rang → dernier message de vérification
     part: [], // mes indices répartis (serveur)
@@ -459,6 +463,7 @@ async function quitterSalle() {
     api.pleinEcran?.deverrouillerOrientation?.();
     etat.lance?.jeu.destroy(false);
     Object.assign(etat, { multi: false, scene: null, lance: null, finie: false, repere: false, emetteur: null, ouverte: null, part: [], entrainement: false, debut: 0, salle: null });
+    Object.assign(etat, { attention: { examiner: suiviAttention(), parler: suiviAttention() }, attenteConjointe: null });
     etat.saisies.clear();
     etat.messages.clear();
     await etat.partie.quitter();
@@ -501,6 +506,11 @@ function suivreOrientation() {
 function majEnigmes(e, avant) {
     if (!etat.enigmes.length || !e.epreuve) return;
     const { resolues, ouvertes } = nouveautes(avant?.epreuve, e.epreuve, etat.enigmes);
+    // Énigme à deux résolue : plus personne n'attend (#322)
+    if (etat.attenteConjointe && resolues.some(({ enigme }) => enigme.rang === etat.attenteConjointe.rang)) {
+        etat.attenteConjointe = null;
+        if (etat.aPortee && !etat.aPortee.vers && etat.vues) surPortee(etat.aPortee);
+    }
     // Une seule annonce pour tout ce qui vient de changer (sinon la dernière masquerait les autres)
     const phrases = resolues.filter(({ joueur }) => joueur && joueur !== e.moi)
         .map(({ enigme, joueur }) => `${joueur} a résolu « ${enigme.titre} » !`);
@@ -654,6 +664,9 @@ function surAttente(a) {
     if (!enigme) return;
     const secondes = a.expire ? Math.max(1, Math.ceil(api.horloge.restant(a.expire) / 1000)) : null;
     journal(`${a.joueur ?? 'Un coéquipier'} a validé « ${enigme.titre} » : il faut un second joueur${secondes ? ` dans les ${secondes} s` : ''} !`);
+    // Appel (#322) : si l'on est devant l'objet de l'énigme, « Examiner » se signale (sinon, dès qu'on y arrive)
+    etat.attenteConjointe = { objet: enigme.objet, rang: enigme.rang, expire: a.expire ?? null };
+    if (etat.aPortee && !etat.aPortee.vers && etat.vues) surPortee(etat.aPortee);
 }
 
 /** Mes indices répartis ont changé (démarrage, redistribution après un départ). */
@@ -902,12 +915,18 @@ function brancherVoix() {
             const nouveau = debutParole(parle, v.parle);
             parle = v.parle;
             etat.scene?.majParole(v.parle, v.enregistre);
+            if (v.enregistre) { // on parle : l'appel de « Parler » (#322) s'éteint
+                etat.attention.parler.agi();
+                appliquerAttention(bouton, { appel: false, nouvelle: false });
+            }
             if (nouveau) journal(phraseParole(nouveau));
         }),
         voix.onMessageVocal((m) => {
             if (m.moi) return;
             etat.dernierVocal = dernierMessage(etat.dernierVocal, m);
             majDernierVocal();
+            // Premier message reçu (#322) : « Parler » se signale une fois, jusqu'à ce qu'on réponde
+            if (!bouton.hidden) appliquerAttention(bouton, etat.attention.parler.occasion('premier-message'));
             if (voix.etat().sonCoupe) journal(phraseMessageMuet(m.joueur));
         }),
         voix.onErreur(erreurVoix),
@@ -954,6 +973,7 @@ function majDernierVocal() {
     zone.hidden = !m;
     if (!m) return;
     const signaler = async () => {
+        m.confirmer = false;
         try {
             await etat.voix?.signaler(m);
             m.signale = true;
@@ -963,10 +983,19 @@ function majDernierVocal() {
         }
         majDernierVocal();
     };
-    zone.replaceChildren(
-        el('span', {}, `Message de ${m.joueur}${m.duree ? ` (${dureeLisible(m.duree)})` : ''}`),
-        ' ',
-        el('button', { type: 'button', class: 'nv-bouton ao-signaler', disabled: m.signale, onclick: signaler }, m.signale ? 'Signalé' : 'Signaler'));
+    // Signaler se confirme (#322) : un appui involontaire sur téléphone n'envoie rien
+    const confirmer = (oui) => () => {
+        m.confirmer = oui;
+        majDernierVocal();
+        zone.querySelector('button')?.focus();
+    };
+    const libelle = el('span', {}, `Message de ${m.joueur}${m.duree ? ` (${dureeLisible(m.duree)})` : ''}`);
+    zone.replaceChildren(...(m.confirmer && !m.signale
+        ? [el('span', {}, `Signaler ce message de ${m.joueur} à l’organisateur ?`),
+            el('button', { type: 'button', class: 'nv-bouton ao-signaler ao-signaler--confirmer', onclick: signaler }, 'Oui, signaler'),
+            el('button', { type: 'button', class: 'nv-bouton ao-signaler', onclick: confirmer(false) }, 'Annuler')]
+        : [libelle, ' ',
+            el('button', { type: 'button', class: 'nv-bouton ao-signaler', disabled: m.signale, onclick: confirmer(true) }, m.signale ? 'Signalé' : 'Signaler…')]));
     etat.vues.voix.hidden = false;
 }
 
@@ -1089,21 +1118,44 @@ function surPortee(objet) {
         examiner.textContent = cible ? `${ouverte ? 'Entrer' : 'Fermée'} : ${cible.titre}` : 'Porte';
         canvas.setAttribute('aria-label', `${etat.salle.titre}. Vous êtes devant la porte : ${cible?.titre ?? 'sans issue'}${ouverte ? '' : ' (fermée)'}.`);
         if (cible) annoncer(`Porte : ${cible.titre}${ouverte ? '. Entrée pour y aller.' : ', fermée.'}`);
+        // Une porte ouverte attire l'œil (#322) ; une porte fermée, non (rien à faire)
+        majAttentionExaminer(cible && ouverte ? `porte:${objet.vers}:ouverte` : null);
+        etat.scene?.montrerPorte?.(cible && ouverte ? objet : null);
         return;
     }
+    etat.scene?.montrerPorte?.(null);
     const fiche = ficheDe(objet);
     examiner.disabled = !fiche;
     examiner.textContent = fiche ? `Examiner : ${fiche.titre}` : 'Examiner';
     canvas.setAttribute('aria-label', fiche
         ? `${etat.salle.titre}. Vous êtes devant : ${fiche.titre}.`
         : `${etat.salle.titre}, vue de dessus en perspective.`);
-    if (fiche) annoncer(`${fiche.titre} à portée. Entrée pour examiner.`);
+    // Appel (#322) : objet pas encore examiné, ou énigme à deux qui attend un second joueur ici
+    const attend = fiche && attenteConjointeSur(fiche.id);
+    const aFaire = fiche && (!etat.suivi.estVu(fiche.id) || attend);
+    if (fiche) annoncer(attend ? `Un coéquipier vous attend : ${fiche.titre}. Entrée pour examiner.` : aFaire ? `Objet à examiner : ${fiche.titre}. Entrée pour examiner.` : `${fiche.titre} à portée. Entrée pour examiner.`);
+    majAttentionExaminer(aFaire ? `objet:${fiche.id}${attend ? `:conjoint:${attend.rang}` : ''}` : null);
+}
+
+/** Appel d'attention du bouton « Examiner » / « Entrer » (#322) : `cle` de l'occasion, ou null. */
+function majAttentionExaminer(cle) {
+    appliquerAttention(etat.vues?.examiner, etat.attention.examiner.occasion(cle));
+}
+
+/** Énigme à deux qui attend un second joueur sur cet objet (et pas encore expirée), ou null. */
+function attenteConjointeSur(objet) {
+    const a = etat.attenteConjointe;
+    if (!a || a.objet !== objet) return null;
+    if (a.expire && api.horloge.restant(a.expire) <= 0) return null;
+    return a;
 }
 
 /** La salle courante a-t-elle été entièrement examinée ? (tous ses objets) */
 const salleExaminee = () => etat.fiches.length > 0 && etat.fiches.every((f) => etat.suivi.estVu(f.id));
 
 function examinerObjet() {
+    etat.attention.examiner.agi();
+    appliquerAttention(etat.vues?.examiner, { appel: false, nouvelle: false });
     if (etat.aPortee?.vers) {
         passerPorte(etat.aPortee);
         return;

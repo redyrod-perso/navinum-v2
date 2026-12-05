@@ -59,7 +59,18 @@ body:has(.ao-jeu) { overflow: hidden; }
     min-height: 56px;
     max-width: min(22rem, 60vw);
 }
-.ao-examiner:disabled { opacity: 0.6; }
+.ao-examiner:disabled { opacity: 0.5; }
+
+/* Appel d'attention (#322) : un bouton qui devient utile (objet à examiner, porte ouverte, coéquipier qui attend,
+   premier message reçu) prend un contour d'accent net et pulse trois fois, puis se tait ; il s'éteint dès qu'on agit.
+   Mouvement réduit : le contour seul. */
+.ao-attention { outline: 3px solid var(--nv-accent); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+    .ao-attention { animation: ao-appel 900ms ease-in-out 3; }
+}
+@keyframes ao-appel {
+    50% { transform: scale(1.06); box-shadow: 0 0 0 8px color-mix(in srgb, var(--nv-accent) 35%, transparent); }
+}
 
 /* Joystick virtuel : seulement sur un écran tactile, en bas à gauche (le clavier fait la même chose) */
 .ao-joystick {
@@ -219,6 +230,9 @@ body:has(.ao-jeu) { overflow: hidden; }
     display: flex; flex-wrap: wrap; align-items: center; gap: var(--nv-esp-1);
 }
 .ao-signaler { min-height: 32px; font-size: var(--nv-taille-petite); padding-block: 0; }
+/* Signaler se confirme (#322) : « Oui, signaler » en couleur d'erreur, pour qu'on ne le prenne pas pour un autre bouton */
+.ao-signaler--confirmer { border-color: var(--nv-erreur); color: var(--nv-erreur); }
+@media (pointer: coarse) { .ao-signaler { min-height: 44px; } }
 @media (max-width: 480px), (orientation: landscape) and (max-height: 500px) {
     .ao-signal, .ao-parler, .ao-son { padding-inline: var(--nv-esp-2); }
     .ao-signal, .ao-parler, .ao-son { font-size: var(--nv-taille-petite); }
