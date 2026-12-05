@@ -55,8 +55,28 @@ export function libelleTheme(themes, id) {
 export function questionsDuTheme(config, themeId) {
     const theme = config?.themes?.find((t) => t.id === themeId);
     if (!theme) return null;
-    return theme.questions.slice(0, config.nbQuestions).map((q) => ({ id: q.rang, question: q.question, answers: q.reponses }));
+    return theme.questions.slice(0, config.nbQuestions).map((q) => ({ id: q.rang, question: q.question, answers: q.reponses, cartel: cartelDe(q) }));
 }
+
+/** Texte nettoyé (chaîne non vide), ou null. */
+const texte = (valeur) => (typeof valeur === 'string' && valeur.trim() ? valeur.trim() : null);
+
+/**
+ * Cartel d'une question (#234, design « Cartel de musée ») : œuvre, légende (artiste, date, technique), lieu (salle) et
+ * image, tous facultatifs. `null` si la question n'en a aucun (seul l'énoncé est affiché).
+ */
+export function cartelDe(question) {
+    const cartel = {
+        oeuvre: texte(question?.oeuvre),
+        legende: texte(question?.legende),
+        lieu: texte(question?.lieu),
+        image: texte(question?.image),
+    };
+    return Object.values(cartel).some(Boolean) ? cartel : null;
+}
+
+/** Surtitre du cartel : lieu (salle) et libellé du thème, séparés par « · ». */
+export const surtitreCartel = (cartel, libelleDuTheme) => [cartel?.lieu, texte(libelleDuTheme)].filter(Boolean).join(' · ');
 
 /** Épreuve de la partie pour le serveur : le pointeur vers les questions du thème (vide si thème inconnu). */
 export function epreuveDuTheme(config, themeId) {

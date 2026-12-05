@@ -46,7 +46,11 @@ build commité dans `public/interactifs/01a1ff1a-…/` (ne pas modifier à la ma
 `interactifs/quiz/public/navinum.json` (copié par le build), React 18.3.1 épinglé et embarqué. **Depuis #234
 (manifeste 1.3.0)** : logique pure dans `src/logique/` testée par `npm test` (CI), thème Navinum (`body.nv`, `--nv-*`,
 aucune couleur en dur, `prefers-reduced-motion`), accessibilité (focus, annonces `aria-live`, réponses au clavier 1–4
-ou A–D, verdict écrit) ; le design « Cartel de musée » est la partie 2.
+ou A–D, verdict écrit). **Design « Cartel de musée » (#234, partie 2, manifeste 1.4.0)** : la question est le cartel
+d'une œuvre (papier, typographie à empattements du système ; champs facultatifs `oeuvre`, `legende`, `lieu`, `image`
+de chaque question), les réponses de grandes étiquettes, minuteur circulaire, anecdote « Le saviez-vous ? » après la
+réponse (champ **secret** `anecdote`, révélé avec le verdict), podium de fin (le premier au centre) ; paysage : cartel
+à gauche, réponses à droite. Détails et tailles : `interactifs/quiz/README.md`.
 - Lobby multi-joueurs en temps réel (Mercure)
 - Sélection de thème
 - **Bandeau Navinum** (#150, `api.bandeau`) : pseudo, score, XP, médailles et notifications du groupe en haut de
@@ -58,7 +62,8 @@ ou A–D, verdict écrit) ; le design « Cartel de musée » est la partie 2.
   du champ `themes`, affichée dans l'éditeur de configuration de l'admin, invite à les remplacer.
 - Questions à choix multiples, **vérifiées par le serveur** (#149) : `correcte` est un champ secret du manifeste
   (comparateur `egalite`), jamais envoyé au navigateur ; les questions du thème sont l'**épreuve** de la partie
-  (`x-navinum.epreuve` : `partage: false`, `essais: 1`, `nombre: /nbQuestions`, `revele: [correcte]`) : le quiz démarre
+  (`x-navinum.epreuve` : `partage: false`, `essais: 1`, `nombre: /nbQuestions`, `revele: [correcte, anecdote]`, #234 ;
+  `anecdote` est un secret sans comparateur, comme l'explication des Archives oubliées) : le quiz démarre
   avec `{ epreuve: '/themes/<rang>/questions' }` et répond par `partie.verifier(réponse, { element: rang })` ; score,
   fin et gagnant sont tenus par le serveur (plus de `/score`). En mode
   autonome, le quiz désigne son interactif (id du manifeste). Les questions par défaut du manifeste restent lisibles

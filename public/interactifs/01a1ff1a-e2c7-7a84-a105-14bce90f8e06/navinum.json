@@ -1,7 +1,7 @@
 {
   "id": "01a1ff1a-e2c7-7a84-a105-14bce90f8e06",
   "libelle": "Quiz multi-joueurs",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "editeur": "Navinum",
   "description": "Quiz à choix multiples en groupe : un leader choisit le thème, tous les joueurs du groupe répondent aux mêmes questions et les scores s'affichent en temps réel.",
   "source_type": "html5",
@@ -124,7 +124,7 @@
                   },
                   "correcte": {
                     "title": "Bonne réponse",
-                    "description": "Numéro de la bonne réponse (0 = première, 3 = quatrième). Secret : jamais envoyé au navigateur ; le serveur vérifie les réponses et la révèle au joueur une fois la question répondue.",
+                    "description": "Numéro de la bonne réponse (0 = première, 3 = quatrième). Secret : jamais envoyé au navigateur ; le serveur vérifie les réponses et la révèle au joueur une fois la question répondue, avec l'anecdote.",
                     "type": "integer",
                     "enum": [
                       0,
@@ -138,7 +138,8 @@
                         "type": "egalite"
                       },
                       "revele": [
-                        "correcte"
+                        "correcte",
+                        "anecdote"
                       ],
                       "epreuve": {
                         "partage": false,
@@ -146,6 +147,39 @@
                         "nombre": "/nbQuestions"
                       }
                     }
+                  },
+                  "anecdote": {
+                    "title": "Anecdote (« Le saviez-vous ? »)",
+                    "description": "Facultatif. Courte anecdote montrée après la réponse, sur un cartel. Secrète comme la bonne réponse : envoyée par le serveur seulement une fois la question répondue (elle pourrait la trahir).",
+                    "type": "string",
+                    "maxLength": 240,
+                    "x-navinum": {
+                      "secret": true
+                    }
+                  },
+                  "oeuvre": {
+                    "title": "Œuvre (cartel)",
+                    "description": "Facultatif. Titre de l'œuvre dont parle la question, affiché sur le cartel au-dessus de l'énoncé, en italique.",
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "legende": {
+                    "title": "Légende de l'œuvre",
+                    "description": "Facultatif. Artiste, date, technique (ex. « Claude Monet, 1872 · huile sur toile »).",
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "lieu": {
+                    "title": "Lieu",
+                    "description": "Facultatif. Salle ou section du musée, en tête du cartel avec le nom du thème (ex. « Salle 2 »).",
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "image": {
+                    "title": "Image de l'œuvre",
+                    "description": "Facultatif. Image de la médiathèque affichée sur le cartel (format paysage conseillé).",
+                    "type": "string",
+                    "format": "navinum-media"
                   }
                 }
               }
@@ -165,7 +199,8 @@
                   "1804",
                   "1815"
                 ],
-                "correcte": 0
+                "correcte": 0,
+                "anecdote": "Un an après la prise de la Bastille, le 14 juillet 1790, la fête de la Fédération réunit des milliers de délégués de toute la France au Champ-de-Mars, à Paris."
               },
               {
                 "question": "Qui était le premier empereur de France ?",
@@ -175,7 +210,8 @@
                   "Charles de Gaulle",
                   "François Mitterrand"
                 ],
-                "correcte": 1
+                "correcte": 1,
+                "anecdote": "Napoléon Bonaparte est sacré empereur le 2 décembre 1804 à Notre-Dame de Paris, en présence du pape Pie VII."
               },
               {
                 "question": "Quelle bataille a marqué la fin du Premier Empire ?",
@@ -185,7 +221,8 @@
                   "Marengo",
                   "Wagram"
                 ],
-                "correcte": 1
+                "correcte": 1,
+                "anecdote": "La bataille a lieu le 18 juin 1815 en Belgique, au sud de Bruxelles. Napoléon abdique quatre jours plus tard."
               },
               {
                 "question": "En quelle année a été signée la Déclaration des droits de l'homme ?",

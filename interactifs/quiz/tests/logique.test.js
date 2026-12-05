@@ -1,10 +1,13 @@
 // Logique du quiz (#234) : configuration, questions, minuteur, verdict, scores, clavier. Sans React ni navigateur.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { entierBorne, epreuveDuTheme, libelleTheme, normaliserConfig, questionsDuTheme, themesProposes } from '../src/logique/config.js';
 import {
-    aDesGains, annonceQuestion, annonceVerdict, apresVerdict, bonneReponseRevelee, estLeader, etatReponse, joueursAffiches,
-    lettreReponse, minuteurActif, minuteurUrgent, progression, reponseDeLaTouche, tempsDeReponse, texteMinuteur, xpGagnes,
+    cartelDe, entierBorne, epreuveDuTheme, libelleTheme, normaliserConfig, questionsDuTheme, surtitreCartel, themesProposes,
+} from '../src/logique/config.js';
+import {
+    DELAI_ANECDOTE, DELAI_SUIVANTE, aDesGains, anecdoteRevelee, annonceQuestion, annonceVerdict, apresVerdict, bonneReponseRevelee,
+    classement, delaiSuivante, estLeader, etatReponse, initiale, joueursAffiches, lettreReponse, minuteurActif, minuteurUrgent,
+    ordinal, partRestante, progression, rangDe, unitePoints, reponseDeLaTouche, tempsDeReponse, texteMinuteur, xpGagnes,
 } from '../src/logique/partie.js';
 
 const q = (question, reponses = ['a', 'b', 'c', 'd']) => ({ question, reponses });
@@ -38,8 +41,8 @@ test('normaliserConfig : bornes, défauts, thèmes et questions valides seulemen
 test('questions d’une partie : les premières du thème, avec leur rang pour le serveur', () => {
     const c = normaliserConfig(BRUTE);
     assert.deepEqual(questionsDuTheme(c, 'histoire'), [
-        { id: 0, question: 'Q1', answers: ['a', 'b', 'c', 'd'] },
-        { id: 2, question: 'Q3', answers: ['a', 'b', 'c', 'd'] },
+        { id: 0, question: 'Q1', answers: ['a', 'b', 'c', 'd'], cartel: null },
+        { id: 2, question: 'Q3', answers: ['a', 'b', 'c', 'd'], cartel: null },
     ]);
     assert.equal(questionsDuTheme(c, 'inconnu'), null);
     assert.deepEqual(epreuveDuTheme(c, 'sciences'), { epreuve: '/themes/3/questions' });
@@ -106,4 +109,49 @@ test('scores : progression, joueurs, leader, gains', () => {
     assert.ok(aDesGains({ xp: [], medailles: [{ libelle: 'M' }] }));
     assert.ok(!aDesGains({ xp: [], medailles: [] }));
     assert.ok(!aDesGains(null));
+});
+
+test('cartel (#234, partie 2) : œuvre, légende, lieu et image facultatifs ; surtitre', () => {
+    assert.equal(cartelDe({ question: 'Q' }), null);
+    assert.equal(cartelDe({ oeuvre: '  ', legende: 3 }), null);
+    const cartel = cartelDe({ oeuvre: ' Impression, soleil levant ', legende: 'Claude Monet, 1872', image: 'https://m/x.jpg' });
+    assert.deepEqual(cartel, { oeuvre: 'Impression, soleil levant', legende: 'Claude Monet, 1872', lieu: null, image: 'https://m/x.jpg' });
+    const c = normaliserConfig({ themes: [{ id: 't', questions: [{ ...q('Q'), lieu: 'Salle 2', anecdote: 'jamais là' }] }] });
+    assert.deepEqual(questionsDuTheme(c, 't')[0].cartel, { oeuvre: null, legende: null, lieu: 'Salle 2', image: null });
+    assert.equal(surtitreCartel({ lieu: 'Salle 2' }, 'Impressionnistes'), 'Salle 2 · Impressionnistes');
+    assert.equal(surtitreCartel(null, 'Histoire'), 'Histoire');
+    assert.equal(surtitreCartel(null, ''), '');
+});
+
+test('anecdote révélée avec le verdict, délai de lecture, minuteur circulaire', () => {
+    assert.equal(anecdoteRevelee({ juste: true, revele: { correcte: 1, anecdote: ' Le mot est resté. ' } }), 'Le mot est resté.');
+    assert.equal(anecdoteRevelee({ juste: true, revele: { correcte: 1 } }), null);
+    assert.equal(anecdoteRevelee({ juste: false, revele: { anecdote: '   ' } }), null);
+    assert.equal(anecdoteRevelee({ juste: true, revele: null }), null);
+    assert.equal(anecdoteRevelee(undefined), null);
+    assert.equal(annonceVerdict({ choisie: 0, juste: true, bonne: 0, reponses: ['a'], anecdote: 'Le mot est resté.' }), 'Bonne réponse ! Le saviez-vous ? Le mot est resté.');
+    assert.equal(annonceVerdict({ choisie: null, juste: false, bonne: 1, reponses: ['a', 'b'], anecdote: 'X.' }), 'Temps écoulé. La bonne réponse était : b. Le saviez-vous ? X.');
+    assert.equal(delaiSuivante(null), DELAI_SUIVANTE);
+    assert.equal(delaiSuivante('Le mot est resté.'), DELAI_ANECDOTE);
+    assert.ok(DELAI_ANECDOTE > DELAI_SUIVANTE);
+    assert.equal(partRestante(5, 20), 0.25);
+    assert.equal(partRestante(-1, 20), 0);
+    assert.equal(partRestante(30, 20), 1);
+    assert.equal(partRestante(5, 0), 0);
+});
+
+test('classement de fin : score décroissant, égalités au même rang, rang du joueur', () => {
+    const joueurs = [{ name: 'Sam', score: 3 }, { name: 'Vous', score: 8 }, { name: 'Léa', score: 6 }, { name: 'Ana', score: 3 }];
+    const liste = classement(joueurs);
+    assert.deepEqual(liste.map((j) => `${j.rang}:${j.name}`), ['1:Vous', '2:Léa', '3:Ana', '3:Sam']);
+    assert.equal(joueurs[0].name, 'Sam', 'la liste reçue n’est pas modifiée');
+    assert.deepEqual(classement([{ name: 'A', score: 2 }, { name: 'B', score: 2 }]).map((j) => j.rang), [1, 1]);
+    assert.deepEqual(classement(undefined), []);
+    assert.deepEqual(rangDe(joueurs, 'Léa'), { rang: 2, sur: 4 });
+    assert.equal(rangDe(joueurs, 'Inconnu'), null);
+    assert.deepEqual([0, 1, 2].map(unitePoints), ['pt', 'pt', 'pts']);
+    assert.equal(ordinal(1), '1er');
+    assert.equal(ordinal(3), '3e');
+    assert.equal(initiale(' léa'), 'L');
+    assert.equal(initiale(''), '?');
 });

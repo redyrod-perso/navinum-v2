@@ -5,9 +5,12 @@ Application de quiz en temps réel permettant à plusieurs joueurs de s'affronte
 ## 🎯 Fonctionnalités
 
 - **Multi-joueurs en temps réel** : Plusieurs joueurs peuvent participer simultanément
-- **Session globale** : Tous les joueurs rejoignent automatiquement la même session
+- **Groupes** : chaque joueur choisit ou crée un groupe ; le premier arrivé en est le leader
 - **Lobby dynamique** : Visualisation des joueurs connectés avant le démarrage
-- **Thèmes variés** : Histoire, Sciences, Géographie
+- **Thèmes variés** : Histoire, Sciences, Géographie (exemples, à remplacer par vos questions)
+- **Design « Cartel de musée » (#234)** : la question est le cartel d'une œuvre (image, salle, titre, légende), les
+  réponses de grandes étiquettes, un minuteur circulaire, une anecdote « Le saviez-vous ? » après la réponse et un
+  podium en fin de partie
 - **Scores en direct** : Suivi des scores de tous les joueurs en temps réel
 - **Déconnexion propre** : Possibilité de quitter la session à tout moment
 
@@ -15,12 +18,10 @@ Application de quiz en temps réel permettant à plusieurs joueurs de s'affronte
 
 ### Backend (Symfony)
 
-Le backend ne gère **que les sessions**, toute la logique du quiz est côté client.
-
-**Contrôleur** : `src/Controller/SessionController.php`
-- Gestion des sessions (création, jonction, départ)
-- Mise à jour des scores
-- Stockage en fichiers JSON dans `/var/cache/sessions/`
+Le serveur tient les parties (groupe, lobby, démarrage) et **vérifie les réponses** (#149) : la bonne réponse et
+l'anecdote sont des champs secrets du manifeste, jamais envoyés au navigateur avant la réponse ; il compte le score,
+décide de la fin et du gagnant. Contrôleur : `src/Controller/SessionController.php` ; temps réel par le hub Mercure
+(voir `docs/projet/interactifs.md`).
 
 ### Frontend (React)
 
@@ -38,7 +39,22 @@ Le backend ne gère **que les sessions**, toute la logique du quiz est côté cl
 - **Accessibilité (#234)** : focus sur le titre de chaque écran et sur l'énoncé de chaque question ; annonces
   (`#annonce`, `aria-live`) de la question, du verdict (avec la bonne réponse) et des 5 dernières secondes ; réponses au
   clavier (1 à 4 ou A à D) ; verdict écrit (« ✓ Bonne réponse », « ✗ Votre réponse »), pas seulement en couleur ;
-  boutons à bascule `aria-pressed` (groupe, thème), jauge `role="progressbar"`, champs étiquetés.
+  boutons à bascule `aria-pressed` (groupe, thème), champs étiquetés.
+- **Design « Cartel de musée » (#234, partie 2, manifeste 1.4.0)** :
+  - **question** : barre (numéro, minuteur circulaire `role="timer"`, « Quitter »), cartel papier (image, surtitre
+    « lieu · thème », œuvre en italique, légende, énoncé à empattements, qui est le titre de l'écran), quatre étiquettes
+    de réponse (64 px, lettre A à D), pied (points et rang « 1er sur 3 ») ;
+  - **réponse** : pastille du verdict (« + 1 pt », « Raté », « Temps écoulé ») à la place du minuteur, la bonne réponse
+    et la nôtre écrites (« Bonne réponse », « Votre réponse »), les autres effacées, anecdote « Le saviez-vous ? » sur un
+    cartel si le serveur en révèle une, barre « Question suivante dans N s » ; avec une anecdote, la question suivante
+    vient après 7 s au lieu de 2 s (le temps de la lire) ;
+  - **fin** : podium des trois premiers (le premier au centre, avec la couronne ; égalités au même rang), suite du
+    classement, cartel des gains (médailles, XP), « Rejouer » et « Retour au parcours » (`api.bandeau.urlPortail()`) ;
+    seul, « Votre score » ;
+  - **paysage** (téléphone) : cartel à gauche, réponses en 2 × 2 à droite (l'une sous l'autre sous 700 px de large) ;
+  - couleurs : variables `--nv-*` uniquement (papier du cartel : `--nv-sable-50`, encre `--nv-nuit-800`) ; polices
+    du système (empattements : Iowan Old Style, Palatino, Georgia…) ; sans `prefers-reduced-motion` seulement :
+    anneau du minuteur, barre d'attente, apparition de l'anecdote, montée des marches du podium.
 
 ### Manifeste et configuration
 
@@ -61,7 +77,12 @@ Le quiz déclare ses paramètres dans `navinum.json` (`configSchema`, JSON Schem
 | `tempsParQuestion` | entier (s) | 20 | Temps pour répondre ; 0 = illimité. Temps écoulé = réponse fausse |
 | `nbQuestions` | entier | 10 | Nombre de questions posées (les premières du thème) |
 | `joueursMax` | entier | 8 | Nombre maximum de joueurs par groupe |
-| `themes` | tableau | 3 thèmes | `{ id, libelle, questions: [{ question, reponses: [4 chaînes], correcte: 0-3 }] }` |
+| `themes` | tableau | 3 thèmes | `{ id, libelle, questions: [{ question, reponses: [4 chaînes], correcte: 0-3, anecdote?, oeuvre?, legende?, lieu?, image? }] }` |
+
+Champs facultatifs d'une question (#234, partie 2) : `oeuvre` (titre de l'œuvre, en italique sur le cartel), `legende`
+(artiste, date, technique), `lieu` (salle, en tête du cartel avec le thème), `image` (médiathèque, `navinum-media`) et
+`anecdote` (240 caractères au plus). **`anecdote` est secrète**, comme `correcte` : `revele: [correcte, anecdote]`,
+elle n'arrive qu'avec le verdict (elle pourrait trahir la bonne réponse).
 
 **Source de la configuration au démarrage** (`api.configuration.charger()`, #97) :
 
@@ -108,116 +129,12 @@ frankenphp php-server --listen :8002 --root ./public
 
 Ouvrir plusieurs onglets/navigateurs sur : `http://interactif.localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/index.html`
 
-## 📋 API Endpoints
+## 📋 API
 
-Tous les endpoints sont préfixés par `/api/session`
-
-### Gestion des sessions
-
-#### `POST /api/session/create`
-Créer une nouvelle session ou rejoindre une session existante
-
-**Request:**
-```json
-{
-  "playerName": "Alice",
-  "sessionId": "global"  // optionnel
-}
-```
-
-**Response:**
-```json
-{
-  "sessionId": "global",
-  "session": {
-    "id": "global",
-    "status": "lobby",
-    "theme": null,
-    "players": [
-      {
-        "name": "Alice",
-        "score": 0,
-        "joinedAt": 1234567890
-      }
-    ],
-    "createdAt": 1234567890
-  }
-}
-```
-
-#### `POST /api/session/{sessionId}/join`
-Rejoindre une session existante
-
-**Request:**
-```json
-{
-  "playerName": "Bob"
-}
-```
-
-#### `GET /api/session/{sessionId}`
-Récupérer les informations d'une session
-
-**Response:**
-```json
-{
-  "session": {
-    "id": "global",
-    "status": "playing",
-    "theme": "histoire",
-    "players": [...],
-    "startedAt": 1234567890
-  }
-}
-```
-
-#### `POST /api/session/{sessionId}/start`
-Démarrer le quiz pour tous les joueurs
-
-**Request:**
-```json
-{
-  "theme": "histoire"
-}
-```
-
-#### `POST /api/session/{sessionId}/score`
-Mettre à jour le score d'un joueur
-
-**Request:**
-```json
-{
-  "playerName": "Alice",
-  "score": 5
-}
-```
-
-#### `POST /api/session/{sessionId}/leave`
-Quitter une session
-
-**Request:**
-```json
-{
-  "playerName": "Alice"
-}
-```
-
-### Utilitaires
-
-#### `POST /api/session/{sessionId}/reset` (administration)
-Réinitialiser une session spécifique — réservé à `ROLE_ADMIN`
-
-#### `POST /api/sessions/clear` (administration)
-Supprimer toutes les sessions — réservé à `ROLE_ADMIN` ; en local, utiliser `make sessions-reset`
-
-**Response:**
-```json
-{
-  "status": "ok",
-  "message": "Toutes les sessions ont été supprimées",
-  "count": 1
-}
-```
+Le quiz n'appelle Navinum que par la librairie `@navinum/api` (`api.multijoueur`, `api.auth`, `api.gamification`,
+`api.configuration`, `api.bandeau`). Routes des parties (`/api/session/…` : `create`, `join`, `start`, `verifier`,
+`leave`…) et leur format : `docs/projet/interactifs.md` et `specs/005-interactifs-config/contracts/launch-api.md`.
+Le score n'est plus déclaré par le navigateur (`/score` répond `SCORE_REFUSE`) : il est compté par le serveur.
 
 ## 🎮 Flux utilisateur
 
@@ -234,25 +151,20 @@ Supprimer toutes les sessions — réservé à `ROLE_ADMIN` ; en local, utiliser
        │
        ↓ (Démarrage par n'importe quel joueur)
 ┌─────────────┐
-│     Jeu     │  ← Questions/Réponses
-│             │  ← Scores en temps réel
+│     Jeu     │  ← Cartel de la question, étiquettes de réponse
+│             │  ← Verdict du serveur, anecdote
 └──────┬──────┘
        │
        ↓
 ┌─────────────┐
-│  Résultats  │  ← Affichage du gagnant
+│   Podium    │  ← Classement, gains
 └─────────────┘
 ```
 
 ## 🔄 Synchronisation multi-joueurs
 
-Le système utilise un **polling** toutes les secondes pour synchroniser les états :
-
-1. **Dans le lobby** : Mise à jour de la liste des joueurs
-2. **Pendant le jeu** :
-   - Détection du démarrage du quiz
-   - Synchronisation des scores
-   - Détection du gagnant
+Chaque changement de partie est publié sur le hub Mercure (canal privé de la partie) ; le module `api.multijoueur`
+de la librairie le suit (lobby, démarrage, scores, gagnant, départs). Plus de polling.
 
 ## 📝 Format des questions
 
@@ -266,13 +178,18 @@ Les thèmes et questions font partie de la configuration (`themes`) :
     {
       "question": "En quelle année a eu lieu la Révolution française ?",
       "reponses": ["1789", "1792", "1804", "1815"],
-      "correcte": 0
+      "correcte": 0,
+      "anecdote": "Un an après la prise de la Bastille, …",
+      "oeuvre": "La Prise de la Bastille",
+      "legende": "Jean-Pierre Houël, 1789 · aquarelle",
+      "lieu": "Salle 1",
+      "image": "/medias/…"
     }
   ]
 }
 ```
 
-`correcte` est l'index (0 à 3) de la bonne réponse dans `reponses`.
+`correcte` est l'index (0 à 3) de la bonne réponse dans `reponses`. Les cinq derniers champs sont facultatifs.
 
 ## ➕ Ajouter un nouveau thème
 
@@ -319,10 +236,9 @@ mkdir -p var/cache/sessions
 ## 🛠️ Technologies utilisées
 
 - **Backend** : Symfony 7.3, PHP 8.3+
-- **Frontend** : React 18 (via CDN)
+- **Frontend** : React 18, construit avec Vite (embarqué dans le build)
 - **Serveur** : FrankenPHP
-- **Transport** : HTTP REST + Polling
-- **Stockage** : Fichiers JSON
+- **Transport** : HTTP REST (`@navinum/api`) + Mercure
 
 ## 🐛 Dépannage
 
@@ -353,7 +269,9 @@ mkdir -p var/cache/sessions
 │       └── SessionController.php    # Gestion des sessions
 ├── interactifs/quiz/                # Sources (React + Vite, #18)
 │   ├── index.html                   # Point d'entrée
-│   ├── src/App.jsx                  # Application React
+│   ├── src/App.jsx                  # Application React (état, affichage)
+│   ├── src/logique/                 # Logique pure, testée (npm test)
+│   ├── src/styles.css               # Design « Cartel de musée » (--nv-*)
 │   ├── src/main.jsx                 # Montage
 │   ├── public/navinum.json          # Manifeste + configSchema (thèmes par défaut)
 │   └── vite.config.js               # Build → public/interactifs/01a1ff1a-…/
@@ -363,12 +281,9 @@ mkdir -p var/cache/sessions
 
 ## 🔐 Sécurité
 
-- Aucune authentification (application de démonstration)
-- Sessions stockées en local (fichiers JSON)
-- Noms de joueurs non validés
-- Pas de limitation de rate
-
-⚠️ **Ne pas utiliser en production sans sécurisation appropriée**
+- Chaque joueur est un visiteur Navinum (jeton visiteur) ; son nom est unique dans le groupe.
+- Bonnes réponses et anecdotes : champs secrets, vérifiés et révélés par le serveur seulement.
+- Les thèmes par défaut du manifeste sont publics (exemples) : les vraies questions se règlent dans l'admin.
 
 ## 📄 License
 
