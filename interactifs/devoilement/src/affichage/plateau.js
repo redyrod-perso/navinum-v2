@@ -1,19 +1,35 @@
 /*
- * Affichage du plateau sur un canvas 2D : l'image du niveau, le voile par-dessus (une petite image d'une case par
- * pixel, agrandie), les bords lumineux, le tracé qui pulse, les ennemis, les objets et les particules.
- * Couleurs : variables du thème Navinum (api.theme.variables()), sinon la palette propre au jeu.
- * Animations réduites (prefers-reduced-motion) : voile fixe, pas de particules ni de traînées, fondus raccourcis.
+ * Affichage du plateau sur un canvas 2D (#319) : l'image du niveau, le voile par-dessus (une petite image d'une case
+ * par pixel, agrandie, puis une matière de tissu, un vignettage et l'ombre qu'il projette sur l'image), les bords
+ * lumineux en relief, le tracé en cours (trait lumineux à pointillés qui avancent), le mineur (sprite), les ennemis,
+ * les objets et les effets.
+ * Couleurs : la palette d'ambiance du plateau (palette.js), dérivée du thème Navinum par défaut.
+ * Graphismes : public/graphismes/ (mineur.png, voile.png), dessinés par outils/generer-graphismes.py.
+ * Animations réduites (prefers-reduced-motion) : mineur sans marche ni clignement, pointillés fixes, pas
+ * de particules, de traînées, de secousse ni d'éclair ; fondus raccourcis.
  */
 import { CAPTURE, TRACE, VOILE } from '../logique/grille.js';
 import { PIEGES } from '../logique/moteur.js';
-
-/** Palette propre au jeu, utilisée seulement si le thème Navinum n'est pas appliqué. */
-const PALETTE_DU_JEU = {
-    fond: '#0b1426', surface: '#16233d', texte: '#f4efe6', accent: '#ff7a59', progression: '#3cc6b8',
-    recompense: '#f2c14e', erreur: '#ff5a5f',
-};
+import { melange, paletteAmbiance } from './palette.js';
 
 const SYMBOLES = { gel: '❄', vie: '♥', bouclier: '◈', pinceau: '✎', brouillard: '☁', ralenti: '⌛' };
+
+/** Images du plateau, chargées une fois pour toutes les parties. */
+const IMAGES = {};
+function graphisme(nom) {
+    if (!IMAGES[nom]) {
+        const image = new Image();
+        image.decoding = 'async';
+        image.src = new URL(`graphismes/${nom}`, document.baseURI).href;
+        IMAGES[nom] = image;
+    }
+    return IMAGES[nom];
+}
+const pret = (image) => image.complete && image.naturalWidth > 0;
+
+/** Images du mineur dans mineur.png. */
+const POSE = { repos: 0, cligne: 1, marcheA: 2, marcheB: 3, inquiet: 4 };
+const COTE_MINEUR = 64;
 
 function rgb(couleur) {
     const toile = document.createElement('canvas');
@@ -26,26 +42,28 @@ function rgb(couleur) {
     return [r, g, b];
 }
 
+const toile = () => document.createElement('canvas');
+const rgba = ([r, g, b], a) => `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${a})`;
+
 export class Plateau {
     /**
      * @param {HTMLCanvasElement} canvas
-     * @param {{variables: Object, reduit: boolean}} options
+     * @param {{variables: Object, reduit: boolean, palette: string}} options
      */
-    constructor(canvas, { variables = {}, reduit = false } = {}) {
+    constructor(canvas, { variables = {}, reduit = false, palette = 'theme' } = {}) {
         this.canvas = canvas;
         this.contexte = canvas.getContext('2d');
         this.reduit = reduit;
-        this.couleurs = { ...PALETTE_DU_JEU, ...variables };
-        this.rgb = {
-            voile: rgb(this.couleurs.surface),
-            fond: rgb(this.couleurs.fond),
-            bord: rgb(this.couleurs.progression),
-            trace: rgb(this.couleurs.accent),
-        };
+        this.couleurs = paletteAmbiance(palette, variables);
+        this.rgb = Object.fromEntries(Object.entries(this.couleurs).map(([role, couleur]) => [role, rgb(couleur)]));
         this.image = null;
         this.particules = [];
         this.traines = new Map();
         this.secousse = 0;
+        this.eclair = 0;
+        this.mineur = { x: null, y: null, gauche: false, bouge: 0 };
+        this.sprite = graphisme('mineur.png');
+        this.matiere = graphisme('voile.png');
     }
 
     /** Prépare l'affichage d'un niveau. */
@@ -54,15 +72,20 @@ export class Plateau {
         this.image = image;
         this.largeur = largeur;
         this.hauteur = hauteur;
-        this.voile = document.createElement('canvas');
+        this.voile = toile();
         this.voile.width = largeur;
         this.voile.height = hauteur;
         this.pixels = this.voile.getContext('2d').createImageData(largeur, hauteur);
         this.opacite = new Float32Array(largeur * hauteur).fill(1);
         this.bruit = new Float32Array(largeur * hauteur).map(() => Math.random());
+        this.voileHD = toile();
+        this.voileOmbre = toile();
+        this.voileMatiere = null;
+        this.bordsHD = toile();
         this.particules = [];
         this.traines = new Map();
         this.devoilementTotal = null;
+        this.mineur = { x: null, y: null, gauche: false, bouge: 0 };
         this.calculerBords(etat.grille);
         this.dimensionner();
     }
@@ -87,6 +110,7 @@ export class Plateau {
                 }
             }
         }
+        this.bordsAJour = false;
     }
 
     dimensionner() {
@@ -96,23 +120,24 @@ export class Plateau {
         if (this.canvas.width !== largeur || this.canvas.height !== hauteur) {
             this.canvas.width = largeur;
             this.canvas.height = hauteur;
+            this.bordsAJour = false;
         }
     }
 
-    /** Une capture : fondu des cases depuis le tracé, quelques particules. */
+    /** Une capture : fondu des cases depuis le tracé, gerbe d'étincelles. */
     capture(etat, evenement) {
         this.calculerBords(etat.grille);
         for (const i of evenement.cases) this.opacite[i] = Math.min(this.opacite[i], 1);
         // Rôdeurs en fuite : leur ancienne traînée est effacée (sinon un trait traverserait le plateau)
         if ((evenement.fuites || []).length) this.traines = new Map();
         if (this.reduit) return;
-        // … et une traînée d'étincelles rouges va de leur ancienne place à leur refuge
+        // … et une traînée d'étincelles va de leur ancienne place à leur refuge
         for (const { depuis, vers } of evenement.fuites || []) {
             for (let k = 0; k <= 16; k += 1) {
                 const f = k / 16;
                 this.particules.push({
                     x: depuis.x + (vers.x - depuis.x) * f, y: depuis.y + (vers.y - depuis.y) * f,
-                    vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 3, vie: 0.3 + 0.7 * f, couleur: this.couleurs.erreur,
+                    vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 3, vie: 0.3 + 0.7 * f, couleur: this.couleurs.rodeur,
                 });
             }
         }
@@ -125,9 +150,13 @@ export class Plateau {
         }
     }
 
+    /** Vie perdue : secousse et éclair (rien avec les animations réduites). */
     viePerdue(etat) {
         this.calculerBords(etat.grille);
-        if (!this.reduit) this.secousse = 0.3;
+        if (!this.reduit) {
+            this.secousse = 0.3;
+            this.eclair = 0.35;
+        }
     }
 
     /** Dévoile toute l'image (niveau gagné). */
@@ -151,20 +180,27 @@ export class Plateau {
             this.secousse = Math.max(0, this.secousse - dt);
             c.translate((Math.random() - 0.5) * 8 * this.secousse * s, (Math.random() - 0.5) * 8 * this.secousse * s);
         }
-        c.fillStyle = this.couleurs.fond;
+        c.fillStyle = this.couleurs.sombre;
         c.fillRect(0, 0, L, H);
         this.dessinerImage(c, L, H);
-        this.mettreAJourVoile(etat, dt, t);
-        c.imageSmoothingEnabled = false;
-        c.drawImage(this.voile, 0, 0, L, H);
-        c.imageSmoothingEnabled = true;
+        const change = this.mettreAJourVoile(etat, dt);
+        this.dessinerVoile(c, L, H, s, change);
         if (this.devoilementTotal === null) {
+            this.dessinerBords(c, L, H, s);
+            this.dessinerTrace(c, etat, s, t);
             this.dessinerObjets(c, etat, s, t);
             this.dessinerMecheEtTraqueur(c, etat, s, t);
             this.dessinerEnnemis(c, etat, s, t);
-            this.dessinerCurseur(c, etat, s, t);
+            this.dessinerMineur(c, etat, s, t, dt);
         }
         this.dessinerParticules(c, s, dt);
+        if (this.eclair > 0) {
+            this.eclair = Math.max(0, this.eclair - dt);
+            c.fillStyle = this.couleurs.rodeur;
+            c.globalAlpha = this.eclair;
+            c.fillRect(0, 0, L, H);
+            c.globalAlpha = 1;
+        }
         c.restore();
     }
 
@@ -177,113 +213,335 @@ export class Plateau {
         c.drawImage(this.image, (L - w) / 2, (H - h) / 2, w, h);
     }
 
-    mettreAJourVoile(etat, dt, t) {
+    /**
+     * Opacité de chaque case du voile (petite image) : voile (grain fixe), tracé (sous le trait), fondu des cases
+     * dévoilées. Renvoie vrai si une case a changé : le voile composé n'est refait qu'alors (sinon 60 images/s
+     * n'étaient plus tenues sur un téléphone à haute densité de pixels).
+     */
+    mettreAJourVoile(etat, dt) {
         const { cases } = etat.grille;
         const d = this.pixels.data;
-        const { voile, bord, trace, fond } = this.rgb;
+        const { voile, sombre } = this.rgb;
         const fondu = dt / (this.reduit ? 0.12 : 0.45);
         const brouillard = etat.effets.brouillard > 0 ? 0.45 : 1;
-        const pulsation = this.reduit ? 1 : 0.75 + 0.25 * Math.sin(t * 8);
         if (this.devoilementTotal !== null) this.devoilementTotal = Math.max(0, this.devoilementTotal - dt / (this.reduit ? 0.3 : 1.2));
+        let change = false;
+        const ecrire = (p, r, g, b, a) => {
+            // Uint8ClampedArray : comparer après arrondi, comme le stockage
+            const A = Math.round(a);
+            if (d[p + 3] !== A || d[p] !== Math.round(r) || d[p + 1] !== Math.round(g) || d[p + 2] !== Math.round(b)) {
+                d[p] = r; d[p + 1] = g; d[p + 2] = b; d[p + 3] = A;
+                change = true;
+            }
+        };
         for (let i = 0; i < cases.length; i += 1) {
             const p = i * 4;
             const etatCase = cases[i];
-            if (etatCase === TRACE) {
-                d[p] = trace[0]; d[p + 1] = trace[1]; d[p + 2] = trace[2]; d[p + 3] = 255 * pulsation;
-                continue;
-            }
-            if (etatCase === VOILE) {
-                // Texture légère : un grain qui ondule doucement (fixe si animations réduites)
-                const grain = this.reduit ? this.bruit[i] * 0.12 : 0.08 * this.bruit[i] + 0.06 * Math.sin(t * 0.9 + this.bruit[i] * 12 + (i % this.largeur) * 0.05);
-                const m = (0.92 + grain) * brouillard;
+            if (etatCase === VOILE || etatCase === TRACE) {
+                // Grain léger et fixe ; la matière de tissu vient ensuite
+                const m = (0.95 + this.bruit[i] * 0.06) * brouillard;
                 const k = 1 - m;
-                d[p] = voile[0] * m + fond[0] * k; d[p + 1] = voile[1] * m + fond[1] * k; d[p + 2] = voile[2] * m + fond[2] * k;
-                d[p + 3] = 255 * (this.devoilementTotal ?? 1);
+                ecrire(p, voile[0] * m + sombre[0] * k, voile[1] * m + sombre[1] * k, voile[2] * m + sombre[2] * k, 255 * (this.devoilementTotal ?? 1));
                 this.opacite[i] = 1;
                 continue;
             }
-            // Dévoilé : bord lumineux, ou fondu vers la transparence
-            if (this.bords[i] && this.devoilementTotal === null) {
-                d[p] = bord[0]; d[p + 1] = bord[1]; d[p + 2] = bord[2]; d[p + 3] = 230;
-                continue;
-            }
+            // Dévoilé : fondu vers la transparence (les bords sont dessinés à part, en relief)
             this.opacite[i] = Math.max(0, this.opacite[i] - fondu);
             const a = Math.min(this.opacite[i], this.devoilementTotal ?? 1);
-            d[p] = voile[0]; d[p + 1] = voile[1]; d[p + 2] = voile[2]; d[p + 3] = 255 * a;
+            ecrire(p, voile[0], voile[1], voile[2], 255 * a);
         }
-        this.voile.getContext('2d').putImageData(this.pixels, 0, 0);
+        if (change) this.voile.getContext('2d').putImageData(this.pixels, 0, 0);
+        return change;
     }
 
-    dessinerCurseur(c, etat, s, t) {
+    /**
+     * Le voile en pleine résolution : cases agrandies, matière de tissu, vignettage, et l'ombre qu'il projette sur
+     * l'image (il semble soulevé). Composé dans une image en cache, refaite seulement quand le voile change, que le
+     * plateau change de taille ou que la matière vient d'arriver ; sinon une seule copie par image.
+     */
+    dessinerVoile(c, L, H, s, change) {
+        const cache = this.voileOmbre;
+        const matiere = pret(this.matiere);
+        const ombre = this.devoilementTotal === null;
+        if (change || cache.width !== L || cache.height !== H || this.voileMatiere !== matiere || this.voileAvecOmbre !== ombre) {
+            this.composerVoile(L, H, s, matiere, ombre);
+        }
+        c.drawImage(cache, 0, 0);
+    }
+
+    composerVoile(L, H, s, matiere, ombre) {
+        const v = this.voileHD;
+        for (const toileHD of [v, this.voileOmbre]) {
+            if (toileHD.width !== L || toileHD.height !== H) {
+                toileHD.width = L;
+                toileHD.height = H;
+            }
+        }
+        this.voileMatiere = matiere;
+        this.voileAvecOmbre = ombre;
+        const vc = v.getContext('2d');
+        vc.globalCompositeOperation = 'copy';
+        vc.imageSmoothingEnabled = false;
+        vc.drawImage(this.voile, 0, 0, L, H);
+        vc.globalCompositeOperation = 'source-atop';
+        if (matiere) {
+            const motif = vc.createPattern(this.matiere, 'repeat');
+            motif.setTransform(new DOMMatrix().scale(Math.min(2.5, Math.max(0.75, s / 3))));
+            vc.globalAlpha = 0.35;
+            vc.fillStyle = motif;
+            vc.fillRect(0, 0, L, H);
+            vc.globalAlpha = 1;
+        }
+        const vignette = vc.createRadialGradient(L / 2, H / 2, Math.min(L, H) * 0.35, L / 2, H / 2, Math.hypot(L, H) / 2);
+        vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vignette.addColorStop(1, rgba(this.rgb.sombre, 0.45));
+        vc.fillStyle = vignette;
+        vc.fillRect(0, 0, L, H);
+        vc.globalCompositeOperation = 'source-over';
+
+        const oc = this.voileOmbre.getContext('2d');
+        oc.clearRect(0, 0, L, H);
+        oc.save();
+        if (ombre) {
+            oc.shadowColor = this.couleurs.sombre;
+            oc.shadowBlur = Math.max(4, s * 1.6);
+            oc.shadowOffsetY = Math.max(1, s * 0.4);
+        }
+        oc.drawImage(v, 0, 0);
+        oc.restore();
+    }
+
+    /** Bords des zones dévoilées : liseré net avec une lueur, recalculé seulement quand les bords changent. */
+    dessinerBords(c, L, H, s) {
+        const b = this.bordsHD;
+        if (!this.bordsAJour || b.width !== L || b.height !== H) {
+            b.width = L;
+            b.height = H;
+            const masque = toile();
+            masque.width = this.largeur;
+            masque.height = this.hauteur;
+            const mc = masque.getContext('2d');
+            const donnees = mc.createImageData(this.largeur, this.hauteur);
+            const [r, g, bl] = this.rgb.bord;
+            for (let i = 0; i < this.bords.length; i += 1) {
+                if (!this.bords[i]) continue;
+                const p = i * 4;
+                donnees.data[p] = r; donnees.data[p + 1] = g; donnees.data[p + 2] = bl; donnees.data[p + 3] = 255;
+            }
+            mc.putImageData(donnees, 0, 0);
+            const bc = b.getContext('2d');
+            bc.imageSmoothingEnabled = false;
+            bc.clearRect(0, 0, L, H);
+            // Lueur, puis le liseré net par-dessus, puis un reflet clair décalé d'un demi-pixel de case (relief)
+            bc.shadowColor = this.couleurs.bord;
+            bc.shadowBlur = Math.max(4, s * 2.2);
+            bc.drawImage(masque, 0, 0, L, H);
+            bc.shadowBlur = 0;
+            bc.drawImage(masque, 0, 0, L, H);
+            bc.globalCompositeOperation = 'source-atop';
+            bc.globalAlpha = 0.45;
+            bc.fillStyle = this.couleurs.clair;
+            bc.drawImage(masque, -s * 0.35, -s * 0.35, L, H);
+            bc.globalCompositeOperation = 'source-over';
+            bc.globalAlpha = 1;
+            this.bordsAJour = true;
+        }
+        c.drawImage(b, 0, 0);
+    }
+
+    /** Tracé en cours : trait sombre, trait lumineux, pointillés clairs qui avancent vers le mineur. */
+    dessinerTrace(c, etat, s, t) {
+        if (!etat.trace.length) return;
+        c.save();
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+        c.beginPath();
+        etat.trace.forEach((i, k) => {
+            const x = ((i % this.largeur) + 0.5) * s;
+            const y = (Math.floor(i / this.largeur) + 0.5) * s;
+            c[k ? 'lineTo' : 'moveTo'](x, y);
+        });
+        c.lineTo((etat.curseur.x + 0.5) * s, (etat.curseur.y + 0.5) * s);
+        c.strokeStyle = this.couleurs.sombre;
+        c.globalAlpha = 0.75;
+        c.lineWidth = Math.max(4, s * 1.5);
+        c.stroke();
+        c.globalAlpha = 1;
+        c.shadowColor = this.couleurs.trace;
+        c.shadowBlur = Math.max(4, s * 1.5);
+        c.strokeStyle = this.couleurs.trace;
+        c.lineWidth = Math.max(2.5, s * 0.9);
+        c.stroke();
+        c.shadowBlur = 0;
+        c.setLineDash([Math.max(3, s * 1.2), Math.max(3, s * 1.4)]);
+        c.lineDashOffset = this.reduit ? 0 : -t * s * 10;
+        c.strokeStyle = this.couleurs.clair;
+        c.lineWidth = Math.max(1, s * 0.3);
+        c.stroke();
+        c.restore();
+    }
+
+    /**
+     * Le mineur : sprite qui marche quand il avance, cligne des yeux au repos, s'inquiète quand la mèche brûle ;
+     * tourné vers sa direction, lampe frontale allumée. Clignote pendant l'invulnérabilité.
+     */
+    dessinerMineur(c, etat, s, t, dt) {
+        const m = this.mineur;
+        const { x: cx, y: cy } = etat.curseur;
+        if (m.x !== null && (cx !== m.x || cy !== m.y)) {
+            if (cx < m.x) m.gauche = true;
+            else if (cx > m.x) m.gauche = false;
+            m.bouge = 0.2;
+        } else {
+            m.bouge = Math.max(0, m.bouge - dt);
+        }
+        m.x = cx;
+        m.y = cy;
         if (etat.invulnerable > 0 && Math.floor(t * 10) % 2) return;
-        const x = (etat.curseur.x + 0.5) * s;
-        const y = (etat.curseur.y + 0.5) * s;
-        const r = Math.max(5, s * 1.6);
-        c.lineWidth = Math.max(2, s * 0.4);
-        c.fillStyle = this.couleurs.texte;
-        c.strokeStyle = this.couleurs.accent;
+
+        const x = (cx + 0.5) * s;
+        const y = (cy + 0.5) * s;
+        const cote = Math.max(32, s * 8.5);
+        let pose = 'repos';
+        if (etat.meche !== null) pose = 'inquiet';
+        else if (m.bouge > 0 && !this.reduit) pose = Math.floor(t * 8) % 2 ? 'marcheA' : 'marcheB';
+        else if (!this.reduit && t % 3.2 < 0.14) pose = 'cligne';
+
+        // Lampe frontale : halo doux devant le casque (scintille légèrement)
+        const lx = x + (m.gauche ? -1 : 1) * cote * 0.05;
+        const ly = y - cote * 0.33;
+        const rayon = cote * (0.75 + (this.reduit ? 0 : 0.06 * Math.sin(t * 13)));
+        const halo = c.createRadialGradient(lx, ly, 0, lx, ly, rayon);
+        halo.addColorStop(0, rgba(this.rgb.meche.map((v, k) => (v + this.rgb.clair[k] * 1.5) / 2.5), 0.55));
+        halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        c.fillStyle = halo;
+        c.fillRect(lx - rayon, ly - rayon, rayon * 2, rayon * 2);
+
+        if (etat.effets.bouclier) {
+            c.save();
+            c.strokeStyle = this.couleurs.bonus;
+            c.lineWidth = Math.max(2, s * 0.45);
+            c.setLineDash([Math.max(3, s), Math.max(2, s * 0.6)]);
+            c.lineDashOffset = this.reduit ? 0 : -t * s * 4;
+            c.beginPath();
+            c.arc(x, y, cote * 0.62, 0, Math.PI * 2);
+            c.stroke();
+            c.restore();
+        }
+
+        if (!pret(this.sprite)) { // image pas encore chargée : un rond, comme avant
+            c.fillStyle = this.couleurs.clair;
+            c.strokeStyle = this.couleurs.trace;
+            c.lineWidth = Math.max(2, s * 0.4);
+            c.beginPath();
+            c.arc(x, y, Math.max(5, s * 1.6), 0, Math.PI * 2);
+            c.fill();
+            c.stroke();
+            return;
+        }
+        c.save();
+        c.translate(x, y);
+        if (m.gauche) c.scale(-1, 1);
+        c.shadowColor = this.couleurs.sombre;
+        c.shadowBlur = Math.max(3, cote * 0.18);
+        c.drawImage(this.sprite, POSE[pose] * COTE_MINEUR, 0, COTE_MINEUR, COTE_MINEUR, -cote / 2, -cote * 0.62, cote, cote);
+        c.restore();
+    }
+
+    /**
+     * Pièce du plateau (ennemi ou objet) : remplissage en dégradé (éclairé en haut à gauche), cernée de sombre puis de
+     * clair, pour rester visible sur n'importe quelle image.
+     */
+    piece(c, chemin, role, x, y, r, s, { gele = false } = {}) {
+        const base = gele ? this.rgb.clair : this.rgb[role];
+        const degrade = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r * 1.1);
+        degrade.addColorStop(0, melange(base, this.rgb.clair, 0.3));
+        degrade.addColorStop(1, melange(base, this.rgb.sombre, 0.2));
+        const trait = Math.max(1.2, s * 0.3);
+        chemin();
+        c.lineJoin = 'round';
+        c.strokeStyle = this.couleurs.clair;
+        c.lineWidth = trait * 2.8;
+        c.stroke();
+        c.strokeStyle = this.couleurs.sombre;
+        c.lineWidth = trait * 1.8;
+        c.stroke();
+        c.fillStyle = degrade;
+        c.fill();
+    }
+
+    /** Œil : blanc, pupille tournée vers `angle` (ou au centre). */
+    oeil(c, x, y, r, angle = null) {
+        c.fillStyle = this.couleurs.clair;
         c.beginPath();
         c.arc(x, y, r, 0, Math.PI * 2);
         c.fill();
-        c.stroke();
-        if (etat.effets.bouclier) {
-            c.strokeStyle = this.couleurs.progression;
-            c.beginPath();
-            c.arc(x, y, r * 1.8, 0, Math.PI * 2);
-            c.stroke();
-        }
+        c.fillStyle = this.couleurs.sombre;
+        c.beginPath();
+        const dx = angle === null ? 0 : Math.cos(angle) * r * 0.4;
+        const dy = angle === null ? 0 : Math.sin(angle) * r * 0.4;
+        c.arc(x + dx, y + dy, r * 0.55, 0, Math.PI * 2);
+        c.fill();
     }
 
     dessinerEnnemis(c, etat, s, t) {
         const gel = etat.effets.gel > 0;
-        // Rôdeurs : étoiles à pointes qui tournent (forme et mouvement, pas seulement la couleur), légère traînée
+        // Rôdeurs : étoiles à sept pointes qui tournent (forme et mouvement, pas seulement la couleur), un œil qui
+        // regarde où ils vont, une traînée
         etat.rodeurs.forEach((r, k) => {
             const x = r.x * s;
             const y = r.y * s;
+            const rayon = Math.max(10, s * 3);
             if (!this.reduit) {
                 const traine = this.traines.get(r) ?? [];
                 traine.push([x, y]);
                 if (traine.length > 8) traine.shift();
                 this.traines.set(r, traine);
+                c.fillStyle = this.couleurs.rodeur;
                 traine.forEach(([tx, ty], n) => {
-                    c.fillStyle = this.couleurs.erreur;
                     c.globalAlpha = (n / traine.length) * 0.3;
                     c.beginPath();
-                    c.arc(tx, ty, s * 1.2, 0, Math.PI * 2);
+                    c.arc(tx, ty, rayon * 0.5, 0, Math.PI * 2);
                     c.fill();
                 });
                 c.globalAlpha = 1;
             }
             const angle = this.reduit || gel ? 0 : t * 3 + k;
-            etoile(c, x, y, Math.max(7, s * 2.4), Math.max(3, s * 1), 7, angle);
-            c.fillStyle = gel ? this.couleurs.texte : this.couleurs.erreur;
-            c.fill();
-            c.lineWidth = Math.max(1, s * 0.25);
-            c.strokeStyle = this.couleurs.fond;
-            c.stroke();
+            this.piece(c, () => etoile(c, x, y, rayon, rayon * 0.45, 7, angle), 'rodeur', x, y, rayon, s, { gele: gel });
+            this.oeil(c, x, y, rayon * 0.3, gel ? null : r.angle);
         });
-        // Gardiens : carrés qui patrouillent sur les bords. Contour clair et halo sombre pour rester visibles sur
-        // n'importe quelle image (une pierre dorée cachait le carré doré), et toujours entiers dans le plateau.
+        // Gardiens : blocs de pierre carrés qui patrouillent sur les bords, avec une fente d'œil ; toujours entiers
+        // dans le plateau
         const L = this.canvas.width;
         const H = this.canvas.height;
         for (const g of etat.gardiens) {
-            const r = Math.max(7, s * 1.9);
-            const x = Math.min(L - r - 2, Math.max(r + 2, (g.x + 0.5) * s));
-            const y = Math.min(H - r - 2, Math.max(r + 2, (g.y + 0.5) * s));
+            const r = Math.max(8, s * 2.1);
+            const x = Math.min(L - r - 4, Math.max(r + 4, (g.x + 0.5) * s));
+            const y = Math.min(H - r - 4, Math.max(r + 4, (g.y + 0.5) * s));
             c.save();
-            c.shadowColor = this.couleurs.fond;
+            c.shadowColor = this.couleurs.sombre;
             c.shadowBlur = this.reduit ? 0 : r;
-            c.fillStyle = gel ? this.couleurs.texte : this.couleurs.recompense;
-            c.fillRect(x - r, y - r, 2 * r, 2 * r);
+            this.piece(c, () => {
+                c.beginPath();
+                if (c.roundRect) c.roundRect(x - r, y - r, 2 * r, 2 * r, r * 0.25);
+                else c.rect(x - r, y - r, 2 * r, 2 * r); // navigateurs anciens (Safari < 16)
+            }, 'gardien', x, y, r, s, { gele: gel });
             c.restore();
-            c.lineWidth = Math.max(2, s * 0.45);
-            c.strokeStyle = this.couleurs.fond;
-            c.strokeRect(x - r, y - r, 2 * r, 2 * r);
-            c.lineWidth = Math.max(1, s * 0.2);
-            c.strokeStyle = this.couleurs.texte;
-            c.strokeRect(x - r - c.lineWidth * 2, y - r - c.lineWidth * 2, 2 * r + c.lineWidth * 4, 2 * r + c.lineWidth * 4);
-            c.fillStyle = this.couleurs.fond;
-            c.fillRect(x - r * 0.35, y - r * 0.35, r * 0.7, r * 0.7);
+            // Relief : arête claire en haut à gauche, sombre en bas à droite
+            c.lineWidth = Math.max(1, s * 0.25);
+            c.strokeStyle = this.couleurs.clair;
+            c.globalAlpha = 0.6;
+            c.beginPath();
+            c.moveTo(x - r * 0.7, y + r * 0.55);
+            c.lineTo(x - r * 0.7, y - r * 0.7);
+            c.lineTo(x + r * 0.55, y - r * 0.7);
+            c.stroke();
+            c.globalAlpha = 1;
+            c.fillStyle = this.couleurs.sombre;
+            c.fillRect(x - r * 0.5, y - r * 0.14, r, r * 0.28);
+            c.fillStyle = this.couleurs.clair;
+            const regard = gel || this.reduit ? 0 : Math.sin(t * 2 + g.x) * r * 0.3;
+            c.fillRect(x - r * 0.1 + regard, y - r * 0.1, r * 0.2, r * 0.2);
         }
     }
 
@@ -293,25 +551,34 @@ export class Plateau {
             return [((i % this.largeur) + 0.5) * s, (Math.floor(i / this.largeur) + 0.5) * s];
         };
         if (etat.meche !== null && etat.trace.length) {
+            // Mèche : une étincelle qui crépite le long du tracé
             const [x, y] = point(etat.meche);
-            c.fillStyle = this.couleurs.recompense;
-            c.beginPath();
-            c.arc(x, y, Math.max(4, s * (1.1 + (this.reduit ? 0 : 0.4 * Math.sin(t * 30)))), 0, Math.PI * 2);
+            const r = Math.max(5, s * (1.6 + (this.reduit ? 0 : 0.5 * Math.sin(t * 30))));
+            c.save();
+            c.shadowColor = this.couleurs.meche;
+            c.shadowBlur = r * 2;
+            etoile(c, x, y, r, r * 0.4, 6, this.reduit ? 0 : t * 9);
+            c.fillStyle = this.couleurs.meche;
             c.fill();
+            c.restore();
+            this.oeil(c, x, y, r * 0.25);
+            if (!this.reduit && Math.random() < 0.5) {
+                this.particules.push({ x: x / s, y: y / s, vx: (Math.random() - 0.5) * 6, vy: -Math.random() * 6, vie: 0.35, couleur: this.couleurs.meche });
+            }
         }
         if (etat.traqueur !== null && etat.trace.length) {
+            // Traqueur : triangle qui remonte le tracé, un œil fixé sur le mineur
             const [x, y] = point(etat.traqueur);
-            const r = Math.max(6, s * 2);
-            c.fillStyle = etat.effets.gel ? this.couleurs.texte : this.couleurs.erreur;
-            c.strokeStyle = this.couleurs.fond;
-            c.lineWidth = Math.max(1, s * 0.3);
-            c.beginPath();
-            c.moveTo(x, y - r);
-            c.lineTo(x + r, y + r);
-            c.lineTo(x - r, y + r);
-            c.closePath();
-            c.fill();
-            c.stroke();
+            const r = Math.max(7, s * 2.2);
+            this.piece(c, () => {
+                c.beginPath();
+                c.moveTo(x, y - r);
+                c.lineTo(x + r, y + r * 0.8);
+                c.lineTo(x - r, y + r * 0.8);
+                c.closePath();
+            }, 'traqueur', x, y, r, s, { gele: etat.effets.gel > 0 });
+            const cible = Math.atan2((etat.curseur.y + 0.5) * s - y, (etat.curseur.x + 0.5) * s - x);
+            this.oeil(c, x, y + r * 0.2, r * 0.3, cible);
         }
     }
 
@@ -319,28 +586,30 @@ export class Plateau {
         for (const o of etat.objets) {
             const x = (o.x + 0.5) * s;
             const y = (o.y + 0.5) * s;
-            const r = Math.max(9, s * 2.6) * (this.reduit ? 1 : 1 + 0.08 * Math.sin(t * 5));
+            const r = Math.max(10, s * 2.8) * (this.reduit ? 1 : 1 + 0.08 * Math.sin(t * 5));
             const piege = PIEGES.includes(o.type);
             c.globalAlpha = o.restant < 2 && !this.reduit ? 0.4 + 0.6 * Math.abs(Math.sin(t * 8)) : 1;
-            c.fillStyle = piege ? this.couleurs.erreur : this.couleurs.progression;
-            c.strokeStyle = this.couleurs.texte;
-            c.lineWidth = Math.max(1, s * 0.3);
-            c.beginPath();
-            if (piege) { // piège : triangle ; bonus : rond
-                c.moveTo(x, y - r);
-                c.lineTo(x + r, y + r * 0.8);
-                c.lineTo(x - r, y + r * 0.8);
-                c.closePath();
-            } else {
-                c.arc(x, y, r, 0, Math.PI * 2);
-            }
-            c.fill();
-            c.stroke();
-            c.fillStyle = this.couleurs.texte;
-            c.font = `${Math.round(r * 1.1)}px sans-serif`;
+            // Piège : panneau triangulaire ; bonus : médaillon rond
+            this.piece(c, () => {
+                c.beginPath();
+                if (piege) {
+                    c.moveTo(x, y - r);
+                    c.lineTo(x + r, y + r * 0.8);
+                    c.lineTo(x - r, y + r * 0.8);
+                    c.closePath();
+                } else {
+                    c.arc(x, y, r, 0, Math.PI * 2);
+                }
+            }, piege ? 'piege' : 'bonus', x, y, r, s);
+            c.fillStyle = this.couleurs.clair;
+            c.strokeStyle = this.couleurs.sombre;
+            c.lineWidth = Math.max(1, r * 0.12);
+            c.font = `bold ${Math.round(r * 1.05)}px system-ui, sans-serif`;
             c.textAlign = 'center';
             c.textBaseline = 'middle';
-            c.fillText(SYMBOLES[o.type] ?? '?', x, y + (piege ? r * 0.15 : 0));
+            const ty = y + (piege ? r * 0.2 : 0);
+            c.strokeText(SYMBOLES[o.type] ?? '?', x, ty);
+            c.fillText(SYMBOLES[o.type] ?? '?', x, ty);
             c.globalAlpha = 1;
         }
     }
@@ -348,12 +617,14 @@ export class Plateau {
     dessinerParticules(c, s, dt) {
         if (!this.particules.length) return;
         this.particules = this.particules.filter((p) => {
-            c.fillStyle = p.couleur ?? this.couleurs.progression;
+            c.fillStyle = p.couleur ?? this.couleurs.bord;
             p.vie -= dt;
             p.x += p.vx * dt;
             p.y += p.vy * dt;
-            c.globalAlpha = Math.max(0, p.vie);
-            c.fillRect(p.x * s - s * 0.4, p.y * s - s * 0.4, s * 0.8, s * 0.8);
+            c.globalAlpha = Math.max(0, Math.min(1, p.vie * 1.5));
+            c.beginPath();
+            c.arc(p.x * s, p.y * s, Math.max(1.5, s * 0.45), 0, Math.PI * 2);
+            c.fill();
             return p.vie > 0;
         });
         c.globalAlpha = 1;
