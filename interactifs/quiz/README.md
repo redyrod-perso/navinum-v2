@@ -28,18 +28,29 @@ Le backend ne gère **que les sessions**, toute la logique du quiz est côté cl
 `public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/`, à commiter ; la CI vérifie que le build correspond)
 - Chargement de la configuration (jeton Navinum `?nv=` ou valeurs par défaut du manifeste)
 - Compte à rebours par question, nombre de questions et de joueurs configurables
-- Gestion du jeu (questions, réponses, scores)
-- Polling pour synchronisation multi-joueurs
-- Interface utilisateur complète
+- Partie multijoueur par `api.multijoueur` (lobby, démarrage, scores vérifiés par le serveur)
+- **Logique séparée de l'affichage (#234)** : `src/logique/config.js` (configuration nettoyée, questions d'une partie,
+  épreuve) et `src/logique/partie.js` (minuteur, verdict, question suivante, annonces, clavier, scores), sans React,
+  testés par `npm test` (`tests/logique.test.js`, lancé par la CI). `App.jsx` ne garde que l'état React et l'affichage.
+- **Thème Navinum (#234)** : `/theme/navinum.css`, `<body class="nv">`, composants `nv-*` et styles propres dans
+  `src/styles.css`, uniquement en variables `--nv-*` (aucune couleur en dur : marque blanche) ; animations seulement
+  sans `prefers-reduced-motion`.
+- **Accessibilité (#234)** : focus sur le titre de chaque écran et sur l'énoncé de chaque question ; annonces
+  (`#annonce`, `aria-live`) de la question, du verdict (avec la bonne réponse) et des 5 dernières secondes ; réponses au
+  clavier (1 à 4 ou A à D) ; verdict écrit (« ✓ Bonne réponse », « ✗ Votre réponse »), pas seulement en couleur ;
+  boutons à bascule `aria-pressed` (groupe, thème), jauge `role="progressbar"`, champs étiquetés.
 
 ### Manifeste et configuration
 
 ```
 interactifs/quiz/
 ├── public/navinum.json     # Manifeste : libellé, version, événements, configSchema (copié dans le build)
-├── src/App.jsx             # Application React
+├── src/App.jsx             # Application React : état et affichage
+├── src/logique/            # Logique pure (configuration, déroulé d'une question), testée
+├── src/styles.css          # Styles du quiz sur le thème (--nv-*)
 ├── src/main.jsx            # Montage
-├── index.html              # Point d'entrée (styles du quiz)
+├── tests/                  # npm test (node --test)
+├── index.html              # Point d'entrée (thème, zone d'annonce)
 └── README.md               # Ce fichier
 ```
 

@@ -43,12 +43,15 @@ const res = await fetch('/api/session/create', { ... });
 `interactifs/quiz/src/App.jsx` ne contient que l'affichage et les questions : c'est l'exemple de référence pour un
 nouvel interactif). **Construit avec Vite depuis #18** : sources dans `interactifs/quiz/` (`npm ci && npm run build`),
 build commité dans `public/interactifs/01a1ff1a-…/` (ne pas modifier à la main), manifeste source
-`interactifs/quiz/public/navinum.json` (copié par le build), React 18.3.1 épinglé et embarqué.
+`interactifs/quiz/public/navinum.json` (copié par le build), React 18.3.1 épinglé et embarqué. **Depuis #234
+(manifeste 1.3.0)** : logique pure dans `src/logique/` testée par `npm test` (CI), thème Navinum (`body.nv`, `--nv-*`,
+aucune couleur en dur, `prefers-reduced-motion`), accessibilité (focus, annonces `aria-live`, réponses au clavier 1–4
+ou A–D, verdict écrit) ; le design « Cartel de musée » est la partie 2.
 - Lobby multi-joueurs en temps réel (Mercure)
 - Sélection de thème
 - **Bandeau Navinum** (#150, `api.bandeau`) : pseudo, score, XP, médailles et notifications du groupe en haut de
   l'interactif ; réglage `bandeau` (booléen, vrai par défaut) dans le manifeste du quiz et des 7 différences pour le
-  désactiver. Les 7 différences activent le thème sur `<body class="nv">`.
+  désactiver. Le quiz (#234) et les 7 différences activent le thème sur `<body class="nv">`.
   Bouton **« Ce n'est pas moi »** (joueur connecté) : quitte la partie, déconnecte le joueur et recharge l'interactif
   (borne : pseudo à saisir ; sinon connexion du portail) ; gardé en mode borne (décision du porteur, 29/11).
 - Les thèmes livrés avec le quiz sont des **exemples** (bonnes réponses publiques dans le manifeste) : la description
