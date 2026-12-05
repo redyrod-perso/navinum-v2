@@ -3,6 +3,7 @@
 namespace App\Controller\Admin;
 
 use App\Entity\Interactif;
+use App\Entity\Exposition;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
 use App\Form\ParcoursType;
@@ -50,11 +51,30 @@ final class ParcoursAdminController extends AbstractCrudController
             'route' => 'admin_parcours_',
             'label' => 'Parcours',
             'labelPlural' => 'Parcours',
-            'columns' => ['libelle' => 'Libellé', 'expositions' => 'Expositions', 'parcoursInteractifs' => 'Interactifs', 'ordre' => 'Ordre'],
+            'columns' => ['libelle' => 'Libellé', 'parcoursInteractifs' => 'Interactifs', 'ordre' => 'Ordre'],
+            // Nombre d'interactifs : la liste des interactifs filtrée sur ce parcours (admin) ; l'organisateur, sans
+            // accès au catalogue, va à la page des interactifs du parcours (ordre, configuration)
+            'liens' => ['parcoursInteractifs' => $this->isFullAdmin()
+                ? ['route' => 'admin_interactif_index', 'parametre' => 'parcours']
+                : ['route' => 'admin_parcours_show', 'parametre' => 'id']],
             'search' => ['libelle'],
+            'filtres' => ['exposition' => ['relation' => 'expositions', 'libelle' => 'Exposition']],
             'sort' => ['ordre' => \SortDirection::Ascending, 'libelle' => \SortDirection::Ascending],
             'templates' => 'parcours',
         ];
+    }
+
+    /** Filtre « Exposition » : les expositions de l'utilisateur (toutes pour l'admin). */
+    protected function choixFiltre(string $parametre): array
+    {
+        $qb = $this->scopeExpositions($this->em->createQueryBuilder()->select('x')->from(Exposition::class, 'x'), 'x')
+            ->orderBy('x.libelle', \SortDirection::Ascending);
+        $choix = [];
+        foreach ($qb->getQuery()->getResult() as $exposition) {
+            $choix[$exposition->getId()->toRfc4122()] = $exposition->getLibelle();
+        }
+
+        return $choix;
     }
 
     protected function listQueryBuilder(): QueryBuilder

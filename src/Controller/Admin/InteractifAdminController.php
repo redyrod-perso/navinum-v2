@@ -7,6 +7,7 @@ use App\Entity\MemoireJoueur;
 use App\Entity\LaunchToken;
 use App\Entity\ParcoursInteractif;
 use App\Entity\Interactif;
+use App\Entity\Parcours;
 use App\Entity\Medaille;
 use App\Gamification\RulesSchema;
 use App\Form\InteractifType;
@@ -55,12 +56,25 @@ final class InteractifAdminController extends AbstractCrudController
                 'parcoursInteractifs' => 'Parcours',
             ],
             'search' => ['libelle', 'editeur', 'categorie'],
+            // Interactifs placés dans un parcours (lien depuis le nombre d'interactifs de la liste des parcours)
+            'filtres' => ['parcours' => ['relation' => 'parcoursInteractifs.parcours', 'libelle' => 'Parcours']],
             'sort' => ['libelle' => \SortDirection::Ascending],
             'templates' => 'interactif',
         ];
     }
 
     /** Enregistre (ou met à jour) un interactif en collant son manifeste navinum.json. */
+    /** Filtre « Parcours » : tous les parcours (le catalogue est réservé à l'admin). */
+    protected function choixFiltre(string $parametre): array
+    {
+        $choix = [];
+        foreach ($this->em->getRepository(Parcours::class)->createQueryBuilder('p')->orderBy('p.ordre', \SortDirection::Ascending)->addOrderBy('p.libelle', \SortDirection::Ascending)->getQuery()->getResult() as $parcours) {
+            $choix[$parcours->getId()->toRfc4122()] = $parcours->getLibelle();
+        }
+
+        return $choix;
+    }
+
     #[Route('/import', name: 'import', methods: ['GET', 'POST'])]
     public function import(Request $request): Response
     {

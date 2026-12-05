@@ -279,6 +279,58 @@ final class AdminCloisonnementTest extends WebTestCase
         }
     }
 
+    /**
+     * Le nombre de parcours d'une exposition mène à ses parcours (`/admin/parcours?exposition=<id>`), dans le périmètre
+     * de l'utilisateur : rien d'une exposition d'un autre organisateur, pas même son nom.
+     */
+    public function testParcoursDUneExposition(): void
+    {
+        $monde = $this->monde();
+        $this->login($this->client, User::ROLE_ORGANISATEUR, $monde['orgA']);
+        $lien = '/admin/parcours?exposition='.$monde['expoA']->getId()->toRfc4122();
+        $this->client->request('GET', '/admin/expositions?q='.$monde['suffixe']);
+        $this->assertStringContainsString('href="'.$lien.'"', (string) $this->client->getResponse()->getContent());
+
+        $this->client->request('GET', $lien);
+        $this->assertResponseIsSuccessful();
+        $page = (string) $this->client->getResponse()->getContent();
+        $this->assertStringContainsString($monde['parcoursA']->getLibelle(), $page);
+        $this->assertStringContainsString('<option value="'.$monde['expoA']->getId()->toRfc4122().'" selected>', $page, 'filtre Exposition appliqué');
+        $this->assertStringNotContainsString($monde['expoB']->getLibelle(), $page, 'seulement ses expositions dans le filtre');
+        // Organisateur (sans accès au catalogue) : le nombre d'interactifs mène à la page des interactifs du parcours ;
+        // plus de colonne Expositions ni de bouton
+        $this->assertStringContainsString('href="/admin/parcours/'.$monde['parcoursA']->getId()->toRfc4122().'"', $page);
+        $this->assertStringNotContainsString('<th scope="col">Expositions</th>', $page);
+        $this->assertStringNotContainsString('bi-joystick', $page);
+
+        $this->client->request('GET', '/admin/parcours?exposition='.$monde['expoB']->getId()->toRfc4122());
+        $this->assertResponseIsSuccessful();
+        $page = (string) $this->client->getResponse()->getContent();
+        $this->assertStringNotContainsString($monde['parcoursB']->getLibelle(), $page);
+        $this->assertStringNotContainsString($monde['expoB']->getLibelle(), $page, 'nom de l\'exposition d\'un autre');
+
+        $this->login($this->client);
+        $this->client->request('GET', '/admin/parcours?exposition='.$monde['expoB']->getId()->toRfc4122());
+        $page = (string) $this->client->getResponse()->getContent();
+        $this->assertStringContainsString($monde['parcoursB']->getLibelle(), $page);
+        $this->assertStringNotContainsString($monde['parcoursA']->getLibelle(), $page, 'filtré sur l\'exposition');
+        // Admin : le nombre d'interactifs mène au catalogue filtré sur le parcours
+        $idB = $monde['parcoursB']->getId()->toRfc4122();
+        $this->assertStringContainsString('href="/admin/interactifs?parcours='.$idB.'"', $page);
+
+        $this->client->request('GET', '/admin/interactifs?parcours='.$idB);
+        $this->assertResponseIsSuccessful();
+        $page = (string) $this->client->getResponse()->getContent();
+        $this->assertStringContainsString('<option value="'.$idB.'" selected>', $page, 'filtre Parcours appliqué');
+        $edition = 'href="/admin/interactifs/'.$monde['interactif']->getId()->toRfc4122().'/edit"';
+        $this->assertSame(1, substr_count($page, $edition), 'placé deux fois dans le parcours, listé une fois');
+        $this->assertStringContainsString('href="/admin/parcours/'.$idB.'"', $page, 'ordre et configuration dans le parcours');
+        $this->assertStringContainsString('(1)', $page, 'un seul interactif dans ce parcours');
+
+        $this->client->request('GET', '/admin/parcours?exposition=pas-un-identifiant');
+        $this->assertResponseIsSuccessful('identifiant invalide : filtre ignoré');
+    }
+
     /** Tableau de bord : ouvert à l'organisateur, sans les chiffres réservés à l'admin (visiteurs, visites). */
     public function testTableauDeBordDeLOrganisateur(): void
     {

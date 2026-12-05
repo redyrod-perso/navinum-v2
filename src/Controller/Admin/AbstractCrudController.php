@@ -59,6 +59,7 @@ abstract class AbstractCrudController extends AbstractController
             }
             $qb->andWhere($or)->setParameter('q', '%'.mb_strtolower($q).'%');
         }
+        $filtres = $this->filtres($request, $qb);
         foreach ($config['sort'] ?? ['createdAt' => \SortDirection::Descending] as $field => $dir) {
             $qb->addOrderBy("e.$field", $dir);
         }
@@ -72,6 +73,7 @@ abstract class AbstractCrudController extends AbstractController
             'items' => $items,
             'confirmations' => $this->confirmationsSuppression($items),
             'q' => $q,
+            'filtres' => $filtres,
             'page' => $page,
             'pages' => max(1, (int) ceil($total / static::PER_PAGE)),
             'total' => $total,
@@ -137,6 +139,51 @@ abstract class AbstractCrudController extends AbstractController
      * @return list<array{0: class-string, 1: string, 2: string, 3: string}>
      */
     protected function cascades(): array
+    {
+        return [];
+    }
+
+    /**
+     * Filtres de la liste par une entité liée, en listes déroulantes (config `filtres` : paramètre de l'adresse =>
+     * chemin de la relation et libellé, ex. `['exposition' => ['relation' => 'expositions', 'libelle' => 'Exposition']]`
+     * pour `/admin/parcours?exposition=<id>`, ou `'parcoursInteractifs.parcours'` à travers une entité intermédiaire).
+     * Les choix viennent de {@see choixFiltre()}, déjà limités au périmètre de l'utilisateur : un identifiant hors des
+     * choix (invalide, ou d'un autre organisateur) est ignoré. Sous-requête : un élément lié plusieurs fois n'apparaît
+     * qu'une fois.
+     *
+     * @return list<array{parametre: string, libelle: string, choix: array<string, string>, valeur: ?string}>
+     */
+    private function filtres(Request $request, QueryBuilder $qb): array
+    {
+        $filtres = [];
+        foreach ($this->config()['filtres'] ?? [] as $parametre => ['relation' => $relation, 'libelle' => $libelle]) {
+            $choix = $this->choixFiltre($parametre);
+            $valeur = (string) $request->query->get($parametre, '');
+            if (!isset($choix[$valeur])) {
+                $valeur = null;
+            } else {
+                $sous = $this->em->createQueryBuilder()->select("f_{$parametre}_0.id")->from($this->config()['entity'], "f_{$parametre}_0");
+                $alias = "f_{$parametre}_0";
+                foreach (explode('.', $relation) as $n => $segment) {
+                    $sous->innerJoin("$alias.$segment", $suivant = "f_{$parametre}_".($n + 1));
+                    $alias = $suivant;
+                }
+                $qb->andWhere($qb->expr()->in('e.id', $sous->andWhere("$alias.id = :f_$parametre")->getDQL()))
+                    ->setParameter("f_$parametre", Uuid::fromString($valeur), 'uuid');
+            }
+            $filtres[] = ['parametre' => $parametre, 'libelle' => $libelle, 'choix' => $choix, 'valeur' => $valeur];
+        }
+
+        return $filtres;
+    }
+
+    /**
+     * Choix d'un filtre de la liste (identifiant => libellé), dans le périmètre de l'utilisateur. À surcharger par
+     * chaque contrôleur qui déclare des `filtres`.
+     *
+     * @return array<string, string>
+     */
+    protected function choixFiltre(string $parametre): array
     {
         return [];
     }

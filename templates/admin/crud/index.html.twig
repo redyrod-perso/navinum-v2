@@ -10,12 +10,25 @@
     {% endif %}
 </div>
 
-{% if crud.search ?? false %}
-<form class="mb-3" method="get" role="search">
+{% if filtres or (crud.search ?? false) %}
+<form class="d-flex flex-wrap align-items-end gap-2 mb-3" method="get" role="search">
+    {% for f in filtres %}
+    <div>
+        <label class="form-label small mb-1" for="filtre-{{ f.parametre }}">{{ f.libelle }}</label>
+        <select class="form-select" id="filtre-{{ f.parametre }}" name="{{ f.parametre }}" onchange="this.form.submit()">
+            <option value="">Tous</option>
+            {% for id, libelle in f.choix %}
+            <option value="{{ id }}"{{ id == f.valeur ? ' selected' }}>{{ libelle }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endfor %}
+    {% if crud.search ?? false %}
     <div class="input-group" style="max-width: 420px">
         <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Rechercher…" aria-label="Rechercher">
         <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search"></i></button>
     </div>
+    {% endif %}
 </form>
 {% endif %}
 
@@ -32,7 +45,8 @@
             {% for item in items %}
                 <tr>
                     {% for field, label in crud.columns %}
-                        <td>{{ m.value(attribute(item, field)) }}</td>
+                        {% set lien = (crud.liens ?? {})[field] ?? null %}
+                        <td>{% if lien %}<a href="{{ path(lien.route, {(lien.parametre): item.id}) }}" title="Voir les {{ label|lower }} de « {{ item.libelle ?? '' }} »">{{ m.value(attribute(item, field)) }}</a>{% else %}{{ m.value(attribute(item, field)) }}{% endif %}</td>
                     {% endfor %}
                     <td class="text-end text-nowrap">
                         {% block row_actions %}{% endblock %}
