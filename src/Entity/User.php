@@ -8,6 +8,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -153,6 +154,41 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function eraseCredentials(): void
     {
+    }
+
+    /**
+     * Ce qui est gardé en session : l'identité seule, pas toute l'entité. Le pare-feu recharge le compte depuis la base
+     * à chaque requête ; le mot de passe n'est gardé que sous forme d'empreinte crc32c (déconnexion s'il change).
+     * Ainsi une session survit aux changements de types de l'entité (dates passées en immuables avec DBAL 4).
+     *
+     * @return array{id: string, email: string, roles: list<string>, password: string}
+     */
+    public function __serialize(): array
+    {
+        return [
+            'id' => $this->id->toRfc4122(),
+            'email' => $this->email,
+            'roles' => $this->roles,
+            'password' => hash('crc32c', $this->password),
+        ];
+    }
+
+    /**
+     * Relit aussi les sessions écrites avant {@see __serialize()} (entité entière, propriétés privées préfixées) :
+     * seuls l'identifiant, l'e-mail, les rôles et le mot de passe sont repris, le reste est ignoré.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function __unserialize(array $data): void
+    {
+        $lire = static fn (string $cle): mixed => $data[$cle] ?? $data["\0".self::class."\0".$cle] ?? null;
+
+        $id = $lire('id');
+        $this->id = $id instanceof Uuid ? $id : Uuid::fromString((string) $id);
+        $this->email = (string) $lire('email');
+        $roles = $lire('roles');
+        $this->roles = \is_array($roles) ? array_values(array_filter($roles, 'is_string')) : [];
+        $this->password = (string) $lire('password');
     }
 
     public function __toString(): string
