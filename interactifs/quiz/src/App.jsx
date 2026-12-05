@@ -1,4 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { epreuveDuTheme, libelleTheme, normaliserConfig, questionsDuTheme, themesProposes } from './logique/config.js';
+import {
+    DELAI_SUIVANTE, SECONDES_URGENCE, aDesGains, annonceQuestion, annonceVerdict, apresVerdict, bonneReponseRevelee,
+    estLeader, etatReponse, joueursAffiches, lettreReponse, minuteurActif, minuteurUrgent, progression,
+    reponseDeLaTouche, tempsDeReponse, texteMinuteur, xpGagnes,
+} from './logique/partie.js';
 
 // Client Navinum : SEUL point d'accès du quiz à Navinum (API, temps réel Mercure, identification).
 // Aucun fetch / EventSource / localStorage direct dans un interactif (vérifié par la CI).
@@ -39,17 +45,28 @@ async function identifyPlayer(pseudo, modeBorne = false) {
 function BandeauErreur({ info, onClose, onRetry }) {
     if (!info) return null;
     return (
-        <div className="erreur-bandeau" role="alert">
-            <button className="erreur-fermer" onClick={onClose} aria-label="Fermer">×</button>
+        <div className="erreur-bandeau nv-alerte nv-alerte--erreur" role="alert">
+            <button type="button" className="erreur-fermer nv-bouton nv-bouton--discret" onClick={onClose} aria-label="Fermer le message">×</button>
             <strong>{info.titre}</strong>
             <span>{info.message}</span>
             {info.reessayable && onRetry && (
                 <div className="erreur-actions">
-                    <button onClick={onRetry}>↻ Réessayer</button>
+                    <button type="button" className="nv-bouton" onClick={onRetry}>↻ Réessayer</button>
                 </div>
             )}
         </div>
     );
+}
+
+/**
+ * Annonce aux lecteurs d'écran (zone `#annonce` de la page, aria-live poli) : vidée puis remplie, pour qu'un même
+ * texte soit relu.
+ */
+function annoncer(texte) {
+    const zone = document.getElementById('annonce');
+    if (!zone || !texte) return;
+    zone.textContent = '';
+    setTimeout(() => { zone.textContent = texte; }, 50);
 }
 
 // Manifeste de l'interactif : son configSchema porte les valeurs par défaut
@@ -74,41 +91,6 @@ function track(type, payload = {}) {
 }
 
 /**
- * Nettoie la configuration : entiers bornés, thèmes et questions valides uniquement.
- */
-function normalizeConfig(raw) {
-    const toInt = (value, fallback, min, max) => {
-        const n = parseInt(value, 10);
-        if (Number.isNaN(n)) return fallback;
-        return Math.min(max, Math.max(min, n));
-    };
-
-    // Les bonnes réponses ne sont jamais envoyées au navigateur (#149, champ secret `correcte`) : le serveur vérifie.
-    // `rang` : position dans la configuration, utilisée pour désigner le thème et la question au serveur.
-    const themes = (Array.isArray(raw.themes) ? raw.themes : [])
-        .map((theme, rang) => ({ theme, rang }))
-        .filter(({ theme }) => theme && theme.id && Array.isArray(theme.questions))
-        .map(({ theme, rang }) => ({
-            id: String(theme.id),
-            rang,
-            libelle: theme.libelle || String(theme.id),
-            questions: theme.questions
-                .map((q, rangQuestion) => ({ ...q, rang: rangQuestion }))
-                .filter(q => q && q.question && Array.isArray(q.reponses) && q.reponses.length === 4)
-        }))
-        .filter(theme => theme.questions.length > 0);
-
-    return {
-        tempsParQuestion: toInt(raw.tempsParQuestion, 20, 0, 300),
-        nbQuestions: toInt(raw.nbQuestions, 10, 1, 100),
-        joueursMax: toInt(raw.joueursMax, 8, 1, 50),
-        modeBorne: raw.modeBorne === true,
-        bandeau: raw.bandeau !== false,
-        themes
-    };
-}
-
-/**
  * Charge la configuration du quiz (api.configuration, #97) :
  * - avec ?nv= : configuration du lancement (manifeste ⊕ interactif ⊕ parcours)
  * - sans jeton (mode autonome) : configuration de l'interactif réglée dans Navinum, à défaut celle du manifeste
@@ -118,7 +100,7 @@ async function loadQuizConfig() {
     manifestDefaults = defaults;
     interactifId = manifest?.id || ctx?.interactif?.id || null;
     console.info('[Quiz] Configuration :', source);
-    return { config: normalizeConfig(config), ctx };
+    return { config: normaliserConfig(config), ctx };
 }
 
 function QuizApp() {
@@ -147,8 +129,8 @@ function QuizApp() {
     const etat = usePartie(partie);
     const stage = { hors: 'home', lobby: 'lobby', en_cours: 'playing', terminee: 'finished' }[etat.etape];
     const sessionId = etat.groupe || '';
-    const players = etat.joueurs.map(j => ({ name: j.nom, score: j.score, isLeader: j.leader }));
-    const scores = Object.fromEntries(etat.joueurs.map(j => [j.nom, j.score]));
+    const players = joueursAffiches(etat);
+    const scores = Object.fromEntries(players.map(j => [j.name, j.score]));
     const winner = etat.gagnant;
 
     const [themes, setThemes] = useState([]);
@@ -214,13 +196,13 @@ function QuizApp() {
                     setConfigError(erreurs.decrire(erreurs.creer('VALIDATION', 'Aucun thème configuré pour ce quiz.')));
                     return;
                 }
-                setThemes(config.themes.map(t => ({ id: t.id, libelle: t.libelle })));
+                setThemes(themesProposes(config));
                 setConfig(config);
 
                 // Mises à jour de configuration en direct (no-op si ctx.mercure est null)
                 if (ctx) {
                     unsubscribeConfig = ctx.onConfigChange(newConfig => {
-                        const next = normalizeConfig({ ...manifestDefaults, ...newConfig });
+                        const next = normaliserConfig({ ...manifestDefaults, ...newConfig });
                         if (next.themes.length === 0) {
                             console.warn('[Quiz] Configuration reçue sans thème valide, ignorée');
                             return;
@@ -245,7 +227,7 @@ function QuizApp() {
     useEffect(() => {
         if (!pendingConfig || stage === 'playing') return;
         setConfig(pendingConfig);
-        setThemes(pendingConfig.themes.map(t => ({ id: t.id, libelle: t.libelle })));
+        setThemes(themesProposes(pendingConfig));
         // Thème sélectionné supprimé de la nouvelle configuration : le désélectionner
         if (selectedTheme && !pendingConfig.themes.some(t => t.id === selectedTheme)) {
             setSelectedTheme(null);
@@ -261,15 +243,23 @@ function QuizApp() {
     }, [configNotice]);
 
     const configNoticeEl = configNotice && (
-        <div className="config-notice" style={{ textAlign: 'center', fontSize: '0.85em', color: '#4caf50', marginBottom: '15px' }}>
+        <div className="config-notice" role="status">
             ✓ Configuration mise à jour
         </div>
     );
 
-    const themeLabel = (themeId) => {
-        const theme = themes.find(t => t.id === themeId);
-        return theme ? theme.libelle : (themeId || '');
-    };
+    const themeLabel = (themeId) => libelleTheme(themes, themeId);
+
+    // Accessibilité (#234) : à chaque écran, le focus va au titre ; à chaque question, à son énoncé (annoncé)
+    const titreRef = useRef(null);
+    const questionRef = useRef(null);
+    useEffect(() => { titreRef.current?.focus(); }, [stage, Boolean(config), Boolean(configError)]);
+    useEffect(() => {
+        const question = questions[currentQuestionIndex];
+        if (stage !== 'playing' || !question) return;
+        questionRef.current?.focus();
+        annoncer(annonceQuestion({ index: currentQuestionIndex, total: questions.length, question: question.question, tempsParQuestion: config?.tempsParQuestion ?? 0 }));
+    }, [stage, currentQuestionIndex, questions]);
 
     // Événements de début et de fin de partie (envoyés seulement avec un jeton)
     useEffect(() => {
@@ -310,9 +300,10 @@ function QuizApp() {
     // Compte à rebours par question (tempsParQuestion = 0 : pas de limite)
     useEffect(() => {
         // Pas de compte à rebours avant le chargement des questions (la partie démarre juste avant)
-        if (stage !== 'playing' || !config || config.tempsParQuestion <= 0 || showResult || questions.length === 0) {
+        if (!config || !minuteurActif({ enCours: stage === 'playing', tempsParQuestion: config.tempsParQuestion, repondu: showResult, nbQuestions: questions.length })) {
             return;
         }
+        if (timeLeft === SECONDES_URGENCE) annoncer(`Plus que ${SECONDES_URGENCE} secondes.`);
         if (timeLeft <= 0) {
             selectAnswer(null); // Temps écoulé : réponse comptée fausse
             return;
@@ -362,19 +353,12 @@ function QuizApp() {
     const chargerQuestions = (themeId) => {
         // Les questions viennent de la configuration (ctx.config ou défauts du manifeste)
         const config = configRef.current;
-        const theme = config && config.themes.find(t => t.id === themeId);
-        if (!theme) {
+        // Les nbQuestions premières questions, dans l'ordre : identiques pour tous les joueurs (logique/config.js)
+        const questions = questionsDuTheme(config, themeId);
+        if (!questions) {
             afficherErreur(erreurs.creer('INTROUVABLE', `Le thème « ${themeId} » n’existe plus dans la configuration du quiz.`));
             return;
         }
-
-        // Les nbQuestions premières questions, dans l'ordre : identiques pour tous les joueurs
-        // `id` : rang de la question dans la configuration (vérifiée par le serveur, #149)
-        const questions = theme.questions.slice(0, config.nbQuestions).map(q => ({
-            id: q.rang,
-            question: q.question,
-            answers: q.reponses
-        }));
 
         setQuestions(questions);
         setCurrentQuestionIndex(0);
@@ -429,9 +413,8 @@ function QuizApp() {
         showNotification('Démarrage du quiz...');
 
         // Le leader démarre tout de suite ; les autres joueurs suivent. Refus : retour au lobby + message
-        const theme = config && config.themes.find(t => t.id === selectedTheme);
         // Épreuve : les questions du thème, dont le serveur vérifie les réponses et tient le score
-        partie.demarrer(selectedTheme, theme ? { epreuve: `/themes/${theme.rang}/questions` } : {}).catch(err => afficherErreur(err));
+        partie.demarrer(selectedTheme, epreuveDuTheme(config, selectedTheme)).catch(err => afficherErreur(err));
     };
 
     // answerIndex = null : temps écoulé. Le serveur dit si c'est juste et donne la bonne réponse (#149).
@@ -445,21 +428,24 @@ function QuizApp() {
         setShowResult(true);
         setBonneReponse(null);
         let isCorrect = false;
+        let bonne = null;
         try {
             const verdict = await partie.verifier(answerIndex, { element: question.id });
             isCorrect = verdict.juste;
             // Bonne réponse révélée une fois la question réglée (`x-navinum.revele` du manifeste)
-            setBonneReponse(verdict.revele && Number.isInteger(verdict.revele.correcte) ? verdict.revele.correcte : null);
+            bonne = bonneReponseRevelee(verdict);
+            setBonneReponse(bonne);
         } catch (err) {
             if (!erreurs.est(err, 'PARTIE_TERMINEE')) afficherErreur(err);
         }
+        annoncer(annonceVerdict({ choisie: answerIndex, juste: isCorrect, bonne, reponses: question.answers }));
 
         track('quiz.answered', {
             theme: selectedTheme,
             questionIndex: currentQuestionIndex,
             reponse: answerIndex,
             correcte: isCorrect,
-            tempsReponse: config && config.tempsParQuestion > 0 ? config.tempsParQuestion - timeLeft : null
+            tempsReponse: config ? tempsDeReponse(config.tempsParQuestion, timeLeft) : null
         });
 
         // Bonne réponse : +1 compté par le serveur ; un sans-faute termine la partie (décidé par le serveur)
@@ -468,7 +454,7 @@ function QuizApp() {
         // Passer à la question suivante après 2 secondes
         gameRef.current.nextTimeout = setTimeout(() => {
             gameRef.current.nextTimeout = null;
-            if (currentQuestionIndex < questions.length - 1) {
+            if (apresVerdict(currentQuestionIndex, questions.length) === 'suivante') {
                 setSelectedAnswer(null);
                 setShowResult(false);
                 setTimeLeft(config.tempsParQuestion);
@@ -477,8 +463,22 @@ function QuizApp() {
                 // Toutes les questions sont posées mais pas toutes correctes
                 partie.terminer();
             }
-        }, 2000);
+        }, DELAI_SUIVANTE);
     };
+
+    // Clavier (#234) : 1 à 4 ou A à D répondent, pendant une question (hors champ de saisie)
+    useEffect(() => {
+        if (stage !== 'playing' || showResult || !questions[currentQuestionIndex]) return;
+        const surTouche = (ev) => {
+            if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.target?.closest?.('input, textarea, select')) return;
+            const index = reponseDeLaTouche(ev.key);
+            if (index === null || index >= questions[currentQuestionIndex].answers.length) return;
+            ev.preventDefault();
+            selectAnswer(index);
+        };
+        window.addEventListener('keydown', surTouche);
+        return () => window.removeEventListener('keydown', surTouche);
+    });
 
     const disconnect = async () => {
         if (gameRef.current.nextTimeout) {
@@ -520,12 +520,12 @@ function QuizApp() {
     if (configError) {
         return (
             <div className="quiz-container">
-                <h1>🎯 Quiz Interactif</h1>
-                <div className="session-info">
+                <h1 ref={titreRef} tabIndex={-1}>🎯 Quiz Interactif</h1>
+                <div className="session-info nv-alerte nv-alerte--erreur" role="alert">
                     <strong>{configError.titre}</strong>
                     <p>{configError.message}</p>
                     {configError.reessayable && (
-                        <button className="start-button" style={{ marginTop: '15px' }} onClick={() => window.location.reload()}>
+                        <button type="button" className="nv-bouton nv-bouton--principal" onClick={() => window.location.reload()}>
                             ↻ Réessayer
                         </button>
                     )}
@@ -536,9 +536,9 @@ function QuizApp() {
 
     if (!config) {
         return (
-            <div className="quiz-container">
-                <h1>🎯 Quiz Interactif</h1>
-                <p style={{ textAlign: 'center', color: '#666' }}>Chargement...</p>
+            <div className="quiz-container" aria-busy="true">
+                <h1 ref={titreRef} tabIndex={-1}>🎯 Quiz Interactif</h1>
+                <p className="chargement" role="status">Chargement…</p>
             </div>
         );
     }
@@ -546,16 +546,19 @@ function QuizApp() {
     if (stage === 'home') {
         return (
             <div className="quiz-container">
-                <h1>🎯 Quiz Interactif</h1>
+                <h1 ref={titreRef} tabIndex={-1}>🎯 Quiz Interactif</h1>
                 {configNoticeEl}
                 {bandeauErreur}
                 <h2>Bienvenue !</h2>
 
                 {config.modeBorne ? (
                     <div className="input-group">
-                        <label>Votre nom :</label>
+                        <label htmlFor="playerName">Votre nom :</label>
                         <input
+                            id="playerName"
+                            className="nv-saisie"
                             type="text"
+                            autoComplete="nickname"
                             value={playerName}
                             onChange={(e) => setPlayerName(e.target.value)}
                             placeholder="Entrez votre nom"
@@ -567,7 +570,7 @@ function QuizApp() {
                         <span>Vous jouez en tant que <strong>{playerName || '…'}</strong></span>
                         <button
                             type="button"
-                            className="pas-moi"
+                            className="pas-moi nv-bouton nv-bouton--discret"
                             onClick={async () => { await api.auth.deconnecter(); window.location.assign(api.auth.urlConnexion()); }}
                         >
                             Changer de joueur
@@ -575,37 +578,13 @@ function QuizApp() {
                     </div>
                 )}
 
-                <div className="input-group">
-                    <label>Groupe :</label>
-                    <div style={{ display: 'flex', gap: '10px', marginBottom: '10px' }}>
-                        <button
-                            onClick={() => setGroupMode('select')}
-                            style={{
-                                flex: 1,
-                                padding: '10px',
-                                background: groupMode === 'select' ? '#667eea' : '#e0e0e0',
-                                color: groupMode === 'select' ? 'white' : '#333',
-                                border: 'none',
-                                borderRadius: '8px',
-                                cursor: 'pointer',
-                                fontWeight: groupMode === 'select' ? 'bold' : 'normal'
-                            }}
-                        >
+                <div className="input-group" role="group" aria-labelledby="groupe-titre">
+                    <span id="groupe-titre" className="nv-libelle">Groupe :</span>
+                    <div className="groupe-mode">
+                        <button type="button" className="nv-bouton" aria-pressed={groupMode === 'select'} onClick={() => setGroupMode('select')}>
                             Sélectionner un groupe
                         </button>
-                        <button
-                            onClick={() => setGroupMode('create')}
-                            style={{
-                                flex: 1,
-                                padding: '10px',
-                                background: groupMode === 'create' ? '#667eea' : '#e0e0e0',
-                                color: groupMode === 'create' ? 'white' : '#333',
-                                border: 'none',
-                                borderRadius: '8px',
-                                cursor: 'pointer',
-                                fontWeight: groupMode === 'create' ? 'bold' : 'normal'
-                            }}
-                        >
+                        <button type="button" className="nv-bouton" aria-pressed={groupMode === 'create'} onClick={() => setGroupMode('create')}>
                             Créer un groupe
                         </button>
                     </div>
@@ -613,16 +592,10 @@ function QuizApp() {
                     {groupMode === 'select' ? (
                         <select
                             id="groupSelect"
+                            className="nv-saisie"
+                            aria-label="Groupe existant"
                             value={groupName}
                             onChange={(e) => setGroupName(e.target.value)}
-                            style={{
-                                width: '100%',
-                                padding: '12px',
-                                border: '2px solid #e0e0e0',
-                                borderRadius: '8px',
-                                fontSize: '1em',
-                                cursor: 'pointer'
-                            }}
                             onKeyDown={(e) => e.key === 'Enter' && joinGlobalSession()}
                         >
                             <option value="">-- Choisir un groupe --</option>
@@ -635,6 +608,8 @@ function QuizApp() {
                     ) : (
                         <input
                             id="groupNameInput"
+                            className="nv-saisie"
+                            aria-label="Nom du nouveau groupe"
                             type="text"
                             value={groupName}
                             onChange={(e) => setGroupName(e.target.value)}
@@ -644,23 +619,29 @@ function QuizApp() {
                     )}
                 </div>
 
-                <button className="start-button" onClick={joinGlobalSession} disabled={busy}>
+                <button type="button" className="start-button nv-bouton nv-bouton--principal nv-bouton--large" onClick={joinGlobalSession} disabled={busy} aria-busy={busy}>
                     {busy ? 'Connexion…' : 'Rejoindre le lobby'}
                 </button>
             </div>
         );
     }
 
+    const notificationEl = notification && (
+        <div className="notification" role="status">
+            {notification}
+        </div>
+    );
+
     if (stage === 'lobby') {
         // Déterminer si l'utilisateur actuel est le leader
-        const currentPlayer = players.find(p => p.name === playerName);
-        const isLeader = currentPlayer?.isLeader || false;
+        const isLeader = estLeader(players, playerName);
+        const presenceConnue = etat.presents.length > 0;
 
         return (
             <div className="quiz-container">
                 <div className="quiz-entete">
-                    <h1>🎯 Lobby du Quiz</h1>
-                    <button className="disconnect-button" onClick={disconnect}>
+                    <h1 ref={titreRef} tabIndex={-1}>🎯 Lobby du Quiz</h1>
+                    <button type="button" className="disconnect-button nv-bouton nv-bouton--discret" onClick={disconnect}>
                         Se déconnecter
                     </button>
                 </div>
@@ -673,16 +654,15 @@ function QuizApp() {
                 {bandeauErreur}
 
                 <div className="lobby-players">
-                    <h2>Joueurs connectés ({players.length}/{etat.joueursMax || config.joueursMax})</h2>
-                    <ul className="players-list">
+                    <h2 id="joueurs-titre">Joueurs connectés ({players.length}/{etat.joueursMax || config.joueursMax})</h2>
+                    <ul className="players-list" aria-labelledby="joueurs-titre" aria-live="polite">
                         {players.map(player => (
-                            <li key={player.name} className="player-item" data-present={etat.presents.includes(player.name) ? 'oui' : 'non'}
-                                style={etat.presents.length > 0 && !etat.presents.includes(player.name) ? { opacity: 0.5 } : undefined}>
-                                <span className="player-icon">{player.isLeader ? '👑' : '👤'}</span>
+                            <li key={player.name} className="player-item" data-present={!presenceConnue || player.present ? 'oui' : 'non'}>
+                                <span className="player-icon" aria-hidden="true">{player.isLeader ? '👑' : '👤'}</span>
                                 <span className="player-name">{player.name}</span>
-                                {etat.presents.length > 0 && !etat.presents.includes(player.name) && <span className="player-absent"> (déconnecté)</span>}
-                                {player.isLeader && <span className="you-badge" style={{background: '#ffa500'}}>Leader</span>}
-                                {player.name === playerName && !player.isLeader && <span className="you-badge">(Vous)</span>}
+                                {presenceConnue && !player.present && <span className="player-absent">(déconnecté)</span>}
+                                {player.isLeader && <span className="you-badge you-badge--leader nv-badge">Leader</span>}
+                                {player.name === playerName && !player.isLeader && <span className="you-badge nv-badge">(Vous)</span>}
                             </li>
                         ))}
                     </ul>
@@ -690,13 +670,15 @@ function QuizApp() {
 
                 {isLeader ? (
                     <>
-                        <div className="theme-selection-lobby">
-                            <h2>Choisissez un thème</h2>
+                        <div className="theme-selection-lobby" role="group" aria-labelledby="themes-titre">
+                            <h2 id="themes-titre">Choisissez un thème</h2>
                             <div className="theme-selection">
                                 {themes.map(theme => (
                                     <button
+                                        type="button"
                                         key={theme.id}
-                                        className={`theme-button ${selectedTheme === theme.id ? 'selected' : ''}`}
+                                        className="theme-button nv-bouton"
+                                        aria-pressed={selectedTheme === theme.id}
                                         onClick={() => setSelectedTheme(theme.id)}
                                     >
                                         {theme.libelle}
@@ -706,7 +688,8 @@ function QuizApp() {
                         </div>
 
                         <button
-                            className="start-button"
+                            type="button"
+                            className="start-button nv-bouton nv-bouton--principal nv-bouton--large"
                             onClick={startQuiz}
                             disabled={!selectedTheme}
                         >
@@ -714,9 +697,9 @@ function QuizApp() {
                         </button>
                     </>
                 ) : (
-                    <div className="attente-leader">
+                    <div className="attente-leader" role="status">
                         <p className="attente-titre">
-                            ⏳ En attente du leader...
+                            ⏳ En attente du leader…
                         </p>
                         <p className="attente-detail">
                             Le leader du groupe va choisir le thème et démarrer le quiz
@@ -724,99 +707,92 @@ function QuizApp() {
                     </div>
                 )}
 
-                {notification && (
-                    <div className="notification">
-                        {notification}
-                    </div>
-                )}
+                {notificationEl}
             </div>
         );
     }
+
+    const tableauScores = (avecTotal) => (
+        <ul className="score-board" aria-label="Scores">
+            {players.map(player => (
+                <li key={player.name} className="player-score">
+                    <div className="name">
+                        <span aria-hidden="true">👤 </span>{player.name}
+                        {player.name === playerName && ' (Vous)'}
+                    </div>
+                    <div className="score">{scores[player.name] || 0}{avecTotal ? `/${questions.length}` : ''}</div>
+                </li>
+            ))}
+        </ul>
+    );
 
     if (stage === 'playing') {
         const question = questions[currentQuestionIndex];
         // La partie démarre (état du module) juste avant que les questions du thème soient chargées
         if (!question) {
             return (
-                <div className="quiz-container">
-                    <h1>🎯 Quiz - {themeLabel(etat.variante)}</h1>
-                    <p style={{ textAlign: 'center', color: '#666' }}>Démarrage…</p>
+                <div className="quiz-container" aria-busy="true">
+                    <h1 ref={titreRef} tabIndex={-1}>🎯 Quiz - {themeLabel(etat.variante)}</h1>
+                    <p className="chargement" role="status">Démarrage…</p>
                 </div>
             );
         }
         const myScore = scores[playerName] || 0;
-        const progress = (myScore / questions.length) * 100;
+        const progress = progression(myScore, questions.length);
+        const tempsEcoule = showResult && selectedAnswer === null;
 
         return (
             <div className="quiz-container">
                 <div className="quiz-entete">
-                    <h1>🎯 Quiz - {themeLabel(selectedTheme)}</h1>
-                    <button className="disconnect-button" onClick={disconnect}>
+                    <h1 ref={titreRef} tabIndex={-1}>🎯 Quiz - {themeLabel(selectedTheme)}</h1>
+                    <button type="button" className="disconnect-button nv-bouton nv-bouton--discret" onClick={disconnect}>
                         Se déconnecter
                     </button>
                 </div>
 
-                <div className="score-board">
-                    {players.map(player => (
-                        <div key={player.name} className="player-score">
-                            <div className="name">
-                                👤 {player.name}
-                                {player.name === playerName && ' (Vous)'}
-                            </div>
-                            <div className="score">{scores[player.name] || 0}</div>
-                        </div>
-                    ))}
-                </div>
+                {tableauScores(false)}
 
                 {bandeauErreur}
 
-                <div className="progress-bar">
-                    <div className="progress-fill" style={{ width: `${progress}%` }}></div>
+                <div className="progress-bar nv-jauge" role="progressbar" aria-label="Vos bonnes réponses"
+                    aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={myScore} style={{ '--nv-valeur': `${progress}%` }}>
+                    <span></span>
                 </div>
 
                 <div className="question-card">
-                    <div className="question-text">
+                    <p className="question-text" ref={questionRef} tabIndex={-1} id="question-enonce">
                         <span className="question-numero">Question {currentQuestionIndex + 1}/{questions.length} : </span>{question.question}
-                    </div>
+                    </p>
 
                     {config.tempsParQuestion > 0 && (
-                        <div className={`timer${timeLeft <= 5 ? ' timer--urgent' : ''}`}>
-                            {showResult && selectedAnswer === null ? '⏰ Temps écoulé !' : `⏱ ${Math.max(0, timeLeft)} s`}
-                        </div>
+                        <p className={`timer${minuteurUrgent(timeLeft) ? ' timer--urgent' : ''}`} role="timer" aria-live="off">
+                            {texteMinuteur(timeLeft, { tempsEcoule })}
+                        </p>
                     )}
 
-                    <div className="answers-grid">
+                    <div className="answers-grid" role="group" aria-labelledby="question-enonce" aria-describedby="answers-aide">
                         {question.answers.map((answer, index) => {
-                            let className = 'answer-button';
-
-                            if (showResult) {
-                                if (index === bonneReponse) {
-                                    className += ' correct';
-                                } else if (index === selectedAnswer && bonneReponse !== null) {
-                                    // rouge seulement une fois le verdict du serveur reçu
-                                    className += ' incorrect';
-                                }
-                            }
-
+                            const verdict = etatReponse(index, { repondu: showResult, choisie: selectedAnswer, bonne: bonneReponse });
                             return (
                                 <button
+                                    type="button"
                                     key={index}
-                                    className={className}
+                                    className={`answer-button nv-bouton${verdict ? ` ${verdict}` : ''}`}
                                     onClick={() => selectAnswer(index)}
                                     disabled={showResult}
                                 >
-                                    {answer}
+                                    <span className="answer-lettre" aria-hidden="true">{lettreReponse(index)}</span>
+                                    <span>{answer}</span>
+                                    {verdict === 'correct' && <span className="answer-verdict"><span aria-hidden="true">✓</span><span className="answer-verdict__texte"> Bonne réponse</span></span>}
+                                    {verdict === 'incorrect' && <span className="answer-verdict"><span aria-hidden="true">✗</span><span className="answer-verdict__texte"> Votre réponse</span></span>}
                                 </button>
                             );
                         })}
                     </div>
+                    <p id="answers-aide" className="nv-lecteur">Touches 1 à 4, ou A à D, pour répondre.</p>
                 </div>
 
-                {notification && (
-                    <div className="notification">
-                        {notification}
-                    </div>
-                )}
+                {notificationEl}
             </div>
         );
     }
@@ -824,44 +800,34 @@ function QuizApp() {
     if (stage === 'finished') {
         return (
             <div className="quiz-container">
-                <h1>🎯 Quiz Terminé !</h1>
+                <h1 ref={titreRef} tabIndex={-1}>🎯 Quiz Terminé !</h1>
 
                 {winner && (
-                    <div className="winner-message">
+                    <div className="winner-message" role="status">
                         <h2>🏆 {winner === playerName ? 'Vous avez gagné !' : `${winner} a gagné !`}</h2>
                         <p>Félicitations !</p>
                     </div>
                 )}
 
-                {gains && (gains.xp.length > 0 || gains.medailles.length > 0) && (
-                    <div className="gamification">
+                {aDesGains(gains) && (
+                    <div className="gamification" role="status">
                         {gains.xp.length > 0 && (
-                            <div className="xp">+{gains.xp.reduce((total, gain) => total + gain.points, 0)} XP</div>
+                            <div className="xp">+{xpGagnes(gains)} XP</div>
                         )}
                         <div>Total : {gains.totalXp} XP</div>
                         {gains.medailles.length > 0 && (
                             <ul>
                                 {gains.medailles.map(medaille => (
-                                    <li key={medaille.libelle} title={medaille.description || ''}>🏅 Nouvelle médaille : <strong>{medaille.libelle}</strong></li>
+                                    <li key={medaille.libelle} title={medaille.description || ''}><span aria-hidden="true">🏅 </span>Nouvelle médaille : <strong>{medaille.libelle}</strong></li>
                                 ))}
                             </ul>
                         )}
                     </div>
                 )}
 
-                <div className="score-board">
-                    {players.map(player => (
-                        <div key={player.name} className="player-score">
-                            <div className="name">
-                                👤 {player.name}
-                                {player.name === playerName && ' (Vous)'}
-                            </div>
-                            <div className="score">{scores[player.name] || 0}/{questions.length}</div>
-                        </div>
-                    ))}
-                </div>
+                {tableauScores(true)}
 
-                <button className="start-button" onClick={restart}>
+                <button type="button" className="start-button nv-bouton nv-bouton--principal nv-bouton--large" onClick={restart}>
                     Nouveau Quiz
                 </button>
             </div>
