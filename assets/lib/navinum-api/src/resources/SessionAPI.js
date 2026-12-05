@@ -175,9 +175,10 @@ export class SessionAPI extends BaseResource {
     /**
      * Met à jour le score d'un joueur (partie en cours, +1 au plus par appel ; renvoyer le même score est sans effet)
      * @param {string} sessionId - Identifiant de la session
-     * @param {Object} data - { score }
+     * @param {Object} data - `{ score, bot? }` ; `bot` (#332) : au nom de ce bot, animé par l'appareil du joueur
      * @param {OptionsSession} [options] - Le joueur qui marque (jeton visiteur)
-     * @throws {NavinumAPIError} code `SCORE_REFUSE` (409) si le score n'est pas plausible
+     * @throws {NavinumAPIError} code `SCORE_REFUSE` (409) si le score n'est pas plausible ; `NON_AUTORISE` (403) pour
+     *         un bot inconnu ou animé par un autre appareil
      */
     async updateScore(sessionId, data, options = {}) {
         return this.client.post(`${this.path(sessionId)}/score`, data, SessionAPI.bearer(options));
@@ -262,7 +263,9 @@ export class SessionAPI extends BaseResource {
      * gardé. Préférer `partie.signaler()` (module multijoueur), qui respecte l'intervalle du groupe.
      *
      * @param {string} sessionId - Identifiant de la session (nom du groupe)
-     * @param {{type: string, donnees: *}} data - `type` : `^[a-z][a-z0-9._-]{0,31}$` ; `donnees` : 512 octets au plus en JSON
+     * @param {{type: string, donnees: *, bot: (string|undefined)}} data - `type` : `^[a-z][a-z0-9._-]{0,31}$` ;
+     *        `donnees` : 512 octets au plus en JSON ; `bot` (#332) : au nom de ce bot, animé par l'appareil du joueur
+     *        (publié avec son libellé et `bot`)
      * @param {OptionsSession} [options] - Jeton visiteur du joueur
      * @returns {Promise<{status: string}>} 202
      * @throws {NavinumAPIError} `VALIDATION` (400), `NON_AUTORISE` (403), `SESSION_INTROUVABLE` (404),

@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Partie\Bots;
 use JsonSchema\Constraints\Constraint;
 use JsonSchema\Constraints\Factory;
 use JsonSchema\DraftIdentifiers;
@@ -148,7 +149,7 @@ final class ConfigSchema
     /**
      * Erreurs d'un JSON Schema de configuration (#226) : la même validation pour l'import d'un manifeste
      * (`configSchema`) et pour le champ « Configuration (JSON Schema) » de l'admin. Un objet JSON Schema (`isSchema`),
-     * sans valeur par défaut sur un champ secret.
+     * sans valeur par défaut sur un champ secret, avec une déclaration de bot valide (#332).
      *
      * @return list<string> messages d'erreur (vide si le schéma est accepté)
      */
@@ -167,7 +168,8 @@ final class ConfigSchema
             return ['Le JSON Schema ne peut pas être appliqué : références « $ref » internes seulement (« #/definitions/… »), et drafts 4 à 7 de JSON Schema.'];
         }
 
-        return self::erreursSecrets($schema);
+        // Déclaration d'un bot (#332, `x-navinum.bot`) : mode disponible, libellés et niveaux
+        return [...self::erreursSecrets($schema), ...Bots::erreurs($schema)];
     }
 
     /**

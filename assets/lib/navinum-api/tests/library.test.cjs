@@ -2137,6 +2137,65 @@ test('multijoueur (#255) : signaler regroupe les envois trop rapprochés, onSign
     assert.ok(!etat.signaux.some((s) => s.donnees && s.donnees.x === 11));
 });
 
+test('multijoueur (#332) : un bot joue avec le joueur seul, animé par son appareil (score, signaux)', async () => {
+    const { etat, routes } = serveurPartie('Bot');
+    // Le serveur ajoute le bot au départ d'une partie d'un seul joueur ; score et signal au nom du bot
+    routes['POST /api/session/Bot/start'] = (call) => {
+        Object.assign(etat.session, { status: 'playing', variante: call.body.variante, debut: 1_700_000_000_000 });
+        if (etat.session.players.length === 1) etat.session.bots = [{ id: 'bot-1', name: 'Pinceau', bot: true, niveau: 'moyen', score: 0, pilotePar: 'Alice' }];
+        return { status: 200, body: { status: 'ok', session: JSON.parse(JSON.stringify(etat.session)) } };
+    };
+    routes['POST /api/session/Bot/score'] = (call) => {
+        const liste = call.body.bot ? etat.session.bots : etat.session.players;
+        liste.find((j) => (call.body.bot ? j.id === call.body.bot : j.name === qui(call))).score = call.body.score;
+        etat.scores = [...(etat.scores || []), call.body];
+        return { status: 200, body: { status: 'ok' } };
+    };
+    routes['POST /api/session/Bot/signal'] = (call) => {
+        etat.signaux.push({ ...call.body, t: Date.now() });
+        FakeHub.ouvertes('/navinum/parties/Bot').forEach((es) => es.emit(env('partie.signal', { joueur: call.body.bot ? 'Pinceau' : qui(call), type: call.body.type, donnees: call.body.donnees, ...(call.body.bot ? { bot: call.body.bot } : {}) })));
+        return { status: 202, body: { status: 'ok' } };
+    };
+    const api = connecter(makeApi(routes), 'Alice');
+    const alice = api.multijoueur.partie({ objectif: 2 });
+    await alice.rejoindre('Bot', 'Alice');
+    await flush();
+    assert.deepEqual(alice.bots(), [], 'pas de bot dans le lobby');
+    await alice.demarrer('salle-1');
+    await flush();
+
+    assert.deepEqual(alice.bots(), [{ id: 'bot-1', nom: 'Pinceau', niveau: 'moyen', score: 0 }], 'bot à animer par cette page');
+    const e = alice.etat();
+    assert.deepEqual(e.joueurs.map((j) => [j.nom, j.bot, j.moi]), [['Alice', false, true], ['Pinceau', true, false]], 'le bot suit les joueurs');
+    assert.equal(e.places, 7, 'le bot ne prend pas de place');
+
+    // Point au nom du bot : son score, pas celui d'Alice ; l'état reçu ensuite ne le fait pas redescendre
+    await alice.marquerPoint({ bot: 'bot-1' });
+    assert.equal(alice.etat().score, 0);
+    assert.equal(alice.bots()[0].score, 1);
+    assert.deepEqual(etat.scores.at(-1), { score: 1, bot: 'bot-1' });
+    alice.recevoir(JSON.parse(JSON.stringify({ ...etat.session, bots: [{ ...etat.session.bots[0], score: 0 }] })));
+    assert.equal(alice.bots()[0].score, 1, 'score local gardé tant que le serveur est en retard');
+    await assert.rejects(() => alice.marquerPoint({ bot: 'bot-9' }), (err) => NavinumAPI.erreurs.est(err, 'NON_AUTORISE'));
+
+    // Signaux : chaque émetteur a son intervalle ; le signal du bot revient marqué `bot` et `pilote`
+    const recus = [];
+    alice.onSignal((sg) => recus.push(sg));
+    alice.signaler('position', { x: 1 });
+    alice.signaler('position', { x: 2 }, { bot: 'bot-1' });
+    await flush(); await flush();
+    assert.deepEqual(etat.signaux.map((sg) => [sg.type, sg.donnees.x, sg.bot ?? null]), [['position', 1, null], ['position', 2, 'bot-1']], 'deux envois immédiats');
+    assert.deepEqual(recus.map((sg) => [sg.joueur, sg.moi, sg.bot, sg.pilote]), [['Alice', true, null, false], ['Pinceau', false, 'bot-1', true]]);
+    assert.throws(() => alice.signaler('position', null, { bot: 'bot-9' }), (err) => NavinumAPI.erreurs.est(err, 'NON_AUTORISE'));
+
+    // Le bot atteint l'objectif : il gagne, Alice perd
+    await alice.marquerPoint({ bot: 'bot-1' });
+    assert.equal(alice.etat().etape, 'terminee');
+    assert.equal(alice.etat().gagnant, 'Pinceau');
+    assert.equal(alice.etat().victoire, false);
+    await alice.quitter();
+});
+
 // --- Dépendances et état partagé (#256) ----------------------------------------------------------
 
 test('multijoueur (#256) : état partagé versionné, publié au groupe, relu à la reconnexion, modifier() recommence sur CONFLIT', async () => {

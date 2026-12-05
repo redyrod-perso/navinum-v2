@@ -158,6 +158,46 @@ partie.onSignal(({ joueur, type, donnees, moi, a }) => {
 - **Exemple** : « Les Archives oubliées », phase 2 (`interactifs/archives-oubliees/src/reseau/` : interpolation,
   envoi des positions, signaux prédéfinis, chronomètre commun ; tout est testé sans navigateur).
 
+### Un bot joue avec le joueur seul (`partie.bots()`, 0.50.0, #332)
+
+Aucun jeu ne se joue seul : quand une partie démarre avec **un seul joueur présent**, le serveur ajoute un bot, si le
+jeu en déclare un dans son manifeste. Le socle ne fait que l'ajouter et contrôler qui agit en son nom ; **le cerveau
+du bot (comment il joue) est dans le jeu**, et c'est l'appareil du joueur qui l'anime (mode `navigateur`).
+
+```json
+"configSchema": {
+    "type": "object",
+    "properties": {
+        "niveauBot": { "type": "string", "title": "Niveau du bot", "enum": ["facile", "moyen", "difficile"], "default": "facile" }
+    },
+    "x-navinum": { "bot": { "mode": "navigateur", "noms": ["Pinceau", "Vernis", "Fusain"],
+                            "niveaux": ["facile", "moyen", "difficile"], "defaut": "facile", "champ": "niveauBot" } }
+}
+```
+
+```js
+partie.onChange(etat => {
+    if (etat.etape !== 'en_cours') return;
+    for (const bot of partie.bots()) cerveau.demarrer(bot);    // { id, nom, niveau, score } : bots à animer ici
+});
+// Dans la boucle du jeu, quand le bot agit :
+partie.signaler('position', { x, y }, { bot: bot.id });       // les autres pages le voient bouger
+partie.marquerPoint({ bot: bot.id });                         // partie sans épreuve : point au nom du bot
+partie.onSignal(({ pilote, moi }) => { if (moi || pilote) return; /* … */ });
+```
+
+- **Quand** : au départ seulement. Deux joueurs dans le lobby au départ : pas de bot. Un joueur parti avant le départ
+  ne compte pas.
+- **Niveau** : réglé par placement dans l'admin, par le champ `champ` (`niveauBot` par défaut) ; l'`enum` de ce
+  champ doit être pris dans `niveaux` (vérifié à l'import). Sans réglage : `defaut` (le premier niveau sinon).
+- **Libellé** : tiré parmi `noms`, jamais celui d'un joueur.
+- **Affichage** : le bot est dans `etat.joueurs`, après les joueurs (`bot: true`, `id`, `niveau`, `pilote`) ; montrez-le
+  autrement qu'à sa couleur (forme ou marque « bot »).
+- **Jamais crédité** : pas d'XP, de médaille, de mémoire, ni compté dans `joueurs` des événements de fin de partie.
+  Envoyez les événements de gamification pour le joueur seulement (comme avant).
+- **Mode `serveur`** (le serveur fait jouer le bot, pour les jeux aux réponses secrètes : quiz, épreuves) : prévu, pas
+  encore disponible ; un manifeste qui le demande est refusé à l'import.
+
 ### Messages vocaux : bouton « parler » (`api.voix`, 0.48.0, #265)
 
 Pour un jeu d'équipe à distance : le joueur **maintient** un bouton, sa voix part au groupe, qui l'entend à la fin de
@@ -482,6 +522,9 @@ await api.memoire.effacer();              // « Recommencer de zéro »
   partie en cours ; 120 par défaut, 900 au plus, 0 : pas de retour).
 - **Messages vocaux** (`api.voix`, #265) : à la racine du `configSchema`, `"x-navinum": { "vocal": false }` (aucun
   message) ou `{ "vocal": { "duree": 15 } }` (s ; 20 par défaut, 30 au plus).
+- **Bot du joueur seul** (`partie.bots()`, #332) : à la racine du `configSchema`, `"x-navinum": { "bot": { "mode":
+  "navigateur", "noms": […], "niveaux": […], "defaut": "facile", "champ": "niveauBot" } }` ; voir « Un bot joue avec
+  le joueur seul ». Déclaration invalide, ou `mode: "serveur"` (pas encore disponible) : import refusé.
 - `gamification.regles` : `xp`, `medailles` (conditions sur le payload), `scoreSession` (événements dont le serveur
   reprend score, total, erreurs, victoire… de la partie : un navigateur ne peut pas tricher). Avec une épreuve, les
   règles disposent aussi de `trouvesEquipe`, `indices`, `indicesEquipe`, `duree`, `restant` (secondes restantes à la

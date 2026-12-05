@@ -770,6 +770,41 @@ partie.onSignal(({ joueur, type, donnees, moi }) => {
 - Sans le module : `api.sessions.signal(groupe, { type, donnees }, { visiteurToken })` (`POST /api/session/{id}/signal`
   → 202), publié sur le canal de la partie (`partie.signal` → `{ joueur, type, donnees }`).
 
+### Bot : un joueur seul ne joue jamais seul (#332)
+
+> Depuis la version 0.50.0
+
+Un interactif déclare un bot à la racine de son `configSchema` ; au **départ** d'une partie qui n'a **qu'un joueur
+présent**, le serveur ajoute ce bot. Si un second joueur rejoint avant le départ, il n'y a pas de bot.
+
+```json
+"x-navinum": { "bot": { "mode": "navigateur", "noms": ["Pinceau", "Vernis", "Fusain"],
+                        "niveaux": ["facile", "moyen", "difficile"], "defaut": "facile", "champ": "niveauBot" } }
+```
+
+- `mode` : `navigateur` (l'appareil du joueur anime le bot : le « cerveau » est dans l'interactif). Le mode `serveur`
+  (le serveur fait jouer le bot, pour les jeux aux réponses secrètes) n'existe pas encore : un manifeste qui le
+  demande est refusé à l'import.
+- `noms` : libellés possibles (le serveur en tire un que ne porte aucun joueur) ; `niveaux`, `defaut` (le premier
+  par défaut) ; `champ` : champ de la configuration qui règle le niveau par placement (`niveauBot` par défaut), à
+  déclarer dans `properties` avec un `enum` pris dans `niveaux`.
+
+```javascript
+for (const bot of partie.bots()) cerveau.animer(bot);          // [{ id, nom, niveau, score }] : bots à animer ici
+partie.marquerPoint({ bot: bot.id });                          // point au nom du bot
+partie.signaler('position', { x, y }, { bot: bot.id });        // signal au nom du bot (son propre rythme)
+partie.onSignal(({ joueur, bot, pilote }) => { if (pilote) return; /* … */ });
+```
+
+- Le bot est dans `etat.joueurs`, après les joueurs, avec `bot: true`, `id`, `niveau` et `pilote` (animé par cette
+  page). Il ne prend pas de place (`etat.places`), n'est jamais hôte ni « présent ».
+- Seul l'appareil qui l'anime peut marquer ou signaler en son nom (le serveur refuse les autres, `NON_AUTORISE`).
+- Un bot n'est **jamais crédité** : ni XP, ni médaille, ni mémoire, ni compté parmi les `joueurs` des événements de
+  fin de partie. S'il atteint l'objectif d'une partie, il la gagne (`gagnant` = son libellé).
+- Signal reçu d'un bot : `bot` (son identifiant) et `pilote` (envoyé par cette page : à ignorer comme `moi`).
+- Sans le module : `{ score, bot }` pour `api.sessions.updateScore`, `{ type, donnees, bot }` pour
+  `api.sessions.signal` ; l'état de la partie porte `bots: [{ id, name, bot, niveau, score, pilotePar }]`.
+
 ### Messages vocaux : bouton « parler » (#265)
 
 > Depuis la version 0.48.0

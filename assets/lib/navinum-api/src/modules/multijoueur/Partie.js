@@ -20,6 +20,21 @@ import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
  * @property {number} cooperation - Indice de coopération (#283), compté par le serveur sur des actions vérifiables :
  *           +1 par élément réparti partagé qui a servi à résoudre un élément, +1 par élément conjoint résolu avec un
  *           autre joueur (0 seul, ou sans épreuve)
+ * @property {boolean} bot - Bot (#332) : ajouté par le serveur au départ d'une partie d'un seul joueur, si l'interactif
+ *           en déclare un (`x-navinum.bot`) ; il suit les joueurs humains dans `etat.joueurs`. Jamais crédité (XP,
+ *           médailles, mémoire)
+ * @property {string} [id] - Bot : identifiant, à passer à `marquerPoint({ bot })` et `signaler(…, { bot })`
+ * @property {string|null} [niveau] - Bot : niveau de jeu réglé par le placement (un des `x-navinum.bot.niveaux`)
+ * @property {boolean} [pilote] - Bot : animé par l'appareil de cette page (voir {@link Partie#bots})
+ */
+
+/**
+ * Bot à animer par cette page (#332), donné par {@link Partie#bots}.
+ * @typedef {Object} BotPartie
+ * @property {string} id - Identifiant (option `bot` de `marquerPoint` et `signaler`)
+ * @property {string} nom - Libellé du bot (un des `x-navinum.bot.noms`, jamais celui d'un joueur)
+ * @property {string|null} niveau - Niveau de jeu réglé par le placement
+ * @property {number} score - Score du bot
  */
 
 /**
@@ -137,6 +152,8 @@ import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
  * @property {string} type - Type choisi par le jeu (ex. `position`, `viens-ici`, `reaction.bravo`)
  * @property {*} donnees - Données du jeu (512 octets au plus en JSON), ou null
  * @property {boolean} moi - C'est le joueur de cette page (le hub renvoie aussi nos propres signaux)
+ * @property {string|null} bot - Signal envoyé au nom d'un bot (#332) : son identifiant (`joueur` est alors son libellé)
+ * @property {boolean} pilote - Signal d'un bot animé par cette page (à ignorer comme `moi`)
  * @property {number|null} a - Heure du serveur à la publication (ms) : `api.horloge.ecoule(signal.a)`
  */
 
@@ -250,9 +267,9 @@ export class Partie {
         this.arrets = [];
         this.ecouteursSignaux = [];
         /** Dernières données en attente, par type de signal (ordre d'arrivée des types). @private */
-        this.signauxEnAttente = new Map();
-        this.minuteurSignaux = null;
-        this.dernierSignal = -Infinity;
+        // Signaux en attente, par émetteur ('' : le joueur ; sinon l'identifiant d'un bot animé ici, #332) : chacun
+        // a son propre intervalle, comme côté serveur
+        this.filesSignaux = new Map();
         this.intervalleSignaux = INTERVALLE_SIGNAUX_DEFAUT;
         this.ecouteursEtatPartage = [];
         /** Messages vocaux reçus (#265), pour `api.voix`. @private */
@@ -616,10 +633,17 @@ export class Partie {
     /**
      * Partie sans épreuve : bonne réponse, +1 point (envoyé au serveur). Atteindre l'objectif fait gagner la partie.
      * Avec une épreuve, utiliser {@link Partie#verifier} (le serveur refuse les points déclarés, `SCORE_REFUSE`).
+     *
+     * Avec `options.bot` (#332) : le point va au bot de cet identifiant, animé par cette page ({@link Partie#bots}) ;
+     * s'il atteint l'objectif, il gagne la partie.
+     * @param {Object} [options={}]
+     * @param {string} [options.bot] - Identifiant du bot qui marque
      * @returns {Promise<EtatPartie>}
+     * @throws {NavinumAPIError} `NON_AUTORISE` : bot inconnu ou animé par un autre appareil
      */
-    async marquerPoint() {
+    async marquerPoint(options = {}) {
         if (this.courant.etape !== 'en_cours') return this.etat();
+        if (options.bot !== undefined) return this.marquerPointBot(options.bot);
         const score = this.courant.score + 1;
         const joueurs = this.courant.joueurs.map(j => (j.moi ? { ...j, score } : j));
         const gagne = this.courant.objectif !== null && score >= this.courant.objectif;
@@ -630,6 +654,41 @@ export class Partie {
         this.api.sessions.updateScore(this.courant.groupe, { score }, this.joueur())
             .catch(error => this.api.config.log('Score non enregistré', error));
         return this.etat();
+    }
+
+    /** @private */
+    marquerPointBot(id) {
+        const bot = this.courant.joueurs.find(j => j.bot && j.pilote && j.id === id);
+        if (!bot) throw erreurs.creer('NON_AUTORISE', 'Ce bot n’est pas animé par cet appareil.');
+        const score = bot.score + 1;
+        const joueurs = this.courant.joueurs.map(j => (j === bot ? { ...j, score } : j));
+        const gagne = this.courant.objectif !== null && score >= this.courant.objectif;
+        this.changer({
+            ...this.courant, joueurs,
+            ...(gagne ? { etape: 'terminee', gagnant: bot.nom, victoire: false } : {}),
+        });
+        this.api.sessions.updateScore(this.courant.groupe, { score, bot: id }, this.joueur())
+            .catch(error => this.api.config.log('Score du bot non enregistré', error));
+        return this.etat();
+    }
+
+    /**
+     * Bots que cette page doit animer (#332) : le serveur en ajoute un au départ d'une partie d'un seul joueur quand
+     * l'interactif le déclare (`x-navinum.bot`, mode `navigateur`) ; l'appareil de ce joueur le fait jouer (le
+     * « cerveau » du bot est dans l'interactif) et seul lui peut marquer ou signaler en son nom. Vide sans bot.
+     * Tous les bots de la partie sont aussi dans `etat.joueurs` (`bot: true`).
+     * @returns {BotPartie[]}
+     * @example
+     * partie.onChange(etat => {
+     *     for (const bot of partie.bots()) cerveau.animer(bot.id, bot.nom, bot.niveau);
+     * });
+     * // Le bot a capturé une zone : un point à son nom, et sa position aux autres pages
+     * partie.marquerPoint({ bot: bot.id });
+     * partie.signaler('position', { x, y }, { bot: bot.id });
+     */
+    bots() {
+        return this.courant.joueurs.filter(j => j.bot && j.pilote)
+            .map(j => ({ id: j.id, nom: j.nom, niveau: j.niveau, score: j.score }));
     }
 
     /**
@@ -738,14 +797,17 @@ export class Partie {
      *
      * @param {string} type - Libre côté jeu, court : `^[a-z][a-z0-9._-]{0,31}$` (ex. `position`, `viens-ici`)
      * @param {*} [donnees=null] - Données JSON, 512 octets au plus (ex. `{ x, y, dir }`)
+     * @param {Object} [options={}]
+     * @param {string} [options.bot] - Au nom de ce bot animé par cette page (#332) : il a son propre intervalle
      * @returns {boolean} false hors d'un groupe (rien n'est envoyé)
-     * @throws {NavinumAPIError} `VALIDATION` : type invalide ou données trop volumineuses
+     * @throws {NavinumAPIError} `VALIDATION` : type invalide ou données trop volumineuses ; `NON_AUTORISE` : bot
+     *         inconnu ou animé par un autre appareil
      * @example
      * // À chaque changement de direction du personnage : au plus 4 par seconde partent
      * partie.signaler('position', { x: Math.round(perso.x), y: Math.round(perso.y), dir: perso.direction });
      * partie.signaler('viens-ici', { x: 12, y: 40 });
      */
-    signaler(type, donnees = null) {
+    signaler(type, donnees = null, options = {}) {
         if (typeof type !== 'string' || !MOTIF_TYPE_SIGNAL.test(type)) {
             throw erreurs.creer('VALIDATION', 'Type de signal invalide (lettres minuscules, chiffres, « . », « _ », « - », 32 caractères au plus).');
         }
@@ -755,8 +817,13 @@ export class Partie {
             throw erreurs.creer('VALIDATION', `Signal trop volumineux (${TAILLE_MAX_SIGNAL} octets au plus).`);
         }
         if (this.courant.etape === 'hors' || !this.courant.groupe) return false;
-        this.signauxEnAttente.set(type, valeur);
-        this.envoyerSignaux();
+        const emetteur = options.bot === undefined ? '' : options.bot;
+        if (emetteur !== '' && !this.courant.joueurs.some(j => j.bot && j.pilote && j.id === emetteur)) {
+            throw erreurs.creer('NON_AUTORISE', 'Ce bot n’est pas animé par cet appareil.');
+        }
+        if (!this.filesSignaux.has(emetteur)) this.filesSignaux.set(emetteur, { attente: new Map(), minuteur: null, dernier: -Infinity });
+        this.filesSignaux.get(emetteur).attente.set(type, valeur);
+        this.envoyerSignaux(emetteur);
         return true;
     }
 
@@ -777,22 +844,23 @@ export class Partie {
     }
 
     /**
-     * Envoie le plus ancien type en attente si l'intervalle est écoulé, sinon programme l'envoi.
+     * Envoie le plus ancien type en attente de cet émetteur si l'intervalle est écoulé, sinon programme l'envoi.
      * @private
      */
-    envoyerSignaux() {
-        if (this.minuteurSignaux || this.signauxEnAttente.size === 0) return;
-        const attente = this.dernierSignal + this.intervalleSignaux - Date.now();
+    envoyerSignaux(emetteur = '') {
+        const file = this.filesSignaux.get(emetteur);
+        if (!file || file.minuteur || file.attente.size === 0) return;
+        const attente = file.dernier + this.intervalleSignaux - Date.now();
         if (attente > 0) {
-            this.minuteurSignaux = setTimeout(() => { this.minuteurSignaux = null; this.envoyerSignaux(); }, attente);
+            file.minuteur = setTimeout(() => { file.minuteur = null; this.envoyerSignaux(emetteur); }, attente);
             return;
         }
-        const [type, donnees] = this.signauxEnAttente.entries().next().value;
-        this.signauxEnAttente.delete(type);
-        this.dernierSignal = Date.now();
-        this.api.sessions.signal(this.courant.groupe, { type, donnees }, this.joueur())
+        const [type, donnees] = file.attente.entries().next().value;
+        file.attente.delete(type);
+        file.dernier = Date.now();
+        this.api.sessions.signal(this.courant.groupe, { type, donnees, ...(emetteur === '' ? {} : { bot: emetteur }) }, this.joueur())
             .catch(error => this.api.config.log('Signal non envoyé', error));
-        this.envoyerSignaux();
+        this.envoyerSignaux(emetteur);
     }
 
     /** @private */
@@ -800,7 +868,9 @@ export class Partie {
         const d = ev.donnees || {};
         if (typeof d.joueur !== 'string' || typeof d.type !== 'string') return;
         const a = Date.parse(ev.date);
-        const signal = { joueur: d.joueur, type: d.type, donnees: d.donnees ?? null, moi: d.joueur === this.courant.moi, a: Number.isFinite(a) ? a : null };
+        const bot = typeof d.bot === 'string' ? d.bot : null;
+        const pilote = bot !== null && this.courant.joueurs.some(j => j.bot && j.pilote && j.id === bot);
+        const signal = { joueur: d.joueur, type: d.type, donnees: d.donnees ?? null, moi: bot === null && d.joueur === this.courant.moi, bot, pilote, a: Number.isFinite(a) ? a : null };
         for (const ecouteur of this.ecouteursSignaux) {
             try { ecouteur(signal); } catch (e) { /* un écouteur ne bloque pas la partie */ }
         }
@@ -980,9 +1050,8 @@ export class Partie {
      */
     sortir(suite = {}) {
         this.programmerEcheance(null);
-        clearTimeout(this.minuteurSignaux);
-        this.minuteurSignaux = null;
-        this.signauxEnAttente.clear();
+        for (const file of this.filesSignaux.values()) clearTimeout(file.minuteur);
+        this.filesSignaux.clear();
         this.etatPartageConnu = null;
         this.partConnue = null;
         this.minuteursPart.splice(0).forEach(clearTimeout);
@@ -1106,15 +1175,16 @@ export class Partie {
         // (l'état relu peut précéder l'enregistrement de notre dernier point) ; après la fin, les joueurs
         // partis restent affichés.
         const recus = new Map((session.players || []).map(p => [p.name, p]));
-        const joueurs = c.joueurs.map(j => {
+        const joueurs = c.joueurs.filter(j => !j.bot).map(j => {
             const p = recus.get(j.nom);
             if (!p) return j;
             return { ...j, score: j.moi ? Math.max(c.score, p.score || 0) : (p.score || 0), leader: Boolean(p.isLeader), parti: p.parti === true };
         });
         if (c.etape === 'en_cours') {
             (session.players || []).filter(p => !c.joueurs.some(j => j.nom === p.name))
-                .forEach(p => joueurs.push({ nom: p.name, score: p.score || 0, leader: Boolean(p.isLeader), moi: false, parti: p.parti === true }));
+                .forEach(p => joueurs.push({ nom: p.name, score: p.score || 0, leader: Boolean(p.isLeader), moi: false, parti: p.parti === true, bot: false }));
         }
+        joueurs.push(...Partie.botsDe(session, c.moi, c.joueurs));
         const premier = c.objectif !== null ? joueurs.find(j => j.score >= c.objectif) : null;
         if (c.etape === 'en_cours' && premier && !premier.moi) {
             // Un autre joueur a atteint l'objectif : la partie se termine pour tout le groupe
@@ -1187,20 +1257,36 @@ export class Partie {
         const r = session.repartition && typeof session.repartition === 'object' ? session.repartition : null;
         this.absenceRepartition = r && Number.isInteger(r.absence) ? r.absence : null;
         const partages = Partie.partagesDe(session, []);
-        const joueurs = (session.players || []).map(p => ({ nom: p.name, score: p.score || 0, leader: Boolean(p.isLeader), moi: p.name === moi, erreurs: p.erreurs || 0, indices: p.indices || 0, verrouilles: Array.isArray(p.verrouilles) ? p.verrouilles : [], parti: p.parti === true, cooperation: Number.isInteger(p.cooperation) ? p.cooperation : 0 }));
+        const humains = (session.players || []).map(p => ({ nom: p.name, score: p.score || 0, leader: Boolean(p.isLeader), moi: p.name === moi, erreurs: p.erreurs || 0, indices: p.indices || 0, verrouilles: Array.isArray(p.verrouilles) ? p.verrouilles : [], parti: p.parti === true, cooperation: Number.isInteger(p.cooperation) ? p.cooperation : 0, bot: false }));
+        const joueurs = [...humains, ...Partie.botsDe(session, moi, this.courant.joueurs)];
         const joueursMax = Number.isInteger(session.maxPlayers) ? session.maxPlayers : this.courant.joueursMax;
         const options = session.options && typeof session.options === 'object' && !Array.isArray(session.options) ? { ...session.options } : {};
         return {
             joueurs,
             leader: joueurs.some(j => j.moi && j.leader),
             joueursMax,
-            places: Number.isInteger(joueursMax) ? Math.max(0, joueursMax - joueurs.length) : null,
+            places: Number.isInteger(joueursMax) ? Math.max(0, joueursMax - humains.length) : null,
             nomGroupe: session.nom || session.id || this.courant.nomGroupe,
             code: session.code || this.courant.code,
             prive: session.prive === undefined ? this.courant.prive : Boolean(session.prive),
             options,
             partages,
         };
+    }
+
+    /**
+     * Bots de la partie reçue (#332), à mettre à la suite des joueurs. Un bot animé ici garde son score local s'il est
+     * plus haut (l'état reçu peut précéder l'enregistrement de son dernier point).
+     * @private
+     */
+    static botsDe(session, moi, avant = []) {
+        const recus = session && Array.isArray(session.bots) ? session.bots : [];
+        return recus.filter(b => b && typeof b.id === 'string' && typeof b.name === 'string').map(b => {
+            const pilote = moi !== null && b.pilotePar === moi;
+            const local = avant.find(j => j.bot && j.id === b.id);
+            const score = Math.max(b.score || 0, pilote && local ? local.score : 0);
+            return { nom: b.name, score, leader: false, moi: false, erreurs: 0, indices: 0, verrouilles: [], parti: false, cooperation: 0, bot: true, id: b.id, niveau: typeof b.niveau === 'string' ? b.niveau : null, pilote };
+        });
     }
 
     /** Indices d'équipe révélés d'une épreuve reçue (#259) : rang → `[{ texte, joueur, a }]`, entrées mal formées ignorées. @private */
