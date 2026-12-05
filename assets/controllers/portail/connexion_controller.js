@@ -72,7 +72,8 @@ export default class extends Controller {
     /** Vers la page « Mot de passe oublié », avec l'adresse déjà saisie et la page où revenir. */
     oublie(event) {
         const lien = new URL(event.currentTarget.href, window.location.origin);
-        const email = this.element.querySelector('input[name=email]').value;
+        // Adresse du bloc « Tu as déjà un compte », celui du lien (pas celle du bloc de création, placé avant)
+        const email = event.currentTarget.closest('form').querySelector('input[name=email]').value;
         if (email) lien.searchParams.set('email', email);
         const retour = this.retourDemande();
         if (retour) lien.searchParams.set('retour', this.cheminDeRetour(retour));

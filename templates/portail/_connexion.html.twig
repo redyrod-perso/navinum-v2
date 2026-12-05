@@ -4,29 +4,11 @@
 #}
 <div class="portail-connexion-page" data-controller="portail--connexion" data-portail--connexion-interactifs-value="{{ interactifs_url }}" data-portail--connexion-retour-value="{{ retour|default('') }}">
     <h1 id="portail-connexion-titre">Qui joue&#160;?</h1>
-    <p class="nv-doux">Vos points et vos médailles seront à votre nom.</p>
+    <p class="nv-doux">Joue seul ou en équipe, gagne des points et des médailles. Reviens quand tu veux pour battre tes scores et compléter ta collection&#160;!</p>
 
     <div class="nv-alerte nv-alerte--erreur" data-portail--connexion-target="erreur" role="alert" hidden></div>
 
-    <form class="nv-carte" data-action="portail--connexion#invite">
-        <h2 class="h-carte">Jouer avec un pseudo</h2>
-        <label class="nv-champ"><span>Pseudo</span>
-            <input class="nv-saisie" name="pseudo" maxlength="40" minlength="2" required autocomplete="nickname" placeholder="2 à 40 caractères"></label>
-        <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Jouer</button>
-        <p class="nv-doux nv-petit">Sans compte : votre progression reste sur cet appareil.</p>
-    </form>
-
-    <form class="nv-carte" data-action="portail--connexion#compte">
-        <h2 class="h-carte">Avec un compte</h2>
-        <label class="nv-champ"><span>Adresse e-mail</span>
-            <input class="nv-saisie" type="email" name="email" required autocomplete="email" placeholder="lea@exemple.fr"></label>
-        <label class="nv-champ"><span>Mot de passe</span>
-            <input class="nv-saisie" type="password" name="motDePasse" required minlength="8" autocomplete="current-password"></label>
-        <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Se connecter</button>
-        <a class="nv-bouton nv-bouton--discret" href="{{ path('portail_mot_de_passe_oublie') }}" data-action="portail--connexion#oublie">Mot de passe oublié&#160;?</a>
-        <div class="nv-pile" data-portail--connexion-target="fournisseurs"></div>
-    </form>
-
+    {# Ordre (#317) : créer un compte (replié), se connecter, puis jouer sans compte #}
     <details class="nv-carte portail-creation">
         <summary class="h-carte">Pas encore de compte&#160;? Créer un compte</summary>
         <form class="nv-pile" data-action="portail--connexion#creer">
@@ -39,7 +21,25 @@
                 <input class="nv-saisie" name="pseudo" maxlength="40" minlength="2" autocomplete="nickname" placeholder="Affiché dans les jeux"></label>
             <label class="nv-case"><input type="checkbox" name="conditions" required> J'accepte les <a href="{{ path('portail_conditions') }}" target="_blank">conditions d'utilisation</a></label>
             <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Créer mon compte</button>
-            <p class="nv-doux nv-petit">Vous pourrez compléter votre profil ensuite (newsletter, avatar…). Si vous jouiez en invité, vous gardez vos points et vos médailles.</p>
+            <p class="nv-doux nv-petit portail-connexion-note">Tu pourras compléter ton profil plus tard.</p>
         </form>
     </details>
+    <form class="nv-carte" data-action="portail--connexion#compte">
+        <h2 class="h-carte">Tu as déjà un compte</h2>
+        <label class="nv-champ"><span>Adresse e-mail</span>
+            <input class="nv-saisie" type="email" name="email" required autocomplete="email" placeholder="lea@exemple.fr"></label>
+        <label class="nv-champ"><span>Mot de passe</span>
+            <input class="nv-saisie" type="password" name="motDePasse" required minlength="8" autocomplete="current-password"></label>
+        <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Se connecter</button>
+        <a class="nv-bouton nv-bouton--discret" href="{{ path('portail_mot_de_passe_oublie') }}" data-action="portail--connexion#oublie">Mot de passe oublié&#160;?</a>
+        <div class="nv-pile" data-portail--connexion-target="fournisseurs"></div>
+    </form>
+    <form class="nv-carte" data-action="portail--connexion#invite">
+        <h2 class="h-carte">Je veux jouer sans me connecter</h2>
+        <label class="nv-champ"><span>Pseudo</span>
+            <input class="nv-saisie" name="pseudo" maxlength="40" minlength="2" required autocomplete="nickname" placeholder="2 à 40 caractères"></label>
+        <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Jouer</button>
+        <p class="nv-doux nv-petit portail-connexion-note">Sans compte : ta progression reste sur cet appareil.</p>
+    </form>
+
 </div>

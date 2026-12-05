@@ -297,8 +297,10 @@ button.portail-ile { background: none; border: 0; padding: 0; font: inherit; col
 .nv .portail-connexion-page h1 { margin: 0; padding-right: 40px; font-size: 1.3rem; }
 .portail-connexion-page > p { margin: calc(-1 * var(--nv-esp-2)) 0 0; font-size: var(--nv-taille-petite); }
 .portail-connexion-page .nv-carte { padding: var(--nv-esp-3); gap: var(--nv-esp-2); }
-.nv .portail-connexion-page .h-carte { margin: 0; font-size: 1rem; }
+.nv .portail-connexion-page .h-carte { margin: 0 0 var(--nv-esp-4); font-size: 1rem; }
+.portail-creation[open] > summary.h-carte { margin-bottom: var(--nv-esp-3); }
 .portail-connexion-page .nv-petit { margin: 0; }
+.portail-connexion-page .portail-connexion-note { margin-top: var(--nv-esp-2); }
 /* Popin « Se connecter » (#317) : 95 % de l'écran sur un téléphone, une colonne centrée sur un grand écran ;
    le bouton Fermer reste en place, seul le contenu défile */
 .portail-popin.portail-popin--connexion {
