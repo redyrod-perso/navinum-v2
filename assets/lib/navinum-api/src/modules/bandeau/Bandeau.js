@@ -63,7 +63,8 @@ const FILE_MAX = 5;
 /**
  * Bandeau Navinum (#150) : bande fixe en haut de l'interactif avec le pseudo du joueur, le score de la partie, l'XP
  * (total et par typologie) et les médailles, mis à jour en direct, et une file de notifications brèves (gains, autres
- * joueurs du groupe : arrivée, départ, point marqué, élément trouvé, fin de partie). Rétractable vers la gauche.
+ * joueurs du groupe : arrivée, départ, point marqué, élément trouvé, fin de partie ; un bot y porte la marque « bot »,
+ * annoncé au départ par « Pinceau (bot) joue avec vous »). Rétractable vers la gauche.
  *
  * Animations communes à tous les jeux : score et XP qui défilent jusqu'à leur nouvelle valeur avec un « +N » qui
  * s'envole, et **célébration de chaque nouvelle médaille** (une à la fois). Le score d'un jeu solo s'affiche avec
@@ -439,7 +440,7 @@ export class Bandeau {
     }
 
     /**
-     * Partie suivie : score du joueur, et notifications de ce que font les autres.
+     * Partie suivie : score du joueur, et notifications de ce que font les autres (un bot, #332 : « Nom (bot) »).
      * @private
      */
     recevoirPartie(etat, avant) {
@@ -454,6 +455,11 @@ export class Bandeau {
         const autres = (liste) => new Map(liste.filter(j => !j.moi).map(j => [j.nom, j]));
         const maintenant = autres(etat.joueurs);
         const precedents = autres(avant.joueurs);
+        // Un bot (#332) porte toujours la marque « bot » : on ne le prend pas pour un visiteur
+        const nom = (j, libelle) => (j && j.bot ? `${libelle} (bot)` : libelle);
+        maintenant.forEach((j, libelle) => {
+            if (j.bot && !(precedents.get(libelle) || {}).bot) this.notifier({ texte: `${nom(j, libelle)} joue avec vous`, icone: '🤖' });
+        });
         if (etat.etape === 'lobby') {
             maintenant.forEach((j, nom) => { if (!precedents.has(nom)) this.notifier({ texte: `${nom} a rejoint le groupe`, icone: '👋' }); });
             precedents.forEach((j, nom) => { if (!maintenant.has(nom)) this.notifier({ texte: `${nom} a quitté le groupe`, icone: '🚪' }); });
@@ -466,14 +472,14 @@ export class Bandeau {
                     .filter(t => !deja.has(t.index) && t.joueur !== etat.moi)
                     .forEach(t => this.notifier({ texte: `${t.joueur} a trouvé${t.revele && t.revele.libelle ? ` : ${t.revele.libelle}` : ' un élément'}`, icone: '🔍' }));
             } else {
-                maintenant.forEach((j, nom) => {
-                    const p = precedents.get(nom);
-                    if (p && j.score > p.score) this.notifier({ texte: `${nom} marque un point`, icone: '✚' });
+                maintenant.forEach((j, libelle) => {
+                    const p = precedents.get(libelle);
+                    if (p && j.score > p.score) this.notifier({ texte: `${nom(j, libelle)} marque un point`, icone: '✚' });
                 });
             }
         }
         if (etat.etape === 'terminee' && avant.etape !== 'terminee') {
-            const texte = etat.victoire ? 'Vous avez gagné !' : (etat.gagnant ? `${etat.gagnant} gagne la partie` : 'Partie terminée');
+            const texte = etat.victoire ? 'Vous avez gagné !' : (etat.gagnant ? `${nom(maintenant.get(etat.gagnant), etat.gagnant)} gagne la partie` : 'Partie terminée');
             this.notifier({ texte, type: etat.victoire ? 'succes' : 'info', icone: etat.victoire ? '🏆' : '🏁' });
         }
     }

@@ -638,7 +638,11 @@ l'identité du musée (marque blanche), il utilise le thème Navinum ci-dessous.
 ligne (polices, CDN : les bornes peuvent être hors ligne) et les animations respectent <code>prefers-reduced-motion</code>.</p>
 <pre class="prettyprint source lang-javascript"><code>await api.theme.appliquer();                       // thème « nuit » (variante claire : { variante: 'sable' })
 const { accent, recompense } = api.theme.variables(); // couleurs actuelles, pour un canvas ou une animation
+const couleur = api.theme.variables()[`joueur${rang + 1}`]; // couleur du joueur de rang 0 à 5 dans une partie
 </code></pre>
+<p>Couleurs des joueurs (#332) : <code>--nv-joueur-1</code> à <code>--nv-joueur-6</code> (corail, lavande, bleu, rose, vert, sable, dans
+l'ordre des joueurs), distinctes entre elles et de la progression, de la récompense, de l'erreur, de l'accent et du
+texte, lisibles sur le fond, dans les deux variantes ; <code>variables()</code> les donne en <code>joueur1</code> à <code>joueur6</code>.</p>
 <pre class="prettyprint source lang-html"><code>&lt;button class=&quot;nv-bouton nv-bouton--principal&quot;>Jouer&lt;/button>
 &lt;div class=&quot;nv-carte&quot;>&lt;span class=&quot;nv-badge nv-badge--xp&quot;>240 XP&lt;/span>&lt;/div>
 </code></pre>
@@ -914,7 +918,8 @@ lecture automatique, <code>lectureBloquee</code> passe à <code>true</code> : ap
 <p>Bande fixe en haut de l'interactif (60 px, <code>--nv-bandeau-hauteur</code>) : <strong>pseudo</strong> du joueur, <strong>score</strong> de la partie,
 <strong>XP</strong> (total, et par typologie sur grand écran ou au survol), <strong>médailles</strong>, mis à jour en direct, avec animations
 (<code>nv-pop</code>, <code>nv-apparition</code>, coupées si <code>prefers-reduced-motion</code>). Les <strong>notifications</strong> (gains du joueur, autres
-joueurs du groupe : arrivée, départ, point marqué, trouvaille, fin de partie) passent l'une après l'autre dans le
+joueurs du groupe : arrivée, départ, point marqué, trouvaille, fin de partie ; un bot y porte la marque « bot »,
+annoncé au départ par « Pinceau (bot) joue avec vous », #332) passent l'une après l'autre dans le
 bandeau, sans masquer le jeu, et sont lues par les lecteurs d'écran (<code>aria-live=&quot;polite&quot;</code>). Une <strong>languette</strong> le replie
 vers la gauche (clavier et toucher, <code>aria-expanded</code>). La page reçoit <code>body.nv-avec-bandeau</code> (marge haute réservée).</p>
 <pre class="prettyprint source lang-javascript"><code>const { config } = await api.configuration.charger();

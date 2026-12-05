@@ -13,6 +13,16 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 - `api.portail.catalogue()` : l'interactif de chaque étape porte aussi `synopsis`, `description` et `images` (liste
   d'adresses absolues), pour présenter l'étape au visiteur (#317). Réponse du serveur seulement, librairie inchangée.
 
+## [0.51.0] - 2026-12-06
+
+### Added
+- Thème : couleurs des joueurs d'une partie `--nv-joueur-1` à `--nv-joueur-6` (variantes nuit et sable),
+  exposées par `api.theme.variables()` en `joueur1` à `joueur6` (#332).
+
+### Changed
+- Bandeau : un bot porte la marque « bot » dans les notifications (« Pinceau (bot) joue avec vous » au départ,
+  « Pinceau (bot) marque un point », « Pinceau (bot) gagne la partie ») (#332).
+
 ## [0.50.0] - 2026-12-05
 
 ### Added
