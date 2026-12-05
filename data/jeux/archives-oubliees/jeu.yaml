@@ -46,11 +46,11 @@ parcours:
               objet: pupitre
               type: code
               titre: Le premier livre imprimé
-              enonce: "Sur la première page du registre, l'archiviste a recopié une question : « En quelle année Gutenberg a-t-il achevé sa Bible, le premier grand livre imprimé en Europe avec des caractères mobiles ? » Le cadenas du registre attend cette année, en quatre chiffres."
+              enonce: "Le registre est fermé par un cadenas à 4 chiffres. Le code est l'année où Gutenberg a terminé sa Bible, le premier grand livre imprimé en Europe."
               solution: '1455'
               indicesRepartis:
-                - Le livre a été achevé au milieu du XVe siècle, dans les années 1450.
-                - Les deux derniers chiffres de l'année sont identiques.
+                - C'est au milieu du XVe siècle, dans les années 1450.
+                - Les deux derniers chiffres sont identiques.
                 - L'année se termine par 0 ou par 5.
               indices:
                 - Le XVe siècle va de l'an 1401 à l'an 1500.
@@ -63,16 +63,16 @@ parcours:
               objet: chronique
               type: ordre
               titre: Les supports de l'écriture
-              enonce: "Sur la dernière page du grand livre, le chroniqueur a laissé une consigne : « Classe ces supports d'écriture du plus ancien au plus récent. »"
+              enonce: "Classez ces supports d'écriture du plus ancien au plus récent."
               choix: [Le papier, La tablette d'argile, Le parchemin, Le papyrus]
               solution: '2,4,3,1'
               requiert: [registre]
               indicesRepartis:
                 - Les toutes premières écritures, en Mésopotamie, étaient tracées dans l'argile.
                 - Le papier a été inventé en Chine, il y a environ 2 000 ans.
-                - Le papyrus est une plante d'Égypte ; le parchemin, une peau d'animal préparée, est venu après lui.
+                - Le papyrus (une plante d'Égypte) est plus ancien que le parchemin (une peau d'animal).
               indices:
-                - Le plus ancien se travaille avec un roseau taillé, dans de la terre humide.
+                - Le plus ancien est fait de terre.
                 - Le papier arrive en dernier.
                 - Le papyrus est plus ancien que le parchemin.
               explication: Vers 3300 avant notre ère, les Sumériens écrivent sur des tablettes d'argile. Les Égyptiens utilisent ensuite le papyrus. Le parchemin se répand dans l'Antiquité. Le papier, inventé en Chine au début de notre ère, n'arrive en Europe qu'au Moyen Âge.
@@ -82,7 +82,7 @@ parcours:
               objet: globe
               type: choix
               titre: Un pays disparu
-              enonce: Sur le globe, un immense pays s'étend de l'Europe jusqu'au Pacifique, l'URSS. Il n'existe plus aujourd'hui. En quelle année a-t-il disparu ?
+              enonce: "Sur le globe, un immense pays va de l'Europe jusqu'au Pacifique : l'URSS. Ce pays n'existe plus. En quelle année a-t-il disparu ?"
               choix: ['1945', '1989', '1991', '2000']
               solution: '1991'
               indicesRepartis:
@@ -98,16 +98,16 @@ parcours:
               objet: lunette
               type: zone
               titre: L'étoile du Nord
-              enonce: Contre l'oculaire de la lunette, une carte du ciel. Les navigateurs d'autrefois retrouvaient le nord grâce à une étoile. Touchez la case où elle se trouve.
+              enonce: Une carte du ciel est posée contre la lunette. Autrefois, les marins trouvaient le nord grâce à une étoile, l'étoile Polaire. Touchez la case où elle se trouve.
               image: graphismes/enigme-ciel.png
               texteImage: Carte du ciel étoilé. En bas à gauche, sept étoiles reliées dessinent une grande casserole ; d'autres étoiles brillent un peu partout.
               colonnes: 8
               lignes: 5
               solution: F2
               indicesRepartis:
-                - La Grande Ourse ressemble à une casserole.
-                - Prolongez la ligne des deux étoiles du bord de la casserole, à l'opposé du manche.
-                - L'étoile cherchée est la plus brillante de ce prolongement.
+                - La Grande Ourse, ce sont sept étoiles en forme de casserole, en bas à gauche.
+                - Prenez les deux étoiles du bord de la casserole, du côté opposé au manche, et suivez leur ligne vers le haut.
+                - L'étoile cherchée est la plus brillante sur cette ligne.
               indices:
                 - Repérez d'abord la Grande Ourse, reliée en bas à gauche.
                 - Partez des deux étoiles du bord droit de la casserole et montez tout droit.
@@ -119,12 +119,12 @@ parcours:
               objet: vitrine
               type: association
               titre: Les trois marques
-              enonce: "La vitrine s'ouvre avec deux clés tournées en même temps : deux archivistes doivent donner la bonne réponse à quelques secondes d'intervalle. Reliez chaque marque à ce qu'elle permet de reconnaître."
+              enonce: "La vitrine a deux serrures : deux joueurs doivent donner la bonne réponse presque en même temps. Associez chaque marque à ce qu'elle prouve."
               choix: [Le sceau de cire, Le filigrane, La signature]
               associes:
-                - Une image prise dans le papier, visible à contre-jour
-                - La personne qui écrit, tracée de sa main
-                - Qui envoie le pli, et qu'il n'a pas été ouvert
+                - Un dessin dans le papier, visible devant une lampe
+                - Le nom de la personne qui a écrit, tracé à la main
+                - L'expéditeur, et la preuve que la lettre n'a pas été ouverte
               solution: '3,1,2'
               ensemble: true
               requiert: [registre, supports, pays-disparu, etoile-du-nord]
