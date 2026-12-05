@@ -197,6 +197,10 @@ export class SalleScene extends Phaser.Scene {
 
         // Portes fermées (#263) : losange rouge au sol devant elles (majPortes)
         this.marquesPortes = this.add.graphics().setDepth(PROFONDEUR_SOL + 1);
+        // Porte ouverte à portée (#322) : flèche au-dessus, qui monte et descend (immobile si mouvement réduit)
+        this.flechePorte = this.add.graphics().setVisible(false);
+        this.flechePorte.fillStyle(0x60dce6, 1).lineStyle(2, 0x0b1220, 1);
+        this.flechePorte.fillTriangle(-10, -8, 10, -8, 0, 8).strokeTriangle(-10, -8, 10, -8, 0, 8);
 
         // Personnage : à l'arrivée d'une porte, sinon au départ de la carte (décalé selon l'avatar)
         const libre = (x, y) => estLibre(this.monde, x, y, RAYON);
@@ -285,6 +289,22 @@ export class SalleScene extends Phaser.Scene {
     /** Mission gagnée : tous les personnages de la salle sautent de joie (jusqu'au changement de salle). */
     celebrer() {
         this.victoire = true;
+    }
+
+    /** Montre la flèche au-dessus d'une porte ouverte à portée (#322), ou la cache (`null`). */
+    montrerPorte(porte) {
+        const fleche = this.flechePorte;
+        if (!fleche) return;
+        this.tweens.killTweensOf(fleche);
+        if (!porte) {
+            fleche.setVisible(false);
+            return;
+        }
+        const haut = versEcran(porte.tx + 0.5, porte.ty + 0.5);
+        fleche.setPosition(haut.x, haut.y - 70).setDepth(profondeurTuile(porte.tx, porte.ty) + 2).setVisible(true);
+        if (!this.options.reduit) {
+            this.tweens.add({ targets: fleche, y: fleche.y - 6, duration: 500, yoyo: true, repeat: 5, ease: 'Sine.inOut' });
+        }
     }
 
     /** L'objet a été examiné : sa loupe disparaît. */

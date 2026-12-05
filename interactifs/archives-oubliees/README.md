@@ -94,6 +94,14 @@ haut de la salle, sur une ligne en paysage ; joystick et « Examiner » aux coin
 téléphone : « Tournez votre téléphone », qu'on peut ignorer (« Jouer quand même », pour toute la visite) ; en plein
 écran, le paysage est verrouillé là où l'appareil le permet (Android, `api.pleinEcran.verrouillerOrientation`).
 
+Appel d'attention (#322, `src/interface/attention.js`, testé) : un bouton qui devient utile se signale (contour
+d'accent, trois pulsations au plus, contour seul si mouvement réduit), s'éteint dès qu'on agit et repart à l'occasion
+suivante : « Examiner » devant un objet pas encore examiné ou devant l'objet d'une énigme à deux où un coéquipier
+attend, « Entrer » devant une porte ouverte (et une flèche au-dessus de la porte dans la salle), « Parler » au premier
+message vocal reçu. Annonce aux lecteurs d'écran (« Objet à examiner : … », « Un coéquipier vous attend : … »).
+Pas de vibreur : la librairie ne l'offre pas. « Signaler » un message vocal se confirme (« Oui, signaler » /
+« Annuler ») ; 44 px sur écran tactile.
+
 Réglages : `duree` (s, chronomètre commun) et `x-navinum.signaux.intervalle` (ms) dans le manifeste. Avatars : rang
 du joueur dans la partie (le même chez tous), 8 teintes. Rien d'important ne dépend des positions (on ne triche pas
 en se déplaçant) : les données reçues sont seulement lues et bornées à la salle.
