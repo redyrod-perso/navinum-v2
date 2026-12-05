@@ -2,8 +2,11 @@
  * Grille du plateau (logique pure, sans DOM : testée par `npm test`).
  *
  * Chaque case vaut VOILE (couverte), CAPTURE (dévoilée : le cadre au départ, puis les zones conquises) ou TRACE (le
- * tracé en cours du curseur). Le cadre (bord du plateau) est dévoilé dès le départ ; le pourcentage ne compte que
+ * tracé en cours d'un mineur). Le cadre (bord du plateau) est dévoilé dès le départ ; le pourcentage ne compte que
  * l'intérieur.
+ *
+ * À plusieurs (#333) : `proprietaires[i]` = rang + 1 du joueur qui a capturé la case (0 : personne, le cadre) ;
+ * `traces[i]` = rang + 1 du joueur dont le tracé en cours passe par la case (0 hors tracé).
  */
 export const VOILE = 0;
 export const CAPTURE = 1;
@@ -17,7 +20,8 @@ const VOISINS_8 = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1],
 /**
  * @param {number} largeur
  * @param {number} hauteur
- * @returns {{largeur: number, hauteur: number, cases: Uint8Array, interieur: number, captures: number}}
+ * @returns {{largeur: number, hauteur: number, cases: Uint8Array, proprietaires: Uint8Array, traces: Uint8Array,
+ *          interieur: number, captures: number}}
  */
 export function creerGrille(largeur, hauteur) {
     if (largeur < 3 || hauteur < 3) throw new Error('Grille trop petite');
@@ -30,7 +34,10 @@ export function creerGrille(largeur, hauteur) {
         cases[y * largeur] = CAPTURE;
         cases[y * largeur + largeur - 1] = CAPTURE;
     }
-    return { largeur, hauteur, cases, interieur: (largeur - 2) * (hauteur - 2), captures: 0 };
+    return {
+        largeur, hauteur, cases, proprietaires: new Uint8Array(cases.length), traces: new Uint8Array(cases.length),
+        interieur: (largeur - 2) * (hauteur - 2), captures: 0,
+    };
 }
 
 export function dans(grille, x, y) {
@@ -76,14 +83,20 @@ function caseDuRodeur(grille, rodeur) {
  * (diffusion depuis chaque rôdeur). Un morceau minuscule (moins de 1 % de l'intérieur) est capturé même avec un
  * rôdeur, qui est alors éliminé.
  *
+ * Le tracé en cours d'un autre joueur ne coupe pas le voile : la diffusion le traverse. S'il passe dans une zone
+ * capturée, ses cases restent un tracé (elles sont rendues dans `traverses`, avec le propriétaire de la zone : si ce
+ * tracé est effacé, elles lui reviennent).
+ *
  * @param {ReturnType<typeof creerGrille>} grille - modifiée
  * @param {number[]} trace - indices des cases du tracé
  * @param {{x: number, y: number}[]} rodeurs - rôdeurs actifs
+ * @param {number} [proprietaire=0] - rang + 1 du joueur qui ferme (propriétaire des cases capturées)
  * @returns {{nouvelles: number[], taille: number, elimines: number[], fuites: Array<{rang: number, depuis: {x: number,
- *          y: number}, vers: {x: number, y: number}}>}} cases dévoilées (tracé compris), leur nombre, rangs des rôdeurs
- *          éliminés, rôdeurs en fuite (chaque zone en abritait un : la plus petite est dévoilée quand même)
+ *          y: number}, vers: {x: number, y: number}}>, traverses: number[]}} cases dévoilées (tracé compris), leur
+ *          nombre, rangs des rôdeurs éliminés, rôdeurs en fuite (chaque zone en abritait un : la plus petite est
+ *          dévoilée quand même), cases d'autres tracés prises dans une zone capturée
  */
-export function fermerTrace(grille, trace, rodeurs) {
+export function fermerTrace(grille, trace, rodeurs, proprietaire = 0) {
     const { cases, largeur, hauteur } = grille;
     const nouvelles = [];
     for (const i of trace) {
@@ -91,6 +104,8 @@ export function fermerTrace(grille, trace, rodeurs) {
             cases[i] = CAPTURE;
             nouvelles.push(i);
         }
+        grille.proprietaires[i] = proprietaire;
+        grille.traces[i] = 0;
     }
 
     // Diffusion depuis chaque rôdeur : une étiquette par morceau du voile
@@ -124,7 +139,7 @@ export function fermerTrace(grille, trace, rodeurs) {
             if (y < hauteur - 1) visiter(i + largeur);
         }
         function visiter(j) {
-            if (cases[j] === VOILE && etiquettes[j] === 0) {
+            if (cases[j] !== CAPTURE && etiquettes[j] === 0) {
                 etiquettes[j] = etiquette;
                 pile.push(j);
             }
@@ -155,14 +170,20 @@ export function fermerTrace(grille, trace, rodeurs) {
         }
     }
 
+    const traverses = [];
     for (let i = 0; i < cases.length; i += 1) {
-        if (cases[i] === VOILE && !garde[etiquettes[i]]) {
+        if (garde[etiquettes[i]]) continue;
+        if (cases[i] === VOILE) {
             cases[i] = CAPTURE;
+            grille.proprietaires[i] = proprietaire;
             nouvelles.push(i);
+        } else if (cases[i] === TRACE) {
+            grille.proprietaires[i] = proprietaire; // tracé d'un autre joueur pris dans la zone : il reste un tracé
+            traverses.push(i);
         }
     }
     grille.captures += nouvelles.length;
-    return { nouvelles, taille: nouvelles.length, elimines: elimines.sort((a, b) => a - b), fuites };
+    return { nouvelles, taille: nouvelles.length, elimines: elimines.sort((a, b) => a - b), fuites, traverses };
 }
 
 /**
@@ -192,11 +213,25 @@ function caseRefuge(grille, etiquettes, refuge, depart) {
     return { x: c.x + 0.5, y: c.y + 0.5 };
 }
 
-/** Efface le tracé (vie perdue) : ses cases redeviennent voilées. */
+/**
+ * Efface le tracé (vie perdue) : ses cases redeviennent voilées, sauf celles prises entre-temps dans la zone capturée
+ * d'un autre joueur (#333), qui lui reviennent, dévoilées.
+ * @returns {number[]} cases dévoilées ainsi (leur propriétaire est dans `grille.proprietaires`)
+ */
 export function effacerTrace(grille, trace) {
+    const devoilees = [];
     for (const i of trace) {
-        if (grille.cases[i] === TRACE) grille.cases[i] = VOILE;
+        grille.traces[i] = 0;
+        if (grille.cases[i] !== TRACE) continue;
+        if (grille.proprietaires[i] > 0) {
+            grille.cases[i] = CAPTURE;
+            grille.captures += 1;
+            devoilees.push(i);
+        } else {
+            grille.cases[i] = VOILE;
+        }
     }
+    return devoilees;
 }
 
 /** Case de bord la plus proche (parcours en largeur sur les cases dévoilées), ou null. */

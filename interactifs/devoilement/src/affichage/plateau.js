@@ -10,7 +10,7 @@
  */
 import { CAPTURE, TRACE, VOILE } from '../logique/grille.js';
 import { PIEGES } from '../logique/moteur.js';
-import { melange, paletteAmbiance } from './palette.js';
+import { couleursJoueurs, melange, paletteAmbiance } from './palette.js';
 
 const SYMBOLES = { gel: '❄', vie: '♥', bouclier: '◈', pinceau: '✎', brouillard: '☁', ralenti: '⌛' };
 
@@ -48,20 +48,24 @@ const rgba = ([r, g, b], a) => `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.
 export class Plateau {
     /**
      * @param {HTMLCanvasElement} canvas
-     * @param {{variables: Object, reduit: boolean, palette: string}} options
+     * @param {{variables: Object, reduit: boolean, palette: string, moi: number}} options - `moi` : rang du joueur de
+     *        cette page (son brouillard voile le plateau ; son mineur est dessiné par-dessus les autres)
      */
-    constructor(canvas, { variables = {}, reduit = false, palette = 'theme' } = {}) {
+    constructor(canvas, { variables = {}, reduit = false, palette = 'theme', moi = 0 } = {}) {
         this.canvas = canvas;
         this.contexte = canvas.getContext('2d');
         this.reduit = reduit;
         this.couleurs = paletteAmbiance(palette, variables);
+        this.couleursJoueurs = couleursJoueurs(palette);
+        this.rgbJoueurs = this.couleursJoueurs.map((couleur) => rgb(couleur));
+        this.moi = moi;
         this.rgb = Object.fromEntries(Object.entries(this.couleurs).map(([role, couleur]) => [role, rgb(couleur)]));
         this.image = null;
         this.particules = [];
         this.traines = new Map();
         this.secousse = 0;
         this.eclair = 0;
-        this.mineur = { x: null, y: null, gauche: false, bouge: 0 };
+        this.mineurs = [];
         this.sprite = graphisme('mineur.png');
         this.matiere = graphisme('voile.png');
     }
@@ -85,7 +89,7 @@ export class Plateau {
         this.particules = [];
         this.traines = new Map();
         this.devoilementTotal = null;
-        this.mineur = { x: null, y: null, gauche: false, bouge: 0 };
+        this.mineurs = etat.joueurs.map(() => ({ x: null, y: null, gauche: false, bouge: 0 }));
         this.calculerBords(etat.grille);
         this.dimensionner();
     }
@@ -187,11 +191,13 @@ export class Plateau {
         this.dessinerVoile(c, L, H, s, change);
         if (this.devoilementTotal === null) {
             this.dessinerBords(c, L, H, s);
-            this.dessinerTrace(c, etat, s, t);
+            const joueurs = etat.joueurs.filter((j) => !j.elimine);
+            for (const j of joueurs) this.dessinerTrace(c, j, s, t);
             this.dessinerObjets(c, etat, s, t);
-            this.dessinerMecheEtTraqueur(c, etat, s, t);
+            for (const j of joueurs) this.dessinerMecheEtTraqueur(c, j, s, t, etat.effets.gel > 0);
             this.dessinerEnnemis(c, etat, s, t);
-            this.dessinerMineur(c, etat, s, t, dt);
+            // Le mineur de cette page par-dessus les autres
+            for (const j of [...joueurs].sort((a, b) => (a.rang === this.moi) - (b.rang === this.moi))) this.dessinerMineur(c, j, s, t, dt);
         }
         this.dessinerParticules(c, s, dt);
         if (this.eclair > 0) {
@@ -223,7 +229,7 @@ export class Plateau {
         const d = this.pixels.data;
         const { voile, sombre } = this.rgb;
         const fondu = dt / (this.reduit ? 0.12 : 0.45);
-        const brouillard = etat.effets.brouillard > 0 ? 0.45 : 1;
+        const brouillard = etat.joueurs[this.moi]?.effets.brouillard > 0 ? 0.45 : 1;
         if (this.devoilementTotal !== null) this.devoilementTotal = Math.max(0, this.devoilementTotal - dt / (this.reduit ? 0.3 : 1.2));
         let change = false;
         const ecrire = (p, r, g, b, a) => {
@@ -349,27 +355,28 @@ export class Plateau {
         c.drawImage(b, 0, 0);
     }
 
-    /** Tracé en cours : trait sombre, trait lumineux, pointillés clairs qui avancent vers le mineur. */
-    dessinerTrace(c, etat, s, t) {
-        if (!etat.trace.length) return;
+    /** Tracé en cours d'un joueur, à sa couleur : trait sombre, trait lumineux, pointillés clairs qui avancent. */
+    dessinerTrace(c, joueur, s, t) {
+        if (!joueur.trace.length) return;
+        const couleur = this.couleursJoueurs[joueur.rang % this.couleursJoueurs.length];
         c.save();
         c.lineCap = 'round';
         c.lineJoin = 'round';
         c.beginPath();
-        etat.trace.forEach((i, k) => {
+        joueur.trace.forEach((i, k) => {
             const x = ((i % this.largeur) + 0.5) * s;
             const y = (Math.floor(i / this.largeur) + 0.5) * s;
             c[k ? 'lineTo' : 'moveTo'](x, y);
         });
-        c.lineTo((etat.curseur.x + 0.5) * s, (etat.curseur.y + 0.5) * s);
+        c.lineTo((joueur.curseur.x + 0.5) * s, (joueur.curseur.y + 0.5) * s);
         c.strokeStyle = this.couleurs.sombre;
         c.globalAlpha = 0.75;
         c.lineWidth = Math.max(4, s * 1.5);
         c.stroke();
         c.globalAlpha = 1;
-        c.shadowColor = this.couleurs.trace;
+        c.shadowColor = couleur;
         c.shadowBlur = Math.max(4, s * 1.5);
-        c.strokeStyle = this.couleurs.trace;
+        c.strokeStyle = couleur;
         c.lineWidth = Math.max(2.5, s * 0.9);
         c.stroke();
         c.shadowBlur = 0;
@@ -385,9 +392,10 @@ export class Plateau {
      * Le mineur : sprite qui marche quand il avance, cligne des yeux au repos, s'inquiète quand la mèche brûle ;
      * tourné vers sa direction, lampe frontale allumée. Clignote pendant l'invulnérabilité.
      */
-    dessinerMineur(c, etat, s, t, dt) {
-        const m = this.mineur;
-        const { x: cx, y: cy } = etat.curseur;
+    dessinerMineur(c, joueur, s, t, dt) {
+        if (!this.mineurs[joueur.rang]) this.mineurs[joueur.rang] = { x: null, y: null, gauche: false, bouge: 0 };
+        const m = this.mineurs[joueur.rang];
+        const { x: cx, y: cy } = joueur.curseur;
         if (m.x !== null && (cx !== m.x || cy !== m.y)) {
             if (cx < m.x) m.gauche = true;
             else if (cx > m.x) m.gauche = false;
@@ -397,13 +405,23 @@ export class Plateau {
         }
         m.x = cx;
         m.y = cy;
-        if (etat.invulnerable > 0 && Math.floor(t * 10) % 2) return;
+        if (joueur.invulnerable > 0 && Math.floor(t * 10) % 2) return;
 
         const x = (cx + 0.5) * s;
         const y = (cy + 0.5) * s;
         const cote = Math.max(32, s * 8.5);
+        // Ellipse de la couleur du joueur à ses pieds (#333)
+        c.save();
+        c.fillStyle = this.couleursJoueurs[joueur.rang % this.couleursJoueurs.length];
+        c.strokeStyle = this.couleurs.sombre;
+        c.lineWidth = Math.max(1.5, s * 0.35);
+        c.beginPath();
+        c.ellipse(x, y + cote * 0.33, cote * 0.34, cote * 0.12, 0, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+        c.restore();
         let pose = 'repos';
-        if (etat.meche !== null) pose = 'inquiet';
+        if (joueur.meche !== null || joueur.contact) pose = 'inquiet';
         else if (m.bouge > 0 && !this.reduit) pose = Math.floor(t * 8) % 2 ? 'marcheA' : 'marcheB';
         else if (!this.reduit && t % 3.2 < 0.14) pose = 'cligne';
 
@@ -417,7 +435,7 @@ export class Plateau {
         c.fillStyle = halo;
         c.fillRect(lx - rayon, ly - rayon, rayon * 2, rayon * 2);
 
-        if (etat.effets.bouclier) {
+        if (joueur.effets.bouclier) {
             c.save();
             c.strokeStyle = this.couleurs.bonus;
             c.lineWidth = Math.max(2, s * 0.45);
@@ -545,14 +563,15 @@ export class Plateau {
         }
     }
 
-    dessinerMecheEtTraqueur(c, etat, s, t) {
+    dessinerMecheEtTraqueur(c, joueur, s, t, gel) {
         const point = (position) => {
-            const i = etat.trace[Math.min(etat.trace.length - 1, Math.floor(position))];
+            const i = joueur.trace[Math.min(joueur.trace.length - 1, Math.floor(position))];
             return [((i % this.largeur) + 0.5) * s, (Math.floor(i / this.largeur) + 0.5) * s];
         };
-        if (etat.meche !== null && etat.trace.length) {
-            // Mèche : une étincelle qui crépite le long du tracé
-            const [x, y] = point(etat.meche);
+        // Mèches : celle de l'arrêt et celle d'un contact (#333), étincelles qui crépitent le long du tracé
+        const meches = [joueur.meche, joueur.contact?.position ?? null].filter((m) => m !== null);
+        for (const meche of joueur.trace.length ? meches : []) {
+            const [x, y] = point(meche);
             const r = Math.max(5, s * (1.6 + (this.reduit ? 0 : 0.5 * Math.sin(t * 30))));
             c.save();
             c.shadowColor = this.couleurs.meche;
@@ -566,9 +585,9 @@ export class Plateau {
                 this.particules.push({ x: x / s, y: y / s, vx: (Math.random() - 0.5) * 6, vy: -Math.random() * 6, vie: 0.35, couleur: this.couleurs.meche });
             }
         }
-        if (etat.traqueur !== null && etat.trace.length) {
+        if (joueur.traqueur !== null && joueur.trace.length) {
             // Traqueur : triangle qui remonte le tracé, un œil fixé sur le mineur
-            const [x, y] = point(etat.traqueur);
+            const [x, y] = point(joueur.traqueur);
             const r = Math.max(7, s * 2.2);
             this.piece(c, () => {
                 c.beginPath();
@@ -576,8 +595,8 @@ export class Plateau {
                 c.lineTo(x + r, y + r * 0.8);
                 c.lineTo(x - r, y + r * 0.8);
                 c.closePath();
-            }, 'traqueur', x, y, r, s, { gele: etat.effets.gel > 0 });
-            const cible = Math.atan2((etat.curseur.y + 0.5) * s - y, (etat.curseur.x + 0.5) * s - x);
+            }, 'traqueur', x, y, r, s, { gele: gel });
+            const cible = Math.atan2((joueur.curseur.y + 0.5) * s - y, (joueur.curseur.x + 0.5) * s - x);
             this.oeil(c, x, y + r * 0.2, r * 0.3, cible);
         }
     }

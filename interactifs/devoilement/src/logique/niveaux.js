@@ -15,6 +15,8 @@ const borne = (v, min, max, defaut) => {
  */
 export function normaliserNiveau(brut = {}, rang = 0) {
     const n = brut && typeof brut === 'object' ? brut : {};
+    const rodeurs = Math.round(borne(n.rodeurs, 1, 8, 1));
+    const gardiens = Math.round(borne(n.gardiens, 0, 6, 0));
     return {
         image: typeof n.image === 'string' ? n.image : '',
         titre: typeof n.titre === 'string' && n.titre.trim() ? n.titre.trim() : `Niveau ${rang + 1}`,
@@ -23,8 +25,11 @@ export function normaliserNiveau(brut = {}, rang = 0) {
         credit: typeof n.credit === 'string' ? n.credit : '',
         texteAlternatif: typeof n.texteAlternatif === 'string' ? n.texteAlternatif : '',
         objectif: Math.round(borne(n.objectif, 10, 99, 75)),
-        rodeurs: Math.round(borne(n.rodeurs, 1, 8, 1)),
-        gardiens: Math.round(borne(n.gardiens, 0, 6, 0)),
+        rodeurs,
+        gardiens,
+        // À plusieurs (#333) : ennemis moins nombreux, la moitié (arrondie au-dessus) par défaut
+        rodeursAPlusieurs: Math.round(borne(n.rodeursAPlusieurs, 1, 8, Math.ceil(rodeurs / 2))),
+        gardiensAPlusieurs: Math.round(borne(n.gardiensAPlusieurs, 0, 6, Math.ceil(gardiens / 2))),
         traqueur: n.traqueur === true,
         vitesse: borne(n.vitesse, 0.3, 3, 1),
         vitesseGardiens: borne(n.vitesseGardiens, 0.3, 3, 1),
