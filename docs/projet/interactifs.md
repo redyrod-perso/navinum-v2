@@ -548,6 +548,10 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   `alertes` avant la fin, défaut 15, 10 et 5 min) ; durée par défaut 25 min ; écran de résultats (temps, indices,
   réponses fausses, énigmes de chaque joueur, débriefings). Jeu de données : cinq énigmes réparties dans les salles,
   finale à deux dans l'observatoire ; `PartieArchivesEnigmesTest` vérifie qu'elle se résout sans blocage.
+  Correctif #320 (manifeste 0.9.1) : les énigmes de chaque joueur s'affichaient en `[object HTMLElement]` en
+  multijoueur (`el()` n'aplatissait qu'un niveau de tableaux ; il aplatit maintenant à toute profondeur, test
+  `tests/dom.test.js`) ; les valeurs chiffrées des résultats ne se coupent plus, les libellés (noms longs) prennent la
+  moitié de la largeur au plus.
 - **Phase 4 (#263), gamification** (manifeste 0.6.0) : à la fin, chaque joueur envoie `mission.terminee`
   (`{ groupe, joueur }`, règle `scoreSession` : le serveur reprend le résultat de la partie). XP : énigmes de l'équipe
   (×20) et les siennes (×10), moins 5 par indice demandé par l'équipe ; victoire 50 + 1 par 30 s restantes ; 30 sans
