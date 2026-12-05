@@ -84,6 +84,13 @@ final class Portail
                         'libelle' => $pi->getInteractif()->getLibelle(),
                         'categorie' => $pi->getInteractif()->getCategorie(),
                         'image' => $this->adresses->absolue($pi->getInteractif()->getLogo()),
+                        // Présentation au visiteur (#317) : texte court, texte complet et images de l'interactif
+                        'synopsis' => $pi->getInteractif()->getSynopsis(),
+                        'description' => $pi->getInteractif()->getDescription(),
+                        'images' => array_values(array_filter(array_map(
+                            fn (?string $image) => $this->adresses->absolue($image),
+                            [$pi->getInteractif()->getImage1(), $pi->getInteractif()->getImage2(), $pi->getInteractif()->getImage3()],
+                        ))),
                     ],
                     'lancable' => null !== $pi->getInteractif()->getAdresseLancement(),
                 ], $etapes),

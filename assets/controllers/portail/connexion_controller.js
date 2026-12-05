@@ -10,7 +10,7 @@ import { api } from '../../portail/navinum.js';
  */
 export default class extends Controller {
     static targets = ['erreur', 'fournisseurs'];
-    static values = { interactifs: String };
+    static values = { interactifs: String, retour: String };
 
     async connect() {
         // Changement de joueur demandé par un interactif (« Ce n'est pas moi ») : le joueur de ce site est déconnecté,
@@ -26,7 +26,7 @@ export default class extends Controller {
             // Retour d'un fournisseur OAuth (#navinum-oauth=…) : terminer la connexion
             if (await api.auth.retourConnexion()) return this.partir();
             // Envoyé par un interactif alors que le joueur est déjà connecté ici : il lui est remis tout de suite (#173)
-            const retour = adresse.searchParams.get('retour');
+            const retour = this.retourDemande();
             if (retour && this.estInteractif(this.cheminDeRetour(retour)) && await api.auth.reprendre()) return this.partir();
         } catch (error) {
             this.afficherErreur(error);
@@ -72,9 +72,10 @@ export default class extends Controller {
     /** Vers la page « Mot de passe oublié », avec l'adresse déjà saisie et la page où revenir. */
     oublie(event) {
         const lien = new URL(event.currentTarget.href, window.location.origin);
-        const email = this.element.querySelector('input[name=email]').value;
+        // Adresse du bloc « Tu as déjà un compte », celui du lien (pas celle du bloc de création, placé avant)
+        const email = event.currentTarget.closest('form').querySelector('input[name=email]').value;
         if (email) lien.searchParams.set('email', email);
-        const retour = new URLSearchParams(window.location.search).get('retour');
+        const retour = this.retourDemande();
         if (retour) lien.searchParams.set('retour', this.cheminDeRetour(retour));
         event.currentTarget.href = lien.pathname + lien.search;
     }
@@ -91,7 +92,7 @@ export default class extends Controller {
 
     /** Page où revenir : `?retour=` s'il désigne ce site ou un interactif, sinon l'accueil. */
     async partir() {
-        const destination = this.cheminDeRetour(new URLSearchParams(window.location.search).get('retour'));
+        const destination = this.cheminDeRetour(this.retourDemande());
         let adresse = destination;
         const lancement = this.estInteractif(destination) ? new URL(destination).searchParams.get('nv') : null;
         if (lancement) {
@@ -112,6 +113,11 @@ export default class extends Controller {
             }
         }
         window.location.assign(adresse);
+    }
+
+    /** Page où revenir demandée : celle de la popin (#317, page en cours), sinon `?retour=` de l'adresse. */
+    retourDemande() {
+        return this.retourValue || new URLSearchParams(window.location.search).get('retour');
     }
 
     /** L'adresse est-elle une page du sous-domaine des interactifs (#118) ? */

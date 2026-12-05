@@ -14,18 +14,27 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Portail visiteur (#88) : la carte des expositions (« / ») et la carte d'une exposition avec le chemin de ses
- * étapes. Rendu par Navinum (Twig) ; ce qui dépend du joueur (progression, reprendre, lancement) est complété dans
+ * Portail visiteur (#88) : la carte du musée (« / », une île par exposition), la page d'une exposition (au centre de
+ * ses parcours) et ses parcours en arbre avec leurs étapes (#317). Rendu par Navinum (Twig) ; ce qui dépend du joueur (progression, reprendre, lancement) est complété dans
  * le navigateur par les contrôleurs Stimulus, via @navinum/api : le joueur est connu de l'appareil, pas du serveur.
  */
 final class AccueilController extends AbstractController
 {
-    /** Largeur de la carte (px) : les positions sont calculées dans ce repère et mises à l'échelle en CSS. */
+    /** Largeur d'un chemin (px) : les positions sont calculées dans ce repère et mises à l'échelle en CSS. */
     private const LARGEUR = 400;
-    /** Hauteur de la première étape sur le chemin (px), sous le nom du premier parcours. */
-    private const HAUT = 80;
-    /** Écart vertical entre deux étapes (px) : de quoi placer le titre de l'étape et le nom du parcours suivant. */
-    private const PAS = 150;
+    /** Hauteur de la première étape d'un chemin (px), sous l'en-tête du parcours. */
+    private const HAUT = 50;
+    /** Écart vertical entre deux étapes (px) : de quoi placer le titre de l'étape. */
+    private const PAS = 120;
+    /**
+     * Page d'une exposition : son centre (repère de LARGEUR px), puis les distances, horizontale et verticale, de ses
+     * parcours et de leurs interactifs. Ellipses plus hautes que larges : la carte est étroite sur un téléphone.
+     */
+    private const CENTRE_X = 200;
+    private const RAYON = [110, 150];
+    private const RAYON_INTERACTIFS = [75, 130];
+    /** Écart maximal (degrés) entre deux interactifs d'un même parcours, disposés en éventail. */
+    private const ECART = 66;
 
     public function __construct(private readonly Portail $portail)
     {
@@ -35,65 +44,154 @@ final class AccueilController extends AbstractController
     public function accueil(): Response
     {
         $expositions = $this->portail->catalogue()['expositions'];
-        // Îles en zigzag sur la carte
+        // Une île par exposition, en zigzag sur la carte (au milieu s'il n'y en a qu'une)
+        $seule = 1 === \count($expositions);
         foreach ($expositions as $i => &$expo) {
-            $expo['x'] = 0 === $i % 2 ? 24 : 214;
-            $expo['y'] = 140 + $i * 190;
-            $expo['nbEtapes'] = array_sum(array_map(static fn ($p) => \count($p['etapes']), $expo['parcours']));
-            $expo['etapeIds'] = array_merge(...array_map(static fn ($p) => array_column($p['etapes'], 'id'), $expo['parcours']) ?: [[]]);
+            $expo['x'] = $seule ? 119 : (0 === $i % 2 ? 24 : 214);
+            $expo['y'] = 20 + $i * 190;
+            $expo['nbEtapes'] = self::nbEtapes($expo);
+            $expo['etapeIds'] = self::etapeIds($expo);
         }
         unset($expo);
 
         return $this->render('portail/accueil.html.twig', [
             'expositions' => $expositions,
-            'hauteur' => max(560, 140 + \count($expositions) * 190 + 60),
+            'hauteur' => 20 + \count($expositions) * 190,
             'trace' => implode(' ', array_map(static fn ($e) => ($e['x'] + 81).','.($e['y'] + 70), $expositions)),
             'index' => $this->index($expositions),
         ]);
     }
 
+    /**
+     * Une exposition : elle au centre, ses parcours en cercle autour d'elle, leurs interactifs autour de chacun (#317).
+     */
     #[Route('/expositions/{id}', name: 'portail_exposition', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['GET'])]
     public function exposition(string $id): Response
     {
         $expositions = $this->portail->catalogue()['expositions'];
-        $expo = current(array_filter($expositions, static fn ($e) => $e['id'] === $id)) ?: throw new NotFoundHttpException('Exposition introuvable.');
+        $expo = $this->trouver($expositions, $id);
 
-        // Chemin des étapes : positions en lacets, un libellé au début de chaque parcours
-        $points = [];
-        $libelles = [];
-        $colonnes = [70, 200, 320, 200];
-        $n = 0;
-        foreach ($expo['parcours'] as &$parcours) {
-            $libelles[] = ['texte' => $parcours['libelle'], 'y' => self::HAUT + $n * self::PAS - 62];
-            foreach ($parcours['etapes'] as &$etape) {
-                $etape['x'] = $colonnes[$n % 4];
-                $etape['y'] = self::HAUT + $n * self::PAS;
-                $etape['parcours'] = $parcours['libelle'];
-                $points[] = $etape['x'].','.$etape['y'];
-                ++$n;
+        // Arbre en étoile : parcours en cercle autour de l'exposition, interactifs en éventail autour de chaque parcours.
+        // Positions calculées autour de (0, 0), puis décalées pour que l'arbre commence en haut de la carte.
+        $nombre = \count($expo['parcours']);
+        $ys = [0];
+        foreach ($expo['parcours'] as $i => &$parcours) {
+            $angle = -90 + $i * 360 / max(1, $nombre);
+            [$parcours['x'], $parcours['y']] = self::point(0, 0, self::RAYON, $angle);
+            $ys[] = $parcours['y'];
+            // Éventail vertical (vers le haut au-dessus de l'exposition, sinon vers le bas) : la place manque en largeur
+            $direction = $parcours['y'] < 0 ? -90 : 90;
+            $n = \count($parcours['etapes']);
+            $ecart = $n > 1 ? min(self::ECART, 120 / ($n - 1)) : 0;
+            foreach ($parcours['etapes'] as $k => &$etape) {
+                [$etape['x'], $etape['y']] = self::point($parcours['x'], $parcours['y'], self::RAYON_INTERACTIFS, $direction + ($k - ($n - 1) / 2) * $ecart);
+                $ys[] = $etape['y'];
             }
             unset($etape);
         }
         unset($parcours);
 
+        $decalage = 30 - min($ys);
+        $centre = ['x' => self::CENTRE_X, 'y' => $decalage, 'hauteur' => max($ys) + $decalage + 70];
+        foreach ($expo['parcours'] as &$parcours) {
+            $parcours['x'] = self::borne($parcours['x'] + self::CENTRE_X, 60);
+            $parcours['y'] += $decalage;
+            foreach ($parcours['etapes'] as &$etape) {
+                $etape['x'] = self::borne($etape['x'] + self::CENTRE_X, 40);
+                $etape['y'] += $decalage;
+                $etape['trace'] = $parcours['x'].','.$parcours['y'].' '.$etape['x'].','.$etape['y'];
+            }
+            unset($etape);
+            $parcours['trace'] = $centre['x'].','.$centre['y'].' '.$parcours['x'].','.$parcours['y'];
+        }
+        unset($parcours);
+
         return $this->render('portail/exposition.html.twig', [
             'expo' => $expo,
-            'hauteur' => self::HAUT + $n * self::PAS + 140,
-            'trace' => implode(' ', array_merge(['20,'.(self::HAUT - 50)], $points)),
-            'libelles' => $libelles,
+            'centre' => $centre,
+            'largeur' => self::LARGEUR,
+            'index' => $this->index($expositions),
+        ]);
+    }
+
+    /**
+     * Les parcours d'une exposition en arbre, chacun déplié sur le chemin en lacets de ses étapes (#317).
+     */
+    #[Route('/expositions/{id}/parcours', name: 'portail_parcours', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['GET'])]
+    public function parcours(string $id): Response
+    {
+        $expositions = $this->portail->catalogue()['expositions'];
+        $expo = $this->trouver($expositions, $id);
+
+        // Un chemin en lacets par parcours : positions dans un repère de LARGEUR px, mises à l'échelle en CSS
+        $colonnes = [70, 200, 320, 200];
+        foreach ($expo['parcours'] as &$parcours) {
+            $points = [];
+            foreach ($parcours['etapes'] as $n => &$etape) {
+                $etape['x'] = $colonnes[$n % 4];
+                $etape['y'] = self::HAUT + $n * self::PAS;
+                $points[] = $etape['x'].','.$etape['y'];
+            }
+            unset($etape);
+            $parcours['hauteur'] = self::HAUT + max(0, \count($points) - 1) * self::PAS + 70;
+            $parcours['trace'] = implode(' ', array_merge(['20,0'], $points));
+        }
+        unset($parcours);
+
+        return $this->render('portail/parcours.html.twig', [
+            'expo' => $expo,
             'index' => $this->index($expositions),
             'largeur' => self::LARGEUR,
         ]);
     }
 
     /**
+     * @param array{int, int} $rayon distances horizontale et verticale
+     *
+     * @return array{int, int} point de l'ellipse de centre (x, y) dans la direction `angle` (degrés, 0 = droite, -90 = haut)
+     */
+    private static function point(float $x, float $y, array $rayon, float $angle): array
+    {
+        return [(int) round($x + $rayon[0] * cos(deg2rad($angle))), (int) round($y + $rayon[1] * sin(deg2rad($angle)))];
+    }
+
+    /** Abscisse gardée à `marge` des bords de la carte, pour que l'île et son titre restent visibles. */
+    private static function borne(int $x, int $marge): int
+    {
+        return max($marge, min(self::LARGEUR - $marge, $x));
+    }
+
+    private function trouver(array $expositions, string $id): array
+    {
+        return current(array_filter($expositions, static fn ($e) => $e['id'] === $id)) ?: throw new NotFoundHttpException('Exposition introuvable.');
+    }
+
+    private static function nbEtapes(array $expo): int
+    {
+        return array_sum(array_map(static fn ($p) => \count($p['etapes']), $expo['parcours']));
+    }
+
+    /** @return list<string> */
+    private static function etapeIds(array $expo): array
+    {
+        return array_merge(...array_map(static fn ($p) => array_column($p['etapes'], 'id'), $expo['parcours']) ?: [[]]);
+    }
+
+    /**
      * Écran de connexion du portail (#89) : invité, compte, fournisseurs OAuth. Les interactifs ouverts sans joueur y
      * envoient le visiteur (`?retour=` : la page où revenir, sur le même site uniquement, vérifié dans le navigateur).
+     * Depuis les pages du portail, « Se connecter » ouvre plutôt le même écran en popin (#317).
      */
     #[Route('/connexion', name: 'portail_connexion', methods: ['GET'])]
-    public function connexion(): Response
+    public function connexion(Request $request, Retour $retours): Response
     {
-        return $this->render('portail/connexion.html.twig', ['index' => []]);
+        // « Fermer » (#317) : retour à la page d'où l'on vient (ce site ou un interactif), sinon l'accueil
+        $retour = $retours->nettoyer($request->query->get('retour'));
+
+        return $this->render('portail/connexion.html.twig', [
+            'index' => [],
+            'fermer' => null === $retour || str_starts_with($retour, '/connexion') ? $this->generateUrl('portail_accueil') : $retour,
+        ]);
     }
 
     /** « Mot de passe oublié » (#90) : adresse préremplie (`?email=`), retour conservé (`?retour=`). */
@@ -166,10 +264,10 @@ final class AccueilController extends AbstractController
     }
 
     /**
-     * Index des étapes pour les contrôleurs (titre, exposition, image) : le bouton « Reprendre » et la fiche d'une
-     * étape en ont besoin sans nouvel appel.
+     * Index des étapes pour les contrôleurs (titre, exposition, image, présentation de l'interactif) : le bouton
+     * « Reprendre », la bulle et la popin d'une étape en ont besoin sans nouvel appel.
      *
-     * @return array<string, array{titre: string, parcours: string, exposition: string, expositionId: string, image: ?string, lancable: bool}>
+     * @return array<string, array{titre: string, parcours: string, exposition: string, expositionId: string, image: ?string, lancable: bool, synopsis: ?string, description: ?string, images: list<string>}>
      */
     private function index(array $expositions): array
     {
@@ -184,6 +282,9 @@ final class AccueilController extends AbstractController
                         'expositionId' => $e['id'],
                         'image' => $e['image'],
                         'lancable' => $etape['lancable'],
+                        'synopsis' => $etape['interactif']['synopsis'],
+                        'description' => $etape['interactif']['description'],
+                        'images' => $etape['interactif']['images'] ?: array_values(array_filter([$etape['interactif']['image']])),
                     ];
                 }
             }

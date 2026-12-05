@@ -21,6 +21,36 @@ body.portail {
     background: color-mix(in srgb, var(--nv-fond) 88%, transparent);
     backdrop-filter: blur(6px);
 }
+/* Rappel de l'exposition dans l'en-tête (#317) : glisse et apparaît quand l'en-tête de la page a défilé dessous ;
+   le nom « Navinum » s'efface pour lui laisser la place */
+.portail-marque-nom {
+    display: inline-block; max-width: 7em; overflow: hidden; white-space: nowrap; vertical-align: middle;
+    transition: max-width var(--nv-duree) ease, opacity var(--nv-duree) ease;
+}
+.portail--contexte .portail-marque-nom { max-width: 0; opacity: 0; }
+.portail-contexte {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--nv-esp-2); margin-left: calc(-1 * var(--nv-esp-2));
+    visibility: hidden; opacity: 0; transform: translateY(-10px);
+    transition: opacity 280ms ease, transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 280ms;
+}
+.portail--contexte .portail-contexte { visibility: visible; opacity: 1; transform: none; }
+.portail-contexte-retour {
+    flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+    border: 1px solid var(--nv-bordure); background: var(--nv-surface); color: var(--nv-texte);
+}
+.portail-contexte-retour:focus-visible { box-shadow: var(--nv-focus); }
+.portail-contexte-retour svg { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.portail-contexte-titre {
+    min-width: 0; overflow: hidden; font-weight: var(--nv-graisse-forte); font-size: 0.85rem; line-height: 1.15;
+    /* Deux lignes courtes sur un téléphone, où la place manque entre le logo et les boutons */
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+}
+/* Téléphone : le plein écran laisse sa place au titre tant qu'il est affiché (il revient en haut de la page) */
+@media (max-width: 30rem) {
+    .portail--contexte .portail-entete { gap: var(--nv-esp-2); }
+    .portail--contexte .portail-plein-ecran { display: none; }
+}
+@media (min-width: 48rem) { .portail-contexte-titre { font-size: 1rem; -webkit-line-clamp: 1; line-clamp: 1; } }
 .portail-avatar {
     width: 34px; height: 34px; border-radius: 50%;
     display: inline-grid; place-items: center;
@@ -40,6 +70,8 @@ body.portail {
 
 .portail-page { width: min(100% - 2 * var(--nv-esp-4), 30rem); margin-inline: auto; padding-bottom: var(--nv-esp-6); }
 .portail-intro { margin: var(--nv-esp-3) 0 0; }
+/* Page d'une exposition (#317) : l'arbre profite de la largeur d'une tablette ou d'un téléphone en paysage */
+.portail-page--large { width: min(100% - 2 * var(--nv-esp-4), 46rem); padding-bottom: var(--nv-esp-3); }
 .portail-intro h1 { margin-bottom: var(--nv-esp-1); }
 .portail-surtitre { margin: 0; font-size: 0.75rem; color: var(--nv-texte-doux); text-transform: uppercase; letter-spacing: 0.08em; }
 .portail-or { color: var(--nv-recompense); }
@@ -74,10 +106,38 @@ body.portail {
 .portail-ile-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .portail-ile-titre { display: block; margin-top: var(--nv-esp-2); font-weight: 700; line-height: 1.2; }
 .portail-ile-progression { display: block; font-size: var(--nv-taille-petite); color: var(--nv-progression-texte); }
+/* Exposition au centre, parcours autour (#317) : îles placées par leur centre (left, top = centre de l'image) */
+.portail-ile--exposition, .portail-ile--parcours { z-index: 1; }
+.portail-ile--exposition { width: 44%; margin: -62px 0 0 -22%; }
+.portail-ile--parcours { width: 32%; margin: -40px 0 0 -16%; }
+.portail-ile--parcours .portail-ile-image { width: min(72px, 100%); border-width: 3px; }
+.portail-ile--parcours .portail-ile-titre { font-size: 0.85rem; }
+/* Page d'une exposition (#317) : îles en boutons qui replient leur branche, interactifs autour de leur parcours */
+button.portail-ile { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.portail-constellation .portail-ile--exposition { width: 40%; margin: -46px 0 0 -20%; }
+.portail-constellation .portail-ile--exposition .portail-ile-image { width: min(92px, 100%); }
+.portail-constellation .portail-ile--parcours { width: 30%; margin: -30px 0 0 -15%; }
+.portail-constellation .portail-ile--parcours .portail-ile-image { width: min(60px, 100%); }
+.portail-ile[aria-expanded="false"] .portail-ile-image { border-style: dashed; }
+.portail-trace .portail-trace-fine { stroke-width: 2; stroke-dasharray: 1 6; }
+.portail-etape.portail-etape--petite { width: 36px; height: 36px; margin: -18px 0 0 -18px; border-width: 2px; font-size: 13px; }
+.portail-etape-libelle.portail-etape-libelle--petit { max-width: 80px; padding: 1px 4px; font-size: 0.7rem; line-height: 1.2; }
+/* Nom du parcours sur le même fond que les noms d'interactifs : les traits de l'arbre ne le coupent pas */
+.portail-constellation .portail-ile-titre {
+    display: table; margin-inline: auto; padding: 1px 6px; border-radius: var(--nv-rayon);
+    background: color-mix(in srgb, var(--nv-fond) 80%, transparent);
+}
+.portail-replie { display: none !important; }
+.nv .portail-liste-parcours { text-align: center; font-size: var(--nv-taille-petite); margin-bottom: 0; }
+/* Page d'une exposition : le pied de page suit de près le lien de la liste */
+.portail:has(.portail-page--large) .portail-pied { margin-top: var(--nv-esp-2); }
+.portail-liste-parcours a { color: var(--nv-texte-doux); }
 
 /* ------------------------------------------------------------------ Récapitulatif du joueur */
 .portail-recap { position: sticky; bottom: var(--nv-esp-3); margin-top: var(--nv-esp-4); display: grid; gap: var(--nv-esp-2); z-index: 5; }
 .portail-recap > div { display: grid; gap: var(--nv-esp-2); }
+/* Téléphone en paysage : le récapitulatif collé en bas cacherait la carte */
+@media (max-height: 30rem) { .portail-recap { position: static; } }
 .portail-invite { padding: var(--nv-esp-4); }
 .portail-invite-titre { font-weight: 700; margin-bottom: var(--nv-esp-1); }
 .portail-reprendre {
@@ -98,17 +158,44 @@ body.portail {
 .portail-chiffre span { font-size: 0.75rem; color: var(--nv-texte-doux); }
 .portail-chiffre .nv-jauge { height: 4px; margin-top: var(--nv-esp-2); }
 
-/* ------------------------------------------------------------------ Exposition : chemin des étapes */
-.portail-bandeau { height: 220px; margin-top: -64px; overflow: hidden; }
-.portail-bandeau img { width: 100%; height: 100%; object-fit: cover; opacity: 0.55; display: block; }
-.portail-retour { margin-top: -150px; position: relative; background: color-mix(in srgb, var(--nv-fond) 80%, transparent); }
-.portail-expo-titre { margin-top: var(--nv-esp-3); }
-.portail-expo-synopsis { color: var(--nv-texte-doux); }
-
-.portail-parcours-libelle {
-    position: absolute; left: 0; margin: 0; font-size: 0.75rem; font-weight: var(--nv-graisse-forte);
-    color: var(--nv-progression-texte); text-transform: uppercase; letter-spacing: 0.08em;
+/* ------------------------------------------------------------------ Exposition : parcours en arbre, chemin des étapes */
+/* En-tête compact des pages d'une exposition (#317) : retour, titre et synopsis sur peu de hauteur */
+.portail-expo-entete { display: flex; align-items: flex-start; gap: var(--nv-esp-3); margin-top: var(--nv-esp-2); }
+.portail-expo-entete-retour {
+    flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin-top: 2px; border-radius: 50%;
+    border: 1px solid var(--nv-bordure); background: var(--nv-surface); color: var(--nv-texte);
 }
+.portail-expo-entete-retour:hover { background: var(--nv-surface-haute); }
+.portail-expo-entete-retour:focus-visible { box-shadow: var(--nv-focus); }
+.portail-expo-entete-retour svg { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.portail-expo-entete-texte { min-width: 0; }
+.nv .portail-expo-entete-titre { margin: 0; font-size: 1.15rem; line-height: 1.2; }
+.portail-expo-entete-synopsis {
+    margin: 2px 0 0; font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); line-height: 1.35;
+    /* Deux lignes au plus sur un téléphone */
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+@media (min-width: 48rem) {
+    .nv .portail-expo-entete-titre { font-size: 1.3rem; }
+    .portail-expo-entete-synopsis { display: block; font-size: inherit; }
+}
+
+/* Arbre exposition → parcours → étapes (#317) : un chemin en lacets par parcours, repliable */
+.portail-arbre { margin-top: var(--nv-esp-3); padding-bottom: 12rem; }
+.portail-branche + .portail-branche { margin-top: var(--nv-esp-3); padding-top: var(--nv-esp-3); border-top: 1px solid var(--nv-bordure); }
+.portail-branche > summary {
+    display: flex; align-items: baseline; gap: var(--nv-esp-2); cursor: pointer; list-style: none;
+}
+.portail-branche > summary::-webkit-details-marker { display: none; }
+.portail-branche > summary::before {
+    content: '▸'; display: inline-block; color: var(--nv-progression-texte); transition: transform var(--nv-duree);
+}
+.portail-branche[open] > summary::before { transform: rotate(90deg); }
+.portail-branche-titre {
+    font-size: 0.8rem; font-weight: var(--nv-graisse-forte); color: var(--nv-progression-texte);
+    text-transform: uppercase; letter-spacing: 0.08em;
+}
+.portail-branche-compte { margin-left: auto; font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); white-space: nowrap; }
 .portail-etape {
     position: absolute; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%;
     border: 3px solid var(--nv-texte); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer;
@@ -121,17 +208,82 @@ body.portail {
 .portail-etape--termine { background: var(--nv-progression); color: var(--nv-texte); }
 .portail-etape--verrou { background: var(--nv-surface-haute); color: var(--nv-texte-discret); cursor: default; }
 .portail-etape-libelle {
-    position: absolute; width: 140px; margin-left: -70px; text-align: center; font-size: 0.8rem; line-height: 1.25;
-    color: var(--nv-texte-doux); pointer-events: none;
+    /* Centré sous son bouton, sur un fond de la couleur de la page : le trait de l'arbre ne coupe pas le texte */
+    position: absolute; width: max-content; max-width: 140px; transform: translateX(-50%); padding: 1px 6px;
+    border-radius: var(--nv-rayon); background: color-mix(in srgb, var(--nv-fond) 80%, transparent);
+    text-align: center; font-size: 0.8rem; line-height: 1.25; color: var(--nv-texte-doux); pointer-events: none;
 }
-.portail-fiche {
-    position: fixed; left: 50%; bottom: var(--nv-esp-3); transform: translateX(-50%); z-index: 6;
-    width: min(100% - 2 * var(--nv-esp-4), 30rem); box-shadow: var(--nv-ombre);
+.portail-etape[aria-pressed="true"] { animation: none; }
+
+/* Bulle d'une étape (#317) : elle naît du bouton ▶ (cercle qui grandit et change de couleur), puis son contenu apparaît */
+.portail-bulle {
+    position: absolute; z-index: 7; display: grid; gap: var(--nv-esp-1); padding: var(--nv-esp-3) var(--nv-esp-4) var(--nv-esp-4);
+    background: var(--nv-surface); border: 1px solid var(--nv-bordure); border-radius: var(--nv-rayon-grand);
+    box-shadow: var(--nv-ombre); text-align: left;
+    animation: portail-bulle-ouvre 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
-.portail-fiche-titre { font-size: var(--nv-taille-titre-3); font-weight: 700; margin: var(--nv-esp-1) 0; }
+.portail-bulle[hidden] { display: none; }
+.portail-bulle > * { margin: 0; animation: portail-apparait 260ms 180ms both; }
+.portail-bulle--ferme { animation: portail-bulle-ferme 240ms ease-in both; }
+.portail-bulle--ferme > * { animation: none; opacity: 0; }
+@keyframes portail-bulle-ouvre {
+    from { clip-path: circle(18px at var(--portail-bulle-x) var(--portail-bulle-y)); background: var(--nv-accent); }
+    to { clip-path: circle(150% at var(--portail-bulle-x) var(--portail-bulle-y)); background: var(--nv-surface); }
+}
+@keyframes portail-bulle-ferme {
+    from { clip-path: circle(150% at var(--portail-bulle-x) var(--portail-bulle-y)); }
+    to { clip-path: circle(18px at var(--portail-bulle-x) var(--portail-bulle-y)); background: var(--nv-accent); }
+}
+@keyframes portail-apparait { from { opacity: 0; transform: translateY(6px); } }
+.portail-bulle-fermer {
+    /* Au-dessus du titre (animé, donc peint par-dessus sinon) et assez grand pour le doigt */
+    position: absolute; top: 2px; right: 2px; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px;
+    border: 0; border-radius: 50%; background: none; color: var(--nv-texte-doux); cursor: pointer;
+    animation: none !important;
+}
+.portail-bulle-fermer svg { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; pointer-events: none; }
+.portail-bulle-fermer:hover { background: var(--nv-surface-haute); color: var(--nv-texte); }
+.portail-bulle-fermer:focus-visible, .portail-bulle-plus:focus-visible { box-shadow: var(--nv-focus); }
+.portail-bulle-titre { padding-right: 36px; font-weight: 700; line-height: 1.25; }
+.portail-bulle-texte { font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); line-height: 1.4; }
+.portail-bulle-etat { font-size: 0.75rem; color: var(--nv-progression-texte); }
+.portail-bulle-actions { display: flex; align-items: center; gap: var(--nv-esp-3); margin-top: var(--nv-esp-2) !important; }
+.portail-bulle-plus {
+    border: 0; background: none; padding: var(--nv-esp-1) 0; font: inherit; font-size: var(--nv-taille-petite);
+    color: var(--nv-progression-texte); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+
+/* Popin « Voir plus » : texte complet et images de l'interactif, avec un fond flouté */
+.portail-popin {
+    width: min(100% - 2 * var(--nv-esp-4), 34rem); max-height: min(88vh, 46rem); padding: 0; border: 1px solid var(--nv-bordure);
+    border-radius: var(--nv-rayon-grand); background: var(--nv-surface); color: var(--nv-texte); box-shadow: var(--nv-ombre);
+}
+.portail-popin[open] { animation: portail-popin-ouvre 360ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.portail-popin[open]::backdrop { animation: portail-fondu 300ms both; }
+.portail-popin::backdrop { background: color-mix(in srgb, var(--nv-fond) 72%, transparent); backdrop-filter: blur(4px); }
+.portail-popin--ferme[open] { animation: portail-popin-ferme 220ms ease-in both; }
+.portail-popin--ferme[open]::backdrop { animation: portail-fondu 220ms reverse both; }
+.portail-popin-contenu { position: relative; display: grid; gap: var(--nv-esp-2); padding: var(--nv-esp-4); }
+.portail-popin-contenu > * { margin: 0; }
+.portail-popin-titre { padding-right: 40px; font-size: var(--nv-taille-titre-3); }
+.portail-popin-images { display: flex; gap: var(--nv-esp-2); overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(-1 * var(--nv-esp-4)) !important; padding-inline: var(--nv-esp-4); }
+.portail-popin-images[hidden] { display: none; }
+.portail-popin-images img {
+    flex: none; height: 180px; max-width: 85%; object-fit: cover; border-radius: var(--nv-rayon); scroll-snap-align: start;
+    animation: portail-apparait 400ms both;
+}
+.portail-popin-images img:nth-child(2) { animation-delay: 80ms; }
+.portail-popin-images img:nth-child(3) { animation-delay: 160ms; }
+.portail-popin-texte { color: var(--nv-texte-doux); line-height: 1.5; white-space: pre-line; }
+@keyframes portail-popin-ouvre { from { opacity: 0; transform: translateY(24px) scale(0.94); } }
+@keyframes portail-popin-ferme { to { opacity: 0; transform: translateY(16px) scale(0.96); } }
+@keyframes portail-fondu { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-    .portail-ile, .portail-lecture, .portail-etape--dispo, .portail-etape--en_cours { animation: none; }
+    .portail-ile, .portail-lecture, .portail-etape--dispo, .portail-etape--en_cours, .portail-bulle, .portail-bulle > *,
+    .portail-popin[open], .portail-popin[open]::backdrop, .portail-popin-images img { animation: none; }
+    .portail-branche > summary::before { transition: none; }
+    .portail-marque-nom, .portail-contexte { transition: none; }
     @view-transition { navigation: none; }
 }
 
@@ -140,9 +292,32 @@ body.portail {
 .portail-menu > summary { list-style: none; cursor: pointer; }
 .portail-menu > summary::-webkit-details-marker { display: none; }
 .portail-menu-contenu { position: absolute; right: 0; top: calc(100% + var(--nv-esp-2)); width: 220px; padding: var(--nv-esp-3); box-shadow: var(--nv-ombre); z-index: 20; }
-.portail-connexion-page { display: grid; gap: var(--nv-esp-4); padding-top: var(--nv-esp-4); }
-.portail-connexion-page h1 { margin-bottom: 0; }
-.portail-connexion-page .h-carte { font-size: var(--nv-taille-titre-3); }
+/* Écran de connexion (#89), compact (#317) : dans la popin comme sur la page /connexion */
+.portail-connexion-page { display: grid; gap: var(--nv-esp-3); }
+.nv .portail-connexion-page h1 { margin: 0; padding-right: 40px; font-size: 1.3rem; }
+.portail-connexion-page > p { margin: calc(-1 * var(--nv-esp-2)) 0 0; font-size: var(--nv-taille-petite); }
+.portail-connexion-page .nv-carte { padding: var(--nv-esp-3); gap: var(--nv-esp-2); }
+.nv .portail-connexion-page .h-carte { margin: 0 0 var(--nv-esp-4); font-size: 1rem; }
+.portail-creation[open] > summary.h-carte { margin-bottom: var(--nv-esp-3); }
+.portail-connexion-page .nv-petit { margin: 0; }
+.portail-connexion-page .portail-connexion-note { margin-top: var(--nv-esp-2); }
+/* Popin « Se connecter » (#317) : 95 % de l'écran sur un téléphone, une colonne centrée sur un grand écran ;
+   le bouton Fermer reste en place, seul le contenu défile */
+.portail-popin.portail-popin--connexion {
+    width: min(95vw, 30rem); max-width: none; max-height: 95dvh; overflow: hidden;
+}
+@media (max-width: 30rem) { .portail-popin.portail-popin--connexion { width: 95vw; height: 95dvh; } }
+.portail-popin-defile {
+    height: 100%; max-height: 95dvh; overflow-y: auto; overscroll-behavior: contain;
+    padding: var(--nv-esp-4) var(--nv-esp-3) var(--nv-esp-3);
+}
+body:has(dialog[open]) { overflow: hidden; }
+/* Page /connexion (arrivée depuis un interactif) : même fenêtre, posée sur la page */
+.portail-feuille {
+    position: relative; width: min(100% - 2 * var(--nv-esp-3), 30rem); margin: var(--nv-esp-3) auto var(--nv-esp-4);
+    padding: var(--nv-esp-4) var(--nv-esp-3) var(--nv-esp-3); background: var(--nv-surface);
+    border: 1px solid var(--nv-bordure); border-radius: var(--nv-rayon-grand); box-shadow: var(--nv-ombre);
+}
 
 /* ------------------------------------------------------------------ Mon profil (#91) */
 .portail-avatar img { width: 100%; height: 100%; border-radius: 50%; display: block; }

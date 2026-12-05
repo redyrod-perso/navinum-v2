@@ -1,0 +1,13 @@
+{#
+    En-tête compact des pages d'une exposition (#317) : retour, titre et synopsis sur peu de hauteur, pour voir l'arbre
+    sans faire défiler sur un téléphone. Variables : expo, retour (adresse), retourLibelle (pour les lecteurs d'écran).
+#}
+<div class="portail-expo-entete" data-controller="portail--contexte">
+    <a class="portail-expo-entete-retour" href="{{ retour }}" aria-label="{{ retourLibelle }}" title="{{ retourLibelle }}">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    </a>
+    <div class="portail-expo-entete-texte">
+        <h1 class="portail-expo-entete-titre">{{ expo.libelle }}</h1>
+        {% if expo.synopsis %}<p class="portail-expo-entete-synopsis">{{ expo.synopsis }}</p>{% endif %}
+    </div>
+</div>

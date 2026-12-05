@@ -2,15 +2,31 @@
 
 > Pages de Navinum en Twig + Stimulus : carte, expositions, connexion, profil, RGPD, QR codes. Index et règles communes : `CLAUDE.md`. À tenir à jour avec le code.
 
-- **Portail visiteur (#88)** : pages de Navinum en **Twig + Stimulus** (AssetMapper) — `/` carte du musée,
-  `/expositions/{id}` chemin des étapes (`AccueilController`, gabarits `templates/portail/`, styles
-  `assets/styles/portail.css`, contrôleurs `assets/controllers/portail/` : joueur, carte, étapes). Le serveur rend le
+- **Portail visiteur (#88)** : pages de Navinum en **Twig + Stimulus** (AssetMapper) — `/` carte du musée (une île
+  par exposition, au milieu s'il n'y en a qu'une ; le récapitulatif n'est plus collé en bas sur un écran bas, en paysage), `/expositions/{id}` la page d'une exposition en arbre (#317 : elle
+  au centre, ses parcours en ellipse autour d'elle, leurs interactifs en éventail autour de chacun ; un clic sur un
+  parcours replie ou déplie ses interactifs, un clic sur l'exposition ses parcours, contrôleur `constellation`, bordure
+  pointillée quand c'est replié ; un clic sur un interactif fait grandir sa bulle depuis le bouton ▶ (texte court, état s'il apporte quelque chose
+  (rien pour une étape simplement à jouer), Jouer ; partiel `_bulle.html.twig`, sur les deux pages, fermée par ×,
+  Échap ou un clic à côté), « Voir plus » ouvre une popin `<dialog>` (texte complet,
+  images) quand le texte dépasse 140 caractères ou que l'interactif a des images ; page élargie à 46rem pour tablette et
+  paysage ; en-tête compact `_entete_exposition.html.twig` sur les deux pages, sans bandeau : retour, titre, synopsis sur
+  deux lignes au plus sur téléphone, pour voir l'arbre sans faire défiler ; quand il a défilé, contrôleur `contexte`,
+  le titre et le retour glissent dans l'en-tête du portail, bloc Twig `contexte` du gabarit, partiel
+  `_contexte_exposition.html.twig`), `/expositions/{id}/parcours` les mêmes parcours en liste (lien « Voir les parcours
+  en liste » : chaque parcours déplié, repliable par son en-tête avec la progression du joueur, « n sur m explorées »
+  et coche, puis le chemin en lacets de ses étapes) (`AccueilController`, gabarits `templates/portail/`, styles
+  `assets/styles/portail.css`, contrôleurs `assets/controllers/portail/` : joueur, carte, étapes, constellation). Le serveur rend le
   catalogue ; tout ce qui dépend du joueur (XP, Reprendre, état des étapes, lancement) est complété dans le navigateur
   via `@navinum/api` (`/build/navinum-api.js`), le joueur étant connu de l'appareil. Transitions entre pages par
   View Transitions. **Prod : `bin/console asset-map:compile`** après chaque déploiement (sinon les modules JS ne sont
   pas servis) ; `assets/lib` est exclu d'AssetMapper. Les interactifs, eux, sont des applications Vite indépendantes.
   **Connexion (#89)** : `/connexion?retour=…` (invité, compte, OAuth ; retour sur le même site uniquement), menu du
-  joueur avec « Se déconnecter ». Un interactif hors borne appelle `api.auth.exigerJoueur()` : joueur de l'appareil
+  joueur avec « Se déconnecter ». Depuis les pages du portail, « Se connecter » ouvre le même écran en popin (#317 :
+  partiel `_connexion.html.twig` dans un `<template>` du gabarit, créé à la première ouverture par le contrôleur
+  `fenetre`, 95 % de l'écran sur téléphone, Fermer, Échap, clic sur le fond ; retour à la page en cours ; ouverte
+  d'elle-même au retour d'un fournisseur OAuth). La page `/connexion`, où arrivent les interactifs, a la même
+  présentation et un Fermer vers `retour` (nettoyé par `Retour`, sinon l'accueil). Un interactif hors borne appelle `api.auth.exigerJoueur()` : joueur de l'appareil
   repris (tous modes, `api.auth.reprendre()`), sinon écran de connexion du portail puis retour. Interactif hébergé
   ouvert sans `?nv=` (#173) : la connexion crée un lancement sans étape (`POST /api/portail/interactifs/{id}/lancer`,
   Bearer obligatoire) et renvoie avec `?nv=` ; joueur déjà connecté : renvoyé aussitôt ; jamais de boucle
@@ -35,7 +51,7 @@
   QR code SVG/PNG par étape et planche imprimable par parcours dans l'admin (`App\Portail\QrCodes`,
   endroid/qr-code) ; les jetons de lancement (12 h) ne sont jamais imprimés.
   API utilisée par le portail via `api.portail` : `GET /api/portail/catalogue` (public, expositions en cours ou à venir → parcours → étapes, images
-  absolues), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; 60/min par IP),
+  absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer : XP, `xpParTypologie` (#150, bandeau), `niveau` d'après `App\Portail\Niveaux`, médailles, état par
   étape `termine`/`en_cours`, partie à `reprendre` de moins de 7 jours). Service `App\Portail\Portail`.
 - **Plein écran** (#197) : bouton `.portail-plein-ecran` dans l'en-tête (contrôleur Stimulus `portail--plein-ecran`, `api.pleinEcran` de la librairie), affiché seulement

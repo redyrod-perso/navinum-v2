@@ -6,7 +6,7 @@ use App\Tests\Traits\DatabaseTestTrait;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
-/** Pages du portail visiteur (#88), rendues par Twig : carte du musée et chemin des étapes d'une exposition. */
+/** Pages du portail visiteur (#88), rendues par Twig : carte du musée, page d'une exposition et ses parcours en arbre (#317). */
 class AccueilTest extends WebTestCase
 {
     use DatabaseTestTrait;
@@ -31,13 +31,15 @@ class AccueilTest extends WebTestCase
     {
         $crawler = $this->client->request('GET', '/');
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('body[data-controller="portail--joueur"]');
+        $this->assertSelectorExists('body[data-controller~="portail--joueur"]');
         $this->assertSelectorExists('link[href="/theme/navinum.css"]');
 
         $ile = $crawler->filter('.portail-ile')->reduce(fn ($n) => str_contains($n->text(), 'Exposition de test'));
         $this->assertCount(1, $ile);
         $this->assertMatchesRegularExpression('#^/expositions/[0-9a-f-]{36}$#', (string) $ile->attr('href'));
         $this->assertCount(1, json_decode((string) $ile->attr('data-etapes'), true), 'une étape dans l\'exposition de test');
+
+        $this->assertCount(0, $crawler->filter('.portail-ile--parcours'), 'les parcours sont sur la page de l\'exposition');
 
         // Étapes connues de la page, pour « Reprendre »
         $index = json_decode($crawler->filter('#portail-etapes')->text(), true);
@@ -46,20 +48,85 @@ class AccueilTest extends WebTestCase
         $this->assertTrue($etape['lancable']);
     }
 
-    public function testCheminDesEtapes(): void
+    /** Page d'une exposition en arbre (#317) : elle au centre, ses parcours autour, leurs interactifs autour de chacun. */
+    public function testExpositionEtSesParcours(): void
     {
         $crawler = $this->client->request('GET', '/');
-        $lien = $crawler->filter('.portail-ile')->reduce(fn ($n) => str_contains($n->text(), 'Exposition de test'))->attr('href');
+        $ile = $crawler->filter('.portail-ile')->reduce(fn ($n) => str_contains($n->text(), 'Exposition de test'));
 
-        $crawler = $this->client->request('GET', (string) $lien);
+        $crawler = $this->client->request('GET', (string) $ile->attr('href'));
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('h1', 'Exposition de test');
-        $this->assertSelectorTextContains('.portail-parcours-libelle', 'Parcours découverte (test)');
-        $etape = $crawler->filter('.portail-etape');
+        // En-tête compact (#317) : retour, titre, synopsis ; pas de bandeau
+        $this->assertSame('/', $crawler->filter('.portail-expo-entete a.portail-expo-entete-retour')->attr('href'));
+        $this->assertSame('Retour à la carte du musée', $crawler->filter('.portail-expo-entete-retour')->attr('aria-label'));
+        $this->assertSelectorTextContains('.portail-expo-entete h1', 'Exposition de test');
+        $this->assertSelectorTextContains('.portail-expo-entete-synopsis', 'Une exposition pour les tests.');
+        // Rappel dans l'en-tête du portail, qui apparaît au défilement ; l'en-tête de la page ne reprend pas sa classe
+        $this->assertSelectorExists('.portail-expo-entete[data-controller="portail--contexte"]');
+        $this->assertSame('/', $crawler->filter('body > .portail-entete .portail-contexte-retour')->attr('href'));
+        $this->assertSelectorTextContains('body > .portail-entete .portail-contexte-titre', 'Exposition de test');
+        $this->assertCount(1, $crawler->filter('.portail-entete'), 'une seule barre d\'en-tête collée en haut');
+
+        // Exposition au centre, qui replie ou déplie ses parcours
+        $centre = $crawler->filter('.portail-constellation button.portail-ile--exposition');
+        $this->assertCount(1, $centre);
+        $this->assertSame('true', $centre->attr('aria-expanded'));
+        $this->assertSame('portail--constellation#basculerExposition', $centre->attr('data-action'));
+
+        // Parcours autour d'elle, qui replient ou déplient leurs interactifs
+        $parcours = $crawler->filter('.portail-constellation button.portail-ile--parcours');
+        $this->assertCount(1, $parcours);
+        $this->assertStringContainsString('Parcours découverte (test)', $parcours->text());
+        $this->assertSame('true', $parcours->attr('aria-expanded'));
+        $this->assertSame('portail--constellation#basculerParcours', $parcours->attr('data-action'));
+
+        // Interactifs autour de leur parcours : leur bulle s'ouvre au clic
+        $etape = $crawler->filter('.portail-constellation button.portail-etape');
         $this->assertCount(1, $etape);
         $this->assertSame('Quiz : Thème de test', $etape->attr('aria-label'));
+        $this->assertSame($parcours->attr('data-parcours'), $etape->attr('data-branche'));
+        $this->assertSame(json_decode((string) $ile->attr('data-etapes'), true), [$etape->attr('data-etape-id')]);
+        $this->assertStringNotContainsString('étape', $parcours->text(), 'ni nombre d\'étapes ni flèche : les interactifs se voient');
+        $this->assertSame('portail--etapes#choisir', $etape->attr('data-action'));
+        $this->assertSelectorExists('.portail-constellation [data-portail--etapes-target="bulle"][hidden]');
+        $this->assertSelectorExists('.portail-constellation dialog[data-portail--etapes-target="popin"]');
+
+        // Présentation de l'étape pour la bulle et la popin « Voir plus », sans nouvel appel
+        $index = json_decode($crawler->filter('#portail-etapes')->text(), true);
+        $presentation = $index[$etape->attr('data-etape-id')];
+        $this->assertStringStartsWith('Quiz à choix multiples', (string) $presentation['description']);
+        $this->assertIsList($presentation['images']);
+
+        $this->assertMatchesRegularExpression('#^/expositions/[0-9a-f-]{36}/parcours$#', (string) $crawler->selectLink('Voir les parcours en liste')->attr('href'));
+    }
+
+    /** Les parcours d'une exposition en arbre, dépliés sur leurs étapes (#317). */
+    public function testParcoursEnArbre(): void
+    {
+        $crawler = $this->client->request('GET', '/');
+        $expo = (string) $crawler->filter('.portail-ile')->reduce(fn ($n) => str_contains($n->text(), 'Exposition de test'))->attr('href');
+        $lien = $this->client->request('GET', $expo)->selectLink('Voir les parcours en liste')->attr('href');
+
+        $this->assertSame($expo, $this->client->request('GET', (string) $lien)->filter('.portail-expo-entete a.portail-expo-entete-retour')->attr('href'));
+        $this->assertSelectorNotExists('.portail-bandeau');
+        $this->assertSelectorExists('dialog[data-portail--etapes-target="popin"]');
+        $crawler = $this->client->getCrawler();
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('h1', 'Exposition de test');
+        $branche = $crawler->filter('details.portail-branche');
+        $this->assertCount(1, $branche, 'un parcours');
+        $this->assertNotNull($branche->attr('open'), 'parcours déplié');
+        $this->assertMatchesRegularExpression('#^parcours-[0-9a-f-]{36}$#', (string) $branche->attr('id'), 'ancre de chaque parcours');
+        $this->assertStringContainsString('Parcours découverte (test)', $branche->filter('summary')->text());
+        $this->assertStringContainsString('1 étape', $branche->filter('summary')->text());
+
+        $etape = $branche->filter('.portail-chemin .portail-etape');
+        $this->assertCount(1, $etape, 'les étapes sont dans la branche de leur parcours');
+        $this->assertSame('Quiz : Thème de test', $etape->attr('aria-label'));
         $this->assertStringContainsString('portail-etape--dispo', (string) $etape->attr('class'));
-        $this->assertSelectorExists('[data-portail--etapes-target="fiche"][hidden]');
+        $this->assertSame([(string) $etape->attr('data-etape-id')], json_decode((string) $branche->filter('[data-portail--etapes-target="compte"]')->attr('data-etapes'), true));
+        $this->assertSelectorExists('[data-portail--etapes-target="bulle"][hidden]');
     }
 
     public function testEcranDeConnexion(): void
@@ -75,6 +142,29 @@ class AccueilTest extends WebTestCase
         $crawler = $this->client->request('GET', '/');
         $this->assertSame('/connexion?retour=/', $crawler->filter('[data-portail--joueur-target="connexion"]')->attr('href'));
         $this->assertSelectorExists('[data-action="portail--joueur#deconnecter"]');
+    }
+
+    /** « Se connecter » en popin (#317) : l'écran de connexion par-dessus la page, avec Fermer ; la page /connexion garde Fermer. */
+    public function testConnexionEnPopin(): void
+    {
+        $crawler = $this->client->request('GET', '/');
+        $this->assertSame('portail--fenetre#ouvrirConnexion', $crawler->filter('[data-portail--joueur-target="connexion"]')->attr('data-action'));
+        $popin = $crawler->filter('dialog.portail-popin--connexion[data-portail--fenetre-target="connexion"]');
+        $this->assertCount(1, $popin);
+        $this->assertCount(1, $popin->filter('button.portail-bulle-fermer[aria-label="Fermer"]'));
+        $ecran = $popin->filter('template [data-controller="portail--connexion"]');
+        $this->assertCount(1, $ecran, 'écran créé seulement à l\'ouverture');
+        $this->assertSame('/', $ecran->attr('data-portail--connexion-retour-value'), 'retour à la page en cours');
+
+        // Page /connexion (arrivée depuis un interactif) : pas de popin par-dessus, Fermer ramène d'où l'on vient
+        $crawler = $this->client->request('GET', '/connexion?retour=/profil');
+        $this->assertCount(0, $crawler->filter('dialog.portail-popin--connexion'));
+        $this->assertSame('/profil', $crawler->filter('.portail-feuille a.portail-bulle-fermer')->attr('href'));
+        $this->assertSame('', $crawler->filter('.portail-feuille [data-controller="portail--connexion"]')->attr('data-portail--connexion-retour-value'));
+        foreach (['https://exemple.test/piege', '/connexion', ''] as $retour) {
+            $crawler = $this->client->request('GET', '/connexion?retour='.rawurlencode($retour));
+            $this->assertSame('/', $crawler->filter('.portail-feuille a.portail-bulle-fermer')->attr('href'), $retour ?: 'sans retour');
+        }
     }
 
     public function testMotDePasseOublie(): void
@@ -98,9 +188,10 @@ class AccueilTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertCount(8, $crawler->filter('input[name="avatar"]'), 'galerie d\'avatars');
         foreach (['pseudo', 'prenom', 'nom', 'dateNaissance', 'codePostal', 'ville', 'newsletter'] as $champ) {
-            $this->assertCount(1, $crawler->filter("[name=\"$champ\"]"), $champ);
+            // Dans la page (main) : la popin de connexion, hors de main, a aussi un pseudo
+            $this->assertCount(1, $crawler->filter("main [name=\"$champ\"]"), $champ);
         }
-        $this->assertCount(0, $crawler->filter('[name="genre"], [name="mobile"], [name="adresse"]'), 'champs écartés');
+        $this->assertCount(0, $crawler->filter('main [name="genre"], main [name="mobile"], main [name="adresse"]'), 'champs écartés');
 
         $crawler = $this->client->request('GET', '/connexion');
         $this->assertSelectorExists('.portail-creation input[name="conditions"][required]');
@@ -112,6 +203,8 @@ class AccueilTest extends WebTestCase
     public function testExpositionInconnue(): void
     {
         $this->client->request('GET', '/expositions/00000000-0000-0000-0000-000000000000');
+        $this->assertResponseStatusCodeSame(404);
+        $this->client->request('GET', '/expositions/00000000-0000-0000-0000-000000000000/parcours');
         $this->assertResponseStatusCodeSame(404);
     }
 }
