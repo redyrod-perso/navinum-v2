@@ -1371,6 +1371,19 @@ test('theme : charge la feuille de styles une seule fois, active le thème et ch
     assert.deepEqual(autre.theme.variables(undefined), {});
 });
 
+test('theme (#332) : variables() expose les couleurs des joueurs joueur1 à joueur6', () => {
+    const api = makeApi({});
+    const valeurs = { '--nv-accent': ' #e76f51', '--nv-texte-doux': '#a9b4c9', '--nv-joueur-1': '#c1968b', '--nv-joueur-6': '#88783a' };
+    const avant = globalThis.getComputedStyle;
+    globalThis.getComputedStyle = () => ({ getPropertyValue: (nom) => valeurs[nom] || '' });
+    try {
+        const v = api.theme.variables({ body: {}, documentElement: {} });
+        assert.deepEqual(v, { accent: '#e76f51', texteDoux: '#a9b4c9', joueur1: '#c1968b', joueur6: '#88783a' }, 'valeurs nettoyées, noms en camelCase, absentes omises');
+    } finally {
+        globalThis.getComputedStyle = avant;
+    }
+});
+
 // --- #88 : portail visiteur ---------------------------------------------------------------------
 
 test('portail : catalogue, lancement avec le joueur connecté, progression', async () => {
@@ -2194,6 +2207,34 @@ test('multijoueur (#332) : un bot joue avec le joueur seul, animé par son appar
     assert.equal(alice.etat().gagnant, 'Pinceau');
     assert.equal(alice.etat().victoire, false);
     await alice.quitter();
+});
+
+test('bandeau (#332) : le bot porte la marque « bot » (arrivée au départ, points, victoire)', async () => {
+    const { etat, routes } = serveurPartie('BotBandeau');
+    routes['POST /api/session/BotBandeau/start'] = () => {
+        Object.assign(etat.session, { status: 'playing', debut: 1_700_000_000_000 });
+        etat.session.bots = [{ id: 'bot-1', name: 'Pinceau', bot: true, niveau: 'facile', score: 0, pilotePar: 'Léa' }];
+        return { status: 200, body: { status: 'ok', session: JSON.parse(JSON.stringify(etat.session)) } };
+    };
+    const api = connecter(makeApi(routes), 'Léa');
+    const { vue, fabrique } = vueSimulee();
+    api.bandeau = new NavinumAPI.Bandeau(api, { vue: fabrique });
+    const partie = api.multijoueur.partie({ objectif: 2 });
+    api.bandeau.afficher({ document: null });
+    const textes = () => [vue.dernier().notification, ...api.bandeau.file].filter(Boolean).map(n => n.texte);
+
+    await partie.rejoindre('BotBandeau', 'Léa');
+    await partie.demarrer('salle-1');
+    await flush();
+    assert.deepEqual(textes(), ['Pinceau (bot) joue avec vous'], 'le bot est annoncé une fois, marqué « bot »');
+    const avecBot = (score) => partie.recevoir({ ...etat.session, bots: [{ ...etat.session.bots[0], score }] });
+    avecBot(1);
+    assert.ok(textes().includes('Pinceau (bot) marque un point'));
+    avecBot(2);
+    assert.ok(textes().includes('Pinceau (bot) gagne la partie'), 'victoire du bot, marquée « bot »');
+    assert.equal(textes().filter(t => t.includes('joue avec vous')).length, 1, 'pas annoncé deux fois');
+    await partie.quitter();
+    api.bandeau.masquer();
 });
 
 // --- Dépendances et état partagé (#256) ----------------------------------------------------------

@@ -250,6 +250,13 @@ Décision du porteur (05/12/2026) : aucun jeu ne se joue seul. `App\Partie\Bots`
   publié avec le libellé du bot et `bot: <id>`, débit compté à part de celui du joueur.
 - Librairie (0.50.0) : `partie.bots()`, `marquerPoint({ bot })`, `signaler(type, donnees, { bot })`, bot dans
   `etat.joueurs` (`bot: true`). Doc du développeur : `docs/projet/kit-developpeur.md`.
+- **Bandeau** (0.51.0) : le bot porte la marque « bot » dans les notifications (« Pinceau (bot) joue avec vous » au
+  départ, points marqués, victoire). Le bandeau n'a pas d'autre liste des joueurs.
+- **Couleurs des joueurs** (thème, 0.51.0) : `--nv-joueur-1` à `--nv-joueur-6` dans `public/theme/navinum.css`
+  (corail, lavande, bleu, rose, vert, sable ; valeurs propres à la variante sable), exposées par
+  `api.theme.variables()` (`joueur1` à `joueur6`). Règle vérifiée par `tests/Unit/Kit/CouleursJoueursThemeTest.php` :
+  ΔE ≥ 30 de la progression, de la récompense, de l'erreur, de l'accent et du texte, ΔE ≥ 25 entre joueurs,
+  contraste ≥ 3 sur le fond et la surface.
 - Tests : `tests/Functional/PartieBotTest.php`, `tests/Unit/Partie/BotsTest.php`, librairie (#332).
 
 ### Messages vocaux (#265)

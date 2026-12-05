@@ -202,7 +202,8 @@ hébergé ailleurs reçoit le thème du Navinum qui le lance ; plus tard, chaque
 
 
 <div class="description">
-    <p>Rôles exposés par <a href="Theme.html#variables"><code>Theme#variables</code></a> (noms des variables CSS sans <code>--nv-</code>).</p>
+    <p>Rôles exposés par <a href="Theme.html#variables"><code>Theme#variables</code></a> (noms des variables CSS sans <code>--nv-</code>). <code>joueur-1</code> à <code>joueur-6</code> (#332) :
+couleurs des joueurs d'une partie, dans l'ordre des joueurs, distinctes entre elles et des autres rôles.</p>
 </div>
 
 
@@ -744,7 +745,8 @@ await api.theme.appliquer({ variante: 'sable' }); // variante claire
 
         
 <div class="param-desc">
-    <p>ex. <code>{ fond: '#14213d', accent: '#e76f51', … }</code> (vide sans thème chargé)</p>
+    <p>ex. <code>{ fond: '#14213d', accent: '#e76f51', joueur1: '#c1968b', … }</code> (vide
+sans thème chargé) ; les noms passent en camelCase (<code>texte-doux</code> → <code>texteDoux</code>, <code>joueur-1</code> → <code>joueur1</code>)</p>
 </div>
 
 
@@ -769,7 +771,9 @@ await api.theme.appliquer({ variante: 'sable' }); // variante claire
     <h5>Example</h5>
     
     <pre class="prettyprint"><code>const { accent, recompense } = api.theme.variables();
-contexte.fillStyle = accent;</code></pre>
+contexte.fillStyle = accent;
+// Couleur du joueur de rang k (0 à 5) dans une partie
+const couleur = api.theme.variables()[`joueur${k + 1}`];</code></pre>
 
 
 

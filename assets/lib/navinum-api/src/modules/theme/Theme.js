@@ -11,9 +11,12 @@
  * @class
  */
 export class Theme {
-    /** Rôles exposés par {@link Theme#variables} (noms des variables CSS sans `--nv-`). */
+    /**
+     * Rôles exposés par {@link Theme#variables} (noms des variables CSS sans `--nv-`). `joueur-1` à `joueur-6` (#332) :
+     * couleurs des joueurs d'une partie, dans l'ordre des joueurs, distinctes entre elles et des autres rôles.
+     */
     static ROLES = ['fond', 'surface', 'texte', 'texte-doux', 'accent', 'sur-accent', 'progression', 'recompense',
-        'erreur', 'police', 'rayon'];
+        'erreur', 'police', 'rayon', 'joueur-1', 'joueur-2', 'joueur-3', 'joueur-4', 'joueur-5', 'joueur-6'];
 
     /**
      * @param {NavinumAPI} api
@@ -81,11 +84,14 @@ export class Theme {
     /**
      * Valeurs actuelles des principales variables du thème, pour un canvas, un graphique ou une animation en JS.
      *
-     * @returns {Object<string, string>} ex. `{ fond: '#14213d', accent: '#e76f51', … }` (vide sans thème chargé)
+     * @returns {Object<string, string>} ex. `{ fond: '#14213d', accent: '#e76f51', joueur1: '#c1968b', … }` (vide
+     *   sans thème chargé) ; les noms passent en camelCase (`texte-doux` → `texteDoux`, `joueur-1` → `joueur1`)
      *
      * @example
      * const { accent, recompense } = api.theme.variables();
      * contexte.fillStyle = accent;
+     * // Couleur du joueur de rang k (0 à 5) dans une partie
+     * const couleur = api.theme.variables()[`joueur${k + 1}`];
      */
     variables(doc = globalThis.document) {
         const resultat = {};

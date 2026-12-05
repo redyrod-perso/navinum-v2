@@ -64,6 +64,16 @@
     --nv-succes-fond: rgba(92, 194, 181, 0.12);
     --nv-info-fond: rgba(169, 180, 201, 0.12);
 
+    /* Couleurs des joueurs d'une partie (#332), dans l'ordre des joueurs : corail, lavande, bleu, rose, vert, sable.
+       Distinctes entre elles et de la progression, de la récompense, de l'erreur, de l'accent et du texte ; lisibles
+       sur le fond et la surface (vérifié par tests/Unit/Kit/CouleursJoueursThemeTest.php, variante sable comprise). */
+    --nv-joueur-1: #c1968b;
+    --nv-joueur-2: #a278dd;
+    --nv-joueur-3: #78a7dd;
+    --nv-joueur-4: #dd78b3;
+    --nv-joueur-5: #9add78;
+    --nv-joueur-6: #88783a;
+
     /* Typographie (polices du système : aucune dépendance en ligne) */
     --nv-police: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, "Helvetica Neue", Arial, sans-serif;
     --nv-police-titre: var(--nv-police);
@@ -132,6 +142,12 @@
     --nv-info-fond: rgba(20, 33, 61, 0.06);
     --nv-ombre: 0 8px 24px rgba(20, 33, 61, 0.12);
     --nv-focus: 0 0 0 3px var(--nv-fond), 0 0 0 5px var(--nv-turquoise-fonce);
+    --nv-joueur-1: #92543f;
+    --nv-joueur-2: #5e2aa7;
+    --nv-joueur-3: #2a64a7;
+    --nv-joueur-4: #a72a73;
+    --nv-joueur-5: #5b923f;
+    --nv-joueur-6: #98783a;
 }
 
 /* ---------------------------------------------------------------- Base */

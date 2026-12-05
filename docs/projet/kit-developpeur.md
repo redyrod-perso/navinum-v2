@@ -96,7 +96,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.horloge` | Heure du serveur, chrono commun | `synchroniser()`, temps restant avant une échéance |
 | `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, `medailles()` |
 | **`api.memoire`** | **Retenir quelque chose d'une partie à l'autre** (niveau atteint, record personnel, options) | voir ci-dessous |
-| `api.theme` | Thème Navinum (facultatif) | `appliquer()`, `variables()` |
+| `api.theme` | Thème Navinum (facultatif) | `appliquer()`, `variables()` (dont `joueur1` à `joueur6` : couleurs des joueurs d'une partie, #332) |
 | `api.erreurs` | Messages d'erreur prêts à afficher | `decrire(err)` → `{ titre, message, action }` |
 
 ### Groupe en ligne : l'hôte crée, les invités entrent par code (`api.multijoueur`, 0.40.0, #105)
@@ -192,7 +192,12 @@ partie.onSignal(({ pilote, moi }) => { if (moi || pilote) return; /* … */ });
   champ doit être pris dans `niveaux` (vérifié à l'import). Sans réglage : `defaut` (le premier niveau sinon).
 - **Libellé** : tiré parmi `noms`, jamais celui d'un joueur.
 - **Affichage** : le bot est dans `etat.joueurs`, après les joueurs (`bot: true`, `id`, `niveau`, `pilote`) ; montrez-le
-  autrement qu'à sa couleur (forme ou marque « bot »).
+  autrement qu'à sa couleur (forme ou marque « bot »). Le bandeau Navinum le fait seul dans ses notifications :
+  « Pinceau (bot) joue avec vous » au départ, « Pinceau (bot) marque un point », « Pinceau (bot) gagne la partie ».
+- **Couleurs des joueurs** : `--nv-joueur-1` à `--nv-joueur-6` du thème (`api.theme.variables()` : `joueur1` à
+  `joueur6`), dans l'ordre des joueurs, bot compris ; distinctes entre elles et de la progression, de la récompense,
+  de l'erreur, de l'accent et du texte, dans les variantes nuit et sable. Un jeu qui a sa propre palette garde ses
+  couleurs de secours (ex. Dévoilement).
 - **Jamais crédité** : pas d'XP, de médaille, de mémoire, ni compté dans `joueurs` des événements de fin de partie.
   Envoyez les événements de gamification pour le joueur seulement (comme avant).
 - **Mode `serveur`** (le serveur fait jouer le bot, pour les jeux aux réponses secrètes : quiz, épreuves) : prévu, pas

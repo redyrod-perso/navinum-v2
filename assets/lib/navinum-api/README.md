@@ -557,7 +557,12 @@ ligne (polices, CDN : les bornes peuvent être hors ligne) et les animations res
 ```javascript
 await api.theme.appliquer();                       // thème « nuit » (variante claire : { variante: 'sable' })
 const { accent, recompense } = api.theme.variables(); // couleurs actuelles, pour un canvas ou une animation
+const couleur = api.theme.variables()[`joueur${rang + 1}`]; // couleur du joueur de rang 0 à 5 dans une partie
 ```
+
+Couleurs des joueurs (#332) : `--nv-joueur-1` à `--nv-joueur-6` (corail, lavande, bleu, rose, vert, sable, dans
+l'ordre des joueurs), distinctes entre elles et de la progression, de la récompense, de l'erreur, de l'accent et du
+texte, lisibles sur le fond, dans les deux variantes ; `variables()` les donne en `joueur1` à `joueur6`.
 
 ```html
 <button class="nv-bouton nv-bouton--principal">Jouer</button>
@@ -857,7 +862,8 @@ voix.onMessageVocal(({ joueur, moi }) => { if (!moi) journal.ajouter(`Message de
 Bande fixe en haut de l'interactif (60 px, `--nv-bandeau-hauteur`) : **pseudo** du joueur, **score** de la partie,
 **XP** (total, et par typologie sur grand écran ou au survol), **médailles**, mis à jour en direct, avec animations
 (`nv-pop`, `nv-apparition`, coupées si `prefers-reduced-motion`). Les **notifications** (gains du joueur, autres
-joueurs du groupe : arrivée, départ, point marqué, trouvaille, fin de partie) passent l'une après l'autre dans le
+joueurs du groupe : arrivée, départ, point marqué, trouvaille, fin de partie ; un bot y porte la marque « bot »,
+annoncé au départ par « Pinceau (bot) joue avec vous », #332) passent l'une après l'autre dans le
 bandeau, sans masquer le jeu, et sont lues par les lecteurs d'écran (`aria-live="polite"`). Une **languette** le replie
 vers la gauche (clavier et toucher, `aria-expanded`). La page reçoit `body.nv-avec-bandeau` (marge haute réservée).
 
