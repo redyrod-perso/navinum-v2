@@ -15,7 +15,9 @@
 </head>
 <body class="nv portail" data-controller="portail--joueur">
     <header class="portail-entete">
-        <a class="nv-marque" href="{{ path('portail_accueil') }}"><img src="/theme/logo.svg" alt=""> Navinum</a>
+        <a class="nv-marque" href="{{ path('portail_accueil') }}"><img src="/theme/logo.svg" alt=""> <span class="portail-marque-nom">Navinum</span></a>
+        {# Rappel de la page en cours quand son en-tête a défilé (#317) #}
+        {% block contexte %}{% endblock %}
         <div class="nv-rangee">
             {# Plein écran (#197) : affiché par le contrôleur seulement si l'appareil le permet #}
             <button type="button" class="portail-plein-ecran" data-controller="portail--plein-ecran" data-action="portail--plein-ecran#basculer" aria-label="Plein écran" aria-pressed="false" hidden>
@@ -37,7 +39,7 @@
     <footer class="portail-pied">
         <a href="{{ path('portail_conditions') }}">Conditions d'utilisation</a> · <a href="{{ path('portail_confidentialite') }}">Confidentialité</a>
     </footer>
-    {# Étapes connues de la page (titre, exposition…), pour « Reprendre » et la fiche d'une étape #}
+    {# Étapes connues de la page (titre, exposition…), pour « Reprendre » et la bulle d'une étape #}
     <script type="application/json" id="portail-etapes">{{ index|json_encode|raw }}</script>
 </body>
 </html>

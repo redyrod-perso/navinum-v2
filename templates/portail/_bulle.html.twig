@@ -1,0 +1,30 @@
+{#
+    Présentation d'une étape (#317), pilotée par portail--etapes : la bulle naît du bouton ▶ choisi et grandit autour
+    de lui (texte court, état, Jouer) ; « Voir plus » ouvre la popin (texte complet, images). Fermeture : ×, Échap ou
+    clic à côté.
+#}
+<div class="portail-bulle" data-portail--etapes-target="bulle" role="dialog" aria-labelledby="portail-bulle-titre" hidden>
+    <button type="button" class="portail-bulle-fermer" data-action="portail--etapes#fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+    <p class="portail-surtitre" data-portail--etapes-target="bulleParcours"></p>
+    <p class="portail-bulle-titre" id="portail-bulle-titre" data-portail--etapes-target="bulleTitre"></p>
+    <p class="portail-bulle-texte" data-portail--etapes-target="bulleTexte"></p>
+    <p class="portail-bulle-etat" data-portail--etapes-target="bulleDetail"></p>
+    <div class="portail-bulle-actions">
+        <button type="button" class="nv-bouton nv-bouton--principal" data-portail--etapes-target="bulleAction" data-action="portail--etapes#jouer">Jouer</button>
+        <button type="button" class="portail-bulle-plus" data-portail--etapes-target="bullePlus" data-action="portail--etapes#voirPlus">Voir plus</button>
+    </div>
+    <p class="nv-alerte nv-alerte--erreur" data-portail--etapes-target="bulleErreur" role="alert" hidden></p>
+</div>
+
+<dialog class="portail-popin" data-portail--etapes-target="popin" aria-labelledby="portail-popin-titre"
+        data-action="click->portail--etapes#clicPopin cancel->portail--etapes#annulerPopin">
+    <div class="portail-popin-contenu">
+        <button type="button" class="portail-bulle-fermer" data-action="portail--etapes#fermerPopin" aria-label="Fermer"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+        <p class="portail-surtitre" data-portail--etapes-target="popinParcours"></p>
+        <h2 class="portail-popin-titre" id="portail-popin-titre" data-portail--etapes-target="popinTitre"></h2>
+        <div class="portail-popin-images" data-portail--etapes-target="popinImages"></div>
+        <p class="portail-popin-texte" data-portail--etapes-target="popinTexte"></p>
+        <p class="portail-bulle-etat" data-portail--etapes-target="popinDetail"></p>
+        <button type="button" class="nv-bouton nv-bouton--principal nv-bouton--large" data-portail--etapes-target="popinAction" data-action="portail--etapes#jouer">Jouer</button>
+    </div>
+</dialog>

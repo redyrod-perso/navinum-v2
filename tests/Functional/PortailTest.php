@@ -65,6 +65,10 @@ class PortailTest extends WebTestCase
         $etape = $expo['parcours'][0]['etapes'][0];
         $this->assertSame('Quiz multi-joueurs', $etape['interactif']['libelle']);
         $this->assertTrue($etape['lancable']);
+        // Présentation de l'interactif au visiteur (#317) : texte court, texte complet (du manifeste), images
+        $this->assertArrayHasKey('synopsis', $etape['interactif']);
+        $this->assertStringStartsWith('Quiz à choix multiples', (string) $etape['interactif']['description']);
+        $this->assertIsList($etape['interactif']['images']);
 
         // Exposition terminée : masquée
         $em = static::getContainer()->get(EntityManagerInterface::class);

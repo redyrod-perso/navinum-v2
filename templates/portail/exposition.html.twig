@@ -1,45 +1,68 @@
 {% extends 'portail/_layout.html.twig' %}
 {% block title %}{{ expo.libelle }} · Navinum{% endblock %}
 {% block description %}{{ expo.synopsis ?? expo.libelle }}{% endblock %}
+{% block contexte %}{% include 'portail/_contexte_exposition.html.twig' with { retour: path('portail_accueil'), retourLibelle: 'Retour à la carte du musée' } %}{% endblock %}
 {% block contenu %}
-<div class="portail-expo">
-    <div class="portail-bandeau" style="view-transition-name: expo-{{ expo.id }}">
-        {% if expo.image %}<img src="{{ expo.image }}" alt="">{% endif %}
-    </div>
-    <div class="portail-page">
-        <a class="nv-bouton portail-retour" href="{{ path('portail_accueil') }}">← Carte du musée</a>
-        <h1 class="portail-expo-titre">{{ expo.libelle }}</h1>
-        {% if expo.synopsis %}<p class="portail-expo-synopsis">{{ expo.synopsis }}</p>{% endif %}
+<div class="portail-page portail-page--large">
+    {% include 'portail/_entete_exposition.html.twig' with { retour: path('portail_accueil'), retourLibelle: 'Retour à la carte du musée' } %}
 
-        {% if expo.parcours is empty %}
-            <div class="nv-carte"><p>Les parcours de cette exposition arrivent bientôt.</p></div>
-        {% else %}
-        <div class="portail-chemin" style="height: {{ hauteur }}px" data-controller="portail--etapes">
-            <svg class="portail-trace" viewBox="0 0 {{ largeur }} {{ hauteur }}" preserveAspectRatio="none" aria-hidden="true">
-                <polyline points="{{ trace }}" />
-            </svg>
-            {% for l in libelles %}
-                <p class="portail-parcours-libelle" style="top: {{ l.y }}px">{{ l.texte }}</p>
+    {% if expo.parcours is empty %}
+        <div class="nv-carte"><p>Les parcours de cette exposition arrivent bientôt.</p></div>
+    {% else %}
+    {#
+        Arbre en étoile (#317) : l'exposition au centre, ses parcours autour, leurs interactifs autour de chacun.
+        Un clic sur un parcours replie ou déplie ses interactifs (portail--constellation), un clic sur l'exposition
+        ses parcours ; un clic sur un interactif ouvre sa bulle (portail--etapes), avec l'état
+        de l'interactif pour le joueur.
+    #}
+    <div class="portail-carte portail-constellation" style="height: {{ centre.hauteur }}px"
+         data-controller="portail--etapes portail--constellation">
+        <svg class="portail-trace" viewBox="0 0 {{ largeur }} {{ centre.hauteur }}" preserveAspectRatio="none" aria-hidden="true">
+            {% for parcours in expo.parcours %}
+                <polyline points="{{ parcours.trace }}" data-portail--constellation-target="trait" />
+                {% for etape in parcours.etapes %}
+                    <polyline class="portail-trace-fine" points="{{ etape.trace }}" data-portail--constellation-target="branche" data-branche="{{ parcours.id }}" />
+                {% endfor %}
             {% endfor %}
-            {% for parcours in expo.parcours %}{% for etape in parcours.etapes %}
-                <button type="button" class="portail-etape portail-etape--{{ etape.lancable ? 'dispo' : 'verrou' }}"
+        </svg>
+
+        {% for parcours in expo.parcours %}
+            {% for etape in parcours.etapes %}
+                <button type="button" class="portail-etape portail-etape--petite portail-etape--{{ etape.lancable ? 'dispo' : 'verrou' }}"
                         style="left: {{ etape.x / largeur * 100 }}%; top: {{ etape.y }}px"
-                        data-portail--etapes-target="etape" data-etape-id="{{ etape.id }}"
-                        data-action="portail--etapes#choisir" aria-label="{{ etape.titre }}">
+                        data-portail--etapes-target="etape" data-portail--constellation-target="branche" data-branche="{{ parcours.id }}"
+                        data-etape-id="{{ etape.id }}" data-action="portail--etapes#choisir" aria-label="{{ etape.titre }}">
                     <span aria-hidden="true">{{ etape.lancable ? '▶' : '?' }}</span>
                 </button>
-                <span class="portail-etape-libelle" style="left: {{ etape.x / largeur * 100 }}%; top: {{ etape.y + 34 }}px">{{ etape.titre }}</span>
-            {% endfor %}{% endfor %}
+                <span class="portail-etape-libelle portail-etape-libelle--petit" style="left: {{ etape.x / largeur * 100 }}%; top: {{ etape.y + 22 }}px"
+                      data-portail--constellation-target="branche" data-branche="{{ parcours.id }}" aria-hidden="true">{{ etape.titre }}</span>
+            {% endfor %}
+            <button type="button" class="portail-ile portail-ile--parcours" aria-expanded="true"
+                    style="left: {{ parcours.x / largeur * 100 }}%; top: {{ parcours.y }}px; animation-delay: {{ loop.index * -1.1 }}s"
+                    data-portail--constellation-target="parcours" data-parcours="{{ parcours.id }}"
+                    data-action="portail--constellation#basculerParcours">
+                <span class="portail-ile-image">
+                    {% set image = parcours.etapes is not empty ? parcours.etapes|first.interactif.image : null %}
+                    {% if image ?: expo.image %}<img src="{{ image ?: expo.image }}" alt="">{% endif %}
+                </span>
+                <span class="portail-ile-titre">{{ parcours.libelle }}</span>
+            </button>
+        {% endfor %}
 
-            <div class="nv-carte portail-fiche" data-portail--etapes-target="fiche" role="region" aria-live="polite" hidden>
-                <p class="portail-surtitre" data-portail--etapes-target="ficheParcours"></p>
-                <p class="portail-fiche-titre" data-portail--etapes-target="ficheTitre"></p>
-                <p class="nv-doux nv-petit" data-portail--etapes-target="ficheDetail"></p>
-                <button type="button" class="nv-bouton nv-bouton--principal nv-bouton--large" data-portail--etapes-target="ficheAction" data-action="portail--etapes#jouer">Jouer</button>
-                <p class="nv-alerte nv-alerte--erreur" data-portail--etapes-target="ficheErreur" role="alert" hidden></p>
-            </div>
-        </div>
-        {% endif %}
+        <button type="button" class="portail-ile portail-ile--exposition" aria-expanded="true"
+                style="left: {{ centre.x / largeur * 100 }}%; top: {{ centre.y }}px"
+                data-portail--constellation-target="exposition"
+                data-action="portail--constellation#basculerExposition">
+            <span class="portail-ile-image" style="view-transition-name: expo-{{ expo.id }}">
+                {% if expo.image %}<img src="{{ expo.image }}" alt="">{% endif %}
+            </span>
+            {# Le nom est déjà le titre de la page : il reste pour les lecteurs d'écran #}
+            <span class="nv-lecteur">{{ expo.libelle }}</span>
+        </button>
+
+        {% include 'portail/_bulle.html.twig' %}
     </div>
+    <p class="portail-liste-parcours"><a href="{{ path('portail_parcours', { id: expo.id }) }}">Voir les parcours en liste</a></p>
+    {% endif %}
 </div>
 {% endblock %}

@@ -7,6 +7,12 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [Non publié]
+
+### Added
+- `api.portail.catalogue()` : l'interactif de chaque étape porte aussi `synopsis`, `description` et `images` (liste
+  d'adresses absolues), pour présenter l'étape au visiteur (#317). Réponse du serveur seulement, librairie inchangée.
+
 ## [0.48.1] - 2026-12-04
 
 ### Changed

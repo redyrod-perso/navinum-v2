@@ -1,0 +1,11 @@
+{#
+    Rappel de l'exposition dans l'en-tête du portail (#317) : retour et titre, qui apparaissent quand l'en-tête de la
+    page a défilé sous lui (portail--contexte). Invisible (donc ni lu ni atteignable au clavier) le reste du temps.
+    Variables : expo, retour, retourLibelle.
+#}
+<div class="portail-contexte">
+    <a class="portail-contexte-retour" href="{{ retour }}" aria-label="{{ retourLibelle }}" title="{{ retourLibelle }}">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    </a>
+    <span class="portail-contexte-titre">{{ expo.libelle }}</span>
+</div>
