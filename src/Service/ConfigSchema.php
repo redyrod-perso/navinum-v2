@@ -2,6 +2,15 @@
 
 namespace App\Service;
 
+use JsonSchema\Constraints\Constraint;
+use JsonSchema\Constraints\Factory;
+use JsonSchema\DraftIdentifiers;
+use JsonSchema\SchemaStorage;
+use JsonSchema\Uri\Retrievers\PredefinedArray;
+use JsonSchema\Uri\UriResolver;
+use JsonSchema\Uri\UriRetriever;
+use JsonSchema\Validator;
+
 /**
  * Outils autour du JSON Schema de configuration d'un interactif (champ Interactif::variable).
  *
@@ -10,9 +19,11 @@ namespace App\Service;
  *  - à fournir la configuration par défaut (mots-clés `default`),
  *  - à valider la configuration saisie pour un parcours.
  *
- * Sous-ensemble supporté (draft-07) : type, properties, required, items, enum,
- * minimum, maximum, minLength, maxLength, minItems, maxItems, default. Tout autre mot-clé est ignoré (voir
- * docs/projet/kit-developpeur.md, « Ce que Navinum valide » ; validation complète : #19).
+ * Validation complète (#19) par `justinrainbow/json-schema`, en draft-07 par défaut (ou le `$schema` déclaré, draft-04
+ * à draft-07) : `oneOf`, `anyOf`, `allOf`, `not`, `pattern`, `const`, `$ref` internes (`#/definitions/…`),
+ * `additionalProperties`… Les messages restent en français (une traduction par mot-clé, un message générique sinon).
+ * Les `$ref` externes sont refusées (aucune requête réseau) ; `format` n'est pas vérifié (`textarea`,
+ * `navinum-media` : indications pour le formulaire). Voir docs/projet/kit-developpeur.md, « Ce que Navinum valide ».
  *
  * **Champs secrets (#98)** : un nœud marqué `"x-navinum": { "secret": true }` (ex. positions à trouver, solutions
  * attendues) n'est jamais envoyé au navigateur (`sansSecrets()`) ; l'interactif demande au serveur si une réponse est
@@ -146,6 +157,15 @@ final class ConfigSchema
         if (!\is_array($schema) || array_is_list($schema) || !self::isSchema($schema)) {
             return ['La configuration doit être un JSON Schema (objet avec "type": "object").'];
         }
+        // Un schéma que la librairie ne peut pas appliquer (#19) : `$ref` introuvable ou externe (vérifiées toutes ici :
+        // la librairie ne les suit qu'au passage d'une valeur), version de JSON Schema inconnue
+        $inapplicable = !self::referencesValides($schema, $schema);
+        foreach ($inapplicable ? [] : self::erreurs($schema, self::defaults($schema), '') as $e) {
+            $inapplicable = $inapplicable || 'schema' === $e['regle'];
+        }
+        if ($inapplicable) {
+            return ['Le JSON Schema ne peut pas être appliqué : références « $ref » internes seulement (« #/definitions/… »), et drafts 4 à 7 de JSON Schema.'];
+        }
 
         return self::erreursSecrets($schema);
     }
@@ -223,15 +243,15 @@ final class ConfigSchema
     {
         return array_map(static fn (array $e): string => ('' === $e['chemin'] ? 'configuration' : $e['chemin']).' : '.match ($e['regle']) {
             'type' => "type attendu « {$e['valeur']} »",
-            'enum' => 'valeur non autorisée',
             'minimum' => "doit être ≥ {$e['valeur']}",
             'maximum' => "doit être ≤ {$e['valeur']}",
-            'minLength' => "au moins {$e['valeur']} caractère(s)",
-            'maxLength' => "au plus {$e['valeur']} caractère(s)",
-            'minItems' => "au moins {$e['valeur']} élément(s)",
-            'maxItems' => "au plus {$e['valeur']} élément(s)",
-            'required' => 'obligatoire',
-        }, self::erreurs($schema, $data, $path, []));
+            'exclusiveMinimum' => "doit être > {$e['valeur']}",
+            'exclusiveMaximum' => "doit être < {$e['valeur']}",
+            'pattern' => "format attendu « {$e['valeur']} »",
+            'const' => 'doit valoir '.json_encode($e['valeur'], \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
+            'schema' => 'schéma invalide (référence introuvable ou externe, ou version de JSON Schema non prise en charge)',
+            default => self::regleLisible($e['regle'], $e['valeur']),
+        }, self::erreurs($schema, $data, $path));
     }
 
     /**
@@ -251,16 +271,46 @@ final class ConfigSchema
 
             return $nom.$ou.' : '.match ($e['regle']) {
                 'type' => implode(' ou ', array_map(static fn (string $t): string => self::TYPES_LISIBLES[$t] ?? $t, explode('|', (string) $e['valeur']))).' attendu',
-                'enum' => 'valeur non autorisée',
                 'minimum' => "doit valoir au moins {$e['valeur']}",
                 'maximum' => "doit valoir au plus {$e['valeur']}",
-                'minLength' => "au moins {$e['valeur']} caractère(s)",
-                'maxLength' => "au plus {$e['valeur']} caractère(s)",
-                'minItems' => "au moins {$e['valeur']} élément(s)",
-                'maxItems' => "au plus {$e['valeur']} élément(s)",
-                'required' => 'obligatoire',
+                'exclusiveMinimum' => "doit valoir plus de {$e['valeur']}",
+                'exclusiveMaximum' => "doit valoir moins de {$e['valeur']}",
+                'pattern' => 'ne respecte pas le format attendu',
+                'const' => 'valeur non autorisée',
+                'schema' => 'le schéma de configuration ne peut pas être appliqué (référence introuvable ou externe, ou version de JSON Schema non prise en charge)',
+                default => self::regleLisible($e['regle'], $e['valeur']),
             }.'.';
-        }, self::erreurs($schema, $data, '', []));
+        }, self::erreurs($schema, $data, ''));
+    }
+
+    /** Message d'une règle, commun aux deux écritures (validate() et messages()) ; générique pour une règle non traduite. */
+    private static function regleLisible(string $regle, mixed $valeur): string
+    {
+        $v = \is_scalar($valeur) ? (string) $valeur : '';
+
+        return match ($regle) {
+            'enum' => 'valeur non autorisée',
+            'required' => 'obligatoire',
+            'minLength' => "au moins $v caractère(s)",
+            'maxLength' => "au plus $v caractère(s)",
+            'minItems' => "au moins $v élément(s)",
+            'maxItems' => "au plus $v élément(s)",
+            'minProperties' => "au moins $v réglage(s)",
+            'maxProperties' => "au plus $v réglage(s)",
+            'multipleOf' => "doit être un multiple de $v",
+            'uniqueItems' => 'les éléments doivent être tous différents',
+            'oneOf' => 'doit correspondre à une seule des formes permises',
+            'anyOf' => 'ne correspond à aucune des formes permises',
+            'allOf' => 'ne respecte pas toutes les règles du champ',
+            'not' => 'valeur interdite',
+            'additionalProperties' => 'réglage inconnu',
+            'additionalItems' => 'trop d’éléments',
+            'contains' => 'aucun élément ne convient',
+            'propertyNames' => 'nom de réglage non autorisé',
+            'dependencies' => 'dépend d’un autre réglage, absent',
+            'false' => 'aucune valeur n’est permise',
+            default => "valeur non conforme (règle « $regle »)",
+        };
     }
 
     /** Nom des types JSON pour la personne qui remplit le formulaire. */
@@ -297,106 +347,223 @@ final class ConfigSchema
 
     /**
      * Erreurs de validation, structurées : chemin technique, titres lisibles du champ (vide à la racine), règle
-     * enfreinte et sa valeur.
-     *
-     * @param list<string> $titres titres des nœuds parents (déjà mis en forme)
+     * enfreinte et sa valeur. La validation elle-même est celle de `justinrainbow/json-schema` (#19).
      *
      * @return list<array{chemin: string, titres: list<string>, regle: string, valeur: mixed}>
      */
-    private static function erreurs(array $schema, mixed $data, string $path, array $titres): array
+    private static function erreurs(array $schema, mixed $data, string $prefixe): array
     {
-        $erreur = static fn (string $regle, mixed $valeur = null): array => ['chemin' => $path, 'titres' => $titres, 'regle' => $regle, 'valeur' => $valeur];
-
-        if (isset($schema['type']) && !self::matchesType($schema['type'], $data)) {
-            return [$erreur('type', \is_array($schema['type']) ? implode('|', $schema['type']) : $schema['type'])];
+        // Aucune référence externe n'est chargée : seules les `$ref` internes au schéma (« #/… ») se résolvent
+        $recuperateur = new UriRetriever();
+        $recuperateur->setUriRetriever(new PredefinedArray([]));
+        $usine = new Factory(new SchemaStorage($recuperateur, new UriResolver()), $recuperateur);
+        $usine->setDefaultDialect(DraftIdentifiers::DRAFT_7);
+        $validateur = new Validator($usine);
+        $donnee = self::versJson($schema, $schema, $data);
+        try {
+            $validateur->validate($donnee, self::schemaVersJson($schema), Constraint::CHECK_MODE_STRICT | Constraint::CHECK_MODE_DISABLE_FORMAT);
+        } catch (\Throwable) {
+            return [['chemin' => $prefixe, 'titres' => [], 'regle' => 'schema', 'valeur' => null]];
         }
 
-        $errors = [];
-        if (isset($schema['enum']) && \is_array($schema['enum']) && !\in_array($data, $schema['enum'], true)) {
-            $errors[] = $erreur('enum');
-        }
+        $brutes = array_map(static fn (array $e): array => [
+            'pointeur' => (string) $e['pointer'],
+            'regle' => self::REGLES[$e['constraint']['name']] ?? (string) $e['constraint']['name'],
+            'params' => (array) ($e['constraint']['params'] ?? []),
+        ], $validateur->getErrors());
 
-        if (\is_int($data) || \is_float($data)) {
-            if (isset($schema['minimum']) && $data < $schema['minimum']) {
-                $errors[] = $erreur('minimum', $schema['minimum']);
-            }
-            if (isset($schema['maximum']) && $data > $schema['maximum']) {
-                $errors[] = $erreur('maximum', $schema['maximum']);
-            }
-        }
-
-        if (\is_string($data)) {
-            $len = mb_strlen($data);
-            if (isset($schema['minLength']) && $len < $schema['minLength']) {
-                $errors[] = $erreur('minLength', $schema['minLength']);
-            }
-            if (isset($schema['maxLength']) && $len > $schema['maxLength']) {
-                $errors[] = $erreur('maxLength', $schema['maxLength']);
-            }
-        }
-
-        if (\is_array($data) && array_is_list($data) && ($schema['type'] ?? null) === 'array') {
-            $count = \count($data);
-            if (isset($schema['minItems']) && $count < $schema['minItems']) {
-                $errors[] = $erreur('minItems', $schema['minItems']);
-            }
-            if (isset($schema['maxItems']) && $count > $schema['maxItems']) {
-                $errors[] = $erreur('maxItems', $schema['maxItems']);
-            }
-            if (isset($schema['items']) && \is_array($schema['items'])) {
-                // Un élément : « Scène 3 » (titre des éléments), sinon « Scènes n° 3 » (titre de la liste) à sa place
-                $liste = $titres;
-                $titreListe = array_pop($liste) ?? 'Élément';
-                foreach ($data as $i => $item) {
-                    $titreItem = self::titre($schema['items']);
-                    $segment = null !== $titreItem ? $titreItem.' '.($i + 1) : $titreListe.' n° '.($i + 1);
-                    $errors = [...$errors, ...self::erreurs($schema['items'], $item, "{$path}[{$i}]", [...$liste, $segment])];
+        // oneOf / anyOf : une seule erreur pour le champ, pas celles de chacune des formes essayées
+        $alternatives = array_column(array_filter($brutes, static fn (array $e): bool => \in_array($e['regle'], ['oneOf', 'anyOf'], true)), 'pointeur');
+        $brutes = array_filter($brutes, static function (array $e) use ($alternatives): bool {
+            foreach ($alternatives as $p) {
+                if (!\in_array($e['regle'], ['oneOf', 'anyOf'], true) && ($e['pointeur'] === $p || str_starts_with($e['pointeur'], $p.'/'))) {
+                    return false;
                 }
             }
+
+            return true;
+        });
+
+        $erreurs = [];
+        foreach ($brutes as $e) {
+            $segments = '' === $e['pointeur'] ? [] : array_map(
+                static fn (string $s): string => str_replace(['~1', '~0'], ['/', '~'], rawurldecode($s)),
+                explode('/', ltrim($e['pointeur'], '/')),
+            );
+            $erreurs[] = [
+                'chemin' => self::cheminTechnique($prefixe, $segments),
+                'titres' => self::titresDuChemin($schema, $segments),
+                'regle' => $e['regle'],
+                'valeur' => match ($e['regle']) {
+                    'type' => implode('|', array_map(static fn (string $t): string => preg_replace('/^an? /', '', trim($t)) ?? $t, explode(',', (string) ($e['params']['expected'] ?? '')))),
+                    'multipleOf' => $e['params']['divisor'] ?? $e['params']['multipleOf'] ?? null,
+                    default => $e['params'][$e['regle']] ?? null,
+                },
+            ];
         }
 
-        if (\is_array($data) && (!array_is_list($data) || [] === $data) && isset($schema['properties'])) {
-            foreach ($schema['required'] ?? [] as $required) {
-                if (!\array_key_exists($required, $data)) {
-                    $sous = \is_array($schema['properties'][$required] ?? null) ? $schema['properties'][$required] : [];
-                    $errors[] = ['chemin' => ('' === $path ? '' : "$path.").$required, 'titres' => [...$titres, self::titre($sous) ?? (string) $required],
-                        'regle' => 'required', 'valeur' => null];
-                }
+        return array_values(array_unique($erreurs, \SORT_REGULAR));
+    }
+
+    /** Noms des contraintes de la librairie qui diffèrent des mots-clés JSON Schema. */
+    private const REGLES = ['additionalProp' => 'additionalProperties', 'divisibleBy' => 'multipleOf', 'missingMinimum' => 'schema', 'missingMaximum' => 'schema'];
+
+    /** Chemin technique (`liste[0].champ`) d'après les segments du pointeur, préfixé par `$prefixe`. */
+    private static function cheminTechnique(string $prefixe, array $segments): string
+    {
+        $chemin = $prefixe;
+        foreach ($segments as $s) {
+            $chemin .= ctype_digit($s) ? "[$s]" : ('' === $chemin ? $s : ".$s");
+        }
+
+        return $chemin;
+    }
+
+    /**
+     * Titres lisibles du champ désigné par les segments : le `title` de chaque nœud, sinon sa clé ; un élément de liste
+     * est « Scène 3 » (titre des éléments), sinon « Scènes n° 3 » à la place du titre de la liste (#225).
+     *
+     * @return list<string>
+     */
+    private static function titresDuChemin(array $racine, array $segments): array
+    {
+        $titres = [];
+        $noeud = self::resoudre($racine, $racine);
+        foreach ($segments as $s) {
+            $items = \is_array($noeud['items'] ?? null) ? $noeud['items'] : null;
+            if (null !== $items && ctype_digit($s)) {
+                $items = self::resoudre($racine, array_is_list($items) ? (\is_array($items[(int) $s] ?? null) ? $items[(int) $s] : []) : $items);
+                $titreListe = array_pop($titres) ?? 'Élément';
+                $titre = self::titre($items);
+                $titres[] = null !== $titre ? $titre.' '.((int) $s + 1) : $titreListe.' n° '.((int) $s + 1);
+                $noeud = $items;
+                continue;
             }
-            foreach ($schema['properties'] as $name => $sub) {
-                if (\array_key_exists($name, $data) && \is_array($sub)) {
-                    $errors = [...$errors, ...self::erreurs($sub, $data[$name], '' === $path ? (string) $name : "$path.$name", [...$titres, self::titre($sub) ?? (string) $name])];
+            $sous = \is_array($noeud['properties'][$s] ?? null) ? self::resoudre($racine, $noeud['properties'][$s]) : [];
+            $titres[] = self::titre($sous) ?? $s;
+            $noeud = $sous;
+        }
+
+        return $titres;
+    }
+
+    /** Toutes les `$ref` du schéma sont-elles internes (« #… ») et mènent-elles à un nœud qui existe ? */
+    private static function referencesValides(array $racine, mixed $noeud): bool
+    {
+        if (!\is_array($noeud)) {
+            return true;
+        }
+        if (\array_key_exists('$ref', $noeud)) {
+            $ref = $noeud['$ref'];
+            if (!\is_string($ref) || !str_starts_with($ref, '#')) {
+                return false;
+            }
+            $cible = $racine;
+            foreach (array_filter(explode('/', substr($ref, 1)), static fn (string $s): bool => '' !== $s) as $s) {
+                $s = str_replace(['~1', '~0'], ['/', '~'], rawurldecode($s));
+                if (!\is_array($cible) || !\array_key_exists($s, $cible)) {
+                    return false;
                 }
+                $cible = $cible[$s];
+            }
+        }
+        foreach ($noeud as $cle => $valeur) {
+            if (!\in_array($cle, ['default', 'enum', 'const', 'examples', 'x-navinum'], true) && !self::referencesValides($racine, $valeur)) {
+                return false;
             }
         }
 
-        return $errors;
+        return true;
+    }
+
+    /** Suit les `$ref` internes (« #/definitions/… ») d'un nœud ; le nœud tel quel sinon. */
+    private static function resoudre(array $racine, array $noeud): array
+    {
+        for ($i = 0; $i < 10 && \is_string($noeud['$ref'] ?? null) && str_starts_with($noeud['$ref'], '#'); ++$i) {
+            $cible = $racine;
+            foreach (array_filter(explode('/', substr($noeud['$ref'], 1)), static fn (string $s): bool => '' !== $s) as $s) {
+                $s = str_replace(['~1', '~0'], ['/', '~'], rawurldecode($s));
+                if (!\is_array($cible[$s] ?? null)) {
+                    return [];
+                }
+                $cible = $cible[$s];
+            }
+            $noeud = $cible;
+        }
+
+        return $noeud;
+    }
+
+    /** Mots-clés dont la valeur est un schéma, une liste de schémas, ou un objet de schémas. */
+    private const SCHEMA_UN = ['items', 'additionalProperties', 'additionalItems', 'not', 'if', 'then', 'else', 'contains', 'propertyNames'];
+    private const SCHEMA_LISTE = ['allOf', 'anyOf', 'oneOf'];
+    private const SCHEMA_OBJET = ['properties', 'definitions', '$defs', 'patternProperties', 'dependencies'];
+
+    /**
+     * Le schéma (tableau PHP) en objets JSON pour la librairie : un schéma vide `[]` est un objet `{}` (tout est
+     * accepté), une liste reste une liste.
+     */
+    private static function schemaVersJson(mixed $noeud): mixed
+    {
+        if (!\is_array($noeud)) {
+            return $noeud;
+        }
+        $objet = new \stdClass();
+        foreach ($noeud as $cle => $valeur) {
+            $objet->{$cle} = match (true) {
+                \in_array($cle, self::SCHEMA_UN, true) => \is_array($valeur) && array_is_list($valeur) && [] !== $valeur ? array_map(self::schemaVersJson(...), $valeur) : self::schemaVersJson($valeur),
+                \in_array($cle, self::SCHEMA_LISTE, true) => \is_array($valeur) ? array_map(self::schemaVersJson(...), array_values($valeur)) : $valeur,
+                \in_array($cle, self::SCHEMA_OBJET, true) && \is_array($valeur) => (object) array_map(
+                    static fn (mixed $v): mixed => \is_array($v) && array_is_list($v) && [] !== $v ? $v : self::schemaVersJson($v), $valeur),
+                default => self::valeurVersJson($valeur),
+            };
+        }
+
+        return $objet;
+    }
+
+    /** Une valeur quelconque (enum, const, default…) en JSON : tableau associatif → objet, liste → liste. */
+    private static function valeurVersJson(mixed $valeur): mixed
+    {
+        if (!\is_array($valeur)) {
+            return $valeur;
+        }
+
+        return array_is_list($valeur) ? array_map(self::valeurVersJson(...), $valeur) : (object) array_map(self::valeurVersJson(...), $valeur);
+    }
+
+    /**
+     * La donnée (tableau PHP) en JSON, guidée par le schéma pour le seul cas ambigu : `[]` est un objet vide là où le
+     * schéma attend un objet, une liste vide ailleurs.
+     */
+    private static function versJson(array $racine, mixed $schema, mixed $data): mixed
+    {
+        if (!\is_array($data)) {
+            return $data;
+        }
+        $schema = \is_array($schema) ? self::resoudre($racine, $schema) : [];
+        if ([] === $data) {
+            $types = (array) ($schema['type'] ?? []);
+
+            return \in_array('object', $types, true) && !\in_array('array', $types, true) ? new \stdClass() : [];
+        }
+        if (array_is_list($data)) {
+            $items = $schema['items'] ?? null;
+
+            return array_map(static fn (mixed $v, int $i): mixed => self::versJson($racine, \is_array($items) && array_is_list($items) ? ($items[$i] ?? null) : $items, $v), $data, array_keys($data));
+        }
+        $objet = new \stdClass();
+        foreach ($data as $cle => $valeur) {
+            $sous = $schema['properties'][$cle] ?? (\is_array($schema['additionalProperties'] ?? null) ? $schema['additionalProperties'] : null);
+            $objet->{(string) $cle} = self::versJson($racine, $sous, $valeur);
+        }
+
+        return $objet;
     }
 
     /** `title` d'un nœud du schéma, ou null. */
     private static function titre(array $schema): ?string
     {
         return \is_string($schema['title'] ?? null) && '' !== trim($schema['title']) ? trim($schema['title']) : null;
-    }
-
-    private static function matchesType(string|array $type, mixed $data): bool
-    {
-        foreach ((array) $type as $t) {
-            $ok = match ($t) {
-                'object' => \is_array($data) && (!array_is_list($data) || [] === $data),
-                'array' => \is_array($data) && array_is_list($data),
-                'string' => \is_string($data),
-                'integer' => \is_int($data),
-                'number' => \is_int($data) || \is_float($data),
-                'boolean' => \is_bool($data),
-                'null' => null === $data,
-                default => true,
-            };
-            if ($ok) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

@@ -460,12 +460,14 @@ await api.memoire.effacer();              // « Recommencer de zéro »
   que le champ n'est pas évident (unité, exemple). Un champ sans `title` est signalé à l'import (commande et admin,
   sans bloquer) ; un test refuse un manifeste livré qui en a (`ManifesteTitresTest`).
 - **Ce que Navinum valide** (`App\Service\ConfigSchema`, à l'enregistrement dans l'admin, aux jeux de données et aux
-  règles de gamification) : `type`, `properties`, `required`, `items`, `enum`, `minimum`, `maximum`, `minLength`,
-  `maxLength`, `minItems`, `maxItems`, plus les images de la médiathèque (`"format": "navinum-media"`). **Tout le reste
-  est ignoré par le serveur** : `pattern`, `format` (autre que `navinum-media`), `oneOf`/`anyOf`/`allOf`, `const`,
-  `uniqueItems`, `multipleOf`, `additionalProperties` (une clé inconnue est gardée telle quelle), et un `type` inconnu
-  est accepté. Le formulaire (json-editor) en contrôle une partie dans le navigateur, mais ce n'est pas une garantie :
-  **le jeu doit relire prudemment sa configuration**. Validation complète prévue dans #19.
+  règles de gamification) : **tout JSON Schema draft-07** (#19 ; draft-04 à 07 selon `$schema`) : `type`,
+  `properties`, `required`, `items`, `enum`, `const`, bornes, longueurs, `pattern`, `oneOf`/`anyOf`/`allOf`/`not`,
+  `additionalProperties` (à `false`, une clé inconnue est refusée), `uniqueItems`, `multipleOf`, `$ref` vers
+  `#/definitions/…`, plus les images de la médiathèque (`"format": "navinum-media"`). Erreurs en français, champ nommé
+  par son `title`. **Refusé à l'import** : une `$ref` externe ou introuvable, une version de JSON Schema autre que 4 à 7.
+  **Non vérifiés** : `format` (`textarea`, `color`… sont des indications pour le formulaire) et les mots-clés inconnus
+  (ignorés, comme `x-navinum` pour la validation). Le jeu reçoit donc une configuration conforme à son schéma ; il
+  relit quand même prudemment ce que le schéma laisse libre.
 - **Champs secrets** : `"x-navinum": { "secret": true, "verification": { "type": "egalite" | "zone", "tolerance": … },
   "revele": [champs] }` ; jamais envoyés au navigateur, comparés par le serveur. Pas de `default` sur un secret.
 - **Épreuve** (`x-navinum.epreuve` du secret) : `partage` (un élément trouvé l'est pour tout le groupe, défaut) ou non
