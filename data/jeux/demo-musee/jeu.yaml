@@ -159,21 +159,35 @@ parcours:
                 - question: Quel tableau de Claude Monet a donné son nom à l'impressionnisme ?
                   reponses: [Les Nymphéas, 'Impression, soleil levant', La Gare Saint-Lazare, Femmes au jardin]
                   correcte: 1
+                  lieu: Salle 1
+                  anecdote: En 1874, le critique Louis Leroy se moque du titre de ce tableau et traite les exposants d'« impressionnistes ». Le mot est resté, et les peintres l'ont adopté.
                 - question: En quelle année a eu lieu la première exposition des impressionnistes ?
                   reponses: ['1863', '1874', '1889', '1900']
                   correcte: 1
+                  lieu: Salle 1
+                  anecdote: Elle ouvre le 15 avril 1874 et réunit une trentaine d'artistes, en marge du Salon officiel.
                 - question: Chez quel photographe cette première exposition s'est-elle tenue ?
                   reponses: [Niépce, Daguerre, Nadar, Atget]
                   correcte: 2
+                  lieu: Salle 1
+                  anecdote: L'exposition se tient dans l'ancien atelier de Nadar, au 35 boulevard des Capucines, à Paris.
                 - question: Quel peintre est célèbre pour ses danseuses de ballet ?
                   reponses: [Paul Cézanne, Alfred Sisley, Camille Pissarro, Edgar Degas]
                   correcte: 3
+                  lieu: Salle 2
+                  anecdote: Degas a consacré aux danseuses de l'Opéra de Paris plus d'un millier d'œuvres, peintures, pastels, dessins et sculptures.
                 - question: Dans quel village Monet a-t-il peint ses Nymphéas ?
                   reponses: [Giverny, Argenteuil, Étretat, Honfleur]
                   correcte: 0
+                  oeuvre: Nymphéas
+                  legende: Claude Monet, 1906 · huile sur toile
+                  lieu: Salle 3
+                  anecdote: Monet fait creuser le bassin de son jardin en 1893, puis le peint pendant près de trente ans.
                 - question: Qui a peint le « Bal du moulin de la Galette » ?
                   reponses: [Édouard Manet, Pierre-Auguste Renoir, Claude Monet, Gustave Caillebotte]
                   correcte: 1
+                  lieu: Salle 3
+                  anecdote: Renoir a peint ce bal de Montmartre en partie sur place, en faisant poser ses amis parmi les danseurs.
   vie-moderne:
     libelle: La vie moderne
     ordre: 2

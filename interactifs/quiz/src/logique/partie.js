@@ -5,6 +5,11 @@
 
 /** Délai entre le verdict et la question suivante (ms). */
 export const DELAI_SUIVANTE = 2000;
+/** Délai quand le serveur révèle une anecdote : le temps de la lire (ms). */
+export const DELAI_ANECDOTE = 7000;
+
+/** Délai avant la question suivante : plus long s'il y a une anecdote à lire. */
+export const delaiSuivante = (anecdote) => (anecdote ? DELAI_ANECDOTE : DELAI_SUIVANTE);
 /** En dessous de ce nombre de secondes, le minuteur passe en alerte (et l'annonce aux lecteurs d'écran part une fois). */
 export const SECONDES_URGENCE = 5;
 
@@ -24,6 +29,18 @@ export const tempsDeReponse = (tempsParQuestion, restant) => (tempsParQuestion >
 /** Bonne réponse révélée par le serveur une fois la question réglée (`x-navinum.revele`), ou null. */
 export const bonneReponseRevelee = (verdict) => (verdict?.revele && Number.isInteger(verdict.revele.correcte) ? verdict.revele.correcte : null);
 
+/** Anecdote révélée par le serveur avec le verdict (champ secret `anecdote`, `x-navinum.revele`), ou null. */
+export const anecdoteRevelee = (verdict) => {
+    const anecdote = verdict?.revele?.anecdote;
+    return typeof anecdote === 'string' && anecdote.trim() ? anecdote.trim() : null;
+};
+
+/** Part du temps restant (0 à 1), pour le minuteur circulaire. */
+export function partRestante(restant, total) {
+    if (!total || total <= 0) return 0;
+    return Math.min(1, Math.max(0, restant / total));
+}
+
 /**
  * État d'un bouton de réponse après le verdict : `correct` (la bonne), `incorrect` (la nôtre, fausse : seulement une
  * fois le verdict reçu), sinon rien.
@@ -40,12 +57,13 @@ export const apresVerdict = (index, total) => (index < total - 1 ? 'suivante' : 
 
 /**
  * Annonce aux lecteurs d'écran après le verdict : juste, faux (avec la bonne réponse si le serveur l'a révélée), ou
- * temps écoulé.
+ * temps écoulé ; puis l'anecdote éventuelle.
  */
-export function annonceVerdict({ choisie, juste, bonne, reponses }) {
+export function annonceVerdict({ choisie, juste, bonne, reponses, anecdote = null }) {
     const laBonne = bonne !== null && reponses?.[bonne] != null ? ` La bonne réponse était : ${reponses[bonne]}.` : '';
-    if (choisie === null) return `Temps écoulé.${laBonne}`;
-    return juste ? 'Bonne réponse !' : `Mauvaise réponse.${laBonne}`;
+    const leSaviezVous = anecdote ? ` Le saviez-vous ? ${anecdote}` : '';
+    if (choisie === null) return `Temps écoulé.${laBonne}${leSaviezVous}`;
+    return (juste ? 'Bonne réponse !' : `Mauvaise réponse.${laBonne}`) + leSaviezVous;
 }
 
 /** Annonce d'une nouvelle question : son numéro, l'énoncé et le temps. */
@@ -91,3 +109,31 @@ export const xpGagnes = (gains) => (gains?.xp ?? []).reduce((total, gain) => tot
 
 /** Des gains à montrer ? (XP ou médailles) */
 export const aDesGains = (gains) => Boolean(gains) && ((gains.xp?.length ?? 0) > 0 || (gains.medailles?.length ?? 0) > 0);
+
+/**
+ * Classement de fin (#234, podium) : joueurs triés par score décroissant, puis par nom ; `rang` partagé en cas
+ * d'égalité (1, 1, 3…). Le tri ne modifie pas la liste reçue.
+ */
+export function classement(joueurs) {
+    const tries = [...(joueurs ?? [])].sort((a, b) => (b.score - a.score) || String(a.name).localeCompare(String(b.name), 'fr'));
+    return tries.map((joueur) => ({
+        ...joueur,
+        rang: tries.findIndex((j) => j.score === joueur.score) + 1,
+    }));
+}
+
+/** Rang du joueur `nom` et nombre de joueurs (`null` s'il n'est pas dans la partie). */
+export function rangDe(joueurs, nom) {
+    const liste = classement(joueurs);
+    const moi = liste.find((j) => j.name === nom);
+    return moi ? { rang: moi.rang, sur: liste.length } : null;
+}
+
+/** Unité des points : « pt » jusqu'à 1, « pts » au-delà. */
+export const unitePoints = (n) => (Math.abs(n) > 1 ? 'pts' : 'pt');
+
+/** Rang écrit : « 1er », « 2e »… */
+export const ordinal = (rang) => (rang === 1 ? '1er' : `${rang}e`);
+
+/** Initiale d'un nom, pour l'avatar du podium. */
+export const initiale = (nom) => (String(nom ?? '').trim().charAt(0) || '?').toLocaleUpperCase('fr');

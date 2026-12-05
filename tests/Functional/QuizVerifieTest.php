@@ -86,6 +86,35 @@ class QuizVerifieTest extends WebTestCase
         $this->assertStringNotContainsString('correcte', $contenu);
     }
 
+    /**
+     * Anecdote du cartel (#234, partie 2/2), avec le schéma réel du manifeste du quiz : secrète comme la bonne réponse
+     * (elle pourrait la trahir), elle n'arrive au joueur qu'avec le verdict ; une question sans anecdote n'en révèle pas.
+     */
+    public function testLAnecdoteDuManifesteNArriveQuAvecLeVerdict(): void
+    {
+        $manifeste = json_decode((string) file_get_contents(\dirname(__DIR__, 2).'/interactifs/quiz/public/navinum.json'), true);
+        $question = fn (string $q, int $correcte, array $plus = []) => ['question' => $q, 'reponses' => ['a', 'b', 'c', 'd'], 'correcte' => $correcte] + $plus;
+        $this->quiz->setVariable((string) json_encode($manifeste['configSchema']))->setConfiguration(['themes' => [['id' => 'art', 'libelle' => 'Art', 'questions' => [
+            $question('Q1 Monet ?', 1, ['anecdote' => 'Secret '.$this->s.' : le mot est resté.', 'oeuvre' => 'Impression, soleil levant', 'lieu' => 'Salle 2']),
+            $question('Q2', 0),
+        ]]]]);
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $this->client->request('GET', '/api/interactifs/'.$this->id().'/configuration');
+        $this->assertResponseIsSuccessful();
+        $contenu = $this->client->getResponse()->getContent();
+        $this->assertStringContainsString('Impression, soleil levant', $contenu, 'le cartel est public');
+        $this->assertStringNotContainsString('Secret '.$this->s, $contenu, 'l\'anecdote est secrète');
+        $this->assertStringNotContainsString('anecdote', $contenu);
+
+        $g = $this->partie(['interactif' => $this->id()]);
+        $this->assertSame(200, $this->post("/api/session/$g/start", ['variante' => 'art', 'epreuve' => '/themes/0/questions'])['status']);
+        $faux = $this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 3]);
+        $this->assertSame(['correcte' => 1, 'anecdote' => 'Secret '.$this->s.' : le mot est resté.'], $faux['body']['revele'], 'révélée une fois la question répondue');
+        $this->assertSame([], $faux['body']['session']['epreuve']['resolus'], 'rien pour les autres joueurs');
+        $this->assertSame(['correcte' => 0], $this->post("/api/session/$g/verifier", ['element' => 1, 'reponse' => 0])['body']['revele'], 'sans anecdote');
+    }
+
     public function testLeServeurVerifieEtCompteLesReponses(): void
     {
         $g = $this->partie(['interactif' => $this->id()]);
