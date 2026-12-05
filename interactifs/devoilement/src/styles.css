@@ -1,5 +1,17 @@
 /* Styles propres au jeu : uniquement des variables --nv-* du thème Navinum (marque blanche, aucune couleur en dur). */
 .dv-page { padding-block: var(--nv-esp-5) var(--nv-esp-6); }
+
+/* Titre des écrans : le mineur du plateau en vignette (#319). mineur.png = 5 poses côte à côte. */
+.dv-titre { display: flex; align-items: center; gap: var(--nv-esp-2); }
+.dv-mascotte {
+    flex: none; width: 3rem; height: 3rem;
+    background-repeat: no-repeat; background-size: 500% 100%; background-position: 0 0;
+}
+.dv-mascotte--inquiet { background-position: 100% 0; }
+@media (prefers-reduced-motion: no-preference) {
+    .dv-mascotte--repos { animation: dv-cligne 4s steps(1) infinite; }
+}
+@keyframes dv-cligne { 0%, 95% { background-position: 0 0; } 96%, 100% { background-position: 25% 0; } }
 .dv-regles ul { padding-inline-start: var(--nv-esp-5); display: grid; gap: var(--nv-esp-1); }
 .dv-actions { flex-wrap: wrap; }
 
@@ -16,6 +28,8 @@
 @media (min-width: 48rem) {
     .dv-jeu { grid-template-columns: minmax(0, 2fr) minmax(15rem, 1fr); align-items: start; }
 }
+/* Cadre du plateau : un liseré, une marge sombre et un filet, comme le cadre d'une œuvre (hors du canvas, qui garde
+   les gardiens du bord entiers) */
 .dv-plateau { position: relative; }
 .dv-canvas {
     display: block;
@@ -26,6 +40,7 @@
     scroll-margin-top: calc(var(--nv-bandeau-hauteur) + var(--nv-esp-2));
     border-radius: var(--nv-rayon);
     background: var(--nv-fond-profond);
+    box-shadow: 0 0 0 2px var(--nv-bordure-forte), 0 0 0 5px var(--nv-fond-profond), 0 0 0 6px var(--nv-bordure), var(--nv-ombre);
     touch-action: none;
 }
 .dv-voile-pause {
@@ -43,14 +58,15 @@
     padding: var(--nv-esp-5);
     background: var(--nv-surface);
     border-radius: var(--nv-rayon-grand);
-    box-shadow: var(--nv-ombre);
+    /* Même cadre que le plateau : le cartel est l'étiquette de l'œuvre dévoilée */
+    box-shadow: 0 0 0 2px var(--nv-bordure-forte), 0 0 0 5px var(--nv-fond-profond), 0 0 0 6px var(--nv-bordure), var(--nv-ombre);
 }
 .dv-cartel { width: min(100%, 34rem); max-height: 100%; overflow: auto; }
 .dv-cartel h2 { margin: 0; }
 .dv-legende { font-style: italic; color: var(--nv-texte-doux); }
 
-/* Panneau : record, joueur, dévoilé, puis les commandes au pied */
-.dv-panneau { display: flex; flex-direction: column; gap: var(--nv-esp-3); }
+/* Panneau : record, joueur, dévoilé, puis les commandes au pied ; filet de la couleur des bords du plateau */
+.dv-panneau { display: flex; flex-direction: column; gap: var(--nv-esp-3); border-top: 3px solid var(--nv-progression); }
 .dv-nom { font-size: var(--nv-taille-titre-3); margin: 0; }
 .dv-bloc h2 { font-size: var(--nv-taille-petite); text-transform: uppercase; letter-spacing: 0.05em; color: var(--nv-texte-doux); margin: 0 0 var(--nv-esp-1); }
 .dv-bloc p { margin: 0; display: flex; justify-content: space-between; gap: var(--nv-esp-2); }
@@ -128,8 +144,10 @@
 .dv-quiz__resultat:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .dv-quiz__jauge { transition: none; } }
 
-/* Avec le bandeau Navinum, le plateau tient dans la hauteur visible sous le bandeau */
+/* Avec le bandeau Navinum, le plateau tient dans la hauteur visible sous le bandeau (et l'écran de jeu aussi : sinon la
+   page défilait de la hauteur du bandeau sur ordinateur) */
 body.nv-avec-bandeau .dv-canvas { max-height: calc(100dvh - var(--nv-bandeau-hauteur) - 2 * var(--nv-esp-3)); }
+body.nv-avec-bandeau .dv-jeu { min-height: calc(100dvh - var(--nv-bandeau-hauteur)); }
 
 /* Téléphone (#198, règles du kit) : les flèches sont la base du jeu, elles restent toujours visibles, sans défilement.
    Les blocs secondaires (record, objectif en texte, aide clavier, nom du jeu) sont masqués sur petit écran. */
@@ -143,16 +161,17 @@ body.nv-avec-bandeau .dv-canvas { max-height: calc(100dvh - var(--nv-bandeau-hau
    l'essentiel en haut et les flèches en bas. Le bandeau Navinum est alors une colonne sur le bord droit (#197). */
 @media (orientation: landscape) and (max-height: 500px) {
     .dv-jeu {
-        grid-template-columns: auto minmax(9.5rem, 11rem);
+        /* 1fr et non auto : en auto, la colonne prenait la largeur par défaut d'un canvas (300 px), plateau minuscule */
+        grid-template-columns: minmax(0, 1fr) minmax(9.5rem, 11rem);
         align-items: stretch;
         height: 100dvh; min-height: 0; overflow: hidden;
         padding: var(--nv-esp-2) calc(var(--nv-esp-2) + env(safe-area-inset-right)) var(--nv-esp-2) calc(var(--nv-esp-2) + env(safe-area-inset-left));
         gap: var(--nv-esp-2);
         justify-content: center;
     }
-    .dv-plateau { align-self: center; }
+    .dv-plateau { align-self: center; justify-self: center; width: min(100%, calc((100dvh - 2 * var(--nv-esp-2) - 12px) * 1.6)); }
     .dv-canvas, body.nv-avec-bandeau .dv-canvas {
-        width: min(100%, calc((100dvh - 2 * var(--nv-esp-2)) * 1.6));
+        width: 100%;
         max-height: none;
     }
     .dv-panneau {
@@ -185,6 +204,7 @@ body.nv-avec-bandeau .dv-canvas { max-height: calc(100dvh - var(--nv-bandeau-hau
     .dv-quiz { break-before: column; border-top: 0; padding-top: 0; }
     .dv-quiz__choix { min-height: 44px; }
 
+    .dv-mascotte { width: 2rem; height: 2rem; }
     /* Accueil : les boutons avant les règles détaillées */
     .dv-regles ul { display: none; }
     .dv-page { padding-block: var(--nv-esp-3); }
