@@ -439,7 +439,7 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
 sources JavaScript sans framework + Vite dans `interactifs/devoilement/` (créé avec `bin/nouvel-interactif`), tests de
 la logique par `npm test` (Node, lancés par la CI avant le build).
 
-- Jeu **solo** de capture de zones : le curseur circule sur les bords dévoilés, trace une ligne dans le voile, et
+- Jeu **solo** de capture de zones : le curseur (le mineur) circule sur les bords dévoilés, trace une ligne dans le voile, et
   chaque morceau fermé sans **rôdeur** est capturé (diffusion sur une grille de 160 × 100, calculée seulement à la
   fermeture). Ennemis : rôdeurs (étoiles, coupent le tracé), gardiens (carrés, sur les bords), traqueur (triangle,
   remonte le tracé) ; **mèche** si le curseur s'arrête dans le voile. Bonus et pièges pris en les touchant avec le
@@ -475,12 +475,13 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   (`hover: none` et `pointer: coarse`), bloc de quatre flèches de 64 px au pied du panneau, en bas à droite. Échap
   ou page en arrière-plan : pause.
 - **Disposition** : plateau à gauche (deux tiers), panneau à droite (record personnel, joueur, pourcentage dévoilé
-  avec l'objectif, niveau, temps) ; sur téléphone, plateau en haut et panneau compact dessous.
+  avec l'objectif, niveau, temps) ; sur téléphone, plateau en haut et panneau compact dessous. En paysage, la colonne
+  du plateau est en `1fr` (1.6.0) : en `auto`, elle prenait la largeur par défaut d'un canvas, 300 px.
 - **Nom affiché** : libellé de l'interactif du lancement (admin), sinon celui du manifeste ; jamais en dur.
 - **Configuration** (`configSchema`) : `niveaux` (`image`, de type `navinum-media` : par défaut l'image livrée dans
   `images/`, sinon une image de la médiathèque ; le champ `imageLivree` a été retiré en 1.5.0, #183 ; cartel : `titre`, `legende`, `anecdote`, `credit`, `texteAlternatif`, `quiz` ; réglages : `objectif`,
   `rodeurs`, `gardiens`, `traqueur`, `vitesse`, `vitesseGardiens`, `bonus`, `pieges`, `partPieges`, `duree`), `vies`,
-  `modeBorne`, `bandeau`. Les 8 niveaux par défaut suivent la progression du ticket (huit monuments, un par pays).
+  `palette` (1.6.0), `modeBorne`, `bandeau`. Les 8 niveaux par défaut suivent la progression du ticket (huit monuments, un par pays).
 - **Score calculé par le jeu** (pas de vérification par le serveur) : points par case capturée, multipliés pour les
   grandes zones, bonus de fin (pourcentage au-delà de l'objectif, temps restant), 500 points par rôdeur éliminé.
 - **Mémoire du joueur** (`api.memoire`, #176) : `{ niveau, record }` ; écrite à chaque niveau gagné (niveau suivant)
@@ -489,8 +490,33 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   `viesRestantes`, `viesPerdues`) et `partie.terminee` (`niveauAtteint`, `niveaux`, `score`, `victoire`). XP par niveau
   (`10 + 5 * niveau`, 50 pour une victoire) ; médailles du manifeste « Premier coup de pinceau », « Sans une
   égratignure » (`viesPerdues == 0`), « Grand dévoilement » (dernier niveau gagné).
-- Couleurs du plateau : `api.theme.variables()` ; animations réduites : voile fixe, sans particules ni secousses,
-  fondus courts. Sons synthétisés (Web Audio), coupés par défaut.
+- **Graphisme du plateau** (1.6.0, #319) :
+  - **voile** : la couleur de la palette, une matière de tissu (`voile.png`, tissage et plis raccordables), un
+    vignettage, et l'ombre qu'il projette sur l'image (il semble soulevé) ;
+  - **bords** dévoilés : liseré en relief avec une lueur ; **tracé** en cours : trait lumineux cerné de sombre,
+    pointillés clairs qui avancent vers le mineur ; **cadre** du plateau en CSS (liseré, marge, filet, comme un
+    tableau ; hors du canvas, où les gardiens du bord restent entiers) ;
+  - le curseur devient **le mineur** (`mineur.png`, 5 poses) : il marche quand il avance, regarde dans sa direction,
+    cligne des yeux au repos, s'inquiète quand la **mèche** (étincelle) brûle sur son tracé ; lampe frontale allumée ;
+    il signe aussi le titre des écrans (accueil, fin ; inquiet après une défaite) ;
+  - ennemis, bonus et pièges gardent **leur forme** (étoile, carré, triangle, rond, panneau triangulaire) et prennent
+    un dégradé, un double contour sombre puis clair (lisibles sur une image claire comme sombre) et un œil (rôdeur
+    tourné vers sa direction, traqueur vers le mineur, fente des gardiens) ;
+  - effets : étincelles de capture et de fuite, secousse et éclair à la vie perdue ;
+  - le panneau et le cartel reprennent le filet et le cadre du plateau.
+- **Palette d'ambiance** (`src/affichage/palette.js`, seul endroit où sont déclarées les couleurs du plateau) :
+  réglage `palette` de la configuration : `theme` (défaut, dérivée des variables du thème Navinum,
+  `api.theme.variables()` : marque blanche), `parchemin` (papier ancien et ors, images claires), `nuit` (encre bleu
+  nuit et cyan, images sombres). L'interface (panneau, boutons, textes, écrans) garde les variables `--nv-*`. Tests :
+  `tests/palette.test.js` (rôles complets, dérivation du thème, contrastes des palettes fixes).
+- **Ressources** : `public/graphismes/` (`mineur.png`, `voile.png`, 28 Ko en tout), dessinées par
+  `outils/generer-graphismes.py` (Pillow, reproductible, aucune ressource téléchargée), licence CC0 dans
+  `LICENCE-GRAPHISMES.md`.
+- **Fluidité** : le voile composé (matière, vignettage, ombre) est mis en cache et refait seulement quand il change
+  (fondu d'une capture, brouillard, taille) ; les bords aussi. 60 images/s mesurées sur un téléphone simulé en
+  densité 3 (1644 × 1029 pixels de canvas).
+- Animations réduites (`prefers-reduced-motion`) : mineur sans marche ni clignement, pointillés et rôdeurs fixes, sans
+  particules, traînées, secousse ni éclair, fondus courts. Sons synthétisés (Web Audio), coupés par défaut.
 - Données : jeu `data/jeux/devoilement` (interactif, exposition « Monuments du monde », parcours). Test :
   `tests/Functional/JeuDevoilementTest.php`.
 

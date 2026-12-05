@@ -65,9 +65,18 @@ function el(balise, attributs = {}, ...enfants) {
 
 const nombre = (n) => Math.round(n).toLocaleString('fr-FR');
 
+/** Le mineur du plateau (#319), en vignette décorative dans le titre des écrans (pose : repos ou inquiet). */
+function mascotte(pose = 'repos') {
+    return el('span', {
+        class: `dv-mascotte dv-mascotte--${pose}`,
+        'aria-hidden': 'true',
+        style: `background-image: url("${new URL('graphismes/mineur.png', document.baseURI).href}")`,
+    });
+}
+
 function afficher(...contenu) {
     app.className = 'nv-conteneur dv-page';
-    app.replaceChildren(el('h1', {}, jeu.nom), ...contenu);
+    app.replaceChildren(el('h1', { class: 'dv-titre' }, mascotte(), jeu.nom), ...contenu);
 }
 
 function erreurBloquante(e) {
@@ -132,7 +141,7 @@ function regles() {
     return el('div', { class: 'nv-pile dv-regles' },
         el('p', {}, 'Tracez des lignes dans le voile pour découper le plateau : chaque zone fermée sans ennemi dévoile un morceau de l’image.'),
         el('ul', { class: 'nv-doux' },
-            el('li', {}, 'Le curseur avance tant que la flèche est tenue ; pendant un tracé, il est vulnérable.'),
+            el('li', {}, 'Le mineur avance tant que la flèche est tenue ; pendant un tracé, il est vulnérable.'),
             el('li', {}, 'Rôdeurs (étoiles) : leur zone reste voilée et ils coupent les tracés ; si chaque côté en abrite un, la plus petite zone se dévoile et ses rôdeurs s’enfuient. Gardiens (carrés) : ils patrouillent sur les bords.'),
             el('li', {}, 'Ne restez pas immobile dans le voile : une mèche remonte votre tracé.'),
             el('li', {}, 'Touchez ou entourez les bonus (ronds) pour les prendre ; les pièges (triangles) gênent un moment.')));
@@ -187,6 +196,7 @@ function ecranFin({ victoire, cause }) {
         el('p', {}, `Score : ${nombre(partie.score)} points (niveau ${partie.numero + 1} sur ${jeu.niveaux.length})`),
         el('p', {}, nouveauRecord ? 'Nouveau record personnel !' : `Record personnel : ${nombre(jeu.memoire.record)} points`),
         el('div', { class: 'nv-rangee dv-actions' }, actions)));
+    if (!victoire) app.querySelector('.dv-mascotte')?.replaceWith(mascotte('inquiet'));
     app.querySelector('button')?.focus();
 }
 
@@ -287,7 +297,7 @@ function construireEcranJeu(niveau) {
             el('div', { class: 'dv-fleches', role: 'group', 'aria-label': 'Flèches de direction' },
                 fleche('haut', '▲', 'Haut'), fleche('gauche', '◀', 'Gauche'), fleche('bas', '▼', 'Bas'), fleche('droite', '▶', 'Droite'))),
     );
-    jeu.plateau = new Plateau(canvas, { variables: api.theme.variables(), reduit });
+    jeu.plateau = new Plateau(canvas, { variables: api.theme.variables(), reduit, palette: jeu.config.palette });
     mettreAJourPanneau();
     actionsDuBandeau();
 }
@@ -318,7 +328,7 @@ function basculerSon() {
 const NOMS_EFFETS = { gel: 'Gel', pinceau: 'Pinceau', ralenti: 'Ralenti', brouillard: 'Brouillard' };
 const ANNONCES_OBJETS = {
     gel: 'Gel : ennemis immobiles 5 s', vie: 'Une vie en plus !', bouclier: 'Bouclier : le prochain contact est sans danger',
-    pinceau: 'Pinceau : curseur plus rapide 10 s', brouillard: 'Piège : brouillard', ralenti: 'Piège : curseur ralenti',
+    pinceau: 'Pinceau : mineur plus rapide 10 s', brouillard: 'Piège : brouillard', ralenti: 'Piège : mineur ralenti',
 };
 
 function mettreAJourPanneau() {
