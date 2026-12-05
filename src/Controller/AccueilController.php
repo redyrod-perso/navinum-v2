@@ -180,11 +180,18 @@ final class AccueilController extends AbstractController
     /**
      * Écran de connexion du portail (#89) : invité, compte, fournisseurs OAuth. Les interactifs ouverts sans joueur y
      * envoient le visiteur (`?retour=` : la page où revenir, sur le même site uniquement, vérifié dans le navigateur).
+     * Depuis les pages du portail, « Se connecter » ouvre plutôt le même écran en popin (#317).
      */
     #[Route('/connexion', name: 'portail_connexion', methods: ['GET'])]
-    public function connexion(): Response
+    public function connexion(Request $request, Retour $retours): Response
     {
-        return $this->render('portail/connexion.html.twig', ['index' => []]);
+        // « Fermer » (#317) : retour à la page d'où l'on vient (ce site ou un interactif), sinon l'accueil
+        $retour = $retours->nettoyer($request->query->get('retour'));
+
+        return $this->render('portail/connexion.html.twig', [
+            'index' => [],
+            'fermer' => null === $retour || str_starts_with($retour, '/connexion') ? $this->generateUrl('portail_accueil') : $retour,
+        ]);
     }
 
     /** « Mot de passe oublié » (#90) : adresse préremplie (`?email=`), retour conservé (`?retour=`). */

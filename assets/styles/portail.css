@@ -292,9 +292,30 @@ button.portail-ile { background: none; border: 0; padding: 0; font: inherit; col
 .portail-menu > summary { list-style: none; cursor: pointer; }
 .portail-menu > summary::-webkit-details-marker { display: none; }
 .portail-menu-contenu { position: absolute; right: 0; top: calc(100% + var(--nv-esp-2)); width: 220px; padding: var(--nv-esp-3); box-shadow: var(--nv-ombre); z-index: 20; }
-.portail-connexion-page { display: grid; gap: var(--nv-esp-4); padding-top: var(--nv-esp-4); }
-.portail-connexion-page h1 { margin-bottom: 0; }
-.portail-connexion-page .h-carte { font-size: var(--nv-taille-titre-3); }
+/* Écran de connexion (#89), compact (#317) : dans la popin comme sur la page /connexion */
+.portail-connexion-page { display: grid; gap: var(--nv-esp-3); }
+.nv .portail-connexion-page h1 { margin: 0; padding-right: 40px; font-size: 1.3rem; }
+.portail-connexion-page > p { margin: calc(-1 * var(--nv-esp-2)) 0 0; font-size: var(--nv-taille-petite); }
+.portail-connexion-page .nv-carte { padding: var(--nv-esp-3); gap: var(--nv-esp-2); }
+.nv .portail-connexion-page .h-carte { margin: 0; font-size: 1rem; }
+.portail-connexion-page .nv-petit { margin: 0; }
+/* Popin « Se connecter » (#317) : 95 % de l'écran sur un téléphone, une colonne centrée sur un grand écran ;
+   le bouton Fermer reste en place, seul le contenu défile */
+.portail-popin.portail-popin--connexion {
+    width: min(95vw, 30rem); max-width: none; max-height: 95dvh; overflow: hidden;
+}
+@media (max-width: 30rem) { .portail-popin.portail-popin--connexion { width: 95vw; height: 95dvh; } }
+.portail-popin-defile {
+    height: 100%; max-height: 95dvh; overflow-y: auto; overscroll-behavior: contain;
+    padding: var(--nv-esp-4) var(--nv-esp-3) var(--nv-esp-3);
+}
+body:has(dialog[open]) { overflow: hidden; }
+/* Page /connexion (arrivée depuis un interactif) : même fenêtre, posée sur la page */
+.portail-feuille {
+    position: relative; width: min(100% - 2 * var(--nv-esp-3), 30rem); margin: var(--nv-esp-3) auto var(--nv-esp-4);
+    padding: var(--nv-esp-4) var(--nv-esp-3) var(--nv-esp-3); background: var(--nv-surface);
+    border: 1px solid var(--nv-bordure); border-radius: var(--nv-rayon-grand); box-shadow: var(--nv-ombre);
+}
 
 /* ------------------------------------------------------------------ Mon profil (#91) */
 .portail-avatar img { width: 100%; height: 100%; border-radius: 50%; display: block; }

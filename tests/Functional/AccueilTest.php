@@ -31,7 +31,7 @@ class AccueilTest extends WebTestCase
     {
         $crawler = $this->client->request('GET', '/');
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('body[data-controller="portail--joueur"]');
+        $this->assertSelectorExists('body[data-controller~="portail--joueur"]');
         $this->assertSelectorExists('link[href="/theme/navinum.css"]');
 
         $ile = $crawler->filter('.portail-ile')->reduce(fn ($n) => str_contains($n->text(), 'Exposition de test'));
@@ -144,6 +144,29 @@ class AccueilTest extends WebTestCase
         $this->assertSelectorExists('[data-action="portail--joueur#deconnecter"]');
     }
 
+    /** « Se connecter » en popin (#317) : l'écran de connexion par-dessus la page, avec Fermer ; la page /connexion garde Fermer. */
+    public function testConnexionEnPopin(): void
+    {
+        $crawler = $this->client->request('GET', '/');
+        $this->assertSame('portail--fenetre#ouvrirConnexion', $crawler->filter('[data-portail--joueur-target="connexion"]')->attr('data-action'));
+        $popin = $crawler->filter('dialog.portail-popin--connexion[data-portail--fenetre-target="connexion"]');
+        $this->assertCount(1, $popin);
+        $this->assertCount(1, $popin->filter('button.portail-bulle-fermer[aria-label="Fermer"]'));
+        $ecran = $popin->filter('template [data-controller="portail--connexion"]');
+        $this->assertCount(1, $ecran, 'écran créé seulement à l\'ouverture');
+        $this->assertSame('/', $ecran->attr('data-portail--connexion-retour-value'), 'retour à la page en cours');
+
+        // Page /connexion (arrivée depuis un interactif) : pas de popin par-dessus, Fermer ramène d'où l'on vient
+        $crawler = $this->client->request('GET', '/connexion?retour=/profil');
+        $this->assertCount(0, $crawler->filter('dialog.portail-popin--connexion'));
+        $this->assertSame('/profil', $crawler->filter('.portail-feuille a.portail-bulle-fermer')->attr('href'));
+        $this->assertSame('', $crawler->filter('.portail-feuille [data-controller="portail--connexion"]')->attr('data-portail--connexion-retour-value'));
+        foreach (['https://exemple.test/piege', '/connexion', ''] as $retour) {
+            $crawler = $this->client->request('GET', '/connexion?retour='.rawurlencode($retour));
+            $this->assertSame('/', $crawler->filter('.portail-feuille a.portail-bulle-fermer')->attr('href'), $retour ?: 'sans retour');
+        }
+    }
+
     public function testMotDePasseOublie(): void
     {
         $crawler = $this->client->request('GET', '/connexion/mot-de-passe-oublie?email=lea@exemple.test&retour=/interactifs/demo/index.html');
@@ -165,9 +188,10 @@ class AccueilTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertCount(8, $crawler->filter('input[name="avatar"]'), 'galerie d\'avatars');
         foreach (['pseudo', 'prenom', 'nom', 'dateNaissance', 'codePostal', 'ville', 'newsletter'] as $champ) {
-            $this->assertCount(1, $crawler->filter("[name=\"$champ\"]"), $champ);
+            // Dans la page (main) : la popin de connexion, hors de main, a aussi un pseudo
+            $this->assertCount(1, $crawler->filter("main [name=\"$champ\"]"), $champ);
         }
-        $this->assertCount(0, $crawler->filter('[name="genre"], [name="mobile"], [name="adresse"]'), 'champs écartés');
+        $this->assertCount(0, $crawler->filter('main [name="genre"], main [name="mobile"], main [name="adresse"]'), 'champs écartés');
 
         $crawler = $this->client->request('GET', '/connexion');
         $this->assertSelectorExists('.portail-creation input[name="conditions"][required]');

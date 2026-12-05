@@ -1,0 +1,45 @@
+{#
+    Écran de connexion (#89), partagé par la page /connexion et la popin ouverte par « Se connecter » (#317).
+    Variable : retour, la page où revenir une fois connecté (vide : celle de ?retour= dans l'adresse).
+#}
+<div class="portail-connexion-page" data-controller="portail--connexion" data-portail--connexion-interactifs-value="{{ interactifs_url }}" data-portail--connexion-retour-value="{{ retour|default('') }}">
+    <h1 id="portail-connexion-titre">Qui joue&#160;?</h1>
+    <p class="nv-doux">Vos points et vos médailles seront à votre nom.</p>
+
+    <div class="nv-alerte nv-alerte--erreur" data-portail--connexion-target="erreur" role="alert" hidden></div>
+
+    <form class="nv-carte" data-action="portail--connexion#invite">
+        <h2 class="h-carte">Jouer avec un pseudo</h2>
+        <label class="nv-champ"><span>Pseudo</span>
+            <input class="nv-saisie" name="pseudo" maxlength="40" minlength="2" required autocomplete="nickname" placeholder="2 à 40 caractères"></label>
+        <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Jouer</button>
+        <p class="nv-doux nv-petit">Sans compte : votre progression reste sur cet appareil.</p>
+    </form>
+
+    <form class="nv-carte" data-action="portail--connexion#compte">
+        <h2 class="h-carte">Avec un compte</h2>
+        <label class="nv-champ"><span>Adresse e-mail</span>
+            <input class="nv-saisie" type="email" name="email" required autocomplete="email" placeholder="lea@exemple.fr"></label>
+        <label class="nv-champ"><span>Mot de passe</span>
+            <input class="nv-saisie" type="password" name="motDePasse" required minlength="8" autocomplete="current-password"></label>
+        <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Se connecter</button>
+        <a class="nv-bouton nv-bouton--discret" href="{{ path('portail_mot_de_passe_oublie') }}" data-action="portail--connexion#oublie">Mot de passe oublié&#160;?</a>
+        <div class="nv-pile" data-portail--connexion-target="fournisseurs"></div>
+    </form>
+
+    <details class="nv-carte portail-creation">
+        <summary class="h-carte">Pas encore de compte&#160;? Créer un compte</summary>
+        <form class="nv-pile" data-action="portail--connexion#creer">
+            <label class="nv-champ"><span>Adresse e-mail</span>
+                <input class="nv-saisie" type="email" name="email" required autocomplete="email"></label>
+            <label class="nv-champ"><span>Mot de passe</span>
+                <input class="nv-saisie" type="password" name="motDePasse" required minlength="8" autocomplete="new-password">
+                <small class="nv-aide">8 caractères au moins.</small></label>
+            <label class="nv-champ"><span>Pseudo</span>
+                <input class="nv-saisie" name="pseudo" maxlength="40" minlength="2" autocomplete="nickname" placeholder="Affiché dans les jeux"></label>
+            <label class="nv-case"><input type="checkbox" name="conditions" required> J'accepte les <a href="{{ path('portail_conditions') }}" target="_blank">conditions d'utilisation</a></label>
+            <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Créer mon compte</button>
+            <p class="nv-doux nv-petit">Vous pourrez compléter votre profil ensuite (newsletter, avatar…). Si vous jouiez en invité, vous gardez vos points et vos médailles.</p>
+        </form>
+    </details>
+</div>

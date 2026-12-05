@@ -13,7 +13,7 @@
     <script src="/build/navinum-api.js"></script>
     {{ importmap('portail') }}
 </head>
-<body class="nv portail" data-controller="portail--joueur">
+<body class="nv portail" data-controller="portail--joueur portail--fenetre">
     <header class="portail-entete">
         <a class="nv-marque" href="{{ path('portail_accueil') }}"><img src="/theme/logo.svg" alt=""> <span class="portail-marque-nom">Navinum</span></a>
         {# Rappel de la page en cours quand son en-tête a défilé (#317) #}
@@ -32,13 +32,26 @@
                     <button type="button" class="nv-bouton nv-bouton--large" data-action="portail--joueur#deconnecter">Se déconnecter</button>
                 </div>
             </details>
-            <a class="nv-bouton nv-bouton--discret portail-connexion" href="{{ path('portail_connexion', { retour: app.request.requestUri }) }}" data-portail--joueur-target="connexion">Se connecter</a>
+            <a class="nv-bouton nv-bouton--discret portail-connexion" href="{{ path('portail_connexion', { retour: app.request.requestUri }) }}" data-portail--joueur-target="connexion" data-action="portail--fenetre#ouvrirConnexion">Se connecter</a>
         </div>
     </header>
     <main>{% block contenu %}{% endblock %}</main>
     <footer class="portail-pied">
         <a href="{{ path('portail_conditions') }}">Conditions d'utilisation</a> · <a href="{{ path('portail_confidentialite') }}">Confidentialité</a>
     </footer>
+    {#
+        « Se connecter » en popin (#317) : l'écran de connexion n'est créé qu'à l'ouverture (modèle), pour ne pas
+        interroger l'API à chaque page ; sans JavaScript, le lien mène à la page /connexion.
+    #}
+    {% block popin_connexion %}
+    <dialog class="portail-popin portail-popin--connexion" data-portail--fenetre-target="connexion" aria-labelledby="portail-connexion-titre"
+            data-action="click->portail--fenetre#clicFond cancel->portail--fenetre#annuler">
+        <button type="button" class="portail-bulle-fermer" data-action="portail--fenetre#fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+        <div class="portail-popin-defile">
+            <template data-portail--fenetre-target="modele">{% include 'portail/_connexion.html.twig' with { retour: app.request.requestUri } %}</template>
+        </div>
+    </dialog>
+    {% endblock %}
     {# Étapes connues de la page (titre, exposition…), pour « Reprendre » et la bulle d'une étape #}
     <script type="application/json" id="portail-etapes">{{ index|json_encode|raw }}</script>
 </body>

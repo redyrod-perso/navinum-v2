@@ -22,7 +22,11 @@
   View Transitions. **Prod : `bin/console asset-map:compile`** après chaque déploiement (sinon les modules JS ne sont
   pas servis) ; `assets/lib` est exclu d'AssetMapper. Les interactifs, eux, sont des applications Vite indépendantes.
   **Connexion (#89)** : `/connexion?retour=…` (invité, compte, OAuth ; retour sur le même site uniquement), menu du
-  joueur avec « Se déconnecter ». Un interactif hors borne appelle `api.auth.exigerJoueur()` : joueur de l'appareil
+  joueur avec « Se déconnecter ». Depuis les pages du portail, « Se connecter » ouvre le même écran en popin (#317 :
+  partiel `_connexion.html.twig` dans un `<template>` du gabarit, créé à la première ouverture par le contrôleur
+  `fenetre`, 95 % de l'écran sur téléphone, Fermer, Échap, clic sur le fond ; retour à la page en cours ; ouverte
+  d'elle-même au retour d'un fournisseur OAuth). La page `/connexion`, où arrivent les interactifs, a la même
+  présentation et un Fermer vers `retour` (nettoyé par `Retour`, sinon l'accueil). Un interactif hors borne appelle `api.auth.exigerJoueur()` : joueur de l'appareil
   repris (tous modes, `api.auth.reprendre()`), sinon écran de connexion du portail puis retour. Interactif hébergé
   ouvert sans `?nv=` (#173) : la connexion crée un lancement sans étape (`POST /api/portail/interactifs/{id}/lancer`,
   Bearer obligatoire) et renvoie avec `?nv=` ; joueur déjà connecté : renvoyé aussitôt ; jamais de boucle
