@@ -3137,6 +3137,197 @@ petit groupe)</p></td>
 
             
                 
+<h4 class="name" id="BotPartie">BotPartie</h4>
+
+
+
+
+<div class="description">
+    <p>Bot à animer par cette page (#332), donné par <a href="Partie.html#bots"><code>Partie#bots</code></a>.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>id</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Identifiant (option <code>bot</code> de <code>marquerPoint</code> et <code>signaler</code>)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>nom</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Libellé du bot (un des <code>x-navinum.bot.noms</code>, jamais celui d'un joueur)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>niveau</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Niveau de jeu réglé par le placement</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>score</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Score du bot</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
 <h4 class="name" id="ElementPart">ElementPart</h4>
 
 
@@ -6531,6 +6722,8 @@ du joueur (clic, touche)</p></td>
         <th>Type</th>
 
         
+        <th>Attributes</th>
+        
 
         
 
@@ -6556,6 +6749,12 @@ du joueur (clic, touche)</p></td>
             </td>
 
             
+                <td class="attributes">
+                
+
+                
+                </td>
+            
 
             
 
@@ -6578,6 +6777,12 @@ du joueur (clic, touche)</p></td>
             
             </td>
 
+            
+                <td class="attributes">
+                
+
+                
+                </td>
             
 
             
@@ -6602,6 +6807,12 @@ du joueur (clic, touche)</p></td>
             </td>
 
             
+                <td class="attributes">
+                
+
+                
+                </td>
+            
 
             
 
@@ -6624,6 +6835,12 @@ du joueur (clic, touche)</p></td>
             
             </td>
 
+            
+                <td class="attributes">
+                
+
+                
+                </td>
             
 
             
@@ -6648,6 +6865,12 @@ du joueur (clic, touche)</p></td>
             </td>
 
             
+                <td class="attributes">
+                
+
+                
+                </td>
+            
 
             
 
@@ -6671,6 +6894,12 @@ du joueur (clic, touche)</p></td>
             </td>
 
             
+                <td class="attributes">
+                
+
+                
+                </td>
+            
 
             
 
@@ -6693,6 +6922,12 @@ du joueur (clic, touche)</p></td>
             
             </td>
 
+            
+                <td class="attributes">
+                
+
+                
+                </td>
             
 
             
@@ -6718,6 +6953,12 @@ joueur (vide sans dépendances)</p></td>
             </td>
 
             
+                <td class="attributes">
+                
+
+                
+                </td>
+            
 
             
 
@@ -6742,12 +6983,145 @@ libellé, score) et peut revenir pendant le délai de retour (<a href="Partie.ht
             </td>
 
             
+                <td class="attributes">
+                
+
+                
+                </td>
+            
 
             
 
             <td class="description last"><p>Indice de coopération (#283), compté par le serveur sur des actions vérifiables :
 +1 par élément réparti partagé qui a servi à résoudre un élément, +1 par élément conjoint résolu avec un
 autre joueur (0 seul, ou sans épreuve)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>bot</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Bot (#332) : ajouté par le serveur au départ d'une partie d'un seul joueur, si l'interactif
+en déclare un (<code>x-navinum.bot</code>) ; il suit les joueurs humains dans <code>etat.joueurs</code>. Jamais crédité (XP,
+médailles, mémoire)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>id</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Bot : identifiant, à passer à <code>marquerPoint({ bot })</code> et <code>signaler(…, { bot })</code></p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>niveau</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Bot : niveau de jeu réglé par le placement (un des <code>x-navinum.bot.niveaux</code>)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>pilote</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Bot : animé par l'appareil de cette page (voir <a href="Partie.html#bots"><code>Partie#bots</code></a>)</p></td>
         </tr>
 
     
@@ -9303,6 +9677,55 @@ la partie commune.</p>
             
 
             <td class="description last"><p>C'est le joueur de cette page (le hub renvoie aussi nos propres signaux)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>bot</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Signal envoyé au nom d'un bot (#332) : son identifiant (<code>joueur</code> est alors son libellé)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>pilote</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Signal d'un bot animé par cette page (à ignorer comme <code>moi</code>)</p></td>
         </tr>
 
     

@@ -106,6 +106,12 @@ sur `fetch`), jamais dans l'URL ni dans un cookie (plusieurs parties possibles p
   (racine du `configSchema` : `"x-navinum": { "signaux": { "intervalle": 250 } }`, 250 par défaut, borné par
   `PARTIE_SIGNAL_INTERVALLE_MIN` du serveur, 100 par défaut, et 60 000), rafale de 3 tolérée ; au-delà 429
   `TROP_DE_REQUETES`, le signal est ignoré, les autres routes ne sont pas touchées.
+- Bot du joueur seul (#332) : déclaré à la racine du `configSchema` (`"x-navinum": { "bot": { "mode": "navigateur",
+  "noms", "niveaux", "defaut", "champ" } }` ; `mode: "serveur"` refusé à l'import tant qu'il n'existe pas). Au départ
+  d'une partie d'un seul joueur présent, l'état porte `bots: [{ id, name, bot: true, niveau, score, pilotePar }]`
+  (jamais dans `players`). Au nom du bot : `POST /score` `{ score, bot }` et `POST /signal` `{ type, donnees, bot }`
+  (publié `{ joueur: <libellé du bot>, type, donnees, bot }`), réservés au joueur qui l'anime (403 `NON_AUTORISE`).
+  Un bot n'est jamais crédité (XP, médailles, mémoire, `joueurs` des événements).
 - Messages vocaux (#265) : `POST /api/session/{id}/vocal` (multipart `fichier`, `duree` en ms, `launchToken` ou
   `interactif`) → 201 `{ url, duree }`, publié aux joueurs (`partie.vocal` → `{ joueur, url, duree }`). Partie en
   cours d'au moins deux joueurs, joueurs seulement (403 `NON_AUTORISE`, 409 `PARTIE_TERMINEE`) ; WebM, Ogg ou MP4 reconnu au contenu, durée

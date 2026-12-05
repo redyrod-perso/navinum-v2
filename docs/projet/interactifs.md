@@ -230,6 +230,28 @@ et `partie.onSignal()` (0.41.0). Contrat : `specs/005-interactifs-config/contrac
   pour `partie.etat`) ; les signaux rejoués après une coupure sont anciens : un jeu interpole vers la dernière
   position reçue.
 
+### Bot du joueur seul (#332)
+
+Décision du porteur (05/12/2026) : aucun jeu ne se joue seul. `App\Partie\Bots` (socle générique, aucun nom de jeu) :
+
+- **Déclaration** : `x-navinum.bot` à la racine du `configSchema` : `mode` (`navigateur` ; `serveur` réservé et
+  refusé tant qu'il n'existe pas), `noms`, `niveaux`, `defaut`, `champ` (champ de la configuration du placement qui
+  règle le niveau, `niveauBot` par défaut, dont l'`enum` doit être pris dans `niveaux`). Vérifiée par
+  `ConfigSchema::erreursDuSchema` (import du manifeste et champ « Configuration » de l'admin).
+- **Départ** (`POST /api/session/{id}/start`) : si un seul joueur est présent (`Retour::presents`), le serveur ajoute
+  `session.bots = [{ id: "bot-1", name, bot: true, niveau, score: 0, pilote }]`, `pilote` étant le visiteur de ce
+  joueur. Un libellé est tiré parmi ceux qu'aucun joueur ne porte. Un nouveau départ recalcule la liste.
+- **Liste à part** : les bots ne sont jamais dans `players`. Ainsi présence, hôte, places, répartition, épreuve,
+  `SessionScoreVerifier` (`joueurs`), webhooks et portail ne voient que les humains, sans changement. Un bot n'a pas
+  de visiteur : aucun XP, médaille ni mémoire ne peut lui revenir.
+- **Publié** : `publique()` remplace `pilote` (visiteur, jamais publié) par `pilotePar` (libellé du joueur).
+- **Pilotage** : `POST /score` `{ score, bot }` et `POST /signal` `{ type, donnees, bot }` : seul le visiteur `pilote`
+  agit au nom du bot (sinon 403 `NON_AUTORISE`). Score : même règle que pour un joueur (+1 au plus par appel). Signal :
+  publié avec le libellé du bot et `bot: <id>`, débit compté à part de celui du joueur.
+- Librairie (0.50.0) : `partie.bots()`, `marquerPoint({ bot })`, `signaler(type, donnees, { bot })`, bot dans
+  `etat.joueurs` (`bot: true`). Doc du développeur : `docs/projet/kit-developpeur.md`.
+- Tests : `tests/Functional/PartieBotTest.php`, `tests/Unit/Partie/BotsTest.php`, librairie (#332).
+
 ### Messages vocaux (#265)
 
 Un joueur maintient un bouton, sa voix (20 s au plus) part à son groupe, qui l'entend à la fin de l'enregistrement :

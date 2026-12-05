@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Partie\ConfigurationPartie;
+use App\Partie\Bots;
 use App\Partie\Epreuve;
 use App\Partie\Invitation;
 use App\Partie\Repartition;
@@ -201,6 +202,12 @@ class SessionController extends AbstractController
         return self::error('Seuls les joueurs du groupe peuvent suivre la partie.', 'NON_AUTORISE', 403);
     }
 
+    /** Action au nom d'un bot (#332) inconnu de la partie, ou d'un bot que l'appareil ne pilote pas. */
+    private static function refusBot(): JsonResponse
+    {
+        return self::error('Seul l\'appareil du joueur qui anime ce bot peut agir en son nom.', 'NON_AUTORISE', 403);
+    }
+
     private static function joueur(string $nom, string $visiteur, bool $leader): array
     {
         return ['name' => $nom, 'visiteur' => $visiteur, 'score' => 0, 'joinedAt' => time(), 'isLeader' => $leader];
@@ -213,6 +220,9 @@ class SessionController extends AbstractController
             return null;
         }
         $dependances = isset($session['epreuve']['requiert']);
+        if (isset($session['bots'])) {
+            $session['bots'] = Bots::publics($session); // #332 : jamais le visiteur qui pilote le bot
+        }
         foreach ($session['players'] ?? [] as $i => $player) {
             unset($session['players'][$i]['visiteur']);
             if (Retour::parti($player)) {
@@ -752,15 +762,24 @@ class SessionController extends AbstractController
         if (null === $index) {
             return self::error('Seuls les joueurs du groupe peuvent envoyer des signaux.', 'NON_AUTORISE', 403);
         }
+        // Au nom d'un bot (#332) : seul l'appareil qui le pilote ; son débit se compte à part de celui du joueur
+        $bot = null;
+        if (property_exists($corps, 'bot')) {
+            $bot = Bots::index($session, $corps->bot);
+            if (null === $bot || !Bots::pilote($session, $bot, $visiteur)) {
+                return self::refusBot();
+            }
+        }
+        $emetteur = null === $bot ? $visiteur : 'bot|'.$session['bots'][$bot]['id'];
         $intervalle = $this->signaux->intervalle($session['signaux']['intervalle'] ?? null);
-        if (!$this->signaux->accepter(Parties::cle($sessionId).'|'.$visiteur, $intervalle)) {
+        if (!$this->signaux->accepter(Parties::cle($sessionId).'|'.$emetteur, $intervalle)) {
             return self::error(\sprintf('Signaux trop rapprochés : un toutes les %d ms au plus.', $intervalle), 'TROP_DE_REQUETES', 429);
         }
         $this->tempsReel->publier(self::sessionTopic($sessionId), 'partie.signal', [
-            'joueur' => (string) $session['players'][$index]['name'],
+            'joueur' => (string) (null === $bot ? $session['players'][$index]['name'] : $session['bots'][$bot]['name']),
             'type' => $type,
             'donnees' => $donnees,
-        ]);
+        ] + (null === $bot ? [] : ['bot' => (string) $session['bots'][$bot]['id']]));
 
         return new JsonResponse(['status' => 'ok'], 202);
     }
@@ -1305,6 +1324,8 @@ class SessionController extends AbstractController
         if (null !== $reparties) {
             $session['repartition'] = Repartition::demarrer(array_keys($reparties['elements']), array_column($session['players'], 'visiteur'), $reparties['absence']);
         }
+        // Bot (#332, `x-navinum.bot`) : un seul joueur présent au départ → un bot joue avec lui, piloté par son appareil
+        $session = Bots::demarrer($session, Bots::declaration($partie['schema'] ?? null), $partie['config'] ?? []);
 
         // Démarrer la partie
         $session['status'] = 'playing';
@@ -1549,11 +1570,23 @@ class SessionController extends AbstractController
             return self::error('Score refusé : aucune partie en cours ou score invalide.', 'SCORE_REFUSE', 409);
         }
         $index = self::indexJoueur($session, $visiteur);
-        $current = null === $index ? null : (int) ($session['players'][$index]['score'] ?? 0);
+        // Au nom d'un bot (#332) : joueur du groupe qui pilote ce bot seulement
+        $liste = 'players';
+        if (\is_array($data) && \array_key_exists('bot', $data)) {
+            if (null === $index) {
+                return self::nonJoueur();
+            }
+            $liste = 'bots';
+            $index = Bots::index($session, $data['bot']);
+            if (null === $index || !Bots::pilote($session, $index, $visiteur)) {
+                return self::refusBot();
+            }
+        }
+        $current = null === $index ? null : (int) ($session[$liste][$index]['score'] ?? 0);
         if (null === $current || $score < $current || $score > $current + 1) {
             return self::error('Score refusé : il ne peut augmenter que d\'un point par bonne réponse.', 'SCORE_REFUSE', 409);
         }
-        $session['players'][$index]['score'] = $score;
+        $session[$liste][$index]['score'] = $score;
         $this->saveSession($sessionId, $session);
         $this->notifySessionUpdate($sessionId);
 

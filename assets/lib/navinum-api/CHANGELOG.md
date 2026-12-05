@@ -13,6 +13,19 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 - `api.portail.catalogue()` : l'interactif de chaque étape porte aussi `synopsis`, `description` et `images` (liste
   d'adresses absolues), pour présenter l'étape au visiteur (#317). Réponse du serveur seulement, librairie inchangée.
 
+## [0.50.0] - 2026-12-05
+
+### Added
+- Bot d'un joueur seul (#332), déclaré par l'interactif (`x-navinum.bot`, mode `navigateur`) et ajouté par le serveur
+  au départ d'une partie d'un seul joueur :
+  - `partie.bots()` : bots à animer par cette page (`[{ id, nom, niveau, score }]`) ;
+  - `partie.marquerPoint({ bot })` et `partie.signaler(type, donnees, { bot })` : au nom du bot (`NON_AUTORISE` pour
+    un bot que cette page n'anime pas) ; les signaux du bot ont leur propre rythme ;
+  - `etat.joueurs` : le bot suit les joueurs (`bot: true`, `id`, `niveau`, `pilote`) ; les joueurs humains ont
+    `bot: false` ; `etat.places` ne compte que les humains ;
+  - signal reçu : `bot` (identifiant du bot, ou null) et `pilote` (bot animé par cette page).
+- `api.sessions.updateScore` et `api.sessions.signal` acceptent `bot` dans leurs données.
+
 ## [0.49.0] - 2026-12-05
 
 ### Added
