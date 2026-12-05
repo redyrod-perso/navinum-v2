@@ -28,6 +28,7 @@ import { indicesEquipe, indicesPour, mesIndices } from './enigmes/indices.js';
 import { alerteEntre, bilan, debriefing, formaterDuree, lireEnigmes, lireMission, nouveautes, progression } from './enigmes/mission.js';
 import { encoderReponse, messageVerification } from './enigmes/reponses.js';
 import { appliquerAttention, suiviAttention } from './interface/attention.js';
+import { avecTutorielVu, etapesTutoriel, lireTutoriel, parcours, tutorielVu } from './interface/tutoriel.js';
 import { ecouterCommandes } from './interface/commandes.js';
 import { fichesDesObjets, suiviExamens } from './monde/interactions.js';
 import {
@@ -75,6 +76,9 @@ const etat = {
     // Boutons qui se signalent quand ils deviennent utiles (#322) ; énigme à deux qui attend un second joueur
     attention: { examiner: suiviAttention(), parler: suiviAttention() },
     attenteConjointe: null, // { objet, rang, expire }
+    tutoriel: lireTutoriel({}), // textes du tutoriel (#323, manifeste)
+    tuto: null, // tutoriel en cours (parcours des étapes), ou null
+    tutoApresBriefing: false, // le tutoriel est proposé à la fermeture du briefing
     arretOrientation: null,
     messages: new Map(), // rang → dernier message de vérification
     part: [], // mes indices répartis (serveur)
@@ -443,6 +447,7 @@ function tempsEcoule() {
     }
     etat.finie = true;
     majTourner();
+    fermerTutoriel({ annonce: false });
     etat.scene?.figer(true);
     basculerRepere(false);
     const { fin } = etat.vues;
@@ -707,6 +712,7 @@ function finDePartie(e) {
     if (etat.finie) return;
     etat.finie = true;
     majTourner();
+    fermerTutoriel({ annonce: false });
     clearInterval(etat.chrono);
     etat.scene?.figer(true);
     basculerRepere(false);
@@ -791,7 +797,13 @@ async function entrer({ multi = false } = {}) {
     const panneau = el('dialog', { class: 'nv-panneau ao-panneau', 'aria-labelledby': 'ao-panneau-titre' });
     panneau.addEventListener('close', fermerPanneau);
     const briefing = el('dialog', { class: 'nv-panneau ao-panneau', 'aria-labelledby': 'ao-briefing-titre' });
-    briefing.addEventListener('close', () => { if (!etat.panneau && !etat.finie) etat.scene?.figer(false); });
+    briefing.addEventListener('close', () => {
+        if (!etat.panneau && !etat.finie) etat.scene?.figer(false);
+        if (etat.tutoApresBriefing) {
+            etat.tutoApresBriefing = false;
+            proposerTutoriel();
+        }
+    });
     const fin = el('dialog', { class: 'nv-panneau ao-panneau', 'aria-labelledby': 'ao-fin-titre' });
     fin.addEventListener('cancel', (ev) => ev.preventDefault()); // la partie est finie : on revient par le bouton
     // Signaux prédéfinis (multijoueur) : touches 1 à 4, ou boutons
@@ -818,13 +830,20 @@ async function entrer({ multi = false } = {}) {
         el('p', {}, 'Les Archives se jouent mieux en paysage : la salle est plus grande et les commandes ne la cachent pas.'),
         el('button', { type: 'button', class: 'nv-bouton', onclick: () => { etat.portraitAccepte = true; majTourner(); } }, 'Jouer quand même'));
     etat.vues.tourner = tourner;
+    // Tutoriel (#323) : carte non bloquante dans la salle (la partie continue), et « ? » pour le revoir
+    const tuto = el('div', { class: 'ao-tuto', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'ao-tuto-titre', hidden: true });
+    const aideTuto = el('button', { type: 'button', class: 'nv-bouton ao-aide-tuto', title: 'Tutoriel', 'aria-label': 'Revoir le tutoriel', onclick: lancerTutoriel }, '?');
+    Object.assign(etat.vues, { tuto, aideTuto, signaux });
+    etat.tuto = null;
+    etat.tutoApresBriefing = false;
+    ecouterEchapTutoriel();
 
     // La salle, et ses commandes en surimpression aux coins (HUD, joystick, « Examiner ») ; les actions d'équipe
     // (indices, signaux, voix) sont HORS de la salle (#321) : barre en bas en portrait, colonne sur le côté sinon
     app.className = 'ao-jeu';
     scene.append(
         el('div', { class: 'ao-hud' }, el('h1', { class: 'ao-titre' }, etat.nom), chrono, enigmesHud, progression, equipe, fps),
-        journalZone, touches, joystick, examiner);
+        journalZone, touches, joystick, examiner, aideTuto, tuto);
     app.replaceChildren(scene,
         el('div', { class: 'ao-actions' }, boutonIndices, signaux, voix), tourner, panneau, indices, briefing, fin);
     suivreOrientation();
@@ -1059,7 +1078,13 @@ function surSallePrete(monde, salle, multi) {
         annoncer(multi
             ? `La partie commence. Vous êtes dans ${dansLaPhrase(salle.titre)} avec votre équipe : ${objets}.${texte}`
             : `Vous êtes dans ${dansLaPhrase(salle.titre)} : ${objets}.${texte}`);
-        if (multi && etat.mission.briefing) ouvrirBriefing();
+        // Tutoriel (#323) : proposé après le briefing, ou dès l'entrée s'il n'y en a pas
+        if (multi && etat.mission.briefing) {
+            etat.tutoApresBriefing = true;
+            ouvrirBriefing();
+        } else {
+            proposerTutoriel();
+        }
     } else {
         journal(`Vous entrez dans ${dansLaPhrase(salle.titre)} : ${objets}.${texte}`);
     }
@@ -1075,6 +1100,116 @@ function ouvrirBriefing() {
         el('form', { method: 'dialog' }, el('button', { class: 'nv-bouton nv-bouton--principal' }, 'C’est parti !')));
     briefing.showModal();
     briefing.querySelector('button').focus();
+}
+
+// --- Tutoriel (#323) : logique des étapes dans src/interface/tutoriel.js -----------------------------------------------
+/** Coéquipiers dans la partie (pas l'entraînement seul) : le chrono tourne pour eux pendant le tutoriel. */
+const avecCoequipiers = () => etat.multi && !etat.entrainement;
+
+/** À la première partie, propose le tutoriel une seule fois (mémoire du joueur) ; ensuite, bouton « ? ». */
+async function proposerTutoriel() {
+    if (!etat.tutoriel.proposer || etat.finie) return;
+    let memoire;
+    try {
+        memoire = await api.memoire?.lire?.();
+    } catch (err) {
+        return; // mémoire illisible : on ne propose rien (le bouton « ? » reste là)
+    }
+    if (tutorielVu(memoire) || etat.finie || etat.tuto || !etat.vues?.tuto?.isConnected) return;
+    Promise.resolve(api.memoire?.ecrire?.(avecTutorielVu(memoire))).catch(() => {});
+    const t = etat.tutoriel;
+    afficherCarteTuto({
+        titre: 'Tutoriel',
+        textes: [t.proposition, avecCoequipiers() ? t.avertissement : null],
+        boutons: [['Voir le tutoriel (1 min)', lancerTutoriel, true], ['Passer', () => fermerTutoriel()]],
+        annonce: `${t.proposition}${avecCoequipiers() ? ` ${t.avertissement}` : ''} Voir le tutoriel, ou Passer (Échap).`,
+    });
+}
+
+/** Lance le tutoriel depuis la première étape (proposition acceptée, ou bouton « ? »). */
+function lancerTutoriel() {
+    if (etat.finie || !etat.vues?.tuto) return;
+    etat.tuto = parcours(etapesTutoriel(etat.tutoriel, {
+        equipe: etat.multi,
+        voix: avecCoequipiers() && typeof api.voix?.pour === 'function',
+        enigmes: etat.enigmes.length > 0,
+        portes: etat.salles.length > 1,
+    }));
+    rendreEtapeTuto();
+}
+
+function rendreEtapeTuto() {
+    const p = etat.tuto;
+    if (!p || p.fini) {
+        fermerTutoriel();
+        return;
+    }
+    const e = p.etape;
+    const rang = `${p.index + 1} / ${p.total}`;
+    const aller = (sens) => () => {
+        if (sens < 0) p.precedent(); else p.suivant();
+        rendreEtapeTuto();
+    };
+    afficherCarteTuto({
+        titre: e.titre,
+        rang,
+        textes: [e.texte, p.premiere && avecCoequipiers() ? etat.tutoriel.avertissement : null],
+        boutons: [
+            p.premiere ? null : ['Précédent', aller(-1)],
+            [p.derniere ? 'Terminer' : 'Suivant', aller(1), true],
+            ['Passer', () => fermerTutoriel()],
+        ].filter(Boolean),
+        annonce: `Tutoriel, étape ${p.index + 1} sur ${p.total} : ${e.titre}. ${e.texte}`,
+    });
+    marquerCibleTuto(e.cibles);
+}
+
+/** Remplit la carte du tutoriel et y met le focus (bouton principal). */
+function afficherCarteTuto({ titre, rang = null, textes, boutons, annonce }) {
+    const carte = etat.vues?.tuto;
+    if (!carte) return;
+    marquerCibleTuto(null);
+    remplacer(carte,
+        el('h2', { id: 'ao-tuto-titre' }, titre, rang ? el('span', { class: 'ao-tuto__rang' }, ` · étape ${rang}`) : null),
+        textes.filter(Boolean).map((t) => el('p', {}, t)),
+        el('div', { class: 'ao-tuto__boutons' }, boutons.map(([libelle, action, principal]) => el('button', {
+            type: 'button', class: `nv-bouton${principal ? ' nv-bouton--principal' : ''}`, onclick: action,
+        }, libelle))));
+    carte.hidden = false;
+    annoncer(annonce);
+    carte.querySelector('.nv-bouton--principal')?.focus();
+}
+
+/** Met en évidence l'élément dont parle l'étape (le premier visible de la liste), ou rien. */
+function marquerCibleTuto(cibles) {
+    for (const n of document.querySelectorAll('.ao-tuto-cible')) n.classList.remove('ao-tuto-cible');
+    const cible = (cibles ?? []).map((c) => etat.vues?.[c]).find((n) => n?.getClientRects?.().length);
+    cible?.classList.add('ao-tuto-cible');
+}
+
+/** Ferme la carte (Passer, Terminer, Échap, fin de partie) ; le focus passe au « ? » (les flèches déplacent toujours). */
+function fermerTutoriel({ annonce = true } = {}) {
+    const carte = etat.vues?.tuto;
+    etat.tuto = null;
+    marquerCibleTuto(null);
+    if (!carte || carte.hidden) return;
+    const avaitFocus = carte.contains(document.activeElement);
+    carte.hidden = true;
+    carte.replaceChildren();
+    if (annonce) annoncer('Tutoriel fermé. Le bouton « ? » le rouvre.');
+    if (avaitFocus) etat.vues.aideTuto?.focus();
+}
+
+let echapTutorielEcoute = false;
+/** Échap ferme le tutoriel (sauf quand un panneau est ouvert : Échap ferme alors le panneau). */
+function ecouterEchapTutoriel() {
+    if (echapTutorielEcoute) return;
+    echapTutorielEcoute = true;
+    document.addEventListener('keydown', (ev) => {
+        if (ev.key !== 'Escape' || etat.vues?.tuto?.hidden !== false || document.querySelector('dialog[open]')) return;
+        ev.preventDefault();
+        fermerTutoriel();
+    });
 }
 
 /** Salle où mène une porte. */
@@ -1208,6 +1343,7 @@ function appliquerConfiguration(config) {
     etat.enigmes = lireEnigmes(config); // sans solution, indices, explication ni anecdote : ils restent sur le serveur
     etat.salles = lireSalles(config); // #263 : les salles de la mission, reliées par les portes des cartes
     etat.mission = lireMission(config); // #263 : titre, briefing, alertes de fin
+    etat.tutoriel = lireTutoriel(config); // #323 : textes du tutoriel
 }
 
 async function demarrer() {

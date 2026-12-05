@@ -562,6 +562,9 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   utiles (objet pas encore examiné, coéquipier qui attend sur une énigme à deux, porte ouverte avec une flèche dans la
   salle, premier message vocal), trois pulsations au plus, contour seul si mouvement réduit, éteints dès qu'on agit ;
   « Signaler » un message vocal demande une confirmation.
+  Tutoriel (#323, manifeste 0.12.0) : proposé une seule fois à la première partie (mémoire du joueur), puis par le
+  bouton « ? » ; carte non bloquante (le chrono tourne), étapes selon la partie, Échap pour passer, textes dans
+  `configSchema.tutoriel`.
 - **Phase 4 (#263), gamification** (manifeste 0.6.0) : à la fin, chaque joueur envoie `mission.terminee`
   (`{ groupe, joueur }`, règle `scoreSession` : le serveur reprend le résultat de la partie). XP : énigmes de l'équipe
   (×20) et les siennes (×10), moins 5 par indice demandé par l'équipe ; victoire 50 + 1 par 30 s restantes ; 30 sans
