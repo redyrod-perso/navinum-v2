@@ -35,14 +35,15 @@ export const PALETTES = {
 };
 
 /**
- * Couleurs des joueurs (#333) : corail, lavande, bleu, rose, vert, sable, distinctes des bords, de la mèche et des
- * ennemis de chaque palette. Couleurs de secours en attendant les variables `--nv-joueur-1` à `6` du thème (#332) ;
- * contrastes vérifiés avec le graphisme à plusieurs (partie 2/2).
+ * Couleurs des joueurs (#333) : corail, lavande, bleu, rose, vert, sable. Chacune s'écarte nettement (ΔE ≥ 35, voir
+ * {@link ecartCouleurs}) du voile, des bords, du tracé, de la mèche, des ennemis et des objets de sa palette, et des
+ * autres joueurs (ΔE ≥ 25) ; vérifié par `tests/palette.test.js`. Couleurs de secours en attendant les variables
+ * `--nv-joueur-1` à `6` du thème (#332).
  */
 export const COULEURS_JOUEURS = {
-    theme: ['#ff9e7a', '#b39ddb', '#5b8def', '#f48fb1', '#9ccc65', '#e6d3a3'],
-    parchemin: ['#d0603f', '#7b5ea7', '#2f6fb0', '#b0417a', '#3f7f3a', '#8a6d3b'],
-    nuit: ['#ff9a76', '#b8a4ff', '#6fa8ff', '#ff7ac6', '#8ee06b', '#e8d5b0'],
+    theme: ['#f9b894', '#b49fdb', '#5a8ded', '#f391b3', '#9ecc66', '#e3dbab'],
+    parchemin: ['#f49271', '#a689d2', '#4795f5', '#c7578f', '#578e29', '#83683f'],
+    nuit: ['#f6a38e', '#aca8fa', '#2a99f4', '#ed97d7', '#8bdf68', '#e8d4b0'],
 };
 
 /** Couleurs des six joueurs pour une palette (inconnue : `theme`). */
@@ -97,4 +98,24 @@ export function contraste(a, b) {
 export function melange(a, b, f) {
     const [r, g, bl] = a.map((v, k) => Math.round(v + (b[k] - v) * f));
     return `rgb(${r}, ${g}, ${bl})`;
+}
+
+/**
+ * Écart perçu entre deux couleurs [r, g, b] : distance dans l'espace CIELAB (ΔE 1976). Vers 2,3 : à peine visible ;
+ * au-delà de 25 à 35 : deux couleurs qu'on ne confond pas sur un petit élément.
+ */
+export function ecartCouleurs(a, b) {
+    const lab = (rgb) => {
+        const [r, g, bl] = rgb.map((v) => {
+            const c = v / 255;
+            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+        const x = f((r * 0.4124 + g * 0.3576 + bl * 0.1805) / 0.95047);
+        const y = f(r * 0.2126 + g * 0.7152 + bl * 0.0722);
+        const z = f((r * 0.0193 + g * 0.1192 + bl * 0.9505) / 1.08883);
+        return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+    };
+    const [p, q] = [lab(a), lab(b)];
+    return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
 }

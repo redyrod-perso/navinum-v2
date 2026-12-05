@@ -9,11 +9,11 @@
   "events": [
     {
       "type": "niveau.termine",
-      "description": "Manche terminée (objectif, temps ou dernier mineur en jeu). Payload : { niveau (rang, 1 pour le premier), niveaux (nombre de niveaux), pourcentage (dévoilé par tous), score (points gagnés dans ce niveau), duree (secondes), viesRestantes, viesPerdues (dans ce niveau), rang (classement à la surface, 1 pour le premier), joueurs (nombre de mineurs) }"
+      "description": "Manche terminée (objectif, temps ou dernier mineur en jeu). Payload : { niveau (rang, 1 pour le premier), niveaux (nombre de niveaux), pourcentage (dévoilé par tous), score (points gagnés dans ce niveau), duree (secondes), viesRestantes, viesPerdues (dans ce niveau), rang (classement de la manche à la surface, 1 pour le premier, ex aequo au même rang), joueurs (nombre de mineurs) }"
     },
     {
       "type": "partie.terminee",
-      "description": "Fin de partie : dernier niveau joué, ou abandonnée. Payload : { niveauAtteint, niveaux, score (total de la partie), victoire (partie menée jusqu'au dernier niveau), rang (au total des scores, 1 pour le premier), joueurs (nombre de mineurs) }"
+      "description": "Fin de partie : dernier niveau joué, ou abandonnée. Payload : { niveauAtteint, niveaux, score (total de la partie), victoire (dernière manche gagnée : 1er, ex aequo compris ; fausse si abandon), rang (au total des scores, 1 pour le premier), joueurs (nombre de mineurs) }"
     },
     {
       "type": "quiz.repondu",
@@ -446,12 +446,12 @@
         {
           "medaille": "Premier coup de pinceau",
           "evenement": "niveau.termine",
-          "si": "niveau == 1"
+          "si": "niveau == 1 and rang == 1"
         },
         {
           "medaille": "Sans une égratignure",
           "evenement": "niveau.termine",
-          "si": "viesPerdues == 0"
+          "si": "rang == 1 and viesPerdues == 0"
         },
         {
           "medaille": "Grand dévoilement",
@@ -473,20 +473,20 @@
     "medailles": [
       {
         "libelle": "Premier coup de pinceau",
-        "description": "Une première image dévoilée au jeu Dévoilement.",
-        "condition": "Gagner le premier niveau de Dévoilement.",
+        "description": "Une première manche gagnée au jeu Dévoilement.",
+        "condition": "Finir premier de la première manche de Dévoilement (ex aequo compris).",
         "unique": true
       },
       {
         "libelle": "Sans une égratignure",
-        "description": "Un niveau de Dévoilement gagné sans perdre une seule vie.",
-        "condition": "Gagner un niveau de Dévoilement sans perdre de vie.",
+        "description": "Une manche de Dévoilement gagnée sans perdre une seule vie.",
+        "condition": "Finir premier d'une manche de Dévoilement sans perdre de vie (ex aequo compris).",
         "unique": true
       },
       {
         "libelle": "Grand dévoilement",
-        "description": "Toutes les images de Dévoilement dévoilées, jusqu'au dernier niveau.",
-        "condition": "Gagner le dernier niveau de Dévoilement.",
+        "description": "La dernière manche de Dévoilement gagnée, au bout de toutes les images.",
+        "condition": "Finir premier de la dernière manche de Dévoilement (ex aequo compris).",
         "unique": true
       },
       {

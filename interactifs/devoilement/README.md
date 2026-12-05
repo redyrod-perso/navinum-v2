@@ -11,7 +11,10 @@ npm ci && npm test && npm run build   # tests de la logique, puis build dans pub
 npm run dev                           # Vite ; /build, /theme et /config.js relayés vers le Navinum local
 ```
 
-- `public/navinum.json` : manifeste (8 niveaux par défaut, configuration, événements, règles et médailles).
+- `public/navinum.json` : manifeste (8 niveaux par défaut, configuration, événements, règles et médailles). XP de
+  fin de manche pour tous ; médailles de manche réservées au premier (`rang == 1`, ex aequo compris).
+- Couleurs des joueurs : `COULEURS_JOUEURS` de `palette.js`, éloignées des autres rôles de chaque palette
+  (`ecartCouleurs`, ΔE, vérifié par `tests/palette.test.js`).
 - `public/images/` : les huit monuments par défaut (photos libres de Wikimedia Commons, crédits dans chaque niveau
   et dans `data/jeux/devoilement/jeu.yaml`), recadrées en 1600 × 1000.
 - `src/logique/` : grille (propriétaire de chaque case), capture par diffusion, mineurs (départs, contacts, mèches,

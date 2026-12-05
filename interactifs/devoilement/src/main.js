@@ -171,16 +171,17 @@ function ecranAccueil() {
     app.querySelector('button')?.focus();
 }
 
-function ecranFin({ victoire, rang = null }) {
+/** Fin de partie : `terminee` = dernier niveau joué (sinon abandon) ; `rang` = classement au total des scores. */
+function ecranFin({ terminee, rang = null }) {
     api.bandeau.actions([]);
     arreterBoucle();
     const { partie } = jeu;
     const nouveauRecord = partie.score > 0 && partie.score >= jeu.memoire.record;
-    const titre = victoire
+    const titre = terminee
         ? (rang === 1 ? 'Tout est dévoilé, bravo : vous gagnez !' : `Tout est dévoilé : vous finissez ${rang}e`)
         : 'Partie abandonnée';
     const niveauReprise = jeu.memoire.niveau;
-    const actions = victoire
+    const actions = terminee
         ? [el('button', { class: 'nv-bouton nv-bouton--principal', onclick: () => commencerPartie(0) }, 'Rejouer depuis le niveau 1')]
         : [
             el('button', { class: 'nv-bouton nv-bouton--principal', onclick: () => commencerPartie(niveauReprise - 1) }, `Reprendre au niveau ${niveauReprise}`),
@@ -196,11 +197,11 @@ function ecranFin({ victoire, rang = null }) {
         }, 'Joueur suivant'));
     }
     afficher(el('section', { class: 'nv-panneau nv-pile' },
-        el('h2', { class: victoire ? 'nv-titre-succes' : '' }, titre),
+        el('h2', { class: terminee && rang === 1 ? 'nv-titre-succes' : '' }, titre),
         el('p', {}, `Score : ${nombre(partie.score)} points (niveau ${partie.numero + 1} sur ${jeu.niveaux.length})`),
         el('p', {}, nouveauRecord ? 'Nouveau record personnel !' : `Record personnel : ${nombre(jeu.memoire.record)} points`),
         el('div', { class: 'nv-rangee dv-actions' }, actions)));
-    if (!victoire) app.querySelector('.dv-mascotte')?.replaceWith(mascotte('inquiet'));
+    if (!terminee || rang !== 1) app.querySelector('.dv-mascotte')?.replaceWith(mascotte('inquiet'));
     app.querySelector('button')?.focus();
 }
 
@@ -526,14 +527,14 @@ function niveauGagne() {
         ecrireMemoire(dernier ? 1 : partie.numero + 2);
         if (dernier) {
             const rangFinal = rangsAuTotal(partie.scores)[MOI];
-            // victoire : partie menée jusqu'au dernier niveau (médailles inchangées) ; rang : au total des scores
-            evenement('partie.terminee', { niveauAtteint: partie.numero + 1, niveaux: jeu.niveaux.length, score: partie.score, victoire: true, rang: rangFinal, joueurs: partie.scores.length });
+            // victoire : dernière manche gagnée (1er, ex aequo compris), décision du porteur ; rang : au total des scores
+            evenement('partie.terminee', { niveauAtteint: partie.numero + 1, niveaux: jeu.niveaux.length, score: partie.score, victoire: rang === 1, rang: rangFinal, joueurs: partie.scores.length });
         }
     };
     const suivant = el('button', {
         class: 'nv-bouton nv-bouton--principal',
         onclick: () => {
-            if (dernier) return ecranFin({ victoire: true, rang: rangsAuTotal(partie.scores)[MOI] });
+            if (dernier) return ecranFin({ terminee: true, rang: rangsAuTotal(partie.scores)[MOI] });
             partie.numero += 1;
             return lancerNiveau();
         },
@@ -629,13 +630,13 @@ function blocQuiz(quiz, apres) {
         resultat);
 }
 
-function partiePerdue(cause) {
+function partieAbandonnee() {
     const { partie } = jeu;
     partie.score = moi().score;
     evenement('partie.terminee', { niveauAtteint: partie.numero + 1, niveaux: jeu.niveaux.length, score: partie.score, victoire: false, rang: partie.noms.length, joueurs: partie.noms.length });
     // Reprise au tableau du niveau perdu, image entièrement recouverte (décision du porteur, q16)
     ecrireMemoire(partie.numero + 1);
-    ecranFin({ victoire: false, cause });
+    ecranFin({ terminee: false });
 }
 
 function abandonner() {
@@ -643,7 +644,7 @@ function abandonner() {
     basculerPause(false);
     jeu.etat.fini = 'abandon';
     arreterBoucle();
-    partiePerdue('abandon');
+    partieAbandonnee();
 }
 
 // --- Démarrage ---------------------------------------------------------------------------------------------------

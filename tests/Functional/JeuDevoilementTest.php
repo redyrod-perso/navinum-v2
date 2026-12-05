@@ -135,25 +135,43 @@ class JeuDevoilementTest extends WebTestCase
             $client->jsonRequest('POST', '/api/launch/'.$token->getToken().'/visiteur', [], $entetes);
             $this->assertResponseIsSuccessful();
 
-            $evenement = function (string $type, array $payload) use ($client, $token, $entetes): array {
-                $client->jsonRequest('POST', '/api/launch/'.$token->getToken().'/events', ['type' => $type, 'payload' => $payload], $entetes);
+            $evenement = function (string $type, array $payload, ?array $joueur = null, ?LaunchToken $lancement = null) use ($client, $token, $entetes): array {
+                $client->jsonRequest('POST', '/api/launch/'.($lancement ?? $token)->getToken().'/events', ['type' => $type, 'payload' => $payload], $joueur ?? $entetes);
                 $this->assertResponseIsSuccessful();
 
                 return json_decode($client->getResponse()->getContent(), true)['gamification'];
             };
 
-            $gains = $evenement('niveau.termine', ['niveau' => 1, 'niveaux' => 8, 'pourcentage' => 74, 'score' => 40690, 'duree' => 95, 'viesRestantes' => 3, 'viesPerdues' => 0]);
-            $this->assertSame(15, $gains['xp'][0]['points'], 'XP : 10 + 5 × niveau');
-            $this->assertSame(['Premier coup de pinceau', 'Sans une égratignure'], array_column($gains['medailles'], 'libelle'));
-
-            $gains = $evenement('niveau.termine', ['niveau' => 2, 'niveaux' => 8, 'pourcentage' => 72, 'score' => 20000, 'duree' => 120, 'viesRestantes' => 1, 'viesPerdues' => 2]);
+            // Médailles réservées au vainqueur de la manche (rang 1, ex aequo compris) ; XP de fin de manche pour tous (#333)
+            $manche = fn (int $niveau, int $rang, int $viesPerdues): array => ['niveau' => $niveau, 'niveaux' => 8, 'pourcentage' => 74, 'score' => 40690, 'duree' => 95, 'viesRestantes' => 3 - $viesPerdues, 'viesPerdues' => $viesPerdues, 'rang' => $rang, 'joueurs' => 2];
+            $gains = $evenement('niveau.termine', $manche(1, 2, 0));
+            $this->assertSame(15, $gains['xp'][0]['points'], 'XP : 10 + 5 × niveau, même perdant');
+            $this->assertSame([], $gains['medailles'], 'perdant de la manche 1 sans vie perdue : aucune médaille');
+            $gains = $evenement('niveau.termine', $manche(2, 1, 2));
             $this->assertSame(20, $gains['xp'][0]['points']);
-            $this->assertSame([], $gains['medailles'], 'vies perdues : pas de médaille');
+            $this->assertSame([], $gains['medailles'], 'gagnant de la manche 2 avec des vies perdues : aucune médaille');
+            $gains = $evenement('niveau.termine', $manche(1, 1, 0));
+            $this->assertSame(['Premier coup de pinceau', 'Sans une égratignure'], array_column($gains['medailles'], 'libelle'), 'gagnant de la manche 1 sans vie perdue');
+            // Ex aequo à la première place : l'autre joueur, classé 1er lui aussi, gagne les mêmes médailles
+            $tom = $this->enTetesJoueur($client, 'Tom');
+            $lancementTom = new LaunchToken($em->find(Interactif::class, self::ID));
+            $em->persist($lancementTom);
+            $em->flush();
+            $client->jsonRequest('POST', '/api/launch/'.$lancementTom->getToken().'/visiteur', [], $tom);
+            $this->assertResponseIsSuccessful();
+            $gains = $evenement('niveau.termine', $manche(1, 1, 0), $tom, $lancementTom);
+            $this->assertSame(['Premier coup de pinceau', 'Sans une égratignure'], array_column($gains['medailles'], 'libelle'), 'ex aequo au rang 1 : médailles aussi');
+            $gains = $evenement('partie.terminee', ['niveauAtteint' => 8, 'niveaux' => 8, 'score' => 300000, 'victoire' => true, 'rang' => 1, 'joueurs' => 2], $tom, $lancementTom);
+            $this->assertSame(['Grand dévoilement'], array_column($gains['medailles'], 'libelle'), 'ex aequo à la dernière manche : médaille aussi');
 
-            $gains = $evenement('partie.terminee', ['niveauAtteint' => 3, 'niveaux' => 8, 'score' => 60690, 'victoire' => false]);
-            $this->assertSame([], $gains['medailles']);
-            $gains = $evenement('partie.terminee', ['niveauAtteint' => 8, 'niveaux' => 8, 'score' => 300000, 'victoire' => true]);
-            $this->assertSame(['Grand dévoilement'], array_column($gains['medailles'], 'libelle'));
+            $fin = fn (int $rangDerniereManche): array => ['niveauAtteint' => 8, 'niveaux' => 8, 'score' => 300000, 'victoire' => 1 === $rangDerniereManche, 'rang' => 2, 'joueurs' => 2];
+            $gains = $evenement('partie.terminee', ['niveauAtteint' => 3, 'niveaux' => 8, 'score' => 60690, 'victoire' => false, 'rang' => 2, 'joueurs' => 2]);
+            $this->assertSame([[], []], [$gains['xp'], $gains['medailles']], 'abandon : rien');
+            $gains = $evenement('partie.terminee', $fin(2));
+            $this->assertSame([[], []], [$gains['xp'], $gains['medailles']], 'dernière manche perdue : ni bonus ni médaille');
+            $gains = $evenement('partie.terminee', $fin(1));
+            $this->assertSame(50, $gains['xp'][0]['points']);
+            $this->assertSame(['Grand dévoilement'], array_column($gains['medailles'], 'libelle'), 'dernière manche gagnée');
 
             // Quiz du cartel : XP et « Petit voyageur » à la première bonne réponse, « Globe-trotteur » quand tout est juste
             $gains = $evenement('quiz.repondu', ['niveau' => 1, 'niveaux' => 8, 'juste' => false, 'points' => 0, 'secondes' => 30, 'bonnes' => 0]);

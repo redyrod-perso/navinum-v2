@@ -462,6 +462,9 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   - Ennemis à plusieurs moins nombreux : `rodeursAPlusieurs`, `gardiensAPlusieurs` par niveau (par défaut la moitié,
     arrondie au-dessus) ; gardiens répartis en haut et en bas, entre les départs. Gel : pour tous ; ralenti, brouillard,
     pinceau, bouclier, vie : pour celui qui les prend.
+  - **Couleurs des joueurs** : `COULEURS_JOUEURS` de `palette.js`, six par palette (corail, lavande, bleu, rose,
+    vert, sable), chacune à ΔE ≥ 35 (`ecartCouleurs`, CIELAB) du voile, des bords, du tracé, de la mèche, des ennemis
+    et des objets, et à ΔE ≥ 25 des autres joueurs ; vérifié par `tests/palette.test.js`.
 - **Rôdeurs en fuite** (1.3.0, décision du porteur) : si chaque zone fermée abrite un rôdeur, la **plus petite est
   dévoilée quand même** et ses rôdeurs s'enfuient dans la plus grande (traînée d'étincelles, « Le rôdeur s'enfuit ») :
   un tracé dévoile toujours quelque chose, sans retirer d'ennemi. S'il existe une zone sans rôdeur, elle seule est
@@ -507,10 +510,14 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   suivant) et en fin de partie (abandon) ; l'accueil propose « Reprendre au niveau N », image recouverte.
 - **Événements** : `niveau.termine` (`niveau`, `niveaux`, `pourcentage`, `score` du niveau, `duree`,
   `viesRestantes`, `viesPerdues`, plus `rang` à la surface et `joueurs` depuis 1.7.0) et `partie.terminee`
-  (`niveauAtteint`, `niveaux`, `score`, `victoire` = partie menée jusqu'au dernier niveau, plus `rang` au total des
-  scores et `joueurs`). XP par niveau
-  (`10 + 5 * niveau`, 50 pour une victoire) ; médailles du manifeste « Premier coup de pinceau », « Sans une
-  égratignure » (`viesPerdues == 0`), « Grand dévoilement » (dernier niveau gagné).
+  (`niveauAtteint`, `niveaux`, `score`, `victoire` = dernière manche gagnée, plus `rang` au total des scores et
+  `joueurs`).
+- **XP et médailles** (décision du porteur, 1.7.0) :
+  - XP de fin de manche pour tous, gagnant ou non (`10 + 5 * niveau`) ; 50 de plus pour une `victoire` ;
+  - médailles réservées au vainqueur de la manche (`rang == 1`, ex aequo compris : chacun des premiers la gagne) :
+    « Premier coup de pinceau » (manche 1 gagnée), « Sans une égratignure » (manche gagnée sans perdre de vie,
+    `rang == 1 and viesPerdues == 0`), « Grand dévoilement » (dernière manche gagnée, `victoire`) ;
+  - les médailles du quiz du cartel (« Petit voyageur », « Globe-trotteur ») restent pour chacun.
 - **Graphisme du plateau** (1.6.0, #319) :
   - **voile** : la couleur de la palette, une matière de tissu (`voile.png`, tissage et plis raccordables), un
     vignettage, et l'ombre qu'il projette sur l'image (il semble soulevé) ;
