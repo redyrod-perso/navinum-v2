@@ -131,7 +131,13 @@ Interactifs → Configurer). Plus de fichiers `.txt`.
 - `Interactif.variable` = **JSON Schema** (les `default` = config initiale). Outils : `App\Service\ConfigSchema`
   (defaults, merge, validate). **Une seule validation du schéma** (`ConfigSchema::erreursDuSchema`, #226), à l'import
   d'un manifeste comme dans le champ « Configuration (JSON Schema) » de l'admin : un objet JSON Schema (pas une liste,
-  pas un simple JSON de valeurs), sans valeur par défaut sur un champ secret. Un ancien interactif dont `variable`
+  pas un simple JSON de valeurs), sans valeur par défaut sur un champ secret, et applicable : `$ref` internes seulement
+  (`#/definitions/…`, vérifiées toutes à l'import), drafts 4 à 7 (`$schema`, draft-07 par défaut). **Validation
+  complète** des configurations (#19) par `justinrainbow/json-schema` (dépendance de production) : tous les mots-clés
+  de validation (`oneOf`, `anyOf`, `allOf`, `not`, `pattern`, `const`, `additionalProperties`, `uniqueItems`…) ; messages
+  en français dans `ConfigSchema` (une traduction par mot-clé, message générique « valeur non conforme (règle « … ») »
+  sinon ; une seule erreur pour un `oneOf`/`anyOf`, pas celles de chaque forme essayée). Aucune `$ref` externe n'est
+  chargée (pas de requête réseau) ; `format` n'est pas vérifié (indication pour le formulaire). Un ancien interactif dont `variable`
   contient un JSON de valeurs reste lu tel quel, mais il faut le convertir en schéma pour réenregistrer sa fiche.
 - `Exposition → Parcours → ParcoursInteractif (ordre, config JSON) → Interactif`. Config effective (#97) =
   défauts du schéma ⊕ **configuration de l'interactif** (`Interactif.configuration`, Admin › Interactifs ›

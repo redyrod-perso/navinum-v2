@@ -165,4 +165,66 @@ class ConfigSchemaTest extends TestCase
         $this->assertSame(ConfigSchema::erreursSecrets($schema), ConfigSchema::erreursDuSchema($schema));
         $this->assertNotSame([], ConfigSchema::erreursDuSchema($schema));
     }
+
+    /** Validation complète (#19) : schéma qui utilise les mots-clés que l'ancien sous-ensemble ignorait. */
+    private const COMPLET = [
+        '$schema' => 'http://json-schema.org/draft-07/schema#',
+        'type' => 'object',
+        'definitions' => ['positif' => ['type' => 'integer', 'minimum' => 1, 'title' => 'Nombre de manches']],
+        'properties' => [
+            'code' => ['type' => 'string', 'title' => 'Code', 'pattern' => '^[A-Z]{3}$'],
+            'manches' => ['$ref' => '#/definitions/positif'],
+            'cible' => ['title' => 'Cible', 'oneOf' => [['type' => 'string', 'minLength' => 2], ['type' => 'integer']]],
+            'seuil' => ['type' => 'number', 'exclusiveMinimum' => 0, 'title' => 'Seuil'],
+            'options' => ['type' => 'object', 'title' => 'Options', 'additionalProperties' => false, 'properties' => ['son' => ['type' => 'boolean']]],
+            'reglages' => ['type' => 'object', 'properties' => []],
+            'couleur' => ['type' => 'string', 'format' => 'color', 'x-navinum' => ['inconnu' => true], 'motCleInconnu' => 3],
+        ],
+    ];
+
+    public function testValidationCompleteOneOfPatternRefEtMotCleInconnu(): void
+    {
+        $valide = ['code' => 'ABC', 'manches' => 3, 'cible' => 'nord', 'seuil' => 0.5, 'options' => ['son' => true], 'reglages' => [], 'couleur' => 'pas une couleur'];
+        $this->assertSame([], ConfigSchema::validate(self::COMPLET, $valide), 'mot-clé inconnu et format ignorés ; [] accepté comme objet vide');
+        $this->assertSame([], ConfigSchema::validate(self::COMPLET, ['cible' => 7]), 'seconde forme du oneOf');
+
+        $this->assertSame([
+            '« Code » : ne respecte pas le format attendu.',
+            '« Nombre de manches » : doit valoir au moins 1.',
+            '« Cible » : doit correspondre à une seule des formes permises.',
+            '« Seuil » : doit valoir plus de 0.',
+            '« bruit » (Options) : réglage inconnu.',
+        ], ConfigSchema::messages(self::COMPLET, ['code' => 'abc', 'manches' => 0, 'cible' => 'x', 'seuil' => 0, 'options' => ['bruit' => 1]]),
+            'messages en français, champ nommé par son titre, même à travers $ref ; une erreur pour un oneOf');
+        $this->assertSame([
+            'code : format attendu « ^[A-Z]{3}$ »',
+            'manches : doit être ≥ 1',
+            'cible : doit correspondre à une seule des formes permises',
+            'seuil : doit être > 0',
+            'options.bruit : réglage inconnu',
+        ], ConfigSchema::validate(self::COMPLET, ['code' => 'abc', 'manches' => 0, 'cible' => 'x', 'seuil' => 0, 'options' => ['bruit' => 1]]));
+    }
+
+    public function testRegleNonTraduiteDonneUnMessageGenerique(): void
+    {
+        $schema = ['type' => 'object', 'properties' => ['n' => ['type' => 'integer', 'title' => 'N', 'not' => ['const' => 3]], 'l' => ['type' => 'array', 'title' => 'L', 'uniqueItems' => true]]];
+        $this->assertSame(['« N » : valeur interdite.', '« L » : les éléments doivent être tous différents.'], ConfigSchema::messages($schema, ['n' => 3, 'l' => [1, 1]]));
+        $this->assertSame(['configuration : valeur non conforme (règle « minContains »)'], (static function () {
+            $regle = new \ReflectionMethod(ConfigSchema::class, 'regleLisible');
+
+            return ['configuration : '.$regle->invoke(null, 'minContains', 2)];
+        })(), 'une contrainte sans traduction reste lisible');
+    }
+
+    public function testReferencesExternesEtVersionsInconnuesRefusees(): void
+    {
+        $externe = ['type' => 'object', 'properties' => ['n' => ['$ref' => 'https://exemple.invalid/schema.json']]];
+        $this->assertSame(['configuration : schéma invalide (référence introuvable ou externe, ou version de JSON Schema non prise en charge)'],
+            ConfigSchema::validate($externe, ['n' => 1]), 'aucune requête réseau : une $ref externe est une erreur');
+        $this->assertSame(['Le JSON Schema ne peut pas être appliqué : références « $ref » internes seulement (« #/definitions/… »), et drafts 4 à 7 de JSON Schema.'],
+            ConfigSchema::erreursDuSchema($externe), 'refusé dès l’import du manifeste');
+        $this->assertNotSame([], ConfigSchema::erreursDuSchema(['type' => 'object', 'properties' => ['n' => ['$ref' => '#/definitions/absente']]]));
+        $this->assertNotSame([], ConfigSchema::erreursDuSchema(['$schema' => 'https://json-schema.org/draft/2020-12/schema', 'type' => 'object']));
+        $this->assertSame([], ConfigSchema::erreursDuSchema(self::COMPLET));
+    }
 }
