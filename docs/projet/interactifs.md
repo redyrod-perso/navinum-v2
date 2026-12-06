@@ -481,7 +481,7 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   fermeture). Ennemis : rôdeurs (étoiles, coupent le tracé), gardiens (carrés, sur les bords), traqueur (triangle,
   remonte le tracé) ; **mèche** si le curseur s'arrête dans le voile. Bonus et pièges pris en les touchant avec le
   curseur ou en les entourant.
-- **À plusieurs** (1.7.0, #333, partie 1/2 : logique ; graphisme en partie 2/2) : `etat.joueurs[]` dans
+- **À plusieurs** (1.7.0, #333, logique ; graphisme en 1.7.1) : `etat.joueurs[]` dans
   `src/logique/moteur.js`, 2 à 6 mineurs, jamais seul (le second est le bot, #334 ; en attendant, un mineur immobile).
   - **Départs** (`departs(n)`) régulièrement espacés sur le pourtour : le joueur 1 au milieu du bord haut, puis dans le
     sens des aiguilles d'une montre (à 2 : milieu haut et bas ; à 4 : milieu de chaque bord).
@@ -499,9 +499,26 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   - Ennemis à plusieurs moins nombreux : `rodeursAPlusieurs`, `gardiensAPlusieurs` par niveau (par défaut la moitié,
     arrondie au-dessus) ; gardiens répartis en haut et en bas, entre les départs. Gel : pour tous ; ralenti, brouillard,
     pinceau, bouclier, vie : pour celui qui les prend.
-  - **Couleurs des joueurs** : `COULEURS_JOUEURS` de `palette.js`, six par palette (corail, lavande, bleu, rose,
-    vert, sable), chacune à ΔE ≥ 35 (`ecartCouleurs`, CIELAB) du voile, des bords, du tracé, de la mèche, des ennemis
-    et des objets, et à ΔE ≥ 25 des autres joueurs ; vérifié par `tests/palette.test.js`.
+  - **Couleurs des joueurs** (six : corail, lavande, bleu, rose, vert, sable) : palette `theme`, celles du thème
+    Navinum (`--nv-joueur-1` à `6`, #332, lues par `api.theme.variables()` ; `couleursJoueurs(palette, variables)`) ;
+    palettes `parchemin` et `nuit`, les leurs (`COULEURS_JOUEURS` de `palette.js`, qui garde aussi les couleurs de
+    secours de `theme`). Les couleurs propres au jeu sont à ΔE ≥ 35 (`ecartCouleurs`, CIELAB) du voile, des bords, du
+    tracé, de la mèche, des ennemis et des objets, et à ΔE ≥ 25 des autres joueurs ; celles du thème, à ΔE ≥ 30 des
+    pièces du plateau dans les variantes nuit et sable (`tests/palette.test.js` lit `public/theme/navinum.css`).
+  - **Repères des joueurs** (1.7.1) : la couleur seule ne suffit jamais. Sur le plateau, chaque mineur a une ellipse
+    de sa couleur à ses pieds, une **étiquette à son initiale** au-dessus de la tête (ronde pour un humain, **carrée
+    pour un bot** ; à côté de la tête le long du bord haut), son tracé à sa couleur, la pose « inquiet » quand son
+    tracé est touché ; il est dessiné entier dans le cadre, comme les gardiens. Initiales sans doublon
+    (`initiales(noms)`, `src/logique/joueurs.js` : « M1 », « M2 » si deux noms commencent pareil). Chaque zone
+    capturée garde une **teinte de 30 %** de la couleur de son propriétaire, visible aussi sur l'image entière en fin
+    de manche.
+  - **Panneau** (1.7.1) : une carte par joueur (pastille à l'initiale, nom, « bot », % dévoilé, vies ; la vôtre
+    soulignée de votre couleur, contour or quand votre tracé est touché, estompée si éliminé), votre score, une
+    **jauge commune empilée** par couleur (`partsDevoilees`) avec la marque de l'objectif. Annonces dans une zone
+    `role="status"` (« Mineur 2 a touché votre tracé. Refermez-le avant que la mèche vous rattrape. »).
+  - **Fin de manche** (1.7.1) : sur l'image dévoilée aux teintes des joueurs, le **classement** (rang, initiale, nom,
+    % dévoilé, vies perdues, points de la manche, cause de la fin), le total cumulé, puis « Voir le cartel » (cartel
+    et quiz, chacun pour soi). **Fin de partie** : classement au total des scores.
 - **Rôdeurs en fuite** (1.3.0, décision du porteur) : si chaque zone fermée abrite un rôdeur, la **plus petite est
   dévoilée quand même** et ses rôdeurs s'enfuient dans la plus grande (traînée d'étincelles, « Le rôdeur s'enfuit ») :
   un tracé dévoile toujours quelque chose, sans retirer d'ennemi. S'il existe une zone sans rôdeur, elle seule est
@@ -518,8 +535,11 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
 - **Téléphone** (1.3.2, #198, règles du kit) :
   - **en paysage**, le plateau occupe toute la hauteur à gauche ; une colonne étroite à droite garde l'essentiel (%, vies,
     niveau, pause, son) et les **flèches tactiles toujours visibles en bas**, sans défilement ;
-  - cartel, quiz et pause passent sur tout l'écran, en deux colonnes ;
-  - **en portrait**, les blocs secondaires (record, aide clavier) sont masqués.
+  - cartel, quiz et pause passent sur tout l'écran, en deux colonnes ; cartes des joueurs en 2 × 2 (pastille, %,
+    vies ; le nom reste lu par un lecteur d'écran) (1.7.1) ;
+  - **en portrait**, les blocs secondaires (record, objectif en texte, aide clavier, nom du jeu) sont masqués, cartes
+    des joueurs en ligne ; classement, cartel et quiz passent sur tout l'écran sous le bandeau, calés en bas, l'image
+    restant visible au-dessus (1.7.1 ; avant, ils tenaient dans les 224 px du plateau et défilaient).
 - **Pause et son dans le bandeau** (1.4.0, #212) : `api.bandeau.actions` ; sans bandeau, les boutons restent dans le panneau.
 - **La pause arrête tout** (1.4.1, #253) : le plateau et ses animations, et aussi le compte à rebours du quiz du cartel
   (`src/logique/chrono.js`, testé : le temps restant est figé puis repris). Elle est possible pendant le niveau et pendant
@@ -532,8 +552,8 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
 - **Commandes** : flèches du clavier, le curseur avance tant que la flèche est tenue ; sur écran tactile
   (`hover: none` et `pointer: coarse`), bloc de quatre flèches de 64 px au pied du panneau, en bas à droite. Échap
   ou page en arrière-plan : pause.
-- **Disposition** : plateau à gauche (deux tiers), panneau à droite (record personnel, joueur, pourcentage dévoilé
-  avec l'objectif, niveau, temps) ; sur téléphone, plateau en haut et panneau compact dessous. En paysage, la colonne
+- **Disposition** : plateau à gauche (deux tiers), panneau à droite (record personnel, cartes des joueurs, votre
+  score, pourcentage dévoilé avec la jauge empilée et l'objectif, niveau, temps) ; sur téléphone, plateau en haut et panneau compact dessous. En paysage, la colonne
   du plateau est en `1fr` (1.6.0) : en `auto`, elle prenait la largeur par défaut d'un canvas, 300 px.
 - **Nom affiché** : libellé de l'interactif du lancement (admin), sinon celui du manifeste ; jamais en dur.
 - **Configuration** (`configSchema`) : `niveaux` (`image`, de type `navinum-media` : par défaut l'image livrée dans

@@ -1,7 +1,7 @@
 {
   "name": "@navinum/interactif-devoilement",
   "private": true,
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "Interactif « Dévoilement » (#177) : jeu solo de capture de zones, JavaScript sans framework + Vite, n'accède à Navinum que par @navinum/api",
   "type": "module",
   "scripts": {

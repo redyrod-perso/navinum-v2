@@ -18,6 +18,7 @@ import { normaliserNiveaux, imageDuNiveau } from './logique/niveaux.js';
 import { DUREE_QUIZ, pointsQuiz, preparerQuiz } from './logique/quiz.js';
 import { creerChrono } from './logique/chrono.js';
 import { classement, creerNiveau, pas, pourcentageDe, pourcentageDevoile } from './logique/moteur.js';
+import { initiales, partsDevoilees } from './logique/joueurs.js';
 import { Plateau } from './affichage/plateau.js';
 import { Commandes } from './affichage/commandes.js';
 import { Sons } from './affichage/sons.js';
@@ -196,8 +197,22 @@ function ecranFin({ terminee, rang = null }) {
             },
         }, 'Joueur suivant'));
     }
+    // Classement final (#333) : somme des scores de chaque joueur
+    const totaux = rangsAuTotal(partie.scores);
+    const final = terminee
+        ? el('ol', { class: 'dv-rangs' }, partie.noms.map((nom, k) => k).sort((a, b) => totaux[a] - totaux[b] || a - b).map((k) => el('li', {
+            class: `dv-rang${k === MOI ? ' dv-rang--moi' : ''}`,
+            style: `--dv-couleur: ${jeu.plateau.couleursJoueurs[k % jeu.plateau.couleursJoueurs.length]}`,
+        },
+        el('span', { class: 'dv-rang__numero dv-chiffre' }, totaux[k]),
+        pastille(k),
+        el('span', { class: 'dv-rang__nom' }, k === MOI ? `${partie.noms[k]} (vous)` : partie.noms[k],
+            partie.bots[k] ? el('span', { class: 'dv-carte__bot' }, ' bot') : null),
+        el('span', { class: 'dv-rang__points dv-chiffre' }, `${nombre(partie.scores[k])} pts`))))
+        : null;
     afficher(el('section', { class: 'nv-panneau nv-pile' },
         el('h2', { class: terminee && rang === 1 ? 'nv-titre-succes' : '' }, titre),
+        final,
         el('p', {}, `Score : ${nombre(partie.score)} points (niveau ${partie.numero + 1} sur ${jeu.niveaux.length})`),
         el('p', {}, nouveauRecord ? 'Nouveau record personnel !' : `Record personnel : ${nombre(jeu.memoire.record)} points`),
         el('div', { class: 'nv-rangee dv-actions' }, actions)));
@@ -207,14 +222,24 @@ function ecranFin({ terminee, rang = null }) {
 
 // --- Partie ----------------------------------------------------------------------------------------------------------
 /**
- * Joueurs de la partie (#333). En attendant le bot (#334) et le réseau (#335), le joueur de cette page (rang 0) a
- * pour adversaire un second mineur immobile sur son départ.
+ * Joueurs de la partie (#333) : nom et bot (étiquette carrée, marque « bot »). En attendant le bot (#334) et le
+ * réseau (#335), le joueur de cette page (rang 0) a pour adversaire un second mineur immobile sur son départ, à la
+ * place du bot.
  */
-const NOMS_JOUEURS = (pseudo) => [pseudo || 'Vous', 'Mineur 2'];
+const JOUEURS = (pseudo) => [{ nom: pseudo || 'Vous', bot: false }, { nom: 'Mineur 2', bot: true }];
 
 function commencerPartie(numero) {
-    const noms = NOMS_JOUEURS(jeu.joueur?.pseudo);
-    jeu.partie = { numero: Math.max(0, Math.min(numero, jeu.niveaux.length - 1)), noms, scores: noms.map(() => 0), score: 0, bonnes: 0 };
+    const joueurs = JOUEURS(jeu.joueur?.pseudo);
+    const noms = joueurs.map((j) => j.nom);
+    jeu.partie = {
+        numero: Math.max(0, Math.min(numero, jeu.niveaux.length - 1)),
+        noms,
+        bots: joueurs.map((j) => j.bot),
+        initiales: initiales(noms),
+        scores: noms.map(() => 0),
+        score: 0,
+        bonnes: 0,
+    };
     lancerNiveau();
 }
 
@@ -259,8 +284,36 @@ async function lancerNiveau() {
     jeu.commandes.actif = true;
 }
 
+/**
+ * Carte d'un joueur dans le panneau (#333) : pastille à son initiale (ronde, carrée pour un bot), nom, « bot »,
+ * pourcentage dévoilé et vies. La vôtre est soulignée de votre couleur.
+ */
+function carteJoueur(rang) {
+    const { partie } = jeu;
+    const bot = partie.bots[rang];
+    const vues = {
+        pourcentage: el('strong', { class: 'dv-chiffre' }),
+        vies: el('span', { class: 'dv-vies' }),
+    };
+    vues.carte = el('li', {
+        class: `dv-carte${rang === MOI ? ' dv-carte--moi' : ''}`,
+        style: `--dv-couleur: ${jeu.plateau.couleursJoueurs[rang % jeu.plateau.couleursJoueurs.length]}`,
+    },
+    pastille(rang),
+    el('span', { class: 'dv-carte__nom' }, rang === MOI ? `${partie.noms[rang]} (vous)` : partie.noms[rang],
+        bot ? el('span', { class: 'dv-carte__bot' }, ' bot') : null),
+    vues.pourcentage,
+    vues.vies);
+    return vues;
+}
+
 function construireEcranJeu(niveau) {
+    const { partie } = jeu;
     const canvas = el('canvas', { class: 'dv-canvas', role: 'img', 'aria-label': `${niveau.texteAlternatif || niveau.titre}, en partie cachée par un voile` });
+    jeu.plateau = new Plateau(canvas, {
+        variables: api.theme.variables(), reduit, palette: jeu.config.palette, moi: MOI,
+        joueurs: partie.noms.map((_, k) => ({ initiale: partie.initiales[k], bot: partie.bots[k] })),
+    });
     const fleche = (direction, symbole, libelle) => {
         const bouton = el('button', { type: 'button', class: `dv-fleche dv-fleche--${direction}`, 'aria-label': libelle }, symbole);
         jeu.commandes.brancherBouton(bouton, direction);
@@ -269,13 +322,14 @@ function construireEcranJeu(niveau) {
     const v = {
         record: el('strong', { class: 'dv-chiffre' }),
         score: el('strong', { class: 'dv-chiffre' }),
-        vies: el('span', { class: 'dv-vies' }),
+        cartes: partie.noms.map((_, rang) => carteJoueur(rang)),
         pourcentage: el('strong', { class: 'dv-chiffre dv-grand' }),
-        jauge: el('span'),
+        // Jauge commune empilée : une part par joueur, à sa couleur
+        parts: partie.noms.map((_, rang) => el('span', { style: `--dv-couleur: ${jeu.plateau.couleursJoueurs[rang % jeu.plateau.couleursJoueurs.length]}` })),
         niveau: el('span'),
         temps: el('span', { class: 'dv-temps' }),
         effets: el('p', { class: 'nv-petit dv-effets' }),
-        annonce: el('p', { class: 'dv-annonce', 'aria-live': 'polite' }),
+        annonce: el('p', { class: 'dv-annonce', role: 'status' }),
         // Voile commun du thème (#253) : opaque, rien du plateau ni du quiz ne reste lisible pendant la pause
         pause: el('div', { class: 'nv-voile-pause', hidden: true },
             el('button', { type: 'button', class: 'nv-voile-pause__reprendre', 'aria-label': 'Reprendre la partie', onclick: () => basculerPause(false) }, '▶'),
@@ -288,17 +342,20 @@ function construireEcranJeu(niveau) {
     jeu.vues = v;
     const marque = el('span', { class: 'dv-objectif', style: `left: ${niveau.objectif}%` });
     app.className = 'dv-jeu';
+    // Teinte des pastilles et des cartes : le contour sombre du plateau (même lecture que sur le canvas)
+    app.style.setProperty('--dv-sombre', jeu.plateau.couleurs.sombre);
     app.replaceChildren(
         el('div', { class: 'dv-plateau' }, canvas, v.cartel),
         v.pause,
         el('aside', { class: 'dv-panneau nv-panneau', 'aria-label': 'Tableau de bord' },
             el('h1', { class: 'dv-nom' }, jeu.nom),
             el('section', { class: 'dv-bloc dv-secondaire' }, el('h2', {}, 'Record personnel'), v.record),
-            el('section', { class: 'dv-bloc' }, el('h2', {}, jeu.joueur?.pseudo ?? 'Joueur'),
-                el('p', {}, 'Score ', v.score), el('p', {}, 'Vies ', v.vies)),
+            el('section', { class: 'dv-bloc dv-bloc--joueurs' }, el('h2', {}, 'Joueurs'),
+                el('ul', { class: 'dv-cartes' }, v.cartes.map((c) => c.carte)),
+                el('p', { class: 'dv-score' }, 'Votre score ', v.score)),
             el('section', { class: 'dv-bloc' }, el('h2', {}, 'Dévoilé'),
                 v.pourcentage,
-                el('div', { class: 'nv-jauge dv-jauge', role: 'presentation' }, v.jauge, marque),
+                el('div', { class: 'nv-jauge dv-jauge', role: 'presentation' }, el('span', { class: 'dv-parts' }, v.parts), marque),
                 el('p', { class: 'nv-petit dv-secondaire' }, `Objectif ${niveau.objectif} %`),
                 el('p', {}, v.niveau, ' ', v.temps)),
             v.effets,
@@ -310,7 +367,6 @@ function construireEcranJeu(niveau) {
             el('div', { class: 'dv-fleches', role: 'group', 'aria-label': 'Flèches de direction' },
                 fleche('haut', '▲', 'Haut'), fleche('gauche', '◀', 'Gauche'), fleche('bas', '▼', 'Bas'), fleche('droite', '▶', 'Droite'))),
     );
-    jeu.plateau = new Plateau(canvas, { variables: api.theme.variables(), reduit, palette: jeu.config.palette, moi: MOI });
     mettreAJourPanneau();
     actionsDuBandeau();
 }
@@ -355,10 +411,19 @@ function mettreAJourPanneau() {
     const pourcent = Math.floor(pourcentageDevoile(etat));
     v.record.textContent = `${nombre(Math.max(jeu.memoire.record, j.score))} pts`;
     v.score.textContent = nombre(j.score);
-    v.vies.textContent = j.elimine ? 'éliminé' : '♥'.repeat(Math.max(0, j.vies));
-    v.vies.setAttribute('aria-label', j.elimine ? 'éliminé de la manche' : `${j.vies} vies`);
+    etat.joueurs.forEach((joueur, rang) => {
+        const carte = v.cartes[rang];
+        if (!carte) return;
+        carte.pourcentage.textContent = `${Math.floor(pourcentageDe(etat, joueur))} %`;
+        carte.vies.textContent = joueur.elimine ? '✕' : '♥'.repeat(Math.max(0, joueur.vies));
+        carte.vies.setAttribute('aria-label', joueur.elimine ? 'éliminé de la manche' : `${joueur.vies} vies`);
+        carte.carte.classList.toggle('dv-carte--elimine', joueur.elimine);
+        carte.carte.classList.toggle('dv-carte--touche', Boolean(joueur.contact));
+    });
     v.pourcentage.textContent = `${pourcent} %`;
-    v.jauge.style.width = `${Math.min(100, pourcent)}%`;
+    partsDevoilees(etat).forEach(({ joueur, pourcentage }) => {
+        if (v.parts[joueur]) v.parts[joueur].style.width = `${Math.min(100, pourcentage)}%`;
+    });
     v.niveau.textContent = `Niveau ${partie.numero + 1} / ${jeu.niveaux.length}`;
     if (etat.tempsRestant !== null) {
         const s = Math.ceil(etat.tempsRestant);
@@ -544,17 +609,63 @@ function niveauGagne() {
 
     const quiz = preparerQuiz(niveau);
     const cartel = jeu.vues.cartel;
-    cartel.replaceChildren(el('article', { class: 'nv-panneau nv-pile dv-cartel' },
-        el('p', { class: 'nv-petit nv-doux' }, `Manche ${partie.numero + 1} terminée · ${rang}${rang === 1 ? 'er' : 'e'} sur ${etat.joueurs.length} · ${Math.floor(pourcentageDe(etat, j))} % dévoilé par vous · +${nombre(pointsNiveau)} points`),
-        el('h2', {}, niveau.titre),
-        niveau.legende ? el('p', { class: 'dv-legende' }, niveau.legende) : null,
-        niveau.anecdote ? el('p', {}, niveau.anecdote) : null,
-        quiz ? blocQuiz(quiz, () => { terminer(); return [credit, suivant]; }) : [credit, suivant]));
-    if (!quiz) terminer();
+    const voirCartel = () => {
+        cartel.replaceChildren(el('article', { class: 'nv-panneau nv-pile dv-cartel' },
+            el('p', { class: 'nv-petit nv-doux' }, `Manche ${partie.numero + 1} · ${rang}${rang === 1 ? 'er' : 'e'} sur ${etat.joueurs.length} · +${nombre(pointsNiveau)} points`),
+            el('h2', {}, niveau.titre),
+            niveau.legende ? el('p', { class: 'dv-legende' }, niveau.legende) : null,
+            niveau.anecdote ? el('p', {}, niveau.anecdote) : null,
+            quiz ? blocQuiz(quiz, () => { terminer(); return [credit, suivant]; }) : [credit, suivant]));
+        if (!quiz) terminer();
+        cartel.querySelector('button').focus();
+    };
+    // D'abord le classement de la manche, sur l'image dévoilée aux teintes des joueurs ; puis le cartel et son quiz
+    cartel.replaceChildren(ecranClassement(etat, rang, voirCartel));
     cartel.hidden = false;
     cartel.querySelector('button').focus();
-    // L'image reste visible derrière le cartel : on redessine une dernière fois, entièrement dévoilée
+    // L'image reste visible derrière : on redessine une dernière fois, entièrement dévoilée
     jeu.plateau.dessiner(etat, 1, 0);
+}
+
+const CAUSES_FIN = { objectif: 'objectif atteint', temps: 'temps écoulé', dernier: 'un seul mineur en jeu' };
+
+/**
+ * Pastille d'un joueur (initiale dans sa couleur, carrée pour un bot), pour les listes hors du plateau.
+ * @param {number} rang
+ */
+function pastille(rang) {
+    const { partie, plateau } = jeu;
+    return el('span', {
+        class: `dv-pastille${partie.bots[rang] ? ' dv-pastille--bot' : ''}`,
+        style: `--dv-couleur: ${plateau.couleursJoueurs[rang % plateau.couleursJoueurs.length]}`,
+        'aria-hidden': 'true',
+    }, partie.initiales[rang]);
+}
+
+/** Classement de fin de manche (#333) : rang, joueur, % dévoilé, vies perdues, points ; total cumulé ; « Voir le cartel ». */
+function ecranClassement(etat, rang, voirCartel) {
+    const { partie } = jeu;
+    const lignes = classement(etat);
+    const titre = rang === 1 ? (lignes.filter((c) => c.rang === 1).length > 1 ? 'Ex aequo en tête de la manche' : 'Vous gagnez la manche')
+        : `Vous finissez ${rang}e de la manche`;
+    const totaux = rangsAuTotal(partie.scores);
+    return el('article', { class: 'nv-panneau nv-pile dv-cartel dv-classement', 'aria-labelledby': 'dv-classement-titre' },
+        el('p', { class: 'nv-petit nv-doux' }, `Manche ${partie.numero + 1} / ${jeu.niveaux.length} · ${CAUSES_FIN[etat.fini] ?? 'terminée'}`),
+        el('h2', { id: 'dv-classement-titre', class: rang === 1 ? 'nv-titre-succes' : '' }, titre),
+        el('ol', { class: 'dv-rangs' }, lignes.map((c) => el('li', {
+            class: `dv-rang${c.joueur === MOI ? ' dv-rang--moi' : ''}`,
+            style: `--dv-couleur: ${jeu.plateau.couleursJoueurs[c.joueur % jeu.plateau.couleursJoueurs.length]}`,
+        },
+        el('span', { class: 'dv-rang__numero dv-chiffre' }, c.rang),
+        pastille(c.joueur),
+        el('span', { class: 'dv-rang__nom' }, c.joueur === MOI ? `${partie.noms[c.joueur]} (vous)` : partie.noms[c.joueur],
+            partie.bots[c.joueur] ? el('span', { class: 'dv-carte__bot' }, ' bot') : null,
+            el('span', { class: 'dv-rang__detail' }, `${Math.floor(c.pourcentage)} % dévoilés · ${c.viesPerdues} vie${c.viesPerdues > 1 ? 's' : ''} perdue${c.viesPerdues > 1 ? 's' : ''}${c.elimine ? ' · éliminé' : ''}`)),
+        el('span', { class: 'dv-rang__points dv-chiffre' }, `+${nombre(c.points)} pts`)))),
+        el('p', { class: 'nv-petit' }, `Total après ${partie.numero + 1} manche${partie.numero ? 's' : ''} : `,
+            partie.noms.map((nom, k) => `${nom} ${nombre(partie.scores[k])}${totaux[k] === 1 ? ' (en tête)' : ''}`).join(' · ')),
+        el('p', { class: 'nv-petit nv-doux' }, 'Le cartel de l’œuvre et sa question : chacun répond pour soi, les points s’ajoutent à son score.'),
+        el('button', { class: 'nv-bouton nv-bouton--principal', onclick: voirCartel }, 'Voir le cartel'));
 }
 
 /**

@@ -196,8 +196,10 @@ partie.onSignal(({ pilote, moi }) => { if (moi || pilote) return; /* … */ });
   « Pinceau (bot) joue avec vous » au départ, « Pinceau (bot) marque un point », « Pinceau (bot) gagne la partie ».
 - **Couleurs des joueurs** : `--nv-joueur-1` à `--nv-joueur-6` du thème (`api.theme.variables()` : `joueur1` à
   `joueur6`), dans l'ordre des joueurs, bot compris ; distinctes entre elles et de la progression, de la récompense,
-  de l'erreur, de l'accent et du texte, dans les variantes nuit et sable. Un jeu qui a sa propre palette garde ses
-  couleurs de secours (ex. Dévoilement).
+  de l'erreur, de l'accent et du texte, dans les variantes nuit et sable. Prévoyez une couleur de secours par joueur
+  (jeu ouvert hors de Navinum). Un jeu qui propose ses propres palettes les prend dans le thème pour sa palette par
+  défaut et garde les siennes pour les autres (ex. Dévoilement : `couleursJoueurs(palette, variables)` dans
+  `src/affichage/palette.js`, avec un test qui lit `public/theme/navinum.css`).
 - **Jamais crédité** : pas d'XP, de médaille, de mémoire, ni compté dans `joueurs` des événements de fin de partie.
   Envoyez les événements de gamification pour le joueur seulement (comme avant).
 - **Mode `serveur`** (le serveur fait jouer le bot, pour les jeux aux réponses secrètes : quiz, épreuves) : prévu, pas
