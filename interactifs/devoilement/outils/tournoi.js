@@ -4,6 +4,7 @@
  *
  *   npm run tournoi                      40 manches par niveau du jeu et par niveau du bot
  *   npm run tournoi -- --parties 100 --bots difficile --niveaux 1,8 --images 60
+ *   npm run tournoi -- --duels           bots face à face, deux par manche (chaque paire de --bots)
  *
  * `--images` : images par seconde de la simulation (30 par défaut : le mineur avance de moins d'une case par image,
  * comme dans le navigateur). Les manches sont réparties sur les cœurs de la machine.
@@ -21,8 +22,18 @@ for (const bot of options.bots) {
     }
 }
 const debut = Date.now();
-const resultats = await jouerEnParallele(travaux, { image: 1 / options.images, dureeMax: options.dureeMax });
-afficher(resultats, options, rangs, niveaux, (Date.now() - debut) / 1000);
+if (options.duels) {
+    // Chaque paire de bots, chacun à son tour au premier départ (la graine paire inverse les places)
+    const paires = options.bots.flatMap((a, k) => options.bots.slice(k + 1).map((b) => [a, b]));
+    const duels = paires.flatMap(([a, b]) => rangs.flatMap((rang) => Array.from({ length: options.parties }, (_, n) => ({
+        paire: [a, b], rang, graine: n + 1, bots: n % 2 ? [b, a] : [a, b],
+    }))));
+    const resultats = await jouerEnParallele(duels, { image: 1 / options.images, dureeMax: options.dureeMax });
+    afficherDuels(resultats, paires, rangs, (Date.now() - debut) / 1000);
+} else {
+    const resultats = await jouerEnParallele(travaux, { image: 1 / options.images, dureeMax: options.dureeMax });
+    afficher(resultats, options, rangs, niveaux, (Date.now() - debut) / 1000);
+}
 
 function lireOptions(args) {
     const valeur = (nom) => {
@@ -35,6 +46,7 @@ function lireOptions(args) {
         niveaux: valeur('niveaux')?.split(',').map(Number),
         images: Number(valeur('images') ?? 30),
         dureeMax: Number(valeur('duree-max') ?? 300),
+        duels: args.includes('--duels'),
     };
 }
 
@@ -76,4 +88,24 @@ function afficher(resultats, options, rangs, niveaux, secondes) {
     }
     const exces = Math.max(...resultats.map((r) => r.exces));
     console.log(`\nVitesse : au plus ${un(Math.max(0, exces))} case d'avance sur la vitesse d'un joueur (moins d'un pas : arrondi d'une image).`);
+}
+
+function afficherDuels(resultats, paires, rangs, secondes) {
+    console.log(`Duels : ${resultats.length} manches à deux bots, ${un(secondes)} s de calcul.\n`);
+    console.log('| Duel (A contre B) | Niveau | Manches | A gagne | B gagne | Égalité | Surface A / B | Vies perdues A / B | Mèches allumées par A / B |');
+    console.log('|---|---|---|---|---|---|---|---|---|');
+    for (const [a, b] of paires) {
+        for (const rang of [...rangs, null]) {
+            const manches = resultats.filter((r) => r.paire[0] === a && r.paire[1] === b && (rang === null || r.rang === rang));
+            const de = (m, bot) => m.joueurs.find((j) => j.bot === bot);
+            const gagne = (bot, autre) => manches.filter((m) => de(m, bot).rang < de(m, autre).rang).length;
+            const moy = (bot, champ) => un(moyenne(manches.map((m) => de(m, bot)[champ])));
+            const pc = (n) => `${Math.round((100 * n) / manches.length)} %`;
+            console.log(`| ${a} contre ${b} | ${rang ?? '**tous**'} | ${manches.length} | ${pc(gagne(a, b))} | ${pc(gagne(b, a))} | `
+                + `${pc(manches.length - gagne(a, b) - gagne(b, a))} | ${moy(a, 'pourcentage')} % / ${moy(b, 'pourcentage')} % | `
+                + `${moy(a, 'viesPerdues')} / ${moy(b, 'viesPerdues')} | ${moy(a, 'attaques')} / ${moy(b, 'attaques')} |`);
+        }
+    }
+    const exces = Math.max(...resultats.flatMap((r) => r.joueurs.map((j) => j.exces)));
+    console.log(`\nVitesse : au plus ${un(Math.max(0, exces))} case d'avance sur la vitesse d'un joueur.`);
 }

@@ -27,20 +27,22 @@ import { DIRECTIONS, PIEGES, PORTEE_OBJET, VITESSES, enTrace, hasard } from './m
  * - `marge` : sécurité exigée (1 = le rôdeur, fonçant droit sur le tracé, arriverait juste à la fermeture) ;
  * - erreurs : `arrets` (probabilité par seconde de s'arrêter dans le voile, `dureeArret`), `distraction`
  *   (probabilité de ne pas voir un danger à un contrôle) ;
- * - `bonus` : va chercher les bonus ; `pieges` : évite les pièges.
+ * - `bonus` : va chercher les bonus ; `pieges` : évite les pièges ;
+ * - `attaque` : tracés des autres mineurs (y entrer y allume une mèche) : `jamais` ; `passage` (s'il en touche un en
+ *   passant) ; `toujours` (il va aussi en chercher un le long du bord).
  */
 export const NIVEAUX_BOT = {
     facile: {
         reaction: 0.5, pause: [0.8, 1.6], profondeurs: [4, 7, 10], longueurs: [8, 14, 20], marche: 16, marge: 1.6,
-        arrets: 0.12, dureeArret: [0.3, 0.9], distraction: 0.25, bonus: false, pieges: false,
+        arrets: 0.12, dureeArret: [0.3, 0.9], distraction: 0.25, bonus: false, pieges: false, attaque: 'jamais',
     },
     moyen: {
         reaction: 0.28, pause: [0.35, 0.8], profondeurs: [6, 10, 16], longueurs: [12, 20, 32], marche: 32, marge: 1.2,
-        arrets: 0.03, dureeArret: [0.2, 0.5], distraction: 0.08, bonus: false, pieges: true,
+        arrets: 0.03, dureeArret: [0.2, 0.5], distraction: 0.08, bonus: false, pieges: true, attaque: 'passage',
     },
     difficile: {
         reaction: 0.12, pause: [0.05, 0.25], profondeurs: [8, 14, 22, 34], longueurs: [14, 26, 42, 64], marche: 56, marge: 0.9,
-        arrets: 0, dureeArret: [0, 0], distraction: 0, bonus: true, pieges: true,
+        arrets: 0, dureeArret: [0, 0], distraction: 0, bonus: true, pieges: true, attaque: 'toujours',
     },
 };
 
@@ -51,6 +53,14 @@ export const NOMS_NIVEAUX_BOT = Object.keys(NIVEAUX_BOT);
  * quelques millisecondes par image. Le choix d'une cible s'étale ainsi sur plusieurs images, sans à-coup.
  */
 export const CALCULS_PAR_SECONDE = 480;
+
+/**
+ * Un autre mineur est compté comme une menace pour le tracé du bot, à cette part de sa vitesse (il ne fonce pas
+ * toujours dessus) : le bot ouvre ses tracés loin des autres et rentre si l'un d'eux s'approche.
+ */
+export const MENACE_MINEURS = 0.5;
+/** Un tracé adverse plus court que cela n'est pas attaqué de loin : il serait refermé avant. */
+const TRACE_A_ATTAQUER = 6;
 
 const OPPOSE = { haut: 'bas', bas: 'haut', gauche: 'droite', droite: 'gauche' };
 const COTES = { haut: ['gauche', 'droite'], bas: ['gauche', 'droite'], gauche: ['haut', 'bas'], droite: ['haut', 'bas'] };
@@ -97,7 +107,63 @@ export function decider(bot, etat, rang, dt) {
     }
     bot.dansLeVoile = trace;
     bot.controle -= dt;
+    // Attaque au passage (moyen, difficile) : un tracé adverse juste à côté, y entrer y allume la mèche. Le moteur
+    // arrête le bot net (une image), puis il reprend son chemin
+    if (bot.reglages.attaque !== 'jamais') {
+        const coup = traceAdverseVoisin(etat, j);
+        if (coup) return coup;
+    }
     return trace ? deciderEnTrace(bot, etat, j, dt) : deciderAbri(bot, etat, j, dt);
+}
+
+/** Tracé en cours d'un autre mineur (à qui aucune mèche n'est déjà allumée) touchable depuis cette case, ou null. */
+function adversaireEn(etat, j, x, y) {
+    const { grille } = etat;
+    if (!dans(grille, x, y)) return null;
+    const i = indice(grille, x, y);
+    if (grille.cases[i] !== TRACE || !grille.traces[i] || grille.traces[i] === j.rang + 1) return null;
+    const cible = etat.joueurs[grille.traces[i] - 1];
+    return cible && !cible.elimine && !cible.contact ? cible : null;
+}
+
+/** Direction d'un tracé adverse voisin à toucher, ou null. */
+function traceAdverseVoisin(etat, j) {
+    for (const [nom, [dx, dy]] of Object.entries(DIRECTIONS)) {
+        if (adversaireEn(etat, j, j.curseur.x + dx, j.curseur.y + dy)) return nom;
+    }
+    return null;
+}
+
+/**
+ * Attaque de loin (difficile) : chemin le long du bord, sans gardien, jusqu'à une case voisine d'un tracé adverse assez
+ * long, à `portee` cases au plus ; null s'il n'y en a pas.
+ */
+function cheminAttaque(etat, j, portee) {
+    if (!etat.joueurs.some((m) => m !== j && !m.elimine && !m.contact && m.trace.length >= TRACE_A_ATTAQUER)) return null;
+    const { grille } = etat;
+    const { largeur } = grille;
+    const depart = indice(grille, j.curseur.x, j.curseur.y);
+    const precedent = new Map([[depart, -1]]);
+    const file = [[depart, 0]];
+    for (let n = 0; n < file.length; n += 1) {
+        const [i, d] = file[n];
+        const x = i % largeur;
+        const y = (i - x) / largeur;
+        const cible = Object.values(DIRECTIONS).some(([dx, dy]) => adversaireEn(etat, j, x + dx, y + dy)?.trace.length >= TRACE_A_ATTAQUER);
+        if (cible && i !== depart) {
+            const chemin = [];
+            for (let c = i; c !== -1; c = precedent.get(c)) chemin.push({ x: c % largeur, y: Math.floor(c / largeur) });
+            return { chemin: chemin.reverse(), attaque: true };
+        }
+        if (d >= portee) continue;
+        for (const [dx, dy] of Object.values(DIRECTIONS)) {
+            const v = indice(grille, x + dx, y + dy);
+            if (!estBord(grille, x + dx, y + dy) || precedent.has(v) || gardienProche(etat, { x: x + dx, y: y + dy }, 2)) continue;
+            precedent.set(v, i);
+            file.push([v, d + 1]);
+        }
+    }
+    return null;
 }
 
 // --- À l'abri sur un bord --------------------------------------------------------------------------------------------
@@ -107,7 +173,8 @@ function deciderAbri(bot, etat, j, dt) {
     if (bot.plan) {
         const direction = suivre(bot, j);
         if (!direction) {
-            bot.plan = null;
+            bot.plan = null; // fin du chemin (attaque faite ou cible partie), ou plus sur le chemin
+            bot.etat = 'abri';
             return null;
         }
         const [dx, dy] = DIRECTIONS[direction];
@@ -120,7 +187,7 @@ function deciderAbri(bot, etat, j, dt) {
         // Dernier regard avant d'entrer dans le voile : le tracé est-il toujours sûr ?
         if (suivante === VOILE) {
             const reste = bot.plan.chemin.slice(bot.k + 1).map(({ x, y }) => indice(grille, x, y));
-            if (!menace && !bot.plan.urgence && securite(etat, reste, reste.length / vitesseDe(j)) < bot.reglages.marge) {
+            if (!menace && !bot.plan.urgence && securite(etat, reste, reste.length / vitesseDe(j), j) < bot.reglages.marge) {
                 bot.plan = null;
                 bot.attente = bot.reglages.reaction;
                 return null;
@@ -143,6 +210,15 @@ function deciderAbri(bot, etat, j, dt) {
         const plan = choisirPlan(bot, etat, j, true, 0);
         if (plan) return demarrer(bot, etat, j, plan);
         return fuir(etat, j);
+    }
+    if (bot.reglages.attaque === 'toujours') {
+        const attaque = cheminAttaque(etat, j, bot.reglages.marche);
+        if (attaque) {
+            bot.plan = attaque;
+            bot.k = 0;
+            bot.etat = 'attaque';
+            return suivre(bot, j);
+        }
     }
     const plan = chercher(bot, etat, j, dt);
     if (bot.attente > 0 || plan === undefined) return null;
@@ -246,7 +322,7 @@ function deciderEnTrace(bot, etat, j, dt) {
             const reste = bot.plan.chemin.slice(bot.k + 1).map(({ x, y }) => indice(etat.grille, x, y));
             const v = vitesseDe(j);
             const sortie = bot.plan.chemin[bot.plan.chemin.length - 1];
-            if (securite(etat, [...j.trace, ...reste], reste.length / v) < reglages.marge * 0.75
+            if (securite(etat, [...j.trace, ...reste], reste.length / v, j) < reglages.marge * 0.75
                 || gardienAvant(etat, sortie, reste.length / v) || traqueurRattrape(etat, j, reste.length / v)) {
                 const court = retour(etat, j);
                 const sortieGardee = gardienAvant(etat, sortie, reste.length / v);
@@ -360,26 +436,37 @@ function gardienAvant(etat, { x, y }, duree, marge = 1) {
 // --- Choix de la cible -----------------------------------------------------------------------------------------------
 /**
  * Sécurité d'un tracé : temps qu'il faudrait au rôdeur le plus proche, fonçant droit dessus, pour atteindre l'une de
- * ses cases, rapporté à la durée pendant laquelle le tracé reste ouvert (> 1 : il arriverait trop tard).
+ * ses cases, rapporté à la durée pendant laquelle le tracé reste ouvert (> 1 : il arriverait trop tard). Les autres
+ * mineurs comptent aussi, à `MENACE_MINEURS` de leur vitesse.
  * @param {number[]} cases - indices des cases exposées
  * @param {number} duree - secondes avant la fermeture
+ * @param {Object} [moi] - le mineur du bot (sans lui, seuls les rôdeurs comptent)
  */
-export function securite(etat, cases, duree) {
-    const { grille } = etat;
+export function securite(etat, cases, duree, moi = null) {
     const exposition = Math.max(0.05, duree - etat.effets.gel); // gelés, les ennemis ne bougent pas
-    const vitesse = VITESSES.rodeur * etat.niveau.vitesse;
     let pire = Infinity;
     for (const r of etat.rodeurs) {
-        let d2 = Infinity;
-        for (let n = 0; n < cases.length; n += 1) {
-            const i = cases[n];
-            const x = (i % grille.largeur) + 0.5 - r.x;
-            const y = Math.floor(i / grille.largeur) + 0.5 - r.y;
-            d2 = Math.min(d2, x * x + y * y);
-        }
-        pire = Math.min(pire, Math.max(0, Math.sqrt(d2) - 1.2) / vitesse / exposition);
+        pire = Math.min(pire, Math.max(0, distance(etat.grille, cases, r.x, r.y) - 1.2) / (VITESSES.rodeur * etat.niveau.vitesse) / exposition);
+    }
+    // Les autres mineurs (le gel ne les arrête pas) : l'un d'eux qui entre dans le tracé y allume une mèche
+    for (const m of etat.joueurs) {
+        if (!moi || m === moi || m.elimine) continue;
+        const d = distance(etat.grille, cases, m.curseur.x + 0.5, m.curseur.y + 0.5);
+        pire = Math.min(pire, Math.max(0, d - 1.2) / (VITESSES.curseur * MENACE_MINEURS) / Math.max(0.05, duree));
     }
     return pire;
+}
+
+/** Distance du point (x, y) à la plus proche des cases (centres). */
+function distance(grille, cases, x, y) {
+    let d2 = Infinity;
+    for (let n = 0; n < cases.length; n += 1) {
+        const i = cases[n];
+        const dx = (i % grille.largeur) + 0.5 - x;
+        const dy = Math.floor(i / grille.largeur) + 0.5 - y;
+        d2 = Math.min(d2, dx * dx + dy * dy);
+    }
+    return Math.sqrt(d2);
 }
 
 /** Cases de bord atteignables en longeant le bord (parcours en largeur), avec le chemin pour y aller. */
@@ -453,7 +540,7 @@ function simulerCapture(etat, cases, rang) {
     brouillon.cases.set(grille.cases);
     const copie = { ...grille, cases: brouillon.cases, proprietaires: brouillon.proprietaires, traces: brouillon.traces };
     const resultat = fermerTrace(copie, cases, etat.rodeurs, rang + 1);
-    return { taille: resultat.taille, elimines: resultat.elimines.length, apres: copie.cases };
+    return { taille: resultat.taille, elimines: resultat.elimines.length, apres: copie.cases, traverses: resultat.traverses.length };
 }
 
 /**
@@ -492,11 +579,12 @@ export function* chercherPlan(bot, etat, j, ici = false, marge = bot.reglages.ma
                         if (!r) continue;
                         const tMarche = (marche.length - 1) / v;
                         const tTrace = r.chemin.length / v;
-                        const sur = securite(etat, r.cases, tTrace);
+                        const sur = securite(etat, r.cases, tTrace, j);
                         if (sur < marge) continue;
                         if (gardienAvant(etat, r.chemin[r.chemin.length - 1], tMarche + tTrace, Math.max(marge, 0.5))) continue;
                         const capture = simulerCapture(etat, r.cases, j.rang);
-                        let gain = capture.taille + capture.elimines * 40;
+                        // Une zone qui englobe le tracé d'un autre y allume une mèche : une attaque, que le facile s'interdit
+                        let gain = reglages.attaque === 'jamais' && capture.traverses ? 0 : capture.taille + capture.elimines * 40;
                         for (const objet of objets) {
                             const pris = capture.apres[indice(grille, objet.x, objet.y)] === CAPTURE
                                 || r.chemin.some((c) => Math.hypot(c.x - objet.x, c.y - objet.y) <= PORTEE_OBJET);

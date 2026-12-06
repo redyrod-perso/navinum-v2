@@ -193,9 +193,7 @@ partie.onSignal(({ pilote, moi }) => { if (moi || pilote) return; /* … */ });
 - **Libellé** : tiré parmi `noms`, jamais celui d'un joueur.
 - **Jeu sans groupe** (joueur seul, sans `partie`) : la déclaration est dans le manifeste rendu par
   `api.configuration.charger()` (`manifest.configSchema['x-navinum'].bot`) et le niveau dans `config[champ]` ; le jeu
-  tire lui-même le libellé et anime le bot. Exemple : Dévoilement (#334, `src/logique/bot.js` : `decider()` rend à
-  chaque pas la direction du bot, comme une flèche tenue). Un cerveau qui calcule beaucoup étale son calcul sur
-  plusieurs images (générateur avancé de quelques millisecondes par image) pour ne pas faire d'à-coup.
+  tire lui-même le libellé et anime le bot (voir « Animer le bot » ci-dessous).
 - **Affichage** : le bot est dans `etat.joueurs`, après les joueurs (`bot: true`, `id`, `niveau`, `pilote`) ; montrez-le
   autrement qu'à sa couleur (forme ou marque « bot »). Le bandeau Navinum le fait seul dans ses notifications :
   « Pinceau (bot) joue avec vous » au départ, « Pinceau (bot) marque un point », « Pinceau (bot) gagne la partie ».
@@ -209,6 +207,48 @@ partie.onSignal(({ pilote, moi }) => { if (moi || pilote) return; /* … */ });
   Envoyez les événements de gamification pour le joueur seulement (comme avant).
 - **Mode `serveur`** (le serveur fait jouer le bot, pour les jeux aux réponses secrètes : quiz, épreuves) : prévu, pas
   encore disponible ; un manifeste qui le demande est refusé à l'import.
+
+#### Animer le bot : le cerveau est dans le jeu
+
+Le socle ajoute le bot et contrôle qui agit en son nom ; **comment il joue** est l'affaire du jeu. Recette tirée de
+Dévoilement (#334 : `interactifs/devoilement/src/logique/bot.js`, `outils/simulation.js`, `outils/tournoi.js`) :
+
+- **Un joueur de plus, pas un tricheur** : le cerveau est un module de **logique pure** (sans DOM), appelé à chaque pas
+  de la boucle comme on lit les commandes du joueur. Dévoilement : `decider(bot, etat, rang, dt)` rend la direction
+  « tenue » par le bot, puis le moteur avance tous les mineurs avec les mêmes règles et la même vitesse. Le bot ne lit
+  que ce qu'un joueur voit à l'écran (jamais un état caché, ni le hasard du moteur) ; il a **son propre hasard à
+  graine** (`hasard(graine)`), pour qu'une graine rejoue toujours la même partie (tests reproductibles).
+- **Niveaux = un seul cerveau, des réglages** : un objet par niveau (`NIVEAUX_BOT` : temps de réaction, prudence,
+  ambition, erreurs voulues, attaque des autres…), choisi par `config[champ]` (réglage de l'admin par placement), à
+  défaut `defaut` de la déclaration. Lisez-le au début de chaque manche : un changement fait dans l'admin pendant la
+  partie vaut alors à la manche suivante. Un niveau facile **fait des erreurs voulues** (s'arrêter, ne pas voir un
+  danger) : c'est ce qui le rend battable par un enfant.
+- **Pas fixe** : la boucle découpe une image longue (appareil lent, onglet ralenti) en pas de **1/60 s** au plus, et
+  appelle le cerveau à chaque pas. Sans cela, le moteur fait sauter des cases au mineur et le bot sort de son chemin.
+  ```js
+  const n = Math.max(1, Math.ceil(dt / (1 / 60) - 0.05));   // une image de 60 Hz reste un pas
+  for (let k = 0; k < n; k += 1) {
+      const directions = etat.joueurs.map((j) => (j.rang === MOI ? commandes.direction() : cerveaux[j.rang] ? decider(cerveaux[j.rang], etat, j.rang, dt / n) : null));
+      for (const e of pas(etat, dt / n, directions)) traiter(e);
+  }
+  ```
+- **Sans à-coup** : un calcul lourd (Dévoilement simule la capture de dizaines de zones pour choisir la meilleure,
+  0,3 ms chacune) est un **générateur** qui rend la main après chaque morceau ; le cerveau l'avance d'un budget fixe
+  par seconde de jeu (`CALCULS_PAR_SECONDE`, quelques millisecondes par image), de préférence pendant que le bot
+  attend. Vérifiez au navigateur avec le processeur ralenti (Chrome : Performance, CPU 4×) : aucune image de plus de
+  50 ms.
+- **Régler sur des chiffres** : jouez des centaines de parties **sans écran** dans Node (le moteur et le cerveau sont
+  purs), réparties sur les cœurs (`worker_threads`), et affichez les statistiques par niveau : réussite, durée, vies
+  perdues, temps immobile, et **face à face** entre niveaux (`npm run tournoi -- --duels`). Les tests (`npm test`) en
+  jouent quelques-unes, en parallèle, avec des seuils : le difficile bat le facile, jamais plus vite qu'un joueur,
+  jamais immobile hors erreur voulue, budget de calcul par image respecté.
+- **Face aux autres** : le bot compte les autres joueurs comme un danger (Dévoilement : ils peuvent toucher son tracé)
+  et, selon le niveau, les attaque (moyen : s'il passe à côté ; difficile : il va les chercher). Un niveau qui
+  n'attaque pas évite de le faire, même par une capture.
+- **Avec un groupe** : animez seulement les bots de `partie.bots()` (ceux que cette page pilote) ; envoyez leurs
+  positions et leurs points par `signaler(…, { bot })` et `marquerPoint({ bot })` ; les autres pages les affichent
+  comme un joueur distant.
+- **Gamification** : n'envoyez jamais d'événement au nom du bot ; le classement peut le compter (« 2e sur 2 »).
 
 ### Messages vocaux : bouton « parler » (`api.voix`, 0.48.0, #265)
 
