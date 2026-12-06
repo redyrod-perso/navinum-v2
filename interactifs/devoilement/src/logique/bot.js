@@ -16,7 +16,7 @@
  *
  * Les trois niveaux sont le même cerveau avec des réglages (`NIVEAUX_BOT`).
  */
-import { CAPTURE, TRACE, VOILE, bordLePlusProche, dans, estBord, fermerTrace, indice, valeur } from './grille.js';
+import { CAPTURE, TRACE, VOILE, dans, estBord, fermerTrace, indice, valeur } from './grille.js';
 import { DIRECTIONS, PIEGES, PORTEE_OBJET, VITESSES, enTrace, hasard } from './moteur.js';
 
 /**
@@ -46,6 +46,12 @@ export const NIVEAUX_BOT = {
 
 export const NOMS_NIVEAUX_BOT = Object.keys(NIVEAUX_BOT);
 
+/**
+ * Captures simulées par seconde de jeu au plus (environ 0,3 ms chacune sur un ordinateur) : 8 par image à 60 images/s,
+ * quelques millisecondes par image. Le choix d'une cible s'étale ainsi sur plusieurs images, sans à-coup.
+ */
+export const CALCULS_PAR_SECONDE = 480;
+
 const OPPOSE = { haut: 'bas', bas: 'haut', gauche: 'droite', droite: 'gauche' };
 const COTES = { haut: ['gauche', 'droite'], bas: ['gauche', 'droite'], gauche: ['haut', 'bas'], droite: ['haut', 'bas'] };
 
@@ -56,7 +62,8 @@ const COTES = { haut: ['gauche', 'droite'], bas: ['gauche', 'droite'], gauche: [
 export function creerBot(niveau = 'facile', graine = 1) {
     const nom = NIVEAUX_BOT[niveau] ? niveau : 'facile';
     const aleatoire = hasard(graine);
-    const bot = { niveau: nom, reglages: NIVEAUX_BOT[nom], aleatoire, plan: null, k: 0, attente: 0, controle: 0, arret: 0, etat: 'abri', dansLeVoile: false };
+    const bot = { niveau: nom, reglages: NIVEAUX_BOT[nom], aleatoire, plan: null, k: 0, attente: 0, controle: 0, arret: 0, etat: 'abri', dansLeVoile: false,
+        recherche: null, credit: 0, dureeCalcul: 0, calculs: 0 };
     bot.attente = entre(bot, bot.reglages.pause);
     return bot;
 }
@@ -130,18 +137,53 @@ function deciderAbri(bot, etat, j, dt) {
     bot.attente -= dt;
     if (menace) {
         // Un gardien arrive : partir tout de suite dans le voile depuis ici, quitte à prendre un peu de risque face aux
-        // rôdeurs (rester sur le bord, c'est perdre une vie), sinon s'éloigner le long du bord
+        // rôdeurs (rester sur le bord, c'est perdre une vie), sinon s'éloigner le long du bord. Calcul immédiat, depuis
+        // cette seule case (peu de rectangles)
+        bot.recherche = null;
         const plan = choisirPlan(bot, etat, j, true, 0);
         if (plan) return demarrer(bot, etat, j, plan);
         return fuir(etat, j);
     }
-    if (bot.attente > 0) return null;
-    const plan = choisirPlan(bot, etat, j, false);
+    const plan = chercher(bot, etat, j, dt);
+    if (bot.attente > 0 || plan === undefined) return null;
+    bot.recherche = null; // plan pris (ou aucun) : le prochain sera cherché à la prochaine pause
     if (!plan) {
         bot.attente = bot.reglages.reaction * 2;
         return null;
     }
     return demarrer(bot, etat, j, plan);
+}
+
+/**
+ * Choix de la cible étalé sur plusieurs images (`CALCULS_PAR_SECONDE` captures simulées au plus), commencé pendant la
+ * pause sur le bord, assez tôt pour finir avec elle (durée du calcul précédent) ; le plan trouvé attend la fin de la
+ * pause. Recommencé si le mineur a bougé ou si la grille a changé (une capture) entre-temps.
+ * @returns {Object|null|undefined} le plan, null s'il n'y en a pas, undefined si le calcul n'est pas fini
+ */
+function chercher(bot, etat, j, dt) {
+    const { curseur } = j;
+    let r = bot.recherche;
+    if (r && (r.x !== curseur.x || r.y !== curseur.y || r.captures !== etat.grille.captures)) r = null;
+    if (!r) {
+        if (bot.attente > bot.dureeCalcul) return undefined; // trop tôt : le plan serait vieux au départ
+        r = { x: curseur.x, y: curseur.y, captures: etat.grille.captures, iterateur: chercherPlan(bot, etat, j), calculs: 0, plan: undefined };
+        bot.recherche = r;
+        bot.credit = 0;
+    }
+    if (r.plan !== undefined) return r.plan;
+    bot.credit += dt * CALCULS_PAR_SECONDE;
+    while (bot.credit >= 1) {
+        bot.credit -= 1;
+        r.calculs += 1;
+        bot.calculs += 1;
+        const etape = r.iterateur.next();
+        if (etape.done) {
+            r.plan = etape.value;
+            bot.dureeCalcul = r.calculs / CALCULS_PAR_SECONDE;
+            return r.plan;
+        }
+    }
+    return undefined;
 }
 
 function demarrer(bot, etat, j, plan) {
@@ -183,10 +225,19 @@ function deciderEnTrace(bot, etat, j, dt) {
         bot.k = 0;
         if (!bot.plan) return null;
     }
+    // Un autre mineur a touché le tracé : une mèche le remonte, refermer par le plus court
+    if (j.contact && !bot.plan.retour) {
+        const court = retour(etat, j);
+        if (court && court.chemin.length - 1 < bot.plan.chemin.length - 1 - bot.k) {
+            bot.plan = court;
+            bot.k = 0;
+            bot.etat = 'rentrer';
+        }
+    }
     if (bot.controle <= 0) {
         bot.controle = reglages.reaction;
         const traqueurLoin = j.traqueur === null || j.trace.length - j.traqueur > 25;
-        if (reglages.arrets && j.trace.length >= 6 && traqueurLoin && bot.aleatoire() < reglages.arrets * reglages.reaction) {
+        if (reglages.arrets && !j.contact && j.trace.length >= 6 && traqueurLoin && bot.aleatoire() < reglages.arrets * reglages.reaction) {
             bot.arret = entre(bot, reglages.dureeArret);
             return null;
         }
@@ -284,20 +335,6 @@ export function retour(etat, j) {
         }
     }
     return secours;
-}
-
-/**
- * Une capture qui englobe la case d'un gardien le replace sur le bord le plus proche (moteur) : refermer juste à côté,
- * c'est le recevoir sur soi. Vrai si un gardien serait replacé à moins de quatre cases de la fermeture.
- * @param {Uint8Array} apres - cases de la grille après la capture simulée
- */
-function gardienRecale(etat, apres, fin) {
-    const copie = { ...etat.grille, cases: apres };
-    return etat.gardiens.some((g) => {
-        if (estBord(copie, g.x, g.y)) return false;
-        const bord = bordLePlusProche(copie, g.x, g.y);
-        return bord && Math.abs(bord.x - fin.x) + Math.abs(bord.y - fin.y) <= 4;
-    });
 }
 
 /**
@@ -427,6 +464,17 @@ function simulerCapture(etat, cases, rang) {
  * @returns {{chemin: {x: number, y: number}[], gain: number, securite: number}|null}
  */
 export function choisirPlan(bot, etat, j, ici = false, marge = bot.reglages.marge) {
+    const recherche = chercherPlan(bot, etat, j, ici, marge);
+    let etape = recherche.next();
+    while (!etape.done) etape = recherche.next();
+    return etape.value;
+}
+
+/**
+ * Même recherche que `choisirPlan`, par étapes : le générateur rend la main après chaque capture simulée (le calcul
+ * coûteux, environ 0,3 ms), pour étaler le choix sur plusieurs images sans à-coup ; sa valeur finale est le plan.
+ */
+export function* chercherPlan(bot, etat, j, ici = false, marge = bot.reglages.marge) {
     const { grille, objets } = etat;
     const { reglages } = bot;
     const v = vitesseDe(j);
@@ -448,7 +496,6 @@ export function choisirPlan(bot, etat, j, ici = false, marge = bot.reglages.marg
                         if (sur < marge) continue;
                         if (gardienAvant(etat, r.chemin[r.chemin.length - 1], tMarche + tTrace, Math.max(marge, 0.5))) continue;
                         const capture = simulerCapture(etat, r.cases, j.rang);
-                        if (gardienRecale(etat, capture.apres, r.chemin[r.chemin.length - 1])) continue;
                         let gain = capture.taille + capture.elimines * 40;
                         for (const objet of objets) {
                             const pris = capture.apres[indice(grille, objet.x, objet.y)] === CAPTURE
@@ -457,11 +504,12 @@ export function choisirPlan(bot, etat, j, ici = false, marge = bot.reglages.marg
                             if (PIEGES.includes(objet.type)) gain = reglages.pieges ? -1 : gain;
                             else if (reglages.bonus) gain += 0.04 * grille.interieur;
                         }
-                        if (gain <= 0) continue;
                         const note = (gain / (tMarche + tTrace + reglages.reaction)) * Math.min(1, sur / reglages.marge);
-                        if (!meilleur || note > meilleur.note) {
+                        if (gain > 0 && (!meilleur || note > meilleur.note)) {
                             meilleur = { chemin: [...marche, ...r.chemin], gain, securite: sur, note, urgence: marge < reglages.marge };
                         }
+                        // Une capture simulée (le brouillon est commun à tous les bots : tout est lu avant de rendre la main)
+                        yield;
                     }
                 }
             }

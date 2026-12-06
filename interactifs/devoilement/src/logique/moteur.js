@@ -16,7 +16,7 @@
  * - la manche finit à l'objectif, au temps limite, ou quand il ne reste qu'un joueur en jeu : classement à la
  *   surface (`classement`).
  */
-import { CAPTURE, TRACE, VOILE, bordLePlusProche, creerGrille, dans, effacerTrace, estBord, fermerTrace, indice, pourcentage, valeur } from './grille.js';
+import { CAPTURE, TRACE, VOILE, bordLePlusLoin, bordLePlusProche, creerGrille, dans, effacerTrace, estBord, fermerTrace, indice, pourcentage, valeur } from './grille.js';
 import { POINTS_ELIMINATION, bonusFin, pointsCapture } from './score.js';
 
 export const LARGEUR = 160;
@@ -32,6 +32,8 @@ export const JOUEURS_MIN = 2;
 export const JOUEURS_MAX = 6;
 /** Distance (en cases) à laquelle un mineur touche un objet : il le prend au passage. */
 export const PORTEE_OBJET = 2.5;
+/** Un gardien replacé après une capture se pose, si possible, à plus de ce nombre de cases des autres mineurs. */
+export const DISTANCE_GARDIEN_REPLACE = 12;
 export const BONUS = ['gel', 'vie', 'bouclier', 'pinceau'];
 export const PIEGES = ['brouillard', 'ralenti'];
 
@@ -378,9 +380,15 @@ function fermer(etat, j, evenements) {
     }
     // Les mineurs et les gardiens restent sur les bords : une capture peut avoir entouré leur case de zones dévoilées
     for (const autre of etat.joueurs) recalerCurseur(etat, autre);
+    // Gardien englobé : replacé sur le bord le plus éloigné du mineur qui a capturé (jamais sur lui), à l'écart des
+    // autres mineurs et des gardiens déjà replacés quand c'est possible (#334)
+    const eviter = enJeu(etat).filter((autre) => autre !== j).map((autre) => autre.curseur);
     for (const gardien of etat.gardiens) {
-        const bord = bordLePlusProche(grille, gardien.x, gardien.y);
-        if (bord) Object.assign(gardien, bord);
+        if (estBord(grille, gardien.x, gardien.y)) continue;
+        const bord = bordLePlusLoin(grille, j.curseur, eviter, DISTANCE_GARDIEN_REPLACE);
+        if (!bord) continue;
+        Object.assign(gardien, bord);
+        eviter.push(bord);
     }
 
     if (pourcentage(grille) >= etat.niveau.objectif) {

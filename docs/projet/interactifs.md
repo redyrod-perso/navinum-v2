@@ -482,7 +482,8 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   remonte le tracé) ; **mèche** si le curseur s'arrête dans le voile. Bonus et pièges pris en les touchant avec le
   curseur ou en les entourant.
 - **À plusieurs** (1.7.0, #333, logique ; graphisme en 1.7.1) : `etat.joueurs[]` dans
-  `src/logique/moteur.js`, 2 à 6 mineurs, jamais seul (le second est le bot, #334 ; en attendant, un mineur immobile).
+  `src/logique/moteur.js`, 2 à 6 mineurs, jamais seul : en attendant le réseau (#335), le joueur affronte un bot
+  (1.8.0, #334, voir « Bot » plus bas).
   - **Départs** (`departs(n)`) régulièrement espacés sur le pourtour : le joueur 1 au milieu du bord haut, puis dans le
     sens des aiguilles d'une montre (à 2 : milieu haut et bas ; à 4 : milieu de chaque bord).
   - Une zone fermée revient à celui qui la ferme : `grille.proprietaires` (rang + 1 par case), surface par joueur.
@@ -497,8 +498,13 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
     (`etat.fini` = `objectif`, `temps`, `dernier`) ; événement `fin` avec le **classement à la surface** (ex aequo au
     même rang). Plus de « partie perdue » : tout le monde passe au cartel, au quiz, puis à la manche suivante.
   - Ennemis à plusieurs moins nombreux : `rodeursAPlusieurs`, `gardiensAPlusieurs` par niveau (par défaut la moitié,
-    arrondie au-dessus) ; gardiens répartis en haut et en bas, entre les départs. Gel : pour tous ; ralenti, brouillard,
-    pinceau, bouclier, vie : pour celui qui les prend.
+    arrondie au-dessus) ; gardiens partis du milieu d'arcs égaux du pourtour, entre les départs (`departsGardiens`,
+    1.7.2), jamais sur un mineur. Gel : pour tous ; ralenti, brouillard, pinceau, bouclier, vie : pour celui qui les
+    prend.
+  - **Gardien englobé par une capture** (1.8.0, décision du porteur) : il est replacé sur le bord **le plus éloigné du
+    mineur qui a capturé** (`bordLePlusLoin`), à plus de 12 cases des autres mineurs et des gardiens déjà replacés
+    quand c'est possible (`DISTANCE_GARDIEN_REPLACE`). Avant, il revenait au bord le plus proche, souvent sur le mineur,
+    qui perdait une vie sans recours.
   - **Couleurs des joueurs** (six : corail, lavande, bleu, rose, vert, sable) : palette `theme`, celles du thème
     Navinum (`--nv-joueur-1` à `6`, #332, lues par `api.theme.variables()` ; `couleursJoueurs(palette, variables)`) ;
     palettes `parchemin` et `nuit`, les leurs (`COULEURS_JOUEURS` de `palette.js`, qui garde aussi les couleurs de
@@ -515,10 +521,31 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   - **Panneau** (1.7.1) : une carte par joueur (pastille à l'initiale, nom, « bot », % dévoilé, vies ; la vôtre
     soulignée de votre couleur, contour or quand votre tracé est touché, estompée si éliminé), votre score, une
     **jauge commune empilée** par couleur (`partsDevoilees`) avec la marque de l'objectif. Annonces dans une zone
-    `role="status"` (« Mineur 2 a touché votre tracé. Refermez-le avant que la mèche vous rattrape. »).
+    `role="status"` (« Pioche a touché votre tracé. Refermez-le avant que la mèche vous rattrape. »).
   - **Fin de manche** (1.7.1) : sur l'image dévoilée aux teintes des joueurs, le **classement** (rang, initiale, nom,
     % dévoilé, vies perdues, points de la manche, cause de la fin), le total cumulé, puis « Voir le cartel » (cartel
     et quiz, chacun pour soi). **Fin de partie** : classement au total des scores.
+- **Bot** (1.8.0, #334, partie 2/3) : seul, le joueur affronte un mineur animé par sa page, branché sur le moteur
+  comme un joueur de plus (`src/logique/bot.js`, logique pure : `decider()` rend à chaque pas la direction tenue, même
+  vitesse et mêmes règles, il ne lit que ce qu'un joueur voit). Déclaré par `x-navinum.bot` du manifeste (noms
+  « Pioche », « Lanterne », « Burin », « Fouine », jamais celui du joueur ; niveaux `facile`, `moyen`, `difficile`),
+  lu dans le manifeste rendu par `api.configuration.charger()` ; niveau réglé dans l'admin par placement
+  (`niveauBot`, facile par défaut, pris en compte à la manche suivante). Il n'envoie aucun événement : ni XP ni
+  médaille pour lui (scénario PHP : `tests/Functional/JeuDevoilementTest.php`). Le serveur l'ajoute aussi aux parties
+  en groupe d'un seul joueur (#332), pour le réseau (#335).
+  - Boucle : à l'abri sur un bord → cible → tracé → retour. Cible : rectangles candidats notés par la capture simulée
+    (vrai `fermerTrace` sur une copie de la grille) contre le danger (rôdeurs, gardiens à la fermeture, traqueur) ;
+    abandon et retour par le plus court si un danger approche ; tracé touché par un autre (mèche de contact) :
+    refermer par le plus court. Il ne marche jamais sur un tracé.
+  - Trois niveaux = mêmes règles, réglages différents (`NIVEAUX_BOT` : réaction, pause, taille des zones, marge,
+    arrêts et distractions voulus, pièges, bonus).
+  - **Sans à-coup** : le choix d'une cible (une capture simulée coûte environ 0,3 ms) est un générateur
+    (`chercherPlan`) avancé de `CALCULS_PAR_SECONDE` (480) captures simulées par seconde au plus, pendant la pause du
+    bot sur son bord ; seule la fuite devant un gardien calcule tout de suite, depuis sa seule case. La boucle du jeu
+    découpe les images longues en pas de 1/60 s au plus (le moteur n'avance jamais un mineur de deux cases d'un coup).
+  - Outils : `outils/simulation.js` (manche simulée en Node, `jouerEnParallele` sur les cœurs), `npm run tournoi`
+    (statistiques par niveau, pour régler les niveaux sur des chiffres), `outils/essai-bot.html` (essai à l'œil avec
+    `npm run dev`, hors du build). Tests : `tests/bot.test.js`.
 - **Rôdeurs en fuite** (1.3.0, décision du porteur) : si chaque zone fermée abrite un rôdeur, la **plus petite est
   dévoilée quand même** et ses rôdeurs s'enfuient dans la plus grande (traînée d'étincelles, « Le rôdeur s'enfuit ») :
   un tracé dévoile toujours quelque chose, sans retirer d'ennemi. S'il existe une zone sans rôdeur, elle seule est

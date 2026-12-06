@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { CAPTURE, TRACE, VOILE, creerGrille, estBord, fermerTrace, indice, pourcentage } from '../src/logique/grille.js';
 import { bonusFin, multiplicateur, pointsCapture, POINTS_ELIMINATION } from '../src/logique/score.js';
 import { normaliserNiveau, normaliserNiveaux, imageDuNiveau } from '../src/logique/niveaux.js';
-import { DUREES, PORTEE_OBJET, classement, creerNiveau, departs, pas, pourcentageDe, pourcentageDevoile, recalerCurseur, separerGardiens } from '../src/logique/moteur.js';
+import { DISTANCE_GARDIEN_REPLACE, DUREES, PORTEE_OBJET, classement, creerNiveau, departs, pas, pourcentageDe, pourcentageDevoile, recalerCurseur, separerGardiens } from '../src/logique/moteur.js';
 
 /** Le joueur 1 (les tests le dirigent ; le second mineur reste immobile sur son départ). */
 const moi = (etat) => etat.joueurs[0];
@@ -549,4 +549,39 @@ test('les gardiens partent entre les départs des joueurs, jamais sur l’un d�
             assert.ok(!evenements.some((e) => e.type === 'vie-perdue'), `${joueurs} joueur(s), ${gardiens} gardien(s)`);
         }
     }
+});
+
+/** Ligne droite du joueur 1 de (15, 19) à (15, 0) : capture des colonnes 1 à 14, qui englobe un gardien posé en (0, 10). */
+function captureQuiEnglobeUnGardien(bot) {
+    const etat = creerNiveau(niveau({ gardiens: 1 }), { largeur: 40, hauteur: 20 });
+    sansDanger(etat, 33, 10);
+    etat.niveau.vitesseGardiens = 0.001; // gardien quasi immobile jusqu'à la capture
+    etat.gardiens = [{ x: 0, y: 10, dx: 0, dy: 1, avance: 0 }];
+    moi(etat).curseur = { x: 15, y: 19 };
+    if (bot) etat.joueurs[1].curseur = bot;
+    const evenements = [];
+    for (let k = 0; k < 60 && !evenements.some((e) => e.type === 'capture'); k += 1) evenements.push(...pas(etat, 0.05, ['haut', null]));
+    assert.ok(evenements.some((e) => e.type === 'capture'));
+    assert.ok(!evenements.some((e) => e.type === 'vie-perdue'), 'aucune vie perdue');
+    return etat;
+}
+
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+test('gardien englobé par une capture : replacé sur le bord le plus éloigné du mineur qui capture (#334)', () => {
+    const etat = captureQuiEnglobeUnGardien();
+    const [g] = etat.gardiens;
+    assert.ok(estBord(etat.grille, g.x, g.y), `gardien sur un bord (${g.x}, ${g.y})`);
+    // Avant : bord le plus proche du gardien, la colonne du tracé, à 10 cases de la fermeture en (15, 0)
+    assert.ok(distance(g, moi(etat).curseur) >= 25, `gardien en (${g.x}, ${g.y}), mineur en (${moi(etat).curseur.x}, ${moi(etat).curseur.y})`);
+    // Une image plus tard : aucune vie perdue
+    assert.ok(!pas(etat, 0.05, [null, null]).some((e) => e.type === 'vie-perdue'));
+});
+
+test('gardien englobé : il évite aussi les autres mineurs quand c’est possible', () => {
+    const etat = captureQuiEnglobeUnGardien({ x: 39, y: 19 }); // le second mineur dans le coin le plus éloigné
+    const [g] = etat.gardiens;
+    assert.ok(estBord(etat.grille, g.x, g.y));
+    assert.ok(distance(g, etat.joueurs[1].curseur) > DISTANCE_GARDIEN_REPLACE, `gardien en (${g.x}, ${g.y}), trop près du second mineur`);
+    assert.ok(distance(g, moi(etat).curseur) >= 20, `gardien en (${g.x}, ${g.y}), trop près du mineur qui capture`);
 });

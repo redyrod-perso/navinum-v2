@@ -8,40 +8,21 @@
  * `--images` : images par seconde de la simulation (30 par défaut : le mineur avance de moins d'une case par image,
  * comme dans le navigateur). Les manches sont réparties sur les cœurs de la machine.
  */
-import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { availableParallelism } from 'node:os';
-import { jouerManche, niveauxParDefaut } from './simulation.js';
+import { jouerEnParallele, niveauxParDefaut } from './simulation.js';
 import { NOMS_NIVEAUX_BOT } from '../src/logique/bot.js';
 
-if (isMainThread) {
-    const options = lireOptions(process.argv.slice(2));
-    const niveaux = niveauxParDefaut();
-    const rangs = options.niveaux ?? niveaux.map((_, k) => k + 1);
-    const travaux = [];
-    for (const bot of options.bots) {
-        for (const rang of rangs) {
-            for (let graine = 1; graine <= options.parties; graine += 1) travaux.push({ bot, rang, graine });
-        }
-    }
-    const debut = Date.now();
-    const nbWorkers = Math.max(1, Math.min(availableParallelism() - 1, travaux.length));
-    const resultats = [];
-    await Promise.all(Array.from({ length: nbWorkers }, (_, w) => new Promise((fini, echec) => {
-        const part = travaux.filter((_, k) => k % nbWorkers === w);
-        const worker = new Worker(new URL(import.meta.url), { workerData: { travaux: part, images: options.images, dureeMax: options.dureeMax } });
-        worker.on('message', (r) => resultats.push(r));
-        worker.on('error', echec);
-        worker.on('exit', fini);
-    })));
-    afficher(resultats, options, rangs, niveaux, (Date.now() - debut) / 1000);
-} else {
-    const niveaux = niveauxParDefaut();
-    const { travaux, images, dureeMax } = workerData;
-    for (const { bot, rang, graine } of travaux) {
-        const r = jouerManche(niveaux[rang - 1], { bot, graine, image: 1 / images, dureeMax });
-        parentPort.postMessage({ bot, rang, graine, ...r });
+const options = lireOptions(process.argv.slice(2));
+const niveaux = niveauxParDefaut();
+const rangs = options.niveaux ?? niveaux.map((_, k) => k + 1);
+const travaux = [];
+for (const bot of options.bots) {
+    for (const rang of rangs) {
+        for (let graine = 1; graine <= options.parties; graine += 1) travaux.push({ bot, rang, graine });
     }
 }
+const debut = Date.now();
+const resultats = await jouerEnParallele(travaux, { image: 1 / options.images, dureeMax: options.dureeMax });
+afficher(resultats, options, rangs, niveaux, (Date.now() - debut) / 1000);
 
 function lireOptions(args) {
     const valeur = (nom) => {
