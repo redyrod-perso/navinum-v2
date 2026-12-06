@@ -56,19 +56,37 @@ export function hasard(graine = 1) {
  * @returns {{x: number, y: number}[]}
  */
 export function departs(n, largeur = LARGEUR, hauteur = HAUTEUR) {
+    const pourtour = 2 * (largeur - 1 + hauteur - 1);
+    const debut = Math.floor(largeur / 2);
+    return Array.from({ length: n }, (_, k) => pointDuPourtour(debut + Math.round((k * pourtour) / n), largeur, hauteur));
+}
+
+/** Case du cadre à la distance `d` du coin haut gauche, en parcourant le pourtour dans le sens des aiguilles d'une montre. */
+function pointDuPourtour(d, largeur, hauteur) {
     const L = largeur - 1;
     const H = hauteur - 1;
     const pourtour = 2 * (L + H);
+    const t = ((d % pourtour) + pourtour) % pourtour;
+    if (t <= L) return { x: t, y: 0 };
+    if (t <= L + H) return { x: L, y: t - L };
+    if (t <= 2 * L + H) return { x: L - (t - L - H), y: H };
+    return { x: 0, y: H - (t - 2 * L - H) };
+}
+
+/**
+ * Cases de départ des gardiens sur le cadre, toujours **entre** les départs des joueurs (jamais sur l'un d'eux : un
+ * gardien posé sur un départ coûtait une vie dès la première image) : le pourtour est partagé en `m` arcs égaux, `m`
+ * étant un multiple du nombre de joueurs, et chaque gardien part du milieu d'un arc.
+ * @returns {{x: number, y: number}[]}
+ */
+export function departsGardiens(nbGardiens, joueurs, largeur = LARGEUR, hauteur = HAUTEUR) {
+    const n = Math.max(1, joueurs);
+    const m = n * Math.max(1, Math.ceil(nbGardiens / n));
+    const pourtour = 2 * (largeur - 1 + hauteur - 1);
     const debut = Math.floor(largeur / 2);
-    const point = (d) => {
-        // Pourtour parcouru dans le sens des aiguilles d'une montre depuis le coin haut gauche
-        const t = ((d % pourtour) + pourtour) % pourtour;
-        if (t <= L) return { x: t, y: 0 };
-        if (t <= L + H) return { x: L, y: t - L };
-        if (t <= 2 * L + H) return { x: L - (t - L - H), y: H };
-        return { x: 0, y: H - (t - 2 * L - H) };
-    };
-    return Array.from({ length: n }, (_, k) => point(debut + Math.round((k * pourtour) / n)));
+    // Arcs pris dans l'ordre 0, 2, 4… puis 1, 3, 5… : les gardiens restent éloignés les uns des autres
+    const arcs = [...Array(m).keys()].sort((a, b) => (a % 2) - (b % 2) || a - b);
+    return arcs.slice(0, nbGardiens).map((arc) => pointDuPourtour(debut + Math.round(((arc + 0.5) * pourtour) / m), largeur, hauteur));
 }
 
 /** Mineur d'un joueur au départ de la manche. */
@@ -131,12 +149,12 @@ export function creerNiveau(niveau, options = {}) {
             angle,
         });
     }
-    for (let k = 0; k < nbGardiens; k += 1) {
-        // Répartis sur les côtés du cadre, entre les départs (haut et bas)
-        const y = k % 2 ? hauteur - 1 : 0;
-        const x = Math.max(1, Math.min(largeur - 2, Math.round(((k + 1) * largeur) / (nbGardiens + 1) + largeur / (2 * (nbGardiens + 1)))));
-        etat.gardiens.push({ x, y, dx: k % 2 ? -1 : 1, dy: 0, avance: 0 });
-    }
+    departsGardiens(nbGardiens, n, largeur, hauteur).forEach(({ x, y }, k) => {
+        // Chacun part le long de son côté du cadre, un sur deux dans l'autre sens
+        const sens = k % 2 ? -1 : 1;
+        const horizontal = y === 0 || y === hauteur - 1;
+        etat.gardiens.push({ x, y, dx: horizontal ? sens : 0, dy: horizontal ? 0 : sens, avance: 0 });
+    });
     return etat;
 }
 
