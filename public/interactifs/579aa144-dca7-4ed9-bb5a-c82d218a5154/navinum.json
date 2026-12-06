@@ -1,7 +1,7 @@
 {
   "id": "579aa144-dca7-4ed9-bb5a-c82d218a5154",
   "libelle": "Dévoilement",
-  "version": "1.7.2",
+  "version": "1.8.0",
   "editeur": "Navinum",
   "description": "Jeu à plusieurs de capture de zones : chaque mineur trace des lignes pour découper le voile et dévoiler une image du musée ; la plus grande surface dévoilée gagne la manche. Huit monuments du monde par défaut.",
   "source_type": "html5",
@@ -407,6 +407,17 @@
         ],
         "default": "theme"
       },
+      "niveauBot": {
+        "title": "Niveau du bot",
+        "description": "Seul, le joueur affronte toujours un mineur animé par le jeu. facile : lent et prudent, il fait des erreurs (pour les enfants) ; moyen : régulier ; difficile : rapide, il prend de grandes zones et va chercher les bonus.",
+        "type": "string",
+        "enum": [
+          "facile",
+          "moyen",
+          "difficile"
+        ],
+        "default": "facile"
+      },
       "modeBorne": {
         "title": "Mode borne (appareil partagé)",
         "description": "Le joueur saisit son pseudo sur place et rien n'est conservé sur l'appareil.",
@@ -418,6 +429,24 @@
         "description": "Affiche en haut du jeu le bandeau Navinum (joueur, XP, médailles).",
         "type": "boolean",
         "default": true
+      }
+    },
+    "x-navinum": {
+      "bot": {
+        "mode": "navigateur",
+        "noms": [
+          "Pioche",
+          "Lanterne",
+          "Burin",
+          "Fouine"
+        ],
+        "niveaux": [
+          "facile",
+          "moyen",
+          "difficile"
+        ],
+        "defaut": "facile",
+        "champ": "niveauBot"
       }
     }
   },

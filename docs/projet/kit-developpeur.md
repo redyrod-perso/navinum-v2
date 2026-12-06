@@ -191,6 +191,11 @@ partie.onSignal(({ pilote, moi }) => { if (moi || pilote) return; /* … */ });
 - **Niveau** : réglé par placement dans l'admin, par le champ `champ` (`niveauBot` par défaut) ; l'`enum` de ce
   champ doit être pris dans `niveaux` (vérifié à l'import). Sans réglage : `defaut` (le premier niveau sinon).
 - **Libellé** : tiré parmi `noms`, jamais celui d'un joueur.
+- **Jeu sans groupe** (joueur seul, sans `partie`) : la déclaration est dans le manifeste rendu par
+  `api.configuration.charger()` (`manifest.configSchema['x-navinum'].bot`) et le niveau dans `config[champ]` ; le jeu
+  tire lui-même le libellé et anime le bot. Exemple : Dévoilement (#334, `src/logique/bot.js` : `decider()` rend à
+  chaque pas la direction du bot, comme une flèche tenue). Un cerveau qui calcule beaucoup étale son calcul sur
+  plusieurs images (générateur avancé de quelques millisecondes par image) pour ne pas faire d'à-coup.
 - **Affichage** : le bot est dans `etat.joueurs`, après les joueurs (`bot: true`, `id`, `niveau`, `pilote`) ; montrez-le
   autrement qu'à sa couleur (forme ou marque « bot »). Le bandeau Navinum le fait seul dans ses notifications :
   « Pinceau (bot) joue avec vous » au départ, « Pinceau (bot) marque un point », « Pinceau (bot) gagne la partie ».

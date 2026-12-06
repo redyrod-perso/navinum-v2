@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Racine du jeu : images et graphismes (dossier public) chargés comme dans le jeu -->
+    <base href="/">
+    <title>Dévoilement : essai du bot</title>
+    <style>
+        body { margin: 0; font: 14px system-ui, sans-serif; }
+        main { display: grid; gap: 6px; padding: 6px; }
+        canvas { width: min(100%, calc((100dvh - 48px) * 1.6)); aspect-ratio: 1.6; justify-self: center; }
+        p { margin: 0; text-align: center; }
+    </style>
+</head>
+<body>
+    <!--
+        Essai local du bot (#334), hors du jeu et du build : `npm run dev`, puis /outils/essai-bot.html
+        Paramètres : ?bot=facile|moyen|difficile&niveau=1..8&graine=1&vitesse=1 (vitesse : accéléré, 2 = deux fois plus vite)
+    -->
+    <main>
+        <canvas id="plateau" width="960" height="600" aria-label="Partie du bot"></canvas>
+        <p id="infos" role="status"></p>
+    </main>
+    <script type="module" src="/outils/essai-bot.js"></script>
+</body>
+</html>

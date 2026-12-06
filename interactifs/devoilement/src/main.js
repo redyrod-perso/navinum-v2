@@ -9,7 +9,10 @@
  * - joueur : api.auth.exigerJoueur(), ou pseudo saisi en mode borne (rien n'est gardé sur l'appareil) ;
  * - mémoire du joueur (api.memoire) : niveau à reprendre et record personnel ;
  * - événements niveau.termine et partie.terminee (XP et médailles, règles du manifeste). Le score est calculé par le
- *   jeu (pas de vérification par le serveur, décision du porteur).
+ *   jeu (pas de vérification par le serveur, décision du porteur) ;
+ * - bot (#334) : seul, le joueur affronte un mineur animé par cette page (src/logique/bot.js), déclaré par
+ *   `x-navinum.bot` du manifeste (noms, niveaux) ; niveau réglé dans l'admin par placement (`niveauBot`). Il ne reçoit
+ *   ni XP ni médaille.
  *
  * La logique (grille, capture, ennemis, mèche, score) est dans src/logique, sans DOM, testée par `npm test`.
  */
@@ -18,6 +21,7 @@ import { normaliserNiveaux, imageDuNiveau } from './logique/niveaux.js';
 import { DUREE_QUIZ, pointsQuiz, preparerQuiz } from './logique/quiz.js';
 import { creerChrono } from './logique/chrono.js';
 import { classement, creerNiveau, pas, pourcentageDe, pourcentageDevoile } from './logique/moteur.js';
+import { creerBot, decider } from './logique/bot.js';
 import { initiales, partsDevoilees } from './logique/joueurs.js';
 import { Plateau } from './affichage/plateau.js';
 import { Commandes } from './affichage/commandes.js';
@@ -36,11 +40,15 @@ const jeu = {
     nom: '',
     config: null,
     defauts: {},
+    /** Déclaration du bot (`x-navinum.bot` du manifeste) : noms, niveaux, défaut, champ de la configuration. */
+    bot: null,
     niveaux: [],
     joueur: null,
     memoire: { niveau: 1, record: 0 },
     partie: null, // { numero, vies, score }
     etat: null,
+    /** Cerveaux des bots de la manche, par rang (null pour un humain). */
+    cerveaux: [],
     pause: false,
     /** Compte à rebours du quiz du cartel en attente d'une réponse (null sinon) : la pause l'arrête. */
     quiz: null,
@@ -167,6 +175,7 @@ function ecranAccueil() {
             el('p', {}, `Joueur : ${jeu.joueur?.pseudo ?? ''}`),
             el('p', {}, `Record personnel : ${nombre(jeu.memoire.record)} points`),
             el('p', { class: 'nv-doux' }, `${total} niveau${total > 1 ? 'x' : ''}, ${jeu.config.vies} vies au départ.`),
+            el('p', { class: 'nv-doux' }, `Adversaire : un mineur animé par le jeu (bot, niveau ${niveauDuBot()}).`),
             ...boutons),
         regles());
     app.querySelector('button')?.focus();
@@ -222,14 +231,26 @@ function ecranFin({ terminee, rang = null }) {
 
 // --- Partie ----------------------------------------------------------------------------------------------------------
 /**
- * Joueurs de la partie (#333) : nom et bot (étiquette carrée, marque « bot »). En attendant le bot (#334) et le
- * réseau (#335), le joueur de cette page (rang 0) a pour adversaire un second mineur immobile sur son départ, à la
- * place du bot.
+ * Joueurs de la partie (#333) : nom et bot (étiquette carrée, marque « bot »). En attendant le réseau (#335), le
+ * joueur de cette page (rang 0) affronte un bot (#334) : son nom est tiré parmi ceux du manifeste, sauf celui du joueur.
  */
-const JOUEURS = (pseudo) => [{ nom: pseudo || 'Vous', bot: false }, { nom: 'Mineur 2', bot: true }];
+function joueursDeLaPartie(pseudo) {
+    const nom = pseudo || 'Vous';
+    const libres = (jeu.bot?.noms ?? []).filter((n) => n.toLocaleLowerCase('fr') !== nom.toLocaleLowerCase('fr'));
+    const nomBot = libres.length ? libres[Math.floor(Math.random() * libres.length)] : 'Bot';
+    return [{ nom, bot: false }, { nom: nomBot, bot: true }];
+}
+
+/** Niveau du bot : champ de la configuration du placement (`niveauBot`), à défaut celui du manifeste, sinon facile. */
+function niveauDuBot() {
+    const declaration = jeu.bot ?? {};
+    const niveaux = declaration.niveaux ?? ['facile', 'moyen', 'difficile'];
+    const choisi = jeu.config[declaration.champ ?? 'niveauBot'];
+    return niveaux.includes(choisi) ? choisi : (declaration.defaut ?? niveaux[0]);
+}
 
 function commencerPartie(numero) {
-    const joueurs = JOUEURS(jeu.joueur?.pseudo);
+    const joueurs = joueursDeLaPartie(jeu.joueur?.pseudo);
     const noms = joueurs.map((j) => j.nom);
     jeu.partie = {
         numero: Math.max(0, Math.min(numero, jeu.niveaux.length - 1)),
@@ -274,6 +295,8 @@ async function lancerNiveau() {
     const image = await chargerImage(imageDuNiveau(niveau));
     // Vies remises au départ de chaque manche ; scores cumulés
     jeu.etat = creerNiveau(niveau, { joueurs: partie.noms.length, vies: jeu.config.vies, scores: partie.scores, graine: Math.floor(Math.random() * 2 ** 31) });
+    // Un cerveau par bot, au niveau réglé dans l'admin (un changement à chaud vaut à la manche suivante)
+    jeu.cerveaux = partie.bots.map((bot) => (bot ? creerBot(niveauDuBot(), Math.floor(Math.random() * 2 ** 31)) : null));
     jeu.pause = false;
     jeu.quiz = null;
     construireEcranJeu(niveau);
@@ -402,6 +425,8 @@ const ANNONCES_OBJETS = {
 
 /** Rang du joueur de cette page dans la manche. */
 const MOI = 0;
+/** Durée maximale d'un pas du moteur (s) : une image plus longue est découpée. */
+const PAS_MAX = 1 / 60;
 const moi = () => jeu.etat.joueurs[MOI];
 
 function mettreAJourPanneau() {
@@ -454,8 +479,17 @@ function demarrerBoucle() {
         if (!jeu.pause) total += dt; // les animations du plateau s'arrêtent aussi en pause
         const { etat } = jeu;
         if (!jeu.pause && !fin) {
-            const directions = etat.joueurs.map((j) => (j.rang === MOI ? jeu.commandes.direction() : null));
-            for (const e of pas(etat, dt, directions)) traiter(e);
+            // Image longue (appareil lent, onglet ralenti) : découpée en pas de 1/60 s au plus, pour que le moteur
+            // n'avance jamais un mineur de plus d'une case d'un coup et que le bot décide à chaque case
+            const nombrePas = Math.max(1, Math.ceil(dt / PAS_MAX - 0.05)); // tolérance : une image de 60 Hz reste un pas
+            for (let k = 0; k < nombrePas && !etat.fini; k += 1) {
+                const directions = etat.joueurs.map((j) => {
+                    if (j.rang === MOI) return jeu.commandes.direction();
+                    const cerveau = jeu.cerveaux[j.rang];
+                    return cerveau ? decider(cerveau, etat, j.rang, dt / nombrePas) : null;
+                });
+                for (const e of pas(etat, dt / nombrePas, directions)) traiter(e);
+            }
             if (etat.fini) {
                 fin = { etat: etat.fini, depuis: 0 };
                 jeu.commandes.actif = false;
@@ -763,6 +797,7 @@ async function demarrer() {
     try {
         const { config, ctx, manifest, defaults, interactif } = await api.configuration.charger();
         jeu.defauts = defaults ?? {};
+        jeu.bot = manifest?.configSchema?.['x-navinum']?.bot ?? null;
         appliquerConfiguration(config);
         // Nom affiché : libellé de l'interactif dans l'admin (lancement), sinon celui du manifeste
         jeu.nom = interactif.libelle; // nom saisi dans l'admin (lancé ou autonome), à défaut celui du manifeste

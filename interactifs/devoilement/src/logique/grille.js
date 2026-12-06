@@ -253,3 +253,24 @@ export function bordLePlusProche(grille, x, y) {
     }
     return null;
 }
+
+/**
+ * Case de bord la plus éloignée de `loin` (à vol d'oiseau), en restant à plus de `rayon` cases de chaque point
+ * d'`eviter` quand c'est possible (sinon la plus éloignée de `loin` sans cette condition), ou null s'il n'y a plus de
+ * bord. Sert à replacer un gardien englobé par une capture loin du mineur qui vient de capturer (#334).
+ */
+export function bordLePlusLoin(grille, loin, eviter = [], rayon = 0) {
+    let meilleur = null;
+    let secours = null;
+    for (let y = 0; y < grille.hauteur; y += 1) {
+        for (let x = 0; x < grille.largeur; x += 1) {
+            if (!estBord(grille, x, y)) continue;
+            const d = (x - loin.x) ** 2 + (y - loin.y) ** 2;
+            if (!secours || d > secours.d) secours = { x, y, d };
+            if (eviter.some((p) => (x - p.x) ** 2 + (y - p.y) ** 2 <= rayon * rayon)) continue;
+            if (!meilleur || d > meilleur.d) meilleur = { x, y, d };
+        }
+    }
+    const choix = meilleur ?? secours;
+    return choix && { x: choix.x, y: choix.y };
+}

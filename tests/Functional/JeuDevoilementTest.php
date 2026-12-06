@@ -6,16 +6,19 @@ use App\Entity\Interactif;
 use App\Entity\LaunchToken;
 use App\Entity\Medaille;
 use App\Entity\Parcours;
+use App\Service\ConfigSchema;
 use App\Service\ManifestImporter;
 use App\Tests\Traits\DatabaseTestTrait;
 use App\Tests\Traits\JoueursTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Mercure\Jwt\StaticTokenProvider;
+use Symfony\Component\Mercure\MockHub;
 
 /**
  * Scénario du jeu « Dévoilement » (#177) : manifeste (8 niveaux par défaut, images livrées, médailles), jeu de
- * données (chargement et retrait), XP et médailles des événements, mémoire du joueur pour la reprise. Le jeu ne
- * demande rien de propre à lui au socle : tout passe par sa déclaration.
+ * données (chargement et retrait), XP et médailles des événements, mémoire du joueur pour la reprise, bot du joueur
+ * seul (#334). Le jeu ne demande rien de propre à lui au socle : tout passe par sa déclaration.
  */
 class JeuDevoilementTest extends WebTestCase
 {
@@ -189,6 +192,58 @@ class JeuDevoilementTest extends WebTestCase
             $client->request('GET', $url, [], [], $entetes);
             $this->assertSame(['niveau' => 3, 'record' => 60690], json_decode($client->getResponse()->getContent(), true)['etat']);
             static::getContainer()->get(EntityManagerInterface::class)->clear(); // la mémoire part avec l'interactif (cascade de la base)
+        } finally {
+            $this->retirerJeu('devoilement');
+        }
+    }
+
+    /**
+     * Seul, on joue contre le bot du jeu (#334) : déclaré par `x-navinum.bot` (noms, niveaux, facile par défaut, champ
+     * `niveauBot` réglé par placement) ; au départ d'une partie d'un seul joueur, le serveur l'ajoute ; il ne reçoit
+     * ni XP ni médaille (seul le joueur qui envoie les événements est crédité).
+     */
+    public function testUnJoueurSeulJoueContreLeBotDuJeuQuiNEstJamaisCredite(): void
+    {
+        $schema = $this->manifeste()['configSchema'];
+        $this->assertSame([], ConfigSchema::erreursDuSchema($schema), 'déclaration du bot valide');
+        $bot = $schema['x-navinum']['bot'];
+        $this->assertSame(['navigateur', ['facile', 'moyen', 'difficile'], 'facile', 'niveauBot'], [$bot['mode'], $bot['niveaux'], $bot['defaut'], $bot['champ']]);
+        $this->assertSame(['enum' => $bot['niveaux'], 'default' => 'facile'], array_intersect_key($schema['properties']['niveauBot'], ['enum' => 1, 'default' => 1]));
+
+        $client = static::createClient();
+        $client->disableReboot();
+        static::getContainer()->set('mercure.hub.default', new MockHub('http://hub.test/.well-known/mercure', new StaticTokenProvider('jwt'), fn (): string => 'id'));
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->chargerJeu('devoilement');
+        try {
+            $token = new LaunchToken($em->find(Interactif::class, self::ID));
+            $em->persist($token);
+            $em->flush();
+            $alice = $this->enTetesJoueur($client, 'Alice');
+            $client->jsonRequest('POST', '/api/launch/'.$token->getToken().'/visiteur', [], $alice);
+            $this->assertResponseIsSuccessful();
+
+            $l = ['launchToken' => $token->getToken()];
+            $groupe = 'Dévoilement '.bin2hex(random_bytes(3));
+            $client->jsonRequest('POST', '/api/session/create', ['playerName' => 'Alice', 'sessionId' => $groupe] + $l, $alice);
+            $this->assertResponseIsSuccessful();
+            $client->jsonRequest('POST', '/api/session/'.rawurlencode($groupe).'/start', $l, $alice);
+            $this->assertResponseIsSuccessful();
+            $session = json_decode((string) $client->getResponse()->getContent(), true)['session'];
+            $this->assertCount(1, $session['players']);
+            $this->assertCount(1, $session['bots'], 'un joueur seul a toujours un bot');
+            $this->assertContains($session['bots'][0]['name'], $bot['noms']);
+            $this->assertSame('facile', $session['bots'][0]['niveau'], 'facile par défaut');
+
+            // Manche gagnée par le bot (Alice 2e sur 2) : Alice reçoit son XP de manche, rien n'est crédité au bot
+            $client->jsonRequest('POST', '/api/launch/'.$token->getToken().'/events', ['type' => 'niveau.termine', 'payload' => [
+                'niveau' => 1, 'niveaux' => 8, 'pourcentage' => 71, 'score' => 20000, 'duree' => 120, 'viesRestantes' => 3, 'viesPerdues' => 0, 'rang' => 2, 'joueurs' => 2,
+            ]], $alice);
+            $this->assertResponseIsSuccessful();
+            $gains = json_decode((string) $client->getResponse()->getContent(), true)['gamification'];
+            $this->assertCount(1, $gains['xp'], 'une seule ligne d\'XP : celle d\'Alice');
+            $this->assertSame([], $gains['medailles'], 'médailles réservées au premier de la manche : ni Alice (2e) ni le bot');
+            $em->clear(); // journal et XP partent avec l'interactif (cascade de la base)
         } finally {
             $this->retirerJeu('devoilement');
         }
