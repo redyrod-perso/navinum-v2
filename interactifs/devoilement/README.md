@@ -1,6 +1,6 @@
 # Dévoilement (#177)
 
-Jeu à plusieurs de capture de zones (1.7.0, #333), en JavaScript sans framework + Vite, créé à partir du modèle
+Jeu à plusieurs de capture de zones (1.7.1, #333), en JavaScript sans framework + Vite, créé à partir du modèle
 (`bin/nouvel-interactif`). Chaque mineur trace des lignes dans le voile ; chaque zone fermée sans rôdeur dévoile un
 morceau de l'image du niveau et compte pour sa surface. Toucher le tracé d'un autre y allume une mèche. La plus grande
 surface gagne la manche ; jamais seul (le second mineur est un bot, #334 ; en attendant, un mineur immobile).
@@ -13,13 +13,21 @@ npm run dev                           # Vite ; /build, /theme et /config.js rela
 
 - `public/navinum.json` : manifeste (8 niveaux par défaut, configuration, événements, règles et médailles). XP de
   fin de manche pour tous ; médailles de manche réservées au premier (`rang == 1`, ex aequo compris).
-- Couleurs des joueurs : `COULEURS_JOUEURS` de `palette.js`, éloignées des autres rôles de chaque palette
-  (`ecartCouleurs`, ΔE, vérifié par `tests/palette.test.js`).
+- Couleurs des joueurs : palette `theme`, celles du thème Navinum (`--nv-joueur-1` à `6`, `api.theme.variables()`) ;
+  palettes `parchemin` et `nuit`, les leurs (`COULEURS_JOUEURS` de `palette.js`, avec les couleurs de secours de
+  `theme`). Éloignées des autres rôles de chaque palette (`ecartCouleurs`, ΔE, vérifié par `tests/palette.test.js`,
+  qui lit aussi `public/theme/navinum.css`, variantes nuit et sable).
+- Repères des joueurs (1.7.1) : sur le plateau, chaque mineur a une ellipse de sa couleur, une étiquette à son
+  initiale (ronde pour un humain, carrée pour un bot), son tracé à sa couleur ; chaque zone capturée garde une teinte
+  de 30 % de la couleur de son propriétaire. Panneau : une carte par joueur (initiale, nom, « bot », % dévoilé, vies ;
+  la vôtre soulignée), jauge commune empilée par couleur. Fin de manche : classement (rang, % dévoilé, vies perdues,
+  points, total cumulé), puis « Voir le cartel ». Fin de partie : classement au total des scores.
 - `public/images/` : les huit monuments par défaut (photos libres de Wikimedia Commons, crédits dans chaque niveau
   et dans `data/jeux/devoilement/jeu.yaml`), recadrées en 1600 × 1000.
 - `src/logique/` : grille (propriétaire de chaque case), capture par diffusion, mineurs (départs, contacts, mèches,
   élimination, classement), ennemis, objets, score. **Sans DOM**, testée par `npm test`
-  (`tests/logique.test.js`, grilles réduites ; `tests/palette.test.js` pour la palette).
+  (`tests/logique.test.js`, grilles réduites ; `tests/palette.test.js` pour la palette ; `tests/joueurs.test.js` pour
+  les initiales, sans doublon, et les parts de la jauge).
 - `src/affichage/` : canvas (plateau), palette d'ambiance du plateau (`palette.js`, réglage `palette` : `theme`,
   `parchemin`, `nuit`), commandes (clavier, flèches tactiles), sons synthétisés (Web Audio).
 - `public/graphismes/` : le mineur (5 poses) et la matière du voile, dessinés par `outils/generer-graphismes.py`

@@ -37,8 +37,9 @@ export const PALETTES = {
 /**
  * Couleurs des joueurs (#333) : corail, lavande, bleu, rose, vert, sable. Chacune s'écarte nettement (ΔE ≥ 35, voir
  * {@link ecartCouleurs}) du voile, des bords, du tracé, de la mèche, des ennemis et des objets de sa palette, et des
- * autres joueurs (ΔE ≥ 25) ; vérifié par `tests/palette.test.js`. Couleurs de secours en attendant les variables
- * `--nv-joueur-1` à `6` du thème (#332).
+ * autres joueurs (ΔE ≥ 25) ; vérifié par `tests/palette.test.js`. La palette `theme` prend celles du thème Navinum
+ * (`--nv-joueur-1` à `6`, #332, garanties par le thème à ΔE ≥ 30 de ses rôles) ; la liste `theme` ci-dessous ne sert
+ * que de secours (jeu ouvert hors de Navinum, ou thème sans ces variables).
  */
 export const COULEURS_JOUEURS = {
     theme: ['#f9b894', '#b49fdb', '#5a8ded', '#f391b3', '#9ecc66', '#e3dbab'],
@@ -46,9 +47,15 @@ export const COULEURS_JOUEURS = {
     nuit: ['#f6a38e', '#aca8fa', '#2a99f4', '#ed97d7', '#8bdf68', '#e8d4b0'],
 };
 
-/** Couleurs des six joueurs pour une palette (inconnue : `theme`). */
-export function couleursJoueurs(nom) {
-    return [...(COULEURS_JOUEURS[nom] ?? COULEURS_JOUEURS.theme)];
+/**
+ * Couleurs des six joueurs pour une palette (inconnue : `theme`).
+ * @param {string} nom - `theme`, `parchemin` ou `nuit`
+ * @param {Object} variables - variables du thème (api.theme.variables()) : `joueur1` à `joueur6` pour la palette
+ *        `theme` (chacune absente prend sa couleur de secours)
+ */
+export function couleursJoueurs(nom, variables = {}) {
+    if (COULEURS_JOUEURS[nom] && nom !== 'theme') return [...COULEURS_JOUEURS[nom]];
+    return COULEURS_JOUEURS.theme.map((secours, k) => variables[`joueur${k + 1}`] || secours);
 }
 
 /** Noms des palettes proposées dans la configuration (le premier est le défaut). */

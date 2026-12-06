@@ -1,6 +1,7 @@
 // Palette d'ambiance du plateau (#319) : rôles complets, dérivation du thème, contrastes des palettes fixes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { COULEURS_JOUEURS, NOMS_PALETTES, PALETTES, ROLES, contraste, couleursJoueurs, ecartCouleurs, hexEnRgb, melange, paletteAmbiance } from '../src/affichage/palette.js';
 
 test('chaque palette donne une couleur à chaque rôle', () => {
@@ -63,6 +64,50 @@ test('couleurs des joueurs (#333) : loin du voile, des bords, de la mèche, des 
         });
     }
     assert.deepEqual(couleursJoueurs('inconnue'), couleursJoueurs('theme'));
+});
+
+/** Variables du thème Navinum (public/theme/navinum.css), variante nuit (par défaut) ou sable, en camelCase. */
+function variablesDuTheme(variante) {
+    const css = readFileSync(new URL('../../../public/theme/navinum.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const selecteurs = variante === 'sable' ? [':root', '[data-nv-theme="sable"]'] : [':root'];
+    const brutes = {};
+    for (const [, selecteur, corps] of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+        if (!selecteurs.includes(selecteur.trim())) continue;
+        for (const [, nom, valeur] of corps.matchAll(/--nv-([a-z0-9-]+)\s*:\s*([^;]+);/g)) brutes[nom] = valeur.trim();
+    }
+    const resoudre = (v) => {
+        const m = /^var\(--nv-([a-z0-9-]+)\)$/.exec(v ?? '');
+        return m ? resoudre(brutes[m[1]]) : v;
+    };
+    return Object.fromEntries(Object.keys(brutes).map((nom) => [nom.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase()), resoudre(brutes[nom])]));
+}
+
+test('palette theme : couleurs des joueurs prises dans le thème Navinum (--nv-joueur-*), secours sinon', () => {
+    const variables = { joueur1: '#111111', joueur3: '#333333', joueur4: '' };
+    const joueurs = couleursJoueurs('theme', variables);
+    assert.equal(joueurs[0], '#111111');
+    assert.equal(joueurs[2], '#333333');
+    assert.equal(joueurs[1], COULEURS_JOUEURS.theme[1], 'variable absente : secours');
+    assert.equal(joueurs[3], COULEURS_JOUEURS.theme[3], 'variable vide : secours');
+    assert.deepEqual(couleursJoueurs('nuit', variables), COULEURS_JOUEURS.nuit, 'palettes fixes : leurs propres couleurs');
+    assert.deepEqual(couleursJoueurs('inconnue', variables), joueurs);
+
+    // Avec le vrai thème (variantes nuit et sable) : les couleurs des joueurs restent loin des pièces du plateau
+    for (const variante of ['nuit', 'sable']) {
+        const theme = variablesDuTheme(variante);
+        assert.ok(hexEnRgb(theme.joueur1) && hexEnRgb(theme.fond), `${variante} : variables lues`);
+        const palette = paletteAmbiance('theme', theme);
+        const couleurs = couleursJoueurs('theme', theme);
+        assert.deepEqual(couleurs, [1, 2, 3, 4, 5, 6].map((k) => theme[`joueur${k}`]), `${variante} : couleurs du thème`);
+        couleurs.forEach((couleur, k) => {
+            const rgb = hexEnRgb(couleur);
+            for (const role of ['voile', 'bord', 'trace', 'meche', 'rodeur', 'gardien', 'traqueur', 'bonus', 'piege']) {
+                const ecart = ecartCouleurs(rgb, hexEnRgb(palette[role]));
+                assert.ok(ecart >= 30, `${variante} joueur ${k + 1} (${couleur}) trop proche de ${role} (${palette[role]}) : ΔE ${ecart.toFixed(1)}`);
+            }
+            assert.ok(contraste(rgb, hexEnRgb(palette.sombre)) >= 3, `${variante} joueur ${k + 1} : se détache du contour sombre`);
+        });
+    }
 });
 
 test('outils de couleur', () => {

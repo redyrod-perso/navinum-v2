@@ -73,7 +73,38 @@
 .dv-chiffre { font-family: var(--nv-police-chiffres); }
 .dv-grand { font-size: var(--nv-taille-titre-2); display: block; }
 .dv-vies { color: var(--nv-erreur); letter-spacing: 0.15em; }
+
+/* Joueurs (#333) : une carte par joueur. --dv-couleur (couleur du joueur) et --dv-sombre (contour du plateau) viennent
+   de la palette du plateau (palette.js), posées par le jeu ; pas de couleur en dur ici. */
+.dv-pastille {
+    flex: none; display: inline-grid; place-items: center;
+    min-width: 1.75rem; height: 1.75rem; padding-inline: 2px; box-sizing: border-box;
+    border-radius: var(--nv-rayon-rond);
+    background: var(--dv-couleur); color: var(--dv-sombre, var(--nv-fond));
+    box-shadow: 0 0 0 2px var(--dv-sombre, var(--nv-fond));
+    font-weight: var(--nv-graisse-forte); font-size: var(--nv-taille-petite); line-height: 1;
+}
+.dv-pastille--bot { border-radius: var(--nv-rayon-petit); }
+.dv-cartes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--nv-esp-1); }
+.dv-carte {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--nv-esp-2);
+    padding: var(--nv-esp-1) var(--nv-esp-2); border-radius: var(--nv-rayon); background: var(--nv-surface-haute);
+    border-bottom: 3px solid transparent;
+}
+.dv-carte .dv-pastille { grid-row: span 2; }
+.dv-carte__nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--nv-taille-petite); }
+.dv-carte__bot { color: var(--nv-texte-doux); font-size: var(--nv-taille-petite); }
+.dv-carte .dv-vies { grid-column: 2 / -1; font-size: var(--nv-taille-petite); }
+.dv-carte--moi { border-bottom-color: var(--dv-couleur); }
+.dv-carte--elimine { opacity: 0.6; }
+.dv-carte--touche { box-shadow: inset 0 0 0 2px var(--nv-recompense); }
+.dv-score { font-size: var(--nv-taille-petite); }
+.dv-bloc .dv-cartes + .dv-score { margin-top: var(--nv-esp-1); }
+
 .dv-jauge { position: relative; overflow: visible; margin-block: var(--nv-esp-1); }
+/* Jauge commune empilée : une part par joueur, à sa couleur */
+.dv-jauge > .dv-parts { display: flex; width: 100%; background: none; overflow: hidden; }
+.dv-parts > span { display: block; height: 100%; width: 0; background: var(--dv-couleur); transition: width var(--nv-duree-lente) var(--nv-courbe); }
 .dv-objectif { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; background: var(--nv-recompense); border-radius: var(--nv-rayon-petit); }
 .dv-temps--court { color: var(--nv-erreur); font-weight: var(--nv-graisse-forte); }
 .dv-effets { min-height: 1.4em; margin: 0; color: var(--nv-accent); }
@@ -116,7 +147,8 @@
 @media (max-width: 47.99rem) {
     .dv-jeu { padding: var(--nv-esp-2); gap: var(--nv-esp-2); }
     .dv-panneau { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--nv-esp-2); padding: var(--nv-esp-3); }
-    .dv-nom, .dv-effets, .dv-annonce, .dv-outils, .dv-aide-clavier, .dv-fleches { grid-column: 1 / -1; }
+    .dv-nom, .dv-effets, .dv-annonce, .dv-outils, .dv-aide-clavier, .dv-fleches, .dv-bloc--joueurs { grid-column: 1 / -1; }
+    .dv-cartes { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
     .dv-nom { font-size: var(--nv-taille); }
     .dv-bloc p { display: block; }
     .dv-grand { font-size: var(--nv-taille-titre-3); }
@@ -126,14 +158,27 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .dv-jauge > span { transition: none; }
+    .dv-jauge > span, .dv-parts > span { transition: none; }
 }
+
+/* Classement (fin de manche et fin de partie) : rang, pastille, nom et détail, points */
+.dv-rangs { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--nv-esp-1); }
+.dv-rang {
+    display: grid; grid-template-columns: 1.5rem auto minmax(0, 1fr) auto; align-items: center; gap: var(--nv-esp-2);
+    padding: var(--nv-esp-1) var(--nv-esp-2); border-radius: var(--nv-rayon); background: var(--nv-surface-haute);
+    border-left: 4px solid var(--dv-couleur);
+}
+.dv-rang--moi { font-weight: var(--nv-graisse-forte); }
+.dv-rang__numero { font-size: var(--nv-taille-titre-3); text-align: center; }
+.dv-rang__nom { min-width: 0; }
+.dv-rang__detail { display: block; font-weight: normal; font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); }
+.dv-rang__points { white-space: nowrap; }
 
 /* Quiz du cartel : question, temps restant, trois réponses */
 .dv-quiz { border-top: 1px solid var(--nv-bordure); padding-top: var(--nv-esp-3); }
 .dv-quiz__entete { display: flex; align-items: baseline; justify-content: space-between; gap: var(--nv-esp-3); }
 .dv-quiz__question { margin: 0; font-size: var(--nv-taille); }
-.dv-quiz__secondes { color: var(--nv-texte-doux); }
+.dv-quiz__secondes { color: var(--nv-texte-doux); white-space: nowrap; }
 .dv-quiz__temps { display: block; height: 6px; border-radius: var(--nv-rayon-rond); background: var(--nv-bordure); overflow: hidden; }
 .dv-quiz__jauge { display: block; height: 100%; width: 100%; background: var(--nv-progression); transition: width 0.2s linear; }
 .dv-quiz__jauge--urgent { background: var(--nv-erreur); }
@@ -152,7 +197,16 @@ body.nv-avec-bandeau .dv-jeu { min-height: calc(100dvh - var(--nv-bandeau-hauteu
 /* Téléphone (#198, règles du kit) : les flèches sont la base du jeu, elles restent toujours visibles, sans défilement.
    Les blocs secondaires (record, objectif en texte, aide clavier, nom du jeu) sont masqués sur petit écran. */
 @media (max-width: 480px) {
-    .dv-secondaire, .dv-aide-clavier { display: none; }
+    /* .dv-panneau devant : sinon « .dv-bloc p » l'emportait et l'objectif en texte restait affiché */
+    .dv-panneau .dv-secondaire, .dv-aide-clavier, .dv-nom { display: none; }
+    /* Joueurs : les cartes se suffisent ; Dévoilé sur toute la largeur (jauge lisible, niveau et temps sur une ligne) */
+    .dv-bloc--joueurs h2 { display: none; }
+    .dv-panneau > .dv-bloc:not(.dv-secondaire) { grid-column: 1 / -1; }
+    /* Classement, cartel et quiz : sur tout l'écran (sous le bandeau), calés en bas ; l'image dévoilée reste visible
+       au-dessus (avant, ils tenaient dans la hauteur du plateau, 224 px, et il fallait les faire défiler) */
+    .dv-voile-pause { position: fixed; z-index: 50; inset: 0; align-items: end; padding: var(--nv-esp-2); border-radius: 0; }
+    body.nv-avec-bandeau .dv-voile-pause { top: var(--nv-bandeau-hauteur); }
+    .dv-voile-pause > .nv-panneau { padding: var(--nv-esp-3); max-height: 100%; overflow: auto; }
     .dv-jeu { min-height: 0; }
     .dv-fleches { justify-self: center; }
 }
@@ -182,6 +236,15 @@ body.nv-avec-bandeau .dv-jeu { min-height: calc(100dvh - var(--nv-bandeau-hauteu
     .dv-bloc h2 { display: none; }
     .dv-bloc p { display: flex; font-size: var(--nv-taille-petite); }
     .dv-jauge { margin-block: 2px; }
+    /* Cartes des joueurs en 2 × 2 : pastille, pourcentage et vies (le nom est dans la pastille et le classement) */
+    .dv-cartes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
+    .dv-carte { grid-template-columns: auto minmax(0, 1fr); column-gap: var(--nv-esp-1); padding: 2px var(--nv-esp-1); }
+    /* Nom masqué à l'œil seulement (lu par un lecteur d'écran) */
+    .dv-carte__nom { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .dv-carte .dv-chiffre { font-size: var(--nv-taille-petite); text-align: end; }
+    .dv-carte .dv-vies { grid-column: 2; text-align: end; font-size: 0.7rem; letter-spacing: 0; }
+    .dv-pastille { min-width: 1.5rem; height: 1.5rem; }
+    .dv-bloc .dv-cartes + .dv-score { margin-top: 2px; }
     .dv-grand { font-size: var(--nv-taille-titre-3); }
     .dv-effets:empty { display: none; }
     .dv-outils { flex-wrap: nowrap; }

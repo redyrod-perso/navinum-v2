@@ -3,6 +3,9 @@
  * par pixel, agrandie, puis une matière de tissu, un vignettage et l'ombre qu'il projette sur l'image), les bords
  * lumineux en relief, le tracé en cours (trait lumineux à pointillés qui avancent), le mineur (sprite), les ennemis,
  * les objets et les effets.
+ * À plusieurs (#333) : chaque zone capturée garde une teinte légère de la couleur de son propriétaire ; chaque mineur a
+ * une ellipse de sa couleur à ses pieds, une étiquette à son initiale au-dessus de la tête (ronde pour un humain,
+ * carrée pour un bot) et son tracé à sa couleur.
  * Couleurs : la palette d'ambiance du plateau (palette.js), dérivée du thème Navinum par défaut.
  * Graphismes : public/graphismes/ (mineur.png, voile.png), dessinés par outils/generer-graphismes.py.
  * Animations réduites (prefers-reduced-motion) : mineur sans marche ni clignement, pointillés fixes, pas
@@ -48,15 +51,17 @@ const rgba = ([r, g, b], a) => `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.
 export class Plateau {
     /**
      * @param {HTMLCanvasElement} canvas
-     * @param {{variables: Object, reduit: boolean, palette: string, moi: number}} options - `moi` : rang du joueur de
-     *        cette page (son brouillard voile le plateau ; son mineur est dessiné par-dessus les autres)
+     * @param {{variables: Object, reduit: boolean, palette: string, moi: number, joueurs: {initiale: string, bot: boolean}[]}} options
+     *        `moi` : rang du joueur de cette page (son brouillard voile le plateau ; son mineur est dessiné par-dessus
+     *        les autres) ; `joueurs` : étiquette de chaque mineur, dans l'ordre des rangs
      */
-    constructor(canvas, { variables = {}, reduit = false, palette = 'theme', moi = 0 } = {}) {
+    constructor(canvas, { variables = {}, reduit = false, palette = 'theme', moi = 0, joueurs = [] } = {}) {
         this.canvas = canvas;
         this.contexte = canvas.getContext('2d');
         this.reduit = reduit;
         this.couleurs = paletteAmbiance(palette, variables);
-        this.couleursJoueurs = couleursJoueurs(palette);
+        this.couleursJoueurs = couleursJoueurs(palette, variables);
+        this.etiquettes = joueurs;
         this.rgbJoueurs = this.couleursJoueurs.map((couleur) => rgb(couleur));
         this.moi = moi;
         this.rgb = Object.fromEntries(Object.entries(this.couleurs).map(([role, couleur]) => [role, rgb(couleur)]));
@@ -86,6 +91,9 @@ export class Plateau {
         this.voileOmbre = toile();
         this.voileMatiere = null;
         this.bordsHD = toile();
+        this.teintes = toile();
+        this.teintes.width = largeur;
+        this.teintes.height = hauteur;
         this.particules = [];
         this.traines = new Map();
         this.devoilementTotal = null;
@@ -115,6 +123,23 @@ export class Plateau {
             }
         }
         this.bordsAJour = false;
+        this.calculerTeintes(grille);
+    }
+
+    /** Teinte des zones capturées : la couleur de leur propriétaire, à 30 % (une petite image d'une case par pixel). */
+    calculerTeintes(grille) {
+        if (!this.teintes) return;
+        const contexte = this.teintes.getContext('2d');
+        const donnees = contexte.createImageData(grille.largeur, grille.hauteur);
+        const d = donnees.data;
+        for (let i = 0; i < grille.cases.length; i += 1) {
+            const proprietaire = grille.proprietaires[i];
+            if (grille.cases[i] !== CAPTURE || !proprietaire) continue;
+            const [r, g, b] = this.rgbJoueurs[(proprietaire - 1) % this.rgbJoueurs.length];
+            const p = i * 4;
+            d[p] = r; d[p + 1] = g; d[p + 2] = b; d[p + 3] = 77;
+        }
+        contexte.putImageData(donnees, 0, 0);
     }
 
     dimensionner() {
@@ -187,6 +212,11 @@ export class Plateau {
         c.fillStyle = this.couleurs.sombre;
         c.fillRect(0, 0, L, H);
         this.dessinerImage(c, L, H);
+        if (this.teintes) {
+            c.imageSmoothingEnabled = false;
+            c.drawImage(this.teintes, 0, 0, L, H);
+            c.imageSmoothingEnabled = true;
+        }
         const change = this.mettreAJourVoile(etat, dt);
         this.dessinerVoile(c, L, H, s, change);
         if (this.devoilementTotal === null) {
@@ -407,12 +437,16 @@ export class Plateau {
         m.y = cy;
         if (joueur.invulnerable > 0 && Math.floor(t * 10) % 2) return;
 
-        const x = (cx + 0.5) * s;
-        const y = (cy + 0.5) * s;
         const cote = Math.max(32, s * 8.5);
+        // Toujours entier dans le plateau, comme les gardiens : sur le bord haut ou bas, le mineur est un peu décalé
+        // vers l'intérieur (sinon sa tête ou l'ellipse à ses pieds étaient coupées par le cadre)
+        const { width: L, height: H } = this.canvas;
+        const x = Math.min(L - cote * 0.42, Math.max(cote * 0.42, (cx + 0.5) * s));
+        const y = Math.min(H - cote * 0.47, Math.max(cote * 0.62, (cy + 0.5) * s));
+        const couleur = this.couleursJoueurs[joueur.rang % this.couleursJoueurs.length];
         // Ellipse de la couleur du joueur à ses pieds (#333)
         c.save();
-        c.fillStyle = this.couleursJoueurs[joueur.rang % this.couleursJoueurs.length];
+        c.fillStyle = couleur;
         c.strokeStyle = this.couleurs.sombre;
         c.lineWidth = Math.max(1.5, s * 0.35);
         c.beginPath();
@@ -449,12 +483,13 @@ export class Plateau {
 
         if (!pret(this.sprite)) { // image pas encore chargée : un rond, comme avant
             c.fillStyle = this.couleurs.clair;
-            c.strokeStyle = this.couleurs.trace;
+            c.strokeStyle = couleur;
             c.lineWidth = Math.max(2, s * 0.4);
             c.beginPath();
             c.arc(x, y, Math.max(5, s * 1.6), 0, Math.PI * 2);
             c.fill();
             c.stroke();
+            this.dessinerEtiquette(c, joueur, x, y, cote, couleur);
             return;
         }
         c.save();
@@ -463,6 +498,45 @@ export class Plateau {
         c.shadowColor = this.couleurs.sombre;
         c.shadowBlur = Math.max(3, cote * 0.18);
         c.drawImage(this.sprite, POSE[pose] * COTE_MINEUR, 0, COTE_MINEUR, COTE_MINEUR, -cote / 2, -cote * 0.62, cote, cote);
+        c.restore();
+        this.dessinerEtiquette(c, joueur, x, y, cote, couleur);
+    }
+
+    /**
+     * Étiquette du mineur (#333) : son initiale dans une pastille de sa couleur, ronde pour un humain, carrée pour un
+     * bot (la couleur seule ne suffit pas). Au-dessus de la tête, ou à côté quand le mineur longe le bord haut.
+     */
+    dessinerEtiquette(c, joueur, x, y, cote, couleur) {
+        const { initiale = String(joueur.rang + 1), bot = false } = this.etiquettes[joueur.rang] ?? {};
+        const r = Math.max(9, cote * 0.2);
+        const largeur = initiale.length > 1 ? r * 1.45 : r;
+        let ex = x;
+        let ey = y - cote * 0.62 - r * 0.9;
+        if (ey - r < 2) { // pas la place au-dessus : à côté de la tête, du côté où il y a de la place
+            ey = y - cote * 0.3;
+            ex = x + (x + cote * 0.45 + largeur * 2 > this.canvas.width ? -1 : 1) * (cote * 0.45 + largeur);
+        }
+        c.save();
+        c.beginPath();
+        if (bot) {
+            if (c.roundRect) c.roundRect(ex - largeur, ey - r, largeur * 2, r * 2, r * 0.25);
+            else c.rect(ex - largeur, ey - r, largeur * 2, r * 2);
+        } else if (largeur > r) {
+            if (c.roundRect) c.roundRect(ex - largeur, ey - r, largeur * 2, r * 2, r);
+            else c.ellipse(ex, ey, largeur, r, 0, 0, Math.PI * 2);
+        } else {
+            c.arc(ex, ey, r, 0, Math.PI * 2);
+        }
+        c.fillStyle = couleur;
+        c.strokeStyle = this.couleurs.sombre;
+        c.lineWidth = Math.max(2, r * 0.22);
+        c.fill();
+        c.stroke();
+        c.fillStyle = this.couleurs.sombre;
+        c.font = `bold ${Math.round(r * (initiale.length > 1 ? 1.05 : 1.25))}px system-ui, sans-serif`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(initiale, ex, ey + r * 0.06);
         c.restore();
     }
 
