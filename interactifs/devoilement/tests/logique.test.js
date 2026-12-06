@@ -533,3 +533,20 @@ test('recalerCurseur : une case entourée de zones dévoilées renvoie le curseu
     assert.ok(estBord(g, moi(etat).curseur.x, moi(etat).curseur.y), `curseur en ${moi(etat).curseur.x},${moi(etat).curseur.y}`);
     assert.equal(moi(etat).curseur.x, 14, 'bord le plus proche : la limite du voile');
 });
+
+test('les gardiens partent entre les départs des joueurs, jamais sur l’un d’eux (vie perdue à la première image, #334)', () => {
+    for (let joueurs = 1; joueurs <= 6; joueurs += 1) {
+        for (let gardiens = 1; gardiens <= 6; gardiens += 1) {
+            const etat = creerNiveau(niveau({ gardiens, gardiensAPlusieurs: gardiens }), { joueurs });
+            assert.equal(etat.gardiens.length, gardiens);
+            for (const g of etat.gardiens) {
+                const proche = Math.min(...etat.joueurs.map(({ curseur }) => Math.abs(g.x - curseur.x) + Math.abs(g.y - curseur.y)));
+                assert.ok(proche >= 20, `${joueurs} joueur(s), ${gardiens} gardien(s) : un gardien à ${proche} case(s) d’un départ`);
+            }
+            // Personne ne perd de vie à la première seconde, immobile sur son départ
+            const evenements = [];
+            for (let k = 0; k < 60; k += 1) evenements.push(...pas(etat, 1 / 60, []));
+            assert.ok(!evenements.some((e) => e.type === 'vie-perdue'), `${joueurs} joueur(s), ${gardiens} gardien(s)`);
+        }
+    }
+});
