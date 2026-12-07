@@ -3,7 +3,7 @@
  * par le musée. Le contrôle à l'enregistrement dans l'admin (jeu de données) reprendra ces règles (#348).
  */
 import { CAISSES_PAR_DIFFICULTE, DIFFICULTES, erreursDeFormat } from './plan.js';
-import { validerPlan } from './solveur.js';
+import { TROP_LONGUE, validerPlan } from './solveur.js';
 
 /** Entrepôts d'une partie : de 1 à 6. */
 export const ENTREPOTS_MAX = 6;
@@ -48,7 +48,8 @@ export function erreursDeConfiguration(config = {}) {
 /**
  * Plans ajoutés par le musée, validés au chargement du jeu (même validation que la bibliothèque), un plan par image
  * (`attendre()` : ex. `() => new Promise(requestAnimationFrame)`). Un plan invalide, ou trop long à valider
- * (`limiteMs`, 2 s), est écarté avec un message en console ; le jeu garde alors la bibliothèque pour sa difficulté.
+ * (`limiteMs`, 2 s : le solveur s'arrête à cette échéance), est écarté avec un message en console ; le jeu garde
+ * alors la bibliothèque pour sa difficulté.
  *
  * @param {Array<{id: string, difficulte: string, plan: string[]}>} plans
  * @returns {Promise<Array>} les plans valides
@@ -57,11 +58,11 @@ export async function validerPlansDuMusee(plans, { attendre = async () => {}, li
     const valides = [];
     for (const p of Array.isArray(plans) ? plans : []) {
         await attendre();
-        const debut = maintenant();
-        const erreurs = valider(p?.plan ?? [], p?.difficulte ?? null);
-        const duree = maintenant() - debut;
-        if (erreurs.length) journal.warn(`Plan ${p?.id ?? '?'} écarté : ${erreurs[0]}`);
-        else if (duree > limiteMs) journal.warn(`Plan ${p?.id ?? '?'} écarté : validation trop longue (${duree} ms)`);
+        // L'échéance arrête le solveur lui-même : un plan trop long n'immobilise pas l'affichage au-delà de `limiteMs`
+        const echeance = maintenant() + limiteMs;
+        const erreurs = valider(p?.plan ?? [], p?.difficulte ?? null, { echeance, horloge: maintenant });
+        if (erreurs.includes(TROP_LONGUE)) journal.warn(`Plan ${p?.id ?? '?'} écarté : validation trop longue (plus de ${limiteMs} ms)`);
+        else if (erreurs.length) journal.warn(`Plan ${p?.id ?? '?'} écarté : ${erreurs[0]}`);
         else valides.push(p);
     }
     return valides;

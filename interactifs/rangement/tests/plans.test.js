@@ -117,3 +117,24 @@ for (const p of PLANS) {
         assert.equal(resoudre(lirePlan(p.plan)).poussees, p.poussees, 'nombre minimal de poussées (affectation la plus favorable) noté dans la bibliothèque');
     });
 }
+
+test('échéance : le solveur et la validation s\'arrêtent dès qu\'elle est passée (horloge simulée)', () => {
+    const difficile = PLANS.find(p => p.difficulte === 'difficile');
+    let t = 0;
+    const r = resoudre(lirePlan(difficile.plan), { echeance: 10, horloge: () => t++ });
+    assert.equal(r.soluble, false);
+    assert.equal(r.horsDelai, true);
+    assert.equal(t, 12, 'arrêt à la première lecture après l\'échéance');
+    t = 0;
+    assert.equal(nonLivrables(lirePlan(difficile.plan), { echeance: 10, horloge: () => t++ }).horsDelai, true);
+    t = 0;
+    assert.deepEqual(validerPlan(difficile.plan, 'difficile', { echeance: 30, horloge: () => t++ }), ['validation trop longue']);
+    assert.ok(t <= 33);
+});
+
+test('miroir : toutes les affectations restent solubles (validerPlan ne les vérifie que sur le plan, par symétrie)', () => {
+    for (const d of ['facile', 'moyen', 'difficile']) {
+        const p = PLANS.find(k => k.difficulte === d);
+        assert.deepEqual(nonLivrables(lirePlan(miroir(p.plan))), { manquantes: [], complete: true }, p.id);
+    }
+});

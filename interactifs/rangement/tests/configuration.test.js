@@ -38,9 +38,13 @@ test('plans du musée validés au chargement, un par image : invalides et trop l
     assert.equal(images, 2, 'un plan par image');
     assert.match(messages[0], /musee-casse écarté : 11 lignes/);
 
+    // Horloge simulée : 1 ms par lecture. La validation complète d'un plan difficile lit l'horloge des milliers de
+    // fois ; avec une limite de 50 ms, le solveur s'arrête à l'échéance, sans aller au bout de sa recherche
     let t = 0;
-    const lent = await validerPlansDuMusee([PLANS[0]], { journal, maintenant: () => (t += 2500), valider: () => [] });
+    const difficile = PLANS.find(p => p.difficulte === 'difficile');
+    const lent = await validerPlansDuMusee([difficile], { journal, limiteMs: 50, maintenant: () => t++ });
     assert.deepEqual(lent, []);
-    assert.match(messages[1], /trop longue \(2500 ms\)/);
+    assert.match(messages[1], /trop longue \(plus de 50 ms\)/);
+    assert.ok(t <= 53, `recherche arrêtée à l'échéance (${t} lectures de l'horloge)`);
     assert.deepEqual(await validerPlansDuMusee('rien', { journal }), []);
 });

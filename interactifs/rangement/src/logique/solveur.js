@@ -76,9 +76,10 @@ function fixer(monde, zones, affectation) {
  *
  * @returns {{ soluble: boolean, poussees: (number|null), solution: Array<{caisse: number, sens: string, y: number}>, mondes: Object[], affectation: Object<number, number>, depasse?: boolean }}
  *   `solution` : poussées (`y` : rangée où elle a lieu) ; `mondes` : monde après chaque poussée ; `affectation` :
- *   caisse → rang de la zone où elle finit ; `depasse` : recherche abandonnée au-delà de `etatsMax`.
+ *   caisse → rang de la zone où elle finit ; `depasse` : recherche abandonnée au-delà de `etatsMax`, ou à
+ *   l'`echeance` (heure en ms selon `horloge()`, vérifiée à chaque état exploré ; `horsDelai: true` en plus).
  */
-export function resoudre(monde, { seule = null, livree = null, affectation = null, depart = null, etatsMax = ETATS_MAX } = {}) {
+export function resoudre(monde, { seule = null, livree = null, affectation = null, depart = null, etatsMax = ETATS_MAX, echeance = null, horloge = Date.now } = {}) {
     const d = depart || monde.dockers[0];
     const zones = zonesDe(monde);
     const initial = { ...monde, dockers: [{ id: 0, x: d.x, y: d.y }] };
@@ -107,6 +108,7 @@ export function resoudre(monde, { seule = null, livree = null, affectation = nul
         const suivante = [];
         for (const m of file) {
             if (but(m)) return reconstruire(m, depuis, cleEtat, zones);
+            if (echeance !== null && horloge() > echeance) return { ...ECHEC, depasse: true, horsDelai: true };
             const { poussees } = infos.get(m);
             for (const p of poussees) {
                 if (bouge !== null && p.caisse !== bouge) continue;
@@ -138,9 +140,10 @@ const ECHEC = { soluble: false, poussees: null, solution: [], mondes: [], affect
  * d'ordre de livraison : les caisses amenées une à une dans leur zone (`resoudre({ livree })`), les autres restant
  * immobiles. C'est une condition suffisante (un plan sans affectation rendue ici est soluble pour toutes), plus
  * rapide qu'une recherche sur toutes les caisses à la fois, et proche de la façon dont on joue. Les livraisons sont
- * mémorisées d'une affectation à l'autre. Rend aussi `complete: false` si une recherche a dépassé `etatsMax`.
+ * mémorisées d'une affectation à l'autre. Rend aussi `complete: false` si une recherche a dépassé `etatsMax`, et
+ * `horsDelai: true` (sans aller plus loin) si l'`echeance` est passée (voir `resoudre()`).
  */
-export function nonLivrables(monde, { depart = null, etatsMax = 20000 } = {}) {
+export function nonLivrables(monde, { depart = null, etatsMax = 20000, echeance = null, horloge = Date.now } = {}) {
     const d = depart || monde.dockers[0];
     const initial = { ...monde, dockers: [{ id: 0, x: d.x, y: d.y }] };
     const livraisons = new Map();
@@ -150,7 +153,8 @@ export function nonLivrables(monde, { depart = null, etatsMax = 20000 } = {}) {
     const livrer = (m, id, affectation) => {
         const k = `${cleEtat(m)}|${id}>${affectation[id]}`;
         if (!livraisons.has(k)) {
-            const r = resoudre(m, { livree: id, affectation, etatsMax });
+            const r = resoudre(m, { livree: id, affectation, etatsMax, echeance, horloge });
+            if (r.horsDelai) throw HORS_DELAI;
             if (r.depasse) complete = false;
             livraisons.set(k, r.soluble ? (r.mondes.at(-1) || m) : null);
         }
@@ -173,9 +177,16 @@ export function nonLivrables(monde, { depart = null, etatsMax = 20000 } = {}) {
         issues.set(k, ok);
         return ok;
     };
-    const manquantes = permutations(monde.caisses.length).filter(p => !livrable(initial, p));
-    return { manquantes, complete };
+    try {
+        const manquantes = permutations(monde.caisses.length).filter(p => !livrable(initial, p));
+        return { manquantes, complete };
+    } catch (e) {
+        if (e === HORS_DELAI) return { manquantes: [], complete: false, horsDelai: true };
+        throw e;
+    }
 }
+
+const HORS_DELAI = Symbol('hors délai');
 
 function reconstruire(fin, depuis, cleEtat, zones) {
     const solution = [];
@@ -323,13 +334,17 @@ export function erreursDeDifficulte(plan, difficulte, r) {
     return erreurs;
 }
 
+/** Erreur d'une validation arrêtée à son échéance. */
+export const TROP_LONGUE = 'validation trop longue';
+
 /**
  * Validation d'un plan (section 7) : format ; caisses et départs posés ; soluble, en lui-même et en miroir, pour
  * **chaque** affectation caisse → zone (les étiquettes sont posées au hasard ; `nonLivrables()`) ; depuis chaque départ, tout est
  * atteignable et aucun docker n'est coincé, au départ et après chaque poussée de la solution la plus courte ; avec
  * `difficulte`, ses règles (`erreursDeDifficulte()`). Liste vide : plan valide.
+ * `echeance` (ms selon `horloge()`) : la validation s'arrête dès qu'elle est passée (erreur « validation trop longue »).
  */
-export function validerPlan(plan, difficulte = null, { etatsMax = ETATS_MAX } = {}) {
+export function validerPlan(plan, difficulte = null, { etatsMax = ETATS_MAX, echeance = null, horloge = Date.now } = {}) {
     const format = erreursDeFormat(plan, difficulte);
     if (format.length) return format;
     const erreurs = [];
@@ -340,16 +355,22 @@ export function validerPlan(plan, difficulte = null, { etatsMax = ETATS_MAX } = 
         if (monde.departs.some(d => !dockerAppuye(monde, d.x, d.y))) erreurs.push(`${nom} : un départ de docker est en l'air`);
         // Les règles sont symétriques : la solution du miroir est celle du plan, retournée (la recherche est la partie
         // la plus coûteuse de la validation)
-        const r = solution ? { ...solution, mondes: solution.mondes.map(retourner) } : resoudre(monde, { etatsMax });
+        const r = solution ? { ...solution, mondes: solution.mondes.map(retourner) } : resoudre(monde, { etatsMax, echeance, horloge });
+        if (r.horsDelai) return [...erreurs, TROP_LONGUE];
         solution = solution || r;
         if (!r.soluble) {
             erreurs.push(`${nom} : ${r.depasse ? 'recherche trop longue' : 'insoluble'}`);
             continue;
         }
-        const { manquantes, complete } = nonLivrables(monde);
-        const total = permutations(monde.caisses.length).length;
-        if (!complete) erreurs.push(`${nom} : recherche trop longue`);
-        else if (manquantes.length) erreurs.push(`${nom} : insoluble pour ${manquantes.length} affectation(s) sur ${total} (ex. ${manquantes[0].join(',')})`);
+        // Toutes les affectations, sur le plan seulement : les règles sont symétriques, et l'ensemble des affectations
+        // du miroir est celui du plan (zones et caisses retournées) ; le résultat serait le même pour le double du temps
+        if (nom === 'plan') {
+            const { manquantes, complete, horsDelai } = nonLivrables(monde, { echeance, horloge });
+            if (horsDelai) return [...erreurs, TROP_LONGUE];
+            const total = permutations(monde.caisses.length).length;
+            if (!complete) erreurs.push(`${nom} : recherche trop longue`);
+            else if (manquantes.length) erreurs.push(`${nom} : insoluble pour ${manquantes.length} affectation(s) sur ${total} (ex. ${manquantes[0].join(',')})`);
+        }
         for (const d of monde.departs) {
             for (const etape of [monde, ...r.mondes]) {
                 const acces = erreursDAcces({ ...etape, dockers: monde.dockers }, d);
