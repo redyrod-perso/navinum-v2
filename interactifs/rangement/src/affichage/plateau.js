@@ -1,0 +1,120 @@
+/*
+ * Plateau d'un entrepôt en DOM (pas de moteur de jeu) : une grille de cases fixes (blocs, échelles, zones), et par-dessus
+ * les caisses et les dockers, placés par des variables CSS (--x, --y) pour que poussées et chutes glissent (sans
+ * animation avec prefers-reduced-motion). Chaque case a un nom accessible (« caisse : Thé », « zone B : Inde »).
+ * Couleurs : uniquement les variables du thème (styles.css).
+ */
+import { el } from './dom.js';
+import { HAUTEUR, LARGEUR, tuile } from '../logique/monde.js';
+import { etiquetteEn } from '../logique/entrepot.js';
+
+const TYPES = { '#': 'plancher', B: 'brique', X: 'sol', H: 'echelle', z: 'zone', '.': 'vide' };
+const NOMS = { plancher: 'plancher', brique: 'brique', sol: 'sol', echelle: 'échelle', vide: 'vide' };
+
+/** Lettre d'une zone d'après son rang (A, B, C…) : affichée sur la zone et dans la légende. */
+export const lettre = (rang) => String.fromCharCode(65 + rang);
+
+export class Plateau {
+    /**
+     * @param {Object} options
+     * @param {Object} options.textes - textes du thème (caisse, caisse lourde, docker…)
+     * @param {(etiquette: string) => string} options.nomZone - nom affiché d'une étiquette de zone
+     * @param {(element: *) => {nom: string, icone?: string}} options.objet - objet d'une caisse
+     * @param {Array<{nom: string, initiale: string, bot?: boolean}>} options.dockers - qui joue chaque docker
+     */
+    constructor({ textes, nomZone, objet, dockers }) {
+        Object.assign(this, { textes, nomZone, objet, dockers });
+        this.cases = [];
+        this.caisses = new Map();
+        this.pions = new Map();
+        this.grille = el('div', { class: 'en-grille', role: 'group', 'aria-label': `Plan de l'${textes.entrepot}` });
+        this.calque = el('div', { class: 'en-calque', 'aria-hidden': 'true' });
+        this.racine = el('div', { class: 'en-plateau' }, el('div', { class: 'en-cadre' }, this.grille, this.calque));
+    }
+
+    /** Construit les cases fixes d'un nouvel entrepôt. */
+    creer(entrepot) {
+        const { monde } = entrepot;
+        this.cases = [];
+        this.caisses.clear();
+        this.pions.clear();
+        const cases = [];
+        for (let y = 0; y < HAUTEUR; y++) {
+            for (let x = 0; x < LARGEUR; x++) {
+                const type = TYPES[tuile(monde, x, y)] || 'vide';
+                const rang = entrepot.zones.findIndex(z => z.x === x && z.y === y);
+                const contenu = type === 'zone' ? el('span', { class: 'en-zone__lettre' }, lettre(rang)) : null;
+                const noeud = el('div', { class: `en-case en-case--${type}`, role: 'img' }, contenu);
+                this.cases.push({ x, y, type, rang, noeud });
+                cases.push(noeud);
+            }
+        }
+        this.grille.replaceChildren(...cases);
+        this.calque.replaceChildren();
+        for (const caisse of monde.caisses) {
+            const objet = this.objet(caisse.element);
+            const noeud = el('div', { class: `en-caisse${caisse.lourde ? ' en-caisse--lourde' : ''}` },
+                el('span', { class: 'en-caisse__icone' }, objet.icone || objet.nom.slice(0, 1)),
+                caisse.lourde ? el('span', { class: 'en-caisse__poids' }, '×2') : null,
+                el('span', { class: 'en-caisse__cadenas' }, '🔒'));
+            this.caisses.set(caisse.id, noeud);
+            this.calque.append(noeud);
+        }
+        monde.dockers.forEach((docker) => {
+            const qui = this.dockers[docker.id] || { nom: this.textes.docker, initiale: '?' };
+            const noeud = el('div', { class: `en-docker en-docker--${docker.id + 1}${qui.bot ? ' en-docker--bot' : ''}` },
+                el('span', { class: 'en-docker__initiale' }, qui.initiale),
+                qui.bot ? el('span', { class: 'en-docker__bot' }, 'bot') : null);
+            this.pions.set(docker.id, noeud);
+            this.calque.append(noeud);
+        });
+    }
+
+    /**
+     * Met à jour caisses, dockers et noms accessibles.
+     * @param {Object} entrepot
+     * @param {{controle: number, coincees: number[]}} options - docker du joueur, caisses coincées (contour pointillé)
+     */
+    maj(entrepot, { controle = 0, coincees = [] } = {}) {
+        const { monde } = entrepot;
+        for (const caisse of monde.caisses) {
+            const noeud = this.caisses.get(caisse.id);
+            noeud.style.setProperty('--x', caisse.x);
+            noeud.style.setProperty('--y', caisse.y);
+            noeud.classList.toggle('en-caisse--fixee', caisse.fixee);
+            noeud.classList.toggle('en-caisse--coincee', coincees.includes(caisse.id));
+        }
+        for (const docker of monde.dockers) {
+            const noeud = this.pions.get(docker.id);
+            noeud.style.setProperty('--x', docker.x);
+            noeud.style.setProperty('--y', docker.y);
+            noeud.classList.toggle('en-docker--controle', docker.id === controle);
+            // Deux dockers sur la même case : décalés pour rester visibles tous les deux
+            const ici = monde.dockers.filter(d => d.x === docker.x && d.y === docker.y);
+            noeud.classList.toggle('en-docker--partage', ici.length > 1);
+            noeud.classList.toggle('en-docker--decale', ici[0].id !== docker.id);
+        }
+        for (const c of this.cases) c.noeud.setAttribute('aria-label', this.nomDeCase(entrepot, c, coincees));
+    }
+
+    /** Nom accessible d'une case : son contenu (caisse, dockers), puis la case elle-même. */
+    nomDeCase(entrepot, c, coincees) {
+        const { monde } = entrepot;
+        const parties = [];
+        const caisse = monde.caisses.find(k => k.x === c.x && k.y === c.y);
+        if (caisse) {
+            const type = caisse.lourde ? this.textes.caisseLourde : this.textes.caisse;
+            let nom = `${type} : ${this.objet(caisse.element).nom}`;
+            if (caisse.fixee) nom += ', rangée';
+            else if (coincees.includes(caisse.id)) nom += ', coincée';
+            parties.push(nom);
+        }
+        for (const d of monde.dockers.filter(k => k.x === c.x && k.y === c.y)) {
+            const qui = this.dockers[d.id];
+            parties.push(qui ? `${this.textes.docker} ${qui.nom}` : this.textes.docker);
+        }
+        if (c.type === 'zone') parties.push(`zone ${lettre(c.rang)} : ${this.nomZone(etiquetteEn(entrepot, c.x, c.y))}`);
+        else if (c.type !== 'vide' || !parties.length) parties.push(NOMS[c.type]);
+        return parties.join(', ');
+    }
+}

@@ -827,6 +827,11 @@ hauteur manque le plus.
     surimpression aux coins de la salle. En portrait sur téléphone, un écran « Tournez votre téléphone » qu'on peut
     ignorer (« Jouer quand même ») ; en plein écran, l'orientation est verrouillée en paysage par
     `api.pleinEcran.verrouillerOrientation('landscape')` là où l'appareil le permet (Android).
+  - **La malle à ranger** (#346) : plateau en DOM (grille de cases, pions placés par variables CSS), qui tient dans
+    la place restante grâce à deux *container queries* : le plateau (`container-type: size`) donne au cadre
+    `width: min(100cqw, 100cqh * 8 / 11)`, et le cadre (`container-type: inline-size`) règle ses tailles de texte en
+    `cqw`. Portrait : une colonne, croix en bas ; paysage : outils à gauche, plateau au centre, croix à droite (colonne
+    `auto`, jamais sous le bandeau). Les noms trop longs pour une case (pays des zones) passent dans une légende.
 - **Orientation** : un jeu qui se joue mieux en paysage le **propose** en portrait sans l'imposer, et peut verrouiller
   le paysage en plein écran (`api.pleinEcran.onChange(actif => actif && api.pleinEcran.verrouillerOrientation())`) ;
   jamais `screen.orientation` en direct (règle des interactifs : tout passe par la librairie).

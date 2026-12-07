@@ -744,16 +744,20 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
 Jeu de casse-tête à plusieurs (`interactifs/rangement`, identifiant `61e70d90-0753-4ad6-933e-b3f9317c8944`) : des
 dockers poussent des caisses dans un entrepôt vu de côté, chaque caisse doit finir dans la zone qui lui correspond.
 Livré en trois tickets : moteur solo (#346), à plusieurs et bot (#347), savoir et Navinum (#348) ; il s'appuiera sur
-l'épreuve tirée par lots du socle (#345). Partie 1/2 de #346 (faite) : la **logique pure** seulement, l'affichage est
-encore celui du modèle.
+l'épreuve tirée par lots du socle (#345). #346 : logique pure (partie 1) et affichage d'une partie **seule, hors
+ligne** (partie 2) ; le serveur (tirage des objets, verdict) est simulé par le jeu en attendant #348. Détails dans
+`interactifs/rangement/README.md`.
 
 - `src/logique/monde.js` : grille, caisses, dockers ; règles de déplacement (marcher, échelles, chute, marche,
   poussée, chute des caisses, caisse lourde à deux dockers dans la seconde, heure du serveur en paramètre).
 - `src/logique/entrepot.js` : verdict (fixée, ou retour au départ / replacement), annulations (3 par entrepôt),
   `jouer()`, `juger()`, `annuler()` et `recommencer()` rendent `aJuger` (caisses immobilisées dans une zone, y compris
   celles qui tombent quand la caisse du dessous est renvoyée ou annulée),
-  vote pour recommencer (20 s, le bot dit oui), caisses coincées, temps limite et alerte, caisses à passer, suite des
-  entrepôts, tirage d'un plan (miroir une fois sur deux).
+  vote pour recommencer (20 s, le bot dit oui), caisses coincées (bloquées seules **et** entrepôt qui ne peut plus être
+  rangé : une caisse qui attend qu'une autre remplisse la fosse n'est pas signalée ; dans le doute, rien), temps limite
+  et alerte, caisses à passer, suite des entrepôts, tirage d'un plan (miroir une fois sur deux).
+- `src/logique/jeu.js` : partie seule hors ligne (tirage des objets et des étiquettes, table du verdict local, score
+  affiché, coéquipier qui pousse les caisses lourdes depuis la même case).
 - `src/logique/plan.js`, `solveur.js`, `plans.js` : format des plans (11 × 8), solveur en largeur (deux dockers
   supposés) et validation d'un plan :
   - soluble en lui-même et en miroir **pour chaque affectation caisse → zone** : les étiquettes viennent des
@@ -767,7 +771,12 @@ encore celui du modèle.
   20 plans embarqués « à fosses » : une zone sous le niveau où roulent les caisses forme une fosse ; remplie, elle sert
   de pont, ce qui permet toutes les affectations. `configuration.js` : contrôles de la configuration, et
   `validerPlansDuMusee()` : plans du musée validés au chargement, un par image, écartés (message en console) s'ils
-  sont invalides ou demandent plus de 2 s.
+  sont invalides ; le solveur reçoit une **échéance** (2 s) et s'arrête de lui-même. Toutes les affectations ne sont
+  vérifiées que sur le plan : les règles sont symétriques, le miroir donne le même résultat (contrôlé par un test).
+- Affichage (`src/affichage/`, `src/main.js`) : grille DOM 8 × 11 (container queries), zones repérées par une lettre
+  et nommées dans une légende, croix de 52 px et clavier (flèches, ZQSD, U, E), verdict en bandeau opaque en haut du
+  plateau, bilan d'entrepôt, fin de partie avec inventaire ; paysage : outils à gauche, croix à droite. Pack du thème
+  dans `src/themes/voyage/` (textes et objets de démonstration ; tuiles dessinées en CSS avec les variables du thème).
 - Tests : `npm test` (node --test, comme les autres jeux), un test par règle des sections 2 et 3 ; chaque plan et
   son miroir validés.
 

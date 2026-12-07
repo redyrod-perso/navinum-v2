@@ -6,7 +6,7 @@
  */
 import { agir, aJuger as aJugerMonde, copierMonde, dockerAppuye, HAUTEUR, LARGEUR, libreDocker, librePourCaisse, stabiliserMonde } from './monde.js';
 import { lirePlan, miroir } from './plan.js';
-import { coincee, replacement } from './solveur.js';
+import { coincee, replacement, resoudre } from './solveur.js';
 
 /** Annulations par entrepôt pour toute l'équipe (réglable). */
 export const ANNULATIONS = 3;
@@ -189,9 +189,21 @@ export function issueDuVote(entrepot, presents, maintenant, bots = []) {
     return 'en_cours';
 }
 
-/** Caisses non fixées qui ne peuvent plus atteindre aucune zone libre (contour pointillé). */
-export function coincees(entrepot) {
-    return entrepot.monde.caisses.filter(c => !c.fixee && coincee(entrepot.monde, c.id)).map(c => c.id);
+/** États au plus explorés pour confirmer qu'une caisse est coincée (au-delà : on ne la signale pas). */
+export const ETATS_COINCEES = 20000;
+
+/**
+ * Caisses non fixées qui ne peuvent plus atteindre aucune zone libre (contour pointillé). Une caisse bloquée quand on
+ * la déplace seule (`coincee()`) peut encore être libérée par la poussée d'une autre (plans à fosses : elle attend
+ * que la fosse soit remplie) : elle n'est signalée que si l'entrepôt ne peut plus être rangé du tout. Dans le doute
+ * (recherche arrêtée à `ETATS_COINCEES` ou à l'`echeance`, ms selon `horloge()`), rien n'est signalé : mieux vaut
+ * se taire que dire à tort « annulez ou recommencez ».
+ */
+export function coincees(entrepot, { echeance = null, horloge = Date.now } = {}) {
+    const seules = entrepot.monde.caisses.filter(c => !c.fixee && coincee(entrepot.monde, c.id)).map(c => c.id);
+    if (!seules.length) return [];
+    const r = resoudre(entrepot.monde, { etatsMax: ETATS_COINCEES, echeance, horloge });
+    return r.soluble || r.depasse ? [] : seules;
 }
 
 /** Toutes les caisses sont fixées. */

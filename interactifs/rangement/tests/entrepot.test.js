@@ -1,6 +1,7 @@
 // Verdict, erreurs, annulations, vote, caisses coincées et temps (section 3) ; suite des entrepôts. Logique pure.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { coincee } from '../src/logique/solveur.js';
 import {
     alerte, annuler, aPasser, coincees, creerEntrepot, creerPartie, ecoule, entrepotSuivant, finDEntrepot, issueDuVote,
     jouer, juger, proposer, range, recommencer, restant, tirerPlan, verdictLocal, voter,
@@ -142,6 +143,24 @@ test('caisse coincée : elle ne peut plus atteindre aucune zone libre', () => {
     // Zone prise par une caisse fixée : plus de zone libre pour la caisse 0
     const prise = { ...e, monde: { ...e.monde, caisses: [...e.monde.caisses, { id: 9, x: 0, y: 9, lourde: false, fixee: true, depart: { x: 0, y: 9 } }] } };
     assert.deepEqual(coincees(prise), [0, 1]);
+});
+
+test('bug : une caisse qui attend qu\'une autre remplisse la fosse n\'est pas coincée', () => {
+    // Recette du 07/12 : la caisse 0 (en haut) tomberait sur la caisse 1, posée au bord de la fosse, et n'atteindrait
+    // aucune zone si l'on ne bougeait qu'elle ; mais la caisse 1 part d'abord dans la fosse, et la 0 suit
+    const plan = ['........', 'H###.##H', 'Hc.d...H', 'H#.####H', 'H......H', 'H#.####H', 'H......H', 'H......H', 'H.c....H', 'H#zzz##H', 'XXXXXXXX'];
+    const e = creerEntrepot({ plan, elements: [1, 2] });
+    const fixee = { id: 2, x: 2, y: 9, lourde: false, fixee: true, depart: { x: 2, y: 9 }, element: 3 };
+    const enCours = { ...e, monde: { ...e.monde, caisses: [...e.monde.caisses, fixee] } };
+    assert.equal(coincee(enCours.monde, 0), true, 'seule, elle est bloquée');
+    assert.deepEqual(coincees(enCours), [], 'mais l\'entrepôt peut encore être rangé');
+});
+
+test('caisse coincée : dans le doute (recherche arrêtée), rien n\'est signalé', () => {
+    const plan = bas(['.c.d....', '.######.', '........', 'z......c', 'XXXXXXXX']);
+    const e = creerEntrepot({ plan, elements: [1, 2] });
+    let t = 0;
+    assert.deepEqual(coincees(e, { echeance: 0, horloge: () => t++ }), []);
 });
 
 test('temps : restant d\'après l\'heure du serveur, alerte dans les 30 dernières secondes, écoulé → caisses passées', () => {

@@ -1,0 +1,150 @@
+{
+  "zones": [
+    {
+      "id": "bresil",
+      "nom": "Brésil"
+    },
+    {
+      "id": "chine",
+      "nom": "Chine"
+    },
+    {
+      "id": "inde",
+      "nom": "Inde"
+    },
+    {
+      "id": "antilles",
+      "nom": "Antilles"
+    },
+    {
+      "id": "senegal",
+      "nom": "Sénégal"
+    },
+    {
+      "id": "russie",
+      "nom": "Russie"
+    },
+    {
+      "id": "etats-unis",
+      "nom": "États-Unis"
+    },
+    {
+      "id": "indochine",
+      "nom": "Indochine"
+    },
+    {
+      "id": "egypte",
+      "nom": "Égypte"
+    },
+    {
+      "id": "argentine",
+      "nom": "Argentine"
+    },
+    {
+      "id": "dahomey",
+      "nom": "Dahomey"
+    },
+    {
+      "id": "reunion",
+      "nom": "La Réunion"
+    }
+  ],
+  "objets": [
+    {
+      "nom": "Café",
+      "icone": "☕",
+      "zone": "bresil",
+      "fiche": "Le Brésil fournit alors la plus grande part du café du monde. Dans les plantations, le travail repose encore sur l'esclavage, aboli au Brésil en 1888 seulement."
+    },
+    {
+      "nom": "Thé",
+      "icone": "🍵",
+      "zone": "chine",
+      "fiche": "Le thé arrive de Chine par les grands voiliers puis par les vapeurs, qui passent par le canal de Suez ouvert en 1869."
+    },
+    {
+      "nom": "Soie grège",
+      "icone": "🧵",
+      "zone": "chine",
+      "fiche": "Après les maladies du ver à soie en France, les filatures de la vallée du Rhône achètent de la soie grège venue d'Asie."
+    },
+    {
+      "nom": "Poivre",
+      "icone": "🫙",
+      "zone": "inde",
+      "fiche": "Le poivre de la côte de Malabar est l'une des plus anciennes marchandises du commerce entre l'Europe et l'Inde."
+    },
+    {
+      "nom": "Indigo",
+      "icone": "🔵",
+      "zone": "inde",
+      "fiche": "Teinture bleue cultivée au Bengale sous la contrainte de planteurs britanniques ; les paysans se révoltent en 1859."
+    },
+    {
+      "nom": "Sucre de canne",
+      "icone": "🍬",
+      "zone": "antilles",
+      "fiche": "Après l'abolition de l'esclavage en 1848, les planteurs des Antilles françaises font venir des travailleurs engagés d'Inde."
+    },
+    {
+      "nom": "Rhum",
+      "icone": "🥃",
+      "zone": "antilles",
+      "fiche": "Distillé à partir de la canne à sucre, il est expédié en barriques vers les ports de France."
+    },
+    {
+      "nom": "Arachides",
+      "icone": "🥜",
+      "zone": "senegal",
+      "fiche": "Les huileries de Marseille pressent les arachides du Sénégal pour l'huile et le savon."
+    },
+    {
+      "nom": "Blé",
+      "icone": "🌾",
+      "zone": "russie",
+      "fiche": "Le blé de la mer Noire, chargé à Odessa, nourrit les minoteries et les fabriques de pâtes de Marseille."
+    },
+    {
+      "nom": "Coton",
+      "icone": "☁️",
+      "zone": "etats-unis",
+      "fiche": "Après la guerre de Sécession, le coton du Sud est cultivé par d'anciens esclaves devenus métayers, souvent endettés."
+    },
+    {
+      "nom": "Riz",
+      "icone": "🍚",
+      "zone": "indochine",
+      "fiche": "Le riz de Cochinchine, colonie française depuis 1862, part de Saïgon vers l'Europe."
+    },
+    {
+      "nom": "Coton longue soie",
+      "icone": "🧶",
+      "zone": "egypte",
+      "fiche": "Le coton d'Égypte, aux fibres longues, est très recherché depuis que la guerre de Sécession a privé l'Europe du coton américain."
+    },
+    {
+      "nom": "Laine",
+      "icone": "🐑",
+      "zone": "argentine",
+      "fiche": "Les moutons de la pampa fournissent une laine bon marché, lavée et peignée dans les usines du Midi."
+    },
+    {
+      "nom": "Huile de palme",
+      "icone": "🌴",
+      "zone": "dahomey",
+      "fiche": "Achetée sur la côte du golfe de Guinée par des maisons de commerce marseillaises, elle sert à fabriquer le savon."
+    },
+    {
+      "nom": "Vanille",
+      "icone": "🌸",
+      "zone": "reunion",
+      "fiche": "En 1841, Edmond Albius, un enfant esclave de l'île, invente la pollinisation à la main qui permet de la cultiver."
+    },
+    {
+      "nom": "Cacao",
+      "icone": "🍫",
+      "zone": "bresil",
+      "fiche": "Le cacao de Bahia est cultivé dans de grandes plantations où travaillent des esclaves jusqu'en 1888."
+    }
+  ]
+}

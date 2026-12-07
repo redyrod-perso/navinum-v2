@@ -1,0 +1,23 @@
+{
+  "titre": "La malle à ranger",
+  "consigne": "Poussez chaque marchandise jusqu'à la zone de son pays d'origine.",
+  "accueil": "Marseille, vers 1880. Les navires déchargent dans les entrepôts du port : rangez chaque marchandise avant le départ du bateau.",
+  "docker": "docker",
+  "dockers": "dockers",
+  "caisse": "caisse",
+  "caisseLourde": "caisse lourde",
+  "zone": "zone",
+  "entrepot": "entrepôt",
+  "tempsEcoule": "Le bateau est parti !",
+  "range": "Entrepôt rangé !",
+  "fausse": "Ce n'est pas sa place !",
+  "lourde": "Il faut quelqu'un pour pousser avec vous",
+  "coincee": "Cette caisse est coincée : annulez ou recommencez",
+  "lieux": {
+    "facile": "Quai de la Joliette",
+    "moyen": "Docks de la Joliette",
+    "difficile": "Entrepôt du Lazaret"
+  },
+  "bots": ["Nellie", "Passepartout", "Mistral"],
+  "demonstration": "Textes de démonstration, à valider par le musée."
+}

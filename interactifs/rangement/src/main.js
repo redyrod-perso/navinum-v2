@@ -1,255 +1,435 @@
 /*
- * Interactif Navinum créé à partir du modèle : le jeu « La malle à ranger », en JavaScript sans framework.
+ * « La malle à ranger » : écrans et commandes de la partie seule, hors ligne (#346). Les règles sont dans src/logique/
+ * (fonctions pures, testées) ; l'affichage dans src/affichage/ ; les textes et objets du thème dans src/themes/<thème>/.
  *
- * Organisation à garder dans un nouveau jeu :
- * - src/logique/ : les règles du jeu, en fonctions pures (sans DOM ni librairie), testées par `npm test` (tests/) ;
- * - src/affichage/ : les outils d'affichage (DOM, annonces aux lecteurs d'écran) ;
- * - src/main.js (ce fichier) : les écrans et le lien avec Navinum.
+ * Hors ligne, le jeu simule ce que fera le serveur (#345, #348) : tirage des objets de chaque entrepôt et verdict d'une
+ * caisse par une table locale (`verdictLocal`). Le second docker est le coéquipier (le bot arrive avec #347) : immobile,
+ * le joueur peut le prendre en main (« Changer de docker ») ; sur la même case que le joueur, il pousse avec lui, ce qui
+ * suffit pour les caisses lourdes.
  *
- * Il montre tout ce dont un jeu a besoin, toujours par la librairie @navinum/api (SEUL accès à Navinum : aucun fetch,
- * EventSource ou localStorage direct, vérifié par la CI) :
- * - la configuration (réglée dans l'admin, sans les champs secrets) : api.configuration.charger() ;
- * - le joueur : connecté par le portail (api.auth.exigerJoueur), ou pseudo saisi sur place en mode borne ;
- * - le bandeau Navinum (pseudo, score, XP, médailles) et ses actions du jeu : api.bandeau.afficher(), actions() ;
- * - la mémoire du joueur d'une partie à l'autre (dernier groupe, record) : api.memoire ;
- * - une partie de groupe dont l'épreuve est vérifiée par le serveur (api.multijoueur.partie, partie.verifier) : les
- *   solutions ne quittent jamais le serveur, qui tient les scores, la fin et le gagnant ;
- * - un événement de fin de partie pour la gamification (XP, médailles), dont le serveur reprend le résultat.
- *
- * Pour démarrer un nouveau jeu : bin/nouvel-interactif <nom> "<Libellé>" (copie ce modèle avec un nouvel identifiant).
+ * Seul accès à Navinum : la librairie @navinum/api (configuration, bandeau, heure du serveur).
  */
 import './styles.css';
 import { annoncer, el, remplacer } from './affichage/dom.js';
-import { classement, ecranDe, memoireApresPartie, memoireDepart, suiteDuVerdict, titreDeFin } from './logique/questions.js';
+import { Commandes } from './affichage/commandes.js';
+import { lettre, Plateau } from './affichage/plateau.js';
+import { erreursDeConfiguration, validerPlansDuMusee } from './logique/configuration.js';
+import {
+    alerte, annuler, coincees, creerEntrepot, creerPartie, finDEntrepot, issueDuVote, juger, proposer,
+    recommencer, restant, tirerPlan, verdictLocal,
+} from './logique/entrepot.js';
+import { jouerAvecCoequipier, reglages, scoreEntrepot, tableDesZones, tirerLots } from './logique/jeu.js';
+import { PLANS } from './logique/plans.js';
+import textesVoyage from './themes/voyage/textes.json';
+import objetsVoyage from './themes/voyage/objets.json';
+
+/** Packs de thème embarqués : un autre thème = un autre pack (textes, zones, objets) et une autre configuration. */
+const PACKS = { voyage: { textes: textesVoyage, ...objetsVoyage } };
+const MOI = 'moi';
 
 const { NavinumAPI } = window;
-const api = new NavinumAPI({
-    debug: /[?&]debug\b/.test(window.location.search),
-    mercureHub: window.APP_CONFIG?.MERCURE_PUBLIC_URL,
-});
-const { erreurs } = NavinumAPI;
+const api = new NavinumAPI({ debug: /[?&]debug\b/.test(window.location.search) });
 const app = document.getElementById('app');
-const etatLocal = {
-    nom: document.title.split(' — ')[0], config: null, partie: null, pseudo: '', groupes: [], erreur: null, occupe: false,
-    question: 0, retour: null, finEnvoyee: false, memoire: memoireDepart(null), recordBattu: false, regles: false,
-    questionFocalisee: null,
-};
 
-api.onError((info) => console.warn(`[${etatLocal.nom}] ${info.code} :`, info.message));
+const etat = {
+    config: {}, pack: PACKS.voyage, reglages: reglages({}), bibliotheque: PLANS, plansPrets: Promise.resolve(),
+    partie: null, lots: [], entrepot: null, controle: 0, coincees: [], erreurs: {}, inventaire: [],
+    score: 0, message: null, vote: false, bilan: null, minuteur: null, verdictMinuteur: null,
+};
+let vue = null;
+
+api.onError((info) => console.warn(`[rangement] ${info.code} :`, info.message));
+
+const textes = () => etat.pack.textes;
+const objet = (element) => etat.pack.objets[element] || { nom: String(element) };
+const nomZone = (id) => etat.pack.zones.find(z => z.id === id)?.nom ?? id ?? '';
+const nomBot = () => textes().bots?.[0] || 'Bot';
+const maintenant = () => api.horloge.maintenant();
 
 function afficher(...contenu) {
-    remplacer(app, el('h1', {}, etatLocal.nom), ...contenu);
+    remplacer(app, ...contenu);
 }
 
-function alerte() {
-    return etatLocal.erreur ? el('p', { class: 'nv-alerte nv-alerte--erreur', role: 'alert' }, etatLocal.erreur) : null;
-}
-
-/** Exécute une action du joueur : bouton désactivé pendant l'appel, erreur affichée (messages de la librairie). */
-async function agir(action) {
-    etatLocal.erreur = null;
-    etatLocal.occupe = true;
-    rendre();
-    try {
-        await action();
-    } catch (e) {
-        etatLocal.erreur = erreurs.decrire(e).message;
-    } finally {
-        etatLocal.occupe = false;
-        rendre();
-    }
-}
-
-/** Mémoire du joueur : jamais bloquante (un échec n'empêche pas de jouer). */
-function memoriser() {
-    api.memoire.ecrire(etatLocal.memoire).catch(() => null);
-}
-
-// --- Actions du jeu dans le bandeau (règle du kit : les commandes générales vont dans le bandeau) -----------------
-function basculerRegles() {
-    etatLocal.regles = !etatLocal.regles;
-    if (api.bandeau.actif()) {
-        api.bandeau.majAction('regles', { actif: etatLocal.regles, libelle: etatLocal.regles ? 'Masquer les règles' : 'Afficher les règles' });
-    }
-    rendre();
-}
-
-function actionsDePartie(enPartie) {
-    if (!api.bandeau.actif()) return;
-    api.bandeau.actions(enPartie
-        ? [{ id: 'regles', icone: '❔', libelle: 'Afficher les règles', actif: etatLocal.regles, onClick: basculerRegles }]
-        : []);
-}
-
-function panneauRegles(etat) {
-    if (!etatLocal.regles) return null;
-    const cooperatif = etat.epreuve?.mode === 'cooperatif';
-    return el('aside', { class: 'nv-panneau en-regles', 'aria-label': 'Règles' },
-        el('p', {}, cooperatif
-            ? 'Le groupe gagne si toutes les questions sont résolues avant la fin.'
-            : 'Chaque bonne réponse rapporte des points : le meilleur score gagne.'),
-        el('p', { class: 'nv-doux' }, 'Le serveur vérifie chaque réponse (les majuscules ne comptent pas).'));
-}
-
-// --- Écrans ------------------------------------------------------------------------------------------------------
+// --- Écran 1 (minimal) : accueil -----------------------------------------------------------------------------------
 function ecranAccueil() {
-    const { config } = etatLocal;
-    const formulaire = el('form', {
-        class: 'nv-panneau nv-pile',
-        onsubmit: (e) => {
-            e.preventDefault();
-            const donnees = new FormData(e.target);
-            const pseudo = String(donnees.get('pseudo') || '').trim();
-            const groupe = String(donnees.get('groupe') || '').trim();
-            agir(async () => {
-                // Borne : le joueur est créé sur place, rien n'est conservé sur l'appareil
-                if (config.modeBorne) await api.auth.connecter({ pseudo, memoriser: false });
-                await etatLocal.partie.rejoindre(groupe, pseudo);
-                if (!config.modeBorne) { etatLocal.memoire.groupe = groupe; memoriser(); }
-            });
-        },
-    },
-    el('label', { class: 'nv-champ' }, el('span', {}, 'Votre nom'),
-        el('input', { class: 'nv-saisie', name: 'pseudo', value: etatLocal.pseudo, required: true, maxlength: '40', readonly: !config.modeBorne && Boolean(etatLocal.pseudo) })),
-    el('label', { class: 'nv-champ' }, el('span', {}, 'Groupe'),
-        el('input', { class: 'nv-saisie', name: 'groupe', list: 'groupes', required: true, maxlength: '100', value: etatLocal.memoire.groupe, placeholder: 'Nom du groupe (choisi ou nouveau)' }),
-        el('datalist', { id: 'groupes' }, etatLocal.groupes.map((g) => el('option', { value: g })))),
-    alerte(),
-    el('button', { class: 'nv-bouton nv-bouton--principal nv-bouton--large', disabled: etatLocal.occupe }, 'Rejoindre le groupe'));
-    afficher(
-        el('p', { class: 'nv-doux' }, 'Résolvez les questions avant les autres, ou tous ensemble.'),
-        etatLocal.memoire.record > 0 ? el('p', { class: 'nv-doux' }, `Votre record : ${etatLocal.memoire.record}`) : null,
-        formulaire,
-    );
+    const t = textes();
+    afficher(el('section', { class: 'nv-panneau nv-pile en-accueil' },
+        el('h1', {}, etat.config.titre || t.titre),
+        el('p', {}, etat.config.consigne || t.consigne),
+        el('p', { class: 'nv-doux' }, t.accueil),
+        el('p', { class: 'nv-doux' }, `${nomBot()} (bot) joue avec vous.`),
+        el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal nv-bouton--large', onclick: partir }, 'Partir')));
 }
 
-function ecranLobby(etat) {
-    afficher(el('section', { class: 'nv-panneau nv-pile' },
-        el('h2', {}, `Groupe « ${etat.groupe} »`),
-        el('ul', { class: 'en-joueurs', 'aria-label': 'Joueurs du groupe' },
-            etat.joueurs.map((j) => el('li', {}, `${j.leader ? '👑' : '👤'} ${j.nom}${j.moi ? ' (vous)' : ''}`))),
-        etat.leader
-            ? el('button', {
-                class: 'nv-bouton nv-bouton--principal nv-bouton--large',
-                disabled: etatLocal.occupe,
-                // Épreuve : la liste des questions de la configuration ; le serveur vérifie chaque réponse
-                onclick: () => agir(async () => {
-                    await etatLocal.partie.demarrer(null, { epreuve: '/questions' });
-                    api.gamification.evenement('rangement.demarrees', { joueurs: etat.joueurs.length, groupe: etat.groupe }).catch(() => null);
-                }),
-            }, 'Lancer la partie')
-            : el('p', { class: 'nv-doux' }, 'Le leader lance la partie…'),
-        alerte(),
-        el('button', { class: 'nv-bouton nv-bouton--discret', onclick: () => etatLocal.partie.quitter() }, 'Quitter le groupe')));
-}
-
-function ecranJeu(etat) {
-    const total = etat.epreuve ? etat.epreuve.total : 0;
-    const question = (etatLocal.config.questions || [])[etatLocal.question];
-    if (!question || etatLocal.question >= total) {
-        afficher(el('p', { class: 'nv-doux', role: 'status' }, 'Bravo, vous avez fini ! En attente des autres joueurs…'));
+async function partir() {
+    await etat.plansPrets;
+    const r = etat.reglages;
+    etat.lots = tirerLots(etat.pack.objets, r.caisses) || [];
+    if (etat.lots.length !== r.caisses.length) {
+        afficher(el('p', { class: 'nv-alerte nv-alerte--erreur', role: 'alert' }, 'Pas assez d\'objets dans le thème pour cette partie.'));
         return;
     }
-    const formulaire = el('form', {
-        class: 'nv-panneau nv-pile en-reponse',
-        onsubmit: (e) => {
-            e.preventDefault();
-            const reponse = String(new FormData(e.target).get('reponse') || '').trim();
-            agir(async () => {
-                const verdict = await etatLocal.partie.verifier(reponse, { element: etatLocal.question });
-                const suite = suiteDuVerdict(verdict, { question: etatLocal.question, total });
-                etatLocal.retour = suite.retour;
-                etatLocal.question = suite.suivante;
-                if (suite.terminer) etatLocal.partie.terminer();
-                else annoncer(suite.retour.texte); // à la dernière question, c'est le titre de fin qui est annoncé
-            });
-        },
-    },
-    el('p', { class: 'nv-doux' }, `Question ${etatLocal.question + 1} sur ${total}`),
-    el('p', { class: 'en-question' }, question.question),
-    el('label', { class: 'nv-champ' }, el('span', {}, 'Votre réponse'),
-        // data-cle : la saisie survit aux rendus de la même question, et repart vide à la question suivante
-        el('input', { class: 'nv-saisie', name: 'reponse', 'data-cle': `reponse-${etatLocal.question}`, required: true, autocomplete: 'off', maxlength: '100' })),
-    etatLocal.retour ? el('p', { class: `nv-alerte nv-alerte--${etatLocal.retour.type} en-retour`, role: 'status' }, etatLocal.retour.texte) : null,
-    alerte(),
-    el('button', { class: 'nv-bouton nv-bouton--principal', disabled: etatLocal.occupe }, 'Valider'));
-    afficher(
-        formulaire,
-        // Sans bandeau (`bandeau: false`), le jeu affiche lui-même ses commandes générales
-        api.bandeau.actif() ? null : el('button', { class: 'nv-bouton nv-bouton--discret', 'aria-pressed': String(etatLocal.regles), onclick: basculerRegles }, 'Règles'),
-        panneauRegles(etat),
-        el('p', { class: 'nv-doux' }, `Score : ${etat.score}`),
-    );
-    // Focus sur le champ à chaque NOUVELLE question seulement (jamais volé pendant que le joueur fait autre chose)
-    if (etatLocal.questionFocalisee !== etatLocal.question) {
-        etatLocal.questionFocalisee = etatLocal.question;
-        formulaire.querySelector('input').focus();
+    etat.partie = creerPartie(r.difficultes);
+    Object.assign(etat, { erreurs: {}, inventaire: [], score: 0 });
+    majScore();
+    introEntrepot();
+}
+
+// --- Intro d'un entrepôt ------------------------------------------------------------------------------------------
+function introEntrepot() {
+    const t = textes();
+    const n = etat.partie.entrepot;
+    const difficulte = etat.partie.difficultes[n];
+    afficher(el('section', { class: 'nv-panneau nv-pile en-intro' },
+        el('p', { class: 'nv-doux' }, `${majuscule(t.entrepot)} ${n + 1} sur ${etat.partie.difficultes.length} · ${difficulte}`),
+        el('h1', {}, t.lieux?.[difficulte] || majuscule(t.entrepot)),
+        el('p', {}, etat.config.consigne || t.consigne),
+        tempsAnnonce(difficulte),
+        el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal nv-bouton--large', onclick: commencerEntrepot, autofocus: true }, 'Entrer')));
+    app.querySelector('button').focus();
+}
+
+function tempsAnnonce(difficulte) {
+    const limite = etat.reglages.tempsLimite[difficulte];
+    return limite ? el('p', { class: 'nv-doux' }, `Temps : ${duree(limite * 1000)}`) : null;
+}
+
+function commencerEntrepot() {
+    const n = etat.partie.entrepot;
+    const difficulte = etat.partie.difficultes[n];
+    const tire = tirerPlan(etat.bibliotheque, difficulte);
+    etat.entrepot = creerEntrepot({
+        plan: tire.plan, nbDockers: 2, elements: etat.lots[n].elements, etiquettes: etat.lots[n].etiquettes,
+        annulations: etat.reglages.annulations, debut: maintenant(), limite: etat.reglages.tempsLimite[difficulte],
+    });
+    Object.assign(etat, { controle: 0, message: null, vote: false, coincees: [] });
+    construireJeu();
+    calculerCoincees();
+    majJeu();
+    clearInterval(etat.minuteur);
+    etat.minuteur = setInterval(tic, 250);
+}
+
+// --- Écran 2 (et 7 en paysage) : le jeu ----------------------------------------------------------------------------
+function construireJeu() {
+    const t = textes();
+    const n = etat.partie.entrepot;
+    const difficulte = etat.partie.difficultes[n];
+    const plateau = new Plateau({
+        textes: t, nomZone, objet,
+        dockers: [{ nom: 'vous', initiale: 'V' }, { nom: `${nomBot()} (bot)`, initiale: nomBot().slice(0, 1), bot: true }],
+    });
+    plateau.creer(etat.entrepot);
+    const commandes = vue?.commandes || new Commandes({ onPas: bouger, onTouche: touche });
+    const temps = el('span', { class: 'en-temps', role: 'timer', 'aria-label': 'Temps restant' });
+    const annulations = el('span', { class: 'en-annulations' });
+    const legende = el('ul', { class: 'en-legende', 'aria-label': 'Zones' },
+        etat.entrepot.zones.map((z, i) => el('li', {}, el('b', {}, lettre(i)), ' ', nomZone(z.etiquette))));
+    const message = el('p', { class: 'en-message', role: 'status' });
+    const verdict = el('div', { class: 'en-verdict', role: 'status', hidden: true });
+    const outils = el('div', { class: 'en-outils', role: 'group', 'aria-label': 'Outils' });
+    const coequipier = el('p', { class: 'en-coequipier nv-doux' });
+    vue = { plateau, commandes, temps, annulations, message, verdict, outils, coequipier };
+    afficher(el('section', { class: 'en-jeu', 'aria-label': `${majuscule(t.entrepot)} ${n + 1}` },
+        el('header', { class: 'en-entete' },
+            el('span', { class: 'en-entete__lieu' }, `${n + 1}/${etat.partie.difficultes.length} · ${t.lieux?.[difficulte] || ''}`),
+            temps, annulations),
+        el('p', { class: 'en-consigne' }, etat.config.consigne || t.consigne),
+        legende,
+        el('div', { class: 'en-centre' }, plateau.racine, verdict),
+        message, coequipier, outils,
+        el('div', { class: 'en-commandes' }, commandes.croix())));
+    commandes.brancher();
+}
+
+function majJeu() {
+    if (!vue || !etat.entrepot) return;
+    const e = etat.entrepot;
+    vue.plateau.maj(e, { controle: etat.controle, coincees: etat.coincees });
+    vue.annulations.textContent = `↶ ${e.annulations}`;
+    vue.annulations.setAttribute('aria-label', `${e.annulations} annulation${e.annulations > 1 ? 's' : ''}`);
+    majTemps();
+    const t = textes();
+    const message = etat.message || (etat.coincees.length ? t.coincee : '');
+    vue.message.textContent = message;
+    vue.message.className = `en-message${message ? ' nv-alerte nv-alerte--info' : ''}`;
+    vue.coequipier.textContent = etat.controle === 0
+        ? `${nomBot()} (bot) attend. Sur votre case, il pousse avec vous les caisses lourdes (×2).`
+        : `Vous déplacez ${nomBot()} (bot). Revenez à votre docker avec « Changer de docker ».`;
+    // Les outils sont redessinés : le bouton qui avait le focus (clavier) le garde
+    const focus = [...vue.outils.children].indexOf(document.activeElement);
+    vue.outils.replaceChildren(...(etat.vote ? outilsVote() : outilsJeu(e)));
+    if (focus >= 0) {
+        const cible = vue.outils.children[focus];
+        (cible && !cible.disabled ? cible : vue.outils.querySelector('button:not(:disabled)'))?.focus();
     }
 }
 
-function ecranFin(etat) {
-    const titre = titreDeFin(etat);
-    afficher(el('section', { class: 'nv-panneau nv-pile' },
-        el('h2', { class: etat.victoire ? 'nv-titre-succes' : '' }, titre),
-        etatLocal.recordBattu ? el('p', { class: 'nv-alerte nv-alerte--succes', role: 'status' }, `Nouveau record : ${etatLocal.memoire.record} !`) : null,
-        el('ol', {}, classement(etat.joueurs).map((j) => el('li', {}, `${j.nom}${j.moi ? ' (vous)' : ''} : ${j.score}`))),
-        el('button', { class: 'nv-bouton nv-bouton--principal', onclick: () => etatLocal.partie.quitter() }, 'Nouvelle partie')));
+function outilsJeu(e) {
+    return [
+        el('button', { type: 'button', class: 'nv-bouton', disabled: e.annulations <= 0 || e.historique.length === 0, onclick: faireAnnuler, 'aria-keyshortcuts': 'U' }, `Annuler (${e.annulations})`),
+        el('button', { type: 'button', class: 'nv-bouton', onclick: () => { etat.vote = true; majJeu(); vue.outils.querySelector('button')?.focus(); } }, 'Recommencer'),
+        el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret', 'aria-pressed': String(etat.controle === 1), onclick: changerDocker, 'aria-keyshortcuts': 'E' }, '⇄ Changer de docker'),
+    ];
 }
 
-function rendre() {
-    const { config, partie } = etatLocal;
-    if (!config || !partie) return;
-    const etat = partie.etat();
-    const ecrans = { accueil: ecranAccueil, lobby: ecranLobby, jeu: ecranJeu, fin: ecranFin };
-    return ecrans[ecranDe(etat)](etat);
+function outilsVote() {
+    return [
+        el('span', { class: 'en-outils__question' }, `Recommencer l'${textes().entrepot} ?`),
+        el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: faireRecommencer }, 'Oui'),
+        el('button', { type: 'button', class: 'nv-bouton', onclick: () => { etat.vote = false; majJeu(); } }, 'Non'),
+    ];
 }
 
-/** Changement d'état de la partie (le joueur, un autre joueur ou le serveur). */
-function surChangement(etat, avant) {
-    const ecran = ecranDe(etat);
-    if (avant.etape !== etat.etape) {
-        etatLocal.question = 0;
-        etatLocal.retour = null;
-        etatLocal.questionFocalisee = null;
-        actionsDePartie(ecran === 'jeu');
+function majTemps() {
+    const reste = restant(etat.entrepot, maintenant());
+    if (reste === null) {
+        vue.temps.textContent = '';
+        return;
     }
-    // Fin de partie : une fois ; le serveur reprend score, total et victoire de la partie
-    if (ecran === 'fin' && !etatLocal.finEnvoyee) {
-        etatLocal.finEnvoyee = true;
-        actionsDePartie(false);
-        api.gamification.evenement('rangement.terminees', { groupe: etat.groupe, joueur: etat.moi }).catch(() => null);
-        const apres = memoireApresPartie(etatLocal.memoire, etat.score);
-        etatLocal.memoire = apres.memoire;
-        etatLocal.recordBattu = apres.battu;
-        if (!etatLocal.config.modeBorne) memoriser();
-        annoncer(titreDeFin(etat));
-    }
-    if (ecran === 'accueil') { etatLocal.finEnvoyee = false; etatLocal.recordBattu = false; }
-    rendre();
+    const enAlerte = alerte(etat.entrepot, maintenant());
+    vue.temps.textContent = enAlerte ? `Plus que ${duree(reste)}` : duree(reste);
+    vue.temps.classList.toggle('en-temps--alerte', enAlerte);
 }
 
-// --- Démarrage ---------------------------------------------------------------------------------------------------
-async function demarrer() {
-    try {
-        api.horloge.synchroniser(); // heure du serveur, pour un chrono commun
-        const { config, manifest, interactif } = await api.configuration.charger();
-        etatLocal.config = config;
-        // Nom du jeu : celui saisi dans l'admin (lancé ou autonome), à défaut celui du manifeste ; jamais en dur
-        etatLocal.nom = interactif.libelle || manifest?.libelle || etatLocal.nom;
-        document.title = `${etatLocal.nom} — Navinum`;
-        etatLocal.partie = api.multijoueur.partie({ interactif: manifest?.id });
-        etatLocal.partie.onChange(surChangement);
-        if (config.bandeau !== false) api.bandeau.afficher();
-        if (!config.modeBorne) {
-            etatLocal.pseudo = (await api.auth.exigerJoueur()).pseudo;
-            // Mémoire du joueur : dernier groupe et record (null au premier passage)
-            etatLocal.memoire = memoireDepart(await api.memoire.lire().catch(() => null));
+function tic() {
+    if (!etat.entrepot || !vue) return;
+    majTemps();
+    verifierFin();
+}
+
+// --- Actions -------------------------------------------------------------------------------------------------------
+function bouger(sens) {
+    if (!etat.entrepot || etat.bilan) return;
+    const r = jouerAvecCoequipier(etat.entrepot, etat.controle, sens, maintenant());
+    etat.entrepot = r.entrepot;
+    etat.message = r.evenement === 'tentative' ? textes().lourde : null;
+    if (r.evenement === 'tentative') annoncer(textes().lourde);
+    if (r.pousse) {
+        jugerCaisses(r.aJuger);
+        calculerCoincees();
+    }
+    majJeu();
+    verifierFin();
+}
+
+function touche(cle) {
+    if (!etat.entrepot || etat.bilan) return false;
+    if (cle === 'u') { faireAnnuler(); return true; }
+    if (cle === 'e') { changerDocker(); return true; }
+    return false;
+}
+
+function changerDocker() {
+    etat.controle = etat.controle === 0 ? 1 : 0;
+    annoncer(etat.controle === 0 ? 'Vous déplacez votre docker' : `Vous déplacez ${nomBot()}`);
+    majJeu();
+}
+
+function faireAnnuler() {
+    const r = annuler(etat.entrepot);
+    if (!r) {
+        etat.message = etat.entrepot.annulations <= 0 ? 'Plus d\'annulation' : 'Rien à annuler';
+        annoncer(etat.message);
+        majJeu();
+        return;
+    }
+    etat.entrepot = r.entrepot;
+    etat.message = null;
+    jugerCaisses(r.aJuger);
+    calculerCoincees();
+    majJeu();
+    verifierFin();
+}
+
+function faireRecommencer() {
+    const t = maintenant();
+    // Seul avec le bot : le joueur propose (il dit oui), le bot dit toujours oui → accepté
+    const propose = proposer(etat.entrepot, MOI, t);
+    etat.vote = false;
+    if (issueDuVote(propose, [MOI, 'bot'], t, ['bot']) === 'accepte') {
+        const r = recommencer(propose);
+        etat.entrepot = r.entrepot;
+        etat.message = null;
+        jugerCaisses(r.aJuger);
+        calculerCoincees();
+        annoncer(`${majuscule(textes().entrepot)} recommencé`);
+    }
+    majJeu();
+    verifierFin();
+}
+
+/** Verdict de chaque caisse immobilisée dans une zone (et des caisses qui tombent ensuite dans une zone). */
+function jugerCaisses(aJuger) {
+    const file = [...aJuger];
+    const table = tableDesZones(etat.pack.objets);
+    while (file.length) {
+        const { caisse, element, etiquette } = file.shift();
+        const actuelle = etat.entrepot.monde.caisses.find(c => c.id === caisse);
+        if (!actuelle || actuelle.fixee) continue;
+        const juste = verdictLocal(table, element, etiquette);
+        const r = juger(etat.entrepot, caisse, juste);
+        etat.entrepot = r.entrepot;
+        file.push(...r.aJuger);
+        if (juste) {
+            etat.inventaire.push({ element, entrepot: etat.partie.entrepot });
+        } else {
+            etat.erreurs[element] = (etat.erreurs[element] || 0) + 1;
         }
-        api.multijoueur.groupes.lister().then((liste) => { etatLocal.groupes = liste.map((g) => g.nom); rendre(); }).catch(() => {});
-        rendre();
-    } catch (e) {
-        afficher(el('p', { class: 'nv-alerte nv-alerte--erreur', role: 'alert' }, erreurs.decrire(e).message));
+        montrerVerdict(juste, element);
     }
+}
+
+function montrerVerdict(juste, element) {
+    const o = objet(element);
+    const t = textes();
+    clearTimeout(etat.verdictMinuteur);
+    const fermer = () => { vue.verdict.hidden = true; };
+    vue.verdict.className = `en-verdict${juste ? '' : ' en-verdict--fausse'}`;
+    vue.verdict.replaceChildren(...(juste
+        ? [el('p', { class: 'en-verdict__titre' }, `🔒 ${o.icone || ''} ${o.nom} · ${nomZone(o.zone)}`), el('p', { class: 'en-verdict__fiche' }, o.fiche)]
+        : [el('p', { class: 'en-verdict__titre' }, t.fausse), el('p', { class: 'en-verdict__fiche' }, `${o.nom} retourne à sa place de départ.`)]),
+    el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret en-verdict__fermer', 'aria-label': 'Fermer', onclick: fermer }, '×'));
+    vue.verdict.hidden = false;
+    annoncer(juste ? `${o.nom} : bonne zone, ${nomZone(o.zone)}. ${o.fiche}` : `${o.nom} : ${t.fausse}`);
+    etat.verdictMinuteur = setTimeout(fermer, juste ? 9000 : 4000);
+}
+
+/** Caisses coincées : calcul borné à 150 ms (au-delà, rien n'est signalé). */
+function calculerCoincees() {
+    const horloge = () => performance.now();
+    etat.coincees = coincees(etat.entrepot, { echeance: horloge() + 150, horloge });
+}
+
+// --- Écran 4 : entrepôt rangé ou temps écoulé --------------------------------------------------------------------
+function verifierFin() {
+    if (!etat.entrepot || etat.bilan) return;
+    const t = maintenant();
+    const fin = finDEntrepot(etat.entrepot, etat.partie, t);
+    if (!fin) return;
+    clearInterval(etat.minuteur);
+    vue?.commandes.debrancher();
+    const fixees = etat.entrepot.monde.caisses.filter(c => c.fixee).map(c => c.element);
+    const erreurs = etat.entrepot.erreurs;
+    const score = scoreEntrepot({ fixees, erreurs: etat.erreurs, range: fin.cause === 'range', restant: restant(etat.entrepot, t) });
+    etat.score += score;
+    majScore();
+    // Temps écoulé : les caisses non fixées sont passées (en ligne : `partie.passer(fin.passer)`, #348)
+    etat.bilan = { ...fin, fixees, erreurs, score };
+    ecranBilan();
+}
+
+function ecranBilan() {
+    const t = textes();
+    const { cause, fixees, erreurs, score, partie, passer } = etat.bilan;
+    const titre = cause === 'range' ? t.range : t.tempsEcoule;
+    afficher(el('section', { class: 'nv-panneau nv-pile en-bilan' },
+        el('h1', {}, titre),
+        el('p', {}, `${fixees.length} ${t.caisse}${fixees.length > 1 ? 's' : ''} rangée${fixees.length > 1 ? 's' : ''}`
+            + `${passer.length ? `, ${passer.length} passée${passer.length > 1 ? 's' : ''}` : ''} · ${erreurs} erreur${erreurs > 1 ? 's' : ''} · ${score} points`),
+        fiches(fixees),
+        el('button', {
+            type: 'button', class: 'nv-bouton nv-bouton--principal nv-bouton--large',
+            onclick: () => {
+                etat.partie = partie;
+                etat.bilan = null;
+                etat.entrepot = null;
+                if (partie.fin) ecranFin();
+                else introEntrepot();
+            },
+        }, partie.fin ? 'Voir le résultat' : `${majuscule(t.entrepot)} suivant`)));
+    annoncer(titre);
+    app.querySelector('h1').setAttribute('tabindex', '-1');
+    app.querySelector('h1').focus();
+}
+
+/** Fiches relisibles des objets rangés. */
+function fiches(elements) {
+    if (!elements.length) return null;
+    return el('ul', { class: 'en-fiches' }, elements.map((element) => {
+        const o = objet(element);
+        return el('li', {}, el('details', {},
+            el('summary', {}, `${o.icone || ''} ${o.nom} · ${nomZone(o.zone)}`),
+            el('p', {}, o.fiche)));
+    }));
+}
+
+// --- Écran 6 : fin de partie --------------------------------------------------------------------------------------
+function ecranFin() {
+    const t = textes();
+    const erreurs = Object.values(etat.erreurs).reduce((a, b) => a + b, 0);
+    const rangees = etat.inventaire.map(i => i.element);
+    afficher(el('section', { class: 'nv-panneau nv-pile en-fin' },
+        el('h1', {}, `Score de l'équipe : ${etat.score}`),
+        el('ul', { class: 'en-joueurs', 'aria-label': 'Joueurs' },
+            el('li', {}, `Vous : ${rangees.length} ${t.caisse}${rangees.length > 1 ? 's' : ''} rangée${rangees.length > 1 ? 's' : ''}, ${erreurs} erreur${erreurs > 1 ? 's' : ''}`),
+            el('li', {}, `${nomBot()} (bot)`)),
+        el('h2', {}, 'Inventaire'),
+        fiches(rangees) || el('p', { class: 'nv-doux' }, 'Aucune marchandise rangée.'),
+        el('p', { class: 'nv-doux' }, t.demonstration),
+        el('div', { class: 'en-fin__boutons' },
+            el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: partir }, `Un nouvel ${t.entrepot}`),
+            el('button', { type: 'button', class: 'nv-bouton', onclick: () => api.bandeau.retourPortail?.() }, 'Retour au parcours'))));
+    annoncer(`Score de l'équipe : ${etat.score}`);
+}
+
+function majScore() {
+    if (api.bandeau.actif?.()) api.bandeau.score?.(etat.score);
+}
+
+// --- Outils ---------------------------------------------------------------------------------------------------------
+function duree(ms) {
+    const s = Math.ceil(ms / 1000);
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function majuscule(texte) {
+    return texte ? texte[0].toUpperCase() + texte.slice(1) : '';
+}
+
+/**
+ * Entrepôts de la configuration, avec les valeurs du jeu pour ce qui manque (pour les contrôler). Les plans du musée
+ * sont contrôlés un à un par `validerPlansDuMusee()` : un plan invalide n'écarte que lui-même.
+ */
+function reglagesBruts(config) {
+    const defaut = reglages({});
+    return {
+        difficultes: config.difficultes ?? defaut.difficultes,
+        caissesParEntrepot: config.caissesParEntrepot ?? defaut.caisses,
+        plans: [],
+    };
+}
+
+// --- Démarrage ------------------------------------------------------------------------------------------------------
+async function chargerConfiguration() {
+    try {
+        return (await api.configuration.charger()).config || {};
+    } catch {
+        // Hors ligne ou sans Navinum : valeurs par défaut du manifeste, sinon celles du jeu
+        try {
+            return (await api.interactifs.chargerManifeste(new URL('navinum.json', document.baseURI).href)).defaults || {};
+        } catch {
+            return {};
+        }
+    }
+}
+
+async function demarrer() {
+    api.horloge.synchroniser?.();
+    etat.config = await chargerConfiguration();
+    etat.pack = PACKS[etat.config.theme] || PACKS.voyage;
+    const erreurs = erreursDeConfiguration({ ...etat.config, ...reglagesBruts(etat.config) });
+    if (erreurs.length) console.warn(`[rangement] configuration : ${erreurs.join(' ; ')} (réglages par défaut du jeu)`);
+    etat.reglages = reglages(erreurs.length ? {} : etat.config);
+    document.title = `${etat.config.titre || textes().titre} — Navinum`;
+    if (etat.config.bandeau !== false) {
+        try { api.bandeau.afficher(); } catch { /* jamais bloquant */ }
+    }
+    // Plans ajoutés par le musée : validés pendant l'accueil, un par image (2 s au plus chacun)
+    etat.plansPrets = validerPlansDuMusee(etat.config.plans, { attendre: () => new Promise(requestAnimationFrame) })
+        .then((valides) => { etat.bibliotheque = [...PLANS, ...valides]; })
+        .catch(() => null);
+    ecranAccueil();
 }
 
 demarrer();
