@@ -235,6 +235,19 @@ export class SessionAPI extends BaseResource {
     }
 
     /**
+     * Épreuve : passe des éléments (#345, `x-navinum.epreuve.passer`), réglés sans point. Préférer `partie.passer()`.
+     * @param {string} sessionId
+     * @param {Object} data - `{ elements: number[] }` : rangs des éléments à passer
+     * @param {OptionsSession} [options]
+     * @returns {Promise<{passes: number[], revele: Object<string, Object>, session: Object}>}
+     * @throws {NavinumAPIError} `CONFLIT` (409, option absente), `VALIDATION` (400, rang hors partie), `VERROUILLE`
+     *         (409), `PARTIE_TERMINEE` (409)
+     */
+    async passer(sessionId, data, options = {}) {
+        return this.client.post(`${this.path(sessionId)}/passer`, data, SessionAPI.bearer(options));
+    }
+
+    /**
      * Épreuve : à l'échéance, demande la fin de la partie (le serveur décide ; sans effet avant l'échéance).
      * @param {string} sessionId
      * @param {OptionsSession} [options] - Un joueur de la partie

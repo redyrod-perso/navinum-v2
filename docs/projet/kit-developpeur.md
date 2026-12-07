@@ -307,6 +307,31 @@ boutonIndice.disabled = reste === 0;
   `onChange`.
 - L'indice de zone (`partie.indice()` sans élément, comparateur `zone`) ne change pas.
 
+### Questions tirées par lots et éléments passés (`tirage`, `partie.passer`, 0.52.0, #345)
+
+Un jeu qui pose à chaque partie des questions tirées au hasard, groupées par manche, laisse le serveur tirer : dans
+`x-navinum.epreuve` du secret, `"tirage": { "lots": "/parManche", "propositions": true, "distinct": true }` et
+`"passer": true` (`/parManche` : liste d'entiers de la configuration, ex. `[3, 4, 5]`).
+
+```js
+const { lots } = partie.etat().epreuve;                  // [{ elements: [4, 11, 2], propositions: ['inde', …] }, …]
+const manche = lots[numero];
+afficherEtiquettes(manche.propositions);                 // bonnes réponses du lot, mélangées : aucun indice d'ordre
+const { juste, revele } = await partie.verifier(choix, { element: manche.elements[0] });
+// Fin du temps de la manche (un seul appareil, ex. le joueur présent de plus petit rang) :
+const { revele: fiches } = await partie.passer(manche.elements.filter(i => !trouve(i)));
+```
+
+- Seuls les éléments tirés sont joués (`total` = somme des lots) ; viser un autre rang : `VALIDATION`.
+- `distinct: true` : jamais deux éléments de même bonne réponse dans un lot (ou de même valeur d'un champ :
+  `"distinct": "categorie"`). Configuration sans répartition possible : le démarrage est refusé (`VALIDATION`), à
+  contrôler dans le formulaire du jeu (assez d'éléments pour la somme des lots).
+- Un élément passé est réglé sans point (`etat.epreuve.passes`) et n'est jamais « trouvé » : en mode coopératif, le
+  groupe ne gagne pas s'il en a passé. L'épreuve se termine quand tout est trouvé ou passé.
+- Les propositions sont les bonnes réponses (comparateur `egalite`) : ne pas y mettre de réponse que le joueur ne doit
+  pas voir. `mode` et `duree` de l'épreuve sont des **pointeurs** (défauts `/mode`, `/duree`) : la valeur
+  `cooperatif` va dans la configuration, pas dans `x-navinum.epreuve`.
+
 ### Éléments à actionner ensemble (`conjoint`, `partie.onAttente`, 0.44.0, #258)
 
 Deux leviers à abaisser en même temps, « appuyez ensemble » : dans `x-navinum.epreuve` du secret,
@@ -524,7 +549,7 @@ await api.memoire.effacer();              // « Recommencer de zéro »
   "revele": [champs] }` ; jamais envoyés au navigateur, comparés par le serveur. Pas de `default` sur un secret.
 - **Épreuve** (`x-navinum.epreuve` du secret) : `partage` (un élément trouvé l'est pour tout le groupe, défaut) ou non
   (chacun joue chaque élément), `essais` (par élément visé), `nombre` (pointeur ou entier), `mode` et `duree`
-  (pointeurs, défauts `/mode` et `/duree`). Le moteur est **le même pour tous les jeux** : aucun nom de jeu dans le
+  (pointeurs, défauts `/mode` et `/duree`), `tirage` et `passer` (#345, voir plus haut). Le moteur est **le même pour tous les jeux** : aucun nom de jeu dans le
   socle (règle de `CLAUDE.md`).
 - **Rythme des signaux** (`partie.signaler`, #255) : à la racine du `configSchema`,
   `"x-navinum": { "signaux": { "intervalle": 250 } }` (ms entre deux signaux d'un joueur ; 250 par défaut, le serveur

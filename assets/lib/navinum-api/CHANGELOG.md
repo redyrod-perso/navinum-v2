@@ -13,6 +13,16 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 - `api.portail.catalogue()` : l'interactif de chaque étape porte aussi `synopsis`, `description` et `images` (liste
   d'adresses absolues), pour présenter l'étape au visiteur (#317). Réponse du serveur seulement, librairie inchangée.
 
+## [0.52.0] - 2026-12-07
+
+### Added
+- Épreuve tirée par lots (#345, `x-navinum.epreuve.tirage`) : le serveur tire au démarrage les éléments joués, au
+  hasard, sans remise et par lots ; `etat().epreuve.lots` (`[{ elements, propositions }]`), avec les bonnes réponses
+  de chaque lot mélangées à part (`tirage.propositions`) et jamais deux fois la même dans un lot (`tirage.distinct`).
+  Viser un élément non tiré : `VALIDATION`.
+- `partie.passer(rangs)` (#345, `x-navinum.epreuve.passer`) : règle des éléments sans point ; `etat().epreuve.passer`
+  et `etat().epreuve.passes`. Ressource : `api.sessions.passer()`.
+
 ## [0.51.0] - 2026-12-06
 
 ### Added

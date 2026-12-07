@@ -96,6 +96,8 @@ visiteurs ; `SessionScoreVerifier` reprend le score du visiteur crédité par l'
   joueur qui la demande, partage d'un élément de sa part (voir « Informations réparties »)
 - `POST /api/session/{id}/verifier` sur un élément conjoint (#258) : rend `attente`, publie `epreuve.attente` (voir
   « Éléments conjoints »)
+- `POST /api/session/{id}/passer` - Épreuve avec `passer` (#345) : `{ elements: [rangs] }`, éléments réglés sans point
+  (voir « Tirage par lots et éléments passés »)
 - `POST /api/session/{id}/reset`, `POST /api/sessions/clear` - maintenance, **réservées à `ROLE_ADMIN`**
 
 **Création de groupe (#105).** Chaque groupe a un **code** de 6 caractères (sans I, O, 0, 1 ; `App\Partie\Invitation`,
@@ -387,6 +389,24 @@ Lecture :
   complet → `Epreuve::jouer()` comme d'habitude. Publication `epreuve.attente` après l'enregistrement.
 - Tests : `PartieConjointTest` (Archives oubliées : deux leviers ; quiz d'équipe « appuyez ensemble »),
   `EpreuveTest` (règles, fenêtre, petit groupe).
+
+### Tirage par lots et éléments passés (#345)
+
+- `x-navinum.epreuve.tirage = { lots, propositions?, distinct? }` (`Epreuve::reglesTirage()`, lu par `resoudre()`) ;
+  le tirage a lieu au `start` (`Epreuve::tirer()`, `Random\Randomizer` au générateur sûr par défaut, une graine
+  `Mt19937` dans les tests) et son résultat est gardé dans la partie (`epreuve.lots`) : rien n'est retiré à chaque
+  appel. Les rangs restent ceux de la liste de la configuration ; `Epreuve::joues()` / `joue()` disent ce qui est de la
+  partie, le contrôleur écarte les autres (`nonTires()`) de `verifier` et `indice`.
+- `distinct` : répartition par chemins augmentants (`repartir()`, `placer()`), au hasard mais exacte : elle échoue
+  seulement si aucune répartition n'existe (le démarrage est alors refusé, 400 `VALIDATION`).
+- `propositions` : bonnes réponses du lot (comparateur `egalite`), mélangées indépendamment de l'ordre des éléments :
+  le lien élément → réponse n'est jamais publié.
+- `passer: true` : `Epreuve::passer()` ; partagée → `epreuve.passes` (rang → `{ joueur, a, revele }`), sinon
+  `players[].resolus` et `players[].passes`. `resolu()` et `fini()` comptent les éléments passés ; `terminer()` ne
+  compte que les trouvés pour `gagne` ; le score contrôlé (`trouvesEquipe`) ne compte pas les passés.
+- Tests : `PartieTirageTest` (la malle à ranger : lots, propositions, rangs non tirés refusés, objets passés à la fin
+  du temps, rien de secret publié ; option absente ; tirage impossible), `EpreuveTest` (graine, sans remise,
+  propositions, réponses distinctes, passer partagé ou non, prérequis non tiré).
 
 ### Indices progressifs en texte (#259)
 

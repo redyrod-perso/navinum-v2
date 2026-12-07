@@ -150,7 +150,8 @@ jour à chaud). Le serveur seul les compare. Mécanique commune à tous les inte
 `mode` et `duree` (pointeurs, défauts `/mode` et `/duree`), `requiert` (#256 : `true` ou nom du champ de chaque élément
 qui liste les éléments à régler avant lui, par identifiant — champ `identifiant`, défaut `id` — ou par rang ; entrées
 inconnues ou en cycle ignorées), `conjoint` (#258 : `{ joueurs, fenetre, delai?, champ? }`, voir plus bas), `indices` (#259 : nom du champ des
-indices texte, ou `{ champ?, equipe? }`, défaut champ `indices`).
+indices texte, ou `{ champ?, equipe? }`, défaut champ `indices`), `tirage` (#345 : `{ lots, propositions?, distinct? }`)
+et `passer` (#345 : `true`), voir plus bas.
 
 - `POST /api/session/create` et `/join` acceptent `interactif` (id, mode autonome) en plus de `launchToken` : la partie
   retient `source` (`{ lancement: <id> }` ou `{ interactif: <id> }`, jamais le jeton).
@@ -188,6 +189,23 @@ indices texte, ou `{ champ?, equipe? }`, défaut champ `indices`).
   - zone (comparateur `zone`) : `{ indice: { x, y, r, index }, session }` (zone élargie autour du visé, ou du premier
     élément non réglé). Sans `element` : zone si possible, sinon texte du premier élément non réglé qui en a encore.
   Élément inconnu : 400 `VALIDATION` ; verrouillé : 409 `VERROUILLE` ; réglé ou sans indice : 409 `CONFLIT`.
+- Tirage par lots (#345) : `tirage.lots` = pointeur vers une liste d'entiers ≥ 1, ou la liste. Au `start`, le serveur
+  tire au hasard (générateur sûr), sans remise, autant d'éléments que la somme des lots : `epreuve.lots =
+  [{ elements: [rangs] }]` (rangs dans la liste de la configuration, ordre tiré), `total` = la somme. Seuls ces
+  éléments sont joués : `verifier`, `indice` et `passer` visant un autre rang → 400 `VALIDATION` ; une réponse sans
+  `element` ne le désigne jamais ; un prérequis (`requiert`) non tiré ne verrouille rien. `propositions: true`
+  (comparateur `egalite`) : chaque lot porte aussi `propositions`, les bonnes réponses de ses éléments (première
+  valeur acceptée) mélangées à part. `distinct` : `true` (bonne réponse, comparée comme `egalite`) ou nom d'un champ des
+  éléments : jamais deux éléments de même valeur dans un lot. Lots invalides, somme supérieure au nombre d'éléments,
+  propositions sans comparateur `egalite` ou répartition distincte impossible : `start` → 400 `VALIDATION`
+  (« Tirage impossible »), la partie reste dans le lobby.
+- `POST /api/session/{id}/passer` `{ elements: [rangs] }` (#345, `passer: true`, joueur du groupe) → `{ passes, revele,
+  session }` : les éléments sont réglés **sans point**, pour tout le groupe dans une épreuve partagée
+  (`epreuve.passes`, rang → `{ joueur, a, revele }`), sinon pour le joueur (`players[].resolus` et `players[].passes`).
+  `passes` : rangs réglés par cet appel (déjà réglés : ignorés) ; `revele` : rang → champs publics. La partie reçoit
+  `epreuve.passer = true` et `epreuve.passes = {}` au `start`. Fin quand tous les éléments joués sont trouvés ou passés ;
+  coopératif : `gagne` seulement si tout est **trouvé**. Option absente : 409 `CONFLIT` ; liste vide ou mal formée,
+  rang hors partie : 400 `VALIDATION` ; élément verrouillé : 409 `VERROUILLE` ; après la fin : 409 `PARTIE_TERMINEE`.
 - `POST /api/session/{id}/fin` : à l'échéance, termine la partie (sans effet avant) ; appelé par la librairie.
 - `POST /score` refusé pendant une épreuve (409 `SCORE_REFUSE`) : le serveur tient le score.
 - Course : meilleur score gagnant (égalité : aucun ; sans partage, le premier qui trouve tout termine) ; coopératif :

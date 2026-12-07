@@ -108,7 +108,8 @@ final class Verification
         return null;
     }
 
-    private static function normaliser(mixed $v): string
+    /** Forme comparable d'une valeur (texte sans casse ni espaces autour), comme la compare `egalite`. */
+    public static function normaliser(mixed $v): string
     {
         return \is_string($v) ? mb_strtolower(trim($v)) : json_encode($v);
     }

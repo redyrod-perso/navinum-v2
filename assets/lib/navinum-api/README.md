@@ -1090,6 +1090,41 @@ const { juste, attente, revele } = await partie.verifier('TIRER', { element: 1 }
   la moitié de la fenêtre, 1 s au plus).
 - Les réponses fausses sont comptées comme d'habitude (`erreurs`, `essais`) ; après la fin, `PARTIE_TERMINEE`.
 
+#### Éléments tirés par lots, propositions et éléments passés (`tirage`, `passer`)
+
+> Depuis la version 0.52.0 (#345)
+
+Un jeu qui tire au hasard, à chaque partie, les questions qu'il pose et les regroupe par manche laisse le serveur faire
+le tirage. Dans `x-navinum.epreuve` :
+
+```json
+"epreuve": { "partage": true, "revele": ["fiche"],
+  "tirage": { "lots": "/parManche", "propositions": true, "distinct": true }, "passer": true }
+```
+
+- `tirage.lots` : pointeur vers une liste d'entiers ≥ 1 de la configuration (ex. `[3, 4, 5]`), ou la liste. Au
+  démarrage, le serveur tire au hasard, **sans remise**, autant d'éléments que la somme des lots : `etat.epreuve.lots`
+  = `[{ elements: [4, 11, 2], propositions }]` (rangs dans la liste de la configuration, ordre tiré). Seuls ces
+  éléments sont joués (`total` = leur nombre) : viser un autre rang est refusé (`VALIDATION`), une réponse sans
+  `element` ne le désigne jamais.
+- `tirage.propositions: true` (comparateur `egalite`) : chaque lot porte aussi les **bonnes réponses de ses éléments,
+  mélangées à part** (`propositions`), sans dire laquelle va avec quel élément (ex. les étiquettes des zones à poser).
+  `null` sinon.
+- `tirage.distinct` : `true`, deux éléments d'un même lot n'ont jamais la même bonne réponse ; un nom de champ, jamais
+  la même valeur de ce champ. Lots invalides, pas assez d'éléments ou répartition impossible : la partie ne démarre pas
+  (`VALIDATION`, « Tirage impossible »).
+- `passer: true` : `partie.passer(rangs)` règle des éléments **sans point** (ex. à la fin du temps d'une manche),
+  pour tout le groupe dans une épreuve partagée (`etat.epreuve.passes`), sinon pour le joueur seul. Un élément passé
+  n'est pas trouvé (épreuve coopérative : le groupe ne gagne pas) ; l'épreuve se termine quand tous les éléments joués
+  sont trouvés ou passés. Sans l'option : `CONFLIT`.
+
+```javascript
+const { lots } = partie.etat().epreuve;
+afficherZones(lots[manche].propositions);                       // étiquettes à poser, dans un ordre sans indice
+const { juste } = await partie.verifier('chine', { element: lots[manche].elements[0] });
+const { passes, revele } = await partie.passer(restants);      // temps écoulé : fiches des éléments passés
+```
+
 ### Informations réparties entre les joueurs
 
 > Depuis la version 0.43.0 (#257)

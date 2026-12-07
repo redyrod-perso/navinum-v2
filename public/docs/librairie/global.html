@@ -3937,7 +3937,7 @@ mécanique pour tous les jeux, réglée par <code>x-navinum.epreuve</code> dans 
 
             
 
-            <td class="description last"><p>Nombre d'éléments</p></td>
+            <td class="description last"><p>Nombre d'éléments joués (avec un tirage, #345 : la somme des lots)</p></td>
         </tr>
 
     
@@ -4193,6 +4193,77 @@ annoncer un déblocage)</p></td>
 
             <td class="description last"><p>Indices d'équipe déjà révélés (#259, épreuve partagée avec
 <code>x-navinum.epreuve.indices.equipe</code>) : rang de l'élément → textes dans l'ordre (<code>{}</code> sinon)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>lots</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#LotEpreuve">LotEpreuve</a>></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Éléments tirés par le serveur au démarrage (#345, <code>x-navinum.epreuve.tirage</code>), par
+lot ; seuls eux sont joués (<code>total</code> = leur nombre). <code>[]</code> sans tirage : tous les éléments sont joués</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>passer</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Les éléments peuvent être passés (<a href="Partie.html#passer"><code>Partie#passer</code></a>, <code>x-navinum.epreuve.passer</code>)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>passes</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#ElementTrouve">ElementTrouve</a>></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Éléments passés (#345), dans l'ordre : par le groupe (épreuve partagée, avec
+<code>joueur</code>, <code>a</code> et <code>revele</code>), sinon par le joueur de cette page (<code>joueur</code> et <code>a</code> nuls, <code>revele</code> vide)</p></td>
         </tr>
 
     
@@ -8228,6 +8299,152 @@ dans l'admin ; événement <code>config</code>, <code>donnees</code> : <code>{ c
             
 
             <td class="description last"><p>true si le visiteur est anonyme</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="LotEpreuve">LotEpreuve</h4>
+
+
+
+
+<div class="description">
+    <p>Lot d'éléments tirés (#345).</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>elements</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;number></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Rangs des éléments du lot (dans la liste de la configuration), dans un ordre tiré</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>propositions</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;(string|number|boolean)></span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Bonnes réponses des éléments du lot, mélangées à part
+(sans dire laquelle va avec quel élément), avec <code>tirage.propositions</code> ; null sinon</p></td>
         </tr>
 
     

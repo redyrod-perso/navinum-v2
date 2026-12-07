@@ -1315,7 +1315,15 @@ class SessionController extends AbstractController
             if (null === $epreuve) {
                 return self::error('Aucun élément à trouver pour cette partie (clé inconnue ou configuration introuvable).', 'VALIDATION', 400);
             }
-            $session = Epreuve::demarrer($session, $cle, $epreuve['regles'], $this->maintenant());
+            // Tirage (#345) : les éléments joués sont tirés au hasard, par lots, au démarrage
+            $lots = null;
+            if (null !== $epreuve['regles']['tirage']) {
+                $lots = Epreuve::tirer($epreuve['elements'], $epreuve['regles']['tirage']);
+                if (null === $lots) {
+                    return self::error('Tirage impossible : lots invalides ou pas assez d\'éléments dans la configuration.', 'VALIDATION', 400);
+                }
+            }
+            $session = Epreuve::demarrer($session, $cle, $epreuve['regles'], $this->maintenant(), $lots);
         }
 
         // Informations réparties (#257) : chaque élément d'une liste `x-navinum.repartition` va à un joueur
@@ -1368,14 +1376,14 @@ class SessionController extends AbstractController
 
         return $this->sessions->sousVerrou($sessionId, fn () => $this->avecEpreuve($sessionId, $request, function (array $session, int $joueur, array $elements, array $data) use ($sessionId): JsonResponse {
             $cible = $data['element'] ?? null;
-            if (null !== $cible && (!\is_int($cible) || !isset($elements[$cible]))) {
+            if (null !== $cible && (!\is_int($cible) || !isset($elements[$cible]) || !Epreuve::joue($session, $cible))) {
                 return self::error('Élément inconnu pour cette partie.', 'VALIDATION', 400);
             }
             $verrouilles = Epreuve::verrouilles($session, $joueur);
             if (null !== $cible && \in_array($cible, $verrouilles, true)) {
                 return self::error('Cet élément est encore verrouillé : réglez d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
             }
-            $trouve = Epreuve::chercher($elements, $data['reponse'] ?? null, $cible, $verrouilles);
+            $trouve = Epreuve::chercher($elements, $data['reponse'] ?? null, $cible, [...$verrouilles, ...self::nonTires($session, $elements)]);
             $attente = null;
             if (null !== $trouve && null !== Epreuve::requisConjoint($session, $trouve) && !Epreuve::resolu($session, $joueur, $trouve)) {
                 // Élément conjoint (#258) : trouvé seulement quand assez de joueurs l'ont activé dans la fenêtre
@@ -1428,14 +1436,14 @@ class SessionController extends AbstractController
 
         return $this->sessions->sousVerrou($sessionId, fn () => $this->avecEpreuve($sessionId, $request, function (array $session, int $joueur, array $elements, array $data, array $regles) use ($sessionId): JsonResponse {
             $cible = $data['element'] ?? null;
-            if (null !== $cible && (!\is_int($cible) || !isset($elements[$cible]))) {
+            if (null !== $cible && (!\is_int($cible) || !isset($elements[$cible]) || !Epreuve::joue($session, $cible))) {
                 return self::error('Élément inconnu pour cette partie.', 'VALIDATION', 400);
             }
             $verrouilles = Epreuve::verrouilles($session, $joueur);
             if (null !== $cible && \in_array($cible, $verrouilles, true)) {
                 return self::error('Cet élément est encore verrouillé : réglez d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
             }
-            $exclus = [...Epreuve::resolus($session, $joueur), ...$verrouilles];
+            $exclus = [...Epreuve::resolus($session, $joueur), ...$verrouilles, ...self::nonTires($session, $elements)];
             $textes = $regles['indices']['textes'] ?? [];
             $candidats = null !== $cible ? [$cible] : array_keys($elements);
             // Zone élargie d'abord (comportement d'origine), puis indices texte
@@ -1460,6 +1468,60 @@ class SessionController extends AbstractController
 
             return self::error('Aucun indice disponible pour cette partie.', 'CONFLIT', 409);
         }));
+    }
+
+    /**
+     * Épreuve : le joueur **passe** des éléments (#345, règle `x-navinum.epreuve.passer`) : ils sont réglés sans point,
+     * pour tout le groupe dans une épreuve partagée (`epreuve.passes`), sinon pour lui seul. Corps `{ elements: [rangs] }`
+     * → `{ passes, revele, session }` : `passes` = éléments réglés par cet appel (ceux déjà réglés sont ignorés),
+     * `revele` = rang → champs publics de chaque élément passé (`x-navinum.revele`). L'épreuve se termine quand tous
+     * les éléments joués sont trouvés ou passés. Option absente : 409 `CONFLIT` ; rang hors de la partie (non tiré,
+     * inconnu) : 400 `VALIDATION` ; élément verrouillé : 409 `VERROUILLE`.
+     */
+    #[Route('/api/session/{sessionId}/passer', name: 'api_session_passer', methods: ['POST'])]
+    public function passer(string $sessionId, Request $request): JsonResponse
+    {
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
+
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->avecEpreuve($sessionId, $request, function (array $session, int $joueur, array $elements, array $data) use ($sessionId): JsonResponse {
+            if (true !== ($session['epreuve']['passer'] ?? false)) {
+                return self::error('Cette partie ne permet pas de passer un élément.', 'CONFLIT', 409);
+            }
+            $rangs = $data['elements'] ?? null;
+            if (!\is_array($rangs) || [] === $rangs || !array_is_list($rangs) || \count($rangs) > \count($elements)) {
+                return self::error('Éléments à passer invalides : une liste de rangs est attendue.', 'VALIDATION', 400);
+            }
+            foreach ($rangs as $rang) {
+                if (!\is_int($rang) || !isset($elements[$rang]) || !Epreuve::joue($session, $rang)) {
+                    return self::error('Élément inconnu pour cette partie.', 'VALIDATION', 400);
+                }
+            }
+            if ([] !== array_intersect($rangs, Epreuve::verrouilles($session, $joueur))) {
+                return self::error('Cet élément est encore verrouillé : réglez d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
+            }
+            $reveles = [];
+            foreach ($rangs as $rang) {
+                $reveles[$rang] = Verification::revele($elements[$rang]['schema'], $elements[$rang]['element']);
+            }
+            $r = Epreuve::passer($session, $joueur, $rangs, $reveles, $this->maintenant());
+
+            return $this->enregistrer($sessionId, $r['session'], [
+                'passes' => $r['passes'],
+                'revele' => (object) array_map(static fn (array $revele): object => (object) $revele, array_intersect_key($reveles, array_flip($r['passes']))),
+            ]);
+        }));
+    }
+
+    /**
+     * Rangs des éléments que le tirage (#345) a laissés hors de la partie : jamais désignés par une réponse ni un indice.
+     *
+     * @return list<int>
+     */
+    private static function nonTires(array $session, array $elements): array
+    {
+        $joues = Epreuve::joues($session);
+
+        return null === $joues ? [] : array_values(array_diff(array_keys($elements), $joues));
     }
 
     /**
