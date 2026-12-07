@@ -1,0 +1,158 @@
+{
+  "id": "61e70d90-0753-4ad6-933e-b3f9317c8944",
+  "libelle": "La malle à ranger",
+  "version": "0.1.0",
+  "editeur": "Navinum",
+  "description": "La malle à ranger (créé à partir du modèle Navinum).",
+  "source_type": "html5",
+  "pointEntree": "index.html",
+  "events": [
+    {
+      "type": "rangement.demarrees",
+      "description": "Début de la partie. Payload : { joueurs, groupe }"
+    },
+    {
+      "type": "rangement.terminees",
+      "description": "Fin de la partie (score, total, erreurs et victoire repris de la partie par le serveur). Payload : { groupe, joueur }"
+    }
+  ],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "mode": {
+        "title": "Mode de jeu",
+        "description": "Course : le meilleur score gagne. Coopératif : le groupe gagne si chacun résout tout à temps.",
+        "type": "string",
+        "enum": [
+          "course",
+          "cooperatif"
+        ],
+        "default": "course"
+      },
+      "duree": {
+        "title": "Durée (secondes)",
+        "description": "0 : pas de chrono.",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 3600,
+        "default": 0
+      },
+      "nbQuestions": {
+        "title": "Nombre de questions jouées",
+        "description": "Les premières de la liste.",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 50,
+        "default": 3
+      },
+      "joueursMax": {
+        "title": "Joueurs maximum par groupe",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 50,
+        "default": 8
+      },
+      "modeBorne": {
+        "title": "Mode borne (appareil partagé)",
+        "description": "Le joueur saisit son pseudo sur place et rien n'est conservé sur l'appareil.",
+        "type": "boolean",
+        "default": false
+      },
+      "bandeau": {
+        "title": "Bandeau Navinum",
+        "description": "Affiche en haut du jeu le bandeau Navinum (joueur, score, XP, médailles, notifications du groupe).",
+        "type": "boolean",
+        "default": true
+      },
+      "questions": {
+        "title": "Questions",
+        "description": "Les questions livrées avec le modèle sont des exemples (leurs solutions sont publiques dans le manifeste) : remplacez-les par les vôtres dans l'admin.",
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": [
+            "question",
+            "solution"
+          ],
+          "properties": {
+            "question": {
+              "title": "Question",
+              "type": "string",
+              "minLength": 1
+            },
+            "solution": {
+              "title": "Solution",
+              "description": "Secret : jamais envoyé au navigateur ; comparée sans tenir compte des majuscules ni des espaces autour.",
+              "type": "string",
+              "minLength": 1,
+              "x-navinum": {
+                "secret": true,
+                "verification": {
+                  "type": "egalite"
+                },
+                "revele": [
+                  "solution"
+                ],
+                "epreuve": {
+                  "partage": false,
+                  "essais": 3,
+                  "nombre": "/nbQuestions"
+                }
+              }
+            }
+          }
+        },
+        "default": [
+          {
+            "question": "Je te suis partout au soleil, mais je disparais dans le noir. Qui suis-je ?",
+            "solution": "ombre"
+          },
+          {
+            "question": "Plus j'ai de gardiens, moins je suis gardé. Qui suis-je ?",
+            "solution": "secret"
+          },
+          {
+            "question": "J'ai des dents, mais je ne mords jamais. Qui suis-je ?",
+            "solution": "peigne"
+          }
+        ]
+      }
+    }
+  },
+  "gamification": {
+    "regles": {
+      "xp": [
+        {
+          "evenement": "rangement.terminees",
+          "points": "score * 10",
+          "typologie": "Joueur"
+        },
+        {
+          "evenement": "rangement.terminees",
+          "points": "20",
+          "typologie": "Joueur",
+          "si": "victoire"
+        }
+      ],
+      "medailles": [
+        {
+          "medaille": "La malle à ranger : sans faute",
+          "evenement": "rangement.terminees",
+          "si": "total > 0 and score == total and erreurs == 0"
+        }
+      ],
+      "scoreSession": [
+        "rangement.terminees"
+      ]
+    },
+    "medailles": [
+      {
+        "libelle": "La malle à ranger : sans faute",
+        "description": "Toutes les questions résolues du premier coup.",
+        "condition": "Résoudre toutes les questions d'une partie sans une seule erreur.",
+        "unique": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+// Tests de la logique du jeu (modules purs, sans navigateur) : `npm test` (node --test).
+// Un nouveau jeu garde ce fichier et y ajoute les tests de ses propres règles.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { classement, ecranDe, memoireApresPartie, memoireDepart, suiteDuVerdict, titreDeFin } from '../src/logique/questions.js';
+
+test('écran selon l\'étape de la partie', () => {
+    assert.equal(ecranDe({ etape: 'hors' }), 'accueil');
+    assert.equal(ecranDe({ etape: 'lobby' }), 'lobby');
+    assert.equal(ecranDe({ etape: 'jeu', epreuve: { fin: null } }), 'jeu');
+    assert.equal(ecranDe({ etape: 'jeu', epreuve: { fin: 1796112000 } }), 'fin');
+});
+
+test('bonne réponse : question suivante, fin à la dernière', () => {
+    assert.deepEqual(suiteDuVerdict({ juste: true }, { question: 0, total: 3 }),
+        { retour: { type: 'succes', texte: 'Bonne réponse !' }, suivante: 1, terminer: false });
+    assert.equal(suiteDuVerdict({ juste: true }, { question: 2, total: 3 }).terminer, true);
+});
+
+test('mauvaise réponse : on reste, sauf si la solution est révélée', () => {
+    const encore = suiteDuVerdict({ juste: false }, { question: 1, total: 3 });
+    assert.equal(encore.suivante, 1);
+    assert.equal(encore.retour.type, 'erreur');
+    const revele = suiteDuVerdict({ juste: false, revele: { solution: 'ombre' } }, { question: 1, total: 3 });
+    assert.equal(revele.suivante, 2);
+    assert.match(revele.retour.texte, /« ombre »/);
+    assert.equal(suiteDuVerdict({ juste: false, deja: true }, { question: 1, total: 3 }).suivante, 2, 'déjà réglée : on passe');
+});
+
+test('titre de fin en coopération et en course', () => {
+    assert.equal(titreDeFin({ epreuve: { mode: 'cooperatif', resultat: 'gagne' } }), 'Bravo, le groupe a tout résolu !');
+    assert.equal(titreDeFin({ epreuve: { mode: 'course' }, victoire: true }), 'Vous avez gagné !');
+    assert.equal(titreDeFin({ epreuve: { mode: 'course' }, gagnant: 'Léa' }), 'Léa gagne la partie');
+    assert.equal(titreDeFin({ epreuve: { mode: 'course' } }), 'Égalité !');
+});
+
+test('classement du meilleur score au moins bon, sans modifier l\'état', () => {
+    const joueurs = [{ nom: 'A', score: 1 }, { nom: 'B', score: 3 }];
+    assert.deepEqual(classement(joueurs).map((j) => j.nom), ['B', 'A']);
+    assert.deepEqual(joueurs.map((j) => j.nom), ['A', 'B']);
+});
+
+test('mémoire du joueur : départ sûr, record qui ne baisse jamais', () => {
+    assert.deepEqual(memoireDepart(null), { groupe: '', record: 0 });
+    assert.deepEqual(memoireDepart({ groupe: 'Les curieux', record: 4.7 }), { groupe: 'Les curieux', record: 4 });
+    assert.deepEqual(memoireDepart({ groupe: 42, record: -1 }), { groupe: '', record: 0 });
+    const depart = { groupe: 'G', record: 3 };
+    assert.deepEqual(memoireApresPartie(depart, 5), { memoire: { groupe: 'G', record: 5 }, battu: true });
+    assert.deepEqual(memoireApresPartie(depart, 2), { memoire: depart, battu: false });
+});

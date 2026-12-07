@@ -739,6 +739,25 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   numéros d'images sont dans `src/monde/animation.js` (testé, avec une pose fixe si le mouvement est réduit).
   Graphismes : environ 105 Ko au total.
 
+### La malle à ranger (#346, en cours)
+
+Jeu de casse-tête à plusieurs (`interactifs/rangement`, identifiant `61e70d90-0753-4ad6-933e-b3f9317c8944`) : des
+dockers poussent des caisses dans un entrepôt vu de côté, chaque caisse doit finir dans la zone qui lui correspond.
+Livré en trois tickets : moteur solo (#346), à plusieurs et bot (#347), savoir et Navinum (#348) ; il s'appuiera sur
+l'épreuve tirée par lots du socle (#345). Partie 1/2 de #346 (faite) : la **logique pure** seulement, l'affichage est
+encore celui du modèle.
+
+- `src/logique/monde.js` : grille, caisses, dockers ; règles de déplacement (marcher, échelles, chute, marche,
+  poussée, chute des caisses, caisse lourde à deux dockers dans la seconde, heure du serveur en paramètre).
+- `src/logique/entrepot.js` : verdict (fixée, ou retour au départ / replacement), annulations (3 par entrepôt),
+  vote pour recommencer (20 s, le bot dit oui), caisses coincées, temps limite et alerte, caisses à passer, suite des
+  entrepôts, tirage d'un plan (miroir une fois sur deux).
+- `src/logique/plan.js`, `solveur.js`, `plans.js` : format des plans (11 × 8), solveur en largeur (deux dockers
+  supposés), validation d'un plan (soluble en lui-même et en miroir, tout atteignable, docker jamais coincé, aussi
+  après chaque poussée de la solution), 20 plans embarqués ; `configuration.js` : contrôles de la configuration.
+- Tests : `npm test` (node --test, comme les autres jeux), un test par règle des sections 2 et 3 ; chaque plan et
+  son miroir validés.
+
 ### Emplacement des interactifs (#116)
 
 - **Hébergé par Navinum** : `public/interactifs/<id>/`, où `<id>` est l'**UUID de l'entité Interactif**, le même

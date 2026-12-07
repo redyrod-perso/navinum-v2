@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="/theme/logo.svg" type="image/svg+xml">
+    <title>La malle à ranger — Navinum</title>
+    <!-- Servis par Navinum : thème (marque blanche), adresse de l'API, librairie @navinum/api (seul accès à Navinum) -->
+    <link rel="stylesheet" href="/theme/navinum.css">
+    <script src="/config.js"></script>
+    <script src="/build/navinum-api.js"></script>
+</head>
+<body class="nv">
+    <!-- Le titre du jeu vient de l'admin ; les annonces aux lecteurs d'écran passent par la zone #annonce -->
+    <main class="nv-conteneur en-page" id="app">
+        <p class="nv-doux">Chargement…</p>
+    </main>
+    <p id="annonce" class="nv-lecteur" aria-live="polite"></p>
+    <script type="module" src="/src/main.js"></script>
+</body>
+</html>
