@@ -2506,6 +2506,56 @@ test('multijoueur (#258) : un élément ordinaire n’a pas d’attente', async 
     await alice.quitter();
 });
 
+// --- Épreuve tirée par lots, passer (#345) ---------------------------------------------------------
+
+test('multijoueur (#345) : lots tirés lus dans etat().epreuve.lots, [] sans tirage ; passer() envoie les rangs', async () => {
+    const { etat, routes } = serveurPartie('Malle');
+    const epreuve = { cle: '/objets', total: 3, mode: 'cooperatif', partage: true, resolus: {}, fin: null, passer: true, passes: {},
+        lots: [{ elements: [4, 1], propositions: ['inde', 'chine'] }, { elements: [7, 'x'] }, 'mal formé'] };
+    const corps = [];
+    routes['POST /api/session/Malle/passer'] = (call) => {
+        corps.push(call.body);
+        return { status: 200, body: { passes: [1], revele: { 1: { fiche: 'Vase' } }, session: { ...etat.session, status: 'playing', epreuve: { ...epreuve, passes: { 1: { joueur: 'Alice', a: 9, revele: { fiche: 'Vase' } } } } } } };
+    };
+    const api = connecter(makeApi(routes), 'Alice');
+    const alice = api.multijoueur.partie();
+    await alice.rejoindre('Malle', 'Alice');
+    await flush();
+    alice.recevoir({ ...etat.session, status: 'playing', epreuve });
+    const e = alice.etat().epreuve;
+    assert.deepEqual(e.lots, [{ elements: [4, 1], propositions: ['inde', 'chine'] }, { elements: [7], propositions: null }]);
+    assert.equal(e.passer, true);
+    assert.deepEqual(e.passes, []);
+    e.lots[0].elements.push(99);
+    assert.deepEqual(alice.etat().epreuve.lots[0].elements, [4, 1], 'etat() rend une copie');
+
+    await assert.rejects(alice.passer([]), (err) => NavinumAPI.erreurs.est(err, 'VALIDATION'));
+    await assert.rejects(alice.passer(['1']), (err) => NavinumAPI.erreurs.est(err, 'VALIDATION'));
+    assert.deepEqual(await alice.passer([1, 4]), { passes: [1], revele: { 1: { fiche: 'Vase' } } });
+    assert.deepEqual(corps, [{ elements: [1, 4] }], 'rien n’est envoyé pour une liste invalide');
+    assert.deepEqual(alice.etat().epreuve.passes, [{ index: 1, joueur: 'Alice', a: 9, revele: { fiche: 'Vase' } }]);
+
+    // Sans partage : éléments passés par ce joueur ; sans tirage : pas de lots
+    alice.recevoir({ ...etat.session, status: 'playing', epreuve: { cle: '/suite', total: 2, mode: 'course', partage: false, resolus: {}, fin: null }, players: etat.session.players.map((p) => ({ ...p, passes: [0] })) });
+    assert.deepEqual(alice.etat().epreuve.lots, []);
+    assert.equal(alice.etat().epreuve.passer, false);
+    assert.deepEqual(alice.etat().epreuve.passes.map((p) => p.index), [0]);
+    await alice.quitter();
+});
+
+test('multijoueur (#345) : passer() hors partie en cours est refusé sans appel au serveur', async () => {
+    const { routes } = serveurPartie('Fermee');
+    let appels = 0;
+    routes['POST /api/session/Fermee/passer'] = () => { appels++; return { status: 200, body: {} }; };
+    const api = connecter(makeApi(routes), 'Alice');
+    const alice = api.multijoueur.partie();
+    await alice.rejoindre('Fermee', 'Alice');
+    await flush();
+    await assert.rejects(alice.passer([0]), (err) => NavinumAPI.erreurs.est(err, 'PARTIE_TERMINEE'));
+    assert.equal(appels, 0);
+    await alice.quitter();
+});
+
 // --- Indices progressifs en texte (#259) -----------------------------------------------------------
 
 test('multijoueur (#259) : indice(element) envoie l’élément visé et rend l’indice texte ; sans élément, corps vide', async () => {

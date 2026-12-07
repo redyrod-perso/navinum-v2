@@ -1151,6 +1151,37 @@ solo, mode entraînement) : il peut compter plusieurs fois, ses activations sép
 la moitié de la fenêtre, 1 s au plus).</li>
 <li>Les réponses fausses sont comptées comme d'habitude (<code>erreurs</code>, <code>essais</code>) ; après la fin, <code>PARTIE_TERMINEE</code>.</li>
 </ul>
+<h4>Éléments tirés par lots, propositions et éléments passés (<code>tirage</code>, <code>passer</code>)</h4>
+<blockquote>
+<p>Depuis la version 0.52.0 (#345)</p>
+</blockquote>
+<p>Un jeu qui tire au hasard, à chaque partie, les questions qu'il pose et les regroupe par manche laisse le serveur faire
+le tirage. Dans <code>x-navinum.epreuve</code> :</p>
+<pre class="prettyprint source lang-json"><code>&quot;epreuve&quot;: { &quot;partage&quot;: true, &quot;revele&quot;: [&quot;fiche&quot;],
+  &quot;tirage&quot;: { &quot;lots&quot;: &quot;/parManche&quot;, &quot;propositions&quot;: true, &quot;distinct&quot;: true }, &quot;passer&quot;: true }
+</code></pre>
+<ul>
+<li><code>tirage.lots</code> : pointeur vers une liste d'entiers ≥ 1 de la configuration (ex. <code>[3, 4, 5]</code>), ou la liste. Au
+démarrage, le serveur tire au hasard, <strong>sans remise</strong>, autant d'éléments que la somme des lots : <code>etat.epreuve.lots</code>
+= <code>[{ elements: [4, 11, 2], propositions }]</code> (rangs dans la liste de la configuration, ordre tiré). Seuls ces
+éléments sont joués (<code>total</code> = leur nombre) : viser un autre rang est refusé (<code>VALIDATION</code>), une réponse sans
+<code>element</code> ne le désigne jamais.</li>
+<li><code>tirage.propositions: true</code> (comparateur <code>egalite</code>) : chaque lot porte aussi les <strong>bonnes réponses de ses éléments,
+mélangées à part</strong> (<code>propositions</code>), sans dire laquelle va avec quel élément (ex. les étiquettes des zones à poser).
+<code>null</code> sinon.</li>
+<li><code>tirage.distinct</code> : <code>true</code>, deux éléments d'un même lot n'ont jamais la même bonne réponse ; un nom de champ, jamais
+la même valeur de ce champ. Lots invalides, pas assez d'éléments ou répartition impossible : la partie ne démarre pas
+(<code>VALIDATION</code>, « Tirage impossible »).</li>
+<li><code>passer: true</code> : <code>partie.passer(rangs)</code> règle des éléments <strong>sans point</strong> (ex. à la fin du temps d'une manche),
+pour tout le groupe dans une épreuve partagée (<code>etat.epreuve.passes</code>), sinon pour le joueur seul. Un élément passé
+n'est pas trouvé (épreuve coopérative : le groupe ne gagne pas) ; l'épreuve se termine quand tous les éléments joués
+sont trouvés ou passés. Sans l'option : <code>CONFLIT</code>.</li>
+</ul>
+<pre class="prettyprint source lang-javascript"><code>const { lots } = partie.etat().epreuve;
+afficherZones(lots[manche].propositions);                       // étiquettes à poser, dans un ordre sans indice
+const { juste } = await partie.verifier('chine', { element: lots[manche].elements[0] });
+const { passes, revele } = await partie.passer(restants);      // temps écoulé : fiches des éléments passés
+</code></pre>
 <h3>Informations réparties entre les joueurs</h3>
 <blockquote>
 <p>Depuis la version 0.43.0 (#257)</p>

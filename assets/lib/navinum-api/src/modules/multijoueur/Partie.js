@@ -51,7 +51,7 @@ import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
  * mécanique pour tous les jeux, réglée par `x-navinum.epreuve` dans le `configSchema` de l'interactif).
  * @typedef {Object} EpreuvePartie
  * @property {string} cle - Éléments à trouver (pointeur dans la configuration, ex. `/scenes/0/zones`)
- * @property {number} total - Nombre d'éléments
+ * @property {number} total - Nombre d'éléments joués (avec un tirage, #345 : la somme des lots)
  * @property {('course'|'cooperatif')} mode
  * @property {boolean} partage - Un élément trouvé l'est pour tout le groupe ; sinon chaque joueur joue chaque élément
  * @property {number|null} essais - Réponses permises par joueur et par élément visé (null : illimité)
@@ -66,6 +66,19 @@ import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
  *           annoncer un déblocage)
  * @property {Object<string, IndiceEquipe[]>} indices - Indices d'équipe déjà révélés (#259, épreuve partagée avec
  *           `x-navinum.epreuve.indices.equipe`) : rang de l'élément → textes dans l'ordre (`{}` sinon)
+ * @property {LotEpreuve[]} lots - Éléments tirés par le serveur au démarrage (#345, `x-navinum.epreuve.tirage`), par
+ *           lot ; seuls eux sont joués (`total` = leur nombre). `[]` sans tirage : tous les éléments sont joués
+ * @property {boolean} passer - Les éléments peuvent être passés ({@link Partie#passer}, `x-navinum.epreuve.passer`)
+ * @property {ElementTrouve[]} passes - Éléments passés (#345), dans l'ordre : par le groupe (épreuve partagée, avec
+ *           `joueur`, `a` et `revele`), sinon par le joueur de cette page (`joueur` et `a` nuls, `revele` vide)
+ */
+
+/**
+ * Lot d'éléments tirés (#345).
+ * @typedef {Object} LotEpreuve
+ * @property {number[]} elements - Rangs des éléments du lot (dans la liste de la configuration), dans un ordre tiré
+ * @property {Array<string|number|boolean>|null} propositions - Bonnes réponses des éléments du lot, mélangées à part
+ *           (sans dire laquelle va avec quel élément), avec `tirage.propositions` ; null sinon
  */
 
 /**
@@ -217,6 +230,11 @@ const ETAT_INITIAL = Object.freeze({
  * {@link Partie#verifier} rend `attente` tant qu'il manque des joueurs, et {@link Partie#onAttente} prévient tout le
  * groupe à chaque activation.
  *
+ * Tirage par lots (#345) : avec `x-navinum.epreuve.tirage`, le serveur tire au démarrage les éléments joués, au hasard et
+ * par lots (`etat().epreuve.lots`, avec les bonnes réponses du lot mélangées si `propositions`) ; les autres éléments
+ * ne sont pas de la partie (`VALIDATION`). Avec `x-navinum.epreuve.passer`, {@link Partie#passer} règle des éléments
+ * sans point.
+ *
  * État partagé (#256) : {@link Partie#etatPartage} lit et écrit un petit JSON commun au groupe (objets ramassés,
  * mécanisme actionné, plateau), avec un numéro de version ; {@link Partie#onEtatPartage} reçoit chaque changement et
  * la relecture faite à chaque (re)connexion. Il ne compte ni pour le score ni pour la victoire.
@@ -313,7 +331,7 @@ export class Partie {
     /** État courant (copie). @returns {EtatPartie} */
     etat() {
         const e = this.courant.epreuve;
-        const epreuve = e ? { ...e, resolus: e.resolus.map(t => ({ ...t })), requiert: { ...e.requiert }, verrouilles: [...e.verrouilles] } : null;
+        const epreuve = e ? { ...e, resolus: e.resolus.map(t => ({ ...t })), requiert: { ...e.requiert }, verrouilles: [...e.verrouilles], lots: e.lots.map(l => ({ elements: [...l.elements], propositions: l.propositions ? [...l.propositions] : null })), passes: e.passes.map(t => ({ ...t })) } : null;
         return { ...this.courant, partages: this.courant.partages.map(p => ({ ...p })), joueurs: this.courant.joueurs.map(j => ({ ...j, ...(j.verrouilles ? { verrouilles: [...j.verrouilles] } : {}) })), presents: [...this.courant.presents], options: { ...this.courant.options }, epreuve };
     }
 
@@ -778,6 +796,30 @@ export class Partie {
         return res.indice;
     }
 
+    /**
+     * Épreuve : **passe** des éléments (#345, `x-navinum.epreuve.passer`) : ils sont réglés sans point, pour tout le
+     * groupe dans une épreuve partagée (`etat().epreuve.passes`), sinon pour ce joueur seul. Un élément passé n'est
+     * jamais trouvé (épreuve coopérative : le groupe ne gagne pas s'il en a passé). L'épreuve se termine quand tous les
+     * éléments joués sont trouvés ou passés. Ex. : à la fin du temps d'une manche, passer les éléments restants du lot.
+     *
+     * @param {number[]} rangs - Rangs des éléments à passer (ceux déjà réglés sont ignorés)
+     * @returns {Promise<{passes: number[], revele: Object<string, Object>}>} `passes` : éléments réglés par cet appel ;
+     *          `revele` : rang → champs publics de chaque élément passé (`x-navinum.revele`)
+     * @throws {NavinumAPIError} `VALIDATION` (liste vide ou mal formée, élément hors partie), `CONFLIT` (option
+     *         absente), `VERROUILLE`, `PARTIE_TERMINEE`
+     * @example
+     * // Temps écoulé pour ce lot : les éléments non trouvés sont passés, on montre leurs fiches
+     * const restants = etat.epreuve.lots[manche].elements.filter(i => !trouves.includes(i));
+     * const { revele } = await partie.passer(restants);
+     */
+    async passer(rangs) {
+        if (!Array.isArray(rangs) || !rangs.length || !rangs.every(Number.isInteger)) throw erreurs.creer('VALIDATION', 'Éléments à passer : une liste de rangs est attendue.');
+        if (this.courant.etape !== 'en_cours') throw erreurs.creer('PARTIE_TERMINEE');
+        const res = await this.api.sessions.passer(this.courant.groupe, { elements: rangs }, this.joueur());
+        if (res && res.session) this.recevoir(res.session);
+        return { passes: res && Array.isArray(res.passes) ? res.passes : [], revele: res && res.revele && typeof res.revele === 'object' ? res.revele : {} };
+    }
+
     /** Le joueur a fini sa part (ex. tous les éléments joués) ; le reste du groupe peut continuer. */
     terminer() {
         if (this.courant.etape === 'en_cours') this.changer({ ...this.courant, etape: 'terminee' });
@@ -1213,8 +1255,16 @@ export class Partie {
             requiert: e.requiert && typeof e.requiert === 'object' ? { ...e.requiert } : {},
             verrouilles: [],
             indices: Partie.indicesEquipeDe(e),
+            lots: Partie.lotsDe(e),
+            passer: e.passer === true,
+            passes: [],
         };
         const base = this.depuisSession(session, c.moi);
+        const miens = (session.players || []).find(p => p.name === c.moi);
+        epreuve.passes = e.passes && typeof e.passes === 'object' && Object.keys(e.passes).length
+            ? Object.entries(e.passes).filter(([index, t]) => /^\d+$/.test(index) && t && typeof t === 'object')
+                .map(([index, t]) => ({ index: Number(index), joueur: typeof t.joueur === 'string' ? t.joueur : null, a: Number.isFinite(t.a) ? t.a : null, revele: t.revele || {} })).sort((a, b) => a.a - b.a)
+            : (miens && Array.isArray(miens.passes) ? miens.passes.filter(Number.isInteger).map(index => ({ index, joueur: null, a: null, revele: {} })) : []);
         const termine = epreuve.fin !== null;
         const moi = base.joueurs.find(p => p.moi);
         epreuve.verrouilles = moi ? [...moi.verrouilles] : [];
@@ -1287,6 +1337,15 @@ export class Partie {
             const score = Math.max(b.score || 0, pilote && local ? local.score : 0);
             return { nom: b.name, score, leader: false, moi: false, erreurs: 0, indices: 0, verrouilles: [], parti: false, cooperation: 0, bot: true, id: b.id, niveau: typeof b.niveau === 'string' ? b.niveau : null, pilote };
         });
+    }
+
+    /** Lots tirés d'une épreuve reçue (#345), entrées mal formées ignorées ; `[]` sans tirage. @private */
+    static lotsDe(epreuve) {
+        if (!epreuve || !Array.isArray(epreuve.lots)) return [];
+        return epreuve.lots.filter(l => l && Array.isArray(l.elements)).map(l => ({
+            elements: l.elements.filter(Number.isInteger),
+            propositions: Array.isArray(l.propositions) ? [...l.propositions] : null,
+        }));
     }
 
     /** Indices d'équipe révélés d'une épreuve reçue (#259) : rang → `[{ texte, joueur, a }]`, entrées mal formées ignorées. @private */

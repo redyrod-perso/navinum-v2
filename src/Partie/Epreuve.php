@@ -3,6 +3,7 @@
 namespace App\Partie;
 
 use App\Service\ConfigSchema;
+use Random\Randomizer;
 
 /**
  * Épreuve d'une partie multijoueur : le groupe doit trouver des **éléments secrets** de la configuration, que seul le
@@ -39,13 +40,23 @@ use App\Service\ConfigSchema;
  *   champ déclaré `x-navinum.secret` dans les éléments d'une liste publique (sinon ignorée). Révélés un par un à la
  *   demande (`indiceTexte()`), jamais avant ; `equipe: true` dans une épreuve partagée : la progression est commune et
  *   les textes révélés sont publiés au groupe (`epreuve.indices`).
+ * - `tirage` (#345) : `{ lots, propositions?, distinct? }`. `lots` : pointeur vers une liste d'entiers ≥ 1, ou la liste.
+ *   Au démarrage, le serveur tire au hasard, sans remise, autant d'éléments que la somme des lots (`tirer()`) et les
+ *   publie par lot (`epreuve.lots = [{ elements: [rangs] }]`) ; seuls ces éléments sont joués (`total` = la somme),
+ *   les autres sont inconnus de la partie. `propositions: true` (comparateur `egalite`) : chaque lot publie aussi les
+ *   bonnes réponses de ses éléments, mélangées à part (`propositions`), sans dire laquelle va avec quel élément.
+ *   `distinct` : deux éléments d'un même lot n'ont jamais la même bonne réponse (`true`), ou la même valeur du champ
+ *   nommé (texte). Tirage impossible (lots invalides, pas assez d'éléments, réponses distinctes introuvables) : la
+ *   partie ne démarre pas.
+ * - `passer` (#345) : `true` permet de **passer** des éléments (`passer()`) : ils sont réglés sans point, comptés à
+ *   part (`epreuve.passes` dans une épreuve partagée, sinon `passes` du joueur), et ne font jamais gagner le groupe.
  *
  * ## Modes
  * - **course** : chaque élément trouvé vaut +1 au joueur ; à la fin, le meilleur score gagne (égalité : pas de
  *   gagnant). Sans partage, le premier qui trouve tous les éléments termine la partie ;
  * - **cooperatif** : tout trouvé avant l'échéance → `gagne`, sinon `perdu`.
  *
- * Fin : tout est réglé (partage : tous les éléments trouvés ; sinon : chaque joueur a réglé tous ses éléments), ou
+ * Fin : tout est réglé (partage : tous les éléments trouvés ou passés ; sinon : chaque joueur a réglé tous ses éléments), ou
  * l'échéance (heure absolue du serveur, ms) est passée : plus rien n'est accepté après.
  *
  * État ajouté à la partie : `epreuve = { cle, total, mode, partage, essais, echeance, resolus, fin, resultat,
@@ -54,7 +65,9 @@ use App\Service\ConfigSchema;
  * s'il y a des dépendances, `conjoint` (`{ fenetre, delai, joueurs: rang → joueurs requis }`) et `attentes` (rang →
  * activations `[{ joueur, a }]` encore dans la fenêtre) s'il y a des éléments conjoints ; et, par joueur, `score`, `erreurs`, `indices`, `resolus` (rangs des éléments réglés par
  * le joueur), `essais` (réponses fausses par élément visé), `indicesVus` (rang → indices texte révélés au joueur,
- * s'il en a demandé). Indices d'équipe : `epreuve.indices` (rang → `[{ texte, joueur, a }]`). L'état publié ajoute à chaque joueur ses `verrouilles`
+ * s'il en a demandé). Indices d'équipe : `epreuve.indices` (rang → `[{ texte, joueur, a }]`). Tirage (#345) :
+ * `epreuve.lots` (`[{ elements, propositions? }]`) ; `passer` : `epreuve.passer = true` et `epreuve.passes` (rang →
+ * `{ joueur, a, revele }`, épreuve partagée) ou `passes` du joueur (rangs). L'état publié ajoute à chaque joueur ses `verrouilles`
  * (rangs encore verrouillés pour lui, `verrouilles()`) quand l'épreuve a des dépendances.
  */
 final class Epreuve
@@ -119,6 +132,8 @@ final class Epreuve
                 'requiert' => self::dependances($elements, $regles['requiert'] ?? null, $regles['identifiant'] ?? null),
                 'conjoint' => self::reglesConjoint($elements, $regles['conjoint'] ?? null),
                 'indices' => self::indicesTexte($elements, $schemaElement, $regles['indices'] ?? null),
+                'tirage' => self::reglesTirage($regles['tirage'] ?? null, $lire),
+                'passer' => true === ($regles['passer'] ?? false),
             ],
         ];
     }
@@ -242,6 +257,206 @@ final class Epreuve
         }
 
         return [] === $textes ? null : ['equipe' => \is_array($option) && true === ($option['equipe'] ?? false), 'textes' => $textes];
+    }
+
+    /**
+     * Règles du tirage (#345), ou null sans tirage. `lots` est lu dans la configuration s'il est un pointeur ; il est
+     * contrôlé au tirage (`tirer()`).
+     *
+     * @param callable(mixed, string): mixed $lire
+     *
+     * @return array{lots: mixed, propositions: bool, distinct: bool|string}|null
+     */
+    private static function reglesTirage(mixed $option, callable $lire): ?array
+    {
+        if (!\is_array($option)) {
+            return null;
+        }
+        $lots = $option['lots'] ?? null;
+        $distinct = $option['distinct'] ?? false;
+
+        return [
+            'lots' => \is_string($lots) ? $lire($lots, '') : $lots,
+            'propositions' => true === ($option['propositions'] ?? false),
+            'distinct' => true === $distinct || (\is_string($distinct) && '' !== $distinct) ? $distinct : false,
+        ];
+    }
+
+    /**
+     * Tire les éléments joués (#345) : autant que la somme des lots, au hasard et sans remise, répartis en lots dans un
+     * ordre tiré lui aussi. Avec `propositions`, chaque lot porte les bonnes réponses de ses éléments, mélangées à part.
+     * Avec `distinct`, aucun lot ne contient deux éléments de même bonne réponse (ou de même valeur du champ nommé) :
+     * la répartition est cherchée par chemins augmentants (`placer()`), elle échoue seulement si elle est impossible.
+     * Null : lots invalides (liste d'entiers ≥ 1), pas assez d'éléments, propositions sans réponse lisible (comparateur
+     * autre que `egalite`) ou réponses distinctes impossibles.
+     *
+     * @param list<array{schema: array, valeur: mixed, element: mixed}>     $elements
+     * @param array{lots: mixed, propositions: bool, distinct: bool|string} $tirage
+     *
+     * @return list<array{elements: list<int>, propositions?: list<mixed>}>|null
+     */
+    public static function tirer(array $elements, array $tirage, ?Randomizer $hasard = null): ?array
+    {
+        $hasard ??= new Randomizer();
+        $tailles = $tirage['lots'];
+        if (!\is_array($tailles) || [] === $tailles || !array_is_list($tailles)) {
+            return null;
+        }
+        foreach ($tailles as $taille) {
+            if (!\is_int($taille) || $taille < 1) {
+                return null;
+            }
+        }
+        if (array_sum($tailles) > \count($elements)) {
+            return null;
+        }
+        $reponses = array_map(self::bonneReponse(...), $elements);
+        if ($tirage['propositions'] && \in_array(null, $reponses, true)) {
+            return null;
+        }
+
+        if (false === $tirage['distinct']) {
+            $ordre = $hasard->shuffleArray(array_keys($elements));
+            $rangs = [];
+            foreach ($tailles as $taille) {
+                $rangs[] = array_splice($ordre, 0, $taille);
+            }
+        } else {
+            $champ = $tirage['distinct'];
+            $couleurs = [];
+            foreach ($elements as $i => $e) {
+                $valeur = true === $champ ? ($reponses[$i] ?? $e['valeur']) : (\is_array($e['element']) ? ($e['element'][$champ] ?? null) : null);
+                // Sans valeur pour le champ : l'élément ne ressemble à aucun autre
+                $couleurs[$i] = null === $valeur ? "#$i" : 'v:'.Verification::normaliser($valeur);
+            }
+            $rangs = self::repartir($couleurs, $tailles, $hasard);
+            if (null === $rangs) {
+                return null;
+            }
+        }
+
+        $lots = [];
+        foreach ($rangs as $lot) {
+            $lot = $hasard->shuffleArray($lot);
+            $lots[] = ['elements' => $lot] + ($tirage['propositions']
+                ? ['propositions' => $hasard->shuffleArray(array_map(static fn (int $i): mixed => $reponses[$i], $lot))]
+                : []);
+        }
+
+        return $lots;
+    }
+
+    /** Bonne réponse lisible d'un élément (comparateur `egalite`, première valeur acceptée), sinon null. */
+    private static function bonneReponse(array $element): mixed
+    {
+        if ('egalite' !== Verification::comparateur($element['schema'])) {
+            return null;
+        }
+        foreach (Verification::elements($element['valeur']) as $valeur) {
+            if (\is_scalar($valeur)) {
+                return $valeur;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Répartition sans deux éléments de même couleur dans un lot : chaque élément, pris au hasard, entre dans un lot
+     * libre pour sa couleur, en déplaçant au besoin d'autres couleurs (chemin augmentant). Un élément qui ne trouve pas
+     * de place n'en trouvera pas plus tard : le nombre d'éléments placés est le plus grand possible.
+     *
+     * @param array<int, string> $couleurs rang → couleur
+     * @param list<int>          $tailles
+     *
+     * @return list<list<int>>|null
+     */
+    private static function repartir(array $couleurs, array $tailles, Randomizer $hasard): ?array
+    {
+        $places = array_fill(0, \count($tailles), []); // lot → couleur → true
+        $parCouleur = [];
+        $besoin = array_sum($tailles);
+        $pris = 0;
+        foreach ($hasard->shuffleArray(array_keys($couleurs)) as $rang) {
+            if ($pris === $besoin) {
+                break;
+            }
+            $vus = [];
+            if (self::placer($couleurs[$rang], $places, $tailles, $vus, $hasard)) {
+                $parCouleur[$couleurs[$rang]][] = $rang;
+                ++$pris;
+            }
+        }
+        if ($pris < $besoin) {
+            return null;
+        }
+        $lots = [];
+        foreach ($places as $lot) {
+            $lots[] = array_map(static function (string $couleur) use (&$parCouleur): int {
+                return array_shift($parCouleur[$couleur]);
+            }, array_map('strval', array_keys($lot)));
+        }
+
+        return $lots;
+    }
+
+    /**
+     * Place la couleur `$couleur` dans un lot qui ne l'a pas : un lot non plein, ou un lot plein dont une couleur peut
+     * aller ailleurs (récursion ; `$vus` : lots déjà essayés sur ce chemin).
+     *
+     * @param list<array<string, true>> $places
+     * @param list<int>                 $tailles
+     * @param array<int, true>          $vus
+     */
+    private static function placer(string $couleur, array &$places, array $tailles, array &$vus, Randomizer $hasard): bool
+    {
+        foreach ($hasard->shuffleArray(array_keys($tailles)) as $j) {
+            if (isset($vus[$j]) || isset($places[$j][$couleur])) {
+                continue;
+            }
+            $vus[$j] = true;
+            if (\count($places[$j]) < $tailles[$j]) {
+                $places[$j][$couleur] = true;
+
+                return true;
+            }
+            foreach (array_keys($places[$j]) as $autre) {
+                if (self::placer((string) $autre, $places, $tailles, $vus, $hasard)) {
+                    unset($places[$j][$autre]);
+                    $places[$j][$couleur] = true;
+
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /** Rangs des éléments joués (#345, tirage), ou null : tous les éléments de l'épreuve. @return list<int>|null */
+    public static function joues(array $session): ?array
+    {
+        $lots = $session['epreuve']['lots'] ?? null;
+        if (!\is_array($lots)) {
+            return null;
+        }
+
+        $joues = [];
+        foreach ($lots as $lot) {
+            foreach ((array) ($lot['elements'] ?? []) as $rang) {
+                $joues[] = (int) $rang;
+            }
+        }
+
+        return $joues;
+    }
+
+    /** L'élément `$index` fait-il partie de la partie (tiré, ou tous sans tirage) ? */
+    public static function joue(array $session, int $index): bool
+    {
+        $joues = self::joues($session);
+
+        return null === $joues || \in_array($index, $joues, true);
     }
 
     /**
@@ -393,9 +608,14 @@ final class Epreuve
     public static function verrouilles(array $session, int $joueur): array
     {
         $verrouilles = [];
+        $joues = self::joues($session);
         foreach ((array) ($session['epreuve']['requiert'] ?? []) as $i => $requis) {
+            if (null !== $joues && !\in_array((int) $i, $joues, true)) {
+                continue; // élément non tiré : hors de la partie (#345)
+            }
             foreach ((array) $requis as $rang) {
-                if (!self::resolu($session, $joueur, (int) $rang)) {
+                // Un prérequis non tiré ne bloque jamais (#345)
+                if ((null === $joues || \in_array((int) $rang, $joues, true)) && !self::resolu($session, $joueur, (int) $rang)) {
                     $verrouilles[] = (int) $i;
                     break;
                 }
@@ -438,12 +658,17 @@ final class Epreuve
         return $meilleur;
     }
 
-    /** Démarre l'épreuve (la partie passe à `playing` par ailleurs). */
-    public static function demarrer(array $session, string $cle, array $regles, int $maintenant): array
+    /**
+     * Démarre l'épreuve (la partie passe à `playing` par ailleurs). `$lots` : éléments tirés (#345, `tirer()`), ou null
+     * sans tirage.
+     *
+     * @param list<array{elements: list<int>, propositions?: list<mixed>}>|null $lots
+     */
+    public static function demarrer(array $session, string $cle, array $regles, int $maintenant, ?array $lots = null): array
     {
         $session['epreuve'] = [
             'cle' => $cle,
-            'total' => $regles['nombre'],
+            'total' => null === $lots ? $regles['nombre'] : array_sum(array_map(static fn (array $lot): int => \count($lot['elements']), $lots)),
             'mode' => $regles['mode'],
             'partage' => $regles['partage'],
             'essais' => $regles['essais'],
@@ -453,6 +678,13 @@ final class Epreuve
             'resultat' => null,
             'gagnant' => null,
         ];
+        if (null !== $lots) {
+            $session['epreuve']['lots'] = $lots;
+        }
+        if (true === ($regles['passer'] ?? false)) {
+            $session['epreuve']['passer'] = true;
+            $session['epreuve']['passes'] = new \stdClass();
+        }
         if ([] !== ($regles['requiert'] ?? [])) {
             // Clés en texte : l'objet JSON garde les rangs (une liste se renumérote)
             $session['epreuve']['requiert'] = (object) array_combine(array_map('strval', array_keys($regles['requiert'])), array_values($regles['requiert']));
@@ -486,13 +718,14 @@ final class Epreuve
     public static function resolu(array $session, int $joueur, int $index): bool
     {
         return isset(((array) ($session['epreuve']['resolus'] ?? []))[(string) $index])
+            || isset(((array) ($session['epreuve']['passes'] ?? []))[(string) $index])
             || \in_array($index, $session['players'][$joueur]['resolus'] ?? [], true);
     }
 
     /** Rangs des éléments réglés pour ce joueur. @return list<int> */
     public static function resolus(array $session, int $joueur): array
     {
-        $groupe = array_map('intval', array_keys((array) ($session['epreuve']['resolus'] ?? [])));
+        $groupe = array_map('intval', [...array_keys((array) ($session['epreuve']['resolus'] ?? [])), ...array_keys((array) ($session['epreuve']['passes'] ?? []))]);
 
         return array_values(array_unique([...$groupe, ...($session['players'][$joueur]['resolus'] ?? [])]));
     }
@@ -541,6 +774,45 @@ final class Epreuve
         return ['session' => $session, 'deja' => false, 'resolu' => $resolu];
     }
 
+    /**
+     * Le joueur passe des éléments (#345, règle `passer`) : réglés sans point. Épreuve partagée : pour tout le groupe
+     * (`epreuve.passes`, rang → `{ joueur, a, revele }`) ; sinon pour le joueur seul (ses `resolus` et ses `passes`).
+     * Les éléments déjà réglés pour le joueur sont ignorés ; les activations conjointes en attente sont effacées.
+     *
+     * @param list<int>                 $rangs
+     * @param array<int, array<string, mixed>> $reveles rang → champs publics de l'élément (`x-navinum.revele`)
+     *
+     * @return array{session: array, passes: list<int>} `passes` : éléments réglés par cet appel
+     */
+    public static function passer(array $session, int $joueur, array $rangs, array $reveles, int $maintenant): array
+    {
+        $passes = [];
+        foreach (array_values(array_unique($rangs)) as $rang) {
+            if (self::resolu($session, $joueur, $rang)) {
+                continue;
+            }
+            $passes[] = $rang;
+            if ($session['epreuve']['partage']) {
+                $groupe = (array) ($session['epreuve']['passes'] ?? []);
+                $groupe[(string) $rang] = ['joueur' => $session['players'][$joueur]['name'], 'a' => $maintenant, 'revele' => (object) ($reveles[$rang] ?? [])];
+                $session['epreuve']['passes'] = $groupe;
+            } else {
+                $session['players'][$joueur]['resolus'][] = $rang;
+                $session['players'][$joueur]['passes'] = [...($session['players'][$joueur]['passes'] ?? []), $rang];
+            }
+            if (isset($session['epreuve']['attentes'])) {
+                $attentes = (array) $session['epreuve']['attentes'];
+                unset($attentes[(string) $rang]);
+                $session['epreuve']['attentes'] = (object) $attentes;
+            }
+        }
+        if ([] !== $passes && self::fini($session)) {
+            $session = self::terminer($session, $maintenant);
+        }
+
+        return ['session' => $session, 'passes' => $passes];
+    }
+
     public static function compterIndice(array $session, int $joueur): array
     {
         ++$session['players'][$joueur]['indices'];
@@ -548,12 +820,12 @@ final class Epreuve
         return $session;
     }
 
-    /** Tout est-il réglé ? Partage : tout trouvé ; sinon chaque joueur a tout réglé, ou (course) un joueur a tout trouvé. */
+    /** Tout est-il réglé ? Partage : tout trouvé ou passé ; sinon chaque joueur a tout réglé, ou (course) un joueur a tout trouvé. */
     private static function fini(array $session): bool
     {
         $epreuve = $session['epreuve'];
         if ($epreuve['partage']) {
-            return \count((array) $epreuve['resolus']) >= $epreuve['total'];
+            return \count((array) $epreuve['resolus']) + \count((array) ($epreuve['passes'] ?? [])) >= $epreuve['total'];
         }
         $tous = true;
         foreach (self::enJeu($session) as $joueur) {

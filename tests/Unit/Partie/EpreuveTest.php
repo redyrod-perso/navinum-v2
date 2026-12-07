@@ -4,6 +4,8 @@ namespace App\Tests\Unit\Partie;
 
 use App\Partie\Epreuve;
 use PHPUnit\Framework\TestCase;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
 
 /**
  * Moteur générique des épreuves : les mêmes règles servent à des jeux différents, selon la déclaration du secret.
@@ -41,10 +43,10 @@ final class EpreuveTest extends TestCase
     public function testResoudreLitLesReglesDeLaDeclaration(): void
     {
         $zones = Epreuve::resoudre(self::ZONES, ['mode' => 'cooperatif', 'duree' => 60, 'zones' => [['x' => 0, 'y' => 0, 'r' => 5], ['x' => 50, 'y' => 0, 'r' => 5]]], '/zones');
-        $this->assertSame(['partage' => true, 'essais' => null, 'nombre' => 2, 'mode' => 'cooperatif', 'duree' => 60, 'requiert' => [], 'conjoint' => null, 'indices' => null], $zones['regles']);
+        $this->assertSame(['partage' => true, 'essais' => null, 'nombre' => 2, 'mode' => 'cooperatif', 'duree' => 60, 'requiert' => [], 'conjoint' => null, 'indices' => null, 'tirage' => null, 'passer' => false], $zones['regles']);
 
         $suite = Epreuve::resoudre(self::SUITE, ['nb' => 2, 'suite' => [['texte' => 'a', 'bonne' => 1], ['texte' => 'b', 'bonne' => 0], ['texte' => 'c', 'bonne' => 2]]], '/suite');
-        $this->assertSame(['partage' => false, 'essais' => 1, 'nombre' => 2, 'mode' => 'course', 'duree' => 0, 'requiert' => [], 'conjoint' => null, 'indices' => null], $suite['regles']);
+        $this->assertSame(['partage' => false, 'essais' => 1, 'nombre' => 2, 'mode' => 'course', 'duree' => 0, 'requiert' => [], 'conjoint' => null, 'indices' => null, 'tirage' => null, 'passer' => false], $suite['regles']);
         $this->assertSame([1, 0], array_column($suite['elements'], 'valeur'), 'les `nombre` premiers éléments');
 
         $this->assertNull(Epreuve::resoudre(self::SUITE, ['suite' => []], '/suite'), 'rien à trouver');
@@ -261,5 +263,199 @@ final class EpreuveTest extends TestCase
         $avec = Epreuve::noterParticipants($session, 0, ['Alice', 'Bob', 'Alice']);
         $this->assertSame(['Alice', 'Bob'], $avec['epreuve']['resolus']['0']['participants']);
         $this->assertSame($session, Epreuve::noterParticipants($session, 1, ['Alice']), 'élément non résolu : rien');
+    }
+
+    /**
+     * Objets à ranger, tirés par lots (#345), ex. « La malle à ranger » : chaque objet a une zone secrète (bonne
+     * réponse), une fiche publique révélée, une catégorie ; les lots sont réglés par la configuration.
+     */
+    private const OBJETS = [
+        'type' => 'object',
+        'properties' => [
+            'parLot' => ['type' => 'array', 'items' => ['type' => 'integer']],
+            'objets' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
+                'fiche' => ['type' => 'string'],
+                'categorie' => ['type' => 'string'],
+                'zone' => ['type' => 'string', 'x-navinum' => ['secret' => true, 'verification' => ['type' => 'egalite'], 'revele' => ['fiche', 'zone'],
+                    'epreuve' => ['tirage' => ['lots' => '/parLot', 'propositions' => true], 'passer' => true]]],
+            ]]],
+        ],
+    ];
+
+    /** @param list<string> $zones */
+    private static function objets(array $zones, array $parLot, array $tirage = []): array
+    {
+        $schema = self::OBJETS;
+        $declaration = &$schema['properties']['objets']['items']['properties']['zone']['x-navinum']['epreuve'];
+        $declaration['tirage'] = $tirage + $declaration['tirage'];
+        $objets = array_map(static fn (string $zone, int $i): array => ['fiche' => "Fiche $i", 'categorie' => 'c'.($i % 2), 'zone' => $zone], $zones, array_keys($zones));
+
+        return Epreuve::resoudre($schema, ['mode' => 'cooperatif', 'parLot' => $parLot, 'objets' => $objets], '/objets');
+    }
+
+    private static function graine(int $graine): Randomizer
+    {
+        return new Randomizer(new Mt19937($graine));
+    }
+
+    public function testTirageParLotsSansRemiseReproductibleAvecUneGraine(): void
+    {
+        $epreuve = self::objets(['inde', 'chine', 'perou', 'egypte', 'grece', 'japon', 'mali', 'chili'], [2, 3]);
+        $this->assertSame(['lots' => [2, 3], 'propositions' => true, 'distinct' => false], $epreuve['regles']['tirage'], 'lots lus par le pointeur');
+        $this->assertTrue($epreuve['regles']['passer']);
+
+        $lots = Epreuve::tirer($epreuve['elements'], $epreuve['regles']['tirage'], self::graine(42));
+        $this->assertSame($lots, Epreuve::tirer($epreuve['elements'], $epreuve['regles']['tirage'], self::graine(42)), 'même graine, même tirage');
+        $this->assertSame([2, 3], array_map(static fn (array $lot): int => \count($lot['elements']), $lots));
+        $tires = array_merge($lots[0]['elements'], $lots[1]['elements']);
+        $this->assertCount(5, array_unique($tires), 'sans remise');
+        $this->assertSame([], array_diff($tires, range(0, 7)));
+
+        $session = Epreuve::demarrer(self::partie(), '/objets', $epreuve['regles'], 1000, $lots);
+        $this->assertSame(5, $session['epreuve']['total'], 'total = somme des lots');
+        $this->assertSame($lots, $session['epreuve']['lots']);
+        $this->assertSame($tires, Epreuve::joues($session));
+        $horsPartie = array_values(array_diff(range(0, 7), $tires))[0];
+        $this->assertFalse(Epreuve::joue($session, $horsPartie));
+        $this->assertTrue(Epreuve::joue($session, $tires[0]));
+        $this->assertNull(Epreuve::joues(Epreuve::demarrer(self::partie(), '/objets', $epreuve['regles'], 1000)), 'sans tirage : tous');
+
+        $differents = 0;
+        foreach (range(1, 20) as $graine) {
+            $differents += Epreuve::tirer($epreuve['elements'], $epreuve['regles']['tirage'], self::graine($graine)) !== $lots ? 1 : 0;
+        }
+        $this->assertGreaterThan(15, $differents, 'au hasard : d\'une graine à l\'autre, le tirage change');
+    }
+
+    public function testPropositionsBonnesReponsesDuLotMelangeesSansRienDAutre(): void
+    {
+        $zones = ['inde', 'chine', 'perou', 'egypte', 'grece', 'japon'];
+        $epreuve = self::objets($zones, [3, 3]);
+        $memeOrdre = 0;
+        foreach (range(1, 40) as $graine) {
+            foreach (Epreuve::tirer($epreuve['elements'], $epreuve['regles']['tirage'], self::graine($graine)) as $lot) {
+                $this->assertSame(['elements', 'propositions'], array_keys($lot), 'ni zone par élément, ni fiche, ni autre secret');
+                $attendues = array_map(static fn (int $i): string => $zones[$i], $lot['elements']);
+                $triees = $lot['propositions'];
+                sort($triees);
+                sort($attendues);
+                $this->assertSame($attendues, $triees, 'les bonnes réponses du lot, et elles seules');
+                $memeOrdre += array_map(static fn (int $i): string => $zones[$i], $lot['elements']) === $lot['propositions'] ? 1 : 0;
+            }
+        }
+        // 80 lots de 3 : un ordre lié à celui des éléments donnerait 80 ; au hasard, environ 1 sur 6
+        $this->assertLessThan(30, $memeOrdre, 'propositions mélangées à part');
+
+        $sans = self::objets($zones, [3], ['propositions' => false]);
+        $this->assertSame(['elements'], array_keys(Epreuve::tirer($sans['elements'], $sans['regles']['tirage'], self::graine(1))[0]));
+    }
+
+    public function testTirageImpossibleOuMalRegle(): void
+    {
+        $zones = ['inde', 'chine', 'perou'];
+        foreach ([[], [0, 2], [2, 'a'], [2, 2], ['lots' => 2]] as $parLot) {
+            $epreuve = self::objets($zones, $parLot);
+            $this->assertNull(Epreuve::tirer($epreuve['elements'], $epreuve['regles']['tirage']), 'lots invalides ou trop d\'éléments : '.json_encode($parLot));
+        }
+        $epreuve = self::objets($zones, [1, 2]);
+        $this->assertNull(Epreuve::tirer($epreuve['elements'], ['lots' => '/parLot'] + $epreuve['regles']['tirage']), 'pointeur non lu');
+        $this->assertNotNull(Epreuve::tirer($epreuve['elements'], ['lots' => [1, 2]] + $epreuve['regles']['tirage']), 'liste directe');
+
+        // Propositions : seulement des bonnes réponses lisibles (comparateur `egalite`), jamais une zone d'image
+        $images = Epreuve::resoudre(self::ZONES, ['zones' => [['x' => 0, 'y' => 0, 'r' => 5], ['x' => 9, 'y' => 0, 'r' => 5]]], '/zones');
+        $this->assertNull(Epreuve::tirer($images['elements'], ['lots' => [1], 'propositions' => true, 'distinct' => false]));
+        $this->assertCount(1, Epreuve::tirer($images['elements'], ['lots' => [1], 'propositions' => false, 'distinct' => false])[0]['elements']);
+    }
+
+    public function testReponsesDistinctesDansUnLotGarantiesSinonTirageRefuse(): void
+    {
+        // 4 « chine » sur 6 : un tirage au hasard simple mettrait souvent deux « chine » dans un même lot
+        $zones = ['chine', 'chine', 'chine', 'chine', 'inde', 'perou'];
+        $epreuve = self::objets($zones, [2, 2], ['distinct' => true]);
+        foreach (range(1, 60) as $graine) {
+            $lots = Epreuve::tirer($epreuve['elements'], $epreuve['regles']['tirage'], self::graine($graine));
+            $this->assertNotNull($lots, "graine $graine : une répartition existe toujours");
+            foreach ($lots as $lot) {
+                $reponses = array_map(static fn (int $i): string => $zones[$i], $lot['elements']);
+                $this->assertSame($reponses, array_values(array_unique($reponses)), "graine $graine : jamais deux fois la même réponse dans un lot");
+            }
+            $this->assertCount(4, array_unique(array_merge(...array_column($lots, 'elements'))), 'sans remise');
+        }
+        $this->assertSame(['lots' => [2, 2], 'propositions' => true, 'distinct' => true], $epreuve['regles']['tirage']);
+        $trois = self::objets($zones, [2, 2, 2], ['distinct' => true]);
+        $this->assertNull(Epreuve::tirer($trois['elements'], $trois['regles']['tirage']), 'trois lots ne prennent que trois « chine » : 6 éléments impossibles');
+
+        // Casse et espaces : comparées comme le fait la vérification
+        $casse = self::objets(['Chine', ' chine', 'inde'], [2], ['distinct' => true]);
+        foreach (range(1, 20) as $graine) {
+            $lot = Epreuve::tirer($casse['elements'], $casse['regles']['tirage'], self::graine($graine))[0]['elements'];
+            $this->assertContains(2, $lot, 'deux « chine » ne vont jamais ensemble');
+        }
+
+        // Impossible : 5 « chine » et une seule autre réponse pour deux lots de 2
+        $trop = self::objets(['chine', 'chine', 'chine', 'chine', 'chine', 'inde'], [2, 2], ['distinct' => true]);
+        $this->assertNull(Epreuve::tirer($trop['elements'], $trop['regles']['tirage'], self::graine(1)));
+
+        // Par un champ nommé : catégories c0 / c1 alternées, un lot de 3 ne peut pas les avoir toutes différentes
+        $champ = self::objets(['a', 'b', 'c', 'd'], [2, 2], ['distinct' => 'categorie']);
+        foreach (Epreuve::tirer($champ['elements'], $champ['regles']['tirage'], self::graine(7)) as $lot) {
+            $this->assertNotSame($lot['elements'][0] % 2, $lot['elements'][1] % 2, 'une catégorie de chaque');
+        }
+        $troisCategories = self::objets(['a', 'b', 'c', 'd'], [3], ['distinct' => 'categorie']);
+        $this->assertNull(Epreuve::tirer($troisCategories['elements'], $troisCategories['regles']['tirage']));
+    }
+
+    public function testPasserRegleSansPointLaFinVientQuandToutEstTrouveOuPasse(): void
+    {
+        $epreuve = self::objets(['inde', 'chine', 'perou', 'egypte'], [1, 2]);
+        $lots = Epreuve::tirer($epreuve['elements'], $epreuve['regles']['tirage'], self::graine(3));
+        [$a, $b, $c] = array_merge(...array_column($lots, 'elements'));
+        $session = Epreuve::demarrer(self::partie(), '/objets', $epreuve['regles'], 1000, $lots);
+        $this->assertTrue($session['epreuve']['passer']);
+
+        $session = Epreuve::jouer($session, 0, $a, $a, [], 2000)['session'];
+        $r = Epreuve::passer($session, 1, [$b, $b, $a], [$b => ['fiche' => 'F']], 3000);
+        $this->assertSame([$b], $r['passes'], 'déjà trouvé : ignoré ; doublon : une fois');
+        $this->assertEquals(['joueur' => 'B', 'a' => 3000, 'revele' => (object) ['fiche' => 'F']], $r['session']['epreuve']['passes'][(string) $b]);
+        $this->assertSame([1, 0], array_column($r['session']['players'], 'score'), 'sans point');
+        $this->assertTrue(Epreuve::resolu($r['session'], 0, $b), 'réglé pour tout le groupe');
+        $this->assertTrue(Epreuve::jouer($r['session'], 0, $b, $b, [], 3100)['deja'], 'plus de point après avoir passé');
+        $this->assertSame('playing', $r['session']['status']);
+        $this->assertSame([], Epreuve::passer($r['session'], 0, [$b], [], 3200)['passes']);
+
+        $fin = Epreuve::passer($r['session'], 0, [$c], [], 4000)['session'];
+        $this->assertSame('finished', $fin['status'], 'tous les éléments tirés réglés : fin');
+        $this->assertSame('perdu', $fin['epreuve']['resultat'], 'un élément passé n\'est pas trouvé');
+        $this->assertCount(1, (array) $fin['epreuve']['resolus'], 'trouvés et passés comptés à part');
+        $this->assertCount(2, (array) $fin['epreuve']['passes']);
+    }
+
+    public function testPasserSansPartagePourLeJoueurSeul(): void
+    {
+        $schema = self::SUITE;
+        $schema['properties']['suite']['items']['properties']['bonne']['x-navinum']['epreuve'] = ['partage' => false, 'passer' => true];
+        $epreuve = Epreuve::resoudre($schema, ['suite' => [['bonne' => 1], ['bonne' => 0]]], '/suite');
+        $session = Epreuve::demarrer(self::partie(), '/suite', $epreuve['regles'], 1000);
+        $this->assertEquals(new \stdClass(), $session['epreuve']['passes']);
+
+        $session = Epreuve::passer($session, 0, [0, 1], [], 2000)['session'];
+        $this->assertSame([0, 1], $session['players'][0]['passes']);
+        $this->assertSame([0, 1], $session['players'][0]['resolus']);
+        $this->assertFalse(Epreuve::resolu($session, 1, 0), 'B a encore tout à jouer');
+        $this->assertSame('playing', $session['status']);
+        $session = Epreuve::jouer($session, 1, 0, 0, [], 2100)['session'];
+        $session = Epreuve::passer($session, 1, [1], [], 2200)['session'];
+        $this->assertSame('finished', $session['status']);
+        $this->assertSame('B', $session['epreuve']['gagnant'], 'course : seul B a marqué ; passer ne rapporte rien');
+    }
+
+    public function testUnPrerequisNonTireNeVerrouillePas(): void
+    {
+        $etapes = [['id' => 'a', 'solution' => 'x'], ['id' => 'b', 'requiert' => ['a'], 'solution' => 'y'], ['id' => 'c', 'requiert' => ['b'], 'solution' => 'z']];
+        $schema = self::ETAPES;
+        $schema['properties']['etapes']['items']['properties']['solution']['x-navinum']['epreuve']['tirage'] = ['lots' => [2]];
+        $epreuve = Epreuve::resoudre($schema, ['etapes' => $etapes], '/etapes');
+        $session = Epreuve::demarrer(self::partie(), '/etapes', $epreuve['regles'], 1000, [['elements' => [2, 1]]]);
+        $this->assertSame([2], Epreuve::verrouilles($session, 0), '« b » ne requiert plus « a » (non tiré), « c » attend « b »');
     }
 }
