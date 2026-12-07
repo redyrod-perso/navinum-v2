@@ -1,0 +1,160 @@
+{
+  "id": "61e70d90-0753-4ad6-933e-b3f9317c8944",
+  "libelle": "La malle à ranger",
+  "version": "0.2.0",
+  "editeur": "Navinum",
+  "description": "La malle à ranger : des dockers poussent des caisses dans un entrepôt vu de côté ; chaque marchandise doit finir dans la zone de son pays d'origine. Version solo hors ligne (#346).",
+  "source_type": "html5",
+  "pointEntree": "index.html",
+  "events": [],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "theme": {
+        "title": "Thème",
+        "description": "Pack de textes et d'objets embarqué dans le jeu.",
+        "type": "string",
+        "enum": [
+          "voyage"
+        ],
+        "default": "voyage"
+      },
+      "titre": {
+        "title": "Titre",
+        "description": "Vide : celui du thème.",
+        "type": "string",
+        "maxLength": 80
+      },
+      "consigne": {
+        "title": "Consigne",
+        "description": "Vide : celle du thème.",
+        "type": "string",
+        "maxLength": 200
+      },
+      "difficultes": {
+        "title": "Difficulté de chaque entrepôt",
+        "description": "Un entrepôt par valeur, de 1 à 6.",
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 6,
+        "items": {
+          "title": "Difficulté",
+          "type": "string",
+          "enum": [
+            "facile",
+            "moyen",
+            "difficile"
+          ]
+        },
+        "default": [
+          "facile",
+          "moyen",
+          "difficile"
+        ]
+      },
+      "caissesParEntrepot": {
+        "title": "Caisses de chaque entrepôt",
+        "description": "3 pour un entrepôt facile, 4 moyen, 5 difficile ; autant de valeurs que de difficultés.",
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 6,
+        "items": {
+          "title": "Caisses",
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 5
+        },
+        "default": [
+          3,
+          4,
+          5
+        ]
+      },
+      "tempsLimite": {
+        "title": "Temps limite par entrepôt (secondes)",
+        "description": "0 : sans limite.",
+        "type": "object",
+        "properties": {
+          "facile": {
+            "title": "Facile",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600,
+            "default": 180
+          },
+          "moyen": {
+            "title": "Moyen",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600,
+            "default": 300
+          },
+          "difficile": {
+            "title": "Difficile",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600,
+            "default": 420
+          }
+        }
+      },
+      "annulations": {
+        "title": "Annulations par entrepôt",
+        "description": "Pour toute l'équipe.",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10,
+        "default": 3
+      },
+      "plans": {
+        "title": "Plans ajoutés par le musée",
+        "description": "11 lignes de 8 caractères (. vide, # plancher, B brique, X sol, H échelle, z zone, c caisse, = caisse lourde, d départ). Chaque plan est validé au chargement du jeu ; un plan invalide est écarté.",
+        "type": "array",
+        "default": [],
+        "items": {
+          "title": "Plan",
+          "type": "object",
+          "required": [
+            "id",
+            "difficulte",
+            "plan"
+          ],
+          "properties": {
+            "id": {
+              "title": "Identifiant",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "difficulte": {
+              "title": "Difficulté",
+              "type": "string",
+              "enum": [
+                "facile",
+                "moyen",
+                "difficile"
+              ]
+            },
+            "plan": {
+              "title": "Lignes",
+              "type": "array",
+              "minItems": 11,
+              "maxItems": 11,
+              "items": {
+                "title": "Ligne",
+                "type": "string",
+                "pattern": "^[.#BXHzc=d]{8}$"
+              }
+            }
+          }
+        }
+      },
+      "bandeau": {
+        "title": "Bandeau Navinum",
+        "description": "Affiche en haut du jeu le bandeau Navinum (joueur, score, XP, médailles).",
+        "type": "boolean",
+        "default": true
+      }
+    }
+  }
+}
