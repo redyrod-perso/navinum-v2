@@ -4,7 +4,7 @@
  *
  * Le verdict vient du serveur (#348) ; hors ligne, `verdictLocal()` le simule avec une table élément → étiquette.
  */
-import { agir, copierMonde, dockerAppuye, HAUTEUR, LARGEUR, libreDocker, librePourCaisse, stabiliserMonde } from './monde.js';
+import { agir, aJuger as aJugerMonde, copierMonde, dockerAppuye, HAUTEUR, LARGEUR, libreDocker, librePourCaisse, stabiliserMonde } from './monde.js';
 import { lirePlan, miroir } from './plan.js';
 import { coincee, replacement } from './solveur.js';
 
@@ -54,11 +54,20 @@ export function jouer(entrepot, dockerId, sens, maintenant = 0) {
     const r = agir(entrepot.monde, dockerId, sens, { maintenant, lourdes: entrepot.lourdes });
     const suivant = { ...entrepot, monde: r.monde, lourdes: r.lourdes };
     if (r.mouvement) suivant.historique = [...entrepot.historique, r.mouvement];
-    const aJuger = r.aJuger.map((id) => {
-        const c = r.monde.caisses.find(k => k.id === id);
+    return { entrepot: suivant, evenement: r.evenement, mouvement: r.mouvement, aJuger: aJugerDe(entrepot, r.monde, r.aJuger) };
+}
+
+/** Caisses `ids` à juger, avec leur élément et l'étiquette de la zone où elles reposent. */
+function aJugerDe(entrepot, monde, ids) {
+    return ids.map((id) => {
+        const c = monde.caisses.find(k => k.id === id);
         return { caisse: id, element: c.element, etiquette: etiquetteEn(entrepot, c.x, c.y) };
     });
-    return { entrepot: suivant, evenement: r.evenement, mouvement: r.mouvement, aJuger };
+}
+
+/** Caisses tombées pendant une stabilisation et immobilisées dans une zone : à juger elles aussi. */
+function tombeesAJuger(entrepot, monde, chutes) {
+    return aJugerDe(entrepot, monde, aJugerMonde(monde, chutes.map(c => c.id)));
 }
 
 /** Verdict simulé hors ligne : `table` élément → bonne étiquette. */
@@ -70,6 +79,9 @@ export function verdictLocal(table, element, etiquette) {
  * Applique le verdict d'une caisse. Juste : fixée. Fausse : une erreur, la caisse retourne à son départ (ou à la case
  * de repos libre la plus proche d'où elle peut encore atteindre une zone libre, `replacement()`). Dans les deux cas,
  * ses mouvements sortent de l'historique (un verdict ne s'annule pas).
+ *
+ * @returns {{ entrepot, aJuger: Array<{caisse: number, element: *, etiquette: (string|null)}> }} `aJuger` : caisses qui
+ *   reposaient sur la caisse renvoyée, tombées et immobilisées dans une zone (à faire juger à leur tour)
  */
 export function juger(entrepot, caisseId, juste) {
     const monde = copierMonde(entrepot.monde);
@@ -77,13 +89,13 @@ export function juger(entrepot, caisseId, juste) {
     const historique = entrepot.historique.filter(m => m.caisse !== caisseId);
     if (juste) {
         caisse.fixee = true;
-        return { ...entrepot, monde, historique };
+        return { entrepot: { ...entrepot, monde, historique }, aJuger: [] };
     }
     const place = replacement(entrepot.monde, caisseId) || caisse.depart;
     caisse.x = place.x;
     caisse.y = place.y;
-    stabiliserMonde(monde);
-    return { ...entrepot, monde, historique, erreurs: entrepot.erreurs + 1 };
+    const chutes = stabiliserMonde(monde);
+    return { entrepot: { ...entrepot, monde, historique, erreurs: entrepot.erreurs + 1 }, aJuger: tombeesAJuger(entrepot, monde, chutes) };
 }
 
 /** Case libre la plus proche de (x, y) où un docker tient debout. */
@@ -102,6 +114,9 @@ function caseLibreProche(monde, x, y) {
 /**
  * Annule le dernier mouvement de caisse non fixée (poussée + chute) : la caisse revient où elle était ; un docker dans
  * cette case est posé sur la case libre la plus proche. Null : plus d'annulation, rien à annuler, ou case reprise.
+ * `aJuger` : caisses tombées (elles reposaient sur la caisse déplacée) et immobilisées dans une zone.
+ *
+ * @returns {{ entrepot, aJuger: Object[] }|null}
  */
 export function annuler(entrepot) {
     if (entrepot.annulations <= 0 || entrepot.historique.length === 0) return null;
@@ -122,11 +137,18 @@ export function annuler(entrepot) {
             }
         }
     }
-    stabiliserMonde(monde);
-    return { ...entrepot, monde, historique: entrepot.historique.slice(0, -1), annulations: entrepot.annulations - 1 };
+    const chutes = stabiliserMonde(monde);
+    return {
+        entrepot: { ...entrepot, monde, historique: entrepot.historique.slice(0, -1), annulations: entrepot.annulations - 1 },
+        aJuger: tombeesAJuger(entrepot, monde, chutes),
+    };
 }
 
-/** Remet les caisses non fixées à leur départ et les annulations au maximum (vote accepté). */
+/**
+ * Remet les caisses non fixées à leur départ et les annulations au maximum (vote accepté). `aJuger` : caisses tombées
+ * et immobilisées dans une zone (cas limite d'un plan où une caisse repose au départ sur une autre).
+ * @returns {{ entrepot, aJuger: Object[] }}
+ */
 export function recommencer(entrepot) {
     const monde = copierMonde(entrepot.monde);
     for (const caisse of monde.caisses) {
@@ -135,8 +157,11 @@ export function recommencer(entrepot) {
             caisse.y = caisse.depart.y;
         }
     }
-    stabiliserMonde(monde);
-    return { ...entrepot, monde, historique: [], lourdes: [], annulations: entrepot.annulationsMax, vote: null };
+    const chutes = stabiliserMonde(monde);
+    return {
+        entrepot: { ...entrepot, monde, historique: [], lourdes: [], annulations: entrepot.annulationsMax, vote: null },
+        aJuger: tombeesAJuger(entrepot, monde, chutes),
+    };
 }
 
 /** Un joueur propose de recommencer (s'il n'y a pas déjà un vote) ; il vote oui. */

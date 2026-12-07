@@ -2,7 +2,7 @@
  * Contrôles de la configuration du jeu (réglée dans l'admin) : suite des entrepôts, temps, annulations, plans ajoutés
  * par le musée. Le contrôle à l'enregistrement dans l'admin (jeu de données) reprendra ces règles (#348).
  */
-import { CAISSES_PAR_DIFFICULTE, DIFFICULTES } from './plan.js';
+import { CAISSES_PAR_DIFFICULTE, DIFFICULTES, erreursDeFormat } from './plan.js';
 import { validerPlan } from './solveur.js';
 
 /** Entrepôts d'une partie : de 1 à 6. */
@@ -37,8 +37,32 @@ export function erreursDeConfiguration(config = {}) {
     }
     if (annulations !== undefined && (!Number.isInteger(annulations) || annulations < 0)) erreurs.push('annulations : un entier, 0 ou plus');
     if (!Array.isArray(plans)) return [...erreurs, 'plans : une liste'];
+    // Format seulement : la validation complète (solveur, toutes les affectations) a lieu au chargement du jeu, un
+    // plan par image (`validerPlansDuMusee()`), pour ne pas bloquer l'affichage.
     plans.forEach((p, i) => {
-        for (const e of validerPlan(p?.plan ?? [], p?.difficulte ?? null)) erreurs.push(`plan ${p?.id ?? i + 1} : ${e}`);
+        for (const e of erreursDeFormat(p?.plan ?? [], p?.difficulte ?? null)) erreurs.push(`plan ${p?.id ?? i + 1} : ${e}`);
     });
     return erreurs;
+}
+
+/**
+ * Plans ajoutés par le musée, validés au chargement du jeu (même validation que la bibliothèque), un plan par image
+ * (`attendre()` : ex. `() => new Promise(requestAnimationFrame)`). Un plan invalide, ou trop long à valider
+ * (`limiteMs`, 2 s), est écarté avec un message en console ; le jeu garde alors la bibliothèque pour sa difficulté.
+ *
+ * @param {Array<{id: string, difficulte: string, plan: string[]}>} plans
+ * @returns {Promise<Array>} les plans valides
+ */
+export async function validerPlansDuMusee(plans, { attendre = async () => {}, limiteMs = 2000, journal = console, maintenant = () => Date.now(), valider = validerPlan } = {}) {
+    const valides = [];
+    for (const p of Array.isArray(plans) ? plans : []) {
+        await attendre();
+        const debut = maintenant();
+        const erreurs = valider(p?.plan ?? [], p?.difficulte ?? null);
+        const duree = maintenant() - debut;
+        if (erreurs.length) journal.warn(`Plan ${p?.id ?? '?'} écarté : ${erreurs[0]}`);
+        else if (duree > limiteMs) journal.warn(`Plan ${p?.id ?? '?'} écarté : validation trop longue (${duree} ms)`);
+        else valides.push(p);
+    }
+    return valides;
 }

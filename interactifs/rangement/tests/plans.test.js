@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { erreursDeFormat, lirePlan, miroir } from '../src/logique/plan.js';
 import { PLANS } from '../src/logique/plans.js';
-import { atteignables, erreursDAcces, resoudre, validerPlan } from '../src/logique/solveur.js';
+import { atteignables, erreursDAcces, erreursDeDifficulte, nonLivrables, permutations, POUSSEES, resoudre, validerPlan } from '../src/logique/solveur.js';
 
 const bas = (lignes) => [...Array(11 - lignes.length).fill('........'), ...lignes];
 
@@ -49,12 +49,57 @@ test('solveur : nombre minimal de poussées, insoluble, caisse lourde poussée �
     assert.equal(resoudre(lirePlan(bas(['.c..H...', '.###H##.', '....H...', '...dH..z', 'XXXXXXXX']))).soluble, false);
 });
 
+test('solveur étiqueté : chaque caisse fixée dans sa zone, reposer dans une autre zone est interdit', () => {
+    // Deux caisses de part et d'autre de l'échelle, deux zones au sol sous les bords
+    const deux = lirePlan(bas(['.c..H.c.', '.###H##.', '....H...', 'z..dH..z', 'XXXXXXXX']));
+    assert.equal(resoudre(deux, { affectation: { 0: 0, 1: 1 } }).soluble, true);
+    assert.equal(resoudre(deux, { affectation: { 0: 1, 1: 0 } }).soluble, false, 'la caisse de gauche ne va jamais à droite');
+    assert.deepEqual(nonLivrables(deux), { manquantes: [[1, 0]], complete: true }, 'une seule affectation possible');
+    // Livraison une à une : seule la caisse livrée est poussée, elle finit fixée dans sa zone
+    const livraison = resoudre(deux, { livree: 1, affectation: [0, 1] });
+    assert.deepEqual(livraison.solution.map(c => c.caisse), [1]);
+    assert.equal(livraison.mondes.at(-1).caisses[1].fixee, true);
+    // Deux caisses sur une corniche, une échelle entre elles, une zone au sol de chaque côté : elles ne se croisent pas
+    const corniche = lirePlan(bas(['..c.c...', '.##H##..', '...H....', 'z..H..zd', 'XXXXXXXX']));
+    assert.deepEqual(nonLivrables(corniche).manquantes, [[1, 0]], 'la caisse de droite ne passe pas à gauche de l\'autre');
+    // Une zone au passage, sur le plancher : poussée vers le bord, la caisse y repose (fausse) avant de tomber → interdit
+    const passage = lirePlan(bas(['.z.cdH..', '.#####H.', '......H.', 'z.....H.', 'XXXXXXXX']));
+    assert.equal(resoudre(passage, { affectation: { 0: 0 } }).soluble, true, 'sa zone est celle du plancher');
+    assert.equal(resoudre(passage, { affectation: { 0: 1 } }).soluble, false, 'la zone du sol est derrière une autre zone');
+    assert.deepEqual(permutations(3).map(p => p.join('')).sort(), ['012', '021', '102', '120', '201', '210']);
+    assert.equal(permutations(5).length, 120);
+});
+
+test('règles de difficulté : poussées, échelle continue, rangées vides, zigzag, muret, deux étages', () => {
+    const r = (poussees, ys = [1, 2]) => ({ soluble: true, poussees, solution: ys.map(y => ({ y })) });
+    const facile = ['........', '........', '........', '.c..H...', '.###H##.', '....H...', '....H...', '....H...', '....H...', 'z..dH...', 'XXXXXXXX'];
+    assert.match(erreursDeDifficulte(facile, 'facile', r(3)).join(), /trois rangées vides/);
+    assert.match(erreursDeDifficulte(facile, 'facile', r(9)).join(), /9 poussées pour un plan facile/);
+    const coupee = facile.map((l, y) => (y === 6 ? '........' : l));
+    assert.match(erreursDeDifficulte(coupee, 'facile', r(3)).join(), /échelle continue/);
+    assert.match(erreursDeDifficulte(facile, 'moyen', r(7)).join(), /attendu : 8 à 14/);
+    const difficile = ['........', '...H....', '...H....', '...H....', '#..H###.', '...H....', '..BH....', '###H###.', '........', '...d....', 'XXXXXXXX'];
+    const e = erreursDeDifficulte(difficile, 'difficile', r(14, [3])).join();
+    assert.match(e, /colonne 4 relie plus de deux étages/);
+    assert.match(e, /muret de deux briques/);
+    assert.match(e, /deux étages/);
+    assert.deepEqual(POUSSEES, { facile: [1, 8], moyen: [8, 14], difficile: [14, Infinity] });
+});
+
 test('validation : docker coincé après une chute, zone hors d\'atteinte, caisse en l\'air', () => {
     // À droite, le docker descend du plancher dans un creux d'où rien ne remonte (ni échelle ni marche)
     const creux = lirePlan(bas(['.c.d.H..', '.####H#.', '.....H..', '.......z', 'z.....BB', 'XXXXXXXX']));
     assert.match(erreursDAcces(creux, creux.departs[0]).join(), /docker coincé en 7,8/);
     assert.equal(atteignables(creux, 7, 8).cases.has('3,5'), false);
     assert.match(validerPlan(bas(['.c.d....', '........', 'z.......', 'XXXXXXXX'])).join(), /en l'air/);
+});
+
+test('validation : une caisse calée sur une caisse mobile à portée reste à portée (elle descendra)', () => {
+    // La caisse 0 est coincée entre deux blocs, posée sur la caisse 1 que le docker peut pousser depuis (2, 8)
+    const pile = lirePlan(bas(['.d......', '.##c##..', '...c....', 'z.###..z', 'XXXXXXXX']));
+    assert.doesNotMatch(erreursDAcces(pile, pile.departs[0]).join(), /caisse/);
+    const fixee = { ...pile, caisses: pile.caisses.map(c => (c.id === 1 ? { ...c, fixee: true } : c)) };
+    assert.match(erreursDAcces(fixee, pile.departs[0]).join(), /caisse 0 hors d'atteinte/);
 });
 
 test('bibliothèque : 5 faciles, 8 moyens, 7 difficiles, identifiants uniques', () => {
@@ -67,10 +112,8 @@ test('bibliothèque : 5 faciles, 8 moyens, 7 difficiles, identifiants uniques', 
 for (const p of PLANS) {
     test(`plan ${p.id} (${p.difficulte}) et son miroir passent la validation`, () => {
         const debut = Date.now();
-        assert.deepEqual(validerPlan(p.plan, p.difficulte), []);
-        const r = resoudre(lirePlan(p.plan));
-        assert.equal(r.poussees, p.poussees, 'nombre minimal de poussées noté dans la bibliothèque');
-        assert.equal(resoudre(lirePlan(miroir(p.plan))).poussees, p.poussees, 'le miroir se résout pareil');
-        assert.ok(Date.now() - debut < 2000, 'validation complète en moins de 2 s (un seul calcul du jeu : bien moins)');
+        assert.deepEqual(validerPlan(p.plan, p.difficulte), [], 'toutes les affectations, miroir, règles de difficulté');
+        assert.ok(Date.now() - debut < 2000, 'validation en moins de 2 s (limite des plans du musée au chargement)');
+        assert.equal(resoudre(lirePlan(p.plan)).poussees, p.poussees, 'nombre minimal de poussées (affectation la plus favorable) noté dans la bibliothèque');
     });
 }

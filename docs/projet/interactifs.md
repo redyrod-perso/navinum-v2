@@ -750,11 +750,24 @@ encore celui du modèle.
 - `src/logique/monde.js` : grille, caisses, dockers ; règles de déplacement (marcher, échelles, chute, marche,
   poussée, chute des caisses, caisse lourde à deux dockers dans la seconde, heure du serveur en paramètre).
 - `src/logique/entrepot.js` : verdict (fixée, ou retour au départ / replacement), annulations (3 par entrepôt),
+  `jouer()`, `juger()`, `annuler()` et `recommencer()` rendent `aJuger` (caisses immobilisées dans une zone, y compris
+  celles qui tombent quand la caisse du dessous est renvoyée ou annulée),
   vote pour recommencer (20 s, le bot dit oui), caisses coincées, temps limite et alerte, caisses à passer, suite des
   entrepôts, tirage d'un plan (miroir une fois sur deux).
 - `src/logique/plan.js`, `solveur.js`, `plans.js` : format des plans (11 × 8), solveur en largeur (deux dockers
-  supposés), validation d'un plan (soluble en lui-même et en miroir, tout atteignable, docker jamais coincé, aussi
-  après chaque poussée de la solution), 20 plans embarqués ; `configuration.js` : contrôles de la configuration.
+  supposés) et validation d'un plan :
+  - soluble en lui-même et en miroir **pour chaque affectation caisse → zone** : les étiquettes viennent des
+    propositions du serveur, posées au hasard ; une caisse qui repose dans une autre zone que la sienne serait jugée
+    fausse (transition interdite). `nonLivrables()` cherche pour chaque affectation un ordre où les caisses sont
+    livrées une à une : condition suffisante, rapide, proche de la façon dont on joue ;
+  - tout atteignable (une caisse posée sur une caisse mobile à portée compte comme à portée), docker jamais coincé,
+    au départ et après chaque poussée de la solution ;
+  - règles de difficulté : poussées (facile ≤ 8, moyen 8 à 14, difficile ≥ 14) ; échelle continue en facile ; échelles
+    en zigzag, muret de deux briques et poussées sur deux étages en difficile.
+  20 plans embarqués « à fosses » : une zone sous le niveau où roulent les caisses forme une fosse ; remplie, elle sert
+  de pont, ce qui permet toutes les affectations. `configuration.js` : contrôles de la configuration, et
+  `validerPlansDuMusee()` : plans du musée validés au chargement, un par image, écartés (message en console) s'ils
+  sont invalides ou demandent plus de 2 s.
 - Tests : `npm test` (node --test, comme les autres jeux), un test par règle des sections 2 et 3 ; chaque plan et
   son miroir validés.
 
