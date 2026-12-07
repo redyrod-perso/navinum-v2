@@ -545,7 +545,7 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   - **Fin de manche** (1.7.1) : sur l'image dévoilée aux teintes des joueurs, le **classement** (rang, initiale, nom,
     % dévoilé, vies perdues, points de la manche, cause de la fin), le total cumulé, puis « Voir le cartel » (cartel
     et quiz, chacun pour soi). **Fin de partie** : classement au total des scores.
-- **Bot** (1.8.0, #334, partie 2/3) : seul, le joueur affronte un mineur animé par sa page, branché sur le moteur
+- **Bot** (1.8.0, #334, parties 2/3 et 3/3) : seul, le joueur affronte un mineur animé par sa page, branché sur le moteur
   comme un joueur de plus (`src/logique/bot.js`, logique pure : `decider()` rend à chaque pas la direction tenue, même
   vitesse et mêmes règles, il ne lit que ce qu'un joueur voit). Déclaré par `x-navinum.bot` du manifeste (noms
   « Pioche », « Lanterne », « Burin », « Fouine », jamais celui du joueur ; niveaux `facile`, `moyen`, `difficile`),
@@ -554,18 +554,23 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   médaille pour lui (scénario PHP : `tests/Functional/JeuDevoilementTest.php`). Le serveur l'ajoute aussi aux parties
   en groupe d'un seul joueur (#332), pour le réseau (#335).
   - Boucle : à l'abri sur un bord → cible → tracé → retour. Cible : rectangles candidats notés par la capture simulée
-    (vrai `fermerTrace` sur une copie de la grille) contre le danger (rôdeurs, gardiens à la fermeture, traqueur) ;
-    abandon et retour par le plus court si un danger approche ; tracé touché par un autre (mèche de contact) :
-    refermer par le plus court. Il ne marche jamais sur un tracé.
+    (vrai `fermerTrace` sur une copie de la grille) contre le danger (rôdeurs, gardiens à la fermeture, traqueur,
+    **autres mineurs** à `MENACE_MINEURS` de leur vitesse) ; abandon et retour par le plus court si un danger
+    approche ; tracé touché par un autre (mèche de contact) : refermer par le plus court.
+  - **À plusieurs** (1.9.0, partie 3/3) : il ne marche jamais sur un tracé adverse sauf pour l'attaquer. Attaque
+    (`attaque` du niveau) : facile jamais (il écarte aussi les zones qui engloberaient un tracé adverse) ; moyen au
+    passage (tracé adverse juste à côté de lui) ; difficile aussi de loin, en longeant le bord sans gardien jusqu'à un
+    tracé adverse d'au moins 6 cases.
   - Trois niveaux = mêmes règles, réglages différents (`NIVEAUX_BOT` : réaction, pause, taille des zones, marge,
     arrêts et distractions voulus, pièges, bonus).
   - **Sans à-coup** : le choix d'une cible (une capture simulée coûte environ 0,3 ms) est un générateur
     (`chercherPlan`) avancé de `CALCULS_PAR_SECONDE` (480) captures simulées par seconde au plus, pendant la pause du
     bot sur son bord ; seule la fuite devant un gardien calcule tout de suite, depuis sa seule case. La boucle du jeu
     découpe les images longues en pas de 1/60 s au plus (le moteur n'avance jamais un mineur de deux cases d'un coup).
-  - Outils : `outils/simulation.js` (manche simulée en Node, `jouerEnParallele` sur les cœurs), `npm run tournoi`
-    (statistiques par niveau, pour régler les niveaux sur des chiffres), `outils/essai-bot.html` (essai à l'œil avec
-    `npm run dev`, hors du build). Tests : `tests/bot.test.js`.
+  - Outils : `outils/simulation.js` (`jouerPartie` : manche entre bots et mineurs immobiles, en Node ;
+    `jouerEnParallele` sur les cœurs), `npm run tournoi` (statistiques par niveau, pour régler les niveaux sur des
+    chiffres ; `--duels` : niveaux face à face), `outils/essai-bot.html` (essai à l'œil avec `npm run dev`, hors du
+    build). Tests : `tests/bot.test.js`. Comment un jeu anime son bot : kit du développeur, « Animer le bot ».
 - **Rôdeurs en fuite** (1.3.0, décision du porteur) : si chaque zone fermée abrite un rôdeur, la **plus petite est
   dévoilée quand même** et ses rôdeurs s'enfuient dans la plus grande (traînée d'étincelles, « Le rôdeur s'enfuit ») :
   un tracé dévoile toujours quelque chose, sans retirer d'ennemi. S'il existe une zone sans rôdeur, elle seule est
