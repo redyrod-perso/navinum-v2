@@ -3,7 +3,7 @@ import { epreuveDuTheme, libelleTheme, normaliserConfig, questionsDuTheme, surti
 import {
     SECONDES_URGENCE, aDesGains, anecdoteRevelee, annonceQuestion, annonceVerdict, apresVerdict, bonneReponseRevelee,
     classement, delaiSuivante, estLeader, etatReponse, initiale, joueursAffiches, lettreReponse, minuteurActif,
-    minuteurUrgent, ordinal, partRestante, rangDe, reponseDeLaTouche, tempsDeReponse, unitePoints, xpGagnes,
+    minuteurUrgent, ordinal, partRestante, rangDe, reponseDeLaTouche, cleReponse, tempsDeReponse, unitePoints, xpGagnes,
 } from './logique/partie.js';
 
 // Client Navinum : SEUL point d'accès du quiz à Navinum (API, temps réel Mercure, identification).
@@ -845,7 +845,7 @@ function QuizApp() {
                         return (
                             <button
                                 type="button"
-                                key={index}
+                                key={cleReponse(currentQuestionIndex, index)}
                                 className={`etiquette${verdict ? ` etiquette--${verdict}` : ''}${choisie ? ' etiquette--choisie' : ''}`}
                                 onClick={() => selectAnswer(index)}
                                 disabled={showResult}

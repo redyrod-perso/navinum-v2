@@ -84,6 +84,10 @@ export function reponseDeLaTouche(touche) {
 /** Lettre d'une réponse (A à D), affichée devant elle et rappelant la touche. */
 export const lettreReponse = (index) => 'ABCD'[index] ?? '';
 
+// Clé React d'un bouton de réponse : neuve à chaque question, pour qu'aucun état du bouton touché (survol
+// « collant » des écrans tactiles, transition) ne passe sur la réponse au même emplacement à la question suivante
+export const cleReponse = (question, index) => `${question}-${index}`;
+
 /** Progression du joueur (pourcentage de bonnes réponses, borné à 0–100). */
 export function progression(score, total) {
     if (!total || total <= 0) return 0;

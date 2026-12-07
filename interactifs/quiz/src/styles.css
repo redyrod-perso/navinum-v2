@@ -217,7 +217,10 @@ body.nv-avec-bandeau #root:has(> .quiz-partie, > .quiz-fin) { min-height: calc(1
     text-align: left;
     cursor: pointer;
 }
-.etiquette:hover:not(:disabled) { border-color: var(--nv-progression-texte); background: var(--nv-surface-haute); }
+/* Survol seulement avec un vrai pointeur : au toucher, :hover « colle » au bouton touché */
+@media (hover: hover) {
+    .etiquette:hover:not(:disabled) { border-color: var(--nv-progression-texte); background: var(--nv-surface-haute); }
+}
 .etiquette:focus-visible { outline: none; border-color: var(--nv-progression-texte); box-shadow: var(--nv-focus); }
 .etiquette__lettre {
     flex: none;

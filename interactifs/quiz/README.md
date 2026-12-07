@@ -55,6 +55,9 @@ décide de la fin et du gagnant. Contrôleur : `src/Controller/SessionController
   - couleurs : variables `--nv-*` uniquement (papier du cartel : `--nv-sable-50`, encre `--nv-nuit-800`) ; polices
     du système (empattements : Iowan Old Style, Palatino, Georgia…) ; sans `prefers-reduced-motion` seulement :
     anneau du minuteur, barre d'attente, apparition de l'anecdote, montée des marches du podium.
+- **Réponses neuves à chaque question (1.4.1)** : survol des étiquettes seulement avec un vrai pointeur
+  (`@media (hover: hover)`) et boutons recréés à chaque question (`cleReponse`) ; au toucher, le cadre de la réponse
+  choisie restait sur la réponse au même emplacement à la question suivante.
 
 ### Manifeste et configuration
 

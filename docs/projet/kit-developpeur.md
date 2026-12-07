@@ -832,6 +832,10 @@ hauteur manque le plus.
   jamais `screen.orientation` en direct (règle des interactifs : tout passe par la librairie).
 - **Styles en ligne** (`style={{ … }}`) : à éviter pour la mise en page, car une media query ne peut pas les
   remplacer. Utiliser des classes.
+- **Survol (`:hover`) seulement dans `@media (hover: hover)`** : au toucher, le bouton touché garde `:hover` jusqu'au
+  toucher suivant. Si le même bouton sert encore à l'écran suivant (même `key` React), son cadre de survol y reste
+  affiché (bug du quiz, 1.4.1 : la bordure de la réponse choisie restait sur la réponse au même emplacement à la
+  question suivante). Donner aussi une `key` neuve aux boutons qui changent de sens d'un écran à l'autre.
 
 ## Retours d'expérience des 7 différences
 
