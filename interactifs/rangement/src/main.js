@@ -37,8 +37,9 @@ import { erreursDeConfiguration, validerPlansDuMusee } from './logique/configura
 import { coincees, DUREE_VOTE, verdictLocal } from './logique/entrepot.js';
 import { conseil, decider, NIVEAUX } from './logique/bot.js';
 import {
-    Abandon, annuler, aPasserAuServeur, arbitre, cloreVote, enAttenteDeVerdict, presentsDe, etatDeDepart, finir, finParLeServeur,
-    juger, lotsDuServeur, mondeAffiche, planDe, pousser, PREPARATION, proposer, tirerPlans, VERDICT_ORPHELIN, voteOuvert, voter,
+    Abandon, annuler, aPasserAuServeur, arbitre, cloreVote, COUT_RETOUR, DUREE_RETOUR, enAttenteDeVerdict, entrepotRegle, entrepotSuivant,
+    presentsDe, etatDeDepart, finir, finParLeServeur, juger, lotsDuServeur, mondeAffiche, planDe, pousser, PREPARATION, proposer,
+    revenirAvantBlocage, tirerPlans, VERDICT_ORPHELIN, voteOuvert, voter,
 } from './logique/equipe.js';
 import { objetsEntrainement, reglages, tableDesZones, tirerLots } from './logique/jeu.js';
 import { pas } from './logique/monde.js';
@@ -57,6 +58,8 @@ const PACKS = { voyage: { textes: textesVoyage, ...zonesVoyage } };
 const PASSER_REESSAI = 5000;
 /** Battement des positions à l'arrêt (ms). */
 const BATTEMENT = 3000;
+/** Seul (avec le bot, ou à l'entraînement) : personne à attendre, l'annonce du premier entrepôt est courte (ms, #360). */
+const PREPARATION_SEUL = 2000;
 
 const { NavinumAPI } = window;
 const api = new NavinumAPI({ debug: /[?&]debug\b/.test(window.location.search), mercureHub: window.APP_CONFIG?.MERCURE_PUBLIC_URL });
@@ -72,6 +75,8 @@ const etat = {
     part: [], indicesEpuises: new Set(), indiceEnVol: false, cleCarnet: '', finEnvoyee: null,
     equipe: null, partage: null, positions: {}, ecran: null, memoiresBots: {}, botEnVol: false, conseil: { cle: '', element: null },
     coincees: [], cleCoincees: '', message: null, confirmer: false, enVol: false, arbitrage: false,
+    // Blocage (#360) : règle du plancher dite au premier blocage de la partie (clé de ce blocage), blocage annoncé
+    plancherDit: null, blocageAnnonce: '', nomTouche: '', positionsRegle: {}, minuteurOuverture: null,
     attentes: new Map(), dernierSignal: 0, minuteur: null, verdictMinuteur: null, arrets: [],
 };
 let vue = null;
@@ -142,6 +147,7 @@ function presentation() {
     return [
         el('h1', {}, etat.config.titre || t.titre),
         el('p', {}, etat.config.consigne || t.consigne),
+        el('p', { class: 'en-ordre' }, t.ordre),
         el('p', { class: 'nv-doux' }, t.accueil),
         etat.entrainement ? el('p', { class: 'nv-doux' }, t.entrainement) : null,
     ];
@@ -325,6 +331,7 @@ function surEtat(nouveau) {
     etat.partage = nouveau;
     if (!nouveau) return;
     if (!avant || avant.entrepot !== nouveau.entrepot) {
+        etat.positionsRegle = etat.positions; // pour montrer le plateau réglé pendant la pause
         etat.positions = {}; // nouvel entrepôt : tous les dockers au départ
         etat.memoiresBots = {};
         etat.confirmer = false;
@@ -470,7 +477,8 @@ async function passerAuServeur(rangs) {
 async function ecrireDepart() {
     await etat.plansPrets;
     const r = etat.reglages;
-    const plans = tirerPlans(etat.bibliotheque, r.difficultes, r.tempsLimite);
+    // Seul avec le bot (#360) : on ne pousse jamais à deux, les caisses lourdes deviennent ordinaires
+    const plans = tirerPlans(etat.bibliotheque, r.difficultes, r.tempsLimite, Math.random, { allege: joueurs().some(j => j.bot) });
     // Objets tirés par le serveur au démarrage (lots et bonnes zones mélangées) ; à l'entraînement, par le jeu
     const lots = etat.entrainement ? tirerLots(etat.objets, r.caisses) : lotsDuServeur(epreuve()?.lots, r.caisses);
     if (plans.some(p => !p) || !lots) {
@@ -481,7 +489,9 @@ async function ecrireDepart() {
     }
     await ecrire((lu) => {
         if (lu) throw new Abandon('départ déjà écrit');
-        return { etat: etatDeDepart({ plans, lots, annulations: r.annulations, plan: planDe(plans[0], bibliothequeComplete()), debut: maintenant() + PREPARATION }) };
+        // À plusieurs, le temps que chacun reçoive l'état ; seul, personne à attendre (#360)
+        const preparation = seulAvecLeBot() ? PREPARATION_SEUL : PREPARATION;
+        return { etat: etatDeDepart({ plans, lots, annulations: r.annulations, plan: planDe(plans[0], bibliothequeComplete()), debut: maintenant() + preparation }) };
     });
 }
 
@@ -531,9 +541,15 @@ function rendre() {
         return;
     }
     if (maintenant() < p.debut) {
-        if (etat.ecran !== `attente-${p.entrepot}`) ecranAttente(p);
+        // Plateau réglé (#360) gardé à l'écran avec le bilan ; sinon (premier entrepôt) l'annonce
+        const regle = entrepotRegle(p, ctx());
+        const cle = `${regle ? 'pause' : 'attente'}-${p.entrepot}`;
+        if (etat.ecran !== cle) (regle ? ecranPause(p, regle) : ecranAttente(p));
         else majAttente(p);
         majFiches();
+        // Ouverture à l'heure dite, sans attendre le battement suivant
+        clearTimeout(etat.minuteurOuverture);
+        etat.minuteurOuverture = setTimeout(rendre, Math.max(0, p.debut - maintenant()) + 20);
         return;
     }
     const cle = `jeu-${p.entrepot}-${noms().join(',')}`;
@@ -544,41 +560,111 @@ function rendre() {
     majJeu();
 }
 
-/** Annonce de l'entrepôt (et bilan du précédent) jusqu'à son ouverture, commune à toute l'équipe. */
+/**
+ * Annonce du premier entrepôt jusqu'à son ouverture, commune à toute l'équipe ; « Commencer » l'ouvre tout de suite
+ * (n'importe quel joueur). Aussi l'annonce d'un entrepôt suivant quand le plateau réglé ne peut pas être montré (état
+ * d'avant #360, sans positions) : avec le bilan du précédent.
+ */
 function ecranAttente(p) {
     etat.ecran = `attente-${p.entrepot}`;
     vue?.commandes.debrancher();
     vue = null;
     const t = textes();
-    const ref = p.plans[p.entrepot];
     const b = p.bilan;
     const compte = el('p', { class: 'en-compte', role: 'timer', 'aria-live': 'off' });
-    // Le compte à rebours d'abord : visible sans défilement, même en paysage sous un long bilan
+    // Le compte à rebours et le bouton d'abord : visibles sans défilement, même en paysage sous un long bilan
     afficher(el('section', { class: 'nv-panneau nv-pile en-intro' },
         compte,
+        boutonSuivant(p, 'Commencer'),
         b ? el('div', { class: 'en-bilan' },
             el('h1', { tabindex: '-1' }, b.cause === 'range' ? t.range : t.tempsEcoule),
             el('p', {}, resumeBilan(b)),
             fiches(b.fixees),
             passees(b.passer)) : null,
-        el(b ? 'h2' : 'h1', { tabindex: '-1' }, t.lieux?.[ref.difficulte] || majuscule(t.entrepot)),
-        el('p', { class: 'nv-doux' }, `${majuscule(t.entrepot)} ${p.entrepot + 1} sur ${p.plans.length} · ${ref.difficulte}${ref.limite ? ` · ${duree(ref.limite * 1000)}` : ''}`),
-        el('p', {}, etat.config.consigne || t.consigne)));
+        ...annonceEntrepot(p, b ? 'h2' : 'h1')));
+    if (p.entrepot === 0) etat.plancherDit = null; // nouvelle partie : la règle du plancher sera redite
     app.querySelector('h1').focus();
-    annoncer(b ? `${b.cause === 'range' ? t.range : t.tempsEcoule} ${resumeBilan(b)}` : `${majuscule(t.entrepot)} ${p.entrepot + 1}`);
+    annoncer(b ? `${b.cause === 'range' ? t.range : t.tempsEcoule} ${resumeBilan(b)}` : `${majuscule(t.entrepot)} ${p.entrepot + 1}. ${t.ordre}`);
+    majAttente(p);
+}
+
+/** Annonce d'un entrepôt : lieu, rang, difficulté, temps, consigne, et que l'ordre compte (#360). */
+function annonceEntrepot(p, titre) {
+    const t = textes();
+    const ref = p.plans[p.entrepot];
+    return [
+        el(titre, { tabindex: '-1' }, t.lieux?.[ref.difficulte] || majuscule(t.entrepot)),
+        el('p', { class: 'nv-doux' }, `${majuscule(t.entrepot)} ${p.entrepot + 1} sur ${p.plans.length} · ${ref.difficulte}${ref.limite ? ` · ${duree(ref.limite * 1000)}` : ''}`),
+        el('p', {}, etat.config.consigne || t.consigne),
+        el('p', { class: 'en-ordre' }, t.ordre),
+    ];
+}
+
+/** « Entrepôt suivant » (ou « Commencer ») : n'importe quel joueur ouvre l'entrepôt annoncé tout de suite (#360). */
+function boutonSuivant(p, texte) {
+    return el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal en-suivant', onclick: () => ouvrirSuivant(p.entrepot) }, texte);
+}
+
+async function ouvrirSuivant(entrepot) {
+    await ecrire((lu) => entrepotSuivant(lu, ctx(entrepot), { maintenant: maintenant() }));
+    rendre();
+}
+
+/**
+ * Pause après un entrepôt réglé (#360) : son plateau reste affiché (caisses où elles ont fini), avec le bilan, le score
+ * et « Entrepôt suivant » ; sans clic, le suivant s'ouvre seul à la fin de la pause (`PAUSE`, 30 s).
+ */
+function ecranPause(p, regle) {
+    etat.ecran = `pause-${p.entrepot}`;
+    vue?.commandes.debrancher();
+    vue = null;
+    const t = textes();
+    const b = p.bilan;
+    const contexte = { ...ctx(b.entrepot), positions: etat.positionsRegle };
+    const m = mondeAffiche(regle, contexte);
+    const plateau = new Plateau({
+        textes: t, nomZone, objet,
+        dockers: joueurs().map(j => ({ nom: nomAffiche(j), initiale: (j.nom.trim()[0] || '?').toUpperCase(), bot: j.bot })),
+        onCase: (x, y) => nommerCaisseEn(plateau, m, x, y),
+    });
+    plateau.creer(m);
+    plateau.maj(m, { controle: noms().indexOf(moi()) });
+    const legende = el('ul', { class: 'en-legende', 'aria-label': 'Zones' },
+        regle.zones.map((z, i) => el('li', {}, el('b', {}, lettre(i)), ' ', nomZone(z.zone))));
+    afficher(el('section', { class: 'en-jeu en-jeu--pause', 'aria-label': `${majuscule(t.entrepot)} ${b.entrepot + 1} : bilan` },
+        el('header', { class: 'en-entete' },
+            el('span', { class: 'en-entete__lieu' }, `${b.entrepot + 1}/${p.plans.length} · ${t.lieux?.[p.plans[b.entrepot].difficulte] || ''}`),
+            el('span', { class: 'en-temps' }, `Score : ${p.score}`)),
+        legende,
+        el('div', { class: 'en-centre' }, plateau.racine),
+        el('div', { class: 'en-pause' },
+            el('h1', { tabindex: '-1' }, b.cause === 'range' ? t.range : t.tempsEcoule),
+            el('p', {}, resumeBilan(b)),
+            el('div', { class: 'en-pause__suite' }, boutonSuivant(p, `${majuscule(t.entrepot)} suivant`), el('p', { class: 'en-compte nv-doux', role: 'timer', 'aria-live': 'off' })),
+            fiches(b.fixees),
+            passees(b.passer),
+            el('div', { class: 'en-pause__annonce' }, ...annonceEntrepot(p, 'h2')))));
+    app.querySelector('h1').focus();
+    annoncer(`${b.cause === 'range' ? t.range : t.tempsEcoule} ${resumeBilan(b)}. Score de l'équipe : ${p.score}.`);
     majAttente(p);
 }
 
 function majAttente(p) {
     const compte = app.querySelector('.en-compte');
-    if (compte) compte.textContent = `${majuscule(textes().entrepot)} ${p.entrepot + 1} : ouverture dans ${Math.max(1, Math.ceil((p.debut - maintenant()) / 1000))} s`;
+    if (!compte) return;
+    const s = Math.max(1, Math.ceil((p.debut - maintenant()) / 1000));
+    compte.textContent = etat.ecran?.startsWith('pause-')
+        ? `Sinon, il s'ouvre seul dans ${s} s.`
+        : `${majuscule(textes().entrepot)} ${p.entrepot + 1} : ouverture dans ${s} s`;
 }
 
 function resumeBilan(b) {
     const t = textes();
     const n = b.fixees.length;
     return `${n} ${t.caisse}${n > 1 ? 's' : ''} rangée${n > 1 ? 's' : ''}${b.passer.length ? `, ${b.passer.length} passée${b.passer.length > 1 ? 's' : ''}` : ''}`
-        + ` · ${b.erreurs} erreur${b.erreurs > 1 ? 's' : ''} · ${b.score} points`;
+        + ` · ${b.erreurs} erreur${b.erreurs > 1 ? 's' : ''}`
+        + (b.retours ? ` · ${b.retours} poussée${b.retours > 1 ? 's' : ''} défaite${b.retours > 1 ? 's' : ''} (−${b.retours * COUT_RETOUR})` : '')
+        + ` · ${b.score} points`;
 }
 
 function nomAffiche(j) {
@@ -592,6 +678,7 @@ function construireJeu(p) {
     const plateau = new Plateau({
         textes: t, nomZone, objet,
         dockers: joueurs().map(j => ({ nom: nomAffiche(j), initiale: (j.nom.trim()[0] || '?').toUpperCase(), bot: j.bot })),
+        onCase: (x, y) => { if (enJeu()) nommerCaisseEn(plateau, mondeAffiche(etat.partage, ctx()), x, y); },
     });
     plateau.creer(mondeAffiche(p, ctx()));
     const commandes = vue?.commandes || new Commandes({ onPas: bouger, onTouche: touche });
@@ -603,17 +690,24 @@ function construireJeu(p) {
     const verdictBandeau = el('div', { class: 'en-verdict', role: 'status', hidden: true });
     const outils = el('div', { class: 'en-outils', role: 'group', 'aria-label': 'Outils' });
     const coequipier = el('p', { class: 'en-coequipier nv-doux' });
+    // Blocage (#360) : deux boutons sous le message, construits une fois (le focus clavier reste dessus)
+    const blocage = el('div', { class: 'en-blocage', role: 'group', 'aria-label': 'Blocage', hidden: true },
+        el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: faireRevenir }, 'Revenir avant le blocage'),
+        el('button', { type: 'button', class: 'nv-bouton', onclick: demanderRecommencer }, 'Recommencer'));
+    // Zone réservée sous le plateau (à côté en paysage), de hauteur fixe : message, blocage, équipe, et la fiche
+    // par-dessus ; le plateau ne change jamais de taille et n'est jamais recouvert (#360)
+    const infos = el('div', { class: 'en-infos' }, el('div', { class: 'en-infos__texte' }, message, coequipier), blocage, verdictBandeau);
     const carnet = el('dialog', { class: 'nv-panneau en-carnet', 'aria-labelledby': 'en-carnet-titre' });
     carnet.addEventListener('close', () => { etat.cleCarnet = ''; });
-    vue = { plateau, commandes, temps, annulations, message, verdict: verdictBandeau, outils, coequipier, carnet };
+    vue = { plateau, commandes, temps, annulations, message, verdict: verdictBandeau, outils, coequipier, blocage, carnet };
     afficher(el('section', { class: 'en-jeu', 'aria-label': `${majuscule(t.entrepot)} ${p.entrepot + 1}` },
         el('header', { class: 'en-entete' },
             el('span', { class: 'en-entete__lieu' }, `${p.entrepot + 1}/${p.plans.length} · ${t.lieux?.[ref.difficulte] || ''}`),
             temps, annulations),
         el('p', { class: 'en-consigne' }, etat.config.consigne || t.consigne),
         legende,
-        el('div', { class: 'en-centre' }, plateau.racine, verdictBandeau),
-        message, coequipier, outils,
+        el('div', { class: 'en-centre' }, plateau.racine),
+        infos, outils,
         el('div', { class: 'en-commandes' }, commandes.croix()),
         carnet));
     commandes.brancher();
@@ -630,10 +724,13 @@ function majJeu() {
     vue.annulations.textContent = `↶ ${p.annulations}`;
     vue.annulations.setAttribute('aria-label', `${p.annulations} annulation${p.annulations > 1 ? 's' : ''}`);
     majTemps();
-    const t = textes();
-    const message = etat.message || (etat.coincees.length ? t.coincee : '');
+    // Une caisse posée dans une zone attend son verdict (serveur) : ce n'est pas un blocage, même un instant
+    const bloque = etat.coincees.length > 0 && !voteOuvert(p) && !etat.confirmer && enAttenteDeVerdict(p).length === 0;
+    const message = etat.message || (bloque ? texteBlocage() : '');
     vue.message.textContent = message;
     vue.message.className = `en-message${message ? ' nv-alerte nv-alerte--info' : ''}`;
+    vue.blocage.hidden = !bloque;
+    vue.coequipier.hidden = bloque;
     vue.coequipier.textContent = texteEquipe();
     // Les outils sont redessinés : le bouton qui avait le focus (clavier) le garde
     const focus = [...vue.outils.children].indexOf(document.activeElement);
@@ -653,7 +750,9 @@ function texteEquipe() {
         const autres = joueurs().filter(j => j.nom !== moi()).map(j => j.nom + (j.bot || presents.includes(j.nom) ? '' : ' (absent)'));
         return `Avec ${autres.join(', ')}. Une ${textes().caisseLourde} se pousse à deux, dans le même sens.`;
     }
-    const aide = `${bot.nom} (bot) vous suit. Poussez une ${textes().caisseLourde} : le bot vient la pousser avec vous.`;
+    // Plan allégé (seul avec le bot, #360) : pas de caisse lourde, donc rien à dire sur elles
+    const allege = Boolean(etat.partage?.plans[etat.partage.entrepot]?.allege);
+    const aide = allege ? `${bot.nom} (bot) vous suit.` : `${bot.nom} (bot) vous suit. Poussez une ${textes().caisseLourde} : le bot vient la pousser avec vous.`;
     if (bot.niveau === 'difficile') {
         const element = conseilDuBot();
         if (element !== null) return `${bot.nom} (bot) : « On fait tomber ${objet(element).nom} d'abord ? » ${aide}`;
@@ -675,8 +774,9 @@ function conseilDuBot() {
 
 function outilsJeu(p) {
     return [
-        el('button', { type: 'button', class: 'nv-bouton', disabled: p.annulations <= 0 || p.historique.length === 0, onclick: faireAnnuler, 'aria-keyshortcuts': 'U' }, `Annuler (${p.annulations})`),
-        el('button', { type: 'button', class: 'nv-bouton', onclick: () => { etat.confirmer = true; majJeu(); vue.outils.querySelector('button')?.focus(); } }, 'Recommencer'),
+        // Pendant un blocage, « Recommencer » est sous son message (et « Annuler » cède la place en petit paysage)
+        el('button', { type: 'button', class: 'nv-bouton en-outil--annuler', disabled: p.annulations <= 0 || p.historique.length === 0, onclick: faireAnnuler, 'aria-keyshortcuts': 'U' }, `Annuler (${p.annulations})`),
+        el('button', { type: 'button', class: 'nv-bouton en-outil--recommencer', onclick: demanderRecommencer }, 'Recommencer'),
         // Carnet : pages réparties et indices (objets du musée seulement ; rien à l'entraînement)
         etat.entrainement ? null : el('button', { type: 'button', class: 'nv-bouton', 'aria-haspopup': 'dialog', 'aria-keyshortcuts': 'C', onclick: ouvrirCarnet }, `Carnet (${contenuDuCarnet().nombre})`),
     ].filter(Boolean);
@@ -836,6 +936,7 @@ function bouger(sens) {
     signalerPosition(moi());
     if (etat.message && !voteOuvert(p)) etat.message = null;
     majJeu();
+    nommerCaisseTouchee(sens);
 }
 
 async function pousserCaisse(sens, caisse) {
@@ -858,6 +959,7 @@ async function pousserCaisse(sens, caisse) {
         if (r.evenement === 'tentative') afficherMessage(bot ? `${bot.nom} (bot) arrive : poussez encore quand vous êtes sur la même case.` : textes().lourde);
         else etat.message = null;
         majJeu();
+        nommerCaisseTouchee(sens, caisse.element);
         await jugerCaisses(r.aJuger, entrepot);
     } finally {
         etat.enVol = false;
@@ -945,6 +1047,80 @@ async function faireAnnuler() {
     } finally {
         etat.enVol = false;
     }
+}
+
+function demanderRecommencer() {
+    etat.confirmer = true;
+    majJeu();
+    vue.outils.querySelector('button')?.focus();
+}
+
+/**
+ * Message du blocage (caisses coincées), annoncé une fois par blocage ; au premier de la partie, avec la règle du
+ * plancher (#360).
+ */
+function texteBlocage() {
+    const t = textes();
+    if (etat.plancherDit === null) etat.plancherDit = etat.cleCoincees;
+    const texte = etat.plancherDit === etat.cleCoincees ? `${t.coincee} ${t.plancher}` : t.coincee;
+    if (etat.blocageAnnonce !== etat.cleCoincees) {
+        etat.blocageAnnonce = etat.cleCoincees;
+        annoncer(texte);
+    }
+    return texte;
+}
+
+/**
+ * « Revenir avant le blocage » (#360) : poussées défaites jusqu'à une position soluble (solveur borné à
+ * `DUREE_RETOUR`), par l'état partagé ; sans annulation, `COUT_RETOUR` points par poussée défaite.
+ */
+async function faireRevenir() {
+    if (etat.enVol || !etat.partage) return;
+    etat.enVol = true;
+    const entrepot = etat.partage.entrepot;
+    try {
+        const horloge = () => performance.now();
+        const r = await ecrire((lu) => revenirAvantBlocage(lu, ctx(entrepot), { echeance: horloge() + DUREE_RETOUR, horloge }));
+        if (!r) {
+            majJeu();
+            return;
+        }
+        const n = r.defaites;
+        afficherMessage(`${n} poussée${n > 1 ? 's' : ''} défaite${n > 1 ? 's' : ''} : −${n * COUT_RETOUR} points.`
+            + (r.trouve ? '' : ' Toujours bloqué ? Revenez encore, ou recommencez.'));
+        majJeu();
+        vue?.outils.querySelector('button:not(:disabled)')?.focus();
+        await jugerCaisses(r.aJuger, entrepot);
+    } finally {
+        etat.enVol = false;
+    }
+}
+
+/** Nom de la marchandise de la caisse en (x, y), s'il y en a une : près d'elle et annoncé (#360). */
+function nommerCaisseEn(plateau, m, x, y) {
+    const caisse = m.monde.caisses.find(c => c.x === x && c.y === y);
+    if (!caisse) return;
+    plateau.montrerNom(m, caisse.id);
+    annoncer(`${caisse.lourde ? textes().caisseLourde : textes().caisse} : ${objet(caisse.element).nom}`);
+}
+
+/**
+ * Mon docker touche une caisse (celle qu'il vient de pousser, `poussee` ; ou une voisine sur sa rangée, du côté où il va
+ * d'abord) :
+ * son nom s'affiche près d'elle et il est annoncé, une fois tant que la caisse et le docker restent où ils sont.
+ */
+function nommerCaisseTouchee(sens = null, poussee = null) {
+    if (!vue || !enJeu()) return;
+    const m = mondeAffiche(etat.partage, ctx());
+    const d = m.monde.dockers[noms().indexOf(moi())];
+    if (!d) return;
+    const cotes = sens === 'gauche' ? [-1, 1] : [1, -1];
+    const caisse = (poussee !== null ? m.monde.caisses.find(c => c.element === poussee) : null)
+        ?? cotes.map(dx => m.monde.caisses.find(c => c.y === d.y && c.x === d.x + dx)).find(Boolean);
+    const cle = caisse ? `${etat.partage.entrepot}|${caisse.id}|${caisse.x},${caisse.y}|${d.x},${d.y}` : '';
+    if (cle === etat.nomTouche) return;
+    etat.nomTouche = cle;
+    if (caisse) nommerCaisseEn(vue.plateau, m, caisse.x, caisse.y);
 }
 
 async function proposerRecommencer() {

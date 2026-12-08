@@ -1,7 +1,7 @@
 // Plans et solveur (section 7) : format, validation des 20 plans embarqués et de leurs miroirs, solveur.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { erreursDeFormat, lirePlan, miroir } from '../src/logique/plan.js';
+import { alleger, erreursDeFormat, lirePlan, miroir } from '../src/logique/plan.js';
 import { PLANS } from '../src/logique/plans.js';
 import { atteignables, erreursDAcces, erreursDeDifficulte, nonLivrables, permutations, POUSSEES, resoudre, validerPlan } from '../src/logique/solveur.js';
 
@@ -140,5 +140,15 @@ test('miroir : toutes les affectations restent solubles (validerPlan ne les vér
     for (const d of ['facile', 'moyen', 'difficile']) {
         const p = PLANS.find(k => k.difficulte === d);
         assert.deepEqual(nonLivrables(lirePlan(miroir(p.plan))), { manquantes: [], complete: true }, p.id);
+    }
+});
+
+test('#360 : seul avec le bot, chaque plan allégé (caisses lourdes ordinaires) reste soluble, en miroir, pour chaque affectation', () => {
+    assert.deepEqual(alleger(['.c=d', 'XXXX']), ['.ccd', 'XXXX']);
+    const avecLourdes = PLANS.filter(p => p.plan.some(l => l.includes('=')));
+    assert.ok(avecLourdes.length >= 7, 'les plans difficiles et deux moyens ont des caisses lourdes');
+    for (const p of avecLourdes) {
+        // Sans difficulté : un plan difficile allégé n'a plus de caisse lourde, le reste de la validation s'applique
+        assert.deepEqual(validerPlan(alleger(p.plan)), [], `${p.id} allégé`);
     }
 });

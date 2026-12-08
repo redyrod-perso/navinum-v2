@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    Abandon, annuler, aPasserAuServeur, arbitre, cloreVote, presentsDe, ECART_HORLOGES, enAttenteDeVerdict, entrepotDe, etatDeDepart,
-    finir, finParLeServeur, juger, lotsDuServeur, mondeAffiche, PAUSE, planDe, pousser, proposer, recaler, tirerPlans, voteOuvert, voter,
+    Abandon, annuler, aPasserAuServeur, arbitre, cloreVote, COUT_RETOUR, presentsDe, ECART_HORLOGES, enAttenteDeVerdict, entrepotDe,
+    entrepotRegle, entrepotSuivant, etatDeDepart, finir, finParLeServeur, juger, lotsDuServeur, mondeAffiche, PAUSE, planDe, pousser,
+    proposer, recaler, revenirAvantBlocage, tirerPlans, voteOuvert, voter,
 } from '../src/logique/equipe.js';
 import { DUREE_VOTE } from '../src/logique/entrepot.js';
 import { PLANS } from '../src/logique/plans.js';
@@ -97,7 +98,7 @@ test('état partagé : moins de 4 Ko pour une partie de 5 entrepôts difficiles 
     e = { ...e, historique: Array(30).fill({ element: 4, de: [2, 1], a: [5, 3] }), inventaire: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
         erreurs: Object.fromEntries(Array.from({ length: 16 }, (_, i) => [i, 2])), lourdes: [{ element: 7, sens: 1, joueur: 'Passepartout', a: 1765100004000 }],
         vote: { par: 'Passepartout', a: 1765100004000, oui: ['Léa', 'Sam', 'Ali', 'Passepartout'] },
-        bilan: { entrepot: 1, cause: 'temps', fixees: [1, 2, 3], passer: [4], erreurs: 3, score: 450 } };
+        bilan: { entrepot: 1, cause: 'temps', fixees: [1, 2, 3], passer: [4], erreurs: 3, retours: 12, score: 450, positions: [[1, 2], [3, 4], [5, 6], [7, 8], [0, 9]] } };
     assert.ok(new TextEncoder().encode(JSON.stringify(e)).length < 4096, `${JSON.stringify(e).length} octets`);
 });
 
@@ -225,7 +226,7 @@ test('fin d\'un entrepôt rangé : score, bilan, entrepôt suivant ouvert après
     assert.throws(() => finir(e, c0, { maintenant: 1000 }), Abandon, 'en cours');
     e = { ...e, caisses: e.caisses.map(c => ({ ...c, x: 5, fixee: true })) };
     const r = finir(e, c0, { maintenant: 20000 });
-    assert.deepEqual(r.bilan, { entrepot: 0, cause: 'range', fixees: [10], passer: [], erreurs: 0, score: 100 + 50 + 20 });
+    assert.deepEqual(r.bilan, { entrepot: 0, cause: 'range', fixees: [10], passer: [], erreurs: 0, retours: 0, score: 100 + 50 + 20, positions: [[5, Y]] });
     assert.equal(r.etat.entrepot, 1);
     assert.equal(r.etat.debut, 20000 + PAUSE);
     assert.equal(r.etat.score, 170);
@@ -275,11 +276,107 @@ test('fin décidée par le serveur : dernier objet trouvé, l\'état partagé ne
     const f = finParLeServeur(e, ctx(e, ['Léa']), { trouves: [10], fin: 20000 });
     assert.equal(f.fin, true);
     assert.deepEqual(f.inventaire, [10]);
-    assert.deepEqual(f.bilan, { entrepot: 0, cause: 'range', fixees: [10], passer: [], erreurs: 0, score: 100 + 50 + 20 });
+    assert.deepEqual(f.bilan, { entrepot: 0, cause: 'range', fixees: [10], passer: [], erreurs: 0, retours: 0, score: 100 + 50 + 20, positions: [[5, Y]] });
     assert.equal(f.score, 170);
     assert.deepEqual(finParLeServeur(e, ctx(e, ['Sam', 'Léa']), { trouves: [10], fin: 20000 }), f, 'même fin sur un autre appareil');
     assert.equal(finParLeServeur(f, ctx(f, ['Léa']), { trouves: [10], fin: 30000 }), f, 'déjà finie : inchangée');
     // Fin inattendue (entrepôt pas rangé, temps pas écoulé) : partie finie, sans bilan inventé
     const g = finParLeServeur(partie(['p1']), ctx(e, ['Léa']), { trouves: [], fin: 1000 });
     assert.deepEqual([g.fin, g.bilan], [true, null]);
+});
+
+test('#360 : seul avec le bot, les plans tirés sont allégés : plus de caisse lourde, on ne pousse jamais à deux', () => {
+    const plans = tirerPlans(PLANS, ['difficile', 'moyen'], {}, () => 0.1, { allege: true });
+    assert.ok(plans.every(p => p.allege === true));
+    assert.ok(planDe(plans[0], PLANS).every(l => !l.includes('=')), 'lignes du plan sans caisse lourde');
+    assert.ok(PLANS.find(p => p.id === plans[0].id).plan.some(l => l.includes('=')), 'le plan tiré en avait');
+    const lots = [{ elements: [0, 1, 2, 3, 4], etiquettes: ['a', 'b', 'c', 'd', 'e'] }, { elements: [5, 6, 7, 8], etiquettes: ['a', 'b', 'c', 'd'] }];
+    const e = etatDeDepart({ plans, lots, annulations: 3, plan: planDe(plans[0], PLANS), debut: 0 });
+    assert.ok(e.caisses.every(c => !c.lourde), 'état partagé');
+    const moteur = entrepotDe(e, { planDe: (ref) => planDe(ref, PLANS), noms: ['Léa', 'Nellie'], positions: {}, entrepot: 0 });
+    assert.ok(moteur.monde.caisses.every(c => !c.lourde), 'moteur de l\'entrepôt');
+    // À deux joueurs humains ou plus : rien ne change
+    const normaux = tirerPlans(PLANS, ['difficile'], {}, () => 0.1);
+    assert.equal(normaux[0].allege, undefined);
+    assert.ok(planDe(normaux[0], PLANS).some(l => l.includes('=')));
+});
+
+/**
+ * Plan p1 (caisse 10 au départ en x = 2, zone en x = 5, docker de Léa à gauche en x = 1) : la caisse poussée au-delà de
+ * sa zone, contre le bord (x = 7), ne peut plus y revenir (le docker ne passe pas de l'autre côté). Historique : 2 → 6,
+ * puis 6 → 7 (deux poussées enregistrées, comme le moteur les écrit).
+ */
+function bloque({ retours = 0 } = {}) {
+    const e = partie(['p1', 'p3']);
+    return {
+        ...e, retours,
+        caisses: [{ ...e.caisses[0], x: 7 }],
+        historique: [{ element: 10, de: [2, Y], a: [6, Y] }, { element: 10, de: [6, Y], a: [7, Y] }],
+    };
+}
+const aGauche = (e) => ctx(e, ['Léa'], { 'Léa': { x: 1, y: Y } });
+
+test('#360 : revenir avant le blocage défait les poussées jusqu\'à une position soluble, sans annulation, 50 points chacune', () => {
+    const e = bloque();
+    const r = revenirAvantBlocage(e, aGauche(e));
+    assert.equal(r.trouve, true);
+    assert.equal(r.defaites, 2, 'x = 6 est encore bloqué : retour jusqu\'à x = 2');
+    assert.deepEqual([r.etat.caisses[0].x, r.etat.caisses[0].y], [2, Y]);
+    assert.deepEqual(r.etat.historique, []);
+    assert.equal(r.etat.annulations, e.annulations, 'aucune annulation consommée');
+    assert.equal(r.etat.retours, 2);
+    assert.deepEqual(r.aJuger, []);
+    // Le bilan retire 50 points par poussée défaite (rangé ensuite : 100 + 50 + bonus 20)
+    const range = { ...r.etat, caisses: [{ ...r.etat.caisses[0], x: 5, fixee: true }] };
+    const f = finir(range, aGauche(range), { maintenant: 20000 });
+    assert.equal(f.bilan.retours, 2);
+    assert.equal(f.bilan.score, 100 + 50 + 20 - 2 * COUT_RETOUR);
+    assert.equal(f.etat.retours, 0, 'remis à zéro pour l\'entrepôt suivant');
+    // Le score d'un entrepôt ne descend pas sous 0
+    const cher = { ...range, retours: 10 };
+    assert.equal(finir(cher, aGauche(cher), { maintenant: 20000 }).bilan.score, 0);
+});
+
+test('#360 : revenir avant le blocage, sans position soluble trouvée à temps : une seule poussée défaite', () => {
+    const e = bloque({ retours: 1 });
+    let t = 0;
+    // Horloge simulée : l'échéance est passée dès la première recherche
+    const r = revenirAvantBlocage(e, aGauche(e), { echeance: 0, horloge: () => ++t });
+    assert.equal(r.trouve, false);
+    assert.equal(r.defaites, 1);
+    assert.deepEqual([r.etat.caisses[0].x, r.etat.historique.length, r.etat.retours], [6, 1, 2]);
+});
+
+test('#360 : revenir avant le blocage, abandon s\'il n\'y a rien à défaire ou si la position n\'est plus bloquée', () => {
+    const e = bloque();
+    assert.throws(() => revenirAvantBlocage({ ...e, historique: [] }, aGauche(e)), Abandon, 'rien à défaire');
+    const debloque = { ...e, caisses: [{ ...e.caisses[0], x: 3 }], historique: [{ element: 10, de: [2, Y], a: [3, Y] }] };
+    assert.throws(() => revenirAvantBlocage(debloque, aGauche(debloque)), Abandon, 'un coéquipier a débloqué entre-temps');
+    assert.throws(() => revenirAvantBlocage(e, { ...aGauche(e), entrepot: 1 }), Abandon, 'entrepôt changé');
+    // Par l'état partagé : deux joueurs cliquent en même temps, le second (rejoué sur l'état relu) abandonne
+    const s = serveur(e);
+    s.modifier(lu => revenirAvantBlocage(lu, aGauche(lu)).etat);
+    assert.throws(() => s.modifier(lu => revenirAvantBlocage(lu, aGauche(lu)).etat), Abandon);
+    assert.equal(s.etat.retours, 2, 'compté une seule fois');
+});
+
+test('#360 : entrepôt suivant à la demande de n\'importe quel joueur, sinon seul après la pause ; plateau réglé affiché', () => {
+    const e = partie(['p1', 'p3']);
+    const range = { ...e, caisses: [{ ...e.caisses[0], x: 5, fixee: true }] };
+    const r = finir(range, ctx(range, ['Léa', 'Sam']), { maintenant: 20000 });
+    assert.equal(PAUSE, 30000);
+    assert.equal(r.etat.debut, 20000 + PAUSE, 'sans clic : ouverture seule après 30 s');
+    // Pendant la pause : le plateau de l'entrepôt réglé, caisses à leur place de fin
+    const vu = entrepotRegle(r.etat, ctx(r.etat));
+    assert.equal(vu.entrepot, 0);
+    assert.deepEqual(vu.caisses.map(c => [c.element, c.x, c.fixee]), [[10, 5, true]]);
+    assert.deepEqual(vu.zones.map(z => z.x), [5]);
+    assert.equal(entrepotRegle(e, ctx(e)), null, 'premier entrepôt : rien à montrer');
+    // Sam clique « Entrepôt suivant » à 25 s : l'entrepôt 2 ouvre tout de suite ; Léa, en même temps, abandonne
+    const s = serveur(r.etat);
+    s.modifier(lu => entrepotSuivant(lu, ctx(lu), { maintenant: 25000 }).etat);
+    assert.equal(s.etat.debut, 25000);
+    assert.throws(() => s.modifier(lu => entrepotSuivant(lu, ctx(r.etat), { maintenant: 25010 }).etat), Abandon, 'déjà ouvert');
+    assert.throws(() => entrepotSuivant(r.etat, ctx(r.etat), { maintenant: 20000 + PAUSE }), Abandon, 'pause finie : déjà ouvert');
+    assert.throws(() => entrepotSuivant(r.etat, ctx(e), { maintenant: 21000 }), Abandon, 'vu depuis l\'entrepôt précédent');
 });

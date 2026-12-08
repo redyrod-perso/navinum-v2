@@ -25,7 +25,7 @@ Règles de « La malle à ranger » en fonctions pures, sans DOM ni librairie :
 |---|---|
 | `monde.js` | grille fixe, caisses, dockers ; `agir()` : marcher, échelles, chute, marche d'une case, poussée, chute des caisses, caisse lourde (deux dockers, même sens, moins d'une seconde) |
 | `entrepot.js` | `jouer()`, `juger()` (fixée, ou retour au départ), `annuler()` (ces trois-là et `recommencer()` rendent `aJuger` : caisses immobilisées dans une zone, y compris par une chute), vote `proposer()` / `voter()` / `issueDuVote()`, `recommencer()`, `coincees()` (bloquée seule **et** entrepôt qui ne peut plus être rangé ; dans le doute, rien), temps (`restant`, `alerte`, `ecoule`, `aPasser`), suite des entrepôts, `tirerPlan()` |
-| `equipe.js` | partie à plusieurs (#347) : état partagé de l'équipe et ses actions, chacune appliquée par `modifier()` à l'état relu (`pousser()`, `juger()`, `annuler()`, `proposer()` / `voter()` / `cloreVote()`, `finir()`, `etatDeDepart()`) ; lien avec l'épreuve du serveur (#348) : `lotsDuServeur()`, `aPasserAuServeur()`, `finParLeServeur()` ; elle lève `Abandon` si ce qu'a vu le joueur ne tient plus (caisse déplacée, vote fini, autre entrepôt) ; `arbitre()` et `presentsDe()` (joueurs de `presents`, qui n'a jamais un joueur parti, #357) ; tentatives d'une caisse lourde à l'heure du serveur, avec un écart d'horloge toléré de 250 ms (`recaler()`) |
+| `equipe.js` | partie à plusieurs (#347) : état partagé de l'équipe et ses actions, chacune appliquée par `modifier()` à l'état relu (`pousser()`, `juger()`, `annuler()`, `proposer()` / `voter()` / `cloreVote()`, `finir()`, `etatDeDepart()`, `revenirAvantBlocage()` et `entrepotSuivant()`, #360) ; lien avec l'épreuve du serveur (#348) : `lotsDuServeur()`, `aPasserAuServeur()`, `finParLeServeur()` ; elle lève `Abandon` si ce qu'a vu le joueur ne tient plus (caisse déplacée, vote fini, autre entrepôt) ; `arbitre()` et `presentsDe()` (joueurs de `presents`, qui n'a jamais un joueur parti, #357) ; tentatives d'une caisse lourde à l'heure du serveur, avec un écart d'horloge toléré de 250 ms (`recaler()`) |
 | `bot.js` | cerveau du bot (#347 partie 2, mode `navigateur`) : `decider()` rend une action par battement (un pas, une poussée, ou attendre) : aide aux caisses lourdes (tous niveaux), poussées sans risque qui rapprochent une caisse d'une zone sans l'y mettre (moyen, difficile : `pousseeSure()`, chaque affectation encore possible reste livrable), promenade près du joueur ; `conseil()` (difficile) : caisse à faire tomber d'abord. Il ne connaît aucune réponse et ne pousse jamais une caisse dans une zone |
 | `jeu.js` | entraînement : `objetsEntrainement()` (caisses marquées de leur zone), `tirerLots()` (objets de chaque entrepôt, zones différentes, étiquettes mélangées), `tableDesZones()` (pour `verdictLocal`) ; `reglages()`, `scoreEntrepot()` (100 par caisse, + 50 du premier coup, + temps restant / 2 s si rangé), `jouerAvecCoequipier()` (le coéquipier sur la même case pousse les caisses lourdes avec le joueur ; en ligne, seulement les bots animés par l'appareil, option `aides`) |
 | `savoir.js` | savoir (#348 partie 2) : `verdictDeja()` (réponse `deja` d'un verdict : trouvé ou passé), `pagesDuCarnet()` (ma part et les pages partagées par les autres), `indicesRevele()` (carnet du bot), `fusionnerInventaire()` / `inventaireDe()` (inventaire du joueur dans `api.memoire`) |
@@ -42,13 +42,15 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
 
 - **Écrans** (`src/main.js`) : accueil minimal, intro d'un entrepôt (lieu, consigne, temps), **jeu** (en-tête : entrepôt
   n/N, lieu, temps restant, annulations ; légende des zones ; plateau ; outils ; croix), **verdict** de chaque caisse
-  (bandeau opaque en haut du plateau : fiche, ou « Ce n'est pas sa place ! » ; il se ferme seul ou par ×), **bilan**
-  d'un entrepôt (rangé ou temps écoulé : fiches, erreurs, points, « Entrepôt suivant »), **fin de partie** (score
+  (fiche, ou « Ce n'est pas sa place ! », dans la zone réservée sous le plateau, à côté en paysage ; elle se ferme
+  seule ou par ×), **bilan** d'un entrepôt (plateau gardé, fiches, erreurs, points, « Entrepôt suivant », voir
+  « Ergonomie » plus bas), **fin de partie** (score
   d'équipe, une ligne par joueur, inventaire des fiches, « Un nouvel entrepôt », « Retour au parcours »).
 - **Plateau** (`src/affichage/plateau.js`) : grille DOM de 8 × 11 cases ; caisses et dockers placés par `--x`, `--y`
   (glissent, sauf `prefers-reduced-motion`) ; chaque case a un nom accessible (« caisse : Thé », « zone B : Inde ») ;
   zones repérées par une **lettre** (A, B, C…) et nommées dans la légende (un nom de pays ne tient pas dans une case
-  de 32 px à 11 px) ; caisse lourde : double bordure et « ×2 » ; fixée : cadenas ; coincée : contour pointillé.
+  de 32 px à 11 px) ; caisse lourde : double bordure et « ×2 » ; fixée : cadenas ; coincée : contour pointillé ;
+  nom d'une marchandise près de sa caisse (`montrerNom()`, case tapée : `onCase`).
 - **Commandes** (`src/affichage/commandes.js`) : croix de 4 boutons de 52 px (maintien = 5 pas par seconde), flèches
   ou ZQSD, **U** annuler ; l'écouteur clavier ne vit que pendant le jeu.
 - **Bot** : il se déplace seul (voir « Le bot » plus bas) ; sur la même case que le joueur, il pousse avec lui les
@@ -74,7 +76,8 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
 - **Arbitre** : le joueur présent de plus petit rang (`presents` de la librairie n'a jamais un joueur parti, même si
   la présence temps réel le garde quelques secondes, #357). Il écrit le départ, clôt les votes (tous les
   présents ont dit oui, le bot toujours ; refusé au premier non ; annulé après 20 s), règle la fin de l'entrepôt (rangé,
-  ou temps écoulé : caisses passées au serveur, score, bilan, entrepôt suivant 15 s plus tard) et juge une caisse restée 3 s
+  ou temps écoulé : caisses passées au serveur, score, bilan, entrepôt suivant 30 s plus tard ou dès qu'un joueur clique
+  « Entrepôt suivant ») et juge une caisse restée 3 s
   dans une zone sans verdict (appareil parti juste après sa poussée). Chacune de ses écritures vérifie l'état relu :
   deux arbitres d'un instant (changement de présence) ne font rien deux fois.
 - **Dockers** : signal éphémère `pos` `{ x, y, e }` à chaque pas (200 ms au plus entre deux envois,
@@ -82,10 +85,12 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
 - **Temps commun et reprise** : `debut` dans l'état partagé (heure du serveur) ; une page rechargée revient dans la
   partie (`partie.reprendre()`, `x-navinum.retour.delai` = 300 s) au même entrepôt, au même état et au même temps
   restant ; son docker repart du départ de l'entrepôt jusqu'à son premier pas.
-- **Écrans** : entre deux entrepôts, une annonce commune (bilan du précédent, lieu, temps, compte à rebours) ;
-  pendant un vote, la question remplace les outils.
-- **Mise en page** : portrait (une colonne, plateau sur la place restante, `100dvh` sous le bandeau) ; paysage
-  (≤ 500 px de haut) : outils à gauche, plateau au centre, croix à droite, consigne et ligne du coéquipier masquées.
+- **Écrans** : avant le premier entrepôt, une annonce commune (lieu, temps, « L'ordre compte », compte à rebours,
+  « Commencer ») ; entre deux entrepôts, le plateau réglé avec le bilan et « Entrepôt suivant » (#360) ; pendant un
+  vote, la question remplace les outils.
+- **Mise en page** : portrait (une colonne, plateau sur la place restante, `100dvh` sous le bandeau ; toutes les
+  autres lignes ont une hauteur fixe, #360) ; paysage (≤ 500 px de haut) : outils et zone réservée à gauche, plateau
+  au centre, croix à droite, consigne et ligne du coéquipier masquées.
 
 ## Le bot (#347 partie 2)
 
@@ -100,7 +105,9 @@ l'anime (`animerBots()` de `src/main.js`, à chaque battement de 250 ms) avec le
   XP, ni médaille, ni mémoire).
 - **Tous les niveaux** : quand un joueur tente une caisse lourde, le bot va sur sa case (15 s au plus, tant que le
   joueur reste devant) ; s'il arrive dans la seconde, il pousse avec lui ; sinon il attend là, et la poussée suivante du
-  joueur l'emmène (`aides`). Le reste du temps, il se promène à deux cases au plus du joueur le plus proche.
+  joueur l'emmène (`aides`). Le reste du temps, il se promène à deux cases au plus du joueur le plus proche. Depuis
+  #360, le joueur seul avec le bot joue des plans allégés, sans caisse lourde : cette aide ne sert plus qu'à un plan
+  qui en garderait (état partagé d'avant #360).
 - **Moyen** : en plus, toutes les 4 s au plus, il rapproche une caisse d'une zone (moins de poussées pour l'y amener
   seule) par une poussée **sans risque** : comme il ne sait pas quelle caisse va où, chaque affectation encore possible
   (caisses non fixées → zones libres) doit rester livrable (`nonLivrables()`, comme la validation des plans). Il laisse
@@ -167,6 +174,43 @@ Les bonnes zones sont **secrètes** : ni le build ni la configuration envoyée a
 - **Inventaire du joueur** : `api.memoire` garde `{ inventaire: [noms] }` (marchandises déjà rangées, toutes parties
   confondues ; 60 noms et 3,5 Ko au plus, les plus anciens oubliés ; jamais leur zone ni leur fiche) ; l'écran de fin dit combien de marchandises de la
   configuration ont déjà été rangées.
+
+## Ergonomie (#360)
+
+- **Zone réservée** sous le plateau (à côté en paysage), de hauteur fixe (`--en-infos`) : message, blocage, ligne du
+  coéquipier, et la fiche par-dessus. Le plateau n'est jamais recouvert et ne change plus de taille : avant, la ligne
+  du message passait de 0 à 49 px quand un message apparaissait (plateau de 233 × 320 à 198 × 272 en 375 × 812), et la
+  ligne du coéquipier et celle des outils (deux rangées de boutons en portrait) variaient avec leur texte. Les outils
+  tiennent sur une rangée (question d'un vote sur deux lignes au plus).
+- **Nom d'une marchandise** : quand le docker du joueur touche une caisse (voisine sur sa rangée, ou celle qu'il vient
+  de pousser), ou quand le joueur tape ou clique sa case, son nom s'affiche 2,5 s près d'elle et il est annoncé
+  (« caisse : Sucre de canne ») ; une fois tant que la caisse et le docker ne bougent pas.
+- **L'ordre compte** : dit à l'accueil, à l'annonce du premier entrepôt et à celle de chaque suivant (texte `ordre`).
+- **Blocage** (entrepôt qui ne peut plus être rangé : `coincees()`, jamais pendant qu'une caisse attend son verdict) :
+  le message porte « Revenir avant le blocage » et « Recommencer » ; au premier blocage de la partie, il dit la règle
+  du plancher (texte `plancher`). `revenirAvantBlocage()` (`equipe.js`, par `modifier()` comme `annuler()`, n'importe
+  quel joueur) défait les poussées une à une jusqu'à une position que le solveur sait ranger, en 300 ms au plus
+  (`DUREE_RETOUR`) ; sinon une seule. Il ne consomme pas d'annulation : 50 points par poussée défaite
+  (`COUT_RETOUR`, compte `retours` de l'entrepôt), retirés au bilan, dont le score ne descend pas sous 0. Abandon si la
+  position n'est plus bloquée (un coéquipier a débloqué entre-temps).
+- **Fin d'entrepôt** : le bilan garde la position finale des caisses (`bilan.positions`) ; pendant la pause,
+  `entrepotRegle()` redonne ce plateau, affiché avec le bilan, le score et « Entrepôt suivant ». N'importe quel joueur
+  l'ouvre tout de suite (`entrepotSuivant()`, par l'état partagé) ; sans clic, il s'ouvre seul après 30 s (`PAUSE`),
+  pour qu'un joueur absent ne bloque pas l'équipe. L'écran de fin ne change pas.
+- **Premier plateau** : mesuré (profil du processeur, processeur ralenti six fois) : aucun calcul ne le retarde
+  (une tâche de 56 ms, plateau peint 64 ms après sa construction) ; il attendait la préparation de 6 s (le temps que
+  chaque appareil reçoive l'état) et le battement de 250 ms. Seul (avec le bot), la préparation passe à 2 s
+  (`PREPARATION_SEUL`) ; « Commencer » ouvre l'entrepôt tout de suite ; l'écran passe au plateau à l'heure dite, sans
+  attendre le battement. Plateau affiché 2,1 s après « Lancer la partie » (6,3 s avant). Les plans du musée
+  (`validerPlansDuMusee()`) ne jouent pas : la configuration n'en a pas.
+- **Seul avec le bot** : les plans tirés sont **allégés** (`tirerPlans(…, { allege: true })`, `plans[n].allege` dans
+  l'état partagé, `alleger()` de `plan.js`) : leurs caisses lourdes deviennent ordinaires, on ne pousse jamais à deux, et
+  le bot ne parle plus des caisses lourdes. Chacun des 20 plans allégé reste soluble, en miroir aussi, pour chaque
+  affectation (testé). À deux joueurs humains ou plus, rien ne change.
+
+Tests : `tests/equipe.test.js` (retour avant le blocage, coût et bilan, abandon, deux clics simultanés ; entrepôt
+suivant à la demande et après la pause, plateau réglé ; plans allégés), `tests/plans.test.js` (20 plans allégés
+solubles), `tests/jeu.test.js` (textes `ordre`, `plancher` ; plus aucun « Textes de démonstration »).
 
 ## Pack du thème (`src/themes/voyage/`)
 

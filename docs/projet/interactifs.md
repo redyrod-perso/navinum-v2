@@ -768,7 +768,7 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   numéros d'images sont dans `src/monde/animation.js` (testé, avec une pose fixe si le mouvement est réduit).
   Graphismes : environ 105 Ko au total.
 
-### La malle à ranger (#346, #347, #348)
+### La malle à ranger (#346, #347, #348, #360)
 
 Jeu de casse-tête à plusieurs (`interactifs/rangement`, identifiant `61e70d90-0753-4ad6-933e-b3f9317c8944`) : des
 dockers poussent des caisses dans un entrepôt vu de côté, chaque caisse doit finir dans la zone qui lui correspond.
@@ -776,8 +776,9 @@ Livré en trois tickets : moteur solo (#346), à plusieurs et bot (#347), savoir
 l'épreuve tirée par lots du socle (#345). #346 : logique pure (partie 1) et affichage d'une partie **seule, hors
 ligne** (partie 2). #347 partie 1 : **à plusieurs en ligne** (1 à 4 joueurs, bot déclaré pour le joueur seul) ;
 partie 2 : **cerveau du bot**. #348 partie 1 : **verdict par l'épreuve du serveur** (tirage des objets par lots,
-`verifier`, `passer`) ; partie 2 : **carnets, indices, récompenses**. Décrits ci-dessous ; détails dans
-`interactifs/rangement/README.md`.
+`verifier`, `passer`) ; partie 2 : **carnets, indices, récompenses**. #360 : **ergonomie** (fiche hors du plateau,
+plateau de taille fixe, nom des marchandises, retour avant un blocage, pause « Entrepôt suivant », pas de caisse
+lourde seul avec le bot). Décrits ci-dessous ; détails dans `interactifs/rangement/README.md`.
 
 - `src/logique/monde.js` : grille, caisses, dockers ; règles de déplacement (marcher, échelles, chute, marche,
   poussée, chute des caisses, caisse lourde à deux dockers dans la seconde, heure du serveur en paramètre).
@@ -812,9 +813,10 @@ partie 2 : **cerveau du bot**. #348 partie 1 : **verdict par l'épreuve du serve
   sont invalides ; le solveur reçoit une **échéance** (2 s) et s'arrête de lui-même. Toutes les affectations ne sont
   vérifiées que sur le plan : les règles sont symétriques, le miroir donne le même résultat (contrôlé par un test).
 - Affichage (`src/affichage/`, `src/main.js`) : grille DOM 8 × 11 (container queries), zones repérées par une lettre
-  et nommées dans une légende, croix de 52 px et clavier (flèches, ZQSD, U), verdict en bandeau opaque en haut du
-  plateau, bilan d'entrepôt, fin de partie avec inventaire ; paysage : outils à gauche, croix à droite. Pack du thème
-  dans `src/themes/voyage/` (textes et objets de démonstration ; tuiles dessinées en CSS avec les variables du thème).
+  et nommées dans une légende, croix de 52 px et clavier (flèches, ZQSD, U), fiche (verdict) dans une zone réservée
+  hors du plateau, bilan d'entrepôt, fin de partie avec inventaire ; paysage : outils et zone réservée à gauche, croix
+  à droite. Pack du thème
+  dans `src/themes/voyage/` (textes et zones de l'entraînement ; tuiles dessinées en CSS avec les variables du thème).
 - **À plusieurs** (#347, `src/logique/equipe.js`, `src/reseau/equipe.js`) : tout passe par l'état partagé
   (`partie.etatPartage.modifier()`, moins de 4 Ko) ; chaque action est rejouée sur l'état relu et abandonnée si ce
   qu'a vu le joueur ne tient plus (deux poussées simultanées d'une caisse : une seule compte). Caisse lourde : deux
@@ -845,11 +847,29 @@ partie 2 : **cerveau du bot**. #348 partie 1 : **verdict par l'épreuve du serve
   `trouvesEquipe`, `score`, `erreurs`, `lotsTrouves`, `lotsSansErreur`), médailles « Premier entrepôt » et « Du premier
   coup ». Inventaire du joueur dans `api.memoire` (noms des marchandises déjà rangées, toutes parties confondues ;
   jamais leur zone ni leur fiche), affiché en fin de partie.
+- **Ergonomie** (#360, jeu seulement, rien dans le socle) :
+  - **Plateau de taille fixe** : sa ligne est la seule à hauteur variable de l'écran. Message, blocage, ligne du
+    coéquipier et fiche sont dans une zone réservée de hauteur fixe sous le plateau (à côté en paysage), qu'ils ne
+    recouvrent jamais. Cause mesurée : la ligne du message passait de 0 à 49 px quand un message apparaissait (plateau
+    de 233 × 320 à 198 × 272 en 375 × 812).
+  - **Nom d'une marchandise** près de sa caisse (2,5 s) quand le docker du joueur la touche ou la pousse, ou quand on
+    tape sa case ; il est annoncé aux lecteurs d'écran.
+  - **« L'ordre compte »** à l'accueil et à l'annonce de chaque entrepôt.
+  - **Blocage** : le message porte « Revenir avant le blocage » et « Recommencer » ; au premier blocage de la partie, il
+    explique la règle du plancher. `revenirAvantBlocage()` défait les poussées une à une jusqu'à une position que le
+    solveur sait ranger (300 ms au plus, sinon une seule poussée), par l'état partagé (n'importe quel joueur), sans
+    consommer d'annulation : 50 points par poussée défaite, retirés au bilan de l'entrepôt.
+  - **Fin d'entrepôt** : le plateau réglé reste affiché (positions finales dans le bilan de l'état partagé) avec le
+    bilan, le score et « Entrepôt suivant » : n'importe quel joueur ouvre le suivant (`entrepotSuivant()`), sinon il
+    s'ouvre seul après 30 s. Le premier entrepôt a « Commencer » ; seul avec le bot, son annonce dure 2 s au lieu de 6
+    (mesure : aucun calcul ne retardait le premier plateau, seulement cette préparation).
+  - **Seul avec le bot** : plans allégés (caisses lourdes ordinaires), chacun des 20 plans restant soluble en miroir
+    pour chaque affectation (testé) ; à deux humains ou plus, rien ne change.
 - Jeu de données `data/jeux/rangement-voyage` : 8 zones, 15 marchandises avec deux indices chacune, 8 pages de carnet
   (textes à valider par le musée), exposition et parcours. Contrôles de cohérence (entrepôts, zones connues, zones assez nombreuses) dans le test PHP ; le
   serveur refuse aussi de démarrer une partie dont le tirage est impossible (400 `VALIDATION`).
 - Tests : `npm test` (node --test, comme les autres jeux), un test par règle des sections 2 et 3 ; chaque plan et
-  son miroir validés ; `PartieMalleARangerTest` (PHP : vrai manifeste et vrai jeu de données, partie complète par
+  son miroir validés, allégés aussi ; retour avant le blocage et entrepôt suivant (#360) ; `PartieMalleARangerTest` (PHP : vrai manifeste et vrai jeu de données, partie complète par
   l'API, rien de secret publié, carnets répartis et partagés, indices d'équipe, deux parties aux objets différents,
   chargement et retrait du jeu de données) ; `JeuMalleARangerGamificationTest` (XP et médailles sur les valeurs du
   serveur, jamais celles du navigateur).
