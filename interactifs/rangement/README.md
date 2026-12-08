@@ -66,8 +66,8 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
   de version, puis relecture), il abandonne et le docker reste devant : deux poussées simultanées ne déplacent la
   caisse qu'une fois. Il demande ensuite le verdict (`verdict()` dans `src/main.js`, le seul endroit à changer pour
   `partie.verifier()`, #348) et l'écrit. Caisse lourde : la première tentative entre dans `lourdes`, la seconde (autre
-  docker, même sens, moins d'une seconde, heure du serveur) la pousse ; les autres joueurs voient « X pousse une caisse
-  lourde : poussez avec lui ».
+  docker, même sens, moins d'une seconde, heure du serveur) la pousse ; les autres joueurs voient « X attend de l'aide
+  pour une caisse lourde : poussez vers la droite ».
 - **Arbitre** : le joueur présent de plus petit rang (un joueur qui quitte sa page est marqué `parti` tout de suite,
   la présence peut le garder quelques secondes : `parti` l'emporte). Il écrit le départ, clôt les votes (tous les
   présents ont dit oui, le bot toujours ; refusé au premier non ; annulé après 20 s), règle la fin de l'entrepôt (rangé,

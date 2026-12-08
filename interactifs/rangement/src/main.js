@@ -329,7 +329,7 @@ function annoncerChangements(avant, apres) {
     }
     for (const l of apres.lourdes) {
         if (l.joueur !== moi() && !mesBots().includes(l.joueur) && !avant.lourdes.some(k => k.joueur === l.joueur && k.a === l.a)) {
-            afficherMessage(`${l.joueur} pousse une ${textes().caisseLourde} vers la ${l.sens < 0 ? 'gauche' : 'droite'} : poussez avec lui, vite !`);
+            afficherMessage(`${l.joueur} attend de l'aide pour une ${textes().caisseLourde} : poussez vers la ${l.sens < 0 ? 'gauche' : 'droite'}, vite !`);
         }
     }
 }
