@@ -252,6 +252,12 @@ Dévoilement (#334 : `interactifs/devoilement/src/logique/bot.js`, `outils/simul
   positions et leurs points par `signaler(…, { bot })` et `marquerPoint({ bot })` ; les autres pages les affichent
   comme un joueur distant.
 - **Gamification** : n'envoyez jamais d'événement au nom du bot ; le classement peut le compter (« 2e sur 2 »).
+- **Bot sans les réponses** (jeu dont le serveur garde la solution ; « La malle à ranger », #347 :
+  `interactifs/rangement/src/logique/bot.js`) : le bot ne fait jamais l'action qui déclenche le verdict (là : pousser
+  une caisse dans une zone), il la laisse au joueur ; vérifiez-le une seconde fois à l'écriture de l'action, sur l'état
+  relu. « Sans risque » se juge alors pour **toutes** les réponses encore possibles, pas pour une seule : une poussée
+  qui rend une affectation impossible est écartée. Bornez ces calculs (échéance) et, dans le doute, n'agissez pas. Un
+  test fait jouer le bot sur chaque niveau du jeu (et ses variantes, ex. miroir) et vérifie qu'il n'a rien fait juger.
 
 ### Messages vocaux : bouton « parler » (`api.voix`, 0.48.0, #265)
 

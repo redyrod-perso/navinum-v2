@@ -4,9 +4,8 @@
  * les textes et objets du thème dans src/themes/<thème>/.
  *
  * Une seule façon de jouer, pilotée par l'**état partagé** de l'équipe (`src/logique/equipe.js`) :
- * - en ligne : groupe de 1 à 4 joueurs (`api.multijoueur`), plus un bot quand on est seul (`partie.bots()`, il est
- *   pour l'instant un docker que le joueur peut prendre en main ; son cerveau arrive avec la partie 2 de #347) ;
- *   retour après un rechargement (`partie.reprendre()`) ;
+ * - en ligne : groupe de 1 à 4 joueurs (`api.multijoueur`), plus un bot quand on est seul (`partie.bots()`, animé par
+ *   cette page : son cerveau est `src/logique/bot.js`) ; retour après un rechargement (`partie.reprendre()`) ;
  * - hors ligne (sans Navinum) : le joueur et son bot sur cet appareil (`equipeLocale`), mêmes règles.
  *
  * Qui fait quoi : chaque appareil écrit ses actions (poussée, verdict, annulation, vote) par `modifier()` ; l'arbitre
@@ -24,6 +23,7 @@ import { Commandes } from './affichage/commandes.js';
 import { lettre, Plateau } from './affichage/plateau.js';
 import { erreursDeConfiguration, validerPlansDuMusee } from './logique/configuration.js';
 import { coincees, DUREE_VOTE, verdictLocal } from './logique/entrepot.js';
+import { conseil, decider, NIVEAUX } from './logique/bot.js';
 import {
     Abandon, annuler, arbitre, cloreVote, enAttenteDeVerdict, presentsDe, etatDeDepart, finir, juger, mondeAffiche, planDe,
     pousser, PREPARATION, proposer, tirerPlans, VERDICT_ORPHELIN, voteOuvert, voter,
@@ -48,7 +48,7 @@ const app = document.getElementById('app');
 const etat = {
     config: {}, pack: PACKS.voyage, reglages: reglages({}), bibliotheque: PLANS, plansPrets: Promise.resolve(),
     enLigne: false, manifeste: null, joueur: null, partie: null,
-    equipe: null, partage: null, positions: {}, controle: null, ecran: null,
+    equipe: null, partage: null, positions: {}, ecran: null, memoiresBots: {}, botEnVol: false, conseil: { cle: '', element: null },
     coincees: [], cleCoincees: '', message: null, confirmer: false, enVol: false, arbitrage: false,
     attentes: new Map(), dernierSignal: 0, minuteur: null, verdictMinuteur: null, arrets: [],
 };
@@ -63,6 +63,8 @@ const textes = () => etat.pack.textes;
 const objet = (element) => etat.pack.objets[element] || { nom: String(element) };
 const nomZone = (id) => etat.pack.zones.find(z => z.id === id)?.nom ?? id ?? '';
 const nomBot = () => textes().bots?.[0] || 'Bot';
+/** Niveau du bot hors ligne (en ligne, le serveur le donne avec le bot) : `niveauBot` de la configuration. */
+const niveauBot = () => (NIVEAUX.includes(etat.config.niveauBot) ? etat.config.niveauBot : 'moyen');
 const maintenant = () => api.horloge.maintenant();
 const moi = () => etat.equipe?.moi() ?? null;
 
@@ -94,7 +96,7 @@ function ecranAccueilHorsLigne() {
 }
 
 function partirHorsLigne() {
-    brancherEquipe(equipeLocale({ moi: 'vous', bot: nomBot() }));
+    brancherEquipe(equipeLocale({ moi: 'vous', bot: nomBot(), niveau: niveauBot() }));
     rendre();
     arbitrer();
 }
@@ -220,7 +222,10 @@ function surPartie(e, avant) {
 // --- Équipe et état partagé ----------------------------------------------------------------------------------------
 function brancherEquipe(equipe) {
     debrancherEquipe();
-    Object.assign(etat, { equipe, partage: equipe.actuel(), positions: {}, controle: equipe.moi(), ecran: null, attentes: new Map(), message: null, confirmer: false });
+    Object.assign(etat, {
+        equipe, partage: equipe.actuel(), positions: {}, ecran: null, attentes: new Map(), message: null, confirmer: false,
+        memoiresBots: {}, conseil: { cle: '', element: null },
+    });
     etat.arrets = [equipe.onEtat(surEtat), equipe.onPosition(surPosition)];
     etat.minuteur = setInterval(tic, 250);
 }
@@ -257,6 +262,7 @@ function surEtat(nouveau) {
     if (!nouveau) return;
     if (!avant || avant.entrepot !== nouveau.entrepot) {
         etat.positions = {}; // nouvel entrepôt : tous les dockers au départ
+        etat.memoiresBots = {};
         etat.confirmer = false;
     }
     annoncerChangements(avant, nouveau);
@@ -523,7 +529,6 @@ function construireJeu(p) {
         message, coequipier, outils,
         el('div', { class: 'en-commandes' }, commandes.croix())));
     commandes.brancher();
-    if (!mesDockers().includes(etat.controle)) etat.controle = moi();
     poserMesDockers();
     envoyerPositions(true);
 }
@@ -533,7 +538,7 @@ function majJeu() {
     const p = etat.partage;
     const m = mondeAffiche(p, ctx());
     calculerCoincees(m);
-    vue.plateau.maj(m, { controle: noms().indexOf(etat.controle), coincees: etat.coincees });
+    vue.plateau.maj(m, { controle: noms().indexOf(moi()), coincees: etat.coincees });
     vue.annulations.textContent = `↶ ${p.annulations}`;
     vue.annulations.setAttribute('aria-label', `${p.annulations} annulation${p.annulations > 1 ? 's' : ''}`);
     majTemps();
@@ -553,23 +558,37 @@ function majJeu() {
 }
 
 function texteEquipe() {
-    const bot = mesBots()[0];
+    const bot = (etat.equipe.bots() || [])[0];
     if (!bot) {
         const presents = presentsDe(joueurs(), etat.equipe.presents(), moi());
         const autres = joueurs().filter(j => j.nom !== moi()).map(j => j.nom + (j.bot || presents.includes(j.nom) ? '' : ' (absent)'));
         return `Avec ${autres.join(', ')}. Une ${textes().caisseLourde} se pousse à deux, dans le même sens.`;
     }
-    return etat.controle === moi()
-        ? `${bot} (bot) attend. Sur votre case, il pousse avec vous les caisses lourdes (×2).`
-        : `Vous déplacez ${bot} (bot). Revenez à votre docker avec « Changer de docker ».`;
+    const aide = `${bot.nom} (bot) vous suit ; poussez une ${textes().caisseLourde} : il vient la pousser avec vous.`;
+    if (bot.niveau === 'difficile') {
+        const element = conseilDuBot();
+        if (element !== null) return `${bot.nom} (bot) : « On fait tomber ${objet(element).nom} d'abord ? » ${aide}`;
+    }
+    return bot.niveau === 'facile' ? aide : `${aide} Il rapproche aussi des caisses, sans jamais les ranger.`;
+}
+
+/** Conseil du bot difficile (ordre des chutes), recalculé quand les caisses ou ma case changent, borné à 150 ms. */
+function conseilDuBot() {
+    const p = etat.partage;
+    const ici = etat.positions[moi()];
+    const cle = `${p.entrepot}|${p.caisses.map(c => `${c.x},${c.y}${c.fixee ? 'f' : ''}`).join(';')}|${ici ? `${ici.x},${ici.y}` : ''}`;
+    if (etat.conseil.cle !== cle) {
+        const horloge = () => performance.now();
+        etat.conseil = { cle, element: conseil(p, ctx(), { joueur: moi(), echeance: horloge() + 150, horloge }) };
+    }
+    return etat.conseil.element;
 }
 
 function outilsJeu(p) {
     return [
         el('button', { type: 'button', class: 'nv-bouton', disabled: p.annulations <= 0 || p.historique.length === 0, onclick: faireAnnuler, 'aria-keyshortcuts': 'U' }, `Annuler (${p.annulations})`),
         el('button', { type: 'button', class: 'nv-bouton', onclick: () => { etat.confirmer = true; majJeu(); vue.outils.querySelector('button')?.focus(); } }, 'Recommencer'),
-        mesBots().length ? el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret', 'aria-pressed': String(etat.controle !== moi()), onclick: changerDocker, 'aria-keyshortcuts': 'E' }, '⇄ Changer de docker') : null,
-    ].filter(Boolean);
+    ];
 }
 
 function outilsConfirmer() {
@@ -617,6 +636,7 @@ function tic() {
     }
     envoyerPositions();
     arbitrer();
+    animerBots();
 }
 
 // --- Actions du joueur ---------------------------------------------------------------------------------------------
@@ -624,7 +644,7 @@ function bouger(sens) {
     if (!vue || !enJeu() || etat.enVol) return;
     const p = etat.partage;
     const m = mondeAffiche(p, ctx());
-    const d = m.monde.dockers[noms().indexOf(etat.controle)];
+    const d = m.monde.dockers[noms().indexOf(moi())];
     if (!d) return;
     const suite = pas(m.monde, d.x, d.y, sens);
     if (!suite) return;
@@ -632,15 +652,15 @@ function bouger(sens) {
         pousserCaisse(sens, suite.caisse);
         return;
     }
-    etat.positions[etat.controle] = { x: suite.x, y: suite.y };
-    signalerPosition(etat.controle);
+    etat.positions[moi()] = { x: suite.x, y: suite.y };
+    signalerPosition(moi());
     if (etat.message && !voteOuvert(p)) etat.message = null;
     majJeu();
 }
 
 async function pousserCaisse(sens, caisse) {
     etat.enVol = true;
-    const joueur = etat.controle;
+    const joueur = moi();
     const entrepot = etat.partage.entrepot;
     const aides = mesDockers().filter(n => n !== joueur);
     try {
@@ -653,7 +673,9 @@ async function pousserCaisse(sens, caisse) {
             if (r.positions[nom]) etat.positions[nom] = r.positions[nom];
         }
         mesDockers().forEach(signalerPosition);
-        if (r.evenement === 'tentative') afficherMessage(textes().lourde);
+        // Seul avec un bot : il vient sur ma case ; la poussée suivante l'emmène (`aides`)
+        const bot = (etat.equipe.bots() || [])[0];
+        if (r.evenement === 'tentative') afficherMessage(bot ? `${bot.nom} (bot) arrive : poussez encore quand il est sur votre case.` : textes().lourde);
         else etat.message = null;
         majJeu();
         await jugerCaisses(r.aJuger, entrepot);
@@ -676,15 +698,52 @@ async function jugerCaisses(aJuger, entrepot) {
 function touche(cle) {
     if (!vue || !enJeu()) return false;
     if (cle === 'u') { faireAnnuler(); return true; }
-    if (cle === 'e' && mesBots().length) { changerDocker(); return true; }
     return false;
 }
 
-function changerDocker() {
-    const miens = mesDockers();
-    etat.controle = miens[(miens.indexOf(etat.controle) + 1) % miens.length];
-    annoncer(etat.controle === moi() ? 'Vous déplacez votre docker' : `Vous déplacez ${etat.controle}`);
-    majJeu();
+// --- Bots animés par cette page (#347) -----------------------------------------------------------------------------
+/**
+ * Une décision par bot et par battement (`decider()` de `logique/bot.js`) : un pas (signalé comme celui d'un joueur),
+ * une poussée écrite par `modifier()` au nom du bot et refusée si une caisse finissait dans une zone, ou rien. Le bot
+ * attend pendant un vote et pendant une poussée du joueur.
+ */
+async function animerBots() {
+    if (!vue || !enJeu() || etat.botEnVol || etat.enVol || voteOuvert(etat.partage)) return;
+    const humains = joueurs().filter(j => !j.bot && !j.parti).map(j => j.nom);
+    for (const bot of etat.equipe.bots() || []) {
+        const p = etat.partage;
+        const d = decider(p, ctx(), {
+            bot: bot.nom, niveau: NIVEAUX.includes(bot.niveau) ? bot.niveau : 'moyen', humains, maintenant: maintenant(),
+            memoire: etat.memoiresBots[bot.nom], horloge: () => performance.now(),
+        });
+        etat.memoiresBots[bot.nom] = d.memoire;
+        if (d.action.type === 'pas') {
+            const m = mondeAffiche(p, ctx()).monde;
+            const ici = m.dockers[noms().indexOf(bot.nom)];
+            const suite = pas(m, ici.x, ici.y, d.action.sens);
+            if (!suite) continue;
+            etat.positions[bot.nom] = { x: suite.x, y: suite.y };
+            signalerPosition(bot.nom);
+            majJeu();
+        } else if (d.action.type === 'pousser') {
+            await pousserBot(bot.nom, d.action, p.entrepot);
+        }
+    }
+}
+
+async function pousserBot(nom, action, entrepot) {
+    etat.botEnVol = true;
+    try {
+        const r = await ecrire((lu) => pousser(lu, ctx(entrepot), {
+            joueur: nom, sens: action.sens, attendu: action.caisse, maintenant: maintenant(), horsZone: true,
+        }));
+        if (!r) return;
+        if (r.positions[nom]) etat.positions[nom] = r.positions[nom];
+        signalerPosition(nom);
+        majJeu();
+    } finally {
+        etat.botEnVol = false;
+    }
 }
 
 async function faireAnnuler() {
@@ -839,11 +898,11 @@ async function demarrer() {
     etat.plansPrets = validerPlansDuMusee(etat.config.plans, { attendre: () => new Promise(requestAnimationFrame) })
         .then((valides) => { etat.bibliotheque = [...PLANS, ...valides]; })
         .catch(() => null);
+    if (/[?&]debug\b/.test(window.location.search)) Object.assign(window, { rangement: etat }); // essais
     if (!etat.enLigne) return ecranAccueilHorsLigne();
     try {
         etat.partie = api.multijoueur.partie({ interactif: etat.manifeste?.id });
         etat.partie.onChange(surPartie);
-        if (/[?&]debug\b/.test(window.location.search)) Object.assign(window, { rangement: etat }); // essais
         etat.joueur = await api.auth.exigerJoueur();
         // Page rechargée en pleine partie : le joueur reprend sa place (#276) ; surPartie montre l'entrepôt
         if (await etat.partie.reprendre()) return undefined;

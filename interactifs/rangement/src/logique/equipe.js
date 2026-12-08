@@ -187,10 +187,11 @@ export function recaler(lourdes, maintenant) {
  * joueur). Abandon si la caisse a bougé ou si plus rien ne se pousse. Caisse lourde : première tentative ajoutée à
  * `lourdes` (`evenement: 'tentative'`) ; la seconde, d'un autre docker dans le même sens en moins d'une seconde (heure
  * du serveur), la pousse. Les dockers de `aides` (bots animés par l'appareil) sur la même case poussent avec le joueur.
+ * `horsZone` (poussée d'un bot) : abandon si une caisse, poussée ou tombée, finirait dans une zone.
  *
  * @returns {{ etat, evenement: ('poussee'|'tentative'), aJuger: Array<{element, etiquette, x, y}>, positions }}
  */
-export function pousser(etat, ctx, { joueur, sens, attendu, maintenant, aides = [] }) {
+export function pousser(etat, ctx, { joueur, sens, attendu, maintenant, aides = [], horsZone = false }) {
     enJeu(etat, ctx, maintenant);
     const c = etat.caisses.find(k => k.element === attendu.element);
     if (!c || c.fixee || c.x !== attendu.x || c.y !== attendu.y) throw new Abandon('caisse déplacée');
@@ -204,6 +205,7 @@ export function pousser(etat, ctx, { joueur, sens, attendu, maintenant, aides = 
         return { etat: versEtat(etat, r.entrepot, ctx.noms), evenement: 'tentative', aJuger: [], positions: positionsDe(r.entrepot, ctx.noms) };
     }
     if (r.evenement !== 'poussee' || (bougee.x === devant.x && bougee.y === devant.y)) throw new Abandon('rien à pousser');
+    if (horsZone && r.aJuger.length) throw new Abandon('une caisse finirait dans une zone');
     return {
         etat: versEtat(etat, r.entrepot, ctx.noms), evenement: 'poussee',
         aJuger: aJugerDe(r.entrepot, r.aJuger), positions: positionsDe(r.entrepot, ctx.noms),

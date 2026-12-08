@@ -9,7 +9,8 @@ test('équipe locale : le joueur et son bot ; modifier() applique et prévient l
     assert.equal(equipe.enLigne, false);
     assert.deepEqual(equipe.joueurs().map(j => [j.nom, j.bot]), [['vous', false], ['Nellie', true]]);
     assert.deepEqual(equipe.presents(), ['vous']);
-    assert.deepEqual(equipe.bots(), [{ id: 'bot-1', nom: 'Nellie' }]);
+    assert.deepEqual(equipe.bots(), [{ id: 'bot-1', nom: 'Nellie', niveau: 'moyen' }], 'niveau moyen par défaut');
+    assert.equal(equipeLocale({ moi: 'vous', bot: 'Nellie', niveau: 'difficile' }).bots()[0].niveau, 'difficile');
     const recus = [];
     const arret = equipe.onEtat((e) => recus.push(e));
     assert.deepEqual(await equipe.modifier((e) => ({ n: (e?.n ?? 0) + 1 })), { n: 1 });

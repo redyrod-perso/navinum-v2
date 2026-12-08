@@ -6,8 +6,8 @@
  *   de suite, comme un serveur sans concurrent.
  *
  * Interface : `moi()`, `joueurs()` (humains dans l'ordre de la partie, puis bots : `{ nom, bot, pilote, id, parti }`),
- * `presents()`, `bots()` (`{ id, nom }` animés ici), `modifier(fn)`, `actuel()`, `onEtat(cb)`, `signaler(position, bot)`,
- * `onPosition(cb)` ; `onEtat` et `onPosition` rendent leur fonction de désabonnement.
+ * `presents()`, `bots()` (`{ id, nom, niveau }` animés ici), `modifier(fn)`, `actuel()`, `onEtat(cb)`,
+ * `signaler(position, bot)`, `onPosition(cb)` ; `onEtat` et `onPosition` rendent leur fonction de désabonnement.
  */
 
 /** Type du signal des positions de dockers : `{ x, y, e }` (`e` : rang de l'entrepôt). */
@@ -32,18 +32,18 @@ export function equipeEnLigne(partie) {
 }
 
 /**
- * Équipe hors ligne : `moi` et un bot (`bot`, son libellé), sur cet appareil.
+ * Équipe hors ligne : `moi` et un bot (`bot`, son libellé ; `niveau`, celui de la configuration), sur cet appareil.
  */
-export function equipeLocale({ moi, bot }) {
+export function equipeLocale({ moi, bot, niveau = 'moyen' }) {
     let etat = null;
     const ecouteurs = [];
-    const joueurs = [{ nom: moi, moi: true, bot: false }, { nom: bot, bot: true, pilote: true, id: 'bot-1' }];
+    const joueurs = [{ nom: moi, moi: true, bot: false }, { nom: bot, bot: true, pilote: true, id: 'bot-1', niveau }];
     return {
         enLigne: false,
         moi: () => moi,
         joueurs: () => joueurs.map(j => ({ ...j })),
         presents: () => [moi],
-        bots: () => [{ id: 'bot-1', nom: bot }],
+        bots: () => [{ id: 'bot-1', nom: bot, niveau }],
         modifier: async (fn) => {
             etat = fn(etat);
             const recu = etat;
