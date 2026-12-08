@@ -17,7 +17,9 @@ use App\Partie\Parties;
  *   le joueur), `total`, `trouvesEquipe`, `erreurs`, `indices`, `mode`, `victoire` (course : seul meilleur score ;
  *   coopératif : tout trouvé à temps), `termine`, `duree` (secondes, début → fin côté serveur), `restant` (secondes
  *   qui restaient avant l'échéance à la fin, null sans échéance ou partie en cours), `indicesEquipe` (indices demandés
- *   par tout le groupe), `cooperation` (indice de coopération du joueur, #283), `joueurs`, et les seuils
+ *   par tout le groupe), `cooperation` (indice de coopération du joueur, #283), `joueurs`, `lotsTrouves` et
+ *   `lotsSansErreur` (tirage par lots d'une épreuve partagée, #348 : lots tout trouvés par le groupe, et ceux-là sans
+ *   aucune réponse fausse ; null sans lots), et les seuils
  *   `medailles.*` de la configuration du lancement (les règles de médailles peuvent ainsi être réglées par
  *   `configSchema`) ;
  * - partie sans épreuve : seuls `score` (contrôlé point par point, +1 au plus par appel) et `joueurs` sont fiables ;
@@ -82,6 +84,7 @@ final class SessionScoreVerifier
         $epreuve = $session['epreuve'];
         $fin = \is_int($epreuve['fin'] ?? null) ? $epreuve['fin'] : null;
         $echeance = \is_int($epreuve['echeance'] ?? null) ? $epreuve['echeance'] : null;
+        $lots = Epreuve::lotsTrouves($session);
         $seuils = [];
         foreach (\is_array($token->getConfig()['medailles'] ?? null) ? $token->getConfig()['medailles'] : [] as $nom => $valeur) {
             if (\is_string($nom) && preg_match('/^[a-zA-Z][a-zA-Z0-9]*$/', $nom) && (is_numeric($valeur) || \is_bool($valeur))) {
@@ -103,6 +106,8 @@ final class SessionScoreVerifier
             'indicesEquipe' => array_sum(array_map(static fn (array $j): int => max(0, (int) ($j['indices'] ?? 0)), $session['players'] ?? [])),
             'cooperation' => Epreuve::cooperation($session, $rang),
             'joueurs' => \count($session['players'] ?? []),
+            'lotsTrouves' => $lots['trouves'] ?? null,
+            'lotsSansErreur' => $lots['sansErreur'] ?? null,
             'verifie' => true,
         ] + $seuils; // les valeurs contrôlées l'emportent toujours sur un seuil du même nom
     }

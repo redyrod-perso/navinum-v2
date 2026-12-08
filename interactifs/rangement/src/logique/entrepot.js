@@ -2,7 +2,8 @@
  * Un entrepôt en cours (section 3 des règles) : verdict de chaque caisse, annulations, vote pour recommencer, caisses
  * coincées, temps limite ; et la suite des entrepôts d'une partie. Fonctions pures : chaque appel rend un nouvel état.
  *
- * Le verdict vient du serveur (#348) ; hors ligne, `verdictLocal()` le simule avec une table élément → étiquette.
+ * Le verdict vient du serveur (`partie.verifier()`, #348) ; à l'entraînement (sans objets, ou hors ligne),
+ * `verdictLocal()` le donne avec la table élément → étiquette des caisses d'entraînement.
  */
 import { agir, aJuger as aJugerMonde, copierMonde, dockerAppuye, HAUTEUR, LARGEUR, libreDocker, librePourCaisse, stabiliserMonde } from './monde.js';
 import { lirePlan, miroir } from './plan.js';
@@ -70,7 +71,7 @@ function tombeesAJuger(entrepot, monde, chutes) {
     return aJugerDe(entrepot, monde, aJugerMonde(monde, chutes.map(c => c.id)));
 }
 
-/** Verdict simulé hors ligne : `table` élément → bonne étiquette. */
+/** Verdict de l'entraînement : `table` élément → bonne étiquette. */
 export function verdictLocal(table, element, etiquette) {
     return etiquette !== null && table[element] === etiquette;
 }

@@ -430,6 +430,34 @@ final class EpreuveTest extends TestCase
         $this->assertCount(2, (array) $fin['epreuve']['passes']);
     }
 
+    public function testLotsTrouvesEtLotsSansErreurPourLesRecompenses(): void
+    {
+        $epreuve = self::objets(['inde', 'chine', 'perou', 'egypte', 'grece'], [2, 3]);
+        $regles = ['partage' => true] + $epreuve['regles'];
+        $session = Epreuve::demarrer(self::partie(), '/objets', $regles, 1000, [['elements' => [0, 1]], ['elements' => [2, 3, 4]]]);
+        $this->assertSame(['trouves' => 0, 'sansErreur' => 0], Epreuve::lotsTrouves($session));
+
+        // Lot 1 : une réponse fausse sur l'élément 1, puis tout trouvé ; lot 2 : tout trouvé du premier coup sauf un passé
+        $session = Epreuve::jouer($session, 1, 1, null, [], 1100)['session'];
+        $this->assertEquals((object) ['1' => 1], $session['epreuve']['erreurs'], 'erreur comptée par élément (tirage par lots)');
+        $session = Epreuve::jouer($session, 0, 0, 0, [], 1200)['session'];
+        $session = Epreuve::jouer($session, 1, 1, 1, [], 1300)['session'];
+        $this->assertSame(['trouves' => 1, 'sansErreur' => 0], Epreuve::lotsTrouves($session));
+        $session = Epreuve::jouer($session, 0, 2, 2, [], 1400)['session'];
+        $session = Epreuve::jouer($session, 0, 3, 3, [], 1500)['session'];
+        $passe = Epreuve::passer($session, 0, [4], [], 1600)['session'];
+        $this->assertSame(['trouves' => 1, 'sansErreur' => 0], Epreuve::lotsTrouves($passe), 'un élément passé n\'est pas trouvé');
+        $trouve = Epreuve::jouer($session, 1, 4, 4, [], 1600)['session'];
+        $this->assertSame(['trouves' => 2, 'sansErreur' => 1], Epreuve::lotsTrouves($trouve));
+
+        // Sans tirage, ou sans partage : pas de lots communs au groupe ; aucune erreur par élément enregistrée
+        $sansLots = Epreuve::demarrer(self::partie(), '/objets', $regles, 1000);
+        $this->assertNull(Epreuve::lotsTrouves($sansLots));
+        $this->assertArrayNotHasKey('erreurs', Epreuve::jouer($sansLots, 0, 1, null, [], 1100)['session']['epreuve']);
+        $this->assertNull(Epreuve::lotsTrouves(Epreuve::demarrer(self::partie(), '/objets', ['partage' => false] + $regles, 1000, [['elements' => [0]]])));
+        $this->assertNull(Epreuve::lotsTrouves(self::partie()));
+    }
+
     public function testPasserSansPartagePourLeJoueurSeul(): void
     {
         $schema = self::SUITE;

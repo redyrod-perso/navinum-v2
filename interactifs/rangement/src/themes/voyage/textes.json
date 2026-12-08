@@ -19,5 +19,5 @@
     "difficile": "Entrepôt du Lazaret"
   },
   "bots": ["Nellie", "Passepartout", "Mistral"],
-  "demonstration": "Textes de démonstration, à valider par le musée."
+  "entrainement": "Entraînement : chaque caisse porte la lettre de sa zone. Les marchandises du musée, leurs pays et leurs fiches se règlent dans Navinum."
 }

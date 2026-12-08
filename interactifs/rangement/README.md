@@ -14,7 +14,8 @@ npm run dev     # Vite ; /build, /theme et /config.js relayés vers le Navinum l
   `version` à chaque changement, sinon les nouvelles règles ne sont pas importées.
 - `src/logique/` : règles du jeu en fonctions pures, testées par `npm test` ; `src/affichage/` : rendu ;
   `src/main.js` : écrans et lien avec Navinum ; `src/themes/<thème>/` : pack du thème.
-- Scénario PHP du jeu à écrire avec #348 (épreuve du serveur), dans `tests/Functional/` (règle du dépôt).
+- Scénario PHP du jeu : `tests/Functional/PartieMalleARangerTest.php` (vrai manifeste, vrai jeu de données
+  `data/jeux/rangement-voyage` : tirage, verdicts, erreurs, objets passés, fin, rien de secret publié).
 
 ## Logique du jeu (`src/logique/`, #346)
 
@@ -24,15 +25,17 @@ Règles de « La malle à ranger » en fonctions pures, sans DOM ni librairie :
 |---|---|
 | `monde.js` | grille fixe, caisses, dockers ; `agir()` : marcher, échelles, chute, marche d'une case, poussée, chute des caisses, caisse lourde (deux dockers, même sens, moins d'une seconde) |
 | `entrepot.js` | `jouer()`, `juger()` (fixée, ou retour au départ), `annuler()` (ces trois-là et `recommencer()` rendent `aJuger` : caisses immobilisées dans une zone, y compris par une chute), vote `proposer()` / `voter()` / `issueDuVote()`, `recommencer()`, `coincees()` (bloquée seule **et** entrepôt qui ne peut plus être rangé ; dans le doute, rien), temps (`restant`, `alerte`, `ecoule`, `aPasser`), suite des entrepôts, `tirerPlan()` |
-| `equipe.js` | partie à plusieurs (#347) : état partagé de l'équipe et ses actions, chacune appliquée par `modifier()` à l'état relu (`pousser()`, `juger()`, `annuler()`, `proposer()` / `voter()` / `cloreVote()`, `finir()`, `etatDeDepart()`) ; elle lève `Abandon` si ce qu'a vu le joueur ne tient plus (caisse déplacée, vote fini, autre entrepôt) ; `arbitre()` et `presentsDe()` (un joueur `parti` n'est plus présent) ; tentatives d'une caisse lourde à l'heure du serveur, avec un écart d'horloge toléré de 250 ms (`recaler()`) |
+| `equipe.js` | partie à plusieurs (#347) : état partagé de l'équipe et ses actions, chacune appliquée par `modifier()` à l'état relu (`pousser()`, `juger()`, `annuler()`, `proposer()` / `voter()` / `cloreVote()`, `finir()`, `etatDeDepart()`) ; lien avec l'épreuve du serveur (#348) : `lotsDuServeur()`, `aPasserAuServeur()`, `finParLeServeur()` ; elle lève `Abandon` si ce qu'a vu le joueur ne tient plus (caisse déplacée, vote fini, autre entrepôt) ; `arbitre()` et `presentsDe()` (joueurs de `presents`, qui n'a jamais un joueur parti, #357) ; tentatives d'une caisse lourde à l'heure du serveur, avec un écart d'horloge toléré de 250 ms (`recaler()`) |
 | `bot.js` | cerveau du bot (#347 partie 2, mode `navigateur`) : `decider()` rend une action par battement (un pas, une poussée, ou attendre) : aide aux caisses lourdes (tous niveaux), poussées sans risque qui rapprochent une caisse d'une zone sans l'y mettre (moyen, difficile : `pousseeSure()`, chaque affectation encore possible reste livrable), promenade près du joueur ; `conseil()` (difficile) : caisse à faire tomber d'abord. Il ne connaît aucune réponse et ne pousse jamais une caisse dans une zone |
-| `jeu.js` | partie seule hors ligne : `tirerLots()` (objets de chaque entrepôt, zones différentes, étiquettes mélangées), `tableDesZones()` (pour `verdictLocal`), `reglages()`, `scoreEntrepot()` (100 par caisse, + 50 du premier coup, + temps restant / 2 s si rangé), `jouerAvecCoequipier()` (le coéquipier sur la même case pousse les caisses lourdes avec le joueur ; en ligne, seulement les bots animés par l'appareil, option `aides`) |
+| `jeu.js` | entraînement : `objetsEntrainement()` (caisses marquées de leur zone), `tirerLots()` (objets de chaque entrepôt, zones différentes, étiquettes mélangées), `tableDesZones()` (pour `verdictLocal`) ; `reglages()`, `scoreEntrepot()` (100 par caisse, + 50 du premier coup, + temps restant / 2 s si rangé), `jouerAvecCoequipier()` (le coéquipier sur la même case pousse les caisses lourdes avec le joueur ; en ligne, seulement les bots animés par l'appareil, option `aides`) |
+| `savoir.js` | savoir (#348 partie 2) : `verdictDeja()` (réponse `deja` d'un verdict : trouvé ou passé), `pagesDuCarnet()` (ma part et les pages partagées par les autres), `indicesRevele()` (carnet du bot), `fusionnerInventaire()` / `inventaireDe()` (inventaire du joueur dans `api.memoire`) |
 | `plan.js` | format des plans (11 lignes de 8 caractères), `lirePlan()`, `miroir()` |
 | `solveur.js` | `resoudre()` (largeur, deux dockers supposés ; `affectation` : chaque caisse dans sa zone ; `livree` : une seule caisse poussée ; `echeance` : arrêt à l'heure donnée), `nonLivrables()` (affectations sans ordre de livraison caisse par caisse ; en cours de partie, une caisse fixée garde sa zone), `coincee()`, `replacement()`, `validerPlan()` (affectations vérifiées sur le plan, le miroir par symétrie ; accès ; `erreursDeDifficulte()`) |
 | `plans.js` | les 20 plans embarqués (5 faciles, 8 moyens, 7 difficiles), validés par `tests/plans.test.js` |
 | `configuration.js` | contrôles de la configuration (entrepôts, temps, annulations), `validerPlansDuMusee()` (au chargement, un plan par image ; le solveur s'arrête à 2 s, le plan est alors écarté avec un message en console) |
 
-Le verdict d'une caisse viendra du serveur (#348) ; hors ligne, `verdictLocal(table, element, etiquette)` le simule.
+Le verdict d'une caisse vient du serveur (#348, voir « Savoir ») ; à l'entraînement, `verdictLocal(table, element,
+etiquette)` le donne d'après la zone écrite sur la caisse.
 L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle du serveur (`api.horloge.maintenant()`).
 
 ## Affichage : partie seule, hors ligne (#346 partie 2)
@@ -52,7 +55,7 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
   caisses lourdes, puis le joueur le rejoint s'il peut y marcher (`jouerAvecCoequipier()`).
 - **Hors ligne** : sans Navinum (`configuration.charger()` rend la source `manifeste`), la configuration vient des
   valeurs par défaut du manifeste ; le joueur et son bot jouent sur l'appareil (`equipeLocale`, mêmes règles qu'en
-  ligne) ; les objets de chaque entrepôt sont tirés par le jeu (`tirerLots()`) ; le temps suit `api.horloge`.
+  ligne), en **entraînement** (voir « Savoir ») ; le temps suit `api.horloge`.
 
 ## À plusieurs en ligne (#347 partie 1)
 
@@ -64,14 +67,14 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
   historique, tentatives sur les caisses lourdes, vote, erreurs, inventaire, score, bilan du dernier entrepôt.
 - **Qui écrit quoi** : l'appareil qui pousse calcule la poussée et la chute ; si la caisse a bougé entre-temps (conflit
   de version, puis relecture), il abandonne et le docker reste devant : deux poussées simultanées ne déplacent la
-  caisse qu'une fois. Il demande ensuite le verdict (`verdict()` dans `src/main.js`, le seul endroit à changer pour
-  `partie.verifier()`, #348) et l'écrit. Caisse lourde : la première tentative entre dans `lourdes`, la seconde (autre
+  caisse qu'une fois. Il demande ensuite le verdict au serveur (`verdict()` dans `src/main.js`, voir « Savoir ») et
+  l'écrit. Caisse lourde : la première tentative entre dans `lourdes`, la seconde (autre
   docker, même sens, moins d'une seconde, heure du serveur) la pousse ; les autres joueurs voient « X attend de l'aide
   pour une caisse lourde : poussez vers la droite ».
-- **Arbitre** : le joueur présent de plus petit rang (un joueur qui quitte sa page est marqué `parti` tout de suite,
-  la présence peut le garder quelques secondes : `parti` l'emporte). Il écrit le départ, clôt les votes (tous les
+- **Arbitre** : le joueur présent de plus petit rang (`presents` de la librairie n'a jamais un joueur parti, même si
+  la présence temps réel le garde quelques secondes, #357). Il écrit le départ, clôt les votes (tous les
   présents ont dit oui, le bot toujours ; refusé au premier non ; annulé après 20 s), règle la fin de l'entrepôt (rangé,
-  ou temps écoulé : caisses passées, score, bilan, entrepôt suivant 15 s plus tard) et juge une caisse restée 3 s
+  ou temps écoulé : caisses passées au serveur, score, bilan, entrepôt suivant 15 s plus tard) et juge une caisse restée 3 s
   dans une zone sans verdict (appareil parti juste après sa poussée). Chacune de ses écritures vérifie l'état relu :
   deux arbitres d'un instant (changement de présence) ne font rien deux fois.
 - **Dockers** : signal éphémère `pos` `{ x, y, e }` à chaque pas (200 ms au plus entre deux envois,
@@ -113,12 +116,64 @@ Tests : `tests/bot.test.js` (chemin, rythme, aide aux caisses lourdes, poussées
 plans et leurs miroirs aux trois niveaux : aucune poussée du bot dans une zone, inventaire et score vides, chaque
 affectation encore livrable).
 
+## Savoir : verdict par le serveur (#348 partie 1)
+
+Les bonnes zones sont **secrètes** : ni le build ni la configuration envoyée au navigateur ne les contiennent.
+
+- **Configuration** (placement) : `zones` (`id`, `nom`) et `objets` (`nom`, `icone` ou `image`, `texteAlternatif` ;
+  `zone`, `fiche` et `indices` **secrets**, retirés par le serveur de la configuration publique). Déclaration sur le
+  champ `zone` : `verification: egalite`, `revele: [fiche, zone]`, `epreuve: { partage, indices: { equipe }, tirage:
+  { lots: /caissesParEntrepot, propositions, distinct }, passer }` ; mode `cooperatif` (champ `mode`), sans durée (le
+  temps est géré par entrepôt, par le jeu). `carnets` : pages secrètes, réparties entre les joueurs (voir « Carnets »).
+- **Départ** : l'hôte lance `partie.demarrer('rangement', { epreuve: '/objets' })` ; le serveur tire les objets de
+  chaque entrepôt (sans remise, **une zone au plus par entrepôt**) et publie par lot les bonnes zones mélangées
+  (`epreuve.lots[].propositions`). L'arbitre les recopie dans l'état partagé (`lotsDuServeur()` : étiquettes posées
+  dans les zones du plan ; refusés s'ils ne vont pas avec les entrepôts).
+- **Verdict** : la caisse immobilisée dans une zone est jugée par `partie.verifier(zone, { element })` ; juste : la
+  caisse est fixée et la fiche montrée (`revele`, publiée à toute l'équipe : le bandeau la complète si elle arrive
+  après l'état partagé) ; fausse : elle retourne à son départ et l'**erreur est comptée par le serveur** (essais
+  illimités). Pas de réponse (réseau) : rien n'est écrit, l'arbitre redemande 3 s plus tard. Réponse `deja` (objet
+  réglé par un autre appareil) : juste s'il a été trouvé, faux s'il a été passé, d'après l'épreuve que porte la
+  réponse (`verdictDeja()`, la librairie l'applique avant de rendre la main) ; sinon, l'arbitre redemandera.
+- **Temps écoulé** : l'arbitre écrit la fin de l'entrepôt, puis **passe** au serveur les objets restants
+  (`partie.passer`, fiches révélées) ; `aPasserAuServeur()` reprend ceux qui manquent si l'arbitre change entre-temps.
+  Le bilan montre les caisses passées à part (« Passées »), avec leur zone et leur fiche, complétées à leur arrivée.
+- **Fin** : le dernier verdict juste (ou le dernier objet passé) termine l'épreuve ; l'état partagé ne s'écrit plus,
+  chaque appareil en déduit la même fin (`finParLeServeur()` : caisses trouvées fixées, bilan à l'heure de la fin du
+  serveur). L'écran de fin ne dit jamais « perdu » (des objets passés font `perdu` côté serveur) : score, une ligne
+  par joueur (caisses rangées et erreurs, valeurs du serveur ; le bot sans résultat), inventaire des fiches, caisses
+  passées, inventaire du joueur (voir « Récompenses »).
+- **Entraînement** : sans `objets` dans la configuration, ou hors ligne, chaque caisse porte la lettre de sa zone
+  (« pour Brésil », `objetsEntrainement()`), le jeu tire les lots et juge lui-même ; aucune marchandise réelle.
+- **Jeu de données** `data/jeux/rangement-voyage` : 8 zones, 15 marchandises du port de Marseille vers 1880 avec deux
+  indices chacune, 8 pages du carnet du contremaître (textes à valider par le musée), exposition et parcours.
+
+## Savoir : carnets, indices et récompenses (#348 partie 2)
+
+- **Carnet** : bouton « Carnet (n) » dans les outils (touche **C**), panneau modal ; le jeu continue derrière, les
+  touches de déplacement n'agissent pas tant qu'il est ouvert ; « Fermer » reste visible (pied fixé). Rien à
+  l'entraînement.
+- **Pages réparties** : `carnets` (secret, `repartition.absence` 30 s) ; chacun reçoit sa part (`partie.onPart`, relue
+  quand un joueur part) et peut **partager** une page (`partie.partager`) : les autres la voient dans « Pages de
+  l'équipe » (`etat.partages`), en direct. Seul, il reçoit toutes les pages (rien à partager).
+- **Seul avec le bot** : « Demander à <bot> : <marchandise> » pour chaque caisse non rangée de l'entrepôt
+  (`partie.indice(rang)`) ; indices d'équipe (`indices.equipe`), progressifs, comptés au joueur par le serveur ;
+  présentés comme le « Carnet de <bot> ». Plus d'indice : le bouton s'éteint.
+- **Récompenses** : à la fin, chaque appareil envoie une fois `rangement.termine` (`{ groupe, joueur }`). XP et
+  médailles sont calculées par le serveur seul (`scoreSession`) : XP `trouvesEquipe × 5 + score × 10 − erreurs × 2`
+  (au moins 0), plus `lotsTrouves × 20` ; médailles « Premier entrepôt » (`lotsTrouves >= 1`) et « Du premier coup »
+  (`lotsSansErreur >= 1`). Le bot n'a pas de visiteur : il n'est jamais crédité. Le score affiché (100 par caisse,
+  +50 du premier coup, bonus de temps) reste un affichage du jeu.
+- **Inventaire du joueur** : `api.memoire` garde `{ inventaire: [noms] }` (marchandises déjà rangées, toutes parties
+  confondues ; 60 noms et 3,5 Ko au plus, les plus anciens oubliés ; jamais leur zone ni leur fiche) ; l'écran de fin dit combien de marchandises de la
+  configuration ont déjà été rangées.
+
 ## Pack du thème (`src/themes/voyage/`)
 
 - `textes.json` : titre, consigne, accueil, mots du thème (docker, caisse, entrepôt…), messages (temps écoulé,
   « Ce n'est pas sa place ! », caisse lourde, caisse coincée), lieux par difficulté, noms du bot.
-- `objets.json` : zones (pays ou régions) et objets (nom, icône, zone, fiche). **Textes de démonstration, à valider
-  par le musée** ; en ligne (#348), les objets viendront de la configuration (zone et fiche secrètes).
+- `zones.json` : zones (pays ou régions) de l'**entraînement** seulement. Aucune marchandise ni bonne zone dans le
+  build : les objets sont dans la configuration (jeu de données `rangement-voyage`).
 - Tuiles, caisses et dockers sont dessinés en CSS avec les variables du thème Navinum (aucune image, aucune couleur en
   dur) ; pas de son (coupé par défaut). Un autre thème = un autre dossier, déclaré dans `PACKS` (`src/main.js`) et
   dans l'`enum` du champ `theme` du manifeste.

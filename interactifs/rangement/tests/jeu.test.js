@@ -1,8 +1,8 @@
-// Partie seule hors ligne (#346) : tirage des objets, étiquettes, score, réglages ; et le pack voyage.
+// Entraînement (#346, #348) : tirage des objets, étiquettes, score, réglages ; et le pack voyage (sans aucune réponse).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { jouerAvecCoequipier, melanger, reglages, scoreEntrepot, tableDesZones, tirerLots } from '../src/logique/jeu.js';
+import { jouerAvecCoequipier, melanger, objetsEntrainement, reglages, scoreEntrepot, tableDesZones, tirerLots } from '../src/logique/jeu.js';
 import { creerEntrepot, verdictLocal } from '../src/logique/entrepot.js';
 
 const pack = (f) => JSON.parse(readFileSync(new URL(`../src/themes/voyage/${f}`, import.meta.url)));
@@ -14,7 +14,7 @@ function graine(n) {
 }
 
 test('tirage : objets sans remise, zones toutes différentes dans un entrepôt, étiquettes = zones des objets mélangées', () => {
-    const { objets } = pack('objets.json');
+    const objets = objetsEntrainement(pack('zones.json').zones);
     for (let n = 1; n <= 30; n++) {
         const lots = tirerLots(objets, [3, 4, 5], graine(n));
         assert.ok(lots, `tirage ${n}`);
@@ -37,7 +37,7 @@ test('mélange : une permutation de la liste, sans la modifier', () => {
     assert.deepEqual(liste, [1, 2, 3, 4, 5]);
 });
 
-test('verdict hors ligne : la table élément → zone simule le serveur', () => {
+test('verdict de l\'entraînement : la table élément → zone des caisses d\'entraînement', () => {
     const table = tableDesZones([{ zone: 'chine' }, { zone: 'inde' }]);
     assert.equal(verdictLocal(table, 1, 'inde'), true);
     assert.equal(verdictLocal(table, 1, 'chine'), false);
@@ -59,19 +59,25 @@ test('réglages : valeurs du jeu par défaut, temps limite et annulations de la 
     assert.deepEqual([r.caisses, r.tempsLimite.moyen, r.annulations], [[4], 0, 1]);
 });
 
-test('pack voyage : textes du thème, chaque objet a une zone connue et une fiche', () => {
+test('pack voyage : textes et zones du thème, aucune marchandise (les objets et leurs zones secrètes sont dans la configuration)', () => {
     const textes = pack('textes.json');
-    for (const cle of ['titre', 'consigne', 'docker', 'caisse', 'entrepot', 'tempsEcoule', 'fausse', 'lourde', 'coincee']) {
+    for (const cle of ['titre', 'consigne', 'docker', 'caisse', 'entrepot', 'tempsEcoule', 'fausse', 'lourde', 'coincee', 'entrainement']) {
         assert.ok(textes[cle], cle);
     }
     assert.ok(textes.bots.length > 0);
-    const { zones, objets } = pack('objets.json');
-    const ids = new Set(zones.map(z => z.id));
-    assert.ok(objets.length >= 12, 'assez d\'objets pour 3 + 4 + 5 caisses');
-    for (const o of objets) {
-        assert.ok(ids.has(o.zone), `${o.nom} : zone ${o.zone}`);
-        assert.ok(o.nom && o.fiche, o.nom);
-    }
+    const theme = pack('zones.json');
+    assert.deepEqual(Object.keys(theme), ['zones']);
+    assert.equal(new Set(theme.zones.map(z => z.id)).size, theme.zones.length);
+    assert.ok(theme.zones.every(z => z.id && z.nom));
+});
+
+test('objets de l\'entraînement : chaque caisse porte sa zone, assez pour 6 entrepôts difficiles', () => {
+    const zones = [{ id: 'chine', nom: 'Chine' }, { id: 'inde', nom: 'Inde' }];
+    assert.deepEqual(objetsEntrainement(zones, 2), [
+        { nom: 'pour Chine', zone: 'chine' }, { nom: 'pour Inde', zone: 'inde' }, { nom: 'pour Chine', zone: 'chine' }, { nom: 'pour Inde', zone: 'inde' },
+    ]);
+    const objets = objetsEntrainement(pack('zones.json').zones);
+    assert.ok(tirerLots(objets, [5, 5, 5, 5, 5, 5]), '30 caisses, zones différentes dans chaque entrepôt');
 });
 
 /** Entrepôt de test à deux dockers : les lignes du bas, complétées par du vide en haut. */

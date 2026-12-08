@@ -1,18 +1,78 @@
 {
   "id": "61e70d90-0753-4ad6-933e-b3f9317c8944",
   "libelle": "La malle à ranger",
-  "version": "0.3.0",
+  "version": "0.5.0",
   "editeur": "Navinum",
-  "description": "La malle à ranger : des dockers poussent des caisses dans un entrepôt vu de côté ; chaque marchandise doit finir dans la zone de son pays d'origine. De 1 à 4 joueurs en ligne (un bot quand on est seul), ou seul hors ligne avec le bot.",
+  "description": "La malle à ranger : des dockers poussent des caisses dans un entrepôt vu de côté ; chaque marchandise doit finir dans la zone de son pays d'origine, vérifiée par le serveur. De 1 à 4 joueurs en ligne (un bot quand on est seul) ; sans objets configurés (ou hors ligne), un entraînement où chaque caisse porte sa zone.",
   "source_type": "html5",
   "pointEntree": "index.html",
-  "events": [],
+  "events": [
+    {
+      "type": "rangement.termine",
+      "description": "Fin de la partie (tout réglé), envoyée par chaque joueur. Payload : { groupe, joueur }. Le serveur reprend le résultat de la partie (scoreSession) : score (caisses rangées par le joueur), trouvesEquipe, erreurs, lotsTrouves (entrepôts tout rangés), lotsSansErreur (entrepôts rangés sans erreur), joueurs."
+    }
+  ],
+  "gamification": {
+    "regles": {
+      "xp": [
+        {
+          "evenement": "rangement.termine",
+          "points": "max(0, trouvesEquipe * 5 + score * 10 - erreurs * 2)",
+          "typologie": "Joueur"
+        },
+        {
+          "evenement": "rangement.termine",
+          "points": "lotsTrouves * 20",
+          "typologie": "Joueur",
+          "si": "lotsTrouves > 0"
+        }
+      ],
+      "medailles": [
+        {
+          "medaille": "Premier entrepôt",
+          "evenement": "rangement.termine",
+          "si": "lotsTrouves >= 1"
+        },
+        {
+          "medaille": "Du premier coup",
+          "evenement": "rangement.termine",
+          "si": "lotsSansErreur >= 1"
+        }
+      ],
+      "scoreSession": [
+        "rangement.termine"
+      ]
+    },
+    "medailles": [
+      {
+        "libelle": "Premier entrepôt",
+        "description": "Un entrepôt de « La malle à ranger » entièrement rangé.",
+        "condition": "Ranger toutes les caisses d'un entrepôt avant le départ du bateau.",
+        "unique": true
+      },
+      {
+        "libelle": "Du premier coup",
+        "description": "Un entrepôt rangé sans une seule erreur de zone.",
+        "condition": "Ranger toutes les caisses d'un entrepôt sans qu'aucune ne soit posée dans une mauvaise zone.",
+        "unique": true
+      }
+    ]
+  },
   "configSchema": {
     "type": "object",
     "properties": {
+      "mode": {
+        "title": "Mode de l'épreuve",
+        "description": "Coopératif : toute l'équipe range les mêmes caisses.",
+        "type": "string",
+        "enum": [
+          "cooperatif"
+        ],
+        "default": "cooperatif"
+      },
       "theme": {
         "title": "Thème",
-        "description": "Pack de textes et d'objets embarqué dans le jeu.",
+        "description": "Pack embarqué dans le jeu : textes, et zones de l'entraînement (les marchandises sont dans « Objets »).",
         "type": "string",
         "enum": [
           "voyage"
@@ -124,6 +184,146 @@
           "difficile"
         ],
         "default": "moyen"
+      },
+      "zones": {
+        "title": "Zones",
+        "description": "Pays ou régions d'origine. Chaque objet désigne la sienne par son identifiant.",
+        "type": "array",
+        "maxItems": 20,
+        "default": [],
+        "items": {
+          "title": "Zone",
+          "type": "object",
+          "required": [
+            "id",
+            "nom"
+          ],
+          "properties": {
+            "id": {
+              "title": "Identifiant",
+              "description": "Court et unique (lettres, chiffres, tirets).",
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,40}$"
+            },
+            "nom": {
+              "title": "Nom affiché",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        }
+      },
+      "objets": {
+        "title": "Objets",
+        "description": "Marchandises tirées par le serveur pour chaque entrepôt (au moins autant que la somme des caisses, et assez de zones différentes : deux caisses d'un même entrepôt n'ont jamais la même zone). La zone, la fiche et les indices sont secrets : ils restent sur le serveur, jamais envoyés au navigateur avant le verdict.",
+        "type": "array",
+        "maxItems": 60,
+        "default": [],
+        "items": {
+          "title": "Objet",
+          "type": "object",
+          "headerTemplate": "{{ self.nom }}",
+          "required": [
+            "nom",
+            "zone"
+          ],
+          "properties": {
+            "nom": {
+              "title": "Nom",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "icone": {
+              "title": "Icône",
+              "description": "Un emoji affiché sur la caisse (sans image).",
+              "type": "string",
+              "maxLength": 8
+            },
+            "image": {
+              "title": "Image",
+              "description": "Image livrée avec le jeu, ou image de la médiathèque, affichée sur la caisse à la place de l'icône (format carré conseillé).",
+              "type": "string",
+              "format": "navinum-media"
+            },
+            "texteAlternatif": {
+              "title": "Texte alternatif de l'image",
+              "type": "string",
+              "maxLength": 200
+            },
+            "zone": {
+              "title": "Zone (secret)",
+              "description": "Identifiant de la bonne zone, vérifiée par le serveur.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "x-navinum": {
+                "secret": true,
+                "verification": {
+                  "type": "egalite"
+                },
+                "revele": [
+                  "fiche",
+                  "zone"
+                ],
+                "epreuve": {
+                  "partage": true,
+                  "indices": {
+                    "equipe": true
+                  },
+                  "tirage": {
+                    "lots": "/caissesParEntrepot",
+                    "propositions": true,
+                    "distinct": true
+                  },
+                  "passer": true
+                }
+              }
+            },
+            "fiche": {
+              "title": "Fiche (secret)",
+              "description": "Origine et conditions de production, montrée quand la caisse est bien rangée (ou passée).",
+              "type": "string",
+              "maxLength": 600,
+              "format": "textarea",
+              "x-navinum": {
+                "secret": true
+              }
+            },
+            "indices": {
+              "title": "Indices (secret)",
+              "description": "Révélés un par un à la demande, à toute l'équipe.",
+              "type": "array",
+              "maxItems": 5,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "x-navinum": {
+                "secret": true
+              }
+            }
+          }
+        }
+      },
+      "carnets": {
+        "title": "Pages de carnet réparties",
+        "description": "Secret : distribuées entre les joueurs au lancement ; chacun ne voit que les siennes et peut les partager.",
+        "type": "array",
+        "maxItems": 20,
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "x-navinum": {
+          "secret": true,
+          "repartition": {
+            "absence": 30
+          }
+        }
       },
       "plans": {
         "title": "Plans ajoutés par le musée",

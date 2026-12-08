@@ -313,6 +313,11 @@ await partie.etatPartage.modifier(etat => ({ ...etat, objets: { ...etat?.objets,
   même temps ne s'écrasent pas (`CONFLIT`, relecture, nouvel essai).
 - Ne compte ni pour le score ni pour la victoire : ce qui décide passe par l'épreuve (vérifiée par le serveur).
 - Effacé avec la partie ; vide quand le groupe rejoue. Hors d'un groupe : `CONFLIT`.
+- Écrit seulement au salon et pendant la partie : dès que l'épreuve se termine (dernier élément trouvé ou passé),
+  l'écriture est refusée (409 `PARTIE_TERMINEE`). Un jeu qui écrit l'effet d'un verdict **après** `verifier()` (caisse
+  fixée, porte ouverte) ne peut donc pas écrire celui du dernier : il déduit l'affichage final de `etat.epreuve`
+  (`resolus`, `passes`, `fin`) et du dernier état partagé, de la même façon sur chaque appareil (ex. la malle à
+  ranger, `finParLeServeur()` dans `interactifs/rangement/src/logique/equipe.js`).
 
 ### Revenir dans la partie après un rechargement (`partie.reprendre()`, 0.46.0, #276)
 
@@ -614,8 +619,9 @@ await api.memoire.effacer();              // « Recommencer de zéro »
 - `gamification.regles` : `xp`, `medailles` (conditions sur le payload), `scoreSession` (événements dont le serveur
   reprend score, total, erreurs, victoire… de la partie : un navigateur ne peut pas tricher). Avec une épreuve, les
   règles disposent aussi de `trouvesEquipe`, `indices`, `indicesEquipe`, `duree`, `restant` (secondes restantes à la
-  fin), `cooperation` (#263) et des seuils `medailles.*` de la configuration. Exemple complet : manifeste des Archives
-  oubliées (événement `mission.terminee`).
+  fin), `cooperation` (#263), `lotsTrouves` et `lotsSansErreur` (tirage par lots d'une épreuve partagée : manches tout
+  trouvées, et sans erreur, #348) et des seuils `medailles.*` de la configuration. Exemples complets : manifestes des
+  Archives oubliées (événement `mission.terminee`) et de la malle à ranger (`rangement.termine`).
 - `gamification.medailles` : **la seule déclaration des médailles du jeu** (libellé, description, condition, unique,
   image relative au dossier du jeu). L'import les crée ; ensuite l'admin fait foi (#169).
 

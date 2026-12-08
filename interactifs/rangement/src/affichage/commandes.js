@@ -1,7 +1,7 @@
 /*
- * Commandes du jeu : croix tactile (4 boutons) et clavier (flèches ou ZQSD, U annuler). Maintenir une direction répète
- * le pas (5 pas par seconde) ; la dernière direction enfoncée l'emporte. L'écouteur clavier ne vit que pendant le jeu
- * (`brancher()` / `debrancher()`) et ignore les touches tapées dans un champ.
+ * Commandes du jeu : croix tactile (4 boutons) et clavier (flèches ou ZQSD, U annuler, C carnet). Maintenir une
+ * direction répète le pas (5 pas par seconde) ; la dernière direction enfoncée l'emporte. L'écouteur clavier ne vit que
+ * pendant le jeu (`brancher()` / `debrancher()`) et ignore les touches tapées dans un champ ou un panneau ouvert.
  */
 import { el } from './dom.js';
 
@@ -26,7 +26,7 @@ export class Commandes {
         this.tenues = [];
         this.minuteur = null;
         this.clavierBas = (e) => {
-            if (e.target.closest?.('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.target.closest?.('input, textarea, select, dialog') || e.ctrlKey || e.metaKey || e.altKey) return;
             const sens = TOUCHES[e.key] || TOUCHES[e.key.toLowerCase?.()];
             if (sens) {
                 e.preventDefault();

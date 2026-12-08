@@ -126,6 +126,9 @@ body.nv-avec-bandeau .en-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur));
     border-radius: var(--nv-rayon-petit);
     font-size: min(1.6rem, 8cqw);
 }
+.en-caisse__image { width: 80%; height: 80%; object-fit: contain; }
+/* Lettre de la zone (entraînement) ou initiale : lisible sur l'or de la caisse (texte prévu pour ce fond) */
+.en-caisse__icone { color: var(--nv-sur-recompense); font-weight: var(--nv-graisse-forte); }
 .en-caisse--lourde { border-width: 4px; border-style: double; background: var(--nv-corail-clair); }
 .en-caisse__poids {
     position: absolute; right: 1px; bottom: 0;
@@ -175,6 +178,30 @@ body.nv-avec-bandeau .en-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur));
 .en-verdict__fiche { font-size: var(--nv-taille-petite); }
 .en-verdict__fermer { position: absolute; top: 0; right: 0; min-width: 44px; min-height: 44px; }
 
+/* Carnet (#348) : panneau modal, pages réparties, pages de l'équipe, indices du bot ; le plateau reste derrière */
+.en-carnet {
+    width: min(32rem, calc(100vw - 2 * var(--nv-esp-3)));
+    max-height: calc(100dvh - 2 * var(--nv-esp-3));
+    overflow: auto;
+    padding: var(--nv-esp-4);
+    border: 0; border-radius: var(--nv-rayon-grand);
+    background: var(--nv-surface); color: var(--nv-texte);
+    box-shadow: var(--nv-ombre);
+}
+.en-carnet::backdrop { background: color-mix(in srgb, var(--nv-fond) 60%, transparent); }
+.en-carnet h2 { margin-top: 0; }
+.en-carnet h3 { margin: var(--nv-esp-3) 0 var(--nv-esp-1); font-size: var(--nv-taille); }
+.en-carnet__pages { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--nv-esp-2); }
+.en-carnet__pages li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--nv-esp-1) var(--nv-esp-2);
+    padding: var(--nv-esp-2); border-left: 4px solid var(--nv-bordure-forte); background: var(--nv-surface-haute); }
+.en-carnet__pages p { margin: 0; flex: 1 1 14rem; }
+.en-carnet__demandes { display: flex; flex-wrap: wrap; gap: var(--nv-esp-1); margin-top: var(--nv-esp-2); }
+.en-carnet .nv-bouton { min-height: 44px; }
+/* « Fermer » toujours visible, même quand le carnet défile (téléphone en paysage) */
+.en-carnet form { position: sticky; bottom: calc(-1 * var(--nv-esp-4)); margin: var(--nv-esp-3) calc(-1 * var(--nv-esp-4)) calc(-1 * var(--nv-esp-4));
+    padding: var(--nv-esp-2) var(--nv-esp-4); background: var(--nv-surface); border-top: 1px solid var(--nv-bordure); }
+.en-passees h2, .en-passees h3, .en-inventaire h3 { margin-bottom: var(--nv-esp-1); }
+
 /* --- Téléphone en portrait : on retire le secondaire (consigne) -------------------------------------------------- */
 @media (max-width: 480px) {
     .en-page { padding-block: var(--nv-esp-3) var(--nv-esp-4); }
@@ -211,6 +238,9 @@ body.nv-avec-bandeau .en-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur));
     .en-outils__question { font-size: var(--nv-taille-petite); }
     .en-commandes { align-items: center; }
     .en-message { font-size: var(--nv-taille-petite); }
+    .en-carnet { padding: var(--nv-esp-3); }
+    .en-carnet form { bottom: calc(-1 * var(--nv-esp-3)); margin: var(--nv-esp-2) calc(-1 * var(--nv-esp-3)) calc(-1 * var(--nv-esp-3)); padding: var(--nv-esp-1) var(--nv-esp-3); }
+    .en-carnet h2 { font-size: var(--nv-taille-titre-3); margin-bottom: var(--nv-esp-1); }
 }
 
 @keyframes en-apparition { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
