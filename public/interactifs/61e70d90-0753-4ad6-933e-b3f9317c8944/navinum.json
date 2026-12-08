@@ -1,12 +1,63 @@
 {
   "id": "61e70d90-0753-4ad6-933e-b3f9317c8944",
   "libelle": "La malle à ranger",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "editeur": "Navinum",
   "description": "La malle à ranger : des dockers poussent des caisses dans un entrepôt vu de côté ; chaque marchandise doit finir dans la zone de son pays d'origine, vérifiée par le serveur. De 1 à 4 joueurs en ligne (un bot quand on est seul) ; sans objets configurés (ou hors ligne), un entraînement où chaque caisse porte sa zone.",
   "source_type": "html5",
   "pointEntree": "index.html",
-  "events": [],
+  "events": [
+    {
+      "type": "rangement.termine",
+      "description": "Fin de la partie (tout réglé), envoyée par chaque joueur. Payload : { groupe, joueur }. Le serveur reprend le résultat de la partie (scoreSession) : score (caisses rangées par le joueur), trouvesEquipe, erreurs, lotsTrouves (entrepôts tout rangés), lotsSansErreur (entrepôts rangés sans erreur), joueurs."
+    }
+  ],
+  "gamification": {
+    "regles": {
+      "xp": [
+        {
+          "evenement": "rangement.termine",
+          "points": "max(0, trouvesEquipe * 5 + score * 10 - erreurs * 2)",
+          "typologie": "Joueur"
+        },
+        {
+          "evenement": "rangement.termine",
+          "points": "lotsTrouves * 20",
+          "typologie": "Joueur",
+          "si": "lotsTrouves > 0"
+        }
+      ],
+      "medailles": [
+        {
+          "medaille": "Premier entrepôt",
+          "evenement": "rangement.termine",
+          "si": "lotsTrouves >= 1"
+        },
+        {
+          "medaille": "Du premier coup",
+          "evenement": "rangement.termine",
+          "si": "lotsSansErreur >= 1"
+        }
+      ],
+      "scoreSession": [
+        "rangement.termine"
+      ]
+    },
+    "medailles": [
+      {
+        "libelle": "Premier entrepôt",
+        "description": "Un entrepôt de « La malle à ranger » entièrement rangé.",
+        "condition": "Ranger toutes les caisses d'un entrepôt avant le départ du bateau.",
+        "unique": true
+      },
+      {
+        "libelle": "Du premier coup",
+        "description": "Un entrepôt rangé sans une seule erreur de zone.",
+        "condition": "Ranger toutes les caisses d'un entrepôt sans qu'aucune ne soit posée dans une mauvaise zone.",
+        "unique": true
+      }
+    ]
+  },
   "configSchema": {
     "type": "object",
     "properties": {

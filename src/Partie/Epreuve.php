@@ -451,6 +451,36 @@ final class Epreuve
         return $joues;
     }
 
+    /**
+     * Lots (#345, tirage) dont tous les éléments sont trouvés par le groupe (épreuve partagée), et parmi eux ceux sans
+     * aucune réponse fausse (#348, `epreuve.erreurs` : rang → nombre). Un élément passé n'est pas trouvé. Null sans
+     * tirage ou sans partage (les lots n'y sont pas communs au groupe).
+     *
+     * @return array{trouves: int, sansErreur: int}|null
+     */
+    public static function lotsTrouves(array $session): ?array
+    {
+        $epreuve = $session['epreuve'] ?? null;
+        if (!\is_array($epreuve) || !\is_array($epreuve['lots'] ?? null) || !($epreuve['partage'] ?? false)) {
+            return null;
+        }
+        $resolus = array_map('intval', array_keys((array) ($epreuve['resolus'] ?? [])));
+        $erreurs = (array) ($epreuve['erreurs'] ?? []);
+        $trouves = 0;
+        $sansErreur = 0;
+        foreach ($epreuve['lots'] as $lot) {
+            $elements = array_map('intval', (array) ($lot['elements'] ?? []));
+            if ([] === $elements || [] !== array_diff($elements, $resolus)) {
+                continue;
+            }
+            ++$trouves;
+            $fautes = array_sum(array_map(static fn (int $rang): int => (int) ($erreurs[(string) $rang] ?? 0), $elements));
+            $sansErreur += 0 === $fautes ? 1 : 0;
+        }
+
+        return ['trouves' => $trouves, 'sansErreur' => $sansErreur];
+    }
+
     /** L'élément `$index` fait-il partie de la partie (tiré, ou tous sans tirage) ? */
     public static function joue(array $session, int $index): bool
     {
@@ -756,6 +786,12 @@ final class Epreuve
             }
         } else {
             ++$session['players'][$joueur]['erreurs'];
+            if (null !== $cible && isset($session['epreuve']['lots'])) {
+                // Tirage par lots (#345) : erreurs aussi comptées par élément, pour les lots sans erreur (#348)
+                $erreurs = (array) ($session['epreuve']['erreurs'] ?? []);
+                $erreurs[(string) $cible] = ($erreurs[(string) $cible] ?? 0) + 1;
+                $session['epreuve']['erreurs'] = (object) $erreurs;
+            }
             $essais = $session['epreuve']['essais'];
             if (null !== $cible && null !== $essais) {
                 $compte = (array) ($session['players'][$joueur]['essais'] ?? []);

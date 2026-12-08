@@ -619,8 +619,9 @@ await api.memoire.effacer();              // « Recommencer de zéro »
 - `gamification.regles` : `xp`, `medailles` (conditions sur le payload), `scoreSession` (événements dont le serveur
   reprend score, total, erreurs, victoire… de la partie : un navigateur ne peut pas tricher). Avec une épreuve, les
   règles disposent aussi de `trouvesEquipe`, `indices`, `indicesEquipe`, `duree`, `restant` (secondes restantes à la
-  fin), `cooperation` (#263) et des seuils `medailles.*` de la configuration. Exemple complet : manifeste des Archives
-  oubliées (événement `mission.terminee`).
+  fin), `cooperation` (#263), `lotsTrouves` et `lotsSansErreur` (tirage par lots d'une épreuve partagée : manches tout
+  trouvées, et sans erreur, #348) et des seuils `medailles.*` de la configuration. Exemples complets : manifestes des
+  Archives oubliées (événement `mission.terminee`) et de la malle à ranger (`rangement.termine`).
 - `gamification.medailles` : **la seule déclaration des médailles du jeu** (libellé, description, condition, unique,
   image relative au dossier du jeu). L'import les crée ; ensuite l'admin fait foi (#169).
 

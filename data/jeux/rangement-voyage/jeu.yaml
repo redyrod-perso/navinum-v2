@@ -1,8 +1,9 @@
 # Jeu « La malle à ranger » (#346, #347, #348), thème voyage : le port de Marseille vers 1880. L'interactif (importé de
-# son manifeste), une exposition et un parcours dont le placement porte les 8 zones (pays ou régions d'origine) et les
-# 15 marchandises. La zone, la fiche et les indices de chaque marchandise sont des champs secrets : ils restent sur le
-# serveur (jamais dans le manifeste public ni dans la configuration envoyée au navigateur) ; le serveur tire les
-# marchandises de chaque entrepôt et juge chaque caisse. Format : data/jeux/README.md.
+# son manifeste), une exposition et un parcours dont le placement porte les 8 zones (pays ou régions d'origine), les
+# 15 marchandises et 8 pages du carnet du contremaître. La zone, la fiche et les indices de chaque marchandise, et les
+# pages du carnet, sont des champs secrets : ils restent sur le serveur (jamais dans le manifeste public ni dans la
+# configuration envoyée au navigateur) ; le serveur tire les marchandises de chaque entrepôt, juge chaque caisse et
+# répartit les pages du carnet entre les joueurs. Format : data/jeux/README.md.
 #
 # Textes de démonstration, À VALIDER PAR LE MUSÉE : origine et conditions de production vers 1880, y compris le
 # commerce colonial et l'esclavage quand c'est le cas.
@@ -54,59 +55,85 @@ parcours:
               icone: ☕
               zone: bresil
               fiche: Le Brésil fournit alors la plus grande part du café du monde. Dans les plantations, le travail repose encore sur l'esclavage, aboli au Brésil en 1888 seulement.
+              indices: ["Il pousse sur des collines chaudes et humides, de l'autre côté de l'Atlantique.", "Les sacs sont chargés à Santos et à Rio de Janeiro."]
             - nom: Cacao
               icone: 🍫
               zone: bresil
               fiche: Le cacao de la région de Bahia est cultivé dans de grandes plantations où travaillent des esclaves jusqu'en 1888.
+              indices: ["Ses fèves mûrissent à l'ombre des forêts tropicales d'Amérique du Sud.", "Il part du port de Salvador de Bahia."]
             - nom: Thé
               icone: 🍵
               zone: chine
               fiche: Le thé arrive de Chine par les grands voiliers puis par les vapeurs, qui passent par le canal de Suez ouvert en 1869.
+              indices: ["Ses feuilles sont cueillies sur des collines d'Asie, puis séchées et roulées.", "Il est chargé à Canton et à Fou-Tchéou."]
             - nom: Soie grège
               icone: 🧵
               zone: chine
               fiche: Après les maladies du ver à soie en France, les filatures de la vallée du Rhône achètent de la soie grège venue d'Asie.
+              indices: ["Elle vient d'un pays où l'on élève des vers à soie depuis des millénaires.", "Les balles arrivent de Shanghai pour les soyeux de Lyon."]
             - nom: Poivre
               icone: 🫙
               zone: inde
               fiche: Le poivre de la côte de Malabar est l'une des plus anciennes marchandises du commerce entre l'Europe et l'Inde.
+              indices: ["Une épice que les marins européens cherchent depuis le voyage de Vasco de Gama.", "Il pousse sur la côte de Malabar."]
             - nom: Indigo
               icone: 🔵
               zone: inde
               fiche: Teinture bleue cultivée au Bengale sous la contrainte de planteurs britanniques ; les paysans se révoltent en 1859.
+              indices: ["Une teinture bleue tirée d'une plante cultivée en Asie du Sud.", "Il arrive de Calcutta, au Bengale."]
             - nom: Sucre de canne
               icone: 🍬
               zone: antilles
               fiche: Après l'abolition de l'esclavage en 1848, les planteurs des Antilles françaises font venir des travailleurs engagés d'Inde.
+              indices: ["Il est tiré d'une grande herbe cultivée sur des îles chaudes.", "Il vient de la Martinique et de la Guadeloupe."]
             - nom: Rhum
               icone: 🥃
               zone: antilles
               fiche: Distillé à partir de la canne à sucre, il est expédié en barriques vers les ports de France.
+              indices: ["On le distille à partir de la mélasse, un reste de la fabrication du sucre.", "Il vient des mêmes îles que le sucre de canne, dans la mer des Caraïbes."]
             - nom: Arachides
               icone: 🥜
               zone: senegal
               fiche: Les huileries de Marseille pressent les arachides du Sénégal pour l'huile et le savon.
+              indices: ["Ses graines donnent l'huile des savonneries de Marseille.", "Elles sont chargées à Rufisque et à Dakar, en Afrique de l'Ouest."]
             - nom: Gomme arabique
               icone: 🌳
               zone: senegal
               fiche: Récoltée sur les acacias de la vallée du fleuve Sénégal, elle sert aux apprêts des tissus et à la confiserie ; son commerce passe par les comptoirs de Saint-Louis.
+              indices: ["C'est la sève séchée d'un acacia qui pousse au sud du Sahara.", "Elle descend le fleuve jusqu'à Saint-Louis, en Afrique de l'Ouest."]
             - nom: Coton
               icone: ☁️
               zone: etats-unis
               fiche: Après la guerre de Sécession, le coton du Sud est cultivé par d'anciens esclaves devenus métayers, souvent endettés.
+              indices: ["Une fibre blanche cultivée dans le Sud d'un grand pays d'Amérique du Nord.", "Les balles partent de La Nouvelle-Orléans."]
             - nom: Tabac
               icone: 🍂
               zone: etats-unis
               fiche: Le tabac de Virginie et du Kentucky arrive en feuilles pour les manufactures de tabac ; comme le coton, il est souvent cultivé par d'anciens esclaves devenus métayers.
+              indices: ["Ses grandes feuilles sèchent dans des granges, en Amérique du Nord.", "Il vient de Virginie et du Kentucky."]
             - nom: Riz
               icone: 🍚
               zone: indochine
               fiche: Le riz de Cochinchine, colonie française depuis 1862, part de Saïgon vers l'Europe.
+              indices: ["Il pousse dans les rizières du delta d'un grand fleuve d'Asie du Sud-Est.", "Il part du port de Saïgon."]
             - nom: Blé
               icone: 🌾
               zone: russie
               fiche: Le blé de la mer Noire, chargé à Odessa, nourrit les minoteries et les fabriques de pâtes de Marseille.
+              indices: ["Il pousse dans les plaines immenses qui bordent la mer Noire.", "Il est chargé à Odessa."]
             - nom: Lin
               icone: 🪢
               zone: russie
               fiche: La Russie est le premier producteur de lin ; ses fibres alimentent les filatures de toile du nord de la France.
+              indices: ["Sa fibre donne la toile, ses graines une huile.", "Le pays qui en produit le plus s'étend de la mer Baltique à la mer Noire."]
+          # Pages de carnet réparties entre les joueurs (secret) : chacun ne voit que les siennes et peut les partager.
+          # Textes de démonstration, À VALIDER PAR LE MUSÉE.
+          carnets:
+            - "Le café et le cacao arrivent du même pays d'Amérique du Sud."
+            - "Les caisses de thé et les balles de soie viennent du même empire d'Asie."
+            - "Le poivre et l'indigo, deux trésors de la même péninsule d'Asie du Sud."
+            - "Le sucre et le rhum ne se séparent jamais, ils viennent des mêmes îles."
+            - "Les arachides et la gomme arrivent de la même côte d'Afrique de l'Ouest."
+            - "Le coton et le tabac, c'est le Sud d'un grand pays d'Amérique du Nord."
+            - "Le blé et le lin descendent des plaines de l'Est, par la mer Noire."
+            - "Le riz arrive de Saïgon, en Asie du Sud-Est."

@@ -53,15 +53,14 @@ export class Abandon extends Error {
 const SENS = { gauche: -1, droite: 1 };
 
 /**
- * Joueurs humains présents, dans l'ordre de la partie : connectés (`presents`, la présence temps réel) et pas partis.
- * Un joueur qui a quitté sa page est marqué `parti` tout de suite, alors que la présence peut le garder quelques
- * secondes : `parti` l'emporte. `presents` vide (présence pas encore connue) : les joueurs pas partis. Le joueur de la
- * page (`moi`) compte toujours comme présent.
+ * Joueurs humains présents, dans l'ordre de la partie : ceux de `presents` (`partie.etat().presents`, qui n'a jamais
+ * un joueur parti, #357). `presents` vide (présence pas encore connue) : les joueurs pas partis. Le joueur de la page
+ * (`moi`) compte toujours comme présent.
  * @param {Array<{nom: string, bot?: boolean, parti?: boolean}>} joueurs - dans l'ordre de la partie
  * @returns {string[]}
  */
 export function presentsDe(joueurs, presents = [], moi = null) {
-    return joueurs.filter(j => !j.bot && (j.nom === moi || (!j.parti && (!presents.length || presents.includes(j.nom))))).map(j => j.nom);
+    return joueurs.filter(j => !j.bot && (j.nom === moi || (presents.length ? presents.includes(j.nom) : !j.parti))).map(j => j.nom);
 }
 
 /** Arbitre : le joueur présent de plus petit rang (jamais un bot), voir `presentsDe()`. */

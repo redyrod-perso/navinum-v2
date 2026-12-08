@@ -65,8 +65,10 @@ test('arbitre : le joueur présent de plus petit rang, jamais un bot ; il change
 
 test('arbitre : un joueur parti (page quittée) ne l\'est plus, même si la présence le garde encore un instant', () => {
     const joueurs = [{ nom: 'Léa', parti: true }, { nom: 'Sam' }, { nom: 'Nellie', bot: true }];
-    assert.equal(arbitre(joueurs, ['Léa', 'Sam'], 'Sam'), 'Sam');
-    assert.deepEqual(presentsDe(joueurs, ['Léa', 'Sam'], 'Sam'), ['Sam']);
+    // `presents` de la librairie n'a jamais un joueur parti (#357), même si la présence temps réel le garde encore
+    assert.equal(arbitre(joueurs, ['Sam'], 'Sam'), 'Sam');
+    assert.deepEqual(presentsDe(joueurs, ['Sam'], 'Sam'), ['Sam']);
+    assert.deepEqual(presentsDe(joueurs, [], 'Sam'), ['Sam'], 'présence pas encore connue : les joueurs pas partis');
     assert.equal(arbitre([{ nom: 'Léa' }, { nom: 'Sam' }], ['Léa', 'Sam'], 'Sam'), 'Léa', 'Léa revenue : elle reprend l\'arbitrage');
 });
 

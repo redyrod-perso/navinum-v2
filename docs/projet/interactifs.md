@@ -404,6 +404,10 @@ Lecture :
 - `passer: true` : `Epreuve::passer()` ; partagée → `epreuve.passes` (rang → `{ joueur, a, revele }`), sinon
   `players[].resolus` et `players[].passes`. `resolu()` et `fini()` comptent les éléments passés ; `terminer()` ne
   compte que les trouvés pour `gagne` ; le score contrôlé (`trouvesEquipe`) ne compte pas les passés.
+- Avec un tirage, une réponse fausse qui vise un élément est aussi comptée **par élément** (`epreuve.erreurs`, rang →
+  nombre, #348). `Epreuve::lotsTrouves()` en déduit, pour une épreuve partagée, les lots tout trouvés par le groupe et
+  ceux trouvés sans aucune erreur : valeurs `lotsTrouves` et `lotsSansErreur` des règles `scoreSession` (null sans
+  tirage ou sans partage).
 - Tests : `PartieTirageTest` (la malle à ranger : lots, propositions, rangs non tirés refusés, objets passés à la fin
   du temps, rien de secret publié ; option absente ; tirage impossible), `EpreuveTest` (graine, sans remise,
   propositions, réponses distinctes, passer partagé ou non, prérequis non tiré).
@@ -764,7 +768,7 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   numéros d'images sont dans `src/monde/animation.js` (testé, avec une pose fixe si le mouvement est réduit).
   Graphismes : environ 105 Ko au total.
 
-### La malle à ranger (#346, #347, #348 en cours)
+### La malle à ranger (#346, #347, #348)
 
 Jeu de casse-tête à plusieurs (`interactifs/rangement`, identifiant `61e70d90-0753-4ad6-933e-b3f9317c8944`) : des
 dockers poussent des caisses dans un entrepôt vu de côté, chaque caisse doit finir dans la zone qui lui correspond.
@@ -772,7 +776,8 @@ Livré en trois tickets : moteur solo (#346), à plusieurs et bot (#347), savoir
 l'épreuve tirée par lots du socle (#345). #346 : logique pure (partie 1) et affichage d'une partie **seule, hors
 ligne** (partie 2). #347 partie 1 : **à plusieurs en ligne** (1 à 4 joueurs, bot déclaré pour le joueur seul) ;
 partie 2 : **cerveau du bot**. #348 partie 1 : **verdict par l'épreuve du serveur** (tirage des objets par lots,
-`verifier`, `passer`). Décrits ci-dessous ; détails dans `interactifs/rangement/README.md`.
+`verifier`, `passer`) ; partie 2 : **carnets, indices, récompenses**. Décrits ci-dessous ; détails dans
+`interactifs/rangement/README.md`.
 
 - `src/logique/monde.js` : grille, caisses, dockers ; règles de déplacement (marcher, échelles, chute, marche,
   poussée, chute des caisses, caisse lourde à deux dockers dans la seconde, heure du serveur en paramètre).
@@ -814,7 +819,7 @@ partie 2 : **cerveau du bot**. #348 partie 1 : **verdict par l'épreuve du serve
   (`partie.etatPartage.modifier()`, moins de 4 Ko) ; chaque action est rejouée sur l'état relu et abandonnée si ce
   qu'a vu le joueur ne tient plus (deux poussées simultanées d'une caisse : une seule compte). Caisse lourde : deux
   dockers, même sens, moins d'une seconde à l'heure du serveur (`api.horloge`, écart d'horloge toléré 250 ms).
-  Arbitre : joueur présent de plus petit rang (`parti` l'emporte sur la présence, en retard de quelques secondes) ;
+  Arbitre : joueur présent de plus petit rang (`presents` de la librairie n'a jamais un joueur parti, #357) ;
   il écrit le départ, clôt les votes « Recommencer », règle la fin de chaque entrepôt (temps commun : `debut` dans
   l'état) et juge une caisse orpheline. Positions des dockers par le signal `pos` (200 ms, battement 3 s). Retour
   après rechargement : `partie.reprendre()` (`x-navinum.retour.delai` = 300). Hors ligne, une équipe locale (le joueur
@@ -829,12 +834,25 @@ partie 2 : **cerveau du bot**. #348 partie 1 : **verdict par l'épreuve du serve
   fin ne dit jamais « perdu » ; une ligne par joueur (caisses rangées et erreurs du serveur, bot sans résultat). Sans
   `objets` (ou hors ligne) : entraînement, chaque caisse porte la lettre de sa zone. **Aucune bonne zone dans le
   build** : le pack du thème ne garde que les zones de l'entraînement (`src/themes/voyage/zones.json`).
-- Jeu de données `data/jeux/rangement-voyage` : 8 zones, 15 marchandises (textes à valider par le musée), exposition
-  et parcours. Contrôles de cohérence (entrepôts, zones connues, zones assez nombreuses) dans le test PHP ; le
+- **Carnets, indices, récompenses** (#348 partie 2, `src/logique/savoir.js`) : bouton « Carnet » (touche C) pendant le
+  jeu, panneau modal. Pages du carnet (`carnets`, liste secrète répartie, `absence` 30 s) : chacun voit sa part
+  (`partie.onPart`) et la partage (`partie.partager`, « Pages de l'équipe » chez les autres, en direct). Seul avec le
+  bot : « Demander à <bot> » sur une caisse de l'entrepôt (`partie.indice(rang)`, indices d'équipe, comptés au joueur),
+  présenté comme le carnet du bot. Réponse `deja` d'un verdict : juste si l'objet est trouvé, faux s'il est passé,
+  d'après l'épreuve de la réponse (`verdictDeja()`). Bilan d'un entrepôt et écran de fin : caisses passées à part
+  (« Passées »), avec leur zone et leur fiche révélées par le serveur, complétées à leur arrivée. Fin : événement
+  `rangement.termine` (une fois par appareil) ; XP et médailles calculées par le serveur seul (`scoreSession` :
+  `trouvesEquipe`, `score`, `erreurs`, `lotsTrouves`, `lotsSansErreur`), médailles « Premier entrepôt » et « Du premier
+  coup ». Inventaire du joueur dans `api.memoire` (noms des marchandises déjà rangées, toutes parties confondues ;
+  jamais leur zone ni leur fiche), affiché en fin de partie.
+- Jeu de données `data/jeux/rangement-voyage` : 8 zones, 15 marchandises avec deux indices chacune, 8 pages de carnet
+  (textes à valider par le musée), exposition et parcours. Contrôles de cohérence (entrepôts, zones connues, zones assez nombreuses) dans le test PHP ; le
   serveur refuse aussi de démarrer une partie dont le tirage est impossible (400 `VALIDATION`).
 - Tests : `npm test` (node --test, comme les autres jeux), un test par règle des sections 2 et 3 ; chaque plan et
   son miroir validés ; `PartieMalleARangerTest` (PHP : vrai manifeste et vrai jeu de données, partie complète par
-  l'API, rien de secret publié, deux parties aux objets différents, chargement et retrait du jeu de données).
+  l'API, rien de secret publié, carnets répartis et partagés, indices d'équipe, deux parties aux objets différents,
+  chargement et retrait du jeu de données) ; `JeuMalleARangerGamificationTest` (XP et médailles sur les valeurs du
+  serveur, jamais celles du navigateur).
 
 ### Emplacement des interactifs (#116)
 

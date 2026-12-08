@@ -21,6 +21,12 @@
  * (`finParLeServeur()`). Sans objets dans la configuration, ou hors ligne : **entraînement** (chaque caisse porte sa
  * zone, verdict par le jeu), sans rien de secret dans le build.
  *
+ * Savoir (#348, partie 2) : bouton « Carnet » pendant le jeu (`src/logique/savoir.js`) : les pages du carnet réparties
+ * par le serveur (`partie.onPart`), à partager (`partie.partager` → `etat.partages`, « Pages de l'équipe ») ; seul avec
+ * le bot, « Demander à <bot> » sur une caisse (`partie.indice(rang)`, indices d'équipe). À la fin : événement
+ * `rangement.termine` (XP et médailles calculées par le serveur, `scoreSession`, jamais par le jeu) et inventaire du
+ * joueur gardé dans `api.memoire` (noms des marchandises déjà rangées).
+ *
  * Seul accès à Navinum : la librairie @navinum/api (configuration, joueur, partie, bandeau, heure du serveur).
  */
 import './styles.css';
@@ -37,6 +43,7 @@ import {
 import { objetsEntrainement, reglages, tableDesZones, tirerLots } from './logique/jeu.js';
 import { pas } from './logique/monde.js';
 import { PLANS } from './logique/plans.js';
+import { fusionnerInventaire, indicesRevele, inventaireDe, pagesDuCarnet, verdictDeja } from './logique/savoir.js';
 import { equipeEnLigne, equipeLocale } from './reseau/equipe.js';
 import textesVoyage from './themes/voyage/textes.json';
 import zonesVoyage from './themes/voyage/zones.json';
@@ -61,6 +68,8 @@ const etat = {
     enLigne: false, manifeste: null, joueur: null, partie: null,
     // Objets et zones de la partie : ceux de la configuration (verdict du serveur), ou ceux de l'entraînement
     entrainement: true, objets: [], zones: [], passerApres: 0, verdictOuvert: null,
+    // Savoir : ma part du carnet (serveur), indices épuisés, partie dont la fin a été envoyée
+    part: [], indicesEpuises: new Set(), indiceEnVol: false, cleCarnet: '', finEnvoyee: null,
     equipe: null, partage: null, positions: {}, ecran: null, memoiresBots: {}, botEnVol: false, conseil: { cle: '', element: null },
     coincees: [], cleCoincees: '', message: null, confirmer: false, enVol: false, arbitrage: false,
     attentes: new Map(), dernierSignal: 0, minuteur: null, verdictMinuteur: null, arrets: [],
@@ -118,8 +127,9 @@ async function verdict(element, etiquette) {
     if (finiParLeServeur()) return null;
     try {
         const r = await etat.partie.verifier(etiquette, { element });
-        // Déjà réglé (par un autre appareil) : juste seulement s'il a été trouvé, pas passé
-        return r.deja ? trouvesParLeServeur().includes(element) : r.juste;
+        // Déjà réglé (par un autre appareil) : juste s'il a été trouvé, faux s'il a été passé, d'après l'épreuve de la
+        // réponse (appliquée par la librairie avant de rendre la main) ; inconnu : null, l'arbitre redemandera
+        return r.deja ? verdictDeja(epreuve(), element) : r.juste;
     } catch (e) {
         if (!finiParLeServeur()) console.warn('[rangement] verdict non obtenu', e);
         return null;
@@ -257,7 +267,8 @@ function surPartie(e, avant) {
         if (e.presents.some(n => !avant.presents.includes(n))) envoyerPositions(true);
         // Présence, départs, et ce que le serveur a réglé (objets trouvés ou passés, fin de l'épreuve)
         const cle = (x) => `${x.presents.join()}|${x.joueurs.map(j => `${j.nom}:${j.parti ? 1 : 0}`).join()}`
-            + `|${x.epreuve?.resolus.length}|${x.epreuve?.passes.length}|${x.epreuve?.fin}`;
+            + `|${x.epreuve?.resolus.length}|${x.epreuve?.passes.length}|${x.epreuve?.fin}`
+            + `|${x.partages?.length}|${JSON.stringify(x.epreuve?.indices ?? {}).length}`;
         if (cle(e) !== cle(avant)) {
             majVerdictOuvert();
             rendre();
@@ -516,11 +527,13 @@ function rendre() {
     majScore(p.score);
     if (p.fin) {
         if (etat.ecran !== 'fin') ecranFin(p);
+        majFiches();
         return;
     }
     if (maintenant() < p.debut) {
         if (etat.ecran !== `attente-${p.entrepot}`) ecranAttente(p);
         else majAttente(p);
+        majFiches();
         return;
     }
     const cle = `jeu-${p.entrepot}-${noms().join(',')}`;
@@ -546,7 +559,8 @@ function ecranAttente(p) {
         b ? el('div', { class: 'en-bilan' },
             el('h1', { tabindex: '-1' }, b.cause === 'range' ? t.range : t.tempsEcoule),
             el('p', {}, resumeBilan(b)),
-            fiches(b.fixees)) : null,
+            fiches(b.fixees),
+            passees(b.passer)) : null,
         el(b ? 'h2' : 'h1', { tabindex: '-1' }, t.lieux?.[ref.difficulte] || majuscule(t.entrepot)),
         el('p', { class: 'nv-doux' }, `${majuscule(t.entrepot)} ${p.entrepot + 1} sur ${p.plans.length} · ${ref.difficulte}${ref.limite ? ` · ${duree(ref.limite * 1000)}` : ''}`),
         el('p', {}, etat.config.consigne || t.consigne)));
@@ -589,7 +603,9 @@ function construireJeu(p) {
     const verdictBandeau = el('div', { class: 'en-verdict', role: 'status', hidden: true });
     const outils = el('div', { class: 'en-outils', role: 'group', 'aria-label': 'Outils' });
     const coequipier = el('p', { class: 'en-coequipier nv-doux' });
-    vue = { plateau, commandes, temps, annulations, message, verdict: verdictBandeau, outils, coequipier };
+    const carnet = el('dialog', { class: 'nv-panneau en-carnet', 'aria-labelledby': 'en-carnet-titre' });
+    carnet.addEventListener('close', () => { etat.cleCarnet = ''; });
+    vue = { plateau, commandes, temps, annulations, message, verdict: verdictBandeau, outils, coequipier, carnet };
     afficher(el('section', { class: 'en-jeu', 'aria-label': `${majuscule(t.entrepot)} ${p.entrepot + 1}` },
         el('header', { class: 'en-entete' },
             el('span', { class: 'en-entete__lieu' }, `${p.entrepot + 1}/${p.plans.length} · ${t.lieux?.[ref.difficulte] || ''}`),
@@ -598,7 +614,8 @@ function construireJeu(p) {
         legende,
         el('div', { class: 'en-centre' }, plateau.racine, verdictBandeau),
         message, coequipier, outils,
-        el('div', { class: 'en-commandes' }, commandes.croix())));
+        el('div', { class: 'en-commandes' }, commandes.croix()),
+        carnet));
     commandes.brancher();
     poserMesDockers();
     envoyerPositions(true);
@@ -626,6 +643,7 @@ function majJeu() {
         const cible = vue.outils.children[focus];
         (cible && !cible.disabled ? cible : vue.outils.querySelector('button:not(:disabled)'))?.focus();
     }
+    if (vue.carnet.open) rendreCarnet();
 }
 
 function texteEquipe() {
@@ -659,7 +677,98 @@ function outilsJeu(p) {
     return [
         el('button', { type: 'button', class: 'nv-bouton', disabled: p.annulations <= 0 || p.historique.length === 0, onclick: faireAnnuler, 'aria-keyshortcuts': 'U' }, `Annuler (${p.annulations})`),
         el('button', { type: 'button', class: 'nv-bouton', onclick: () => { etat.confirmer = true; majJeu(); vue.outils.querySelector('button')?.focus(); } }, 'Recommencer'),
-    ];
+        // Carnet : pages réparties et indices (objets du musée seulement ; rien à l'entraînement)
+        etat.entrainement ? null : el('button', { type: 'button', class: 'nv-bouton', 'aria-haspopup': 'dialog', 'aria-keyshortcuts': 'C', onclick: ouvrirCarnet }, `Carnet (${contenuDuCarnet().nombre})`),
+    ].filter(Boolean);
+}
+
+// --- Carnet : pages réparties, partage, indices du bot (#348) ------------------------------------------------------
+const seulAvecLeBot = () => !joueurs().some(j => !j.bot && j.nom !== moi());
+
+/** Ce que montre le carnet : mes pages, celles de l'équipe, et (seul avec le bot) les indices déjà révélés. */
+function contenuDuCarnet() {
+    const p = etat.partage;
+    const { miennes, equipe } = pagesDuCarnet(etat.part, etat.partie?.etat().partages, moi());
+    const bot = (etat.equipe?.bots() || [])[0] ?? null;
+    const indices = bot && p ? indicesRevele(epreuve()?.indices, p.caisses.map(c => c.element)) : [];
+    return { miennes, equipe, bot, indices, nombre: miennes.length + equipe.length + indices.length };
+}
+
+function ouvrirCarnet() {
+    if (!vue || vue.carnet.open) return;
+    rendreCarnet();
+    vue.carnet.showModal();
+    vue.carnet.querySelector('button')?.focus();
+}
+
+/** Redessine le carnet ouvert quand son contenu change (le bouton qui a le focus le garde : `data-cle`). */
+function rendreCarnet() {
+    const c = contenuDuCarnet();
+    const p = etat.partage;
+    const aDemander = c.bot && p ? p.caisses.filter(k => !k.fixee).map(k => k.element) : [];
+    const cle = JSON.stringify([c.miennes, c.equipe, c.indices, aDemander, [...etat.indicesEpuises], etat.indiceEnVol]);
+    if (cle === etat.cleCarnet) return;
+    etat.cleCarnet = cle;
+    const seul = seulAvecLeBot();
+    const page = (texte, ...suite) => el('li', {}, el('p', {}, texte), ...suite);
+    remplacer(vue.carnet,
+        el('h2', { id: 'en-carnet-titre' }, 'Carnet'),
+        c.bot ? el('section', { class: 'en-carnet__bot' },
+            el('h3', {}, `Carnet de ${c.bot.nom} (bot)`),
+            c.indices.length
+                ? el('ul', { class: 'en-carnet__pages' }, c.indices.map(i => page(`${objet(i.element).nom} : ${i.textes.join(' ')}`)))
+                : el('p', { class: 'nv-doux' }, `${c.bot.nom} peut vous donner un indice sur une marchandise de cet ${textes().entrepot}.`),
+            el('div', { class: 'en-carnet__demandes' }, aDemander.map(element => el('button', {
+                type: 'button', class: 'nv-bouton', 'data-cle': `indice-${element}`,
+                disabled: etat.indiceEnVol || etat.indicesEpuises.has(element), onclick: () => demanderIndice(element),
+            }, etat.indicesEpuises.has(element) ? `${objet(element).nom} : plus d'indice` : `Demander à ${c.bot.nom} : ${objet(element).nom}`)))) : null,
+        el('h3', {}, 'Vos pages'),
+        c.miennes.length
+            ? el('ul', { class: 'en-carnet__pages' }, c.miennes.map(m => page(m.texte, seul ? null : m.partagee
+                ? el('span', { class: 'nv-doux' }, 'Partagée avec l\'équipe')
+                : el('button', { type: 'button', class: 'nv-bouton', 'data-cle': `partager-${m.element}`, onclick: () => partagerPage(m.element) }, 'Partager'))))
+            : el('p', { class: 'nv-doux' }, 'Aucune page pour vous dans ce carnet.'),
+        seul ? null : el('h3', {}, 'Pages de l\'équipe'),
+        seul ? null : (c.equipe.length
+            ? el('ul', { class: 'en-carnet__pages' }, c.equipe.map(e => page(e.texte, el('span', { class: 'nv-doux' }, `Partagée par ${e.joueur}`))))
+            : el('p', { class: 'nv-doux' }, 'Aucune page partagée pour l\'instant.')),
+        el('form', { method: 'dialog' }, el('button', { class: 'nv-bouton nv-bouton--principal', 'data-cle': 'fermer-carnet' }, 'Fermer')));
+}
+
+/** « Demander à <bot> » : indice suivant de la marchandise, compté par le serveur et révélé à toute l'équipe. */
+async function demanderIndice(element) {
+    if (etat.indiceEnVol || finiParLeServeur()) return;
+    etat.indiceEnVol = true;
+    if (vue?.carnet.open) rendreCarnet();
+    try {
+        const r = await etat.partie.indice(element);
+        if (r?.reste === 0) etat.indicesEpuises.add(element);
+        annoncer(`${objet(element).nom} : ${r?.texte ?? ''}`);
+    } catch (e) {
+        // Plus d'indice (ou marchandise déjà réglée) : le bouton s'éteint
+        if (e?.code === 'CONFLIT') etat.indicesEpuises.add(element);
+        else console.warn('[rangement] indice non obtenu', e);
+    } finally {
+        etat.indiceEnVol = false;
+        if (vue?.carnet.open) rendreCarnet();
+        if (vue) majJeu();
+    }
+}
+
+/** « Partager » une page de mon carnet : toute l'équipe la voit (`etat.partages`). */
+async function partagerPage(element) {
+    try {
+        await etat.partie.partager(element);
+    } catch (e) {
+        annoncerErreur(e);
+    }
+    if (vue) majJeu();
+}
+
+/** Ma part du carnet a changé (démarrage de la partie, redistribution après un départ). */
+function surPart(part) {
+    etat.part = Array.isArray(part) ? part : [];
+    if (vue) majJeu();
 }
 
 function outilsConfirmer() {
@@ -771,6 +880,7 @@ async function jugerCaisses(aJuger, entrepot) {
 function touche(cle) {
     if (!vue || !enJeu()) return false;
     if (cle === 'u') { faireAnnuler(); return true; }
+    if (cle === 'c' && !etat.entrainement) { ouvrirCarnet(); return true; }
     return false;
 }
 
@@ -902,15 +1012,42 @@ function calculerCoincees(m) {
 }
 
 // --- Fin de partie -------------------------------------------------------------------------------------------------
-/** Fiches relisibles des objets rangés (révélées par le serveur ; à l'entraînement, le nom et la zone seulement). */
+/**
+ * Fiches relisibles des objets rangés ou passés (révélées par le serveur ; à l'entraînement, le nom et la zone
+ * seulement). Les fiches des objets passés arrivent un peu après le bilan (l'arbitre les passe au serveur) : la liste
+ * est complétée à leur arrivée (`majFiches()`).
+ */
 function fiches(elements) {
     if (!elements.length) return null;
-    return el('ul', { class: 'en-fiches' }, elements.map((element) => {
+    const liste = el('ul', { class: 'en-fiches' });
+    liste.dataset.elements = elements.join(',');
+    remplirFiches(liste);
+    return liste;
+}
+
+function remplirFiches(liste) {
+    const elements = liste.dataset.elements.split(',').map(Number);
+    liste.dataset.signature = elements.map(e => (ficheDe(e) ? 1 : 0) + (zoneDe(e) ? 2 : 0)).join('');
+    liste.replaceChildren(...elements.map((element) => {
         const fiche = ficheDe(element);
         return el('li', {}, fiche
             ? el('details', {}, el('summary', {}, titreRange(element)), el('p', {}, fiche))
             : titreRange(element));
     }));
+}
+
+/** Listes de fiches de l'écran : redessinées quand une fiche ou une zone est arrivée du serveur. */
+function majFiches() {
+    for (const liste of app.querySelectorAll('.en-fiches[data-elements]')) {
+        const signature = liste.dataset.elements.split(',').map(Number).map(e => (ficheDe(e) ? 1 : 0) + (zoneDe(e) ? 2 : 0)).join('');
+        if (signature !== liste.dataset.signature) remplirFiches(liste);
+    }
+}
+
+/** Caisses passées (temps écoulé) : à part des caisses rangées, avec leur zone et leur fiche, pour apprendre d'où elles venaient. */
+function passees(elements, titre = 'h2') {
+    if (!elements?.length) return null;
+    return el('div', { class: 'en-passees' }, el(titre, {}, `Passées (${elements.length})`), fiches(elements));
 }
 
 /**
@@ -950,7 +1087,8 @@ function ecranFin(p) {
         el('ul', { class: 'en-joueurs', 'aria-label': 'Équipe' }, lignesJoueurs(p).map(ligne => el('li', {}, ligne))),
         el('h2', {}, 'Inventaire'),
         fiches(p.inventaire) || el('p', { class: 'nv-doux' }, 'Aucune marchandise rangée.'),
-        etat.entrainement ? el('p', { class: 'nv-doux' }, t.entrainement) : null,
+        passees(p.lots.flatMap(l => l.elements).filter(e => !p.inventaire.includes(e)), 'h3'),
+        etat.entrainement ? el('p', { class: 'nv-doux' }, t.entrainement) : el('div', { class: 'en-inventaire', 'aria-live': 'polite' }),
         el('div', { class: 'en-fin__boutons' },
             etat.equipe.enLigne
                 ? el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => etat.partie.quitter() }, 'Quitter l\'équipe')
@@ -958,6 +1096,45 @@ function ecranFin(p) {
             el('button', { type: 'button', class: 'nv-bouton', onclick: () => api.bandeau.retourPortail?.() }, 'Retour au parcours'))));
     app.querySelector('h1').focus();
     annoncer(`Score de l'équipe : ${p.score}`);
+    if (!etat.entrainement) terminerPourLeServeur(p);
+}
+
+/**
+ * Fin de partie, une fois par partie et par appareil : événement `rangement.termine` (le serveur reprend le résultat
+ * de la partie, `scoreSession` : XP et médailles ne dépendent d'aucune valeur du navigateur) et inventaire du joueur
+ * gardé dans `api.memoire` (noms des marchandises rangées ; jamais leur zone ni leur fiche).
+ */
+async function terminerPourLeServeur(p) {
+    const groupe = etat.partie?.etat().groupe;
+    if (!groupe || etat.finEnvoyee === groupe) return;
+    etat.finEnvoyee = groupe;
+    api.gamification.evenement('rangement.termine', { groupe, joueur: moi() }).catch(() => null);
+    const ranges = p.inventaire.map(e => objet(e).nom);
+    let inventaire = ranges;
+    try {
+        const memoire = await api.memoire.lire();
+        const nouvelle = fusionnerInventaire(memoire, ranges);
+        inventaire = inventaireDe(nouvelle);
+        if (JSON.stringify(inventaire) !== JSON.stringify(inventaireDe(memoire))) await api.memoire.ecrire(nouvelle);
+    } catch (e) {
+        console.warn('[rangement] inventaire non gardé', e);
+    }
+    afficherInventaire(inventaire);
+}
+
+/** Inventaire du joueur (toutes ses parties) : les marchandises de cette configuration déjà rangées au moins une fois. */
+function afficherInventaire(noms) {
+    const zone = app.querySelector('.en-inventaire');
+    if (!zone) return;
+    const deCetteListe = etat.objets.map(o => o.nom).filter(n => noms.includes(n));
+    const total = etat.objets.length;
+    zone.replaceChildren(
+        el('h3', {}, 'Votre inventaire'),
+        el('p', {}, deCetteListe.length >= total
+            ? `Inventaire complet : les ${total} marchandises rangées au moins une fois !`
+            : `${deCetteListe.length} marchandise${deCetteListe.length > 1 ? 's' : ''} sur ${total} rangée${deCetteListe.length > 1 ? 's' : ''} au moins une fois, toutes parties confondues.`),
+        deCetteListe.length ? el('p', { class: 'nv-doux' }, deCetteListe.join(' · ')) : null,
+        deCetteListe.length < total ? el('p', { class: 'nv-doux' }, 'Rejouez pour découvrir les autres marchandises.') : null);
 }
 
 function majScore(score) {
@@ -1031,6 +1208,7 @@ async function demarrer() {
     try {
         etat.partie = api.multijoueur.partie({ interactif: etat.manifeste?.id });
         etat.partie.onChange(surPartie);
+        if (!etat.entrainement) etat.partie.onPart(surPart); // ma part du carnet : lue au démarrage, relue quand elle change
         etat.joueur = await api.auth.exigerJoueur();
         // Page rechargée en pleine partie : le joueur reprend sa place (#276) ; surPartie montre l'entrepôt
         if (await etat.partie.reprendre()) return undefined;

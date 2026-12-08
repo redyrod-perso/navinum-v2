@@ -16,12 +16,12 @@ use Symfony\Component\Mercure\Update;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * « La malle à ranger » 3/3, partie 1 (#348) : verdict par l'épreuve du serveur. Scénario avec le VRAI schéma du
- * manifeste (`public/interactifs/<id>/navinum.json`) et le VRAI jeu de données (`data/jeux/rangement-voyage`) : les
- * objets de chaque entrepôt tirés par le serveur (lots, bonnes zones mélangées, une zone au plus par entrepôt), chaque
- * caisse jugée par `verifier` comme le fait le jeu (`partie.verifier(zone, { element })`), erreurs comptées par le
- * serveur, objets passés à la fin du temps, fin de partie ; rien de secret dans la configuration publique ni dans ce
- * qui sort du serveur avant le verdict.
+ * « La malle à ranger » 3/3 (#348) : verdict par l'épreuve du serveur, carnets et indices. Scénario avec le VRAI
+ * schéma du manifeste (`public/interactifs/<id>/navinum.json`) et le VRAI jeu de données (`data/jeux/rangement-voyage`) :
+ * les objets de chaque entrepôt tirés par le serveur (lots, bonnes zones mélangées, une zone au plus par entrepôt),
+ * chaque caisse jugée par `verifier` comme le fait le jeu (`partie.verifier(zone, { element })`), erreurs comptées par
+ * le serveur, objets passés à la fin du temps, fin de partie ; pages du carnet réparties et partagées, indices
+ * d'équipe ; rien de secret dans la configuration publique ni dans ce qui sort du serveur avant le verdict.
  */
 class PartieMalleARangerTest extends WebTestCase
 {
@@ -234,6 +234,49 @@ class PartieMalleARangerTest extends WebTestCase
         $this->assertSame([0, 1], [$alice['erreurs'], $bob['erreurs']]);
         $this->verdict($chemin, 'Alice', $a, $this->zone($a));
         $this->assertResponseStatusCodeSame(409, 'partie finie');
+    }
+
+    /**
+     * Partie 2 (#348) : pages du carnet réparties entre les joueurs (secrètes, partageables), indices d'une marchandise
+     * révélés un par un à toute l'équipe (« Demander à <bot> »), jamais avant la demande.
+     */
+    public function testCarnetsRepartisPartagesEtIndicesDEquipe(): void
+    {
+        [$chemin, $depart] = $this->partie('Alice', 'Bob');
+        $sorti = json_encode($depart, \JSON_UNESCAPED_UNICODE);
+        foreach ($this->config['carnets'] as $page) {
+            $this->assertStringNotContainsString($page, $sorti, 'aucune page du carnet avant la répartition');
+        }
+        $parts = [];
+        foreach (['Alice', 'Bob'] as $j) {
+            $parts[$j] = $this->appel('GET', "$chemin/part", $j)['part'];
+            $this->assertCount(4, $parts[$j], "$j : 8 pages en tourniquet entre deux joueurs");
+        }
+        $valeurs = array_merge(array_column($parts['Alice'], 'valeur'), array_column($parts['Bob'], 'valeur'));
+        sort($valeurs);
+        $attendues = $this->config['carnets'];
+        sort($attendues);
+        $this->assertSame($attendues, $valeurs, 'chaque page à un seul joueur');
+        $page = $parts['Bob'][0];
+        $this->assertStringStartsWith('/carnets/', $page['element']);
+        $partage = $this->appel('POST', "$chemin/partager", 'Bob', ['element' => $page['element']]);
+        $this->assertSame(['element' => $page['element'], 'joueur' => 'Bob', 'valeur' => $page['valeur']],
+            array_intersect_key($partage['partage'], array_flip(['element', 'joueur', 'valeur'])), 'page visible de toute l\'équipe');
+        $this->appel('POST', "$chemin/partager", 'Alice', ['element' => $page['element']]);
+        $this->assertResponseStatusCodeSame(403, 'pas dans sa part');
+
+        // Indices d'équipe : le premier, puis le second, puis plus rien ; comptés au joueur qui demande
+        $rang = $depart['session']['epreuve']['lots'][0]['elements'][0];
+        $textes = $this->config['objets'][$rang]['indices'];
+        $premier = $this->appel('POST', "$chemin/indice", 'Alice', ['element' => $rang]);
+        $this->assertSame(['texte' => $textes[0], 'rang' => 1, 'reste' => 1], array_intersect_key($premier['indice'], array_flip(['texte', 'rang', 'reste'])));
+        $this->assertStringNotContainsString($textes[1], json_encode($premier, \JSON_UNESCAPED_UNICODE), 'le second pas avant la demande');
+        $second = $this->appel('POST', "$chemin/indice", 'Bob', ['element' => $rang]);
+        $this->assertSame([$textes[1], 0], [$second['indice']['texte'], $second['indice']['reste']], 'progression commune à l\'équipe');
+        $this->assertSame($textes, array_column($second['session']['epreuve']['indices'][(string) $rang], 'texte'), 'révélés à toute l\'équipe');
+        $this->appel('POST', "$chemin/indice", 'Alice', ['element' => $rang]);
+        $this->assertResponseStatusCodeSame(409, 'plus d\'indice');
+        $this->assertSame([1, 1], [$this->joueur($second, 'Alice')['indices'], $this->joueur($second, 'Bob')['indices']]);
     }
 
     public function testDeuxPartiesNOntPasLesMemesObjets(): void
