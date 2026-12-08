@@ -136,7 +136,9 @@ import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
  * @property {string|null} gagnant - Nom du gagnant, ou null
  * @property {boolean} victoire - Le joueur de cette page a gagné
  * @property {number|null} debut - Démarrage, heure absolue du serveur (ms) : `api.horloge.ecoule(etat.debut)`
- * @property {string[]} presents - Joueurs connectés en ce moment (présence temps réel), sans doublon
+ * @property {string[]} presents - Joueurs connectés en ce moment (présence temps réel), sans doublon ; un joueur marqué
+ *           `parti` n'y est jamais (#357), même si la présence le garde encore quelques secondes : il y revient quand
+ *           il revient dans la partie et dans la présence
  * @property {EpreuvePartie|null} epreuve - Épreuve vérifiée par le serveur (null : partie « premier à l'objectif »)
  * @property {ElementPartage[]} partages - Informations réparties (#257) rendues publiques par leur détenteur
  *           ({@link Partie#partager}), dans l'ordre ; `[]` sans répartition
@@ -211,7 +213,8 @@ const ETAT_INITIAL = Object.freeze({
  *   joueur ({@link Partie#exclure}) ; `places` dit combien de joueurs peuvent encore arriver ;
  * - le leader démarre, avec une variante libre (thème, scène…) ; tous les joueurs passent à `en_cours` en même temps
  *   (canal privé Mercure, voir {@link TempsReel}) ; `debut` est l'heure absolue du démarrage côté serveur ;
- * - `presents` : joueurs connectés en ce moment (présence) ;
+ * - `presents` : joueurs connectés en ce moment (présence), sans ceux qui ont quitté leur page (`parti`, #357) : un
+ *   jeu peut y choisir son arbitre ou compter ses votants sans relire `joueurs` ;
  * - **avec une épreuve** (`demarrer(variante, { epreuve })`) : le serveur vérifie chaque réponse
  *   ({@link Partie#verifier}), tient les scores et décide de la fin et du gagnant ; l'état reçu fait foi ;
  * - **sans épreuve** : chaque bonne réponse est `marquerPoint()` (+1, contrôlé par le serveur) ; le premier à atteindre
@@ -282,6 +285,8 @@ export class Partie {
         this.options = options;
         this.ecouteurs = [];
         this.courant = { ...ETAT_INITIAL };
+        /** Présence telle que le hub la donne (noms) : `presents` en retire les joueurs partis (#357). @private */
+        this.presenceBrute = [];
         this.arrets = [];
         this.ecouteursSignaux = [];
         /** Dernières données en attente, par type de signal (ordre d'arrivée des types). @private */
@@ -1145,7 +1150,9 @@ export class Partie {
             onPresence: (liste) => {
                 if (this.courant.etape === 'hors') return;
                 const presents = [...new Set(liste.map(p => p.payload && p.payload.joueur).filter(Boolean))];
-                const partis = this.courant.presents.filter(j => !presents.includes(j));
+                // Comparé à la présence brute : un joueur déjà marqué parti qui la quitte relance aussi la part
+                const partis = this.presenceBrute.filter(j => !presents.includes(j));
+                this.presenceBrute = presents;
                 this.changer({ ...this.courant, presents });
                 if (partis.length > 0) this.surveillerAbsence();
             },
@@ -1367,10 +1374,22 @@ export class Partie {
         return r && Array.isArray(r.partages) ? r.partages.map(p => ({ ...p })) : defaut;
     }
 
+    /**
+     * Présents (#357) : la présence brute sans les joueurs marqués `parti` (le serveur le sait dès la fermeture de la
+     * page, la présence quelques secondes plus tard).
+     * @private
+     */
+    static presentsDe(presence, joueurs) {
+        const partis = new Set((joueurs || []).filter(j => j.parti).map(j => j.nom));
+        return presence.filter(n => !partis.has(n));
+    }
+
     /** @private */
     changer(suivant) {
         const avant = this.etat();
-        this.courant = suivant;
+        // Autre groupe, ou hors de tout groupe : la présence repart de celle de l'état suivant (vide en général)
+        if (suivant.groupe !== this.courant.groupe || suivant.etape === 'hors') this.presenceBrute = [...(suivant.presents || [])];
+        this.courant = { ...suivant, presents: Partie.presentsDe(this.presenceBrute, suivant.joueurs) };
         // Part reçue au démarrage (#257) ; pas au démarrage local de l'hôte : demarrer() la lit après la réponse du serveur
         if (avant.etape !== 'en_cours' && suivant.etape === 'en_cours' && !this.demarrageLocal) this.relirePart();
         const apres = this.etat();

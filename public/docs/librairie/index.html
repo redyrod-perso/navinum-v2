@@ -799,7 +799,7 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
 </li>
 <li>
 <p>Temps réel sur le canal <strong>privé</strong> de la partie (jeton remis par le serveur, renouvelé s'il expire), état relu à
-chaque (re)connexion, reprise sans perte après une coupure ; <code>etat.presents</code> = joueurs connectés en ce moment ;
+chaque (re)connexion, reprise sans perte après une coupure ; <code>etat.presents</code> = joueurs connectés en ce moment, sans ceux marqués <code>parti</code> (page fermée ou rechargée, #357) ;
 <code>etat.debut</code> = heure absolue du démarrage côté serveur (<code>api.horloge.ecoule(etat.debut)</code>).</p>
 </li>
 <li>

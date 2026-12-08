@@ -897,6 +897,63 @@ test('multijoueur : lobby, démarrage synchronisé, premier à l’objectif gagn
     assert.ok(FakeHub.instances.filter((es) => es.closed).length >= 1, 'abonnement fermé');
 });
 
+test('multijoueur (#357) : un joueur parti n’est plus dans presents, même encore dans la présence ; il y revient avec elle', async () => {
+    const { etat, routes, topic } = serveurPartie('Partis');
+    const apiA = connecter(makeApi(routes), 'Alice');
+    const apiB = connecter(new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null }), 'Bob');
+    const alice = apiA.multijoueur.partie();
+    const bob = apiB.multijoueur.partie();
+    await alice.rejoindre('Partis', 'Alice');
+    await bob.rejoindre('Partis', 'Bob');
+    await alice.demarrer('niveau-1');
+    await flush(); await flush();
+    let absences = 0;
+    alice.surveillerAbsence = () => { absences += 1; };
+    const hub = FakeHub.instances.find((c) => !c.closed && c.headers.Authorization === 'Bearer jwt-Alice');
+    const presence = (actif, sub = 'b1') => hub.emit({ type: 'Subscription', subscriber: sub, topic, active: actif, payload: { joueur: 'Bob' } });
+    const publier = () => FakeHub.ouvertes(topic).forEach((es) => es.emit(env('partie.etat', { session: JSON.parse(JSON.stringify(etat.session)) })));
+    const changements = [];
+    alice.onChange((e, avant) => { if (e.presents.join() !== avant.presents.join()) changements.push(e.presents.join()); });
+
+    presence(true);
+    await flush();
+    assert.deepEqual(alice.etat().presents, ['Bob']);
+
+    // Bob ferme sa page : le serveur le marque parti tout de suite, la présence le garde encore
+    etat.session.players.find((j) => j.name === 'Bob').parti = true;
+    publier();
+    await flush();
+    assert.equal(alice.etat().joueurs.find((j) => j.nom === 'Bob').parti, true);
+    assert.deepEqual(alice.etat().presents, [], 'parti : plus présent, sans attendre la présence');
+
+    // La présence le retire ensuite : la surveillance d'absence (parts réparties) est relancée comme avant
+    presence(false);
+    await flush();
+    assert.deepEqual(alice.etat().presents, []);
+    assert.equal(absences, 1, 'départ de la présence toujours suivi');
+
+    // Il revient : présent dès que la session et la présence le montrent de nouveau, pas avant
+    etat.session.players.find((j) => j.name === 'Bob').parti = false;
+    publier();
+    await flush();
+    assert.deepEqual(alice.etat().presents, [], 'plus parti, mais pas encore dans la présence');
+    presence(true, 'b2');
+    await flush();
+    assert.deepEqual(alice.etat().presents, ['Bob'], 'revenu');
+    assert.deepEqual(changements, ['Bob', '', 'Bob'], 'onChange prévenu à chaque changement de presents');
+
+    // Présence revenue avant la session : toujours parti tant que le serveur le dit
+    etat.session.players.find((j) => j.name === 'Bob').parti = true;
+    publier();
+    await flush();
+    presence(true, 'b3');
+    await flush();
+    assert.deepEqual(alice.etat().presents, []);
+    await alice.quitter();
+    assert.deepEqual(alice.etat().presents, [], 'hors du groupe : rien');
+    await bob.quitter();
+});
+
 test('multijoueur (#58) : chaque appel de session porte le jeton visiteur du joueur ; sans joueur connecté, refus', async () => {
     const { etat, routes } = serveurPartie('Jeton');
     const api = makeApi(routes);

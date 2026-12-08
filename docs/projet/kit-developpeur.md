@@ -155,9 +155,9 @@ partie.onSignal(({ joueur, type, donnees, moi, a }) => {
   reconnexion**, puis tenue à jour en direct (arrivée, départ, page fermée). Un joueur qui vient d'arriver ne connaît
   pas encore les positions des autres : renvoyer la sienne quand `presents` gagne un nom, et toutes les quelques
   secondes à l'arrêt (battement), pour qu'un joueur reconnecté retrouve tout le monde. Un joueur qui ferme ou recharge
-  sa page est marqué `parti` (`etat.joueurs`) tout de suite, alors que `presents` peut encore le lister quelques
-  secondes : pour choisir un arbitre ou compter les votants, écartez les joueurs `parti` (exemple : `presentsDe()`
-  de « La malle à ranger », #347).
+  sa page est marqué `parti` (`etat.joueurs`) tout de suite et **disparaît aussitôt de `presents`** (0.53.0, #357),
+  même si la présence temps réel le garde encore quelques secondes : `presents` suffit pour choisir un arbitre ou
+  compter les votants. Il y revient quand il revient dans la partie (`parti` faux) **et** dans la présence.
 - **Exemple** : « Les Archives oubliées », phase 2 (`interactifs/archives-oubliees/src/reseau/` : interpolation,
   envoi des positions, signaux prédéfinis, chronomètre commun ; tout est testé sans navigateur).
 
