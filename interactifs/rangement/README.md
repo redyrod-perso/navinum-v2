@@ -232,8 +232,9 @@ solubles), `tests/jeu.test.js` (textes `ordre`, `plancher` ; plus aucun « Texte
   - Une zone ajoutée par le musée sans dessin garde sa lettre seule (`dessinZone()` rend `null`).
 - **Dockers** : petit personnage (`dessinDocker()`), casquette et maillot à la couleur du joueur (`--nv-joueur-N`,
   par `currentColor`), initiale sur le maillot, anneau aux pieds du docker du joueur ; le **bot** porte une marinière
-  (maillot rayé) et l'étiquette « bot » au-dessus de la tête. Il dépasse un peu de sa case vers le haut, pour rester
-  lisible sur téléphone. **Animé** (`Plateau.animer()`) : à chaque mise à jour, un docker qui a bougé marche, grimpe
+  (maillot rayé) et l'étiquette « bot » au-dessus de la tête. Il tient dans sa colonne (82,5 % de la
+  largeur d'une case) et ne dépasse que de 10 % vers le haut ; deux dockers sur une case se partagent la colonne, plus
+  petits (#366). **Animé** (`Plateau.animer()`) : à chaque mise à jour, un docker qui a bougé marche, grimpe
   (case d'échelle) ou pousse (une caisse a avancé devant lui), tourné du côté où il va ; classe posée 320 ms.
   Immobile avec `prefers-reduced-motion` (et les caisses ne glissent plus, comme avant).
 - **Décor** : entrepôt de port vers 1880 en CSS, sans image (`styles.css`, variables `--en-bois…` tirées du thème par
@@ -256,7 +257,14 @@ ressource d'un tiers. Les drapeaux d'époque sont simplifiés (armoiries et drag
 
 Tests : `tests/dessins.test.js` (un dessin pour chaque marchandise du jeu de données et chaque zone du pack, emoji avec
 ou sans variante, rien pour un emoji inconnu ; SVG autonomes, sans lien, script ni ressource en ligne ; docker en
-membres séparés, bot en marinière). Le rendu se vérifie au navigateur (captures du ticket).
+membres séparés, bot en marinière) ; `tests/styles.test.js` (#366 : aucun padding, marge ni inset en pourcentage sur
+`.en-caisse` ou `.en-docker`, que le navigateur calcule sur la largeur du plateau et non sur celle de la case : avec
+`padding: 8%`, une caisse de 32 px en faisait 45 ; personnage du docker à 110 % de haut au plus, dans sa colonne, seul
+ou à deux). Le rendu se vérifie au navigateur (captures du ticket).
+
+**Tailles (#366)** : une caisse fait exactement une case, quelle que soit sa variante (lourde, fixée, coincée) ; sa
+marge intérieure est en `cqw` (le cadre est un conteneur, une case vaut 12,5cqw). Mesures en 375 × 812 : case 32 px,
+caisse 45 px et personnage 52 × 70 px avant ; caisse 32 px et personnage 26 × 35 px après.
 
 ## Pack du thème (`src/themes/voyage/`)
 

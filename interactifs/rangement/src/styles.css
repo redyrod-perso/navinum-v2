@@ -192,8 +192,10 @@ body.nv-avec-bandeau .en-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur));
     transition: left var(--nv-duree-rapide, 120ms) linear, top var(--nv-duree-rapide, 120ms) ease-in;
 }
 /* Caisse de bois (planches), l'étiquette dessinée de la marchandise dessus */
+/* Tailles (#366) : jamais de padding, marge ni inset en pourcentage sur .en-caisse ou .en-docker (calculés sur la
+   largeur du plateau, pas de la case) ; en cqw, une case vaut 12,5cqw (tests/styles.test.js) */
 .en-caisse {
-    padding: 8%;
+    padding: 1cqw;
     background:
         linear-gradient(180deg, transparent 0 31%, var(--en-bois) 31% 35%, transparent 35% 65%, var(--en-bois) 65% 69%, transparent 69%),
         var(--en-bois-clair);
@@ -222,8 +224,9 @@ body.nv-avec-bandeau .en-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur));
 
 /* Docker (#361) : petit personnage (dessins.js), maillot et casquette à la couleur du joueur, initiale sur le maillot */
 .en-docker { z-index: 1; }
-.en-docker { align-items: end; }
-.en-docker__perso { position: relative; height: 128%; aspect-ratio: 24 / 32; display: block; }
+/* Personnage posé au bas de sa case, dans sa colonne : 110 % de la hauteur d'une case (dépasse de 10 % vers le haut),
+   largeur tirée du dessin (24 × 32), soit 82,5 % de la case */
+.en-docker__perso { position: absolute; bottom: 0; left: 50%; height: 110%; aspect-ratio: 24 / 32; translate: -50% 0; display: block; }
 .en-docker--1 .en-docker__perso { color: var(--nv-joueur-1); }
 .en-docker--2 .en-docker__perso { color: var(--nv-joueur-2); }
 .en-docker--3 .en-docker__perso { color: var(--nv-joueur-3); }
@@ -247,10 +250,12 @@ body.nv-avec-bandeau .en-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur));
     content: ""; position: absolute; left: 14%; right: 14%; bottom: 0; height: 12%;
     border: 2px solid var(--nv-texte); border-radius: 50%; pointer-events: none;
 }
-.en-docker--partage .en-docker__perso { height: 112%; translate: -30% 0; }
-.en-docker--partage.en-docker--decale .en-docker__perso { translate: 30% 0; }
+/* Deux dockers sur une case : plus petits, côte à côte, chacun dans la colonne (90 % de haut, 67,5 % de large) */
+.en-docker--partage .en-docker__perso { height: 90%; translate: -74% 0; }
+.en-docker--partage.en-docker--decale .en-docker__perso { translate: -26% 0; }
+.en-docker--partage .en-docker__initiale { font-size: max(11px, 3.6cqw); }
 .en-docker__bot {
-    position: absolute; top: -30%; left: 50%; translate: -50% -100%;
+    position: absolute; top: -10%; left: 50%; translate: -50% -100%;
     padding: 0 3px; border-radius: var(--nv-rayon-petit);
     font-size: 11px; line-height: 1.2; background: var(--nv-surface-haute); color: var(--nv-texte);
 }
