@@ -879,7 +879,7 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
   (textes à valider par le musée), exposition et parcours. Contrôles de cohérence (entrepôts, zones connues, zones assez nombreuses) dans le test PHP ; le
   serveur refuse aussi de démarrer une partie dont le tirage est impossible (400 `VALIDATION`).
 - Tests : `npm test` (node --test, comme les autres jeux), un test par règle des sections 2 et 3 ; chaque plan et
-  son miroir validés, allégés aussi ; retour avant le blocage et entrepôt suivant (#360) ; dessins (#361) ; `PartieMalleARangerTest` (PHP : vrai manifeste et vrai jeu de données, partie complète par
+  son miroir validés, allégés aussi ; retour avant le blocage et entrepôt suivant (#360) ; dessins (#361) ; tailles des caisses et dockers dans leur case (#366, règles de `styles.css`) ; `PartieMalleARangerTest` (PHP : vrai manifeste et vrai jeu de données, partie complète par
   l'API, rien de secret publié, carnets répartis et partagés, indices d'équipe, deux parties aux objets différents,
   chargement et retrait du jeu de données) ; `JeuMalleARangerGamificationTest` (XP et médailles sur les valeurs du
   serveur, jamais celles du navigateur).
