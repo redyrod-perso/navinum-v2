@@ -13,28 +13,39 @@
  * État partagé (moins de 4 Ko pour 5 entrepôts difficiles, testé) :
  * {
  *   entrepot,                        // rang de l'entrepôt en cours
- *   plans: [{ id, miroir, difficulte, limite }],   // un par entrepôt, tirés au départ (limite : secondes, 0 = aucune)
+ *   plans: [{ id, miroir, difficulte, limite, allege? }],   // un par entrepôt, tirés au départ (limite : secondes,
+ *                                    // 0 = aucune ; allege : caisses lourdes ordinaires, joueur seul avec le bot, #360)
  *   lots: [{ elements, etiquettes }],              // objets de chaque entrepôt (tirés par le serveur, #348)
  *   debut,                           // départ de l'entrepôt en cours (heure du serveur, ms)
  *   caisses: [{ element, x, y, lourde, fixee }], zones: [{ x, y, zone }],
  *   annulations, annulationsMax, historique: [{ element, de: [x, y], a: [x, y] }],
+ *   retours,                         // poussées défaites par « Revenir avant le blocage » dans cet entrepôt (#360)
  *   lourdes: [{ element, sens: -1 | 1, joueur, a }],   // tentatives sur une caisse lourde (heure du serveur)
  *   vote: null | { par, a, oui: [noms], issue?: 'accepte' | 'refuse' | 'annule', fin? },
  *   erreurs: { element: n }, inventaire: [elements], score,   // pour toute la partie
- *   bilan: null | { entrepot, cause, fixees, passer, erreurs, score },   // dernier entrepôt réglé
+ *   bilan: null | { entrepot, cause, fixees, passer, erreurs, retours, score, positions: [[x, y]] },   // dernier
+ *                                    // entrepôt réglé ; positions : ses caisses à la fin, pour garder son plateau affiché
  *   fin                              // dernier entrepôt réglé : partie finie
  * }
  */
 import {
-    annuler as annulerEntrepot, creerEntrepot, finDEntrepot, issueDuVote, juger as jugerEntrepot,
+    annuler as annulerEntrepot, creerEntrepot, ETATS_COINCEES, etiquetteEn, finDEntrepot, issueDuVote, juger as jugerEntrepot,
     recommencer as recommencerEntrepot, restant, tirerPlan,
 } from './entrepot.js';
 import { jouerAvecCoequipier, scoreEntrepot } from './jeu.js';
 import { poser } from './monde.js';
-import { lignesDe, lirePlan, miroir } from './plan.js';
+import { alleger, lignesDe, lirePlan, miroir } from './plan.js';
+import { resoudre } from './solveur.js';
 
-/** Pause entre deux entrepôts, pour lire le bilan et l'annonce du suivant (ms). */
-export const PAUSE = 15000;
+/**
+ * Pause après un entrepôt réglé (#360) : son plateau reste affiché avec le bilan ; « Entrepôt suivant » (n'importe quel
+ * joueur, `entrepotSuivant()`) ouvre le suivant tout de suite, sinon il s'ouvre seul après ce délai (ms).
+ */
+export const PAUSE = 30000;
+/** « Revenir avant le blocage » (#360) : points de l'équipe retirés par poussée défaite. */
+export const COUT_RETOUR = 50;
+/** « Revenir avant le blocage » : temps de calcul au plus pour trouver une position soluble (ms). */
+export const DUREE_RETOUR = 300;
 /** Délai avant le premier entrepôt, le temps que tout le monde ait reçu l'état (ms). */
 export const PREPARATION = 6000;
 /** Écart toléré entre les horloges de deux appareils (synchronisées sur le serveur) pour une caisse lourde (ms). */
@@ -68,19 +79,24 @@ export function arbitre(joueurs, presents = [], moi = null) {
     return presentsDe(joueurs, presents, moi)[0] ?? null;
 }
 
-/** Plans de la partie : un par difficulté, retourné en miroir une fois sur deux, avec son temps limite. */
-export function tirerPlans(bibliotheque, difficultes, tempsLimite = {}, hasard = Math.random) {
+/**
+ * Plans de la partie : un par difficulté, retourné en miroir une fois sur deux, avec son temps limite. `allege` (joueur
+ * seul avec le bot, #360) : on ne pousse jamais à deux, les caisses lourdes deviennent ordinaires (chaque plan embarqué
+ * reste soluble ainsi, testé).
+ */
+export function tirerPlans(bibliotheque, difficultes, tempsLimite = {}, hasard = Math.random, { allege = false } = {}) {
     return difficultes.map((difficulte) => {
         const tire = tirerPlan(bibliotheque, difficulte, hasard);
-        return tire ? { id: tire.id, miroir: tire.miroir, difficulte, limite: tempsLimite[difficulte] ?? 0 } : null;
+        return tire ? { id: tire.id, miroir: tire.miroir, difficulte, limite: tempsLimite[difficulte] ?? 0, ...(allege ? { allege: true } : {}) } : null;
     });
 }
 
-/** Lignes du plan désigné par `ref` (`{ id, miroir }`) dans la bibliothèque, ou null s'il n'y est pas. */
+/** Lignes du plan désigné par `ref` (`{ id, miroir, allege? }`) dans la bibliothèque, ou null s'il n'y est pas. */
 export function planDe(ref, bibliotheque) {
     const p = ref && bibliotheque.find(b => b.id === ref.id);
     if (!p) return null;
-    return ref.miroir ? miroir(p.plan) : lignesDe(p.plan);
+    const lignes = ref.miroir ? miroir(p.plan) : lignesDe(p.plan);
+    return ref.allege ? alleger(lignes) : lignes;
 }
 
 /**
@@ -94,7 +110,7 @@ export function ouvrir(etat, n, plan, debut) {
         ...etat, entrepot: n, debut,
         caisses: lu.caisses.map((c, i) => ({ element: lot.elements[i], x: c.x, y: c.y, lourde: c.lourde, fixee: false })),
         zones: lu.zones.map((z, i) => ({ x: z.x, y: z.y, zone: lot.etiquettes[i] })),
-        annulations: etat.annulationsMax, historique: [], lourdes: [], vote: null,
+        annulations: etat.annulationsMax, historique: [], lourdes: [], vote: null, retours: 0,
     };
 }
 
@@ -236,6 +252,78 @@ export function annuler(etat, ctx) {
     return { etat: versEtat(etat, r.entrepot, ctx.noms), aJuger: aJugerDe(r.entrepot, r.aJuger) };
 }
 
+/**
+ * « Revenir avant le blocage » (#360) : l'entrepôt ne peut plus être rangé ; les poussées sont défaites une à une (de la
+ * plus récente) jusqu'à une position que le solveur sait encore ranger. Sans en trouver avant l'`echeance` (ms selon
+ * `horloge()`), ou si l'historique est épuisé, une seule poussée est défaite. Ne consomme pas d'annulation : chaque
+ * poussée défaite coûte `COUT_RETOUR` points, retirés au bilan de l'entrepôt (`retours`). Abandon s'il n'y a rien à
+ * défaire, ou si la position n'est plus bloquée (un coéquipier a débloqué entre-temps).
+ * @returns {{ etat, aJuger, defaites: number, trouve: boolean }} `trouve` : position soluble atteinte
+ */
+export function revenirAvantBlocage(etat, ctx, { echeance = null, horloge = Date.now } = {}) {
+    enJeu(etat, ctx);
+    const e = entrepotDe(etat, ctx);
+    if (!e.historique.length) throw new Abandon('rien à défaire');
+    const soluble = (m) => resoudre(m, { etatsMax: ETATS_COINCEES, echeance, horloge });
+    const depart = soluble(e.monde);
+    if (depart.soluble) throw new Abandon('plus bloqué');
+    const etapes = [];
+    let courant = e;
+    let trouve = false;
+    let arret = Boolean(depart.depasse);
+    while (!arret && courant.historique.length) {
+        // Hors annulations de l'équipe : on prête une annulation au moteur, puis on remet le compte
+        const r = annulerEntrepot({ ...courant, annulations: 1 });
+        if (!r) break;
+        courant = { ...r.entrepot, annulations: e.annulations };
+        etapes.push({ entrepot: courant, aJuger: r.aJuger });
+        const s = soluble(courant.monde);
+        trouve = s.soluble;
+        arret = trouve || Boolean(s.depasse);
+    }
+    if (!etapes.length) {
+        const r = annulerEntrepot({ ...e, annulations: 1 });
+        if (!r) throw new Abandon('rien à défaire');
+        etapes.push({ entrepot: { ...r.entrepot, annulations: e.annulations }, aJuger: r.aJuger });
+    }
+    const n = trouve ? etapes.length : 1;
+    const fin = etapes[n - 1].entrepot;
+    // Caisses tombées dans une zone en route, et toujours dans une zone à l'arrivée : à faire juger
+    const vues = new Set();
+    const aJuger = etapes.slice(0, n).flatMap(x => x.aJuger).filter(({ caisse }) => {
+        const c = fin.monde.caisses[caisse];
+        if (vues.has(caisse) || c.fixee || etiquetteEn(fin, c.x, c.y) === null) return false;
+        vues.add(caisse);
+        return true;
+    }).map(({ caisse }) => ({ caisse, element: fin.monde.caisses[caisse].element, etiquette: etiquetteEn(fin, fin.monde.caisses[caisse].x, fin.monde.caisses[caisse].y) }));
+    const suivant = { ...versEtat(etat, fin, ctx.noms), retours: (etat.retours || 0) + n };
+    return { etat: suivant, aJuger: aJugerDe(fin, aJuger), defaites: n, trouve };
+}
+
+/**
+ * « Entrepôt suivant » (#360), par n'importe quel joueur pendant la pause : l'entrepôt `ctx.entrepot`, annoncé, ouvre
+ * tout de suite. Abandon s'il est déjà ouvert (un coéquipier a cliqué, ou la pause est finie).
+ */
+export function entrepotSuivant(etat, ctx, { maintenant }) {
+    enJeu(etat, ctx);
+    if (maintenant >= etat.debut) throw new Abandon('déjà ouvert');
+    return { etat: { ...etat, debut: maintenant } };
+}
+
+/**
+ * État à afficher pendant la pause : l'entrepôt réglé (`bilan.entrepot`), ses caisses où elles étaient à la fin. Null
+ * sans bilan de l'entrepôt précédent (premier entrepôt), ou pour un état d'avant #360 (sans positions).
+ */
+export function entrepotRegle(etat, ctx) {
+    const b = etat?.bilan;
+    if (!b || !Array.isArray(b.positions) || b.entrepot !== etat.entrepot - 1) return null;
+    const vu = ouvrir(etat, b.entrepot, ctx.planDe(etat.plans[b.entrepot]), etat.debut);
+    return {
+        ...vu,
+        caisses: vu.caisses.map((c, i) => ({ ...c, x: b.positions[i][0], y: b.positions[i][1], fixee: b.fixees.includes(c.element) })),
+    };
+}
+
 /** Caisses non fixées posées dans une zone : en attente de verdict (`{ element, etiquette, x, y }`). */
 export function enAttenteDeVerdict(etat) {
     if (!etat || etat.fin) return [];
@@ -334,8 +422,9 @@ export function finParLeServeur(etat, ctx, { trouves, fin }) {
 }
 
 /**
- * L'arbitre règle l'entrepôt fini (rangé, ou temps écoulé : les caisses restantes sont passées) : score, bilan, et
- * ouverture du suivant après la pause (ou fin de la partie). Abandon tant que l'entrepôt continue.
+ * L'arbitre règle l'entrepôt fini (rangé, ou temps écoulé : les caisses restantes sont passées) : score, bilan (avec
+ * la position finale des caisses), et ouverture du suivant après la pause (`PAUSE`, ou plus tôt par
+ * `entrepotSuivant()`) ; ou fin de la partie. Abandon tant que l'entrepôt continue.
  * @returns {{ etat, bilan }}
  */
 export function finir(etat, ctx, { maintenant }) {
@@ -344,8 +433,12 @@ export function finir(etat, ctx, { maintenant }) {
     const fin = finDEntrepot(e, { difficultes: etat.plans, entrepot: etat.entrepot, fin: false }, maintenant);
     if (!fin) throw new Abandon('entrepôt en cours');
     const fixees = etat.caisses.filter(c => c.fixee).map(c => c.element);
-    const score = scoreEntrepot({ fixees, erreurs: etat.erreurs, range: fin.cause === 'range', restant: restant(e, maintenant) });
-    const bilan = { entrepot: etat.entrepot, cause: fin.cause, fixees, passer: fin.passer, erreurs: e.erreurs, score };
+    // Poussées défaites (« Revenir avant le blocage ») retirées du score de l'entrepôt, qui ne descend pas sous 0
+    const retours = etat.retours || 0;
+    const brut = scoreEntrepot({ fixees, erreurs: etat.erreurs, range: fin.cause === 'range', restant: restant(e, maintenant) });
+    const score = Math.max(0, brut - retours * COUT_RETOUR);
+    const positions = etat.caisses.map(c => [c.x, c.y]);
+    const bilan = { entrepot: etat.entrepot, cause: fin.cause, fixees, passer: fin.passer, erreurs: e.erreurs, retours, score, positions };
     const suivant = { ...etat, score: etat.score + score, bilan, lourdes: [], vote: null };
     if (fin.partie.fin) return { etat: { ...suivant, fin: true }, bilan };
     const n = etat.entrepot + 1;

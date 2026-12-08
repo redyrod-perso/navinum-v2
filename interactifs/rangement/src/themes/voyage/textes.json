@@ -12,7 +12,9 @@
   "range": "Entrepôt rangé !",
   "fausse": "Ce n'est pas sa place !",
   "lourde": "Il faut quelqu'un pour pousser avec vous",
-  "coincee": "Cette caisse est coincée : annulez ou recommencez",
+  "coincee": "Une caisse est coincée : revenez avant le blocage, ou recommencez l'entrepôt.",
+  "plancher": "Une caisse rangée sert de plancher : celles qui tombent dessus peuvent rester prises entre deux planchers.",
+  "ordre": "L'ordre compte : une caisse rangée sert de plancher, celles qui tombent dessus peuvent rester coincées.",
   "lieux": {
     "facile": "Quai de la Joliette",
     "moyen": "Docks de la Joliette",

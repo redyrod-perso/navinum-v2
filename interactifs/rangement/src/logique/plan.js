@@ -20,6 +20,11 @@ export function miroir(plan) {
     return lignesDe(plan).map(l => [...l].reverse().join(''));
 }
 
+/** Plan allégé (#360) : ses caisses lourdes deviennent des caisses ordinaires (joueur seul avec le bot). */
+export function alleger(plan) {
+    return lignesDe(plan).map(l => l.replaceAll('=', 'c'));
+}
+
 function compter(lignes, caractere) {
     return lignes.reduce((n, l) => n + [...l].filter(c => c === caractere).length, 0);
 }

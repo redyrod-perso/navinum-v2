@@ -15,20 +15,24 @@
 .en-intro .en-bilan { margin-inline: 0; padding-bottom: var(--nv-esp-3); border-bottom: 1px solid var(--nv-bordure); }
 .en-compte { font-weight: var(--nv-graisse-forte); font-variant-numeric: tabular-nums; }
 
-/* --- Écran de jeu : tient dans l'écran, sans défilement (hauteur visible sous le bandeau) ------------------------ */
+/* --- Écran de jeu : tient dans l'écran, sans défilement (hauteur visible sous le bandeau) ------------------------
+   Le plateau prend la place qui reste (ligne en 1fr) : toutes les autres lignes ont une hauteur fixe pendant un
+   entrepôt (#360), sinon un message qui apparaît le rétrécit. Messages, blocage, équipe et fiche sont dans une zone
+   réservée de hauteur fixe (--en-infos) ; les outils tiennent sur une ligne. */
 .en-page:has(.en-jeu) { padding: 0; margin: 0; width: auto; max-width: none; }
 body:has(.en-jeu) { overflow: hidden; }
 /* Zone des annonces (lecteurs d'écran) : hors du flux, pour ne pas allonger la page d'un pixel */
 body > #annonce { position: fixed; }
 .en-jeu {
     --en-croix: 52px;
+    --en-infos: 6.5rem;
     box-sizing: border-box;
     height: 100dvh;
     padding: var(--nv-esp-2) max(var(--nv-esp-2), env(safe-area-inset-right)) max(var(--nv-esp-2), env(safe-area-inset-bottom)) max(var(--nv-esp-2), env(safe-area-inset-left));
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto auto;
-    grid-template-areas: "entete" "consigne" "legende" "centre" "message" "coequipier" "outils" "commandes";
+    grid-template-rows: auto auto auto minmax(0, 1fr) var(--en-infos) auto auto;
+    grid-template-areas: "entete" "consigne" "legende" "centre" "infos" "outils" "commandes";
     gap: var(--nv-esp-1);
     max-width: 40rem;
     margin-inline: auto;
@@ -42,13 +46,23 @@ body.nv-avec-bandeau .en-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur));
 .en-legende { grid-area: legende; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--nv-esp-1) var(--nv-esp-3); font-size: max(11px, var(--nv-taille-petite)); }
 .en-legende b { display: inline-grid; place-items: center; min-width: 1.5em; border: 2px dashed var(--nv-accent); border-radius: var(--nv-rayon-petit); }
 .en-centre { grid-area: centre; position: relative; min-height: 0; display: grid; }
-.en-message { grid-area: message; margin: 0; min-height: 0; padding: 0; }
+/* Zone réservée (#360) : le texte défile s'il est long, les boutons du blocage restent visibles, la fiche la couvre */
+.en-infos { grid-area: infos; position: relative; min-height: 0; display: flex; flex-direction: column; gap: var(--nv-esp-1); overflow: hidden; }
+.en-infos__texte { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; align-content: start; gap: var(--nv-esp-1); }
+.en-message { margin: 0; padding: 0; font-size: var(--nv-taille-petite); }
 .en-message:empty { display: none; }
 .en-message.nv-alerte { padding: var(--nv-esp-1) var(--nv-esp-2); }
-.en-coequipier { grid-area: coequipier; margin: 0; font-size: var(--nv-taille-petite); }
-.en-outils { grid-area: outils; display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); align-items: center; }
-.en-outils .nv-bouton { min-height: 44px; }
-.en-outils__question { font-weight: var(--nv-graisse-forte); }
+.en-coequipier { margin: 0; font-size: var(--nv-taille-petite); }
+.en-coequipier[hidden], .en-blocage[hidden] { display: none; }
+.en-blocage { flex: none; display: flex; gap: var(--nv-esp-2); }
+.en-blocage .nv-bouton { flex: 1 1 0; min-width: 0; min-height: 44px; padding: var(--nv-esp-1) var(--nv-esp-2); white-space: normal; line-height: 1.15; }
+.en-outils { grid-area: outils; display: flex; flex-wrap: nowrap; gap: var(--nv-esp-2); align-items: center; min-height: 44px; }
+.en-outils .nv-bouton { min-height: 44px; flex: 1 1 auto; min-width: 0; padding-inline: var(--nv-esp-2); white-space: nowrap; }
+/* Question d'un vote : deux lignes au plus, la ligne des outils garde sa hauteur */
+.en-outils__question {
+    flex: 1 1 0; min-width: 0; font-weight: var(--nv-graisse-forte); font-size: var(--nv-taille-petite); line-height: 1.2;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
 .en-commandes { grid-area: commandes; display: flex; justify-content: center; }
 
 /* Croix : 4 boutons de 52 px */
@@ -159,24 +173,62 @@ body.nv-avec-bandeau .en-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur));
     font-size: 11px; line-height: 1.2; background: var(--nv-surface-haute); color: var(--nv-texte);
 }
 
-/* Verdict d'une caisse : bandeau opaque sur le haut du plateau (les zones sont en bas des plans : il ne les cache
-   pas) ; le jeu continue derrière, il se ferme seul ou par × */
+/* Fiche d'une caisse (verdict) : dans la zone réservée, hors du plateau (#360), qu'elle ne recouvre jamais ; le jeu
+   continue, elle se ferme seule ou par × */
 .en-verdict {
-    position: absolute; left: 0; right: 0; top: 0; z-index: 3;
+    position: absolute; inset: 0; z-index: 3;
     margin: 0; padding: var(--nv-esp-2) var(--nv-esp-7, 3rem) var(--nv-esp-2) var(--nv-esp-3);
     background: var(--nv-surface-haute); color: var(--nv-texte);
     border: 1px solid var(--nv-bordure-forte); border-left: 6px solid var(--nv-succes);
     border-radius: var(--nv-rayon);
     box-shadow: var(--nv-ombre);
-    max-height: 60%; overflow: auto;
+    overflow: auto;
     animation: en-apparition var(--nv-duree, 200ms) ease-out;
 }
 .en-verdict--fausse { border-left-color: var(--nv-erreur); }
+.en-jeu:has(.en-blocage:not([hidden])) .en-outil--recommencer { display: none; }
+/* Blocage pendant qu'une fiche est ouverte : ses deux boutons restent visibles sous la fiche */
+.en-infos:has(.en-blocage:not([hidden])) .en-verdict { bottom: calc(44px + var(--nv-esp-1)); }
+@media (orientation: landscape) and (max-height: 500px) {
+    .en-infos:has(.en-blocage:not([hidden])) .en-verdict { bottom: calc(2 * 44px + 2 * var(--nv-esp-1)); }
+}
 .en-verdict[hidden] { display: none; }
 .en-verdict p { margin: 0; }
 .en-verdict__titre { font-weight: var(--nv-graisse-forte); }
-.en-verdict__fiche { font-size: var(--nv-taille-petite); }
+.en-verdict__titre, .en-verdict__fiche { font-size: var(--nv-taille-petite); }
 .en-verdict__fermer { position: absolute; top: 0; right: 0; min-width: 44px; min-height: 44px; }
+
+/* Nom d'une marchandise près de sa caisse (#360) : au-dessus (dessous sur la première rangée), calé aux bords */
+.en-case--touchable { cursor: pointer; }
+.en-nom {
+    --en-nom-dx: -50%; --en-nom-dy: calc(-100% - 2px);
+    position: absolute; z-index: 4; pointer-events: none;
+    left: calc((var(--x) + 0.5) * 100% / 8); top: calc(var(--y) * 100% / 11);
+    translate: var(--en-nom-dx) var(--en-nom-dy);
+    max-width: 70%; padding: 2px var(--nv-esp-1);
+    background: var(--nv-texte); color: var(--nv-fond);
+    border-radius: var(--nv-rayon-petit); box-shadow: var(--nv-ombre);
+    font-size: max(12px, 4.5cqw); font-weight: var(--nv-graisse-forte); line-height: 1.2;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    animation: en-apparition var(--nv-duree, 200ms) ease-out;
+}
+.en-nom[hidden] { display: none; }
+.en-nom--dessous { top: calc((var(--y) + 1) * 100% / 11); --en-nom-dy: 2px; }
+.en-nom--gauche { left: 2px; --en-nom-dx: 0%; }
+.en-nom--droite { left: calc(100% - 2px); --en-nom-dx: -100%; }
+
+/* Pause après un entrepôt (#360) : son plateau reste affiché, le bilan et « Entrepôt suivant » dessous */
+.en-jeu--pause {
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "entete" "legende" "centre" "pause";
+}
+.en-pause { grid-area: pause; max-height: 45dvh; overflow: auto; display: grid; align-content: start; gap: var(--nv-esp-2); }
+.en-pause h1 { margin: 0; font-size: var(--nv-taille-titre-3); }
+.en-pause h2 { margin: 0 0 var(--nv-esp-1); font-size: var(--nv-taille-titre-3); }
+.en-pause p { margin: 0; }
+.en-pause__suite { display: flex; flex-wrap: wrap; align-items: center; gap: var(--nv-esp-1) var(--nv-esp-3); }
+.en-pause__annonce { border-top: 1px solid var(--nv-bordure); padding-top: var(--nv-esp-2); display: grid; gap: var(--nv-esp-1); }
+.en-ordre { font-weight: var(--nv-graisse-forte); }
 
 /* Carnet (#348) : panneau modal, pages réparties, pages de l'équipe, indices du bot ; le plateau reste derrière */
 .en-carnet {
@@ -208,6 +260,7 @@ body.nv-avec-bandeau .en-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur));
     .en-consigne { display: none; }
 }
 @media (max-height: 700px) and (orientation: portrait) {
+    .en-jeu { --en-infos: 5.25rem; }
     .en-consigne, .en-coequipier { display: none; }
 }
 
@@ -220,19 +273,30 @@ body.nv-avec-bandeau .en-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur));
     .en-jeu {
         max-width: none;
         grid-template-columns: minmax(8rem, 1fr) minmax(0, calc((100dvh - 2 * var(--nv-esp-2)) * 8 / 11)) auto;
-        grid-template-rows: auto auto minmax(0, 1fr) auto;
+        /* La zone réservée prend la hauteur qui reste sous les outils (la fiche s'y affiche) */
+        grid-template-rows: auto auto auto minmax(0, 1fr);
         grid-template-areas:
             "entete centre commandes"
             "legende centre commandes"
             "outils centre commandes"
-            "message centre commandes";
+            "infos centre commandes";
         column-gap: var(--nv-esp-3);
     }
+    .en-jeu--pause {
+        grid-template-columns: minmax(12rem, 1fr) minmax(0, calc((100dvh - 2 * var(--nv-esp-2)) * 8 / 11));
+        grid-template-rows: auto auto minmax(0, 1fr);
+        grid-template-areas: "entete centre" "legende centre" "pause centre";
+    }
+    .en-pause { max-height: none; }
     .en-entete { flex-wrap: wrap; gap: var(--nv-esp-1) var(--nv-esp-2); font-size: var(--nv-taille-petite); }
     .en-entete__lieu { flex-basis: 100%; }
     .en-consigne, .en-coequipier { display: none; }
     .en-centre { height: 100%; }
     .en-outils { flex-direction: column; align-items: stretch; align-self: start; gap: var(--nv-esp-1); }
+    .en-outils .nv-bouton { flex: none; }
+    .en-blocage { flex-direction: column; gap: var(--nv-esp-1); }
+    .en-blocage .nv-bouton { flex: none; font-size: var(--nv-taille-petite); }
+    .en-jeu:has(.en-blocage:not([hidden])) .en-outil--annuler { display: none; }
     .en-outils .nv-bouton { padding: var(--nv-esp-1) var(--nv-esp-2); font-size: var(--nv-taille-petite); min-width: 0; white-space: normal; }
     .en-legende { gap: 2px var(--nv-esp-2); }
     .en-outils__question { font-size: var(--nv-taille-petite); }
@@ -246,5 +310,5 @@ body.nv-avec-bandeau .en-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur));
 @keyframes en-apparition { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
     .en-caisse, .en-docker { transition: none; }
-    .en-verdict { animation: none; }
+    .en-verdict, .en-nom { animation: none; }
 }

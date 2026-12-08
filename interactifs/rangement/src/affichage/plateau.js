@@ -2,6 +2,8 @@
  * Plateau d'un entrepôt en DOM (pas de moteur de jeu) : une grille de cases fixes (blocs, échelles, zones), et par-dessus
  * les caisses et les dockers, placés par des variables CSS (--x, --y) pour que poussées et chutes glissent (sans
  * animation avec prefers-reduced-motion). Chaque case a un nom accessible (« caisse : Thé », « zone B : Inde »).
+ * Le nom d'une marchandise s'affiche quelques secondes près de sa caisse (`montrerNom()`, #360) : quand le docker du
+ * joueur la touche, ou quand le joueur tape ou clique sa case (`onCase`).
  * Couleurs : uniquement les variables du thème (styles.css).
  */
 import { el } from './dom.js';
@@ -21,15 +23,42 @@ export class Plateau {
      * @param {(etiquette: string) => string} options.nomZone - nom affiché d'une étiquette de zone
      * @param {(element: *) => {nom: string, icone?: string, image?: string}} options.objet - objet d'une caisse
      * @param {Array<{nom: string, initiale: string, bot?: boolean}>} options.dockers - qui joue chaque docker
+     * @param {(x: number, y: number) => void} [options.onCase] - case tapée ou cliquée
      */
-    constructor({ textes, nomZone, objet, dockers }) {
+    constructor({ textes, nomZone, objet, dockers, onCase = null }) {
         Object.assign(this, { textes, nomZone, objet, dockers });
         this.cases = [];
         this.caisses = new Map();
         this.pions = new Map();
         this.grille = el('div', { class: 'en-grille', role: 'group', 'aria-label': `Plan de l'${textes.entrepot}` });
         this.calque = el('div', { class: 'en-calque', 'aria-hidden': 'true' });
-        this.racine = el('div', { class: 'en-plateau' }, el('div', { class: 'en-cadre' }, this.grille, this.calque));
+        // Nom d'une marchandise près de sa caisse : décoratif (le jeu l'annonce aux lecteurs d'écran)
+        this.nom = el('div', { class: 'en-nom', hidden: true });
+        this.racine = el('div', { class: 'en-plateau' }, el('div', { class: 'en-cadre' }, this.grille, this.calque, this.nom));
+        if (onCase) {
+            this.grille.addEventListener('click', (ev) => {
+                const c = this.cases.find(k => k.noeud === ev.target.closest('.en-case'));
+                if (c) onCase(c.x, c.y);
+            });
+        }
+    }
+
+    /**
+     * Nom de la marchandise de la caisse `id` près d'elle (au-dessus, ou dessous sur la première rangée), pendant
+     * `duree` ms.
+     */
+    montrerNom(entrepot, id, duree = 2500) {
+        const caisse = entrepot.monde.caisses.find(c => c.id === id);
+        if (!caisse) return;
+        clearTimeout(this.minuteurNom);
+        this.nom.textContent = this.objet(caisse.element).nom;
+        this.nom.style.setProperty('--x', caisse.x);
+        this.nom.style.setProperty('--y', caisse.y);
+        this.nom.classList.toggle('en-nom--dessous', caisse.y === 0);
+        this.nom.classList.toggle('en-nom--gauche', caisse.x === 0);
+        this.nom.classList.toggle('en-nom--droite', caisse.x === LARGEUR - 1);
+        this.nom.hidden = false;
+        this.minuteurNom = setTimeout(() => { this.nom.hidden = true; }, duree);
     }
 
     /** Construit les cases fixes d'un nouvel entrepôt. */
@@ -51,6 +80,7 @@ export class Plateau {
         }
         this.grille.replaceChildren(...cases);
         this.calque.replaceChildren();
+        this.nom.hidden = true;
         for (const caisse of monde.caisses) {
             const objet = this.objet(caisse.element);
             const noeud = el('div', { class: `en-caisse${caisse.lourde ? ' en-caisse--lourde' : ''}` },
@@ -79,7 +109,10 @@ export class Plateau {
      */
     maj(entrepot, { controle = 0, coincees = [] } = {}) {
         const { monde } = entrepot;
+        // Une case qui porte une caisse se tape pour lire son nom
+        for (const c of this.cases) c.noeud.classList.remove('en-case--touchable');
         for (const caisse of monde.caisses) {
+            this.cases[caisse.y * LARGEUR + caisse.x]?.noeud.classList.add('en-case--touchable');
             const noeud = this.caisses.get(caisse.id);
             noeud.style.setProperty('--x', caisse.x);
             noeud.style.setProperty('--y', caisse.y);

@@ -1,7 +1,7 @@
 {
   "id": "61e70d90-0753-4ad6-933e-b3f9317c8944",
   "libelle": "La malle à ranger",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "editeur": "Navinum",
   "description": "La malle à ranger : des dockers poussent des caisses dans un entrepôt vu de côté ; chaque marchandise doit finir dans la zone de son pays d'origine, vérifiée par le serveur. De 1 à 4 joueurs en ligne (un bot quand on est seul) ; sans objets configurés (ou hors ligne), un entraînement où chaque caisse porte sa zone.",
   "source_type": "html5",

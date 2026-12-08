@@ -61,9 +61,10 @@ test('réglages : valeurs du jeu par défaut, temps limite et annulations de la 
 
 test('pack voyage : textes et zones du thème, aucune marchandise (les objets et leurs zones secrètes sont dans la configuration)', () => {
     const textes = pack('textes.json');
-    for (const cle of ['titre', 'consigne', 'docker', 'caisse', 'entrepot', 'tempsEcoule', 'fausse', 'lourde', 'coincee', 'entrainement']) {
+    for (const cle of ['titre', 'consigne', 'docker', 'caisse', 'entrepot', 'tempsEcoule', 'fausse', 'lourde', 'coincee', 'plancher', 'ordre', 'entrainement']) {
         assert.ok(textes[cle], cle);
     }
+    assert.match(textes.ordre, /^L'ordre compte/, 'dit à l\'accueil et à chaque entrepôt (#360)');
     assert.ok(textes.bots.length > 0);
     const theme = pack('zones.json');
     assert.deepEqual(Object.keys(theme), ['zones']);
@@ -108,4 +109,12 @@ test('bug : une caisse tombée dans la case du coéquipier n\'est pas poussée q
     assert.deepEqual(position(r.entrepot, 'caisses', 0), [2, 8], 'la caisse du dessus a pris sa place, sans être poussée');
     assert.deepEqual(position(r.entrepot, 'dockers', 0), [1, 8], 'le joueur reste devant');
     assert.deepEqual(position(r.entrepot, 'dockers', 1), [2, 7], 'le coéquipier est posé sur la caisse tombée');
+});
+
+test('#360 : le texte « Textes de démonstration, à valider par le musée » n\'apparaît nulle part dans le jeu', () => {
+    const sources = ['src/main.js', 'src/themes/voyage/textes.json', 'src/themes/voyage/zones.json', 'index.html', 'public/navinum.json'];
+    for (const f of sources) {
+        const texte = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+        assert.doesNotMatch(texte, /démonstration|à valider par le musée/i, f);
+    }
 });
