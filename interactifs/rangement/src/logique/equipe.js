@@ -1,0 +1,304 @@
+/*
+ * La partie à plusieurs (#347, section 8 des règles) : état partagé de l'équipe et ses transformations, en fonctions
+ * pures. L'état partagé (`partie.etatPartage`) n'est écrit que par `modifier(fn)` : chaque action ci-dessous est un tel
+ * `fn`, appliqué à l'état **relu** au serveur. Elle vérifie d'abord que ce qu'a vu le joueur tient toujours (même
+ * entrepôt, caisse au même endroit, vote encore ouvert…) ; sinon elle lève `Abandon` et rien n'est écrit. Ainsi deux
+ * poussées simultanées de la même caisse ne la déplacent qu'une fois : la seconde, rejouée après le conflit de
+ * version, trouve la caisse déplacée et abandonne (le docker reste devant).
+ *
+ * Les positions des dockers ne sont pas dans l'état partagé (signal éphémère `pos`) : chaque action reçoit celles que
+ * connaît l'appareil (`ctx.positions`, nom → { x, y }). Les dockers sont rangés comme `ctx.noms` (joueurs dans
+ * l'ordre de la partie, puis bots) ; dans l'état partagé, un docker est désigné par le nom de son joueur.
+ *
+ * État partagé (moins de 4 Ko pour 5 entrepôts difficiles, testé) :
+ * {
+ *   entrepot,                        // rang de l'entrepôt en cours
+ *   plans: [{ id, miroir, difficulte, limite }],   // un par entrepôt, tirés au départ (limite : secondes, 0 = aucune)
+ *   lots: [{ elements, etiquettes }],              // objets de chaque entrepôt (simule le tirage du serveur, #348)
+ *   debut,                           // départ de l'entrepôt en cours (heure du serveur, ms)
+ *   caisses: [{ element, x, y, lourde, fixee }], zones: [{ x, y, zone }],
+ *   annulations, annulationsMax, historique: [{ element, de: [x, y], a: [x, y] }],
+ *   lourdes: [{ element, sens: -1 | 1, joueur, a }],   // tentatives sur une caisse lourde (heure du serveur)
+ *   vote: null | { par, a, oui: [noms], issue?: 'accepte' | 'refuse' | 'annule', fin? },
+ *   erreurs: { element: n }, inventaire: [elements], score,   // pour toute la partie
+ *   bilan: null | { entrepot, cause, fixees, passer, erreurs, score },   // dernier entrepôt réglé
+ *   fin                              // dernier entrepôt réglé : partie finie
+ * }
+ */
+import {
+    annuler as annulerEntrepot, creerEntrepot, finDEntrepot, issueDuVote, juger as jugerEntrepot,
+    recommencer as recommencerEntrepot, restant, tirerPlan,
+} from './entrepot.js';
+import { jouerAvecCoequipier, scoreEntrepot } from './jeu.js';
+import { poser } from './monde.js';
+import { lignesDe, lirePlan, miroir } from './plan.js';
+
+/** Pause entre deux entrepôts, pour lire le bilan et l'annonce du suivant (ms). */
+export const PAUSE = 15000;
+/** Délai avant le premier entrepôt, le temps que tout le monde ait reçu l'état (ms). */
+export const PREPARATION = 6000;
+/** Écart toléré entre les horloges de deux appareils (synchronisées sur le serveur) pour une caisse lourde (ms). */
+export const ECART_HORLOGES = 250;
+/** Une caisse dans une zone sans verdict depuis ce délai est jugée par l'arbitre (appareil parti entre-temps, ms). */
+export const VERDICT_ORPHELIN = 3000;
+
+/** Ce que le joueur a vu ne tient plus : l'action est abandonnée, rien n'est écrit. */
+export class Abandon extends Error {
+    constructor(raison) {
+        super(raison);
+        this.name = 'Abandon';
+    }
+}
+
+const SENS = { gauche: -1, droite: 1 };
+
+/**
+ * Joueurs humains présents, dans l'ordre de la partie : connectés (`presents`, la présence temps réel) et pas partis.
+ * Un joueur qui a quitté sa page est marqué `parti` tout de suite, alors que la présence peut le garder quelques
+ * secondes : `parti` l'emporte. `presents` vide (présence pas encore connue) : les joueurs pas partis. Le joueur de la
+ * page (`moi`) compte toujours comme présent.
+ * @param {Array<{nom: string, bot?: boolean, parti?: boolean}>} joueurs - dans l'ordre de la partie
+ * @returns {string[]}
+ */
+export function presentsDe(joueurs, presents = [], moi = null) {
+    return joueurs.filter(j => !j.bot && (j.nom === moi || (!j.parti && (!presents.length || presents.includes(j.nom))))).map(j => j.nom);
+}
+
+/** Arbitre : le joueur présent de plus petit rang (jamais un bot), voir `presentsDe()`. */
+export function arbitre(joueurs, presents = [], moi = null) {
+    return presentsDe(joueurs, presents, moi)[0] ?? null;
+}
+
+/** Plans de la partie : un par difficulté, retourné en miroir une fois sur deux, avec son temps limite. */
+export function tirerPlans(bibliotheque, difficultes, tempsLimite = {}, hasard = Math.random) {
+    return difficultes.map((difficulte) => {
+        const tire = tirerPlan(bibliotheque, difficulte, hasard);
+        return tire ? { id: tire.id, miroir: tire.miroir, difficulte, limite: tempsLimite[difficulte] ?? 0 } : null;
+    });
+}
+
+/** Lignes du plan désigné par `ref` (`{ id, miroir }`) dans la bibliothèque, ou null s'il n'y est pas. */
+export function planDe(ref, bibliotheque) {
+    const p = ref && bibliotheque.find(b => b.id === ref.id);
+    if (!p) return null;
+    return ref.miroir ? miroir(p.plan) : lignesDe(p.plan);
+}
+
+/**
+ * Ouvre l'entrepôt `n` (caisses et zones du plan, objets du lot `n`) au départ `debut` : annulations remises, historique,
+ * tentatives et vote effacés.
+ */
+export function ouvrir(etat, n, plan, debut) {
+    const lu = lirePlan(plan);
+    const lot = etat.lots[n];
+    return {
+        ...etat, entrepot: n, debut,
+        caisses: lu.caisses.map((c, i) => ({ element: lot.elements[i], x: c.x, y: c.y, lourde: c.lourde, fixee: false })),
+        zones: lu.zones.map((z, i) => ({ x: z.x, y: z.y, zone: lot.etiquettes[i] })),
+        annulations: etat.annulationsMax, historique: [], lourdes: [], vote: null,
+    };
+}
+
+/**
+ * État de départ de la partie, écrit par l'arbitre : premier entrepôt ouvert à `debut`.
+ * @param {Object} options
+ * @param {Array<{id, miroir, difficulte, limite}>} options.plans
+ * @param {Array<{elements, etiquettes}>} options.lots
+ * @param {string[]} options.plan - lignes du premier plan
+ */
+export function etatDeDepart({ plans, lots, annulations, plan, debut }) {
+    const base = { plans, lots, annulationsMax: annulations, erreurs: {}, inventaire: [], score: 0, bilan: null, fin: false };
+    return ouvrir(base, 0, plan, debut);
+}
+
+/**
+ * Entrepôt du moteur (`entrepot.js`) d'après l'état partagé : caisses, historique, tentatives et annulations de l'état ;
+ * dockers aux positions connues (`ctx.positions`), sinon au départ du plan.
+ * @param {Object} ctx - `{ planDe(ref), noms, positions }`
+ */
+export function entrepotDe(etat, ctx) {
+    const { noms, positions = {} } = ctx;
+    const plan = ctx.planDe(etat.plans[etat.entrepot]);
+    const e = creerEntrepot({
+        plan, nbDockers: noms.length,
+        elements: etat.caisses.map(c => c.element), etiquettes: etat.zones.map(z => z.zone),
+        annulations: etat.annulations, debut: etat.debut, limite: etat.plans[etat.entrepot].limite,
+    });
+    const rang = (element) => etat.caisses.findIndex(c => c.element === element);
+    e.annulationsMax = etat.annulationsMax;
+    e.monde.caisses = e.monde.caisses.map((c, i) => ({ ...c, x: etat.caisses[i].x, y: etat.caisses[i].y, fixee: etat.caisses[i].fixee }));
+    e.monde.dockers = e.monde.dockers.map((d, i) => {
+        const p = positions[noms[i]];
+        return p ? { ...d, x: p.x, y: p.y } : d;
+    });
+    e.historique = etat.historique.map(h => ({ caisse: rang(h.element), de: { x: h.de[0], y: h.de[1] }, a: { x: h.a[0], y: h.a[1] } }));
+    e.lourdes = etat.lourdes.filter(l => noms.includes(l.joueur))
+        .map(l => ({ caisse: rang(l.element), sens: l.sens < 0 ? 'gauche' : 'droite', docker: noms.indexOf(l.joueur), a: l.a }));
+    e.erreurs = etat.caisses.reduce((n, c) => n + (etat.erreurs[c.element] || 0), 0);
+    return e;
+}
+
+/** Reporte dans l'état partagé ce que le moteur a changé (caisses, historique, annulations, tentatives). */
+function versEtat(etat, e, noms) {
+    const element = (id) => e.monde.caisses[id].element;
+    return {
+        ...etat,
+        caisses: e.monde.caisses.map(c => ({ element: c.element, x: c.x, y: c.y, lourde: c.lourde, fixee: c.fixee })),
+        annulations: e.annulations,
+        historique: e.historique.map(m => ({ element: element(m.caisse), de: [m.de.x, m.de.y], a: [m.a.x, m.a.y] })),
+        lourdes: e.lourdes.map(l => ({ element: element(l.caisse), sens: SENS[l.sens], joueur: noms[l.docker], a: l.a })),
+    };
+}
+
+/** Monde à afficher : dockers posés (un docker resté dans une caisse est posé dessus, puis tombe s'il le faut). */
+export function mondeAffiche(etat, ctx) {
+    const e = entrepotDe(etat, ctx);
+    return { ...e, monde: poser(e.monde) };
+}
+
+/** Caisses à juger, avec ce qu'il faut pour vérifier au moment du verdict qu'elles n'ont pas bougé. */
+function aJugerDe(e, liste) {
+    return liste.map(({ caisse, element, etiquette }) => {
+        const c = e.monde.caisses[caisse];
+        return { element, etiquette, x: c.x, y: c.y };
+    });
+}
+
+function positionsDe(e, noms) {
+    return Object.fromEntries(e.monde.dockers.map(d => [noms[d.id], { x: d.x, y: d.y }]));
+}
+
+/** L'entrepôt vu par le joueur est-il toujours celui en jeu ? Sinon : abandon. */
+function enJeu(etat, ctx, maintenant = null) {
+    if (!etat || etat.fin || etat.entrepot !== ctx.entrepot) throw new Abandon('entrepôt changé');
+    if (maintenant !== null && maintenant < etat.debut) throw new Abandon('entrepôt pas encore ouvert');
+}
+
+/**
+ * Tentatives d'une autre horloge un peu en avance (écart ≤ `ECART_HORLOGES`) : ramenées à `maintenant` pour compter ;
+ * celles trop en avance sont ignorées.
+ */
+export function recaler(lourdes, maintenant) {
+    return lourdes.filter(t => t.a <= maintenant + ECART_HORLOGES).map(t => (t.a > maintenant ? { ...t, a: maintenant } : t));
+}
+
+/**
+ * Poussée d'un docker (`joueur`) dans le sens `sens`, devant la caisse `attendu` (`{ element, x, y }`, vue par le
+ * joueur). Abandon si la caisse a bougé ou si plus rien ne se pousse. Caisse lourde : première tentative ajoutée à
+ * `lourdes` (`evenement: 'tentative'`) ; la seconde, d'un autre docker dans le même sens en moins d'une seconde (heure
+ * du serveur), la pousse. Les dockers de `aides` (bots animés par l'appareil) sur la même case poussent avec le joueur.
+ * `horsZone` (poussée d'un bot) : abandon si une caisse, poussée ou tombée, finirait dans une zone.
+ *
+ * @returns {{ etat, evenement: ('poussee'|'tentative'), aJuger: Array<{element, etiquette, x, y}>, positions }}
+ */
+export function pousser(etat, ctx, { joueur, sens, attendu, maintenant, aides = [], horsZone = false }) {
+    enJeu(etat, ctx, maintenant);
+    const c = etat.caisses.find(k => k.element === attendu.element);
+    if (!c || c.fixee || c.x !== attendu.x || c.y !== attendu.y) throw new Abandon('caisse déplacée');
+    const e = entrepotDe(etat, ctx);
+    e.lourdes = recaler(e.lourdes, maintenant);
+    const docker = ctx.noms.indexOf(joueur);
+    const r = jouerAvecCoequipier(e, docker, sens, maintenant, { aides: aides.map(n => ctx.noms.indexOf(n)) });
+    const devant = e.monde.caisses.find(k => k.element === attendu.element);
+    const bougee = r.entrepot.monde.caisses[devant.id];
+    if (r.evenement === 'tentative') {
+        return { etat: versEtat(etat, r.entrepot, ctx.noms), evenement: 'tentative', aJuger: [], positions: positionsDe(r.entrepot, ctx.noms) };
+    }
+    if (r.evenement !== 'poussee' || (bougee.x === devant.x && bougee.y === devant.y)) throw new Abandon('rien à pousser');
+    if (horsZone && r.aJuger.length) throw new Abandon('une caisse finirait dans une zone');
+    return {
+        etat: versEtat(etat, r.entrepot, ctx.noms), evenement: 'poussee',
+        aJuger: aJugerDe(r.entrepot, r.aJuger), positions: positionsDe(r.entrepot, ctx.noms),
+    };
+}
+
+/**
+ * Verdict d'une caisse (`juste`), écrit par l'appareil qui l'a demandé : fixée, ou retour au départ (une erreur).
+ * Abandon si la caisse n'est plus là où elle a été jugée, ou déjà fixée.
+ * @returns {{ etat, aJuger }} `aJuger` : caisses tombées dans une zone quand celle-ci est repartie
+ */
+export function juger(etat, ctx, { element, x, y, juste }) {
+    enJeu(etat, ctx);
+    const rang = etat.caisses.findIndex(k => k.element === element);
+    const c = etat.caisses[rang];
+    if (!c || c.fixee || c.x !== x || c.y !== y) throw new Abandon('caisse déjà jugée ou déplacée');
+    const r = jugerEntrepot(entrepotDe(etat, ctx), rang, juste);
+    const suivant = versEtat(etat, r.entrepot, ctx.noms);
+    if (juste) suivant.inventaire = [...etat.inventaire, element];
+    else suivant.erreurs = { ...etat.erreurs, [element]: (etat.erreurs[element] || 0) + 1 };
+    return { etat: suivant, aJuger: aJugerDe(r.entrepot, r.aJuger) };
+}
+
+/** Annule le dernier mouvement de caisse (une annulation de l'équipe). Abandon s'il n'y a rien à annuler. */
+export function annuler(etat, ctx) {
+    enJeu(etat, ctx);
+    const r = annulerEntrepot(entrepotDe(etat, ctx));
+    if (!r) throw new Abandon('rien à annuler');
+    return { etat: versEtat(etat, r.entrepot, ctx.noms), aJuger: aJugerDe(r.entrepot, r.aJuger) };
+}
+
+/** Caisses non fixées posées dans une zone : en attente de verdict (`{ element, etiquette, x, y }`). */
+export function enAttenteDeVerdict(etat) {
+    if (!etat || etat.fin) return [];
+    return etat.caisses.filter(c => !c.fixee && etat.zones.some(z => z.x === c.x && z.y === c.y))
+        .map(c => ({ element: c.element, etiquette: etat.zones.find(z => z.x === c.x && z.y === c.y).zone, x: c.x, y: c.y }));
+}
+
+/** Vote ouvert (sans issue), ou null. */
+export function voteOuvert(etat) {
+    return etat?.vote && !etat.vote.issue ? etat.vote : null;
+}
+
+/** Un joueur propose de recommencer l'entrepôt ; il vote oui. Abandon si un vote est déjà ouvert. */
+export function proposer(etat, ctx, { joueur, maintenant }) {
+    enJeu(etat, ctx, maintenant);
+    if (voteOuvert(etat)) throw new Abandon('vote déjà ouvert');
+    return { etat: { ...etat, vote: { par: joueur, a: maintenant, oui: [joueur] } } };
+}
+
+/** Vote d'un joueur sur le vote ouvert à `a` : un non le refuse tout de suite. */
+export function voter(etat, ctx, { joueur, oui, a, maintenant }) {
+    enJeu(etat, ctx);
+    const vote = voteOuvert(etat);
+    if (!vote || vote.a !== a) throw new Abandon('vote fini');
+    if (!oui) return { etat: { ...etat, vote: { ...vote, issue: 'refuse', non: joueur, fin: maintenant } } };
+    return { etat: { ...etat, vote: { ...vote, oui: [...new Set([...vote.oui, joueur])] } } };
+}
+
+/**
+ * L'arbitre clôt le vote : accepté quand tous les présents ont dit oui (les bots disent toujours oui) → l'entrepôt
+ * recommence ; annulé après 20 s. Abandon tant qu'il est en cours.
+ * @returns {{ etat, issue, aJuger }}
+ */
+export function cloreVote(etat, ctx, { presents, bots = [], maintenant }) {
+    enJeu(etat, ctx);
+    const vote = voteOuvert(etat);
+    if (!vote) throw new Abandon('pas de vote');
+    const issue = issueDuVote({ vote }, presents, maintenant, bots);
+    if (issue === 'annule') return { etat: { ...etat, vote: { ...vote, issue, fin: maintenant } }, issue, aJuger: [] };
+    if (issue !== 'accepte') throw new Abandon('vote en cours');
+    const r = recommencerEntrepot(entrepotDe(etat, ctx));
+    return {
+        etat: { ...versEtat(etat, r.entrepot, ctx.noms), vote: { ...vote, issue, fin: maintenant } },
+        issue, aJuger: aJugerDe(r.entrepot, r.aJuger),
+    };
+}
+
+/**
+ * L'arbitre règle l'entrepôt fini (rangé, ou temps écoulé : les caisses restantes sont passées) : score, bilan, et
+ * ouverture du suivant après la pause (ou fin de la partie). Abandon tant que l'entrepôt continue.
+ * @returns {{ etat, bilan }}
+ */
+export function finir(etat, ctx, { maintenant }) {
+    enJeu(etat, ctx, maintenant);
+    const e = entrepotDe(etat, ctx);
+    const fin = finDEntrepot(e, { difficultes: etat.plans, entrepot: etat.entrepot, fin: false }, maintenant);
+    if (!fin) throw new Abandon('entrepôt en cours');
+    const fixees = etat.caisses.filter(c => c.fixee).map(c => c.element);
+    const score = scoreEntrepot({ fixees, erreurs: etat.erreurs, range: fin.cause === 'range', restant: restant(e, maintenant) });
+    const bilan = { entrepot: etat.entrepot, cause: fin.cause, fixees, passer: fin.passer, erreurs: e.erreurs, score };
+    const suivant = { ...etat, score: etat.score + score, bilan, lourdes: [], vote: null };
+    if (fin.partie.fin) return { etat: { ...suivant, fin: true }, bilan };
+    const n = etat.entrepot + 1;
+    return { etat: ouvrir(suivant, n, ctx.planDe(etat.plans[n]), maintenant + PAUSE), bilan };
+}

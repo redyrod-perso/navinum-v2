@@ -142,6 +142,9 @@ const ECHEC = { soluble: false, poussees: null, solution: [], mondes: [], affect
  * rapide qu'une recherche sur toutes les caisses à la fois, et proche de la façon dont on joue. Les livraisons sont
  * mémorisées d'une affectation à l'autre. Rend aussi `complete: false` si une recherche a dépassé `etatsMax`, et
  * `horsDelai: true` (sans aller plus loin) si l'`echeance` est passée (voir `resoudre()`).
+ *
+ * En cours de partie (bot, #347) : une caisse déjà fixée garde sa zone ; seules les autres sont permutées sur les zones
+ * libres (au départ d'un plan, rien n'est fixé : toutes les permutations).
  */
 export function nonLivrables(monde, { depart = null, etatsMax = 20000, echeance = null, horloge = Date.now } = {}) {
     const d = depart || monde.dockers[0];
@@ -178,7 +181,16 @@ export function nonLivrables(monde, { depart = null, etatsMax = 20000, echeance 
         return ok;
     };
     try {
-        const manquantes = permutations(monde.caisses.length).filter(p => !livrable(initial, p));
+        const zones = zonesDe(monde);
+        const mobiles = monde.caisses.filter(c => !c.fixee);
+        const prises = new Set(monde.caisses.filter(c => c.fixee).map(c => rangDeZone(zones, c.x, c.y)));
+        const libres = zones.map((_, i) => i).filter(i => !prises.has(i));
+        const affectations = permutations(mobiles.length).map((p) => {
+            const a = [];
+            for (const c of monde.caisses) a[c.id] = c.fixee ? rangDeZone(zones, c.x, c.y) : libres[p[mobiles.indexOf(c)]];
+            return a;
+        });
+        const manquantes = affectations.filter(a => !livrable(initial, a));
         return { manquantes, complete };
     } catch (e) {
         if (e === HORS_DELAI) return { manquantes: [], complete: false, horsDelai: true };

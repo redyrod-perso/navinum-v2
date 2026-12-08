@@ -55,6 +55,10 @@ test('solveur étiqueté : chaque caisse fixée dans sa zone, reposer dans une a
     assert.equal(resoudre(deux, { affectation: { 0: 0, 1: 1 } }).soluble, true);
     assert.equal(resoudre(deux, { affectation: { 0: 1, 1: 0 } }).soluble, false, 'la caisse de gauche ne va jamais à droite');
     assert.deepEqual(nonLivrables(deux), { manquantes: [[1, 0]], complete: true }, 'une seule affectation possible');
+    // En cours de partie (#347) : la caisse fixée garde sa zone, seule l'autre est permutée sur la zone libre
+    const enCours = lirePlan(bas(['z.cd.c.z', 'XXXXXXXX']));
+    enCours.caisses[0] = { ...enCours.caisses[0], x: 0, fixee: true };
+    assert.deepEqual(nonLivrables(enCours), { manquantes: [], complete: true }, 'caisse 1 → zone de droite, seule possible');
     // Livraison une à une : seule la caisse livrée est poussée, elle finit fixée dans sa zone
     const livraison = resoudre(deux, { livree: 1, affectation: [0, 1] });
     assert.deepEqual(livraison.solution.map(c => c.caisse), [1]);

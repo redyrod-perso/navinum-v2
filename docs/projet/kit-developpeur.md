@@ -154,7 +154,10 @@ partie.onSignal(({ joueur, type, donnees, moi, a }) => {
 - **Présence** (`etat.presents`, 0.41.1) : liste des joueurs connectés, lue à l'entrée et **relue à chaque
   reconnexion**, puis tenue à jour en direct (arrivée, départ, page fermée). Un joueur qui vient d'arriver ne connaît
   pas encore les positions des autres : renvoyer la sienne quand `presents` gagne un nom, et toutes les quelques
-  secondes à l'arrêt (battement), pour qu'un joueur reconnecté retrouve tout le monde.
+  secondes à l'arrêt (battement), pour qu'un joueur reconnecté retrouve tout le monde. Un joueur qui ferme ou recharge
+  sa page est marqué `parti` (`etat.joueurs`) tout de suite, alors que `presents` peut encore le lister quelques
+  secondes : pour choisir un arbitre ou compter les votants, écartez les joueurs `parti` (exemple : `presentsDe()`
+  de « La malle à ranger », #347).
 - **Exemple** : « Les Archives oubliées », phase 2 (`interactifs/archives-oubliees/src/reseau/` : interpolation,
   envoi des positions, signaux prédéfinis, chronomètre commun ; tout est testé sans navigateur).
 
@@ -249,6 +252,12 @@ Dévoilement (#334 : `interactifs/devoilement/src/logique/bot.js`, `outils/simul
   positions et leurs points par `signaler(…, { bot })` et `marquerPoint({ bot })` ; les autres pages les affichent
   comme un joueur distant.
 - **Gamification** : n'envoyez jamais d'événement au nom du bot ; le classement peut le compter (« 2e sur 2 »).
+- **Bot sans les réponses** (jeu dont le serveur garde la solution ; « La malle à ranger », #347 :
+  `interactifs/rangement/src/logique/bot.js`) : le bot ne fait jamais l'action qui déclenche le verdict (là : pousser
+  une caisse dans une zone), il la laisse au joueur ; vérifiez-le une seconde fois à l'écriture de l'action, sur l'état
+  relu. « Sans risque » se juge alors pour **toutes** les réponses encore possibles, pas pour une seule : une poussée
+  qui rend une affectation impossible est écartée. Bornez ces calculs (échéance) et, dans le doute, n'agissez pas. Un
+  test fait jouer le bot sur chaque niveau du jeu (et ses variantes, ex. miroir) et vérifie qu'il n'a rien fait juger.
 
 ### Messages vocaux : bouton « parler » (`api.voix`, 0.48.0, #265)
 

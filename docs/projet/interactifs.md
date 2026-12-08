@@ -764,13 +764,15 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   numéros d'images sont dans `src/monde/animation.js` (testé, avec une pose fixe si le mouvement est réduit).
   Graphismes : environ 105 Ko au total.
 
-### La malle à ranger (#346, en cours)
+### La malle à ranger (#346, #347, en cours)
 
 Jeu de casse-tête à plusieurs (`interactifs/rangement`, identifiant `61e70d90-0753-4ad6-933e-b3f9317c8944`) : des
 dockers poussent des caisses dans un entrepôt vu de côté, chaque caisse doit finir dans la zone qui lui correspond.
 Livré en trois tickets : moteur solo (#346), à plusieurs et bot (#347), savoir et Navinum (#348) ; il s'appuiera sur
 l'épreuve tirée par lots du socle (#345). #346 : logique pure (partie 1) et affichage d'une partie **seule, hors
-ligne** (partie 2) ; le serveur (tirage des objets, verdict) est simulé par le jeu en attendant #348. Détails dans
+ligne** (partie 2) ; le serveur (tirage des objets, verdict) est simulé par le jeu en attendant #348. #347 partie 1 :
+**à plusieurs en ligne** (1 à 4 joueurs, bot déclaré pour le joueur seul) ; partie 2 : **cerveau du bot**, décrits
+ci-dessous. Détails dans
 `interactifs/rangement/README.md`.
 
 - `src/logique/monde.js` : grille, caisses, dockers ; règles de déplacement (marcher, échelles, chute, marche,
@@ -781,6 +783,13 @@ ligne** (partie 2) ; le serveur (tirage des objets, verdict) est simulé par le 
   vote pour recommencer (20 s, le bot dit oui), caisses coincées (bloquées seules **et** entrepôt qui ne peut plus être
   rangé : une caisse qui attend qu'une autre remplisse la fosse n'est pas signalée ; dans le doute, rien), temps limite
   et alerte, caisses à passer, suite des entrepôts, tirage d'un plan (miroir une fois sur deux).
+- `src/logique/bot.js` (#347 partie 2) : cerveau du bot (mode `navigateur`, animé par l'appareil du joueur seul). Il ne
+  connaît aucune réponse et ne pousse jamais une caisse dans une zone (écarté par `decider()`, et refusé à l'écriture
+  par `pousser(…, { horsZone })`) : il ne fait juger aucune caisse, donc n'entre ni dans l'inventaire ni dans le score,
+  et rien n'est envoyé en son nom. Tous niveaux : il vient pousser une caisse lourde que le joueur tente, se promène
+  près de lui ; moyen : rapproche une caisse d'une zone par une poussée sans risque (chaque affectation encore
+  possible reste livrable, `nonLivrables()`) ; difficile : propose aussi l'ordre des chutes (`conseil()`). Calculs
+  bornés à 150 ms (au-delà, il s'abstient).
 - `src/logique/jeu.js` : partie seule hors ligne (tirage des objets et des étiquettes, table du verdict local, score
   affiché, coéquipier qui pousse les caisses lourdes depuis la même case).
 - `src/logique/plan.js`, `solveur.js`, `plans.js` : format des plans (11 × 8), solveur en largeur (deux dockers
@@ -799,9 +808,18 @@ ligne** (partie 2) ; le serveur (tirage des objets, verdict) est simulé par le 
   sont invalides ; le solveur reçoit une **échéance** (2 s) et s'arrête de lui-même. Toutes les affectations ne sont
   vérifiées que sur le plan : les règles sont symétriques, le miroir donne le même résultat (contrôlé par un test).
 - Affichage (`src/affichage/`, `src/main.js`) : grille DOM 8 × 11 (container queries), zones repérées par une lettre
-  et nommées dans une légende, croix de 52 px et clavier (flèches, ZQSD, U, E), verdict en bandeau opaque en haut du
+  et nommées dans une légende, croix de 52 px et clavier (flèches, ZQSD, U), verdict en bandeau opaque en haut du
   plateau, bilan d'entrepôt, fin de partie avec inventaire ; paysage : outils à gauche, croix à droite. Pack du thème
   dans `src/themes/voyage/` (textes et objets de démonstration ; tuiles dessinées en CSS avec les variables du thème).
+- **À plusieurs** (#347, `src/logique/equipe.js`, `src/reseau/equipe.js`) : tout passe par l'état partagé
+  (`partie.etatPartage.modifier()`, moins de 4 Ko) ; chaque action est rejouée sur l'état relu et abandonnée si ce
+  qu'a vu le joueur ne tient plus (deux poussées simultanées d'une caisse : une seule compte). Caisse lourde : deux
+  dockers, même sens, moins d'une seconde à l'heure du serveur (`api.horloge`, écart d'horloge toléré 250 ms).
+  Arbitre : joueur présent de plus petit rang (`parti` l'emporte sur la présence, en retard de quelques secondes) ;
+  il écrit le départ, clôt les votes « Recommencer », règle la fin de chaque entrepôt (temps commun : `debut` dans
+  l'état) et juge une caisse orpheline. Positions des dockers par le signal `pos` (200 ms, battement 3 s). Retour
+  après rechargement : `partie.reprendre()` (`x-navinum.retour.delai` = 300). Hors ligne, une équipe locale (le joueur
+  et son bot) joue les mêmes règles. Le verdict reste simulé (`verdict()` de `src/main.js`) jusqu'à #348.
 - Tests : `npm test` (node --test, comme les autres jeux), un test par règle des sections 2 et 3 ; chaque plan et
   son miroir validés.
 
