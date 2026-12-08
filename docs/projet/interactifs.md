@@ -768,7 +768,7 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   numéros d'images sont dans `src/monde/animation.js` (testé, avec une pose fixe si le mouvement est réduit).
   Graphismes : environ 105 Ko au total.
 
-### La malle à ranger (#346, #347, #348, #360)
+### La malle à ranger (#346, #347, #348, #360, #361)
 
 Jeu de casse-tête à plusieurs (`interactifs/rangement`, identifiant `61e70d90-0753-4ad6-933e-b3f9317c8944`) : des
 dockers poussent des caisses dans un entrepôt vu de côté, chaque caisse doit finir dans la zone qui lui correspond.
@@ -778,7 +778,9 @@ ligne** (partie 2). #347 partie 1 : **à plusieurs en ligne** (1 à 4 joueurs, b
 partie 2 : **cerveau du bot**. #348 partie 1 : **verdict par l'épreuve du serveur** (tirage des objets par lots,
 `verifier`, `passer`) ; partie 2 : **carnets, indices, récompenses**. #360 : **ergonomie** (fiche hors du plateau,
 plateau de taille fixe, nom des marchandises, retour avant un blocage, pause « Entrepôt suivant », pas de caisse
-lourde seul avec le bot). Décrits ci-dessous ; détails dans `interactifs/rangement/README.md`.
+lourde seul avec le bot) ; #361 : **design du tableau** (dessins SVG embarqués des marchandises, drapeaux d'époque
+ou emblèmes neutres des zones, dockers animés, décor d'entrepôt, polices sur téléphone, plateau en grand sur
+ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.md`.
 
 - `src/logique/monde.js` : grille, caisses, dockers ; règles de déplacement (marcher, échelles, chute, marche,
   poussée, chute des caisses, caisse lourde à deux dockers dans la seconde, heure du serveur en paramètre).
@@ -865,11 +867,19 @@ lourde seul avec le bot). Décrits ci-dessous ; détails dans `interactifs/range
     (mesure : aucun calcul ne retardait le premier plateau, seulement cette préparation).
   - **Seul avec le bot** : plans allégés (caisses lourdes ordinaires), chacun des 20 plans restant soluble en miroir
     pour chaque affectation (testé) ; à deux humains ou plus, rien ne change.
+- **Design du tableau** (#361, jeu seulement, rien dans le socle) : dessins SVG embarqués (`src/affichage/dessins.js`,
+  faits pour le jeu, aucune ressource en ligne) choisis d'après l'emoji `icone` des objets et l'`id` des zones, sans
+  changer la configuration ; une image de la médiathèque passe avant, un emoji ou une zone sans dessin restent
+  affichés comme avant. Zones : drapeau d'époque (vers 1880) pour un État, **emblème neutre** (paysage ou plante, dans
+  un cartouche) pour une colonie, jamais de drapeau colonial ; jamais de drapeau sur une caisse. Dockers en petit
+  personnage aux couleurs du joueur, bot en marinière, animés (marche, échelle, poussée), immobiles avec
+  `prefers-reduced-motion`. Décor d'entrepôt en CSS (couleurs tirées des variables du thème), titres ramenés d'un cran
+  sur téléphone, plateau sur toute la hauteur à gauche sur grand écran. Choix et crédits : README du jeu.
 - Jeu de données `data/jeux/rangement-voyage` : 8 zones, 15 marchandises avec deux indices chacune, 8 pages de carnet
   (textes à valider par le musée), exposition et parcours. Contrôles de cohérence (entrepôts, zones connues, zones assez nombreuses) dans le test PHP ; le
   serveur refuse aussi de démarrer une partie dont le tirage est impossible (400 `VALIDATION`).
 - Tests : `npm test` (node --test, comme les autres jeux), un test par règle des sections 2 et 3 ; chaque plan et
-  son miroir validés, allégés aussi ; retour avant le blocage et entrepôt suivant (#360) ; `PartieMalleARangerTest` (PHP : vrai manifeste et vrai jeu de données, partie complète par
+  son miroir validés, allégés aussi ; retour avant le blocage et entrepôt suivant (#360) ; dessins (#361) ; `PartieMalleARangerTest` (PHP : vrai manifeste et vrai jeu de données, partie complète par
   l'API, rien de secret publié, carnets répartis et partagés, indices d'équipe, deux parties aux objets différents,
   chargement et retrait du jeu de données) ; `JeuMalleARangerGamificationTest` (XP et médailles sur les valeurs du
   serveur, jamais celles du navigateur).

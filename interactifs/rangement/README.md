@@ -212,14 +212,61 @@ Tests : `tests/equipe.test.js` (retour avant le blocage, coût et bilan, abandon
 suivant à la demande et après la pause, plateau réglé ; plans allégés), `tests/plans.test.js` (20 plans allégés
 solubles), `tests/jeu.test.js` (textes `ordre`, `plancher` ; plus aucun « Textes de démonstration »).
 
+## Design du tableau (#361)
+
+- **Marchandises** : un dessin SVG embarqué par marchandise (`src/affichage/dessins.js`, `MARCHANDISES`), en étiquette
+  claire sur une caisse de planches ; choisi d'après l'emoji `icone` de l'objet (`dessinMarchandise()`), donc sans
+  rien changer à la configuration. Une **image** de l'objet (médiathèque) passe avant ; un emoji sans dessin reste
+  affiché tel quel. Le dessin montre la marchandise, jamais son pays (ni drapeau, ni carte). Les fiches (verdict,
+  bilan, inventaire de fin) reprennent le dessin à la place de l'emoji.
+- **Zones** : un drapeau ou un emblème par zone (`ZONES`, d'après l'`id` de la zone), sur la case de la zone avec sa
+  lettre dans le coin, et dans la légende. Choix, pour des marchandises **vers 1880** :
+  - **drapeau d'époque** pour un État souverain : Brésil (Empire : losange jaune sur vert et écu simplifié), Chine
+    (Qing : fanion triangulaire jaune au dragon bleu), Russie (pavillon marchand blanc, bleu, rouge, celui des navires
+    de commerce), États-Unis (étoiles simplifiées), Égypte (khédivat : trois croissants et étoiles), Argentine ;
+  - **emblème neutre dans un cartouche** pour une colonie : Antilles (palmier sur la mer), Sénégal (baobab), Inde
+    (lotus), Indochine (pitons calcaires sur une baie), La Réunion (volcan). Aucun drapeau colonial : le drapeau de la
+    puissance coloniale dirait « France » ou « Royaume-Uni » et non le pays d'origine, et inventer un drapeau serait
+    faux ; un paysage ou une plante du lieu reste juste et ne reprend aucune marchandise du jeu (pas d'indice) ;
+  - Dahomey, royaume indépendant en 1880 : la tête de lion, emblème du roi Glèlè, dans un cartouche.
+  - Une zone ajoutée par le musée sans dessin garde sa lettre seule (`dessinZone()` rend `null`).
+- **Dockers** : petit personnage (`dessinDocker()`), casquette et maillot à la couleur du joueur (`--nv-joueur-N`,
+  par `currentColor`), initiale sur le maillot, anneau aux pieds du docker du joueur ; le **bot** porte une marinière
+  (maillot rayé) et l'étiquette « bot » au-dessus de la tête. Il dépasse un peu de sa case vers le haut, pour rester
+  lisible sur téléphone. **Animé** (`Plateau.animer()`) : à chaque mise à jour, un docker qui a bougé marche, grimpe
+  (case d'échelle) ou pousse (une caisse a avancé devant lui), tourné du côté où il va ; classe posée 320 ms.
+  Immobile avec `prefers-reduced-motion` (et les caisses ne glissent plus, comme avant).
+- **Décor** : entrepôt de port vers 1880 en CSS, sans image (`styles.css`, variables `--en-bois…` tirées du thème par
+  `color-mix`) : mur de planches, planchers en poutres cloutées, échelles de bois, briques en quinconce, quai pavé ;
+  les cases de zone sont teintées de l'accent du thème.
+- **Polices** : sur téléphone (moins de 480 px de large ou de 500 px de haut), titres de l'annonce et de la fin à la
+  taille `--nv-taille-titre-3`, sous-titres et textes de la pause à `--nv-taille`/`--nv-taille-petite` (le titre 1 du
+  thème était trop gros pour ces écrans).
+- **Grand écran** (900 × 560 et plus) : le plateau occupe toute la hauteur à gauche (527 × 724 en 1280 × 800, contre
+  221 × 304 avant), titre, légende, messages, fiche, outils et croix en colonne à droite. **Paysage** de téléphone :
+  inchangé depuis #360 (plateau sur toute la hauteur, outils, messages et fiche à gauche, croix à droite, rien ne
+  défile pendant le jeu).
+- Les dessins ont leurs propres couleurs, choisies lisibles sur les deux thèmes (nuit et sable) ; l'interface reste en
+  variables `--nv-*`. Les nœuds SVG sont créés par `svg()` (`dom.js`) à partir de ces seules constantes, jamais d'un
+  texte de la configuration.
+
+**Crédits** : tous les dessins (marchandises, drapeaux et emblèmes, docker, décor) ont été dessinés pour ce jeu,
+en SVG et en CSS, par l'équipe Navinum (#361), sous la même licence que le reste du dépôt ; ils ne reprennent aucune
+ressource d'un tiers. Les drapeaux d'époque sont simplifiés (armoiries et dragon stylisés).
+
+Tests : `tests/dessins.test.js` (un dessin pour chaque marchandise du jeu de données et chaque zone du pack, emoji avec
+ou sans variante, rien pour un emoji inconnu ; SVG autonomes, sans lien, script ni ressource en ligne ; docker en
+membres séparés, bot en marinière). Le rendu se vérifie au navigateur (captures du ticket).
+
 ## Pack du thème (`src/themes/voyage/`)
 
 - `textes.json` : titre, consigne, accueil, mots du thème (docker, caisse, entrepôt…), messages (temps écoulé,
   « Ce n'est pas sa place ! », caisse lourde, caisse coincée), lieux par difficulté, noms du bot.
 - `zones.json` : zones (pays ou régions) de l'**entraînement** seulement. Aucune marchandise ni bonne zone dans le
   build : les objets sont dans la configuration (jeu de données `rangement-voyage`).
-- Tuiles, caisses et dockers sont dessinés en CSS avec les variables du thème Navinum (aucune image, aucune couleur en
-  dur) ; pas de son (coupé par défaut). Un autre thème = un autre dossier, déclaré dans `PACKS` (`src/main.js`) et
+- Tuiles et caisses sont dessinées en CSS avec les variables du thème Navinum ; marchandises, drapeaux, emblèmes et
+  dockers sont des SVG embarqués (`src/affichage/dessins.js`, voir « Design du tableau ») ; aucune image chargée ; pas
+  de son (coupé par défaut). Un autre thème = un autre dossier, déclaré dans `PACKS` (`src/main.js`) et
   dans l'`enum` du champ `theme` du manifeste.
 
 Guide : `docs/projet/kit-developpeur.md`.

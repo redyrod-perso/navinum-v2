@@ -6,13 +6,30 @@
 .en-accueil, .en-intro, .en-bilan, .en-fin { max-width: var(--nv-largeur-texte, 40rem); margin-inline: auto; }
 .en-joueurs { list-style: none; padding: 0; display: grid; gap: var(--nv-esp-1); }
 .en-fiches { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--nv-esp-2); }
-.en-fiches summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: var(--nv-graisse-forte); }
+.en-fiches summary, .en-fiches__titre { min-height: 44px; display: flex; align-items: center; gap: var(--nv-esp-2); font-weight: var(--nv-graisse-forte); }
+.en-fiches summary { cursor: pointer; }
+.en-vignette { flex: none; display: grid; width: 2rem; }
+.en-vignette svg { width: 100%; height: auto; display: block; }
+.en-fiches { gap: 0; }
 .en-fiches p { margin: 0 0 var(--nv-esp-2); }
 .en-fin__boutons, .en-choix { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); }
 .en-choix .nv-bouton--large { width: auto; flex: 1 1 14rem; }
 /* Salon : le code de l'équipe se lit à voix haute */
 .en-code { font-size: var(--nv-taille-titre-2); letter-spacing: 0.15em; font-variant-numeric: tabular-nums; }
 .en-intro .en-bilan { margin-inline: 0; padding-bottom: var(--nv-esp-3); border-bottom: 1px solid var(--nv-bordure); }
+/* Hiérarchie (#361) : sur téléphone, titres ramenés d'un cran (titre-1 du thème trop gros pour ces écrans) */
+.en-intro h1, .en-fin h1 { font-size: var(--nv-taille-titre-2); margin-bottom: 0; }
+.en-intro h2, .en-fin h2 { font-size: var(--nv-taille-titre-3); margin-bottom: 0; }
+.en-intro .en-bilan h1 { font-size: var(--nv-taille-titre-3); }
+.en-fin h3, .en-passees h3 { font-size: var(--nv-taille); }
+.en-intro, .en-fin { font-size: var(--nv-taille); }
+@media (max-width: 480px), (max-height: 500px) {
+    .en-jeu .en-pause { font-size: var(--nv-taille-petite); }
+    .en-jeu .en-pause h1, .en-jeu .en-pause h2 { font-size: var(--nv-taille); }
+    .en-intro h1, .en-fin h1 { font-size: var(--nv-taille-titre-3); }
+    .en-intro h2, .en-fin h2 { font-size: var(--nv-taille); }
+    .en-intro p, .en-fin p, .en-fin li { font-size: var(--nv-taille-petite); }
+}
 .en-compte { font-weight: var(--nv-graisse-forte); font-variant-numeric: tabular-nums; }
 
 /* --- Écran de jeu : tient dans l'écran, sans défilement (hauteur visible sous le bandeau) ------------------------
@@ -44,6 +61,9 @@ body.nv-avec-bandeau .en-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur));
 .en-temps--alerte { color: var(--nv-erreur); }
 .en-consigne { grid-area: consigne; margin: 0; color: var(--nv-texte-doux); font-size: var(--nv-taille-petite); }
 .en-legende { grid-area: legende; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--nv-esp-1) var(--nv-esp-3); font-size: max(11px, var(--nv-taille-petite)); }
+.en-legende li { display: inline-flex; align-items: center; gap: var(--nv-esp-1); }
+.en-legende__drapeau { display: inline-grid; width: 1.6em; }
+.en-legende__drapeau svg { width: 100%; height: auto; display: block; }
 .en-legende b { display: inline-grid; place-items: center; min-width: 1.5em; border: 2px dashed var(--nv-accent); border-radius: var(--nv-rayon-petit); }
 .en-centre { grid-area: centre; position: relative; min-height: 0; display: grid; }
 /* Zone réservée (#360) : le texte défile s'il est long, les boutons du blocage restent visibles, la fiche la couvre */
@@ -91,11 +111,21 @@ body.nv-avec-bandeau .en-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur));
 
 /* --- Plateau : 8 × 11 cases, aussi grand que la place le permet ------------------------------------------------- */
 .en-plateau { container-type: size; min-height: 0; min-width: 0; display: grid; place-items: center; }
+/* Décor d'un entrepôt du port vers 1880 (#361) : mur de planches, planchers et échelles de bois, briques, quai pavé.
+   Teintes tirées des variables du thème (color-mix), assez sobres pour que caisses et dockers restent lisibles. */
 .en-cadre {
+    --en-bois: color-mix(in srgb, var(--nv-or-fonce) 72%, var(--nv-corail-fonce));
+    --en-bois-clair: color-mix(in srgb, var(--nv-or) 45%, var(--nv-or-fonce));
+    --en-bois-fonce: color-mix(in srgb, var(--nv-or-fonce) 50%, var(--nv-nuit-800));
+    --en-pierre: color-mix(in srgb, var(--nv-sable-300) 45%, var(--nv-texte-discret));
+    --en-joint: color-mix(in srgb, var(--nv-texte-discret) 55%, var(--nv-nuit-800));
+    --en-brique: color-mix(in srgb, var(--nv-corail) 70%, var(--nv-corail-fonce));
     position: relative;
     width: min(100cqw, 100cqh * 8 / 11);
     aspect-ratio: 8 / 11;
-    background: var(--nv-surface);
+    background:
+        repeating-linear-gradient(90deg, transparent 0 calc(100% / 16 - 1px), color-mix(in srgb, var(--nv-texte) 7%, transparent) calc(100% / 16 - 1px) calc(100% / 16)),
+        var(--nv-surface);
     border: 1px solid var(--nv-bordure);
     border-radius: var(--nv-rayon-petit);
     overflow: hidden;
@@ -104,21 +134,49 @@ body.nv-avec-bandeau .en-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur));
 }
 .en-grille { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(11, 1fr); }
 .en-case { position: relative; min-width: 0; min-height: 0; }
-.en-case--plancher { background: var(--nv-bordure-forte); border-top: 3px solid var(--nv-texte-discret); }
-.en-case--sol { background: var(--nv-texte-discret); }
+/* Plancher : poutre de bois, arête claire, joint et clous */
+.en-case--plancher {
+    background:
+        linear-gradient(180deg, var(--en-bois-clair) 0 16%, transparent 16% 86%, var(--en-bois-fonce) 86%),
+        linear-gradient(90deg, var(--en-bois-fonce) 0 4%, transparent 4%),
+        radial-gradient(circle at 22% 50%, var(--en-bois-fonce) 0 5%, transparent 6%),
+        radial-gradient(circle at 78% 50%, var(--en-bois-fonce) 0 5%, transparent 6%),
+        var(--en-bois);
+}
+/* Quai : pavés en quinconce */
+.en-case--sol {
+    background:
+        linear-gradient(180deg, color-mix(in srgb, var(--en-pierre) 60%, var(--nv-sable-50)) 0 10%, transparent 10%),
+        linear-gradient(180deg, transparent 0 48%, var(--en-joint) 48% 54%, transparent 54%),
+        linear-gradient(90deg, transparent 0 47%, var(--en-joint) 47% 53%, transparent 53%) 0 0 / 100% 50% no-repeat,
+        linear-gradient(90deg, var(--en-joint) 0 3%, transparent 3% 97%, var(--en-joint) 97%) 0 100% / 100% 50% no-repeat,
+        var(--en-pierre);
+}
+/* Briques en quinconce */
 .en-case--brique {
     background:
-        repeating-linear-gradient(0deg, var(--nv-corail-fonce) 0 2px, transparent 2px 50%),
-        linear-gradient(90deg, transparent 0 48%, var(--nv-corail-fonce) 48% 52%, transparent 52%),
-        var(--nv-corail);
+        linear-gradient(180deg, transparent 0 46%, var(--nv-corail-fonce) 46% 54%, transparent 54% 94%, var(--nv-corail-fonce) 94%),
+        linear-gradient(90deg, transparent 0 47%, var(--nv-corail-fonce) 47% 53%, transparent 53%) 0 0 / 100% 50% no-repeat,
+        linear-gradient(90deg, var(--nv-corail-fonce) 0 3%, transparent 3% 97%, var(--nv-corail-fonce) 97%) 0 100% / 100% 50% no-repeat,
+        var(--en-brique);
 }
+/* Échelle de bois : montants et barreaux */
 .en-case--echelle {
     background:
-        linear-gradient(90deg, transparent 18%, var(--nv-or-fonce) 18% 26%, transparent 26% 74%, var(--nv-or-fonce) 74% 82%, transparent 82%),
-        repeating-linear-gradient(180deg, transparent 0 22%, var(--nv-or-fonce) 22% 30%);
+        linear-gradient(90deg, transparent 16%, var(--en-bois-clair) 16% 26%, transparent 26% 74%, var(--en-bois-clair) 74% 84%, transparent 84%),
+        repeating-linear-gradient(180deg, transparent 0 20%, var(--en-bois) 20% 30%) 0 0 / 100% 100%;
+    background-clip: border-box;
 }
-.en-case--zone { border: 2px dashed var(--nv-accent); border-radius: var(--nv-rayon-petit); display: grid; place-items: center; }
+/* Zone : drapeau ou emblème de son pays (dessins.js), lettre dans le coin ; sans dessin, la lettre seule */
+.en-case--zone { border: 2px dashed var(--nv-accent); border-radius: var(--nv-rayon-petit); display: grid; place-items: center; background: color-mix(in srgb, var(--nv-accent) 12%, transparent); }
+.en-zone__drapeau { display: grid; width: 80%; }
+.en-zone__drapeau svg { width: 100%; height: auto; display: block; }
 .en-zone__lettre { font-weight: var(--nv-graisse-forte); font-size: max(11px, 6cqw); color: var(--nv-accent); }
+.en-zone__drapeau + .en-zone__lettre {
+    position: absolute; right: 0; bottom: 0; line-height: 1;
+    padding: 0 2px; border-radius: var(--nv-rayon-petit) 0 0 0;
+    font-size: max(11px, 3.6cqw); background: var(--nv-surface); color: var(--nv-texte);
+}
 
 /* Caisses et dockers, placés par --x et --y (glissent d'une case à l'autre, sauf prefers-reduced-motion) */
 .en-calque { position: absolute; inset: 0; pointer-events: none; }
@@ -133,45 +191,83 @@ body.nv-avec-bandeau .en-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur));
     place-items: center;
     transition: left var(--nv-duree-rapide, 120ms) linear, top var(--nv-duree-rapide, 120ms) ease-in;
 }
+/* Caisse de bois (planches), l'étiquette dessinée de la marchandise dessus */
 .en-caisse {
-    padding: 2px;
-    background: var(--nv-or);
-    border: 2px solid var(--nv-or-fonce);
+    padding: 8%;
+    background:
+        linear-gradient(180deg, transparent 0 31%, var(--en-bois) 31% 35%, transparent 35% 65%, var(--en-bois) 65% 69%, transparent 69%),
+        var(--en-bois-clair);
+    border: 2px solid var(--en-bois-fonce);
     border-radius: var(--nv-rayon-petit);
     font-size: min(1.6rem, 8cqw);
 }
-.en-caisse__image { width: 80%; height: 80%; object-fit: contain; }
-/* Lettre de la zone (entraînement) ou initiale : lisible sur l'or de la caisse (texte prévu pour ce fond) */
-.en-caisse__icone { color: var(--nv-sur-recompense); font-weight: var(--nv-graisse-forte); }
-.en-caisse--lourde { border-width: 4px; border-style: double; background: var(--nv-corail-clair); }
+.en-caisse__image { width: 100%; height: 100%; object-fit: contain; }
+.en-caisse__dessin { position: absolute; inset: 9%; }
+.en-caisse__dessin svg { width: 100%; height: 100%; display: block; }
+/* Lettre de la zone (entraînement) ou emoji sans dessin : sur une étiquette claire (texte prévu pour ce fond) */
+.en-caisse__icone {
+    display: grid; place-items: center; width: 100%; height: 100%;
+    border-radius: var(--nv-rayon-petit); background: var(--nv-sable-50); color: var(--nv-nuit-800); font-weight: var(--nv-graisse-forte);
+}
+/* Caisse lourde : cerclée de fer */
+.en-caisse--lourde { border: 4px double var(--nv-nuit-800); }
 .en-caisse__poids {
-    position: absolute; right: 1px; bottom: 0;
-    font-size: 11px; font-weight: var(--nv-graisse-forte); color: var(--nv-texte);
+    position: absolute; right: 0; bottom: 0; line-height: 1; padding: 0 2px;
+    font-size: 11px; font-weight: var(--nv-graisse-forte); color: var(--nv-sable-50); background: var(--nv-nuit-800); border-radius: var(--nv-rayon-petit) 0 0 0;
 }
 .en-caisse__cadenas { display: none; position: absolute; left: 1px; top: 0; font-size: 11px; }
-.en-caisse--fixee { border-color: var(--nv-succes); }
+.en-caisse--fixee { border-color: var(--nv-succes); box-shadow: 0 0 0 1px var(--nv-succes); }
 .en-caisse--fixee .en-caisse__cadenas { display: block; }
 .en-caisse--coincee { outline: 3px dashed var(--nv-erreur); outline-offset: -3px; }
+
+/* Docker (#361) : petit personnage (dessins.js), maillot et casquette à la couleur du joueur, initiale sur le maillot */
 .en-docker { z-index: 1; }
+.en-docker { align-items: end; }
+.en-docker__perso { position: relative; height: 128%; aspect-ratio: 24 / 32; display: block; }
+.en-docker--1 .en-docker__perso { color: var(--nv-joueur-1); }
+.en-docker--2 .en-docker__perso { color: var(--nv-joueur-2); }
+.en-docker--3 .en-docker__perso { color: var(--nv-joueur-3); }
+.en-docker--4 .en-docker__perso { color: var(--nv-joueur-4); }
+.en-perso { width: 100%; height: 100%; display: block; overflow: visible; }
+.en-perso__membre { fill: none; stroke: var(--nv-texte); stroke-width: 2.6; stroke-linecap: round; transform-box: fill-box; transform-origin: top center; }
+.en-perso__maillot, .en-perso__casquette { fill: currentColor; stroke: var(--nv-fond); stroke-width: .8; }
+.en-perso__tete { fill: var(--nv-texte); }
+.en-perso__rayures { stroke: var(--nv-fond); stroke-width: 1.3; }
 .en-docker__initiale {
-    width: 70%; aspect-ratio: 1; border-radius: 50%;
-    display: grid; place-items: center;
-    font-weight: var(--nv-graisse-forte); font-size: max(11px, 5.5cqw);
-    color: var(--nv-fond); border: 2px solid var(--nv-fond);
+    position: absolute; left: 22%; width: 56%; top: 35%; height: 40%;
+    display: grid; place-items: center; line-height: 1;
+    font-weight: var(--nv-graisse-forte); font-size: max(11px, 4.6cqw); color: var(--nv-fond);
 }
-.en-docker--1 .en-docker__initiale { background: var(--nv-joueur-1); }
-.en-docker--2 .en-docker__initiale { background: var(--nv-joueur-2); }
-.en-docker--3 .en-docker__initiale { background: var(--nv-joueur-3); }
-.en-docker--4 .en-docker__initiale { background: var(--nv-joueur-4); }
+.en-docker--bot .en-docker__initiale { text-shadow: 0 0 2px currentColor; }
+/* Tourné vers la gauche (dernier pas) ; l'initiale reste à l'endroit */
+.en-docker--gauche .en-perso { transform: scaleX(-1); }
+/* Docker du joueur : un anneau à ses pieds */
 .en-docker--controle { z-index: 2; }
-.en-docker--controle .en-docker__initiale { outline: 3px solid var(--nv-texte); outline-offset: 1px; }
-.en-docker--partage .en-docker__initiale { width: 55%; translate: -38% 0; }
-.en-docker--partage.en-docker--decale .en-docker__initiale { translate: 38% 0; }
+.en-docker--controle::after {
+    content: ""; position: absolute; left: 14%; right: 14%; bottom: 0; height: 12%;
+    border: 2px solid var(--nv-texte); border-radius: 50%; pointer-events: none;
+}
+.en-docker--partage .en-docker__perso { height: 112%; translate: -30% 0; }
+.en-docker--partage.en-docker--decale .en-docker__perso { translate: 30% 0; }
 .en-docker__bot {
-    position: absolute; bottom: 0; left: 50%; translate: -50% 30%;
+    position: absolute; top: -30%; left: 50%; translate: -50% -100%;
     padding: 0 3px; border-radius: var(--nv-rayon-petit);
     font-size: 11px; line-height: 1.2; background: var(--nv-surface-haute); color: var(--nv-texte);
 }
+/* Animations (plateau.js : classe posée le temps d'un mouvement) : marche, échelle, poussée */
+.en-docker--marche .en-perso__jambe--g, .en-docker--marche .en-perso__bras--d { animation: en-balance var(--en-pas, 320ms) ease-in-out; }
+.en-docker--marche .en-perso__jambe--d, .en-docker--marche .en-perso__bras--g { animation: en-balance var(--en-pas, 320ms) ease-in-out reverse; }
+.en-docker--grimpe .en-perso__bras--g { animation: en-grimpe-g var(--en-pas, 320ms) ease-in-out; }
+.en-docker--grimpe .en-perso__bras--d { animation: en-grimpe-d var(--en-pas, 320ms) ease-in-out; }
+.en-docker--grimpe .en-perso__jambe--g { animation: en-balance var(--en-pas, 320ms) ease-in-out; }
+.en-docker--grimpe .en-perso__jambe--d { animation: en-balance var(--en-pas, 320ms) ease-in-out reverse; }
+.en-docker--pousse .en-perso { animation: en-penche var(--en-pas, 320ms) ease-out; transform-origin: 50% 100%; }
+.en-docker--pousse .en-perso__bras { animation: en-bras-pousse var(--en-pas, 320ms) ease-out; }
+@keyframes en-balance { 0%, 100% { rotate: 0deg; } 25% { rotate: 24deg; } 75% { rotate: -24deg; } }
+@keyframes en-grimpe-g { 0%, 100% { rotate: 150deg; } 50% { rotate: 110deg; } }
+@keyframes en-grimpe-d { 0%, 100% { rotate: -110deg; } 50% { rotate: -150deg; } }
+@keyframes en-penche { 0%, 100% { rotate: 0deg; } 40% { rotate: 12deg; } }
+@keyframes en-bras-pousse { 0%, 100% { rotate: 0deg; } 30%, 70% { rotate: -75deg; } }
 
 /* Fiche d'une caisse (verdict) : dans la zone réservée, hors du plateau (#360), qu'elle ne recouvre jamais ; le jeu
    continue, elle se ferme seule ou par × */
@@ -194,7 +290,8 @@ body.nv-avec-bandeau .en-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur));
 }
 .en-verdict[hidden] { display: none; }
 .en-verdict p { margin: 0; }
-.en-verdict__titre { font-weight: var(--nv-graisse-forte); }
+.en-verdict__titre { font-weight: var(--nv-graisse-forte); display: flex; align-items: center; gap: var(--nv-esp-1); margin: 0; }
+.en-verdict__titre .en-vignette { width: 1.5rem; }
 .en-verdict__titre, .en-verdict__fiche { font-size: var(--nv-taille-petite); }
 .en-verdict__fermer { position: absolute; top: 0; right: 0; min-width: 44px; min-height: 44px; }
 
@@ -264,6 +361,30 @@ body.nv-avec-bandeau .en-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur));
     .en-consigne, .en-coequipier { display: none; }
 }
 
+/* --- Grand écran (#361) : le plateau prend toute la hauteur à gauche ; titre, légende, messages, fiche, outils et croix
+   en colonne à droite (la zone d'infos prend la hauteur qui reste) ------------------------------------------------ */
+@media (min-width: 900px) and (min-height: 560px) {
+    .en-jeu {
+        max-width: 64rem;
+        grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+        grid-template-rows: auto auto auto minmax(var(--en-infos), 1fr) auto auto;
+        grid-template-areas:
+            "centre entete"
+            "centre consigne"
+            "centre legende"
+            "centre infos"
+            "centre outils"
+            "centre commandes";
+        column-gap: var(--nv-esp-4, 1.5rem);
+    }
+    .en-outils { flex-wrap: wrap; }
+    .en-jeu--pause {
+        grid-template-rows: auto auto minmax(0, 1fr);
+        grid-template-areas: "centre entete" "centre legende" "centre pause";
+    }
+    .en-pause { max-height: none; }
+}
+
 /* --- Paysage (écran 7) : grille au centre, outils à gauche, croix à droite ---------------------------------------- */
 @media (orientation: landscape) and (max-height: 500px) {
     .en-page { padding-block: var(--nv-esp-2); padding-inline: max(var(--nv-esp-3), env(safe-area-inset-left)); }
@@ -310,5 +431,7 @@ body.nv-avec-bandeau .en-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur));
 @keyframes en-apparition { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
     .en-caisse, .en-docker { transition: none; }
+    /* Dockers immobiles (#361) */
+    .en-perso, .en-perso * { animation: none !important; }
     .en-verdict, .en-nom { animation: none; }
 }

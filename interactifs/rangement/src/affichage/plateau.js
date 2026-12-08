@@ -4,11 +4,17 @@
  * animation avec prefers-reduced-motion). Chaque case a un nom accessible (« caisse : Thé », « zone B : Inde »).
  * Le nom d'une marchandise s'affiche quelques secondes près de sa caisse (`montrerNom()`, #360) : quand le docker du
  * joueur la touche, ou quand le joueur tape ou clique sa case (`onCase`).
- * Couleurs : uniquement les variables du thème (styles.css).
+ * Couleurs : uniquement les variables du thème (styles.css) ; les dessins embarqués (`dessins.js`, #361) ont les leurs.
+ * Dockers animés (#361) : à chaque mise à jour, un docker qui a bougé marche, grimpe (échelle) ou pousse (une caisse a
+ * avancé devant lui), tourné du côté où il va ; immobiles avec prefers-reduced-motion (styles.css).
  */
-import { el } from './dom.js';
+import { el, svg } from './dom.js';
+import { dessinDocker, dessinMarchandise, dessinZone } from './dessins.js';
 import { HAUTEUR, LARGEUR, tuile } from '../logique/monde.js';
 import { etiquetteEn } from '../logique/entrepot.js';
+
+/** Durée d'un mouvement animé du docker (ms), un peu plus qu'un pas. */
+const DUREE_ANIMATION = 320;
 
 const TYPES = { '#': 'plancher', B: 'brique', X: 'sol', H: 'echelle', z: 'zone', '.': 'vide' };
 const NOMS = { plancher: 'plancher', brique: 'brique', sol: 'sol', echelle: 'échelle', vide: 'vide' };
@@ -72,7 +78,11 @@ export class Plateau {
             for (let x = 0; x < LARGEUR; x++) {
                 const type = TYPES[tuile(monde, x, y)] || 'vide';
                 const rang = entrepot.zones.findIndex(z => z.x === x && z.y === y);
-                const contenu = type === 'zone' ? el('span', { class: 'en-zone__lettre' }, lettre(rang)) : null;
+                // Zone : drapeau ou emblème de son pays (#361), et sa lettre (légende)
+                const dessin = type === 'zone' ? dessinZone(entrepot.zones[rang]?.etiquette) : null;
+                const contenu = type === 'zone'
+                    ? [dessin ? el('span', { class: 'en-zone__drapeau' }, svg(dessin)) : null, el('span', { class: 'en-zone__lettre' }, lettre(rang))]
+                    : null;
                 const noeud = el('div', { class: `en-case en-case--${type}`, role: 'img' }, contenu);
                 this.cases.push({ x, y, type, rang, noeud });
                 cases.push(noeud);
@@ -81,12 +91,16 @@ export class Plateau {
         this.grille.replaceChildren(...cases);
         this.calque.replaceChildren();
         this.nom.hidden = true;
+        this.avant = new Map();
         for (const caisse of monde.caisses) {
             const objet = this.objet(caisse.element);
+            const dessin = objet.image ? null : dessinMarchandise(objet.icone);
             const noeud = el('div', { class: `en-caisse${caisse.lourde ? ' en-caisse--lourde' : ''}` },
-                // Image de l'objet (configuration), sinon son icône ; décorative : le nom de la caisse est dans la grille
+                // Image de l'objet (configuration), sinon son dessin embarqué (#361), sinon son icône ; décoratifs : le
+                // nom de la caisse est dans la grille
                 objet.image ? el('img', { class: 'en-caisse__image', src: objet.image, alt: '' })
-                    : el('span', { class: 'en-caisse__icone' }, objet.icone || objet.nom.slice(0, 1)),
+                    : dessin ? el('span', { class: 'en-caisse__dessin' }, svg(dessin))
+                        : el('span', { class: 'en-caisse__icone' }, objet.icone || objet.nom.slice(0, 1)),
                 caisse.lourde ? el('span', { class: 'en-caisse__poids' }, '×2') : null,
                 el('span', { class: 'en-caisse__cadenas' }, '🔒'));
             this.caisses.set(caisse.id, noeud);
@@ -95,7 +109,7 @@ export class Plateau {
         monde.dockers.forEach((docker) => {
             const qui = this.dockers[docker.id] || { nom: this.textes.docker, initiale: '?' };
             const noeud = el('div', { class: `en-docker en-docker--${docker.id + 1}${qui.bot ? ' en-docker--bot' : ''}` },
-                el('span', { class: 'en-docker__initiale' }, qui.initiale),
+                el('span', { class: 'en-docker__perso' }, svg(dessinDocker(qui.bot)), el('span', { class: 'en-docker__initiale' }, qui.initiale)),
                 qui.bot ? el('span', { class: 'en-docker__bot' }, 'bot') : null);
             this.pions.set(docker.id, noeud);
             this.calque.append(noeud);
@@ -121,6 +135,7 @@ export class Plateau {
         }
         for (const docker of monde.dockers) {
             const noeud = this.pions.get(docker.id);
+            this.animer(monde, docker, noeud);
             noeud.style.setProperty('--x', docker.x);
             noeud.style.setProperty('--y', docker.y);
             noeud.classList.toggle('en-docker--controle', docker.id === controle);
@@ -130,6 +145,34 @@ export class Plateau {
             noeud.classList.toggle('en-docker--decale', ici[0].id !== docker.id);
         }
         for (const c of this.cases) c.noeud.setAttribute('aria-label', this.nomDeCase(entrepot, c, coincees));
+        this.avant = new Map([
+            ...monde.dockers.map(d => [`d${d.id}`, { x: d.x, y: d.y }]),
+            ...monde.caisses.map(c => [`c${c.id}`, { x: c.x, y: c.y }]),
+        ]);
+    }
+
+    /**
+     * Mouvement du docker depuis la mise à jour précédente : poussée (une caisse a avancé d'autant, depuis sa nouvelle
+     * case), montée ou descente d'échelle, marche ; il se tourne du côté où il va.
+     */
+    animer(monde, docker, noeud) {
+        const avant = this.avant?.get(`d${docker.id}`);
+        if (!avant || (avant.x === docker.x && avant.y === docker.y)) return;
+        const dx = docker.x - avant.x;
+        const dy = docker.y - avant.y;
+        if (dx) noeud.classList.toggle('en-docker--gauche', dx < 0);
+        const poussee = dx !== 0 && monde.caisses.some((c) => {
+            const a = this.avant.get(`c${c.id}`);
+            return a && a.x === docker.x && a.y === docker.y && c.x === a.x + dx;
+        });
+        const echelle = dy !== 0 && [tuile(monde, docker.x, docker.y), tuile(monde, avant.x, avant.y)].includes('H');
+        const mouvement = poussee ? 'pousse' : echelle ? 'grimpe' : dx ? 'marche' : null;
+        if (!mouvement) return;
+        noeud.classList.remove('en-docker--pousse', 'en-docker--grimpe', 'en-docker--marche');
+        void noeud.offsetWidth; // relance l'animation si le même mouvement se répète
+        noeud.classList.add(`en-docker--${mouvement}`);
+        clearTimeout(noeud.minuteur);
+        noeud.minuteur = setTimeout(() => noeud.classList.remove(`en-docker--${mouvement}`), DUREE_ANIMATION);
     }
 
     /** Nom accessible d'une case : son contenu (caisse, dockers), puis la case elle-même. */

@@ -53,3 +53,13 @@ export function annoncer(texte) {
     // Laisser le lecteur d'écran voir le changement, même si le texte est identique au précédent
     annonceEnAttente = setTimeout(() => { zone.textContent = texte; }, 100);
 }
+
+/**
+ * Nœud SVG d'un dessin embarqué (`affichage/dessins.js`, constantes du jeu). Jamais un texte venu de la configuration
+ * ou d'un joueur : ceux-là passent par `el()`.
+ */
+export function svg(dessin) {
+    const modele = document.createElement('template');
+    modele.innerHTML = dessin;
+    return modele.content.firstElementChild;
+}
