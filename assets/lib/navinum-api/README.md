@@ -739,7 +739,7 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
 
 - Le jeton de lancement (`api.launch()`) est transmis : le serveur impose le nombre maximum de joueurs du parcours.
 - Temps réel sur le canal **privé** de la partie (jeton remis par le serveur, renouvelé s'il expire), état relu à
-  chaque (re)connexion, reprise sans perte après une coupure ; `etat.presents` = joueurs connectés en ce moment ;
+  chaque (re)connexion, reprise sans perte après une coupure ; `etat.presents` = joueurs connectés en ce moment, sans ceux marqués `parti` (page fermée ou rechargée, #357) ;
   `etat.debut` = heure absolue du démarrage côté serveur (`api.horloge.ecoule(etat.debut)`).
 - Après la fin, les scores continuent d'arriver (joueurs qui finissent après nous) ; notre score n'est jamais écrasé
   par un état plus ancien.

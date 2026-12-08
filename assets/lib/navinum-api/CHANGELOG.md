@@ -9,9 +9,17 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.53.0] - 2026-12-08
+
 ### Added
 - `api.portail.catalogue()` : l'interactif de chaque étape porte aussi `synopsis`, `description` et `images` (liste
   d'adresses absolues), pour présenter l'étape au visiteur (#317). Réponse du serveur seulement, librairie inchangée.
+
+### Changed
+- `etat().presents` (module multijoueur) ne compte plus un joueur marqué `parti` (page fermée ou rechargée), même si
+  la présence temps réel le garde encore quelques secondes (#357) : arbitre et votants se choisissent sur `presents`
+  seul. Il y revient quand la session ne le dit plus parti **et** que la présence le montre. La surveillance des
+  absences (relecture de la part, #257) suit toujours la présence brute : rien ne change pour la redistribution.
 
 ## [0.52.0] - 2026-12-07
 

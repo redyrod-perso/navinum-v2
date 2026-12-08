@@ -44,7 +44,8 @@ listé), au nom généré s'il n'en choisit pas ; il partage le code (<code>etat
 joueur (<a href="Partie.html#exclure"><code>Partie#exclure</code></a>) ; <code>places</code> dit combien de joueurs peuvent encore arriver ;</li>
 <li>le leader démarre, avec une variante libre (thème, scène…) ; tous les joueurs passent à <code>en_cours</code> en même temps
 (canal privé Mercure, voir <a href="TempsReel.html"><code>TempsReel</code></a>) ; <code>debut</code> est l'heure absolue du démarrage côté serveur ;</li>
-<li><code>presents</code> : joueurs connectés en ce moment (présence) ;</li>
+<li><code>presents</code> : joueurs connectés en ce moment (présence), sans ceux qui ont quitté leur page (<code>parti</code>, #357) : un
+jeu peut y choisir son arbitre ou compter ses votants sans relire <code>joueurs</code> ;</li>
 <li><strong>avec une épreuve</strong> (<code>demarrer(variante, { epreuve })</code>) : le serveur vérifie chaque réponse
 (<a href="Partie.html#verifier"><code>Partie#verifier</code></a>), tient les scores et décide de la fin et du gagnant ; l'état reçu fait foi ;</li>
 <li><strong>sans épreuve</strong> : chaque bonne réponse est <code>marquerPoint()</code> (+1, contrôlé par le serveur) ; le premier à atteindre
@@ -787,6 +788,63 @@ await partie.etatPartage.modifier((etat) => ({ ...etat, objets: { ...etat?.objet
 
 <div class="description">
     <p>Dernière part reçue (null : jamais lue). @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="presenceBrute"><span class="type-signature"></span>presenceBrute<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Présence telle que le hub la donne (noms) : <code>presents</code> en retire les joueurs partis (#357). @private</p>
 </div>
 
 
