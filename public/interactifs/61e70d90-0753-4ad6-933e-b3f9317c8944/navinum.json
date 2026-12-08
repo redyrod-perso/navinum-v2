@@ -1,9 +1,9 @@
 {
   "id": "61e70d90-0753-4ad6-933e-b3f9317c8944",
   "libelle": "La malle à ranger",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "editeur": "Navinum",
-  "description": "La malle à ranger : des dockers poussent des caisses dans un entrepôt vu de côté ; chaque marchandise doit finir dans la zone de son pays d'origine. Version solo hors ligne (#346).",
+  "description": "La malle à ranger : des dockers poussent des caisses dans un entrepôt vu de côté ; chaque marchandise doit finir dans la zone de son pays d'origine. De 1 à 4 joueurs en ligne (un bot quand on est seul), ou seul hors ligne avec le bot.",
   "source_type": "html5",
   "pointEntree": "index.html",
   "events": [],
@@ -106,6 +106,25 @@
         "maximum": 10,
         "default": 3
       },
+      "joueursMax": {
+        "title": "Joueurs maximum par équipe",
+        "description": "De 1 à 4 dockers (un bot s'ajoute quand on est seul).",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 4,
+        "default": 4
+      },
+      "niveauBot": {
+        "title": "Niveau du bot",
+        "description": "Bot qui joue avec un joueur seul (il ne connaît aucune réponse et n'est jamais crédité).",
+        "type": "string",
+        "enum": [
+          "facile",
+          "moyen",
+          "difficile"
+        ],
+        "default": "moyen"
+      },
       "plans": {
         "title": "Plans ajoutés par le musée",
         "description": "11 lignes de 8 caractères (. vide, # plancher, B brique, X sol, H échelle, z zone, c caisse, = caisse lourde, d départ). Chaque plan est validé au chargement du jeu ; un plan invalide est écarté.",
@@ -154,6 +173,29 @@
         "description": "Affiche en haut du jeu le bandeau Navinum (joueur, score, XP, médailles).",
         "type": "boolean",
         "default": true
+      }
+    },
+    "x-navinum": {
+      "bot": {
+        "mode": "navigateur",
+        "noms": [
+          "Nellie",
+          "Passepartout",
+          "Mistral"
+        ],
+        "niveaux": [
+          "facile",
+          "moyen",
+          "difficile"
+        ],
+        "defaut": "moyen",
+        "champ": "niveauBot"
+      },
+      "retour": {
+        "delai": 300
+      },
+      "signaux": {
+        "intervalle": 200
       }
     }
   }

@@ -95,16 +95,21 @@ export function scoreEntrepot({ fixees, erreurs = {}, range = false, restant = n
  * prend la place de la caisse et le joueur le rejoint s'il peut y **marcher** ou y grimper (jamais une poussée : une
  * caisse tombée entre-temps dans cette case reste où elle est).
  *
+ * En réseau (#347), seuls les dockers de `aides` (les bots animés par cette page) poussent ainsi avec le joueur : un autre
+ * joueur pousse lui-même, depuis son appareil.
+ *
+ * @param {Object} [options]
+ * @param {number[]|null} [options.aides=null] - Dockers qui peuvent aider (null : tous)
  * @returns {{ entrepot, evenement: string, pousse: boolean, aJuger: Object[] }} `evenement` : 'tentative' si la caisse
  *   lourde n'a pas bougé (personne pour pousser avec le joueur)
  */
-export function jouerAvecCoequipier(entrepot, dockerId, sens, maintenant) {
+export function jouerAvecCoequipier(entrepot, dockerId, sens, maintenant, { aides = null } = {}) {
     const r = jouer(entrepot, dockerId, sens, maintenant);
     if (r.evenement !== 'tentative') {
         return { entrepot: r.entrepot, evenement: r.evenement, pousse: r.evenement === 'poussee', aJuger: r.aJuger };
     }
     const moi = r.entrepot.monde.dockers.find(d => d.id === dockerId);
-    const autre = r.entrepot.monde.dockers.find(d => d.id !== dockerId && d.x === moi.x && d.y === moi.y);
+    const autre = r.entrepot.monde.dockers.find(d => d.id !== dockerId && d.x === moi.x && d.y === moi.y && (!aides || aides.includes(d.id)));
     if (!autre) return { entrepot: r.entrepot, evenement: 'tentative', pousse: false, aJuger: [] };
     const aide = jouer(r.entrepot, autre.id, sens, maintenant);
     if (aide.evenement !== 'poussee') return { entrepot: r.entrepot, evenement: 'tentative', pousse: false, aJuger: [] };

@@ -1,290 +1,730 @@
 /*
- * « La malle à ranger » : écrans et commandes de la partie seule, hors ligne (#346). Les règles sont dans src/logique/
- * (fonctions pures, testées) ; l'affichage dans src/affichage/ ; les textes et objets du thème dans src/themes/<thème>/.
+ * « La malle à ranger » : écrans et commandes (#346), partie à plusieurs en ligne (#347). Les règles sont dans
+ * src/logique/ (fonctions pures, testées) ; l'affichage dans src/affichage/ ; le lien avec l'équipe dans src/reseau/ ;
+ * les textes et objets du thème dans src/themes/<thème>/.
  *
- * Hors ligne, le jeu simule ce que fera le serveur (#345, #348) : tirage des objets de chaque entrepôt et verdict d'une
- * caisse par une table locale (`verdictLocal`). Le second docker est le coéquipier (le bot arrive avec #347) : immobile,
- * le joueur peut le prendre en main (« Changer de docker ») ; sur la même case que le joueur, il pousse avec lui, ce qui
- * suffit pour les caisses lourdes.
+ * Une seule façon de jouer, pilotée par l'**état partagé** de l'équipe (`src/logique/equipe.js`) :
+ * - en ligne : groupe de 1 à 4 joueurs (`api.multijoueur`), plus un bot quand on est seul (`partie.bots()`, il est
+ *   pour l'instant un docker que le joueur peut prendre en main ; son cerveau arrive avec la partie 2 de #347) ;
+ *   retour après un rechargement (`partie.reprendre()`) ;
+ * - hors ligne (sans Navinum) : le joueur et son bot sur cet appareil (`equipeLocale`), mêmes règles.
  *
- * Seul accès à Navinum : la librairie @navinum/api (configuration, bandeau, heure du serveur).
+ * Qui fait quoi : chaque appareil écrit ses actions (poussée, verdict, annulation, vote) par `modifier()` ; l'arbitre
+ * (joueur présent de plus petit rang) écrit le départ, clôt les votes, règle la fin de chaque entrepôt (rangé ou temps
+ * écoulé) et juge une caisse restée sans verdict. Les dockers se voient par le signal `pos` (à chaque pas, toutes les
+ * 3 s à l'arrêt, et quand un joueur arrive). Temps commun : `debut` de l'état partagé, heure du serveur.
+ *
+ * Le verdict d'une caisse est simulé par le jeu (`verdict()`, table locale) en attendant `partie.verifier()` (#348).
+ *
+ * Seul accès à Navinum : la librairie @navinum/api (configuration, joueur, partie, bandeau, heure du serveur).
  */
 import './styles.css';
 import { annoncer, el, remplacer } from './affichage/dom.js';
 import { Commandes } from './affichage/commandes.js';
 import { lettre, Plateau } from './affichage/plateau.js';
 import { erreursDeConfiguration, validerPlansDuMusee } from './logique/configuration.js';
+import { coincees, DUREE_VOTE, verdictLocal } from './logique/entrepot.js';
 import {
-    alerte, annuler, coincees, creerEntrepot, creerPartie, finDEntrepot, issueDuVote, juger, proposer,
-    recommencer, restant, tirerPlan, verdictLocal,
-} from './logique/entrepot.js';
-import { jouerAvecCoequipier, reglages, scoreEntrepot, tableDesZones, tirerLots } from './logique/jeu.js';
+    Abandon, annuler, arbitre, cloreVote, enAttenteDeVerdict, presentsDe, etatDeDepart, finir, juger, mondeAffiche, planDe,
+    pousser, PREPARATION, proposer, tirerPlans, VERDICT_ORPHELIN, voteOuvert, voter,
+} from './logique/equipe.js';
+import { reglages, tableDesZones, tirerLots } from './logique/jeu.js';
+import { pas } from './logique/monde.js';
 import { PLANS } from './logique/plans.js';
+import { equipeEnLigne, equipeLocale } from './reseau/equipe.js';
 import textesVoyage from './themes/voyage/textes.json';
 import objetsVoyage from './themes/voyage/objets.json';
 
 /** Packs de thème embarqués : un autre thème = un autre pack (textes, zones, objets) et une autre configuration. */
 const PACKS = { voyage: { textes: textesVoyage, ...objetsVoyage } };
-const MOI = 'moi';
+/** Battement des positions à l'arrêt (ms). */
+const BATTEMENT = 3000;
 
 const { NavinumAPI } = window;
-const api = new NavinumAPI({ debug: /[?&]debug\b/.test(window.location.search) });
+const api = new NavinumAPI({ debug: /[?&]debug\b/.test(window.location.search), mercureHub: window.APP_CONFIG?.MERCURE_PUBLIC_URL });
+const { erreurs } = NavinumAPI;
 const app = document.getElementById('app');
 
 const etat = {
     config: {}, pack: PACKS.voyage, reglages: reglages({}), bibliotheque: PLANS, plansPrets: Promise.resolve(),
-    partie: null, lots: [], entrepot: null, controle: 0, coincees: [], erreurs: {}, inventaire: [],
-    score: 0, message: null, vote: false, bilan: null, minuteur: null, verdictMinuteur: null,
+    enLigne: false, manifeste: null, joueur: null, partie: null,
+    equipe: null, partage: null, positions: {}, controle: null, ecran: null,
+    coincees: [], cleCoincees: '', message: null, confirmer: false, enVol: false, arbitrage: false,
+    attentes: new Map(), dernierSignal: 0, minuteur: null, verdictMinuteur: null, arrets: [],
 };
 let vue = null;
 
-api.onError((info) => console.warn(`[rangement] ${info.code} :`, info.message));
+api.onError((info) => {
+    // Conflit de version de l'état partagé : normal à plusieurs, `modifier()` relit et rejoue l'action
+    if (info.code !== 'CONFLIT') console.warn(`[rangement] ${info.code} :`, info.message);
+});
 
 const textes = () => etat.pack.textes;
 const objet = (element) => etat.pack.objets[element] || { nom: String(element) };
 const nomZone = (id) => etat.pack.zones.find(z => z.id === id)?.nom ?? id ?? '';
 const nomBot = () => textes().bots?.[0] || 'Bot';
 const maintenant = () => api.horloge.maintenant();
+const moi = () => etat.equipe?.moi() ?? null;
 
 function afficher(...contenu) {
     remplacer(app, ...contenu);
 }
 
-// --- Écran 1 (minimal) : accueil -----------------------------------------------------------------------------------
-function ecranAccueil() {
+/** Verdict d'une caisse : le seul endroit à changer quand le serveur jugera (`partie.verifier()`, #348). */
+async function verdict(element, etiquette) {
+    return verdictLocal(tableDesZones(etat.pack.objets), element, etiquette);
+}
+
+// --- Accueil -------------------------------------------------------------------------------------------------------
+function presentation() {
     const t = textes();
-    afficher(el('section', { class: 'nv-panneau nv-pile en-accueil' },
+    return [
         el('h1', {}, etat.config.titre || t.titre),
         el('p', {}, etat.config.consigne || t.consigne),
         el('p', { class: 'nv-doux' }, t.accueil),
+    ];
+}
+
+/** Hors ligne : le joueur et son bot sur cet appareil. */
+function ecranAccueilHorsLigne() {
+    etat.ecran = 'accueil';
+    afficher(el('section', { class: 'nv-panneau nv-pile en-accueil' }, ...presentation(),
         el('p', { class: 'nv-doux' }, `${nomBot()} (bot) joue avec vous.`),
-        el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal nv-bouton--large', onclick: partir }, 'Partir')));
+        el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal nv-bouton--large', onclick: partirHorsLigne }, 'Partir')));
 }
 
-async function partir() {
-    await etat.plansPrets;
-    const r = etat.reglages;
-    etat.lots = tirerLots(etat.pack.objets, r.caisses) || [];
-    if (etat.lots.length !== r.caisses.length) {
-        afficher(el('p', { class: 'nv-alerte nv-alerte--erreur', role: 'alert' }, 'Pas assez d\'objets dans le thème pour cette partie.'));
-        return;
+function partirHorsLigne() {
+    brancherEquipe(equipeLocale({ moi: 'vous', bot: nomBot() }));
+    rendre();
+    arbitrer();
+}
+
+/** En ligne : créer une équipe (groupe privé, code à partager) ou en rejoindre une par son code. */
+function ecranAccueil(message = null) {
+    etat.ecran = 'accueil';
+    const invitation = api.multijoueur.codeInvitation();
+    if (invitation) return ecranRejoindre(invitation);
+    afficher(
+        message ? el('p', { class: 'nv-alerte', role: 'status' }, message) : null,
+        el('section', { class: 'nv-panneau nv-pile en-accueil' }, ...presentation(),
+            el('p', { class: 'nv-doux' }, 'De 1 à 4 joueurs ; seul, un bot joue avec vous (le serveur lui choisit un nom).'),
+            el('div', { class: 'en-choix' },
+                el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal nv-bouton--large', onclick: creerEquipe }, 'Créer une équipe'),
+                el('button', { type: 'button', class: 'nv-bouton nv-bouton--large', onclick: () => ecranRejoindre() }, 'Rejoindre une équipe'))),
+    );
+    return app.querySelector('button')?.focus();
+}
+
+function nomDuJoueur() {
+    return etat.joueur?.pseudo || 'Docker';
+}
+
+async function creerEquipe(e) {
+    e.target.disabled = true;
+    try {
+        await etat.partie.creer(nomDuJoueur()); // groupe privé, nom généré ; le salon s'affiche (surPartie)
+    } catch (err) {
+        e.target.disabled = false;
+        annoncerErreur(err);
     }
-    etat.partie = creerPartie(r.difficultes);
-    Object.assign(etat, { erreurs: {}, inventaire: [], score: 0 });
-    majScore();
-    introEntrepot();
 }
 
-// --- Intro d'un entrepôt ------------------------------------------------------------------------------------------
-function introEntrepot() {
-    const t = textes();
-    const n = etat.partie.entrepot;
-    const difficulte = etat.partie.difficultes[n];
-    afficher(el('section', { class: 'nv-panneau nv-pile en-intro' },
-        el('p', { class: 'nv-doux' }, `${majuscule(t.entrepot)} ${n + 1} sur ${etat.partie.difficultes.length} · ${difficulte}`),
-        el('h1', {}, t.lieux?.[difficulte] || majuscule(t.entrepot)),
-        el('p', {}, etat.config.consigne || t.consigne),
-        tempsAnnonce(difficulte),
-        el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal nv-bouton--large', onclick: commencerEntrepot, autofocus: true }, 'Entrer')));
-    app.querySelector('button').focus();
+function ecranRejoindre(code = null) {
+    etat.ecran = 'rejoindre';
+    const formulaire = el('form', {
+        class: 'nv-panneau nv-pile en-accueil',
+        onsubmit: async (ev) => {
+            ev.preventDefault();
+            const saisi = String(new FormData(ev.target).get('code') || '').trim();
+            if (!saisi) return;
+            const bouton = formulaire.querySelector('button[type="submit"]');
+            bouton.disabled = true;
+            try {
+                await etat.partie.rejoindreParCode(saisi, nomDuJoueur());
+            } catch (err) {
+                bouton.disabled = false;
+                formulaire.querySelector('.en-erreur')?.remove();
+                formulaire.prepend(el('p', { class: 'nv-alerte nv-alerte--erreur en-erreur', role: 'alert' }, erreurs.decrire(err).message));
+            }
+        },
+    },
+    el('h1', {}, 'Rejoindre une équipe'),
+    el('p', {}, 'Demandez le code de l\'équipe à son hôte (6 lettres et chiffres), ou ouvrez le lien qu\'il vous a envoyé.'),
+    el('label', { class: 'nv-champ' }, el('span', {}, 'Code de l\'équipe'),
+        el('input', { class: 'nv-saisie', name: 'code', required: true, maxlength: '12', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', value: code || '' })),
+    el('div', { class: 'en-choix' },
+        el('button', { type: 'submit', class: 'nv-bouton nv-bouton--principal nv-bouton--large' }, 'Rejoindre'),
+        el('button', { type: 'button', class: 'nv-bouton', onclick: () => ecranAccueil() }, 'Retour')));
+    afficher(formulaire);
+    formulaire.querySelector('input').focus();
 }
 
-function tempsAnnonce(difficulte) {
-    const limite = etat.reglages.tempsLimite[difficulte];
-    return limite ? el('p', { class: 'nv-doux' }, `Temps : ${duree(limite * 1000)}`) : null;
+/** Salon (lobby) : code, joueurs ; l'hôte lance la partie. Redessiné à chaque changement. */
+function rendreSalon(e) {
+    const premier = etat.ecran !== 'salon';
+    etat.ecran = 'salon';
+    afficher(el('section', { class: 'nv-panneau nv-pile en-accueil' },
+        el('h1', {}, `Équipe « ${e.nomGroupe} »`),
+        el('p', {}, 'Code à donner aux autres joueurs : ', el('strong', { class: 'en-code' }, e.code || '')),
+        el('h2', {}, `Dockers (${e.joueurs.length}${Number.isInteger(e.joueursMax) ? ` / ${e.joueursMax}` : ''})`),
+        el('ul', { class: 'en-joueurs' }, e.joueurs.map(j => el('li', {}, j.nom, j.leader ? ' (hôte)' : '', j.moi ? ' (vous)' : '',
+            !j.moi && e.presents.length && !e.presents.includes(j.nom) ? ' : connexion…' : ''))),
+        e.leader ? null : el('p', { class: 'nv-doux' }, 'L\'hôte lance la partie quand tout le monde est là.'),
+        el('div', { class: 'en-choix' },
+            e.leader ? el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal nv-bouton--large', onclick: lancerPartie },
+                e.joueurs.length > 1 ? 'Lancer la partie' : 'Lancer la partie (avec un bot)') : null,
+            el('button', { type: 'button', class: 'nv-bouton', onclick: () => etat.partie.quitter() }, 'Quitter l\'équipe'))));
+    if (premier) app.querySelector('button')?.focus();
 }
 
-function commencerEntrepot() {
-    const n = etat.partie.entrepot;
-    const difficulte = etat.partie.difficultes[n];
-    const tire = tirerPlan(etat.bibliotheque, difficulte);
-    etat.entrepot = creerEntrepot({
-        plan: tire.plan, nbDockers: 2, elements: etat.lots[n].elements, etiquettes: etat.lots[n].etiquettes,
-        annulations: etat.reglages.annulations, debut: maintenant(), limite: etat.reglages.tempsLimite[difficulte],
-    });
-    Object.assign(etat, { controle: 0, message: null, vote: false, coincees: [] });
-    construireJeu();
-    calculerCoincees();
-    majJeu();
-    clearInterval(etat.minuteur);
+async function lancerPartie(ev) {
+    ev.target.disabled = true;
+    try {
+        await etat.partie.demarrer('rangement');
+    } catch (err) {
+        ev.target.disabled = false;
+        annoncerErreur(err);
+    }
+}
+
+function annoncerErreur(err) {
+    const { message } = erreurs.decrire(err);
+    app.querySelector('.en-erreur')?.remove();
+    app.prepend(el('p', { class: 'nv-alerte nv-alerte--erreur en-erreur', role: 'alert' }, message));
+}
+
+/** Changement d'état de la partie (serveur, temps réel) : salon, jeu, présence, sortie. */
+function surPartie(e, avant) {
+    if (e.etape === 'lobby') return rendreSalon(e);
+    if (e.etape === 'en_cours' || e.etape === 'terminee') {
+        if (!etat.equipe) {
+            brancherEquipe(equipeEnLigne(etat.partie));
+            rendre();
+        }
+        // Un joueur arrive ou revient : il doit voir nos dockers, même immobiles
+        if (e.presents.some(n => !avant.presents.includes(n))) envoyerPositions(true);
+        const cle = (x) => `${x.presents.join()}|${x.joueurs.map(j => `${j.nom}:${j.parti ? 1 : 0}`).join()}`;
+        if (cle(e) !== cle(avant)) {
+            rendre();
+            arbitrer();
+        }
+        return undefined;
+    }
+    if (e.etape === 'hors' && avant.etape !== 'hors') {
+        debrancherEquipe();
+        return ecranAccueil(e.exclu ? 'L\'hôte vous a retiré de l\'équipe.' : null);
+    }
+    return undefined;
+}
+
+// --- Équipe et état partagé ----------------------------------------------------------------------------------------
+function brancherEquipe(equipe) {
+    debrancherEquipe();
+    Object.assign(etat, { equipe, partage: equipe.actuel(), positions: {}, controle: equipe.moi(), ecran: null, attentes: new Map(), message: null, confirmer: false });
+    etat.arrets = [equipe.onEtat(surEtat), equipe.onPosition(surPosition)];
     etat.minuteur = setInterval(tic, 250);
 }
 
-// --- Écran 2 (et 7 en paysage) : le jeu ----------------------------------------------------------------------------
-function construireJeu() {
+function debrancherEquipe() {
+    clearInterval(etat.minuteur);
+    etat.arrets.splice(0).forEach(arret => arret());
+    vue?.commandes.debrancher();
+    vue = null;
+    etat.equipe = null;
+    etat.partage = null;
+}
+
+/** Joueurs puis bots, dans l'ordre de la partie : le rang d'un nom est le numéro de son docker. */
+const joueurs = () => etat.equipe?.joueurs() ?? [];
+const noms = () => joueurs().map(j => j.nom);
+const mesBots = () => (etat.equipe?.bots() ?? []).map(b => b.nom);
+const mesDockers = () => [moi(), ...mesBots()];
+
+/** Bibliothèque où chercher un plan de l'état partagé : celle du jeu et les plans du musée (validés par l'arbitre). */
+const bibliothequeComplete = () => [...etat.bibliotheque, ...(Array.isArray(etat.config.plans) ? etat.config.plans : [])];
+
+/** Contexte d'une action sur l'entrepôt `entrepot` vu par cette page (voir `logique/equipe.js`). */
+function ctx(entrepot = etat.partage?.entrepot) {
+    return { planDe: (ref) => planDe(ref, bibliothequeComplete()), noms: noms(), positions: etat.positions, entrepot };
+}
+
+const enJeu = () => Boolean(etat.partage && !etat.partage.fin && maintenant() >= etat.partage.debut);
+
+/** Nouvel état partagé (le nôtre, celui d'un autre joueur, ou relu à la reconnexion). */
+function surEtat(nouveau) {
+    const avant = etat.partage;
+    etat.partage = nouveau;
+    if (!nouveau) return;
+    if (!avant || avant.entrepot !== nouveau.entrepot) {
+        etat.positions = {}; // nouvel entrepôt : tous les dockers au départ
+        etat.confirmer = false;
+    }
+    annoncerChangements(avant, nouveau);
+    poserMesDockers();
+    rendre();
+    arbitrer();
+}
+
+/** Mes dockers déplacés par l'état reçu (caisse tombée sur eux, caisse dessous poussée) : position renvoyée. */
+function poserMesDockers() {
+    if (!enJeu()) return;
+    const m = mondeAffiche(etat.partage, ctx());
+    for (const nom of mesDockers()) {
+        const d = m.monde.dockers[noms().indexOf(nom)];
+        const avant = etat.positions[nom];
+        if (d && (!avant || avant.x !== d.x || avant.y !== d.y)) {
+            etat.positions[nom] = { x: d.x, y: d.y };
+            if (avant) signalerPosition(nom);
+        }
+    }
+}
+
+function surPosition(nom, donnees) {
+    if (!etat.partage || donnees.e !== etat.partage.entrepot || !Number.isInteger(donnees.x) || !Number.isInteger(donnees.y)) return;
+    if (mesDockers().includes(nom)) return;
+    etat.positions[nom] = { x: donnees.x, y: donnees.y };
+    if (vue) majJeu();
+}
+
+function signalerPosition(nom) {
+    const p = etat.positions[nom];
+    if (!p || !etat.partage) return;
+    const bot = (etat.equipe.bots() || []).find(b => b.nom === nom);
+    try {
+        etat.equipe.signaler({ x: p.x, y: p.y, e: etat.partage.entrepot }, nom === moi() ? null : bot?.id);
+    } catch (e) {
+        console.warn('[rangement] position non envoyée', e);
+    }
+    etat.dernierSignal = Date.now();
+}
+
+/** Positions de mes dockers (battement, ou un joueur arrive : `force`). */
+function envoyerPositions(force = false) {
+    if (!enJeu() || (!force && Date.now() - etat.dernierSignal < BATTEMENT)) return;
+    mesDockers().forEach(signalerPosition);
+}
+
+/** Ce qui a changé dans l'état reçu : verdicts, votes, caisse lourde qui attend un second docker. */
+function annoncerChangements(avant, apres) {
+    if (!avant || avant.entrepot !== apres.entrepot || apres.fin) return;
+    for (const c of apres.caisses) {
+        const a = avant.caisses.find(k => k.element === c.element);
+        if (c.fixee && a && !a.fixee) montrerVerdict(true, c.element);
+        else if ((apres.erreurs[c.element] || 0) > (avant.erreurs[c.element] || 0)) montrerVerdict(false, c.element);
+    }
+    const va = avant.vote;
+    const vb = apres.vote;
+    // Vote ouvert : la question est dans les outils (pas de message en double), annoncée aux lecteurs d'écran
+    if (vb && !vb.issue && (!va || va.a !== vb.a)) {
+        etat.message = null;
+        annoncer(vb.par === moi() ? 'Vous proposez de recommencer : les autres votent.' : `${vb.par} propose de recommencer l'${textes().entrepot}.`);
+    }
+    if (vb?.issue && (!va || va.a !== vb.a || !va.issue)) {
+        const issues = {
+            accepte: `${majuscule(textes().entrepot)} recommencé.`,
+            refuse: `${vb.non === moi() ? 'Vous avez' : `${vb.non} a`} dit non : on continue.`,
+            annule: 'Vote annulé : tout le monde n\'a pas répondu à temps.',
+        };
+        afficherMessage(issues[vb.issue]);
+    }
+    for (const l of apres.lourdes) {
+        if (l.joueur !== moi() && !mesBots().includes(l.joueur) && !avant.lourdes.some(k => k.joueur === l.joueur && k.a === l.a)) {
+            afficherMessage(`${l.joueur} pousse une ${textes().caisseLourde} vers la ${l.sens < 0 ? 'gauche' : 'droite'} : poussez avec lui, vite !`);
+        }
+    }
+}
+
+function afficherMessage(texte) {
+    etat.message = texte;
+    annoncer(texte);
+}
+
+// --- Arbitre -------------------------------------------------------------------------------------------------------
+/** Joueurs présents (bots compris : ils disent toujours oui) et bots, pour un vote. */
+function presentsDuVote() {
+    const bots = joueurs().filter(j => j.bot).map(j => j.nom);
+    return { presents: [...presentsDe(joueurs(), etat.equipe.presents(), moi()), ...bots], bots };
+}
+
+const jeSuisArbitre = () => etat.equipe && arbitre(joueurs(), etat.equipe.presents(), moi()) === moi();
+
+/** Tâches de l'arbitre : départ, fin d'un vote, fin d'un entrepôt, caisse restée sans verdict. Une à la fois. */
+async function arbitrer() {
+    if (etat.arbitrage || !jeSuisArbitre()) return;
+    const p = etat.partage;
+    const t = maintenant();
+    let action = null;
+    if (!p) action = ecrireDepart;
+    else if (!p.fin && t >= p.debut) {
+        const vote = voteOuvert(p);
+        const limite = p.plans[p.entrepot].limite;
+        const { presents, bots } = presentsDuVote();
+        if (vote && (t - vote.a >= DUREE_VOTE || presents.filter(n => !bots.includes(n)).every(n => vote.oui.includes(n)))) {
+            action = () => ecrire((lu) => cloreVote(lu, ctx(p.entrepot), { ...presentsDuVote(), maintenant: maintenant() }));
+        } else if (p.caisses.every(c => c.fixee) || (limite && t >= p.debut + limite * 1000)) {
+            action = () => ecrire((lu) => finir(lu, ctx(p.entrepot), { maintenant: maintenant() }));
+        } else {
+            const orphelines = verdictsOrphelins(p, t);
+            if (orphelines.length) action = () => jugerCaisses(orphelines, p.entrepot);
+        }
+    }
+    if (!action) return;
+    etat.arbitrage = true;
+    try {
+        await action();
+    } finally {
+        etat.arbitrage = false;
+    }
+}
+
+/** Caisses dans une zone sans verdict depuis `VERDICT_ORPHELIN` ms (l'appareil qui a poussé est parti entre-temps). */
+function verdictsOrphelins(p, t) {
+    const cle = (a) => `${p.entrepot}:${a.element}:${a.x},${a.y}`;
+    const attente = enAttenteDeVerdict(p);
+    etat.attentes = new Map(attente.map(a => [cle(a), etat.attentes.get(cle(a)) ?? t]));
+    return attente.filter(a => t - etat.attentes.get(cle(a)) >= VERDICT_ORPHELIN);
+}
+
+async function ecrireDepart() {
+    await etat.plansPrets;
+    const r = etat.reglages;
+    const plans = tirerPlans(etat.bibliotheque, r.difficultes, r.tempsLimite);
+    const lots = tirerLots(etat.pack.objets, r.caisses);
+    if (plans.some(p => !p) || !lots) {
+        afficher(el('p', { class: 'nv-alerte nv-alerte--erreur', role: 'alert' }, 'Pas assez de plans ou d\'objets dans le thème pour cette partie.'));
+        return;
+    }
+    await ecrire((lu) => {
+        if (lu) throw new Abandon('départ déjà écrit');
+        return { etat: etatDeDepart({ plans, lots, annulations: r.annulations, plan: planDe(plans[0], bibliothequeComplete()), debut: maintenant() + PREPARATION }) };
+    });
+}
+
+/**
+ * Écrit une action par `modifier()` ; rend son résultat, ou null si elle a été abandonnée (ce que le joueur a vu ne
+ * tient plus) ou n'a pas pu être écrite (réseau : message).
+ */
+async function ecrire(action) {
+    let resultat = null;
+    try {
+        await etat.equipe.modifier((lu) => {
+            resultat = action(lu);
+            return resultat.etat;
+        });
+        return resultat;
+    } catch (e) {
+        if (!(e instanceof Abandon)) {
+            console.warn('[rangement] état partagé non écrit', e);
+            afficherMessage('Connexion difficile : votre action n\'a pas été enregistrée.');
+            if (vue) majJeu();
+        }
+        return null;
+    }
+}
+
+// --- Écrans de la partie -------------------------------------------------------------------------------------------
+/** Écran selon l'état partagé et l'heure : préparation, annonce de l'entrepôt (et bilan du précédent), jeu, fin. */
+function rendre() {
+    if (!etat.equipe) return;
+    const p = etat.partage;
+    if (!p) {
+        if (etat.ecran !== 'preparation') {
+            etat.ecran = 'preparation';
+            vue?.commandes.debrancher();
+            vue = null;
+            afficher(el('p', { class: 'nv-doux', role: 'status' }, `Préparation de l'${textes().entrepot}…`));
+        }
+        return;
+    }
+    majScore(p.score);
+    if (p.fin) {
+        if (etat.ecran !== 'fin') ecranFin(p);
+        return;
+    }
+    if (maintenant() < p.debut) {
+        if (etat.ecran !== `attente-${p.entrepot}`) ecranAttente(p);
+        else majAttente(p);
+        return;
+    }
+    const cle = `jeu-${p.entrepot}-${noms().join(',')}`;
+    if (etat.ecran !== cle) {
+        etat.ecran = cle;
+        construireJeu(p);
+    }
+    majJeu();
+}
+
+/** Annonce de l'entrepôt (et bilan du précédent) jusqu'à son ouverture, commune à toute l'équipe. */
+function ecranAttente(p) {
+    etat.ecran = `attente-${p.entrepot}`;
+    vue?.commandes.debrancher();
+    vue = null;
     const t = textes();
-    const n = etat.partie.entrepot;
-    const difficulte = etat.partie.difficultes[n];
+    const ref = p.plans[p.entrepot];
+    const b = p.bilan;
+    const compte = el('p', { class: 'en-compte', role: 'timer', 'aria-live': 'off' });
+    // Le compte à rebours d'abord : visible sans défilement, même en paysage sous un long bilan
+    afficher(el('section', { class: 'nv-panneau nv-pile en-intro' },
+        compte,
+        b ? el('div', { class: 'en-bilan' },
+            el('h1', { tabindex: '-1' }, b.cause === 'range' ? t.range : t.tempsEcoule),
+            el('p', {}, resumeBilan(b)),
+            fiches(b.fixees)) : null,
+        el(b ? 'h2' : 'h1', { tabindex: '-1' }, t.lieux?.[ref.difficulte] || majuscule(t.entrepot)),
+        el('p', { class: 'nv-doux' }, `${majuscule(t.entrepot)} ${p.entrepot + 1} sur ${p.plans.length} · ${ref.difficulte}${ref.limite ? ` · ${duree(ref.limite * 1000)}` : ''}`),
+        el('p', {}, etat.config.consigne || t.consigne)));
+    app.querySelector('h1').focus();
+    annoncer(b ? `${b.cause === 'range' ? t.range : t.tempsEcoule} ${resumeBilan(b)}` : `${majuscule(t.entrepot)} ${p.entrepot + 1}`);
+    majAttente(p);
+}
+
+function majAttente(p) {
+    const compte = app.querySelector('.en-compte');
+    if (compte) compte.textContent = `${majuscule(textes().entrepot)} ${p.entrepot + 1} : ouverture dans ${Math.max(1, Math.ceil((p.debut - maintenant()) / 1000))} s`;
+}
+
+function resumeBilan(b) {
+    const t = textes();
+    const n = b.fixees.length;
+    return `${n} ${t.caisse}${n > 1 ? 's' : ''} rangée${n > 1 ? 's' : ''}${b.passer.length ? `, ${b.passer.length} passée${b.passer.length > 1 ? 's' : ''}` : ''}`
+        + ` · ${b.erreurs} erreur${b.erreurs > 1 ? 's' : ''} · ${b.score} points`;
+}
+
+function nomAffiche(j) {
+    if (j.nom === moi()) return 'vous';
+    return j.bot ? `${j.nom} (bot)` : j.nom;
+}
+
+function construireJeu(p) {
+    const t = textes();
+    const ref = p.plans[p.entrepot];
     const plateau = new Plateau({
         textes: t, nomZone, objet,
-        dockers: [{ nom: 'vous', initiale: 'V' }, { nom: `${nomBot()} (bot)`, initiale: nomBot().slice(0, 1), bot: true }],
+        dockers: joueurs().map(j => ({ nom: nomAffiche(j), initiale: (j.nom.trim()[0] || '?').toUpperCase(), bot: j.bot })),
     });
-    plateau.creer(etat.entrepot);
+    plateau.creer(mondeAffiche(p, ctx()));
     const commandes = vue?.commandes || new Commandes({ onPas: bouger, onTouche: touche });
     const temps = el('span', { class: 'en-temps', role: 'timer', 'aria-label': 'Temps restant' });
     const annulations = el('span', { class: 'en-annulations' });
     const legende = el('ul', { class: 'en-legende', 'aria-label': 'Zones' },
-        etat.entrepot.zones.map((z, i) => el('li', {}, el('b', {}, lettre(i)), ' ', nomZone(z.etiquette))));
+        p.zones.map((z, i) => el('li', {}, el('b', {}, lettre(i)), ' ', nomZone(z.zone))));
     const message = el('p', { class: 'en-message', role: 'status' });
-    const verdict = el('div', { class: 'en-verdict', role: 'status', hidden: true });
+    const verdictBandeau = el('div', { class: 'en-verdict', role: 'status', hidden: true });
     const outils = el('div', { class: 'en-outils', role: 'group', 'aria-label': 'Outils' });
     const coequipier = el('p', { class: 'en-coequipier nv-doux' });
-    vue = { plateau, commandes, temps, annulations, message, verdict, outils, coequipier };
-    afficher(el('section', { class: 'en-jeu', 'aria-label': `${majuscule(t.entrepot)} ${n + 1}` },
+    vue = { plateau, commandes, temps, annulations, message, verdict: verdictBandeau, outils, coequipier };
+    afficher(el('section', { class: 'en-jeu', 'aria-label': `${majuscule(t.entrepot)} ${p.entrepot + 1}` },
         el('header', { class: 'en-entete' },
-            el('span', { class: 'en-entete__lieu' }, `${n + 1}/${etat.partie.difficultes.length} · ${t.lieux?.[difficulte] || ''}`),
+            el('span', { class: 'en-entete__lieu' }, `${p.entrepot + 1}/${p.plans.length} · ${t.lieux?.[ref.difficulte] || ''}`),
             temps, annulations),
         el('p', { class: 'en-consigne' }, etat.config.consigne || t.consigne),
         legende,
-        el('div', { class: 'en-centre' }, plateau.racine, verdict),
+        el('div', { class: 'en-centre' }, plateau.racine, verdictBandeau),
         message, coequipier, outils,
         el('div', { class: 'en-commandes' }, commandes.croix())));
     commandes.brancher();
+    if (!mesDockers().includes(etat.controle)) etat.controle = moi();
+    poserMesDockers();
+    envoyerPositions(true);
 }
 
 function majJeu() {
-    if (!vue || !etat.entrepot) return;
-    const e = etat.entrepot;
-    vue.plateau.maj(e, { controle: etat.controle, coincees: etat.coincees });
-    vue.annulations.textContent = `↶ ${e.annulations}`;
-    vue.annulations.setAttribute('aria-label', `${e.annulations} annulation${e.annulations > 1 ? 's' : ''}`);
+    if (!vue || !enJeu()) return;
+    const p = etat.partage;
+    const m = mondeAffiche(p, ctx());
+    calculerCoincees(m);
+    vue.plateau.maj(m, { controle: noms().indexOf(etat.controle), coincees: etat.coincees });
+    vue.annulations.textContent = `↶ ${p.annulations}`;
+    vue.annulations.setAttribute('aria-label', `${p.annulations} annulation${p.annulations > 1 ? 's' : ''}`);
     majTemps();
     const t = textes();
     const message = etat.message || (etat.coincees.length ? t.coincee : '');
     vue.message.textContent = message;
     vue.message.className = `en-message${message ? ' nv-alerte nv-alerte--info' : ''}`;
-    vue.coequipier.textContent = etat.controle === 0
-        ? `${nomBot()} (bot) attend. Sur votre case, il pousse avec vous les caisses lourdes (×2).`
-        : `Vous déplacez ${nomBot()} (bot). Revenez à votre docker avec « Changer de docker ».`;
+    vue.coequipier.textContent = texteEquipe();
     // Les outils sont redessinés : le bouton qui avait le focus (clavier) le garde
     const focus = [...vue.outils.children].indexOf(document.activeElement);
-    vue.outils.replaceChildren(...(etat.vote ? outilsVote() : outilsJeu(e)));
+    const vote = voteOuvert(p);
+    vue.outils.replaceChildren(...(vote ? outilsVote(vote) : etat.confirmer ? outilsConfirmer() : outilsJeu(p)));
     if (focus >= 0) {
         const cible = vue.outils.children[focus];
         (cible && !cible.disabled ? cible : vue.outils.querySelector('button:not(:disabled)'))?.focus();
     }
 }
 
-function outilsJeu(e) {
+function texteEquipe() {
+    const bot = mesBots()[0];
+    if (!bot) {
+        const presents = presentsDe(joueurs(), etat.equipe.presents(), moi());
+        const autres = joueurs().filter(j => j.nom !== moi()).map(j => j.nom + (j.bot || presents.includes(j.nom) ? '' : ' (absent)'));
+        return `Avec ${autres.join(', ')}. Une ${textes().caisseLourde} se pousse à deux, dans le même sens.`;
+    }
+    return etat.controle === moi()
+        ? `${bot} (bot) attend. Sur votre case, il pousse avec vous les caisses lourdes (×2).`
+        : `Vous déplacez ${bot} (bot). Revenez à votre docker avec « Changer de docker ».`;
+}
+
+function outilsJeu(p) {
     return [
-        el('button', { type: 'button', class: 'nv-bouton', disabled: e.annulations <= 0 || e.historique.length === 0, onclick: faireAnnuler, 'aria-keyshortcuts': 'U' }, `Annuler (${e.annulations})`),
-        el('button', { type: 'button', class: 'nv-bouton', onclick: () => { etat.vote = true; majJeu(); vue.outils.querySelector('button')?.focus(); } }, 'Recommencer'),
-        el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret', 'aria-pressed': String(etat.controle === 1), onclick: changerDocker, 'aria-keyshortcuts': 'E' }, '⇄ Changer de docker'),
+        el('button', { type: 'button', class: 'nv-bouton', disabled: p.annulations <= 0 || p.historique.length === 0, onclick: faireAnnuler, 'aria-keyshortcuts': 'U' }, `Annuler (${p.annulations})`),
+        el('button', { type: 'button', class: 'nv-bouton', onclick: () => { etat.confirmer = true; majJeu(); vue.outils.querySelector('button')?.focus(); } }, 'Recommencer'),
+        mesBots().length ? el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret', 'aria-pressed': String(etat.controle !== moi()), onclick: changerDocker, 'aria-keyshortcuts': 'E' }, '⇄ Changer de docker') : null,
+    ].filter(Boolean);
+}
+
+function outilsConfirmer() {
+    const seul = !joueurs().some(j => !j.bot && j.nom !== moi());
+    return [
+        el('span', { class: 'en-outils__question' }, seul ? `Recommencer l'${textes().entrepot} ?` : 'Proposer de recommencer ?'),
+        el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: proposerRecommencer }, 'Oui'),
+        el('button', { type: 'button', class: 'nv-bouton', onclick: () => { etat.confirmer = false; majJeu(); } }, 'Non'),
     ];
 }
 
-function outilsVote() {
+function outilsVote(vote) {
+    const { presents, bots } = presentsDuVote();
+    const attendus = presents.length - bots.length;
+    if (vote.oui.includes(moi())) {
+        return [el('span', { class: 'en-outils__question' }, `Recommencer : ${vote.oui.length} oui sur ${attendus}…`)];
+    }
     return [
-        el('span', { class: 'en-outils__question' }, `Recommencer l'${textes().entrepot} ?`),
-        el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: faireRecommencer }, 'Oui'),
-        el('button', { type: 'button', class: 'nv-bouton', onclick: () => { etat.vote = false; majJeu(); } }, 'Non'),
+        el('span', { class: 'en-outils__question' }, `${vote.par} veut recommencer : d'accord ?`),
+        el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => voterRecommencer(vote, true) }, 'Oui'),
+        el('button', { type: 'button', class: 'nv-bouton', onclick: () => voterRecommencer(vote, false) }, 'Non'),
     ];
 }
 
 function majTemps() {
-    const reste = restant(etat.entrepot, maintenant());
-    if (reste === null) {
+    const p = etat.partage;
+    const limite = p.plans[p.entrepot].limite;
+    if (!limite) {
         vue.temps.textContent = '';
         return;
     }
-    const enAlerte = alerte(etat.entrepot, maintenant());
+    const reste = Math.max(0, p.debut + limite * 1000 - maintenant());
+    const enAlerte = reste > 0 && reste <= 30000;
     vue.temps.textContent = enAlerte ? `Plus que ${duree(reste)}` : duree(reste);
     vue.temps.classList.toggle('en-temps--alerte', enAlerte);
 }
 
 function tic() {
-    if (!etat.entrepot || !vue) return;
-    majTemps();
-    verifierFin();
+    if (!etat.equipe) return;
+    const p = etat.partage;
+    if (p && !p.fin) {
+        if (maintenant() >= p.debut && !etat.ecran?.startsWith('jeu-')) rendre();
+        else if (vue) majTemps();
+        else if (maintenant() < p.debut) majAttente(p);
+    }
+    envoyerPositions();
+    arbitrer();
 }
 
-// --- Actions -------------------------------------------------------------------------------------------------------
+// --- Actions du joueur ---------------------------------------------------------------------------------------------
 function bouger(sens) {
-    if (!etat.entrepot || etat.bilan) return;
-    const r = jouerAvecCoequipier(etat.entrepot, etat.controle, sens, maintenant());
-    etat.entrepot = r.entrepot;
-    etat.message = r.evenement === 'tentative' ? textes().lourde : null;
-    if (r.evenement === 'tentative') annoncer(textes().lourde);
-    if (r.pousse) {
-        jugerCaisses(r.aJuger);
-        calculerCoincees();
+    if (!vue || !enJeu() || etat.enVol) return;
+    const p = etat.partage;
+    const m = mondeAffiche(p, ctx());
+    const d = m.monde.dockers[noms().indexOf(etat.controle)];
+    if (!d) return;
+    const suite = pas(m.monde, d.x, d.y, sens);
+    if (!suite) return;
+    if (suite.type === 'poussee' || suite.type === 'tentative') {
+        pousserCaisse(sens, suite.caisse);
+        return;
     }
+    etat.positions[etat.controle] = { x: suite.x, y: suite.y };
+    signalerPosition(etat.controle);
+    if (etat.message && !voteOuvert(p)) etat.message = null;
     majJeu();
-    verifierFin();
+}
+
+async function pousserCaisse(sens, caisse) {
+    etat.enVol = true;
+    const joueur = etat.controle;
+    const entrepot = etat.partage.entrepot;
+    const aides = mesDockers().filter(n => n !== joueur);
+    try {
+        const r = await ecrire((lu) => pousser(lu, ctx(entrepot), {
+            joueur, sens, attendu: { element: caisse.element, x: caisse.x, y: caisse.y }, maintenant: maintenant(), aides,
+        }));
+        if (!r) return;
+        // Mes dockers ont bougé (celui qui pousse prend la place de la caisse, celui qui aide le suit)
+        for (const nom of mesDockers()) {
+            if (r.positions[nom]) etat.positions[nom] = r.positions[nom];
+        }
+        mesDockers().forEach(signalerPosition);
+        if (r.evenement === 'tentative') afficherMessage(textes().lourde);
+        else etat.message = null;
+        majJeu();
+        await jugerCaisses(r.aJuger, entrepot);
+    } finally {
+        etat.enVol = false;
+    }
+}
+
+/** Verdict de chaque caisse immobilisée dans une zone, écrit par cet appareil (et des caisses qui tombent ensuite). */
+async function jugerCaisses(aJuger, entrepot) {
+    const file = [...aJuger];
+    while (file.length) {
+        const a = file.shift();
+        const juste = await verdict(a.element, a.etiquette);
+        const r = await ecrire((lu) => juger(lu, ctx(entrepot), { ...a, juste }));
+        if (r) file.push(...r.aJuger);
+    }
 }
 
 function touche(cle) {
-    if (!etat.entrepot || etat.bilan) return false;
+    if (!vue || !enJeu()) return false;
     if (cle === 'u') { faireAnnuler(); return true; }
-    if (cle === 'e') { changerDocker(); return true; }
+    if (cle === 'e' && mesBots().length) { changerDocker(); return true; }
     return false;
 }
 
 function changerDocker() {
-    etat.controle = etat.controle === 0 ? 1 : 0;
-    annoncer(etat.controle === 0 ? 'Vous déplacez votre docker' : `Vous déplacez ${nomBot()}`);
+    const miens = mesDockers();
+    etat.controle = miens[(miens.indexOf(etat.controle) + 1) % miens.length];
+    annoncer(etat.controle === moi() ? 'Vous déplacez votre docker' : `Vous déplacez ${etat.controle}`);
     majJeu();
 }
 
-function faireAnnuler() {
-    const r = annuler(etat.entrepot);
-    if (!r) {
-        etat.message = etat.entrepot.annulations <= 0 ? 'Plus d\'annulation' : 'Rien à annuler';
-        annoncer(etat.message);
-        majJeu();
-        return;
-    }
-    etat.entrepot = r.entrepot;
-    etat.message = null;
-    jugerCaisses(r.aJuger);
-    calculerCoincees();
-    majJeu();
-    verifierFin();
-}
-
-function faireRecommencer() {
-    const t = maintenant();
-    // Seul avec le bot : le joueur propose (il dit oui), le bot dit toujours oui → accepté
-    const propose = proposer(etat.entrepot, MOI, t);
-    etat.vote = false;
-    if (issueDuVote(propose, [MOI, 'bot'], t, ['bot']) === 'accepte') {
-        const r = recommencer(propose);
-        etat.entrepot = r.entrepot;
-        etat.message = null;
-        jugerCaisses(r.aJuger);
-        calculerCoincees();
-        annoncer(`${majuscule(textes().entrepot)} recommencé`);
-    }
-    majJeu();
-    verifierFin();
-}
-
-/** Verdict de chaque caisse immobilisée dans une zone (et des caisses qui tombent ensuite dans une zone). */
-function jugerCaisses(aJuger) {
-    const file = [...aJuger];
-    const table = tableDesZones(etat.pack.objets);
-    while (file.length) {
-        const { caisse, element, etiquette } = file.shift();
-        const actuelle = etat.entrepot.monde.caisses.find(c => c.id === caisse);
-        if (!actuelle || actuelle.fixee) continue;
-        const juste = verdictLocal(table, element, etiquette);
-        const r = juger(etat.entrepot, caisse, juste);
-        etat.entrepot = r.entrepot;
-        file.push(...r.aJuger);
-        if (juste) {
-            etat.inventaire.push({ element, entrepot: etat.partie.entrepot });
-        } else {
-            etat.erreurs[element] = (etat.erreurs[element] || 0) + 1;
+async function faireAnnuler() {
+    if (etat.enVol) return;
+    etat.enVol = true;
+    const entrepot = etat.partage.entrepot;
+    try {
+        const r = await ecrire((lu) => annuler(lu, ctx(entrepot)));
+        if (!r) {
+            afficherMessage(etat.partage.annulations <= 0 ? 'Plus d\'annulation' : 'Rien à annuler');
+            majJeu();
+            return;
         }
-        montrerVerdict(juste, element);
+        etat.message = null;
+        await jugerCaisses(r.aJuger, entrepot);
+    } finally {
+        etat.enVol = false;
     }
+}
+
+async function proposerRecommencer() {
+    etat.confirmer = false;
+    const entrepot = etat.partage.entrepot;
+    await ecrire((lu) => proposer(lu, ctx(entrepot), { joueur: moi(), maintenant: maintenant() }));
+    majJeu();
+    arbitrer();
+}
+
+async function voterRecommencer(vote, oui) {
+    const entrepot = etat.partage.entrepot;
+    await ecrire((lu) => voter(lu, ctx(entrepot), { joueur: moi(), oui, a: vote.a, maintenant: maintenant() }));
+    majJeu();
 }
 
 function montrerVerdict(juste, element) {
+    if (!vue) return;
     const o = objet(element);
     const t = textes();
     clearTimeout(etat.verdictMinuteur);
-    const fermer = () => { vue.verdict.hidden = true; };
+    const fermer = () => { if (vue) vue.verdict.hidden = true; };
     vue.verdict.className = `en-verdict${juste ? '' : ' en-verdict--fausse'}`;
     vue.verdict.replaceChildren(...(juste
         ? [el('p', { class: 'en-verdict__titre' }, `🔒 ${o.icone || ''} ${o.nom} · ${nomZone(o.zone)}`), el('p', { class: 'en-verdict__fiche' }, o.fiche)]
@@ -295,54 +735,16 @@ function montrerVerdict(juste, element) {
     etat.verdictMinuteur = setTimeout(fermer, juste ? 9000 : 4000);
 }
 
-/** Caisses coincées : calcul borné à 150 ms (au-delà, rien n'est signalé). */
-function calculerCoincees() {
+/** Caisses coincées : recalculées quand les caisses bougent, calcul borné à 150 ms (au-delà, rien n'est signalé). */
+function calculerCoincees(m) {
+    const cle = `${etat.partage.entrepot}|${etat.partage.caisses.map(c => `${c.x},${c.y}${c.fixee ? 'f' : ''}`).join(';')}`;
+    if (cle === etat.cleCoincees) return;
+    etat.cleCoincees = cle;
     const horloge = () => performance.now();
-    etat.coincees = coincees(etat.entrepot, { echeance: horloge() + 150, horloge });
+    etat.coincees = coincees(m, { echeance: horloge() + 150, horloge });
 }
 
-// --- Écran 4 : entrepôt rangé ou temps écoulé --------------------------------------------------------------------
-function verifierFin() {
-    if (!etat.entrepot || etat.bilan) return;
-    const t = maintenant();
-    const fin = finDEntrepot(etat.entrepot, etat.partie, t);
-    if (!fin) return;
-    clearInterval(etat.minuteur);
-    vue?.commandes.debrancher();
-    const fixees = etat.entrepot.monde.caisses.filter(c => c.fixee).map(c => c.element);
-    const erreurs = etat.entrepot.erreurs;
-    const score = scoreEntrepot({ fixees, erreurs: etat.erreurs, range: fin.cause === 'range', restant: restant(etat.entrepot, t) });
-    etat.score += score;
-    majScore();
-    // Temps écoulé : les caisses non fixées sont passées (en ligne : `partie.passer(fin.passer)`, #348)
-    etat.bilan = { ...fin, fixees, erreurs, score };
-    ecranBilan();
-}
-
-function ecranBilan() {
-    const t = textes();
-    const { cause, fixees, erreurs, score, partie, passer } = etat.bilan;
-    const titre = cause === 'range' ? t.range : t.tempsEcoule;
-    afficher(el('section', { class: 'nv-panneau nv-pile en-bilan' },
-        el('h1', {}, titre),
-        el('p', {}, `${fixees.length} ${t.caisse}${fixees.length > 1 ? 's' : ''} rangée${fixees.length > 1 ? 's' : ''}`
-            + `${passer.length ? `, ${passer.length} passée${passer.length > 1 ? 's' : ''}` : ''} · ${erreurs} erreur${erreurs > 1 ? 's' : ''} · ${score} points`),
-        fiches(fixees),
-        el('button', {
-            type: 'button', class: 'nv-bouton nv-bouton--principal nv-bouton--large',
-            onclick: () => {
-                etat.partie = partie;
-                etat.bilan = null;
-                etat.entrepot = null;
-                if (partie.fin) ecranFin();
-                else introEntrepot();
-            },
-        }, partie.fin ? 'Voir le résultat' : `${majuscule(t.entrepot)} suivant`)));
-    annoncer(titre);
-    app.querySelector('h1').setAttribute('tabindex', '-1');
-    app.querySelector('h1').focus();
-}
-
+// --- Fin de partie -------------------------------------------------------------------------------------------------
 /** Fiches relisibles des objets rangés. */
 function fiches(elements) {
     if (!elements.length) return null;
@@ -354,27 +756,32 @@ function fiches(elements) {
     }));
 }
 
-// --- Écran 6 : fin de partie --------------------------------------------------------------------------------------
-function ecranFin() {
+function ecranFin(p) {
+    etat.ecran = 'fin';
+    vue?.commandes.debrancher();
+    vue = null;
     const t = textes();
-    const erreurs = Object.values(etat.erreurs).reduce((a, b) => a + b, 0);
-    const rangees = etat.inventaire.map(i => i.element);
+    const erreursTotal = Object.values(p.erreurs).reduce((a, b) => a + b, 0);
+    const b = p.bilan;
     afficher(el('section', { class: 'nv-panneau nv-pile en-fin' },
-        el('h1', {}, `Score de l'équipe : ${etat.score}`),
-        el('ul', { class: 'en-joueurs', 'aria-label': 'Joueurs' },
-            el('li', {}, `Vous : ${rangees.length} ${t.caisse}${rangees.length > 1 ? 's' : ''} rangée${rangees.length > 1 ? 's' : ''}, ${erreurs} erreur${erreurs > 1 ? 's' : ''}`),
-            el('li', {}, `${nomBot()} (bot)`)),
+        b ? el('p', { class: 'nv-doux' }, `${b.cause === 'range' ? t.range : t.tempsEcoule} ${resumeBilan(b)}`) : null,
+        el('h1', { tabindex: '-1' }, `Score de l'équipe : ${p.score}`),
+        el('p', {}, `${p.inventaire.length} ${t.caisse}${p.inventaire.length > 1 ? 's' : ''} rangée${p.inventaire.length > 1 ? 's' : ''}, ${erreursTotal} erreur${erreursTotal > 1 ? 's' : ''}`),
+        el('ul', { class: 'en-joueurs', 'aria-label': 'Équipe' }, joueurs().map(j => el('li', {}, majuscule(nomAffiche(j))))),
         el('h2', {}, 'Inventaire'),
-        fiches(rangees) || el('p', { class: 'nv-doux' }, 'Aucune marchandise rangée.'),
+        fiches(p.inventaire) || el('p', { class: 'nv-doux' }, 'Aucune marchandise rangée.'),
         el('p', { class: 'nv-doux' }, t.demonstration),
         el('div', { class: 'en-fin__boutons' },
-            el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: partir }, `Un nouvel ${t.entrepot}`),
+            etat.equipe.enLigne
+                ? el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => etat.partie.quitter() }, 'Quitter l\'équipe')
+                : el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: partirHorsLigne }, `Un nouvel ${t.entrepot}`),
             el('button', { type: 'button', class: 'nv-bouton', onclick: () => api.bandeau.retourPortail?.() }, 'Retour au parcours'))));
-    annoncer(`Score de l'équipe : ${etat.score}`);
+    app.querySelector('h1').focus();
+    annoncer(`Score de l'équipe : ${p.score}`);
 }
 
-function majScore() {
-    if (api.bandeau.actif?.()) api.bandeau.score?.(etat.score);
+function majScore(score) {
+    if (api.bandeau.actif?.()) api.bandeau.score?.(score);
 }
 
 // --- Outils ---------------------------------------------------------------------------------------------------------
@@ -401,26 +808,29 @@ function reglagesBruts(config) {
 }
 
 // --- Démarrage ------------------------------------------------------------------------------------------------------
+/** Configuration et manifeste ; hors ligne (sans Navinum) : valeurs par défaut du manifeste, sinon celles du jeu. */
 async function chargerConfiguration() {
     try {
-        return (await api.configuration.charger()).config || {};
+        // `manifeste` : ni lancement ni Navinum joignable, seulement les valeurs par défaut du manifeste
+        const { config, manifest, source } = await api.configuration.charger();
+        return { config: config || {}, manifeste: manifest || null, enLigne: source !== 'manifeste' };
     } catch {
-        // Hors ligne ou sans Navinum : valeurs par défaut du manifeste, sinon celles du jeu
         try {
-            return (await api.interactifs.chargerManifeste(new URL('navinum.json', document.baseURI).href)).defaults || {};
+            const manifeste = await api.interactifs.chargerManifeste(new URL('navinum.json', document.baseURI).href);
+            return { config: manifeste.defaults || {}, manifeste: null, enLigne: false };
         } catch {
-            return {};
+            return { config: {}, manifeste: null, enLigne: false };
         }
     }
 }
 
 async function demarrer() {
-    api.horloge.synchroniser?.();
-    etat.config = await chargerConfiguration();
+    api.horloge.synchroniser?.()?.catch?.(() => null);
+    Object.assign(etat, await chargerConfiguration());
     etat.pack = PACKS[etat.config.theme] || PACKS.voyage;
-    const erreurs = erreursDeConfiguration({ ...etat.config, ...reglagesBruts(etat.config) });
-    if (erreurs.length) console.warn(`[rangement] configuration : ${erreurs.join(' ; ')} (réglages par défaut du jeu)`);
-    etat.reglages = reglages(erreurs.length ? {} : etat.config);
+    const erreursConfig = erreursDeConfiguration({ ...etat.config, ...reglagesBruts(etat.config) });
+    if (erreursConfig.length) console.warn(`[rangement] configuration : ${erreursConfig.join(' ; ')} (réglages par défaut du jeu)`);
+    etat.reglages = reglages(erreursConfig.length ? {} : etat.config);
     document.title = `${etat.config.titre || textes().titre} — Navinum`;
     if (etat.config.bandeau !== false) {
         try { api.bandeau.afficher(); } catch { /* jamais bloquant */ }
@@ -429,7 +839,18 @@ async function demarrer() {
     etat.plansPrets = validerPlansDuMusee(etat.config.plans, { attendre: () => new Promise(requestAnimationFrame) })
         .then((valides) => { etat.bibliotheque = [...PLANS, ...valides]; })
         .catch(() => null);
-    ecranAccueil();
+    if (!etat.enLigne) return ecranAccueilHorsLigne();
+    try {
+        etat.partie = api.multijoueur.partie({ interactif: etat.manifeste?.id });
+        etat.partie.onChange(surPartie);
+        if (/[?&]debug\b/.test(window.location.search)) Object.assign(window, { rangement: etat }); // essais
+        etat.joueur = await api.auth.exigerJoueur();
+        // Page rechargée en pleine partie : le joueur reprend sa place (#276) ; surPartie montre l'entrepôt
+        if (await etat.partie.reprendre()) return undefined;
+        return ecranAccueil();
+    } catch (e) {
+        return afficher(el('p', { class: 'nv-alerte nv-alerte--erreur', role: 'alert' }, erreurs.decrire(e).message));
+    }
 }
 
 demarrer();

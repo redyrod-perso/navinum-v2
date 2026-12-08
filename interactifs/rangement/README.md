@@ -10,7 +10,7 @@ npm run build   # → public/interactifs/<identifiant>/ (à commiter ; la CI le 
 npm run dev     # Vite ; /build, /theme et /config.js relayés vers le Navinum local
 ```
 
-- `public/navinum.json` : manifeste (configuration, épreuve, événements `rangement.*`, gamification). Monter sa
+- `public/navinum.json` : manifeste (configuration, bot, délai de retour, rythme des signaux). Monter sa
   `version` à chaque changement, sinon les nouvelles règles ne sont pas importées.
 - `src/logique/` : règles du jeu en fonctions pures, testées par `npm test` ; `src/affichage/` : rendu ;
   `src/main.js` : écrans et lien avec Navinum ; `src/themes/<thème>/` : pack du thème.
@@ -24,7 +24,8 @@ Règles de « La malle à ranger » en fonctions pures, sans DOM ni librairie :
 |---|---|
 | `monde.js` | grille fixe, caisses, dockers ; `agir()` : marcher, échelles, chute, marche d'une case, poussée, chute des caisses, caisse lourde (deux dockers, même sens, moins d'une seconde) |
 | `entrepot.js` | `jouer()`, `juger()` (fixée, ou retour au départ), `annuler()` (ces trois-là et `recommencer()` rendent `aJuger` : caisses immobilisées dans une zone, y compris par une chute), vote `proposer()` / `voter()` / `issueDuVote()`, `recommencer()`, `coincees()` (bloquée seule **et** entrepôt qui ne peut plus être rangé ; dans le doute, rien), temps (`restant`, `alerte`, `ecoule`, `aPasser`), suite des entrepôts, `tirerPlan()` |
-| `jeu.js` | partie seule hors ligne : `tirerLots()` (objets de chaque entrepôt, zones différentes, étiquettes mélangées), `tableDesZones()` (pour `verdictLocal`), `reglages()`, `scoreEntrepot()` (100 par caisse, + 50 du premier coup, + temps restant / 2 s si rangé), `jouerAvecCoequipier()` (le coéquipier sur la même case pousse les caisses lourdes avec le joueur) |
+| `equipe.js` | partie à plusieurs (#347) : état partagé de l'équipe et ses actions, chacune appliquée par `modifier()` à l'état relu (`pousser()`, `juger()`, `annuler()`, `proposer()` / `voter()` / `cloreVote()`, `finir()`, `etatDeDepart()`) ; elle lève `Abandon` si ce qu'a vu le joueur ne tient plus (caisse déplacée, vote fini, autre entrepôt) ; `arbitre()` et `presentsDe()` (un joueur `parti` n'est plus présent) ; tentatives d'une caisse lourde à l'heure du serveur, avec un écart d'horloge toléré de 250 ms (`recaler()`) |
+| `jeu.js` | partie seule hors ligne : `tirerLots()` (objets de chaque entrepôt, zones différentes, étiquettes mélangées), `tableDesZones()` (pour `verdictLocal`), `reglages()`, `scoreEntrepot()` (100 par caisse, + 50 du premier coup, + temps restant / 2 s si rangé), `jouerAvecCoequipier()` (le coéquipier sur la même case pousse les caisses lourdes avec le joueur ; en ligne, seulement les bots animés par l'appareil, option `aides`) |
 | `plan.js` | format des plans (11 lignes de 8 caractères), `lirePlan()`, `miroir()` |
 | `solveur.js` | `resoudre()` (largeur, deux dockers supposés ; `affectation` : chaque caisse dans sa zone ; `livree` : une seule caisse poussée ; `echeance` : arrêt à l'heure donnée), `nonLivrables()` (affectations sans ordre de livraison caisse par caisse), `coincee()`, `replacement()`, `validerPlan()` (affectations vérifiées sur le plan, le miroir par symétrie ; accès ; `erreursDeDifficulte()`) |
 | `plans.js` | les 20 plans embarqués (5 faciles, 8 moyens, 7 difficiles), validés par `tests/plans.test.js` |
@@ -46,12 +47,40 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
   de 32 px à 11 px) ; caisse lourde : double bordure et « ×2 » ; fixée : cadenas ; coincée : contour pointillé.
 - **Commandes** (`src/affichage/commandes.js`) : croix de 4 boutons de 52 px (maintien = 5 pas par seconde), flèches
   ou ZQSD, **U** annuler, **E** changer de docker ; l'écouteur clavier ne vit que pendant le jeu.
-- **Coéquipier** (en attendant le bot de #347) : le second docker reste immobile ; « Changer de docker » le prend en
-  main ; sur la même case que le joueur, il pousse avec lui (caisses lourdes), puis le joueur le rejoint s'il peut y
+- **Bot** (en attendant son cerveau, #347 partie 2) : le docker du bot reste immobile ; « Changer de docker » le prend
+  en main ; sur la même case que le joueur, il pousse avec lui (caisses lourdes), puis le joueur le rejoint s'il peut y
   marcher (`jouerAvecCoequipier()`).
-- **Hors ligne** : sans Navinum, la configuration vient des valeurs par défaut du manifeste ; les objets de chaque
-  entrepôt sont tirés par le jeu (`tirerLots()`) ; le temps suit `api.horloge` ; « Recommencer » est accepté tout de
-  suite (le bot dit oui).
+- **Hors ligne** : sans Navinum (`configuration.charger()` rend la source `manifeste`), la configuration vient des
+  valeurs par défaut du manifeste ; le joueur et son bot jouent sur l'appareil (`equipeLocale`, mêmes règles qu'en
+  ligne) ; les objets de chaque entrepôt sont tirés par le jeu (`tirerLots()`) ; le temps suit `api.horloge`.
+
+## À plusieurs en ligne (#347 partie 1)
+
+- **Équipe** : « Créer une équipe » (groupe privé, code à donner) ou « Rejoindre une équipe » (code, ou lien
+  d'invitation) ; salon : code, dockers ; l'hôte lance la partie. De 1 à 4 joueurs (`joueursMax`) ; seul, le serveur
+  ajoute un bot (`x-navinum.bot`, `partie.bots()`), animé par l'appareil du joueur.
+- **État partagé** (`partie.etatPartage`, toujours par `modifier()`, moins de 4 Ko : schéma en tête de
+  `src/logique/equipe.js`) : entrepôt en cours, plans et objets tirés au départ, `debut`, caisses, zones, annulations,
+  historique, tentatives sur les caisses lourdes, vote, erreurs, inventaire, score, bilan du dernier entrepôt.
+- **Qui écrit quoi** : l'appareil qui pousse calcule la poussée et la chute ; si la caisse a bougé entre-temps (conflit
+  de version, puis relecture), il abandonne et le docker reste devant : deux poussées simultanées ne déplacent la
+  caisse qu'une fois. Il demande ensuite le verdict (`verdict()` dans `src/main.js`, le seul endroit à changer pour
+  `partie.verifier()`, #348) et l'écrit. Caisse lourde : la première tentative entre dans `lourdes`, la seconde (autre
+  docker, même sens, moins d'une seconde, heure du serveur) la pousse ; les autres joueurs voient « X pousse une caisse
+  lourde : poussez avec lui ».
+- **Arbitre** : le joueur présent de plus petit rang (un joueur qui quitte sa page est marqué `parti` tout de suite,
+  la présence peut le garder quelques secondes : `parti` l'emporte). Il écrit le départ, clôt les votes (tous les
+  présents ont dit oui, le bot toujours ; refusé au premier non ; annulé après 20 s), règle la fin de l'entrepôt (rangé,
+  ou temps écoulé : caisses passées, score, bilan, entrepôt suivant 15 s plus tard) et juge une caisse restée 3 s
+  dans une zone sans verdict (appareil parti juste après sa poussée). Chacune de ses écritures vérifie l'état relu :
+  deux arbitres d'un instant (changement de présence) ne font rien deux fois.
+- **Dockers** : signal éphémère `pos` `{ x, y, e }` à chaque pas (200 ms au plus entre deux envois,
+  `x-navinum.signaux`), toutes les 3 s à l'arrêt et dès qu'un joueur arrive ; les bots signalent avec `{ bot }`.
+- **Temps commun et reprise** : `debut` dans l'état partagé (heure du serveur) ; une page rechargée revient dans la
+  partie (`partie.reprendre()`, `x-navinum.retour.delai` = 300 s) au même entrepôt, au même état et au même temps
+  restant ; son docker repart du départ de l'entrepôt jusqu'à son premier pas.
+- **Écrans** : entre deux entrepôts, une annonce commune (bilan du précédent, lieu, temps, compte à rebours) ;
+  pendant un vote, la question remplace les outils.
 - **Mise en page** : portrait (une colonne, plateau sur la place restante, `100dvh` sous le bandeau) ; paysage
   (≤ 500 px de haut) : outils à gauche, plateau au centre, croix à droite, consigne et ligne du coéquipier masquées.
 

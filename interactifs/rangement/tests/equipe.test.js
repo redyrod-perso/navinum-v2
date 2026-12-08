@@ -1,0 +1,243 @@
+// La partie à plusieurs (#347) : état partagé, actions par modifier(), arbitre, caisse lourde à deux, vote, fin.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+    Abandon, annuler, arbitre, cloreVote, presentsDe, ECART_HORLOGES, enAttenteDeVerdict, entrepotDe, etatDeDepart, finir, juger,
+    mondeAffiche, PAUSE, planDe, pousser, proposer, recaler, tirerPlans, voteOuvert, voter,
+} from '../src/logique/equipe.js';
+import { DUREE_VOTE } from '../src/logique/entrepot.js';
+import { PLANS } from '../src/logique/plans.js';
+
+/** Plan de 11 lignes : les lignes données en bas, du vide au-dessus. */
+const plan = (...bas) => [...Array(11 - bas.length).fill('........'), ...bas];
+const BIBLIO = [
+    { id: 'p1', difficulte: 'facile', plan: plan('.dc..z..', 'XXXXXXXX') },
+    { id: 'p2', difficulte: 'moyen', plan: plan('.d=..z..', 'XXXXXXXX') },
+    { id: 'p3', difficulte: 'facile', plan: plan('.dc.cz.z', 'XXXXXXXX') },
+];
+const Y = 9; // rangée des caisses dans ces plans
+
+/** Partie de démonstration : entrepôts `ids`, objets 10, 11… étiquettes = zones « a », « b »… */
+function partie(ids, { debut = 0, limite = 60, annulations = 3 } = {}) {
+    const plans = ids.map(id => ({ id, miroir: false, difficulte: 'facile', limite }));
+    let rang = 10;
+    const lots = ids.map((id) => {
+        const n = planDe({ id }, BIBLIO).join('').split('').filter(c => c === 'c' || c === '=').length;
+        const elements = Array.from({ length: n }, () => rang++);
+        return { elements, etiquettes: elements.map(e => `zone-${e}`) };
+    });
+    return etatDeDepart({ plans, lots, annulations, plan: planDe(plans[0], BIBLIO), debut });
+}
+
+/** Contexte d'un appareil : joueurs (puis bots), positions connues, entrepôt vu. */
+const ctx = (etat, noms = ['Léa', 'Sam'], positions = {}) => ({
+    planDe: (ref) => planDe(ref, BIBLIO), noms, positions, entrepot: etat.entrepot,
+});
+
+/** Serveur simulé : version comparée, `modifier()` rejoue `fn` sur l'état relu en cas de conflit (comme la librairie). */
+function serveur(etat) {
+    const s = { etat, version: 1 };
+    s.ecrire = (suivant, version) => {
+        if (version !== s.version) return false;
+        s.etat = suivant;
+        s.version += 1;
+        return true;
+    };
+    s.modifier = (fn) => {
+        for (;;) {
+            const { etat: lu, version } = { etat: s.etat, version: s.version };
+            if (s.ecrire(fn(lu), version)) return s.etat;
+        }
+    };
+    return s;
+}
+
+test('arbitre : le joueur présent de plus petit rang, jamais un bot ; il change quand il part', () => {
+    const joueurs = [{ nom: 'Léa' }, { nom: 'Sam' }, { nom: 'Ali' }, { nom: 'Nellie', bot: true }];
+    assert.equal(arbitre(joueurs, ['Léa', 'Sam', 'Ali'], 'Sam'), 'Léa');
+    assert.equal(arbitre(joueurs, ['Sam', 'Ali'], 'Sam'), 'Sam', 'Léa est partie');
+    assert.equal(arbitre(joueurs, ['Ali'], 'Ali'), 'Ali');
+    assert.equal(arbitre(joueurs, ['Ali'], 'Sam'), 'Sam', 'la page compte comme présente (présence pas encore reçue)');
+    assert.equal(arbitre([{ nom: 'Léa', parti: true }, { nom: 'Sam' }], [], null), 'Sam', 'présence inconnue : joueurs non partis');
+    assert.equal(arbitre([{ nom: 'Nellie', bot: true }], ['Nellie'], null), null);
+});
+
+test('arbitre : un joueur parti (page quittée) ne l\'est plus, même si la présence le garde encore un instant', () => {
+    const joueurs = [{ nom: 'Léa', parti: true }, { nom: 'Sam' }, { nom: 'Nellie', bot: true }];
+    assert.equal(arbitre(joueurs, ['Léa', 'Sam'], 'Sam'), 'Sam');
+    assert.deepEqual(presentsDe(joueurs, ['Léa', 'Sam'], 'Sam'), ['Sam']);
+    assert.equal(arbitre([{ nom: 'Léa' }, { nom: 'Sam' }], ['Léa', 'Sam'], 'Sam'), 'Léa', 'Léa revenue : elle reprend l\'arbitrage');
+});
+
+test('état de départ : premier entrepôt ouvert, objets et étiquettes du lot, rien de joué', () => {
+    const e = partie(['p3', 'p1'], { debut: 5000 });
+    assert.equal(e.entrepot, 0);
+    assert.equal(e.debut, 5000);
+    assert.deepEqual(e.caisses.map(c => [c.element, c.x, c.y, c.fixee]), [[10, 2, Y, false], [11, 4, Y, false]]);
+    assert.deepEqual(e.zones, [{ x: 5, y: Y, zone: 'zone-10' }, { x: 7, y: Y, zone: 'zone-11' }]);
+    assert.deepEqual([e.annulations, e.historique, e.lourdes, e.vote, e.score, e.fin], [3, [], [], null, 0, false]);
+    const moteur = entrepotDe(e, ctx(e));
+    assert.equal(moteur.monde.dockers.length, 2);
+    assert.deepEqual(moteur.monde.dockers.map(d => [d.x, d.y]), [[1, Y], [1, Y]], 'dockers au départ du plan');
+    assert.equal(moteur.limite, 60);
+});
+
+test('état partagé : moins de 4 Ko pour une partie de 5 entrepôts difficiles du pack (16 Ko permis)', () => {
+    const { objets, zones } = JSON.parse(readFileSync(new URL('../src/themes/voyage/objets.json', import.meta.url)));
+    const difficultes = ['difficile', 'difficile', 'difficile', 'difficile', 'difficile'];
+    const plans = tirerPlans(PLANS, difficultes, { facile: 180, moyen: 300, difficile: 420 });
+    // 25 objets (le pack en a 16) aux identifiants de zone les plus longs du pack
+    const longues = [...zones].sort((a, b) => b.id.length - a.id.length).slice(0, 5).map(z => z.id);
+    const lots = Array.from({ length: 5 }, (_, n) => ({ elements: [0, 1, 2, 3, 4].map(i => 5 * n + i), etiquettes: longues }));
+    assert.ok(objets.length && lots.every(l => l.elements.length === 5));
+    let e = etatDeDepart({ plans, lots, annulations: 3, plan: planDe(plans[0], PLANS), debut: 1765100000000 });
+    e = { ...e, historique: Array(30).fill({ element: 4, de: [2, 1], a: [5, 3] }), inventaire: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+        erreurs: Object.fromEntries(Array.from({ length: 16 }, (_, i) => [i, 2])), lourdes: [{ element: 7, sens: 1, joueur: 'Passepartout', a: 1765100004000 }],
+        vote: { par: 'Passepartout', a: 1765100004000, oui: ['Léa', 'Sam', 'Ali', 'Passepartout'] },
+        bilan: { entrepot: 1, cause: 'temps', fixees: [1, 2, 3], passer: [4], erreurs: 3, score: 450 } };
+    assert.ok(new TextEncoder().encode(JSON.stringify(e)).length < 4096, `${JSON.stringify(e).length} octets`);
+});
+
+test('poussée : la caisse avance, le docker prend sa place ; abandon si la caisse a bougé entre-temps', () => {
+    const e = partie(['p1']);
+    const c = ctx(e, ['Léa', 'Sam']);
+    const r = pousser(e, c, { joueur: 'Léa', sens: 'droite', attendu: { element: 10, x: 2, y: Y }, maintenant: 100 });
+    assert.equal(r.evenement, 'poussee');
+    assert.deepEqual([r.etat.caisses[0].x, r.etat.caisses[0].y], [3, Y]);
+    assert.deepEqual(r.positions['Léa'], { x: 2, y: Y });
+    assert.deepEqual(r.etat.historique, [{ element: 10, de: [2, Y], a: [3, Y] }]);
+    assert.throws(() => pousser(r.etat, c, { joueur: 'Sam', sens: 'droite', attendu: { element: 10, x: 2, y: Y }, maintenant: 100 }), Abandon);
+    assert.throws(() => pousser(e, c, { joueur: 'Léa', sens: 'gauche', attendu: { element: 10, x: 2, y: Y }, maintenant: 100 }), Abandon, 'rien à pousser');
+});
+
+test('deux poussées simultanées de la même caisse ne la déplacent qu\'une fois (conflit de version, puis abandon)', () => {
+    const s = serveur(partie(['p1']));
+    const vu = s.etat; const version = s.version;
+    const action = (joueur) => (etat) => pousser(etat, ctx(vu), { joueur, sens: 'droite', attendu: { element: 10, x: 2, y: Y }, maintenant: 100 }).etat;
+    // Les deux appareils ont lu la même version ; Léa écrit la première
+    assert.ok(s.ecrire(action('Léa')(vu), version));
+    // Sam écrit sur la version lue : conflit ; modifier() rejoue sur l'état relu → la caisse a bougé → abandon
+    assert.equal(s.ecrire(action('Sam')(vu), version), false);
+    assert.throws(() => s.modifier(action('Sam')), Abandon);
+    assert.equal(s.etat.caisses[0].x, 3, 'une seule case');
+    assert.equal(s.etat.historique.length, 1);
+});
+
+test('caisse lourde : la seconde tentative d\'un autre docker, même sens, en moins d\'une seconde, la pousse', () => {
+    const e = partie(['p2']);
+    const attendu = { element: 10, x: 2, y: Y };
+    const a = pousser(e, ctx(e), { joueur: 'Léa', sens: 'droite', attendu, maintenant: 1000 });
+    assert.equal(a.evenement, 'tentative');
+    assert.deepEqual(a.etat.lourdes, [{ element: 10, sens: 1, joueur: 'Léa', a: 1000 }]);
+    assert.equal(a.etat.caisses[0].x, 2);
+    const b = pousser(a.etat, ctx(e), { joueur: 'Sam', sens: 'droite', attendu, maintenant: 1900 });
+    assert.equal(b.evenement, 'poussee');
+    assert.equal(b.etat.caisses[0].x, 3);
+    assert.deepEqual(b.etat.lourdes, [], 'entrée vidée');
+});
+
+test('caisse lourde : pas avec le même docker, ni dans l\'autre sens, ni après une seconde (heure du serveur)', () => {
+    const e = partie(['p2']);
+    const attendu = { element: 10, x: 2, y: Y };
+    const a = pousser(e, ctx(e), { joueur: 'Léa', sens: 'droite', attendu, maintenant: 1000 }).etat;
+    assert.equal(pousser(a, ctx(e), { joueur: 'Léa', sens: 'droite', attendu, maintenant: 1500 }).evenement, 'tentative', 'même docker');
+    const tard = pousser(a, ctx(e), { joueur: 'Sam', sens: 'droite', attendu, maintenant: 2000 });
+    assert.equal(tard.evenement, 'tentative', '1 s plus tard : nouvelle tentative');
+    assert.deepEqual(tard.etat.lourdes, [{ element: 10, sens: 1, joueur: 'Sam', a: 2000 }], 'l\'ancienne est oubliée');
+});
+
+test('caisse lourde : une horloge un peu en avance compte encore, trop en avance est ignorée', () => {
+    assert.deepEqual(recaler([{ a: 1100 }, { a: 1000 + ECART_HORLOGES + 1 }, { a: 400 }], 1000), [{ a: 1000 }, { a: 400 }]);
+    const e = partie(['p2']);
+    const attendu = { element: 10, x: 2, y: Y };
+    const a = pousser(e, ctx(e), { joueur: 'Léa', sens: 'droite', attendu, maintenant: 1100 }).etat;
+    assert.equal(pousser(a, ctx(e), { joueur: 'Sam', sens: 'droite', attendu, maintenant: 1000 }).evenement, 'poussee');
+});
+
+test('caisse lourde : seul un bot de l\'appareil pousse avec le joueur depuis sa case, jamais un autre joueur', () => {
+    const e = partie(['p2']);
+    const attendu = { element: 10, x: 2, y: Y };
+    const humain = pousser(e, ctx(e, ['Léa', 'Sam']), { joueur: 'Léa', sens: 'droite', attendu, maintenant: 1000, aides: [] });
+    assert.equal(humain.evenement, 'tentative', 'Sam sur la même case ne pousse pas à la place de son appareil');
+    const bot = pousser(e, ctx(e, ['Léa', 'Nellie']), { joueur: 'Léa', sens: 'droite', attendu, maintenant: 1000, aides: ['Nellie'] });
+    assert.equal(bot.evenement, 'poussee');
+    assert.equal(bot.etat.caisses[0].x, 3);
+});
+
+test('verdict : juste → fixée et inventaire ; fausse → retour au départ et une erreur ; abandon si déjà jugée', () => {
+    let e = partie(['p1']);
+    for (let x = 2; x < 5; x++) e = pousser(e, ctx(e, ['Léa'], { 'Léa': { x: x - 1, y: Y } }), { joueur: 'Léa', sens: 'droite', attendu: { element: 10, x, y: Y }, maintenant: 0 }).etat;
+    assert.deepEqual(enAttenteDeVerdict(e), [{ element: 10, etiquette: 'zone-10', x: 5, y: Y }]);
+    const juste = juger(e, ctx(e, ['Léa']), { element: 10, x: 5, y: Y, juste: true });
+    assert.equal(juste.etat.caisses[0].fixee, true);
+    assert.deepEqual(juste.etat.inventaire, [10]);
+    assert.deepEqual(juste.etat.historique, [], 'un verdict ne s\'annule pas');
+    assert.deepEqual(enAttenteDeVerdict(juste.etat), []);
+    assert.throws(() => juger(juste.etat, ctx(e, ['Léa']), { element: 10, x: 5, y: Y, juste: false }), Abandon);
+    const fausse = juger(e, ctx(e, ['Léa']), { element: 10, x: 5, y: Y, juste: false });
+    assert.deepEqual([fausse.etat.caisses[0].x, fausse.etat.caisses[0].fixee], [2, false]);
+    assert.deepEqual(fausse.etat.erreurs, { 10: 1 });
+});
+
+test('annulation : la caisse revient, une annulation de moins pour l\'équipe ; abandon s\'il n\'y a rien à annuler', () => {
+    const e = partie(['p1']);
+    const p = pousser(e, ctx(e), { joueur: 'Léa', sens: 'droite', attendu: { element: 10, x: 2, y: Y }, maintenant: 0 }).etat;
+    const r = annuler(p, ctx(p, ['Léa', 'Sam'], { 'Léa': { x: 2, y: Y } }));
+    assert.equal(r.etat.caisses[0].x, 2);
+    assert.equal(r.etat.annulations, 2);
+    assert.throws(() => annuler(r.etat, ctx(p)), Abandon);
+});
+
+test('vote « Recommencer » : accepté quand tous les présents disent oui (bot compris) ; l\'entrepôt recommence', () => {
+    const e = partie(['p1']);
+    const p = pousser(e, ctx(e), { joueur: 'Léa', sens: 'droite', attendu: { element: 10, x: 2, y: Y }, maintenant: 0 }).etat;
+    const v = proposer(p, ctx(p), { joueur: 'Léa', maintenant: 1000 }).etat;
+    assert.throws(() => proposer(v, ctx(p), { joueur: 'Sam', maintenant: 1100 }), Abandon, 'un vote à la fois');
+    const presents = ['Léa', 'Sam', 'Nellie'];
+    assert.throws(() => cloreVote(v, ctx(p), { presents, bots: ['Nellie'], maintenant: 2000 }), Abandon, 'Sam n\'a pas voté');
+    const oui = voter(v, ctx(p), { joueur: 'Sam', oui: true, a: 1000, maintenant: 1500 }).etat;
+    const r = cloreVote(oui, ctx(p), { presents, bots: ['Nellie'], maintenant: 2000 });
+    assert.equal(r.issue, 'accepte');
+    assert.equal(r.etat.caisses[0].x, 2);
+    assert.deepEqual([r.etat.annulations, r.etat.historique], [3, []]);
+    assert.equal(voteOuvert(r.etat), null);
+    assert.equal(r.etat.vote.issue, 'accepte');
+    assert.equal(proposer(r.etat, ctx(p), { joueur: 'Sam', maintenant: 3000 }).etat.vote.par, 'Sam', 'nouveau vote possible');
+});
+
+test('vote : refusé au premier non, annulé après 20 s ; un absent ne bloque pas le vote', () => {
+    const e = partie(['p1']);
+    const v = proposer(e, ctx(e), { joueur: 'Léa', maintenant: 1000 }).etat;
+    const non = voter(v, ctx(e), { joueur: 'Sam', oui: false, a: 1000, maintenant: 1200 }).etat;
+    assert.deepEqual([non.vote.issue, non.vote.non], ['refuse', 'Sam']);
+    assert.throws(() => voter(non, ctx(e), { joueur: 'Ali', oui: true, a: 1000, maintenant: 1300 }), Abandon);
+    assert.throws(() => voter(v, ctx(e), { joueur: 'Ali', oui: true, a: 999, maintenant: 1300 }), Abandon, 'autre vote');
+    assert.equal(cloreVote(v, ctx(e), { presents: ['Léa', 'Sam'], maintenant: 1000 + DUREE_VOTE }).issue, 'annule');
+    assert.equal(cloreVote(v, ctx(e), { presents: ['Léa'], maintenant: 1500 }).issue, 'accepte', 'Sam parti');
+});
+
+test('fin d\'un entrepôt rangé : score, bilan, entrepôt suivant ouvert après la pause ; fin de partie après le dernier', () => {
+    let e = partie(['p1', 'p3']);
+    const c0 = ctx(e, ['Léa']);
+    assert.throws(() => finir(e, c0, { maintenant: 1000 }), Abandon, 'en cours');
+    e = { ...e, caisses: e.caisses.map(c => ({ ...c, x: 5, fixee: true })) };
+    const r = finir(e, c0, { maintenant: 20000 });
+    assert.deepEqual(r.bilan, { entrepot: 0, cause: 'range', fixees: [10], passer: [], erreurs: 0, score: 100 + 50 + 20 });
+    assert.equal(r.etat.entrepot, 1);
+    assert.equal(r.etat.debut, 20000 + PAUSE);
+    assert.equal(r.etat.score, 170);
+    assert.deepEqual(r.etat.caisses.map(k => k.element), [11, 12]);
+    assert.throws(() => finir(r.etat, c0, { maintenant: 21000 }), Abandon, 'entrepôt vu changé (et pas encore ouvert)');
+    const f = finir(r.etat, ctx(r.etat, ['Léa']), { maintenant: r.etat.debut + 60000 });
+    assert.equal(f.bilan.cause, 'temps');
+    assert.deepEqual(f.bilan.passer, [11, 12]);
+    assert.equal(f.etat.fin, true);
+    assert.throws(() => pousser(f.etat, ctx(r.etat), { joueur: 'Léa', sens: 'droite', attendu: { element: 11, x: 2, y: Y }, maintenant: 0 }), Abandon);
+});
+
+test('affichage : un docker dont la case a été prise par une caisse est posé dessus', () => {
+    const e = partie(['p1']);
+    const m = mondeAffiche(e, ctx(e, ['Léa', 'Sam'], { Sam: { x: 2, y: Y } }));
+    assert.deepEqual([m.monde.dockers[1].x, m.monde.dockers[1].y], [2, Y - 1]);
+});

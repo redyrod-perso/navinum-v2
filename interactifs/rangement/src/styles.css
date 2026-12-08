@@ -8,7 +8,12 @@
 .en-fiches { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--nv-esp-2); }
 .en-fiches summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: var(--nv-graisse-forte); }
 .en-fiches p { margin: 0 0 var(--nv-esp-2); }
-.en-fin__boutons { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); }
+.en-fin__boutons, .en-choix { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); }
+.en-choix .nv-bouton--large { width: auto; flex: 1 1 14rem; }
+/* Salon : le code de l'équipe se lit à voix haute */
+.en-code { font-size: var(--nv-taille-titre-2); letter-spacing: 0.15em; font-variant-numeric: tabular-nums; }
+.en-intro .en-bilan { margin-inline: 0; padding-bottom: var(--nv-esp-3); border-bottom: 1px solid var(--nv-bordure); }
+.en-compte { font-weight: var(--nv-graisse-forte); font-variant-numeric: tabular-nums; }
 
 /* --- Écran de jeu : tient dans l'écran, sans défilement (hauteur visible sous le bandeau) ------------------------ */
 .en-page:has(.en-jeu) { padding: 0; margin: 0; width: auto; max-width: none; }
