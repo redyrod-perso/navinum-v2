@@ -30,7 +30,8 @@
  * Seul accès à Navinum : la librairie @navinum/api (configuration, joueur, partie, bandeau, heure du serveur).
  */
 import './styles.css';
-import { annoncer, el, remplacer } from './affichage/dom.js';
+import { annoncer, el, remplacer, svg } from './affichage/dom.js';
+import { dessinMarchandise, dessinZone } from './affichage/dessins.js';
 import { Commandes } from './affichage/commandes.js';
 import { lettre, Plateau } from './affichage/plateau.js';
 import { erreursDeConfiguration, validerPlansDuMusee } from './logique/configuration.js';
@@ -610,6 +611,15 @@ async function ouvrirSuivant(entrepot) {
     rendre();
 }
 
+/** Légende des zones : lettre, drapeau ou emblème du pays (#361, décoratif) et nom. */
+function legendeDe(zones) {
+    return el('ul', { class: 'en-legende', 'aria-label': 'Zones' },
+        zones.map((z, i) => {
+            const dessin = dessinZone(z.zone);
+            return el('li', {}, el('b', {}, lettre(i)), dessin ? el('span', { class: 'en-legende__drapeau' }, svg(dessin)) : null, ' ', nomZone(z.zone));
+        }));
+}
+
 /**
  * Pause après un entrepôt réglé (#360) : son plateau reste affiché (caisses où elles ont fini), avec le bilan, le score
  * et « Entrepôt suivant » ; sans clic, le suivant s'ouvre seul à la fin de la pause (`PAUSE`, 30 s).
@@ -629,8 +639,7 @@ function ecranPause(p, regle) {
     });
     plateau.creer(m);
     plateau.maj(m, { controle: noms().indexOf(moi()) });
-    const legende = el('ul', { class: 'en-legende', 'aria-label': 'Zones' },
-        regle.zones.map((z, i) => el('li', {}, el('b', {}, lettre(i)), ' ', nomZone(z.zone))));
+    const legende = legendeDe(regle.zones);
     afficher(el('section', { class: 'en-jeu en-jeu--pause', 'aria-label': `${majuscule(t.entrepot)} ${b.entrepot + 1} : bilan` },
         el('header', { class: 'en-entete' },
             el('span', { class: 'en-entete__lieu' }, `${b.entrepot + 1}/${p.plans.length} · ${t.lieux?.[p.plans[b.entrepot].difficulte] || ''}`),
@@ -684,8 +693,7 @@ function construireJeu(p) {
     const commandes = vue?.commandes || new Commandes({ onPas: bouger, onTouche: touche });
     const temps = el('span', { class: 'en-temps', role: 'timer', 'aria-label': 'Temps restant' });
     const annulations = el('span', { class: 'en-annulations' });
-    const legende = el('ul', { class: 'en-legende', 'aria-label': 'Zones' },
-        p.zones.map((z, i) => el('li', {}, el('b', {}, lettre(i)), ' ', nomZone(z.zone))));
+    const legende = legendeDe(p.zones);
     const message = el('p', { class: 'en-message', role: 'status' });
     const verdictBandeau = el('div', { class: 'en-verdict', role: 'status', hidden: true });
     const outils = el('div', { class: 'en-outils', role: 'group', 'aria-label': 'Outils' });
@@ -1137,6 +1145,14 @@ async function voterRecommencer(vote, oui) {
     majJeu();
 }
 
+/** Titre d'une fiche : le dessin de la marchandise (#361, décoratif) à la place de son emoji quand il existe. */
+function titreIllustre(element) {
+    const o = objet(element);
+    const dessin = o.image ? null : dessinMarchandise(o.icone);
+    if (!dessin) return [titreRange(element)];
+    const zone = zoneDe(element);
+    return [el('span', { class: 'en-vignette' }, svg(dessin)), `${o.nom}${zone ? ` · ${nomZone(zone)}` : ''}`];
+}
 /** Titre d'un objet rangé : icône, nom et zone (révélée par le serveur). */
 function titreRange(element) {
     const o = objet(element);
@@ -1156,7 +1172,7 @@ function montrerVerdict(juste, element) {
     etat.verdictOuvert = juste ? element : null;
     vue.verdict.className = `en-verdict${juste ? '' : ' en-verdict--fausse'}`;
     vue.verdict.replaceChildren(...(juste
-        ? [el('p', { class: 'en-verdict__titre' }, `🔒 ${titreRange(element)}`), el('p', { class: 'en-verdict__fiche' }, ficheDe(element))]
+        ? [el('p', { class: 'en-verdict__titre' }, '🔒 ', ...titreIllustre(element)), el('p', { class: 'en-verdict__fiche' }, ficheDe(element))]
         : [el('p', { class: 'en-verdict__titre' }, t.fausse), el('p', { class: 'en-verdict__fiche' }, `${o.nom} retourne à sa place de départ.`)]),
     el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret en-verdict__fermer', 'aria-label': 'Fermer', onclick: fermer }, '×'));
     vue.verdict.hidden = false;
@@ -1206,9 +1222,10 @@ function remplirFiches(liste) {
     liste.dataset.signature = elements.map(e => (ficheDe(e) ? 1 : 0) + (zoneDe(e) ? 2 : 0)).join('');
     liste.replaceChildren(...elements.map((element) => {
         const fiche = ficheDe(element);
+        const titre = titreIllustre(element);
         return el('li', {}, fiche
-            ? el('details', {}, el('summary', {}, titreRange(element)), el('p', {}, fiche))
-            : titreRange(element));
+            ? el('details', {}, el('summary', {}, ...titre), el('p', {}, fiche))
+            : el('span', { class: 'en-fiches__titre' }, ...titre));
     }));
 }
 
