@@ -313,6 +313,11 @@ await partie.etatPartage.modifier(etat => ({ ...etat, objets: { ...etat?.objets,
   même temps ne s'écrasent pas (`CONFLIT`, relecture, nouvel essai).
 - Ne compte ni pour le score ni pour la victoire : ce qui décide passe par l'épreuve (vérifiée par le serveur).
 - Effacé avec la partie ; vide quand le groupe rejoue. Hors d'un groupe : `CONFLIT`.
+- Écrit seulement au salon et pendant la partie : dès que l'épreuve se termine (dernier élément trouvé ou passé),
+  l'écriture est refusée (409 `PARTIE_TERMINEE`). Un jeu qui écrit l'effet d'un verdict **après** `verifier()` (caisse
+  fixée, porte ouverte) ne peut donc pas écrire celui du dernier : il déduit l'affichage final de `etat.epreuve`
+  (`resolus`, `passes`, `fin`) et du dernier état partagé, de la même façon sur chaque appareil (ex. la malle à
+  ranger, `finParLeServeur()` dans `interactifs/rangement/src/logique/equipe.js`).
 
 ### Revenir dans la partie après un rechargement (`partie.reprendre()`, 0.46.0, #276)
 

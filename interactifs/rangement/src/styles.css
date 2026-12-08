@@ -126,6 +126,9 @@ body.nv-avec-bandeau .en-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur));
     border-radius: var(--nv-rayon-petit);
     font-size: min(1.6rem, 8cqw);
 }
+.en-caisse__image { width: 80%; height: 80%; object-fit: contain; }
+/* Lettre de la zone (entraînement) ou initiale : lisible sur l'or de la caisse (texte prévu pour ce fond) */
+.en-caisse__icone { color: var(--nv-sur-recompense); font-weight: var(--nv-graisse-forte); }
 .en-caisse--lourde { border-width: 4px; border-style: double; background: var(--nv-corail-clair); }
 .en-caisse__poids {
     position: absolute; right: 1px; bottom: 0;

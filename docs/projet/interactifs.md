@@ -764,16 +764,15 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   numéros d'images sont dans `src/monde/animation.js` (testé, avec une pose fixe si le mouvement est réduit).
   Graphismes : environ 105 Ko au total.
 
-### La malle à ranger (#346, #347, en cours)
+### La malle à ranger (#346, #347, #348 en cours)
 
 Jeu de casse-tête à plusieurs (`interactifs/rangement`, identifiant `61e70d90-0753-4ad6-933e-b3f9317c8944`) : des
 dockers poussent des caisses dans un entrepôt vu de côté, chaque caisse doit finir dans la zone qui lui correspond.
-Livré en trois tickets : moteur solo (#346), à plusieurs et bot (#347), savoir et Navinum (#348) ; il s'appuiera sur
+Livré en trois tickets : moteur solo (#346), à plusieurs et bot (#347), savoir et Navinum (#348) ; il s'appuie sur
 l'épreuve tirée par lots du socle (#345). #346 : logique pure (partie 1) et affichage d'une partie **seule, hors
-ligne** (partie 2) ; le serveur (tirage des objets, verdict) est simulé par le jeu en attendant #348. #347 partie 1 :
-**à plusieurs en ligne** (1 à 4 joueurs, bot déclaré pour le joueur seul) ; partie 2 : **cerveau du bot**, décrits
-ci-dessous. Détails dans
-`interactifs/rangement/README.md`.
+ligne** (partie 2). #347 partie 1 : **à plusieurs en ligne** (1 à 4 joueurs, bot déclaré pour le joueur seul) ;
+partie 2 : **cerveau du bot**. #348 partie 1 : **verdict par l'épreuve du serveur** (tirage des objets par lots,
+`verifier`, `passer`). Décrits ci-dessous ; détails dans `interactifs/rangement/README.md`.
 
 - `src/logique/monde.js` : grille, caisses, dockers ; règles de déplacement (marcher, échelles, chute, marche,
   poussée, chute des caisses, caisse lourde à deux dockers dans la seconde, heure du serveur en paramètre).
@@ -790,8 +789,8 @@ ci-dessous. Détails dans
   près de lui ; moyen : rapproche une caisse d'une zone par une poussée sans risque (chaque affectation encore
   possible reste livrable, `nonLivrables()`) ; difficile : propose aussi l'ordre des chutes (`conseil()`). Calculs
   bornés à 150 ms (au-delà, il s'abstient).
-- `src/logique/jeu.js` : partie seule hors ligne (tirage des objets et des étiquettes, table du verdict local, score
-  affiché, coéquipier qui pousse les caisses lourdes depuis la même case).
+- `src/logique/jeu.js` : entraînement (caisses marquées de leur zone, tirage des objets et des étiquettes, table du
+  verdict local), score affiché, coéquipier qui pousse les caisses lourdes depuis la même case.
 - `src/logique/plan.js`, `solveur.js`, `plans.js` : format des plans (11 × 8), solveur en largeur (deux dockers
   supposés) et validation d'un plan :
   - soluble en lui-même et en miroir **pour chaque affectation caisse → zone** : les étiquettes viennent des
@@ -819,9 +818,23 @@ ci-dessous. Détails dans
   il écrit le départ, clôt les votes « Recommencer », règle la fin de chaque entrepôt (temps commun : `debut` dans
   l'état) et juge une caisse orpheline. Positions des dockers par le signal `pos` (200 ms, battement 3 s). Retour
   après rechargement : `partie.reprendre()` (`x-navinum.retour.delai` = 300). Hors ligne, une équipe locale (le joueur
-  et son bot) joue les mêmes règles. Le verdict reste simulé (`verdict()` de `src/main.js`) jusqu'à #348.
+  et son bot) joue les mêmes règles, en entraînement.
+- **Savoir** (#348 partie 1) : épreuve `/objets` (champ `zone` secret, `egalite`, `revele: [fiche, zone]`, mode
+  `cooperatif`, partagée, sans durée ; `tirage: { lots: /caissesParEntrepot, propositions, distinct }`, `passer`).
+  Le serveur tire les objets de chaque entrepôt (une zone au plus par lot) et publie les bonnes zones mélangées ;
+  l'arbitre les pose dans les zones du plan (`lotsDuServeur()`). Verdict : `partie.verifier(zone, { element })`
+  (erreurs comptées par le serveur, fiche révélée à l'équipe). Temps écoulé : l'arbitre écrit la fin de l'entrepôt
+  puis passe les objets restants (`aPasserAuServeur()` reprend un `passer` manqué). Le dernier verdict juste termine
+  l'épreuve : l'état partagé ne s'écrit plus, chaque appareil en déduit la même fin (`finParLeServeur()`). L'écran de
+  fin ne dit jamais « perdu » ; une ligne par joueur (caisses rangées et erreurs du serveur, bot sans résultat). Sans
+  `objets` (ou hors ligne) : entraînement, chaque caisse porte la lettre de sa zone. **Aucune bonne zone dans le
+  build** : le pack du thème ne garde que les zones de l'entraînement (`src/themes/voyage/zones.json`).
+- Jeu de données `data/jeux/rangement-voyage` : 8 zones, 15 marchandises (textes à valider par le musée), exposition
+  et parcours. Contrôles de cohérence (entrepôts, zones connues, zones assez nombreuses) dans le test PHP ; le
+  serveur refuse aussi de démarrer une partie dont le tirage est impossible (400 `VALIDATION`).
 - Tests : `npm test` (node --test, comme les autres jeux), un test par règle des sections 2 et 3 ; chaque plan et
-  son miroir validés.
+  son miroir validés ; `PartieMalleARangerTest` (PHP : vrai manifeste et vrai jeu de données, partie complète par
+  l'API, rien de secret publié, deux parties aux objets différents, chargement et retrait du jeu de données).
 
 ### Emplacement des interactifs (#116)
 

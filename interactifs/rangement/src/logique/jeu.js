@@ -1,8 +1,10 @@
 /*
- * Une partie seule, hors ligne (#346) : ce que le serveur fera en ligne (#345, #348) est simulé ici, en fonctions pures.
+ * Entraînement (#348) : sans objets dans la configuration, ou hors ligne, le jeu n'a aucun savoir à vérifier. Chaque
+ * caisse porte alors sa zone (« pour Brésil », marquée de la lettre de la zone) et le jeu fait lui-même ce que fait le
+ * serveur en ligne (#345), en fonctions pures :
  * - tirage des objets de chaque entrepôt (sans remise, zones toutes différentes dans un entrepôt) et des étiquettes à
- *   poser, mélangées : le jeu ne sait pas quelle caisse va où ;
- * - table élément → zone pour `verdictLocal()` ;
+ *   poser, mélangées ;
+ * - table élément → zone pour `verdictLocal()` (rien de secret : la zone est écrite sur la caisse) ;
  * - score d'équipe affiché (100 par caisse fixée, + 50 du premier coup, + bonus de rapidité : temps restant / 2, en
  *   secondes) et inventaire des fiches.
  */
@@ -59,7 +61,17 @@ function tirerUneFois(objets, lots, hasard) {
     return tirages;
 }
 
-/** Table élément → bonne zone, pour `verdictLocal()` (hors ligne : le serveur la garde secrète, #348). */
+/**
+ * Objets de l'entraînement : `parZone` caisses par zone du thème, chacune marquée de sa zone. Aucune marchandise réelle :
+ * le build ne contient aucune bonne réponse (les objets du musée et leurs zones secrètes sont dans la configuration).
+ * @param {Array<{id: string, nom: string}>} zones
+ * @returns {Array<{nom: string, zone: string}>}
+ */
+export function objetsEntrainement(zones, parZone = 3) {
+    return Array.from({ length: parZone }, () => zones.map(z => ({ nom: `pour ${z.nom}`, zone: z.id }))).flat();
+}
+
+/** Table élément → bonne zone, pour `verdictLocal()` (entraînement seulement : en ligne, le serveur juge, #348). */
 export function tableDesZones(objets) {
     return Object.fromEntries(objets.map((o, i) => [i, o.zone]));
 }

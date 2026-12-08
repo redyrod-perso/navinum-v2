@@ -19,7 +19,7 @@ export class Plateau {
      * @param {Object} options
      * @param {Object} options.textes - textes du thème (caisse, caisse lourde, docker…)
      * @param {(etiquette: string) => string} options.nomZone - nom affiché d'une étiquette de zone
-     * @param {(element: *) => {nom: string, icone?: string}} options.objet - objet d'une caisse
+     * @param {(element: *) => {nom: string, icone?: string, image?: string}} options.objet - objet d'une caisse
      * @param {Array<{nom: string, initiale: string, bot?: boolean}>} options.dockers - qui joue chaque docker
      */
     constructor({ textes, nomZone, objet, dockers }) {
@@ -54,7 +54,9 @@ export class Plateau {
         for (const caisse of monde.caisses) {
             const objet = this.objet(caisse.element);
             const noeud = el('div', { class: `en-caisse${caisse.lourde ? ' en-caisse--lourde' : ''}` },
-                el('span', { class: 'en-caisse__icone' }, objet.icone || objet.nom.slice(0, 1)),
+                // Image de l'objet (configuration), sinon son icône ; décorative : le nom de la caisse est dans la grille
+                objet.image ? el('img', { class: 'en-caisse__image', src: objet.image, alt: '' })
+                    : el('span', { class: 'en-caisse__icone' }, objet.icone || objet.nom.slice(0, 1)),
                 caisse.lourde ? el('span', { class: 'en-caisse__poids' }, '×2') : null,
                 el('span', { class: 'en-caisse__cadenas' }, '🔒'));
             this.caisses.set(caisse.id, noeud);

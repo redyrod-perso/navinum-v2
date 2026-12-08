@@ -1,0 +1,52 @@
+{
+  "zones": [
+    {
+      "id": "bresil",
+      "nom": "Brésil"
+    },
+    {
+      "id": "chine",
+      "nom": "Chine"
+    },
+    {
+      "id": "inde",
+      "nom": "Inde"
+    },
+    {
+      "id": "antilles",
+      "nom": "Antilles"
+    },
+    {
+      "id": "senegal",
+      "nom": "Sénégal"
+    },
+    {
+      "id": "russie",
+      "nom": "Russie"
+    },
+    {
+      "id": "etats-unis",
+      "nom": "États-Unis"
+    },
+    {
+      "id": "indochine",
+      "nom": "Indochine"
+    },
+    {
+      "id": "egypte",
+      "nom": "Égypte"
+    },
+    {
+      "id": "argentine",
+      "nom": "Argentine"
+    },
+    {
+      "id": "dahomey",
+      "nom": "Dahomey"
+    },
+    {
+      "id": "reunion",
+      "nom": "La Réunion"
+    }
+  ]
+}

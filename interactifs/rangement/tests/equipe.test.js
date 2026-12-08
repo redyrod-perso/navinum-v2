@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    Abandon, annuler, arbitre, cloreVote, presentsDe, ECART_HORLOGES, enAttenteDeVerdict, entrepotDe, etatDeDepart, finir, juger,
-    mondeAffiche, PAUSE, planDe, pousser, proposer, recaler, tirerPlans, voteOuvert, voter,
+    Abandon, annuler, aPasserAuServeur, arbitre, cloreVote, presentsDe, ECART_HORLOGES, enAttenteDeVerdict, entrepotDe, etatDeDepart,
+    finir, finParLeServeur, juger, lotsDuServeur, mondeAffiche, PAUSE, planDe, pousser, proposer, recaler, tirerPlans, voteOuvert, voter,
 } from '../src/logique/equipe.js';
 import { DUREE_VOTE } from '../src/logique/entrepot.js';
 import { PLANS } from '../src/logique/plans.js';
@@ -84,13 +84,13 @@ test('état de départ : premier entrepôt ouvert, objets et étiquettes du lot,
 });
 
 test('état partagé : moins de 4 Ko pour une partie de 5 entrepôts difficiles du pack (16 Ko permis)', () => {
-    const { objets, zones } = JSON.parse(readFileSync(new URL('../src/themes/voyage/objets.json', import.meta.url)));
+    const { zones } = JSON.parse(readFileSync(new URL('../src/themes/voyage/zones.json', import.meta.url)));
     const difficultes = ['difficile', 'difficile', 'difficile', 'difficile', 'difficile'];
     const plans = tirerPlans(PLANS, difficultes, { facile: 180, moyen: 300, difficile: 420 });
-    // 25 objets (le pack en a 16) aux identifiants de zone les plus longs du pack
+    // 25 objets aux identifiants de zone les plus longs du thème
     const longues = [...zones].sort((a, b) => b.id.length - a.id.length).slice(0, 5).map(z => z.id);
     const lots = Array.from({ length: 5 }, (_, n) => ({ elements: [0, 1, 2, 3, 4].map(i => 5 * n + i), etiquettes: longues }));
-    assert.ok(objets.length && lots.every(l => l.elements.length === 5));
+    assert.ok(lots.every(l => l.elements.length === 5));
     let e = etatDeDepart({ plans, lots, annulations: 3, plan: planDe(plans[0], PLANS), debut: 1765100000000 });
     e = { ...e, historique: Array(30).fill({ element: 4, de: [2, 1], a: [5, 3] }), inventaire: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
         erreurs: Object.fromEntries(Array.from({ length: 16 }, (_, i) => [i, 2])), lourdes: [{ element: 7, sens: 1, joueur: 'Passepartout', a: 1765100004000 }],
@@ -240,4 +240,44 @@ test('affichage : un docker dont la case a été prise par une caisse est posé 
     const e = partie(['p1']);
     const m = mondeAffiche(e, ctx(e, ['Léa', 'Sam'], { Sam: { x: 2, y: Y } }));
     assert.deepEqual([m.monde.dockers[1].x, m.monde.dockers[1].y], [2, Y - 1]);
+});
+
+test('lots du serveur (#348) : propositions → étiquettes ; refusés s\'ils ne vont pas avec les entrepôts', () => {
+    const serveur = [{ elements: [4, 11, 2], propositions: ['chine', 'inde', 'bresil'] }, { elements: [7], propositions: ['russie'] }];
+    assert.deepEqual(lotsDuServeur(serveur, [3, 1]), [
+        { elements: [4, 11, 2], etiquettes: ['chine', 'inde', 'bresil'] }, { elements: [7], etiquettes: ['russie'] },
+    ]);
+    assert.equal(lotsDuServeur(serveur, [3, 1, 4]), null, 'un lot par entrepôt');
+    assert.equal(lotsDuServeur(serveur, [4, 1]), null, 'autant d\'objets que de caisses');
+    assert.equal(lotsDuServeur([{ elements: [4], propositions: null }], [1]), null, 'propositions demandées au serveur');
+    assert.equal(lotsDuServeur(undefined, [3]), null, 'partie sans tirage');
+});
+
+test('objets à passer au serveur : ceux des entrepôts réglés, ni trouvés ni passés (repris par l\'arbitre suivant)', () => {
+    const e = partie(['p3', 'p1']);
+    assert.deepEqual(aPasserAuServeur(e, []), [], 'premier entrepôt en cours');
+    const r = finir(e, ctx(e, ['Léa']), { maintenant: e.debut + 60000 });
+    assert.deepEqual(r.bilan.passer, [10, 11]);
+    assert.deepEqual(aPasserAuServeur(r.etat, []), [10, 11]);
+    assert.deepEqual(aPasserAuServeur(r.etat, [10]), [11], 'déjà trouvé par le serveur');
+    assert.deepEqual(aPasserAuServeur(r.etat, [10, 11]), []);
+    const f = finir(r.etat, ctx(r.etat, ['Léa']), { maintenant: r.etat.debut + 60000 });
+    assert.deepEqual(aPasserAuServeur(f.etat, [10, 11]), [12], 'partie finie : le dernier entrepôt aussi');
+    assert.deepEqual(aPasserAuServeur(null, []), []);
+});
+
+test('fin décidée par le serveur : dernier objet trouvé, l\'état partagé ne s\'écrit plus ; chaque appareil en déduit la même fin', () => {
+    let e = partie(['p1']);
+    for (let x = 2; x < 5; x++) e = pousser(e, ctx(e, ['Léa'], { 'Léa': { x: x - 1, y: Y } }), { joueur: 'Léa', sens: 'droite', attendu: { element: 10, x, y: Y }, maintenant: 0 }).etat;
+    // Le serveur a jugé la caisse juste (fin de l'épreuve) ; la caisse n'a pas pu être écrite fixée
+    const f = finParLeServeur(e, ctx(e, ['Léa']), { trouves: [10], fin: 20000 });
+    assert.equal(f.fin, true);
+    assert.deepEqual(f.inventaire, [10]);
+    assert.deepEqual(f.bilan, { entrepot: 0, cause: 'range', fixees: [10], passer: [], erreurs: 0, score: 100 + 50 + 20 });
+    assert.equal(f.score, 170);
+    assert.deepEqual(finParLeServeur(e, ctx(e, ['Sam', 'Léa']), { trouves: [10], fin: 20000 }), f, 'même fin sur un autre appareil');
+    assert.equal(finParLeServeur(f, ctx(f, ['Léa']), { trouves: [10], fin: 30000 }), f, 'déjà finie : inchangée');
+    // Fin inattendue (entrepôt pas rangé, temps pas écoulé) : partie finie, sans bilan inventé
+    const g = finParLeServeur(partie(['p1']), ctx(e, ['Léa']), { trouves: [], fin: 1000 });
+    assert.deepEqual([g.fin, g.bilan], [true, null]);
 });

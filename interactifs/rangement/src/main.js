@@ -13,7 +13,13 @@
  * écoulé) et juge une caisse restée sans verdict. Les dockers se voient par le signal `pos` (à chaque pas, toutes les
  * 3 s à l'arrêt, et quand un joueur arrive). Temps commun : `debut` de l'état partagé, heure du serveur.
  *
- * Le verdict d'une caisse est simulé par le jeu (`verdict()`, table locale) en attendant `partie.verifier()` (#348).
+ * Savoir (#348) : les objets de chaque entrepôt sont tirés par le serveur au démarrage (`epreuve.lots`, avec les bonnes
+ * zones du lot mélangées) ; le verdict d'une caisse est demandé au serveur (`partie.verifier(zone, { element })`), qui
+ * seul connaît les bonnes zones et compte les erreurs ; à la fin du temps d'un entrepôt, l'arbitre passe les objets
+ * restants (`partie.passer`). Les fiches viennent du serveur (`revele`). Le dernier verdict juste ou le dernier objet
+ * passé termine l'épreuve : l'état partagé n'est alors plus écrit, chaque appareil en déduit la fin
+ * (`finParLeServeur()`). Sans objets dans la configuration, ou hors ligne : **entraînement** (chaque caisse porte sa
+ * zone, verdict par le jeu), sans rien de secret dans le build.
  *
  * Seul accès à Navinum : la librairie @navinum/api (configuration, joueur, partie, bandeau, heure du serveur).
  */
@@ -25,18 +31,23 @@ import { erreursDeConfiguration, validerPlansDuMusee } from './logique/configura
 import { coincees, DUREE_VOTE, verdictLocal } from './logique/entrepot.js';
 import { conseil, decider, NIVEAUX } from './logique/bot.js';
 import {
-    Abandon, annuler, arbitre, cloreVote, enAttenteDeVerdict, presentsDe, etatDeDepart, finir, juger, mondeAffiche, planDe,
-    pousser, PREPARATION, proposer, tirerPlans, VERDICT_ORPHELIN, voteOuvert, voter,
+    Abandon, annuler, aPasserAuServeur, arbitre, cloreVote, enAttenteDeVerdict, presentsDe, etatDeDepart, finir, finParLeServeur,
+    juger, lotsDuServeur, mondeAffiche, planDe, pousser, PREPARATION, proposer, tirerPlans, VERDICT_ORPHELIN, voteOuvert, voter,
 } from './logique/equipe.js';
-import { reglages, tableDesZones, tirerLots } from './logique/jeu.js';
+import { objetsEntrainement, reglages, tableDesZones, tirerLots } from './logique/jeu.js';
 import { pas } from './logique/monde.js';
 import { PLANS } from './logique/plans.js';
 import { equipeEnLigne, equipeLocale } from './reseau/equipe.js';
 import textesVoyage from './themes/voyage/textes.json';
-import objetsVoyage from './themes/voyage/objets.json';
+import zonesVoyage from './themes/voyage/zones.json';
 
-/** Packs de thème embarqués : un autre thème = un autre pack (textes, zones, objets) et une autre configuration. */
-const PACKS = { voyage: { textes: textesVoyage, ...objetsVoyage } };
+/**
+ * Packs de thème embarqués : un autre thème = un autre pack (textes, zones de l'entraînement) et une autre configuration.
+ * Les objets et leurs zones (secrètes) sont dans la configuration, jamais dans le build.
+ */
+const PACKS = { voyage: { textes: textesVoyage, ...zonesVoyage } };
+/** Après un `passer` refusé, l'arbitre attend avant de réessayer (ms). */
+const PASSER_REESSAI = 5000;
 /** Battement des positions à l'arrêt (ms). */
 const BATTEMENT = 3000;
 
@@ -48,6 +59,8 @@ const app = document.getElementById('app');
 const etat = {
     config: {}, pack: PACKS.voyage, reglages: reglages({}), bibliotheque: PLANS, plansPrets: Promise.resolve(),
     enLigne: false, manifeste: null, joueur: null, partie: null,
+    // Objets et zones de la partie : ceux de la configuration (verdict du serveur), ou ceux de l'entraînement
+    entrainement: true, objets: [], zones: [], passerApres: 0, verdictOuvert: null,
     equipe: null, partage: null, positions: {}, ecran: null, memoiresBots: {}, botEnVol: false, conseil: { cle: '', element: null },
     coincees: [], cleCoincees: '', message: null, confirmer: false, enVol: false, arbitrage: false,
     attentes: new Map(), dernierSignal: 0, minuteur: null, verdictMinuteur: null, arrets: [],
@@ -55,13 +68,36 @@ const etat = {
 let vue = null;
 
 api.onError((info) => {
-    // Conflit de version de l'état partagé : normal à plusieurs, `modifier()` relit et rejoue l'action
-    if (info.code !== 'CONFLIT') console.warn(`[rangement] ${info.code} :`, info.message);
+    // Conflit de version de l'état partagé : normal à plusieurs, `modifier()` relit et rejoue l'action ; partie
+    // terminée par le serveur (une écriture partie juste avant la fin) : la fin se déduit, rien à signaler
+    if (info.code === 'CONFLIT' || (info.code === 'PARTIE_TERMINEE' && finiParLeServeur())) return;
+    console.warn(`[rangement] ${info.code} :`, info.message);
 });
 
 const textes = () => etat.pack.textes;
-const objet = (element) => etat.pack.objets[element] || { nom: String(element) };
-const nomZone = (id) => etat.pack.zones.find(z => z.id === id)?.nom ?? id ?? '';
+const nomZone = (id) => etat.zones.find(z => z.id === id)?.nom ?? id ?? '';
+/** Objet d'une caisse (partie publique) ; à l'entraînement, marqué de la lettre de sa zone dans l'entrepôt. */
+function objet(element) {
+    const o = etat.objets[element];
+    if (!o || typeof o.nom !== 'string') return { nom: String(element) };
+    if (!etat.entrainement) return o;
+    const rang = etat.partage?.zones.findIndex(z => z.zone === o.zone) ?? -1;
+    return { ...o, icone: rang >= 0 ? lettre(rang) : '?' };
+}
+/** Épreuve tenue par le serveur (null à l'entraînement). */
+const epreuve = () => (etat.entrainement ? null : etat.partie?.etat().epreuve ?? null);
+const trouvesParLeServeur = () => (epreuve()?.resolus ?? []).map(r => r.index);
+const reglesParLeServeur = () => [...trouvesParLeServeur(), ...(epreuve()?.passes ?? []).map(r => r.index)];
+/** L'épreuve est finie (tout trouvé ou passé) : l'état partagé ne s'écrit plus, la fin s'en déduit. */
+const finiParLeServeur = () => Boolean(epreuve()?.fin);
+/** Champs révélés par le serveur pour un objet trouvé ou passé (`fiche`, `zone`), ou null. */
+function revele(element) {
+    const e = epreuve();
+    return e ? [...e.resolus, ...e.passes].find(r => r.index === element)?.revele ?? null : null;
+}
+/** Bonne zone d'un objet : écrite sur la caisse à l'entraînement, sinon révélée par le serveur (null avant). */
+const zoneDe = (element) => (etat.entrainement ? etat.objets[element]?.zone : revele(element)?.zone) ?? null;
+const ficheDe = (element) => (etat.entrainement ? null : revele(element)?.fiche) || '';
 const nomBot = () => textes().bots?.[0] || 'Bot';
 /** Niveau du bot hors ligne (en ligne, le serveur le donne avec le bot) : `niveauBot` de la configuration. */
 const niveauBot = () => (NIVEAUX.includes(etat.config.niveauBot) ? etat.config.niveauBot : 'moyen');
@@ -72,9 +108,22 @@ function afficher(...contenu) {
     remplacer(app, ...contenu);
 }
 
-/** Verdict d'une caisse : le seul endroit à changer quand le serveur jugera (`partie.verifier()`, #348). */
+/**
+ * Verdict d'une caisse posée dans la zone `etiquette` : par le serveur (`partie.verifier`, qui compte les erreurs), ou
+ * par le jeu à l'entraînement. Un objet déjà trouvé (par un autre appareil) est juste, un objet passé non. Null si
+ * le serveur n'a pas répondu : la caisse reste dans sa zone et l'arbitre redemandera (`VERDICT_ORPHELIN`).
+ */
 async function verdict(element, etiquette) {
-    return verdictLocal(tableDesZones(etat.pack.objets), element, etiquette);
+    if (etat.entrainement) return verdictLocal(tableDesZones(etat.objets), element, etiquette);
+    if (finiParLeServeur()) return null;
+    try {
+        const r = await etat.partie.verifier(etiquette, { element });
+        // Déjà réglé (par un autre appareil) : juste seulement s'il a été trouvé, pas passé
+        return r.deja ? trouvesParLeServeur().includes(element) : r.juste;
+    } catch (e) {
+        if (!finiParLeServeur()) console.warn('[rangement] verdict non obtenu', e);
+        return null;
+    }
 }
 
 // --- Accueil -------------------------------------------------------------------------------------------------------
@@ -84,6 +133,7 @@ function presentation() {
         el('h1', {}, etat.config.titre || t.titre),
         el('p', {}, etat.config.consigne || t.consigne),
         el('p', { class: 'nv-doux' }, t.accueil),
+        etat.entrainement ? el('p', { class: 'nv-doux' }, t.entrainement) : null,
     ];
 }
 
@@ -182,7 +232,7 @@ function rendreSalon(e) {
 async function lancerPartie(ev) {
     ev.target.disabled = true;
     try {
-        await etat.partie.demarrer('rangement');
+        await etat.partie.demarrer('rangement', etat.entrainement ? {} : { epreuve: '/objets' });
     } catch (err) {
         ev.target.disabled = false;
         annoncerErreur(err);
@@ -205,8 +255,11 @@ function surPartie(e, avant) {
         }
         // Un joueur arrive ou revient : il doit voir nos dockers, même immobiles
         if (e.presents.some(n => !avant.presents.includes(n))) envoyerPositions(true);
-        const cle = (x) => `${x.presents.join()}|${x.joueurs.map(j => `${j.nom}:${j.parti ? 1 : 0}`).join()}`;
+        // Présence, départs, et ce que le serveur a réglé (objets trouvés ou passés, fin de l'épreuve)
+        const cle = (x) => `${x.presents.join()}|${x.joueurs.map(j => `${j.nom}:${j.parti ? 1 : 0}`).join()}`
+            + `|${x.epreuve?.resolus.length}|${x.epreuve?.passes.length}|${x.epreuve?.fin}`;
         if (cle(e) !== cle(avant)) {
+            majVerdictOuvert();
             rendre();
             arbitrer();
         }
@@ -253,7 +306,7 @@ function ctx(entrepot = etat.partage?.entrepot) {
     return { planDe: (ref) => planDe(ref, bibliothequeComplete()), noms: noms(), positions: etat.positions, entrepot };
 }
 
-const enJeu = () => Boolean(etat.partage && !etat.partage.fin && maintenant() >= etat.partage.debut);
+const enJeu = () => Boolean(etat.partage && !etat.partage.fin && !finiParLeServeur() && maintenant() >= etat.partage.debut);
 
 /** Nouvel état partagé (le nôtre, celui d'un autre joueur, ou relu à la reconnexion). */
 function surEtat(nouveau) {
@@ -356,11 +409,13 @@ const jeSuisArbitre = () => etat.equipe && arbitre(joueurs(), etat.equipe.presen
 
 /** Tâches de l'arbitre : départ, fin d'un vote, fin d'un entrepôt, caisse restée sans verdict. Une à la fois. */
 async function arbitrer() {
-    if (etat.arbitrage || !jeSuisArbitre()) return;
+    if (etat.arbitrage || !jeSuisArbitre() || finiParLeServeur()) return;
     const p = etat.partage;
     const t = maintenant();
     let action = null;
+    const aPasser = etat.entrainement ? [] : aPasserAuServeur(p, reglesParLeServeur());
     if (!p) action = ecrireDepart;
+    else if (aPasser.length && Date.now() >= etat.passerApres) action = () => passerAuServeur(aPasser);
     else if (!p.fin && t >= p.debut) {
         const vote = voteOuvert(p);
         const limite = p.plans[p.entrepot].limite;
@@ -391,13 +446,26 @@ function verdictsOrphelins(p, t) {
     return attente.filter(a => t - etat.attentes.get(cle(a)) >= VERDICT_ORPHELIN);
 }
 
+/** Objets d'un entrepôt dont le temps est écoulé (écrit dans l'état partagé) : passés au serveur, fiches révélées. */
+async function passerAuServeur(rangs) {
+    try {
+        await etat.partie.passer(rangs);
+    } catch (e) {
+        if (!finiParLeServeur()) console.warn('[rangement] objets non passés', e);
+        etat.passerApres = Date.now() + PASSER_REESSAI;
+    }
+}
+
 async function ecrireDepart() {
     await etat.plansPrets;
     const r = etat.reglages;
     const plans = tirerPlans(etat.bibliotheque, r.difficultes, r.tempsLimite);
-    const lots = tirerLots(etat.pack.objets, r.caisses);
+    // Objets tirés par le serveur au démarrage (lots et bonnes zones mélangées) ; à l'entraînement, par le jeu
+    const lots = etat.entrainement ? tirerLots(etat.objets, r.caisses) : lotsDuServeur(epreuve()?.lots, r.caisses);
     if (plans.some(p => !p) || !lots) {
-        afficher(el('p', { class: 'nv-alerte nv-alerte--erreur', role: 'alert' }, 'Pas assez de plans ou d\'objets dans le thème pour cette partie.'));
+        afficher(el('p', { class: 'nv-alerte nv-alerte--erreur', role: 'alert' }, etat.entrainement
+            ? 'Pas assez de plans ou d\'objets dans le thème pour cette partie.'
+            : 'Les objets tirés ne vont pas avec les entrepôts : vérifiez « Caisses de chaque entrepôt » dans la configuration.'));
         return;
     }
     await ecrire((lu) => {
@@ -419,7 +487,8 @@ async function ecrire(action) {
         });
         return resultat;
     } catch (e) {
-        if (!(e instanceof Abandon)) {
+        // Épreuve finie par le serveur : l'état partagé ne s'écrit plus, la fin se déduit (rendre)
+        if (!(e instanceof Abandon) && !finiParLeServeur()) {
             console.warn('[rangement] état partagé non écrit', e);
             afficherMessage('Connexion difficile : votre action n\'a pas été enregistrée.');
             if (vue) majJeu();
@@ -432,7 +501,9 @@ async function ecrire(action) {
 /** Écran selon l'état partagé et l'heure : préparation, annonce de l'entrepôt (et bilan du précédent), jeu, fin. */
 function rendre() {
     if (!etat.equipe) return;
-    const p = etat.partage;
+    const p = finiParLeServeur() && etat.partage
+        ? finParLeServeur(etat.partage, ctx(), { trouves: trouvesParLeServeur(), fin: epreuve().fin })
+        : etat.partage;
     if (!p) {
         if (etat.ecran !== 'preparation') {
             etat.ecran = 'preparation';
@@ -564,12 +635,12 @@ function texteEquipe() {
         const autres = joueurs().filter(j => j.nom !== moi()).map(j => j.nom + (j.bot || presents.includes(j.nom) ? '' : ' (absent)'));
         return `Avec ${autres.join(', ')}. Une ${textes().caisseLourde} se pousse à deux, dans le même sens.`;
     }
-    const aide = `${bot.nom} (bot) vous suit ; poussez une ${textes().caisseLourde} : il vient la pousser avec vous.`;
+    const aide = `${bot.nom} (bot) vous suit. Poussez une ${textes().caisseLourde} : le bot vient la pousser avec vous.`;
     if (bot.niveau === 'difficile') {
         const element = conseilDuBot();
         if (element !== null) return `${bot.nom} (bot) : « On fait tomber ${objet(element).nom} d'abord ? » ${aide}`;
     }
-    return bot.niveau === 'facile' ? aide : `${aide} Il rapproche aussi des caisses, sans jamais les ranger.`;
+    return bot.niveau === 'facile' ? aide : `${aide} Le bot rapproche aussi des caisses, sans jamais les ranger.`;
 }
 
 /** Conseil du bot difficile (ordre des chutes), recalculé quand les caisses ou ma case changent, borné à 150 ms. */
@@ -675,7 +746,7 @@ async function pousserCaisse(sens, caisse) {
         mesDockers().forEach(signalerPosition);
         // Seul avec un bot : il vient sur ma case ; la poussée suivante l'emmène (`aides`)
         const bot = (etat.equipe.bots() || [])[0];
-        if (r.evenement === 'tentative') afficherMessage(bot ? `${bot.nom} (bot) arrive : poussez encore quand il est sur votre case.` : textes().lourde);
+        if (r.evenement === 'tentative') afficherMessage(bot ? `${bot.nom} (bot) arrive : poussez encore quand vous êtes sur la même case.` : textes().lourde);
         else etat.message = null;
         majJeu();
         await jugerCaisses(r.aJuger, entrepot);
@@ -690,6 +761,8 @@ async function jugerCaisses(aJuger, entrepot) {
     while (file.length) {
         const a = file.shift();
         const juste = await verdict(a.element, a.etiquette);
+        // Pas de réponse, ou dernier verdict qui termine l'épreuve : l'état partagé ne s'écrit plus (fin déduite)
+        if (juste === null || finiParLeServeur()) continue;
         const r = await ecrire((lu) => juger(lu, ctx(entrepot), { ...a, juste }));
         if (r) file.push(...r.aJuger);
     }
@@ -778,20 +851,45 @@ async function voterRecommencer(vote, oui) {
     majJeu();
 }
 
+/** Titre d'un objet rangé : icône, nom et zone (révélée par le serveur). */
+function titreRange(element) {
+    const o = objet(element);
+    const zone = zoneDe(element);
+    return `${o.icone || ''} ${o.nom}${zone ? ` · ${nomZone(zone)}` : ''}`.trim();
+}
+
 function montrerVerdict(juste, element) {
     if (!vue) return;
     const o = objet(element);
     const t = textes();
     clearTimeout(etat.verdictMinuteur);
-    const fermer = () => { if (vue) vue.verdict.hidden = true; };
+    const fermer = () => {
+        etat.verdictOuvert = null;
+        if (vue) vue.verdict.hidden = true;
+    };
+    etat.verdictOuvert = juste ? element : null;
     vue.verdict.className = `en-verdict${juste ? '' : ' en-verdict--fausse'}`;
     vue.verdict.replaceChildren(...(juste
-        ? [el('p', { class: 'en-verdict__titre' }, `🔒 ${o.icone || ''} ${o.nom} · ${nomZone(o.zone)}`), el('p', { class: 'en-verdict__fiche' }, o.fiche)]
+        ? [el('p', { class: 'en-verdict__titre' }, `🔒 ${titreRange(element)}`), el('p', { class: 'en-verdict__fiche' }, ficheDe(element))]
         : [el('p', { class: 'en-verdict__titre' }, t.fausse), el('p', { class: 'en-verdict__fiche' }, `${o.nom} retourne à sa place de départ.`)]),
     el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret en-verdict__fermer', 'aria-label': 'Fermer', onclick: fermer }, '×'));
     vue.verdict.hidden = false;
-    annoncer(juste ? `${o.nom} : bonne zone, ${nomZone(o.zone)}. ${o.fiche}` : `${o.nom} : ${t.fausse}`);
+    if (juste) annoncer(`${titreRange(element)} : bonne zone. ${ficheDe(element)}`);
+    else annoncer(`${o.nom} : ${t.fausse}`);
     etat.verdictMinuteur = setTimeout(fermer, juste ? 9000 : 4000);
+}
+
+/**
+ * La fiche arrive avec l'état de la partie (serveur), parfois après l'état partagé qui a fixé la caisse : le bandeau
+ * ouvert est complété à son arrivée.
+ */
+function majVerdictOuvert() {
+    const element = etat.verdictOuvert;
+    if (!vue || element === null || vue.verdict.hidden) return;
+    const [titre, fiche] = vue.verdict.querySelectorAll('p');
+    if (!titre || !fiche || fiche.textContent) return;
+    titre.textContent = `🔒 ${titreRange(element)}`;
+    fiche.textContent = ficheDe(element);
 }
 
 /** Caisses coincées : recalculées quand les caisses bougent, calcul borné à 150 ms (au-delà, rien n'est signalé). */
@@ -804,15 +902,38 @@ function calculerCoincees(m) {
 }
 
 // --- Fin de partie -------------------------------------------------------------------------------------------------
-/** Fiches relisibles des objets rangés. */
+/** Fiches relisibles des objets rangés (révélées par le serveur ; à l'entraînement, le nom et la zone seulement). */
 function fiches(elements) {
     if (!elements.length) return null;
     return el('ul', { class: 'en-fiches' }, elements.map((element) => {
-        const o = objet(element);
-        return el('li', {}, el('details', {},
-            el('summary', {}, `${o.icone || ''} ${o.nom} · ${nomZone(o.zone)}`),
-            el('p', {}, o.fiche)));
+        const fiche = ficheDe(element);
+        return el('li', {}, fiche
+            ? el('details', {}, el('summary', {}, titreRange(element)), el('p', {}, fiche))
+            : titreRange(element));
     }));
+}
+
+/**
+ * Une ligne par joueur pour l'écran de fin : caisses rangées et erreurs tenues par le serveur (`score` : objets trouvés
+ * par le joueur). Le bot reste sans résultat (il n'est jamais crédité). À l'entraînement, seul sur l'appareil : les
+ * totaux de l'équipe ; à plusieurs, les noms seulement (aucune valeur par joueur).
+ */
+function lignesJoueurs(p) {
+    const t = textes();
+    const caisses = (n) => `${n} ${t.caisse}${n > 1 ? 's' : ''} rangée${n > 1 ? 's' : ''}`;
+    const fautes = (n) => `${n} erreur${n > 1 ? 's' : ''}`;
+    const serveur = etat.entrainement ? [] : etat.partie?.etat().joueurs ?? [];
+    const humains = joueurs().filter(j => !j.bot);
+    return joueurs().map((j) => {
+        const nom = majuscule(nomAffiche(j));
+        if (j.bot) return nom; // jamais crédité : pas de résultat
+        const s = serveur.find(k => k.nom === j.nom);
+        if (s) return `${nom} : ${caisses(s.score || 0)}, ${fautes(s.erreurs || 0)}`;
+        if (etat.entrainement && humains.length === 1) {
+            return `${nom} : ${caisses(p.inventaire.length)}, ${fautes(Object.values(p.erreurs).reduce((a, b) => a + b, 0))}`;
+        }
+        return nom;
+    });
 }
 
 function ecranFin(p) {
@@ -826,10 +947,10 @@ function ecranFin(p) {
         b ? el('p', { class: 'nv-doux' }, `${b.cause === 'range' ? t.range : t.tempsEcoule} ${resumeBilan(b)}`) : null,
         el('h1', { tabindex: '-1' }, `Score de l'équipe : ${p.score}`),
         el('p', {}, `${p.inventaire.length} ${t.caisse}${p.inventaire.length > 1 ? 's' : ''} rangée${p.inventaire.length > 1 ? 's' : ''}, ${erreursTotal} erreur${erreursTotal > 1 ? 's' : ''}`),
-        el('ul', { class: 'en-joueurs', 'aria-label': 'Équipe' }, joueurs().map(j => el('li', {}, majuscule(nomAffiche(j))))),
+        el('ul', { class: 'en-joueurs', 'aria-label': 'Équipe' }, lignesJoueurs(p).map(ligne => el('li', {}, ligne))),
         el('h2', {}, 'Inventaire'),
         fiches(p.inventaire) || el('p', { class: 'nv-doux' }, 'Aucune marchandise rangée.'),
-        el('p', { class: 'nv-doux' }, t.demonstration),
+        etat.entrainement ? el('p', { class: 'nv-doux' }, t.entrainement) : null,
         el('div', { class: 'en-fin__boutons' },
             etat.equipe.enLigne
                 ? el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => etat.partie.quitter() }, 'Quitter l\'équipe')
@@ -887,6 +1008,13 @@ async function demarrer() {
     api.horloge.synchroniser?.()?.catch?.(() => null);
     Object.assign(etat, await chargerConfiguration());
     etat.pack = PACKS[etat.config.theme] || PACKS.voyage;
+    // Objets du musée (partie publique : la zone, la fiche et les indices restent sur le serveur) ; sans eux, ou hors
+    // ligne, l'entraînement
+    // (le rang d'un objet est celui du serveur : la liste est gardée telle quelle)
+    const objetsConfig = Array.isArray(etat.config.objets) ? etat.config.objets : [];
+    etat.entrainement = !etat.enLigne || objetsConfig.length === 0;
+    etat.objets = etat.entrainement ? objetsEntrainement(etat.pack.zones) : objetsConfig;
+    etat.zones = etat.entrainement || !Array.isArray(etat.config.zones) ? etat.pack.zones : etat.config.zones;
     const erreursConfig = erreursDeConfiguration({ ...etat.config, ...reglagesBruts(etat.config) });
     if (erreursConfig.length) console.warn(`[rangement] configuration : ${erreursConfig.join(' ; ')} (réglages par défaut du jeu)`);
     etat.reglages = reglages(erreursConfig.length ? {} : etat.config);
