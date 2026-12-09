@@ -177,3 +177,7 @@ jobs:
       - name: Les interactifs passent uniquement par la librairie (pas de fetch/EventSource/localStorage directs)
         working-directory: .
         run: bin/check-interactifs.sh
+
+      - name: Scripts de déploiement (shellcheck, préinstallé sur le runner)
+        working-directory: .
+        run: shellcheck bin/deployer
