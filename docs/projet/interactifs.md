@@ -339,7 +339,7 @@ Lecture :
 
 ### Dépendances et état partagé (#256)
 
-- **Dépendances** (`App\Partie\Epreuve::dependances()`) : `x-navinum.epreuve.requiert` (`true` ou nom du champ) ; chaque
+- **Dépendances** (`App\Partie\Epreuve\Dependances::dependances()`) : `x-navinum.epreuve.requiert` (`true` ou nom du champ) ; chaque
   élément liste les identifiants (champ `identifiant`, défaut `id`) ou rangs des éléments requis. Calculées au
   démarrage et gardées dans `epreuve.requiert` (rang → rangs, objet JSON, seulement s'il y en a) ; entrées inconnues,
   hors des éléments joués ou en cycle (tri de Kahn) ignorées. `verrouilles` est **déduit** à chaque publication
@@ -370,7 +370,7 @@ Lecture :
 - **Léger pour le serveur** : aucune tâche de fond ni minuteur ; le délai est comparé à la date de départ à chaque
   demande. Une partie dont tous les joueurs sont partis reste fermée aux nouveaux venus pendant le délai, puis est
   abandonnée (`isOver()` : personne de présent ni de revenable). Les joueurs partis ne bloquent pas la fin d'une épreuve
-  (« chacun a tout réglé », `Epreuve::enJeu()`).
+  (« chacun a tout réglé », `Deroulement::enJeu()`).
 - **Librairie** : la partie (code, libellé, interactif, délai, heure du départ) est gardée sur l'appareil
   (`navinum.partie`, aucun secret) ; `partie.reprendre()` au démarrage y revient par le code ; une page restaurée du
   cache de navigation (`pageshow` persistant) revient seule. L'état partagé est relu à la reconnexion.
@@ -379,33 +379,33 @@ Lecture :
 
 ### Éléments conjoints (#258)
 
-- `x-navinum.epreuve.conjoint = { joueurs, fenetre, delai?, champ? }` (`Epreuve::reglesConjoint()`) : l'élément n'est
+- `x-navinum.epreuve.conjoint = { joueurs, fenetre, delai?, champ? }` (`Conjoint::reglesConjoint()`) : l'élément n'est
   trouvé que quand `joueurs` joueurs distincts ont donné la bonne réponse dans `fenetre` ms. Les activations en
   attente sont dans la ligne de la partie (`epreuve.attentes`, rang → `[{ joueur, a }]`), écrites sous le verrou de la
   partie : **jamais** dans une propriété de service (mode worker de FrankenPHP). Horloge du serveur seulement
   (`ClockInterface`), aucune heure du client.
-- `verifier` : bonne réponse à un élément conjoint pas encore réglé → `Epreuve::activer()` (purge de la fenêtre, règle
+- `verifier` : bonne réponse à un élément conjoint pas encore réglé → `Conjoint::activer()` (purge de la fenêtre, règle
   du joueur déjà compté, petit groupe, compté sur les joueurs présents (`Retour::presents`, #276) : même joueur après `delai` ms) ; incomplet → réponse `attente`, rien de révélé ;
-  complet → `Epreuve::jouer()` comme d'habitude. Publication `epreuve.attente` après l'enregistrement.
+  complet → `Verdict::jouer()` comme d'habitude. Publication `epreuve.attente` après l'enregistrement.
 - Tests : `PartieConjointTest` (Archives oubliées : deux leviers ; quiz d'équipe « appuyez ensemble »),
   `EpreuveTest` (règles, fenêtre, petit groupe).
 
 ### Tirage par lots et éléments passés (#345)
 
-- `x-navinum.epreuve.tirage = { lots, propositions?, distinct? }` (`Epreuve::reglesTirage()`, lu par `resoudre()`) ;
-  le tirage a lieu au `start` (`Epreuve::tirer()`, `Random\Randomizer` au générateur sûr par défaut, une graine
+- `x-navinum.epreuve.tirage = { lots, propositions?, distinct? }` (`Tirage::reglesTirage()`, lu par `resoudre()`) ;
+  le tirage a lieu au `start` (`Tirage::tirer()`, `Random\Randomizer` au générateur sûr par défaut, une graine
   `Mt19937` dans les tests) et son résultat est gardé dans la partie (`epreuve.lots`) : rien n'est retiré à chaque
-  appel. Les rangs restent ceux de la liste de la configuration ; `Epreuve::joues()` / `joue()` disent ce qui est de la
+  appel. Les rangs restent ceux de la liste de la configuration ; `Tirage::joues()` / `joue()` disent ce qui est de la
   partie, le contrôleur écarte les autres (`nonTires()`) de `verifier` et `indice`.
 - `distinct` : répartition par chemins augmentants (`repartir()`, `placer()`), au hasard mais exacte : elle échoue
   seulement si aucune répartition n'existe (le démarrage est alors refusé, 400 `VALIDATION`).
 - `propositions` : bonnes réponses du lot (comparateur `egalite`), mélangées indépendamment de l'ordre des éléments :
   le lien élément → réponse n'est jamais publié.
-- `passer: true` : `Epreuve::passer()` ; partagée → `epreuve.passes` (rang → `{ joueur, a, revele }`), sinon
+- `passer: true` : `Verdict::passer()` ; partagée → `epreuve.passes` (rang → `{ joueur, a, revele }`), sinon
   `players[].resolus` et `players[].passes`. `resolu()` et `fini()` comptent les éléments passés ; `terminer()` ne
   compte que les trouvés pour `gagne` ; le score contrôlé (`trouvesEquipe`) ne compte pas les passés.
 - Avec un tirage, une réponse fausse qui vise un élément est aussi comptée **par élément** (`epreuve.erreurs`, rang →
-  nombre, #348). `Epreuve::lotsTrouves()` en déduit, pour une épreuve partagée, les lots tout trouvés par le groupe et
+  nombre, #348). `Tirage::lotsTrouves()` en déduit, pour une épreuve partagée, les lots tout trouvés par le groupe et
   ceux trouvés sans aucune erreur : valeurs `lotsTrouves` et `lotsSansErreur` des règles `scoreSession` (null sans
   tirage ou sans partage).
 - Tests : `PartieTirageTest` (la malle à ranger : lots, propositions, rangs non tirés refusés, objets passés à la fin
@@ -414,9 +414,9 @@ Lecture :
 
 ### Indices progressifs en texte (#259)
 
-- `Epreuve::indicesTexte()` lit à **chaque demande** les textes dans la configuration (champ `indices` ou celui de
+- `Indices::indicesTexte()` lit à **chaque demande** les textes dans la configuration (champ `indices` ou celui de
   `x-navinum.epreuve.indices`), seulement s'ils sont secrets ; ils ne sont jamais copiés dans l'état de la partie avant
-  d'être révélés. `Epreuve::indiceTexte()` : progression par joueur (`players[].indicesVus`) ou commune
+  d'être révélés. `Indices::indiceTexte()` : progression par joueur (`players[].indicesVus`) ou commune
   (`epreuve.indices`, textes révélés publiés) avec `equipe` dans une épreuve partagée ; compte `indices` +1.
 - `SessionController::indice()` : `{ element? }` ; zone élargie d'abord (comportement d'origine), puis texte.
 - Tests : `PartieIndicesTest` (Archives oubliées : indices d'équipe, ordre, fin de liste, rien d'exposé avant la
@@ -424,10 +424,10 @@ Lecture :
 
 ### Indice de coopération (#283)
 
-- `Epreuve::cooperation()` : déduit à chaque publication (`SessionController::publique()`, `players[].cooperation`),
+- `Cooperation::cooperation()` : déduit à chaque publication (`SessionController::publique()`, `players[].cooperation`),
   rien de stocké en plus. +1 par élément réparti partagé (`repartition.partages`, pointeur sous `<cle>/<rang>/`) avant
   la résolution de l'élément `rang` ; +1 par élément conjoint résolu dont le joueur est un des `participants` (au moins
-  deux). Les participants sont gardés dans la résolution (`Epreuve::noterParticipants()`, au moment où l'élément
+  deux). Les participants sont gardés dans la résolution (`Conjoint::noterParticipants()`, au moment où l'élément
   conjoint est trouvé, car les attentes s'effacent alors). 0 pour une partie d'un seul joueur. Les signaux ne comptent
   jamais.
 - Tests : `EpreuveTest` (règles), `PartieArchivesEnigmesTest` (partage utile, validation à deux, signal ignoré).
@@ -458,9 +458,27 @@ Lecture :
   ne peut pas avoir de `default` non vide (le manifeste est public) : l'import le refuse.
 - La partie retient d'où vient sa configuration (`source` : id du lancement ou de l'interactif, jamais le jeton).
   `App\Partie\ConfigurationPartie` la retrouve, `App\Partie\Verification` compare (`egalite` : valeur ; `zone` : point
-  dans un cercle + `tolerance`), `App\Partie\Epreuve` applique les règles, **communes à tous les jeux** et réglées par
-  `x-navinum.epreuve` (partage, essais, nombre, mode, durée ; voir le contrat de lancement). Routes : `start` avec
-  `epreuve` (pointeur JSON), `verifier` (avec `element` pour viser un élément), `indice`, `fin`.
+  dans un cercle + `tolerance`), les classes de `src/Partie/Epreuve/` appliquent les règles, **communes à tous les
+  jeux** et réglées par `x-navinum.epreuve` (partage, essais, nombre, mode, durée ; voir le contrat de lancement).
+  Routes : `start` avec `epreuve` (pointeur JSON), `verifier` (avec `element` pour viser un élément), `indice`, `fin`.
+- **Où est chaque règle de l'épreuve** (`App\Partie\Epreuve\…`, #368) : fonctions pures sur le tableau de la partie
+  (ni base, ni horloge propre, rien de gardé entre deux requêtes) ; une nouvelle règle va dans la classe de son
+  domaine, ou dans une nouvelle classe du dossier si elle n'entre dans aucune (moins de 300 lignes par fichier).
+
+  | Classe | Règles | Méthodes |
+  |---|---|---|
+  | `Regles` | lecture de la configuration : éléments, `partage`, `essais`, `nombre`, `mode`, `duree` | `resoudre()`, `MODES` |
+  | `Deroulement` | démarrage, état ajouté à la partie, modes, échéance, fin, victoire | `demarrer()`, `enCours()`, `echue()`, `fini()`, `terminer()`, `victoire()` |
+  | `Verdict` | réponses, essais, éléments réglés, `passer` | `chercher()`, `jouer()`, `passer()`, `resolu()`, `resolus()` |
+  | `Tirage` | `tirage` (#345), lots trouvés (#348) | `reglesTirage()`, `tirer()`, `joues()`, `joue()`, `lotsTrouves()` |
+  | `Dependances` | `requiert` (#256) | `dependances()`, `verrouilles()`, `verrouille()` |
+  | `Conjoint` | `conjoint` (#258) | `reglesConjoint()`, `requisConjoint()`, `activer()`, `noterParticipants()` |
+  | `Indices` | `indices` (#259), compte des indices | `indicesTexte()`, `indiceTexte()`, `compterIndice()` |
+  | `Cooperation` | indice de coopération (#283) | `cooperation()` |
+
+  Appelants : `SessionController` (routes `start`, `verifier`, `indice`, `passer`, `fin`, publication) et
+  `SessionScoreVerifier` (score contrôlé). Tests : `tests/Unit/Partie/EpreuveTest.php` et les `Partie*Test` fonctionnels ;
+  garde-fou `EpreuveDecoupeTest` (300 lignes au plus par fichier, classes finales sans propriété, méthodes statiques).
 - **Socle générique** : le moteur (`src/Partie`, `SessionController`, gamification, portail, `ConfigSchema`, module
   `multijoueur`) ne contient aucun nom ni comportement propre à un jeu (vérifié par
   `tests/Unit/Partie/SocleGeneriqueTest.php`) ; un besoin d'un jeu devient une option générique de la déclaration. Les
