@@ -1,0 +1,2451 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Module multijoueur/Equipe · @navinum/api</title>
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <link type="text/css" rel="stylesheet" href="../../theme/navinum.css">
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+    <link type="text/css" rel="stylesheet" href="navinum-doc.css">
+</head>
+
+<body>
+
+<div id="main">
+    <h1 class="page-title">Module multijoueur/Equipe</h1>
+    
+
+
+
+
+<section>
+
+<header>
+    
+        
+            
+        
+    
+</header>
+
+<article>
+    <div class="container-overview">
+    
+        
+            <div class="description"><p>Briques d'équipe (#369) : ce que chaque jeu à plusieurs recodait (écran selon l'étape, arbitre, vote d'équipe,
+envoi des positions). Aucune règle de jeu : les réglages sont des options, les données sont celles du jeu.</p>
+<ul>
+<li>fonctions pures, utilisables hors ligne et dans <code>partie.etatPartage.modifier()</code> : <code>NavinumAPI.equipe</code> (et
+<code>api.multijoueur.equipe</code>) ;</li>
+<li>branchées sur une partie : <a href="Partie.html#arbitre"><code>Partie#arbitre</code></a>, <a href="Partie.html#positions"><code>Partie#positions</code></a> (<code>Positions</code>).</li>
+</ul></div>
+        
+
+        
+            
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+    
+    </div>
+
+    
+
+    
+
+    
+        <h3 class="subsection-title">Classes</h3>
+
+        <dl>
+            <dt><a href="module-multijoueur_Equipe.Positions.html">Positions</a></dt>
+            <dd></dd>
+        </dl>
+    
+
+    
+
+    
+
+    
+
+    
+        <h3 class="subsection-title">Members</h3>
+
+        
+            
+<h4 class="name" id=".BATTEMENT_DEFAUT"><span class="type-signature">(static, constant) </span>BATTEMENT_DEFAUT<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Battement des positions à l'arrêt (ms, <code>Positions</code>).</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".DUREE_VOTE_DEFAUT"><span class="type-signature">(static, constant) </span>DUREE_VOTE_DEFAUT<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Durée d'un vote d'équipe sans réponse de tous avant qu'il soit annulé (ms, <code>issueVote</code>).</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".ECRANS"><span class="type-signature">(static, constant) </span>ECRANS<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Écran à montrer pour chaque étape de la partie (<code>ecranDe</code>).</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".TYPE_POSITION_DEFAUT"><span class="type-signature">(static, constant) </span>TYPE_POSITION_DEFAUT<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Type de signal des positions par défaut (<code>Positions</code>).</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".equipe"><span class="type-signature">(static, constant) </span>equipe<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Fonctions pures des briques d'équipe : <code>NavinumAPI.equipe</code>, <code>api.multijoueur.equipe</code>.</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+    
+
+    
+        <h3 class="subsection-title">Methods</h3>
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".arbitre"><span class="type-signature">(static) </span>arbitre<span class="signature">(joueurs, presents<span class="signature-attributes">opt</span>, moi<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {string|null}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Arbitre : le joueur qui décide des tâches communes (départ, fin du temps, clôture d'un vote…), pour qu'un seul
+appareil les fasse. C'est le premier joueur humain présent dans l'ordre de la partie (<code>presentsDe</code>) : le même
+sur tous les appareils, recalculé quand la présence change (un hôte qui ferme sa page passe la main). Null sans
+joueur.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>joueurs</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;{nom: string, bot: boolean=, parti: boolean=}></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>presents</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;string></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    []
+                
+                </td>
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>moi</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    null
+                
+                </td>
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">string</span>
+|
+
+<span class="param-type">null</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".cloreVote"><span class="type-signature">(static) </span>cloreVote<span class="signature">(vote, options)</span><span class="type-signature"> &rarr; {Object|null}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Clôt le vote ouvert quand son issue est connue (<code>accepte</code> ou <code>annule</code>, <code>issueVote</code>) : à faire par l'arbitre.
+Null s'il n'y a pas de vote ouvert, ou s'il est encore en cours.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>vote</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">VoteEquipe</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>options</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Celles de <code>issueVote</code></p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Object</span>
+|
+
+<span class="param-type">null</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".ecranDe"><span class="type-signature">(static) </span>ecranDe<span class="signature">(etat, ecrans<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {string}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Écran à montrer selon l'étape de la partie : <code>accueil</code> (hors d'un groupe), <code>salon</code> (lobby), <code>jeu</code>, <code>fin</code>.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>etat</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p><code>partie.etat()</code> (null ou étape inconnue : l'accueil)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>ecrans</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object.&lt;string, string></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Autres noms d'écran, par étape (ex. <code>{ lobby: 'attente' }</code>)</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">string</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>partie.onChange(etat => montrer(NavinumAPI.equipe.ecranDe(etat)));</code></pre>
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".issueVote"><span class="type-signature">(static) </span>issueVote<span class="signature">(vote, options)</span><span class="type-signature"> &rarr; {'aucun'|'en_cours'|'accepte'|'refuse'|'annule'}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Issue d'un vote : <code>accepte</code> quand tous les présents ont dit oui (unanimité ; les <code>bots</code> disent toujours oui),
+<code>annule</code> après <code>duree</code> ms, sinon <code>en_cours</code>. Un vote clos garde son issue ; <code>aucun</code> sans vote.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>vote</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">VoteEquipe</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>options</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last">
+                <h6>Properties</h6>
+                
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>presents</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;string></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>Joueurs dont on attend la réponse (ex. <code>presentsDe</code>)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>bots</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;string></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    []
+                
+                </td>
+            
+
+            <td class="description last"><p>Noms à ne pas attendre</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>maintenant</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>duree</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    DUREE_VOTE_DEFAUT
+                
+                </td>
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+            </td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">'aucun'</span>
+|
+
+<span class="param-type">'en_cours'</span>
+|
+
+<span class="param-type">'accepte'</span>
+|
+
+<span class="param-type">'refuse'</span>
+|
+
+<span class="param-type">'annule'</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".ouvrirVote"><span class="type-signature">(static) </span>ouvrirVote<span class="signature">(vote, options)</span><span class="type-signature"> &rarr; {VoteEquipe|null}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Ouvre un vote d'équipe (« Recommencer ? »…) : son auteur vote oui. Null si un vote est déjà ouvert (rien à écrire).
+Fonctions de vote : pures, sur le vote rangé où le jeu veut dans son état partagé, à appeler dans
+<code>partie.etatPartage.modifier()</code> (elles s'appliquent à l'état relu : deux votes simultanés ne s'écrasent pas).</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>vote</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">VoteEquipe</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Vote actuel de l'état partagé</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>options</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">VoteEquipe</span>
+|
+
+<span class="param-type">null</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>await partie.etatPartage.modifier((etat) => {
+    const vote = NavinumAPI.equipe.ouvrirVote(etat.vote, { joueur: moi, maintenant: api.horloge.maintenant() });
+    if (!vote) throw new Abandon();   // un vote est déjà ouvert : le jeu n'écrit rien
+    return { ...etat, vote };
+});</code></pre>
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".presentsDe"><span class="type-signature">(static) </span>presentsDe<span class="signature">(joueurs, presents<span class="signature-attributes">opt</span>, moi<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Array.&lt;string>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Joueurs humains présents, dans l'ordre de la partie : ceux de <code>presents</code> (<code>partie.etat().presents</code>, qui n'a jamais
+un joueur parti). <code>presents</code> vide (présence pas encore connue) : les joueurs pas partis. Le joueur de la page
+(<code>moi</code>) compte toujours comme présent. Les bots ne comptent jamais.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>joueurs</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;{nom: string, bot: boolean=, parti: boolean=}></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>Dans l'ordre de la partie (<code>etat().joueurs</code>)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>presents</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;string></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    []
+                
+                </td>
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>moi</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    null
+                
+                </td>
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Array.&lt;string></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".voteOuvert"><span class="type-signature">(static) </span>voteOuvert<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Vote encore ouvert (sans issue), ou null. @param {VoteEquipe|null} vote @returns {VoteEquipe|null}</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".voter"><span class="type-signature">(static) </span>voter<span class="signature">(vote, options)</span><span class="type-signature"> &rarr; {VoteEquipe|null}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Vote d'un joueur sur le vote ouvert à <code>a</code> (celui qu'il a vu) : un non le refuse tout de suite. Null si ce vote n'est
+plus ouvert (clos, ou remplacé par un autre).</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>vote</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">VoteEquipe</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>options</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">VoteEquipe</span>
+|
+
+<span class="param-type">null</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+    
+
+    
+        <h3 class="subsection-title">Type Definitions</h3>
+
+        
+                
+<h4 class="name" id="~VoteEquipe">VoteEquipe</h4>
+
+
+
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>par</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Joueur qui l'a ouvert (il vote oui)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>a</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Ouverture (ms, horloge commune : <code>api.horloge.maintenant()</code>) ; sert aussi à le reconnaître</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>oui</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;string></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Joueurs qui ont dit oui</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>issue</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">'accepte'</span>
+|
+
+<span class="param-type">'refuse'</span>
+|
+
+<span class="param-type">'annule'</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Absente tant que le vote est ouvert</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>non</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Joueur qui l'a refusé</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>fin</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Clôture (ms)</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+    
+
+    
+</article>
+
+</section>
+
+
+
+
+</div>
+
+<nav aria-label="Sommaire de la librairie">
+    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX">FILE_MAX</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation de <strong>@navinum/api</strong>, générée depuis ses commentaires par JSDoc
+    4.0.5 (<code>npm run doc</code> dans <code>assets/lib/navinum-api</code>).
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

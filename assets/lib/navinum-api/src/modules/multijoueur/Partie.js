@@ -2,6 +2,7 @@ import { ValidationError } from '../../core/Errors.js';
 import { NotFoundError } from '../../core/Errors.js';
 import { erreurs } from '../erreurs/Erreurs.js';
 import { Groupes } from './Groupes.js';
+import { arbitre, equipe, Positions } from './Equipe.js';
 import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
 
 /**
@@ -715,6 +716,41 @@ export class Partie {
     }
 
     /**
+     * Arbitre de l'équipe (#369) : le joueur dont l'appareil fait les tâches communes (départ, fin du temps, clôture
+     * d'un vote…), pour qu'elles ne soient faites qu'une fois. Premier joueur humain présent dans l'ordre de la partie
+     * (jamais un bot, jamais un joueur parti ; le joueur de cette page compte toujours comme présent) : le même sur tous
+     * les appareils. À relire à chaque `onChange` : quand l'arbitre ferme sa page, le suivant prend la main.
+     * Calcul pur : `NavinumAPI.equipe.arbitre(joueurs, presents, moi)`.
+     * @returns {string|null} Nom de l'arbitre, null hors d'un groupe
+     * @example
+     * partie.onChange(etat => {
+     *     if (partie.arbitre() === etat.moi && tempsEcoule()) terminerPourTous();
+     * });
+     */
+    arbitre() {
+        if (this.courant.etape === 'hors') return null;
+        return arbitre(this.courant.joueurs, this.courant.presents, this.courant.moi);
+    }
+
+    /**
+     * Envoi et réception des positions des joueurs (#369, voir {@link Positions}) : n'envoie que ce qui change, un
+     * battement à l'arrêt, tout de nouveau quand un joueur arrive. Une par type de signal ; `arreter()` quand le jeu
+     * n'en a plus besoin.
+     * @param {Object} [options]
+     * @param {string} [options.type='position'] - Type du signal
+     * @param {number} [options.battement=5000] - Renvoi à l'arrêt (ms), 0 : jamais
+     * @returns {Positions}
+     * @example
+     * const positions = partie.positions({ battement: 3000 });
+     * positions.onPosition(({ joueur, donnees }) => placer(joueur, donnees));
+     * positions.envoyer({ x: perso.x, y: perso.y });              // à chaque image : ne part que si ça change
+     * positions.envoyer({ x: bot.x, y: bot.y }, { bot: bot.id }); // bot animé par cette page
+     */
+    positions(options = {}) {
+        return new Positions(this, options);
+    }
+
+    /**
      * Épreuve : propose une réponse, vérifiée par le serveur (le navigateur ne connaît jamais le secret). Juste : +1 au
      * score tenu par le serveur. Les réponses fausses sont comptées (`erreurs`).
      *
@@ -1409,6 +1445,8 @@ export class Multijoueur {
         this.api = api;
         /** Groupes : lister, suivre en direct, retrouver ou créer par nom (voir {@link Groupes}). */
         this.groupes = new Groupes(api.rfidGroupes);
+        /** Briques d'équipe en fonctions pures (#369) : écran, arbitre, vote (voir `NavinumAPI.equipe`). */
+        this.equipe = equipe;
     }
 
     /**

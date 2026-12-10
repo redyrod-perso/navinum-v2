@@ -154,12 +154,53 @@ partie.onSignal(({ joueur, type, donnees, moi, a }) => {
 - **Présence** (`etat.presents`, 0.41.1) : liste des joueurs connectés, lue à l'entrée et **relue à chaque
   reconnexion**, puis tenue à jour en direct (arrivée, départ, page fermée). Un joueur qui vient d'arriver ne connaît
   pas encore les positions des autres : renvoyer la sienne quand `presents` gagne un nom, et toutes les quelques
-  secondes à l'arrêt (battement), pour qu'un joueur reconnecté retrouve tout le monde. Un joueur qui ferme ou recharge
+  secondes à l'arrêt (battement), pour qu'un joueur reconnecté retrouve tout le monde (`partie.positions()` le fait,
+  voir « Briques d'équipe » ci-dessous). Un joueur qui ferme ou recharge
   sa page est marqué `parti` (`etat.joueurs`) tout de suite et **disparaît aussitôt de `presents`** (0.53.0, #357),
   même si la présence temps réel le garde encore quelques secondes : `presents` suffit pour choisir un arbitre ou
   compter les votants. Il y revient quand il revient dans la partie (`parti` faux) **et** dans la présence.
 - **Exemple** : « Les Archives oubliées », phase 2 (`interactifs/archives-oubliees/src/reseau/` : interpolation,
   envoi des positions, signaux prédéfinis, chronomètre commun ; tout est testé sans navigateur).
+
+### Briques d'équipe : positions, arbitre, vote, écran (`partie.positions`, `partie.arbitre`, `NavinumAPI.equipe`, 0.54.0, #369)
+
+Ce que chaque jeu à plusieurs recodait est dans la librairie : ne pas le réécrire dans le jeu. Les données et les
+réglages restent ceux du jeu.
+
+```js
+const { ecranDe, presentsDe, ouvrirVote, voter, cloreVote } = NavinumAPI.equipe;
+
+// Écran à montrer : 'accueil' (hors d'un groupe), 'salon', 'jeu', 'fin'
+partie.onChange((etat) => montrer(ecranDe(etat)));
+
+// Positions : à chaque image ; ne part que ce qui change, battement à l'arrêt, renvoi quand un joueur arrive
+const positions = partie.positions({ type: 'pos', battement: 3000 });
+positions.onPosition(({ joueur, donnees }) => autres.get(joueur)?.allerVers(lire(donnees)));   // données à vérifier
+positions.envoyer(encoder(perso));                    // le jeu choisit la précision (arrondi, direction discrète)
+positions.envoyer(encoder(bot), { bot: bot.id });     // bot animé par cette page
+
+// Arbitre : un seul appareil fait les tâches communes (départ, fin du temps, clôture d'un vote)
+const jeSuisArbitre = () => partie.arbitre() === partie.etat().moi;
+
+// Vote d'équipe (« Recommencer ? ») dans l'état partagé
+await partie.etatPartage.modifier((etat) => {
+    const vote = ouvrirVote(etat.vote, { joueur: moi, maintenant: api.horloge.maintenant() });
+    if (!vote) throw new Abandon();                  // null : déjà un vote ouvert, rien à écrire
+    return { ...etat, vote };
+});
+```
+
+- **Arbitre** : premier joueur humain présent dans l'ordre de la partie (jamais un bot ni un joueur parti), le même
+  sur tous les appareils. Le relire à chaque `onChange` : quand l'hôte ferme sa page, le suivant prend la main. Hors
+  ligne (joueur et bot sur l'appareil) : `NavinumAPI.equipe.arbitre(joueurs, [], moi)`.
+- **Vote** : `ouvrirVote`, `voter` (sur le vote vu, reconnu par son heure `a` ; un non le refuse tout de suite),
+  `cloreVote` (par l'arbitre : `accepte` quand tous les présents ont dit oui, les bots passés dans `bots` disent
+  toujours oui ; `annule` après 20 s, réglable par `duree`). Chaque fonction rend null quand l'action ne tient plus :
+  le jeu abandonne alors l'écriture. Toujours dans `etatPartage.modifier()`, qui les applique à l'état relu.
+- **Équipe hors ligne** (le joueur et son bot sans Navinum) : elle reste dans le jeu. Elle imite l'interface que le
+  jeu s'est donnée (état partagé local, pas de signaux) ; les fonctions pures ci-dessus s'y utilisent telles quelles.
+- **Exemple** : la malle à ranger (`interactifs/rangement`) et les Archives oubliées passent à ces briques avec la
+  partie 2 de #369 (elles ont encore leur propre version : `logique/equipe.js`, `reseau/positions.js`).
 
 ### Un bot joue avec le joueur seul (`partie.bots()`, 0.50.0, #332)
 

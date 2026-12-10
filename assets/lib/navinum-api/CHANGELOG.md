@@ -9,6 +9,19 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.54.0] - 2026-12-10
+
+### Added
+- Briques d'équipe (#369), que chaque jeu à plusieurs recodait :
+  - `partie.positions({ type, battement })` (`Positions`) : envoi des positions (ou de toute donnée d'un joueur et de
+    ses bots) seulement quand elles changent, battement à l'arrêt (5 s par défaut), renvoi dès qu'un joueur arrive,
+    `onPosition()` sans ses propres envois, `oublier()`, `arreter()` ;
+  - `partie.arbitre()` : le joueur dont l'appareil fait les tâches communes, premier humain présent dans l'ordre de
+    la partie, le même partout ;
+  - `NavinumAPI.equipe` (aussi `api.multijoueur.equipe`), fonctions pures utilisables hors ligne : `ecranDe(etat)`
+    (accueil, salon, jeu, fin), `presentsDe()`, `arbitre()`, et le vote d'équipe pour l'état partagé
+    (`ouvrirVote`, `voter`, `issueVote`, `cloreVote`, `voteOuvert` : unanimité des présents, délai de 20 s).
+
 ## [0.53.0] - 2026-12-08
 
 ### Added

@@ -489,6 +489,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `Auth` | `NavinumAPI.Auth`, `api.auth` | identification des joueurs (voir [Authentification](#authentification-des-joueurs)) |
 | `Gamification` | `NavinumAPI.Gamification`, `api.gamification` | XP et médailles (voir [Gamification](#gamification)) |
 | `Multijoueur`, `Partie` | `NavinumAPI.Multijoueur`, `NavinumAPI.Partie`, `api.multijoueur` | groupe, lobby, partie (voir [Multijoueur](#multijoueur)) |
+| `equipe`, `Positions` | `NavinumAPI.equipe`, `api.multijoueur.equipe`, `NavinumAPI.Positions` | briques d'équipe : `ecranDe`, `presentsDe`, `arbitre`, vote (`ouvrirVote`, `voter`, `issueVote`, `cloreVote`, `voteOuvert`) ; positions par `partie.positions()` (voir [Briques d'équipe](#briques-déquipe--positions-arbitre-vote-écran-369)) |
 | `Theme` | `api.theme` | thème graphique : `adresse()`, `appliquer({ variante, activer })`, `variante(nom)`, `variables()` (voir [Thème](#thème-graphique-navinum-facultatif)) |
 | `Bandeau` | `NavinumAPI.Bandeau`, `api.bandeau` | bandeau Navinum (voir [Bandeau](#bandeau-navinum)) |
 | `Configuration` | `api.configuration` | manifeste et configuration de l'interactif (voir [Configuration](#configuration-de-linteractif-lancé-ou-autonome)) |
@@ -1171,6 +1172,54 @@ await partie.etatPartage.ecrire({ ...etat, levier: 'bas' }, version);   // CONFL
 - `onEtatPartage` reçoit chaque écriture (la nôtre comprise, `moi`) et la relecture faite à chaque (re)connexion
   (`joueur` null) ; les versions plus anciennes que la dernière connue sont ignorées. `actuel()` : dernier état connu.
 - Lobby et partie en cours ; après la fin : `PARTIE_TERMINEE`. Trop gros, ou sans version : `VALIDATION`.
+
+### Briques d'équipe : positions, arbitre, vote, écran (#369)
+
+> Depuis la version 0.54.0
+
+Ce que chaque jeu à plusieurs recodait. Aucune règle de jeu : les données et les réglages sont ceux du jeu.
+
+```javascript
+// Positions : appeler à chaque image, ne part que ce qui change ; battement à l'arrêt ; renvoi quand un joueur arrive
+const positions = partie.positions({ type: 'pos', battement: 3000 });   // défauts : 'position', 5000 ms
+positions.onPosition(({ joueur, donnees, bot }) => placer(joueur, donnees));   // jamais les siennes ni celles de ses bots
+positions.envoyer({ x: Math.round(perso.x * 100), y: Math.round(perso.y * 100) });
+positions.envoyer({ x: botX, y: botY }, { bot: bot.id });   // bot animé par cette page (#332)
+positions.arreter();                                          // fin du jeu : plus de battement ni d'écoute
+
+// Arbitre : un seul appareil fait les tâches communes (départ, fin du temps, clôture d'un vote)
+partie.onChange((etat) => { if (partie.arbitre() === etat.moi) faireLesTachesCommunes(); });
+
+// Écran selon l'étape : 'accueil' (hors), 'salon' (lobby), 'jeu', 'fin' ; autres noms : ecranDe(etat, { lobby: 'attente' })
+partie.onChange((etat) => montrer(NavinumAPI.equipe.ecranDe(etat)));
+
+// Vote d'équipe dans l'état partagé : fonctions pures, null quand l'action ne tient plus (rien à écrire)
+const { ouvrirVote, voter, cloreVote, presentsDe } = NavinumAPI.equipe;
+await partie.etatPartage.modifier((etat) => {
+    const vote = ouvrirVote(etat.vote, { joueur: moi, maintenant: api.horloge.maintenant() });
+    if (!vote) throw new Abandon();          // erreur du jeu : un vote est déjà ouvert, modifier() est rejeté, rien n'est écrit
+    return { ...etat, vote };
+});
+// chaque joueur : voter(etat.vote, { joueur, oui, a: vote.a, maintenant }) ; l'arbitre, à chaque changement :
+const fin = cloreVote(etat.vote, { presents: presentsDe(e.joueurs, e.presents, e.moi), maintenant });   // null : en cours
+```
+
+- **Positions** (`Positions`) : comparaison des données en JSON avec le dernier envoi de chaque émetteur (le joueur,
+  chaque bot) ; le jeu choisit la précision (arrondi, direction discrète…), ce qui fixe ce qui « change ». Le rythme
+  reste celui des signaux (`x-navinum.signaux.intervalle`, seul le dernier compte). Battement compté depuis le dernier
+  envoi ; renvoi de tout quand `presents` gagne un nom (pas pour un deuxième onglet du même joueur). Hors d'un groupe,
+  rien ne part (`false`) et tout est oublié en sortant ; `oublier(bot)` quand un bot s'arrête ; `envoyer(…, { forcer:
+  true })` pour envoyer sans changement.
+- **Arbitre** (`partie.arbitre()`, ou `NavinumAPI.equipe.arbitre(joueurs, presents, moi)` hors ligne) : premier joueur
+  humain présent dans l'ordre de la partie ; jamais un bot ni un joueur parti ; le joueur de la page compte toujours
+  comme présent ; présence pas encore connue : les joueurs pas partis. Le même sur tous les appareils ; quand l'hôte
+  ferme sa page, le suivant prend la main au prochain `onChange`.
+- **Vote** (`{ par, a, oui, issue?, non?, fin? }`, rangé où le jeu veut dans son état partagé) : `ouvrirVote` (l'auteur
+  vote oui ; null si un vote est ouvert), `voter` (sur le vote vu, reconnu par `a` ; un non le refuse tout de suite),
+  `issueVote` (`accepte` à l'unanimité des `presents` hors `bots`, `annule` après `duree`, 20 s par défaut,
+  `en_cours`, ou l'issue d'un vote clos), `cloreVote` (par l'arbitre : `{ vote, issue }`, null tant qu'il est en
+  cours). Toujours dans `etatPartage.modifier()` : la fonction s'applique à l'état relu, deux votes simultanés ne
+  s'écrasent pas.
 
 ### Indice de coopération
 

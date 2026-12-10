@@ -518,6 +518,11 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 <td>groupe, lobby, partie (voir <a href="#multijoueur">Multijoueur</a>)</td>
 </tr>
 <tr>
+<td><code>equipe</code>, <code>Positions</code></td>
+<td><code>NavinumAPI.equipe</code>, <code>api.multijoueur.equipe</code>, <code>NavinumAPI.Positions</code></td>
+<td>briques d'équipe : <code>ecranDe</code>, <code>presentsDe</code>, <code>arbitre</code>, vote (<code>ouvrirVote</code>, <code>voter</code>, <code>issueVote</code>, <code>cloreVote</code>, <code>voteOuvert</code>) ; positions par <code>partie.positions()</code> (voir <a href="#briques-d%C3%A9quipe--positions-arbitre-vote-%C3%A9cran-369">Briques d'équipe</a>)</td>
+</tr>
+<tr>
 <td><code>Theme</code></td>
 <td><code>api.theme</code></td>
 <td>thème graphique : <code>adresse()</code>, <code>appliquer({ variante, activer })</code>, <code>variante(nom)</code>, <code>variables()</code> (voir <a href="#th%C3%A8me-graphique-navinum-facultatif">Thème</a>)</td>
@@ -1223,6 +1228,51 @@ puis réécrire, ce que fait <code>modifier(fn)</code> (5 essais).</li>
 (<code>joueur</code> null) ; les versions plus anciennes que la dernière connue sont ignorées. <code>actuel()</code> : dernier état connu.</li>
 <li>Lobby et partie en cours ; après la fin : <code>PARTIE_TERMINEE</code>. Trop gros, ou sans version : <code>VALIDATION</code>.</li>
 </ul>
+<h3>Briques d'équipe : positions, arbitre, vote, écran (#369)</h3>
+<blockquote>
+<p>Depuis la version 0.54.0</p>
+</blockquote>
+<p>Ce que chaque jeu à plusieurs recodait. Aucune règle de jeu : les données et les réglages sont ceux du jeu.</p>
+<pre class="prettyprint source lang-javascript"><code>// Positions : appeler à chaque image, ne part que ce qui change ; battement à l'arrêt ; renvoi quand un joueur arrive
+const positions = partie.positions({ type: 'pos', battement: 3000 });   // défauts : 'position', 5000 ms
+positions.onPosition(({ joueur, donnees, bot }) => placer(joueur, donnees));   // jamais les siennes ni celles de ses bots
+positions.envoyer({ x: Math.round(perso.x * 100), y: Math.round(perso.y * 100) });
+positions.envoyer({ x: botX, y: botY }, { bot: bot.id });   // bot animé par cette page (#332)
+positions.arreter();                                          // fin du jeu : plus de battement ni d'écoute
+
+// Arbitre : un seul appareil fait les tâches communes (départ, fin du temps, clôture d'un vote)
+partie.onChange((etat) => { if (partie.arbitre() === etat.moi) faireLesTachesCommunes(); });
+
+// Écran selon l'étape : 'accueil' (hors), 'salon' (lobby), 'jeu', 'fin' ; autres noms : ecranDe(etat, { lobby: 'attente' })
+partie.onChange((etat) => montrer(NavinumAPI.equipe.ecranDe(etat)));
+
+// Vote d'équipe dans l'état partagé : fonctions pures, null quand l'action ne tient plus (rien à écrire)
+const { ouvrirVote, voter, cloreVote, presentsDe } = NavinumAPI.equipe;
+await partie.etatPartage.modifier((etat) => {
+    const vote = ouvrirVote(etat.vote, { joueur: moi, maintenant: api.horloge.maintenant() });
+    if (!vote) throw new Abandon();          // erreur du jeu : un vote est déjà ouvert, modifier() est rejeté, rien n'est écrit
+    return { ...etat, vote };
+});
+// chaque joueur : voter(etat.vote, { joueur, oui, a: vote.a, maintenant }) ; l'arbitre, à chaque changement :
+const fin = cloreVote(etat.vote, { presents: presentsDe(e.joueurs, e.presents, e.moi), maintenant });   // null : en cours
+</code></pre>
+<ul>
+<li><strong>Positions</strong> (<code>Positions</code>) : comparaison des données en JSON avec le dernier envoi de chaque émetteur (le joueur,
+chaque bot) ; le jeu choisit la précision (arrondi, direction discrète…), ce qui fixe ce qui « change ». Le rythme
+reste celui des signaux (<code>x-navinum.signaux.intervalle</code>, seul le dernier compte). Battement compté depuis le dernier
+envoi ; renvoi de tout quand <code>presents</code> gagne un nom (pas pour un deuxième onglet du même joueur). Hors d'un groupe,
+rien ne part (<code>false</code>) et tout est oublié en sortant ; <code>oublier(bot)</code> quand un bot s'arrête ; <code>envoyer(…, { forcer: true })</code> pour envoyer sans changement.</li>
+<li><strong>Arbitre</strong> (<code>partie.arbitre()</code>, ou <code>NavinumAPI.equipe.arbitre(joueurs, presents, moi)</code> hors ligne) : premier joueur
+humain présent dans l'ordre de la partie ; jamais un bot ni un joueur parti ; le joueur de la page compte toujours
+comme présent ; présence pas encore connue : les joueurs pas partis. Le même sur tous les appareils ; quand l'hôte
+ferme sa page, le suivant prend la main au prochain <code>onChange</code>.</li>
+<li><strong>Vote</strong> (<code>{ par, a, oui, issue?, non?, fin? }</code>, rangé où le jeu veut dans son état partagé) : <code>ouvrirVote</code> (l'auteur
+vote oui ; null si un vote est ouvert), <code>voter</code> (sur le vote vu, reconnu par <code>a</code> ; un non le refuse tout de suite),
+<code>issueVote</code> (<code>accepte</code> à l'unanimité des <code>presents</code> hors <code>bots</code>, <code>annule</code> après <code>duree</code>, 20 s par défaut,
+<code>en_cours</code>, ou l'issue d'un vote clos), <code>cloreVote</code> (par l'arbitre : <code>{ vote, issue }</code>, null tant qu'il est en
+cours). Toujours dans <code>etatPartage.modifier()</code> : la fonction s'applique à l'état relu, deux votes simultanés ne
+s'écrasent pas.</li>
+</ul>
 <h3>Indice de coopération</h3>
 <blockquote>
 <p>Depuis la version 0.47.0 (#283)</p>
@@ -1787,7 +1837,7 @@ open http://interactif.localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce9
 </div>
 
 <nav aria-label="Sommaire de la librairie">
-    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-core_Realtime.html">core/Realtime</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX">FILE_MAX</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li></ul>
+    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX">FILE_MAX</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li></ul>
 </nav>
 
 <br class="clear">

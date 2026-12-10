@@ -3250,3 +3250,213 @@ test('voix (#265) : bouton branché, maintenu à la souris, à Espace ou à la t
     voix.fermer();
     await alice.quitter(); await bob.quitter();
 });
+
+// --- Briques d'équipe (#369) -----------------------------------------------------------------
+
+test('équipe (#369) : écran selon l’étape de la partie, noms d’écran réglables', () => {
+    const { ecranDe, ECRANS } = NavinumAPI.equipe;
+    assert.deepEqual(['hors', 'lobby', 'en_cours', 'terminee'].map((etape) => ecranDe({ etape })), ['accueil', 'salon', 'jeu', 'fin']);
+    assert.equal(ecranDe(null), 'accueil', 'pas encore d’état');
+    assert.equal(ecranDe({ etape: 'inconnue' }), 'accueil');
+    assert.equal(ecranDe({ etape: 'toString' }), 'accueil', 'pas une propriété héritée');
+    assert.equal(ecranDe({ etape: 'lobby' }, { lobby: 'attente' }), 'attente');
+    assert.equal(ecranDe({ etape: 'en_cours' }, { lobby: 'attente' }), 'jeu');
+    assert.ok(Object.isFrozen(ECRANS));
+    assert.equal(apiPartie().multijoueur.equipe, NavinumAPI.equipe, 'aussi sur api.multijoueur');
+});
+
+/** API sans serveur, pour les fonctions qui n'appellent rien. */
+function apiPartie() {
+    return new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null });
+}
+
+test('équipe (#369) : arbitre = premier humain présent dans l’ordre de la partie, le même partout', () => {
+    const { presentsDe, arbitre } = NavinumAPI.equipe;
+    const joueurs = [{ nom: 'Alice' }, { nom: 'Bob' }, { nom: 'Chloé' }, { nom: 'Pinceau', bot: true }];
+    assert.deepEqual(presentsDe(joueurs, ['Chloé', 'Bob', 'Pinceau']), ['Bob', 'Chloé'], 'ordre de la partie, sans bot');
+    // Chaque appareil compte son joueur présent : tous désignent le même arbitre
+    assert.equal(arbitre(joueurs, ['Bob', 'Chloé'], 'Bob'), 'Bob');
+    assert.equal(arbitre(joueurs, ['Bob'], 'Chloé'), 'Bob');
+    assert.equal(arbitre(joueurs, ['Alice', 'Bob'], 'Chloé'), 'Alice', 'l’hôte présent');
+    // Présence pas encore connue : les joueurs pas partis
+    assert.deepEqual(presentsDe([{ nom: 'Alice', parti: true }, { nom: 'Bob' }], []), ['Bob']);
+    assert.equal(arbitre([{ nom: 'Alice', parti: true }, { nom: 'Bob' }], [], 'Alice'), 'Alice', 'le joueur de la page compte toujours');
+    assert.equal(arbitre([{ nom: 'Pinceau', bot: true }], []), null, 'jamais un bot');
+    assert.equal(arbitre([], []), null);
+    assert.equal(arbitre(undefined), null);
+});
+
+test('équipe (#369) : vote d’équipe, unanimité des présents, refus, délai, clôture', () => {
+    const { ouvrirVote, voter, issueVote, cloreVote, voteOuvert, DUREE_VOTE_DEFAUT } = NavinumAPI.equipe;
+    assert.equal(DUREE_VOTE_DEFAUT, 20000);
+    const vote = ouvrirVote(null, { joueur: 'Alice', maintenant: 1000 });
+    assert.deepEqual(vote, { par: 'Alice', a: 1000, oui: ['Alice'] }, 'l’auteur vote oui');
+    assert.equal(ouvrirVote(vote, { joueur: 'Bob', maintenant: 1100 }), null, 'un seul vote ouvert');
+    const presents = ['Alice', 'Bob', 'Pinceau'];
+    const opts = (maintenant) => ({ presents, bots: ['Pinceau'], maintenant });
+    assert.equal(issueVote(vote, opts(1500)), 'en_cours');
+    assert.equal(cloreVote(vote, opts(1500)), null, 'rien à clore pendant le vote');
+
+    const oui = voter(vote, { joueur: 'Bob', oui: true, a: 1000, maintenant: 1200 });
+    assert.deepEqual(oui.oui, ['Alice', 'Bob']);
+    assert.deepEqual(voter(oui, { joueur: 'Bob', oui: true, a: 1000, maintenant: 1300 }).oui, ['Alice', 'Bob'], 'sans doublon');
+    assert.equal(voter(oui, { joueur: 'Bob', oui: true, a: 999, maintenant: 1300 }), null, 'autre vote que celui vu');
+    assert.equal(issueVote(oui, opts(1300)), 'accepte', 'les bots disent toujours oui');
+    assert.deepEqual(cloreVote(oui, opts(1300)), { vote: { ...oui, issue: 'accepte', fin: 1300 }, issue: 'accepte' });
+
+    const non = voter(vote, { joueur: 'Bob', oui: false, a: 1000, maintenant: 1200 });
+    assert.deepEqual(non, { ...vote, issue: 'refuse', non: 'Bob', fin: 1200 }, 'un non refuse tout de suite');
+    assert.equal(voteOuvert(non), null);
+    assert.equal(issueVote(non, opts(1300)), 'refuse');
+    assert.equal(voter(non, { joueur: 'Alice', oui: true, a: 1000, maintenant: 1300 }), null, 'vote clos');
+    assert.equal(cloreVote(non, opts(1300)), null);
+    assert.deepEqual(ouvrirVote(non, { joueur: 'Bob', maintenant: 2000 }).par, 'Bob', 'un nouveau vote après un vote clos');
+
+    assert.equal(issueVote(vote, opts(1000 + 19999)), 'en_cours');
+    assert.equal(cloreVote(vote, opts(1000 + 20000)).issue, 'annule', 'annulé au bout du délai');
+    assert.equal(issueVote(vote, { ...opts(5000), duree: 4000 }), 'annule', 'délai réglable');
+    assert.equal(issueVote(null, opts(0)), 'aucun');
+    assert.equal(issueVote(vote, { presents: ['Alice'], maintenant: 1001 }), 'accepte', 'seul présent');
+});
+
+test('équipe (#369) : deux votes ouverts en même temps dans l’état partagé, un seul est écrit', async () => {
+    const { routes } = serveurPartie('Vote');
+    const apiA = connecter(makeApi(routes), 'Alice');
+    const apiB = connecter(new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null }), 'Bob');
+    const alice = apiA.multijoueur.partie();
+    const bob = apiB.multijoueur.partie();
+    await alice.rejoindre('Vote', 'Alice');
+    await bob.rejoindre('Vote', 'Bob');
+    await flush();
+    const { ouvrirVote } = NavinumAPI.equipe;
+    const ouvrir = (partie, joueur) => partie.etatPartage.modifier((etat) => {
+        const vote = ouvrirVote(etat?.vote ?? null, { joueur, maintenant: 1000 });
+        if (!vote) throw new Error('vote déjà ouvert');
+        return { ...etat, vote };
+    });
+    await ouvrir(alice, 'Alice');
+    // Bob a vu l'état d'avant (sans vote) : modifier() relit l'état, ouvrirVote refuse, rien n'est écrit
+    await assert.rejects(() => ouvrir(bob, 'Bob'), /vote déjà ouvert/);
+    assert.equal((await bob.etatPartage.lire()).etat.vote.par, 'Alice');
+    await alice.quitter(); await bob.quitter();
+});
+
+test('équipe (#369) : partie.arbitre() suit la présence ; l’hôte qui ferme sa page passe la main', async () => {
+    const { etat, routes, topic } = serveurPartie('Arbitre');
+    const apiA = connecter(makeApi(routes), 'Alice');
+    const apiB = connecter(new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null }), 'Bob');
+    const alice = apiA.multijoueur.partie();
+    const bob = apiB.multijoueur.partie();
+    assert.equal(bob.arbitre(), null, 'hors d’un groupe');
+    await alice.rejoindre('Arbitre', 'Alice');
+    await bob.rejoindre('Arbitre', 'Bob');
+    await alice.demarrer('n1');
+    await flush(); await flush();
+    const hubBob = FakeHub.instances.find((c) => !c.closed && c.headers.Authorization === 'Bearer jwt-Bob');
+    hubBob.emit({ type: 'Subscription', subscriber: 'a1', topic, active: true, payload: { joueur: 'Alice' } });
+    await flush();
+    assert.equal(bob.arbitre(), 'Alice');
+    assert.equal(alice.arbitre(), 'Alice', 'le même sur les deux appareils');
+
+    // Alice ferme sa page : le serveur la marque partie, Bob devient l'arbitre sans attendre la présence
+    etat.session.players.find((j) => j.name === 'Alice').parti = true;
+    FakeHub.ouvertes(topic).forEach((es) => es.emit(env('partie.etat', { session: JSON.parse(JSON.stringify(etat.session)) })));
+    await flush();
+    assert.equal(bob.arbitre(), 'Bob');
+    await bob.quitter();
+    assert.equal(bob.arbitre(), null);
+    await alice.quitter();
+});
+
+test('équipe (#369) : positions envoyées quand elles changent, battement à l’arrêt, renvoi à l’arrivée d’un joueur', async (t) => {
+    const { etat, routes, topic } = serveurPartie('Pos');
+    const apiA = connecter(makeApi(routes), 'Alice');
+    const apiB = connecter(new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null }), 'Bob');
+    const alice = apiA.multijoueur.partie();
+    const bob = apiB.multijoueur.partie();
+    const positions = alice.positions({ type: 'pos', battement: 150 });
+    t.after(() => positions.arreter()); // même si une assertion échoue : pas de battement qui retiendrait node
+    assert.equal(positions.envoyer({ x: 0 }), false, 'hors d’un groupe : rien ne part');
+    await alice.rejoindre('Pos', 'Alice');
+    await bob.rejoindre('Pos', 'Bob');
+    await alice.demarrer('n1');
+    await flush(); await flush();
+    const vues = [];
+    const chezBob = bob.positions({ type: 'pos' });
+    chezBob.onPosition((s) => vues.push(`${s.joueur}:${s.donnees.x}`));
+    const miennes = [];
+    positions.onPosition((s) => miennes.push(s));
+    const envoyees = () => etat.signaux.filter((s) => s.type === 'pos').map((s) => s.donnees.x);
+
+    assert.equal(positions.envoyer({ x: 0 }), true, 'la première position part (même déjà vue hors du groupe)');
+    for (let i = 0; i < 5; i++) assert.equal(positions.envoyer({ x: 0 }), false, 'rien de neuf : rien ne part');
+    positions.envoyer({ x: 1 });
+    positions.envoyer({ x: 2 });
+    await attendre(60);
+    assert.deepEqual(envoyees(), [0, 2], 'ce qui change part au rythme des signaux, seul le dernier compte');
+
+    // À l'arrêt : battement, compté depuis le dernier envoi
+    await attendre(170);
+    assert.deepEqual(envoyees(), [0, 2, 2], 'battement');
+    assert.equal(positions.envoyer({ x: 2 }, { forcer: true }), true, 'forcer');
+    await attendre(60);
+    assert.equal(envoyees().length, 4);
+
+    // Un joueur arrive (présence) : tout repart tout de suite
+    const hubAlice = FakeHub.instances.find((c) => !c.closed && c.headers.Authorization === 'Bearer jwt-Alice');
+    hubAlice.emit({ type: 'Subscription', subscriber: 'b1', topic, active: true, payload: { joueur: 'Bob' } });
+    await attendre(60);
+    assert.deepEqual(envoyees(), [0, 2, 2, 2, 2], 'renvoi à l’arrivée de Bob');
+    hubAlice.emit({ type: 'Subscription', subscriber: 'b2', topic, active: true, payload: { joueur: 'Bob' } });
+    await attendre(60);
+    assert.equal(envoyees().length, 5, 'un deuxième onglet du même joueur n’est pas une arrivée');
+
+    assert.ok(vues.length >= 5 && vues.every((v) => v === 'Alice:0' || v === 'Alice:2'), 'Bob reçoit les positions d’Alice');
+    assert.deepEqual(miennes, [], 'jamais ses propres positions');
+
+    // Arrêt : plus de battement
+    positions.arreter();
+    const avant = envoyees().length;
+    await attendre(200);
+    assert.equal(envoyees().length, avant, 'plus rien après arreter()');
+    chezBob.arreter();
+    await alice.quitter(); await bob.quitter();
+});
+
+test('équipe (#369) : positions d’un bot animé par la page, ignorées chez lui, oubliées à la sortie du groupe', async (t) => {
+    const { etat, routes } = serveurPartie('PosBot');
+    routes['POST /api/session/PosBot/start'] = (call) => {
+        Object.assign(etat.session, { status: 'playing', variante: call.body.variante, debut: 1_700_000_000_000 });
+        etat.session.bots = [{ id: 'bot-1', name: 'Pinceau', bot: true, niveau: 'moyen', score: 0, pilotePar: 'Alice' }];
+        return { status: 200, body: { status: 'ok', session: JSON.parse(JSON.stringify(etat.session)) } };
+    };
+    routes['POST /api/session/PosBot/signal'] = (call) => {
+        etat.signaux.push({ ...call.body, t: Date.now() });
+        FakeHub.ouvertes('/navinum/parties/PosBot').forEach((es) => es.emit(env('partie.signal', { joueur: call.body.bot ? 'Pinceau' : qui(call), type: call.body.type, donnees: call.body.donnees, ...(call.body.bot ? { bot: call.body.bot } : {}) })));
+        return { status: 202, body: { status: 'ok' } };
+    };
+    const alice = connecter(makeApi(routes), 'Alice').multijoueur.partie();
+    await alice.rejoindre('PosBot', 'Alice');
+    await alice.demarrer('n1');
+    await flush();
+    const positions = alice.positions({ battement: 100 });
+    t.after(() => positions.arreter());
+    const recues = [];
+    positions.onPosition((s) => recues.push(s));
+    positions.envoyer({ x: 1 });
+    positions.envoyer({ x: 5 }, { bot: 'bot-1' });
+    positions.envoyer({ x: 5 }, { bot: 'bot-1' });
+    await attendre(30);
+    assert.deepEqual(etat.signaux.map((s) => [s.type, s.donnees.x, s.bot ?? null]), [['position', 1, null], ['position', 5, 'bot-1']], 'un envoi par émetteur');
+    assert.deepEqual(recues, [], 'ni les siennes, ni celles de son bot');
+    assert.throws(() => positions.envoyer({ x: 1 }, { bot: 'bot-9' }), (e) => NavinumAPI.erreurs.est(e, 'NON_AUTORISE'));
+    positions.oublier('bot-1');
+    await attendre(130);
+    assert.deepEqual(etat.signaux.slice(2).map((s) => s.bot ?? null), [null], 'battement du joueur seulement');
+
+    await alice.quitter();
+    const avant = etat.signaux.length;
+    await attendre(150);
+    assert.equal(etat.signaux.length, avant, 'hors du groupe : plus de battement');
+    assert.equal(positions.envoyer({ x: 1 }), false);
+});

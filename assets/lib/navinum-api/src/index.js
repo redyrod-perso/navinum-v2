@@ -22,6 +22,7 @@ import { Erreurs, erreurs, CODES, ACTIONS } from './modules/erreurs/Erreurs.js';
 import { Auth } from './modules/auth/Auth.js';
 import { Gamification } from './modules/gamification/Gamification.js';
 import { Multijoueur, Partie } from './modules/multijoueur/Partie.js';
+import { equipe, Positions } from './modules/multijoueur/Equipe.js';
 import { Theme } from './modules/theme/Theme.js';
 import { Bandeau } from './modules/bandeau/Bandeau.js';
 import { Portail } from './modules/portail/Portail.js';
@@ -226,6 +227,9 @@ NavinumAPI.Auth = Auth;
 NavinumAPI.Gamification = Gamification;
 NavinumAPI.Multijoueur = Multijoueur;
 NavinumAPI.Partie = Partie;
+/** Briques d'équipe (#369) : écran selon l'étape, arbitre, vote d'équipe (fonctions pures, aussi hors ligne). */
+NavinumAPI.equipe = equipe;
+NavinumAPI.Positions = Positions;
 /** Bandeau Navinum (#150) : `api.bandeau` ; la classe sert aux tests et aux rendus personnalisés. */
 NavinumAPI.Bandeau = Bandeau;
 NavinumAPI.PleinEcran = PleinEcran;
@@ -256,6 +260,8 @@ export {
     Gamification,
     Multijoueur,
     Partie,
+    equipe,
+    Positions,
     Theme,
     Bandeau,
     Configuration,
