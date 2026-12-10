@@ -524,8 +524,8 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   remonte le tracé) ; **mèche** si le curseur s'arrête dans le voile. Bonus et pièges pris en les touchant avec le
   curseur ou en les entourant.
 - **À plusieurs** (1.7.0, #333, logique ; graphisme en 1.7.1) : `etat.joueurs[]` dans
-  `src/logique/moteur.js`, 2 à 6 mineurs, jamais seul : en attendant le réseau (#335), le joueur affronte un bot
-  (1.8.0, #334, voir « Bot » plus bas).
+  `src/logique/moteur.js`, 2 à 6 mineurs, jamais seul : seul, le joueur affronte un bot (1.8.0, #334, voir « Bot »
+  plus bas) ; à plusieurs, chacun sur son téléphone (1.10.0, #335, voir « Réseau » plus bas).
   - **Départs** (`departs(n)`) régulièrement espacés sur le pourtour : le joueur 1 au milieu du bord haut, puis dans le
     sens des aiguilles d'une montre (à 2 : milieu haut et bas ; à 4 : milieu de chaque bord).
   - Une zone fermée revient à celui qui la ferme : `grille.proprietaires` (rang + 1 par case), surface par joueur.
@@ -593,6 +593,31 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
     `jouerEnParallele` sur les cœurs), `npm run tournoi` (statistiques par niveau, pour régler les niveaux sur des
     chiffres ; `--duels` : niveaux face à face), `outils/essai-bot.html` (essai à l'œil avec `npm run dev`, hors du
     build). Tests : `tests/bot.test.js`. Comment un jeu anime son bot : kit du développeur, « Animer le bot ».
+- **Réseau** (1.10.0, #335 partie 1/2) : plusieurs joueurs, chacun sur son appareil. Logique pure dans
+  `src/logique/reseau.js` (`tests/reseau.test.js` : deux moteurs jouent la même manche comme deux appareils).
+  - **Salle d'attente** `api.multijoueur` (hors mode borne, qui garde un joueur et son bot sur la borne) : créer une
+    partie (groupe privé ; niveau de départ = option `niveau` de la partie, celui à reprendre de l'hôte ou le premier),
+    la rejoindre par code ou lien d'invitation ; joueurs avec couleur, initiale et place de départ ; seul, le bot et son
+    niveau (le serveur l'ajoute au départ, #332 ; la page l'anime) ; « Commencer » par l'hôte. Réglage `joueursMax`
+    (1 à 6, 6 par défaut), imposé par le serveur ; en paysage court, joueurs à gauche, boutons à droite, sans défiler.
+  - **Positions** par les signaux éphémères (#255), type `mineur` : les coins du chemin (changements de direction) et
+    la position, au plus un signal par intervalle (250 ms, donc 4 par seconde), rien à l'arrêt ; une vie perdue est un
+    point « saut ». Chez les autres, le mineur **distant** suit ce chemin par le moteur, à sa vitesse (jusqu'à 2 fois
+    plus vite pour rattraper un retard) : même tracé, mêmes captures. Ses contacts d'ennemis, sa mèche et ses vies sont
+    décidés par son appareil (moteur : `distant`, `replacerDistant`, `changerVies`). Le saut ne se déduit jamais de la
+    distance parcourue en une image (plusieurs cases sur un appareil lent).
+  - **Ennemis simulés par l'hôte** (premier présent, `partie.arbitre()`), leur état (rôdeurs, gardiens, objets, gel)
+    ajouté à son signal deux fois par seconde ; ailleurs ils avancent sans hasard entre deux états (`etat.suivi`) et
+    aucun objet n'apparaît. **Reprise** : si l'hôte part, le suivant simule à partir du dernier état reçu ; deux hôtes
+    à la fois (présence pas encore complète) : celui de rang supérieur cède dès qu'il reçoit l'état de l'autre.
+  - **Échéances** à l'heure du serveur (`api.horloge`) : graine commune par manche, départ 3 s après le démarrage,
+    temps restant compté depuis ce départ ; l'hôte annonce la fin et l'heure de la manche suivante (50 s plus tard)
+    dans l'état partagé `{ manches, fins }` ; les autres terminent une fois joués ses derniers chemins (1,5 s au plus).
+    Pause : seul son propre mineur s'arrête.
+  - Mesuré sur le serveur d'essai, deux navigateurs (ordinateur, 812 × 375, 640 × 360, 375 × 812) : grilles et
+    surfaces identiques sur les deux appareils, mineur distant 2 cases derrière en moyenne, rôdeurs à 0,4 case près en
+    moyenne, au plus 4 signaux par seconde et par joueur, 100 octets au plus.
+  - Partie 2/2 : contacts et captures annoncés (mêmes surfaces dans tous les cas), départs, reconnexion.
 - **Rôdeurs en fuite** (1.3.0, décision du porteur) : si chaque zone fermée abrite un rôdeur, la **plus petite est
   dévoilée quand même** et ses rôdeurs s'enfuient dans la plus grande (traînée d'étincelles, « Le rôdeur s'enfuit ») :
   un tracé dévoile toujours quelque chose, sans retirer d'ennemi. S'il existe une zone sans rôdeur, elle seule est

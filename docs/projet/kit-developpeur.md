@@ -173,6 +173,15 @@ partie.onSignal(({ joueur, type, donnees, moi, a }) => {
   compter les votants. Il y revient quand il revient dans la partie (`parti` faux) **et** dans la présence.
 - **Exemple** : « Les Archives oubliées », phase 2 (`interactifs/archives-oubliees/src/reseau/` : interpolation,
   envoi des positions, signaux prédéfinis, chronomètre commun ; tout est testé sans navigateur).
+- **Un chemin n'est pas une position** (Dévoilement, #335) : quand l'autre appareil doit refaire le même trajet case par
+  case (un tracé qui capture), le remplacement « seul le dernier part » ferait perdre des virages. Envoyer soi-même, au
+  plus une fois par intervalle, **tous les coins** depuis le dernier envoi et la position actuelle, numérotés (ignorer
+  un numéro déjà vu) ; chez les autres, faire suivre ce chemin par le moteur du jeu (`interactifs/devoilement/src/logique/reseau.js`,
+  testé avec deux moteurs qui jouent la même manche).
+- **Ne pas déduire un saut de la distance parcourue en une image** : sur un appareil lent (ou un onglet ralenti), le
+  personnage avance de plusieurs cases en une image. Un téléport (vie perdue, retour au départ) se signale explicitement.
+- **Signaux manqués** (arrivée en cours de jeu, coupure) : un numéro qui saute → aller d'un coup au premier point
+  reçu, sans inventer le trajet entre les deux.
 
 ### Briques d'équipe : positions, arbitre, vote, écran (`partie.positions`, `partie.arbitre`, `NavinumAPI.equipe`, 0.54.0, #369)
 
@@ -319,6 +328,10 @@ Dévoilement (#334 : `interactifs/devoilement/src/logique/bot.js`, `outils/simul
   relu. « Sans risque » se juge alors pour **toutes** les réponses encore possibles, pas pour une seule : une poussée
   qui rend une affectation impossible est écartée. Bornez ces calculs (échéance) et, dans le doute, n'agissez pas. Un
   test fait jouer le bot sur chaque niveau du jeu (et ses variantes, ex. miroir) et vérifie qu'il n'a rien fait juger.
+
+- **Au départ, attendre la réponse du serveur** (Dévoilement, #335) : `demarrer()` montre tout de suite la partie
+  « en cours » chez l'hôte, **avant** la réponse du serveur qui ajoute le bot. Seul dans le groupe, attendre l'état qui
+  contient le bot (`etat.joueurs`, `bot: true`) avant de créer les joueurs du jeu (quelques secondes au plus).
 
 ### Messages vocaux : bouton « parler » (`api.voix`, 0.48.0, #265)
 

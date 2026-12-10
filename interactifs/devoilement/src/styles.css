@@ -161,6 +161,21 @@
     .dv-jauge > span, .dv-parts > span { transition: none; }
 }
 
+/* Salle d'attente (#335) : code de la partie, une ligne par joueur (pastille à son initiale, carrée pour le bot ;
+   nom, place de départ), lien d'invitation */
+.dv-salle { display: grid; gap: var(--nv-esp-3); }
+.dv-salle__infos h2, .dv-salle__infos h3 { margin: 0; }
+.dv-salle__code { font-size: var(--nv-taille-titre-3); letter-spacing: 0.12em; }
+.dv-salle__joueurs { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--nv-esp-1); }
+.dv-salle__joueur {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--nv-esp-2);
+    min-height: 44px; padding: var(--nv-esp-1) var(--nv-esp-2); box-sizing: border-box;
+    border-radius: var(--nv-rayon); background: var(--nv-surface-haute); border-left: 4px solid var(--dv-couleur);
+}
+.dv-salle__nom { min-width: 0; overflow-wrap: anywhere; }
+.dv-salle__lien { overflow-wrap: anywhere; }
+.dv-salle .nv-bouton { min-height: 44px; }
+
 /* Classement (fin de manche et fin de partie) : rang, pastille, nom et détail, points */
 .dv-rangs { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--nv-esp-1); }
 .dv-rang {
@@ -268,6 +283,13 @@ body.nv-avec-bandeau .dv-jeu { min-height: calc(100dvh - var(--nv-bandeau-hauteu
     .dv-quiz__choix { min-height: 44px; }
 
     .dv-mascotte { width: 2rem; height: 2rem; }
+    /* Salle d'attente : les joueurs à gauche (deux par ligne), les boutons à droite, sans défiler jusqu'à 6 joueurs */
+    .dv-salle { width: min(100%, 48rem); grid-template-columns: minmax(0, 1fr) minmax(9rem, 13rem); align-items: start; padding: var(--nv-esp-3); }
+    .dv-salle__infos { gap: var(--nv-esp-1); }
+    .dv-salle__joueurs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dv-salle__actions { flex-direction: column; align-items: stretch; }
+    .dv-salle__lien { grid-column: 1 / -1; margin: 0; }
+    .dv-salle__lien:empty { display: none; }
     /* Accueil : les boutons avant les règles détaillées */
     .dv-regles ul { display: none; }
     .dv-page { padding-block: var(--nv-esp-3); }
