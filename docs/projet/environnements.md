@@ -69,7 +69,9 @@ conteneur de l'application et les identifiants de la base dans le sien, et ne di
    `bin/compose-prod up -d app worker`. Puis **toujours** : `composer install --no-dev --optimize-autoloader`,
    migrations, `asset-map:compile`, `cache:clear` (dans un conteneur ponctuel du service `app`,
    `compose run --rm --no-deps` : ça marche même si l'application ne démarre plus), puis `docker restart` de
-   l'application et du worker, et attente de l'état `healthy`.
+   l'application et du worker, et attente de l'état `healthy`. Ce conteneur ponctuel reçoit
+   `--label traefik.enable=false` : `compose run` recopie les labels du service `app`, et sans cela Traefik
+   l'ajouterait au répartiteur du site alors qu'il ne le sert pas (une partie des requêtes recevrait une 502).
 5. **Imports** : `app:interactif:import` pour chaque manifeste modifié ; `app:jeu charger` pour chaque `--jeu`.
 6. **Vérifications** : application `healthy`, worker en marche, `doctrine:schema:validate`, purge RGPD dans
    `debug:scheduler`, présence (jamais la valeur) de `APP_SECRET`, `MERCURE_JWT_SECRET`, `DATABASE_URL`,

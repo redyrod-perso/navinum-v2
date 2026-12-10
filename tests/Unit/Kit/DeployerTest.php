@@ -129,6 +129,22 @@ final class DeployerTest extends TestCase
         $this->assertStringContainsString('n\'est pas une avance rapide', $sortie);
     }
 
+    /**
+     * Retour de relecture (#371) : « compose run » recopie les labels du service `app`, dont ceux de Traefik. Le
+     * conteneur ponctuel des commandes de mise à jour (composer, migrations, cache) ne sert pas le site : sans
+     * `traefik.enable=false`, Traefik l'ajouterait au répartiteur et une partie des requêtes recevrait une 502.
+     */
+    public function testLeConteneurPonctuelEstTenuHorsDeTraefik(): void
+    {
+        $script = (string) file_get_contents(\dirname(__DIR__, 3).'/bin/deployer');
+
+        $this->assertSame(1, preg_match('/^outil\(\) \{ (.*) \}$/m', $script, $definition), 'fonction outil() introuvable');
+        $this->assertStringContainsString('compose run ', $definition[1]);
+        $this->assertMatchesRegularExpression('/--label traefik\.enable=false\b.* app "\$@"/', $definition[1]);
+        // Toutes les commandes de mise à jour passent par outil() : aucun autre « compose run » dans le script
+        $this->assertSame(1, preg_match_all('/^[^#\n]*\bcompose run /m', $script));
+    }
+
     public function testUnJeuDeDonneesInconnuEstRefuseAvantToutChangement(): void
     {
         $this->ecrire('README.md', "Modifié\n");

@@ -75,7 +75,9 @@ conteneur() {
 dans_app() { docker exec "$(conteneur app)" "$@"; }
 # Commandes de mise à jour dans un conteneur ponctuel du service app (même image, environnement et volumes) : elles
 # marchent même si l'application ne démarre plus (vendor/ incomplet, cache cassé), là où « docker exec » est refusé.
-outil() { compose run --rm --no-deps -T app "$@"; }
+# « compose run » recopie les labels du service, dont ceux de Traefik : sans traefik.enable=false, Traefik ajouterait
+# ce conteneur (qui ne sert pas le site) au répartiteur, et une partie des requêtes recevrait une 502.
+outil() { compose run --rm --no-deps -T --label traefik.enable=false app "$@"; }
 console() { outil php bin/console --no-interaction "$@"; }
 court() { git rev-parse --short "$1"; }
 
