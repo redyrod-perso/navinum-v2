@@ -915,7 +915,9 @@ build qu'il n'y a qu'un `vendor-babylon-*.js` et pas d'autre gros fichier dans `
   scene)`).
 - **Modèles `.glb` sans compression Draco, meshopt ni KTX2** : leurs décodeurs utilisent WebAssembly et des workers,
   que la CSP des interactifs interdit (et doit continuer d'interdire). À l'export (Blender : « Compression » décochée),
-  `KHR_mesh_quantization` est autorisé (sommets en entiers, sans décodeur). Le serveur compresse déjà les fichiers.
+  `KHR_mesh_quantization` est autorisé (sommets en entiers, sans décodeur). Attention : le serveur ne compresse pas
+  les `.glb` (`model/gltf-binary` n'est pas dans les types compressés par Caddy) ; mesuré sur WorldTrip (#373) :
+  261 Ko transférés pour le marché, 35 Ko en gzip.
 - **Pas de moteur physique en WebAssembly** (Havok) : collisions intégrées. `mesh.checkCollisions = true` sur les murs
   et le sol, `scene.collisionsEnabled = true`, `joueur.ellipsoid` à la taille du personnage, puis
   `joueur.moveWithCollisions(deplacement)` à chaque image. Ce calcul part de la position de l'image précédente : hors de
@@ -948,7 +950,22 @@ build qu'il n'y a qu'un `vendor-babylon-*.js` et pas d'autre gros fichier dans `
   `@babylonjs/gui`. Le canvas a `role="img"` et un `aria-label` qui décrit la scène ; `touch-action: none` sur lui pour
   que le glisser du doigt tourne la caméra au lieu de faire défiler la page. `prefers-reduced-motion` : caméra sans
   inertie (`camera.inertia = 0`), ni balancement ni flottement.
+- **Charger le moteur à la demande** (`import('./scene/monde.js')` après l'affichage de l'écran de chargement) :
+  la page s'affiche aussitôt, et les 3 Mo du moteur arrivent pendant que le joueur lit l'accueil. Piège de Vite :
+  l'aide aux `import()` (`vite/preload-helper`) peut tomber dans `vendor-babylon`, et la page principale importe alors
+  le moteur d'emblée (`<link rel="modulepreload">` vers `vendor-babylon` dans `index.html`). La mettre à part dans
+  `manualChunks` : `if (id.includes('vite/preload-helper')) return 'chargement';`, puis vérifier `index.html` après le
+  build.
+- **Repère droit** (`scene.useRightHandedSystem = true`) : les coordonnées de glTF, de Blender (à l'export, +Y en
+  haut) et du jeu sont alors les mêmes, sans retournement par le chargeur.
+- **Commandes écoutées par le jeu** (clavier, `pointer*`, `wheel` sur la zone de jeu) plutôt que par les caméras de
+  Babylon.js : `scene.detachControl()` coupe alors l'écoute de Babylon.js (sinon, au doigt, il écrit « Max number of
+  touches exceeded » dans la console). Exemple : WorldTrip (`interactifs/worldtrip`, #373), joystick qui apparaît sous
+  le pouce, glisser pour la caméra, pincer pour le zoom.
 - **Mesurer** le premier affichage et les images par seconde sur un téléphone moyen, en plus de l'ordinateur.
+  `Emulation.setCPUThrottlingRate` de Chrome ralentit le processeur ; Chrome sans écran (`--headless`) rend par défaut
+  en logiciel (swiftshader), bien plus lent qu'un vrai processeur graphique : ses images par seconde ne disent rien.
+  Exemple complet : WorldTrip (`interactifs/worldtrip/README.md`, mesures du lot 1).
 
 ### Accessibilité du canvas (règle)
 

@@ -1,0 +1,19 @@
+{
+  "name": "@navinum/interactif-worldtrip",
+  "private": true,
+  "version": "0.1.0",
+  "description": "WorldTrip",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test tests/*.test.js"
+  },
+  "devDependencies": {
+    "vite": "6.4.6"
+  },
+  "dependencies": {
+    "@babylonjs/core": "9.39.0",
+    "@babylonjs/loaders": "9.39.0"
+  }
+}

@@ -906,6 +906,25 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
   chargement et retrait du jeu de données) ; `JeuMalleARangerGamificationTest` (XP et médailles sur les valeurs du
   serveur, jamais celles du navigateur).
 
+### WorldTrip (#373, lot 1)
+
+Voyages éducatifs en 3D (12-18 ans) : `interactifs/worldtrip`, identifiant `321b5d33-b5da-446b-9b93-089f113df25a`,
+moteur **Babylon.js** (kit : « Babylon.js pour la 3D », #372). Lot 1 : un joueur explore une destination, « Le
+marché », pour mesurer poids, chargement et images par seconde avant la suite (multijoueur, bot, missions,
+enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.md`.
+
+- **Partie 1/2** : scène du marché et personnage en `.glb` construits par des scripts Blender
+  (`outils/blender/`), caméra à la 3e personne qui ne passe jamais derrière un mur, commandes clavier, souris et
+  tactile (joystick sous le pouce, glisser, pincer), collisions, qualité automatique (baisse d'un cran après 3 s
+  sous 30 i/s), écran de chargement avec barre de progression. Configuration : titre et texte d'accueil de la
+  destination, bandeau.
+- **Partie 2/2** : PNJ et dialogue, objets, carnet (`api.memoire`), « Autour de moi », menu, accessibilité.
+- **Plan unique** : `src/logique/marche.json` décrit les obstacles ; le jeu s'en sert pour les collisions et la
+  caméra, le script Blender pour construire le modèle. Aucune physique (WebAssembly interdit par la CSP) : collisions
+  maison en JavaScript, testées (`npm test`).
+- Aucun échange avec Navinum au lot 1 en dehors de la configuration et du bandeau (pas d'événement, pas de
+  gamification).
+
 ### Emplacement des interactifs (#116)
 
 - **Hébergé par Navinum** : `public/interactifs/<id>/`, où `<id>` est l'**UUID de l'entité Interactif**, le même
