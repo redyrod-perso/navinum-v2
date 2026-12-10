@@ -99,4 +99,27 @@ final class DurcissementSiteTest extends WebTestCase
         $this->assertSame(1, substr_count($caddyfile, 'Access-Control-Allow-Origin'));
         $this->assertStringNotContainsString('Access-Control-Allow-Credentials', $caddyfile);
     }
+
+    /**
+     * Compression (#385) : les modèles 3D glTF des interactifs sont compressés en plus des types par défaut de Caddy, une
+     * ligne « header Content-Type » par type (écrits sur une seule ligne, plus rien n'était compressé, HTML compris) ;
+     * les images, déjà compressées, restent hors de la liste.
+     */
+    public function testCaddyfileCompresseLesModeles3DEtLesTextesPasLesImages(): void
+    {
+        $caddyfile = (string) file_get_contents(\dirname(__DIR__, 2).'/Caddyfile');
+        $this->assertSame(1, preg_match('/\n\tencode zstd br gzip \{\n\t\t(?:#[^\n]*\n\t\t)?match \{\n(.*?)\n\t\t\}\n\t\}/s', $caddyfile, $encode));
+        $lignes = array_map('trim', explode("\n", $encode[1]));
+        foreach ($lignes as $ligne) {
+            $this->assertMatchesRegularExpression('#^header Content-Type [a-z0-9.+/*-]+$#', $ligne, 'un seul type par ligne');
+        }
+        $types = array_map(static fn (string $ligne): string => substr($ligne, \strlen('header Content-Type ')), $lignes);
+        foreach (['model/gltf-binary*', 'model/gltf+json*', 'text/*', 'application/javascript*', 'application/json*', 'image/svg+xml*'] as $type) {
+            $this->assertContains($type, $types);
+        }
+        foreach ($types as $type) {
+            $this->assertDoesNotMatchRegularExpression('#^(image/(png|jpe?g|webp|gif|avif)|audio/|video/)#', $type);
+        }
+        $this->assertSame(1, substr_count($caddyfile, 'encode '), 'une seule directive encode');
+    }
 }
