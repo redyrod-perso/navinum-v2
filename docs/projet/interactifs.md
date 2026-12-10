@@ -918,12 +918,21 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   tactile (joystick sous le pouce, glisser, pincer), collisions, qualité automatique (baisse d'un cran après 3 s
   sous 30 i/s), écran de chargement avec barre de progression. Configuration : titre et texte d'accueil de la
   destination, bandeau.
-- **Partie 2/2** : PNJ et dialogue, objets, carnet (`api.memoire`), « Autour de moi », menu, accessibilité.
+- **Partie 2/2** : Rosa, la marchande (une copie du personnage, à sa place derrière l'étal aux poissons) et son
+  dialogue (réplique, 2 choix, 2 réponses) ; 2 objets à examiner (fiche : nom, dessin, texte) et à « Mettre dans le
+  carnet » (`objets.glb`, un nœud par objet, caché une fois ramassé) ; repères jaunes en losange au-dessus des points
+  d'intérêt, qui grossissent à l'approche, avec l'étiquette « nom · distance » à portée ; bouton d'action (« Parler »,
+  « Examiner ») ; **carnet de voyage** (lieux visités, objets trouvés, cases « à trouver ») et réglages gardés par
+  **`api.memoire`** (rien sans joueur connecté : le carnet vit alors le temps de la visite) ; **« Autour de moi »**
+  (Tab) : liste des points avec leur distance, le personnage marche seul jusqu'à celui choisi (chemin A* sur une grille,
+  testé) ; menu (Échap : qualité, vitesse de la caméra, axe vertical, mouvements réduits, couleur du personnage parmi
+  les 6 `--nv-joueur-*`, aide). Panneaux en `<dialog>` modal ; ciel, brume et eau teintés par le thème.
+  Configuration : nom, métier et textes du PNJ, nom et texte de chaque objet.
 - **Plan unique** : `src/logique/marche.json` décrit les obstacles ; le jeu s'en sert pour les collisions et la
   caméra, le script Blender pour construire le modèle. Aucune physique (WebAssembly interdit par la CSP) : collisions
   maison en JavaScript, testées (`npm test`).
-- Aucun échange avec Navinum au lot 1 en dehors de la configuration et du bandeau (pas d'événement, pas de
-  gamification).
+- Aucun échange avec Navinum au lot 1 en dehors de la configuration, du bandeau, du joueur (`api.auth.reprendre()`)
+  et de sa mémoire (`api.memoire`) : pas d'événement, pas de gamification.
 
 ### Emplacement des interactifs (#116)
 

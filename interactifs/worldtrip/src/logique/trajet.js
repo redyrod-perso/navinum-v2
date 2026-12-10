@@ -1,0 +1,120 @@
+/*
+ * « Autour de moi » : le personnage marche seul jusqu'à un point d'intérêt, en contournant les obstacles. Sans DOM ni
+ * moteur 3D (testé par `npm test`).
+ *
+ * La place est découpée en cases de PAS m ; une case est libre si le personnage (cercle de RAYON m, avec une petite
+ * marge) y tient. Recherche A* en 8 directions, sans couper les coins, jusqu'à une case d'où le point est à portée ;
+ * puis le chemin est raccourci (on saute les étapes visibles en ligne droite).
+ */
+import { RAYON, touche } from './deplacement.js';
+
+export const PAS = 0.5;
+const MARGE = 0.1;
+
+function libre(x, z, obstacles, limites) {
+    const r = RAYON + MARGE;
+    if (x < limites.minX + r || x > limites.maxX - r || z < limites.minZ + r || z > limites.maxZ - r) return false;
+    return !obstacles.some((o) => touche(x, z, r, o));
+}
+
+/** La ligne droite de `a` à `b` est-elle praticable (contrôlée tous les 10 cm) ? */
+export function ligneLibre(a, b, obstacles, limites) {
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.1));
+    for (let i = 0; i <= n; i++) {
+        const t = i / n;
+        if (!libre(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, obstacles, limites)) return false;
+    }
+    return true;
+}
+
+/**
+ * Chemin de `depart` { x, z } jusqu'à un endroit d'où `cible` { x, z } est à moins de `portee` m.
+ * Rend la liste des étapes { x, z } (sans le départ), [] si l'on y est déjà, null si c'est impossible.
+ */
+export function chemin(depart, cible, { obstacles, limites, portee }) {
+    if (Math.hypot(cible.x - depart.x, cible.z - depart.z) <= portee) return [];
+    const colonnes = Math.floor((limites.maxX - limites.minX) / PAS);
+    const lignes = Math.floor((limites.maxZ - limites.minZ) / PAS);
+    const centre = (i, j) => ({ x: limites.minX + (i + 0.5) * PAS, z: limites.minZ + (j + 0.5) * PAS });
+    const caseDe = (p) => [
+        Math.max(0, Math.min(colonnes - 1, Math.floor((p.x - limites.minX) / PAS))),
+        Math.max(0, Math.min(lignes - 1, Math.floor((p.z - limites.minZ) / PAS))),
+    ];
+    const cle = (i, j) => j * colonnes + i;
+    const praticable = new Map();
+    const estLibre = (i, j) => {
+        const k = cle(i, j);
+        if (!praticable.has(k)) { const c = centre(i, j); praticable.set(k, libre(c.x, c.z, obstacles, limites)); }
+        return praticable.get(k);
+    };
+    // Arrivée : à portée, en gardant une marge pour que le point reste à portée une fois arrivé
+    const arrive = (c) => Math.hypot(cible.x - c.x, cible.z - c.z) <= portee - PAS;
+    const estimation = (c) => Math.max(0, Math.hypot(cible.x - c.x, cible.z - c.z) - (portee - PAS));
+
+    const [i0, j0] = caseDe(depart);
+    const cout = new Map([[cle(i0, j0), 0]]);
+    const venuDe = new Map();
+    const ouverts = [{ i: i0, j: j0, f: estimation(centre(i0, j0)) }];
+    const fermes = new Set();
+    while (ouverts.length) {
+        // File de priorité simple : la grille ne compte que quelques milliers de cases
+        let meilleur = 0;
+        for (let n = 1; n < ouverts.length; n++) if (ouverts[n].f < ouverts[meilleur].f) meilleur = n;
+        const { i, j } = ouverts.splice(meilleur, 1)[0];
+        const k = cle(i, j);
+        if (fermes.has(k)) continue;
+        fermes.add(k);
+        if (arrive(centre(i, j))) return raccourcir(depart, reconstruire(venuDe, k, colonnes, centre), obstacles, limites);
+        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+            const ni = i + di;
+            const nj = j + dj;
+            if (ni < 0 || nj < 0 || ni >= colonnes || nj >= lignes || !estLibre(ni, nj)) continue;
+            if (di && dj && (!estLibre(i + di, j) || !estLibre(i, j + dj))) continue; // pas de coin coupé
+            const nk = cle(ni, nj);
+            const g = cout.get(k) + (di && dj ? Math.SQRT2 : 1) * PAS;
+            if (g >= (cout.get(nk) ?? Infinity)) continue;
+            cout.set(nk, g);
+            venuDe.set(nk, k);
+            ouverts.push({ i: ni, j: nj, f: g + estimation(centre(ni, nj)) });
+        }
+    }
+    return null;
+}
+
+function reconstruire(venuDe, fin, colonnes, centre) {
+    const etapes = [];
+    for (let k = fin; k !== undefined; k = venuDe.get(k)) etapes.unshift(centre(k % colonnes, Math.floor(k / colonnes)));
+    return etapes;
+}
+
+/** Saute les étapes intermédiaires quand la ligne droite est praticable. */
+function raccourcir(depart, etapes, obstacles, limites) {
+    const resultat = [];
+    let depuis = depart;
+    let n = 0;
+    while (n < etapes.length) {
+        let loin = n;
+        for (let m = etapes.length - 1; m > n; m--) {
+            if (ligneLibre(depuis, etapes[m], obstacles, limites)) { loin = m; break; }
+        }
+        resultat.push(etapes[loin]);
+        depuis = etapes[loin];
+        n = loin + 1;
+    }
+    return resultat;
+}
+
+/** Étape atteinte quand le personnage en est à moins de ATTEINT m. */
+export const ATTEINT = 0.3;
+
+/**
+ * Commande qui fait marcher le personnage `position` vers `etape`, à passer à pasPersonnage() avec `lacet: 0` (la
+ * caméra n'y joue aucun rôle) : directionMonde({ x: -dx, y: -dz }, 0) = (dx, dz).
+ */
+export function commandeVers(position, etape) {
+    const dx = etape.x - position.x;
+    const dz = etape.z - position.z;
+    const d = Math.hypot(dx, dz);
+    if (d === 0) return { x: 0, y: 0, intensite: 0 };
+    return { x: -dx / d, y: -dz / d, intensite: 1 };
+}

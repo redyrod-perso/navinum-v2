@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img" aria-label="Dessin : une amphore d'huile d'olive">
+  <!-- WorldTrip (#373) : dessin de la fiche « amphore », CC0 (voir LICENCE-GRAPHISMES.md) -->
+  <ellipse cx="80" cy="110" rx="40" ry="7" fill="#c4ad86"/>
+  <g stroke="#3a2a1a" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M58 30 q-20 6 -14 26 M102 30 q20 6 14 26" fill="none" stroke="#b5562f" stroke-width="7" stroke-linecap="round"/>
+    <path d="M58 30 q-20 6 -14 26 M102 30 q20 6 14 26" fill="none"/>
+    <path d="M68 14 h24 v18 q30 12 26 42 q-4 28 -30 34 h-16 q-26 -6 -30 -34 q-4 -30 26 -42 z" fill="#b5562f"/>
+    <path d="M45 62 q35 10 70 0" fill="none" stroke="#d07a4c" stroke-width="8"/>
+    <rect x="64" y="8" width="32" height="8" rx="3" fill="#d07a4c"/>
+    <ellipse cx="80" cy="12" rx="12" ry="3" fill="#9a8a2a"/>
+  </g>
+</svg>

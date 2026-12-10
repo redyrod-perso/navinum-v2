@@ -1,9 +1,9 @@
 {
   "id": "321b5d33-b5da-446b-9b93-089f113df25a",
   "libelle": "WorldTrip",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "editeur": "Navinum",
-  "description": "Voyage éducatif en 3D : le joueur explore une destination (lot 1 : « Le marché », une place méditerranéenne au bord de la mer), au clavier et à la souris ou au doigt.",
+  "description": "Voyage éducatif en 3D : le joueur explore une destination (lot 1 : « Le marché », une place méditerranéenne au bord de la mer), parle à une marchande, ramasse des objets et remplit son carnet de voyage, au clavier et à la souris ou au doigt.",
   "source_type": "html5",
   "pointEntree": "index.html",
   "events": [],
@@ -23,6 +23,103 @@
         "type": "string",
         "maxLength": 600,
         "default": "Bienvenue sur la place du marché, au bord de la mer. Promène-toi entre les étals, parle aux marchands et remplis ton carnet de voyage."
+      },
+      "pnj": {
+        "title": "Personnage à rencontrer (PNJ)",
+        "description": "La marchande derrière l'étal aux poissons : une réplique, deux réponses au choix du joueur et sa réplique à chacune.",
+        "type": "object",
+        "properties": {
+          "nom": {
+            "title": "Nom",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "default": "Rosa"
+          },
+          "metier": {
+            "title": "Métier",
+            "description": "Affiché après le nom : « Rosa, marchande de poissons ».",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "default": "marchande de poissons"
+          },
+          "replique": {
+            "title": "Réplique",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400,
+            "default": "Bonjour ! Mes sardines ont été pêchées cette nuit, juste là, dans la baie. Tu veux savoir comment on les attrape ?"
+          },
+          "choix1": {
+            "title": "Premier choix du joueur",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "default": "Oui, comment faites-vous ?"
+          },
+          "reponse1": {
+            "title": "Réponse au premier choix",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400,
+            "default": "Les pêcheurs sortent avant l'aube avec un grand filet tendu entre deux barques. Les sardines vivent en bancs : quand on en trouve une, on en trouve mille !"
+          },
+          "choix2": {
+            "title": "Second choix du joueur",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "default": "Non merci, je regarde seulement."
+          },
+          "reponse2": {
+            "title": "Réponse au second choix",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400,
+            "default": "Regarde, regarde ! Et va voir les citrons de mon voisin : on les presse sur les sardines grillées."
+          }
+        }
+      },
+      "objet1": {
+        "title": "Premier objet (cagette de citrons)",
+        "type": "object",
+        "properties": {
+          "nom": {
+            "title": "Nom",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "default": "Les citrons de Menton"
+          },
+          "texte": {
+            "title": "Texte de la fiche",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600,
+            "default": "Ces citrons poussent au bord de la Méditerranée, là où il ne gèle presque jamais. Leur peau épaisse est très parfumée : on la râpe dans les gâteaux et les sauces. Chaque hiver, la ville de Menton leur consacre une grande fête."
+          }
+        }
+      },
+      "objet2": {
+        "title": "Second objet (amphore)",
+        "type": "object",
+        "properties": {
+          "nom": {
+            "title": "Nom",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "default": "Une amphore d'huile d'olive"
+          },
+          "texte": {
+            "title": "Texte de la fiche",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600,
+            "default": "Depuis l'Antiquité, on transporte l'huile, le vin et le grain dans des amphores en terre cuite. Les Grecs et les Romains en chargeaient des milliers dans leurs bateaux. L'olivier pousse tout autour de la Méditerranée."
+          }
+        }
       },
       "bandeau": {
         "title": "Bandeau Navinum",

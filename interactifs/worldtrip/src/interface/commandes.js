@@ -2,13 +2,17 @@
  * Commandes du joueur dans la page : clavier, souris et tactile. Les calculs sont dans src/logique/ (testés) ; ici,
  * seulement l'écoute des événements du DOM.
  *
- * - Clavier : ZQSD/WASD ou flèches (KeyboardEvent.code), Maj pour courir. Les autres touches (Tab, Échap, E, J…)
- *   restent libres pour la page et les boutons.
+ * - Clavier : ZQSD/WASD ou flèches (KeyboardEvent.code), Maj (gauche ou droite) pour courir ; raccourcis E ou Entrée
+ *   (interagir), J (carnet), Tab (« Autour de moi »), Échap (menu), seulement quand aucun panneau n'est ouvert et
+ *   qu'aucun bouton n'a le focus : Tab et Entrée gardent leur rôle dans les panneaux et sur les boutons.
  * - Souris : bouton enfoncé et glisser sur la scène pour tourner la caméra, molette pour le zoom.
  * - Tactile : un pouce posé dans la moitié gauche fait apparaître le joystick sous lui ; glisser dans la moitié droite
  *   tourne la caméra ; deux doigts qui pincent zooment.
  */
-import { borneJoystick, directionClavier, directionJoystick, estToucheDeplacement, facteurMolette, facteurPincement, SEUIL_COURSE_JOYSTICK } from '../logique/commandes.js';
+import {
+    borneJoystick, directionClavier, directionJoystick, estToucheDeplacement, estToucheMaj, facteurMolette, facteurPincement,
+    raccourciDe, SEUIL_COURSE_JOYSTICK,
+} from '../logique/commandes.js';
 import { orbiter, zoomer } from '../logique/camera.js';
 
 /** Une saisie, une liste ou un panneau a le focus : ses touches lui reviennent. */
@@ -18,13 +22,15 @@ function focusSurUneSaisie(cible) {
 
 /**
  * Écoute les commandes sur la zone de jeu `zone` (le canvas et ce qui le recouvre). `joystick` : l'élément du joystick
- * (caché hors d'un appui) ; `camera` : réglage de départ ; `options()` rend { sensibilite, inverser } (menu, partie 2) ;
- * `actif()` dit si le jeu accepte les commandes.
- * Rend { direction(), course(), camera: { etat() }, arreter() }.
+ * (caché hors d'un appui) ; `camera` : réglage de départ ; `options()` rend { sensibilite, inverser } (réglages du menu) ;
+ * `actif()` dit si le jeu accepte les commandes (aucun panneau ouvert) ; `raccourcis` : { interagir, carnet, autour,
+ * menu }, fonctions appelées par E ou Entrée, J, Tab et Échap.
+ * Rend { direction(), course(), camera: { etat() }, relacher(), arreter() }.
  */
-export function ecouterCommandes({ zone, joystick, camera, options = () => ({}), actif = () => true }) {
+export function ecouterCommandes({ zone, joystick, camera, options = () => ({}), actif = () => true, raccourcis = {} }) {
     const enfoncees = new Set();
-    let maj = false;
+    /** Touches Maj enfoncées (ShiftLeft, ShiftRight), suivies par keydown et keyup. */
+    const maj = new Set();
     let cam = { ...camera };
     let doigt = { x: 0, y: 0, intensite: 0 };
     const bouton = joystick.querySelector('.wt-joystick__bouton');
@@ -33,19 +39,31 @@ export function ecouterCommandes({ zone, joystick, camera, options = () => ({}),
     let ecartPincement = null;
 
     function surTouche(e) {
-        maj = e.shiftKey;
-        if (e.altKey || e.ctrlKey || e.metaKey || focusSurUneSaisie(e.target)) return;
-        if (!estToucheDeplacement(e.code) || !actif()) return;
+        if (estToucheMaj(e.code)) maj.add(e.code);
+        if (e.altKey || e.ctrlKey || e.metaKey || focusSurUneSaisie(e.target) || !actif()) return;
+        const raccourci = raccourcis[raccourciDe(e, focusLibre())];
+        if (raccourci) {
+            if (e.repeat) return;
+            e.preventDefault();
+            raccourci();
+            return;
+        }
+        if (!estToucheDeplacement(e.code)) return;
         enfoncees.add(e.code);
         e.preventDefault(); // pas de défilement de la page aux flèches
     }
     function surRelache(e) {
-        maj = e.shiftKey;
+        maj.delete(e.code);
         enfoncees.delete(e.code);
+    }
+    /** Le focus n'est sur aucun bouton : sur la page ou sur la scène. */
+    function focusLibre() {
+        const actifDom = document.activeElement;
+        return !actifDom || actifDom === document.body || zone.contains(actifDom);
     }
     function toutRelacher() {
         enfoncees.clear();
-        maj = false;
+        maj.clear();
         for (const id of [...pointeurs.keys()]) finPointeur({ pointerId: id });
     }
 
@@ -137,9 +155,11 @@ export function ecouterCommandes({ zone, joystick, camera, options = () => ({}),
             return directionClavier(enfoncees);
         },
         course() {
-            return maj || doigt.intensite >= SEUIL_COURSE_JOYSTICK;
+            return maj.size > 0 || doigt.intensite >= SEUIL_COURSE_JOYSTICK;
         },
         camera: { etat: () => cam },
+        /** Un panneau s'ouvre : plus rien d'enfoncé ni de joystick affiché ; on repart de zéro à sa fermeture. */
+        relacher: toutRelacher,
         arreter() {
             window.removeEventListener('keydown', surTouche);
             window.removeEventListener('keyup', surRelache);

@@ -39,11 +39,9 @@ body.nv-avec-bandeau .wt-app--chargement { min-height: calc(100dvh - var(--nv-ba
 .wt-jeu { position: relative; height: 100dvh; overflow: hidden; background: var(--nv-fond-profond); }
 body.nv-avec-bandeau .wt-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur, 0px)); }
 body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
-.wt-scene { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+.wt-scene { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; }
 .wt-canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
-.wt-hud, .wt-touches {
-    position: absolute;
-    z-index: 1;
+.wt-hud__titres, .wt-touches {
     margin: 0;
     padding: var(--nv-esp-1) var(--nv-esp-3);
     border-radius: var(--nv-rayon);
@@ -51,10 +49,150 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     color: var(--nv-texte);
     pointer-events: none;
 }
-.wt-hud { top: var(--nv-esp-2); left: max(var(--nv-esp-2), env(safe-area-inset-left)); display: flex; align-items: baseline; gap: var(--nv-esp-3); }
+/* Haut : titre et compteur à gauche, boutons à droite ; seuls les boutons reçoivent le pointeur */
+.wt-hud {
+    position: absolute;
+    z-index: 1;
+    top: var(--nv-esp-2);
+    left: max(var(--nv-esp-2), env(safe-area-inset-left));
+    right: max(var(--nv-esp-2), env(safe-area-inset-right));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--nv-esp-2);
+    pointer-events: none;
+}
+.wt-hud__titres { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--nv-esp-3); }
 .wt-hud__titre { margin: 0; font-size: var(--nv-taille-titre-3); }
+.wt-hud__compteur { margin: 0; font-size: var(--nv-taille-petite); font-variant-numeric: tabular-nums; }
+.wt-hud__boutons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--nv-esp-1); pointer-events: auto; }
+/* Fond sombre comme le reste du HUD : le décor derrière est clair (dalles, façades) */
+.wt-hud__bouton {
+    min-height: 44px;
+    min-width: 44px;
+    box-shadow: var(--nv-ombre);
+    background: color-mix(in srgb, var(--nv-fond-profond) 80%, transparent);
+    color: var(--nv-texte);
+}
 .wt-ips { margin: 0; font-size: var(--nv-taille-petite); font-variant-numeric: tabular-nums; }
-.wt-touches { bottom: var(--nv-esp-2); right: max(var(--nv-esp-2), env(safe-area-inset-right)); max-width: calc(100% - 2 * var(--nv-esp-2)); }
+.wt-touches { position: absolute; z-index: 1; bottom: var(--nv-esp-2); left: max(var(--nv-esp-2), env(safe-area-inset-left)); max-width: calc(100% - 2 * var(--nv-esp-2) - 16rem); }
+
+/* Bouton d'action (« Parler · Rosa… ») : en bas à droite, sous le pouce droit, quand un point est à portée */
+.wt-action {
+    position: absolute;
+    z-index: 1;
+    bottom: max(var(--nv-esp-4), env(safe-area-inset-bottom));
+    right: max(var(--nv-esp-3), env(safe-area-inset-right));
+    min-height: 56px;
+    max-width: min(22rem, calc(100% - 2 * var(--nv-esp-3)));
+    box-shadow: var(--nv-ombre);
+}
+.wt-action[hidden] { display: none; }
+
+/* Repères des points d'intérêt : losange jaune au-dessus de chacun (position posée par le jeu à chaque image) */
+.wt-reperes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.wt-repere { position: absolute; top: 0; left: 0; will-change: transform; }
+.wt-repere[hidden] { display: none; }
+.wt-repere__losange {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    margin: -9px 0 0 -9px;
+    background: var(--nv-or);
+    border: 2px solid var(--nv-fond-profond);
+    box-sizing: border-box;
+    transform: scale(var(--wt-echelle, 1)) rotate(45deg);
+    animation: wt-flotter 2.4s ease-in-out infinite;
+}
+@keyframes wt-flotter {
+    50% { translate: 0 -6px; }
+}
+.wt-repere__etiquette {
+    position: absolute;
+    bottom: 22px;
+    left: 0;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    padding: 2px var(--nv-esp-2);
+    border-radius: var(--nv-rayon-petit);
+    background: color-mix(in srgb, var(--nv-fond-profond) 80%, transparent);
+    color: var(--nv-texte);
+    font-size: var(--nv-taille-petite);
+}
+.wt-repere__etiquette[hidden] { display: none; }
+.wt-jeu--reduit .wt-repere__losange { animation: none; }
+
+/* Panneaux (dialog modal) : centrés, défilent à l'intérieur s'ils dépassent ; la scène reste visible derrière */
+.wt-panneau {
+    width: min(32rem, calc(100% - 2 * var(--nv-esp-3)));
+    max-height: calc(100dvh - 2 * var(--nv-esp-3));
+    box-sizing: border-box;
+    overflow: auto;
+    border: 1px solid var(--nv-bordure);
+    color: var(--nv-texte);
+    overscroll-behavior: contain;
+}
+.wt-panneau::backdrop { background: color-mix(in srgb, var(--nv-fond) 45%, transparent); }
+.wt-panneau__titre { margin-block: 0 var(--nv-esp-2); font-size: var(--nv-taille-titre-3); }
+.wt-panneau__sous-titre { margin-block: var(--nv-esp-3) var(--nv-esp-1); font-size: var(--nv-taille); }
+.wt-panneau__corps > :last-child { margin-bottom: 0; }
+.wt-panneau__actions { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); margin-top: var(--nv-esp-3); }
+.wt-panneau .nv-bouton { min-height: 44px; }
+
+/* Dialogue : bulle en bas en portrait, panneau à droite en paysage */
+.wt-panneau--dialogue { margin: auto auto max(var(--nv-esp-3), env(safe-area-inset-bottom)); width: min(40rem, calc(100% - 2 * var(--nv-esp-3))); }
+.wt-panneau--dialogue::backdrop { background: transparent; }
+.wt-dialogue__replique, .wt-dialogue__joueur { margin-block: 0 var(--nv-esp-2); }
+.wt-dialogue__joueur { font-style: italic; }
+.wt-dialogue__choix { display: grid; gap: var(--nv-esp-2); }
+.wt-dialogue__choix .nv-bouton { width: 100%; text-align: start; }
+@media (orientation: landscape) {
+    .wt-panneau--dialogue { margin: auto max(var(--nv-esp-3), env(safe-area-inset-right)) auto auto; width: min(26rem, 46%); }
+}
+
+/* Fiche d'objet */
+.wt-fiche__dessin { display: block; width: 160px; height: auto; margin: 0 auto var(--nv-esp-2); }
+
+/* Carnet de voyage : objets trouvés et cases « à trouver » */
+.wt-carnet__lieux { margin: 0; padding-inline-start: var(--nv-esp-4); }
+.wt-carnet__objets { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--nv-esp-2); }
+.wt-carnet__objet {
+    display: grid;
+    justify-items: center;
+    gap: var(--nv-esp-1);
+    padding: var(--nv-esp-2);
+    border: 1px solid var(--nv-bordure);
+    border-radius: var(--nv-rayon);
+    text-align: center;
+}
+.wt-carnet__objet--a-trouver { border-style: dashed; color: var(--nv-texte-doux); }
+.wt-carnet__case { display: grid; place-items: center; width: 80px; height: 60px; font-size: var(--nv-taille-titre-2); }
+
+/* Autour de moi */
+.wt-autour { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--nv-esp-2); }
+.wt-autour__point { width: 100%; display: flex; justify-content: space-between; gap: var(--nv-esp-3); text-align: start; }
+
+/* Menu */
+.wt-menu__groupe { border: none; margin: 0 0 var(--nv-esp-3); padding: 0; }
+.wt-menu__groupe legend, .wt-menu__groupe > span { font-weight: var(--nv-graisse-forte); margin-bottom: var(--nv-esp-1); padding: 0; }
+.wt-menu__choix { display: flex; flex-wrap: wrap; gap: var(--nv-esp-1) var(--nv-esp-3); }
+.wt-menu__option, .wt-menu__case { display: inline-flex; align-items: center; gap: var(--nv-esp-1); min-height: 44px; cursor: pointer; }
+.wt-menu__case { display: flex; margin-bottom: var(--nv-esp-1); }
+.wt-menu__option input, .wt-menu__case input { width: 22px; height: 22px; margin: 0; accent-color: var(--nv-accent); }
+.wt-menu__option[style]::before {
+    content: "";
+    order: 1;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--wt-pastille);
+    border: 2px solid var(--nv-bordure-forte);
+}
+.wt-menu__option[style] span { order: 2; }
+.wt-menu__curseur { width: 100%; min-height: 44px; accent-color: var(--nv-accent); }
+.wt-menu__aide summary { padding-block: 10px; cursor: pointer; font-weight: var(--nv-graisse-forte); } /* 44 px de haut, triangle gardé */
+.wt-aide { margin: 0; padding-inline-start: var(--nv-esp-4); display: grid; gap: var(--nv-esp-1); }
 
 /* Joystick : apparaît sous le pouce (position posée par le jeu), seulement pendant l'appui */
 .wt-joystick {
@@ -76,12 +214,17 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 @media (pointer: coarse) {
     .wt-touches { display: none; }
 }
+/* Ordinateur étroit : le rappel des touches gênerait le bouton d'action */
+@media (max-width: 900px) {
+    .wt-touches { display: none; }
+}
 
 /* Téléphone en portrait */
 @media (max-width: 480px) {
     .wt-chargement { padding: var(--nv-esp-3); }
     .wt-chargement h1 { font-size: var(--nv-taille-titre-2); }
     .wt-hud__titre { font-size: var(--nv-taille); }
+    .wt-hud__bouton { padding-inline: var(--nv-esp-2); }
 }
 
 /* Téléphone en paysage : la hauteur manque ; le bandeau passe en colonne à droite, la scène prend toute la hauteur */
@@ -97,8 +240,19 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-chargement__commandes { grid-template-columns: 1fr 1fr; font-size: var(--nv-taille-petite); margin-block: var(--nv-esp-2); }
     .wt-hud { top: var(--nv-esp-1); }
     .wt-hud__titre { font-size: var(--nv-taille); }
+    /* Boutons du HUD en colonne à droite : sur une seule ligne avec le titre, ils prendraient deux lignes */
+    .wt-hud { flex-wrap: nowrap; }
+    .wt-hud__boutons { flex-direction: column; align-items: stretch; }
+    .wt-panneau { max-height: calc(100dvh - 2 * var(--nv-esp-2)); padding: var(--nv-esp-3); }
+    /* Les panneaux évitent la colonne du bandeau (à droite en paysage) */
+    body.nv-avec-bandeau .wt-panneau { max-width: calc(100% - var(--nv-bandeau-colonne, 0px) - 2 * var(--nv-esp-2)); translate: calc(var(--nv-bandeau-colonne, 0px) / -2) 0; }
+    body.nv-avec-bandeau .wt-panneau--dialogue { translate: none; margin-right: calc(var(--nv-bandeau-colonne, 0px) + var(--nv-esp-2) + env(safe-area-inset-right)); }
+    .wt-panneau__titre { font-size: var(--nv-taille); margin-bottom: var(--nv-esp-1); }
+    .wt-fiche__dessin { width: 112px; }
+    .wt-action { bottom: var(--nv-esp-2); }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .wt-chargement__barre::-webkit-progress-value { transition: none; }
+    .wt-repere__losange { animation: none; }
 }

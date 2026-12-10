@@ -16,9 +16,9 @@ export const etatLocal = {
     config: null,
     /** Appareil tactile (téléphone, tablette, borne) : qualité « basse » au départ, 30 i/s au plus, joystick. */
     mobile: preference('(pointer: coarse)'),
-    /** Mouvements réduits demandés par l'appareil (réglage du menu, coché d'office : partie 2). */
+    /** Mouvements réduits demandés par l'appareil : le menu « Réduire les mouvements » est alors coché d'office. */
     reduit: preference('(prefers-reduced-motion: reduce)'),
-    /** Réglage de qualité du joueur : 'auto', 'basse' ou 'haute' (menu : partie 2 ; `?qualite=` pour les essais). */
+    /** `?qualite=basse|haute` (essais) : l'emporte sur le réglage du menu. */
     qualite: ['basse', 'haute'].includes(parametres.get('qualite')) ? parametres.get('qualite') : 'auto',
     /** `?ips` : affiche les images par seconde et le cran de qualité (mesures du lot 1). */
     afficherIps: parametres.has('ips'),

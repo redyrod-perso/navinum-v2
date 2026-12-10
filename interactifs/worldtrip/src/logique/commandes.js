@@ -19,6 +19,26 @@ export function estToucheDeplacement(code) {
     return Object.hasOwn(DEPLACEMENT, code);
 }
 
+/** Maj gauche ou droite : courir. Suivie par keydown et keyup (pas par `shiftKey`, vu seulement à la touche suivante). */
+export function estToucheMaj(code) {
+    return code === 'ShiftLeft' || code === 'ShiftRight';
+}
+
+/**
+ * Raccourci d'une touche (KeyboardEvent), ou null : E (interagir), J (carnet), Échap (menu), et, seulement quand le focus
+ * n'est sur aucun bouton (`focusLibre`), Entrée (interagir) et Tab (« Autour de moi ») ; Maj+Tab reste la navigation.
+ * E et J sont lus par `key` (la lettre écrite, quelle que soit la disposition du clavier).
+ */
+export function raccourciDe(e, focusLibre) {
+    if (e.code === 'Escape') return 'menu';
+    if (e.code === 'Tab') return focusLibre && !e.shiftKey ? 'autour' : null;
+    if (e.code === 'Enter' || e.code === 'NumpadEnter') return focusLibre ? 'interagir' : null;
+    const lettre = (e.key ?? '').toLowerCase();
+    if (lettre === 'e') return 'interagir';
+    if (lettre === 'j') return 'carnet';
+    return null;
+}
+
 /** Ensemble des codes enfoncés → { x, y, intensite } à l'écran (deux touches opposées s'annulent). */
 export function directionClavier(enfoncees) {
     let dx = 0;

@@ -35,6 +35,11 @@ export function obstaclesAuSol(obstacles) {
     return obstacles.filter((o) => o.min[1] < HAUTEUR);
 }
 
+/** Sans les objets ramassés (obstacles marqués « objet » dans marche.json) : ils ont quitté la place. */
+export function sansObjetsRamasses(obstacles, ramasses) {
+    return obstacles.filter((o) => !o.objet || !ramasses.includes(o.objet));
+}
+
 /** Le cercle (x, z, rayon) touche-t-il l'obstacle ? */
 export function touche(x, z, rayon, obstacle) {
     if (obstacle.cercle) {
