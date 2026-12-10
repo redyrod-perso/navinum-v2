@@ -1,0 +1,35 @@
+{
+  "id": "321b5d33-b5da-446b-9b93-089f113df25a",
+  "libelle": "WorldTrip",
+  "version": "0.1.0",
+  "editeur": "Navinum",
+  "description": "Voyage éducatif en 3D : le joueur explore une destination (lot 1 : « Le marché », une place méditerranéenne au bord de la mer), au clavier et à la souris ou au doigt.",
+  "source_type": "html5",
+  "pointEntree": "index.html",
+  "events": [],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "titre": {
+        "title": "Titre de la destination",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80,
+        "default": "Le marché"
+      },
+      "accueil": {
+        "title": "Texte d'accueil",
+        "description": "Affiché pendant le chargement de la destination.",
+        "type": "string",
+        "maxLength": 600,
+        "default": "Bienvenue sur la place du marché, au bord de la mer. Promène-toi entre les étals, parle aux marchands et remplis ton carnet de voyage."
+      },
+      "bandeau": {
+        "title": "Bandeau Navinum",
+        "description": "Affiche en haut du jeu le bandeau Navinum (joueur, score, XP, médailles).",
+        "type": "boolean",
+        "default": true
+      }
+    }
+  }
+}

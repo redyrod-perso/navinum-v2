@@ -1,0 +1,39 @@
+{
+    "description": "Plan du marché (#373) : coordonnées du jeu en mètres, y vers le haut, la mer au sud (z > 15). Lu par le jeu (collisions, départ) et par outils/blender/marche.py (modèle). Un obstacle est une boîte (min, max) ; « cercle » remplace sa base pour les déplacements.",
+    "limites": { "minX": -14.6, "maxX": 14.6, "minZ": -14.6, "maxZ": 14.6 },
+    "depart": { "x": 0, "z": 10, "angle": 3.14159 },
+    "obstacles": [
+        { "nom": "facade-ouest", "min": [-19, 0, -19], "max": [-15, 7, 15] },
+        { "nom": "facade-est", "min": [15, 0, -19], "max": [19, 6.5, 15] },
+        { "nom": "facade-nord", "min": [-19, 0, -19], "max": [19, 8, -15] },
+        { "nom": "parapet", "min": [-19, 0, 15], "max": [19, 0.9, 15.6] },
+        { "nom": "arcade-toit", "min": [-15, 3.6, -15], "max": [15, 4.1, -11.2] },
+        { "nom": "colonne-1", "min": [-12.3, 0, -11.8], "max": [-11.7, 3.6, -11.2] },
+        { "nom": "colonne-2", "min": [-8.3, 0, -11.8], "max": [-7.7, 3.6, -11.2] },
+        { "nom": "colonne-3", "min": [-4.3, 0, -11.8], "max": [-3.7, 3.6, -11.2] },
+        { "nom": "colonne-4", "min": [-0.3, 0, -11.8], "max": [0.3, 3.6, -11.2] },
+        { "nom": "colonne-5", "min": [3.7, 0, -11.8], "max": [4.3, 3.6, -11.2] },
+        { "nom": "colonne-6", "min": [7.7, 0, -11.8], "max": [8.3, 3.6, -11.2] },
+        { "nom": "colonne-7", "min": [11.7, 0, -11.8], "max": [12.3, 3.6, -11.2] },
+        { "nom": "fontaine", "cercle": { "x": 0, "z": -2, "r": 2.1 }, "min": [-2.1, 0, -4.1], "max": [2.1, 0.8, 0.1] },
+        { "nom": "fontaine-colonne", "min": [-0.4, 0.8, -2.4], "max": [0.4, 2.2, -1.6] },
+        { "nom": "etal-poissons", "min": [-10.6, 0, 0.3], "max": [-7.4, 1, 1.7] },
+        { "nom": "etal-citrons", "min": [7.4, 0, 0.3], "max": [10.6, 1, 1.7] },
+        { "nom": "etal-olives", "min": [-10.6, 0, 6.3], "max": [-7.4, 1, 7.7] },
+        { "nom": "etal-epices", "min": [7.4, 0, 6.3], "max": [10.6, 1, 7.7] },
+        { "nom": "caisses-1", "min": [-12.2, 0, 0.4], "max": [-11.2, 0.8, 1.4] },
+        { "nom": "caisses-2", "min": [11.2, 0, 6.4], "max": [12.2, 0.8, 7.4] },
+        { "nom": "jarres", "min": [12.6, 0, -6.5], "max": [14.6, 1.1, -4.5] }
+    ],
+    "etals": [
+        { "nom": "poissons", "x": -9, "z": 1, "marchandise": "poisson", "toile": "bleu" },
+        { "nom": "citrons", "x": 9, "z": 1, "marchandise": "citron", "toile": "jaune" },
+        { "nom": "olives", "x": -9, "z": 7, "marchandise": "olive", "toile": "vert" },
+        { "nom": "epices", "x": 9, "z": 7, "marchandise": "epice", "toile": "rouge" }
+    ],
+    "pointsInteret": [
+        { "id": "pnj", "x": -9, "z": -0.4 },
+        { "id": "objet1", "x": 9, "z": 2.4 },
+        { "id": "objet2", "x": 3.2, "z": -5.5 }
+    ]
+}

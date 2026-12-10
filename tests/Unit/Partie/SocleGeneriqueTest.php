@@ -26,13 +26,13 @@ final class SocleGeneriqueTest extends TestCase
      */
     private const NOMS_DE_JEUX = '/\b(quiz\w*|questions?|trouvailles?|diff[ée]rences|différence|themes|d[ée]voilement'
         .'|sept[- _]?diff\w*|[ée]nigmes?|restaurateur|faussaire|pile sur la carte|loupe du conservateur|archives[- _]?oubli[ée]es'
-        .'|malle [àa] ranger)\b/iu';
+        .'|malle [àa] ranger|world[- _]?trip)\b/iu';
 
     /**
      * Noms sans ambiguïté, cherchés aussi À L'INTÉRIEUR des identifiants (`getQuizId`, `jeu_devoilement`), que les
      * limites de mot de NOMS_DE_JEUX laissent passer.
      */
-    private const NOMS_DANS_LES_IDENTIFIANTS = '/(quiz|d[ée]voilement|septdiff|sept_diff|faussaire|restaurateur|archivesoubli|archives_oubli|malle_?a_?ranger)/iu';
+    private const NOMS_DANS_LES_IDENTIFIANTS = '/(quiz|d[ée]voilement|septdiff|sept_diff|faussaire|restaurateur|archivesoubli|archives_oubli|malle_?a_?ranger|worldtrip)/iu';
 
     /** Expressions courantes du français qui contiennent un de ces mots sans désigner un jeu. */
     private const EXPRESSIONS_PERMISES = ['question de confirmation', 'aucune différence'];
