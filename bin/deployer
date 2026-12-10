@@ -38,7 +38,7 @@ etape() { ETAPE=$1; printf '\n=== %s\n' "$1"; }
 info() { printf '  %s\n' "$*"; }
 avertir() { printf '  ATTENTION : %s\n' "$*"; }
 echec() { printf "\nÉCHEC à l'étape « %s » : %s\n" "$ETAPE" "$*" >&2; exit 1; }
-# shellcheck disable=SC2329 # appelée par le trap ERR
+# shellcheck disable=SC2317,SC2329 # appelée par le trap ERR
 sur_erreur() { local code=$?; printf "\nÉCHEC à l'étape « %s » (commande en erreur ligne %s, code %s).\n" "$ETAPE" "$1" "$code" >&2; }
 trap 'sur_erreur $LINENO' ERR
 
