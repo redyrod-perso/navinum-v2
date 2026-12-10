@@ -22,6 +22,7 @@ import { lisserRecul, placerCamera, reculLibre, visee, directionRecul } from '..
 import { niveauEchelle, plafondIps, surveillerDebit } from '../logique/qualite.js';
 import { angleVers, distance } from '../logique/proximite.js';
 import { ATTEINT, commandeVers } from '../logique/trajet.js';
+import { progresModeles } from '../logique/chargement.js';
 
 const MODELES = ['modeles/marche.glb', 'modeles/personnage.glb', 'modeles/objets.glb'];
 /*
@@ -38,7 +39,8 @@ const TRAJET_BLOQUE = 1500;
 const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
 
 /**
- * Crée le moteur et charge la scène. `onProgres(fraction)` suit le téléchargement des modèles (octets réels) ;
+ * Crée le moteur et charge la scène. `onProgres(fraction)` suit le téléchargement des modèles
+ * (src/logique/chargement.js) ;
  * `ramasses` : objets déjà dans le carnet (absents de la place) ; `onImage()` est appelée après chaque image rendue
  * (repères et bouton d'action de l'interface).
  */
@@ -68,16 +70,23 @@ export async function creerMonde(canvas, {
     camera.minZ = 0.1;
     camera.fov = 0.9;
 
-    // Modèles : la progression additionne les octets reçus des fichiers
-    const recus = MODELES.map(() => 0);
-    const totaux = MODELES.map(() => 0);
+    // Modèles : octets reçus quand le serveur donne la taille, sinon (fichiers compressés) un pas par fichier terminé
+    const fichiers = MODELES.map(() => ({ recus: 0, total: 0, termine: false }));
+    let progres = 0;
+    const signaler = () => {
+        progres = Math.max(progres, progresModeles(fichiers)); // la barre ne recule jamais
+        onProgres?.(progres);
+    };
     const conteneurs = await Promise.all(MODELES.map((url, i) => LoadAssetContainerAsync(url, scene, {
         onProgress: (e) => {
-            recus[i] = e.loaded;
-            if (e.lengthComputable) totaux[i] = e.total;
-            const total = totaux.reduce((a, b) => a + b, 0);
-            if (total > 0 && totaux.every((t) => t > 0)) onProgres?.(recus.reduce((a, b) => a + b, 0) / total);
+            fichiers[i].recus = e.loaded;
+            fichiers[i].total = e.lengthComputable ? e.total : 0;
+            signaler();
         },
+    }).then((conteneur) => {
+        fichiers[i].termine = true;
+        signaler();
+        return conteneur;
     })));
     for (const c of conteneurs) c.addAllToScene();
     const [marche, perso, objets] = conteneurs;

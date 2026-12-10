@@ -915,9 +915,10 @@ build qu'il n'y a qu'un `vendor-babylon-*.js` et pas d'autre gros fichier dans `
   scene)`).
 - **Modèles `.glb` sans compression Draco, meshopt ni KTX2** : leurs décodeurs utilisent WebAssembly et des workers,
   que la CSP des interactifs interdit (et doit continuer d'interdire). À l'export (Blender : « Compression » décochée),
-  `KHR_mesh_quantization` est autorisé (sommets en entiers, sans décodeur). Attention : le serveur ne compresse pas
-  les `.glb` (`model/gltf-binary` n'est pas dans les types compressés par Caddy) ; mesuré sur WorldTrip (#373) :
-  261 Ko transférés pour le marché, 35 Ko en gzip.
+  `KHR_mesh_quantization` est autorisé (sommets en entiers, sans décodeur). Le serveur compresse les `.glb` et
+  `.gltf` (`model/gltf-binary`, `model/gltf+json` ajoutés aux types compressés du `Caddyfile`, #385) : le marché de
+  WorldTrip (#373) passe de 261 Ko à 34 Ko transférés (zstd ; 26 Ko en brotli, 43 Ko en gzip). La limite de poids
+  du kit reste comptée sur les fichiers tels que commités.
 - **Pas de moteur physique en WebAssembly** (Havok) : collisions intégrées. `mesh.checkCollisions = true` sur les murs
   et le sol, `scene.collisionsEnabled = true`, `joueur.ellipsoid` à la taille du personnage, puis
   `joueur.moveWithCollisions(deplacement)` à chaque image. Ce calcul part de la position de l'image précédente : hors de
@@ -1014,7 +1015,8 @@ Dévoilement (`interactifs/devoilement/src/main.js`).
 
   Pourquoi : le build est commité dans le dossier de chaque jeu, le moteur est donc recopié par jeu (sans cache commun
   entre jeux) ; une borne ou un téléphone télécharge tout au premier lancement. Le serveur compresse (zstd, brotli,
-  gzip) : Phaser arrive en moins de 400 Ko. Les photos d'œuvres et vidéos viennent de la médiathèque, par la
+  gzip) le JavaScript, le CSS, le HTML, le SVG, les polices et les modèles 3D glTF : Phaser arrive en moins de 400 Ko.
+  Les images (PNG, JPEG, WebP) et les sons, déjà compressés, passent tels quels. Les photos d'œuvres et vidéos viennent de la médiathèque, par la
   configuration, pas du build. Relever une limite = la changer dans le script, avec la raison, dans une PR relue.
 - **Images** : planches de sprites (atlas) plutôt que des centaines de fichiers ; WebP ou PNG optimisé ; tuiles à la
   taille d'affichage. **Sons** : OGG ou MP3 courts, pas de WAV.

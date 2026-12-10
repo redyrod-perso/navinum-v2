@@ -1,7 +1,7 @@
 {
   "id": "321b5d33-b5da-446b-9b93-089f113df25a",
   "libelle": "WorldTrip",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "editeur": "Navinum",
   "description": "Voyage éducatif en 3D : le joueur explore une destination (lot 1 : « Le marché », une place méditerranéenne au bord de la mer), parle à une marchande, ramasse des objets et remplit son carnet de voyage, au clavier et à la souris ou au doigt.",
   "source_type": "html5",

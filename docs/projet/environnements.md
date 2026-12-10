@@ -21,7 +21,13 @@
     restent identiques au dépôt sur le VPS : jamais de réglage du serveur dedans (#87).
 - Un seul `Caddyfile` (worker FrankenPHP + Mercure + Vulcain), paramétré par variables d'environnement.
   Site principal : `X-Frame-Options: SAMEORIGIN`, `nosniff`, `Referrer-Policy` ; corps des requêtes `/api/*` limité à
-  1 Mo (413 au-delà). Le Caddyfile est lu au démarrage : après une modification, redémarrer le conteneur
+  1 Mo (413 au-delà). **Compression** (`encode zstd br gzip`) : la liste des types que Caddy compresse par défaut,
+  recopiée dans un bloc `match` (Caddy v2.11.9, celle de l'image FrankenPHP 1.14.0), plus `model/gltf-binary` et
+  `model/gltf+json` (modèles 3D des interactifs, #385) ; une ligne `header Content-Type` par type (sur une seule ligne,
+  plus rien n'est compressé). À revoir si une montée de version de Caddy change sa liste. Images et sons, déjà
+  compressés, n'y sont pas ; une réponse de moins de 512 octets n'est jamais compressée. Le type des `.glb` vient de
+  `/etc/mime.types` de l'image. Vérifier : `curl -sI -H 'Accept-Encoding: zstd, br, gzip' <adresse d'un .glb>`
+  → `Content-Encoding`. Le Caddyfile est lu au démarrage : après une modification, redémarrer le conteneur
   (ou `frankenphp reload --config /etc/frankenphp/Caddyfile` dans le conteneur).
 - Adresses publiques (#118) : `NAVINUM_URL` (site) et `INTERACTIFS_URL` (sous-domaine des interactifs), passées au
   conteneur (Caddyfile + Symfony) ; en prod, fixées dans `docker-compose.prod.yml` avec les règles Traefik. Un

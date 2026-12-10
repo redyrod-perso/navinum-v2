@@ -79,7 +79,7 @@ async function demarrer() {
         app.replaceChildren(chargement.racine);
         app.classList.add('wt-app--chargement');
 
-        // Le moteur 3D (3 Mo), la mémoire du joueur, puis les modèles : la barre suit les octets réels des modèles
+        // Le moteur 3D (3 Mo), la mémoire du joueur, puis les modèles (barre : src/logique/chargement.js)
         const [{ creerMonde }, memoire] = await Promise.all([import('./scene/monde.js'), lireLaMemoire()]);
         Object.assign(jeu, lireMemoire(memoire));
         // `?qualite=` (essais) l'emporte sur le réglage gardé

@@ -41,7 +41,7 @@ blender -b -P outils/blender/objets.py              # objets à ramasser    → 
   CSS, au plus celle de l'écran), distance d'affichage (160 à 55 m, brume au-delà), effets (eau qui scintille).
   30 i/s au plus sur téléphone ; rendu suspendu quand l'onglet est caché.
 - **Chargement** : titre et texte d'accueil de la destination (configuration), barre de progression (moteur 3D, puis
-  octets réels des modèles), rappel des commandes, « Entrer » une fois prêt. Le moteur (3 Mo) est chargé à la demande
+  octets reçus des modèles ; un pas par modèle quand le serveur les compresse sans en donner la taille, #385), rappel des commandes, « Entrer » une fois prêt. Le moteur (3 Mo) est chargé à la demande
   (`import()`) : l'écran de chargement s'affiche aussitôt.
 - Paramètres d'essai : `?ips` (images par seconde et cran affichés), `?qualite=basse|haute` (l'emporte sur le réglage
   du menu), `?debug` (`window.worldtrip` : état du personnage, de la caméra et du jeu).
@@ -111,6 +111,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   carnet.js       carnet et réglages : lecture sûre de api.memoire, ajout, écriture
   camera.js       orbite, zoom, recul sans traverser un mur (rayon contre boîtes), lissage
   qualite.js      crans, départ selon l'appareil, baisse après 3 s sous 30 i/s
+  chargement.js   progression du chargement des modèles (octets, ou un pas par fichier compressé)
   commandes.js    clavier (Maj, raccourcis), joystick, pincement, molette
 src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, marchande, objets, caméra, trajets,
                           projection des repères, boucle de rendu, qualité
@@ -143,8 +144,8 @@ git). `.glb` sans compression (ni Draco, ni meshopt, ni KTX2 : la CSP l'interdit
 Serveur d'essai local (Caddyfile du dépôt), Chrome sans écran avec le processeur graphique du poste (Intel intégré) :
 
 - build : 3,25 Mo, dont le moteur `vendor-babylon` 2 814 696 octets (653 Ko compressé), JavaScript du jeu 35 Ko
-  (`index` 28 Ko, `monde` 5,5 Ko, `chargement` 1,4 Ko), CSS 9,5 Ko, modèles 378 Ko (non compressés par le serveur :
-  voir #385) ;
+  (`index` 28 Ko, `monde` 5,5 Ko, `chargement` 1,4 Ko), CSS 9,5 Ko, modèles 378 Ko (52 Ko transférés
+  en zstd depuis #385) ;
 - chargement à 20 Mbit/s : écran de chargement aussitôt, « Entrer » actif en **1,6 s** (ordinateur et téléphone) ;
 - ordinateur (1280 × 800) : **60 i/s** en qualité « haute » ;
 - téléphone émulé (812 × 375, processeur ralenti 4 fois) : **30 i/s** (le plafond) en qualité « basse ».
