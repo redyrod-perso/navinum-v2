@@ -3,10 +3,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    Abandon, annuler, aPasserAuServeur, arbitre, cloreVote, COUT_RETOUR, presentsDe, ECART_HORLOGES, enAttenteDeVerdict, entrepotDe,
-    entrepotRegle, entrepotSuivant, etatDeDepart, finir, finParLeServeur, juger, lotsDuServeur, mondeAffiche, PAUSE, planDe, pousser,
+    Abandon, annuler, arbitre, cloreVote, COUT_RETOUR, presentsDe, ECART_HORLOGES, enAttenteDeVerdict, entrepotDe,
+    entrepotRegle, entrepotSuivant, etatDeDepart, finir, juger, mondeAffiche, PAUSE, planDe, pousser,
     proposer, recaler, revenirAvantBlocage, tirerPlans, voteOuvert, voter,
 } from '../src/logique/equipe.js';
+import { aPasserAuServeur, finParLeServeur, lotsDuServeur } from '../src/logique/epreuve.js';
 import { DUREE_VOTE } from '../src/logique/entrepot.js';
 import { PLANS } from '../src/logique/plans.js';
 

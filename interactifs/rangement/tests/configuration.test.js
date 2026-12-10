@@ -1,7 +1,8 @@
 // Contrôles de la configuration (entrepôts, temps, annulations, plans du musée). Logique pure.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { erreursDeConfiguration, validerPlansDuMusee } from '../src/logique/configuration.js';
+import { erreursDeConfiguration, reglagesBruts, validerPlansDuMusee } from '../src/logique/configuration.js';
+import { reglages } from '../src/logique/jeu.js';
 import { PLANS } from '../src/logique/plans.js';
 
 const BASE = { difficultes: ['facile', 'moyen', 'difficile'], caissesParEntrepot: [3, 4, 5] };
@@ -47,4 +48,12 @@ test('plans du musée validés au chargement, un par image : invalides et trop l
     assert.match(messages[1], /trop longue \(plus de 50 ms\)/);
     assert.ok(t <= 53, `recherche arrêtée à l'échéance (${t} lectures de l'horloge)`);
     assert.deepEqual(await validerPlansDuMusee('rien', { journal }), []);
+});
+
+test('réglages bruts : entrepôts de la configuration, valeurs du jeu pour ce qui manque, plans du musée à part', () => {
+    const defaut = reglages({});
+    assert.deepEqual(reglagesBruts({}), { difficultes: defaut.difficultes, caissesParEntrepot: defaut.caisses, plans: [] });
+    assert.deepEqual(reglagesBruts({ ...BASE, plans: [PLANS[0]] }), { ...BASE, plans: [] });
+    assert.deepEqual(erreursDeConfiguration({ ...BASE, plans: [{ id: 'casse' }], ...reglagesBruts({ ...BASE, plans: [{ id: 'casse' }] }) }), [],
+        'un plan du musée invalide n\'empêche pas les réglages');
 });

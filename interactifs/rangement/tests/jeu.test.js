@@ -1,7 +1,7 @@
 // Entraînement (#346, #348) : tirage des objets, étiquettes, score, réglages ; et le pack voyage (sans aucune réponse).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { jouerAvecCoequipier, melanger, objetsEntrainement, reglages, scoreEntrepot, tableDesZones, tirerLots } from '../src/logique/jeu.js';
 import { creerEntrepot, verdictLocal } from '../src/logique/entrepot.js';
 
@@ -112,7 +112,9 @@ test('bug : une caisse tombée dans la case du coéquipier n\'est pas poussée q
 });
 
 test('#360 : le texte « Textes de démonstration, à valider par le musée » n\'apparaît nulle part dans le jeu', () => {
-    const sources = ['src/main.js', 'src/themes/voyage/textes.json', 'src/themes/voyage/zones.json', 'index.html', 'public/navinum.json'];
+    const js = readdirSync(new URL('../src', import.meta.url), { recursive: true }).filter(f => f.endsWith('.js')).map(f => `src/${f}`);
+    assert.ok(js.includes('src/main.js') && js.includes('src/ecrans/jeu.js'), 'toutes les sources, sous-dossiers compris (#370)');
+    const sources = [...js, 'src/themes/voyage/textes.json', 'src/themes/voyage/zones.json', 'index.html', 'public/navinum.json'];
     for (const f of sources) {
         const texte = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
         assert.doesNotMatch(texte, /démonstration|à valider par le musée/i, f);

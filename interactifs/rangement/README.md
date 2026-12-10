@@ -13,9 +13,23 @@ npm run dev     # Vite ; /build, /theme et /config.js relayés vers le Navinum l
 - `public/navinum.json` : manifeste (configuration, bot, délai de retour, rythme des signaux). Monter sa
   `version` à chaque changement, sinon les nouvelles règles ne sont pas importées.
 - `src/logique/` : règles du jeu en fonctions pures, testées par `npm test` ; `src/affichage/` : rendu ;
-  `src/main.js` : écrans et lien avec Navinum ; `src/themes/<thème>/` : pack du thème.
+  `src/themes/<thème>/` : pack du thème ; le reste est rangé par rôle (voir « Organisation des sources »).
 - Scénario PHP du jeu : `tests/Functional/PartieMalleARangerTest.php` (vrai manifeste, vrai jeu de données
   `data/jeux/rangement-voyage` : tirage, verdicts, erreurs, objets passés, fin, rien de secret publié).
+
+## Organisation des sources (#370)
+
+Aucun fichier de plus de 400 lignes ; chaque module n'importe que ce dont il a besoin.
+
+| Dossier ou fichier | Contenu |
+|---|---|
+| `src/main.js` | démarrage (configuration, joueur, entraînement ou objets du musée, plans du musée) et branchement sur Navinum (`partie.onChange`, `onPart`) |
+| `src/etat.js` | **l'état de la page, à un seul endroit** (`etat`, dont `etat.vue` : les éléments de l'écran de jeu), la librairie `api` créée une fois, les packs de thème (`PACKS`) et les accesseurs : joueurs et bots, épreuve du serveur (objets trouvés, passés, fiches révélées), contexte d'une action sur l'état partagé (`ctx()`), `enJeu()` |
+| `src/ecrans/` | un fichier par écran : `accueil.js` (hors ligne, créer ou rejoindre une équipe), `salon.js`, `pause.js` (annonce du premier entrepôt, pause après un entrepôt réglé), `jeu.js` (construction et mise à jour, outils, vote, verdict), `fin.js` (résultats, inventaire, événement de fin) ; `commun.js` (légende, annonce d'un entrepôt, fiches, messages) ; `rendre.js` choisit l'écran d'après l'état partagé et l'heure |
+| `src/jeu/` | ce que fait la page : `partie.js` (équipe branchée, état reçu, battement de 250 ms), `arbitrage.js` (tâches de l'arbitre), `verdict.js`, `carnet.js`, `bot.js` (bots animés), `commandes.js` (actions du joueur), `positions.js` (signal `pos`), `ecrire.js` (écriture par `modifier()`) |
+| `src/logique/` | les règles, en fonctions pures testées (ci-dessous) |
+| `src/affichage/` | plateau, commandes (croix, clavier), dessins SVG, outils DOM |
+| `src/reseau/equipe.js` | l'équipe en ligne (`partie`) ou sur cet appareil (`equipeLocale`) |
 
 ## Logique du jeu (`src/logique/`, #346)
 
@@ -25,14 +39,17 @@ Règles de « La malle à ranger » en fonctions pures, sans DOM ni librairie :
 |---|---|
 | `monde.js` | grille fixe, caisses, dockers ; `agir()` : marcher, échelles, chute, marche d'une case, poussée, chute des caisses, caisse lourde (deux dockers, même sens, moins d'une seconde) |
 | `entrepot.js` | `jouer()`, `juger()` (fixée, ou retour au départ), `annuler()` (ces trois-là et `recommencer()` rendent `aJuger` : caisses immobilisées dans une zone, y compris par une chute), vote `proposer()` / `voter()` / `issueDuVote()`, `recommencer()`, `coincees()` (bloquée seule **et** entrepôt qui ne peut plus être rangé ; dans le doute, rien), temps (`restant`, `alerte`, `ecoule`, `aPasser`), suite des entrepôts, `tirerPlan()` |
-| `equipe.js` | partie à plusieurs (#347) : état partagé de l'équipe et ses actions, chacune appliquée par `modifier()` à l'état relu (`pousser()`, `juger()`, `annuler()`, `proposer()` / `voter()` / `cloreVote()`, `finir()`, `etatDeDepart()`, `revenirAvantBlocage()` et `entrepotSuivant()`, #360) ; lien avec l'épreuve du serveur (#348) : `lotsDuServeur()`, `aPasserAuServeur()`, `finParLeServeur()` ; elle lève `Abandon` si ce qu'a vu le joueur ne tient plus (caisse déplacée, vote fini, autre entrepôt) ; `arbitre()` et `presentsDe()` (joueurs de `presents`, qui n'a jamais un joueur parti, #357) ; tentatives d'une caisse lourde à l'heure du serveur, avec un écart d'horloge toléré de 250 ms (`recaler()`) |
+| `equipe.js` | partie à plusieurs (#347) : état partagé de l'équipe et ses actions, chacune appliquée par `modifier()` à l'état relu (`pousser()`, `juger()`, `annuler()`, `proposer()` / `voter()` / `cloreVote()`, `finir()`, `etatDeDepart()`, `revenirAvantBlocage()` et `entrepotSuivant()`, #360) ; elle lève `Abandon` si ce qu'a vu le joueur ne tient plus (caisse déplacée, vote fini, autre entrepôt) ; `arbitre()` et `presentsDe()` (joueurs de `presents`, qui n'a jamais un joueur parti, #357) ; tentatives d'une caisse lourde à l'heure du serveur, avec un écart d'horloge toléré de 250 ms (`recaler()`) |
+| `epreuve.js` | lien avec l'épreuve du serveur (#348) : `lotsDuServeur()`, `aPasserAuServeur()`, `finParLeServeur()` |
+| `arbitrage.js` | décisions de l'arbitre (#370) : `tacheDeLArbitre()` (départ, passer, clore le vote, finir l'entrepôt, chercher les caisses sans verdict), `orphelins()` (caisses dans une zone sans verdict depuis `VERDICT_ORPHELIN`), `presentsDuVote()` |
+| `libelles.js` | textes calculés des écrans (#370) : `duree()`, `resumeBilan()`, `nomAffiche()`, `lignesJoueurs()` (écran de fin) |
 | `bot.js` | cerveau du bot (#347 partie 2, mode `navigateur`) : `decider()` rend une action par battement (un pas, une poussée, ou attendre) : aide aux caisses lourdes (tous niveaux), poussées sans risque qui rapprochent une caisse d'une zone sans l'y mettre (moyen, difficile : `pousseeSure()`, chaque affectation encore possible reste livrable), promenade près du joueur ; `conseil()` (difficile) : caisse à faire tomber d'abord. Il ne connaît aucune réponse et ne pousse jamais une caisse dans une zone |
 | `jeu.js` | entraînement : `objetsEntrainement()` (caisses marquées de leur zone), `tirerLots()` (objets de chaque entrepôt, zones différentes, étiquettes mélangées), `tableDesZones()` (pour `verdictLocal`) ; `reglages()`, `scoreEntrepot()` (100 par caisse, + 50 du premier coup, + temps restant / 2 s si rangé), `jouerAvecCoequipier()` (le coéquipier sur la même case pousse les caisses lourdes avec le joueur ; en ligne, seulement les bots animés par l'appareil, option `aides`) |
 | `savoir.js` | savoir (#348 partie 2) : `verdictDeja()` (réponse `deja` d'un verdict : trouvé ou passé), `pagesDuCarnet()` (ma part et les pages partagées par les autres), `indicesRevele()` (carnet du bot), `fusionnerInventaire()` / `inventaireDe()` (inventaire du joueur dans `api.memoire`) |
 | `plan.js` | format des plans (11 lignes de 8 caractères), `lirePlan()`, `miroir()` |
 | `solveur.js` | `resoudre()` (largeur, deux dockers supposés ; `affectation` : chaque caisse dans sa zone ; `livree` : une seule caisse poussée ; `echeance` : arrêt à l'heure donnée), `nonLivrables()` (affectations sans ordre de livraison caisse par caisse ; en cours de partie, une caisse fixée garde sa zone), `coincee()`, `replacement()`, `validerPlan()` (affectations vérifiées sur le plan, le miroir par symétrie ; accès ; `erreursDeDifficulte()`) |
 | `plans.js` | les 20 plans embarqués (5 faciles, 8 moyens, 7 difficiles), validés par `tests/plans.test.js` |
-| `configuration.js` | contrôles de la configuration (entrepôts, temps, annulations), `validerPlansDuMusee()` (au chargement, un plan par image ; le solveur s'arrête à 2 s, le plan est alors écarté avec un message en console) |
+| `configuration.js` | contrôles de la configuration (entrepôts, temps, annulations), `validerPlansDuMusee()` (au chargement, un plan par image ; le solveur s'arrête à 2 s, le plan est alors écarté avec un message en console), `reglagesBruts()` (entrepôts de la configuration complétés par les valeurs du jeu, pour les contrôler) |
 
 Le verdict d'une caisse vient du serveur (#348, voir « Savoir ») ; à l'entraînement, `verdictLocal(table, element,
 etiquette)` le donne d'après la zone écrite sur la caisse.
@@ -40,7 +57,7 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
 
 ## Affichage : partie seule, hors ligne (#346 partie 2)
 
-- **Écrans** (`src/main.js`) : accueil minimal, intro d'un entrepôt (lieu, consigne, temps), **jeu** (en-tête : entrepôt
+- **Écrans** (`src/ecrans/`) : accueil minimal, intro d'un entrepôt (lieu, consigne, temps), **jeu** (en-tête : entrepôt
   n/N, lieu, temps restant, annulations ; légende des zones ; plateau ; outils ; croix), **verdict** de chaque caisse
   (fiche, ou « Ce n'est pas sa place ! », dans la zone réservée sous le plateau, à côté en paysage ; elle se ferme
   seule ou par ×), **bilan** d'un entrepôt (plateau gardé, fiches, erreurs, points, « Entrepôt suivant », voir
@@ -69,7 +86,7 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
   historique, tentatives sur les caisses lourdes, vote, erreurs, inventaire, score, bilan du dernier entrepôt.
 - **Qui écrit quoi** : l'appareil qui pousse calcule la poussée et la chute ; si la caisse a bougé entre-temps (conflit
   de version, puis relecture), il abandonne et le docker reste devant : deux poussées simultanées ne déplacent la
-  caisse qu'une fois. Il demande ensuite le verdict au serveur (`verdict()` dans `src/main.js`, voir « Savoir ») et
+  caisse qu'une fois. Il demande ensuite le verdict au serveur (`src/jeu/verdict.js`, voir « Savoir ») et
   l'écrit. Caisse lourde : la première tentative entre dans `lourdes`, la seconde (autre
   docker, même sens, moins d'une seconde, heure du serveur) la pousse ; les autres joueurs voient « X attend de l'aide
   pour une caisse lourde : poussez vers la droite ».
@@ -96,7 +113,7 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
 
 Seul en ligne, le serveur ajoute un bot (`partie.bots()`, niveau réglé par le champ `niveauBot` du placement, `moyen`
 par défaut) ; hors ligne, `equipeLocale` en crée un au niveau `niveauBot` de la configuration. L'appareil du joueur
-l'anime (`animerBots()` de `src/main.js`, à chaque battement de 250 ms) avec le cerveau `src/logique/bot.js` :
+l'anime (`animerBots()` de `src/jeu/bot.js`, à chaque battement de 250 ms) avec le cerveau `src/logique/bot.js` :
 
 - **Il ne connaît aucune réponse** et **ne pousse jamais une caisse dans une zone** : `decider()` écarte toute
   poussée après laquelle une caisse (poussée ou tombée) reposerait dans une zone, et la poussée est écrite avec
@@ -274,7 +291,7 @@ caisse 45 px et personnage 52 × 70 px avant ; caisse 32 px et personnage 26 × 
   build : les objets sont dans la configuration (jeu de données `rangement-voyage`).
 - Tuiles et caisses sont dessinées en CSS avec les variables du thème Navinum ; marchandises, drapeaux, emblèmes et
   dockers sont des SVG embarqués (`src/affichage/dessins.js`, voir « Design du tableau ») ; aucune image chargée ; pas
-  de son (coupé par défaut). Un autre thème = un autre dossier, déclaré dans `PACKS` (`src/main.js`) et
+  de son (coupé par défaut). Un autre thème = un autre dossier, déclaré dans `PACKS` (`src/etat.js`) et
   dans l'`enum` du champ `theme` du manifeste.
 
 Guide : `docs/projet/kit-developpeur.md`.

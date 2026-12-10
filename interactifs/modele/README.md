@@ -14,8 +14,13 @@ npm run dev                               # Vite ; /build, /theme et /config.js 
 - `src/logique/` : les règles du jeu en fonctions pures (sans DOM ni librairie), testées par `npm test` (`tests/`).
 - `src/affichage/dom.js` : rendu sans framework (jamais de HTML construit à partir de textes), qui garde la saisie et
   le focus d'un rendu à l'autre, et annonces aux lecteurs d'écran.
-- `src/main.js` : les écrans et le lien avec Navinum (configuration, joueur, bandeau et ses actions, mémoire du joueur,
-  partie de groupe, réponses vérifiées par le serveur, événement de fin).
+- `src/etat.js` : l'état de la page, à un seul endroit, et la librairie `api` créée une fois.
+- `src/ecrans/` : un fichier par écran (`accueil.js`, `salon.js`, `jeu.js`, `fin.js`), `commun.js` pour ce qu'ils
+  partagent, `rendre.js` qui choisit l'écran d'après l'état de la partie (`ecranDe()`).
+- `src/jeu/` : actions du joueur (`actions.js` : appel avec bouton désactivé et erreur affichée, mémoire, actions du
+  bandeau) et déroulement de la partie (`partie.js` : fin, événement de fin, record).
+- `src/main.js` : le démarrage et le branchement sur Navinum (configuration, joueur, bandeau, mémoire du joueur,
+  partie de groupe).
 - `src/styles.css` : styles propres au jeu, uniquement avec les variables `--nv-*` du thème, avec une version sans
   mouvement (`prefers-reduced-motion`).
 
