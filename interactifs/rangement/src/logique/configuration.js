@@ -4,6 +4,7 @@
  */
 import { CAISSES_PAR_DIFFICULTE, DIFFICULTES, erreursDeFormat } from './plan.js';
 import { TROP_LONGUE, validerPlan } from './solveur.js';
+import { reglages } from './jeu.js';
 
 /** Entrepôts d'une partie : de 1 à 6. */
 export const ENTREPOTS_MAX = 6;
@@ -66,4 +67,18 @@ export async function validerPlansDuMusee(plans, { attendre = async () => {}, li
         else valides.push(p);
     }
     return valides;
+}
+
+/**
+ * Entrepôts de la configuration, avec les valeurs du jeu pour ce qui manque (pour les contrôler par
+ * `erreursDeConfiguration()`). Les plans du musée sont contrôlés un à un par `validerPlansDuMusee()` : un plan invalide
+ * n'écarte que lui-même.
+ */
+export function reglagesBruts(config) {
+    const defaut = reglages({});
+    return {
+        difficultes: config.difficultes ?? defaut.difficultes,
+        caissesParEntrepot: config.caissesParEntrepot ?? defaut.caisses,
+        plans: [],
+    };
 }

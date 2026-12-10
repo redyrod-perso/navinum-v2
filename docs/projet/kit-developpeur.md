@@ -20,7 +20,7 @@ le modèle donne, par `bin/nouvel-interactif`, un jeu qui passe ses tests et se 
 **Ce que `bin/nouvel-interactif` change dans la copie** : identifiant, libellé (titre de la page, manifeste,
 médaille), nom du paquet dans `package.json` **et** `package-lock.json`, un `README.md` court au nom du jeu, le
 **préfixe des événements** (`enigmes.terminees` → `chasse-au-tresor.terminees`, dans le manifeste et dans
-`src/main.js`), et le vocabulaire du modèle : ses « énigmes » deviennent des « questions » (clés de configuration
+les sources `src/`), et le vocabulaire du modèle : ses « énigmes » deviennent des « questions » (clés de configuration
 `questions` et `nbQuestions`, épreuve `/questions`, `src/logique/questions.js`). Le script vérifie à la fin qu'il ne
 reste rien du nom du modèle. Ajouter un mot propre au modèle oblige donc à compléter sa table `VOCABULAIRE`.
 
@@ -50,18 +50,29 @@ Pendant le développement, `npm run dev` sert le jeu avec Vite (rechargement à 
 
 `interactifs/modele/` est un vrai petit jeu, en JavaScript sans framework (Vite seulement), construit dans
 `public/interactifs/fd9e9d66-cccc-46d9-b387-1a90f0d3022a/`. Un groupe résout des énigmes ; le serveur vérifie chaque
-réponse, tient les scores et désigne le gagnant. Son organisation est celle à garder dans un nouveau jeu :
+réponse, tient les scores et désigne le gagnant. Son organisation est **celle à garder dans un nouveau jeu** (#370) :
 
-- `src/logique/` : les règles, en fonctions pures, testées par `npm test` (`tests/*.test.js`, `node --test`) ;
+- `src/logique/` : les règles, en fonctions pures, testées par `npm test` (`tests/*.test.js`, `node --test`). Tout ce
+  qui peut se calculer sans DOM ni librairie y va (règles, mais aussi textes calculés, décisions d'un arbitre…), avec
+  son test ;
+- `src/etat.js` : l'état de la page, **à un seul endroit**, et la librairie `api` créée une fois ;
+- `src/ecrans/` : un fichier par écran (accueil, salon, jeu, fin…), `commun.js` pour ce qu'ils partagent, `rendre.js`
+  qui choisit l'écran d'après l'état de la partie ;
+- `src/jeu/` : ce que fait le jeu en réponse au joueur et à la partie (actions, déroulement ; dans un jeu plus riche :
+  arbitrage, verdict, bot, commandes…) ;
 - `src/affichage/` : le rendu (DOM créé élément par élément, jamais de HTML à partir de textes) ;
-- `src/main.js` : les écrans et le lien avec Navinum.
+- `src/main.js` : seulement le démarrage et le branchement sur Navinum.
+
+Chaque module importe ce dont il a besoin, et aucun fichier ne dépasse 400 lignes : au-delà, il se découpe. Exemple
+d'un jeu complet ainsi rangé : « La malle à ranger » (`interactifs/rangement`, voir son README, « Organisation des
+sources »).
 
 **Rendu en multijoueur** : l'écran se redessine quand un autre joueur marque. `remplacer()` (`src/affichage/dom.js`)
 garde le texte saisi et le focus ; un champ qui change de sens prend une autre `data-cle` et repart vide. Le focus
 n'est donné qu'à l'arrivée d'une nouvelle question, jamais repris pendant que le joueur fait autre chose. Les
 annonces aux lecteurs d'écran passent par une zone `aria-live` dédiée (`annoncer()`), pas par tout l'écran.
 
-Il montre, dans `src/main.js` :
+Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 
 | Besoin | Dans le modèle |
 |---|---|
@@ -358,7 +369,7 @@ await partie.etatPartage.modifier(etat => ({ ...etat, objets: { ...etat?.objets,
   l'écriture est refusée (409 `PARTIE_TERMINEE`). Un jeu qui écrit l'effet d'un verdict **après** `verifier()` (caisse
   fixée, porte ouverte) ne peut donc pas écrire celui du dernier : il déduit l'affichage final de `etat.epreuve`
   (`resolus`, `passes`, `fin`) et du dernier état partagé, de la même façon sur chaque appareil (ex. la malle à
-  ranger, `finParLeServeur()` dans `interactifs/rangement/src/logique/equipe.js`).
+  ranger, `finParLeServeur()` dans `interactifs/rangement/src/logique/epreuve.js`).
 
 ### Revenir dans la partie après un rechargement (`partie.reprendre()`, 0.46.0, #276)
 

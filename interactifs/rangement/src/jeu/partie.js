@@ -1,0 +1,130 @@
+/*
+ * Déroulement de la partie (#347) : l'équipe branchée sur cette page (en ligne ou hors ligne, `reseau/equipe.js`),
+ * les changements reçus (état de la partie, état partagé) et le battement de 250 ms (temps, positions, arbitre, bots).
+ */
+import { annoncer } from '../affichage/dom.js';
+import { majuscule } from '../logique/libelles.js';
+import { equipeEnLigne, equipeLocale } from '../reseau/equipe.js';
+import { etat, maintenant, mesBots, moi, nomBot, niveauBot, textes } from '../etat.js';
+import { ecranAccueil } from '../ecrans/accueil.js';
+import { afficherMessage, fermerVue, majAttente } from '../ecrans/commun.js';
+import { majTemps, majVerdictOuvert, montrerVerdict } from '../ecrans/jeu.js';
+import { rendre } from '../ecrans/rendre.js';
+import { rendreSalon } from '../ecrans/salon.js';
+import { arbitrer } from './arbitrage.js';
+import { animerBots } from './bot.js';
+import { envoyerPositions, poserMesDockers, surPosition } from './positions.js';
+
+/** Hors ligne : le joueur et son bot sur cet appareil (accueil, ou « Un nouvel entrepôt » à la fin). */
+export function partirHorsLigne() {
+    brancherEquipe(equipeLocale({ moi: 'vous', bot: nomBot(), niveau: niveauBot() }));
+    rendre();
+    arbitrer();
+}
+
+function brancherEquipe(equipe) {
+    debrancherEquipe();
+    Object.assign(etat, {
+        equipe, partage: equipe.actuel(), positions: {}, ecran: null, attentes: new Map(), message: null, confirmer: false,
+        memoiresBots: {}, conseil: { cle: '', element: null },
+    });
+    etat.arrets = [equipe.onEtat(surEtat), equipe.onPosition(surPosition)];
+    etat.minuteur = setInterval(tic, 250);
+}
+
+function debrancherEquipe() {
+    clearInterval(etat.minuteur);
+    etat.arrets.splice(0).forEach(arret => arret());
+    fermerVue();
+    etat.equipe = null;
+    etat.partage = null;
+}
+
+/** Changement d'état de la partie (serveur, temps réel) : salon, jeu, présence, sortie. */
+export function surPartie(e, avant) {
+    if (e.etape === 'lobby') return rendreSalon(e);
+    if (e.etape === 'en_cours' || e.etape === 'terminee') {
+        if (!etat.equipe) {
+            brancherEquipe(equipeEnLigne(etat.partie));
+            rendre();
+        }
+        // Un joueur arrive ou revient : il doit voir nos dockers, même immobiles
+        if (e.presents.some(n => !avant.presents.includes(n))) envoyerPositions(true);
+        // Présence, départs, et ce que le serveur a réglé (objets trouvés ou passés, fin de l'épreuve)
+        const cle = (x) => `${x.presents.join()}|${x.joueurs.map(j => `${j.nom}:${j.parti ? 1 : 0}`).join()}`
+            + `|${x.epreuve?.resolus.length}|${x.epreuve?.passes.length}|${x.epreuve?.fin}`
+            + `|${x.partages?.length}|${JSON.stringify(x.epreuve?.indices ?? {}).length}`;
+        if (cle(e) !== cle(avant)) {
+            majVerdictOuvert();
+            rendre();
+            arbitrer();
+        }
+        return undefined;
+    }
+    if (e.etape === 'hors' && avant.etape !== 'hors') {
+        debrancherEquipe();
+        return ecranAccueil(e.exclu ? 'L\'hôte vous a retiré de l\'équipe.' : null);
+    }
+    return undefined;
+}
+
+/** Nouvel état partagé (le nôtre, celui d'un autre joueur, ou relu à la reconnexion). */
+function surEtat(nouveau) {
+    const avant = etat.partage;
+    etat.partage = nouveau;
+    if (!nouveau) return;
+    if (!avant || avant.entrepot !== nouveau.entrepot) {
+        etat.positionsRegle = etat.positions; // pour montrer le plateau réglé pendant la pause
+        etat.positions = {}; // nouvel entrepôt : tous les dockers au départ
+        etat.memoiresBots = {};
+        etat.confirmer = false;
+    }
+    annoncerChangements(avant, nouveau);
+    poserMesDockers();
+    rendre();
+    arbitrer();
+}
+
+/** Ce qui a changé dans l'état reçu : verdicts, votes, caisse lourde qui attend un second docker. */
+function annoncerChangements(avant, apres) {
+    if (!avant || avant.entrepot !== apres.entrepot || apres.fin) return;
+    for (const c of apres.caisses) {
+        const a = avant.caisses.find(k => k.element === c.element);
+        if (c.fixee && a && !a.fixee) montrerVerdict(true, c.element);
+        else if ((apres.erreurs[c.element] || 0) > (avant.erreurs[c.element] || 0)) montrerVerdict(false, c.element);
+    }
+    const va = avant.vote;
+    const vb = apres.vote;
+    // Vote ouvert : la question est dans les outils (pas de message en double), annoncée aux lecteurs d'écran
+    if (vb && !vb.issue && (!va || va.a !== vb.a)) {
+        etat.message = null;
+        annoncer(vb.par === moi() ? 'Vous proposez de recommencer : les autres votent.' : `${vb.par} propose de recommencer l'${textes().entrepot}.`);
+    }
+    if (vb?.issue && (!va || va.a !== vb.a || !va.issue)) {
+        const issues = {
+            accepte: `${majuscule(textes().entrepot)} recommencé.`,
+            refuse: `${vb.non === moi() ? 'Vous avez' : `${vb.non} a`} dit non : on continue.`,
+            annule: 'Vote annulé : tout le monde n\'a pas répondu à temps.',
+        };
+        afficherMessage(issues[vb.issue]);
+    }
+    for (const l of apres.lourdes) {
+        if (l.joueur !== moi() && !mesBots().includes(l.joueur) && !avant.lourdes.some(k => k.joueur === l.joueur && k.a === l.a)) {
+            afficherMessage(`${l.joueur} attend de l'aide pour une ${textes().caisseLourde} : poussez vers la ${l.sens < 0 ? 'gauche' : 'droite'}, vite !`);
+        }
+    }
+}
+
+/** Battement (250 ms) : ouverture de l'entrepôt, temps restant, positions, tâches de l'arbitre, bots. */
+function tic() {
+    if (!etat.equipe) return;
+    const p = etat.partage;
+    if (p && !p.fin) {
+        if (maintenant() >= p.debut && !etat.ecran?.startsWith('jeu-')) rendre();
+        else if (etat.vue) majTemps();
+        else if (maintenant() < p.debut) majAttente(p);
+    }
+    envoyerPositions();
+    arbitrer();
+    animerBots();
+}

@@ -1,10 +1,14 @@
 /*
  * Modèle d'interactif Navinum (#101) : le jeu « Énigmes », en JavaScript sans framework.
  *
- * Organisation à garder dans un nouveau jeu :
+ * Organisation à garder dans un nouveau jeu (#370) :
  * - src/logique/ : les règles du jeu, en fonctions pures (sans DOM ni librairie), testées par `npm test` (tests/) ;
+ * - src/etat.js : l'état de la page, à un seul endroit, et la librairie @navinum/api créée une fois ;
+ * - src/ecrans/ : un fichier par écran (accueil, salon, jeu, fin), `commun.js` pour ce qu'ils partagent, `rendre.js`
+ *   qui choisit l'écran ;
+ * - src/jeu/ : ce que fait le jeu en réponse au joueur et à la partie (actions, déroulement) ;
  * - src/affichage/ : les outils d'affichage (DOM, annonces aux lecteurs d'écran) ;
- * - src/main.js (ce fichier) : les écrans et le lien avec Navinum.
+ * - src/main.js (ce fichier) : le démarrage et le branchement sur Navinum.
  *
  * Il montre tout ce dont un jeu a besoin, toujours par la librairie @navinum/api (SEUL accès à Navinum : aucun fetch,
  * EventSource ou localStorage direct, vérifié par la CI) :
@@ -19,216 +23,15 @@
  * Pour démarrer un nouveau jeu : bin/nouvel-interactif <nom> "<Libellé>" (copie ce modèle avec un nouvel identifiant).
  */
 import './styles.css';
-import { annoncer, el, remplacer } from './affichage/dom.js';
-import { classement, ecranDe, memoireApresPartie, memoireDepart, suiteDuVerdict, titreDeFin } from './logique/enigmes.js';
-
-const { NavinumAPI } = window;
-const api = new NavinumAPI({
-    debug: /[?&]debug\b/.test(window.location.search),
-    mercureHub: window.APP_CONFIG?.MERCURE_PUBLIC_URL,
-});
-const { erreurs } = NavinumAPI;
-const app = document.getElementById('app');
-const etatLocal = {
-    nom: document.title.split(' — ')[0], config: null, partie: null, pseudo: '', groupes: [], erreur: null, occupe: false,
-    enigme: 0, retour: null, finEnvoyee: false, memoire: memoireDepart(null), recordBattu: false, regles: false,
-    enigmeFocalisee: null,
-};
+import { el } from './affichage/dom.js';
+import { memoireDepart } from './logique/enigmes.js';
+import { api, erreurs, etatLocal } from './etat.js';
+import { afficher } from './ecrans/commun.js';
+import { rendre } from './ecrans/rendre.js';
+import { surChangement } from './jeu/partie.js';
 
 api.onError((info) => console.warn(`[${etatLocal.nom}] ${info.code} :`, info.message));
 
-function afficher(...contenu) {
-    remplacer(app, el('h1', {}, etatLocal.nom), ...contenu);
-}
-
-function alerte() {
-    return etatLocal.erreur ? el('p', { class: 'nv-alerte nv-alerte--erreur', role: 'alert' }, etatLocal.erreur) : null;
-}
-
-/** Exécute une action du joueur : bouton désactivé pendant l'appel, erreur affichée (messages de la librairie). */
-async function agir(action) {
-    etatLocal.erreur = null;
-    etatLocal.occupe = true;
-    rendre();
-    try {
-        await action();
-    } catch (e) {
-        etatLocal.erreur = erreurs.decrire(e).message;
-    } finally {
-        etatLocal.occupe = false;
-        rendre();
-    }
-}
-
-/** Mémoire du joueur : jamais bloquante (un échec n'empêche pas de jouer). */
-function memoriser() {
-    api.memoire.ecrire(etatLocal.memoire).catch(() => null);
-}
-
-// --- Actions du jeu dans le bandeau (règle du kit : les commandes générales vont dans le bandeau) -----------------
-function basculerRegles() {
-    etatLocal.regles = !etatLocal.regles;
-    if (api.bandeau.actif()) {
-        api.bandeau.majAction('regles', { actif: etatLocal.regles, libelle: etatLocal.regles ? 'Masquer les règles' : 'Afficher les règles' });
-    }
-    rendre();
-}
-
-function actionsDePartie(enPartie) {
-    if (!api.bandeau.actif()) return;
-    api.bandeau.actions(enPartie
-        ? [{ id: 'regles', icone: '❔', libelle: 'Afficher les règles', actif: etatLocal.regles, onClick: basculerRegles }]
-        : []);
-}
-
-function panneauRegles(etat) {
-    if (!etatLocal.regles) return null;
-    const cooperatif = etat.epreuve?.mode === 'cooperatif';
-    return el('aside', { class: 'nv-panneau en-regles', 'aria-label': 'Règles' },
-        el('p', {}, cooperatif
-            ? 'Le groupe gagne si toutes les énigmes sont résolues avant la fin.'
-            : 'Chaque bonne réponse rapporte des points : le meilleur score gagne.'),
-        el('p', { class: 'nv-doux' }, 'Le serveur vérifie chaque réponse (les majuscules ne comptent pas).'));
-}
-
-// --- Écrans ------------------------------------------------------------------------------------------------------
-function ecranAccueil() {
-    const { config } = etatLocal;
-    const formulaire = el('form', {
-        class: 'nv-panneau nv-pile',
-        onsubmit: (e) => {
-            e.preventDefault();
-            const donnees = new FormData(e.target);
-            const pseudo = String(donnees.get('pseudo') || '').trim();
-            const groupe = String(donnees.get('groupe') || '').trim();
-            agir(async () => {
-                // Borne : le joueur est créé sur place, rien n'est conservé sur l'appareil
-                if (config.modeBorne) await api.auth.connecter({ pseudo, memoriser: false });
-                await etatLocal.partie.rejoindre(groupe, pseudo);
-                if (!config.modeBorne) { etatLocal.memoire.groupe = groupe; memoriser(); }
-            });
-        },
-    },
-    el('label', { class: 'nv-champ' }, el('span', {}, 'Votre nom'),
-        el('input', { class: 'nv-saisie', name: 'pseudo', value: etatLocal.pseudo, required: true, maxlength: '40', readonly: !config.modeBorne && Boolean(etatLocal.pseudo) })),
-    el('label', { class: 'nv-champ' }, el('span', {}, 'Groupe'),
-        el('input', { class: 'nv-saisie', name: 'groupe', list: 'groupes', required: true, maxlength: '100', value: etatLocal.memoire.groupe, placeholder: 'Nom du groupe (choisi ou nouveau)' }),
-        el('datalist', { id: 'groupes' }, etatLocal.groupes.map((g) => el('option', { value: g })))),
-    alerte(),
-    el('button', { class: 'nv-bouton nv-bouton--principal nv-bouton--large', disabled: etatLocal.occupe }, 'Rejoindre le groupe'));
-    afficher(
-        el('p', { class: 'nv-doux' }, 'Résolvez les énigmes avant les autres, ou tous ensemble.'),
-        etatLocal.memoire.record > 0 ? el('p', { class: 'nv-doux' }, `Votre record : ${etatLocal.memoire.record}`) : null,
-        formulaire,
-    );
-}
-
-function ecranLobby(etat) {
-    afficher(el('section', { class: 'nv-panneau nv-pile' },
-        el('h2', {}, `Groupe « ${etat.groupe} »`),
-        el('ul', { class: 'en-joueurs', 'aria-label': 'Joueurs du groupe' },
-            etat.joueurs.map((j) => el('li', {}, `${j.leader ? '👑' : '👤'} ${j.nom}${j.moi ? ' (vous)' : ''}`))),
-        etat.leader
-            ? el('button', {
-                class: 'nv-bouton nv-bouton--principal nv-bouton--large',
-                disabled: etatLocal.occupe,
-                // Épreuve : la liste des énigmes de la configuration ; le serveur vérifie chaque réponse
-                onclick: () => agir(async () => {
-                    await etatLocal.partie.demarrer(null, { epreuve: '/enigmes' });
-                    api.gamification.evenement('enigmes.demarrees', { joueurs: etat.joueurs.length, groupe: etat.groupe }).catch(() => null);
-                }),
-            }, 'Lancer la partie')
-            : el('p', { class: 'nv-doux' }, 'Le leader lance la partie…'),
-        alerte(),
-        el('button', { class: 'nv-bouton nv-bouton--discret', onclick: () => etatLocal.partie.quitter() }, 'Quitter le groupe')));
-}
-
-function ecranJeu(etat) {
-    const total = etat.epreuve ? etat.epreuve.total : 0;
-    const enigme = (etatLocal.config.enigmes || [])[etatLocal.enigme];
-    if (!enigme || etatLocal.enigme >= total) {
-        afficher(el('p', { class: 'nv-doux', role: 'status' }, 'Bravo, vous avez fini ! En attente des autres joueurs…'));
-        return;
-    }
-    const formulaire = el('form', {
-        class: 'nv-panneau nv-pile en-reponse',
-        onsubmit: (e) => {
-            e.preventDefault();
-            const reponse = String(new FormData(e.target).get('reponse') || '').trim();
-            agir(async () => {
-                const verdict = await etatLocal.partie.verifier(reponse, { element: etatLocal.enigme });
-                const suite = suiteDuVerdict(verdict, { enigme: etatLocal.enigme, total });
-                etatLocal.retour = suite.retour;
-                etatLocal.enigme = suite.suivante;
-                if (suite.terminer) etatLocal.partie.terminer();
-                else annoncer(suite.retour.texte); // à la dernière énigme, c'est le titre de fin qui est annoncé
-            });
-        },
-    },
-    el('p', { class: 'nv-doux' }, `Énigme ${etatLocal.enigme + 1} sur ${total}`),
-    el('p', { class: 'en-question' }, enigme.question),
-    el('label', { class: 'nv-champ' }, el('span', {}, 'Votre réponse'),
-        // data-cle : la saisie survit aux rendus de la même énigme, et repart vide à l'énigme suivante
-        el('input', { class: 'nv-saisie', name: 'reponse', 'data-cle': `reponse-${etatLocal.enigme}`, required: true, autocomplete: 'off', maxlength: '100' })),
-    etatLocal.retour ? el('p', { class: `nv-alerte nv-alerte--${etatLocal.retour.type} en-retour`, role: 'status' }, etatLocal.retour.texte) : null,
-    alerte(),
-    el('button', { class: 'nv-bouton nv-bouton--principal', disabled: etatLocal.occupe }, 'Valider'));
-    afficher(
-        formulaire,
-        // Sans bandeau (`bandeau: false`), le jeu affiche lui-même ses commandes générales
-        api.bandeau.actif() ? null : el('button', { class: 'nv-bouton nv-bouton--discret', 'aria-pressed': String(etatLocal.regles), onclick: basculerRegles }, 'Règles'),
-        panneauRegles(etat),
-        el('p', { class: 'nv-doux' }, `Score : ${etat.score}`),
-    );
-    // Focus sur le champ à chaque NOUVELLE énigme seulement (jamais volé pendant que le joueur fait autre chose)
-    if (etatLocal.enigmeFocalisee !== etatLocal.enigme) {
-        etatLocal.enigmeFocalisee = etatLocal.enigme;
-        formulaire.querySelector('input').focus();
-    }
-}
-
-function ecranFin(etat) {
-    const titre = titreDeFin(etat);
-    afficher(el('section', { class: 'nv-panneau nv-pile' },
-        el('h2', { class: etat.victoire ? 'nv-titre-succes' : '' }, titre),
-        etatLocal.recordBattu ? el('p', { class: 'nv-alerte nv-alerte--succes', role: 'status' }, `Nouveau record : ${etatLocal.memoire.record} !`) : null,
-        el('ol', {}, classement(etat.joueurs).map((j) => el('li', {}, `${j.nom}${j.moi ? ' (vous)' : ''} : ${j.score}`))),
-        el('button', { class: 'nv-bouton nv-bouton--principal', onclick: () => etatLocal.partie.quitter() }, 'Nouvelle partie')));
-}
-
-function rendre() {
-    const { config, partie } = etatLocal;
-    if (!config || !partie) return;
-    const etat = partie.etat();
-    const ecrans = { accueil: ecranAccueil, lobby: ecranLobby, jeu: ecranJeu, fin: ecranFin };
-    return ecrans[ecranDe(etat)](etat);
-}
-
-/** Changement d'état de la partie (le joueur, un autre joueur ou le serveur). */
-function surChangement(etat, avant) {
-    const ecran = ecranDe(etat);
-    if (avant.etape !== etat.etape) {
-        etatLocal.enigme = 0;
-        etatLocal.retour = null;
-        etatLocal.enigmeFocalisee = null;
-        actionsDePartie(ecran === 'jeu');
-    }
-    // Fin de partie : une fois ; le serveur reprend score, total et victoire de la partie
-    if (ecran === 'fin' && !etatLocal.finEnvoyee) {
-        etatLocal.finEnvoyee = true;
-        actionsDePartie(false);
-        api.gamification.evenement('enigmes.terminees', { groupe: etat.groupe, joueur: etat.moi }).catch(() => null);
-        const apres = memoireApresPartie(etatLocal.memoire, etat.score);
-        etatLocal.memoire = apres.memoire;
-        etatLocal.recordBattu = apres.battu;
-        if (!etatLocal.config.modeBorne) memoriser();
-        annoncer(titreDeFin(etat));
-    }
-    if (ecran === 'accueil') { etatLocal.finEnvoyee = false; etatLocal.recordBattu = false; }
-    rendre();
-}
-
-// --- Démarrage ---------------------------------------------------------------------------------------------------
 async function demarrer() {
     try {
         api.horloge.synchroniser(); // heure du serveur, pour un chrono commun

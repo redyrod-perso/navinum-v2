@@ -832,7 +832,8 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
   `validerPlansDuMusee()` : plans du musée validés au chargement, un par image, écartés (message en console) s'ils
   sont invalides ; le solveur reçoit une **échéance** (2 s) et s'arrête de lui-même. Toutes les affectations ne sont
   vérifiées que sur le plan : les règles sont symétriques, le miroir donne le même résultat (contrôlé par un test).
-- Affichage (`src/affichage/`, `src/main.js`) : grille DOM 8 × 11 (container queries), zones repérées par une lettre
+- Affichage (`src/affichage/`, écrans dans `src/ecrans/`, #370 : voir l'organisation des sources dans le README du
+  jeu) : grille DOM 8 × 11 (container queries), zones repérées par une lettre
   et nommées dans une légende, croix de 52 px et clavier (flèches, ZQSD, U), fiche (verdict) dans une zone réservée
   hors du plateau, bilan d'entrepôt, fin de partie avec inventaire ; paysage : outils et zone réservée à gauche, croix
   à droite. Pack du thème
