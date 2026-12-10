@@ -13,6 +13,7 @@ use PHPUnit\Framework\TestCase;
 final class CheckPoidsInteractifsTest extends TestCase
 {
     private const MOTEUR_MAX = 2000000;
+    private const MOTEUR_MAX_BABYLON = 3500000;
     private const JS_MAX = 500000;
     private const BUILD_MAX = 10000000;
 
@@ -38,6 +39,7 @@ final class CheckPoidsInteractifsTest extends TestCase
         $script = (string) file_get_contents($this->racine.'/bin/check-poids-interactifs.sh');
 
         $this->assertStringContainsString("\nMOTEUR_MAX=".self::MOTEUR_MAX."\n", $script);
+        $this->assertStringContainsString("\nMOTEUR_MAX_BABYLON=".self::MOTEUR_MAX_BABYLON."\n", $script);
         $this->assertStringContainsString("\nJS_MAX=".self::JS_MAX."\n", $script);
         $this->assertStringContainsString("\nBUILD_MAX=".self::BUILD_MAX."\n", $script);
     }
@@ -47,6 +49,7 @@ final class CheckPoidsInteractifsTest extends TestCase
     {
         yield 'Phaser' => ['phaser'];
         yield 'PixiJS' => ['pixi'];
+        yield 'Babylon.js' => ['babylon'];
     }
 
     #[DataProvider('moteurs')]
@@ -82,6 +85,36 @@ final class CheckPoidsInteractifsTest extends TestCase
 
         $this->assertSame(1, $code, $sortie);
         $this->assertStringContainsString('public/interactifs/0000-uuid/assets/vendor-phaser-abc.js : moteur', $sortie);
+    }
+
+    public function testUnMoteur3DAUnPlafondPlusHaut(): void
+    {
+        // Babylon.js (3D, #372) : 3 Mo passent sous son plafond ; un moteur 2D de 3 Mo, lui, est refusé
+        $this->ecrire('public/interactifs/0000-uuid/assets/vendor-babylon-abc.js', 3000000);
+        $this->ecrire('public/interactifs/1111-uuid/assets/vendor-phaser-abc.js', 3000000);
+
+        [$code, $sortie] = $this->lancer();
+
+        $this->assertSame(1, $code, $sortie);
+        $this->assertStringContainsString('public/interactifs/0000-uuid : build 3000000, JavaScript 0, moteur 3000000', $sortie);
+        $this->assertStringNotContainsString('vendor-babylon-abc.js : moteur', $sortie);
+        $this->assertStringContainsString(
+            'public/interactifs/1111-uuid/assets/vendor-phaser-abc.js : moteur de 3000000 octets (limite '.self::MOTEUR_MAX.')',
+            $sortie,
+        );
+    }
+
+    public function testRefuseUnMoteur3DAuDelaDeSonPlafond(): void
+    {
+        $this->ecrire('public/interactifs/0000-uuid/assets/vendor-babylon-abc.js', self::MOTEUR_MAX_BABYLON + 1);
+
+        [$code, $sortie] = $this->lancer();
+
+        $this->assertSame(1, $code, $sortie);
+        $this->assertStringContainsString(
+            'vendor-babylon-abc.js : moteur de '.(self::MOTEUR_MAX_BABYLON + 1).' octets (limite '.self::MOTEUR_MAX_BABYLON.')',
+            $sortie,
+        );
     }
 
     public function testRefuseTropDeJavaScriptHorsMoteur(): void
