@@ -1,0 +1,390 @@
+#!/usr/bin/env bash
+# Déploiement de Navinum en production (#371), lancé SUR LE SERVEUR depuis le checkout de production :
+#
+#   cd <checkout> && bin/deployer                 # déployer origin/main
+#   bin/deployer --plan                            # montrer ce qui change et ce qui serait fait, sans rien faire
+#   bin/deployer --jeu demo-musee [--jeu autre]    # déployer et (re)charger ces jeux de données
+#   bin/deployer --retour <dossier de sauvegarde>  # revenir au commit et aux images d'avant ce déploiement
+#   bin/deployer --retour <dossier> --avec-base    # … et restaurer la base (demande de taper « oui »)
+#
+# Étapes : contrôles préalables, plan, sauvegarde (base, .env*, médias), mise à jour (code, image si le Dockerfile
+# change, conteneurs si leur configuration change, puis toujours composer, migrations, asset-map:compile,
+# cache:clear et redémarrage de l'application et du worker), imports des manifestes modifiés, vérifications, résumé.
+# Le script s'arrête à la première erreur et dit à quelle étape. Le journal va aussi dans deploiement.log du dossier
+# de sauvegarde. Documentation : docs/projet/environnements.md (« Déployer »).
+#
+# Dépôt public : aucune adresse, aucun hôte, aucun secret ici. Le script lit l'environnement du serveur (adresses
+# publiques dans le conteneur de l'application, identifiants de la base dans le sien) et n'affiche jamais une valeur
+# secrète : pour une variable, il dit seulement si elle existe.
+#
+# Réglages (variables d'environnement, valeurs par défaut pour la production) :
+#   NAVINUM_COMPOSE      commande Docker Compose              (bin/compose-prod)
+#   NAVINUM_SAUVEGARDES  dossier des sauvegardes              (/root/navinum-backups)
+#   NAVINUM_DISTANT      dépôt distant, NAVINUM_BRANCHE branche (origin, main)
+#   NAVINUM_ATTENTE      secondes d'attente de l'application  (180)
+set -Eeuo pipefail
+cd "$(dirname "$0")/.."
+
+read -r -a COMPOSE <<< "${NAVINUM_COMPOSE:-bin/compose-prod}"
+SAUVEGARDES=${NAVINUM_SAUVEGARDES:-/root/navinum-backups}
+DISTANT=${NAVINUM_DISTANT:-origin}
+BRANCHE=${NAVINUM_BRANCHE:-main}
+ATTENTE=${NAVINUM_ATTENTE:-180}
+
+# --- Sortie, étapes, erreurs ------------------------------------------------------------------------------------------
+ETAPE="démarrage"
+FAIT=()
+etape() { ETAPE=$1; printf '\n=== %s\n' "$1"; }
+info() { printf '  %s\n' "$*"; }
+avertir() { printf '  ATTENTION : %s\n' "$*"; }
+echec() { printf "\nÉCHEC à l'étape « %s » : %s\n" "$ETAPE" "$*" >&2; exit 1; }
+# shellcheck disable=SC2317,SC2329 # appelée par le trap ERR
+sur_erreur() { local code=$?; printf "\nÉCHEC à l'étape « %s » (commande en erreur ligne %s, code %s).\n" "$ETAPE" "$1" "$code" >&2; }
+trap 'sur_erreur $LINENO' ERR
+
+aide() { sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; }
+
+# --- Options ----------------------------------------------------------------------------------------------------------
+MODE=deployer
+RETOUR=""
+AVEC_BASE=0
+JEUX=()
+while [ $# -gt 0 ]; do
+    case $1 in
+        --plan) MODE=plan ;;
+        --jeu) [ $# -ge 2 ] || echec "--jeu demande le nom d'un jeu de données (data/jeux/<nom>)"; JEUX+=("$2"); shift ;;
+        --retour) [ $# -ge 2 ] || echec "--retour demande le dossier de sauvegarde"; MODE=retour; RETOUR=$2; shift ;;
+        --avec-base) AVEC_BASE=1 ;;
+        -h|--aide|--help) aide; exit 0 ;;
+        *) echec "option inconnue : $1 (voir bin/deployer --aide)" ;;
+    esac
+    shift
+done
+[ "$AVEC_BASE" = 0 ] || [ "$MODE" = retour ] || echec "--avec-base ne s'emploie qu'avec --retour"
+[ "$MODE" != retour ] || [ ${#JEUX[@]} -eq 0 ] || echec "--jeu ne s'emploie pas avec --retour"
+
+# --- Outils -----------------------------------------------------------------------------------------------------------
+compose() { "${COMPOSE[@]}" "$@"; }
+# Identifiant du conteneur d'un service (jamais un nom en dur : celui de docker-compose.yaml fait foi)
+conteneur() {
+    local id
+    id=$(compose ps -q "$1")
+    [ -n "$id" ] || echec "le conteneur du service « $1 » ne tourne pas ($(printf '%s ' "${COMPOSE[@]}")ps)"
+    printf '%s' "$id"
+}
+dans_app() { docker exec "$(conteneur app)" "$@"; }
+# Commandes de mise à jour dans un conteneur ponctuel du service app (même image, environnement et volumes) : elles
+# marchent même si l'application ne démarre plus (vendor/ incomplet, cache cassé), là où « docker exec » est refusé.
+# « compose run » recopie les labels du service, dont ceux de Traefik : sans traefik.enable=false, Traefik ajouterait
+# ce conteneur (qui ne sert pas le site) au répartiteur, et une partie des requêtes recevrait une 502.
+outil() { compose run --rm --no-deps -T --label traefik.enable=false app "$@"; }
+console() { outil php bin/console --no-interaction "$@"; }
+court() { git rev-parse --short "$1"; }
+
+arbre_propre() {
+    local modifies
+    modifies=$(git status --porcelain --untracked-files=no)
+    [ -z "$modifies" ] || echec "fichiers suivis modifiés sur le serveur (jamais de modification à la main, réglages dans .env.prod.local) :
+$modifies"
+}
+
+# CI de la branche : verte pour ce commit si gh est disponible, sinon un avertissement
+verifier_ci() {
+    local commit=$1 resultat
+    if ! command -v gh > /dev/null; then avertir "gh absent : CI de $BRANCHE non vérifiée"; return 0; fi
+    if ! resultat=$(gh run list --branch "$BRANCHE" --workflow ci.yml --commit "$commit" --limit 1 \
+            --json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"' 2> /dev/null); then
+        avertir "gh n'a pas pu lire la CI (non connecté, ou dépôt distant hors de GitHub) : CI non vérifiée"
+        return 0
+    fi
+    case $resultat in
+        "completed success") info "CI de $(court "$commit") : verte" ;;
+        ""|"null null") echec "aucune CI trouvée pour $(court "$commit") sur $BRANCHE" ;;
+        completed*) echec "CI de $(court "$commit") en échec (${resultat#completed }) : ne pas déployer" ;;
+        *) echec "CI de $(court "$commit") pas terminée (${resultat%% *}) : relancer quand elle est verte" ;;
+    esac
+}
+
+# --- Plan : ce qui change entre deux commits --------------------------------------------------------------------------
+IMAGE=0; RECREER=0; MIGRATIONS=(); MANIFESTES=(); JEUX_MODIFIES=()
+calculer_plan() {
+    local de=$1 vers=$2 f
+    IMAGE=0; RECREER=0; MIGRATIONS=(); MANIFESTES=(); JEUX_MODIFIES=()
+    while IFS= read -r f; do
+        case $f in
+            Dockerfile) IMAGE=1 ;;
+            Caddyfile|docker-compose*|.env) RECREER=1 ;;
+        esac
+    done < <(git diff --name-only "$de" "$vers")
+    mapfile -t MIGRATIONS < <(git diff --name-only --diff-filter=A "$de" "$vers" -- 'migrations/*.php')
+    mapfile -t MANIFESTES < <(git diff --name-only --diff-filter=AM "$de" "$vers" -- 'public/interactifs/*/navinum.json')
+    mapfile -t JEUX_MODIFIES < <(git diff --name-only "$de" "$vers" -- 'data/jeux/*/*' | cut -d/ -f3 | sort -u)
+}
+
+afficher_plan() {
+    local de=$1 vers=$2 m
+    info "En place : $(git log -1 --format='%h %s' "$de")"
+    info "À déployer : $(git log -1 --format='%h %s' "$vers") ($(git rev-list --count "$de..$vers") commit(s))"
+    git log --format='    - %h %s' "$de..$vers" | head -40
+    printf '\n'
+    if [ "$IMAGE" = 1 ]; then info "Image : le Dockerfile change → images actuelles étiquetées avant-$(court "$de"), puis build de app et worker"
+    else info "Image : inchangée"; fi
+    if [ "$IMAGE" = 1 ] || [ "$RECREER" = 1 ]; then info "Conteneurs : recréés (up -d app worker)"
+    else info "Conteneurs : gardés (Caddyfile, docker-compose*, .env inchangés)"; fi
+    if [ ${#MIGRATIONS[@]} -gt 0 ]; then info "Migrations nouvelles (${#MIGRATIONS[@]}) :"; for m in "${MIGRATIONS[@]}"; do info "  $m"; done
+    else info "Migrations : aucune nouvelle"; fi
+    if [ ${#MANIFESTES[@]} -gt 0 ]; then info "Manifestes à importer (${#MANIFESTES[@]}) :"; for m in "${MANIFESTES[@]}"; do info "  $m"; done
+    else info "Manifestes : aucun modifié"; fi
+    if [ ${#JEUX_MODIFIES[@]} -gt 0 ]; then info "Jeux de données modifiés (non chargés sans --jeu <nom>) : ${JEUX_MODIFIES[*]}"; fi
+    if [ ${#JEUX[@]} -gt 0 ]; then info "Jeux de données à charger (--jeu) : ${JEUX[*]}"; fi
+    info "Toujours : composer install --no-dev, migrations, asset-map:compile, cache:clear, redémarrage app et worker"
+}
+
+# --- Étapes communes au déploiement et au retour ----------------------------------------------------------------------
+attendre_app() {
+    local fin=$((SECONDS + ATTENTE)) etat
+    while :; do
+        etat=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$(conteneur app)")
+        [ "$etat" = healthy ] && return 0
+        [ $SECONDS -lt $fin ] || return 1
+        sleep 3
+    done
+}
+
+mettre_a_jour_app() {
+    etape "Dépendances, migrations, assets, cache"
+    outil composer install --no-dev --optimize-autoloader --no-interaction
+    FAIT+=("composer install --no-dev")
+    if [ "${1:-}" = migrations ]; then
+        console doctrine:migrations:migrate --allow-no-migration
+        FAIT+=("migrations")
+    fi
+    console asset-map:compile
+    console cache:clear
+    FAIT+=("asset-map:compile" "cache:clear")
+    etape "Redémarrage de l'application et du worker"
+    docker restart "$(conteneur app)" "$(conteneur worker)" > /dev/null
+    FAIT+=("redémarrage app et worker")
+    info "Attente de l'application (healthy, ${ATTENTE} s au plus)…"
+    attendre_app || echec "l'application n'est pas « healthy » après ${ATTENTE} s (docker logs $(conteneur app))"
+    info "Application prête"
+}
+
+ECHECS=()
+verifier_http() {
+    local libelle=$1 url=$2 attendu=$3 code
+    code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "$url" 2> /dev/null) || code=000
+    if [[ $code =~ ^($attendu)$ ]]; then info "OK   $libelle : $code"
+    else info "ÉCHEC $libelle : $code (attendu $attendu) — $url"; ECHECS+=("$libelle"); fi
+}
+
+verifier() {
+    etape "Vérifications"
+    local etat site interactifs id
+    if attendre_app; then info "OK   application healthy"; else info "ÉCHEC application pas healthy"; ECHECS+=("application healthy"); fi
+    etat=$(docker inspect -f '{{.State.Running}} {{.State.Restarting}}' "$(conteneur worker)")
+    if [ "$etat" = "true false" ]; then info "OK   worker en marche"; else info "ÉCHEC worker : $etat"; ECHECS+=("worker"); fi
+    if dans_app php bin/console -n doctrine:schema:validate > /dev/null 2>&1; then info "OK   doctrine:schema:validate"
+    else info "ÉCHEC doctrine:schema:validate"; ECHECS+=("schéma"); fi
+    if grep -q 'app:rgpd:purger' < <(dans_app php bin/console -n debug:scheduler 2> /dev/null); then info "OK   purge RGPD planifiée (debug:scheduler)"
+    else info "ÉCHEC purge RGPD absente de debug:scheduler"; ECHECS+=("purge RGPD"); fi
+    # Variables, résolues comme Symfony les lit (conteneur, puis .env, .env.prod.local…) : présence seulement, jamais
+    # leur valeur
+    local nom presente
+    # shellcheck disable=SC2016 # code PHP, pas des variables du shell
+    while read -r nom presente; do
+        case $presente in
+            oui) info "OK   $nom présente" ;;
+            nul) info "OK   $nom présente"; avertir "$nom vaut null:// : rien n'est envoyé" ;;
+            *) info "ÉCHEC $nom absente"; ECHECS+=("$nom") ;;
+        esac
+    done < <(dans_app php -r 'require "vendor/autoload.php"; (new Symfony\Component\Dotenv\Dotenv())->bootEnv(getcwd()."/.env");
+        foreach (array_slice($argv, 1) as $v) { $x = (string) ($_SERVER[$v] ?? ""); echo $v, " ", "" === $x ? "non" : (str_starts_with($x, "null://") ? "nul" : "oui"), "\n"; }' \
+        -- APP_SECRET MERCURE_JWT_SECRET DATABASE_URL MAILER_DSN NAVINUM_URL INTERACTIFS_URL 2> /dev/null || echo "variables illisibles")
+    site=$(dans_app printenv NAVINUM_URL || true)
+    interactifs=$(dans_app printenv INTERACTIFS_URL || true)
+    if [ -n "$site" ] && [ -n "$interactifs" ]; then
+        site=${site%/}; interactifs=${interactifs%/}
+        verifier_http "site" "$site/" '200|30[1278]'
+        verifier_http "API /api/horloge" "$site/api/horloge" 200
+        verifier_http "librairie sur le sous-domaine des interactifs" "$interactifs/build/navinum-api.js" 200
+        verifier_http "config.js sur le sous-domaine des interactifs" "$interactifs/config.js" 200
+        id=$(find public/interactifs -mindepth 2 -maxdepth 2 -name index.html -printf '%h\n' 2> /dev/null | head -1 | xargs -r basename)
+        if [ -n "$id" ]; then
+            verifier_http "interactif servi sur son sous-domaine" "$interactifs/interactifs/$id/index.html" 200
+            verifier_http "interactif refusé sur le site principal" "$site/interactifs/$id/index.html" 404
+        fi
+    fi
+}
+
+resume() {
+    local commit=$1 f
+    etape "Résumé"
+    info "Commit en place : $(git log -1 --format='%h %s (%cd)' --date=format:'%d/%m/%Y %H:%M' "$commit")"
+    info "Sauvegarde : $DOSSIER"
+    info "Fait :"
+    for f in "${FAIT[@]}"; do info "  - $f"; done
+    info "À vérifier à la main : une partie d'un interactif au navigateur (téléphone), l'admin (connexion, Santé"
+    info "tout au vert, worker « Actif »), et les jeux de données modifiés s'il faut les recharger (--jeu)."
+    if [ ${#ECHECS[@]} -gt 0 ]; then
+        printf '\nVÉRIFICATIONS EN ÉCHEC : %s\n' "${ECHECS[*]}" >&2
+        printf 'Retour arrière possible : bin/deployer --retour %s\n' "$DOSSIER" >&2
+        exit 1
+    fi
+    [ "$MODE" = retour ] || info "Retour arrière si besoin : bin/deployer --retour $DOSSIER"
+}
+
+# --- Retour arrière ---------------------------------------------------------------------------------------------------
+retour() {
+    DOSSIER=${RETOUR%/}
+    [ -f "$DOSSIER/commit" ] || echec "$DOSSIER n'est pas une sauvegarde de bin/deployer (fichier commit absent)"
+    exec > >(tee -a "$DOSSIER/deploiement.log") 2>&1
+    printf '\n##### Retour arrière du %s\n' "$(date '+%d/%m/%Y %H:%M')"
+    etape "Contrôles du retour"
+    arbre_propre
+    local avant service image sauvee
+    avant=$(cat "$DOSSIER/commit")
+    git cat-file -e "$avant^{commit}" || echec "commit $avant introuvable dans ce dépôt"
+    info "Commit actuel : $(git log -1 --format='%h %s' HEAD)"
+    info "Retour à : $(git log -1 --format='%h %s' "$avant")"
+
+    etape "Retour au commit d'avant"
+    git reset --keep "$avant"
+    FAIT+=("code remis à $(court "$avant")")
+    if [ -f "$DOSSIER/images" ]; then
+        while read -r service image sauvee; do
+            docker image inspect "$sauvee" > /dev/null 2>&1 || echec "image sauvegardée $sauvee absente"
+            docker tag "$sauvee" "$image"
+            info "$service : $image ← $sauvee"
+        done < "$DOSSIER/images"
+        compose up -d --no-build --force-recreate app worker
+        FAIT+=("images d'avant remises, conteneurs recréés")
+    else
+        compose up -d --no-build app worker
+    fi
+    mettre_a_jour_app
+
+    etape "Base de données"
+    local restaurer
+    # shellcheck disable=SC2016 # variables lues dans le conteneur de la base, pas ici
+    restaurer=(sh -c 'pg_restore --clean --if-exists --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB"')
+    info "Les migrations ne sont pas défaites. Restaurer la base d'avant le déploiement (efface les données écrites depuis) :"
+    info "  docker exec -i \$(${COMPOSE[*]} ps -q database) sh -c 'pg_restore --clean --if-exists --no-owner -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\"' < $DOSSIER/base.dump"
+    info "Médias : tar -xzf $DOSSIER/medias.tar.gz -C public"
+    if [ "$AVEC_BASE" = 1 ]; then
+        local reponse=""
+        [ -s "$DOSSIER/base.dump" ] || echec "$DOSSIER/base.dump absent ou vide"
+        read -r -p "  Restaurer la base maintenant ? Tapez « oui » : " reponse < /dev/tty || reponse=""
+        if [ "$reponse" = oui ]; then
+            docker stop "$(conteneur worker)" > /dev/null
+            docker exec -i "$(conteneur database)" "${restaurer[@]}" < "$DOSSIER/base.dump"
+            compose up -d --no-build worker
+            docker restart "$(conteneur app)" > /dev/null
+            attendre_app || echec "l'application n'est pas « healthy » après la restauration"
+            FAIT+=("base restaurée")
+        else
+            info "Base non restaurée."
+        fi
+    fi
+    verifier
+    resume HEAD
+}
+
+# --- Déploiement ------------------------------------------------------------------------------------------------------
+deployer() {
+    local avant cible id service image sauvee m j
+    avant=$(git rev-parse HEAD)
+    if [ "$MODE" = deployer ]; then
+        DOSSIER="$SAUVEGARDES/$(date +%Y%m%d-%H%M)-$(court "$avant")"
+        # Jamais une sauvegarde existante (deux déploiements dans la même minute) : suffixe -2, -3…
+        local n=2 base=$DOSSIER
+        while [ -e "$DOSSIER" ]; do DOSSIER="$base-$n"; n=$((n + 1)); done
+        ( umask 077; mkdir -p "$DOSSIER" && : > "$DOSSIER/deploiement.log" ) || echec "impossible de créer $DOSSIER"
+        exec > >(tee -a "$DOSSIER/deploiement.log") 2>&1
+        printf '##### Déploiement du %s\n' "$(date '+%d/%m/%Y %H:%M')"
+    fi
+
+    etape "Contrôles préalables"
+    [ "$(git symbolic-ref --short -q HEAD || true)" = "$BRANCHE" ] || echec "le checkout n'est pas sur la branche $BRANCHE"
+    arbre_propre
+    git fetch --quiet "$DISTANT" "$BRANCHE"
+    cible=$(git rev-parse "$DISTANT/$BRANCHE")
+    git merge-base --is-ancestor HEAD "$cible" || echec "$DISTANT/$BRANCHE n'est pas une avance rapide du commit en place (historique divergent)"
+    for j in "${JEUX[@]}"; do [ -f "data/jeux/$j/jeu.yaml" ] || [ -n "$(git ls-tree --name-only "$cible" "data/jeux/$j/jeu.yaml")" ] \
+        || echec "jeu de données inconnu : $j (data/jeux/$j/jeu.yaml)"; done
+    if [ "$avant" = "$cible" ]; then
+        info "Déjà à jour ($(court "$avant"))."
+        if [ ${#JEUX[@]} -eq 0 ]; then
+            [ "$MODE" = plan ] || { rm -f "$DOSSIER/deploiement.log"; rmdir "$DOSSIER" 2> /dev/null || true; }
+            exit 0
+        fi
+    fi
+    verifier_ci "$cible"
+
+    etape "Plan"
+    calculer_plan "$avant" "$cible"
+    afficher_plan "$avant" "$cible"
+    [ "$MODE" = plan ] && { printf "\n(--plan : rien n'a été fait)\n"; exit 0; }
+
+    etape "Sauvegarde dans $DOSSIER"
+    # Fichiers lisibles du seul propriétaire (la base et les .env* contiennent des secrets)
+    local masque
+    masque=$(umask)
+    umask 077
+    printf '%s\n' "$avant" > "$DOSSIER/commit"
+    id=$(conteneur database)
+    # shellcheck disable=SC2016 # variables lues dans le conteneur de la base, pas ici
+    docker exec "$id" sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > "$DOSSIER/base.dump"
+    [ -s "$DOSSIER/base.dump" ] || echec "sauvegarde de la base vide"
+    docker exec -i "$id" pg_restore -l < "$DOSSIER/base.dump" > /dev/null || echec "sauvegarde de la base illisible (pg_restore -l)"
+    info "Base : base.dump ($(du -h "$DOSSIER/base.dump" | cut -f1), lisible)"
+    for m in .env .env.*; do if [ -f "$m" ]; then cp --preserve=timestamps "$m" "$DOSSIER/"; fi; done
+    info "Fichiers d'environnement : $(for m in "$DOSSIER"/.env*; do printf '%s ' "${m##*/}"; done)"
+    if [ -d public/medias ]; then
+        tar -czf "$DOSSIER/medias.tar.gz" -C public medias
+        info "Médias : medias.tar.gz ($(du -h "$DOSSIER/medias.tar.gz" | cut -f1))"
+    else
+        avertir "public/medias absent : médias non sauvegardés"
+    fi
+    umask "$masque"
+    FAIT+=("sauvegarde (base, .env*, médias)")
+
+    etape "Mise à jour du code"
+    git merge --ff-only --quiet "$cible"
+    info "Code : $(git log -1 --format='%h %s' HEAD)"
+    if [ "$avant" = "$cible" ]; then FAIT+=("code inchangé ($(court "$cible"))")
+    else FAIT+=("code mis à jour : $(court "$avant") → $(court "$cible")"); fi
+    if [ "$IMAGE" = 1 ]; then
+        etape "Image (le Dockerfile change)"
+        for service in app worker; do
+            image=$(docker inspect -f '{{.Config.Image}}' "$(conteneur "$service")")
+            sauvee="${image%:*}:avant-$(court "$avant")"
+            docker tag "$image" "$sauvee"
+            printf '%s %s %s\n' "$service" "$image" "$sauvee" >> "$DOSSIER/images"
+            info "$service : $image étiquetée $sauvee"
+        done
+        compose build app worker
+        FAIT+=("images reconstruites (anciennes : avant-$(court "$avant"))")
+    fi
+    if [ "$IMAGE" = 1 ] || [ "$RECREER" = 1 ]; then
+        etape "Conteneurs"
+        compose up -d app worker
+        FAIT+=("conteneurs recréés")
+    fi
+    mettre_a_jour_app migrations
+
+    if [ ${#MANIFESTES[@]} -gt 0 ] || [ ${#JEUX[@]} -gt 0 ]; then
+        etape "Imports"
+        for m in "${MANIFESTES[@]}"; do console app:interactif:import "$m"; FAIT+=("import $m"); done
+        for j in "${JEUX[@]}"; do console app:jeu charger "$j"; FAIT+=("jeu de données $j chargé"); done
+    fi
+    local non_charges=()
+    for j in "${JEUX_MODIFIES[@]}"; do [[ " ${JEUX[*]} " == *" $j "* ]] || non_charges+=("$j"); done
+    if [ ${#non_charges[@]} -gt 0 ]; then avertir "jeux de données modifiés, non chargés : ${non_charges[*]} (bin/deployer --jeu <nom>)"; fi
+
+    verifier
+    resume HEAD
+}
+
+# Une seule ligne, lue en entier avant de s'exécuter : sans effet si le déploiement remplace ce fichier
+if [ "$MODE" = retour ]; then retour; else DOSSIER=""; deployer; fi; exit 0

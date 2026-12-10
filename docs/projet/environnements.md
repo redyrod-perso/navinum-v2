@@ -35,7 +35,74 @@
 - Worker FrankenPHP : l'application reste en mémoire entre les requêtes → services sans état, pas de données
   propres à une requête dans des propriétés de service.
 
+### Déployer : `bin/deployer` (#371)
+
+Sur le serveur, depuis le checkout de production : `cd <checkout> && bin/deployer`. Le script remplace la liste
+d'étapes à la main (où `asset-map:compile`, ou `composer install` quand seul `importmap.php` changeait, ont déjà été
+oubliés). Il s'arrête à la première erreur en disant à quelle étape ; sa sortie va aussi dans `deploiement.log` du
+dossier de sauvegarde. Dépôt public : aucune adresse ni secret dans le script ; il lit les adresses publiques dans le
+conteneur de l'application et les identifiants de la base dans le sien, et ne dit d'une variable que si elle existe.
+
+| Commande | Effet |
+|---|---|
+| `bin/deployer --plan` | contrôles et plan seulement (ce qui change, ce qui serait fait), rien n'est modifié |
+| `bin/deployer` | déploie `origin/main` |
+| `bin/deployer --jeu <nom>` (répétable) | déploie et charge ces jeux de données (`app:jeu charger`) |
+| `bin/deployer --retour <dossier>` | revient au commit et aux images d'avant un déploiement |
+| `bin/deployer --retour <dossier> --avec-base` | … et restaure la base, après avoir fait taper « oui » |
+| `bin/deployer --aide` | aide |
+
+Étapes :
+1. **Contrôles préalables** : checkout sur `main`, aucun fichier suivi modifié sur le serveur (les réglages vont dans
+   `.env.prod.local`), `git fetch`, mise à jour en avance rapide, jeux de données demandés connus, CI de `main` verte
+   pour le commit à déployer (avec `gh` ; sans `gh`, ou s'il ne peut pas lire la CI, un avertissement). Rien à
+   déployer et pas de `--jeu` : le script s'arrête là.
+2. **Plan** : commits à déployer ; image à reconstruire (`Dockerfile`) ; conteneurs à recréer (`Caddyfile`,
+   `docker-compose*`, `.env`) ; migrations nouvelles ; manifestes d'interactifs ajoutés ou modifiés ; jeux de données
+   modifiés (seulement signalés : ils ne sont chargés qu'avec `--jeu`).
+3. **Sauvegarde** dans `/root/navinum-backups/<AAAAMMJJ-HHMM>-<commit>` (dossier en 700) : `base.dump`
+   (`pg_dump -Fc`, vérifié non vide et lisible par `pg_restore -l`), fichiers `.env*`, `medias.tar.gz`
+   (`public/medias`), `commit` (commit en place), `images` (si l'image change), `deploiement.log`.
+4. **Mise à jour** : `git merge --ff-only` du commit planifié (celui qu'on a contrôlé, même si `main` avance
+   pendant le déploiement). Si le `Dockerfile` change, les images de `app` et `worker` sont étiquetées
+   `avant-<commit>`, puis `bin/compose-prod build app worker` ; si l'image ou la configuration des conteneurs change,
+   `bin/compose-prod up -d app worker`. Puis **toujours** : `composer install --no-dev --optimize-autoloader`,
+   migrations, `asset-map:compile`, `cache:clear` (dans un conteneur ponctuel du service `app`,
+   `compose run --rm --no-deps` : ça marche même si l'application ne démarre plus), puis `docker restart` de
+   l'application et du worker, et attente de l'état `healthy`. Ce conteneur ponctuel reçoit
+   `--label traefik.enable=false` : `compose run` recopie les labels du service `app`, et sans cela Traefik
+   l'ajouterait au répartiteur du site alors qu'il ne le sert pas (une partie des requêtes recevrait une 502).
+5. **Imports** : `app:interactif:import` pour chaque manifeste modifié ; `app:jeu charger` pour chaque `--jeu`.
+6. **Vérifications** : application `healthy`, worker en marche, `doctrine:schema:validate`, purge RGPD dans
+   `debug:scheduler`, présence (jamais la valeur) de `APP_SECRET`, `MERCURE_JWT_SECRET`, `DATABASE_URL`,
+   `MAILER_DSN`, `NAVINUM_URL`, `INTERACTIFS_URL` ; réponses HTTP du site, de `/api/horloge`, de
+   `build/navinum-api.js` et de `config.js` sur le sous-domaine des interactifs, d'un interactif sur son sous-domaine
+   (200) et sur le site principal (404). Puis un **résumé** : commit en place, sauvegarde, ce qui a été fait, ce qui
+   reste à vérifier à la main (une partie au navigateur, l'admin : connexion, Santé au vert, worker « Actif »), et la
+   commande de retour arrière. Une vérification en échec fait sortir le script en erreur, avec cette commande.
+
+**Retour arrière** (`--retour <dossier>`) : arbre propre exigé ; `git reset --keep` au commit noté dans la
+sauvegarde ; si l'image avait changé, les images `avant-<commit>` reprennent leur nom et les conteneurs sont recréés
+(`up -d --no-build --force-recreate`) ; puis `composer install`, `asset-map:compile`, `cache:clear`, redémarrage et
+vérifications. Les migrations ne sont pas défaites : le script affiche la commande de restauration de la base
+(`pg_restore --clean --if-exists`, qui efface ce qui a été écrit depuis) et celle des médias. Avec `--avec-base`, il
+demande de taper « oui », arrête le worker, restaure la base, puis relance le worker et l'application.
+
+Réglages (variables d'environnement, pour un essai) : `NAVINUM_COMPOSE` (commande Compose, `bin/compose-prod` par
+défaut), `NAVINUM_SAUVEGARDES` (`/root/navinum-backups`), `NAVINUM_DISTANT` et `NAVINUM_BRANCHE` (`origin`, `main`),
+`NAVINUM_ATTENTE` (attente de l'application, 180 s). Les conteneurs sont trouvés par leur service
+(`compose ps -q app`), jamais par un nom en dur.
+
+Tests : `tests/Unit/Kit/DeployerTest.php` (dépôts git temporaires : plan, image, conteneurs gardés ou recréés,
+migrations nouvelles seulement, manifestes, jeux, déjà à jour, fichier modifié sur le serveur, historique divergent,
+jeu inconnu, options, aucune adresse ni hôte dans le script) ; `shellcheck bin/deployer` en CI. Le déploiement
+complet et le retour arrière ont été essayés sur un environnement local qui imite la production (conteneurs de
+production avec une surcharge Compose : autres noms, port et adresses ; `.env.prod.local` d'essai ; dépôt « origin »
+local).
+
 ### Déployer la montée Symfony 8.2 (#168, #46)
+
+Procédure de l'époque, faite à la main ; `bin/deployer` (ci-dessus) enchaîne désormais ces étapes.
 
 Tout `vendor/` change (Symfony 7.4 → 8.2, Doctrine DBAL 4) et deux migrations s'ajoutent. Le dossier du dépôt est
 monté sur `/app` (`docker-compose.yaml`) : le `vendor/` construit dans l'image est masqué, il faut donc l'installer
@@ -66,6 +133,7 @@ Retour arrière : restaurer la sauvegarde, revenir au commit noté, `composer in
   `tests/Unit/Kit/CheckInteractifsTest.php`), **poids des builds** (`bin/check-poids-interactifs.sh` : moteur, JavaScript
   et build entier, limites dans le kit ; test : `tests/Unit/Kit/CheckPoidsInteractifsTest.php`). Le cache npm couvre
   la librairie et les `package-lock.json` de tous les interactifs.
+  Enfin **`shellcheck bin/deployer`** (script de déploiement, #371).
 - Un clone neuf doit suffire : toute variable d'environnement utilisée doit avoir une valeur par défaut dans `.env`.
 - Composer est réglé sur la plateforme **PHP 8.4.28** (`config.platform` de `composer.json`, la version de l'image) :
   aucune dépendance exigeant PHP 8.5 n'est installée ni proposée par Dependabot tant que l'image reste en 8.4.
