@@ -1,13 +1,13 @@
 {
   "name": "@navinum/interactif-rangement",
   "private": true,
-  "version": "0.7.2",
+  "version": "0.7.3",
   "description": "La malle à ranger",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node --test tests/*.test.js"
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/navinum.js --test tests/*.test.js"
   },
   "devDependencies": {
     "vite": "6.4.6"

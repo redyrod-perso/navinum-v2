@@ -7,8 +7,9 @@ import { classement, ecranDe, memoireApresPartie, memoireDepart, suiteDuVerdict,
 test('écran selon l\'étape de la partie', () => {
     assert.equal(ecranDe({ etape: 'hors' }), 'accueil');
     assert.equal(ecranDe({ etape: 'lobby' }), 'lobby');
-    assert.equal(ecranDe({ etape: 'jeu', epreuve: { fin: null } }), 'jeu');
-    assert.equal(ecranDe({ etape: 'jeu', epreuve: { fin: 1796112000 } }), 'fin');
+    assert.equal(ecranDe({ etape: 'en_cours', epreuve: { fin: null } }), 'jeu');
+    assert.equal(ecranDe({ etape: 'en_cours', epreuve: { fin: 1796112000 } }), 'fin', 'fin décidée par le serveur');
+    assert.equal(ecranDe({ etape: 'terminee', epreuve: { fin: 1796112000 } }), 'fin');
 });
 
 test('bonne réponse : énigme suivante, fin à la dernière', () => {

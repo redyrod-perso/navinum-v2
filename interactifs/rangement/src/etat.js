@@ -36,7 +36,7 @@ export const etat = {
     coincees: [], cleCoincees: '', message: null, confirmer: false, enVol: false, arbitrage: false,
     // Blocage (#360) : règle du plancher dite au premier blocage de la partie (clé de ce blocage), blocage annoncé
     plancherDit: null, blocageAnnonce: '', nomTouche: '', positionsRegle: {}, minuteurOuverture: null,
-    attentes: new Map(), dernierSignal: 0, minuteur: null, verdictMinuteur: null, arrets: [],
+    attentes: new Map(), minuteur: null, verdictMinuteur: null, arrets: [],
     // Éléments de l'écran de jeu (plateau, commandes, outils…), null hors du jeu (`ecrans/jeu.js`)
     vue: null,
 };

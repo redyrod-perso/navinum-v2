@@ -32,11 +32,11 @@ import { avecTutorielVu, etapesTutoriel, lireTutoriel, parcours, tutorielVu } fr
 import { ecouterCommandes } from './interface/commandes.js';
 import { fichesDesObjets, suiviExamens } from './monde/interactions.js';
 import {
-    annonceChrono, autresJoueurs, avatars, changementsPresence, codeLisible, dureeMission, echeance, ecranDe,
+    annonceChrono, autresJoueurs, avatars, changementsPresence, codeLisible, dureeMission, echeance,
     formaterRestant, phrasePresence,
 } from './reseau/equipe.js';
 import { acces, dansLaPhrase, lireSalles, phrasePorteFermee, phraseSalleExaminee } from './monde/salles.js';
-import { creerEmetteur, lirePosition } from './reseau/positions.js';
+import { BATTEMENT, encoderPosition, lirePosition } from './reseau/positions.js';
 import { SIGNAUX, creerLimiteur, encoderSignal, lireSignal } from './reseau/signaux.js';
 import { TOUCHE_PARLER, boutonParler, debutParole, dernierMessage, dureeLisible, messageErreurVoix, phraseMessageMuet, phraseParole } from './reseau/voix.js';
 
@@ -296,7 +296,7 @@ async function quitterEquipe() {
 
 /** Changement d'état de la partie (serveur, temps réel) : écran à montrer, équipe dans la salle, présence. */
 function surPartie(e, avant) {
-    const ecran = ecranDe(e);
+    const ecran = NavinumAPI.equipe.ecranDe(e);
     if (ecran === 'salon') {
         if (!etat.entrainement) return rendreSalon(e);
         // Entraînement : rien à attendre, la partie se lance seule (une fois)
@@ -312,8 +312,6 @@ function surPartie(e, avant) {
         const changements = changementsPresence(avant.presents, e.presents, e.moi);
         const phrase = phrasePresence(changements);
         if (phrase) journal(phrase);
-        // Un joueur arrive ou revient : il doit nous voir, même si nous ne bougeons pas
-        if (changements.arrives.length) etat.emetteur?.forcer();
         majEquipeHud(e);
         majEnigmes(e, avant);
         majPortes();
@@ -467,6 +465,7 @@ async function quitterSalle() {
     etat.arretOrientation = null;
     api.pleinEcran?.deverrouillerOrientation?.();
     etat.lance?.jeu.destroy(false);
+    etat.emetteur?.arreter();
     Object.assign(etat, { multi: false, scene: null, lance: null, finie: false, repere: false, emetteur: null, ouverte: null, part: [], entrainement: false, debut: 0, salle: null });
     Object.assign(etat, { attention: { examiner: suiviAttention(), parler: suiviAttention() }, attenteConjointe: null });
     etat.saisies.clear();
@@ -851,7 +850,10 @@ async function entrer({ multi = false } = {}) {
     majProgressionEnigmes();
 
     if (multi) {
-        etat.emetteur = creerEmetteur();
+        // Positions (brique de la librairie, #369) : seul ce qui change part, battement de 5 s à l'arrêt, tout est
+        // renvoyé quand un joueur arrive ou revient
+        etat.emetteur?.arreter();
+        etat.emetteur = etat.partie.positions({ type: 'position', battement: BATTEMENT });
         majEquipeHud(partie);
         chronometre();
         brancherVoix();
@@ -892,8 +894,7 @@ async function entrer({ multi = false } = {}) {
             salle: etat.salle,
             direction: () => commandes.direction(),
             surDeplacement: multi ? (position, dir, orient, bouge) => {
-                const donnees = etat.emetteur?.suivant(position, dir, orient, bouge, performance.now(), etat.salle?.id);
-                if (donnees) etat.partie.signaler('position', donnees);
+                etat.emetteur?.envoyer(encoderPosition(position, orient, bouge, etat.salle?.id));
             } : undefined,
             surPret: (monde, salle) => surSallePrete(monde, salle, multi),
             surPortee,
@@ -1236,7 +1237,6 @@ function passerPorte(porte) {
     const origine = etat.salle.id;
     etat.salle = cible;
     etat.aPortee = null;
-    etat.emetteur?.forcer(); // les coéquipiers doivent savoir tout de suite que nous avons changé de salle
     etat.vues.canvas.setAttribute('aria-label', `${cible.titre}, vue de dessus en perspective.`);
     // La carte n'est lue qu'au chargement : l'arrivée exacte (devant la porte du retour) est calculée par la scène
     etat.scene.changerSalle(cible, { origine });

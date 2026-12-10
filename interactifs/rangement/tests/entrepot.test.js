@@ -1,10 +1,10 @@
-// Verdict, erreurs, annulations, vote, caisses coincées et temps (section 3) ; suite des entrepôts. Logique pure.
+// Verdict, erreurs, annulations, recommencer, caisses coincées et temps (section 3) ; suite des entrepôts. Logique pure.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { coincee } from '../src/logique/solveur.js';
 import {
-    alerte, annuler, aPasser, coincees, creerEntrepot, creerPartie, ecoule, entrepotSuivant, finDEntrepot, issueDuVote,
-    jouer, juger, proposer, range, recommencer, restant, tirerPlan, verdictLocal, voter,
+    alerte, annuler, aPasser, coincees, creerEntrepot, creerPartie, ecoule, entrepotSuivant, finDEntrepot, jouer, juger,
+    range, recommencer, restant, tirerPlan, verdictLocal,
 } from '../src/logique/entrepot.js';
 import { miroir } from '../src/logique/plan.js';
 
@@ -74,16 +74,7 @@ test('annuler : 3 par entrepôt, défait le dernier mouvement de caisse (poussé
     assert.equal(annuler({ ...e, annulations: 0 }), null);
 });
 
-test('recommencer : tous les présents disent oui (le bot toujours), refusé au premier non, annulé après 20 s', () => {
-    let e = proposer(entrepot(), 'Léa', 1000);
-    assert.equal(issueDuVote(e, ['Léa', 'Sam'], 2000), 'en_cours');
-    assert.equal(issueDuVote(e, ['Léa', 'Nellie'], 2000, ['Nellie']), 'accepte', 'le bot dit toujours oui');
-    assert.equal(issueDuVote(voter(e, 'Sam', true), ['Léa', 'Sam'], 2000), 'accepte');
-    assert.equal(issueDuVote(voter(e, 'Sam', false), ['Léa', 'Sam'], 2000), 'aucun', 'refusé au premier non');
-    assert.equal(issueDuVote(e, ['Léa', 'Sam'], 21000), 'annule');
-    assert.equal(proposer(e, 'Sam', 1500).vote.par, 'Léa', 'un vote à la fois');
-
-    // Accepté : caisses non fixées au départ, annulations remises, caisses fixées gardées
+test('recommencer (vote accepté) : caisses non fixées au départ, annulations remises, caisses fixées gardées', () => {
     let jeu = suite(entrepot(), 'gauche', 'gauche').entrepot;
     jeu = juger(jeu, 0, true).entrepot;
     jeu = suite(jeu, 'droite', 'droite', 'droite').entrepot;

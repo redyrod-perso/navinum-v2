@@ -1,9 +1,11 @@
 /*
- * Décisions de l'arbitre (#347, #370) : le joueur présent de plus petit rang (`arbitre()` de `equipe.js`) fait les
- * tâches communes de l'équipe, une à la fois. Fonctions pures ; `src/jeu/arbitrage.js` les exécute.
+ * Décisions de l'arbitre (#347, #370) : le joueur présent de plus petit rang (`arbitre()` des briques d'équipe de la
+ * librairie, #369) fait les tâches communes de l'équipe, une à la fois. Fonctions pures ; `src/jeu/arbitrage.js` les
+ * exécute.
  */
 import { DUREE_VOTE } from './entrepot.js';
-import { presentsDe, VERDICT_ORPHELIN, voteOuvert } from './equipe.js';
+import { issueVote, presentsDe } from './briques.js';
+import { VERDICT_ORPHELIN, voteOuvert } from './equipe.js';
 
 /** Joueurs présents (bots compris : ils disent toujours oui) et bots, pour un vote. */
 export function presentsDuVote(joueurs, presents = [], moi = null) {
@@ -29,7 +31,7 @@ export function tacheDeLArbitre(p, { maintenant, aPasser = [], passerPermis = tr
     if (p.fin || maintenant < p.debut) return null;
     const vote = voteOuvert(p);
     const limite = p.plans[p.entrepot].limite;
-    if (vote && (maintenant - vote.a >= DUREE_VOTE || presents.filter(n => !bots.includes(n)).every(n => vote.oui.includes(n)))) return 'clore';
+    if (vote && ['accepte', 'annule'].includes(issueVote(vote, { presents, bots, maintenant, duree: DUREE_VOTE }))) return 'clore';
     if (p.caisses.every(c => c.fixee) || (limite && maintenant >= p.debut + limite * 1000)) return 'finir';
     return 'orphelins';
 }

@@ -2,10 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { creerSuivi } from '../src/reseau/interpolation.js';
-import { creerEmetteur, directionDiscrete, encoderPosition, lirePosition } from '../src/reseau/positions.js';
+import { BATTEMENT, encoderPosition, lirePosition } from '../src/reseau/positions.js';
 import { SIGNAUX, creerFileSignaux, creerLimiteur, encoderSignal, lireSignal } from '../src/reseau/signaux.js';
 import {
-    annonceChrono, autresJoueurs, avatars, changementsPresence, codeLisible, dureeMission, echeance, ecranDe,
+    annonceChrono, autresJoueurs, avatars, changementsPresence, codeLisible, dureeMission, echeance,
     formaterRestant, phrasePresence, departDe,
 } from '../src/reseau/equipe.js';
 
@@ -77,14 +77,6 @@ test('interpolation : messages irréguliers (connexion instable) : le mouvement 
 });
 
 // --- Positions envoyées ----------------------------------------------------------------------------------------------
-test('positions : 8 directions, -1 à l’arrêt', () => {
-    assert.equal(directionDiscrete({ x: 0, y: 0 }), -1);
-    assert.equal(directionDiscrete({ x: 1, y: 0 }), 0);
-    assert.equal(directionDiscrete({ x: 0, y: 1 }), 2);
-    assert.equal(directionDiscrete({ x: -1, y: 0 }), 4);
-    assert.equal(directionDiscrete({ x: 0.7, y: -0.7 }), 7);
-});
-
 test('positions : encodage court (centièmes de tuile) et lecture prudente des données reçues', () => {
     const d = encoderPosition({ x: 3.14159, y: 7.5 }, 'ne', true);
     assert.deepEqual(d, { x: 314, y: 750, o: 'ne', m: 1 });
@@ -96,28 +88,16 @@ test('positions : encodage court (centièmes de tuile) et lecture prudente des d
     assert.deepEqual(lirePosition({ x: -500, y: 99999, o: '<img>', m: 'oui' }, 20, 15), { x: 0, y: 15, orient: 'so', bouge: false, salle: null });
 });
 
-test('émetteur : envoie au départ, en marchant, au changement de direction et à l’arrêt ; rien à l’arrêt ensuite', () => {
-    const e = creerEmetteur();
-    const est = { x: 1, y: 0 };
-    assert.ok(e.suivant({ x: 1, y: 1 }, { x: 0, y: 0 }, 'se', false)); // première position : toujours
-    assert.equal(e.suivant({ x: 1, y: 1 }, { x: 0, y: 0 }, 'se', false), null); // immobile
-    assert.equal(e.suivant({ x: 1.1, y: 1 }, est, 'se', true).m, 1); // départ
-    assert.ok(e.suivant({ x: 1.2, y: 1 }, est, 'se', true)); // marche : la librairie limite le rythme
-    assert.equal(e.suivant({ x: 1.2, y: 1 }, est, 'se', true), null); // bloqué contre un mur, même direction
-    assert.ok(e.suivant({ x: 1.2, y: 1.1 }, { x: 0, y: 1 }, 'so', true)); // nouvelle direction
-    assert.equal(e.suivant({ x: 1.2, y: 1.1 }, { x: 0, y: 0 }, 'so', false).m, 0); // arrêt
-    assert.equal(e.suivant({ x: 1.2, y: 1.1 }, { x: 0, y: 0 }, 'so', false), null);
-    e.forcer(); // un joueur arrive : il doit nous voir
-    assert.ok(e.suivant({ x: 1.2, y: 1.1 }, { x: 0, y: 0 }, 'so', false));
-});
-
-test('émetteur : battement à l’arrêt (reconnexion d’un autre joueur), pas plus souvent', () => {
-    const e = creerEmetteur({ battement: 5000 });
-    const p = { x: 1, y: 1 };
-    assert.ok(e.suivant(p, { x: 0, y: 0 }, 'se', false, 0));
-    assert.equal(e.suivant(p, { x: 0, y: 0 }, 'se', false, 4999), null);
-    assert.ok(e.suivant(p, { x: 0, y: 0 }, 'se', false, 5000));
-    assert.equal(e.suivant(p, { x: 0, y: 0 }, 'se', false, 6000), null);
+test('positions : seul ce qui change part (la brique de la librairie compare les données encodées, #369)', () => {
+    const json = (...a) => JSON.stringify(encoderPosition(...a));
+    // Immobile : mêmes données, rien ne repart (sinon le battement de 5 s)
+    assert.equal(json({ x: 1, y: 1 }, 'se', false), json({ x: 1, y: 1 }, 'se', false));
+    assert.equal(json({ x: 1.001, y: 1 }, 'se', false), json({ x: 1, y: 1 }, 'se', false), 'en deçà de la précision');
+    // Départ, marche, nouvelle orientation, arrêt : les données changent, la position part
+    assert.notEqual(json({ x: 1, y: 1 }, 'se', true), json({ x: 1, y: 1 }, 'se', false), 'départ ou arrêt');
+    assert.notEqual(json({ x: 1.1, y: 1 }, 'se', true), json({ x: 1, y: 1 }, 'se', true), 'marche');
+    assert.notEqual(json({ x: 1, y: 1 }, 'no', true), json({ x: 1, y: 1 }, 'se', true), 'orientation');
+    assert.equal(BATTEMENT, 5000);
 });
 
 // --- Signaux prédéfinis ----------------------------------------------------------------------------------------------
@@ -164,14 +144,6 @@ const etat = {
     joueurs: [{ nom: 'Léa', moi: false, leader: true }, { nom: 'Moi', moi: true }, { nom: 'Tom', moi: false }],
     presents: ['Léa', 'Moi'],
 };
-
-test('équipe : écran selon l’étape de la partie', () => {
-    assert.equal(ecranDe(null), 'accueil');
-    assert.equal(ecranDe({ etape: 'hors' }), 'accueil');
-    assert.equal(ecranDe({ etape: 'lobby' }), 'salon');
-    assert.equal(ecranDe({ etape: 'en_cours' }), 'jeu');
-    assert.equal(ecranDe({ etape: 'terminee' }), 'fin');
-});
 
 test('équipe : avatars distincts dans l’ordre du serveur (le même pour tous), 8 au plus puis on recommence', () => {
     assert.deepEqual([...avatars(etat.joueurs)], [['Léa', 0], ['Moi', 1], ['Tom', 2]]);
@@ -226,11 +198,8 @@ test('salles : la salle voyage avec la position et les signaux ; changer de sall
     assert.equal(lirePosition({ ...d, s: 42 }, 10, 10).salle, null, 'donnée invalide ignorée');
     assert.equal(lireSignal('aide', encoderSignal({ x: 1, y: 1 }, null, 'vestibule'), 10, 10).salle, 'vestibule');
     assert.equal(encoderPosition({ x: 1, y: 2 }, 'se', false).s, undefined, 'sans salle : rien de plus');
-
-    const e = creerEmetteur();
-    const p = { x: 3, y: 3 };
-    assert.ok(e.suivant(p, { x: 0, y: 0 }, 'se', false, 0, 'vestibule'), 'première position');
-    assert.equal(e.suivant(p, { x: 0, y: 0 }, 'se', false, 100, 'vestibule'), null, 'rien de neuf');
-    assert.equal(e.suivant(p, { x: 0, y: 0 }, 'se', false, 200, 'chroniques').s, 'chroniques', 'nouvelle salle : envoyée tout de suite');
+    // Nouvelle salle : les données changent, la position repart tout de suite (même immobile)
+    assert.notEqual(JSON.stringify(encoderPosition({ x: 3, y: 3 }, 'se', false, 'chroniques')),
+        JSON.stringify(encoderPosition({ x: 3, y: 3 }, 'se', false, 'vestibule')));
 });
 

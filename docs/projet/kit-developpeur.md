@@ -54,7 +54,8 @@ réponse, tient les scores et désigne le gagnant. Son organisation est **celle 
 
 - `src/logique/` : les règles, en fonctions pures, testées par `npm test` (`tests/*.test.js`, `node --test`). Tout ce
   qui peut se calculer sans DOM ni librairie y va (règles, mais aussi textes calculés, décisions d'un arbitre…), avec
-  son test ;
+  son test. Seule exception : les briques d'équipe de la librairie, fonctions pures elles aussi, par
+  `src/logique/briques.js` (voir « Briques d'équipe ») ;
 - `src/etat.js` : l'état de la page, **à un seul endroit**, et la librairie `api` créée une fois ;
 - `src/ecrans/` : un fichier par écran (accueil, salon, jeu, fin…), `commun.js` pour ce qu'ils partagent, `rendre.js`
   qui choisit l'écran d'après l'état de la partie ;
@@ -210,8 +211,16 @@ await partie.etatPartage.modifier((etat) => {
   le jeu abandonne alors l'écriture. Toujours dans `etatPartage.modifier()`, qui les applique à l'état relu.
 - **Équipe hors ligne** (le joueur et son bot sans Navinum) : elle reste dans le jeu. Elle imite l'interface que le
   jeu s'est donnée (état partagé local, pas de signaux) ; les fonctions pures ci-dessus s'y utilisent telles quelles.
-- **Exemple** : la malle à ranger (`interactifs/rangement`) et les Archives oubliées passent à ces briques avec la
-  partie 2 de #369 (elles ont encore leur propre version : `logique/equipe.js`, `reseau/positions.js`).
+- **Dans la logique pure du jeu** (`src/logique/`, testée par `node --test`, sans navigateur) : le modèle passe par
+  `src/logique/briques.js`, qui lit `NavinumAPI.equipe` **à l'appel** (la librairie est servie par Navinum, jamais
+  embarquée dans le build) ; `tests/navinum.js`, chargé avant les tests (`node --import ./tests/navinum.js --test`,
+  dans le script `test` de `package.json`), pose ce global depuis les sources de la librairie. Un jeu créé par
+  `bin/nouvel-interactif` l'a déjà : il ajoute dans `briques.js` les briques dont il se sert. Ses tests gardent ses
+  règles ; les briques elles-mêmes sont testées avec la librairie.
+- **Exemples** : le modèle (`ecranDe()`, la fin venant de l'épreuve) ; la malle à ranger (`interactifs/rangement` :
+  arbitre et vote d'équipe dans `logique/briques.js`, positions des dockers par `partie.positions()` dans
+  `reseau/equipe.js`) ; les Archives oubliées (`ecranDe()`, positions par `partie.positions()` : le jeu ne fait plus
+  qu'encoder la position, `reseau/positions.js`).
 
 ### Un bot joue avec le joueur seul (`partie.bots()`, 0.50.0, #332)
 
