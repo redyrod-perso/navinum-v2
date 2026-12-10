@@ -110,7 +110,8 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
   vote, la question remplace les outils.
 - **Mise en page** : portrait (une colonne, plateau sur la place restante, `100dvh` sous le bandeau ; toutes les
   autres lignes ont une hauteur fixe, #360) ; paysage (≤ 500 px de haut) : outils et zone réservée à gauche, plateau
-  au centre, croix à droite, consigne et ligne du coéquipier masquées.
+  au centre, croix à droite, consigne et ligne du coéquipier masquées ; les outils y sont en colonne, et la question
+  d'un vote ou d'une confirmation garde sa hauteur (`flex: none`, deux lignes au plus, #378).
 
 ## Le bot (#347 partie 2)
 

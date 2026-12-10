@@ -425,7 +425,8 @@ body.nv-avec-bandeau .en-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur));
     .en-jeu:has(.en-blocage:not([hidden])) .en-outil--annuler { display: none; }
     .en-outils .nv-bouton { padding: var(--nv-esp-1) var(--nv-esp-2); font-size: var(--nv-taille-petite); min-width: 0; white-space: normal; }
     .en-legende { gap: 2px var(--nv-esp-2); }
-    .en-outils__question { font-size: var(--nv-taille-petite); }
+    /* En colonne, une base flex de 0 s'appliquerait à la hauteur : question invisible (#378). Deux lignes au plus. */
+    .en-outils__question { flex: none; font-size: var(--nv-taille-petite); }
     .en-commandes { align-items: center; }
     .en-message { font-size: var(--nv-taille-petite); }
     .en-carnet { padding: var(--nv-esp-3); }
