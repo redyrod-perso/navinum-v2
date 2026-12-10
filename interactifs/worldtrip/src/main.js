@@ -4,8 +4,9 @@
  * marchande et son dialogue, deux objets à ramasser, le carnet de voyage, « Autour de moi » et le menu (partie 2).
  *
  * Organisation :
- * - src/logique/ : déplacement et collisions, trajets, proximité, caméra, qualité, commandes, carnet, plan du marché
- *   (marche.json), sans DOM ni Babylon.js, testés par `npm test` ;
+ * - src/scenes/ : catalogue des scènes (plan de chaque destination : obstacles, départ, emplacements nommés, #387) ;
+ * - src/logique/ : déplacement et collisions, trajets, proximité, caméra, qualité, commandes, carnet, contenu d'une
+ *   destination (voyage.js), sans DOM ni Babylon.js, testés par `npm test` ;
  * - src/scene/monde.js : Babylon.js (chargé à la demande : le moteur ne bloque pas l'écran de chargement) ;
  * - src/interface/ : écoute du clavier, de la souris et du toucher ; src/ecrans/ : chargement, exploration, panneaux ;
  * - outils/blender/ : scripts qui construisent les modèles public/modeles/*.glb.
@@ -19,7 +20,7 @@ import { annoncer } from './affichage/annonce.js';
 import { couleurTheme, eclaircir } from './affichage/theme.js';
 import { api, app, erreurs, etatLocal } from './etat.js';
 import { ecranChargement } from './ecrans/chargement.js';
-import { DESCRIPTION_SCENE, ecranExploration } from './ecrans/exploration.js';
+import { ecranExploration } from './ecrans/exploration.js';
 import { libelle, ouvrirAutour, ouvrirCarnet, ouvrirDialogue, ouvrirFiche, verbe } from './ecrans/interactions.js';
 import { ouvrirMenu } from './ecrans/menu.js';
 import { panneauOuvert } from './ecrans/panneau.js';
@@ -31,12 +32,22 @@ import {
 import { obstaclesAuSol, sansObjetsRamasses } from './logique/deplacement.js';
 import { PORTEE, aPortee, autourDeMoi, pointsPresents } from './logique/proximite.js';
 import { chemin } from './logique/trajet.js';
-import plan from './logique/marche.json';
+import { CONTENU_LOT1, obstaclesDeDestination, pointsDeScene } from './logique/voyage.js';
+import { SCENE_PAR_DEFAUT, scene as sceneDuCatalogue } from './scenes/index.js';
 
 api.onError((info) => console.warn(`[${etatLocal.nom}] ${info.code} :`, info.message));
 
 /** Partie en cours : carnet et réglages (gardés par api.memoire), monde 3D, commandes, écran. */
 const jeu = { carnet: null, options: null, garde: false, monde: null, commandes: null, ecran: null, aPortee: null };
+
+/*
+ * Destination jouée : une scène du catalogue et ses éléments (PNJ, objets) posés sur ses emplacements. Au lot 2
+ * partie 1, le voyage du lot 1 (le marché) ; `?scene=<id>` (essais) ouvre une autre scène du catalogue, vide.
+ */
+const plan = sceneDuCatalogue(etatLocal.scene) ?? sceneDuCatalogue(SCENE_PAR_DEFAUT);
+const points = pointsDeScene(plan, CONTENU_LOT1[plan.id], (message) => {
+    if (etatLocal.debug) console.warn(`[${etatLocal.nom}] élément ignoré, ${message}`);
+});
 
 /** Couleurs de la scène lues dans le thème (README : « Couleurs de la scène ») ; null : valeur par défaut du jeu. */
 function couleursDuTheme() {
@@ -86,7 +97,7 @@ async function demarrer() {
         if (etatLocal.qualite !== 'auto') jeu.options.qualite = etatLocal.qualite;
         chargement.progres(0.5, 'Chargement du décor…');
         // Le canvas doit avoir sa taille pour créer le moteur : l'écran d'exploration est posé, caché derrière
-        const exploration = ecranExploration({ autour, carnet, menu, interagir });
+        const exploration = ecranExploration({ autour, carnet, menu, interagir }, plan.texte);
         jeu.ecran = exploration;
         exploration.racine.hidden = true;
         app.append(exploration.racine);
@@ -96,6 +107,8 @@ async function demarrer() {
             qualite: jeu.options.qualite,
             couleur: couleurTheme(`--nv-joueur-${jeu.options.couleur}`),
             couleurs: couleursDuTheme(),
+            scene: plan,
+            points,
             ramasses: jeu.carnet.objets,
             onProgres: (f) => chargement.progres(0.5 + f * 0.5, `Chargement du décor : ${Math.round(f * 100)} %`),
             onIps: (ips, cran) => { if (exploration.ips) exploration.ips.textContent = `${ips.toFixed(0)} i/s · ${cran.nom}`; },
@@ -127,19 +140,18 @@ function entrer(exploration) {
     exploration.zone.focus({ preventScroll: true });
     appliquerMouvementsReduits();
     exploration.compteur(compteObjets(jeu.carnet));
-    // Arrivée sur la place : le lieu entre dans le carnet
-    if (!jeu.carnet.lieux.includes('marche')) {
-        jeu.carnet = visiter(jeu.carnet, 'marche');
-        sauver();
-    }
-    annoncer(`${DESCRIPTION_SCENE} Objets trouvés : ${compteObjets(jeu.carnet)}. Tab : autour de moi.`);
+    // Arrivée dans la destination : le lieu entre dans le carnet
+    const avant = jeu.carnet.lieux.length;
+    jeu.carnet = visiter(jeu.carnet, plan.id);
+    if (jeu.carnet.lieux.length !== avant) sauver();
+    annoncer(`${plan.texte} Objets trouvés : ${compteObjets(jeu.carnet)}. Tab : autour de moi.`);
     // `?debug` : état du personnage et de la caméra lisibles dans la console (recette, mesures)
-    if (/[?&]debug\b/.test(window.location.search)) {
+    if (etatLocal.debug) {
         window.worldtrip = { personnage: jeu.monde.etat, camera: jeu.commandes.camera, jeu };
     }
 }
 
-const pointsDuJeu = () => pointsPresents(plan.pointsInteret, jeu.carnet.objets);
+const pointsDuJeu = () => pointsPresents(points, jeu.carnet.objets);
 
 /** Après chaque image : repères, bouton d'action, annonce du point qui arrive à portée. */
 function miseAJourInterface() {
@@ -203,7 +215,7 @@ function autour() {
     ouvrirAutour(autourDeMoi(jeu.monde.etat, pointsDuJeu()), {
         surFermer: apresPanneau,
         surChoisir: (point) => {
-            const obstacles = obstaclesAuSol(sansObjetsRamasses(plan.obstacles, jeu.carnet.objets));
+            const obstacles = obstaclesAuSol(sansObjetsRamasses(obstaclesDeDestination(plan, points), jeu.carnet.objets));
             const etapes = chemin(jeu.monde.etat, point, { obstacles, limites: plan.limites, portee: PORTEE });
             if (etapes === null) {
                 annoncer(`Impossible d’aller jusqu’à ${libelle(point)}.`);

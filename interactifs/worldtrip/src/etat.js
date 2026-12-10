@@ -3,7 +3,8 @@
  * une fois pour toute la page.
  */
 const { NavinumAPI } = window;
-export const api = new NavinumAPI({ debug: /[?&]debug\b/.test(window.location.search) });
+const debug = /[?&]debug\b/.test(window.location.search);
+export const api = new NavinumAPI({ debug });
 export const { erreurs } = NavinumAPI;
 /** Racine de la page : chaque écran la remplace. */
 export const app = document.getElementById('app');
@@ -22,4 +23,8 @@ export const etatLocal = {
     qualite: ['basse', 'haute'].includes(parametres.get('qualite')) ? parametres.get('qualite') : 'auto',
     /** `?ips` : affiche les images par seconde et le cran de qualité (mesures du lot 1). */
     afficherIps: parametres.has('ips'),
+    /** `?scene=<id>` (essais, #387) : ouvre cette scène du catalogue (src/scenes/) au lieu du marché. */
+    scene: parametres.get('scene'),
+    /** `?debug` : journal de la librairie, éléments de la configuration ignorés, état du jeu dans la console. */
+    debug,
 };

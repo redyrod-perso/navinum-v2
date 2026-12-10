@@ -6,19 +6,21 @@ import {
     ECHELLE_LOIN, ECHELLE_PROCHE, PORTEE, aPortee, angleVers, autourDeMoi, echelleRepere, pointsPresents, texteDistance,
 } from '../src/logique/proximite.js';
 import { chemin, commandeVers, ligneLibre } from '../src/logique/trajet.js';
+import { CONTENU_LOT1, obstaclesDeDestination, pointsDeScene } from '../src/logique/voyage.js';
 import {
     OPTIONS_PAR_DEFAUT, compteObjets, lireMemoire, memoireAEcrire, mouvementsReduits, radiansParPixel, ramasser, visiter,
 } from '../src/logique/carnet.js';
 
-const plan = JSON.parse(readFileSync(new URL('../src/logique/marche.json', import.meta.url)));
+const plan = JSON.parse(readFileSync(new URL('../src/scenes/marche/plan.json', import.meta.url)));
 const manifeste = JSON.parse(readFileSync(new URL('../public/navinum.json', import.meta.url)));
-const obstacles = obstaclesAuSol(plan.obstacles);
+const points = pointsDeScene(plan, CONTENU_LOT1.marche);
+const obstacles = obstaclesAuSol(obstaclesDeDestination(plan, points));
 const { limites } = plan;
 
 test('points d’intérêt : un objet ramassé n’en est plus un, la marchande reste', () => {
-    assert.deepEqual(pointsPresents(plan.pointsInteret, []).map((p) => p.id), ['pnj', 'objet1', 'objet2']);
-    assert.deepEqual(pointsPresents(plan.pointsInteret, ['objet1']).map((p) => p.id), ['pnj', 'objet2']);
-    assert.deepEqual(pointsPresents(plan.pointsInteret, ['objet1', 'objet2', 'pnj']).map((p) => p.id), ['pnj']);
+    assert.deepEqual(pointsPresents(points, []).map((p) => p.id), ['pnj', 'objet1', 'objet2']);
+    assert.deepEqual(pointsPresents(points, ['objet1']).map((p) => p.id), ['pnj', 'objet2']);
+    assert.deepEqual(pointsPresents(points, ['objet1', 'objet2', 'pnj']).map((p) => p.id), ['pnj']);
 });
 
 test('les obstacles d’un objet ramassé disparaissent, pas les autres', () => {
@@ -26,11 +28,11 @@ test('les obstacles d’un objet ramassé disparaissent, pas les autres', () => 
     const apres = sansObjetsRamasses(obstacles, ['objet2']);
     assert.equal(avant.length - apres.length, 1);
     assert.ok(!apres.some((o) => o.nom === 'objet2'));
-    assert.ok(apres.some((o) => o.nom === 'objet1') && apres.some((o) => o.nom === 'rosa'));
+    assert.ok(apres.some((o) => o.nom === 'objet1') && apres.some((o) => o.nom === 'pnj'));
 });
 
 test('autour de moi : du plus proche au plus loin, avec la distance', () => {
-    const liste = autourDeMoi({ x: 9, z: 4 }, plan.pointsInteret);
+    const liste = autourDeMoi({ x: 9, z: 4 }, points);
     assert.deepEqual(liste.map((p) => p.id), ['objet1', 'objet2', 'pnj']);
     assert.ok(Math.abs(liste[0].distance - 1.6) < 1e-9);
     assert.equal(texteDistance(liste[0].distance), '2 m');
@@ -38,12 +40,12 @@ test('autour de moi : du plus proche au plus loin, avec la distance', () => {
 });
 
 test('à portée : le point le plus proche à moins de PORTEE m, sinon rien', () => {
-    assert.equal(aPortee({ x: 0, z: 10 }, plan.pointsInteret), null);
-    assert.equal(aPortee({ x: 9, z: 4 }, plan.pointsInteret).id, 'objet1');
+    assert.equal(aPortee({ x: 0, z: 10 }, points), null);
+    assert.equal(aPortee({ x: 9, z: 4 }, points).id, 'objet1');
     // La marchande, derrière son étal, se parle depuis le devant de l'étal (côté sud)
     const devant = { x: -9, z: 1.7 + RAYON + 0.01 };
     assert.ok(!obstacles.some((o) => touche(devant.x, devant.z, RAYON, o)));
-    assert.equal(aPortee(devant, plan.pointsInteret).id, 'pnj');
+    assert.equal(aPortee(devant, points).id, 'pnj');
 });
 
 test('le repère grossit quand on approche, borné des deux côtés', () => {
@@ -71,7 +73,7 @@ function suivre(depart, etapes, obs) {
 
 test('autour de moi : depuis le départ, un chemin praticable mène à portée de chacun des 3 points', () => {
     const obs = sansObjetsRamasses(obstacles, []);
-    for (const point of plan.pointsInteret) {
+    for (const point of points) {
         const etapes = chemin(plan.depart, point, { obstacles: obs, limites, portee: PORTEE });
         assert.ok(etapes && etapes.length > 0, point.id);
         let depuis = plan.depart;

@@ -1,23 +1,19 @@
 """
-Objets à ramasser du marché (#373, partie 2) : une cagette de citrons et une amphore d'huile, en low poly coloré.
+Formes des objets à ramasser (#373, #387) : une cagette de citrons et une amphore d'huile, en low poly coloré.
 
     blender -b -P outils/blender/objets.py      # depuis interactifs/worldtrip → public/modeles/objets.glb
 
-Chaque objet est un nœud du .glb nommé comme son point d'intérêt (`objet1`, `objet2`), posé à la place que lui donne
-src/logique/marche.json (point d'intérêt et obstacle) : le jeu le cache quand le joueur le met dans son carnet. Son
-ombre peinte en fait partie (elle disparaît avec lui). Même palette que le marché (outils/blender/marche.py).
+Chaque forme est un nœud du .glb nommé comme elle (`cagette`, `amphore` : FORMES de src/logique/voyage.js, mêmes
+dimensions), construit autour de l'origine. Le jeu le copie sur l'emplacement de chaque objet de la destination,
+tourné selon l'angle de l'emplacement, et cache la copie quand le joueur met l'objet dans son carnet. L'ombre peinte
+fait partie de la forme (elle disparaît avec elle). Même palette que le marché (outils/blender/marche.py).
 """
-import json
 import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import commun as c  # noqa: E402
-
-with open(os.path.join(c.DOSSIER_JEU, 'src', 'logique', 'marche.json'), encoding='utf-8') as f:
-    PLAN = json.load(f)
-OBSTACLES = {o['nom']: o for o in PLAN['obstacles']}
 
 c.vider_scene()
 
@@ -32,9 +28,8 @@ M = {
     'huile': c.materiau('huile', '#9a8a2a', 0.3),
 }
 
-# --- objet1 : cagette de citrons, devant l'étal aux citrons -----------------------------------------------------
-mini, maxi = OBSTACLES['objet1']['min'], OBSTACLES['objet1']['max']
-x0, z0, x1, z1 = mini[0], mini[2], maxi[0], maxi[2]
+# --- cagette de citrons (60 × 40 cm, 45 cm de haut) ----------------------------------------------------------
+x0, z0, x1, z1 = -0.3, -0.2, 0.3, 0.2
 parts = [c.dalle('ombre-cagette', x0 - 0.1, z0 - 0.05, x1 + 0.2, z1 + 0.2, M['ombre'], y=0.004)]
 for i, (a, b) in enumerate(((0.0, 0.08), (0.14, 0.22), (0.28, 0.36))):
     # Lattes des côtés longs et des bouts
@@ -55,12 +50,11 @@ for rangee in range(2):
         n += 1
 for i, (px, pz) in enumerate(((x0 + 0.2, z0 + 0.2), (x1 - 0.15, z1 - 0.12))):
     parts.append(c.boule(f'feuille-{i}', px, 0.4, pz, 0.06, M['feuille'], echelle=(1.6, 0.3, 0.7)))
-c.joindre('objet1', parts)
+c.joindre('cagette', parts)
 
-# --- objet2 : amphore d'huile, près de la fontaine --------------------------------------------------------------
-cercle = OBSTACLES['objet2']['cercle']
-x, z = cercle['x'], cercle['z']
-haut = OBSTACLES['objet2']['max'][1]
+# --- amphore d'huile (rayon 30 cm, 90 cm de haut) ----------------------------------------------------------------
+x, z = 0, 0
+haut = 0.9
 parts = [c.disque('ombre-amphore', x + 0.08, z + 0.08, 0.36, M['ombre'], y=0.004, cotes=12)]
 profil = ((0.0, 0.12), (0.06, 0.16), (0.3, 0.27), (0.55, 0.25), (0.68, 0.14), (0.74, 0.09), (haut - 0.06, 0.09),
           (haut, 0.12))
@@ -77,6 +71,6 @@ for cote in (-1, 1):
         px = x + cote * (0.1 + 0.12 * math.sin(ang))
         py = 0.62 + 0.18 * math.cos(ang - math.pi / 2) + 0.12 * t
         parts.append(c.boule(f'anse-{cote}-{k}', px, py, z, 0.03, M['terre-cuite'], subdivisions=1))
-c.joindre('objet2', parts)
+c.joindre('amphore', parts)
 
 c.exporter('objets.glb')

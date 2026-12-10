@@ -14,8 +14,9 @@ images par seconde avant la suite (multijoueur, bot, missions, enseignants : tic
 ```bash
 npm ci && npm test && npm run build                 # logique testée, puis build commité
 blender -b -P outils/blender/marche.py              # modèle du marché     → public/modeles/marche.glb
+blender -b -P outils/blender/village.py             # village côtier       → public/modeles/village.glb
 blender -b -P outils/blender/personnage.py          # personnage et animations → public/modeles/personnage.glb
-blender -b -P outils/blender/objets.py              # objets à ramasser    → public/modeles/objets.glb
+blender -b -P outils/blender/objets.py              # formes des objets    → public/modeles/objets.glb
 ```
 
 ## Lot 1, partie 1/2
@@ -51,7 +52,7 @@ blender -b -P outils/blender/objets.py              # objets à ramasser    → 
 - **Rosa, marchande de poissons** : une copie du personnage (`instantiateModelsToScene`, t-shirt bleu comme la toile
   de son étal), derrière l'étal aux poissons, en animation de repos. **Dialogue** : sa réplique, deux réponses au
   choix, puis sa réplique à la réponse choisie et « Au revoir ». Bulle en bas en portrait, panneau à droite en paysage.
-- **Deux objets** (`objets.glb`, un nœud par objet) : une cagette de citrons devant l'étal aux citrons, une amphore
+- **Deux objets** (`objets.glb`, une forme par nœud, copiée sur l'emplacement de l'objet depuis #387) : une cagette de citrons devant l'étal aux citrons, une amphore
   d'huile près de la fontaine. **Fiche** : nom, dessin (`public/images/objet1.svg`, `objet2.svg`), texte ; « Mettre
   dans le carnet » (l'objet quitte la place, modèle et obstacle) ou « Laisser ».
 - **Repères** : un losange jaune (`--nv-or`) au-dessus de chaque point d'intérêt, qui grossit à l'approche et flotte
@@ -99,12 +100,45 @@ Lues dans le thème quand une variable `--nv-*` convient (`src/affichage/theme.j
 Les autres couleurs (dallage, façades, étals, t-shirt de Rosa…) sont celles des modèles `.glb`, comme les graphismes
 d'un jeu 2D.
 
+## Lot 2, partie 1/2 : catalogue de scènes (#387)
+
+- **Catalogue** : `src/scenes/<id>/plan.json`, déclaré dans `src/scenes/index.js`. Une scène est choisie par son
+  identifiant, jamais par un chemin. Son plan donne : `titre`, `texte` (description de la scène, nom accessible du
+  canvas et annonce d'arrivée), `modele` (`.glb` construit par `outils/blender/<id>.py` à partir du même plan),
+  `couleurs` par défaut (ciel et eau, quand le thème n'en donne pas), `limites`, `depart`, `obstacles` et
+  **`emplacements`**.
+- **Emplacements nommés** : 6 à 10 par scène, `{ id, libelle, x, z, angle, pour }`. `libelle` est le texte de l'admin,
+  `angle` la direction regardée, `pour` liste `pnj`, `objet` ou les deux. Un PNJ ou un objet de la destination est
+  posé sur un emplacement (`src/logique/voyage.js`) : il en prend la position et l'angle, devient un point d'intérêt
+  et un obstacle (cercle de 30 cm pour un PNJ, emprise de sa forme pour un objet). Un élément sur un emplacement
+  inconnu, réservé à l'autre type ou déjà pris, ou d'une forme inconnue, est ignoré (message dans la console avec
+  `?debug`).
+- **Test par scène** (`tests/scenes.test.js`, chaque dossier de `src/scenes/` est testé) : départ libre ; aucun
+  emplacement dans un obstacle, hors des limites ou trop près d'un autre ; **tous les emplacements occupés**, un chemin
+  mène depuis le départ à portée de chacun, parcouru avec la vraie logique de déplacement et ses collisions.
+- **Formes des objets** (`FORMES` de `voyage.js`, nœuds de `objets.glb`) : `cagette`, `amphore`.
+- Le voyage reste celui du lot 1 (`CONTENU_LOT1` : Rosa et les deux objets sur les emplacements du marché, aux mêmes
+  places) ; la configuration du voyage arrive en partie 2. Essai : **`?scene=village`** ouvre le village, vide.
+
+| Scène | Emplacements (`id` : libellé ; P = PNJ seul, O = objet seul, sinon les deux) |
+|---|---|
+| `marche` (Le marché) | `etal-poissons` (P) : derrière l'étal aux poissons · `devant-citrons` : devant l'étal aux citrons · `pres-fontaine` : au bord de la fontaine, côté nord-est · `devant-olives` : devant l'étal aux olives · `devant-epices` : devant l'étal aux épices · `sous-arcade` : sous l'arcade · `bord-de-mer` : au bord de l'eau, près du parapet · `pres-jarres` : près des jarres · `pres-caisses` : à côté des caisses |
+| `village` (Le village côtier) | `bout-ponton` : au bout du ponton · `quai-barques` : sur le quai, près des barques · `sous-olivier` : à l'ombre de l'olivier · `porte-bleue` (P) : devant la maison aux volets bleus · `pres-filets` : près des filets qui sèchent · `barque-a-terre` : à côté de la barque tirée sur la grève · `debut-chemin` (P) : au début du chemin, entre les maisons · `banc-place` : près du banc de la place · `pres-caisses` (O) : à côté des caisses de poissons |
+
+**Le village côtier** : place de terre battue entre cinq maisons aux murs chaulés, ocre ou roses et aux volets
+colorés, un olivier, une barque tirée sur la grève, des filets qui sèchent, des caisses, un banc ; au sud, le quai, ses
+bittes d'amarrage, trois barques et un ponton en bois qui s'avance dans la mer ; au nord, un chemin qui monte entre les
+maisons vers les collines.
+
+**Ajouter une scène** : un dossier `src/scenes/<id>/` avec son `plan.json` (mêmes clés), un script
+`outils/blender/<id>.py` qui lit ce plan, son `.glb` dans `public/modeles/`, une ligne dans `src/scenes/index.js` ;
+`npm test` vérifie aussitôt son départ, ses emplacements et leurs chemins.
+
 ## Organisation
 
 ```text
 src/logique/      sans DOM ni Babylon.js, testé (npm test) :
-  marche.json     plan du marché : limites, départ, obstacles (boîtes, base ronde de la fontaine), étals, points
-                  d'intérêt ; lu aussi par outils/blender/marche.py (modèle et collisions ne peuvent pas diverger)
+  voyage.js       contenu d'une destination : PNJ et objets posés sur les emplacements, leurs obstacles
   deplacement.js  commande → direction selon la caméra, collisions et glissement, vitesse, allure (animation)
   proximite.js    points d'intérêt présents, distances, point à portée, « Autour de moi », taille des repères
   trajet.js       chemin jusqu'à un point (A* sur une grille), commande qui suit le chemin
@@ -113,17 +147,19 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   qualite.js      crans, départ selon l'appareil, baisse après 3 s sous 30 i/s
   chargement.js   progression du chargement des modèles (octets, ou un pas par fichier compressé)
   commandes.js    clavier (Maj, raccourcis), joystick, pincement, molette
+src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obstacles, emplacements, texte, couleurs),
+                  lu aussi par outils/blender/<id>.py (modèle et collisions ne peuvent pas diverger) ; index.js
 src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, marchande, objets, caméra, trajets,
                           projection des repères, boucle de rendu, qualité
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
 src/ecrans/       chargement, exploration (HUD, repères, bouton d'action, joystick), panneau (<dialog>),
                   interactions (dialogue, fiche, carnet, autour de moi), menu
 src/affichage/    dom (el), annonce (aria-live), theme (couleurs --nv-* pour la scène)
-outils/blender/   scripts des modèles (commun.py, marche.py, personnage.py, objets.py)
+outils/blender/   scripts des modèles (commun.py, marche.py, village.py, personnage.py, objets.py)
 ```
 
 Repère : mètres, x vers l'est, y vers le haut, z vers le sud (la mer). Babylon.js travaille en repère droit
-(`scene.useRightHandedSystem`), comme glTF : les coordonnées de `marche.json`, de Blender (converties par `bl()` dans
+(`scene.useRightHandedSystem`), comme glTF : les coordonnées des plans (`src/scenes/`), de Blender (converties par `bl()` dans
 `commun.py`) et du jeu sont les mêmes. Un angle `a` désigne la direction (sin a, cos a) au sol.
 
 ## Graphismes
@@ -135,8 +171,9 @@ git). `.glb` sans compression (ni Draco, ni meshopt, ni KTX2 : la CSP l'interdit
 | Fichier | Poids | Contenu |
 |---|---|---|
 | `public/modeles/marche.glb` | 261 288 octets (35 Ko en gzip) | 4 156 triangles, 31 matières, un seul maillage (un appel de dessin par matière) |
+| `public/modeles/village.glb` | 130 088 octets (18 Ko transférés en zstd) | 2 056 triangles, 27 matières, un seul maillage |
 | `public/modeles/personnage.glb` | 58 512 octets (8 Ko en gzip) | 284 triangles, 8 matières, squelette de 8 os, 4 animations (aussi pour Rosa) |
-| `public/modeles/objets.glb` | 58 240 octets (10 Ko en gzip) | 832 triangles, 8 matières, 2 nœuds (`objet1`, `objet2`) |
+| `public/modeles/objets.glb` | 58 300 octets (10 Ko en gzip) | 832 triangles, 8 matières, une forme par nœud (`cagette`, `amphore`), autour de l'origine |
 | `public/images/objet1.svg`, `objet2.svg` | moins de 1 Ko chacun | dessins des fiches |
 
 ## Mesures (10/12, partie 2)

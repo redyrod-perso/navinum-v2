@@ -928,7 +928,14 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   testé) ; menu (Échap : qualité, vitesse de la caméra, axe vertical, mouvements réduits, couleur du personnage parmi
   les 6 `--nv-joueur-*`, aide). Panneaux en `<dialog>` modal ; ciel, brume et eau teintés par le thème.
   Configuration : nom, métier et textes du PNJ, nom et texte de chaque objet.
-- **Plan unique** : `src/logique/marche.json` décrit les obstacles ; le jeu s'en sert pour les collisions et la
+- **Lot 2, partie 1/2 (#387)** : **catalogue de scènes** (`src/scenes/<id>/plan.json` : `marche`, et le nouveau
+  **village côtier**, port, quai, ponton, barques, maisons aux volets colorés, olivier, filets, construit par
+  `outils/blender/village.py`, 130 Ko, 2 056 triangles). Chaque scène a 6 à 10 **emplacements nommés** (identifiant,
+  libellé pour l'admin, position, angle, réservés aux PNJ, aux objets ou aux deux) ; les PNJ et objets d'une
+  destination y sont posés (`src/logique/voyage.js`), un élément invalide est ignoré. Test par scène : un chemin mène
+  du départ à portée de chaque emplacement, tous occupés. Rosa et les deux objets sont replacés sur les emplacements du
+  marché ; la configuration du voyage (destinations, PNJ, objets) vient en partie 2.
+- **Plan unique** : le plan de chaque scène (`src/scenes/<id>/plan.json`) décrit les obstacles ; le jeu s'en sert pour les collisions et la
   caméra, le script Blender pour construire le modèle. Aucune physique (WebAssembly interdit par la CSP) : collisions
   maison en JavaScript, testées (`npm test`).
 - Aucun échange avec Navinum au lot 1 en dehors de la configuration, du bandeau, du joueur (`api.auth.reprendre()`)

@@ -1,7 +1,7 @@
 # Licence des graphismes
 
-Les modèles 3D de `public/modeles/` (`marche.glb`, `personnage.glb` et ses animations, `objets.glb`) sont
-**construits par les scripts de `outils/blender/`** (`commun.py`, `marche.py`, `personnage.py`, `objets.py`) :
+Les modèles 3D de `public/modeles/` (`marche.glb`, `village.glb`, `personnage.glb` et ses animations, `objets.glb`) sont
+**construits par les scripts de `outils/blender/`** (`commun.py`, `marche.py`, `village.py`, `personnage.py`, `objets.py`) :
 géométrie, couleurs et animations écrites dans le script, sans aucun modèle, texture ni ressource tierce. Les dessins
 des fiches d'objets (`public/images/objet1.svg`, `objet2.svg`) sont dessinés à la main en SVG, pour ce jeu.
 
