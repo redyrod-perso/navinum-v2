@@ -92,7 +92,9 @@ npm run dev     # Vite ; /build, /theme et /config.js relayés vers le Navinum l
 
 - `public/navinum.json` : manifeste (configuration, épreuve, événements `{nom}.*`, gamification). Monter sa
   `version` à chaque changement, sinon les nouvelles règles ne sont pas importées.
-- `src/logique/` : règles du jeu en fonctions pures, testées par `npm test` ; `src/etat.js` : état de la page ;
+- `src/logique/` : règles du jeu en fonctions pures, testées par `npm test` ; `src/logique/briques.js` : briques
+  d'équipe de la librairie (écran selon l'étape, arbitre, vote), chargées pour `npm test` par `tests/navinum.js` ;
+  `src/etat.js` : état de la page ;
   `src/ecrans/` : un fichier par écran ; `src/jeu/` : actions et déroulement ; `src/affichage/` : rendu ;
   `src/main.js` : démarrage et lien avec Navinum. Aucun fichier de plus de 400 lignes.
 - Scénario PHP du jeu à écrire dans `tests/Functional/` (règle du dépôt).

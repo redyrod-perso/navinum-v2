@@ -675,8 +675,9 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   seul » (phase 1). Salon : nom généré, code lisible, lien à copier, joueurs ; seul l'hôte lance
   (`partie.demarrer('salle-archives')`, sans épreuve en phase 2). Dans la salle : avatars distincts (teinte selon le
   rang dans la partie, le même chez tous ; départ décalé), libellé du joueur au-dessus de lui, positions par
-  `partie.signaler('position')` au départ, à l'arrêt, au changement de direction et pendant la marche (au plus une par
-  intervalle `x-navinum.signaux.intervalle`, 250 ms), battement toutes les 5 s à l'arrêt ; **interpolation** des
+  la brique `partie.positions()` (signal `position`, #369 : seul ce qui change part, au départ, à l'arrêt, au
+  changement d'orientation ou de salle et pendant la marche ; au plus une par intervalle
+  `x-navinum.signaux.intervalle`, 250 ms), battement toutes les 5 s à l'arrêt, renvoi quand un joueur arrive ; **interpolation** des
   autres avec un retard d'intervalle + 100 ms ; présence (arrivées et départs annoncés, joueur déconnecté estompé) ;
   **chronomètre commun** = `etat.debut` (serveur) + `duree` de la configuration (900 s par défaut), lu par
   `api.horloge.restant()`, annonces à 10, 5, 1 min et 10 s ; à 0, panneau « Temps écoulé » (la vraie fin viendra avec
@@ -824,9 +825,11 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
   (`partie.etatPartage.modifier()`, moins de 4 Ko) ; chaque action est rejouée sur l'état relu et abandonnée si ce
   qu'a vu le joueur ne tient plus (deux poussées simultanées d'une caisse : une seule compte). Caisse lourde : deux
   dockers, même sens, moins d'une seconde à l'heure du serveur (`api.horloge`, écart d'horloge toléré 250 ms).
-  Arbitre : joueur présent de plus petit rang (`presents` de la librairie n'a jamais un joueur parti, #357) ;
+  Arbitre : joueur présent de plus petit rang (brique `arbitre()` de la librairie, #369 ; `presents` n'a jamais un
+  joueur parti, #357) ;
   il écrit le départ, clôt les votes « Recommencer », règle la fin de chaque entrepôt (temps commun : `debut` dans
-  l'état) et juge une caisse orpheline. Positions des dockers par le signal `pos` (200 ms, battement 3 s). Retour
+  l'état) et juge une caisse orpheline ; vote d'équipe de la librairie (`ouvrirVote`, `voter`, `cloreVote`, #369).
+  Positions des dockers par la brique `partie.positions()`, signal `pos` (200 ms, battement 3 s). Retour
   après rechargement : `partie.reprendre()` (`x-navinum.retour.delai` = 300). Hors ligne, une équipe locale (le joueur
   et son bot) joue les mêmes règles, en entraînement.
 - **Savoir** (#348 partie 1) : épreuve `/objets` (champ `zone` secret, `egalite`, `revele: [fiche, zone]`, mode

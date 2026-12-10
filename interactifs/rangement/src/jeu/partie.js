@@ -34,6 +34,7 @@ function brancherEquipe(equipe) {
 
 function debrancherEquipe() {
     clearInterval(etat.minuteur);
+    etat.equipe?.arreter();
     etat.arrets.splice(0).forEach(arret => arret());
     fermerVue();
     etat.equipe = null;
@@ -48,8 +49,6 @@ export function surPartie(e, avant) {
             brancherEquipe(equipeEnLigne(etat.partie));
             rendre();
         }
-        // Un joueur arrive ou revient : il doit voir nos dockers, même immobiles
-        if (e.presents.some(n => !avant.presents.includes(n))) envoyerPositions(true);
         // Présence, départs, et ce que le serveur a réglé (objets trouvés ou passés, fin de l'épreuve)
         const cle = (x) => `${x.presents.join()}|${x.joueurs.map(j => `${j.nom}:${j.parti ? 1 : 0}`).join()}`
             + `|${x.epreuve?.resolus.length}|${x.epreuve?.passes.length}|${x.epreuve?.fin}`

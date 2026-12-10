@@ -40,10 +40,13 @@ librairie et expose la partie (`window.archivesPartie`) pour les essais à plusi
 - `src/reseau/` : la logique du multijoueur, **sans DOM ni Phaser**, testée par `npm test` (`tests/reseau.test.js`) :
   - `interpolation.js` : les autres joueurs dessinés un peu dans le passé, entre deux positions reçues ; saut sans
     animation au-delà de 3 tuiles ; un joueur qui marchait continue au plus 200 ms ;
-  - `positions.js` : quand envoyer sa position (départ, arrêt, changement de direction, marche, battement de 5 s) et
-    sous quelle forme (`{ x, y, o, m }`, centièmes de tuile) ; lecture prudente des positions reçues ;
+  - `positions.js` : forme de la position envoyée (`{ x, y, o, m, s }`, centièmes de tuile), battement de 5 s ;
+    lecture prudente des positions reçues. Quand l'envoyer, c'est la brique `partie.positions()` de la librairie
+    (#369) : seul ce qui change dans ces données part (départ, marche, orientation, arrêt, salle), un battement à
+    l'arrêt, tout renvoyé quand un joueur arrive ;
   - `signaux.js` : les quatre signaux prédéfinis (pas de texte libre), leur lecture, la file affichée, l'anti-répétition ;
-  - `equipe.js` : écran selon l'étape, avatars, présence, point de départ, chronomètre commun.
+  - `equipe.js` : avatars, présence, point de départ, chronomètre commun (l'écran selon l'étape :
+    `NavinumAPI.equipe.ecranDe()`, brique d'équipe de la librairie, #369).
 - `src/enigmes/` : les énigmes (#262), logique **sans DOM** testée par `npm test` (`tests/enigmes.test.js`) :
   - `mission.js` : lecture de `enigmes` de la configuration (rang = rang de l'élément de l'épreuve côté serveur),
     statut pour le joueur (ouverte, fermée par une dépendance, résolue), progression, débriefing, nouveautés à annoncer ;

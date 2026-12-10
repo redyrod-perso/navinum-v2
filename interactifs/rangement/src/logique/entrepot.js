@@ -165,31 +165,6 @@ export function recommencer(entrepot) {
     };
 }
 
-/** Un joueur propose de recommencer (s'il n'y a pas déjà un vote) ; il vote oui. */
-export function proposer(entrepot, joueur, maintenant) {
-    if (entrepot.vote) return entrepot;
-    return { ...entrepot, vote: { par: joueur, a: maintenant, oui: [joueur] } };
-}
-
-/** Vote d'un joueur : un non refuse tout de suite (vote effacé). */
-export function voter(entrepot, joueur, oui) {
-    if (!entrepot.vote) return entrepot;
-    if (!oui) return { ...entrepot, vote: null };
-    return { ...entrepot, vote: { ...entrepot.vote, oui: [...new Set([...entrepot.vote.oui, joueur])] } };
-}
-
-/**
- * Issue du vote : `accepte` quand tous les présents ont dit oui (le bot dit toujours oui), `annule` après 20 s,
- * `en_cours` sinon ; `aucun` sans vote (jamais proposé, ou refusé).
- */
-export function issueDuVote(entrepot, presents, maintenant, bots = []) {
-    const vote = entrepot.vote;
-    if (!vote) return 'aucun';
-    if (presents.filter(j => !bots.includes(j)).every(j => vote.oui.includes(j))) return 'accepte';
-    if (maintenant - vote.a >= DUREE_VOTE) return 'annule';
-    return 'en_cours';
-}
-
 /** États au plus explorés pour confirmer qu'une caisse est coincée (au-delà : on ne la signale pas). */
 export const ETATS_COINCEES = 20000;
 

@@ -33,14 +33,16 @@ Aucun fichier de plus de 400 lignes ; chaque module n'importe que ce dont il a b
 
 ## Logique du jeu (`src/logique/`, #346)
 
-Règles de « La malle à ranger » en fonctions pures, sans DOM ni librairie :
+Règles de « La malle à ranger » en fonctions pures, sans DOM (de la librairie, seulement les briques d'équipe de
+`briques.js`) :
 
 | Module | Contenu |
 |---|---|
 | `monde.js` | grille fixe, caisses, dockers ; `agir()` : marcher, échelles, chute, marche d'une case, poussée, chute des caisses, caisse lourde (deux dockers, même sens, moins d'une seconde) |
-| `entrepot.js` | `jouer()`, `juger()` (fixée, ou retour au départ), `annuler()` (ces trois-là et `recommencer()` rendent `aJuger` : caisses immobilisées dans une zone, y compris par une chute), vote `proposer()` / `voter()` / `issueDuVote()`, `recommencer()`, `coincees()` (bloquée seule **et** entrepôt qui ne peut plus être rangé ; dans le doute, rien), temps (`restant`, `alerte`, `ecoule`, `aPasser`), suite des entrepôts, `tirerPlan()` |
-| `equipe.js` | partie à plusieurs (#347) : état partagé de l'équipe et ses actions, chacune appliquée par `modifier()` à l'état relu (`pousser()`, `juger()`, `annuler()`, `proposer()` / `voter()` / `cloreVote()`, `finir()`, `etatDeDepart()`, `revenirAvantBlocage()` et `entrepotSuivant()`, #360) ; elle lève `Abandon` si ce qu'a vu le joueur ne tient plus (caisse déplacée, vote fini, autre entrepôt) ; `arbitre()` et `presentsDe()` (joueurs de `presents`, qui n'a jamais un joueur parti, #357) ; tentatives d'une caisse lourde à l'heure du serveur, avec un écart d'horloge toléré de 250 ms (`recaler()`) |
+| `entrepot.js` | `jouer()`, `juger()` (fixée, ou retour au départ), `annuler()` (ces trois-là et `recommencer()` rendent `aJuger` : caisses immobilisées dans une zone, y compris par une chute), `recommencer()` (vote accepté), `coincees()` (bloquée seule **et** entrepôt qui ne peut plus être rangé ; dans le doute, rien), temps (`restant`, `alerte`, `ecoule`, `aPasser`), suite des entrepôts, `tirerPlan()` |
+| `equipe.js` | partie à plusieurs (#347) : état partagé de l'équipe et ses actions, chacune appliquée par `modifier()` à l'état relu (`pousser()`, `juger()`, `annuler()`, `proposer()` / `voter()` / `cloreVote()`, `finir()`, `etatDeDepart()`, `revenirAvantBlocage()` et `entrepotSuivant()`, #360) ; elle lève `Abandon` si ce qu'a vu le joueur ne tient plus (caisse déplacée, vote fini, autre entrepôt) ; tentatives d'une caisse lourde à l'heure du serveur, avec un écart d'horloge toléré de 250 ms (`recaler()`) |
 | `epreuve.js` | lien avec l'épreuve du serveur (#348) : `lotsDuServeur()`, `aPasserAuServeur()`, `finParLeServeur()` |
+| `briques.js` | briques d'équipe de la librairie (#369, `NavinumAPI.equipe`, servies avec elle et jamais embarquées) : `arbitre()` et `presentsDe()` (joueurs de `presents`, qui n'a jamais un joueur parti, #357), vote d'équipe (`voteOuvert()`, `ouvrirVote()`, `voter()`, `issueVote()`, `cloreVote()`) ; `npm test` les prend dans les sources de la librairie (`tests/navinum.js`) |
 | `arbitrage.js` | décisions de l'arbitre (#370) : `tacheDeLArbitre()` (départ, passer, clore le vote, finir l'entrepôt, chercher les caisses sans verdict), `orphelins()` (caisses dans une zone sans verdict depuis `VERDICT_ORPHELIN`), `presentsDuVote()` |
 | `libelles.js` | textes calculés des écrans (#370) : `duree()`, `resumeBilan()`, `nomAffiche()`, `lignesJoueurs()` (écran de fin) |
 | `bot.js` | cerveau du bot (#347 partie 2, mode `navigateur`) : `decider()` rend une action par battement (un pas, une poussée, ou attendre) : aide aux caisses lourdes (tous niveaux), poussées sans risque qui rapprochent une caisse d'une zone sans l'y mettre (moyen, difficile : `pousseeSure()`, chaque affectation encore possible reste livrable), promenade près du joueur ; `conseil()` (difficile) : caisse à faire tomber d'abord. Il ne connaît aucune réponse et ne pousse jamais une caisse dans une zone |
@@ -90,15 +92,16 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
   l'écrit. Caisse lourde : la première tentative entre dans `lourdes`, la seconde (autre
   docker, même sens, moins d'une seconde, heure du serveur) la pousse ; les autres joueurs voient « X attend de l'aide
   pour une caisse lourde : poussez vers la droite ».
-- **Arbitre** : le joueur présent de plus petit rang (`presents` de la librairie n'a jamais un joueur parti, même si
-  la présence temps réel le garde quelques secondes, #357). Il écrit le départ, clôt les votes (tous les
+- **Arbitre** : le joueur présent de plus petit rang (brique `arbitre()` de la librairie, #369 ; `presents` n'a
+  jamais un joueur parti, même si la présence temps réel le garde quelques secondes, #357). Il écrit le départ, clôt les votes (tous les
   présents ont dit oui, le bot toujours ; refusé au premier non ; annulé après 20 s), règle la fin de l'entrepôt (rangé,
   ou temps écoulé : caisses passées au serveur, score, bilan, entrepôt suivant 30 s plus tard ou dès qu'un joueur clique
   « Entrepôt suivant ») et juge une caisse restée 3 s
   dans une zone sans verdict (appareil parti juste après sa poussée). Chacune de ses écritures vérifie l'état relu :
   deux arbitres d'un instant (changement de présence) ne font rien deux fois.
-- **Dockers** : signal éphémère `pos` `{ x, y, e }` à chaque pas (200 ms au plus entre deux envois,
-  `x-navinum.signaux`), toutes les 3 s à l'arrêt et dès qu'un joueur arrive ; les bots signalent avec `{ bot }`.
+- **Dockers** : signal éphémère `pos` `{ x, y, e }` par la brique `partie.positions()` de la librairie (#369) : à
+  chaque pas (200 ms au plus entre deux envois, `x-navinum.signaux`), toutes les 3 s à l'arrêt pendant un entrepôt
+  en cours et dès qu'un joueur arrive ; les bots signalent avec `{ bot }`.
 - **Temps commun et reprise** : `debut` dans l'état partagé (heure du serveur) ; une page rechargée revient dans la
   partie (`partie.reprendre()`, `x-navinum.retour.delai` = 300 s) au même entrepôt, au même état et au même temps
   restant ; son docker repart du départ de l'entrepôt jusqu'à son premier pas.

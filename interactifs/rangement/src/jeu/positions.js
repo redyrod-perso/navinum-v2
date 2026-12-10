@@ -1,13 +1,11 @@
 /*
- * Positions des dockers (#347) : hors de l'état partagé, par le signal `pos` de l'équipe (à chaque pas, toutes les
- * 3 s à l'arrêt, et quand un joueur arrive). Cette page envoie celles de son joueur et de ses bots.
+ * Positions des dockers (#347) : hors de l'état partagé, par le signal `pos` de l'équipe. Cette page envoie celles de
+ * son joueur et de ses bots ; la brique de la librairie (#369, `reseau/equipe.js`) n'envoie que ce qui change, bat à
+ * l'arrêt et renvoie tout quand un joueur arrive.
  */
 import { mondeAffiche } from '../logique/equipe.js';
 import { ctx, enJeu, etat, mesDockers, moi, noms } from '../etat.js';
 import { majJeu } from '../ecrans/jeu.js';
-
-/** Battement des positions à l'arrêt (ms). */
-const BATTEMENT = 3000;
 
 /** Mes dockers déplacés par l'état reçu (caisse tombée sur eux, caisse dessous poussée) : position renvoyée. */
 export function poserMesDockers() {
@@ -40,11 +38,16 @@ export function signalerPosition(nom) {
     } catch (e) {
         console.warn('[rangement] position non envoyée', e);
     }
-    etat.dernierSignal = Date.now();
 }
 
-/** Positions de mes dockers (battement, ou un joueur arrive : `force`). */
-export function envoyerPositions(force = false) {
-    if (!enJeu() || (!force && Date.now() - etat.dernierSignal < BATTEMENT)) return;
+/**
+ * Positions de mes dockers, à chaque battement de la page (250 ms) : envoyées si elles ont changé pendant un entrepôt
+ * en cours ; en dehors (pause, fin), oubliées, plus de battement.
+ */
+export function envoyerPositions() {
+    if (!enJeu()) {
+        etat.equipe?.oublierPositions();
+        return;
+    }
     mesDockers().forEach(signalerPosition);
 }

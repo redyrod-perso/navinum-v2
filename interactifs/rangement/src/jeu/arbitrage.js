@@ -5,9 +5,10 @@
  */
 import { el } from '../affichage/dom.js';
 import { orphelins, presentsDuVote, tacheDeLArbitre } from '../logique/arbitrage.js';
+import { arbitre } from '../logique/briques.js';
 import { aPasserAuServeur, lotsDuServeur } from '../logique/epreuve.js';
 import {
-    Abandon, arbitre, cloreVote, enAttenteDeVerdict, etatDeDepart, finir, planDe, PREPARATION, tirerPlans,
+    Abandon, cloreVote, enAttenteDeVerdict, etatDeDepart, finir, planDe, PREPARATION, tirerPlans,
 } from '../logique/equipe.js';
 import { tirerLots } from '../logique/jeu.js';
 import {

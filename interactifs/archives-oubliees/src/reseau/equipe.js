@@ -1,6 +1,7 @@
 /*
- * L'équipe vue par le jeu, d'après l'état de la partie (`api.multijoueur`) : écran à montrer, avatars, présence,
- * chronomètre commun. Fonctions pures, sans DOM ni Phaser : testées par `npm test`.
+ * L'équipe vue par le jeu, d'après l'état de la partie (`api.multijoueur`) : avatars, présence, chronomètre commun.
+ * L'écran à montrer selon l'étape vient de la librairie (`NavinumAPI.equipe.ecranDe()`, brique d'équipe, #369).
+ * Fonctions pures, sans DOM ni Phaser : testées par `npm test`.
  */
 
 /** Nombre d'avatars distincts (teintes du personnage) : un par joueur, 8 joueurs au plus. */
@@ -9,16 +10,6 @@ export const AVATARS = 8;
 export const TEINTES = Object.freeze([0xffffff, 0x8fd3ff, 0xffb36b, 0xa5f28c, 0xff9ad5, 0xfff07a, 0xbfa8ff, 0x7cf2d6]);
 /** Durée par défaut d'une mission (s). */
 export const DUREE_DEFAUT = 900;
-
-/** Écran à montrer selon l'étape de la partie : accueil (hors groupe), salon (lobby), jeu, fin. */
-export function ecranDe(etat) {
-    switch (etat?.etape) {
-        case 'lobby': return 'salon';
-        case 'en_cours': return 'jeu';
-        case 'terminee': return 'fin';
-        default: return 'accueil';
-    }
-}
 
 /**
  * Avatar de chaque joueur : son rang dans la liste des joueurs de la partie (même ordre pour tous, donné par le

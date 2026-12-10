@@ -1,15 +1,18 @@
 /*
- * Logique du jeu « Énigmes » : des fonctions pures, sans DOM ni librairie, testées par `npm test` (tests/).
+ * Logique du jeu « Énigmes » : des fonctions pures, sans DOM, testées par `npm test` (tests/). De la librairie,
+ * seulement ses briques d'équipe (`briques.js`, fonctions pures elles aussi).
  * Un nouveau jeu garde cette séparation : la logique ici (testable), l'affichage dans src/affichage/ et src/main.js.
  */
+import { ecranDe as ecranDeLaPartie } from './briques.js';
 
-/** Écran à montrer pour un état de partie (`api.multijoueur.partie().etat()`). */
+/**
+ * Écran à montrer pour un état de partie (`api.multijoueur.partie().etat()`) : celui de l'étape (brique `ecranDe()`
+ * de la librairie, le salon s'appelant ici `lobby`), et la fin dès que le serveur l'a décidée.
+ */
 export function ecranDe(etat) {
-    if (etat.etape === 'hors') return 'accueil';
-    if (etat.etape === 'lobby') return 'lobby';
+    const ecran = ecranDeLaPartie(etat, { lobby: 'lobby' });
     // Fin décidée par le serveur (tout résolu par chacun, ou chrono écoulé)
-    if (etat.epreuve && etat.epreuve.fin != null) return 'fin';
-    return 'jeu';
+    return ecran === 'jeu' && etat.epreuve && etat.epreuve.fin != null ? 'fin' : ecran;
 }
 
 /**

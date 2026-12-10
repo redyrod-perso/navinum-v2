@@ -28,8 +28,9 @@
  *   fin                              // dernier entrepôt réglé : partie finie
  * }
  */
+import { cloreVote as cloreVoteEquipe, ouvrirVote, voteOuvert as voteOuvertEquipe, voter as voterEquipe } from './briques.js';
 import {
-    annuler as annulerEntrepot, creerEntrepot, ETATS_COINCEES, etiquetteEn, finDEntrepot, issueDuVote, juger as jugerEntrepot,
+    annuler as annulerEntrepot, creerEntrepot, DUREE_VOTE, ETATS_COINCEES, etiquetteEn, finDEntrepot, juger as jugerEntrepot,
     recommencer as recommencerEntrepot, restant, tirerPlan,
 } from './entrepot.js';
 import { jouerAvecCoequipier, scoreEntrepot } from './jeu.js';
@@ -62,22 +63,6 @@ export class Abandon extends Error {
 }
 
 const SENS = { gauche: -1, droite: 1 };
-
-/**
- * Joueurs humains présents, dans l'ordre de la partie : ceux de `presents` (`partie.etat().presents`, qui n'a jamais
- * un joueur parti, #357). `presents` vide (présence pas encore connue) : les joueurs pas partis. Le joueur de la page
- * (`moi`) compte toujours comme présent.
- * @param {Array<{nom: string, bot?: boolean, parti?: boolean}>} joueurs - dans l'ordre de la partie
- * @returns {string[]}
- */
-export function presentsDe(joueurs, presents = [], moi = null) {
-    return joueurs.filter(j => !j.bot && (j.nom === moi || (presents.length ? presents.includes(j.nom) : !j.parti))).map(j => j.nom);
-}
-
-/** Arbitre : le joueur présent de plus petit rang (jamais un bot), voir `presentsDe()`. */
-export function arbitre(joueurs, presents = [], moi = null) {
-    return presentsDe(joueurs, presents, moi)[0] ?? null;
-}
 
 /**
  * Plans de la partie : un par difficulté, retourné en miroir une fois sur deux, avec son temps limite. `allege` (joueur
@@ -331,44 +316,44 @@ export function enAttenteDeVerdict(etat) {
         .map(c => ({ element: c.element, etiquette: etat.zones.find(z => z.x === c.x && z.y === c.y).zone, x: c.x, y: c.y }));
 }
 
-/** Vote ouvert (sans issue), ou null. */
+/** Vote ouvert de l'état partagé (sans issue), ou null. */
 export function voteOuvert(etat) {
-    return etat?.vote && !etat.vote.issue ? etat.vote : null;
+    return voteOuvertEquipe(etat?.vote);
 }
 
-/** Un joueur propose de recommencer l'entrepôt ; il vote oui. Abandon si un vote est déjà ouvert. */
+/**
+ * Un joueur propose de recommencer l'entrepôt ; il vote oui. Abandon si un vote est déjà ouvert. Vote d'équipe de la
+ * librairie (`ouvrirVote`, `voter`, `cloreVote` : briques d'équipe, #369).
+ */
 export function proposer(etat, ctx, { joueur, maintenant }) {
     enJeu(etat, ctx, maintenant);
-    if (voteOuvert(etat)) throw new Abandon('vote déjà ouvert');
-    return { etat: { ...etat, vote: { par: joueur, a: maintenant, oui: [joueur] } } };
+    const vote = ouvrirVote(etat.vote, { joueur, maintenant });
+    if (!vote) throw new Abandon('vote déjà ouvert');
+    return { etat: { ...etat, vote } };
 }
 
 /** Vote d'un joueur sur le vote ouvert à `a` : un non le refuse tout de suite. */
 export function voter(etat, ctx, { joueur, oui, a, maintenant }) {
     enJeu(etat, ctx);
-    const vote = voteOuvert(etat);
-    if (!vote || vote.a !== a) throw new Abandon('vote fini');
-    if (!oui) return { etat: { ...etat, vote: { ...vote, issue: 'refuse', non: joueur, fin: maintenant } } };
-    return { etat: { ...etat, vote: { ...vote, oui: [...new Set([...vote.oui, joueur])] } } };
+    const vote = voterEquipe(etat.vote, { joueur, oui, a, maintenant });
+    if (!vote) throw new Abandon('vote fini');
+    return { etat: { ...etat, vote } };
 }
 
 /**
  * L'arbitre clôt le vote : accepté quand tous les présents ont dit oui (les bots disent toujours oui) → l'entrepôt
- * recommence ; annulé après 20 s. Abandon tant qu'il est en cours.
+ * recommence ; annulé après `DUREE_VOTE`. Abandon tant qu'il est en cours.
  * @returns {{ etat, issue, aJuger }}
  */
 export function cloreVote(etat, ctx, { presents, bots = [], maintenant }) {
     enJeu(etat, ctx);
-    const vote = voteOuvert(etat);
-    if (!vote) throw new Abandon('pas de vote');
-    const issue = issueDuVote({ vote }, presents, maintenant, bots);
-    if (issue === 'annule') return { etat: { ...etat, vote: { ...vote, issue, fin: maintenant } }, issue, aJuger: [] };
-    if (issue !== 'accepte') throw new Abandon('vote en cours');
+    if (!voteOuvert(etat)) throw new Abandon('pas de vote');
+    const clos = cloreVoteEquipe(etat.vote, { presents, bots, maintenant, duree: DUREE_VOTE });
+    if (!clos) throw new Abandon('vote en cours');
+    const { vote, issue } = clos;
+    if (issue === 'annule') return { etat: { ...etat, vote }, issue, aJuger: [] };
     const r = recommencerEntrepot(entrepotDe(etat, ctx));
-    return {
-        etat: { ...versEtat(etat, r.entrepot, ctx.noms), vote: { ...vote, issue, fin: maintenant } },
-        issue, aJuger: aJugerDe(r.entrepot, r.aJuger),
-    };
+    return { etat: { ...versEtat(etat, r.entrepot, ctx.noms), vote }, issue, aJuger: aJugerDe(r.entrepot, r.aJuger) };
 }
 
 /**

@@ -1,9 +1,10 @@
-// La partie à plusieurs (#347) : état partagé, actions par modifier(), arbitre, caisse lourde à deux, vote, fin.
+// La partie à plusieurs (#347) : état partagé, actions par modifier(), caisse lourde à deux, vote, fin. L'arbitre et
+// le vote d'équipe eux-mêmes sont des briques de la librairie (#369), testées avec elle.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    Abandon, annuler, arbitre, cloreVote, COUT_RETOUR, presentsDe, ECART_HORLOGES, enAttenteDeVerdict, entrepotDe,
+    Abandon, annuler, cloreVote, COUT_RETOUR, ECART_HORLOGES, enAttenteDeVerdict, entrepotDe,
     entrepotRegle, entrepotSuivant, etatDeDepart, finir, juger, mondeAffiche, PAUSE, planDe, pousser,
     proposer, recaler, revenirAvantBlocage, tirerPlans, voteOuvert, voter,
 } from '../src/logique/equipe.js';
@@ -54,25 +55,6 @@ function serveur(etat) {
     };
     return s;
 }
-
-test('arbitre : le joueur présent de plus petit rang, jamais un bot ; il change quand il part', () => {
-    const joueurs = [{ nom: 'Léa' }, { nom: 'Sam' }, { nom: 'Ali' }, { nom: 'Nellie', bot: true }];
-    assert.equal(arbitre(joueurs, ['Léa', 'Sam', 'Ali'], 'Sam'), 'Léa');
-    assert.equal(arbitre(joueurs, ['Sam', 'Ali'], 'Sam'), 'Sam', 'Léa est partie');
-    assert.equal(arbitre(joueurs, ['Ali'], 'Ali'), 'Ali');
-    assert.equal(arbitre(joueurs, ['Ali'], 'Sam'), 'Sam', 'la page compte comme présente (présence pas encore reçue)');
-    assert.equal(arbitre([{ nom: 'Léa', parti: true }, { nom: 'Sam' }], [], null), 'Sam', 'présence inconnue : joueurs non partis');
-    assert.equal(arbitre([{ nom: 'Nellie', bot: true }], ['Nellie'], null), null);
-});
-
-test('arbitre : un joueur parti (page quittée) ne l\'est plus, même si la présence le garde encore un instant', () => {
-    const joueurs = [{ nom: 'Léa', parti: true }, { nom: 'Sam' }, { nom: 'Nellie', bot: true }];
-    // `presents` de la librairie n'a jamais un joueur parti (#357), même si la présence temps réel le garde encore
-    assert.equal(arbitre(joueurs, ['Sam'], 'Sam'), 'Sam');
-    assert.deepEqual(presentsDe(joueurs, ['Sam'], 'Sam'), ['Sam']);
-    assert.deepEqual(presentsDe(joueurs, [], 'Sam'), ['Sam'], 'présence pas encore connue : les joueurs pas partis');
-    assert.equal(arbitre([{ nom: 'Léa' }, { nom: 'Sam' }], ['Léa', 'Sam'], 'Sam'), 'Léa', 'Léa revenue : elle reprend l\'arbitrage');
-});
 
 test('état de départ : premier entrepôt ouvert, objets et étiquettes du lot, rien de joué', () => {
     const e = partie(['p3', 'p1'], { debut: 5000 });

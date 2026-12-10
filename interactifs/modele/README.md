@@ -11,7 +11,9 @@ npm run dev                               # Vite ; /build, /theme et /config.js 
 
 - `public/navinum.json` : manifeste (configuration, énigmes avec solution **secrète**, épreuve, gamification et
   médaille).
-- `src/logique/` : les règles du jeu en fonctions pures (sans DOM ni librairie), testées par `npm test` (`tests/`).
+- `src/logique/` : les règles du jeu en fonctions pures (sans DOM), testées par `npm test` (`tests/`). De la
+  librairie, seulement ses **briques d'équipe** (`briques.js` : `ecranDe()` ici ; un jeu d'équipe y ajoute
+  `arbitre()` et le vote), lues sur `NavinumAPI` ; `tests/navinum.js` les charge pour `npm test`.
 - `src/affichage/dom.js` : rendu sans framework (jamais de HTML construit à partir de textes), qui garde la saisie et
   le focus d'un rendu à l'autre, et annonces aux lecteurs d'écran.
 - `src/etat.js` : l'état de la page, à un seul endroit, et la librairie `api` créée une fois.

@@ -9,7 +9,8 @@ import { Plateau } from '../affichage/plateau.js';
 import { conseil } from '../logique/bot.js';
 import { coincees } from '../logique/entrepot.js';
 import { presentsDuVote } from '../logique/arbitrage.js';
-import { enAttenteDeVerdict, mondeAffiche, presentsDe, voteOuvert } from '../logique/equipe.js';
+import { presentsDe } from '../logique/briques.js';
+import { enAttenteDeVerdict, mondeAffiche, voteOuvert } from '../logique/equipe.js';
 import { duree, majuscule } from '../logique/libelles.js';
 import { ctx, enJeu, etat, ficheDe, joueurs, maintenant, moi, noms, nomZone, objet, seulAvecLeBot, textes } from '../etat.js';
 import { contenuDuCarnet, ouvrirCarnet, rendreCarnet } from '../jeu/carnet.js';
@@ -58,7 +59,7 @@ export function construireJeu(p) {
         carnet));
     commandes.brancher();
     poserMesDockers();
-    envoyerPositions(true);
+    envoyerPositions();
 }
 
 export function majJeu() {

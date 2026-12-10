@@ -1,10 +1,12 @@
 /*
- * Positions envoyées aux autres joueurs (signal `position`) : quand envoyer, et sous quelle forme. Sans DOM ni Phaser.
+ * Positions envoyées aux autres joueurs (signal `position`) : sous quelle forme. Sans DOM ni Phaser.
  *
- * On n'envoie pas chaque pas : un message quand le joueur part, s'arrête ou change de direction, et pendant qu'il
- * marche (la librairie n'en laisse partir qu'un par intervalle, 250 ms par défaut, et seul le dernier compte). À
- * l'arrêt, seulement un battement toutes les `battement` ms (5 s) : un joueur qui se reconnecte, ou dont la
- * présence n'a pas été vue, retrouve ainsi tout le monde ; et `forcer()` quand un joueur vient d'arriver.
+ * Quand envoyer, c'est la brique `partie.positions()` de la librairie (#369) : à chaque image le jeu lui donne la
+ * position encodée (`encoderPosition`), et seul ce qui change part (en marchant ; au départ, à l'arrêt, au
+ * changement d'orientation ou de salle), au rythme des signaux (250 ms par défaut, seul le dernier compte). À
+ * l'arrêt, un battement toutes les `BATTEMENT` ms (5 s), et tout est renvoyé quand un joueur arrive : un joueur qui
+ * se reconnecte, ou dont la présence n'a pas été vue, retrouve ainsi tout le monde. La précision (centièmes de tuile)
+ * fixe ce qui « change ».
  */
 
 /** Intervalle du battement à l'arrêt (ms). */
@@ -13,13 +15,6 @@ export const BATTEMENT = 5000;
 export const ORIENTATIONS = Object.freeze(['se', 'so', 'ne', 'no']);
 /** Précision envoyée : centièmes de tuile (entiers, moins d'octets ; invisible à l'écran). */
 const ECHELLE = 100;
-
-/** Direction du monde → l'une de 8 directions (0 à 7), ou -1 à l'arrêt. */
-export function directionDiscrete(dir) {
-    if (!dir || (dir.x === 0 && dir.y === 0)) return -1;
-    const angle = Math.atan2(dir.y, dir.x);
-    return (Math.round(angle / (Math.PI / 4)) + 8) % 8;
-}
 
 /** Données du signal `position` : { x, y, o, m, s } (centièmes de tuile, orientation, marche 1/0, salle #263). */
 export function encoderPosition({ x, y }, orient, bouge, salle = null) {
@@ -46,33 +41,5 @@ export function lirePosition(donnees, largeur, hauteur) {
         orient: ORIENTATIONS.includes(donnees.o) ? donnees.o : 'so',
         bouge: donnees.m === 1,
         salle: salleDe(donnees),
-    };
-}
-
-/**
- * Émetteur : à chaque image, `suivant(position, dir, orient, bouge, t)` rend les données à envoyer, ou null s'il n'y
- * a rien de neuf (`t` : heure locale en ms, pour le battement). `forcer()` fait partir la prochaine position même à
- * l'arrêt.
- */
-export function creerEmetteur({ battement = BATTEMENT } = {}) {
-    let derniere = null; // { d, bouge, x, y, t }
-    let force = true; // la première position part toujours (entrée dans la salle)
-
-    return {
-        forcer() {
-            force = true;
-        },
-        /** `salle` (#263) : la salle du joueur, jointe à chaque position (changer de salle force l'envoi). */
-        suivant(position, dir, orient, bouge, t = 0, salle = null) {
-            const d = bouge ? directionDiscrete(dir) : -1;
-            const change = !derniere || derniere.d !== d || derniere.bouge !== bouge;
-            const avance = bouge && (position.x !== derniere?.x || position.y !== derniere?.y);
-            const bat = Boolean(derniere) && t - derniere.t >= battement;
-            const autreSalle = Boolean(derniere) && derniere.salle !== salle;
-            if (!force && !change && !avance && !bat && !autreSalle) return null;
-            force = false;
-            derniere = { d, bouge, x: position.x, y: position.y, t, salle };
-            return encoderPosition(position, orient, bouge, salle);
-        },
     };
 }
