@@ -65,8 +65,8 @@ réponse, tient les scores et désigne le gagnant. Son organisation est **celle 
 - `src/main.js` : seulement le démarrage et le branchement sur Navinum.
 
 Chaque module importe ce dont il a besoin, et aucun fichier ne dépasse 400 lignes : au-delà, il se découpe. Exemple
-d'un jeu complet ainsi rangé : « La malle à ranger » (`interactifs/rangement`, voir son README, « Organisation des
-sources »).
+de jeux complets ainsi rangés : « La malle à ranger » (`interactifs/rangement`, voir son README, « Organisation des
+sources ») et « Les Archives oubliées » (`interactifs/archives-oubliees`, avec Phaser à part dans `src/scenes/`).
 
 **Rendu en multijoueur** : l'écran se redessine quand un autre joueur marque. `remplacer()` (`src/affichage/dom.js`)
 garde le texte saisi et le focus ; un champ qui change de sens prend une autre `data-cle` et repart vide. Le focus
@@ -351,7 +351,7 @@ voix.onErreur((info) => afficherMessage(info.message));
   lecture des messages (`media-src blob:`).
 - Prévoir un bouton pour couper le son des messages reçus : `voix.couperSon(true | false)` (état `sonCoupe`).
 - `voix.fermer()` en quittant l'écran de jeu. Détail : README de la librairie, « Messages vocaux ».
-- **Exemple** : « Les Archives oubliées » (#293) : `brancherVoix()` dans `src/main.js`, affichage dans
+- **Exemple** : « Les Archives oubliées » (#293) : `brancherVoix()` dans `src/jeu/voix.js`, affichage dans
   `src/reseau/voix.js` (testé) ; sa touche V se branche à côté des signaux, pour être ignorée quand un panneau est ouvert.
 
 ### Étapes qui s'ouvrent et état commun de l'équipe (`requiert`, `partie.etatPartage`, 0.42.0, #256)
@@ -402,7 +402,8 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange reçoit 
 - `partie.quitter()` (bouton « Quitter ») reste **définitif** : pas de retour.
 - **Mode borne** (`memoriser: false`) : pas de retour, rien n'est gardé sur l'appareil ; le joueur suivant repart de
   l'accueil.
-- **Exemple** : « Les Archives oubliées » (`interactifs/archives-oubliees/src/main.js`, `demarrer()`).
+- **Exemple** : « Les Archives oubliées » (`interactifs/archives-oubliees/src/main.js`, `demarrer()`, et
+  `src/jeu/partie.js`).
 
 ### Indices progressifs en texte (`partie.indice(element)`, 0.45.0, #259)
 

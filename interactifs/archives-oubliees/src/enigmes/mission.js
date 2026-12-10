@@ -189,3 +189,20 @@ export function formaterDuree(ms) {
     const s = Math.max(0, Math.round(ms / 1000));
     return `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`;
 }
+
+/**
+ * Issue de la mission pour l'écran de fin (#370) : gagnée ou non, titre et phrase de résumé. `e` : état de la partie
+ * (`epreuve`, `gagnant`, `moi`) ; `seul` : entraînement (un seul joueur dans la partie). Mode coopératif : le
+ * résultat du serveur ; sinon, toutes les énigmes résolues. Course à plusieurs : qui la gagne.
+ * @returns {{ gagne: boolean, titre: string, resume: string }}
+ */
+export function issueMission(e, enigmes, { seul }) {
+    const ep = e.epreuve;
+    const { resolues, total } = progression(enigmes, ep);
+    const gagne = ep?.mode === 'cooperatif' ? ep.resultat === 'gagne' : resolues === total;
+    const titre = gagne ? 'Mission accomplie !' : 'Temps écoulé';
+    const resume = ep?.mode === 'course' && !seul
+        ? (e.gagnant ? `${e.gagnant === e.moi ? 'Vous gagnez' : `${e.gagnant} gagne`} la course aux énigmes.` : 'Égalité : pas de gagnant.')
+        : `${seul ? 'Entraînement' : 'Équipe'} : ${resolues} énigme${resolues > 1 ? 's' : ''} résolue${resolues > 1 ? 's' : ''} sur ${total}.`;
+    return { gagne, titre, resume };
+}

@@ -114,7 +114,7 @@ test('indices : ma part rattachée à son énigme, déjà partagée ou non ; ind
 });
 
 // --- Mission (#263) ---------------------------------------------------------------------------------------------------
-import { MISSION_DEFAUT, alerteEntre, bilan, formaterDuree, lireMission } from '../src/enigmes/mission.js';
+import { MISSION_DEFAUT, alerteEntre, bilan, formaterDuree, issueMission, lireMission } from '../src/enigmes/mission.js';
 
 test('mission : titre, briefing et alertes (triées, invalides écartées), valeurs par défaut', () => {
     const m = lireMission({ mission: { titre: ' Mission X ', briefing: 'Entrez.', alertes: [
@@ -149,4 +149,19 @@ test('mission : bilan (résolues, indices, erreurs, durée, énigmes de chaque j
     assert.deepEqual(b.parJoueur.map((j) => [j.nom, j.resolues]), [['Alice', ['Le globe']], ['Bob', ['Le registre']]]);
     assert.equal(formaterDuree(754_000), '12 min 34 s');
     assert.equal(bilan({}, ENIGMES).duree, null);
+});
+
+test('issue de la mission (#370) : coopératif selon le serveur, sinon tout résolu ; résumé d’équipe, d’entraînement, de course', () => {
+    const un = { resolus: [{ index: 0, joueur: 'Bob', a: 1 }], verrouilles: [] };
+    assert.deepEqual(issueMission({ epreuve: { ...un, mode: 'cooperatif', resultat: 'perdu' } }, ENIGMES, { seul: false }),
+        { gagne: false, titre: 'Temps écoulé', resume: 'Équipe : 1 énigme résolue sur 5.' });
+    assert.equal(issueMission({ epreuve: { ...un, mode: 'cooperatif', resultat: 'gagne' } }, ENIGMES, { seul: false }).titre, 'Mission accomplie !');
+    assert.equal(issueMission({ epreuve: null }, ENIGMES, { seul: true }).resume, 'Entraînement : 0 énigme résolue sur 5.');
+    const tout = { resolus: ENIGMES.map((e) => ({ index: e.rang, joueur: 'Bob', a: 1 })), verrouilles: [] };
+    assert.equal(issueMission({ epreuve: tout }, ENIGMES, { seul: true }).gagne, true, 'hors coopératif : tout résolu');
+    const course = { ...un, mode: 'course' };
+    assert.equal(issueMission({ epreuve: course, gagnant: 'Moi', moi: 'Moi' }, ENIGMES, { seul: false }).resume, 'Vous gagnez la course aux énigmes.');
+    assert.equal(issueMission({ epreuve: course, gagnant: 'Bob', moi: 'Moi' }, ENIGMES, { seul: false }).resume, 'Bob gagne la course aux énigmes.');
+    assert.equal(issueMission({ epreuve: course, gagnant: null, moi: 'Moi' }, ENIGMES, { seul: false }).resume, 'Égalité : pas de gagnant.');
+    assert.equal(issueMission({ epreuve: course }, ENIGMES, { seul: true }).resume, 'Entraînement : 1 énigme résolue sur 5.', 'course seul : entraînement');
 });

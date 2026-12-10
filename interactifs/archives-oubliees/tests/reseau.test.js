@@ -6,7 +6,7 @@ import { BATTEMENT, encoderPosition, lirePosition } from '../src/reseau/position
 import { SIGNAUX, creerFileSignaux, creerLimiteur, encoderSignal, lireSignal } from '../src/reseau/signaux.js';
 import {
     annonceChrono, autresJoueurs, avatars, changementsPresence, codeLisible, dureeMission, echeance,
-    formaterRestant, phrasePresence, departDe,
+    formaterRestant, phrasePresence, departDe, seulDans, texteEquipe,
 } from '../src/reseau/equipe.js';
 
 const proche = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) <= eps, `${a} ≉ ${b}`);
@@ -203,3 +203,21 @@ test('salles : la salle voyage avec la position et les signaux ; changer de sall
         JSON.stringify(encoderPosition({ x: 3, y: 3 }, 'se', false, 'vestibule')));
 });
 
+
+// --- Sortis de main.js (#370) ----------------------------------------------------------------------------------------
+test('équipe : seul dans la partie (entraînement) tant qu’un seul joueur ne l’a pas quittée ; sans partie, seul', () => {
+    assert.equal(seulDans(null), true);
+    assert.equal(seulDans({ joueurs: [{ nom: 'Moi' }] }), true);
+    assert.equal(seulDans({ joueurs: [{ nom: 'Moi' }, { nom: 'Léa', parti: true }] }), true, 'Léa est partie');
+    assert.equal(seulDans({ joueurs: [{ nom: 'Moi' }, { nom: 'Léa' }] }), false);
+});
+
+test('équipe : ligne « Équipe » (moi, déconnecté, coéquipier dans une autre salle)', () => {
+    const e = {
+        joueurs: [{ nom: 'Léa' }, { nom: 'Moi', moi: true }, { nom: 'Tom' }, { nom: 'Ali' }],
+        presents: ['Léa', 'Moi', 'Ali'],
+    };
+    assert.equal(texteEquipe(e), 'Équipe : Léa, Moi (vous), Tom (déconnecté), Ali');
+    assert.equal(texteEquipe(e, (nom) => (nom === 'Ali' ? 'Observatoire' : null)),
+        'Équipe : Léa, Moi (vous), Tom (déconnecté), Ali (Observatoire)', 'la salle d’un absent n’est pas dite');
+});
