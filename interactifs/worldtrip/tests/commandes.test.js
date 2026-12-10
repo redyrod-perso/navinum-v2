@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     borneJoystick, directionClavier, directionJoystick, estToucheDeplacement, facteurMolette, facteurPincement,
+    estToucheMaj, raccourciDe,
 } from '../src/logique/commandes.js';
 
 test('clavier : ZQSD et WASD (mêmes codes physiques), flèches, diagonale normalisée, opposées annulées', () => {
@@ -30,4 +31,23 @@ test('zoom : doigts écartés ou molette vers l’écran avancent la caméra', (
     assert.equal(facteurPincement(0, 100), 1);
     assert.ok(facteurMolette(-100) < 1 && facteurMolette(100) > 1);
     assert.equal(facteurMolette(10000), facteurMolette(200));
+});
+
+test('Maj gauche ou droite : courir ; les autres touches non', () => {
+    assert.ok(estToucheMaj('ShiftLeft') && estToucheMaj('ShiftRight'));
+    assert.ok(!estToucheMaj('KeyW') && !estToucheMaj('ControlLeft'));
+});
+
+test('raccourcis : E, J, Échap partout ; Entrée et Tab seulement quand aucun bouton n’a le focus', () => {
+    const touche = (code, key, plus = {}) => ({ code, key, ...plus });
+    assert.equal(raccourciDe(touche('KeyE', 'e'), false), 'interagir');
+    assert.equal(raccourciDe(touche('KeyE', 'E', { shiftKey: true }), false), 'interagir');
+    assert.equal(raccourciDe(touche('KeyJ', 'j'), false), 'carnet');
+    assert.equal(raccourciDe(touche('Escape', 'Escape'), false), 'menu');
+    assert.equal(raccourciDe(touche('Enter', 'Enter'), true), 'interagir');
+    assert.equal(raccourciDe(touche('Enter', 'Enter'), false), null); // Entrée active le bouton qui a le focus
+    assert.equal(raccourciDe(touche('Tab', 'Tab'), true), 'autour');
+    assert.equal(raccourciDe(touche('Tab', 'Tab'), false), null); // Tab passe au bouton suivant
+    assert.equal(raccourciDe(touche('Tab', 'Tab', { shiftKey: true }), true), null);
+    assert.equal(raccourciDe(touche('KeyW', 'z'), true), null);
 });

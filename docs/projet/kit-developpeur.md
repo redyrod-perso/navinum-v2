@@ -962,6 +962,14 @@ build qu'il n'y a qu'un `vendor-babylon-*.js` et pas d'autre gros fichier dans `
   Babylon.js : `scene.detachControl()` coupe alors l'écoute de Babylon.js (sinon, au doigt, il écrit « Max number of
   touches exceeded » dans la console). Exemple : WorldTrip (`interactifs/worldtrip`, #373), joystick qui apparaît sous
   le pouce, glisser pour la caméra, pincer pour le zoom.
+- **Étiquettes et repères en HTML** au-dessus d'un point de la scène : à chaque image, après `scene.render()`,
+  `Vector3.Project(point, Matrix.IdentityReadOnly, scene.getTransformMatrix(), camera.viewport.toGlobal(canvas.clientWidth,
+  canvas.clientHeight))` donne sa position en pixels CSS (`z` entre 0 et 1 : devant la caméra). Réutiliser les mêmes
+  éléments d'une image à l'autre (`transform`), ne changer leur texte que s'il change.
+- **Un second personnage animé** (PNJ) à partir du même `.glb` : ``conteneur.instantiateModelsToScene((nom) =>
+  `pnj-${nom}`, true)`` copie maillages, squelette et animations (`true` : matières copiées, donc teintables à part).
+  **Un objet à faire disparaître** (ramassé) : un nœud nommé par objet dans le `.glb` (ne pas le joindre au décor),
+  puis `noeud.setEnabled(false)`. Exemple : WorldTrip, partie 2 (`objets.glb`, Rosa).
 - **Mesurer** le premier affichage et les images par seconde sur un téléphone moyen, en plus de l'ordinateur.
   `Emulation.setCPUThrottlingRate` de Chrome ralentit le processeur ; Chrome sans écran (`--headless`) rend par défaut
   en logiciel (swiftshader), bien plus lent qu'un vrai processeur graphique : ses images par seconde ne disent rien.
@@ -976,7 +984,11 @@ Dévoilement (`interactifs/devoilement/src/main.js`).
   scène change. Avec Phaser, créer le canvas soi-même et le passer au jeu (`new Phaser.Game({ canvas, type:
   Phaser.WEBGL, … })`), ou poser les attributs sur `game.canvas` après le démarrage.
 - **Annonces** : un élément `aria-live="polite"` hors du canvas reçoit, en texte, ce qui se passe (objet trouvé, tour du
-  joueur, fin de partie). Jamais une information donnée seulement par le dessin, la couleur ou le son.
+  joueur, fin de partie). Jamais une information donnée seulement par le dessin, la couleur ou le son. Piège : pendant
+  qu'un `<dialog>` est ouvert par `showModal()`, tout le reste de la page est inerte, **zone d'annonce comprise** : ce
+  qui arrive dans le panneau (réponse d'un personnage) va dans une zone `aria-live` du panneau lui-même, ou en
+  `aria-describedby` du bouton qui prend le focus. Autre piège : l'événement `close` d'un `<dialog>` arrive après
+  `close()` ; pour savoir si un panneau est ouvert, lire `dialog.open`.
 - **Commandes en `<button>` HTML hors du canvas** (flèches, actions, pause, son), avec un libellé (`aria-label`) et
   `aria-pressed` pour les bascules ; zones de toucher de 44 px au moins (voir Smartphones). Les menus, règles, scores et
   écrans de fin sont aussi en HTML, pas dessinés.

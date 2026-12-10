@@ -11,11 +11,14 @@ const COMMANDES_CLAVIER = [
     ['Maj', 'courir'],
     ['Souris, bouton enfoncé', 'tourner la caméra'],
     ['Molette', 'zoomer'],
+    ['E', 'parler, examiner'],
+    ['J, Tab, Échap', 'carnet, autour de moi, menu'],
 ];
 const COMMANDES_TACTILES = [
     ['Pouce à gauche', 'joystick pour se déplacer (à fond : courir)'],
     ['Glisser à droite', 'tourner la caméra'],
     ['Pincer', 'zoomer'],
+    ['Bouton en bas à droite', 'parler, examiner'],
 ];
 
 /** Construit l'écran ; rend { racine, progres(fraction, etape), pret(onEntrer), erreur(message) }. */

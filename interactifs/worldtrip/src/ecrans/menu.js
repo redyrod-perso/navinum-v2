@@ -1,0 +1,88 @@
+/*
+ * Menu (Échap ou bouton « Menu ») : qualité, vitesse de la caméra, axe vertical, mouvements réduits, couleur du
+ * personnage, aide, « Reprendre ». Chaque réglage s'applique aussitôt (`surChanger(options)`) ; il est gardé à la
+ * fermeture du menu (api.memoire, voir main.js).
+ */
+import { el } from '../affichage/dom.js';
+import { etatLocal } from '../etat.js';
+import { SENSIBILITES, mouvementsReduits } from '../logique/carnet.js';
+import { ouvrirPanneau } from './panneau.js';
+
+const QUALITES = [['auto', 'Auto'], ['basse', 'Basse'], ['haute', 'Haute']];
+
+export const AIDE_CLAVIER = [
+    ['ZQSD, WASD ou flèches', 'se déplacer'],
+    ['Maj', 'courir'],
+    ['Souris, bouton enfoncé', 'tourner la caméra'],
+    ['Molette', 'zoomer'],
+    ['E ou Entrée', 'parler, examiner'],
+    ['J', 'carnet de voyage'],
+    ['Tab', 'autour de moi'],
+    ['Échap', 'menu'],
+];
+export const AIDE_TACTILE = [
+    ['Pouce à gauche', 'joystick pour se déplacer (à fond : courir)'],
+    ['Glisser à droite', 'tourner la caméra'],
+    ['Pincer', 'zoomer'],
+    ['Bouton en bas à droite', 'parler, examiner'],
+];
+
+export const listeAide = (lignes) => el('ul', { class: 'wt-aide' },
+    lignes.map(([touche, action]) => el('li', {}, el('strong', {}, touche), ` : ${action}`)));
+
+export function ouvrirMenu(options, { surChanger, surFermer }) {
+    const changer = (cle, valeur) => {
+        options = { ...options, [cle]: valeur };
+        surChanger(options);
+    };
+    const radios = (nom, legende, valeurs, actuelle, cle, convertir = (v) => v) => el('fieldset', { class: 'wt-menu__groupe' },
+        el('legend', {}, legende),
+        el('div', { class: 'wt-menu__choix' }, valeurs.map(([valeur, texte, style]) => el('label', { class: 'wt-menu__option', style },
+            el('input', {
+                type: 'radio', name: nom, value: String(valeur), checked: valeur === actuelle,
+                onchange: (e) => changer(cle, convertir(e.target.value)),
+            }),
+            el('span', {}, texte)))));
+
+    let panneau = null;
+    panneau = ouvrirPanneau({
+        titre: 'Menu',
+        classe: 'wt-panneau--menu',
+        contenu: [
+            radios('qualite', 'Qualité de l’image', QUALITES, options.qualite, 'qualite'),
+            el('label', { class: 'nv-champ wt-menu__groupe' },
+                el('span', {}, 'Vitesse de la caméra'),
+                el('input', {
+                    type: 'range', class: 'wt-menu__curseur', min: String(SENSIBILITES[0]), max: String(SENSIBILITES.at(-1)), step: '1',
+                    value: String(options.sensibilite), 'aria-valuetext': `${options.sensibilite} sur 5`,
+                    oninput: (e) => {
+                        e.target.setAttribute('aria-valuetext', `${e.target.value} sur 5`);
+                        changer('sensibilite', Number(e.target.value));
+                    },
+                })),
+            el('label', { class: 'wt-menu__case' },
+                el('input', { type: 'checkbox', checked: options.inverser, onchange: (e) => changer('inverser', e.target.checked) }),
+                el('span', {}, 'Inverser l’axe vertical de la caméra')),
+            el('label', { class: 'wt-menu__case' },
+                el('input', {
+                    type: 'checkbox', checked: mouvementsReduits(options, etatLocal.reduit),
+                    onchange: (e) => changer('reduit', e.target.checked),
+                }),
+                el('span', {}, 'Réduire les mouvements')),
+            radios('couleur', 'Couleur de votre personnage',
+                [1, 2, 3, 4, 5, 6].map((n) => [n, `Couleur ${n}`, `--wt-pastille: var(--nv-joueur-${n})`]),
+                options.couleur, 'couleur', Number),
+            el('details', { class: 'wt-menu__aide' },
+                el('summary', {}, 'Aide'),
+                el('h3', { class: 'wt-panneau__sous-titre' }, 'Au clavier et à la souris'),
+                listeAide(AIDE_CLAVIER),
+                el('h3', { class: 'wt-panneau__sous-titre' }, 'Au doigt'),
+                listeAide(AIDE_TACTILE),
+                el('p', { class: 'nv-petit' }, 'Autour de moi : la liste des lieux proches ; en choisir un y fait marcher votre personnage.')),
+            el('div', { class: 'wt-panneau__actions' },
+                el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => panneau.fermer() }, 'Reprendre')),
+        ],
+        surFermer: () => surFermer(options),
+    });
+    return panneau;
+}

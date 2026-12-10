@@ -1,5 +1,5 @@
 {
-    "description": "Plan du marché (#373) : coordonnées du jeu en mètres, y vers le haut, la mer au sud (z > 15). Lu par le jeu (collisions, départ) et par outils/blender/marche.py (modèle). Un obstacle est une boîte (min, max) ; « cercle » remplace sa base pour les déplacements.",
+    "description": "Plan du marché (#373) : coordonnées du jeu en mètres, y vers le haut, la mer au sud (z > 15). Lu par le jeu (collisions, départ) et par outils/blender/marche.py (modèle). Un obstacle est une boîte (min, max) ; « cercle » remplace sa base pour les déplacements ; « objet » : l'obstacle disparaît quand l'objet est ramassé. Points d'intérêt : PNJ et objets (repère à « hauteur » m au-dessus du sol).",
     "limites": { "minX": -14.6, "maxX": 14.6, "minZ": -14.6, "maxZ": 14.6 },
     "depart": { "x": 0, "z": 10, "angle": 3.14159 },
     "obstacles": [
@@ -23,7 +23,10 @@
         { "nom": "etal-epices", "min": [7.4, 0, 6.3], "max": [10.6, 1, 7.7] },
         { "nom": "caisses-1", "min": [-12.2, 0, 0.4], "max": [-11.2, 0.8, 1.4] },
         { "nom": "caisses-2", "min": [11.2, 0, 6.4], "max": [12.2, 0.8, 7.4] },
-        { "nom": "jarres", "min": [12.6, 0, -6.5], "max": [14.6, 1.1, -4.5] }
+        { "nom": "jarres", "min": [12.6, 0, -6.5], "max": [14.6, 1.1, -4.5] },
+        { "nom": "rosa", "cercle": { "x": -9, "z": -0.4, "r": 0.3 }, "min": [-9.3, 0, -0.7], "max": [-8.7, 1.75, -0.1] },
+        { "nom": "objet1", "objet": "objet1", "min": [8.7, 0, 2.2], "max": [9.3, 0.45, 2.6] },
+        { "nom": "objet2", "objet": "objet2", "cercle": { "x": 3.2, "z": -5.5, "r": 0.3 }, "min": [2.9, 0, -5.8], "max": [3.5, 0.9, -5.2] }
     ],
     "etals": [
         { "nom": "poissons", "x": -9, "z": 1, "marchandise": "poisson", "toile": "bleu" },
@@ -32,8 +35,8 @@
         { "nom": "epices", "x": 9, "z": 7, "marchandise": "epice", "toile": "rouge" }
     ],
     "pointsInteret": [
-        { "id": "pnj", "x": -9, "z": -0.4 },
-        { "id": "objet1", "x": 9, "z": 2.4 },
-        { "id": "objet2", "x": 3.2, "z": -5.5 }
+        { "id": "pnj", "type": "pnj", "x": -9, "z": -0.4, "hauteur": 2.4, "angle": 0 },
+        { "id": "objet1", "type": "objet", "x": 9, "z": 2.4, "hauteur": 1.3 },
+        { "id": "objet2", "type": "objet", "x": 3.2, "z": -5.5, "hauteur": 1.7 }
     ]
 }

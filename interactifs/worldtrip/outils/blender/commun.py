@@ -157,6 +157,19 @@ def tout_joindre(nom):
     return obj
 
 
+def joindre(nom, objets):
+    """Joint les maillages `objets` en un seul objet nommé `nom` (un nœud du .glb, que le jeu peut cacher)."""
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objets:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objets[0]
+    bpy.ops.object.join()
+    obj = bpy.context.active_object
+    obj.name = nom
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    return obj
+
+
 def exporter(fichier, animations=False):
     """Exporte la scène en .glb, sans compression, dans public/modeles/ du jeu ; rend son poids en octets."""
     chemin = os.path.join(DOSSIER_JEU, 'public', 'modeles', fichier)
