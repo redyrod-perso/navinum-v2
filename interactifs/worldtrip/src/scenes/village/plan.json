@@ -7,6 +7,7 @@
     "couleurs": { "ciel": [158, 204, 237], "eau": [92, 194, 181] },
     "limites": { "minX": -16, "maxX": 16, "minZ": -14, "maxZ": 21 },
     "depart": { "x": 0, "z": 6, "angle": 3.14159 },
+    "sortie": { "libelle": "Suivre le chemin", "x": 0, "z": -12.8, "angle": 0 },
     "emplacements": [
         { "id": "bout-ponton", "libelle": "au bout du ponton", "x": -1, "z": 19.6, "angle": 3.14159, "pour": ["pnj", "objet"] },
         { "id": "quai-barques", "libelle": "sur le quai, près des barques", "x": 5.5, "z": 10.6, "angle": 3.14159, "pour": ["pnj", "objet"] },

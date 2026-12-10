@@ -6,34 +6,38 @@ import {
     ECHELLE_LOIN, ECHELLE_PROCHE, PORTEE, aPortee, angleVers, autourDeMoi, echelleRepere, pointsPresents, texteDistance,
 } from '../src/logique/proximite.js';
 import { chemin, commandeVers, ligneLibre } from '../src/logique/trajet.js';
-import { CONTENU_LOT1, obstaclesDeDestination, pointsDeScene } from '../src/logique/voyage.js';
+import { lireVoyage, obstaclesDeDestination } from '../src/logique/voyage.js';
 import {
     OPTIONS_PAR_DEFAUT, compteObjets, lireMemoire, memoireAEcrire, mouvementsReduits, radiansParPixel, ramasser, visiter,
 } from '../src/logique/carnet.js';
 
 const plan = JSON.parse(readFileSync(new URL('../src/scenes/marche/plan.json', import.meta.url)));
 const manifeste = JSON.parse(readFileSync(new URL('../public/navinum.json', import.meta.url)));
-const points = pointsDeScene(plan, CONTENU_LOT1.marche);
+// Voyage par défaut (lot 1) : Rosa derrière l'étal aux poissons, les citrons et l'amphore ; points nommés par emplacement
+const voyage = lireVoyage({ destinations: manifeste.configSchema.properties.destinations.default }, { marche: plan }, { parDefaut: 'marche' });
+const [destination] = voyage;
+const { points } = destination;
+const [PNJ, CITRONS, AMPHORE] = ['etal-poissons', 'devant-citrons', 'pres-fontaine'];
 const obstacles = obstaclesAuSol(obstaclesDeDestination(plan, points));
 const { limites } = plan;
 
 test('points d’intérêt : un objet ramassé n’en est plus un, la marchande reste', () => {
-    assert.deepEqual(pointsPresents(points, []).map((p) => p.id), ['pnj', 'objet1', 'objet2']);
-    assert.deepEqual(pointsPresents(points, ['objet1']).map((p) => p.id), ['pnj', 'objet2']);
-    assert.deepEqual(pointsPresents(points, ['objet1', 'objet2', 'pnj']).map((p) => p.id), ['pnj']);
+    assert.deepEqual(pointsPresents(points, []).map((p) => p.id), [PNJ, CITRONS, AMPHORE]);
+    assert.deepEqual(pointsPresents(points, [CITRONS]).map((p) => p.id), [PNJ, AMPHORE]);
+    assert.deepEqual(pointsPresents(points, [CITRONS, AMPHORE, PNJ]).map((p) => p.id), [PNJ]);
 });
 
 test('les obstacles d’un objet ramassé disparaissent, pas les autres', () => {
     const avant = sansObjetsRamasses(obstacles, []);
-    const apres = sansObjetsRamasses(obstacles, ['objet2']);
+    const apres = sansObjetsRamasses(obstacles, [AMPHORE]);
     assert.equal(avant.length - apres.length, 1);
-    assert.ok(!apres.some((o) => o.nom === 'objet2'));
-    assert.ok(apres.some((o) => o.nom === 'objet1') && apres.some((o) => o.nom === 'pnj'));
+    assert.ok(!apres.some((o) => o.nom === AMPHORE));
+    assert.ok(apres.some((o) => o.nom === CITRONS) && apres.some((o) => o.nom === PNJ));
 });
 
 test('autour de moi : du plus proche au plus loin, avec la distance', () => {
     const liste = autourDeMoi({ x: 9, z: 4 }, points);
-    assert.deepEqual(liste.map((p) => p.id), ['objet1', 'objet2', 'pnj']);
+    assert.deepEqual(liste.map((p) => p.id), [CITRONS, AMPHORE, PNJ]);
     assert.ok(Math.abs(liste[0].distance - 1.6) < 1e-9);
     assert.equal(texteDistance(liste[0].distance), '2 m');
     assert.equal(texteDistance(0.2), '1 m');
@@ -41,11 +45,11 @@ test('autour de moi : du plus proche au plus loin, avec la distance', () => {
 
 test('à portée : le point le plus proche à moins de PORTEE m, sinon rien', () => {
     assert.equal(aPortee({ x: 0, z: 10 }, points), null);
-    assert.equal(aPortee({ x: 9, z: 4 }, points).id, 'objet1');
+    assert.equal(aPortee({ x: 9, z: 4 }, points).id, CITRONS);
     // La marchande, derrière son étal, se parle depuis le devant de l'étal (côté sud)
     const devant = { x: -9, z: 1.7 + RAYON + 0.01 };
     assert.ok(!obstacles.some((o) => touche(devant.x, devant.z, RAYON, o)));
-    assert.equal(aPortee(devant, points).id, 'pnj');
+    assert.equal(aPortee(devant, points).id, PNJ);
 });
 
 test('le repère grossit quand on approche, borné des deux côtés', () => {
@@ -107,26 +111,26 @@ test('commandeVers : la commande fait avancer vers l’étape avec la caméra ig
     assert.equal(commandeVers({ x: 1, z: 1 }, { x: 1, z: 1 }).intensite, 0);
 });
 
-test('carnet : mémoire vide ou abîmée → carnet vide et réglages par défaut', () => {
-    for (const m of [null, 'texte', 42, { carnet: 'x', options: [] }]) {
-        assert.deepEqual(lireMemoire(m), { carnet: { lieux: [], objets: [] }, options: OPTIONS_PAR_DEFAUT });
+test('carnet : mémoire vide ou abîmée → carnet vide, première destination et réglages par défaut', () => {
+    for (const m of [null, 'texte', 42, { carnet: 'x', options: [] }, { version: 2, carnet: 'x', destination: 7 }]) {
+        assert.deepEqual(lireMemoire(m, voyage), { carnet: { lieux: [], objets: [] }, destination: 0, options: OPTIONS_PAR_DEFAUT });
     }
-    const lu = lireMemoire({ carnet: { lieux: ['marche', 'lune'], objets: ['objet2', 'objet2', 'tresor', 7] },
-        options: { qualite: 'ultra', sensibilite: 9, inverser: 'oui', reduit: true, couleur: 6 } });
-    assert.deepEqual(lu.carnet, { lieux: ['marche'], objets: ['objet2'] });
+    const lu = lireMemoire({ version: 2, carnet: { lieux: ['0/marche', 'lune'], objets: ['0/marche/pres-fontaine', '0/marche/pres-fontaine', 'tresor', 7] },
+        options: { qualite: 'ultra', sensibilite: 9, inverser: 'oui', reduit: true, couleur: 6 } }, voyage);
+    assert.deepEqual(lu.carnet, { lieux: ['0/marche'], objets: ['0/marche/pres-fontaine'] });
     assert.deepEqual(lu.options, { ...OPTIONS_PAR_DEFAUT, reduit: true, couleur: 6 });
 });
 
 test('carnet : ramasser et visiter sans doublon, relu à l’identique après écriture (rechargement)', () => {
     let carnet = { lieux: [], objets: [] };
-    carnet = visiter(visiter(carnet, 'marche'), 'marche');
-    carnet = ramasser(ramasser(carnet, 'objet2'), 'objet1');
-    carnet = ramasser(carnet, 'objet2');
-    assert.deepEqual(carnet, { lieux: ['marche'], objets: ['objet1', 'objet2'] });
-    assert.equal(compteObjets(carnet), '2/2');
+    carnet = visiter(visiter(carnet, destination, voyage), destination, voyage);
+    carnet = ramasser(ramasser(carnet, destination, AMPHORE, voyage), destination, CITRONS, voyage);
+    carnet = ramasser(carnet, destination, AMPHORE, voyage);
+    assert.deepEqual(carnet, { lieux: ['0/marche'], objets: ['0/marche/devant-citrons', '0/marche/pres-fontaine'] });
+    assert.equal(compteObjets(carnet, destination), '2/2');
     const options = { ...OPTIONS_PAR_DEFAUT, qualite: 'basse', sensibilite: 5, inverser: true, reduit: false, couleur: 1 };
-    const ecrit = JSON.parse(JSON.stringify(memoireAEcrire({ carnet, options })));
-    assert.deepEqual(lireMemoire(ecrit), { carnet, options });
+    const ecrit = JSON.parse(JSON.stringify(memoireAEcrire({ carnet, destination: 0, options })));
+    assert.deepEqual(lireMemoire(ecrit, voyage), { carnet, destination: 0, options });
     assert.ok(JSON.stringify(ecrit).length < 4096);
 });
 
@@ -138,12 +142,9 @@ test('réglages : mouvements réduits de l’appareil sauf choix du joueur ; vit
     assert.ok(radiansParPixel(1) < radiansParPixel(5));
 });
 
-test('configuration : chaque texte du PNJ et des objets a une valeur par défaut dans le manifeste', () => {
-    const p = manifeste.configSchema.properties;
-    for (const cle of ['nom', 'metier', 'replique', 'choix1', 'reponse1', 'choix2', 'reponse2']) {
-        assert.equal(typeof p.pnj.properties[cle].default, 'string', `pnj.${cle}`);
-    }
-    for (const objet of ['objet1', 'objet2']) {
-        for (const cle of ['nom', 'texte']) assert.equal(typeof p[objet].properties[cle].default, 'string', `${objet}.${cle}`);
-    }
+test('configuration : chaque texte de Rosa et des deux objets a une valeur par défaut dans le manifeste', () => {
+    const rosa = points[0].donnees;
+    for (const cle of ['nom', 'metier', 'replique']) assert.ok(rosa[cle], `pnj.${cle}`);
+    assert.equal(rosa.dialogue.length, 2);
+    for (const p of points.slice(1)) assert.ok(p.donnees.nom && p.donnees.texte, p.id);
 });

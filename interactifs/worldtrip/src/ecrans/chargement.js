@@ -21,9 +21,12 @@ const COMMANDES_TACTILES = [
     ['Bouton en bas à droite', 'parler, examiner'],
 ];
 
-/** Construit l'écran ; rend { racine, progres(fraction, etape), pret(onEntrer), erreur(message) }. */
-export function ecranChargement() {
-    const { config, mobile } = etatLocal;
+/**
+ * Construit l'écran de `destination` ({ titre, accueil }, src/logique/voyage.js) ; rend { racine,
+ * progres(fraction, etape), pret(onEntrer), erreur(message) }.
+ */
+export function ecranChargement(destination) {
+    const { mobile } = etatLocal;
     const barre = el('progress', { class: 'wt-chargement__barre', max: '100', value: '0', 'aria-label': 'Chargement de la destination' });
     // Pas de zone aria-live ici : chaque pourcentage serait lu ; la barre porte la valeur, « prêt » est annoncé
     const etape = el('p', { class: 'nv-doux wt-chargement__etape' }, 'Chargement du moteur 3D…');
@@ -32,8 +35,8 @@ export function ecranChargement() {
         .map(([touche, action]) => el('li', {}, el('strong', {}, touche), ` : ${action}`));
     const racine = el('section', { class: 'wt-chargement nv-panneau', 'aria-labelledby': 'wt-titre' },
         el('p', { class: 'nv-doux wt-chargement__jeu' }, etatLocal.nom),
-        el('h1', { id: 'wt-titre' }, config.titre || etatLocal.nom),
-        config.accueil ? el('p', { class: 'wt-chargement__accueil' }, config.accueil) : null,
+        el('h1', { id: 'wt-titre' }, destination.titre || etatLocal.nom),
+        destination.accueil ? el('p', { class: 'wt-chargement__accueil' }, destination.accueil) : null,
         barre,
         etape,
         el('h2', { class: 'wt-chargement__sous-titre' }, 'Commandes'),

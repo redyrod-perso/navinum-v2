@@ -1,125 +1,339 @@
 {
   "id": "321b5d33-b5da-446b-9b93-089f113df25a",
   "libelle": "WorldTrip",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "editeur": "Navinum",
-  "description": "Voyage éducatif en 3D : le joueur explore une destination (lot 1 : « Le marché », une place méditerranéenne au bord de la mer), parle à une marchande, ramasse des objets et remplit son carnet de voyage, au clavier et à la souris ou au doigt.",
+  "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets et remplit son carnet de voyage, au clavier et à la souris ou au doigt. Destinations, personnages et objets se règlent dans l'admin.",
   "source_type": "html5",
   "pointEntree": "index.html",
   "events": [],
   "configSchema": {
     "type": "object",
     "properties": {
-      "titre": {
-        "title": "Titre de la destination",
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 80,
-        "default": "Le marché"
-      },
-      "accueil": {
-        "title": "Texte d'accueil",
-        "description": "Affiché pendant le chargement de la destination.",
-        "type": "string",
-        "maxLength": 600,
-        "default": "Bienvenue sur la place du marché, au bord de la mer. Promène-toi entre les étals, parle aux marchands et remplis ton carnet de voyage."
-      },
-      "pnj": {
-        "title": "Personnage à rencontrer (PNJ)",
-        "description": "La marchande derrière l'étal aux poissons : une réplique, deux réponses au choix du joueur et sa réplique à chacune.",
-        "type": "object",
-        "properties": {
-          "nom": {
-            "title": "Nom",
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40,
-            "default": "Rosa"
-          },
-          "metier": {
-            "title": "Métier",
-            "description": "Affiché après le nom : « Rosa, marchande de poissons ».",
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 60,
-            "default": "marchande de poissons"
-          },
-          "replique": {
-            "title": "Réplique",
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 400,
-            "default": "Bonjour ! Mes sardines ont été pêchées cette nuit, juste là, dans la baie. Tu veux savoir comment on les attrape ?"
-          },
-          "choix1": {
-            "title": "Premier choix du joueur",
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120,
-            "default": "Oui, comment faites-vous ?"
-          },
-          "reponse1": {
-            "title": "Réponse au premier choix",
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 400,
-            "default": "Les pêcheurs sortent avant l'aube avec un grand filet tendu entre deux barques. Les sardines vivent en bancs : quand on en trouve une, on en trouve mille !"
-          },
-          "choix2": {
-            "title": "Second choix du joueur",
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120,
-            "default": "Non merci, je regarde seulement."
-          },
-          "reponse2": {
-            "title": "Réponse au second choix",
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 400,
-            "default": "Regarde, regarde ! Et va voir les citrons de mon voisin : on les presse sur les sardines grillées."
+      "destinations": {
+        "title": "Destinations",
+        "description": "1 à 3 destinations, jouées dans l'ordre. Choisissez d'abord la scène de chacune.",
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 3,
+        "items": {
+          "title": "Destination",
+          "type": "object",
+          "required": [
+            "scene",
+            "titre",
+            "pnj",
+            "objets"
+          ],
+          "properties": {
+            "scene": {
+              "title": "Scène",
+              "type": "string",
+              "enum": [
+                "marche",
+                "village"
+              ],
+              "options": {
+                "enum_titles": [
+                  "Le marché",
+                  "Le village côtier"
+                ]
+              },
+              "description": "Le décor de la destination ; ses personnages et ses objets se placent sur ses emplacements.",
+              "default": "marche"
+            },
+            "titre": {
+              "title": "Titre de la destination",
+              "type": "string",
+              "maxLength": 80,
+              "description": "Vide : le nom de la scène.",
+              "default": ""
+            },
+            "accueil": {
+              "title": "Texte d'accueil",
+              "type": "string",
+              "maxLength": 600,
+              "description": "Affiché pendant le chargement de la destination.",
+              "format": "textarea",
+              "default": ""
+            },
+            "pnj": {
+              "title": "Personnages à rencontrer (PNJ)",
+              "description": "4 au plus, chacun sur son emplacement (un seul élément par emplacement).",
+              "type": "array",
+              "maxItems": 4,
+              "default": [],
+              "items": {
+                "title": "Personnage",
+                "type": "object",
+                "required": [
+                  "emplacement",
+                  "nom",
+                  "apparence",
+                  "replique",
+                  "choix",
+                  "reponses"
+                ],
+                "properties": {
+                  "emplacement": {
+                    "title": "Emplacement",
+                    "type": "string",
+                    "enum": [
+                      "marche/etal-poissons",
+                      "marche/devant-citrons",
+                      "marche/pres-fontaine",
+                      "marche/devant-olives",
+                      "marche/devant-epices",
+                      "marche/sous-arcade",
+                      "marche/bord-de-mer",
+                      "marche/pres-jarres",
+                      "marche/pres-caisses",
+                      "village/bout-ponton",
+                      "village/quai-barques",
+                      "village/sous-olivier",
+                      "village/porte-bleue",
+                      "village/pres-filets",
+                      "village/barque-a-terre",
+                      "village/debut-chemin",
+                      "village/banc-place"
+                    ],
+                    "options": {
+                      "enum_titles": [
+                        "Le marché · derrière l'étal aux poissons",
+                        "Le marché · devant l'étal aux citrons",
+                        "Le marché · au bord de la fontaine, côté nord-est",
+                        "Le marché · devant l'étal aux olives",
+                        "Le marché · devant l'étal aux épices",
+                        "Le marché · sous l'arcade",
+                        "Le marché · au bord de l'eau, près du parapet",
+                        "Le marché · près des jarres",
+                        "Le marché · à côté des caisses",
+                        "Le village côtier · au bout du ponton",
+                        "Le village côtier · sur le quai, près des barques",
+                        "Le village côtier · à l'ombre de l'olivier",
+                        "Le village côtier · devant la maison aux volets bleus",
+                        "Le village côtier · près des filets qui sèchent",
+                        "Le village côtier · à côté de la barque tirée sur la grève",
+                        "Le village côtier · au début du chemin, entre les maisons",
+                        "Le village côtier · près du banc de la place"
+                      ]
+                    },
+                    "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
+                  },
+                  "nom": {
+                    "title": "Nom",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "metier": {
+                    "title": "Métier",
+                    "type": "string",
+                    "maxLength": 60,
+                    "description": "Affiché après le nom : « Rosa, marchande de poissons »."
+                  },
+                  "apparence": {
+                    "title": "Apparence",
+                    "type": "string",
+                    "enum": [
+                      "marchande",
+                      "pecheur",
+                      "ancien",
+                      "jeune",
+                      "jardiniere"
+                    ],
+                    "options": {
+                      "enum_titles": [
+                        "T-shirt bleu, cheveux bruns",
+                        "Ciré jaune, cheveux gris",
+                        "Gilet brun, cheveux blancs",
+                        "T-shirt rouge, cheveux noirs",
+                        "T-shirt vert, cheveux roux"
+                      ]
+                    },
+                    "description": "Le personnage du jeu, en d'autres couleurs (vêtements, peau, cheveux).",
+                    "default": "marchande"
+                  },
+                  "replique": {
+                    "title": "Réplique",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 400,
+                    "format": "textarea"
+                  },
+                  "choix": {
+                    "title": "Choix du joueur",
+                    "description": "Les deux réponses que le joueur peut faire à la réplique.",
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "title": "Choix",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    }
+                  },
+                  "reponses": {
+                    "title": "Réponses du personnage",
+                    "description": "Sa réplique à chaque choix, dans le même ordre.",
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "title": "Réponse",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 400,
+                      "format": "textarea"
+                    }
+                  }
+                }
+              }
+            },
+            "objets": {
+              "title": "Objets à trouver",
+              "description": "6 au plus, chacun sur son emplacement (un seul élément par emplacement).",
+              "type": "array",
+              "maxItems": 6,
+              "default": [],
+              "items": {
+                "title": "Objet",
+                "type": "object",
+                "required": [
+                  "emplacement",
+                  "nom",
+                  "texte",
+                  "forme"
+                ],
+                "properties": {
+                  "emplacement": {
+                    "title": "Emplacement",
+                    "type": "string",
+                    "enum": [
+                      "marche/devant-citrons",
+                      "marche/pres-fontaine",
+                      "marche/devant-olives",
+                      "marche/devant-epices",
+                      "marche/sous-arcade",
+                      "marche/bord-de-mer",
+                      "marche/pres-jarres",
+                      "marche/pres-caisses",
+                      "village/bout-ponton",
+                      "village/quai-barques",
+                      "village/sous-olivier",
+                      "village/pres-filets",
+                      "village/barque-a-terre",
+                      "village/banc-place",
+                      "village/pres-caisses"
+                    ],
+                    "options": {
+                      "enum_titles": [
+                        "Le marché · devant l'étal aux citrons",
+                        "Le marché · au bord de la fontaine, côté nord-est",
+                        "Le marché · devant l'étal aux olives",
+                        "Le marché · devant l'étal aux épices",
+                        "Le marché · sous l'arcade",
+                        "Le marché · au bord de l'eau, près du parapet",
+                        "Le marché · près des jarres",
+                        "Le marché · à côté des caisses",
+                        "Le village côtier · au bout du ponton",
+                        "Le village côtier · sur le quai, près des barques",
+                        "Le village côtier · à l'ombre de l'olivier",
+                        "Le village côtier · près des filets qui sèchent",
+                        "Le village côtier · à côté de la barque tirée sur la grève",
+                        "Le village côtier · près du banc de la place",
+                        "Le village côtier · à côté des caisses de poissons"
+                      ]
+                    },
+                    "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
+                  },
+                  "nom": {
+                    "title": "Nom",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "texte": {
+                    "title": "Texte de la fiche",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 600,
+                    "format": "textarea"
+                  },
+                  "forme": {
+                    "title": "Forme",
+                    "type": "string",
+                    "enum": [
+                      "cagette",
+                      "amphore",
+                      "panier",
+                      "filet",
+                      "jarre",
+                      "coquillage"
+                    ],
+                    "options": {
+                      "enum_titles": [
+                        "Cagette de fruits",
+                        "Amphore",
+                        "Panier en osier",
+                        "Filet de pêche roulé",
+                        "Jarre",
+                        "Grand coquillage"
+                      ]
+                    },
+                    "description": "L'objet en 3D posé sur l'emplacement, et son dessin dans le carnet.",
+                    "default": "cagette"
+                  },
+                  "image": {
+                    "title": "Image de la fiche (facultative)",
+                    "description": "Une image de la médiathèque ; sans image, le dessin de la forme.",
+                    "type": "string",
+                    "format": "navinum-media"
+                  }
+                }
+              }
+            }
           }
-        }
-      },
-      "objet1": {
-        "title": "Premier objet (cagette de citrons)",
-        "type": "object",
-        "properties": {
-          "nom": {
-            "title": "Nom",
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 60,
-            "default": "Les citrons de Menton"
-          },
-          "texte": {
-            "title": "Texte de la fiche",
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 600,
-            "default": "Ces citrons poussent au bord de la Méditerranée, là où il ne gèle presque jamais. Leur peau épaisse est très parfumée : on la râpe dans les gâteaux et les sauces. Chaque hiver, la ville de Menton leur consacre une grande fête."
+        },
+        "default": [
+          {
+            "scene": "marche",
+            "titre": "Le marché",
+            "accueil": "Bienvenue sur la place du marché, au bord de la mer. Promène-toi entre les étals, parle aux marchands et remplis ton carnet de voyage.",
+            "pnj": [
+              {
+                "emplacement": "marche/etal-poissons",
+                "nom": "Rosa",
+                "metier": "marchande de poissons",
+                "apparence": "marchande",
+                "replique": "Bonjour ! Mes sardines ont été pêchées cette nuit, juste là, dans la baie. Tu veux savoir comment on les attrape ?",
+                "choix": [
+                  "Oui, comment faites-vous ?",
+                  "Non merci, je regarde seulement."
+                ],
+                "reponses": [
+                  "Les pêcheurs sortent avant l'aube avec un grand filet tendu entre deux barques. Les sardines vivent en bancs : quand on en trouve une, on en trouve mille !",
+                  "Regarde, regarde ! Et va voir les citrons de mon voisin : on les presse sur les sardines grillées."
+                ]
+              }
+            ],
+            "objets": [
+              {
+                "emplacement": "marche/devant-citrons",
+                "nom": "Les citrons de Menton",
+                "texte": "Ces citrons poussent au bord de la Méditerranée, là où il ne gèle presque jamais. Leur peau épaisse est très parfumée : on la râpe dans les gâteaux et les sauces. Chaque hiver, la ville de Menton leur consacre une grande fête.",
+                "forme": "cagette"
+              },
+              {
+                "emplacement": "marche/pres-fontaine",
+                "nom": "Une amphore d'huile d'olive",
+                "texte": "Depuis l'Antiquité, on transporte l'huile, le vin et le grain dans des amphores en terre cuite. Les Grecs et les Romains en chargeaient des milliers dans leurs bateaux. L'olivier pousse tout autour de la Méditerranée.",
+                "forme": "amphore"
+              }
+            ]
           }
-        }
-      },
-      "objet2": {
-        "title": "Second objet (amphore)",
-        "type": "object",
-        "properties": {
-          "nom": {
-            "title": "Nom",
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 60,
-            "default": "Une amphore d'huile d'olive"
-          },
-          "texte": {
-            "title": "Texte de la fiche",
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 600,
-            "default": "Depuis l'Antiquité, on transporte l'huile, le vin et le grain dans des amphores en terre cuite. Les Grecs et les Romains en chargeaient des milliers dans leurs bateaux. L'olivier pousse tout autour de la Méditerranée."
-          }
-        }
+        ]
       },
       "bandeau": {
         "title": "Bandeau Navinum",

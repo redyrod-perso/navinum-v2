@@ -53,7 +53,7 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   de son étal), derrière l'étal aux poissons, en animation de repos. **Dialogue** : sa réplique, deux réponses au
   choix, puis sa réplique à la réponse choisie et « Au revoir ». Bulle en bas en portrait, panneau à droite en paysage.
 - **Deux objets** (`objets.glb`, une forme par nœud, copiée sur l'emplacement de l'objet depuis #387) : une cagette de citrons devant l'étal aux citrons, une amphore
-  d'huile près de la fontaine. **Fiche** : nom, dessin (`public/images/objet1.svg`, `objet2.svg`), texte ; « Mettre
+  d'huile près de la fontaine. **Fiche** : nom, dessin (`public/images/<forme>.svg`, depuis #387), texte ; « Mettre
   dans le carnet » (l'objet quitte la place, modèle et obstacle) ou « Laisser ».
 - **Repères** : un losange jaune (`--nv-or`) au-dessus de chaque point d'intérêt, qui grossit à l'approche et flotte
   doucement (immobile avec les mouvements réduits) ; à portée (3 m), l'étiquette « Rosa, marchande de poissons · 3 m ».
@@ -69,8 +69,8 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
 - **Menu** (**Échap** ou bouton) : qualité (Auto, Basse, Haute), vitesse de la caméra (1 à 5), inverser l'axe vertical,
   réduire les mouvements (coché d'office si l'appareil le demande), couleur du personnage (les 6 `--nv-joueur-*`),
   aide (commandes au clavier et au doigt), « Reprendre ». Chaque réglage s'applique aussitôt.
-- **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : `{ version: 1, carnet: { lieux, objets }, options: { qualite,
-  sensibilite, inverser, reduit, couleur } }`, relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
+- **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : version 2 depuis #387 (voir « Lot 2, partie 2/2 »), `options: { qualite,
+  sensibilite, inverser, reduit, couleur }`, relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
   chaque objet ramassé et à la fermeture du menu. **Sans joueur connecté**, rien n'est gardé : le carnet vit le temps
   de la visite (dit dans le carnet).
 - **Raccourcis** : E, J et Échap partout hors des panneaux ; Tab et Entrée seulement quand le focus est sur la scène
@@ -82,8 +82,8 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   (zone `#annonce`) ; le dialogue porte le nom du PNJ et sa réplique (`aria-describedby`), sa réponse est lue dans une
   zone `aria-live` du panneau (le reste de la page est inerte pendant un `<dialog>` modal) ; mouvements réduits : recul
   de caméra sans transition, eau immobile, repères sans flottement ; cibles d'au moins 44 px.
-- **Configuration** : titre et texte d'accueil de la destination, `pnj` (nom, métier, réplique, 2 choix, 2 réponses),
-  `objet1` et `objet2` (nom, texte de la fiche), bandeau. Textes insérés par `textContent`.
+- **Configuration** : depuis #387, `destinations` (voir « Lot 2, partie 2/2 ») et bandeau. Textes insérés par
+  `textContent`.
 
 ### Couleurs de la scène
 
@@ -116,9 +116,8 @@ d'un jeu 2D.
 - **Test par scène** (`tests/scenes.test.js`, chaque dossier de `src/scenes/` est testé) : départ libre ; aucun
   emplacement dans un obstacle, hors des limites ou trop près d'un autre ; **tous les emplacements occupés**, un chemin
   mène depuis le départ à portée de chacun, parcouru avec la vraie logique de déplacement et ses collisions.
-- **Formes des objets** (`FORMES` de `voyage.js`, nœuds de `objets.glb`) : `cagette`, `amphore`.
-- Le voyage reste celui du lot 1 (`CONTENU_LOT1` : Rosa et les deux objets sur les emplacements du marché, aux mêmes
-  places) ; la configuration du voyage arrive en partie 2. Essai : **`?scene=village`** ouvre le village, vide.
+- **Formes des objets** (`FORMES` de `voyage.js`, nœuds de `objets.glb`) : voir la partie 2.
+- Essai : **`?scene=village`** ouvre seule cette scène, vide (sans la configuration).
 
 | Scène | Emplacements (`id` : libellé ; P = PNJ seul, O = objet seul, sinon les deux) |
 |---|---|
@@ -130,32 +129,88 @@ colorés, un olivier, une barque tirée sur la grève, des filets qui sèchent, 
 bittes d'amarrage, trois barques et un ponton en bois qui s'avance dans la mer ; au nord, un chemin qui monte entre les
 maisons vers les collines.
 
-**Ajouter une scène** : un dossier `src/scenes/<id>/` avec son `plan.json` (mêmes clés), un script
-`outils/blender/<id>.py` qui lit ce plan, son `.glb` dans `public/modeles/`, une ligne dans `src/scenes/index.js` ;
-`npm test` vérifie aussitôt son départ, ses emplacements et leurs chemins.
+**Ajouter une scène** : un dossier `src/scenes/<id>/` avec son `plan.json` (mêmes clés, `sortie` comprise), un script
+`outils/blender/<id>.py` qui lit ce plan, son `.glb` dans `public/modeles/`, une ligne dans `src/scenes/index.js`, puis
+`node outils/schema.js` (le schéma de la configuration propose ses emplacements) ; `npm test` vérifie aussitôt son
+départ, ses emplacements, sa sortie et leurs chemins, et que le manifeste est à jour.
+
+## Lot 2, partie 2/2 : le voyage réglé dans l'admin (#387)
+
+- **Configuration** (`configSchema` de `public/navinum.json`, **construit par `node outils/schema.js`** à partir du
+  catalogue, des formes et des apparences ; un test refuse un manifeste pas à jour) : `destinations`, 1 à 3, jouées
+  dans l'ordre. Chacune : `scene` (liste du catalogue), `titre` (vide : le nom de la scène), `accueil` (écran de
+  chargement), `pnj` (0 à 4 : `emplacement`, `nom`, `metier`, `apparence`, `replique`, `choix` et `reponses`, 2
+  chacun), `objets` (0 à 6 : `emplacement`, `nom`, `texte`, `forme`, `image` de la médiathèque, facultative : sinon le
+  dessin de la forme). Par défaut, le voyage du lot 1 (le marché, Rosa, les citrons et l'amphore, aux mêmes places).
+- **Emplacements** : une seule liste pour toutes les scènes, valeur `scène/emplacement`, libellé « Le marché · derrière
+  l'étal aux poissons ». Pas de `oneOf` par scène : Navinum ne vérifie ni ne change en adresse absolue une image
+  `navinum-media` placée dans un `oneOf` (voir le kit). Un emplacement d'une autre scène que celle de la destination
+  passe le formulaire ; le jeu l'ignore.
+- **Le jeu revérifie** (`lireVoyage()` de `src/logique/voyage.js`) : scène connue, emplacement de cette scène et réservé
+  au bon type, un seul élément par emplacement, forme et apparence connues, textes bornés, au plus 3 destinations,
+  4 PNJ et 6 objets. Un élément invalide est ignoré (message dans la console avec `?debug`) ; sans destination
+  valable, le marché vide.
+- **Sortie** : chaque scène a un point de sortie (`sortie` du plan : « Prendre le bateau » au marché, « Suivre le
+  chemin » au village), point d'intérêt de toute destination suivie d'une autre (repère, « Autour de moi », action
+  « Partir »). Il est toujours actif (conditions : lot 3). Panneau « Prochaine destination : … », « Partir » ou
+  « Rester ici » ; puis l'écran de chargement de la destination suivante (titre, accueil, barre), et « Entrer ».
+- **Carnet** : par destination, le lieu (visité ou non) et ses objets (trouvés, avec leur image ou leur dessin, ou « À
+  trouver ») ; compteur du HUD pour la destination en cours.
+- **Mémoire** (version 2) : `{ version: 2, destination: 1, carnet: { lieux: ['0/marche'], objets:
+  ['0/marche/devant-citrons'] }, options }`. Un lieu est `rang/scène`, un objet `rang/scène/emplacement` : ce qui n'est
+  plus dans la configuration est ignoré. `destination` : on reprend là où l'on s'était arrêté. La version 1 du lot 1
+  est relue (le marché et ses deux objets, si le marché est la première destination). 268 octets pour 2 destinations
+  et 4 objets ; moins de 4 Ko avec 3 destinations pleines (test).
+- **Trajets « Autour de moi »** : la règle d'abandon (pas de progrès pendant 1,5 s) est dans `suivreTrajet()` de
+  `src/logique/trajet.js` ; elle repart à chaque étape atteinte (avant #387, un trajet de plusieurs étapes était
+  abandonné 1,5 s après la première). Test : dans chaque scène pleine, d'un emplacement à n'importe quel autre et à la
+  sortie, le personnage arrive.
+
+| Forme (`forme`) | Objet 3D (`objets.glb`) et dessin (`public/images/<forme>.svg`) |
+|---|---|
+| `cagette` | cagette de citrons |
+| `amphore` | amphore d'huile |
+| `panier` | panier en osier, fruits et anse |
+| `filet` | filet de pêche roulé et ses flotteurs |
+| `jarre` | jarre en terre cuite |
+| `coquillage` | grand coquillage |
+
+| Apparence (`apparence`) | Personnage teint (`APPARENCES` de `voyage.js`) |
+|---|---|
+| `marchande` | t-shirt bleu, cheveux bruns (Rosa) |
+| `pecheur` | ciré jaune, cheveux gris |
+| `ancien` | gilet brun, cheveux blancs |
+| `jeune` | t-shirt rouge, peau foncée, cheveux noirs |
+| `jardiniere` | t-shirt vert, cheveux roux |
+
+Les apparences changent les couleurs du personnage (t-shirt, pantalon, peau, cheveux), pas sa coiffure : un seul
+modèle de personnage au lot 2.
 
 ## Organisation
 
 ```text
 src/logique/      sans DOM ni Babylon.js, testé (npm test) :
-  voyage.js       contenu d'une destination : PNJ et objets posés sur les emplacements, leurs obstacles
+  voyage.js       configuration du voyage revérifiée : destinations, PNJ et objets sur les emplacements, sortie, obstacles ;
+                  formes et apparences
   deplacement.js  commande → direction selon la caméra, collisions et glissement, vitesse, allure (animation)
   proximite.js    points d'intérêt présents, distances, point à portée, « Autour de moi », taille des repères
-  trajet.js       chemin jusqu'à un point (A* sur une grille), commande qui suit le chemin
-  carnet.js       carnet et réglages : lecture sûre de api.memoire, ajout, écriture
+  trajet.js       chemin jusqu'à un point (A* sur une grille), suivi du trajet (arrivée, abandon), commande
+  carnet.js       carnet de tout le voyage et réglages : lecture sûre de api.memoire (versions 1 et 2), ajout, écriture
   camera.js       orbite, zoom, recul sans traverser un mur (rayon contre boîtes), lissage
   qualite.js      crans, départ selon l'appareil, baisse après 3 s sous 30 i/s
   chargement.js   progression du chargement des modèles (octets, ou un pas par fichier compressé)
   commandes.js    clavier (Maj, raccourcis), joystick, pincement, molette
 src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obstacles, emplacements, texte, couleurs),
                   lu aussi par outils/blender/<id>.py (modèle et collisions ne peuvent pas diverger) ; index.js
-src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, marchande, objets, caméra, trajets,
+src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, PNJ (apparences), objets, caméra, trajets,
                           projection des repères, boucle de rendu, qualité
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
 src/ecrans/       chargement, exploration (HUD, repères, bouton d'action, joystick), panneau (<dialog>),
                   interactions (dialogue, fiche, carnet, autour de moi), menu
 src/affichage/    dom (el), annonce (aria-live), theme (couleurs --nv-* pour la scène)
 outils/blender/   scripts des modèles (commun.py, marche.py, village.py, personnage.py, objets.py)
+outils/schema.js  construit le configSchema du manifeste (catalogue, formes, apparences) : node outils/schema.js
+tests/fixtures/   deux configurations d'exemple (marché puis village ; village seul)
 ```
 
 Repère : mètres, x vers l'est, y vers le haut, z vers le sud (la mer). Babylon.js travaille en repère droit
@@ -173,8 +228,8 @@ git). `.glb` sans compression (ni Draco, ni meshopt, ni KTX2 : la CSP l'interdit
 | `public/modeles/marche.glb` | 261 288 octets (35 Ko en gzip) | 4 156 triangles, 31 matières, un seul maillage (un appel de dessin par matière) |
 | `public/modeles/village.glb` | 130 088 octets (18 Ko transférés en zstd) | 2 056 triangles, 27 matières, un seul maillage |
 | `public/modeles/personnage.glb` | 58 512 octets (8 Ko en gzip) | 284 triangles, 8 matières, squelette de 8 os, 4 animations (aussi pour Rosa) |
-| `public/modeles/objets.glb` | 58 300 octets (10 Ko en gzip) | 832 triangles, 8 matières, une forme par nœud (`cagette`, `amphore`), autour de l'origine |
-| `public/images/objet1.svg`, `objet2.svg` | moins de 1 Ko chacun | dessins des fiches |
+| `public/modeles/objets.glb` | 125 600 octets | 1 820 triangles, 15 matières, une forme par nœud (les 6 `FORMES`), autour de l'origine |
+| `public/images/<forme>.svg` | moins de 1 Ko chacun | dessins des fiches et du carnet, un par forme |
 
 ## Mesures (10/12, partie 2)
 
@@ -186,5 +241,13 @@ Serveur d'essai local (Caddyfile du dépôt), Chrome sans écran avec le process
 - chargement à 20 Mbit/s : écran de chargement aussitôt, « Entrer » actif en **1,6 s** (ordinateur et téléphone) ;
 - ordinateur (1280 × 800) : **60 i/s** en qualité « haute » ;
 - téléphone émulé (812 × 375, processeur ralenti 4 fois) : **30 i/s** (le plafond) en qualité « basse ».
+
+Lot 2, partie 2 (10/12, voyage « marché puis village », même méthode, cache du navigateur désactivé) :
+
+- build : JavaScript du jeu `index` 40 Ko (lecture de la configuration, carnet du voyage, catalogue des deux scènes),
+  `objets.glb` 126 Ko (6 formes) ;
+- à 20 Mbit/s : « Entrer » actif en **0,7 s** ; passage au village (de « Partir » à « Entrer » actif) en **0,1 s** sur
+  ordinateur, **0,2 s** sur téléphone (moteur et formes déjà chargés : seul `village.glb` se télécharge) ;
+- village : **60 i/s** sur ordinateur (« haute »), **30 i/s** (le plafond) sur téléphone émulé en « basse ».
 
 Non mesuré : un vrai téléphone (premier affichage sur le wifi, i/s en qualité Auto).

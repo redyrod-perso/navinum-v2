@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img" aria-label="Dessin : un filet de pêche roulé">
+  <!-- WorldTrip (#387) : dessin de la forme « filet », CC0 (voir LICENCE-GRAPHISMES.md) -->
+  <ellipse cx="80" cy="108" rx="64" ry="8" fill="#c4ad86"/>
+  <g stroke="#3a2a1a" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M22 100 q4 -44 58 -46 q54 2 58 46 z" fill="#4f8a8b"/>
+    <path d="M34 98 l20 -40 M58 100 l14 -46 M86 100 l-4 -46 M110 98 l-14 -42 M40 74 h80 M30 90 h100" fill="none" stroke="#2c5a5b"/>
+    <circle cx="44" cy="58" r="7" fill="#e9c46a"/>
+    <circle cx="80" cy="50" r="7" fill="#e76f51"/>
+    <circle cx="116" cy="60" r="7" fill="#e9c46a"/>
+  </g>
+</svg>

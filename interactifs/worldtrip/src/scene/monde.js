@@ -20,16 +20,12 @@ import '@babylonjs/loaders/glTF/2.0/glTFLoader';
 import { obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
 import { lisserRecul, placerCamera, reculLibre, visee, directionRecul } from '../logique/camera.js';
 import { niveauEchelle, plafondIps, surveillerDebit } from '../logique/qualite.js';
-import { angleVers, distance } from '../logique/proximite.js';
-import { ATTEINT, commandeVers } from '../logique/trajet.js';
+import { angleVers } from '../logique/proximite.js';
+import { commandeVers, nouveauTrajet, suivreTrajet } from '../logique/trajet.js';
 import { progresModeles } from '../logique/chargement.js';
-import { obstaclesDeDestination } from '../logique/voyage.js';
+import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination } from '../logique/voyage.js';
 
 const MODELES = ['modeles/personnage.glb', 'modeles/objets.glb'];
-/** T-shirt des PNJ : un bleu du modèle, comme les couleurs des .glb (apparences des PNJ : lot 2, partie 2). */
-const VETEMENT_PNJ = [47, 109, 181];
-/** Temps sans avancer (ms) au bout duquel un trajet « Autour de moi » est abandonné (personnage coincé). */
-const TRAJET_BLOQUE = 1500;
 
 const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
 
@@ -125,8 +121,10 @@ export async function creerMonde(canvas, {
     };
     retirerObjets(ramasses);
 
-    // PNJ : une copie du personnage chacun (squelette et animations compris), sur son emplacement
+    // PNJ : une copie du personnage chacun (squelette, animations et matières compris), sur son emplacement, teinte
+    // selon son apparence (matières de outils/blender/personnage.py : vetement, pantalon, peau, cheveux)
     for (const p of points.filter((point) => point.type === 'pnj')) {
+        const apparence = APPARENCES[p.donnees?.apparence] ?? APPARENCES[APPARENCE_PAR_DEFAUT];
         const pnj = perso.instantiateModelsToScene((nom) => `pnj-${p.id}-${nom}`, true);
         const racinePnj = pnj.rootNodes[0];
         racinePnj.rotationQuaternion = null;
@@ -134,7 +132,8 @@ export async function creerMonde(canvas, {
         racinePnj.rotation.y = p.angle;
         for (const m of racinePnj.getChildMeshes()) {
             m.isPickable = false;
-            if (m.material?.name.endsWith('vetement')) m.material.albedoColor = lineaire(VETEMENT_PNJ);
+            const matiere = m.material?.name.split('-').pop();
+            if (apparence[matiere]) m.material.albedoColor = lineaire(apparence[matiere]);
         }
         for (const g of pnj.animationGroups) {
             if (g.name.endsWith('repos')) g.start(true, 0.8); else g.stop();
@@ -216,19 +215,11 @@ export async function creerMonde(canvas, {
             finTrajet(false);
             return { commande: joueur, lacet: cam.lacet, course: commandes.course() };
         }
-        while (trajet.etapes.length && distance(etat, trajet.etapes[0]) < ATTEINT) trajet.etapes.shift();
-        if (!trajet.etapes.length) {
-            finTrajet(true);
-            return { commande: { x: 0, y: 0, intensite: 0 }, lacet: cam.lacet, course: false };
-        }
-        // Coincé (un autre obstacle, un pas de travers) : on abandonne plutôt que de marcher sur place
-        const d = distance(etat, trajet.etapes[0]);
-        if (d < trajet.progres.distance - 0.05) trajet.progres = { distance: d, depuis: maintenant };
-        else if (maintenant - trajet.progres.depuis > TRAJET_BLOQUE) {
-            finTrajet(false);
-            return { commande: { x: 0, y: 0, intensite: 0 }, lacet: cam.lacet, course: false };
-        }
-        return { commande: commandeVers(etat, trajet.etapes[0]), lacet: 0, course: false };
+        // Arrivé, ou coincé (un autre obstacle, un pas de travers) : on abandonne plutôt que de marcher sur place
+        const suite = suivreTrajet(trajet, etat, maintenant);
+        if (suite.etape) return { commande: commandeVers(etat, suite.etape), lacet: 0, course: false };
+        finTrajet(suite.fin);
+        return { commande: { x: 0, y: 0, intensite: 0 }, lacet: cam.lacet, course: false };
     }
 
     function image() {
@@ -298,7 +289,7 @@ export async function creerMonde(canvas, {
         /** Marche jusqu'à `cible` par `etapes` (src/logique/trajet.js) ; `fin(arrive)` à l'arrivée ou à l'abandon. */
         allerVers(etapes, cible, fin) {
             if (trajet) finTrajet(false);
-            trajet = { etapes: [...etapes], cible, fin, progres: { distance: Infinity, depuis: performance.now() } };
+            trajet = { ...nouveauTrajet(etapes, performance.now()), cible, fin };
         },
         /** Dialogue ou fiche ouverts : le personnage se tourne vers `point` et fait son geste ; null : fin. */
         occuper(point) {

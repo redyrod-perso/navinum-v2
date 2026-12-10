@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img" aria-label="Dessin : un panier en osier">
+  <!-- WorldTrip (#387) : dessin de la forme « panier », CC0 (voir LICENCE-GRAPHISMES.md) -->
+  <ellipse cx="80" cy="108" rx="58" ry="8" fill="#c4ad86"/>
+  <g stroke="#3a2a1a" stroke-width="2.5" stroke-linejoin="round" fill="none">
+    <path d="M42 56 q38 -64 76 0" stroke-width="6" stroke="#8a5a34"/>
+    <path d="M30 56 h100 l-12 48 h-76 z" fill="#c99a5b"/>
+    <path d="M33 70 h94 M37 84 h86 M40 96 h80"/>
+    <path d="M56 56 l4 48 M80 56 v48 M104 56 l-4 48"/>
+    <path d="M28 56 h104" stroke-width="5" stroke="#8a5a34"/>
+  </g>
+</svg>

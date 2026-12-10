@@ -10,13 +10,13 @@ import { etatLocal } from '../etat.js';
 import { echelleRepere, texteDistance } from '../logique/proximite.js';
 
 /**
- * Construit l'écran. `actions` : { autour(), carnet(), menu(), interagir() } ; `description` : texte de la scène
- * (plan.json), nom accessible du canvas.
+ * Construit l'écran de `destination` (src/logique/voyage.js : son titre ; le texte de sa scène, plan.json, est le nom
+ * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir() }.
  * Rend { racine, canvas, zone, joystick, ips, compteur(texte), action(point, texte), reperes(liste) }.
  */
-export function ecranExploration(actions, description) {
-    const titre = etatLocal.config.titre || etatLocal.nom;
-    const canvas = el('canvas', { class: 'wt-canvas', role: 'img', 'aria-label': description });
+export function ecranExploration(actions, destination) {
+    const titre = destination.titre || etatLocal.nom;
+    const canvas = el('canvas', { class: 'wt-canvas', role: 'img', 'aria-label': destination.scene.texte });
     const joystick = el('div', { class: 'wt-joystick', 'aria-hidden': 'true', hidden: true },
         el('div', { class: 'wt-joystick__bouton' }));
     const calque = el('div', { class: 'wt-reperes', 'aria-hidden': 'true' });

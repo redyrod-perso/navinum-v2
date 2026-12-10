@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img" aria-label="Dessin : une jarre en terre cuite">
+  <!-- WorldTrip (#387) : dessin de la forme « jarre », CC0 (voir LICENCE-GRAPHISMES.md) -->
+  <ellipse cx="80" cy="110" rx="46" ry="7" fill="#c4ad86"/>
+  <g stroke="#3a2a1a" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M62 18 h36 v8 q30 14 28 46 q-2 30 -24 36 h-44 q-22 -6 -24 -36 q-2 -32 28 -46 z" fill="#b5562f"/>
+    <path d="M58 14 h44 v8 h-44 z" fill="#d07a4c"/>
+    <path d="M40 60 q40 12 80 0" fill="none" stroke="#d07a4c" stroke-width="6"/>
+  </g>
+</svg>
