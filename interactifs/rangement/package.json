@@ -1,7 +1,7 @@
 {
   "name": "@navinum/interactif-rangement",
   "private": true,
-  "version": "0.7.3",
+  "version": "0.7.4",
   "description": "La malle à ranger",
   "type": "module",
   "scripts": {
