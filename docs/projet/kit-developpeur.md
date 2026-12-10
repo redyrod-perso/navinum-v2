@@ -736,18 +736,19 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
   C'est une recherche textuelle : un alias (`const f = fetch;`), un nom construit (`window['fe' + 'tch']`), `eval`,
   `new Worker` ou un `import('https://…')` lui échappent mais restent **interdits** (relecture de la PR). Un commentaire
   de fin de ligne qui contient un guillemet ou une apostrophe n'est pas reconnu : le mettre sur sa propre ligne.
-- **Moteur de jeu tiers (Phaser, PixiJS)** : son code contient ces appels (chargeur d'images et de sons, détection de
-  l'appareil), il doit donc être isolé dans **un seul fichier du build, nommé `vendor-<moteur>-<hash>.js`**, que le
-  garde-fou ignore ; le code du jeu reste vérifié (sources et reste du build). Moteurs reconnus : `phaser`, `pixi`
-  (liste `MOTEURS` du script ; en ajouter un = l'ajouter au script, avec un test dans
-  `tests/Unit/Kit/CheckInteractifsTest.php`). Dans `vite.config.js` :
+- **Moteur de jeu tiers (Phaser, PixiJS, Babylon.js)** : son code contient ces appels (chargeur d'images et de sons,
+  détection de l'appareil), il doit donc être isolé dans **un seul fichier du build, nommé
+  `vendor-<moteur>-<hash>.js`**, que le garde-fou ignore ; le code du jeu reste vérifié (sources et reste du build).
+  Moteurs reconnus : `phaser`, `pixi`, `babylon` (liste `MOTEURS` du script ; en ajouter un = l'ajouter au script,
+  avec un test dans `tests/Unit/Kit/CheckInteractifsTest.php`). Dans `vite.config.js` :
 
   ```javascript
   build: {
       // …
       rollupOptions: {
           output: {
-              // assets/vendor-phaser-<hash>.js (pour PixiJS : '/node_modules/pixi.js/' et '/node_modules/@pixi/' → 'vendor-pixi')
+              // assets/vendor-phaser-<hash>.js ; pour PixiJS : '/node_modules/pixi.js/' et '/node_modules/@pixi/'
+              // → 'vendor-pixi' ; pour Babylon.js : '/node_modules/@babylonjs/' → 'vendor-babylon'
               manualChunks(id) {
                   if (id.includes('/node_modules/phaser/')) return 'vendor-phaser';
               },
@@ -760,9 +761,9 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
   fournis par la configuration** : jamais une URL de l'API de Navinum ni d'un autre site, ni une sauvegarde par le
   stockage du moteur (la mémoire du joueur passe par `api.memoire`). Vérifié le 01/12 avec Phaser 4.2.1 et
   PixiJS 8.23 : sans `manualChunks`, le moteur part dans `index-<hash>.js` et la CI échoue. Le reste (CSP,
-  accessibilité, poids) : section [Moteurs de jeu](#moteurs-de-jeu-phaser-pixijs) ci-dessous.
-- **Poids** (`bin/check-poids-interactifs.sh`, CI) : moteur ≤ 2 000 000 octets, JavaScript hors moteur ≤ 500 000,
-  build entier ≤ 10 000 000 (détails dans la section Moteurs de jeu).
+  accessibilité, poids) : section [Moteurs de jeu](#moteurs-de-jeu-phaser-pixijs-babylonjs) ci-dessous.
+- **Poids** (`bin/check-poids-interactifs.sh`, CI) : moteur ≤ 2 000 000 octets (Babylon.js, moteur 3D :
+  3 500 000), JavaScript hors moteur ≤ 500 000, build entier ≤ 10 000 000 (détails dans la section Moteurs de jeu).
 - **Build commité** : `npm run build` écrit dans `public/interactifs/<id>/` ; la CI reconstruit et compare.
 - **Tests de la logique** : un script `test` dans le `package.json` du jeu (ex. `node --test tests/*.test.js`) est lancé
   par la CI avant le build. Garder la logique de jeu dans des modules sans DOM pour la tester (exemple :
@@ -782,21 +783,24 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
   contrôleurs du portail, librairie) et refuse tout nom de jeu, commentaires compris : un besoin du jeu devient une
   option générique de sa configuration.
 
-## Moteurs de jeu (Phaser, PixiJS)
+## Moteurs de jeu (Phaser, PixiJS, Babylon.js)
 
 Pour un jeu d'action, de plateau animé ou en vue isométrique, un moteur de jeu dessine dans un `<canvas>` (WebGL).
 **Phaser** (scènes, chargeur, sons, physique arcade, cartes de tuiles) convient à un jeu complet ; **PixiJS** n'est
-qu'un moteur de rendu, plus léger, pour animer une scène dont le jeu gère lui-même la logique. Le jeu reste un
-interactif comme les autres : il part du modèle (`bin/nouvel-interactif`), ne parle à Navinum que par `@navinum/api`
-et garde sa logique dans des modules sans DOM ni moteur, testés par `node --test`.
+qu'un moteur de rendu, plus léger, pour animer une scène dont le jeu gère lui-même la logique. **Babylon.js** sert à
+la **3D** (scène explorée à la 3e personne, modèles glTF) : voir [Babylon.js pour la 3D](#babylonjs-pour-la-3d-372).
+Le jeu reste un interactif comme les autres : il part du modèle (`bin/nouvel-interactif`), ne parle à Navinum que par
+`@navinum/api` et garde sa logique dans des modules sans DOM ni moteur, testés par `node --test`.
 
-Essais du 01/12 (#232), avec Vite 6.4.6, servis sur le sous-domaine des interactifs avec sa vraie CSP :
+Essais du 01/12 (#232) et du 10/12 (#372), avec Vite 6.4.6, servis sur le sous-domaine des interactifs avec sa vraie
+CSP :
 
 | Moteur | Fichier `vendor-…` | Compressé (gzip) | Sur le sous-domaine |
 |---|---|---|---|
 | Phaser 4.2.1 | 1 684 942 octets | 377 Ko | tourne tel quel (WebGL, Web Audio) |
 | Phaser 3.90.0 | 1 481 792 octets | 335 Ko | tourne tel quel (WebGL, Web Audio) |
 | PixiJS 8.23.0 | 629 000 octets | 183 Ko | avec les deux réglages ci-dessous |
+| Babylon.js 9.39.0 | 3 022 768 octets | 700 Ko | tel quel, avec les règles de [la 3D](#babylonjs-pour-la-3d-372) |
 
 ### Installation
 
@@ -830,11 +834,11 @@ Phaser 3). Passer à Phaser 4 se fera pour tous les jeux à la fois.
 ### Politique de sécurité (CSP) du sous-domaine
 
 Le sous-domaine (`Caddyfile`) n'autorise que les scripts du jeu (`script-src 'self' 'unsafe-inline'`) et les médias de
-Navinum ; **aucun de ces moteurs n'a demandé de l'ouvrir** (essais ci-dessus). Restent fermés, et verrouillés par
-`tests/Functional/DurcissementSiteTest.php` :
+Navinum ; **aucun de ces moteurs n'a demandé de l'ouvrir** (essais ci-dessus, Babylon.js compris). Restent fermés, et
+verrouillés par `tests/Functional/DurcissementSiteTest.php` :
 
-- **`eval` et `new Function`** (`'unsafe-eval'`) : Phaser n'en a pas besoin. PixiJS 8 en a besoin pour ses shaders,
-  sauf avec son module de remplacement, à importer **avant** tout le reste :
+- **`eval` et `new Function`** (`'unsafe-eval'`) : Phaser et Babylon.js n'en ont pas besoin. PixiJS 8 en a besoin
+  pour ses shaders, sauf avec son module de remplacement, à importer **avant** tout le reste :
 
   ```javascript
   import 'pixi.js/unsafe-eval';   // sinon : « Current environment does not allow unsafe-eval »
@@ -848,13 +852,103 @@ Navinum ; **aucun de ces moteurs n'a demandé de l'ouvrir** (essais ci-dessus). 
   await Assets.init({ preferences: { preferWorkers: false } });
   ```
 
-- **WebAssembly** (`'wasm-unsafe-eval'`) : bloqué (`WebAssembly.instantiate` refusé). Ni Phaser ni PixiJS n'en ont
-  besoin ; la physique arcade de Phaser (ou Matter, intégrée) est en JavaScript. Un moteur physique en WebAssembly
-  (Rapier, Box2D compilé) demanderait d'ouvrir la CSP : ticket, jeu d'essai et PR relue (étiquette `sensible`).
+- **WebAssembly** (`'wasm-unsafe-eval'`) : bloqué (`WebAssembly.instantiate` refusé). Ni Phaser, ni PixiJS, ni
+  Babylon.js n'en ont besoin, tant qu'un jeu 3D n'utilise ni modèles compressés (Draco, meshopt, KTX2) ni le moteur
+  physique Havok, qui passent par WebAssembly et des workers. La physique arcade de Phaser (ou Matter, intégrée) et les
+  collisions de Babylon.js sont en JavaScript. Un moteur physique en WebAssembly (Havok, Rapier, Box2D compilé)
+  demanderait d'ouvrir la CSP : ticket, jeu d'essai et PR relue (étiquette `sensible`).
 - Ce qui passe déjà : WebGL, Web Audio, images et sons chargés par XHR puis lus en `blob:` (`img-src`, `media-src`),
   JSON (cartes de tuiles), polices du jeu (`font-src 'self'`).
 
 Un besoin qui casse la CSP ne se contourne pas dans le jeu : le signaler (ticket), avec le message exact de la console.
+
+### Babylon.js pour la 3D (#372)
+
+Essai du 10/12 avec Babylon.js 9.39.0 et Vite 6.4.6, servi sur le sous-domaine avec sa vraie CSP : moteur, caméra,
+collisions, chargement de deux `.glb` (dont un quantifié), rendu WebGL 2 plafonné à 30 i/s. Aucune erreur dans la
+console. Le fichier `vendor-babylon` pèse 3 022 768 octets (700 Ko une fois compressé).
+
+**Ajouter Babylon.js à un jeu créé par `bin/nouvel-interactif`** :
+
+```bash
+bin/nouvel-interactif balade "La balade"
+cd interactifs/balade && npm ci
+npm install --save-exact @babylonjs/core@9.39.0 @babylonjs/loaders@9.39.0   # même version pour les deux paquets
+```
+
+Dans `vite.config.js`, à côté de `modulePreload` (un seul fichier `assets/vendor-babylon-<hash>.js`) :
+
+```javascript
+rollupOptions: {
+    output: {
+        manualChunks(id) {
+            if (id.includes('/node_modules/@babylonjs/')) return 'vendor-babylon';
+        },
+    },
+},
+chunkSizeWarningLimit: 3500,   // Ko : Babylon.js dépasse l'avertissement de Vite (500 Ko), le plafond est dans la CI
+```
+
+Les chargements à la demande de Babylon.js (shaders, extensions glTF) restent dans ce même fichier : vérifier après le
+build qu'il n'y a qu'un `vendor-babylon-*.js` et pas d'autre gros fichier dans `assets/`.
+
+- **Imports ciblés**, jamais `@babylonjs/core` entier (il embarquerait tout le moteur, même ce que le jeu n'utilise pas) :
+
+  ```javascript
+  import { Engine } from '@babylonjs/core/Engines/engine';
+  import { Scene } from '@babylonjs/core/scene';
+  import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
+  import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
+  import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+  import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
+  import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
+  import '@babylonjs/core/Collisions/collisionCoordinator';   // sans lui, moveWithCollisions lève une exception
+  import '@babylonjs/loaders/glTF/2.0/glTFLoader';             // chargeur .glb, voir ci-dessous
+  ```
+
+- **Chargeur glTF** : `@babylonjs/loaders/glTF/2.0/glTFLoader` **seulement** (1,64 Mo sans chargeur, 2,98 Mo avec ;
+  `@babylonjs/loaders/glTF/2.0` entier fait 4,06 Mo et dépasse le plafond). Il n'enregistre aucune extension glTF :
+  ajouter une à une celles dont les modèles ont besoin, par exemple
+  `import '@babylonjs/loaders/glTF/2.0/Extensions/KHR_mesh_quantization'`. Un modèle qui exige une extension absente
+  est refusé au chargement (« Require extension … is not available ») : le voir en développement, pas en production.
+  Les modèles sont des fichiers du jeu (`public/modeles/…`, chemins relatifs : `LoadAssetContainerAsync('modeles/x.glb',
+  scene)`).
+- **Modèles `.glb` sans compression Draco, meshopt ni KTX2** : leurs décodeurs utilisent WebAssembly et des workers,
+  que la CSP des interactifs interdit (et doit continuer d'interdire). À l'export (Blender : « Compression » décochée),
+  `KHR_mesh_quantization` est autorisé (sommets en entiers, sans décodeur). Le serveur compresse déjà les fichiers.
+- **Pas de moteur physique en WebAssembly** (Havok) : collisions intégrées. `mesh.checkCollisions = true` sur les murs
+  et le sol, `scene.collisionsEnabled = true`, `joueur.ellipsoid` à la taille du personnage, puis
+  `joueur.moveWithCollisions(deplacement)` à chaque image. Ce calcul part de la position de l'image précédente : hors de
+  la boucle de rendu (plusieurs pas dans la même image, tests), appeler `joueur.computeWorldMatrix(true)` avant chaque
+  pas, sinon le personnage traverse les murs. Garder la logique (vitesse, proximité, règles) dans `src/logique/`, sans
+  Babylon.js, testée par `node --test`.
+- **Rendu suspendu quand l'onglet est caché** et **images par seconde plafonnées sur téléphone** (30) :
+
+  ```javascript
+  let derniere = 0;
+  const imageMin = 1000 / 30 - 1;   // 30 i/s au plus
+  const rendre = () => {
+      const maintenant = performance.now();
+      if (maintenant - derniere < imageMin) return;
+      derniere = maintenant;
+      scene.render();
+  };
+  engine.runRenderLoop(rendre);
+  document.addEventListener('visibilitychange', () => {
+      if (document.hidden) engine.stopRenderLoop();
+      else engine.runRenderLoop(rendre);
+  });
+  window.addEventListener('resize', () => engine.resize());
+  ```
+
+  Sur téléphone, réduire aussi la résolution de rendu (`engine.setHardwareScalingLevel(1.5)`) et la distance
+  d'affichage ; pas d'ombres calculées (ombres peintes sous les objets).
+- **Accessibilité** : mêmes règles que pour un canvas 2D (section suivante). **Tout le texte est en HTML par-dessus le
+  canvas** (titres, étiquettes des points d'intérêt, dialogues, menus), jamais dessiné dans la scène ni par
+  `@babylonjs/gui`. Le canvas a `role="img"` et un `aria-label` qui décrit la scène ; `touch-action: none` sur lui pour
+  que le glisser du doigt tourne la caméra au lieu de faire défiler la page. `prefers-reduced-motion` : caméra sans
+  inertie (`camera.inertia = 0`), ni balancement ni flottement.
+- **Mesurer** le premier affichage et les images par seconde sur un téléphone moyen, en plus de l'ordinateur.
 
 ### Accessibilité du canvas (règle)
 
@@ -884,7 +978,8 @@ Dévoilement (`interactifs/devoilement/src/main.js`).
 ### Poids et performances
 
 - **Limites vérifiées par la CI** (`bin/check-poids-interactifs.sh`, octets non compressés, tels que commités) :
-  - fichier du moteur (`vendor-<moteur>-*.js`) : **2 000 000** (Phaser 4.2.1 en pèse 1 684 942) ;
+  - fichier du moteur (`vendor-<moteur>-*.js`) : **2 000 000** (Phaser 4.2.1 en pèse 1 684 942) ; pour le moteur 3D
+    Babylon.js, **3 500 000** (fonction `plafond_moteur` du script, #372 : 3 022 768 avec le chargeur glTF) ;
   - tout le reste du JavaScript du build : **500 000** (le quiz, avec React, en pèse 158 545) ;
   - le dossier entier du build (images, sons, polices compris) : **10 000 000** (Dévoilement : 2,7 Mo).
 

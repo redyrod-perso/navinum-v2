@@ -135,6 +135,7 @@ final class CheckInteractifsTest extends TestCase
     {
         yield 'Phaser' => ['phaser'];
         yield 'PixiJS' => ['pixi'];
+        yield 'Babylon.js' => ['babylon'];
     }
 
     #[DataProvider('moteurs')]
@@ -151,17 +152,18 @@ final class CheckInteractifsTest extends TestCase
         $this->assertSame(0, $code, $sortie);
     }
 
-    public function testNExclutQueLeFichierDuMoteurNommeDansLeBuild(): void
+    #[DataProvider('moteurs')]
+    public function testNExclutQueLeFichierDuMoteurNommeDansLeBuild(string $moteur): void
     {
         $source = 'fetch("/api/x");';
         // Le code du jeu, dans le même build que le moteur, reste vérifié
-        $this->ecrire('public/interactifs/0000-uuid/assets/vendor-phaser-Bga4hU0l.js', $source);
+        $this->ecrire('public/interactifs/0000-uuid/assets/vendor-'.$moteur.'-Bga4hU0l.js', $source);
         $this->ecrire('public/interactifs/0000-uuid/assets/index-abc.js', $source);
         // Un moteur inconnu n'est pas exclu
         $this->ecrire('public/interactifs/0000-uuid/assets/vendor-maison-abc.js', $source);
         // Le nom réservé ne vaut que dans les assets d'un build, pas dans les sources ni ailleurs dans public/
-        $this->ecrire('interactifs/mon-jeu/src/vendor-phaser-outil.js', $source);
-        $this->ecrire('public/interactifs/0000-uuid/vendor-phaser-abc.js', $source);
+        $this->ecrire('interactifs/mon-jeu/src/vendor-'.$moteur.'-outil.js', $source);
+        $this->ecrire('public/interactifs/0000-uuid/vendor-'.$moteur.'-abc.js', $source);
         // config.js n'est exclu qu'en dehors des interactifs
         $this->ecrire('interactifs/mon-jeu/src/config.js', $source);
         $this->ecrire('public/interactifs/0000-uuid/assets/config.js', $source);
@@ -169,12 +171,12 @@ final class CheckInteractifsTest extends TestCase
         [$code, $sortie] = $this->lancer();
 
         $this->assertSame(1, $code);
-        $this->assertStringNotContainsString('assets/vendor-phaser-Bga4hU0l.js', $sortie);
+        $this->assertStringNotContainsString('assets/vendor-'.$moteur.'-Bga4hU0l.js', $sortie);
         foreach ([
             'public/interactifs/0000-uuid/assets/index-abc.js',
             'public/interactifs/0000-uuid/assets/vendor-maison-abc.js',
-            'interactifs/mon-jeu/src/vendor-phaser-outil.js',
-            'public/interactifs/0000-uuid/vendor-phaser-abc.js',
+            'interactifs/mon-jeu/src/vendor-'.$moteur.'-outil.js',
+            'public/interactifs/0000-uuid/vendor-'.$moteur.'-abc.js',
             'interactifs/mon-jeu/src/config.js',
             'public/interactifs/0000-uuid/assets/config.js',
         ] as $fichier) {

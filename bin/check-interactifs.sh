@@ -15,14 +15,15 @@
 # - hors interactifs, les pages de diagnostic (test-*.html) et la configuration locale (config.js) de public/ ;
 # - dans un build d'interactif, le seul fichier d'un moteur de jeu connu, isolé par manualChunks de Vite :
 #   public/interactifs/<id>/assets/vendor-<moteur>-<hash>.js, <moteur> dans la liste MOTEURS ci-dessous.
-#   Ces moteurs contiennent XMLHttpRequest, fetch ou localStorage (chargeur, détection de l'appareil) ; le code du
-#   jeu, lui, reste vérifié dans ses sources et dans le reste du build. Ajouter un moteur = l'ajouter ici, avec
-#   un test (tests/Unit/Kit/CheckInteractifsTest.php) et la doc du kit (docs/projet/kit-developpeur.md).
+#   Ces moteurs (Phaser, PixiJS, Babylon.js pour la 3D) contiennent XMLHttpRequest, fetch ou localStorage (chargeur,
+#   détection de l'appareil, cache) ; le code du jeu, lui, reste vérifié dans ses sources et dans le reste du build.
+#   Ajouter un moteur = l'ajouter ici, avec un test (tests/Unit/Kit/CheckInteractifsTest.php) et la doc du kit
+#   (docs/projet/kit-developpeur.md).
 #
 # Usage : bin/check-interactifs.sh   (code de sortie 1 si un appel direct est trouvé)
 cd "$(dirname "$0")/.." || exit 2
 
-MOTEURS='phaser pixi'
+MOTEURS='phaser pixi babylon'
 
 API='XMLHttpRequest|EventSource|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB|importScripts'
 INTERDIT="\\bfetch[[:space:]]*\\(|\\b(window|self|globalThis|top|parent|frames)[[:space:]]*(\\?\\.|\\.)[[:space:]]*fetch\\b"
