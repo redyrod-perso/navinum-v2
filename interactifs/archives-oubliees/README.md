@@ -45,18 +45,35 @@ librairie et expose la partie (`window.archivesPartie`) pour les essais à plusi
     (#369) : seul ce qui change dans ces données part (départ, marche, orientation, arrêt, salle), un battement à
     l'arrêt, tout renvoyé quand un joueur arrive ;
   - `signaux.js` : les quatre signaux prédéfinis (pas de texte libre), leur lecture, la file affichée, l'anti-répétition ;
-  - `equipe.js` : avatars, présence, point de départ, chronomètre commun (l'écran selon l'étape :
-    `NavinumAPI.equipe.ecranDe()`, brique d'équipe de la librairie, #369).
+  - `equipe.js` : avatars, présence, ligne « Équipe » de l'écran de jeu (`texteEquipe`), joueur seul (`seulDans`),
+    point de départ, chronomètre commun (l'écran selon l'étape : `NavinumAPI.equipe.ecranDe()`, brique d'équipe de
+    la librairie, #369).
 - `src/enigmes/` : les énigmes (#262), logique **sans DOM** testée par `npm test` (`tests/enigmes.test.js`) :
   - `mission.js` : lecture de `enigmes` de la configuration (rang = rang de l'élément de l'épreuve côté serveur),
-    statut pour le joueur (ouverte, fermée par une dépendance, résolue), progression, débriefing, nouveautés à annoncer ;
+    statut pour le joueur (ouverte, fermée par une dépendance, résolue), progression, débriefing, nouveautés à annoncer,
+    issue de la mission pour l'écran de fin (`issueMission` : gagnée, titre, résumé) ;
   - `reponses.js` : mise en forme de la réponse selon le type (voir le tableau), messages après vérification ;
   - `indices.js` : mes indices répartis, indices partagés et indices progressifs de l'équipe ;
   - `affichage.js` : un affichage par **type générique** (DOM, clavier) ; aucune énigme n'a de code propre.
-- `src/scenes/` : Phaser (chargé à l'entrée dans la salle). `salle.js` dessine et ne décide de rien.
+- `src/scenes/` : Phaser (chargé à l'entrée dans la salle). `salle.js` dessine et ne décide de rien ; `equipe.js` :
+  les coéquipiers dans la scène (personnages, étiquettes, qui parle, signaux posés), méthodes de la même scène rangées
+  à part (#370).
 - `src/interface/commandes.js` : écoute du clavier et du joystick (aucune entrée Phaser : Espace et Entrée restent
   aux boutons de la page).
-- `src/main.js` : écrans HTML (accueil, panneau d'examen en `<dialog>`, indications) et lien avec Navinum.
+- **Organisation des sources de la page** (#370), comme le modèle (`docs/projet/kit-developpeur.md`) ; aucun fichier
+  de plus de 400 lignes, Phaser reste dans `src/scenes/` :
+  - `src/main.js` : le démarrage (configuration, joueur, reprise d'une partie) et le branchement sur Navinum
+    (`partie.onChange`, `onSignal`, `onPart`, `onAttente`) ;
+  - `src/etat.js` : l'état de la page, **à un seul endroit**, la librairie `api` créée une fois, et les accesseurs
+    (titres d'un objet ou d'une salle, salle des coéquipiers, épreuve, joueur seul) ;
+  - `src/ecrans/` : les écrans HTML : `accueil.js` (pseudo, créer, rejoindre, s'entraîner), `salon.js`, `salle.js`
+    (écran de jeu, lancement de Phaser, briefing), `enigmes.js` (panneau d'une énigme, indices), `tutoriel.js`,
+    `fin.js` (bilan, débriefing), `orientation.js` (« Tournez votre téléphone »), `commun.js` (page, erreur, aide,
+    journal de la salle) ;
+  - `src/jeu/` : `partie.js` (écran selon l'étape, signaux reçus, équipe dans la salle, chronomètre, sortie),
+    `salle.js` (portes, objet à portée, examen, panneau de fiche), `voix.js` (messages vocaux, touches des signaux).
+  Les modules de `ecrans/` et `jeu/` s'appellent entre eux (imports circulaires sans risque : aucun n'utilise un
+  import au chargement).
 - `public/cartes/vestibule.json`, `chroniques.json`, `observatoire.json` : cartes **Tiled** (isométriques, s'ouvrent
   dans Tiled) ;
   `public/graphismes/` : tuiles et personnage (CC0).

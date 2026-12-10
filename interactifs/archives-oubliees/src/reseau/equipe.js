@@ -32,6 +32,24 @@ export function autresJoueurs(etat) {
         .map((j) => ({ nom: j.nom, avatar: av.get(j.nom), present: presents.has(j.nom), leader: Boolean(j.leader) }));
 }
 
+/** Seul dans la partie (entraînement) : au plus un joueur qui ne l'a pas quittée ; sans partie, seul. */
+export function seulDans(etat) {
+    return (etat?.joueurs.filter((j) => !j.parti).length ?? 1) <= 1;
+}
+
+/**
+ * Ligne « Équipe : … » de l'écran de jeu (#370) : moi « (vous) », un coéquipier absent « (déconnecté) », un présent
+ * dans une autre salle suivi du titre de celle-ci (`ailleurs(nom)` : ce titre, ou null s'il est dans notre salle).
+ */
+export function texteEquipe(etat, ailleurs = () => null) {
+    const presents = new Set(etat.presents);
+    const ou = (j) => {
+        const salle = ailleurs(j.nom);
+        return salle === null ? '' : ` (${salle})`;
+    };
+    return `Équipe : ${etat.joueurs.map((j) => (j.moi ? `${j.nom} (vous)` : `${j.nom}${presents.has(j.nom) ? ou(j) : ' (déconnecté)'}`)).join(', ')}`;
+}
+
 /** Arrivées et départs entre deux listes de présents (sans soi-même). */
 export function changementsPresence(avant, apres, moi) {
     const a = new Set((avant || []).filter((n) => n !== moi));

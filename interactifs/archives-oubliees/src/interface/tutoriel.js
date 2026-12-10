@@ -3,7 +3,7 @@
  *
  * Logique pure (testée) : textes du manifeste (`tutoriel`, avec valeurs par défaut), étapes retenues selon la partie
  * (pas de signaux ni de voix seul, pas de portes avec une seule salle…), navigation, et la marque « déjà vu » gardée
- * dans la mémoire du joueur (`api.memoire`). L'affichage est dans main.js.
+ * dans la mémoire du joueur (`api.memoire`). L'affichage est dans src/ecrans/tutoriel.js.
  */
 
 /** Ordre des étapes et élément montré par chacune (clé de `etat.vues`, la première visible l'emporte). */
