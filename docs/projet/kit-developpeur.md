@@ -970,7 +970,10 @@ build qu'il n'y a qu'un `vendor-babylon-*.js` et pas d'autre gros fichier dans `
 - **Un second personnage animé** (PNJ) à partir du même `.glb` : ``conteneur.instantiateModelsToScene((nom) =>
   `pnj-${nom}`, true)`` copie maillages, squelette et animations (`true` : matières copiées, donc teintables à part).
   **Un objet à faire disparaître** (ramassé) : un nœud nommé par objet dans le `.glb` (ne pas le joindre au décor),
-  puis `noeud.setEnabled(false)`. Exemple : WorldTrip, partie 2 (`objets.glb`, Rosa).
+  puis `noeud.setEnabled(false)`. Exemple : WorldTrip, partie 2 (`objets.glb`, Rosa). **Un même modèle à plusieurs
+  endroits** (objets posés par la configuration) : un nœud par forme, construit autour de l'origine, caché ; une copie
+  par placement, `noeud.clone(nom, noeud.parent)` (la géométrie et la matière sont partagées), placée puis figée
+  (`freezeWorldMatrix()`) ; garder `noeud.parent` (la racine glTF). Exemple : WorldTrip, lot 2 (#387).
 - **Mesurer** le premier affichage et les images par seconde sur un téléphone moyen, en plus de l'ordinateur.
   `Emulation.setCPUThrottlingRate` de Chrome ralentit le processeur ; Chrome sans écran (`--headless`) rend par défaut
   en logiciel (swiftshader), bien plus lent qu'un vrai processeur graphique : ses images par seconde ne disent rien.

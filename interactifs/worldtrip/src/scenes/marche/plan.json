@@ -1,7 +1,23 @@
 {
-    "description": "Plan du marché (#373) : coordonnées du jeu en mètres, y vers le haut, la mer au sud (z > 15). Lu par le jeu (collisions, départ) et par outils/blender/marche.py (modèle). Un obstacle est une boîte (min, max) ; « cercle » remplace sa base pour les déplacements ; « objet » : l'obstacle disparaît quand l'objet est ramassé. Points d'intérêt : PNJ et objets (repère à « hauteur » m au-dessus du sol).",
+    "id": "marche",
+    "titre": "Le marché",
+    "description": "Plan du marché (#373, #387) : coordonnées du jeu en mètres, y vers le haut, la mer au sud (z > 15). Lu par le jeu (collisions, départ, emplacements) et par outils/blender/marche.py (modèle). Un obstacle est une boîte (min, max) ; « cercle » remplace sa base pour les déplacements. Emplacements : places nommées où la configuration pose un PNJ ou un objet (« pour »), angle = direction regardée (voir deplacement.js).",
+    "texte": "Place du marché au bord de la mer : façades blanches et arcade au nord, fontaine au centre, quatre étals sous des parasols rayés (poissons, citrons, olives, épices), la mer au sud. Votre personnage est au premier plan, face à la fontaine.",
+    "modele": "modeles/marche.glb",
+    "couleurs": { "ciel": [158, 204, 237], "eau": [92, 194, 181] },
     "limites": { "minX": -14.6, "maxX": 14.6, "minZ": -14.6, "maxZ": 14.6 },
     "depart": { "x": 0, "z": 10, "angle": 3.14159 },
+    "emplacements": [
+        { "id": "etal-poissons", "libelle": "derrière l'étal aux poissons", "x": -9, "z": -0.4, "angle": 0, "pour": ["pnj"] },
+        { "id": "devant-citrons", "libelle": "devant l'étal aux citrons", "x": 9, "z": 2.4, "angle": 0, "pour": ["pnj", "objet"] },
+        { "id": "pres-fontaine", "libelle": "au bord de la fontaine, côté nord-est", "x": 3.2, "z": -5.5, "angle": 0.6, "pour": ["pnj", "objet"] },
+        { "id": "devant-olives", "libelle": "devant l'étal aux olives", "x": -9, "z": 8.6, "angle": 3.14159, "pour": ["pnj", "objet"] },
+        { "id": "devant-epices", "libelle": "devant l'étal aux épices", "x": 9, "z": 8.6, "angle": 3.14159, "pour": ["pnj", "objet"] },
+        { "id": "sous-arcade", "libelle": "sous l'arcade", "x": -4, "z": -13, "angle": 0, "pour": ["pnj", "objet"] },
+        { "id": "bord-de-mer", "libelle": "au bord de l'eau, près du parapet", "x": -6, "z": 13.6, "angle": 3.14159, "pour": ["pnj", "objet"] },
+        { "id": "pres-jarres", "libelle": "près des jarres", "x": 11.6, "z": -5.5, "angle": -1.5708, "pour": ["pnj", "objet"] },
+        { "id": "pres-caisses", "libelle": "à côté des caisses", "x": -11.7, "z": 2.3, "angle": 0, "pour": ["pnj", "objet"] }
+    ],
     "obstacles": [
         { "nom": "facade-ouest", "min": [-19, 0, -19], "max": [-15, 7, 15] },
         { "nom": "facade-est", "min": [15, 0, -19], "max": [19, 6.5, 15] },
@@ -23,20 +39,12 @@
         { "nom": "etal-epices", "min": [7.4, 0, 6.3], "max": [10.6, 1, 7.7] },
         { "nom": "caisses-1", "min": [-12.2, 0, 0.4], "max": [-11.2, 0.8, 1.4] },
         { "nom": "caisses-2", "min": [11.2, 0, 6.4], "max": [12.2, 0.8, 7.4] },
-        { "nom": "jarres", "min": [12.6, 0, -6.5], "max": [14.6, 1.1, -4.5] },
-        { "nom": "rosa", "cercle": { "x": -9, "z": -0.4, "r": 0.3 }, "min": [-9.3, 0, -0.7], "max": [-8.7, 1.75, -0.1] },
-        { "nom": "objet1", "objet": "objet1", "min": [8.7, 0, 2.2], "max": [9.3, 0.45, 2.6] },
-        { "nom": "objet2", "objet": "objet2", "cercle": { "x": 3.2, "z": -5.5, "r": 0.3 }, "min": [2.9, 0, -5.8], "max": [3.5, 0.9, -5.2] }
+        { "nom": "jarres", "min": [12.6, 0, -6.5], "max": [14.6, 1.1, -4.5] }
     ],
     "etals": [
         { "nom": "poissons", "x": -9, "z": 1, "marchandise": "poisson", "toile": "bleu" },
         { "nom": "citrons", "x": 9, "z": 1, "marchandise": "citron", "toile": "jaune" },
         { "nom": "olives", "x": -9, "z": 7, "marchandise": "olive", "toile": "vert" },
         { "nom": "epices", "x": 9, "z": 7, "marchandise": "epice", "toile": "rouge" }
-    ],
-    "pointsInteret": [
-        { "id": "pnj", "type": "pnj", "x": -9, "z": -0.4, "hauteur": 2.4, "angle": 0 },
-        { "id": "objet1", "type": "objet", "x": 9, "z": 2.4, "hauteur": 1.3 },
-        { "id": "objet2", "type": "objet", "x": 3.2, "z": -5.5, "hauteur": 1.7 }
     ]
 }

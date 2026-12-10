@@ -3,7 +3,7 @@
  *
  * Repère du jeu : mètres, x vers l'est, y vers le haut, z vers le sud. Un angle `a` (radians) désigne la direction
  * horizontale (sin a, cos a) : 0 = vers +z, π = vers -z. Le personnage est un cercle de rayon RAYON au sol ; les
- * obstacles sont des boîtes (min, max) ou, pour leur base, des cercles (`cercle: { x, z, r }`) : voir marche.json.
+ * obstacles sont des boîtes (min, max) ou, pour leur base, des cercles (`cercle: { x, z, r }`) : voir src/scenes/<id>/plan.json.
  */
 
 export const RAYON = 0.35;
@@ -35,7 +35,7 @@ export function obstaclesAuSol(obstacles) {
     return obstacles.filter((o) => o.min[1] < HAUTEUR);
 }
 
-/** Sans les objets ramassés (obstacles marqués « objet » dans marche.json) : ils ont quitté la place. */
+/** Sans les objets ramassés (obstacles marqués « objet », src/logique/voyage.js) : ils ont quitté la place. */
 export function sansObjetsRamasses(obstacles, ramasses) {
     return obstacles.filter((o) => !o.objet || !ramasses.includes(o.objet));
 }

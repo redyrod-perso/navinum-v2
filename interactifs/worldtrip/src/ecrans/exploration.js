@@ -9,17 +9,14 @@ import { el } from '../affichage/dom.js';
 import { etatLocal } from '../etat.js';
 import { echelleRepere, texteDistance } from '../logique/proximite.js';
 
-export const DESCRIPTION_SCENE = 'Place du marché au bord de la mer : façades blanches et arcade au nord, fontaine au '
-    + 'centre, quatre étals sous des parasols rayés (poissons, citrons, olives, épices), la mer au sud. '
-    + 'Votre personnage est au premier plan, face à la fontaine.';
-
 /**
- * Construit l'écran. `actions` : { autour(), carnet(), menu(), interagir() }.
+ * Construit l'écran. `actions` : { autour(), carnet(), menu(), interagir() } ; `description` : texte de la scène
+ * (plan.json), nom accessible du canvas.
  * Rend { racine, canvas, zone, joystick, ips, compteur(texte), action(point, texte), reperes(liste) }.
  */
-export function ecranExploration(actions) {
+export function ecranExploration(actions, description) {
     const titre = etatLocal.config.titre || etatLocal.nom;
-    const canvas = el('canvas', { class: 'wt-canvas', role: 'img', 'aria-label': DESCRIPTION_SCENE });
+    const canvas = el('canvas', { class: 'wt-canvas', role: 'img', 'aria-label': description });
     const joystick = el('div', { class: 'wt-joystick', 'aria-hidden': 'true', hidden: true },
         el('div', { class: 'wt-joystick__bouton' }));
     const calque = el('div', { class: 'wt-reperes', 'aria-hidden': 'true' });

@@ -1,5 +1,6 @@
 /*
- * Le monde en 3D (Babylon.js) : moteur, scène du marché, personnage, marchande, objets, caméra, boucle de rendu.
+ * Le monde en 3D (Babylon.js) : moteur, scène d'une destination (catalogue src/scenes/), personnage, PNJ, objets,
+ * caméra, boucle de rendu.
  *
  * Ce module est chargé à la demande (import() depuis main.js) : le fichier du moteur (vendor-babylon, 3 Mo) ne bloque
  * pas l'écran de chargement. Toute la logique (déplacement, collisions, trajets, caméra, qualité) est dans
@@ -16,22 +17,16 @@ import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader';
 
-import plan from '../logique/marche.json';
 import { obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
 import { lisserRecul, placerCamera, reculLibre, visee, directionRecul } from '../logique/camera.js';
 import { niveauEchelle, plafondIps, surveillerDebit } from '../logique/qualite.js';
 import { angleVers, distance } from '../logique/proximite.js';
 import { ATTEINT, commandeVers } from '../logique/trajet.js';
 import { progresModeles } from '../logique/chargement.js';
+import { obstaclesDeDestination } from '../logique/voyage.js';
 
-const MODELES = ['modeles/marche.glb', 'modeles/personnage.glb', 'modeles/objets.glb'];
-/*
- * Couleurs par défaut, quand le thème n'en donne pas (main.js les lit dans les variables --nv-* : voir le README).
- * Le ciel et la brume ont la même couleur : au loin, le décor se fond dans le ciel.
- */
-const CIEL_DEFAUT = [158, 204, 237];
-const EAU_DEFAUT = [92, 194, 181];
-/** T-shirt de la marchande : le bleu de la toile de son étal (couleur du modèle, comme celles des .glb). */
+const MODELES = ['modeles/personnage.glb', 'modeles/objets.glb'];
+/** T-shirt des PNJ : un bleu du modèle, comme les couleurs des .glb (apparences des PNJ : lot 2, partie 2). */
 const VETEMENT_PNJ = [47, 109, 181];
 /** Temps sans avancer (ms) au bout duquel un trajet « Autour de moi » est abandonné (personnage coincé). */
 const TRAJET_BLOQUE = 1500;
@@ -39,19 +34,21 @@ const TRAJET_BLOQUE = 1500;
 const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
 
 /**
- * Crée le moteur et charge la scène. `onProgres(fraction)` suit le téléchargement des modèles
- * (src/logique/chargement.js) ;
- * `ramasses` : objets déjà dans le carnet (absents de la place) ; `onImage()` est appelée après chaque image rendue
- * (repères et bouton d'action de l'interface).
+ * Crée le moteur et charge la scène. `scene` : plan d'une scène du catalogue (src/scenes/) ; `points` : ses PNJ et ses
+ * objets posés sur ses emplacements (src/logique/voyage.js) ; `couleurs` : ciel et eau du thème (main.js, variables
+ * --nv-*), à défaut ceux de la scène ; le ciel et la brume ont la même couleur (au loin, le décor se fond dans le
+ * ciel). `onProgres(fraction)` suit le téléchargement des modèles (src/logique/chargement.js) ; `ramasses` : objets déjà dans le
+ * carnet (absents de la place) ; `onImage()` est appelée après chaque image rendue (repères, bouton d'action).
  */
 export async function creerMonde(canvas, {
-    mobile, reduit, qualite, couleur, couleurs = {}, ramasses = [], onProgres, onQualite, onIps, onImage,
+    mobile, reduit, qualite, couleur, couleurs = {}, scene: plan, points = [], ramasses = [],
+    onProgres, onQualite, onIps, onImage,
 }) {
     // Anticrénelage seulement sur ordinateur ; le rendu suit la densité de l'écran, réglée ensuite par le cran
     const engine = new Engine(canvas, !mobile, { stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' }, true);
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true; // mêmes coordonnées que glTF, Blender (outils/blender) et src/logique
-    const ciel = Color3.FromInts(...(couleurs.ciel ?? CIEL_DEFAUT));
+    const ciel = Color3.FromInts(...(couleurs.ciel ?? plan.couleurs.ciel));
     scene.clearColor = new Color4(ciel.r, ciel.g, ciel.b, 1);
     scene.ambientColor = new Color3(0.3, 0.3, 0.3);
     scene.fogMode = Scene.FOGMODE_LINEAR;
@@ -71,13 +68,14 @@ export async function creerMonde(canvas, {
     camera.fov = 0.9;
 
     // Modèles : octets reçus quand le serveur donne la taille, sinon (fichiers compressés) un pas par fichier terminé
-    const fichiers = MODELES.map(() => ({ recus: 0, total: 0, termine: false }));
+    const modeles = [plan.modele, ...MODELES];
+    const fichiers = modeles.map(() => ({ recus: 0, total: 0, termine: false }));
     let progres = 0;
     const signaler = () => {
         progres = Math.max(progres, progresModeles(fichiers)); // la barre ne recule jamais
         onProgres?.(progres);
     };
-    const conteneurs = await Promise.all(MODELES.map((url, i) => LoadAssetContainerAsync(url, scene, {
+    const conteneurs = await Promise.all(modeles.map((url, i) => LoadAssetContainerAsync(url, scene, {
         onProgress: (e) => {
             fichiers[i].recus = e.loaded;
             fichiers[i].total = e.lengthComputable ? e.total : 0;
@@ -89,38 +87,58 @@ export async function creerMonde(canvas, {
         return conteneur;
     })));
     for (const c of conteneurs) c.addAllToScene();
-    const [marche, perso, objets] = conteneurs;
-    for (const m of [...marche.meshes, ...objets.meshes]) {
+    const [decor, perso, objets] = conteneurs;
+
+    // Objets à ramasser : une copie de la forme (un nœud de outils/blender/objets.py, avec un maillage enfant par
+    // matière) sur l'emplacement de chaque objet, cachée une fois l'objet dans le carnet. Les formes d'origine restent
+    // cachées.
+    const formes = Object.fromEntries([...objets.transformNodes, ...objets.meshes].map((n) => [n.name, n]));
+    for (const forme of objets.rootNodes.flatMap((racine) => racine.getChildren())) forme.setEnabled(false);
+    for (const m of objets.meshes) m.isPickable = false;
+    const noeudsObjets = {};
+    for (const p of points.filter((point) => point.type === 'objet')) {
+        const forme = formes[p.forme];
+        if (!forme) continue;
+        const copie = forme.clone(`objet-${p.id}`, forme.parent);
+        copie.rotationQuaternion = null;
+        copie.position.set(p.x, 0, p.z);
+        copie.rotation.y = p.angle;
+        copie.setEnabled(true);
+        noeudsObjets[p.id] = copie;
+    }
+    const immobiles = [...decor.meshes, ...Object.values(noeudsObjets).flatMap((n) => [n, ...n.getChildMeshes()])];
+    for (const m of immobiles) {
         m.isPickable = false;
+        m.computeWorldMatrix(true);
         m.freezeWorldMatrix(); // décor immobile
         m.doNotSyncBoundingInfo = true;
     }
-    for (const m of [...marche.materials, ...objets.materials]) m.freeze?.();
+    for (const m of [...decor.materials, ...objets.materials]) m.freeze?.();
 
-    // Objets à ramasser : un nœud par objet (outils/blender/objets.py), caché une fois dans le carnet
-    const noeudsObjets = Object.fromEntries(objets.meshes.filter((m) => /^objet\d$/.test(m.name)).map((m) => [m.name, m]));
+    const obstaclesScene = obstaclesDeDestination(plan, points);
     let obstacles = [];
     let obstaclesCamera = [];
     const retirerObjets = (liste) => {
         for (const id of liste) noeudsObjets[id]?.setEnabled(false);
-        obstaclesCamera = sansObjetsRamasses(plan.obstacles, liste);
+        obstaclesCamera = sansObjetsRamasses(obstaclesScene, liste);
         obstacles = obstaclesAuSol(obstaclesCamera);
     };
     retirerObjets(ramasses);
 
-    // Marchande : une copie du personnage (squelette et animations compris), à sa place derrière l'étal
-    const pnj = perso.instantiateModelsToScene((nom) => `pnj-${nom}`, true);
-    const pointPnj = plan.pointsInteret.find((p) => p.type === 'pnj');
-    const racinePnj = pnj.rootNodes[0];
-    racinePnj.rotationQuaternion = null;
-    racinePnj.position.set(pointPnj.x, 0, pointPnj.z);
-    racinePnj.rotation.y = pointPnj.angle;
-    for (const m of racinePnj.getChildMeshes()) {
-        m.isPickable = false;
-        if (m.material?.name.endsWith('vetement')) m.material.albedoColor = lineaire(VETEMENT_PNJ);
-    }
-    for (const g of pnj.animationGroups) {
-        if (g.name.endsWith('repos')) g.start(true, 0.8); else g.stop();
+    // PNJ : une copie du personnage chacun (squelette et animations compris), sur son emplacement
+    for (const p of points.filter((point) => point.type === 'pnj')) {
+        const pnj = perso.instantiateModelsToScene((nom) => `pnj-${p.id}-${nom}`, true);
+        const racinePnj = pnj.rootNodes[0];
+        racinePnj.rotationQuaternion = null;
+        racinePnj.position.set(p.x, 0, p.z);
+        racinePnj.rotation.y = p.angle;
+        for (const m of racinePnj.getChildMeshes()) {
+            m.isPickable = false;
+            if (m.material?.name.endsWith('vetement')) m.material.albedoColor = lineaire(VETEMENT_PNJ);
+        }
+        for (const g of pnj.animationGroups) {
+            if (g.name.endsWith('repos')) g.start(true, 0.8); else g.stop();
+        }
     }
 
     // Personnage du joueur : racine glTF déplacée par le jeu, t-shirt à sa couleur, animations par allure
@@ -141,9 +159,9 @@ export async function creerMonde(canvas, {
     };
 
     // Eau qui scintille (effet du cran de qualité, jamais avec les mouvements réduits), teintée par le thème
-    const eaux = marche.materials.filter((m) => m.name === 'eau' || m.name === 'mer-claire');
+    const eaux = decor.materials.filter((m) => m.name === 'eau' || m.name === 'mer-claire');
     for (const m of eaux) m.unfreeze?.();
-    const teinteEau = lineaire(couleurs.eau ?? EAU_DEFAUT);
+    const teinteEau = lineaire(couleurs.eau ?? plan.couleurs.eau);
 
     // Qualité : résolution de rendu, distance d'affichage (brume), effets
     let mouvementsReduits = reduit;
@@ -255,6 +273,8 @@ export async function creerMonde(canvas, {
     return {
         etat,
         teindre,
+        /** Scène Babylon.js (essais : `window.worldtrip.jeu.monde.scene` avec `?debug`). */
+        scene,
         /** Lance la boucle de rendu : `commandes` = { direction(), course() }, `cameraJoueur` = { etat() }. */
         demarrer(sourceCommandes, cameraJoueur) {
             commandes = sourceCommandes;

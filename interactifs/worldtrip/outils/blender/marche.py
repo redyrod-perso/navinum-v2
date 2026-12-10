@@ -3,7 +3,7 @@ Destination « Le marché » (#373) : place méditerranéenne d'environ 30 × 30
 
     blender -b -P outils/blender/marche.py      # depuis interactifs/worldtrip → public/modeles/marche.glb
 
-Le plan (façades, colonnes de l'arcade, fontaine, étals, caisses) vient de src/logique/marche.json, le fichier que le
+Le plan (façades, colonnes de l'arcade, fontaine, étals, caisses) vient de src/scenes/marche/plan.json, le fichier que le
 jeu lit pour ses collisions : le modèle et les collisions ne peuvent pas diverger. Tout est dessiné ici (géométrie et
 couleurs), sans modèle ni texture tiers. Le résultat est joint en un seul maillage, une partie par matière.
 Les ombres sont peintes (dalles plus sombres sous l'arcade, les étals et la fontaine) : aucune ombre calculée.
@@ -17,7 +17,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import commun as c  # noqa: E402
 
-with open(os.path.join(c.DOSSIER_JEU, 'src', 'logique', 'marche.json'), encoding='utf-8') as f:
+with open(os.path.join(c.DOSSIER_JEU, 'src', 'scenes', 'marche', 'plan.json'), encoding='utf-8') as f:
     PLAN = json.load(f)
 OBSTACLES = {o['nom']: o for o in PLAN['obstacles']}
 hasard = random.Random(373)

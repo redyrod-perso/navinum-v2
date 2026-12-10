@@ -1,0 +1,46 @@
+{
+    "id": "village",
+    "titre": "Le village côtier",
+    "description": "Plan du village côtier (#387) : coordonnées du jeu en mètres, y vers le haut, le port au sud (z > 12), le ponton s'avance dans la mer. Lu par le jeu (collisions, départ, emplacements) et par outils/blender/village.py (modèle). Mêmes conventions que src/scenes/marche/plan.json ; « maisons » : couleur des murs et des volets de chaque maison pour le script Blender.",
+    "texte": "Petit port de pêche : un quai de pierre et un ponton en bois qui s'avance dans la mer, des barques, des maisons aux volets colorés au nord, un olivier, des filets qui sèchent et un chemin qui monte entre les maisons. Votre personnage est sur la place, face aux maisons.",
+    "modele": "modeles/village.glb",
+    "couleurs": { "ciel": [158, 204, 237], "eau": [92, 194, 181] },
+    "limites": { "minX": -16, "maxX": 16, "minZ": -14, "maxZ": 21 },
+    "depart": { "x": 0, "z": 6, "angle": 3.14159 },
+    "emplacements": [
+        { "id": "bout-ponton", "libelle": "au bout du ponton", "x": -1, "z": 19.6, "angle": 3.14159, "pour": ["pnj", "objet"] },
+        { "id": "quai-barques", "libelle": "sur le quai, près des barques", "x": 5.5, "z": 10.6, "angle": 3.14159, "pour": ["pnj", "objet"] },
+        { "id": "sous-olivier", "libelle": "à l'ombre de l'olivier", "x": 9, "z": 0.2, "angle": 3.14159, "pour": ["pnj", "objet"] },
+        { "id": "porte-bleue", "libelle": "devant la maison aux volets bleus", "x": -4.5, "z": -7.6, "angle": 0, "pour": ["pnj"] },
+        { "id": "pres-filets", "libelle": "près des filets qui sèchent", "x": 4.75, "z": 4.3, "angle": 3.14159, "pour": ["pnj", "objet"] },
+        { "id": "barque-a-terre", "libelle": "à côté de la barque tirée sur la grève", "x": -10, "z": 6.7, "angle": 3.14159, "pour": ["pnj", "objet"] },
+        { "id": "debut-chemin", "libelle": "au début du chemin, entre les maisons", "x": 0, "z": -10.5, "angle": 0, "pour": ["pnj"] },
+        { "id": "banc-place", "libelle": "près du banc de la place", "x": -3, "z": -2.7, "angle": 3.14159, "pour": ["pnj", "objet"] },
+        { "id": "pres-caisses", "libelle": "à côté des caisses de poissons", "x": 11.3, "z": 7.2, "angle": -1.5708, "pour": ["objet"] }
+    ],
+    "obstacles": [
+        { "nom": "mer-ouest", "min": [-20, 0, 12.2], "max": [-2.2, 0.3, 24] },
+        { "nom": "mer-est", "min": [0.2, 0, 12.2], "max": [20, 0.3, 24] },
+        { "nom": "maison-1", "min": [-16, 0, -14], "max": [-9, 5, -9] },
+        { "nom": "maison-2", "min": [-7.5, 0, -14], "max": [-2, 6, -8.5] },
+        { "nom": "maison-3", "min": [2, 0, -14], "max": [7.5, 5.5, -9] },
+        { "nom": "maison-4", "min": [9, 0, -14], "max": [16, 5, -8] },
+        { "nom": "maison-5", "min": [-16, 0, -5], "max": [-12, 4.5, 1] },
+        { "nom": "olivier", "min": [8.65, 0, -2.35], "max": [9.35, 1.9, -1.65], "cercle": { "x": 9, "z": -2, "r": 0.35 } },
+        { "nom": "olivier-feuillage", "min": [7.2, 1.9, -3.8], "max": [10.8, 4.2, -0.2] },
+        { "nom": "barque-terre", "min": [-11.6, 0, 4.2], "max": [-8.4, 0.8, 5.7] },
+        { "nom": "sechoir-filets", "min": [3, 0, 2.8], "max": [6.5, 1.9, 3.3] },
+        { "nom": "tas-filets", "min": [7.4, 0, 7.9], "max": [8.6, 0.5, 9.1], "cercle": { "x": 8, "z": 8.5, "r": 0.6 } },
+        { "nom": "caisses", "min": [12, 0, 6.5], "max": [13.4, 0.9, 7.9] },
+        { "nom": "banc", "min": [-4, 0, -4.3], "max": [-2, 0.5, -3.7] },
+        { "nom": "bitte-1", "min": [-6.2, 0, 11.5], "max": [-5.8, 0.6, 11.9], "cercle": { "x": -6, "z": 11.7, "r": 0.2 } },
+        { "nom": "bitte-2", "min": [2.8, 0, 11.5], "max": [3.2, 0.6, 11.9], "cercle": { "x": 3, "z": 11.7, "r": 0.2 } }
+    ],
+    "maisons": [
+        { "nom": "maison-1", "mur": "chaux", "volets": "volet-vert", "toit": "x" },
+        { "nom": "maison-2", "mur": "ocre", "volets": "volet-bleu", "toit": "x" },
+        { "nom": "maison-3", "mur": "rose", "volets": "volet-jaune", "toit": "x" },
+        { "nom": "maison-4", "mur": "chaux", "volets": "volet-rouge", "toit": "x" },
+        { "nom": "maison-5", "mur": "ocre", "volets": "volet-vert", "toit": "z" }
+    ]
+}

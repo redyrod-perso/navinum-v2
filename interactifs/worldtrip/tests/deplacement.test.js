@@ -6,7 +6,7 @@ import {
     touche, tournerVers,
 } from '../src/logique/deplacement.js';
 
-const plan = JSON.parse(readFileSync(new URL('../src/logique/marche.json', import.meta.url)));
+const plan = JSON.parse(readFileSync(new URL('../src/scenes/marche/plan.json', import.meta.url)));
 const obstacles = obstaclesAuSol(plan.obstacles);
 const proche = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
 

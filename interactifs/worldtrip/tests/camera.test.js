@@ -6,7 +6,7 @@ import {
     lisserRecul, orbiter, placerCamera, reculLibre, visee, zoomer,
 } from '../src/logique/camera.js';
 
-const plan = JSON.parse(readFileSync(new URL('../src/logique/marche.json', import.meta.url)));
+const plan = JSON.parse(readFileSync(new URL('../src/scenes/marche/plan.json', import.meta.url)));
 const proche = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
 
 test('la caméra se place derrière le personnage, au-dessus de ses épaules', () => {
