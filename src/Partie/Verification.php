@@ -4,7 +4,7 @@ namespace App\Partie;
 
 /**
  * Vérification d'une réponse contre un secret de la configuration (#98) : logique pure, commune à tous les jeux
- * (voir `Epreuve` pour les règles d'une partie).
+ * (voir `src/Partie/Epreuve/` pour les règles d'une partie).
  *
  * Le secret est déclaré dans le JSON Schema de l'interactif :
  *

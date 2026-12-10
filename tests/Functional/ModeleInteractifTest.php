@@ -4,7 +4,7 @@ namespace App\Tests\Functional;
 
 use App\Entity\Interactif;
 use App\Entity\Medaille;
-use App\Partie\Epreuve;
+use App\Partie\Epreuve\Regles;
 use App\Service\ManifestImporter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -38,7 +38,7 @@ class ModeleInteractifTest extends KernelTestCase
             $this->assertStringContainsString('Qui suis-je', $public);
             $this->assertStringNotContainsString('peigne', $public, 'solutions jamais envoyées au navigateur');
 
-            $epreuve = Epreuve::resoudre($interactif->getConfigSchema(), $interactif->getConfigurationEffective(), '/enigmes');
+            $epreuve = Regles::resoudre($interactif->getConfigSchema(), $interactif->getConfigurationEffective(), '/enigmes');
             $this->assertNotNull($epreuve, 'épreuve vérifiable');
             $this->assertSame(['partage' => false, 'essais' => 3, 'nombre' => 3, 'mode' => 'course', 'duree' => 0, 'requiert' => [], 'conjoint' => null, 'indices' => null, 'tirage' => null, 'passer' => false], $epreuve['regles']);
         } finally {

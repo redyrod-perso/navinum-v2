@@ -2,7 +2,9 @@
 
 namespace App\Tests\Unit\Partie;
 
-use App\Partie\Epreuve;
+use App\Partie\Epreuve\Deroulement;
+use App\Partie\Epreuve\Regles;
+use App\Partie\Epreuve\Verdict;
 use App\Partie\Retour;
 use PHPUnit\Framework\TestCase;
 
@@ -70,12 +72,12 @@ final class RetourTest extends TestCase
         $schema = ['type' => 'object', 'properties' => ['suite' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
             'bonne' => ['type' => 'integer', 'x-navinum' => ['secret' => true, 'verification' => ['type' => 'egalite'], 'epreuve' => ['partage' => false, 'essais' => 1]]],
         ]]]]];
-        $elements = Epreuve::resoudre($schema, ['suite' => [['bonne' => 1], ['bonne' => 0]]], '/suite');
-        $session = Epreuve::demarrer(['status' => 'playing', 'players' => [['name' => 'A'], ['name' => 'B']]], '/suite', $elements['regles'], 1000);
+        $elements = Regles::resoudre($schema, ['suite' => [['bonne' => 1], ['bonne' => 0]]], '/suite');
+        $session = Deroulement::demarrer(['status' => 'playing', 'players' => [['name' => 'A'], ['name' => 'B']]], '/suite', $elements['regles'], 1000);
         $session = Retour::partir($session, 1, 2);
 
-        $session = Epreuve::jouer($session, 0, 0, 0, [], 2000)['session'];
-        $session = Epreuve::jouer($session, 0, 1, 1, [], 2100)['session'];
+        $session = Verdict::jouer($session, 0, 0, 0, [], 2000)['session'];
+        $session = Verdict::jouer($session, 0, 1, 1, [], 2100)['session'];
         $this->assertSame('finished', $session['status'], 'B, parti, n\'est pas attendu');
         $this->assertSame('A', $session['epreuve']['gagnant']);
     }

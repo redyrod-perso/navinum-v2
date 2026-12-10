@@ -4,7 +4,14 @@ namespace App\Controller;
 
 use App\Partie\ConfigurationPartie;
 use App\Partie\Bots;
-use App\Partie\Epreuve;
+use App\Partie\Epreuve\Conjoint;
+use App\Partie\Epreuve\Cooperation;
+use App\Partie\Epreuve\Dependances;
+use App\Partie\Epreuve\Deroulement;
+use App\Partie\Epreuve\Indices;
+use App\Partie\Epreuve\Regles;
+use App\Partie\Epreuve\Tirage;
+use App\Partie\Epreuve\Verdict;
 use App\Partie\Invitation;
 use App\Partie\Repartition;
 use App\Service\ConfigSchema;
@@ -31,7 +38,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Parties multijoueur, communes à tous les interactifs : groupe, lobby et leader, démarrage, scores, épreuve vérifiée
- * par le serveur (`Epreuve`). Aucune règle propre à un jeu : tout se règle par la configuration de l'interactif.
+ * par le serveur (`src/Partie/Epreuve/`, une classe par règle). Aucune règle propre à un jeu : tout se règle par la
+ * configuration de l'interactif.
  *
  * Temps réel (#95) : chaque changement de session est publié sur le hub Mercure intégré à FrankenPHP, sur un
  * canal **privé** `/navinum/parties/{hachage du nom}` (enveloppe `TempsReel`, type `partie.etat`, données
@@ -229,10 +237,10 @@ class SessionController extends AbstractController
                 $session['players'][$i]['parti'] = true; // parti en gardant sa place (#276) : il peut revenir
             }
             if ($dependances) {
-                $session['players'][$i]['verrouilles'] = Epreuve::verrouilles($session, $i);
+                $session['players'][$i]['verrouilles'] = Dependances::verrouilles($session, $i);
             }
             if (isset($session['epreuve'])) {
-                $session['players'][$i]['cooperation'] = Epreuve::cooperation($session, $i); // #283
+                $session['players'][$i]['cooperation'] = Cooperation::cooperation($session, $i); // #283
             }
         }
         // L'état partagé a son propre appel et sa propre publication (#256) : hors de l'état de la partie
@@ -845,8 +853,8 @@ class SessionController extends AbstractController
             if (null === $session || null === $index) {
                 return self::error('Seuls les joueurs du groupe peuvent envoyer un message vocal.', 'NON_AUTORISE', 403);
             }
-            if (Epreuve::echue($session, $this->maintenant())) {
-                $this->enregistrer($sessionId, Epreuve::terminer($session, $this->maintenant()), []);
+            if (Deroulement::echue($session, $this->maintenant())) {
+                $this->enregistrer($sessionId, Deroulement::terminer($session, $this->maintenant()), []);
 
                 return self::error('Temps écoulé : la partie est terminée.', 'PARTIE_TERMINEE', 409);
             }
@@ -1318,12 +1326,12 @@ class SessionController extends AbstractController
             // Tirage (#345) : les éléments joués sont tirés au hasard, par lots, au démarrage
             $lots = null;
             if (null !== $epreuve['regles']['tirage']) {
-                $lots = Epreuve::tirer($epreuve['elements'], $epreuve['regles']['tirage']);
+                $lots = Tirage::tirer($epreuve['elements'], $epreuve['regles']['tirage']);
                 if (null === $lots) {
                     return self::error('Tirage impossible : lots invalides ou pas assez d\'éléments dans la configuration.', 'VALIDATION', 400);
                 }
             }
-            $session = Epreuve::demarrer($session, $cle, $epreuve['regles'], $this->maintenant(), $lots);
+            $session = Deroulement::demarrer($session, $cle, $epreuve['regles'], $this->maintenant(), $lots);
         }
 
         // Informations réparties (#257) : chaque élément d'une liste `x-navinum.repartition` va à un joueur
@@ -1353,7 +1361,7 @@ class SessionController extends AbstractController
     {
         $partie = $this->configurations->resoudre($session);
 
-        return null !== $partie ? Epreuve::resoudre($partie['schema'], $partie['config'], $cle) : null;
+        return null !== $partie ? Regles::resoudre($partie['schema'], $partie['config'], $cle) : null;
     }
 
     /**
@@ -1376,18 +1384,18 @@ class SessionController extends AbstractController
 
         return $this->sessions->sousVerrou($sessionId, fn () => $this->avecEpreuve($sessionId, $request, function (array $session, int $joueur, array $elements, array $data) use ($sessionId): JsonResponse {
             $cible = $data['element'] ?? null;
-            if (null !== $cible && (!\is_int($cible) || !isset($elements[$cible]) || !Epreuve::joue($session, $cible))) {
+            if (null !== $cible && (!\is_int($cible) || !isset($elements[$cible]) || !Tirage::joue($session, $cible))) {
                 return self::error('Élément inconnu pour cette partie.', 'VALIDATION', 400);
             }
-            $verrouilles = Epreuve::verrouilles($session, $joueur);
+            $verrouilles = Dependances::verrouilles($session, $joueur);
             if (null !== $cible && \in_array($cible, $verrouilles, true)) {
                 return self::error('Cet élément est encore verrouillé : réglez d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
             }
-            $trouve = Epreuve::chercher($elements, $data['reponse'] ?? null, $cible, [...$verrouilles, ...self::nonTires($session, $elements)]);
+            $trouve = Verdict::chercher($elements, $data['reponse'] ?? null, $cible, [...$verrouilles, ...self::nonTires($session, $elements)]);
             $attente = null;
-            if (null !== $trouve && null !== Epreuve::requisConjoint($session, $trouve) && !Epreuve::resolu($session, $joueur, $trouve)) {
+            if (null !== $trouve && null !== Conjoint::requisConjoint($session, $trouve) && !Verdict::resolu($session, $joueur, $trouve)) {
                 // Élément conjoint (#258) : trouvé seulement quand assez de joueurs l'ont activé dans la fenêtre
-                $a = Epreuve::activer($session, $joueur, $trouve, $this->maintenant());
+                $a = Conjoint::activer($session, $joueur, $trouve, $this->maintenant());
                 $session = $a['session'];
                 $attente = $a['attente'];
                 if (!$a['complet']) {
@@ -1401,10 +1409,10 @@ class SessionController extends AbstractController
             }
             $index = $trouve ?? $cible;
             $revele = null !== $index ? Verification::revele($elements[$index]['schema'], $elements[$index]['element']) : [];
-            $r = Epreuve::jouer($session, $joueur, $cible, $trouve, $revele, $this->maintenant());
+            $r = Verdict::jouer($session, $joueur, $cible, $trouve, $revele, $this->maintenant());
             if (null !== $attente) {
                 // Qui a actionné l'élément conjoint (#283, indice de coopération), avant que l'attente ne s'efface
-                $r['session'] = Epreuve::noterParticipants($r['session'], $trouve, $attente['joueurs']);
+                $r['session'] = Conjoint::noterParticipants($r['session'], $trouve, $attente['joueurs']);
                 $this->tempsReel->publier(self::sessionTopic($sessionId), 'epreuve.attente', $attente);
             }
 
@@ -1414,14 +1422,14 @@ class SessionController extends AbstractController
                 'index' => $trouve,
                 'revele' => $r['resolu'] || $r['deja'] ? (object) $revele : null,
                 // Éléments que cette réponse ouvre pour le joueur (#256)
-                'debloques' => array_values(array_diff($verrouilles, Epreuve::verrouilles($r['session'], $joueur))),
+                'debloques' => array_values(array_diff($verrouilles, Dependances::verrouilles($r['session'], $joueur))),
             ] + (null !== $attente ? ['attente' => $attente] : []));
         }));
     }
 
     /**
      * Épreuve : indice, compté au joueur (`indices`). Deux formes :
-     * - **texte** (#259) : corps `{ element }`, élément qui porte des indices texte secrets (`Epreuve::indicesTexte()`)
+     * - **texte** (#259) : corps `{ element }`, élément qui porte des indices texte secrets (`Indices::indicesTexte()`)
      *   → `{ indice: { texte, rang, reste, index }, session }` (`rang` : 1 pour le premier) ; 409 `CONFLIT` quand il
      *   n'en reste plus. Indices d'équipe : publiés au groupe (`epreuve.indices`, publication `partie.etat`) ;
      * - **zone** (comparateur `zone`) : zone élargie autour d'un élément pas encore réglé (le visé, sinon le premier)
@@ -1436,28 +1444,28 @@ class SessionController extends AbstractController
 
         return $this->sessions->sousVerrou($sessionId, fn () => $this->avecEpreuve($sessionId, $request, function (array $session, int $joueur, array $elements, array $data, array $regles) use ($sessionId): JsonResponse {
             $cible = $data['element'] ?? null;
-            if (null !== $cible && (!\is_int($cible) || !isset($elements[$cible]) || !Epreuve::joue($session, $cible))) {
+            if (null !== $cible && (!\is_int($cible) || !isset($elements[$cible]) || !Tirage::joue($session, $cible))) {
                 return self::error('Élément inconnu pour cette partie.', 'VALIDATION', 400);
             }
-            $verrouilles = Epreuve::verrouilles($session, $joueur);
+            $verrouilles = Dependances::verrouilles($session, $joueur);
             if (null !== $cible && \in_array($cible, $verrouilles, true)) {
                 return self::error('Cet élément est encore verrouillé : réglez d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
             }
-            $exclus = [...Epreuve::resolus($session, $joueur), ...$verrouilles, ...self::nonTires($session, $elements)];
+            $exclus = [...Verdict::resolus($session, $joueur), ...$verrouilles, ...self::nonTires($session, $elements)];
             $textes = $regles['indices']['textes'] ?? [];
             $candidats = null !== $cible ? [$cible] : array_keys($elements);
             // Zone élargie d'abord (comportement d'origine), puis indices texte
             foreach ($candidats as $i) {
                 $zone = \in_array($i, $exclus, true) ? null : Verification::indice($elements[$i]['schema'], $elements[$i]['valeur']);
                 if (null !== $zone && (null === $cible || !isset($textes[$i]))) {
-                    return $this->enregistrer($sessionId, Epreuve::compterIndice($session, $joueur), ['indice' => $zone + ['index' => $i]]);
+                    return $this->enregistrer($sessionId, Indices::compterIndice($session, $joueur), ['indice' => $zone + ['index' => $i]]);
                 }
             }
             foreach ($candidats as $i) {
                 if (\in_array($i, $exclus, true) || !isset($textes[$i])) {
                     continue;
                 }
-                $r = Epreuve::indiceTexte($session, $joueur, $i, $textes[$i], (bool) ($regles['indices']['equipe'] ?? false), $this->maintenant());
+                $r = Indices::indiceTexte($session, $joueur, $i, $textes[$i], (bool) ($regles['indices']['equipe'] ?? false), $this->maintenant());
                 if (null !== $r) {
                     return $this->enregistrer($sessionId, $r['session'], ['indice' => $r['indice']]);
                 }
@@ -1492,18 +1500,18 @@ class SessionController extends AbstractController
                 return self::error('Éléments à passer invalides : une liste de rangs est attendue.', 'VALIDATION', 400);
             }
             foreach ($rangs as $rang) {
-                if (!\is_int($rang) || !isset($elements[$rang]) || !Epreuve::joue($session, $rang)) {
+                if (!\is_int($rang) || !isset($elements[$rang]) || !Tirage::joue($session, $rang)) {
                     return self::error('Élément inconnu pour cette partie.', 'VALIDATION', 400);
                 }
             }
-            if ([] !== array_intersect($rangs, Epreuve::verrouilles($session, $joueur))) {
+            if ([] !== array_intersect($rangs, Dependances::verrouilles($session, $joueur))) {
                 return self::error('Cet élément est encore verrouillé : réglez d\'abord ceux qu\'il requiert.', 'VERROUILLE', 409);
             }
             $reveles = [];
             foreach ($rangs as $rang) {
                 $reveles[$rang] = Verification::revele($elements[$rang]['schema'], $elements[$rang]['element']);
             }
-            $r = Epreuve::passer($session, $joueur, $rangs, $reveles, $this->maintenant());
+            $r = Verdict::passer($session, $joueur, $rangs, $reveles, $this->maintenant());
 
             return $this->enregistrer($sessionId, $r['session'], [
                 'passes' => $r['passes'],
@@ -1519,7 +1527,7 @@ class SessionController extends AbstractController
      */
     private static function nonTires(array $session, array $elements): array
     {
-        $joues = Epreuve::joues($session);
+        $joues = Tirage::joues($session);
 
         return null === $joues ? [] : array_values(array_diff(array_keys($elements), $joues));
     }
@@ -1545,8 +1553,8 @@ class SessionController extends AbstractController
             if (null === self::indexJoueur($session, $visiteur)) {
                 return self::nonJoueur();
             }
-            if (Epreuve::echue($session, $this->maintenant())) {
-                return $this->enregistrer($sessionId, Epreuve::terminer($session, $this->maintenant()), []);
+            if (Deroulement::echue($session, $this->maintenant())) {
+                return $this->enregistrer($sessionId, Deroulement::terminer($session, $this->maintenant()), []);
             }
 
             return new JsonResponse(['session' => self::publique($session)]);
@@ -1574,15 +1582,15 @@ class SessionController extends AbstractController
         if (null === $joueur) {
             return self::error('Seuls les joueurs du groupe peuvent jouer cette partie.', 'NON_AUTORISE', 403);
         }
-        if (Epreuve::echue($session, $this->maintenant())) {
-            $this->enregistrer($sessionId, Epreuve::terminer($session, $this->maintenant()), []);
+        if (Deroulement::echue($session, $this->maintenant())) {
+            $this->enregistrer($sessionId, Deroulement::terminer($session, $this->maintenant()), []);
 
             return self::error('Temps écoulé : la partie est terminée.', 'PARTIE_TERMINEE', 409);
         }
         if (!isset($session['epreuve'])) {
             return self::error('Cette partie n\'a rien à trouver.', 'CONFLIT', 409);
         }
-        if (!Epreuve::enCours($session)) {
+        if (!Deroulement::enCours($session)) {
             return self::error('La partie est terminée.', 'PARTIE_TERMINEE', 409);
         }
         $epreuve = $this->epreuve($session, (string) $session['epreuve']['cle']);

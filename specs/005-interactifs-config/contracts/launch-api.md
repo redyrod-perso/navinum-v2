@@ -145,7 +145,7 @@ devient l'adresse absolue du fichier sur le domaine des interactifs : `<INTERACT
 Dans les deux cas, le jeu la charge telle quelle. Une valeur vide reste vide.
 
 Champs `x-navinum.secret` du schéma : absents de `config` (lancement, `GET /api/interactifs/{id}/configuration`, mises à
-jour à chaud). Le serveur seul les compare. Mécanique commune à tous les interactifs (`App\Partie\Epreuve`), réglée par
+jour à chaud). Le serveur seul les compare. Mécanique commune à tous les interactifs (`App\Partie\Epreuve\…`), réglée par
 `x-navinum.epreuve` du secret : `partage` (défaut `true`), `essais` (défaut illimité), `nombre` (pointeur ou entier),
 `mode` et `duree` (pointeurs, défauts `/mode` et `/duree`), `requiert` (#256 : `true` ou nom du champ de chaque élément
 qui liste les éléments à régler avant lui, par identifiant — champ `identifiant`, défaut `id` — ou par rang ; entrées

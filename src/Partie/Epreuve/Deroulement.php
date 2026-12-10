@@ -1,0 +1,152 @@
+<?php
+
+namespace App\Partie\Epreuve;
+
+use App\Partie\Retour;
+
+/**
+ * Démarrage, fin et résultat de l'épreuve (`Regles`).
+ *
+ * ## Modes
+ * - **course** : chaque élément trouvé vaut +1 au joueur ; à la fin, le meilleur score gagne (égalité : pas de
+ *   gagnant). Sans partage, le premier qui trouve tous les éléments termine la partie ;
+ * - **cooperatif** : tout trouvé avant l'échéance → `gagne`, sinon `perdu`.
+ *
+ * Fin : tout est réglé (partage : tous les éléments trouvés ou passés ; sinon : chaque joueur a réglé tous ses éléments), ou
+ * l'échéance (heure absolue du serveur, ms) est passée : plus rien n'est accepté après.
+ *
+ * État ajouté à la partie : `epreuve = { cle, total, mode, partage, essais, echeance, resolus, fin, resultat,
+ * gagnant }` (`resolus` : éléments trouvés par le groupe, partage seulement, avec `participants` pour un élément
+ * conjoint, #283), plus `requiert` (rang → rangs requis)
+ * s'il y a des dépendances, `conjoint` (`{ fenetre, delai, joueurs: rang → joueurs requis }`) et `attentes` (rang →
+ * activations `[{ joueur, a }]` encore dans la fenêtre) s'il y a des éléments conjoints ; et, par joueur, `score`, `erreurs`, `indices`, `resolus` (rangs des éléments réglés par
+ * le joueur), `essais` (réponses fausses par élément visé), `indicesVus` (rang → indices texte révélés au joueur,
+ * s'il en a demandé). Indices d'équipe : `epreuve.indices` (rang → `[{ texte, joueur, a }]`). Tirage (#345) :
+ * `epreuve.lots` (`[{ elements, propositions? }]`) ; `passer` : `epreuve.passer = true` et `epreuve.passes` (rang →
+ * `{ joueur, a, revele }`, épreuve partagée) ou `passes` du joueur (rangs). L'état publié ajoute à chaque joueur ses `verrouilles`
+ * (rangs encore verrouillés pour lui, `Dependances::verrouilles()`) quand l'épreuve a des dépendances.
+ */
+final class Deroulement
+{
+    /**
+     * Démarre l'épreuve (la partie passe à `playing` par ailleurs). `$lots` : éléments tirés (#345, `Tirage::tirer()`), ou
+     * null sans tirage.
+     *
+     * @param list<array{elements: list<int>, propositions?: list<mixed>}>|null $lots
+     */
+    public static function demarrer(array $session, string $cle, array $regles, int $maintenant, ?array $lots = null): array
+    {
+        $session['epreuve'] = [
+            'cle' => $cle,
+            'total' => null === $lots ? $regles['nombre'] : array_sum(array_map(static fn (array $lot): int => \count($lot['elements']), $lots)),
+            'mode' => $regles['mode'],
+            'partage' => $regles['partage'],
+            'essais' => $regles['essais'],
+            'echeance' => $regles['duree'] > 0 ? $maintenant + 1000 * $regles['duree'] : null,
+            'resolus' => new \stdClass(),
+            'fin' => null,
+            'resultat' => null,
+            'gagnant' => null,
+        ];
+        if (null !== $lots) {
+            $session['epreuve']['lots'] = $lots;
+        }
+        if (true === ($regles['passer'] ?? false)) {
+            $session['epreuve']['passer'] = true;
+            $session['epreuve']['passes'] = new \stdClass();
+        }
+        if ([] !== ($regles['requiert'] ?? [])) {
+            // Clés en texte : l'objet JSON garde les rangs (une liste se renumérote)
+            $session['epreuve']['requiert'] = (object) array_combine(array_map('strval', array_keys($regles['requiert'])), array_values($regles['requiert']));
+        }
+        if (null !== ($regles['conjoint'] ?? null)) {
+            $conjoint = $regles['conjoint'];
+            $conjoint['joueurs'] = (object) array_combine(array_map('strval', array_keys($conjoint['joueurs'])), array_values($conjoint['joueurs']));
+            $session['epreuve']['conjoint'] = $conjoint;
+            $session['epreuve']['attentes'] = new \stdClass();
+        }
+        foreach ($session['players'] as $i => $joueur) {
+            $session['players'][$i] = array_merge($joueur, ['score' => 0, 'erreurs' => 0, 'indices' => 0, 'resolus' => [], 'essais' => new \stdClass()]);
+        }
+
+        return $session;
+    }
+
+    public static function enCours(array $session): bool
+    {
+        return isset($session['epreuve']) && 'playing' === ($session['status'] ?? null) && null === $session['epreuve']['fin'];
+    }
+
+    public static function echue(array $session, int $maintenant): bool
+    {
+        $echeance = $session['epreuve']['echeance'] ?? null;
+
+        return self::enCours($session) && null !== $echeance && $maintenant >= $echeance;
+    }
+
+    /** Tout est-il réglé ? Partage : tout trouvé ou passé ; sinon chaque joueur a tout réglé, ou (course) un joueur a tout trouvé. */
+    public static function fini(array $session): bool
+    {
+        $epreuve = $session['epreuve'];
+        if ($epreuve['partage']) {
+            return \count((array) $epreuve['resolus']) + \count((array) ($epreuve['passes'] ?? [])) >= $epreuve['total'];
+        }
+        $tous = true;
+        foreach (self::enJeu($session) as $joueur) {
+            if ('course' === $epreuve['mode'] && ($joueur['score'] ?? 0) >= $epreuve['total']) {
+                return true;
+            }
+            $tous = $tous && \count($joueur['resolus'] ?? []) >= $epreuve['total'];
+        }
+
+        return $tous;
+    }
+
+    /**
+     * Joueurs dont on attend la part : les présents, sans ceux partis en gardant leur place (#276, `Retour`), qui ne
+     * bloquent pas le groupe ; tous si personne n'est présent.
+     *
+     * @return list<array>
+     */
+    private static function enJeu(array $session): array
+    {
+        $presents = array_values(array_filter($session['players'], static fn (array $j): bool => !Retour::parti($j)));
+
+        return [] === $presents ? array_values($session['players']) : $presents;
+    }
+
+    /** Fin de l'épreuve (tout réglé, ou échéance) : résultat et gagnant. */
+    public static function terminer(array $session, int $maintenant): array
+    {
+        $epreuve = $session['epreuve'];
+        $epreuve['fin'] = $maintenant;
+        if ('cooperatif' === $epreuve['mode']) {
+            $toutTrouve = $epreuve['partage']
+                ? \count((array) $epreuve['resolus']) >= $epreuve['total']
+                : [] === array_filter(self::enJeu($session), static fn (array $j): bool => ($j['score'] ?? 0) < $epreuve['total']);
+            $epreuve['resultat'] = $toutTrouve ? 'gagne' : 'perdu';
+            $epreuve['gagnant'] = null;
+        } else {
+            $epreuve['resultat'] = 'termine';
+            $scores = array_column($session['players'], 'score', 'name');
+            $max = [] === $scores ? 0 : max($scores);
+            $meilleurs = array_keys($scores, $max, true);
+            $epreuve['gagnant'] = $max > 0 && 1 === \count($meilleurs) ? (string) $meilleurs[0] : null;
+        }
+        $session['epreuve'] = $epreuve;
+        $session['status'] = 'finished';
+
+        return $session;
+    }
+
+    /** Le joueur a-t-il gagné ? Course : seul meilleur score ; coopératif : le groupe a tout trouvé à temps. */
+    public static function victoire(array $session, string $nom): bool
+    {
+        $epreuve = $session['epreuve'] ?? null;
+        if (null === $epreuve || null === $epreuve['fin']) {
+            return false;
+        }
+
+        return 'cooperatif' === $epreuve['mode'] ? 'gagne' === $epreuve['resultat'] : $epreuve['gagnant'] === $nom;
+    }
+}

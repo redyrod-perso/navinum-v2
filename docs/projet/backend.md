@@ -12,6 +12,12 @@
 - Relations many-to-many avec by_reference: false
 - Controllers: une action = une responsabilité
 - Services injectés via autowiring
+- **Règles des parties multijoueur** : logique pure (fonctions statiques sur le tableau de la partie, sans état : mode
+  worker) dans `src/Partie/`. Les règles de l'épreuve sont dans `src/Partie/Epreuve/`, une classe par règle (#368) :
+  `Regles` (lecture de la configuration), `Deroulement`, `Verdict`, `Tirage`, `Dependances`, `Conjoint`, `Indices`,
+  `Cooperation`. Une nouvelle règle va dans la classe de son domaine (tableau dans `interactifs.md`, « Champs secrets
+  et vérification par le serveur ») ; aucun fichier de plus de 300 lignes. `SessionController` garde le HTTP (contrôles
+  et codes d'erreur), le verrou de la partie, l'enregistrement et les publications temps réel, et appelle ces classes.
 
 #### Doctrine (DBAL 4, ORM 3, doctrine-bundle 3), #168
 
