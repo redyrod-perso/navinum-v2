@@ -1,0 +1,2782 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Module avatar/Avatar · @navinum/api</title>
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <link type="text/css" rel="stylesheet" href="../../theme/navinum.css">
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+    <link type="text/css" rel="stylesheet" href="navinum-doc.css">
+</head>
+
+<body>
+
+<div id="main">
+    <h1 class="page-title">Module avatar/Avatar</h1>
+    
+
+
+
+
+<section>
+
+<header>
+    
+        
+            
+        
+    
+</header>
+
+<article>
+    <div class="container-overview">
+    
+        
+            <div class="description"><p>Avatar dessiné du joueur (#404) : des réglages (visage, peau, coupe et couleur des cheveux, yeux, bouche, accessoire,
+couleur de la tenue, fond), jamais d'image. Le dessin est un SVG assemblé ici à partir de calques livrés avec la
+librairie (aucune ressource en ligne) ; le serveur n'accepte que les valeurs du même catalogue
+(<code>catalogue.json</code>, lu aussi par <code>App\Service\AvatarReglages</code>).</p>
+<ul>
+<li>fonctions pures, utilisables partout (portail, interactifs, tests) : <code>NavinumAPI.avatar</code> (et <code>api.avatar</code>) ;</li>
+<li>réglages du joueur connecté : <code>joueur.avatarReglages</code> (null s'il n'a rien personnalisé), modifiés par le portail.</li>
+</ul>
+<p>Les couleurs de l'avatar sont des données du joueur, pas celles du thème : elles ne suivent pas <code>--nv-*</code>.</p></div>
+        
+
+        
+            
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+    
+    </div>
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+        <h3 class="subsection-title">Members</h3>
+
+        
+            
+<h4 class="name" id=".CATALOGUE"><span class="type-signature">(static, constant) </span>CATALOGUE<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Catalogue des pièces et des couleurs (gelé) : <code>formes</code>, <code>couleurs</code> ([libellé, #rrggbb]), <code>noms</code>, <code>defaut</code>, <code>modeles</code>.</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".REGLAGES"><span class="type-signature">(static, constant) </span>REGLAGES<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Réglages dans leur ordre (celui des réglages par défaut), sans <code>v</code>.</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".avatar"><span class="type-signature">(static, constant) </span>avatar<span class="type-signature"> :Object</span></h4>
+
+
+
+
+<div class="description">
+    <p>Fonctions de l'avatar, regroupées : <code>NavinumAPI.avatar</code> et <code>api.avatar</code>.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="~COUPES"><span class="type-signature">(inner, constant) </span>COUPES<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Coupes : cheveux de derrière (sous le visage) et de devant.</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="~VISAGES"><span class="type-signature">(inner, constant) </span>VISAGES<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Visages : contour et demi-largeur (pour les oreilles).</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+    
+
+    
+        <h3 class="subsection-title">Methods</h3>
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".auHasard"><span class="type-signature">(static) </span>auHasard<span class="signature">(alea<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {ReglagesAvatar}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Réglages tirés au hasard (« Au hasard »).</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>alea</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    Math.random
+                
+                </td>
+            
+
+            <td class="description last"><p>Tirage dans [0, 1[ (une graine dans les tests)</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">ReglagesAvatar</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".couleurProche"><span class="type-signature">(static) </span>couleurProche<span class="signature">(cle, couleur)</span><span class="type-signature"> &rarr; (nullable) {string}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Couleur du catalogue la plus proche (ΔE dans CIELAB) pour le réglage <code>cle</code> (<code>peau</code>, <code>cheveux</code>, <code>tenue</code>, <code>fond</code>).</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>cle</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>couleur</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">*</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Identifiant connu, <code>#rrggbb</code>, <code>#rgb</code>, <code>rgb()</code>, <code>[r, g, b]</code> ou <code>{ r, g, b }</code></p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>identifiant, ou null si la couleur est illisible</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">string</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".couleurs"><span class="type-signature">(static) </span>couleurs<span class="signature">(reglages)</span><span class="type-signature"> &rarr; {Object}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Couleurs <code>#rrggbb</code> des réglages (peau, cheveux, tenue, fond) : de quoi teindre le personnage d'un jeu (peau,
+cheveux et vêtement d'un personnage 3D, par exemple).</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>reglages</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">*</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Réglages (ramenés au catalogue par <code>reglagesDepuis</code>)</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Object</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".dessinerAvatar"><span class="type-signature">(static) </span>dessinerAvatar<span class="signature">(reglages, options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {string}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Dessin de l'avatar en SVG (texte), à partir de ses réglages (ramenés au catalogue : rien d'autre n'est jamais
+inséré). Calques empilés (fond, cheveux de derrière, buste, cou, oreilles, visage, joues, nez, yeux, sourcils,
+bouche, cheveux de devant, accessoire), teintés par des variables de couleur posées sur le <code>&lt;svg&gt;</code> : <code>--avatar-fond</code>,
+<code>--avatar-peau</code>, <code>--avatar-peau-ombre</code>, <code>--avatar-cheveux</code>, <code>--avatar-sourcils</code>, <code>--avatar-tenue</code>,
+<code>--avatar-tenue-ombre</code>. Nom accessible « Avatar de <nom> » (<code>role=&quot;img&quot;</code>, <code>&lt;title&gt;</code>), ou décoratif sans nom (<code>aria-hidden</code>).</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>reglages</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">*</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p><code>ReglagesAvatar</code> (null : l'avatar par défaut)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>options</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p><code>nom</code> du joueur ; <code>taille</code> en px (largeur et hauteur ; sans
+taille, le SVG remplit son conteneur)</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">string</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>vignette.innerHTML = NavinumAPI.avatar.dessiner(joueur.avatarReglages, { nom: joueur.pseudo, taille: 48 });</code></pre>
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".element"><span class="type-signature">(static) </span>element<span class="signature">(reglages, options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {HTMLElement}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Élément DOM de l'avatar (un <code>&lt;span class=&quot;nv-avatar&quot;&gt;</code> qui contient le SVG), pour un interactif sans framework.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>reglages</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">*</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p><code>ReglagesAvatar</code></p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>options</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">HTMLElement</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>carte.prepend(NavinumAPI.avatar.element(joueur.avatarReglages, { nom: joueur.pseudo, taille: 40 }));</code></pre>
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".libelle"><span class="type-signature">(static) </span>libelle<span class="signature">(cle, valeur<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {string}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Libellé d'une valeur pour le visiteur (« bouclés », « en amande »…), et du réglage (« Coupe ») : de quoi annoncer un
+changement (« Coupe : bouclés ») ou nommer une vignette.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>cle</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Réglage (<code>coupe</code>, <code>peau</code>…)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>valeur</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Identifiant ; sans valeur, le nom du réglage</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">string</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".reglagesDepuis"><span class="type-signature">(static) </span>reglagesDepuis<span class="signature">(proposition)</span><span class="type-signature"> &rarr; {ReglagesAvatar}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Réglages valides à partir d'une proposition venue d'ailleurs (anciens réglages, composition automatique d'après une
+photo #405, saisie d'un jeu…) : chaque forme connue est gardée, chaque couleur ramenée à la plus proche de la
+palette (identifiant ou couleur libre), le reste prend la valeur par défaut. Ne lève jamais d'erreur.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>proposition</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">*</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Objet partiel, ex. <code>{ peau: '#c68e5f', cheveux: 'rgb(40, 30, 20)', coupe: 'longs' }</code></p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">ReglagesAvatar</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>const reglages = NavinumAPI.avatar.reglagesDepuis({ peau: '#c68e5f', coupe: 'boucles' });</code></pre>
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".reglagesValides"><span class="type-signature">(static) </span>reglagesValides<span class="signature">(reglages)</span><span class="type-signature"> &rarr; {boolean}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Les réglages sont-ils exactement ceux du catalogue (version, chaque réglage connu, rien d'autre) ? Le serveur
+applique la même règle.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>reglages</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">*</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">boolean</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".valeurs"><span class="type-signature">(static) </span>valeurs<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Valeurs connues d'un réglage (identifiants).</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="~accessoire"><span class="type-signature">(inner) </span>accessoire<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Accessoires (couleurs fixes, sauf la casquette et le ruban du chapeau, à la couleur de la tenue).</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="~assombrir"><span class="type-signature">(inner) </span>assombrir<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Couleur assombrie (<code>f</code> = 0,2 : 20 % plus sombre) pour les ombres et les contours.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="~lab"><span class="type-signature">(inner) </span>lab<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Couleur dans l'espace CIELAB (D65) : les distances y suivent la perception.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="~propre"><span class="type-signature">(inner) </span>propre<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Entrée propre d'un objet du catalogue, sinon undefined : <code>constructor</code>, <code>__proto__</code> ou <code>toString</code> ne sont jamais
+pris pour des identifiants connus (accès hérités du prototype).</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="~rvb"><span class="type-signature">(inner) </span>rvb<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Composantes [r, g, b] (0-255) d'une couleur <code>#rgb</code>, <code>#rrggbb</code>, <code>rgb(r, g, b)</code>, <code>[r, g, b]</code> ou <code>{ r, g, b }</code>, sinon null.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="~teinte"><span class="type-signature">(inner) </span>teinte<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Teinte d'un calque : variable de couleur posée sur le <code>&lt;svg&gt;</code> (<code>--avatar-peau</code>…).</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+    
+
+    
+        <h3 class="subsection-title">Type Definitions</h3>
+
+        
+                
+<h4 class="name" id="~ReglagesAvatar">ReglagesAvatar</h4>
+
+
+
+
+<div class="description">
+    <p>Réglages d'un avatar (version <code>v</code> du catalogue, puis un identifiant connu par réglage).</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>v</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Version du catalogue (1)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>visage</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p><code>ovale</code>, <code>rond</code>, <code>carre</code>, <code>long</code></p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>peau</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Couleur de peau (6)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>coupe</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Coupe de cheveux (8)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>cheveux</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Couleur des cheveux (8)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>yeux</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p><code>ronds</code>, <code>amande</code>, <code>rieurs</code>, <code>grands</code></p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>bouche</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p><code>sourire</code>, <code>rire</code>, <code>neutre</code>, <code>surprise</code></p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>accessoire</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p><code>aucun</code>, <code>lunettes</code>, <code>lunettes-soleil</code>, <code>chapeau</code>, <code>foulard</code>, <code>casquette</code></p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>tenue</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Couleur de la tenue (6)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>fond</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Couleur du fond (6)</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+    
+
+    
+</article>
+
+</section>
+
+
+
+
+</div>
+
+<nav aria-label="Sommaire de la librairie">
+    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-avatar_Avatar.html">avatar/Avatar</a></li><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX">FILE_MAX</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation de <strong>@navinum/api</strong>, générée depuis ses commentaires par JSDoc
+    4.0.5 (<code>npm run doc</code> dans <code>assets/lib/navinum-api</code>).
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

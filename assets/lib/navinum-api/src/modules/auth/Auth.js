@@ -30,6 +30,8 @@ function changementDemande() {
  * @property {string} token - Jeton visiteur Bearer (`nvv2.…`), valable 30 min, prolongé par l'activité (12 h au plus)
  * @property {string} expiresAt - Expiration du jeton (ISO-8601)
  * @property {string} mode - Mode de connexion utilisé (`invite`, …)
+ * @property {?ReglagesAvatar} [avatarReglages] - Réglages de son avatar dessiné (#404), null s'il n'a rien personnalisé :
+ *           `NavinumAPI.avatar.dessiner(joueur.avatarReglages, { nom: joueur.pseudo })`
  */
 
 /**
@@ -422,8 +424,9 @@ export class Auth {
     /**
      * Modifie le profil du joueur connecté (seuls les champs fournis) ; le pseudo affiché est mis à jour.
      *
-     * @param {{pseudo?: string, avatar?: ?string, prenom?: string, nom?: string, dateNaissance?: string,
-     *          codePostal?: string, ville?: string, newsletter?: boolean}} donnees
+     * @param {{pseudo?: string, avatar?: ?string, avatarReglages?: ?ReglagesAvatar, prenom?: string, nom?: string,
+     *          dateNaissance?: string, codePostal?: string, ville?: string, newsletter?: boolean}} donnees - `avatarReglages` :
+     *          réglages de l'avatar dessiné (#404, valeurs du catalogue seulement, `VALIDATION` sinon), null pour le retirer
      * @returns {Promise<ProfilVisiteur>}
      * @throws {NavinumAPIError} `VALIDATION`, `NON_IDENTIFIE`
      *
@@ -435,8 +438,10 @@ export class Auth {
         const joueur = await this.reprendre();
         if (!joueur) throw erreurs.creer('NON_IDENTIFIE', 'Connectez-vous pour modifier votre profil.');
         const profil = await this.api.visiteurs.modifierProfil(joueur.token, donnees);
-        if (profil.pseudo !== joueur.pseudo || profil.avatar !== joueur.avatar) {
-            const misAJour = { ...joueur, pseudo: profil.pseudo, avatar: profil.avatar };
+        const reglages = profil.avatarReglages ?? null;
+        if (profil.pseudo !== joueur.pseudo || profil.avatar !== joueur.avatar
+            || JSON.stringify(reglages) !== JSON.stringify(joueur.avatarReglages ?? null)) {
+            const misAJour = { ...joueur, pseudo: profil.pseudo, avatar: profil.avatar, avatarReglages: reglages };
             if (this.memoriser !== false) this.stockage.ecrire(misAJour);
             this.joueurCourant = misAJour;
             this.notifier(misAJour);

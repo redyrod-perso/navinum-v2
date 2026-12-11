@@ -65,6 +65,7 @@ permet aux développeurs tiers de créer un interactif sans connaître les déta
 <li><a href="#authentification-des-joueurs">Authentification des joueurs</a></li>
 <li><a href="#m%C3%A9moire-du-joueur">Mémoire du joueur</a></li>
 <li><a href="#gamification">Gamification</a></li>
+<li><a href="#avatar-du-joueur">Avatar du joueur</a></li>
 <li><a href="#multijoueur">Multijoueur</a></li>
 <li><a href="#bandeau-navinum">Bandeau Navinum</a></li>
 <li><a href="#temps-r%C3%A9el">Temps réel</a></li>
@@ -317,7 +318,7 @@ if (ctx) {
     console.log(ctx.parcours);    // { id, libelle } | null
     console.log(ctx.exposition);  // { id, libelle } | null
     console.log(ctx.config);      // { tempsParQuestion: 20, nbQuestions: 10, ... }
-    console.log(ctx.visiteur);    // { id, pseudo, anonyme } | null
+    console.log(ctx.visiteur);    // { id, pseudo, anonyme, avatarReglages } | null
     console.log(ctx.expiresAt);   // '2026-11-21T18:00:00+01:00'
     console.log(ctx.mercure);     // { hub, jeton, expire, topics: { config } } | null (jeton : 0.24.0+)
 } else {
@@ -434,9 +435,14 @@ n'en est qu'un exemple) :</p>
 <td>bandeau Navinum en haut de l'interactif (seul module avec un rendu DOM, isolé dans <code>VueBandeau</code>)</td>
 </tr>
 <tr>
+<td>avatar</td>
+<td><code>NavinumAPI.avatar</code>, <code>api.avatar</code></td>
+<td>avatar dessiné du joueur (#404) : réglages, dessin SVG, <code>reglagesDepuis</code></td>
+</tr>
+<tr>
 <td>React <em>(facultatif)</em></td>
 <td><code>NavinumAPI.creerHooksReact(React)</code></td>
-<td>hooks <code>usePartie</code>, <code>useJoueur</code>, <code>useGains</code> (logique, pas de design)</td>
+<td>hooks <code>usePartie</code>, <code>useJoueur</code>, <code>useGains</code> (logique, pas de design), composant <code>Avatar</code></td>
 </tr>
 </tbody>
 </table>
@@ -450,6 +456,7 @@ import { Partie } from '@navinum/api/multijoueur';
 import { TempsReel, Horloge } from '@navinum/api/temps-reel';
 import { Voix } from '@navinum/api/voix';
 import { Bandeau } from '@navinum/api/bandeau';
+import { avatar } from '@navinum/api/avatar';
 import { creerHooks } from '@navinum/api/react';
 </code></pre>
 <p>Pas de fichier <code>&lt;script&gt;</code> par module : chacun embarquerait le socle (code chargé plusieurs fois, versions
@@ -521,6 +528,11 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 <td><code>equipe</code>, <code>Positions</code></td>
 <td><code>NavinumAPI.equipe</code>, <code>api.multijoueur.equipe</code>, <code>NavinumAPI.Positions</code></td>
 <td>briques d'équipe : <code>ecranDe</code>, <code>presentsDe</code>, <code>arbitre</code>, vote (<code>ouvrirVote</code>, <code>voter</code>, <code>issueVote</code>, <code>cloreVote</code>, <code>voteOuvert</code>) ; positions par <code>partie.positions()</code> (voir <a href="#briques-d%C3%A9quipe--positions-arbitre-vote-%C3%A9cran-369">Briques d'équipe</a>)</td>
+</tr>
+<tr>
+<td><code>avatar</code></td>
+<td><code>NavinumAPI.avatar</code>, <code>api.avatar</code></td>
+<td>avatar dessiné (#404) : <code>dessiner(reglages, { nom, taille })</code> (SVG), <code>element()</code>, <code>reglagesValides()</code>, <code>reglagesDepuis(proposition)</code>, <code>couleurProche()</code>, <code>auHasard()</code>, <code>libelle()</code>, <code>couleurs()</code>, <code>CATALOGUE</code>, <code>REGLAGES</code>, <code>valeurs()</code> (voir <a href="#avatar-du-joueur">Avatar du joueur</a>)</td>
 </tr>
 <tr>
 <td><code>Theme</code></td>
@@ -621,7 +633,7 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 rien pour le jeu. Si l'interactif a été lancé par Navinum (<code>?nv=</code>), la partie est <strong>rattachée automatiquement</strong> au
 joueur (ses événements alimentent son parcours, ses XP et ses médailles).</p>
 <pre class="prettyprint source lang-javascript"><code>// Hors borne : le joueur du portail (sans joueur : écran de connexion du portail, puis retour ici)
-const joueur = await api.auth.exigerJoueur();   // { id, pseudo, anonyme, token, … }
+const joueur = await api.auth.exigerJoueur();   // { id, pseudo, anonyme, avatarReglages, token, … }
 
 // Borne partagée : pseudo saisi sur place, rien n'est conservé sur l'appareil
 const joueur = await api.auth.connecter({ pseudo: 'Léa', memoriser: false });
@@ -743,6 +755,36 @@ réseau, il rend <code>null</code> et le jeu continue. Chaque appel prolonge aus
 <li><code>medailles()</code> : médailles de l'interactif (définies dans l'admin ou son manifeste), avec <code>obtenue</code> pour le joueur
 connecté (null sans joueur) — de quoi afficher « à gagner » et « déjà gagnées ». Null en mode autonome.</li>
 <li><code>demanderMedaille()</code> lève les refus (<code>MEDAILLE_NON_ATTRIBUABLE</code>, <code>NON_IDENTIFIE</code>…, voir le module d'erreurs).</li>
+</ul>
+<h2>Avatar du joueur</h2>
+<p>Chaque joueur peut se dessiner un avatar dans son profil du portail (#404) : visage, peau, coupe et couleur des
+cheveux, yeux, bouche, accessoire, couleur de la tenue, fond. Seuls ses <strong>réglages</strong> sont enregistrés (un petit JSON
+versionné, jamais d'image) ; la librairie le redessine partout en SVG, à partir de pièces qu'elle embarque (aucune
+ressource en ligne). Le joueur connecté les porte : <code>joueur.avatarReglages</code> (null s'il n'a rien personnalisé ; le
+portail affiche alors son ancien avatar).</p>
+<pre class="prettyprint source lang-javascript"><code>const joueur = await api.auth.exigerJoueur();
+// Texte SVG, nom accessible « Avatar de Léa » ; sans `nom`, décoratif (aria-hidden)
+vignette.innerHTML = NavinumAPI.avatar.dessiner(joueur.avatarReglages, { nom: joueur.pseudo, taille: 48 });
+// Ou un élément prêt à insérer (interactif sans framework)
+carte.prepend(NavinumAPI.avatar.element(joueur.avatarReglages, { nom: joueur.pseudo, taille: 40 }));
+// Couleurs #rrggbb pour teindre un personnage (peau, cheveux, tenue, fond)
+const { peau, cheveux, tenue } = NavinumAPI.avatar.couleurs(joueur.avatarReglages);
+</code></pre>
+<ul>
+<li>Les réglages sont ceux du catalogue (<code>NavinumAPI.avatar.CATALOGUE</code>, <code>catalogue.json</code>, que le serveur lit aussi) :
+<code>reglagesValides(r)</code> applique la même règle que le serveur (version <code>v</code>, chaque réglage connu, rien d'autre).</li>
+<li><code>reglagesDepuis(proposition)</code> rend toujours des réglages valides à partir d'une proposition venue d'ailleurs :
+formes connues gardées, couleurs (identifiant, <code>#rrggbb</code>, <code>rgb()</code>, <code>[r, g, b]</code>) ramenées à la plus proche de la
+palette (ΔE dans CIELAB), le reste par défaut. Le dessin passe toujours par elle : rien d'étranger au catalogue
+n'est inséré dans le SVG, et le nom est échappé.</li>
+<li><code>auHasard(alea)</code> (« Au hasard »), <code>libelle(cle, valeur)</code> (« Coupe : bouclés »), <code>CATALOGUE.modeles</code> (6 modèles de
+départ), <code>CATALOGUE.defaut</code>.</li>
+<li>Le portail les modifie par <code>api.auth.modifierProfil({ avatarReglages })</code> (null pour retirer) : le joueur de
+l'appareil est mis à jour et ses abonnés (<code>api.auth.onChange</code>) prévenus.</li>
+<li>Les couleurs de l'avatar sont des données du joueur : elles ne suivent pas le thème (<code>--nv-*</code>).</li>
+<li>Le SVG empile des calques (fond, cheveux de derrière, buste, cou, oreilles, visage, joues, nez, yeux, sourcils,
+bouche, cheveux de devant, accessoire) teintés par des variables posées sur le <code>&lt;svg&gt;</code> (<code>--avatar-peau</code>,
+<code>--avatar-cheveux</code>, <code>--avatar-tenue</code>, <code>--avatar-fond</code> et leurs ombres).</li>
 </ul>
 <h2>Multijoueur</h2>
 <p>Module <code>api.multijoueur</code>, sans affichage : tout ce qu'il faut pour un jeu à plusieurs dans un groupe. Règle par
@@ -1310,7 +1352,7 @@ connexion ; un jeu qui garde d'autres informations côté serveur les relit de m
 le retour est impossible.</li>
 </ul>
 <h3>Avec React</h3>
-<pre class="prettyprint source lang-javascript"><code>const { usePartie, useJoueur, useGains } = NavinumAPI.creerHooksReact(React);
+<pre class="prettyprint source lang-javascript"><code>const { usePartie, useJoueur, useGains, Avatar } = NavinumAPI.creerHooksReact(React);
 
 function Lobby({ partie }) {
     const etat = usePartie(partie);   // re-rendu à chaque changement
@@ -1318,6 +1360,8 @@ function Lobby({ partie }) {
 }
 </code></pre>
 <p>Exemple complet : le quiz (<code>interactifs/quiz/src/App.jsx</code>), qui ne contient plus que son affichage et ses questions.</p>
+<p>Avatar dessiné d'un joueur (#404) : <code>&lt;Avatar reglages={joueur.avatarReglages} nom={joueur.pseudo} taille={40} /&gt;</code>
+(un <code>&lt;span class=&quot;nv-avatar&quot;&gt;</code> qui contient le SVG).</p>
 <h2>Gestion des erreurs</h2>
 <h3>Module d'erreurs (recommandé)</h3>
 <p><code>NavinumAPI.erreurs</code> (ou <code>api.erreurs</code>) transforme <strong>n'importe quelle erreur</strong> en description exploitable, <strong>sans
@@ -1837,7 +1881,7 @@ open http://interactif.localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce9
 </div>
 
 <nav aria-label="Sommaire de la librairie">
-    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX">FILE_MAX</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li></ul>
+    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-avatar_Avatar.html">avatar/Avatar</a></li><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX">FILE_MAX</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li></ul>
 </nav>
 
 <br class="clear">

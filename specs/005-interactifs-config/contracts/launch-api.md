@@ -31,7 +31,7 @@ Navinum ouvre `<url>?nv=<jeton>` (jeton : 48 caractères hexadécimaux, valable 
   "parcours":   { "id": "uuid", "libelle": "…" } | null,
   "exposition": { "id": "uuid", "libelle": "…" } | null,
   "config":     { "…": "config effective = défauts du schéma ⊕ configuration de l'interactif (admin, #97) ⊕ config du parcours" },
-  "visiteur":   { "id": "uuid", "pseudo": "Alice", "anonyme": false } | null,
+  "visiteur":   { "id": "uuid", "pseudo": "Alice", "anonyme": false, "avatarReglages": { "v": 1, … } | null } | null,
   "expiresAt":  "2026-11-22T06:00:00+00:00",
   "mercure":    { "hub": "https://…/.well-known/mercure", "jeton": "<JWT d'abonnement>", "expire": "2026-11-22T06:00:00+00:00",
                   "topics": { "config": "/navinum/parcours-interactif/{uuid}/config" } } | null

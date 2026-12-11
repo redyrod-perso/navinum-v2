@@ -78,9 +78,9 @@ class ProfilVisiteurTest extends WebTestCase
         $r = $this->json('PATCH', '/api/visiteur/moi/profil', ['ville' => '', 'newsletter' => false], $jeton);
         $this->assertSame([null, false, 'Martin'], [$r['body']['ville'], $r['body']['newsletter'], $r['body']['nom']]);
 
-        // Le profil public (moi) reste sans données personnelles
+        // Le profil public (moi) reste sans données personnelles (les réglages de l'avatar, #404, n'en sont pas)
         $this->client->request('GET', '/api/visiteur/moi', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$jeton]);
-        $this->assertSame(['id', 'pseudo', 'anonyme'], array_keys(json_decode((string) $this->client->getResponse()->getContent(), true)['visiteur']));
+        $this->assertSame(['id', 'pseudo', 'anonyme', 'avatarReglages'], array_keys(json_decode((string) $this->client->getResponse()->getContent(), true)['visiteur']));
     }
 
     public function testValidations(): void

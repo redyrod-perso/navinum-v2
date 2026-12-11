@@ -24,6 +24,7 @@ Librairie JavaScript complète pour interagir avec les APIs Symfony de Navinum. 
 - [Authentification des joueurs](#authentification-des-joueurs)
 - [Mémoire du joueur](#mémoire-du-joueur)
 - [Gamification](#gamification)
+- [Avatar du joueur](#avatar-du-joueur)
 - [Multijoueur](#multijoueur)
 - [Bandeau Navinum](#bandeau-navinum)
 - [Temps réel](#temps-réel)
@@ -352,7 +353,7 @@ if (ctx) {
     console.log(ctx.parcours);    // { id, libelle } | null
     console.log(ctx.exposition);  // { id, libelle } | null
     console.log(ctx.config);      // { tempsParQuestion: 20, nbQuestions: 10, ... }
-    console.log(ctx.visiteur);    // { id, pseudo, anonyme } | null
+    console.log(ctx.visiteur);    // { id, pseudo, anonyme, avatarReglages } | null
     console.log(ctx.expiresAt);   // '2026-11-21T18:00:00+01:00'
     console.log(ctx.mercure);     // { hub, jeton, expire, topics: { config } } | null (jeton : 0.24.0+)
 } else {
@@ -450,7 +451,8 @@ n'en est qu'un exemple) :
 | voix | `api.voix` | messages vocaux d'une partie : bouton « parler », envoi, lecture à la suite |
 | temps réel | `api.tempsReel`, `api.horloge` | canaux privés, reprise après coupure, présence, horloge commune |
 | bandeau | `api.bandeau` | bandeau Navinum en haut de l'interactif (seul module avec un rendu DOM, isolé dans `VueBandeau`) |
-| React *(facultatif)* | `NavinumAPI.creerHooksReact(React)` | hooks `usePartie`, `useJoueur`, `useGains` (logique, pas de design) |
+| avatar | `NavinumAPI.avatar`, `api.avatar` | avatar dessiné du joueur (#404) : réglages, dessin SVG, `reglagesDepuis` |
+| React *(facultatif)* | `NavinumAPI.creerHooksReact(React)` | hooks `usePartie`, `useJoueur`, `useGains` (logique, pas de design), composant `Avatar` |
 
 **Interactif HTML** : un seul fichier, tous les modules — `<script src="/build/navinum-api.js"></script>`.
 
@@ -465,6 +467,7 @@ import { Partie } from '@navinum/api/multijoueur';
 import { TempsReel, Horloge } from '@navinum/api/temps-reel';
 import { Voix } from '@navinum/api/voix';
 import { Bandeau } from '@navinum/api/bandeau';
+import { avatar } from '@navinum/api/avatar';
 import { creerHooks } from '@navinum/api/react';
 ```
 
@@ -490,6 +493,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `Gamification` | `NavinumAPI.Gamification`, `api.gamification` | XP et médailles (voir [Gamification](#gamification)) |
 | `Multijoueur`, `Partie` | `NavinumAPI.Multijoueur`, `NavinumAPI.Partie`, `api.multijoueur` | groupe, lobby, partie (voir [Multijoueur](#multijoueur)) |
 | `equipe`, `Positions` | `NavinumAPI.equipe`, `api.multijoueur.equipe`, `NavinumAPI.Positions` | briques d'équipe : `ecranDe`, `presentsDe`, `arbitre`, vote (`ouvrirVote`, `voter`, `issueVote`, `cloreVote`, `voteOuvert`) ; positions par `partie.positions()` (voir [Briques d'équipe](#briques-déquipe--positions-arbitre-vote-écran-369)) |
+| `avatar` | `NavinumAPI.avatar`, `api.avatar` | avatar dessiné (#404) : `dessiner(reglages, { nom, taille })` (SVG), `element()`, `reglagesValides()`, `reglagesDepuis(proposition)`, `couleurProche()`, `auHasard()`, `libelle()`, `couleurs()`, `CATALOGUE`, `REGLAGES`, `valeurs()` (voir [Avatar du joueur](#avatar-du-joueur)) |
 | `Theme` | `api.theme` | thème graphique : `adresse()`, `appliquer({ variante, activer })`, `variante(nom)`, `variables()` (voir [Thème](#thème-graphique-navinum-facultatif)) |
 | `Bandeau` | `NavinumAPI.Bandeau`, `api.bandeau` | bandeau Navinum (voir [Bandeau](#bandeau-navinum)) |
 | `Configuration` | `api.configuration` | manifeste et configuration de l'interactif (voir [Configuration](#configuration-de-linteractif-lancé-ou-autonome)) |
@@ -529,7 +533,7 @@ joueur (ses événements alimentent son parcours, ses XP et ses médailles).
 
 ```javascript
 // Hors borne : le joueur du portail (sans joueur : écran de connexion du portail, puis retour ici)
-const joueur = await api.auth.exigerJoueur();   // { id, pseudo, anonyme, token, … }
+const joueur = await api.auth.exigerJoueur();   // { id, pseudo, anonyme, avatarReglages, token, … }
 
 // Borne partagée : pseudo saisi sur place, rien n'est conservé sur l'appareil
 const joueur = await api.auth.connecter({ pseudo: 'Léa', memoriser: false });
@@ -679,6 +683,39 @@ const medailles = await api.gamification.medailles(); // catalogue de l'interact
 - `medailles()` : médailles de l'interactif (définies dans l'admin ou son manifeste), avec `obtenue` pour le joueur
   connecté (null sans joueur) — de quoi afficher « à gagner » et « déjà gagnées ». Null en mode autonome.
 - `demanderMedaille()` lève les refus (`MEDAILLE_NON_ATTRIBUABLE`, `NON_IDENTIFIE`…, voir le module d'erreurs).
+
+## Avatar du joueur
+
+Chaque joueur peut se dessiner un avatar dans son profil du portail (#404) : visage, peau, coupe et couleur des
+cheveux, yeux, bouche, accessoire, couleur de la tenue, fond. Seuls ses **réglages** sont enregistrés (un petit JSON
+versionné, jamais d'image) ; la librairie le redessine partout en SVG, à partir de pièces qu'elle embarque (aucune
+ressource en ligne). Le joueur connecté les porte : `joueur.avatarReglages` (null s'il n'a rien personnalisé ; le
+portail affiche alors son ancien avatar).
+
+```javascript
+const joueur = await api.auth.exigerJoueur();
+// Texte SVG, nom accessible « Avatar de Léa » ; sans `nom`, décoratif (aria-hidden)
+vignette.innerHTML = NavinumAPI.avatar.dessiner(joueur.avatarReglages, { nom: joueur.pseudo, taille: 48 });
+// Ou un élément prêt à insérer (interactif sans framework)
+carte.prepend(NavinumAPI.avatar.element(joueur.avatarReglages, { nom: joueur.pseudo, taille: 40 }));
+// Couleurs #rrggbb pour teindre un personnage (peau, cheveux, tenue, fond)
+const { peau, cheveux, tenue } = NavinumAPI.avatar.couleurs(joueur.avatarReglages);
+```
+
+- Les réglages sont ceux du catalogue (`NavinumAPI.avatar.CATALOGUE`, `catalogue.json`, que le serveur lit aussi) :
+  `reglagesValides(r)` applique la même règle que le serveur (version `v`, chaque réglage connu, rien d'autre).
+- `reglagesDepuis(proposition)` rend toujours des réglages valides à partir d'une proposition venue d'ailleurs :
+  formes connues gardées, couleurs (identifiant, `#rrggbb`, `rgb()`, `[r, g, b]`) ramenées à la plus proche de la
+  palette (ΔE dans CIELAB), le reste par défaut. Le dessin passe toujours par elle : rien d'étranger au catalogue
+  n'est inséré dans le SVG, et le nom est échappé.
+- `auHasard(alea)` (« Au hasard »), `libelle(cle, valeur)` (« Coupe : bouclés »), `CATALOGUE.modeles` (6 modèles de
+  départ), `CATALOGUE.defaut`.
+- Le portail les modifie par `api.auth.modifierProfil({ avatarReglages })` (null pour retirer) : le joueur de
+  l'appareil est mis à jour et ses abonnés (`api.auth.onChange`) prévenus.
+- Les couleurs de l'avatar sont des données du joueur : elles ne suivent pas le thème (`--nv-*`).
+- Le SVG empile des calques (fond, cheveux de derrière, buste, cou, oreilles, visage, joues, nez, yeux, sourcils,
+  bouche, cheveux de devant, accessoire) teintés par des variables posées sur le `<svg>` (`--avatar-peau`,
+  `--avatar-cheveux`, `--avatar-tenue`, `--avatar-fond` et leurs ombres).
 
 ## Multijoueur
 
@@ -1265,7 +1302,7 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre l
 ### Avec React
 
 ```javascript
-const { usePartie, useJoueur, useGains } = NavinumAPI.creerHooksReact(React);
+const { usePartie, useJoueur, useGains, Avatar } = NavinumAPI.creerHooksReact(React);
 
 function Lobby({ partie }) {
     const etat = usePartie(partie);   // re-rendu à chaque changement
@@ -1274,6 +1311,9 @@ function Lobby({ partie }) {
 ```
 
 Exemple complet : le quiz (`interactifs/quiz/src/App.jsx`), qui ne contient plus que son affichage et ses questions.
+
+Avatar dessiné d'un joueur (#404) : `<Avatar reglages={joueur.avatarReglages} nom={joueur.pseudo} taille={40} />`
+(un `<span class="nv-avatar">` qui contient le SVG).
 
 ## Gestion des erreurs
 

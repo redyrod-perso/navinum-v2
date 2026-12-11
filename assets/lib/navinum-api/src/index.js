@@ -33,6 +33,7 @@ import { Memoire } from './modules/memoire/Memoire.js';
 import { PleinEcran } from './modules/pleinEcran/PleinEcran.js';
 import { TempsReel, Horloge } from './modules/tempsReel/TempsReel.js';
 import { Voix, MessagesVocaux } from './modules/voix/Voix.js';
+import { avatar } from './modules/avatar/Avatar.js';
 import { creerHooks } from './react/hooks.js';
 
 /**
@@ -106,6 +107,8 @@ export class NavinumAPI {
         this.pleinEcran = new PleinEcran(options.document);
         /** Bandeau Navinum en haut de l'interactif : joueur, score, XP, médailles, notifications (voir {@link Bandeau}). */
         this.bandeau = new Bandeau(this);
+        /** Avatar dessiné du joueur (#404) : réglages et dessin SVG, voir {@link module:avatar/Avatar}. */
+        this.avatar = avatar;
         /** Dernier contexte de lancement résolu par {@link NavinumAPI#launch} (null en mode autonome). */
         this.contexte = null;
     }
@@ -229,6 +232,8 @@ NavinumAPI.Multijoueur = Multijoueur;
 NavinumAPI.Partie = Partie;
 /** Briques d'équipe (#369) : écran selon l'étape, arbitre, vote d'équipe (fonctions pures, aussi hors ligne). */
 NavinumAPI.equipe = equipe;
+/** Avatar dessiné (#404) : `NavinumAPI.avatar.dessiner(reglages, { nom, taille })`, sans instance. */
+NavinumAPI.avatar = avatar;
 NavinumAPI.Positions = Positions;
 /** Bandeau Navinum (#150) : `api.bandeau` ; la classe sert aux tests et aux rendus personnalisés. */
 NavinumAPI.Bandeau = Bandeau;
@@ -261,6 +266,7 @@ export {
     Multijoueur,
     Partie,
     equipe,
+    avatar,
     Positions,
     Theme,
     Bandeau,

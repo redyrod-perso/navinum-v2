@@ -70,7 +70,7 @@ class OAuthTest extends WebTestCase
     {
         $session = $this->connexion();
         $this->assertSame('Ana Lyse', $session['visiteur']['pseudo']);
-        $this->assertSame(['id', 'pseudo', 'anonyme'], array_keys($session['visiteur']), 'jamais d\'e-mail dans le profil');
+        $this->assertSame(['id', 'pseudo', 'anonyme', 'avatarReglages'], array_keys($session['visiteur']), 'jamais d\'e-mail dans le profil');
         $this->assertStringStartsWith('nva1.', $session['appareil']);
         $this->client->request('GET', '/api/visiteur/moi', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$session['token']]);
         $this->assertResponseIsSuccessful();

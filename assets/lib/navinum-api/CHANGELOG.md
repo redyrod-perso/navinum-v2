@@ -9,6 +9,27 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.55.0] - 2026-12-11
+
+### Added
+- Avatar dessiné du joueur (#404, partie 1) : `NavinumAPI.avatar` (aussi `api.avatar` et `@navinum/api/avatar`),
+  fonctions pures sans ressource en ligne :
+  - `dessiner(reglages, { nom, taille })` (alias `dessinerAvatar`) : SVG assemblé à partir de calques embarqués,
+    nom accessible « Avatar de … » (ou décoratif sans nom) ; `element()` pour un interactif sans framework ;
+  - `reglagesValides()` (la règle du serveur), `reglagesDepuis(proposition)` (réglages toujours valides, couleurs
+    ramenées à la plus proche de la palette, pour #405), `couleurProche()`, `auHasard(alea)`, `libelle()`,
+    `couleurs()` (#rrggbb, pour teindre un personnage) ;
+  - `CATALOGUE` (`catalogue.json`, partagé avec le serveur : formes, couleurs, noms, défaut, 6 modèles), `REGLAGES`,
+    `valeurs()`.
+- Le joueur porte `avatarReglages` (connexion, reprise, contexte de lancement) ; `api.auth.modifierProfil()` accepte
+  `avatarReglages` et met à jour le joueur de l'appareil.
+- React : composant `Avatar` dans `creerHooksReact(React)`.
+
+### Fixed
+- Avatar : les identifiants sont cherchés parmi les clés propres du catalogue (`Object.hasOwn`) ; `constructor`,
+  `__proto__` ou `toString` ne passent plus pour des valeurs connues (`reglagesDepuis()` les ramène au défaut,
+  `dessiner()` ne lève plus d'erreur).
+
 ## [0.54.0] - 2026-12-10
 
 ### Added

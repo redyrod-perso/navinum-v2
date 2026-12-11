@@ -43,7 +43,7 @@ class CompteVisiteurTest extends WebTestCase
     {
         $inscription = $this->post('/api/visiteur/inscription', ['conditionsAcceptees' => true, 'email' => strtoupper($this->email), 'motDePasse' => 'secret-123', 'pseudo' => 'Léa']);
         $this->assertSame(201, $inscription['status']);
-        $this->assertSame(['id', 'pseudo', 'anonyme'], array_keys($inscription['body']['visiteur']), 'profil public : jamais l\'e-mail');
+        $this->assertSame(['id', 'pseudo', 'anonyme', 'avatarReglages'], array_keys($inscription['body']['visiteur']), 'profil public : jamais l\'e-mail');
         $this->assertFalse($inscription['body']['visiteur']['anonyme']);
         $this->assertStringStartsWith('nva1.', $inscription['body']['appareil']);
 

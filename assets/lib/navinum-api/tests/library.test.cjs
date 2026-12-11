@@ -3460,3 +3460,122 @@ test('équipe (#369) : positions d’un bot animé par la page, ignorées chez l
     assert.equal(etat.signaux.length, avant, 'hors du groupe : plus de battement');
     assert.equal(positions.envoyer({ x: 1 }), false);
 });
+
+// --- #404 : avatar dessiné ------------------------------------------------------------------------
+
+const AV = NavinumAPI.avatar;
+const REGLAGES_LEA = { v: 1, visage: 'rond', peau: 'brune', coupe: 'boucles', cheveux: 'roux', yeux: 'rieurs', bouche: 'rire', accessoire: 'lunettes', tenue: 'vert', fond: 'menthe' };
+
+test('avatar : catalogue (première série), défaut et six modèles de départ valides', () => {
+    assert.deepEqual(AV.REGLAGES, ['visage', 'peau', 'coupe', 'cheveux', 'yeux', 'bouche', 'accessoire', 'tenue', 'fond']);
+    assert.deepEqual(AV.REGLAGES.map((cle) => AV.valeurs(cle).length), [4, 6, 8, 8, 4, 4, 6, 6, 6]);
+    assert.ok(AV.reglagesValides(AV.CATALOGUE.defaut));
+    assert.equal(Object.keys(AV.CATALOGUE.modeles).length, 6);
+    for (const modele of Object.values(AV.CATALOGUE.modeles)) assert.ok(AV.reglagesValides(modele));
+    assert.ok(Object.isFrozen(AV.CATALOGUE.couleurs.peau), 'catalogue gelé');
+    assert.equal(new NavinumAPI({ baseURL: 'http://x.test' }).avatar, AV, 'api.avatar');
+});
+
+test('avatar : reglagesValides suit la règle du serveur (valeurs connues seulement)', () => {
+    assert.ok(AV.reglagesValides(REGLAGES_LEA));
+    for (const mauvais of [{ ...REGLAGES_LEA, coupe: 'iroquoise' }, { ...REGLAGES_LEA, peau: '#ff00ff' }, { ...REGLAGES_LEA, v: 2 },
+        { ...REGLAGES_LEA, image: 'a.png' }, Object.fromEntries(Object.entries(REGLAGES_LEA).filter(([k]) => k !== 'fond')), null, 'rond', []]) {
+        assert.equal(AV.reglagesValides(mauvais), false, JSON.stringify(mauvais));
+    }
+});
+
+test('avatar : reglagesDepuis valide une proposition et ramène chaque couleur à la plus proche de la palette (#405)', () => {
+    assert.deepEqual(AV.reglagesDepuis(REGLAGES_LEA), REGLAGES_LEA, 'déjà valides : inchangés');
+    const r = AV.reglagesDepuis({ peau: '#7a4e30', cheveux: 'rgb(30, 25, 20)', tenue: [60, 150, 90], fond: { r: 205, g: 229, b: 245 }, coupe: 'longs', yeux: 'inconnus', image: 'x' });
+    assert.deepEqual([r.peau, r.cheveux, r.tenue, r.fond, r.coupe], ['brune', 'noir', 'vert', 'ciel', 'longs']);
+    assert.equal(r.yeux, AV.CATALOGUE.defaut.yeux, 'forme inconnue : la valeur par défaut');
+    assert.ok(AV.reglagesValides(r));
+    assert.equal(AV.couleurProche('cheveux', '#fc0'), 'blond');
+    assert.equal(AV.couleurProche('peau', 'pas une couleur'), null);
+    for (const n of [null, undefined, 'x', 42, [], { peau: NaN }]) assert.ok(AV.reglagesValides(AV.reglagesDepuis(n)), 'jamais d’erreur');
+});
+
+test('avatar : au hasard (tirage injecté) et libellés', () => {
+    const premier = AV.auHasard(() => 0);
+    const dernier = AV.auHasard(() => 0.9999);
+    assert.ok(AV.reglagesValides(premier) && AV.reglagesValides(dernier));
+    assert.deepEqual([premier.coupe, dernier.coupe], ['rase', 'chignon']);
+    let graine = 7;
+    const alea = () => ((graine = (graine * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 50; i += 1) assert.ok(AV.reglagesValides(AV.auHasard(alea)));
+    assert.equal(`${AV.libelle('coupe')} : ${AV.libelle('coupe', 'boucles')}`, 'Coupe : bouclés');
+    assert.equal(AV.libelle('peau', 'ebene'), 'ébène');
+    assert.deepEqual(AV.couleurs(REGLAGES_LEA), { peau: '#7d4f31', cheveux: '#b5532a', tenue: '#3f9a5a', fond: '#cdeedd' });
+});
+
+test('avatar : dessin SVG accessible, sans rien d’étranger au catalogue', () => {
+    const svg = AV.dessiner(REGLAGES_LEA, { nom: 'Léa', taille: 48 });
+    assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 100 100" width="48" height="48" style="[^"]*" role="img" aria-label="Avatar de Léa"><title>Avatar de Léa<\/title>/);
+    for (const hex of Object.values(AV.couleurs(REGLAGES_LEA))) assert.ok(svg.includes(hex), hex);
+    // Calques teintés par des variables de couleur posées sur le <svg>
+    assert.ok(svg.includes('--avatar-peau:#7d4f31;') && svg.includes('--avatar-cheveux:#b5532a;'));
+    assert.ok(svg.includes('style="fill:var(--avatar-peau)"') && svg.includes('style="fill:var(--avatar-cheveux)"'));
+    assert.match(AV.dessiner(REGLAGES_LEA), /aria-hidden="true"/, 'sans nom : décoratif');
+    assert.equal(AV.dessinerAvatar, AV.dessiner);
+
+    // Nom et réglages hostiles : échappés, ramenés au catalogue
+    const piege = AV.dessiner({ ...REGLAGES_LEA, coupe: '"><script>x</script>', peau: 'red" onload="x' }, { nom: '<img src=x onerror=1>' });
+    assert.ok(!piege.includes('<script') && !piege.includes('<img') && !piege.includes('onload'), piege.slice(0, 200));
+    assert.ok(piege.includes('Avatar de &lt;img src=x onerror=1&gt;'));
+
+    // Chaque valeur de chaque réglage se voit
+    for (const cle of AV.REGLAGES) {
+        const dessins = new Set(AV.valeurs(cle).map((v) => AV.dessiner({ ...REGLAGES_LEA, [cle]: v })));
+        assert.equal(dessins.size, AV.valeurs(cle).length, cle);
+    }
+    // null : l'avatar par défaut
+    assert.equal(AV.dessiner(null), AV.dessiner(AV.CATALOGUE.defaut));
+});
+
+test('avatar : élément DOM et composant React du kit', () => {
+    const doc = { createElement: (nom) => ({ nom, className: '', innerHTML: '' }) };
+    const span = AV.element(REGLAGES_LEA, { nom: 'Léa', taille: 32, document: doc });
+    assert.deepEqual([span.nom, span.className], ['span', 'nv-avatar']);
+    assert.equal(span.innerHTML, AV.dessiner(REGLAGES_LEA, { nom: 'Léa', taille: 32 }));
+
+    const React = { useState: () => [null, () => {}], useEffect: () => {}, createElement: (type, props) => ({ type, props }) };
+    const { Avatar } = NavinumAPI.creerHooksReact(React);
+    const rendu = Avatar({ reglages: REGLAGES_LEA, nom: 'Léa', taille: 40 });
+    assert.equal(rendu.type, 'span');
+    assert.equal(rendu.props.dangerouslySetInnerHTML.__html, AV.dessiner(REGLAGES_LEA, { nom: 'Léa', taille: 40 }));
+});
+
+test('avatar : modifierProfil met à jour les réglages du joueur sur l’appareil', async () => {
+    const dans30 = () => new Date(Date.now() + 1800e3).toISOString();
+    const api = makeApi({
+        'PATCH /api/visiteur/moi/profil': (call) => ({ status: 200, body: { pseudo: 'Léa', avatar: null, avatarReglages: call.body.avatarReglages ?? null } }),
+    });
+    api.client.config.storage.setItem('navinum.visiteur', JSON.stringify({ id: 'v1', pseudo: 'Léa', token: 'nvv2.lea', expiresAt: dans30(), mode: 'invite' }));
+    await api.auth.reprendre();
+    const vus = [];
+    api.auth.onChange((j) => vus.push(j && j.avatarReglages));
+    await api.auth.modifierProfil({ avatarReglages: REGLAGES_LEA });
+    assert.deepEqual(api.auth.joueur().avatarReglages, REGLAGES_LEA);
+    assert.deepEqual(JSON.parse(api.client.config.storage.getItem('navinum.visiteur')).avatarReglages, REGLAGES_LEA);
+    assert.deepEqual(vus.at(-1), REGLAGES_LEA, 'abonnés prévenus (en-tête du portail)');
+    await api.auth.modifierProfil({ avatarReglages: null });
+    assert.equal(api.auth.joueur().avatarReglages, null);
+});
+
+test('avatar : constructor, __proto__, toString ne passent jamais pour des valeurs connues (retour de relecture #404)', () => {
+    for (const piege of ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf']) {
+        for (const cle of AV.REGLAGES) {
+            const proposition = JSON.parse(JSON.stringify({ ...REGLAGES_LEA, [cle]: piege }));
+            const r = AV.reglagesDepuis(proposition);
+            assert.equal(r[cle], AV.CATALOGUE.defaut[cle], `${cle} = ${piege}`);
+            assert.ok(AV.reglagesValides(r));
+            assert.equal(AV.reglagesValides(proposition), false, `${cle} = ${piege} refusé`);
+            assert.doesNotThrow(() => AV.dessiner(proposition, { nom: piege }), `${cle} = ${piege}`);
+            assert.equal(AV.libelle(cle, piege), piege, 'libellé : la valeur telle quelle');
+        }
+        if (piege !== '__proto__') assert.equal(AV.couleurProche(piege, '#123456'), null, `réglage ${piege}`);
+        assert.equal(AV.couleurProche('peau', piege), null);
+        assert.deepEqual(AV.valeurs(piege), []);
+        assert.equal(AV.libelle(piege), piege);
+    }
+});
