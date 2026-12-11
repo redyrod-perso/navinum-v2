@@ -34,6 +34,12 @@ class ParcoursType extends AbstractType
                     new Length(max: 255, maxMessage: 'Le libellé ne peut dépasser 255 caractères')
                 ]
             ])
+            ->add('slug', TextType::class, [
+                'label' => 'Adresse dans le portail',
+                'required' => false,
+                'help' => 'Minuscules sans accent, chiffres et tirets (ex. « parcours-famille »). Vide : calculée depuis le libellé. Changer le libellé ne la change pas ; la changer rend invalides les liens partagés et les QR codes déjà imprimés.',
+                'attr' => ['class' => 'form-control', 'maxlength' => 80, 'pattern' => '[a-z0-9]+(-[a-z0-9]+)*'],
+            ])
             ->add('ordre', IntegerType::class, [
                 'label' => 'Ordre',
                 'required' => false,

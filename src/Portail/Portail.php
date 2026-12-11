@@ -49,6 +49,7 @@ final class Portail
 
         return ['expositions' => array_map(fn (Exposition $e) => [
             'id' => $e->getId()->toRfc4122(),
+            'slug' => $e->getSlug(),
             'libelle' => $e->getLibelle(),
             'synopsis' => $e->getSynopsis(),
             'description' => $e->getDescription(),
@@ -74,9 +75,11 @@ final class Portail
 
             return [
                 'id' => $p->getId()->toRfc4122(),
+                'slug' => $p->getSlug(),
                 'libelle' => $p->getLibelle(),
                 'etapes' => array_map(fn (ParcoursInteractif $pi) => [
                     'id' => $pi->getId()->toRfc4122(),
+                    'slug' => $pi->getSlug(),
                     'ordre' => $pi->getOrdre(),
                     'titre' => self::titre($pi),
                     'interactif' => [
@@ -106,19 +109,27 @@ final class Portail
      */
     public static function titre(ParcoursInteractif $etape): string
     {
-        $config = $etape->getEffectiveConfig();
+        return self::titreDepuis($etape->getEffectiveConfig(), $etape->getInteractif()->getConfigSchema() ?? [], $etape->getInteractif()->getLibelle());
+    }
+
+    /**
+     * Le même titre depuis la configuration effective, le schéma et le libellé de l'interactif (la migration des slugs,
+     * #399, le calcule sans entité).
+     */
+    public static function titreDepuis(array $config, array $schema, string $libelleInteractif): string
+    {
         if (\is_string($config['titre'] ?? null) && '' !== trim($config['titre'])) {
             return trim($config['titre']);
         }
-        $libelle = self::nomDeLElementUnique($etape->getInteractif()->getConfigSchema() ?? [], $config);
+        $libelle = self::nomDeLElementUnique($schema, $config);
         if (null !== $libelle) {
             // Le premier mot du libellé de l'interactif suffit à dire le type de jeu
-            $type = preg_split('/[\s-]+/u', trim($etape->getInteractif()->getLibelle()))[0] ?: $etape->getInteractif()->getLibelle();
+            $type = preg_split('/[\s-]+/u', trim($libelleInteractif))[0] ?: $libelleInteractif;
 
             return $type.' : '.$libelle;
         }
 
-        return $etape->getInteractif()->getLibelle();
+        return $libelleInteractif;
     }
 
     /** Champ `x-navinum.titre` de l'unique élément d'une liste qui nomme l'étape, cherché dans les objets imbriqués. */

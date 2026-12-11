@@ -62,7 +62,7 @@
 
         {% include 'portail/_bulle.html.twig' %}
     </div>
-    <p class="portail-liste-parcours"><a href="{{ path('portail_parcours', { id: expo.id }) }}">Voir les parcours en liste</a></p>
+    <p class="portail-liste-parcours"><a href="{{ path('portail_parcours', { exposition: expo.slug }) }}">Voir les parcours en liste</a></p>
     {% endif %}
 </div>
 {% endblock %}

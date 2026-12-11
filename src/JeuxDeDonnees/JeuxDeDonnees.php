@@ -9,6 +9,8 @@ use App\Entity\Medaille;
 use App\Entity\Media;
 use App\Entity\Organisateur;
 use App\Entity\Parcours;
+use App\Entity\ParcoursInteractif;
+use App\Portail\Slugs;
 use App\Entity\Typologie;
 use App\Service\ConfigSchema;
 use App\Service\ManifestImporter;
@@ -354,10 +356,12 @@ final class JeuxDeDonnees
                     ->setEndAt(isset($v['fin']) ? new \DateTime((string) $v['fin']) : null)
                     ->setOrganisateurEditeur($this->reference($v['editeur'] ?? null, 'organisateur'))
                     ->setOrganisateurDiffuseur($this->reference($v['diffuseur'] ?? null, 'organisateur'));
+                $this->slug($e, $v, $id);
                 break;
             case 'parcours':
                 \assert($e instanceof Parcours);
                 $e->setLibelle($this->texte($v, 'libelle', $id))->setOrdre(isset($v['ordre']) ? (int) $v['ordre'] : null);
+                $this->slug($e, $v, $id);
                 foreach ($e->getExpositions()->toArray() as $exposition) {
                     $e->removeExposition($exposition);
                 }
@@ -421,8 +425,24 @@ final class JeuxDeDonnees
                     throw new JeuInvalide("$id : configuration de « {$interactif->getLibelle()} » invalide — ".implode(' ; ', \array_slice($erreurs, 0, 3)));
                 }
             }
-            $parcours->addInteractif($interactif, $config)->setOrdre((int) ($p['ordre'] ?? $i + 1));
+            $this->slug($parcours->addInteractif($interactif, $config)->setOrdre((int) ($p['ordre'] ?? $i + 1)), $p, $id);
         }
+    }
+
+    /**
+     * Adresse dans le portail (#399) donnée par le jeu (`slug`), sinon calculée à la création (`App\Portail\Slugs`)
+     * et gardée aux chargements suivants.
+     */
+    private function slug(Exposition|Parcours|ParcoursInteractif $e, array $v, string $id): void
+    {
+        if (!isset($v['slug'])) {
+            return;
+        }
+        $slug = (string) $v['slug'];
+        if (1 !== preg_match('/^'.Slugs::FORMAT.'$/', $slug) || \strlen($slug) > Slugs::LONGUEUR || ($e instanceof Parcours && \in_array($slug, Slugs::RESERVES_PARCOURS, true))) {
+            throw new JeuInvalide(\sprintf('%s : slug « %s » invalide (minuscules sans accent, chiffres et tirets ; « parcours » réservé).', $id, $slug));
+        }
+        $e->setSlug($slug);
     }
 
     /**

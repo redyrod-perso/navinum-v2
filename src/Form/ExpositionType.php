@@ -25,6 +25,12 @@ class ExpositionType extends AbstractType
                 'label' => 'Libellé',
                 'required' => true,
             ])
+            ->add('slug', TextType::class, [
+                'label' => 'Adresse dans le portail',
+                'required' => false,
+                'help' => 'Minuscules sans accent, chiffres et tirets (ex. « jardin-des-sculptures »). Vide : calculée depuis le libellé. Changer le libellé ne la change pas ; la changer rend invalides les liens partagés et les QR codes déjà imprimés.',
+                'attr' => ['maxlength' => 80, 'pattern' => '[a-z0-9]+(-[a-z0-9]+)*'],
+            ])
             ->add('contexte', EntityType::class, [
                 'class' => Contexte::class,
                 'choice_label' => 'libelle',

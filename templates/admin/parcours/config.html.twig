@@ -14,6 +14,19 @@
     {% else %}Cet interactif ne déclare pas de JSON Schema : la configuration se saisit directement en JSON.{% endif %}
 </p>
 
+{# Adresse de l'étape dans le portail (#399) : stable quand le titre change, modifiable ici #}
+{% set exposition = parcours.expositionsTriees|first %}
+<form class="card card-body mb-4" method="post" action="{{ path('admin_parcours_adresse', {id: parcours.id, placement: placement.id}) }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('placement' ~ parcours.id) }}">
+    <label class="form-label fw-semibold" for="adresse-etape">Adresse de l'étape dans le portail</label>
+    <div class="input-group">
+        <span class="input-group-text text-truncate">{{ exposition ? '/expositions/' ~ exposition.slug ~ '/' ~ parcours.slug ~ '/' : '…/' ~ parcours.slug ~ '/' }}</span>
+        <input class="form-control" id="adresse-etape" name="slug" value="{{ placement.slug }}" maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" aria-describedby="adresse-aide">
+        <button class="btn btn-outline-primary">Enregistrer l'adresse</button>
+    </div>
+    <div class="form-text" id="adresse-aide">Minuscules sans accent, chiffres et tirets. Vide : recalculée depuis le titre. Changer l'adresse rend invalides les liens partagés et les QR codes déjà imprimés.</div>
+</form>
+
 {{ include('admin/_config_formulaire.html.twig', {csrf_id: 'config' ~ placement.id, annuler: path('admin_parcours_show', {id: parcours.id}), reinitialiser: 'Revenir à la configuration de l\'interactif ?'}) }}
 {% endblock %}
 

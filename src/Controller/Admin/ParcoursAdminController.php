@@ -24,6 +24,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\String\Slugger\AsciiSlugger;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
  * Parcours = liste ordonnée des interactifs proposés dans un musée.
@@ -248,12 +249,44 @@ final class ParcoursAdminController extends AbstractCrudController
         return $this->redirect($url);
     }
 
-    /** QR code d'une étape (#94) : SVG (ou PNG avec `?format=png`) de son adresse permanente, à imprimer. */
+    /**
+     * Adresse de l'étape dans le portail (#399) : son slug, modifiable à la main (vide : recalculé depuis le titre).
+     * Un lien déjà partagé ou un QR code déjà imprimé ne mène plus à l'étape après un changement.
+     */
+    #[Route('/{id}/interactifs/{placement}/adresse', name: 'adresse', requirements: ['id' => self::ID, 'placement' => self::ID], methods: ['POST'])]
+    public function adresse(Request $request, string $id, string $placement, ValidatorInterface $validateur): Response
+    {
+        $pi = $this->findPlacement($id, $placement);
+        $this->checkCsrf($request, 'placement'.$id);
+        $avant = $pi->getSlug();
+        $pi->setSlug((string) $request->request->get('slug', ''));
+        $erreurs = $validateur->validate($pi, groups: ['Default']);
+        if (\count($erreurs) > 0) {
+            $pi->setSlug($avant);
+            $this->addFlash('danger', 'Adresse non modifiée : '.$erreurs[0]->getMessage());
+        } else {
+            $this->em->flush();
+            $this->addFlash('success', \sprintf('Adresse de l\'étape : « %s ».', $pi->getSlug()));
+        }
+
+        return $this->redirectToRoute('admin_parcours_config', ['id' => $id, 'placement' => $placement]);
+    }
+
+    /**
+     * QR code d'une étape (#94) : SVG (ou PNG avec `?format=png`) de son adresse permanente, à imprimer, dans la
+     * première exposition du parcours (ou `?exposition=<id>`, #399).
+     */
     #[Route('/{id}/interactifs/{placement}/qr', name: 'qr', requirements: ['id' => self::ID, 'placement' => self::ID], methods: ['GET'])]
     public function qr(Request $request, string $id, string $placement): Response
     {
         $pi = $this->findPlacement($id, $placement);
-        $adresse = $this->generateUrl('portail_etape', ['id' => $pi->getId()->toRfc4122()], UrlGeneratorInterface::ABSOLUTE_URL);
+        $exposition = $this->expositionDesQr($pi->getParcours(), $request);
+        if (null === $exposition) {
+            $this->addFlash('warning', 'Rattachez d\'abord le parcours à une exposition : l\'adresse d\'une étape passe par son exposition.');
+
+            return $this->redirectToRoute('admin_parcours_show', ['id' => $id]);
+        }
+        $adresse = $this->adresseEtape($pi, $exposition);
         $png = 'png' === $request->query->get('format');
         $nom = 'qr-'.(new AsciiSlugger('fr'))->slug(Portail::titre($pi))->lower().($png ? '.png' : '.svg');
 
@@ -265,17 +298,41 @@ final class ParcoursAdminController extends AbstractCrudController
 
     /** Planche imprimable des QR codes d'un parcours (#94) : un cartel par étape. */
     #[Route('/{id}/qr', name: 'qr_planche', requirements: ['id' => self::ID], methods: ['GET'])]
-    public function planche(string $id): Response
+    public function planche(Request $request, string $id): Response
     {
         /** @var Parcours $parcours */
         $parcours = $this->findEntity($id);
+        $exposition = $this->expositionDesQr($parcours, $request);
         $cartels = [];
-        foreach ($parcours->getParcoursInteractifs() as $pi) {
-            $adresse = $this->generateUrl('portail_etape', ['id' => $pi->getId()->toRfc4122()], UrlGeneratorInterface::ABSOLUTE_URL);
+        foreach (null === $exposition ? [] : $parcours->getParcoursInteractifs() as $pi) {
+            $adresse = $this->adresseEtape($pi, $exposition);
             $cartels[] = ['titre' => Portail::titre($pi), 'adresse' => $adresse, 'svg' => QrCodes::svg($adresse, 240)];
         }
 
-        return $this->render('admin/parcours/qr.html.twig', ['parcours' => $parcours, 'cartels' => $cartels]);
+        return $this->render('admin/parcours/qr.html.twig', ['parcours' => $parcours, 'exposition' => $exposition, 'cartels' => $cartels]);
+    }
+
+    /** Exposition des adresses des QR codes : celle demandée (`?exposition=<id>`), sinon la première du parcours. */
+    private function expositionDesQr(Parcours $parcours, Request $request): ?Exposition
+    {
+        $expositions = $parcours->getExpositionsTriees();
+        foreach ($expositions as $exposition) {
+            if ($exposition->getId()->toRfc4122() === $request->query->get('exposition')) {
+                return $exposition;
+            }
+        }
+
+        return $expositions[0] ?? null;
+    }
+
+    /** Adresse permanente et lisible d'une étape dans le portail (#399), celle de son QR code. */
+    private function adresseEtape(ParcoursInteractif $pi, Exposition $exposition): string
+    {
+        return $this->generateUrl('portail_etape', [
+            'exposition' => $exposition->getSlug(),
+            'parcours' => $pi->getParcours()->getSlug(),
+            'etape' => $pi->getSlug(),
+        ], UrlGeneratorInterface::ABSOLUTE_URL);
     }
 
     private function findPlacement(string $parcoursId, string $placementId): ParcoursInteractif

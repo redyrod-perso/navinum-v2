@@ -268,6 +268,42 @@ class JeuxDeDonneesTest extends KernelTestCase
         $this->jeux->charger('../etc');
     }
 
+    /** #399 : un jeu peut donner l'adresse (slug) d'une exposition, d'un parcours et d'une étape ; format contrôlé. */
+    public function testSlugsDonnesParLeJeu(): void
+    {
+        $this->jeuTemporaire = static::getContainer()->getParameter('kernel.project_dir').'/data/jeux/tmp-'.bin2hex(random_bytes(3));
+        $s = basename($this->jeuTemporaire);
+        mkdir($this->jeuTemporaire);
+        file_put_contents($this->jeuTemporaire.'/jeu.yaml', <<<YAML
+            interactif:
+              quiz: { manifeste: public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json }
+            exposition:
+              e: { libelle: 'Expo $s', slug: 'expo-$s' }
+            parcours:
+              p:
+                libelle: 'Parcours $s'
+                slug: 'chemin-$s'
+                expositions: ['@exposition:e']
+                interactifs:
+                  - { interactif: '@interactif:quiz', slug: 'premier-quiz' }
+                  - { interactif: '@interactif:quiz' }
+            YAML);
+        $this->jeux->charger($s);
+        $parcours = $this->em->getRepository(Parcours::class)->findOneBy(['libelle' => "Parcours $s"]);
+        $this->assertSame("chemin-$s", $parcours->getSlug());
+        $this->assertSame("expo-$s", $parcours->getExpositions()->first()->getSlug());
+        $this->assertSame(['premier-quiz', 'quiz-multi-joueurs'], array_map(fn ($pi) => $pi->getSlug(), $parcours->getParcoursInteractifs()->toArray()), 'sans slug : calculé depuis le titre');
+        $this->jeux->retirer($s);
+
+        file_put_contents($this->jeuTemporaire.'/jeu.yaml', "exposition:\n  e: { libelle: 'Expo $s', slug: 'Pas Un Slug' }\n");
+        try {
+            $this->jeux->charger($s);
+            $this->fail('slug invalide refusé attendu');
+        } catch (JeuInvalide $e) {
+            $this->assertStringContainsString('slug « Pas Un Slug » invalide', $e->getMessage());
+        }
+    }
+
     public function testCommande(): void
     {
         $commande = (new Application(static::$kernel))->find('app:jeu');
