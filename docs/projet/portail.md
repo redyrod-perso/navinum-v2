@@ -48,7 +48,8 @@
   aperçu en haut ; paysage : aperçu à gauche), fenêtre centrée sur grand écran. « Valider » ne change que la carte : les
   réglages partent avec « Enregistrer », comme le pseudo ; « Annuler » garde l'avatar d'avant. Tant que rien n'est
   personnalisé, l'ancien avatar de la galerie (`/theme/avatars/*.svg`, champ `avatar`) reste affiché, et le créateur
-  part du modèle qui le redessine. L'en-tête (`portail--joueur`) dessine l'avatar et suit `api.auth.onChange` : il
+  part du modèle qui le redessine ; « palette » et « poisson » n'ont pas de modèle : le créateur part alors de
+  l'avatar par défaut. Le modèle choisi est reconnu réglage par réglage (l'ordre des clés ne compte pas). L'en-tête (`portail--joueur`) dessine l'avatar et suit `api.auth.onChange` : il
   change dès l'enregistrement.
   **Avatar composé à partir d'une photo (#405)** : `App\Avatar\AnalysePortrait` fait choisir à un modèle de vision
   (Cloudflare Workers AI) des réglages du créateur (`coupe`, `cheveux`, `peau`, `accessoire` : `REGLAGES_DEMANDES`,
@@ -62,8 +63,22 @@
   jamais écrite ni journalisée (journaux : modèle et nature de l'échec seulement). Analyseur choisi par
   `AnalyseurPortraitFabrique` : Cloudflare si `CLOUDFLARE_AI_COMPTE` et `CLOUDFLARE_AI_JETON` sont réglés (dans
   `.env.local` ou `.env.prod.local`, jamais dans le dépôt), sinon désactivé ; modèles dans `AVATAR_ANALYSE_MODELES`
-  (Llama 4 Scout, puis Mistral Small 3.1 en secours). Portail (caméra, ovale de cadrage, mesure des couleurs,
-  consentement, fusion par `NavinumAPI.avatar.reglagesDepuis()`) : partie 2.
+  (Llama 4 Scout, puis Mistral Small 3.1 en secours).
+  **Dans le créateur** (« À partir d'une photo », contrôleur `portail--avatar`, étapes dans le même `<dialog>`) :
+  `api.portail.analysePortrait()` choisit le mode. **Complet** si le service est disponible et que le serveur ne refuse
+  pas l'âge ; un joueur sans date de naissance (invité) répond d'abord « As-tu 15 ans ou plus ? » (réponse gardée le
+  temps de la page). **« Couleurs seulement »** sinon (moins de 15 ans, service absent) : rien n'est envoyé. Puis la
+  caméra frontale (`getUserMedia`, affichée en miroir) avec l'ovale de `NavinumAPI.avatar.CADRAGE`, ou « Choisir une
+  photo » (fichier, aussi sans caméra) ; la photo est cadrée sur le carré central et redessinée en 512 px dans un canvas
+  (métadonnées EXIF perdues), les couleurs de la peau et des cheveux mesurées aussitôt sur l'appareil
+  (`mesurerCouleurs`). Consentement juste avant l'envoi (« Ta photo sert seulement à choisir ton avatar, puis elle est
+  effacée »), avec « Couleurs seulement » pour ne rien envoyer ; envoi en JPEG (`analyserPortrait`), puis fusion par
+  `reglagesDepuisPhoto` : couleurs mesurées d'abord, coupe et accessoire du serveur, ses couleurs en secours ; un
+  refus du serveur (429, 503…) laisse les couleurs mesurées, avec son message. Résultat : « Garder » (= Valider),
+  « Retoucher » (retour aux onglets), « Recommencer ». La caméra est coupée et la toile vidée dès qu'on quitte l'étape
+  ou le créateur (Échap, Annuler). **Borne** : le portail n'a pas de mode borne (`modeBorne` est un réglage du placement
+  d'un interactif, et le joueur d'une borne n'est pas gardé sur l'appareil) ; si une borne affiche un jour le portail,
+  un réglage de l'appareil devra masquer « À partir d'une photo ».
   **RGPD (#92)** : pages légales `/conditions`, `/confidentialite` (Markdown rédigé dans Admin › Réglages › Pages
   légales, HTML échappé) ; « Mon profil » › Mes données : export JSON (`GET /api/visiteur/moi/export`) et
   suppression (`DELETE /api/visiteur/moi {confirmation: "SUPPRIMER"}`) = **anonymisation** (`DonneesPersonnelles`,

@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { api } from '../../portail/navinum.js';
 
 /*
  * Avatar du joueur dans « Mon profil » (#404, partie 2) : l'avatar en grand, « Au hasard », les modèles de départ et le
@@ -6,11 +7,23 @@ import { Controller } from '@hotwired/stimulus';
  * (`NavinumAPI.avatar.dessinerAvatar`), le même que dans les jeux. « Valider » met à jour la carte seulement :
  * l'enregistrement passe par le bouton « Enregistrer » du profil (contrôleur portail--profil, qui lit `modifies`).
  * Tant que le joueur n'a rien personnalisé, l'ancien avatar de la galerie reste affiché.
+ *
+ * « À partir d'une photo » (#405) : caméra frontale (ou photo choisie) cadrée sur l'ovale de `NavinumAPI.avatar.CADRAGE`,
+ * couleurs mesurées sur l'appareil, puis, avec le consentement et si le joueur a 15 ans ou plus, analyse par le serveur
+ * (`api.portail.analyserPortrait`) ; sinon mode « couleurs seulement », sans aucun envoi. La photo n'est gardée nulle
+ * part : la caméra est coupée et l'image effacée dès qu'on quitte l'étape.
  */
 const avatar = () => window.NavinumAPI.avatar;
 
+/** Côté du portrait cadré, mesuré et envoyé (px) */
+const COTE = 512;
+
+/** Mêmes réglages, comparés réglage par réglage (l'ordre des clés ne compte pas) */
+const memes = (a, b) => Boolean(a && b) && a.v === b.v && avatar().REGLAGES.every((cle) => a[cle] === b[cle]);
+
 export default class extends Controller {
-    static targets = ['carte', 'modeles', 'note', 'createur', 'apercu', 'annonce', 'onglet', 'panneaux', 'bouton'];
+    static targets = ['carte', 'modeles', 'note', 'createur', 'apercu', 'annonce', 'onglet', 'panneaux', 'bouton', 'corps', 'photo', 'video', 'ovale',
+        'cameraMessage', 'declencheur', 'toile', 'accordTitre', 'accordTexte', 'envoyer', 'couleursSeules', 'propose', 'resultatTexte'];
 
     connect() {
         this.reglages = null;
@@ -19,10 +32,16 @@ export default class extends Controller {
         this.modifies = undefined;
         this.dessinerModeles();
         this.afficherCarte();
+        this.dessinerOvale();
+    }
+
+    disconnect() {
+        this.arreterCamera();
     }
 
     /** Profil chargé (appelé par portail--profil) : réglages enregistrés, ancien avatar, pseudo. */
-    initialiser({ avatarReglages = null, avatar: ancien = null, pseudo = '' } = {}) {
+    initialiser({ avatarReglages = null, avatar: ancien = null, pseudo = '', dateNaissance = null } = {}) {
+        this.ageConnu = Boolean(dateNaissance);
         this.reglages = avatar().reglagesValides(avatarReglages) ? avatarReglages : null;
         this.ancien = ancien;
         this.pseudo = pseudo;
@@ -45,9 +64,8 @@ export default class extends Controller {
             image.height = 112;
             this.carteTarget.replaceChildren(image);
         }
-        const courant = JSON.stringify(this.reglages);
         this.modelesTarget.querySelectorAll('button').forEach((bouton) => {
-            bouton.setAttribute('aria-pressed', String(JSON.stringify(avatar().CATALOGUE.modeles[bouton.value]) === courant));
+            bouton.setAttribute('aria-pressed', String(memes(avatar().CATALOGUE.modeles[bouton.value], this.reglages)));
         });
     }
 
@@ -90,6 +108,7 @@ export default class extends Controller {
         this.brouillon = { ...depart };
         if (!this.panneauxTarget.childElementCount) this.construirePanneaux();
         this.annonceTarget.textContent = '';
+        this.quitterPhoto();
         this.synchroniser();
         this.createurTarget.showModal();
     }
@@ -107,6 +126,7 @@ export default class extends Controller {
 
     /** Créateur fermé : le focus revient sur « Personnaliser » (Safari ne le donne pas au bouton cliqué). */
     rendreFocus() {
+        this.quitterPhoto();
         this.boutonTarget.focus();
     }
 
@@ -210,5 +230,207 @@ export default class extends Controller {
         if (cible === undefined) return;
         event.preventDefault();
         this.selectionnerOnglet(onglets[(cible + onglets.length) % onglets.length], true);
+    }
+
+    // ------------------------------------------------------------------ avatar d'après une photo (#405)
+
+    /** Ovale de cadrage et voile autour, aux positions de `CADRAGE` (celles où la couleur est mesurée). */
+    dessinerOvale() {
+        const { cx, cy, rx, ry } = avatar().CADRAGE.ovale;
+        const [x, y, a, b] = [cx * 100, cy * 100, rx * 100, ry * 100];
+        this.ovaleTarget.querySelector('path').setAttribute('d',
+            `M0 0H100V100H0Z M${x - a} ${y} a${a} ${b} 0 1 0 ${2 * a} 0 a${a} ${b} 0 1 0 ${-2 * a} 0Z`);
+        const ellipse = this.ovaleTarget.querySelector('ellipse');
+        Object.entries({ cx: x, cy: y, rx: a, ry: b }).forEach(([nom, valeur]) => ellipse.setAttribute(nom, valeur));
+    }
+
+    /** « À partir d'une photo » : mode complet (analyse) ou « couleurs seulement », âge demandé s'il n'est pas connu. */
+    async ouvrirPhoto() {
+        this.corpsTarget.hidden = true;
+        this.photoTarget.hidden = false;
+        this.etape('attente');
+        const { disponible, autorise } = await api.portail.analysePortrait();
+        this.analyse = disponible && autorise !== false;
+        this.raisonCouleurs = !disponible
+            ? 'La composition à partir d\'une photo n\'est pas disponible ici : seules les couleurs de ta peau et de tes cheveux sont mesurées, sur cet appareil. Rien n\'est envoyé.'
+            : 'Avant 15 ans, ta photo n\'est pas envoyée : seules les couleurs de ta peau et de tes cheveux sont mesurées, sur cet appareil.';
+        if (this.photoTarget.hidden) return;
+        if (this.analyse && !this.ageConnu && this.quinzeAns === undefined) return this.etape('age');
+        if (this.quinzeAns === false) this.analyse = false;
+        this.ouvrirCamera();
+    }
+
+    repondreAge(event) {
+        this.quinzeAns = event.currentTarget.dataset.quinze === 'oui';
+        if (!this.quinzeAns) this.analyse = false;
+        this.ouvrirCamera();
+    }
+
+    /** Retour au créateur : caméra coupée, photo effacée. */
+    fermerPhoto() {
+        this.quitterPhoto();
+        this.synchroniser();
+    }
+
+    quitterPhoto() {
+        this.arreterCamera();
+        this.effacerPhoto();
+        this.photoTarget.hidden = true;
+        this.corpsTarget.hidden = false;
+    }
+
+    etape(nom) {
+        this.etapeCourante = nom;
+        this.photoTarget.querySelectorAll('[data-etape]').forEach((section) => { section.hidden = section.dataset.etape !== nom; });
+        const titre = this.photoTarget.querySelector(`[data-etape="${nom}"] h3`);
+        if (titre) {
+            titre.tabIndex = -1;
+            titre.focus({ preventScroll: true });
+        }
+    }
+
+    async ouvrirCamera() {
+        this.arreterCamera();
+        this.effacerPhoto();
+        this.etape('camera');
+        const demande = (this.demandeCamera = (this.demandeCamera || 0) + 1);
+        this.declencheurTarget.hidden = true;
+        this.cameraMessageTarget.textContent = '';
+        if (!navigator.mediaDevices?.getUserMedia) {
+            this.cameraMessageTarget.textContent = 'Pas de caméra sur cet appareil : choisis une photo.';
+            return;
+        }
+        let flux;
+        try {
+            flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false });
+        } catch {
+            if (demande === this.demandeCamera) this.cameraMessageTarget.textContent = 'La caméra n\'est pas accessible : autorise-la dans ton navigateur, ou choisis une photo.';
+            return;
+        }
+        // Accordée trop tard (photo choisie entre-temps, étape quittée, autre demande) : coupée aussitôt
+        if (demande !== this.demandeCamera || this.photoTarget.hidden || this.etapeCourante !== 'camera') {
+            flux.getTracks().forEach((piste) => piste.stop());
+            return;
+        }
+        this.flux = flux;
+        this.videoTarget.srcObject = flux;
+        await this.videoTarget.play().catch(() => {});
+        this.declencheurTarget.hidden = false;
+    }
+
+    arreterCamera() {
+        this.demandeCamera = (this.demandeCamera || 0) + 1;
+        this.flux?.getTracks().forEach((piste) => piste.stop());
+        this.flux = null;
+        if (this.hasVideoTarget) this.videoTarget.srcObject = null;
+    }
+
+    /** Image effacée : rien ne reste dans la page (toile vidée, références lâchées). */
+    effacerPhoto() {
+        this.couleursMesurees = null;
+        if (this.hasToileTarget) {
+            this.toileTarget.width = 0;
+            this.toileTarget.height = 0;
+        }
+    }
+
+    prendrePhoto() {
+        const video = this.videoTarget;
+        if (!video.videoWidth) return;
+        this.cadrer(video, video.videoWidth, video.videoHeight, true);
+        this.arreterCamera();
+    }
+
+    async choisirFichier(event) {
+        const fichier = event.target.files?.[0];
+        event.target.value = '';
+        if (!fichier) return;
+        let image;
+        try {
+            image = await createImageBitmap(fichier);
+        } catch {
+            this.cameraMessageTarget.textContent = 'Cette image ne peut pas être lue : choisis une photo (JPEG, PNG, WebP…).';
+            return;
+        }
+        this.arreterCamera();
+        this.cadrer(image, image.width, image.height, false);
+        image.close?.();
+    }
+
+    /**
+     * Carré central de l'image (ce que montre le cadre), réduit à 512 px : les métadonnées (EXIF, lieu) disparaissent
+     * avec le redessin. Couleurs mesurées aussitôt, puis l'étape du consentement.
+     */
+    cadrer(source, largeur, hauteur, miroir) {
+        const cote = Math.min(largeur, hauteur);
+        const toile = this.toileTarget;
+        toile.width = COTE;
+        toile.height = COTE;
+        const contexte = toile.getContext('2d', { willReadFrequently: true });
+        contexte.save();
+        // Caméra frontale affichée en miroir : la photo est cadrée comme le joueur l'a vue
+        if (miroir) {
+            contexte.translate(COTE, 0);
+            contexte.scale(-1, 1);
+        }
+        contexte.drawImage(source, (largeur - cote) / 2, (hauteur - cote) / 2, cote, cote, 0, 0, COTE, COTE);
+        contexte.restore();
+        const { data } = contexte.getImageData(0, 0, COTE, COTE);
+        this.couleursMesurees = avatar().mesurerCouleurs(data, COTE, COTE);
+
+        this.accordTitreTarget.textContent = this.analyse ? 'Composer ton avatar avec cette photo ?' : 'Mesurer les couleurs de cette photo ?';
+        this.accordTexteTarget.textContent = this.analyse
+            ? 'Ta photo sert seulement à choisir ton avatar, puis elle est effacée. Elle est envoyée une fois au service d\'analyse de Navinum et n\'est gardée nulle part. Avec « Couleurs seulement », rien n\'est envoyé.'
+            : this.raisonCouleurs;
+        this.envoyerTarget.hidden = !this.analyse;
+        this.couleursSeulesTarget.textContent = this.analyse ? 'Couleurs seulement' : 'Appliquer les couleurs';
+        this.couleursSeulesTarget.classList.toggle('nv-bouton--principal', !this.analyse);
+        this.etape('accord');
+    }
+
+    /** Compose l'avatar : couleurs mesurées, et formes du serveur si le joueur a accepté l'envoi. */
+    async composer(event) {
+        const envoi = event.currentTarget.dataset.envoi === 'oui' && this.analyse;
+        const couleurs = this.couleursMesurees || {};
+        let proposition;
+        let message = envoi ? 'Coupe, accessoire et couleurs choisis d\'après ta photo.' : 'Couleurs de ta peau et de tes cheveux appliquées. Rien n\'a été envoyé.';
+        if (envoi) {
+            const image = this.toileTarget.toDataURL('image/jpeg', 0.85);
+            this.effacerPhoto();
+            this.etape('attente');
+            try {
+                proposition = await api.portail.analyserPortrait(image, { consentement: true });
+            } catch (error) {
+                const raison = window.NavinumAPI.erreurs.decrire(error).message.trim();
+                message = `${raison}${/[.!?…]$/.test(raison) ? '' : '.'} Seules les couleurs ont été appliquées.`;
+            }
+        }
+        this.effacerPhoto();
+        if (this.photoTarget.hidden) return;
+        this.couleursMesurees = null;
+        this.propose = avatar().reglagesDepuisPhoto(this.brouillon, { couleurs, proposition });
+        if (!couleurs.peau && !couleurs.cheveux && !proposition) {
+            message = 'Les couleurs n\'ont pas pu être mesurées : essaie avec plus de lumière, le visage bien dans l\'ovale.';
+        }
+        this.proposeTarget.innerHTML = avatar().dessinerAvatar(this.propose, { nom: this.pseudo || undefined });
+        this.resultatTexteTarget.textContent = message;
+        this.etape('resultat');
+    }
+
+    reprendrePhoto() {
+        this.ouvrirCamera();
+    }
+
+    /** « Garder » : l'avatar proposé devient celui de la carte (à enregistrer avec le profil). */
+    garder() {
+        this.brouillon = { ...this.propose };
+        this.valider();
+    }
+
+    /** « Retoucher » : retour au créateur avec l'avatar proposé. */
+    retoucher() {
+        this.brouillon = { ...this.propose };
+        this.fermerPhoto();
+        this.annonceTarget.textContent = 'Avatar composé d\'après ta photo : retouche-le à ton goût.';
     }
 }

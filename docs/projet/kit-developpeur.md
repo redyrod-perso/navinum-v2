@@ -668,6 +668,8 @@ const { peau, cheveux, tenue } = NavinumAPI.avatar.couleurs(joueur.avatarReglage
     (`aria-hidden`) ; le pseudo est échappé, et toute valeur hors catalogue est remplacée avant le dessin ;
   - `reglagesDepuis(proposition)` rend toujours des réglages valides (couleur libre → la plus proche de la palette) ;
     `reglagesValides()` applique la règle du serveur ; `auHasard()`, `libelle()`, `CATALOGUE.modeles` ;
+  - d'après une photo (#405, 0.56.0, utilisé par le portail) : `CADRAGE`, `mesurerCouleurs(pixels, largeur, hauteur)`
+    (couleurs mesurées sur l'appareil, `null` si pas sûres) et `reglagesDepuisPhoto(actuels, { couleurs, proposition })` ;
   - les couleurs de l'avatar sont celles du joueur : elles ne suivent pas le thème `--nv-*`.
 - **Limite actuelle** : seul le joueur connecté porte ses réglages ; les listes de joueurs d'une partie
   multijoueur ne portent pas encore ceux des autres.

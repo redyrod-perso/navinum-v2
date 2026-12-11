@@ -493,13 +493,13 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `Gamification` | `NavinumAPI.Gamification`, `api.gamification` | XP et médailles (voir [Gamification](#gamification)) |
 | `Multijoueur`, `Partie` | `NavinumAPI.Multijoueur`, `NavinumAPI.Partie`, `api.multijoueur` | groupe, lobby, partie (voir [Multijoueur](#multijoueur)) |
 | `equipe`, `Positions` | `NavinumAPI.equipe`, `api.multijoueur.equipe`, `NavinumAPI.Positions` | briques d'équipe : `ecranDe`, `presentsDe`, `arbitre`, vote (`ouvrirVote`, `voter`, `issueVote`, `cloreVote`, `voteOuvert`) ; positions par `partie.positions()` (voir [Briques d'équipe](#briques-déquipe--positions-arbitre-vote-écran-369)) |
-| `avatar` | `NavinumAPI.avatar`, `api.avatar` | avatar dessiné (#404) : `dessiner(reglages, { nom, taille })` (SVG), `element()`, `reglagesValides()`, `reglagesDepuis(proposition)`, `couleurProche()`, `auHasard()`, `libelle()`, `couleurs()`, `CATALOGUE`, `REGLAGES`, `valeurs()` (voir [Avatar du joueur](#avatar-du-joueur)) |
+| `avatar` | `NavinumAPI.avatar`, `api.avatar` | avatar dessiné (#404) : `dessiner(reglages, { nom, taille })` (SVG), `element()`, `reglagesValides()`, `reglagesDepuis(proposition)`, `couleurProche()`, `auHasard()`, `libelle()`, `couleurs()`, `CATALOGUE`, `REGLAGES`, `valeurs()` ; d'après une photo (#405) : `CADRAGE`, `mesurerCouleurs()`, `reglagesDepuisPhoto()` (voir [Avatar du joueur](#avatar-du-joueur)) |
 | `Theme` | `api.theme` | thème graphique : `adresse()`, `appliquer({ variante, activer })`, `variante(nom)`, `variables()` (voir [Thème](#thème-graphique-navinum-facultatif)) |
 | `Bandeau` | `NavinumAPI.Bandeau`, `api.bandeau` | bandeau Navinum (voir [Bandeau](#bandeau-navinum)) |
 | `Configuration` | `api.configuration` | manifeste et configuration de l'interactif (voir [Configuration](#configuration-de-linteractif-lancé-ou-autonome)) |
 | `Memoire` | `api.memoire` | mémoire du joueur par interactif : `lire()`, `ecrire(etat)`, `effacer()` (voir [Mémoire](#mémoire-du-joueur)) |
 | `PleinEcran` | `NavinumAPI.PleinEcran`, `api.pleinEcran` | plein écran : `possible()`, `actif()`, `basculer()`, `onChange(callback)` ; orientation en plein écran : `verrouillerOrientation('landscape')`, `deverrouillerOrientation()` (Android ; `false` sans erreur ailleurs) |
-| `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`), `lancer(etapeId)`, `lancerInteractif(interactifId)`, `progression()` |
+| `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`), `lancer(etapeId)`, `lancerInteractif(interactifId)`, `progression()`, `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
 | `creerHooks` | `NavinumAPI.creerHooksReact` | hooks React facultatifs (voir [Avec React](#avec-react)) |
 
 ### Méthodes réservées au portail et à Navinum
@@ -716,6 +716,30 @@ const { peau, cheveux, tenue } = NavinumAPI.avatar.couleurs(joueur.avatarReglage
 - Le SVG empile des calques (fond, cheveux de derrière, buste, cou, oreilles, visage, joues, nez, yeux, sourcils,
   bouche, cheveux de devant, accessoire) teintés par des variables posées sur le `<svg>` (`--avatar-peau`,
   `--avatar-cheveux`, `--avatar-tenue`, `--avatar-fond` et leurs ombres).
+
+### Avatar d'après une photo (#405, portail)
+
+Le joueur se prend en photo dans le créateur ; l'avatar se compose avec les pièces du créateur, jamais à partir d'un
+dessin d'IA. La photo n'est gardée ni sur l'appareil ni sur le serveur.
+
+```javascript
+const { disponible, autorise } = await api.portail.analysePortrait();   // ne lève pas
+// Portrait carré cadré sur NavinumAPI.avatar.CADRAGE (ovale), 512 px
+const { data, width, height } = contexte.getImageData(0, 0, 512, 512);
+const couleurs = NavinumAPI.avatar.mesurerCouleurs(data, width, height);  // { peau, cheveux } mesurées sur l'appareil
+let proposition;                                                        // absente en mode « couleurs seulement »
+if (disponible && autorise !== false && consentementDonne) {
+    proposition = await api.portail.analyserPortrait(canvas.toDataURL('image/jpeg', 0.85), { consentement: true });
+}
+brouillon = NavinumAPI.avatar.reglagesDepuisPhoto(brouillon, { couleurs, proposition });
+```
+
+- `CADRAGE` : l'ovale où placer le visage et les zones de mesure (joues, au-dessus du front), en fractions du côté.
+- `mesurerCouleurs()` rend `null` pour une couleur dont la mesure n'est pas sûre (ombre, mèche, fond).
+- `reglagesDepuisPhoto()` : couleurs mesurées d'abord, formes du serveur (coupe, accessoire), couleurs du serveur en
+  secours ; le reste ne change pas, toute valeur inconnue est ignorée.
+- `analyserPortrait()` exige `consentement: true` (sinon `VALIDATION`, rien n'est envoyé) ; refus `NON_AUTORISE`
+  (moins de 15 ans), `TROP_DE_TENTATIVES` (5 par jour), `SERVEUR` (service désactivé ou en échec).
 
 ## Multijoueur
 

@@ -7,12 +7,19 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
-## [Non publié]
+## [0.56.0] - 2026-12-11
 
 ### Added
-- Serveur (#405, partie 1) : `GET|POST /api/portail/avatar/analyse`, réglages d'avatar proposés à partir d'une photo
-  (`{ proposition }`, valeurs du créateur seulement). Librairie inchangée : la méthode du portail arrive avec l'écran
-  (partie 2).
+- Avatar d'après une photo (#405) :
+  - serveur (partie 1) : `GET|POST /api/portail/avatar/analyse`, réglages d'avatar proposés à partir d'une photo
+    (`{ proposition }`, valeurs du créateur seulement) ;
+  - `api.portail.analysePortrait()` → `{ disponible, autorise }` (ne lève pas) et
+    `api.portail.analyserPortrait(image, { consentement: true })` → proposition (sans consentement : `VALIDATION`,
+    rien n'est envoyé) ;
+  - `NavinumAPI.avatar.CADRAGE` (ovale de cadrage et zones de mesure), `mesurerCouleurs(pixels, largeur, hauteur)`
+    (peau et cheveux mesurés sur l'appareil, `null` si la mesure n'est pas sûre) et
+    `reglagesDepuisPhoto(actuels, { couleurs, proposition })` (couleurs mesurées d'abord, formes du serveur, le
+    reste inchangé).
 
 ## [0.55.0] - 2026-12-11
 

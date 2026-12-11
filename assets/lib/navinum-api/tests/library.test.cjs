@@ -3579,3 +3579,116 @@ test('avatar : constructor, __proto__, toString ne passent jamais pour des valeu
         assert.equal(AV.libelle(piege), piege);
     }
 });
+
+// --- Avatar d'après une photo (#405, partie 2) -----------------------------------------------------
+
+/** Image carrée RGBA unie, avec des zones du cadrage peintes (zones en fractions, comme CADRAGE). */
+function portrait(cote, fond, zones) {
+    const pixels = new Uint8ClampedArray(cote * cote * 4);
+    for (let i = 0; i < pixels.length; i += 4) pixels.set([...fond, 255], i);
+    for (const [[x0, y0, x1, y1], couleur] of zones) {
+        for (let y = Math.floor(y0 * cote); y < Math.ceil(y1 * cote); y++) {
+            for (let x = Math.floor(x0 * cote); x < Math.ceil(x1 * cote); x++) {
+                pixels.set([...(typeof couleur === 'function' ? couleur(x, y) : couleur), 255], (y * cote + x) * 4);
+            }
+        }
+    }
+    return pixels;
+}
+
+test('avatar : mesurerCouleurs lit la peau sur les joues et les cheveux au-dessus du front, null si la zone est mêlée (#405)', () => {
+    const { CADRAGE, mesurerCouleurs, couleurProche } = NavinumAPI.avatar;
+    const [joueG, joueD] = CADRAGE.peau;
+    const [front] = CADRAGE.cheveux;
+    // Les zones de mesure sont dans le cadre, la peau dans l'ovale, les cheveux au-dessus
+    const { cx, cy, rx, ry } = CADRAGE.ovale;
+    for (const [x0, y0, x1, y1] of [joueG, joueD]) {
+        for (const [x, y] of [[x0, y0], [x1, y1], [x0, y1], [x1, y0]]) assert.ok(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1, 'joue dans l’ovale');
+    }
+    assert.ok(front[3] < cy - ry, 'cheveux au-dessus de l’ovale');
+
+    const peau = [141, 85, 36];
+    const cheveux = [180, 80, 40];
+    const pixels = portrait(128, [200, 220, 240], [[joueG, peau], [joueD, peau], [front, cheveux]]);
+    const mesure = mesurerCouleurs(pixels, 128, 128);
+    assert.deepEqual(mesure, { peau: '#8d5524', cheveux: '#b45028' });
+    assert.equal(couleurProche('cheveux', mesure.cheveux), 'roux');
+
+    // Un peu de bruit (grain de la photo) : la médiane reste sûre
+    const bruit = (base) => (x, y) => base.map((c, i) => c + (((x * 7 + y * 13 + i) % 9) - 4));
+    const grain = mesurerCouleurs(portrait(128, [0, 0, 0], [[joueG, bruit(peau)], [joueD, bruit(peau)], [front, bruit(cheveux)]]), 128, 128);
+    assert.equal(couleurProche('peau', grain.peau), couleurProche('peau', '#8d5524'));
+
+    // Zone mêlée (mèche sur le front, fond qui dépasse) : mesure pas sûre
+    const damier = (x, y) => ((x + y) % 2 ? [20, 20, 20] : [240, 240, 240]);
+    assert.equal(mesurerCouleurs(portrait(128, [0, 0, 0], [[joueG, peau], [joueD, peau], [front, damier]]), 128, 128).cheveux, null);
+
+    // Entrées invalides : jamais d'erreur
+    for (const [p, l, h] of [[null, 10, 10], [new Uint8ClampedArray(4), 10, 10], [pixels, 0, 128], [pixels, NaN, 128]]) {
+        assert.deepEqual(mesurerCouleurs(p, l, h), { peau: null, cheveux: null });
+    }
+    assert.ok(Object.isFrozen(CADRAGE) && Object.isFrozen(CADRAGE.peau[0]));
+});
+
+test('avatar : reglagesDepuisPhoto, couleurs mesurées d’abord, formes du serveur, le reste inchangé (#405)', () => {
+    const { reglagesDepuisPhoto, reglagesValides, couleurProche } = NavinumAPI.avatar;
+    const actuels = { ...REGLAGES_LEA };
+    const proposition = { coupe: 'chignon', accessoire: 'lunettes', peau: 'ebene', cheveux: 'blond', visage: 'iroquois', inconnu: 'x' };
+
+    const r = reglagesDepuisPhoto(actuels, { couleurs: { peau: '#f1d3c0', cheveux: null }, proposition });
+    assert.ok(reglagesValides(r));
+    assert.equal(r.coupe, 'chignon');
+    assert.equal(r.accessoire, 'lunettes');
+    assert.equal(r.peau, couleurProche('peau', '#f1d3c0'), 'la mesure l’emporte sur le modèle');
+    assert.notEqual(r.peau, 'ebene');
+    assert.equal(r.cheveux, 'blond', 'mesure pas sûre : couleur du modèle en secours');
+    for (const cle of ['visage', 'yeux', 'bouche', 'tenue', 'fond']) assert.equal(r[cle], actuels[cle], `${cle} inchangé`);
+    assert.equal(actuels.coupe, REGLAGES_LEA.coupe, 'réglages en cours non modifiés');
+
+    // Mode « couleurs seulement » : rien du serveur
+    const c = reglagesDepuisPhoto(actuels, { couleurs: { peau: '#3b2219', cheveux: '#e0e0e0' } });
+    assert.deepEqual({ ...c, peau: undefined, cheveux: undefined }, { ...actuels, peau: undefined, cheveux: undefined });
+    assert.equal(c.peau, couleurProche('peau', '#3b2219'));
+
+    // Valeurs hostiles ou inconnues ignorées, jamais d'erreur
+    const h = reglagesDepuisPhoto(actuels, { couleurs: JSON.parse('{"__proto__": {"peau": "x"}, "peau": "pas une couleur"}'), proposition: { coupe: 'constructor', accessoire: { toString: 1 } } });
+    assert.deepEqual(h, actuels);
+    assert.deepEqual(reglagesDepuisPhoto(null), NavinumAPI.avatar.CATALOGUE.defaut);
+});
+
+test('portail : analyse d’un portrait, état du service et envoi avec consentement seulement (#405)', async () => {
+    const dans30 = () => new Date(Date.now() + 1800e3).toISOString();
+    const api = makeApi({
+        'GET /api/portail/avatar/analyse': (call) => ({ status: 200, body: { disponible: true, autorise: call.headers.Authorization ? true : null } }),
+        'POST /api/portail/avatar/analyse': { status: 200, body: { proposition: { coupe: 'boucles', accessoire: 'aucun' } } },
+        'POST /api/visiteur/invite': { status: 201, body: { visiteur: { id: 'v1', pseudo: 'Léa', anonyme: true }, token: 'nvv2.lea', expiresAt: dans30(), appareil: 'nva1.x' } },
+    });
+    assert.deepEqual(await api.portail.analysePortrait(), { disponible: true, autorise: null }, 'sans joueur');
+    await assert.rejects(api.portail.analyserPortrait('data:image/jpeg;base64,AAAA', { consentement: true }), (e) => e.code === 'NON_IDENTIFIE');
+
+    await api.auth.connecter({ pseudo: 'Léa' });
+    assert.deepEqual(await api.portail.analysePortrait(), { disponible: true, autorise: true });
+
+    const avant = fetch.calls.length;
+    for (const options of [undefined, {}, { consentement: 'oui' }, { consentement: 1 }]) {
+        await assert.rejects(api.portail.analyserPortrait('data:image/jpeg;base64,AAAA', options), (e) => e.code === 'VALIDATION');
+    }
+    assert.equal(fetch.calls.length, avant, 'sans consentement, rien n’est envoyé');
+
+    assert.deepEqual(await api.portail.analyserPortrait('data:image/jpeg;base64,AAAA', { consentement: true }), { coupe: 'boucles', accessoire: 'aucun' });
+    const envoi = fetch.calls.at(-1);
+    assert.equal(envoi.headers.Authorization, 'Bearer nvv2.lea');
+    assert.deepEqual(envoi.body, { image: 'data:image/jpeg;base64,AAAA', consentement: true });
+});
+
+test('portail : analyse d’un portrait, refus et service injoignable (#405)', async () => {
+    const dans30 = () => new Date(Date.now() + 1800e3).toISOString();
+    const api = makeApi({
+        'GET /api/portail/avatar/analyse': { status: 500, body: { error: 'panne' } },
+        'POST /api/portail/avatar/analyse': { status: 429, body: { error: 'Trop d’analyses', code: 'TROP_DE_TENTATIVES' } },
+        'POST /api/visiteur/invite': { status: 201, body: { visiteur: { id: 'v1', pseudo: 'Léa', anonyme: true }, token: 'nvv2.lea', expiresAt: dans30(), appareil: 'nva1.x' } },
+    });
+    assert.deepEqual(await api.portail.analysePortrait(), { disponible: false, autorise: null }, 'en panne : pas de photo proposée');
+    await api.auth.connecter({ pseudo: 'Léa' });
+    await assert.rejects(api.portail.analyserPortrait('AAAA', { consentement: true }), (e) => e.code === 'TROP_DE_TENTATIVES');
+});

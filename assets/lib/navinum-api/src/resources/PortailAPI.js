@@ -1,5 +1,6 @@
 /**
- * Appels HTTP du portail visiteur (#88) : catalogue, lancement d'une étape, progression du joueur.
+ * Appels HTTP du portail visiteur (#88) : catalogue, lancement d'une étape, progression du joueur, analyse d'un
+ * portrait pour l'avatar (#405).
  * Aucune logique ici : voir le module {@link Portail} (`api.portail`).
  *
  * @class
@@ -53,6 +54,27 @@ export class PortailAPI {
      */
     async progression(token) {
         return this.client.get('/api/visiteur/moi/progression', { headers: { Authorization: `Bearer ${token}` } });
+    }
+
+    /**
+     * Composition de l'avatar d'après une photo (#405) : service configuré, et joueur autorisé à envoyer une photo.
+     * @param {string} [token] - Jeton visiteur (sans jeton, `autorise` vaut null)
+     * @returns {Promise<{disponible: boolean, autorise: ?boolean}>}
+     */
+    async analysePortrait(token) {
+        return this.client.get('/api/portail/avatar/analyse', token ? { headers: { Authorization: `Bearer ${token}` } } : {});
+    }
+
+    /**
+     * Envoie un portrait (JPEG ou WebP en base64) et rend les réglages proposés.
+     * @param {string} token - Jeton visiteur (obligatoire)
+     * @param {{image: string, consentement: true}} donnees
+     * @returns {Promise<{proposition: Object}>}
+     * @throws {NavinumAPIError} `NON_IDENTIFIE` (401), `VALIDATION` (400), `NON_AUTORISE` (403),
+     *         `TROP_DE_TENTATIVES` (429), `SERVEUR` (503)
+     */
+    async analyserPortrait(token, donnees) {
+        return this.client.post('/api/portail/avatar/analyse', donnees, { headers: { Authorization: `Bearer ${token}` } });
     }
 }
 

@@ -138,6 +138,75 @@ librairie (aucune ressource en ligne) ; le serveur n'accepte que les valeurs du 
 
         
             
+<h4 class="name" id=".CADRAGE"><span class="type-signature">(static, constant) </span>CADRAGE<span class="type-signature"> :Object</span></h4>
+
+
+
+
+<div class="description">
+    <p>Cadrage d'un portrait (#405), en fractions du côté d'une image carrée : l'ovale où le joueur place son visage, et les
+zones où <code>mesurerCouleurs</code> lit la peau (les deux joues) et les cheveux (au-dessus du front, juste au-dessus de
+l'ovale). Le portail dessine l'ovale à ces mêmes positions. Chaque zone : <code>[x0, y0, x1, y1]</code>.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
 <h4 class="name" id=".CATALOGUE"><span class="type-signature">(static, constant) </span>CATALOGUE<span class="type-signature"></span></h4>
 
 
@@ -326,6 +395,120 @@ librairie (aucune ressource en ligne) ; le serveur n'accepte que les valeurs du 
 
 <div class="description">
     <p>Coupes : cheveux de derrière (sous le visage) et de devant.</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="~ECART_MEME_COULEUR"><span class="type-signature">(inner, constant) </span>ECART_MEME_COULEUR<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Écart (ΔE CIELAB) en deçà duquel un pixel est « de la même couleur » que la médiane de sa zone</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="~PART_SURE"><span class="type-signature">(inner, constant) </span>PART_SURE<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Part des pixels d'une zone proches de sa médiane pour que la mesure soit sûre (sinon : ombre, mèche, fond…)</p>
 </div>
 
 
@@ -1536,6 +1719,216 @@ changement (« Coupe : bouclés ») ou nommer une vignette.</p>
     
 
     
+    <h4 class="name" id=".mesurerCouleurs"><span class="type-signature">(static) </span>mesurerCouleurs<span class="signature">(pixels, largeur, hauteur)</span><span class="type-signature"> &rarr; {Object}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Couleurs de la peau et des cheveux mesurées sur un portrait cadré selon <code>CADRAGE</code>, sans réseau : rien ne quitte
+l'appareil. Une couleur est <code>null</code> quand la mesure n'est pas sûre (zone trop mêlée : ombre, mèche, fond).</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>pixels</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Uint8ClampedArray</span>
+|
+
+<span class="param-type">Array.&lt;number></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Pixels RGBA (<code>ImageData.data</code>) d'une image carrée cadrée</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>largeur</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>hauteur</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>couleurs <code>#rrggbb</code></p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Object</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>const { data, width, height } = contexte.getImageData(0, 0, 512, 512);
+const couleurs = NavinumAPI.avatar.mesurerCouleurs(data, width, height);</code></pre>
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id=".reglagesDepuis"><span class="type-signature">(static) </span>reglagesDepuis<span class="signature">(proposition)</span><span class="type-signature"> &rarr; {ReglagesAvatar}</span></h4>
     
 
@@ -1684,6 +2077,208 @@ palette (identifiant ou couleur libre), le reste prend la valeur par défaut. Ne
     <h5>Example</h5>
     
     <pre class="prettyprint"><code>const reglages = NavinumAPI.avatar.reglagesDepuis({ peau: '#c68e5f', coupe: 'boucles' });</code></pre>
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".reglagesDepuisPhoto"><span class="type-signature">(static) </span>reglagesDepuisPhoto<span class="signature">(actuels, sources<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {ReglagesAvatar}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Réglages composés d'après une photo (#405), à partir des réglages en cours : les couleurs mesurées dans le
+navigateur (<code>mesurerCouleurs</code>) l'emportent ; la proposition du serveur (<code>api.portail.analyserPortrait</code>) donne
+les formes (coupe, accessoire…) et, en secours seulement, les couleurs que la mesure n'a pas sûres. Toute valeur
+inconnue est ignorée ; le reste (visage, yeux, tenue…) ne change pas. Ne lève jamais d'erreur.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>actuels</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">*</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Réglages en cours (ramenés au catalogue)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>sources</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p><code>couleurs</code> mesurées, <code>proposition</code> du serveur
+(absente en mode « couleurs seulement »)</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">ReglagesAvatar</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>brouillon = NavinumAPI.avatar.reglagesDepuisPhoto(brouillon, { couleurs, proposition });</code></pre>
 
 
 
@@ -2019,6 +2614,89 @@ applique la même règle.</p>
 
 <div class="description">
     <p>Couleur assombrie (<code>f</code> = 0,2 : 20 % plus sombre) pour les ombres et les contours.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="~couleurDesZones"><span class="type-signature">(inner) </span>couleurDesZones<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Couleur médiane d'un ensemble de zones, ou null si elles sont trop petites ou trop mêlées.</p>
 </div>
 
 

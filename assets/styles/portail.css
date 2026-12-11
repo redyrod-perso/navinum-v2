@@ -414,8 +414,56 @@ body:has(dialog[open]) { overflow: hidden; }
         border: 1px solid var(--nv-bordure); border-radius: var(--nv-rayon-grand); overflow: hidden; box-shadow: var(--nv-ombre);
     }
 }
+
+/* Avatar d'après une photo (#405) : cadre carré avec l'ovale (positions de NavinumAPI.avatar.CADRAGE), texte et
+   boutons dessous en portrait, à droite en paysage */
+.portail-photo { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--nv-esp-4); }
+.portail-photo[hidden], .portail-createur-corps[hidden] { display: none; }
+.portail-photo-etape { display: grid; gap: var(--nv-esp-4); justify-items: center; align-content: start; max-width: 40rem; margin: 0 auto; }
+.portail-photo-etape[hidden] { display: none; }
+.portail-photo-etape--texte { align-content: center; min-height: 100%; text-align: center; }
+.portail-photo-etape h3 { margin: 0; font-size: 1.1rem; }
+.portail-photo-etape h3:focus { outline: none; box-shadow: none; }
+.portail-photo-etape p { margin: 0; }
+.portail-photo-cadre {
+    position: relative; width: min(100%, 52dvh, 24rem); aspect-ratio: 1; overflow: hidden;
+    border-radius: var(--nv-rayon-grand); background: var(--nv-surface);
+}
+.portail-photo-cadre--avatar { width: min(60%, 40dvh, 14rem); border-radius: 50%; }
+.portail-photo-cadre--avatar svg { display: block; width: 100%; height: 100%; }
+.portail-photo-video { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Caméra frontale en miroir, comme dans une glace ; la photo prise l'est aussi (même cadrage) */
+video.portail-photo-video { transform: scaleX(-1); }
+.portail-photo-ovale { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.portail-photo-ovale path { fill: color-mix(in srgb, var(--nv-fond) 55%, transparent); }
+.portail-photo-ovale ellipse { fill: none; stroke: var(--nv-accent); stroke-width: 0.8; stroke-dasharray: 3 2; }
+.portail-photo-texte { display: grid; gap: var(--nv-esp-3); justify-items: center; text-align: center; width: 100%; }
+.portail-photo-actions { display: grid; gap: var(--nv-esp-2); width: min(100%, 20rem); }
+.portail-photo-actions .nv-bouton { min-height: 44px; width: 100%; }
+.portail-photo-actions [hidden] { display: none; }
+.portail-photo-fichier { cursor: pointer; }
+.portail-photo-fichier:focus-within { box-shadow: var(--nv-focus); }
+.portail-photo-sablier {
+    width: 40px; height: 40px; border-radius: 50%; border: 4px solid var(--nv-bordure); border-top-color: var(--nv-accent);
+    animation: portail-photo-tourne 900ms linear infinite;
+}
+@keyframes portail-photo-tourne { to { transform: rotate(1turn); } }
+@media (orientation: landscape) {
+    .portail-photo-etape:not(.portail-photo-etape--texte) { grid-template-columns: auto minmax(0, 1fr); align-items: center; max-width: 52rem; }
+    .portail-photo-cadre { width: min(calc(100dvh - 6rem), 45vw, 22rem); }
+    .portail-photo-cadre--avatar { width: min(calc(100dvh - 9rem), 35vw, 14rem); }
+    .portail-photo-texte { text-align: start; justify-items: start; }
+}
+/* Téléphone couché : boutons secondaires côte à côte, pour tout voir sans défiler */
+@media (orientation: landscape) and (max-height: 32rem) {
+    .portail-photo { padding: var(--nv-esp-3); }
+    .portail-photo-actions { grid-template-columns: 1fr 1fr; }
+    .portail-photo-actions > .nv-bouton--principal:first-child { grid-column: 1 / -1; }
+    .portail-photo-actions .nv-bouton { padding-inline: var(--nv-esp-2); }
+}
 @media (prefers-reduced-motion: reduce) {
     .portail-avatar-modele, .portail-createur-dessin-choix { transition: none; }
+    .portail-photo-sablier { animation-duration: 3s; }
 }
 .portail-deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--nv-esp-3); }
 .portail-creation > summary { cursor: pointer; font-weight: var(--nv-graisse-forte); }
