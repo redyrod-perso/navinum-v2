@@ -125,7 +125,11 @@ afficher_plan() {
     local de=$1 vers=$2 m
     info "En place : $(git log -1 --format='%h %s' "$de")"
     info "À déployer : $(git log -1 --format='%h %s' "$vers") ($(git rev-list --count "$de..$vers") commit(s))"
-    git log --format='    - %h %s' "$de..$vers" | head -40
+    # Sans tube : sous pipefail, « git log | head » échoue (SIGPIPE, code 141) au-delà de 40 commits (#395)
+    local total
+    total=$(git rev-list --count "$de..$vers")
+    git log -n 40 --format='    - %h %s' "$de..$vers"
+    [ "$total" -le 40 ] || info "  … et $((total - 40)) autres"
     printf '\n'
     if [ "$IMAGE" = 1 ]; then info "Image : le Dockerfile change → images actuelles étiquetées avant-$(court "$de"), puis build de app et worker"
     else info "Image : inchangée"; fi
@@ -209,7 +213,7 @@ verifier() {
         verifier_http "API /api/horloge" "$site/api/horloge" 200
         verifier_http "librairie sur le sous-domaine des interactifs" "$interactifs/build/navinum-api.js" 200
         verifier_http "config.js sur le sous-domaine des interactifs" "$interactifs/config.js" 200
-        id=$(find public/interactifs -mindepth 2 -maxdepth 2 -name index.html -printf '%h\n' 2> /dev/null | head -1 | xargs -r basename)
+        id=$(find public/interactifs -mindepth 2 -maxdepth 2 -name index.html -printf '%h\n' -quit 2> /dev/null | xargs -r basename)
         if [ -n "$id" ]; then
             verifier_http "interactif servi sur son sous-domaine" "$interactifs/interactifs/$id/index.html" 200
             verifier_http "interactif refusé sur le site principal" "$site/interactifs/$id/index.html" 404

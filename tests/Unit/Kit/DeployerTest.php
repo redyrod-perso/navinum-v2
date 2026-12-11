@@ -93,6 +93,31 @@ final class DeployerTest extends TestCase
         $this->assertStringContainsString('Conteneurs : recréés', $sortie);
     }
 
+    /**
+     * Plus de 40 commits à déployer (#395) : la liste du plan s'arrête à 40 et annonce les autres. Avant le correctif,
+     * `git log | head -40` sous `pipefail` faisait échouer le plan (code 141, SIGPIPE) dès qu'un serveur avait pris du
+     * retard.
+     */
+    public function testPlusDeQuaranteCommitsLePlanResteLisible(): void
+    {
+        // Assez de commits pour dépasser le tampon du tube : git log est encore en train d'écrire quand head ferme
+        for ($i = 1; $i <= 300; ++$i) {
+            $this->ecrire('README.md', "Essai $i\n");
+            $this->git($this->racine.'/dev', 'commit -q -am '.escapeshellarg("Changement $i : ".str_repeat('texte assez long pour remplir le tube ', 8)));
+        }
+        $this->git($this->racine.'/dev', 'push -q origin main');
+
+        [$code, $sortie] = $this->lancer('--plan');
+
+        $this->assertSame(0, $code, $sortie);
+        $this->assertStringContainsString('(300 commit(s))', $sortie);
+        $this->assertSame(40, substr_count($sortie, '    - '), 'les 40 derniers commits listés');
+        $this->assertStringContainsString('Changement 300 :', $sortie);
+        $this->assertStringNotContainsString('Changement 260 :', $sortie);
+        $this->assertStringContainsString('… et 260 autres', $sortie);
+        $this->assertStringContainsString("(--plan : rien n'a été fait)", $sortie);
+    }
+
     public function testDejaAJour(): void
     {
         [$code, $sortie] = $this->lancer();

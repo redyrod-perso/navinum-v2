@@ -51,7 +51,7 @@ conteneur de l'application et les identifiants de la base dans le sien, et ne di
 
 | Commande | Effet |
 |---|---|
-| `bin/deployer --plan` | contrôles et plan seulement (ce qui change, ce qui serait fait), rien n'est modifié |
+| `bin/deployer --plan` | contrôles et plan seulement (ce qui change, ce qui serait fait ; les 40 derniers commits, puis « … et N autres »), rien n'est modifié |
 | `bin/deployer` | déploie `origin/main` |
 | `bin/deployer --jeu <nom>` (répétable) | déploie et charge ces jeux de données (`app:jeu charger`) |
 | `bin/deployer --retour <dossier>` | revient au commit et aux images d'avant un déploiement |
