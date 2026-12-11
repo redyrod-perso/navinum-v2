@@ -3,13 +3,15 @@ import { api } from '../../portail/navinum.js';
 
 /*
  * « Mon profil » (#91) : chargé et enregistré via @navinum/api. Un invité ne règle que son pseudo et son avatar ;
- * sans joueur, direction l'écran de connexion (retour ici).
+ * sans joueur, direction l'écran de connexion (retour ici). L'avatar (#404) est réglé par portail--avatar : ses
+ * réglages ne partent qu'avec « Enregistrer », comme le pseudo.
  */
 const CHAMPS_COMPTE = ['prenom', 'nom', 'dateNaissance', 'codePostal', 'ville'];
 
 export default class extends Controller {
     static targets = ['chargement', 'formulaire', 'succes', 'erreur', 'compte', 'invite', 'email', 'donnees'];
     static values = { connexion: String };
+    static outlets = ['portail--avatar'];
 
     async connect() {
         let profil;
@@ -23,7 +25,7 @@ export default class extends Controller {
         this.profil = profil;
         const f = this.formulaireTarget;
         f.pseudo.value = profil.pseudo || '';
-        f.querySelectorAll('input[name=avatar]').forEach((r) => { r.checked = r.value === profil.avatar; });
+        this.avatar?.initialiser(profil);
         CHAMPS_COMPTE.forEach((c) => { f[c].value = profil[c] || ''; });
         f.newsletter.checked = profil.newsletter === true;
         this.compteTarget.hidden = !profil.compte;
@@ -63,7 +65,8 @@ export default class extends Controller {
     async enregistrer(event) {
         event.preventDefault();
         const f = this.formulaireTarget;
-        const donnees = { pseudo: f.pseudo.value, avatar: f.querySelector('input[name=avatar]:checked')?.value ?? null };
+        const donnees = { pseudo: f.pseudo.value };
+        if (this.avatar?.modifies !== undefined) donnees.avatarReglages = this.avatar.modifies;
         if (this.profil.compte) {
             CHAMPS_COMPTE.forEach((c) => { donnees[c] = f[c].value; });
             donnees.newsletter = f.newsletter.checked;
@@ -72,10 +75,16 @@ export default class extends Controller {
         this.erreurTarget.hidden = true;
         try {
             this.profil = await api.auth.modifierProfil(donnees);
+            this.avatar?.initialiser(this.profil);
             this.succesTarget.hidden = false;
         } catch (error) {
             this.afficherErreur(error);
         }
+    }
+
+    /** Contrôleur de l'avatar (portail--avatar), s'il est sur la page. */
+    get avatar() {
+        return this.hasPortailAvatarOutlet ? this.portailAvatarOutlet : null;
     }
 
     afficherErreur(error) {

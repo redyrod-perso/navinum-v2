@@ -1,0 +1,53 @@
+{#
+  Avatar du joueur dans « Mon profil » (#404) : l'avatar en grand, « Personnaliser » (créateur en <dialog>), « Au hasard »
+  et les modèles de départ. Contenu des grilles et dessins : contrôleur portail--avatar, d'après le catalogue de la librairie.
+#}
+<div class="portail-avatar-reglage" id="avatar-joueur" role="group" aria-labelledby="libelle-avatar" data-controller="portail--avatar">
+    <span class="nv-libelle" id="libelle-avatar">Avatar</span>
+    <div class="portail-avatar-carte">
+        <div class="portail-avatar-grand" data-portail--avatar-target="carte"></div>
+        <div class="portail-avatar-actions">
+            <button type="button" class="nv-bouton nv-bouton--principal" data-action="portail--avatar#personnaliser" aria-haspopup="dialog"
+                    data-portail--avatar-target="bouton">Personnaliser</button>
+            <button type="button" class="nv-bouton" data-action="portail--avatar#hasardCarte">Au hasard</button>
+        </div>
+    </div>
+    <div class="portail-avatar-modeles" role="group" aria-labelledby="libelle-modeles" data-portail--avatar-target="modeles">
+        <span class="sr-only" id="libelle-modeles">Modèles de départ</span>
+    </div>
+    <p class="nv-petit nv-doux portail-avatar-note" role="status" data-portail--avatar-target="note"></p>
+
+    <dialog class="portail-createur" aria-labelledby="titre-createur" data-portail--avatar-target="createur"
+            data-action="cancel->portail--avatar#annuler close->portail--avatar#rendreFocus">
+        <div class="portail-createur-barre">
+            <button type="button" class="nv-bouton nv-bouton--discret" data-action="portail--avatar#annuler">Annuler</button>
+            <h2 class="portail-createur-titre" id="titre-createur">Mon avatar</h2>
+            <button type="button" class="nv-bouton nv-bouton--principal" data-action="portail--avatar#valider">Valider</button>
+        </div>
+        <div class="portail-createur-corps">
+            <div class="portail-createur-apercu">
+                <div class="portail-createur-dessin" data-portail--avatar-target="apercu"></div>
+                <button type="button" class="nv-bouton" data-action="portail--avatar#hasardCreateur">Au hasard</button>
+                <p class="nv-petit nv-doux portail-createur-annonce" role="status" data-portail--avatar-target="annonce"></p>
+            </div>
+            <div class="portail-createur-choix">
+                <div class="portail-createur-onglets" role="tablist" aria-label="Parties de l'avatar"
+                     data-action="keydown->portail--avatar#clavierOnglets">
+                    {% for id, onglet in {
+                        visage: { titre: 'Visage', reglages: 'visage peau' },
+                        'yeux-bouche': { titre: 'Yeux et bouche', reglages: 'yeux bouche' },
+                        cheveux: { titre: 'Cheveux', reglages: 'coupe cheveux' },
+                        accessoire: { titre: 'Accessoire', reglages: 'accessoire' },
+                        tenue: { titre: 'Tenue', reglages: 'tenue fond' },
+                    } %}
+                    <button type="button" role="tab" id="onglet-avatar-{{ id }}" aria-controls="panneau-avatar-{{ id }}"
+                            aria-selected="{{ loop.first ? 'true' : 'false' }}" tabindex="{{ loop.first ? 0 : -1 }}"
+                            data-portail--avatar-target="onglet" data-action="portail--avatar#choisirOnglet"
+                            data-reglages="{{ onglet.reglages }}">{{ onglet.titre }}</button>
+                    {% endfor %}
+                </div>
+                <div class="portail-createur-panneaux" data-portail--avatar-target="panneaux"></div>
+            </div>
+        </div>
+    </dialog>
+</div>

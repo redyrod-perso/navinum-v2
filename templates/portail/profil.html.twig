@@ -2,6 +2,7 @@
 {% block title %}Mon profil · Navinum{% endblock %}
 {% block contenu %}
 <div class="portail-page portail-connexion-page" data-controller="portail--profil"
+     data-portail--profil-portail--avatar-outlet="#avatar-joueur"
      data-portail--profil-connexion-value="{{ path('portail_connexion', { retour: path('portail_profil') }) }}">
     <h1>Mon profil</h1>
     <p class="nv-doux" data-portail--profil-target="chargement">Chargement…</p>
@@ -13,15 +14,7 @@
             <legend class="h-carte">Dans les jeux</legend>
             <label class="nv-champ"><span>Pseudo</span>
                 <input class="nv-saisie" name="pseudo" required minlength="2" maxlength="40" autocomplete="nickname"></label>
-            <span class="nv-libelle" id="libelle-avatar">Avatar</span>
-            <div class="portail-avatars" role="radiogroup" aria-labelledby="libelle-avatar">
-                {% for a in avatars %}
-                <label class="portail-avatar-choix">
-                    <input type="radio" name="avatar" value="{{ a }}">
-                    <img src="/theme/avatars/{{ a }}.svg" alt="{{ a }}" width="56" height="56">
-                </label>
-                {% endfor %}
-            </div>
+            {% include 'portail/_avatar.html.twig' %}
         </fieldset>
 
         <fieldset class="nv-carte portail-fieldset" data-portail--profil-target="compte">

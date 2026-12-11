@@ -6,7 +6,6 @@ use App\Entity\PageLegale;
 use App\Portail\Portail;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Portail\Retour;
-use App\Service\ProfilVisiteur;
 use App\Portail\Slugs;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -253,7 +252,7 @@ final class AccueilController extends AbstractController
     #[Route('/profil', name: 'portail_profil', methods: ['GET'])]
     public function profil(): Response
     {
-        return $this->render('portail/profil.html.twig', ['index' => [], 'avatars' => ProfilVisiteur::AVATARS]);
+        return $this->render('portail/profil.html.twig', ['index' => []]);
     }
 
     /** Conditions d'utilisation (#91, #92) : texte rédigé dans l'admin (Réglages › Pages légales). */
