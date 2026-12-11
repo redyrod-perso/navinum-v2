@@ -8,6 +8,7 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use App\Portail\Slugs;
 use App\Repository\ExpositionRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -31,6 +32,8 @@ use Symfony\Component\Serializer\Attribute\Ignore;
 #[ORM\Table(name: 'exposition')]
 #[ORM\UniqueConstraint(name: 'uniq_exposition_libelle', columns: ['libelle'])]
 #[UniqueEntity(fields: ['libelle'], message: 'Une exposition porte déjà ce libellé.')]
+#[ORM\UniqueConstraint(name: 'uniq_exposition_slug', columns: ['slug'])]
+#[UniqueEntity(fields: ['slug'], message: 'Une exposition a déjà cette adresse.')]
 class Exposition
 {
     use EntityTrait;
@@ -39,6 +42,12 @@ class Exposition
     #[Assert\Length(max: 255, maxMessage: 'Ce champ est trop long ({{ limit }} caractères au plus).')]
     #[ORM\Column(length: 255)]
     private string $libelle;
+
+    /** Adresse lisible dans le portail (#399), unique : calculée à la création, stable ensuite (`App\Portail\Slugs`). */
+    #[Assert\Regex(pattern: '/^'.Slugs::FORMAT.'$/', message: 'Minuscules sans accent, chiffres et tirets simples entre les mots (ex. « jardin-des-sculptures »).')]
+    #[Assert\Length(max: Slugs::LONGUEUR, maxMessage: 'Ce champ est trop long ({{ limit }} caractères au plus).')]
+    #[ORM\Column(length: 80)]
+    private ?string $slug = null;
 
     #[ORM\ManyToOne(targetEntity: Contexte::class)]
     #[ORM\JoinColumn(name: 'contexte_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
@@ -101,6 +110,19 @@ class Exposition
     public function setLibelle(string $libelle): self
     {
         $this->libelle = $libelle;
+        return $this;
+    }
+
+    public function getSlug(): ?string
+    {
+        return $this->slug;
+    }
+
+    /** Vide : recalculé depuis le libellé à l'enregistrement. */
+    public function setSlug(?string $slug): self
+    {
+        $this->slug = null === $slug || '' === trim($slug) ? null : trim($slug);
+
         return $this;
     }
 

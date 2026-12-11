@@ -15,7 +15,7 @@
             <polyline points="{{ trace }}" />
         </svg>
         {% for expo in expositions %}
-        <a class="portail-ile" href="{{ path('portail_exposition', { id: expo.id }) }}"
+        <a class="portail-ile" href="{{ path('portail_exposition', { exposition: expo.slug }) }}"
            style="left: {{ expo.x / 4 }}%; top: {{ expo.y }}px; animation-delay: {{ loop.index0 * -1.3 }}s"
            data-portail--carte-target="ile" data-etapes="{{ expo.etapeIds|json_encode }}">
             <span class="portail-ile-image" style="view-transition-name: expo-{{ expo.id }}">

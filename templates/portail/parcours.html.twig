@@ -1,11 +1,11 @@
 {% extends 'portail/_layout.html.twig' %}
-{% block title %}{{ expo.libelle }} · Navinum{% endblock %}
+{% block title %}{{ seul ? expo.parcours[0].libelle ~ ' · ' }}{{ expo.libelle }} · Navinum{% endblock %}
 {% block description %}{{ expo.synopsis ?? expo.libelle }}{% endblock %}
-{% block contexte %}{% include 'portail/_contexte_exposition.html.twig' with { retour: path('portail_exposition', { id: expo.id }), retourLibelle: 'Retour aux parcours de l\'exposition' } %}{% endblock %}
+{% block contexte %}{% include 'portail/_contexte_exposition.html.twig' with { retour: path('portail_exposition', { exposition: expo.slug }), retourLibelle: 'Retour aux parcours de l\'exposition' } %}{% endblock %}
 {% block contenu %}
 <div class="portail-expo">
     <div class="portail-page">
-        {% include 'portail/_entete_exposition.html.twig' with { retour: path('portail_exposition', { id: expo.id }), retourLibelle: 'Retour aux parcours de l\'exposition' } %}
+        {% include 'portail/_entete_exposition.html.twig' with { retour: path('portail_exposition', { exposition: expo.slug }), retourLibelle: 'Retour aux parcours de l\'exposition' } %}
 
         {% if expo.parcours is empty %}
             <div class="nv-carte"><p>Les parcours de cette exposition arrivent bientôt.</p></div>
@@ -41,6 +41,9 @@
 
             {% include 'portail/_bulle.html.twig' %}
         </div>
+        {% endif %}
+        {% if seul %}
+            <p class="portail-liste-parcours"><a href="{{ path('portail_parcours', { exposition: expo.slug }) }}">Voir tous les parcours de l'exposition</a></p>
         {% endif %}
     </div>
 </div>

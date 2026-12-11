@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Portail\Slugs;
 use App\Repository\ParcoursRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -14,6 +15,8 @@ use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 #[ORM\Table(name: 'parcours')]
 #[ORM\UniqueConstraint(name: 'uniq_parcours_libelle', columns: ['libelle'])]
 #[UniqueEntity(fields: ['libelle'], message: 'Un parcours porte déjà ce libellé.')]
+#[ORM\UniqueConstraint(name: 'uniq_parcours_slug', columns: ['slug'])]
+#[UniqueEntity(fields: ['slug'], message: 'Un parcours a déjà cette adresse.')]
 class Parcours
 {
     use EntityTrait;
@@ -22,6 +25,16 @@ class Parcours
     #[Assert\Length(max: 255, maxMessage: 'Ce champ est trop long ({{ limit }} caractères au plus).')]
     #[ORM\Column(length: 255)]
     private string $libelle;
+
+    /**
+     * Adresse lisible dans le portail (#399), unique comme le libellé (un parcours peut être dans plusieurs
+     * expositions) : calculée à la création, stable ensuite (`App\Portail\Slugs`).
+     */
+    #[Assert\Regex(pattern: '/^'.Slugs::FORMAT.'$/', message: 'Minuscules sans accent, chiffres et tirets simples entre les mots (ex. « jardin-des-sculptures »).')]
+    #[Assert\Length(max: Slugs::LONGUEUR, maxMessage: 'Ce champ est trop long ({{ limit }} caractères au plus).')]
+    #[Assert\NotEqualTo(value: 'parcours', message: '« parcours » est réservé : c\'est l\'adresse de la liste des parcours.')]
+    #[ORM\Column(length: 80)]
+    private ?string $slug = null;
 
     #[ORM\Column(type: 'integer', nullable: true)]
     private ?int $ordre = null;
@@ -58,6 +71,19 @@ class Parcours
         return $this;
     }
 
+    public function getSlug(): ?string
+    {
+        return $this->slug;
+    }
+
+    /** Vide : recalculé depuis le libellé à l'enregistrement. */
+    public function setSlug(?string $slug): self
+    {
+        $this->slug = null === $slug || '' === trim($slug) ? null : trim($slug);
+
+        return $this;
+    }
+
     public function getOrdre(): ?int
     {
         return $this->ordre;
@@ -86,6 +112,20 @@ class Parcours
     public function getExpositions(): Collection
     {
         return $this->expositions;
+    }
+
+    /**
+     * Expositions dans l'ordre du portail (date de début, puis libellé) : la première donne l'adresse des QR codes des
+     * étapes (#399), sauf choix d'une autre sur la planche.
+     *
+     * @return list<Exposition>
+     */
+    public function getExpositionsTriees(): array
+    {
+        $expositions = $this->expositions->toArray();
+        usort($expositions, static fn (Exposition $a, Exposition $b) => [null === $a->getStartAt(), $a->getStartAt(), $a->getLibelle()] <=> [null === $b->getStartAt(), $b->getStartAt(), $b->getLibelle()]);
+
+        return $expositions;
     }
 
     public function addExposition(Exposition $exposition): self

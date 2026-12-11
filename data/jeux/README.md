@@ -66,6 +66,7 @@ interactif:
 exposition:
   impressionnistes:
     libelle: Impressionnistes
+    slug: impressionnistes            # adresse dans le portail (#399), facultative : sinon calculée depuis le libellé
     synopsis: …
     description: …
     logo: '@image:nympheas'           # ou une adresse
@@ -79,11 +80,13 @@ exposition:
 parcours:
   lumiere:
     libelle: La lumière en plein air
+    slug: lumiere                     # facultatif ; jamais « parcours » (adresse de la liste des parcours)
     ordre: 1
     expositions: ['@exposition:impressionnistes']
     interactifs:                      # placements, remplacés à chaque chargement
       - interactif: '@interactif:quiz'
         ordre: 1
+        slug: quiz-lumiere            # facultatif, unique dans le parcours ; sinon calculé depuis le titre de l'étape
         config: { nbQuestions: 5, themes: [ … ] }   # validée par le JSON Schema de l'interactif
 medaille:
   maitre-lumiere:

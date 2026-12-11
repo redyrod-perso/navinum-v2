@@ -37,6 +37,7 @@
             <span class="badge rounded-pill text-bg-light border">{{ loop.index }}</span>
             <div class="me-auto">
                 <div class="fw-semibold">{{ i.libelle }} {% if i.version %}<span class="text-secondary small">v{{ i.version }}</span>{% endif %}</div>
+                <div class="small text-secondary">Adresse : <code>…/{{ parcours.slug }}/{{ pi.slug }}</code></div>
                 <div class="small">
                     {% if not i.configurable %}
                         <span class="text-secondary">Aucun réglage déclaré</span>
