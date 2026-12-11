@@ -100,7 +100,7 @@ final class DonneesPersonnelles
         // Tous les champs personnels, y compris ceux de l'ancien modèle de données (réseaux sociaux, adresse…) ;
         // RgpdTest::testSuppressionEffaceTousLesChampsPersonnels échoue si un nouveau champ n'est pas traité ici.
         $visiteur->setEmail(null)->setPasswordSon(null)->setPrenom(null)->setNom(null)->setDateNaissance(null)
-            ->setCodePostal(null)->setVille(null)->setAdresse(null)->setNumMobile(null)->setGenre(null)->setUrlAvatar(null)
+            ->setCodePostal(null)->setVille(null)->setAdresse(null)->setNumMobile(null)->setGenre(null)->setUrlAvatar(null)->setAvatarReglages(null)
             ->setHasPhoto(false)->setFacebookId(null)->setGoogleId(null)->setTwitterId(null)->setFlickrId(null)->setDailymotionId(null)
             ->setCsp(null)->setLangue(null)->setContexteCreation(null)->setConditionsAccepteesAt(null)
             ->setHasNewsletter(false)->setPseudoSon(self::PSEUDO_SUPPRIME)

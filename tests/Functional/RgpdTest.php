@@ -94,7 +94,7 @@ class RgpdTest extends WebTestCase
         $visiteur = (new Visiteur())->setEmail('complet-'.bin2hex(random_bytes(3)).'@exemple.test')->setPasswordSon(bin2hex(random_bytes(8)))
             ->setPrenom('Léa')->setNom('Martin')->setDateNaissance(new \DateTimeImmutable('2000-01-01'))->setGenre('F')
             ->setAdresse('1 rue du Musée')->setCodePostal('75001')->setVille('Paris')->setNumMobile('0600000000')
-            ->setUrlAvatar('/medias/a.webp')->setHasPhoto(true)->setFacebookId('fb')->setGoogleId('g')->setTwitterId('tw')
+            ->setUrlAvatar('/medias/a.webp')->setAvatarReglages(['v' => 1, 'visage' => 'rond'])->setHasPhoto(true)->setFacebookId('fb')->setGoogleId('g')->setTwitterId('tw')
             ->setFlickrId('fl')->setDailymotionId('dm')->setHasNewsletter(true)->setPseudoSon('Léa')->setIsAnonyme(false)
             ->setConditionsAccepteesAt(new \DateTimeImmutable())->setEmailVerifieAt(new \DateTimeImmutable());
         $this->em->persist($visiteur);

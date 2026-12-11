@@ -34,7 +34,8 @@
   plus de pseudo (sauf `modeBorne`, saisie sur place).
   **Inscription courte et « Mon profil » (#91)** : création de compte = e-mail, mot de passe, pseudo, conditions
   d'utilisation obligatoires (`conditionsAcceptees`, date dans `Visiteur.conditionsAccepteesAt`) ; `/profil` :
-  pseudo, avatar (galerie `/theme/avatars/*.svg`), et pour un compte prénom, nom, date de naissance, code postal,
+  pseudo, avatar (galerie `/theme/avatars/*.svg` ; avatar dessiné par réglages `avatarReglages`, #404, validés par
+  `App\Service\AvatarReglages`, dessinés par `NavinumAPI.avatar`), et pour un compte prénom, nom, date de naissance, code postal,
   ville, newsletter (`App\Service\ProfilVisiteur`, `GET|PATCH /api/visiteur/moi/profil`, webhook
   `visiteur.modifie`). Écartés : genre, CSP, adresse postale, mobile ; langue en attente (#111).
   **RGPD (#92)** : pages légales `/conditions`, `/confidentialite` (Markdown rédigé dans Admin › Réglages › Pages

@@ -9,7 +9,8 @@ use Doctrine\ORM\EntityManagerInterface;
 /**
  * Profil du visiteur (#91), lu et modifié par lui-même (« Mon profil » du portail) : jamais visible par les autres.
  *
- * Champs retenus avec le porteur du projet : pseudo, avatar (galerie), et pour un compte : prénom, nom, date de
+ * Champs retenus avec le porteur du projet : pseudo, avatar (galerie, puis réglages de l'avatar dessiné, #404 :
+ * `avatarReglages`, valeurs du catalogue seulement, `AvatarReglages`), et pour un compte : prénom, nom, date de
  * naissance, code postal, ville, consentement newsletter (décoché par défaut). Écartés : genre, CSP, adresse postale,
  * mobile. Un invité ne règle que son pseudo et son avatar. Chaque modification émet le webhook `visiteur.modifie`
  * (consentement newsletter à respecter par n8n / Brevo).
@@ -35,6 +36,7 @@ final class ProfilVisiteur
             'id' => $visiteur->getId()->toRfc4122(),
             'pseudo' => VisiteurToken::pseudo($visiteur),
             'avatar' => \in_array($visiteur->getUrlAvatar(), self::AVATARS, true) ? $visiteur->getUrlAvatar() : null,
+            'avatarReglages' => self::avatarReglages($visiteur),
             'compte' => $compte,
             'email' => $compte ? $visiteur->getEmail() : null,
             'emailVerifie' => null !== $visiteur->getEmailVerifieAt(),
@@ -45,6 +47,21 @@ final class ProfilVisiteur
             'ville' => $visiteur->getVille(),
             'newsletter' => (bool) $visiteur->getHasNewsletter(),
         ];
+    }
+
+    /**
+     * Réglages de l'avatar dessiné (#404), ou null : ceux enregistrés avant un changement du catalogue qui ne sont plus
+     * valables ne sont pas rendus (l'avatar de la galerie s'affiche).
+     *
+     * @return array<string, int|string>|null
+     */
+    public static function avatarReglages(Visiteur $visiteur): ?array
+    {
+        try {
+            return null === $visiteur->getAvatarReglages() ? null : AvatarReglages::valider($visiteur->getAvatarReglages());
+        } catch (CompteRefuse) {
+            return null;
+        }
     }
 
     /**
@@ -91,6 +108,11 @@ final class ProfilVisiteur
             }
             $visiteur->setUrlAvatar($avatar);
             $modifies[] = 'avatar';
+        }
+        if (\array_key_exists('avatarReglages', $donnees)) {
+            // null : l'avatar dessiné est retiré (l'avatar de la galerie reste affiché)
+            $visiteur->setAvatarReglages(null === $donnees['avatarReglages'] ? null : AvatarReglages::valider($donnees['avatarReglages']));
+            $modifies[] = 'avatarReglages';
         }
         foreach (['prenom' => 80, 'nom' => 80, 'ville' => 100] as $champ => $max) {
             if (\array_key_exists($champ, $donnees)) {

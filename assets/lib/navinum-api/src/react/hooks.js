@@ -1,3 +1,5 @@
+import { dessinerAvatar } from '../modules/avatar/Avatar.js';
+
 /**
  * Couche React facultative : des hooks (de la logique, aucun design) au-dessus des modules.
  *
@@ -10,9 +12,11 @@
  *     return <p>{etat.joueurs.length} joueurs</p>;
  * }
  *
- * @param {Object} React - L'objet React de l'interactif (`useState`, `useEffect`)
+ * Avec le composant `Avatar` (#404) : `<Avatar reglages={joueur.avatarReglages} nom={joueur.pseudo} taille={40} />`.
+ *
+ * @param {Object} React - L'objet React de l'interactif (`useState`, `useEffect`, `createElement`)
  * @returns {{usePartie: function(Partie): EtatPartie, useJoueur: function(NavinumAPI): (Joueur|null),
- *            useGains: function(NavinumAPI): (Gains|null)}}
+ *            useGains: function(NavinumAPI): (Gains|null), Avatar: function({reglages: *, nom?: string, taille?: number})}}
  */
 export function creerHooks(React) {
     const { useState, useEffect } = React;
@@ -41,7 +45,12 @@ export function creerHooks(React) {
         return gains;
     }
 
-    return { usePartie, useJoueur, useGains };
+    /** Avatar dessiné d'un joueur (#404) : `<span class="nv-avatar">` qui contient le SVG ({@link dessinerAvatar}). */
+    function Avatar({ reglages, nom, taille }) {
+        return React.createElement('span', { className: 'nv-avatar', dangerouslySetInnerHTML: { __html: dessinerAvatar(reglages, { nom, taille }) } });
+    }
+
+    return { usePartie, useJoueur, useGains, Avatar };
 }
 
 export default creerHooks;

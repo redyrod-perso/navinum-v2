@@ -60,7 +60,7 @@
   `navinum.visiteur`) ou nouvel invité ; `api.auth.joueur()` et `api.auth.oublier()`. Les anciens alias
   `api.visiteurs.identifier()`, `courant()` et `oublier()` sont retirés (lib 0.38.0, #216). Le quiz ne touche jamais au stockage lui-même.
 - Le futur **module d'authentification JS** (compte en ligne, **badge RFID** en réseau local) délivrera le même jeton :
-  les interactifs n'auront rien à changer. Profil public uniquement (`id`, `pseudo`, `anonyme`), jamais d'email.
+  les interactifs n'auront rien à changer. Profil public uniquement (`id`, `pseudo`, `anonyme`, `avatarReglages`), jamais d'email.
 
 ### Mémoire du joueur par interactif (#176)
 
@@ -207,7 +207,13 @@ if (ctx) await ctx.identify(joueur.token); // POST /api/launch/{token}/visiteur 
 // les événements ctx.track(...) sont désormais enregistrés au nom du visiteur (LogVisite)
 ```
 
-> Le profil renvoyé (`{ id, pseudo, anonyme }`) ne contient jamais d'email ni de donnée personnelle.
+> Le profil renvoyé (`{ id, pseudo, anonyme, avatarReglages }`) ne contient jamais d'email ni de donnée personnelle.
+> **Avatar dessiné (#404)** : `Visiteur.avatarReglages` (JSON versionné `v`, à côté de l'ancien `avatar`), validé par
+> `App\Service\AvatarReglages` contre le catalogue partagé avec la librairie
+> (`assets/lib/navinum-api/src/modules/avatar/catalogue.json` : valeurs connues seulement, sinon `VALIDATION`) ;
+> modifié par `PATCH /api/visiteur/moi/profil {avatarReglages}` (null pour le retirer), invités compris ; exporté
+> (`profil.avatarReglages`) et effacé avec le compte. Des réglages devenus inconnus (catalogue changé) ne sont pas
+> rendus (null). Aucune image n'est stockée : la librairie redessine l'avatar (`NavinumAPI.avatar`).
 > La lecture `api.visiteurs.getAll()` / `getById()` (`/api/visiteurs`) est réservée à
 > l'admin : elles renvoient 401 depuis un interactif. `register()` et `getByRfid()`, qui appelaient des routes
 > inexistantes, ont été retirées (lib 0.38.0, #216).

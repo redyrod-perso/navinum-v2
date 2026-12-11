@@ -98,6 +98,10 @@ class Visiteur
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $url_avatar = null;
 
+    /** Réglages de l'avatar dessiné (#404) : JSON versionné, valeurs du catalogue seulement (`App\Service\AvatarReglages`). */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $avatar_reglages = null;
+
     #[ORM\Column(length: 64, nullable: true)]
     private ?string $num_mobile = null;
 
@@ -187,6 +191,9 @@ class Visiteur
 
     public function getUrlAvatar(): ?string { return $this->url_avatar; }
     public function setUrlAvatar(?string $u): self { $this->url_avatar = $u; return $this; }
+
+    public function getAvatarReglages(): ?array { return $this->avatar_reglages; }
+    public function setAvatarReglages(?array $r): self { $this->avatar_reglages = $r; return $this; }
 
     public function getNumMobile(): ?string { return $this->num_mobile; }
     public function setNumMobile(?string $n): self { $this->num_mobile = $n; return $this; }

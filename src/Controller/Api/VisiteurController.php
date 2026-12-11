@@ -356,13 +356,17 @@ final class VisiteurController extends AbstractController
         return new Response(null, 204); // idempotent : déjà déconnecté = succès
     }
 
-    /** Données publiques d'un visiteur : jamais d'email ni d'informations personnelles. */
+    /**
+     * Données publiques d'un visiteur : jamais d'email ni d'informations personnelles. Les réglages de son avatar (#404)
+     * n'en sont pas : les jeux le dessinent (salles d'attente, classements).
+     */
     public static function profile(Visiteur $visiteur): array
     {
         return [
             'id' => (string) $visiteur->getId(),
             'pseudo' => VisiteurToken::pseudo($visiteur),
             'anonyme' => (bool) $visiteur->isAnonyme(),
+            'avatarReglages' => ProfilVisiteur::avatarReglages($visiteur),
         ];
     }
 

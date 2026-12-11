@@ -1,0 +1,66 @@
+{
+    "v": 1,
+    "formes": {
+        "visage": { "ovale": "ovale", "rond": "rond", "carre": "carré", "long": "long" },
+        "coupe": { "rase": "rasés", "courts": "courts", "herisses": "hérissés", "frange": "frange", "mi-longs": "mi-longs", "longs": "longs", "boucles": "bouclés", "chignon": "chignon" },
+        "yeux": { "ronds": "ronds", "amande": "en amande", "rieurs": "rieurs", "grands": "grands" },
+        "bouche": { "sourire": "sourire", "rire": "rire", "neutre": "neutre", "surprise": "surprise" },
+        "accessoire": { "aucun": "aucun", "lunettes": "lunettes", "lunettes-soleil": "lunettes de soleil", "chapeau": "chapeau", "foulard": "foulard", "casquette": "casquette" }
+    },
+    "couleurs": {
+        "peau": {
+            "porcelaine": ["porcelaine", "#f6d9c6"],
+            "claire": ["claire", "#ecc29e"],
+            "doree": ["dorée", "#d6a57b"],
+            "mate": ["mate", "#b07a52"],
+            "brune": ["brune", "#7d4f31"],
+            "ebene": ["ébène", "#4b2e1d"]
+        },
+        "cheveux": {
+            "noir": ["noirs", "#1f1a17"],
+            "brun": ["bruns", "#4b2e1f"],
+            "chatain": ["châtains", "#7a4b2a"],
+            "roux": ["roux", "#b5532a"],
+            "blond": ["blonds", "#d9b26a"],
+            "platine": ["platine", "#ece3c8"],
+            "gris": ["gris", "#9c9a96"],
+            "bleu": ["bleus", "#3d6fb6"]
+        },
+        "tenue": {
+            "rouge": ["rouge", "#c8453c"],
+            "bleu": ["bleue", "#3e6fc4"],
+            "vert": ["verte", "#3f9a5a"],
+            "jaune": ["jaune", "#e0b23c"],
+            "violet": ["violette", "#7d55b8"],
+            "gris": ["grise", "#5f6672"]
+        },
+        "fond": {
+            "ciel": ["ciel", "#cfe5f7"],
+            "menthe": ["menthe", "#cdeedd"],
+            "peche": ["pêche", "#fbdcc8"],
+            "lavande": ["lavande", "#e2d9f3"],
+            "sable": ["sable", "#f1e6c8"],
+            "nuit": ["nuit", "#2c3550"]
+        }
+    },
+    "noms": {
+        "visage": "Visage",
+        "peau": "Peau",
+        "coupe": "Coupe",
+        "cheveux": "Cheveux",
+        "yeux": "Yeux",
+        "bouche": "Bouche",
+        "accessoire": "Accessoire",
+        "tenue": "Tenue",
+        "fond": "Fond"
+    },
+    "defaut": { "v": 1, "visage": "ovale", "peau": "claire", "coupe": "courts", "cheveux": "chatain", "yeux": "ronds", "bouche": "sourire", "accessoire": "aucun", "tenue": "bleu", "fond": "ciel" },
+    "modeles": {
+        "boussole": { "v": 1, "visage": "ovale", "peau": "claire", "coupe": "courts", "cheveux": "chatain", "yeux": "ronds", "bouche": "sourire", "accessoire": "casquette", "tenue": "bleu", "fond": "ciel" },
+        "vague": { "v": 1, "visage": "rond", "peau": "brune", "coupe": "boucles", "cheveux": "noir", "yeux": "rieurs", "bouche": "rire", "accessoire": "aucun", "tenue": "vert", "fond": "menthe" },
+        "etoile": { "v": 1, "visage": "long", "peau": "porcelaine", "coupe": "longs", "cheveux": "blond", "yeux": "amande", "bouche": "sourire", "accessoire": "foulard", "tenue": "violet", "fond": "lavande" },
+        "soleil": { "v": 1, "visage": "carre", "peau": "doree", "coupe": "herisses", "cheveux": "roux", "yeux": "grands", "bouche": "rire", "accessoire": "lunettes-soleil", "tenue": "jaune", "fond": "peche" },
+        "feuille": { "v": 1, "visage": "ovale", "peau": "mate", "coupe": "chignon", "cheveux": "brun", "yeux": "amande", "bouche": "neutre", "accessoire": "lunettes", "tenue": "rouge", "fond": "sable" },
+        "couronne": { "v": 1, "visage": "rond", "peau": "ebene", "coupe": "rase", "cheveux": "gris", "yeux": "ronds", "bouche": "sourire", "accessoire": "chapeau", "tenue": "gris", "fond": "nuit" }
+    }
+}

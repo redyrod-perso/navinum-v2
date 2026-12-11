@@ -110,6 +110,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | **`api.memoire`** | **Retenir quelque chose d'une partie à l'autre** (niveau atteint, record personnel, options) | voir ci-dessous |
 | `api.theme` | Thème Navinum (facultatif) | `appliquer()`, `variables()` (dont `joueur1` à `joueur6` : couleurs des joueurs d'une partie, #332) |
 | `api.erreurs` | Messages d'erreur prêts à afficher | `decrire(err)` → `{ titre, message, action }` |
+| **`NavinumAPI.avatar`** | **Avatar dessiné du joueur** (#404), sans image ni ressource en ligne | voir ci-dessous |
 
 ### Groupe en ligne : l'hôte crée, les invités entrent par code (`api.multijoueur`, 0.40.0, #105)
 
@@ -643,6 +644,34 @@ lancement, sinon accueil). Pas de boîte « oui / non » : l'appui maintenu est 
   `api.bandeau.afficher({ avantPortail: () => api.memoire.ecrire(etat) })` (attendu 2 s au plus, jamais bloquant).
 - **États** : bouton affiché par défaut, désactivé pendant le départ ; `portail: false` le masque (borne dédiée).
 - **Comportements** : relâcher avant 1,5 s annule ; au clavier, maintenir Entrée ou Espace.
+
+### Avatar dessiné du joueur (`NavinumAPI.avatar`, 0.55.0, #404)
+
+Le joueur se compose un avatar dans son profil du portail (visage, peau, cheveux, yeux, bouche, accessoire, tenue,
+fond). Le jeu reçoit seulement ses **réglages** (`joueur.avatarReglages`, un petit JSON versionné) et le dessine en
+SVG avec la librairie : jamais d'image téléchargée, aucune ressource en ligne.
+
+```javascript
+const joueur = await api.auth.exigerJoueur();
+vignette.innerHTML = NavinumAPI.avatar.dessiner(joueur.avatarReglages, { nom: joueur.pseudo, taille: 48 });
+carte.prepend(NavinumAPI.avatar.element(joueur.avatarReglages, { nom: joueur.pseudo, taille: 40 }));
+// React : const { Avatar } = NavinumAPI.creerHooksReact(React);
+//         <Avatar reglages={joueur.avatarReglages} nom={joueur.pseudo} taille={40} />
+// Teindre un personnage (3D…) : couleurs #rrggbb
+const { peau, cheveux, tenue } = NavinumAPI.avatar.couleurs(joueur.avatarReglages);
+```
+
+- **États** : `joueur.avatarReglages` vaut `null` tant que le joueur n'a rien personnalisé ; `dessiner(null)` rend
+  l'avatar par défaut (le jeu peut aussi garder son propre visuel dans ce cas).
+- **Comportements** :
+  - le SVG remplit son conteneur sans `taille` ; il est nommé « Avatar de <pseudo> » avec `nom`, décoratif sinon
+    (`aria-hidden`) ; le pseudo est échappé, et toute valeur hors catalogue est remplacée avant le dessin ;
+  - `reglagesDepuis(proposition)` rend toujours des réglages valides (couleur libre → la plus proche de la palette) ;
+    `reglagesValides()` applique la règle du serveur ; `auHasard()`, `libelle()`, `CATALOGUE.modeles` ;
+  - les couleurs de l'avatar sont celles du joueur : elles ne suivent pas le thème `--nv-*`.
+- **Limite actuelle** : seul le joueur connecté porte ses réglages ; les listes de joueurs d'une partie
+  multijoueur ne portent pas encore ceux des autres.
+- **RGPD** : les réglages sont dans l'export des données du joueur et effacés avec son compte.
 
 ### Mémoire du joueur (`api.memoire`, #176)
 
