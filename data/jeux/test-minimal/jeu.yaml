@@ -36,6 +36,7 @@ exposition:
 parcours:
   decouverte:
     libelle: Parcours découverte (test)
+    image: '@image:medaille'
     ordre: 1
     expositions: ['@exposition:principale']
     interactifs:

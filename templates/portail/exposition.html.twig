@@ -42,7 +42,8 @@
                     data-portail--constellation-target="parcours" data-parcours="{{ parcours.id }}"
                     data-action="portail--constellation#basculerParcours">
                 <span class="portail-ile-image">
-                    {% set image = parcours.etapes is not empty ? parcours.etapes|first.interactif.image : null %}
+                    {# Image du parcours, sinon celle de son premier interactif, sinon celle de l'exposition #}
+                    {% set image = parcours.image ?: (parcours.etapes is not empty ? parcours.etapes|first.interactif.image : null) %}
                     {% if image ?: expo.image %}<img src="{{ image ?: expo.image }}" alt="">{% endif %}
                 </span>
                 <span class="portail-ile-titre">{{ parcours.libelle }}</span>

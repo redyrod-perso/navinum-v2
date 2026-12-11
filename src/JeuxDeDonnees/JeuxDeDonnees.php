@@ -260,6 +260,14 @@ final class JeuxDeDonnees
                     }
                 }
             }
+            // Logo livré avec l'interactif et importé dans la médiathèque : retiré avec lui
+            $logo = $interactif->getLogo();
+            if (\in_array('Logo de l\'interactif', $importe['imagesImportees'], true) && null !== $logo && str_starts_with($logo, Media::DOSSIER_PUBLIC)) {
+                $media = $this->em->getRepository(Media::class)->findOneBy(['fichier' => substr($logo, \strlen(Media::DOSSIER_PUBLIC))]);
+                if (null !== $media) {
+                    $this->suivreSansRapport($jeu, 'image:manifeste-'.$cle.'-logo', $media);
+                }
+            }
             $this->em->flush();
 
             return $interactif;
@@ -360,7 +368,8 @@ final class JeuxDeDonnees
                 break;
             case 'parcours':
                 \assert($e instanceof Parcours);
-                $e->setLibelle($this->texte($v, 'libelle', $id))->setOrdre(isset($v['ordre']) ? (int) $v['ordre'] : null);
+                $e->setLibelle($this->texte($v, 'libelle', $id))->setOrdre(isset($v['ordre']) ? (int) $v['ordre'] : null)
+                    ->setImage($this->adresseImage($v['image'] ?? null));
                 $this->slug($e, $v, $id);
                 foreach ($e->getExpositions()->toArray() as $exposition) {
                     $e->removeExposition($exposition);

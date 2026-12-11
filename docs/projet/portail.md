@@ -4,7 +4,8 @@
 
 - **Portail visiteur (#88)** : pages de Navinum en **Twig + Stimulus** (AssetMapper) — `/` carte du musée (une île
   par exposition, au milieu s'il n'y en a qu'une ; le récapitulatif n'est plus collé en bas sur un écran bas, en paysage), `/expositions/{exposition}` la page d'une exposition en arbre (#317 : elle
-  au centre, ses parcours en ellipse autour d'elle, leurs interactifs en éventail autour de chacun ; un clic sur un
+  au centre, ses parcours en ellipse autour d'elle (image du parcours, sinon celle de son premier interactif, sinon celle
+  de l'exposition), leurs interactifs en éventail autour de chacun ; un clic sur un
   parcours replie ou déplie ses interactifs, un clic sur l'exposition ses parcours, contrôleur `constellation`, bordure
   pointillée quand c'est replié ; un clic sur un interactif fait grandir sa bulle depuis le bouton ▶ (texte court, état s'il apporte quelque chose
   (rien pour une étape simplement à jouer), Jouer ; partiel `_bulle.html.twig`, sur les deux pages, fermée par ×,

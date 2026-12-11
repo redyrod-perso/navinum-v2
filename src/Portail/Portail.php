@@ -77,6 +77,7 @@ final class Portail
                 'id' => $p->getId()->toRfc4122(),
                 'slug' => $p->getSlug(),
                 'libelle' => $p->getLibelle(),
+                'image' => $this->adresses->absolue($p->getImage()),
                 'etapes' => array_map(fn (ParcoursInteractif $pi) => [
                     'id' => $pi->getId()->toRfc4122(),
                     'slug' => $pi->getSlug(),

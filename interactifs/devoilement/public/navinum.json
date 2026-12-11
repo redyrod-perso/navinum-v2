@@ -1,6 +1,13 @@
 {
   "id": "579aa144-dca7-4ed9-bb5a-c82d218a5154",
   "libelle": "Dévoilement",
+  "logo": {
+    "fichier": "logo.jpg",
+    "texteAlternatif": "La tour Eiffel au printemps, vue entre des arbres en fleurs sous un ciel bleu.",
+    "auteur": "Jorge Royan",
+    "source": "https://commons.wikimedia.org/wiki/File:Paris_-_The_Eiffel_Tower_in_spring_-_2307.jpg",
+    "licence": "CC BY-SA 3.0"
+  },
   "version": "1.11.1",
   "editeur": "Navinum",
   "description": "Jeu à plusieurs de capture de zones : chaque mineur trace des lignes pour découper le voile et dévoiler une image du musée ; la plus grande surface dévoilée gagne la manche. Huit monuments du monde par défaut.",

@@ -787,6 +787,12 @@ await api.memoire.effacer();              // « Recommencer de zéro »
   Archives oubliées (événement `mission.terminee`) et de la malle à ranger (`rangement.termine`).
 - `gamification.medailles` : **la seule déclaration des médailles du jeu** (libellé, description, condition, unique,
   image relative au dossier du jeu). L'import les crée ; ensuite l'admin fait foi (#169).
+- `logo` : **l'image du jeu dans le portail** (sur un parcours qui n'a pas d'image, et sur la carte « Reprendre »).
+  Un fichier livré dans `public/` du jeu, avec ses crédits, importé dans la médiathèque :
+  `"logo": { "fichier": "logo.jpg", "texteAlternatif": "…", "auteur": "…", "source": "https://…", "licence": "CC0" }`.
+  L'import ne le fait que si l'interactif n'a pas encore de logo : ensuite l'admin fait foi (Admin › Interactifs).
+  Image carrée (affichée en rond), 800 px suffisent ; une image libre de droits, toujours créditée. Une adresse
+  (`"logo": "https://…"`) reste reprise telle quelle. `bin/nouvel-interactif` retire le logo du modèle : à remplacer.
 
 ## Un moteur partagé par plusieurs jeux (ex. jeux de carte, #192)
 

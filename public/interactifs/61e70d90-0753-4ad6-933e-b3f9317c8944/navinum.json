@@ -1,6 +1,13 @@
 {
   "id": "61e70d90-0753-4ad6-933e-b3f9317c8944",
   "libelle": "La malle à ranger",
+  "logo": {
+    "fichier": "logo.jpg",
+    "texteAlternatif": "Un coffre de marin en bois ouvert, un trois-mâts peint à l'intérieur du couvercle.",
+    "auteur": "Estormiz (musée d'Ostrobotnie du Nord, Oulu)",
+    "source": "https://commons.wikimedia.org/wiki/File:Seaman%27s_Chest_Northern_Ostrobothnia_Museum_Oulu_20230707.jpg",
+    "licence": "CC0"
+  },
   "version": "0.7.4",
   "editeur": "Navinum",
   "description": "La malle à ranger : des dockers poussent des caisses dans un entrepôt vu de côté ; chaque marchandise doit finir dans la zone de son pays d'origine, vérifiée par le serveur. De 1 à 4 joueurs en ligne (un bot quand on est seul) ; sans objets configurés (ou hors ligne), un entraînement où chaque caisse porte sa zone.",

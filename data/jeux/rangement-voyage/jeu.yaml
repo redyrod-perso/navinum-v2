@@ -14,6 +14,23 @@ titre: La malle à ranger
 description: Casse-tête coopératif, le port de Marseille vers 1880 (8 zones, 15 marchandises) ; une exposition et un parcours.
 environnements: [dev, prod, test]
 
+# Images du portail : tableaux du domaine public (Wikimedia Commons), recadrés au carré en 800 px
+image:
+  port-de-marseille:
+    fichier: images/expo-port-marseille.jpg
+    titre: Entrée du port de Marseille (1898)
+    texteAlternatif: Un trois-mâts devant la tour du fort Saint-Jean, à l'entrée du port de Marseille, peint en petites touches de couleur.
+    auteur: Paul Signac
+    source: https://commons.wikimedia.org/wiki/File:Signac_-_Entr%C3%A9e_du_port_de_Marseille,_1898,_KM_103.185.jpg
+    licence: Domaine public
+  entrepots:
+    fichier: images/parcours-entrepots.jpg
+    titre: Marseille, le Vieux-Port
+    texteAlternatif: Les quais animés du Vieux-Port de Marseille, avec des charrettes, des passants et des voiliers à quai.
+    auteur: Félix Ziem
+    source: https://commons.wikimedia.org/wiki/File:Marseille,_le_vieux_port_ZIEM.F%C3%A9lix_Huile_sur_toile.JPG
+    licence: Domaine public
+
 interactif:
   malle:
     manifeste: public/interactifs/61e70d90-0753-4ad6-933e-b3f9317c8944/navinum.json
@@ -27,10 +44,12 @@ exposition:
     langues: fr
     debut: '2026-12-01'
     fin: '2027-12-31'
+    logo: '@image:port-de-marseille'
 
 parcours:
   entrepots-du-port:
     libelle: Les entrepôts du port
+    image: '@image:entrepots'
     ordre: 1
     expositions: ['@exposition:port-de-marseille']
     interactifs:

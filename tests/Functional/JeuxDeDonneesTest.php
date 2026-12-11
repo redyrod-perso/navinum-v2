@@ -69,6 +69,7 @@ class JeuxDeDonneesTest extends KernelTestCase
         $this->assertFileExists($this->dossierMedias().'/'.$media->getFichier());
 
         $parcours = $this->em->getRepository(Parcours::class)->findOneBy(['libelle' => 'Parcours découverte (test)']);
+        $this->assertSame($exposition->getLogo(), $parcours->getImage(), 'image du parcours prise dans la médiathèque');
         $this->assertCount(1, $parcours->getParcoursInteractifs());
         $placement = $parcours->getParcoursInteractifs()->first();
         $this->assertSame('Thème de test', $placement->getEffectiveConfig()['themes'][0]['libelle']);
