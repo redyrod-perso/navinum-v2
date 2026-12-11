@@ -1,0 +1,155 @@
+<?php
+
+namespace App\Tests\Functional;
+
+use App\Entity\Interactif;
+use App\Entity\LaunchToken;
+use App\Entity\ParcoursInteractif;
+use App\Tests\Traits\DatabaseTestTrait;
+use App\Tests\Traits\JoueursTrait;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\MockClock;
+
+/**
+ * WorldTrip, gamification des missions (#392, partie 2) : règles du manifeste, avec le VRAI jeu de données (deux
+ * placements, deux voyages). Le jeu envoie `mission.terminee` à la fin de chaque mission, avant de quitter sa partie
+ * solo ; le serveur reprend le résultat de la partie (`scoreSession`) : étapes (`total`), indices, `termine`.
+ * XP : max(10, étapes × 15 − indices × 5), plus 20 sans indice ; médailles « Première mission » et « Mission sans
+ * indice » (uniques).
+ */
+class JeuWorldTripGamificationTest extends WebTestCase
+{
+    use DatabaseTestTrait;
+    use JoueursTrait;
+
+    private const ID = '321b5d33-b5da-446b-9b93-089f113df25a';
+
+    private KernelBrowser $client;
+    private string $s;
+    /** @var array<string, string> jeton de lancement par voyage (scène de la 1re destination du placement) */
+    private array $lancements = [];
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->client->disableReboot();
+        static::getContainer()->set('clock', new MockClock('2026-12-11 10:00:00 UTC'));
+        $this->chargerJeu('worldtrip');
+        $this->s = bin2hex(random_bytes(4));
+
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $jeu = $em->find(Interactif::class, self::ID);
+        foreach ($em->getRepository(ParcoursInteractif::class)->findBy(['interactif' => $jeu]) as $placement) {
+            $lancement = new LaunchToken($jeu, $placement);
+            $em->persist($lancement);
+            $this->lancements[$placement->getEffectiveConfig()['destinations'][0]['scene']] = $lancement->getToken();
+        }
+        $em->flush(); // avant toute requête : chacune remet le gestionnaire d'entités à zéro
+        $this->assertSame(['marche', 'village'], array_keys($this->lancements), 'deux placements, deux voyages');
+        foreach ($this->lancements as $jeton) {
+            $this->client->jsonRequest('POST', "/api/launch/$jeton/visiteur", [], $this->enTetesJoueur($this->client, 'Lea'));
+            $this->assertResponseIsSuccessful();
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        try {
+            static::getContainer()->get(EntityManagerInterface::class)->createQuery('DELETE FROM '.LaunchToken::class.' l WHERE l.token IN (:jetons)')
+                ->setParameter('jetons', array_values($this->lancements))->execute();
+            static::getContainer()->get(EntityManagerInterface::class)->clear();
+            $this->retirerJeu('worldtrip');
+        } finally {
+            parent::tearDown();
+        }
+    }
+
+    /** Appel de la partie solo de la mission `$groupe`, comme le jeu (lancement du voyage : sa configuration secrète). */
+    private function appel(string $voyage, string $groupe, string $action, array $data = []): array
+    {
+        $url = 'create' === $action ? '/api/session/create' : '/api/session/'.rawurlencode($groupe).'/'.$action;
+        $this->client->jsonRequest('POST', $url, $data + ['playerName' => 'Lea', 'launchToken' => $this->lancements[$voyage]], $this->enTetesJoueur($this->client, 'Lea'));
+
+        return json_decode((string) $this->client->getResponse()->getContent(), true) ?? [];
+    }
+
+    private function commencer(string $voyage, string $mission): string
+    {
+        $groupe = "Mission {$this->s} $mission";
+        $this->appel($voyage, $groupe, 'create', ['sessionId' => $groupe]);
+        $this->appel($voyage, $groupe, 'start', ['variante' => $mission, 'epreuve' => '/destinations/0/missions/0/etapes']);
+        $this->assertResponseIsSuccessful();
+
+        return $groupe;
+    }
+
+    private function repondre(string $voyage, string $groupe, int $etape, string $reponse): bool
+    {
+        return $this->appel($voyage, $groupe, 'verifier', ['reponse' => $reponse, 'element' => $etape])['juste'] ?? false;
+    }
+
+    /** Ce que le jeu envoie (`signalerFin()`) ; le navigateur peut mentir, le serveur reprend la partie. */
+    private function fin(string $voyage, string $groupe): array
+    {
+        $this->client->jsonRequest('POST', "/api/launch/{$this->lancements[$voyage]}/events", ['type' => 'mission.terminee', 'payload' => [
+            'groupe' => $groupe, 'joueur' => 'Lea', 'mission' => 'x', 'total' => 99, 'indices' => 0, 'termine' => true,
+        ]], $this->enTetesJoueur($this->client, 'Lea'));
+        $this->assertResponseIsSuccessful();
+
+        return json_decode((string) $this->client->getResponse()->getContent(), true)['gamification'];
+    }
+
+    /** @return list<int> */
+    private static function points(array $gains): array
+    {
+        return array_column($gains['xp'], 'points');
+    }
+
+    /** @return list<string> */
+    private static function medailles(array $gains): array
+    {
+        return array_map(static fn (array $m): string => $m['libelle'], $gains['medailles']);
+    }
+
+    public function testMissionDeRosaAvecDeuxIndicesPuisCelleDeMarcoSansIndice(): void
+    {
+        // Rosa, 3 étapes : deux indices au quiz, des erreurs (elles ne coûtent rien), puis tout juste
+        $rosa = $this->commencer('marche', 'etal-de-rosa');
+        $this->assertFalse($this->repondre('marche', $rosa, 0, '1'));
+        $this->appel('marche', $rosa, 'indice', ['element' => 0]);
+        $this->appel('marche', $rosa, 'indice', ['element' => 0]);
+        $this->assertTrue($this->repondre('marche', $rosa, 0, '2'));
+        $this->assertTrue($this->repondre('marche', $rosa, 1, '3'));
+        $this->assertFalse($this->repondre('marche', $rosa, 2, 'marche/devant-citrons'));
+        $this->assertTrue($this->repondre('marche', $rosa, 2, 'marche/pres-fontaine'));
+
+        $gains = $this->fin('marche', $rosa);
+        $this->assertSame([35], self::points($gains), 'max(10, 3 × 15 − 2 × 5) ; pas de bonus : 2 indices');
+        $this->assertSame(['Première mission'], self::medailles($gains));
+
+        // Marco (l'autre voyage), 2 étapes, sans indice : 30 + 20 de bonus, « Mission sans indice » ; « Première
+        // mission » est unique, déjà gagnée
+        $marco = $this->commencer('village', 'filet-de-marco');
+        $this->assertTrue($this->repondre('village', $marco, 0, '2'));
+        $this->assertFalse($this->repondre('village', $marco, 1, 'village/bout-ponton'));
+        $this->assertTrue($this->repondre('village', $marco, 1, 'village/pres-filets'));
+
+        $gains = $this->fin('village', $marco);
+        $this->assertSame([30, 20], self::points($gains));
+        $this->assertSame(['Mission sans indice'], self::medailles($gains));
+        $this->assertSame(85, $gains['totalXp']);
+    }
+
+    public function testUneMissionPasFinieNeRapporteRien(): void
+    {
+        // Le navigateur prétend avoir fini (payload : termine, 99 étapes, aucun indice) : le serveur voit une étape sur trois
+        $rosa = $this->commencer('marche', 'etal-de-rosa');
+        $this->assertTrue($this->repondre('marche', $rosa, 0, '2'));
+
+        $gains = $this->fin('marche', $rosa);
+        $this->assertSame([], $gains['xp']);
+        $this->assertSame([], $gains['medailles']);
+    }
+}

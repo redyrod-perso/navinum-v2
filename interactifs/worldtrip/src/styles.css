@@ -122,6 +122,25 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 }
 .wt-repere__etiquette[hidden] { display: none; }
 .wt-jeu--reduit .wt-repere__losange { animation: none; }
+/* Repères de mission (#392) : « ! » au-dessus d'un personnage qui confie une mission ; cible de l'étape en cours en
+   corail (les objets restent en or), avec son étiquette et sa distance toujours visibles */
+.wt-repere--offre .wt-repere__losange, .wt-repere--cible .wt-repere__losange { background: var(--nv-corail); }
+.wt-repere__signe {
+    position: absolute;
+    bottom: 14px;
+    left: 0;
+    transform: translateX(-50%);
+    min-width: 1.4em;
+    padding: 0 0.3em;
+    border-radius: var(--nv-rayon-rond);
+    background: var(--nv-corail);
+    color: var(--nv-fond-profond);
+    font-weight: var(--nv-graisse-forte);
+    text-align: center;
+    line-height: 1.4;
+}
+.wt-repere__signe[hidden] { display: none; }
+.wt-repere--offre .wt-repere__etiquette, .wt-repere--cible .wt-repere__etiquette { bottom: 40px; border: 1px solid var(--nv-corail); }
 
 /* Panneaux (dialog modal) : centrés, défilent à l'intérieur s'ils dépassent ; la scène reste visible derrière */
 .wt-panneau {
@@ -177,6 +196,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 /* Autour de moi */
 .wt-autour { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--nv-esp-2); }
 .wt-autour__point { width: 100%; display: flex; justify-content: space-between; gap: var(--nv-esp-3); text-align: start; }
+.wt-autour__mission { color: var(--nv-corail-clair); font-weight: var(--nv-graisse-forte); }
 
 /* Menu */
 .wt-menu__groupe { border: none; margin: 0 0 var(--nv-esp-3); padding: 0; }
@@ -250,6 +270,55 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-etape__indices, .wt-reussite__apprises { margin: 0; padding-inline-start: var(--nv-esp-4); display: grid; gap: var(--nv-esp-1); }
 .wt-etape__savais p:last-child { margin-bottom: 0; }
 .wt-reussite__bilan { margin-block: 0 var(--nv-esp-2); color: var(--nv-texte-doux); }
+/* Collecte : « Donner… » les objets portés, dessin et nom */
+.wt-etape__donner { margin: 0; }
+.wt-etape__choix--objets { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
+.wt-etape__choix--objets .wt-etape__donner { grid-column: 1 / -1; }
+.wt-etape__donne { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: var(--nv-esp-2); text-align: start; }
+.wt-etape__donne .wt-etape__objet { grid-row: span 2; object-fit: contain; }
+.wt-etape__donne > .nv-petit { grid-column: 2; }
+/* Gains de la mission (XP, médailles rendus par Navinum) */
+.wt-reussite__gains:empty { display: none; }
+.wt-reussite__gains { margin-bottom: var(--nv-esp-2); }
+.wt-reussite__gains p { margin: 0; }
+.wt-reussite__xp { font-family: var(--nv-police-chiffres); font-size: var(--nv-taille-titre-3); font-weight: var(--nv-graisse-forte); color: var(--nv-recompense); }
+.wt-reussite__medailles { list-style: none; margin: var(--nv-esp-1) 0 0; padding: 0; display: grid; gap: var(--nv-esp-1); }
+.wt-reussite__medailles li { display: flex; align-items: center; gap: var(--nv-esp-2); }
+.wt-reussite__medaille {
+    flex: none;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    background: var(--nv-or);
+    border: 3px solid var(--nv-medaille-liseret, var(--nv-or-fonce));
+    box-sizing: border-box;
+}
+/* Carnet : onglets « Objets » et « Missions n/N » (seule la liste de l'onglet choisi défile) */
+.wt-onglets { display: flex; gap: var(--nv-esp-1); margin-bottom: var(--nv-esp-2); border-bottom: 1px solid var(--nv-bordure); }
+.wt-onglet {
+    min-height: 44px;
+    padding: 0 var(--nv-esp-3);
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: var(--nv-texte-doux);
+    font: inherit;
+    cursor: pointer;
+}
+.wt-onglet[aria-selected="true"] { border-bottom-color: var(--nv-or); color: var(--nv-texte); font-weight: var(--nv-graisse-forte); }
+.wt-onglet:focus-visible { outline: 3px solid var(--nv-focus); outline-offset: -3px; }
+.wt-carnet__liste[hidden] { display: none; }
+.wt-carnet__missions { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--nv-esp-2); }
+.wt-carnet__mission { padding: var(--nv-esp-2) var(--nv-esp-3); border: 1px solid var(--nv-bordure); border-radius: var(--nv-rayon); }
+.wt-carnet__mission p { margin: 0; }
+.wt-carnet__mission-titre { font-weight: var(--nv-graisse-forte); }
+.wt-carnet__mission--reussie { border-left: 4px solid var(--nv-succes); }
+.wt-carnet__mission--en-cours { border-left: 4px solid var(--nv-corail); }
+.wt-carnet__mission--a-decouvrir { display: flex; align-items: center; gap: var(--nv-esp-2); border-style: dashed; color: var(--nv-texte-doux); }
+.wt-carnet__case--mission { width: 2rem; height: 2rem; font-size: var(--nv-taille); }
+.wt-carnet__apprises { margin-top: var(--nv-esp-1); }
+.wt-carnet__apprises summary { padding-block: 10px; cursor: pointer; } /* 44 px de haut, triangle gardé */
+.wt-carnet__apprises ul { margin: 0; padding-inline-start: var(--nv-esp-4); display: grid; gap: var(--nv-esp-1); }
 
 /* Écran tactile : pas de rappel des touches */
 @media (pointer: coarse) {
@@ -317,6 +386,9 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-panneau--etape .wt-panneau__corps { display: grid; grid-template-columns: 1fr 1fr; gap: var(--nv-esp-3); min-height: 0; }
     .wt-etape__textes { overflow: auto; min-height: 0; overscroll-behavior: contain; }
     .wt-etape__commandes .wt-panneau__actions { margin-top: var(--nv-esp-2); }
+    .wt-etape__commandes { display: flex; flex-direction: column; min-height: 0; }
+    .wt-etape__choix--objets { overflow: auto; min-height: 0; overscroll-behavior: contain; grid-template-columns: 1fr; }
+    .wt-etape__donne .wt-etape__objet { width: 32px; height: 24px; }
     .wt-etape__encart, .wt-etape__savais { padding: var(--nv-esp-1) var(--nv-esp-2); }
 }
 

@@ -14,11 +14,12 @@ use Symfony\Component\Mercure\MockHub;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * WorldTrip, missions (#392, partie 1) : chaque mission est une partie solo dont l'épreuve est la liste de ses étapes
- * (`/destinations/<d>/missions/<m>/etapes`). Scénario avec le VRAI schéma du manifeste et la VRAIE mission de
+ * WorldTrip, missions (#392) : chaque mission est une partie solo dont l'épreuve est la liste de ses étapes
+ * (`/destinations/<d>/missions/<m>/etapes`). Scénario avec le VRAI schéma du manifeste et les VRAIES missions de
  * démonstration (jeu de données `data/jeux/worldtrip`), réponses envoyées comme le fait le jeu (`src/partie.js` : le
- * numéro du choix, l'étape visée) : verdicts, indices un par un, explication révélée après la réussite seulement, fin
- * de la partie à la dernière étape ; rien de secret dans la configuration publique ni dans le manifeste.
+ * numéro du choix, ou « scène/emplacement » de l'objet donné pour une collecte ; l'étape visée) : verdicts, indices un
+ * par un, explication révélée après la réussite seulement, fin de la partie à la dernière étape ; rien de secret dans
+ * la configuration publique ni dans le manifeste ; deux placements, deux voyages aux missions différentes.
  */
 class JeuWorldTripMissionsTest extends WebTestCase
 {
@@ -33,6 +34,8 @@ class JeuWorldTripMissionsTest extends WebTestCase
     private Interactif $jeu;
     /** @var array<string, mixed> configuration du placement du jeu de données */
     private array $voyage;
+    /** @var array<string, mixed> configuration de l'autre placement (le village côtier) */
+    private array $village;
 
     protected function setUp(): void
     {
@@ -44,7 +47,9 @@ class JeuWorldTripMissionsTest extends WebTestCase
 
         $racine = static::getContainer()->getParameter('kernel.project_dir');
         $manifeste = json_decode((string) file_get_contents("$racine/".self::MANIFESTE), true);
-        $this->voyage = Yaml::parseFile("$racine/".self::JEU)['parcours']['marche-mediterraneen']['interactifs'][0]['config'];
+        $parcours = Yaml::parseFile("$racine/".self::JEU)['parcours'];
+        $this->voyage = $parcours['marche-mediterraneen']['interactifs'][0]['config'];
+        $this->village = $parcours['village-cotier']['interactifs'][0]['config'];
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $this->jeu = (new Interactif())->setLibelle('WorldTrip '.$this->s)
             ->setVariable((string) json_encode($manifeste['configSchema']))
@@ -63,12 +68,12 @@ class JeuWorldTripMissionsTest extends WebTestCase
     }
 
     /** Partie solo de la mission, démarrée comme le fait le jeu (`demarrer('etal-de-rosa', { epreuve })`). */
-    private function mission(string $joueur, string $epreuve = self::EPREUVE): string
+    private function mission(string $joueur, string $epreuve = self::EPREUVE, string $variante = 'etal-de-rosa'): string
     {
-        $nom = 'Mission '.$this->s;
+        $nom = 'Mission '.$this->s.' '.$joueur;
         $this->appel('POST', '/api/session/create', $joueur, ['playerName' => $joueur, 'sessionId' => $nom, 'interactif' => $this->jeu->getId()->toRfc4122()]);
         $chemin = '/api/session/'.rawurlencode($nom);
-        $this->appel('POST', "$chemin/start", $joueur, ['playerName' => $joueur, 'variante' => 'etal-de-rosa', 'epreuve' => $epreuve]);
+        $this->appel('POST', "$chemin/start", $joueur, ['playerName' => $joueur, 'variante' => $variante, 'epreuve' => $epreuve]);
 
         return $chemin;
     }
@@ -78,17 +83,24 @@ class JeuWorldTripMissionsTest extends WebTestCase
         $publique = $this->jeu->configurationPublique($this->voyage);
         $mission = $publique['destinations'][0]['missions'][0];
         $this->assertSame('etal-de-rosa', $mission['id']);
-        $this->assertCount(2, $mission['etapes']);
+        $this->assertSame(['quiz', 'dialogue', 'collecte'], array_column($mission['etapes'], 'type'));
         foreach ($mission['etapes'] as $etape) {
             foreach (['solution', 'indices', 'explication'] as $champ) {
                 $this->assertArrayNotHasKey($champ, $etape, "« $champ » ne doit pas partir au navigateur");
+            }
+            if ('collecte' === $etape['type']) {
+                // Chaque objet de la destination a sa réaction : aucun ne se distingue
+                $this->assertCount(2, $etape['reactions']);
+                continue;
             }
             $this->assertCount(3, $etape['choix'], 'les choix restent publics');
             // Chaque choix a sa réaction : aucun ne se distingue (le bon n'est pas trahi)
             $this->assertNotContains('', array_map(static fn (array $c): string => $c['reaction'] ?? '', $etape['choix']));
         }
-        $publie = (string) json_encode($publique, \JSON_UNESCAPED_UNICODE);
-        foreach (['Relis la fiche des citrons', 'craignent le froid', 'abritent la ville', 'salait les sardines'] as $secret) {
+        $publie = (string) json_encode([$publique, $this->jeu->configurationPublique($this->village)], \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
+        $this->assertStringContainsString('"objet":"marche/pres-fontaine"', $publie, 'contrôle : les barres obliques ne sont pas échappées');
+        foreach (['Relis la fiche des citrons', 'craignent le froid', 'abritent la ville', 'salait les sardines', 'grand récipient en terre cuite',
+            'Romains en remplissaient', 'pres-fontaine"]', 'village/pres-filets"]', 'brise de l', 'rincé à l\'eau douce'] as $secret) {
             $this->assertStringNotContainsString($secret, $publie);
         }
         // Manifeste public : ni la mission, ni ses secrets
@@ -102,7 +114,7 @@ class JeuWorldTripMissionsTest extends WebTestCase
         $chemin = $this->mission('Lea');
         $this->assertResponseIsSuccessful();
         $session = $this->appel('GET', $chemin, 'Lea')['session'];
-        $this->assertSame(2, $session['epreuve']['total']);
+        $this->assertSame(3, $session['epreuve']['total']);
         $this->assertFalse($session['epreuve']['partage']);
         $this->assertNull($session['epreuve']['essais'], 'essais illimités : une erreur ne bloque jamais');
         $this->assertNull($session['epreuve']['echeance'], 'pas de chrono');
@@ -131,13 +143,43 @@ class JeuWorldTripMissionsTest extends WebTestCase
         $this->assertSame(2, $moi['indices']);
         $this->assertNull($quiz['session']['epreuve']['fin']);
 
-        // Dialogue : la 2e étape ; la réussir finit la partie (toutes les étapes réglées)
+        // Dialogue : la 2e étape
         $this->assertFalse($this->appel('POST', "$chemin/verifier", 'Lea', ['reponse' => '1', 'element' => 1])['juste']);
         $dialogue = $this->appel('POST', "$chemin/verifier", 'Lea', ['reponse' => '3', 'element' => 1]);
         $this->assertTrue($dialogue['juste']);
         $this->assertStringContainsString('glace pilée', $dialogue['revele']['explication']);
-        $this->assertNotNull($dialogue['session']['epreuve']['fin'], 'mission réussie : la partie est finie');
-        $this->assertSame(2, $dialogue['session']['players'][0]['score']);
+        $this->assertNull($dialogue['session']['epreuve']['fin']);
+
+        // Collecte : l'objet donné (« scène/emplacement ») ; les citrons sont rendus, l'amphore finit la partie
+        $citrons = $this->appel('POST', "$chemin/verifier", 'Lea', ['reponse' => 'marche/devant-citrons', 'element' => 2]);
+        $this->assertFalse($citrons['juste']);
+        $this->assertStringNotContainsString('remplissaient', (string) $this->client->getResponse()->getContent());
+        $amphore = $this->appel('POST', "$chemin/verifier", 'Lea', ['reponse' => 'marche/pres-fontaine', 'element' => 2]);
+        $this->assertTrue($amphore['juste']);
+        $this->assertStringContainsString('amphore en terre cuite', $amphore['revele']['explication']);
+        $this->assertNotNull($amphore['session']['epreuve']['fin'], 'mission réussie : la partie est finie');
+        $moi = $amphore['session']['players'][0];
+        $this->assertSame(3, $moi['score']);
+        $this->assertSame(2, $moi['indices']);
+    }
+
+    public function testDeuxPlacementsDeuxVoyagesAuxMissionsDifferentes(): void
+    {
+        // Même interactif, autre configuration : le village côtier et la mission de Marco, jugée avec SES solutions
+        $this->jeu->setConfiguration($this->village);
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+        $publique = $this->jeu->configurationPublique($this->village);
+        $this->assertSame('village', $publique['destinations'][0]['scene']);
+        $this->assertSame(['filet-de-marco'], array_column($publique['destinations'][0]['missions'], 'id'));
+
+        $chemin = $this->mission('Noe', self::EPREUVE, 'filet-de-marco');
+        $this->assertResponseIsSuccessful();
+        $this->assertFalse($this->appel('POST', "$chemin/verifier", 'Noe', ['reponse' => '3', 'element' => 0])['juste'], 'la réponse de Rosa ne vaut rien ici');
+        $this->assertTrue($this->appel('POST', "$chemin/verifier", 'Noe', ['reponse' => '2', 'element' => 0])['juste']);
+        $this->assertFalse($this->appel('POST', "$chemin/verifier", 'Noe', ['reponse' => 'marche/pres-fontaine', 'element' => 1])['juste']);
+        $filet = $this->appel('POST', "$chemin/verifier", 'Noe', ['reponse' => 'village/pres-filets', 'element' => 1]);
+        $this->assertTrue($filet['juste']);
+        $this->assertNotNull($filet['session']['epreuve']['fin']);
     }
 
     public function testUneAutreMissionOuUnEmplacementSansMissionEstRefuse(): void
@@ -152,5 +194,6 @@ class JeuWorldTripMissionsTest extends WebTestCase
         $rapport = static::getContainer()->get(JeuxDeDonnees::class)->charger('worldtrip', simuler: true);
         // Chargement simulé sans erreur : la configuration du voyage est validée par le schéma du manifeste
         $this->assertContains('parcours:marche-mediterraneen', [...$rapport['crees'], ...$rapport['misAJour']]);
+        $this->assertContains('parcours:village-cotier', [...$rapport['crees'], ...$rapport['misAJour']]);
     }
 }

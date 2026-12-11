@@ -80,11 +80,19 @@ function emplacementsTous(title, description) {
     return choixParmi(title, liste.map((e) => e.id), liste.map((e) => e.libelle), { description, default: '' });
 }
 
+/** Réponses possibles d'une étape : le numéro d'un choix (quiz, dialogue) ou l'emplacement d'un objet (collecte). */
+function reponsesPossibles() {
+    const objets = plans.flatMap((p) => p.emplacements.filter((e) => e.pour.includes('objet'))
+        .map((e) => ({ id: `${p.id}/${e.id}`, libelle: `Objet : ${p.titre} · ${e.libelle}` })));
+    const choix = Array.from({ length: BORNES_MISSIONS.choixMax }, (_, i) => ({ id: String(i + 1), libelle: `Choix ${i + 1}` }));
+    return [...choix, ...objets];
+}
+
 /** Étape d'une mission (#392) : champs publics, puis les secrets jugés et révélés par le serveur. */
 const etape = () => ({
     title: 'Étape',
     type: 'object',
-    required: ['type', 'consigne', 'texte', 'choix', 'solution'],
+    required: ['type', 'consigne', 'texte', 'solution'],
     properties: {
         type: choixParmi('Type', Object.keys(TYPES_ETAPES), Object.values(TYPES_ETAPES).map((t) => t.libelle), {
             default: Object.keys(TYPES_ETAPES)[0],
@@ -92,15 +100,16 @@ const etape = () => ({
         consigne: chaine('Consigne', 1, 120, {
             description: 'Courte, affichée dans la liste des étapes et le bandeau de mission : « Réponds à la question de Rosa ».',
         }),
-        emplacement: emplacementsTous('Où se joue l\'étape', 'Le personnage (quiz ou dialogue) ou l\'objet (quiz) de cette destination '
-            + 'devant lequel l\'étape se joue. Vide : le personnage qui confie la mission. Un objet déjà mis dans le carnet : '
-            + 'l\'étape se joue avec le personnage de la mission.'),
+        emplacement: emplacementsTous('Où se joue l\'étape', 'Le personnage (quiz, dialogue, collecte) ou l\'objet (quiz) de cette '
+            + 'destination devant lequel l\'étape se joue. Vide : le personnage qui confie la mission. Collecte : le personnage '
+            + 'à qui rapporter l\'objet. Un objet déjà mis dans le carnet : l\'étape se joue avec le personnage de la mission.'),
         texte: chaine('Question ou réplique', 1, 400, {
-            description: 'Quiz : la question. Dialogue : ce que dit le personnage.', format: 'textarea',
+            description: 'Quiz : la question. Dialogue : ce que dit le personnage. Collecte : ce qu\'il dit quand le joueur revient le voir.',
+            format: 'textarea',
         }),
         choix: {
-            title: 'Choix du joueur',
-            description: `${BORNES_MISSIONS.choixMin} à ${BORNES_MISSIONS.choixMax} réponses, numérotées dans cet ordre (1, 2…).`,
+            title: 'Choix du joueur (quiz, dialogue)',
+            description: `${BORNES_MISSIONS.choixMin} à ${BORNES_MISSIONS.choixMax} réponses, numérotées dans cet ordre (1, 2…). Inutile pour une collecte.`,
             type: 'array',
             minItems: BORNES_MISSIONS.choixMin,
             maxItems: BORNES_MISSIONS.choixMax,
@@ -117,13 +126,37 @@ const etape = () => ({
                 },
             },
         },
+        reaction: chaine('Réaction à un mauvais objet (collecte)', 0, 300, {
+            description: 'Ce que dit le personnage en rendant un objet qui n\'est pas le bon. Vide : une réaction par défaut.',
+        }),
+        reactions: {
+            title: 'Réactions par objet (collecte, facultatives)',
+            description: 'Remplacent la réaction par défaut pour ces objets. Publiques : n\'y écrivez jamais la bonne réponse, et donnez-en '
+                + 'une à tous les objets de la destination ou à aucun (un seul objet sans réaction trahirait le bon).',
+            type: 'array',
+            maxItems: LIMITES.objets,
+            items: {
+                title: 'Réaction',
+                type: 'object',
+                required: ['objet', 'reaction'],
+                properties: {
+                    objet: { ...emplacements('objet'), title: 'Objet' },
+                    reaction: chaine('Réaction', 1, 300),
+                },
+            },
+        },
         solution: {
             title: 'Bonne réponse (secrète)',
-            description: 'Le numéro du bon choix (1 à 4). Jugée par le serveur, jamais envoyée au navigateur.',
+            description: 'Quiz, dialogue : le numéro du bon choix. Collecte : l\'objet (ou les objets) accepté. Jugée par le serveur, '
+                + 'jamais envoyée au navigateur.',
             type: 'array',
             minItems: 1,
             maxItems: 6,
-            items: chaine('Réponse acceptée', 1, 60),
+            uniqueItems: true,
+            items: (() => {
+                const r = reponsesPossibles();
+                return choixParmi('Réponse acceptée', r.map((x) => x.id), r.map((x) => x.libelle));
+            })(),
             'x-navinum': { secret: true, verification: { type: 'egalite' }, revele: ['explication'], epreuve: { partage: false } },
         },
         indices: {

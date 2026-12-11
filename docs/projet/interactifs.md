@@ -987,7 +987,25 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   existante). Le manifeste étant public, la mission d'exemple de Rosa (un quiz, un dialogue) est dans le jeu de données
   `data/jeux/worldtrip` (configuration du placement), pas dans les valeurs par défaut. Tests : `tests/missions.test.js`
   (lecture, enchaînement, reprise, mémoire) et `JeuWorldTripMissionsTest` (mission jugée par le serveur, aucun secret
-  publié). Partie 2 (#392) : étape de collecte, repères de mission, onglet « Missions » du carnet, gamification.
+  publié).
+- **Lot 3, partie 2/2 (#392) : collecte, repères, carnet, gamification.** Étape **collecte** : le joueur rapporte un
+  objet à un PNJ ; « Donner… » ouvre les objets de la destination déjà dans le carnet (dessin et nom), la réponse
+  envoyée est l'emplacement de l'objet (`marche/pres-fontaine`), la `solution` en accepte un ou plusieurs (liste `enum`
+  dans l'admin : numéros de choix et emplacements d'objets). Un mauvais objet est rendu (il reste dans le carnet) avec
+  la réaction du PNJ (`reaction` par défaut, `reactions` par objet, publiques : à tous ou à aucun). **Repères de
+  mission** : « ! » corail au-dessus d'un PNJ qui a une mission à confier (sans mission en cours), cible de l'étape en
+  cours en corail avec son nom et sa distance toujours visibles ; « Autour de moi » le dit aussi (« mission à
+  confier », « étape de mission »). **Carnet** : onglets « Objets » et « Missions n/N » (motif ARIA des onglets), par
+  destination : réussies (XP, « Choses apprises » repliées ; sans explication gardée, la réussite seule), en cours
+  (étape, consigne), à découvrir. **Gamification** (règles du manifeste, `scoreSession`) : `mission.terminee`
+  `{ groupe, joueur, mission }` envoyé à la fin de chaque mission, **avant** de quitter la partie ; XP
+  `max(10, total * 15 - indices * 5)` plus 20 sans indice (`si: termine`) ; médailles « Première mission » et « Mission
+  sans indice » (uniques ; « Sans un indice » est déjà celle des Archives oubliées). XP et médailles s'affichent dans
+  « Mission réussie », les XP restent dans le carnet (mémoire `reussies[].x`). Jeu de données : la mission de Rosa
+  en 3 étapes (quiz, dialogue, collecte de l'amphore) et un second parcours, « Le village côtier », avec la mission de
+  Marco : deux placements, deux voyages aux missions différentes. Tests : `tests/missions.test.js` (collecte, repères,
+  carnet, XP, manifeste) et `JeuWorldTripGamificationTest` (XP et médailles calculés par le serveur sur les deux
+  voyages, rien pour une mission pas finie).
 - **Plan unique** : le plan de chaque scène (`src/scenes/<id>/plan.json`) décrit les obstacles ; le jeu s'en sert pour les collisions et la
   caméra, le script Blender pour construire le modèle. Aucune physique (WebAssembly interdit par la CSP) : collisions
   maison en JavaScript, testées (`npm test`).

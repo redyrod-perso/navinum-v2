@@ -28,14 +28,14 @@ export async function commencerMission(mission, pseudo) {
 }
 
 /**
- * Réponse à l'étape `rang` : le numéro du choix (1 à 4), jugé par le serveur → { juste, explication }. Une étape déjà
+ * Réponse à l'étape `rang` : le numéro du choix (1 à 4) ou l'objet donné (« scène/emplacement »), jugé par le serveur → { juste, explication }. Une étape déjà
  * réussie (`deja` : la réponse précédente est passée mais sa confirmation s'est perdue) l'est toujours ; partie déjà
  * terminée (même cas à la dernière étape) : toutes les étapes sont réussies.
  */
-export async function repondre(rang, numero) {
+export async function repondre(rang, valeur) {
     let r;
     try {
-        r = await partie.verifier(String(numero), { element: rang });
+        r = await partie.verifier(String(valeur), { element: rang });
     } catch (e) {
         if (erreurs.est(e, 'PARTIE_TERMINEE') && partie.etat().etape === 'terminee') return { juste: true, explication: '' };
         throw e;
@@ -52,6 +52,17 @@ export async function demanderIndice(rang) {
         if (erreurs.est(e, 'CONFLIT')) return null;
         throw e;
     }
+}
+
+/**
+ * Mission réussie (partie terminée) : l'événement `mission.terminee` de la gamification, AVANT de quitter le groupe (le
+ * serveur y reprend le résultat de la partie : étapes, indices, règle `scoreSession` du manifeste). Rend les gains
+ * (`{ xp, medailles, totalXp }`), ou null (sans joueur, mode autonome, erreur : jamais bloquant).
+ */
+export async function signalerFin(mission) {
+    const etat = partie?.etat();
+    if (!etat?.groupe) return null;
+    return api.gamification.evenement('mission.terminee', { groupe: etat.groupe, joueur: etat.moi, mission: mission.id }).catch(() => null);
 }
 
 /** Quitte la partie (mission finie ou abandonnée) : plus de reprise possible. Sans erreur. */

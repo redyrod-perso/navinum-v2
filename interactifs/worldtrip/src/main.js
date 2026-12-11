@@ -5,7 +5,9 @@
  * Lot 2 (#387) : catalogue de scènes et voyage réglé dans l'admin (1 à 3 destinations, leurs PNJ et leurs objets),
  * point de sortie vers la destination suivante, carnet de tout le voyage.
  * Lot 3 (#392) : missions confiées par les PNJ, étapes quiz et dialogue jugées par l'épreuve du serveur (une partie
- * solo par mission, src/partie.js), indices, explications révélées, reprise après un rechargement.
+ * solo par mission, src/partie.js), indices, explications révélées, reprise après un rechargement (partie 1) ; étape
+ * collecte (« Donner… » un objet du carnet), repères de mission, onglet « Missions » du carnet, XP et médailles par les
+ * règles du manifeste (événement `mission.terminee`, partie 2).
  *
  * Organisation :
  * - src/scenes/ : catalogue des scènes (plan de chaque destination : obstacles, départ, emplacements nommés, #387) ;
@@ -41,14 +43,15 @@ import {
 } from './logique/carnet.js';
 import { obstaclesAuSol, sansObjetsRamasses } from './logique/deplacement.js';
 import {
-    bandeauDeMission, choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, missionAcceptee, missionAuPoint,
-    missionDeLaPartie, missionReussie, missionsDuVoyage,
+    bandeauDeMission, choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, marquesDeMission, missionAcceptee,
+    missionAuPoint, missionDeLaPartie, missionReussie, missionsDuCarnet, missionsDuVoyage, reponsesDeLEtape, xpDeMission,
+    xpDesGains,
 } from './logique/missions.js';
 import { PORTEE, aPortee, autourDeMoi, pointsPresents } from './logique/proximite.js';
 import { chemin } from './logique/trajet.js';
 import { lireVoyage, obstaclesDeDestination } from './logique/voyage.js';
 import {
-    commencerMission, demanderIndice, preparerPartie, quitterPartie, repondre, reprendrePartie,
+    commencerMission, demanderIndice, preparerPartie, quitterPartie, repondre, reprendrePartie, signalerFin,
 } from './partie.js';
 import { SCENES, SCENE_PAR_DEFAUT } from './scenes/index.js';
 
@@ -63,6 +66,8 @@ const jeu = {
     /** Joueur connecté (api.auth), ou null ; missions : { reussies, enCours } (src/logique/missions.js). */
     joueur: null,
     missions: { reussies: [], enCours: null },
+    /** Repères de mission de la destination : PNJ qui en confient une, cible de l'étape en cours (majBandeau()). */
+    marques: { offres: new Set(), cible: null },
     /** Mission en cours perdue au rechargement (délai de retour passé) : son titre, annoncé à l'entrée. */
     interrompue: null,
 };
@@ -159,14 +164,20 @@ async function retrouverMission() {
         };
         return;
     }
+    // Partie finie entre-temps (dernière réponse juste, puis rechargement) : la mission est réussie et ses XP comptés
+    // maintenant, avant de quitter le groupe (le serveur y reprend le résultat). Déjà comptée (réussie) : rien de plus.
+    const finie = mission && etat.etape === 'terminee' && !jeu.missions.reussies.some((r) => r.id === mission.id);
+    if (finie) {
+        const garde = memo?.id === mission.id ? memo : { id: mission.id, etape: mission.etapes.length, essais: [], indices: [], e: [], n: 0 };
+        jeu.missions = missionReussie({ ...jeu.missions, enCours: garde });
+        jeu.missions = xpDeMission(jeu.missions, mission.id, xpDesGains(await signalerFin(mission)));
+    }
     if (etat) await quitterPartie(); // finie, dans le lobby, ou d'une mission qui n'est plus là
-    if (!memo) return;
-    if (mission && mission.id === memo.id && etat.etape === 'terminee') {
-        jeu.missions = missionReussie(jeu.missions);
-    } else {
+    if (!finie && memo) {
         jeu.interrompue = missionsDuVoyage(jeu.voyage).find((m) => m.id === memo.id)?.titre ?? null;
         jeu.missions = { ...jeu.missions, enCours: null };
     }
+    if (!finie && !memo) return;
     sauver();
 }
 
@@ -280,6 +291,7 @@ function miseAJourInterface() {
         distance: p.distance,
         libelle: libelle(p),
         aPortee: p.id === proche?.id,
+        mission: p.id === jeu.marques.cible ? 'cible' : jeu.marques.offres.has(p.id) ? 'offre' : null,
         ecran: jeu.monde.projeter({ x: p.x, y: p.hauteur, z: p.z }),
     })));
     jeu.ecran.action(proche && !panneauOuvert() ? `${verbe(proche)} · ${libelle(proche)}` : null);
@@ -307,8 +319,10 @@ function apresPanneau() {
 const missionEnCours = () => (jeu.missions.enCours ? ici().missions.find((m) => m.id === jeu.missions.enCours.id) ?? null : null);
 const pointDe = (id) => ici().points.find((p) => p.id === id);
 
+/** Bandeau de mission du HUD et repères de mission (à chaque changement des missions ou du carnet). */
 function majBandeau() {
     jeu.ecran?.mission(bandeauDeMission(missionEnCours(), jeu.missions.enCours?.etape ?? 0));
+    jeu.marques = marquesDeMission(ici(), jeu.missions, ramassesDe(jeu.carnet, ici()));
 }
 
 /** « Accepter » : la partie solo de la mission démarre (le serveur prend les étapes de la configuration). */
@@ -337,15 +351,17 @@ function jouerEtape(point, mission, rang) {
     let reussie = false;
     ouvrirEtape(point, mission, rang, {
         pnj: pointDe(mission.pnj),
+        // Quiz, dialogue : les choix ; collecte : les objets de ce lieu déjà dans le carnet
+        reponses: reponsesDeLEtape(mission.etapes[rang], ici(), ramassesDe(jeu.carnet, ici())),
         essais,
         indices,
-        repondre: async (numero) => {
-            const r = await repondre(rang, numero);
+        repondre: async (valeur) => {
+            const r = await repondre(rang, valeur);
             if (r.juste) {
                 reussie = true;
                 jeu.missions = etapeReussie(jeu.missions, r.explication);
             } else {
-                jeu.missions = choixEssaye(jeu.missions, numero);
+                jeu.missions = choixEssaye(jeu.missions, valeur);
             }
             sauver();
             majBandeau();
@@ -367,18 +383,30 @@ function jouerEtape(point, mission, rang) {
     });
 }
 
-/** Toutes les étapes réussies : le serveur a fini la partie ; la mission passe dans les réussies. */
-function finirMission(mission) {
+/**
+ * Toutes les étapes réussies : le serveur a fini la partie ; la mission passe dans les réussies. Gamification : l'événement
+ * `mission.terminee` (le serveur reprend étapes et indices de la partie, règles du manifeste), puis on quitte le groupe ;
+ * XP et médailles gagnés s'affichent dans le panneau de réussite et les XP restent dans le carnet.
+ */
+async function finirMission(mission) {
     const { e: explications, n: indices } = jeu.missions.enCours;
+    // Gardée en mémoire après l'événement seulement : une page fermée avant le retrouve au rechargement
+    // (retrouverMission() : partie finie, XP comptés à ce moment-là)
     jeu.missions = missionReussie(jeu.missions);
-    sauver();
     majBandeau();
-    quitterPartie();
     annoncer(`Mission réussie : ${mission.titre}.`);
-    if (panneauOuvert()) return;
-    avantPanneau();
-    jeu.monde.occuper(pointDe(mission.pnj));
-    ouvrirReussite(mission, pointDe(mission.pnj), { explications, indices, surFermer: apresPanneau });
+    let reussite = null;
+    if (!panneauOuvert()) {
+        avantPanneau();
+        jeu.monde.occuper(pointDe(mission.pnj));
+        reussite = ouvrirReussite(mission, pointDe(mission.pnj), { explications, indices, surFermer: apresPanneau });
+    }
+    const gains = await signalerFin(mission);
+    await quitterPartie();
+    const xp = xpDesGains(gains);
+    reussite?.gains(gains, xp);
+    jeu.missions = xpDeMission(jeu.missions, mission.id, xp);
+    sauver();
 }
 
 /** Ce qui empêche d'accepter une mission, ou null. */
@@ -421,6 +449,7 @@ function interagir() {
             jeu.carnet = ramasser(jeu.carnet, ici(), objet.id, jeu.voyage);
             jeu.monde.retirerObjets(ramassesDe(jeu.carnet, ici()));
             jeu.ecran.compteur(compteObjets(jeu.carnet, ici()));
+            majBandeau(); // l'objet de l'étape en cours a pu quitter la scène (étape jouée avec le PNJ de la mission)
             sauver();
             jeu.aPortee = null;
             annoncer(`${libelle(objet)} : dans votre carnet. Objets trouvés : ${compteObjets(jeu.carnet, ici())}.`);
@@ -432,13 +461,14 @@ function interagir() {
 function carnet() {
     if (panneauOuvert()) return;
     avantPanneau();
-    ouvrirCarnet(jeu.carnet, jeu.voyage, { garde: jeu.garde, surFermer: apresPanneau });
+    ouvrirCarnet(jeu.carnet, jeu.voyage, { garde: jeu.garde, missions: missionsDuCarnet(jeu.voyage, jeu.missions), surFermer: apresPanneau });
 }
 
 function autour() {
     if (panneauOuvert()) return;
     avantPanneau();
     ouvrirAutour(autourDeMoi(jeu.monde.etat, pointsDuJeu()), {
+        marques: jeu.marques,
         surFermer: apresPanneau,
         surChoisir: (point) => {
             const { scene: plan, points } = ici();

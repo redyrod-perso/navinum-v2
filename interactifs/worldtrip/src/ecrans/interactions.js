@@ -116,8 +116,75 @@ export function ouvrirSortie(point, suivante, { avertissement = null, surPartir,
     return panneau;
 }
 
-/** Carnet de voyage : par destination, le lieu (visité ou non), les objets ramassés et des cases « à trouver ». */
-export function ouvrirCarnet(carnet, voyage, { garde, surFermer }) {
+/** Une mission de l'onglet « Missions » (src/logique/missions.js `missionsDuCarnet()`). */
+function ligneMission(m) {
+    if (m.etat === 'a-decouvrir') {
+        return el('li', { class: 'wt-carnet__mission wt-carnet__mission--a-decouvrir' },
+            el('span', { class: 'wt-carnet__case wt-carnet__case--mission', 'aria-hidden': 'true' }, '?'), 'Mission à découvrir');
+    }
+    if (m.etat === 'en-cours') {
+        return el('li', { class: 'wt-carnet__mission wt-carnet__mission--en-cours' },
+            el('p', { class: 'wt-carnet__mission-titre' }, m.titre, el('span', { class: 'nv-petit nv-doux' }, ` · en cours, étape ${m.etape}/${m.total}`)),
+            el('p', { class: 'nv-petit' }, m.consigne));
+    }
+    const bilan = [m.xp ? `+${m.xp} XP` : null, m.indices ? `${m.indices} indice${m.indices > 1 ? 's' : ''}` : 'sans indice'].filter(Boolean).join(' · ');
+    return el('li', { class: 'wt-carnet__mission wt-carnet__mission--reussie' },
+        el('p', { class: 'wt-carnet__mission-titre' }, m.titre, el('span', { class: 'nv-petit nv-doux' }, ` · réussie · ${bilan}`)),
+        // Explications retirées de la mémoire (4 Ko, les plus anciennes d'abord) : la réussite seule, sans liste vide
+        m.explications.length ? el('details', { class: 'wt-carnet__apprises' },
+            el('summary', {}, `Choses apprises (${m.explications.length})`),
+            el('ul', {}, m.explications.map((t) => el('li', {}, t)))) : null);
+}
+
+/** Onglet « Missions » : par destination qui en a, ses missions réussies, en cours et à découvrir. */
+function listeMissions(missions) {
+    return missions.destinations.map((d, i) => {
+        const idTitre = `wt-carnet-missions-${i}`;
+        return el('section', { class: 'wt-carnet__destination', 'aria-labelledby': idTitre },
+            el('h3', { id: idTitre, class: 'wt-panneau__sous-titre' }, d.titre),
+            el('ul', { class: 'wt-carnet__missions' }, d.missions.map(ligneMission)));
+    });
+}
+
+/**
+ * Onglets du carnet (« Objets », « Missions n/N ») : motif ARIA des onglets, flèches gauche et droite, Début et Fin.
+ * `onglets` : [{ id, titre, contenu }]. Seul le contenu de l'onglet choisi défile.
+ */
+function onglets(liste) {
+    const tabs = liste.map((o, i) => el('button', {
+        type: 'button', role: 'tab', id: `wt-onglet-${o.id}`, class: 'wt-onglet', 'aria-controls': `wt-carnet-${o.id}`,
+        'aria-selected': String(i === 0), tabindex: i === 0 ? '0' : '-1', onclick: () => choisir(i),
+    }, o.titre));
+    const panneaux = liste.map((o, i) => el('div', {
+        role: 'tabpanel', id: `wt-carnet-${o.id}`, class: 'wt-carnet__liste', 'aria-labelledby': `wt-onglet-${o.id}`, hidden: i !== 0,
+    }, o.contenu));
+    function choisir(n, focus = false) {
+        tabs.forEach((t, i) => {
+            t.setAttribute('aria-selected', String(i === n));
+            t.tabIndex = i === n ? 0 : -1;
+            panneaux[i].hidden = i !== n;
+        });
+        if (focus) tabs[n].focus();
+    }
+    const barre = el('div', {
+        role: 'tablist', class: 'wt-onglets', 'aria-label': 'Carnet',
+        onkeydown: (e) => {
+            const n = tabs.indexOf(document.activeElement);
+            if (n < 0) return;
+            const cible = { ArrowRight: n + 1, ArrowLeft: n - 1, Home: 0, End: tabs.length - 1 }[e.key];
+            if (cible === undefined) return;
+            e.preventDefault();
+            choisir((cible + tabs.length) % tabs.length, true);
+        },
+    }, tabs);
+    return [barre, ...panneaux];
+}
+
+/**
+ * Carnet de voyage : par destination, le lieu (visité ou non), les objets ramassés et des cases « à trouver » ; onglet
+ * « Missions n/N » quand le voyage en a (#392 : `missions` = `missionsDuCarnet()`).
+ */
+export function ouvrirCarnet(carnet, voyage, { garde, missions = null, surFermer }) {
     const sections = voyage.map((destination) => {
         const visite = carnet.lieux.includes(cleLieu(destination));
         const objets = destination.points.filter((p) => p.type === 'objet');
@@ -141,8 +208,13 @@ export function ouvrirCarnet(carnet, voyage, { garde, surFermer }) {
         titre: 'Carnet de voyage',
         classe: 'wt-panneau--carnet',
         contenu: [
-            // Seule la liste défile (3 destinations de 6 objets) : le titre et « Fermer » restent visibles
-            el('div', { class: 'wt-carnet__liste' }, sections),
+            // Seule la liste défile (3 destinations de 6 objets) : le titre, les onglets et « Fermer » restent visibles
+            ...(missions?.total
+                ? onglets([
+                    { id: 'objets', titre: 'Objets', contenu: sections },
+                    { id: 'missions', titre: `Missions ${missions.faites}/${missions.total}`, contenu: listeMissions(missions) },
+                ])
+                : [el('div', { class: 'wt-carnet__liste' }, sections)]),
             garde ? null : el('p', { class: 'nv-petit nv-doux' }, 'Sans joueur connecté, le carnet n’est pas gardé après cette visite.'),
             el('div', { class: 'wt-panneau__actions' },
                 el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => panneau.fermer() }, 'Fermer')),
@@ -154,16 +226,22 @@ export function ouvrirCarnet(carnet, voyage, { garde, surFermer }) {
 
 /**
  * « Autour de moi » : les points d'intérêt et leur distance, du plus proche au plus loin ; en choisir un fait marcher
- * le personnage jusqu'à lui (`surChoisir(point)`).
+ * le personnage jusqu'à lui (`surChoisir(point)`). `marques` (#392, repères de mission, src/logique/missions.js) : le
+ * personnage qui confie une mission et le lieu de l'étape en cours sont signalés (les repères 3D sont purement visuels).
  */
-export function ouvrirAutour(proches, { surChoisir, surFermer }) {
+export function ouvrirAutour(proches, { marques = null, surChoisir, surFermer }) {
     let panneau = null;
+    const mention = (point) => {
+        if (marques?.cible === point.id) return 'étape de mission';
+        return marques?.offres.has(point.id) ? 'mission à confier' : null;
+    };
     const liste = el('ul', { class: 'wt-autour' }, proches.map((point) => el('li', {},
         el('button', {
             type: 'button',
             class: 'nv-bouton wt-autour__point',
             onclick: () => { panneau.fermer(); surChoisir(point); },
-        }, el('span', {}, libelle(point)), el('span', { class: 'nv-doux' }, texteDistance(point.distance))))));
+        }, el('span', {}, libelle(point), mention(point) ? el('span', { class: 'wt-autour__mission nv-petit' }, ` · ${mention(point)}`) : null),
+        el('span', { class: 'nv-doux' }, texteDistance(point.distance))))));
     panneau = ouvrirPanneau({
         titre: 'Autour de moi',
         classe: 'wt-panneau--autour',

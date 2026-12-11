@@ -700,6 +700,20 @@ await api.memoire.effacer();              // « Recommencer de zéro »
   - **Une partie solo par activité** : une mission courte jouée seul (`partie.creer()`, groupe privé, puis
     `demarrer(id, { epreuve })`) profite de tout le moteur (verdicts, indices, `revele`, score, `reprendre()`) sans
     serveur propre au jeu ; l'étape en cours se lit dans le score si les éléments se jouent dans l'ordre.
+  - **Fin d'une partie solo et gamification (#392)** : envoyer l'événement de fin (règle `scoreSession`, payload
+    `{ groupe, joueur }`) **avant** `partie.quitter()` : le serveur relit le résultat du joueur dans la partie, un
+    joueur parti n'y est plus (score 0, rien de gagné). Ne marquer la réussite dans `api.memoire` qu'après
+    l'événement : une page fermée entre les deux retrouve la partie finie au rechargement (`reprendre()`) et envoie
+    l'événement à ce moment-là, une seule fois (WorldTrip, `retrouverMission()`).
+  - **Réponses de natures différentes dans une même épreuve** : une liste `enum` pour la solution (« Choix 1 »…
+    « Choix 4 », puis les emplacements d'objets « Objet : Le marché · près de la fontaine ») donne un menu dans l'admin
+    au lieu d'un texte à recopier, et le jeu envoie exactement ces valeurs (`verifier('marche/pres-fontaine')`).
+    Une réaction publique par objet donné obéit à la même règle que les choix : à tous ou à aucun.
+- **Libellés des médailles** : une médaille est identifiée par son libellé, partagé par tous les interactifs. Une
+  médaille de même libellé déjà déclarée par un autre jeu n'est ni recréée ni rattachée (`medaillesPartagees` à
+  l'import) : la règle attribuerait la médaille de l'autre jeu (sa description, et « unique » : déjà gagnée là-bas, plus
+  jamais ici). Vérifier les libellés existants (`grep -h '"libelle"' public/interactifs/*/navinum.json`) ; WorldTrip
+  a ainsi « Mission sans indice », « Sans un indice » étant aux Archives oubliées.
 - **Épreuve** (`x-navinum.epreuve` du secret) : `partage` (un élément trouvé l'est pour tout le groupe, défaut) ou non
   (chacun joue chaque élément), `essais` (par élément visé), `nombre` (pointeur ou entier), `mode` et `duree`
   (pointeurs, défauts `/mode` et `/duree`), `tirage` et `passer` (#345, voir plus haut). Le moteur est **le même pour tous les jeux** : aucun nom de jeu dans le
