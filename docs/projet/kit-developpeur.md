@@ -182,6 +182,20 @@ partie.onSignal(({ joueur, type, donnees, moi, a }) => {
   personnage avance de plusieurs cases en une image. Un téléport (vie perdue, retour au départ) se signale explicitement.
 - **Signaux manqués** (arrivée en cours de jeu, coupure) : un numéro qui saute → aller d'un coup au premier point
   reçu, sans inventer le trajet entre les deux.
+- **Numéroter à partir du temps écoulé**, pas de 1 : une page rechargée repart sinon à 1 et tous ses signaux sont
+  ignorés comme « anciens » (Dévoilement : `numeroDeDepart`, dixièmes de seconde depuis le départ de la manche).
+- **Chaque appareil juge son propre personnage** (Dévoilement, #335, `src/logique/reseau.js`) : ce qu'un autre
+  appareil voit de lui (un contact, une collision) devient une **demande** que son appareil vérifie, avec de quoi
+  reconnaître la situation (ex. le début du tracé touché : une demande en retard ne vaut plus pour le tracé suivant).
+  Un résultat qui dépend de ce que chacun voit un peu différemment (la zone gagnée dépend de la place des ennemis) :
+  annoncer **ce qui a décidé** (les positions vues), pas seulement le résultat. Les totaux de chacun voyagent dans ses
+  signaux et font foi en fin de manche ; le plus récent (numéro le plus grand) l'emporte, quel que soit l'ordre
+  d'arrivée. Une page rechargée n'annonce pas ses totaux (remis à zéro) avant d'avoir retrouvé l'état.
+- **Départ d'un joueur** : `parti` (page quittée proprement) **ou** absent de `presents` depuis quelques secondes : un
+  téléphone éteint ou une page tuée n'envoie aucun avis de départ.
+- **Reprise en cours de manche** : ce que les signaux ne gardent pas (la grille) se demande aux autres ; l'un d'eux
+  (le premier présent, le même partout) l'écrit dans l'état partagé (16 Ko : coder en plages), avec l'heure, pour
+  qu'un instantané plus ancien qu'une demande ne soit pas repris.
 
 ### Briques d'équipe : positions, arbitre, vote, écran (`partie.positions`, `partie.arbitre`, `NavinumAPI.equipe`, 0.54.0, #369)
 

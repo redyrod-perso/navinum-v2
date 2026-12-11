@@ -122,17 +122,27 @@ export function noterEvenement(e) {
     if (jeu.reseau?.annonces) noterEvenements(jeu.reseau.annonces, [e], MOI);
 }
 
+/** Absent de la présence temps réel depuis plus longtemps (ms) : parti (téléphone éteint, réseau coupé). */
+const ABSENCE_MAX = 5000;
+
 /**
- * Joueurs partis (page fermée, partie quittée) : leur mineur disparaît, leur surface reste ; revenus, ils reprennent
- * au bord. Aucun bot n'est ajouté, la manche continue même avec un seul joueur.
+ * Joueurs partis (page fermée, partie quittée, ou absents de la présence depuis ABSENCE_MAX) : leur mineur disparaît,
+ * leur surface reste ; revenus, ils reprennent au bord. Aucun bot n'est ajouté, la manche continue même avec un seul
+ * joueur. Appelée à chaque changement de la partie et à chaque image (délai d'absence).
  */
-function majPresents(e) {
+export function majPresents(e = jeu.reseau?.partie.etat()) {
     const r = jeu.reseau;
     if (!r?.commencee || !jeu.etat || !e?.joueurs) return;
+    r.absences ??= {};
+    const maintenant = performance.now();
     for (const j of jeu.etat.joueurs) {
         if (j.rang === MOI || !j.distant) continue;
-        const infos = e.joueurs.find((x) => x.nom === jeu.partie.noms[j.rang]);
-        const parti = Boolean(infos?.parti);
+        const nom = jeu.partie.noms[j.rang];
+        const infos = e.joueurs.find((x) => x.nom === nom);
+        const absent = Array.isArray(e.presents) && e.presents.length > 0 && !e.presents.includes(nom);
+        if (!absent) delete r.absences[nom];
+        else r.absences[nom] ??= maintenant;
+        const parti = Boolean(infos?.parti) || (absent && maintenant - r.absences[nom] > ABSENCE_MAX);
         if (parti === j.parti) continue;
         if (parti) {
             retirerJoueur(jeu.etat, j);
@@ -215,6 +225,7 @@ export function directionDistante(j, dt) {
  */
 export function emettre(r) {
     majHote();
+    majPresents();
     const j = moi();
     noter(r.emetteur, j.curseur, jeu.pause ? null : jeu.commandes.direction(), j.vies);
     const maintenant = performance.now();
@@ -231,8 +242,9 @@ export function emettre(r) {
     if (donnees.e) r.dernierEnnemis = maintenant;
     if (donnees.q) r.instantane.demande = maintenant;
     if (donnees.f) r.finEnvoyee = true;
-    // Ses totaux (surface, score, points de la manche) : ils font foi en fin de manche
-    const signal = { m: jeu.partie.numero, ...donnees, s: totauxDe(j) };
+    // Ses totaux (surface, score, points de la manche) : ils font foi en fin de manche ; pas avant l'instantané quand la
+    // page a été rechargée (ses totaux sont alors à zéro et écraseraient les bons chez les autres)
+    const signal = { m: jeu.partie.numero, ...donnees, ...(r.instantane ? {} : { s: totauxDe(j) }) };
     // 512 octets au plus : l'état des ennemis attend le signal suivant plutôt que de faire perdre des points
     if (JSON.stringify(signal).length > 500) delete signal.e;
     try {

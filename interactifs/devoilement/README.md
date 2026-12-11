@@ -1,6 +1,6 @@
 # Dévoilement (#177)
 
-Jeu à plusieurs de capture de zones (1.10.0, #333, #334, #335), en JavaScript sans framework + Vite, créé à partir du modèle
+Jeu à plusieurs de capture de zones (1.11.0, #333, #334, #335), en JavaScript sans framework + Vite, créé à partir du modèle
 (`bin/nouvel-interactif`). Chaque mineur trace des lignes dans le voile ; chaque zone fermée sans rôdeur dévoile un
 morceau de l'image du niveau et compte pour sa surface. Toucher le tracé d'un autre y allume une mèche. La plus grande
 surface gagne la manche ; jamais seul : le second mineur est un bot (#334), animé par la page. À plusieurs (#335),
@@ -49,8 +49,11 @@ npm run tournoi                       # bot (#334) : centaines de manches simul�
   `parchemin`, `nuit`), commandes (clavier, flèches tactiles), sons synthétisés (Web Audio).
 - `public/graphismes/` : le mineur (5 poses) et la matière du voile, dessinés par `outils/generer-graphismes.py`
   (`python3 outils/generer-graphismes.py`, Pillow, reproductible) ; licence CC0, voir `LICENCE-GRAPHISMES.md`.
-- **Réseau** (#335, partie 1/2 ; 1.10.0) : `src/logique/reseau.js`, logique pure testée par `tests/reseau.test.js`
-  (deux moteurs jouent la même manche comme deux appareils : même chemin, même tracé fermé, mêmes surfaces).
+- **Réseau** (#335 ; 1.10.0, puis 1.11.0) : `src/logique/reseau.js`, logique pure testée par `tests/reseau.test.js`
+  (deux moteurs jouent la même manche comme deux appareils : même chemin, même tracé fermé, mêmes surfaces) et
+  `tests/annonces.test.js` (plusieurs appareils simulés échangent les vrais signaux : capture, contact, totaux, départ,
+  instantané). Côté page : `src/partie/reseau.js` (signaux, hôte, manches, annonces) et `src/ecrans/salle.js`
+  (accueil, code, salle d'attente) ; `src/contexte.js` (état commun) et `src/affichage/dom.js` (rendu).
   - Salle d'attente `api.multijoueur` : créer une partie (groupe privé, au niveau à reprendre ou au premier : option
     `niveau` de la partie), la rejoindre par son code ou le lien d'invitation (« Inviter un proche dans le groupe » :
     feuille de partage, sinon copie) ; joueurs présents avec couleur, initiale et place de départ ; seul, le bot et son
@@ -69,8 +72,21 @@ npm run tournoi                       # bot (#334) : centaines de manches simul�
     démarrage, temps restant calculé depuis ce départ ; l'hôte annonce la fin et le départ de la suivante (50 s plus
     tard : classement, cartel et quiz) dans l'état partagé (`{ manches, fins }`) ; les autres finissent une fois joués
     ses derniers chemins. Pause : seul son mineur s'arrête, la manche continue pour les autres.
+  - **Chacun juge de son mineur** (1.11.0) : un contact vu ici sur un mineur distant devient une demande `t`
+    ([rang, début du tracé]) ; l'appareil touché la vérifie, allume la mèche et l'annonce (`c` : [par, position × 10]) ;
+    les autres la font avancer à la même vitesse ; lui seul décide de la vie perdue. Une capture est annoncée avec les
+    rôdeurs vus par celui qui capture (`k` : [x, y, rôdeurs]) : la zone gagnée est la même partout, même si les
+    rôdeurs ne sont pas vus au même endroit. Chaque signal porte les totaux du joueur (`s` : surface, score, points
+    de la manche), qui font foi en fin de manche (le plus récent l'emporte ; le classement attend le dernier signal de
+    chacun, `f`, 3,5 s au plus).
+  - **Départs** : joueur parti (page quittée, ou absent de la présence plus de 5 s) : son mineur disparaît, sa surface
+    reste, aucun bot n'est ajouté, la manche continue même avec un seul joueur.
+  - **Reconnexion** : page rechargée en pleine manche, le joueur demande la grille (`q`) ; le premier joueur présent
+    l'écrit dans l'état partagé (`instantane` : grille en plages, totaux, vies, ennemis, quelques Ko) ; son mineur reste
+    immobile jusque-là (4 s au plus) et reprend au bord. Ses signaux sont numérotés à partir du temps écoulé dans la
+    manche : chez les autres, il saute à son premier point.
+  - Manifeste : `x-navinum.signaux.intervalle` = 250 ms (4 signaux par seconde et par joueur).
   - Mode borne : un joueur et son bot sur la borne, comme avant.
-  - Partie 2/2 (à venir) : contacts et captures annoncés, départs, reconnexion.
 - `src/main.js` : écrans et liaison avec Navinum (configuration, joueur, mémoire du joueur, événements).
 
 Détails : `docs/projet/interactifs.md` (section « Dévoilement »).

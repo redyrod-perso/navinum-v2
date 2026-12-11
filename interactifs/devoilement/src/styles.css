@@ -27,6 +27,8 @@
 }
 @media (min-width: 48rem) {
     .dv-jeu { grid-template-columns: minmax(0, 2fr) minmax(15rem, 1fr); align-items: start; }
+    /* 4 joueurs et plus (#335) : cartes sur deux colonnes, le panneau reste à la hauteur du plateau */
+    .dv-cartes:has(> :nth-child(4)) { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
 }
 /* Cadre du plateau : un liseré, une marge sombre et un filet, comme le cadre d'une œuvre (hors du canvas, qui garde
    les gardiens du bord entiers) */
