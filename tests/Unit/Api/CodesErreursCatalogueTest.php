@@ -22,6 +22,7 @@ final class CodesErreursCatalogueTest extends TestCase
         'CASCADE',              // onDelete Doctrine
         'SUPPRIMER',            // mot de confirmation de la suppression de compte (RGPD)
         'UID', 'CSP',           // libellés de formulaires de l'admin
+        'RIFF', 'WEBP',         // signature d'une image WebP (analyse de portrait, #405)
     ];
 
     /** Contrôleurs qui répondent en JSON : toute réponse `['error' => …]` y porte un `code`. */

@@ -32,6 +32,10 @@ services:
         class: Twig\Extra\Markdown\LeagueMarkdown
         arguments: ['@app.commonmark']
 
+    # Analyse de portrait (#405) : Cloudflare Workers AI si configuré, sinon désactivée
+    App\Avatar\AnalyseurPortrait:
+        factory: ['@App\Avatar\AnalyseurPortraitFabrique', 'creer']
+
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
 
