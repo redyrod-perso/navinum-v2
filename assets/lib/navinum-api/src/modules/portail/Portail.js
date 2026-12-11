@@ -101,6 +101,49 @@ export class Portail {
             throw error;
         }
     }
+
+    /**
+     * Le portail peut-il proposer de composer l'avatar d'après une photo (#405) ? `disponible` : le service d'analyse
+     * est configuré sur ce Navinum ; `autorise` : le joueur connecté peut envoyer une photo (false : moins de 15 ans
+     * d'après sa date de naissance ; null : pas de joueur, ou âge inconnu du serveur à demander). Sans service ou sans
+     * autorisation, reste le mode « couleurs seulement » ({@link module:avatar/Avatar.mesurerCouleurs}), sans envoi.
+     * Ne lève pas : en cas d'échec, `{ disponible: false, autorise: null }`.
+     * @returns {Promise<{disponible: boolean, autorise: ?boolean}>}
+     *
+     * @example
+     * const { disponible, autorise } = await api.portail.analysePortrait();
+     */
+    async analysePortrait() {
+        const joueur = this.api.auth.joueur();
+        const token = joueur && joueur.token && !ModeInvite.expire(joueur) ? joueur.token : undefined;
+        try {
+            const etat = await this.api.portails.analysePortrait(token);
+            return { disponible: etat.disponible === true, autorise: typeof etat.autorise === 'boolean' ? etat.autorise : null };
+        } catch {
+            return { disponible: false, autorise: null };
+        }
+    }
+
+    /**
+     * Envoie un portrait cadré pour composer l'avatar (#405) et rend les réglages proposés par le serveur (formes, et
+     * couleurs en secours), à fusionner avec les couleurs mesurées par {@link module:avatar/Avatar.reglagesDepuisPhoto}.
+     * La photo n'est ni gardée ni journalisée par Navinum. À n'appeler qu'après le consentement du joueur.
+     * @param {string} image - JPEG ou WebP en base64 ou en adresse `data:` (512 px suffisent, 700 Ko au plus)
+     * @param {{consentement: boolean}} options - `consentement: true` obligatoire (sinon `VALIDATION`, sans envoi)
+     * @returns {Promise<Object>} proposition, ex. `{ coupe: 'boucles', accessoire: 'lunettes', peau: 'brune' }`
+     * @throws {NavinumAPIError} `NON_IDENTIFIE`, `VALIDATION`, `NON_AUTORISE` (moins de 15 ans),
+     *         `TROP_DE_TENTATIVES` (5 par jour), `SERVEUR` (service désactivé ou en échec)
+     *
+     * @example
+     * const proposition = await api.portail.analyserPortrait(canvas.toDataURL('image/jpeg', 0.85), { consentement: true });
+     */
+    async analyserPortrait(image, { consentement } = {}) {
+        if (consentement !== true) throw erreurs.creer('VALIDATION', 'Accepte l\'utilisation de ta photo pour composer ton avatar.');
+        const joueur = await this.api.auth.reprendre();
+        if (!joueur) throw erreurs.creer('NON_IDENTIFIE', 'Connecte-toi pour composer ton avatar.');
+        const reponse = await this.api.portails.analyserPortrait(joueur.token, { image, consentement: true });
+        return reponse && typeof reponse.proposition === 'object' && reponse.proposition ? reponse.proposition : {};
+    }
 }
 
 export default Portail;

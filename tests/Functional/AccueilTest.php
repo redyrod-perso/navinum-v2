@@ -199,6 +199,11 @@ class AccueilTest extends WebTestCase
         $reglages = array_merge(...$createur->filter('[role="tab"]')->each(fn ($o) => explode(' ', $o->attr('data-reglages'))));
         $this->assertEqualsCanonicalizing(array_keys(AvatarReglages::valeurs()), $reglages);
         $this->assertCount(0, $createur->filter('button:not([type="button"])'), 'aucun bouton du créateur n\'envoie le formulaire du profil');
+        // Avatar d'après une photo (#405) : âge, caméra ou fichier, consentement avant l'envoi, « couleurs seulement »
+        $this->assertSame(['age', 'camera', 'accord', 'attente', 'resultat'], $createur->filter('.portail-photo [data-etape]')->each(fn ($e) => $e->attr('data-etape')));
+        $this->assertSame('image/*', $createur->filter('.portail-photo input[type="file"]')->attr('accept'));
+        $this->assertCount(1, $createur->filter('[data-etape="accord"] [data-envoi="oui"]'));
+        $this->assertCount(1, $createur->filter('[data-etape="accord"] [data-envoi="non"]'), 'couleurs seulement, sans envoi');
         foreach (['pseudo', 'prenom', 'nom', 'dateNaissance', 'codePostal', 'ville', 'newsletter'] as $champ) {
             // Dans la page (main) : la popin de connexion, hors de main, a aussi un pseudo
             $this->assertCount(1, $crawler->filter("main [name=\"$champ\"]"), $champ);

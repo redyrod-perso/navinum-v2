@@ -137,6 +137,95 @@ export function reglagesDepuis(proposition) {
 }
 
 /**
+ * Cadrage d'un portrait (#405), en fractions du côté d'une image carrée : l'ovale où le joueur place son visage, et les
+ * zones où {@link mesurerCouleurs} lit la peau (les deux joues) et les cheveux (au-dessus du front, juste au-dessus de
+ * l'ovale). Le portail dessine l'ovale à ces mêmes positions. Chaque zone : `[x0, y0, x1, y1]`.
+ * @type {{ovale: {cx: number, cy: number, rx: number, ry: number}, peau: number[][], cheveux: number[][]}}
+ */
+export const CADRAGE = Object.freeze({
+    ovale: Object.freeze({ cx: 0.5, cy: 0.54, rx: 0.29, ry: 0.37 }),
+    peau: Object.freeze([Object.freeze([0.3, 0.58, 0.4, 0.66]), Object.freeze([0.6, 0.58, 0.7, 0.66])]),
+    cheveux: Object.freeze([Object.freeze([0.38, 0.07, 0.62, 0.14])]),
+});
+
+/** Écart (ΔE CIELAB) en deçà duquel un pixel est « de la même couleur » que la médiane de sa zone */
+const ECART_MEME_COULEUR = 18;
+/** Part des pixels d'une zone proches de sa médiane pour que la mesure soit sûre (sinon : ombre, mèche, fond…) */
+const PART_SURE = 0.6;
+
+const hex2 = (n) => Math.round(Math.min(255, Math.max(0, n))).toString(16).padStart(2, '0');
+
+/** Couleur médiane d'un ensemble de zones, ou null si elles sont trop petites ou trop mêlées. */
+function couleurDesZones(pixels, largeur, hauteur, zones) {
+    const canaux = [[], [], []];
+    for (const [x0, y0, x1, y1] of zones) {
+        for (let y = Math.floor(y0 * hauteur); y < Math.min(hauteur, Math.ceil(y1 * hauteur)); y++) {
+            for (let x = Math.floor(x0 * largeur); x < Math.min(largeur, Math.ceil(x1 * largeur)); x++) {
+                const i = (y * largeur + x) * 4;
+                canaux[0].push(pixels[i]);
+                canaux[1].push(pixels[i + 1]);
+                canaux[2].push(pixels[i + 2]);
+            }
+        }
+    }
+    const n = canaux[0].length;
+    if (n < 16) return null;
+    const mediane = canaux.map((c) => [...c].sort((a, b) => a - b)[n >> 1]);
+    const reference = lab(mediane);
+    let proches = 0;
+    for (let i = 0; i < n; i++) {
+        const l = lab([canaux[0][i], canaux[1][i], canaux[2][i]]);
+        if (Math.hypot(l[0] - reference[0], l[1] - reference[1], l[2] - reference[2]) < ECART_MEME_COULEUR) proches++;
+    }
+    return proches / n >= PART_SURE ? `#${mediane.map(hex2).join('')}` : null;
+}
+
+/**
+ * Couleurs de la peau et des cheveux mesurées sur un portrait cadré selon {@link CADRAGE}, sans réseau : rien ne quitte
+ * l'appareil. Une couleur est `null` quand la mesure n'est pas sûre (zone trop mêlée : ombre, mèche, fond).
+ * @param {Uint8ClampedArray|number[]} pixels - Pixels RGBA (`ImageData.data`) d'une image carrée cadrée
+ * @param {number} largeur
+ * @param {number} hauteur
+ * @returns {{peau: ?string, cheveux: ?string}} couleurs `#rrggbb`
+ * @example
+ * const { data, width, height } = contexte.getImageData(0, 0, 512, 512);
+ * const couleurs = NavinumAPI.avatar.mesurerCouleurs(data, width, height);
+ */
+export function mesurerCouleurs(pixels, largeur, hauteur) {
+    if (!pixels || !(largeur > 0) || !(hauteur > 0) || pixels.length < largeur * hauteur * 4) return { peau: null, cheveux: null };
+    return {
+        peau: couleurDesZones(pixels, largeur, hauteur, CADRAGE.peau),
+        cheveux: couleurDesZones(pixels, largeur, hauteur, CADRAGE.cheveux),
+    };
+}
+
+/**
+ * Réglages composés d'après une photo (#405), à partir des réglages en cours : les couleurs mesurées dans le
+ * navigateur ({@link mesurerCouleurs}) l'emportent ; la proposition du serveur (`api.portail.analyserPortrait`) donne
+ * les formes (coupe, accessoire…) et, en secours seulement, les couleurs que la mesure n'a pas sûres. Toute valeur
+ * inconnue est ignorée ; le reste (visage, yeux, tenue…) ne change pas. Ne lève jamais d'erreur.
+ * @param {*} actuels - Réglages en cours (ramenés au catalogue)
+ * @param {{couleurs?: Object, proposition?: Object}} [sources] - `couleurs` mesurées, `proposition` du serveur
+ *        (absente en mode « couleurs seulement »)
+ * @returns {ReglagesAvatar}
+ * @example
+ * brouillon = NavinumAPI.avatar.reglagesDepuisPhoto(brouillon, { couleurs, proposition });
+ */
+export function reglagesDepuisPhoto(actuels, { couleurs: mesurees, proposition } = {}) {
+    const reglages = reglagesDepuis(actuels);
+    for (const source of [proposition, mesurees]) {
+        if (!source || typeof source !== 'object') continue;
+        for (const cle of REGLAGES) {
+            const valeur = propre(source, cle);
+            if (valeur === undefined || valeur === null) continue;
+            const retenue = propre(CATALOGUE.couleurs, cle) ? couleurProche(cle, valeur) : (valeurs(cle).includes(valeur) ? valeur : null);
+            if (retenue) reglages[cle] = retenue;
+        }
+    }
+    return reglages;
+}
+
+/**
  * Réglages tirés au hasard (« Au hasard »).
  * @param {function(): number} [alea=Math.random] - Tirage dans [0, 1[ (une graine dans les tests)
  * @returns {ReglagesAvatar}
@@ -331,7 +420,8 @@ export function element(reglages, { nom, taille, document: doc = globalThis.docu
  * Fonctions de l'avatar, regroupées : `NavinumAPI.avatar` et `api.avatar`.
  * @type {{CATALOGUE: Object, REGLAGES: string[], valeurs: function, reglagesValides: function, reglagesDepuis: function,
  *         couleurProche: function, auHasard: function, libelle: function, couleurs: function, dessiner: function,
- *         dessinerAvatar: function, element: function}}
+ *         dessinerAvatar: function, element: function, CADRAGE: Object, mesurerCouleurs: function,
+ *         reglagesDepuisPhoto: function}}
  */
 export const avatar = Object.freeze({
     CATALOGUE,
@@ -346,6 +436,9 @@ export const avatar = Object.freeze({
     dessiner: dessinerAvatar,
     dessinerAvatar,
     element,
+    CADRAGE,
+    mesurerCouleurs,
+    reglagesDepuisPhoto,
 });
 
 export default avatar;

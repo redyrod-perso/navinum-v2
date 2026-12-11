@@ -24,10 +24,11 @@
             <h2 class="portail-createur-titre" id="titre-createur">Mon avatar</h2>
             <button type="button" class="nv-bouton nv-bouton--principal" data-action="portail--avatar#valider">Valider</button>
         </div>
-        <div class="portail-createur-corps">
+        <div class="portail-createur-corps" data-portail--avatar-target="corps">
             <div class="portail-createur-apercu">
                 <div class="portail-createur-dessin" data-portail--avatar-target="apercu"></div>
                 <button type="button" class="nv-bouton" data-action="portail--avatar#hasardCreateur">Au hasard</button>
+                <button type="button" class="nv-bouton" data-action="portail--avatar#ouvrirPhoto">À partir d'une photo</button>
                 <p class="nv-petit nv-doux portail-createur-annonce" role="status" data-portail--avatar-target="annonce"></p>
             </div>
             <div class="portail-createur-choix">
@@ -48,6 +49,70 @@
                 </div>
                 <div class="portail-createur-panneaux" data-portail--avatar-target="panneaux"></div>
             </div>
+        </div>
+
+        {# Avatar d'après une photo (#405) : âge, cadrage, consentement, attente, résultat. La photo reste sur l'appareil
+           (mode « couleurs seulement ») ou part une fois, avec le consentement, pour l'analyse ; elle n'est gardée nulle part. #}
+        <div class="portail-photo" data-portail--avatar-target="photo" hidden>
+            <section class="portail-photo-etape portail-photo-etape--texte" data-etape="age" hidden aria-labelledby="photo-age">
+                <h3 id="photo-age">As-tu 15 ans ou plus ?</h3>
+                <p class="nv-doux">Avant 15 ans, ta photo n'est pas envoyée : seules les couleurs de ta peau et de tes cheveux sont mesurées, sur cet appareil.</p>
+                <div class="portail-photo-actions">
+                    <button type="button" class="nv-bouton nv-bouton--principal" data-action="portail--avatar#repondreAge" data-quinze="oui">Oui, 15 ans ou plus</button>
+                    <button type="button" class="nv-bouton" data-action="portail--avatar#repondreAge" data-quinze="non">Non, moins de 15 ans</button>
+                    <button type="button" class="nv-bouton nv-bouton--discret" data-action="portail--avatar#fermerPhoto">Retour</button>
+                </div>
+            </section>
+
+            <section class="portail-photo-etape" data-etape="camera" hidden aria-labelledby="photo-camera">
+                <div class="portail-photo-cadre">
+                    <video class="portail-photo-video" data-portail--avatar-target="video" playsinline muted></video>
+                    <svg class="portail-photo-ovale" viewBox="0 0 100 100" aria-hidden="true" data-portail--avatar-target="ovale">
+                        <path fill-rule="evenodd"></path><ellipse></ellipse>
+                    </svg>
+                </div>
+                <div class="portail-photo-texte">
+                    <h3 id="photo-camera">Place ton visage dans l'ovale</h3>
+                    <p class="nv-petit nv-doux" data-portail--avatar-target="cameraMessage" role="status"></p>
+                    <div class="portail-photo-actions">
+                        <button type="button" class="nv-bouton nv-bouton--principal" data-portail--avatar-target="declencheur" data-action="portail--avatar#prendrePhoto" hidden>Prendre la photo</button>
+                        <label class="nv-bouton portail-photo-fichier">Choisir une photo
+                            <input type="file" accept="image/*" class="sr-only" data-action="portail--avatar#choisirFichier"></label>
+                        <button type="button" class="nv-bouton nv-bouton--discret" data-action="portail--avatar#fermerPhoto">Retour</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="portail-photo-etape" data-etape="accord" hidden aria-labelledby="photo-accord">
+                <div class="portail-photo-cadre"><canvas class="portail-photo-video" data-portail--avatar-target="toile" aria-label="Ta photo cadrée" role="img"></canvas></div>
+                <div class="portail-photo-texte">
+                    <h3 id="photo-accord" data-portail--avatar-target="accordTitre"></h3>
+                    <p class="nv-petit" data-portail--avatar-target="accordTexte"></p>
+                    <div class="portail-photo-actions">
+                        <button type="button" class="nv-bouton nv-bouton--principal" data-portail--avatar-target="envoyer" data-action="portail--avatar#composer" data-envoi="oui">J'accepte, composer mon avatar</button>
+                        <button type="button" class="nv-bouton" data-portail--avatar-target="couleursSeules" data-action="portail--avatar#composer" data-envoi="non">Couleurs seulement</button>
+                        <button type="button" class="nv-bouton nv-bouton--discret" data-action="portail--avatar#reprendrePhoto">Reprendre la photo</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="portail-photo-etape portail-photo-etape--texte" data-etape="attente" hidden aria-busy="true" aria-labelledby="photo-attente">
+                <span class="portail-photo-sablier" aria-hidden="true"></span>
+                <h3 id="photo-attente">Composition de ton avatar…</h3>
+            </section>
+
+            <section class="portail-photo-etape" data-etape="resultat" hidden aria-labelledby="photo-resultat">
+                <div class="portail-photo-cadre portail-photo-cadre--avatar" data-portail--avatar-target="propose"></div>
+                <div class="portail-photo-texte">
+                    <h3 id="photo-resultat">Ton avatar</h3>
+                    <p class="nv-petit nv-doux" data-portail--avatar-target="resultatTexte" role="status"></p>
+                    <div class="portail-photo-actions">
+                        <button type="button" class="nv-bouton nv-bouton--principal" data-action="portail--avatar#garder">Garder</button>
+                        <button type="button" class="nv-bouton" data-action="portail--avatar#retoucher">Retoucher</button>
+                        <button type="button" class="nv-bouton nv-bouton--discret" data-action="portail--avatar#reprendrePhoto">Recommencer</button>
+                    </div>
+                </div>
+            </section>
         </div>
     </dialog>
 </div>

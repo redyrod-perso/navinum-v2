@@ -532,7 +532,7 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 <tr>
 <td><code>avatar</code></td>
 <td><code>NavinumAPI.avatar</code>, <code>api.avatar</code></td>
-<td>avatar dessiné (#404) : <code>dessiner(reglages, { nom, taille })</code> (SVG), <code>element()</code>, <code>reglagesValides()</code>, <code>reglagesDepuis(proposition)</code>, <code>couleurProche()</code>, <code>auHasard()</code>, <code>libelle()</code>, <code>couleurs()</code>, <code>CATALOGUE</code>, <code>REGLAGES</code>, <code>valeurs()</code> (voir <a href="#avatar-du-joueur">Avatar du joueur</a>)</td>
+<td>avatar dessiné (#404) : <code>dessiner(reglages, { nom, taille })</code> (SVG), <code>element()</code>, <code>reglagesValides()</code>, <code>reglagesDepuis(proposition)</code>, <code>couleurProche()</code>, <code>auHasard()</code>, <code>libelle()</code>, <code>couleurs()</code>, <code>CATALOGUE</code>, <code>REGLAGES</code>, <code>valeurs()</code> ; d'après une photo (#405) : <code>CADRAGE</code>, <code>mesurerCouleurs()</code>, <code>reglagesDepuisPhoto()</code> (voir <a href="#avatar-du-joueur">Avatar du joueur</a>)</td>
 </tr>
 <tr>
 <td><code>Theme</code></td>
@@ -562,7 +562,7 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 <tr>
 <td><code>Portail</code></td>
 <td><code>api.portail</code></td>
-<td>page d'accueil de musée, sans HTML : <code>catalogue()</code> (chaque étape porte son interactif : <code>libelle</code>, <code>image</code>, <code>synopsis</code>, <code>description</code>, <code>images</code>), <code>lancer(etapeId)</code>, <code>lancerInteractif(interactifId)</code>, <code>progression()</code></td>
+<td>page d'accueil de musée, sans HTML : <code>catalogue()</code> (chaque étape porte son interactif : <code>libelle</code>, <code>image</code>, <code>synopsis</code>, <code>description</code>, <code>images</code>), <code>lancer(etapeId)</code>, <code>lancerInteractif(interactifId)</code>, <code>progression()</code>, <code>analysePortrait()</code> et <code>analyserPortrait(image, { consentement })</code> (avatar d'après une photo, #405)</td>
 </tr>
 <tr>
 <td><code>creerHooks</code></td>
@@ -785,6 +785,27 @@ l'appareil est mis à jour et ses abonnés (<code>api.auth.onChange</code>) pré
 <li>Le SVG empile des calques (fond, cheveux de derrière, buste, cou, oreilles, visage, joues, nez, yeux, sourcils,
 bouche, cheveux de devant, accessoire) teintés par des variables posées sur le <code>&lt;svg&gt;</code> (<code>--avatar-peau</code>,
 <code>--avatar-cheveux</code>, <code>--avatar-tenue</code>, <code>--avatar-fond</code> et leurs ombres).</li>
+</ul>
+<h3>Avatar d'après une photo (#405, portail)</h3>
+<p>Le joueur se prend en photo dans le créateur ; l'avatar se compose avec les pièces du créateur, jamais à partir d'un
+dessin d'IA. La photo n'est gardée ni sur l'appareil ni sur le serveur.</p>
+<pre class="prettyprint source lang-javascript"><code>const { disponible, autorise } = await api.portail.analysePortrait();   // ne lève pas
+// Portrait carré cadré sur NavinumAPI.avatar.CADRAGE (ovale), 512 px
+const { data, width, height } = contexte.getImageData(0, 0, 512, 512);
+const couleurs = NavinumAPI.avatar.mesurerCouleurs(data, width, height);  // { peau, cheveux } mesurées sur l'appareil
+let proposition;                                                        // absente en mode « couleurs seulement »
+if (disponible && autorise !== false && consentementDonne) {
+    proposition = await api.portail.analyserPortrait(canvas.toDataURL('image/jpeg', 0.85), { consentement: true });
+}
+brouillon = NavinumAPI.avatar.reglagesDepuisPhoto(brouillon, { couleurs, proposition });
+</code></pre>
+<ul>
+<li><code>CADRAGE</code> : l'ovale où placer le visage et les zones de mesure (joues, au-dessus du front), en fractions du côté.</li>
+<li><code>mesurerCouleurs()</code> rend <code>null</code> pour une couleur dont la mesure n'est pas sûre (ombre, mèche, fond).</li>
+<li><code>reglagesDepuisPhoto()</code> : couleurs mesurées d'abord, formes du serveur (coupe, accessoire), couleurs du serveur en
+secours ; le reste ne change pas, toute valeur inconnue est ignorée.</li>
+<li><code>analyserPortrait()</code> exige <code>consentement: true</code> (sinon <code>VALIDATION</code>, rien n'est envoyé) ; refus <code>NON_AUTORISE</code>
+(moins de 15 ans), <code>TROP_DE_TENTATIVES</code> (5 par jour), <code>SERVEUR</code> (service désactivé ou en échec).</li>
 </ul>
 <h2>Multijoueur</h2>
 <p>Module <code>api.multijoueur</code>, sans affichage : tout ce qu'il faut pour un jeu à plusieurs dans un groupe. Règle par
