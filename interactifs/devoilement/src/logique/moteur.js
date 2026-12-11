@@ -15,6 +15,11 @@
  * - à zéro vie, un joueur est éliminé de la manche (il garde sa surface) ;
  * - la manche finit à l'objectif, au temps limite, ou quand il ne reste qu'un joueur en jeu : classement à la
  *   surface (`classement`).
+ *
+ * En réseau (#335) : chaque appareil fait avancer son propre mineur et ceux des autres d'après leurs signaux
+ * (`distant` : ni contact d'ennemi, ni mèche, ni vie perdue calculés ici, c'est leur appareil qui en décide ;
+ * `rattrapage` : vitesse multipliée pour rattraper leur retard). Les ennemis sont simulés par l'hôte ; ailleurs
+ * (`etat.suivi`), ils avancent sans hasard ni nouvel objet entre deux états reçus de l'hôte (`appliquerEnnemis`).
  */
 import { CAPTURE, TRACE, VOILE, bordLePlusLoin, bordLePlusProche, creerGrille, dans, effacerTrace, estBord, fermerTrace, indice, pourcentage, valeur } from './grille.js';
 import { POINTS_ELIMINATION, bonusFin, pointsCapture } from './score.js';
@@ -111,6 +116,10 @@ function nouveauJoueur(rang, depart, vies, score) {
         score,
         scoreDepart: score,
         elimine: false,
+        /** Mineur d'un joueur sur un autre appareil (#335). */
+        distant: false,
+        /** Vitesse multipliée (≥ 1) pour rattraper un mineur distant en retard. */
+        rattrapage: 1,
     };
 }
 
@@ -139,6 +148,8 @@ export function creerNiveau(niveau, options = {}) {
         temps: 0,
         tempsRestant: niveau.duree > 0 ? niveau.duree : null,
         fini: null,
+        /** Ennemis et objets suivis (#335) : simulés par l'hôte, avancés ici sans hasard entre deux de ses états. */
+        suivi: false,
     };
     // Ennemis moins nombreux à plusieurs (réglages `rodeursAPlusieurs`, `gardiensAPlusieurs` du niveau)
     const nbRodeurs = n > 1 ? niveau.rodeursAPlusieurs ?? niveau.rodeurs : niveau.rodeurs;
@@ -225,10 +236,7 @@ export function pas(etat, dt, directions) {
         if (etat.fini) return evenements;
     }
     for (const j of enJeu(etat)) avancerMeches(etat, j, dt, dirs[j.rang] ?? null, evenements);
-    if (!etat.effets.gel) {
-        deplacerRodeurs(etat, dt);
-        deplacerGardiens(etat, dt);
-    }
+    if (!etat.effets.gel) avancerEnnemis(etat, dt);
     for (const j of enJeu(etat)) verifierContacts(etat, j, evenements);
     gererObjets(etat, dt, evenements);
     verifierFin(etat, evenements);
@@ -240,6 +248,11 @@ function verifierFin(etat, evenements) {
     if (etat.fini) return;
     const restants = enJeu(etat).length;
     if (restants === 0 || (etat.joueurs.length > 1 && restants <= 1)) terminer(etat, 'dernier', evenements);
+}
+
+/** Fin de manche annoncée par un autre appareil (#335 : l'hôte) : même événement `fin` que sur place. */
+export function finir(etat, cause) {
+    return etat.fini ? [] : terminer(etat, cause, []);
 }
 
 function terminer(etat, cause, evenements) {
@@ -254,7 +267,7 @@ function deplacerCurseur(etat, j, dt, direction, evenements) {
         return;
     }
     recalerCurseur(etat, j);
-    const vitesse = VITESSES.curseur * (j.effets.pinceau ? 1.6 : 1) * (j.effets.ralenti ? 0.5 : 1);
+    const vitesse = VITESSES.curseur * (j.effets.pinceau ? 1.6 : 1) * (j.effets.ralenti ? 0.5 : 1) * Math.max(1, j.rattrapage);
     j.avance += dt * vitesse;
     while (j.avance >= 1 && !etat.fini && !j.elimine) {
         j.avance -= 1;
@@ -419,7 +432,8 @@ function appliquerObjet(etat, j, type) {
 }
 
 function avancerMeches(etat, j, dt, direction, evenements) {
-    if (!enTrace(j) || j.elimine) return;
+    // Mineur distant : son appareil décide de ses mèches et de ses vies (#335) ; la mèche de contact reste affichée
+    if (!enTrace(j) || j.elimine || j.distant) return;
     // Mèche d'arrêt : brûle tant que le mineur est arrêté dans le voile ; elle s'immobilise (sans reculer) quand il repart
     if (direction) {
         j.arret = 0;
@@ -443,12 +457,18 @@ function avancerMeches(etat, j, dt, direction, evenements) {
     return undefined;
 }
 
+/** Rôdeurs et gardiens avancent de `dt` secondes (hors gel). */
+export function avancerEnnemis(etat, dt) {
+    deplacerRodeurs(etat, dt);
+    deplacerGardiens(etat, dt);
+}
+
 function deplacerRodeurs(etat, dt) {
     const { grille, aleatoire } = etat;
     const vitesse = VITESSES.rodeur * etat.niveau.vitesse;
     for (const rodeur of etat.rodeurs) {
         // Trajectoire imprévisible : de temps en temps, un virage
-        if (aleatoire() < dt * 0.5) rodeur.angle += (aleatoire() < 0.5 ? -1 : 1) * (0.3 + aleatoire() * 0.8);
+        if (!etat.suivi && aleatoire() < dt * 0.5) rodeur.angle += (aleatoire() < 0.5 ? -1 : 1) * (0.3 + aleatoire() * 0.8);
         let reste = dt * vitesse;
         while (reste > 0) {
             const d = Math.min(reste, 0.4);
@@ -473,7 +493,7 @@ function deplacerGardiens(etat, dt) {
             const options = Object.values(DIRECTIONS).filter(([dx, dy]) => !(dx === -gardien.dx && dy === -gardien.dy)
                 && estBord(grille, gardien.x + dx, gardien.y + dy));
             let choix = options.find(([dx, dy]) => dx === gardien.dx && dy === gardien.dy);
-            if (!choix || aleatoire() < 0.15) choix = options[Math.floor(aleatoire() * options.length)] ?? choix;
+            if (!choix || (!etat.suivi && aleatoire() < 0.15)) choix = options[Math.floor(aleatoire() * options.length)] ?? choix;
             if (!choix) choix = [-gardien.dx, -gardien.dy]; // cul-de-sac : demi-tour
             if (!estBord(grille, gardien.x + choix[0], gardien.y + choix[1])) continue;
             [gardien.dx, gardien.dy] = choix;
@@ -502,7 +522,7 @@ export function separerGardiens(gardiens) {
 }
 
 function verifierContacts(etat, j, evenements) {
-    if (etat.fini || j.elimine) return undefined;
+    if (etat.fini || j.elimine || j.distant) return undefined;
     const { grille } = etat;
     const { curseur } = j;
     if (enTrace(j)) {
@@ -525,7 +545,7 @@ function verifierContacts(etat, j, evenements) {
  * zéro vie, le joueur est éliminé de la manche (il garde sa surface).
  */
 export function perdreVie(etat, j, cause, evenements) {
-    if (j.invulnerable > 0 || etat.fini || j.elimine) return;
+    if (j.invulnerable > 0 || etat.fini || j.elimine || j.distant) return;
     if (j.effets.bouclier) {
         j.effets.bouclier = false;
         j.invulnerable = DUREES.invulnerable;
@@ -537,20 +557,8 @@ export function perdreVie(etat, j, cause, evenements) {
     }
     j.vies -= 1;
     j.viesPerdues += 1;
-    // Les cases du tracé prises dans la zone d'un autre lui reviennent
-    for (const i of effacerTrace(etat.grille, j.trace)) {
-        const proprietaire = etat.joueurs[etat.grille.proprietaires[i] - 1];
-        if (proprietaire) proprietaire.surface += 1;
-    }
-    if (j.depart) Object.assign(j.curseur, j.depart);
     const par = j.contact?.par ?? null;
-    j.trace = [];
-    j.depart = null;
-    recalerCurseur(etat, j);
-    j.meche = null;
-    j.contact = null;
-    j.traqueur = null;
-    j.avance = 0;
+    abandonnerTrace(etat, j);
     j.invulnerable = DUREES.invulnerable;
     evenements.push({ type: 'vie-perdue', joueur: j.rang, cause, par, vies: j.vies });
     if (j.vies <= 0) {
@@ -559,13 +567,49 @@ export function perdreVie(etat, j, cause, evenements) {
     }
 }
 
+/** Tracé effacé (vie perdue, ou mineur distant replacé) : le mineur revient au départ de son tracé, sur un bord. */
+function abandonnerTrace(etat, j) {
+    // Les cases du tracé prises dans la zone d'un autre lui reviennent
+    for (const i of effacerTrace(etat.grille, j.trace)) {
+        const proprietaire = etat.joueurs[etat.grille.proprietaires[i] - 1];
+        if (proprietaire) proprietaire.surface += 1;
+    }
+    if (j.depart) Object.assign(j.curseur, j.depart);
+    j.trace = [];
+    j.depart = null;
+    recalerCurseur(etat, j);
+    j.meche = null;
+    j.contact = null;
+    j.traqueur = null;
+    j.avance = 0;
+}
+
+/**
+ * Mineur distant replacé d'un coup (#335) : son appareil l'a fait revenir au départ de son tracé (vie perdue).
+ * Un tracé en cours est effacé ; `vies` : celles que son appareil annonce (0 : éliminé).
+ */
+export function replacerDistant(etat, j, { x, y }, vies = j.vies) {
+    if (enTrace(j)) abandonnerTrace(etat, j);
+    if (dans(etat.grille, x, y)) Object.assign(j.curseur, { x, y });
+    j.avance = 0;
+    changerVies(j, vies);
+}
+
+/** Vies d'un mineur distant, annoncées par son appareil (0 : éliminé de la manche). */
+export function changerVies(j, vies) {
+    if (!Number.isInteger(vies) || vies === j.vies) return;
+    if (vies < j.vies) j.viesPerdues += j.vies - vies;
+    j.vies = vies;
+    if (vies <= 0) j.elimine = true;
+}
+
 function gererObjets(etat, dt, evenements) {
     const { niveau, grille, aleatoire } = etat;
     for (const objet of [...etat.objets]) {
         objet.restant -= dt;
         if (objet.restant <= 0) etat.objets.splice(etat.objets.indexOf(objet), 1);
     }
-    if (!niveau.bonus && !niveau.pieges) return;
+    if ((!niveau.bonus && !niveau.pieges) || etat.suivi) return; // suivi : les objets viennent de l'hôte
     etat.prochainObjet -= dt;
     if (etat.prochainObjet > 0 || etat.objets.length >= 2) return;
     etat.prochainObjet = 9 + aleatoire() * 6;

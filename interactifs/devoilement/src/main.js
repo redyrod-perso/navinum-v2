@@ -12,7 +12,11 @@
  *   jeu (pas de vérification par le serveur, décision du porteur) ;
  * - bot (#334) : seul, le joueur affronte un mineur animé par cette page (src/logique/bot.js), déclaré par
  *   `x-navinum.bot` du manifeste (noms, niveaux) ; niveau réglé dans l'admin par placement (`niveauBot`). Il ne reçoit
- *   ni XP ni médaille.
+ *   ni XP ni médaille ;
+ * - à plusieurs, chacun sur son appareil (#335) : salle d'attente api.multijoueur (créer, rejoindre par code ou lien,
+ *   « Commencer »), positions par les signaux éphémères, ennemis simulés par l'hôte (partie.arbitre()), départ et fin
+ *   des manches en heure du serveur (api.horloge), manche suivante annoncée dans l'état partagé. Seul dans le groupe,
+ *   le serveur ajoute le bot, animé par cette page. Le mode borne reste un joueur et son bot sur la borne.
  *
  * La logique (grille, capture, ennemis, mèche, score) est dans src/logique, sans DOM, testée par `npm test`.
  */
@@ -20,7 +24,12 @@ import './styles.css';
 import { normaliserNiveaux, imageDuNiveau } from './logique/niveaux.js';
 import { DUREE_QUIZ, pointsQuiz, preparerQuiz } from './logique/quiz.js';
 import { creerChrono } from './logique/chrono.js';
-import { classement, creerNiveau, pas, pourcentageDe, pourcentageDevoile } from './logique/moteur.js';
+import { HAUTEUR, LARGEUR, changerVies, classement, creerNiveau, departs, finir, pas, pourcentageDe, pourcentageDevoile, replacerDistant } from './logique/moteur.js';
+import {
+    DECOMPTE, INTERVALLE_ENNEMIS, PAUSE_ENTRE_MANCHES, SIGNAL, aEnvoyer, appliquerEnnemis, creerEmetteur, creerSuiveur, devenirHote,
+    etatDesEnnemis, finPrete, graineCommune, noter, recevoir, suivre, tempsRestant,
+} from './logique/reseau.js';
+import { couleursJoueurs } from './affichage/palette.js';
 import { creerBot, decider } from './logique/bot.js';
 import { initiales, partsDevoilees } from './logique/joueurs.js';
 import { Plateau } from './affichage/plateau.js';
@@ -49,6 +58,13 @@ const jeu = {
     etat: null,
     /** Cerveaux des bots de la manche, par rang (null pour un humain). */
     cerveaux: [],
+    /**
+     * Partie en réseau (#335) : { partie (api.multijoueur), commencee, hote, manches (départ de chaque manche, heure
+     * du serveur), fins (cause, annoncée par l'hôte), debut, emetteur, suiveurs, dernierEnnemis, attente }.
+     */
+    reseau: null,
+    /** Écran hors jeu affiché (accueil, rejoindre, salon). */
+    ecran: null,
     pause: false,
     /** Compte à rebours du quiz du cartel en attente d'une réponse (null sinon) : la pause l'arrête. */
     quiz: null,
@@ -191,7 +207,7 @@ function ecranFin({ terminee, rang = null }) {
         ? (rang === 1 ? 'Tout est dévoilé, bravo : vous gagnez !' : `Tout est dévoilé : vous finissez ${rang}e`)
         : 'Partie abandonnée';
     const niveauReprise = jeu.memoire.niveau;
-    const actions = terminee
+    const actions = enReseau() ? [el('button', { class: 'nv-bouton nv-bouton--principal', onclick: () => quitterLaPartie() }, 'Nouvelle partie')] : terminee
         ? [el('button', { class: 'nv-bouton nv-bouton--principal', onclick: () => commencerPartie(0) }, 'Rejouer depuis le niveau 1')]
         : [
             el('button', { class: 'nv-bouton nv-bouton--principal', onclick: () => commencerPartie(niveauReprise - 1) }, `Reprendre au niveau ${niveauReprise}`),
@@ -252,6 +268,7 @@ function niveauDuBot() {
 function commencerPartie(numero) {
     const joueurs = joueursDeLaPartie(jeu.joueur?.pseudo);
     const noms = joueurs.map((j) => j.nom);
+    MOI = 0;
     jeu.partie = {
         numero: Math.max(0, Math.min(numero, jeu.niveaux.length - 1)),
         noms,
@@ -294,9 +311,15 @@ async function lancerNiveau() {
     afficher(el('p', { class: 'nv-doux' }, `Niveau ${partie.numero + 1} : chargement…`));
     const image = await chargerImage(imageDuNiveau(niveau));
     // Vies remises au départ de chaque manche ; scores cumulés
-    jeu.etat = creerNiveau(niveau, { joueurs: partie.noms.length, vies: jeu.config.vies, scores: partie.scores, graine: Math.floor(Math.random() * 2 ** 31) });
-    // Un cerveau par bot, au niveau réglé dans l'admin (un changement à chaud vaut à la manche suivante)
-    jeu.cerveaux = partie.bots.map((bot) => (bot ? creerBot(niveauDuBot(), Math.floor(Math.random() * 2 ** 31)) : null));
+    const reseau = enReseau();
+    // En réseau, la même graine partout : mêmes rôdeurs au départ sur tous les appareils
+    const graine = reseau ? graineCommune(jeu.reseau.partie.etat().groupe, partie.numero) : Math.floor(Math.random() * 2 ** 31);
+    jeu.etat = creerNiveau(niveau, { joueurs: partie.noms.length, vies: jeu.config.vies, scores: partie.scores, graine });
+    // Un cerveau par bot animé par cette page, au niveau réglé dans l'admin (un changement à chaud vaut à la manche
+    // suivante) ; en réseau, le serveur a choisi le bot et son niveau
+    jeu.cerveaux = partie.bots.map((bot, k) => (bot && (!reseau || partie.pilotes[k])
+        ? creerBot(reseau ? partie.niveaux[k] || niveauDuBot() : niveauDuBot(), Math.floor(Math.random() * 2 ** 31)) : null));
+    if (reseau) preparerManche();
     jeu.pause = false;
     jeu.quiz = null;
     construireEcranJeu(niveau);
@@ -357,6 +380,8 @@ function construireEcranJeu(niveau) {
         pause: el('div', { class: 'nv-voile-pause', hidden: true },
             el('button', { type: 'button', class: 'nv-voile-pause__reprendre', 'aria-label': 'Reprendre la partie', onclick: () => basculerPause(false) }, '▶'),
             el('p', { class: 'nv-voile-pause__titre' }, 'Pause'),
+            // En réseau, la manche continue pour les autres : seul votre mineur s'arrête (attention à la mèche)
+            enReseau() ? el('p', { class: 'nv-petit' }, 'Les autres mineurs continuent : le vôtre reste immobile.') : null,
             el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret dv-abandonner', onclick: () => abandonner() }, 'Abandonner')),
         cartel: el('div', { class: 'dv-voile-pause', hidden: true }),
         son: el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret', 'aria-pressed': String(jeu.sons.actif), onclick: () => basculerSon() },
@@ -423,10 +448,12 @@ const ANNONCES_OBJETS = {
     pinceau: 'Pinceau : mineur plus rapide 10 s', brouillard: 'Piège : brouillard', ralenti: 'Piège : mineur ralenti',
 };
 
-/** Rang du joueur de cette page dans la manche. */
-const MOI = 0;
+/** Rang du joueur de cette page dans la manche (0 seul avec son bot ; son rang dans le groupe en réseau). */
+let MOI = 0;
 /** Durée maximale d'un pas du moteur (s) : une image plus longue est découpée. */
 const PAS_MAX = 1 / 60;
+/** En réseau, un mineur distant qui rattrape son retard va plus vite : pas plus courts (jamais deux cases d'un coup). */
+const PAS_MAX_RESEAU = 1 / 120;
 const moi = () => jeu.etat.joueurs[MOI];
 
 function mettreAJourPanneau() {
@@ -478,22 +505,31 @@ function demarrerBoucle() {
         precedent = maintenant;
         if (!jeu.pause) total += dt; // les animations du plateau s'arrêtent aussi en pause
         const { etat } = jeu;
-        if (!jeu.pause && !fin) {
+        const r = enReseau() ? jeu.reseau : null;
+        // En réseau, la manche part et finit à l'heure du serveur, pour tous ; la pause n'arrête que son propre mineur
+        const avantDepart = r ? decompter(r) : false;
+        if ((!jeu.pause || r) && !fin && !avantDepart) {
             // Image longue (appareil lent, onglet ralenti) : découpée en pas de 1/60 s au plus, pour que le moteur
             // n'avance jamais un mineur de plus d'une case d'un coup et que le bot décide à chaque case
-            const nombrePas = Math.max(1, Math.ceil(dt / PAS_MAX - 0.05)); // tolérance : une image de 60 Hz reste un pas
+            const nombrePas = Math.max(1, Math.ceil(dt / (r ? PAS_MAX_RESEAU : PAS_MAX) - 0.05)); // tolérance : une image de 60 Hz reste un pas
             for (let k = 0; k < nombrePas && !etat.fini; k += 1) {
                 const directions = etat.joueurs.map((j) => {
-                    if (j.rang === MOI) return jeu.commandes.direction();
+                    if (j.rang === MOI) return jeu.pause ? null : jeu.commandes.direction();
+                    if (j.distant) return directionDistante(j, dt / nombrePas);
                     const cerveau = jeu.cerveaux[j.rang];
                     return cerveau ? decider(cerveau, etat, j.rang, dt / nombrePas) : null;
                 });
                 for (const e of pas(etat, dt / nombrePas, directions)) traiter(e);
             }
+            if (r) {
+                emettre(r);
+                finirSiAnnoncee(r);
+            }
             if (etat.fini) {
                 fin = { etat: etat.fini, depuis: 0 };
                 jeu.commandes.actif = false;
                 jeu.plateau.toutDevoiler();
+                if (r) annoncerFinDeManche();
             }
             mettreAJourPanneau();
         }
@@ -634,10 +670,11 @@ function niveauGagne() {
         class: 'nv-bouton nv-bouton--principal',
         onclick: () => {
             if (dernier) return ecranFin({ terminee: true, rang: rangsAuTotal(partie.scores)[MOI] });
+            if (enReseau()) return attendreManche(partie.numero + 1); // la manche suivante part pour tous à la même heure
             partie.numero += 1;
             return lancerNiveau();
         },
-    }, dernier ? 'Voir le résultat' : 'Niveau suivant');
+    }, dernier ? 'Voir le résultat' : (enReseau() ? 'Manche suivante' : 'Niveau suivant'));
     // Le crédit de la photo (souvent le nom du lieu) n'apparaît qu'après la réponse
     const credit = niveau.credit ? el('p', { class: 'nv-petit nv-doux' }, niveau.credit) : null;
 
@@ -782,6 +819,7 @@ function partieAbandonnee() {
     // Reprise au tableau du niveau perdu, image entièrement recouverte (décision du porteur, q16)
     ecrireMemoire(partie.numero + 1);
     ecranFin({ terminee: false });
+    if (enReseau()) jeu.reseau.partie.quitter().catch(() => null); // les autres continuent (son mineur reste, #335 partie 2)
 }
 
 function abandonner() {
@@ -790,6 +828,411 @@ function abandonner() {
     jeu.etat.fini = 'abandon';
     arreterBoucle();
     partieAbandonnee();
+}
+
+// --- Partie en réseau (#335, partie 1/2) -----------------------------------------------------------------------------
+/** Plafond du jeu : six couleurs de joueurs (réglage `joueursMax` du placement, imposé par le serveur). */
+const JOUEURS_MAX_JEU = 6;
+
+/** Partie en réseau commencée (sinon : un joueur et son bot sur cet appareil, mode borne). */
+function enReseau() {
+    return Boolean(jeu.reseau?.commencee);
+}
+
+function nomDuJoueur() {
+    return jeu.joueur?.pseudo || 'Mineur';
+}
+
+function messageErreur(e) {
+    return el('p', { class: 'nv-alerte nv-alerte--erreur', role: 'alert' }, erreurs.decrire(e).message);
+}
+
+/** Place de départ du joueur `rang` parmi `n` mineurs, en mots (salle d'attente). */
+function placeDeDepart(rang, n) {
+    const { x, y } = departs(n)[rang];
+    const [L, H] = [LARGEUR - 1, HAUTEUR - 1];
+    const tiers = (v, max, mots) => mots[v < max / 3 ? 0 : v > (2 * max) / 3 ? 2 : 1];
+    const horizontal = ['à gauche', 'au milieu', 'à droite'];
+    const vertical = ['en haut', 'au milieu', 'en bas'];
+    if (y === 0) return `bord haut, ${tiers(x, L, horizontal)}`;
+    if (y === H) return `bord bas, ${tiers(x, L, horizontal)}`;
+    return `bord ${x === 0 ? 'gauche' : 'droit'}, ${tiers(y, H, vertical)}`;
+}
+
+/** Au démarrage (hors borne) : la partie du groupe, retrouvée après un rechargement, sinon l'accueil. */
+async function entrerEnReseau(manifest) {
+    api.horloge.synchroniser?.()?.catch?.(() => null); // heure du serveur : départs et fins des manches
+    const partie = api.multijoueur.partie({ interactif: manifest?.id });
+    jeu.reseau = { partie, commencee: false, hote: false, manches: {}, fins: {} };
+    partie.onChange((e) => surPartie(e));
+    partie.onSignal((s) => surSignal(s));
+    partie.onEtatPartage(({ etat }) => surEtatPartage(etat));
+    if (await partie.reprendre().catch(() => null)) return undefined; // onChange montre la partie retrouvée
+    return ecranAccueilReseau();
+}
+
+/** Accueil : créer une partie (au niveau à reprendre, ou au premier) ou en rejoindre une par son code. */
+function ecranAccueilReseau(message = null) {
+    api.bandeau.score(null);
+    api.bandeau.actions([]);
+    jeu.ecran = 'accueil';
+    const invitation = api.multijoueur.codeInvitation();
+    if (invitation) return ecranRejoindre(invitation);
+    const total = jeu.niveaux.length;
+    const reprise = jeu.memoire.niveau > 1 && jeu.memoire.niveau <= total ? jeu.memoire.niveau : null;
+    const creer = (numero, libelle, principal) => el('button', {
+        class: `nv-bouton${principal ? ' nv-bouton--principal nv-bouton--large' : ''}`,
+        onclick: async (e) => {
+            e.target.disabled = true;
+            try {
+                // Groupe privé, nom généré ; le niveau de départ est une option de la partie, la même pour tous
+                await jeu.reseau.partie.creer(nomDuJoueur(), { options: { niveau: numero + 1 } });
+            } catch (err) {
+                e.target.disabled = false;
+                e.target.after(messageErreur(err));
+            }
+        },
+    }, libelle);
+    const boutons = reprise
+        ? [creer(reprise - 1, `Créer une partie au niveau ${reprise} : ${jeu.niveaux[reprise - 1].titre}`, true), creer(0, 'Créer une partie au niveau 1', false)]
+        : [creer(0, 'Créer une partie', true)];
+    afficher(
+        message ? el('p', { class: 'nv-alerte', role: 'status' }, message) : null,
+        el('section', { class: 'nv-panneau nv-pile' },
+            el('p', {}, `Joueur : ${nomDuJoueur()}`),
+            el('p', {}, `Record personnel : ${nombre(jeu.memoire.record)} points`),
+            el('p', { class: 'nv-doux' }, `${total} niveau${total > 1 ? 'x' : ''}, ${jeu.config.vies} vies au départ.`),
+            el('p', { class: 'nv-doux' }, `De 1 à ${joueursMax()} joueurs, chacun sur son téléphone. Seul, vous affrontez un mineur animé par le jeu (bot, niveau ${niveauDuBot()}).`),
+            ...boutons,
+            el('button', { class: 'nv-bouton', onclick: () => ecranRejoindre() }, 'Rejoindre une partie')),
+        regles());
+    return app.querySelector('button')?.focus();
+}
+
+/** Joueurs au plus : réglage du placement `joueursMax` (1 à 6), 6 par défaut. */
+function joueursMax() {
+    const n = Math.round(Number(jeu.config.joueursMax));
+    return n >= 1 && n <= JOUEURS_MAX_JEU ? n : JOUEURS_MAX_JEU;
+}
+
+function ecranRejoindre(code = null) {
+    jeu.ecran = 'rejoindre';
+    const formulaire = el('form', {
+        class: 'nv-panneau nv-pile',
+        onsubmit: async (ev) => {
+            ev.preventDefault();
+            const saisi = String(new FormData(ev.target).get('code') || '').trim();
+            if (!saisi) return;
+            const bouton = formulaire.querySelector('button[type="submit"]');
+            bouton.disabled = true;
+            try {
+                await jeu.reseau.partie.rejoindreParCode(saisi, nomDuJoueur()); // la salle s'affiche (surPartie)
+            } catch (err) {
+                bouton.disabled = false;
+                formulaire.querySelector('.nv-alerte')?.remove();
+                formulaire.prepend(messageErreur(err));
+            }
+        },
+    },
+    el('h2', {}, 'Rejoindre une partie'),
+    el('p', {}, 'Demandez le code de la partie à celui qui l’a créée (6 lettres et chiffres), ou ouvrez le lien qu’il vous a envoyé.'),
+    el('label', { class: 'nv-champ' }, el('span', {}, 'Code de la partie'),
+        el('input', { class: 'nv-saisie', name: 'code', required: true, maxlength: '12', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', value: code || '' })),
+    el('div', { class: 'nv-rangee dv-actions' },
+        el('button', { type: 'submit', class: 'nv-bouton nv-bouton--principal' }, 'Rejoindre'),
+        el('button', { type: 'button', class: 'nv-bouton', onclick: () => ecranAccueilReseau() }, 'Retour')));
+    afficher(formulaire);
+    formulaire.querySelector(code ? 'button[type="submit"]' : 'input').focus();
+}
+
+/**
+ * Salle d'attente (lobby), redessinée à chaque changement : code et lien d'invitation, joueurs présents (couleur,
+ * initiale, place de départ), le bot quand on est seul ; l'hôte commence la partie.
+ */
+function ecranSalon(e) {
+    const premier = jeu.ecran !== 'salon';
+    jeu.ecran = 'salon';
+    const humains = e.joueurs.filter((j) => !j.bot);
+    const seul = humains.length === 1;
+    const n = seul ? 2 : humains.length;
+    const couleurs = couleursJoueurs(jeu.config.palette, api.theme.variables());
+    const noms = [...humains.map((j) => j.nom), ...(seul ? ['Bot'] : [])];
+    const lettres = initiales(noms);
+    const max = Math.min(JOUEURS_MAX_JEU, Number.isInteger(e.joueursMax) ? e.joueursMax : JOUEURS_MAX_JEU);
+    const ligne = (rang, nom, details, bot = false) => el('li', { class: 'dv-salle__joueur', style: `--dv-couleur: ${couleurs[rang % couleurs.length]}` },
+        el('span', { class: `dv-pastille${bot ? ' dv-pastille--bot' : ''}`, 'aria-hidden': 'true' }, bot ? '?' : lettres[rang]),
+        el('span', { class: 'dv-salle__nom' }, nom, el('span', { class: 'dv-rang__detail' }, details)));
+    const lignes = humains.map((j, rang) => ligne(rang, `${j.nom}${j.moi ? ' (vous)' : ''}${j.leader ? ' · hôte' : ''}`,
+        `Départ : ${placeDeDepart(rang, n)}${!j.moi && e.presents?.length && !e.presents.includes(j.nom) ? ' · connexion…' : ''}`));
+    if (seul) lignes.push(ligne(1, `Un mineur bot, niveau ${niveauDuBot()}`, `Départ : ${placeDeDepart(1, 2)} · nommé au départ ; pas de bot dès qu’un deuxième joueur arrive`, true));
+    const lien = jeu.reseau.partie.lienInvitation();
+    const invitation = el('p', { class: 'nv-petit dv-salle__lien', role: 'status' });
+    afficher(el('section', { class: 'nv-panneau dv-salle' },
+        el('div', { class: 'nv-pile dv-salle__infos' },
+            el('h2', {}, 'Salle d’attente'),
+            el('p', {}, `Partie « ${e.nomGroupe} » · code `, el('strong', { class: 'dv-salle__code dv-chiffre' }, e.code || '')),
+            el('h3', {}, `Joueurs (${humains.length} / ${max})`),
+            el('ul', { class: 'dv-salle__joueurs' }, lignes),
+            e.places === 0 ? el('p', { class: 'nv-petit nv-doux' }, 'Salle pleine.') : null,
+            e.leader ? null : el('p', { class: 'nv-doux' }, 'L’hôte commence la partie quand tout le monde est là.')),
+        el('div', { class: 'nv-rangee dv-actions dv-salle__actions' },
+            e.leader ? el('button', { class: 'nv-bouton nv-bouton--principal', onclick: commencer }, seul ? 'Commencer avec le bot' : 'Commencer') : null,
+            e.places === 0 ? null : el('button', { class: 'nv-bouton', onclick: () => inviter(lien, e, invitation) }, 'Inviter un proche dans le groupe'),
+            el('button', { class: 'nv-bouton nv-bouton--discret', onclick: () => quitterLaPartie() }, 'Quitter')),
+        invitation));
+    if (premier) app.querySelector('.dv-salle button')?.focus();
+}
+
+/** Partage du lien d'invitation (feuille de partage du téléphone, sinon copie) ; le lien reste affiché. */
+async function inviter(lien, e, zone) {
+    const texte = `Rejoignez ma partie de ${jeu.nom} (code ${e.code})`;
+    zone.replaceChildren(`Lien de la partie : `, el('a', { href: lien }, lien));
+    try {
+        if (navigator.share) await navigator.share({ title: jeu.nom, text: texte, url: lien });
+        else if (navigator.clipboard) {
+            await navigator.clipboard.writeText(lien);
+            zone.prepend('Lien copié. ');
+        }
+    } catch { /* partage annulé : le lien reste affiché */ }
+}
+
+async function commencer(ev) {
+    ev.target.disabled = true;
+    try {
+        await jeu.reseau.partie.demarrer('devoilement');
+    } catch (err) {
+        ev.target.disabled = false;
+        ev.target.closest('section')?.append(messageErreur(err));
+    }
+}
+
+async function quitterLaPartie() {
+    arreterBoucle();
+    clearInterval(jeu.reseau?.attente);
+    if (jeu.reseau) jeu.reseau.commencee = false;
+    await jeu.reseau?.partie.quitter().catch(() => null);
+    ecranAccueilReseau();
+}
+
+/** Changement d'état de la partie (serveur, temps réel) : salle d'attente, départ, présence (hôte). */
+function surPartie(e) {
+    const r = jeu.reseau;
+    if (e.etape === 'lobby') return ecranSalon(e);
+    if (e.etape === 'en_cours' && !r.commencee) {
+        // Seul : le bot vient avec la réponse du serveur au départ (la librairie montre la partie partie avant elle)
+        const seulSansBot = e.joueurs.filter((j) => !j.bot).length === 1 && !e.joueurs.some((j) => j.bot);
+        if (!seulSansBot) return commencerPartieReseau(e);
+        r.attenteBot ??= setTimeout(() => { if (!r.commencee) commencerPartieReseau(r.partie.etat()); }, 3000);
+        return undefined;
+    }
+    if (e.etape === 'hors' && !r.commencee && ['salon', 'rejoindre'].includes(jeu.ecran)) {
+        return ecranAccueilReseau(e.exclu ? 'Vous avez été retiré de la partie.' : null);
+    }
+    return majHote();
+}
+
+/** Départ de la partie : joueurs dans l'ordre du serveur (humains, puis le bot), même rang et couleur partout. */
+async function commencerPartieReseau(e) {
+    const r = jeu.reseau;
+    clearTimeout(r.attenteBot);
+    r.attenteBot = null;
+    r.commencee = true;
+    jeu.ecran = 'jeu';
+    const noms = e.joueurs.map((j) => j.nom);
+    MOI = Math.max(0, e.joueurs.findIndex((j) => j.moi));
+    const depart = Math.max(1, Math.min(jeu.niveaux.length, Math.round(Number(e.options?.niveau)) || 1)) - 1;
+    jeu.partie = {
+        numero: depart,
+        noms,
+        bots: e.joueurs.map((j) => Boolean(j.bot)),
+        pilotes: e.joueurs.map((j) => Boolean(j.bot && j.pilote)),
+        niveaux: e.joueurs.map((j) => j.niveau ?? null),
+        initiales: initiales(noms),
+        scores: noms.map(() => 0),
+        score: 0,
+        bonnes: 0,
+    };
+    // Première manche : quelques secondes après le départ donné par le serveur ; les suivantes, dans l'état partagé
+    r.manches = { [depart]: (Number.isFinite(e.debut) ? e.debut : api.horloge.maintenant()) + DECOMPTE };
+    try {
+        surEtatPartage((await r.partie.etatPartage.lire()).etat);
+    } catch { /* état partagé illisible : la première manche */ }
+    // Page rechargée en pleine partie : la dernière manche annoncée (reprise complète : #335 partie 2)
+    jeu.partie.numero = Math.max(...Object.keys(r.manches).map(Number).filter((k) => k < jeu.niveaux.length));
+    return lancerNiveau();
+}
+
+/** Prépare la manche en réseau : heure du départ, signaux, mineurs distants, hôte des ennemis. */
+function preparerManche() {
+    const r = jeu.reseau;
+    const { etat, partie } = jeu;
+    r.debut = r.manches[partie.numero] ?? api.horloge.maintenant();
+    // Un peu au-dessus de l'intervalle du groupe : la librairie envoie tout de suite, rien n'est remplacé en attente
+    r.emetteur = creerEmetteur((r.partie.intervalleSignaux || 250) + 15);
+    r.suiveurs = partie.noms.map(() => creerSuiveur());
+    r.dernierEnnemis = -Infinity;
+    r.decompte = null;
+    r.finAnnoncee = null;
+    etat.joueurs.forEach((j, k) => { j.distant = k !== MOI && !partie.pilotes[k]; });
+    r.hote = null;
+    majHote();
+}
+
+/**
+ * Hôte des ennemis : le premier joueur présent (`partie.arbitre()`), le même sur tous les appareils. S'il part, le
+ * suivant le devient et simule les ennemis à partir du dernier état reçu.
+ */
+function majHote() {
+    const r = jeu.reseau;
+    if (!r?.commencee || !jeu.etat) return;
+    // Présence encore incomplète, deux appareils peuvent se croire hôtes un instant : celui qui reçoit l'état des
+    // ennemis d'un joueur de rang inférieur lui laisse la main un moment (`cede`)
+    const hote = r.partie.arbitre() === r.partie.etat().moi && !(performance.now() < (r.cede ?? 0));
+    if (hote === r.hote) return;
+    const reprise = r.hote === false && hote;
+    r.hote = hote;
+    devenirHote(jeu.etat, hote);
+    if (reprise) {
+        console.info('[jeu] cet appareil devient l’hôte des ennemis');
+        if (jeu.etat.fini) annoncerFinDeManche(); // l'ancien hôte n'avait pas annoncé la manche suivante
+    }
+}
+
+/** Avant le départ commun de la manche : compte à rebours ; rend vrai tant que la manche n'a pas commencé. */
+function decompter(r) {
+    const maintenant = api.horloge.maintenant();
+    const niveau = jeu.niveaux[jeu.partie.numero];
+    jeu.etat.tempsRestant = tempsRestant(niveau.duree, r.debut, maintenant) ?? jeu.etat.tempsRestant;
+    const reste = Math.ceil((r.debut - maintenant) / 1000);
+    if (reste > 0) {
+        if (reste !== r.decompte) annoncer(`Départ dans ${reste} s`);
+        r.decompte = reste;
+        return true;
+    }
+    if (r.decompte) {
+        annoncer('C’est parti !');
+        r.decompte = 0;
+    }
+    return false;
+}
+
+/** Direction d'un mineur distant à ce pas : il suit le chemin reçu (src/logique/reseau.js). */
+function directionDistante(j, dt) {
+    const s = jeu.reseau.suiveurs[j.rang];
+    const suite = suivre(s, j.curseur, dt);
+    if (suite.saut) {
+        if (suite.bloque) console.debug(`[jeu] mineur ${j.rang} bloqué en ${j.curseur.x},${j.curseur.y}, replacé en ${suite.saut.x},${suite.saut.y}`);
+        replacerDistant(jeu.etat, j, suite.saut, s.vies ?? j.vies);
+        return null;
+    }
+    if (s.vies !== null) changerVies(j, s.vies);
+    j.rattrapage = suite.rattrapage;
+    return suite.direction;
+}
+
+/**
+ * Après chaque image : signal du mineur (au plus un par intervalle), avec l'état des ennemis pour l'hôte. À la fin de
+ * la manche, le dernier chemin part tout de suite (la capture qui finit la manche).
+ */
+function emettre(r) {
+    majHote();
+    const j = moi();
+    noter(r.emetteur, j.curseur, jeu.pause ? null : jeu.commandes.direction(), j.vies);
+    const maintenant = performance.now();
+    const ennemis = r.hote && maintenant - r.dernierEnnemis >= INTERVALLE_ENNEMIS && !jeu.etat.fini;
+    const donnees = aEnvoyer(r.emetteur, maintenant, ennemis ? { e: etatDesEnnemis(jeu.etat) } : {}, { forcer: Boolean(jeu.etat.fini) });
+    if (!donnees) return;
+    if (donnees.e) r.dernierEnnemis = maintenant;
+    const signal = { m: jeu.partie.numero, ...donnees };
+    // 512 octets au plus : l'état des ennemis attend le signal suivant plutôt que de faire perdre des points
+    if (JSON.stringify(signal).length > 500) delete signal.e;
+    try {
+        r.partie.signaler(SIGNAL, signal);
+    } catch (e) {
+        console.warn('[jeu] signal non envoyé :', e);
+    }
+}
+
+/** Fin annoncée par l'hôte : la manche finit ici une fois joués les chemins reçus (sa dernière capture comprise). */
+function finirSiAnnoncee(r) {
+    if (!r.finAnnoncee || jeu.etat.fini) return;
+    if (!finPrete(r.suiveurs, r.finAnnoncee.depuis, performance.now())) return;
+    for (const e of finir(jeu.etat, r.finAnnoncee.cause)) traiter(e);
+    r.finAnnoncee = null;
+}
+
+/** Signal d'un autre joueur : son chemin ; l'état des ennemis s'il vient de l'hôte (pas pour l'hôte lui-même). */
+function surSignal({ joueur, type, donnees, moi: deMoi, pilote, a }) {
+    const r = jeu.reseau;
+    if (deMoi || pilote || type !== SIGNAL || !r?.commencee || !jeu.etat || jeu.etat.fini || donnees?.m !== jeu.partie.numero) return;
+    const rang = jeu.partie.noms.indexOf(joueur);
+    if (rang < 0 || rang === MOI || !r.suiveurs?.[rang]) return;
+    recevoir(r.suiveurs[rang], donnees);
+    if (!donnees.e || (r.hote && rang > MOI)) return;
+    if (r.hote) {
+        r.cede = performance.now() + 2 * INTERVALLE_ENNEMIS + 1000;
+        majHote();
+    }
+    appliquerEnnemis(jeu.etat, donnees.e, Number.isFinite(a) ? (api.horloge.maintenant() - a) / 1000 : 0);
+}
+
+/** État partagé : départ de chaque manche et fin annoncée par l'hôte. */
+function surEtatPartage(etat) {
+    const r = jeu.reseau;
+    if (!r || !etat || typeof etat !== 'object') return;
+    for (const [cle, debut] of Object.entries(etat.manches ?? {})) if (Number.isFinite(debut)) r.manches[cle] = debut;
+    Object.assign(r.fins, etat.fins ?? {});
+    // L'hôte a fini la manche (objectif, temps, dernier en jeu) : elle finit ici aussi, une fois joués les derniers
+    // chemins reçus (finirSiAnnoncee, à chaque image)
+    const cause = r.fins[jeu.partie?.numero];
+    if (r.commencee && cause && jeu.etat && !jeu.etat.fini && !r.finAnnoncee) r.finAnnoncee = { cause, depuis: performance.now() };
+}
+
+/** L'hôte annonce la fin de la manche et l'heure de la suivante (après le classement, le cartel et son quiz). */
+function annoncerFinDeManche() {
+    const r = jeu.reseau;
+    const numero = jeu.partie.numero;
+    const cause = jeu.etat.fini;
+    if (!r.hote || !cause || cause === 'abandon' || r.fins[numero]) return;
+    const suivante = numero + 1 < jeu.niveaux.length ? numero + 1 : null;
+    r.partie.etatPartage.modifier((p) => {
+        const etat = p && typeof p === 'object' ? p : {};
+        if (etat.fins?.[numero]) return etat;
+        return {
+            ...etat,
+            fins: { ...etat.fins, [numero]: cause },
+            manches: suivante === null ? etat.manches ?? {} : { ...etat.manches, [suivante]: api.horloge.maintenant() + PAUSE_ENTRE_MANCHES },
+        };
+    }).catch((e) => console.warn('[jeu] manche suivante non annoncée :', e));
+}
+
+/** Après le cartel : attendre le départ commun de la manche `numero` (déjà partie : on la rejoint en cours). */
+function attendreManche(numero) {
+    const r = jeu.reseau;
+    jeu.partie.numero = numero;
+    const texte = el('p', { class: 'dv-grand dv-chiffre', role: 'status' });
+    jeu.vues.cartel.replaceChildren(el('article', { class: 'nv-panneau nv-pile dv-cartel' },
+        el('h2', {}, `Manche ${numero + 1} / ${jeu.niveaux.length}`), texte,
+        el('p', { class: 'nv-petit nv-doux' }, 'Tous les mineurs partent ensemble.')));
+    const tic = () => {
+        const debut = r.manches[numero];
+        if (!Number.isFinite(debut)) {
+            texte.textContent = 'En attente de l’hôte…';
+            return;
+        }
+        // Chargée un peu avant le départ (image) ; le plateau affiche ensuite le compte à rebours
+        const reste = debut - DECOMPTE - api.horloge.maintenant();
+        if (reste > 0) {
+            texte.textContent = `Départ dans ${Math.ceil((reste + DECOMPTE) / 1000)} s`;
+            return;
+        }
+        clearInterval(r.attente);
+        r.attente = null;
+        lancerNiveau();
+    };
+    clearInterval(r.attente);
+    r.attente = setInterval(tic, 250);
+    tic();
 }
 
 // --- Démarrage ---------------------------------------------------------------------------------------------------
@@ -806,15 +1249,16 @@ async function demarrer() {
         if (config.bandeau !== false) api.bandeau.afficher();
 
         jeu.commandes = new Commandes({ onPause: () => basculerPause() });
+        if (/[?&]debug\b/.test(window.location.search)) Object.assign(window, { devoilement: jeu }); // essais à plusieurs
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) basculerPause(true);
         });
         window.addEventListener('resize', () => jeu.plateau?.dimensionner());
 
-        if (config.modeBorne) return ecranPseudo();
+        if (config.modeBorne) return ecranPseudo(); // borne : un joueur et son bot, sur place
         jeu.joueur = await api.auth.exigerJoueur();
         await lireMemoire();
-        return ecranAccueil();
+        return entrerEnReseau(manifest);
     } catch (e) {
         return erreurBloquante(e);
     }
