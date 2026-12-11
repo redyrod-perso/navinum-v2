@@ -1,5 +1,0 @@
-services:
-    app:
-        env_file:
-            - .env.prod
-        restart: always

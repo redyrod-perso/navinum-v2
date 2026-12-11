@@ -113,19 +113,13 @@ Envoyés via `ctx.track(type, payload)` (`POST /api/launch/{token}/events`) :
 
 ### Prérequis
 
-- PHP 8.2+
-- Symfony 7.3
-- FrankenPHP
+- Navinum lancé en local (Docker, voir `CLAUDE.md`)
 - Navigateur moderne supportant ES6+
 
 ### Lancer l'application
 
 ```bash
-# Démarrer le serveur
-make start
-
-# Ou manuellement
-frankenphp php-server --listen :8002 --root ./public
+docker compose -f docker-compose.yaml -f docker-compose.dev.yaml up -d
 ```
 
 ### Accéder au quiz
@@ -202,40 +196,6 @@ Les thèmes et questions font partie de la configuration (`themes`) :
 - **Valeur par défaut du manifeste** : ajouter le thème dans
   `configSchema.properties.themes.default` de `public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json`.
 
-## 🧹 Commandes utiles
-
-### Via Makefile
-
-```bash
-# Démarrer le serveur
-make start
-
-# Arrêter le serveur
-make stop
-
-# Redémarrer le serveur
-make restart
-
-# Voir le statut
-make status
-
-# Réinitialiser toutes les sessions (fichiers)
-make sessions-reset
-
-# Nettoyer le cache complet
-make clean
-```
-
-### Manuellement
-
-```bash
-# Supprimer toutes les sessions
-rm -rf var/cache/sessions/*.json
-
-# Créer le répertoire des sessions
-mkdir -p var/cache/sessions
-```
-
 ## 🛠️ Technologies utilisées
 
 - **Backend** : Symfony 7.3, PHP 8.3+
@@ -248,8 +208,7 @@ mkdir -p var/cache/sessions
 ### Les joueurs ne se voient pas
 
 1. Vérifier que tous utilisent la même URL
-2. Vérifier que le serveur est démarré : `make status`
-3. Réinitialiser les sessions : `make sessions-reset`
+2. Vérifier que Navinum tourne : `docker ps` (`navinum_app` en `healthy`)
 
 ### Le quiz ne démarre pas
 
@@ -278,8 +237,7 @@ mkdir -p var/cache/sessions
 │   ├── src/main.jsx                 # Montage
 │   ├── public/navinum.json          # Manifeste + configSchema (thèmes par défaut)
 │   └── vite.config.js               # Build → public/interactifs/01a1ff1a-…/
-├── public/interactifs/01a1ff1a-…/   # Build commité (ne pas modifier à la main)
-└── Makefile                         # Commandes utiles
+└── public/interactifs/01a1ff1a-…/   # Build commité (ne pas modifier à la main)
 ```
 
 ## 🔐 Sécurité
