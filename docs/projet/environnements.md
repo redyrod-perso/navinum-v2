@@ -17,7 +17,8 @@
 - Même `docker-compose.yaml` ; seules différences dans les overrides :
   - local : `docker compose -f docker-compose.yaml -f docker-compose.dev.yaml up -d` (`FRANKENPHP_WORKER_WATCH=watch`)
   - VPS : `bin/compose-prod up -d` (Traefik, `APP_ENV=prod`, `APP_DEBUG=0`) ; le script ajoute les réglages du serveur
-    lus dans **`.env.prod.local`** (non suivi par git : secrets, Brevo, OAuth). Les fichiers suivis (`.env`, `.env.prod`)
+    lus dans **`.env.prod.local`** (non suivi par git : secrets, Brevo, OAuth, Cloudflare Workers AI de l'avatar par
+    photo : `CLOUDFLARE_AI_COMPTE`, `CLOUDFLARE_AI_JETON`, #405). Les fichiers suivis (`.env`, `.env.prod`)
     restent identiques au dépôt sur le VPS : jamais de réglage du serveur dedans (#87).
 - Un seul `Caddyfile` (worker FrankenPHP + Mercure + Vulcain), paramétré par variables d'environnement.
   Site principal : `X-Frame-Options: SAMEORIGIN`, `nosniff`, `Referrer-Policy` ; corps des requêtes `/api/*` limité à
