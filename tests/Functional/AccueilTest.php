@@ -36,7 +36,7 @@ class AccueilTest extends WebTestCase
 
         $ile = $crawler->filter('.portail-ile')->reduce(fn ($n) => str_contains($n->text(), 'Exposition de test'));
         $this->assertCount(1, $ile);
-        $this->assertMatchesRegularExpression('#^/expositions/[0-9a-f-]{36}$#', (string) $ile->attr('href'));
+        $this->assertMatchesRegularExpression('#^/expositions/exposition-de-test$#', (string) $ile->attr('href'));
         $this->assertCount(1, json_decode((string) $ile->attr('data-etapes'), true), 'une étape dans l\'exposition de test');
 
         $this->assertCount(0, $crawler->filter('.portail-ile--parcours'), 'les parcours sont sur la page de l\'exposition');
@@ -98,7 +98,7 @@ class AccueilTest extends WebTestCase
         $this->assertStringStartsWith('Quiz à choix multiples', (string) $presentation['description']);
         $this->assertIsList($presentation['images']);
 
-        $this->assertMatchesRegularExpression('#^/expositions/[0-9a-f-]{36}/parcours$#', (string) $crawler->selectLink('Voir les parcours en liste')->attr('href'));
+        $this->assertMatchesRegularExpression('#^/expositions/exposition-de-test/parcours$#', (string) $crawler->selectLink('Voir les parcours en liste')->attr('href'));
     }
 
     /** Les parcours d'une exposition en arbre, dépliés sur leurs étapes (#317). */

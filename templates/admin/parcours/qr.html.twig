@@ -15,6 +15,8 @@
         .cartel h2 { font-size: 15px; margin: 3mm 0 1mm; }
         .cartel p { font-size: 11px; color: #4a5878; margin: 0; word-break: break-all; }
         .consigne { font-size: 13px; margin-top: 2mm; }
+        .exposition { font-size: 13px; margin: 0 0 16px; }
+        @media print { .exposition { display: none; } }
         button { font: inherit; padding: 8px 16px; cursor: pointer; }
         @media print { header button { display: none; } }
     </style>
@@ -24,6 +26,14 @@
         <h1>{{ parcours.libelle }} — QR codes des étapes</h1>
         <button type="button" onclick="window.print()">Imprimer</button>
     </header>
+    {# Adresse d'une étape : /expositions/<exposition>/<parcours>/<étape> (#399), dans l'exposition choisie #}
+    {% if exposition is null %}
+        <p class="exposition">Ce parcours n'est rattaché à aucune exposition : rattachez-le d'abord, l'adresse d'une étape passe par son exposition.</p>
+    {% elseif parcours.expositionsTriees|length > 1 %}
+        <p class="exposition">Adresses dans l'exposition « {{ exposition.libelle }} ». Autres expositions :
+            {% for e in parcours.expositionsTriees|filter(e => e.id != exposition.id) %}<a href="{{ path('admin_parcours_qr_planche', {id: parcours.id, exposition: e.id}) }}">{{ e.libelle }}</a>{{ not loop.last ? ', ' }}{% endfor %}
+        </p>
+    {% endif %}
     <div class="planche">
         {% for c in cartels %}
         <div class="cartel">

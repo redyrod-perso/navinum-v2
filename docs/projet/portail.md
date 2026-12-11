@@ -3,7 +3,7 @@
 > Pages de Navinum en Twig + Stimulus : carte, expositions, connexion, profil, RGPD, QR codes. Index et règles communes : `CLAUDE.md`. À tenir à jour avec le code.
 
 - **Portail visiteur (#88)** : pages de Navinum en **Twig + Stimulus** (AssetMapper) — `/` carte du musée (une île
-  par exposition, au milieu s'il n'y en a qu'une ; le récapitulatif n'est plus collé en bas sur un écran bas, en paysage), `/expositions/{id}` la page d'une exposition en arbre (#317 : elle
+  par exposition, au milieu s'il n'y en a qu'une ; le récapitulatif n'est plus collé en bas sur un écran bas, en paysage), `/expositions/{exposition}` la page d'une exposition en arbre (#317 : elle
   au centre, ses parcours en ellipse autour d'elle, leurs interactifs en éventail autour de chacun ; un clic sur un
   parcours replie ou déplie ses interactifs, un clic sur l'exposition ses parcours, contrôleur `constellation`, bordure
   pointillée quand c'est replié ; un clic sur un interactif fait grandir sa bulle depuis le bouton ▶ (texte court, état s'il apporte quelque chose
@@ -13,7 +13,7 @@
   paysage ; en-tête compact `_entete_exposition.html.twig` sur les deux pages, sans bandeau : retour, titre, synopsis sur
   deux lignes au plus sur téléphone, pour voir l'arbre sans faire défiler ; quand il a défilé, contrôleur `contexte`,
   le titre et le retour glissent dans l'en-tête du portail, bloc Twig `contexte` du gabarit, partiel
-  `_contexte_exposition.html.twig`), `/expositions/{id}/parcours` les mêmes parcours en liste (lien « Voir les parcours
+  `_contexte_exposition.html.twig`), `/expositions/{exposition}/parcours` les mêmes parcours en liste (lien « Voir les parcours
   en liste » : chaque parcours déplié, repliable par son en-tête avec la progression du joueur, « n sur m explorées »
   et coche, puis le chemin en lacets de ses étapes) (`AccueilController`, gabarits `templates/portail/`, styles
   `assets/styles/portail.css`, contrôleurs `assets/controllers/portail/` : joueur, carte, étapes, constellation). Le serveur rend le
@@ -47,9 +47,28 @@
   `debug:scheduler` montre la prochaine exécution. Invités inactifs depuis
   `RGPD_INVITES_JOURS`, journaux d'envoi plus vieux que `RGPD_JOURNAUX_JOURS`, messages vocaux des parties de plus de
   6 h, #265).
-  **QR codes (#94)** : adresse permanente d'une étape `/etapes/{id}` (crée le lancement au scan, joueur repris),
-  QR code SVG/PNG par étape et planche imprimable par parcours dans l'admin (`App\Portail\QrCodes`,
-  endroid/qr-code) ; les jetons de lancement (12 h) ne sont jamais imprimés.
+  **QR codes (#94)** : adresse permanente d'une étape `/expositions/{exposition}/{parcours}/{etape}` (crée le
+  lancement au scan, joueur repris), QR code SVG/PNG par étape et planche imprimable par parcours dans l'admin
+  (`App\Portail\QrCodes`, endroid/qr-code), dans la première exposition du parcours (date de début, puis libellé ;
+  une autre au choix sur la planche, `?exposition=<id>`) ; les jetons de lancement (12 h) ne sont jamais imprimés.
+  **Adresses lisibles (#399)** : les pages du portail sont désignées par des slugs, jamais par des identifiants :
+  `/expositions/<exposition>` (exposition), `/expositions/<exposition>/parcours` (tous ses parcours),
+  `/expositions/<exposition>/<parcours>` (un parcours : la même page avec lui seul, et « Voir tous les parcours de
+  l'exposition »), `/expositions/<exposition>/<parcours>/<étape>` (étape, celle des QR codes ; liens « Voir le
+  parcours » et « Voir l'exposition »). Colonne `slug` d'`Exposition`, `Parcours` et `ParcoursInteractif`
+  (`App\Portail\Slugs`, écouteur Doctrine) : calculé à la création par `AsciiSlugger` (minuscules ASCII, 80
+  caractères au plus) depuis le libellé, ou le titre vu par le visiteur pour une étape (`Portail::titre`) ; **unique**
+  partout pour une exposition et un parcours (un parcours peut être dans plusieurs expositions, comme son libellé),
+  dans son parcours pour une étape (`-2`, `-3`… en cas de doublon) ; un parcours ne s'appelle jamais `parcours`.
+  **Stable** : changer le libellé ne change pas l'adresse (liens partagés, QR codes imprimés) ; seule une saisie dans
+  l'admin la change (formulaires de l'exposition et du parcours, « Adresse de l'étape dans le portail » sur la page
+  de configuration d'une étape ; format contrôlé ; vidée, elle est recalculée). Jeux de données : clé `slug`
+  facultative (`data/jeux/README.md`). Les anciennes adresses (`/etapes/{id}`) ne sont pas redirigées (pas encore
+  de visiteurs) : refaire les QR codes déjà imprimés. Seule exception : `/expositions/<identifiant>` renvoie vers
+  l'adresse lisible, car le bouton « portail » du bandeau des jeux (`api.bandeau.urlPortail()`) part de l'identifiant
+  du contexte de lancement. 404 sur un slug inconnu, un parcours hors de cette exposition ou une étape hors de ce
+  parcours. **L'API garde les identifiants** (lancement, progression) ; le catalogue ajoute `slug` à chaque exposition,
+  parcours et étape.
   API utilisée par le portail via `api.portail` : `GET /api/portail/catalogue` (public, expositions en cours ou à venir → parcours → étapes, images
   absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer : XP, `xpParTypologie` (#150, bandeau), `niveau` d'après `App\Portail\Niveaux`, médailles, état par

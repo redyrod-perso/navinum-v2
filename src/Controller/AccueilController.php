@@ -7,6 +7,8 @@ use App\Portail\Portail;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Portail\Retour;
 use App\Service\ProfilVisiteur;
+use App\Portail\Slugs;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -65,11 +67,16 @@ final class AccueilController extends AbstractController
     /**
      * Une exposition : elle au centre, ses parcours en cercle autour d'elle, leurs interactifs autour de chacun (#317).
      */
-    #[Route('/expositions/{id}', name: 'portail_exposition', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['GET'])]
-    public function exposition(string $id): Response
+    #[Route('/expositions/{exposition}', name: 'portail_exposition', requirements: ['exposition' => Slugs::FORMAT], methods: ['GET'])]
+    public function exposition(string $exposition): Response
     {
         $expositions = $this->portail->catalogue()['expositions'];
-        $expo = $this->trouver($expositions, $id);
+        $expo = $this->trouver($expositions, $exposition);
+        if ($expo['slug'] !== $exposition) {
+            // Désignée par son identifiant (retour au portail depuis le bandeau d'un jeu, contexte de lancement) :
+            // renvoyée vers son adresse lisible
+            return new RedirectResponse($this->generateUrl('portail_exposition', ['exposition' => $expo['slug']]));
+        }
 
         // Arbre en étoile : parcours en cercle autour de l'exposition, interactifs en éventail autour de chaque parcours.
         // Positions calculées autour de (0, 0), puis décalées pour que l'arbre commence en haut de la carte.
@@ -115,13 +122,30 @@ final class AccueilController extends AbstractController
     }
 
     /**
-     * Les parcours d'une exposition en arbre, chacun déplié sur le chemin en lacets de ses étapes (#317).
+     * Les parcours d'une exposition en arbre, chacun déplié sur le chemin en lacets de ses étapes (#317). Priorité
+     * sur l'adresse d'un parcours (un parcours ne s'appelle jamais `parcours`, `Slugs::RESERVES_PARCOURS`).
      */
-    #[Route('/expositions/{id}/parcours', name: 'portail_parcours', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['GET'])]
-    public function parcours(string $id): Response
+    #[Route('/expositions/{exposition}/parcours', name: 'portail_parcours', requirements: ['exposition' => Slugs::FORMAT], methods: ['GET'], priority: 1)]
+    public function parcours(string $exposition): Response
+    {
+        return $this->listeDesParcours($exposition, null);
+    }
+
+    /** Un parcours d'une exposition (#399) : la même page, avec ce seul parcours. */
+    #[Route('/expositions/{exposition}/{parcours}', name: 'portail_un_parcours', requirements: ['exposition' => Slugs::FORMAT, 'parcours' => Slugs::FORMAT], methods: ['GET'])]
+    public function unParcours(string $exposition, string $parcours): Response
+    {
+        return $this->listeDesParcours($exposition, $parcours);
+    }
+
+    private function listeDesParcours(string $exposition, ?string $seul): Response
     {
         $expositions = $this->portail->catalogue()['expositions'];
-        $expo = $this->trouver($expositions, $id);
+        $expo = $this->trouverParSlug($expositions, $exposition);
+        if (null !== $seul) {
+            $expo['parcours'] = array_values(array_filter($expo['parcours'], static fn ($p) => $p['slug'] === $seul))
+                ?: throw new NotFoundHttpException('Parcours introuvable dans cette exposition.');
+        }
 
         // Un chemin en lacets par parcours : positions dans un repère de LARGEUR px, mises à l'échelle en CSS
         $colonnes = [70, 200, 320, 200];
@@ -140,6 +164,7 @@ final class AccueilController extends AbstractController
 
         return $this->render('portail/parcours.html.twig', [
             'expo' => $expo,
+            'seul' => null !== $seul,
             'index' => $this->index($expositions),
             'largeur' => self::LARGEUR,
         ]);
@@ -161,9 +186,17 @@ final class AccueilController extends AbstractController
         return max($marge, min(self::LARGEUR - $marge, $x));
     }
 
-    private function trouver(array $expositions, string $id): array
+    /** Exposition du catalogue par son slug, ou par son identifiant (redirigé vers le slug). */
+    private function trouver(array $expositions, string $slugOuId): array
     {
-        return current(array_filter($expositions, static fn ($e) => $e['id'] === $id)) ?: throw new NotFoundHttpException('Exposition introuvable.');
+        return current(array_filter($expositions, static fn ($e) => $e['slug'] === $slugOuId))
+            ?: current(array_filter($expositions, static fn ($e) => $e['id'] === $slugOuId))
+            ?: throw new NotFoundHttpException('Exposition introuvable.');
+    }
+
+    private function trouverParSlug(array $expositions, string $slug): array
+    {
+        return current(array_filter($expositions, static fn ($e) => $e['slug'] === $slug)) ?: throw new NotFoundHttpException('Exposition introuvable.');
     }
 
     private static function nbEtapes(array $expo): int
@@ -245,18 +278,18 @@ final class AccueilController extends AbstractController
     }
 
     /**
-     * Adresse permanente d'une étape (#94), celle des QR codes : crée le lancement au moment du scan (rattaché au
-     * joueur connecté) puis ouvre l'interactif. Sans joueur, l'interactif proposera lui-même la connexion.
+     * Adresse permanente d'une étape (#94, lisible depuis #399), celle des QR codes : crée le lancement au moment du
+     * scan (rattaché au joueur connecté) puis ouvre l'interactif. Sans joueur, l'interactif proposera lui-même la
+     * connexion. 404 si l'étape n'est pas dans ce parcours, ou le parcours dans cette exposition.
      */
-    #[Route('/etapes/{id}', name: 'portail_etape', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['GET'])]
-    public function etape(string $id): Response
+    #[Route('/expositions/{exposition}/{parcours}/{etape}', name: 'portail_etape', requirements: ['exposition' => Slugs::FORMAT, 'parcours' => Slugs::FORMAT, 'etape' => Slugs::FORMAT], methods: ['GET'])]
+    public function etape(string $exposition, string $parcours, string $etape): Response
     {
-        foreach ($this->portail->catalogue()['expositions'] as $expo) {
-            foreach ($expo['parcours'] as $parcours) {
-                foreach ($parcours['etapes'] as $etape) {
-                    if ($etape['id'] === $id) {
-                        return $this->render('portail/etape.html.twig', ['index' => [], 'etape' => $etape, 'expo' => $expo, 'parcours' => $parcours]);
-                    }
+        $expo = $this->trouverParSlug($this->portail->catalogue()['expositions'], $exposition);
+        foreach ($expo['parcours'] as $p) {
+            foreach ($p['slug'] === $parcours ? $p['etapes'] : [] as $e) {
+                if ($e['slug'] === $etape) {
+                    return $this->render('portail/etape.html.twig', ['index' => [], 'etape' => $e, 'expo' => $expo, 'parcours' => $p]);
                 }
             }
         }

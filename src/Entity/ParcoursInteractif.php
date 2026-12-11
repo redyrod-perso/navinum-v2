@@ -2,10 +2,13 @@
 
 namespace App\Entity;
 
+use App\Portail\Slugs;
 use App\Repository\ParcoursInteractifRepository;
 use App\Service\ConfigSchema;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Un interactif placé dans un parcours, avec sa position et SA configuration.
@@ -17,6 +20,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\HasLifecycleCallbacks]
 #[ORM\Table(name: 'parcours_interactif')]
 #[ORM\Index(name: 'idx_parcours_interactif_parcours', columns: ['parcours_id'])]
+#[ORM\UniqueConstraint(name: 'uniq_parcours_interactif_slug', columns: ['parcours_id', 'slug'])]
+#[UniqueEntity(fields: ['parcours', 'slug'], message: 'Une autre étape de ce parcours a déjà cette adresse.', errorPath: 'slug')]
 class ParcoursInteractif
 {
     use EntityTrait;
@@ -35,6 +40,15 @@ class ParcoursInteractif
     /** Valeurs saisies pour ce parcours (surcharge des valeurs par défaut). */
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $config = null;
+
+    /**
+     * Adresse lisible dans le portail (#399), unique dans son parcours : calculée depuis le titre de
+     * l'étape à la création, stable ensuite (`App\Portail\Slugs`).
+     */
+    #[Assert\Regex(pattern: '/^'.Slugs::FORMAT.'$/', message: 'Minuscules sans accent, chiffres et tirets simples entre les mots (ex. « jardin-des-sculptures »).')]
+    #[Assert\Length(max: Slugs::LONGUEUR, maxMessage: 'Ce champ est trop long ({{ limit }} caractères au plus).')]
+    #[ORM\Column(length: 80)]
+    private ?string $slug = null;
 
     public function __construct(Parcours $parcours, Interactif $interactif)
     {
@@ -73,6 +87,19 @@ class ParcoursInteractif
     public function setConfig(?array $config): self
     {
         $this->config = $config;
+
+        return $this;
+    }
+
+    public function getSlug(): ?string
+    {
+        return $this->slug;
+    }
+
+    /** Vide : recalculé depuis le titre de l'étape à l'enregistrement. */
+    public function setSlug(?string $slug): self
+    {
+        $this->slug = null === $slug || '' === trim($slug) ? null : trim($slug);
 
         return $this;
     }

@@ -11,6 +11,7 @@
     {% else %}
         <p class="nv-doux">Cet interactif sera bientôt disponible.</p>
     {% endif %}
-    <a class="nv-bouton nv-bouton--discret" href="{{ path('portail_exposition', { id: expo.id }) }}">Voir l'exposition « {{ expo.libelle }} »</a>
+    <a class="nv-bouton nv-bouton--discret" href="{{ path('portail_un_parcours', { exposition: expo.slug, parcours: parcours.slug }) }}">Voir le parcours « {{ parcours.libelle }} »</a>
+    <a class="nv-bouton nv-bouton--discret" href="{{ path('portail_exposition', { exposition: expo.slug }) }}">Voir l'exposition « {{ expo.libelle }} »</a>
 </div>
 {% endblock %}

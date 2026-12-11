@@ -131,7 +131,8 @@ button.portail-ile { background: none; border: 0; padding: 0; font: inherit; col
 .nv .portail-liste-parcours { text-align: center; font-size: var(--nv-taille-petite); margin-bottom: 0; }
 /* Page d'une exposition : le pied de page suit de près le lien de la liste */
 .portail:has(.portail-page--large) .portail-pied { margin-top: var(--nv-esp-2); }
-.portail-liste-parcours a { color: var(--nv-texte-doux); }
+/* Zone de toucher de 44 px (smartphone) */
+.portail-liste-parcours a { color: var(--nv-texte-doux); display: inline-flex; align-items: center; min-height: 44px; }
 
 /* ------------------------------------------------------------------ Récapitulatif du joueur */
 .portail-recap { position: sticky; bottom: var(--nv-esp-3); margin-top: var(--nv-esp-4); display: grid; gap: var(--nv-esp-2); z-index: 5; }

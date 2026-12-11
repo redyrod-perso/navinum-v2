@@ -8,7 +8,10 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
-/** QR codes des étapes (#94) : adresse permanente /etapes/{id}, QR code SVG/PNG et planche imprimable dans l'admin. */
+/**
+ * QR codes des étapes (#94) : adresse permanente et lisible de l'étape (#399,
+ * `/expositions/<exposition>/<parcours>/<étape>`), QR code SVG/PNG et planche imprimable dans l'admin.
+ */
 class QrCodesTest extends WebTestCase
 {
     use DatabaseTestTrait;
@@ -38,12 +41,12 @@ class QrCodesTest extends WebTestCase
 
     public function testAdressePermanenteDeLEtape(): void
     {
-        $this->client->request('GET', '/etapes/'.$this->etapeId());
+        $this->client->request('GET', '/expositions/exposition-de-test/parcours-decouverte-test/quiz-theme-de-test');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('h1', 'Quiz : Thème de test');
         $this->assertSelectorExists('[data-controller="portail--lancement"][data-portail--lancement-etape-value="'.$this->etapeId().'"]');
 
-        $this->client->request('GET', '/etapes/00000000-0000-0000-0000-000000000000');
+        $this->client->request('GET', '/expositions/exposition-de-test/parcours-decouverte-test/inconnue');
         $this->assertResponseStatusCodeSame(404);
     }
 
@@ -66,7 +69,7 @@ class QrCodesTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertCount(1, $crawler->filter('.cartel svg'));
         $this->assertSelectorTextContains('.cartel h2', 'Quiz : Thème de test');
-        $this->assertMatchesRegularExpression('#^https?://[^/]+/etapes/'.$this->etapeId().'$#', $crawler->filter('.cartel p')->last()->text());
+        $this->assertMatchesRegularExpression('#^https?://[^/]+/expositions/exposition-de-test/parcours-decouverte-test/quiz-theme-de-test$#', $crawler->filter('.cartel p')->last()->text());
 
         $crawler = $this->client->request('GET', "/admin/parcours/$id");
         $this->assertCount(1, $crawler->selectLink('QR code'));
