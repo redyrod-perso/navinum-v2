@@ -457,13 +457,14 @@ video.portail-photo-video { transform: scaleX(-1); }
 /* Téléphone couché : boutons secondaires côte à côte, pour tout voir sans défiler */
 @media (orientation: landscape) and (max-height: 32rem) {
     .portail-photo { padding: var(--nv-esp-3); }
-    .portail-photo-actions { grid-template-columns: 1fr 1fr; }
+    .portail-photo-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 24rem); }
     .portail-photo-actions > .nv-bouton--principal:first-child { grid-column: 1 / -1; }
     .portail-photo-actions .nv-bouton { padding-inline: var(--nv-esp-2); }
+    .portail-photo-actions .portail-photo-fichier { white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) {
     .portail-avatar-modele, .portail-createur-dessin-choix { transition: none; }
-    .portail-photo-sablier { animation-duration: 3s; }
+    .portail-photo-sablier { animation: none; }
 }
 .portail-deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--nv-esp-3); }
 .portail-creation > summary { cursor: pointer; font-weight: var(--nv-graisse-forte); }

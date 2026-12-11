@@ -76,7 +76,8 @@
   `reglagesDepuisPhoto` : couleurs mesurées d'abord, coupe et accessoire du serveur, ses couleurs en secours ; un
   refus du serveur (429, 503…) laisse les couleurs mesurées, avec son message. Résultat : « Garder » (= Valider),
   « Retoucher » (retour aux onglets), « Recommencer ». La caméra est coupée et la toile vidée dès qu'on quitte l'étape
-  ou le créateur (Échap, Annuler). **Borne** : le portail n'a pas de mode borne (`modeBorne` est un réglage du placement
+  ou le créateur (Échap, Annuler) ; une réponse attendue (état du service, décodage d'une photo choisie, analyse) qui
+  arrive après la sortie, ou après une réouverture, est jetée sans rien dessiner ni afficher (session de l'écran photo). **Borne** : le portail n'a pas de mode borne (`modeBorne` est un réglage du placement
   d'un interactif, et le joueur d'une borne n'est pas gardé sur l'appareil) ; si une borne affiche un jour le portail,
   un réglage de l'appareil devra masquer « À partir d'une photo ».
   **RGPD (#92)** : pages légales `/conditions`, `/confidentialite` (Markdown rédigé dans Admin › Réglages › Pages
