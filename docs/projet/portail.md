@@ -34,10 +34,22 @@
   plus de pseudo (sauf `modeBorne`, saisie sur place).
   **Inscription courte et « Mon profil » (#91)** : création de compte = e-mail, mot de passe, pseudo, conditions
   d'utilisation obligatoires (`conditionsAcceptees`, date dans `Visiteur.conditionsAccepteesAt`) ; `/profil` :
-  pseudo, avatar (galerie `/theme/avatars/*.svg` ; avatar dessiné par réglages `avatarReglages`, #404, validés par
-  `App\Service\AvatarReglages`, dessinés par `NavinumAPI.avatar`), et pour un compte prénom, nom, date de naissance, code postal,
+  pseudo, avatar, et pour un compte prénom, nom, date de naissance, code postal,
   ville, newsletter (`App\Service\ProfilVisiteur`, `GET|PATCH /api/visiteur/moi/profil`, webhook
   `visiteur.modifie`). Écartés : genre, CSP, adresse postale, mobile ; langue en attente (#111).
+  **Avatar dessiné (#404)** : réglages `avatarReglages` validés par `App\Service\AvatarReglages`, dessinés par
+  `NavinumAPI.avatar.dessinerAvatar` (le même dessin que dans les jeux). Carte du profil (partiel `_avatar.html.twig`,
+  contrôleur `portail--avatar`, relié à `portail--profil` par un outlet) : l'avatar en grand (112 px), « Personnaliser »,
+  « Au hasard », les 6 modèles de départ (`aria-pressed`). Créateur en `<dialog>` modal (focus gardé dedans, Échap =
+  Annuler, focus rendu à « Personnaliser ») : barre Annuler / Mon avatar / Valider, aperçu avec « Au hasard » et une zone
+  `role=status` (« Coupe : bouclés »), onglets Visage, Yeux et bouche, Cheveux, Accessoire, Tenue (flèches, Début, Fin),
+  une grille de boutons radio par réglage (vignettes redessinées avec les autres réglages du moment pour les formes,
+  pastilles pour les couleurs) construite d'après le catalogue de la librairie. Plein écran sur téléphone (portrait :
+  aperçu en haut ; paysage : aperçu à gauche), fenêtre centrée sur grand écran. « Valider » ne change que la carte : les
+  réglages partent avec « Enregistrer », comme le pseudo ; « Annuler » garde l'avatar d'avant. Tant que rien n'est
+  personnalisé, l'ancien avatar de la galerie (`/theme/avatars/*.svg`, champ `avatar`) reste affiché, et le créateur
+  part du modèle qui le redessine. L'en-tête (`portail--joueur`) dessine l'avatar et suit `api.auth.onChange` : il
+  change dès l'enregistrement.
   **RGPD (#92)** : pages légales `/conditions`, `/confidentialite` (Markdown rédigé dans Admin › Réglages › Pages
   légales, HTML échappé) ; « Mon profil » › Mes données : export JSON (`GET /api/visiteur/moi/export`) et
   suppression (`DELETE /api/visiteur/moi {confirmation: "SUPPRIMER"}`) = **anonymisation** (`DonneesPersonnelles`,

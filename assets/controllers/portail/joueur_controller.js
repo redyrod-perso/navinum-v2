@@ -2,7 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import { api, etapesDeLaPage, progressionDuJoueur } from '../../portail/navinum.js';
 
 /*
- * Joueur du portail (#88) : en-tête (XP, avatar ou « Se connecter ») et récapitulatif (Reprendre, étapes jouées,
+ * Joueur du portail (#88) : en-tête (XP, avatar dessiné #404 ou « Se connecter ») et récapitulatif (Reprendre, étapes jouées,
  * médailles, niveau). Le joueur est celui conservé sur l'appareil par @navinum/api ; sans joueur, la page reste
  * celle d'un visiteur non connecté, déjà rendue par le serveur.
  */
@@ -15,19 +15,13 @@ export default class extends Controller {
         const progression = joueur ? await progressionDuJoueur() : null;
         if (!joueur || !progression) return;
         this.menuTarget.hidden = false;
-        this.menuNomTarget.textContent = `Connecté : ${joueur.pseudo}`;
 
         if (this.hasSalutTarget) this.salutTarget.textContent = `Bonjour ${joueur.pseudo}`;
         this.xpTarget.textContent = `${progression.totalXp} XP`;
         this.xpTarget.hidden = false;
-        if (joueur.avatar) {
-            const image = document.createElement('img');
-            image.src = `/theme/avatars/${joueur.avatar}.svg`;
-            image.alt = '';
-            this.avatarTarget.replaceChildren(image);
-        } else {
-            this.avatarTarget.textContent = (joueur.pseudo || '?').charAt(0).toUpperCase();
-        }
+        this.afficherAvatar(joueur);
+        // Avatar ou pseudo changés depuis « Mon profil » (#404) : l'en-tête suit
+        this.desabonner = api.auth.onChange((j) => { if (j) this.afficherAvatar(j); });
         this.connexionTarget.hidden = true;
 
         if (!this.hasRecapJoueurTarget) return;
@@ -46,6 +40,25 @@ export default class extends Controller {
             this.reprendreDetailTarget.textContent = `${etape.exposition} · ${etape.parcours}`;
             if (etape.image) this.reprendreImageTarget.src = etape.image; else this.reprendreImageTarget.hidden = true;
             this.reprendreTarget.hidden = false;
+        }
+    }
+
+    disconnect() {
+        this.desabonner?.();
+    }
+
+    /** Avatar de l'en-tête : dessiné d'après ses réglages (#404), sinon l'avatar de la galerie, sinon l'initiale. */
+    afficherAvatar(joueur) {
+        this.menuNomTarget.textContent = `Connecté : ${joueur.pseudo}`;
+        if (joueur.avatarReglages) {
+            this.avatarTarget.innerHTML = window.NavinumAPI.avatar.dessinerAvatar(joueur.avatarReglages);
+        } else if (joueur.avatar) {
+            const image = document.createElement('img');
+            image.src = `/theme/avatars/${joueur.avatar}.svg`;
+            image.alt = '';
+            this.avatarTarget.replaceChildren(image);
+        } else {
+            this.avatarTarget.textContent = (joueur.pseudo || '?').charAt(0).toUpperCase();
         }
     }
 

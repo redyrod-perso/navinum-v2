@@ -2,6 +2,7 @@
 
 namespace App\Tests\Functional;
 
+use App\Service\AvatarReglages;
 use App\Tests\Traits\DatabaseTestTrait;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -186,7 +187,18 @@ class AccueilTest extends WebTestCase
     {
         $crawler = $this->client->request('GET', '/profil');
         $this->assertResponseIsSuccessful();
-        $this->assertCount(8, $crawler->filter('input[name="avatar"]'), 'galerie d\'avatars');
+        // Avatar dessiné (#404) : la galerie est remplacée par l'avatar en grand, « Personnaliser » et le créateur
+        $this->assertCount(0, $crawler->filter('input[name="avatar"]'), 'plus de galerie d\'avatars');
+        $avatar = $crawler->filter('main form #avatar-joueur[data-controller="portail--avatar"]');
+        $this->assertCount(1, $avatar);
+        $this->assertSame('#avatar-joueur', $crawler->filter('[data-controller="portail--profil"]')->attr('data-portail--profil-portail--avatar-outlet'));
+        $this->assertSame('dialog', $avatar->filter('[aria-haspopup="dialog"]')->attr('aria-haspopup'));
+        $createur = $avatar->filter('dialog.portail-createur');
+        $this->assertSame(['Visage', 'Yeux et bouche', 'Cheveux', 'Accessoire', 'Tenue'], $createur->filter('[role="tab"]')->each(fn ($o) => $o->text()));
+        // Chaque réglage du catalogue a son onglet, une seule fois
+        $reglages = array_merge(...$createur->filter('[role="tab"]')->each(fn ($o) => explode(' ', $o->attr('data-reglages'))));
+        $this->assertEqualsCanonicalizing(array_keys(AvatarReglages::valeurs()), $reglages);
+        $this->assertCount(0, $createur->filter('button:not([type="button"])'), 'aucun bouton du créateur n\'envoie le formulaire du profil');
         foreach (['pseudo', 'prenom', 'nom', 'dateNaissance', 'codePostal', 'ville', 'newsletter'] as $champ) {
             // Dans la page (main) : la popin de connexion, hors de main, a aussi un pseudo
             $this->assertCount(1, $crawler->filter("main [name=\"$champ\"]"), $champ);

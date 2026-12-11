@@ -320,16 +320,102 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 
 /* ------------------------------------------------------------------ Mon profil (#91) */
-.portail-avatar img { width: 100%; height: 100%; border-radius: 50%; display: block; }
+.portail-avatar img, .portail-avatar svg { width: 100%; height: 100%; border-radius: 50%; display: block; }
 .portail-fieldset { border: 1px solid var(--nv-bordure); }
 .portail-fieldset legend { float: left; width: 100%; padding: 0; margin-bottom: var(--nv-esp-3); }
 .portail-fieldset legend + * { clear: both; }
-.portail-avatars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--nv-esp-3); }
-.portail-avatar-choix { display: grid; place-items: center; cursor: pointer; }
-.portail-avatar-choix input { position: absolute; opacity: 0; pointer-events: none; }
-.portail-avatar-choix img { border-radius: 50%; outline: 3px solid transparent; outline-offset: 3px; transition: outline-color var(--nv-duree-rapide); }
-.portail-avatar-choix input:checked + img { outline-color: var(--nv-accent); }
-.portail-avatar-choix input:focus-visible + img { box-shadow: var(--nv-focus); }
+/* Avatar du joueur (#404) : l'avatar en grand, ses boutons, les modèles de départ */
+.portail-avatar-reglage { display: grid; gap: var(--nv-esp-3); }
+.portail-avatar-carte { display: flex; flex-wrap: wrap; align-items: center; gap: var(--nv-esp-4); }
+.portail-avatar-grand { width: 112px; height: 112px; flex: none; }
+.portail-avatar-grand svg, .portail-avatar-grand img { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.portail-avatar-actions { display: grid; gap: var(--nv-esp-2); flex: 1 1 9rem; }
+.portail-avatar-actions .nv-bouton { min-height: 44px; }
+.portail-avatar-modeles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--nv-esp-2); max-width: 24rem; }
+.portail-avatar-modele {
+    display: block; aspect-ratio: 1; min-width: 44px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer;
+    outline: 3px solid transparent; outline-offset: 2px; transition: outline-color var(--nv-duree-rapide);
+}
+.portail-avatar-modele svg { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.portail-avatar-modele[aria-pressed="true"] { outline-color: var(--nv-accent); }
+.portail-avatar-note:empty { display: none; }
+
+/* Créateur d'avatar : plein écran sur un téléphone (portrait : aperçu en haut, onglets et grilles dessous ; paysage :
+   aperçu à gauche), fenêtre centrée sur un grand écran */
+.portail-createur {
+    width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0;
+    background: var(--nv-fond); color: var(--nv-texte);
+}
+.portail-createur[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.portail-createur::backdrop { background: color-mix(in srgb, var(--nv-fond) 72%, transparent); backdrop-filter: blur(4px); }
+.portail-createur-barre {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--nv-esp-2);
+    padding: var(--nv-esp-2) var(--nv-esp-3); border-bottom: 1px solid var(--nv-bordure); background: var(--nv-surface);
+}
+.portail-createur-barre .nv-bouton { min-height: 44px; }
+.portail-createur-barre .nv-bouton:first-child { justify-self: start; }
+.portail-createur-barre .nv-bouton:last-child { justify-self: end; }
+.nv .portail-createur-titre { margin: 0; font-size: 1.05rem; }
+.portail-createur-corps { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.portail-createur-apercu {
+    display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; column-gap: var(--nv-esp-4);
+    padding: var(--nv-esp-3) var(--nv-esp-4); border-bottom: 1px solid var(--nv-bordure);
+}
+.portail-createur-dessin { grid-row: span 2; width: 112px; height: 112px; }
+.portail-createur-dessin svg { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.portail-createur-apercu .nv-bouton { justify-self: start; min-height: 44px; }
+.nv .portail-createur-annonce { margin: var(--nv-esp-2) 0 0; min-height: 1.4em; }
+.portail-createur-choix { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.portail-createur-onglets {
+    display: flex; gap: var(--nv-esp-1); overflow-x: auto; scrollbar-width: none;
+    padding: var(--nv-esp-2) var(--nv-esp-3) 0; border-bottom: 1px solid var(--nv-bordure);
+}
+.portail-createur-onglets [role="tab"] {
+    flex: none; min-height: 44px; padding: 0 var(--nv-esp-3); border: 0; border-bottom: 3px solid transparent;
+    background: none; color: var(--nv-texte-doux); font: inherit; font-weight: var(--nv-graisse-forte); white-space: nowrap; cursor: pointer;
+}
+.portail-createur-onglets [role="tab"][aria-selected="true"] { color: var(--nv-texte); border-bottom-color: var(--nv-accent); }
+.portail-createur-panneaux { overflow-y: auto; overscroll-behavior: contain; padding: var(--nv-esp-3) var(--nv-esp-4) var(--nv-esp-5); }
+.portail-createur-panneau { display: grid; gap: var(--nv-esp-4); }
+.portail-createur-panneau[hidden] { display: none; }
+.portail-createur-groupe { margin: 0; padding: 0; border: 0; min-width: 0; }
+.portail-createur-groupe legend { padding: 0; margin-bottom: var(--nv-esp-2); font-weight: var(--nv-graisse-forte); }
+.portail-createur-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: var(--nv-esp-2); }
+.portail-createur-grille--couleurs { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); }
+.portail-createur-vignette, .portail-createur-pastille { position: relative; display: grid; justify-items: center; gap: var(--nv-esp-1); cursor: pointer; }
+.portail-createur-vignette input, .portail-createur-pastille input { position: absolute; opacity: 0; pointer-events: none; }
+.portail-createur-dessin-choix {
+    display: block; border-radius: 50%; outline: 3px solid transparent; outline-offset: 2px; transition: outline-color var(--nv-duree-rapide);
+}
+.portail-createur-vignette .portail-createur-dessin-choix { width: 64px; height: 64px; }
+.portail-createur-vignette svg { display: block; border-radius: 50%; }
+.portail-createur-pastille .portail-createur-dessin-choix {
+    width: 44px; height: 44px; background: var(--pastille); box-shadow: inset 0 0 0 1px var(--nv-bordure-forte);
+}
+.portail-createur-legende { font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); text-align: center; }
+.portail-createur input:checked + .portail-createur-dessin-choix { outline-color: var(--nv-accent); }
+.portail-createur input:focus-visible + .portail-createur-dessin-choix { box-shadow: var(--nv-focus); }
+
+/* Paysage (téléphone couché) et grand écran : aperçu et boutons à gauche, onglets et grilles à droite */
+@media (orientation: landscape), (min-width: 48rem) {
+    .portail-createur-corps { grid-template-rows: none; grid-template-columns: minmax(11rem, 1fr) minmax(0, 2fr); }
+    .portail-createur-apercu {
+        grid-template-columns: none; grid-template-rows: none; justify-items: center; align-content: center; row-gap: var(--nv-esp-3);
+        border-bottom: 0; border-right: 1px solid var(--nv-bordure);
+    }
+    .portail-createur-dessin { grid-row: auto; width: min(160px, 38dvh); height: min(160px, 38dvh); }
+    .portail-createur-apercu .nv-bouton { justify-self: center; }
+    .nv .portail-createur-annonce { margin: 0; text-align: center; }
+}
+@media (min-width: 48rem) and (min-height: 36rem) {
+    .portail-createur {
+        width: min(100% - 2 * var(--nv-esp-5), 56rem); height: min(92dvh, 40rem); margin: auto;
+        border: 1px solid var(--nv-bordure); border-radius: var(--nv-rayon-grand); overflow: hidden; box-shadow: var(--nv-ombre);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .portail-avatar-modele, .portail-createur-dessin-choix { transition: none; }
+}
 .portail-deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--nv-esp-3); }
 .portail-creation > summary { cursor: pointer; font-weight: var(--nv-graisse-forte); }
 .portail-creation[open] > summary { margin-bottom: var(--nv-esp-3); }
