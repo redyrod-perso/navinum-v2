@@ -327,7 +327,7 @@ export default class extends Controller {
         this.flux = flux;
         this.videoTarget.srcObject = flux;
         await this.videoTarget.play().catch(() => {});
-        this.declencheurTarget.hidden = false;
+        if (demande === this.demandeCamera) this.declencheurTarget.hidden = false;
     }
 
     arreterCamera() {
@@ -424,8 +424,9 @@ export default class extends Controller {
                 message = `${raison}${/[.!?…]$/.test(raison) ? '' : '.'} Seules les couleurs ont été appliquées.`;
             }
         }
-        this.effacerPhoto();
+        // Réponse d'une session quittée : la sortie a déjà effacé sa photo ; ne pas toucher à celle de la session en cours
         if (session !== this.sessionPhoto) return;
+        this.effacerPhoto();
         this.couleursMesurees = null;
         this.propose = avatar().reglagesDepuisPhoto(this.brouillon, { couleurs, proposition });
         if (!couleurs.peau && !couleurs.cheveux && !proposition) {
