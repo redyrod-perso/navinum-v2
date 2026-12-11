@@ -161,8 +161,18 @@ final class ManifestImporter
         foreach (null !== $gamification ? ($gamification['medailles'] ?? []) : [] as $definition) {
             $nom = \is_array($definition) ? trim((string) ($definition['libelle'] ?? '')) : '';
             if (\in_array($nom, $medaillesCreees, true) && !isset($images[$nom]) && null !== ($definition['image'] ?? null)) {
-                $images[$nom] = ['chemin' => $this->fichierImage($definition['image'], $dossier, $nom), 'texteAlternatif' => $definition['texteAlternatif'] ?? null];
+                $images[$nom] = ['chemin' => $this->fichierImage($definition['image'], $dossier, \sprintf('Médaille « %s »', $nom)), 'texteAlternatif' => $definition['texteAlternatif'] ?? null];
             }
+        }
+        // Logo livré avec l'interactif (`logo: { fichier, texteAlternatif, auteur, source, licence }`) : importé dans la
+        // médiathèque, crédits compris, seulement si l'interactif n'a pas encore de logo (l'admin fait foi ensuite) ;
+        // une adresse (`logo: "https://…"`) reste reprise telle quelle
+        $logo = null;
+        if (\is_array($manifest['logo'] ?? null) && null === $interactif?->getLogo()) {
+            $logo = [
+                'chemin' => $this->fichierImage($manifest['logo']['fichier'] ?? null, null === $url ? $dossier : null, 'Logo', 'logo.fichier'),
+                'infos' => array_intersect_key($manifest['logo'], array_flip(['texteAlternatif', 'auteur', 'source', 'licence'])),
+            ];
         }
         $rapport = [
             'libelle' => $libelle,
@@ -171,16 +181,31 @@ final class ManifestImporter
             'medaillesCreees' => $medaillesCreees,
             'medaillesExistantes' => $medaillesExistantes,
             'medaillesPartagees' => $medaillesPartagees,
-            'imagesImportees' => array_keys($images),
+            'imagesImportees' => [...array_keys($images), ...(null !== $logo ? ['Logo de l\'interactif'] : [])],
             'configurationsInvalides' => \is_array($schema) && null !== $interactif ? self::configurationsInvalides($interactif, $schema) : [],
             'avertissements' => self::avertissements(\is_array($schema) ? $schema : null), // #225
         ];
         if ($simulation) {
             $this->verifierImages($images); // mêmes contrôles que l'import réel, sans rien enregistrer
+            if (null !== $logo) {
+                $this->verifierLogo($logo['chemin']);
+            }
 
             return [$interactif, $created, $rapport];
         }
         $medias = $this->importerImages($images);
+        $mediaLogo = null;
+        if (null !== $logo) {
+            try {
+                $mediaLogo = $this->mediatheque->enregistrer(new UploadedFile($logo['chemin'], basename($logo['chemin']), null, null, true), ['titre' => 'Logo '.$libelle]);
+            } catch (MediaRefuse $e) {
+                foreach ($medias as $media) {
+                    $this->mediatheque->supprimer($media);
+                }
+                throw new \InvalidArgumentException(\sprintf('Logo : image refusée (%s)', $e->getMessage()), 0, $e);
+            }
+            $this->mediatheque->renseigner($mediaLogo, array_map(static fn ($v) => \is_string($v) ? $v : null, $logo['infos']));
+        }
 
         $interactif ??= new Interactif($id);
 
@@ -191,6 +216,9 @@ final class ManifestImporter
             if (isset($manifest[$key]) && \is_string($manifest[$key])) {
                 $interactif->$setter($manifest[$key]);
             }
+        }
+        if (null !== $mediaLogo) {
+            $interactif->setLogo($mediaLogo->getAdresse());
         }
         if (null !== $url) {
             $interactif->setEmplacement(Interactif::EMPLACEMENT_EXTERNE)->setUrlFichierInteractif($url)->setPointEntree(null);
@@ -238,19 +266,23 @@ final class ManifestImporter
         return [$interactif, $created, $rapport];
     }
 
-    /** Fichier image d'une médaille : chemin relatif, dans le dossier de l'interactif. */
-    private function fichierImage(mixed $relatif, ?string $dossier, string $medaille): string
+    /**
+     * Fichier image livré avec l'interactif (image d'une médaille, logo) : chemin relatif, dans le dossier de l'interactif.
+     *
+     * @param string $quoi « Médaille « … » » ou « Logo » : début des messages d'erreur
+     */
+    private function fichierImage(mixed $relatif, ?string $dossier, string $quoi, string $champ = 'image'): string
     {
         $base = null !== $dossier ? realpath($dossier) : false;
         if (false === $base) {
-            throw new \InvalidArgumentException(\sprintf('Médaille « %s » : image impossible à trouver (manifeste sans "id" ni dossier, ou dossier de l\'interactif absent).', $medaille));
+            throw new \InvalidArgumentException(\sprintf('%s : image impossible à trouver (manifeste sans "id" ni dossier, ou dossier de l\'interactif absent).', $quoi));
         }
         if (!\is_string($relatif) || '' === trim($relatif)) {
-            throw new \InvalidArgumentException(\sprintf('Médaille « %s » : "image" doit être un chemin relatif au dossier de l\'interactif.', $medaille));
+            throw new \InvalidArgumentException(\sprintf('%s : "%s" doit être un chemin relatif au dossier de l\'interactif.', $quoi, $champ));
         }
         $chemin = realpath($base.'/'.ltrim(trim($relatif), '/'));
         if (false === $chemin || !str_starts_with($chemin, $base.'/') || !is_file($chemin)) {
-            throw new \InvalidArgumentException(\sprintf('Médaille « %s » : image « %s » introuvable dans le dossier de l\'interactif.', $medaille, $relatif));
+            throw new \InvalidArgumentException(\sprintf('%s : image « %s » introuvable dans le dossier de l\'interactif.', $quoi, $relatif));
         }
 
         return $chemin;
@@ -269,6 +301,16 @@ final class ManifestImporter
             } catch (MediaRefuse $e) {
                 throw new \InvalidArgumentException(\sprintf('Médaille « %s » : image refusée (%s)', $nom, $e->getMessage()), 0, $e);
             }
+        }
+    }
+
+    /** Contrôles du logo livré, sans rien enregistrer (simulation), comme à l'import réel. */
+    private function verifierLogo(string $chemin): void
+    {
+        try {
+            $this->mediatheque->verifier(new UploadedFile($chemin, basename($chemin), null, null, true));
+        } catch (MediaRefuse $e) {
+            throw new \InvalidArgumentException(\sprintf('Logo : image refusée (%s)', $e->getMessage()), 0, $e);
         }
     }
 

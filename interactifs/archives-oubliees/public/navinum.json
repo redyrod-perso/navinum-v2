@@ -1,6 +1,13 @@
 {
   "id": "2c8cd72a-9b69-4b47-a1aa-27bd0aaaba65",
   "libelle": "Les Archives oubliées",
+  "logo": {
+    "fichier": "logo.jpg",
+    "texteAlternatif": "La grande salle baroque de la bibliothèque de l'abbaye d'Admont, ses rayonnages blancs et dorés et ses plafonds peints.",
+    "auteur": "Jorge Royan",
+    "source": "https://commons.wikimedia.org/wiki/File:Austria_-_Admont_Abbey_Library_-_1277.jpg",
+    "licence": "CC BY-SA 3.0"
+  },
   "version": "0.12.2",
   "editeur": "Navinum",
   "description": "Escape game coopératif en vue isométrique (prototype, mission « La bibliothèque interdite ») : en équipe de 2 à 8 (l'hôte crée l'équipe et partage un code ou un lien) ou seul pour s'entraîner, explorez les trois salles des archives (vestibule, salle des chroniques, observatoire), reliées par des portes qui s'ouvrent au fil des énigmes, rassemblez les indices répartis entre vous et résolvez ensemble les énigmes cachées dans les objets (code, choix, chronologie, association, image), vérifiées par le serveur, avant la fin du chronomètre commun.",

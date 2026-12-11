@@ -6,6 +6,7 @@ use App\Entity\Exposition;
 use App\Entity\Interactif;
 use App\Entity\Media;
 use App\Entity\Medaille;
+use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
 use Doctrine\ORM\EntityManagerInterface;
 use enshrined\svgSanitize\Sanitizer;
@@ -182,6 +183,7 @@ final class Mediatheque
         $chercher(Medaille::class, ['image'], 'Médaille');
         $chercher(Interactif::class, ['logo', 'image1', 'image2', 'image3'], 'Interactif');
         $chercher(Exposition::class, ['logo'], 'Exposition');
+        $chercher(Parcours::class, ['image'], 'Parcours');
 
         // Champs `navinum-media` des configurations : celle de l'interactif et celle de chaque étape (#223)
         $dansLaConfiguration = static function (?array $schema, ?array $config) use ($adresses): bool {

@@ -2,8 +2,10 @@
 
 namespace App\Tests\Functional;
 
+use App\Entity\Parcours;
 use App\Service\AvatarReglages;
 use App\Tests\Traits\DatabaseTestTrait;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -215,6 +217,39 @@ class AccueilTest extends WebTestCase
         $this->assertSame('/conditions', $crawler->filter('.portail-creation a')->attr('href'));
         $this->client->request('GET', '/conditions');
         $this->assertResponseIsSuccessful();
+    }
+
+    /** Image d'un parcours : la sienne, sinon celle de son premier interactif, sinon celle de l'exposition. */
+    public function testImageDuParcours(): void
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        // Entités relues avant chaque changement : l'entity manager est remis à zéro entre deux requêtes
+        $parcours = static fn (): Parcours => $em->getRepository(Parcours::class)->findOneBy(['libelle' => 'Parcours découverte (test)']);
+        $regler = static function (?string $image, ?string $logo) use ($em, $parcours): void {
+            $p = $parcours();
+            $p->setImage($image);
+            $p->getParcoursInteractifs()->first()->getInteractif()->setLogo($logo);
+            $em->flush();
+        };
+        $image = function (): string {
+            $crawler = $this->client->request('GET', '/expositions/exposition-de-test');
+            $this->assertResponseIsSuccessful();
+
+            return (string) $crawler->filter('.portail-constellation button.portail-ile--parcours img')->attr('src');
+        };
+        $logoInteractif = $parcours()->getParcoursInteractifs()->first()->getInteractif()->getLogo();
+        $logoExposition = (string) $parcours()->getExpositions()->first()->getLogo();
+
+        try {
+            $regler('/medias/parcours-test.jpg', '/medias/interactif-test.jpg');
+            $this->assertStringEndsWith('/medias/parcours-test.jpg', $image());
+            $regler(null, '/medias/interactif-test.jpg');
+            $this->assertStringEndsWith('/medias/interactif-test.jpg', $image());
+            $regler(null, null);
+            $this->assertStringEndsWith($logoExposition, $image());
+        } finally {
+            $regler(null, $logoInteractif);
+        }
     }
 
     public function testExpositionInconnue(): void

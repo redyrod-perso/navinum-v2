@@ -36,6 +36,11 @@ class Parcours
     #[ORM\Column(length: 80)]
     private ?string $slug = null;
 
+    /** Image du parcours dans le portail (adresse de la médiathèque, comme le logo d'une exposition) */
+    #[Assert\Length(max: 255, maxMessage: 'Ce champ est trop long ({{ limit }} caractères au plus).')]
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $image = null;
+
     #[ORM\Column(type: 'integer', nullable: true)]
     private ?int $ordre = null;
 
@@ -68,6 +73,18 @@ class Parcours
     public function setLibelle(string $libelle): self
     {
         $this->libelle = $libelle;
+        return $this;
+    }
+
+    public function getImage(): ?string
+    {
+        return $this->image;
+    }
+
+    public function setImage(?string $image): self
+    {
+        $this->image = null === $image || '' === trim($image) ? null : trim($image);
+
         return $this;
     }
 

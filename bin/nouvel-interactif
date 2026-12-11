@@ -108,6 +108,10 @@ m = json.load(open(chemin))
 ancienne = m['gamification']['medailles'][0]['libelle']
 nouvelle = f'{libelle} : sans faute'
 m.update({'id': id_, 'libelle': libelle, 'version': '0.1.0', 'description': f'{libelle} (créé à partir du modèle Navinum).'})
+# Le logo du modèle n'est pas celui du nouveau jeu : à remplacer par le sien (`logo` du manifeste, kit du développeur)
+m.pop('logo', None)
+if os.path.exists(f'{dossier}/public/logo.jpg'):
+    os.remove(f'{dossier}/public/logo.jpg')
 for med in m['gamification']['medailles']:
     if med['libelle'] == ancienne:
         med['libelle'] = nouvelle

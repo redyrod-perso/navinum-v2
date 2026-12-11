@@ -40,6 +40,11 @@ class ParcoursType extends AbstractType
                 'help' => 'Minuscules sans accent, chiffres et tirets (ex. « parcours-famille »). Vide : calculée depuis le libellé. Changer le libellé ne la change pas ; la changer rend invalides les liens partagés et les QR codes déjà imprimés.',
                 'attr' => ['class' => 'form-control', 'maxlength' => 80, 'pattern' => '[a-z0-9]+(-[a-z0-9]+)*'],
             ])
+            ->add('image', ImageMediaType::class, [
+                'label' => 'Image',
+                'required' => false,
+                'help' => 'Affichée dans le portail. Sans image : celle du premier interactif, sinon celle de l\'exposition.',
+            ])
             ->add('ordre', IntegerType::class, [
                 'label' => 'Ordre',
                 'required' => false,

@@ -1,6 +1,13 @@
 {
   "id": "01a1ff1a-e2c7-7a84-a105-14bce90f8e06",
   "libelle": "Quiz multi-joueurs",
+  "logo": {
+    "fichier": "logo.jpg",
+    "texteAlternatif": "Un plateau ancien du jeu de l'oie, avec ses cases illustrées en spirale.",
+    "auteur": "Graveur anonyme (Paris Musées)",
+    "source": "https://commons.wikimedia.org/wiki/File:Le_jeu_de_l%27oie._Jeux_des_filles_Jeux_des_gar%C3%A7ons._Paris_Mus%C3%A9es_20231013163121.jpg",
+    "licence": "CC0"
+  },
   "version": "1.4.1",
   "editeur": "Navinum",
   "description": "Quiz à choix multiples en groupe : un leader choisit le thème, tous les joueurs du groupe répondent aux mêmes questions et les scores s'affichent en temps réel.",

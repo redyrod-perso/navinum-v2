@@ -13,6 +13,30 @@ titre: WorldTrip
 description: Voyage éducatif en 3D, le marché au bord de la mer et la mission de Rosa (un quiz, un dialogue, une collecte), le village côtier et celle de Marco ; une exposition et deux parcours.
 environnements: [dev, prod, test]
 
+# Images du portail : œuvres du domaine public (Wikimedia Commons), recadrées au carré en 800 px
+image:
+  carte-du-monde:
+    fichier: images/expo-tour-du-monde.jpg
+    titre: The World (1880)
+    texteAlternatif: Une carte du monde ancienne aux couleurs pastel, avec les continents et les océans.
+    auteur: Edward Stanford
+    source: https://commons.wikimedia.org/wiki/File:The_world,_1880.jpg
+    licence: Domaine public
+  marchande-oranges:
+    fichier: images/parcours-marche.jpg
+    titre: La Marchande d'oranges sicilienne (1870)
+    texteAlternatif: Une jeune marchande sicilienne en costume traditionnel, un foulard noué dans les cheveux.
+    auteur: Vito D'Ancona
+    source: https://commons.wikimedia.org/wiki/File:The_Sicilian_orange_seller_(1870)_-_Vito_d%27Ancona.jpg
+    licence: Domaine public
+  collioure:
+    fichier: images/parcours-village-cotier.jpg
+    titre: Collioure (1887)
+    texteAlternatif: Le clocher et les maisons colorées du port de Collioure au bord de l'eau, peints en petites touches.
+    auteur: Paul Signac
+    source: https://commons.wikimedia.org/wiki/File:1887_Signac_Blick_auf_Collioure_anagoria.JPG
+    licence: Domaine public
+
 interactif:
   worldtrip:
     manifeste: public/interactifs/321b5d33-b5da-446b-9b93-089f113df25a/navinum.json
@@ -26,10 +50,12 @@ exposition:
     langues: fr
     debut: '2026-12-01'
     fin: '2027-12-31'
+    logo: '@image:carte-du-monde'
 
 parcours:
   marche-mediterraneen:
     libelle: Le marché méditerranéen
+    image: '@image:marchande-oranges'
     ordre: 1
     expositions: ['@exposition:tour-du-monde']
     interactifs:
@@ -118,6 +144,7 @@ parcours:
 
   village-cotier:
     libelle: Le village côtier
+    image: '@image:collioure'
     ordre: 2
     expositions: ['@exposition:tour-du-monde']
     interactifs:

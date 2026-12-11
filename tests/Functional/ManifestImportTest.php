@@ -334,4 +334,63 @@ class ManifestImportTest extends KernelTestCase
         $this->assertSame(['Éclair '.$this->s], $this->importer->import($this->manifesteAvecImages('medailles/eclair.jpg'), null, true, $dossier)[2]['imagesImportees']);
         $this->assertSame($avant, $this->em->getRepository(Media::class)->count([]), 'rien dans la médiathèque');
     }
+
+    private function manifesteAvecLogo(mixed $logo): string
+    {
+        return json_encode(['libelle' => 'Jeu avec logo '.$this->s, 'logo' => $logo]);
+    }
+
+    /** Logo livré avec l'interactif : importé dans la médiathèque avec ses crédits, seulement s'il n'a pas de logo. */
+    public function testLogoImporteDansLaMediathequeAvecSesCredits(): void
+    {
+        $dossier = $this->dossierInteractif();
+        $logo = ['fichier' => 'medailles/eclair.jpg', 'texteAlternatif' => 'Un éclair', 'auteur' => 'Atelier Navinum',
+            'source' => 'https://exemple.org/eclair', 'licence' => 'CC0', 'inconnu' => 'ignoré'];
+        $avant = $this->em->getRepository(Media::class)->count([]);
+        [, , $simulation] = $this->importer->import($this->manifesteAvecLogo($logo), null, true, $dossier);
+        $this->assertSame(['Logo de l\'interactif'], $simulation['imagesImportees']);
+        $this->assertSame($avant, $this->em->getRepository(Media::class)->count([]), 'simulation : rien dans la médiathèque');
+
+        [$interactif, , $rapport] = $this->importer->import($this->manifesteAvecLogo($logo), null, false, $dossier);
+        $this->assertSame(['Logo de l\'interactif'], $rapport['imagesImportees']);
+        $media = $this->em->getRepository(Media::class)->findOneBy(['titre' => 'Logo Jeu avec logo '.$this->s]);
+        $this->assertNotNull($media);
+        $this->assertSame($media->getAdresse(), $interactif->getLogo());
+        $this->assertSame(['Un éclair', 'Atelier Navinum', 'https://exemple.org/eclair', 'CC0'],
+            [$media->getTexteAlternatif(), $media->getAuteur(), $media->getSource(), $media->getLicence()]);
+
+        // Nouvel import : l'interactif a un logo (celui de l'import, ou choisi dans l'admin), jamais remplacé ni réimporté
+        $interactif->setLogo('/medias/choisi-dans-l-admin.png');
+        $this->em->flush();
+        [, , $encore] = $this->importer->import($this->manifesteAvecLogo($logo), null, false, $dossier);
+        $this->assertSame([], $encore['imagesImportees']);
+        $this->assertSame('/medias/choisi-dans-l-admin.png', $interactif->getLogo());
+        $this->assertSame($avant + 1, $this->em->getRepository(Media::class)->count([]));
+
+        static::getContainer()->get(Mediatheque::class)->supprimer($media);
+    }
+
+    /** Logo hors du dossier, absent ou refusé par la médiathèque → import refusé (simulation comprise), rien d'enregistré. */
+    public function testLogoInvalideRefuse(): void
+    {
+        $dossier = $this->dossierInteractif();
+        $avant = $this->em->getRepository(Media::class)->count([]);
+        foreach (['../../etc/passwd', 'absent.png', 'medailles/pas-une-image.jpg', ''] as $fichier) {
+            foreach ([true, false] as $simulation) {
+                try {
+                    $this->importer->import($this->manifesteAvecLogo(['fichier' => $fichier]), null, $simulation, $dossier);
+                    $this->fail("logo « $fichier » accepté");
+                } catch (\InvalidArgumentException $e) {
+                    $this->assertStringStartsWith('Logo', $e->getMessage());
+                }
+            }
+        }
+        $this->assertNull(static::getContainer()->get(InteractifRepository::class)->findOneBy(['libelle' => 'Jeu avec logo '.$this->s]));
+        $this->assertSame($avant, $this->em->getRepository(Media::class)->count([]));
+
+        // Une adresse reste reprise telle quelle, sans import
+        [$interactif] = $this->importer->import($this->manifesteAvecLogo('https://exemple.org/logo.png'), null, false, $dossier);
+        $this->assertSame('https://exemple.org/logo.png', $interactif->getLogo());
+        $this->assertSame($avant, $this->em->getRepository(Media::class)->count([]));
+    }
 }

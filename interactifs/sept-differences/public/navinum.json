@@ -1,6 +1,13 @@
 {
   "id": "01a2240c-0aaa-7209-9a74-ca602ee32fd1",
   "libelle": "7 différences",
+  "logo": {
+    "fichier": "logo.jpg",
+    "texteAlternatif": "Deux paysans jouent aux cartes face à face autour d'une table, l'un fume la pipe.",
+    "auteur": "Paul Cézanne, Les Joueurs de cartes",
+    "source": "https://commons.wikimedia.org/wiki/File:Paul_C%C3%A9zanne_-_Les_Joueurs_de_cartes.jpg",
+    "licence": "Domaine public"
+  },
   "version": "1.4.1",
   "editeur": "Navinum",
   "description": "Deux images côte à côte : le groupe cherche les 7 différences, en course (le premier qui trouve marque) ou en coopération contre le chrono. Chaque différence trouvée dévoile une anecdote.",
