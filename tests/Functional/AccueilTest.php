@@ -4,8 +4,8 @@ namespace App\Tests\Functional;
 
 use App\Entity\Parcours;
 use App\Service\AvatarReglages;
-use Doctrine\ORM\EntityManagerInterface;
 use App\Tests\Traits\DatabaseTestTrait;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 

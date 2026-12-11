@@ -266,8 +266,11 @@ final class ManifestImporter
         return [$interactif, $created, $rapport];
     }
 
-    /** Fichier image d'une médaille : chemin relatif, dans le dossier de l'interactif. */
-    /** @param string $quoi « Médaille « … » » ou « Logo » : début des messages d'erreur */
+    /**
+     * Fichier image livré avec l'interactif (image d'une médaille, logo) : chemin relatif, dans le dossier de l'interactif.
+     *
+     * @param string $quoi « Médaille « … » » ou « Logo » : début des messages d'erreur
+     */
     private function fichierImage(mixed $relatif, ?string $dossier, string $quoi, string $champ = 'image'): string
     {
         $base = null !== $dossier ? realpath($dossier) : false;
