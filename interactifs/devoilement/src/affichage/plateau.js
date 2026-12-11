@@ -221,7 +221,7 @@ export class Plateau {
         this.dessinerVoile(c, L, H, s, change);
         if (this.devoilementTotal === null) {
             this.dessinerBords(c, L, H, s);
-            const joueurs = etat.joueurs.filter((j) => !j.elimine);
+            const joueurs = etat.joueurs.filter((j) => !j.elimine && !j.parti); // parti : son mineur disparaît (#335)
             for (const j of joueurs) this.dessinerTrace(c, j, s, t);
             this.dessinerObjets(c, etat, s, t);
             for (const j of joueurs) this.dessinerMecheEtTraqueur(c, j, s, t, etat.effets.gel > 0);

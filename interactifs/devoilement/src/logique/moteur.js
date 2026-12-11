@@ -20,6 +20,10 @@
  * (`distant` : ni contact d'ennemi, ni mèche, ni vie perdue calculés ici, c'est leur appareil qui en décide ;
  * `rattrapage` : vitesse multipliée pour rattraper leur retard). Les ennemis sont simulés par l'hôte ; ailleurs
  * (`etat.suivi`), ils avancent sans hasard ni nouvel objet entre deux états reçus de l'hôte (`appliquerEnnemis`).
+ * Partie 2 : un contact sur un mineur distant n'est pas allumé ici, il devient une demande (`toucher-distant`) que
+ * l'appareil touché vérifie (`toucherParSignal`) avant d'annoncer sa mèche (`annoncerContact`) ; une capture d'un
+ * mineur distant se calcule avec les rôdeurs vus par son appareil (`annoncerCapture`) ; un joueur parti
+ * (`retirerJoueur`) disparaît en gardant sa surface, et la manche continue même s'il ne reste qu'un joueur.
  */
 import { CAPTURE, TRACE, VOILE, bordLePlusLoin, bordLePlusProche, creerGrille, dans, effacerTrace, estBord, fermerTrace, indice, pourcentage, valeur } from './grille.js';
 import { POINTS_ELIMINATION, bonusFin, pointsCapture } from './score.js';
@@ -120,6 +124,10 @@ function nouveauJoueur(rang, depart, vies, score) {
         distant: false,
         /** Vitesse multipliée (≥ 1) pour rattraper un mineur distant en retard. */
         rattrapage: 1,
+        /** Joueur parti (#335) : son mineur disparaît, sa surface reste. */
+        parti: false,
+        /** Mineur distant : rôdeurs vus par son appareil à chaque capture annoncée, par case de fermeture « x,y ». */
+        captures: new Map(),
     };
 }
 
@@ -186,7 +194,7 @@ export function pourcentageDe(etat, joueur) {
 
 /** Joueurs encore en jeu dans la manche. */
 export function enJeu(etat) {
-    return etat.joueurs.filter((j) => !j.elimine);
+    return etat.joueurs.filter((j) => !j.elimine && !j.parti);
 }
 
 /**
@@ -247,7 +255,9 @@ export function pas(etat, dt, directions) {
 function verifierFin(etat, evenements) {
     if (etat.fini) return;
     const restants = enJeu(etat).length;
-    if (restants === 0 || (etat.joueurs.length > 1 && restants <= 1)) terminer(etat, 'dernier', evenements);
+    // Les joueurs partis ne comptent pas : seul humain restant, la manche continue (#335)
+    const presents = etat.joueurs.filter((j) => !j.parti).length;
+    if (restants === 0 || (presents > 1 && restants <= 1)) terminer(etat, 'dernier', evenements);
 }
 
 /** Fin de manche annoncée par un autre appareil (#335 : l'hôte) : même événement `fin` que sur place. */
@@ -350,6 +360,12 @@ function marquerTrace(grille, j, i) {
 /** Le tracé en cours de `cible` est touché par `auteur` : une mèche s'allume à son début (une seule à la fois). */
 function toucher(etat, cible, auteur, evenements) {
     if (!cible || cible.elimine || !enTrace(cible) || cible.contact) return;
+    // Mineur d'un autre appareil : c'est le sien qui connaît exactement son tracé et allume la mèche (#335) ; d'ici,
+    // une demande, avec le début du tracé touché (une demande en retard ne vaut pas pour le tracé suivant)
+    if (cible.distant) {
+        if (!auteur.distant && cible.depart) evenements.push({ type: 'toucher-distant', joueur: cible.rang, par: auteur.rang, depart: { ...cible.depart } });
+        return;
+    }
     cible.contact = { par: auteur.rang, position: 0 };
     evenements.push({ type: 'contact', joueur: cible.rang, par: auteur.rang });
 }
@@ -358,7 +374,14 @@ function fermer(etat, j, evenements) {
     const { grille } = etat;
     const actifs = etat.rodeurs;
     const longueurTrace = j.trace.length;
-    const resultat = fermerTrace(grille, j.trace, actifs, j.rang + 1);
+    // Rôdeurs vus au même moment, pour l'annonce aux autres appareils (#335) ; pour un mineur distant, ceux qu'a vus
+    // son appareil, si sa capture est annoncée : la zone gagnée est la même partout
+    const vus = actifs.map((r) => [Math.floor(r.x), Math.floor(r.y)]);
+    const cle = `${j.curseur.x},${j.curseur.y}`;
+    const annonces = j.distant ? j.captures.get(cle) : null;
+    if (annonces) j.captures.delete(cle);
+    const positions = annonces && annonces.length === actifs.length ? annonces.map(([x, y]) => ({ x: x + 0.5, y: y + 0.5 })) : actifs;
+    const resultat = fermerTrace(grille, j.trace, positions, j.rang + 1);
     const points = pointsCapture(resultat.taille, grille.interieur) + resultat.elimines.length * POINTS_ELIMINATION;
     j.score += points;
     j.surface += resultat.taille;
@@ -373,6 +396,9 @@ function fermer(etat, j, evenements) {
     evenements.push({
         type: 'capture',
         joueur: j.rang,
+        x: j.curseur.x,
+        y: j.curseur.y,
+        rodeurs: vus,
         cases: resultat.nouvelles,
         taille: resultat.taille,
         // Cases dévoilées en plus du tracé : 0 quand chaque côté abrite un rôdeur
@@ -432,8 +458,13 @@ function appliquerObjet(etat, j, type) {
 }
 
 function avancerMeches(etat, j, dt, direction, evenements) {
-    // Mineur distant : son appareil décide de ses mèches et de ses vies (#335) ; la mèche de contact reste affichée
-    if (!enTrace(j) || j.elimine || j.distant) return;
+    if (!enTrace(j) || j.elimine) return undefined;
+    // Mineur distant : son appareil décide de ses mèches et de ses vies (#335) ; sa mèche de contact annoncée avance ici
+    // à la même vitesse, pour l'affichage
+    if (j.distant) {
+        if (j.contact) j.contact.position = Math.min(j.trace.length - 0.01, j.contact.position + dt * VITESSES.meche);
+        return undefined;
+    }
     // Mèche d'arrêt : brûle tant que le mineur est arrêté dans le voile ; elle s'immobilise (sans reculer) quand il repart
     if (direction) {
         j.arret = 0;
@@ -544,6 +575,50 @@ function verifierContacts(etat, j, evenements) {
  * Le bouclier absorbe le contact ; sinon une vie est perdue, le tracé s'efface et le mineur revient à son départ. À
  * zéro vie, le joueur est éliminé de la manche (il garde sa surface).
  */
+/**
+ * Demande de contact reçue d'un autre appareil (#335) : son mineur a touché le tracé de `cible`, mineur de cette page.
+ * Allumée seulement si ce tracé est toujours celui qui commençait en `depart` ; rend les événements (`contact`).
+ */
+export function toucherParSignal(etat, cible, auteur, depart) {
+    const evenements = [];
+    if (!cible || !auteur || cible.distant || etat.fini || !depart || cible.depart?.x !== depart.x || cible.depart?.y !== depart.y) return evenements;
+    toucher(etat, cible, auteur, evenements);
+    return evenements;
+}
+
+/**
+ * Mèche de contact d'un mineur distant, annoncée par son appareil (#335) : `[par, position × 10]`, ou null (éteinte).
+ * Elle avance ensuite ici à la même vitesse ; seul son appareil décide de la vie perdue.
+ */
+export function annoncerContact(j, c) {
+    if (!j?.distant || !enTrace(j)) return;
+    if (!Array.isArray(c)) return;
+    const [par, position] = c;
+    if (!Number.isInteger(par) || !Number.isFinite(position)) return;
+    j.contact = { par, position: Math.max(0, position / 10) };
+}
+
+/** Capture d'un mineur distant annoncée par son appareil (#335) : case de fermeture et rôdeurs qu'il a vus. */
+export function annoncerCapture(j, x, y, rodeurs) {
+    if (!j?.distant || !Array.isArray(rodeurs)) return;
+    j.captures.set(`${x},${y}`, rodeurs);
+    while (j.captures.size > 8) j.captures.delete(j.captures.keys().next().value);
+}
+
+/** Joueur parti de la partie (#335) : son tracé s'efface, son mineur disparaît, sa surface et son score restent. */
+export function retirerJoueur(etat, j) {
+    if (!j || j.parti) return;
+    if (enTrace(j)) abandonnerTrace(etat, j);
+    j.parti = true;
+}
+
+/** Joueur revenu (rechargement, reconnexion) : son mineur reprend au bord, où il était. */
+export function rendreJoueur(etat, j) {
+    if (!j?.parti) return;
+    j.parti = false;
+    recalerCurseur(etat, j);
+}
+
 export function perdreVie(etat, j, cause, evenements) {
     if (j.invulnerable > 0 || etat.fini || j.elimine || j.distant) return;
     if (j.effets.bouclier) {

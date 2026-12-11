@@ -6,7 +6,7 @@ import { normaliserNiveau } from '../src/logique/niveaux.js';
 import { creerNiveau, pas, replacerDistant } from '../src/logique/moteur.js';
 import {
     BLOCAGE_MAX, RATTRAPAGE_MAX, RETARD_NORMAL, aEnvoyer, appliquerEnnemis, creerEmetteur, creerSuiveur, devenirHote,
-    etatDesEnnemis, finPrete, graineCommune, noter, rattrapage, recevoir, suivre, tempsRestant,
+    etatDesEnnemis, finPrete, graineCommune, noter, numeroDeDepart, rattrapage, recevoir, suivre, tempsRestant,
 } from '../src/logique/reseau.js';
 
 const DT = 1 / 60;
@@ -143,12 +143,20 @@ test('les points reçus en double ou dans le désordre (coupure rejouée) sont i
 });
 
 test('signaux manqués (arrivée en cours de manche) : saut jusqu\'au premier point reçu, pas de tracé inventé', () => {
-    const s = creerSuiveur();
+    const s = creerSuiveur({ rejoint: true });
     recevoir(s, { n: 7, p: [[30, 12], [30, 14]] });
     assert.deepEqual(suivre(s, { x: 80, y: 0 }).saut, { x: 30, y: 12 });
     assert.equal(suivre(s, { x: 30, y: 12 }).direction, 'bas');
     recevoir(s, { n: 8, p: [[30, 16]] });
     assert.equal(s.chemin[s.chemin.length - 1].length, 2, 'à la suite : pas de saut');
+    // Rechargement de l'autre appareil : ses signaux repartent plus haut (temps écoulé dans la manche) → saut
+    recevoir(s, { n: 300, p: [[0, 40]] });
+    assert.equal(s.chemin[s.chemin.length - 1][2], 1);
+    // Au départ de la manche, le premier numéro (temps écoulé) n'est pas un manque
+    const neuf = creerSuiveur();
+    recevoir(neuf, { n: numeroDeDepart(1000, 3500), p: [[80, 10]] });
+    assert.equal(neuf.chemin[0].length, 2);
+    assert.equal(numeroDeDepart(1000, 3500), 25);
 });
 
 test('rattrapage : vitesse normale avec un petit retard, plus vite au-delà, plafonnée', () => {

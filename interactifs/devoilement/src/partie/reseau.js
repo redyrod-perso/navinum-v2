@@ -3,10 +3,11 @@
  * départ et fin des manches à l'heure du serveur. La logique pure est dans src/logique/reseau.js (testée) ; les écrans
  * de la salle d'attente dans src/ecrans/salle.js.
  */
-import { changerVies, finir, replacerDistant } from '../logique/moteur.js';
+import { changerVies, finir, rendreJoueur, replacerDistant, retirerJoueur } from '../logique/moteur.js';
 import {
-    DECOMPTE, INTERVALLE_ENNEMIS, PAUSE_ENTRE_MANCHES, SIGNAL, aEnvoyer, appliquerEnnemis, creerEmetteur, creerSuiveur, devenirHote,
-    etatDesEnnemis, finPrete, noter, recevoir, suivre, tempsRestant,
+    DECOMPTE, INTERVALLE_ENNEMIS, PAUSE_ENTRE_MANCHES, SIGNAL, aEnvoyer, annoncesEnvoyees, appliquerEnnemis, appliquerInstantane, appliquerSignal,
+    appliquerTotaux, champsAnnonces, creerAnnonces, creerEmetteur, creerSuiveur, devenirHote, etatDesEnnemis, finPrete, instantane,
+    noter, noterEvenements, numeroDeDepart, suivre, tempsRestant, totauxComplets, totauxDe,
 } from '../logique/reseau.js';
 import { initiales } from '../logique/joueurs.js';
 import { el } from '../affichage/dom.js';
@@ -44,6 +45,7 @@ function surPartie(e) {
     if (e.etape === 'hors' && !r.commencee && ['salon', 'rejoindre'].includes(jeu.ecran)) {
         return ecranAccueilReseau(e.exclu ? 'Vous avez été retiré de la partie.' : null);
     }
+    majPresents(e);
     return majHote();
 }
 
@@ -73,7 +75,8 @@ async function commencerPartieReseau(e) {
     try {
         surEtatPartage((await r.partie.etatPartage.lire()).etat);
     } catch { /* état partagé illisible : la première manche */ }
-    // Page rechargée en pleine partie : la dernière manche annoncée (reprise complète : #335 partie 2)
+    // Page rechargée en pleine partie : la dernière manche annoncée ; si elle a commencé, l'instantané de la grille est
+    // demandé aux autres (preparerManche)
     jeu.partie.numero = Math.max(...Object.keys(r.manches).map(Number).filter((k) => k < jeu.niveaux.length));
     return rappels.lancerNiveau();
 }
@@ -83,15 +86,74 @@ export function preparerManche() {
     const r = jeu.reseau;
     const { etat, partie } = jeu;
     r.debut = r.manches[partie.numero] ?? api.horloge.maintenant();
-    // Un peu au-dessus de l'intervalle du groupe : la librairie envoie tout de suite, rien n'est remplacé en attente
-    r.emetteur = creerEmetteur((r.partie.intervalleSignaux || 250) + 15);
-    r.suiveurs = partie.noms.map(() => creerSuiveur());
+    const maintenant = api.horloge.maintenant();
+    // Arrivé en cours de manche (page rechargée) : grille et totaux demandés aux autres, mineur immobile en attendant
+    const rejoint = maintenant > r.debut + 1000;
+    r.instantane = rejoint ? { depuis: performance.now(), demande: -Infinity, apres: maintenant - 1000 } : null;
+    // Un peu au-dessus de l'intervalle du groupe : la librairie envoie tout de suite, rien n'est remplacé en attente.
+    // Numéros à partir du temps écoulé dans la manche : après un rechargement, au-dessus des anciens
+    r.emetteur = creerEmetteur((r.partie.intervalleSignaux || 250) + 15, numeroDeDepart(r.debut, maintenant));
+    r.suiveurs = partie.noms.map(() => creerSuiveur({ rejoint }));
+    r.annonces = creerAnnonces();
+    r.totaux = {};
+    r.finEnvoyee = false;
+    r.dernierInstantane = -Infinity;
     r.dernierEnnemis = -Infinity;
     r.decompte = null;
     r.finAnnoncee = null;
     etat.joueurs.forEach((j, k) => { j.distant = k !== MOI && !partie.pilotes[k]; });
     r.hote = null;
     majHote();
+    majPresents(r.partie.etat());
+}
+
+/** Son mineur attend l'instantané de la grille (arrivé en cours de manche) : 4 s au plus. */
+export function enAttenteInstantane() {
+    const r = jeu.reseau;
+    if (r?.instantane && performance.now() - r.instantane.depuis > 4000) {
+        console.info('[jeu] instantané de la grille non reçu : la manche reprend avec la grille de départ');
+        r.instantane = null;
+    }
+    return Boolean(r?.instantane);
+}
+
+/** Événements du moteur sur cet appareil : captures et demandes de contact de son mineur, à annoncer. */
+export function noterEvenement(e) {
+    if (jeu.reseau?.annonces) noterEvenements(jeu.reseau.annonces, [e], MOI);
+}
+
+/**
+ * Joueurs partis (page fermée, partie quittée) : leur mineur disparaît, leur surface reste ; revenus, ils reprennent
+ * au bord. Aucun bot n'est ajouté, la manche continue même avec un seul joueur.
+ */
+function majPresents(e) {
+    const r = jeu.reseau;
+    if (!r?.commencee || !jeu.etat || !e?.joueurs) return;
+    for (const j of jeu.etat.joueurs) {
+        if (j.rang === MOI || !j.distant) continue;
+        const infos = e.joueurs.find((x) => x.nom === jeu.partie.noms[j.rang]);
+        const parti = Boolean(infos?.parti);
+        if (parti === j.parti) continue;
+        if (parti) {
+            retirerJoueur(jeu.etat, j);
+            r.suiveurs[j.rang].chemin = [];
+            rappels.annoncer(`${jeu.partie.noms[j.rang]} a quitté la partie : sa surface reste.`);
+        } else {
+            rendreJoueur(jeu.etat, j);
+            rappels.annoncer(`${jeu.partie.noms[j.rang]} est de retour.`);
+        }
+        jeu.plateau?.calculerBords(jeu.etat.grille);
+    }
+}
+
+/**
+ * Fin de manche : les totaux annoncés par chaque appareil font foi (même classement partout). Rend vrai quand tous les
+ * joueurs encore là ont envoyé leur dernier signal, ou après `attente` secondes.
+ */
+export function totauxPrets(depuis, attente = 3.5) {
+    const r = jeu.reseau;
+    appliquerTotaux(jeu.etat, r.totaux);
+    return totauxComplets(jeu.etat, r.totaux) || depuis >= attente;
 }
 
 /**
@@ -103,7 +165,8 @@ function majHote() {
     if (!r?.commencee || !jeu.etat) return;
     // Présence encore incomplète, deux appareils peuvent se croire hôtes un instant : celui qui reçoit l'état des
     // ennemis d'un joueur de rang inférieur lui laisse la main un moment (`cede`)
-    const hote = r.partie.arbitre() === r.partie.etat().moi && !(performance.now() < (r.cede ?? 0));
+    // Arrivé en cours de manche : pas hôte avant d'avoir reçu l'état des ennemis (instantané)
+    const hote = r.partie.arbitre() === r.partie.etat().moi && !(performance.now() < (r.cede ?? 0)) && !r.instantane;
     if (hote === r.hote) return;
     const reprise = r.hote === false && hote;
     r.hote = hote;
@@ -156,10 +219,20 @@ export function emettre(r) {
     noter(r.emetteur, j.curseur, jeu.pause ? null : jeu.commandes.direction(), j.vies);
     const maintenant = performance.now();
     const ennemis = r.hote && maintenant - r.dernierEnnemis >= INTERVALLE_ENNEMIS && !jeu.etat.fini;
-    const donnees = aEnvoyer(r.emetteur, maintenant, ennemis ? { e: etatDesEnnemis(jeu.etat) } : {}, { forcer: Boolean(jeu.etat.fini) });
+    // Annonces (mèche, captures, demandes de contact) ; demande d'instantané toutes les 2 s ; dernier signal de la manche
+    const extra = champsAnnonces(r.annonces, j);
+    if (ennemis) extra.e = etatDesEnnemis(jeu.etat);
+    if (r.instantane && maintenant - r.instantane.demande > 2000) extra.q = 1;
+    const dernier = Boolean(jeu.etat.fini) && !r.finEnvoyee;
+    if (dernier) extra.f = 1;
+    const donnees = aEnvoyer(r.emetteur, maintenant, extra, { forcer: dernier });
     if (!donnees) return;
+    annoncesEnvoyees(r.annonces, donnees);
     if (donnees.e) r.dernierEnnemis = maintenant;
-    const signal = { m: jeu.partie.numero, ...donnees };
+    if (donnees.q) r.instantane.demande = maintenant;
+    if (donnees.f) r.finEnvoyee = true;
+    // Ses totaux (surface, score, points de la manche) : ils font foi en fin de manche
+    const signal = { m: jeu.partie.numero, ...donnees, s: totauxDe(j) };
     // 512 octets au plus : l'état des ennemis attend le signal suivant plutôt que de faire perdre des points
     if (JSON.stringify(signal).length > 500) delete signal.e;
     try {
@@ -177,19 +250,57 @@ export function finirSiAnnoncee(r) {
     r.finAnnoncee = null;
 }
 
-/** Signal d'un autre joueur : son chemin ; l'état des ennemis s'il vient de l'hôte (pas pour l'hôte lui-même). */
+/**
+ * Signal d'un autre joueur : son chemin, ses annonces (captures, mèche, demandes de contact, totaux) ; l'état des
+ * ennemis s'il vient de l'hôte (pas pour l'hôte lui-même) ; une demande d'instantané (joueur revenu).
+ */
 function surSignal({ joueur, type, donnees, moi: deMoi, pilote, a }) {
     const r = jeu.reseau;
-    if (deMoi || pilote || type !== SIGNAL || !r?.commencee || !jeu.etat || jeu.etat.fini || donnees?.m !== jeu.partie.numero) return;
+    if (deMoi || pilote || type !== SIGNAL || !r?.commencee || !jeu.etat || donnees?.m !== jeu.partie.numero) return;
     const rang = jeu.partie.noms.indexOf(joueur);
     if (rang < 0 || rang === MOI || !r.suiveurs?.[rang]) return;
-    recevoir(r.suiveurs[rang], donnees);
-    if (!donnees.e || (r.hote && rang > MOI)) return;
+    const j = jeu.etat.joueurs[rang];
+    if (j.parti && !jeu.etat.fini) majPresents(r.partie.etat()); // ses signaux arrivent avant la présence
+    for (const e of appliquerSignal(jeu.etat, MOI, rang, donnees, { suiveur: r.suiveurs[rang], totaux: r.totaux })) rappels.traiter(e);
+    if (donnees.q === 1) envoyerInstantane(joueur);
+    if (jeu.etat.fini || !donnees.e || (r.hote && rang > MOI)) return;
     if (r.hote) {
         r.cede = performance.now() + 2 * INTERVALLE_ENNEMIS + 1000;
         majHote();
     }
     appliquerEnnemis(jeu.etat, donnees.e, Number.isFinite(a) ? (api.horloge.maintenant() - a) / 1000 : 0);
+}
+
+/**
+ * Un joueur revenu en cours de manche demande la grille : le premier joueur présent autre que lui l'écrit dans
+ * l'état partagé (grille en plages, totaux, vies, ennemis), au plus une fois toutes les 2 s.
+ */
+function envoyerInstantane(demandeur) {
+    const r = jeu.reseau;
+    const e = r.partie.etat();
+    const repondant = e.joueurs.find((x) => !x.bot && !x.parti && x.nom !== demandeur && (!e.presents?.length || e.presents.includes(x.nom)));
+    if (!repondant?.moi || r.instantane || jeu.etat.fini || performance.now() - r.dernierInstantane < 2000) return;
+    r.dernierInstantane = performance.now();
+    const photo = { m: jeu.partie.numero, t: api.horloge.maintenant(), ...instantane(jeu.etat, r.totaux), e: etatDesEnnemis(jeu.etat) };
+    if (JSON.stringify(photo).length > 12000) {
+        console.warn('[jeu] instantané trop gros pour l’état partagé : non envoyé');
+        return;
+    }
+    r.partie.etatPartage.modifier((p) => ({ ...(p && typeof p === 'object' ? p : {}), instantane: photo }))
+        .catch((err) => console.warn('[jeu] instantané non écrit :', err));
+}
+
+/** Instantané reçu (cet appareil est arrivé en cours de manche) : grille, totaux, vies et ennemis repris. */
+function recevoirInstantane(photo) {
+    const r = jeu.reseau;
+    // Un instantané plus ancien que la demande (autre rechargement) ne vaut pas
+    if (!r.instantane || !jeu.etat || photo?.m !== jeu.partie.numero || !(photo.t >= r.instantane.apres)) return;
+    if (!appliquerInstantane(jeu.etat, photo)) return;
+    if (photo.e) appliquerEnnemis(jeu.etat, photo.e, Number.isFinite(photo.t) ? (api.horloge.maintenant() - photo.t) / 1000 : 0);
+    r.instantane = null;
+    jeu.plateau?.calculerBords(jeu.etat.grille);
+    rappels.annoncer('Partie retrouvée : votre mineur reprend au bord.');
+    majHote();
 }
 
 /** État partagé : départ de chaque manche et fin annoncée par l'hôte. */
@@ -202,6 +313,7 @@ function surEtatPartage(etat) {
     // chemins reçus (finirSiAnnoncee, à chaque image)
     const cause = r.fins[jeu.partie?.numero];
     if (r.commencee && cause && jeu.etat && !jeu.etat.fini && !r.finAnnoncee) r.finAnnoncee = { cause, depuis: performance.now() };
+    if (etat.instantane && r.commencee) recevoirInstantane(etat.instantane);
 }
 
 /** L'hôte annonce la fin de la manche et l'heure de la suivante (après le classement, le cartel et son quiz). */

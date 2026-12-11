@@ -34,7 +34,8 @@ import { afficher, el, mascotte, nombre } from './affichage/dom.js';
 import { MOI, api, app, erreurs, fixerMoi, jeu, moi, rappels, reduit } from './contexte.js';
 import { quitterLaPartie } from './ecrans/salle.js';
 import {
-    annoncerFinDeManche, attendreManche, decompter, directionDistante, emettre, enReseau, entrerEnReseau, finirSiAnnoncee, preparerManche,
+    annoncerFinDeManche, attendreManche, decompter, directionDistante, emettre, enAttenteInstantane, enReseau, entrerEnReseau, finirSiAnnoncee,
+    noterEvenement, preparerManche, totauxPrets,
 } from './partie/reseau.js';
 
 
@@ -399,9 +400,9 @@ function mettreAJourPanneau() {
         const carte = v.cartes[rang];
         if (!carte) return;
         carte.pourcentage.textContent = `${Math.floor(pourcentageDe(etat, joueur))} %`;
-        carte.vies.textContent = joueur.elimine ? '✕' : '♥'.repeat(Math.max(0, joueur.vies));
-        carte.vies.setAttribute('aria-label', joueur.elimine ? 'éliminé de la manche' : `${joueur.vies} vies`);
-        carte.carte.classList.toggle('dv-carte--elimine', joueur.elimine);
+        carte.vies.textContent = joueur.parti ? 'parti' : joueur.elimine ? '✕' : '♥'.repeat(Math.max(0, joueur.vies));
+        carte.vies.setAttribute('aria-label', joueur.parti ? 'a quitté la partie' : joueur.elimine ? 'éliminé de la manche' : `${joueur.vies} vies`);
+        carte.carte.classList.toggle('dv-carte--elimine', joueur.elimine || joueur.parti);
         carte.carte.classList.toggle('dv-carte--touche', Boolean(joueur.contact));
     });
     v.pourcentage.textContent = `${pourcent} %`;
@@ -446,7 +447,8 @@ function demarrerBoucle() {
             const nombrePas = Math.max(1, Math.ceil(dt / (r ? PAS_MAX_RESEAU : PAS_MAX) - 0.05)); // tolérance : une image de 60 Hz reste un pas
             for (let k = 0; k < nombrePas && !etat.fini; k += 1) {
                 const directions = etat.joueurs.map((j) => {
-                    if (j.rang === MOI) return jeu.pause ? null : jeu.commandes.direction();
+                    // Revenu en cours de manche : immobile jusqu'à l'instantané de la grille
+                    if (j.rang === MOI) return jeu.pause || (r && enAttenteInstantane()) ? null : jeu.commandes.direction();
                     if (j.distant) return directionDistante(j, dt / nombrePas);
                     const cerveau = jeu.cerveaux[j.rang];
                     return cerveau ? decider(cerveau, etat, j.rang, dt / nombrePas) : null;
@@ -468,7 +470,8 @@ function demarrerBoucle() {
         jeu.plateau.dessiner(etat, jeu.pause ? 0 : dt, total);
         if (fin) {
             fin.depuis += dt;
-            if (fin.depuis >= (reduit ? 0.4 : 1.4)) {
+            // En réseau, le classement attend les derniers totaux de chacun (3,5 s au plus)
+            if (fin.depuis >= (reduit ? 0.4 : 1.4) && (!r || totauxPrets(fin.depuis))) {
                 jeu.boucle = null;
                 return niveauGagne(); // manche finie : cartel et quiz pour chacun, puis manche suivante pour tous
             }
@@ -487,6 +490,7 @@ function arreterBoucle() {
 
 function traiter(e) {
     const { plateau, etat, sons, partie } = jeu;
+    if (enReseau()) noterEvenement(e); // ses captures et ses contacts, annoncés aux autres
     const miens = e.joueur === undefined || e.joueur === MOI;
     if ((e.type === 'capture' && miens) || e.type === 'objectif') api.bandeau.score(moi().score); // score de la partie, animé dans le bandeau
     if (e.type === 'capture' && !miens) {
@@ -512,6 +516,9 @@ function traiter(e) {
     } else if (e.type === 'contact' && e.joueur === MOI) {
         sons.jouer('piege');
         annoncer(`${partie.noms[e.par]} a touché votre tracé. Refermez-le avant que la mèche vous rattrape.`);
+    } else if (e.type === 'toucher-distant' && e.par === MOI) {
+        // En réseau : son appareil allume la mèche (et l'annonce) ; elle apparaît ici un instant après
+        annoncer(`Vous avez touché le tracé de ${partie.noms[e.joueur]} : sa mèche s’allume.`);
     } else if (e.type === 'contact' && e.par === MOI) {
         annoncer(`Vous avez touché le tracé de ${partie.noms[e.joueur]} : sa mèche est allumée.`);
     } else if (e.type === 'elimine') {
@@ -751,7 +758,7 @@ function partieAbandonnee() {
     // Reprise au tableau du niveau perdu, image entièrement recouverte (décision du porteur, q16)
     ecrireMemoire(partie.numero + 1);
     ecranFin({ terminee: false });
-    if (enReseau()) jeu.reseau.partie.quitter().catch(() => null); // les autres continuent (son mineur reste, #335 partie 2)
+    if (enReseau()) jeu.reseau.partie.quitter().catch(() => null); // les autres continuent : son mineur disparaît, sa surface reste
 }
 
 function abandonner() {
