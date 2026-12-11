@@ -15,6 +15,8 @@ const preference = (requete) => window.matchMedia?.(requete).matches ?? false;
 export const etatLocal = {
     nom: document.title.split(' — ')[0],
     config: null,
+    /** Identifiant de l'interactif (manifeste) : parties des missions (#392). */
+    interactif: null,
     /** Appareil tactile (téléphone, tablette, borne) : qualité « basse » au départ, 30 i/s au plus, joystick. */
     mobile: preference('(pointer: coarse)'),
     /** Mouvements réduits demandés par l'appareil : le menu « Réduire les mouvements » est alors coché d'office. */

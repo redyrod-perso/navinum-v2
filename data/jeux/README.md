@@ -21,6 +21,7 @@ Dans les tests PHPUnit (trait `DatabaseTestTrait`) : `$this->chargerJeu('test-mi
 | `devoilement` | Jeu « Dévoilement » (#177) : interactif et ses 8 niveaux (monuments du monde, photos libres de Wikimedia Commons créditées), exposition « Monuments du monde », parcours ; ses 3 médailles viennent de son manifeste | dev, prod, test |
 | `archives-oubliees` | « Les Archives oubliées » (#254), mission « La bibliothèque interdite » (#262, #263) : briefing, trois salles reliées qui s'ouvrent au fil des énigmes, cinq énigmes (une de chaque type : code, ordre, choix, zone, association), solutions, indices et débriefings secrets dans la configuration du placement ; exposition et parcours | dev, prod, test |
 | `rangement-voyage` | « La malle à ranger » (#348), le port de Marseille vers 1880 : interactif, 8 zones, 15 marchandises et 8 pages de carnet dans la configuration du placement (zone, fiche, indices et pages secrets : le serveur tire les objets de chaque entrepôt, juge chaque caisse et répartit les pages ; textes à valider par le musée), exposition et parcours | dev, prod, test |
+| `worldtrip` | « WorldTrip » (#373, missions #392) : interactif, exposition « Le tour du monde en 3D » et parcours dont le placement porte le voyage du marché (Rosa, deux objets) et la mission de Rosa (un quiz devant les citrons, un dialogue) ; bonne réponse, indices et explication de chaque étape secrets | dev, prod, test |
 | `test-minimal` | Une exposition, un parcours avec le quiz, deux médailles, une image | test, dev |
 
 ## Garanties

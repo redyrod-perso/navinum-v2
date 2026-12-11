@@ -10,8 +10,13 @@
  * de sa destination. Pas de `oneOf` par scène (#387) : Navinum ne cherche les images de la médiathèque
  * (`navinum-media`) que dans `properties` et `items`, pas dans un `oneOf` (elles n'y seraient ni vérifiées ni
  * changées en adresses absolues).
+ *
+ * Missions (#392) : leurs étapes forment l'épreuve d'une partie solo. `solution`, `indices` et `explication` sont des
+ * champs secrets (`x-navinum.secret`) : jamais envoyés au navigateur, jamais de `default` (le manifeste est public).
+ * L'exemple de Rosa est donc dans le jeu de données `data/jeux/worldtrip`, pas dans les valeurs par défaut.
  */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { BORNES_MISSIONS, TYPES_ETAPES } from '../src/logique/missions.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, FORMES, LIMITES } from '../src/logique/voyage.js';
 
 const racine = new URL('../', import.meta.url);
@@ -66,6 +71,100 @@ function emplacements(type) {
         description: 'Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu).',
     });
 }
+
+/** Emplacements de toutes les scènes qui accueillent un PNJ ou un objet (lieu d'une étape de mission). */
+function emplacementsTous(title, description) {
+    // Première valeur vide : le formulaire de l'admin choisit sinon le premier emplacement d'office
+    const liste = [{ id: '', libelle: 'Le personnage qui confie la mission' },
+        ...plans.flatMap((p) => p.emplacements.map((e) => ({ id: `${p.id}/${e.id}`, libelle: `${p.titre} · ${e.libelle}` })))];
+    return choixParmi(title, liste.map((e) => e.id), liste.map((e) => e.libelle), { description, default: '' });
+}
+
+/** Étape d'une mission (#392) : champs publics, puis les secrets jugés et révélés par le serveur. */
+const etape = () => ({
+    title: 'Étape',
+    type: 'object',
+    required: ['type', 'consigne', 'texte', 'choix', 'solution'],
+    properties: {
+        type: choixParmi('Type', Object.keys(TYPES_ETAPES), Object.values(TYPES_ETAPES).map((t) => t.libelle), {
+            default: Object.keys(TYPES_ETAPES)[0],
+        }),
+        consigne: chaine('Consigne', 1, 120, {
+            description: 'Courte, affichée dans la liste des étapes et le bandeau de mission : « Réponds à la question de Rosa ».',
+        }),
+        emplacement: emplacementsTous('Où se joue l\'étape', 'Le personnage (quiz ou dialogue) ou l\'objet (quiz) de cette destination '
+            + 'devant lequel l\'étape se joue. Vide : le personnage qui confie la mission. Un objet déjà mis dans le carnet : '
+            + 'l\'étape se joue avec le personnage de la mission.'),
+        texte: chaine('Question ou réplique', 1, 400, {
+            description: 'Quiz : la question. Dialogue : ce que dit le personnage.', format: 'textarea',
+        }),
+        choix: {
+            title: 'Choix du joueur',
+            description: `${BORNES_MISSIONS.choixMin} à ${BORNES_MISSIONS.choixMax} réponses, numérotées dans cet ordre (1, 2…).`,
+            type: 'array',
+            minItems: BORNES_MISSIONS.choixMin,
+            maxItems: BORNES_MISSIONS.choixMax,
+            items: {
+                title: 'Choix',
+                type: 'object',
+                required: ['texte'],
+                properties: {
+                    texte: chaine('Texte', 1, 120),
+                    reaction: chaine('Réaction du personnage', 0, 300, {
+                        description: 'Montrée si ce choix est faux. Publique (envoyée au navigateur) : n\'y écrivez jamais la bonne réponse, et '
+                            + 'donnez une réaction à tous les choix ou à aucun (un seul choix sans réaction trahirait la réponse).',
+                    }),
+                },
+            },
+        },
+        solution: {
+            title: 'Bonne réponse (secrète)',
+            description: 'Le numéro du bon choix (1 à 4). Jugée par le serveur, jamais envoyée au navigateur.',
+            type: 'array',
+            minItems: 1,
+            maxItems: 6,
+            items: chaine('Réponse acceptée', 1, 60),
+            'x-navinum': { secret: true, verification: { type: 'egalite' }, revele: ['explication'], epreuve: { partage: false } },
+        },
+        indices: {
+            title: 'Indices (secrets)',
+            description: 'Du plus vague au plus précis, révélés un par un à la demande du joueur.',
+            type: 'array',
+            maxItems: 3,
+            items: chaine('Indice', 1, 300),
+            'x-navinum': { secret: true },
+        },
+        explication: chaine('Explication (secrète)', 0, 600, {
+            description: '« Le savais-tu ? » : montrée une fois l\'étape réussie.', format: 'textarea', 'x-navinum': { secret: true },
+        }),
+    },
+});
+
+const mission = () => ({
+    title: 'Mission',
+    type: 'object',
+    headerTemplate: '{{ self.id }} : {{ self.titre }}',
+    required: ['id', 'pnj', 'titre', 'introduction', 'etapes'],
+    properties: {
+        id: chaine('Identifiant', 1, 30, {
+            description: 'Court et unique dans le voyage (minuscules, chiffres, tirets) : il garde la progression des joueurs. '
+                + 'Ne le changez plus une fois la mission jouée.',
+            pattern: '^[a-z0-9-]+$',
+        }),
+        pnj: { ...emplacements('pnj'), title: 'Personnage qui confie la mission', description: 'L\'emplacement d\'un personnage de cette destination.' },
+        titre: chaine('Titre', 1, 60),
+        introduction: chaine('Introduction', 1, 600, { description: 'Ce que dit le personnage en confiant la mission.', format: 'textarea' }),
+        conclusion: chaine('Conclusion', 0, 600, { description: 'Ce qu\'il dit quand la mission est réussie.', format: 'textarea' }),
+        etapes: {
+            title: 'Étapes',
+            description: `1 à ${BORNES_MISSIONS.etapes}, jouées dans cet ordre.`,
+            type: 'array',
+            minItems: 1,
+            maxItems: BORNES_MISSIONS.etapes,
+            items: etape(),
+        },
+    },
+});
 
 const apparence = () => choixParmi('Apparence', Object.keys(APPARENCES), Object.values(APPARENCES).map((a) => a.libelle), {
     description: 'Le personnage du jeu, en d\'autres couleurs (vêtements, peau, cheveux).',
@@ -144,12 +243,23 @@ const destination = () => ({
                 },
             },
         },
+        missions: {
+            title: 'Missions',
+            description: `${BORNES_MISSIONS.parDestination} au plus, confiées par les personnages de cette destination. Chacune est une partie `
+                + 'jouée seul, jugée par le serveur.',
+            type: 'array',
+            maxItems: BORNES_MISSIONS.parDestination,
+            default: [],
+            items: mission(),
+        },
     },
 });
 
 export function schema() {
     return {
         type: 'object',
+        // Une mission en cours est retrouvée après un rechargement pendant 15 min (#392)
+        'x-navinum': { retour: { delai: 900 } },
         properties: {
             destinations: {
                 title: 'Destinations',

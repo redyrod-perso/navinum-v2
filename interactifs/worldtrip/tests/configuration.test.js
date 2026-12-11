@@ -174,8 +174,10 @@ test('mémoire : objets identifiés par destination et emplacement, ceux sortis 
     carnet = ramasser(ramasser(carnet, voyage[0], 'pres-jarres', voyage), voyage[0], 'pres-jarres', voyage);
     assert.deepEqual(carnet, { lieux: ['0/marche', '1/village'], objets: ['0/marche/pres-jarres', '1/village/bout-ponton'] });
     const ecrit = JSON.parse(JSON.stringify(memoireAEcrire({ carnet, destination: 1, options: OPTIONS_PAR_DEFAUT })));
-    assert.equal(ecrit.version, 2);
-    assert.deepEqual(lireMemoire(ecrit, voyage), { carnet, destination: 1, options: OPTIONS_PAR_DEFAUT });
+    assert.equal(ecrit.version, 3);
+    assert.deepEqual(lireMemoire(ecrit, voyage), { missions: { reussies: [], enCours: null }, carnet, destination: 1, options: OPTIONS_PAR_DEFAUT });
+    // Mémoire de la version 2 (#387, sans missions) relue telle quelle
+    assert.deepEqual(lireMemoire({ ...ecrit, version: 2, missions: undefined }, voyage).carnet, carnet);
     // Autre configuration : seul ce qui existe encore (même destination, même scène, même emplacement) est gardé
     const autre = lire(fixture('voyage-village-seul'));
     const relu = lireMemoire({ ...ecrit, carnet: { ...ecrit.carnet, objets: [...ecrit.carnet.objets, '0/village/bout-ponton', '9/x/y', 3] } }, autre);

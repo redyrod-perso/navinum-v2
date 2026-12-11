@@ -9,7 +9,8 @@ images par seconde avant la suite (multijoueur, bot, missions, enseignants : tic
 - Moteur 3D : **Babylon.js 9.39.0** (`@babylonjs/core` et `@babylonjs/loaders`, versions exactes), règles du kit
   (`docs/projet/kit-developpeur.md`, « Babylon.js pour la 3D »).
 - Navinum n'est joint que par la librairie `@navinum/api` : configuration, bandeau, joueur (`api.auth.reprendre()`)
-  et mémoire du joueur (`api.memoire` : carnet et réglages). Aucun événement ni gamification au lot 1.
+  et mémoire du joueur (`api.memoire` : carnet et réglages). Aucun événement ni gamification au lot 1. Depuis le lot 3
+  (#392), une partie solo par mission (`api.multijoueur.partie`), jugée par l'épreuve du serveur.
 
 ```bash
 npm ci && npm test && npm run build                 # logique testée, puis build commité
@@ -69,7 +70,7 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
 - **Menu** (**Échap** ou bouton) : qualité (Auto, Basse, Haute), vitesse de la caméra (1 à 5), inverser l'axe vertical,
   réduire les mouvements (coché d'office si l'appareil le demande), couleur du personnage (les 6 `--nv-joueur-*`),
   aide (commandes au clavier et au doigt), « Reprendre ». Chaque réglage s'applique aussitôt.
-- **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : version 2 depuis #387 (voir « Lot 2, partie 2/2 »), `options: { qualite,
+- **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : version 3 depuis #392 (voir « Lot 3, partie 1/2 »), `options: { qualite,
   sensibilite, inverser, reduit, couleur }`, relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
   chaque objet ramassé et à la fermeture du menu. **Sans joueur connecté**, rien n'est gardé : le carnet vit le temps
   de la visite (dit dans le carnet).
@@ -156,7 +157,7 @@ départ, ses emplacements, sa sortie et leurs chemins, et que le manifeste est �
   « Rester ici » ; puis l'écran de chargement de la destination suivante (titre, accueil, barre), et « Entrer ».
 - **Carnet** : par destination, le lieu (visité ou non) et ses objets (trouvés, avec leur image ou leur dessin, ou « À
   trouver ») ; compteur du HUD pour la destination en cours.
-- **Mémoire** (version 2) : `{ version: 2, destination: 1, carnet: { lieux: ['0/marche'], objets:
+- **Mémoire** (version 2, version 3 depuis #392 avec les missions) : `{ version: 2, destination: 1, carnet: { lieux: ['0/marche'], objets:
   ['0/marche/devant-citrons'] }, options }`. Un lieu est `rang/scène`, un objet `rang/scène/emplacement` : ce qui n'est
   plus dans la configuration est ignoré. `destination` : on reprend là où l'on s'était arrêté. La version 1 du lot 1
   est relue (le marché et ses deux objets, si le marché est la première destination). 268 octets pour 2 destinations
@@ -186,6 +187,53 @@ départ, ses emplacements, sa sortie et leurs chemins, et que le manifeste est �
 Les apparences changent les couleurs du personnage (t-shirt, pantalon, peau, cheveux), pas sa coiffure : un seul
 modèle de personnage au lot 2.
 
+## Lot 3, partie 1/2 : missions, quiz et dialogue (#392)
+
+- **Configuration** (`destinations[].missions`, 0 à 3 par destination, schéma de `outils/schema.js`) : `id` (court,
+  unique dans le voyage : il garde la progression), `pnj` (emplacement du PNJ qui la confie), `titre`, `introduction`,
+  `conclusion`, `etapes` (1 à 5, jouées dans l'ordre). Une étape : `type` (`quiz` ou `dialogue`), `consigne` (courte :
+  liste des étapes et bandeau), `emplacement` (où elle se joue : un PNJ, ou un objet pour un quiz ; vide : le PNJ de la
+  mission), `texte` (la question, ou la réplique du PNJ), `choix` (2 à 4 : `texte` et `reaction`, montrée si le choix
+  est faux), puis les **secrets** : `solution` (le numéro du bon choix), `indices` (0 à 3) et `explication`.
+- **Jugée par le serveur** (`src/partie.js`) : « Accepter » crée un groupe privé (`partie.creer()`) et démarre une
+  partie solo dont l'épreuve est la liste des étapes de la mission : `demarrer(id, { epreuve:
+  '/destinations/<d>/missions/<m>/etapes' })`, rangs de la **configuration** (`cleEpreuve()`). Déclaration du secret :
+  `egalite`, `partage: false`, essais illimités, `revele: ["explication"]`. Chaque réponse vise l'étape en cours
+  (`verifier('2', { element })`) ; l'étape en cours est le score de la partie (une étape réussie = +1). Une réponse fausse
+  est grisée (« déjà essayé ») et le PNJ réagit ; « Indice » demande le suivant (`partie.indice(etape)`, `Indice
+  (2/3)` ensuite, « Plus d'indice » à la fin). Réussie, l'étape montre « Le savais-tu ? » (l'explication révélée) et
+  « Étape suivante » ; la dernière, « Terminer la mission », puis le panneau **Mission réussie** (bilan « 2 étapes,
+  1 indice », conclusion du PNJ, explications) et « Continuer le voyage ». La partie est alors quittée.
+- **Où se joue l'étape** : au point de son `emplacement`. Un objet déjà mis dans le carnet a quitté la scène : l'étape
+  se joue alors avec le PNJ de la mission. Un PNJ qui a une mission à confier ouvre « Nouvelle mission » (titre,
+  introduction, consignes des étapes, « Accepter », « Plus tard ») au lieu de son dialogue ; une fois la mission
+  réussie, son dialogue revient. Une seule mission à la fois ; sans joueur connecté, pas de mission (message).
+- **Bandeau de mission** dans le HUD : titre, « Étape 2/3 », barre par étape (faites, en cours), consigne. En paysage
+  court, replié en pastille « L'étal de Rosa · 1/2 » qui se déplie au toucher (`aria-expanded`).
+- **Panneaux** : en paysage court, l'étape passe sur deux colonnes (textes à gauche, qui défilent seuls ; choix et
+  commandes à droite) ; « Nouvelle mission » et « Mission réussie » font défiler leurs textes, les boutons restent
+  visibles. Verdicts, réactions et indices lus dans une zone `role="status"` du panneau.
+- **Le jeu revérifie** (`lireMissions()` de `src/logique/missions.js`) : identifiant valable et unique, PNJ de la
+  destination, 1 à 5 étapes, type connu, consigne et texte, lieu dans la destination (un dialogue avec un PNJ), 2 à 4
+  choix tous nommés. Les rangs des étapes sont ceux du serveur : une étape invalide fait ignorer **toute la mission**
+  (message avec `?debug`), jamais seulement l'étape.
+- **Mémoire** (version 3) : `missions: { reussies: [{ id, i, e }], enCours: { id, etape, essais, indices, e, n } }` :
+  missions réussies (indices demandés, explications découvertes), mission en cours (choix déjà essayés et indices
+  révélés de l'étape en cours, explications déjà vues, indices demandés). Mesurée comme Navinum (JSON de PHP, accents
+  échappés : `tailleJson()`) et gardée sous 4 000 octets : les plus vieilles explications cèdent la place, les
+  réussites restent (test avec 3 destinations pleines, 9 missions de 5 étapes).
+- **Reprise** : une page rechargée revient dans la partie (`partie.reprendre()`, `x-navinum.retour.delai` : 900 s),
+  à l'étape donnée par le score. Partie finie entre-temps : la mission est réussie ; délai passé : elle reprend au
+  début (annoncé à l'entrée). Partir vers la destination suivante abandonne la mission en cours (dit dans le panneau de
+  la sortie).
+- **Exemple** : le manifeste est public, ses valeurs par défaut aussi ; la mission de Rosa (« L'étal de Rosa » : un
+  quiz devant les citrons, un dialogue avec elle) est donc dans le jeu de données `data/jeux/worldtrip`, pas dans
+  `default`. Chaque choix y a sa réaction, le bon compris (un seul choix sans réaction trahirait la réponse).
+- **Tests** : `tests/missions.test.js` (lecture et éléments invalides, ce que propose un point, enchaînement, reprise,
+  mémoire et sa taille, schéma) ; côté Symfony, `JeuWorldTripMissionsTest` (mission jugée de bout en bout, indices un
+  par un, explication après la réussite seulement, rien de secret dans la configuration publique ni le manifeste).
+- **Partie 2** : étape de collecte, repères de mission, onglet « Missions » du carnet, gamification (XP, médailles).
+
 ## Organisation
 
 ```text
@@ -195,7 +243,8 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   deplacement.js  commande → direction selon la caméra, collisions et glissement, vitesse, allure (animation)
   proximite.js    points d'intérêt présents, distances, point à portée, « Autour de moi », taille des repères
   trajet.js       chemin jusqu'à un point (A* sur une grille), suivi du trajet (arrivée, abandon), commande
-  carnet.js       carnet de tout le voyage et réglages : lecture sûre de api.memoire (versions 1 et 2), ajout, écriture
+  carnet.js       carnet de tout le voyage et réglages : lecture sûre de api.memoire (versions 1 à 3), ajout, écriture
+  missions.js     missions (#392) : lecture sûre, pointeur de l'épreuve, ce que propose un point, enchaînement, mémoire bornée
   camera.js       orbite, zoom, recul sans traverser un mur (rayon contre boîtes), lissage
   qualite.js      crans, départ selon l'appareil, baisse après 3 s sous 30 i/s
   chargement.js   progression du chargement des modèles (octets, ou un pas par fichier compressé)
@@ -205,8 +254,9 @@ src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obst
 src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, PNJ (apparences), objets, caméra, trajets,
                           projection des repères, boucle de rendu, qualité
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
-src/ecrans/       chargement, exploration (HUD, repères, bouton d'action, joystick), panneau (<dialog>),
-                  interactions (dialogue, fiche, carnet, autour de moi), menu
+src/ecrans/       chargement, exploration (HUD, bandeau de mission, repères, bouton d'action, joystick), panneau (<dialog>),
+                  interactions (dialogue, fiche, carnet, autour de moi), missions (mission confiée, étape, réussite), menu
+src/partie.js     partie solo d'une mission (api.multijoueur.partie) : démarrer, vérifier, indice, reprendre, quitter
 src/affichage/    dom (el), annonce (aria-live), theme (couleurs --nv-* pour la scène)
 outils/blender/   scripts des modèles (commun.py, marche.py, village.py, personnage.py, objets.py)
 outils/schema.js  construit le configSchema du manifeste (catalogue, formes, apparences) : node outils/schema.js

@@ -1,0 +1,99 @@
+# Jeu « WorldTrip » (#373, missions #392) : l'interactif (importé de son manifeste), une exposition et un parcours dont
+# le placement porte le voyage du lot 1 (le marché, Rosa, les citrons et l'amphore) et la mission de démonstration de
+# Rosa : un quiz devant les citrons, puis un dialogue avec elle. La bonne réponse, les indices et l'explication de chaque
+# étape sont des champs secrets : ils restent sur le serveur (jamais dans le manifeste public ni dans la configuration
+# envoyée au navigateur), le serveur juge chaque réponse. Format : data/jeux/README.md.
+#
+# Contrôles (test JeuWorldTripMissionsTest) : la mission se joue de bout en bout, jugée par le serveur ; aucun secret
+# dans la configuration publique.
+titre: WorldTrip
+description: Voyage éducatif en 3D, le marché au bord de la mer et la mission de Rosa (un quiz, un dialogue) ; une exposition et un parcours.
+environnements: [dev, prod, test]
+
+interactif:
+  worldtrip:
+    manifeste: public/interactifs/321b5d33-b5da-446b-9b93-089f113df25a/navinum.json
+
+exposition:
+  tour-du-monde:
+    libelle: Le tour du monde en 3D
+    synopsis: Partez en voyage, parlez aux habitants et remplissez votre carnet.
+    description: Un voyage éducatif en 3D pour les 12-18 ans, sur ordinateur et sur téléphone. Explorez la place du marché, aidez Rosa la marchande de poissons et apprenez d'où viennent les produits de la Méditerranée.
+    publics: De 12 à 18 ans
+    langues: fr
+    debut: '2026-12-01'
+    fin: '2027-12-31'
+
+parcours:
+  marche-mediterraneen:
+    libelle: Le marché méditerranéen
+    ordre: 1
+    expositions: ['@exposition:tour-du-monde']
+    interactifs:
+      - interactif: '@interactif:worldtrip'
+        ordre: 1
+        config:
+          bandeau: true
+          destinations:
+            - scene: marche
+              titre: Le marché
+              accueil: Bienvenue sur la place du marché, au bord de la mer. Promène-toi entre les étals, parle aux marchands et remplis ton carnet de voyage.
+              pnj:
+                - emplacement: marche/etal-poissons
+                  nom: Rosa
+                  metier: marchande de poissons
+                  apparence: marchande
+                  replique: Bonjour ! Mes sardines ont été pêchées cette nuit, juste là, dans la baie. Tu veux savoir comment on les attrape ?
+                  choix: ['Oui, comment faites-vous ?', 'Non merci, je regarde seulement.']
+                  reponses:
+                    - "Les pêcheurs sortent avant l'aube avec un grand filet tendu entre deux barques. Les sardines vivent en bancs : quand on en trouve une, on en trouve mille !"
+                    - "Regarde, regarde ! Et va voir les citrons de mon voisin : on les presse sur les sardines grillées."
+              objets:
+                - emplacement: marche/devant-citrons
+                  nom: Les citrons de Menton
+                  texte: "Ces citrons poussent au bord de la Méditerranée, là où il ne gèle presque jamais. Leur peau épaisse est très parfumée : on la râpe dans les gâteaux et les sauces. Chaque hiver, la ville de Menton leur consacre une grande fête."
+                  forme: cagette
+                - emplacement: marche/pres-fontaine
+                  nom: Une amphore d'huile d'olive
+                  texte: "Depuis l'Antiquité, on transporte l'huile, le vin et le grain dans des amphores en terre cuite. Les Grecs et les Romains en chargeaient des milliers dans leurs bateaux. L'olivier pousse tout autour de la Méditerranée."
+                  forme: amphore
+              # Mission de démonstration (#392) : `solution` (numéro du bon choix), `indices` et `explication` sont secrets.
+              # Chaque choix a sa réaction, le bon compris (jamais montrée) : un seul choix sans réaction trahirait la réponse
+              missions:
+                - id: etal-de-rosa
+                  pnj: marche/etal-poissons
+                  titre: L'étal de Rosa
+                  introduction: "Tu tombes bien ! Le marché va bientôt ouvrir et j'ai besoin d'un coup de main. Va jeter un œil aux citrons de mon voisin, puis reviens me voir : j'ai une question pour toi."
+                  conclusion: "Merci ! Mon étal est prêt et mes sardines resteront fraîches jusqu'au soir. Tu ferais une sacrée marchande !"
+                  etapes:
+                    - type: quiz
+                      emplacement: marche/devant-citrons
+                      consigne: Examine les citrons de Menton
+                      texte: Pourquoi les citrons poussent-ils si bien à Menton ?
+                      choix:
+                        - texte: "Il y pleut presque tous les jours"
+                          reaction: "Pas du tout : sur cette côte, l'été est plutôt sec."
+                        - texte: "Il n'y gèle presque jamais"
+                          reaction: "Hmm… relis bien la fiche des citrons."
+                        - texte: "Les citronniers y aiment la neige"
+                          reaction: "La neige ? Elle abîmerait les citronniers !"
+                      solution: ['2']
+                      indices:
+                        - Relis la fiche des citrons.
+                        - Les citronniers craignent le froid.
+                      explication: "Le citronnier craint le gel. À Menton, les montagnes abritent la ville des vents froids et la mer adoucit l'hiver : les citrons y mûrissent presque toute l'année."
+                    - type: dialogue
+                      consigne: Aide Rosa à garder ses sardines au frais
+                      texte: "Il fait déjà chaud… Comment garder mes sardines bien fraîches jusqu'à ce soir ?"
+                      choix:
+                        - texte: "Au soleil, pour qu'elles sèchent"
+                          reaction: "Au soleil ? Elles seraient perdues avant midi !"
+                        - texte: "Dans l'eau de la fontaine"
+                          reaction: "L'eau de la fontaine est tiède : elles s'y abîmeraient vite."
+                        - texte: "Sur de la glace pilée, à l'ombre"
+                          reaction: "Hmm… à quoi sert ce qu'il y a sous mes poissons ?"
+                      solution: ['3']
+                      indices:
+                        - Le poisson s'abîme vite quand il a chaud.
+                        - Regarde ce qu'il y a sous les poissons de l'étal.
+                      explication: "Le poisson frais se garde au froid : sur la glace pilée, il reste frais toute la journée. Autrefois, sans glace, on salait les sardines pour les garder des mois."

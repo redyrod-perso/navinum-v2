@@ -951,7 +951,7 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
   chargement et retrait du jeu de données) ; `JeuMalleARangerGamificationTest` (XP et médailles sur les valeurs du
   serveur, jamais celles du navigateur).
 
-### WorldTrip (#373, lots 1 et 2)
+### WorldTrip (#373, lots 1 à 3)
 
 Voyages éducatifs en 3D (12-18 ans) : `interactifs/worldtrip`, identifiant `321b5d33-b5da-446b-9b93-089f113df25a`,
 moteur **Babylon.js** (kit : « Babylon.js pour la 3D », #372). Lot 1 : un joueur explore une destination, « Le
@@ -991,6 +991,23 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   rangé par destination ; mémoire **version 2** (objets identifiés par destination et emplacement, reprise à la
   destination en cours ; la version 1 du lot 1 est relue). Correctif : un trajet « Autour de moi » de plusieurs étapes
   n'est plus abandonné 1,5 s après la première (`suivreTrajet()`, testé dans chaque scène pleine).
+- **Lot 3, partie 1/2 (#392) : missions**, réglées dans l'admin (`destinations[].missions`, 0 à 3 par destination).
+  Une mission est confiée par un PNJ de la destination (titre, introduction, conclusion) et compte 1 à 5 étapes jouées
+  dans l'ordre : **quiz** (une question, 2 à 4 choix, posée par un PNJ ou devant un objet) ou **dialogue** (une
+  réplique du PNJ, 2 à 4 réponses du joueur, chacune avec sa réaction publique). **Une mission = une partie solo** dont
+  l'épreuve est la liste de ses étapes (`/destinations/<d>/missions/<m>/etapes`, rangs de la configuration) :
+  `solution` (numéro du bon choix, comparateur `egalite`), `indices` (0 à 3) et `explication` sont des champs
+  **secrets**, jugés et révélés par le serveur (`partage: false`, essais illimités, `revele: ["explication"]`, indices
+  texte #259). Le jeu vise l'étape en cours (`verifier(…, { element })`) ; l'étape en cours est le score de la partie.
+  Une réponse fausse est grisée et le PNJ réagit ; « Indice » révèle le suivant. Bandeau de mission dans le HUD (titre,
+  « Étape 2/3 », barre par étape, consigne), replié en pastille en paysage court. Mémoire **version 3** (missions
+  réussies, explications découvertes, mission en cours avec ses choix essayés et ses indices ; sous 4 Ko, les plus
+  vieilles explications cèdent la place). Une page rechargée revient dans la mission (`partie.reprendre()`,
+  `x-navinum.retour.delai` 900 s) ; au-delà, la mission reprend au début. **Socle : rien de nouveau** (épreuve
+  existante). Le manifeste étant public, la mission d'exemple de Rosa (un quiz, un dialogue) est dans le jeu de données
+  `data/jeux/worldtrip` (configuration du placement), pas dans les valeurs par défaut. Tests : `tests/missions.test.js`
+  (lecture, enchaînement, reprise, mémoire) et `JeuWorldTripMissionsTest` (mission jugée par le serveur, aucun secret
+  publié). Partie 2 (#392) : étape de collecte, repères de mission, onglet « Missions » du carnet, gamification.
 - **Plan unique** : le plan de chaque scène (`src/scenes/<id>/plan.json`) décrit les obstacles ; le jeu s'en sert pour les collisions et la
   caméra, le script Blender pour construire le modèle. Aucune physique (WebAssembly interdit par la CSP) : collisions
   maison en JavaScript, testées (`npm test`).

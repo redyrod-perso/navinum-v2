@@ -215,6 +215,42 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-joystick[hidden] { display: none; }
 .wt-joystick__bouton { width: 52px; height: 52px; border-radius: 50%; background: var(--nv-accent); box-shadow: var(--nv-ombre); }
 
+/* Missions (#392) : bandeau de la mission en cours sous le titre du HUD (pastille repliable en paysage court) */
+.wt-mission { flex-basis: 100%; max-width: 22rem; margin-block: var(--nv-esp-1); }
+.wt-mission[hidden] { display: none; }
+.wt-mission__pastille { display: none; }
+.wt-mission__titre { margin: 0; font-weight: var(--nv-graisse-forte); }
+.wt-mission__consigne { margin: 0; }
+.wt-mission__barre { list-style: none; display: flex; gap: 4px; margin: var(--nv-esp-1) 0; padding: 0; }
+.wt-mission__pas { flex: 1; height: 6px; border-radius: var(--nv-rayon-rond); background: var(--nv-surface-haute); }
+.wt-mission__pas--fait { background: var(--nv-progression); }
+.wt-mission__pas--courant { background: var(--nv-or); }
+/* Panneaux de mission : leurs textes défilent seuls, les boutons restent visibles (comme le carnet) */
+.wt-panneau--defile[open] { display: flex; flex-direction: column; overflow: hidden; }
+.wt-panneau--defile .wt-panneau__corps { display: flex; flex-direction: column; min-height: 0; }
+.wt-defile { overflow: auto; min-height: 0; overscroll-behavior: contain; }
+.wt-defile > :first-child { margin-top: 0; }
+.wt-mission__etapes { margin-block: var(--nv-esp-2); padding-inline-start: var(--nv-esp-4); display: grid; gap: var(--nv-esp-1); }
+.wt-etape__titre { margin-block: 0 var(--nv-esp-2); }
+.wt-etape__question { margin-block: 0 var(--nv-esp-2); font-weight: var(--nv-graisse-forte); }
+.wt-etape__statut:empty { display: none; }
+.wt-etape__statut { margin-bottom: var(--nv-esp-2); }
+.wt-etape__statut p { margin-block: 0 var(--nv-esp-1); }
+.wt-etape__essaye { opacity: 0.6; flex-wrap: wrap; column-gap: 0.25em; }
+.wt-etape__bravo { font-weight: var(--nv-graisse-forte); color: var(--nv-succes); }
+.wt-etape__encart, .wt-etape__savais {
+    margin-bottom: var(--nv-esp-2);
+    padding: var(--nv-esp-2) var(--nv-esp-3);
+    border-left: 4px solid var(--nv-or);
+    border-radius: var(--nv-rayon);
+    background: var(--nv-surface-haute);
+}
+.wt-etape__encart[hidden] { display: none; }
+.wt-etape__encart-titre { margin: 0 0 var(--nv-esp-1); text-transform: uppercase; letter-spacing: 0.06em; font-weight: var(--nv-graisse-forte); }
+.wt-etape__indices, .wt-reussite__apprises { margin: 0; padding-inline-start: var(--nv-esp-4); display: grid; gap: var(--nv-esp-1); }
+.wt-etape__savais p:last-child { margin-bottom: 0; }
+.wt-reussite__bilan { margin-block: 0 var(--nv-esp-2); color: var(--nv-texte-doux); }
+
 /* Écran tactile : pas de rappel des touches */
 @media (pointer: coarse) {
     .wt-touches { display: none; }
@@ -255,6 +291,33 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-panneau__titre { font-size: var(--nv-taille); margin-bottom: var(--nv-esp-1); }
     .wt-fiche__dessin { width: 112px; max-height: 84px; }
     .wt-action { bottom: var(--nv-esp-2); }
+    /* Bandeau de mission replié en pastille « Titre · 2/3 », déplié au toucher */
+    .wt-mission { margin: 0; }
+    .wt-mission__pastille {
+        display: block;
+        min-height: 44px;
+        max-width: 16rem;
+        padding: 0 var(--nv-esp-2);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        border: 1px solid var(--nv-or);
+        border-radius: var(--nv-rayon-rond);
+        background: transparent;
+        color: var(--nv-texte);
+        font: inherit;
+        font-size: var(--nv-taille-petite);
+        pointer-events: auto;
+        cursor: pointer;
+    }
+    .wt-mission:not(.wt-mission--ouvert) .wt-mission__detail { display: none; }
+    /* Étape : textes à gauche (ils défilent seuls), choix et commandes à droite, toujours visibles */
+    .wt-panneau--etape { width: min(50rem, calc(100% - 2 * var(--nv-esp-2))); }
+    .wt-panneau--etape[open] { display: flex; flex-direction: column; overflow: hidden; }
+    .wt-panneau--etape .wt-panneau__corps { display: grid; grid-template-columns: 1fr 1fr; gap: var(--nv-esp-3); min-height: 0; }
+    .wt-etape__textes { overflow: auto; min-height: 0; overscroll-behavior: contain; }
+    .wt-etape__commandes .wt-panneau__actions { margin-top: var(--nv-esp-2); }
+    .wt-etape__encart, .wt-etape__savais { padding: var(--nv-esp-1) var(--nv-esp-2); }
 }
 
 @media (prefers-reduced-motion: reduce) {

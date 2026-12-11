@@ -7,11 +7,17 @@
  * objets: ['0/marche/devant-citrons'] }, options: { … } }. Un lieu est une destination (rang/scène), un objet est
  * identifié par sa destination et son emplacement : un objet ou une destination qui ne sont plus dans la configuration
  * sont ignorés. `destination` : rang de la destination où le joueur s'est arrêté (reprise).
+ * Version 3 (#392) : la même, plus `missions` (src/logique/missions.js : missions réussies, explications découvertes,
+ * mission en cours), bornée à 4 Ko (les plus vieilles explications cèdent la place). La version 2 est relue telle
+ * quelle (aucune mission).
  * Version 1 (lot 1, #373) relue : { version: 1, carnet: { lieux: ['marche'], objets: ['objet1', 'objet2'] } }.
  */
+import { borner, lireSuivi, suiviAEcrire } from './missions.js';
 import { REGLAGES } from './qualite.js';
 
-export const VERSION = 2;
+export const VERSION = 3;
+/** Taille gardée sous la limite de Navinum (4 096 octets de JSON). */
+export const TAILLE_MEMOIRE = 4000;
 /** Version 1 : le marché et ses deux objets, aux emplacements du lot 1. */
 const LOT1 = { lieu: 'marche', objets: { objet1: 'devant-citrons', objet2: 'pres-fontaine' } };
 export const SENSIBILITES = [1, 2, 3, 4, 5];
@@ -51,15 +57,17 @@ function carnetLot1(carnet, voyage) {
     return { lieux, objets };
 }
 
-/** Mémoire lue (ou null) et voyage de la configuration → { carnet, destination, options } sûrs. */
+/** Mémoire lue (ou null) et voyage de la configuration → { carnet, destination, options, missions } sûrs. */
 export function lireMemoire(memoire, voyage) {
     const m = memoire && typeof memoire === 'object' ? memoire : {};
     const o = m.options && typeof m.options === 'object' ? m.options : {};
     const connus = clesDuVoyage(voyage);
-    const lu = m.version === VERSION ? (m.carnet && typeof m.carnet === 'object' ? m.carnet : {}) : carnetLot1(m.carnet, voyage);
-    const destination = m.version === VERSION && Number.isInteger(m.destination) && m.destination >= 0 && m.destination < voyage.length
+    const recente = m.version === 2 || m.version === VERSION;
+    const lu = recente ? (m.carnet && typeof m.carnet === 'object' ? m.carnet : {}) : carnetLot1(m.carnet, voyage);
+    const destination = recente && Number.isInteger(m.destination) && m.destination >= 0 && m.destination < voyage.length
         ? m.destination : 0;
     return {
+        missions: lireSuivi(m.version === VERSION ? m.missions : null, voyage),
         carnet: { lieux: listeConnue(lu.lieux, connus.lieux), objets: listeConnue(lu.objets, connus.objets) },
         destination,
         options: {
@@ -72,14 +80,15 @@ export function lireMemoire(memoire, voyage) {
     };
 }
 
-/** { carnet, destination, options } → objet à écrire par api.memoire.ecrire(). */
-export function memoireAEcrire({ carnet, destination, options }) {
-    return {
+/** { carnet, destination, options, missions } → objet à écrire par api.memoire.ecrire(), sous TAILLE_MEMOIRE. */
+export function memoireAEcrire({ carnet, destination, options, missions }) {
+    return borner({
         version: VERSION,
         destination,
         carnet: { lieux: [...carnet.lieux], objets: [...carnet.objets] },
         options: { ...options },
-    };
+        missions: suiviAEcrire(missions ?? { reussies: [], enCours: null }),
+    }, TAILLE_MEMOIRE);
 }
 
 /** Ajoute un lieu visité ou un objet ramassé (sans doublon, dans l'ordre du voyage). Rend un nouveau carnet. */
