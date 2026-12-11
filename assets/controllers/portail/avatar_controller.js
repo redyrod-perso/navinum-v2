@@ -246,15 +246,17 @@ export default class extends Controller {
 
     /** « À partir d'une photo » : mode complet (analyse) ou « couleurs seulement », âge demandé s'il n'est pas connu. */
     async ouvrirPhoto() {
+        const session = this.nouvelleSessionPhoto();
         this.corpsTarget.hidden = true;
         this.photoTarget.hidden = false;
         this.etape('attente');
         const { disponible, autorise } = await api.portail.analysePortrait();
+        // Écran quitté (ou fermé puis rouvert) pendant l'attente : réponse périmée
+        if (session !== this.sessionPhoto) return;
         this.analyse = disponible && autorise !== false;
         this.raisonCouleurs = !disponible
-            ? 'La composition à partir d\'une photo n\'est pas disponible ici : seules les couleurs de ta peau et de tes cheveux sont mesurées, sur cet appareil. Rien n\'est envoyé.'
-            : 'Avant 15 ans, ta photo n\'est pas envoyée : seules les couleurs de ta peau et de tes cheveux sont mesurées, sur cet appareil.';
-        if (this.photoTarget.hidden) return;
+            ? 'La composition à partir d\'une photo n\'est pas disponible ici\u00a0: seules les couleurs de ta peau et de tes cheveux sont mesurées, sur cet appareil. Rien n\'est envoyé.'
+            : 'Avant 15\u00a0ans, ta photo n\'est pas envoyée\u00a0: seules les couleurs de ta peau et de tes cheveux sont mesurées, sur cet appareil.';
         if (this.analyse && !this.ageConnu && this.quinzeAns === undefined) return this.etape('age');
         if (this.quinzeAns === false) this.analyse = false;
         this.ouvrirCamera();
@@ -272,7 +274,17 @@ export default class extends Controller {
         this.synchroniser();
     }
 
+    /**
+     * Session de l'écran photo : changée à chaque ouverture et à chaque sortie. Une réponse attendue (état du service,
+     * décodage d'une photo, analyse) qui arrive dans une autre session est jetée, sans rien dessiner ni afficher.
+     */
+    nouvelleSessionPhoto() {
+        this.sessionPhoto = (this.sessionPhoto || 0) + 1;
+        return this.sessionPhoto;
+    }
+
     quitterPhoto() {
+        this.nouvelleSessionPhoto();
         this.arreterCamera();
         this.effacerPhoto();
         this.photoTarget.hidden = true;
@@ -297,14 +309,14 @@ export default class extends Controller {
         this.declencheurTarget.hidden = true;
         this.cameraMessageTarget.textContent = '';
         if (!navigator.mediaDevices?.getUserMedia) {
-            this.cameraMessageTarget.textContent = 'Pas de caméra sur cet appareil : choisis une photo.';
+            this.cameraMessageTarget.textContent = 'Pas de caméra sur cet appareil\u00a0: choisis une photo.';
             return;
         }
         let flux;
         try {
             flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false });
         } catch {
-            if (demande === this.demandeCamera) this.cameraMessageTarget.textContent = 'La caméra n\'est pas accessible : autorise-la dans ton navigateur, ou choisis une photo.';
+            if (demande === this.demandeCamera) this.cameraMessageTarget.textContent = 'La caméra n\'est pas accessible\u00a0: autorise-la dans ton navigateur, ou choisis une photo.';
             return;
         }
         // Accordée trop tard (photo choisie entre-temps, étape quittée, autre demande) : coupée aussitôt
@@ -315,7 +327,7 @@ export default class extends Controller {
         this.flux = flux;
         this.videoTarget.srcObject = flux;
         await this.videoTarget.play().catch(() => {});
-        this.declencheurTarget.hidden = false;
+        if (demande === this.demandeCamera) this.declencheurTarget.hidden = false;
     }
 
     arreterCamera() {
@@ -345,11 +357,17 @@ export default class extends Controller {
         const fichier = event.target.files?.[0];
         event.target.value = '';
         if (!fichier) return;
+        const session = this.sessionPhoto;
         let image;
         try {
             image = await createImageBitmap(fichier);
         } catch {
-            this.cameraMessageTarget.textContent = 'Cette image ne peut pas être lue : choisis une photo (JPEG, PNG, WebP…).';
+            if (session === this.sessionPhoto) this.cameraMessageTarget.textContent = 'Cette image ne peut pas être lue\u00a0: choisis une photo (JPEG, PNG, WebP…).';
+            return;
+        }
+        // Créateur fermé, « Retour » ou autre étape pendant le décodage : la photo n'est ni dessinée ni mesurée
+        if (session !== this.sessionPhoto || this.etapeCourante !== 'camera') {
+            image.close?.();
             return;
         }
         this.arreterCamera();
@@ -378,9 +396,9 @@ export default class extends Controller {
         const { data } = contexte.getImageData(0, 0, COTE, COTE);
         this.couleursMesurees = avatar().mesurerCouleurs(data, COTE, COTE);
 
-        this.accordTitreTarget.textContent = this.analyse ? 'Composer ton avatar avec cette photo ?' : 'Mesurer les couleurs de cette photo ?';
+        this.accordTitreTarget.textContent = this.analyse ? 'Composer ton avatar avec cette photo\u202f?' : 'Mesurer les couleurs de cette photo\u202f?';
         this.accordTexteTarget.textContent = this.analyse
-            ? 'Ta photo sert seulement à choisir ton avatar, puis elle est effacée. Elle est envoyée une fois au service d\'analyse de Navinum et n\'est gardée nulle part. Avec « Couleurs seulement », rien n\'est envoyé.'
+            ? 'Ta photo sert seulement à choisir ton avatar, puis elle est effacée. Elle est envoyée une fois au service d\'analyse de Navinum et n\'est gardée nulle part. Avec «\u00a0Couleurs seulement\u00a0», rien n\'est envoyé.'
             : this.raisonCouleurs;
         this.envoyerTarget.hidden = !this.analyse;
         this.couleursSeulesTarget.textContent = this.analyse ? 'Couleurs seulement' : 'Appliquer les couleurs';
@@ -390,6 +408,7 @@ export default class extends Controller {
 
     /** Compose l'avatar : couleurs mesurées, et formes du serveur si le joueur a accepté l'envoi. */
     async composer(event) {
+        const session = this.sessionPhoto;
         const envoi = event.currentTarget.dataset.envoi === 'oui' && this.analyse;
         const couleurs = this.couleursMesurees || {};
         let proposition;
@@ -405,12 +424,13 @@ export default class extends Controller {
                 message = `${raison}${/[.!?…]$/.test(raison) ? '' : '.'} Seules les couleurs ont été appliquées.`;
             }
         }
+        // Réponse d'une session quittée : la sortie a déjà effacé sa photo ; ne pas toucher à celle de la session en cours
+        if (session !== this.sessionPhoto) return;
         this.effacerPhoto();
-        if (this.photoTarget.hidden) return;
         this.couleursMesurees = null;
         this.propose = avatar().reglagesDepuisPhoto(this.brouillon, { couleurs, proposition });
         if (!couleurs.peau && !couleurs.cheveux && !proposition) {
-            message = 'Les couleurs n\'ont pas pu être mesurées : essaie avec plus de lumière, le visage bien dans l\'ovale.';
+            message = 'Les couleurs n\'ont pas pu être mesurées\u00a0: essaie avec plus de lumière, le visage bien dans l\'ovale.';
         }
         this.proposeTarget.innerHTML = avatar().dessinerAvatar(this.propose, { nom: this.pseudo || undefined });
         this.resultatTexteTarget.textContent = message;
@@ -431,6 +451,6 @@ export default class extends Controller {
     retoucher() {
         this.brouillon = { ...this.propose };
         this.fermerPhoto();
-        this.annonceTarget.textContent = 'Avatar composé d\'après ta photo : retouche-le à ton goût.';
+        this.annonceTarget.textContent = 'Avatar composé d\'après ta photo\u00a0: retouche-le à ton goût.';
     }
 }
