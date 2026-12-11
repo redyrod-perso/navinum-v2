@@ -50,6 +50,20 @@
   personnalisé, l'ancien avatar de la galerie (`/theme/avatars/*.svg`, champ `avatar`) reste affiché, et le créateur
   part du modèle qui le redessine. L'en-tête (`portail--joueur`) dessine l'avatar et suit `api.auth.onChange` : il
   change dès l'enregistrement.
+  **Avatar composé à partir d'une photo (#405)** : `App\Avatar\AnalysePortrait` fait choisir à un modèle de vision
+  (Cloudflare Workers AI) des réglages du créateur (`coupe`, `cheveux`, `peau`, `accessoire` : `REGLAGES_DEMANDES`,
+  la forme du visage n'étant pas fiable), avec une consigne fixe et une réponse en JSON contrainte par un schéma tiré
+  du catalogue ; toute valeur inconnue est ignorée. `GET /api/portail/avatar/analyse` → `{ disponible, autorise }` ;
+  `POST` (Bearer) `{ image, consentement: true }` → `{ proposition }` ; image JPEG ou WebP vérifiée sur son contenu,
+  700 Ko et 1024 px au plus (corps sous la limite de 1 MB du Caddyfile). Refus : 400 `VALIDATION`, 403 `NON_AUTORISE`
+  (moins de 15 ans d'après la date de naissance : accord des parents pas encore recueilli, le portail garde le mode
+  « couleurs seulement » sans envoi), 429 `TROP_DE_TENTATIVES` (5 par jour et par visiteur, 60 par heure et par IP),
+  503 `SERVEUR` (désactivé ou modèles en échec). **Rien n'est gardé** : l'image reste en mémoire le temps de l'appel,
+  jamais écrite ni journalisée (journaux : modèle et nature de l'échec seulement). Analyseur choisi par
+  `AnalyseurPortraitFabrique` : Cloudflare si `CLOUDFLARE_AI_COMPTE` et `CLOUDFLARE_AI_JETON` sont réglés (dans
+  `.env.local` ou `.env.prod.local`, jamais dans le dépôt), sinon désactivé ; modèles dans `AVATAR_ANALYSE_MODELES`
+  (Llama 4 Scout, puis Mistral Small 3.1 en secours). Portail (caméra, ovale de cadrage, mesure des couleurs,
+  consentement, fusion par `NavinumAPI.avatar.reglagesDepuis()`) : partie 2.
   **RGPD (#92)** : pages légales `/conditions`, `/confidentialite` (Markdown rédigé dans Admin › Réglages › Pages
   légales, HTML échappé) ; « Mon profil » › Mes données : export JSON (`GET /api/visiteur/moi/export`) et
   suppression (`DELETE /api/visiteur/moi {confirmation: "SUPPRIMER"}`) = **anonymisation** (`DonneesPersonnelles`,

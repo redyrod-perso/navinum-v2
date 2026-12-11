@@ -40,6 +40,16 @@ framework:
             policy: sliding_window
             limit: 60
             interval: '1 minute'
+        # Avatar composé à partir d'une photo (#405) : analyses par visiteur et par jour, et par IP (invités créés en
+        # série) ; coût et abus de l'analyse d'images
+        analyse_portrait:
+            policy: sliding_window
+            limit: 5
+            interval: '24 hours'
+        analyse_portrait_ip:
+            policy: sliding_window
+            limit: 60
+            interval: '1 hour'
 
 when@test:
     framework:
@@ -64,3 +74,7 @@ when@test:
                 policy: sliding_window
                 limit: 100000
                 interval: '1 minute'
+            analyse_portrait_ip:
+                policy: sliding_window
+                limit: 100000
+                interval: '1 hour'

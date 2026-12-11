@@ -9,6 +9,11 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Added
+- Serveur (#405, partie 1) : `GET|POST /api/portail/avatar/analyse`, réglages d'avatar proposés à partir d'une photo
+  (`{ proposition }`, valeurs du créateur seulement). Librairie inchangée : la méthode du portail arrive avec l'écran
+  (partie 2).
+
 ## [0.55.0] - 2026-12-11
 
 ### Added
