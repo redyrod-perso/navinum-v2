@@ -272,6 +272,43 @@ class PartieSignauxTest extends WebTestCase
         $this->assertStringNotContainsString('position', (string) $this->client->getResponse()->getContent());
     }
 
+    /**
+     * Scénario « Dévoilement » en réseau (#335) : deux joueurs simulés par l'API. Bob trace et Alice touche son tracé
+     * (demande `t`) ; Bob allume sa mèche (`c`), puis referme son tracé (capture `k` avec les rôdeurs qu'il a vus) ;
+     * chacun joint ses totaux (`s`). Tout passe par le canal du groupe, dans l'ordre, et rien n'est gardé.
+     */
+    public function testScenarioDevoilementCaptureEtContactVusDesDeuxCotes(): void
+    {
+        [$chemin, $suffixe] = $this->groupe($this->interactif(250), 'Bob');
+        $this->post("$chemin/start$suffixe", 'Alice', ['variante' => 'salle-1']);
+        $this->assertResponseIsSuccessful();
+        $envois = [
+            ['Bob', ['m' => 0, 'n' => 31, 'p' => [[79, 93], [60, 93]], 's' => [0, 0, 0]]],
+            ['Alice', ['m' => 0, 'n' => 33, 'p' => [[60, 91]], 't' => [[1, 79, 99]], 's' => [0, 0, 0], 'e' => ['r' => [[512, 403, 157]], 'g' => [], 'o' => [], 'z' => 0]]],
+            ['Bob', ['m' => 0, 'n' => 32, 'p' => [[55, 93]], 'c' => [0, 0], 's' => [0, 0, 0]]],
+            ['Bob', ['m' => 0, 'n' => 33, 'p' => [[50, 93], [50, 99]], 'c' => [0, 35], 'k' => [[50, 99, [[51, 40]]]], 's' => [192, 1240, 1240]]],
+            ['Alice', ['m' => 0, 'n' => 34, 'p' => [], 's' => [0, 0, 0], 'f' => 1]],
+            ['Bob', ['m' => 0, 'n' => 34, 'p' => [], 's' => [192, 1240, 1240], 'f' => 1]],
+        ];
+        foreach ($envois as [$joueur, $donnees]) {
+            $this->signaler($chemin, $suffixe, $joueur, 'mineur', $donnees);
+            $this->assertResponseStatusCodeSame(202, "$joueur : ".json_encode($donnees));
+            $this->horloge->sleep(0.25);
+        }
+
+        $signaux = array_column($this->signaux(), 'donnees');
+        $this->assertSame(array_map(fn ($e) => ['joueur' => $e[0], 'type' => 'mineur', 'donnees' => $e[1]], $envois), $signaux, 'tous publiés au groupe, dans l\'ordre, intacts');
+        $topics = array_unique(array_merge(...array_map(fn (Update $u) => $u->getTopics(), $this->publiees)));
+        $this->assertCount(1, $topics, 'un seul canal : les deux joueurs voient la capture et le contact');
+        $contact = array_values(array_filter($signaux, fn ($s) => isset($s['donnees']['t'])))[0];
+        $this->assertSame(['Alice', [[1, 79, 99]]], [$contact['joueur'], $contact['donnees']['t']]);
+        $capture = array_values(array_filter($signaux, fn ($s) => isset($s['donnees']['k'])))[0];
+        $this->assertSame(['Bob', [192, 1240, 1240]], [$capture['joueur'], $capture['donnees']['s']]);
+
+        $this->client->request('GET', $chemin.$suffixe, server: $this->enTetesJoueur($this->client, 'Alice'));
+        $this->assertStringNotContainsString('"mineur"', (string) $this->client->getResponse()->getContent(), 'rien n\'est gardé');
+    }
+
     /** Identifiant du visiteur derrière le jeton d'un joueur. */
     private function visiteurDe(string $joueur): string
     {

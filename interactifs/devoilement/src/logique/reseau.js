@@ -11,8 +11,14 @@
  *   (`etat.suivi` du moteur) et chaque état reçu les replace (`appliquerEnnemis`). Si l'hôte part, le suivant reprend
  *   à partir du dernier état reçu (`devenirHote`).
  * - **Échéances** en heure du serveur (`api.horloge`) : départ et fin de chaque manche (`tempsRestant`).
+ * - **Annonces** (partie 2) : chaque appareil est seul juge de son mineur. Il annonce sa mèche de contact (`c`), ses
+ *   captures avec les rôdeurs qu'il a vus (`k` : la zone gagnée est la même partout), ses totaux (`s` : surface,
+ *   score, points de la manche, qui font foi en fin de manche, `fusionnerTotaux`) ; un contact vu ici sur un autre
+ *   mineur devient une demande (`t`) que son appareil vérifie. Un joueur revenu en cours de manche reçoit de l'hôte
+ *   un instantané de la grille et des totaux (`instantane`, `appliquerInstantane`).
  */
-import { BONUS, PIEGES, avancerEnnemis } from './moteur.js';
+import { BONUS, PIEGES, annoncerCapture, annoncerContact, avancerEnnemis, recalerCurseur, toucherParSignal } from './moteur.js';
+import { CAPTURE, VOILE } from './grille.js';
 
 /** Intervalle entre deux états des ennemis envoyés par l'hôte (ms). */
 export const INTERVALLE_ENNEMIS = 500;
@@ -32,9 +38,18 @@ const OBJETS = [...BONUS, ...PIEGES];
 
 // --- Émission ------------------------------------------------------------------------------------------------------
 
-/** @param {number} intervalle - ms entre deux signaux (`x-navinum.signaux.intervalle`, 250 par défaut) */
-export function creerEmetteur(intervalle = 250) {
-    return { intervalle, dernierEnvoi: -Infinity, points: [], position: null, direction: null, vies: null, envoye: null, n: 0 };
+/**
+ * @param {number} intervalle - ms entre deux signaux (`x-navinum.signaux.intervalle`, 250 par défaut)
+ * @param {number} premier - numéro avant le premier signal : en réseau, le temps écoulé depuis le départ de la manche
+ *        (en dixièmes de seconde, `numeroDeDepart`), pour qu'un appareil rechargé reparte au-dessus de ses anciens signaux
+ */
+export function creerEmetteur(intervalle = 250, premier = 0) {
+    return { intervalle, dernierEnvoi: -Infinity, points: [], position: null, direction: null, vies: null, envoye: null, n: premier };
+}
+
+/** Premier numéro des signaux d'une manche partie à `debut` : croît avec le temps plus vite que les signaux (≤ 10/s). */
+export function numeroDeDepart(debut, maintenant) {
+    return Math.max(0, Math.floor((maintenant - debut) / 100));
 }
 
 /**
@@ -83,8 +98,9 @@ export function aEnvoyer(em, maintenant, extra = {}, { forcer = false } = {}) {
 
 // --- Réception : un mineur distant suit le chemin reçu -------------------------------------------------------------
 
-export function creerSuiveur() {
-    return { chemin: [], n: 0, immobile: 0, position: null, vies: null };
+/** @param {{rejoint?: boolean}} options - `rejoint` : cet appareil arrive en cours de manche (le premier point est un saut) */
+export function creerSuiveur({ rejoint = false } = {}) {
+    return { chemin: [], n: 0, immobile: 0, position: null, vies: null, recu: !rejoint };
 }
 
 const entier = (v) => Number.isInteger(v) && v >= 0 && v < 1000;
@@ -95,7 +111,10 @@ const entier = (v) => Number.isInteger(v) && v >= 0 && v < 1000;
  */
 export function recevoir(s, donnees) {
     if (!donnees || !Number.isInteger(donnees.n) || donnees.n <= s.n || !Array.isArray(donnees.p)) return false;
-    const manque = donnees.n > s.n + 1;
+    // Premier signal de la manche : rien de manqué (son numéro part du temps écoulé, `numeroDeDepart`), sauf pour un
+    // appareil arrivé en cours de manche ; ensuite, un numéro qui saute = des signaux manqués (coupure, rechargement)
+    const manque = !s.recu || (s.n > 0 && donnees.n > s.n + 1);
+    s.recu = true;
     s.n = donnees.n;
     const debut = s.chemin.length;
     for (const p of donnees.p) {
@@ -210,6 +229,154 @@ export function devenirHote(etat, hote) {
 export function tempsRestant(duree, debut, maintenant) {
     if (!(duree > 0)) return null;
     return Math.max(0, duree - Math.max(0, maintenant - debut) / 1000);
+}
+
+// --- Annonces : contacts, captures, totaux ------------------------------------------------------------------------
+
+/** Annonces en attente du prochain signal de ce joueur. */
+export function creerAnnonces() {
+    return { touches: new Map(), captures: [] };
+}
+
+/**
+ * Événements du moteur sur cet appareil : ce qu'il faut annoncer pour son mineur (`moi`) — ses captures avec les
+ * rôdeurs vus, ses demandes de contact sur un mineur distant (avec le début du tracé touché).
+ */
+export function noterEvenements(annonces, evenements, moi) {
+    for (const e of evenements) {
+        if (e.type === 'capture' && e.joueur === moi && Array.isArray(e.rodeurs)) annonces.captures.push([e.x, e.y, e.rodeurs]);
+        if (e.type === 'toucher-distant' && e.par === moi) annonces.touches.set(e.joueur, [e.joueur, e.depart.x, e.depart.y]);
+    }
+}
+
+/**
+ * Champs du prochain signal (`aEnvoyer(…, extra)`) : `c` mèche de contact de son mineur ([par, position × 10]), `t`
+ * demandes de contact, `k` captures ([x, y, rôdeurs]). Une mèche allumée fait partir un signal à chaque intervalle.
+ */
+export function champsAnnonces(annonces, j) {
+    const champs = {};
+    if (j.contact) champs.c = [j.contact.par, Math.round(j.contact.position * 10)];
+    if (annonces.touches.size) champs.t = [...annonces.touches.values()];
+    if (annonces.captures.length) champs.k = annonces.captures.slice(0, 3);
+    return champs;
+}
+
+/** Signal parti : ses annonces aussi (les captures au-delà de trois attendent le suivant). */
+export function annoncesEnvoyees(annonces, donnees) {
+    if (donnees.t) annonces.touches.clear();
+    if (donnees.k) annonces.captures.splice(0, donnees.k.length);
+}
+
+/**
+ * Signal du mineur `rang` reçu par l'appareil dont le mineur est `moi` : son chemin, ses captures et sa mèche, ses
+ * totaux, et ses demandes de contact sur notre mineur (vérifiées ici). Rend les événements du moteur (`contact`).
+ * @param {{suiveur: object, totaux: object}} reseau - suiveur de ce mineur et totaux reçus de tous
+ */
+export function appliquerSignal(etat, moi, rang, donnees, { suiveur, totaux }) {
+    const evenements = [];
+    const j = etat.joueurs[rang];
+    if (!j || !donnees) return evenements;
+    if (!etat.fini) {
+        if (!recevoir(suiveur, donnees)) return evenements;
+        for (const k of Array.isArray(donnees.k) ? donnees.k : []) {
+            if (Array.isArray(k) && Number.isInteger(k[0]) && Number.isInteger(k[1])) annoncerCapture(j, k[0], k[1], k[2]);
+        }
+        annoncerContact(j, donnees.c);
+        for (const t of Array.isArray(donnees.t) ? donnees.t : []) {
+            if (Array.isArray(t) && t[0] === moi) evenements.push(...toucherParSignal(etat, etat.joueurs[moi], j, { x: t[1], y: t[2] }));
+        }
+    }
+    fusionnerTotaux(totaux, rang, donnees.n, donnees.s, donnees.f === 1);
+    if (etat.fini) appliquerTotaux(etat, totaux);
+    return evenements;
+}
+
+/** Tous les joueurs encore là ont envoyé leur dernier signal de la manche (totaux définitifs) ? */
+export function totauxComplets(etat, totaux) {
+    return etat.joueurs.every((j) => !j.distant || j.parti || totaux[j.rang]?.fin);
+}
+
+// --- Totaux et instantané pour un joueur revenu ----------------------------------------------------------------------
+
+/**
+ * Totaux annoncés par chaque appareil pour son mineur (`s` : [surface, score, points de la manche], avec le numéro `n`
+ * du signal) : le plus récent l'emporte, quel que soit l'ordre d'arrivée. `fin` : son dernier signal de la manche.
+ */
+export function fusionnerTotaux(totaux, rang, n, s, fin = false) {
+    if (!Array.isArray(s) || s.length < 3 || !s.every(Number.isFinite) || !Number.isInteger(n)) return false;
+    const avant = totaux[rang];
+    if (avant && avant.n > n) return false;
+    totaux[rang] = { n, surface: s[0], score: s[1], points: s[2], fin: Boolean(fin || (avant?.fin && avant.n === n)) };
+    return true;
+}
+
+/** Totaux reçus appliqués aux mineurs distants (fin de manche) : même classement sur tous les appareils. */
+export function appliquerTotaux(etat, totaux) {
+    for (const j of etat.joueurs) {
+        const t = totaux[j.rang];
+        if (!t || !j.distant) continue;
+        j.surface = t.surface;
+        j.score = t.score;
+        j.scoreDepart = t.score - t.points;
+    }
+}
+
+/** Totaux à annoncer pour son mineur. */
+export function totauxDe(j) {
+    return [j.surface, j.score, j.score - j.scoreDepart];
+}
+
+/**
+ * Instantané de la grille (cases dévoilées et à qui) en plages : [valeur, longueur, valeur, longueur…], valeur = 0
+ * pour le voile (et les tracés en cours, effacés), propriétaire + 1 pour une case dévoilée. Quelques Ko : il passe par
+ * l'état partagé (16 Ko). `joueurs` : [surface, score, points, vies] de chacun.
+ */
+export function instantane(etat, totaux = {}) {
+    const { cases, proprietaires } = etat.grille;
+    const g = [];
+    let v = -1;
+    for (let i = 0; i < cases.length; i += 1) {
+        const w = cases[i] === CAPTURE ? proprietaires[i] + 1 : 0;
+        if (w === v) g[g.length - 1] += 1;
+        else g.push(w, 1);
+        v = w;
+    }
+    const joueurs = etat.joueurs.map((j) => {
+        const t = j.distant ? totaux[j.rang] : null;
+        return t ? [t.surface, t.score, t.points, j.vies] : [...totauxDe(j), j.vies];
+    });
+    return { g, j: joueurs };
+}
+
+/**
+ * Instantané appliqué (joueur revenu en cours de manche) : grille, tracés effacés, totaux et vies ; chaque mineur
+ * reprend au bord le plus proche. Rend false s'il ne correspond pas à la grille.
+ */
+export function appliquerInstantane(etat, { g, j: joueurs } = {}) {
+    const { grille } = etat;
+    if (!Array.isArray(g)) return false;
+    let total = 0;
+    for (let k = 1; k < g.length; k += 2) total += g[k];
+    if (total !== grille.cases.length) return false;
+    let i = 0;
+    for (let k = 0; k < g.length; k += 2) {
+        for (let n = 0; n < g[k + 1]; n += 1, i += 1) {
+            grille.cases[i] = g[k] > 0 ? CAPTURE : VOILE;
+            grille.proprietaires[i] = Math.max(0, g[k] - 1);
+            grille.traces[i] = 0;
+        }
+    }
+    const bords = 2 * (grille.largeur + grille.hauteur) - 4;
+    grille.captures = grille.cases.reduce((n, c) => n + (c === CAPTURE ? 1 : 0), 0) - bords;
+    etat.joueurs.forEach((mineur, rang) => {
+        Object.assign(mineur, { trace: [], depart: null, meche: null, contact: null, traqueur: null, avance: 0 });
+        const t = joueurs?.[rang];
+        if (Array.isArray(t) && t.length >= 4 && t.every(Number.isFinite)) {
+            Object.assign(mineur, { surface: t[0], score: t[1], scoreDepart: t[1] - t[2], vies: t[3], elimine: t[3] <= 0 });
+        }
+        recalerCurseur(etat, mineur);
+    });
+    return true;
 }
 
 /** Graine commune d'une manche : la même sur tous les appareils (code du groupe, numéro de manche). */

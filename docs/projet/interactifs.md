@@ -593,7 +593,7 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
     `jouerEnParallele` sur les cœurs), `npm run tournoi` (statistiques par niveau, pour régler les niveaux sur des
     chiffres ; `--duels` : niveaux face à face), `outils/essai-bot.html` (essai à l'œil avec `npm run dev`, hors du
     build). Tests : `tests/bot.test.js`. Comment un jeu anime son bot : kit du développeur, « Animer le bot ».
-- **Réseau** (1.10.0, #335 partie 1/2) : plusieurs joueurs, chacun sur son appareil. Logique pure dans
+- **Réseau** (1.10.0 et 1.11.0, #335) : plusieurs joueurs, chacun sur son appareil. Logique pure dans
   `src/logique/reseau.js` (`tests/reseau.test.js` : deux moteurs jouent la même manche comme deux appareils).
   - **Salle d'attente** `api.multijoueur` (hors mode borne, qui garde un joueur et son bot sur la borne) : créer une
     partie (groupe privé ; niveau de départ = option `niveau` de la partie, celui à reprendre de l'hôte ou le premier),
@@ -617,7 +617,27 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   - Mesuré sur le serveur d'essai, deux navigateurs (ordinateur, 812 × 375, 640 × 360, 375 × 812) : grilles et
     surfaces identiques sur les deux appareils, mineur distant 2 cases derrière en moyenne, rôdeurs à 0,4 case près en
     moyenne, au plus 4 signaux par seconde et par joueur, 100 octets au plus.
-  - Partie 2/2 : contacts et captures annoncés (mêmes surfaces dans tous les cas), départs, reconnexion.
+  - **Annonces** (1.11.0, partie 2/2 ; `tests/annonces.test.js`, plusieurs appareils simulés) : chaque appareil est
+    seul juge de son mineur. Contact : vu ailleurs, il devient une demande (`t`, avec le début du tracé touché, une
+    demande en retard ne vaut rien) ; l'appareil touché allume la mèche et l'annonce (`c`), les autres l'affichent et
+    la font avancer. Capture : annoncée avec les rôdeurs vus par celui qui capture (`k`), qui décident de la zone
+    gagnée partout (moteur : `annoncerCapture`). Totaux (`s` : surface, score, points de la manche) dans chaque signal,
+    le plus récent l'emporte dans n'importe quel ordre (`fusionnerTotaux`) ; le classement attend le dernier signal de
+    chacun (`f`, 3,5 s au plus) : même classement sur tous les appareils.
+  - **Départs** : `parti` de la partie, ou absent de `presents` plus de 5 s (une page tuée n'envoie rien) : son mineur
+    disparaît (`retirerJoueur`), sa surface reste, pas de bot, la manche continue même à un seul joueur ; revenu, il
+    reprend au bord (`rendreJoueur`).
+  - **Reconnexion** : page rechargée en pleine manche, elle demande la grille (`q` dans son signal) ; le premier
+    joueur présent autre que lui écrit un instantané dans l'état partagé (`instantane` : grille en plages, totaux,
+    vies, ennemis ; quelques Ko sur 16) ; son mineur reste immobile jusque-là (4 s au plus) et ses totaux ne partent
+    qu'après. Numéros des signaux à partir du temps écoulé dans la manche (`numeroDeDepart`) : plus grands qu'avant
+    le rechargement, d'où un saut chez les autres.
+  - Code de la page découpé (relecture de la partie 1) : `src/partie/reseau.js`, `src/ecrans/salle.js`,
+    `src/contexte.js`, `src/affichage/dom.js`.
+  - Recette partie 2 (serveur d'essai) : à 2, 3 et 4 navigateurs (ordinateur), et à 2 en 812 × 375, 640 × 360 et
+    375 × 812 : mèche du joueur touché vue sur chaque appareil, grilles, surfaces, positions et classements identiques
+    partout, départ vu par les autres (surface gardée), page rechargée qui retrouve la même grille, au plus 4 signaux
+    par seconde et par joueur (115 octets au plus). Test serveur : `PartieSignauxTest`, scénario Dévoilement.
 - **Rôdeurs en fuite** (1.3.0, décision du porteur) : si chaque zone fermée abrite un rôdeur, la **plus petite est
   dévoilée quand même** et ses rôdeurs s'enfuient dans la plus grande (traînée d'étincelles, « Le rôdeur s'enfuit ») :
   un tracé dévoile toujours quelque chose, sans retirer d'ennemi. S'il existe une zone sans rôdeur, elle seule est
