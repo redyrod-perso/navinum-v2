@@ -25,6 +25,11 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   `avatarReglages` et met à jour le joueur de l'appareil.
 - React : composant `Avatar` dans `creerHooksReact(React)`.
 
+### Fixed
+- Avatar : les identifiants sont cherchés parmi les clés propres du catalogue (`Object.hasOwn`) ; `constructor`,
+  `__proto__` ou `toString` ne passent plus pour des valeurs connues (`reglagesDepuis()` les ramène au défaut,
+  `dessiner()` ne lève plus d'erreur).
+
 ## [0.54.0] - 2026-12-10
 
 ### Added

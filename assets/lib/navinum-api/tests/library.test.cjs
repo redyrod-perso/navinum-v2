@@ -3561,3 +3561,21 @@ test('avatar : modifierProfil met à jour les réglages du joueur sur l’appare
     await api.auth.modifierProfil({ avatarReglages: null });
     assert.equal(api.auth.joueur().avatarReglages, null);
 });
+
+test('avatar : constructor, __proto__, toString ne passent jamais pour des valeurs connues (retour de relecture #404)', () => {
+    for (const piege of ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf']) {
+        for (const cle of AV.REGLAGES) {
+            const proposition = JSON.parse(JSON.stringify({ ...REGLAGES_LEA, [cle]: piege }));
+            const r = AV.reglagesDepuis(proposition);
+            assert.equal(r[cle], AV.CATALOGUE.defaut[cle], `${cle} = ${piege}`);
+            assert.ok(AV.reglagesValides(r));
+            assert.equal(AV.reglagesValides(proposition), false, `${cle} = ${piege} refusé`);
+            assert.doesNotThrow(() => AV.dessiner(proposition, { nom: piege }), `${cle} = ${piege}`);
+            assert.equal(AV.libelle(cle, piege), piege, 'libellé : la valeur telle quelle');
+        }
+        if (piege !== '__proto__') assert.equal(AV.couleurProche(piege, '#123456'), null, `réglage ${piege}`);
+        assert.equal(AV.couleurProche('peau', piege), null);
+        assert.deepEqual(AV.valeurs(piege), []);
+        assert.equal(AV.libelle(piege), piege);
+    }
+});

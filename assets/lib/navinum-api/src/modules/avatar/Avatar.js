@@ -41,9 +41,15 @@ function geler(objet) {
     return objet;
 }
 
+/**
+ * Entrée propre d'un objet du catalogue, sinon undefined : `constructor`, `__proto__` ou `toString` ne sont jamais
+ * pris pour des identifiants connus (accès hérités du prototype).
+ */
+const propre = (objet, cle) => (objet && typeof cle === 'string' && Object.hasOwn(objet, cle) ? objet[cle] : undefined);
+
 /** Valeurs connues d'un réglage (identifiants). */
 export function valeurs(cle) {
-    return Object.keys(CATALOGUE.formes[cle] || CATALOGUE.couleurs[cle] || {});
+    return Object.keys(propre(CATALOGUE.formes, cle) || propre(CATALOGUE.couleurs, cle) || {});
 }
 
 /**
@@ -93,9 +99,9 @@ function lab([r, g, b]) {
  * @returns {?string} identifiant, ou null si la couleur est illisible
  */
 export function couleurProche(cle, couleur) {
-    const palette = CATALOGUE.couleurs[cle];
+    const palette = propre(CATALOGUE.couleurs, cle);
     if (!palette) return null;
-    if (typeof couleur === 'string' && palette[couleur]) return couleur;
+    if (propre(palette, couleur)) return couleur;
     const cible = rvb(couleur);
     if (!cible || cible.some((c) => !Number.isFinite(c))) return null;
     const l = lab(cible);
@@ -124,7 +130,7 @@ export function reglagesDepuis(proposition) {
     const p = proposition && typeof proposition === 'object' && !Array.isArray(proposition) ? proposition : {};
     const reglages = { v: CATALOGUE.v };
     for (const cle of REGLAGES) {
-        const valeur = CATALOGUE.couleurs[cle] ? couleurProche(cle, p[cle]) : (valeurs(cle).includes(p[cle]) ? p[cle] : null);
+        const valeur = propre(CATALOGUE.couleurs, cle) ? couleurProche(cle, p[cle]) : (valeurs(cle).includes(p[cle]) ? p[cle] : null);
         reglages[cle] = valeur ?? CATALOGUE.defaut[cle];
     }
     return reglages;
@@ -152,9 +158,9 @@ export function auHasard(alea = Math.random) {
  * @returns {string}
  */
 export function libelle(cle, valeur) {
-    if (valeur === undefined) return CATALOGUE.noms[cle] || cle;
-    const forme = CATALOGUE.formes[cle]?.[valeur];
-    return forme ?? CATALOGUE.couleurs[cle]?.[valeur]?.[0] ?? String(valeur);
+    if (valeur === undefined) return propre(CATALOGUE.noms, cle) || String(cle);
+    const forme = propre(propre(CATALOGUE.formes, cle), valeur);
+    return forme ?? propre(propre(CATALOGUE.couleurs, cle), valeur)?.[0] ?? String(valeur);
 }
 
 /**
