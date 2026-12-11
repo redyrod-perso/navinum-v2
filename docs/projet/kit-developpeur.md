@@ -686,6 +686,20 @@ await api.memoire.effacer();              // « Recommencer de zéro »
   correspondre à une seule des formes permises »), sans le champ fautif.
 - **Champs secrets** : `"x-navinum": { "secret": true, "verification": { "type": "egalite" | "zone", "tolerance": … },
   "revele": [champs] }` ; jamais envoyés au navigateur, comparés par le serveur. Pas de `default` sur un secret.
+  - **Exemple avec ses secrets (#392)** : le manifeste est public, ses valeurs par défaut aussi. Une liste par défaut
+    qui contiendrait des éléments secrets (solutions d'une mission d'exemple) les publierait : la mettre dans un **jeu
+    de données** (`data/jeux/<jeu>/jeu.yaml`, configuration du placement), pas dans `default`. Exemple : la mission de
+    Rosa de WorldTrip.
+  - **Ce qui reste public trahit parfois le secret** : si seul le bon choix n'a pas de réaction (texte montré après
+    une réponse fausse), il se repère dans la configuration envoyée au navigateur. Demander une réaction pour tous les
+    choix ou pour aucun (WorldTrip, quiz et dialogue).
+  - **Rangs de l'épreuve = rangs de la configuration** : le serveur numérote les éléments dans la configuration. Un jeu
+    qui revérifie et ignore un élément invalide ne doit pas décaler les suivants : il ignore le groupe entier (WorldTrip
+    ignore une mission dont une étape est invalide) et garde le rang de la configuration dans le pointeur
+    (`/destinations/<rang>/missions/<rang>/etapes`).
+  - **Une partie solo par activité** : une mission courte jouée seul (`partie.creer()`, groupe privé, puis
+    `demarrer(id, { epreuve })`) profite de tout le moteur (verdicts, indices, `revele`, score, `reprendre()`) sans
+    serveur propre au jeu ; l'étape en cours se lit dans le score si les éléments se jouent dans l'ordre.
 - **Épreuve** (`x-navinum.epreuve` du secret) : `partage` (un élément trouvé l'est pour tout le groupe, défaut) ou non
   (chacun joue chaque élément), `essais` (par élément visé), `nombre` (pointeur ou entier), `mode` et `duree`
   (pointeurs, défauts `/mode` et `/duree`), `tirage` et `passer` (#345, voir plus haut). Le moteur est **le même pour tous les jeux** : aucun nom de jeu dans le

@@ -113,7 +113,9 @@ test('commandeVers : la commande fait avancer vers l’étape avec la caméra ig
 
 test('carnet : mémoire vide ou abîmée → carnet vide, première destination et réglages par défaut', () => {
     for (const m of [null, 'texte', 42, { carnet: 'x', options: [] }, { version: 2, carnet: 'x', destination: 7 }]) {
-        assert.deepEqual(lireMemoire(m, voyage), { carnet: { lieux: [], objets: [] }, destination: 0, options: OPTIONS_PAR_DEFAUT });
+        assert.deepEqual(lireMemoire(m, voyage), {
+            missions: { reussies: [], enCours: null }, carnet: { lieux: [], objets: [] }, destination: 0, options: OPTIONS_PAR_DEFAUT,
+        });
     }
     const lu = lireMemoire({ version: 2, carnet: { lieux: ['0/marche', 'lune'], objets: ['0/marche/pres-fontaine', '0/marche/pres-fontaine', 'tresor', 7] },
         options: { qualite: 'ultra', sensibilite: 9, inverser: 'oui', reduit: true, couleur: 6 } }, voyage);
@@ -130,7 +132,7 @@ test('carnet : ramasser et visiter sans doublon, relu à l’identique après é
     assert.equal(compteObjets(carnet, destination), '2/2');
     const options = { ...OPTIONS_PAR_DEFAUT, qualite: 'basse', sensibilite: 5, inverser: true, reduit: false, couleur: 1 };
     const ecrit = JSON.parse(JSON.stringify(memoireAEcrire({ carnet, destination: 0, options })));
-    assert.deepEqual(lireMemoire(ecrit, voyage), { carnet, destination: 0, options });
+    assert.deepEqual(lireMemoire(ecrit, voyage), { missions: { reussies: [], enCours: null }, carnet, destination: 0, options });
     assert.ok(JSON.stringify(ecrit).length < 4096);
 });
 

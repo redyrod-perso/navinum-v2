@@ -88,9 +88,9 @@ export function ouvrirFiche(point, { surRamasser, surFermer }) {
 
 /**
  * Point de sortie : partir vers la destination `suivante` (son titre), ou rester. `surPartir()` après la fermeture du
- * panneau.
+ * panneau. `avertissement` : ce qui sera perdu en partant (mission en cours, #392), ou null.
  */
-export function ouvrirSortie(point, suivante, { surPartir, surFermer }) {
+export function ouvrirSortie(point, suivante, { avertissement = null, surPartir, surFermer }) {
     let partir = false;
     let panneau = null;
     const bouton = el('button', {
@@ -102,6 +102,7 @@ export function ouvrirSortie(point, suivante, { surPartir, surFermer }) {
         decrit: 'wt-sortie-texte',
         contenu: [
             el('p', { id: 'wt-sortie-texte' }, `Prochaine destination : ${suivante.titre}.`),
+            avertissement ? el('p', { class: 'nv-alerte' }, avertissement) : null,
             el('div', { class: 'wt-panneau__actions' },
                 bouton,
                 el('button', { type: 'button', class: 'nv-bouton', onclick: () => panneau.fermer() }, 'Rester ici')),

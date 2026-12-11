@@ -1,7 +1,7 @@
 {
   "id": "321b5d33-b5da-446b-9b93-089f113df25a",
   "libelle": "WorldTrip",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "editeur": "Navinum",
   "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets et remplit son carnet de voyage, au clavier et à la souris ou au doigt. Destinations, personnages et objets se règlent dans l'admin.",
   "source_type": "html5",
@@ -9,6 +9,11 @@
   "events": [],
   "configSchema": {
     "type": "object",
+    "x-navinum": {
+      "retour": {
+        "delai": 900
+      }
+    },
     "properties": {
       "destinations": {
         "title": "Destinations",
@@ -290,6 +295,279 @@
                     "description": "Une image de la médiathèque ; sans image, le dessin de la forme.",
                     "type": "string",
                     "format": "navinum-media"
+                  }
+                }
+              }
+            },
+            "missions": {
+              "title": "Missions",
+              "description": "3 au plus, confiées par les personnages de cette destination. Chacune est une partie jouée seul, jugée par le serveur.",
+              "type": "array",
+              "maxItems": 3,
+              "default": [],
+              "items": {
+                "title": "Mission",
+                "type": "object",
+                "headerTemplate": "{{ self.id }} : {{ self.titre }}",
+                "required": [
+                  "id",
+                  "pnj",
+                  "titre",
+                  "introduction",
+                  "etapes"
+                ],
+                "properties": {
+                  "id": {
+                    "title": "Identifiant",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 30,
+                    "description": "Court et unique dans le voyage (minuscules, chiffres, tirets) : il garde la progression des joueurs. Ne le changez plus une fois la mission jouée.",
+                    "pattern": "^[a-z0-9-]+$"
+                  },
+                  "pnj": {
+                    "title": "Personnage qui confie la mission",
+                    "type": "string",
+                    "enum": [
+                      "marche/etal-poissons",
+                      "marche/devant-citrons",
+                      "marche/pres-fontaine",
+                      "marche/devant-olives",
+                      "marche/devant-epices",
+                      "marche/sous-arcade",
+                      "marche/bord-de-mer",
+                      "marche/pres-jarres",
+                      "marche/pres-caisses",
+                      "village/bout-ponton",
+                      "village/quai-barques",
+                      "village/sous-olivier",
+                      "village/porte-bleue",
+                      "village/pres-filets",
+                      "village/barque-a-terre",
+                      "village/debut-chemin",
+                      "village/banc-place"
+                    ],
+                    "options": {
+                      "enum_titles": [
+                        "Le marché · derrière l'étal aux poissons",
+                        "Le marché · devant l'étal aux citrons",
+                        "Le marché · au bord de la fontaine, côté nord-est",
+                        "Le marché · devant l'étal aux olives",
+                        "Le marché · devant l'étal aux épices",
+                        "Le marché · sous l'arcade",
+                        "Le marché · au bord de l'eau, près du parapet",
+                        "Le marché · près des jarres",
+                        "Le marché · à côté des caisses",
+                        "Le village côtier · au bout du ponton",
+                        "Le village côtier · sur le quai, près des barques",
+                        "Le village côtier · à l'ombre de l'olivier",
+                        "Le village côtier · devant la maison aux volets bleus",
+                        "Le village côtier · près des filets qui sèchent",
+                        "Le village côtier · à côté de la barque tirée sur la grève",
+                        "Le village côtier · au début du chemin, entre les maisons",
+                        "Le village côtier · près du banc de la place"
+                      ]
+                    },
+                    "description": "L'emplacement d'un personnage de cette destination."
+                  },
+                  "titre": {
+                    "title": "Titre",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "introduction": {
+                    "title": "Introduction",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 600,
+                    "description": "Ce que dit le personnage en confiant la mission.",
+                    "format": "textarea"
+                  },
+                  "conclusion": {
+                    "title": "Conclusion",
+                    "type": "string",
+                    "maxLength": 600,
+                    "description": "Ce qu'il dit quand la mission est réussie.",
+                    "format": "textarea"
+                  },
+                  "etapes": {
+                    "title": "Étapes",
+                    "description": "1 à 5, jouées dans cet ordre.",
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 5,
+                    "items": {
+                      "title": "Étape",
+                      "type": "object",
+                      "required": [
+                        "type",
+                        "consigne",
+                        "texte",
+                        "choix",
+                        "solution"
+                      ],
+                      "properties": {
+                        "type": {
+                          "title": "Type",
+                          "type": "string",
+                          "enum": [
+                            "quiz",
+                            "dialogue"
+                          ],
+                          "options": {
+                            "enum_titles": [
+                              "Quiz : une question et ses choix",
+                              "Dialogue : une réplique et les réponses du joueur"
+                            ]
+                          },
+                          "default": "quiz"
+                        },
+                        "consigne": {
+                          "title": "Consigne",
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120,
+                          "description": "Courte, affichée dans la liste des étapes et le bandeau de mission : « Réponds à la question de Rosa »."
+                        },
+                        "emplacement": {
+                          "title": "Où se joue l'étape",
+                          "type": "string",
+                          "enum": [
+                            "",
+                            "marche/etal-poissons",
+                            "marche/devant-citrons",
+                            "marche/pres-fontaine",
+                            "marche/devant-olives",
+                            "marche/devant-epices",
+                            "marche/sous-arcade",
+                            "marche/bord-de-mer",
+                            "marche/pres-jarres",
+                            "marche/pres-caisses",
+                            "village/bout-ponton",
+                            "village/quai-barques",
+                            "village/sous-olivier",
+                            "village/porte-bleue",
+                            "village/pres-filets",
+                            "village/barque-a-terre",
+                            "village/debut-chemin",
+                            "village/banc-place",
+                            "village/pres-caisses"
+                          ],
+                          "options": {
+                            "enum_titles": [
+                              "Le personnage qui confie la mission",
+                              "Le marché · derrière l'étal aux poissons",
+                              "Le marché · devant l'étal aux citrons",
+                              "Le marché · au bord de la fontaine, côté nord-est",
+                              "Le marché · devant l'étal aux olives",
+                              "Le marché · devant l'étal aux épices",
+                              "Le marché · sous l'arcade",
+                              "Le marché · au bord de l'eau, près du parapet",
+                              "Le marché · près des jarres",
+                              "Le marché · à côté des caisses",
+                              "Le village côtier · au bout du ponton",
+                              "Le village côtier · sur le quai, près des barques",
+                              "Le village côtier · à l'ombre de l'olivier",
+                              "Le village côtier · devant la maison aux volets bleus",
+                              "Le village côtier · près des filets qui sèchent",
+                              "Le village côtier · à côté de la barque tirée sur la grève",
+                              "Le village côtier · au début du chemin, entre les maisons",
+                              "Le village côtier · près du banc de la place",
+                              "Le village côtier · à côté des caisses de poissons"
+                            ]
+                          },
+                          "description": "Le personnage (quiz ou dialogue) ou l'objet (quiz) de cette destination devant lequel l'étape se joue. Vide : le personnage qui confie la mission. Un objet déjà mis dans le carnet : l'étape se joue avec le personnage de la mission.",
+                          "default": ""
+                        },
+                        "texte": {
+                          "title": "Question ou réplique",
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 400,
+                          "description": "Quiz : la question. Dialogue : ce que dit le personnage.",
+                          "format": "textarea"
+                        },
+                        "choix": {
+                          "title": "Choix du joueur",
+                          "description": "2 à 4 réponses, numérotées dans cet ordre (1, 2…).",
+                          "type": "array",
+                          "minItems": 2,
+                          "maxItems": 4,
+                          "items": {
+                            "title": "Choix",
+                            "type": "object",
+                            "required": [
+                              "texte"
+                            ],
+                            "properties": {
+                              "texte": {
+                                "title": "Texte",
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 120
+                              },
+                              "reaction": {
+                                "title": "Réaction du personnage",
+                                "type": "string",
+                                "maxLength": 300,
+                                "description": "Montrée si ce choix est faux. Publique (envoyée au navigateur) : n'y écrivez jamais la bonne réponse, et donnez une réaction à tous les choix ou à aucun (un seul choix sans réaction trahirait la réponse)."
+                              }
+                            }
+                          }
+                        },
+                        "solution": {
+                          "title": "Bonne réponse (secrète)",
+                          "description": "Le numéro du bon choix (1 à 4). Jugée par le serveur, jamais envoyée au navigateur.",
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 6,
+                          "items": {
+                            "title": "Réponse acceptée",
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 60
+                          },
+                          "x-navinum": {
+                            "secret": true,
+                            "verification": {
+                              "type": "egalite"
+                            },
+                            "revele": [
+                              "explication"
+                            ],
+                            "epreuve": {
+                              "partage": false
+                            }
+                          }
+                        },
+                        "indices": {
+                          "title": "Indices (secrets)",
+                          "description": "Du plus vague au plus précis, révélés un par un à la demande du joueur.",
+                          "type": "array",
+                          "maxItems": 3,
+                          "items": {
+                            "title": "Indice",
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 300
+                          },
+                          "x-navinum": {
+                            "secret": true
+                          }
+                        },
+                        "explication": {
+                          "title": "Explication (secrète)",
+                          "type": "string",
+                          "maxLength": 600,
+                          "description": "« Le savais-tu ? » : montrée une fois l'étape réussie.",
+                          "format": "textarea",
+                          "x-navinum": {
+                            "secret": true
+                          }
+                        }
+                      }
+                    }
                   }
                 }
               }

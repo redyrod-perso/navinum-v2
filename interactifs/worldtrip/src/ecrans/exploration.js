@@ -12,7 +12,7 @@ import { echelleRepere, texteDistance } from '../logique/proximite.js';
 /**
  * Construit l'écran de `destination` (src/logique/voyage.js : son titre ; le texte de sa scène, plan.json, est le nom
  * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir() }.
- * Rend { racine, canvas, zone, joystick, ips, compteur(texte), action(point, texte), reperes(liste) }.
+ * Rend { racine, canvas, zone, joystick, ips, compteur(texte), action(point, texte), reperes(liste), mission(bandeau) }.
  */
 export function ecranExploration(actions, destination) {
     const titre = destination.titre || etatLocal.nom;
@@ -31,12 +31,23 @@ export function ecranExploration(actions, destination) {
         type: 'button', class: 'nv-bouton nv-bouton--principal wt-action', hidden: true, onclick: actions.interagir,
         'aria-keyshortcuts': 'E',
     });
+    // Bandeau de la mission en cours (#392) : titre, « Étape 2/3 », barre par étape, consigne. En paysage court, replié
+    // en pastille « Titre · 2/3 » qui se déplie au toucher (styles.css)
+    const pastille = el('button', {
+        type: 'button', class: 'wt-mission__pastille', 'aria-expanded': 'false', onclick: () => {
+            const ouvert = !bandeau.classList.contains('wt-mission--ouvert');
+            bandeau.classList.toggle('wt-mission--ouvert', ouvert);
+            pastille.setAttribute('aria-expanded', String(ouvert));
+        },
+    });
+    const detail = el('div', { class: 'wt-mission__detail' });
+    const bandeau = el('section', { class: 'wt-mission', 'aria-label': 'Mission en cours', hidden: true }, pastille, detail);
     // La scène prend le focus à l'entrée (main.js) : les raccourcis Tab et Entrée y sont ceux du jeu
     const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, calque, joystick);
     const racine = el('section', { class: 'wt-jeu', 'aria-label': titre },
         zone,
         el('header', { class: 'wt-hud' },
-            el('div', { class: 'wt-hud__titres' }, el('h1', { class: 'wt-hud__titre' }, titre), compteur, ips),
+            el('div', { class: 'wt-hud__titres' }, el('h1', { class: 'wt-hud__titre' }, titre), compteur, ips, bandeau),
             el('nav', { class: 'wt-hud__boutons', 'aria-label': 'Exploration' },
                 bouton('Autour de moi', actions.autour, 'Tab'),
                 bouton('Carnet', actions.carnet, 'J'),
@@ -65,6 +76,19 @@ export function ecranExploration(actions, destination) {
         ips,
         compteur(texte) {
             compteur.textContent = `Objets : ${texte}`;
+        },
+        /** Bandeau de mission : `b` = { titre, etape, total, consigne, faites } (logique/missions.js), ou null (caché). */
+        mission(b) {
+            bandeau.hidden = !b;
+            if (!b) return;
+            pastille.textContent = `${b.titre} · ${b.etape}/${b.total}`;
+            detail.replaceChildren(
+                el('p', { class: 'wt-mission__titre' }, b.titre, el('span', { class: 'nv-doux' }, ` · Étape ${b.etape}/${b.total}`)),
+                el('ol', { class: 'wt-mission__barre', 'aria-label': `${b.faites} étape${b.faites > 1 ? 's' : ''} réussie${b.faites > 1 ? 's' : ''} sur ${b.total}` },
+                    Array.from({ length: b.total }, (_, i) => el('li', {
+                        class: i < b.faites ? 'wt-mission__pas wt-mission__pas--fait' : i === b.faites ? 'wt-mission__pas wt-mission__pas--courant' : 'wt-mission__pas',
+                    }))),
+                el('p', { class: 'wt-mission__consigne nv-petit' }, b.consigne));
         },
         /** Bouton d'action : « Parler · Rosa » quand un point est à portée, caché sinon. */
         action(texte) {

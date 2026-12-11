@@ -4,6 +4,8 @@
  * marchande et son dialogue, deux objets à ramasser, le carnet de voyage, « Autour de moi » et le menu (partie 2).
  * Lot 2 (#387) : catalogue de scènes et voyage réglé dans l'admin (1 à 3 destinations, leurs PNJ et leurs objets),
  * point de sortie vers la destination suivante, carnet de tout le voyage.
+ * Lot 3 (#392) : missions confiées par les PNJ, étapes quiz et dialogue jugées par l'épreuve du serveur (une partie
+ * solo par mission, src/partie.js), indices, explications révélées, reprise après un rechargement.
  *
  * Organisation :
  * - src/scenes/ : catalogue des scènes (plan de chaque destination : obstacles, départ, emplacements nommés, #387) ;
@@ -13,8 +15,9 @@
  * - src/interface/ : écoute du clavier, de la souris et du toucher ; src/ecrans/ : chargement, exploration, panneaux ;
  * - outils/blender/ : scripts qui construisent les modèles public/modeles/*.glb.
  *
- * Navinum n'est joint que par la librairie @navinum/api (configuration, bandeau, joueur, mémoire) : aucun fetch ni
- * stockage direct. Le carnet et les réglages sont gardés par api.memoire (rien d'autre côté serveur au lot 1).
+ * Navinum n'est joint que par la librairie @navinum/api (configuration, bandeau, joueur, mémoire, partie) : aucun
+ * fetch ni stockage direct. Le carnet, les réglages et les missions sont gardés par api.memoire ; les réponses des
+ * missions sont jugées par le serveur (épreuve).
  */
 import './styles.css';
 import { el } from './affichage/dom.js';
@@ -27,6 +30,9 @@ import {
     libelle, ouvrirAutour, ouvrirCarnet, ouvrirDialogue, ouvrirFiche, ouvrirSortie, verbe,
 } from './ecrans/interactions.js';
 import { ouvrirMenu } from './ecrans/menu.js';
+import {
+    ouvrirEtape, ouvrirMessage, ouvrirMission, ouvrirReussite,
+} from './ecrans/missions.js';
 import { panneauOuvert } from './ecrans/panneau.js';
 import { ecouterCommandes } from './interface/commandes.js';
 import { cameraDepart } from './logique/camera.js';
@@ -34,9 +40,16 @@ import {
     cleLieu, compteObjets, lireMemoire, memoireAEcrire, mouvementsReduits, radiansParPixel, ramasser, ramassesDe, visiter,
 } from './logique/carnet.js';
 import { obstaclesAuSol, sansObjetsRamasses } from './logique/deplacement.js';
+import {
+    bandeauDeMission, choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, missionAcceptee, missionAuPoint,
+    missionDeLaPartie, missionReussie, missionsDuVoyage,
+} from './logique/missions.js';
 import { PORTEE, aPortee, autourDeMoi, pointsPresents } from './logique/proximite.js';
 import { chemin } from './logique/trajet.js';
 import { lireVoyage, obstaclesDeDestination } from './logique/voyage.js';
+import {
+    commencerMission, demanderIndice, preparerPartie, quitterPartie, repondre, reprendrePartie,
+} from './partie.js';
 import { SCENES, SCENE_PAR_DEFAUT } from './scenes/index.js';
 
 api.onError((info) => console.warn(`[${etatLocal.nom}] ${info.code} :`, info.message));
@@ -47,6 +60,11 @@ api.onError((info) => console.warn(`[${etatLocal.nom}] ${info.code} :`, info.mes
  */
 const jeu = {
     voyage: [], destination: 0, carnet: null, options: null, garde: false, monde: null, commandes: null, ecran: null, aPortee: null,
+    /** Joueur connecté (api.auth), ou null ; missions : { reussies, enCours } (src/logique/missions.js). */
+    joueur: null,
+    missions: { reussies: [], enCours: null },
+    /** Mission en cours perdue au rechargement (délai de retour passé) : son titre, annoncé à l'entrée. */
+    interrompue: null,
 };
 /** Destination jouée : { rang, scene (plan du catalogue), titre, accueil, points } (src/logique/voyage.js). */
 const ici = () => jeu.voyage[jeu.destination];
@@ -70,6 +88,7 @@ function couleursDuTheme() {
 async function lireLaMemoire() {
     try {
         const joueur = await api.auth.reprendre();
+        jeu.joueur = joueur ?? null;
         jeu.garde = Boolean(joueur);
         return jeu.garde ? await api.memoire.lire() : null;
     } catch (e) {
@@ -97,6 +116,7 @@ async function demarrer() {
         document.title = `${etatLocal.nom} — Navinum`;
         if (config.bandeau !== false) api.bandeau.afficher();
         jeu.voyage = lireLeVoyage(config);
+        etatLocal.interactif = manifest?.id ?? null;
     } catch (e) {
         console.error(e);
         const message = e?.code ? erreurs.decrire(e).message : 'Le voyage n’a pas pu être chargé. Rechargez la page.';
@@ -109,7 +129,45 @@ async function demarrer() {
     Object.assign(jeu, lireMemoire(await lireLaMemoire(), jeu.voyage));
     // `?qualite=` (essais) l'emporte sur le réglage gardé
     if (etatLocal.qualite !== 'auto') jeu.options.qualite = etatLocal.qualite;
+    await retrouverMission();
     await chargerDestination();
+}
+
+/**
+ * Missions (#392) : une mission en cours avant un rechargement est retrouvée par `partie.reprendre()` (étape = score de
+ * la partie). Partie finie entre-temps (dernière réponse juste) : la mission est réussie. Partie perdue (délai de retour
+ * passé) : la mission est à reprendre au début, auprès du même personnage.
+ */
+async function retrouverMission() {
+    if (!jeu.garde || !missionsDuVoyage(jeu.voyage).length) return;
+    preparerPartie(etatLocal.interactif);
+    let etat = null;
+    try {
+        etat = await reprendrePartie();
+    } catch (e) {
+        console.warn(`[${etatLocal.nom}] partie de la mission non retrouvée :`, e);
+    }
+    const memo = jeu.missions.enCours;
+    const mission = etat ? missionDeLaPartie(jeu.voyage, etat) : null;
+    const ici0 = ici().index;
+    if (mission && mission.destination === ici0 && etat.etape === 'en_cours') {
+        const rang = etapeDeLaPartie(mission, etat);
+        const garde = memo?.id === mission.id ? memo : null;
+        jeu.missions = {
+            ...jeu.missions,
+            enCours: garde?.etape === rang ? garde : { id: mission.id, etape: rang, essais: [], indices: [], e: garde?.e ?? [], n: garde?.n ?? 0 },
+        };
+        return;
+    }
+    if (etat) await quitterPartie(); // finie, dans le lobby, ou d'une mission qui n'est plus là
+    if (!memo) return;
+    if (mission && mission.id === memo.id && etat.etape === 'terminee') {
+        jeu.missions = missionReussie(jeu.missions);
+    } else {
+        jeu.interrompue = missionsDuVoyage(jeu.voyage).find((m) => m.id === memo.id)?.titre ?? null;
+        jeu.missions = { ...jeu.missions, enCours: null };
+    }
+    sauver();
 }
 
 /**
@@ -175,12 +233,21 @@ function entrer(exploration, monde) {
     exploration.zone.focus({ preventScroll: true });
     appliquerMouvementsReduits();
     exploration.compteur(compteObjets(jeu.carnet, destination));
+    majBandeau();
     // Arrivée dans la destination : le lieu entre dans le carnet
     if (!jeu.carnet.lieux.includes(cleLieu(destination))) {
         jeu.carnet = visiter(jeu.carnet, destination, jeu.voyage);
         sauver();
     }
-    annoncer(`${plan.texte} Objets trouvés : ${compteObjets(jeu.carnet, destination)}. Tab : autour de moi.`);
+    const mission = missionEnCours();
+    annoncer([
+        plan.texte,
+        `Objets trouvés : ${compteObjets(jeu.carnet, destination)}.`,
+        mission ? `Mission en cours : ${mission.titre}, étape ${jeu.missions.enCours.etape + 1} : ${mission.etapes[jeu.missions.enCours.etape].consigne}.` : '',
+        jeu.interrompue ? `La mission « ${jeu.interrompue} » a été interrompue : elle reprendra au début.` : '',
+        'Tab : autour de moi.',
+    ].filter(Boolean).join(' '));
+    jeu.interrompue = null;
     // `?debug` : état du personnage et de la caméra lisibles dans la console (recette, mesures)
     if (etatLocal.debug) {
         window.worldtrip = { personnage: jeu.monde.etat, camera: jeu.commandes.camera, jeu };
@@ -189,6 +256,11 @@ function entrer(exploration, monde) {
 
 /** Point de sortie : on quitte cette destination pour la suivante (elle devient celle de la reprise). */
 function partir() {
+    // Une mission en cours ne se joue qu'ici : elle est abandonnée (elle reste à faire si le voyage recommence)
+    if (jeu.missions.enCours) {
+        jeu.missions = { ...jeu.missions, enCours: null };
+        quitterPartie();
+    }
     jeu.commandes.arreter();
     jeu.monde.arreter();
     jeu.monde = null;
@@ -227,17 +299,121 @@ function apresPanneau() {
     jeu.monde.occuper(null);
 }
 
+/* ------------------------------------------------------------------------------------------------------------
+ * Missions (#392)
+ * ---------------------------------------------------------------------------------------------------------- */
+
+/** Mission en cours dans cette destination, ou null. */
+const missionEnCours = () => (jeu.missions.enCours ? ici().missions.find((m) => m.id === jeu.missions.enCours.id) ?? null : null);
+const pointDe = (id) => ici().points.find((p) => p.id === id);
+
+function majBandeau() {
+    jeu.ecran?.mission(bandeauDeMission(missionEnCours(), jeu.missions.enCours?.etape ?? 0));
+}
+
+/** « Accepter » : la partie solo de la mission démarre (le serveur prend les étapes de la configuration). */
+async function accepterMission(mission) {
+    try {
+        preparerPartie(etatLocal.interactif);
+        await commencerMission(mission, jeu.joueur?.pseudo);
+    } catch (e) {
+        console.warn(e);
+        await quitterPartie();
+        if (panneauOuvert()) return;
+        avantPanneau();
+        const message = e?.code ? erreurs.decrire(e).message : 'Vérifiez la connexion, puis reparlez au personnage.';
+        ouvrirMessage('Mission non commencée', message, { surFermer: apresPanneau });
+        return;
+    }
+    jeu.missions = missionAcceptee(jeu.missions, mission);
+    sauver();
+    majBandeau();
+    annoncer(`Mission acceptée : ${mission.titre}. Étape 1 : ${mission.etapes[0].consigne}.`);
+}
+
+/** Étape en cours, jouée au point où elle se trouve ; la dernière réussie, la mission l'est (panneau de réussite). */
+function jouerEtape(point, mission, rang) {
+    const { essais, indices } = jeu.missions.enCours;
+    let reussie = false;
+    ouvrirEtape(point, mission, rang, {
+        pnj: pointDe(mission.pnj),
+        essais,
+        indices,
+        repondre: async (numero) => {
+            const r = await repondre(rang, numero);
+            if (r.juste) {
+                reussie = true;
+                jeu.missions = etapeReussie(jeu.missions, r.explication);
+            } else {
+                jeu.missions = choixEssaye(jeu.missions, numero);
+            }
+            sauver();
+            majBandeau();
+            return r;
+        },
+        demanderIndice: async () => {
+            const r = await demanderIndice(rang);
+            if (r) {
+                jeu.missions = indiceRevele(jeu.missions, r.texte);
+                sauver();
+            }
+            return r;
+        },
+        surFermer: () => {
+            apresPanneau();
+            if (reussie && rang === mission.etapes.length - 1) finirMission(mission);
+            else if (reussie) annoncer(`Étape ${rang + 2} : ${mission.etapes[rang + 1].consigne}.`);
+        },
+    });
+}
+
+/** Toutes les étapes réussies : le serveur a fini la partie ; la mission passe dans les réussies. */
+function finirMission(mission) {
+    const { e: explications, n: indices } = jeu.missions.enCours;
+    jeu.missions = missionReussie(jeu.missions);
+    sauver();
+    majBandeau();
+    quitterPartie();
+    annoncer(`Mission réussie : ${mission.titre}.`);
+    if (panneauOuvert()) return;
+    avantPanneau();
+    jeu.monde.occuper(pointDe(mission.pnj));
+    ouvrirReussite(mission, pointDe(mission.pnj), { explications, indices, surFermer: apresPanneau });
+}
+
+/** Ce qui empêche d'accepter une mission, ou null. */
+function missionBloquee() {
+    if (!jeu.garde) return 'Les missions se jouent avec un joueur connecté : ouvrez le voyage depuis le portail Navinum.';
+    const autre = missionEnCours();
+    return autre ? `Finissez d’abord votre mission en cours : « ${autre.titre} ».` : null;
+}
+
 function interagir() {
     const point = aPortee(jeu.monde.etat, pointsDuJeu());
     if (!point || panneauOuvert()) return;
     avantPanneau();
     jeu.monde.occuper(point);
+    // Mission : l'étape en cours se joue ici, ou ce personnage en a une à confier
+    const suite = point.type === 'sortie' ? null : missionAuPoint(ici(), point, jeu.missions, ramassesDe(jeu.carnet, ici()));
+    if (suite?.mission) {
+        jouerEtape(point, suite.mission, suite.etape);
+        return;
+    }
+    if (suite?.offre) {
+        ouvrirMission(point, suite.offre, { bloque: missionBloquee(), surAccepter: () => accepterMission(suite.offre), surFermer: apresPanneau });
+        return;
+    }
     if (point.type === 'pnj') {
         ouvrirDialogue(point, { surFermer: apresPanneau });
         return;
     }
     if (point.type === 'sortie') {
-        ouvrirSortie(point, jeu.voyage[jeu.destination + 1], { surPartir: partir, surFermer: apresPanneau });
+        const mission = missionEnCours();
+        ouvrirSortie(point, jeu.voyage[jeu.destination + 1], {
+            avertissement: mission ? `Votre mission « ${mission.titre} » n’est pas finie : elle sera abandonnée.` : null,
+            surPartir: partir,
+            surFermer: apresPanneau,
+        });
         return;
     }
     ouvrirFiche(point, {

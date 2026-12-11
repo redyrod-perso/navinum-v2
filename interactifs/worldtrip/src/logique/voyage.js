@@ -5,6 +5,7 @@
  * moi », action) et un obstacle (le personnage ne le traverse pas ; un objet ramassé n'en est plus un). Une destination
  * suivie d'une autre a en plus son point de sortie (« Prendre le bateau »), qui n'est pas un obstacle.
  */
+import { lireMissions } from './missions.js';
 
 /** Silhouette d'un PNJ au sol (m) et hauteur de son repère. */
 export const PNJ = { rayon: 0.3, haut: 1.75, repere: 2.4 };
@@ -119,13 +120,16 @@ function lireObjet(o, scene) {
 }
 
 /**
- * Configuration (`config.destinations`) → voyage : [{ rang, scene, titre, accueil, points }], dans l'ordre. `catalogue`
+ * Configuration (`config.destinations`) → voyage : [{ rang, index, scene, titre, accueil, points, missions }], dans
+ * l'ordre. `index` : rang de la destination dans la configuration (pointeur de l'épreuve d'une mission, #392) ;
+ * `missions` : src/logique/missions.js. `catalogue`
  * : les scènes par identifiant (src/scenes/index.js). Une destination dont la scène est inconnue, un élément invalide
  * ou en trop sont ignorés et signalés ; sans aucune destination valable, la scène `parDefaut`, vide. Chaque destination
  * suivie d'une autre reçoit le point de sortie de sa scène (`plan.sortie`).
  */
 export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {} } = {}) {
     const voyage = [];
+    const ids = new Set(); // identifiants des missions, uniques dans le voyage
     liste(objet(config).destinations).forEach((d0, i) => {
         const d = objet(d0);
         const n = i + 1;
@@ -137,22 +141,27 @@ export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {} }
         const objets = liste(d.objets).map(objet);
         if (pnj.length > LIMITES.pnj) ici(`au plus ${LIMITES.pnj} PNJ, les suivants sont ignorés`);
         if (objets.length > LIMITES.objets) ici(`au plus ${LIMITES.objets} objets, les suivants sont ignorés`);
+        const points = pointsDeScene(scene, {
+            pnj: pnj.slice(0, LIMITES.pnj).map((p, k) => lirePnj(p, scene, ici, k + 1)),
+            objets: objets.slice(0, LIMITES.objets).map((o) => lireObjet(o, scene)),
+        }, ici);
         voyage.push({
             rang: voyage.length,
+            index: i,
             scene,
             titre: texte(d.titre, 80) || scene.titre,
             accueil: texte(d.accueil, 600),
-            points: pointsDeScene(scene, {
-                pnj: pnj.slice(0, LIMITES.pnj).map((p, k) => lirePnj(p, scene, ici, k + 1)),
-                objets: objets.slice(0, LIMITES.objets).map((o) => lireObjet(o, scene)),
-            }, ici),
+            points,
+            missions: lireMissions(d.missions, {
+                destination: i, points, ids, signaler: ici, emplacementDe: (v) => emplacementDe(v, scene),
+            }),
         });
         return null;
     });
     if (!voyage.length) {
         signaler(`aucune destination valable : ${parDefaut}, vide`);
         const scene = catalogue[parDefaut];
-        voyage.push({ rang: 0, scene, titre: scene.titre, accueil: '', points: [] });
+        voyage.push({ rang: 0, index: 0, scene, titre: scene.titre, accueil: '', points: [], missions: [] });
     }
     for (const d of voyage.slice(0, -1)) {
         const { sortie } = d.scene;
