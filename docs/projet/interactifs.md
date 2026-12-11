@@ -628,10 +628,12 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
     disparaît (`retirerJoueur`), sa surface reste, pas de bot, la manche continue même à un seul joueur ; revenu, il
     reprend au bord (`rendreJoueur`).
   - **Reconnexion** : page rechargée en pleine manche, elle demande la grille (`q` dans son signal) ; le premier
-    joueur présent autre que lui écrit un instantané dans l'état partagé (`instantane` : grille en plages, totaux,
-    vies, ennemis ; quelques Ko sur 16) ; son mineur reste immobile jusque-là (4 s au plus) et ses totaux ne partent
-    qu'après. Numéros des signaux à partir du temps écoulé dans la manche (`numeroDeDepart`) : plus grands qu'avant
-    le rechargement, d'où un saut chez les autres.
+    joueur présent autre que lui écrit un instantané dans l'état partagé (`instantane` : grille, totaux, vies,
+    ennemis ; 8 500 caractères au pire cas sur 16 Ko, grille en plages ou sur 3 bits par case en base64, la plus
+    courte, #394 ; au-delà de 12 000, « Reprise à la manche suivante » plutôt qu'une autre grille que les autres) ;
+    son mineur reste immobile jusque-là (4 s au plus) et ses totaux ne partent qu'après. Numéros des signaux à partir
+    du temps écoulé dans la manche (`numeroDeDepart`) : plus grands qu'avant le rechargement, d'où un saut chez les
+    autres.
   - Code de la page découpé (relecture de la partie 1) : `src/partie/reseau.js`, `src/ecrans/salle.js`,
     `src/contexte.js`, `src/affichage/dom.js`.
   - Recette partie 2 (serveur d'essai) : à 2, 3 et 4 navigateurs (ordinateur), et à 2 en 812 × 375, 640 × 360 et

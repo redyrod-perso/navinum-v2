@@ -6,8 +6,8 @@
 import { changerVies, finir, rendreJoueur, replacerDistant, retirerJoueur } from '../logique/moteur.js';
 import {
     DECOMPTE, INTERVALLE_ENNEMIS, PAUSE_ENTRE_MANCHES, SIGNAL, aEnvoyer, annoncesEnvoyees, appliquerEnnemis, appliquerInstantane, appliquerSignal,
-    appliquerTotaux, champsAnnonces, creerAnnonces, creerEmetteur, creerSuiveur, devenirHote, etatDesEnnemis, finPrete, instantane,
-    noter, noterEvenements, numeroDeDepart, suivre, tempsRestant, totauxComplets, totauxDe,
+    appliquerTotaux, champsAnnonces, creerAnnonces, creerEmetteur, creerSuiveur, devenirHote, etatDesEnnemis,
+    finPrete, instantane, instantaneAEcrire, lireInstantane, noter, noterEvenements, numeroDeDepart, suivre, tempsRestant, totauxComplets, totauxDe,
 } from '../logique/reseau.js';
 import { initiales } from '../logique/joueurs.js';
 import { el } from '../affichage/dom.js';
@@ -107,14 +107,22 @@ export function preparerManche() {
     majPresents(r.partie.etat());
 }
 
-/** Son mineur attend l'instantané de la grille (arrivé en cours de manche) : 4 s au plus. */
+/**
+ * Son mineur attend l'instantané de la grille (arrivé en cours de manche) : 4 s au plus ; jusqu'à la fin de la manche
+ * si l'instantané était trop gros pour l'état partagé (`repriseALaMancheSuivante()`, #394).
+ */
 export function enAttenteInstantane() {
     const r = jeu.reseau;
-    if (r?.instantane && performance.now() - r.instantane.depuis > 4000) {
+    if (r?.instantane && !r.instantane.manche && performance.now() - r.instantane.depuis > 4000) {
         console.info('[jeu] instantané de la grille non reçu : la manche reprend avec la grille de départ');
         r.instantane = null;
     }
     return Boolean(r?.instantane);
+}
+
+/** Revenu en cours de manche, grille impossible à reprendre (#394) : il attend la manche suivante (voile affiché). */
+export function repriseALaMancheSuivante() {
+    return Boolean(jeu.reseau?.instantane?.manche);
 }
 
 /** Événements du moteur sur cet appareil : captures et demandes de contact de son mineur, à annoncer. */
@@ -233,7 +241,7 @@ export function emettre(r) {
     // Annonces (mèche, captures, demandes de contact) ; demande d'instantané toutes les 2 s ; dernier signal de la manche
     const extra = champsAnnonces(r.annonces, j);
     if (ennemis) extra.e = etatDesEnnemis(jeu.etat);
-    if (r.instantane && maintenant - r.instantane.demande > 2000) extra.q = 1;
+    if (r.instantane && !r.instantane.manche && maintenant - r.instantane.demande > 2000) extra.q = 1;
     const dernier = Boolean(jeu.etat.fini) && !r.finEnvoyee;
     if (dernier) extra.f = 1;
     const donnees = aEnvoyer(r.emetteur, maintenant, extra, { forcer: dernier });
@@ -293,11 +301,10 @@ function envoyerInstantane(demandeur) {
     const repondant = e.joueurs.find((x) => !x.bot && !x.parti && x.nom !== demandeur && (!e.presents?.length || e.presents.includes(x.nom)));
     if (!repondant?.moi || r.instantane || jeu.etat.fini || performance.now() - r.dernierInstantane < 2000) return;
     r.dernierInstantane = performance.now();
-    const photo = { m: jeu.partie.numero, t: api.horloge.maintenant(), ...instantane(jeu.etat, r.totaux), e: etatDesEnnemis(jeu.etat) };
-    if (JSON.stringify(photo).length > 12000) {
-        console.warn('[jeu] instantané trop gros pour l’état partagé : non envoyé');
-        return;
-    }
+    // Trop gros malgré la grille compacte (#394 : n'arrive pas avec la grille du jeu) : le joueur revenu le saura et
+    // attendra la manche suivante, plutôt que de jouer sur une autre grille que les autres
+    const photo = instantaneAEcrire({ m: jeu.partie.numero, t: api.horloge.maintenant(), ...instantane(jeu.etat, r.totaux), e: etatDesEnnemis(jeu.etat) });
+    if (photo.trop) console.warn('[jeu] instantané trop gros pour l’état partagé : reprise à la manche suivante');
     r.partie.etatPartage.modifier((p) => ({ ...(p && typeof p === 'object' ? p : {}), instantane: photo }))
         .catch((err) => console.warn('[jeu] instantané non écrit :', err));
 }
@@ -306,7 +313,15 @@ function envoyerInstantane(demandeur) {
 function recevoirInstantane(photo) {
     const r = jeu.reseau;
     // Un instantané plus ancien que la demande (autre rechargement) ne vaut pas
-    if (!r.instantane || !jeu.etat || photo?.m !== jeu.partie.numero || !(photo.t >= r.instantane.apres)) return;
+    const suite = jeu.etat ? lireInstantane(photo, r.instantane, jeu.partie.numero) : 'ignorer';
+    if (suite === 'ignorer') return;
+    if (suite === 'manche-suivante') {
+        // Grille impossible à reprendre : son mineur reste hors du jeu jusqu'à la manche suivante (preparerManche)
+        r.instantane.manche = true;
+        retirerJoueur(jeu.etat, moi());
+        rappels.annoncer('Reprise à la manche suivante : la grille de cette manche n’a pas pu être retrouvée.');
+        return;
+    }
     if (!appliquerInstantane(jeu.etat, photo)) return;
     if (photo.e) appliquerEnnemis(jeu.etat, photo.e, Number.isFinite(photo.t) ? (api.horloge.maintenant() - photo.t) / 1000 : 0);
     r.instantane = null;

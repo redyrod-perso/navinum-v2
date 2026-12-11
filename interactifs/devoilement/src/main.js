@@ -35,7 +35,7 @@ import { MOI, api, app, erreurs, fixerMoi, jeu, moi, rappels, reduit } from './c
 import { quitterLaPartie } from './ecrans/salle.js';
 import {
     annoncerFinDeManche, attendreManche, decompter, directionDistante, emettre, enAttenteInstantane, enReseau, entrerEnReseau, finirSiAnnoncee,
-    noterEvenement, preparerManche, totauxPrets,
+    noterEvenement, preparerManche, repriseALaMancheSuivante, totauxPrets,
 } from './partie/reseau.js';
 
 
@@ -319,6 +319,11 @@ function construireEcranJeu(niveau) {
             enReseau() ? el('p', { class: 'nv-petit' }, 'Les autres mineurs continuent : le vôtre reste immobile.') : null,
             el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret dv-abandonner', onclick: () => abandonner() }, 'Abandonner')),
         cartel: el('div', { class: 'dv-voile-pause', hidden: true }),
+        // Revenu en cours de manche sans pouvoir retrouver la grille (#394) : il attend la manche suivante
+        reprise: el('div', { class: 'dv-voile-pause', hidden: true },
+            el('div', { class: 'nv-panneau nv-pile dv-reprise', role: 'status' },
+                el('h2', {}, 'Reprise à la manche suivante'),
+                el('p', {}, 'La grille de cette manche n’a pas pu être retrouvée après le rechargement : votre mineur rejoint les autres à la manche suivante.'))),
         son: el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret', 'aria-pressed': String(jeu.sons.actif), onclick: () => basculerSon() },
             jeu.sons.actif ? '🔊 Son' : '🔇 Son'),
     };
@@ -328,7 +333,7 @@ function construireEcranJeu(niveau) {
     // Teinte des pastilles et des cartes : le contour sombre du plateau (même lecture que sur le canvas)
     app.style.setProperty('--dv-sombre', jeu.plateau.couleurs.sombre);
     app.replaceChildren(
-        el('div', { class: 'dv-plateau' }, canvas, v.cartel),
+        el('div', { class: 'dv-plateau' }, canvas, v.cartel, v.reprise),
         v.pause,
         el('aside', { class: 'dv-panneau nv-panneau', 'aria-label': 'Tableau de bord' },
             el('h1', { class: 'dv-nom' }, jeu.nom),
@@ -394,14 +399,18 @@ function mettreAJourPanneau() {
     if (!etat || !v) return;
     const j = moi();
     const pourcent = Math.floor(pourcentageDevoile(etat));
+    // Jusqu'à la fin de la manche : le classement et le cartel passent devant
+    v.reprise.hidden = !(enReseau() && repriseALaMancheSuivante() && !etat.fini);
     v.record.textContent = `${nombre(Math.max(jeu.memoire.record, j.score))} pts`;
     v.score.textContent = nombre(j.score);
     etat.joueurs.forEach((joueur, rang) => {
         const carte = v.cartes[rang];
         if (!carte) return;
         carte.pourcentage.textContent = `${Math.floor(pourcentageDe(etat, joueur))} %`;
-        carte.vies.textContent = joueur.parti ? 'parti' : joueur.elimine ? '✕' : '♥'.repeat(Math.max(0, joueur.vies));
-        carte.vies.setAttribute('aria-label', joueur.parti ? 'a quitté la partie' : joueur.elimine ? 'éliminé de la manche' : `${joueur.vies} vies`);
+        // Revenu sans grille (#394) : il n'a pas quitté la partie, il attend la manche suivante
+        const attend = rang === MOI && !v.reprise.hidden;
+        carte.vies.textContent = attend ? 'en attente' : joueur.parti ? 'parti' : joueur.elimine ? '✕' : '♥'.repeat(Math.max(0, joueur.vies));
+        carte.vies.setAttribute('aria-label', attend ? 'attend la manche suivante' : joueur.parti ? 'a quitté la partie' : joueur.elimine ? 'éliminé de la manche' : `${joueur.vies} vies`);
         carte.carte.classList.toggle('dv-carte--elimine', joueur.elimine || joueur.parti);
         carte.carte.classList.toggle('dv-carte--touche', Boolean(joueur.contact));
     });

@@ -17,7 +17,9 @@
  *   mineur devient une demande (`t`) que son appareil vérifie. Un joueur revenu en cours de manche reçoit de l'hôte
  *   un instantané de la grille et des totaux (`instantane`, `appliquerInstantane`).
  */
-import { BONUS, PIEGES, annoncerCapture, annoncerContact, avancerEnnemis, recalerCurseur, toucherParSignal } from './moteur.js';
+import {
+    BONUS, JOUEURS_MAX, PIEGES, annoncerCapture, annoncerContact, avancerEnnemis, recalerCurseur, toucherParSignal,
+} from './moteur.js';
 import { CAPTURE, VOILE } from './grille.js';
 
 /** Intervalle entre deux états des ennemis envoyés par l'hôte (ms). */
@@ -327,44 +329,119 @@ export function totauxDe(j) {
 }
 
 /**
- * Instantané de la grille (cases dévoilées et à qui) en plages : [valeur, longueur, valeur, longueur…], valeur = 0
- * pour le voile (et les tracés en cours, effacés), propriétaire + 1 pour une case dévoilée. Quelques Ko : il passe par
- * l'état partagé (16 Ko). `joueurs` : [surface, score, points, vies] de chacun.
+ * Taille maximale (caractères de JSON) d'un instantané écrit dans l'état partagé, que le serveur limite à 16 384
+ * octets (#394) : au pire cas (grille en damier, 6 joueurs, ennemis et objets), l'instantané fait 8 500 caractères.
+ */
+export const TAILLE_INSTANTANE_MAX = 12000;
+
+/** Bits par case dans la grille compacte : voile (0) ou propriétaire + 1 (1 à 6). */
+const BITS = 3;
+
+/** Valeurs de la grille → base64 de BITS bits par case (16 000 cases : 6 000 octets, 8 000 caractères). */
+function enBase64(valeurs) {
+    const octets = new Uint8Array(Math.ceil((valeurs.length * BITS) / 8));
+    let bit = 0;
+    for (const v of valeurs) {
+        for (let k = 0; k < BITS; k += 1, bit += 1) if ((v >> k) & 1) octets[bit >> 3] |= 1 << (bit & 7);
+    }
+    let texte = '';
+    for (const o of octets) texte += String.fromCharCode(o);
+    return btoa(texte);
+}
+
+/** Base64 reçu → valeurs des `n` cases, ou null (taille ou valeur hors des bornes : autre grille, donnée abîmée). */
+function depuisBase64(b, n) {
+    let texte;
+    try {
+        texte = atob(b);
+    } catch {
+        return null;
+    }
+    if (texte.length !== Math.ceil((n * BITS) / 8)) return null;
+    const valeurs = new Uint8Array(n);
+    let bit = 0;
+    for (let i = 0; i < n; i += 1) {
+        let v = 0;
+        for (let k = 0; k < BITS; k += 1, bit += 1) v |= ((texte.charCodeAt(bit >> 3) >> (bit & 7)) & 1) << k;
+        if (v > JOUEURS_MAX) return null;
+        valeurs[i] = v;
+    }
+    return valeurs;
+}
+
+/** Plages reçues ([valeur, longueur…]) → valeurs des `n` cases, ou null si elles ne couvrent pas la grille. */
+function depuisPlages(g, n) {
+    let total = 0;
+    for (let k = 1; k < g.length; k += 2) total += g[k];
+    if (total !== n) return null;
+    const valeurs = new Uint8Array(n);
+    let i = 0;
+    for (let k = 0; k < g.length; k += 2) {
+        const v = g[k];
+        if (!Number.isInteger(v) || v < 0 || v > JOUEURS_MAX || !Number.isInteger(g[k + 1]) || g[k + 1] < 0) return null;
+        valeurs.fill(v, i, i + g[k + 1]);
+        i += g[k + 1];
+    }
+    return valeurs;
+}
+
+/**
+ * Instantané de la grille (cases dévoilées et à qui) : valeur = 0 pour le voile (et les tracés en cours, effacés),
+ * propriétaire + 1 pour une case dévoilée. Codée de la façon la plus courte (#394) : en plages `g` ([valeur, longueur,
+ * valeur, longueur…], quelques Ko pour de grandes zones), ou `b`, 3 bits par case en base64 (taille fixe : 8 000
+ * caractères pour la grille du jeu, même en damier). Il passe par l'état partagé (`TAILLE_INSTANTANE_MAX`).
+ * `joueurs` : [surface, score, points, vies] de chacun.
  */
 export function instantane(etat, totaux = {}) {
     const { cases, proprietaires } = etat.grille;
+    const valeurs = Array.from(cases, (c, i) => (c === CAPTURE ? proprietaires[i] + 1 : 0));
     const g = [];
     let v = -1;
-    for (let i = 0; i < cases.length; i += 1) {
-        const w = cases[i] === CAPTURE ? proprietaires[i] + 1 : 0;
+    for (const w of valeurs) {
         if (w === v) g[g.length - 1] += 1;
         else g.push(w, 1);
         v = w;
     }
+    const b = enBase64(valeurs);
+    const grille = JSON.stringify(g).length <= b.length + 2 ? { g } : { b };
     const joueurs = etat.joueurs.map((j) => {
         const t = j.distant ? totaux[j.rang] : null;
         return t ? [t.surface, t.score, t.points, j.vies] : [...totauxDe(j), j.vies];
     });
-    return { g, j: joueurs };
+    return { ...grille, j: joueurs };
+}
+
+/**
+ * Instantané à écrire dans l'état partagé (#394) : la photo, ou, si elle dépasse `TAILLE_INSTANTANE_MAX` malgré la
+ * grille compacte, seulement `{ m, t, trop: 1 }` : le joueur revenu attendra la manche suivante.
+ */
+export function instantaneAEcrire(photo) {
+    return JSON.stringify(photo).length > TAILLE_INSTANTANE_MAX ? { m: photo.m, t: photo.t, trop: 1 } : photo;
+}
+
+/**
+ * Que faire d'un instantané lu dans l'état partagé, pour un appareil qui l'attend (`attente` : { apres, manche }, ou
+ * null) pendant la manche `numero` : 'ignorer' (pas attendu, autre manche, plus ancien que la demande, déjà en attente
+ * de la manche suivante), 'manche-suivante' (trop gros, #394) ou 'appliquer'.
+ */
+export function lireInstantane(photo, attente, numero) {
+    if (!attente || attente.manche || !photo || typeof photo !== 'object' || photo.m !== numero || !(photo.t >= attente.apres)) return 'ignorer';
+    return photo.trop ? 'manche-suivante' : 'appliquer';
 }
 
 /**
  * Instantané appliqué (joueur revenu en cours de manche) : grille, tracés effacés, totaux et vies ; chaque mineur
  * reprend au bord le plus proche. Rend false s'il ne correspond pas à la grille.
  */
-export function appliquerInstantane(etat, { g, j: joueurs } = {}) {
+export function appliquerInstantane(etat, { g, b, j: joueurs } = {}) {
     const { grille } = etat;
-    if (!Array.isArray(g)) return false;
-    let total = 0;
-    for (let k = 1; k < g.length; k += 2) total += g[k];
-    if (total !== grille.cases.length) return false;
-    let i = 0;
-    for (let k = 0; k < g.length; k += 2) {
-        for (let n = 0; n < g[k + 1]; n += 1, i += 1) {
-            grille.cases[i] = g[k] > 0 ? CAPTURE : VOILE;
-            grille.proprietaires[i] = Math.max(0, g[k] - 1);
-            grille.traces[i] = 0;
-        }
+    const n = grille.cases.length;
+    const valeurs = typeof b === 'string' ? depuisBase64(b, n) : Array.isArray(g) ? depuisPlages(g, n) : null;
+    if (!valeurs) return false;
+    for (let i = 0; i < n; i += 1) {
+        grille.cases[i] = valeurs[i] > 0 ? CAPTURE : VOILE;
+        grille.proprietaires[i] = Math.max(0, valeurs[i] - 1);
+        grille.traces[i] = 0;
     }
     const bords = 2 * (grille.largeur + grille.hauteur) - 4;
     grille.captures = grille.cases.reduce((n, c) => n + (c === CAPTURE ? 1 : 0), 0) - bords;
