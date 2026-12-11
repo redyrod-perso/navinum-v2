@@ -220,12 +220,12 @@ class AnalysePortraitTest extends WebTestCase
         $this->assertSame([503, 'SERVEUR'], [$r['status'], $r['body']['code']]);
         $this->assertStringNotContainsString($marqueur, (string) $this->client->getResponse()->getContent());
 
-        // Ni journal, ni fichier temporaire ne contient l'image
+        // Ni journal, ni fichier temporaire ne contient l'image (sous-dossiers illisibles ignorés : ceux du système en CI)
         $projet = \dirname(__DIR__, 2);
         $dossiers = array_filter([$projet.'/var/log', sys_get_temp_dir(), ini_get('upload_tmp_dir') ?: null], fn (?string $d): bool => null !== $d && is_dir($d));
         $extrait = substr(base64_encode($image), 0, 40);
         foreach ($dossiers as $dossier) {
-            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dossier, \FilesystemIterator::SKIP_DOTS)) as $fichier) {
+            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dossier, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::LEAVES_ONLY, \RecursiveIteratorIterator::CATCH_GET_CHILD) as $fichier) {
                 if (!$fichier->isFile() || !$fichier->isReadable() || $fichier->getMTime() < $debut || $fichier->getSize() > 50_000_000) {
                     continue;
                 }
