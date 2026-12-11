@@ -65,6 +65,9 @@
 }
 .dv-cartel { width: min(100%, 34rem); max-height: 100%; overflow: auto; }
 .dv-cartel h2 { margin: 0; }
+/* Revenu en cours de manche sans pouvoir retrouver la grille (#394) : il attend la manche suivante */
+.dv-reprise { width: min(100%, 28rem); }
+.dv-reprise h2 { margin: 0; }
 .dv-legende { font-style: italic; color: var(--nv-texte-doux); }
 
 /* Panneau : record, joueur, dévoilé, puis les commandes au pied ; filet de la couleur des bords du plateau */

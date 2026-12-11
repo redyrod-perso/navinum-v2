@@ -194,8 +194,13 @@ partie.onSignal(({ joueur, type, donnees, moi, a }) => {
 - **Départ d'un joueur** : `parti` (page quittée proprement) **ou** absent de `presents` depuis quelques secondes : un
   téléphone éteint ou une page tuée n'envoie aucun avis de départ.
 - **Reprise en cours de manche** : ce que les signaux ne gardent pas (la grille) se demande aux autres ; l'un d'eux
-  (le premier présent, le même partout) l'écrit dans l'état partagé (16 Ko : coder en plages), avec l'heure, pour
-  qu'un instantané plus ancien qu'une demande ne soit pas repris.
+  (le premier présent, le même partout) l'écrit dans l'état partagé, avec l'heure, pour qu'un instantané plus ancien
+  qu'une demande ne soit pas repris. **Mesurer le pire cas, pas le cas courant** (#394) : l'état partagé accepte
+  16 384 octets ; des plages tiennent en 2,5 Ko sur de grandes zones mais dépassent 60 Ko sur une grille en damier.
+  Coder chaque case sur le moins de bits possible (3 bits pour 7 valeurs) en base64, garder la plus courte des deux
+  écritures, et tester la taille au pire cas (Dévoilement : `tests/instantane.test.js`). Si l'état peut quand même
+  dépasser, ne pas reprendre en silence avec un état faux : le dire au joueur et le faire attendre un point de
+  reprise sûr (Dévoilement : la manche suivante).
 
 ### Briques d'équipe : positions, arbitre, vote, écran (`partie.positions`, `partie.arbitre`, `NavinumAPI.equipe`, 0.54.0, #369)
 

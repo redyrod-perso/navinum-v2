@@ -1,6 +1,6 @@
 # Dévoilement (#177)
 
-Jeu à plusieurs de capture de zones (1.11.0, #333, #334, #335), en JavaScript sans framework + Vite, créé à partir du modèle
+Jeu à plusieurs de capture de zones (1.11.1, #333, #334, #335, #394), en JavaScript sans framework + Vite, créé à partir du modèle
 (`bin/nouvel-interactif`). Chaque mineur trace des lignes dans le voile ; chaque zone fermée sans rôdeur dévoile un
 morceau de l'image du niveau et compte pour sa surface. Toucher le tracé d'un autre y allume une mèche. La plus grande
 surface gagne la manche ; jamais seul : le second mineur est un bot (#334), animé par la page. À plusieurs (#335),
@@ -49,7 +49,7 @@ npm run tournoi                       # bot (#334) : centaines de manches simul�
   `parchemin`, `nuit`), commandes (clavier, flèches tactiles), sons synthétisés (Web Audio).
 - `public/graphismes/` : le mineur (5 poses) et la matière du voile, dessinés par `outils/generer-graphismes.py`
   (`python3 outils/generer-graphismes.py`, Pillow, reproductible) ; licence CC0, voir `LICENCE-GRAPHISMES.md`.
-- **Réseau** (#335 ; 1.10.0, puis 1.11.0) : `src/logique/reseau.js`, logique pure testée par `tests/reseau.test.js`
+- **Réseau** (#335 ; 1.10.0, puis 1.11.0 ; 1.11.1 : instantané compact, #394) : `src/logique/reseau.js`, logique pure testée par `tests/reseau.test.js`
   (deux moteurs jouent la même manche comme deux appareils : même chemin, même tracé fermé, mêmes surfaces) et
   `tests/annonces.test.js` (plusieurs appareils simulés échangent les vrais signaux : capture, contact, totaux, départ,
   instantané). Côté page : `src/partie/reseau.js` (signaux, hôte, manches, annonces) et `src/ecrans/salle.js`
@@ -82,8 +82,14 @@ npm run tournoi                       # bot (#334) : centaines de manches simul�
   - **Départs** : joueur parti (page quittée, ou absent de la présence plus de 5 s) : son mineur disparaît, sa surface
     reste, aucun bot n'est ajouté, la manche continue même avec un seul joueur.
   - **Reconnexion** : page rechargée en pleine manche, le joueur demande la grille (`q`) ; le premier joueur présent
-    l'écrit dans l'état partagé (`instantane` : grille en plages, totaux, vies, ennemis, quelques Ko) ; son mineur reste
-    immobile jusque-là (4 s au plus) et reprend au bord. Ses signaux sont numérotés à partir du temps écoulé dans la
+    l'écrit dans l'état partagé (`instantane` : grille, totaux, vies, ennemis) ; son mineur reste immobile jusque-là
+    (4 s au plus) et reprend au bord. La grille est codée de la façon la plus courte (#394) : en plages `g` (grandes
+    zones : 2 à 6 Ko) ou sur 3 bits par case en base64 `b` (taille fixe : 8 000 caractères pour 160 × 100). Au pire
+    cas (damier sur toute la grille, 6 joueurs, 8 rôdeurs, 6 gardiens, 8 objets), l'instantané fait 8 500 caractères,
+    sous la limite du jeu (`TAILLE_INSTANTANE_MAX`, 12 000 ; l'état partagé en accepte 16 384 octets), testé par
+    `tests/instantane.test.js`. S'il dépassait quand même, le joueur qui répond n'écrit que `{ m, t, trop: 1 }` : le
+    joueur revenu voit « Reprise à la manche suivante », son mineur reste hors du jeu jusqu'à la fin de la manche (il
+    ne joue jamais sur une autre grille que les autres). Ses signaux sont numérotés à partir du temps écoulé dans la
     manche : chez les autres, il saute à son premier point.
   - Manifeste : `x-navinum.signaux.intervalle` = 250 ms (4 signaux par seconde et par joueur).
   - Mode borne : un joueur et son bot sur la borne, comme avant.
