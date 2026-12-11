@@ -1,0 +1,41 @@
+{
+  "destinations": [
+    {
+      "scene": "marche",
+      "titre": "Le marché du port",
+      "accueil": "Premier arrêt : le marché. Parle aux marchands avant de prendre le bateau.",
+      "pnj": [
+        {
+          "emplacement": "marche/devant-olives", "nom": "Ahmed", "metier": "marchand d'olives", "apparence": "jeune",
+          "replique": "Goûte mes olives !", "choix": ["D'où viennent-elles ?", "Non merci."],
+          "reponses": ["Des collines, derrière le village.", "Une autre fois, alors !"]
+        },
+        {
+          "emplacement": "marche/sous-arcade", "nom": "Lucie", "metier": "musicienne", "apparence": "jardiniere",
+          "replique": "Tu entends la mer ?", "choix": ["Oui !", "Pas vraiment."],
+          "reponses": ["Elle chante tous les matins.", "Approche-toi du parapet."]
+        }
+      ],
+      "objets": [
+        { "emplacement": "marche/devant-epices", "nom": "Un panier d'épices", "texte": "Safran, cumin et cannelle.", "forme": "panier", "image": "/medias/epices.webp" },
+        { "emplacement": "marche/pres-jarres", "nom": "Une jarre", "texte": "On y garde l'eau fraîche.", "forme": "jarre" }
+      ]
+    },
+    {
+      "scene": "village",
+      "titre": "Le village des pêcheurs",
+      "accueil": "Le bateau t'a déposé au port.",
+      "pnj": [
+        {
+          "emplacement": "village/quai-barques", "nom": "Marius", "metier": "pêcheur", "apparence": "pecheur",
+          "replique": "La pêche a été bonne.", "choix": ["Qu'avez-vous pris ?", "Bravo !"],
+          "reponses": ["Des sardines et un poulpe.", "Merci, petit !"]
+        }
+      ],
+      "objets": [
+        { "emplacement": "village/pres-filets", "nom": "Un filet de pêche", "texte": "Il sèche au soleil.", "forme": "filet", "image": "/medias/filet.webp" },
+        { "emplacement": "village/bout-ponton", "nom": "Un grand coquillage", "texte": "Trouvé sur la plage.", "forme": "coquillage" }
+      ]
+    }
+  ]
+}

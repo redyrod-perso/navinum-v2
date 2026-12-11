@@ -2,6 +2,8 @@
  * WorldTrip (#373) : voyage éducatif en 3D. Lot 1 : la destination « Le marché », le personnage, la caméra à la
  * 3e personne, les commandes (clavier, souris, tactile), la qualité automatique et le chargement (partie 1) ; la
  * marchande et son dialogue, deux objets à ramasser, le carnet de voyage, « Autour de moi » et le menu (partie 2).
+ * Lot 2 (#387) : catalogue de scènes et voyage réglé dans l'admin (1 à 3 destinations, leurs PNJ et leurs objets),
+ * point de sortie vers la destination suivante, carnet de tout le voyage.
  *
  * Organisation :
  * - src/scenes/ : catalogue des scènes (plan de chaque destination : obstacles, départ, emplacements nommés, #387) ;
@@ -21,33 +23,43 @@ import { couleurTheme, eclaircir } from './affichage/theme.js';
 import { api, app, erreurs, etatLocal } from './etat.js';
 import { ecranChargement } from './ecrans/chargement.js';
 import { ecranExploration } from './ecrans/exploration.js';
-import { libelle, ouvrirAutour, ouvrirCarnet, ouvrirDialogue, ouvrirFiche, verbe } from './ecrans/interactions.js';
+import {
+    libelle, ouvrirAutour, ouvrirCarnet, ouvrirDialogue, ouvrirFiche, ouvrirSortie, verbe,
+} from './ecrans/interactions.js';
 import { ouvrirMenu } from './ecrans/menu.js';
 import { panneauOuvert } from './ecrans/panneau.js';
 import { ecouterCommandes } from './interface/commandes.js';
 import { cameraDepart } from './logique/camera.js';
 import {
-    compteObjets, lireMemoire, memoireAEcrire, mouvementsReduits, radiansParPixel, ramasser, visiter,
+    cleLieu, compteObjets, lireMemoire, memoireAEcrire, mouvementsReduits, radiansParPixel, ramasser, ramassesDe, visiter,
 } from './logique/carnet.js';
 import { obstaclesAuSol, sansObjetsRamasses } from './logique/deplacement.js';
 import { PORTEE, aPortee, autourDeMoi, pointsPresents } from './logique/proximite.js';
 import { chemin } from './logique/trajet.js';
-import { CONTENU_LOT1, obstaclesDeDestination, pointsDeScene } from './logique/voyage.js';
-import { SCENE_PAR_DEFAUT, scene as sceneDuCatalogue } from './scenes/index.js';
+import { lireVoyage, obstaclesDeDestination } from './logique/voyage.js';
+import { SCENES, SCENE_PAR_DEFAUT } from './scenes/index.js';
 
 api.onError((info) => console.warn(`[${etatLocal.nom}] ${info.code} :`, info.message));
 
-/** Partie en cours : carnet et réglages (gardés par api.memoire), monde 3D, commandes, écran. */
-const jeu = { carnet: null, options: null, garde: false, monde: null, commandes: null, ecran: null, aPortee: null };
-
-/*
- * Destination jouée : une scène du catalogue et ses éléments (PNJ, objets) posés sur ses emplacements. Au lot 2
- * partie 1, le voyage du lot 1 (le marché) ; `?scene=<id>` (essais) ouvre une autre scène du catalogue, vide.
+/**
+ * Partie en cours : le voyage (destinations de la configuration), la destination jouée (`destination` : son rang),
+ * carnet et réglages (gardés par api.memoire), monde 3D, commandes, écran.
  */
-const plan = sceneDuCatalogue(etatLocal.scene) ?? sceneDuCatalogue(SCENE_PAR_DEFAUT);
-const points = pointsDeScene(plan, CONTENU_LOT1[plan.id], (message) => {
-    if (etatLocal.debug) console.warn(`[${etatLocal.nom}] élément ignoré, ${message}`);
-});
+const jeu = {
+    voyage: [], destination: 0, carnet: null, options: null, garde: false, monde: null, commandes: null, ecran: null, aPortee: null,
+};
+/** Destination jouée : { rang, scene (plan du catalogue), titre, accueil, points } (src/logique/voyage.js). */
+const ici = () => jeu.voyage[jeu.destination];
+
+/**
+ * Voyage de la configuration, revérifié : un élément invalide est ignoré (console en mode debug). `?scene=<id>`
+ * (essais) ouvre seule cette scène du catalogue, vide.
+ */
+function lireLeVoyage(config) {
+    const signaler = (message) => { if (etatLocal.debug) console.warn(`[${etatLocal.nom}] ignoré : ${message}`); };
+    const source = etatLocal.scene ? { destinations: [{ scene: etatLocal.scene }] } : config;
+    return lireVoyage(source, SCENES, { parDefaut: SCENE_PAR_DEFAUT, signaler });
+}
 
 /** Couleurs de la scène lues dans le thème (README : « Couleurs de la scène ») ; null : valeur par défaut du jeu. */
 function couleursDuTheme() {
@@ -77,7 +89,6 @@ function sauver() {
 }
 
 async function demarrer() {
-    let chargement = null;
     try {
         const { config, manifest, interactif } = await api.configuration.charger();
         etatLocal.config = config;
@@ -85,36 +96,55 @@ async function demarrer() {
         etatLocal.nom = interactif.libelle || manifest?.libelle || etatLocal.nom;
         document.title = `${etatLocal.nom} — Navinum`;
         if (config.bandeau !== false) api.bandeau.afficher();
+        jeu.voyage = lireLeVoyage(config);
+    } catch (e) {
+        console.error(e);
+        const message = e?.code ? erreurs.decrire(e).message : 'Le voyage n’a pas pu être chargé. Rechargez la page.';
+        app.replaceChildren(el('p', { class: 'nv-alerte nv-alerte--erreur', role: 'alert' }, message));
+        return;
+    }
+    // Le moteur 3D (3 Mo) se télécharge pendant qu'on relit la mémoire (erreur éventuelle : au chargement de la
+    // destination) ; on reprend à la destination où le joueur s'était arrêté
+    import('./scene/monde.js').catch(() => {});
+    Object.assign(jeu, lireMemoire(await lireLaMemoire(), jeu.voyage));
+    // `?qualite=` (essais) l'emporte sur le réglage gardé
+    if (etatLocal.qualite !== 'auto') jeu.options.qualite = etatLocal.qualite;
+    await chargerDestination();
+}
 
-        chargement = ecranChargement();
+/**
+ * Écran de chargement de la destination `jeu.destination` (titre et accueil de la configuration), puis son monde 3D ;
+ * « Entrer » une fois tout prêt.
+ */
+async function chargerDestination() {
+    let chargement = null;
+    try {
+        const destination = ici();
+        chargement = ecranChargement(destination);
         app.replaceChildren(chargement.racine);
         app.classList.add('wt-app--chargement');
 
-        // Le moteur 3D (3 Mo), la mémoire du joueur, puis les modèles (barre : src/logique/chargement.js)
-        const [{ creerMonde }, memoire] = await Promise.all([import('./scene/monde.js'), lireLaMemoire()]);
-        Object.assign(jeu, lireMemoire(memoire));
-        // `?qualite=` (essais) l'emporte sur le réglage gardé
-        if (etatLocal.qualite !== 'auto') jeu.options.qualite = etatLocal.qualite;
+        // Le moteur 3D (3 Mo, déjà là après la première destination), puis les modèles (barre : src/logique/chargement.js)
+        const { creerMonde } = await import('./scene/monde.js');
         chargement.progres(0.5, 'Chargement du décor…');
         // Le canvas doit avoir sa taille pour créer le moteur : l'écran d'exploration est posé, caché derrière
-        const exploration = ecranExploration({ autour, carnet, menu, interagir }, plan.texte);
-        jeu.ecran = exploration;
+        const exploration = ecranExploration({ autour, carnet, menu, interagir }, destination);
         exploration.racine.hidden = true;
         app.append(exploration.racine);
-        jeu.monde = await creerMonde(exploration.canvas, {
+        const monde = await creerMonde(exploration.canvas, {
             mobile: etatLocal.mobile,
             reduit: mouvementsReduits(jeu.options, etatLocal.reduit),
             qualite: jeu.options.qualite,
             couleur: couleurTheme(`--nv-joueur-${jeu.options.couleur}`),
             couleurs: couleursDuTheme(),
-            scene: plan,
-            points,
-            ramasses: jeu.carnet.objets,
+            scene: destination.scene,
+            points: destination.points,
+            ramasses: ramassesDe(jeu.carnet, destination),
             onProgres: (f) => chargement.progres(0.5 + f * 0.5, `Chargement du décor : ${Math.round(f * 100)} %`),
             onIps: (ips, cran) => { if (exploration.ips) exploration.ips.textContent = `${ips.toFixed(0)} i/s · ${cran.nom}`; },
             onImage: miseAJourInterface,
         });
-        chargement.pret(() => entrer(exploration));
+        chargement.pret(() => entrer(exploration, monde));
     } catch (e) {
         const message = e?.code ? erreurs.decrire(e).message : 'La destination n’a pas pu être chargée. Rechargez la page.';
         console.error(e);
@@ -123,7 +153,12 @@ async function demarrer() {
     }
 }
 
-function entrer(exploration) {
+function entrer(exploration, monde) {
+    const destination = ici();
+    const { scene: plan } = destination;
+    jeu.ecran = exploration;
+    jeu.monde = monde;
+    jeu.aPortee = null;
     app.classList.remove('wt-app--chargement');
     app.replaceChildren(exploration.racine);
     exploration.racine.hidden = false;
@@ -139,19 +174,30 @@ function entrer(exploration) {
     // Le bouton « Entrer » a disparu : le focus va à la scène (raccourcis du jeu), pas au premier bouton du bandeau
     exploration.zone.focus({ preventScroll: true });
     appliquerMouvementsReduits();
-    exploration.compteur(compteObjets(jeu.carnet));
+    exploration.compteur(compteObjets(jeu.carnet, destination));
     // Arrivée dans la destination : le lieu entre dans le carnet
-    const avant = jeu.carnet.lieux.length;
-    jeu.carnet = visiter(jeu.carnet, plan.id);
-    if (jeu.carnet.lieux.length !== avant) sauver();
-    annoncer(`${plan.texte} Objets trouvés : ${compteObjets(jeu.carnet)}. Tab : autour de moi.`);
+    if (!jeu.carnet.lieux.includes(cleLieu(destination))) {
+        jeu.carnet = visiter(jeu.carnet, destination, jeu.voyage);
+        sauver();
+    }
+    annoncer(`${plan.texte} Objets trouvés : ${compteObjets(jeu.carnet, destination)}. Tab : autour de moi.`);
     // `?debug` : état du personnage et de la caméra lisibles dans la console (recette, mesures)
     if (etatLocal.debug) {
         window.worldtrip = { personnage: jeu.monde.etat, camera: jeu.commandes.camera, jeu };
     }
 }
 
-const pointsDuJeu = () => pointsPresents(points, jeu.carnet.objets);
+/** Point de sortie : on quitte cette destination pour la suivante (elle devient celle de la reprise). */
+function partir() {
+    jeu.commandes.arreter();
+    jeu.monde.arreter();
+    jeu.monde = null;
+    jeu.destination += 1;
+    sauver();
+    chargerDestination();
+}
+
+const pointsDuJeu = () => pointsPresents(ici().points, ramassesDe(jeu.carnet, ici()));
 
 /** Après chaque image : repères, bouton d'action, annonce du point qui arrive à portée. */
 function miseAJourInterface() {
@@ -187,17 +233,21 @@ function interagir() {
     avantPanneau();
     jeu.monde.occuper(point);
     if (point.type === 'pnj') {
-        ouvrirDialogue({ surFermer: apresPanneau });
+        ouvrirDialogue(point, { surFermer: apresPanneau });
+        return;
+    }
+    if (point.type === 'sortie') {
+        ouvrirSortie(point, jeu.voyage[jeu.destination + 1], { surPartir: partir, surFermer: apresPanneau });
         return;
     }
     ouvrirFiche(point, {
         surRamasser: (objet) => {
-            jeu.carnet = ramasser(jeu.carnet, objet.id);
-            jeu.monde.retirerObjets(jeu.carnet.objets);
-            jeu.ecran.compteur(compteObjets(jeu.carnet));
+            jeu.carnet = ramasser(jeu.carnet, ici(), objet.id, jeu.voyage);
+            jeu.monde.retirerObjets(ramassesDe(jeu.carnet, ici()));
+            jeu.ecran.compteur(compteObjets(jeu.carnet, ici()));
             sauver();
             jeu.aPortee = null;
-            annoncer(`${libelle(objet)} : dans votre carnet. Objets trouvés : ${compteObjets(jeu.carnet)}.`);
+            annoncer(`${libelle(objet)} : dans votre carnet. Objets trouvés : ${compteObjets(jeu.carnet, ici())}.`);
         },
         surFermer: apresPanneau,
     });
@@ -206,7 +256,7 @@ function interagir() {
 function carnet() {
     if (panneauOuvert()) return;
     avantPanneau();
-    ouvrirCarnet(jeu.carnet, { garde: jeu.garde, surFermer: apresPanneau });
+    ouvrirCarnet(jeu.carnet, jeu.voyage, { garde: jeu.garde, surFermer: apresPanneau });
 }
 
 function autour() {
@@ -215,7 +265,8 @@ function autour() {
     ouvrirAutour(autourDeMoi(jeu.monde.etat, pointsDuJeu()), {
         surFermer: apresPanneau,
         surChoisir: (point) => {
-            const obstacles = obstaclesAuSol(sansObjetsRamasses(obstaclesDeDestination(plan, points), jeu.carnet.objets));
+            const { scene: plan, points } = ici();
+            const obstacles = obstaclesAuSol(sansObjetsRamasses(obstaclesDeDestination(plan, points), ramassesDe(jeu.carnet, ici())));
             const etapes = chemin(jeu.monde.etat, point, { obstacles, limites: plan.limites, portee: PORTEE });
             if (etapes === null) {
                 annoncer(`Impossible d’aller jusqu’à ${libelle(point)}.`);

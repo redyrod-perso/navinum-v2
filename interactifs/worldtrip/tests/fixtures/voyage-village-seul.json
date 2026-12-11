@@ -1,0 +1,24 @@
+{
+  "destinations": [
+    {
+      "scene": "village",
+      "titre": "Le village côtier",
+      "accueil": "Explore le port et trouve les six trésors du village.",
+      "pnj": [
+        {
+          "emplacement": "village/porte-bleue", "nom": "Mamie Jeanne", "metier": "habitante", "apparence": "ancien",
+          "replique": "J'habite ici depuis toujours.", "choix": ["Racontez-moi !", "Au revoir."],
+          "reponses": ["Autrefois, il y avait dix barques au port.", "À bientôt !"]
+        }
+      ],
+      "objets": [
+        { "emplacement": "village/bout-ponton", "nom": "Une amphore", "texte": "Remontée par un plongeur.", "forme": "amphore" },
+        { "emplacement": "village/quai-barques", "nom": "Une cagette de sardines", "texte": "Pêchées cette nuit.", "forme": "cagette" },
+        { "emplacement": "village/sous-olivier", "nom": "Un panier d'olives", "texte": "Cueillies sur cet olivier.", "forme": "panier" },
+        { "emplacement": "village/pres-filets", "nom": "Un filet", "texte": "Pour la pêche à la sardine.", "forme": "filet" },
+        { "emplacement": "village/barque-a-terre", "nom": "Une jarre", "texte": "Pleine d'eau douce.", "forme": "jarre" },
+        { "emplacement": "village/pres-caisses", "nom": "Un coquillage", "texte": "Un murex, qui donnait la pourpre.", "forme": "coquillage" }
+      ]
+    }
+  ]
+}

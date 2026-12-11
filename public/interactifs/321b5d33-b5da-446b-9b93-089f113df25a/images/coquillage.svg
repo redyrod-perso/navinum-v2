@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img" aria-label="Dessin : un grand coquillage">
+  <!-- WorldTrip (#387) : dessin de la forme « coquillage », CC0 (voir LICENCE-GRAPHISMES.md) -->
+  <ellipse cx="80" cy="106" rx="56" ry="8" fill="#c4ad86"/>
+  <g stroke="#3a2a1a" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M80 98 l-50 -40 q10 -40 50 -44 q40 4 50 44 z" fill="#f1c9a5"/>
+    <path d="M80 98 l-34 -70 M80 98 l-14 -82 M80 98 v-84 M80 98 l14 -82 M80 98 l34 -70" fill="none" stroke="#c98c6a"/>
+    <path d="M68 92 h24 l-4 12 h-16 z" fill="#e3a987"/>
+  </g>
+</svg>

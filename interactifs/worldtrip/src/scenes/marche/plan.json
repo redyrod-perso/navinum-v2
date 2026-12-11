@@ -7,6 +7,7 @@
     "couleurs": { "ciel": [158, 204, 237], "eau": [92, 194, 181] },
     "limites": { "minX": -14.6, "maxX": 14.6, "minZ": -14.6, "maxZ": 14.6 },
     "depart": { "x": 0, "z": 10, "angle": 3.14159 },
+    "sortie": { "libelle": "Prendre le bateau", "x": 6, "z": 13.6, "angle": 3.14159 },
     "emplacements": [
         { "id": "etal-poissons", "libelle": "derrière l'étal aux poissons", "x": -9, "z": -0.4, "angle": 0, "pour": ["pnj"] },
         { "id": "devant-citrons", "libelle": "devant l'étal aux citrons", "x": 9, "z": 2.4, "angle": 0, "pour": ["pnj", "objet"] },

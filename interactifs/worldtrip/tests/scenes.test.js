@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { RAYON, obstaclesAuSol, pasPersonnage, touche } from '../src/logique/deplacement.js';
 import { PORTEE, aPortee } from '../src/logique/proximite.js';
-import { chemin, commandeVers } from '../src/logique/trajet.js';
-import { CONTENU_LOT1, FORMES, PNJ, obstaclesDeDestination, obstaclesDesPoints, pointsDeScene } from '../src/logique/voyage.js';
+import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../src/logique/trajet.js';
+import { FORMES, PNJ, lireVoyage, obstaclesDeDestination, obstaclesDesPoints, pointsDeScene } from '../src/logique/voyage.js';
 
 const dossier = new URL('../src/scenes/', import.meta.url);
 const ids = readdirSync(dossier, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
@@ -29,6 +29,23 @@ function suivre(depart, etapes, obstacles, limites) {
         }
     }
     return etat;
+}
+
+/**
+ * Trajet « Autour de moi » marché comme dans le jeu (src/scene/monde.js) : 30 images par seconde, suivreTrajet() (abandon
+ * si coincé) et pasPersonnage(). Rend { fin, position }.
+ */
+export function marcher(depart, cible, obstacles, limites) {
+    const etapes = chemin(depart, cible, { obstacles, limites, portee: PORTEE });
+    if (etapes === null) return { fin: 'aucun chemin', position: depart };
+    const trajet = nouveauTrajet(etapes, 0);
+    let etat = { ...depart, angle: 0 };
+    for (let image = 1; image < 30 * 60; image++) {
+        const suite = suivreTrajet(trajet, etat, (image * 1000) / 30);
+        if (!suite.etape) return { fin: suite.fin ? 'arrivé' : 'coincé', position: etat };
+        etat = pasPersonnage(etat, commandeVers(etat, suite.etape), { lacet: 0, course: false, dt: 1 / 30, obstacles, limites });
+    }
+    return { fin: 'trop long', position: etat };
 }
 
 test('catalogue : au moins le marché et le village, chacun avec son plan et son modèle', () => {
@@ -82,6 +99,38 @@ for (const id of ids) {
             assert.ok(Math.hypot(arrivee.x - point.x, arrivee.z - point.z) <= PORTEE, `${point.emplacement} : arrivée à ${Math.hypot(arrivee.x - point.x, arrivee.z - point.z).toFixed(2)} m`);
         }
     });
+
+    test(`${id} : scène pleine, d'un emplacement à n'importe quel autre, le personnage arrive (trajets de plusieurs étapes, règle du jeu)`, () => {
+        const points = plein(scene);
+        const obstacles = obstaclesAuSol(obstaclesDeDestination(scene, points));
+        const arrivees = new Map();
+        for (const point of points) {
+            const r = marcher(scene.depart, point, obstacles, scene.limites);
+            assert.equal(r.fin, 'arrivé', `départ → ${point.id}`);
+            arrivees.set(point.id, r.position);
+        }
+        for (const de of points) {
+            for (const vers of [...points, { id: 'sortie', ...scene.sortie }]) {
+                if (vers === de) continue;
+                const r = marcher(arrivees.get(de.id), vers, obstacles, scene.limites);
+                assert.equal(r.fin, 'arrivé', `${de.id} → ${vers.id} : ${r.fin} en ${r.position.x.toFixed(1)}, ${r.position.z.toFixed(1)}`);
+                assert.ok(Math.hypot(r.position.x - vers.x, r.position.z - vers.z) <= PORTEE);
+            }
+        }
+    });
+
+    test(`${id} : point de sortie dans les limites, hors des obstacles, atteint depuis le départ même scène pleine`, () => {
+        const { sortie, limites } = scene;
+        assert.ok(sortie && sortie.libelle && Number.isFinite(sortie.x) && Number.isFinite(sortie.z), 'sortie');
+        assert.ok(!scene.emplacements.some((e) => e.id === 'sortie'), 'un emplacement ne s’appelle pas « sortie »');
+        assert.ok(sortie.x > limites.minX && sortie.x < limites.maxX && sortie.z > limites.minZ && sortie.z < limites.maxZ, 'hors des limites');
+        const obstacles = obstaclesAuSol(obstaclesDeDestination(scene, plein(scene)));
+        assert.ok(!obstacles.some((o) => touche(sortie.x, sortie.z, RAYON, o)), 'dans un obstacle');
+        const etapes = chemin(scene.depart, sortie, { obstacles, limites, portee: PORTEE });
+        assert.ok(etapes, 'aucun chemin');
+        const arrivee = suivre(scene.depart, etapes, obstacles, limites);
+        assert.ok(Math.hypot(arrivee.x - sortie.x, arrivee.z - sortie.z) <= PORTEE, 'trop loin');
+    });
 }
 
 test('formes : chacune est un nœud de objets.glb (le jeu le copie sur l’emplacement de l’objet)', () => {
@@ -92,12 +141,13 @@ test('formes : chacune est un nœud de objets.glb (le jeu le copie sur l’empla
 });
 
 test('lot 1 : Rosa et les deux objets sont replacés sur les emplacements du marché, aux mêmes endroits', () => {
-    const points = pointsDeScene(plan('marche'), CONTENU_LOT1.marche);
-    assert.deepEqual(points.map((p) => [p.id, p.type, p.x, p.z]), [['pnj', 'pnj', -9, -0.4], ['objet1', 'objet', 9, 2.4], ['objet2', 'objet', 3.2, -5.5]]);
-    assert.equal(aPortee({ x: -9, z: 1.7 + RAYON + 0.01 }, points).id, 'pnj');
+    const manifeste = JSON.parse(readFileSync(new URL('../public/navinum.json', import.meta.url)));
+    const [{ points }] = lireVoyage({ destinations: manifeste.configSchema.properties.destinations.default }, { marche: plan('marche') });
+    assert.deepEqual(points.map((p) => [p.id, p.type, p.x, p.z]), [['etal-poissons', 'pnj', -9, -0.4], ['devant-citrons', 'objet', 9, 2.4], ['pres-fontaine', 'objet', 3.2, -5.5]]);
+    assert.equal(aPortee({ x: -9, z: 1.7 + RAYON + 0.01 }, points).id, 'etal-poissons');
     const obstacles = obstaclesDesPoints(points);
-    assert.equal(obstacles.find((o) => o.nom === 'objet2').objet, 'objet2');
-    assert.equal(obstacles.find((o) => o.nom === 'pnj').objet, undefined);
+    assert.equal(obstacles.find((o) => o.nom === 'pres-fontaine').objet, 'pres-fontaine');
+    assert.equal(obstacles.find((o) => o.nom === 'etal-poissons').objet, undefined);
 });
 
 test('un élément invalide est ignoré et signalé : emplacement inconnu, réservé à l’autre type, déjà pris, forme inconnue', () => {

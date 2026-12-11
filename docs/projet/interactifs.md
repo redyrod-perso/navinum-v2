@@ -906,7 +906,7 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
   chargement et retrait du jeu de données) ; `JeuMalleARangerGamificationTest` (XP et médailles sur les valeurs du
   serveur, jamais celles du navigateur).
 
-### WorldTrip (#373, lot 1)
+### WorldTrip (#373, lots 1 et 2)
 
 Voyages éducatifs en 3D (12-18 ans) : `interactifs/worldtrip`, identifiant `321b5d33-b5da-446b-9b93-089f113df25a`,
 moteur **Babylon.js** (kit : « Babylon.js pour la 3D », #372). Lot 1 : un joueur explore une destination, « Le
@@ -934,7 +934,18 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   libellé pour l'admin, position, angle, réservés aux PNJ, aux objets ou aux deux) ; les PNJ et objets d'une
   destination y sont posés (`src/logique/voyage.js`), un élément invalide est ignoré. Test par scène : un chemin mène
   du départ à portée de chaque emplacement, tous occupés. Rosa et les deux objets sont replacés sur les emplacements du
-  marché ; la configuration du voyage (destinations, PNJ, objets) vient en partie 2.
+  marché.
+- **Lot 2, partie 2/2 (#387) : le voyage réglé dans l'admin**, sans code ni build. Configuration `destinations` (1 à 3,
+  jouées dans l'ordre) : scène du catalogue, titre, texte d'accueil, 0 à 4 PNJ (emplacement, nom, métier, apparence
+  parmi 5, réplique, 2 choix et leurs 2 réponses) et 0 à 6 objets (emplacement, nom, texte, forme parmi 6, image de la
+  médiathèque facultative, sinon le dessin de la forme). Par défaut, le voyage du lot 1. Le schéma est construit à
+  partir du catalogue (`node outils/schema.js`, test de cohérence) ; emplacements en une seule liste « Scène ·
+  libellé » (pas de `oneOf` par scène : voir le kit, « Une image de la médiathèque dans un `oneOf` »). Le jeu revérifie
+  tout (`lireVoyage()`) et ignore un élément invalide. **Point de sortie** de chaque scène (« Prendre le bateau »,
+  « Suivre le chemin ») vers la destination suivante, puis son écran de chargement. **Carnet** de tout le voyage,
+  rangé par destination ; mémoire **version 2** (objets identifiés par destination et emplacement, reprise à la
+  destination en cours ; la version 1 du lot 1 est relue). Correctif : un trajet « Autour de moi » de plusieurs étapes
+  n'est plus abandonné 1,5 s après la première (`suivreTrajet()`, testé dans chaque scène pleine).
 - **Plan unique** : le plan de chaque scène (`src/scenes/<id>/plan.json`) décrit les obstacles ; le jeu s'en sert pour les collisions et la
   caméra, le script Blender pour construire le modèle. Aucune physique (WebAssembly interdit par la CSP) : collisions
   maison en JavaScript, testées (`npm test`).

@@ -7,6 +7,7 @@
  * puis le chemin est raccourci (on saute les étapes visibles en ligne droite).
  */
 import { RAYON, touche } from './deplacement.js';
+import { distance } from './proximite.js';
 
 export const PAS = 0.5;
 const MARGE = 0.1;
@@ -106,6 +107,32 @@ function raccourcir(depart, etapes, obstacles, limites) {
 
 /** Étape atteinte quand le personnage en est à moins de ATTEINT m. */
 export const ATTEINT = 0.3;
+/** Temps sans se rapprocher de l'étape (ms) au bout duquel un trajet est abandonné (personnage coincé). */
+export const TRAJET_BLOQUE = 1500;
+
+/** Nouveau trajet : `etapes` de chemin(), parcourues dans l'ordre. */
+export function nouveauTrajet(etapes, maintenant) {
+    return { etapes: [...etapes], progres: { distance: Infinity, depuis: maintenant } };
+}
+
+/**
+ * Une image d'un trajet en cours (`trajet` modifié) : { etape } vers laquelle marcher, ou { fin: true } (arrivé),
+ * ou { fin: false } (coincé : on ne s'est pas rapproché de l'étape depuis TRAJET_BLOQUE ms). Le suivi de la
+ * progression repart à chaque étape atteinte (#387 : sans cela, tout trajet de plusieurs étapes était abandonné
+ * 1,5 s après la première).
+ */
+export function suivreTrajet(trajet, position, maintenant) {
+    let atteinte = false;
+    while (trajet.etapes.length && distance(position, trajet.etapes[0]) < ATTEINT) {
+        trajet.etapes.shift();
+        atteinte = true;
+    }
+    if (!trajet.etapes.length) return { fin: true };
+    const d = distance(position, trajet.etapes[0]);
+    if (atteinte || d < trajet.progres.distance - 0.05) trajet.progres = { distance: d, depuis: maintenant };
+    else if (maintenant - trajet.progres.depuis > TRAJET_BLOQUE) return { fin: false };
+    return { etape: trajet.etapes[0] };
+}
 
 /**
  * Commande qui fait marcher le personnage `position` vers `etape`, à passer à pasPersonnage() avec `lacet: 0` (la

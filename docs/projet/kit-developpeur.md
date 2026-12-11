@@ -661,6 +661,16 @@ await api.memoire.effacer();              // « Recommencer de zéro »
   **Non vérifiés** : `format` (`textarea`, `color`… sont des indications pour le formulaire) et les mots-clés inconnus
   (ignorés, comme `x-navinum` pour la validation). Le jeu reçoit donc une configuration conforme à son schéma ; il
   relit quand même prudemment ce que le schéma laisse libre.
+- **Une image de la médiathèque dans un `oneOf` (piège, #387)** : Navinum ne cherche les champs `navinum-media` que
+  dans `properties` et `items`, pas dans `oneOf`, `anyOf`, `allOf` ni `$ref`. Une image placée là n'est ni vérifiée
+  (n'importe quel texte passe) ni changée en adresse absolue : le jeu reçoit `/medias/…`, que le navigateur cherche sur
+  le sous-domaine des interactifs (404). Gardez ces champs hors des `oneOf`. Exemple : WorldTrip, dont les emplacements
+  de toutes les scènes forment une seule liste (`enum` de valeurs `scène/emplacement`, libellés « Le marché · derrière
+  l'étal aux poissons ») plutôt qu'un `oneOf` par scène ; le jeu ignore un emplacement d'une autre scène.
+- **Formulaire de l'admin** (json-editor 2.15) : une liste `enum` s'affiche avec les libellés de
+  `"options": { "enum_titles": [ … ] }` (la configuration garde les valeurs) ; un `oneOf` devient un menu qui choisit
+  la forme par son `title`. Côté serveur, une erreur dans un `oneOf` donne un seul message général (« doit
+  correspondre à une seule des formes permises »), sans le champ fautif.
 - **Champs secrets** : `"x-navinum": { "secret": true, "verification": { "type": "egalite" | "zone", "tolerance": … },
   "revele": [champs] }` ; jamais envoyés au navigateur, comparés par le serveur. Pas de `default` sur un secret.
 - **Épreuve** (`x-navinum.epreuve` du secret) : `partage` (un élément trouvé l'est pour tout le groupe, défaut) ou non
@@ -973,7 +983,13 @@ build qu'il n'y a qu'un `vendor-babylon-*.js` et pas d'autre gros fichier dans `
   puis `noeud.setEnabled(false)`. Exemple : WorldTrip, partie 2 (`objets.glb`, Rosa). **Un même modèle à plusieurs
   endroits** (objets posés par la configuration) : un nœud par forme, construit autour de l'origine, caché ; une copie
   par placement, `noeud.clone(nom, noeud.parent)` (la géométrie et la matière sont partagées), placée puis figée
-  (`freezeWorldMatrix()`) ; garder `noeud.parent` (la racine glTF). Exemple : WorldTrip, lot 2 (#387).
+  (`freezeWorldMatrix()`) ; garder `noeud.parent` (la racine glTF). Exemple : WorldTrip, lot 2 (#387). **Des PNJ
+  d'apparences différentes** : avec les matières copiées, teindre chaque copie par le nom de sa matière
+  (`albedoColor`). Exemple : WorldTrip, `APPARENCES` de `src/logique/voyage.js`.
+- **Personnage qui marche seul le long d'un chemin** (étapes d'un A*) : s'il ne se rapproche plus de l'étape en cours
+  pendant un moment, il est coincé et l'on abandonne ; mais ce suivi doit repartir **à chaque étape atteinte**, sinon
+  tout chemin de plusieurs étapes est abandonné peu après la première. Tester le suivi avec la règle du jeu, d'un
+  point à n'importe quel autre. Exemple : WorldTrip, `suivreTrajet()` de `src/logique/trajet.js` (#387).
 - **Mesurer** le premier affichage et les images par seconde sur un téléphone moyen, en plus de l'ordinateur.
   `Emulation.setCPUThrottlingRate` de Chrome ralentit le processeur ; Chrome sans écran (`--headless`) rend par défaut
   en logiciel (swiftshader), bien plus lent qu'un vrai processeur graphique : ses images par seconde ne disent rien.

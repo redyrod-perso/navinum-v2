@@ -3,14 +3,17 @@
  * à l'interactif). Sans DOM (testé par `npm test`). La mémoire lue vient de Navinum : tout est revérifié, une valeur
  * inconnue ou abîmée est ignorée.
  *
- * Mémoire : { version: 1, carnet: { lieux: ['marche'], objets: ['objet1'] }, options: { … } }
+ * Mémoire, version 2 (#387) : { version: 2, destination: 1, carnet: { lieux: ['0/marche'],
+ * objets: ['0/marche/devant-citrons'] }, options: { … } }. Un lieu est une destination (rang/scène), un objet est
+ * identifié par sa destination et son emplacement : un objet ou une destination qui ne sont plus dans la configuration
+ * sont ignorés. `destination` : rang de la destination où le joueur s'est arrêté (reprise).
+ * Version 1 (lot 1, #373) relue : { version: 1, carnet: { lieux: ['marche'], objets: ['objet1', 'objet2'] } }.
  */
 import { REGLAGES } from './qualite.js';
 
-export const VERSION = 1;
-/** Lot 1 : une seule destination et deux objets. */
-export const LIEUX = ['marche'];
-export const OBJETS = ['objet1', 'objet2'];
+export const VERSION = 2;
+/** Version 1 : le marché et ses deux objets, aux emplacements du lot 1. */
+const LOT1 = { lieu: 'marche', objets: { objet1: 'devant-citrons', objet2: 'pres-fontaine' } };
 export const SENSIBILITES = [1, 2, 3, 4, 5];
 
 export const OPTIONS_PAR_DEFAUT = {
@@ -24,14 +27,41 @@ export const OPTIONS_PAR_DEFAUT = {
     couleur: 3,
 };
 
+/** Clé d'une destination du voyage (lieu du carnet) et d'un objet de cette destination. */
+export const cleLieu = (destination) => `${destination.rang}/${destination.scene.id}`;
+export const cleObjet = (destination, emplacement) => `${cleLieu(destination)}/${emplacement}`;
+
+/** Tous les lieux et objets du voyage, dans l'ordre du jeu. */
+export function clesDuVoyage(voyage) {
+    return {
+        lieux: voyage.map(cleLieu),
+        objets: voyage.flatMap((d) => d.points.filter((p) => p.type === 'objet').map((p) => cleObjet(d, p.id))),
+    };
+}
+
 const listeConnue = (valeur, connus) => (Array.isArray(valeur) ? connus.filter((id) => valeur.includes(id)) : []);
 
-/** Mémoire lue (ou null) → { carnet, options } sûrs. */
-export function lireMemoire(memoire) {
+/** Carnet de la version 1 → clés de la version 2 (le marché en première destination). */
+function carnetLot1(carnet, voyage) {
+    const premiere = voyage[0];
+    if (!premiere || premiere.scene.id !== LOT1.lieu || !carnet || typeof carnet !== 'object') return { lieux: [], objets: [] };
+    const lieux = Array.isArray(carnet.lieux) && carnet.lieux.includes(LOT1.lieu) ? [cleLieu(premiere)] : [];
+    const objets = (Array.isArray(carnet.objets) ? carnet.objets : [])
+        .filter((id) => Object.hasOwn(LOT1.objets, id)).map((id) => cleObjet(premiere, LOT1.objets[id]));
+    return { lieux, objets };
+}
+
+/** Mémoire lue (ou null) et voyage de la configuration → { carnet, destination, options } sûrs. */
+export function lireMemoire(memoire, voyage) {
     const m = memoire && typeof memoire === 'object' ? memoire : {};
     const o = m.options && typeof m.options === 'object' ? m.options : {};
+    const connus = clesDuVoyage(voyage);
+    const lu = m.version === VERSION ? (m.carnet && typeof m.carnet === 'object' ? m.carnet : {}) : carnetLot1(m.carnet, voyage);
+    const destination = m.version === VERSION && Number.isInteger(m.destination) && m.destination >= 0 && m.destination < voyage.length
+        ? m.destination : 0;
     return {
-        carnet: { lieux: listeConnue(m.carnet?.lieux, LIEUX), objets: listeConnue(m.carnet?.objets, OBJETS) },
+        carnet: { lieux: listeConnue(lu.lieux, connus.lieux), objets: listeConnue(lu.objets, connus.objets) },
+        destination,
         options: {
             qualite: REGLAGES.includes(o.qualite) ? o.qualite : OPTIONS_PAR_DEFAUT.qualite,
             sensibilite: SENSIBILITES.includes(o.sensibilite) ? o.sensibilite : OPTIONS_PAR_DEFAUT.sensibilite,
@@ -42,22 +72,36 @@ export function lireMemoire(memoire) {
     };
 }
 
-/** { carnet, options } → objet à écrire par api.memoire.ecrire(). */
-export function memoireAEcrire({ carnet, options }) {
-    return { version: VERSION, carnet: { lieux: [...carnet.lieux], objets: [...carnet.objets] }, options: { ...options } };
+/** { carnet, destination, options } → objet à écrire par api.memoire.ecrire(). */
+export function memoireAEcrire({ carnet, destination, options }) {
+    return {
+        version: VERSION,
+        destination,
+        carnet: { lieux: [...carnet.lieux], objets: [...carnet.objets] },
+        options: { ...options },
+    };
 }
 
-/** Ajoute un lieu visité ou un objet ramassé (sans doublon, dans l'ordre du jeu). Rend un nouveau carnet. */
-export function visiter(carnet, lieu) {
-    return { ...carnet, lieux: LIEUX.filter((id) => id === lieu || carnet.lieux.includes(id)) };
+/** Ajoute un lieu visité ou un objet ramassé (sans doublon, dans l'ordre du voyage). Rend un nouveau carnet. */
+export function visiter(carnet, destination, voyage) {
+    const cle = cleLieu(destination);
+    return { ...carnet, lieux: clesDuVoyage(voyage).lieux.filter((id) => id === cle || carnet.lieux.includes(id)) };
 }
-export function ramasser(carnet, objet) {
-    return { ...carnet, objets: OBJETS.filter((id) => id === objet || carnet.objets.includes(id)) };
+export function ramasser(carnet, destination, emplacement, voyage) {
+    const cle = cleObjet(destination, emplacement);
+    return { ...carnet, objets: clesDuVoyage(voyage).objets.filter((id) => id === cle || carnet.objets.includes(id)) };
 }
 
-/** Compteur du HUD : « 1/2 ». */
-export function compteObjets(carnet) {
-    return `${carnet.objets.length}/${OBJETS.length}`;
+/** Objets de `destination` déjà dans le carnet : leurs identifiants de points (emplacements). */
+export function ramassesDe(carnet, destination) {
+    const prefixe = `${cleLieu(destination)}/`;
+    return carnet.objets.filter((id) => id.startsWith(prefixe)).map((id) => id.slice(prefixe.length));
+}
+
+/** Compteur du HUD pour une destination : « 1/2 ». */
+export function compteObjets(carnet, destination) {
+    const total = destination.points.filter((p) => p.type === 'objet').length;
+    return `${ramassesDe(carnet, destination).length}/${total}`;
 }
 
 /** Mouvements réduits en vigueur : le choix du joueur, sinon celui de l'appareil. */

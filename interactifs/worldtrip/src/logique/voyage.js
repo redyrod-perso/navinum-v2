@@ -1,35 +1,60 @@
 /*
- * Contenu d'une destination : PNJ et objets posés sur les emplacements nommés de sa scène (#387), sans DOM ni moteur
- * 3D (testé par `npm test`). Chaque élément devient un point d'intérêt (repère, « Autour de moi », action) et un
- * obstacle (le personnage ne le traverse pas ; un objet ramassé n'en est plus un).
+ * Voyage : la configuration de l'étape (`destinations`, réglées dans l'admin, #387) lue et revérifiée, sans DOM ni
+ * moteur 3D (testé par `npm test`). Chaque destination est une scène du catalogue (src/scenes/) avec ses PNJ et ses
+ * objets posés sur les emplacements nommés de la scène. Chaque élément devient un point d'intérêt (repère, « Autour de
+ * moi », action) et un obstacle (le personnage ne le traverse pas ; un objet ramassé n'en est plus un). Une destination
+ * suivie d'une autre a en plus son point de sortie (« Prendre le bateau »), qui n'est pas un obstacle.
  */
 
 /** Silhouette d'un PNJ au sol (m) et hauteur de son repère. */
 export const PNJ = { rayon: 0.3, haut: 1.75, repere: 2.4 };
 
+/** Hauteur du repère du point de sortie. */
+export const SORTIE = { repere: 1.6 };
+
+/** Bornes du voyage (schéma de la configuration, revérifiées ici). */
+export const LIMITES = { destinations: 3, pnj: 4, objets: 6 };
+
 /**
  * Formes d'objets du jeu : un nœud de `public/modeles/objets.glb` chacune (outils/blender/objets.py), posé au centre
- * de l'emplacement et tourné selon son angle. `rayon` : emprise au sol (obstacle), `haut` : hauteur, `repere` :
- * hauteur du repère au-dessus du sol.
+ * de l'emplacement et tourné selon son angle, et son dessin `public/images/<forme>.svg` (fiche sans image de la
+ * médiathèque, carnet). `rayon` : emprise au sol (obstacle), `haut` : hauteur, `repere` : hauteur du repère.
  */
 export const FORMES = {
-    cagette: { rayon: 0.32, haut: 0.45, repere: 1.3 },
-    amphore: { rayon: 0.3, haut: 0.9, repere: 1.7 },
-};
-
-/** Contenu du lot 1, gardé tel quel (Rosa et ses deux objets ; identifiants des textes de la configuration). */
-export const CONTENU_LOT1 = {
-    marche: {
-        pnj: [{ id: 'pnj', emplacement: 'etal-poissons' }],
-        objets: [
-            { id: 'objet1', emplacement: 'devant-citrons', forme: 'cagette' },
-            { id: 'objet2', emplacement: 'pres-fontaine', forme: 'amphore' },
-        ],
-    },
+    cagette: { libelle: 'Cagette de fruits', rayon: 0.32, haut: 0.45, repere: 1.3 },
+    amphore: { libelle: 'Amphore', rayon: 0.3, haut: 0.9, repere: 1.7 },
+    panier: { libelle: 'Panier en osier', rayon: 0.28, haut: 0.5, repere: 1.3 },
+    filet: { libelle: 'Filet de pêche roulé', rayon: 0.35, haut: 0.35, repere: 1.2 },
+    jarre: { libelle: 'Jarre', rayon: 0.3, haut: 0.7, repere: 1.5 },
+    coquillage: { libelle: 'Grand coquillage', rayon: 0.25, haut: 0.3, repere: 1.1 },
 };
 
 /**
- * Éléments d'une destination → points d'intérêt { id, type, emplacement, x, z, angle, hauteur, forme? }. Un élément
+ * Apparences des PNJ : le personnage du jeu, teint (t-shirt, pantalon, peau, cheveux ; RVB 0-255, comme les matières
+ * des .glb). Les noms des matières sont ceux de outils/blender/personnage.py.
+ */
+export const APPARENCES = {
+    marchande: { libelle: 'T-shirt bleu, cheveux bruns', vetement: [47, 109, 181], pantalon: [52, 73, 94], peau: [217, 162, 122], cheveux: [59, 42, 32] },
+    pecheur: { libelle: 'Ciré jaune, cheveux gris', vetement: [224, 178, 40], pantalon: [40, 55, 80], peau: [196, 140, 100], cheveux: [150, 150, 150] },
+    ancien: { libelle: 'Gilet brun, cheveux blancs', vetement: [120, 80, 50], pantalon: [90, 90, 90], peau: [232, 190, 160], cheveux: [235, 235, 230] },
+    jeune: { libelle: 'T-shirt rouge, cheveux noirs', vetement: [200, 60, 50], pantalon: [60, 90, 140], peau: [141, 90, 59], cheveux: [25, 20, 18] },
+    jardiniere: { libelle: 'T-shirt vert, cheveux roux', vetement: [80, 140, 70], pantalon: [110, 85, 60], peau: [240, 200, 170], cheveux: [170, 80, 40] },
+};
+export const APPARENCE_PAR_DEFAUT = 'marchande';
+
+const texte = (valeur, max) => (typeof valeur === 'string' ? valeur.trim().slice(0, max) : '');
+const objet = (valeur) => (valeur && typeof valeur === 'object' && !Array.isArray(valeur) ? valeur : {});
+const liste = (valeur) => (Array.isArray(valeur) ? valeur : []);
+
+/** Image de la médiathèque : adresse http(s) ou chemin livré avec le jeu ; sinon null (le dessin de la forme). */
+function image(valeur) {
+    const v = texte(valeur, 2000);
+    return /^https?:\/\//.test(v) || (v && !v.includes(':') && !v.startsWith('//')) ? v : null;
+}
+
+/**
+ * Éléments d'une destination → points d'intérêt { id, type, emplacement, x, z, angle, hauteur, forme?, donnees }.
+ * L'identifiant d'un point est celui de son emplacement (un seul élément par emplacement), sauf `id` donné. Un élément
  * dont l'emplacement est inconnu de la scène, réservé à l'autre type, déjà pris, ou dont la forme est inconnue est
  * ignoré : `signaler(message)` le dit (console en mode debug), le jeu continue.
  */
@@ -37,25 +62,110 @@ export function pointsDeScene(scene, contenu = {}, signaler = () => {}) {
     const emplacements = new Map(scene.emplacements.map((e) => [e.id, e]));
     const pris = new Set();
     const points = [];
-    const poser = (element, type) => {
+    const poser = (element, type, n) => {
+        const nom = element.id ?? `${type === 'pnj' ? 'PNJ' : 'objet'} ${n}`;
         const e = emplacements.get(element.emplacement);
-        if (!e) return signaler(`${element.id} : emplacement « ${element.emplacement} » inconnu de la scène ${scene.id}`);
-        if (!e.pour.includes(type)) return signaler(`${element.id} : l'emplacement « ${e.id} » n'accueille pas de ${type}`);
-        if (pris.has(e.id)) return signaler(`${element.id} : l'emplacement « ${e.id} » est déjà pris`);
-        if (type === 'objet' && !Object.hasOwn(FORMES, element.forme)) return signaler(`${element.id} : forme « ${element.forme} » inconnue`);
+        if (!e) return signaler(`${nom} : emplacement « ${element.emplacement} » inconnu de la scène ${scene.id}`);
+        if (!e.pour.includes(type)) return signaler(`${nom} : l'emplacement « ${e.id} » n'accueille pas de ${type}`);
+        if (pris.has(e.id)) return signaler(`${nom} : l'emplacement « ${e.id} » est déjà pris`);
+        if (type === 'objet' && !Object.hasOwn(FORMES, element.forme)) return signaler(`${nom} : forme « ${element.forme} » inconnue`);
         pris.add(e.id);
         const hauteur = type === 'pnj' ? PNJ.repere : FORMES[element.forme].repere;
-        points.push({ id: element.id, type, emplacement: e.id, x: e.x, z: e.z, angle: e.angle, hauteur, ...(type === 'objet' ? { forme: element.forme } : {}) });
+        points.push({
+            id: element.id ?? e.id, type, emplacement: e.id, x: e.x, z: e.z, angle: e.angle, hauteur,
+            ...(type === 'objet' ? { forme: element.forme } : {}),
+            donnees: element,
+        });
         return null;
     };
-    for (const p of contenu.pnj ?? []) poser(p, 'pnj');
-    for (const o of contenu.objets ?? []) poser(o, 'objet');
+    liste(contenu.pnj).forEach((p, i) => poser(p, 'pnj', i + 1));
+    liste(contenu.objets).forEach((o, i) => poser(o, 'objet', i + 1));
     return points;
+}
+
+/**
+ * Emplacement de la configuration (« scène/emplacement », la liste de l'admin, ou l'emplacement seul) → identifiant de
+ * l'emplacement dans `scene`. Celui d'une autre scène devient inconnu (l'élément est alors ignoré et signalé).
+ */
+function emplacementDe(valeur, scene) {
+    const v = typeof valeur === 'string' ? valeur : '';
+    if (!v.includes('/')) return v;
+    return v.startsWith(`${scene.id}/`) ? v.slice(scene.id.length + 1) : v;
+}
+
+/** PNJ de la configuration → élément sûr (textes bornés, apparence connue, 2 choix au plus). */
+function lirePnj(p, scene, signaler, n) {
+    let apparence = p.apparence ?? APPARENCE_PAR_DEFAUT;
+    if (!Object.hasOwn(APPARENCES, apparence)) {
+        signaler(`PNJ ${n} : apparence « ${apparence} » inconnue, ${APPARENCE_PAR_DEFAUT} à la place`);
+        apparence = APPARENCE_PAR_DEFAUT;
+    }
+    const choix = liste(p.choix).slice(0, 2).map((c) => texte(c, 120));
+    const reponses = liste(p.reponses).slice(0, 2).map((r) => texte(r, 400));
+    return {
+        emplacement: emplacementDe(p.emplacement, scene),
+        nom: texte(p.nom, 40) || 'Habitant',
+        metier: texte(p.metier, 60),
+        apparence,
+        replique: texte(p.replique, 400),
+        // Un choix sans texte ou sans réponse n'est pas proposé
+        dialogue: choix.map((c, i) => ({ choix: c, reponse: reponses[i] ?? '' })).filter((d) => d.choix && d.reponse),
+    };
+}
+
+/** Objet de la configuration → élément sûr. */
+function lireObjet(o, scene) {
+    return { emplacement: emplacementDe(o.emplacement, scene), nom: texte(o.nom, 60) || 'Objet', texte: texte(o.texte, 600), forme: o.forme, image: image(o.image) };
+}
+
+/**
+ * Configuration (`config.destinations`) → voyage : [{ rang, scene, titre, accueil, points }], dans l'ordre. `catalogue`
+ * : les scènes par identifiant (src/scenes/index.js). Une destination dont la scène est inconnue, un élément invalide
+ * ou en trop sont ignorés et signalés ; sans aucune destination valable, la scène `parDefaut`, vide. Chaque destination
+ * suivie d'une autre reçoit le point de sortie de sa scène (`plan.sortie`).
+ */
+export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {} } = {}) {
+    const voyage = [];
+    liste(objet(config).destinations).forEach((d0, i) => {
+        const d = objet(d0);
+        const n = i + 1;
+        const scene = Object.hasOwn(catalogue, d.scene) ? catalogue[d.scene] : null;
+        if (!scene) return signaler(`destination ${n} : scène « ${d.scene} » inconnue`);
+        if (voyage.length >= LIMITES.destinations) return signaler(`destination ${n} : au plus ${LIMITES.destinations} destinations`);
+        const ici = (message) => signaler(`destination ${n} : ${message}`);
+        const pnj = liste(d.pnj).map(objet);
+        const objets = liste(d.objets).map(objet);
+        if (pnj.length > LIMITES.pnj) ici(`au plus ${LIMITES.pnj} PNJ, les suivants sont ignorés`);
+        if (objets.length > LIMITES.objets) ici(`au plus ${LIMITES.objets} objets, les suivants sont ignorés`);
+        voyage.push({
+            rang: voyage.length,
+            scene,
+            titre: texte(d.titre, 80) || scene.titre,
+            accueil: texte(d.accueil, 600),
+            points: pointsDeScene(scene, {
+                pnj: pnj.slice(0, LIMITES.pnj).map((p, k) => lirePnj(p, scene, ici, k + 1)),
+                objets: objets.slice(0, LIMITES.objets).map((o) => lireObjet(o, scene)),
+            }, ici),
+        });
+        return null;
+    });
+    if (!voyage.length) {
+        signaler(`aucune destination valable : ${parDefaut}, vide`);
+        const scene = catalogue[parDefaut];
+        voyage.push({ rang: 0, scene, titre: scene.titre, accueil: '', points: [] });
+    }
+    for (const d of voyage.slice(0, -1)) {
+        const { sortie } = d.scene;
+        if (sortie) {
+            d.points.push({ id: 'sortie', type: 'sortie', libelle: sortie.libelle, x: sortie.x, z: sortie.z, angle: sortie.angle, hauteur: SORTIE.repere });
+        }
+    }
+    return voyage;
 }
 
 /** Obstacles des éléments posés : cercle au sol (et boîte englobante pour la caméra) ; « objet » pour les ramassés. */
 export function obstaclesDesPoints(points) {
-    return points.map((p) => {
+    return points.filter((p) => p.type !== 'sortie').map((p) => {
         const { rayon, haut } = p.type === 'pnj' ? PNJ : FORMES[p.forme];
         return {
             nom: p.id,

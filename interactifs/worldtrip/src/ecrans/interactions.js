@@ -1,63 +1,68 @@
 /*
- * Panneaux des interactions : dialogue avec le PNJ, fiche d'un objet, carnet de voyage, « Autour de moi ».
- * Textes de la configuration (nom, métier, répliques, fiches) : textContent, jamais du HTML (voir affichage/dom.js).
+ * Panneaux des interactions : dialogue avec un PNJ, fiche d'un objet, départ vers la destination suivante, carnet de
+ * voyage, « Autour de moi ». Textes de la configuration (nom, métier, répliques, fiches), déjà revérifiés par
+ * src/logique/voyage.js (`point.donnees`) : textContent, jamais du HTML (voir affichage/dom.js).
  */
 import { el } from '../affichage/dom.js';
-import { etatLocal } from '../etat.js';
-import { LIEUX, OBJETS, compteObjets } from '../logique/carnet.js';
+import { cleLieu, cleObjet, compteObjets } from '../logique/carnet.js';
 import { texteDistance } from '../logique/proximite.js';
 import { ouvrirPanneau } from './panneau.js';
 
-/** Textes du PNJ et des objets : la configuration (valeurs par défaut du manifeste comprises). */
-const pnj = () => etatLocal.config.pnj ?? {};
-const objet = (id) => etatLocal.config[id] ?? {};
-
-/** Nom affiché d'un point d'intérêt : « Rosa, marchande de poissons », « Les citrons de Menton ». */
+/** Nom affiché d'un point d'intérêt : « Rosa, marchande de poissons », « Les citrons de Menton », « Prendre le bateau ». */
 export function libelle(point) {
-    if (point.type === 'pnj') return [pnj().nom, pnj().metier].filter(Boolean).join(', ');
-    return objet(point.id).nom ?? point.id;
+    if (point.type === 'sortie') return point.libelle;
+    if (point.type === 'pnj') return [point.donnees.nom, point.donnees.metier].filter(Boolean).join(', ');
+    return point.donnees.nom;
 }
 
-/** Verbe du bouton d'action : « Parler » ou « Examiner ». */
-export const verbe = (point) => (point.type === 'pnj' ? 'Parler' : 'Examiner');
+/** Verbe du bouton d'action : « Parler », « Examiner » ou « Partir ». */
+export const verbe = (point) => ({ pnj: 'Parler', sortie: 'Partir' }[point.type] ?? 'Examiner');
+
+/** Image d'un objet : celle de la médiathèque, sinon le dessin de sa forme (public/images/<forme>.svg). */
+const imageObjet = (objet) => objet.image ?? `images/${objet.forme}.svg`;
 
 /**
  * Dialogue : la réplique du PNJ, deux réponses au choix, puis sa réplique à la réponse choisie. Bulle en bas en
  * portrait, panneau à droite en paysage (styles.css).
  */
-export function ouvrirDialogue({ surFermer }) {
-    const { nom, replique } = pnj();
+export function ouvrirDialogue(point, { surFermer }) {
+    const { nom, replique, dialogue } = point.donnees;
     const idReplique = 'wt-replique';
     const bulle = el('p', { id: idReplique, class: 'wt-dialogue__replique' }, replique);
     const choix = el('div', { class: 'wt-dialogue__choix' });
     // La zone `#annonce` de la page est inerte tant que le panneau modal est ouvert : la réponse est lue ici
     const suite = el('div', { class: 'wt-dialogue__suite', 'aria-live': 'polite' });
     const panneau = ouvrirPanneau({
-        titre: libelle({ type: 'pnj' }),
+        titre: libelle(point),
         classe: 'wt-panneau--dialogue',
         contenu: [bulle, suite, choix],
         decrit: idReplique,
         surFermer,
     });
-    const repondre = (n) => {
-        const reponse = pnj()[`reponse${n}`];
-        const auRevoir = el('button', {
+    const auRevoir = () => {
+        const bouton = el('button', {
             type: 'button', class: 'nv-bouton nv-bouton--principal', 'aria-describedby': 'wt-reponse', onclick: () => panneau.fermer(),
         }, 'Au revoir');
-        choix.replaceChildren(auRevoir);
-        suite.replaceChildren(
-            el('p', { class: 'wt-dialogue__joueur' }, el('span', { class: 'nv-doux' }, 'Vous : '), pnj()[`choix${n}`]),
-            el('p', { id: 'wt-reponse', class: 'wt-dialogue__replique' }, el('strong', {}, `${nom} : `), reponse));
-        auRevoir.focus();
+        choix.replaceChildren(bouton);
+        return bouton;
     };
-    choix.append(...[1, 2].map((n) => el('button', { type: 'button', class: 'nv-bouton', onclick: () => repondre(n) }, pnj()[`choix${n}`])));
+    const repondre = ({ choix: texte, reponse }) => {
+        const bouton = auRevoir();
+        suite.replaceChildren(
+            el('p', { class: 'wt-dialogue__joueur' }, el('span', { class: 'nv-doux' }, 'Vous : '), texte),
+            el('p', { id: 'wt-reponse', class: 'wt-dialogue__replique' }, el('strong', {}, `${nom} : `), reponse));
+        bouton.focus();
+    };
+    // Sans choix configuré (textes vides), seulement « Au revoir »
+    if (dialogue.length) choix.append(...dialogue.map((d) => el('button', { type: 'button', class: 'nv-bouton', onclick: () => repondre(d) }, d.choix)));
+    else auRevoir();
     choix.querySelector('button').focus();
     return panneau;
 }
 
 /** Fiche d'un objet : nom, dessin, texte ; « Mettre dans le carnet » ou « Laisser ». */
 export function ouvrirFiche(point, { surRamasser, surFermer }) {
-    const { nom, texte } = objet(point.id);
+    const { nom, texte } = point.donnees;
     let panneau = null;
     const mettre = el('button', {
         type: 'button',
@@ -69,7 +74,7 @@ export function ouvrirFiche(point, { surRamasser, surFermer }) {
         classe: 'wt-panneau--fiche',
         decrit: 'wt-fiche-texte',
         contenu: [
-            el('img', { class: 'wt-fiche__dessin', src: `images/${point.id}.svg`, alt: '', width: '160', height: '120' }),
+            el('img', { class: 'wt-fiche__dessin', src: imageObjet(point.donnees), alt: '', width: '160', height: '120' }),
             el('p', { id: 'wt-fiche-texte' }, texte),
             el('div', { class: 'wt-panneau__actions' },
                 mettre,
@@ -81,28 +86,62 @@ export function ouvrirFiche(point, { surRamasser, surFermer }) {
     return panneau;
 }
 
-/** Carnet de voyage : lieux visités, objets ramassés, cases « à trouver » pour les autres. */
-export function ouvrirCarnet(carnet, { garde, surFermer }) {
-    const titreLieu = etatLocal.config.titre || etatLocal.nom;
-    const lieux = el('ul', { class: 'wt-carnet__lieux' },
-        LIEUX.map((id) => el('li', {}, carnet.lieux.includes(id) ? `${titreLieu} : visité` : `${titreLieu} : à visiter`)));
-    const objets = el('ul', { class: 'wt-carnet__objets' }, OBJETS.map((id) => {
-        if (!carnet.objets.includes(id)) {
-            return el('li', { class: 'wt-carnet__objet wt-carnet__objet--a-trouver' },
-                el('span', { class: 'wt-carnet__case', 'aria-hidden': 'true' }, '?'), 'À trouver');
-        }
-        return el('li', { class: 'wt-carnet__objet' },
-            el('img', { src: `images/${id}.svg`, alt: '', width: '80', height: '60' }), objet(id).nom);
-    }));
+/**
+ * Point de sortie : partir vers la destination `suivante` (son titre), ou rester. `surPartir()` après la fermeture du
+ * panneau.
+ */
+export function ouvrirSortie(point, suivante, { surPartir, surFermer }) {
+    let partir = false;
+    let panneau = null;
+    const bouton = el('button', {
+        type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => { partir = true; panneau.fermer(); },
+    }, 'Partir');
+    panneau = ouvrirPanneau({
+        titre: point.libelle,
+        classe: 'wt-panneau--sortie',
+        decrit: 'wt-sortie-texte',
+        contenu: [
+            el('p', { id: 'wt-sortie-texte' }, `Prochaine destination : ${suivante.titre}.`),
+            el('div', { class: 'wt-panneau__actions' },
+                bouton,
+                el('button', { type: 'button', class: 'nv-bouton', onclick: () => panneau.fermer() }, 'Rester ici')),
+        ],
+        focus: bouton,
+        surFermer: () => {
+            surFermer();
+            if (partir) surPartir();
+        },
+    });
+    return panneau;
+}
+
+/** Carnet de voyage : par destination, le lieu (visité ou non), les objets ramassés et des cases « à trouver ». */
+export function ouvrirCarnet(carnet, voyage, { garde, surFermer }) {
+    const sections = voyage.map((destination) => {
+        const visite = carnet.lieux.includes(cleLieu(destination));
+        const objets = destination.points.filter((p) => p.type === 'objet');
+        const idTitre = `wt-carnet-${destination.rang}`;
+        return el('section', { class: 'wt-carnet__destination', 'aria-labelledby': idTitre },
+            el('h3', { id: idTitre, class: 'wt-panneau__sous-titre' },
+                destination.titre, el('span', { class: 'nv-doux nv-petit' }, ` · ${visite ? 'visité' : 'à visiter'}`)),
+            objets.length
+                ? el('ul', { class: 'wt-carnet__objets', 'aria-label': `Objets (${compteObjets(carnet, destination)})` }, objets.map((p) => {
+                    if (!carnet.objets.includes(cleObjet(destination, p.id))) {
+                        return el('li', { class: 'wt-carnet__objet wt-carnet__objet--a-trouver' },
+                            el('span', { class: 'wt-carnet__case', 'aria-hidden': 'true' }, '?'), 'À trouver');
+                    }
+                    return el('li', { class: 'wt-carnet__objet' },
+                        el('img', { src: imageObjet(p.donnees), alt: '', width: '80', height: '60' }), p.donnees.nom);
+                }))
+                : el('p', { class: 'nv-petit nv-doux' }, 'Aucun objet à trouver ici.'));
+    });
     let panneau = null;
     panneau = ouvrirPanneau({
         titre: 'Carnet de voyage',
         classe: 'wt-panneau--carnet',
         contenu: [
-            el('h3', { class: 'wt-panneau__sous-titre' }, 'Lieux'),
-            lieux,
-            el('h3', { class: 'wt-panneau__sous-titre' }, `Objets (${compteObjets(carnet)})`),
-            objets,
+            // Seule la liste défile (3 destinations de 6 objets) : le titre et « Fermer » restent visibles
+            el('div', { class: 'wt-carnet__liste' }, sections),
             garde ? null : el('p', { class: 'nv-petit nv-doux' }, 'Sans joueur connecté, le carnet n’est pas gardé après cette visite.'),
             el('div', { class: 'wt-panneau__actions' },
                 el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => panneau.fermer() }, 'Fermer')),

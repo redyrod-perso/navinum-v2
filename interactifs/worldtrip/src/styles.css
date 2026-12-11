@@ -152,10 +152,15 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 }
 
 /* Fiche d'objet */
-.wt-fiche__dessin { display: block; width: 160px; height: auto; margin: 0 auto var(--nv-esp-2); }
+.wt-fiche__dessin { display: block; width: 160px; height: auto; max-height: 120px; object-fit: contain; margin: 0 auto var(--nv-esp-2); }
 
 /* Carnet de voyage : objets trouvés et cases « à trouver » */
-.wt-carnet__lieux { margin: 0; padding-inline-start: var(--nv-esp-4); }
+/* Le panneau ne défile pas : seule la liste des destinations défile, le titre et « Fermer » restent visibles */
+.wt-panneau--carnet[open] { display: flex; flex-direction: column; overflow: hidden; }
+.wt-panneau--carnet .wt-panneau__corps { display: flex; flex-direction: column; min-height: 0; }
+.wt-carnet__liste { overflow: auto; min-height: 0; overscroll-behavior: contain; }
+.wt-carnet__liste > :first-child .wt-panneau__sous-titre { margin-top: 0; }
+.wt-carnet__objet img { object-fit: contain; }
 .wt-carnet__objets { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--nv-esp-2); }
 .wt-carnet__objet {
     display: grid;
@@ -248,7 +253,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     body.nv-avec-bandeau .wt-panneau { max-width: calc(100% - var(--nv-bandeau-colonne, 0px) - 2 * var(--nv-esp-2)); translate: calc(var(--nv-bandeau-colonne, 0px) / -2) 0; }
     body.nv-avec-bandeau .wt-panneau--dialogue { translate: none; margin-right: calc(var(--nv-bandeau-colonne, 0px) + var(--nv-esp-2) + env(safe-area-inset-right)); }
     .wt-panneau__titre { font-size: var(--nv-taille); margin-bottom: var(--nv-esp-1); }
-    .wt-fiche__dessin { width: 112px; }
+    .wt-fiche__dessin { width: 112px; max-height: 84px; }
     .wt-action { bottom: var(--nv-esp-2); }
 }
 
