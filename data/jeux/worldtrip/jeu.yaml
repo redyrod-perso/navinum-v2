@@ -1,13 +1,16 @@
-# Jeu « WorldTrip » (#373, missions #392) : l'interactif (importé de son manifeste), une exposition et un parcours dont
-# le placement porte le voyage du lot 1 (le marché, Rosa, les citrons et l'amphore) et la mission de démonstration de
-# Rosa : un quiz devant les citrons, puis un dialogue avec elle. La bonne réponse, les indices et l'explication de chaque
-# étape sont des champs secrets : ils restent sur le serveur (jamais dans le manifeste public ni dans la configuration
-# envoyée au navigateur), le serveur juge chaque réponse. Format : data/jeux/README.md.
+# Jeu « WorldTrip » (#373, missions #392) : l'interactif (importé de son manifeste), une exposition et deux parcours,
+# deux voyages réglés par la seule configuration de leur placement :
+# - « Le marché méditerranéen » : le voyage du lot 1 (le marché, Rosa, les citrons et l'amphore) et la mission de Rosa,
+#   une étape de chaque type : un quiz devant les citrons, un dialogue avec elle, puis l'amphore à lui rapporter ;
+# - « Le village côtier » : Marco le pêcheur et sa mission (un dialogue, puis son filet à lui rapporter).
+# La bonne réponse, les indices et l'explication de chaque étape sont des champs secrets : ils restent sur le serveur
+# (jamais dans le manifeste public ni dans la configuration envoyée au navigateur), le serveur juge chaque réponse. XP et
+# médailles : règles du manifeste (événement `mission.terminee`). Format : data/jeux/README.md.
 #
-# Contrôles (test JeuWorldTripMissionsTest) : la mission se joue de bout en bout, jugée par le serveur ; aucun secret
-# dans la configuration publique.
+# Contrôles (test JeuWorldTripMissionsTest) : les missions se jouent de bout en bout, jugées par le serveur ; aucun
+# secret dans la configuration publique ; XP et médailles attribués par les règles.
 titre: WorldTrip
-description: Voyage éducatif en 3D, le marché au bord de la mer et la mission de Rosa (un quiz, un dialogue) ; une exposition et un parcours.
+description: Voyage éducatif en 3D, le marché au bord de la mer et la mission de Rosa (un quiz, un dialogue, une collecte), le village côtier et celle de Marco ; une exposition et deux parcours.
 environnements: [dev, prod, test]
 
 interactif:
@@ -57,14 +60,15 @@ parcours:
                   nom: Une amphore d'huile d'olive
                   texte: "Depuis l'Antiquité, on transporte l'huile, le vin et le grain dans des amphores en terre cuite. Les Grecs et les Romains en chargeaient des milliers dans leurs bateaux. L'olivier pousse tout autour de la Méditerranée."
                   forme: amphore
-              # Mission de démonstration (#392) : `solution` (numéro du bon choix), `indices` et `explication` sont secrets.
-              # Chaque choix a sa réaction, le bon compris (jamais montrée) : un seul choix sans réaction trahirait la réponse
+              # Mission de démonstration (#392) : `solution` (numéro du bon choix, ou emplacement de l'objet à rapporter),
+              # `indices` et `explication` sont secrets. Chaque choix (et chaque objet) a sa réaction, le bon compris (jamais
+              # montrée) : un seul sans réaction trahirait la réponse
               missions:
                 - id: etal-de-rosa
                   pnj: marche/etal-poissons
                   titre: L'étal de Rosa
-                  introduction: "Tu tombes bien ! Le marché va bientôt ouvrir et j'ai besoin d'un coup de main. Va jeter un œil aux citrons de mon voisin, puis reviens me voir : j'ai une question pour toi."
-                  conclusion: "Merci ! Mon étal est prêt et mes sardines resteront fraîches jusqu'au soir. Tu ferais une sacrée marchande !"
+                  introduction: "Tu tombes bien ! Le marché va bientôt ouvrir et j'ai besoin d'un coup de main. Va jeter un œil aux citrons de mon voisin, puis reviens me voir : j'ai une question pour toi. Et il me faudra de quoi garder mon huile d'olive…"
+                  conclusion: "Merci ! Mon étal est prêt, mes sardines resteront fraîches jusqu'au soir et mon huile est à l'abri. Tu ferais une sacrée marchande !"
                   etapes:
                     - type: quiz
                       emplacement: marche/devant-citrons
@@ -97,3 +101,83 @@ parcours:
                         - Le poisson s'abîme vite quand il a chaud.
                         - Regarde ce qu'il y a sous les poissons de l'étal.
                       explication: "Le poisson frais se garde au froid : sur la glace pilée, il reste frais toute la journée. Autrefois, sans glace, on salait les sardines pour les garder des mois."
+                    - type: collecte
+                      consigne: Rapporte à Rosa ce qui sert à conserver l'huile
+                      texte: "Mon huile d'olive tourne au soleil… Tu m'as trouvé de quoi la garder ?"
+                      reaction: "Merci, mais ce n'est pas ce qu'il me faut. Garde-le !"
+                      reactions:
+                        - objet: marche/devant-citrons
+                          reaction: "Des citrons ? Pour l'huile ? Ils iront plutôt sur mes sardines grillées !"
+                        - objet: marche/pres-fontaine
+                          reaction: "Hmm… regarde bien ce que tu tiens."
+                      solution: [marche/pres-fontaine]
+                      indices:
+                        - Cherche un grand récipient en terre cuite.
+                        - Les Romains y transportaient l'huile dans leurs bateaux.
+                      explication: "Bouchée et à l'abri de la lumière, l'huile se garde longtemps dans une amphore en terre cuite. Les Romains en remplissaient des milliers pour la transporter dans tout l'Empire."
+
+  village-cotier:
+    libelle: Le village côtier
+    ordre: 2
+    expositions: ['@exposition:tour-du-monde']
+    interactifs:
+      - interactif: '@interactif:worldtrip'
+        ordre: 1
+        config:
+          bandeau: true
+          destinations:
+            - scene: village
+              titre: Le village côtier
+              accueil: "Le jour se lève sur le petit port. Les barques rentrent de la pêche : va donner un coup de main aux pêcheurs."
+              pnj:
+                - emplacement: village/quai-barques
+                  nom: Marco
+                  metier: pêcheur
+                  apparence: pecheur
+                  replique: Belle journée, hein ? Les barques sont rentrées, maintenant il faut tout ranger avant ce soir.
+                  choix: ['Je peux vous aider ?', 'Bonne journée !']
+                  reponses:
+                    - "Avec plaisir ! J'aurai sûrement une mission pour toi."
+                    - "À toi aussi ! Passe me voir sur le quai si tu t'ennuies."
+              objets:
+                - emplacement: village/pres-filets
+                  nom: Un filet de pêche
+                  texte: "Les filets sont réparés à la main sur le quai, maille après maille. Un bon filet dure des années s'il est rincé et séché après chaque sortie."
+                  forme: filet
+                - emplacement: village/bout-ponton
+                  nom: Un coquillage
+                  texte: "Les coquillages poussent leur coquille toute leur vie, en couches, comme les cernes d'un arbre."
+                  forme: coquillage
+              missions:
+                - id: filet-de-marco
+                  pnj: village/quai-barques
+                  titre: Le filet de Marco
+                  introduction: "Demain, je sors à l'aube. Réponds d'abord à ma question de vieux marin, puis retrouve mon filet : je l'ai laissé quelque part sur le port."
+                  conclusion: "Mon filet ! Grâce à toi, la pêche de demain est sauvée."
+                  etapes:
+                    - type: dialogue
+                      consigne: Réponds à la question de Marco
+                      texte: "À ton avis, quand vaut-il mieux sortir en barque ?"
+                      choix:
+                        - texte: "Par grand vent, ça va plus vite"
+                          reaction: "Par grand vent ? La barque se retournerait !"
+                        - texte: "Quand la mer est calme, à l'aube"
+                          reaction: "Hmm… pense à la mer de ce matin."
+                        - texte: "La nuit, pendant l'orage"
+                          reaction: "Personne ne sort pendant l'orage, petit !"
+                      solution: ['2']
+                      indices:
+                        - Une petite barque craint les vagues.
+                      explication: "Au lever du jour, le vent est souvent faible et la mer calme : les pêcheurs partent tôt et rentrent avant la brise de l'après-midi."
+                    - type: collecte
+                      consigne: Rapporte son filet à Marco
+                      texte: "Alors, tu l'as trouvé, mon filet ?"
+                      reactions:
+                        - objet: village/pres-filets
+                          reaction: "Hmm… ce n'est pas tout à fait ça."
+                        - objet: village/bout-ponton
+                          reaction: "Joli coquillage ! Mais il ne m'aidera pas à pêcher."
+                      solution: [village/pres-filets]
+                      indices:
+                        - Il sèche près de l'endroit où on répare les filets.
+                      explication: "Un filet rincé à l'eau douce et séché au soleil ne pourrit pas : c'est pour ça que les pêcheurs les étendent sur le quai."

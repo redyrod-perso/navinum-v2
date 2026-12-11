@@ -1,12 +1,64 @@
 {
   "id": "321b5d33-b5da-446b-9b93-089f113df25a",
   "libelle": "WorldTrip",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "editeur": "Navinum",
-  "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets et remplit son carnet de voyage, au clavier et à la souris ou au doigt. Destinations, personnages et objets se règlent dans l'admin.",
+  "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
   "pointEntree": "index.html",
-  "events": [],
+  "events": [
+    {
+      "type": "mission.terminee",
+      "description": "Mission réussie (toutes ses étapes réglées), envoyée une fois par mission. Payload : { groupe, joueur, mission (identifiant) }. Le serveur reprend le résultat de la partie solo (scoreSession) : total (étapes), indices (demandés), termine."
+    }
+  ],
+  "gamification": {
+    "regles": {
+      "xp": [
+        {
+          "evenement": "mission.terminee",
+          "points": "max(10, total * 15 - indices * 5)",
+          "typologie": "Joueur",
+          "si": "termine"
+        },
+        {
+          "evenement": "mission.terminee",
+          "points": "20",
+          "typologie": "Joueur",
+          "si": "termine and indices == 0"
+        }
+      ],
+      "medailles": [
+        {
+          "medaille": "Première mission",
+          "evenement": "mission.terminee",
+          "si": "termine"
+        },
+        {
+          "medaille": "Mission sans indice",
+          "evenement": "mission.terminee",
+          "si": "termine and indices == 0"
+        }
+      ],
+      "scoreSession": [
+        "mission.terminee"
+      ]
+    },
+    "medailles": [
+      {
+        "libelle": "Première mission",
+        "description": "Une première mission de voyage accomplie.",
+        "condition": "Réussir une mission confiée par un personnage.",
+        "unique": true
+      },
+      {
+        "libelle": "Mission sans indice",
+        "description": "Une mission de voyage réussie sans demander un seul indice.",
+        "condition": "Réussir une mission sans aucun indice.",
+        "unique": true
+      }
+    ]
+  },
   "configSchema": {
     "type": "object",
     "x-navinum": {
@@ -404,7 +456,6 @@
                         "type",
                         "consigne",
                         "texte",
-                        "choix",
                         "solution"
                       ],
                       "properties": {
@@ -413,12 +464,14 @@
                           "type": "string",
                           "enum": [
                             "quiz",
-                            "dialogue"
+                            "dialogue",
+                            "collecte"
                           ],
                           "options": {
                             "enum_titles": [
                               "Quiz : une question et ses choix",
-                              "Dialogue : une réplique et les réponses du joueur"
+                              "Dialogue : une réplique et les réponses du joueur",
+                              "Collecte : rapporter un objet à un personnage"
                             ]
                           },
                           "default": "quiz"
@@ -477,7 +530,7 @@
                               "Le village côtier · à côté des caisses de poissons"
                             ]
                           },
-                          "description": "Le personnage (quiz ou dialogue) ou l'objet (quiz) de cette destination devant lequel l'étape se joue. Vide : le personnage qui confie la mission. Un objet déjà mis dans le carnet : l'étape se joue avec le personnage de la mission.",
+                          "description": "Le personnage (quiz, dialogue, collecte) ou l'objet (quiz) de cette destination devant lequel l'étape se joue. Vide : le personnage qui confie la mission. Collecte : le personnage à qui rapporter l'objet. Un objet déjà mis dans le carnet : l'étape se joue avec le personnage de la mission.",
                           "default": ""
                         },
                         "texte": {
@@ -485,12 +538,12 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 400,
-                          "description": "Quiz : la question. Dialogue : ce que dit le personnage.",
+                          "description": "Quiz : la question. Dialogue : ce que dit le personnage. Collecte : ce qu'il dit quand le joueur revient le voir.",
                           "format": "textarea"
                         },
                         "choix": {
-                          "title": "Choix du joueur",
-                          "description": "2 à 4 réponses, numérotées dans cet ordre (1, 2…).",
+                          "title": "Choix du joueur (quiz, dialogue)",
+                          "description": "2 à 4 réponses, numérotées dans cet ordre (1, 2…). Inutile pour une collecte.",
                           "type": "array",
                           "minItems": 2,
                           "maxItems": 4,
@@ -516,17 +569,129 @@
                             }
                           }
                         },
+                        "reaction": {
+                          "title": "Réaction à un mauvais objet (collecte)",
+                          "type": "string",
+                          "maxLength": 300,
+                          "description": "Ce que dit le personnage en rendant un objet qui n'est pas le bon. Vide : une réaction par défaut."
+                        },
+                        "reactions": {
+                          "title": "Réactions par objet (collecte, facultatives)",
+                          "description": "Remplacent la réaction par défaut pour ces objets. Publiques : n'y écrivez jamais la bonne réponse, et donnez-en une à tous les objets de la destination ou à aucun (un seul objet sans réaction trahirait le bon).",
+                          "type": "array",
+                          "maxItems": 6,
+                          "items": {
+                            "title": "Réaction",
+                            "type": "object",
+                            "required": [
+                              "objet",
+                              "reaction"
+                            ],
+                            "properties": {
+                              "objet": {
+                                "title": "Objet",
+                                "type": "string",
+                                "enum": [
+                                  "marche/devant-citrons",
+                                  "marche/pres-fontaine",
+                                  "marche/devant-olives",
+                                  "marche/devant-epices",
+                                  "marche/sous-arcade",
+                                  "marche/bord-de-mer",
+                                  "marche/pres-jarres",
+                                  "marche/pres-caisses",
+                                  "village/bout-ponton",
+                                  "village/quai-barques",
+                                  "village/sous-olivier",
+                                  "village/pres-filets",
+                                  "village/barque-a-terre",
+                                  "village/banc-place",
+                                  "village/pres-caisses"
+                                ],
+                                "options": {
+                                  "enum_titles": [
+                                    "Le marché · devant l'étal aux citrons",
+                                    "Le marché · au bord de la fontaine, côté nord-est",
+                                    "Le marché · devant l'étal aux olives",
+                                    "Le marché · devant l'étal aux épices",
+                                    "Le marché · sous l'arcade",
+                                    "Le marché · au bord de l'eau, près du parapet",
+                                    "Le marché · près des jarres",
+                                    "Le marché · à côté des caisses",
+                                    "Le village côtier · au bout du ponton",
+                                    "Le village côtier · sur le quai, près des barques",
+                                    "Le village côtier · à l'ombre de l'olivier",
+                                    "Le village côtier · près des filets qui sèchent",
+                                    "Le village côtier · à côté de la barque tirée sur la grève",
+                                    "Le village côtier · près du banc de la place",
+                                    "Le village côtier · à côté des caisses de poissons"
+                                  ]
+                                },
+                                "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
+                              },
+                              "reaction": {
+                                "title": "Réaction",
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300
+                              }
+                            }
+                          }
+                        },
                         "solution": {
                           "title": "Bonne réponse (secrète)",
-                          "description": "Le numéro du bon choix (1 à 4). Jugée par le serveur, jamais envoyée au navigateur.",
+                          "description": "Quiz, dialogue : le numéro du bon choix. Collecte : l'objet (ou les objets) accepté. Jugée par le serveur, jamais envoyée au navigateur.",
                           "type": "array",
                           "minItems": 1,
                           "maxItems": 6,
+                          "uniqueItems": true,
                           "items": {
                             "title": "Réponse acceptée",
                             "type": "string",
-                            "minLength": 1,
-                            "maxLength": 60
+                            "enum": [
+                              "1",
+                              "2",
+                              "3",
+                              "4",
+                              "marche/devant-citrons",
+                              "marche/pres-fontaine",
+                              "marche/devant-olives",
+                              "marche/devant-epices",
+                              "marche/sous-arcade",
+                              "marche/bord-de-mer",
+                              "marche/pres-jarres",
+                              "marche/pres-caisses",
+                              "village/bout-ponton",
+                              "village/quai-barques",
+                              "village/sous-olivier",
+                              "village/pres-filets",
+                              "village/barque-a-terre",
+                              "village/banc-place",
+                              "village/pres-caisses"
+                            ],
+                            "options": {
+                              "enum_titles": [
+                                "Choix 1",
+                                "Choix 2",
+                                "Choix 3",
+                                "Choix 4",
+                                "Objet : Le marché · devant l'étal aux citrons",
+                                "Objet : Le marché · au bord de la fontaine, côté nord-est",
+                                "Objet : Le marché · devant l'étal aux olives",
+                                "Objet : Le marché · devant l'étal aux épices",
+                                "Objet : Le marché · sous l'arcade",
+                                "Objet : Le marché · au bord de l'eau, près du parapet",
+                                "Objet : Le marché · près des jarres",
+                                "Objet : Le marché · à côté des caisses",
+                                "Objet : Le village côtier · au bout du ponton",
+                                "Objet : Le village côtier · sur le quai, près des barques",
+                                "Objet : Le village côtier · à l'ombre de l'olivier",
+                                "Objet : Le village côtier · près des filets qui sèchent",
+                                "Objet : Le village côtier · à côté de la barque tirée sur la grève",
+                                "Objet : Le village côtier · près du banc de la place",
+                                "Objet : Le village côtier · à côté des caisses de poissons"
+                              ]
+                            }
                           },
                           "x-navinum": {
                             "secret": true,

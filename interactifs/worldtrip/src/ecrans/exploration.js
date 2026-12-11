@@ -61,9 +61,10 @@ export function ecranExploration(actions, destination) {
         if (!reperes.has(id)) {
             const etiquette = el('span', { class: 'wt-repere__etiquette', hidden: true });
             const losange = el('span', { class: 'wt-repere__losange' });
-            const noeud = el('div', { class: 'wt-repere' }, losange, etiquette);
+            const signe = el('span', { class: 'wt-repere__signe', hidden: true }, '!');
+            const noeud = el('div', { class: 'wt-repere' }, losange, signe, etiquette);
             calque.append(noeud);
-            reperes.set(id, { noeud, losange, etiquette, texte: '' });
+            reperes.set(id, { noeud, losange, signe, etiquette, texte: '', mission: null });
         }
         return reperes.get(id);
     };
@@ -96,8 +97,10 @@ export function ecranExploration(actions, destination) {
             if (texte && boutonAction.textContent !== texte) boutonAction.textContent = texte;
         },
         /**
-         * Place les repères : `liste` = [{ id, ecran: { x, y } | null, distance, libelle, aPortee }]. L'étiquette « nom ·
-         * distance » n'apparaît qu'à portée ; un point absent de la liste (objet ramassé) perd son repère.
+         * Place les repères : `liste` = [{ id, ecran: { x, y } | null, distance, libelle, aPortee, mission }]. L'étiquette
+         * « nom · distance » n'apparaît qu'à portée ; un point absent de la liste (objet ramassé) perd son repère.
+         * `mission` (#392) : 'offre' (« ! » : ce personnage confie une mission) ou 'cible' (lieu de l'étape en cours,
+         * étiquette et distance toujours visibles), en corail ; null sinon.
          */
         reperes(liste) {
             const vus = new Set();
@@ -109,7 +112,14 @@ export function ecranExploration(actions, destination) {
                 // Le losange grossit à l'approche (CSS : --wt-echelle) ; l'étiquette garde sa taille de texte
                 r.noeud.style.transform = `translate(${point.ecran.x.toFixed(1)}px, ${point.ecran.y.toFixed(1)}px)`;
                 r.losange.style.setProperty('--wt-echelle', echelleRepere(point.distance).toFixed(2));
-                const texte = point.aPortee ? `${point.libelle} · ${texteDistance(point.distance)}` : '';
+                if (point.mission !== r.mission) {
+                    r.mission = point.mission;
+                    r.noeud.classList.toggle('wt-repere--offre', point.mission === 'offre');
+                    r.noeud.classList.toggle('wt-repere--cible', point.mission === 'cible');
+                    r.signe.hidden = point.mission !== 'offre';
+                }
+                const texte = point.aPortee || point.mission === 'cible'
+                    ? `${point.mission === 'cible' ? 'Mission : ' : ''}${point.libelle} · ${texteDistance(point.distance)}` : '';
                 if (texte !== r.texte) {
                     r.texte = texte;
                     r.etiquette.textContent = texte;

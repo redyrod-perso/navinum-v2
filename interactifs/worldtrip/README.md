@@ -10,7 +10,8 @@ images par seconde avant la suite (multijoueur, bot, missions, enseignants : tic
   (`docs/projet/kit-developpeur.md`, « Babylon.js pour la 3D »).
 - Navinum n'est joint que par la librairie `@navinum/api` : configuration, bandeau, joueur (`api.auth.reprendre()`)
   et mémoire du joueur (`api.memoire` : carnet et réglages). Aucun événement ni gamification au lot 1. Depuis le lot 3
-  (#392), une partie solo par mission (`api.multijoueur.partie`), jugée par l'épreuve du serveur.
+  (#392), une partie solo par mission (`api.multijoueur.partie`), jugée par l'épreuve du serveur, et l'événement
+  `mission.terminee` (`api.gamification.evenement`) : XP et médailles par les règles du manifeste.
 
 ```bash
 npm ci && npm test && npm run build                 # logique testée, puis build commité
@@ -217,7 +218,7 @@ modèle de personnage au lot 2.
   destination, 1 à 5 étapes, type connu, consigne et texte, lieu dans la destination (un dialogue avec un PNJ), 2 à 4
   choix tous nommés. Les rangs des étapes sont ceux du serveur : une étape invalide fait ignorer **toute la mission**
   (message avec `?debug`), jamais seulement l'étape.
-- **Mémoire** (version 3) : `missions: { reussies: [{ id, i, e }], enCours: { id, etape, essais, indices, e, n } }` :
+- **Mémoire** (version 3) : `missions: { reussies: [{ id, i, e, x }], enCours: { id, etape, essais, indices, e, n } }` (`x` : XP gagnés, partie 2 ; un essai de collecte : l'emplacement de l'objet donné) :
   missions réussies (indices demandés, explications découvertes), mission en cours (choix déjà essayés et indices
   révélés de l'étape en cours, explications déjà vues, indices demandés). Mesurée comme Navinum (JSON de PHP, accents
   échappés : `tailleJson()`) et gardée sous 4 000 octets : les plus vieilles explications cèdent la place, les
@@ -232,7 +233,41 @@ modèle de personnage au lot 2.
 - **Tests** : `tests/missions.test.js` (lecture et éléments invalides, ce que propose un point, enchaînement, reprise,
   mémoire et sa taille, schéma) ; côté Symfony, `JeuWorldTripMissionsTest` (mission jugée de bout en bout, indices un
   par un, explication après la réussite seulement, rien de secret dans la configuration publique ni le manifeste).
-- **Partie 2** : étape de collecte, repères de mission, onglet « Missions » du carnet, gamification (XP, médailles).
+
+## Lot 3, partie 2/2 : collecte, repères, carnet et gamification (#392)
+
+- **Étape collecte** (`type: collecte`) : « Rapporte à Rosa ce qui sert à conserver l'huile ». Elle se joue chez un
+  PNJ (`emplacement`, vide : celui de la mission) : `texte` est ce qu'il dit quand le joueur revient, « Donner… »
+  propose les objets **de la destination déjà dans le carnet** (dessin et nom ; aucun : « explorez, ramassez, puis
+  revenez »). La réponse envoyée est l'emplacement de l'objet, `scène/emplacement` (`reponsesDeLEtape()`) ; la
+  `solution` secrète en accepte un ou plusieurs. Dans l'admin, la bonne réponse se choisit dans une liste : « Choix 1 »
+  à « Choix 4 » (quiz, dialogue), puis les emplacements d'objets. Un mauvais objet est rendu (il reste dans le carnet,
+  grisé « déjà essayé ») avec la réaction du PNJ : `reaction` (par défaut, sinon un texte du jeu) ou `reactions:
+  [{ objet, reaction }]` par objet, publiques : à tous les objets de la destination ou à aucun. Revérifié : une
+  collecte se joue avec un PNJ, et sa destination a au moins un objet.
+- **Repères de mission** (`marquesDeMission()`) : « ! » corail au-dessus des PNJ qui ont une mission à confier (sans
+  mission en cours : une à la fois) ; la cible de l'étape en cours (objet ou PNJ, celui de la mission si l'objet a été
+  ramassé) en corail, avec « Mission : nom · distance » toujours visible (les objets restent en or). « Autour de moi »
+  le dit aussi : « mission à confier », « étape de mission ».
+- **Carnet** : onglets « Objets » et « Missions n/N » (motif ARIA des onglets : flèches, Début, Fin ; seule la liste
+  défile), par destination qui a des missions (`missionsDuCarnet()`) : réussies (« +40 XP · 1 indice », « Choses
+  apprises » repliées ; sans explication gardée en mémoire, la réussite seule), en cours (étape et consigne), « Mission
+  à découvrir ».
+- **Gamification** (`gamification` du manifeste, `scoreSession: ["mission.terminee"]`) : à la fin de chaque mission,
+  `mission.terminee` `{ groupe, joueur, mission }` (`signalerFin()` de `src/partie.js`), **avant** de quitter la
+  partie : le serveur y reprend `total` (étapes), `indices` et `termine`. XP : `max(10, total * 15 - indices * 5)`,
+  plus 20 sans indice ; médailles uniques « Première mission » et « Mission sans indice » (pas « Sans un indice » :
+  ce libellé est celui des Archives oubliées, les médailles sont partagées entre jeux). « Mission réussie » affiche
+  « +40 XP » et les médailles gagnées (`role="status"`) ; les XP restent dans la mémoire (`reussies[].x`) pour le
+  carnet. La réussite n'est écrite en mémoire qu'après l'événement : une page fermée avant le retrouve au
+  rechargement (partie finie : XP comptés à ce moment-là, une seule fois).
+- **Exemple** (jeu de données) : la mission de Rosa en 3 étapes, une de chaque type (quiz devant les citrons, dialogue,
+  l'amphore à rapporter), et un second parcours, « Le village côtier », avec Marco et sa mission (un dialogue, son
+  filet à rapporter) : deux placements, deux voyages aux missions différentes, sans changement de code.
+- **Tests** : `tests/missions.test.js` (collecte, réponses proposées, repères, carnet, XP, mémoire, manifeste) ; côté
+  Symfony, `JeuWorldTripMissionsTest` (3 étapes dont la collecte, second voyage jugé avec ses solutions) et
+  `JeuWorldTripGamificationTest` (35 XP et « Première mission » avec 2 indices, 30 + 20 XP et « Mission sans indice »
+  sans indice ; rien pour une mission pas finie, quoi que dise le navigateur).
 
 ## Organisation
 
@@ -244,7 +279,8 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   proximite.js    points d'intérêt présents, distances, point à portée, « Autour de moi », taille des repères
   trajet.js       chemin jusqu'à un point (A* sur une grille), suivi du trajet (arrivée, abandon), commande
   carnet.js       carnet de tout le voyage et réglages : lecture sûre de api.memoire (versions 1 à 3), ajout, écriture
-  missions.js     missions (#392) : lecture sûre, pointeur de l'épreuve, ce que propose un point, enchaînement, mémoire bornée
+  missions.js     missions (#392) : lecture sûre, pointeur de l'épreuve, ce que propose un point, réponses (choix, objets
+                  à donner), repères, enchaînement, onglet du carnet, XP, mémoire bornée
   camera.js       orbite, zoom, recul sans traverser un mur (rayon contre boîtes), lissage
   qualite.js      crans, départ selon l'appareil, baisse après 3 s sous 30 i/s
   chargement.js   progression du chargement des modèles (octets, ou un pas par fichier compressé)
@@ -255,8 +291,10 @@ src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, 
                           projection des repères, boucle de rendu, qualité
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
 src/ecrans/       chargement, exploration (HUD, bandeau de mission, repères, bouton d'action, joystick), panneau (<dialog>),
-                  interactions (dialogue, fiche, carnet, autour de moi), missions (mission confiée, étape, réussite), menu
-src/partie.js     partie solo d'une mission (api.multijoueur.partie) : démarrer, vérifier, indice, reprendre, quitter
+                  interactions (dialogue, fiche, carnet et ses onglets, autour de moi), missions (mission confiée, étape,
+                  réussite et gains), menu
+src/partie.js     partie solo d'une mission (api.multijoueur.partie) : démarrer, vérifier, indice, reprendre, fin
+                  (mission.terminee), quitter
 src/affichage/    dom (el), annonce (aria-live), theme (couleurs --nv-* pour la scène)
 outils/blender/   scripts des modèles (commun.py, marche.py, village.py, personnage.py, objets.py)
 outils/schema.js  construit le configSchema du manifeste (catalogue, formes, apparences) : node outils/schema.js
