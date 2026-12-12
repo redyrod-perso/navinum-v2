@@ -53,7 +53,12 @@ npm run tournoi                       # bot (#334) : centaines de manches simul�
   (deux moteurs jouent la même manche comme deux appareils : même chemin, même tracé fermé, mêmes surfaces) et
   `tests/annonces.test.js` (plusieurs appareils simulés échangent les vrais signaux : capture, contact, totaux, départ,
   instantané). Côté page : `src/partie/reseau.js` (signaux, hôte, manches, annonces) et `src/ecrans/salle.js`
-  (accueil, code, salle d'attente) ; `src/contexte.js` (état commun) et `src/affichage/dom.js` (rendu).
+  (entrée en partie) ; `src/contexte.js` (état commun) et `src/affichage/dom.js` (rendu).
+  - **Entrée en partie commune (1.12.0, #426)** : créer, rejoindre par le code à 4 caractères ou le lien partagé, salle
+    d'attente et lancement sont les écrans de la librairie (`api.multijoueur.entree`) ; le jeu règle le niveau de départ
+    (celui à reprendre) et « Jouer seul » (partie lancée aussitôt, un mineur bot ajouté par le serveur). Places dans le
+    manifeste : `x-navinum.joueurs` `{ min: 1, max: 6, seul: true }`, `joueursMax` de l'étape les réduit. La salle
+    d'attente ne montre plus les places de départ ni le bot (attribués au lancement).
   - Journal temps réel (1.11.2, #425) : repères `manche.annoncee` / `manche.annonce-echec` (hôte), `manche.annonce-recue`,
     `manche.fin-recue`, `manche.attente`, `manche.depart` (`retard` en ms) par `api.tempsReel.journal.noter()`, pour
     savoir avec `app:temps-reel:chronologie` qui a reçu l'annonce de la manche suivante, et quand.
