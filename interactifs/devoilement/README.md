@@ -59,6 +59,9 @@ npm run tournoi                       # bot (#334) : centaines de manches simul�
     (celui à reprendre) et « Jouer seul » (partie lancée aussitôt, un mineur bot ajouté par le serveur). Places dans le
     manifeste : `x-navinum.joueurs` `{ min: 1, max: 6, seul: true }`, `joueursMax` de l'étape les réduit. La salle
     d'attente ne montre plus les places de départ ni le bot (attribués au lancement).
+    **1.12.1** : quand un niveau est à reprendre, sous le choix, le niveau de départ et un bouton discret
+    « Recommencer au niveau 1 » (ou « Reprendre au niveau N ») valable pour « Créer une partie » comme « Jouer seul »
+    (`niveauDeDepart`, `src/logique/niveaux.js`, testé).
   - Journal temps réel (1.11.2, #425) : repères `manche.annoncee` / `manche.annonce-echec` (hôte), `manche.annonce-recue`,
     `manche.fin-recue`, `manche.attente`, `manche.depart` (`retard` en ms) par `api.tempsReel.journal.noter()`, pour
     savoir avec `app:temps-reel:chronologie` qui a reçu l'annonce de la manche suivante, et quand.

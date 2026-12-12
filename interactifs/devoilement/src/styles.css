@@ -1,7 +1,11 @@
 /* Styles propres au jeu : uniquement des variables --nv-* du thème Navinum (marque blanche, aucune couleur en dur). */
 .dv-page { padding-block: var(--nv-esp-5) var(--nv-esp-6); }
 /* Accueil en réseau (#426) : les écrans communs d'entrée en partie occupent la page ; message et règles autour */
-.dv-accueil-reseau > .dv-regles, .dv-accueil-reseau__message { width: min(100% - 2 * var(--nv-esp-4), 48rem); margin: var(--nv-esp-4) auto; box-sizing: border-box; }
+.dv-accueil-reseau > .dv-regles, .dv-accueil-reseau > .dv-depart, .dv-accueil-reseau__message { width: min(100% - 2 * var(--nv-esp-4), 48rem); margin: var(--nv-esp-4) auto; box-sizing: border-box; }
+.dv-depart { align-items: start; }
+/* Écran du choix : sa hauteur seulement, pour que le niveau de départ suive les choix sans défiler en portrait */
+.dv-accueil-reseau > .nv-entree--choix:has(~ .dv-depart:not([hidden])) { min-height: 0; }
+.dv-recommencer { min-height: 44px; }
 
 /* Titre des écrans : le mineur du plateau en vignette (#319). mineur.png = 5 poses côte à côte. */
 .dv-titre { display: flex; align-items: center; gap: var(--nv-esp-2); }
@@ -222,6 +226,8 @@ body.nv-avec-bandeau .dv-jeu { min-height: calc(100dvh - var(--nv-bandeau-hauteu
 /* Téléphone en paysage, le cas prioritaire : plateau sur toute la hauteur à gauche, colonne étroite à droite avec
    l'essentiel en haut et les flèches en bas. Le bandeau Navinum est alors une colonne sur le bord droit (#197). */
 @media (orientation: landscape) and (max-height: 500px) {
+    /* Niveau de départ (#426) : texte et bouton sur une ligne, juste sous les choix */
+    .dv-accueil-reseau > .dv-depart { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: var(--nv-esp-3); margin-block: 0 var(--nv-esp-2); }
     .dv-jeu {
         /* 1fr et non auto : en auto, la colonne prenait la largeur par défaut d'un canvas (300 px), plateau minuscule */
         grid-template-columns: minmax(0, 1fr) minmax(9.5rem, 11rem);

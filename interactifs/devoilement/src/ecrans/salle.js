@@ -5,16 +5,41 @@
  * mineur bot, ajouté par le serveur au départ). Le déroulement de la partie est dans src/partie/reseau.js.
  */
 import { el } from '../affichage/dom.js';
+import { niveauDeDepart as niveauCree } from '../logique/niveaux.js';
 import { api, app, jeu, rappels } from '../contexte.js';
 
 function nomDuJoueur() {
     return jeu.joueur?.pseudo || 'Mineur';
 }
 
-/** Niveau de départ d'une partie créée ici : celui à reprendre (mémoire du joueur), sinon le premier. */
+/**
+ * Niveau de départ d'une partie créée ici (« Créer une partie » comme « Jouer seul ») : celui à reprendre (mémoire du
+ * joueur), sinon le premier ; « Recommencer au niveau 1 » (`jeu.reseau.recommencer`) force le premier.
+ */
 export function niveauDeDepart() {
-    const total = jeu.niveaux.length;
-    return jeu.memoire.niveau > 1 && jeu.memoire.niveau <= total ? jeu.memoire.niveau : 1;
+    return niveauCree(jeu.memoire.niveau, jeu.niveaux.length, Boolean(jeu.reseau?.recommencer));
+}
+
+/**
+ * Sous le choix, quand un niveau est à reprendre : le niveau où partiront « Créer une partie » et « Jouer seul », et un
+ * bouton discret pour « Recommencer au niveau 1 » (puis « Reprendre au niveau N » pour revenir en arrière).
+ */
+function departDuNiveau() {
+    const reprise = niveauCree(jeu.memoire.niveau, jeu.niveaux.length);
+    if (reprise === 1) return null;
+    const texte = el('p', { class: 'nv-petit nv-doux', role: 'status' });
+    const bouton = el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret dv-recommencer' });
+    const maj = () => {
+        const n = niveauDeDepart();
+        texte.textContent = `Vos parties partent du niveau ${n} : ${jeu.niveaux[n - 1].titre}.`;
+        bouton.textContent = n === 1 ? `Reprendre au niveau ${reprise}` : 'Recommencer au niveau 1';
+    };
+    bouton.addEventListener('click', () => {
+        jeu.reseau.recommencer = !jeu.reseau.recommencer;
+        maj();
+    });
+    maj();
+    return el('div', { class: 'nv-pile dv-depart' }, texte, bouton);
 }
 
 /** Écrans communs, créés une fois pour la partie du jeu (jeu.reseau.partie). */
@@ -49,15 +74,18 @@ export function ecranAccueilReseau(message = null) {
     const r = jeu.reseau;
     const zone = el('div', { class: 'dv-entree' });
     const regles = rappels.regles();
-    // Les écrans communs occupent la page (ni titre ni marges du jeu au-dessus) ; les règles suivent, sous le choix
+    const depart = departDuNiveau();
+    // Les écrans communs occupent la page (ni titre ni marges du jeu au-dessus) ; le niveau de départ et les règles
+    // suivent, sous le choix seulement
     app.className = 'dv-accueil-reseau';
-    app.replaceChildren(...[message ? el('p', { class: 'nv-alerte dv-accueil-reseau__message', role: 'status' }, message) : null, zone, regles].filter(Boolean));
+    app.replaceChildren(...[message ? el('p', { class: 'nv-alerte dv-accueil-reseau__message', role: 'status' }, message) : null, zone, depart, regles].filter(Boolean));
     r.retirerVue?.();
     r.arretRegles?.();
     const commun = entree();
     r.retirerVue = commun.afficher(zone);
     const suivre = (modele) => {
         regles.hidden = modele.ecran !== 'choix';
+        if (depart) depart.hidden = modele.ecran !== 'choix';
         if (modele.ecran === 'salle') jeu.ecran = 'salon';
     };
     r.arretRegles = commun.onChange(suivre);

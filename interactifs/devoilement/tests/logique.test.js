@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CAPTURE, TRACE, VOILE, creerGrille, estBord, fermerTrace, indice, pourcentage } from '../src/logique/grille.js';
 import { bonusFin, multiplicateur, pointsCapture, POINTS_ELIMINATION } from '../src/logique/score.js';
-import { normaliserNiveau, normaliserNiveaux, imageDuNiveau } from '../src/logique/niveaux.js';
+import { normaliserNiveau, normaliserNiveaux, imageDuNiveau, niveauDeDepart } from '../src/logique/niveaux.js';
 import { DISTANCE_GARDIEN_REPLACE, DUREES, PORTEE_OBJET, classement, creerNiveau, departs, pas, pourcentageDe, pourcentageDevoile, recalerCurseur, separerGardiens } from '../src/logique/moteur.js';
 
 /** Le joueur 1 (les tests le dirigent ; le second mineur reste immobile sur son départ). */
@@ -584,4 +584,12 @@ test('gardien englobé : il évite aussi les autres mineurs quand c’est possib
     assert.ok(estBord(etat.grille, g.x, g.y));
     assert.ok(distance(g, etat.joueurs[1].curseur) > DISTANCE_GARDIEN_REPLACE, `gardien en (${g.x}, ${g.y}), trop près du second mineur`);
     assert.ok(distance(g, moi(etat).curseur) >= 20, `gardien en (${g.x}, ${g.y}), trop près du mineur qui capture`);
+});
+
+test('niveau de départ d’une partie créée : celui à reprendre, ou le premier si « Recommencer au niveau 1 » (#426)', () => {
+    assert.equal(niveauDeDepart(3, 8), 3, 'niveau à reprendre');
+    assert.equal(niveauDeDepart(3, 8, true), 1, 'recommencer au niveau 1');
+    assert.equal(niveauDeDepart(1, 8), 1);
+    assert.equal(niveauDeDepart(9, 8), 1, 'niveau retiré de la configuration');
+    assert.equal(niveauDeDepart(undefined, 8), 1, 'premier passage');
 });
