@@ -15,6 +15,11 @@ npm run dev     # serveur Vite ; /build et /theme sont relayés vers le Navinum 
   manifeste (`gamification.medailles`, #169) : l'import les crée en base, l'admin fait foi ensuite.
 - Les différences (positions, anecdotes) ne sont **jamais** dans ce dossier : elles sont dans la configuration en base,
   chargée par le jeu de données `data/jeux/sept-differences` (`bin/console app:jeu charger sept-differences`).
+- **Entrée en partie (1.5.0, #426)** : créer, rejoindre par le code à 4 caractères ou le lien partagé, « Jouer seul »
+  et salle d'attente sont les écrans communs de la librairie (`api.multijoueur.entree`, plus de liste de groupes). À
+  « Lancer la partie », le créateur choisit le niveau et la scène (panneau du jeu, à la place de la salle d'attente ;
+  sauté s'il n'y a qu'une scène). Places : `x-navinum.joueurs` `{ min: 1, max: 50, seul: true }`, `joueursMax` de
+  l'étape les réduit. Borne : le nom du joueur est demandé avant les écrans communs.
 - Logique de partie : `api.multijoueur.partie({ interactif })`, `partie.demarrer(scene, { epreuve })`,
   `partie.verifier({ x, y })`, `partie.indice()` ; le serveur décide des trouvailles, du chrono et du gagnant.
 - Logique côté jeu, sans React ni DOM, testée par `npm test` (`tests/logique.test.js`) : `src/logique/viseur.js`
@@ -26,7 +31,7 @@ npm run dev     # serveur Vite ; /build et /theme sont relayés vers le Navinum 
 ## Niveaux (#166)
 
 Chaque scène a un `niveau` : **facile** (objets entiers changés, rayon 50 à 120 px) ou **difficile** (petits détails
-discrets, rayon 7 à 30 px). Le lobby propose le choix du niveau dès qu'une scène difficile existe ; la partie affiche un
+discrets, rayon 7 à 30 px). Le choix de la scène, au lancement, propose le niveau dès qu'une scène difficile existe ; la partie affiche un
 badge « Difficile ».
 
 Les images difficiles (`public/scenes/*-difficile.jpg`) sont fabriquées **sans IA** par `outils/retouches.py`, à partir

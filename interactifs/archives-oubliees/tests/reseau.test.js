@@ -5,7 +5,7 @@ import { creerSuivi } from '../src/reseau/interpolation.js';
 import { BATTEMENT, encoderPosition, lirePosition } from '../src/reseau/positions.js';
 import { SIGNAUX, creerFileSignaux, creerLimiteur, encoderSignal, lireSignal } from '../src/reseau/signaux.js';
 import {
-    annonceChrono, autresJoueurs, avatars, changementsPresence, codeLisible, dureeMission, echeance,
+    annonceChrono, autresJoueurs, avatars, changementsPresence, dureeMission, echeance,
     formaterRestant, phrasePresence, departDe, seulDans, texteEquipe,
 } from '../src/reseau/equipe.js';
 
@@ -176,7 +176,6 @@ test('chronomètre commun : échéance absolue = démarrage du serveur + durée,
     assert.equal(annonceChrono(61, 60), 'Plus que 1 minute.');
     assert.equal(annonceChrono(11, 9), 'Plus que 10 secondes.');
     assert.equal(annonceChrono(299, 298), null);
-    assert.equal(codeLisible('ABCDEF'), 'ABC DEF');
 });
 
 test('départ : décalé selon l’avatar si la place est libre, sinon le départ de la carte', () => {

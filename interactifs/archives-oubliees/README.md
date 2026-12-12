@@ -66,7 +66,7 @@ librairie et expose la partie (`window.archivesPartie`) pour les essais à plusi
     (`partie.onChange`, `onSignal`, `onPart`, `onAttente`) ;
   - `src/etat.js` : l'état de la page, **à un seul endroit**, la librairie `api` créée une fois, et les accesseurs
     (titres d'un objet ou d'une salle, salle des coéquipiers, épreuve, joueur seul) ;
-  - `src/ecrans/` : les écrans HTML : `accueil.js` (pseudo, créer, rejoindre, s'entraîner), `salon.js`, `salle.js`
+  - `src/ecrans/` : les écrans HTML : `accueil.js` (pseudo, puis les écrans communs d'entrée en partie), `salon.js` (lancement), `salle.js`
     (écran de jeu, lancement de Phaser, briefing), `enigmes.js` (panneau d'une énigme, indices), `tutoriel.js`,
     `fin.js` (bilan, débriefing), `orientation.js` (« Tournez votre téléphone »), `commun.js` (page, erreur, aide,
     journal de la salle) ;
@@ -100,6 +100,11 @@ porte se pose sur la tuile de sol **devant** l'ouverture (tuiles `porte-rangee`,
 dans une brèche du muret de l'avant (tuile laissée vide) ; on y arrive en venant de l'autre salle.
 
 ## Multijoueur (phase 2)
+
+**Entrée en partie (0.13.0, #426)** : créer une équipe, la rejoindre par son code à 4 caractères ou le lien partagé,
+« S'entraîner seul », salle d'attente et lancement sont les écrans communs de la librairie (`api.multijoueur.entree`) ;
+la présentation de la mission s'affiche sous le premier choix. Places dans le manifeste : `x-navinum.joueurs`
+`{ min: 1, seul: true }` (8 au plus par défaut).
 
 | Signal (`partie.signaler`) | Données | Quand |
 |---|---|---|

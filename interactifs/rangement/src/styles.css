@@ -15,7 +15,6 @@
 .en-fin__boutons, .en-choix { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); }
 .en-choix .nv-bouton--large { width: auto; flex: 1 1 14rem; }
 /* Salon : le code de l'équipe se lit à voix haute */
-.en-code { font-size: var(--nv-taille-titre-2); letter-spacing: 0.15em; font-variant-numeric: tabular-nums; }
 .en-intro .en-bilan { margin-inline: 0; padding-bottom: var(--nv-esp-3); border-bottom: 1px solid var(--nv-bordure); }
 /* Hiérarchie (#361) : sur téléphone, titres ramenés d'un cran (titre-1 du thème trop gros pour ces écrans) */
 .en-intro h1, .en-fin h1 { font-size: var(--nv-taille-titre-2); margin-bottom: 0; }
@@ -441,3 +440,7 @@ body.nv-avec-bandeau .en-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur));
     .en-perso, .en-perso * { animation: none !important; }
     .en-verdict, .en-nom { animation: none; }
 }
+
+/* Écrans communs d'entrée en partie (#426) : toute la page, sans les marges du jeu ; message et présentation autour */
+.nv-conteneur.en-page--entree { padding: 0; margin: 0; width: auto; max-width: none; }
+.en-page--entree > .en-accueil, .en-page--entree > .en-accueil__message { width: min(100% - 2 * var(--nv-esp-4), 48rem); margin: var(--nv-esp-4) auto; box-sizing: border-box; }

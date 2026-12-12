@@ -150,6 +150,23 @@ partie.onChange((etat) => montrer(NavinumAPI.equipe.ecranDe(etat)));   // salon 
 jeu se joue aussi seul (troisième choix de l'écran 1, et une partie d'un seul joueur se lance sous le minimum). L'état de
 la partie les donne : `joueursMax`, `joueursMin`, `seul`.
 
+**Intégration dans un jeu (retours de la migration des jeux, #426 partie 2)** :
+
+- Les écrans occupent **toute la page** : placez l'élément hors du conteneur du jeu (ni titre du jeu, ni marges, ni
+  largeur `nv-conteneur` autour), sinon « Lancer la partie » ou « Jouer seul » sortent de l'écran d'un téléphone
+  couché (640 × 360). Ce que le jeu ajoute (règles, présentation, message) va **sous** les écrans et ne s'affiche
+  qu'avec le premier choix : `entree.onChange((m) => { regles.hidden = m.ecran !== 'choix'; })`.
+- Créez l'`entree` **une fois** pour la partie de la page et affichez-la à nouveau (`entree.afficher(element)`, en
+  retirant l'affichage précédent) quand le jeu revient à l'accueil ; une page rechargée dans la salle d'attente
+  (`partie.reprendre()`) doit l'afficher aussi.
+- Un **choix propre au jeu avant le départ** (scène, thème) : `lancer` rend une promesse, résolue par le panneau du
+  jeu affiché à la place de la salle d'attente (« Lancer la partie » → `partie.demarrer(...)`, « Retour » → rien) ;
+  les erreurs du départ s'affichent alors dans la salle. Une option lue à la création (niveau de départ) :
+  `get creer() { return { options: { niveau: niveauAReprendre() } }; }`.
+- **« Jouer seul »** : `seulChoisi: async () => { await entree.creer(); if (partie.etat().etape === 'lobby') await
+  entree.lancer(); }` (erreurs affichées par les écrans communs) ; le serveur ajoute le bot éventuel (`x-navinum.bot`).
+- **Mode borne** : demandez le nom (`api.auth.connecter({ pseudo, memoriser: false })`) **avant** les écrans communs.
+
 Autres options d'`entree()` : `nom` (sinon le pseudo du joueur), `jeu` (sinon le `libelle` du manifeste), `seul` (forcer
 l'affichage de « Jouer seul »), `creer` (options de `partie.creer`), `adresse`. Pour un rendu propre au jeu,
 `entree.modele()` et `entree.onChange(modele => …)` donnent l'écran et ses données, et les actions sont des méthodes
@@ -1267,7 +1284,7 @@ hauteur manque le plus.
   - **7 différences** : deux images qui se partagent la place restante, côte à côte en paysage et l'une sous l'autre
     en portrait, grâce aux *container queries*
     (`container-type: size` puis `width: min(100cqw, 100cqh * ratio)`). Le zoom agrandit l'image dans son cadre, qui
-    défile seul. Le lobby passe en deux colonnes en paysage. En fin de partie, le résultat s'affiche avant les images ;
+    défile seul. Le choix de la scène au lancement garde ses boutons en bas de l'écran. En fin de partie, le résultat s'affiche avant les images ;
   - **quiz** : en paysage, les réponses passent sur deux colonnes, les scores sur une ligne, et les notifications à
     gauche de la colonne du bandeau (`var(--nv-bandeau-colonne)`).
   - **Archives oubliées** (#321) : la salle et les actions d'équipe (indices, signaux, voix) sont deux zones d'une
