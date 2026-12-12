@@ -53,7 +53,9 @@ export function ecranAccueil(message = null) {
             : '2049. Les Archives ont fermé leurs portes il y a dix ans. Entrez en équipe dans les archives : des objets y attendent quelqu’un pour raconter leur histoire.'),
         aide());
     const zone = el('div', { class: 'ao-entree' });
-    afficher(message ? el('p', { class: 'nv-alerte', role: 'status' }, message) : null, zone, intro);
+    // Les écrans communs occupent la page (ni titre ni marges du jeu au-dessus) ; la mission suit, sous le choix
+    app.className = 'ao-accueil';
+    app.replaceChildren(...[message ? el('p', { class: 'nv-alerte ao-accueil__message', role: 'status' }, message) : null, zone, intro].filter(Boolean));
     etat.retirerEntree?.();
     const commun = entree();
     const retirerVue = commun.afficher(zone);

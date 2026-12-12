@@ -4,8 +4,8 @@
  * les place dans la page et règle ce qui est propre au jeu : niveau de départ (à reprendre) et « Jouer seul » (un
  * mineur bot, ajouté par le serveur au départ). Le déroulement de la partie est dans src/partie/reseau.js.
  */
-import { afficher, el } from '../affichage/dom.js';
-import { api, erreurs, jeu, rappels } from '../contexte.js';
+import { el } from '../affichage/dom.js';
+import { api, app, jeu, rappels } from '../contexte.js';
 
 function nomDuJoueur() {
     return jeu.joueur?.pseudo || 'Mineur';
@@ -31,15 +31,11 @@ function entree() {
     return r.entree;
 }
 
+/** « Jouer seul » : la partie est créée puis lancée aussitôt (erreurs affichées par les écrans communs). */
 async function jouerSeul() {
-    const { partie } = jeu.reseau;
-    try {
-        await partie.creer(nomDuJoueur(), { options: { niveau: niveauDeDepart() } });
-        await partie.demarrer('devoilement');
-    } catch (err) {
-        await partie.quitter().catch(() => null);
-        ecranAccueilReseau(erreurs.decrire(err).message);
-    }
+    const commun = entree();
+    await commun.creer();
+    if (jeu.reseau.partie.etat().etape === 'lobby') await commun.lancer();
 }
 
 /**
@@ -53,7 +49,9 @@ export function ecranAccueilReseau(message = null) {
     const r = jeu.reseau;
     const zone = el('div', { class: 'dv-entree' });
     const regles = rappels.regles();
-    afficher(message ? el('p', { class: 'nv-alerte', role: 'status' }, message) : null, zone, regles);
+    // Les écrans communs occupent la page (ni titre ni marges du jeu au-dessus) ; les règles suivent, sous le choix
+    app.className = 'dv-accueil-reseau';
+    app.replaceChildren(...[message ? el('p', { class: 'nv-alerte dv-accueil-reseau__message', role: 'status' }, message) : null, zone, regles].filter(Boolean));
     r.retirerVue?.();
     r.arretRegles?.();
     const commun = entree();

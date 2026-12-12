@@ -3,7 +3,7 @@
  * la librairie (#426 : créer une équipe, la rejoindre par son code ou le lien, jouer seul, salle d'attente).
  */
 import { el } from '../affichage/dom.js';
-import { api, app, erreurs, etat, nomBot, textes } from '../etat.js';
+import { api, app, etat, nomBot, textes } from '../etat.js';
 import { partirHorsLigne } from '../jeu/partie.js';
 import { afficher } from './commun.js';
 
@@ -41,14 +41,11 @@ function demarrer(partie) {
     return partie.demarrer('rangement', etat.entrainement ? {} : { epreuve: '/objets' });
 }
 
+/** « Jouer seul » : la partie est créée puis lancée aussitôt (erreurs affichées par les écrans communs). */
 async function jouerSeul() {
-    try {
-        await etat.partie.creer(nomDuJoueur());
-        await demarrer(etat.partie);
-    } catch (err) {
-        await etat.partie.quitter().catch(() => null);
-        ecranAccueil(erreurs.decrire(err).message);
-    }
+    const commun = entree();
+    await commun.creer();
+    if (etat.partie.etat().etape === 'lobby') await commun.lancer();
 }
 
 /**
@@ -60,7 +57,8 @@ export function ecranAccueil(message = null) {
     const presentationEnLigne = el('section', { class: 'nv-panneau nv-pile en-accueil' }, ...presentation(),
         el('p', { class: 'nv-doux' }, 'De 1 à 4 joueurs ; seul, un bot joue avec vous (le serveur lui choisit un nom).'));
     const zone = el('div', { class: 'en-entree' });
-    afficher(message ? el('p', { class: 'nv-alerte', role: 'status' }, message) : null, zone, presentationEnLigne);
+    afficher(message ? el('p', { class: 'nv-alerte en-accueil__message', role: 'status' }, message) : null, zone, presentationEnLigne);
+    app.classList.add('en-page--entree'); // les écrans communs occupent la page, sans les marges du jeu
     etat.retirerEntree?.();
     const commun = entree();
     const retirerVue = commun.afficher(zone);

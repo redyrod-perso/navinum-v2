@@ -440,3 +440,7 @@ body.nv-avec-bandeau .en-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur));
     .en-perso, .en-perso * { animation: none !important; }
     .en-verdict, .en-nom { animation: none; }
 }
+
+/* Écrans communs d'entrée en partie (#426) : toute la page, sans les marges du jeu ; message et présentation autour */
+.nv-conteneur.en-page--entree { padding: 0; margin: 0; width: auto; max-width: none; }
+.en-page--entree > .en-accueil, .en-page--entree > .en-accueil__message { width: min(100% - 2 * var(--nv-esp-4), 48rem); margin: var(--nv-esp-4) auto; box-sizing: border-box; }

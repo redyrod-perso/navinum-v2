@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { epreuveDuTheme, libelleTheme, normaliserConfig, questionsDuTheme, surtitreCartel, themesProposes } from './logique/config.js';
 import {
     SECONDES_URGENCE, aDesGains, anecdoteRevelee, annonceQuestion, annonceVerdict, apresVerdict, bonneReponseRevelee,
-    classement, delaiSuivante, estLeader, etatReponse, initiale, joueursAffiches, lettreReponse, minuteurActif,
+    classement, delaiSuivante, etatReponse, initiale, joueursAffiches, lettreReponse, minuteurActif,
     minuteurUrgent, ordinal, partRestante, rangDe, reponseDeLaTouche, cleReponse, tempsDeReponse, unitePoints, xpGagnes,
 } from './logique/partie.js';
 
@@ -39,6 +39,36 @@ async function identifyPlayer(pseudo, modeBorne = false) {
         console.warn('[Quiz] Identification impossible, la partie continue sans :', erreurs.decrire(err).message);
         return null;
     }
+}
+
+/** Écrans communs d'entrée en partie (#426) de la librairie, montés dans un élément de la page. */
+function VueEntree({ entree }) {
+    const ref = useRef(null);
+    useEffect(() => entree.afficher(ref.current), [entree]);
+    return <div ref={ref} />;
+}
+
+/** Choix du thème au lancement (créateur) : remplace la salle d'attente le temps du choix. */
+function ChoixTheme({ themes, onLancer, onRetour }) {
+    const [choisi, setChoisi] = useState(themes[0]?.id ?? null);
+    const titre = useRef(null);
+    useEffect(() => { titre.current?.focus(); }, []);
+    return (
+        <div className="quiz-container quiz-lancement">
+            <h1 ref={titre} tabIndex={-1}>Choisissez un thème</h1>
+            <div className="theme-selection" role="group" aria-label="Thèmes">
+                {themes.map(theme => (
+                    <button type="button" key={theme.id} className="theme-button nv-bouton" aria-pressed={choisi === theme.id} onClick={() => setChoisi(theme.id)}>
+                        {theme.libelle}
+                    </button>
+                ))}
+            </div>
+            <div className="quiz-lancement__actions">
+                <button type="button" className="nv-bouton" onClick={onRetour}>Retour</button>
+                <button type="button" className="nv-bouton nv-bouton--principal" disabled={!choisi} onClick={() => onLancer(choisi)}>Lancer la partie</button>
+            </div>
+        </div>
+    );
 }
 
 /** Bandeau d'erreur : présentation propre au quiz d'une erreur décrite par NavinumAPI.erreurs. */
@@ -171,9 +201,11 @@ function QuizApp() {
     const [themes, setThemes] = useState([]);
     const [selectedTheme, setSelectedTheme] = useState(null);
     const [playerName, setPlayerName] = useState('');
-    const [groupName, setGroupName] = useState('');
-    const [existingGroups, setExistingGroups] = useState([]);
-    const [groupMode, setGroupMode] = useState('select'); // 'select' ou 'create'
+    // Borne : nom saisi et validé (joueur connecté sur place) avant les écrans communs d'entrée en partie
+    const [borneConnecte, setBorneConnecte] = useState(false);
+    // Choix du thème au lancement (créateur, s'il y a plusieurs thèmes) : promesse rendue à « Lancer la partie »
+    const [lancement, setLancement] = useState(null);
+    const [ecranEntree, setEcranEntree] = useState(null);
     const [questions, setQuestions] = useState([]);
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
     const [selectedAnswer, setSelectedAnswer] = useState(null);
@@ -356,43 +388,10 @@ function QuizApp() {
         return () => clearTimeout(timer);
     }, [stage, timeLeft, showResult, currentQuestionIndex, questions]);
 
-    // Charger les groupes existants (via la librairie Navinum)
-    const loadGroups = () => {
-        api.multijoueur.groupes.lister()
-            .then(groupes => setExistingGroups(groupes))
-            .catch(err => {
-                setExistingGroups([]);
-                afficherErreur(err, loadGroups);
-            });
-    };
-
-    // Charger les groupes au montage et à chaque fois qu'on revient sur home
-    useEffect(() => {
-        if (stage === 'home') {
-            loadGroups();
-        }
-    }, [stage]);
-
-    // Nouveaux groupes créés en direct (Mercure, uniquement sur home)
-    useEffect(() => {
-        if (stage !== 'home') {
-            return;
-        }
-        return api.multijoueur.groupes.onCree(groupe => {
-            console.log('Nouveau groupe créé:', groupe.nom);
-            loadGroups();
-        });
-    }, [stage]);
-
     // Démarrage de la partie (par nous ou par le leader) : charger les questions du thème
     useEffect(() => {
         if (etat.etape === 'en_cours' && etat.variante) chargerQuestions(etat.variante);
     }, [etat.etape, etat.variante]);
-
-    const showNotification = (message) => {
-        setNotification(message);
-        setTimeout(() => setNotification(null), 3000);
-    };
 
     const chargerQuestions = (themeId) => {
         // Les questions viennent de la configuration (ctx.config ou défauts du manifeste)
@@ -415,52 +414,65 @@ function QuizApp() {
         setSelectedTheme(themeId);
     };
 
-    const joinGlobalSession = async () => {
-        if (busy) return; // double clic : une seule tentative à la fois
+    // Épreuve : les questions du thème, dont le serveur vérifie les réponses et tient le score
+    const demarrerTheme = (themeId) => partie.demarrer(themeId, epreuveDuTheme(configRef.current, themeId));
+
+    // Écrans communs d'entrée en partie (#426) : créer, rejoindre par code ou lien, jouer seul, salle d'attente ; à
+    // « Lancer la partie », le créateur choisit le thème (sauté s'il n'y en a qu'un)
+    const actionsRef = useRef({});
+    actionsRef.current = {
+        nom: () => playerName,
+        lancer: () => (themes.length > 1 ? new Promise(resolve => setLancement({ resolve })) : demarrerTheme(themes[0].id)),
+    };
+    const entree = useMemo(() => {
+        const e = api.multijoueur.entree(partie, {
+            nom: () => actionsRef.current.nom(),
+            jeu: 'Quiz',
+            lancer: () => actionsRef.current.lancer(),
+            seulChoisi: async () => {
+                await e.creer();
+                if (partie.etat().etape === 'lobby') await e.lancer();
+            },
+        });
+        return e;
+    }, [partie]);
+    useEffect(() => {
+        setEcranEntree(entree.modele().ecran);
+        return entree.onChange(m => setEcranEntree(m.ecran));
+    }, [entree]);
+    // Joueur connu : ouvert par le lien partagé (?nvgroupe=), il entre directement dans la partie
+    const joueurPret = Boolean(playerName) && (!config?.modeBorne || borneConnecte);
+    useEffect(() => {
+        if (joueurPret) entree.demarrer();
+    }, [joueurPret, entree]);
+    // Partie quittée ou commencée pendant le choix du thème : le choix se ferme
+    useEffect(() => {
+        if (lancement && stage !== 'lobby') {
+            lancement.resolve();
+            setLancement(null);
+        }
+    }, [lancement, stage]);
+    // Lien de lancement déjà utilisé par un autre joueur encore actif : ses gains ne seront pas comptés
+    useEffect(() => {
+        if (stage === 'lobby' && api.auth.joueur()?.motif === 'DEJA_RATTACHE') {
+            afficherErreur(erreurs.creer('DEJA_RATTACHE', 'Vos XP et médailles ne seront pas comptés : ce lien est déjà utilisé par un autre joueur. Relancez le quiz depuis Navinum pour jouer à votre nom.'));
+        }
+    }, [stage]);
+
+    // Borne : le pseudo saisi devient un visiteur Navinum (jamais bloquant), puis les écrans communs
+    const validerNomBorne = async (ev) => {
+        ev.preventDefault();
         const nom = playerName.trim();
-        const groupe = groupName.trim(); // le nom du groupe sert d'identifiant de session
         if (!nom) {
             afficherErreur(erreurs.creer('VALIDATION', 'Veuillez entrer votre nom.'));
             return;
         }
-        if (!groupe) {
-            afficherErreur(erreurs.creer('VALIDATION', 'Veuillez choisir ou créer un groupe.'));
-            return;
-        }
-
         fermerErreur();
         setBusy(true);
         setPlayerName(nom);
-        try {
-            // Borne : le pseudo saisi devient un visiteur Navinum ; sinon le joueur du portail, déjà repris
-            const joueur = config.modeBorne ? await identifyPlayer(nom, true) : api.auth.joueur();
-
-            // Groupe retrouvé ou créé, lobby (le serveur impose le nombre maximum de joueurs du parcours)
-            await partie.rejoindre(groupe, nom);
-
-            // Lien de lancement déjà utilisé par un autre joueur encore actif : ses gains ne seront pas comptés
-            if (joueur && joueur.motif === 'DEJA_RATTACHE') {
-                afficherErreur(erreurs.creer('DEJA_RATTACHE', 'Vos XP et médailles ne seront pas comptés : ce lien est déjà utilisé par un autre joueur. Relancez le quiz depuis Navinum pour jouer à votre nom.'));
-            }
-        } catch (err) {
-            // Partie en cours, groupe complet (imposé par le serveur), réseau… : titre, message, « Réessayer »
-            afficherErreur(err, joinGlobalSession);
-        } finally {
-            setBusy(false);
-        }
-    };
-
-    const startQuiz = () => {
-        if (!selectedTheme) {
-            afficherErreur(erreurs.creer('VALIDATION', 'Veuillez sélectionner un thème.'));
-            return;
-        }
-        fermerErreur();
-        showNotification('Démarrage du quiz...');
-
-        // Le leader démarre tout de suite ; les autres joueurs suivent. Refus : retour au lobby + message
-        // Épreuve : les questions du thème, dont le serveur vérifie les réponses et tient le score
-        partie.demarrer(selectedTheme, epreuveDuTheme(config, selectedTheme)).catch(err => afficherErreur(err));
+        await identifyPlayer(nom, true);
+        setBusy(false);
+        setBorneConnecte(true);
     };
 
     // answerIndex = null : temps écoulé. Le serveur dit si c'est juste et donne la bonne réponse (#149).
@@ -568,7 +580,7 @@ function QuizApp() {
             // Le joueur du portail reste le même
             setPlayerName(api.auth.joueur()?.pseudo || '');
         }
-        setGroupName('');
+        setBorneConnecte(false);
         setQuestions([]);
         setCurrentQuestionIndex(0);
         setSelectedAnswer(null);
@@ -609,31 +621,56 @@ function QuizApp() {
         );
     }
 
-    if (stage === 'home') {
+    const notificationEl = notification && (
+        <div className="notification" role="status">
+            {notification}
+        </div>
+    );
+
+    if (stage === 'home' || stage === 'lobby') {
+        if (config.modeBorne && !borneConnecte) {
+            return (
+                <div className="quiz-container">
+                    <h1 ref={titreRef} tabIndex={-1}>Quiz</h1>
+                    {configNoticeEl}
+                    {bandeauErreur}
+                    <form className="nv-pile" onSubmit={validerNomBorne}>
+                        <div className="input-group">
+                            <label htmlFor="playerName">Votre nom :</label>
+                            <input id="playerName" className="nv-saisie" type="text" autoComplete="nickname" value={playerName}
+                                onChange={(e) => setPlayerName(e.target.value)} placeholder="Entrez votre nom" maxLength={40} />
+                        </div>
+                        <button className="start-button nv-bouton nv-bouton--principal nv-bouton--large" disabled={busy} aria-busy={busy}>
+                            {busy ? 'Connexion…' : 'Continuer'}
+                        </button>
+                    </form>
+                </div>
+            );
+        }
+        if (!playerName) {
+            return (
+                <div className="quiz-container" aria-busy="true">
+                    <h1 ref={titreRef} tabIndex={-1}>Quiz</h1>
+                    <p className="chargement" role="status">Chargement…</p>
+                </div>
+            );
+        }
+        const choixTheme = Boolean(lancement) && stage === 'lobby';
+        const fermerLancement = (resultat) => {
+            lancement?.resolve(resultat);
+            setLancement(null);
+        };
         return (
-            <div className="quiz-container">
-                <h1 ref={titreRef} tabIndex={-1}>Quiz</h1>
+            <>
                 {configNoticeEl}
                 {bandeauErreur}
-                <h2>Bienvenue !</h2>
-
-                {config.modeBorne ? (
-                    <div className="input-group">
-                        <label htmlFor="playerName">Votre nom :</label>
-                        <input
-                            id="playerName"
-                            className="nv-saisie"
-                            type="text"
-                            autoComplete="nickname"
-                            value={playerName}
-                            onChange={(e) => setPlayerName(e.target.value)}
-                            placeholder="Entrez votre nom"
-                            onKeyDown={(e) => e.key === 'Enter' && (groupMode === 'select' ? document.getElementById('groupSelect').focus() : document.getElementById('groupNameInput').focus())}
-                        />
-                    </div>
-                ) : (
-                    <div className="input-group joueur-connecte">
-                        <span>Vous jouez en tant que <strong>{playerName || '…'}</strong></span>
+                <div className="quiz-entree" hidden={choixTheme}><VueEntree entree={entree} /></div>
+                {choixTheme && (
+                    <ChoixTheme themes={themes} onLancer={(id) => fermerLancement(demarrerTheme(id))} onRetour={() => fermerLancement()} />
+                )}
+                {ecranEntree === 'choix' && !config.modeBorne && (
+                    <div className="quiz-container joueur-connecte">
+                        <span>Vous jouez en tant que <strong>{playerName}</strong></span>
                         <button
                             type="button"
                             className="pas-moi nv-bouton nv-bouton--discret"
@@ -643,138 +680,8 @@ function QuizApp() {
                         </button>
                     </div>
                 )}
-
-                <div className="input-group" role="group" aria-labelledby="groupe-titre">
-                    <span id="groupe-titre" className="nv-libelle">Groupe :</span>
-                    <div className="groupe-mode">
-                        <button type="button" className="nv-bouton" aria-pressed={groupMode === 'select'} onClick={() => setGroupMode('select')}>
-                            Sélectionner un groupe
-                        </button>
-                        <button type="button" className="nv-bouton" aria-pressed={groupMode === 'create'} onClick={() => setGroupMode('create')}>
-                            Créer un groupe
-                        </button>
-                    </div>
-
-                    {groupMode === 'select' ? (
-                        <select
-                            id="groupSelect"
-                            className="nv-saisie"
-                            aria-label="Groupe existant"
-                            value={groupName}
-                            onChange={(e) => setGroupName(e.target.value)}
-                            onKeyDown={(e) => e.key === 'Enter' && joinGlobalSession()}
-                        >
-                            <option value="">-- Choisir un groupe --</option>
-                            {existingGroups.map(group => (
-                                <option key={group.id || group.nom} value={group.nom}>
-                                    {group.nom}
-                                </option>
-                            ))}
-                        </select>
-                    ) : (
-                        <input
-                            id="groupNameInput"
-                            className="nv-saisie"
-                            aria-label="Nom du nouveau groupe"
-                            type="text"
-                            value={groupName}
-                            onChange={(e) => setGroupName(e.target.value)}
-                            placeholder="Entrez le nom du nouveau groupe"
-                            onKeyDown={(e) => e.key === 'Enter' && joinGlobalSession()}
-                        />
-                    )}
-                </div>
-
-                <button type="button" className="start-button nv-bouton nv-bouton--principal nv-bouton--large" onClick={joinGlobalSession} disabled={busy} aria-busy={busy}>
-                    {busy ? 'Connexion…' : 'Rejoindre le lobby'}
-                </button>
-            </div>
-        );
-    }
-
-    const notificationEl = notification && (
-        <div className="notification" role="status">
-            {notification}
-        </div>
-    );
-
-    if (stage === 'lobby') {
-        // Déterminer si l'utilisateur actuel est le leader
-        const isLeader = estLeader(players, playerName);
-        const presenceConnue = etat.presents.length > 0;
-
-        return (
-            <div className="quiz-container">
-                <div className="quiz-entete">
-                    <h1 ref={titreRef} tabIndex={-1}>Le lobby</h1>
-                    <button type="button" className="disconnect-button nv-bouton nv-bouton--discret" onClick={disconnect}>
-                        Se déconnecter
-                    </button>
-                </div>
-
-                <div className="groupe-info">
-                    <strong>🏠 Groupe :</strong> {groupName || sessionId}
-                </div>
-
-                {configNoticeEl}
-                {bandeauErreur}
-
-                <div className="lobby-players">
-                    <h2 id="joueurs-titre">Joueurs connectés ({players.length}/{etat.joueursMax || config.joueursMax})</h2>
-                    <ul className="players-list" aria-labelledby="joueurs-titre" aria-live="polite">
-                        {players.map(player => (
-                            <li key={player.name} className="player-item" data-present={!presenceConnue || player.present ? 'oui' : 'non'}>
-                                <span className="player-icon" aria-hidden="true">{player.isLeader ? '👑' : '👤'}</span>
-                                <span className="player-name">{player.name}</span>
-                                {presenceConnue && !player.present && <span className="player-absent">(déconnecté)</span>}
-                                {player.isLeader && <span className="you-badge you-badge--leader nv-badge">Leader</span>}
-                                {player.name === playerName && !player.isLeader && <span className="you-badge nv-badge">(Vous)</span>}
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-
-                {isLeader ? (
-                    <>
-                        <div className="theme-selection-lobby" role="group" aria-labelledby="themes-titre">
-                            <h2 id="themes-titre">Choisissez un thème</h2>
-                            <div className="theme-selection">
-                                {themes.map(theme => (
-                                    <button
-                                        type="button"
-                                        key={theme.id}
-                                        className="theme-button nv-bouton"
-                                        aria-pressed={selectedTheme === theme.id}
-                                        onClick={() => setSelectedTheme(theme.id)}
-                                    >
-                                        {theme.libelle}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-
-                        <button
-                            type="button"
-                            className="start-button nv-bouton nv-bouton--principal nv-bouton--large"
-                            onClick={startQuiz}
-                            disabled={!selectedTheme}
-                        >
-                            Démarrer le Quiz
-                        </button>
-                    </>
-                ) : (
-                    <div className="attente-leader" role="status">
-                        <p className="attente-titre">
-                            ⏳ En attente du leader…
-                        </p>
-                        <p className="attente-detail">
-                            Le leader du groupe va choisir le thème et démarrer le quiz
-                        </p>
-                    </div>
-                )}
-
                 {notificationEl}
-            </div>
+            </>
         );
     }
 

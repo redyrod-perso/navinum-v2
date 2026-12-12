@@ -1,5 +1,7 @@
 /* Styles propres au jeu : uniquement des variables --nv-* du thème Navinum (marque blanche, aucune couleur en dur). */
 .dv-page { padding-block: var(--nv-esp-5) var(--nv-esp-6); }
+/* Accueil en réseau (#426) : les écrans communs d'entrée en partie occupent la page ; message et règles autour */
+.dv-accueil-reseau > .dv-regles, .dv-accueil-reseau__message { width: min(100% - 2 * var(--nv-esp-4), 48rem); margin: var(--nv-esp-4) auto; box-sizing: border-box; }
 
 /* Titre des écrans : le mineur du plateau en vignette (#319). mineur.png = 5 poses côte à côte. */
 .dv-titre { display: flex; align-items: center; gap: var(--nv-esp-2); }
