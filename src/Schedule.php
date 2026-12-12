@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Portail\EnCeMoment;
 use Symfony\Component\Console\Messenger\RunCommandMessage;
 use Symfony\Component\Scheduler\Attribute\AsSchedule;
 use Symfony\Component\Scheduler\RecurringMessage;
@@ -36,6 +37,8 @@ final class Schedule implements ScheduleProviderInterface
                 '1 day',
                 new RunCommandMessage('app:rgpd:purger --no-interaction'),
                 new \DateTimeImmutable('today '.self::PURGE_RGPD_HEURE, new \DateTimeZone(self::FUSEAU)),
-            ));
+            ))
+            // Présence du portail (#400) : nombres « En ce moment » relus et publiés s'ils ont changé
+            ->add(RecurringMessage::every(EnCeMoment::RAFRAICHISSEMENT.' seconds', new RunCommandMessage('app:portail:presence --no-interaction')));
     }
 }

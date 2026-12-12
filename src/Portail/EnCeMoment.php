@@ -1,0 +1,252 @@
+<?php
+
+namespace App\Portail;
+
+use App\Entity\Visiteur;
+use App\Partie\Parties;
+use App\Service\CompteVisiteur;
+use App\Service\ProfilVisiteur;
+use App\TempsReel\Presence;
+use App\TempsReel\TempsReel;
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Uid\Uuid;
+use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\Cache\ItemInterface;
+
+/**
+ * « En ce moment » (#400) : présence des visiteurs dans le musée, tirée des abonnements Mercure, sans rien enregistrer.
+ *
+ * - Chaque page (portail, jeu) s'abonne au canal TOPIC avec un jeton remis par {@see abonnement()} ; le jeton porte,
+ *   signé par le serveur, le visiteur (null s'il n'est pas connecté) et où il est (exposition, interactif). Le hub sait
+ *   qui est abonné ; quand la page se ferme, l'abonnement disparaît : rien n'est gardé après le départ.
+ * - Le serveur lit ces abonnements (API des abonnements du hub, {@see Presence}) au plus toutes les RAFRAICHISSEMENT
+ *   secondes (cache), et n'en publie que des **nombres** sur le même canal (`presence.nombres`) : visiteurs au musée, par
+ *   exposition, par interactif. Tâche planifiée : `src/Schedule.php`.
+ * - Pseudos et avatars ({@see visibles()}) : seulement les comptes qui ont coché « Me montrer aux autres visiteurs », et
+ *   seulement pour un visiteur connecté. Jamais le nom ni l'e-mail ; un invité ne compte que dans les nombres.
+ */
+final class EnCeMoment
+{
+    /** Canal de la présence du portail : abonnement des pages, publication des nombres. */
+    public const TOPIC = '/navinum/presence';
+
+    /** Intervalle de lecture de la présence (secondes) : ni à chaque mouvement, ni trop rare. */
+    public const RAFRAICHISSEMENT = 15;
+
+    /** Joueurs visibles rendus au plus par {@see visibles()} (au-delà : recherche par pseudo). */
+    public const LIMITE = 50;
+
+    /** Clés du cache : présence agrégée, empreinte des derniers nombres publiés. */
+    public const CACHE = 'portail.en_ce_moment';
+    public const CACHE_PUBLIE = 'portail.en_ce_moment.publie';
+
+    public function __construct(
+        private readonly Presence $presence,
+        private readonly TempsReel $tempsReel,
+        private readonly CacheInterface $cache,
+        private readonly EntityManagerInterface $em,
+        private readonly Parties $parties,
+        private readonly ProfilVisiteur $profils,
+    ) {
+    }
+
+    /**
+     * Jeton d'abonnement au canal de présence : la page qui s'y abonne compte parmi les présents, au lieu donné.
+     * Un identifiant mal formé est ignoré (la page compte alors au musée seulement).
+     *
+     * @return array{hub: string, jeton: string, expire: string, topic: string}
+     */
+    public function abonnement(?Visiteur $visiteur, mixed $exposition, mixed $interactif): array
+    {
+        $payload = [
+            'visiteur' => $visiteur?->getId()->toRfc4122(),
+            'exposition' => self::uuid($exposition),
+            'interactif' => self::uuid($interactif),
+        ];
+
+        return $this->tempsReel->abonnement([self::TOPIC], $payload, journal: false) + ['topic' => self::TOPIC];
+    }
+
+    /**
+     * Agrège les abonnés (payloads des jetons) : un visiteur connecté compte une fois, quel que soit son nombre de pages ;
+     * une page sans visiteur compte pour un. Pure, sans appel.
+     *
+     * @param list<array<string, mixed>> $abonnes
+     *
+     * @return array{musee: int, expositions: array<string, int>, interactifs: array<string, int>, lieux: array<string, array{expositions: list<string>, interactifs: list<string>}>}
+     */
+    public static function agreger(array $abonnes): array
+    {
+        $lieux = [];
+        $anonymes = ['musee' => 0, 'expositions' => [], 'interactifs' => []];
+        foreach ($abonnes as $p) {
+            $exposition = self::uuid($p['exposition'] ?? null);
+            $interactif = self::uuid($p['interactif'] ?? null);
+            $visiteur = self::uuid($p['visiteur'] ?? null);
+            if (null === $visiteur) {
+                ++$anonymes['musee'];
+                if (null !== $exposition) {
+                    $anonymes['expositions'][$exposition] = ($anonymes['expositions'][$exposition] ?? 0) + 1;
+                }
+                if (null !== $interactif) {
+                    $anonymes['interactifs'][$interactif] = ($anonymes['interactifs'][$interactif] ?? 0) + 1;
+                }
+                continue;
+            }
+            $lieux[$visiteur] ??= ['expositions' => [], 'interactifs' => []];
+            if (null !== $exposition && !\in_array($exposition, $lieux[$visiteur]['expositions'], true)) {
+                $lieux[$visiteur]['expositions'][] = $exposition;
+            }
+            if (null !== $interactif && !\in_array($interactif, $lieux[$visiteur]['interactifs'], true)) {
+                $lieux[$visiteur]['interactifs'][] = $interactif;
+            }
+        }
+        $expositions = $anonymes['expositions'];
+        $interactifs = $anonymes['interactifs'];
+        foreach ($lieux as $lieu) {
+            foreach ($lieu['expositions'] as $id) {
+                $expositions[$id] = ($expositions[$id] ?? 0) + 1;
+            }
+            foreach ($lieu['interactifs'] as $id) {
+                $interactifs[$id] = ($interactifs[$id] ?? 0) + 1;
+            }
+        }
+        ksort($expositions);
+        ksort($interactifs);
+
+        return ['musee' => \count($lieux) + $anonymes['musee'], 'expositions' => $expositions, 'interactifs' => $interactifs, 'lieux' => $lieux];
+    }
+
+    /**
+     * Présence agrégée, relue au hub au plus toutes les RAFRAICHISSEMENT secondes ; null si le hub ne répond pas.
+     *
+     * @return array{musee: int, expositions: array<string, int>, interactifs: array<string, int>, lieux: array<string, array{expositions: list<string>, interactifs: list<string>}>}|null
+     */
+    public function etat(bool $relire = false): ?array
+    {
+        if ($relire) {
+            $this->cache->delete(self::CACHE);
+        }
+
+        return $this->cache->get(self::CACHE, function (ItemInterface $item): ?array {
+            $abonnes = $this->presence->abonnes(self::TOPIC);
+            // Hub injoignable : on réessaie vite, sans rien affirmer
+            $item->expiresAfter(null === $abonnes ? 2 : self::RAFRAICHISSEMENT);
+
+            return null === $abonnes ? null : self::agreger($abonnes);
+        });
+    }
+
+    /**
+     * Nombres seulement, pour tout le monde (connecté ou non, borne comprise) : aucune donnée personnelle.
+     *
+     * @return array{disponible: bool, musee: int, expositions: array<string, int>|object, interactifs: array<string, int>|object}
+     */
+    public function nombres(): array
+    {
+        $etat = $this->etat();
+
+        return [
+            'disponible' => null !== $etat,
+            'musee' => $etat['musee'] ?? 0,
+            // Objets JSON même vides (identifiant → nombre)
+            'expositions' => (object) ($etat['expositions'] ?? []),
+            'interactifs' => (object) ($etat['interactifs'] ?? []),
+        ];
+    }
+
+    /**
+     * Visiteurs présents qui se montrent aux autres (comptes qui ont coché la case), vus par `$demandeur` (exclu de la
+     * liste). Filtre facultatif par exposition, recherche par pseudo (début d'un mot, sans casse). LIMITE au plus,
+     * triés par pseudo ; `total` dit combien correspondent.
+     *
+     * @return array{disponible: bool, total: int, joueurs: list<array<string, mixed>>}
+     */
+    public function visibles(Visiteur $demandeur, mixed $exposition = null, mixed $recherche = null): array
+    {
+        $etat = $this->etat();
+        if (null === $etat) {
+            return ['disponible' => false, 'total' => 0, 'joueurs' => []];
+        }
+        $exposition = self::uuid($exposition);
+        $moi = $demandeur->getId()->toRfc4122();
+        $ids = [];
+        foreach ($etat['lieux'] as $id => $lieu) {
+            if ($id !== $moi && (null === $exposition || \in_array($exposition, $lieu['expositions'], true))) {
+                $ids[] = $id;
+            }
+        }
+        if ([] === $ids) {
+            return ['disponible' => true, 'total' => 0, 'joueurs' => []];
+        }
+        /** @var list<Visiteur> $visiteurs */
+        $visiteurs = $this->em->createQueryBuilder()->select('v')->from(Visiteur::class, 'v')
+            ->where('v.id IN (:ids)')->andWhere('v.montrer_aux_autres = true')->andWhere('v.type = :compte')->andWhere('v.is_active = true')
+            ->setParameter('ids', $ids, ArrayParameterType::STRING)->setParameter('compte', CompteVisiteur::TYPE)
+            ->getQuery()->getResult();
+        $recherche = \is_string($recherche) ? mb_strtolower(trim($recherche)) : '';
+        $enPartie = $this->parties->visiteursEnPartie();
+        $joueurs = [];
+        foreach ($visiteurs as $visiteur) {
+            $profil = $this->profils->lire($visiteur);
+            if ('' !== $recherche && !self::commencePar($profil['pseudo'], $recherche)) {
+                continue;
+            }
+            $id = $visiteur->getId()->toRfc4122();
+            // Jamais l'identifiant du visiteur (les invitations nominatives de #426 auront leur propre clé)
+            $joueurs[] = [
+                'pseudo' => $profil['pseudo'],
+                'avatar' => $profil['avatar'],
+                'avatarReglages' => $profil['avatarReglages'],
+                'expositions' => $etat['lieux'][$id]['expositions'],
+                'interactifs' => $etat['lieux'][$id]['interactifs'],
+                'enPartie' => \array_key_exists($id, $enPartie),
+                'partie' => $enPartie[$id] ?? null, // interactif de la partie en cours
+            ];
+        }
+        usort($joueurs, static fn (array $a, array $b) => strcoll(mb_strtolower($a['pseudo']), mb_strtolower($b['pseudo'])));
+
+        return ['disponible' => true, 'total' => \count($joueurs), 'joueurs' => \array_slice($joueurs, 0, self::LIMITE)];
+    }
+
+    /**
+     * Relit la présence et publie les nombres sur le canal s'ils ont changé depuis la dernière publication (tâche
+     * planifiée). Renvoie vrai si une publication a eu lieu.
+     */
+    public function publier(): bool
+    {
+        $etat = $this->etat(true);
+        if (null === $etat) {
+            return false;
+        }
+        $nombres = $this->nombres();
+        unset($nombres['disponible']);
+        $empreinte = md5((string) json_encode($nombres));
+        $publiee = $this->cache->get(self::CACHE_PUBLIE, static fn () => '');
+        if ($publiee === $empreinte) {
+            return false;
+        }
+        $this->cache->delete(self::CACHE_PUBLIE);
+        $this->cache->get(self::CACHE_PUBLIE, static fn () => $empreinte);
+
+        return null !== $this->tempsReel->publier(self::TOPIC, 'presence.nombres', $nombres);
+    }
+
+    /** Le pseudo commence-t-il par la recherche, ou l'un de ses mots ? */
+    private static function commencePar(string $pseudo, string $recherche): bool
+    {
+        foreach (preg_split('/[\s\-_.]+/u', mb_strtolower($pseudo)) ?: [] as $mot) {
+            if (str_starts_with($mot, $recherche)) {
+                return true;
+            }
+        }
+
+        return str_starts_with(mb_strtolower($pseudo), $recherche);
+    }
+
+    private static function uuid(mixed $valeur): ?string
+    {
+        return \is_string($valeur) && Uuid::isValid($valeur) ? Uuid::fromString($valeur)->toRfc4122() : null;
+    }
+}
