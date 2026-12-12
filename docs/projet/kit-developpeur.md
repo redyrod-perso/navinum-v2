@@ -650,7 +650,8 @@ deux coins flottants ; tout ce qui concerne la partie est **dans le jeu**.
 - **Laisser libres les deux coins du haut** : `--nv-coins-taille` (44 px) + `--nv-coins-marge` (8 px), encoche comprise
   (`env(safe-area-inset-*)`) ; sur téléphone en paysage, le coin gauche est en colonne : laisser libre une bande à
   gauche. Exemple complet (score arcade, progression sous le plateau, joystick, places réservées, portrait et
-  paysage) : Dévoilement 1.14.0 ; jeu riche en texte (cartel, réponses et zone de retour à hauteur fixe) : Quiz 1.6.0 ;
+  paysage) : Dévoilement 1.14.0 ; jeux qui déplacent un personnage (joystick placé par le jeu) : Archives oubliées
+  0.14.0, WorldTrip 0.7.0, La malle à ranger 0.9.0 ; jeu riche en texte (cartel, réponses et zone de retour à hauteur fixe) : Quiz 1.6.0 ;
   outils rangés dans la bande des coins en paysage : 7 différences 1.6.0. Plus aucune marge n'est réservée sur `body` :
   le plateau prend toute la page (`100dvh`).
 - **Afficher son score façon arcade**, dans le jeu et sans bloc : chiffres à largeur fixe (`012480`), vies en cœurs.
@@ -685,6 +686,13 @@ deux coins flottants ; tout ce qui concerne la partie est **dans le jeu**.
   (`src/affichage/commandes.js`).
   Un jeu qui dessine son propre joystick passe l'élément (`joystick: element`, avec `.nv-joystick__bouton`) ;
   `joystick: false` garde le clavier seul. Une saisie garde ses touches, Entrée sur un bouton active le bouton.
+  Le jeu peut ainsi **placer le joystick dans sa mise en page** (classes `nv-joystick` gardées, `position` changée) :
+  dans sa salle pour ne pas couvrir une colonne d'actions (Archives oubliées 0.14.0), dans une zone réservée de la
+  grille pour ne jamais couvrir le plateau (La malle à ranger 0.9.0), hors de la zone qui tourne la caméra
+  (WorldTrip 0.7.0). Un jeu qui garde Entrée pour ses propres raccourcis passe `touchesAction: []`. Le bouton
+  d'action du jeu (« Examiner », « Parler ») passe alors **à gauche** sur un écran tactile (`@media (pointer: coarse)`).
+  Pas répété tant qu'une direction est tenue (jeu sur une grille, 5 pas par seconde) : suivre `onChange`, faire un pas
+  quand `directionCardinale()` change, puis répéter avec un minuteur (La malle à ranger, `src/affichage/commandes.js`).
 - **Réserver les places** : chaque bloc a une hauteur fixe ; un texte long est coupé (3 lignes au plus,
   `-webkit-line-clamp`) ; une réponse ou un message s'affiche dans une zone déjà en place. Aucun saut de mise en page.
 - **Orientation** : ne bloquer ni le portrait ni le paysage. Un jeu peut verrouiller l'orientation **en plein écran**
@@ -1165,8 +1173,9 @@ build qu'il n'y a qu'un `vendor-babylon-*.js` et pas d'autre gros fichier dans `
   haut) et du jeu sont alors les mêmes, sans retournement par le chargeur.
 - **Commandes écoutées par le jeu** (clavier, `pointer*`, `wheel` sur la zone de jeu) plutôt que par les caméras de
   Babylon.js : `scene.detachControl()` coupe alors l'écoute de Babylon.js (sinon, au doigt, il écrit « Max number of
-  touches exceeded » dans la console). Exemple : WorldTrip (`interactifs/worldtrip`, #373), joystick qui apparaît sous
-  le pouce, glisser pour la caméra, pincer pour le zoom.
+  touches exceeded » dans la console). Exemple : WorldTrip (`interactifs/worldtrip`, #373 ; déplacement par
+  `api.commandes` depuis #427 : joystick fixe en bas à droite, hors de la scène), glisser sur la scène pour la caméra,
+  pincer pour le zoom.
 - **Étiquettes et repères en HTML** au-dessus d'un point de la scène : à chaque image, après `scene.render()`,
   `Vector3.Project(point, Matrix.IdentityReadOnly, scene.getTransformMatrix(), camera.viewport.toGlobal(canvas.clientWidth,
   canvas.clientHeight))` donne sa position en pixels CSS (`z` entre 0 et 1 : devant la caméra). Réutiliser les mêmes
@@ -1308,16 +1317,17 @@ hauteur manque le plus.
     paysage, cartel à gauche et réponses en 2 × 2 à droite ; les longueurs de texte sont bornées dans le schéma
     (`maxLength`) pour tenir sur téléphone.
   - **Archives oubliées** (#321) : la salle et les actions d'équipe (indices, signaux, voix) sont deux zones d'une
-    grille, jamais l'une par-dessus l'autre : colonne opaque à droite (à gauche de celle du bandeau) en paysage, barre
-    en bas en portrait, boutons de 56 px ; seuls le HUD (une ligne en paysage), le joystick et « Examiner » restent en
-    surimpression aux coins de la salle. En portrait sur téléphone, un écran « Tournez votre téléphone » qu'on peut
+    grille, jamais l'une par-dessus l'autre : colonne opaque à droite en paysage (sous l'avatar des coins Navinum),
+    barre en bas en portrait, boutons de 56 px ; seuls le HUD (entre les coins, une ligne en paysage), le joystick
+    commun (en bas à droite de la salle) et « Examiner » (en bas à gauche au toucher) restent en surimpression. En portrait sur téléphone, un écran « Tournez votre téléphone » qu'on peut
     ignorer (« Jouer quand même ») ; en plein écran, l'orientation est verrouillée en paysage par
     `api.pleinEcran.verrouillerOrientation('landscape')` là où l'appareil le permet (Android).
   - **La malle à ranger** (#346) : plateau en DOM (grille de cases, pions placés par variables CSS), qui tient dans
     la place restante grâce à deux *container queries* : le plateau (`container-type: size`) donne au cadre
     `width: min(100cqw, 100cqh * 8 / 11)`, et le cadre (`container-type: inline-size`) règle ses tailles de texte en
-    `cqw`. Portrait : une colonne, croix en bas ; paysage : outils à gauche, plateau au centre, croix à droite (colonne
-    `auto`, jamais sous le bandeau). Les noms trop longs pour une case (pays des zones) passent dans une légende.
+    `cqw`. Portrait : une colonne, joystick commun dans sa zone à droite des messages et des outils ; paysage : bande des
+    coins Navinum, outils à gauche, plateau au centre, joystick à droite (colonne `auto`). Score de l'équipe façon
+    arcade dans l'en-tête, un seul compteur déplacé entre le jeu et la pause (#427, 0.9.0). Les noms trop longs pour une case (pays des zones) passent dans une légende.
 - **Orientation** : un jeu qui se joue mieux en paysage le **propose** en portrait sans l'imposer, et peut verrouiller
   le paysage en plein écran (`api.pleinEcran.onChange(actif => actif && api.pleinEcran.verrouillerOrientation())`) ;
   jamais `screen.orientation` en direct (règle des interactifs : tout passe par la librairie).

@@ -34,7 +34,20 @@ export function afficherMessage(texte) {
 }
 
 export function majScore(score) {
-    if (api.bandeau.actif?.()) api.bandeau.score?.(score);
+    if (api.bandeau.actif?.()) api.bandeau.score?.(score); // retenu par Navinum ; le jeu l'affiche (score arcade)
+    etat.arcade?.score(score);
+}
+
+/**
+ * Score de l'équipe façon arcade (#427, `api.arcade`), placé dans l'en-tête `parent`. Un seul compteur pour toute la
+ * partie, déplacé d'un écran à l'autre (jeu, pause) : il ne repart pas de zéro à chaque entrepôt.
+ */
+export function arcadeDans(parent, score) {
+    if (!etat.arcade) etat.arcade = api.arcade.creer(parent, { libelle: 'Score', chiffres: 5 });
+    else parent.append(etat.arcade.racine);
+    etat.arcade.racine.classList.add('en-arcade');
+    etat.arcade.score(score);
+    return etat.arcade.racine;
 }
 
 /** Dockers du plateau : joueurs puis bots, dans l'ordre de la partie. */

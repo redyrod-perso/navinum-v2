@@ -1,14 +1,18 @@
 /* Styles propres au jeu : uniquement des variables --nv-* du thème Navinum (marque blanche, aucune couleur en dur).
    Le canevas garde ses propres couleurs (graphismes du jeu) ; son fond est celui du thème. */
 .ao-page { padding-block: var(--nv-esp-5) var(--nv-esp-6); }
+/* Accueil, salon et fin : rien sous les coins Navinum (#427) */
+.ao-page, .ao-accueil { padding-top: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge) + env(safe-area-inset-top)); }
 .ao-aide { padding-inline-start: var(--nv-esp-5); display: grid; gap: var(--nv-esp-1); }
 
-/* Écran de jeu : la place laissée par le bandeau (qui réserve sa marge sur body), la page ne défile jamais (règles
-   « Smartphones » du kit). Deux zones (#321) : la salle, avec en surimpression aux coins le HUD, le joystick et
-   « Examiner » ; les actions d'équipe (indices, signaux, voix) à côté, jamais par-dessus la salle : colonne à droite
-   (ordinateur, paysage ; à gauche de la colonne du bandeau), barre en bas en portrait. Phaser suit la taille de la
-   salle (Scale.RESIZE sur .ao-scene). */
+/* Écran de jeu : tout l'écran, la page ne défile jamais (règles « Smartphones » du kit). Les coins Navinum (#427)
+   flottent en haut : portail et plein écran à gauche, avatar à droite ; le jeu ne pose rien dessous. Deux zones
+   (#321) : la salle, avec en surimpression le HUD (en haut, entre les coins), le joystick et « Examiner » ; les
+   actions d'équipe (indices, signaux, voix) à côté, jamais par-dessus la salle : colonne à droite (ordinateur,
+   paysage), barre en bas en portrait. Phaser suit la taille de la salle (Scale.RESIZE sur .ao-scene). */
 .ao-jeu {
+    --ao-coins: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge)); /* un coin Navinum et sa marge */
+    --ao-coin-gauche: calc(2 * var(--nv-coins-taille) + var(--nv-esp-1) + 2 * var(--nv-coins-marge)); /* portail + plein écran */
     position: relative;
     height: 100dvh;
     overflow: hidden;
@@ -17,7 +21,6 @@
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: minmax(0, 1fr);
 }
-body.nv-avec-bandeau .ao-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur, 0px)); }
 /* Pendant la partie, rien ne dépasse (la zone d'annonce aux lecteurs d'écran est sous la salle) */
 body:has(.ao-jeu) { overflow: hidden; }
 .ao-scene { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
@@ -26,8 +29,8 @@ body:has(.ao-jeu) { overflow: hidden; }
 .ao-hud {
     position: absolute;
     z-index: 1;
-    top: var(--nv-esp-2);
-    left: max(var(--nv-esp-2), env(safe-area-inset-left));
+    top: calc(var(--nv-coins-marge) + env(safe-area-inset-top));
+    left: calc(var(--ao-coin-gauche) + env(safe-area-inset-left)); /* à droite du coin gauche */
     display: grid;
     gap: var(--nv-esp-1);
     padding: var(--nv-esp-2) var(--nv-esp-3);
@@ -59,6 +62,10 @@ body:has(.ao-jeu) { overflow: hidden; }
     min-height: 56px;
     max-width: min(22rem, 60vw);
 }
+/* Écran tactile : le joystick commun est à droite, sous le pouce (décision du porteur, #427) ; « Examiner » à gauche */
+@media (pointer: coarse) {
+    .ao-examiner { right: auto; left: max(var(--nv-esp-3), env(safe-area-inset-left)); max-width: min(14rem, 40vw); }
+}
 .ao-examiner:disabled { opacity: 0.5; }
 
 /* Appel d'attention (#322) : un bouton qui devient utile (objet à examiner, porte ouverte, coéquipier qui attend,
@@ -72,31 +79,10 @@ body:has(.ao-jeu) { overflow: hidden; }
     50% { transform: scale(1.06); box-shadow: 0 0 0 8px color-mix(in srgb, var(--nv-accent) 35%, transparent); }
 }
 
-/* Joystick virtuel : seulement sur un écran tactile, en bas à gauche (le clavier fait la même chose) */
-.ao-joystick {
-    display: none;
-    position: absolute;
-    left: max(var(--nv-esp-4), env(safe-area-inset-left));
-    bottom: max(var(--nv-esp-4), env(safe-area-inset-bottom));
-    width: 128px;
-    height: 128px;
-    place-items: center;
-    border: 2px solid var(--nv-bordure-forte);
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--nv-surface) 45%, transparent);
-    touch-action: none;
-    user-select: none;
-}
-.ao-joystick__bouton {
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    background: var(--nv-accent);
-    box-shadow: var(--nv-ombre);
-    pointer-events: none;
-}
+/* Joystick commun (composant nv-joystick du thème, api.commandes) : seulement sur un écran tactile ; placé par le jeu
+   dans la salle, en bas à droite (la colonne d'actions reste libre). Le clavier fait la même chose. */
+.ao-scene .ao-joystick { position: absolute; z-index: 1; right: max(var(--nv-esp-4), env(safe-area-inset-right)); bottom: max(var(--nv-esp-4), env(safe-area-inset-bottom)); }
 @media (pointer: coarse) {
-    .ao-joystick { display: grid; }
     .ao-touches { display: none; }
 }
 
@@ -123,19 +109,21 @@ body:has(.ao-jeu) { overflow: hidden; }
 
 /* Téléphone en portrait : le rappel des touches et le titre se retirent */
 @media (max-width: 480px) {
-    .ao-page { padding-block: var(--nv-esp-3) var(--nv-esp-4); }
+    .ao-page { padding-bottom: var(--nv-esp-4); }
     .ao-hud .ao-titre, .ao-touches { display: none; }
-    .ao-joystick { width: 112px; height: 112px; }
-    /* HUD compact (#321) : chrono, énigmes et objets examinés à la suite, sur une ou deux lignes */
-    .ao-hud { top: var(--nv-esp-1); right: var(--nv-esp-2); padding: var(--nv-esp-1) var(--nv-esp-2); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--nv-esp-3); width: fit-content; }
+    .ao-scene .ao-joystick { --nv-joystick-taille: 112px; }
+    .ao-long { display: none; }
+    /* HUD compact (#321) : chrono, énigmes et objets examinés à la suite, sur une ou deux lignes, entre les coins */
+    .ao-hud { padding: var(--nv-esp-1) var(--nv-esp-2); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--nv-esp-3); width: fit-content; }
 }
 
-/* Tutoriel (#323) : « ? » en haut à droite de la salle, et la carte des étapes dessous, sans bloquer la partie */
+/* Tutoriel (#323) : « ? » en haut à droite de la salle, à gauche de l'avatar des coins Navinum, et la carte des étapes
+   dessous, sans bloquer la partie */
 .ao-aide-tuto {
     position: absolute;
     z-index: 1;
-    top: var(--nv-esp-2);
-    right: max(var(--nv-esp-2), env(safe-area-inset-right));
+    top: calc(var(--nv-coins-marge) + env(safe-area-inset-top));
+    right: calc(var(--ao-coins) + env(safe-area-inset-right));
     width: 44px;
     min-height: 44px;
     padding: 0;
@@ -147,10 +135,10 @@ body:has(.ao-jeu) { overflow: hidden; }
 .ao-tuto {
     position: absolute;
     z-index: 1;
-    top: calc(44px + 2 * var(--nv-esp-2));
+    top: calc(var(--ao-coins) + var(--nv-esp-1));
     right: max(var(--nv-esp-2), env(safe-area-inset-right));
     width: min(22rem, calc(100% - 2 * var(--nv-esp-2)));
-    max-height: calc(100% - 44px - 3 * var(--nv-esp-2));
+    max-height: calc(100% - var(--ao-coins) - 2 * var(--nv-esp-2));
     overflow-y: auto;
     padding: var(--nv-esp-3);
     background: var(--nv-surface);
@@ -177,11 +165,11 @@ body:has(.ao-jeu) { overflow: hidden; }
     .ao-tuto h2 { font-size: var(--nv-taille); }
 }
 @media (max-height: 480px) and (max-width: 700px) {
-    .ao-tuto { max-height: calc(100% - 44px - 128px - 3 * var(--nv-esp-2) - var(--nv-esp-4)); }
+    .ao-tuto { max-height: calc(100% - var(--ao-coins) - 112px - 2 * var(--nv-esp-2) - var(--nv-esp-4)); }
 }
-/* Portrait : le HUD laisse la place au « ? » */
+/* Portrait : le HUD laisse la place au « ? » et à l'avatar */
 @media (max-width: 480px) {
-    .ao-hud { right: calc(44px + 2 * var(--nv-esp-2)); }
+    .ao-hud { right: calc(var(--ao-coins) + 44px + var(--nv-esp-2)); }
 }
 
 /* « Tournez votre téléphone » (#321) : téléphone en portrait, par-dessus la salle, ignorable (« Jouer quand même ») */
@@ -210,13 +198,15 @@ body:has(.ao-jeu) { overflow: hidden; }
    zéro (listes des panneaux, bilan de fin, champ de réponse) ; les paragraphes et autres listes gardent celle du thème */
 :is(.ao-enigmes__liste, .ao-indices__liste, .ao-bilan, .ao-reponse):not(:last-child) { margin-bottom: var(--nv-esp-2); }
 
-/* Téléphone en paysage : le bandeau passe en colonne à droite, la salle prend toute la hauteur */
+/* Téléphone en paysage : le coin gauche des coins Navinum passe en colonne ; la salle commence à sa droite (bande
+   réservée), le HUD tient sur une ligne en haut */
 @media (orientation: landscape) and (max-height: 500px) {
-    body.nv-avec-bandeau .ao-jeu { height: 100dvh; }
+    .ao-jeu { padding-left: calc(var(--ao-coins) + env(safe-area-inset-left)); box-sizing: border-box; }
     .ao-hud .ao-titre, .ao-touches { display: none; }
     /* HUD sur une ligne (#321) : chrono · énigmes · objets examinés */
-    .ao-hud { padding: var(--nv-esp-1) var(--nv-esp-2); top: var(--nv-esp-1); display: flex; align-items: baseline; gap: var(--nv-esp-1) var(--nv-esp-3); white-space: nowrap; }
-    .ao-joystick { width: 112px; height: 112px; left: max(var(--nv-esp-3), env(safe-area-inset-left)); bottom: var(--nv-esp-3); }
+    .ao-hud { padding: var(--nv-esp-1) var(--nv-esp-2); top: var(--nv-esp-1); left: var(--nv-esp-2); display: flex; align-items: baseline; gap: var(--nv-esp-1) var(--nv-esp-3); white-space: nowrap; }
+    .ao-scene .ao-joystick { right: var(--nv-esp-3); bottom: var(--nv-esp-3); }
+    .ao-examiner { left: var(--nv-esp-3); }
     .ao-panneau { padding: var(--nv-esp-3); }
     .ao-panneau__image { max-height: 40dvh; width: auto; margin-inline: auto; }
 }
@@ -252,6 +242,7 @@ body:has(.ao-jeu) { overflow: hidden; }
     width: 13rem;
     box-sizing: border-box;
     padding: var(--nv-esp-2);
+    padding-top: calc(var(--ao-coins) + env(safe-area-inset-top)); /* l'avatar des coins Navinum flotte au-dessus */
     padding-right: max(var(--nv-esp-2), env(safe-area-inset-right));
     overflow-y: auto;
     background: var(--nv-surface);
@@ -292,7 +283,7 @@ body:has(.ao-jeu) { overflow: hidden; }
 }
 /* Téléphone en paysage : colonne d'actions sur deux colonnes de boutons, pour tenir dans la hauteur */
 @media (orientation: landscape) and (max-height: 500px) {
-    .ao-actions { width: clamp(9.5rem, 26vw, 12rem); justify-content: flex-start; padding-block: var(--nv-esp-1); gap: var(--nv-esp-1); }
+    .ao-actions { width: clamp(9.5rem, 26vw, 12rem); justify-content: flex-start; padding-bottom: var(--nv-esp-1); gap: var(--nv-esp-1); }
     .ao-signaux, .ao-voix { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; }
     .ao-vocal { grid-column: 1 / -1; }
 }

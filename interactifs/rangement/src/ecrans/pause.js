@@ -9,7 +9,7 @@ import { majuscule, resumeBilan } from '../logique/libelles.js';
 import { app, ctx, etat, moi, noms, nomZone, objet, textes } from '../etat.js';
 import { nommerCaisseEn } from '../jeu/commandes.js';
 import {
-    afficher, annonceEntrepot, boutonSuivant, dockersAffiches, fermerVue, fiches, legendeDe, majAttente, passees,
+    afficher, annonceEntrepot, arcadeDans, boutonSuivant, dockersAffiches, fermerVue, fiches, legendeDe, majAttente, passees,
 } from './commun.js';
 
 /**
@@ -61,7 +61,7 @@ export function ecranPause(p, regle) {
     afficher(el('section', { class: 'en-jeu en-jeu--pause', 'aria-label': `${majuscule(t.entrepot)} ${b.entrepot + 1} : bilan` },
         el('header', { class: 'en-entete' },
             el('span', { class: 'en-entete__lieu' }, `${b.entrepot + 1}/${p.plans.length} · ${t.lieux?.[p.plans[b.entrepot].difficulte] || ''}`),
-            el('span', { class: 'en-temps' }, `Score : ${p.score}`)),
+            arcadeDans(document.createElement('span'), p.score)),
         legende,
         el('div', { class: 'en-centre' }, plateau.racine),
         el('div', { class: 'en-pause' },

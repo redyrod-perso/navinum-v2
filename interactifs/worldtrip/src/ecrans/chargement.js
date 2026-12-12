@@ -15,10 +15,10 @@ const COMMANDES_CLAVIER = [
     ['J, Tab, Échap', 'carnet, autour de moi, menu'],
 ];
 const COMMANDES_TACTILES = [
-    ['Pouce à gauche', 'joystick pour se déplacer (à fond : courir)'],
-    ['Glisser à droite', 'tourner la caméra'],
+    ['Joystick en bas à droite', 'se déplacer (à fond : courir)'],
+    ['Glisser sur la scène', 'tourner la caméra'],
     ['Pincer', 'zoomer'],
-    ['Bouton en bas à droite', 'parler, examiner'],
+    ['Bouton en bas à gauche', 'parler, examiner'],
 ];
 
 /**

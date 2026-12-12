@@ -1,4 +1,4 @@
-// Logique du monde (projection, carte, collisions, profondeur, commandes, interactions, caméra) : sans DOM ni Phaser.
+// Logique du monde (projection, carte, collisions, profondeur, interactions, caméra) : sans DOM ni Phaser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,7 +6,6 @@ import { TUILE, directionMonde, orientation, versEcran, versMonde } from '../src
 import { IMAGES_PAR_DEFAUT, estSolide, imagesTilesets, lireCarte, propriete, resoudreChemin, tuileDuGid } from '../src/monde/carte.js';
 import { deplacer, estLibre } from '../src/monde/collisions.js';
 import { profondeurPoint, profondeurTuile } from '../src/monde/profondeur.js';
-import { borneJoystick, directionClavier, directionJoystick, estToucheDeplacement } from '../src/monde/commandes.js';
 import { distanceATuile, fichesDesObjets, objetAPortee, suiviExamens } from '../src/monde/interactions.js';
 import { bornesCamera, rectangleSalle, zoomPourVue } from '../src/monde/camera.js';
 import { SALLES_DEFAUT, acces, arrivee, lireSalles, phrasePorteFermee, phraseSalleExaminee } from '../src/monde/salles.js';
@@ -164,26 +163,6 @@ test('profondeur : devant un meuble on passe devant, derrière on passe derrièr
     assert.ok(profondeurPoint(5.5, 4.7) < meuble, 'au nord-est (derrière)');
     assert.ok(profondeurPoint(4.7, 5.5) < meuble, 'au nord-ouest (derrière)');
     assert.ok(profondeurTuile(1, 1) < profondeurTuile(1, 2));
-});
-
-test('commandes : clavier (flèches, ZQSD, WASD), touches opposées annulées', () => {
-    assert.deepEqual(directionClavier(new Set(['ArrowUp'])), { x: 0, y: -1 });
-    assert.deepEqual(directionClavier(new Set(['z', 'd'])), { x: 1, y: -1 });
-    assert.deepEqual(directionClavier(new Set(['Q', 'S'])), { x: -1, y: 1 });
-    assert.deepEqual(directionClavier(new Set(['ArrowLeft', 'ArrowRight'])), { x: 0, y: 0 });
-    assert.deepEqual(directionClavier(new Set(['Enter', 'x'])), { x: 0, y: 0 });
-    assert.ok(estToucheDeplacement('ArrowDown') && estToucheDeplacement('Z'));
-    assert.ok(!estToucheDeplacement('Enter') && !estToucheDeplacement('Tab'));
-});
-
-test('commandes : joystick avec zone morte, intensité bornée et bouton gardé dans son cercle', () => {
-    assert.deepEqual(directionJoystick(3, 0, 50), { x: 0, y: 0, intensite: 0 });
-    const plein = directionJoystick(0, -80, 50);
-    assert.deepEqual(plein, { x: 0, y: -1, intensite: 1 });
-    const moitie = directionJoystick(30, 0, 50); // (30 − 10) / 40
-    proche(moitie.intensite, 0.5);
-    assert.deepEqual(borneJoystick(0, 100, 50), { x: 0, y: 50 });
-    assert.deepEqual(borneJoystick(10, 10, 50), { x: 10, y: 10 });
 });
 
 test('interactions : objet le plus proche à portée du bord de sa tuile', () => {

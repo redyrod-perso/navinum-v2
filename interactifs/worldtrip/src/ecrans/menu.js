@@ -21,10 +21,10 @@ export const AIDE_CLAVIER = [
     ['Échap', 'menu'],
 ];
 export const AIDE_TACTILE = [
-    ['Pouce à gauche', 'joystick pour se déplacer (à fond : courir)'],
-    ['Glisser à droite', 'tourner la caméra'],
+    ['Joystick en bas à droite', 'se déplacer (à fond : courir)'],
+    ['Glisser sur la scène', 'tourner la caméra'],
     ['Pincer', 'zoomer'],
-    ['Bouton en bas à droite', 'parler, examiner'],
+    ['Bouton en bas à gauche', 'parler, examiner'],
 ];
 
 export const listeAide = (lignes) => el('ul', { class: 'wt-aide' },

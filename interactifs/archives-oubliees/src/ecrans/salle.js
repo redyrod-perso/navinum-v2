@@ -3,8 +3,7 @@
  * la demande), briefing, progression de l'exploration.
  */
 import { annoncer, el } from '../affichage/dom.js';
-import { afficherFps, app, etat, reduit } from '../etat.js';
-import { ecouterCommandes } from '../interface/commandes.js';
+import { afficherFps, api, app, etat, reduit } from '../etat.js';
 import { basculerRepere, chronometre, envoyerSignal, majEquipeHud, majEquipeScene } from '../jeu/partie.js';
 import { examinerObjet, fermerPanneau, majPortes, surPortee } from '../jeu/salle.js';
 import { basculerSonVoix, brancherVoix, ecouterTouchesSignaux } from '../jeu/voix.js';
@@ -45,7 +44,9 @@ export async function entrer({ multi = false } = {}) {
     const indices = el('dialog', { class: 'nv-panneau ao-panneau', 'aria-labelledby': 'ao-indices-titre' });
     indices.addEventListener('close', () => { if (!etat.panneau && !etat.finie) etat.scene?.figer(false); });
     const journalZone = el('p', { class: 'ao-journal', hidden: true });
-    const joystick = el('div', { class: 'ao-joystick', 'aria-hidden': 'true' }, el('span', { class: 'ao-joystick__bouton' }));
+    // Joystick commun (api.commandes, #427) : composant nv-joystick du thème, placé par le jeu en bas à droite de la
+    // salle (pas sur la colonne d'actions) ; « Examiner » passe alors à gauche sur un écran tactile
+    const joystick = el('div', { class: 'nv-joystick ao-joystick', 'aria-hidden': 'true' }, el('span', { class: 'nv-joystick__bouton' }));
     const examiner = el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal ao-examiner', disabled: true, onclick: examinerObjet }, 'Examiner');
     const panneau = el('dialog', { class: 'nv-panneau ao-panneau', 'aria-labelledby': 'ao-panneau-titre' });
     panneau.addEventListener('close', fermerPanneau);
@@ -123,10 +124,10 @@ export async function entrer({ multi = false } = {}) {
 
     try {
         const { lancerJeu } = await import('../scenes/jeu.js');
-        const commandes = ecouterCommandes({
+        const commandes = api.commandes.ecouter({
             joystick,
             actif: () => !etat.panneau && !etat.finie,
-            onExaminer: () => {
+            onAction: () => {
                 if (etat.repere) {
                     envoyerSignal('repere');
                     basculerRepere(false);
@@ -166,7 +167,9 @@ export async function entrer({ multi = false } = {}) {
 
 export function mettreAJourProgression() {
     const { suivi } = etat;
-    etat.vues.progression.textContent = suivi ? `Objets examinés : ${suivi.nombre} / ${suivi.total}` : 'Chargement de la salle…';
+    // « examinés » se retire sur un téléphone en portrait (HUD étroit entre les coins Navinum, #427)
+    if (suivi) etat.vues.progression.replaceChildren('Objets ', el('span', { class: 'ao-long' }, 'examinés '), `: ${suivi.nombre} / ${suivi.total}`);
+    else etat.vues.progression.textContent = 'Chargement de la salle…';
 }
 
 export function ficheDe(objet) {

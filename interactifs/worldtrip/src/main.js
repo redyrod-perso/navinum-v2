@@ -17,7 +17,7 @@
  * - src/interface/ : écoute du clavier, de la souris et du toucher ; src/ecrans/ : chargement, exploration, panneaux ;
  * - outils/blender/ : scripts qui construisent les modèles public/modeles/*.glb.
  *
- * Navinum n'est joint que par la librairie @navinum/api (configuration, bandeau, joueur, mémoire, partie) : aucun
+ * Navinum n'est joint que par la librairie @navinum/api (configuration, coins Navinum, commandes communes, joueur, mémoire, partie) : aucun
  * fetch ni stockage direct. Le carnet, les réglages et les missions sont gardés par api.memoire ; les réponses des
  * missions sont jugées par le serveur (épreuve).
  */
@@ -233,7 +233,9 @@ function entrer(exploration, monde) {
     exploration.racine.hidden = false;
     jeu.commandes = ecouterCommandes({
         zone: exploration.zone,
-        joystick: exploration.joystick,
+        // Déplacement : commandes communes (#427), joystick de l'écran (hors de la scène : glisser sur la scène tourne
+        // la caméra), Entrée laissée aux raccourcis du jeu
+        deplacement: api.commandes.ecouter({ joystick: exploration.joystick, actif: () => !panneauOuvert(), touchesAction: [] }),
         camera: cameraDepart(plan.depart.angle),
         options: () => ({ sensibilite: radiansParPixel(jeu.options.sensibilite), inverser: jeu.options.inverser }),
         actif: () => !panneauOuvert(),
@@ -303,11 +305,13 @@ function miseAJourInterface() {
     }
 }
 
-/** Un panneau s'ouvre : commandes relâchées. Il se ferme : le personnage reprend sa marche libre. */
+/** Un panneau s'ouvre : commandes relâchées, joystick masqué. Il se ferme : le personnage reprend sa marche libre. */
 function avantPanneau() {
     jeu.commandes.relacher();
+    if (jeu.ecran?.joystick) jeu.ecran.joystick.hidden = true;
 }
 function apresPanneau() {
+    if (jeu.ecran?.joystick) jeu.ecran.joystick.hidden = false;
     jeu.monde.occuper(null);
 }
 

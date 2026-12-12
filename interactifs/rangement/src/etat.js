@@ -39,6 +39,8 @@ export const etat = {
     attentes: new Map(), minuteur: null, verdictMinuteur: null, arrets: [],
     // Éléments de l'écran de jeu (plateau, commandes, outils…), null hors du jeu (`ecrans/jeu.js`)
     vue: null,
+    // Score arcade de l'équipe (api.arcade, #427), un compteur pour la partie, déplacé entre jeu et pause
+    arcade: null,
 };
 
 export const textes = () => etat.pack.textes;
