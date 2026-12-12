@@ -102,6 +102,27 @@ final class Parties
         return $joueurs;
     }
 
+    /**
+     * Parties où ce visiteur a une invitation nominative en attente (#426) : seulement celles modifiées depuis moins de
+     * la durée d'une invitation (une invitation s'écrit avec la partie). Rend identifiant de partie → partie.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function avecInvitation(string $visiteur, int $maintenant): array
+    {
+        $depuis = (new \DateTimeImmutable('@'.($maintenant - InvitationsNominatives::DUREE)))->setTimezone(new \DateTimeZone(date_default_timezone_get()))->format('Y-m-d H:i:s');
+        $parties = [];
+        foreach ($this->connexion->fetchFirstColumn('SELECT donnees FROM partie WHERE maj_le >= ?', [$depuis]) as $donnees) {
+            $session = json_decode((string) $donnees, true);
+            if (\is_array($session) && 'lobby' === ($session['status'] ?? null) && \is_string($session['id'] ?? null)
+                && null !== InvitationsNominatives::de($session, $visiteur, $maintenant)) {
+                $parties[self::id($session['id'], \is_string($session['interactif'] ?? null) ? $session['interactif'] : null)] = $session;
+            }
+        }
+
+        return $parties;
+    }
+
     /** Supprime toutes les parties ; renvoie leur nombre. */
     public function clear(): int
     {
