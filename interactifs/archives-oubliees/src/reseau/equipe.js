@@ -98,12 +98,6 @@ export function annonceChrono(avant, apres) {
     return seuil >= 60 ? `Plus que ${seuil / 60} minute${seuil > 60 ? 's' : ''}.` : `Plus que ${seuil} secondes.`;
 }
 
-/** Code d'invitation lisible à l'oral : « ABC DEF ». */
-export function codeLisible(code) {
-    const c = String(code || '').replace(/\s+/g, '');
-    return c.length === 6 ? `${c.slice(0, 3)} ${c.slice(3)}` : c;
-}
-
 /** Décalages du point de départ selon l'avatar (tuiles) : les joueurs n'apparaissent pas les uns sur les autres. */
 const DECALAGES = Object.freeze([[0, 0], [0.7, 0], [0, 0.7], [-0.7, 0], [0, -0.7], [0.7, 0.7], [-0.7, -0.7], [0.7, -0.7]]);
 

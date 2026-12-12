@@ -3,13 +3,13 @@
  * prédéfinis), équipe dans la salle, chronomètre commun, sortie de la salle.
  */
 import { annoncer, el } from '../affichage/dom.js';
-import { ecranAccueil } from '../ecrans/accueil.js';
+import { ecranAccueil, entreeAffichee } from '../ecrans/accueil.js';
 import { afficher, journal } from '../ecrans/commun.js';
 import { majEnigmes } from '../ecrans/enigmes.js';
 import { finDePartie } from '../ecrans/fin.js';
 import { majTourner } from '../ecrans/orientation.js';
 import { entrer } from '../ecrans/salle.js';
-import { lancerPartie, rendreSalon } from '../ecrans/salon.js';
+import { lancerEntrainement } from '../ecrans/salon.js';
 import { fermerTutoriel } from '../ecrans/tutoriel.js';
 import { alerteEntre } from '../enigmes/mission.js';
 import { api, epreuve, erreurs, etat, memeSalle, NavinumAPI, titreObjet, titreSalle } from '../etat.js';
@@ -26,12 +26,10 @@ import { fermerVoix } from './voix.js';
 export function surPartie(e, avant) {
     const ecran = NavinumAPI.equipe.ecranDe(e);
     if (ecran === 'salon') {
-        if (!etat.entrainement) return rendreSalon(e);
+        // Salle d'attente : écrans communs (affichés s'ils ne le sont pas, ex. page rechargée dans la salle)
+        if (!etat.entrainement) return entreeAffichee() ? undefined : ecranAccueil();
         // Entraînement : rien à attendre, la partie se lance seule (une fois)
-        if (avant.etape !== 'lobby' && e.leader) {
-            afficher(el('p', { role: 'status' }, 'Préparation de l’entraînement…'));
-            lancerPartie();
-        }
+        if (avant.etape !== 'lobby' && e.leader) lancerEntrainement();
         return undefined;
     }
     if (ecran === 'jeu') {
