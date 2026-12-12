@@ -683,14 +683,25 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
 - **Gardiens toujours visibles** (1.2.1) : contour clair et halo sombre (un carré doré se perdait sur une image
   dorée), dessinés entiers dans le plateau ; deux gardiens qui se rejoignent dans le même sens se séparent ; le
   plateau se place sous le bandeau Navinum au lancement d'un niveau (le bord haut, où ils patrouillent, y était caché).
-- **Téléphone** (1.3.2, #198, règles du kit) :
-  - **en paysage**, le plateau occupe toute la hauteur à gauche ; une colonne étroite à droite garde l'essentiel (%, vies,
-    niveau, pause, son) et les **flèches tactiles toujours visibles en bas**, sans défilement ;
-  - cartel, quiz et pause passent sur tout l'écran, en deux colonnes ; cartes des joueurs en 2 × 2 (pastille, %,
-    vies ; le nom reste lu par un lecteur d'écran) (1.7.1) ;
-  - **en portrait**, les blocs secondaires (record, objectif en texte, aide clavier, nom du jeu) sont masqués, cartes
-    des joueurs en ligne ; classement, cartel et quiz passent sur tout l'écran sous le bandeau, calés en bas, l'image
-    restant visible au-dessus (1.7.1 ; avant, ils tenaient dans les 224 px du plateau et défilaient).
+- **Plateau maximisé** (1.14.0, #427, partie 2/4, maquette validée du 12/12) : plus de panneau, le plateau prend la
+  place, en portrait comme en paysage, sans défilement (`html` en `overflow: hidden` pendant la partie) :
+  - **score façon arcade** (`api.arcade`) : chiffres à largeur fixe et vos vies en cœurs, en haut entre les coins
+    Navinum en portrait, en haut de la colonne de droite (sous l'avatar si la place manque) en paysage ;
+  - **progression sous le plateau**, à sa largeur : jauge commune empilée (une part par joueur) avec la marque de
+    l'objectif, puis « Dévoilé 42 % / 70 % » et « Manche 3/8 · 1:24 » en chiffres à largeur fixe ;
+  - **joueurs** : une puce de 36 px par joueur (pastille, nom, %, vies ; deux colonnes à partir de 4 joueurs, la
+    pastille seule en paysage) ;
+  - **places réservées** : une ligne pour les effets en cours, deux lignes pour l'annonce (trois en paysage), coupées
+    au-delà ; rien ne bouge quand un message arrive ;
+  - **pause et son** : deux boutons-icônes de 44 px en bas à gauche (en colonne sous le coin Navinum en paysage) ;
+  - **joystick commun** (`api.commandes`) en bas à droite, à la place des quatre flèches de 64 px ; masqué pendant le
+    cartel, le quiz et la pause ;
+  - **en paysage** : bande étroite à gauche pour le coin Navinum (en colonne, règle du thème), plateau sur toute la
+    hauteur, colonne de droite (score, joueurs, messages) qui laisse le bas au joystick ; cartel, quiz et pause sur
+    tout l'écran hors de cette bande, en deux colonnes ;
+  - **en portrait** : classement, cartel et quiz sur tout l'écran, calés en bas, l'image restant visible au-dessus ;
+  - **ordinateur et tablette** (≥ 48rem) : plateau à gauche (deux tiers), joueurs, messages et nom du jeu à droite ;
+    record personnel seulement à l'accueil et en fin de partie.
 - **Pause et son dans le bandeau** (1.4.0, #212) : `api.bandeau.actions` ; sans bandeau, les boutons restent dans le panneau.
   **Depuis 1.13.0 (#427, partie 1/4)**, ils sont toujours dans le panneau du jeu : les coins Navinum n'ont plus d'actions.
 - **La pause arrête tout** (1.4.1, #253) : le plateau et ses animations, et aussi le compte à rebours du quiz du cartel
@@ -701,12 +712,10 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
 - **Curseur toujours sur un bord** (1.2.2) : après une capture qui entoure sa case de zones dévoilées, il rejoint le
   bord le plus proche (`recalerCurseur`) ; il ne traverse jamais l'image déjà conquise (avant, il pouvait y errer et ne
   plus suivre les tracés).
-- **Commandes** : flèches du clavier, le curseur avance tant que la flèche est tenue ; sur écran tactile
-  (`hover: none` et `pointer: coarse`), bloc de quatre flèches de 64 px au pied du panneau, en bas à droite. Échap
-  ou page en arrière-plan : pause.
-- **Disposition** : plateau à gauche (deux tiers), panneau à droite (record personnel, cartes des joueurs, votre
-  score, pourcentage dévoilé avec la jauge empilée et l'objectif, niveau, temps) ; sur téléphone, plateau en haut et panneau compact dessous. En paysage, la colonne
-  du plateau est en `1fr` (1.6.0) : en `auto`, elle prenait la largeur par défaut d'un canvas, 300 px.
+- **Commandes** (1.14.0) : commandes communes `api.commandes` (`src/affichage/commandes.js`) : flèches, ZQSD ou WASD,
+  le curseur avance tant qu'une direction est tenue ; au clavier, la dernière touche enfoncée l'emporte
+  (`directionCardinale()`, on tourne sans lâcher la précédente) ; joystick tactile en bas à droite. Échap ou page en
+  arrière-plan : pause.
 - **Nom affiché** : libellé de l'interactif du lancement (admin), sinon celui du manifeste ; jamais en dur.
 - **Configuration** (`configSchema`) : `niveaux` (`image`, de type `navinum-media` : par défaut l'image livrée dans
   `images/`, sinon une image de la médiathèque ; le champ `imageLivree` a été retiré en 1.5.0, #183 ; cartel : `titre`, `legende`, `anecdote`, `credit`, `texteAlternatif`, `quiz` ; réglages : `objectif`,

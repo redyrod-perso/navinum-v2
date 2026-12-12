@@ -284,6 +284,24 @@ function carteJoueur(rang) {
     return vues;
 }
 
+/** Icônes des boutons du jeu : du SVG constant (aucun texte de la configuration ni du joueur). */
+const ICONES = {
+    pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>',
+    son: '<svg viewBox="0 0 24 24" aria-hidden="true" class="dv-icone--trait"><path d="M4 9h4l5-4v14l-5-4H4z"></path><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"></path></svg>',
+    muet: '<svg viewBox="0 0 24 24" aria-hidden="true" class="dv-icone--trait"><path d="M4 9h4l5-4v14l-5-4H4z"></path><path d="M17 9l4 6M21 9l-4 6"></path></svg>',
+};
+
+function boutonIcone(icone, attributs) {
+    const bouton = el('button', { type: 'button', class: 'dv-bouton-icone', ...attributs });
+    bouton.innerHTML = ICONES[icone];
+    return bouton;
+}
+
+/**
+ * Écran de jeu (#427, partie 2/4) : le plateau prend la place. Score façon arcade en haut, entre les coins Navinum
+ * (api.arcade) ; progression sous le plateau ; joueurs et messages dans des places réservées (aucun saut de mise en
+ * page) ; pause et son en bas à gauche ; joystick commun en bas à droite (api.commandes).
+ */
 function construireEcranJeu(niveau) {
     const { partie } = jeu;
     const canvas = el('canvas', { class: 'dv-canvas', role: 'img', 'aria-label': `${niveau.texteAlternatif || niveau.titre}, en partie cachée par un voile` });
@@ -291,21 +309,15 @@ function construireEcranJeu(niveau) {
         variables: api.theme.variables(), reduit, palette: jeu.config.palette, moi: MOI,
         joueurs: partie.noms.map((_, k) => ({ initiale: partie.initiales[k], bot: partie.bots[k] })),
     });
-    const fleche = (direction, symbole, libelle) => {
-        const bouton = el('button', { type: 'button', class: `dv-fleche dv-fleche--${direction}`, 'aria-label': libelle }, symbole);
-        jeu.commandes.brancherBouton(bouton, direction);
-        return bouton;
-    };
     const v = {
-        record: el('strong', { class: 'dv-chiffre' }),
-        score: el('strong', { class: 'dv-chiffre' }),
+        hud: el('div', { class: 'dv-hud' }),
         cartes: partie.noms.map((_, rang) => carteJoueur(rang)),
-        pourcentage: el('strong', { class: 'dv-chiffre dv-grand' }),
+        pourcentage: el('strong', { class: 'dv-progression__valeur' }),
         // Jauge commune empilée : une part par joueur, à sa couleur
         parts: partie.noms.map((_, rang) => el('span', { style: `--dv-couleur: ${jeu.plateau.couleursJoueurs[rang % jeu.plateau.couleursJoueurs.length]}` })),
         niveau: el('span'),
         temps: el('span', { class: 'dv-temps' }),
-        effets: el('p', { class: 'nv-petit dv-effets' }),
+        effets: el('p', { class: 'dv-effets' }),
         annonce: el('p', { class: 'dv-annonce', role: 'status' }),
         // Voile commun du thème (#253) : opaque, rien du plateau ni du quiz ne reste lisible pendant la pause
         pause: el('div', { class: 'nv-voile-pause', hidden: true },
@@ -320,36 +332,34 @@ function construireEcranJeu(niveau) {
             el('div', { class: 'nv-panneau nv-pile dv-reprise', role: 'status' },
                 el('h2', {}, 'Reprise à la manche suivante'),
                 el('p', {}, 'La grille de cette manche n’a pas pu être retrouvée après le rechargement : votre mineur rejoint les autres à la manche suivante.'))),
-        son: el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret', 'aria-pressed': String(jeu.sons.actif), onclick: () => basculerSon() },
-            jeu.sons.actif ? '🔊 Son' : '🔇 Son'),
+        son: boutonIcone(jeu.sons.actif ? 'son' : 'muet', { 'aria-label': 'Son', 'aria-pressed': String(jeu.sons.actif), onclick: () => basculerSon() }),
+        affiche: { score: null, vies: null },
     };
     jeu.vues = v;
+    // Score façon arcade (api.arcade) : chiffres à largeur fixe, vos vies en cœurs
+    jeu.hud = api.arcade.creer(v.hud, { vies: jeu.config.vies });
     const marque = el('span', { class: 'dv-objectif', style: `left: ${niveau.objectif}%` });
     app.className = 'dv-jeu';
     // Teinte des pastilles et des cartes : le contour sombre du plateau (même lecture que sur le canvas)
     app.style.setProperty('--dv-sombre', jeu.plateau.couleurs.sombre);
     app.replaceChildren(
+        v.hud,
         el('div', { class: 'dv-plateau' }, canvas, v.cartel, v.reprise),
-        v.pause,
-        el('aside', { class: 'dv-panneau nv-panneau', 'aria-label': 'Tableau de bord' },
+        el('div', { class: 'dv-progression' },
+            el('div', { class: 'nv-jauge dv-jauge', role: 'presentation' }, el('span', { class: 'dv-parts' }, v.parts), marque),
+            el('p', { class: 'dv-progression__texte' },
+                el('span', {}, 'Dévoilé ', v.pourcentage, el('span', { class: 'dv-progression__objectif' }, ` / ${niveau.objectif} %`)),
+                el('span', {}, v.niveau, v.temps))),
+        el('aside', { class: 'dv-cote', 'aria-label': 'Joueurs' },
             el('h1', { class: 'dv-nom' }, jeu.nom),
-            el('section', { class: 'dv-bloc dv-secondaire' }, el('h2', {}, 'Record personnel'), v.record),
-            el('section', { class: 'dv-bloc dv-bloc--joueurs' }, el('h2', {}, 'Joueurs'),
-                el('ul', { class: 'dv-cartes' }, v.cartes.map((c) => c.carte)),
-                el('p', { class: 'dv-score' }, 'Votre score ', v.score)),
-            el('section', { class: 'dv-bloc' }, el('h2', {}, 'Dévoilé'),
-                v.pourcentage,
-                el('div', { class: 'nv-jauge dv-jauge', role: 'presentation' }, el('span', { class: 'dv-parts' }, v.parts), marque),
-                el('p', { class: 'nv-petit dv-secondaire' }, `Objectif ${niveau.objectif} %`),
-                el('p', {}, v.niveau, ' ', v.temps)),
-            v.effets,
-            v.annonce,
-            // Pause et son : dans le jeu (#427, plus dans les coins Navinum)
-            el('div', { class: 'nv-rangee dv-outils' },
-                el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret', onclick: () => basculerPause() }, '⏸ Pause'), v.son),
-            el('p', { class: 'nv-petit nv-doux dv-aide-clavier' }, 'Flèches du clavier : diriger · Échap : pause'),
-            el('div', { class: 'dv-fleches', role: 'group', 'aria-label': 'Flèches de direction' },
-                fleche('haut', '▲', 'Haut'), fleche('gauche', '◀', 'Gauche'), fleche('bas', '▼', 'Bas'), fleche('droite', '▶', 'Droite'))),
+            el('ul', { class: 'dv-cartes' }, v.cartes.map((c) => c.carte)),
+            // Places réservées : les messages s'écrivent dans des lignes déjà en place
+            el('div', { class: 'dv-messages' }, v.effets, v.annonce),
+            el('p', { class: 'nv-petit nv-doux dv-aide-clavier' }, 'Flèches ou ZQSD : diriger · Échap : pause')),
+        // Pause et son : dans le jeu (#427, plus dans les coins Navinum)
+        el('div', { class: 'dv-actions-jeu' },
+            boutonIcone('pause', { 'aria-label': 'Pause', onclick: () => basculerPause() }), v.son),
+        v.pause,
     );
     mettreAJourPanneau();
 }
@@ -358,7 +368,7 @@ function basculerSon() {
     const actif = jeu.sons.basculer();
     if (jeu.vues?.son) {
         jeu.vues.son.setAttribute('aria-pressed', String(actif));
-        jeu.vues.son.textContent = actif ? '🔊 Son' : '🔇 Son';
+        jeu.vues.son.innerHTML = ICONES[actif ? 'son' : 'muet'];
     }
 }
 
@@ -381,8 +391,13 @@ function mettreAJourPanneau() {
     const pourcent = Math.floor(pourcentageDevoile(etat));
     // Jusqu'à la fin de la manche : le classement et le cartel passent devant
     v.reprise.hidden = !(enReseau() && repriseALaMancheSuivante() && !etat.fini);
-    v.record.textContent = `${nombre(Math.max(jeu.memoire.record, j.score))} pts`;
-    v.score.textContent = nombre(j.score);
+    afficherScore(j.score);
+    // Vos vies en cœurs (une vie gagnée au-delà du départ ajoute un cœur) ; seulement quand elles changent
+    const vies = `${j.vies}/${Math.max(jeu.config.vies, j.vies)}`;
+    if (vies !== v.affiche.vies) {
+        v.affiche.vies = vies;
+        jeu.hud.vies(j.vies, Math.max(jeu.config.vies, j.vies));
+    }
     etat.joueurs.forEach((joueur, rang) => {
         const carte = v.cartes[rang];
         if (!carte) return;
@@ -398,10 +413,11 @@ function mettreAJourPanneau() {
     partsDevoilees(etat).forEach(({ joueur, pourcentage }) => {
         if (v.parts[joueur]) v.parts[joueur].style.width = `${Math.min(100, pourcentage)}%`;
     });
-    v.niveau.textContent = `Niveau ${partie.numero + 1} / ${jeu.niveaux.length}`;
+    v.niveau.textContent = `Manche ${partie.numero + 1}/${jeu.niveaux.length}`;
     if (etat.tempsRestant !== null) {
         const s = Math.ceil(etat.tempsRestant);
-        v.temps.textContent = `· ⏱ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        v.temps.textContent = ` · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        v.temps.setAttribute('aria-label', `temps restant ${Math.floor(s / 60)} min ${s % 60} s`);
         v.temps.classList.toggle('dv-temps--court', s <= 20);
     } else {
         v.temps.textContent = '';
@@ -410,6 +426,14 @@ function mettreAJourPanneau() {
     const effets = Object.entries(NOMS_EFFETS).filter(([cle]) => duree(cle) > 0).map(([cle, nom]) => `${nom} ${Math.ceil(duree(cle))} s`);
     if (j.effets.bouclier) effets.push('Bouclier');
     v.effets.textContent = effets.join(' · ');
+}
+
+/** Score façon arcade : seulement quand il change (sinon le défilement repartirait à chaque image). */
+function afficherScore(score) {
+    const v = jeu.vues;
+    if (!v || !jeu.hud || score === v.affiche.score) return;
+    v.affiche.score = score;
+    jeu.hud.score(score);
 }
 
 function annoncer(texte) {
@@ -481,7 +505,7 @@ function traiter(e) {
     const { plateau, etat, sons, partie } = jeu;
     if (enReseau()) noterEvenement(e); // ses captures et ses contacts, annoncés aux autres
     const miens = e.joueur === undefined || e.joueur === MOI;
-    if ((e.type === 'capture' && miens) || e.type === 'objectif') api.bandeau.score(moi().score); // score de la partie, animé dans le bandeau
+    if ((e.type === 'capture' && miens) || e.type === 'objectif') api.bandeau.score(moi().score); // retenu par Navinum ; le jeu l'affiche (mettreAJourPanneau)
     if (e.type === 'capture' && !miens) {
         plateau.capture(etat, e);
     } else if (e.type === 'capture') {
@@ -543,6 +567,7 @@ function basculerPause(valeur = !jeu.pause) {
     if (jeu.quiz) jeu.quiz[valeur ? 'pause' : 'reprendre']();
     const voile = jeu.vues.pause;
     voile.hidden = !valeur;
+    jeu.commandes.masquerJoystick(valeur || !jeu.commandes.actif);
     // Rien derrière le voile n'est atteignable au clavier (Tab) ni lisible par un lecteur d'écran
     for (const enfant of app.children) if (enfant !== voile) enfant.inert = valeur;
     voile.querySelector('.dv-abandonner').hidden = Boolean(jeu.quiz); // niveau déjà gagné : rien à abandonner
@@ -667,8 +692,8 @@ function ecranClassement(etat, rang, voirCartel) {
 }
 
 /**
- * Quiz du cartel : question, trois boutons, 30 secondes. Une bonne réponse augmente le score (animé dans le bandeau)
- * et envoie `quiz.repondu` (XP, médailles du manifeste, célébrées par le bandeau).
+ * Quiz du cartel : question, trois boutons, 30 secondes. Une bonne réponse augmente le score (score arcade du jeu)
+ * et envoie `quiz.repondu` (XP, médailles du manifeste, célébrées par les coins Navinum).
  * @param {{question: string, choix: string[], reponse: string}} quiz
  * @param {function(): Node[]} apres - éléments à afficher une fois la réponse donnée (crédit, bouton suivant)
  */
@@ -715,6 +740,7 @@ function blocQuiz(quiz, apres) {
             partie.scores[MOI] = partie.score;
             moi().score = partie.score;
             api.bandeau.score(partie.score);
+            afficherScore(partie.score);
             mettreAJourPanneau();
             jeu.sons.jouer('objet');
         }
@@ -770,7 +796,7 @@ async function demarrer() {
         ctx?.onConfigChange?.((nouvelle) => appliquerConfiguration({ ...jeu.defauts, ...nouvelle })); // pris en compte au prochain niveau
         if (config.bandeau !== false) api.bandeau.afficher();
 
-        jeu.commandes = new Commandes({ onPause: () => basculerPause() });
+        jeu.commandes = new Commandes(api, { onPause: () => basculerPause() });
         if (/[?&]debug\b/.test(window.location.search)) Object.assign(window, { devoilement: jeu }); // essais à plusieurs
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) basculerPause(true);

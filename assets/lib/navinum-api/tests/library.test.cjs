@@ -2233,8 +2233,17 @@ test('commandes (#427) : clavier, touche d’action, saisies respectées, joysti
     fenetre.emettre('keydown', evenement({ key: 'd', target: null }));
     const diag = commandes.direction();
     assert.ok(Math.abs(Math.hypot(diag.x, diag.y) - 1) < 1e-9 && diag.x > 0 && diag.y < 0, 'diagonale de longueur 1');
-    fenetre.emettre('keyup', evenement({ key: 'ArrowUp' }));
+    assert.equal(commandes.directionCardinale(), 'droite', 'grille : la dernière touche enfoncée l’emporte');
+    fenetre.emettre('keydown', evenement({ key: 'ArrowUp', target: null, repeat: true }));
+    assert.equal(commandes.directionCardinale(), 'droite', 'répétition : l’ordre ne change pas');
     fenetre.emettre('keyup', evenement({ key: 'd' }));
+    fenetre.emettre('keydown', evenement({ key: 'ArrowLeft', target: null }));
+    fenetre.emettre('keydown', evenement({ key: 'ArrowUp', target: null }));
+    assert.equal(commandes.directionCardinale(), 'haut', 'une touche reprise passe en dernier');
+    fenetre.emettre('keyup', evenement({ key: 'ArrowUp' }));
+    assert.equal(commandes.directionCardinale(), 'gauche', 'lâchée : la précédente reprend');
+    fenetre.emettre('keyup', evenement({ key: 'ArrowLeft' }));
+    assert.equal(commandes.directionCardinale(), null, 'rien de tenu');
 
     joystick.emettre('pointerdown', evenement({ pointerId: 7, clientX: 90, clientY: 50 }));
     let d = commandes.direction();
@@ -2243,6 +2252,7 @@ test('commandes (#427) : clavier, touche d’action, saisies respectées, joysti
     assert.ok(classes.has('nv-joystick--tenu'));
     fenetre.emettre('keydown', evenement({ key: 'ArrowLeft', target: null }));
     assert.equal(commandes.direction().x, 1, 'le joystick tenu l’emporte sur le clavier');
+    assert.equal(commandes.directionCardinale(), 'droite', 'grille : le joystick aussi');
     joystick.emettre('pointermove', evenement({ pointerId: 8, clientX: 50, clientY: 0 }));
     assert.equal(commandes.direction().x, 1, 'un autre doigt ne compte pas');
     joystick.emettre('pointerup', evenement({ pointerId: 7 }));
@@ -2255,6 +2265,7 @@ test('commandes (#427) : clavier, touche d’action, saisies respectées, joysti
     fenetre.emettre('keydown', evenement({ key: 's', target: null }));
     actif = false;
     assert.equal(commandes.direction().intensite, 0, 'panneau ouvert : immobile');
+    assert.equal(commandes.directionCardinale(), null, 'panneau ouvert : aucune direction');
     fenetre.emettre('keydown', evenement({ key: 'Enter', target: null }));
     assert.equal(actions, 1, 'ni action');
 

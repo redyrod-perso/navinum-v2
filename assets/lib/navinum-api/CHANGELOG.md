@@ -7,6 +7,16 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.61.0] - 2026-12-12
+
+### Added
+- `Commandes#directionCardinale()` (#427, partie 2/4) : direction réduite aux quatre directions, pour un jeu sur une
+  grille. Au clavier, la dernière touche enfoncée l'emporte (on tourne sans lâcher la précédente) ; au joystick, la
+  composante la plus forte. Repris par Dévoilement à la place de ses flèches à l'écran.
+- Thème : `.nv-joystick[hidden]` masque le joystick (cartel, pause) sans arrêter les commandes ; sur téléphone en
+  paysage, le coin gauche des coins Navinum passe en colonne (maquette validée), pour ne prendre qu'une bande étroite
+  à gauche.
+
 ## [0.60.0] - 2026-12-12
 
 ### Changed

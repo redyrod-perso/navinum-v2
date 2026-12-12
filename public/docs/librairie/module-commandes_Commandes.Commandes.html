@@ -660,6 +660,126 @@ pas les commandes.</p>
     
 
     
+    <h4 class="name" id="directionCardinale"><span class="type-signature"></span>directionCardinale<span class="signature">()</span><span class="type-signature"> &rarr; {'haut'|'bas'|'gauche'|'droite'|null}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Direction réduite à l'une des quatre directions, pour un jeu sur une grille : au clavier, <strong>la dernière touche
+enfoncée l'emporte</strong> (on tourne sans lâcher la précédente) ; au joystick, la composante la plus forte
+(comme <code>directionCardinale</code>). <code>null</code> si rien n'est tenu ou si le jeu n'accepte pas les commandes.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">'haut'</span>
+|
+
+<span class="param-type">'bas'</span>
+|
+
+<span class="param-type">'gauche'</span>
+|
+
+<span class="param-type">'droite'</span>
+|
+
+<span class="param-type">null</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>function image() { const sens = commandes.directionCardinale(); if (sens) avancer(sens); }</code></pre>
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id="onChange"><span class="type-signature"></span>onChange<span class="signature">(callback)</span><span class="type-signature"> &rarr; {function}</span></h4>
     
 

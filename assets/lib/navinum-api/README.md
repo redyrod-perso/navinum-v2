@@ -1022,8 +1022,16 @@ function image() {                         // à chaque image : direction à l'�
 }
 // jeu sur une grille : un pas par changement de direction
 commandes.onChange(d => { const sens = NavinumAPI.commandes.directionCardinale(d); if (sens) pas(sens); });
+// jeu sur une grille où l'on avance tant qu'une direction est tenue : à chaque image
+const sens = commandes.directionCardinale(); // 'haut', 'bas', 'gauche', 'droite' ou null
 commandes.arreter();                       // fin de partie : écouteurs retirés, joystick ôté
 ```
+
+- `directionCardinale()` (0.61.0) : la direction réduite aux quatre directions. Au clavier, **la dernière touche
+  enfoncée l'emporte** : on tourne sans lâcher la précédente (deux touches ne s'annulent pas). Au joystick, la
+  composante la plus forte. Exemple : Dévoilement.
+- Masquer le joystick hors du jeu (cartel, pause) : `commandes.joystick.hidden = true` (règle `.nv-joystick[hidden]` du
+  thème).
 
 - Options : `joystick` (`true` par défaut : créé par la librairie, fixe, en bas à droite ; un élément : le joystick du
   jeu, qui contient `.nv-joystick__bouton` ; `false` : clavier seulement), `parent`, `touchesAction` (`['Enter']`).
