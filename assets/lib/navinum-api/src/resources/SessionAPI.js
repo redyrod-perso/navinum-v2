@@ -289,6 +289,25 @@ export class SessionAPI extends BaseResource {
     }
 
     /**
+     * Journal du navigateur (#425) : envoie un lot d'événements temps réel, écrits par le serveur dans le journal
+     * `temps_reel`. Préférer `api.tempsReel.journal` (qui groupe et envoie seul). Ni nouvelle tentative, ni erreur
+     * signalée aux écouteurs de `api.onError()` : le journal ne gêne jamais le jeu.
+     *
+     * @param {string} sessionId - Identifiant de la session (nom du groupe)
+     * @param {{evenements: Array<{evenement: string, date: number, donnees?: Object}>}} data - 50 événements au plus
+     * @param {Object} [options] - Jeton visiteur du joueur et interactif (comme {@link OptionsSession})
+     * @param {boolean} [options.keepalive=false] - Envoi qui survit à la page (page cachée ou quittée)
+     * @returns {Promise<{recus: number}>} 202
+     * @throws {NavinumAPIError} `VALIDATION` (400), `NON_IDENTIFIE` (401), `NON_AUTORISE` (403),
+     *         `SESSION_INTROUVABLE` (404), `TROP_DE_REQUETES` (429)
+     */
+    async journal(sessionId, data, options = {}) {
+        return this.client.executeRequest('POST', `${this.path(sessionId)}/journal`, data, {
+            ...(options.keepalive ? { keepalive: true } : {}), ...SessionAPI.bearer(options),
+        });
+    }
+
+    /**
      * État partagé de la partie (#256) : petit JSON libre commun au groupe. Préférer `partie.etatPartage` (module
      * multijoueur).
      *

@@ -575,6 +575,10 @@ export class Partie {
         this.changer({ ...ETAT_INITIAL, etape: 'lobby', groupe: g, moi: nom, ...this.depuisSession(data.session, nom) });
         // Retour dans une partie déjà lancée (#276) : tout de suite en cours, sans attendre la relecture
         if (data.session.status && data.session.status !== 'lobby') this.recevoir(data.session);
+        // Journal temps réel du navigateur (#425) : envoyé à cette partie tant qu'on y est
+        const journal = this.api.tempsReel.journal;
+        this.arrets.push(journal.suivrePartie({ groupe: g, interactif: this.interactifPartie, visiteurToken: () => this.jeton() }));
+        journal.noter('partie.entree', { statut: data.session.status || null, temps_reel: Boolean(data.mercure) });
         this.arrets.push(this.suivre(g, nom, data.mercure));
         // Page fermée ou rechargée : départ « pour revenir » (le joueur d'une partie en cours garde sa place, #276)
         this.arrets.push(this.api.sessions.quitterEnPartant(g, { playerName: nom, revenir: true }, { visiteurToken: () => this.jeton(), interactif: this.interactifPartie }));
@@ -1138,6 +1142,7 @@ export class Partie {
         this.etatPartageConnu = null;
         this.partConnue = null;
         this.minuteursPart.splice(0).forEach(clearTimeout);
+        if (this.courant.etape !== 'hors') this.api.tempsReel.journal.noter('partie.sortie', { exclu: Boolean(suite.exclu) });
         this.arrets.splice(0).forEach(arret => { try { arret(); } catch (e) { /* déjà arrêté */ } });
         this.changer({ ...ETAT_INITIAL, ...suite });
     }
@@ -1158,13 +1163,26 @@ export class Partie {
      */
     suivre(groupe, nom, abonnement) {
         const log = (...args) => this.api.config.log(...args);
+        const journal = this.api.tempsReel.journal;
         const relire = () => {
             this.api.sessions.get(groupe, this.joueur())
-                .then(res => { if (res && res.session && this.courant.groupe === groupe) this.recevoir(res.session); })
-                .catch(error => log('Relecture de la session impossible', error));
+                .then(res => {
+                    journal.noter('etat.relu', { statut: (res && res.session && res.session.status) || null });
+                    if (res && res.session && this.courant.groupe === groupe) this.recevoir(res.session);
+                })
+                .catch(error => {
+                    journal.noter('etat.echec', { code: (error && error.code) || null, statut: (error && error.status) || null });
+                    log('Relecture de la session impossible', error);
+                });
             // État partagé (#256) : relu seulement si le jeu s'en sert (écouteur, ou déjà lu)
             if (this.ecouteursEtatPartage.length > 0 || this.etatPartageConnu) {
-                this.lireEtatPartage().catch(error => log('Relecture de l’état partagé impossible', error));
+                const avant = this.etatPartageConnu ? this.etatPartageConnu.version : null;
+                this.lireEtatPartage()
+                    .then(({ version }) => journal.noter('etat-partage.relu', { version, avant }))
+                    .catch(error => {
+                        journal.noter('etat-partage.echec', { code: (error && error.code) || null, statut: (error && error.status) || null });
+                        log('Relecture de l’état partagé impossible', error);
+                    });
             }
         };
         if (!abonnement) {
