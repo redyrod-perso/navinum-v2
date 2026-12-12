@@ -111,7 +111,6 @@ function regles() {
 
 function ecranAccueil() {
     api.bandeau.score(null);
-    api.bandeau.actions([]); // hors partie : pas de pause ni de son dans le bandeau
     const total = jeu.niveaux.length;
     const reprise = jeu.memoire.niveau > 1 && jeu.memoire.niveau <= total ? jeu.memoire.niveau : null;
     const boutons = reprise
@@ -134,7 +133,6 @@ function ecranAccueil() {
 
 /** Fin de partie : `terminee` = dernier niveau joué (sinon abandon) ; `rang` = classement au total des scores. */
 function ecranFin({ terminee, rang = null }) {
-    api.bandeau.actions([]);
     arreterBoucle();
     const { partie } = jeu;
     const nouveauRecord = partie.score > 0 && partie.score >= jeu.memoire.record;
@@ -230,12 +228,10 @@ async function chargerImage(adresse) {
     }
 }
 
-/** Le plateau entier à l'écran, sous le bandeau Navinum (sinon le bord haut, où patrouillent les gardiens, est caché). */
+/** Le plateau entier à l'écran (sinon le bord haut, où patrouillent les gardiens, est caché). */
 function montrerPlateau() {
     const canvas = app.querySelector('canvas');
-    const bandeau = document.querySelector('.nv-bandeau:not(.nv-bandeau--replie)');
-    const haut = bandeau ? bandeau.getBoundingClientRect().bottom : 0;
-    if (canvas && canvas.getBoundingClientRect().top < haut) {
+    if (canvas && canvas.getBoundingClientRect().top < 0) {
         canvas.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
 }
@@ -348,29 +344,14 @@ function construireEcranJeu(niveau) {
                 el('p', {}, v.niveau, ' ', v.temps)),
             v.effets,
             v.annonce,
-            // Pause et son : dans le bandeau Navinum quand il est affiché (#212), sinon ici
-            bandeauActif() ? null : el('div', { class: 'nv-rangee dv-outils' },
+            // Pause et son : dans le jeu (#427, plus dans les coins Navinum)
+            el('div', { class: 'nv-rangee dv-outils' },
                 el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret', onclick: () => basculerPause() }, '⏸ Pause'), v.son),
             el('p', { class: 'nv-petit nv-doux dv-aide-clavier' }, 'Flèches du clavier : diriger · Échap : pause'),
             el('div', { class: 'dv-fleches', role: 'group', 'aria-label': 'Flèches de direction' },
                 fleche('haut', '▲', 'Haut'), fleche('gauche', '◀', 'Gauche'), fleche('bas', '▼', 'Bas'), fleche('droite', '▶', 'Droite'))),
     );
     mettreAJourPanneau();
-    actionsDuBandeau();
-}
-
-/** Le bandeau Navinum est-il affiché ? (sinon le jeu garde ses propres boutons pause et son) */
-function bandeauActif() {
-    return api.bandeau.actif();
-}
-
-/** Pause et son dans le bandeau Navinum (#212), commun à tous les jeux : le jeu garde la main sur leur effet. */
-function actionsDuBandeau() {
-    if (!bandeauActif()) return;
-    api.bandeau.actions([
-        { id: 'pause', icone: '⏸', libelle: 'Pause', actif: false, onClick: () => basculerPause() },
-        { id: 'son', icone: jeu.sons.actif ? '🔊' : '🔇', libelle: jeu.sons.actif ? 'Couper le son' : 'Activer le son', actif: jeu.sons.actif, onClick: () => basculerSon() },
-    ]);
 }
 
 function basculerSon() {
@@ -379,7 +360,6 @@ function basculerSon() {
         jeu.vues.son.setAttribute('aria-pressed', String(actif));
         jeu.vues.son.textContent = actif ? '🔊 Son' : '🔇 Son';
     }
-    if (bandeauActif()) api.bandeau.majAction('son', { actif, icone: actif ? '🔊' : '🔇', libelle: actif ? 'Couper le son' : 'Activer le son' });
 }
 
 const NOMS_EFFETS = { gel: 'Gel', pinceau: 'Pinceau', ralenti: 'Ralenti', brouillard: 'Brouillard' };
@@ -566,7 +546,6 @@ function basculerPause(valeur = !jeu.pause) {
     // Rien derrière le voile n'est atteignable au clavier (Tab) ni lisible par un lecteur d'écran
     for (const enfant of app.children) if (enfant !== voile) enfant.inert = valeur;
     voile.querySelector('.dv-abandonner').hidden = Boolean(jeu.quiz); // niveau déjà gagné : rien à abandonner
-    if (bandeauActif()) api.bandeau.majAction('pause', { actif: valeur, icone: valeur ? '▶' : '⏸', libelle: valeur ? 'Reprendre' : 'Pause' });
     if (valeur) {
         jeu.focusAvantPause = document.activeElement;
         voile.querySelector('button').focus();

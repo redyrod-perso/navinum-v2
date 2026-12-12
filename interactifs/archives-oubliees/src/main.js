@@ -69,8 +69,7 @@ async function demarrer() {
         etat.nom = interactif?.libelle || manifest?.libelle || etat.nom;
         document.title = `${etat.nom} — Navinum`;
         if (config.bandeau !== false) api.bandeau.afficher();
-        // Aucune action de partie dans le bandeau : pas de pause dans ce jeu (le jeu final est en direct, #253)
-        if (api.bandeau.actif()) api.bandeau.actions([]);
+        // Pas de pause dans ce jeu (le jeu final est en direct, #253)
         if (config.modeBorne) return ecranPseudo();
         etat.joueur = await api.auth.exigerJoueur();
         // Page rechargée ou fermée en pleine partie : le joueur reprend sa place (#276) ; surPartie montre la salle

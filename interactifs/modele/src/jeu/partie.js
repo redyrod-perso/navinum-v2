@@ -3,7 +3,7 @@ import { annoncer } from '../affichage/dom.js';
 import { ecranDe, memoireApresPartie, titreDeFin } from '../logique/enigmes.js';
 import { api, etatLocal } from '../etat.js';
 import { rendre } from '../ecrans/rendre.js';
-import { actionsDePartie, memoriser } from './actions.js';
+import { memoriser } from './actions.js';
 
 /** Changement d'état de la partie (le joueur, un autre joueur ou le serveur). */
 export function surChangement(etat, avant) {
@@ -12,12 +12,10 @@ export function surChangement(etat, avant) {
         etatLocal.enigme = 0;
         etatLocal.retour = null;
         etatLocal.enigmeFocalisee = null;
-        actionsDePartie(ecran === 'jeu');
     }
     // Fin de partie : une fois ; le serveur reprend score, total et victoire de la partie
     if (ecran === 'fin' && !etatLocal.finEnvoyee) {
         etatLocal.finEnvoyee = true;
-        actionsDePartie(false);
         api.gamification.evenement('enigmes.terminees', { groupe: etat.groupe, joueur: etat.moi }).catch(() => null);
         const apres = memoireApresPartie(etatLocal.memoire, etat.score);
         etatLocal.memoire = apres.memoire;

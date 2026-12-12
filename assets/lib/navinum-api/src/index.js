@@ -36,6 +36,8 @@ import { PleinEcran } from './modules/pleinEcran/PleinEcran.js';
 import { TempsReel, Horloge } from './modules/tempsReel/TempsReel.js';
 import { Voix, MessagesVocaux } from './modules/voix/Voix.js';
 import { avatar } from './modules/avatar/Avatar.js';
+import { commandes, Commandes } from './modules/commandes/Commandes.js';
+import { arcade, CompteurArcade } from './modules/arcade/Arcade.js';
 import { creerHooks } from './react/hooks.js';
 
 /**
@@ -115,8 +117,12 @@ export class NavinumAPI {
         this.memoire = new Memoire(this);
         /** Plein écran de la page (voir {@link PleinEcran}) : bouton du bandeau et du portail. */
         this.pleinEcran = new PleinEcran(options.document);
-        /** Bandeau Navinum en haut de l'interactif : joueur, score, XP, médailles, notifications (voir {@link Bandeau}). */
+        /** Coins Navinum (#427) : portail et plein écran à gauche, avatar et panneau du profil à droite (voir {@link Bandeau}). */
         this.bandeau = new Bandeau(this);
+        /** Commandes de déplacement communes (#427) : clavier et joystick, voir {@link Commandes}. */
+        this.commandes = commandes;
+        /** Score façon arcade dans le jeu (#427), voir {@link CompteurArcade}. */
+        this.arcade = arcade;
         /** Avatar dessiné du joueur (#404) : réglages et dessin SVG, voir {@link module:avatar/Avatar}. */
         this.avatar = avatar;
         /** Dernier contexte de lancement résolu par {@link NavinumAPI#launch} (null en mode autonome). */
@@ -244,10 +250,16 @@ NavinumAPI.Partie = Partie;
 NavinumAPI.equipe = equipe;
 /** Avatar dessiné (#404) : `NavinumAPI.avatar.dessiner(reglages, { nom, taille })`, sans instance. */
 NavinumAPI.avatar = avatar;
+/** Commandes (#427) : `NavinumAPI.commandes.directionCardinale(d)`, sans instance ; la classe sert aux tests. */
+NavinumAPI.commandes = commandes;
+NavinumAPI.Commandes = Commandes;
+/** Score arcade (#427) : `NavinumAPI.arcade.formaterScore(480)`, sans instance. */
+NavinumAPI.arcade = arcade;
+NavinumAPI.CompteurArcade = CompteurArcade;
 NavinumAPI.Positions = Positions;
 /** Entrée en partie (#426) : `api.multijoueur.entree(partie)` ; la classe sert aux tests et aux rendus personnalisés. */
 NavinumAPI.Entree = Entree;
-/** Bandeau Navinum (#150) : `api.bandeau` ; la classe sert aux tests et aux rendus personnalisés. */
+/** Coins Navinum (#427, autrefois bandeau #150) : `api.bandeau` ; la classe sert aux tests et aux rendus personnalisés. */
 NavinumAPI.Bandeau = Bandeau;
 NavinumAPI.PleinEcran = PleinEcran;
 /** Logique des ressources (#217) : contexte de lancement, collections paginées, configuration (servent aux tests). */
@@ -279,6 +291,10 @@ export {
     Partie,
     equipe,
     avatar,
+    commandes,
+    Commandes,
+    arcade,
+    CompteurArcade,
     Positions,
     Entree,
     Theme,

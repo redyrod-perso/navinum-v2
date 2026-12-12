@@ -67,7 +67,9 @@ permet aux développeurs tiers de créer un interactif sans connaître les déta
 <li><a href="#gamification">Gamification</a></li>
 <li><a href="#avatar-du-joueur">Avatar du joueur</a></li>
 <li><a href="#multijoueur">Multijoueur</a></li>
-<li><a href="#bandeau-navinum">Bandeau Navinum</a></li>
+<li><a href="#coins-navinum">Coins Navinum</a></li>
+<li><a href="#commandes-de-d%C3%A9placement">Commandes de déplacement</a></li>
+<li><a href="#score-arcade">Score arcade</a></li>
 <li><a href="#temps-r%C3%A9el">Temps réel</a></li>
 <li><a href="#gestion-des-erreurs">Gestion des erreurs</a></li>
 <li><a href="#configuration-avanc%C3%A9e">Configuration avancée</a></li>
@@ -436,7 +438,17 @@ n'en est qu'un exemple) :</p>
 <tr>
 <td>bandeau</td>
 <td><code>api.bandeau</code></td>
-<td>bandeau Navinum en haut de l'interactif (seul module avec un rendu DOM, isolé dans <code>VueBandeau</code>)</td>
+<td>coins Navinum : portail et plein écran à gauche, avatar et panneau du profil à droite (rendu DOM isolé dans <code>VueCoins</code>)</td>
+</tr>
+<tr>
+<td>commandes</td>
+<td><code>api.commandes</code>, <code>NavinumAPI.commandes</code></td>
+<td>clavier et joystick virtuel communs (<code>nv-joystick</code>)</td>
+</tr>
+<tr>
+<td>arcade</td>
+<td><code>api.arcade</code>, <code>NavinumAPI.arcade</code></td>
+<td>score façon arcade dans le jeu (<code>nv-arcade</code>)</td>
 </tr>
 <tr>
 <td>avatar</td>
@@ -460,6 +472,8 @@ import { Partie } from '@navinum/api/multijoueur';
 import { TempsReel, Horloge } from '@navinum/api/temps-reel';
 import { Voix } from '@navinum/api/voix';
 import { Bandeau } from '@navinum/api/bandeau';
+import { commandes } from '@navinum/api/commandes';
+import { arcade } from '@navinum/api/arcade';
 import { avatar } from '@navinum/api/avatar';
 import { creerHooks } from '@navinum/api/react';
 </code></pre>
@@ -546,7 +560,17 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 <tr>
 <td><code>Bandeau</code></td>
 <td><code>NavinumAPI.Bandeau</code>, <code>api.bandeau</code></td>
-<td>bandeau Navinum (voir <a href="#bandeau-navinum">Bandeau</a>)</td>
+<td>coins Navinum (voir <a href="#coins-navinum">Coins</a>)</td>
+</tr>
+<tr>
+<td><code>commandes</code>, <code>Commandes</code></td>
+<td><code>NavinumAPI.commandes</code>, <code>NavinumAPI.Commandes</code>, <code>api.commandes</code></td>
+<td>clavier et joystick : <code>ecouter(options)</code>, <code>directionClavier()</code>, <code>directionJoystick()</code>, <code>borneJoystick()</code>, <code>directionCardinale()</code> (voir <a href="#commandes-de-d%C3%A9placement">Commandes</a>)</td>
+</tr>
+<tr>
+<td><code>arcade</code>, <code>CompteurArcade</code></td>
+<td><code>NavinumAPI.arcade</code>, <code>NavinumAPI.CompteurArcade</code>, <code>api.arcade</code></td>
+<td>score arcade : <code>creer(parent, options)</code>, <code>formaterScore()</code>, <code>vies()</code> (voir <a href="#score-arcade">Score arcade</a>)</td>
 </tr>
 <tr>
 <td><code>Configuration</code></td>
@@ -1016,73 +1040,89 @@ lecture automatique, <code>lectureBloquee</code> passe à <code>true</code> : ap
 <li>Sans le module : <code>api.sessions.envoyerVocal(groupe, { fichier, duree }, options)</code>, <code>lireVocal(url, options)</code> (Blob),
 <code>signalerVocal(url, options)</code>.</li>
 </ul>
-<h2>Bandeau Navinum</h2>
-<blockquote>
-<p>Depuis la version 0.29.0 (#150)</p>
-</blockquote>
-<p>Bande fixe en haut de l'interactif (60 px, <code>--nv-bandeau-hauteur</code>) : <strong>pseudo</strong> du joueur, <strong>score</strong> de la partie,
-<strong>XP</strong> (total, et par typologie sur grand écran ou au survol), <strong>médailles</strong>, mis à jour en direct, avec animations
-(<code>nv-pop</code>, <code>nv-apparition</code>, coupées si <code>prefers-reduced-motion</code>). Les <strong>notifications</strong> (gains du joueur, autres
-joueurs du groupe : arrivée, départ, point marqué, trouvaille, fin de partie ; un bot y porte la marque « bot »,
-annoncé au départ par « Pinceau (bot) joue avec vous », #332) passent l'une après l'autre dans le
-bandeau, sans masquer le jeu, et sont lues par les lecteurs d'écran (<code>aria-live=&quot;polite&quot;</code>). Une <strong>languette</strong> le replie
-vers la gauche (clavier et toucher, <code>aria-expanded</code>). La page reçoit <code>body.nv-avec-bandeau</code> (marge haute réservée).</p>
-<pre class="prettyprint source lang-javascript"><code>const { config } = await api.configuration.charger();
-if (config.bandeau !== false) api.bandeau.afficher();   // réglage « bandeau » de la configuration (manifeste)
-
+<h2>Coins Navinum</h2>
+<p>Depuis 0.60.0 (#427), le bandeau laisse la place à <strong>deux coins flottants</strong>, en surimpression : ils ne réservent
+aucune place au jeu, en portrait comme en paysage. L'objet reste <code>api.bandeau</code>.</p>
+<ul>
+<li><strong>Coin gauche</strong> : <strong>retour au portail</strong> (icône maison, confirmé par un <strong>appui maintenu 1,5 s</strong> : un anneau se
+remplit, un appui bref annonce « Maintenez pour revenir au portail ») et <strong>plein écran</strong> (masqué si l'appareil ne le
+permet pas, comme sur iPhone ; <code>pleinEcran: false</code> pour le masquer).</li>
+<li><strong>Coin droit</strong> : l'<strong>avatar</strong> du joueur (son avatar dessiné #404, sinon son initiale). Il ouvre le <strong>panneau du
+profil</strong> : pseudo, XP (détail par typologie au survol), médailles et niveau, <strong>dernières notifications</strong> (5 au
+plus, la plus récente d'abord), lien <strong>Mon profil</strong> (page <code>/profil</code> du portail) et <strong>« Ce n'est pas moi »</strong>. Une
+<strong>pastille dorée</strong> signale du nouveau depuis la dernière ouverture ; Échap ou un toucher ailleurs ferme le panneau.</li>
+</ul>
+<pre class="prettyprint source lang-javascript"><code>if (config.bandeau !== false) api.bandeau.afficher();   // réglage « bandeau » de la configuration (manifeste)
+api.bandeau.afficher({ avantPortail: () => api.memoire.ecrire(etat) }); // enregistrer avant le retour au portail
 api.bandeau.notifier({ texte: 'Bonus débloqué', type: 'recompense', icone: '★' }); // canal générique
-api.bandeau.score(etat.score);                          // jeu solo : score de la partie (animé s'il augmente)
-api.bandeau.replier(); api.bandeau.deplier();           // ou la languette
-api.bandeau.masquer();                                  // plein écran, fin de l'interactif…
+api.bandeau.panneau(true);                              // ouvrir le panneau du profil par code
+api.bandeau.masquer();                                  // borne, écran sans coins…
 </code></pre>
 <ul>
-<li>Sources : <code>api.auth</code> (joueur), <code>api.portail.progression()</code> (XP total et par typologie, médailles), <code>api.gamification</code>
-(gains), et toute partie créée par <code>api.multijoueur.partie()</code> (suivie automatiquement, <code>api.bandeau.suivrePartie()</code>).</li>
-<li><strong>Actions du jeu</strong> (depuis 0.37.0) : le jeu place ses propres boutons (son, pause…) dans le bandeau, commun à tous
-les jeux, au lieu de les garder dans son écran :<pre class="prettyprint source lang-javascript"><code>api.bandeau.actions([
-    { id: 'pause', icone: '⏸', libelle: 'Pause', actif: false, onClick: () => basculerPause() },
-    { id: 'son', icone: '🔇', libelle: 'Activer le son', actif: false, onClick: () => basculerSon() },
-]);
-api.bandeau.majAction('son', { actif: true, icone: '🔊', libelle: 'Couper le son' }); // après une bascule
-api.bandeau.actions([]);                                                               // hors partie
+<li><strong>Sources</strong> : le joueur (<code>api.auth</code>, suivi à chaque changement), sa progression (<code>api.portail.progression()</code>), ses
+gains en direct (<code>api.gamification.onGains()</code>), et toute partie créée par <code>api.multijoueur.partie()</code> (suivie
+automatiquement, <code>api.bandeau.suivrePartie()</code>) : arrivées et départs du groupe, points des autres, éléments trouvés
+d'une épreuve partagée, fin de partie. Un bot porte toujours la marque « bot » (« Pinceau (bot) joue avec vous »).</li>
+<li><strong>Notifications</strong> : <code>notifier()</code> les annonce aux lecteurs d'écran (<code>aria-live=&quot;polite&quot;</code>), les garde dans le panneau
+et allume la pastille ; elles ne masquent jamais le jeu. <code>{ discret: true }</code> : annoncée seulement.</li>
+<li><strong>Gains animés</strong>, communs à tous les jeux : un « +N XP » s'envole de l'avatar, et chaque <strong>nouvelle médaille</strong> est
+célébrée 3,6 s sous l'avatar (illustration ou 🏅, « Nouvelle médaille ! », libellé), une à la fois. Animations
+réduites si le visiteur le demande (<code>prefers-reduced-motion</code>).</li>
+<li><strong>Score et actions du jeu</strong> : dans le jeu lui-même. Le score s'affiche façon arcade (voir <a href="#score-arcade">Score arcade</a>) ;
+pause, son, règles sont des boutons du jeu. <code>api.bandeau.score(n)</code> retient seulement la valeur (il n'est plus
+affiché) ; <code>actions()</code>, <code>majAction()</code>, <code>replier()</code>, <code>deplier()</code> n'existent plus.</li>
+<li><strong>« Ce n'est pas moi »</strong> (appareil partagé : borne, tablette de classe) : quitte les parties suivies, déconnecte le
+joueur (session révoquée, oublié sur l'appareil) puis recharge l'interactif, qui repart de zéro. Autre comportement :
+<code>api.bandeau.afficher({ apresPasMoi: () =&gt; retourAccueil() })</code> ; aussi par code : <code>await api.bandeau.pasMoi()</code>.</li>
+<li><strong>Retour au portail</strong> : <code>urlPortail()</code> est la page de l'exposition du lancement (<code>?nv=</code>), sinon l'accueil du
+portail ; <code>avantPortail</code> est attendu 2 s au plus et ne bloque jamais.</li>
+<li><strong>Plein écran</strong> : le même service est disponible pour un jeu (<code>api.pleinEcran.possible()</code>, <code>basculer()</code>,
+<code>onChange()</code>). Un jeu peut verrouiller l'orientation en plein écran :
+<code>api.pleinEcran.onChange(actif =&gt; { if (actif) api.pleinEcran.verrouillerOrientation('landscape'); })</code>. Seul Android
+le permet (rend <code>false</code> sans erreur sur iPhone et sur ordinateur) : chaque jeu reste bon en portrait et en paysage.</li>
+<li><strong>Mise en page</strong> : le jeu garde libres les deux coins du haut, <code>--nv-coins-taille</code> (44 px) + <code>--nv-coins-marge</code>
+(8 px), encoche comprise (<code>env(safe-area-inset-*)</code>). La page reçoit <code>body.nv-avec-coins</code>.</li>
+<li>Styles : composants <code>nv-coins</code>, <code>nv-coin</code>, <code>nv-profil</code>, <code>nv-celebration</code> du thème (<code>/theme/navinum.css</code>, chargé
+s'il manque) ; aucune couleur propre à l'interactif. Rendu personnalisé :
+<code>new NavinumAPI.Bandeau(api, { vue: options =&gt; ({ rendre, detruire }) })</code>.</li>
+</ul>
+<h2>Commandes de déplacement</h2>
+<p>Commandes communes aux jeux qui déplacent un personnage (#427, reprises des Archives oubliées) : <strong>clavier</strong>
+(flèches, ZQSD, WASD ; Entrée pour l'action) et <strong>joystick virtuel</strong>, à droite sous le pouce, translucide, affiché
+seulement sur un écran tactile. Le joystick remplace les flèches à l'écran.</p>
+<pre class="prettyprint source lang-javascript"><code>const commandes = api.commandes.ecouter({
+    actif: () => !panneauOuvert,          // pas de déplacement pendant un panneau, une pause…
+    onAction: () => examiner(),            // Entrée (sauf sur un bouton ou un lien qui a le focus)
+});
+function image() {                         // à chaque image : direction à l'écran, intensité de 0 à 1
+    const d = commandes.direction();
+    avancer(d.x * d.intensite, d.y * d.intensite);
+}
+// jeu sur une grille : un pas par changement de direction
+commandes.onChange(d => { const sens = NavinumAPI.commandes.directionCardinale(d); if (sens) pas(sens); });
+commandes.arreter();                       // fin de partie : écouteurs retirés, joystick ôté
 </code></pre>
-Ce sont des boutons-icônes de 44 px avec <code>aria-label</code>, et <code>aria-pressed</code> pour une bascule. Ils sont en ligne en
-portrait et en colonne en paysage. Le jeu garde la main sur leur effet ; sans bandeau (<code>bandeau: false</code>), il affiche
-ses propres boutons.</li>
-<li><strong>Menu du joueur</strong> (depuis 0.37.0) : l'icône (initiale) ou le pseudo ouvre un menu avec « Ce n'est pas moi ». Il se
-ferme par Échap ou par un toucher ailleurs.</li>
-<li><strong>« Ce n'est pas moi »</strong> (depuis 0.30.0, dans le menu du joueur depuis 0.37.0) : Sur un appareil partagé
-(borne, tablette de classe), il quitte la partie en cours, déconnecte le joueur (<code>api.auth.deconnecter()</code>), puis
-recharge l'interactif, qui repart de zéro. Pour un autre comportement : <code>api.bandeau.afficher({ apresPasMoi: () =&gt; retourAccueil() })</code> ; aussi appelable par code : <code>await api.bandeau.pasMoi()</code>. Hors borne, l'interactif renvoie
-ensuite vers la connexion du portail avec <code>changer=1</code> : le portail oublie aussi son joueur (il a sa propre session).</li>
-<li><strong>Téléphone et plein écran</strong> (depuis 0.36.0) :
 <ul>
-<li><strong>en paysage</strong>, le bandeau devient une colonne sur le bord droit, rétractable, et la page lui réserve la place
-(<code>padding-right</code> sur <code>body</code>) ;</li>
-<li><strong>en portrait</strong>, il tient sur une ligne ;</li>
-<li>un <strong>bouton plein écran</strong> apparaît si l'appareil le permet (pas sur iPhone), avec <code>pleinEcran: false</code> pour le
-masquer. Le même service est disponible pour un jeu : <code>api.pleinEcran.possible()</code>, <code>basculer()</code>, <code>onChange()</code>.
-Un jeu qui se joue en paysage peut verrouiller l'orientation dès l'entrée en plein écran :
-<code>api.pleinEcran.onChange(actif =&gt; { if (actif) api.pleinEcran.verrouillerOrientation('landscape'); })</code> (Android ;
-rend <code>false</code> sans erreur sur iPhone et sur ordinateur).</li>
+<li>Options : <code>joystick</code> (<code>true</code> par défaut : créé par la librairie, fixe, en bas à droite ; un élément : le joystick du
+jeu, qui contient <code>.nv-joystick__bouton</code> ; <code>false</code> : clavier seulement), <code>parent</code>, <code>touchesAction</code> (<code>['Enter']</code>).</li>
+<li>Une saisie (<code>input</code>, <code>textarea</code>, <code>dialog</code>…) garde ses touches ; les raccourcis (Ctrl, Alt, ⌘) sont ignorés ; quitter
+la fenêtre relâche tout. Le joystick tenu l'emporte sur le clavier.</li>
+<li>Fonctions pures, sans instance : <code>NavinumAPI.commandes.directionClavier(touches)</code>, <code>directionJoystick(dx, dy, rayon)</code>,
+<code>borneJoystick(dx, dy, rayon)</code>, <code>directionCardinale(d)</code>, <code>estToucheDeplacement(cle)</code>, <code>TOUCHES</code>.</li>
+<li>Styles : composant <code>nv-joystick</code> du thème (<code>--nv-joystick-taille</code>, 128 px ; 112 px en paysage sur téléphone).</li>
 </ul>
-</li>
-<li><strong>Retour au portail</strong> (depuis 0.34.0) : icône maison dans le bandeau, confirmée par un <strong>appui maintenu 1,5 s</strong>
-(un anneau se remplit ; relâcher annule ; au clavier, maintenir Entrée ou Espace ; un appui bref rappelle la marche à
-suivre). Elle ramène à la page de l'exposition du lancement, sinon à l'accueil du portail. Pour enregistrer quelque
-chose avant le départ : <code>api.bandeau.afficher({ avantPortail: () =&gt; api.memoire.ecrire(etat) })</code> (attendu 2 s au
-plus) ; <code>portail: false</code> masque le bouton (ex. borne dédiée à un seul jeu).</li>
-<li><strong>Gains animés</strong> (depuis 0.33.0, communs à tous les jeux) : quand le score ou l'XP augmente, le chiffre défile
-jusqu'à sa nouvelle valeur et un « +N » s'envole au-dessus. Chaque <strong>nouvelle médaille</strong> est célébrée sous le
-bandeau (illustration ou 🏅, « Nouvelle médaille ! », libellé, description) pendant 3,6 s, une à la fois, et
-annoncée aux lecteurs d'écran. Le jeu n'a rien à faire : les gains de <code>api.gamification</code> suffisent. Score d'un jeu
-solo : <code>api.bandeau.score(n)</code> ; celui des parties <code>api.multijoueur</code> est suivi tout seul. Avec
-<code>prefers-reduced-motion</code>, les valeurs changent sans défiler et la célébration s'affiche sans mouvement.</li>
-<li>Types de notification : <code>info</code>, <code>succes</code>, <code>recompense</code>, <code>alerte</code> ; <code>duree</code> en ms (3 500 par défaut) ; 5 en attente au
-plus.</li>
-<li>Styles : composant <code>nv-bandeau</code> du thème (<code>/theme/navinum.css</code>, chargé par le bandeau s'il manque) ; aucune couleur
-propre à l'interactif. Rendu personnalisé : <code>new NavinumAPI.Bandeau(api, { vue: options =&gt; ({ rendre, detruire }) })</code>.</li>
-</ul>
+<h2>Score arcade</h2>
+<p>Le score s'affiche <strong>dans le jeu</strong>, façon arcade (#427) : chiffres à largeur fixe (<code>012480</code>), libellé discret, vies
+en cœurs. Pas de bloc qui change de taille : la largeur ne bouge pas quand le score monte.</p>
+<pre class="prettyprint source lang-javascript"><code>const hud = api.arcade.creer(document.querySelector('.hud'), { vies: 3 });   // options : libelle, chiffres (6), vies
+hud.score(12480);      // « 012480 », défile s'il augmente (sauf animations réduites)
+hud.vies(2);           // ♥ ♥ ♡
+hud.detruire();
+NavinumAPI.arcade.formaterScore(480);   // '000480', sans instance (rendu par un framework)
+NavinumAPI.arcade.vies(2, 3);           // [true, true, false]
+</code></pre>
+<p>Les lecteurs d'écran lisent le nombre exact (« Score : 12480 »). En HTML ou en JSX, sans <code>creer()</code> :
+<code>&lt;p class=&quot;nv-arcade&quot; role=&quot;img&quot; aria-label=&quot;Score : 480&quot;&gt;&lt;span class=&quot;nv-arcade__libelle&quot; aria-hidden=&quot;true&quot;&gt;Score&lt;/span&gt;&lt;span class=&quot;nv-arcade__chiffres&quot; aria-hidden=&quot;true&quot;&gt;000480&lt;/span&gt;&lt;/p&gt;</code>.</p>
 <h2>Temps réel</h2>
 <blockquote>
 <p>Depuis la version 0.24.0 (#95)</p>
@@ -1952,7 +1992,7 @@ open http://interactif.localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce9
 </div>
 
 <nav aria-label="Sommaire de la librairie">
-    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-avatar_Avatar.html">avatar/Avatar</a></li><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-multijoueur_Entree.html">multijoueur/Entree</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li><li><a href="module-tempsReel_Journal.html">tempsReel/Journal</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="Presence.html">Presence</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="VueEntree_VueEntree.html">VueEntree</a></li><li><a href="module-multijoueur_Entree.Entree.html">Entree</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li><li><a href="module-tempsReel_Journal.Journal.html">Journal</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX">FILE_MAX</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#ICONES">ICONES</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#SVG">SVG</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#compte">compte</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#normaliserNombres">normaliserNombres</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li></ul>
+    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-arcade_Arcade.html">arcade/Arcade</a></li><li><a href="module-avatar_Avatar.html">avatar/Avatar</a></li><li><a href="module-commandes_Commandes.html">commandes/Commandes</a></li><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-multijoueur_Entree.html">multijoueur/Entree</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li><li><a href="module-tempsReel_Journal.html">tempsReel/Journal</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="Presence.html">Presence</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="VueCoins.html">VueCoins</a></li><li><a href="VueEntree_VueEntree.html">VueEntree</a></li><li><a href="module-arcade_Arcade.CompteurArcade.html">CompteurArcade</a></li><li><a href="module-commandes_Commandes.Commandes.html">Commandes</a></li><li><a href="module-multijoueur_Entree.Entree.html">Entree</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li><li><a href="module-tempsReel_Journal.Journal.html">Journal</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#ICONES">ICONES</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#NOTIFICATIONS_MAX">NOTIFICATIONS_MAX</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#SVG">SVG</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#compte">compte</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#normaliserNombres">normaliserNombres</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li></ul>
 </nav>
 
 <br class="clear">

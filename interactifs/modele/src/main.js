@@ -14,7 +14,7 @@
  * EventSource ou localStorage direct, vérifié par la CI) :
  * - la configuration (réglée dans l'admin, sans les champs secrets) : api.configuration.charger() ;
  * - le joueur : connecté par le portail (api.auth.exigerJoueur), ou pseudo saisi sur place en mode borne ;
- * - le bandeau Navinum (pseudo, score, XP, médailles) et ses actions du jeu : api.bandeau.afficher(), actions() ;
+ * - les coins Navinum (portail, plein écran, profil) : api.bandeau.afficher() ; score arcade : api.arcade ;
  * - la mémoire du joueur d'une partie à l'autre (dernier groupe, record) : api.memoire ;
  * - une partie de groupe dont l'épreuve est vérifiée par le serveur (api.multijoueur.partie, partie.verifier) : les
  *   solutions ne quittent jamais le serveur, qui tient les scores, la fin et le gagnant ;

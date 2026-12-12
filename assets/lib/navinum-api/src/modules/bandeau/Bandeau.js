@@ -1,31 +1,22 @@
-import { VueBandeau } from './VueBandeau.js';
+import { VueCoins } from './VueCoins.js';
 
 /**
- * Notification affichée dans le bandeau.
+ * Notification des coins : annoncée aux lecteurs d'écran, signalée par la pastille dorée de l'avatar et gardée dans
+ * le panneau du profil.
  * @typedef {Object} NotificationBandeau
  * @property {string} texte - Message (court)
  * @property {('info'|'succes'|'recompense'|'alerte')} [type='info']
  * @property {string} [icone] - Caractère ou emoji affiché devant le texte
- * @property {number} [duree] - Durée d'affichage en ms (3 500 par défaut)
+ * @property {boolean} [discret] - Annoncée seulement, ni gardée ni signalée (indice, aide)
+ * @property {number} [id] - Numéro donné par les coins (rendu)
  */
 
 /**
- * Médaille célébrée par le bandeau (animation « Nouvelle médaille »).
+ * Médaille célébrée par les coins (animation « Nouvelle médaille »).
  * @typedef {Object} MedailleCelebree
  * @property {string} libelle
  * @property {string|null} description
  * @property {string|null} image - Adresse absolue de l'illustration, ou null (icône par défaut)
- */
-
-/**
- * Bouton d'action d'un jeu dans le bandeau (#212).
- * @typedef {Object} ActionBandeau
- * @property {string} id - Identifiant (unique dans le jeu)
- * @property {string} libelle - Libellé lu par les lecteurs d'écran et affiché au survol
- * @property {string} [icone] - Caractère affiché (ex. '⏸', '🔇') ; à défaut, l'initiale du libellé
- * @property {boolean} [actif] - Pour une bascule (son, pause) : état actuel (`aria-pressed`)
- * @property {boolean} [desactive] - Bouton grisé
- * @property {function(): void} onClick - Appelé au toucher
  */
 
 /** Durée d'une célébration de médaille, en ms. */
@@ -35,70 +26,82 @@ export const DUREE_CELEBRATION = 3600;
 export const DUREE_MAINTIEN_PORTAIL = 1500;
 
 /**
- * État affiché par le bandeau.
+ * État affiché par les coins.
  * @typedef {Object} EtatBandeau
  * @property {string|null} pseudo - Joueur connecté
- * @property {number|null} score - Score de la partie en cours (null hors partie)
+ * @property {Object|null} avatar - Réglages de son avatar dessiné (#404), null : son initiale
+ * @property {number|null} score - Score de la partie en cours (null hors partie) : connu, mais affiché par le jeu
+ *           (composant `nv-arcade`), plus par Navinum
  * @property {number} medailles - Médailles obtenues (toutes parties)
  * @property {number|null} totalXp - XP total du joueur
+ * @property {number|null} niveau - Niveau du joueur
  * @property {Array<{typologie: string, points: number}>} xp - XP par typologie, du plus grand au plus petit
- * @property {boolean} replie - Bandeau replié en languette à gauche
- * @property {NotificationBandeau|null} notification - Notification affichée en ce moment
- * @property {Array<('score'|'xp'|'medailles')>} animer - Valeurs qui viennent de changer (à animer)
- * @property {{score: number, xp: number}} gains - Ce qui vient d'être gagné à ce rendu (« +N » qui s'envole), 0 sinon
+ * @property {Array<NotificationBandeau>} notifications - Dernières notifications, la plus récente
+ *           d'abord ({@link NOTIFICATIONS_MAX} au plus), montrées dans le panneau du profil
+ * @property {NotificationBandeau|null} annonce - Notification à annoncer aux lecteurs d'écran à ce rendu
+ * @property {boolean} nouveau - Pastille dorée sur l'avatar : du nouveau depuis la dernière ouverture du panneau
+ * @property {Array<('xp'|'medailles')>} animer - Valeurs qui viennent de changer (à animer)
+ * @property {{xp: number}} gains - XP qui vient d'être gagné à ce rendu (« +N » qui s'envole), 0 sinon
  * @property {MedailleCelebree|null} celebration - Nouvelle médaille célébrée en ce moment
  * @property {boolean} deconnexion - « Ce n'est pas moi » en cours
  * @property {boolean} portail - Bouton « retour au portail » affiché
  * @property {boolean} depart - Retour au portail en cours
  * @property {boolean} pleinEcranPossible - Bouton plein écran affiché (l'appareil le permet)
  * @property {boolean} pleinEcranActif - La page est en plein écran
- * @property {Array<ActionBandeau>} actions - Boutons d'action du jeu (son, pause…)
- * @property {boolean} menuOuvert - Menu du joueur ouvert (« Ce n'est pas moi »)
+ * @property {boolean} panneauOuvert - Panneau du profil ouvert
+ * @property {string} urlProfil - Page du profil sur le portail
  */
 
-const DUREE_NOTIFICATION = 3500;
-/** Notifications en attente au plus (les plus anciennes sont abandonnées au-delà). */
-const FILE_MAX = 5;
+/** Notifications gardées pour le panneau du profil. */
+export const NOTIFICATIONS_MAX = 5;
 
 /**
- * Bandeau Navinum (#150) : bande fixe en haut de l'interactif avec le pseudo du joueur, le score de la partie, l'XP
- * (total et par typologie) et les médailles, mis à jour en direct, et une file de notifications brèves (gains, autres
- * joueurs du groupe : arrivée, départ, point marqué, élément trouvé, fin de partie ; un bot y porte la marque « bot »,
- * annoncé au départ par « Pinceau (bot) joue avec vous »). Rétractable vers la gauche.
+ * Coins Navinum (#427, autrefois bandeau #150) : deux coins flottants qui laissent toute la place au jeu.
  *
- * Animations communes à tous les jeux : score et XP qui défilent jusqu'à leur nouvelle valeur avec un « +N » qui
- * s'envole, et **célébration de chaque nouvelle médaille** (une à la fois). Le score d'un jeu solo s'affiche avec
- * {@link Bandeau#score}. Animations réduites si le visiteur le demande (`prefers-reduced-motion`).
+ * - **À gauche** : le retour au portail (appui maintenu 1,5 s, un anneau se remplit) et le plein écran (masqué si
+ *   l'appareil ne le permet pas, comme sur iPhone).
+ * - **À droite** : l'avatar du joueur. Il ouvre le panneau du profil : pseudo, XP et niveau, médailles, dernières
+ *   notifications (gains, autres joueurs du groupe : arrivée, départ, point marqué, élément trouvé, fin de partie ; un
+ *   bot y porte la marque « bot »), lien vers le profil et « Ce n'est pas moi ». Une **pastille dorée** signale du
+ *   nouveau depuis la dernière ouverture.
  *
- * Toute la logique est ici ; le rendu est délégué à {@link VueBandeau} (DOM, sans framework, thème `nv-*`), ce qui
- * le rend utilisable avec React comme en HTML pur. Sources : `api.auth` (joueur), `api.portail.progression()` (XP,
- * médailles), `api.gamification.onGains()` (gains en direct), les parties `api.multijoueur` (suivies
- * automatiquement dès leur création, via le canal privé temps réel de la partie).
+ * Chaque nouvelle médaille est célébrée brièvement sous l'avatar, et un « +N XP » s'envole de l'avatar (animations
+ * réduites si le visiteur le demande). Les notifications sont annoncées aux lecteurs d'écran (`aria-live`).
+ *
+ * Le **score** et les **actions** du jeu (pause, son, règles) sont dans le jeu lui-même : composant `nv-arcade`
+ * ({@link module:arcade/Arcade}) et boutons du jeu. {@link Bandeau#score} garde seulement la valeur.
+ *
+ * Toute la logique est ici ; le rendu est délégué à {@link VueCoins} (DOM, sans framework, thème `nv-coins`).
+ * Sources : `api.auth` (joueur), `api.portail.progression()` (XP, niveau, médailles), `api.gamification.onGains()`
+ * (gains en direct), les parties `api.multijoueur` (suivies automatiquement dès leur création).
  *
  * @class
  * @example
  * api.bandeau.afficher();                       // une fois la configuration chargée (sauf `bandeau: false`)
  * api.bandeau.notifier({ texte: 'Bonus débloqué', type: 'recompense', icone: '★' });
- * api.bandeau.score(1250);                      // jeu solo : score de la partie, animé s'il augmente
  * api.bandeau.afficher({ avantPortail: () => api.memoire.ecrire(etat) }); // avant le retour au portail
- * api.bandeau.masquer();                        // interactif plein écran, borne…
+ * api.bandeau.masquer();                        // borne, écran sans coins…
  */
 export class Bandeau {
     /**
      * @param {NavinumAPI} api
      * @param {Object} [options]
      * @param {function(Object): {rendre: function(EtatBandeau): void, detruire: function(): void}} [options.vue] -
-     *        Fabrique du rendu (tests, rendu personnalisé) ; par défaut {@link VueBandeau}
+     *        Fabrique du rendu (tests, rendu personnalisé) ; par défaut {@link VueCoins}
+     * @param {function(string): void} [options.naviguer] - Ouverture d'une adresse (tests)
      */
     constructor(api, options = {}) {
         this.api = api;
-        this.fabriqueVue = options.vue || (opts => new VueBandeau(opts));
+        this.fabriqueVue = options.vue || (opts => new VueCoins(opts));
         this.vue = null;
         this.arrets = [];
         this.parties = new Map();
-        this.file = [];
-        this.minuteur = null;
-        this.courant = { actions: [], menuOuvert: false, portail: true, depart: false, pleinEcranPossible: false, pleinEcranActif: false, pseudo: null, score: null, medailles: 0, totalXp: null, xp: [], replie: false, notification: null, animer: [], gains: { score: 0, xp: 0 }, celebration: null, deconnexion: false };
+        this.numero = 0;
+        this.courant = {
+            pseudo: null, avatar: null, score: null, medailles: 0, totalXp: null, niveau: null, xp: [],
+            notifications: [], annonce: null, nouveau: false, animer: [], gains: { xp: 0 }, celebration: null, deconnexion: false,
+            portail: true, depart: false, pleinEcranPossible: false, pleinEcranActif: false, panneauOuvert: false, urlProfil: '',
+        };
         this.celebrations = [];
         this.minuteurCelebration = null;
         this.apresPasMoi = null;
@@ -106,23 +109,28 @@ export class Bandeau {
         this.naviguer = options.naviguer || (url => { if (globalThis.location) globalThis.location.assign(url); });
     }
 
-    /** Le bandeau est-il affiché ? @returns {boolean} */
+    /** Les coins sont-ils affichés ? @returns {boolean} */
     actif() {
         return this.vue !== null;
     }
 
     /** État affiché (copie). @returns {EtatBandeau} */
     etat() {
-        return { ...this.courant, actions: this.courant.actions.map(({ onClick, ...a }) => ({ ...a })), xp: this.courant.xp.map(x => ({ ...x })), animer: [...this.courant.animer], gains: { ...this.courant.gains } };
+        return {
+            ...this.courant,
+            xp: this.courant.xp.map(x => ({ ...x })),
+            notifications: this.courant.notifications.map(n => ({ ...n })),
+            animer: [...this.courant.animer],
+            gains: { ...this.courant.gains },
+        };
     }
 
     /**
-     * Affiche le bandeau (idempotent) : charge le thème si besoin, lit le joueur et sa progression, puis suit les gains
-     * et les parties. Jamais bloquant : sans joueur ni réseau, le bandeau s'affiche avec ce qu'il sait.
+     * Affiche les coins (idempotent) : charge le thème si besoin, lit le joueur et sa progression, puis suit les gains
+     * et les parties. Jamais bloquant : sans joueur ni réseau, les coins s'affichent avec ce qu'ils savent.
      *
      * @param {Object} [options]
      * @param {Document} [options.document] - Document (tests, iframe)
-     * @param {boolean} [options.replie=false] - Commencer replié
      * @param {function(): void} [options.apresPasMoi] - Après « Ce n'est pas moi » (joueur déconnecté) : par défaut
      *        l'interactif est rechargé, ce qui le fait repartir de zéro (pseudo à saisir en borne, connexion sinon)
      * @param {boolean} [options.portail=true] - Bouton « retour au portail » (maintenir 1,5 s pour confirmer)
@@ -136,25 +144,23 @@ export class Bandeau {
         this.apresPasMoi = typeof options.apresPasMoi === 'function' ? options.apresPasMoi : null;
         this.avantPortail = typeof options.avantPortail === 'function' ? options.avantPortail : null;
         this.courant.portail = options.portail !== false;
+        this.courant.urlProfil = this.urlProfil();
         const pleinEcran = this.api.pleinEcran;
         this.courant.pleinEcranPossible = options.pleinEcran !== false && Boolean(pleinEcran && pleinEcran.possible());
         this.courant.pleinEcranActif = Boolean(pleinEcran && pleinEcran.actif());
         const doc = options.document || globalThis.document;
-        // Thème (styles `nv-bandeau`) : chargé s'il ne l'est pas encore, sans l'activer ni changer de variante
+        // Thème (styles `nv-coins`) : chargé s'il ne l'est pas encore, sans l'activer ni changer de variante
         if (this.api.theme && doc && doc.querySelector && !doc.querySelector('link[data-navinum-theme], link[href$="theme/navinum.css"]')) {
             const sable = doc.documentElement && doc.documentElement.getAttribute('data-nv-theme') === 'sable';
             this.api.theme.appliquer({ activer: false, document: doc, variante: sable ? 'sable' : 'nuit' });
         }
-        this.courant.replie = Boolean(options.replie);
         this.vue = this.fabriqueVue({
             document: doc,
-            basculer: () => this.basculer(),
             pasMoi: () => this.pasMoi(),
             portail: () => this.retourPortail(),
             pleinEcran: () => this.basculerPleinEcran(),
-            action: (id) => this.declencherAction(id),
-            menu: (ouvert) => this.menuJoueur(ouvert),
-            indicePortail: () => this.notifier({ texte: 'Maintenez pour revenir au portail', icone: '⌂', duree: 2500 }),
+            panneau: (ouvert) => this.panneau(ouvert),
+            indicePortail: () => this.notifier({ texte: 'Maintenez pour revenir au portail', icone: '⌂', discret: true }),
             dureeMaintien: DUREE_MAINTIEN_PORTAIL,
         });
 
@@ -167,18 +173,15 @@ export class Bandeau {
         return this;
     }
 
-    /** Retire le bandeau de la page et arrête tous les suivis. */
+    /** Retire les coins de la page et arrête tous les suivis. */
     masquer() {
         this.arrets.splice(0).forEach(arret => { try { arret(); } catch (e) { /* déjà arrêté */ } });
         this.parties.forEach((arret, partie) => { if (arret) arret(); this.parties.set(partie, null); });
-        if (this.minuteur) clearTimeout(this.minuteur);
         if (this.minuteurCelebration) clearTimeout(this.minuteurCelebration);
-        this.minuteur = null;
         this.minuteurCelebration = null;
-        this.file = [];
         this.celebrations = [];
-        this.courant.notification = null;
         this.courant.celebration = null;
+        this.courant.panneauOuvert = false;
         if (this.vue) this.vue.detruire();
         this.vue = null;
     }
@@ -193,7 +196,7 @@ export class Bandeau {
      */
     async pasMoi() {
         if (this.courant.deconnexion) return;
-        this.changer({ deconnexion: true, menuOuvert: false });
+        this.changer({ deconnexion: true, panneauOuvert: false });
         const parties = [...this.parties.keys()].filter(p => p.etat().etape !== 'hors');
         await Promise.all(parties.map(p => Promise.resolve().then(() => p.quitter()).catch(() => {})));
         try {
@@ -216,11 +219,20 @@ export class Bandeau {
      * @returns {string}
      */
     urlPortail() {
-        const base = String(this.api.config.baseURL || '').replace(/\/+$/, '');
         const exposition = this.api.contexte && this.api.contexte.exposition;
         return exposition && /^[0-9a-f-]{36}$/i.test(String(exposition.id))
-            ? `${base}/expositions/${exposition.id}`
-            : `${base}/`;
+            ? `${this.base()}/expositions/${exposition.id}`
+            : `${this.base()}/`;
+    }
+
+    /** Page du profil du joueur sur le portail (lien du panneau). @returns {string} */
+    urlProfil() {
+        return `${this.base()}/profil`;
+    }
+
+    /** @private */
+    base() {
+        return String(this.api.config.baseURL || '').replace(/\/+$/, '');
     }
 
     /**
@@ -235,14 +247,14 @@ export class Bandeau {
             try {
                 await Promise.race([Promise.resolve().then(() => this.avantPortail()), new Promise(r => setTimeout(r, 2000))]);
             } catch (error) {
-                this.api.config.log('Bandeau : avantPortail en erreur', error);
+                this.api.config.log('Coins : avantPortail en erreur', error);
             }
         }
         this.naviguer(this.urlPortail());
     }
 
     /**
-     * Met la page en plein écran, ou en sort (bouton du bandeau, #197).
+     * Met la page en plein écran, ou en sort (coin gauche, #197).
      * @returns {Promise<void>}
      */
     async basculerPleinEcran() {
@@ -252,91 +264,43 @@ export class Bandeau {
     }
 
     /**
-     * Place les boutons d'action du jeu dans le bandeau (#212) : son, pause… Remplace la liste précédente ; `[]` les
-     * retire (fin de partie, retour à l'accueil). Commun à tous les jeux : le bandeau les affiche, le jeu garde la main
-     * sur ce qu'ils font.
-     *
-     * @param {Array<ActionBandeau>} liste
-     * @example
-     * api.bandeau.actions([
-     *     { id: 'pause', icone: '⏸', libelle: 'Pause', onClick: () => basculerPause() },
-     *     { id: 'son', icone: '🔇', libelle: 'Son', actif: false, onClick: () => basculerSon() },
-     * ]);
-     */
-    actions(liste) {
-        const actions = (Array.isArray(liste) ? liste : [])
-            .filter(a => a && a.id && a.libelle)
-            .map(a => ({ id: String(a.id), libelle: String(a.libelle), icone: a.icone ? String(a.icone) : '', actif: typeof a.actif === 'boolean' ? a.actif : undefined, desactive: Boolean(a.desactive), onClick: typeof a.onClick === 'function' ? a.onClick : null }));
-        this.changer({ actions });
-    }
-
-    /**
-     * Met à jour une action déjà placée (état d'une bascule, icône, libellé…), sans toucher aux autres.
-     * @param {string} id
-     * @param {Partial<ActionBandeau>} changements
-     * @example
-     * api.bandeau.majAction('son', { actif: true, icone: '🔊' });
-     */
-    majAction(id, changements = {}) {
-        const actions = this.courant.actions.map(a => (a.id === id ? { ...a, ...changements, id: a.id } : a));
-        this.changer({ actions });
-    }
-
-    /** @private */
-    declencherAction(id) {
-        const action = this.courant.actions.find(a => a.id === id);
-        if (!action || action.desactive || !action.onClick) return;
-        try {
-            action.onClick();
-        } catch (error) {
-            this.api.config.log(`Bandeau : action « ${id} » en erreur`, error);
-        }
-    }
-
-    /**
-     * Ouvre ou ferme le menu du joueur (icône du joueur : « Ce n'est pas moi »).
+     * Ouvre ou ferme le panneau du profil (avatar du coin droit). L'ouvrir éteint la pastille dorée.
      * @param {boolean} [ouvert] - sans argument : bascule
      */
-    menuJoueur(ouvert) {
-        const valeur = typeof ouvert === 'boolean' ? ouvert : !this.courant.menuOuvert;
-        if (valeur !== this.courant.menuOuvert) this.changer({ menuOuvert: valeur });
+    panneau(ouvert) {
+        const valeur = typeof ouvert === 'boolean' ? ouvert : !this.courant.panneauOuvert;
+        if (valeur === this.courant.panneauOuvert) return;
+        this.changer(valeur ? { panneauOuvert: true, nouveau: false } : { panneauOuvert: false });
     }
 
-    /** Replie le bandeau en languette (à gauche, ou à droite en paysage sur téléphone). */
-    replier() { this.changer({ replie: true }); }
-
-    /** Déplie le bandeau. */
-    deplier() { this.changer({ replie: false }); }
-
-    /** Replie ou déplie. */
-    basculer() { this.changer({ replie: !this.courant.replie }); }
-
     /**
-     * Affiche le score de la partie d'un jeu **solo** (les parties `api.multijoueur` sont suivies d'elles-mêmes) :
-     * s'il augmente, il défile jusqu'à sa nouvelle valeur avec un « +N » qui s'envole. `null` le retire.
+     * Retient le score de la partie d'un jeu **solo** (les parties `api.multijoueur` sont suivies d'elles-mêmes).
+     * Il n'est plus affiché par Navinum (#427) : le jeu l'affiche lui-même, façon arcade (`api.arcade.creer()`).
+     * `null` hors partie.
      *
      * @param {number|null} valeur
-     * @example
-     * api.bandeau.score(etat.score);
      */
     score(valeur) {
-        const nouveau = typeof valeur === 'number' && Number.isFinite(valeur) ? valeur : null;
-        const avant = this.courant.score;
-        const ecart = nouveau !== null && avant !== null ? nouveau - avant : 0;
-        this.changer({ score: nouveau }, ecart > 0 ? ['score'] : [], { score: ecart > 0 ? ecart : 0, xp: 0 });
+        this.changer({ score: typeof valeur === 'number' && Number.isFinite(valeur) ? valeur : null });
     }
 
     /**
-     * Ajoute une notification à la file (affichées l'une après l'autre, sans masquer le jeu). Canal générique : pour
-     * l'interactif comme pour Navinum.
+     * Ajoute une notification : annoncée aux lecteurs d'écran, gardée dans le panneau du profil (les
+     * {@link NOTIFICATIONS_MAX} dernières) et signalée par la pastille dorée de l'avatar (sauf panneau ouvert, ou
+     * `discret`). Canal générique : pour l'interactif comme pour Navinum. Ne masque jamais le jeu.
      *
-     * @param {NotificationBandeau} notification
+     * @param {NotificationBandeau} notification - `discret` : annoncée seulement (indice, aide)
      */
     notifier(notification) {
         if (!notification || !notification.texte) return;
-        this.file.push({ type: 'info', duree: DUREE_NOTIFICATION, ...notification });
-        if (this.file.length > FILE_MAX) this.file.splice(0, this.file.length - FILE_MAX);
-        if (!this.minuteur) this.suivante();
+        const { discret, duree, ...reste } = notification; // `duree` : sans objet depuis #427 (plus de bulle)
+        const n = { type: 'info', ...reste, texte: String(notification.texte), id: ++this.numero };
+        if (discret) {
+            this.changer({ annonce: n });
+            return;
+        }
+        const notifications = [n, ...this.courant.notifications].slice(0, NOTIFICATIONS_MAX);
+        this.changer({ notifications, annonce: n, nouveau: this.courant.panneauOuvert ? this.courant.nouveau : true });
     }
 
     /**
@@ -366,14 +330,19 @@ export class Bandeau {
 
     /** @private */
     majJoueur(joueur) {
-        this.changer({ pseudo: joueur ? joueur.pseudo || null : null });
+        this.changer({ pseudo: joueur ? joueur.pseudo || null : null, avatar: joueur ? joueur.avatarReglages || null : null });
         if (!joueur || !this.api.portail) return;
         Promise.resolve(this.api.portail.progression())
             .then(p => {
                 if (!p || !this.vue) return;
-                this.changer({ totalXp: p.totalXp ?? null, medailles: p.medailles || 0, xp: Array.isArray(p.xpParTypologie) ? p.xpParTypologie : [] });
+                this.changer({
+                    totalXp: p.totalXp ?? null,
+                    niveau: p.niveau && Number.isFinite(p.niveau.numero) ? p.niveau.numero : null,
+                    medailles: p.medailles || 0,
+                    xp: Array.isArray(p.xpParTypologie) ? p.xpParTypologie : [],
+                });
             })
-            .catch(error => this.api.config.log('Bandeau : progression indisponible', error));
+            .catch(error => this.api.config.log('Coins : progression indisponible', error));
     }
 
     /** @private */
@@ -393,7 +362,7 @@ export class Bandeau {
             xp,
             totalXp: typeof gains.totalXp === 'number' ? gains.totalXp : (this.courant.totalXp || 0) + gagne,
             medailles: this.courant.medailles + medailles.length,
-        }, animer, { score: 0, xp: gagne });
+        }, animer, { xp: gagne });
         if (gagne) this.notifier({ texte: `+${gagne} XP`, type: 'recompense', icone: '★' });
         medailles.forEach(m => this.celebrer(m));
     }
@@ -448,8 +417,7 @@ export class Bandeau {
             this.changer({ score: null });
             return;
         }
-        const ecart = avant.etape !== 'hors' ? etat.score - (avant.score || 0) : 0;
-        this.changer({ score: etat.score }, ecart > 0 ? ['score'] : [], { score: ecart > 0 ? ecart : 0, xp: 0 });
+        this.changer({ score: etat.score });
         if (avant.etape === 'hors') return;
 
         const autres = (liste) => new Map(liste.filter(j => !j.moi).map(j => [j.nom, j]));
@@ -485,18 +453,8 @@ export class Bandeau {
     }
 
     /** @private */
-    suivante() {
-        const notification = this.file.shift() || null;
-        this.minuteur = null;
-        this.changer({ notification });
-        if (notification) {
-            this.minuteur = setTimeout(() => this.suivante(), notification.duree);
-        }
-    }
-
-    /** @private */
-    changer(valeurs, animer = [], gains = { score: 0, xp: 0 }) {
-        this.courant = { ...this.courant, ...valeurs, animer, gains };
+    changer(valeurs, animer = [], gains = { xp: 0 }) {
+        this.courant = { ...this.courant, annonce: null, ...valeurs, animer, gains };
         this.rendre();
     }
 
@@ -506,7 +464,7 @@ export class Bandeau {
         try {
             this.vue.rendre(this.etat());
         } catch (error) {
-            this.api.config.log('Bandeau : rendu impossible', error);
+            this.api.config.log('Coins : rendu impossible', error);
         }
     }
 }

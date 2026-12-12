@@ -69,7 +69,6 @@ async function jouerSeul() {
  */
 export function ecranAccueilReseau(message = null) {
     api.bandeau.score(null);
-    api.bandeau.actions([]);
     jeu.ecran = 'accueil';
     const r = jeu.reseau;
     const zone = el('div', { class: 'dv-entree' });
