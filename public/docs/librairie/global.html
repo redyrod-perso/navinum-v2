@@ -916,6 +916,63 @@ joueur peu après signifie que le portail n'a pas pu le remettre : on s'arrête 
 
         
             
+<h4 class="name" id="ICONES"><span class="type-signature">(constant) </span>ICONES<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Icônes (tracés 24 × 24, trait de la couleur du texte).</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
 <h4 class="name" id="INTERVALLE_SIGNAUX_DEFAUT"><span class="type-signature">(constant) </span>INTERVALLE_SIGNAUX_DEFAUT<span class="type-signature"></span></h4>
 
 
@@ -1219,6 +1276,66 @@ Navinum ouvre un interactif via <code>&lt;url de l'interactif&gt;?nv=&lt;token&g
 
 <div class="description">
     <p>Topic Mercure publié par Navinum à chaque création de groupe.</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="SVG"><span class="type-signature">(constant) </span>SVG<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Rendu DOM des écrans d'entrée en partie (#426), sans framework : aucune logique ici (voir <code>Entree</code>).</p>
+<p>L'élément reçu prend la classe <code>nv nv-entree</code> (et <code>nv-entree--&lt;écran&gt;</code>) ; il est masqué (<code>hidden</code>) quand la partie
+est commencée. Styles : composant <code>nv-entree</code> du thème (<code>/theme/navinum.css</code>), variables <code>--nv-*</code> uniquement :
+une colonne en portrait, deux en paysage (téléphone couché). Les noms des joueurs sont insérés comme texte.</p>
 </div>
 
 
@@ -5358,7 +5475,7 @@ peut le changer)</p></td>
 
             
 
-            <td class="description last"><p>Code d'invitation (6 caractères) : à partager à l'oral, ou par <a href="Partie.html#lienInvitation"><code>Partie#lienInvitation</code></a></p></td>
+            <td class="description last"><p>Code d'invitation (4 caractères, #426) : à partager à l'oral, ou par <a href="Partie.html#lienInvitation"><code>Partie#lienInvitation</code></a></p></td>
         </tr>
 
     
@@ -5552,6 +5669,53 @@ peut le changer)</p></td>
             
 
             <td class="description last"><p>Joueurs maximum imposés par le serveur</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>joueursMin</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Joueurs nécessaires pour lancer la partie (#426, <code>x-navinum.joueurs.min</code>, 1 par défaut)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>seul</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Le jeu se joue aussi seul (#426, <code>x-navinum.joueurs.seul</code>) : une partie d'un seul joueur
+se lance même sous <code>joueursMin</code></p></td>
         </tr>
 
     
@@ -10108,7 +10272,7 @@ la partie commune.</p>
 </div>
 
 <nav aria-label="Sommaire de la librairie">
-    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-avatar_Avatar.html">avatar/Avatar</a></li><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX">FILE_MAX</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li></ul>
+    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-avatar_Avatar.html">avatar/Avatar</a></li><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-multijoueur_Entree.html">multijoueur/Entree</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="VueEntree_VueEntree.html">VueEntree</a></li><li><a href="module-multijoueur_Entree.Entree.html">Entree</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX">FILE_MAX</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#ICONES">ICONES</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#SVG">SVG</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li></ul>
 </nav>
 
 <br class="clear">

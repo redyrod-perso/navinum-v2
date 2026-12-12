@@ -100,8 +100,9 @@ visiteurs ; `SessionScoreVerifier` reprend le score du visiteur crédité par l'
   (voir « Tirage par lots et éléments passés »)
 - `POST /api/session/{id}/reset`, `POST /api/sessions/clear` - maintenance, **réservées à `ROLE_ADMIN`**
 
-**Création de groupe (#105).** Chaque groupe a un **code** de 6 caractères (sans I, O, 0, 1 ; `App\Partie\Invitation`,
-colonne unique `partie.code`) et un **nom** affiché (`session.nom`, généré s'il n'est pas donné : « Les Castors
+**Création de groupe (#105).** Chaque groupe a un **code** de 4 caractères (#426 ; sans I, O, 0, 1 ;
+`App\Partie\Invitation`, colonne unique `partie.code`, tiré jusqu'à en trouver un libre ; saisie limitée à 60 essais par
+minute et par adresse, `limiter.code_groupe`) et un **nom** affiché (`session.nom`, généré s'il n'est pas donné : « Les Castors
 curieux »). Un groupe **public** (défaut de `create`) est rejoint par son nom (qui est son identifiant) ou son code. Un
 groupe **privé** (`create` avec `prive: true`) n'est rejoint que par son code : son identifiant est `#<code>`, son nom
 n'est qu'un libellé que l'hôte peut changer, et il n'est jamais annoncé dans les groupes publics (`rfid-groupes`).
@@ -112,9 +113,18 @@ sans activité depuis une heure (`LOBBY_ABANDON`) est rouvert pour le joueur qui
 Limite connue : un joueur exclu garde jusqu'à son expiration (4 h) le jeton d'abonnement déjà reçu, mais ne peut ni
 le renouveler, ni lire l'état, ni revenir.
 
-Nombre maximum de joueurs **imposé par le serveur** : `create`/`join` reçoivent `launchToken` (jeton `?nv=`), la
-session garde `maxPlayers` = `joueursMax` de la configuration du lancement (8 sans jeton, 50 au plus) ; au-delà, 409
-`GROUPE_COMPLET`.
+Nombre de joueurs **imposé par le serveur** (`App\Partie\Places`, #426) : l'interactif déclare à la racine de son
+`configSchema` `"x-navinum": { "joueurs": { "min": 2, "max": 6, "seul": true } }` (tout facultatif). `create`/`join`
+reçoivent `launchToken` (jeton `?nv=`) : la session garde `maxPlayers` = `max` déclaré, réduit par `joueursMax` de la
+configuration du lancement (sans déclaration : `joueursMax`, sinon 8 ; 50 au plus) ; au-delà, 409 `GROUPE_COMPLET`. Elle
+garde aussi `minPlayers` (`min`, 1 par défaut) et `seul` : `start` sous le minimum → 409 `JOUEURS_INSUFFISANTS`, sauf
+pour une partie d'un seul joueur quand `seul` est déclaré.
+
+**Entrée en partie commune (#426).** Les écrans d'entrée (créer, rejoindre par le code ou le lien, salles d'attente du
+créateur et d'un invité, lancer) sont fournis par la librairie : `api.multijoueur.entree(partie, options)`
+(`modules/multijoueur/Entree.js` pour la logique, `VueEntree.js` pour le rendu, composant `nv-entree` du thème). Seul le
+créateur partage (Web Share API, sinon copie du lien ; aucun champ qui affiche le lien). Mode d'emploi :
+`docs/projet/kit-developpeur.md`.
 
 Les sessions (service `Parties`) sont des lignes de la table `partie` (#96) : état JSON de la partie, clé = hachage
 de **interactif + nom du groupe** (#146, `Parties::id()` : un groupe « Classe 4B » du quiz et un des 7 différences

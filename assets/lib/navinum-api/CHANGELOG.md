@@ -7,6 +7,22 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.58.0] - 2026-12-12
+
+### Added
+- Entrée en partie à plusieurs, commune à tous les jeux (#426, partie 1) : `api.multijoueur.entree(partie, options)`
+  (`Entree`) et `entree.afficher(element)` (`VueEntree`, composant `nv-entree` du thème). Écrans « Créer ou
+  rejoindre » (avec « Jouer seul » si le jeu le déclare), salle d'attente du créateur (code, « Partager » par la Web
+  Share API, masqué si l'appareil ne l'a pas, « Copier le lien », joueurs, « Lancer la partie » à partir du minimum),
+  saisie du code en 4 cases, salle d'attente d'un invité ; `entree.demarrer()` fait entrer directement par le lien
+  partagé (`?nvgroupe=`). Seul le créateur partage. Une colonne en portrait, deux en paysage. Fonctions sans instance :
+  `NavinumAPI.Entree.outils` (`nettoyerCode`, `partagerLien`, `copierLien`, `partageDisponible`, `lancable`).
+- État de la partie : `joueursMin` et `seul` (places déclarées par l'interactif, `x-navinum.joueurs`).
+- Code d'erreur `JOUEURS_INSUFFISANTS` (409 au lancement sous le minimum de joueurs ; action `ATTENDRE`).
+
+### Changed
+- Codes de partie à **4 caractères** (au lieu de 6), toujours sans 0, O, 1 ni I.
+
 ## [0.56.1] - 2026-12-12
 
 ### Fixed

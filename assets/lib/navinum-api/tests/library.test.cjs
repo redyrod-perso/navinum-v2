@@ -1024,7 +1024,7 @@ test('multijoueur (#146) : la partie est celle de l’interactif + groupe ; l’
 
 /** Serveur simulé d'un groupe privé (#105) : créé par l'hôte, rejoint par code, réglé, joueur exclu. */
 function serveurInvitation() {
-    const code = 'K7P2QX';
+    const code = 'K7P2';
     const id = `#${code}`;
     const etat = { session: null, appels: [] };
     const topic = `/navinum/parties/${code}`;
@@ -1121,7 +1121,7 @@ test('multijoueur (#105) : groupe public nommé, annoncé dans la liste ; option
     const { routes } = serveurInvitation();
     routes['GET /api/rfid_groupes'] = { status: 200, contentType: 'application/ld+json', body: { member: [] } };
     routes['POST /api/rfid_groupes'] = (call) => ({ status: 201, contentType: 'application/ld+json', body: { id: 'g', nom: call.body.nom } });
-    routes['POST /api/session/Classe 4B/reglages'] = (call) => ({ status: 200, body: { session: { id: 'Classe 4B', nom: 'Classe 4B', prive: false, code: 'K7P2QX', maxPlayers: 4, options: call.body.options, players: [{ name: 'Hôte', isLeader: true }] } } });
+    routes['POST /api/session/Classe 4B/reglages'] = (call) => ({ status: 200, body: { session: { id: 'Classe 4B', nom: 'Classe 4B', prive: false, code: 'K7P2', maxPlayers: 4, options: call.body.options, players: [{ name: 'Hôte', isLeader: true }] } } });
     const api = connecter(makeApi(routes), 'Hôte');
     const partie = api.multijoueur.partie();
     await partie.creer('Hôte', { prive: false, nomGroupe: ' Classe 4B ', options: { duree: 5 } });
@@ -3721,4 +3721,160 @@ test('portail : analyse d’un portrait, refus et service injoignable (#405)', a
     assert.deepEqual(await api.portail.analysePortrait(), { disponible: false, autorise: null }, 'en panne : pas de photo proposée');
     await api.auth.connecter({ pseudo: 'Léa' });
     await assert.rejects(api.portail.analyserPortrait('AAAA', { consentement: true }), (e) => e.code === 'TROP_DE_TENTATIVES');
+});
+
+// --- Entrée en partie (#426) ------------------------------------------------------------------------
+
+test('entrée en partie (#426) : code nettoyé, partage et copie du lien, partie lançable', async () => {
+    const { nettoyerCode, partagerLien, partageDisponible, copierLien, lancable, ALPHABET_CODE, LONGUEUR_CODE } = NavinumAPI.Entree.outils;
+    assert.equal(LONGUEUR_CODE, 4);
+    for (const c of '0O1I') assert.ok(!ALPHABET_CODE.includes(c), c);
+    assert.equal(nettoyerCode(' k7-qm '), 'K7QM');
+    assert.equal(nettoyerCode('K0O1I7QMZZ'), 'K7QM', '0, O, 1 et I ignorés, 4 caractères au plus');
+    assert.equal(nettoyerCode(null), '');
+
+    const copies = [];
+    const presse = { writeText: async (t) => { copies.push(t); } };
+    const partages = [];
+    assert.equal(partageDisponible({}), false);
+    assert.equal(await partagerLien({ lien: 'L', titre: 'Jeu', texte: 'T' }, { share: async (d) => { partages.push(d); } }), 'partage');
+    assert.deepEqual(partages, [{ title: 'Jeu', text: 'T', url: 'L' }]);
+    const abandon = Object.assign(new Error('fermé'), { name: 'AbortError' });
+    assert.equal(await partagerLien({ lien: 'L' }, { share: async () => { throw abandon; }, clipboard: presse }), 'annule', 'liste fermée : pas de copie');
+    assert.equal(await partagerLien({ lien: 'L' }, { share: async () => { throw new Error('refus'); }, clipboard: presse }), 'copie', 'partage refusé : copie');
+    assert.equal(await partagerLien({ lien: 'L' }, { clipboard: presse }), 'copie', 'sans Web Share API : copie');
+    assert.deepEqual(copies, ['L', 'L']);
+    assert.equal(await partagerLien({ lien: 'L' }, {}), 'echec');
+    assert.equal(await copierLien('L', { clipboard: { writeText: async () => { throw new Error('refus'); } } }), false);
+
+    assert.equal(lancable({ joueurs: [{}], joueursMin: 2, seul: false }), false);
+    assert.equal(lancable({ joueurs: [{}, { bot: true }], joueursMin: 2 }), false, 'les bots ne comptent pas');
+    assert.equal(lancable({ joueurs: [{}, {}], joueursMin: 2 }), true);
+    assert.equal(lancable({ joueurs: [{}], joueursMin: 2, seul: true }), true, 'seul si le jeu le permet');
+    assert.equal(lancable({ joueurs: [{}] }), true, 'minimum 1 par défaut');
+});
+
+test('entrée en partie (#426) : créer, salle du créateur, lancer à partir du minimum ; « jouer seul » si déclaré', async () => {
+    const { etat, routes, code, id } = serveurInvitation();
+    let demarree = null;
+    routes[`POST /api/session/${id}/start`] = (call) => {
+        demarree = call.body.variante;
+        etat.session.status = 'in_progress';
+        return { status: 200, body: { session: etat.session } };
+    };
+    const api = connecter(makeApi(routes), 'Léa');
+    api.configuration.manifest = { libelle: 'Jeu test', configSchema: { 'x-navinum': { joueurs: { min: 2, seul: true } } } };
+    const partie = api.multijoueur.partie({ interactif: 'i-9' });
+    const seul = [];
+    const entree = api.multijoueur.entree(partie, { lancer: (p) => p.demarrer('niveau-1'), seulChoisi: () => seul.push(1) });
+    const vus = [];
+    entree.onChange((m) => vus.push(m.ecran));
+
+    let m = entree.modele();
+    assert.deepEqual([m.ecran, m.jeu, m.seul], ['choix', 'Jeu test', true]);
+    assert.equal(api.multijoueur.entree(partie).modele().seul, false, 'sans seulChoisi, pas de « Jouer seul »');
+    entree.jouerSeul();
+    assert.equal(seul.length, 1);
+
+    await entree.creer();
+    const creation = fetch.calls.find((c) => c.path === '/api/session/create');
+    assert.equal(creation.body.playerName, 'Léa', 'nom : pseudo du joueur connecté');
+    etat.session.minPlayers = 2;
+    etat.session.seul = false;
+    partie.recevoir(JSON.parse(JSON.stringify(etat.session)));
+    m = entree.modele();
+    assert.deepEqual([m.ecran, m.createur, m.code, m.compte, m.placesLibres], ['salle', true, code, '1 / 4', 3]);
+    assert.deepEqual(m.joueurs.map((j) => [j.nom, j.etat]), [['Léa (toi)', 'Crée la partie']]);
+    assert.deepEqual([m.peutLancer, m.aideLancer], [false, 'Encore 1 joueur pour lancer.']);
+    await entree.lancer();
+    assert.equal(demarree, null, 'sous le minimum : pas d’appel');
+
+    etat.session.players.push({ name: 'Malo', score: 0, isLeader: false });
+    partie.recevoir(JSON.parse(JSON.stringify(etat.session)));
+    m = entree.modele();
+    assert.deepEqual([m.peutLancer, m.aideLancer, m.compte], [true, '2 joueurs dans la partie.', '2 / 4']);
+    assert.ok(vus.includes('salle'));
+
+    await entree.lancer();
+    assert.equal(demarree, 'niveau-1', 'le jeu choisit sa variante');
+    assert.equal(entree.modele().ecran, null, 'partie commencée : écrans du jeu');
+    entree.detruire();
+});
+
+test('entrée en partie (#426) : rejoindre par le code saisi ou par le lien, salle d’un invité, erreurs', async () => {
+    const { routes, code } = serveurInvitation();
+    routes['POST /api/session/code/ZZZZ/join'] = { status: 404, body: { error: 'Aucun groupe avec ce code : vérifiez-le auprès de l’hôte.', code: 'SESSION_INTROUVABLE' } };
+    const apiH = connecter(makeApi(routes), 'Léa');
+    await apiH.multijoueur.partie({ interactif: 'i-9' }).creer('Léa');
+
+    const api = connecter(new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null }), 'Malo');
+    const partie = api.multijoueur.partie();
+    const entree = api.multijoueur.entree(partie, { jeu: 'Jeu test' });
+    entree.choisirRejoindre();
+    entree.saisir('k7');
+    let m = entree.modele();
+    assert.deepEqual([m.ecran, m.code, m.cases, m.reste, m.peutRejoindre], ['rejoindre', 'K7', ['K', '7', '', ''], 'Encore 2 caractères.', false]);
+    await entree.rejoindre();
+    assert.equal(fetch.calls.filter((c) => c.path.includes('/code/')).length, 0, 'code incomplet : pas d’appel');
+
+    entree.saisir('ZZZZ');
+    await entree.rejoindre();
+    m = entree.modele();
+    assert.deepEqual([m.ecran, m.erreur], ['rejoindre', 'Aucune partie en attente avec ce code. Vérifie-le auprès de son créateur.']);
+    entree.saisir('ZZZ');
+    assert.equal(entree.modele().erreur, null, 'l’erreur s’efface à la saisie');
+
+    entree.saisir(code.toLowerCase());
+    await entree.rejoindre();
+    m = entree.modele();
+    assert.deepEqual([m.ecran, m.createur, m.hote, m.code], ['salle', false, 'Léa', code]);
+    assert.deepEqual(m.joueurs.map((j) => j.nom), ['Léa', 'Malo (toi)']);
+    assert.equal(m.partage, undefined, 'seul le créateur partage');
+
+    await entree.quitter();
+    assert.equal(entree.modele().ecran, 'choix', 'retour au choix');
+
+    // Lien partagé : entrée directe, sans saisie
+    const apiL = connecter(new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null }), 'Jade');
+    const parLien = apiL.multijoueur.entree(apiL.multijoueur.partie(), { adresse: `https://jeux.test/i/?nvgroupe=${code}` });
+    assert.equal(await parLien.demarrer(), true);
+    assert.equal(parLien.modele().ecran, 'salle');
+    const sansCode = apiL.multijoueur.entree(apiL.multijoueur.partie(), { adresse: 'https://jeux.test/i/' });
+    assert.equal(await sansCode.demarrer(), false);
+    assert.equal(sansCode.modele().ecran, 'choix');
+});
+
+test('entrée en partie (#426) : le créateur partage le lien, sans le jeton de lancement', async () => {
+    const { routes, code } = serveurInvitation();
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie({ interactif: 'i-9' });
+    const entree = api.multijoueur.entree(partie, { jeu: 'Jeu test', adresse: 'https://jeux.test/i/?nv=jeton-perso' });
+    await entree.creer();
+    const copies = [];
+    const avant = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { writeText: async (t) => { copies.push(t); } } } });
+    try {
+        assert.equal(entree.modele().partage, false, 'sans Web Share API : « Partager » masqué');
+        await entree.copier();
+        assert.deepEqual(copies, [`https://jeux.test/i/?nvgroupe=${code}`]);
+        assert.deepEqual([entree.modele().copie, entree.modele().message], [true, 'Lien copié : colle-le dans un message.']);
+        const partages = [];
+        globalThis.navigator.share = async (d) => { partages.push(d); };
+        assert.equal(entree.modele().partage, true);
+        await entree.partager();
+        assert.deepEqual(partages, [{ title: 'Jeu test', text: `Rejoins ma partie de Jeu test (code ${code})`, url: `https://jeux.test/i/?nvgroupe=${code}` }]);
+    } finally {
+        if (avant) Object.defineProperty(globalThis, 'navigator', avant); else delete globalThis.navigator;
+    }
+});
+
+test('partie (#426) : minimum de joueurs et « jouer seul » lus dans l’état du serveur', async () => {
+    const { etat, routes } = serveurInvitation();
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie({ interactif: 'i-9' });
+    assert.deepEqual([partie.etat().joueursMin, partie.etat().seul], [1, false]);
+    await partie.creer('Léa');
+    partie.recevoir({ ...JSON.parse(JSON.stringify(etat.session)), minPlayers: 3, seul: true });
+    assert.deepEqual([partie.etat().joueursMin, partie.etat().seul], [3, true]);
+    assert.equal(NavinumAPI.erreurs.decrire(NavinumAPI.erreurs.creer('JOUEURS_INSUFFISANTS')).action, 'ATTENDRE');
 });

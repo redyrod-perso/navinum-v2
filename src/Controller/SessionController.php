@@ -21,6 +21,7 @@ use App\Repository\LaunchTokenRepository;
 use Psr\Clock\ClockInterface;
 use App\Security\VisiteurUser;
 use App\Partie\Parties;
+use App\Partie\Places;
 use App\Partie\Retour;
 use App\Partie\Signaux;
 use App\Partie\Vocaux;
@@ -99,10 +100,10 @@ class SessionController extends AbstractController
     /** Taille maximale de l'état partagé d'une partie (#256), en octets de JSON. */
     public const ETAT_PARTAGE_MAX = 16384;
 
-    /** Joueurs maximum par groupe sans `joueursMax` dans la configuration du lancement. */
-    public const MAX_PLAYERS_DEFAULT = 8;
+    /** Joueurs maximum par groupe quand ni l'interactif ni la configuration ne le disent ({@see Places}). */
+    public const MAX_PLAYERS_DEFAULT = Places::DEFAUT;
     /** Plafond absolu, quelle que soit la configuration. */
-    public const MAX_PLAYERS_LIMIT = 50;
+    public const MAX_PLAYERS_LIMIT = Places::LIMITE;
 
     public function __construct(
         private readonly TempsReel $tempsReel,
@@ -314,20 +315,23 @@ class SessionController extends AbstractController
     }
 
     /**
-     * Nombre maximum de joueurs : `joueursMax` de la configuration du lancement (jeton `?nv=` transmis par
-     * l'interactif, configuration fixée côté serveur), sinon MAX_PLAYERS_DEFAULT ; borné à 1..MAX_PLAYERS_LIMIT.
+     * Places de la partie (#426, {@see Places}) : minimum, maximum et « jouer seul » déclarés par l'interactif
+     * (`x-navinum.joueurs`), maximum réduit par `joueursMax` de la configuration du lancement (jeton `?nv=` transmis par
+     * l'interactif, configuration fixée côté serveur).
+     *
+     * @return array{min: int, max: int, seul: bool}
      */
-    private function maxPlayers(mixed $launchToken): int
+    private function places(mixed $launchToken, ?array $source): array
     {
-        $max = self::MAX_PLAYERS_DEFAULT;
+        $configure = null;
         if (\is_string($launchToken) && '' !== $launchToken && \strlen($launchToken) <= 128) {
             $token = $this->launchTokens->findOneByToken($launchToken);
-            if (null !== $token && !$token->isExpired() && is_numeric($token->getConfig()['joueursMax'] ?? null)) {
-                $max = (int) $token->getConfig()['joueursMax'];
+            if (null !== $token && !$token->isExpired()) {
+                $configure = $token->getConfig()['joueursMax'] ?? null;
             }
         }
 
-        return max(1, min(self::MAX_PLAYERS_LIMIT, $max));
+        return Places::reglees($this->configurations->placesDeclarees($source), $configure);
     }
 
     private static function groupeComplet(array $session): JsonResponse
@@ -469,7 +473,7 @@ class SessionController extends AbstractController
         }
 
         // Nouveau lobby (ou partie terminée ou abandonnée : le groupe repart, avec son code et ses exclus)
-        $session = $this->nouveauLobby(array_filter($groupe, static fn ($v) => null !== $v) + array_intersect_key($existante ?? [], array_flip(['code', 'exclus', 'exclusions', 'options', 'maxPlayers', 'source'])), $playerName, $visiteur, $data);
+        $session = $this->nouveauLobby(array_filter($groupe, static fn ($v) => null !== $v) + array_intersect_key($existante ?? [], array_flip(['code', 'exclus', 'exclusions', 'options', 'maxPlayers', 'minPlayers', 'seul', 'source'])), $playerName, $visiteur, $data);
         $this->saveSession($sessionId, $session);
         $this->notifySessionUpdate($sessionId, $playerName);
 
@@ -486,6 +490,10 @@ class SessionController extends AbstractController
         $jeton = $data['launchToken'] ?? null;
         $lancement = \is_string($jeton) && '' !== $jeton;
         $source = $this->configurations->source($jeton, $data['interactif'] ?? null) ?? $groupe['source'] ?? null;
+        // Places (#426) : du lancement du joueur, sinon celles de la partie précédente du groupe
+        $places = $lancement || !isset($groupe['maxPlayers'])
+            ? $this->places($jeton, $source)
+            : ['max' => $groupe['maxPlayers'], 'min' => $groupe['minPlayers'] ?? 1, 'seul' => $groupe['seul'] ?? false];
 
         return [
             'id' => $groupe['id'],
@@ -496,7 +504,10 @@ class SessionController extends AbstractController
             'rfidGroupeName' => $groupe['rfidGroupeName'] ?? null,
             'leader' => $playerName, // le joueur qui ouvre le lobby en est l'hôte
             'status' => 'lobby',
-            'maxPlayers' => $lancement || !isset($groupe['maxPlayers']) ? $this->maxPlayers($jeton) : $groupe['maxPlayers'],
+            'maxPlayers' => $places['max'],
+            // Joueurs nécessaires pour lancer, et partie d'un seul joueur permise (#426, `x-navinum.joueurs`)
+            'minPlayers' => $places['min'],
+            'seul' => $places['seul'],
             // D'où vient la configuration (secrets compris) : lancement ou interactif, jamais le jeton lui-même
             'source' => $source,
             // Signaux éphémères (#255) : intervalle minimal entre deux signaux d'un joueur (ms), connu des joueurs
@@ -528,12 +539,7 @@ class SessionController extends AbstractController
     /** Code d'invitation libre. */
     private function nouveauCode(): string
     {
-        $code = Invitation::code();
-        for ($i = 0; $i < 10 && $this->sessions->codePris($code); ++$i) {
-            $code = Invitation::code();
-        }
-
-        return $code;
+        return Invitation::codeLibre($this->sessions->codePris(...));
     }
 
     /** Nom généré pour un groupe public, pas déjà pris par un groupe de cet interactif. */
@@ -1338,6 +1344,10 @@ class SessionController extends AbstractController
         $index = self::indexJoueur($session, $visiteur);
         if (null === $index || !isset($session['leader']) || $session['leader'] !== $session['players'][$index]['name']) {
             return self::error('Seul le leader du groupe peut démarrer la partie.', 'NON_LEADER', 403);
+        }
+        // Places (#426) : assez de joueurs, ou seul si le jeu le permet
+        if (!Places::lancable($session, \count($session['players']))) {
+            return self::error(\sprintf('Il faut au moins %d joueurs pour lancer cette partie.', $session['minPlayers']), 'JOUEURS_INSUFFISANTS', 409);
         }
 
         // Épreuve : la clé désigne des éléments secrets de la configuration, vérifiés par le serveur

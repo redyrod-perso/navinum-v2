@@ -23,6 +23,7 @@ import { Auth } from './modules/auth/Auth.js';
 import { Gamification } from './modules/gamification/Gamification.js';
 import { Multijoueur, Partie } from './modules/multijoueur/Partie.js';
 import { equipe, Positions } from './modules/multijoueur/Equipe.js';
+import { Entree } from './modules/multijoueur/Entree.js';
 import { Theme } from './modules/theme/Theme.js';
 import { Bandeau } from './modules/bandeau/Bandeau.js';
 import { Portail } from './modules/portail/Portail.js';
@@ -235,6 +236,8 @@ NavinumAPI.equipe = equipe;
 /** Avatar dessiné (#404) : `NavinumAPI.avatar.dessiner(reglages, { nom, taille })`, sans instance. */
 NavinumAPI.avatar = avatar;
 NavinumAPI.Positions = Positions;
+/** Entrée en partie (#426) : `api.multijoueur.entree(partie)` ; la classe sert aux tests et aux rendus personnalisés. */
+NavinumAPI.Entree = Entree;
 /** Bandeau Navinum (#150) : `api.bandeau` ; la classe sert aux tests et aux rendus personnalisés. */
 NavinumAPI.Bandeau = Bandeau;
 NavinumAPI.PleinEcran = PleinEcran;
@@ -268,6 +271,7 @@ export {
     equipe,
     avatar,
     Positions,
+    Entree,
     Theme,
     Bandeau,
     Configuration,

@@ -1,6 +1,7 @@
 import { ValidationError } from '../../core/Errors.js';
 import { NotFoundError } from '../../core/Errors.js';
 import { erreurs } from '../erreurs/Erreurs.js';
+import { Entree } from './Entree.js';
 import { Groupes } from './Groupes.js';
 import { arbitre, equipe, Positions } from './Equipe.js';
 import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
@@ -122,7 +123,7 @@ import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
  *           groupe privé. À transmettre tel quel (événements de gamification `groupe`) ; à l'écran, `nomGroupe`
  * @property {string|null} nomGroupe - Nom affiché du groupe (généré s'il n'a pas été choisi ; l'hôte d'un groupe privé
  *           peut le changer)
- * @property {string|null} code - Code d'invitation (6 caractères) : à partager à l'oral, ou par {@link Partie#lienInvitation}
+ * @property {string|null} code - Code d'invitation (4 caractères, #426) : à partager à l'oral, ou par {@link Partie#lienInvitation}
  * @property {boolean} prive - Groupe privé : rejoint par son code seulement
  * @property {number|null} places - Places restantes (joueursMax − joueurs), null si inconnu
  * @property {Object} options - Options réglées par l'hôte dans le lobby ({@link Partie#regler}), `{}` sans réglage
@@ -131,6 +132,9 @@ import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
  * @property {JoueurPartie[]} joueurs - Joueurs (après la fin : figés, y compris ceux partis)
  * @property {boolean} leader - Le joueur de cette page est le leader (l'hôte)
  * @property {number|null} joueursMax - Joueurs maximum imposés par le serveur
+ * @property {number} joueursMin - Joueurs nécessaires pour lancer la partie (#426, `x-navinum.joueurs.min`, 1 par défaut)
+ * @property {boolean} seul - Le jeu se joue aussi seul (#426, `x-navinum.joueurs.seul`) : une partie d'un seul joueur
+ *           se lance même sous `joueursMin`
  * @property {string|null} variante - Variante choisie par le leader au démarrage (thème, scène, niveau…)
  * @property {number|null} objectif - Score qui fait gagner (partie sans épreuve, option `objectif`)
  * @property {number} score - Score du joueur de cette page
@@ -192,7 +196,7 @@ export const PARAM_INVITATION = 'nvgroupe';
 
 const ETAT_INITIAL = Object.freeze({
     etape: 'hors', groupe: null, nomGroupe: null, code: null, prive: false, places: null, options: {}, exclu: false,
-    moi: null, joueurs: [], leader: false, joueursMax: null,
+    moi: null, joueurs: [], leader: false, joueursMax: null, joueursMin: 1, seul: false,
     variante: null, objectif: null, score: 0, gagnant: null, victoire: false, debut: null, presents: [], epreuve: null,
     partages: [],
 });
@@ -1358,6 +1362,8 @@ export class Partie {
             joueurs,
             leader: joueurs.some(j => j.moi && j.leader),
             joueursMax,
+            joueursMin: Number.isInteger(session.minPlayers) ? session.minPlayers : this.courant.joueursMin,
+            seul: typeof session.seul === 'boolean' ? session.seul : this.courant.seul,
             places: Number.isInteger(joueursMax) ? Math.max(0, joueursMax - humains.length) : null,
             nomGroupe: session.nom || session.id || this.courant.nomGroupe,
             code: session.code || this.courant.code,
@@ -1464,6 +1470,17 @@ export class Multijoueur {
         } catch (e) {
             return null;
         }
+    }
+
+    /**
+     * Écrans communs d'entrée en partie (#426) : créer, rejoindre par le code ou le lien, salle d'attente, lancer.
+     * Voir {@link Entree} ; `entree.afficher(element)` les affiche.
+     * @param {Partie} partie - Partie de la page ({@link Multijoueur#partie})
+     * @param {Object} [options] - Voir {@link Entree}
+     * @returns {Entree}
+     */
+    entree(partie, options = {}) {
+        return new Entree(this.api, partie, options);
     }
 
     /**

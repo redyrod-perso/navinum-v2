@@ -506,6 +506,137 @@ body.nv-avec-bandeau { padding-top: var(--nv-bandeau-hauteur); }
     .nv-gain { display: none; }
 }
 
+/* ---------------------------------------------------------------- Entrée en partie à plusieurs (#426, `api.multijoueur.entree`)
+   Écrans communs (créer, rejoindre par le code, salles d'attente) rendus par la librairie dans l'élément choisi par le
+   jeu : une colonne en portrait, deux en paysage sur téléphone couché (le bandeau est alors une colonne à droite). */
+.nv-entree {
+    display: flex; flex-direction: column; gap: var(--nv-esp-5);
+    width: min(100%, 30rem); margin-inline: auto; min-height: 100%;
+    padding: var(--nv-esp-4) var(--nv-esp-4) var(--nv-esp-5);
+    color: var(--nv-texte); font-family: var(--nv-police); line-height: 1.4;
+}
+.nv-entree[hidden] { display: none; }
+.nv-entree p { margin: 0; }
+.nv-entree__col { display: flex; flex-direction: column; gap: var(--nv-esp-3); min-width: 0; }
+.nv-entree__col--joueurs { flex: 1; }
+.nv-entree__jeu { font-size: var(--nv-taille-petite); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--nv-texte-doux); }
+.nv-entree__jeu--droite { margin-left: auto; letter-spacing: 0; text-transform: none; font-weight: 400; text-align: right; }
+.nv .nv-entree__titre { margin: 0; font-size: var(--nv-taille-titre-2); font-weight: 800; line-height: 1.15; }
+.nv-entree--choix .nv-entree__titre { font-size: 1.75rem; }
+.nv-entree__titre:focus { outline: none; box-shadow: none; }
+.nv-entree__texte { color: var(--nv-texte-doux); }
+.nv-entree__texte--petit { font-size: var(--nv-taille-petite); }
+.nv-entree__ligne-titre { display: flex; align-items: center; gap: var(--nv-esp-1); margin-left: calc(-1 * var(--nv-esp-3)); }
+.nv-entree__retour {
+    flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+    border: 0; border-radius: var(--nv-rayon); background: transparent; color: var(--nv-texte); cursor: pointer;
+}
+.nv-entree__retour:hover { background: var(--nv-surface); }
+.nv-entree__icone { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.nv-entree__erreur { color: var(--nv-erreur); font-size: var(--nv-taille-petite); }
+.nv-entree__erreur:empty { display: none; }
+.nv-entree__action { min-height: 48px; border-radius: var(--nv-rayon-rond); font-weight: 800; }
+.nv-entree__action:disabled { background: var(--nv-surface-haute); border-color: var(--nv-surface-haute); color: var(--nv-texte-doux); cursor: not-allowed; transform: none; }
+
+/* Écran 1 : choix */
+.nv-entree__choix {
+    display: flex; gap: var(--nv-esp-3); align-items: flex-start; width: 100%; padding: 18px var(--nv-esp-4);
+    border: 2px solid var(--nv-bordure-forte); border-radius: var(--nv-rayon-grand);
+    background: var(--nv-surface); color: var(--nv-texte); font: inherit; text-align: left; cursor: pointer;
+    transition: border-color var(--nv-duree-rapide), transform var(--nv-duree-rapide);
+}
+.nv-entree__choix:hover { border-color: var(--nv-texte-doux); }
+.nv-entree__choix:active { transform: scale(0.99); }
+.nv-entree__choix--principal { background: var(--nv-accent); border-color: var(--nv-accent); color: var(--nv-sur-accent); }
+.nv-entree__choix--principal:hover { border-color: var(--nv-accent-survol); background: var(--nv-accent-survol); }
+.nv-entree__choix-icone { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--nv-rayon); background: var(--nv-surface-haute); color: var(--nv-lien); }
+.nv-entree__choix--principal .nv-entree__choix-icone { background: var(--nv-medaille-liseret); color: inherit; }
+.nv-entree__choix-icone .nv-entree__icone { width: 24px; height: 24px; }
+.nv-entree__choix-texte { display: flex; flex-direction: column; gap: var(--nv-esp-1); }
+.nv-entree__choix-titre { font-size: 1.2rem; font-weight: 800; }
+.nv-entree__choix-detail { font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); }
+.nv-entree__choix--principal .nv-entree__choix-detail { color: inherit; font-weight: 500; }
+
+/* Écran 3 : saisie du code */
+.nv-entree__libelle { margin: 0; font-size: var(--nv-taille-petite); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--nv-texte-doux); }
+.nv-entree__cases { position: relative; display: flex; justify-content: center; gap: var(--nv-esp-3); }
+.nv-entree__case {
+    display: grid; place-items: center; width: 64px; height: 76px;
+    border: 2px solid var(--nv-bordure-forte); border-radius: var(--nv-rayon);
+    background: var(--nv-surface); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 2.25rem; font-weight: 800;
+}
+.nv-entree__case--active { border-color: var(--nv-accent-survol); }
+.nv-entree__case--erreur { border-color: var(--nv-erreur); }
+.nv-entree__cases:not(:focus-within) .nv-entree__case--active { border-color: var(--nv-bordure-forte); }
+.nv-entree__cases:focus-within { border-radius: var(--nv-rayon); box-shadow: var(--nv-focus); }
+/* Champ réel, invisible, posé sur les cases : clavier du téléphone, collage, lecteurs d'écran */
+.nv-entree__saisie {
+    position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0;
+    font-size: 16px; /* pas de zoom automatique sur iOS */ color: transparent; background: transparent; caret-color: transparent;
+}
+.nv-entree__etat { min-height: 1.4em; text-align: center; font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); }
+.nv-entree__etat--erreur { color: var(--nv-erreur); }
+
+/* Écran 2 : salle d'attente du créateur */
+.nv-entree__carte-code {
+    display: flex; flex-direction: column; gap: var(--nv-esp-2); padding: var(--nv-esp-4);
+    border: 1px solid var(--nv-bordure); border-radius: var(--nv-rayon-grand); background: var(--nv-surface);
+}
+.nv-entree__code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 3.25rem; line-height: 1; font-weight: 800; letter-spacing: 0.22em; }
+.nv-entree__partage { display: flex; gap: var(--nv-esp-2); }
+.nv-entree__partage > .nv-bouton { flex: 1; padding: 0 var(--nv-esp-3); }
+.nv-entree__message { min-height: 1.2em; font-size: var(--nv-taille-petite); color: var(--nv-succes); }
+.nv-entree__lancer { display: flex; flex-direction: column; gap: var(--nv-esp-2); margin-top: auto; }
+.nv-entree__bouton-lancer { min-height: 52px; background: var(--nv-recompense); border-color: var(--nv-recompense); color: var(--nv-sur-recompense); font-size: 1.05rem; }
+.nv-entree__bouton-lancer:not(:disabled):hover { background: var(--nv-recompense); filter: brightness(1.08); }
+.nv-entree__aide { text-align: center; font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); }
+
+/* Joueurs */
+.nv-entree__joueurs { display: flex; flex-direction: column; gap: var(--nv-esp-2); min-height: 0; }
+.nv .nv-entree__sous-titre { display: flex; justify-content: space-between; margin: 0; font-size: var(--nv-taille); font-weight: 800; }
+.nv-entree__compte { font-weight: 600; color: var(--nv-texte-doux); }
+.nv-entree__liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+.nv-entree__joueur { display: flex; align-items: center; gap: var(--nv-esp-3); min-height: 52px; padding: var(--nv-esp-1) var(--nv-esp-3); border-radius: var(--nv-rayon); background: var(--nv-surface); }
+.nv-entree__pastille {
+    flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+    background: var(--nv-entree-couleur, var(--nv-texte-doux)); color: var(--nv-fond); font-weight: 800;
+}
+.nv-entree__joueur-texte { display: flex; flex-direction: column; min-width: 0; }
+.nv-entree__joueur-nom { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nv-entree__joueur-etat { font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); }
+.nv-entree__libres { display: grid; place-items: center; min-height: 48px; border: 2px dashed var(--nv-bordure); border-radius: var(--nv-rayon); font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); }
+
+/* Écran 7 : salle d'attente d'un invité */
+.nv-entree__statut {
+    display: flex; flex-direction: column; align-items: center; gap: var(--nv-esp-2); padding: var(--nv-esp-5) var(--nv-esp-4);
+    border: 1px solid var(--nv-bordure); border-radius: var(--nv-rayon-grand); background: var(--nv-surface); text-align: center;
+}
+.nv-entree__statut-icone { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--nv-succes-fond); color: var(--nv-succes); }
+.nv-entree__statut-icone .nv-entree__icone { width: 28px; height: 28px; stroke-width: 2.6; }
+.nv-entree__statut-titre { font-size: var(--nv-taille-titre-3); font-weight: 800; }
+.nv-entree__code-petit { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 800; letter-spacing: 0.15em; color: var(--nv-texte); }
+.nv-entree__quitter { margin-top: auto; }
+
+/* Téléphone couché : deux colonnes, tout visible sans défilement */
+@media (orientation: landscape) and (max-height: 500px) {
+    .nv-entree { flex-direction: row; gap: var(--nv-esp-5); width: 100%; max-width: 60rem; padding: var(--nv-esp-3) var(--nv-esp-5); }
+    .nv-entree__col { flex: 1; gap: var(--nv-esp-2); }
+    .nv-entree--choix .nv-entree__col--tete { justify-content: center; }
+    .nv-entree__col--choix, .nv-entree__col--code { flex: 1.15; justify-content: center; }
+    .nv-entree--choix .nv-entree__titre { font-size: var(--nv-taille-titre-2); }
+    .nv-entree__choix { padding: var(--nv-esp-3) var(--nv-esp-4); }
+    .nv-entree__case { width: 60px; height: 68px; }
+    .nv-entree__carte-code { padding: var(--nv-esp-3) var(--nv-esp-4); }
+    .nv-entree__code { font-size: 2.5rem; }
+    .nv-entree__statut { padding: var(--nv-esp-3); }
+    .nv-entree__col--joueurs { max-height: calc(100dvh - 2 * var(--nv-esp-3)); }
+    .nv-entree__joueur { min-height: 48px; }
+}
+@media (orientation: landscape) and (max-height: 380px) {
+    .nv-entree__choix-detail, .nv-entree--salle-createur .nv-entree__carte-code > .nv-entree__texte { display: none; }
+    .nv-entree--choix .nv-entree__texte { font-size: var(--nv-taille-petite); }
+}
+
 /* ---------------------------------------------------------------- Animations (désactivées si l'utilisateur réduit les animations) */
 @keyframes nv-apparition { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes nv-pop { 0% { transform: scale(0.4); opacity: 0; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }

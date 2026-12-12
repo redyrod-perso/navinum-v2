@@ -83,6 +83,7 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 | Action du jeu dans le bandeau (bascule « Règles »), et bouton à l'écran sans bandeau | `api.bandeau.actions([…])`, `majAction`, `api.bandeau.actif()` |
 | Mémoire du joueur d'une partie à l'autre (dernier groupe, record) | `api.memoire.lire()` / `ecrire()` |
 | Partie de groupe : lobby, leader, démarrage commun, temps réel | `api.multijoueur.partie()`, `rejoindre`, `demarrer` (en ligne : `creer`, `rejoindreParCode`, voir ci-dessous) |
+| Écrans d'entrée en partie à plusieurs (créer, rejoindre par code ou lien, salle d'attente, lancer), communs à tous les jeux | `api.multijoueur.entree(partie, { lancer })`, `entree.afficher(element)`, `entree.demarrer()` (#426, voir ci-dessous) |
 | Réponses vérifiées par le serveur (solutions jamais envoyées au navigateur) | épreuve `/enigmes`, `partie.verifier(reponse, { element })` |
 | XP et médailles | `api.gamification.evenement('enigmes.terminees', …)` + règles du manifeste |
 | Thème marque blanche (facultatif) | classes `nv-*`, variables `--nv-*` (`src/styles.css`) |
@@ -111,6 +112,47 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.theme` | Thème Navinum (facultatif) | `appliquer()`, `variables()` (dont `joueur1` à `joueur6` : couleurs des joueurs d'une partie, #332) |
 | `api.erreurs` | Messages d'erreur prêts à afficher | `decrire(err)` → `{ titre, message, action }` |
 | **`NavinumAPI.avatar`** | **Avatar dessiné du joueur** (#404), sans image ni ressource en ligne | voir ci-dessous |
+
+### Entrée en partie à plusieurs : écrans communs (`api.multijoueur.entree`, 0.58.0, #426)
+
+Tous les jeux multijoueurs utilisent les **mêmes écrans** pour entrer en partie, fournis par la librairie et habillés par
+le thème (composant `nv-entree`, variables `--nv-*`) : pas de salle d'attente propre au jeu, pas de liste de groupes,
+pas de champ qui affiche le lien.
+
+1. **Créer ou rejoindre** : « Créer une partie », « Rejoindre une partie » et, si le jeu le déclare, « Jouer seul ».
+2. **Salle d'attente du créateur** : code à 4 caractères (sans 0, O, 1 ni I), « Partager » (applications du téléphone,
+   Web Share API ; masqué si l'appareil ne l'a pas) et « Copier le lien », joueurs arrivés, places libres, « Lancer la
+   partie » actif à partir du minimum de joueurs. **Seul le créateur partage.**
+3. **Saisie du code** : 4 cases ; minuscules, espaces et tirets tolérés.
+4. **Salle d'attente d'un invité** : joueurs, code, « Quitter la partie ». Ouvrir le lien partagé (`?nvgroupe=<code>`)
+   y mène directement, sans saisie.
+
+Une colonne en portrait, deux en paysage (téléphone couché, bandeau en colonne à droite). Les écrans se masquent
+quand la partie commence : le jeu affiche alors les siens (`partie.onChange`, `NavinumAPI.equipe.ecranDe`).
+
+```js
+await api.configuration.charger();                // manifeste : nom du jeu, x-navinum.joueurs
+await api.auth.exigerJoueur();                    // le nom du joueur est son pseudo
+const partie = api.multijoueur.partie({ interactif: manifest.id });
+const entree = api.multijoueur.entree(partie, {
+    lancer: (p) => p.demarrer('niveau-1', { epreuve: '/niveaux/0/elements' }),  // « Lancer la partie » (créateur)
+    seulChoisi: () => jouerSeul(),                // « Jouer seul » (si x-navinum.joueurs.seul)
+});
+entree.afficher(document.querySelector('#entree'));   // un élément vide de la page
+if (!(await partie.reprendre())) await entree.demarrer();  // lien partagé : entre directement dans la partie
+partie.onChange((etat) => montrer(NavinumAPI.equipe.ecranDe(etat)));   // salon : les écrans communs
+```
+
+**Places** (manifeste, à la racine du `configSchema`) : `"x-navinum": { "joueurs": { "min": 2, "max": 6, "seul": true } }`.
+`max` : places de la partie, que le champ `joueursMax` de la configuration de l'étape peut réduire (jamais augmenter) ;
+`min` : joueurs nécessaires pour lancer (1 par défaut ; le serveur refuse sinon : `JOUEURS_INSUFFISANTS`) ; `seul` : le
+jeu se joue aussi seul (troisième choix de l'écran 1, et une partie d'un seul joueur se lance sous le minimum). L'état de
+la partie les donne : `joueursMax`, `joueursMin`, `seul`.
+
+Autres options d'`entree()` : `nom` (sinon le pseudo du joueur), `jeu` (sinon le `libelle` du manifeste), `seul` (forcer
+l'affichage de « Jouer seul »), `creer` (options de `partie.creer`), `adresse`. Pour un rendu propre au jeu,
+`entree.modele()` et `entree.onChange(modele => …)` donnent l'écran et ses données, et les actions sont des méthodes
+(`creer`, `choisirRejoindre`, `saisir`, `rejoindre`, `partager`, `copier`, `lancer`, `quitter`, `jouerSeul`, `retour`).
 
 ### Groupe en ligne : l'hôte crée, les invités entrent par code (`api.multijoueur`, 0.40.0, #105)
 
@@ -771,6 +813,9 @@ await api.memoire.effacer();              // « Recommencer de zéro »
 - **Rythme des signaux** (`partie.signaler`, #255) : à la racine du `configSchema`,
   `"x-navinum": { "signaux": { "intervalle": 250 } }` (ms entre deux signaux d'un joueur ; 250 par défaut, le serveur
   impose un minimum).
+- **Places d'une partie** (`api.multijoueur.entree`, #426) : à la racine du `configSchema`,
+  `"x-navinum": { "joueurs": { "min": 2, "max": 6, "seul": true } }` (tout facultatif ; `joueursMax` de la
+  configuration de l'étape réduit `max` ; voir « Entrée en partie à plusieurs »).
 - **Retour après un rechargement** (`partie.reprendre()`, #276) : à la racine du `configSchema`,
   `"x-navinum": { "retour": { "delai": 120 } }` (secondes pendant lesquelles un joueur parti garde sa place dans une
   partie en cours ; 120 par défaut, 900 au plus, 0 : pas de retour).

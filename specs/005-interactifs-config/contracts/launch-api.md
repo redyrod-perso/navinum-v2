@@ -92,13 +92,16 @@ sur `fetch`), jamais dans l'URL ni dans un cookie (plusieurs parties possibles p
   `{ sessionId, session, mercure }` (jeton de 4 h, payload `{ joueur }`) ; renouvellement :
   `POST /api/session/{id}/abonnement` → `{ mercure }` ;
   403 `NON_AUTORISE` si le joueur n'est pas dans le groupe, 404 `SESSION_INTROUVABLE`, 401 `NON_IDENTIFIE`.
-- Groupe (#105) : chaque partie a un `code` (6 caractères) et un `nom` affiché (généré s'il manque). `create` avec
+- Groupe (#105) : chaque partie a un `code` (4 caractères sans 0, O, 1 ni I, #426) et un `nom` affiché (généré s'il manque). `create` avec
   `prive: true` → groupe **privé**, identifiant `sessionId` = `#<code>`, rejoint **par code seulement**
   (`join` par nom : 404 `SESSION_INTROUVABLE`) ; groupe public : identifiant = nom, rejoint par nom ou code. Hôte
   (leader), dans le lobby : `POST /api/session/{id}/reglages` `{ nom?, options? }` et `POST /api/session/{id}/exclure`
   `{ joueur }` (403 `NON_LEADER`, 409 `PARTIE_DEMARREE`) ; un joueur exclu : 403 `EXCLU`. L'état publié porte `code`,
   `nom`, `prive`, `options`, `exclusions` (noms), jamais les visiteurs exclus. Lien d'invitation : page de l'interactif
   + `?nvgroupe=<code>` (sans `nv`).
+- Places (#426) : `x-navinum.joueurs` `{ min, max, seul }` à la racine du `configSchema` ; l'état publié porte
+  `maxPlayers` (`max` réduit par `joueursMax` du lancement), `minPlayers` et `seul`. `POST /api/session/{id}/start` sous
+  le minimum : 409 `JOUEURS_INSUFFISANTS` (une partie d'un seul joueur se lance si `seul`).
 - Signaux éphémères (#255) : `POST /api/session/{id}/signal` `{ type, donnees }` → 202, publié aux joueurs
   (`partie.signal` → `{ joueur, type, donnees }`, `joueur` = libellé, jamais l'identifiant du visiteur), **rien n'est
   gardé** (ni en base, ni dans l'état). Joueurs seulement (403 `NON_AUTORISE`) ; `type` `^[a-z][a-z0-9._-]{0,31}$`,
