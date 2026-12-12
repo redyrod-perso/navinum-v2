@@ -78,6 +78,16 @@ final class ConfigurationPartie
     }
 
     /**
+     * Places déclarées par l'interactif de cette source (#426, `x-navinum.joueurs` à la racine de son `configSchema`).
+     *
+     * @return array{min: ?int, max: ?int, seul: bool}
+     */
+    public function placesDeclarees(?array $source): array
+    {
+        return Places::declarees($this->schema($source));
+    }
+
+    /**
      * Réglages des messages vocaux (#265) pour cette source : `actif` et `duree` maximale (s), voir {@see Vocaux::reglages()}.
      * Donnés aux joueurs pour régler leur bouton ; le serveur les recalcule à chaque envoi (ils font foi).
      *

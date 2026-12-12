@@ -754,7 +754,7 @@ const partie = api.multijoueur.partie({ objectif: theme => questions(theme).leng
 
 partie.onChange((etat, avant) => {
     // etat : { etape: 'hors'|'lobby'|'en_cours'|'terminee', groupe, nomGroupe, code, prive, places, options, exclu,
-    //          moi, joueurs: [{ nom, score, leader, moi, parti }], leader, joueursMax, variante, objectif, score, gagnant,
+    //          moi, joueurs: [{ nom, score, leader, moi, parti }], leader, joueursMax, joueursMin, seul, variante, objectif, score, gagnant,
     //          victoire, debut, presents, epreuve }
     if (avant.etape === 'lobby' && etat.etape === 'en_cours') afficherQuestions(etat.theme);
     if (etat.etape === 'terminee') afficherPodium(etat.joueurs, etat.gagnant);
@@ -773,6 +773,30 @@ groupes.onCree(g => …);                          // groupes créés en direct
 await groupes.trouverOuCreer('Classe 4B');       // par nom exact, créé s'il n'existe pas (fait par rejoindre())
 ```
 
+### Entrée en partie : écrans communs (#426)
+
+Tous les jeux à plusieurs entrent en partie par les **mêmes écrans**, fournis par la librairie (thème : composant
+`nv-entree`) : « Créer une partie » / « Rejoindre une partie » (/ « Jouer seul » si le jeu le déclare), salle
+d'attente du créateur (code à 4 caractères, « Partager » par les applications du téléphone, « Copier le lien »,
+joueurs, « Lancer la partie » à partir du minimum de joueurs), saisie du code, salle d'attente d'un invité. Le lien
+partagé fait entrer directement. Seul le créateur partage.
+
+```javascript
+const partie = api.multijoueur.partie({ interactif: manifest.id });
+const entree = api.multijoueur.entree(partie, {
+    lancer: (p) => p.demarrer('niveau-1'),   // « Lancer la partie » (défaut : p.demarrer())
+    seulChoisi: () => jouerSeul(),           // « Jouer seul », si x-navinum.joueurs.seul
+});
+entree.afficher(document.querySelector('#entree'));   // masqué pendant la partie
+if (!(await partie.reprendre())) await entree.demarrer();   // ?nvgroupe=<code> : entre directement
+```
+
+- Places, à la racine du `configSchema` : `"x-navinum": { "joueurs": { "min": 2, "max": 6, "seul": true } }` ;
+  `joueursMax` de la configuration de l'étape réduit `max`. État : `joueursMax`, `joueursMin`, `seul`. Lancer sous le
+  minimum : `JOUEURS_INSUFFISANTS`.
+- Rendu propre au jeu : `entree.modele()` / `entree.onChange(modele => …)` et les actions (`creer`, `saisir`,
+  `rejoindre`, `partager`, `copier`, `lancer`, `quitter`…). Fonctions seules : `NavinumAPI.Entree.outils`.
+
 ### Créer un groupe et inviter (#105)
 
 Pour un jeu en ligne, l'**hôte** crée le groupe et partage un **code court** ou un **lien** ; il n'y a pas de recherche
@@ -783,7 +807,7 @@ n'apparaît jamais dans la liste publique des groupes.
 // Hôte
 const etat = await partie.creer('Léa');                 // privé, nom généré (« Les Castors curieux »)
 // ou : partie.creer('Léa', { nomGroupe: 'Les Archivistes', prive: false, options: { niveau: 2 } })
-afficher(etat.nomGroupe, etat.code, partie.lienInvitation()); // lien = page + ?nvgroupe=K7P2QX, sans le jeton ?nv=
+afficher(etat.nomGroupe, etat.code, partie.lienInvitation()); // lien = page + ?nvgroupe=K7P2, sans le jeton ?nv=
 await partie.regler({ nomGroupe: 'Les Explorateurs', options: { difficulte: 'difficile' } }); // lobby, hôte seulement
 await partie.exclure('Tom');                            // Tom ne peut plus revenir ; chez lui : etape 'hors', exclu: true
 if (etat.leader) await partie.demarrer();

@@ -49,7 +49,7 @@ class SessionInvitationTest extends WebTestCase
     public function testGroupePriveCodeCourtNomGenereRejointParCodeSeulement(): void
     {
         $session = $this->groupePrive();
-        $this->assertMatchesRegularExpression('/^['.Invitation::ALPHABET.']{6}$/', $session['code']);
+        $this->assertMatchesRegularExpression('/^['.Invitation::ALPHABET.']{'.Invitation::LONGUEUR.'}$/', $session['code']);
         $this->assertSame('#'.$session['code'], $session['id'], 'identifiant = code, jamais le nom');
         $this->assertTrue($session['prive']);
         $this->assertMatchesRegularExpression('/^Les \S+ \S+$/u', $session['nom'], 'nom généré');

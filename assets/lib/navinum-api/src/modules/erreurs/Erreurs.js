@@ -51,6 +51,7 @@ export const CODES = Object.freeze({
     PARTIE_DEMARREE: { titre: 'Partie déjà commencée', message: 'La partie a déjà commencé.', reessayable: false, action: ACTIONS.AUCUNE },
     VERROUILLE: { titre: 'Pas encore accessible', message: 'Cet élément s’ouvrira quand ceux qu’il requiert seront réglés.', reessayable: false, action: ACTIONS.AUCUNE },
     PARTIE_TERMINEE: { titre: 'Partie terminée', message: 'La partie est terminée : plus aucune réponse n’est acceptée.', reessayable: false, action: ACTIONS.AUCUNE },
+    JOUEURS_INSUFFISANTS: { titre: 'Pas assez de joueurs', message: 'Il manque des joueurs pour lancer la partie : attendez qu’ils arrivent.', reessayable: true, action: ACTIONS.ATTENDRE },
     GROUPE_COMPLET: { titre: 'Groupe complet', message: 'Ce groupe est complet : choisissez-en un autre.', reessayable: false, action: ACTIONS.CHOISIR_AUTRE_GROUPE },
     NOM_DEJA_PRIS: { titre: 'Nom déjà pris', message: 'Un autre joueur du groupe porte déjà ce nom : choisissez-en un autre.', reessayable: false, action: ACTIONS.CORRIGER },
     EXCLU: { titre: 'Retiré du groupe', message: 'L’hôte vous a retiré de ce groupe : vous ne pouvez pas le rejoindre.', reessayable: false, action: ACTIONS.CHOISIR_AUTRE_GROUPE },
