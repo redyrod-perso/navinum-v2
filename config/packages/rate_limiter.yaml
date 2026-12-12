@@ -50,6 +50,12 @@ framework:
             policy: sliding_window
             limit: 60
             interval: '1 hour'
+        # Journal du navigateur (#425), envois par visiteur : la librairie envoie au plus toutes les 10 s, et quand la
+        # page est cachée ou quittée
+        journal_navigateur:
+            policy: sliding_window
+            limit: 30
+            interval: '1 minute'
 
 when@test:
     framework:

@@ -38,7 +38,8 @@ class ChronologieTest extends TestCase
                 'partie' => 'ABC123', 'emetteur' => 'Léa', 'connexion' => 'lea-tel', 'taille' => 812, 'duree_ms' => 4.2, 'id' => 'urn:uuid:01a2694c-511c-7c2f-8195-6229940964fb', 'ok' => true, 'route' => 'api_session_etat_partage']),
             self::journal('2026-12-11T19:45:00.500000+00:00', 'abonnement', ['cle' => self::CLE, 'emetteur' => 'Tom', 'connexion' => 'tom-tel', 'presence' => true]),
             self::journal('2026-12-11T19:45:06.000000+00:00', 'presence', ['cle' => self::CLE, 'ok' => false, 'statut' => 503, 'duree_ms' => 12.0]),
-            self::journal('2026-12-11T19:45:07.000000+00:00', 'navigateur.manche.depart', ['cle' => self::CLE, 'emetteur' => 'Tom', 'connexion' => 'tom-tel', 'manche' => 3]),
+            // Navigateur : reçu dans un lot à 19:45:30, daté de l'événement (19:45:07)
+            self::journal('2026-12-11T19:45:30.000000+00:00', 'navigateur.manche.depart', ['cle' => self::CLE, 'emetteur' => 'Tom', 'connexion' => 'tom-tel', 'date' => '2026-12-11T19:45:07.000+00:00', 'donnees' => ['manche' => 3]]),
             // Autre partie, même heure : jamais reprise
             self::journal('2026-12-11T19:45:02.000000+00:00', 'publication', ['type' => 'partie.etat', 'cle' => self::AUTRE, 'partie' => 'ZZZ999', 'emetteur' => 'Intrus', 'ok' => true]),
             'ligne illisible',
@@ -65,9 +66,14 @@ class ChronologieTest extends TestCase
         $this->assertSame('publication partie.etat-partage, 812 octets, 4.2 ms, id …6229940964fb [api_session_etat_partage]', $textes[1]);
         $this->assertSame('abonné …da8a7103aa88 connecté, Last-Event-ID : aucun', $textes[2]);
         $this->assertSame('présence lue, 12 ms — ÉCHEC (HTTP 503)', $textes[3]);
-        $this->assertSame('navigateur.manche.depart {"manche":3}', $textes[4]);
+        $this->assertSame('manche.depart {"manche":3}', $textes[4]);
         $this->assertSame('abonné …da8a7103aa88 déconnecté', $textes[5]);
         $this->assertStringNotContainsString('192.0.2.7', json_encode($e), 'jamais l\'adresse IP du hub');
+
+        // Sans un type de publication (signaux) : le reste est gardé
+        $sans = Chronologie::assembler('abc123', self::journalDeLaPartie(), $hub, ['partie.etat-partage']);
+        $this->assertCount(5, $sans);
+        $this->assertNotContains('serveur', array_column(array_filter($sans, static fn ($x) => str_starts_with($x['texte'], 'publication')), 'source'));
     }
 
     public function testPartieDesigneeParCodeCleOuDebutDeCle(): void

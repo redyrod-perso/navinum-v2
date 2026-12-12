@@ -212,10 +212,13 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
 - **Journal temps réel** (#425) : canal Monolog `temps_reel` (`App\TempsReel\JournalTempsReel`), une ligne JSON par
   publication (type, code de la partie, émetteur, taille, durée, id rendu par le hub, réussite), par jeton d'abonnement
   délivré et par lecture de la présence ; chaque ligne porte la route et l'identifiant de connexion de l'en-tête
-  `X-Navinum-Connexion` (`[A-Za-z0-9_-]{6,40}`, sinon ignoré ; envoyé par la librairie à partir de la partie 2 du
-  ticket). Ni e-mail, ni IP, ni jeton. `TempsReel::publier(..., journal: ['partie' => code, 'emetteur' => pseudo])` ;
-  dans `SessionController`, `publierPartie()` le fait pour le topic de la partie. Lecture :
-  `app:temps-reel:chronologie` (voir `environnements.md`).
+  `X-Navinum-Connexion` (`[A-Za-z0-9_-]{6,40}`, sinon ignoré), envoyé par la librairie (0.57.0) sur chaque appel, avec
+  le topic marqueur `/navinum/connexions/<id>` dans ses abonnements au hub. Ni e-mail, ni IP, ni jeton.
+  `TempsReel::publier(..., journal: ['partie' => code, 'emetteur' => pseudo])` ; dans `SessionController`,
+  `publierPartie()` le fait pour le topic de la partie. **Journal du navigateur** : `api.tempsReel.journal` (connexions
+  au hub, relectures, page cachée ou revenue, repères du jeu) envoyé par lots à `POST /api/session/{id}/journal`
+  (`App\TempsReel\JournalNavigateur` : forme et limites ; débit `journal_navigateur`), lignes `navigateur.<événement>`
+  datées de l'événement (horloge commune). Lecture : `app:temps-reel:chronologie` (voir `environnements.md`).
 - **Présence** : API d'abonnements de Mercure (`subscriptions` dans le Caddyfile) ; le jeton porte `{ joueur }`.
   `api.tempsReel.suivre(abonnement, { presence: true, onPresence })`.
 - **Protocole Mercure 0.x** (`protocol_version: '0.x'` dans `config/packages/mercure.yaml`, mercure-bundle ≥ 0.6

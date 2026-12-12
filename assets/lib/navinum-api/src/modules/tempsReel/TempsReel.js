@@ -1,5 +1,6 @@
 import { subscribe, lireAbonnements, selecteurPresence, enveloppe } from '../../core/Realtime.js';
 import { Horloge } from './Horloge.js';
+import { Journal, idCourt } from './Journal.js';
 
 /**
  * Autorisation d'abonnement délivrée par l'API Navinum (bloc `mercure` des réponses : partie rejointe, lancement).
@@ -42,6 +43,8 @@ export class TempsReel {
     /** @param {NavinumAPI} api */
     constructor(api) {
         this.api = api;
+        /** Journal temps réel du navigateur (#425) : `api.tempsReel.journal.noter('manche.depart', { manche: 3 })`. */
+        this.journal = new Journal(api);
     }
 
     /**
@@ -67,6 +70,7 @@ export class TempsReel {
         if (topics.length === 0) return noop;
 
         const log = (...args) => this.api.config.log(...args);
+        const journal = this.journal;
         const presents = new Map();
         let arrete = false;
         let arreter = noop;
@@ -89,8 +93,12 @@ export class TempsReel {
             .then((reponses) => {
                 presents.clear();
                 reponses.forEach(r => r.subscriptions.forEach(s => { if (s.active) presents.set(s.subscriber, s.payload || {}); }));
+                journal.noter('presence.lue', { presents: presents.size, depuis: idCourt(reponses[0] && reponses[0].lastEventID) });
                 signalerPresence();
                 return reponses;
+            }, (e) => {
+                journal.noter('presence.echec', { statut: e && e.status ? e.status : null });
+                throw e;
             });
         let connexions = 0;
         const surOuverture = () => {
@@ -102,7 +110,10 @@ export class TempsReel {
         };
         const demarrer = (lastEventId) => {
             if (arrete) return;
-            const selecteurs = options.presence ? [...topics, ...topics.map(selecteurPresence)] : topics;
+            const selecteurs = options.presence ? [...topics, ...topics.map(selecteurPresence)] : [...topics];
+            // Topic marqueur de la connexion (#425) : relie cet abonné du hub au journal (il ne reçoit rien)
+            const marqueur = journal.topicMarqueur();
+            if (marqueur) selecteurs.push(marqueur);
             arreter = subscribe(abonnement.hub, selecteurs, (message) => {
                 // Événement de présence du hub : « Subscription » (protocole Mercure historique) ou « subscription »
                 // (hub de FrankenPHP 1.14) ; les deux sont acceptés
@@ -111,6 +122,8 @@ export class TempsReel {
                     return;
                 }
                 const ev = enveloppe(message);
+                // Événements reçus notés (sauf les signaux éphémères, trop nombreux) : reçu ou non, et quand
+                if (ev && ev.type !== 'partie.signal') journal.noter('evenement.recu', { type: ev.type, id: idCourt(ev.id) });
                 if (ev && options.onEvenement) options.onEvenement(ev);
             }, {
                 jeton,
@@ -124,6 +137,7 @@ export class TempsReel {
                 } : undefined,
                 fetch: options.fetch,
                 log,
+                journal: (evenement, donnees) => journal.noter(evenement, donnees),
             });
         };
 
@@ -146,5 +160,5 @@ export class TempsReel {
     }
 }
 
-export { Horloge };
+export { Horloge, Journal };
 export default TempsReel;

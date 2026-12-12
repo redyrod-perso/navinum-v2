@@ -107,6 +107,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.pleinEcran` | Plein écran de la page (masqué si impossible, iPhone) ; orientation verrouillée en plein écran (Android) | `possible()`, `basculer()`, `onChange()`, `verrouillerOrientation('landscape')` |
 | `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur, **signaux éphémères** (positions, signaux prédéfinis, réactions) | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `exclure`, `demarrer`, `verifier`, `terminer`, `signaler`, `onSignal`, `etatPartage` (`lire`, `ecrire`, `modifier`, `actuel`), `onEtatPartage`, `part`, `onPart`, `partager` ; `codeInvitation()` |
 | `api.horloge` | Heure du serveur, chrono commun | `synchroniser()`, temps restant avant une échéance |
+| `api.tempsReel.journal` | **Repères du journal temps réel** (#425) : ce qui s'est passé sur chaque appareil pendant une partie (le reste est noté seul) | `noter('manche.depart', { manche: 3 })`, voir ci-dessous |
 | `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, `medailles()` |
 | **`api.memoire`** | **Retenir quelque chose d'une partie à l'autre** (niveau atteint, record personnel, options) | voir ci-dessous |
 | `api.theme` | Thème Navinum (facultatif) | `appliquer()`, `variables()` (dont `joueur1` à `joueur6` : couleurs des joueurs d'une partie, #332) |
@@ -454,6 +455,25 @@ await partie.etatPartage.modifier(etat => ({ ...etat, objets: { ...etat?.objets,
   fixée, porte ouverte) ne peut donc pas écrire celui du dernier : il déduit l'affichage final de `etat.epreuve`
   (`resolus`, `passes`, `fin`) et du dernier état partagé, de la même façon sur chaque appareil (ex. la malle à
   ranger, `finParLeServeur()` dans `interactifs/rangement/src/logique/epreuve.js`).
+
+### Repères du journal temps réel (`api.tempsReel.journal.noter`, 0.57.0, #425)
+
+Pendant une partie, la librairie note seule ce qui se passe côté joueur (connexions au hub, reconnexions avec ou sans
+`Last-Event-ID`, événements reçus, relectures de l'état, page cachée ou revenue) et l'envoie au serveur. Le jeu
+ajoute ses **repères** aux moments qui comptent pour comprendre un incident (« la manche 3 n'a pas démarré chez un
+joueur ») :
+
+```javascript
+api.tempsReel.journal.noter('manche.annoncee', { manche: 2, suivante: 3 });   // hôte
+api.tempsReel.journal.noter('manche.depart', { manche: 3, retard: 120 });     // chaque appareil
+```
+
+- Nom `^[a-z][a-z0-9._-]{0,47}$` (sinon ignoré) ; détails : petit objet (512 octets au plus en JSON), **sans nom de
+  joueur, ni e-mail, ni texte saisi** (le serveur ajoute le pseudo du joueur dans la partie).
+- Rien n'est gardé hors d'une partie de `api.multijoueur` ; `noter()` ne lève jamais et rend `true` si l'événement
+  part au prochain envoi.
+- Lecture côté serveur : `bin/console app:temps-reel:chronologie <code de la partie>` (`docs/projet/environnements.md`).
+  Exemple : Dévoilement (`src/partie/reseau.js`, repères `manche.*`).
 
 ### Revenir dans la partie après un rechargement (`partie.reprendre()`, 0.46.0, #276)
 

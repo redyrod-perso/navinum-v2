@@ -25,6 +25,8 @@ use App\Partie\Places;
 use App\Partie\Retour;
 use App\Partie\Signaux;
 use App\Partie\Vocaux;
+use App\TempsReel\JournalNavigateur;
+use App\TempsReel\JournalTempsReel;
 use App\TempsReel\TempsReel;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -117,6 +119,8 @@ class SessionController extends AbstractController
         private readonly Presence $presence,
         private readonly Vocaux $vocaux,
         #[Autowire(service: 'monolog.logger.moderation')] private readonly LoggerInterface $moderation,
+        private readonly JournalTempsReel $journal,
+        #[Autowire(service: 'limiter.journal_navigateur')] private readonly RateLimiterFactory $journalLimiter,
     ) {
     }
 
@@ -760,6 +764,52 @@ class SessionController extends AbstractController
         }
 
         return new JsonResponse(['mercure' => $this->abonnement($sessionId, (string) $session['players'][$index]['name'])]);
+    }
+
+    /**
+     * Journal du navigateur (#425) : lot d'événements temps réel notés par la librairie (connexions au hub, relectures,
+     * page cachée ou revenue, repères du jeu), écrits dans le canal `temps_reel` avec le code de la partie, le pseudo
+     * du joueur (déduit de son jeton visiteur, jamais du corps) et l'identifiant de connexion (`X-Navinum-Connexion`).
+     * Joueurs de la partie seulement ; forme et limites : {@see JournalNavigateur}. Débit : `journal_navigateur` par
+     * visiteur (429 `TROP_DE_REQUETES`). Rien n'est gardé en base. → 202 `{ recus }`.
+     */
+    #[Route('/api/session/{sessionId}/journal', name: 'api_session_journal', methods: ['POST'])]
+    public function journalNavigateur(string $sessionId, Request $request): JsonResponse
+    {
+        $contenu = $request->getContent();
+        if (\strlen($contenu) > JournalNavigateur::TAILLE_CORPS) {
+            return self::error(\sprintf('Journal trop volumineux (%d octets au plus).', JournalNavigateur::TAILLE_CORPS), 'VALIDATION', 400);
+        }
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
+            return self::nonIdentifie();
+        }
+        if (!$this->journalLimiter->create($visiteur)->consume()->isAccepted()) {
+            return self::error('Journal envoyé trop souvent : réessayez dans une minute.', 'TROP_DE_REQUETES', 429);
+        }
+        $evenements = JournalNavigateur::evenements(json_decode($contenu, true), $this->maintenant());
+        if (\is_string($evenements)) {
+            return self::error($evenements, 'VALIDATION', 400);
+        }
+        $session = $this->getSession($sessionId);
+        if (!$session) {
+            return self::error('Session non trouvée', 'SESSION_INTROUVABLE', 404);
+        }
+        $index = self::indexJoueur($session, $visiteur);
+        if (null === $index) {
+            return self::nonJoueur();
+        }
+        $commun = [
+            'cle' => Parties::cle($sessionId),
+            'partie' => \is_string($session['code'] ?? null) ? $session['code'] : null,
+            'emetteur' => self::nomDuJoueur($session, $index),
+        ];
+        foreach ($evenements as $evenement) {
+            $this->journal->noter('navigateur.'.$evenement['evenement'], $commun + $evenement);
+        }
+
+        return new JsonResponse(['recus' => \count($evenements)], 202);
     }
 
     /**

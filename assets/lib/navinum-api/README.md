@@ -1028,6 +1028,14 @@ Module `api.tempsReel` (et `api.horloge`), sans affichage. Tout passe par le hub
   0.56.1 : le hub de FrankenPHP 1.14 ne le met plus dans le corps).
 - **Horloge commune** : les échéances sont absolues ; `api.horloge` corrige le décalage de l'appareil.
 - Rien n'est jamais levé : erreurs dans `onError`, jeton refusé deux fois → arrêt signalé.
+- **Journal temps réel** (0.57.0, #425) : pendant une partie, `api.tempsReel.journal` note connexions et reconnexions
+  au hub (avec ou sans `Last-Event-ID`), jeton renouvelé ou refusé, présence lue, événements reçus (sauf les signaux),
+  relectures de l'état, page cachée ou revenue, et l'envoie par lots au serveur (`POST /api/session/{id}/journal`, au
+  plus toutes les 10 s, tout de suite quand la page est cachée ou quittée). Un jeu y ajoute ses repères :
+  `api.tempsReel.journal.noter('manche.depart', { manche: 3 })` (nom `^[a-z][a-z0-9._-]{0,47}$`, détails ≤ 512 octets,
+  sans nom ni texte saisi : le serveur ajoute le pseudo). Chaque appel à l'API porte l'en-tête `X-Navinum-Connexion`
+  et chaque abonnement le topic marqueur `/navinum/connexions/<id>` : la commande `app:temps-reel:chronologie` du
+  serveur relie ainsi navigateur, publications et hub. Désactivable : `new NavinumAPI({ journalTempsReel: false })`.
 
 ```javascript
 const { mercure } = await api.sessions.join(groupe, { playerName });

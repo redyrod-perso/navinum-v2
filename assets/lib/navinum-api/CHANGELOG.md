@@ -23,6 +23,23 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 ### Changed
 - Codes de partie à **4 caractères** (au lieu de 6), toujours sans 0, O, 1 ni I.
 
+## [0.57.0] - 2026-12-12
+
+### Added
+- Journal temps réel du navigateur (#425, partie 2) : `api.tempsReel.journal` note pendant une partie les connexions
+  au hub (`connexion.ouverte` avec ou sans reprise, `depuis` = Last-Event-ID, tentative, durée de la coupure ;
+  `connexion.coupee`, `connexion.erreur`), le jeton renouvelé ou refusé, la présence lue, les événements reçus
+  (`evenement.recu`, sauf les signaux), les relectures de l'état et de l'état partagé (version), l'entrée et la sortie
+  de la partie, la page cachée, visible, quittée ou restaurée, le réseau perdu ou retrouvé. Envoi groupé
+  (`POST /api/session/{id}/journal`, 50 événements par lot, au plus toutes les 10 s, tout de suite en `keepalive`
+  quand la page est cachée ou quittée), tampon borné (200), sans donnée personnelle.
+- Repères d'un jeu : `api.tempsReel.journal.noter('manche.depart', { manche: 3 })`.
+- Identifiant de connexion (`journal.connexion`, tiré au hasard par page) : en-tête `X-Navinum-Connexion` sur chaque
+  appel à l'API et topic marqueur `/navinum/connexions/<id>` dans les abonnements au hub ; la chronologie du serveur
+  (`app:temps-reel:chronologie`) relie ainsi navigateur, publications et abonnés du hub.
+- `api.sessions.journal(groupe, { evenements }, { visiteurToken, keepalive })`.
+- Option `new NavinumAPI({ journalTempsReel: false })` : rien n'est noté ni envoyé, ni en-tête ni topic marqueur.
+
 ## [0.56.1] - 2026-12-12
 
 ### Fixed
