@@ -10,6 +10,7 @@ import { api, app, erreurs, etat, ficheDe, joueurs, maintenant, moi, nomZone, ob
 import { ouvrirSuivant } from '../jeu/commandes.js';
 
 export function afficher(...contenu) {
+    app.classList.remove('en-page--entree'); // marges de la page (retirées pendant les écrans communs d'entrée)
     remplacer(app, ...contenu);
 }
 

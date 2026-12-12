@@ -21,11 +21,6 @@ export default function App() {
     const [chargement, setChargement] = useState({ config: null, ctx: null, manifest: null, erreur: null });
     const partieRef = useRef(null);
     const [pseudo, setPseudo] = useState('');
-    const [groupes, setGroupes] = useState([]);
-    const [groupe, setGroupe] = useState('');
-    const [sceneId, setSceneId] = useState(null);
-    const [erreur, setErreur] = useState(null);
-    const [occupe, setOccupe] = useState(false);
 
     // Configuration (lancement ?nv=, sinon configuration de l'interactif) : scènes sans les différences (secrètes)
     useEffect(() => {
@@ -34,7 +29,6 @@ export default function App() {
             .then(({ config, ctx, manifest }) => {
                 partieRef.current = api.multijoueur.partie({ interactif: manifest?.id });
                 setChargement({ config, ctx, manifest, erreur: (config.scenes || []).length ? null : 'Aucune scène n’est configurée pour ce jeu.' });
-                setSceneId(config.scenes?.[0]?.id ?? null);
                 if (!config.modeBorne) {
                     api.auth.exigerJoueur().then((j) => setPseudo(j.pseudo))
                         // Joueur impossible à remettre (ouvert sans le portail, #173) : message au lieu d'une boucle
@@ -46,133 +40,180 @@ export default function App() {
             .catch((e) => setChargement((c) => ({ ...c, erreur: erreurs.decrire(e).message })));
     }, []);
 
-    useEffect(() => {
-        api.multijoueur.groupes.lister().then((liste) => setGroupes(liste.map((g) => g.nom))).catch(() => {});
-        return api.multijoueur.groupes.onCree((g) => setGroupes((l) => (l.includes(g.nom) ? l : [...l, g.nom])));
-    }, []);
-
     const { config, erreur: erreurChargement } = chargement;
     if (erreurChargement) return <Ecran><p className="nv-alerte nv-alerte--erreur" role="alert">{erreurChargement}</p></Ecran>;
     if (!config || !partieRef.current) return <Ecran><p className="nv-doux" aria-live="polite">Chargement…</p></Ecran>;
+    // Borne (appareil partagé) : le joueur donne son nom, rien n'est gardé sur l'appareil
+    if (config.modeBorne && !pseudo) return <NomBorne onConnecte={setPseudo} />;
+    if (!pseudo) return <Ecran><p className="nv-doux" aria-live="polite">Chargement…</p></Ecran>;
 
-    return <Partie partie={partieRef.current} config={config} pseudo={pseudo} setPseudo={setPseudo} groupes={groupes}
-        groupe={groupe} setGroupe={setGroupe} sceneId={sceneId} setSceneId={setSceneId}
-        erreur={erreur} setErreur={setErreur} occupe={occupe} setOccupe={setOccupe} />;
+    return <Partie partie={partieRef.current} config={config} pseudo={pseudo} />;
 }
 
 function Ecran({ children }) {
     return <main className="nv-conteneur sd-ecran"><h1 className="sd-titre">7 différences</h1>{children}</main>;
 }
 
-function Partie(props) {
-    const { partie, config, pseudo, setPseudo, groupes, groupe, setGroupe, sceneId, setSceneId, erreur, setErreur, occupe, setOccupe } = props;
+/** Mode borne : nom du joueur, connecté sur place sans rien garder sur l'appareil. */
+function NomBorne({ onConnecte }) {
+    const [nom, setNom] = useState('');
+    const [erreur, setErreur] = useState(null);
+    const [occupe, setOccupe] = useState(false);
+    const valider = async (e) => {
+        e.preventDefault();
+        const pseudo = nom.trim();
+        if (!pseudo) return;
+        setOccupe(true);
+        setErreur(null);
+        try {
+            const joueur = await api.auth.connecter({ pseudo, memoriser: false });
+            onConnecte(joueur?.pseudo || pseudo);
+        } catch (err) {
+            setErreur(erreurs.decrire(err).message);
+            setOccupe(false);
+        }
+    };
+    return (
+        <Ecran>
+            <form className="nv-panneau nv-pile" onSubmit={valider}>
+                <label className="nv-champ">Votre nom
+                    <input className="nv-saisie" value={nom} onChange={(e) => setNom(e.target.value)} required maxLength={40} autoComplete="off" />
+                </label>
+                {erreur && <p className="nv-alerte nv-alerte--erreur" role="alert">{erreur}</p>}
+                <button className="nv-bouton nv-bouton--principal nv-bouton--large" disabled={occupe}>Jouer</button>
+            </form>
+        </Ecran>
+    );
+}
+
+/** Écrans communs d'entrée en partie (#426) de la librairie, montés dans un élément de la page. */
+function VueEntree({ entree }) {
+    const ref = useRef(null);
+    useEffect(() => entree.afficher(ref.current), [entree]);
+    return <div ref={ref} />;
+}
+
+function Partie({ partie, config, pseudo }) {
     const etat = usePartie(partie);
     const scenes = config.scenes;
-    const indexScene = Math.max(0, scenes.findIndex((s) => s.id === (etat.variante || sceneId)));
-    const scene = scenes[indexScene];
-    // Niveaux proposés (#166) : facile par défaut ; le choix n'apparaît que s'il existe des scènes difficiles
-    const niveauDe = (s) => (s.niveau === 'difficile' ? 'difficile' : 'facile');
-    const niveaux = [...new Set(scenes.map(niveauDe))];
-    const [niveau, setNiveau] = useState(niveauDe(scene));
-    const scenesDuNiveau = scenes.filter((s) => niveauDe(s) === niveau);
-    const choisirNiveau = (n) => {
-        setNiveau(n);
-        const premiere = scenes.find((s) => niveauDe(s) === n);
-        if (premiere) setSceneId(premiere.id);
+    const [erreur, setErreur] = useState(null);
+    // Choix de la scène au lancement (créateur, s'il y a plusieurs scènes) : promesse rendue à « Lancer la partie »
+    const [lancement, setLancement] = useState(null);
+    const [ecranEntree, setEcranEntree] = useState(null);
+
+    const demarrerScene = async (s) => {
+        const index = scenes.indexOf(s);
+        await partie.demarrer(s.id, { epreuve: `/scenes/${index}/differences` });
+        suivre('differences.started', { scene: s.id, mode: config.mode, joueurs: partie.etat().joueurs.length, groupe: partie.etat().groupe });
     };
+    const actions = useRef({});
+    actions.current = {
+        lancer: () => (scenes.length > 1 ? new Promise((resolve) => setLancement({ resolve })) : demarrerScene(scenes[0])),
+    };
+    const entree = useMemo(() => api.multijoueur.entree(partie, {
+        nom: () => pseudo,
+        jeu: '7 différences',
+        lancer: () => actions.current.lancer(),
+        // « Jouer seul » : une partie créée, puis lancée comme par le créateur (choix de la scène compris)
+        seulChoisi: async () => {
+            await entreeRef.current.creer();
+            if (partie.etat().etape === 'lobby') await entreeRef.current.lancer();
+        },
+    }), [partie, pseudo]);
+    const entreeRef = useRef(entree);
+    entreeRef.current = entree;
+    useEffect(() => {
+        setEcranEntree(entree.modele().ecran);
+        const arret = entree.onChange((m) => setEcranEntree(m.ecran));
+        entree.demarrer(); // ouvert par le lien partagé : directement dans la partie
+        return arret;
+    }, [entree]);
+    // Partie quittée ou commencée pendant le choix de la scène : le choix se ferme
+    useEffect(() => {
+        if (lancement && etat.etape !== 'lobby') {
+            lancement.resolve();
+            setLancement(null);
+        }
+    }, [lancement, etat.etape]);
 
     const agir = async (action) => {
         setErreur(null);
-        setOccupe(true);
         try {
             return await action();
         } catch (e) {
             setErreur(erreurs.decrire(e).message);
             return null;
-        } finally {
-            setOccupe(false);
         }
     };
 
-    const rejoindre = (e) => {
-        e.preventDefault();
-        agir(async () => {
-            if (config.modeBorne) await api.auth.connecter({ pseudo, memoriser: false });
-            await partie.rejoindre(groupe, pseudo);
-        });
+    if (etat.etape === 'hors' || etat.etape === 'lobby') {
+        const fermer = (resultat) => {
+            lancement?.resolve(resultat);
+            setLancement(null);
+        };
+        return (
+            <>
+                <div hidden={Boolean(lancement) && etat.etape === 'lobby'}><VueEntree entree={entree} /></div>
+                {lancement && etat.etape === 'lobby' && <ChoixScene scenes={scenes} config={config} onLancer={(s) => fermer(demarrerScene(s))} onRetour={() => fermer()} />}
+                {ecranEntree === 'choix' && !lancement && (
+                    <main className="nv-conteneur sd-ecran sd-intro">
+                        <p className="nv-doux">Comparez les deux images et trouvez les différences, seul contre le chrono ou à plusieurs.</p>
+                        <p className="nv-doux">Mode : <strong>{config.mode === 'cooperatif' ? 'coopératif — trouvez-les toutes ensemble avant la fin du chrono' : 'course — le premier qui trouve une différence marque le point'}</strong></p>
+                    </main>
+                )}
+            </>
+        );
+    }
+
+    const indexScene = Math.max(0, scenes.findIndex((s) => s.id === etat.variante));
+    return <Jeu partie={partie} etat={etat} scene={scenes[indexScene]} config={config} agir={agir} erreur={erreur} />;
+}
+
+/** Choix de la scène au lancement (créateur) : niveau (#166, s'il existe des scènes difficiles) puis scène. */
+function ChoixScene({ scenes, config, onLancer, onRetour }) {
+    const niveauDe = (s) => (s.niveau === 'difficile' ? 'difficile' : 'facile');
+    const niveaux = [...new Set(scenes.map(niveauDe))];
+    const [niveau, setNiveau] = useState(niveauDe(scenes[0]));
+    const [sceneId, setSceneId] = useState(scenes[0].id);
+    const scenesDuNiveau = scenes.filter((s) => niveauDe(s) === niveau);
+    const scene = scenes.find((s) => s.id === sceneId) ?? scenesDuNiveau[0];
+    const titre = useRef(null);
+    useEffect(() => titre.current?.focus(), []);
+    const choisirNiveau = (n) => {
+        setNiveau(n);
+        const premiere = scenes.find((s) => niveauDe(s) === n);
+        if (premiere) setSceneId(premiere.id);
     };
-    const demarrer = () => agir(async () => {
-        await partie.demarrer(scene.id, { epreuve: `/scenes/${indexScene}/differences` });
-        suivre('differences.started', { scene: scene.id, mode: config.mode, joueurs: etat.joueurs.length, groupe: etat.groupe });
-    });
-
-    if (etat.etape === 'hors') {
-        return (
-            <Ecran>
-                <p className="nv-doux">Comparez les deux images et trouvez les différences, seul contre le chrono ou à plusieurs.</p>
-                <form className="nv-panneau nv-pile" onSubmit={rejoindre}>
-                    <label className="nv-champ">Votre nom
-                        <input className="nv-saisie" value={pseudo} onChange={(e) => setPseudo(e.target.value)} readOnly={!config.modeBorne && Boolean(pseudo)} required maxLength={40} />
-                    </label>
-                    <label className="nv-champ">Groupe
-                        <input className="nv-saisie" list="sd-groupes" value={groupe} onChange={(e) => setGroupe(e.target.value)} placeholder="Nom du groupe (choisi ou nouveau)" required maxLength={100} />
-                        <datalist id="sd-groupes">{groupes.map((g) => <option key={g} value={g} />)}</datalist>
-                    </label>
-                    {erreur && <p className="nv-alerte nv-alerte--erreur" role="alert">{erreur}</p>}
-                    <button className="nv-bouton nv-bouton--principal nv-bouton--large" disabled={occupe}>Rejoindre le groupe</button>
-                </form>
-            </Ecran>
-        );
-    }
-
-    if (etat.etape === 'lobby') {
-        return (
-            <Ecran>
-                <section className="nv-panneau nv-pile sd-lobby">
-                    <div className="nv-pile sd-lobby-groupe">
-                    <h2>Groupe « {etat.groupe} »</h2>
-                    <p className="nv-doux">Mode : <strong>{config.mode === 'cooperatif' ? 'coopératif — trouvez-les toutes ensemble avant la fin du chrono' : 'course — le premier qui trouve une différence marque le point'}</strong></p>
-                    <ul className="sd-joueurs" aria-label="Joueurs du groupe">
-                        {etat.joueurs.map((j) => {
-                            const absent = etat.presents.length > 0 && !etat.presents.includes(j.nom);
-                            return <li key={j.nom} className={absent ? 'sd-absent' : ''}>{j.leader ? '👑' : '👤'} {j.nom}{j.moi ? ' (vous)' : ''}{absent ? ' — déconnecté' : ''}</li>;
-                        })}
-                    </ul>
-                    {etat.leader && niveaux.length > 1 && (
-                                <div className="sd-niveaux" role="group" aria-label="Niveau de difficulté">
-                                    {['facile', 'difficile'].filter((n) => niveaux.includes(n)).map((n) => (
-                                        <button key={n} type="button" className={`nv-bouton${n === niveau ? ' nv-bouton--principal' : ''}`} aria-pressed={n === niveau} onClick={() => choisirNiveau(n)}>
-                                            {n === 'facile' ? 'Facile' : 'Difficile'}
-                                        </button>
-                                    ))}
-                                    <p className="nv-doux sd-niveau-aide">{niveau === 'difficile' ? 'Petits détails discrets : ouvrez l’œil !' : 'Des objets entiers ont changé : idéal pour commencer.'}</p>
-                                </div>
-                    )}
-                    </div>
-                    <div className="nv-pile sd-lobby-scene">
-                    {etat.leader ? (
-                        <>
-                            <h3>Choisissez la scène</h3>
-                            <div className="sd-scenes">
-                                {scenesDuNiveau.map((s) => (
-                                    <button key={s.id} type="button" className={`nv-carte nv-carte--interactive sd-vignette${s.id === scene.id ? ' sd-choisie' : ''}`} aria-pressed={s.id === scene.id} onClick={() => setSceneId(s.id)}>
-                                        <img src={s.image} alt="" loading="lazy" />
-                                        <span>{s.titre}</span>
-                                    </button>
-                                ))}
-                            </div>
-                            <button className="nv-bouton nv-bouton--principal nv-bouton--large sd-lancer" disabled={occupe} onClick={demarrer}>Lancer la partie</button>
-                        </>
-                    ) : <p className="nv-doux" aria-live="polite">Le leader choisit la scène et lance la partie…</p>}
-                    {erreur && <p className="nv-alerte nv-alerte--erreur" role="alert">{erreur}</p>}
-                    <button className="nv-bouton nv-bouton--discret" onClick={() => partie.quitter()}>Quitter le groupe</button>
-                    </div>
-                </section>
-            </Ecran>
-        );
-    }
-
-    return <Jeu partie={partie} etat={etat} scene={scene} config={config} agir={agir} erreur={erreur} />;
+    return (
+        <main className="nv-conteneur sd-ecran sd-lancement">
+            <div className="sd-lancement__tete">
+                <h1 className="sd-titre" ref={titre} tabIndex={-1}>Choisissez la scène</h1>
+                <p className="nv-doux">Mode {config.mode === 'cooperatif' ? 'coopératif' : 'course'}.</p>
+            </div>
+            {niveaux.length > 1 && (
+                <div className="sd-niveaux" role="group" aria-label="Niveau de difficulté">
+                    {['facile', 'difficile'].filter((n) => niveaux.includes(n)).map((n) => (
+                        <button key={n} type="button" className={`nv-bouton${n === niveau ? ' nv-bouton--principal' : ''}`} aria-pressed={n === niveau} onClick={() => choisirNiveau(n)}>
+                            {n === 'facile' ? 'Facile' : 'Difficile'}
+                        </button>
+                    ))}
+                    <p className="nv-doux sd-niveau-aide">{niveau === 'difficile' ? 'Petits détails discrets : ouvrez l’œil !' : 'Des objets entiers ont changé : idéal pour commencer.'}</p>
+                </div>
+            )}
+            <div className="sd-scenes">
+                {scenesDuNiveau.map((s) => (
+                    <button key={s.id} type="button" className={`nv-carte nv-carte--interactive sd-vignette${s.id === scene.id ? ' sd-choisie' : ''}`} aria-pressed={s.id === scene.id} onClick={() => setSceneId(s.id)}>
+                        <img src={s.image} alt="" loading="lazy" />
+                        <span>{s.titre}</span>
+                    </button>
+                ))}
+            </div>
+            <div className="sd-lancement__actions">
+                <button type="button" className="nv-bouton" onClick={onRetour}>Retour</button>
+                <button type="button" className="nv-bouton nv-bouton--principal sd-lancer" onClick={() => onLancer(scene)}>Lancer la partie</button>
+            </div>
+        </main>
+    );
 }
 
 function Jeu({ partie, etat, scene, config, agir, erreur }) {

@@ -124,7 +124,11 @@ pour une partie d'un seul joueur quand `seul` est déclaré.
 créateur et d'un invité, lancer) sont fournis par la librairie : `api.multijoueur.entree(partie, options)`
 (`modules/multijoueur/Entree.js` pour la logique, `VueEntree.js` pour le rendu, composant `nv-entree` du thème). Seul le
 créateur partage (Web Share API, sinon copie du lien ; aucun champ qui affiche le lien). Mode d'emploi :
-`docs/projet/kit-developpeur.md`.
+`docs/projet/kit-developpeur.md`. Jeux passés aux écrans communs (#426, partie 2) : Quiz 1.5.0, 7 différences 1.5.0,
+Dévoilement 1.12.0, Archives oubliées 0.13.0, malle à ranger 0.8.0 (plus de liste de groupes ni de salle d'attente
+propre au jeu) ; WorldTrip avec #406, le modèle `interactifs/modele` pas encore. Ce que le jeu règle lui-même : le choix
+de la scène (7 différences) ou du thème (Quiz) dans un panneau ouvert par « Lancer la partie », le niveau de départ
+(Dévoilement), « Jouer seul » (bot ajouté par le serveur, ou entraînement des Archives).
 
 Les sessions (service `Parties`) sont des lignes de la table `partie` (#96) : état JSON de la partie, clé = hachage
 de **interactif + nom du groupe** (#146, `Parties::id()` : un groupe « Classe 4B » du quiz et un des 7 différences
@@ -524,8 +528,8 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
   (« Viseur en haut à gauche : 10 % … ») et résultat annoncés par `aria-live`. Logique dans
   `src/logique/viseur.js` et `src/logique/partie.js`, testée par `npm test`.
 - **Niveaux** (#166) : chaque scène a un `niveau` (`facile` par défaut, ou `difficile` : 7 petits détails discrets,
-  rayon 7 à 30 px, images retouchées par `interactifs/sept-differences/outils/retouches.py`). Le lobby propose le choix du
-  niveau ; aucune règle de jeu dans le socle, ce sont des scènes de plus dans la configuration.
+  rayon 7 à 30 px, images retouchées par `interactifs/sept-differences/outils/retouches.py`). Le choix de la scène, au
+  lancement, propose le niveau ; aucune règle de jeu dans le socle, ce sont des scènes de plus dans la configuration.
 - Modes `course` (le premier qui trouve marque, la différence se dévoile chez tous) et `cooperatif` (tout trouver avant
   l'échéance) ; chrono commun (`duree`, échéance absolue du serveur, `api.horloge`) ; mauvais clics et indices comptés
   par le serveur et retirés de l'XP ; anecdote dévoilée à chaque différence.

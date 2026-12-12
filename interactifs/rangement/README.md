@@ -25,7 +25,7 @@ Aucun fichier de plus de 400 lignes ; chaque module n'importe que ce dont il a b
 |---|---|
 | `src/main.js` | démarrage (configuration, joueur, entraînement ou objets du musée, plans du musée) et branchement sur Navinum (`partie.onChange`, `onPart`) |
 | `src/etat.js` | **l'état de la page, à un seul endroit** (`etat`, dont `etat.vue` : les éléments de l'écran de jeu), la librairie `api` créée une fois, les packs de thème (`PACKS`) et les accesseurs : joueurs et bots, épreuve du serveur (objets trouvés, passés, fiches révélées), contexte d'une action sur l'état partagé (`ctx()`), `enJeu()` |
-| `src/ecrans/` | un fichier par écran : `accueil.js` (hors ligne, créer ou rejoindre une équipe), `salon.js`, `pause.js` (annonce du premier entrepôt, pause après un entrepôt réglé), `jeu.js` (construction et mise à jour, outils, vote, verdict), `fin.js` (résultats, inventaire, événement de fin) ; `commun.js` (légende, annonce d'un entrepôt, fiches, messages) ; `rendre.js` choisit l'écran d'après l'état partagé et l'heure |
+| `src/ecrans/` | un fichier par écran : `accueil.js` (hors ligne ; en ligne, les écrans communs d'entrée en partie), `pause.js` (annonce du premier entrepôt, pause après un entrepôt réglé), `jeu.js` (construction et mise à jour, outils, vote, verdict), `fin.js` (résultats, inventaire, événement de fin) ; `commun.js` (légende, annonce d'un entrepôt, fiches, messages) ; `rendre.js` choisit l'écran d'après l'état partagé et l'heure |
 | `src/jeu/` | ce que fait la page : `partie.js` (équipe branchée, état reçu, battement de 250 ms), `arbitrage.js` (tâches de l'arbitre), `verdict.js`, `carnet.js`, `bot.js` (bots animés), `commandes.js` (actions du joueur), `positions.js` (signal `pos`), `ecrire.js` (écriture par `modifier()`) |
 | `src/logique/` | les règles, en fonctions pures testées (ci-dessous) |
 | `src/affichage/` | plateau, commandes (croix, clavier), dessins SVG, outils DOM |
@@ -80,9 +80,10 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
 
 ## À plusieurs en ligne (#347 partie 1)
 
-- **Équipe** : « Créer une équipe » (groupe privé, code à donner) ou « Rejoindre une équipe » (code, ou lien
-  d'invitation) ; salon : code, dockers ; l'hôte lance la partie. De 1 à 4 joueurs (`joueursMax`) ; seul, le serveur
-  ajoute un bot (`x-navinum.bot`, `partie.bots()`), animé par l'appareil du joueur.
+- **Équipe** (écrans communs de la librairie depuis 0.8.0, #426 : `api.multijoueur.entree`) : créer une partie (code
+  à 4 caractères, « Partager » ou « Copier le lien »), la rejoindre par son code ou le lien, « Jouer seul » ; salle
+  d'attente commune, l'hôte lance la partie. De 1 à 4 joueurs (`x-navinum.joueurs` `{ min: 1, max: 4, seul: true }`,
+  `joueursMax` de l'étape les réduit) ; seul, le serveur ajoute un bot (`x-navinum.bot`, `partie.bots()`), animé par l'appareil du joueur.
 - **État partagé** (`partie.etatPartage`, toujours par `modifier()`, moins de 4 Ko : schéma en tête de
   `src/logique/equipe.js`) : entrepôt en cours, plans et objets tirés au départ, `debut`, caisses, zones, annulations,
   historique, tentatives sur les caisses lourdes, vote, erreurs, inventaire, score, bilan du dernier entrepôt.

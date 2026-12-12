@@ -2,12 +2,18 @@
 body { margin: 0; background: var(--nv-fond); color: var(--nv-texte); font-family: var(--nv-police); }
 .sd-ecran { max-width: 46rem; padding: var(--nv-esp-5) var(--nv-esp-4); }
 .sd-titre { font-family: var(--nv-police-titre); font-size: var(--nv-taille-titre-2); margin: 0 0 var(--nv-esp-3); }
-.sd-joueurs { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--nv-esp-2); }
-.sd-joueurs li { padding: var(--nv-esp-2) var(--nv-esp-3); border: 1px solid var(--nv-bordure); border-radius: var(--nv-rayon); background: var(--nv-surface); }
-.sd-absent { opacity: .55; font-style: italic; }
 .sd-niveaux { display: flex; flex-wrap: wrap; align-items: center; gap: var(--nv-esp-2); }
 .sd-niveau-aide { flex-basis: 100%; margin: 0; }
 .sd-badge-niveau { margin-left: var(--nv-esp-2); vertical-align: middle; font-size: var(--nv-taille-petite); }
+/* Choix de la scène au lancement (#426) : les boutons restent en bas de l'écran, les vignettes défilent au-dessus */
+.sd-lancement { display: flex; flex-direction: column; gap: var(--nv-esp-3); min-height: 100dvh; box-sizing: border-box; }
+body.nv-avec-bandeau .sd-lancement { min-height: calc(100dvh - var(--nv-bandeau-hauteur, 0px)); }
+.sd-lancement__tete .sd-titre, .sd-lancement__tete p { margin: 0; }
+.sd-lancement .sd-scenes { flex: 1; align-content: start; }
+.sd-lancement__actions { position: sticky; bottom: 0; display: flex; gap: var(--nv-esp-2); padding-block: var(--nv-esp-2); background: var(--nv-fond); }
+.sd-lancement__actions .nv-bouton { min-height: 48px; flex: 1; }
+.sd-lancement__actions .sd-lancer { flex: 2; }
+.sd-intro { padding-block: var(--nv-esp-3); }
 .sd-scenes { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--nv-esp-3); }
 .sd-vignette { display: grid; gap: var(--nv-esp-2); padding: var(--nv-esp-2); text-align: left; font: inherit; color: inherit; cursor: pointer; border: 3px solid transparent; }
 .sd-vignette img { width: 100%; border-radius: var(--nv-rayon-petit); display: block; }
@@ -97,12 +103,10 @@ body { margin: 0; background: var(--nv-fond); color: var(--nv-texte); font-famil
     .sd-barre .sd-titre { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
     .sd-ecran { padding: var(--nv-esp-2) var(--nv-esp-3); max-width: none; }
     .sd-ecran > .sd-titre { font-size: var(--nv-taille-titre-3); margin-bottom: var(--nv-esp-2); }
-    /* Lobby en deux colonnes : groupe et joueurs à gauche, scènes et « Lancer la partie » à droite */
-    .sd-lobby { width: 100%; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--nv-esp-4); align-items: start; padding: var(--nv-esp-3); }
-    .sd-lobby .nv-pile { gap: var(--nv-esp-2); }
-    .sd-lobby p { margin: 0; }
+    /* Choix de la scène : titre et niveaux sur une ligne, vignettes basses, boutons toujours visibles */
+    .sd-lancement { gap: var(--nv-esp-2); }
+    .sd-lancement__tete { display: flex; align-items: baseline; gap: var(--nv-esp-3); }
     .sd-niveau-aide { display: none; }
-    .sd-lobby h2, .sd-lobby h3 { font-size: var(--nv-taille-titre-3); margin: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

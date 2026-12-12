@@ -23,12 +23,6 @@ export function aide() {
         el('li', {}, 'I : vos indices et ceux de l’équipe.'));
 }
 
-export function alerteDans(formulaire, err) {
-    const { titre, message } = erreurs.decrire(err);
-    formulaire.querySelector('.ao-erreur')?.remove();
-    formulaire.prepend(el('p', { class: 'nv-alerte nv-alerte--erreur ao-erreur', role: 'alert' }, `${titre} : ${message}`));
-}
-
 /** Message court dans la salle (présence, signaux), annoncé aussi aux lecteurs d'écran. */
 export function journal(texte) {
     const zone = etat.vues?.journal;

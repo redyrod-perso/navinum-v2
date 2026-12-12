@@ -1,7 +1,8 @@
-/** Accueil (#370) : pseudo, créer ou rejoindre une équipe, s'entraîner seul. */
+/** Accueil (#370) : pseudo (borne), puis les écrans communs d'entrée en partie (#426). */
 import { el } from '../affichage/dom.js';
 import { api, app, etat } from '../etat.js';
-import { afficher, aide, alerteDans, erreurBloquante } from './commun.js';
+import { afficher, aide, erreurBloquante } from './commun.js';
+import { demarrerPartie } from './salon.js';
 import { entrer } from './salle.js';
 
 export function ecranPseudo() {
@@ -28,32 +29,57 @@ export function ecranPseudo() {
     formulaire.querySelector('input').focus();
 }
 
+/** Écrans communs d'entrée en partie (#426), créés une fois pour la partie du jeu. */
+function entree() {
+    etat.entree ??= api.multijoueur.entree(etat.partie, {
+        nom: nomDuJoueur,
+        jeu: etat.nom,
+        lancer: () => demarrerPartie(),
+        seulChoisi: () => sEntrainer(),
+    });
+    return etat.entree;
+}
+
+/**
+ * Accueil hors partie (#370) : présentation de la mission sous les écrans communs d'entrée en partie (créer une équipe,
+ * la rejoindre par son code ou le lien, s'entraîner seul, salle d'attente et lancement). Ils suivent seuls la salle
+ * d'attente, puis se masquent au départ.
+ */
 export function ecranAccueil(message = null) {
-    const invitation = api.multijoueur.codeInvitation();
-    afficher(
-        message ? el('p', { class: 'nv-alerte', role: 'status' }, message) : null,
-        el('section', { class: 'nv-panneau nv-pile' },
-            etat.enigmes.length ? el('h2', {}, `Mission : ${etat.mission.titre}`) : null,
-            el('p', {}, etat.enigmes.length
-                ? `2049. Les Archives ont fermé leurs portes il y a dix ans. Entrez en équipe : ${etat.enigmes.length} énigmes se cachent dans les objets de ses ${etat.salles.length} salles, et les portes ne s’ouvrent qu’au fil des énigmes. Chacun de vous détient une partie des indices : partagez-les !`
-                : '2049. Les Archives ont fermé leurs portes il y a dix ans. Entrez en équipe dans les archives : des objets y attendent quelqu’un pour raconter leur histoire.'),
-            aide(),
-            el('div', { class: 'ao-choix' },
-                el('button', { class: 'nv-bouton nv-bouton--principal nv-bouton--large', onclick: creerEquipe }, 'Créer une équipe'),
-                el('button', { class: 'nv-bouton nv-bouton--large', onclick: () => ecranRejoindre(invitation) }, 'Rejoindre une équipe'),
-                el('button', { class: 'nv-bouton nv-bouton--large', onclick: sEntrainer }, 'S’entraîner seul'))),
-    );
-    app.querySelector('button')?.focus();
+    const intro = el('section', { class: 'nv-panneau nv-pile' },
+        etat.enigmes.length ? el('h2', {}, `Mission : ${etat.mission.titre}`) : null,
+        el('p', {}, etat.enigmes.length
+            ? `2049. Les Archives ont fermé leurs portes il y a dix ans. Entrez en équipe : ${etat.enigmes.length} énigmes se cachent dans les objets de ses ${etat.salles.length} salles, et les portes ne s’ouvrent qu’au fil des énigmes. Chacun de vous détient une partie des indices : partagez-les !`
+            : '2049. Les Archives ont fermé leurs portes il y a dix ans. Entrez en équipe dans les archives : des objets y attendent quelqu’un pour raconter leur histoire.'),
+        aide());
+    const zone = el('div', { class: 'ao-entree' });
+    // Les écrans communs occupent la page (ni titre ni marges du jeu au-dessus) ; la mission suit, sous le choix
+    app.className = 'ao-accueil';
+    app.replaceChildren(...[message ? el('p', { class: 'nv-alerte ao-accueil__message', role: 'status' }, message) : null, zone, intro].filter(Boolean));
+    etat.retirerEntree?.();
+    const commun = entree();
+    const retirerVue = commun.afficher(zone);
+    const suivre = (modele) => { intro.hidden = modele.ecran !== 'choix'; };
+    const arret = commun.onChange(suivre);
+    suivre(commun.modele());
+    etat.zoneEntree = zone;
+    etat.retirerEntree = () => { retirerVue(); arret(); };
+    zone.querySelector('button')?.focus();
+}
+
+/** Écrans communs affichés dans la page (salle d'attente retrouvée après un rechargement : à afficher). */
+export function entreeAffichee() {
+    return Boolean(etat.zoneEntree && app.contains(etat.zoneEntree));
 }
 
 /**
  * Entraînement en solo (q32) : avec des énigmes, une partie à un seul joueur, lancée tout de suite (le serveur vérifie
  * les réponses ; un mécanisme à deux se fait en deux temps) ; sans énigme, la salle seule, hors ligne (phase 1).
  */
-async function sEntrainer(e) {
+async function sEntrainer() {
     if (!etat.enigmes.length) return entrer();
-    e.target.disabled = true;
     etat.entrainement = true;
+    afficher(el('p', { role: 'status' }, 'Préparation de l’entraînement…'));
     try {
         await etat.partie.creer(nomDuJoueur()); // surPartie lance la partie dès le salon
     } catch (err) {
@@ -63,50 +89,13 @@ async function sEntrainer(e) {
     return undefined;
 }
 
-/** Joueur identifié : ouvert par un lien d'invitation, on propose tout de suite d'entrer dans l'équipe. */
-export function apresIdentification() {
-    const invitation = api.multijoueur.codeInvitation();
-    return invitation ? ecranRejoindre(invitation) : ecranAccueil();
+/** Joueur identifié : l'accueil, et ouvert par un lien d'invitation, directement dans l'équipe. */
+export async function apresIdentification() {
+    ecranAccueil();
+    await entree().demarrer();
 }
 
 function nomDuJoueur() {
     // Libellé du joueur (son pseudo Navinum), jamais son nom réel
     return etat.joueur?.pseudo || 'Archiviste';
-}
-
-async function creerEquipe(e) {
-    e.target.disabled = true;
-    try {
-        await etat.partie.creer(nomDuJoueur()); // groupe privé, nom généré ; le salon s'affiche (surPartie)
-    } catch (err) {
-        erreurBloquante(err);
-    }
-}
-
-/** Rejoindre une équipe par son code (saisi, ou lu dans le lien d'invitation : `?nvgroupe=`). */
-function ecranRejoindre(code = null) {
-    const formulaire = el('form', {
-        class: 'nv-panneau nv-pile',
-        onsubmit: async (ev) => {
-            ev.preventDefault();
-            const saisi = String(new FormData(ev.target).get('code') || '').trim();
-            if (!saisi) return;
-            const bouton = formulaire.querySelector('button[type="submit"]');
-            bouton.disabled = true;
-            try {
-                await etat.partie.rejoindreParCode(saisi, nomDuJoueur());
-            } catch (err) {
-                bouton.disabled = false;
-                alerteDans(formulaire, err);
-            }
-        },
-    },
-    el('p', {}, 'Demandez le code de l’équipe à son hôte (6 lettres et chiffres), ou ouvrez le lien qu’il vous a envoyé.'),
-    el('label', { class: 'nv-champ' }, el('span', {}, 'Code de l’équipe'),
-        el('input', { class: 'nv-saisie ao-code', name: 'code', required: true, maxlength: '12', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', value: code || '' })),
-    el('div', { class: 'ao-choix' },
-        el('button', { type: 'submit', class: 'nv-bouton nv-bouton--principal nv-bouton--large' }, 'Rejoindre'),
-        el('button', { type: 'button', class: 'nv-bouton', onclick: () => ecranAccueil() }, 'Retour')));
-    afficher(formulaire);
-    formulaire.querySelector('input').focus();
 }

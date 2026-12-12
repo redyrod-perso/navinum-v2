@@ -1,7 +1,7 @@
 /*
  * Déroulement d'une partie en réseau (#335) : entrée dans le groupe, départ, signaux des mineurs, hôte des ennemis,
- * départ et fin des manches à l'heure du serveur. La logique pure est dans src/logique/reseau.js (testée) ; les écrans
- * de la salle d'attente dans src/ecrans/salle.js.
+ * départ et fin des manches à l'heure du serveur. La logique pure est dans src/logique/reseau.js (testée) ; l'entrée
+ * en partie (écrans communs de la librairie) dans src/ecrans/salle.js.
  */
 import { changerVies, finir, rendreJoueur, replacerDistant, retirerJoueur } from '../logique/moteur.js';
 import {
@@ -12,7 +12,7 @@ import {
 import { initiales } from '../logique/joueurs.js';
 import { el } from '../affichage/dom.js';
 import { MOI, api, fixerMoi, jeu, moi, rappels } from '../contexte.js';
-import { ecranAccueilReseau, ecranSalon } from '../ecrans/salle.js';
+import { ecranAccueilReseau, entrerParLien } from '../ecrans/salle.js';
 
 /**
  * Repère du journal temps réel (#425) : annonce, réception et départ des manches, pour reconstituer une partie avec
@@ -35,14 +35,17 @@ export async function entrerEnReseau(manifest) {
     partie.onChange((e) => surPartie(e));
     partie.onSignal((s) => surSignal(s));
     partie.onEtatPartage(({ etat }) => surEtatPartage(etat));
-    if (await partie.reprendre().catch(() => null)) return undefined; // onChange montre la partie retrouvée
-    return ecranAccueilReseau();
+    const retrouvee = await partie.reprendre().catch(() => null);
+    if (retrouvee && partie.etat().etape !== 'lobby') return undefined; // onChange montre la partie retrouvée
+    ecranAccueilReseau(); // écrans communs : salle d'attente retrouvée, sinon le choix
+    if (!retrouvee) await entrerParLien(); // lien partagé : directement dans la salle d'attente
+    return undefined;
 }
 
 /** Changement d'état de la partie (serveur, temps réel) : salle d'attente, départ, présence (hôte). */
 function surPartie(e) {
     const r = jeu.reseau;
-    if (e.etape === 'lobby') return ecranSalon(e);
+    if (e.etape === 'lobby') return undefined; // salle d'attente : écrans communs (src/ecrans/salle.js)
     if (e.etape === 'en_cours' && !r.commencee) {
         // Seul : le bot vient avec la réponse du serveur au départ (la librairie montre la partie partie avant elle)
         const seulSansBot = e.joueurs.filter((j) => !j.bot).length === 1 && !e.joueurs.some((j) => j.bot);
@@ -50,8 +53,8 @@ function surPartie(e) {
         r.attenteBot ??= setTimeout(() => { if (!r.commencee) commencerPartieReseau(r.partie.etat()); }, 3000);
         return undefined;
     }
-    if (e.etape === 'hors' && !r.commencee && ['salon', 'rejoindre'].includes(jeu.ecran)) {
-        return ecranAccueilReseau(e.exclu ? 'Vous avez été retiré de la partie.' : null);
+    if (e.etape === 'hors' && !r.commencee && e.exclu && jeu.ecran === 'salon') {
+        return ecranAccueilReseau('Vous avez été retiré de la partie.'); // sinon les écrans communs reviennent au choix
     }
     majPresents(e);
     return majHote();

@@ -5,8 +5,10 @@ Application de quiz en temps réel permettant à plusieurs joueurs de s'affronte
 ## 🎯 Fonctionnalités
 
 - **Multi-joueurs en temps réel** : Plusieurs joueurs peuvent participer simultanément
-- **Groupes** : chaque joueur choisit ou crée un groupe ; le premier arrivé en est le leader
-- **Lobby dynamique** : Visualisation des joueurs connectés avant le démarrage
+- **Entrée en partie commune (1.5.0, #426)** : écrans de la librairie (`api.multijoueur.entree`) : un joueur crée la
+  partie et partage son code à 4 caractères ou son lien, les autres la rejoignent ; « Jouer seul » ; salle d'attente
+  commune. À « Lancer la partie », le créateur choisit le thème (sauté s'il n'y en a qu'un). Plus de liste de groupes.
+  Places : `x-navinum.joueurs` `{ min: 1, max: 50, seul: true }`, réduites par `joueursMax`. Borne : nom demandé avant.
 - **Thèmes variés** : Histoire, Sciences, Géographie (exemples, à remplacer par vos questions)
 - **Design « Cartel de musée » (#234)** : la question est le cartel d'une œuvre (image, salle, titre, légende), les
   réponses de grandes étiquettes, un minuteur circulaire, une anecdote « Le saviez-vous ? » après la réponse et un
@@ -137,16 +139,16 @@ Le score n'est plus déclaré par le navigateur (`/score` répond `SCORE_REFUSE`
 
 ```
 ┌─────────────┐
-│   Accueil   │  ← Saisie du nom
+│   Accueil   │  ← Écrans communs : créer, rejoindre (code, lien), jouer seul
 └──────┬──────┘
        │
        ↓
 ┌─────────────┐
-│    Lobby    │  ← Visualisation des joueurs
-│             │  ← Sélection du thème
+│  Salle      │  ← Salle d'attente commune (joueurs, code, partage)
+│  d'attente  │  ← « Lancer la partie » : choix du thème (créateur)
 └──────┬──────┘
        │
-       ↓ (Démarrage par n'importe quel joueur)
+       ↓ (Lancement par le créateur)
 ┌─────────────┐
 │     Jeu     │  ← Cartel de la question, étiquettes de réponse
 │             │  ← Verdict du serveur, anecdote

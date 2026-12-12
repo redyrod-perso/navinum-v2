@@ -54,3 +54,12 @@ export function normaliserNiveaux(liste) {
 export function imageDuNiveau(niveau) {
     return niveau.image || '';
 }
+
+/**
+ * Niveau de départ d'une partie créée (#426) : celui à reprendre (mémoire du joueur, s'il existe encore), sinon le
+ * premier ; `recommencer` (« Recommencer au niveau 1 ») force le premier. Rang à partir de 1.
+ */
+export function niveauDeDepart(niveauMemorise, total, recommencer = false) {
+    const n = Math.round(Number(niveauMemorise));
+    return !recommencer && n > 1 && n <= total ? n : 1;
+}
