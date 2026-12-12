@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Module tempsReel/Journal · @navinum/api</title>
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <link type="text/css" rel="stylesheet" href="../../theme/navinum.css">
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+    <link type="text/css" rel="stylesheet" href="navinum-doc.css">
+</head>
+
+<body>
+
+<div id="main">
+    <h1 class="page-title">Module tempsReel/Journal</h1>
+    
+
+
+
+
+<section>
+
+<header>
+    
+        
+            
+        
+    
+</header>
+
+<article>
+    <div class="container-overview">
+    
+        
+            <div class="description"><p>Journal temps réel du navigateur (#425) : ce qui se passe côté joueur (connexions au hub, reconnexions avec ou
+sans Last-Event-ID, jeton renouvelé ou refusé, relectures de l'état, page cachée ou revenue, repères du jeu) est
+noté puis envoyé au serveur, qui l'écrit dans le journal <code>temps_reel</code> avec les publications et les logs du hub.
+<code>bin/console app:temps-reel:chronologie &lt;code&gt;</code> en tire la chronologie d'une partie.</p>
+<ul>
+<li><strong>Connexion</strong> : un identifiant tiré au hasard par page ouverte (<code>journal.connexion</code>), envoyé dans l'en-tête
+<code>X-Navinum-Connexion</code> de chaque appel à l'API et, comme topic marqueur <code>/navinum/connexions/&lt;id&gt;</code>, dans les
+abonnements au hub : les trois sources se relient par lui.</li>
+<li><strong>Partie</strong> : seuls les événements notés pendant une partie sont envoyés (<code>api.multijoueur</code> s'en charge) ; hors
+partie, <code>noter()</code> ne garde rien.</li>
+<li><strong>Envoi groupé et borné</strong> : tampon en mémoire de <code>TAILLE_TAMPON</code> événements au plus (au-delà, le nombre
+de perdus est envoyé ensuite), envoi au plus toutes les <code>INTERVALLE_ENVOI</code> ms par lots de
+<code>PAR_ENVOI</code>, et tout de suite quand la page est cachée ou quittée (requête <code>keepalive</code>).</li>
+<li><strong>Sans donnée personnelle</strong> : le serveur ajoute le pseudo du joueur dans la partie ; un jeu ne met dans ses
+repères ni nom, ni e-mail, ni texte saisi.</li>
+<li><strong>Désactivable</strong> : <code>new NavinumAPI({ journalTempsReel: false })</code> : rien n'est noté ni envoyé, ni en-tête ni
+topic marqueur.</li>
+<li>Ne lève jamais d'exception et ne gêne jamais le jeu : un envoi refusé est abandonné.</li>
+</ul></div>
+        
+
+        
+            
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+    
+    </div>
+
+    
+
+    
+
+    
+        <h3 class="subsection-title">Classes</h3>
+
+        <dl>
+            <dt><a href="module-tempsReel_Journal.Journal.html">Journal</a></dt>
+            <dd></dd>
+        </dl>
+    
+
+    
+
+    
+
+    
+
+    
+        <h3 class="subsection-title">Members</h3>
+
+        
+            
+<h4 class="name" id=".EN_TETE_CONNEXION"><span class="type-signature">(static, constant) </span>EN_TETE_CONNEXION<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>En-tête HTTP de l'identifiant de connexion.</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".INTERVALLE_ENVOI"><span class="type-signature">(static, constant) </span>INTERVALLE_ENVOI<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Délai minimal entre deux envois (ms).</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".MOTIF_EVENEMENT"><span class="type-signature">(static, constant) </span>MOTIF_EVENEMENT<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Nom d'un événement : minuscules, chiffres, « . », « _ », « - », 48 caractères au plus.</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".PAR_ENVOI"><span class="type-signature">(static, constant) </span>PAR_ENVOI<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Événements par envoi (limite du serveur).</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".TAILLE_TAMPON"><span class="type-signature">(static, constant) </span>TAILLE_TAMPON<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Événements gardés au plus en attente d'envoi.</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".TOPIC_CONNEXION"><span class="type-signature">(static, constant) </span>TOPIC_CONNEXION<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Préfixe du topic marqueur d'une connexion (il ne reçoit rien).</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+    
+
+    
+
+    
+
+    
+</article>
+
+</section>
+
+
+
+
+</div>
+
+<nav aria-label="Sommaire de la librairie">
+    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-avatar_Avatar.html">avatar/Avatar</a></li><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li><li><a href="module-tempsReel_Journal.html">tempsReel/Journal</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li><li><a href="module-tempsReel_Journal.Journal.html">Journal</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX">FILE_MAX</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation de <strong>@navinum/api</strong>, générée depuis ses commentaires par JSDoc
+    4.0.5 (<code>npm run doc</code> dans <code>assets/lib/navinum-api</code>).
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

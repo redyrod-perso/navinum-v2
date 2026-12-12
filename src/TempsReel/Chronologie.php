@@ -15,16 +15,20 @@ final class Chronologie
 {
     public const FUSEAU = 'Europe/Paris';
 
+    /** Préfixe des événements du journal du navigateur (`navigateur.connexion.ouverte`…) */
+    public const PREFIXE_NAVIGATEUR = 'navigateur.';
+
     /** Logger du hub dans les logs de FrankenPHP (Caddy) */
     private const LOGGER_HUB = 'http.handlers.mercure';
 
     /**
      * @param iterable<string> $journal Lignes JSON du canal `temps_reel`
      * @param iterable<string> $hub     Lignes de logs de FrankenPHP (JSON, éventuellement précédées d'un horodatage)
+     * @param list<string>     $ignorer Types de publication à ne pas montrer (ex. `partie.signal`, très nombreux)
      *
      * @return list<array{date: \DateTimeImmutable, source: string, connexion: ?string, joueur: ?string, texte: string}>
      */
-    public static function assembler(string $partie, iterable $journal, iterable $hub = []): array
+    public static function assembler(string $partie, iterable $journal, iterable $hub = [], array $ignorer = []): array
     {
         $lignes = [];
         foreach ($journal as $texte) {
@@ -38,15 +42,17 @@ final class Chronologie
         $evenements = [];
         foreach ($lignes as $ligne) {
             $c = $ligne['context'];
-            if (!\in_array($c['cle'] ?? null, $cles, true)) {
+            if (!\in_array($c['cle'] ?? null, $cles, true) || ('publication' === ($c['evenement'] ?? null) && \in_array($c['type'] ?? null, $ignorer, true))) {
                 continue;
             }
+            $navigateur = str_starts_with((string) ($ligne['message'] ?? ''), self::PREFIXE_NAVIGATEUR);
             try {
-                $date = new \DateTimeImmutable($ligne['datetime']);
+                // Navigateur : heure de l'événement (horloge commune), pas celle de la réception du lot
+                $date = new \DateTimeImmutable($navigateur && \is_string($c['date'] ?? null) ? $c['date'] : $ligne['datetime']);
             } catch (\Exception) {
                 continue;
             }
-            $evenements[] = self::evenement($date, str_starts_with((string) ($ligne['message'] ?? ''), 'navigateur') ? 'navigateur' : 'serveur', $c, self::decrire($c));
+            $evenements[] = self::evenement($date, $navigateur ? 'navigateur' : 'serveur', $c, $navigateur ? self::decrireNavigateur($c) : self::decrire($c));
         }
         foreach ($hub as $texte) {
             $evenement = self::ligneDuHub($texte, $cles);
@@ -144,12 +150,23 @@ final class Chronologie
         };
     }
 
-    /** Champs propres à un événement non connu du serveur (repères du navigateur, partie 2). */
+    /** Champs propres à un événement inconnu. */
     private static function details(array $c): string
     {
         $autres = array_diff_key($c, array_flip(['evenement', 'cle', 'topic', 'partie', 'connexion', 'route', 'emetteur', 'ok', 'erreur']));
 
         return [] === $autres ? '' : ' '.json_encode($autres, \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
+    }
+
+    /** Texte d'un événement du navigateur : son nom, ses données, et s'il a été reçu hors délai ou sans ses données. */
+    private static function decrireNavigateur(array $c): string
+    {
+        $texte = substr((string) ($c['evenement'] ?? '?'), \strlen(self::PREFIXE_NAVIGATEUR));
+        if (\is_array($c['donnees'] ?? null)) {
+            $texte .= ' '.json_encode($c['donnees'], \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
+        }
+
+        return $texte.(true === ($c['decale'] ?? null) ? ' (heure de réception)' : '').(true === ($c['tronque'] ?? null) ? ' (données trop longues, omises)' : '');
     }
 
     private static function evenement(\DateTimeImmutable $date, string $source, array $c, string $texte): array

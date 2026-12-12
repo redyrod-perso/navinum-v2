@@ -99,6 +99,13 @@ sur `fetch`), jamais dans l'URL ni dans un cookie (plusieurs parties possibles p
   `{ joueur }` (403 `NON_LEADER`, 409 `PARTIE_DEMARREE`) ; un joueur exclu : 403 `EXCLU`. L'état publié porte `code`,
   `nom`, `prive`, `options`, `exclusions` (noms), jamais les visiteurs exclus. Lien d'invitation : page de l'interactif
   + `?nvgroupe=<code>` (sans `nv`).
+- Journal du navigateur (#425) : `POST /api/session/{id}/journal` `{ evenements: [{ evenement, date, donnees? }] }`
+  → 202 `{ recus }`, écrit dans le journal `temps_reel` du serveur (rien en base) avec le code de la partie, le pseudo
+  du joueur (tiré de son jeton) et l'en-tête `X-Navinum-Connexion`. Joueurs seulement (403 `NON_AUTORISE`) ; 50
+  événements au plus, `evenement` `^[a-z][a-z0-9._-]{0,47}$` (sinon ignoré), `date` en ms (horloge commune ; hors de
+  15 min avant à 1 min après l'heure du serveur : heure de réception), `donnees` ≤ 512 octets en JSON (sinon omises),
+  corps ≤ 32 Ko (400 `VALIDATION`) ; 30 envois par minute et par visiteur (429 `TROP_DE_REQUETES`). Envoyé par
+  `api.tempsReel.journal`.
 - Signaux éphémères (#255) : `POST /api/session/{id}/signal` `{ type, donnees }` → 202, publié aux joueurs
   (`partie.signal` → `{ joueur, type, donnees }`, `joueur` = libellé, jamais l'identifiant du visiteur), **rien n'est
   gardé** (ni en base, ni dans l'état). Joueurs seulement (403 `NON_AUTORISE`) ; `type` `^[a-z][a-z0-9._-]{0,31}$`,

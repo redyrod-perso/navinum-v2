@@ -18,6 +18,10 @@ export class Config {
         this.retryDelay = options.retryDelay || 2000; // 2 secondes entre les tentatives
         // Hub Mercure (temps réel) : relatif à baseURL par défaut, ou URL absolue d'un autre hub
         this.mercureHub = options.mercureHub || '/.well-known/mercure';
+        // Journal temps réel du navigateur (#425) : false pour ne rien noter ni envoyer (ni en-tête de connexion)
+        this.journalTempsReel = options.journalTempsReel !== false;
+        // En-têtes ajoutés à chaque appel, relus à chaque fois (identifiant de connexion du journal temps réel)
+        this.enTetesCommuns = () => ({});
         // Stockage du visiteur identifié (localStorage par défaut ; null pour ne rien conserver)
         this.storage = options.storage !== undefined
             ? options.storage
@@ -39,6 +43,7 @@ export class Config {
     mergeHeaders(customHeaders = {}) {
         return {
             ...this.headers,
+            ...this.enTetesCommuns(),
             ...customHeaders
         };
     }

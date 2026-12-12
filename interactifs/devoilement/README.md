@@ -1,6 +1,6 @@
 # Dévoilement (#177)
 
-Jeu à plusieurs de capture de zones (1.11.1, #333, #334, #335, #394), en JavaScript sans framework + Vite, créé à partir du modèle
+Jeu à plusieurs de capture de zones (1.11.2, #333, #334, #335, #394), en JavaScript sans framework + Vite, créé à partir du modèle
 (`bin/nouvel-interactif`). Chaque mineur trace des lignes dans le voile ; chaque zone fermée sans rôdeur dévoile un
 morceau de l'image du niveau et compte pour sa surface. Toucher le tracé d'un autre y allume une mèche. La plus grande
 surface gagne la manche ; jamais seul : le second mineur est un bot (#334), animé par la page. À plusieurs (#335),
@@ -54,6 +54,9 @@ npm run tournoi                       # bot (#334) : centaines de manches simul�
   `tests/annonces.test.js` (plusieurs appareils simulés échangent les vrais signaux : capture, contact, totaux, départ,
   instantané). Côté page : `src/partie/reseau.js` (signaux, hôte, manches, annonces) et `src/ecrans/salle.js`
   (accueil, code, salle d'attente) ; `src/contexte.js` (état commun) et `src/affichage/dom.js` (rendu).
+  - Journal temps réel (1.11.2, #425) : repères `manche.annoncee` / `manche.annonce-echec` (hôte), `manche.annonce-recue`,
+    `manche.fin-recue`, `manche.attente`, `manche.depart` (`retard` en ms) par `api.tempsReel.journal.noter()`, pour
+    savoir avec `app:temps-reel:chronologie` qui a reçu l'annonce de la manche suivante, et quand.
   - Salle d'attente `api.multijoueur` : créer une partie (groupe privé, au niveau à reprendre ou au premier : option
     `niveau` de la partie), la rejoindre par son code ou le lien d'invitation (« Inviter un proche dans le groupe » :
     feuille de partage, sinon copie) ; joueurs présents avec couleur, initiale et place de départ ; seul, le bot et son

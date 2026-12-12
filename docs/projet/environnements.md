@@ -185,7 +185,9 @@ pas un départ, une reconnexion qui ne rejoue rien). Trois sources, reliées par
   `var/log/` du dépôt déployé.
 - **Logs du hub** : sortie de FrankenPHP (`docker logs navinum_app`), lignes `http.handlers.mercure` « New
   subscriber » / « Subscriber disconnected » (identifiant d'abonné, topics, `last_event_id` demandé). Heures en UTC.
-- **Journal des navigateurs** : partie 2 du ticket, écrit dans le même canal `temps_reel`.
+- **Journal des navigateurs** (librairie 0.57.0) : envoyé par lots par chaque appareil pendant une partie, écrit dans
+  le même canal (`navigateur.connexion.ouverte`, `navigateur.evenement.recu`, `navigateur.page.cachee`, repères du jeu
+  comme `navigateur.manche.depart`…), avec le pseudo du joueur et l'heure de l'événement (horloge commune).
 
 Lecture, à l'heure de Paris, pour une partie désignée par son **code** (celui des joueurs ; un groupe qui rejoue garde
 son code : toutes ses parties sont reprises), la clé de son topic ou un début de clé (8 caractères) :
@@ -194,12 +196,14 @@ son code : toutes ses parties sont reprises), la clé de son topic ou un début 
 bin/console app:temps-reel:chronologie ABC123                                  # journal temps_reel seul
 docker logs navinum_app --since 3h 2>&1 | docker exec -i navinum_app php bin/console app:temps-reel:chronologie ABC123 --hub=-
 bin/console app:temps-reel:chronologie ABC123 --journal=var/log/temps_reel-2026-12-11.log --hub=hub.log
+bin/console app:temps-reel:chronologie ABC123 --sans-signaux                    # sans les publications partie.signal
 ```
 
 Le tableau donne heure, source (`serveur`, `hub`, `navigateur`), connexion, joueur et événement : publications avec
 leur id (12 derniers caractères, à rapprocher du `Last-Event-ID` des abonnés du hub), connexions et déconnexions des
-abonnés. Un abonné du hub est relié à une connexion par le topic marqueur `/navinum/connexions/<id>` que la librairie
-ajoute à ses abonnements (partie 2).
+abonnés, et ce qu'a vécu chaque appareil (reçu ou relu, page cachée, reconnexion avec ou sans `Last-Event-ID`). Un
+abonné du hub est relié à une connexion par le topic marqueur `/navinum/connexions/<id>` que la librairie ajoute à
+ses abonnements ; la même connexion est dans l'en-tête `X-Navinum-Connexion` des appels à l'API.
 
 **Conservation** : rotation quotidienne, **7 jours** en prod, 5 en dev (`max_files` du handler `temps_reel` dans
 `config/packages/monolog.yaml`), les fichiers plus anciens sont supprimés par Monolog. Une ligne pèse environ 500

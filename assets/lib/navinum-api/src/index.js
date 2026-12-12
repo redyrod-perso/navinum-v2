@@ -63,6 +63,8 @@ export class NavinumAPI {
      * @param {number} options.retryDelay - Délai entre tentatives en ms (défaut: 1000)
      * @param {string} options.mercureHub - Hub Mercure, relatif à baseURL ou absolu (défaut: /.well-known/mercure)
      * @param {Storage|null} options.storage - Stockage du visiteur identifié (défaut: localStorage ; null : rien conserver)
+     * @param {boolean} options.journalTempsReel - Journal temps réel du navigateur envoyé au serveur pendant une partie
+     *        (défaut : true ; false : rien n'est noté ni envoyé, voir {@link module:tempsReel/Journal})
      */
     constructor(options = {}) {
         this.config = new Config(options);
@@ -87,6 +89,8 @@ export class NavinumAPI {
         this.gamification = new Gamification(this);
         /** Temps réel : canaux privés, reprise, présence (voir {@link TempsReel}). */
         this.tempsReel = new TempsReel(this);
+        // Identifiant de connexion du journal temps réel joint à chaque appel à l'API (#425)
+        this.config.enTetesCommuns = () => this.tempsReel.journal.enTetes();
         /** Horloge commune : heure du serveur, temps restant avant une échéance (voir {@link Horloge}). */
         this.horloge = new Horloge(this);
         /** Parties multijoueur : groupe, lobby, scores, gagnant (voir {@link Partie}). */

@@ -65,6 +65,17 @@ export function enveloppe(message) {
     return message;
 }
 
+/**
+ * Identifiant d'événement raccourci (12 derniers caractères), comme dans la chronologie du serveur (#425).
+ * @param {string|null|undefined} id
+ * @returns {string|null}
+ */
+export function idCourt(id) {
+    if (typeof id !== 'string' || id === '') return null;
+    const sans = id.replace(/^urn:uuid:/, '');
+    return sans.length > 12 ? `…${sans.slice(-12)}` : sans;
+}
+
 function fetchDisponible(options) {
     if (options.fetch) return options.fetch;
     if (typeof globalThis.fetch !== 'function') return null;
@@ -94,6 +105,9 @@ function enTetes(jeton) {
  * @param {function(): void} [options.onOpen] - Appelé à chaque (re)connexion
  * @param {function(Error): void} [options.onError] - Erreur de connexion (la reconnexion suit, sauf jeton refusé)
  * @param {function(...*): void} [options.log] - Journalisation (mode debug)
+ * @param {function(string, Object=): void} [options.journal] - Journal temps réel (#425) : `connexion.ouverte`
+ *        (`reprise`, `depuis` : Last-Event-ID envoyé, `tentative`, `coupure` en ms), `connexion.coupee` (`duree`),
+ *        `connexion.erreur` (`statut` ou `erreur`), `jeton.renouvele`, `jeton.refuse` (`statut`)
  * @param {Function} [options.fetch] - Implémentation de `fetch` (tests)
  * @returns {function(): void} Fonction de désabonnement (idempotente). Fonction vide si `fetch` ou les flux
  *          (`ReadableStream`) n'existent pas dans l'environnement.
@@ -101,6 +115,10 @@ function enTetes(jeton) {
 export function subscribe(hubUrl, topics, onMessage, options = {}) {
     const noop = () => {};
     const log = options.log || noop;
+    const journal = (evenement, donnees) => {
+        if (!options.journal) return;
+        try { options.journal(evenement, donnees); } catch (e) { /* le journal ne gêne jamais la connexion */ }
+    };
     const fetchImpl = fetchDisponible(options);
     if (!fetchImpl || typeof TextDecoder === 'undefined' || typeof AbortController === 'undefined') {
         log('fetch ou flux indisponibles : pas de temps réel');
@@ -121,6 +139,7 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
     let delaiBase = DELAI_INITIAL;
     let echecs = 0;
     let renouvele = false;
+    let coupeLe = null;
 
     const erreur = (e) => { if (options.onError) options.onError(e); };
 
@@ -179,12 +198,14 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
         if (arrete) return;
         controleur = new AbortController();
         const headers = { Accept: 'text/event-stream', ...enTetes(jeton) };
-        if (dernierId) headers['Last-Event-ID'] = dernierId;
+        const depuis = dernierId;
+        if (depuis) headers['Last-Event-ID'] = depuis;
         let reponse;
         try {
             reponse = await fetchImpl(url.toString(), { headers, signal: controleur.signal, credentials: 'omit', cache: 'no-store' });
         } catch (e) {
             if (arrete) return;
+            journal('connexion.erreur', { erreur: (e && e.name) || 'Error', tentative: echecs });
             erreur(e);
             planifier();
             return;
@@ -197,23 +218,31 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
                 try {
                     jeton = await options.renouveler();
                 } catch (e) {
+                    journal('jeton.refuse', { statut: reponse.status, renouvellement: 'echec' });
                     erreur(e);
                     arrete = true;
                     return;
                 }
+                journal('jeton.renouvele', { statut: reponse.status });
                 connecter();
                 return;
             }
+            journal('jeton.refuse', { statut: reponse.status });
             erreur(Object.assign(new Error('Abonnement temps réel refusé'), { status: reponse.status }));
             arrete = true;
             return;
         }
         if (!reponse.ok || !reponse.body || typeof reponse.body.getReader !== 'function') {
+            journal('connexion.erreur', { statut: reponse.status, tentative: echecs });
             erreur(Object.assign(new Error('Hub Mercure indisponible'), { status: reponse.status }));
             planifier();
             return;
         }
 
+        journal('connexion.ouverte', {
+            reprise: Boolean(depuis), depuis: idCourt(depuis), tentative: echecs, coupure: coupeLe === null ? null : Date.now() - coupeLe,
+        });
+        const ouverteLe = Date.now();
         echecs = 0;
         renouvele = false;
         if (options.onOpen) {
@@ -225,6 +254,9 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
             if (arrete) return;
             erreur(e);
         }
+        if (arrete) return;
+        coupeLe = Date.now();
+        journal('connexion.coupee', { duree: coupeLe - ouverteLe });
         planifier(); // flux terminé ou coupé : reconnexion avec Last-Event-ID
     }
 

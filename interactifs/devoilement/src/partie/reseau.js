@@ -14,6 +14,14 @@ import { el } from '../affichage/dom.js';
 import { MOI, api, fixerMoi, jeu, moi, rappels } from '../contexte.js';
 import { ecranAccueilReseau, ecranSalon } from '../ecrans/salle.js';
 
+/**
+ * Repère du journal temps réel (#425) : annonce, réception et départ des manches, pour reconstituer une partie avec
+ * `app:temps-reel:chronologie` (aucun nom de joueur : le serveur ajoute le pseudo).
+ */
+function reperer(evenement, donnees) {
+    api.tempsReel?.journal?.noter(evenement, donnees);
+}
+
 /** Partie en réseau commencée (sinon : un joueur et son bot sur cet appareil, mode borne). */
 export function enReseau() {
     return Boolean(jeu.reseau?.commencee);
@@ -334,7 +342,12 @@ function recevoirInstantane(photo) {
 function surEtatPartage(etat) {
     const r = jeu.reseau;
     if (!r || !etat || typeof etat !== 'object') return;
-    for (const [cle, debut] of Object.entries(etat.manches ?? {})) if (Number.isFinite(debut)) r.manches[cle] = debut;
+    for (const [cle, debut] of Object.entries(etat.manches ?? {})) {
+        if (!Number.isFinite(debut)) continue;
+        if (r.manches[cle] !== debut) reperer('manche.annonce-recue', { manche: Number(cle), dans: Math.round(debut - api.horloge.maintenant()) });
+        r.manches[cle] = debut;
+    }
+    for (const [cle, cause] of Object.entries(etat.fins ?? {})) if (r.fins[cle] !== cause) reperer('manche.fin-recue', { manche: Number(cle), cause });
     Object.assign(r.fins, etat.fins ?? {});
     // L'hôte a fini la manche (objectif, temps, dernier en jeu) : elle finit ici aussi, une fois joués les derniers
     // chemins reçus (finirSiAnnoncee, à chaque image)
@@ -358,7 +371,11 @@ export function annoncerFinDeManche() {
             fins: { ...etat.fins, [numero]: cause },
             manches: suivante === null ? etat.manches ?? {} : { ...etat.manches, [suivante]: api.horloge.maintenant() + PAUSE_ENTRE_MANCHES },
         };
-    }).catch((e) => console.warn('[jeu] manche suivante non annoncée :', e));
+    }).then(({ version } = {}) => reperer('manche.annoncee', { manche: numero, suivante, cause, version }))
+        .catch((e) => {
+            reperer('manche.annonce-echec', { manche: numero, code: e?.code ?? null });
+            console.warn('[jeu] manche suivante non annoncée :', e);
+        });
 }
 
 /** Après le cartel : attendre le départ commun de la manche `numero` (déjà partie : on la rejoint en cours). */
@@ -369,6 +386,7 @@ export function attendreManche(numero) {
     jeu.vues.cartel.replaceChildren(el('article', { class: 'nv-panneau nv-pile dv-cartel' },
         el('h2', {}, `Manche ${numero + 1} / ${jeu.niveaux.length}`), texte,
         el('p', { class: 'nv-petit nv-doux' }, 'Tous les mineurs partent ensemble.')));
+    reperer('manche.attente', { manche: numero, connue: Number.isFinite(r.manches[numero]) });
     const tic = () => {
         const debut = r.manches[numero];
         if (!Number.isFinite(debut)) {
@@ -383,6 +401,7 @@ export function attendreManche(numero) {
         }
         clearInterval(r.attente);
         r.attente = null;
+        reperer('manche.depart', { manche: numero, retard: Math.round(-reste) });
         rappels.lancerNiveau();
     };
     clearInterval(r.attente);

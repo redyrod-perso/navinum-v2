@@ -21,7 +21,7 @@ function fakeFetch(routes) {
         const u = new URL(url);
         if (u.pathname.startsWith('/.well-known/mercure')) return FakeHub.repondre(u, init);
         const method = init.method || 'GET';
-        const call = { method, path: decodeURIComponent(u.pathname), search: u.search, headers: init.headers || {}, body: typeof init.body === 'string' ? JSON.parse(init.body) : (init.body ?? null) };
+        const call = { method, path: decodeURIComponent(u.pathname), search: u.search, headers: init.headers || {}, keepalive: Boolean(init.keepalive), body: typeof init.body === 'string' ? JSON.parse(init.body) : (init.body ?? null) };
         calls.push(call);
         let route = routes[`${method} ${call.path}`];
         if (typeof route === 'function') route = route(call);
@@ -191,7 +191,7 @@ test('tempsReel.suivre : jeton en en-tête, relecture à la connexion, enveloppe
     const stop = api.tempsReel.suivre(ABONNEMENT, { onEvenement: (ev) => evenements.push(ev.type), onOpen: () => ouvertures++ });
     await flush();
     const es = FakeHub.instances[0];
-    assert.deepEqual(es.topics, ['/navinum/parties/abc']);
+    assert.deepEqual(es.topics, ['/navinum/parties/abc', `/navinum/connexions/${api.tempsReel.journal.connexion}`], 'topic marqueur de la connexion (#425)');
     assert.equal(es.headers.Authorization, 'Bearer jwt-1', 'canal privé : jeton envoyé au hub');
     assert.equal(es.headers['Last-Event-ID'], undefined);
     assert.equal(ouvertures, 1);
@@ -268,7 +268,7 @@ test('tempsReel : présence initiale lue sur le hub puis suivie en direct (même
     assert.equal(FakeHub.lectures[0].topic, topic);
     assert.equal(FakeHub.lectures[0].headers.Authorization, 'Bearer jwt-1');
     const es = FakeHub.instances[0];
-    assert.deepEqual(es.topics, [topic, '/.well-known/mercure/subscriptions/%2Fnavinum%2Fparties%2Fabc{/subscriber}']);
+    assert.deepEqual(es.topics, [topic, '/.well-known/mercure/subscriptions/%2Fnavinum%2Fparties%2Fabc{/subscriber}', `/navinum/connexions/${api.tempsReel.journal.connexion}`]);
     assert.equal(es.headers['Last-Event-ID'], 'urn:uuid:point', 'aucun départ ni arrivée manqué entre lecture et connexion');
 
     es.emit({ type: 'Subscription', subscriber: 's2', topic, active: true, payload: { joueur: 'Tom' } });
@@ -892,7 +892,7 @@ test('multijoueur : lobby, démarrage synchronisé, premier à l’objectif gagn
     await flush(); await flush();
     const connexionAlice = FakeHub.instances.find((c) => c.headers.Authorization === 'Bearer jwt-Alice');
     assert.ok(connexionAlice, 'Alice suit le canal privé de sa partie avec son jeton');
-    assert.deepEqual(connexionAlice.topics, [topic, `/.well-known/mercure/subscriptions/${encodeURIComponent(topic)}{/subscriber}`]);
+    assert.deepEqual(connexionAlice.topics.slice(0, 2), [topic, `/.well-known/mercure/subscriptions/${encodeURIComponent(topic)}{/subscriber}`]);
     connexionAlice.emit({ type: 'Subscription', subscriber: 'b1', topic, active: true, payload: { joueur: 'Bob' } });
     connexionAlice.emit({ type: 'Subscription', subscriber: 'b2', topic, active: true, payload: { joueur: 'Bob' } });
     await flush();
@@ -3721,4 +3721,125 @@ test('portail : analyse d’un portrait, refus et service injoignable (#405)', a
     assert.deepEqual(await api.portail.analysePortrait(), { disponible: false, autorise: null }, 'en panne : pas de photo proposée');
     await api.auth.connecter({ pseudo: 'Léa' });
     await assert.rejects(api.portail.analyserPortrait('AAAA', { consentement: true }), (e) => e.code === 'TROP_DE_TENTATIVES');
+});
+
+// --- Journal temps réel du navigateur (#425) -----------------------------------------------------
+
+/** Partie simulée qui garde les lots du journal reçus. */
+function partieJournal(groupe) {
+    const { etat, routes, topic } = serveurPartie(groupe);
+    etat.journal = [];
+    routes[`POST /api/session/${groupe}/journal`] = (call) => {
+        etat.journal.push(call);
+        return { status: 202, body: { recus: call.body.evenements.length } };
+    };
+    return { etat, routes, topic };
+}
+
+const noms = (lots) => lots.flatMap((c) => c.body.evenements.map((e) => e.evenement));
+
+test('journal (#425) : connexion, présence, événements reçus, relecture et repères du jeu, envoyés à la partie avec l’identifiant de connexion', async () => {
+    const { etat, routes, topic } = partieJournal('Journal');
+    const api = connecter(makeApi(routes), 'Léa');
+    const journal = api.tempsReel.journal;
+    assert.match(journal.connexion, /^[a-z0-9]{16}$/);
+    assert.equal(journal.noter('manche.depart'), false, 'hors partie : rien n’est gardé');
+
+    const partie = api.multijoueur.partie({ objectif: 3 });
+    partie.onEtatPartage(() => {});
+    await partie.rejoindre('Journal', 'Léa');
+    await flush(); await flush();
+    const es = FakeHub.ouvertes(topic)[0];
+    assert.equal(es.topics.at(-1), `/navinum/connexions/${journal.connexion}`, 'topic marqueur dans l’abonnement au hub');
+    assert.ok(global.fetch.calls.every((c) => c.headers['X-Navinum-Connexion'] === journal.connexion), 'en-tête de connexion sur chaque appel à l’API');
+
+    const idAnnonce = 'urn:uuid:01a2694c-511c-7c2f-8195-6229940964fb'; // id de l'enveloppe = id SSE (serveur)
+    es.emit({ ...env('partie.etat-partage', { etat: { manche: 3 }, version: 4, joueur: 'Tom' }), id: idAnnonce }, idAnnonce);
+    es.emit(env('partie.signal', { joueur: 'Tom', type: 'position', donnees: {} }));
+    await flush();
+    assert.equal(journal.noter('manche.depart', { manche: 3 }), true, 'repère du jeu');
+    assert.equal(journal.noter('Pas Valable'), false);
+    await journal.envoyer();
+
+    assert.equal(etat.journal.length, 1, 'un seul lot');
+    const lot = etat.journal[0];
+    assert.equal(lot.headers.Authorization, 'Bearer nvv2.Léa', 'au nom du joueur (le serveur en tire le pseudo)');
+    assert.equal(lot.headers['X-Navinum-Connexion'], journal.connexion);
+    const evenements = lot.body.evenements;
+    assert.deepEqual(noms(etat.journal), ['partie.entree', 'presence.lue', 'connexion.ouverte', 'etat.relu', 'etat-partage.relu', 'evenement.recu', 'manche.depart'],
+        'les signaux éphémères ne sont pas notés');
+    const parNom = Object.fromEntries(evenements.map((e) => [e.evenement, e]));
+    assert.deepEqual(parNom['connexion.ouverte'].donnees, { reprise: false, depuis: null, tentative: 0, coupure: null });
+    assert.deepEqual(parNom['evenement.recu'].donnees, { type: 'partie.etat-partage', id: '…6229940964fb' });
+    assert.deepEqual(parNom['manche.depart'].donnees, { manche: 3 });
+    assert.ok(evenements.every((e) => Number.isInteger(e.date) && Math.abs(e.date - Date.now()) < 5000), 'heure commune en millisecondes');
+    assert.ok(!JSON.stringify(evenements).includes('Léa'), 'aucun nom dans le journal : le serveur ajoute le pseudo');
+
+    // Coupure : coupée puis rouverte avec Last-Event-ID
+    es.couper();
+    await attendre(1100);
+    await journal.envoyer();
+    const suite = etat.journal[1].body.evenements;
+    assert.deepEqual(suite.map((e) => e.evenement).slice(0, 2), ['connexion.coupee', 'connexion.ouverte']);
+    assert.deepEqual(suite[1].donnees.reprise, true);
+    assert.equal(suite[1].donnees.depuis, '…6229940964fb', 'Last-Event-ID envoyé, comme dans la chronologie du serveur');
+    assert.ok(suite[1].donnees.coupure >= 1000);
+
+    await partie.quitter();
+    assert.deepEqual(noms(etat.journal.slice(2)), ['partie.sortie'], 'reste envoyé à la sortie');
+    assert.equal(journal.noter('page.visible'), false, 'plus de partie suivie');
+});
+
+test('journal (#425) : tampon borné, perdus comptés, envoi au départ de la page en keepalive', async () => {
+    const { etat, routes } = partieJournal('Borne');
+    const api = connecter(makeApi(routes), 'Léa');
+    const journal = api.tempsReel.journal;
+    const arreter = journal.suivrePartie({ groupe: 'Borne', interactif: 'i-1', visiteurToken: () => 'nvv2.Léa' });
+    let gardes = 0;
+    for (let i = 0; i < 230; i++) if (journal.noter('essai.n', { i })) gardes++;
+    assert.equal(gardes, 200, 'au plus 200 en attente');
+    await journal.envoyer({ depart: true });
+    assert.equal(etat.journal[0].keepalive, true, 'requête qui survit à la page');
+    assert.equal(etat.journal[0].search, '?interactif=i-1');
+    for (let i = 0; i < 4; i++) await journal.envoyer();
+    const lots = etat.journal.map((c) => c.body.evenements.length);
+    assert.deepEqual(lots, [50, 50, 50, 50, 1], 'lots de 50 au plus');
+    assert.deepEqual(etat.journal.at(-1).body.evenements[0].donnees, { nombre: 30 }, 'événements perdus comptés');
+    arreter();
+});
+
+test('journal (#425) : envoi refusé abandonné sans gêner le jeu ni api.onError ; désactivable', async () => {
+    const { routes } = partieJournal('Refus');
+    routes['POST /api/session/Refus/journal'] = { status: 429, body: { error: 'Trop', code: 'TROP_DE_REQUETES' } };
+    const api = connecter(makeApi(routes), 'Léa');
+    const signalees = [];
+    api.onError((e) => signalees.push(e.code));
+    const arreter = api.tempsReel.journal.suivrePartie({ groupe: 'Refus', visiteurToken: () => 'nvv2.Léa' });
+    api.tempsReel.journal.noter('essai');
+    await api.tempsReel.journal.envoyer();
+    assert.deepEqual(signalees, []);
+    assert.equal(api.tempsReel.journal.tampon.length, 0, 'lot abandonné, pas renvoyé en boucle');
+    arreter();
+
+    const sans = connecter(makeApi(partieJournal('Sans').routes, { journalTempsReel: false }), 'Léa');
+    const partie = sans.multijoueur.partie({ objectif: 3 });
+    await partie.rejoindre('Sans', 'Léa');
+    await flush(); await flush();
+    assert.equal(sans.tempsReel.journal.noter('essai'), false);
+    assert.ok(global.fetch.calls.every((c) => !('X-Navinum-Connexion' in c.headers)), 'ni en-tête');
+    assert.ok(FakeHub.instances.every((c) => !c.topics.some((t) => t.startsWith('/navinum/connexions/'))), 'ni topic marqueur');
+    await partie.quitter();
+    assert.ok(!global.fetch.calls.some((c) => c.path.endsWith('/journal')), 'rien envoyé');
+});
+
+test('journal (#425) : jeton renouvelé ou refusé noté par le lecteur du hub', async () => {
+    const api = makeApi({});
+    const notes = [];
+    api.tempsReel.journal.noter = (evenement, donnees) => { notes.push([evenement, donnees]); return true; };
+    FakeHub.statuts = [401, 401];
+    const stop = api.tempsReel.suivre(ABONNEMENT, { renouveler: async () => ({ jeton: 'jwt-2' }) });
+    await attendre(20);
+    assert.deepEqual(notes.map(([e]) => e), ['jeton.renouvele', 'jeton.refuse']);
+    assert.deepEqual(notes[1][1], { statut: 401 });
+    stop();
 });
