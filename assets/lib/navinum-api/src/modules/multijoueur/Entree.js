@@ -137,7 +137,7 @@ export class Entree {
         this.ecouteurs = [];
         this.arret = partie.onChange((etat, avant) => {
             if (etat.etape !== avant.etape) this.erreur = null;
-            if (etat.etape === 'hors' && avant.etape !== 'hors') { this.ecranLocal = 'choix'; this.copie = false; this.message = ''; }
+            if (etat.etape === 'hors' && avant.etape !== 'hors') Object.assign(this, { ecranLocal: 'choix', code: '', copie: false, message: '' });
             this.notifier();
         });
     }

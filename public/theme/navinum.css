@@ -511,11 +511,12 @@ body.nv-avec-bandeau { padding-top: var(--nv-bandeau-hauteur); }
    jeu : une colonne en portrait, deux en paysage sur téléphone couché (le bandeau est alors une colonne à droite). */
 .nv-entree {
     display: flex; flex-direction: column; gap: var(--nv-esp-5);
-    width: min(100%, 30rem); margin-inline: auto; min-height: 100%;
+    width: min(100%, 30rem); margin-inline: auto; min-height: 100dvh;
     padding: var(--nv-esp-4) var(--nv-esp-4) var(--nv-esp-5);
     color: var(--nv-texte); font-family: var(--nv-police); line-height: 1.4;
 }
 .nv-entree[hidden] { display: none; }
+body.nv-avec-bandeau .nv-entree { min-height: calc(100dvh - var(--nv-bandeau-hauteur)); }
 .nv-entree p { margin: 0; }
 .nv-entree__col { display: flex; flex-direction: column; gap: var(--nv-esp-3); min-width: 0; }
 .nv-entree__col--joueurs { flex: 1; }
@@ -558,7 +559,7 @@ body.nv-avec-bandeau { padding-top: var(--nv-bandeau-hauteur); }
 .nv-entree__choix--principal .nv-entree__choix-detail { color: inherit; font-weight: 500; }
 
 /* Écran 3 : saisie du code */
-.nv-entree__libelle { margin: 0; font-size: var(--nv-taille-petite); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--nv-texte-doux); }
+.nv .nv-entree__libelle { margin: 0; font-size: var(--nv-taille-petite); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--nv-texte-doux); }
 .nv-entree__cases { position: relative; display: flex; justify-content: center; gap: var(--nv-esp-3); }
 .nv-entree__case {
     display: grid; place-items: center; width: 64px; height: 76px;
@@ -568,7 +569,8 @@ body.nv-avec-bandeau { padding-top: var(--nv-bandeau-hauteur); }
 .nv-entree__case--active { border-color: var(--nv-accent-survol); }
 .nv-entree__case--erreur { border-color: var(--nv-erreur); }
 .nv-entree__cases:not(:focus-within) .nv-entree__case--active { border-color: var(--nv-bordure-forte); }
-.nv-entree__cases:focus-within { border-radius: var(--nv-rayon); box-shadow: var(--nv-focus); }
+.nv-entree__cases:focus-within .nv-entree__case--active { box-shadow: var(--nv-focus); }
+.nv-entree__cases:focus-within:has(.nv-entree__case--erreur) .nv-entree__case { box-shadow: none; }
 /* Champ réel, invisible, posé sur les cases : clavier du téléphone, collage, lecteurs d'écran */
 .nv-entree__saisie {
     position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0;
@@ -584,7 +586,13 @@ body.nv-avec-bandeau { padding-top: var(--nv-bandeau-hauteur); }
 }
 .nv-entree__code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 3.25rem; line-height: 1; font-weight: 800; letter-spacing: 0.22em; }
 .nv-entree__partage { display: flex; gap: var(--nv-esp-2); }
-.nv-entree__partage > .nv-bouton { flex: 1; padding: 0 var(--nv-esp-3); }
+.nv-entree__partage > .nv-bouton { flex: 1; padding: 0 var(--nv-esp-3); white-space: nowrap; }
+.nv-entree__carte-code { container-type: inline-size; }
+/* Carte étroite (téléphone couché) : « Partager » et « Copier le lien » sans icône, sur une ligne */
+@container (max-width: 270px) {
+    .nv-entree__partage .nv-entree__icone { display: none; }
+    .nv-entree__partage > .nv-bouton { padding: 0 var(--nv-esp-2); }
+}
 .nv-entree__message { min-height: 1.2em; font-size: var(--nv-taille-petite); color: var(--nv-succes); }
 .nv-entree__lancer { display: flex; flex-direction: column; gap: var(--nv-esp-2); margin-top: auto; }
 .nv-entree__bouton-lancer { min-height: 52px; background: var(--nv-recompense); border-color: var(--nv-recompense); color: var(--nv-sur-recompense); font-size: 1.05rem; }
@@ -619,7 +627,7 @@ body.nv-avec-bandeau { padding-top: var(--nv-bandeau-hauteur); }
 
 /* Téléphone couché : deux colonnes, tout visible sans défilement */
 @media (orientation: landscape) and (max-height: 500px) {
-    .nv-entree { flex-direction: row; gap: var(--nv-esp-5); width: 100%; max-width: 60rem; padding: var(--nv-esp-3) var(--nv-esp-5); }
+    .nv-entree, body.nv-avec-bandeau .nv-entree { flex-direction: row; gap: var(--nv-esp-5); width: 100%; max-width: 60rem; min-height: 100dvh; padding: var(--nv-esp-3) var(--nv-esp-5); }
     .nv-entree__col { flex: 1; gap: var(--nv-esp-2); }
     .nv-entree--choix .nv-entree__col--tete { justify-content: center; }
     .nv-entree__col--choix, .nv-entree__col--code { flex: 1.15; justify-content: center; }
@@ -629,12 +637,13 @@ body.nv-avec-bandeau { padding-top: var(--nv-bandeau-hauteur); }
     .nv-entree__carte-code { padding: var(--nv-esp-3) var(--nv-esp-4); }
     .nv-entree__code { font-size: 2.5rem; }
     .nv-entree__statut { padding: var(--nv-esp-3); }
-    .nv-entree__col--joueurs { max-height: calc(100dvh - 2 * var(--nv-esp-3)); }
+    .nv-entree__col--joueurs { max-height: calc(100dvh - 2 * var(--nv-esp-3)); padding-top: var(--nv-esp-1); }
     .nv-entree__joueur { min-height: 48px; }
 }
 @media (orientation: landscape) and (max-height: 380px) {
-    .nv-entree__choix-detail, .nv-entree--salle-createur .nv-entree__carte-code > .nv-entree__texte { display: none; }
     .nv-entree--choix .nv-entree__texte { font-size: var(--nv-taille-petite); }
+    .nv-entree__choix-icone { width: 40px; height: 40px; }
+    .nv-entree__code { font-size: 2.25rem; }
 }
 
 /* ---------------------------------------------------------------- Animations (désactivées si l'utilisateur réduit les animations) */

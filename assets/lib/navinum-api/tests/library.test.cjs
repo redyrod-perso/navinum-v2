@@ -3833,6 +3833,9 @@ test('entrée en partie (#426) : rejoindre par le code saisi ou par le lien, sal
 
     await entree.quitter();
     assert.equal(entree.modele().ecran, 'choix', 'retour au choix');
+    entree.choisirRejoindre();
+    assert.equal(entree.modele().code, '', 'saisie remise à zéro');
+    entree.retour();
 
     // Lien partagé : entrée directe, sans saisie
     const apiL = connecter(new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null }), 'Jade');
