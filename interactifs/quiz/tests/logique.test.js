@@ -6,8 +6,8 @@ import {
 } from '../src/logique/config.js';
 import {
     DELAI_ANECDOTE, DELAI_SUIVANTE, aDesGains, anecdoteRevelee, annonceQuestion, annonceVerdict, apresVerdict, bonneReponseRevelee,
-    classement, delaiSuivante, estLeader, etatReponse, initiale, joueursAffiches, lettreReponse, minuteurActif, minuteurUrgent,
-    ordinal, partRestante, progression, rangDe, unitePoints, reponseDeLaTouche, tempsDeReponse, texteMinuteur, xpGagnes,
+    classement, compteurArcade, delaiSuivante, estLeader, etatReponse, initiale, joueursAffiches, lettreReponse, minuteurActif, minuteurUrgent,
+    ordinal, partRestante, progression, rangDe, unitePoints, reponseDeLaTouche, tempsDeReponse, texteMinuteur, verdictAffiche, xpGagnes,
 } from '../src/logique/partie.js';
 
 const q = (question, reponses = ['a', 'b', 'c', 'd']) => ({ question, reponses });
@@ -154,4 +154,22 @@ test('classement de fin : score décroissant, égalités au même rang, rang du 
     assert.equal(ordinal(3), '3e');
     assert.equal(initiale(' léa'), 'L');
     assert.equal(initiale(''), '?');
+});
+
+test('compteur arcade (#427) : chiffres à largeur fixe, rang à plusieurs, phrase pour les lecteurs d’écran', () => {
+    assert.deepEqual(compteurArcade({ score: 3, index: 3, total: 10 }), {
+        score: '003', question: '04/10', rang: null, libelle: 'Score : 3 pts, question 4 sur 10',
+    });
+    const aPlusieurs = compteurArcade({ score: 1, index: 0, total: 5, rang: { rang: 2, sur: 12 } });
+    assert.equal(aPlusieurs.question, '1/5');
+    assert.equal(aPlusieurs.rang, '02/12');
+    assert.equal(aPlusieurs.libelle, 'Score : 1 pt, question 1 sur 5, 2e sur 12');
+    assert.equal(compteurArcade({ score: -2, index: 0, total: 3 }).score, '000');
+});
+
+test('verdict de la zone de retour : temps écoulé, juste, raté, en attente du serveur', () => {
+    assert.deepEqual(verdictAffiche({ choisie: null, juste: null }), { classe: 'faux', titre: 'Temps écoulé' });
+    assert.deepEqual(verdictAffiche({ choisie: 1, juste: true }), { classe: 'juste', titre: 'Bonne réponse ! + 1 pt' });
+    assert.deepEqual(verdictAffiche({ choisie: 1, juste: false }), { classe: 'faux', titre: 'Raté' });
+    assert.equal(verdictAffiche({ choisie: 2, juste: null }), null);
 });

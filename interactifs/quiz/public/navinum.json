@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Le_jeu_de_l%27oie._Jeux_des_filles_Jeux_des_gar%C3%A7ons._Paris_Mus%C3%A9es_20231013163121.jpg",
     "licence": "CC0"
   },
-  "version": "1.5.0",
+  "version": "1.6.0",
   "editeur": "Navinum",
   "description": "Quiz à choix multiples en groupe : un leader choisit le thème, tous les joueurs du groupe répondent aux mêmes questions et les scores s'affichent en temps réel.",
   "source_type": "html5",
@@ -117,8 +117,10 @@
                 "properties": {
                   "question": {
                     "title": "Intitulé",
+                    "description": "150 caractères au plus, pour tenir sur trois lignes sur un téléphone.",
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 150
                   },
                   "reponses": {
                     "title": "Réponses proposées",
@@ -128,8 +130,10 @@
                     "maxItems": 4,
                     "items": {
                       "title": "Réponse",
+                      "description": "60 caractères au plus, pour tenir dans son étiquette sur un téléphone.",
                       "type": "string",
-                      "minLength": 1
+                      "minLength": 1,
+                      "maxLength": 60
                     }
                   },
                   "correcte": {

@@ -2,8 +2,8 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { epreuveDuTheme, libelleTheme, normaliserConfig, questionsDuTheme, surtitreCartel, themesProposes } from './logique/config.js';
 import {
     SECONDES_URGENCE, aDesGains, anecdoteRevelee, annonceQuestion, annonceVerdict, apresVerdict, bonneReponseRevelee,
-    classement, delaiSuivante, etatReponse, initiale, joueursAffiches, lettreReponse, minuteurActif,
-    minuteurUrgent, ordinal, partRestante, rangDe, reponseDeLaTouche, cleReponse, tempsDeReponse, unitePoints, xpGagnes,
+    classement, compteurArcade, delaiSuivante, etatReponse, initiale, joueursAffiches, lettreReponse, minuteurActif,
+    minuteurUrgent, partRestante, rangDe, reponseDeLaTouche, cleReponse, tempsDeReponse, unitePoints, verdictAffiche, xpGagnes,
 } from './logique/partie.js';
 
 // Client Navinum : SEUL point d'accès du quiz à Navinum (API, temps réel Mercure, identification).
@@ -89,25 +89,40 @@ function BandeauErreur({ info, onClose, onRetry }) {
 }
 
 /**
- * Minuteur circulaire (#234, « Cartel de musée ») : l'anneau se vide avec le temps. Sans animation avec
- * prefers-reduced-motion (styles.css). Lu comme un minuteur, sans annonce à chaque seconde.
+ * Temps de la question (#427, partie 3/4) : une barre fine sous le score, qui se vide avec le temps et rougit dans les
+ * dernières secondes. Sa place est réservée même sans limite de temps. Lue comme un minuteur, sans annonce à chaque
+ * seconde ; sans animation avec prefers-reduced-motion (styles.css).
  */
-function Minuteur({ restant, total }) {
+function BarreTemps({ restant, total, arretee }) {
+    if (!(total > 0)) return <div className="quiz-temps" aria-hidden="true" />;
     const secondes = Math.max(0, restant);
     return (
         <div
-            className={`minuteur${minuteurUrgent(restant) ? ' minuteur--urgent' : ''}`}
+            className={`quiz-temps${minuteurUrgent(restant) && !arretee ? ' quiz-temps--urgent' : ''}${arretee ? ' quiz-temps--arretee' : ''}`}
             role="timer"
             aria-live="off"
             aria-label={`${secondes} secondes restantes`}
             style={{ '--quiz-part': partRestante(restant, total) }}
         >
-            <svg viewBox="0 0 56 56" aria-hidden="true">
-                <circle className="minuteur__fond" cx="28" cy="28" r="24" />
-                <circle className="minuteur__reste" cx="28" cy="28" r="24" pathLength="100" transform="rotate(-90 28 28)" />
-            </svg>
-            <span aria-hidden="true">{secondes}</span>
+            <span />
         </div>
+    );
+}
+
+/** Compteur façon arcade (classes nv-arcade du thème) : score, question et, à plusieurs, rang. */
+function CompteurArcade({ compteur }) {
+    const bloc = (libelle, valeur) => (
+        <span className="nv-arcade__score">
+            <span className="nv-arcade__libelle">{libelle}</span>
+            <span className="nv-arcade__chiffres">{valeur}</span>
+        </span>
+    );
+    return (
+        <p className="nv-arcade quiz-arcade" role="img" aria-label={compteur.libelle}>
+            {bloc('Score', compteur.score)}
+            {bloc('Question', compteur.question)}
+            {compteur.rang && bloc('Rang', compteur.rang)}
+        </p>
     );
 }
 
@@ -687,12 +702,6 @@ function QuizApp() {
 
     const myScore = scores[playerName] || 0;
     const rang = players.length > 1 ? rangDe(players, playerName) : null;
-    const piedScore = (
-        <p className="quiz-pied__ligne">
-            <span>Vous · <strong className="quiz-points">{myScore}</strong> {unitePoints(myScore)}</span>
-            {rang && <span>{ordinal(rang.rang)} sur {rang.sur}</span>}
-        </p>
-    );
 
     if (stage === 'playing') {
         const question = questions[currentQuestionIndex];
@@ -705,93 +714,90 @@ function QuizApp() {
                 </div>
             );
         }
-        const tempsEcoule = showResult && selectedAnswer === null;
         const cartel = question.cartel;
         const surtitre = surtitreCartel(cartel, themeLabel(selectedTheme));
         const derniere = apresVerdict(currentQuestionIndex, questions.length) === 'fin';
-        // Pastille du verdict, à la place du minuteur : gain, erreur ou temps écoulé
-        const pastille = tempsEcoule
-            ? { classe: 'faux', texte: 'Temps écoulé' }
-            : verdictJuste === true ? { classe: 'juste', texte: '+ 1 pt' } : verdictJuste === false ? { classe: 'faux', texte: 'Raté' } : null;
+        const verdict = showResult ? verdictAffiche({ choisie: selectedAnswer, juste: verdictJuste }) : null;
+        const compteur = compteurArcade({ score: myScore, index: currentQuestionIndex, total: questions.length, rang });
         // Le titre de l'écran est l'énoncé : focus à chaque écran et à chaque question
         const refEnonce = (el) => { titreRef.current = el; questionRef.current = el; };
 
+        // Places réservées (#427, partie 3/4) : chaque bloc garde sa hauteur, rien ne bouge quand la réponse arrive
         return (
-            <div className={`quiz-partie${showResult ? ' quiz-partie--repondu' : ''}${anecdote && showResult ? ' quiz-partie--anecdote' : ''}`}>
-                <header className="quiz-barre">
-                    <p className="quiz-compteur">
-                        <span className="quiz-surtitre">Question</span>
-                        <span className="quiz-chiffres">{currentQuestionIndex + 1} <span className="quiz-sur">/ {questions.length}</span></span>
-                    </p>
-                    <div className="quiz-barre__droite">
-                        {showResult
-                            ? pastille && <span className={`quiz-pastille quiz-pastille--${pastille.classe}`}>{pastille.texte}</span>
-                            : config.tempsParQuestion > 0 && <Minuteur restant={timeLeft} total={config.tempsParQuestion} />}
-                        <button type="button" className="quiz-quitter nv-bouton nv-bouton--discret" onClick={disconnect} aria-label="Quitter la partie">
-                            Quitter
-                        </button>
-                    </div>
+            <div className={`quiz-partie${showResult ? ' quiz-partie--repondu' : ''}`}>
+                <header className="quiz-hud">
+                    <CompteurArcade compteur={compteur} />
                 </header>
-
-                {bandeauErreur}
+                <BarreTemps restant={timeLeft} total={config.tempsParQuestion} arretee={showResult} />
 
                 <section className="cartel quiz-question">
-                    {cartel?.image && <img className="cartel__image" src={cartel.image} alt={cartel.oeuvre || ''} />}
-                    <div className="cartel__oeuvre">
-                        {surtitre && <p className="cartel__surtitre">{surtitre}</p>}
-                        {cartel?.oeuvre && <p className="cartel__titre"><cite>{cartel.oeuvre}</cite></p>}
-                        {cartel?.legende && <p className="cartel__legende">{cartel.legende}</p>}
-                    </div>
-                    <h1 className="cartel__question" ref={refEnonce} tabIndex={-1} id="question-enonce">{question.question}</h1>
+                    {/* Après le verdict, l'anecdote prend la case de l'image (même hauteur), sinon la place libre sous l'énoncé :
+                        rien ne bouge dans le cartel */}
+                    {showResult && anecdote ? (
+                        <div className={`quiz-anecdote${cartel?.image ? '' : ' quiz-anecdote--sous-enonce'}`} aria-labelledby="anecdote-titre">
+                            <p className="cartel__surtitre" id="anecdote-titre">Le saviez-vous ?</p>
+                            <p className="quiz-anecdote__texte">{anecdote}</p>
+                        </div>
+                    ) : cartel?.image && <img className="cartel__image" src={cartel.image} alt={cartel.oeuvre || ''} />}
+                    {(surtitre || cartel?.oeuvre || cartel?.legende) && (
+                        <p className="cartel__oeuvre">
+                            {surtitre && <span className="cartel__surtitre">{surtitre}</span>}
+                            {cartel?.oeuvre && <cite className="cartel__titre">{cartel.oeuvre}</cite>}
+                            {cartel?.legende && <span className="cartel__legende">{cartel.legende}</span>}
+                        </p>
+                    )}
+                    <h1 className="cartel__question" ref={refEnonce} tabIndex={-1} id="question-enonce" title={question.question}>{question.question}</h1>
                 </section>
 
                 <div className="quiz-reponses" role="group" aria-labelledby="question-enonce" aria-describedby="answers-aide">
                     {question.answers.map((answer, index) => {
-                        const verdict = etatReponse(index, { repondu: showResult, choisie: selectedAnswer, bonne: bonneReponse });
+                        const etatBouton = etatReponse(index, { repondu: showResult, choisie: selectedAnswer, bonne: bonneReponse });
                         const choisie = showResult && index === selectedAnswer;
                         return (
                             <button
                                 type="button"
                                 key={cleReponse(currentQuestionIndex, index)}
-                                className={`etiquette${verdict ? ` etiquette--${verdict}` : ''}${choisie ? ' etiquette--choisie' : ''}`}
+                                className={`etiquette${etatBouton ? ` etiquette--${etatBouton}` : ''}${choisie ? ' etiquette--choisie' : ''}`}
                                 onClick={() => selectAnswer(index)}
                                 disabled={showResult}
                             >
                                 <span className="etiquette__lettre" aria-hidden="true">
-                                    {verdict === 'correct' ? '✓' : verdict === 'incorrect' ? '✗' : lettreReponse(index)}
+                                    {etatBouton === 'correct' ? '✓' : etatBouton === 'incorrect' ? '✗' : lettreReponse(index)}
                                 </span>
                                 <span className="etiquette__texte">{answer}</span>
-                                {verdict === 'correct' && <span className="etiquette__verdict">{choisie ? 'Votre réponse' : 'Bonne réponse'}</span>}
-                                {verdict === 'incorrect' && <span className="etiquette__verdict">Votre réponse</span>}
+                                {etatBouton === 'correct' && <span className="nv-lecteur">{choisie ? ' : votre réponse, juste' : ' : bonne réponse'}</span>}
+                                {etatBouton === 'incorrect' && <span className="nv-lecteur"> : votre réponse</span>}
                             </button>
                         );
                     })}
                 </div>
                 <p id="answers-aide" className="nv-lecteur">Touches 1 à 4, ou A à D, pour répondre.</p>
 
-                {showResult && anecdote && (
-                    <aside className="cartel quiz-anecdote" aria-labelledby="anecdote-titre">
-                        <p className="cartel__surtitre" id="anecdote-titre">Le saviez-vous ?</p>
-                        <p className="cartel__texte">{anecdote}</p>
-                        {(cartel?.oeuvre || cartel?.legende) && (
-                            <p className="cartel__source">
-                                {cartel.legende}{cartel.legende && cartel.oeuvre && ', '}{cartel.oeuvre && <cite>{cartel.oeuvre}</cite>}
+                <div className={`quiz-retour${showResult ? ' quiz-retour--repondu' : ''}`}>
+                    {bandeauErreur}
+                    {showResult ? (
+                        <>
+                            <p className="quiz-retour__verdict">
+                                {verdict
+                                    ? <strong className={`quiz-verdict quiz-verdict--${verdict.classe}`}>{verdict.titre}</strong>
+                                    : <span className="nv-doux">Vérification…</span>}
                             </p>
-                        )}
-                    </aside>
-                )}
-
-                <footer className="quiz-pied">
-                    {showResult && suivanteDans > 0 && (
-                        <div className="quiz-suivante">
-                            <span className="quiz-suivante__barre" aria-hidden="true" style={{ '--quiz-delai': `${delaiEnCours}ms` }}>
-                                <span key={currentQuestionIndex}></span>
-                            </span>
-                            <span>{derniere ? 'Fin de la partie' : 'Question suivante'} dans {suivanteDans} s</span>
-                        </div>
+                            {suivanteDans > 0 && (
+                                <div className="quiz-suivante">
+                                    <span className="quiz-suivante__barre" aria-hidden="true" style={{ '--quiz-delai': `${delaiEnCours}ms` }}>
+                                        <span key={currentQuestionIndex}></span>
+                                    </span>
+                                    <span>{derniere ? 'Fin de la partie' : 'Question suivante'} dans {suivanteDans} s</span>
+                                </div>
+                            )}
+                        </>
+                    ) : (
+                        <p className="quiz-retour__attente">
+                            <span className="nv-doux">Touchez une réponse.</span>
+                            <button type="button" className="quiz-quitter nv-bouton nv-bouton--discret" onClick={disconnect}>Quitter</button>
+                        </p>
                     )}
-                    {piedScore}
-                </footer>
+                </div>
 
                 {notificationEl}
             </div>

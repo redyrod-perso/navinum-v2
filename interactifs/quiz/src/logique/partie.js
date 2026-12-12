@@ -141,3 +141,33 @@ export const ordinal = (rang) => (rang === 1 ? '1er' : `${rang}e`);
 
 /** Initiale d'un nom, pour l'avatar du podium. */
 export const initiale = (nom) => (String(nom ?? '').trim().charAt(0) || '?').toLocaleUpperCase('fr');
+
+/** Nombre à largeur fixe, complété par des zéros (score arcade : `deuxChiffres(4)` → `04`). */
+const enChiffres = (n, largeur) => String(Math.max(0, Math.floor(Number(n) || 0))).padStart(largeur, '0');
+
+/**
+ * Compteur façon arcade de la partie (#427, partie 3/4) : score (bonnes réponses), question en cours et, à plusieurs,
+ * le rang, en chiffres à largeur fixe (la largeur ne bouge pas d'une question à l'autre). `libelle` est la phrase lue
+ * par les lecteurs d'écran.
+ */
+export function compteurArcade({ score, index, total, rang = null }) {
+    const largeur = String(Math.max(1, total)).length;
+    return {
+        score: enChiffres(score, 3),
+        question: `${enChiffres(index + 1, largeur)}/${total}`,
+        rang: rang ? `${enChiffres(rang.rang, String(rang.sur).length)}/${rang.sur}` : null,
+        libelle: `Score : ${score} ${unitePoints(score)}, question ${index + 1} sur ${total}`
+            + (rang ? `, ${ordinal(rang.rang)} sur ${rang.sur}` : ''),
+    };
+}
+
+/**
+ * Verdict écrit dans la zone de retour (place réservée sous les réponses) : temps écoulé, bonne réponse ou erreur ;
+ * null tant que le serveur n'a pas répondu.
+ */
+export function verdictAffiche({ choisie, juste }) {
+    if (choisie === null) return { classe: 'faux', titre: 'Temps écoulé' };
+    if (juste === true) return { classe: 'juste', titre: 'Bonne réponse ! + 1 pt' };
+    if (juste === false) return { classe: 'faux', titre: 'Raté' };
+    return null;
+}

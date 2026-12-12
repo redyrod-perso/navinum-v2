@@ -20,11 +20,16 @@ npm run dev     # serveur Vite ; /build et /theme sont relayés vers le Navinum 
   « Lancer la partie », le créateur choisit le niveau et la scène (panneau du jeu, à la place de la salle d'attente ;
   sauté s'il n'y a qu'une scène). Places : `x-navinum.joueurs` `{ min: 1, max: 50, seul: true }`, `joueursMax` de
   l'étape les réduit. Borne : le nom du joueur est demandé avant les écrans communs.
+- **Ergonomie téléphone (1.6.0, #427, partie 3/4)** : score façon arcade entre les coins Navinum (« Trouvées 3/7 »,
+  « Temps 1:24 », rouge sous 20 s, « Erreurs 01 » ; `compteurArcade` de `src/logique/partie.js`), une ligne d'annonce
+  réservée (aucun saut de mise en page), outils (agrandir, réduire, indice) en boutons-icônes ronds : sous les images
+  en portrait, en bas de la bande des coins à gauche en paysage. Sur téléphone, le titre de la scène n'est lu que par
+  les lecteurs d'écran pendant la partie. Règles `nv-avec-bandeau` retirées.
 - Logique de partie : `api.multijoueur.partie({ interactif })`, `partie.demarrer(scene, { epreuve })`,
   `partie.verifier({ x, y })`, `partie.indice()` ; le serveur décide des trouvailles, du chrono et du gagnant.
 - Logique côté jeu, sans React ni DOM, testée par `npm test` (`tests/logique.test.js`) : `src/logique/viseur.js`
   (point d'un clic, viseur au clavier, position décrite) et `src/logique/partie.js` (résultat annoncé, classement,
-  durée).
+  durée, compteur arcade).
 - **Clavier** (#233) : Tab jusqu'à une image, flèches pour déplacer le viseur (Maj : pas fin, Origine : centre),
   Entrée ou Espace pour désigner ; position et résultat lus par les lecteurs d'écran.
 

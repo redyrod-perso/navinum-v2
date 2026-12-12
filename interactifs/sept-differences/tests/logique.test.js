@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PAS, PAS_FIN, actionTouche, decrirePosition, pointDuClic, viseurInitial } from '../src/logique/viseur.js';
-import { classement, formatDuree, resultatVerification } from '../src/logique/partie.js';
+import { classement, compteurArcade, formatDuree, resultatVerification } from '../src/logique/partie.js';
 
 const scene = { largeur: 1000, hauteur: 600 };
 
@@ -74,4 +74,16 @@ test('durée restante en minutes et secondes', () => {
     assert.equal(formatDuree(59001), '1:00');
     assert.equal(formatDuree(0), '0:00');
     assert.equal(formatDuree(-500), '0:00');
+});
+
+test('compteur arcade (#427) : trouvées, temps et mauvais clics à largeur fixe, phrase pour les lecteurs d’écran', () => {
+    assert.deepEqual(compteurArcade({ trouvees: 3, total: 7, restant: 84000, erreurs: 1 }), {
+        trouvees: '3/7', temps: '1:24', erreurs: '01', urgent: false,
+        libelle: '3 différences trouvées sur 7, temps restant 1:24, 1 mauvais clic',
+    });
+    assert.equal(compteurArcade({ trouvees: 2, total: 12 }).trouvees, '02/12');
+    assert.equal(compteurArcade({ trouvees: 0, total: 7 }).temps, null, 'sans chrono, pas de temps');
+    assert.equal(compteurArcade({ trouvees: 0, total: 7, restant: 15000 }).urgent, true);
+    assert.equal(compteurArcade({ trouvees: 0, total: 7, restant: 15000, termine: true }).urgent, false);
+    assert.equal(compteurArcade({ trouvees: 1, total: 7, erreurs: 0 }).libelle, '1 différence trouvée sur 7, 0 mauvais clic');
 });
