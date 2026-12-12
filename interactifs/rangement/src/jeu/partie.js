@@ -6,11 +6,10 @@ import { annoncer } from '../affichage/dom.js';
 import { majuscule } from '../logique/libelles.js';
 import { equipeEnLigne, equipeLocale } from '../reseau/equipe.js';
 import { etat, maintenant, mesBots, moi, nomBot, niveauBot, textes } from '../etat.js';
-import { ecranAccueil } from '../ecrans/accueil.js';
+import { ecranAccueil, entreeAffichee } from '../ecrans/accueil.js';
 import { afficherMessage, fermerVue, majAttente } from '../ecrans/commun.js';
 import { majTemps, majVerdictOuvert, montrerVerdict } from '../ecrans/jeu.js';
 import { rendre } from '../ecrans/rendre.js';
-import { rendreSalon } from '../ecrans/salon.js';
 import { arbitrer } from './arbitrage.js';
 import { animerBots } from './bot.js';
 import { envoyerPositions, poserMesDockers, surPosition } from './positions.js';
@@ -43,7 +42,8 @@ function debrancherEquipe() {
 
 /** Changement d'état de la partie (serveur, temps réel) : salon, jeu, présence, sortie. */
 export function surPartie(e, avant) {
-    if (e.etape === 'lobby') return rendreSalon(e);
+    // Salle d'attente : écrans communs (affichés s'ils ne le sont pas, ex. page rechargée dans la salle)
+    if (e.etape === 'lobby') return entreeAffichee() ? undefined : ecranAccueil();
     if (e.etape === 'en_cours' || e.etape === 'terminee') {
         if (!etat.equipe) {
             brancherEquipe(equipeEnLigne(etat.partie));
@@ -62,7 +62,9 @@ export function surPartie(e, avant) {
     }
     if (e.etape === 'hors' && avant.etape !== 'hors') {
         debrancherEquipe();
-        return ecranAccueil(e.exclu ? 'L\'hôte vous a retiré de l\'équipe.' : null);
+        // Retiré par l'hôte : l'accueil avec un message ; sinon les écrans communs reviennent seuls au choix
+        if (e.exclu || !entreeAffichee()) return ecranAccueil(e.exclu ? 'L\'hôte vous a retiré de l\'équipe.' : null);
+        return undefined;
     }
     return undefined;
 }

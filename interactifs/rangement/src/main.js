@@ -2,7 +2,7 @@
  * « La malle à ranger » (#346, #347, #348, #360) : démarrage de la page et branchement sur Navinum. Le reste est
  * rangé par rôle (#370) :
  * - `src/etat.js` : l'état de la page, à un seul endroit, et ses accesseurs ;
- * - `src/ecrans/` : accueil, salon, attente et pause entre deux entrepôts, jeu, fin (`rendre.js` choisit l'écran) ;
+ * - `src/ecrans/` : accueil (écrans communs d'entrée en partie), attente et pause entre deux entrepôts, jeu, fin (`rendre.js` choisit l'écran) ;
  * - `src/jeu/` : déroulement de la partie (équipe, battement), arbitrage, verdict, carnet, bot, commandes du joueur,
  *   positions des dockers, écriture dans l'état partagé ;
  * - `src/logique/` : les règles, en fonctions pures testées ; `src/affichage/` : plateau, commandes, dessins ;
@@ -40,7 +40,7 @@ import { erreursDeConfiguration, reglagesBruts, validerPlansDuMusee } from './lo
 import { objetsEntrainement, reglages } from './logique/jeu.js';
 import { PLANS } from './logique/plans.js';
 import { api, erreurs, etat, finiParLeServeur, PACKS, textes } from './etat.js';
-import { ecranAccueil, ecranAccueilHorsLigne } from './ecrans/accueil.js';
+import { ecranAccueil, ecranAccueilHorsLigne, entrerParLien } from './ecrans/accueil.js';
 import { afficher } from './ecrans/commun.js';
 import { surPart } from './jeu/carnet.js';
 import { surPartie } from './jeu/partie.js';
@@ -99,7 +99,8 @@ async function demarrer() {
         etat.joueur = await api.auth.exigerJoueur();
         // Page rechargée en pleine partie : le joueur reprend sa place (#276) ; surPartie montre l'entrepôt
         if (await etat.partie.reprendre()) return undefined;
-        return ecranAccueil();
+        ecranAccueil();
+        return await entrerParLien(); // lien partagé : directement dans la salle d'attente
     } catch (e) {
         return afficher(el('p', { class: 'nv-alerte nv-alerte--erreur', role: 'alert' }, erreurs.decrire(e).message));
     }
