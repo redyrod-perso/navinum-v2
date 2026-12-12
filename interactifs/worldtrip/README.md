@@ -8,7 +8,7 @@ images par seconde avant la suite (multijoueur, bot, missions, enseignants : tic
 - Identifiant : `321b5d33-b5da-446b-9b93-089f113df25a` (build dans `public/interactifs/<id>/`).
 - Moteur 3D : **Babylon.js 9.39.0** (`@babylonjs/core` et `@babylonjs/loaders`, versions exactes), règles du kit
   (`docs/projet/kit-developpeur.md`, « Babylon.js pour la 3D »).
-- Navinum n'est joint que par la librairie `@navinum/api` : configuration, bandeau, joueur (`api.auth.reprendre()`)
+- Navinum n'est joint que par la librairie `@navinum/api` : configuration, coins Navinum (`api.bandeau`), commandes communes (`api.commandes`), joueur (`api.auth.reprendre()`)
   et mémoire du joueur (`api.memoire` : carnet et réglages). Aucun événement ni gamification au lot 1. Depuis le lot 3
   (#392), une partie solo par mission (`api.multijoueur.partie`), jugée par l'épreuve du serveur, et l'événement
   `mission.terminee` (`api.gamification.evenement`) : XP et médailles par les règles du manifeste.
@@ -35,8 +35,8 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   - ordinateur : ZQSD/WASD ou flèches (touches physiques, `KeyboardEvent.code`), Maj gauche ou droite pour courir
     (suivie par `keydown` et `keyup`), souris bouton enfoncé pour la caméra, molette pour le zoom ; touches rappelées en
     bas à gauche (masquées sous 900 px de large) ;
-  - tactile : joystick qui apparaît sous le pouce dans la moitié gauche (poussé à fond : courir), glisser dans la moitié
-    droite pour la caméra, pincer pour le zoom.
+  - tactile : joystick commun de Navinum (`api.commandes`, #427), fixe en bas à droite, translucide (poussé à fond :
+    courir) ; glisser sur la scène pour la caméra, pincer pour le zoom.
 - **Collisions** : le personnage (cercle de 0,35 m) ne traverse ni façades, ni colonnes, ni étals, ni fontaine, et
   glisse le long d'un mur ; il reste sur la place (parapet au sud).
 - **Qualité automatique** : « haute » sur ordinateur, « basse » sur téléphone, puis un cran de moins quand l'image
@@ -60,7 +60,7 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
 - **Repères** : un losange jaune (`--nv-or`) au-dessus de chaque point d'intérêt, qui grossit à l'approche et flotte
   doucement (immobile avec les mouvements réduits) ; à portée (3 m), l'étiquette « Rosa, marchande de poissons · 3 m ».
   En HTML par-dessus le canvas, placés à chaque image (`monde.projeter()`), cachés aux lecteurs d'écran.
-- **Bouton d'action** en bas à droite quand un point est à portée (« Parler · Rosa… », « Examiner · … ») ; au
+- **Bouton d'action** en bas à droite (en bas à gauche sur un écran tactile, #427) quand un point est à portée (« Parler · Rosa… », « Examiner · … ») ; au
   clavier, **E** ou **Entrée**.
 - **Carnet de voyage** (**J** ou bouton « Carnet ») : lieux visités (le marché, noté à l'entrée), objets trouvés avec
   leur dessin, cases « À trouver » pour les autres ; compteur « Objets : 1/2 » dans le HUD.
@@ -284,7 +284,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   camera.js       orbite, zoom, recul sans traverser un mur (rayon contre boîtes), lissage
   qualite.js      crans, départ selon l'appareil, baisse après 3 s sous 30 i/s
   chargement.js   progression du chargement des modèles (octets, ou un pas par fichier compressé)
-  commandes.js    clavier (Maj, raccourcis), joystick, pincement, molette
+  commandes.js    clavier (Maj, raccourcis), pincement, molette (déplacement : api.commandes)
 src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obstacles, emplacements, texte, couleurs),
                   lu aussi par outils/blender/<id>.py (modèle et collisions ne peuvent pas diverger) ; index.js
 src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, PNJ (apparences), objets, caméra, trajets,

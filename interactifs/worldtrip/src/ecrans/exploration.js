@@ -1,8 +1,9 @@
 /*
- * Écran d'exploration : la scène 3D en plein écran (place laissée par le bandeau), avec par-dessus, en HTML, le titre
+ * Écran d'exploration : la scène 3D en plein écran (les coins Navinum flottent en haut), avec par-dessus, en HTML, le titre
  * de la destination et le compteur d'objets, les boutons « Autour de moi », « Carnet » et « Menu », le bouton d'action
  * quand un point d'intérêt est à portée, les repères des points d'intérêt, le rappel des touches (ordinateur) et le
- * joystick (tactile). Le canvas est une image décrite ; les repères, purement visuels, sont cachés aux lecteurs
+ * joystick commun (tactile, en bas à droite, composant nv-joystick du thème ; hors de la scène pour que son toucher ne
+ * tourne pas la caméra). Le canvas est une image décrite ; les repères, purement visuels, sont cachés aux lecteurs
  * d'écran (« Autour de moi » et les annonces en tiennent lieu).
  */
 import { el } from '../affichage/dom.js';
@@ -17,8 +18,7 @@ import { echelleRepere, texteDistance } from '../logique/proximite.js';
 export function ecranExploration(actions, destination) {
     const titre = destination.titre || etatLocal.nom;
     const canvas = el('canvas', { class: 'wt-canvas', role: 'img', 'aria-label': destination.scene.texte });
-    const joystick = el('div', { class: 'wt-joystick', 'aria-hidden': 'true', hidden: true },
-        el('div', { class: 'wt-joystick__bouton' }));
+    const joystick = el('div', { class: 'nv-joystick wt-joystick', 'aria-hidden': 'true' }, el('span', { class: 'nv-joystick__bouton' }));
     const calque = el('div', { class: 'wt-reperes', 'aria-hidden': 'true' });
     const ips = etatLocal.afficherIps ? el('p', { class: 'wt-ips', 'aria-hidden': 'true' }, '…') : null;
     const touches = el('p', { class: 'wt-touches nv-petit' },
@@ -43,7 +43,7 @@ export function ecranExploration(actions, destination) {
     const detail = el('div', { class: 'wt-mission__detail' });
     const bandeau = el('section', { class: 'wt-mission', 'aria-label': 'Mission en cours', hidden: true }, pastille, detail);
     // La scène prend le focus à l'entrée (main.js) : les raccourcis Tab et Entrée y sont ceux du jeu
-    const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, calque, joystick);
+    const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, calque);
     const racine = el('section', { class: 'wt-jeu', 'aria-label': titre },
         zone,
         el('header', { class: 'wt-hud' },
@@ -53,6 +53,7 @@ export function ecranExploration(actions, destination) {
                 bouton('Carnet', actions.carnet, 'J'),
                 bouton('Menu', actions.menu, 'Escape'))),
         boutonAction,
+        joystick,
         touches);
 
     /** Repères : un losange par point d'intérêt, réutilisé d'une image à l'autre (aucune création par image). */

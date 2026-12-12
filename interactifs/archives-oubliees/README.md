@@ -30,7 +30,6 @@ librairie et expose la partie (`window.archivesPartie`) pour les essais à plusi
   - `carte.js` : lecture de la carte Tiled (calques `sol`, `murs`, `obstacles`, `collisions`, objets) ;
   - `collisions.js` : le personnage est un disque au sol, glisse le long des murs, ne les traverse jamais ;
   - `profondeur.js` : tri de profondeur par x + y du monde (pieds du personnage, centre des tuiles) ;
-  - `commandes.js` : clavier (flèches, ZQSD, WASD) et joystick virtuel ;
   - `interactions.js` : objet à portée, fiches de la configuration, objets examinés ;
   - `camera.js` : bornes de la salle et zoom selon la vue ;
   - `salles.js` : salles de la configuration, accès (énigmes requises résolues), arrivée devant la porte du retour ;
@@ -58,8 +57,8 @@ librairie et expose la partie (`window.archivesPartie`) pour les essais à plusi
 - `src/scenes/` : Phaser (chargé à l'entrée dans la salle). `salle.js` dessine et ne décide de rien ; `equipe.js` :
   les coéquipiers dans la scène (personnages, étiquettes, qui parle, signaux posés), méthodes de la même scène rangées
   à part (#370).
-- `src/interface/commandes.js` : écoute du clavier et du joystick (aucune entrée Phaser : Espace et Entrée restent
-  aux boutons de la page).
+- Commandes : celles de Navinum (`api.commandes`, #427 : clavier et joystick du thème, placé par le jeu en bas à
+  droite de la salle) ; aucune entrée Phaser : Espace et Entrée restent aux boutons de la page.
 - **Organisation des sources de la page** (#370), comme le modèle (`docs/projet/kit-developpeur.md`) ; aucun fichier
   de plus de 400 lignes, Phaser reste dans `src/scenes/` :
   - `src/main.js` : le démarrage (configuration, joueur, reprise d'une partie) et le branchement sur Navinum
@@ -113,9 +112,10 @@ la présentation de la mission s'affiche sous le premier choix. Places dans le m
 | `repere` | `{ x, y }` | bouton ou touche 4, puis toucher la salle (Entrée : à ses pieds) |
 
 Écran de jeu (#321) : la salle et les actions d'équipe (Indices, signaux, voix) sont deux zones distinctes, jamais
-l'une sur l'autre : colonne opaque à droite (ordinateur, téléphone en paysage, à gauche de la colonne du bandeau),
+l'une sur l'autre : colonne opaque à droite (ordinateur, téléphone en paysage, sous l'avatar des coins Navinum),
 barre en bas en portrait ; boutons de 56 px sur écran tactile. Le HUD (chrono, énigmes, objets examinés) reste en
-haut de la salle, sur une ligne en paysage ; joystick et « Examiner » aux coins bas de la salle. En portrait sur
+haut de la salle, entre les coins Navinum, sur une ligne en paysage ; joystick commun en bas à droite de la salle et
+« Examiner » en bas à gauche sur un écran tactile (#427). En portrait sur
 téléphone : « Tournez votre téléphone », qu'on peut ignorer (« Jouer quand même », pour toute la visite) ; en plein
 écran, le paysage est verrouillé là où l'appareil le permet (Android, `api.pleinEcran.verrouillerOrientation`).
 

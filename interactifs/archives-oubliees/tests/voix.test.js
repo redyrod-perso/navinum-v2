@@ -4,7 +4,7 @@ import {
     TOUCHE_PARLER, boutonParler, debutParole, dernierMessage, dureeLisible, libelleJoueur, libelleMoi,
     messageErreurVoix, phraseMessageMuet, phraseParole,
 } from '../src/reseau/voix.js';
-import { estToucheDeplacement } from '../src/monde/commandes.js';
+import { estToucheDeplacement } from '../../../assets/lib/navinum-api/src/modules/commandes/Commandes.js'; // commandes communes (#427)
 
 const PRET = { disponible: true, raison: null, micro: false, enregistre: false, envoi: false, restant: null, parle: null };
 

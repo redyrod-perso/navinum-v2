@@ -782,6 +782,12 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
 **Emplacement :** `public/interactifs/2c8cd72a-9b69-4b47-a1aa-27bd0aaaba65/` (**build**) ; sources Vite + **Phaser
 3.90.0** dans `interactifs/archives-oubliees/` (README du dossier : organisation, projection, carte Tiled).
 
+- **Ergonomie téléphone** (0.14.0, #427, partie 4/4) : déplacement par les commandes communes (`api.commandes`) ; le
+  joystick du thème est placé par le jeu dans la salle, en bas à droite (la colonne d'actions reste libre) ;
+  « Examiner » passe en bas à gauche sur un écran tactile. HUD et « ? » entre les coins Navinum (en portrait,
+  « Objets : 2 / 5 ») ; en paysage, bande des coins à gauche et colonne d'actions sous l'avatar. Commandes propres au
+  jeu retirées (`src/interface/commandes.js`, `src/monde/commandes.js`).
+
 - Escape game coopératif en vue isométrique (spécifications : #254). **Phase 1** : une salle jouable en solo,
   déplacement libre (flèches, ZQSD, joystick tactile), collisions et profondeur calculées dans le monde
   (`src/monde/`, testé par `npm test`), caméra bornée, trois objets à examiner (Entrée ou bouton « Examiner »,
@@ -899,6 +905,12 @@ lourde seul avec le bot) ; #361 : **design du tableau** (dessins SVG embarqués 
 ou emblèmes neutres des zones, dockers animés, décor d'entrepôt, polices sur téléphone, plateau en grand sur
 ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.md`.
 
+- **Ergonomie téléphone** (0.9.0, #427, partie 4/4) : la croix de 4 flèches laisse la place au joystick commun
+  (`api.commandes`), placé par le jeu dans une zone réservée (à droite des messages et des outils en portrait, colonne
+  de droite en paysage) : il ne couvre jamais le plateau. Un pas tout de suite, puis 5 par seconde tant qu'une
+  direction est tenue (`pasImmediat`, testé). Score de l'équipe façon arcade (`api.arcade`) dans l'en-tête, entre les
+  coins Navinum, un seul compteur pour la partie (jeu et pause) ; écrans d'accueil et de fin sous les coins.
+
 - `src/logique/monde.js` : grille, caisses, dockers ; règles de déplacement (marcher, échelles, chute, marche,
   poussée, chute des caisses, caisse lourde à deux dockers dans la seconde, heure du serveur en paramètre).
 - `src/logique/entrepot.js` : verdict (fixée, ou retour au départ / replacement), annulations (3 par entrepôt),
@@ -1010,6 +1022,11 @@ Voyages éducatifs en 3D (12-18 ans) : `interactifs/worldtrip`, identifiant `321
 moteur **Babylon.js** (kit : « Babylon.js pour la 3D », #372). Lot 1 : un joueur explore une destination, « Le
 marché », pour mesurer poids, chargement et images par seconde avant la suite (multijoueur, bot, missions,
 enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.md`.
+
+- **Ergonomie téléphone** (0.7.0, #427, partie 4/4) : déplacement par les commandes communes (`api.commandes`,
+  Entrée laissée aux raccourcis du jeu) ; joystick fixe en bas à droite, hors de la scène, masqué pendant un
+  panneau ; glisser n'importe où sur la scène tourne la caméra (avant : joystick sous le pouce dans la moitié gauche).
+  Bouton d'action en bas à gauche au toucher ; HUD entre les coins Navinum.
 
 - **Partie 1/2** : scène du marché et personnage en `.glb` construits par des scripts Blender
   (`outils/blender/`), caméra à la 3e personne qui ne passe jamais derrière un mur, commandes clavier, souris et

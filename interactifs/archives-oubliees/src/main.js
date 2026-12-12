@@ -3,26 +3,27 @@
  * équipe de 2 à 8 joueurs qui se voient bouger (phase 2, #261), avec les énigmes de la mission (phase 3, #262).
  *
  * Organisation (#370) :
- * - src/monde/ : la logique du monde (projection, carte Tiled, collisions, profondeur, commandes, objets, caméra), en
+ * - src/monde/ : la logique du monde (projection, carte Tiled, collisions, profondeur, objets, caméra), en
  *   fonctions pures sans DOM ni Phaser, testées par `npm test` ;
  * - src/reseau/ : la logique du multijoueur (interpolation des autres joueurs, forme des positions, signaux
  *   prédéfinis, équipe, chronomètre commun), en fonctions pures testées par `npm test` ;
  * - src/enigmes/ : les énigmes, pilotées par la configuration (un affichage par type générique : code, choix, ordre,
  *   association, zone), logique testée par `npm test` ;
  * - src/scenes/ : Phaser (dessin de la salle et du personnage), chargé à la demande ;
- * - src/interface/ : commandes de la page (clavier, joystick virtuel), attention, étapes du tutoriel ;
+ * - src/interface/ : attention, étapes du tutoriel ;
  * - src/etat.js : l'état de la page, à un seul endroit, et la librairie `api` ;
  * - src/ecrans/ : les écrans HTML (accueil, salon, salle, énigmes, tutoriel, fin, orientation) ;
  * - src/jeu/ : le déroulement (partie, signaux, chronomètre), la salle (portes, examen), les messages vocaux ;
  * - src/main.js (ce fichier) : le démarrage et le branchement sur Navinum.
  *
  * Navinum, uniquement par la librairie @navinum/api (aucun fetch ni stockage direct, vérifié par la CI) :
- * configuration (fiches des objets, énigmes sans leurs secrets, vitesse, durée), joueur, bandeau, événements de jeu
+ * configuration (fiches des objets, énigmes sans leurs secrets, vitesse, durée), joueur, coins Navinum (`api.bandeau`),
+ * commandes communes (`api.commandes` : clavier et joystick, #427), événements de jeu
  * (XP), équipe (`api.multijoueur` : l'hôte crée un groupe privé et partage son code ou son lien, puis lance la
  * partie), positions (`partie.positions`) et signaux (`partie.signaler`), présence, chronomètre commun
  * (`api.horloge`, échéance de l'épreuve), énigmes vérifiées par le serveur (`partie.verifier`, dépendances, validation
  * à deux, indices progressifs `partie.indice`, indices répartis `partie.onPart` / `partager`). Pas de pause : le jeu
- * se joue en direct à plusieurs (décision du porteur) ; aucune action n'est donc déclarée au bandeau.
+ * se joue en direct à plusieurs (décision du porteur) ; aucune action n'est donc déclarée aux coins.
  */
 import './styles.css';
 import { apresIdentification, ecranPseudo } from './ecrans/accueil.js';

@@ -28,7 +28,7 @@ Aucun fichier de plus de 400 lignes ; chaque module n'importe que ce dont il a b
 | `src/ecrans/` | un fichier par écran : `accueil.js` (hors ligne ; en ligne, les écrans communs d'entrée en partie), `pause.js` (annonce du premier entrepôt, pause après un entrepôt réglé), `jeu.js` (construction et mise à jour, outils, vote, verdict), `fin.js` (résultats, inventaire, événement de fin) ; `commun.js` (légende, annonce d'un entrepôt, fiches, messages) ; `rendre.js` choisit l'écran d'après l'état partagé et l'heure |
 | `src/jeu/` | ce que fait la page : `partie.js` (équipe branchée, état reçu, battement de 250 ms), `arbitrage.js` (tâches de l'arbitre), `verdict.js`, `carnet.js`, `bot.js` (bots animés), `commandes.js` (actions du joueur), `positions.js` (signal `pos`), `ecrire.js` (écriture par `modifier()`) |
 | `src/logique/` | les règles, en fonctions pures testées (ci-dessous) |
-| `src/affichage/` | plateau, commandes (croix, clavier), dessins SVG, outils DOM |
+| `src/affichage/` | plateau, commandes (joystick commun, clavier), dessins SVG, outils DOM |
 | `src/reseau/equipe.js` | l'équipe en ligne (`partie`) ou sur cet appareil (`equipeLocale`) |
 
 ## Logique du jeu (`src/logique/`, #346)
@@ -60,7 +60,7 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
 ## Affichage : partie seule, hors ligne (#346 partie 2)
 
 - **Écrans** (`src/ecrans/`) : accueil minimal, intro d'un entrepôt (lieu, consigne, temps), **jeu** (en-tête : entrepôt
-  n/N, lieu, temps restant, annulations ; légende des zones ; plateau ; outils ; croix), **verdict** de chaque caisse
+  n/N, lieu, temps restant, annulations ; légende des zones ; plateau ; outils ; joystick), **verdict** de chaque caisse
   (fiche, ou « Ce n'est pas sa place ! », dans la zone réservée sous le plateau, à côté en paysage ; elle se ferme
   seule ou par ×), **bilan** d'un entrepôt (plateau gardé, fiches, erreurs, points, « Entrepôt suivant », voir
   « Ergonomie » plus bas), **fin de partie** (score
@@ -70,8 +70,11 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
   zones repérées par une **lettre** (A, B, C…) et nommées dans la légende (un nom de pays ne tient pas dans une case
   de 32 px à 11 px) ; caisse lourde : double bordure et « ×2 » ; fixée : cadenas ; coincée : contour pointillé ;
   nom d'une marchandise près de sa caisse (`montrerNom()`, case tapée : `onCase`).
-- **Commandes** (`src/affichage/commandes.js`) : croix de 4 boutons de 52 px (maintien = 5 pas par seconde), flèches
-  ou ZQSD, **U** annuler ; l'écouteur clavier ne vit que pendant le jeu.
+- **Commandes** (`src/affichage/commandes.js`, #427) : commandes communes de Navinum (`api.commandes`) : flèches,
+  ZQSD ou WASD, joystick translucide sur un écran tactile, placé par le jeu dans sa zone réservée (jamais sur le
+  plateau). Un pas tout de suite, puis 5 pas par seconde tant qu'une direction est tenue ; au clavier, la dernière
+  direction enfoncée l'emporte. U annule, C ouvre le carnet. Score de l'équipe façon arcade (`api.arcade`) dans
+  l'en-tête, entre les coins Navinum.
 - **Bot** : il se déplace seul (voir « Le bot » plus bas) ; sur la même case que le joueur, il pousse avec lui les
   caisses lourdes, puis le joueur le rejoint s'il peut y marcher (`jouerAvecCoequipier()`).
 - **Hors ligne** : sans Navinum (`configuration.charger()` rend la source `manifeste`), la configuration vient des
@@ -111,7 +114,7 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
   vote, la question remplace les outils.
 - **Mise en page** : portrait (une colonne, plateau sur la place restante, `100dvh` sous le bandeau ; toutes les
   autres lignes ont une hauteur fixe, #360) ; paysage (≤ 500 px de haut) : outils et zone réservée à gauche, plateau
-  au centre, croix à droite, consigne et ligne du coéquipier masquées ; les outils y sont en colonne, et la question
+  au centre, joystick à droite, consigne et ligne du coéquipier masquées ; les outils y sont en colonne, et la question
   d'un vote ou d'une confirmation garde sa hauteur (`flex: none`, deux lignes au plus, #378).
 
 ## Le bot (#347 partie 2)

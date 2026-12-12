@@ -23,7 +23,7 @@ export const TUTORIEL_DEFAUT = {
     proposition: 'Première visite ? Un tutoriel d’une minute vous montre les commandes.',
     avertissement: 'La partie continue pour vos coéquipiers et le chronomètre tourne pendant le tutoriel.',
     etapes: {
-        deplacer: { titre: 'Se déplacer', texte: 'Le joystick en bas à gauche, ou les flèches (ZQSD) du clavier, déplacent votre personnage.' },
+        deplacer: { titre: 'Se déplacer', texte: 'Le joystick en bas à droite, ou les flèches (ZQSD) du clavier, déplacent votre personnage.' },
         examiner: { titre: 'Examiner un objet', texte: 'Approchez-vous d’un objet marqué d’une loupe : le bouton « Examiner » s’allume. Touchez-le, ou appuyez sur Entrée.' },
         enigme: { titre: 'Répondre à une énigme', texte: 'Certains objets cachent une énigme : écrivez votre réponse dans le panneau de l’objet et validez.' },
         indice: { titre: 'Les indices', texte: 'Bloqué ? « Indices » montre ceux que vous détenez, à partager avec l’équipe, et permet d’en demander un.' },

@@ -12,13 +12,13 @@ import { presentsDuVote } from '../logique/arbitrage.js';
 import { presentsDe } from '../logique/briques.js';
 import { enAttenteDeVerdict, mondeAffiche, voteOuvert } from '../logique/equipe.js';
 import { duree, majuscule } from '../logique/libelles.js';
-import { ctx, enJeu, etat, ficheDe, joueurs, maintenant, moi, noms, nomZone, objet, seulAvecLeBot, textes } from '../etat.js';
+import { api, ctx, enJeu, etat, ficheDe, joueurs, maintenant, moi, noms, nomZone, objet, seulAvecLeBot, textes } from '../etat.js';
 import { contenuDuCarnet, ouvrirCarnet, rendreCarnet } from '../jeu/carnet.js';
 import {
     bouger, demanderRecommencer, faireAnnuler, faireRevenir, nommerCaisseEn, proposerRecommencer, touche, voterRecommencer,
 } from '../jeu/commandes.js';
 import { envoyerPositions, poserMesDockers } from '../jeu/positions.js';
-import { afficher, dockersAffiches, legendeDe, titreIllustre, titreRange } from './commun.js';
+import { afficher, arcadeDans, dockersAffiches, legendeDe, titreIllustre, titreRange } from './commun.js';
 
 export function construireJeu(p) {
     const t = textes();
@@ -29,10 +29,15 @@ export function construireJeu(p) {
         onCase: (x, y) => { if (enJeu()) nommerCaisseEn(plateau, mondeAffiche(etat.partage, ctx()), x, y); },
     });
     plateau.creer(mondeAffiche(p, ctx()));
-    const commandes = etat.vue?.commandes || new Commandes({ onPas: bouger, onTouche: touche });
+    const commandes = etat.vue?.commandes || new Commandes(api, { onPas: bouger, onTouche: touche });
     const temps = el('span', { class: 'en-temps', role: 'timer', 'aria-label': 'Temps restant' });
     const annulations = el('span', { class: 'en-annulations' });
     const legende = legendeDe(p.zones);
+    // En-tête entre les coins Navinum (#427) : lieu, score arcade de l'équipe, temps, annulations
+    const entete = el('header', { class: 'en-entete' },
+        el('span', { class: 'en-entete__lieu' }, `${p.entrepot + 1}/${p.plans.length} · ${t.lieux?.[ref.difficulte] || ''}`));
+    arcadeDans(entete, p.score);
+    entete.append(temps, annulations);
     const message = el('p', { class: 'en-message', role: 'status' });
     const verdictBandeau = el('div', { class: 'en-verdict', role: 'status', hidden: true });
     const outils = el('div', { class: 'en-outils', role: 'group', 'aria-label': 'Outils' });
@@ -48,14 +53,12 @@ export function construireJeu(p) {
     carnet.addEventListener('close', () => { etat.cleCarnet = ''; });
     etat.vue = { plateau, commandes, temps, annulations, message, verdict: verdictBandeau, outils, coequipier, blocage, carnet };
     afficher(el('section', { class: 'en-jeu', 'aria-label': `${majuscule(t.entrepot)} ${p.entrepot + 1}` },
-        el('header', { class: 'en-entete' },
-            el('span', { class: 'en-entete__lieu' }, `${p.entrepot + 1}/${p.plans.length} · ${t.lieux?.[ref.difficulte] || ''}`),
-            temps, annulations),
+        entete,
         el('p', { class: 'en-consigne' }, etat.config.consigne || t.consigne),
         legende,
         el('div', { class: 'en-centre' }, plateau.racine),
         infos, outils,
-        el('div', { class: 'en-commandes' }, commandes.croix()),
+        el('div', { class: 'en-commandes' }, commandes.joystick),
         carnet));
     commandes.brancher();
     poserMesDockers();

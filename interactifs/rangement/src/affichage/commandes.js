@@ -1,102 +1,80 @@
 /*
- * Commandes du jeu : croix tactile (4 boutons) et clavier (flèches ou ZQSD, U annuler, C carnet). Maintenir une
- * direction répète le pas (5 pas par seconde) ; la dernière direction enfoncée l'emporte. L'écouteur clavier ne vit que
- * pendant le jeu (`brancher()` / `debrancher()`) et ignore les touches tapées dans un champ ou un panneau ouvert.
+ * Commandes du jeu : les commandes communes de Navinum (`api.commandes`, #427) : flèches, ZQSD ou WASD au clavier,
+ * joystick translucide sur un écran tactile ; plus U (annuler) et C (carnet). Maintenir une direction répète le pas
+ * (5 pas par seconde) ; au clavier, la dernière direction enfoncée l'emporte. Les commandes ne vivent que pendant le
+ * jeu (`brancher()` / `debrancher()`) et ignorent les touches tapées dans un champ ou un panneau ouvert.
  */
 import { el } from './dom.js';
 
 /** Intervalle entre deux pas quand une direction est tenue (ms) : 5 pas par seconde. */
 export const REPETITION = 200;
 
-const TOUCHES = {
-    ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite',
-    z: 'haut', s: 'bas', q: 'gauche', d: 'droite',
-};
-const FLECHES = { haut: '▲', gauche: '◀', droite: '▶', bas: '▼' };
-const LIBELLES = { haut: 'Monter', gauche: 'Aller à gauche', droite: 'Aller à droite', bas: 'Descendre' };
+/**
+ * Prochain pas quand la direction tenue change : un pas tout de suite si elle change (ou reprend), rien si elle reste
+ * la même (la répétition s'en charge) ou si plus rien n'est tenu.
+ * @param {string|null} avant - Direction tenue jusque-là
+ * @param {string|null} maintenant - Direction tenue désormais
+ * @returns {string|null}
+ */
+export function pasImmediat(avant, maintenant) {
+    return maintenant && maintenant !== avant ? maintenant : null;
+}
 
 export class Commandes {
     /**
+     * @param {Object} api - instance de @navinum/api
      * @param {{onPas: (sens: string) => void, onTouche: (touche: string) => boolean}} options - `onTouche` : autre
      *   touche (U…) ; vrai si elle a été prise en compte
      */
-    constructor({ onPas, onTouche }) {
+    constructor(api, { onPas, onTouche }) {
+        this.api = api;
         this.onPas = onPas;
         this.onTouche = onTouche;
-        this.tenues = [];
+        this.communes = null;
+        this.tenue = null;
         this.minuteur = null;
-        this.clavierBas = (e) => {
+        // Joystick placé par le jeu (composant nv-joystick du thème) dans sa zone réservée de l'écran de jeu
+        this.joystick = el('div', { class: 'nv-joystick en-joystick', 'aria-hidden': 'true' }, el('span', { class: 'nv-joystick__bouton' }));
+        this.autresTouches = (e) => {
             if (e.target.closest?.('input, textarea, select, dialog') || e.ctrlKey || e.metaKey || e.altKey) return;
-            const sens = TOUCHES[e.key] || TOUCHES[e.key.toLowerCase?.()];
-            if (sens) {
-                e.preventDefault();
-                if (!e.repeat) this.tenir(sens);
-                return;
-            }
             if (this.onTouche(e.key.toLowerCase())) e.preventDefault();
         };
-        this.clavierHaut = (e) => {
-            const sens = TOUCHES[e.key] || TOUCHES[e.key.toLowerCase?.()];
-            if (sens) this.lacher(sens);
-        };
-        this.toutLacher = () => { this.tenues = []; this.arreter(); };
     }
 
     brancher() {
-        window.addEventListener('keydown', this.clavierBas);
-        window.addEventListener('keyup', this.clavierHaut);
-        window.addEventListener('blur', this.toutLacher);
+        if (this.communes) return;
+        // Entrée reste aux boutons du jeu (touchesAction vide)
+        this.communes = this.api.commandes.ecouter({ joystick: this.joystick, touchesAction: [] });
+        this.communes.onChange(() => this.suivre());
+        window.addEventListener('keydown', this.autresTouches);
     }
 
     debrancher() {
-        window.removeEventListener('keydown', this.clavierBas);
-        window.removeEventListener('keyup', this.clavierHaut);
-        window.removeEventListener('blur', this.toutLacher);
-        this.toutLacher();
+        window.removeEventListener('keydown', this.autresTouches);
+        this.communes?.arreter();
+        this.communes = null;
+        this.tenue = null;
+        this.arreter();
     }
 
-    /** Direction enfoncée : un pas tout de suite, puis un pas toutes les 200 ms tant qu'elle est tenue. */
-    tenir(sens) {
-        this.tenues = [...this.tenues.filter(d => d !== sens), sens];
-        this.onPas(sens);
+    /** La direction tenue a changé : un pas tout de suite, puis un pas toutes les 200 ms tant qu'elle est tenue. */
+    suivre() {
+        const sens = this.communes?.directionCardinale() ?? null;
+        const pas = pasImmediat(this.tenue, sens);
+        this.tenue = sens;
+        if (!sens) { this.arreter(); return; }
+        if (!pas) return;
+        this.onPas(pas);
         this.arreter();
         this.minuteur = setInterval(() => {
-            const actuelle = this.tenues.at(-1);
+            const actuelle = this.communes?.directionCardinale();
             if (actuelle) this.onPas(actuelle);
-            else this.arreter();
+            else { this.tenue = null; this.arreter(); }
         }, REPETITION);
-    }
-
-    lacher(sens) {
-        this.tenues = this.tenues.filter(d => d !== sens);
-        if (!this.tenues.length) this.arreter();
     }
 
     arreter() {
         clearInterval(this.minuteur);
         this.minuteur = null;
-    }
-
-    /** Croix tactile : 4 boutons (52 px), appui maintenu = pas répétés. */
-    croix() {
-        const boutons = Object.keys(FLECHES).map((sens) => {
-            const bouton = el('button', { type: 'button', class: `en-fleche en-fleche--${sens}`, 'aria-label': LIBELLES[sens] }, FLECHES[sens]);
-            bouton.addEventListener('pointerdown', (e) => {
-                e.preventDefault();
-                bouton.setPointerCapture?.(e.pointerId);
-                bouton.classList.add('en-fleche--appuyee');
-                this.tenir(sens);
-            });
-            const lacher = () => {
-                bouton.classList.remove('en-fleche--appuyee');
-                this.lacher(sens);
-            };
-            for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) bouton.addEventListener(type, lacher);
-            bouton.addEventListener('contextmenu', (e) => e.preventDefault());
-            // Clavier sur le bouton (Entrée, Espace) : un pas
-            bouton.addEventListener('click', (e) => { if (e.detail === 0) this.onPas(sens); });
-            return bouton;
-        });
-        return el('div', { class: 'en-croix', role: 'group', 'aria-label': 'Déplacements' }, boutons);
     }
 }

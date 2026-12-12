@@ -1,7 +1,12 @@
 /* Styles propres au jeu : uniquement des variables --nv-* du thème Navinum (marque blanche, aucune couleur en dur).
    La scène 3D garde ses propres couleurs (graphismes du jeu) ; tout le texte est en HTML par-dessus.
-   Règles « Smartphones » du kit : la page ne défile pas pendant l'exploration, hauteur en 100dvh moins la place du
-   bandeau (qui réserve sa marge sur body, et passe en colonne à droite en paysage), zones de toucher de 44 px. */
+   Règles « Smartphones » du kit : la page ne défile pas pendant l'exploration (100dvh), zones de toucher de 44 px. Les
+   coins Navinum (#427) flottent en haut : portail et plein écran à gauche (en colonne sur téléphone en paysage),
+   avatar à droite ; le jeu ne pose rien dessous. */
+:root {
+    --wt-coins: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge)); /* un coin Navinum et sa marge */
+    --wt-coin-gauche: calc(2 * var(--nv-coins-taille) + var(--nv-esp-1) + 2 * var(--nv-coins-marge)); /* portail + plein écran */
+}
 .wt-attente { padding: var(--nv-esp-4); }
 
 /* Chargement : panneau centré, la scène se prépare derrière (cachée) */
@@ -9,10 +14,9 @@
     min-height: 100dvh;
     display: grid;
     place-items: center;
-    padding: var(--nv-esp-4) max(var(--nv-esp-4), env(safe-area-inset-left));
+    padding: calc(var(--wt-coins) + env(safe-area-inset-top)) max(var(--nv-esp-4), env(safe-area-inset-left)) var(--nv-esp-4);
     box-sizing: border-box;
 }
-body.nv-avec-bandeau .wt-app--chargement { min-height: calc(100dvh - var(--nv-bandeau-hauteur, 0px)); }
 .wt-chargement { width: min(36rem, 100%); box-sizing: border-box; }
 .wt-chargement h1 { margin-block: 0 var(--nv-esp-2); }
 .wt-chargement__jeu { margin: 0; text-transform: uppercase; letter-spacing: 0.08em; font-size: var(--nv-taille-petite); }
@@ -35,9 +39,8 @@ body.nv-avec-bandeau .wt-app--chargement { min-height: calc(100dvh - var(--nv-ba
 .wt-chargement__commandes { margin: 0 0 var(--nv-esp-3); padding-inline-start: var(--nv-esp-4); display: grid; gap: var(--nv-esp-1); }
 .wt-chargement__entrer { min-height: 44px; min-width: 10rem; }
 
-/* Exploration : la scène occupe toute la place laissée par le bandeau ; HUD sur fond sombre semi-opaque */
+/* Exploration : la scène occupe tout l'écran ; HUD sur fond sombre semi-opaque */
 .wt-jeu { position: relative; height: 100dvh; overflow: hidden; background: var(--nv-fond-profond); }
-body.nv-avec-bandeau .wt-jeu { height: calc(100dvh - var(--nv-bandeau-hauteur, 0px)); }
 body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-scene { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; }
 .wt-canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
@@ -49,13 +52,14 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     color: var(--nv-texte);
     pointer-events: none;
 }
-/* Haut : titre et compteur à gauche, boutons à droite ; seuls les boutons reçoivent le pointeur */
+/* Haut, entre les coins Navinum : titre et compteur à gauche, boutons à droite ; seuls les boutons reçoivent le
+   pointeur */
 .wt-hud {
     position: absolute;
     z-index: 1;
-    top: var(--nv-esp-2);
-    left: max(var(--nv-esp-2), env(safe-area-inset-left));
-    right: max(var(--nv-esp-2), env(safe-area-inset-right));
+    top: calc(var(--nv-coins-marge) + env(safe-area-inset-top));
+    left: calc(var(--wt-coin-gauche) + env(safe-area-inset-left));
+    right: calc(var(--wt-coins) + env(safe-area-inset-right));
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
@@ -78,7 +82,8 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-ips { margin: 0; font-size: var(--nv-taille-petite); font-variant-numeric: tabular-nums; }
 .wt-touches { position: absolute; z-index: 1; bottom: var(--nv-esp-2); left: max(var(--nv-esp-2), env(safe-area-inset-left)); max-width: calc(100% - 2 * var(--nv-esp-2) - 16rem); }
 
-/* Bouton d'action (« Parler · Rosa… ») : en bas à droite, sous le pouce droit, quand un point est à portée */
+/* Bouton d'action (« Parler · Rosa… ») : quand un point est à portée ; en bas à droite à la souris, en bas à gauche sur
+   un écran tactile (le joystick commun est à droite, sous le pouce, #427) */
 .wt-action {
     position: absolute;
     z-index: 1;
@@ -89,6 +94,9 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     box-shadow: var(--nv-ombre);
 }
 .wt-action[hidden] { display: none; }
+@media (pointer: coarse) {
+    .wt-action { right: auto; left: max(var(--nv-esp-3), env(safe-area-inset-left)); max-width: min(16rem, calc(100% - var(--nv-joystick-taille) - 3 * var(--nv-esp-3))); }
+}
 
 /* Repères des points d'intérêt : losange jaune au-dessus de chacun (position posée par le jeu à chaque image) */
 .wt-reperes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -220,20 +228,9 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-aide { margin: 0; padding-inline-start: var(--nv-esp-4); display: grid; gap: var(--nv-esp-1); }
 
 /* Joystick : apparaît sous le pouce (position posée par le jeu), seulement pendant l'appui */
-.wt-joystick {
-    position: absolute;
-    width: 112px;
-    height: 112px;
-    margin: -56px 0 0 -56px;
-    display: grid;
-    place-items: center;
-    border: 2px solid var(--nv-bordure-forte);
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--nv-surface) 45%, transparent);
-    pointer-events: none;
-}
-.wt-joystick[hidden] { display: none; }
-.wt-joystick__bouton { width: 52px; height: 52px; border-radius: 50%; background: var(--nv-accent); box-shadow: var(--nv-ombre); }
+/* Joystick commun (composant nv-joystick du thème, api.commandes) : en bas à droite de l'écran de jeu, au-dessus de la
+   scène (hors d'elle : le toucher sur le joystick ne tourne pas la caméra) */
+.wt-jeu .wt-joystick { position: absolute; z-index: 1; }
 
 /* Missions (#392) : bandeau de la mission en cours sous le titre du HUD (pastille repliable en paysage court) */
 .wt-mission { flex-basis: 100%; max-width: 22rem; margin-block: var(--nv-esp-1); }
@@ -337,10 +334,10 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-hud__bouton { padding-inline: var(--nv-esp-2); }
 }
 
-/* Téléphone en paysage : la hauteur manque ; le bandeau passe en colonne à droite, la scène prend toute la hauteur */
+/* Téléphone en paysage : la hauteur manque ; le coin gauche des coins Navinum passe en colonne, le jeu lui laisse une
+   bande à gauche */
 @media (orientation: landscape) and (max-height: 500px) {
-    body.nv-avec-bandeau .wt-jeu { height: 100dvh; }
-    body.nv-avec-bandeau     .wt-app--chargement { padding-block: var(--nv-esp-2); }
+    .wt-app--chargement { padding: var(--nv-esp-2) var(--nv-esp-2) var(--nv-esp-2) calc(var(--wt-coins) + env(safe-area-inset-left)); }
     .wt-chargement { padding: var(--nv-esp-3); width: min(44rem, 100%); }
     .wt-chargement h1 { font-size: var(--nv-taille-titre-3); margin: 0; }
     .wt-chargement__accueil { margin-block: var(--nv-esp-1); font-size: var(--nv-taille-petite); }
@@ -348,15 +345,12 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     /* Commandes sur deux colonnes, sous-titre masqué (le rappel reste dans la liste) */
     .wt-chargement__sous-titre { display: none; }
     .wt-chargement__commandes { grid-template-columns: 1fr 1fr; font-size: var(--nv-taille-petite); margin-block: var(--nv-esp-2); }
-    .wt-hud { top: var(--nv-esp-1); }
+    .wt-hud { top: var(--nv-esp-1); left: calc(var(--wt-coins) + env(safe-area-inset-left)); }
     .wt-hud__titre { font-size: var(--nv-taille); }
     /* Boutons du HUD en colonne à droite : sur une seule ligne avec le titre, ils prendraient deux lignes */
     .wt-hud { flex-wrap: nowrap; }
     .wt-hud__boutons { flex-direction: column; align-items: stretch; }
     .wt-panneau { max-height: calc(100dvh - 2 * var(--nv-esp-2)); padding: var(--nv-esp-3); }
-    /* Les panneaux évitent la colonne du bandeau (à droite en paysage) */
-    body.nv-avec-bandeau .wt-panneau { max-width: calc(100% - var(--nv-bandeau-colonne, 0px) - 2 * var(--nv-esp-2)); translate: calc(var(--nv-bandeau-colonne, 0px) / -2) 0; }
-    body.nv-avec-bandeau .wt-panneau--dialogue { translate: none; margin-right: calc(var(--nv-bandeau-colonne, 0px) + var(--nv-esp-2) + env(safe-area-inset-right)); }
     .wt-panneau__titre { font-size: var(--nv-taille); margin-bottom: var(--nv-esp-1); }
     .wt-fiche__dessin { width: 112px; max-height: 84px; }
     .wt-action { bottom: var(--nv-esp-2); }

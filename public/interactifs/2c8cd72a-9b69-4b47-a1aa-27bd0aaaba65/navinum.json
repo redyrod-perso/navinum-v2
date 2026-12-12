@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Austria_-_Admont_Abbey_Library_-_1277.jpg",
     "licence": "CC BY-SA 3.0"
   },
-  "version": "0.13.1",
+  "version": "0.14.0",
   "editeur": "Navinum",
   "description": "Escape game coopératif en vue isométrique (prototype, mission « La bibliothèque interdite ») : en équipe de 2 à 8 (l'hôte crée l'équipe et partage un code ou un lien) ou seul pour s'entraîner, explorez les trois salles des archives (vestibule, salle des chroniques, observatoire), reliées par des portes qui s'ouvrent au fil des énigmes, rassemblez les indices répartis entre vous et résolvez ensemble les énigmes cachées dans les objets (code, choix, chronologie, association, image), vérifiées par le serveur, avant la fin du chronomètre commun.",
   "source_type": "html5",
@@ -179,7 +179,7 @@
                     "type": "string",
                     "format": "textarea",
                     "maxLength": 300,
-                    "default": "Le joystick en bas à gauche, ou les flèches (ZQSD) du clavier, déplacent votre personnage."
+                    "default": "Le joystick en bas à droite, ou les flèches (ZQSD) du clavier, déplacent votre personnage."
                   }
                 }
               },
