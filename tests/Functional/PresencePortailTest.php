@@ -149,7 +149,10 @@ class PresencePortailTest extends WebTestCase
             'donnees' => json_encode(['status' => 'playing', 'interactif' => $this->jeu, 'players' => [['name' => 'Léa', 'visiteur' => $lea]]]),
         ]);
 
-        $this->assertSame(401, $this->appel('GET', '/api/portail/presence/visibles')['status'], 'pseudos réservés aux visiteurs connectés');
+        $sansJeton = $this->appel('GET', '/api/portail/presence/visibles');
+        $this->assertSame([401, 'NON_IDENTIFIE'], [$sansJeton['status'], $sansJeton['body']['code']], 'pseudos réservés aux visiteurs connectés');
+        $parInvite = $this->appel('GET', '/api/portail/presence/visibles', $invite);
+        $this->assertSame([401, 'NON_IDENTIFIE'], [$parInvite['status'], $parInvite['body']['code']], 'un invité ne voit que les nombres');
         $r = $this->appel('GET', '/api/portail/presence/visibles', $jetonMoi);
         $this->assertSame(200, $r['status'], $r['brut']);
         $this->assertSame(['Inès', 'Léa Martin'], array_column($r['body']['joueurs'], 'pseudo'), 'ni le compte qui ne se montre pas, ni l\'invité, ni moi');
@@ -178,6 +181,20 @@ class PresencePortailTest extends WebTestCase
         }
         $r = $this->appel('GET', '/api/portail/presence/visibles', $jeton);
         $this->assertSame([429, 'TROP_DE_REQUETES'], [$r['status'], $r['body']['code']]);
+    }
+
+    /** Tout un musée sort par la même adresse : les jetons sont comptés par visiteur connecté, pas par adresse. */
+    public function testJetonsLimitesParVisiteurPasParAdresse(): void
+    {
+        [$jetonA] = $this->compte('Avide', false);
+        [$jetonB] = $this->compte('Bienvenu', false);
+        for ($i = 0; $i < 30; ++$i) {
+            $this->assertSame(200, $this->appel('POST', '/api/portail/presence/abonnement', $jetonA)['status']);
+        }
+        $refus = $this->appel('POST', '/api/portail/presence/abonnement', $jetonA);
+        $this->assertSame([429, 'TROP_DE_REQUETES'], [$refus['status'], $refus['body']['code']], '30 par minute et par visiteur');
+        $this->assertSame(200, $this->appel('POST', '/api/portail/presence/abonnement', $jetonB)['status'], 'un autre visiteur, même adresse : servi');
+        $this->assertSame(200, $this->appel('POST', '/api/portail/presence/abonnement')['status'], 'sans connexion : limite par adresse, plus large');
     }
 
     public function testNombresPubliesQuandIlsChangentEtTachePlanifiee(): void

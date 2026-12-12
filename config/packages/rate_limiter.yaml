@@ -40,11 +40,16 @@ framework:
             policy: sliding_window
             limit: 60
             interval: '1 minute'
-        # Présence du portail (#400) : jetons d'abonnement par adresse (une page en demande un par ouverture et toutes les
-        # 4 h), liste des visiteurs visibles par visiteur
+        # Présence du portail (#400) : jetons d'abonnement (une page en demande un par ouverture et toutes les 4 h) par
+        # visiteur connecté, ou par adresse sans connexion (largement : tout un musée sort par la même adresse) ; liste des
+        # visiteurs visibles par visiteur
         presence_abonnement:
             policy: sliding_window
             limit: 30
+            interval: '1 minute'
+        presence_abonnement_ip:
+            policy: sliding_window
+            limit: 600
             interval: '1 minute'
         presence_visibles:
             policy: sliding_window
@@ -84,7 +89,7 @@ when@test:
                 policy: sliding_window
                 limit: 100000
                 interval: '1 minute'
-            presence_abonnement:
+            presence_abonnement_ip:
                 policy: sliding_window
                 limit: 100000
                 interval: '1 minute'

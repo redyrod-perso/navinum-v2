@@ -3,6 +3,7 @@
 namespace App\Controller\Api;
 
 use App\Portail\EnCeMoment;
+use App\Service\CompteVisiteur;
 use App\Service\VisiteurToken;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -16,12 +17,13 @@ use Symfony\Component\Routing\Attribute\Route;
  *
  * - POST /api/portail/presence/abonnement → { mercure: { hub, jeton, expire, topic } } : la page qui s'abonne au canal
  *   compte parmi les présents ; corps facultatif `{ exposition, interactif }` (où est la page). Bearer visiteur
- *   facultatif (sans lui, la page compte pour un visiteur). 30 par minute et par adresse.
+ *   facultatif (sans lui, la page compte pour un visiteur). 30 par minute et par visiteur connecté ; sans Bearer, 600
+ *   par minute et par adresse (les visiteurs d'un musée partagent souvent la même adresse).
  * - GET  /api/portail/presence → { disponible, musee, expositions: {id: n}, interactifs: {id: n} } : nombres seulement,
  *   pour tous (public).
  * - GET  /api/portail/presence/visibles?exposition=&q= → { disponible, total, joueurs: [{ pseudo, avatar,
- *   avatarReglages, expositions, interactifs, enPartie, partie }] } : visiteurs qui se montrent aux autres ; Bearer
- *   obligatoire ; 30 par minute et par visiteur.
+ *   avatarReglages, expositions, interactifs, enPartie, partie }] } : visiteurs qui se montrent aux autres ; Bearer d'un
+ *   compte obligatoire (un invité : 401) ; 30 par minute et par visiteur.
  *
  * Refus : 400 `VALIDATION`, 401 `NON_IDENTIFIE`, 429 `TROP_DE_REQUETES`.
  */
@@ -31,6 +33,7 @@ final class PresenceController extends AbstractController
         private readonly EnCeMoment $enCeMoment,
         private readonly VisiteurToken $jetons,
         #[Autowire(service: 'limiter.presence_abonnement')] private readonly RateLimiterFactory $limiteAbonnement,
+        #[Autowire(service: 'limiter.presence_abonnement_ip')] private readonly RateLimiterFactory $limiteAbonnementIp,
         #[Autowire(service: 'limiter.presence_visibles')] private readonly RateLimiterFactory $limiteVisibles,
     ) {
     }
@@ -38,7 +41,12 @@ final class PresenceController extends AbstractController
     #[Route('/api/portail/presence/abonnement', name: 'api_portail_presence_abonnement', methods: ['POST'])]
     public function abonnement(Request $request): JsonResponse
     {
-        if (!$this->limiteAbonnement->create((string) $request->getClientIp())->consume()->isAccepted()) {
+        // Par visiteur s'il est connecté ; sinon par adresse, plus largement (tout un musée sort par la même adresse)
+        $visiteur = $this->jetons->fromRequest($request);
+        $limite = null !== $visiteur
+            ? $this->limiteAbonnement->create($visiteur->getId()->toRfc4122())
+            : $this->limiteAbonnementIp->create((string) $request->getClientIp());
+        if (!$limite->consume()->isAccepted()) {
             return self::trop();
         }
         $corps = '' === $request->getContent() ? [] : json_decode($request->getContent(), true);
@@ -46,7 +54,7 @@ final class PresenceController extends AbstractController
             return new JsonResponse(['error' => 'Corps JSON invalide.', 'code' => 'VALIDATION'], 400);
         }
 
-        return $this->json(['mercure' => $this->enCeMoment->abonnement($this->jetons->fromRequest($request), $corps['exposition'] ?? null, $corps['interactif'] ?? null)]);
+        return $this->json(['mercure' => $this->enCeMoment->abonnement($visiteur, $corps['exposition'] ?? null, $corps['interactif'] ?? null)]);
     }
 
     #[Route('/api/portail/presence', name: 'api_portail_presence', methods: ['GET'])]
@@ -59,7 +67,8 @@ final class PresenceController extends AbstractController
     public function visibles(Request $request): JsonResponse
     {
         $visiteur = $this->jetons->fromRequest($request);
-        if (null === $visiteur) {
+        // Comptes seulement (décision du porteur) : un invité, qui ne peut pas se montrer, ne voit que les nombres
+        if (null === $visiteur || CompteVisiteur::TYPE !== $visiteur->getType() || !$visiteur->isActive()) {
             return new JsonResponse(['error' => 'Connectez-vous pour voir qui joue en ce moment.', 'code' => 'NON_IDENTIFIE'], 401);
         }
         if (!$this->limiteVisibles->create($visiteur->getId()->toRfc4122())->consume()->isAccepted()) {

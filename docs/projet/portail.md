@@ -119,7 +119,8 @@
   étape `termine`/`en_cours`, partie à `reprendre` de moins de 7 jours). Service `App\Portail\Portail`.
 - **« En ce moment » : présence du portail (#400, partie 1 : serveur)** : service `App\Portail\EnCeMoment`, sans table.
   - **Collecte** : chaque page (portail, jeu) demande `POST /api/portail/presence/abonnement` `{ exposition?, interactif? }`
-    (Bearer facultatif ; 30/min par IP) et s'abonne au canal Mercure `/navinum/presence` ; le jeton porte, signé par le
+    (Bearer facultatif ; 30/min par visiteur connecté, sinon 600/min par adresse : les visiteurs d'un musée sortent souvent
+    par la même adresse) et s'abonne au canal Mercure `/navinum/presence` ; le jeton porte, signé par le
     serveur, `{ visiteur, exposition, interactif }` (visiteur null sans connexion). Le hub sait qui est abonné ; la page
     fermée, l'abonnement disparaît : **rien n'est gardé après le départ** (ni table, ni journal des visiteurs : la ligne
     `presence` du journal temps réel ne porte que des noms de joueurs, ici aucun).
@@ -131,7 +132,8 @@
   - **Se montrer aux autres** : `Visiteur.montrerAuxAutres` (« Me montrer aux autres visiteurs »), **décochée par
     défaut**, compte seulement (un invité : 400 `VALIDATION`) ; `GET|PATCH /api/visiteur/moi/profil` (`montrerAuxAutres`),
     dans l'export (`profil`), remise à `false` à la suppression du compte.
-  - **Qui est là** : `GET /api/portail/presence/visibles?exposition=&q=` (Bearer obligatoire, 30/min par visiteur) →
+  - **Qui est là** : `GET /api/portail/presence/visibles?exposition=&q=` (Bearer d'un **compte** obligatoire : un invité,
+    qui ne peut pas se montrer, reçoit 401 `NON_IDENTIFIE` et ne voit que les nombres ; 30/min par visiteur) →
     `{ disponible, total, joueurs: [{ pseudo, avatar, avatarReglages, expositions, interactifs, enPartie, partie }] }` :
     comptes présents qui ont coché la case, sans le demandeur, triés par pseudo, 50 au plus (`q` : début d'un mot du
     pseudo, pour l'autocomplétion) ; `enPartie` : joueur d'une partie commencée active depuis moins d'une heure
