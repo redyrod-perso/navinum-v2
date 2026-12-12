@@ -1,68 +1,38 @@
 /*
- * Commandes : flèches du clavier et flèches tactiles. Le curseur avance tant qu'une flèche est tenue (décision du
- * porteur, q19) ; la dernière flèche enfoncée l'emporte. Échap met en pause ou reprend, même quand les flèches sont
- * inactives (quiz du cartel) : `onPause` dit s'il l'a pris en compte.
+ * Commandes : les commandes communes de Navinum (api.commandes, #427) : flèches, ZQSD ou WASD au clavier, joystick
+ * translucide à droite sur un écran tactile. Le curseur avance tant qu'une direction est tenue (décision du porteur,
+ * q19) ; au clavier, la dernière touche enfoncée l'emporte. Le joystick n'est visible que pendant le jeu (masqué
+ * pendant le cartel, le quiz et la pause). Échap met en pause ou reprend, même quand les commandes sont inactives
+ * (quiz du cartel) : `onPause` dit s'il l'a pris en compte.
  */
-const TOUCHES = { ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite' };
-
 export class Commandes {
-    /** @param {{onPause: () => boolean}} options - onPause : vrai si la touche a mis en pause ou repris la partie */
-    constructor({ onPause }) {
-        this.tenues = [];
-        this.onPause = onPause;
-        this.actif = false;
-        this.clavierBas = (e) => {
-            if (e.key === 'Escape') {
-                if (this.onPause()) e.preventDefault();
-                return;
-            }
-            if (!this.actif) return;
-            const direction = TOUCHES[e.key];
-            if (!direction) return;
-            e.preventDefault();
-            this.tenir(direction);
-        };
-        this.clavierHaut = (e) => {
-            const direction = TOUCHES[e.key];
-            if (direction) this.lacher(direction);
-        };
-        this.toutLacher = () => { this.tenues = []; };
-        window.addEventListener('keydown', this.clavierBas);
-        window.addEventListener('keyup', this.clavierHaut);
-        window.addEventListener('blur', this.toutLacher);
-    }
-
-    tenir(direction) {
-        this.tenues = this.tenues.filter((d) => d !== direction);
-        this.tenues.push(direction);
-    }
-
-    lacher(direction) {
-        this.tenues = this.tenues.filter((d) => d !== direction);
-    }
-
-    /** Direction tenue, ou null. */
-    direction() {
-        return this.actif ? (this.tenues[this.tenues.length - 1] ?? null) : null;
-    }
-
     /**
-     * Branche un bouton fléché tactile : appuyé = flèche tenue, jusqu'au relâchement du doigt.
-     * @param {HTMLElement} bouton
-     * @param {'haut'|'bas'|'gauche'|'droite'} direction
+     * @param {Object} api - instance de @navinum/api
+     * @param {{onPause: () => boolean}} options - onPause : vrai si la touche a mis en pause ou repris la partie
      */
-    brancherBouton(bouton, direction) {
-        const lacher = () => {
-            this.lacher(direction);
-            bouton.classList.remove('dv-fleche--appuyee');
-        };
-        bouton.addEventListener('pointerdown', (e) => {
-            e.preventDefault();
-            bouton.setPointerCapture?.(e.pointerId);
-            bouton.classList.add('dv-fleche--appuyee');
-            this.tenir(direction);
+    constructor(api, { onPause }) {
+        this.actifInterne = false;
+        this.communes = api.commandes.ecouter({ actif: () => this.actifInterne });
+        this.masquerJoystick(true);
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && onPause()) e.preventDefault();
         });
-        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) bouton.addEventListener(type, lacher);
-        bouton.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+
+    /** Le curseur suit-il les commandes ? Le joystick n'est affiché que dans ce cas. */
+    get actif() { return this.actifInterne; }
+
+    set actif(valeur) {
+        this.actifInterne = Boolean(valeur);
+        this.masquerJoystick(!this.actifInterne);
+    }
+
+    /** Direction tenue ('haut', 'bas', 'gauche', 'droite'), ou null. */
+    direction() {
+        return this.communes.directionCardinale();
+    }
+
+    masquerJoystick(masque) {
+        if (this.communes.joystick) this.communes.joystick.hidden = masque;
     }
 }

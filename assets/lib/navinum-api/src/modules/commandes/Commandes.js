@@ -189,6 +189,24 @@ export class Commandes {
     }
 
     /**
+     * Direction réduite à l'une des quatre directions, pour un jeu sur une grille : au clavier, **la dernière touche
+     * enfoncée l'emporte** (on tourne sans lâcher la précédente) ; au joystick, la composante la plus forte
+     * (comme {@link directionCardinale}). `null` si rien n'est tenu ou si le jeu n'accepte pas les commandes.
+     * @returns {('haut'|'bas'|'gauche'|'droite'|null)}
+     * @example
+     * function image() { const sens = commandes.directionCardinale(); if (sens) avancer(sens); }
+     */
+    directionCardinale() {
+        if (!this.actif()) return null;
+        if (this.doigt.intensite > 0) return directionCardinale(this.doigt);
+        // Dans l'ordre d'appui : surTouche replace à la fin une touche reprise
+        const derniere = [...this.enfoncees].pop();
+        if (!derniere) return null;
+        const [x, y] = TOUCHES[derniere];
+        return directionCardinale({ x, y, intensite: 1 });
+    }
+
+    /**
      * Suit les changements de direction (appui, relâche, glissé du doigt).
      * @param {function(Direction): void} callback
      * @returns {function(): void} Désabonnement
@@ -218,7 +236,9 @@ export class Commandes {
             return;
         }
         if (!estToucheDeplacement(e.key) || focusSurUneSaisie(e.target) || !this.actif()) return;
-        this.enfoncees.add(String(e.key).toLowerCase());
+        const cle = String(e.key).toLowerCase();
+        if (!e.repeat) this.enfoncees.delete(cle); // une touche reprise passe en dernier (directionCardinale)
+        this.enfoncees.add(cle);
         if (typeof e.preventDefault === 'function') e.preventDefault(); // pas de défilement de la page aux flèches
         this.signaler();
     }

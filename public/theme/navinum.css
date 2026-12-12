@@ -283,6 +283,9 @@ body.nv {
     font-family: var(--nv-police); color: var(--nv-texte);
 }
 .nv-coins--gauche { left: calc(var(--nv-coins-marge) + env(safe-area-inset-left)); }
+/* Téléphone couché : le coin gauche en colonne (maquette validée), pour que le jeu ne perde qu'une bande étroite à
+   gauche (`--nv-coins-taille` + 2 × `--nv-coins-marge`) plutôt que le haut de l'écran */
+@media (orientation: landscape) and (max-height: 500px) { .nv-coins--gauche { flex-direction: column; } }
 .nv-coins--droite { right: calc(var(--nv-coins-marge) + env(safe-area-inset-right)); }
 /* Panneau et célébration sous l'avatar, calés sur son bord droit (le coin ne fait que la taille de l'avatar) */
 .nv-coins--droite > .nv-profil, .nv-coins--droite > .nv-celebration { position: absolute; top: calc(100% + var(--nv-esp-2)); right: 0; margin-top: 0; }
@@ -420,6 +423,7 @@ body.nv {
     touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 @media (pointer: coarse) { .nv-joystick { display: grid; } }
+.nv-joystick[hidden] { display: none; } /* le jeu le masque hors du jeu (cartel, pause), sans arrêter les commandes */
 .nv-joystick__fond { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .nv-joystick__fond circle { fill: none; stroke: var(--nv-bordure); stroke-dasharray: 2 3; }
 .nv-joystick__fond path { fill: var(--nv-bordure-forte); }

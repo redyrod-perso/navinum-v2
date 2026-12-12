@@ -1100,16 +1100,35 @@ function image() {                         // à chaque image : direction à l'�
 }
 // jeu sur une grille : un pas par changement de direction
 commandes.onChange(d => { const sens = NavinumAPI.commandes.directionCardinale(d); if (sens) pas(sens); });
+// jeu sur une grille où l'on avance tant qu'une direction est tenue : à chaque image
+const sens = commandes.directionCardinale(); // 'haut', 'bas', 'gauche', 'droite' ou null
 commandes.arreter();                       // fin de partie : écouteurs retirés, joystick ôté
 </code></pre>
 <ul>
-<li>Options : <code>joystick</code> (<code>true</code> par défaut : créé par la librairie, fixe, en bas à droite ; un élément : le joystick du
-jeu, qui contient <code>.nv-joystick__bouton</code> ; <code>false</code> : clavier seulement), <code>parent</code>, <code>touchesAction</code> (<code>['Enter']</code>).</li>
-<li>Une saisie (<code>input</code>, <code>textarea</code>, <code>dialog</code>…) garde ses touches ; les raccourcis (Ctrl, Alt, ⌘) sont ignorés ; quitter
-la fenêtre relâche tout. Le joystick tenu l'emporte sur le clavier.</li>
-<li>Fonctions pures, sans instance : <code>NavinumAPI.commandes.directionClavier(touches)</code>, <code>directionJoystick(dx, dy, rayon)</code>,
-<code>borneJoystick(dx, dy, rayon)</code>, <code>directionCardinale(d)</code>, <code>estToucheDeplacement(cle)</code>, <code>TOUCHES</code>.</li>
-<li>Styles : composant <code>nv-joystick</code> du thème (<code>--nv-joystick-taille</code>, 128 px ; 112 px en paysage sur téléphone).</li>
+<li>
+<p><code>directionCardinale()</code> (0.61.0) : la direction réduite aux quatre directions. Au clavier, <strong>la dernière touche
+enfoncée l'emporte</strong> : on tourne sans lâcher la précédente (deux touches ne s'annulent pas). Au joystick, la
+composante la plus forte. Exemple : Dévoilement.</p>
+</li>
+<li>
+<p>Masquer le joystick hors du jeu (cartel, pause) : <code>commandes.joystick.hidden = true</code> (règle <code>.nv-joystick[hidden]</code> du
+thème).</p>
+</li>
+<li>
+<p>Options : <code>joystick</code> (<code>true</code> par défaut : créé par la librairie, fixe, en bas à droite ; un élément : le joystick du
+jeu, qui contient <code>.nv-joystick__bouton</code> ; <code>false</code> : clavier seulement), <code>parent</code>, <code>touchesAction</code> (<code>['Enter']</code>).</p>
+</li>
+<li>
+<p>Une saisie (<code>input</code>, <code>textarea</code>, <code>dialog</code>…) garde ses touches ; les raccourcis (Ctrl, Alt, ⌘) sont ignorés ; quitter
+la fenêtre relâche tout. Le joystick tenu l'emporte sur le clavier.</p>
+</li>
+<li>
+<p>Fonctions pures, sans instance : <code>NavinumAPI.commandes.directionClavier(touches)</code>, <code>directionJoystick(dx, dy, rayon)</code>,
+<code>borneJoystick(dx, dy, rayon)</code>, <code>directionCardinale(d)</code>, <code>estToucheDeplacement(cle)</code>, <code>TOUCHES</code>.</p>
+</li>
+<li>
+<p>Styles : composant <code>nv-joystick</code> du thème (<code>--nv-joystick-taille</code>, 128 px ; 112 px en paysage sur téléphone).</p>
+</li>
 </ul>
 <h2>Score arcade</h2>
 <p>Le score s'affiche <strong>dans le jeu</strong>, façon arcade (#427) : chiffres à largeur fixe (<code>012480</code>), libellé discret, vies

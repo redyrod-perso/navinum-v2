@@ -648,7 +648,9 @@ deux coins flottants ; tout ce qui concerne la partie est **dans le jeu**.
 **Ce que fait le jeu** :
 
 - **Laisser libres les deux coins du haut** : `--nv-coins-taille` (44 px) + `--nv-coins-marge` (8 px), encoche comprise
-  (`env(safe-area-inset-*)`). Plus aucune marge n'est réservée sur `body` : le plateau prend toute la page (`100dvh`).
+  (`env(safe-area-inset-*)`) ; sur téléphone en paysage, le coin gauche est en colonne : laisser libre une bande à
+  gauche. Exemple complet (score arcade, progression sous le plateau, joystick, places réservées, portrait et
+  paysage) : Dévoilement 1.14.0. Plus aucune marge n'est réservée sur `body` : le plateau prend toute la page (`100dvh`).
 - **Afficher son score façon arcade**, dans le jeu et sans bloc : chiffres à largeur fixe (`012480`), vies en cœurs.
   La largeur ne bouge pas quand le score monte.
 
@@ -675,6 +677,10 @@ deux coins flottants ; tout ce qui concerne la partie est **dans le jeu**.
   commandes.arreter();          // fin de partie
   ```
 
+  Jeu sur une grille où l'on avance tant qu'une direction est tenue : `commandes.directionCardinale()` à chaque image
+  (0.61.0) ; au clavier, la dernière touche enfoncée l'emporte (tourner sans lâcher la précédente). Pendant un cartel
+  ou une pause, masquer le joystick : `commandes.joystick.hidden = true`. Exemple : Dévoilement
+  (`src/affichage/commandes.js`).
   Un jeu qui dessine son propre joystick passe l'élément (`joystick: element`, avec `.nv-joystick__bouton`) ;
   `joystick: false` garde le clavier seul. Une saisie garde ses touches, Entrée sur un bouton active le bouton.
 - **Réserver les places** : chaque bloc a une hauteur fixe ; un texte long est coupé (3 lignes au plus,
@@ -1280,6 +1286,8 @@ hauteur manque le plus.
   - pause.
 - **Coins Navinum** (#427, autrefois bandeau #197) :
   - deux coins flottants en haut, en portrait comme en paysage ; aucune marge réservée sur `body` ;
+  - sur téléphone en paysage, le coin gauche passe **en colonne** (0.61.0) : le jeu garde libre une bande à gauche de
+    `--nv-coins-taille` + 2 × `--nv-coins-marge` ;
   - le jeu laisse libres ces deux coins (`--nv-coins-taille` + `--nv-coins-marge`, encoche comprise) ;
   - le bouton **plein écran** du coin gauche est masqué là où l'appareil ne le permet pas (iPhone).
 - **Vérification** : le navigateur de l'app de bureau (`resize_window`, mobile 375 × 812, ou une taille personnalisée
