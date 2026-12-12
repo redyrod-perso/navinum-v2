@@ -50,7 +50,14 @@ ou A–D, verdict écrit). **Design « Cartel de musée » (#234, partie 2, mani
 d'une œuvre (papier, typographie à empattements du système ; champs facultatifs `oeuvre`, `legende`, `lieu`, `image`
 de chaque question), les réponses de grandes étiquettes, minuteur circulaire, anecdote « Le saviez-vous ? » après la
 réponse (champ **secret** `anecdote`, révélé avec le verdict), podium de fin (le premier au centre) ; paysage : cartel
-à gauche, réponses à droite. Détails et tailles : `interactifs/quiz/README.md`.
+à gauche, réponses à droite. Détails et tailles : `interactifs/quiz/README.md`. **Ergonomie téléphone (1.6.0, #427,
+partie 3/4, maquette validée du 12/12)** : score façon arcade entre les coins Navinum (score, question, rang à
+plusieurs), temps en barre fine sous le score (à la place de l'anneau), et **places réservées** : le cartel prend la
+place restante (une ligne pour le surtitre, l'œuvre et la légende, l'énoncé coupé à 3 lignes), quatre réponses de
+hauteur fixe (2 lignes au plus ; 3 en 2 × 2 en paysage, l'une sous l'autre sous 700 px), une zone de retour toujours là
+(« Touchez une réponse » et « Quitter », puis le verdict et l'attente de la question suivante) ; l'anecdote prend la case
+de l'image (mêmes dimensions) ou la place libre sous l'énoncé : après la réponse, seules les couleurs changent.
+Longueurs limitées par le schéma : énoncé 150 caractères, réponse 60.
 - Lobby multi-joueurs en temps réel (Mercure)
 - Sélection de thème
 - **Coins Navinum** (#427, autrefois bandeau #150, `api.bandeau`) : portail et plein écran en haut à gauche, avatar en
@@ -524,6 +531,10 @@ sources React + Vite dans `interactifs/sept-differences/` (`npm run build`, voir
 construit : React est embarqué par Vite (plus d'unpkg ni de Babel dans le navigateur), la librairie et le thème restent
 servis par Navinum. La CI reconstruit et vérifie que le build publié correspond aux sources.
 
+- **Ergonomie téléphone** (1.6.0, #427, partie 3/4) : score façon arcade entre les coins Navinum (trouvées, temps qui
+  rougit sous 20 s, mauvais clics), une ligne d'annonce réservée (aucun saut quand un résultat s'affiche), outils (zoom,
+  indice) en boutons-icônes ronds : sous les images en portrait, dans la bande des coins à gauche en paysage. Le titre de
+  la scène n'est plus affiché pendant la partie sur téléphone (il reste lu par les lecteurs d'écran).
 - Deux images côte à côte (l'une sous l'autre sur mobile), zoom (boutons, pincement autorisé), toucher une différence sur
   l'une ou l'autre ; repères trouvés = cercle + numéro (pas seulement une couleur), indice = cercle en pointillés.
 - **Au clavier** (#233) : chaque image prend le focus (`role="application"`), les flèches déplacent un viseur commun aux

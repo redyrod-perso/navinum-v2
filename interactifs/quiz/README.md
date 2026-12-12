@@ -11,7 +11,7 @@ Application de quiz en temps réel permettant à plusieurs joueurs de s'affronte
   Places : `x-navinum.joueurs` `{ min: 1, max: 50, seul: true }`, réduites par `joueursMax`. Borne : nom demandé avant.
 - **Thèmes variés** : Histoire, Sciences, Géographie (exemples, à remplacer par vos questions)
 - **Design « Cartel de musée » (#234)** : la question est le cartel d'une œuvre (image, salle, titre, légende), les
-  réponses de grandes étiquettes, un minuteur circulaire, une anecdote « Le saviez-vous ? » après la réponse et un
+  réponses de grandes étiquettes, une barre de temps, une anecdote « Le saviez-vous ? » après la réponse et un
   podium en fin de partie
 - **Scores en direct** : Suivi des scores de tous les joueurs en temps réel
 - **Déconnexion propre** : Possibilité de quitter la session à tout moment
@@ -57,6 +57,21 @@ décide de la fin et du gagnant. Contrôleur : `src/Controller/SessionController
   - couleurs : variables `--nv-*` uniquement (papier du cartel : `--nv-sable-50`, encre `--nv-nuit-800`) ; polices
     du système (empattements : Iowan Old Style, Palatino, Georgia…) ; sans `prefers-reduced-motion` seulement :
     anneau du minuteur, barre d'attente, apparition de l'anecdote, montée des marches du podium.
+- **Ergonomie téléphone (1.6.0, #427, partie 3/4, maquette validée du 12/12)** : remplace la barre, le minuteur
+  circulaire, la pastille et le pied décrits ci-dessus pendant la question.
+  - **score façon arcade** entre les coins Navinum (classes `nv-arcade` du thème) : « Score 003 », « Question 04/10 »
+    et, à plusieurs, « Rang 02/12 » (`compteurArcade` de `src/logique/partie.js`, phrase complète pour les lecteurs
+    d'écran) ; **temps** en barre fine dessous (`role="timer"`), rouge dans les 5 dernières secondes ;
+  - **places réservées** : le cartel prend la place restante (image étirée ou réduite, une ligne pour le surtitre,
+    l'œuvre et la légende, énoncé coupé à 3 lignes), quatre réponses de hauteur fixe (texte sur 2 lignes au plus), puis
+    une **zone de retour** toujours là : « Touchez une réponse » et « Quitter », puis le verdict (`verdictAffiche` :
+    « Bonne réponse ! + 1 pt », « Raté », « Temps écoulé ») et « Question suivante dans N s » ;
+  - **anecdote** « Le saviez-vous ? » dans le cartel : dans la case de l'image (mêmes dimensions), sinon sous l'énoncé ;
+    elle défile si elle est longue. Après la réponse, seules les couleurs changent (l'énoncé ne bouge pas) ;
+  - **paysage** : bande des coins à gauche, cartel à gauche, réponses en 2 × 2 à droite (3 lignes) puis la zone de
+    retour ; sous 700 px de large, les réponses l'une sous l'autre ;
+  - **longueurs** bornées par le schéma (`maxLength`) : énoncé 150 caractères, réponse 60 ;
+  - plus aucune marge réservée sur `body` (règles `nv-avec-bandeau` retirées) : les écrans laissent libres les coins.
 - **Réponses neuves à chaque question (1.4.1)** : survol des étiquettes seulement avec un vrai pointeur
   (`@media (hover: hover)`) et boutons recréés à chaque question (`cleReponse`) ; au toucher, le cadre de la réponse
   choisie restait sur la réponse au même emplacement à la question suivante.

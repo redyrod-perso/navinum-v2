@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Scene from './Scene.jsx';
 import { decrirePosition, viseurInitial } from './logique/viseur.js';
-import { classement as classer, formatDuree, resultatVerification } from './logique/partie.js';
+import { classement as classer, compteurArcade, resultatVerification } from './logique/partie.js';
 
 // Client Navinum : SEUL accès de l'interactif à Navinum (API, temps réel, joueur, gamification).
 // Aucun fetch / EventSource / localStorage direct (vérifié par la CI) : tout passe par la librairie.
@@ -34,7 +34,7 @@ export default function App() {
                         // Joueur impossible à remettre (ouvert sans le portail, #173) : message au lieu d'une boucle
                         .catch((e) => setChargement((c) => ({ ...c, erreur: erreurs.decrire(e).message })));
                 }
-                // Bandeau Navinum (#150) : joueur, score, XP, médailles et notifications du groupe
+                // Coins Navinum (#427) : portail, plein écran et avatar (XP, médailles, notifications du groupe)
                 if (config.bandeau !== false) api.bandeau.afficher();
             })
             .catch((e) => setChargement((c) => ({ ...c, erreur: erreurs.decrire(e).message })));
@@ -275,35 +275,38 @@ function Jeu({ partie, etat, scene, config, agir, erreur }) {
 
     const moi = etat.joueurs.find((j) => j.moi) || { score: 0, erreurs: 0, indices: 0 };
     const classement = classer(etat.joueurs);
+    const compteur = compteurArcade({ trouvees: trouvees.length, total: jeu ? jeu.total : 7, restant, erreurs: moi.erreurs, termine });
 
+    // Écran de jeu (#427, partie 3/4) : score façon arcade entre les coins Navinum, une ligne d'annonce réservée, les
+    // deux images, les outils (zoom, indice) en boutons-icônes. Consigne, crédit et anecdotes sous les images.
     return (
         <main className={`sd-jeu${termine ? ' sd-jeu--termine' : ''}`}>
-            <header className="sd-barre">
-                <h1 className="sd-titre">{scene.titre}{scene.niveau === 'difficile' && <span className="nv-badge sd-badge-niveau">Difficile</span>}</h1>
-                <div className="sd-compteurs" aria-live="off">
-                    <span className="nv-badge" title="Différences trouvées">🔎 {trouvees.length} / {jeu ? jeu.total : 7}</span>
-                    {restant !== null && <span className={`nv-badge${restant < 20000 && !termine ? ' sd-urgent' : ''}`} title="Temps restant (horloge commune)">⏱ {formatDuree(restant)}</span>}
-                    <span className="nv-badge" title="Vos mauvais clics">✗ {moi.erreurs}</span>
-                </div>
-                <div className="sd-outils">
-                    <button className="nv-bouton nv-bouton--discret" onClick={() => setZoom((z) => Math.min(2.5, z + 0.5))} aria-label="Agrandir les images">＋</button>
-                    <button className="nv-bouton nv-bouton--discret" onClick={() => setZoom((z) => Math.max(1, z - 0.5))} aria-label="Réduire les images">－</button>
-                    {!termine && <button className="nv-bouton" onClick={demanderIndice} title="Un indice coûte des points">💡 Indice</button>}
-                </div>
+            <header className="sd-hud">
+                <p className={`nv-arcade sd-arcade${compteur.urgent ? ' sd-arcade--urgent' : ''}`} role="img" aria-label={compteur.libelle}>
+                    <BlocArcade libelle="Trouvées" valeur={compteur.trouvees} />
+                    {compteur.temps && <BlocArcade libelle="Temps" valeur={compteur.temps} classe="sd-arcade__temps" />}
+                    <BlocArcade libelle="Erreurs" valeur={compteur.erreurs} />
+                </p>
             </header>
+            <h1 className="sd-titre sd-titre-scene">{scene.titre}{scene.niveau === 'difficile' && <span className="nv-badge sd-badge-niveau">Difficile</span>}</h1>
+            <p className="sd-annonce" aria-live="polite">{annonce}</p>
+            <p className="sd-position nv-lecteur" aria-live="polite">{position}</p>
             <p className="sd-consigne nv-doux">{termine ? '' : (config.mode === 'cooperatif'
                 ? 'Ensemble, touchez les différences sur l’une ou l’autre image. Un mauvais clic coûte des points.'
                 : 'Touchez une différence sur l’une ou l’autre image : le premier qui la trouve marque. Un mauvais clic coûte des points.')}</p>
-            <p className="sd-annonce" aria-live="polite">{annonce}</p>
-            <p className="sd-position nv-lecteur" aria-live="polite">{position}</p>
             {!termine && <p id="sd-aide-clavier" className="nv-petit nv-doux sd-aide-clavier">Au clavier : flèches pour déplacer le viseur (Maj pour un pas fin, Origine pour le recentrer), Entrée ou Espace pour désigner une différence.</p>}
-            {erreur && <p className="nv-alerte nv-alerte--erreur" role="alert">{erreur}</p>}
+            {erreur && <p className="nv-alerte nv-alerte--erreur sd-erreur" role="alert">{erreur}</p>}
 
             <div className="sd-images" style={{ '--sd-zoom': zoom }}>
                 <Scene image={scene.image} alt={`Image d'origine : ${scene.texteAlternatif || scene.titre}`} scene={scene} trouvees={trouvees} rate={rate} indice={indice} onPoint={cliquer} desactive={termine}
                     viseur={viseur} onViseur={deplacerViseur} aide="sd-aide-clavier" />
                 <Scene image={scene.imageModifiee} alt={`Image modifiée : ${scene.texteAlternatif || scene.titre}`} scene={scene} trouvees={trouvees} rate={rate} indice={indice} onPoint={cliquer} desactive={termine}
                     viseur={viseur} onViseur={deplacerViseur} aide="sd-aide-clavier" />
+            </div>
+            <div className="sd-outils" role="group" aria-label="Outils">
+                <button type="button" className="sd-outil" onClick={() => setZoom((z) => Math.min(2.5, z + 0.5))} disabled={zoom >= 2.5} aria-label="Agrandir les images"><Icone nom="plus" /></button>
+                <button type="button" className="sd-outil" onClick={() => setZoom((z) => Math.max(1, z - 0.5))} disabled={zoom <= 1} aria-label="Réduire les images"><Icone nom="moins" /></button>
+                {!termine && <button type="button" className="sd-outil" onClick={demanderIndice} aria-label="Indice (coûte des points)" title="Un indice coûte des points"><Icone nom="indice" /></button>}
             </div>
             {scene.credit && <p className="nv-petit nv-doux sd-credit">{scene.credit}</p>}
 
@@ -323,6 +326,26 @@ function Jeu({ partie, etat, scene, config, agir, erreur }) {
             </section>
         </main>
     );
+}
+
+/** Un bloc du compteur arcade (classes nv-arcade du thème). */
+function BlocArcade({ libelle, valeur, classe = '' }) {
+    return (
+        <span className={`nv-arcade__score ${classe}`}>
+            <span className="nv-arcade__libelle">{libelle}</span>
+            <span className="nv-arcade__chiffres">{valeur}</span>
+        </span>
+    );
+}
+
+/** Icônes des outils (trait, couleur du texte). */
+function Icone({ nom }) {
+    const traces = {
+        plus: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6" /></>,
+        moins: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21M7.5 10.5h6" /></>,
+        indice: <><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z" /></>,
+    };
+    return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">{traces[nom]}</svg>;
 }
 
 function Fin({ etat, gains, classement, partie }) {

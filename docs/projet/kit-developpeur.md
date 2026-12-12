@@ -650,7 +650,9 @@ deux coins flottants ; tout ce qui concerne la partie est **dans le jeu**.
 - **Laisser libres les deux coins du haut** : `--nv-coins-taille` (44 px) + `--nv-coins-marge` (8 px), encoche comprise
   (`env(safe-area-inset-*)`) ; sur téléphone en paysage, le coin gauche est en colonne : laisser libre une bande à
   gauche. Exemple complet (score arcade, progression sous le plateau, joystick, places réservées, portrait et
-  paysage) : Dévoilement 1.14.0. Plus aucune marge n'est réservée sur `body` : le plateau prend toute la page (`100dvh`).
+  paysage) : Dévoilement 1.14.0 ; jeu riche en texte (cartel, réponses et zone de retour à hauteur fixe) : Quiz 1.6.0 ;
+  outils rangés dans la bande des coins en paysage : 7 différences 1.6.0. Plus aucune marge n'est réservée sur `body` :
+  le plateau prend toute la page (`100dvh`).
 - **Afficher son score façon arcade**, dans le jeu et sans bloc : chiffres à largeur fixe (`012480`), vies en cœurs.
   La largeur ne bouge pas quand le score monte.
 
@@ -1295,12 +1297,16 @@ hauteur manque le plus.
 - **Exemples à reprendre** (#199) :
   - **modèle** (`interactifs/modele/src/styles.css`) : les deux media queries commentées ; en paysage, « Valider » à
     côté du champ, pour rester visible au-dessus du clavier du téléphone ;
-  - **7 différences** : deux images qui se partagent la place restante, côte à côte en paysage et l'une sous l'autre
+  - **7 différences** (1.6.0, #427 : score arcade, ligne d'annonce réservée, outils dans la bande des coins en
+    paysage) : deux images qui se partagent la place restante, côte à côte en paysage et l'une sous l'autre
     en portrait, grâce aux *container queries*
     (`container-type: size` puis `width: min(100cqw, 100cqh * ratio)`). Le zoom agrandit l'image dans son cadre, qui
     défile seul. Le choix de la scène au lancement garde ses boutons en bas de l'écran. En fin de partie, le résultat s'affiche avant les images ;
-  - **quiz** : en paysage, les réponses passent sur deux colonnes, les scores sur une ligne, et les notifications à
-    droite (partie 3/4 de #427 : réponse dans une zone fixe, score arcade).
+  - **quiz** (1.6.0, #427) : **places réservées**, l'exemple pour un jeu riche en texte. Chaque bloc a une hauteur
+    fixe (lignes coupées, `line-clamp`), la réponse s'écrit dans une zone déjà en place, l'anecdote prend la case de
+    l'image : rien ne bouge quand la réponse arrive. Score arcade rendu par React avec les classes `nv-arcade`. En
+    paysage, cartel à gauche et réponses en 2 × 2 à droite ; les longueurs de texte sont bornées dans le schéma
+    (`maxLength`) pour tenir sur téléphone.
   - **Archives oubliées** (#321) : la salle et les actions d'équipe (indices, signaux, voix) sont deux zones d'une
     grille, jamais l'une par-dessus l'autre : colonne opaque à droite (à gauche de celle du bandeau) en paysage, barre
     en bas en portrait, boutons de 56 px ; seuls le HUD (une ligne en paysage), le joystick et « Examiner » restent en
