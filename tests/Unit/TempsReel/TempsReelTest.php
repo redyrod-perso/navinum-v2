@@ -2,9 +2,11 @@
 
 namespace App\Tests\Unit\TempsReel;
 
+use App\TempsReel\JournalTempsReel;
 use App\TempsReel\TempsReel;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
+use Psr\Log\NullLogger;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Request;
@@ -42,7 +44,9 @@ final class TempsReelTest extends TestCase
             }
         };
 
-        return new TempsReel($mock, new LcobucciFactory(str_repeat('s', 32), protocolVersion: ProtocolVersion::Legacy), $journal, $requetes ?? new RequestStack(), new MockClock('2026-11-28 10:00:00.250 UTC'));
+        $requetes ??= new RequestStack();
+
+        return new TempsReel($mock, new LcobucciFactory(str_repeat('s', 32), protocolVersion: ProtocolVersion::Legacy), $journal, $requetes, new MockClock('2026-11-28 10:00:00.250 UTC'), new JournalTempsReel(new NullLogger(), $requetes));
     }
 
     private static function claims(string $jwt): array

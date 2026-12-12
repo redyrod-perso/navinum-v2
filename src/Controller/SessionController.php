@@ -173,6 +173,14 @@ class SessionController extends AbstractController
         return self::error('Identifiez-vous pour jouer en groupe.', 'NON_IDENTIFIE', 401);
     }
 
+    /** Pseudo du joueur d'index `$index` dans la partie (journal temps réel). */
+    private static function nomDuJoueur(array $session, int $index): ?string
+    {
+        $nom = $session['players'][$index]['name'] ?? null;
+
+        return \is_string($nom) ? $nom : null;
+    }
+
     /** Rang du joueur `$visiteur` dans la partie, ou null. */
     private static function indexJoueur(array $session, ?string $visiteur): ?int
     {
@@ -371,14 +379,29 @@ class SessionController extends AbstractController
         }
     }
 
-    /** Publie l'état courant de la session aux joueurs abonnés (best effort : n'interrompt jamais le jeu). */
-    private function notifySessionUpdate(string $sessionId): void
+    /**
+     * Publie l'état courant de la session aux joueurs abonnés (best effort : n'interrompt jamais le jeu).
+     *
+     * @param string|null $emetteur Joueur dont l'action a changé l'état (journal temps réel, #425)
+     */
+    private function notifySessionUpdate(string $sessionId, ?string $emetteur = null): void
     {
         $session = $this->getSession($sessionId);
         if (null === $session) {
             return;
         }
-        $this->tempsReel->publier(self::sessionTopic($sessionId), 'partie.etat', ['session' => self::publique($session)]);
+        $this->publierPartie($sessionId, $session, 'partie.etat', ['session' => self::publique($session)], $emetteur);
+    }
+
+    /**
+     * Publie sur le canal de la partie ; le journal temps réel note le code de la partie et l'émetteur (#425).
+     */
+    private function publierPartie(string $sessionId, array $session, string $type, array $donnees, ?string $emetteur = null): void
+    {
+        $this->tempsReel->publier(self::sessionTopic($sessionId), $type, $donnees, journal: [
+            'partie' => \is_string($session['code'] ?? null) ? $session['code'] : null,
+            'emetteur' => $emetteur,
+        ]);
     }
 
     #[Route('/api/session/create', name: 'api_session_create', methods: ['POST'])]
@@ -437,7 +460,7 @@ class SessionController extends AbstractController
                 return $existante;
             }
             $this->saveSession($sessionId, $existante);
-            $this->notifySessionUpdate($sessionId);
+            $this->notifySessionUpdate($sessionId, $playerName);
 
             return $this->entree($sessionId, $existante, $playerName);
         }
@@ -448,7 +471,7 @@ class SessionController extends AbstractController
         // Nouveau lobby (ou partie terminée ou abandonnée : le groupe repart, avec son code et ses exclus)
         $session = $this->nouveauLobby(array_filter($groupe, static fn ($v) => null !== $v) + array_intersect_key($existante ?? [], array_flip(['code', 'exclus', 'exclusions', 'options', 'maxPlayers', 'source'])), $playerName, $visiteur, $data);
         $this->saveSession($sessionId, $session);
-        $this->notifySessionUpdate($sessionId);
+        $this->notifySessionUpdate($sessionId, $playerName);
 
         return $this->entree($sessionId, $session, $playerName);
     }
@@ -596,7 +619,7 @@ class SessionController extends AbstractController
             }
         }
         $this->saveSession($sessionId, $session);
-        $this->notifySessionUpdate($sessionId);
+        $this->notifySessionUpdate($sessionId, $playerName);
 
         return $this->entree($sessionId, $session, $playerName);
     }
@@ -613,7 +636,7 @@ class SessionController extends AbstractController
         }
         $session = Retour::revenir($session, $index);
         $this->saveSession($sessionId, $session);
-        $this->notifySessionUpdate($sessionId);
+        $this->notifySessionUpdate($sessionId, self::nomDuJoueur($session, $index));
 
         return $this->entree($sessionId, $session, (string) $session['players'][$index]['name']);
     }
@@ -783,11 +806,12 @@ class SessionController extends AbstractController
         if (!$this->signaux->accepter(Parties::cle($sessionId).'|'.$emetteur, $intervalle)) {
             return self::error(\sprintf('Signaux trop rapprochés : un toutes les %d ms au plus.', $intervalle), 'TROP_DE_REQUETES', 429);
         }
-        $this->tempsReel->publier(self::sessionTopic($sessionId), 'partie.signal', [
-            'joueur' => (string) (null === $bot ? $session['players'][$index]['name'] : $session['bots'][$bot]['name']),
+        $joueurSignal = (string) (null === $bot ? $session['players'][$index]['name'] : $session['bots'][$bot]['name']);
+        $this->publierPartie($sessionId, $session, 'partie.signal', [
+            'joueur' => $joueurSignal,
             'type' => $type,
             'donnees' => $donnees,
-        ] + (null === $bot ? [] : ['bot' => (string) $session['bots'][$bot]['id']]));
+        ] + (null === $bot ? [] : ['bot' => (string) $session['bots'][$bot]['id']]), $joueurSignal);
 
         return new JsonResponse(['status' => 'ok'], 202);
     }
@@ -876,7 +900,7 @@ class SessionController extends AbstractController
             $nomFichier = $this->vocaux->enregistrer($sessionId, $contenu, $extension, ['joueur' => $joueur, 'visiteur' => $visiteur, 'duree' => $duree]);
             $url = '/api/session/'.rawurlencode($nom).'/vocal/'.$nomFichier
                 .(\is_string($session['interactif'] ?? null) ? '?interactif='.rawurlencode($session['interactif']) : '');
-            $this->tempsReel->publier(self::sessionTopic($sessionId), 'partie.vocal', ['joueur' => $joueur, 'url' => $url, 'duree' => $duree]);
+            $this->publierPartie($sessionId, $session, 'partie.vocal', ['joueur' => $joueur, 'url' => $url, 'duree' => $duree], $joueur);
 
             return new JsonResponse(['url' => $url, 'duree' => $duree], 201);
         });
@@ -1025,7 +1049,7 @@ class SessionController extends AbstractController
             $session['etatPartage'] = ['json' => $encode, 'version' => $version + 1];
             $this->saveSession($sessionId, $session);
             $etat = self::etatPartage($session);
-            $this->tempsReel->publier(self::sessionTopic($sessionId), 'partie.etat-partage', $etat + ['joueur' => (string) $session['players'][$index]['name']]);
+            $this->publierPartie($sessionId, $session, 'partie.etat-partage', $etat + ['joueur' => (string) $session['players'][$index]['name']], (string) $session['players'][$index]['name']);
 
             return new JsonResponse($etat);
         });
@@ -1095,7 +1119,7 @@ class SessionController extends AbstractController
         if ($revenir && 'playing' === ($session['status'] ?? null) && Retour::delaiPartie($session) > 0) {
             $session = Retour::partir($session, $index, time());
             $this->saveSession($sessionId, $session);
-            $this->notifySessionUpdate($sessionId);
+            $this->notifySessionUpdate($sessionId, $playerName);
 
             return new JsonResponse(['status' => 'ok', 'session' => self::publique($session)]);
         }
@@ -1128,7 +1152,7 @@ class SessionController extends AbstractController
         }
 
         $this->saveSession($sessionId, $session);
-        $this->notifySessionUpdate($sessionId);
+        $this->notifySessionUpdate($sessionId, $playerName);
         $this->prevenirParts($sessionId, $session, $changes);
 
         return new JsonResponse(['status' => 'ok', 'session' => self::publique($session)]);
@@ -1145,7 +1169,7 @@ class SessionController extends AbstractController
             }
         }
         if ([] !== $noms) {
-            $this->tempsReel->publier(self::sessionTopic($sessionId), 'partie.part', ['joueurs' => $noms]);
+            $this->publierPartie($sessionId, $session, 'partie.part', ['joueurs' => $noms]);
         }
     }
 
@@ -1350,7 +1374,7 @@ class SessionController extends AbstractController
         // Horloge commune : début absolu en millisecondes (les échéances d'un jeu s'en déduisent)
         $session['debut'] = $this->maintenant();
         $this->saveSession($sessionId, $session);
-        $this->notifySessionUpdate($sessionId);
+        $this->notifySessionUpdate($sessionId, self::nomDuJoueur($session, $index));
 
         // État de la partie (épreuve : total, mode, échéance fixés par le serveur)
         return new JsonResponse(['status' => 'ok', 'session' => self::publique($session)]);
@@ -1402,7 +1426,7 @@ class SessionController extends AbstractController
                     $reponse = $this->enregistrer($sessionId, $session, [
                         'juste' => true, 'deja' => false, 'index' => $trouve, 'revele' => null, 'debloques' => [], 'attente' => $attente,
                     ]);
-                    $this->tempsReel->publier(self::sessionTopic($sessionId), 'epreuve.attente', $attente);
+                    $this->publierPartie($sessionId, $session, 'epreuve.attente', $attente, self::nomDuJoueur($session, $joueur));
 
                     return $reponse;
                 }
@@ -1413,7 +1437,7 @@ class SessionController extends AbstractController
             if (null !== $attente) {
                 // Qui a actionné l'élément conjoint (#283, indice de coopération), avant que l'attente ne s'efface
                 $r['session'] = Conjoint::noterParticipants($r['session'], $trouve, $attente['joueurs']);
-                $this->tempsReel->publier(self::sessionTopic($sessionId), 'epreuve.attente', $attente);
+                $this->publierPartie($sessionId, $session, 'epreuve.attente', $attente, self::nomDuJoueur($session, $joueur));
             }
 
             return $this->enregistrer($sessionId, $r['session'], [
@@ -1658,7 +1682,7 @@ class SessionController extends AbstractController
         }
         $session[$liste][$index]['score'] = $score;
         $this->saveSession($sessionId, $session);
-        $this->notifySessionUpdate($sessionId);
+        $this->notifySessionUpdate($sessionId, \is_string($session[$liste][$index]['name'] ?? null) ? $session[$liste][$index]['name'] : null);
 
         return new JsonResponse(['status' => 'ok', 'session' => self::publique($session)]);
     }

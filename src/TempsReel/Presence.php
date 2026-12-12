@@ -22,25 +22,30 @@ final class Presence
         private readonly TempsReel $tempsReel,
         private readonly HttpClientInterface $http,
         private readonly LoggerInterface $logger,
+        private readonly JournalTempsReel $journal,
     ) {
     }
 
     /** @return list<array<string, mixed>>|null payloads des abonnés actifs, null si inconnu */
     public function abonnes(string $topic): ?array
     {
+        $debut = hrtime(true);
         try {
-            $jeton = $this->tempsReel->abonnement([$topic], [], true)['jeton'];
+            $jeton = $this->tempsReel->abonnement([$topic], [], true, journal: false)['jeton'];
             $reponse = $this->http->request('GET', rtrim($this->hub->getUrl(), '/').'/subscriptions/'.rawurlencode($topic), [
                 'headers' => ['Authorization' => 'Bearer '.$jeton, 'Accept' => 'application/ld+json'],
                 'timeout' => self::DELAI,
                 'max_duration' => self::DELAI,
             ]);
-            if (200 !== $reponse->getStatusCode()) {
+            if (200 !== $statut = $reponse->getStatusCode()) {
+                $this->journal->noter('presence', ['topic' => $topic, 'ok' => false, 'statut' => $statut, 'duree_ms' => TempsReel::depuis($debut)]);
+
                 return null;
             }
             $donnees = $reponse->toArray(false);
         } catch (\Throwable $e) {
             $this->logger->info('Présence Mercure illisible', ['topic' => $topic, 'error' => $e->getMessage()]);
+            $this->journal->noter('presence', ['topic' => $topic, 'ok' => false, 'erreur' => $e::class, 'duree_ms' => TempsReel::depuis($debut)]);
 
             return null;
         }
@@ -50,6 +55,12 @@ final class Presence
                 $abonnes[] = $abonnement['payload'];
             }
         }
+        $this->journal->noter('presence', [
+            'topic' => $topic,
+            'ok' => true,
+            'abonnes' => array_values(array_filter(array_map(static fn (array $p) => \is_string($p['joueur'] ?? null) ? $p['joueur'] : null, $abonnes))),
+            'duree_ms' => TempsReel::depuis($debut),
+        ]);
 
         return $abonnes;
     }

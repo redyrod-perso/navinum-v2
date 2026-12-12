@@ -1,0 +1,188 @@
+<?php
+
+namespace App\TempsReel;
+
+/**
+ * Chronologie d'une partie (#425) : assemble le journal `temps_reel` (publications, abonnements délivrés, présence,
+ * et le journal des navigateurs) et les logs du hub Mercure (abonnés connectés et déconnectés) en une suite
+ * d'événements datés, à l'heure de Paris. Utilisée par `app:temps-reel:chronologie`.
+ *
+ * La partie est désignée par son code (celui des joueurs), sa clé (topic `/navinum/parties/<cle>`) ou un début de
+ * clé (8 caractères au moins). Un même code peut avoir servi à plusieurs parties d'un groupe : toutes ses clés sont
+ * suivies. Rien de personnel n'est repris des logs du hub (ni adresse IP, ni jeton).
+ */
+final class Chronologie
+{
+    public const FUSEAU = 'Europe/Paris';
+
+    /** Logger du hub dans les logs de FrankenPHP (Caddy) */
+    private const LOGGER_HUB = 'http.handlers.mercure';
+
+    /**
+     * @param iterable<string> $journal Lignes JSON du canal `temps_reel`
+     * @param iterable<string> $hub     Lignes de logs de FrankenPHP (JSON, éventuellement précédées d'un horodatage)
+     *
+     * @return list<array{date: \DateTimeImmutable, source: string, connexion: ?string, joueur: ?string, texte: string}>
+     */
+    public static function assembler(string $partie, iterable $journal, iterable $hub = []): array
+    {
+        $lignes = [];
+        foreach ($journal as $texte) {
+            $ligne = self::json($texte);
+            if (null !== $ligne && \is_array($ligne['context'] ?? null) && \is_string($ligne['datetime'] ?? null)) {
+                $lignes[] = $ligne;
+            }
+        }
+        $cles = self::cles($partie, $lignes);
+
+        $evenements = [];
+        foreach ($lignes as $ligne) {
+            $c = $ligne['context'];
+            if (!\in_array($c['cle'] ?? null, $cles, true)) {
+                continue;
+            }
+            try {
+                $date = new \DateTimeImmutable($ligne['datetime']);
+            } catch (\Exception) {
+                continue;
+            }
+            $evenements[] = self::evenement($date, str_starts_with((string) ($ligne['message'] ?? ''), 'navigateur') ? 'navigateur' : 'serveur', $c, self::decrire($c));
+        }
+        foreach ($hub as $texte) {
+            $evenement = self::ligneDuHub($texte, $cles);
+            if (null !== $evenement) {
+                $evenements[] = $evenement;
+            }
+        }
+        usort($evenements, static fn (array $a, array $b) => $a['date'] <=> $b['date']);
+
+        return $evenements;
+    }
+
+    /**
+     * Clés des parties désignées par `$partie` : code (lignes qui portent ce code), clé entière ou début de clé.
+     *
+     * @param list<array<string, mixed>> $lignes
+     *
+     * @return list<string>
+     */
+    public static function cles(string $partie, array $lignes): array
+    {
+        $partie = trim($partie);
+        if (1 === preg_match('/^[0-9a-f]{64}$/', $partie)) {
+            return [$partie];
+        }
+        $cles = [];
+        foreach ($lignes as $ligne) {
+            $cle = $ligne['context']['cle'] ?? null;
+            if (!\is_string($cle)) {
+                continue;
+            }
+            $code = $ligne['context']['partie'] ?? null;
+            $parCode = \is_string($code) && 0 === strcasecmp($code, $partie);
+            $parDebut = \strlen($partie) >= 8 && 1 === preg_match('/^[0-9a-f]+$/', $partie) && str_starts_with($cle, $partie);
+            if ($parCode || $parDebut) {
+                $cles[$cle] = true;
+            }
+        }
+
+        return array_keys($cles);
+    }
+
+    /** @param list<string> $cles */
+    private static function ligneDuHub(string $texte, array $cles): ?array
+    {
+        $ligne = self::json($texte);
+        if (null === $ligne || self::LOGGER_HUB !== ($ligne['logger'] ?? null) || !\is_array($ligne['subscriber'] ?? null) || !is_numeric($ligne['ts'] ?? null)) {
+            return null;
+        }
+        $abonne = $ligne['subscriber'];
+        $topics = array_map(
+            static fn ($t) => preg_replace('/^_deprecated_topic:/', '', (string) $t),
+            \is_array($abonne['subscribed_matchers'] ?? null) ? $abonne['subscribed_matchers'] : ($abonne['topics'] ?? []),
+        );
+        $concerne = false;
+        $connexion = null;
+        foreach ($topics as $topic) {
+            $cle = JournalTempsReel::cle($topic);
+            $concerne = $concerne || (null !== $cle && \in_array($cle, $cles, true));
+            if (str_starts_with($topic, JournalTempsReel::TOPIC_CONNEXION)) {
+                $connexion = JournalTempsReel::connexion(substr($topic, \strlen(JournalTempsReel::TOPIC_CONNEXION)));
+            }
+        }
+        if (!$concerne) {
+            return null;
+        }
+        $date = \DateTimeImmutable::createFromFormat('U.u', \sprintf('%.6F', (float) $ligne['ts']));
+        if (false === $date) {
+            return null;
+        }
+        $id = self::court((string) ($abonne['id'] ?? '?'));
+        $dernier = (string) ($abonne['last_event_id'] ?? '');
+        $texte = match ($ligne['msg'] ?? null) {
+            'New subscriber' => \sprintf('abonné %s connecté, Last-Event-ID : %s', $id, '' === $dernier ? 'aucun' : self::court($dernier)),
+            'Subscriber disconnected' => \sprintf('abonné %s déconnecté', $id),
+            default => \sprintf('%s (abonné %s)', (string) ($ligne['msg'] ?? '?'), $id),
+        };
+
+        return self::evenement($date, 'hub', ['connexion' => $connexion], $texte);
+    }
+
+    /** Texte d'une ligne du journal `temps_reel`. */
+    private static function decrire(array $c): string
+    {
+        $echec = false === ($c['ok'] ?? null) ? ' — ÉCHEC'.(isset($c['erreur']) ? ' ('.$c['erreur'].')' : '').(isset($c['statut']) ? ' (HTTP '.$c['statut'].')' : '') : '';
+        $duree = isset($c['duree_ms']) ? \sprintf(', %s ms', $c['duree_ms']) : '';
+        $route = isset($c['route']) ? ' ['.$c['route'].']' : '';
+
+        return match ($c['evenement'] ?? null) {
+            'publication' => \sprintf('publication %s%s%s%s%s', $c['type'] ?? '?', isset($c['taille']) ? ', '.$c['taille'].' octets' : '', $duree,
+                isset($c['id']) ? ', id '.self::court((string) $c['id']) : '', $route).$echec,
+            'abonnement' => 'jeton d\'abonnement délivré'.(true === ($c['presence'] ?? null) ? ' (avec présence)' : '').$route,
+            'presence' => 'présence lue'.(\is_array($c['abonnes'] ?? null) ? ' : '.(implode(', ', array_map('strval', $c['abonnes'])) ?: 'personne') : '').$duree.$route.$echec,
+            default => (string) ($c['evenement'] ?? '?').self::details($c).$echec,
+        };
+    }
+
+    /** Champs propres à un événement non connu du serveur (repères du navigateur, partie 2). */
+    private static function details(array $c): string
+    {
+        $autres = array_diff_key($c, array_flip(['evenement', 'cle', 'topic', 'partie', 'connexion', 'route', 'emetteur', 'ok', 'erreur']));
+
+        return [] === $autres ? '' : ' '.json_encode($autres, \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
+    }
+
+    private static function evenement(\DateTimeImmutable $date, string $source, array $c, string $texte): array
+    {
+        return [
+            'date' => $date->setTimezone(new \DateTimeZone(self::FUSEAU)),
+            'source' => $source,
+            'connexion' => \is_string($c['connexion'] ?? null) ? $c['connexion'] : null,
+            'joueur' => \is_string($c['emetteur'] ?? null) ? $c['emetteur'] : null,
+            'texte' => $texte,
+        ];
+    }
+
+    /**
+     * Identifiant raccourci pour la lecture : ses 12 derniers caractères (la partie aléatoire d'un UUID v7, les premiers
+     * n'étant que l'heure), assez pour relier un Last-Event-ID à sa publication.
+     */
+    public static function court(string $id): string
+    {
+        $id = preg_replace('/^urn:uuid:/', '', $id);
+
+        return \strlen($id) > 12 ? '…'.substr($id, -12) : $id;
+    }
+
+    /** Objet JSON d'une ligne (préfixe éventuel, ex. horodatage de `docker logs -t`, ignoré), sinon null. */
+    private static function json(string $texte): ?array
+    {
+        $debut = strpos($texte, '{');
+        if (false === $debut) {
+            return null;
+        }
+        $donnees = json_decode(substr($texte, $debut), true);
+
+        return \is_array($donnees) ? $donnees : null;
+    }
+}

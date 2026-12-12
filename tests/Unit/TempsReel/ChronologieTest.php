@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Tests\Unit\TempsReel;
+
+use App\TempsReel\Chronologie;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Chronologie d'une partie (#425) : journal `temps_reel` et logs du hub assemblés, triés, à l'heure de Paris ; seules
+ * les lignes de la partie demandée (par son code, sa clé ou un début de clé), jamais d'adresse IP.
+ */
+class ChronologieTest extends TestCase
+{
+    private const CLE = 'aaaaaaaa11111111aaaaaaaa11111111aaaaaaaa11111111aaaaaaaa11111111';
+    private const AUTRE = 'bbbbbbbb22222222bbbbbbbb22222222bbbbbbbb22222222bbbbbbbb22222222';
+
+    private static function journal(string $date, string $message, array $contexte): string
+    {
+        return json_encode(['message' => $message, 'context' => ['evenement' => $message] + $contexte, 'level' => 200, 'channel' => 'temps_reel', 'datetime' => $date, 'extra' => []]);
+    }
+
+    private static function hub(float $ts, string $msg, string $cle, ?string $connexion, string $dernier = ''): string
+    {
+        $topics = ['_deprecated_topic:/navinum/parties/'.$cle, '_deprecated_topic:/.well-known/mercure/subscriptions/%2Fnavinum%2Fparties%2F'.$cle.'{/subscriber}'];
+        if (null !== $connexion) {
+            $topics[] = '_deprecated_topic:/navinum/connexions/'.$connexion;
+        }
+
+        return json_encode(['level' => 'info', 'ts' => $ts, 'logger' => 'http.handlers.mercure', 'msg' => $msg,
+            'subscriber' => ['id' => 'urn:uuid:0168f03a-daea-4877-9f52-da8a7103aa88', 'last_event_id' => $dernier, 'subscribed_matchers' => $topics], 'client_ip' => '192.0.2.7']);
+    }
+
+    /** @return list<string> */
+    private static function journalDeLaPartie(): array
+    {
+        return [
+            self::journal('2026-12-11T19:45:01.120000+00:00', 'publication', ['type' => 'partie.etat-partage', 'topic' => '/navinum/parties/'.self::CLE, 'cle' => self::CLE,
+                'partie' => 'ABC123', 'emetteur' => 'Léa', 'connexion' => 'lea-tel', 'taille' => 812, 'duree_ms' => 4.2, 'id' => 'urn:uuid:01a2694c-511c-7c2f-8195-6229940964fb', 'ok' => true, 'route' => 'api_session_etat_partage']),
+            self::journal('2026-12-11T19:45:00.500000+00:00', 'abonnement', ['cle' => self::CLE, 'emetteur' => 'Tom', 'connexion' => 'tom-tel', 'presence' => true]),
+            self::journal('2026-12-11T19:45:06.000000+00:00', 'presence', ['cle' => self::CLE, 'ok' => false, 'statut' => 503, 'duree_ms' => 12.0]),
+            self::journal('2026-12-11T19:45:07.000000+00:00', 'navigateur.manche.depart', ['cle' => self::CLE, 'emetteur' => 'Tom', 'connexion' => 'tom-tel', 'manche' => 3]),
+            // Autre partie, même heure : jamais reprise
+            self::journal('2026-12-11T19:45:02.000000+00:00', 'publication', ['type' => 'partie.etat', 'cle' => self::AUTRE, 'partie' => 'ZZZ999', 'emetteur' => 'Intrus', 'ok' => true]),
+            'ligne illisible',
+        ];
+    }
+
+    public function testAssembleTrieEtALHeureDeParis(): void
+    {
+        $hub = [
+            '2026-12-11T19:45:05.250000000Z '.self::hub(1797018305.25, 'New subscriber', self::CLE, 'tom-tel'), // préfixe de `docker logs -t`
+            self::hub(1797018325.0, 'Subscriber disconnected', self::CLE, 'tom-tel', 'urn:uuid:01a2694c-511c-7c2f-8195-6229940964fb'),
+            self::hub(1797018303.0, 'New subscriber', self::AUTRE, 'intrus'),
+            json_encode(['level' => 'info', 'ts' => 1797018304.0, 'logger' => 'frankenphp', 'msg' => 'autre chose']),
+        ];
+        $e = Chronologie::assembler('abc123', self::journalDeLaPartie(), $hub);
+
+        $this->assertSame(['20:45:00.500', '20:45:01.120', '20:45:05.250', '20:45:06.000', '20:45:07.000', '20:45:25.000'],
+            array_map(static fn ($x) => $x['date']->format('H:i:s.v'), $e), 'trié, heure de Paris (UTC+1 en décembre)');
+        $this->assertSame(['serveur', 'serveur', 'hub', 'serveur', 'navigateur', 'hub'], array_column($e, 'source'));
+        $this->assertSame(['tom-tel', 'lea-tel', 'tom-tel', null, 'tom-tel', 'tom-tel'], array_column($e, 'connexion'), 'connexion du hub lue dans son topic marqueur');
+        $this->assertSame(['Tom', 'Léa', null, null, 'Tom', null], array_column($e, 'joueur'));
+        $textes = array_column($e, 'texte');
+        $this->assertSame('jeton d\'abonnement délivré (avec présence)', $textes[0]);
+        $this->assertSame('publication partie.etat-partage, 812 octets, 4.2 ms, id …6229940964fb [api_session_etat_partage]', $textes[1]);
+        $this->assertSame('abonné …da8a7103aa88 connecté, Last-Event-ID : aucun', $textes[2]);
+        $this->assertSame('présence lue, 12 ms — ÉCHEC (HTTP 503)', $textes[3]);
+        $this->assertSame('navigateur.manche.depart {"manche":3}', $textes[4]);
+        $this->assertSame('abonné …da8a7103aa88 déconnecté', $textes[5]);
+        $this->assertStringNotContainsString('192.0.2.7', json_encode($e), 'jamais l\'adresse IP du hub');
+    }
+
+    public function testPartieDesigneeParCodeCleOuDebutDeCle(): void
+    {
+        $lignes = array_map(static fn ($l) => json_decode($l, true), array_slice(self::journalDeLaPartie(), 0, 5));
+        $this->assertSame([self::CLE], Chronologie::cles('ABC123', $lignes));
+        $this->assertSame([self::CLE], Chronologie::cles(self::CLE, []), 'clé entière, même sans ligne');
+        $this->assertSame([self::AUTRE], Chronologie::cles('bbbbbbbb2', $lignes));
+        $this->assertSame([], Chronologie::cles('aaaa', $lignes), 'début de clé trop court');
+        $this->assertSame([], Chronologie::cles('INCONNU', $lignes));
+        $this->assertSame([], Chronologie::assembler('INCONNU', self::journalDeLaPartie(), [self::hub(1797018305.25, 'New subscriber', self::CLE, null)]));
+
+        // Un code réutilisé par un groupe qui rejoue : ses deux parties sont suivies
+        $lignes[] = ['context' => ['cle' => self::AUTRE, 'partie' => 'ABC123']];
+        $this->assertSame([self::CLE, self::AUTRE], Chronologie::cles('ABC123', $lignes));
+    }
+}

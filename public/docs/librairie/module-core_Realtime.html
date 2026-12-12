@@ -482,7 +482,9 @@ renvoyé dans <code>Last-Event-ID</code> à chaque reconnexion, le hub rejoue al
 
 
 <div class="description">
-    <p>Liste des abonnements actifs d'un topic (présence), lue sur le hub (<code>GET &lt;hub&gt;/subscriptions/{topic}</code>).</p>
+    <p>Liste des abonnements actifs d'un topic (présence), lue sur le hub (<code>GET &lt;hub&gt;/subscriptions/{topic}</code>), et
+identifiant du dernier événement du hub (en-tête <code>Link</code>, ou champ <code>lastEventID</code> du corps pour un hub plus ancien) :
+point de départ de la connexion qui suit, pour ne manquer aucun événement entre lecture et connexion.</p>
 </div>
 
 
