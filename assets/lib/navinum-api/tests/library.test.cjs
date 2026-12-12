@@ -4072,7 +4072,9 @@ test('journal (#425) : connexion, présence, événements reçus, relecture et r
     assert.deepEqual(suite.map((e) => e.evenement).slice(0, 2), ['connexion.coupee', 'connexion.ouverte']);
     assert.deepEqual(suite[1].donnees.reprise, true);
     assert.equal(suite[1].donnees.depuis, '…6229940964fb', 'Last-Event-ID envoyé, comme dans la chronologie du serveur');
-    assert.ok(suite[1].donnees.coupure >= 1000);
+    // Reconnexion après DELAI_INITIAL (1000 ms, setTimeout) ; la coupure est mesurée avec Date.now(), dont l'horloge
+    // peut différer de quelques millisecondes de celle des minuteries (CI vue à 999 ms) : marge de 20 ms
+    assert.ok(suite[1].donnees.coupure >= 980, `coupure mesurée : ${suite[1].donnees.coupure} ms`);
 
     await partie.quitter();
     assert.deepEqual(noms(etat.journal.slice(2)), ['partie.sortie'], 'reste envoyé à la sortie');
