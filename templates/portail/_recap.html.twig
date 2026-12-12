@@ -2,8 +2,9 @@
 <section class="portail-recap nv-apparition" aria-label="Votre progression">
     <div data-portail--joueur-target="recapInvite">
         <div class="nv-carte portail-invite">
-            <p class="portail-invite-titre">Gardez vos découvertes</p>
-            <p class="nv-doux nv-petit">Avec un compte, vos points et vos médailles vous suivent d'une visite à l'autre.</p>
+            {# « En ce moment » (#400) : l'invitation à jouer avec les autres visiteurs remplace « Gardez vos découvertes » #}
+            <p class="portail-invite-titre">Jouez avec les autres visiteurs</p>
+            <p class="nv-doux nv-petit">Connectez-vous pour voir qui joue en ce moment et être invité à une partie. Vos points et vos médailles vous suivent d'une visite à l'autre.</p>
             <a class="nv-bouton nv-bouton--principal nv-bouton--large" href="{{ path('portail_connexion', { retour: app.request.requestUri }) }}">Se connecter ou créer un compte</a>
         </div>
     </div>

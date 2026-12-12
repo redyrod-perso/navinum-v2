@@ -141,7 +141,9 @@ perdue quand plusieurs joueurs marquent en même temps. Parties sans activité d
 **Temps réel :** chaque changement de session est publié sur le hub Mercure intégré, canal **privé**
 `/navinum/parties/{hachage interactif + nom}` (type `partie.etat`). Le module `Partie` le suit avec le jeton remis par
 `create`/`join`, relit l'état à chaque (re)connexion et suit la présence (`etat.presents`). Il n'y a plus de flux SSE
-tenu par PHP : aucun thread PHP n'est bloqué pendant une partie. Les fichiers `public/interactifs/*`, `public/exemples/*`, `public/build/*` et `/config.js` sont servis avec
+tenu par PHP : aucun thread PHP n'est bloqué pendant une partie. **Présence du portail** (#400) : tout interactif
+chargé par `api.configuration.charger()` s'abonne aussi au canal `/navinum/presence` avec son identifiant, pour les
+« joueurs en ce moment » du portail (voir `portail.md`, « En ce moment ») ; option `presence: false`. Les fichiers `public/interactifs/*`, `public/exemples/*`, `public/build/*` et `/config.js` sont servis avec
 `Cache-Control: no-cache` pour que les navigateurs prennent la nouvelle version après un déploiement.
 
 **Configuration (thèmes, questions, temps, joueurs) :** déclarée dans le `navinum.json` du dossier du quiz (`configSchema`,

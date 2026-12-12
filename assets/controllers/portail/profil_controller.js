@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { api } from '../../portail/navinum.js';
+import { api, pastille } from '../../portail/navinum.js';
 
 /*
  * « Mon profil » (#91) : chargé et enregistré via @navinum/api. Un invité ne règle que son pseudo et son avatar ;
@@ -9,7 +9,8 @@ import { api } from '../../portail/navinum.js';
 const CHAMPS_COMPTE = ['prenom', 'nom', 'dateNaissance', 'codePostal', 'ville'];
 
 export default class extends Controller {
-    static targets = ['chargement', 'formulaire', 'succes', 'erreur', 'compte', 'invite', 'email', 'donnees'];
+    static targets = ['chargement', 'formulaire', 'succes', 'erreur', 'compte', 'invite', 'email', 'donnees',
+        'etreVu', 'etreVuExplication', 'apercu', 'apercuPastille', 'apercuPseudo', 'montrer'];
     static values = { connexion: String };
     static outlets = ['portail--avatar'];
 
@@ -31,9 +32,45 @@ export default class extends Controller {
         this.compteTarget.hidden = !profil.compte;
         this.inviteTarget.hidden = profil.compte;
         this.emailTarget.textContent = profil.email ? `Adresse : ${profil.email}${profil.emailVerifie ? ' (vérifiée)' : ' (non vérifiée)'}` : '';
+        this.etreVuTarget.hidden = !profil.compte;
+        this.afficherEtreVu();
         this.chargementTarget.hidden = true;
         f.hidden = false;
         this.donneesTarget.hidden = false;
+        // Lien « Modifier » de l'accueil ou de « En ce moment » : la rubrique, une fois affichée
+        if (window.location.hash === '#etre-vu' && profil.compte) this.etreVuTarget.scrollIntoView({ block: 'start' });
+    }
+
+    /** Interrupteur « Me montrer aux autres visiteurs » (#400), explication et aperçu. */
+    afficherEtreVu() {
+        const visible = this.profil.montrerAuxAutres === true;
+        this.montrerTarget.checked = visible;
+        this.etreVuExplicationTarget.textContent = visible
+            ? 'Les visiteurs connectés voient votre pseudo et votre avatar dans « En ce moment », et peuvent vous inviter à jouer.'
+            : 'Pour l’instant, vous ne comptez que dans les nombres (« 12 visiteurs dans l’exposition »). Personne ne voit votre pseudo.';
+        this.apercuTarget.hidden = !visible;
+        if (visible) {
+            const nouvelle = pastille(this.profil);
+            nouvelle.dataset.portailProfilTarget = 'apercuPastille';
+            this.apercuPastilleTarget.replaceWith(nouvelle);
+            this.apercuPseudoTarget.textContent = this.profil.pseudo;
+        }
+    }
+
+    /** Bascule de l'interrupteur : enregistrée tout de suite, sans toucher au reste du formulaire. */
+    async montrer(event) {
+        const interrupteur = event.currentTarget;
+        interrupteur.disabled = true;
+        this.succesTarget.hidden = true;
+        this.erreurTarget.hidden = true;
+        try {
+            const profil = await api.auth.modifierProfil({ montrerAuxAutres: interrupteur.checked });
+            this.profil = { ...this.profil, montrerAuxAutres: profil.montrerAuxAutres };
+        } catch (error) {
+            this.afficherErreur(error);
+        }
+        interrupteur.disabled = false;
+        this.afficherEtreVu();
     }
 
     /** Télécharge toutes ses données (RGPD) en fichier JSON. */

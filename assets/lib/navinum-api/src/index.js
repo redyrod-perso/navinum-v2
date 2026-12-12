@@ -27,6 +27,7 @@ import { Entree } from './modules/multijoueur/Entree.js';
 import { Theme } from './modules/theme/Theme.js';
 import { Bandeau } from './modules/bandeau/Bandeau.js';
 import { Portail } from './modules/portail/Portail.js';
+import { Presence } from './modules/presence/Presence.js';
 import { Configuration } from './modules/configuration/Configuration.js';
 import { Lancement } from './modules/lancement/Lancement.js';
 import { Collections } from './modules/collections/Collections.js';
@@ -66,6 +67,8 @@ export class NavinumAPI {
      * @param {Storage|null} options.storage - Stockage du visiteur identifié (défaut: localStorage ; null : rien conserver)
      * @param {boolean} options.journalTempsReel - Journal temps réel du navigateur envoyé au serveur pendant une partie
      *        (défaut : true ; false : rien n'est noté ni envoyé, voir {@link module:tempsReel/Journal})
+     * @param {boolean} options.presence - Un interactif chargé (`api.configuration.charger()`) compte parmi les joueurs
+     *        du moment, présence du portail (défaut : true ; false : ne compte pas, voir {@link Presence})
      */
     constructor(options = {}) {
         this.config = new Config(options);
@@ -104,6 +107,8 @@ export class NavinumAPI {
 
         /** Portail visiteur (voir {@link Portail}) : catalogue, lancement, progression. */
         this.portail = new Portail(this);
+        /** Présence du portail, « En ce moment » (voir {@link Presence}) : nombres, visiteurs qui se montrent. */
+        this.presence = new Presence(this);
         /** Configuration de l'interactif, lancé ou autonome (voir {@link Configuration}) : `await api.configuration.charger()`. */
         this.configuration = new Configuration(this);
         /** Mémoire du joueur pour cet interactif : petit état gardé par Navinum (voir {@link Memoire}). */
@@ -286,6 +291,7 @@ export {
     Voix,
     MessagesVocaux,
     Portail,
+    Presence,
     creerHooks
 };
 

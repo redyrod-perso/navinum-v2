@@ -117,13 +117,18 @@
   absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer : XP, `xpParTypologie` (#150, bandeau), `niveau` d'après `App\Portail\Niveaux`, médailles, état par
   étape `termine`/`en_cours`, partie à `reprendre` de moins de 7 jours). Service `App\Portail\Portail`.
-- **« En ce moment » : présence du portail (#400, partie 1 : serveur)** : service `App\Portail\EnCeMoment`, sans table.
+- **« En ce moment » : présence du portail (#400)** : service `App\Portail\EnCeMoment`, sans table.
   - **Collecte** : chaque page (portail, jeu) demande `POST /api/portail/presence/abonnement` `{ exposition?, interactif? }`
-    (Bearer facultatif ; 30/min par visiteur connecté, sinon 600/min par adresse : les visiteurs d'un musée sortent souvent
+    (Bearer facultatif ; 120/min par visiteur connecté, sinon 600/min par adresse : les visiteurs d'un musée sortent souvent
     par la même adresse) et s'abonne au canal Mercure `/navinum/presence` ; le jeton porte, signé par le
     serveur, `{ visiteur, exposition, interactif }` (visiteur null sans connexion). Le hub sait qui est abonné ; la page
     fermée, l'abonnement disparaît : **rien n'est gardé après le départ** (ni table, ni journal des visiteurs : la ligne
-    `presence` du journal temps réel ne porte que des noms de joueurs, ici aucun).
+    `presence` du journal temps réel ne porte que des noms de joueurs, ici aucun). Côté navigateur :
+    `api.presence.suivre({ exposition, interactif }, callback)` de la librairie (0.59.0) ; les nombres sont lus tout de
+    suite (sans attendre le jeton), puis à chaque `presence.nombres` et à chaque reconnexion ; la déconnexion referme
+    l'abonnement qui portait l'identité et en rouvre un sans elle ; une page quittée ne compte plus (`pagehide`, même
+    gardée en mémoire par le navigateur pour le retour arrière). Les **interactifs** comptent sans rien faire
+    (`api.configuration.charger()` s'abonne avec leur identifiant et l'exposition du lancement).
   - **Nombres** (pour tous, borne comprise) : `GET /api/portail/presence` → `{ disponible, musee, expositions: {id: n},
     interactifs: {id: n} }` ; un visiteur connecté compte une fois par lieu (plusieurs onglets ou pages), une page sans
     visiteur pour un. Présence relue au hub au plus toutes les 15 s (cache) ; tâche planifiée `app:portail:presence`
@@ -139,7 +144,28 @@
     pseudo, pour l'autocomplétion) ; `enPartie` : joueur d'une partie commencée active depuis moins d'une heure
     (`partie` : son interactif). Jamais le nom, l'e-mail ni l'identifiant du visiteur. La borne n'appelle pas cette liste
     (nombres seulement). Base de la liste des joueurs disponibles de #426.
-  - Partie 2 (portail) : affichage sur l'accueil, l'exposition et chaque jeu, case du profil, page de confidentialité,
-    abonnement des pages par la librairie.
+  - **Pages du portail** (partie 2, maquette validée le 12/12) : contrôleur Stimulus `portail--presence` sur le
+    `<body>` de toutes les pages (valeurs `exposition` : celle de la page ; `visibles` : la page lit aussi qui se
+    montre, bloc Twig `presence_visibles`). Il remplit ses cibles `nombre` (`data-lieu="musee|exposition:<id>|interactif:<id>"`,
+    enfants `[data-n]` et `[data-mot]` (`data-un`, `data-plusieurs`), cachées quand personne n'est là ou que
+    `disponible` est faux) et partage l'état (`etatPresence()`, événement `portail:presence`, `assets/portail/navinum.js`).
+    - **Accueil** : « N visiteurs au musée en ce moment » (`_presents_nombre.html.twig`), badge par île
+      (visiteurs dans l'exposition) ; pour un **compte**, « Ils se montrent en ce moment » (`_presents.html.twig` :
+      5 pastilles au plus puis « +N autres », « Voir tout », « Vous êtes visible… · Modifier ») ; pour un **invité**,
+      « Créez un compte… » ; sans joueur, la carte du récapitulatif devient « Jouez avec les autres visiteurs ».
+      Téléphone en paysage : carte à gauche, titre et « En ce moment » à droite.
+    - **Exposition et parcours** : « N visiteurs dans l'exposition », badge des joueurs sur chaque jeu, et dans la
+      bulle d'un jeu « N joueurs en ce moment » (avatars et « Jade et Malo, et 1 autre qui ne se montre pas » pour un
+      compte ; « Personne n'y joue en ce moment… » sinon). L'index des étapes porte `interactifId`.
+    - **Page `/en-ce-moment`** (`portail_en_ce_moment`, contrôleur `portail--en-ce-moment`) : résumé (« 27 visiteurs,
+      dont 7 qui se montrent aux autres »), filtre par exposition (une ligne qui défile de côté), ligne « Vous » avec
+      « Modifier », une ligne par visiteur qui se montre (exposition, jeu de sa partie, « En partie » ou « Disponible »).
+      Liste relue au plus toutes les 15 s, aux changements des nombres. Sans compte : les nombres et l'invitation.
+    - **Profil** : rubrique « Être vu des autres visiteurs » (`#etre-vu`, comptes seulement), interrupteur enregistré
+      dès qu'on le bascule (hors du formulaire), explication et aperçu de ce que voient les autres.
+    - **Confidentialité** : section fixe `#en-ce-moment` publiée par Navinum sous le texte du musée
+      (`page_legale.html.twig`) : nombres, choix de se montrer, rien gardé, base légale (consentement ; intérêt
+      légitime pour les nombres), moins de 15 ans, export et suppression.
+    - La borne n'affiche pas le portail ; si elle l'affichait sans joueur, elle n'aurait que les nombres.
 - **Plein écran** (#197) : bouton `.portail-plein-ecran` dans l'en-tête (contrôleur Stimulus `portail--plein-ecran`, `api.pleinEcran` de la librairie), affiché seulement
   si l'appareil le permet (pas sur iPhone) ; le même bouton existe dans le bandeau des jeux.

@@ -48,7 +48,26 @@ export class Configuration {
      * @throws {NavinumAPIError} Si le lancement est invalide ou expiré (`LIEN_INVALIDE`, `LIEN_EXPIRE`), ou si,
      *         sans lancement, ni Navinum ni le manifeste ne répondent
      */
-    async charger({ manifeste, jeton } = {}) {
+    async charger(options = {}) {
+        const resultat = await this.lire(options);
+        this.compterPresence(resultat);
+        return resultat;
+    }
+
+    /**
+     * Présence du portail (#400) : la page de l'interactif compte parmi les joueurs du moment (une seule fois par
+     * page), sauf option `presence: false` de la librairie. Jamais bloquant.
+     * @private
+     */
+    compterPresence(resultat) {
+        const id = resultat && resultat.interactif && resultat.interactif.id;
+        if (!id || this.arretPresence || this.api.config.presence === false || typeof window === 'undefined') return;
+        const exposition = resultat.ctx && resultat.ctx.exposition ? resultat.ctx.exposition.id : null;
+        this.arretPresence = this.api.presence.suivre({ interactif: id, exposition });
+    }
+
+    /** @private */
+    async lire({ manifeste, jeton } = {}) {
         const adresse = manifeste || Configuration.adresseManifeste();
         let manifest = null;
         let defaults = {};

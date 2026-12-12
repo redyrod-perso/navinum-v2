@@ -252,6 +252,48 @@ class AccueilTest extends WebTestCase
         }
     }
 
+    /** « En ce moment » (#400) : nombres sur chaque page, page des visiteurs qui se montrent, case du profil. */
+    public function testEnCeMoment(): void
+    {
+        $crawler = $this->client->request('GET', '/');
+        $this->assertSelectorExists('body[data-controller~="portail--presence"][data-portail--presence-exposition-value=""][data-portail--presence-visibles-value="true"]');
+        $this->assertSelectorExists('[data-portail--presence-target="nombre"][data-lieu="musee"][hidden]', 'caché tant que les nombres ne sont pas arrivés');
+        $ile = $crawler->filter('.portail-ile')->reduce(fn ($n) => str_contains($n->text(), 'Exposition de test'));
+        $badge = $ile->filter('[data-portail--presence-target="nombre"]');
+        $this->assertMatchesRegularExpression('#^exposition:[0-9a-f-]{36}$#', (string) $badge->attr('data-lieu'));
+        $this->assertSelectorExists('[data-portail--presence-target="presents"][hidden]', 'liste réservée aux comptes, remplie par la page');
+        $this->assertSelectorExists('a[href="/en-ce-moment"]');
+
+        $expo = substr((string) $badge->attr('data-lieu'), \strlen('exposition:'));
+        $crawler = $this->client->request('GET', (string) $ile->attr('href'));
+        $this->assertSame($expo, $crawler->filter('body')->attr('data-portail--presence-exposition-value'), 'la page compte dans son exposition');
+        $this->assertSelectorExists('[data-lieu="exposition:'.$expo.'"]');
+        $jeu = $crawler->filter('.portail-etape [data-portail--presence-target="nombre"]');
+        $this->assertCount(1, $jeu);
+        $index = json_decode($crawler->filter('#portail-etapes')->text(), true);
+        $this->assertSame('interactif:'.current($index)['interactifId'], $jeu->attr('data-lieu'), 'badge et bulle du jeu');
+        $this->assertSelectorExists('.portail-bulle [data-portail--etapes-target="bullePresents"][hidden]');
+
+        $crawler = $this->client->request('GET', '/en-ce-moment');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('h1', 'En ce moment');
+        $lieux = json_decode((string) $crawler->filter('[data-controller="portail--en-ce-moment"]')->attr('data-portail--en-ce-moment-lieux-value'), true);
+        $this->assertSame('Exposition de test', $lieux['expositions'][$expo]);
+        $this->assertArrayHasKey(current($index)['interactifId'], $lieux['interactifs'], 'libellé du jeu, pour « En partie »');
+        $this->assertSelectorExists('[data-portail--en-ce-moment-target="connexion"][hidden]');
+
+        // Confidentialité : la section de Navinum suit le texte du musée ; pas dans les conditions
+        $this->client->request('GET', '/confidentialite');
+        $this->assertSelectorTextContains('#en-ce-moment h2', 'En ce moment');
+        $this->assertSelectorTextContains('#en-ce-moment', 'décochée au départ');
+        $this->client->request('GET', '/conditions');
+        $this->assertSelectorNotExists('#en-ce-moment');
+
+        $this->client->request('GET', '/profil');
+        $this->assertSelectorExists('#etre-vu[hidden] input[type="checkbox"][role="switch"][name="montrerAuxAutres"]');
+        $this->assertSelectorExists('#etre-vu a[href="/confidentialite#en-ce-moment"]');
+    }
+
     public function testExpositionInconnue(): void
     {
         $this->client->request('GET', '/expositions/00000000-0000-0000-0000-000000000000');

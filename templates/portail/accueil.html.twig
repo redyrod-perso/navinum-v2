@@ -1,10 +1,12 @@
 {% extends 'portail/_layout.html.twig' %}
 {% block title %}Navinum · Explorez le musée{% endblock %}
+{% block presence_visibles %}true{% endblock %}
 {% block contenu %}
-<div class="portail-page">
+<div class="portail-page portail-page--accueil">
     <div class="portail-intro">
         <h1 data-portail--joueur-target="salut">Bienvenue au musée</h1>
         <p class="nv-doux">Où partez-vous explorer aujourd'hui&#160;?</p>
+        {% include 'portail/_presents_nombre.html.twig' with { lieu: 'musee', un: 'visiteur au musée en ce moment', plusieurs: 'visiteurs au musée en ce moment' } %}
     </div>
 
     {% if expositions is empty %}
@@ -21,12 +23,18 @@
             <span class="portail-ile-image" style="view-transition-name: expo-{{ expo.id }}">
                 {% if expo.image %}<img src="{{ expo.image }}" alt="">{% endif %}
             </span>
+            {# Visiteurs dans l'exposition (#400), caché quand personne n'y est #}
+            <span class="portail-badge-presents" data-portail--presence-target="nombre" data-lieu="exposition:{{ expo.id }}" hidden>
+                <span class="portail-point" aria-hidden="true"></span><span data-n></span><span class="nv-lecteur" data-mot data-un=" visiteur dans l'exposition" data-plusieurs=" visiteurs dans l'exposition"></span>
+            </span>
             <span class="portail-ile-titre">{{ expo.libelle }}</span>
             <span class="portail-ile-progression" data-portail--carte-target="progression">{{ expo.nbEtapes }} étape{{ expo.nbEtapes > 1 ? 's' }}</span>
         </a>
         {% endfor %}
     </div>
     {% endif %}
+
+    {% include 'portail/_presents.html.twig' %}
 
     {% include 'portail/_recap.html.twig' %}
 </div>

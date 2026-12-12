@@ -2,6 +2,7 @@
 {% block title %}{{ seul ? expo.parcours[0].libelle ~ ' · ' }}{{ expo.libelle }} · Navinum{% endblock %}
 {% block description %}{{ expo.synopsis ?? expo.libelle }}{% endblock %}
 {% block contexte %}{% include 'portail/_contexte_exposition.html.twig' with { retour: path('portail_exposition', { exposition: expo.slug }), retourLibelle: 'Retour aux parcours de l\'exposition' } %}{% endblock %}
+{% block presence_visibles %}true{% endblock %}
 {% block contenu %}
 <div class="portail-expo">
     <div class="portail-page">

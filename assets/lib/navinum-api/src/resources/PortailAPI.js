@@ -76,6 +76,39 @@ export class PortailAPI {
     async analyserPortrait(token, donnees) {
         return this.client.post('/api/portail/avatar/analyse', donnees, { headers: { Authorization: `Bearer ${token}` } });
     }
-}
 
-export default PortailAPI;
+    /**
+     * Jeton d'abonnement au canal de présence du portail (#400) : la page qui s'abonne compte parmi les présents.
+     * @param {{exposition: (string|null), interactif: (string|null)}} lieu - Où est la page
+     * @param {string} [token] - Jeton visiteur (sans lui, la page compte sans identité)
+     * @returns {Promise<{mercure: {hub: string, jeton: string, expire: string, topic: string}}>}
+     * @throws {NavinumAPIError} `TROP_DE_REQUETES` (429)
+     */
+    async presenceAbonnement(lieu, token) {
+        return this.client.post('/api/portail/presence/abonnement', lieu,
+            token ? { headers: { Authorization: `Bearer ${token}` } } : {});
+    }
+
+    /**
+     * Nombres de la présence (#400), publics : `{ disponible, musee, expositions, interactifs }`.
+     * @returns {Promise<Object>}
+     */
+    async presence() {
+        return this.client.get('/api/portail/presence');
+    }
+
+    /**
+     * Visiteurs présents qui se montrent aux autres (#400), pour un compte connecté.
+     * @param {{exposition?: string, q?: string}} filtre
+     * @param {string} token - Jeton visiteur d'un compte
+     * @returns {Promise<{disponible: boolean, total: number, joueurs: Array<Object>}>}
+     * @throws {UnauthorizedError} `NON_IDENTIFIE` (401, invité compris) ; {NavinumAPIError} `TROP_DE_REQUETES` (429)
+     */
+    async presenceVisibles(filtre, token) {
+        const params = new URLSearchParams();
+        if (filtre.exposition) params.set('exposition', filtre.exposition);
+        if (filtre.q) params.set('q', filtre.q);
+        const requete = params.toString();
+        return this.client.get(`/api/portail/presence/visibles${requete ? `?${requete}` : ''}`, { headers: { Authorization: `Bearer ${token}` } });
+    }
+}
