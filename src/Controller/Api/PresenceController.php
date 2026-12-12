@@ -17,7 +17,7 @@ use Symfony\Component\Routing\Attribute\Route;
  *
  * - POST /api/portail/presence/abonnement → { mercure: { hub, jeton, expire, topic } } : la page qui s'abonne au canal
  *   compte parmi les présents ; corps facultatif `{ exposition, interactif }` (où est la page). Bearer visiteur
- *   facultatif (sans lui, la page compte pour un visiteur). 30 par minute et par visiteur connecté ; sans Bearer, 600
+ *   facultatif (sans lui, la page compte pour un visiteur). 120 par minute et par visiteur connecté ; sans Bearer, 600
  *   par minute et par adresse (les visiteurs d'un musée partagent souvent la même adresse).
  * - GET  /api/portail/presence → { disponible, musee, expositions: {id: n}, interactifs: {id: n} } : nombres seulement,
  *   pour tous (public).

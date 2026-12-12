@@ -119,7 +119,7 @@
   étape `termine`/`en_cours`, partie à `reprendre` de moins de 7 jours). Service `App\Portail\Portail`.
 - **« En ce moment » : présence du portail (#400)** : service `App\Portail\EnCeMoment`, sans table.
   - **Collecte** : chaque page (portail, jeu) demande `POST /api/portail/presence/abonnement` `{ exposition?, interactif? }`
-    (Bearer facultatif ; 30/min par visiteur connecté, sinon 600/min par adresse : les visiteurs d'un musée sortent souvent
+    (Bearer facultatif ; 120/min par visiteur connecté, sinon 600/min par adresse : les visiteurs d'un musée sortent souvent
     par la même adresse) et s'abonne au canal Mercure `/navinum/presence` ; le jeton porte, signé par le
     serveur, `{ visiteur, exposition, interactif }` (visiteur null sans connexion). Le hub sait qui est abonné ; la page
     fermée, l'abonnement disparaît : **rien n'est gardé après le départ** (ni table, ni journal des visiteurs : la ligne

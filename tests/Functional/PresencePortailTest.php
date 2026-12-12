@@ -192,11 +192,11 @@ class PresencePortailTest extends WebTestCase
     {
         [$jetonA] = $this->compte('Avide', false);
         [$jetonB] = $this->compte('Bienvenu', false);
-        for ($i = 0; $i < 30; ++$i) {
+        for ($i = 0; $i < 120; ++$i) {
             $this->assertSame(200, $this->appel('POST', '/api/portail/presence/abonnement', $jetonA)['status']);
         }
         $refus = $this->appel('POST', '/api/portail/presence/abonnement', $jetonA);
-        $this->assertSame([429, 'TROP_DE_REQUETES'], [$refus['status'], $refus['body']['code']], '30 par minute et par visiteur');
+        $this->assertSame([429, 'TROP_DE_REQUETES'], [$refus['status'], $refus['body']['code']], '120 par minute et par visiteur');
         $this->assertSame(200, $this->appel('POST', '/api/portail/presence/abonnement', $jetonB)['status'], 'un autre visiteur, même adresse : servi');
         $this->assertSame(200, $this->appel('POST', '/api/portail/presence/abonnement')['status'], 'sans connexion : limite par adresse, plus large');
     }
