@@ -13,7 +13,10 @@
     <script src="/build/navinum-api.js"></script>
     {{ importmap('portail') }}
 </head>
-<body class="nv portail" data-controller="portail--joueur portail--fenetre">
+{# « En ce moment » (#400) : chaque page du portail compte parmi les présents, avec son exposition #}
+<body class="nv portail" data-controller="portail--joueur portail--fenetre portail--presence"
+      data-portail--presence-exposition-value="{{ expo is defined ? expo.id : '' }}"
+      data-portail--presence-visibles-value="{% block presence_visibles %}false{% endblock %}">
     <header class="portail-entete">
         <a class="nv-marque" href="{{ path('portail_accueil') }}"><img src="/theme/logo.svg" alt=""> <span class="portail-marque-nom">Navinum</span></a>
         {# Rappel de la page en cours quand son en-tête a défilé (#317) #}

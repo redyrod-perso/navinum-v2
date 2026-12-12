@@ -255,6 +255,27 @@ final class AccueilController extends AbstractController
         return $this->render('portail/profil.html.twig', ['index' => []]);
     }
 
+    /**
+     * « En ce moment » (#400) : visiteurs présents qui se montrent aux autres, pour un compte connecté (liste chargée
+     * par la page, portail--en-ce-moment). Le serveur ne donne ici que les expositions et les libellés des lieux.
+     */
+    #[Route('/en-ce-moment', name: 'portail_en_ce_moment', methods: ['GET'])]
+    public function enCeMoment(): Response
+    {
+        $expositions = $this->portail->catalogue()['expositions'];
+        $lieux = ['expositions' => [], 'interactifs' => []];
+        foreach ($expositions as $e) {
+            $lieux['expositions'][$e['id']] = $e['libelle'];
+            foreach ($e['parcours'] as $p) {
+                foreach ($p['etapes'] as $etape) {
+                    $lieux['interactifs'][$etape['interactif']['id']] = $etape['interactif']['libelle'];
+                }
+            }
+        }
+
+        return $this->render('portail/en_ce_moment.html.twig', ['index' => [], 'expositions' => $expositions, 'lieux' => $lieux]);
+    }
+
     /** Conditions d'utilisation (#91, #92) : texte rédigé dans l'admin (Réglages › Pages légales). */
     #[Route('/conditions', name: 'portail_conditions', methods: ['GET'])]
     public function conditions(EntityManagerInterface $em): Response
@@ -299,7 +320,7 @@ final class AccueilController extends AbstractController
      * Index des étapes pour les contrôleurs (titre, exposition, image, présentation de l'interactif) : le bouton
      * « Reprendre », la bulle et la popin d'une étape en ont besoin sans nouvel appel.
      *
-     * @return array<string, array{titre: string, parcours: string, exposition: string, expositionId: string, image: ?string, lancable: bool, synopsis: ?string, description: ?string, images: list<string>}>
+     * @return array<string, array{titre: string, parcours: string, exposition: string, expositionId: string, interactifId: string, image: ?string, lancable: bool, synopsis: ?string, description: ?string, images: list<string>}>
      */
     private function index(array $expositions): array
     {
@@ -312,6 +333,7 @@ final class AccueilController extends AbstractController
                         'parcours' => $p['libelle'],
                         'exposition' => $e['libelle'],
                         'expositionId' => $e['id'],
+                        'interactifId' => $etape['interactif']['id'],
                         'image' => $e['image'],
                         'lancable' => $etape['lancable'],
                         'synopsis' => $etape['interactif']['synopsis'],

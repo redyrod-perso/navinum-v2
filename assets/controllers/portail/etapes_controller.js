@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { api, etapesDeLaPage, progressionDuJoueur } from '../../portail/navinum.js';
+import { api, estUnCompte, etapesDeLaPage, etatPresence, pastille, progressionDuJoueur } from '../../portail/navinum.js';
 
 /*
  * Étapes d'une exposition, en arbre par parcours ou autour de leur parcours (#88, #317) : état de chaque étape pour le
@@ -16,10 +16,19 @@ const TEXTE_COURT = 140;
 /** Rayon du bouton d'où naît la bulle (px), point de départ de l'animation. */
 const RAYON_BOUTON = 18;
 
+/** « Jade et Malo, et 1 autre qui ne se montre pas » : qui joue, pour la bulle d'une étape (#400). */
+function qui(pseudos, caches) {
+    if (pseudos.length === 0) return caches > 0 ? 'Aucun ne se montre aux autres.' : '';
+    const noms = pseudos.length > 1 ? `${pseudos.slice(0, -1).join(', ')} et ${pseudos.at(-1)}` : pseudos[0];
+    if (caches === 0) return noms;
+    return `${noms}, et ${caches} autre${caches > 1 ? 's' : ''} qui ne se montre${caches > 1 ? 'nt' : ''} pas`;
+}
+
 export default class extends Controller {
     static targets = [
         'etape', 'compte',
         'bulle', 'bulleParcours', 'bulleTitre', 'bulleTexte', 'bulleDetail', 'bulleAction', 'bullePlus', 'bulleErreur',
+        'bullePresents', 'bullePastilles', 'bulleNombre', 'bulleQui',
         'popin', 'popinParcours', 'popinTitre', 'popinImages', 'popinTexte', 'popinDetail', 'popinAction',
     ];
 
@@ -35,6 +44,9 @@ export default class extends Controller {
         };
         document.addEventListener('click', this.clicAcote);
         document.addEventListener('keydown', this.touche);
+        // « En ce moment » (#400) : la bulle ouverte suit les joueurs de son jeu
+        this.presenceRecue = () => { if (this.choisie && !this.bulleTarget.hidden) this.afficherPresents(this.choisie); };
+        window.addEventListener('portail:presence', this.presenceRecue);
 
         this.progression = api.auth.joueur() ? await progressionDuJoueur() : null;
         this.etapeTargets.forEach((bouton) => this.afficherEtat(bouton));
@@ -51,6 +63,38 @@ export default class extends Controller {
     disconnect() {
         document.removeEventListener('click', this.clicAcote);
         document.removeEventListener('keydown', this.touche);
+        window.removeEventListener('portail:presence', this.presenceRecue);
+    }
+
+    /**
+     * Joueurs en ce moment dans le jeu de l'étape (#400) : le nombre pour tous ; pour un compte, les avatars et pseudos
+     * de ceux qui se montrent (les autres sont seulement comptés).
+     */
+    afficherPresents(id) {
+        if (!this.hasBullePresentsTarget) return;
+        const { nombres, visibles } = etatPresence();
+        const interactif = this.index[id]?.interactifId;
+        if (!nombres || !nombres.disponible || !interactif || this.etat(id) === 'verrou') {
+            this.bullePresentsTarget.hidden = true;
+            return;
+        }
+        const n = nombres.interactifs[interactif] || 0;
+        const compte = estUnCompte();
+        const montres = compte && visibles ? visibles.joueurs.filter((j) => (j.interactifs || []).includes(interactif)) : [];
+        this.bullePastillesTarget.replaceChildren(...montres.slice(0, 3).map((j) => pastille(j, 'portail-pastille portail-pastille--petite')));
+        this.bullePastillesTarget.hidden = montres.length === 0;
+        if (n === 0) {
+            this.bulleNombreTarget.textContent = '';
+            this.bulleQuiTarget.textContent = "Personne n'y joue en ce moment. Lancez une partie, d'autres pourront vous rejoindre.";
+            this.bulleQuiTarget.hidden = false;
+        } else {
+            const nombre = document.createElement('strong');
+            nombre.textContent = String(n);
+            this.bulleNombreTarget.replaceChildren(nombre, ` ${n > 1 ? 'joueurs' : 'joueur'} en ce moment`);
+            this.bulleQuiTarget.textContent = compte && visibles ? qui(montres.map((j) => j.pseudo), Math.max(0, n - montres.length)) : '';
+            this.bulleQuiTarget.hidden = this.bulleQuiTarget.textContent === '';
+        }
+        this.bullePresentsTarget.hidden = false;
     }
 
     etat(id) {
@@ -107,6 +151,7 @@ export default class extends Controller {
         this.bulleActionTarget.textContent = { termine: 'Rejouer', en_cours: 'Reprendre' }[etat] || 'Jouer';
         this.bullePlusTarget.hidden = !(court.length > TEXTE_COURT || (complet && complet !== court) || etape.images?.length);
         this.bulleErreurTarget.hidden = true;
+        this.afficherPresents(id);
 
         this.placer(bouton);
         const bulle = this.bulleTarget;

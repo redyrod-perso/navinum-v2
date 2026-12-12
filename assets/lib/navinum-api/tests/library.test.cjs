@@ -4002,3 +4002,134 @@ test('journal (#425) : jeton renouvelé ou refusé noté par le lecteur du hub',
     assert.deepEqual(notes[1][1], { statut: 401 });
     stop();
 });
+
+// --- Présence du portail (#400) ------------------------------------------------------------------
+
+function serveurPresence() {
+    return {
+        'POST /api/portail/presence/abonnement': () => ({ status: 200, body: { mercure: { hub: 'http://navinum.test/.well-known/mercure', jeton: 'jwt-presence', expire: dans(60), topic: '/navinum/presence' } } }),
+        'GET /api/portail/presence': { status: 200, body: { disponible: true, musee: 3, expositions: [], interactifs: { q1: 2 } } },
+    };
+}
+
+test('présence (#400) : la page s’abonne avec son lieu et le joueur, reçoit les nombres, ne compte plus une fois arrêtée', async () => {
+    const api = connecter(makeApi(serveurPresence()), 'lea');
+    const recus = [];
+    const stop = api.presence.suivre({ exposition: 'e1' }, (n) => recus.push(n));
+    await flush(); await flush();
+    const abonnement = global.fetch.calls.find((c) => c.path === '/api/portail/presence/abonnement');
+    assert.deepEqual(abonnement.body, { exposition: 'e1', interactif: null });
+    assert.equal(abonnement.headers.Authorization, 'Bearer nvv2.lea', 'le serveur signe l’identité du joueur dans le jeton');
+    const [hub] = FakeHub.ouvertes('/navinum/presence');
+    assert.equal(hub.headers.Authorization, 'Bearer jwt-presence');
+    await flush(); await flush();
+    assert.deepEqual(recus.at(-1), { disponible: true, musee: 3, expositions: {}, interactifs: { q1: 2 } }, 'relu à l’ouverture ; [] vide devient {}');
+    hub.emit(env('presence.nombres', { disponible: true, musee: 5, expositions: { e1: 4 }, interactifs: {} }));
+    hub.emit(env('autre.chose', { musee: 99 }));
+    await flush();
+    assert.equal(recus.at(-1).musee, 5);
+    assert.deepEqual(recus.at(-1).expositions, { e1: 4 });
+    stop();
+    assert.equal(FakeHub.ouvertes('/navinum/presence').length, 0);
+});
+
+test('présence (#400) : à la déconnexion, l’abonnement qui portait l’identité est refermé et rouvert sans elle', async () => {
+    const api = connecter(makeApi({ ...serveurPresence(), 'POST /api/visiteur/deconnexion': { status: 204, body: null } }), 'lea');
+    const stop = api.presence.suivre({ interactif: 'q1' });
+    await flush(); await flush();
+    const premiere = FakeHub.ouvertes('/navinum/presence')[0];
+    await api.auth.deconnecter();
+    await flush(); await flush();
+    assert.equal(premiere.closed, true, 'l’ancien abonnement est fermé');
+    const abonnements = global.fetch.calls.filter((c) => c.path === '/api/portail/presence/abonnement');
+    assert.equal(abonnements.length, 2);
+    assert.equal(abonnements[1].headers.Authorization, undefined, 'rouvert sans identité');
+    assert.equal(FakeHub.ouvertes('/navinum/presence').length, 1);
+    stop();
+    assert.equal(FakeHub.ouvertes('/navinum/presence').length, 0);
+});
+
+test('présence (#400) : sans hub, les nombres seuls ; serveur injoignable, disponible: false', async () => {
+    const api = makeApi({ 'POST /api/portail/presence/abonnement': { status: 503, body: { error: 'x', code: 'INDISPONIBLE' } }, 'GET /api/portail/presence': { status: 200, body: { disponible: true, musee: 1, expositions: {}, interactifs: {} } } });
+    const recus = [];
+    api.presence.suivre({}, (n) => recus.push(n));
+    await attendre(20);
+    assert.equal(recus.at(-1).musee, 1);
+    assert.deepEqual(await makeApi({}).presence.nombres(), { disponible: false, musee: 0, expositions: {}, interactifs: {} });
+});
+
+test('présence (#400) : la liste des visiteurs qui se montrent demande un joueur connecté', async () => {
+    const routes = { 'GET /api/portail/presence/visibles': { status: 200, body: { disponible: true, total: 1, joueurs: [{ pseudo: 'Jade', enPartie: false }] } } };
+    await assert.rejects(() => makeApi(routes).presence.visibles(), (e) => e.code === 'NON_IDENTIFIE');
+    const api = connecter(makeApi(routes), 'lea');
+    const r = await api.presence.visibles({ exposition: 'e1', recherche: 'ja' });
+    assert.equal(r.joueurs[0].pseudo, 'Jade');
+    const appel = global.fetch.calls.at(-1);
+    assert.equal(appel.search, '?exposition=e1&q=ja');
+    assert.equal(appel.headers.Authorization, 'Bearer nvv2.lea');
+});
+
+test('présence (#400) : un interactif chargé compte parmi les joueurs (une fois), sauf presence: false', async () => {
+    const url = 'http://navinum.test/interactifs/q1/navinum.json';
+    const routes = {
+        ...serveurPresence(),
+        'GET /interactifs/q1/navinum.json': { status: 200, body: { id: 'q1', libelle: 'Quiz', configSchema: { type: 'object', properties: {} } } },
+        'GET /api/launch/abc': { status: 200, body: { interactif: { id: 'q1', libelle: 'Quiz' }, exposition: { id: 'e1' }, config: {} } },
+    };
+    global.window = {};
+    try {
+        const api = makeApi(routes);
+        await api.configuration.charger({ manifeste: url, jeton: 'abc' });
+        await api.configuration.charger({ manifeste: url, jeton: 'abc' });
+        await flush(); await flush();
+        const abonnements = global.fetch.calls.filter((c) => c.path === '/api/portail/presence/abonnement');
+        assert.equal(abonnements.length, 1);
+        assert.deepEqual(abonnements[0].body, { exposition: 'e1', interactif: 'q1' });
+
+        const sans = makeApi(routes, { presence: false });
+        await sans.configuration.charger({ manifeste: url, jeton: 'abc' });
+        await flush();
+        assert.equal(global.fetch.calls.filter((c) => c.path === '/api/portail/presence/abonnement').length, 0);
+    } finally {
+        delete global.window;
+    }
+});
+
+test('présence (#400) : les nombres sans attendre le jeton (429), puis relus à chaque reconnexion au hub', async () => {
+    const refuse = makeApi({ ...serveurPresence(), 'POST /api/portail/presence/abonnement': { status: 429, body: { error: 'x', code: 'TROP_DE_REQUETES' } } }, { retryAttempts: 1 });
+    const vus = [];
+    refuse.presence.suivre({}, (n) => vus.push(n.musee));
+    await attendre(20);
+    assert.deepEqual(vus, [3], 'nombres affichés malgré le jeton refusé');
+
+    const api = makeApi(serveurPresence());
+    api.presence.suivre({});
+    await flush(); await flush(); await flush();
+    const lectures = () => global.fetch.calls.filter((c) => c.path === '/api/portail/presence').length;
+    assert.equal(lectures(), 1, 'une lecture à l’ouverture de la page');
+    FakeHub.ouvertes('/navinum/presence')[0].couper();
+    await attendre(1200);
+    assert.equal(FakeHub.ouvertes('/navinum/presence').length, 1, 'reconnecté');
+    assert.equal(lectures(), 2, 'relus après la coupure');
+});
+
+test('présence (#400) : une page quittée ne compte plus, même gardée en mémoire ; elle compte de nouveau au retour', async () => {
+    const ecouteurs = {};
+    global.window = { addEventListener: (t, f) => { ecouteurs[t] = f; }, removeEventListener: (t) => { delete ecouteurs[t]; } };
+    try {
+        const api = makeApi(serveurPresence());
+        const stop = api.presence.suivre({ exposition: 'e1' });
+        await flush(); await flush();
+        assert.equal(FakeHub.ouvertes('/navinum/presence').length, 1);
+        ecouteurs.pagehide({ persisted: true });
+        assert.equal(FakeHub.ouvertes('/navinum/presence').length, 0, 'fermé en quittant la page');
+        ecouteurs.pageshow({ persisted: true });
+        await flush(); await flush();
+        assert.equal(FakeHub.ouvertes('/navinum/presence').length, 1, 'rouvert au retour arrière');
+        stop();
+        assert.equal(FakeHub.ouvertes('/navinum/presence').length, 0);
+        assert.deepEqual(Object.keys(ecouteurs), [], 'écouteurs retirés');
+    } finally {
+        delete global.window;
+    }
+});

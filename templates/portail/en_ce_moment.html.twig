@@ -1,0 +1,48 @@
+{% extends 'portail/_layout.html.twig' %}
+{% block title %}En ce moment · Navinum{% endblock %}
+{% block description %}Les visiteurs du musée qui jouent en ce moment.{% endblock %}
+{#
+    « En ce moment » (#400) : visiteurs présents qui ont choisi de se montrer (pseudo, avatar, lieu, en partie ou
+    disponible), réservé aux comptes connectés ; les autres ne voient que les nombres. Liste chargée par
+    portail--en-ce-moment (API /api/portail/presence/visibles) et relue quand les nombres changent.
+#}
+{% block contenu %}
+<div class="portail-page portail-en-ce-moment" data-controller="portail--en-ce-moment"
+     data-portail--en-ce-moment-lieux-value="{{ lieux|json_encode }}">
+    <div class="portail-en-ce-moment-colonne">
+        <div class="portail-expo-entete">
+            <a class="portail-expo-entete-retour" href="{{ path('portail_accueil') }}" aria-label="Retour à l'accueil" title="Retour à l'accueil">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+            </a>
+            <div class="portail-expo-entete-texte"><h1 class="portail-expo-entete-titre">En ce moment</h1></div>
+        </div>
+        <p class="nv-doux" data-portail--en-ce-moment-target="resume" aria-live="polite"></p>
+        {% if expositions|length > 1 %}
+        <div class="portail-filtres" role="group" aria-label="Où">
+            <button type="button" class="portail-filtre" aria-pressed="true" data-exposition="" data-action="portail--en-ce-moment#filtrer">Tout le musée</button>
+            {% for e in expositions %}
+                <button type="button" class="portail-filtre" aria-pressed="false" data-exposition="{{ e.id }}" data-action="portail--en-ce-moment#filtrer">{{ e.libelle }}</button>
+            {% endfor %}
+        </div>
+        {% endif %}
+        <div class="portail-joueur-ligne portail-moi" data-portail--en-ce-moment-target="moi" hidden>
+            <span data-portail--en-ce-moment-target="moiPastille"></span>
+            <span class="portail-joueur-texte">
+                <span class="portail-joueur-pseudo" data-portail--en-ce-moment-target="moiPseudo"></span>
+                <span class="nv-petit nv-doux" data-portail--en-ce-moment-target="moiEtat"></span>
+            </span>
+            <a href="{{ path('portail_profil') }}#etre-vu">Modifier</a>
+        </div>
+    </div>
+
+    <ul class="portail-joueurs" data-portail--en-ce-moment-target="liste" aria-label="Visiteurs qui se montrent"></ul>
+    <p class="nv-doux" data-portail--en-ce-moment-target="vide" hidden>Personne ne se montre ici en ce moment.</p>
+
+    <section class="nv-carte portail-presents" data-portail--en-ce-moment-target="connexion" hidden>
+        <h2 class="h-carte" data-portail--en-ce-moment-target="connexionTitre">Jouez avec les autres visiteurs</h2>
+        <p class="nv-petit nv-doux" data-portail--en-ce-moment-target="connexionTexte">Connectez-vous pour voir qui joue en ce moment et être invité à une partie.</p>
+        <a class="nv-bouton nv-bouton--principal" href="{{ path('portail_connexion', { retour: path('portail_en_ce_moment') }) }}"
+           data-portail--en-ce-moment-target="connexionLien" data-action="portail--fenetre#ouvrirConnexion">Se connecter</a>
+    </section>
+</div>
+{% endblock %}

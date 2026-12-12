@@ -480,3 +480,142 @@ video.portail-photo-video { transform: scaleX(-1); }
 .portail-suppression > summary::-webkit-details-marker { display: none; }
 .portail-bouton-danger { border-color: var(--nv-erreur); color: var(--nv-erreur); }
 .portail-bouton-danger:hover { background: var(--nv-erreur-fond); }
+
+/* ------------------------------------------------------------------ « En ce moment » : présence (#400) */
+.portail-point { flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.nv .portail-presents-nombre {
+    display: inline-flex; align-items: center; gap: var(--nv-esp-2); margin: var(--nv-esp-2) 0 0; padding: 6px 12px;
+    border-radius: var(--nv-rayon-rond); background: color-mix(in srgb, var(--nv-progression-texte) 12%, transparent);
+    font-size: var(--nv-taille-petite); font-weight: var(--nv-graisse-forte); color: var(--nv-progression-texte);
+}
+.portail-presents-nombre[hidden], .portail-badge-presents[hidden], .portail-badge-joueurs[hidden] { display: none; }
+/* Badge d'une île de l'accueil : visiteurs dans l'exposition */
+.portail-ile { --portail-badge-decalage: -4px; }
+.portail-badge-presents {
+    position: absolute; top: var(--portail-badge-decalage); right: 4%; display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px; border-radius: var(--nv-rayon-rond); background: var(--nv-fond); border: 2px solid var(--nv-progression-texte);
+    font-size: 0.8rem; font-weight: 700; color: var(--nv-progression-texte);
+}
+.portail-badge-presents .portail-point { width: 7px; height: 7px; }
+/* Badge d'un jeu sur l'arbre de l'exposition : joueurs en ce moment */
+.portail-badge-joueurs {
+    position: absolute; top: -10px; right: -14px; display: inline-flex; align-items: center; gap: 2px; padding: 1px 6px;
+    border-radius: var(--nv-rayon-rond); background: var(--nv-fond); border: 2px solid var(--nv-progression-texte);
+    font-size: 11px; font-weight: 700; line-height: 1.3; color: var(--nv-progression-texte); pointer-events: none;
+}
+.portail-badge-joueurs svg { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+
+/* Pastille d'un visiteur : avatar dessiné, de la galerie ou initiale, couleurs de joueurs du thème */
+.portail-pastille {
+    flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; display: inline-grid; place-items: center;
+    background: var(--nv-joueur-1); color: var(--nv-fond); font-weight: 800; font-size: 1.1rem;
+}
+.portail-pastille svg, .portail-pastille img { width: 100%; height: 100%; display: block; }
+li:nth-child(5n+2) > .portail-pastille { background: var(--nv-joueur-2); }
+li:nth-child(5n+3) > .portail-pastille { background: var(--nv-joueur-3); }
+li:nth-child(5n+4) > .portail-pastille { background: var(--nv-joueur-4); }
+li:nth-child(5n+5) > .portail-pastille { background: var(--nv-joueur-5); }
+.portail-pastille--petite { width: 28px; height: 28px; font-size: 0.8rem; border: 2px solid var(--nv-surface); }
+.portail-pastille--autres { background: none !important; border: 2px dashed var(--nv-bordure-forte); color: var(--nv-texte-doux); font-size: 0.85rem; }
+
+/* Accueil : « Ils se montrent en ce moment » ou l'invitation à se connecter */
+.portail-presents { display: grid; gap: var(--nv-esp-2); margin-top: var(--nv-esp-4); }
+.portail-presents[hidden] { display: none; }
+.portail-presents > * { margin: 0; }
+.portail-presents .nv-bouton { justify-self: start; }
+.portail-presents-tete { display: flex; align-items: baseline; justify-content: space-between; gap: var(--nv-esp-2); }
+.portail-presents h2 { margin: 0; font-size: 1rem; }
+.portail-presents-tete a { white-space: nowrap; display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: var(--nv-taille-petite); }
+.portail-presents-liste { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--nv-esp-2); overflow: hidden; }
+.portail-presents-liste > li:not(.portail-presents-vide) { width: 54px; flex: none; display: grid; justify-items: center; gap: 4px; }
+.portail-presents-pseudo { max-width: 54px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; }
+.portail-presents-moi { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.portail-presents-moi a { display: inline-flex; align-items: center; min-height: 44px; }
+.portail-oeil { fill: none; stroke: var(--nv-progression-texte); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.portail-presents-moi[data-visible="false"] .portail-oeil { stroke: var(--nv-texte-discret); }
+
+/* Bulle d'un jeu : joueurs en ce moment */
+.portail-bulle-presents { display: grid; gap: 4px; padding: var(--nv-esp-2); border-radius: var(--nv-rayon); background: var(--nv-surface-haute); }
+.portail-bulle-presents[hidden] { display: none; }
+.portail-bulle-presents p { margin: 0; }
+.portail-bulle-presents-ligne { display: flex; align-items: center; gap: var(--nv-esp-2); font-size: var(--nv-taille-petite); }
+.portail-bulle-presents-ligne:has(> span:last-child:empty) { display: none; }
+.portail-bulle-pastilles { display: flex; }
+.portail-bulle-pastilles[hidden] { display: none; }
+.portail-bulle-pastilles > .portail-pastille + .portail-pastille { margin-left: -8px; }
+.portail-bulle-pastilles > :nth-child(2) { background: var(--nv-joueur-2); }
+.portail-bulle-pastilles > :nth-child(3) { background: var(--nv-joueur-3); }
+
+/* Page « En ce moment » et aperçu du profil : une ligne par visiteur */
+.portail-en-ce-moment { display: grid; gap: var(--nv-esp-3); }
+.portail-en-ce-moment-colonne { display: grid; gap: var(--nv-esp-3); align-content: start; }
+.portail-en-ce-moment-colonne > p { margin: 0; }
+/* Une ligne qui défile de côté : la liste reste visible même avec beaucoup d'expositions */
+.portail-filtres { display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 2px; }
+.portail-filtre { flex: none; }
+.portail-filtre {
+    min-height: 44px; padding: 0 14px; border-radius: var(--nv-rayon-rond); font: inherit; font-size: var(--nv-taille-petite);
+    font-weight: 600; white-space: nowrap; cursor: pointer; background: transparent; color: var(--nv-texte);
+    border: 2px solid var(--nv-bordure-forte);
+}
+.portail-filtre[aria-pressed="true"] { background: var(--nv-texte); color: var(--nv-fond); border-color: var(--nv-texte); }
+.portail-filtre:focus-visible { box-shadow: var(--nv-focus); outline: none; }
+.portail-joueurs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; align-content: start; }
+.portail-joueur-ligne {
+    min-height: 56px; display: flex; align-items: center; gap: var(--nv-esp-3); padding: 6px 12px;
+    border-radius: var(--nv-rayon); background: var(--nv-surface);
+}
+.portail-joueur-ligne[hidden] { display: none; }
+.portail-joueur-ligne .portail-pastille { width: 40px; height: 40px; }
+.portail-joueur-texte { flex: 1; min-width: 0; display: grid; }
+.portail-joueur-texte > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.portail-joueur-pseudo { font-weight: 700; }
+.portail-moi { border: 1px solid var(--nv-bordure); }
+.portail-moi a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.portail-etat-joueur { flex: none; padding: 3px 9px; border-radius: var(--nv-rayon-rond); font-size: 0.75rem; font-weight: 700; }
+.portail-etat-joueur--dispo { color: var(--nv-progression-texte); background: color-mix(in srgb, var(--nv-progression-texte) 12%, transparent); }
+.portail-etat-joueur--partie { color: var(--nv-texte-doux); background: color-mix(in srgb, var(--nv-texte-doux) 12%, transparent); }
+@media (orientation: landscape) and (min-width: 40rem) {
+    .portail-page.portail-en-ce-moment { width: min(100% - 2 * var(--nv-esp-4), 56rem); grid-template-columns: 18rem minmax(0, 1fr); align-items: start; }
+    .portail-en-ce-moment > :not(.portail-en-ce-moment-colonne) { grid-column: 2; }
+    .portail-en-ce-moment-colonne { grid-row: 1 / span 3; }
+    .portail-joueurs { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+}
+
+/* Profil : interrupteur « Me montrer aux autres visiteurs » et aperçu */
+.portail-interrupteur { display: flex; align-items: center; justify-content: space-between; gap: var(--nv-esp-3); min-height: 44px; font-weight: 600; cursor: pointer; }
+.portail-interrupteur input {
+    appearance: none; flex: none; position: relative; width: 52px; height: 32px; margin: 0; border-radius: var(--nv-rayon-rond);
+    background: var(--nv-surface-haute); border: 2px solid var(--nv-bordure-forte); cursor: pointer;
+    transition: background var(--nv-duree-rapide);
+}
+.portail-interrupteur input::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%;
+    background: var(--nv-texte-doux); transition: transform var(--nv-duree-rapide);
+}
+.portail-interrupteur input:checked { background: var(--nv-progression); border-color: var(--nv-progression); }
+.portail-interrupteur input:checked::after { transform: translateX(20px); background: var(--nv-texte); }
+.portail-interrupteur input:focus-visible { box-shadow: var(--nv-focus); outline: none; }
+.portail-apercu { display: grid; gap: 6px; padding: var(--nv-esp-3); border-radius: var(--nv-rayon); border: 1px dashed var(--nv-bordure-forte); }
+.portail-apercu[hidden] { display: none; }
+.portail-apercu .portail-joueur-ligne { background: var(--nv-surface-haute); }
+#etre-vu, #en-ce-moment { scroll-margin-top: 5rem; }
+.portail-garanties { margin: 0; padding-left: var(--nv-esp-5); display: grid; gap: 4px; }
+@media (prefers-reduced-motion: reduce) {
+    .portail-interrupteur input, .portail-interrupteur input::after { transition: none; }
+}
+/* Accueil d'un téléphone en paysage (maquette #400) : la carte à gauche ; le titre, « En ce moment » et le
+   récapitulatif à droite, sans défiler pour les voir */
+@media (orientation: landscape) and (max-height: 32rem) and (min-width: 36rem) {
+    .portail-page.portail-page--accueil {
+        width: min(100% - 2 * var(--nv-esp-4), 60rem); display: grid; align-items: start;
+        grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); column-gap: var(--nv-esp-5);
+    }
+    .portail-page--accueil > .portail-carte, .portail-page--accueil > .nv-carte:not(.portail-presents) { grid-column: 1; grid-row: 1 / span 4; }
+    .portail-page--accueil > :not(.portail-carte) { grid-column: 2; }
+    .portail-page--accueil .portail-intro { margin-top: var(--nv-esp-2); }
+    .portail-page--accueil .portail-intro h1 { font-size: var(--nv-taille-titre-2); margin-bottom: 0; }
+    .portail-page--accueil .portail-intro > .nv-doux { display: none; }
+    .portail-page--accueil .portail-recap { position: static; margin-top: var(--nv-esp-3); }
+    .portail-page--accueil .portail-presents { margin-top: var(--nv-esp-3); }
+}

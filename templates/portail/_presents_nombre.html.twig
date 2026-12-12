@@ -1,0 +1,8 @@
+{#
+    Nombre de présents « En ce moment » (#400), rempli par portail--presence et caché quand personne n'est là.
+    Variables : lieu (musee, exposition:<id>, interactif:<id>), un et plusieurs (texte après le nombre).
+#}
+<p class="portail-presents-nombre" data-portail--presence-target="nombre" data-lieu="{{ lieu }}" hidden>
+    <span class="portail-point" aria-hidden="true"></span>
+    <span><span data-n></span> <span data-mot data-un="{{ un }}" data-plusieurs="{{ plusieurs }}"></span></span>
+</p>

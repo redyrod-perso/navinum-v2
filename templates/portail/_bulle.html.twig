@@ -9,6 +9,14 @@
     <p class="portail-bulle-titre" id="portail-bulle-titre" data-portail--etapes-target="bulleTitre"></p>
     <p class="portail-bulle-texte" data-portail--etapes-target="bulleTexte"></p>
     <p class="portail-bulle-etat" data-portail--etapes-target="bulleDetail"></p>
+    {# Joueurs en ce moment (#400) : nombre pour tous, pseudos et avatars de ceux qui se montrent pour un compte #}
+    <div class="portail-bulle-presents" data-portail--etapes-target="bullePresents" aria-live="polite" hidden>
+        <div class="portail-bulle-presents-ligne">
+            <span class="portail-bulle-pastilles" data-portail--etapes-target="bullePastilles"></span>
+            <span data-portail--etapes-target="bulleNombre"></span>
+        </div>
+        <p class="nv-petit nv-doux" data-portail--etapes-target="bulleQui"></p>
+    </div>
     <div class="portail-bulle-actions">
         <button type="button" class="nv-bouton nv-bouton--principal" data-portail--etapes-target="bulleAction" data-action="portail--etapes#jouer">Jouer</button>
         <button type="button" class="portail-bulle-plus" data-portail--etapes-target="bullePlus" data-action="portail--etapes#voirPlus">Voir plus</button>

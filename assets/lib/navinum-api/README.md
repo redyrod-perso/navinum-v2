@@ -323,6 +323,11 @@ document.title = interactif.libelle; // nom saisi dans l'admin (lancé ou autono
 //          ou 'manifeste' (Navinum injoignable)
 ```
 
+**Présence (#400)** : une fois chargé, l'interactif compte parmi les « joueurs en ce moment » affichés par le portail
+(`api.presence.suivre({ interactif, exposition })`, rien à faire) ; il ne compte plus quand sa page se ferme, et la
+déconnexion rouvre l'abonnement sans l'identité du joueur. Option `new NavinumAPI({ presence: false })` pour ne pas
+compter.
+
 Ordre de fusion : valeurs par défaut du manifeste → **configuration de l'interactif** (Admin › Interactifs ›
 Configuration) → configuration du parcours. En mode autonome, `GET /api/interactifs/{id}/configuration` (`id` du
 manifeste ; `api.interactifs.configuration(id)`).
@@ -510,13 +515,16 @@ Marquées `@interne` dans la JSDoc : un interactif n'en a pas besoin (il reçoit
 | Méthode | Rôle |
 |---------|------|
 | `api.auth.profil()` | profil du joueur connecté (« Mon profil »), ou `null` sans joueur |
-| `api.auth.modifierProfil(donnees)` | modifie les champs fournis (`pseudo`, `avatar`, `prenom`, `nom`, `dateNaissance`, `codePostal`, `ville`, `newsletter`) ; erreurs `VALIDATION`, `NON_IDENTIFIE` |
+| `api.auth.modifierProfil(donnees)` | modifie les champs fournis (`pseudo`, `avatar`, `prenom`, `nom`, `dateNaissance`, `codePostal`, `ville`, `newsletter`, `montrerAuxAutres` pour un compte, #400) ; erreurs `VALIDATION`, `NON_IDENTIFIE` |
 | `api.auth.supprimerCompte()` | supprime définitivement le compte, après confirmation explicite du visiteur ; erreur `NON_IDENTIFIE` |
 | `api.auth.exporterDonnees()` | données du joueur (RGPD) à télécharger ; erreur `NON_IDENTIFIE` |
 | `api.auth.creerCompte({ email, motDePasse, pseudo, conditions, newsletter, memoriser })` | crée un compte (un invité connecté devient ce compte et garde ses gains) ; erreurs `VALIDATION`, `EMAIL_DEJA_UTILISE`, `TROP_DE_TENTATIVES` |
 | `api.auth.motDePasseOublie(email, { retour })` | envoie un lien de nouveau mot de passe (1 h, usage unique) ; réponse neutre, que le compte existe ou non |
 | `api.auth.reinitialiserMotDePasse(jeton, motDePasse)` | nouveau mot de passe depuis le lien reçu ; révoque toutes les sessions ; erreurs `LIEN_COMPTE_INVALIDE`, `VALIDATION` |
 | `api.auth.renvoyerVerification()` | renvoie l'e-mail de vérification de l'adresse (3 par 24 h au plus) ; erreur `NON_IDENTIFIE` |
+| `api.presence.suivre({ exposition, interactif }, callback)` | « En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres `{ disponible, musee, expositions: {id: n}, interactifs: {id: n} }` (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (`pagehide`) |
+| `api.presence.nombres()` | nombres de la présence, publics (borne comprise) ; jamais d'exception (`disponible: false`) |
+| `api.presence.visibles({ exposition, recherche })` | visiteurs présents qui se montrent (pseudo, avatar, lieux, `enPartie`), pour un **compte** connecté ; erreurs `NON_IDENTIFIE` (invité compris), `TROP_DE_REQUETES` |
 | `api.bandeau.urlPortail()` | adresse du retour au portail : page de l'exposition du lancement, sinon accueil du portail |
 | `api.bandeau.retourPortail()` | retour au portail une fois confirmé : appelle `avantPortail` (2 s au plus), puis ouvre `urlPortail()` |
 
@@ -1537,7 +1545,10 @@ const api = new NavinumAPI({
     mercureHub: '/.well-known/mercure',
 
     // Stockage du visiteur identifié (défaut : localStorage ; null : ne rien conserver)
-    storage: localStorage
+    storage: localStorage,
+
+    // Un interactif chargé compte parmi les joueurs « en ce moment » du portail (#400 ; défaut : true)
+    presence: true
 });
 ```
 

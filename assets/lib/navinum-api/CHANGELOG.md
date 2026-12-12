@@ -7,6 +7,23 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.59.0] - 2026-12-12
+
+### Added
+- Présence du portail, « En ce moment » (#400, partie 2) : module `api.presence` (`Presence`).
+  - `suivre({ exposition, interactif }, callback)` : la page compte parmi les présents (jeton d'abonnement remis par
+    `POST /api/portail/presence/abonnement`, canal Mercure `/navinum/presence`) et reçoit les nombres tout de suite,
+    puis à chaque `presence.nombres` publié et à chaque reconnexion ; rend la fonction d'arrêt. À la déconnexion (ou
+    au changement de joueur), l'abonnement qui portait l'identité est refermé et rouvert sans elle. Une page quittée
+    ne compte plus (`pagehide`, même gardée en mémoire pour le retour arrière) ; elle compte de nouveau au retour
+    (`pageshow`).
+  - `nombres()` (public, jamais d'exception : `disponible: false`) et `visibles({ exposition, recherche })` (comptes
+    connectés seulement, `NON_IDENTIFIE` sinon).
+  - Les interactifs sont comptés sans rien faire : `api.configuration.charger()` suit le canal avec l'identifiant de
+    l'interactif et l'exposition du lancement. Option `new NavinumAPI({ presence: false })` pour ne pas compter.
+- Ressource `PortailAPI` : `presenceAbonnement()`, `presence()`, `presenceVisibles()`.
+- `api.auth.modifierProfil({ montrerAuxAutres })` documenté (compte seulement).
+
 ## [0.58.0] - 2026-12-12
 
 ### Added

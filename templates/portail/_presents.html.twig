@@ -1,0 +1,22 @@
+{#
+    « Ils se montrent en ce moment » (#400), sur l'accueil : pour un compte connecté, les visiteurs qui ont choisi de se
+    montrer (pseudo et avatar, jamais le nom) ; pour un invité, l'invitation à créer un compte (un visiteur non connecté
+    a celle du récapitulatif, _recap.html.twig). Rempli par portail--presence.
+#}
+<section class="nv-carte portail-presents" aria-labelledby="titre-presents" data-portail--presence-target="presents" hidden>
+    <div class="portail-presents-tete">
+        <h2 class="h-carte" id="titre-presents">Ils se montrent en ce moment</h2>
+        <a href="{{ path('portail_en_ce_moment') }}">Voir tout</a>
+    </div>
+    <ul class="portail-presents-liste" data-portail--presence-target="presentsListe"></ul>
+    <p class="portail-presents-moi nv-petit nv-doux" data-portail--presence-target="visibilite" hidden>
+        <svg class="portail-oeil" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+        <span data-texte></span> · <a href="{{ path('portail_profil') }}#etre-vu">Modifier</a>
+    </p>
+</section>
+<section class="nv-carte portail-presents" aria-labelledby="titre-inviter" data-portail--presence-target="inviter" hidden>
+    <h2 class="h-carte" id="titre-inviter">Jouez avec les autres visiteurs</h2>
+    <p class="nv-petit nv-doux">Créez un compte pour voir qui joue en ce moment et être invité à une partie.</p>
+    <a class="nv-bouton nv-bouton--principal" href="{{ path('portail_connexion', { retour: app.request.requestUri }) }}"
+       data-action="portail--fenetre#ouvrirConnexion">Créer un compte</a>
+</section>

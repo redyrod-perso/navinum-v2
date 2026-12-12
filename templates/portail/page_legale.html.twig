@@ -11,6 +11,32 @@
             <p>Ce texte sera publié ici par le musée.</p>
         {% endif %}
     </article>
+    {% if page.code == 'confidentialite' %}
+        {#
+            Fonctionnement de Navinum (#400), toujours publié avec le texte du musée : la présence « En ce moment » est
+            une fonction de la plateforme, le musée n'a pas à la décrire lui-même.
+        #}
+        <article class="nv-carte portail-texte" id="en-ce-moment" aria-labelledby="titre-en-ce-moment">
+            <h2 id="titre-en-ce-moment">«&#160;En ce moment&#160;» : qui est au musée</h2>
+            <p>Navinum montre combien de visiteurs sont au musée, dans chaque exposition et dans chaque jeu, pour donner
+                envie de jouer ensemble.</p>
+            <ul>
+                <li><strong>Les nombres</strong> («&#160;12 visiteurs dans l'exposition&#160;») sont calculés à partir des
+                    pages ouvertes en ce moment. Ils ne disent pas qui est là, et sont visibles de tous.</li>
+                <li><strong>Se montrer aux autres</strong> est un choix : la case «&#160;Me montrer aux autres visiteurs&#160;»
+                    du profil est décochée au départ, et seul un compte peut la cocher. Les visiteurs connectés avec un
+                    compte voient alors votre pseudo, votre avatar, l'exposition où vous êtes et si vous êtes en partie,
+                    jamais votre nom, votre e-mail ni votre date de naissance. Vous pouvez la décocher à tout moment.</li>
+                <li><strong>Rien n'est gardé</strong> : votre présence n'est connue que tant qu'une page de Navinum est
+                    ouverte, et disparaît dès que vous la fermez ou vous déconnectez. Aucun historique de vos passages
+                    n'est enregistré.</li>
+                <li><strong>Base légale</strong> : votre consentement pour être vu des autres (la case cochée) ; l'intérêt
+                    légitime du musée pour les nombres, qui ne permettent pas de vous reconnaître.</li>
+                <li><strong>Moins de 15 ans</strong> : demandez à un parent avant de cocher la case.</li>
+                <li>Votre choix figure dans l'export de vos données, et il est effacé avec votre compte.</li>
+            </ul>
+        </article>
+    {% endif %}
     <a class="nv-bouton nv-bouton--discret" href="{{ path('portail_accueil') }}">← Retour à l'accueil</a>
 </div>
 {% endblock %}

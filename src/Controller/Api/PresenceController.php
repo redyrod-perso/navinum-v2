@@ -60,7 +60,8 @@ final class PresenceController extends AbstractController
     #[Route('/api/portail/presence', name: 'api_portail_presence', methods: ['GET'])]
     public function nombres(): JsonResponse
     {
-        return $this->json($this->enCeMoment->nombres());
+        // json_encode direct : le sérialiseur de $this->json() rendrait [] pour les objets vides (identifiant → nombre)
+        return new JsonResponse($this->enCeMoment->nombres());
     }
 
     #[Route('/api/portail/presence/visibles', name: 'api_portail_presence_visibles', methods: ['GET'])]

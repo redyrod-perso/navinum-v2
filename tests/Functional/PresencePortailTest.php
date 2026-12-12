@@ -120,7 +120,11 @@ class PresencePortailTest extends WebTestCase
 
         $this->abonnes = null;
         static::getContainer()->get('cache.app')->delete(EnCeMoment::CACHE);
-        $this->assertSame(['disponible' => false, 'musee' => 0, 'expositions' => [], 'interactifs' => []], $this->appel('GET', '/api/portail/presence')['body'], 'hub injoignable');
+        $vide = $this->appel('GET', '/api/portail/presence');
+        $this->assertSame(['disponible' => false, 'musee' => 0, 'expositions' => [], 'interactifs' => []], $vide['body'], 'hub injoignable');
+        // Personne : des objets JSON vides, jamais des tableaux (l'identifiant sert de clé)
+        $this->assertStringContainsString('"expositions":{}', $vide['brut']);
+        $this->assertStringContainsString('"interactifs":{}', $vide['brut']);
     }
 
     public function testSeulsLesComptesQuiSeMontrentSontVisiblesDesVisiteursConnectes(): void

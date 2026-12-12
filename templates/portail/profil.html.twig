@@ -41,6 +41,34 @@
         <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Enregistrer</button>
     </form>
 
+    {#
+        Se montrer aux autres (#400) : comptes seulement, éteint par défaut, enregistré dès qu'on bascule l'interrupteur
+        (hors du formulaire : « Enregistrer » ne le concerne pas). L'aperçu montre ce que voient les autres visiteurs.
+    #}
+    <fieldset class="nv-carte portail-fieldset" id="etre-vu" data-portail--profil-target="etreVu" hidden>
+        <legend class="h-carte">Être vu des autres visiteurs</legend>
+        <label class="portail-interrupteur">
+            <span>Me montrer aux autres visiteurs</span>
+            <input type="checkbox" role="switch" name="montrerAuxAutres" data-portail--profil-target="montrer" data-action="portail--profil#montrer">
+        </label>
+        <p class="nv-petit" data-portail--profil-target="etreVuExplication" aria-live="polite"></p>
+        <div class="portail-apercu" data-portail--profil-target="apercu" hidden>
+            <span class="nv-petit nv-doux">Ce que voient les autres</span>
+            <div class="portail-joueur-ligne">
+                <span data-portail--profil-target="apercuPastille"></span>
+                <span class="portail-joueur-texte">
+                    <span class="portail-joueur-pseudo" data-portail--profil-target="apercuPseudo"></span>
+                    <span class="nv-petit nv-doux">Accueil du musée</span>
+                </span>
+                <span class="portail-etat-joueur portail-etat-joueur--dispo">Disponible</span>
+            </div>
+        </div>
+        <ul class="nv-petit nv-doux portail-garanties">
+            <li>Jamais votre nom ni votre e-mail.</li>
+            <li>Rien n'est gardé : vous disparaissez dès que vous quittez Navinum. <a href="{{ path('portail_confidentialite') }}#en-ce-moment">En savoir plus</a></li>
+        </ul>
+    </fieldset>
+
     <section class="nv-carte nv-pile" data-portail--profil-target="donnees" hidden aria-labelledby="titre-donnees">
         <h2 class="h-carte" id="titre-donnees">Mes données</h2>
         <p class="nv-petit nv-doux">Vous pouvez récupérer toutes vos données ou supprimer votre compte. Voir la <a href="{{ path('portail_confidentialite') }}">politique de confidentialité</a>.</p>

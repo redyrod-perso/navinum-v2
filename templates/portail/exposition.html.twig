@@ -2,9 +2,11 @@
 {% block title %}{{ expo.libelle }} · Navinum{% endblock %}
 {% block description %}{{ expo.synopsis ?? expo.libelle }}{% endblock %}
 {% block contexte %}{% include 'portail/_contexte_exposition.html.twig' with { retour: path('portail_accueil'), retourLibelle: 'Retour à la carte du musée' } %}{% endblock %}
+{% block presence_visibles %}true{% endblock %}
 {% block contenu %}
 <div class="portail-page portail-page--large">
     {% include 'portail/_entete_exposition.html.twig' with { retour: path('portail_accueil'), retourLibelle: 'Retour à la carte du musée' } %}
+    {% include 'portail/_presents_nombre.html.twig' with { lieu: 'exposition:' ~ expo.id, un: "visiteur dans l'exposition", plusieurs: "visiteurs dans l'exposition" } %}
 
     {% if expo.parcours is empty %}
         <div class="nv-carte"><p>Les parcours de cette exposition arrivent bientôt.</p></div>
@@ -33,6 +35,10 @@
                         data-portail--etapes-target="etape" data-portail--constellation-target="branche" data-branche="{{ parcours.id }}"
                         data-etape-id="{{ etape.id }}" data-action="portail--etapes#choisir" aria-label="{{ etape.titre }}">
                     <span aria-hidden="true">{{ etape.lancable ? '▶' : '?' }}</span>
+                    {# Joueurs en ce moment (#400) ; le nombre est dit par la bulle #}
+                    <span class="portail-badge-joueurs" data-portail--presence-target="nombre" data-lieu="interactif:{{ etape.interactif.id }}" aria-hidden="true" hidden>
+                        <svg viewBox="0 0 24 24" width="11" height="11"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg><span data-n></span>
+                    </span>
                 </button>
                 <span class="portail-etape-libelle portail-etape-libelle--petit" style="left: {{ etape.x / largeur * 100 }}%; top: {{ etape.y + 22 }}px"
                       data-portail--constellation-target="branche" data-branche="{{ parcours.id }}" aria-hidden="true">{{ etape.titre }}</span>
