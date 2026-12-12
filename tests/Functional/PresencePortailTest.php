@@ -1,0 +1,212 @@
+<?php
+
+namespace App\Tests\Functional;
+
+use App\Portail\EnCeMoment;
+use App\Schedule;
+use App\Tests\Traits\JoueursTrait;
+use Doctrine\DBAL\Connection;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Console\Messenger\RunCommandMessage;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\Mercure\Jwt\StaticTokenProvider;
+use Symfony\Component\Mercure\MockHub;
+use Symfony\Component\Mercure\Update;
+use Symfony\Component\Scheduler\Generator\MessageContext;
+use Symfony\Component\Uid\Uuid;
+
+/**
+ * #400 : présence du portail. Jeton d'abonnement qui porte le visiteur et le lieu, nombres publics sans donnée
+ * personnelle, liste des seuls comptes qui se montrent (aux visiteurs connectés), case du profil, publication des
+ * nombres quand ils changent, tâche planifiée.
+ */
+class PresencePortailTest extends WebTestCase
+{
+    use JoueursTrait;
+
+    private KernelBrowser $client;
+    /** @var list<array<string, mixed>>|null abonnés du canal de présence (null : hub injoignable) */
+    private ?array $abonnes = [];
+    /** @var list<Update> */
+    private array $publiees = [];
+    private int $lectures = 0;
+    private string $expo;
+    private string $jeu;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->client->disableReboot();
+        static::getContainer()->set('mercure.hub.default', new MockHub('http://hub.test/.well-known/mercure', new StaticTokenProvider('jwt'), function (Update $update): string {
+            $this->publiees[] = $update;
+
+            return 'id-'.\count($this->publiees);
+        }));
+        static::getContainer()->set('http_client', new MockHttpClient(function (string $methode, string $url): MockResponse {
+            ++$this->lectures;
+            $this->assertSame('http://hub.test/.well-known/mercure/subscriptions/%2Fnavinum%2Fpresence', $url);
+
+            return null === $this->abonnes ? new MockResponse('', ['http_code' => 503])
+                : new MockResponse((string) json_encode(['subscriptions' => array_map(static fn (array $p) => ['active' => true, 'payload' => $p], $this->abonnes)]));
+        }));
+        $cache = static::getContainer()->get('cache.app');
+        $cache->delete(EnCeMoment::CACHE);
+        $cache->delete(EnCeMoment::CACHE_PUBLIE);
+        $this->expo = Uuid::v7()->toRfc4122();
+        $this->jeu = Uuid::v7()->toRfc4122();
+    }
+
+    private function appel(string $methode, string $url, ?string $jeton = null, ?array $corps = null): array
+    {
+        $this->client->request($methode, $url, server: array_filter(['HTTP_AUTHORIZATION' => $jeton ? 'Bearer '.$jeton : null, 'CONTENT_TYPE' => 'application/json']), content: null === $corps ? '' : (string) json_encode($corps));
+
+        return ['status' => $this->client->getResponse()->getStatusCode(), 'body' => json_decode((string) $this->client->getResponse()->getContent(), true), 'brut' => (string) $this->client->getResponse()->getContent()];
+    }
+
+    /** Compte (pseudo donné) qui coche ou non la case ; renvoie [jeton, identifiant]. */
+    private function compte(string $pseudo, bool $montrer): array
+    {
+        $r = $this->appel('POST', '/api/visiteur/inscription', null, ['email' => 'presence-'.bin2hex(random_bytes(5)).'@exemple.test', 'motDePasse' => 'secret-123', 'pseudo' => $pseudo, 'conditionsAcceptees' => true]);
+        $this->assertSame(201, $r['status'], $r['brut']);
+        $jeton = $r['body']['token'];
+        $profil = $this->appel('PATCH', '/api/visiteur/moi/profil', $jeton, ['montrerAuxAutres' => $montrer]);
+        $this->assertSame(200, $profil['status'], $profil['brut']);
+        $this->assertSame($montrer, $profil['body']['montrerAuxAutres']);
+
+        return [$jeton, $profil['body']['id']];
+    }
+
+    private static function payloadJwt(string $jwt): array
+    {
+        return json_decode((string) base64_decode(strtr(explode('.', $jwt)[1], '-_', '+/')), true)['mercure']['payload'] ?? [];
+    }
+
+    public function testAbonnementPorteLeVisiteurEtLeLieu(): void
+    {
+        [$jeton, $id] = $this->compte('Malo', false);
+        $r = $this->appel('POST', '/api/portail/presence/abonnement', $jeton, ['exposition' => $this->expo, 'interactif' => strtoupper($this->jeu)]);
+        $this->assertSame(200, $r['status'], $r['brut']);
+        $this->assertSame(EnCeMoment::TOPIC, $r['body']['mercure']['topic']);
+        $this->assertSame(['visiteur' => $id, 'exposition' => $this->expo, 'interactif' => $this->jeu], self::payloadJwt($r['body']['mercure']['jeton']));
+
+        $anonyme = $this->appel('POST', '/api/portail/presence/abonnement', null, ['exposition' => 'pas-un-uuid']);
+        $this->assertSame(200, $anonyme['status']);
+        $this->assertSame(['visiteur' => null, 'exposition' => null, 'interactif' => null], self::payloadJwt($anonyme['body']['mercure']['jeton']), 'non connecté : compte dans les nombres');
+        $this->assertSame(200, $this->appel('POST', '/api/portail/presence/abonnement')['status'], 'corps facultatif');
+        $this->client->request('POST', '/api/portail/presence/abonnement', content: '[pas du json');
+        $this->assertSame(400, $this->client->getResponse()->getStatusCode());
+    }
+
+    public function testNombresPublicsSansDonneePersonnelle(): void
+    {
+        $a = Uuid::v7()->toRfc4122();
+        $b = Uuid::v7()->toRfc4122();
+        $this->abonnes = [
+            ['visiteur' => $a, 'exposition' => $this->expo, 'interactif' => null],          // Léa sur la page de l'exposition…
+            ['visiteur' => $a, 'exposition' => $this->expo, 'interactif' => $this->jeu],    // … et dans un jeu : une seule fois
+            ['visiteur' => $b, 'exposition' => $this->expo, 'interactif' => $this->jeu],
+            ['visiteur' => null, 'exposition' => $this->expo, 'interactif' => null],        // non connecté
+            ['visiteur' => null, 'exposition' => null, 'interactif' => null],               // accueil du musée
+        ];
+        $r = $this->appel('GET', '/api/portail/presence');
+        $this->assertSame(200, $r['status']);
+        $this->assertSame(['disponible' => true, 'musee' => 4, 'expositions' => [$this->expo => 3], 'interactifs' => [$this->jeu => 2]], $r['body']);
+        $this->assertStringNotContainsString($a, $r['brut'], 'aucun identifiant de visiteur');
+
+        $this->appel('GET', '/api/portail/presence');
+        $this->assertSame(1, $this->lectures, 'relu au hub au plus toutes les '.EnCeMoment::RAFRAICHISSEMENT.' s');
+
+        $this->abonnes = null;
+        static::getContainer()->get('cache.app')->delete(EnCeMoment::CACHE);
+        $this->assertSame(['disponible' => false, 'musee' => 0, 'expositions' => [], 'interactifs' => []], $this->appel('GET', '/api/portail/presence')['body'], 'hub injoignable');
+    }
+
+    public function testSeulsLesComptesQuiSeMontrentSontVisiblesDesVisiteursConnectes(): void
+    {
+        [, $lea] = $this->compte('Léa Martin', true);
+        [, $cache] = $this->compte('Caché', false);
+        [$jetonMoi, $moi] = $this->compte('Moi', true);
+        [, $ailleurs] = $this->compte('Inès', true);
+        $invite = $this->jetonJoueur($this->client, 'Invité');
+        $inviteId = $this->appel('GET', '/api/visiteur/moi/profil', $invite)['body']['id'];
+        // Un invité ne peut pas se montrer
+        $refus = $this->appel('PATCH', '/api/visiteur/moi/profil', $invite, ['montrerAuxAutres' => true]);
+        $this->assertSame([400, 'VALIDATION'], [$refus['status'], $refus['body']['code']]);
+        $this->assertSame(400, $this->appel('PATCH', '/api/visiteur/moi/profil', $jetonMoi, ['montrerAuxAutres' => 'oui'])['status']);
+
+        $this->abonnes = [
+            ['visiteur' => $lea, 'exposition' => $this->expo, 'interactif' => $this->jeu],
+            ['visiteur' => $cache, 'exposition' => $this->expo, 'interactif' => null],
+            ['visiteur' => $moi, 'exposition' => $this->expo, 'interactif' => null],
+            ['visiteur' => $inviteId, 'exposition' => $this->expo, 'interactif' => null],
+            ['visiteur' => $ailleurs, 'exposition' => null, 'interactif' => null],
+        ];
+        // Léa joue une partie commencée
+        static::getContainer()->get(Connection::class)->insert('partie', [
+            'cle' => 'presence-'.bin2hex(random_bytes(4)), 'groupe' => 'g', 'maj_le' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
+            'donnees' => json_encode(['status' => 'playing', 'interactif' => $this->jeu, 'players' => [['name' => 'Léa', 'visiteur' => $lea]]]),
+        ]);
+
+        $this->assertSame(401, $this->appel('GET', '/api/portail/presence/visibles')['status'], 'pseudos réservés aux visiteurs connectés');
+        $r = $this->appel('GET', '/api/portail/presence/visibles', $jetonMoi);
+        $this->assertSame(200, $r['status'], $r['brut']);
+        $this->assertSame(['Inès', 'Léa Martin'], array_column($r['body']['joueurs'], 'pseudo'), 'ni le compte qui ne se montre pas, ni l\'invité, ni moi');
+        $this->assertSame(2, $r['body']['total']);
+        $leaVue = $r['body']['joueurs'][1];
+        $this->assertSame(['pseudo', 'avatar', 'avatarReglages', 'expositions', 'interactifs', 'enPartie', 'partie'], array_keys($leaVue), 'jamais le nom, l\'e-mail ni l\'identifiant');
+        $this->assertSame([[$this->expo], [$this->jeu], true, $this->jeu], [$leaVue['expositions'], $leaVue['interactifs'], $leaVue['enPartie'], $leaVue['partie']]);
+        $this->assertFalse($r['body']['joueurs'][0]['enPartie'], 'Inès : disponible');
+
+        $parExpo = $this->appel('GET', '/api/portail/presence/visibles?exposition='.$this->expo, $jetonMoi);
+        $this->assertSame(['Léa Martin'], array_column($parExpo['body']['joueurs'], 'pseudo'), 'filtre par exposition');
+        $recherche = $this->appel('GET', '/api/portail/presence/visibles?q=mar', $jetonMoi);
+        $this->assertSame(['Léa Martin'], array_column($recherche['body']['joueurs'], 'pseudo'), 'recherche au début d\'un mot du pseudo');
+        $this->assertSame([], $this->appel('GET', '/api/portail/presence/visibles?q=artin', $jetonMoi)['body']['joueurs']);
+
+        // Case décochée : plus visible au prochain appel
+        static::getContainer()->get(Connection::class)->executeStatement('UPDATE visiteur SET montrer_aux_autres = false WHERE id = ?', [$lea]);
+        $this->assertSame(['Inès'], array_column($this->appel('GET', '/api/portail/presence/visibles', $jetonMoi)['body']['joueurs'], 'pseudo'));
+    }
+
+    public function testListeLimiteeEnDebit(): void
+    {
+        [$jeton] = $this->compte('Pressé', false);
+        for ($i = 0; $i < 30; ++$i) {
+            $this->assertSame(200, $this->appel('GET', '/api/portail/presence/visibles', $jeton)['status']);
+        }
+        $r = $this->appel('GET', '/api/portail/presence/visibles', $jeton);
+        $this->assertSame([429, 'TROP_DE_REQUETES'], [$r['status'], $r['body']['code']]);
+    }
+
+    public function testNombresPubliesQuandIlsChangentEtTachePlanifiee(): void
+    {
+        $presence = static::getContainer()->get(EnCeMoment::class);
+        $this->abonnes = [['visiteur' => Uuid::v7()->toRfc4122(), 'exposition' => $this->expo, 'interactif' => null]];
+        $this->assertTrue($presence->publier());
+        $this->assertCount(1, $this->publiees);
+        $this->assertSame([EnCeMoment::TOPIC], $this->publiees[0]->getTopics());
+        $this->assertTrue($this->publiees[0]->isPrivate());
+        $enveloppe = json_decode($this->publiees[0]->getData(), true);
+        $this->assertSame('presence.nombres', $enveloppe['type']);
+        $this->assertSame(['musee' => 1, 'expositions' => [$this->expo => 1], 'interactifs' => []], $enveloppe['donnees']);
+
+        $this->assertFalse($presence->publier(), 'rien de nouveau : pas de publication');
+        $this->assertSame(2, $this->lectures, 'relu à chaque tâche');
+        $this->abonnes[] = ['visiteur' => null, 'exposition' => null, 'interactif' => null];
+        $this->assertTrue($presence->publier());
+        $this->assertSame(2, json_decode($this->publiees[1]->getData(), true)['donnees']['musee']);
+        $this->abonnes = null;
+        $this->assertFalse($presence->publier(), 'hub injoignable : rien');
+
+        $taches = array_filter(static::getContainer()->get(Schedule::class)->getSchedule()->getRecurringMessages(), static function ($r): bool {
+            $m = iterator_to_array($r->getProvider()->getMessages(new MessageContext('default', $r->getId(), $r->getTrigger(), new \DateTimeImmutable())), false)[0] ?? null;
+
+            return $m instanceof RunCommandMessage && str_starts_with($m->input, 'app:portail:presence');
+        });
+        $this->assertCount(1, $taches, 'relue et publiée par une tâche planifiée');
+        $suivante = array_values($taches)[0]->getTrigger()->getNextRunDate($debut = new \DateTimeImmutable());
+        $this->assertLessThanOrEqual(EnCeMoment::RAFRAICHISSEMENT, $suivante->getTimestamp() - $debut->getTimestamp());
+    }
+}

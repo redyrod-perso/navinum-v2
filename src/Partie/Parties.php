@@ -23,6 +23,9 @@ final class Parties
     /** Parties sans activité depuis ce délai : supprimées (une partie dure quelques minutes). */
     public const CONSERVATION = '-2 days';
 
+    /** Partie commencée sans activité depuis ce délai : ses joueurs ne sont plus « en partie » (#400). */
+    public const EN_PARTIE = '-1 hour';
+
     public function __construct(private readonly Connection $connexion)
     {
     }
@@ -72,6 +75,31 @@ final class Parties
     public function delete(string $sessionId): void
     {
         $this->connexion->executeStatement('DELETE FROM partie WHERE cle = ?', [self::cle($sessionId)]);
+    }
+
+    /**
+     * Visiteurs en train de jouer (#400, « En partie » dans la présence du portail) : joueurs d'une partie commencée
+     * (`playing`) active depuis moins de EN_PARTIE, sans ceux qui ont quitté leur page. Rend visiteur → interactif.
+     *
+     * @return array<string, string|null>
+     */
+    public function visiteursEnPartie(): array
+    {
+        $depuis = (new \DateTimeImmutable(self::EN_PARTIE))->format('Y-m-d H:i:s');
+        $joueurs = [];
+        foreach ($this->connexion->fetchFirstColumn('SELECT donnees FROM partie WHERE maj_le >= ?', [$depuis]) as $donnees) {
+            $session = json_decode((string) $donnees, true);
+            if (!\is_array($session) || 'playing' !== ($session['status'] ?? null)) {
+                continue;
+            }
+            foreach (\is_array($session['players'] ?? null) ? $session['players'] : [] as $joueur) {
+                if (\is_array($joueur) && \is_string($joueur['visiteur'] ?? null) && !Retour::parti($joueur)) {
+                    $joueurs[$joueur['visiteur']] = \is_string($session['interactif'] ?? null) ? $session['interactif'] : null;
+                }
+            }
+        }
+
+        return $joueurs;
     }
 
     /** Supprime toutes les parties ; renvoie leur nombre. */

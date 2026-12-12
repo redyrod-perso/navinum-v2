@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Tests\Unit\Portail;
+
+use App\Portail\EnCeMoment;
+use PHPUnit\Framework\TestCase;
+
+/** #400 : agrégation de la présence du portail (nombres et lieux des visiteurs connectés). */
+class EnCeMomentTest extends TestCase
+{
+    private const A = '01938a2e-0000-7000-8000-00000000000a';
+    private const B = '01938a2e-0000-7000-8000-00000000000b';
+    private const E1 = '01938a2e-0000-7000-8000-0000000000e1';
+    private const E2 = '01938a2e-0000-7000-8000-0000000000e2';
+    private const I = '01938a2e-0000-7000-8000-0000000000f1';
+
+    public function testPersonneAucunNombre(): void
+    {
+        $this->assertSame(['musee' => 0, 'expositions' => [], 'interactifs' => [], 'lieux' => []], EnCeMoment::agreger([]));
+    }
+
+    public function testUnVisiteurCompteUneFoisParLieu(): void
+    {
+        $etat = EnCeMoment::agreger([
+            ['visiteur' => self::A, 'exposition' => self::E1],
+            ['visiteur' => strtoupper(self::A), 'exposition' => self::E2, 'interactif' => self::I], // même visiteur, autre page
+            ['visiteur' => self::A, 'exposition' => self::E1],                                       // deuxième onglet
+            ['visiteur' => self::B, 'exposition' => 'pas-un-uuid', 'interactif' => self::I],
+            ['visiteur' => 'faux', 'exposition' => self::E1],                                        // compte comme une page anonyme
+        ]);
+        $this->assertSame(3, $etat['musee']);
+        $this->assertSame([self::E1 => 2, self::E2 => 1], $etat['expositions']);
+        $this->assertSame([self::I => 2], $etat['interactifs']);
+        $this->assertSame(['expositions' => [self::E1, self::E2], 'interactifs' => [self::I]], $etat['lieux'][self::A]);
+        $this->assertSame(['expositions' => [], 'interactifs' => [self::I]], $etat['lieux'][self::B]);
+    }
+}

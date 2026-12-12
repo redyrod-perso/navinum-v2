@@ -117,5 +117,27 @@
   absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer : XP, `xpParTypologie` (#150, bandeau), `niveau` d'après `App\Portail\Niveaux`, médailles, état par
   étape `termine`/`en_cours`, partie à `reprendre` de moins de 7 jours). Service `App\Portail\Portail`.
+- **« En ce moment » : présence du portail (#400, partie 1 : serveur)** : service `App\Portail\EnCeMoment`, sans table.
+  - **Collecte** : chaque page (portail, jeu) demande `POST /api/portail/presence/abonnement` `{ exposition?, interactif? }`
+    (Bearer facultatif ; 30/min par IP) et s'abonne au canal Mercure `/navinum/presence` ; le jeton porte, signé par le
+    serveur, `{ visiteur, exposition, interactif }` (visiteur null sans connexion). Le hub sait qui est abonné ; la page
+    fermée, l'abonnement disparaît : **rien n'est gardé après le départ** (ni table, ni journal des visiteurs : la ligne
+    `presence` du journal temps réel ne porte que des noms de joueurs, ici aucun).
+  - **Nombres** (pour tous, borne comprise) : `GET /api/portail/presence` → `{ disponible, musee, expositions: {id: n},
+    interactifs: {id: n} }` ; un visiteur connecté compte une fois par lieu (plusieurs onglets ou pages), une page sans
+    visiteur pour un. Présence relue au hub au plus toutes les 15 s (cache) ; tâche planifiée `app:portail:presence`
+    (`src/Schedule.php`, toutes les 15 s) qui publie `presence.nombres` sur le canal quand les nombres changent.
+    `disponible: false` si le hub ne répond pas.
+  - **Se montrer aux autres** : `Visiteur.montrerAuxAutres` (« Me montrer aux autres visiteurs »), **décochée par
+    défaut**, compte seulement (un invité : 400 `VALIDATION`) ; `GET|PATCH /api/visiteur/moi/profil` (`montrerAuxAutres`),
+    dans l'export (`profil`), remise à `false` à la suppression du compte.
+  - **Qui est là** : `GET /api/portail/presence/visibles?exposition=&q=` (Bearer obligatoire, 30/min par visiteur) →
+    `{ disponible, total, joueurs: [{ pseudo, avatar, avatarReglages, expositions, interactifs, enPartie, partie }] }` :
+    comptes présents qui ont coché la case, sans le demandeur, triés par pseudo, 50 au plus (`q` : début d'un mot du
+    pseudo, pour l'autocomplétion) ; `enPartie` : joueur d'une partie commencée active depuis moins d'une heure
+    (`partie` : son interactif). Jamais le nom, l'e-mail ni l'identifiant du visiteur. La borne n'appelle pas cette liste
+    (nombres seulement). Base de la liste des joueurs disponibles de #426.
+  - Partie 2 (portail) : affichage sur l'accueil, l'exposition et chaque jeu, case du profil, page de confidentialité,
+    abonnement des pages par la librairie.
 - **Plein écran** (#197) : bouton `.portail-plein-ecran` dans l'en-tête (contrôleur Stimulus `portail--plein-ecran`, `api.pleinEcran` de la librairie), affiché seulement
   si l'appareil le permet (pas sur iPhone) ; le même bouton existe dans le bandeau des jeux.

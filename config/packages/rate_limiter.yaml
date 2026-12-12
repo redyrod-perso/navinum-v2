@@ -40,6 +40,16 @@ framework:
             policy: sliding_window
             limit: 60
             interval: '1 minute'
+        # Présence du portail (#400) : jetons d'abonnement par adresse (une page en demande un par ouverture et toutes les
+        # 4 h), liste des visiteurs visibles par visiteur
+        presence_abonnement:
+            policy: sliding_window
+            limit: 30
+            interval: '1 minute'
+        presence_visibles:
+            policy: sliding_window
+            limit: 30
+            interval: '1 minute'
         # Avatar composé à partir d'une photo (#405) : analyses par visiteur et par jour, et par IP (invités créés en
         # série) ; coût et abus de l'analyse d'images
         analyse_portrait:
@@ -71,6 +81,10 @@ when@test:
                 limit: 100000
                 interval: '1 hour'
             code_groupe:
+                policy: sliding_window
+                limit: 100000
+                interval: '1 minute'
+            presence_abonnement:
                 policy: sliding_window
                 limit: 100000
                 interval: '1 minute'

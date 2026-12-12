@@ -102,6 +102,13 @@ class Visiteur
     #[ORM\Column(type: 'json', nullable: true)]
     private ?array $avatar_reglages = null;
 
+    /**
+     * « Me montrer aux autres visiteurs » (#400) : pseudo et avatar visibles des visiteurs connectés dans « En ce moment ».
+     * Décochée par défaut ; un compte seulement (un invité ne compte que dans les nombres).
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $montrer_aux_autres = false;
+
     #[ORM\Column(length: 64, nullable: true)]
     private ?string $num_mobile = null;
 
@@ -194,6 +201,9 @@ class Visiteur
 
     public function getAvatarReglages(): ?array { return $this->avatar_reglages; }
     public function setAvatarReglages(?array $r): self { $this->avatar_reglages = $r; return $this; }
+
+    public function isMontrerAuxAutres(): bool { return $this->montrer_aux_autres; }
+    public function setMontrerAuxAutres(bool $m): self { $this->montrer_aux_autres = $m; return $this; }
 
     public function getNumMobile(): ?string { return $this->num_mobile; }
     public function setNumMobile(?string $n): self { $this->num_mobile = $n; return $this; }

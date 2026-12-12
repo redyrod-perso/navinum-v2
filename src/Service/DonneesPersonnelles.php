@@ -103,7 +103,7 @@ final class DonneesPersonnelles
             ->setCodePostal(null)->setVille(null)->setAdresse(null)->setNumMobile(null)->setGenre(null)->setUrlAvatar(null)->setAvatarReglages(null)
             ->setHasPhoto(false)->setFacebookId(null)->setGoogleId(null)->setTwitterId(null)->setFlickrId(null)->setDailymotionId(null)
             ->setCsp(null)->setLangue(null)->setContexteCreation(null)->setConditionsAccepteesAt(null)
-            ->setHasNewsletter(false)->setPseudoSon(self::PSEUDO_SUPPRIME)
+            ->setHasNewsletter(false)->setMontrerAuxAutres(false)->setPseudoSon(self::PSEUDO_SUPPRIME)
             ->setIsAnonyme(true)->setType(self::TYPE_SUPPRIME)->setIsActive(false)->setEmailVerifieAt(null);
         foreach ($visiteur->getPreferenceMedias()->toArray() as $preference) {
             $visiteur->removePreferenceMedia($preference);

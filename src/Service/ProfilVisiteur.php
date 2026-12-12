@@ -19,7 +19,7 @@ final class ProfilVisiteur
 {
     /** Avatars proposés (fichiers /theme/avatars/<nom>.svg). */
     public const AVATARS = ['boussole', 'vague', 'etoile', 'soleil', 'feuille', 'poisson', 'palette', 'couronne'];
-    private const CHAMPS_COMPTE = ['prenom', 'nom', 'dateNaissance', 'codePostal', 'ville', 'newsletter'];
+    private const CHAMPS_COMPTE = ['prenom', 'nom', 'dateNaissance', 'codePostal', 'ville', 'newsletter', 'montrerAuxAutres'];
 
     public function __construct(
         private readonly EntityManagerInterface $em,
@@ -46,6 +46,8 @@ final class ProfilVisiteur
             'codePostal' => $visiteur->getCodePostal(),
             'ville' => $visiteur->getVille(),
             'newsletter' => (bool) $visiteur->getHasNewsletter(),
+            // « Me montrer aux autres visiteurs » (#400) : décochée par défaut, compte seulement
+            'montrerAuxAutres' => $compte && $visiteur->isMontrerAuxAutres(),
         ];
     }
 
@@ -113,6 +115,13 @@ final class ProfilVisiteur
             // null : l'avatar dessiné est retiré (l'avatar de la galerie reste affiché)
             $visiteur->setAvatarReglages(null === $donnees['avatarReglages'] ? null : AvatarReglages::valider($donnees['avatarReglages']));
             $modifies[] = 'avatarReglages';
+        }
+        if (\array_key_exists('montrerAuxAutres', $donnees)) {
+            if (!\is_bool($donnees['montrerAuxAutres'])) {
+                throw new CompteRefuse('VALIDATION', 'Champ « montrerAuxAutres » invalide.');
+            }
+            $visiteur->setMontrerAuxAutres($donnees['montrerAuxAutres']);
+            $modifies[] = 'montrerAuxAutres';
         }
         foreach (['prenom' => 80, 'nom' => 80, 'ville' => 100] as $champ => $max) {
             if (\array_key_exists($champ, $donnees)) {
