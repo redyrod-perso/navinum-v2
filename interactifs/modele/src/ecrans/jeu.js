@@ -47,10 +47,13 @@ export function ecranJeu(etat) {
     el('button', { class: 'nv-bouton nv-bouton--principal', disabled: etatLocal.occupe }, 'Valider'));
     afficher(
         formulaire,
-        // Sans bandeau (`bandeau: false`), le jeu affiche lui-même ses commandes générales
-        api.bandeau.actif() ? null : el('button', { class: 'nv-bouton nv-bouton--discret', 'aria-pressed': String(etatLocal.regles), onclick: basculerRegles }, 'Règles'),
+        // Commandes générales du jeu : dans le jeu (#427), les coins Navinum ne gardent que portail, plein écran et profil
+        el('button', { class: 'nv-bouton nv-bouton--discret', 'aria-pressed': String(etatLocal.regles), onclick: basculerRegles }, 'Règles'),
         panneauRegles(etat),
-        el('p', { class: 'nv-doux' }, `Score : ${etat.score}`),
+        // Score façon arcade (#427) : chiffres à largeur fixe, sans bloc qui prend de la place
+        el('p', { class: 'nv-arcade', role: 'img', 'aria-label': `Score : ${etat.score}` },
+            el('span', { class: 'nv-arcade__libelle', 'aria-hidden': 'true' }, 'Score'),
+            el('span', { class: 'nv-arcade__chiffres', 'aria-hidden': 'true' }, api.arcade.formaterScore(etat.score))),
     );
     // Focus sur le champ à chaque NOUVELLE énigme seulement (jamais volé pendant que le joueur fait autre chose)
     if (etatLocal.enigmeFocalisee !== etatLocal.enigme) {

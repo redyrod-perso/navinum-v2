@@ -7,6 +7,38 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.60.0] - 2026-12-12
+
+### Changed
+- **Coins Navinum à la place du bandeau** (#427, partie 1/4) : `api.bandeau` affiche deux coins flottants, en
+  surimpression, qui ne réservent plus de place au jeu (fin de `body.nv-avec-bandeau`, de `--nv-bandeau-hauteur` et
+  de la colonne en paysage).
+  - À gauche : retour au portail (appui maintenu, anneau) et plein écran.
+  - À droite : l'avatar du joueur (dessiné #404, sinon l'initiale). Il ouvre le **panneau du profil** : XP, médailles
+    et niveau, 5 dernières notifications, lien vers `/profil`, « Ce n'est pas moi ». Pastille dorée quand il y a du
+    nouveau.
+  - Les notifications ne s'affichent plus en bulle : annoncées aux lecteurs d'écran, gardées dans le panneau
+    (`etat().notifications`, la plus récente d'abord) ; `notifier({ discret: true })` les annonce seulement.
+  - La célébration d'une médaille et le « +N XP » partent de l'avatar.
+  - Rendu : `VueCoins` (composants du thème `nv-coins`, `nv-coin`, `nv-profil`) remplace `VueBandeau`.
+
+### Removed
+- `api.bandeau.actions()`, `majAction()`, `replier()`, `deplier()`, `basculer()`, `menuJoueur()` : pause, son et
+  règles sont des boutons du jeu ; le panneau du profil s'ouvre par `api.bandeau.panneau()`.
+- Affichage du score par Navinum : `api.bandeau.score(n)` garde seulement la valeur ; le jeu l'affiche avec
+  `api.arcade`.
+
+### Added
+- Module `api.commandes` (`Commandes`, `NavinumAPI.commandes`) : clavier (flèches, ZQSD, WASD, Entrée) et joystick
+  virtuel commun, repris des Archives oubliées. `ecouter({ joystick, parent, actif, onAction, touchesAction })` rend
+  `direction()`, `onChange(callback)`, `arreter()` ; fonctions pures `directionClavier`, `directionJoystick`,
+  `borneJoystick`, `directionCardinale`, `estToucheDeplacement`. Composant `nv-joystick` du thème (à droite, tactile
+  seulement).
+- Module `api.arcade` (`CompteurArcade`, `NavinumAPI.arcade`) : score façon arcade dans le jeu,
+  `creer(parent, { libelle, chiffres, vies })` → `score(n)`, `vies(restantes)`, `detruire()` ; `formaterScore()`,
+  `vies()`. Composant `nv-arcade` du thème.
+- `api.bandeau.urlProfil()`.
+
 ## [0.59.0] - 2026-12-12
 
 ### Added

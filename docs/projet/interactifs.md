@@ -53,8 +53,9 @@ réponse (champ **secret** `anecdote`, révélé avec le verdict), podium de fin
 à gauche, réponses à droite. Détails et tailles : `interactifs/quiz/README.md`.
 - Lobby multi-joueurs en temps réel (Mercure)
 - Sélection de thème
-- **Bandeau Navinum** (#150, `api.bandeau`) : pseudo, score, XP, médailles et notifications du groupe en haut de
-  l'interactif ; réglage `bandeau` (booléen, vrai par défaut) dans le manifeste du quiz et des 7 différences pour le
+- **Coins Navinum** (#427, autrefois bandeau #150, `api.bandeau`) : portail et plein écran en haut à gauche, avatar en
+  haut à droite (panneau du profil : XP, médailles, notifications du groupe) ; le score est affiché par le jeu (façon
+  arcade, `api.arcade`) ; réglage `bandeau` (booléen, vrai par défaut) dans le manifeste du quiz et des 7 différences pour le
   désactiver. Le quiz (#234) et les 7 différences activent le thème sur `<body class="nv">`.
   Bouton **« Ce n'est pas moi »** (joueur connecté) : quitte la partie, déconnecte le joueur et recharge l'interactif
   (borne : pseudo à saisir ; sinon connexion du portail) ; gardé en mode borne (décision du porteur, 29/11).
@@ -675,8 +676,8 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   capturée, comme avant.
 - **Cartel et quiz** (1.2.0) : niveau gagné, le cartel montre titre, légende et anecdote **sans le lieu**, puis un quiz
   (« Dans quelle ville est ce monument ? ») : trois boutons dans un ordre au hasard, **30 s** pour répondre. Une bonne
-  réponse rapporte 500 points + 25 par seconde restante, ajoutés au score (animé dans le bandeau : `api.bandeau.score`)
-  et l'événement `quiz.repondu` (XP, médailles « Petit voyageur » et « Globe-trotteur », célébrées par le bandeau).
+  réponse rapporte 500 points + 25 par seconde restante, ajoutés au score (depuis #427, affiché par le jeu façon arcade ; `api.bandeau.score` ne fait que le retenir)
+  et l'événement `quiz.repondu` (XP, médailles « Petit voyageur » et « Globe-trotteur », célébrées sous l'avatar des coins Navinum).
   La bonne réponse et le crédit de la photo n'apparaissent qu'après la réponse. Configuration : `quiz` de chaque
   niveau (`question`, `reponse`, deux `leurres` ; incomplet : pas de quiz).
 - **Gardiens toujours visibles** (1.2.1) : contour clair et halo sombre (un carré doré se perdait sur une image
@@ -691,6 +692,7 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
     des joueurs en ligne ; classement, cartel et quiz passent sur tout l'écran sous le bandeau, calés en bas, l'image
     restant visible au-dessus (1.7.1 ; avant, ils tenaient dans les 224 px du plateau et défilaient).
 - **Pause et son dans le bandeau** (1.4.0, #212) : `api.bandeau.actions` ; sans bandeau, les boutons restent dans le panneau.
+  **Depuis 1.13.0 (#427, partie 1/4)**, ils sont toujours dans le panneau du jeu : les coins Navinum n'ont plus d'actions.
 - **La pause arrête tout** (1.4.1, #253) : le plateau et ses animations, et aussi le compte à rebours du quiz du cartel
   (`src/logique/chrono.js`, testé : le temps restant est figé puis repris). Elle est possible pendant le niveau et pendant
   le quiz tant qu'il n'a pas de réponse. Le voile commun du thème `nv-voile-pause` est opaque et couvre toute la page

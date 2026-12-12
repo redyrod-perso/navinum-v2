@@ -745,63 +745,6 @@ joueur peu après signifie que le portail n'a pas pu le remettre : on s'arrête 
 
         
             
-<h4 class="name" id="FILE_MAX"><span class="type-signature">(constant) </span>FILE_MAX<span class="type-signature"></span></h4>
-
-
-
-
-<div class="description">
-    <p>Notifications en attente au plus (les plus anciennes sont abandonnées au-delà).</p>
-</div>
-
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-        
-            
 <h4 class="name" id="FILE_MAX_VOIX"><span class="type-signature">(constant) </span>FILE_MAX_VOIX<span class="type-signature"></span></h4>
 
 
@@ -1162,6 +1105,63 @@ Navinum ouvre un interactif via <code>&lt;url de l'interactif&gt;?nv=&lt;token&g
 
 <div class="description">
     <p>Type d'un signal : comme le serveur.</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="NOTIFICATIONS_MAX"><span class="type-signature">(constant) </span>NOTIFICATIONS_MAX<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Notifications gardées pour le panneau du profil.</p>
 </div>
 
 
@@ -2874,284 +2874,6 @@ reprise : <code>core/Realtime</code>.</p>
             
 
             <td class="description last"><p>Topics autorisés, par rôle (<code>{ partie }</code>, <code>{ config }</code>)</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-            
-                
-<h4 class="name" id="ActionBandeau">ActionBandeau</h4>
-
-
-
-
-<div class="description">
-    <p>Bouton d'action d'un jeu dans le bandeau (#212).</p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">Object</span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-    <h5 class="subsection-title">Properties:</h5>
-
-    
-
-<table class="props">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-        <th>Attributes</th>
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>id</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"><p>Identifiant (unique dans le jeu)</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>libelle</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"><p>Libellé lu par les lecteurs d'écran et affiché au survol</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>icone</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"><p>Caractère affiché (ex. '⏸', '🔇') ; à défaut, l'initiale du libellé</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>actif</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">boolean</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"><p>Pour une bascule (son, pause) : état actuel (<code>aria-pressed</code>)</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>desactive</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">boolean</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"><p>Bouton grisé</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>onClick</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"><p>Appelé au toucher</p></td>
         </tr>
 
     
@@ -4959,7 +4681,7 @@ lot ; seuls eux sont joués (<code>total</code> = leur nombre). <code>[]</code> 
 
 
 <div class="description">
-    <p>État affiché par le bandeau.</p>
+    <p>État affiché par les coins.</p>
 </div>
 
 
@@ -5030,6 +4752,32 @@ lot ; seuls eux sont joués (<code>total</code> = leur nombre). <code>[]</code> 
 
         <tr>
             
+                <td class="name"><code>avatar</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Réglages de son avatar dessiné (#404), null : son initiale</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
                 <td class="name"><code>score</code></td>
             
 
@@ -5049,7 +4797,8 @@ lot ; seuls eux sont joués (<code>total</code> = leur nombre). <code>[]</code> 
 
             
 
-            <td class="description last"><p>Score de la partie en cours (null hors partie)</p></td>
+            <td class="description last"><p>Score de la partie en cours (null hors partie) : connu, mais affiché par le jeu
+(composant <code>nv-arcade</code>), plus par Navinum</p></td>
         </tr>
 
     
@@ -5105,6 +4854,32 @@ lot ; seuls eux sont joués (<code>total</code> = leur nombre). <code>[]</code> 
 
         <tr>
             
+                <td class="name"><code>niveau</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Niveau du joueur</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
                 <td class="name"><code>xp</code></td>
             
 
@@ -5128,13 +4903,13 @@ lot ; seuls eux sont joués (<code>total</code> = leur nombre). <code>[]</code> 
 
         <tr>
             
-                <td class="name"><code>replie</code></td>
+                <td class="name"><code>notifications</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type">boolean</span>
+<span class="param-type">Array.&lt;<a href="global.html#NotificationBandeau">NotificationBandeau</a>></span>
 
 
             
@@ -5144,14 +4919,15 @@ lot ; seuls eux sont joués (<code>total</code> = leur nombre). <code>[]</code> 
 
             
 
-            <td class="description last"><p>Bandeau replié en languette à gauche</p></td>
+            <td class="description last"><p>Dernières notifications, la plus récente
+d'abord (<a href="global.html#NOTIFICATIONS_MAX"><code>NOTIFICATIONS_MAX</code></a> au plus), montrées dans le panneau du profil</p></td>
         </tr>
 
     
 
         <tr>
             
-                <td class="name"><code>notification</code></td>
+                <td class="name"><code>annonce</code></td>
             
 
             <td class="type">
@@ -5170,7 +4946,30 @@ lot ; seuls eux sont joués (<code>total</code> = leur nombre). <code>[]</code> 
 
             
 
-            <td class="description last"><p>Notification affichée en ce moment</p></td>
+            <td class="description last"><p>Notification à annoncer aux lecteurs d'écran à ce rendu</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>nouveau</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Pastille dorée sur l'avatar : du nouveau depuis la dernière ouverture du panneau</p></td>
         </tr>
 
     
@@ -5183,7 +4982,7 @@ lot ; seuls eux sont joués (<code>total</code> = leur nombre). <code>[]</code> 
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;('score'|'xp'|'medailles')></span>
+<span class="param-type">Array.&lt;('xp'|'medailles')></span>
 
 
             
@@ -5216,7 +5015,7 @@ lot ; seuls eux sont joués (<code>total</code> = leur nombre). <code>[]</code> 
 
             
 
-            <td class="description last"><p>Ce qui vient d'être gagné à ce rendu (« +N » qui s'envole), 0 sinon</p></td>
+            <td class="description last"><p>XP qui vient d'être gagné à ce rendu (« +N » qui s'envole), 0 sinon</p></td>
         </tr>
 
     
@@ -5364,30 +5163,7 @@ lot ; seuls eux sont joués (<code>total</code> = leur nombre). <code>[]</code> 
 
         <tr>
             
-                <td class="name"><code>actions</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">Array.&lt;<a href="global.html#ActionBandeau">ActionBandeau</a>></span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Boutons d'action du jeu (son, pause…)</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>menuOuvert</code></td>
+                <td class="name"><code>panneauOuvert</code></td>
             
 
             <td class="type">
@@ -5403,7 +5179,30 @@ lot ; seuls eux sont joués (<code>total</code> = leur nombre). <code>[]</code> 
 
             
 
-            <td class="description last"><p>Menu du joueur ouvert (« Ce n'est pas moi »)</p></td>
+            <td class="description last"><p>Panneau du profil ouvert</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>urlProfil</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Page du profil sur le portail</p></td>
         </tr>
 
     
@@ -8975,7 +8774,7 @@ dans l'admin ; événement <code>config</code>, <code>donnees</code> : <code>{ c
 
 
 <div class="description">
-    <p>Médaille célébrée par le bandeau (animation « Nouvelle médaille »).</p>
+    <p>Médaille célébrée par les coins (animation « Nouvelle médaille »).</p>
 </div>
 
 
@@ -9712,7 +9511,8 @@ dans l'admin ; événement <code>config</code>, <code>donnees</code> : <code>{ c
 
 
 <div class="description">
-    <p>Notification affichée dans le bandeau.</p>
+    <p>Notification des coins : annoncée aux lecteurs d'écran, signalée par la pastille dorée de l'avatar et gardée dans
+le panneau du profil.</p>
 </div>
 
 
@@ -9875,7 +9675,42 @@ dans l'admin ; événement <code>config</code>, <code>donnees</code> : <code>{ c
 
         <tr>
             
-                <td class="name"><code>duree</code></td>
+                <td class="name"><code>discret</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>Annoncée seulement, ni gardée ni signalée (indice, aide)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>id</code></td>
             
 
             <td class="type">
@@ -9903,7 +9738,7 @@ dans l'admin ; événement <code>config</code>, <code>donnees</code> : <code>{ c
                 </td>
             
 
-            <td class="description last"><p>Durée d'affichage en ms (3 500 par défaut)</p></td>
+            <td class="description last"><p>Numéro donné par les coins (rendu)</p></td>
         </tr>
 
     
@@ -10689,7 +10524,7 @@ la partie commune.</p>
 </div>
 
 <nav aria-label="Sommaire de la librairie">
-    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-avatar_Avatar.html">avatar/Avatar</a></li><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-multijoueur_Entree.html">multijoueur/Entree</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li><li><a href="module-tempsReel_Journal.html">tempsReel/Journal</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="Presence.html">Presence</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="VueEntree_VueEntree.html">VueEntree</a></li><li><a href="module-multijoueur_Entree.Entree.html">Entree</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li><li><a href="module-tempsReel_Journal.Journal.html">Journal</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX">FILE_MAX</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#ICONES">ICONES</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#SVG">SVG</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#compte">compte</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#normaliserNombres">normaliserNombres</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li></ul>
+    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-arcade_Arcade.html">arcade/Arcade</a></li><li><a href="module-avatar_Avatar.html">avatar/Avatar</a></li><li><a href="module-commandes_Commandes.html">commandes/Commandes</a></li><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-multijoueur_Entree.html">multijoueur/Entree</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li><li><a href="module-tempsReel_Journal.html">tempsReel/Journal</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="Presence.html">Presence</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="VueEntree_VueEntree.html">VueEntree</a></li><li><a href="module-arcade_Arcade.CompteurArcade.html">CompteurArcade</a></li><li><a href="module-commandes_Commandes.Commandes.html">Commandes</a></li><li><a href="module-multijoueur_Entree.Entree.html">Entree</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li><li><a href="module-tempsReel_Journal.Journal.html">Journal</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#ICONES">ICONES</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#NOTIFICATIONS_MAX">NOTIFICATIONS_MAX</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#SVG">SVG</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#compte">compte</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#normaliserNombres">normaliserNombres</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li></ul>
 </nav>
 
 <br class="clear">

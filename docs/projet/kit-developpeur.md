@@ -79,8 +79,8 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 |---|---|
 | Configuration réglée dans l'admin (sans les champs secrets) | `api.configuration.charger()` |
 | Joueur connecté par le portail, ou pseudo saisi sur une borne | `api.auth.exigerJoueur()` / `api.auth.connecter({ pseudo, memoriser: false })` |
-| Bandeau Navinum (pseudo, score, XP, médailles, « Ce n'est pas moi ») | `api.bandeau.afficher()` |
-| Action du jeu dans le bandeau (bascule « Règles »), et bouton à l'écran sans bandeau | `api.bandeau.actions([…])`, `majAction`, `api.bandeau.actif()` |
+| Coins Navinum (portail et plein écran à gauche ; avatar, profil, « Ce n'est pas moi » à droite) | `api.bandeau.afficher()` |
+| Commande générale du jeu (bascule « Règles ») dans l'écran du jeu ; score façon arcade | bouton du jeu ; classes `nv-arcade`, `api.arcade.formaterScore()` |
 | Mémoire du joueur d'une partie à l'autre (dernier groupe, record) | `api.memoire.lire()` / `ecrire()` |
 | Partie de groupe : lobby, leader, démarrage commun, temps réel | `api.multijoueur.partie()`, `rejoindre`, `demarrer` (en ligne : `creer`, `rejoindreParCode`, voir ci-dessous) |
 | Écrans d'entrée en partie à plusieurs (créer, rejoindre par code ou lien, salle d'attente, lancer), communs à tous les jeux | `api.multijoueur.entree(partie, { lancer })`, `entree.afficher(element)`, `entree.demarrer()` (#426, voir ci-dessous) |
@@ -103,7 +103,9 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 |---|---|---|
 | `api.configuration` | Réglages de l'admin (par interactif, par placement), **nom du jeu** | `charger()` → `{ config, ctx, manifest, interactif }` (`interactif.libelle` : nom saisi dans l'admin, à afficher) ; `ctx.onConfigChange()` à chaud |
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
-| `api.bandeau` | Bandeau Navinum : joueur et son menu (« Ce n'est pas moi »), **actions du jeu** (son, pause…), score, XP, médailles, retour au portail, plein écran, gains animés ; colonne à droite sur téléphone en paysage | `afficher({ avantPortail })` ; `actions([…])`, `majAction(id, …)` ; jeu solo : `score(n)` |
+| `api.bandeau` | **Coins Navinum** (#427), en surimpression : retour au portail et plein écran à gauche ; à droite l'avatar, qui ouvre le panneau du profil (XP, médailles, dernières notifications, lien vers le profil, « Ce n'est pas moi ») ; pastille dorée quand il y a du nouveau ; gains animés | `afficher({ avantPortail })`, `notifier({ texte })` ; le jeu garde libres les coins du haut |
+| `api.commandes` | **Clavier et joystick communs** (#427) : flèches, ZQSD, WASD, Entrée ; joystick tactile à droite, sous le pouce | `ecouter({ actif, onAction })` → `direction()`, `onChange()`, `arreter()` ; `NavinumAPI.commandes.directionCardinale(d)` |
+| `api.arcade` | **Score façon arcade dans le jeu** (#427) : chiffres à largeur fixe, vies en cœurs | `creer(parent, { vies })` → `score(n)`, `vies(r)` ; `formaterScore(n)` |
 | `api.pleinEcran` | Plein écran de la page (masqué si impossible, iPhone) ; orientation verrouillée en plein écran (Android) | `possible()`, `basculer()`, `onChange()`, `verrouillerOrientation('landscape')` |
 | `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur, **signaux éphémères** (positions, signaux prédéfinis, réactions) | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `exclure`, `demarrer`, `verifier`, `terminer`, `signaler`, `onSignal`, `etatPartage` (`lire`, `ecrire`, `modifier`, `actuel`), `onEtatPartage`, `part`, `onPart`, `partager` ; `codeInvitation()` |
 | `api.horloge` | Heure du serveur, chrono commun | `synchroniser()`, temps restant avant une échéance |
@@ -129,7 +131,7 @@ pas de champ qui affiche le lien.
 4. **Salle d'attente d'un invité** : joueurs, code, « Quitter la partie ». Ouvrir le lien partagé (`?nvgroupe=<code>`)
    y mène directement, sans saisie.
 
-Une colonne en portrait, deux en paysage (téléphone couché, bandeau en colonne à droite). Les écrans se masquent
+Une colonne en portrait, deux en paysage (téléphone couché). Les écrans se masquent
 quand la partie commence : le jeu affiche alors les siens (`partie.onChange`, `NavinumAPI.equipe.ecranDe`).
 
 ```js
@@ -349,7 +351,7 @@ partie.onSignal(({ pilote, moi }) => { if (moi || pilote) return; /* … */ });
   `api.configuration.charger()` (`manifest.configSchema['x-navinum'].bot`) et le niveau dans `config[champ]` ; le jeu
   tire lui-même le libellé et anime le bot (voir « Animer le bot » ci-dessous).
 - **Affichage** : le bot est dans `etat.joueurs`, après les joueurs (`bot: true`, `id`, `niveau`, `pilote`) ; montrez-le
-  autrement qu'à sa couleur (forme ou marque « bot »). Le bandeau Navinum le fait seul dans ses notifications :
+  autrement qu'à sa couleur (forme ou marque « bot »). Les coins Navinum le font seuls dans leurs notifications :
   « Pinceau (bot) joue avec vous » au départ, « Pinceau (bot) marque un point », « Pinceau (bot) gagne la partie ».
 - **Couleurs des joueurs** : `--nv-joueur-1` à `--nv-joueur-6` du thème (`api.theme.variables()` : `joueur1` à
   `joueur6`), dans l'ordre des joueurs, bot compris ; distinctes entre elles et de la progression, de la récompense,
@@ -629,53 +631,57 @@ try {
 }
 ```
 
-### Gains animés du bandeau (`api.bandeau`, 0.33.0)
+### Coins Navinum, score et commandes du jeu (`api.bandeau`, 0.60.0, #427)
 
-Communs à tous les jeux, sans rien à coder : dès qu'un événement de jeu rapporte de l'XP ou une médaille
-(`api.gamification.evenement`), le bandeau fait **défiler** l'XP avec un « +N » qui s'envole et **célèbre chaque
-nouvelle médaille** sous le bandeau (illustration, libellé, description ; une à la fois, 3,6 s). Pour un jeu **solo**,
-montrer aussi le score de la partie : `api.bandeau.score(score)` à chaque changement (il défile s'il augmente) ;
-`api.bandeau.score(null)` le retire. Les parties `api.multijoueur` sont suivies toutes seules.
+Objectif : **la plus grande place possible pour le plateau**, en portrait comme en paysage. Navinum ne garde que
+deux coins flottants ; tout ce qui concerne la partie est **dans le jeu**.
 
-- **États** : `score` null (rien d'affiché) ou un nombre ; une célébration à la fois, les suivantes attendent.
-- **Comportements** : une baisse du score ne s'anime pas ; avec `prefers-reduced-motion`, rien ne bouge, les valeurs
-  changent directement et la médaille s'affiche sans mouvement ; tout est annoncé aux lecteurs d'écran.
-- **Le jeu garde la main sur ses propres animations** (dans son plateau) ; le bandeau ne s'occupe que des gains.
+- **Coin gauche** : retour au portail (appui maintenu) et plein écran (masqué sur iPhone, qui ne le permet pas).
+- **Coin droit** : l'avatar du joueur. Il ouvre le panneau du profil : pseudo, XP, médailles et niveau, les 5 dernières
+  notifications (gains, arrivées et départs, points des autres, fin de partie), lien « Mon profil », « Ce n'est pas
+  moi ». Une **pastille dorée** signale du nouveau ; rien ne s'affiche en bulle par-dessus le jeu (les notifications
+  sont annoncées aux lecteurs d'écran). Échap ou un toucher ailleurs referme le panneau.
+- **Gains animés**, sans rien à coder : dès qu'un événement rapporte de l'XP ou une médaille
+  (`api.gamification.evenement`), un « +N XP » s'envole de l'avatar et chaque nouvelle médaille est célébrée 3,6 s
+  sous l'avatar (une à la fois). Avec `prefers-reduced-motion`, rien ne bouge.
 
-### Actions du jeu dans le bandeau et menu du joueur (`api.bandeau`, 0.37.0, #212)
+**Ce que fait le jeu** :
 
-**Règle commune à tous les jeux** : les commandes générales d'une partie (son, pause, et toute bascule du même genre)
-vont **dans le bandeau Navinum**, pas dans l'écran du jeu. L'écran garde ainsi toute sa place, ce qui compte
-surtout sur téléphone en paysage. « Ce n'est pas moi » n'est plus dans la barre : on y accède en **touchant l'icône du
-joueur**.
+- **Laisser libres les deux coins du haut** : `--nv-coins-taille` (44 px) + `--nv-coins-marge` (8 px), encoche comprise
+  (`env(safe-area-inset-*)`). Plus aucune marge n'est réservée sur `body` : le plateau prend toute la page (`100dvh`).
+- **Afficher son score façon arcade**, dans le jeu et sans bloc : chiffres à largeur fixe (`012480`), vies en cœurs.
+  La largeur ne bouge pas quand le score monte.
 
-```javascript
-// Au lancement d'une partie
-api.bandeau.actions([
-    { id: 'pause', icone: '⏸', libelle: 'Pause', actif: false, onClick: () => basculerPause() },
-    { id: 'son', icone: '🔇', libelle: 'Activer le son', actif: false, onClick: () => basculerSon() },
-]);
-// Quand l'état change (pause, son), le jeu met le bouton à jour
-api.bandeau.majAction('pause', { actif: true, icone: '▶', libelle: 'Reprendre' });
-// Hors partie (accueil, écran de fin) : on retire les actions
-api.bandeau.actions([]);
-```
+  ```javascript
+  const hud = api.arcade.creer(document.querySelector('.hud'), { vies: 3 });
+  hud.score(partie.score);     // défile s'il augmente
+  hud.vies(2);
+  // rendu par un framework : NavinumAPI.arcade.formaterScore(score) dans .nv-arcade__chiffres (voir le modèle)
+  ```
 
-- **Ce que fait le jeu** :
-  - déclarer ses actions au début d'une partie, puis les retirer à la fin ;
-  - mettre à jour l'état des bascules (`actif`, icône, libellé) ;
-  - garder ses raccourcis clavier (Échap = pause) ;
-  - **sans bandeau** (`bandeau: false` dans la configuration), afficher ses propres boutons dans son écran.
-    `api.bandeau.actif()` dit si le bandeau est affiché.
-- **Ce que fait le bandeau** :
-  - des boutons-icônes de 44 px, dans l'ordre de la liste, avec `aria-label` (le libellé), `aria-pressed` pour une
-    bascule et un focus visible ;
-  - en ligne en portrait, dans la colonne de droite en paysage ;
-  - icône et libellé toujours insérés en texte.
-- **Menu du joueur** : l'icône (initiale) ou le pseudo ouvre un menu avec le pseudo et « Ce n'est pas moi », qui fait
-  la même chose qu'avant (`pasMoi()`, `apresPasMoi`). Le menu se ferme par Échap, par un toucher ailleurs ou après le
-  choix. Il s'ouvre sous la barre en portrait, et à gauche de la colonne en paysage. Rien à faire dans le jeu.
-- **Exemple** : Dévoilement (pause et son).
+  `api.bandeau.score(n)` retient encore la valeur, mais ne l'affiche plus.
+- **Mettre ses commandes générales dans son écran** (pause, son, règles) : des boutons du jeu, avec `aria-label` et
+  `aria-pressed` pour une bascule. `api.bandeau.actions()` n'existe plus. Exemples : Dévoilement (pause et son),
+  modèle (« Règles »).
+- **Déplacer un personnage avec les commandes communes** (`api.commandes`), plutôt que des flèches à l'écran :
+  clavier (flèches, ZQSD, WASD, Entrée pour l'action) et joystick translucide à droite, sous le pouce, affiché
+  seulement sur un écran tactile.
+
+  ```javascript
+  const commandes = api.commandes.ecouter({ actif: () => !jeu.pause, onAction: () => examiner() });
+  function image() { const d = commandes.direction(); avancer(d.x * d.intensite, d.y * d.intensite); }
+  // jeu sur une grille : un pas par changement de direction
+  commandes.onChange((d) => { const sens = NavinumAPI.commandes.directionCardinale(d); if (sens) pas(sens); });
+  commandes.arreter();          // fin de partie
+  ```
+
+  Un jeu qui dessine son propre joystick passe l'élément (`joystick: element`, avec `.nv-joystick__bouton`) ;
+  `joystick: false` garde le clavier seul. Une saisie garde ses touches, Entrée sur un bouton active le bouton.
+- **Réserver les places** : chaque bloc a une hauteur fixe ; un texte long est coupé (3 lignes au plus,
+  `-webkit-line-clamp`) ; une réponse ou un message s'affiche dans une zone déjà en place. Aucun saut de mise en page.
+- **Orientation** : ne bloquer ni le portrait ni le paysage. Un jeu peut verrouiller l'orientation **en plein écran**
+  (`api.pleinEcran.verrouillerOrientation('landscape')`), mais seul Android le permet : chaque jeu reste bon dans les
+  deux sens, iPhone compris (pas de plein écran sur iPhone : on gagne la place autrement).
 
 ### Pause : tout s'arrête, rien ne reste lisible (#253)
 
@@ -685,11 +691,11 @@ Un jeu qui déclare une pause s'engage à ce qu'elle **arrête tout** et ne **do
   (un compte à rebours de quiz compris). Un temps mesuré à l'heure réelle (`performance.now()`) doit donc pouvoir être
   figé. Dévoilement le fait avec un petit module pur testé (`src/logique/chrono.js` : `pause()`, `reprendre()`,
   `restant()`).
-- **Voile opaque commun du thème**, `nv-voile-pause` : il couvre toute la page sous le bandeau (en haut ou dans la
-  colonne de droite en paysage). Il est opaque pour qu'on ne puisse pas mettre en pause et lire la question en
+- **Voile opaque commun du thème**, `nv-voile-pause` : il couvre toute la page, sous les coins Navinum qui restent
+  utilisables. Il est opaque pour qu'on ne puisse pas mettre en pause et lire la question en
   attendant. Il porte un grand bouton ▶ (`nv-voile-pause__reprendre`, 56 px au moins), qui prend le focus. Le reste de
   l'écran devient `inert` : Tab n'atteint rien derrière le voile.
-- **Reprendre** : le bouton ▶, la touche **Échap**, ou le bouton Pause du bandeau. Le bandeau reste à jour (icône ▶ ou ⏸).
+- **Reprendre** : le bouton ▶, la touche **Échap**, ou le bouton Pause du jeu (tenu à jour : ▶ ou ⏸).
   Une page qui passe en arrière-plan (`visibilitychange`) se met en pause d'elle-même.
 
 ```javascript
@@ -704,19 +710,19 @@ function basculerPause(valeur) {
     chronoQuiz?.[valeur ? 'pause' : 'reprendre']();              // minuteurs figés
     voile.hidden = !valeur;
     for (const enfant of app.children) if (enfant !== voile) enfant.inert = valeur;
-    api.bandeau.majAction('pause', { actif: valeur, icone: valeur ? '▶' : '⏸', libelle: valeur ? 'Reprendre' : 'Pause' });
+    boutonPause.setAttribute('aria-pressed', String(valeur));    // bouton Pause du jeu
     if (valeur) voile.querySelector('button').focus();
 }
 ```
 
-**Un jeu en direct à plusieurs ne déclare pas de pause** (`api.bandeau.actions([])`, ou pas d'action `pause`) : un
+**Un jeu en direct à plusieurs ne déclare pas de pause** (pas de bouton Pause) : un
 joueur ne peut pas arrêter le chronomètre officiel de l'équipe, que le serveur fait avancer pour tous. C'est le cas des
-Archives oubliées, du quiz multijoueur et du modèle `interactifs/modele`. Aucun réglage n'est nécessaire : ni le
-bandeau ni le thème n'affichent de pause d'eux-mêmes.
+Archives oubliées, du quiz multijoueur et du modèle `interactifs/modele`. Aucun réglage n'est nécessaire : ni les
+coins ni le thème n'affichent de pause d'eux-mêmes.
 
 ### Retour au portail (`api.bandeau`, 0.34.0)
 
-Le bandeau a une icône maison : **maintenue 1,5 s**, elle ramène le joueur au portail (page de l'exposition du
+Le coin gauche a une icône maison : **maintenue 1,5 s**, elle ramène le joueur au portail (page de l'exposition du
 lancement, sinon accueil). Pas de boîte « oui / non » : l'appui maintenu est la confirmation ; un appui bref affiche
 « Maintenez pour revenir au portail ».
 
@@ -1257,7 +1263,7 @@ hauteur manque le plus.
   Repères utiles :
   - `@media (orientation: landscape) and (max-height: 500px)` (téléphone en paysage) ;
   - `@media (max-width: 480px)` (téléphone en portrait).
-- **Les commandes sont toujours visibles, sans faire défiler la page**. Ce sont la base du jeu : flèches tactiles,
+- **Les commandes sont toujours visibles, sans faire défiler la page**. Ce sont la base du jeu : joystick commun,
   boutons de réponse, « Valider ». En paysage, elles se placent sur le côté, ou en surimpression au bord du plateau.
   Retour de recette : dans Dévoilement, les flèches sortaient de l'écran (#198).
 - **La page ne défile jamais pendant une partie** :
@@ -1272,11 +1278,10 @@ hauteur manque le plus.
   - cartel et quiz, dont les boutons doivent rester atteignables en paysage ;
   - écran de fin ;
   - pause.
-- **Bandeau Navinum** (#197) :
-  - sur un téléphone en paysage, il passe en colonne verticale sur le bord droit ;
-  - il reste rétractable ;
-  - le jeu doit laisser cette place : utiliser la marge que la librairie réserve sur `body`, sans position fixe en dur ;
-  - un bouton **plein écran** y est proposé, et il est masqué là où l'appareil ne le permet pas (iPhone).
+- **Coins Navinum** (#427, autrefois bandeau #197) :
+  - deux coins flottants en haut, en portrait comme en paysage ; aucune marge réservée sur `body` ;
+  - le jeu laisse libres ces deux coins (`--nv-coins-taille` + `--nv-coins-marge`, encoche comprise) ;
+  - le bouton **plein écran** du coin gauche est masqué là où l'appareil ne le permet pas (iPhone).
 - **Vérification** : le navigateur de l'app de bureau (`resize_window`, mobile 375 × 812, ou une taille personnalisée
   812 × 375) et un vrai téléphone, au doigt.
 - **Exemples à reprendre** (#199) :
@@ -1287,7 +1292,7 @@ hauteur manque le plus.
     (`container-type: size` puis `width: min(100cqw, 100cqh * ratio)`). Le zoom agrandit l'image dans son cadre, qui
     défile seul. Le choix de la scène au lancement garde ses boutons en bas de l'écran. En fin de partie, le résultat s'affiche avant les images ;
   - **quiz** : en paysage, les réponses passent sur deux colonnes, les scores sur une ligne, et les notifications à
-    gauche de la colonne du bandeau (`var(--nv-bandeau-colonne)`).
+    droite (partie 3/4 de #427 : réponse dans une zone fixe, score arcade).
   - **Archives oubliées** (#321) : la salle et les actions d'équipe (indices, signaux, voix) sont deux zones d'une
     grille, jamais l'une par-dessus l'autre : colonne opaque à droite (à gauche de celle du bandeau) en paysage, barre
     en bas en portrait, boutons de 56 px ; seuls le HUD (une ligne en paysage), le joystick et « Examiner » restent en

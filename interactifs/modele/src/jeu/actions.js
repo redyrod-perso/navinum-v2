@@ -1,4 +1,4 @@
-/** Actions du joueur : appel à Navinum avec bouton désactivé et erreur affichée, mémoire, actions du bandeau. */
+/** Actions du joueur : appel à Navinum avec bouton désactivé et erreur affichée, mémoire, règles. */
 import { api, erreurs, etatLocal } from '../etat.js';
 import { rendre } from '../ecrans/rendre.js';
 
@@ -22,18 +22,8 @@ export function memoriser() {
     api.memoire.ecrire(etatLocal.memoire).catch(() => null);
 }
 
-// --- Actions du jeu dans le bandeau (règle du kit : les commandes générales vont dans le bandeau) -----------------
+// --- Commandes générales du jeu (règles, pause, son) : dans le jeu lui-même (#427), plus dans les coins Navinum ---
 export function basculerRegles() {
     etatLocal.regles = !etatLocal.regles;
-    if (api.bandeau.actif()) {
-        api.bandeau.majAction('regles', { actif: etatLocal.regles, libelle: etatLocal.regles ? 'Masquer les règles' : 'Afficher les règles' });
-    }
     rendre();
-}
-
-export function actionsDePartie(enPartie) {
-    if (!api.bandeau.actif()) return;
-    api.bandeau.actions(enPartie
-        ? [{ id: 'regles', icone: '❔', libelle: 'Afficher les règles', actif: etatLocal.regles, onClick: basculerRegles }]
-        : []);
 }

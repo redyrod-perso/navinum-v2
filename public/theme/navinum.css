@@ -109,13 +109,15 @@
     --nv-courbe: cubic-bezier(0.2, 0.8, 0.2, 1);
     --nv-courbe-rebond: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-    /* Bandeau Navinum en haut des interactifs (#150) */
-    --nv-bandeau-hauteur: 60px;
-    --nv-bandeau-languette: 44px;
+    /* Coins Navinum en surimpression des interactifs (#427) ; joystick commun */
+    --nv-coins-taille: 44px;
+    --nv-coins-marge: 8px;
+    --nv-joystick-taille: 128px;
+
 }
 
 /* Schéma de couleurs (contrôles, barres de défilement) : seulement pour ce qui utilise le thème (`.nv`), pour qu'une
-   page qui charge la feuille sans l'activer (bandeau #150 dans un interactif au design propre) garde ses couleurs. */
+   page qui charge la feuille sans l'activer (coins #427 dans un interactif au design propre) garde ses couleurs. */
 :root:has(> body.nv), .nv { color-scheme: dark; }
 [data-nv-theme="sable"]:has(> body.nv), [data-nv-theme="sable"] .nv { color-scheme: light; }
 
@@ -267,248 +269,193 @@ body.nv {
 .nv-medaille img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .nv-medaille--verrouillee { background: var(--nv-surface-haute); color: var(--nv-texte-discret); }
 
-/* ---------------------------------------------------------------- Bandeau Navinum (#150, module `api.bandeau`) */
-body.nv-avec-bandeau { padding-top: var(--nv-bandeau-hauteur); }
-.nv-bandeau {
-    position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
-    height: var(--nv-bandeau-hauteur);
-    display: flex; align-items: center;
-    background: var(--nv-fond-profond);
-    background: color-mix(in srgb, var(--nv-fond-profond) 88%, transparent);
+/* ---------------------------------------------------------------- Coins Navinum (#427, module `api.bandeau`)
+   Deux coins flottants en surimpression, qui ne réservent aucune place au jeu : à gauche le portail (appui maintenu)
+   et le plein écran, à droite l'avatar qui ouvre le panneau du profil. Le jeu garde libres les deux coins du haut :
+   `--nv-coins-taille` + `--nv-coins-marge` (et l'encoche, `env(safe-area-inset-*)`). */
+.nv-coins, .nv-joystick { /* translucides : calculés ici pour suivre la variante (nuit, sable) */
+    --nv-coins-fond: color-mix(in srgb, var(--nv-fond) 72%, transparent);
+    --nv-joystick-fond: color-mix(in srgb, var(--nv-fond) 55%, transparent);
+}
+.nv-coins {
+    position: fixed; z-index: 1000; top: calc(var(--nv-coins-marge) + env(safe-area-inset-top));
+    display: flex; gap: var(--nv-esp-1); align-items: flex-start;
+    font-family: var(--nv-police); color: var(--nv-texte);
+}
+.nv-coins--gauche { left: calc(var(--nv-coins-marge) + env(safe-area-inset-left)); }
+.nv-coins--droite { right: calc(var(--nv-coins-marge) + env(safe-area-inset-right)); }
+/* Panneau et célébration sous l'avatar, calés sur son bord droit (le coin ne fait que la taille de l'avatar) */
+.nv-coins--droite > .nv-profil, .nv-coins--droite > .nv-celebration { position: absolute; top: calc(100% + var(--nv-esp-2)); right: 0; margin-top: 0; }
+.nv-coin {
+    position: relative; flex: none; display: grid; place-items: center;
+    width: var(--nv-coins-taille); height: var(--nv-coins-taille); padding: 0;
+    border: 0; border-radius: 50%; cursor: pointer;
+    background: var(--nv-coins-fond); color: var(--nv-texte);
     -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-    border-bottom: 1px solid var(--nv-bordure);
-    color: var(--nv-texte); font-family: var(--nv-police); font-size: var(--nv-taille-petite); line-height: 1.2;
-    transition: transform var(--nv-duree) var(--nv-courbe);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--nv-fond-profond) 45%, transparent);
+    transition: background var(--nv-duree-rapide) var(--nv-courbe);
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-.nv-bandeau--replie {
-    transform: translateX(calc(-100% + var(--nv-bandeau-languette)));
-    height: calc(var(--nv-bandeau-languette) - 8px);
-    border-bottom-right-radius: var(--nv-rayon);
-    opacity: 0.9;
+.nv-coin[hidden] { display: none; }
+.nv-coin:hover { background: var(--nv-surface-haute); }
+.nv-coin:focus-visible { outline: none; box-shadow: var(--nv-focus); }
+.nv-coin:disabled { opacity: .5; cursor: default; }
+.nv-coin__icone { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Portail : l'anneau se remplit pendant l'appui maintenu (`--nv-maintien` de 0 à 1) */
+.nv-coin__anneau { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+.nv-coin__anneau circle {
+    fill: none; stroke: var(--nv-accent); stroke-width: 2.5; stroke-linecap: round;
+    stroke-dasharray: 126; stroke-dashoffset: calc(126 * (1 - var(--nv-maintien, 0)));
+    opacity: 0; transition: opacity var(--nv-duree-rapide) var(--nv-courbe);
 }
-.nv-bandeau__contenu {
-    flex: 1; min-width: 0; height: 100%;
-    display: flex; align-items: center; gap: var(--nv-esp-3);
-    padding: 0 var(--nv-esp-4); overflow: hidden; white-space: nowrap;
+.nv-coin--maintenu .nv-coin__anneau circle { opacity: 1; }
+.nv-coin--maintenu { background: var(--nv-surface-haute); }
+.nv-coin--plein-ecran .nv-coin__sortir, .nv-coin--actif .nv-coin__entrer { display: none; }
+.nv-coin--actif .nv-coin__sortir { display: inline; }
+/* Avatar : dessin du joueur (#404) ou son initiale ; pastille dorée quand il y a du nouveau */
+.nv-coin--avatar { border: 2px solid var(--nv-texte); background: var(--nv-surface-haute); }
+.nv-coin__avatar { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; }
+.nv-coin__avatar svg { width: 100%; height: 100%; display: block; }
+.nv-coin__avatar--initiale { background: var(--nv-accent); color: var(--nv-sur-accent); font-weight: var(--nv-graisse-forte); font-size: 1.05rem; }
+.nv-coin__pastille {
+    position: absolute; top: -3px; right: -3px; width: 12px; height: 12px; border-radius: 50%;
+    background: var(--nv-recompense); border: 2px solid var(--nv-fond);
 }
-.nv-bandeau--replie .nv-bandeau__contenu { visibility: hidden; }
-.nv-bandeau__joueur { font-weight: var(--nv-graisse-forte); font-size: var(--nv-taille); overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 14rem; }
-.nv-bandeau__pas-moi {
-    flex: none; font: inherit; font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); cursor: pointer;
-    background: transparent; border: 1px solid var(--nv-bordure); border-radius: var(--nv-rayon-rond);
-    padding: 2px var(--nv-esp-2); min-height: 32px;
-}
-.nv-bandeau__pas-moi:hover { color: var(--nv-texte); border-color: var(--nv-bordure-forte); }
-.nv-bandeau__pas-moi[hidden] { display: none; }
-.nv-bandeau__pas-moi:disabled { opacity: .5; cursor: default; }
-.nv-bandeau__portail {
-    /* Retour au portail : maintenir appuyé, l'anneau se remplit (--nv-maintien de 0 à 1) */
-    --nv-maintien: 0;
-    position: relative; flex: none; width: 44px; height: 44px; padding: 0; margin-left: calc(-1 * var(--nv-esp-2));
-    display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent;
-    color: var(--nv-texte); cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none;
-    -webkit-touch-callout: none;
-}
-.nv-bandeau__portail[hidden] { display: none; }
-.nv-bandeau__portail:hover { background: var(--nv-surface); }
-.nv-bandeau__portail:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--nv-turquoise-clair); }
-.nv-bandeau__portail:disabled { opacity: .5; cursor: default; }
-.nv-bandeau__maison { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.nv-bandeau__anneau { position: absolute; inset: 2px; width: 40px; height: 40px; transform: rotate(-90deg); }
-.nv-bandeau__anneau circle {
-    fill: none; stroke: var(--nv-progression); stroke-width: 3; stroke-linecap: round;
-    stroke-dasharray: 100.53; stroke-dashoffset: calc(100.53 * (1 - var(--nv-maintien)));
-    opacity: 0;
-}
-.nv-bandeau__portail--maintenu .nv-bandeau__anneau circle { opacity: 1; }
-.nv-bandeau__portail--maintenu { background: var(--nv-surface); }
-.nv-bandeau__plein-ecran {
-    flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
-    border: 0; border-radius: 50%; background: transparent; color: var(--nv-texte); cursor: pointer;
-}
-.nv-bandeau__plein-ecran[hidden] { display: none; }
-.nv-bandeau__plein-ecran:hover { background: var(--nv-surface); }
-.nv-bandeau__plein-ecran:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--nv-turquoise-clair); }
-.nv-bandeau__plein-ecran svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.nv-bandeau__plein-ecran .nv-bandeau__sortir, .nv-bandeau__plein-ecran--actif .nv-bandeau__entrer { display: none; }
-.nv-bandeau__plein-ecran--actif .nv-bandeau__sortir { display: inline; }
-/* Actions du jeu (#212) : son, pause… placées par l'interactif */
-.nv-bandeau__actions { display: inline-flex; gap: var(--nv-esp-1); flex: none; }
-.nv-bandeau__actions[hidden] { display: none; }
-.nv-bandeau__action {
-    width: 44px; height: 44px; padding: 0; display: grid; place-items: center; flex: none;
-    border: 0; border-radius: 50%; background: transparent; color: var(--nv-texte);
-    font: inherit; font-size: 1.15rem; cursor: pointer;
-}
-.nv-bandeau__action:hover { background: var(--nv-surface); }
-.nv-bandeau__action:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--nv-turquoise-clair); }
-.nv-bandeau__action[aria-pressed="true"] { background: var(--nv-surface-haute); }
-.nv-bandeau__action:disabled { opacity: .5; cursor: default; }
-/* Joueur (#212) : l'icône et le pseudo ouvrent un menu (« Ce n'est pas moi ») */
-.nv-bandeau__zone-joueur { display: inline-flex; min-width: 0; }
-.nv-bandeau__joueur-bouton {
-    display: inline-flex; align-items: center; gap: var(--nv-esp-2); min-width: 0; min-height: 44px;
-    padding: 0 var(--nv-esp-2) 0 0; border: 0; border-radius: var(--nv-rayon-rond); background: transparent;
-    color: var(--nv-texte); font: inherit; cursor: pointer;
-}
-.nv-bandeau__joueur-bouton:hover { background: var(--nv-surface); }
-.nv-bandeau__joueur-bouton:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--nv-turquoise-clair); }
-.nv-bandeau__joueur-bouton:disabled { cursor: default; background: transparent; }
-.nv-bandeau__joueur-bouton .nv-bandeau__initiale {
-    display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; flex: none;
-    background: var(--nv-progression); color: var(--nv-sur-accent); font-weight: var(--nv-graisse-forte);
-}
-.nv-bandeau__menu {
-    position: fixed; z-index: 1003; top: calc(var(--nv-bandeau-hauteur) - var(--nv-esp-1)); left: var(--nv-esp-3);
-    display: flex; flex-direction: column; gap: var(--nv-esp-2); min-width: 14rem; max-width: calc(100vw - 2 * var(--nv-esp-3));
-    padding: var(--nv-esp-3); border-radius: var(--nv-rayon); background: var(--nv-surface-haute);
-    border: 1px solid var(--nv-bordure); box-shadow: var(--nv-ombre); white-space: normal;
-}
-.nv-bandeau__menu[hidden] { display: none; }
-.nv-bandeau__menu-nom { margin: 0; color: var(--nv-texte-doux); font-size: var(--nv-taille-petite); overflow-wrap: anywhere; }
-.nv-bandeau__menu .nv-bandeau__pas-moi { min-height: 44px; font-size: var(--nv-taille); }
-.nv-bandeau__stat { display: inline-flex; align-items: baseline; gap: var(--nv-esp-1); }
-.nv-bandeau__stat strong { display: inline-block; font-family: var(--nv-police-chiffres); font-size: var(--nv-taille); }
-.nv-bandeau__libelle { color: var(--nv-texte-doux); }
-.nv-bandeau .nv-badge--xp { flex: none; }
-.nv-bandeau__typologies { display: none; gap: var(--nv-esp-1); }
-@media (min-width: 48rem) { .nv-bandeau__typologies { display: inline-flex; } }
-.nv-bandeau__languette {
-    flex: none; align-self: stretch; width: var(--nv-bandeau-languette);
-    border: 0; border-left: 1px solid var(--nv-bordure); background: transparent;
-    color: var(--nv-texte); font: inherit; font-size: 1.4rem; cursor: pointer;
-}
-.nv-bandeau__languette:hover { background: var(--nv-surface); }
-.nv-bandeau__languette:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--nv-turquoise-clair); }
-.nv-bandeau__fleche { display: inline-block; transition: transform var(--nv-duree) var(--nv-courbe); }
-.nv-bandeau--replie .nv-bandeau__fleche { transform: rotate(180deg); }
-.nv-bandeau__notification {
-    /* Dans la hauteur du bandeau, à droite : ne masque jamais le jeu */
-    position: fixed; z-index: 1001; top: var(--nv-esp-2); right: calc(var(--nv-bandeau-languette) + var(--nv-esp-2));
-    max-width: min(22rem, calc(100vw - var(--nv-bandeau-languette) - 2 * var(--nv-esp-3)));
-    max-height: calc(var(--nv-bandeau-hauteur) - 2 * var(--nv-esp-2)); overflow: hidden;
-    white-space: nowrap; text-overflow: ellipsis; margin: 0;
-    padding: var(--nv-esp-2) var(--nv-esp-3); border-radius: var(--nv-rayon);
-    background: var(--nv-surface-haute); color: var(--nv-texte); border-left: 4px solid var(--nv-texte-doux);
-    box-shadow: var(--nv-ombre); font-family: var(--nv-police); font-size: var(--nv-taille-petite);
-    pointer-events: none;
-}
-.nv-bandeau__notification[hidden] { display: none; }
-.nv-bandeau__notification--recompense { border-left-color: var(--nv-recompense); }
-.nv-bandeau__notification--succes { border-left-color: var(--nv-succes); }
-.nv-bandeau__notification--alerte { border-left-color: var(--nv-erreur); }
+.nv-coin__pastille[hidden] { display: none; }
 
-/* Bandeau sur téléphone (#197). Portrait : une ligne compacte. Paysage : une colonne sur le bord droit, rétractable
-   vers la droite, pour laisser toute la hauteur au jeu. */
-@media (max-width: 480px) {
-    .nv-bandeau__contenu { gap: var(--nv-esp-2); padding: 0 var(--nv-esp-2); }
-    .nv-bandeau__libelle, .nv-bandeau__typologies, .nv-bandeau__joueur { display: none; }
-    .nv-bandeau__joueur-bouton { padding: 0; }
-    .nv-bandeau__action { width: 40px; }
+/* Panneau du profil, sous l'avatar */
+.nv-profil {
+    width: min(16rem, calc(100vw - 2 * var(--nv-coins-marge))); box-sizing: border-box;
+    max-height: calc(100dvh - var(--nv-coins-taille) - 3 * var(--nv-coins-marge)); overflow-y: auto;
+    margin-top: var(--nv-esp-2); padding: var(--nv-esp-3);
+    display: flex; flex-direction: column; gap: var(--nv-esp-2);
+    background: var(--nv-surface); border: 1px solid var(--nv-bordure); border-radius: var(--nv-rayon-grand);
+    box-shadow: var(--nv-ombre); font-size: var(--nv-taille-petite); line-height: 1.35;
 }
-@media (orientation: landscape) and (max-height: 500px) {
-    :root { --nv-bandeau-colonne: 64px; }
-    body.nv-avec-bandeau { padding-top: 0; padding-right: calc(var(--nv-bandeau-colonne) + env(safe-area-inset-right)); }
-    body.nv-avec-bandeau--replie { padding-right: 0; }
-    .nv-bandeau {
-        top: 0; bottom: 0; left: auto; right: 0; height: auto;
-        width: calc(var(--nv-bandeau-colonne) + env(safe-area-inset-right));
-        flex-direction: column-reverse; align-items: stretch;
-        border-bottom: 0; border-left: 1px solid var(--nv-bordure);
-        padding-right: env(safe-area-inset-right);
-    }
-    .nv-bandeau--replie {
-        transform: translateX(calc(100% - var(--nv-bandeau-languette)));
-        height: auto; bottom: auto; width: var(--nv-bandeau-colonne);
-        border-bottom-right-radius: 0; border-bottom-left-radius: var(--nv-rayon);
-    }
-    .nv-bandeau__contenu {
-        flex-direction: column; justify-content: flex-start; align-items: center;
-        gap: var(--nv-esp-2); padding: var(--nv-esp-2) 0; overflow-x: hidden; overflow-y: auto; white-space: normal;
-    }
-    .nv-bandeau__joueur, .nv-bandeau__libelle, .nv-bandeau__typologies { display: none; }
-    .nv-bandeau__joueur-bouton { padding: 0; }
-    .nv-bandeau__actions { flex-direction: column; }
-    .nv-bandeau__menu { top: var(--nv-esp-2); left: auto; right: calc(var(--nv-bandeau-colonne) + var(--nv-esp-2) + env(safe-area-inset-right)); }
-    .nv-bandeau__portail { margin-left: 0; }
-    .nv-bandeau__stat { flex-direction: column; align-items: center; gap: 0; }
-    .nv-bandeau__stat strong { font-size: var(--nv-taille-petite); }
-    .nv-bandeau .nv-badge--xp { font-size: 0.7rem; padding: 2px 6px; white-space: nowrap; }
-    .nv-bandeau__languette {
-        align-self: stretch; width: auto; height: var(--nv-bandeau-languette);
-        border-left: 0; border-bottom: 1px solid var(--nv-bordure);
-    }
-    .nv-bandeau__fleche { transform: rotate(180deg); }
-    .nv-bandeau--replie .nv-bandeau__fleche { transform: none; }
-    .nv-bandeau__notification {
-        top: var(--nv-esp-2); right: calc(var(--nv-bandeau-colonne) + var(--nv-esp-2) + env(safe-area-inset-right));
-        max-width: min(20rem, calc(100vw - var(--nv-bandeau-colonne) - 2 * var(--nv-esp-3)));
-    }
-    .nv-celebration { top: var(--nv-esp-2); left: calc(50% - var(--nv-bandeau-colonne) / 2); }
-    .nv-celebration__medaille { width: 48px; height: 48px; font-size: 30px; }
+.nv-profil[hidden], .nv-profil [hidden] { display: none; }
+.nv-profil p { margin: 0; }
+.nv-profil__entete { display: flex; align-items: center; justify-content: space-between; gap: var(--nv-esp-2); }
+.nv-profil__nom { font-size: var(--nv-taille); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.nv-profil__xp { flex: none; }
+.nv-profil__resume, .nv-profil__vide { color: var(--nv-texte-doux); }
+.nv-profil__notifications { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--nv-esp-1); }
+.nv-profil__notification {
+    display: flex; gap: var(--nv-esp-2); align-items: baseline;
+    padding: var(--nv-esp-1) var(--nv-esp-2); border-radius: var(--nv-rayon);
+    background: var(--nv-surface-haute); border-left: 3px solid var(--nv-texte-doux); overflow-wrap: anywhere;
 }
+.nv-profil__notification--recompense { border-left-color: var(--nv-recompense); }
+.nv-profil__notification--succes { border-left-color: var(--nv-succes); }
+.nv-profil__notification--alerte { border-left-color: var(--nv-erreur); }
+.nv-profil__icone { flex: none; }
+.nv-profil__lien, .nv-profil__pas-moi {
+    min-height: 44px; display: flex; align-items: center; justify-content: center;
+    border-radius: var(--nv-rayon); border: 1px solid var(--nv-bordure-forte);
+    background: transparent; color: var(--nv-texte); font: inherit; font-weight: var(--nv-graisse-forte); text-decoration: none; cursor: pointer;
+}
+.nv-profil__pas-moi { border-color: transparent; color: var(--nv-texte-doux); font-weight: normal; }
+.nv-profil__lien:hover, .nv-profil__pas-moi:hover { background: var(--nv-surface-haute); color: var(--nv-texte); }
+.nv-profil__lien:focus-visible, .nv-profil__pas-moi:focus-visible { outline: none; box-shadow: var(--nv-focus); }
+.nv-profil__pas-moi:disabled { opacity: .5; cursor: default; }
 
-/* Gains animés du bandeau (communs à tous les jeux) : « +N » qui s'envole, célébration d'une nouvelle médaille */
+/* Gains animés (communs à tous les jeux) : « +N XP » qui s'envole de l'avatar, célébration d'une nouvelle médaille */
 .nv-gain {
-    position: absolute; left: 50%; bottom: 100%; z-index: 2;
-    font-family: var(--nv-police-chiffres); font-weight: var(--nv-graisse-forte); font-size: var(--nv-taille);
+    position: absolute; left: 50%; top: 100%; z-index: 2;
+    font-family: var(--nv-police-chiffres); font-weight: var(--nv-graisse-forte); font-size: var(--nv-taille-petite);
     color: var(--nv-recompense); white-space: nowrap; pointer-events: none;
     text-shadow: 0 1px 2px var(--nv-fond-profond);
     animation: nv-gain 1.4s var(--nv-courbe) both;
 }
 @keyframes nv-gain {
-    0% { opacity: 0; transform: translate(-50%, 70%) scale(0.6); }
-    20% { opacity: 1; transform: translate(-50%, 160%) scale(1.15); }
-    100% { opacity: 0; transform: translate(-50%, 260%) scale(1); }
+    0% { opacity: 0; transform: translate(-50%, 0) scale(0.6); }
+    20% { opacity: 1; transform: translate(-50%, 30%) scale(1.15); }
+    100% { opacity: 0; transform: translate(-50%, 140%) scale(1); }
 }
 .nv-celebration {
-    position: fixed; z-index: 1002; left: 50%; top: calc(var(--nv-bandeau-hauteur) + var(--nv-esp-3));
-    transform: translateX(-50%);
-    display: flex; align-items: center; gap: var(--nv-esp-3);
-    max-width: calc(100vw - 2 * var(--nv-esp-3)); box-sizing: border-box;
-    padding: var(--nv-esp-3) var(--nv-esp-5) var(--nv-esp-3) var(--nv-esp-3);
+    display: flex; align-items: center; gap: var(--nv-esp-2); margin-top: var(--nv-esp-2);
+    max-width: min(16rem, calc(100vw - 2 * var(--nv-coins-marge))); box-sizing: border-box;
+    padding: var(--nv-esp-2) var(--nv-esp-3) var(--nv-esp-2) var(--nv-esp-2);
     background: var(--nv-surface-haute); color: var(--nv-texte);
     border: 2px solid var(--nv-recompense); border-radius: var(--nv-rayon-grand);
-    box-shadow: var(--nv-ombre), 0 0 24px color-mix(in srgb, var(--nv-recompense) 45%, transparent);
-    font-family: var(--nv-police); pointer-events: none;
+    box-shadow: var(--nv-ombre), 0 0 18px color-mix(in srgb, var(--nv-recompense) 40%, transparent);
+    pointer-events: none;
 }
 .nv-celebration[hidden] { display: none; }
 .nv-celebration__medaille {
-    position: relative; flex: none; width: 64px; height: 64px; border-radius: 50%; overflow: hidden;
-    display: grid; place-items: center; font-size: 40px;
+    position: relative; flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden;
+    display: grid; place-items: center; font-size: 24px;
     background: radial-gradient(circle at 35% 30%, var(--nv-or), var(--nv-or-fonce));
 }
 .nv-celebration__medaille img { width: 100%; height: 100%; object-fit: cover; }
-.nv-celebration__medaille img[hidden], .nv-celebration__icone[hidden], .nv-celebration__description[hidden] { display: none; }
+.nv-celebration__medaille img[hidden], .nv-celebration__icone[hidden] { display: none; }
 .nv-celebration__medaille::after { /* reflet qui balaie la médaille */
     content: ""; position: absolute; inset: 0;
     background: linear-gradient(115deg, transparent 35%, color-mix(in srgb, var(--nv-sable-50) 70%, transparent) 50%, transparent 65%);
     transform: translateX(-120%);
 }
-.nv-celebration__texte { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.nv-celebration__titre { font-size: var(--nv-taille-petite); color: var(--nv-recompense); text-transform: uppercase; letter-spacing: 0.06em; font-weight: var(--nv-graisse-forte); }
-.nv-celebration__libelle { font-family: var(--nv-police-titre); font-size: var(--nv-taille-titre-3); }
-.nv-celebration__description { font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); white-space: normal; }
+.nv-celebration__texte { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.nv-celebration__titre { font-size: 0.7rem; color: var(--nv-recompense); text-transform: uppercase; letter-spacing: 0.06em; font-weight: var(--nv-graisse-forte); }
+.nv-celebration__libelle { font-family: var(--nv-police-titre); font-size: var(--nv-taille); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nv-celebration--entree { animation: nv-celebration 3.6s var(--nv-courbe-rebond) both; }
 .nv-celebration--entree .nv-celebration__medaille { animation: nv-medaille-tour 0.9s var(--nv-courbe-rebond) 0.15s both; }
 .nv-celebration--entree .nv-celebration__medaille::after { animation: nv-reflet 1.2s var(--nv-courbe) 0.8s both; }
 @keyframes nv-celebration {
-    0% { opacity: 0; transform: translate(-50%, -24px) scale(0.85); }
-    10% { opacity: 1; transform: translate(-50%, 0) scale(1.04); }
-    16%, 88% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-    100% { opacity: 0; transform: translate(-50%, -12px) scale(0.96); }
+    0% { opacity: 0; transform: translateY(-12px) scale(0.85); }
+    10% { opacity: 1; transform: translateY(0) scale(1.04); }
+    16%, 88% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-8px) scale(0.96); }
 }
 @keyframes nv-medaille-tour { from { transform: scale(0.3) rotate(-200deg); } to { transform: scale(1) rotate(0); } }
 @keyframes nv-reflet { to { transform: translateX(120%); } }
+
+/* ---------------------------------------------------------------- Joystick commun (#427, `api.commandes`)
+   À droite, sous le pouce, translucide ; seulement sur un écran tactile (le clavier fait la même chose). Un jeu qui
+   place le sien garde ces classes : `.nv-joystick` > `.nv-joystick__bouton`. */
+.nv-joystick {
+    position: fixed; z-index: 800;
+    right: calc(var(--nv-esp-4) + env(safe-area-inset-right)); bottom: calc(var(--nv-esp-4) + env(safe-area-inset-bottom));
+    width: var(--nv-joystick-taille); height: var(--nv-joystick-taille); box-sizing: border-box;
+    display: none; place-items: center; border-radius: 50%;
+    border: 2px solid var(--nv-bordure-forte); background: var(--nv-joystick-fond);
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+@media (pointer: coarse) { .nv-joystick { display: grid; } }
+.nv-joystick__fond { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.nv-joystick__fond circle { fill: none; stroke: var(--nv-bordure); stroke-dasharray: 2 3; }
+.nv-joystick__fond path { fill: var(--nv-bordure-forte); }
+.nv-joystick__bouton {
+    width: 42%; height: 42%; border-radius: 50%; pointer-events: none;
+    background: var(--nv-texte); box-shadow: 0 4px 12px color-mix(in srgb, var(--nv-fond-profond) 45%, transparent);
+    opacity: .85;
+}
+.nv-joystick--tenu { border-color: var(--nv-texte-doux); }
+.nv-joystick--tenu .nv-joystick__bouton { opacity: 1; }
+@media (orientation: landscape) and (max-height: 500px) { .nv-joystick { --nv-joystick-taille: 112px; } }
+
+/* ---------------------------------------------------------------- Score façon arcade (#427, `api.arcade`)
+   Dans le jeu, sans bloc : chiffres à largeur fixe (`012480`), libellé discret, vies en cœurs. */
+.nv-arcade {
+    display: inline-flex; align-items: center; gap: var(--nv-esp-3);
+    font-family: var(--nv-police-chiffres); font-variant-numeric: tabular-nums; letter-spacing: 0.06em; line-height: 1;
+}
+.nv-arcade__score { display: inline-flex; flex-direction: column; gap: 2px; }
+.nv-arcade__libelle { font-size: 0.625rem; color: var(--nv-texte-doux); text-transform: uppercase; }
+.nv-arcade__chiffres { font-size: 1.25rem; font-weight: var(--nv-graisse-forte); color: var(--nv-recompense); white-space: nowrap; }
+.nv-arcade--gain .nv-arcade__chiffres { animation: nv-pop var(--nv-duree-lente) var(--nv-courbe-rebond); }
+.nv-arcade__vies { display: inline-flex; gap: 3px; }
+.nv-arcade__vies[hidden] { display: none; }
+.nv-arcade__coeur svg { display: block; width: 16px; height: 16px; fill: var(--nv-accent); stroke: var(--nv-accent); stroke-width: 2; }
+.nv-arcade__coeur--perdu svg { fill: none; opacity: .7; }
+
 @media (prefers-reduced-motion: reduce) {
-    .nv-bandeau, .nv-bandeau__fleche { transition: none; }
-    .nv-bandeau__notification, .nv-celebration, .nv-celebration__medaille, .nv-celebration__medaille::after { animation: none !important; }
+    .nv-coin, .nv-coin__anneau circle { transition: none; }
+    .nv-celebration, .nv-celebration__medaille, .nv-celebration__medaille::after, .nv-arcade__chiffres { animation: none !important; }
     .nv-gain { display: none; }
 }
 
 /* ---------------------------------------------------------------- Entrée en partie à plusieurs (#426, `api.multijoueur.entree`)
    Écrans communs (créer, rejoindre par le code, salles d'attente) rendus par la librairie dans l'élément choisi par le
-   jeu : une colonne en portrait, deux en paysage sur téléphone couché (le bandeau est alors une colonne à droite). */
+   jeu : une colonne en portrait, deux en paysage sur téléphone couché. */
 .nv-entree {
     display: flex; flex-direction: column; gap: var(--nv-esp-5);
     width: min(100%, 30rem); margin-inline: auto; min-height: 100dvh;
@@ -516,7 +463,6 @@ body.nv-avec-bandeau { padding-top: var(--nv-bandeau-hauteur); }
     color: var(--nv-texte); font-family: var(--nv-police); line-height: 1.4;
 }
 .nv-entree[hidden] { display: none; }
-body.nv-avec-bandeau .nv-entree { min-height: calc(100dvh - var(--nv-bandeau-hauteur)); }
 .nv-entree p { margin: 0; }
 .nv-entree__col { display: flex; flex-direction: column; gap: var(--nv-esp-3); min-width: 0; }
 .nv-entree__col--joueurs { flex: 1; }
@@ -627,7 +573,7 @@ body.nv-avec-bandeau .nv-entree { min-height: calc(100dvh - var(--nv-bandeau-hau
 
 /* Téléphone couché : deux colonnes, tout visible sans défilement */
 @media (orientation: landscape) and (max-height: 500px) {
-    .nv-entree, body.nv-avec-bandeau .nv-entree { flex-direction: row; gap: var(--nv-esp-5); width: 100%; max-width: 60rem; min-height: 100dvh; padding: var(--nv-esp-3) var(--nv-esp-5); }
+    .nv-entree { flex-direction: row; gap: var(--nv-esp-5); width: 100%; max-width: 60rem; min-height: 100dvh; padding: var(--nv-esp-3) var(--nv-esp-5); }
     .nv-entree__col { flex: 1; gap: var(--nv-esp-2); }
     .nv-entree--choix .nv-entree__col--tete { justify-content: center; }
     .nv-entree__col--choix, .nv-entree__col--code { flex: 1.15; justify-content: center; }
@@ -662,22 +608,21 @@ body.nv-avec-bandeau .nv-entree { min-height: calc(100dvh - var(--nv-bandeau-hau
 }
 
 /* ---------------------------------------------------------------- Voile de pause (#253)
-   Commun à tous les jeux qui déclarent une pause : il couvre toute la page sous le bandeau, opaque (rien du jeu ne reste
+   Commun à tous les jeux qui déclarent une pause : il couvre toute la page sous les coins Navinum, opaque (rien du jeu ne reste
    lisible : question, choix, plateau), avec un grand bouton ▶ au centre qui prend le focus. Le jeu l'affiche et le
-   masque (attribut hidden) ; Échap et le bouton Pause du bandeau reprennent aussi la partie (kit-developpeur.md).
+   masque (attribut hidden) ; Échap et le bouton Pause du jeu reprennent aussi la partie (kit-developpeur.md).
    <div class="nv-voile-pause" hidden>
        <button type="button" class="nv-voile-pause__reprendre" aria-label="Reprendre la partie">▶</button>
        <p class="nv-voile-pause__titre">Pause</p>             (facultatif : texte, autres boutons…)
    </div> */
 .nv-voile-pause {
-    position: fixed; inset: 0; z-index: 900; /* sous le bandeau (1000), qui reste utilisable */
+    position: fixed; inset: 0; z-index: 900; /* sous les coins (1000), qui restent utilisables */
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--nv-esp-4);
     padding: var(--nv-esp-4);
     background: var(--nv-fond); color: var(--nv-texte);
     animation: nv-apparition var(--nv-duree-rapide) ease-out;
 }
 .nv-voile-pause[hidden] { display: none; }
-body.nv-avec-bandeau .nv-voile-pause { top: var(--nv-bandeau-hauteur); }
 .nv-voile-pause__reprendre {
     display: grid; place-items: center;
     width: clamp(56px, 22vmin, 112px); aspect-ratio: 1; padding: 0 0 0 0.12em; /* le triangle paraît centré */
@@ -692,7 +637,5 @@ body.nv-avec-bandeau .nv-voile-pause { top: var(--nv-bandeau-hauteur); }
 .nv-voile-pause__reprendre:focus-visible { outline: none; border-radius: 50%; box-shadow: var(--nv-focus), var(--nv-ombre); }
 .nv-voile-pause__titre { margin: 0; font-weight: var(--nv-graisse-forte); font-size: var(--nv-taille-titre-2); }
 @media (orientation: landscape) and (max-height: 500px) {
-    body.nv-avec-bandeau .nv-voile-pause { top: 0; right: calc(var(--nv-bandeau-colonne) + env(safe-area-inset-right)); }
-    body.nv-avec-bandeau--replie .nv-voile-pause { right: 0; }
     .nv-voile-pause { gap: var(--nv-esp-2); padding: var(--nv-esp-2); }
 }

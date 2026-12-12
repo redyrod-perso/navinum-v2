@@ -1850,23 +1850,24 @@ test('multijoueur, épreuve individuelle : réponse vérifiée par élément vis
     assert.equal(fetch.calls.filter((c) => c.path.endsWith('/score')).length, 0, 'aucun score déclaré par le navigateur');
 });
 
-// --- Bandeau Navinum (#150) --------------------------------------------------------------------
+// --- Coins Navinum (#427, autrefois bandeau #150) ------------------------------------------------
 
-/** Rendu simulé du bandeau : garde chaque état rendu. */
+/** Rendu simulé des coins : garde chaque état rendu. */
 function vueSimulee() {
-    const vue = { rendus: [], detruit: false, basculer: null };
+    const vue = { rendus: [], detruit: false, panneau: null };
     const fabrique = (opts) => {
-        vue.basculer = opts.basculer;
+        vue.panneau = opts.panneau;
         vue.pasMoi = opts.pasMoi;
+        vue.indicePortail = opts.indicePortail;
         return { rendre: (etat) => vue.rendus.push(etat), detruire: () => { vue.detruit = true; } };
     };
     vue.dernier = () => vue.rendus[vue.rendus.length - 1];
     return { vue, fabrique };
 }
 
-test('bandeau : joueur, progression, gains en direct (XP par typologie, médailles) et file de notifications', async () => {
+test('coins : joueur, avatar, progression, gains en direct ; notifications gardées pour le panneau, pastille dorée', async () => {
     const routes = {
-        'GET /api/visiteur/moi/progression': { status: 200, body: { totalXp: 50, medailles: 2, xpParTypologie: [{ typologie: 'Art', points: 30 }, { typologie: 'Science', points: 20 }] } },
+        'GET /api/visiteur/moi/progression': { status: 200, body: { totalXp: 50, medailles: 2, niveau: { numero: 3, xpNiveau: 40, xpSuivant: 80, pourcentage: 25 }, xpParTypologie: [{ typologie: 'Art', points: 30 }, { typologie: 'Science', points: 20 }] } },
     };
     const api = connecter(makeApi(routes), 'Léa');
     const { vue, fabrique } = vueSimulee();
@@ -1877,28 +1878,39 @@ test('bandeau : joueur, progression, gains en direct (XP par typologie, médaill
     await flush(); await flush();
     let e = vue.dernier();
     assert.equal(e.pseudo, 'Léa');
-    assert.deepEqual([e.totalXp, e.medailles, e.score, e.replie], [50, 2, null, false]);
+    assert.deepEqual([e.totalXp, e.medailles, e.niveau, e.score, e.nouveau, e.panneauOuvert], [50, 2, 3, null, false, false]);
+    assert.equal(e.urlProfil, 'http://navinum.test/profil', 'lien du panneau vers le profil du portail');
+    assert.equal(e.avatar, null, 'sans avatar dessiné : l’initiale');
 
     api.gamification.enregistrer({ xp: [{ typologie: 'Science', points: 15 }, { typologie: 'Histoire', points: 5 }], medailles: [{ libelle: 'Lynx' }], totalXp: 70 });
     e = vue.dernier();
     assert.deepEqual(e.xp, [{ typologie: 'Science', points: 35 }, { typologie: 'Art', points: 30 }, { typologie: 'Histoire', points: 5 }], 'trié, cumulé');
     assert.deepEqual([e.totalXp, e.medailles], [70, 3]);
-    assert.equal(e.notification.texte, '+20 XP', 'première notification affichée');
-    assert.equal(bandeau.file.length, 1, 'la médaille attend son tour');
+    assert.deepEqual(e.notifications.map(n => n.texte), ['Nouvelle médaille : Lynx', '+20 XP'], 'la plus récente d’abord');
+    assert.equal(e.nouveau, true, 'pastille dorée : du nouveau');
+    assert.ok(vue.rendus.some(r => r.annonce && r.annonce.texte === '+20 XP'), 'annoncé aux lecteurs d’écran');
     assert.ok(vue.rendus.some(r => r.animer.includes('xp') && r.animer.includes('medailles')), 'valeurs animées');
 
-    bandeau.notifier({ texte: 'Message de l’interactif', duree: 5 });
-    clearTimeout(bandeau.minuteur); bandeau.suivante();
-    assert.equal(vue.dernier().notification.texte, 'Nouvelle médaille : Lynx');
-    clearTimeout(bandeau.minuteur); bandeau.suivante();
-    assert.equal(vue.dernier().notification.texte, 'Message de l’interactif');
-    await attendre(20);
-    assert.equal(vue.dernier().notification, null, 'file vidée');
+    vue.panneau();
+    assert.deepEqual([vue.dernier().panneauOuvert, vue.dernier().nouveau], [true, false], 'ouvrir le panneau éteint la pastille');
+    bandeau.notifier({ texte: 'Vu tout de suite' });
+    assert.equal(vue.dernier().nouveau, false, 'panneau ouvert : pas de pastille');
+    vue.panneau(false);
+    assert.equal(vue.dernier().panneauOuvert, false, 'Échap ou toucher ailleurs : fermé');
+    for (let i = 1; i <= 6; i += 1) bandeau.notifier({ texte: `Message ${i}` });
+    assert.equal(vue.dernier().notifications.length, NavinumAPI.Bandeau.NOTIFICATIONS_MAX ?? 5, 'cinq au plus');
+    assert.equal(vue.dernier().notifications[0].texte, 'Message 6');
+    assert.equal(vue.dernier().annonce.texte, 'Message 6');
+    bandeau.score(3);
+    assert.equal(vue.dernier().annonce, null, 'une annonce ne se rejoue pas au rendu suivant');
 
-    vue.basculer();
-    assert.equal(vue.dernier().replie, true, 'languette : repli');
-    bandeau.deplier();
-    assert.equal(vue.dernier().replie, false);
+    const avant = vue.dernier().notifications.length;
+    vue.indicePortail();
+    assert.equal(vue.dernier().annonce.texte, 'Maintenez pour revenir au portail', 'indice annoncé');
+    assert.equal(vue.dernier().notifications[0].texte, 'Message 6', 'un indice ne s’ajoute pas au panneau');
+    assert.equal(vue.dernier().notifications.length, avant);
+    bandeau.notifier({ texte: '' });
+    assert.equal(vue.dernier().notifications[0].texte, 'Message 6', 'notification vide ignorée');
 
     bandeau.masquer();
     assert.equal(vue.detruit, true);
@@ -1907,24 +1919,23 @@ test('bandeau : joueur, progression, gains en direct (XP par typologie, médaill
     assert.equal(vue.rendus.length, n, 'plus aucun suivi une fois masqué');
 });
 
-test('bandeau : score d’un jeu solo et gains animés (« +N » envolés)', async () => {
+test('coins : l’avatar dessiné du joueur ; le score d’un jeu solo est retenu sans être affiché, l’XP s’envole', async () => {
+    const reglages = { v: 1, visage: 'rond', peau: 'brune', coupe: 'boucles', cheveux: 'roux', yeux: 'rieurs', bouche: 'rire', accessoire: 'lunettes', tenue: 'vert', fond: 'menthe' };
     const api = connecter(makeApi({ 'GET /api/visiteur/moi/progression': { status: 200, body: { totalXp: 50, medailles: 0, xpParTypologie: [] } } }), 'Léa');
+    api.auth.joueurCourant = { ...api.auth.joueur(), avatarReglages: reglages };
     const { vue, fabrique } = vueSimulee();
     const bandeau = new NavinumAPI.Bandeau(api, { vue: fabrique });
     bandeau.afficher({ document: null });
     await flush(); await flush();
+    assert.deepEqual(vue.dernier().avatar, reglages, 'l’avatar du joueur dans le coin droit');
     bandeau.score(100);
-    assert.deepEqual([vue.dernier().score, vue.dernier().gains.score, vue.dernier().animer], [100, 0, []], 'première valeur : pas d’envol');
-    bandeau.score(350);
-    assert.deepEqual([vue.dernier().score, vue.dernier().gains.score], [350, 250]);
-    assert.ok(vue.dernier().animer.includes('score'), 'le score défile');
-    bandeau.score(300);
-    assert.deepEqual([vue.dernier().gains.score, vue.dernier().animer], [0, []], 'une baisse ne s’anime pas');
+    assert.equal(vue.dernier().score, 100);
     bandeau.score(null);
-    assert.equal(vue.dernier().score, null, 'score retiré');
+    assert.equal(vue.dernier().score, null, 'hors partie');
+    assert.equal('actions' in bandeau, false, 'les actions du jeu (pause, son) sont dans le jeu (#427)');
     const n = vue.rendus.length;
     api.gamification.enregistrer({ xp: [{ typologie: 'Art', points: 12 }], medailles: [] });
-    assert.ok(vue.rendus.slice(n).some(r => r.gains.xp === 12 && r.animer.includes('xp')), '+12 XP envolé, XP qui défile');
+    assert.ok(vue.rendus.slice(n).some(r => r.gains.xp === 12 && r.animer.includes('xp')), '+12 XP envolé de l’avatar');
     bandeau.score(10);
     assert.equal(vue.dernier().gains.xp, 0, 'un envol ne se rejoue pas au rendu suivant');
     bandeau.masquer();
@@ -2072,35 +2083,6 @@ test('bandeau : bouton plein écran affiché seulement si possible, état suivi'
     sans.masquer();
 });
 
-test('bandeau : actions du jeu (son, pause), mises à jour et retirées ; menu du joueur (#212)', async () => {
-    const api = connecter(makeApi({ 'GET /api/visiteur/moi/progression': { status: 200, body: { totalXp: 0, medailles: 0, xpParTypologie: [] } } }), 'Léa');
-    const { vue, fabrique } = vueSimulee();
-    let options;
-    const bandeau = new NavinumAPI.Bandeau(api, { vue: (o) => { options = o; return fabrique(o); } });
-    bandeau.afficher({ document: null });
-    const appels = [];
-    bandeau.actions([
-        { id: 'pause', icone: '⏸', libelle: 'Pause', onClick: () => appels.push('pause') },
-        { id: 'son', icone: '🔇', libelle: 'Son', actif: false, onClick: () => appels.push('son') },
-        { libelle: 'sans id, ignorée' },
-    ]);
-    assert.deepEqual(vue.dernier().actions.map(a => [a.id, a.actif]), [['pause', undefined], ['son', false]]);
-    assert.equal(vue.dernier().actions[0].onClick, undefined, 'les fonctions ne partent pas vers le rendu');
-    options.action('son'); options.action('pause'); options.action('inconnue');
-    assert.deepEqual(appels, ['son', 'pause']);
-    bandeau.majAction('son', { actif: true, icone: '🔊' });
-    assert.deepEqual([vue.dernier().actions[1].actif, vue.dernier().actions[1].icone, vue.dernier().actions[0].icone], [true, '🔊', '⏸']);
-    bandeau.actions([]);
-    assert.deepEqual(vue.dernier().actions, [], 'retirées en fin de partie');
-
-    assert.equal(vue.dernier().menuOuvert, false);
-    options.menu();
-    assert.equal(vue.dernier().menuOuvert, true, 'icône du joueur : le menu s’ouvre');
-    options.menu(false);
-    assert.equal(vue.dernier().menuOuvert, false, 'Échap ou toucher ailleurs : fermé');
-    bandeau.masquer();
-});
-
 test('bandeau : les parties sont suivies automatiquement (score, arrivées, points des autres, fin)', async () => {
     const { etat, routes, topic } = serveurPartie('Bandeau');
     const api = connecter(makeApi(routes), 'Léa');
@@ -2108,7 +2090,7 @@ test('bandeau : les parties sont suivies automatiquement (score, arrivées, poin
     api.bandeau = new NavinumAPI.Bandeau(api, { vue: fabrique });
     const partie = api.multijoueur.partie({ objectif: 2 }); // suivie dès sa création
     api.bandeau.afficher({ document: null });
-    const textes = () => [vue.dernier().notification, ...api.bandeau.file].filter(Boolean).map(n => n.texte);
+    const textes = () => vue.dernier().notifications.map(n => n.texte);
 
     await partie.rejoindre('Bandeau', 'Léa');
     assert.equal(vue.dernier().score, 0);
@@ -2155,7 +2137,7 @@ test('bandeau : épreuve partagée, les éléments trouvés par les autres sont 
     api.bandeau = new NavinumAPI.Bandeau(api, { vue: fabrique });
     const partie = api.multijoueur.partie();
     api.bandeau.afficher({ document: null });
-    const textes = () => [vue.dernier().notification, ...api.bandeau.file].filter(Boolean).map(n => n.texte);
+    const textes = () => vue.dernier().notifications.map(n => n.texte);
     await partie.rejoindre('Epreuve', 'Léa');
     const epreuve = (resolus) => ({ cle: '/zones', total: 3, mode: 'course', partage: true, essais: null, echeance: null, resolus, fin: null, resultat: null, gagnant: null });
     const joueurs = [{ name: 'Léa', score: 0, isLeader: true }, { name: 'Tom', score: 1 }];
@@ -2165,6 +2147,143 @@ test('bandeau : épreuve partagée, les éléments trouvés par les autres sont 
     assert.ok(!textes().some(t => t.startsWith('Léa')), 'pas d’annonce pour soi-même');
     await partie.quitter();
     api.bandeau.masquer();
+});
+
+// --- Commandes communes : clavier et joystick (#427) -------------------------------------------
+
+/** Faux événement clavier ou pointeur. */
+const evenement = (props) => ({ preventDefault() { this.empeche = true; }, ...props });
+
+/** Fausse cible d'événements (fenêtre, joystick) : garde les écouteurs pour les déclencher à la main. */
+function cibleSimulee(extra = {}) {
+    const ecouteurs = {};
+    return {
+        ecouteurs,
+        addEventListener(type, fn) { (ecouteurs[type] ||= []).push(fn); },
+        removeEventListener(type, fn) { ecouteurs[type] = (ecouteurs[type] || []).filter((f) => f !== fn); },
+        emettre(type, e) { (ecouteurs[type] || []).forEach((fn) => fn(e)); return e; },
+        ...extra,
+    };
+}
+
+test('commandes (#427) : calculs du clavier et du joystick (fonctions pures)', () => {
+    const C = NavinumAPI.commandes;
+    assert.deepEqual(C.directionClavier(['ArrowUp']), { x: 0, y: -1 });
+    assert.deepEqual(C.directionClavier(['z', 'd']), { x: 1, y: -1 }, 'ZQSD, en diagonale');
+    assert.deepEqual(C.directionClavier(['W', 'a']), { x: -1, y: -1 }, 'WASD, majuscules comprises');
+    assert.deepEqual(C.directionClavier(['ArrowLeft', 'ArrowRight']), { x: 0, y: 0 }, 'opposées : s’annulent');
+    assert.deepEqual(C.directionClavier(['Enter', 'x']), { x: 0, y: 0 });
+    assert.equal(C.estToucheDeplacement('ArrowDown'), true);
+    assert.equal(C.estToucheDeplacement('toString'), false, 'pas de propriété héritée');
+
+    assert.deepEqual(C.directionJoystick(5, 0, 50), { x: 0, y: 0, intensite: 0 }, 'zone morte');
+    const d = C.directionJoystick(30, 40, 50);
+    assert.ok(Math.abs(d.x - 0.6) < 1e-9 && Math.abs(d.y - 0.8) < 1e-9, 'direction de longueur 1');
+    assert.equal(d.intensite, 1, 'au bord : intensité 1');
+    assert.ok(Math.abs(C.directionJoystick(0, 30, 50).intensite - 0.5) < 1e-9, 'à mi-course : 0,5');
+    assert.equal(C.directionJoystick(200, 0, 50).intensite, 1, 'au-delà : plafonnée');
+    assert.deepEqual(C.directionJoystick(3, 4, 0), { x: 0, y: 0, intensite: 0 }, 'rayon nul : rien');
+    assert.deepEqual(C.borneJoystick(10, 0, 30), { x: 10, y: 0 });
+    assert.deepEqual(C.borneJoystick(0, -60, 30), { x: 0, y: -30 }, 'ramené dans le cercle');
+
+    assert.equal(C.directionCardinale({ x: 0.9, y: 0.4, intensite: 1 }), 'droite');
+    assert.equal(C.directionCardinale({ x: -0.2, y: -0.9, intensite: 0.5 }), 'haut');
+    assert.equal(C.directionCardinale({ x: 0, y: 1, intensite: 1 }), 'bas');
+    assert.equal(C.directionCardinale({ x: -1, y: 0, intensite: 1 }), 'gauche');
+    assert.equal(C.directionCardinale({ x: 1, y: 0, intensite: 0 }), null, 'sans intensité : immobile');
+    assert.equal(C.directionCardinale(null), null);
+});
+
+test('commandes (#427) : clavier, touche d’action, saisies respectées, joystick tenu puis relâché, arrêt', () => {
+    const fenetre = cibleSimulee();
+    const bouton = { style: { transform: '' } };
+    const classes = new Set();
+    const joystick = cibleSimulee({
+        querySelector: (sel) => (sel === '.nv-joystick__bouton' ? bouton : null),
+        getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
+        setPointerCapture() {},
+        classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c) },
+    });
+    let actif = true;
+    let actions = 0;
+    const commandes = new NavinumAPI.Commandes({ document: { defaultView: fenetre }, joystick, actif: () => actif, onAction: () => { actions += 1; } });
+    const changements = [];
+    commandes.onChange((d) => changements.push(d));
+
+    const appui = fenetre.emettre('keydown', evenement({ key: 'ArrowRight', target: null }));
+    assert.equal(appui.empeche, true, 'pas de défilement de la page');
+    assert.deepEqual(commandes.direction(), { x: 1, y: 0, intensite: 1 });
+    assert.equal(changements.length, 1, 'changement signalé');
+    fenetre.emettre('keydown', evenement({ key: 'ArrowRight', target: null, repeat: true }));
+    assert.equal(changements.length, 1, 'répétition : rien de neuf');
+    fenetre.emettre('keyup', evenement({ key: 'ArrowRight' }));
+    assert.deepEqual(commandes.direction(), { x: 0, y: 0, intensite: 0 });
+
+    const saisie = { closest: (sel) => (sel.includes('input') ? {} : null) };
+    fenetre.emettre('keydown', evenement({ key: 'q', target: saisie }));
+    assert.equal(commandes.direction().intensite, 0, 'une saisie garde ses touches');
+    fenetre.emettre('keydown', evenement({ key: 'Enter', target: null }));
+    assert.equal(actions, 1, 'Entrée : action du jeu');
+    const surBouton = { closest: (sel) => (sel.includes('button') ? {} : null) };
+    fenetre.emettre('keydown', evenement({ key: 'Enter', target: surBouton }));
+    assert.equal(actions, 1, 'Entrée sur un bouton : le bouton, pas le jeu');
+    fenetre.emettre('keydown', evenement({ key: 'ArrowUp', target: null, ctrlKey: true }));
+    assert.equal(commandes.direction().intensite, 0, 'raccourci du navigateur : ignoré');
+    fenetre.emettre('keydown', evenement({ key: 'ArrowUp', target: null }));
+    fenetre.emettre('keydown', evenement({ key: 'd', target: null }));
+    const diag = commandes.direction();
+    assert.ok(Math.abs(Math.hypot(diag.x, diag.y) - 1) < 1e-9 && diag.x > 0 && diag.y < 0, 'diagonale de longueur 1');
+    fenetre.emettre('keyup', evenement({ key: 'ArrowUp' }));
+    fenetre.emettre('keyup', evenement({ key: 'd' }));
+
+    joystick.emettre('pointerdown', evenement({ pointerId: 7, clientX: 90, clientY: 50 }));
+    let d = commandes.direction();
+    assert.deepEqual([d.x, d.y, d.intensite], [1, 0, 1], 'doigt à droite du centre');
+    assert.equal(bouton.style.transform, 'translate(30px, 0px)', 'bouton ramené dans son cercle');
+    assert.ok(classes.has('nv-joystick--tenu'));
+    fenetre.emettre('keydown', evenement({ key: 'ArrowLeft', target: null }));
+    assert.equal(commandes.direction().x, 1, 'le joystick tenu l’emporte sur le clavier');
+    joystick.emettre('pointermove', evenement({ pointerId: 8, clientX: 50, clientY: 0 }));
+    assert.equal(commandes.direction().x, 1, 'un autre doigt ne compte pas');
+    joystick.emettre('pointerup', evenement({ pointerId: 7 }));
+    assert.equal(bouton.style.transform, '');
+    assert.ok(!classes.has('nv-joystick--tenu'));
+    assert.equal(commandes.direction().x, -1, 'relâché : le clavier reprend');
+    fenetre.emettre('blur', {});
+    assert.equal(commandes.direction().intensite, 0, 'fenêtre quittée : tout relâché');
+
+    fenetre.emettre('keydown', evenement({ key: 's', target: null }));
+    actif = false;
+    assert.equal(commandes.direction().intensite, 0, 'panneau ouvert : immobile');
+    fenetre.emettre('keydown', evenement({ key: 'Enter', target: null }));
+    assert.equal(actions, 1, 'ni action');
+
+    commandes.arreter();
+    assert.equal((fenetre.ecouteurs.keydown || []).length, 0, 'écouteurs retirés');
+    assert.equal((joystick.ecouteurs.pointerdown || []).length, 0);
+    assert.equal(api_sansJoystick().joystick, null, 'joystick: false : clavier seulement');
+});
+
+function api_sansJoystick() {
+    return new NavinumAPI.Commandes({ document: { defaultView: cibleSimulee() }, joystick: false });
+}
+
+// --- Score arcade (#427) -------------------------------------------------------------------------
+
+test('arcade (#427) : score en chiffres à largeur fixe, vies en cœurs', () => {
+    const A = NavinumAPI.arcade;
+    assert.equal(A.formaterScore(480), '000480');
+    assert.equal(A.formaterScore(12480, 4), '12480', 'plus long : en entier');
+    assert.equal(A.formaterScore(-5), '000000', 'négatif : 0');
+    assert.equal(A.formaterScore(Number.NaN), '000000');
+    assert.equal(A.formaterScore(7.9, 3), '007', 'arrondi vers le bas');
+    assert.equal(A.formaterScore(1, 0), '000001', 'largeur invalide : 6');
+    assert.deepEqual(A.vies(2, 3), [true, true, false]);
+    assert.deepEqual(A.vies(5, 3), [true, true, true], 'plafonné au total');
+    assert.deepEqual(A.vies(-1, 2), [false, false]);
+    assert.deepEqual(A.vies(1, 0), [], 'pas de vies');
+    assert.equal(typeof makeApi({}).arcade.creer, 'function', 'api.arcade');
+    assert.equal(typeof makeApi({}).commandes.ecouter, 'function', 'api.commandes');
 });
 
 // --- Signaux éphémères (#255) ------------------------------------------------------------------
@@ -2308,7 +2427,7 @@ test('bandeau (#332) : le bot porte la marque « bot » (arrivée au départ, po
     api.bandeau = new NavinumAPI.Bandeau(api, { vue: fabrique });
     const partie = api.multijoueur.partie({ objectif: 2 });
     api.bandeau.afficher({ document: null });
-    const textes = () => [vue.dernier().notification, ...api.bandeau.file].filter(Boolean).map(n => n.texte);
+    const textes = () => vue.dernier().notifications.map(n => n.texte);
 
     await partie.rejoindre('BotBandeau', 'Léa');
     await partie.demarrer('salle-1');
