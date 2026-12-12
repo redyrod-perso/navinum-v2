@@ -676,8 +676,8 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   capturée, comme avant.
 - **Cartel et quiz** (1.2.0) : niveau gagné, le cartel montre titre, légende et anecdote **sans le lieu**, puis un quiz
   (« Dans quelle ville est ce monument ? ») : trois boutons dans un ordre au hasard, **30 s** pour répondre. Une bonne
-  réponse rapporte 500 points + 25 par seconde restante, ajoutés au score (animé dans le bandeau : `api.bandeau.score`)
-  et l'événement `quiz.repondu` (XP, médailles « Petit voyageur » et « Globe-trotteur », célébrées par le bandeau).
+  réponse rapporte 500 points + 25 par seconde restante, ajoutés au score (depuis #427, affiché par le jeu façon arcade ; `api.bandeau.score` ne fait que le retenir)
+  et l'événement `quiz.repondu` (XP, médailles « Petit voyageur » et « Globe-trotteur », célébrées sous l'avatar des coins Navinum).
   La bonne réponse et le crédit de la photo n'apparaissent qu'après la réponse. Configuration : `quiz` de chaque
   niveau (`question`, `reponse`, deux `leurres` ; incomplet : pas de quiz).
 - **Gardiens toujours visibles** (1.2.1) : contour clair et halo sombre (un carré doré se perdait sur une image
