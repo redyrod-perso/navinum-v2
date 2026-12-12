@@ -55,6 +55,7 @@ class RgpdTest extends WebTestCase
         $this->assertSame(200, $r['status']);
         $this->assertStringContainsString('attachment; filename="mes-donnees-navinum.json"', (string) $r['reponse']->headers->get('Content-Disposition'));
         $this->assertSame([$this->email, 'Paris', true], [$r['body']['profil']['email'], $r['body']['profil']['ville'], $r['body']['profil']['newsletter']]);
+        $this->assertFalse($r['body']['profil']['montrerAuxAutres'], 'se montrer aux autres (#400) : dans l\'export, décochée par défaut');
         $this->assertNotNull($r['body']['compte']['conditionsAccepteesLe']);
         $this->assertCount(1, $r['body']['compte']['appareils']);
         $this->assertSame([], $r['body']['parties']);
@@ -95,7 +96,7 @@ class RgpdTest extends WebTestCase
             ->setPrenom('Léa')->setNom('Martin')->setDateNaissance(new \DateTimeImmutable('2000-01-01'))->setGenre('F')
             ->setAdresse('1 rue du Musée')->setCodePostal('75001')->setVille('Paris')->setNumMobile('0600000000')
             ->setUrlAvatar('/medias/a.webp')->setAvatarReglages(['v' => 1, 'visage' => 'rond'])->setHasPhoto(true)->setFacebookId('fb')->setGoogleId('g')->setTwitterId('tw')
-            ->setFlickrId('fl')->setDailymotionId('dm')->setHasNewsletter(true)->setPseudoSon('Léa')->setIsAnonyme(false)
+            ->setFlickrId('fl')->setDailymotionId('dm')->setHasNewsletter(true)->setMontrerAuxAutres(true)->setPseudoSon('Léa')->setIsAnonyme(false)
             ->setConditionsAccepteesAt(new \DateTimeImmutable())->setEmailVerifieAt(new \DateTimeImmutable());
         $this->em->persist($visiteur);
         $this->em->flush();
