@@ -1059,7 +1059,9 @@ au hub dans l'en-tête <code>Authorization</code> (lecteur SSE sur <code>fetch</
 rejoue ce qui a été manqué ; <code>onOpen</code> à chaque (re)connexion pour relire l'état complet.</li>
 <li><strong>Présence</strong> : qui est connecté au canal (<code>payload</code> du jeton, ex. <code>{ joueur: 'Léa' }</code>) : liste lue à la connexion et
 relue à chaque reconnexion, puis arrivées et départs en direct (événements d'abonnement du hub, « subscription » ou
-« Subscription » ; corrigé en 0.41.1).</li>
+« Subscription » ; corrigé en 0.41.1). La lecture donne aussi le dernier événement du hub (en-tête <code>Link</code> de la
+réponse) : la connexion qui suit part de là avec <code>Last-Event-ID</code>, rien n'est manqué entre les deux (corrigé en
+0.56.1 : le hub de FrankenPHP 1.14 ne le met plus dans le corps).</li>
 <li><strong>Horloge commune</strong> : les échéances sont absolues ; <code>api.horloge</code> corrige le décalage de l'appareil.</li>
 <li>Rien n'est jamais levé : erreurs dans <code>onError</code>, jeton refusé deux fois → arrêt signalé.</li>
 </ul>

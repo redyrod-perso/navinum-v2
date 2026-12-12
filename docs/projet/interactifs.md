@@ -195,7 +195,17 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   public peut être sur un autre domaine). Seul `rfid-groupes` reste public. Côté librairie : lecteur SSE
   maison sur `fetch` (`core/Realtime.js`), jeton dans `Authorization`, aucune dépendance.
 - **Reprise** : transport **bolt** du hub (`/data/caddy/mercure.db`, 5 000 événements, volume `caddy_data`),
-  `Last-Event-ID` renvoyé à la reconnexion (1 s puis doublé jusqu'à 30 s), état relu à chaque connexion.
+  `Last-Event-ID` renvoyé à la reconnexion (1 s puis doublé jusqu'à 30 s), état relu à chaque connexion. Avec la
+  présence, la première connexion part du dernier événement lu avec la liste des abonnés : le hub de FrankenPHP 1.14 le
+  donne dans l'en-tête `Link` (`last-event-id="…"`), plus dans le corps ; la librairie le lisait dans le corps et
+  partait sans `Last-Event-ID` jusqu'à la 0.56.1 (#425).
+- **Journal temps réel** (#425) : canal Monolog `temps_reel` (`App\TempsReel\JournalTempsReel`), une ligne JSON par
+  publication (type, code de la partie, émetteur, taille, durée, id rendu par le hub, réussite), par jeton d'abonnement
+  délivré et par lecture de la présence ; chaque ligne porte la route et l'identifiant de connexion de l'en-tête
+  `X-Navinum-Connexion` (`[A-Za-z0-9_-]{6,40}`, sinon ignoré ; envoyé par la librairie à partir de la partie 2 du
+  ticket). Ni e-mail, ni IP, ni jeton. `TempsReel::publier(..., journal: ['partie' => code, 'emetteur' => pseudo])` ;
+  dans `SessionController`, `publierPartie()` le fait pour le topic de la partie. Lecture :
+  `app:temps-reel:chronologie` (voir `environnements.md`).
 - **Présence** : API d'abonnements de Mercure (`subscriptions` dans le Caddyfile) ; le jeton porte `{ joueur }`.
   `api.tempsReel.suivre(abonnement, { presence: true, onPresence })`.
 - **Protocole Mercure 0.x** (`protocol_version: '0.x'` dans `config/packages/mercure.yaml`, mercure-bundle ≥ 0.6

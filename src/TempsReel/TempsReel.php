@@ -23,6 +23,8 @@ use Symfony\Component\Uid\Uuid;
  *   le `payload` donné (ex. le nom du joueur).
  * - **Horloge commune** : `date` est l'heure du serveur ; les échéances sont publiées en absolu.
  * - Une indisponibilité du hub ne fait **jamais** échouer une requête : la publication est « best effort ».
+ * - **Journal** (#425) : chaque publication et chaque abonnement délivré sont notés dans le canal `temps_reel`
+ *   ({@see JournalTempsReel}) : type, partie, émetteur, taille, durée, identifiant rendu par le hub.
  */
 final class TempsReel
 {
@@ -39,6 +41,7 @@ final class TempsReel
         private readonly LoggerInterface $logger,
         private readonly RequestStack $requests,
         private readonly ClockInterface $clock,
+        private readonly JournalTempsReel $journal,
     ) {
     }
 
@@ -61,20 +64,35 @@ final class TempsReel
     /**
      * Publie un événement (privé par défaut). Ne lève jamais d'exception.
      *
+     * @param array{partie?: ?string, emetteur?: ?string} $journal Pour le journal temps réel : code de la partie,
+     *                                                             émetteur (pseudo du joueur dans la partie)
+     *
      * @return string|null Identifiant de l'événement, ou null si le hub n'a pas pu être joint
      */
-    public function publier(string $topic, string $type, array|object $donnees, bool $prive = true): ?string
+    public function publier(string $topic, string $type, array|object $donnees, bool $prive = true, array $journal = []): ?string
     {
         $enveloppe = $this->enveloppe($type, $donnees);
+        $debut = hrtime(true);
+        $ligne = ['type' => $type, 'topic' => $topic, 'partie' => $journal['partie'] ?? null, 'emetteur' => $journal['emetteur'] ?? null];
         try {
-            $this->hub->publish(new Update($topic, json_encode($enveloppe, \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR), $prive, $enveloppe['id']));
+            $corps = json_encode($enveloppe, \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR);
+            $ligne['taille'] = \strlen($corps);
+            $id = $this->hub->publish(new Update($topic, $corps, $prive, $enveloppe['id']));
+            $this->journal->noter('publication', $ligne + ['id' => $id, 'duree_ms' => self::depuis($debut), 'ok' => true]);
 
             return $enveloppe['id'];
         } catch (\Throwable $e) {
             $this->logger->warning('Publication Mercure impossible', ['topic' => $topic, 'type' => $type, 'error' => $e->getMessage()]);
+            $this->journal->noter('publication', $ligne + ['duree_ms' => self::depuis($debut), 'ok' => false, 'erreur' => $e::class]);
 
             return null;
         }
+    }
+
+    /** Millisecondes écoulées depuis `$debut` (hrtime), arrondies au dixième. */
+    public static function depuis(int $debut): float
+    {
+        return round((hrtime(true) - $debut) / 1e6, 1);
     }
 
     /**
@@ -84,10 +102,12 @@ final class TempsReel
      * @param list<string>         $topics   Topics autorisés (jamais de gabarit large)
      * @param array<string, mixed> $payload  Visible des autres abonnés dans la présence (ex. `['joueur' => 'Léa']`)
      * @param bool                 $presence Autoriser aussi la présence (abonnements Mercure) de ces topics
+     * @param bool                 $journal  Noter l'abonnement dans le journal temps réel (non pour les jetons que le
+     *                                       serveur se fait à lui-même, ex. lecture de la présence)
      *
      * @return array{hub: string, jeton: string, expire: string}
      */
-    public function abonnement(array $topics, array $payload = [], bool $presence = false, ?\DateTimeImmutable $expire = null): array
+    public function abonnement(array $topics, array $payload = [], bool $presence = false, ?\DateTimeImmutable $expire = null, bool $journal = true): array
     {
         $expire ??= $this->clock->now()->modify('+'.self::DUREE_JETON.' seconds');
         $expire = (new \DateTimeImmutable())->setTimestamp($expire->getTimestamp()); // exp à la seconde
@@ -100,6 +120,15 @@ final class TempsReel
         $claims = ['exp' => $expire];
         if ([] !== $payload) {
             $claims['mercure'] = ['payload' => $payload];
+        }
+        // Journal : topics et nom du joueur seulement (jamais le jeton)
+        foreach ($journal ? $topics : [] as $topic) {
+            $this->journal->noter('abonnement', [
+                'topic' => $topic,
+                'emetteur' => \is_string($payload['joueur'] ?? null) ? $payload['joueur'] : null,
+                'presence' => $presence,
+                'expire' => $expire->format(\DATE_ATOM),
+            ]);
         }
 
         return [

@@ -67,7 +67,7 @@ class FakeConnexion {
 const FakeHub = {
     instances: [],
     statuts: [],          // statuts imposés aux prochaines connexions (ex. [401])
-    abonnements: {},      // topic → { subscriptions, lastEventID }
+    abonnements: {},      // topic → { subscriptions, lastEventID, link } (link : en-tête Link de la réponse)
     lectures: [],         // requêtes de présence reçues
     reset() { this.instances = []; this.statuts = []; this.abonnements = {}; this.lectures = []; },
     ouvertes(topic) { return this.instances.filter((c) => !c.closed && (!topic || c.topics.includes(topic))); },
@@ -75,8 +75,9 @@ const FakeHub = {
         if (u.pathname.startsWith('/.well-known/mercure/subscriptions/')) {
             const topic = decodeURIComponent(u.pathname.slice('/.well-known/mercure/subscriptions/'.length));
             this.lectures.push({ topic, headers: init.headers || {} });
-            const body = this.abonnements[topic] || { subscriptions: [], lastEventID: null };
-            return { ok: true, status: 200, json: async () => body };
+            const { link, ...body } = this.abonnements[topic] || { subscriptions: [], lastEventID: null };
+            const headers = { get: (nom) => (nom.toLowerCase() === 'link' && link ? link : null) };
+            return { ok: true, status: 200, headers, json: async () => body };
         }
         const statut = this.statuts.shift();
         if (statut) return { ok: false, status: statut, body: null };
@@ -276,6 +277,35 @@ test('tempsReel : présence initiale lue sur le hub puis suivie en direct (même
     await flush();
     assert.deepEqual(listes, ['Léa', 'Léa,Tom', 'Tom']);
     stop();
+});
+
+test('tempsReel : Last-Event-ID lu dans l’en-tête Link du hub (FrankenPHP 1.14, rien dans le corps, #425)', async () => {
+    // Réponse réelle du hub : `{"id","type":"subscriptions","subscriptions":[]}` sans `lastEventID` ; l'identifiant n'est
+    // que dans `Link`. La librairie lisait le corps : chaque connexion partait sans Last-Event-ID.
+    const api = makeApi({});
+    const topic = ABONNEMENT.topics.partie;
+    FakeHub.abonnements[topic] = {
+        subscriptions: [],
+        link: '</.well-known/mercure>; rel="mercure"; last-event-id="urn:uuid:01a2694c-511c-7c2f-8195-6229940964fb"',
+    };
+    const stop = api.tempsReel.suivre(ABONNEMENT, { presence: true, onPresence: () => {} });
+    await flush(); await flush();
+    assert.equal(FakeHub.instances[0].headers['Last-Event-ID'], 'urn:uuid:01a2694c-511c-7c2f-8195-6229940964fb');
+    stop();
+
+    // En-tête prioritaire sur le corps ; ni l'un ni l'autre : pas de Last-Event-ID
+    FakeHub.reset();
+    FakeHub.abonnements[topic] = { subscriptions: [], lastEventID: 'urn:uuid:ancien', link: '<https://hub.test/.well-known/mercure>; rel="mercure"; last-event-id=urn:uuid:recent' };
+    const stop2 = api.tempsReel.suivre(ABONNEMENT, { presence: true, onPresence: () => {} });
+    await flush(); await flush();
+    assert.equal(FakeHub.instances[0].headers['Last-Event-ID'], 'urn:uuid:recent');
+    stop2();
+    FakeHub.reset();
+    FakeHub.abonnements[topic] = { subscriptions: [], link: '</.well-known/mercure>; rel="mercure"' };
+    const stop3 = api.tempsReel.suivre(ABONNEMENT, { presence: true, onPresence: () => {} });
+    await flush(); await flush();
+    assert.equal(FakeHub.instances[0].headers['Last-Event-ID'], undefined);
+    stop3();
 });
 
 test('tempsReel : présence suivie en direct avec les événements du hub réel (type « subscription » en minuscules, #261)', async () => {

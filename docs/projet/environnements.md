@@ -173,6 +173,40 @@ Retour arrière : restaurer la sauvegarde, revenir au commit noté, `composer in
   aucune adresse, aucun secret, aucune commande destructrice ou de déploiement). Les réglages personnels vont dans
   `.claude/settings.local.json`, ignoré par git, comme les commandes speckit (`.claude/commands/`, liées à `/.specify`).
 
+### Logs du temps réel (#425)
+
+Les logs de Mercure et du temps réel passent en premier pour comprendre un incident de partie (un joueur qui ne reçoit
+pas un départ, une reconnexion qui ne rejoue rien). Trois sources, reliées par la commande de chronologie :
+
+- **Journal `temps_reel`** (application et worker) : `var/log/temps_reel-AAAA-MM-JJ.log`, une ligne JSON par
+  publication Mercure (type, code de la partie, émetteur, taille, durée, id rendu par le hub, réussite), par jeton
+  d'abonnement délivré et par lecture de la présence, avec la route et l'identifiant de connexion du navigateur. Ni
+  e-mail, ni IP, ni jeton. Le dossier de l'application étant monté depuis l'hôte, le fichier est sur son disque, dans
+  `var/log/` du dépôt déployé.
+- **Logs du hub** : sortie de FrankenPHP (`docker logs navinum_app`), lignes `http.handlers.mercure` « New
+  subscriber » / « Subscriber disconnected » (identifiant d'abonné, topics, `last_event_id` demandé). Heures en UTC.
+- **Journal des navigateurs** : partie 2 du ticket, écrit dans le même canal `temps_reel`.
+
+Lecture, à l'heure de Paris, pour une partie désignée par son **code** (celui des joueurs ; un groupe qui rejoue garde
+son code : toutes ses parties sont reprises), la clé de son topic ou un début de clé (8 caractères) :
+
+```bash
+bin/console app:temps-reel:chronologie ABC123                                  # journal temps_reel seul
+docker logs navinum_app --since 3h 2>&1 | docker exec -i navinum_app php bin/console app:temps-reel:chronologie ABC123 --hub=-
+bin/console app:temps-reel:chronologie ABC123 --journal=var/log/temps_reel-2026-12-11.log --hub=hub.log
+```
+
+Le tableau donne heure, source (`serveur`, `hub`, `navigateur`), connexion, joueur et événement : publications avec
+leur id (12 derniers caractères, à rapprocher du `Last-Event-ID` des abonnés du hub), connexions et déconnexions des
+abonnés. Un abonné du hub est relié à une connexion par le topic marqueur `/navinum/connexions/<id>` que la librairie
+ajoute à ses abonnements (partie 2).
+
+**Conservation** : rotation quotidienne, **7 jours** en prod, 5 en dev (`max_files` du handler `temps_reel` dans
+`config/packages/monolog.yaml`), les fichiers plus anciens sont supprimés par Monolog. Une ligne pèse environ 500
+octets : quelques centaines de Ko par jour pour des parties de quiz ; une partie en temps réel à signaux (jusqu'à 4
+par seconde et par joueur) écrit environ 7 Mo par heure et par joueur. Les logs du hub suivent la rotation de Docker
+(réglage du démon).
+
 ## Troubleshooting
 
 ### Build navinum-api échoue

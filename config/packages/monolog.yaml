@@ -2,6 +2,7 @@ monolog:
     channels:
         - deprecation # Deprecations are logged in the dedicated "deprecation" channel when it exists
         - moderation # Signalements des joueurs (messages vocaux, #265) : toujours écrits, même sans erreur
+        - temps_reel # Journal du temps réel (#425) : publications, abonnements, présence ; fichier JSON à part
 
 when@dev:
     monolog:
@@ -10,7 +11,15 @@ when@dev:
                 type: stream
                 path: "%kernel.logs_dir%/%kernel.environment%.log"
                 level: debug
-                channels: ["!event"]
+                channels: ["!event", "!temps_reel"]
+            # Journal du temps réel (#425) : var/log/temps_reel-AAAA-MM-JJ.log, une ligne JSON par événement, 5 jours
+            temps_reel:
+                type: rotating_file
+                path: "%kernel.logs_dir%/temps_reel.log"
+                max_files: 5
+                level: info
+                channels: [temps_reel]
+                formatter: monolog.formatter.json
             # uncomment to get logging in your browser
             # you may have to allow bigger header sizes in your Web server configuration
             #firephp:
@@ -22,7 +31,7 @@ when@dev:
             console:
                 type: console
                 process_psr_3_messages: false
-                channels: ["!event", "!doctrine", "!console"]
+                channels: ["!event", "!doctrine", "!console", "!temps_reel"]
 
 when@test:
     monolog:
@@ -32,7 +41,7 @@ when@test:
                 action_level: error
                 handler: nested
                 excluded_http_codes: [404, 405]
-                channels: ["!event"]
+                channels: ["!event", "!temps_reel"]
             nested:
                 type: stream
                 path: "%kernel.logs_dir%/%kernel.environment%.log"
@@ -47,6 +56,7 @@ when@prod:
                 handler: nested
                 excluded_http_codes: [404, 405]
                 buffer_size: 50 # How many messages should be saved? Prevent memory leaks
+                channels: ["!temps_reel"]
             nested:
                 type: stream
                 path: php://stderr
@@ -55,7 +65,7 @@ when@prod:
             console:
                 type: console
                 process_psr_3_messages: false
-                channels: ["!event", "!doctrine"]
+                channels: ["!event", "!doctrine", "!temps_reel"]
             deprecation:
                 type: stream
                 channels: [deprecation]
@@ -66,4 +76,13 @@ when@prod:
                 channels: [moderation]
                 path: php://stderr
                 level: info
+                formatter: monolog.formatter.json
+            # Journal du temps réel (#425) : fichier à part, var/log/temps_reel-AAAA-MM-JJ.log (dossier de l'application
+            # sur l'hôte), une ligne JSON par événement, 7 jours gardés ; lu par app:temps-reel:chronologie
+            temps_reel:
+                type: rotating_file
+                path: "%kernel.logs_dir%/temps_reel.log"
+                max_files: 7
+                level: info
+                channels: [temps_reel]
                 formatter: monolog.formatter.json

@@ -238,7 +238,9 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
 }
 
 /**
- * Liste des abonnements actifs d'un topic (présence), lue sur le hub (`GET <hub>/subscriptions/{topic}`).
+ * Liste des abonnements actifs d'un topic (présence), lue sur le hub (`GET <hub>/subscriptions/{topic}`), et
+ * identifiant du dernier événement du hub (en-tête `Link`, ou champ `lastEventID` du corps pour un hub plus ancien) :
+ * point de départ de la connexion qui suit, pour ne manquer aucun événement entre lecture et connexion.
  *
  * @param {string} hubUrl - URL absolue du hub
  * @param {string} topic - Topic dont on veut les abonnés
@@ -257,6 +259,21 @@ export async function lireAbonnements(hubUrl, topic, jeton, options = {}) {
     const corps = await reponse.json();
     return {
         subscriptions: Array.isArray(corps && corps.subscriptions) ? corps.subscriptions : [],
-        lastEventID: (corps && corps.lastEventID) || null,
+        lastEventID: dernierEvenement(reponse.headers) || (corps && corps.lastEventID) || null,
     };
+}
+
+/**
+ * Identifiant du dernier événement du hub, lu dans l'en-tête `Link` d'une réponse
+ * (`<…/.well-known/mercure>; rel="mercure"; last-event-id="urn:uuid:…"`). Le hub de FrankenPHP 1.14 ne le met plus
+ * dans le corps de la liste des abonnements (#425) : sans lui, la connexion partait sans Last-Event-ID.
+ *
+ * @param {{get: Function}|undefined} enTetes - En-têtes de la réponse
+ * @returns {string|null}
+ * @private
+ */
+function dernierEvenement(enTetes) {
+    const link = enTetes && typeof enTetes.get === 'function' ? enTetes.get('Link') : null;
+    const trouve = typeof link === 'string' ? /last-event-id="?([^";,\s]+)"?/i.exec(link) : null;
+    return trouve ? trouve[1] : null;
 }

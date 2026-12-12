@@ -7,6 +7,15 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.56.1] - 2026-12-12
+
+### Fixed
+- Temps réel (#425) : avec la présence, la première connexion à un canal partait **sans `Last-Event-ID`**. Le hub de
+  FrankenPHP 1.14 ne donne plus l'identifiant du dernier événement dans le corps de la liste des abonnements
+  (`lastEventID`), seulement dans l'en-tête `Link` (`last-event-id="…"`) ; la librairie le lit désormais là (le corps
+  reste lu pour un hub plus ancien). Un événement publié entre la lecture de la présence et la connexion n'est plus
+  manqué.
+
 ## [0.56.0] - 2026-12-11
 
 ### Added
