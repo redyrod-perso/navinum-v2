@@ -502,6 +502,14 @@ if (annonce === null) return;   // abandon : délai dépassé, partie quittée, 
   Jamais de nom de joueur ni de texte saisi dedans.
 - Remplacer une boucle `setInterval` qui regarde `partie.etatPartage.actuel()` par `attendre()` : l'ancienne boucle
   ne relit rien et attend pour toujours si l'annonce est perdue.
+- **Salle d'attente** : les écrans communs (`api.multijoueur.entree`, 0.65.0) attendent déjà le départ ainsi ; un jeu
+  qui les utilise n'a rien à ajouter pour le passage au jeu. Un salon propre au jeu (comme celui du modèle) le fait
+  lui-même : `src/logique/attente.js` du modèle (`attendreAnnonce()`, une attente par nom, abandon par
+  `AbortController`).
+- **Exemples dans les jeux** (#428, partie 3/3) : Dévoilement attend le départ de chaque manche et la fin annoncée
+  par l'hôte (`manche-<n>`, `fin-<n>`) ; la Malle à ranger attend l'état de départ de l'arbitre et, pendant la pause,
+  l'ouverture avancée de l'entrepôt suivant (`delaiMax` = fin de la pause). Une attente se teste avec une partie
+  simulée dont `attendre()` relit un « serveur » : l'annonce y est écrite sans être publiée, la relecture la rattrape.
 
 ### Repères du journal temps réel (`api.tempsReel.journal.noter`, 0.57.0, #425)
 

@@ -233,6 +233,45 @@ export function tempsRestant(duree, debut, maintenant) {
     return Math.max(0, duree - Math.max(0, maintenant - debut) / 1000);
 }
 
+// --- Attente garantie des annonces de l'hôte (#428) -------------------------------------------------------------
+
+/**
+ * Attend une annonce de l'hôte dans l'état partagé (départ d'une manche, fin) par `partie.attendre()` de la librairie :
+ * tant qu'elle manque (publication perdue pendant la veille du téléphone, flux muet), l'état partagé est relu à
+ * intervalle croissant. Une seule attente par `nom` dans `attentes` (Map nom → AbortController) ; `recue(valeur)` est
+ * appelée avec la valeur rendue par `condition`, jamais si l'attente est abandonnée.
+ * @returns {boolean} false si cette attente est déjà en cours (ou sans `partie.attendre`)
+ */
+export function attendreAnnonce(partie, attentes, nom, condition, recue) {
+    if (attentes.has(nom) || typeof partie?.attendre !== 'function') return false;
+    const controle = new AbortController();
+    attentes.set(nom, controle);
+    partie.attendre(condition, { nom, signal: controle.signal }).catch(() => null).then((valeur) => {
+        if (attentes.get(nom) === controle) attentes.delete(nom);
+        if (valeur !== null && valeur !== undefined && !controle.signal.aborted) recue(valeur);
+    });
+    return true;
+}
+
+/** Abandonne les attentes en cours (toutes, ou celles dont le nom n'est pas gardé par `garder(nom)`). */
+export function abandonnerAttentes(attentes, garder = () => false) {
+    for (const [nom, controle] of [...attentes]) {
+        if (garder(nom)) continue;
+        controle.abort();
+        attentes.delete(nom);
+    }
+}
+
+/** Condition d'attente : heure de départ de la manche `numero` annoncée dans l'état partagé (`manches`). */
+export function annonceDeManche(numero) {
+    return (_etat, partage) => (Number.isFinite(partage?.manches?.[numero]) ? partage.manches[numero] : null);
+}
+
+/** Condition d'attente : cause de la fin de la manche `numero` annoncée par l'hôte (`fins`). */
+export function annonceDeFin(numero) {
+    return (_etat, partage) => partage?.fins?.[numero] || null;
+}
+
 // --- Annonces : contacts, captures, totaux ------------------------------------------------------------------------
 
 /** Annonces en attente du prochain signal de ce joueur. */

@@ -7,6 +7,15 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.65.0] - 2026-12-14
+
+### Fixed
+- **Salle d'attente des écrans communs** (#428, partie 3/3) : `api.multijoueur.entree()` attend le départ de la partie
+  par l'attente garantie (`partie.attendre()`, nom `depart`) tant que le joueur est dans la salle d'attente. Un
+  téléphone dont le flux temps réel était muet (sans veille ni erreur) restait dans la salle alors que la partie avait
+  été lancée ; la relecture (2 s, 4 s, puis 8 s) le fait passer au jeu. Abandonnée par `entree.detruire()` ou en
+  quittant la partie. Rien à changer dans les jeux.
+
 ## [0.64.0] - 2026-12-14
 
 ### Added

@@ -812,6 +812,10 @@ if (!(await partie.reprendre())) await entree.demarrer();   // ?nvgroupe=<code> 
   minimum : `JOUEURS_INSUFFISANTS`.
 - Rendu propre au jeu : `entree.modele()` / `entree.onChange(modele => …)` et les actions (`creer`, `saisir`,
   `rejoindre`, `partager`, `copier`, `lancer`, `quitter`…). Fonctions seules : `NavinumAPI.Entree.outils`.
+- **Départ garanti** (0.65.0, #428) : dans la salle d'attente, les écrans communs attendent le départ par
+  `partie.attendre()` (nom `depart` dans le journal) : un téléphone dont le flux est muet passe quand même au jeu,
+  la relecture déclenchant `onChange` comme une publication. Le jeu n'a rien à ajouter ; `entree.detruire()`
+  abandonne l'attente (quitter la partie aussi).
 
 ### Créer un groupe et inviter (#105)
 

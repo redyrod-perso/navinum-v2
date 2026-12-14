@@ -51,7 +51,9 @@ rejoindre avec son code à 4 caractères ou par le lien partagé, attendre les a
 <li><code>salle</code> d'un invité : joueurs, code (sans partage : seul le créateur partage), « Quitter la partie » ;</li>
 <li><code>null</code> : la partie est commencée ou finie, le jeu affiche ses propres écrans.
 Ouvrir le lien partagé (<code>?nvgroupe=&lt;code&gt;</code>) fait entrer directement dans la partie (<code>Entree#demarrer</code>).</li>
-</ul></div>
+</ul>
+<p>Dans la salle d'attente, le départ est attendu avec relecture (<a href="Partie.html#attendre"><code>Partie#attendre</code></a>, nom <code>depart</code>, #428) : un
+téléphone dont le flux temps réel est muet ne reste pas dans la salle quand la partie a été lancée.</p></div>
         
 
         

@@ -3975,6 +3975,7 @@ test('entrée en partie (#426) : rejoindre par le code saisi ou par le lien, sal
     const sansCode = apiL.multijoueur.entree(apiL.multijoueur.partie(), { adresse: 'https://jeux.test/i/' });
     assert.equal(await sansCode.demarrer(), false);
     assert.equal(sansCode.modele().ecran, 'choix');
+    [entree, parLien, sansCode].forEach((e) => e.detruire()); // salle d'attente : plus d'attente du départ (#428)
 });
 
 test('entrée en partie (#426) : le créateur partage le lien, sans le jeton de lancement', async () => {
@@ -3998,6 +3999,7 @@ test('entrée en partie (#426) : le créateur partage le lien, sans le jeton de 
         assert.deepEqual(partages, [{ title: 'Jeu test', text: `Rejoins ma partie de Jeu test (code ${code})`, url: `https://jeux.test/i/?nvgroupe=${code}` }]);
     } finally {
         if (avant) Object.defineProperty(globalThis, 'navigator', avant); else delete globalThis.navigator;
+        entree.detruire();
     }
 });
 
@@ -4384,6 +4386,59 @@ test('attente garantie (#428) : déjà connue, hors partie, délai dépassé, ab
         await api.tempsReel.journal.envoyer();
         const fins = etat.journal.flatMap((c) => c.body.evenements).filter((e) => e.evenement === 'attente.abandonnee').map((e) => [e.donnees.nom, e.donnees.cause]);
         assert.deepEqual(fins, [['trop-long', 'delai'], [null, 'signal'], [null, 'erreur'], ['jamais', 'sortie']]);
+    } finally {
+        nettoyer();
+    }
+});
+
+test('attente garantie (#428, partie 3) : la salle d’attente des écrans communs rattrape un départ manqué', async () => {
+    const { etat, api, partie, nettoyer } = partieQuiAttend('Salle');
+    try {
+        await partie.rejoindre('Salle', 'Léa');
+        await flush(); await flush();
+        const entree = api.multijoueur.entree(partie, { jeu: 'Jeu test' });
+        assert.equal(entree.modele().ecran, 'salle');
+        const ecrans = [];
+        entree.onChange((m) => ecrans.push(m.ecran));
+        // L'hôte lance la partie ; la publication n'arrive jamais (flux muet, ni veille ni erreur)
+        Object.assign(etat.session, { status: 'playing', variante: null, debut: 1_700_000_000_000 });
+        await attendre(100);
+        assert.equal(partie.etat().etape, 'en_cours', 'départ relu sans que le jeu attende lui-même');
+        assert.equal(entree.modele().ecran, null, 'les écrans du jeu prennent la main');
+        assert.ok(ecrans.includes(null));
+        const lectures = lecturesDe('/api/session/Salle');
+        await attendre(150);
+        assert.equal(lecturesDe('/api/session/Salle'), lectures, 'plus de relecture une fois partie');
+        await api.tempsReel.journal.envoyer();
+        const evenements = etat.journal.flatMap((c) => c.body.evenements);
+        assert.equal(evenements.find((e) => e.evenement === 'attente.satisfaite').donnees.nom, 'depart');
+        entree.detruire();
+        await partie.quitter();
+    } finally {
+        nettoyer();
+    }
+});
+
+test('attente garantie (#428, partie 3) : écrans communs détruits ou partie quittée, plus de relecture du départ', async () => {
+    const { api, partie, nettoyer } = partieQuiAttend('Quitte');
+    try {
+        await partie.rejoindre('Quitte', 'Léa');
+        await flush(); await flush();
+        const entree = api.multijoueur.entree(partie);
+        const autre = api.multijoueur.entree(partie);
+        entree.detruire();
+        autre.detruire();
+        const lectures = lecturesDe('/api/session/Quitte');
+        await attendre(150);
+        assert.equal(lecturesDe('/api/session/Quitte'), lectures, 'attente abandonnée avec les écrans');
+
+        const encore = api.multijoueur.entree(partie);
+        await partie.quitter();
+        const apres = lecturesDe('/api/session/Quitte');
+        await attendre(150);
+        assert.equal(lecturesDe('/api/session/Quitte'), apres, 'partie quittée : attente abandonnée par la librairie');
+        assert.equal(encore.modele().ecran, 'choix');
+        encore.detruire();
     } finally {
         nettoyer();
     }

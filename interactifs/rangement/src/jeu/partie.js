@@ -4,7 +4,8 @@
  */
 import { annoncer } from '../affichage/dom.js';
 import { majuscule } from '../logique/libelles.js';
-import { equipeEnLigne, equipeLocale } from '../reseau/equipe.js';
+import { abandonnerAttentes, attendreAnnonce, equipeEnLigne, equipeLocale } from '../reseau/equipe.js';
+import { annonceAttendue } from '../logique/equipe.js';
 import { etat, maintenant, mesBots, moi, nomBot, niveauBot, textes } from '../etat.js';
 import { ecranAccueil, entreeAffichee } from '../ecrans/accueil.js';
 import { afficherMessage, fermerVue, majAttente } from '../ecrans/commun.js';
@@ -25,7 +26,7 @@ function brancherEquipe(equipe) {
     debrancherEquipe();
     Object.assign(etat, {
         equipe, partage: equipe.actuel(), positions: {}, ecran: null, attentes: new Map(), message: null, confirmer: false,
-        memoiresBots: {}, conseil: { cle: '', element: null },
+        memoiresBots: {}, conseil: { cle: '', element: null }, annonces: new Map(),
     });
     etat.arrets = [equipe.onEtat(surEtat), equipe.onPosition(surPosition)];
     etat.minuteur = setInterval(tic, 250);
@@ -33,6 +34,7 @@ function brancherEquipe(equipe) {
 
 function debrancherEquipe() {
     clearInterval(etat.minuteur);
+    if (etat.annonces) abandonnerAttentes(etat.annonces);
     etat.equipe?.arreter();
     etat.arrets.splice(0).forEach(arret => arret());
     fermerVue();
@@ -128,4 +130,18 @@ function tic() {
     envoyerPositions();
     arbitrer();
     animerBots();
+    attendreLesAnnonces();
+}
+
+/**
+ * Attente garantie (#428) : état de départ pas encore reçu, ou pause avant l'entrepôt suivant (qu'un coéquipier peut
+ * ouvrir plus tôt) ; l'état partagé est relu tant que l'annonce manque. La valeur relue passe aussi par `onEtat` ; si
+ * elle n'est pas encore arrivée là, elle est appliquée ici (la plus récente connue de l'équipe).
+ */
+function attendreLesAnnonces() {
+    const { equipe } = etat;
+    attendreAnnonce(equipe, etat.annonces, annonceAttendue(etat.partage, maintenant()), () => {
+        const actuel = equipe.actuel();
+        if (etat.equipe === equipe && actuel && actuel !== etat.partage) surEtat(actuel);
+    });
 }

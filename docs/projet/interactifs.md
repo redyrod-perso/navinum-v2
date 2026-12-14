@@ -243,6 +243,9 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   (2 s, 4 s, puis 8 s, `Partie.INTERVALLES_ATTENTE`) tant que la condition n'est pas remplie ; `null` si le jeu
   abandonne. Journal : `attente.debut`, `attente.satisfaite` / `attente.abandonnee`, relectures `etat.relu` de cause
   `attente`. Règle pour les jeux : aucune attente d'annonce sans relecture (kit du développeur).
+  Appliquée (partie 3/3, librairie 0.65.0) : salle d'attente des écrans communs (`depart`, pour tous les jeux qui les
+  utilisent : quiz, 7 différences, Archives oubliées, Malle à ranger, Dévoilement), salon du modèle, manches et fins
+  de Dévoilement, état de départ et pause de la Malle à ranger. WorldTrip joue seul : rien à attendre.
 - **Présence** : API d'abonnements de Mercure (`subscriptions` dans le Caddyfile) ; le jeton porte `{ joueur }`.
   `api.tempsReel.suivre(abonnement, { presence: true, onPresence })`.
 - **Protocole Mercure 0.x** (`protocol_version: '0.x'` dans `config/packages/mercure.yaml`, mercure-bundle ≥ 0.6

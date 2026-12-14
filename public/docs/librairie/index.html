@@ -894,6 +894,10 @@ if (!(await partie.reprendre())) await entree.demarrer();   // ?nvgroupe=&lt;cod
 minimum : <code>JOUEURS_INSUFFISANTS</code>.</li>
 <li>Rendu propre au jeu : <code>entree.modele()</code> / <code>entree.onChange(modele =&gt; …)</code> et les actions (<code>creer</code>, <code>saisir</code>,
 <code>rejoindre</code>, <code>partager</code>, <code>copier</code>, <code>lancer</code>, <code>quitter</code>…). Fonctions seules : <code>NavinumAPI.Entree.outils</code>.</li>
+<li><strong>Départ garanti</strong> (0.65.0, #428) : dans la salle d'attente, les écrans communs attendent le départ par
+<code>partie.attendre()</code> (nom <code>depart</code> dans le journal) : un téléphone dont le flux est muet passe quand même au jeu,
+la relecture déclenchant <code>onChange</code> comme une publication. Le jeu n'a rien à ajouter ; <code>entree.detruire()</code>
+abandonne l'attente (quitter la partie aussi).</li>
 </ul>
 <h3>Créer un groupe et inviter (#105)</h3>
 <p>Pour un jeu en ligne, l'<strong>hôte</strong> crée le groupe et partage un <strong>code court</strong> ou un <strong>lien</strong> ; il n'y a pas de recherche
