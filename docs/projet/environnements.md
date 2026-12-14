@@ -148,35 +148,36 @@ tout est vert), et à la demande (`gh workflow run CI --ref <branche>`, ou ongle
 
 ### Branche de sprint
 
-Pendant un sprint, les tickets ne passent pas chacun par une PR vers `main` : ils sont relus puis fusionnés dans la
-branche **`sprint`**, et la CI complète ne tourne qu'à la demande et sur la PR finale. Moins d'attente de CI, et les
-conflits entre tickets se règlent une seule fois, au moment de la fusion dans `sprint`.
+Pendant un sprint, les tickets ne passent pas chacun par une PR vers `main` : le soir, les tickets relus sont
+fusionnés dans une branche **`sprint`** créée pour l'occasion, et la CI complète ne tourne que sur la PR
+`sprint → main`. Moins d'attente de CI, et les conflits entre tickets se règlent une seule fois, au moment de la
+fusion dans `sprint`.
 
-1. **Premier sprint** (une seule fois) : `git fetch && git push origin origin/main:refs/heads/sprint`.
-2. **Ticket** (développeur) : branche créée depuis `origin/sprint` (une partie suivante : depuis la branche de la
-   partie précédente) ; tests lancés par le développeur (PHPUnit en code 0, `doctrine:schema:validate`, `npm test` de
-   ce qui est touché), puis **`bin/verifier-pr.sh`** (contrôles mécaniques sans IA, base `origin/sprint` par défaut :
+1. **Ticket** (développeur) : branche créée depuis **`origin/main`**, comme hors sprint (une partie k+1, ou un ticket
+   qui a besoin d'un autre pas encore dans `main` : depuis la branche dont il dépend, et le commentaire de fin le dit).
+   Tests lancés par le développeur (PHPUnit en code 0, `doctrine:schema:validate`, `npm test` de ce qui est touché),
+   puis **`bin/verifier-pr.sh`** (contrôles mécaniques sans IA, base `origin/main` par défaut ou `--base <branche>` :
    arbre propre, IP / secrets / ressources en ligne, couleurs en dur, garde-fous et manifestes des interactifs,
-   migration manquante, variable d'environnement sans défaut, version et CHANGELOG de la librairie, bundle et doc
-   générée, tests, build et version des interactifs touchés, poids) ; son résumé est collé dans le ticket. Le
-   développeur ne pousse jamais sur `sprint`.
-3. **Relecture et fusion** (lead dev) : relecture du diff (`git diff origin/sprint...origin/<branche>`) et du
-   commentaire de passation, sans relancer les tests déjà faits ; puis
-   `git switch sprint && git pull && git merge --no-ff origin/<branche> -m "Fusion de #<ticket> : <titre>"` et
-   `git push`. Les conflits se règlent à ce moment-là (tests ciblés refaits sur la partie en conflit).
-4. **Chaque jour** et après une fusion risquée : `gh workflow run CI --ref sprint`. Si elle est rouge alors que chaque
-   ticket était vert, chercher le ticket en cause avec `git bisect` sur les fusions
-   (`git log --first-parent --oneline sprint`).
-5. **Fin du sprint** (après la recette) : PR `sprint → main` (CI obligatoire), description avec un « Closes #N » par
-   ticket (ils se ferment à la fusion), fusion par le porteur avec un **commit de fusion** (jamais squash :
-   l'historique par ticket sert au bisect), déploiement. La branche `sprint` n'est pas supprimée : on la ramène sur
-   `main` (`git fetch && git push origin origin/main:sprint`, une avance rapide) et le sprint suivant y continue. Si
-   la PR n'est pas encore fusionnée quand le sprint suivant commence, celui-ci s'ajoute simplement à `sprint` : la PR
-   regroupera les deux.
-6. **Correctif urgent** pendant un sprint : PR directe vers `main` comme hors sprint, puis
-   `git merge origin/main` dans `sprint`.
+   migration manquante, variable d'environnement sans défaut, version / CHANGELOG / bundle / doc générée de la
+   librairie, tests, build, version et poids des interactifs touchés) ; son résumé est collé dans le ticket.
+2. **Le soir, avant la recette** (lead dev) : relecture de chaque branche (`git diff origin/main...origin/<branche>`)
+   et du commentaire de passation, sans relancer les tests déjà faits. Puis, s'il y a des branches à fusionner :
+   `git fetch && git switch -c sprint origin/main`, pour chaque ticket relu dans l'ordre du sprint
+   `git merge --no-ff origin/<branche> -m "Fusion de #<ticket> : <titre>"` (conflits réglés à ce moment-là, tests
+   ciblés refaits sur la partie en conflit), `git push -u origin sprint`.
+3. **PR `sprint → main`** : un « Closes #N » par ticket fini (ils se ferment à la fusion), CI obligatoire. Si elle est
+   rouge alors que chaque ticket était vert, chercher le ticket en cause avec `git bisect` sur les fusions
+   (`git log --first-parent --oneline sprint`). Recette sur cette branche, puis fusion par le porteur avec un
+   **commit de fusion** (jamais squash : l'historique par ticket sert au bisect), déploiement. GitHub supprime la
+   branche `sprint` après la fusion : le soir suivant, elle est recréée depuis `main`.
+4. Si la PR de la veille n'est pas encore fusionnée le soir suivant, les nouveaux tickets s'ajoutent à la même
+   branche `sprint` (la PR les regroupe). Les tickets de la nuit partent alors d'un `main` sans ceux de la veille :
+   d'éventuels conflits se règlent à la fusion dans `sprint`.
+5. **Correctif urgent** : PR directe vers `main` comme hors sprint (si `sprint` existe :
+   `git merge origin/main` dedans).
 
-Hors sprint, rien ne change : une PR par ticket vers `main`, CI obligatoire.
+La CI peut aussi se lancer à la main sur n'importe quelle branche : `gh workflow run CI --ref <branche>`. Hors sprint,
+rien ne change : une PR par ticket vers `main`, CI obligatoire.
 
 ### Suivi
 
