@@ -233,6 +233,11 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   au hub, relectures, page cachée ou revenue, repères du jeu) envoyé par lots à `POST /api/session/{id}/journal`
   (`App\TempsReel\JournalNavigateur` : forme et limites ; débit `journal_navigateur`), lignes `navigateur.<événement>`
   datées de l'événement (horloge commune). Lecture : `app:temps-reel:chronologie` (voir `environnements.md`).
+- **Retour de la page** (#428, librairie 0.63.0) : sortie de veille (`visibilitychange`), page restaurée (`pageshow`)
+  ou réseau retrouvé (`online`) → `api.multijoueur` relit tout de suite l'état de la session et l'état partagé
+  (`etat.relu` / `etat-partage.relu` avec `cause` : `connexion`, `retour`, `restauree`, `en-ligne`) ; flux resté muet
+  4 s après le retour (`Partie.VERIFICATION_RETOUR`) → relancé avec `Last-Event-ID` (`connexion.relancee`). Une
+  annonce publiée pendant la veille n'est plus perdue tant que le jeu réagit à l'état (pas à l'événement seul).
 - **Présence** : API d'abonnements de Mercure (`subscriptions` dans le Caddyfile) ; le jeton porte `{ joueur }`.
   `api.tempsReel.suivre(abonnement, { presence: true, onPresence })`.
 - **Protocole Mercure 0.x** (`protocol_version: '0.x'` dans `config/packages/mercure.yaml`, mercure-bundle ≥ 0.6

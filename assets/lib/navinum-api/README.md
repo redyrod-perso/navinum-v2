@@ -841,7 +841,11 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
 
 - Le jeton de lancement (`api.launch()`) est transmis : le serveur impose le nombre maximum de joueurs du parcours.
 - Temps réel sur le canal **privé** de la partie (jeton remis par le serveur, renouvelé s'il expire), état relu à
-  chaque (re)connexion, reprise sans perte après une coupure ; `etat.presents` = joueurs connectés en ce moment, sans ceux marqués `parti` (page fermée ou rechargée, #357) ;
+  chaque (re)connexion, reprise sans perte après une coupure ;
+  **retour de la page** (0.63.0, #428) : quand la page redevient visible (sortie de veille), est restaurée ou retrouve
+  le réseau, l'état de la session et l'état partagé sont relus tout de suite (journal `etat.relu`, cause `retour`,
+  `restauree` ou `en-ligne`) ; si le flux n'a toujours rien reçu 4 s plus tard, il est relancé
+  (`connexion.relancee`). Une annonce publiée pendant la veille (départ, manche suivante) arrive ainsi au retour ; `etat.presents` = joueurs connectés en ce moment, sans ceux marqués `parti` (page fermée ou rechargée, #357) ;
   `etat.debut` = heure absolue du démarrage côté serveur (`api.horloge.ecoule(etat.debut)`).
 - Après la fin, les scores continuent d'arriver (joueurs qui finissent après nous) ; notre score n'est jamais écrasé
   par un état plus ancien.
@@ -1068,7 +1072,9 @@ Module `api.tempsReel` (et `api.horloge`), sans affichage. Tout passe par le hub
 - **Canaux privés** : l'API remet une autorisation `{ hub, jeton, expire, topics }` ; la librairie envoie le jeton
   au hub dans l'en-tête `Authorization` (lecteur SSE sur `fetch`, pas d'`EventSource`).
 - **Reprise après coupure** : reconnexion automatique (1 s, doublée jusqu'à 30 s), `Last-Event-ID` renvoyé, le hub
-  rejoue ce qui a été manqué ; `onOpen` à chaque (re)connexion pour relire l'état complet.
+  rejoue ce qui a été manqué ; `onOpen` à chaque (re)connexion pour relire l'état complet. La fonction d'arrêt
+  renvoyée porte `stop.relancer()` (reconnexion immédiate avec `Last-Event-ID`, pour un flux resté muet) et
+  `stop.derniereReception()` (heure des dernières données reçues du hub) (0.63.0, #428).
 - **Présence** : qui est connecté au canal (`payload` du jeton, ex. `{ joueur: 'Léa' }`) : liste lue à la connexion et
   relue à chaque reconnexion, puis arrivées et départs en direct (événements d'abonnement du hub, « subscription » ou
   « Subscription » ; corrigé en 0.41.1). La lecture donne aussi le dernier événement du hub (en-tête `Link` de la

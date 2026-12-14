@@ -7,6 +7,21 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.63.0] - 2026-12-14
+
+### Fixed
+- **Retour de la page dans une partie** (#428, partie 1/3) : un téléphone qui sortait de veille gardait souvent un flux
+  temps réel à moitié mort et manquait les annonces publiées pendant la veille (départ de la partie, manche suivante) :
+  le joueur restait « en attente ». `api.multijoueur` relit maintenant l'état de la session et l'état partagé dès que
+  la page redevient visible (`visibilitychange`), est restaurée (`pageshow`) ou retrouve le réseau (`online`) ; si le
+  flux n'a rien reçu 4 s après le retour, il est relancé avec `Last-Event-ID`. Journal : `etat.relu` et
+  `etat-partage.relu` portent la `cause` (`connexion`, `retour`, `restauree`, `en-ligne`), `connexion.relancee` et
+  `connexion.coupee` (`relance: true`) notent la relance.
+
+### Added
+- `api.tempsReel.suivre()` : la fonction d'arrêt porte `relancer()` (reconnexion immédiate avec `Last-Event-ID`) et
+  `derniereReception()` (heure des dernières données reçues du hub).
+
 ## [0.61.0] - 2026-12-12
 
 ### Added

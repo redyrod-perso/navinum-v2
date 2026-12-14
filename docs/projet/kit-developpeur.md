@@ -479,7 +479,14 @@ await partie.etatPartage.modifier(etat => ({ ...etat, objets: { ...etat?.objets,
 ### Repères du journal temps réel (`api.tempsReel.journal.noter`, 0.57.0, #425)
 
 Pendant une partie, la librairie note seule ce qui se passe côté joueur (connexions au hub, reconnexions avec ou sans
-`Last-Event-ID`, événements reçus, relectures de l'état, page cachée ou revenue) et l'envoie au serveur. Le jeu
+`Last-Event-ID`, événements reçus, relectures de l'état et leur cause, page cachée ou revenue, flux relancé) et
+l'envoie au serveur.
+
+**Retour de veille** (0.63.0, #428) : quand la page redevient visible, est restaurée ou retrouve le réseau, la librairie
+relit seule l'état de la session et l'état partagé, puis relance le flux s'il reste muet. Ce qui a été publié pendant
+la veille arrive donc par `onChange` / `onEtatPartage` comme une publication ordinaire : le jeu n'a rien à faire, à
+condition de **réagir à l'état reçu** (ex. `etat.etape === 'en_cours'`, clé de l'état partagé) et pas seulement à un
+événement passé. Le jeu
 ajoute ses **repères** aux moments qui comptent pour comprendre un incident (« la manche 3 n'a pas démarré chez un
 joueur ») :
 

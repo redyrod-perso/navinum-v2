@@ -4135,6 +4135,139 @@ test('journal (#425) : jeton renouvelé ou refusé noté par le lecteur du hub',
     stop();
 });
 
+// --- Retour de la page : relecture et flux relancé (#428) ---------------------------------------
+
+/** Page simulée : `window` (pageshow, online) et `document` (visibilitychange), déclenchables par le test. */
+function pageSimulee() {
+    const fenetre = fenetreSimulee();
+    const doc = fenetreSimulee();
+    doc.visibilityState = 'visible';
+    global.window = fenetre;
+    global.document = doc;
+    return {
+        fenetre,
+        cacher: () => { doc.visibilityState = 'hidden'; doc.declencher('visibilitychange'); },
+        montrer: () => { doc.visibilityState = 'visible'; doc.declencher('visibilitychange'); },
+        nettoyer: () => { delete global.window; delete global.document; },
+    };
+}
+
+/** Partie de Léa sur le serveur simulé, page simulée, délai de vérification du flux réduit pour le test. */
+async function partieEnVeille(groupe) {
+    const { etat, routes, topic } = partieJournal(groupe);
+    const page = pageSimulee();
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie({ objectif: 3 });
+    const delai = partie.constructor.VERIFICATION_RETOUR;
+    partie.constructor.VERIFICATION_RETOUR = 60;
+    const nettoyer = () => { partie.constructor.VERIFICATION_RETOUR = delai; page.nettoyer(); };
+    return { etat, routes, topic, page, api, partie, nettoyer };
+}
+
+test('retour de la page (#428) : annonce de l’état partagé manquée pendant la veille, relue au retour ; flux muet relancé avec Last-Event-ID', async () => {
+    const { etat, topic, page, api, partie, nettoyer } = await partieEnVeille('Veille');
+    try {
+        const annonces = [];
+        partie.onEtatPartage((e) => { if (e.etat) annonces.push(e.etat); });
+        await partie.rejoindre('Veille', 'Léa');
+        await flush(); await flush();
+        const es = FakeHub.ouvertes(topic)[0];
+        es.emit(env('partie.etat-partage', { etat: { manche: 2 }, version: 1, joueur: 'Tom' }), 'urn:uuid:avant-veille');
+        await flush();
+        assert.deepEqual(annonces, [{ manche: 2 }]);
+
+        // Veille : la manche 3 est annoncée, mais le flux est muet (rien ne passe, aucune erreur)
+        page.cacher();
+        etat.partage = { etat: { manche: 3 }, version: 2 };
+        await flush();
+        assert.deepEqual(annonces, [{ manche: 2 }], 'annonce manquée');
+
+        page.montrer();
+        page.fenetre.declencher('pageshow', { persisted: true });   // souvent en même temps : une seule relecture
+        await flush(); await flush();
+        assert.deepEqual(annonces, [{ manche: 2 }, { manche: 3 }], 'annonce relue au retour');
+        const relectures = () => global.fetch.calls.filter((c) => c.method === 'GET' && c.path === '/api/session/Veille/etat').length;
+        assert.equal(relectures(), 2, 'à la connexion, puis une seule fois au retour');
+
+        // Rien reçu depuis le retour : le flux est relancé, avec le dernier identifiant reçu
+        await attendre(100);
+        await flush(); await flush();
+        assert.equal(es.closed, true, 'connexion muette fermée');
+        const nouvelle = FakeHub.ouvertes(topic);
+        assert.equal(nouvelle.length, 1, 'une seule connexion ouverte');
+        assert.equal(nouvelle[0].headers['Last-Event-ID'], 'urn:uuid:avant-veille');
+
+        await api.tempsReel.journal.envoyer();
+        const evenements = etat.journal.flatMap((c) => c.body.evenements);
+        const relus = evenements.filter((e) => e.evenement === 'etat-partage.relu').map((e) => e.donnees.cause);
+        assert.deepEqual(relus.slice(0, 2), ['connexion', 'retour'], 'cause de chaque relecture');
+        assert.deepEqual(evenements.find((e) => e.evenement === 'connexion.relancee').donnees, { cause: 'retour' });
+        assert.deepEqual(evenements.find((e) => e.evenement === 'connexion.coupee').donnees.relance, true);
+        assert.ok(!evenements.some((e) => e.evenement === 'connexion.erreur'), 'relance sans erreur');
+        await partie.quitter();
+        assert.deepEqual([page.fenetre.nombre('pageshow'), page.fenetre.nombre('online'), global.document.nombre('visibilitychange')], [0, 0, 0],
+            'écouteurs retirés en quittant');
+    } finally {
+        nettoyer();
+    }
+});
+
+test('retour de la page (#428) : passage au jeu manqué hors ligne, relu quand le réseau revient ; flux vivant gardé', async () => {
+    const { etat, topic, page, partie, nettoyer } = await partieEnVeille('Reseau');
+    try {
+        await partie.rejoindre('Reseau', 'Léa');
+        await flush(); await flush();
+        assert.equal(partie.etat().etape, 'lobby');
+        const es = FakeHub.ouvertes(topic)[0];
+
+        // L'hôte lance la partie pendant que le téléphone est hors ligne : la publication est perdue
+        Object.assign(etat.session, { status: 'playing', variante: null, debut: 1_700_000_000_000 });
+        page.fenetre.declencher('online');
+        await flush(); await flush();
+        assert.equal(partie.etat().etape, 'en_cours', 'départ relu au retour du réseau');
+
+        // Le flux reçoit quelque chose après le retour (maintien du hub) : il vit, pas de relance
+        es.ecrire(': maintien\n\n');
+        await attendre(100);
+        assert.equal(es.closed, false, 'connexion gardée');
+        assert.equal(FakeHub.ouvertes(topic).length, 1);
+        await partie.quitter();
+    } finally {
+        nettoyer();
+    }
+});
+
+test('temps réel (#428) : relancer() reconnecte tout de suite, même en attente de reconnexion ; derniereReception()', async () => {
+    makeApi({});
+    const api = new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null });
+    const topic = '/navinum/parties/Relance';
+    const stop = api.tempsReel.suivre({ hub: 'http://navinum.test/.well-known/mercure', jeton: 'jwt', topics: { partie: topic } }, {});
+    assert.equal(stop.derniereReception(), null, 'rien reçu avant la connexion');
+    await flush(); await flush();
+    const premiere = FakeHub.ouvertes(topic)[0];
+    const ouverte = stop.derniereReception();
+    assert.ok(Number.isInteger(ouverte), 'connexion ouverte');
+    await attendre(5);
+    premiere.emit(env('partie.etat', {}), 'urn:uuid:r1');
+    await flush();
+    assert.ok(stop.derniereReception() > ouverte, 'données reçues datées');
+
+    premiere.couper();   // reconnexion prévue dans 1 s
+    await flush(); await flush();
+    assert.equal(FakeHub.ouvertes(topic).length, 0);
+    stop.relancer();
+    await flush(); await flush();
+    const seconde = FakeHub.ouvertes(topic);
+    assert.equal(seconde.length, 1, 'reconnecté sans attendre');
+    assert.equal(seconde[0].headers['Last-Event-ID'], 'urn:uuid:r1');
+    await attendre(1100);
+    assert.equal(FakeHub.instances.length, 2, 'la reconnexion prévue a été annulée');
+    stop();
+    stop.relancer();
+    await flush();
+    assert.equal(FakeHub.ouvertes(topic).length, 0, 'arrêté : relancer() ne rouvre rien');
+});
+
 // --- Présence du portail (#400) ------------------------------------------------------------------
 
 function serveurPresence() {

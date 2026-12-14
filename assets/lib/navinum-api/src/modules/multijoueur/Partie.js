@@ -1162,16 +1162,16 @@ export class Partie {
 
     /**
      * Canal privé de la partie (#95) : état publié par le serveur, relu à chaque (re)connexion, présence des
-     * joueurs ; jeton renouvelé s'il a expiré.
+     * joueurs ; jeton renouvelé s'il a expiré. Retour de la page (#428) : voir {@link Partie#relireAuRetour}.
      * @private
      */
     suivre(groupe, nom, abonnement) {
         const log = (...args) => this.api.config.log(...args);
         const journal = this.api.tempsReel.journal;
-        const relire = () => {
+        const relire = (cause = 'connexion') => {
             this.api.sessions.get(groupe, this.joueur())
                 .then(res => {
-                    journal.noter('etat.relu', { statut: (res && res.session && res.session.status) || null });
+                    journal.noter('etat.relu', { statut: (res && res.session && res.session.status) || null, cause });
                     if (res && res.session && this.courant.groupe === groupe) this.recevoir(res.session);
                 })
                 .catch(error => {
@@ -1182,7 +1182,7 @@ export class Partie {
             if (this.ecouteursEtatPartage.length > 0 || this.etatPartageConnu) {
                 const avant = this.etatPartageConnu ? this.etatPartageConnu.version : null;
                 this.lireEtatPartage()
-                    .then(({ version }) => journal.noter('etat-partage.relu', { version, avant }))
+                    .then(({ version }) => journal.noter('etat-partage.relu', { version, avant, cause }))
                     .catch(error => {
                         journal.noter('etat-partage.echec', { code: (error && error.code) || null, statut: (error && error.status) || null });
                         log('Relecture de l’état partagé impossible', error);
@@ -1192,11 +1192,11 @@ export class Partie {
         if (!abonnement) {
             log('Pas d’autorisation temps réel : état relu une fois');
             relire();
-            return () => {};
+            return this.relireAuRetour(relire, null);
         }
-        return this.api.tempsReel.suivre(abonnement, {
+        const flux = this.api.tempsReel.suivre(abonnement, {
             presence: true,
-            onOpen: relire,
+            onOpen: () => relire('connexion'),
             onEvenement: (ev) => {
                 if (ev.type === 'partie.etat' && ev.donnees.session && this.courant.groupe === groupe) this.recevoir(ev.donnees.session);
                 if (ev.type === 'partie.signal' && this.courant.groupe === groupe) this.recevoirSignal(ev);
@@ -1217,6 +1217,59 @@ export class Partie {
             onError: error => log('Temps réel de la partie', error),
             renouveler: async () => (await this.api.sessions.abonnement(groupe, {}, this.joueur())).mercure,
         });
+        const arretRetour = this.relireAuRetour(relire, flux);
+        return () => {
+            arretRetour();
+            flux();
+        };
+    }
+
+    /**
+     * Retour de la page (#428) : un téléphone qui sort de veille garde souvent un flux à moitié mort (aucune erreur,
+     * plus rien ne passe) et manque les publications faites pendant la veille. Quand la page redevient visible
+     * (`visibilitychange`), est restaurée (`pageshow`) ou retrouve le réseau (`online`), l'état de la session et
+     * l'état partagé sont relus tout de suite (journal : `etat.relu`, cause `retour`, `restauree` ou `en-ligne`) ;
+     * si le flux n'a toujours rien reçu {@link Partie.VERIFICATION_RETOUR} ms plus tard, il est relancé
+     * (`connexion.relancee`), avec `Last-Event-ID`.
+     * @param {function(string): void} relire - Relecture complète, avec sa cause
+     * @param {?function(): void} flux - Arrêt du flux temps réel (avec `relancer` et `derniereReception`), ou `null`
+     * @returns {function(): void} Arrêt
+     * @private
+     */
+    relireAuRetour(relire, flux) {
+        if (typeof window === 'undefined' || !window.addEventListener) return () => {};
+        const doc = typeof document !== 'undefined' ? document : null;
+        const journal = this.api.tempsReel.journal;
+        let dernierRetour = 0;
+        let minuteur = null;
+        const revenir = (cause) => {
+            const maintenant = Date.now();
+            // visibilitychange et pageshow arrivent souvent ensemble : une seule relecture
+            if (maintenant - dernierRetour < 1000) return;
+            dernierRetour = maintenant;
+            relire(cause);
+            if (!flux || typeof flux.relancer !== 'function') return;
+            clearTimeout(minuteur);
+            minuteur = setTimeout(() => {
+                minuteur = null;
+                const recu = flux.derniereReception();
+                if (recu !== null && recu >= maintenant) return;   // le flux vit : rien à faire
+                journal.noter('connexion.relancee', { cause });
+                flux.relancer();
+            }, Partie.VERIFICATION_RETOUR);
+        };
+        const visibilite = () => { if (doc && doc.visibilityState === 'visible') revenir('retour'); };
+        const restauree = (ev) => { if (ev && ev.persisted) revenir('restauree'); };
+        const enLigne = () => revenir('en-ligne');
+        if (doc && doc.addEventListener) doc.addEventListener('visibilitychange', visibilite);
+        window.addEventListener('pageshow', restauree);
+        window.addEventListener('online', enLigne);
+        return () => {
+            clearTimeout(minuteur);
+            if (doc && doc.removeEventListener) doc.removeEventListener('visibilitychange', visibilite);
+            window.removeEventListener('pageshow', restauree);
+            window.removeEventListener('online', enLigne);
+        };
     }
 
     /**
@@ -1458,6 +1511,13 @@ export class Partie {
         }
     }
 }
+
+/**
+ * Délai (ms) après le retour de la page au bout duquel un flux temps réel resté muet est relancé (#428). Réglable par
+ * les tests (`partie.constructor.VERIFICATION_RETOUR`).
+ * @type {number}
+ */
+Partie.VERIFICATION_RETOUR = 4000;
 
 /**
  * Module multijoueur : crée des parties et donne accès aux groupes.
