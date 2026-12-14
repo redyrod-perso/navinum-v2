@@ -845,10 +845,39 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
   **retour de la page** (0.63.0, #428) : quand la page redevient visible (sortie de veille), est restaurée ou retrouve
   le réseau, l'état de la session et l'état partagé sont relus tout de suite (journal `etat.relu`, cause `retour`,
   `restauree` ou `en-ligne`) ; si le flux n'a toujours rien reçu 4 s plus tard, il est relancé
-  (`connexion.relancee`). Une annonce publiée pendant la veille (départ, manche suivante) arrive ainsi au retour ; `etat.presents` = joueurs connectés en ce moment, sans ceux marqués `parti` (page fermée ou rechargée, #357) ;
+  (`connexion.relancee`). Une annonce publiée pendant la veille (départ, manche suivante) arrive ainsi au retour ; pour une attente,
+  `partie.attendre()` relit en plus à intervalle croissant (0.64.0, voir « Attente garantie ») ; `etat.presents` = joueurs connectés en ce moment, sans ceux marqués `parti` (page fermée ou rechargée, #357) ;
   `etat.debut` = heure absolue du démarrage côté serveur (`api.horloge.ecoule(etat.debut)`).
 - Après la fin, les scores continuent d'arriver (joueurs qui finissent après nous) ; notre score n'est jamais écrasé
   par un état plus ancien.
+
+### Attente garantie : `partie.attendre()` (#428)
+
+> Depuis la version 0.64.0
+
+Un jeu qui attend une information (le départ de la partie dans le salon, l'annonce de la manche suivante par l'hôte
+dans l'état partagé) ne doit jamais dépendre d'une seule publication : un téléphone en veille ou un flux muet la
+manque. `attendre(condition, options)` la garantit :
+
+```javascript
+// Salon → jeu
+await partie.attendre((etat) => etat.etape === 'en_cours', { nom: 'depart' });
+// Annonce de l'hôte dans l'état partagé ; abandon au bout d'une minute
+const manche = await partie.attendre((etat, partage) => partage?.manches?.[3], { nom: 'manche-3', delaiMax: 60000 });
+if (manche === null) afficherAttenteTropLongue();
+```
+
+- `condition(etat, partage)` reçoit l'état de la partie et le contenu de l'état partagé connu (null s'il n'a jamais été
+  lu) ; elle est vérifiée tout de suite, puis à chaque changement de l'un ou de l'autre. La promesse rend la **valeur**
+  qu'elle renvoie dès qu'elle est vraie.
+- Tant qu'elle ne l'est pas, la librairie relit l'état de la session et l'état partagé après **2 s, 4 s, puis toutes
+  les 8 s** (`Partie.INTERVALLES_ATTENTE`). Ces relectures passent aussi par `onChange` et `onEtatPartage`.
+- Abandon : `delaiMax` (ms) dépassé, `signal` (`AbortController`) abandonné, partie quittée → la promesse rend `null`
+  (jamais d'erreur, sauf celle levée par la condition elle-même). Hors d'une partie : `null` tout de suite si la
+  condition n'est pas déjà remplie.
+- Journal (#425) : `attente.debut`, puis `attente.satisfaite` ou `attente.abandonnee` (`nom`, `duree` en ms,
+  `relectures`, `cause` : `delai`, `signal`, `sortie`, `erreur`) ; chaque relecture est un `etat.relu` de cause
+  `attente`. `nom` est un repère du jeu : jamais de donnée personnelle.
 
 ### Signaux éphémères : positions, signaux prédéfinis, réactions (#255)
 

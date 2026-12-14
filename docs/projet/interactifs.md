@@ -238,6 +238,11 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   (`etat.relu` / `etat-partage.relu` avec `cause` : `connexion`, `retour`, `restauree`, `en-ligne`) ; flux resté muet
   4 s après le retour (`Partie.VERIFICATION_RETOUR`) → relancé avec `Last-Event-ID` (`connexion.relancee`). Une
   annonce publiée pendant la veille n'est plus perdue tant que le jeu réagit à l'état (pas à l'événement seul).
+- **Attente garantie** (#428, librairie 0.64.0) : `partie.attendre(condition, { delaiMax, signal, nom })` attend le
+  départ ou une annonce de l'état partagé en relisant l'état de la session et l'état partagé à intervalle croissant
+  (2 s, 4 s, puis 8 s, `Partie.INTERVALLES_ATTENTE`) tant que la condition n'est pas remplie ; `null` si le jeu
+  abandonne. Journal : `attente.debut`, `attente.satisfaite` / `attente.abandonnee`, relectures `etat.relu` de cause
+  `attente`. Règle pour les jeux : aucune attente d'annonce sans relecture (kit du développeur).
 - **Présence** : API d'abonnements de Mercure (`subscriptions` dans le Caddyfile) ; le jeton porte `{ joueur }`.
   `api.tempsReel.suivre(abonnement, { presence: true, onPresence })`.
 - **Protocole Mercure 0.x** (`protocol_version: '0.x'` dans `config/packages/mercure.yaml`, mercure-bundle ≥ 0.6

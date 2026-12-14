@@ -7,6 +7,17 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.64.0] - 2026-12-14
+
+### Added
+- **Attente garantie** `partie.attendre(condition, { delaiMax, signal, nom })` (#428, partie 2/3) : un jeu qui attend
+  une information (départ de la partie, annonce de l'hôte dans l'état partagé) ne dépend plus d'une seule
+  publication. La condition est vérifiée à chaque changement ; tant qu'elle n'est pas remplie, la librairie relit
+  l'état de la session et l'état partagé après 2 s, 4 s, puis toutes les 8 s (`Partie.INTERVALLES_ATTENTE`). La
+  promesse rend la valeur de la condition, ou `null` si le jeu abandonne (`delaiMax`, `signal`, partie quittée).
+  Journal : `attente.debut`, `attente.satisfaite` / `attente.abandonnee` (`nom`, `duree`, `relectures`, `cause`),
+  relectures en `etat.relu` de cause `attente`.
+
 ## [0.63.0] - 2026-12-14
 
 ### Fixed

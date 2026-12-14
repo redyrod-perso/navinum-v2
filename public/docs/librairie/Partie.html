@@ -415,6 +415,63 @@ await partie.quitter();</code></pre>
 
         
             
+<h4 class="name" id="attentes"><span class="type-signature"></span>attentes<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Attentes garanties en cours (<a href="Partie.html#attendre"><code>Partie#attendre</code></a>) : fonction d'abandon de chacune. @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
 <h4 class="name" id="delaiRetour"><span class="type-signature"></span>delaiRetour<span class="type-signature"></span></h4>
 
 
@@ -952,6 +1009,63 @@ await partie.etatPartage.modifier((etat) => ({ ...etat, objets: { ...etat?.objet
 
         
             
+<h4 class="name" id="relecture"><span class="type-signature"></span>relecture<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Relecture de la session et de l'état partagé de la partie suivie (null hors partie). @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
 <h4 class="name" id="reprise"><span class="type-signature"></span>reprise<span class="type-signature"></span></h4>
 
 
@@ -962,6 +1076,74 @@ await partie.etatPartage.modifier((etat) => ({ ...etat, objets: { ...etat?.objet
 </div>
 
 
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".INTERVALLES_ATTENTE"><span class="type-signature">(static) </span>INTERVALLES_ATTENTE<span class="type-signature"> :Array.&lt;number></span></h4>
+
+
+
+
+<div class="description">
+    <p>Intervalles (ms) entre les relectures d'une attente garantie (<a href="Partie.html#attendre"><code>Partie#attendre</code></a>, #428) : le dernier se répète.
+Réglables par les tests (<code>partie.constructor.INTERVALLES_ATTENTE</code>).</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Array.&lt;number></span>
+
+
+        </li>
+    </ul>
 
 
 
@@ -1197,6 +1379,364 @@ Calcul pur : <code>NavinumAPI.equipe.arbitre(joueurs, presents, moi)</code>.</p>
     <pre class="prettyprint"><code>partie.onChange(etat => {
     if (partie.arbitre() === etat.moi &amp;&amp; tempsEcoule()) terminerPourTous();
 });</code></pre>
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="attendre"><span class="type-signature"></span>attendre<span class="signature">(condition, options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;*>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Attente garantie (#428) : attend qu'une information soit connue (départ de la partie, annonce dans l'état
+partagé…), <strong>sans jamais dépendre d'une seule publication</strong>. La condition est vérifiée tout de suite, à chaque
+changement de l'état de la partie et de l'état partagé ; tant qu'elle n'est pas remplie, la librairie relit
+elle-même l'état de la session et l'état partagé à intervalle croissant (<a href="Partie.html#.INTERVALLES_ATTENTE"><code>Partie.INTERVALLES_ATTENTE</code></a> :
+2 s, 4 s, puis toutes les 8 s). Une publication manquée (téléphone en veille, flux muet, réseau coupé) est donc
+rattrapée.</p>
+<p>L'attente s'arrête dès que la condition rend une valeur vraie (la promesse la rend), ou quand le jeu abandonne :
+<code>delaiMax</code> dépassé, <code>signal</code> abandonné, partie quittée ; la promesse rend alors <code>null</code> (jamais d'erreur, sauf si
+la condition elle-même lève une exception). Hors d'une partie, elle rend <code>null</code> tout de suite si la condition
+n'est pas déjà remplie.</p>
+<p>Journal temps réel (#425) : <code>attente.debut</code>, puis <code>attente.satisfaite</code> ou <code>attente.abandonnee</code> (<code>cause</code> :
+<code>delai</code>, <code>signal</code>, <code>sortie</code>, <code>erreur</code>), avec <code>nom</code>, <code>duree</code> (ms) et le nombre de <code>relectures</code> ; chaque relecture est un
+<code>etat.relu</code> de cause <code>attente</code>.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>condition</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>Reçoit l'état de la partie (<a href="Partie.html#etat"><code>Partie#etat</code></a>) et le contenu
+de l'état partagé connu (<code>etat</code> seul, null s'il n'a jamais été lu) ; une valeur vraie termine l'attente</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>options</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    {}
+                
+                </td>
+            
+
+            <td class="description last">
+                <h6>Properties</h6>
+                
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>delaiMax</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Délai maximal (ms) ; passé ce délai, la promesse rend <code>null</code></p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>signal</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">AbortSignal</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Abandon par le jeu (<code>AbortController</code>)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>nom</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Repère de l'attente dans le journal (ex. <code>manche-3</code>) : jamais de donnée personnelle</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+            </td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Valeur rendue par la condition, ou <code>null</code> si l'attente a été abandonnée</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Promise.&lt;*></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>// Salon : le départ peut avoir été publié pendant la veille du téléphone
+await partie.attendre((etat) => etat.etape === 'en_cours', { nom: 'depart' });
+// Annonce de l'hôte dans l'état partagé, abandonnée au bout d'une minute
+const manche = await partie.attendre((etat, partage) => partage?.manches?.[3], { nom: 'manche-3', delaiMax: 60000 });
+if (manche === null) afficherAttenteTropLongue();</code></pre>
 
 
 
