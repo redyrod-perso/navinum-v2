@@ -21,7 +21,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --base) base="$2"; shift 2 ;;
         --sans-build) build=false; shift ;;
-        -h|--help) sed -n '3,14p' "$0"; exit 0 ;;
+        -h|--help) sed -n '3,13p' "$0"; exit 0 ;;
         *) echo "Option inconnue : $1" >&2; exit 2 ;;
     esac
 done
