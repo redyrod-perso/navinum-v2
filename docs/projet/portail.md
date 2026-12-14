@@ -137,13 +137,13 @@
   - **Se montrer aux autres** : `Visiteur.montrerAuxAutres` (« Me montrer aux autres visiteurs »), **décochée par
     défaut**, compte seulement (un invité : 400 `VALIDATION`) ; `GET|PATCH /api/visiteur/moi/profil` (`montrerAuxAutres`),
     dans l'export (`profil`), remise à `false` à la suppression du compte.
-  - **Qui est là** : `GET /api/portail/presence/visibles?exposition=&q=` (Bearer d'un **compte** obligatoire : un invité,
+  - **Qui est là** : `GET /api/portail/presence/visibles?exposition=&interactif=&q=` (Bearer d'un **compte** obligatoire : un invité,
     qui ne peut pas se montrer, reçoit 401 `NON_IDENTIFIE` et ne voit que les nombres ; 30/min par visiteur) →
-    `{ disponible, total, joueurs: [{ pseudo, avatar, avatarReglages, expositions, interactifs, enPartie, partie }] }` :
+    `{ disponible, total, joueurs: [{ cle, pseudo, avatar, avatarReglages, expositions, interactifs, enPartie, partie }] }` :
     comptes présents qui ont coché la case, sans le demandeur, triés par pseudo, 50 au plus (`q` : début d'un mot du
     pseudo, pour l'autocomplétion) ; `enPartie` : joueur d'une partie commencée active depuis moins d'une heure
     (`partie` : son interactif). Jamais le nom, l'e-mail ni l'identifiant du visiteur. La borne n'appelle pas cette liste
-    (nombres seulement). Base de la liste des joueurs disponibles de #426.
+    (nombres seulement). `cle` : désigne le joueur pour une invitation nominative (#426), propre au demandeur.
   - **Pages du portail** (partie 2, maquette validée le 12/12) : contrôleur Stimulus `portail--presence` sur le
     `<body>` de toutes les pages (valeurs `exposition` : celle de la page ; `visibles` : la page lit aussi qui se
     montre, bloc Twig `presence_visibles`). Il remplit ses cibles `nombre` (`data-lieu="musee|exposition:<id>|interactif:<id>"`,

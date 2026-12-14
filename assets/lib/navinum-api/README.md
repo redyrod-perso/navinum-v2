@@ -532,7 +532,7 @@ Marquées `@interne` dans la JSDoc : un interactif n'en a pas besoin (il reçoit
 | `api.auth.renvoyerVerification()` | renvoie l'e-mail de vérification de l'adresse (3 par 24 h au plus) ; erreur `NON_IDENTIFIE` |
 | `api.presence.suivre({ exposition, interactif }, callback)` | « En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres `{ disponible, musee, expositions: {id: n}, interactifs: {id: n} }` (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (`pagehide`) |
 | `api.presence.nombres()` | nombres de la présence, publics (borne comprise) ; jamais d'exception (`disponible: false`) |
-| `api.presence.visibles({ exposition, recherche })` | visiteurs présents qui se montrent (pseudo, avatar, lieux, `enPartie`), pour un **compte** connecté ; erreurs `NON_IDENTIFIE` (invité compris), `TROP_DE_REQUETES` |
+| `api.presence.visibles({ exposition, interactif, recherche })` | visiteurs présents qui se montrent (`cle` pour les inviter, pseudo, avatar, lieux, `enPartie`), pour un **compte** connecté ; erreurs `NON_IDENTIFIE` (invité compris), `TROP_DE_REQUETES` |
 | `api.bandeau.urlPortail()` | adresse du retour au portail : page de l'exposition du lancement, sinon accueil du portail |
 | `api.bandeau.retourPortail()` | retour au portail une fois confirmé : appelle `avantPortail` (2 s au plus), puis ouvre `urlPortail()` |
 
@@ -812,6 +812,18 @@ if (!(await partie.reprendre())) await entree.demarrer();   // ?nvgroupe=<code> 
   minimum : `JOUEURS_INSUFFISANTS`.
 - Rendu propre au jeu : `entree.modele()` / `entree.onChange(modele => …)` et les actions (`creer`, `saisir`,
   `rejoindre`, `partager`, `copier`, `lancer`, `quitter`…). Fonctions seules : `NavinumAPI.Entree.outils`.
+- **Invitations nominatives** (0.62.0) : le créateur connecté avec un compte invite des joueurs présents sur ce jeu qui
+  se montrent aux autres (« Inviter des joueurs » : liste jusqu'à 20, recherche au-delà) ; l'invité voit l'invitation
+  sur l'écran du choix (« Accepter », « Refuser »). Une invitation vaut 10 minutes, réserve une place et est annulée au
+  lancement si personne n'a répondu. Sans les écrans communs :
+
+```javascript
+const { joueurs } = await api.presence.visibles({ interactif: manifest.id });
+await partie.inviter(joueurs.map(j => j.cle));       // NON_LEADER, GROUPE_COMPLET, JOUEUR_INDISPONIBLE
+const arret = api.multijoueur.invitations.suivre({ interactif: manifest.id }, (invitations) => afficher(invitations));
+await partie.accepterInvitation(invitation.id, pseudo); // entre dans la partie ; INVITATION_INTROUVABLE
+await api.multijoueur.invitations.refuser(invitation.id);
+```
 
 ### Créer un groupe et inviter (#105)
 
