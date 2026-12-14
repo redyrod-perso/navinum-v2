@@ -152,7 +152,7 @@ Pendant un sprint, les tickets ne passent pas chacun par une PR vers `main` : il
 branche **`sprint`**, et la CI complète ne tourne qu'à la demande et sur la PR finale. Moins d'attente de CI, et les
 conflits entre tickets se règlent une seule fois, au moment de la fusion dans `sprint`.
 
-1. **Début du sprint** (lead dev) : `git fetch && git push origin origin/main:refs/heads/sprint`.
+1. **Premier sprint** (une seule fois) : `git fetch && git push origin origin/main:refs/heads/sprint`.
 2. **Ticket** (développeur) : branche créée depuis `origin/sprint` (une partie suivante : depuis la branche de la
    partie précédente) ; tests lancés par le développeur (PHPUnit en code 0, `doctrine:schema:validate`, `npm test` de
    ce qui est touché), puis **`bin/verifier-pr.sh`** (contrôles mécaniques sans IA, base `origin/sprint` par défaut :
@@ -167,9 +167,12 @@ conflits entre tickets se règlent une seule fois, au moment de la fusion dans `
 4. **Chaque jour** et après une fusion risquée : `gh workflow run CI --ref sprint`. Si elle est rouge alors que chaque
    ticket était vert, chercher le ticket en cause avec `git bisect` sur les fusions
    (`git log --first-parent --oneline sprint`).
-5. **Fin du sprint** : PR `sprint → main` (CI obligatoire), description avec un « Closes #N » par ticket (ils se
-   ferment à la fusion), fusion par **commit de fusion** (jamais squash : l'historique par ticket sert au bisect),
-   déploiement, puis suppression de la branche `sprint`.
+5. **Fin du sprint** (après la recette) : PR `sprint → main` (CI obligatoire), description avec un « Closes #N » par
+   ticket (ils se ferment à la fusion), fusion par le porteur avec un **commit de fusion** (jamais squash :
+   l'historique par ticket sert au bisect), déploiement. La branche `sprint` n'est pas supprimée : on la ramène sur
+   `main` (`git fetch && git push origin origin/main:sprint`, une avance rapide) et le sprint suivant y continue. Si
+   la PR n'est pas encore fusionnée quand le sprint suivant commence, celui-ci s'ajoute simplement à `sprint` : la PR
+   regroupera les deux.
 6. **Correctif urgent** pendant un sprint : PR directe vers `main` comme hors sprint, puis
    `git merge origin/main` dans `sprint`.
 
