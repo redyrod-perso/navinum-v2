@@ -230,6 +230,19 @@ export function estHote(partie, { cede = 0, instantane = null, maintenant = 0 } 
 }
 
 /**
+ * Que faire de l'état des ennemis reçu du joueur de rang `rang` (cet appareil : `moi`) ? Pas l'hôte : `appliquer`.
+ * Hôte : `ceder` à un rang inférieur (deux hôtes un instant) ; ignorer un rang supérieur, sauf juste après être redevenu
+ * l'hôte (`depuisReprise` < `fenetre` ms, retour de veille, #441) : l'état de celui qui l'a remplacé, rejoué par le hub
+ * à la reconnexion, est plus récent que le sien.
+ * @returns {'appliquer'|'ceder'|'ignorer'}
+ */
+export function ennemisRecus({ hote, rang, moi, depuisReprise = Infinity, fenetre = 0 }) {
+    if (!hote) return 'appliquer';
+    if (rang < moi) return 'ceder';
+    return depuisReprise < fenetre ? 'appliquer' : 'ignorer';
+}
+
+/**
  * Annonce de la fin de la manche `numero` (cause) et du départ de la suivante (`debutSuivante`, null après la dernière),
  * à écrire par `etatPartage.modifier()` : une fin déjà annoncée (par un autre hôte, pendant la veille de celui-ci, #441)
  * laisse l'état inchangé, la manche suivante n'est jamais annoncée deux fois.

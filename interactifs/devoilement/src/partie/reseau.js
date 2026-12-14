@@ -6,7 +6,7 @@
 import { changerVies, finir, rendreJoueur, replacerDistant, retirerJoueur } from '../logique/moteur.js';
 import {
     DECOMPTE, INTERVALLE_ENNEMIS, abandonnerAttentes, annonceDeFin, annonceDeManche, attendreAnnonce, PAUSE_ENTRE_MANCHES, SIGNAL, aEnvoyer, annoncesEnvoyees, appliquerEnnemis, appliquerInstantane, appliquerSignal,
-    appliquerTotaux, champsAnnonces, creerAnnonces, creerEmetteur, creerSuiveur, devenirHote, ecrireFinDeManche, estHote, etatDesEnnemis,
+    appliquerTotaux, champsAnnonces, creerAnnonces, creerEmetteur, creerSuiveur, devenirHote, ecrireFinDeManche, ennemisRecus, estHote, etatDesEnnemis,
     finPrete, instantane, instantaneAEcrire, lireInstantane, noter, noterEvenements, numeroDeDepart, suivre, tempsRestant, totauxComplets, totauxDe,
 } from '../logique/reseau.js';
 import { initiales } from '../logique/joueurs.js';
@@ -151,6 +151,11 @@ export function noterEvenement(e) {
 
 /** Absent de la présence temps réel depuis plus longtemps (ms) : parti (téléphone éteint, réseau coupé). */
 const ABSENCE_MAX = 5000;
+/**
+ * Hôte revenu (veille, #441) : pendant ce temps (ms), il applique encore l'état des ennemis de celui qui l'a remplacé,
+ * rejoué par le hub à la reconnexion, plutôt que de repartir de son état d'avant la veille.
+ */
+const REPRISE_ENNEMIS = 2 * INTERVALLE_ENNEMIS + 1000;
 
 /**
  * Joueurs partis (page fermée, partie quittée, ou absents de la présence depuis ABSENCE_MAX) : leur mineur disparaît,
@@ -209,6 +214,7 @@ function majHote() {
     r.hote = hote;
     devenirHote(jeu.etat, hote);
     if (reprise) {
+        r.repriseLe = performance.now();
         console.info('[jeu] cet appareil devient l’hôte des ennemis');
         if (jeu.etat.fini) annoncerFinDeManche(); // l'ancien hôte n'avait pas annoncé la manche suivante
     }
@@ -302,8 +308,10 @@ function surSignal({ joueur, type, donnees, moi: deMoi, pilote, a }) {
     if (j.parti && !jeu.etat.fini) majPresents(r.partie.etat()); // ses signaux arrivent avant la présence
     for (const e of appliquerSignal(jeu.etat, MOI, rang, donnees, { suiveur: r.suiveurs[rang], totaux: r.totaux })) rappels.traiter(e);
     if (donnees.q === 1) envoyerInstantane(joueur);
-    if (jeu.etat.fini || !donnees.e || (r.hote && rang > MOI)) return;
-    if (r.hote) {
+    if (jeu.etat.fini || !donnees.e) return;
+    const suite = ennemisRecus({ hote: r.hote, rang, moi: MOI, depuisReprise: performance.now() - (r.repriseLe ?? -Infinity), fenetre: REPRISE_ENNEMIS });
+    if (suite === 'ignorer') return;
+    if (suite === 'ceder') {
         r.cede = performance.now() + 2 * INTERVALLE_ENNEMIS + 1000;
         majHote();
     }

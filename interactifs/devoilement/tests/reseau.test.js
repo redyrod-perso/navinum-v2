@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { normaliserNiveau } from '../src/logique/niveaux.js';
 import { creerNiveau, pas, replacerDistant } from '../src/logique/moteur.js';
 import {
-    BLOCAGE_MAX, RATTRAPAGE_MAX, RETARD_NORMAL, abandonnerAttentes, aEnvoyer, annonceDeFin, annonceDeManche, attendreAnnonce, appliquerEnnemis, creerEmetteur, creerSuiveur, devenirHote, ecrireFinDeManche, estHote,
+    BLOCAGE_MAX, RATTRAPAGE_MAX, RETARD_NORMAL, abandonnerAttentes, aEnvoyer, annonceDeFin, annonceDeManche, attendreAnnonce, appliquerEnnemis, creerEmetteur, creerSuiveur, devenirHote, ecrireFinDeManche, ennemisRecus, estHote,
     etatDesEnnemis, finPrete, graineCommune, noter, numeroDeDepart, rattrapage, recevoir, suivre, tempsRestant,
 } from '../src/logique/reseau.js';
 
@@ -418,4 +418,13 @@ test('hôte en veille (#441) : le suivant devient l’hôte ; revenu, l’ancien
     assert.deepEqual(ecrireFinDeManche(null, 2, 'temps', null), { fins: { 2: 'temps' }, manches: {} }, 'dernière manche');
     assert.equal(estHote(ada, { cede: 500, maintenant: 100 }), false, 'moment cédé à un hôte de rang inférieur');
     assert.equal(estHote(ada, { instantane: { attendu: true } }), false, 'manche rejointe, instantané pas encore reçu');
+});
+
+test('hôte revenu (#441) : juste après sa reprise, il applique l’état des ennemis de son remplaçant (rejoué par le hub)', () => {
+    assert.equal(ennemisRecus({ hote: false, rang: 1, moi: 0 }), 'appliquer', 'pas l’hôte : toujours');
+    assert.equal(ennemisRecus({ hote: null, rang: 1, moi: 0 }), 'appliquer', 'hôte pas encore choisi');
+    assert.equal(ennemisRecus({ hote: true, rang: 0, moi: 1 }), 'ceder', 'rang inférieur : deux hôtes un instant');
+    assert.equal(ennemisRecus({ hote: true, rang: 1, moi: 0 }), 'ignorer', 'rang supérieur, hôte depuis longtemps');
+    assert.equal(ennemisRecus({ hote: true, rang: 1, moi: 0, depuisReprise: 300, fenetre: 2000 }), 'appliquer', 'revenu de veille : état du remplaçant');
+    assert.equal(ennemisRecus({ hote: true, rang: 1, moi: 0, depuisReprise: 2500, fenetre: 2000 }), 'ignorer');
 });

@@ -318,7 +318,7 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
         generation += 1;
         if (minuterie) clearTimeout(minuterie);
         minuterie = null;
-        if (ouverte) journal('connexion.suspendue', { duree: Date.now() - recuLe });
+        if (ouverte) journal('connexion.suspendue');
         ouverte = false;
         relance = false;
         coupeLe = Date.now();
