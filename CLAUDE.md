@@ -79,6 +79,8 @@ npm run build:dev && npm test
 - ⚠️ **Dépôt public** : jamais d'adresse IP, de port exposé, de secret ou de faille non corrigée dans le code, les docs,
   les tickets ou les messages de commit.
 - `main` protégée : fusion par PR uniquement, CI verte (« Symfony » et « Librairie JS et quiz »), pas de force-push.
+  Pendant un sprint, les tickets sont fusionnés dans la branche `sprint` après `bin/verifier-pr.sh` et relecture ; une
+  seule PR `sprint → main` en fin de sprint (`docs/projet/environnements.md`, « Branche de sprint »).
 
 ## Déploiement (rappels)
 

@@ -1,5 +1,8 @@
 # Intégration continue Navinum
-# À chaque push sur main et à chaque pull request : la PR ne doit être fusionnée que si tout est vert.
+# À chaque push sur main et à chaque pull request vers main : la PR ne doit être fusionnée que si tout est vert.
+# Pendant un sprint, les tickets sont fusionnés dans la branche « sprint » sans CI (le développeur lance ses tests et
+# bin/verifier-pr.sh) ; la CI complète s'y lance à la main (gh workflow run CI --ref sprint), puis une fois sur la PR
+# sprint → main. Voir docs/projet/environnements.md, « Branche de sprint ».
 # Règle du projet : « un bug = un nouveau test » (voir CLAUDE.md).
 name: CI
 
@@ -7,6 +10,8 @@ on:
   push:
     branches: [main]
   pull_request:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -178,6 +183,6 @@ jobs:
         working-directory: .
         run: bin/check-interactifs.sh
 
-      - name: Scripts de déploiement (shellcheck, préinstallé sur le runner)
+      - name: Scripts de déploiement et de vérification (shellcheck, préinstallé sur le runner)
         working-directory: .
-        run: shellcheck bin/deployer
+        run: shellcheck bin/deployer bin/verifier-pr.sh

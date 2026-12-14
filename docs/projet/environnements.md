@@ -129,7 +129,8 @@ Retour arrière : restaurer la sauvegarde, revenir au commit noté, `composer in
 
 ### Intégration continue (GitHub Actions)
 
-`.github/workflows/ci.yml`, à chaque push sur `main` et chaque pull request (ne fusionner une PR que si tout est vert) :
+`.github/workflows/ci.yml`, à chaque push sur `main` et chaque pull request **vers `main`** (ne fusionner une PR que si
+tout est vert), et à la demande (`gh workflow run CI --ref <branche>`, ou onglet Actions) :
 - **Symfony** (PHP 8.4 + PostgreSQL 16) : `composer install`, lint YAML/Twig/conteneur, migrations depuis une base vide,
   `doctrine:schema:validate`, PHPUnit.
 - **Librairie JS et quiz** (Node 22) : `npm ci`, **tests de la librairie** (`npm test`), build, vérification que
@@ -140,10 +141,39 @@ Retour arrière : restaurer la sauvegarde, revenir au commit noté, `composer in
   `tests/Unit/Kit/CheckInteractifsTest.php`), **poids des builds** (`bin/check-poids-interactifs.sh` : moteur, JavaScript
   et build entier, limites dans le kit ; test : `tests/Unit/Kit/CheckPoidsInteractifsTest.php`). Le cache npm couvre
   la librairie et les `package-lock.json` de tous les interactifs.
-  Enfin **`shellcheck bin/deployer`** (script de déploiement, #371).
+  Enfin **`shellcheck bin/deployer bin/verifier-pr.sh`** (scripts de déploiement, #371, et de vérification avant relecture).
 - Un clone neuf doit suffire : toute variable d'environnement utilisée doit avoir une valeur par défaut dans `.env`.
 - Composer est réglé sur la plateforme **PHP 8.4.28** (`config.platform` de `composer.json`, la version de l'image) :
   aucune dépendance exigeant PHP 8.5 n'est installée ni proposée par Dependabot tant que l'image reste en 8.4.
+
+### Branche de sprint
+
+Pendant un sprint, les tickets ne passent pas chacun par une PR vers `main` : ils sont relus puis fusionnés dans la
+branche **`sprint`**, et la CI complète ne tourne qu'à la demande et sur la PR finale. Moins d'attente de CI, et les
+conflits entre tickets se règlent une seule fois, au moment de la fusion dans `sprint`.
+
+1. **Début du sprint** (lead dev) : `git fetch && git push origin origin/main:refs/heads/sprint`.
+2. **Ticket** (développeur) : branche créée depuis `origin/sprint` (une partie suivante : depuis la branche de la
+   partie précédente) ; tests lancés par le développeur (PHPUnit en code 0, `doctrine:schema:validate`, `npm test` de
+   ce qui est touché), puis **`bin/verifier-pr.sh`** (contrôles mécaniques sans IA, base `origin/sprint` par défaut :
+   arbre propre, IP / secrets / ressources en ligne, couleurs en dur, garde-fous et manifestes des interactifs,
+   migration manquante, variable d'environnement sans défaut, version et CHANGELOG de la librairie, bundle et doc
+   générée, tests, build et version des interactifs touchés, poids) ; son résumé est collé dans le ticket. Le
+   développeur ne pousse jamais sur `sprint`.
+3. **Relecture et fusion** (lead dev) : relecture du diff (`git diff origin/sprint...origin/<branche>`) et du
+   commentaire de passation, sans relancer les tests déjà faits ; puis
+   `git switch sprint && git pull && git merge --no-ff origin/<branche> -m "Fusion de #<ticket> : <titre>"` et
+   `git push`. Les conflits se règlent à ce moment-là (tests ciblés refaits sur la partie en conflit).
+4. **Chaque jour** et après une fusion risquée : `gh workflow run CI --ref sprint`. Si elle est rouge alors que chaque
+   ticket était vert, chercher le ticket en cause avec `git bisect` sur les fusions
+   (`git log --first-parent --oneline sprint`).
+5. **Fin du sprint** : PR `sprint → main` (CI obligatoire), description avec un « Closes #N » par ticket (ils se
+   ferment à la fusion), fusion par **commit de fusion** (jamais squash : l'historique par ticket sert au bisect),
+   déploiement, puis suppression de la branche `sprint`.
+6. **Correctif urgent** pendant un sprint : PR directe vers `main` comme hors sprint, puis
+   `git merge origin/main` dans `sprint`.
+
+Hors sprint, rien ne change : une PR par ticket vers `main`, CI obligatoire.
 
 ### Suivi
 
