@@ -114,6 +114,10 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
   (`annonceAttendue()` de `logique/equipe.js`, `attendreAnnonce()` de `reseau/equipe.js`, testés) : tant qu'ils
   manquent (téléphone en veille, flux muet), l'état partagé est relu (2 s, 4 s, puis 8 s). Le départ de la partie
   (salle d'attente) est attendu par les écrans communs de la librairie.
+- **Arbitre en veille (0.10.1, #441)** : l'arbitre est celui de la librairie (`partie.arbitre()`, librairie 0.66.0,
+  par `arbitre()` de l'équipe et `estArbitre()` de `reseau/equipe.js`, testé) : un téléphone en veille cède tout de
+  suite les tâches de l'arbitre au coéquipier suivant, et ne les reprend qu'après avoir relu l'état. Ses écritures
+  passent par `modifier()`, qui relit l'état avant d'écrire : une tâche faite par le remplaçant n'est pas refaite.
 - **Écrans** : avant le premier entrepôt, une annonce commune (lieu, temps, « L'ordre compte », compte à rebours,
   « Commencer ») ; entre deux entrepôts, le plateau réglé avec le bilan et « Entrepôt suivant » (#360) ; pendant un
   vote, la question remplace les outils.

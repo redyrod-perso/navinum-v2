@@ -1123,6 +1123,64 @@ await partie.etatPartage.modifier((etat) => ({ ...etat, objets: { ...etat?.objet
 
         
             
+<h4 class="name" id="retrait"><span class="type-signature"></span>retrait<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Page en retrait (#441) : cachée pendant la partie, elle a quitté la présence et cédé l'arbitrage ; revenue, elle
+ne le reprend qu'une fois l'état relu (voir <code>Partie#relireAuRetour</code>). @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
 <h4 class="name" id=".INTERVALLES_ATTENTE"><span class="type-signature">(static) </span>INTERVALLES_ATTENTE<span class="type-signature"> :Array.&lt;number></span></h4>
 
 
@@ -1140,6 +1198,75 @@ Réglables par les tests (<code>partie.constructor.INTERVALLES_ATTENTE</code>).<
         <li>
             
 <span class="param-type">Array.&lt;number></span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".RETRAIT_CACHEE"><span class="type-signature">(static) </span>RETRAIT_CACHEE<span class="type-signature"> :number</span></h4>
+
+
+
+
+<div class="description">
+    <p>Délai (ms) au bout duquel une page cachée pendant la partie se retire de la présence et cède l'arbitrage (#441,
+<code>Partie#relireAuRetour</code>). 0 par défaut : retrait immédiat, car un téléphone mis en veille suspend la page
+presque aussitôt et un minuteur ne se déclencherait qu'au réveil. Réglable par les tests.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">number</span>
 
 
         </li>
@@ -1281,7 +1408,10 @@ les tests (<code>partie.constructor.VERIFICATION_RETOUR</code>).</p>
 d'un vote…), pour qu'elles ne soient faites qu'une fois. Premier joueur humain présent dans l'ordre de la partie
 (jamais un bot, jamais un joueur parti ; le joueur de cette page compte toujours comme présent) : le même sur tous
 les appareils. À relire à chaque <code>onChange</code> : quand l'arbitre ferme sa page, le suivant prend la main.
-Calcul pur : <code>NavinumAPI.equipe.arbitre(joueurs, presents, moi)</code>.</p>
+Page cachée pendant la partie (veille, autre application, #441) : elle quitte la présence et n'est plus l'arbitre,
+ni pour les autres ni pour elle-même ; revenue, elle ne le redevient qu'une fois l'état de la session et l'état
+partagé relus (sinon elle referait une tâche déjà faite par son remplaçant). Le jeu doit donc passer par cette
+méthode, pas par le calcul pur <code>NavinumAPI.equipe.arbitre(joueurs, presents, moi)</code>, qui ignore ce retrait.</p>
 </div>
 
 

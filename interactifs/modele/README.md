@@ -17,6 +17,8 @@ npm run dev                               # Vite ; /build, /theme et /config.js 
   `attente.js` (#428) : **attente garantie** d'une annonce (`attendreAnnonce()` sur `partie.attendre()` de la
   librairie) ; le salon attend ainsi le départ lancé par le leader, relu si la publication est manquée (veille, flux
   muet). Un jeu à annonces (manche suivante dans l'état partagé) fait de même pour chacune.
+  Qui arbitre : toujours `partie.arbitre()` (une page en veille cède l'arbitrage et ne le reprend qu'après relecture,
+  #441), jamais le calcul pur `arbitre()` des briques.
 - `src/affichage/dom.js` : rendu sans framework (jamais de HTML construit à partir de textes), qui garde la saisie et
   le focus d'un rendu à l'autre, et annonces aux lecteurs d'écran.
 - `src/etat.js` : l'état de la page, à un seul endroit, et la librairie `api` créée une fois.

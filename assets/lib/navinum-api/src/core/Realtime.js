@@ -113,7 +113,8 @@ function enTetes(jeton) {
  *          (`ReadableStream`) n'existent pas dans l'environnement. Elle porte deux méthodes (#428) :
  *          `relancer()` ferme la connexion ouverte et se reconnecte tout de suite avec `Last-Event-ID` (flux muet
  *          après une veille), et `derniereReception()` donne l'heure (`Date.now()`) des dernières données reçues du hub
- *          (événements, présence ou commentaires de maintien), `null` avant la première.
+ *          (événements, présence ou commentaires de maintien), `null` avant la première. Et `suspendre()` (#441) :
+ *          ferme la connexion sans se reconnecter (le hub sort l'abonné de la présence) jusqu'au prochain `relancer()`.
  */
 export function subscribe(hubUrl, topics, onMessage, options = {}) {
     const noop = () => {};
@@ -146,11 +147,15 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
     let ouverte = false;
     let relance = false;
     let recuLe = null;
+    /** Connexion fermée par suspendre() (#441) : rien ne se reconnecte avant relancer(). */
+    let suspendu = false;
+    /** Numéro de la connexion en cours : une connexion d'avant une suspension ne reprend jamais la main. */
+    let generation = 0;
 
     const erreur = (e) => { if (options.onError) options.onError(e); };
 
     const planifier = () => {
-        if (arrete) return;
+        if (arrete || suspendu) return;
         const delai = Math.min(DELAI_MAX, delaiBase * (2 ** echecs));
         echecs++;
         minuterie = setTimeout(connecter, delai);
@@ -202,8 +207,10 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
     };
 
     async function connecter() {
-        if (arrete) return;
+        if (arrete || suspendu) return;
         minuterie = null;
+        const numero = ++generation;
+        const perimee = () => arrete || numero !== generation;
         controleur = new AbortController();
         const headers = { Accept: 'text/event-stream', ...enTetes(jeton) };
         const depuis = dernierId;
@@ -212,13 +219,13 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
         try {
             reponse = await fetchImpl(url.toString(), { headers, signal: controleur.signal, credentials: 'omit', cache: 'no-store' });
         } catch (e) {
-            if (arrete) return;
+            if (perimee()) return;
             journal('connexion.erreur', { erreur: (e && e.name) || 'Error', tentative: echecs });
             erreur(e);
             planifier();
             return;
         }
-        if (arrete) return;
+        if (perimee()) return;
 
         if (reponse.status === 401 || reponse.status === 403) {
             if (options.renouveler && !renouvele) {
@@ -261,11 +268,11 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
         try {
             await lire(reponse.body);
         } catch (e) {
-            if (arrete) return;
+            if (perimee()) return;
             if (!relance) erreur(e);
         }
         ouverte = false;
-        if (arrete) return;
+        if (perimee()) return;
         coupeLe = Date.now();
         if (relance) {
             // Fermée par relancer() : reconnexion immédiate, sans attente ni erreur
@@ -287,6 +294,13 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
     };
     arreter.relancer = () => {
         if (arrete) return;
+        if (suspendu) {
+            // Après suspendre() : reconnexion tout de suite, avec Last-Event-ID
+            suspendu = false;
+            echecs = 0;
+            connecter();
+            return;
+        }
         if (ouverte) {
             relance = true;
             controleur.abort();
@@ -297,6 +311,18 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
             connecter();
         }
         // Connexion en cours : rien à faire, elle s'ouvre
+    };
+    arreter.suspendre = () => {
+        if (arrete || suspendu) return;
+        suspendu = true;
+        generation += 1;
+        if (minuterie) clearTimeout(minuterie);
+        minuterie = null;
+        if (ouverte) journal('connexion.suspendue', { duree: Date.now() - recuLe });
+        ouverte = false;
+        relance = false;
+        coupeLe = Date.now();
+        if (controleur) controleur.abort();
     };
     arreter.derniereReception = () => recuLe;
     return arreter;

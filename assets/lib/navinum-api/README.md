@@ -850,7 +850,11 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
   le réseau, l'état de la session et l'état partagé sont relus tout de suite (journal `etat.relu`, cause `retour`,
   `restauree` ou `en-ligne`) ; si le flux n'a toujours rien reçu 4 s plus tard, il est relancé
   (`connexion.relancee`). Une annonce publiée pendant la veille (départ, manche suivante) arrive ainsi au retour ; pour une attente,
-  `partie.attendre()` relit en plus à intervalle croissant (0.64.0, voir « Attente garantie ») ; `etat.presents` = joueurs connectés en ce moment, sans ceux marqués `parti` (page fermée ou rechargée, #357) ;
+  `partie.attendre()` relit en plus à intervalle croissant (0.64.0, voir « Attente garantie ») ;
+  **page cachée pendant la partie** (0.66.0, #441) : veille, autre application ou onglet, page gelée (`freeze`) : la
+  page ferme aussitôt son flux, le hub la sort de la présence et l'arbitre suivant prend la main sans attendre que le
+  hub constate la coupure (journal `presence.retrait`) ; revenue, elle rouvre le flux (avec `Last-Event-ID`), relit
+  l'état, et ne redevient arbitre qu'ensuite (`presence.reprise`) ; délai réglable `Partie.RETRAIT_CACHEE` (0 ms) ; `etat.presents` = joueurs connectés en ce moment, sans ceux marqués `parti` (page fermée ou rechargée, #357) ;
   `etat.debut` = heure absolue du démarrage côté serveur (`api.horloge.ecoule(etat.debut)`).
 - Après la fin, les scores continuent d'arriver (joueurs qui finissent après nous) ; notre score n'est jamais écrasé
   par un état plus ancien.
@@ -1107,7 +1111,8 @@ Module `api.tempsReel` (et `api.horloge`), sans affichage. Tout passe par le hub
 - **Reprise après coupure** : reconnexion automatique (1 s, doublée jusqu'à 30 s), `Last-Event-ID` renvoyé, le hub
   rejoue ce qui a été manqué ; `onOpen` à chaque (re)connexion pour relire l'état complet. La fonction d'arrêt
   renvoyée porte `stop.relancer()` (reconnexion immédiate avec `Last-Event-ID`, pour un flux resté muet) et
-  `stop.derniereReception()` (heure des dernières données reçues du hub) (0.63.0, #428).
+  `stop.derniereReception()` (heure des dernières données reçues du hub) (0.63.0, #428), et `stop.suspendre()`
+  (connexion fermée, donc sortie de la présence, jusqu'au prochain `relancer()` ; 0.66.0, #441).
 - **Présence** : qui est connecté au canal (`payload` du jeton, ex. `{ joueur: 'Léa' }`) : liste lue à la connexion et
   relue à chaque reconnexion, puis arrivées et départs en direct (événements d'abonnement du hub, « subscription » ou
   « Subscription » ; corrigé en 0.41.1). La lecture donne aussi le dernier événement du hub (en-tête `Link` de la
@@ -1395,7 +1400,10 @@ const fin = cloreVote(etat.vote, { presents: presentsDe(e.joueurs, e.presents, e
 - **Arbitre** (`partie.arbitre()`, ou `NavinumAPI.equipe.arbitre(joueurs, presents, moi)` hors ligne) : premier joueur
   humain présent dans l'ordre de la partie ; jamais un bot ni un joueur parti ; le joueur de la page compte toujours
   comme présent ; présence pas encore connue : les joueurs pas partis. Le même sur tous les appareils ; quand l'hôte
-  ferme sa page, le suivant prend la main au prochain `onChange`.
+  ferme sa page, le suivant prend la main au prochain `onChange`. Page cachée pendant la partie (veille, 0.66.0,
+  #441) : elle n'est plus l'arbitre, ni pour les autres ni pour elle-même, et ne le redevient qu'après avoir relu
+  l'état au retour : en ligne, toujours `partie.arbitre()`, jamais le calcul pur (qui ignore ce retrait). Une tâche
+  d'arbitre s'écrit par `etatPartage.modifier()` et vérifie dans l'état relu qu'elle n'est pas déjà faite.
 - **Vote** (`{ par, a, oui, issue?, non?, fin? }`, rangé où le jeu veut dans son état partagé) : `ouvrirVote` (l'auteur
   vote oui ; null si un vote est ouvert), `voter` (sur le vote vu, reconnu par `a` ; un non le refuse tout de suite),
   `issueVote` (`accepte` à l'unanimité des `presents` hors `bots`, `annule` après `duree`, 20 s par défaut,

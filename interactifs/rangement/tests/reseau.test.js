@@ -1,7 +1,7 @@
 // Lien avec l'équipe (#347) : équipe locale (hors ligne) et équipe en ligne (sur la partie de la librairie).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abandonnerAttentes, attendreAnnonce, BATTEMENT, equipeEnLigne, equipeLocale, SIGNAL_POSITION } from '../src/reseau/equipe.js';
+import { abandonnerAttentes, attendreAnnonce, BATTEMENT, equipeEnLigne, equipeLocale, estArbitre, SIGNAL_POSITION } from '../src/reseau/equipe.js';
 import { Abandon, annonceAttendue } from '../src/logique/equipe.js';
 
 test('équipe locale : le joueur et son bot ; modifier() applique et prévient les écouteurs ; un abandon ne change rien', async () => {
@@ -144,4 +144,29 @@ test('attente garantie (#428) : rien à attendre en jeu, à la fin ou hors ligne
     await patienter(20);
     assert.deepEqual(recus, [], 'abandonnée : rien n’est appliqué');
     assert.ok(serveur.attentes[0].signal.aborted);
+});
+
+// --- Arbitre en veille (#441) ------------------------------------------------------------------------------------
+
+test('arbitre en veille (#441) : l\'arbitre vient de la librairie ; celui qui se met en veille passe la main au suivant, et ne la reprend qu\'après relecture', () => {
+    // Deux pages de la même partie : la librairie retire Ada (veille) puis la lui rend après relecture
+    const joueurs = [{ nom: 'Ada' }, { nom: 'Bao' }];
+    const vue = (moi) => ({
+        etat: () => ({ moi, joueurs, presents: ['Ada', 'Bao'] }),
+        arbitre: () => vue.arbitre,
+        bots: () => [],
+        etatPartage: { actuel: () => null },
+        onEtatPartage: () => () => {},
+        positions: () => ({ envoyer() {}, onPosition: () => () => {}, oublier() {}, arreter() {} }),
+    });
+    vue.arbitre = 'Ada';
+    const ada = equipeEnLigne(vue('Ada'));
+    const bao = equipeEnLigne(vue('Bao'));
+    assert.deepEqual([estArbitre(ada), estArbitre(bao)], [true, false]);
+    vue.arbitre = 'Bao';   // Ada en veille (ou revenue, état pas encore relu) : présence inchangée vue d'Ada
+    assert.deepEqual([estArbitre(ada), estArbitre(bao)], [false, true], 'Bao prend la main, Ada ne fait plus rien');
+    vue.arbitre = 'Ada';
+    assert.deepEqual([estArbitre(ada), estArbitre(bao)], [true, false]);
+    assert.equal(estArbitre(null), false, 'sans équipe');
+    assert.equal(estArbitre(equipeLocale({ moi: 'vous', bot: 'Robot' })), true, 'hors ligne : toujours arbitre');
 });

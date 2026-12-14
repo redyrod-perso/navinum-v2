@@ -7,7 +7,7 @@
  *   de suite, comme un serveur sans concurrent.
  *
  * Interface : `moi()`, `joueurs()` (humains dans l'ordre de la partie, puis bots : `{ nom, bot, pilote, id, parti }`),
- * `presents()`, `bots()` (`{ id, nom, niveau }` animés ici), `modifier(fn)`, `actuel()`, `onEtat(cb)`,
+ * `presents()`, `arbitre()` (nom de l'arbitre, #441), `bots()` (`{ id, nom, niveau }` animés ici), `modifier(fn)`, `actuel()`, `onEtat(cb)`,
  * `signaler(position, bot)`, `onPosition(cb)`, `oublierPositions()`, `arreter()` ; `onEtat` et `onPosition` rendent
  * leur fonction de désabonnement. En ligne seulement : `attendre(condition, options)` (attente garantie de la librairie,
  * #428, voir `attendreAnnonce`).
@@ -29,6 +29,8 @@ export function equipeEnLigne(partie) {
         moi: () => partie.etat().moi,
         joueurs: () => partie.etat().joueurs,
         presents: () => partie.etat().presents,
+        /** Arbitre selon la librairie (#441) : une page cachée (veille) le cède, et ne le reprend qu'après relecture. */
+        arbitre: () => partie.arbitre(),
         bots: () => partie.bots(),
         modifier: async (fn) => (await partie.etatPartage.modifier(fn)).etat,
         actuel: () => partie.etatPartage.actuel()?.etat ?? null,
@@ -82,6 +84,7 @@ export function equipeLocale({ moi, bot, niveau = 'moyen' }) {
         moi: () => moi,
         joueurs: () => joueurs.map(j => ({ ...j })),
         presents: () => [moi],
+        arbitre: () => moi,
         bots: () => [{ id: 'bot-1', nom: bot, niveau }],
         modifier: async (fn) => {
             etat = fn(etat);
@@ -99,4 +102,9 @@ export function equipeLocale({ moi, bot, niveau = 'moyen' }) {
         oublierPositions: () => {},
         arreter: () => {},
     };
+}
+
+/** Cette page fait-elle les tâches de l'arbitre ? Toujours par `arbitre()` de l'équipe (librairie, #441). */
+export function estArbitre(equipe) {
+    return Boolean(equipe) && equipe.arbitre() === equipe.moi();
 }

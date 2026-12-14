@@ -3,7 +3,7 @@ import { NotFoundError } from '../../core/Errors.js';
 import { erreurs } from '../erreurs/Erreurs.js';
 import { Entree } from './Entree.js';
 import { Groupes } from './Groupes.js';
-import { arbitre, equipe, Positions } from './Equipe.js';
+import { arbitre, equipe, Positions, presentsDe } from './Equipe.js';
 import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
 
 /**
@@ -321,6 +321,11 @@ export class Partie {
         this.attentes = new Set();
         /** Relecture de la session et de l'état partagé de la partie suivie (null hors partie). @private */
         this.relecture = null;
+        /**
+         * Page en retrait (#441) : cachée pendant la partie, elle a quitté la présence et cédé l'arbitrage ; revenue, elle
+         * ne le reprend qu'une fois l'état relu (voir {@link Partie#relireAuRetour}). @private
+         */
+        this.retrait = false;
         /**
          * État partagé de la partie (#256) : petit JSON libre commun au groupe (16 Ko au plus), versionné.
          * - `lire()` → `{ etat, version }` (relu au serveur) ;
@@ -732,7 +737,10 @@ export class Partie {
      * d'un vote…), pour qu'elles ne soient faites qu'une fois. Premier joueur humain présent dans l'ordre de la partie
      * (jamais un bot, jamais un joueur parti ; le joueur de cette page compte toujours comme présent) : le même sur tous
      * les appareils. À relire à chaque `onChange` : quand l'arbitre ferme sa page, le suivant prend la main.
-     * Calcul pur : `NavinumAPI.equipe.arbitre(joueurs, presents, moi)`.
+     * Page cachée pendant la partie (veille, autre application, #441) : elle quitte la présence et n'est plus l'arbitre,
+     * ni pour les autres ni pour elle-même ; revenue, elle ne le redevient qu'une fois l'état de la session et l'état
+     * partagé relus (sinon elle referait une tâche déjà faite par son remplaçant). Le jeu doit donc passer par cette
+     * méthode, pas par le calcul pur `NavinumAPI.equipe.arbitre(joueurs, presents, moi)`, qui ignore ce retrait.
      * @returns {string|null} Nom de l'arbitre, null hors d'un groupe
      * @example
      * partie.onChange(etat => {
@@ -741,7 +749,9 @@ export class Partie {
      */
     arbitre() {
         if (this.courant.etape === 'hors') return null;
-        return arbitre(this.courant.joueurs, this.courant.presents, this.courant.moi);
+        const { joueurs, presents, moi } = this.courant;
+        if (this.retrait) return presentsDe(joueurs, presents, moi).find(nom => nom !== moi) ?? null;
+        return arbitre(joueurs, presents, moi);
     }
 
     /**
@@ -1243,6 +1253,7 @@ export class Partie {
         [...this.attentes].forEach(abandonner => abandonner('sortie'));
         if (this.courant.etape !== 'hors') this.api.tempsReel.journal.noter('partie.sortie', { exclu: Boolean(suite.exclu) });
         this.arrets.splice(0).forEach(arret => { try { arret(); } catch (e) { /* déjà arrêté */ } });
+        this.retrait = false;
         this.changer({ ...ETAT_INITIAL, ...suite });
     }
 
@@ -1264,7 +1275,8 @@ export class Partie {
         const log = (...args) => this.api.config.log(...args);
         const journal = this.api.tempsReel.journal;
         const relire = (cause = 'connexion') => {
-            this.api.sessions.get(groupe, this.joueur())
+            const lectures = [];
+            lectures.push(this.api.sessions.get(groupe, this.joueur())
                 .then(res => {
                     journal.noter('etat.relu', { statut: (res && res.session && res.session.status) || null, cause });
                     if (res && res.session && this.courant.groupe === groupe) this.recevoir(res.session);
@@ -1272,17 +1284,19 @@ export class Partie {
                 .catch(error => {
                     journal.noter('etat.echec', { code: (error && error.code) || null, statut: (error && error.status) || null });
                     log('Relecture de la session impossible', error);
-                });
+                }));
             // État partagé (#256) : relu seulement si le jeu s'en sert (écouteur, ou déjà lu)
             if (this.ecouteursEtatPartage.length > 0 || this.etatPartageConnu) {
                 const avant = this.etatPartageConnu ? this.etatPartageConnu.version : null;
-                this.lireEtatPartage()
+                lectures.push(this.lireEtatPartage()
                     .then(({ version }) => journal.noter('etat-partage.relu', { version, avant, cause }))
                     .catch(error => {
                         journal.noter('etat-partage.echec', { code: (error && error.code) || null, statut: (error && error.status) || null });
                         log('Relecture de l’état partagé impossible', error);
-                    });
+                    }));
             }
+            // Résolue quand tout est relu (ou a échoué) : le retour de la page attend ce moment (#441)
+            return Promise.all(lectures);
         };
         this.relecture = relire;
         const oublier = () => { if (this.relecture === relire) this.relecture = null; };
@@ -1330,8 +1344,16 @@ export class Partie {
      * l'état partagé sont relus tout de suite (journal : `etat.relu`, cause `retour`, `restauree` ou `en-ligne`) ;
      * si le flux n'a toujours rien reçu {@link Partie.VERIFICATION_RETOUR} ms plus tard, il est relancé
      * (`connexion.relancee`), avec `Last-Event-ID`.
-     * @param {function(string): void} relire - Relecture complète, avec sa cause
-     * @param {?function(): void} flux - Arrêt du flux temps réel (avec `relancer` et `derniereReception`), ou `null`
+     *
+     * Retrait (#441) : une page cachée pendant la partie ({@link Partie.RETRAIT_CACHEE}) ou gelée par le navigateur
+     * (`freeze`) ferme son flux. Le hub la sort aussitôt de la présence : les autres appareils ne la comptent plus et
+     * l'arbitre suivant prend la main, sans attendre que le hub constate la coupure (plusieurs minutes pour un
+     * téléphone en veille). Elle-même ne se compte plus comme arbitre ({@link Partie#arbitre}). Au retour, le flux se
+     * rouvre (avec `Last-Event-ID`) et l'état est relu ; l'arbitrage ne revient qu'après cette relecture. Journal :
+     * `presence.retrait` (`cause` : `cachee` ou `gelee`), `presence.reprise` (`duree` du retrait en ms).
+     * @param {function(string): Promise<*>} relire - Relecture complète, avec sa cause ; résolue quand tout est relu
+     * @param {?function(): void} flux - Arrêt du flux temps réel (avec `relancer`, `suspendre` et `derniereReception`),
+     *        ou `null`
      * @returns {function(): void} Arrêt
      * @private
      */
@@ -1341,13 +1363,55 @@ export class Partie {
         const journal = this.api.tempsReel.journal;
         let dernierRetour = 0;
         let minuteur = null;
+        let minuteurRetrait = null;
+        let retraitLe = 0;
+        /** Flux fermé par le retrait, pas encore rouvert. */
+        let suspendu = false;
+        /** Numéro du retrait : une relecture d'un retour précédent ne met pas fin à un nouveau retrait. */
+        let tour = 0;
+        const seRetirer = (cause) => {
+            clearTimeout(minuteurRetrait);
+            minuteurRetrait = null;
+            if (suspendu || this.courant.etape !== 'en_cours') return;
+            tour += 1;
+            suspendu = true;
+            if (flux && typeof flux.suspendre === 'function') flux.suspendre();
+            if (this.retrait) return;   // revenue puis recachée avant la fin de la relecture : toujours en retrait
+            this.retrait = true;
+            retraitLe = Date.now();
+            journal.noter('presence.retrait', { cause });
+            this.changer({ ...this.courant });   // les jeux relisent arbitre() : cette page ne l'est plus
+        };
         const revenir = (cause) => {
+            clearTimeout(minuteurRetrait);
+            minuteurRetrait = null;
+            // Réseau retrouvé pendant la veille : la page reste en retrait jusqu'à son retour à l'écran
+            if (suspendu && doc && doc.visibilityState === 'hidden') return;
             const maintenant = Date.now();
-            // visibilitychange et pageshow arrivent souvent ensemble : une seule relecture
-            if (maintenant - dernierRetour < 1000) return;
+            const enRetrait = this.retrait;
+            // Flux fermé par le retrait : rouvert tout de suite (le hub rejoue ce qui a été manqué)
+            const rouvert = suspendu;
+            if (suspendu) {
+                suspendu = false;
+                if (flux && typeof flux.relancer === 'function') flux.relancer();
+            }
+            // visibilitychange et pageshow arrivent souvent ensemble : une seule relecture (toujours une après un retrait)
+            if (!rouvert && maintenant - dernierRetour < 1000) return;
             dernierRetour = maintenant;
-            relire(cause);
-            if (!flux || typeof flux.relancer !== 'function') return;
+            const relu = Promise.resolve(relire(cause));
+            if (enRetrait) {
+                // L'arbitrage revient après la relecture (réussie ou non : une page qui ne s'en remet plus jamais
+                // laisserait les autres l'attendre, puisqu'elle est de nouveau présente)
+                const numero = tour;
+                const reprendre = () => {
+                    if (!this.retrait || numero !== tour || suspendu) return;
+                    this.retrait = false;
+                    journal.noter('presence.reprise', { duree: Date.now() - retraitLe });
+                    this.changer({ ...this.courant });
+                };
+                relu.then(reprendre, reprendre);
+            }
+            if (!flux || typeof flux.relancer !== 'function' || enRetrait) return;
             clearTimeout(minuteur);
             minuteur = setTimeout(() => {
                 minuteur = null;
@@ -1357,15 +1421,33 @@ export class Partie {
                 flux.relancer();
             }, Partie.VERIFICATION_RETOUR);
         };
-        const visibilite = () => { if (doc && doc.visibilityState === 'visible') revenir('retour'); };
+        const visibilite = () => {
+            if (!doc) return;
+            if (doc.visibilityState === 'visible') {
+                revenir('retour');
+                return;
+            }
+            if (doc.visibilityState !== 'hidden' || suspendu || minuteurRetrait) return;
+            // Pas de minuteur par défaut : un téléphone mis en veille suspend la page aussitôt, il ne partirait jamais
+            if (Partie.RETRAIT_CACHEE > 0) minuteurRetrait = setTimeout(() => seRetirer('cachee'), Partie.RETRAIT_CACHEE);
+            else seRetirer('cachee');
+        };
+        const gelee = () => seRetirer('gelee');
         const restauree = (ev) => { if (ev && ev.persisted) revenir('restauree'); };
         const enLigne = () => revenir('en-ligne');
-        if (doc && doc.addEventListener) doc.addEventListener('visibilitychange', visibilite);
+        if (doc && doc.addEventListener) {
+            doc.addEventListener('visibilitychange', visibilite);
+            doc.addEventListener('freeze', gelee);
+        }
         window.addEventListener('pageshow', restauree);
         window.addEventListener('online', enLigne);
         return () => {
             clearTimeout(minuteur);
-            if (doc && doc.removeEventListener) doc.removeEventListener('visibilitychange', visibilite);
+            clearTimeout(minuteurRetrait);
+            if (doc && doc.removeEventListener) {
+                doc.removeEventListener('visibilitychange', visibilite);
+                doc.removeEventListener('freeze', gelee);
+            }
             window.removeEventListener('pageshow', restauree);
             window.removeEventListener('online', enLigne);
         };
@@ -1617,6 +1699,14 @@ export class Partie {
  * @type {number}
  */
 Partie.VERIFICATION_RETOUR = 4000;
+
+/**
+ * Délai (ms) au bout duquel une page cachée pendant la partie se retire de la présence et cède l'arbitrage (#441,
+ * {@link Partie#relireAuRetour}). 0 par défaut : retrait immédiat, car un téléphone mis en veille suspend la page
+ * presque aussitôt et un minuteur ne se déclencherait qu'au réveil. Réglable par les tests.
+ * @type {number}
+ */
+Partie.RETRAIT_CACHEE = 0;
 
 /**
  * Intervalles (ms) entre les relectures d'une attente garantie ({@link Partie#attendre}, #428) : le dernier se répète.
