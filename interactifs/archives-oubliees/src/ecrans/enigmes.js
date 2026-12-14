@@ -11,11 +11,13 @@ import { api, epreuve, erreurs, etat, seul, titreObjet } from '../etat.js';
 import { surPortee } from '../jeu/salle.js';
 import { acces, dansLaPhrase } from '../monde/salles.js';
 import { journal, redessiner } from './commun.js';
+import { repereAttenteConjointe, repereNouveautes, repereVerdict } from '../reseau/reperes.js';
 
 /** L'état de la partie a changé : annonces (énigme résolue, énigme ouverte), progression, panneaux ouverts. */
 export function majEnigmes(e, avant) {
     if (!etat.enigmes.length || !e.epreuve) return;
     const { resolues, ouvertes } = nouveautes(avant?.epreuve, e.epreuve, etat.enigmes);
+    repereNouveautes(api, { resolues, ouvertes, moi: e.moi });
     // Énigme à deux résolue : plus personne n'attend (#322)
     if (etat.attenteConjointe && resolues.some(({ enigme }) => enigme.rang === etat.attenteConjointe.rang)) {
         etat.attenteConjointe = null;
@@ -114,6 +116,7 @@ async function validerEnigme(enigme) {
     try {
         const resultat = await etat.partie.verifier(r.reponse, { element: enigme.rang });
         const message = messageVerification(resultat, { seul: seul() });
+        repereVerdict(api, { enigme: enigme.rang, ton: message.ton });
         etat.messages.set(enigme.rang, message);
         annoncer(message.texte);
         if (message.ton === 'succes') {
@@ -121,6 +124,7 @@ async function validerEnigme(enigme) {
             if (d?.explication) annoncer(`Énigme résolue ! ${d.explication}`);
         }
     } catch (err) {
+        repereVerdict(api, { enigme: enigme.rang, code: err?.code ?? 'ERREUR' });
         const texte = erreurs.est(err, 'VERROUILLE') ? 'Cette énigme est encore fermée.' : erreurs.decrire(err).message;
         etat.messages.set(enigme.rang, { ton: 'erreur', texte });
         annoncer(texte);
@@ -160,6 +164,7 @@ export function surAttente(a) {
     if (a.moi || a.prets >= a.requis) return;
     const enigme = etat.enigmes.find((e) => e.rang === a.index);
     if (!enigme) return;
+    repereAttenteConjointe(api, { enigme: enigme.rang, prets: a.prets, requis: a.requis });
     const secondes = a.expire ? Math.max(1, Math.ceil(api.horloge.restant(a.expire) / 1000)) : null;
     journal(`${a.joueur ?? 'Un coéquipier'} a validé « ${enigme.titre} » : il faut un second joueur${secondes ? ` dans les ${secondes} s` : ''} !`);
     // Appel (#322) : si l'on est devant l'objet de l'énigme, « Examiner » se signale (sinon, dès qu'on y arrive)

@@ -6,12 +6,13 @@ import { annoncer } from '../affichage/dom.js';
 import { majuscule } from '../logique/libelles.js';
 import { abandonnerAttentes, attendreAnnonce, equipeEnLigne, equipeLocale } from '../reseau/equipe.js';
 import { annonceAttendue } from '../logique/equipe.js';
-import { etat, maintenant, mesBots, moi, nomBot, niveauBot, textes } from '../etat.js';
+import { api, etat, maintenant, mesBots, moi, nomBot, niveauBot, textes } from '../etat.js';
 import { ecranAccueil, entreeAffichee } from '../ecrans/accueil.js';
 import { afficherMessage, fermerVue, majAttente } from '../ecrans/commun.js';
 import { majTemps, majVerdictOuvert, montrerVerdict } from '../ecrans/jeu.js';
 import { rendre } from '../ecrans/rendre.js';
 import { arbitrer } from './arbitrage.js';
+import { reperesEtat } from '../reseau/reperes.js';
 import { animerBots } from './bot.js';
 import { envoyerPositions, poserMesDockers, surPosition } from './positions.js';
 
@@ -76,6 +77,7 @@ function surEtat(nouveau) {
     const avant = etat.partage;
     etat.partage = nouveau;
     if (!nouveau) return;
+    reperesEtat(api, avant, nouveau, maintenant());
     if (!avant || avant.entrepot !== nouveau.entrepot) {
         etat.positionsRegle = etat.positions; // pour montrer le plateau réglé pendant la pause
         etat.positions = {}; // nouvel entrepôt : tous les dockers au départ

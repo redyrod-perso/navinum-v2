@@ -12,9 +12,10 @@ import {
 } from '../logique/equipe.js';
 import { tirerLots } from '../logique/jeu.js';
 import {
-    bibliothequeComplete, ctx, epreuve, etat, finiParLeServeur, joueurs, maintenant, moi, reglesParLeServeur, seulAvecLeBot,
+    api, bibliothequeComplete, ctx, epreuve, etat, finiParLeServeur, joueurs, maintenant, moi, reglesParLeServeur, seulAvecLeBot,
 } from '../etat.js';
 import { afficher } from '../ecrans/commun.js';
+import { repereTache } from '../reseau/reperes.js';
 import { ecrire } from './ecrire.js';
 import { jugerCaisses } from './verdict.js';
 
@@ -45,6 +46,7 @@ export async function arbitrer() {
         if (r.orphelines.length) action = () => jugerCaisses(r.orphelines, p.entrepot);
     }
     if (!action) return;
+    repereTache(api, { tache, entrepot: p?.entrepot ?? null });
     etat.arbitrage = true;
     try {
         await action();

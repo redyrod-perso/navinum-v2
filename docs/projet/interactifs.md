@@ -233,6 +233,19 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   au hub, relectures, page cachée ou revenue, repères du jeu) envoyé par lots à `POST /api/session/{id}/journal`
   (`App\TempsReel\JournalNavigateur` : forme et limites ; débit `journal_navigateur`), lignes `navigateur.<événement>`
   datées de l'événement (horloge commune). Lecture : `app:temps-reel:chronologie` (voir `environnements.md`).
+- **Repères des jeux** (#440) : la librairie (0.67.0) note `partie.etape` (`{ etape, avant }`, `retard` au départ
+  par rapport au `debut` du serveur, `duree` à la fin) pour tous les jeux ; chaque jeu y ajoute les siens, dans un
+  module `reperes.js` testé avec un journal simulé (sans nom ni texte saisi, voir le kit, « Repères du journal ») :
+
+  | Jeu | Repères |
+  |---|---|
+  | Modèle (`interactifs/modele`) | `enigme.verdict` `{ enigme, juste }` |
+  | Quiz | `question.debut` `{ question, total, temps }`, `question.reponse` `{ question, juste, temps }` |
+  | 7 différences | `clic.verdict` `{ type, difference? }`, `differences.recues` `{ trouvees, total }` |
+  | Dévoilement | `manche.attente`, `manche.depart`, `manche.annoncee`, `manche.annonce-recue`, `manche.annonce-echec`, `manche.fin-recue` |
+  | Archives oubliées | `salle.entree` `{ salle, premiere }`, `enigme.verdict` `{ enigme, ton \| code }`, `enigmes.recues` `{ resolues, ouvertes }`, `enigme.attente-conjointe` `{ enigme, prets, requis }` |
+  | Malle à ranger | `arbitre.tache` `{ tache, entrepot }`, `entrepot.annonce-recue` `{ entrepot, dans }`, `vote.issue` `{ issue }`, `partie.fin-recue` `{ entrepot, score }` |
+  | WorldTrip | `mission.debut` / `mission.fin` `{ mission }`, `mission.verdict` `{ etape, juste }`, `mission.reprise` `{ etape }` |
 - **Retour de la page** (#428, librairie 0.63.0) : sortie de veille (`visibilitychange`), page restaurée (`pageshow`)
   ou réseau retrouvé (`online`) → `api.multijoueur` relit tout de suite l'état de la session et l'état partagé
   (`etat.relu` / `etat-partage.relu` avec `cause` : `connexion`, `retour`, `restauree`, `en-ligne`) ; flux resté muet

@@ -1128,6 +1128,8 @@ Module `api.tempsReel` (et `api.horloge`), sans affichage. Tout passe par le hub
   sans nom ni texte saisi : le serveur ajoute le pseudo). Chaque appel à l'API porte l'en-tête `X-Navinum-Connexion`
   et chaque abonnement le topic marqueur `/navinum/connexions/<id>` : la commande `app:temps-reel:chronologie` du
   serveur relie ainsi navigateur, publications et hub. Désactivable : `new NavinumAPI({ journalTempsReel: false })`.
+  Repère générique (0.67.0, #440) : `partie.etape` à chaque changement d'étape d'une partie (`{ etape, avant }`,
+  plus `retard` en ms par rapport au `debut` du serveur au départ, `duree` à la fin), pour tous les jeux.
 
 ```javascript
 const { mercure } = await api.sessions.join(groupe, { playerName });
