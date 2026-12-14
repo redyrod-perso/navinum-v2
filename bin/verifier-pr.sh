@@ -8,7 +8,7 @@
 # CI complète tourne sur la branche de sprint (voir docs/projet/environnements.md, « Branche de sprint »).
 #
 # Usage : bin/verifier-pr.sh [--base <ref>] [--sans-build]
-#   --base       : branche de comparaison (défaut : origin/sprint si elle existe, sinon origin/main)
+#   --base       : branche de comparaison (défaut : origin/main ; une partie k+1 : la branche de la partie k)
 #   --sans-build : saute npm ci / tests / builds (librairie et interactifs) ; contrôles de diff seulement
 # Code de sortie : 0 si aucun ÉCHEC (les AVERTISSEMENTS n'échouent pas), 1 sinon.
 set -uo pipefail
@@ -27,9 +27,7 @@ while [ $# -gt 0 ]; do
 done
 
 git fetch -q origin 2>/dev/null || echo "(git fetch impossible : comparaison avec les références locales)"
-if [ -z "$base" ]; then
-    if git rev-parse -q --verify origin/sprint >/dev/null; then base=origin/sprint; else base=origin/main; fi
-fi
+[ -z "$base" ] && base=origin/main
 git rev-parse -q --verify "$base" >/dev/null || { echo "Base introuvable : $base" >&2; exit 2; }
 
 echecs=0
