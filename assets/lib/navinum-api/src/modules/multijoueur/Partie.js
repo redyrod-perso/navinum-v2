@@ -3,6 +3,7 @@ import { NotFoundError } from '../../core/Errors.js';
 import { erreurs } from '../erreurs/Erreurs.js';
 import { Entree } from './Entree.js';
 import { Groupes } from './Groupes.js';
+import { Invitations } from './Invitations.js';
 import { arbitre, equipe, Positions } from './Equipe.js';
 import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
 
@@ -125,7 +126,9 @@ import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
  *           peut le changer)
  * @property {string|null} code - Code d'invitation (4 caractères, #426) : à partager à l'oral, ou par {@link Partie#lienInvitation}
  * @property {boolean} prive - Groupe privé : rejoint par son code seulement
- * @property {number|null} places - Places restantes (joueursMax − joueurs), null si inconnu
+ * @property {number|null} places - Places restantes (joueursMax − joueurs − invitations en attente), null si inconnu
+ * @property {Array<{pseudo: string, expire: number}>} invitations - Invitations nominatives en attente (#426) : pseudo
+ *           de l'invité et fin de validité (horloge de l'appareil, en ms) ; chacune réserve une place
  * @property {Object} options - Options réglées par l'hôte dans le lobby ({@link Partie#regler}), `{}` sans réglage
  * @property {boolean} exclu - Le joueur de cette page vient d'être exclu par l'hôte (étape `hors`)
  * @property {string|null} moi - Nom du joueur de cette page
@@ -195,7 +198,7 @@ const ESSAIS_MODIFIER = 5;
 export const PARAM_INVITATION = 'nvgroupe';
 
 const ETAT_INITIAL = Object.freeze({
-    etape: 'hors', groupe: null, nomGroupe: null, code: null, prive: false, places: null, options: {}, exclu: false,
+    etape: 'hors', groupe: null, nomGroupe: null, code: null, prive: false, places: null, invitations: [], options: {}, exclu: false,
     moi: null, joueurs: [], leader: false, joueursMax: null, joueursMin: 1, seul: false,
     variante: null, objectif: null, score: 0, gagnant: null, victoire: false, debut: null, presents: [], epreuve: null,
     partages: [],
@@ -484,6 +487,46 @@ export class Partie {
             return null;
         }
         return this.entrer(data, r.nom, data && data.sessionId);
+    }
+
+    /**
+     * Créateur seulement, dans le lobby (#426) : invite des joueurs présents, désignés par la clé que donne
+     * `api.presence.visibles({ interactif })`. Chacun reçoit une invitation valable 10 minutes, qui lui réserve une
+     * place (`etat.invitations`) ; celles qui attendent encore sont annulées au lancement.
+     *
+     * @param {string[]} cles - Clés des joueurs (`joueur.cle`), 20 au plus
+     * @returns {Promise<{invites: number, indisponibles: number}>} Invitations envoyées, joueurs qui ne sont plus disponibles
+     * @throws {NavinumAPIError} `NON_LEADER`, `PARTIE_DEMARREE`, `GROUPE_COMPLET` (pas assez de places),
+     *         `JOUEUR_INDISPONIBLE` (aucun n'est encore là), `TROP_DE_REQUETES`
+     */
+    async inviter(cles) {
+        if (this.courant.etape !== 'lobby') throw erreurs.creer('PARTIE_DEMARREE');
+        if (!this.courant.leader) throw erreurs.creer('NON_LEADER');
+        const liste = (Array.isArray(cles) ? cles : []).filter(c => typeof c === 'string' && c);
+        if (liste.length === 0) throw erreurs.creer('VALIDATION', 'Choisissez au moins un joueur.');
+        const res = await this.api.sessions.inviter(this.courant.groupe, { cles: liste }, this.joueur());
+        if (res && res.session) this.recevoir(res.session);
+        return { invites: Number(res && res.invites) || 0, indisponibles: Number(res && res.indisponibles) || 0 };
+    }
+
+    /**
+     * Accepte une invitation nominative reçue (#426, {@link Invitations}) : le joueur entre dans la partie, à la place
+     * qui lui était réservée (comme {@link Partie#rejoindreParCode}).
+     *
+     * @param {string} id - Identifiant de l'invitation (`invitation.id`)
+     * @param {string} nom - Nom du joueur
+     * @returns {Promise<EtatPartie>}
+     * @throws {NavinumAPIError} `INVITATION_INTROUVABLE` (expirée, annulée au lancement), `NOM_DEJA_PRIS`, `EXCLU`…
+     */
+    async accepterInvitation(id, nom) {
+        const n = typeof nom === 'string' ? nom.trim() : '';
+        if (!n) throw erreurs.creer('VALIDATION', 'Veuillez entrer votre nom.');
+        if (!id) throw erreurs.creer('INVITATION_INTROUVABLE');
+        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifiez-vous pour jouer en groupe.');
+        if (this.courant.etape !== 'hors') await this.quitter();
+
+        const data = await this.api.sessions.accepterInvitation(id, { playerName: n }, { visiteurToken: this.jeton() });
+        return this.entrer(data, n, data && data.sessionId);
     }
 
     /**
@@ -1375,6 +1418,10 @@ export class Partie {
         const humains = (session.players || []).map(p => ({ nom: p.name, score: p.score || 0, leader: Boolean(p.isLeader), moi: p.name === moi, erreurs: p.erreurs || 0, indices: p.indices || 0, verrouilles: Array.isArray(p.verrouilles) ? p.verrouilles : [], parti: p.parti === true, cooperation: Number.isInteger(p.cooperation) ? p.cooperation : 0, bot: false }));
         const joueurs = [...humains, ...Partie.botsDe(session, moi, this.courant.joueurs)];
         const joueursMax = Number.isInteger(session.maxPlayers) ? session.maxPlayers : this.courant.joueursMax;
+        // Invitations nominatives (#426) : temps restant donné par le serveur, ramené à l'horloge de l'appareil
+        const invitations = (Array.isArray(session.invitations) ? session.invitations : [])
+            .filter(i => i && typeof i.pseudo === 'string' && Number.isFinite(i.expireDans) && i.expireDans > 0)
+            .map(i => ({ pseudo: i.pseudo, expire: Date.now() + i.expireDans * 1000 }));
         const options = session.options && typeof session.options === 'object' && !Array.isArray(session.options) ? { ...session.options } : {};
         return {
             joueurs,
@@ -1382,7 +1429,8 @@ export class Partie {
             joueursMax,
             joueursMin: Number.isInteger(session.minPlayers) ? session.minPlayers : this.courant.joueursMin,
             seul: typeof session.seul === 'boolean' ? session.seul : this.courant.seul,
-            places: Number.isInteger(joueursMax) ? Math.max(0, joueursMax - humains.length) : null,
+            places: Number.isInteger(joueursMax) ? Math.max(0, joueursMax - humains.length - invitations.length) : null,
+            invitations,
             nomGroupe: session.nom || session.id || this.courant.nomGroupe,
             code: session.code || this.courant.code,
             prive: session.prive === undefined ? this.courant.prive : Boolean(session.prive),
@@ -1471,6 +1519,8 @@ export class Multijoueur {
         this.groupes = new Groupes(api.rfidGroupes);
         /** Briques d'équipe en fonctions pures (#369) : écran, arbitre, vote (voir `NavinumAPI.equipe`). */
         this.equipe = equipe;
+        /** Invitations nominatives reçues (#426) : lister, suivre en direct, refuser (voir {@link Invitations}). */
+        this.invitations = new Invitations(api);
     }
 
     /**

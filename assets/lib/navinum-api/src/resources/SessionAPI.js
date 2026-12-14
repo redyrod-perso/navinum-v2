@@ -96,6 +96,54 @@ export class SessionAPI extends BaseResource {
     }
 
     /**
+     * Invitations nominatives (#426) : le créateur invite des joueurs présents, désignés par la clé que donne la
+     * présence (`api.presence.visibles`). Chaque invitation réserve une place pendant 10 minutes.
+     * @param {string} sessionId - Identifiant de la session
+     * @param {Object} data - { cles: string[] } (20 au plus)
+     * @param {OptionsSession} [options]
+     * @returns {Promise<{session: Object, invites: number, indisponibles: number}>}
+     * @throws {NavinumAPIError} `NON_LEADER` (403), `GROUPE_COMPLET`, `JOUEUR_INDISPONIBLE`, `PARTIE_DEMARREE` (409),
+     *         `VALIDATION` (400), `TROP_DE_REQUETES` (429)
+     */
+    async inviter(sessionId, data, options = {}) {
+        return this.client.post(`${this.path(sessionId)}/inviter`, data, SessionAPI.bearer(options));
+    }
+
+    /**
+     * Invitations nominatives reçues par le visiteur (#426), encore valables, et l'autorisation de suivre son canal.
+     * @param {Object} [filtre={}] - { interactif? } : seulement celles de cet interactif
+     * @param {OptionsSession} [options] - `visiteurToken`
+     * @returns {Promise<{invitations: Array<Object>, mercure: {hub: string, jeton: string, expire: string, topic: string}}>}
+     * @throws {NavinumAPIError} `NON_IDENTIFIE` (401), `TROP_DE_REQUETES` (429)
+     */
+    async invitations(filtre = {}, options = {}) {
+        return this.client.get('/api/invitations', SessionAPI.bearer({ visiteurToken: options.visiteurToken, interactif: filtre.interactif }));
+    }
+
+    /**
+     * Accepte une invitation nominative (#426) : l'invité entre dans la partie (réponse comme {@link SessionAPI#join}).
+     * @param {string} id - Identifiant de l'invitation
+     * @param {Object} data - { playerName }
+     * @param {OptionsSession} [options] - `visiteurToken`
+     * @returns {Promise<{sessionId: string, session: Object, mercure: Object}>}
+     * @throws {NavinumAPIError} `INVITATION_INTROUVABLE` (404), `NOM_DEJA_PRIS` (409), `EXCLU` (403)…
+     */
+    async accepterInvitation(id, data, options = {}) {
+        return this.client.post(`/api/invitations/${encodeURIComponent(id)}/accepter`, data, SessionAPI.bearer({ visiteurToken: options.visiteurToken }));
+    }
+
+    /**
+     * Refuse une invitation nominative (#426) : sa place est libérée.
+     * @param {string} id - Identifiant de l'invitation
+     * @param {OptionsSession} [options] - `visiteurToken`
+     * @returns {Promise<{status: string}>}
+     * @throws {NavinumAPIError} `INVITATION_INTROUVABLE` (404)
+     */
+    async refuserInvitation(id, options = {}) {
+        return this.client.post(`/api/invitations/${encodeURIComponent(id)}/refuser`, {}, SessionAPI.bearer({ visiteurToken: options.visiteurToken }));
+    }
+
+    /**
      * Réglages du groupe par l'hôte, dans le lobby (#105) : nom d'un groupe privé, options libres publiées au groupe.
      * @param {string} sessionId - Identifiant de la session
      * @param {Object} data - { nom?, options? } (`options` : objet, ou null pour l'effacer)

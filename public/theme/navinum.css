@@ -575,6 +575,66 @@ body.nv {
 .nv-entree__code-petit { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 800; letter-spacing: 0.15em; color: var(--nv-texte); }
 .nv-entree__quitter { margin-top: auto; }
 
+/* Invitations nominatives (#426) : bouton de la salle, invités en attente, invitations reçues */
+.nv-entree__inviter { display: inline-flex; align-items: center; justify-content: center; gap: var(--nv-esp-2); }
+.nv-entree__joueur--invite { background: transparent; border: 2px dashed var(--nv-bordure); }
+.nv-entree__joueur--invite .nv-entree__pastille { opacity: 0.7; }
+.nv-entree__recues { display: flex; flex-direction: column; gap: var(--nv-esp-2); }
+.nv-entree__recue { display: flex; align-items: center; gap: var(--nv-esp-3); min-height: 56px; padding: var(--nv-esp-1) var(--nv-esp-2) var(--nv-esp-1) var(--nv-esp-3); border: 1px solid var(--nv-accent); border-radius: var(--nv-rayon); background: var(--nv-surface); }
+.nv-entree__recue .nv-entree__joueur-texte { flex: 1; }
+.nv-entree__voir { min-height: 44px; min-width: 44px; padding: 0 var(--nv-esp-3); border-radius: var(--nv-rayon-rond); font-weight: 800; }
+
+/* Écrans 4 et 5 : inviter des joueurs présents (liste à cocher, ou recherche avec suggestions) */
+.nv-entree--inviter, body.nv-avec-bandeau .nv-entree--inviter { height: 100dvh; }
+body.nv-avec-bandeau .nv-entree--inviter { height: calc(100dvh - var(--nv-bandeau-hauteur)); }
+.nv-entree--inviter .nv-entree__col--joueurs { min-height: 0; }
+.nv-entree__disponibles { display: flex; flex-direction: column; gap: var(--nv-esp-2); min-height: 0; flex: 1; margin: 0; padding: 0; border: 0; }
+.nv-entree__disponibles > .nv-entree__liste { flex: 1; min-height: 0; }
+.nv-entree__dispo { cursor: pointer; }
+.nv-entree__dispo--inactif { cursor: default; opacity: 0.75; }
+.nv-entree__case-cocher { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--nv-accent); }
+.nv-entree__cherche { position: relative; display: flex; flex-direction: column; gap: var(--nv-esp-1); }
+.nv-entree__champ { display: flex; align-items: center; gap: var(--nv-esp-2); min-height: 52px; padding: 0 var(--nv-esp-3); border: 2px solid var(--nv-bordure-forte); border-radius: var(--nv-rayon); background: var(--nv-surface); color: var(--nv-texte-doux); }
+.nv-entree__champ:focus-within { border-color: var(--nv-accent-survol); box-shadow: var(--nv-focus); }
+.nv .nv-entree__recherche { flex: 1; min-width: 0; height: 48px; border: 0; padding: 0; background: transparent; color: var(--nv-texte); font: inherit; font-size: 1.1rem; outline: none; box-shadow: none; }
+.nv-entree__recherche::placeholder { color: var(--nv-texte-doux); }
+.nv-entree__suggestions { list-style: none; margin: 0; padding: var(--nv-esp-1); display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--nv-bordure); border-radius: var(--nv-rayon); background: var(--nv-surface-haute); box-shadow: var(--nv-ombre); }
+.nv-entree__suggestions[hidden] { display: none; }
+.nv-entree__option { display: flex; align-items: center; gap: var(--nv-esp-3); width: 100%; min-height: 48px; padding: var(--nv-esp-1) var(--nv-esp-2); border: 0; border-radius: var(--nv-rayon); background: transparent; color: var(--nv-texte); font: inherit; text-align: left; cursor: pointer; }
+.nv-entree__option:hover:not(:disabled), .nv-entree__option:focus-visible { background: var(--nv-surface); }
+.nv-entree__option:disabled { cursor: default; opacity: 0.6; }
+.nv-entree__option .nv-entree__joueur-nom { flex: 1; }
+.nv-entree__option mark { background: transparent; color: var(--nv-accent); font-weight: 800; }
+.nv-entree__option .nv-entree__pastille { width: 30px; height: 30px; }
+.nv-entree__aucune { padding: var(--nv-esp-2); font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); }
+.nv-entree__choisis { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); overflow-y: auto; }
+.nv-entree__choisi { display: flex; align-items: center; gap: var(--nv-esp-2); padding: 2px 2px 2px var(--nv-esp-1); border-radius: var(--nv-rayon-rond); background: var(--nv-surface); font-weight: 700; }
+.nv-entree__choisi .nv-entree__pastille { width: 32px; height: 32px; }
+.nv-entree__retirer { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--nv-texte-doux); cursor: pointer; }
+.nv-entree__retirer:hover { background: var(--nv-surface-haute); color: var(--nv-texte); }
+
+/* Écran 6 : invitation reçue, fenêtre par-dessus le choix (en bas en portrait, au centre en paysage) */
+.nv-entree--invitation { position: relative; }
+.nv-entree__voile { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; background: color-mix(in srgb, var(--nv-fond) 70%, transparent); }
+.nv-entree__dialogue {
+    position: relative; display: flex; flex-direction: column; gap: var(--nv-esp-3); width: min(100%, 30rem);
+    max-height: 100dvh; overflow-y: auto; padding: var(--nv-esp-5) var(--nv-esp-4) var(--nv-esp-4);
+    border-radius: var(--nv-rayon-grand) var(--nv-rayon-grand) 0 0; background: var(--nv-surface-haute); box-shadow: var(--nv-ombre); text-align: center;
+}
+.nv-entree__invitation-tete { display: flex; flex-direction: column; align-items: center; gap: var(--nv-esp-2); }
+.nv-entree__invitation-titre { display: flex; flex-direction: column; gap: var(--nv-esp-1); }
+.nv .nv-entree__dialogue .nv-entree__titre { font-size: var(--nv-taille-titre-3); }
+.nv-entree__pastille--grande { width: 72px; height: 72px; font-size: 1.9rem; --nv-entree-couleur: var(--nv-joueur-1); }
+.nv-entree__invitation-partie { display: flex; align-items: center; gap: var(--nv-esp-3); padding: var(--nv-esp-2) var(--nv-esp-3); border-radius: var(--nv-rayon); background: var(--nv-surface); text-align: left; }
+.nv-entree__invitation-partie .nv-entree__joueur-texte { flex: 1; }
+.nv-entree__initiales { display: flex; }
+.nv-entree__initiales .nv-entree__pastille { width: 30px; height: 30px; font-size: 0.85rem; margin-left: -8px; border: 2px solid var(--nv-surface); }
+.nv-entree__expire { display: flex; align-items: center; justify-content: center; gap: var(--nv-esp-2); font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); font-variant-numeric: tabular-nums; }
+.nv-entree__reponses { display: grid; grid-template-columns: 1fr 1fr; gap: var(--nv-esp-2); }
+.nv-entree__lien { min-height: 44px; border: 0; background: transparent; color: var(--nv-texte-doux); font: inherit; font-size: var(--nv-taille-petite); text-decoration: underline; cursor: pointer; }
+.nv-entree__fermer { position: absolute; top: var(--nv-esp-2); right: var(--nv-esp-2); display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--nv-texte-doux); cursor: pointer; }
+.nv-entree__fermer:hover { background: var(--nv-surface); color: var(--nv-texte); }
+
 /* Téléphone couché : deux colonnes, tout visible sans défilement */
 @media (orientation: landscape) and (max-height: 500px) {
     .nv-entree { flex-direction: row; gap: var(--nv-esp-5); width: 100%; max-width: 60rem; min-height: 100dvh; padding: var(--nv-esp-3) var(--nv-esp-5); }
@@ -589,6 +649,12 @@ body.nv {
     .nv-entree__statut { padding: var(--nv-esp-3); }
     .nv-entree__col--joueurs { max-height: calc(100dvh - 2 * var(--nv-esp-3)); padding-top: var(--nv-esp-1); }
     .nv-entree__joueur { min-height: 48px; }
+    .nv-entree--inviter, body.nv-avec-bandeau .nv-entree--inviter { height: 100dvh; }
+    .nv-entree--inviter .nv-entree__col--joueurs { max-height: none; }
+    .nv-entree__voile { align-items: center; }
+    .nv-entree__dialogue { width: min(100%, 32rem); gap: var(--nv-esp-2); padding: var(--nv-esp-3) var(--nv-esp-4); border-radius: var(--nv-rayon-grand); }
+    .nv-entree__invitation-tete { flex-direction: row; text-align: left; }
+    .nv-entree__pastille--grande { width: 52px; height: 52px; font-size: 1.4rem; }
 }
 @media (orientation: landscape) and (max-height: 380px) {
     .nv-entree--choix .nv-entree__texte { font-size: var(--nv-taille-petite); }

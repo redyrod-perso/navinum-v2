@@ -99,7 +99,7 @@ export class PortailAPI {
 
     /**
      * Visiteurs présents qui se montrent aux autres (#400), pour un compte connecté.
-     * @param {{exposition?: string, q?: string}} filtre
+     * @param {{exposition?: string, interactif?: string, q?: string}} filtre
      * @param {string} token - Jeton visiteur d'un compte
      * @returns {Promise<{disponible: boolean, total: number, joueurs: Array<Object>}>}
      * @throws {UnauthorizedError} `NON_IDENTIFIE` (401, invité compris) ; {NavinumAPIError} `TROP_DE_REQUETES` (429)
@@ -107,6 +107,7 @@ export class PortailAPI {
     async presenceVisibles(filtre, token) {
         const params = new URLSearchParams();
         if (filtre.exposition) params.set('exposition', filtre.exposition);
+        if (filtre.interactif) params.set('interactif', filtre.interactif);
         if (filtre.q) params.set('q', filtre.q);
         const requete = params.toString();
         return this.client.get(`/api/portail/presence/visibles${requete ? `?${requete}` : ''}`, { headers: { Authorization: `Bearer ${token}` } });
