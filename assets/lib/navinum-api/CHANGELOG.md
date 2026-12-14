@@ -24,6 +24,11 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   - Erreurs `INVITATION_INTROUVABLE`, `JOUEUR_INDISPONIBLE`. `api.presence.visibles` accepte `interactif` et chaque
     joueur porte une `cle` propre au demandeur (jamais l'identifiant du visiteur).
 
+### Fixed
+- Thème : les écrans d'entrée (`nv-entree`) laissent libres les coins Navinum (#427) : en haut en portrait et sur
+  ordinateur, sur les côtés sur téléphone couché. Le bouton retour (saisie du code, salle d'un invité, inviter) était
+  caché sous le coin du portail. En 640 × 360, « Inviter des joueurs présents » tient sur une ligne.
+
 ## [0.61.0] - 2026-12-12
 
 ### Added

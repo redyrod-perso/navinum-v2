@@ -465,6 +465,8 @@ body.nv {
     width: min(100%, 30rem); margin-inline: auto; min-height: 100dvh;
     padding: var(--nv-esp-4) var(--nv-esp-4) var(--nv-esp-5);
     color: var(--nv-texte); font-family: var(--nv-police); line-height: 1.4;
+    /* Les coins Navinum (#427) restent libres : le retour de l'écran, en haut à gauche, passe sous eux */
+    padding-top: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge) + env(safe-area-inset-top));
 }
 .nv-entree[hidden] { display: none; }
 .nv-entree p { margin: 0; }
@@ -585,8 +587,7 @@ body.nv {
 .nv-entree__voir { min-height: 44px; min-width: 44px; padding: 0 var(--nv-esp-3); border-radius: var(--nv-rayon-rond); font-weight: 800; }
 
 /* Écrans 4 et 5 : inviter des joueurs présents (liste à cocher, ou recherche avec suggestions) */
-.nv-entree--inviter, body.nv-avec-bandeau .nv-entree--inviter { height: 100dvh; }
-body.nv-avec-bandeau .nv-entree--inviter { height: calc(100dvh - var(--nv-bandeau-hauteur)); }
+.nv-entree--inviter { height: 100dvh; }
 .nv-entree--inviter .nv-entree__col--joueurs { min-height: 0; }
 .nv-entree__disponibles { display: flex; flex-direction: column; gap: var(--nv-esp-2); min-height: 0; flex: 1; margin: 0; padding: 0; border: 0; }
 .nv-entree__disponibles > .nv-entree__liste { flex: 1; min-height: 0; }
@@ -637,7 +638,12 @@ body.nv-avec-bandeau .nv-entree--inviter { height: calc(100dvh - var(--nv-bandea
 
 /* Téléphone couché : deux colonnes, tout visible sans défilement */
 @media (orientation: landscape) and (max-height: 500px) {
-    .nv-entree { flex-direction: row; gap: var(--nv-esp-5); width: 100%; max-width: 60rem; min-height: 100dvh; padding: var(--nv-esp-3) var(--nv-esp-5); }
+    /* Coin gauche en colonne, avatar à droite : les bandes des deux côtés restent libres */
+    .nv-entree {
+        flex-direction: row; gap: var(--nv-esp-5); width: 100%; max-width: 60rem; min-height: 100dvh;
+        padding: var(--nv-esp-3) calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge) + env(safe-area-inset-right))
+            var(--nv-esp-3) calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge) + env(safe-area-inset-left));
+    }
     .nv-entree__col { flex: 1; gap: var(--nv-esp-2); }
     .nv-entree--choix .nv-entree__col--tete { justify-content: center; }
     .nv-entree__col--choix, .nv-entree__col--code { flex: 1.15; justify-content: center; }
@@ -649,7 +655,7 @@ body.nv-avec-bandeau .nv-entree--inviter { height: calc(100dvh - var(--nv-bandea
     .nv-entree__statut { padding: var(--nv-esp-3); }
     .nv-entree__col--joueurs { max-height: calc(100dvh - 2 * var(--nv-esp-3)); padding-top: var(--nv-esp-1); }
     .nv-entree__joueur { min-height: 48px; }
-    .nv-entree--inviter, body.nv-avec-bandeau .nv-entree--inviter { height: 100dvh; }
+    .nv-entree--inviter { height: 100dvh; }
     .nv-entree--inviter .nv-entree__col--joueurs { max-height: none; }
     .nv-entree__voile { align-items: center; }
     .nv-entree__dialogue { width: min(100%, 32rem); gap: var(--nv-esp-2); padding: var(--nv-esp-3) var(--nv-esp-4); border-radius: var(--nv-rayon-grand); }
@@ -660,6 +666,7 @@ body.nv-avec-bandeau .nv-entree--inviter { height: calc(100dvh - var(--nv-bandea
     .nv-entree--choix .nv-entree__texte { font-size: var(--nv-taille-petite); }
     .nv-entree__choix-icone { width: 40px; height: 40px; }
     .nv-entree__code { font-size: 2.25rem; }
+    .nv-entree__inviter { min-height: 44px; white-space: nowrap; font-size: var(--nv-taille-petite); }
 }
 
 /* ---------------------------------------------------------------- Animations (désactivées si l'utilisateur réduit les animations) */
