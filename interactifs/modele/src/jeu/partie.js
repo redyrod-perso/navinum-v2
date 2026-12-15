@@ -23,6 +23,11 @@ export function surChangement(etat, avant) {
         if (!etatLocal.config.modeBorne) memoriser();
         annoncer(titreDeFin(etat));
     }
-    if (ecran === 'accueil') { etatLocal.finEnvoyee = false; etatLocal.recordBattu = false; }
+    if (ecran === 'accueil') {
+        // Borne : après une partie, le joueur suivant donne son nom avant les écrans communs
+        if (etatLocal.finEnvoyee && etatLocal.config.modeBorne) etatLocal.pseudo = '';
+        etatLocal.finEnvoyee = false;
+        etatLocal.recordBattu = false;
+    }
     rendre();
 }

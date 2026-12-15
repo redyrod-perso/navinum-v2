@@ -92,6 +92,9 @@ npm run dev     # Vite ; /build, /theme et /config.js relayés vers le Navinum l
 
 - `public/navinum.json` : manifeste (configuration, épreuve, événements `{nom}.*`, gamification). Monter sa
   `version` à chaque changement, sinon les nouvelles règles ne sont pas importées.
+- Entrée en partie : les écrans communs de la librairie (`src/ecrans/accueil.js`, `api.multijoueur.entree`). Places
+  à régler dans le manifeste, `x-navinum.joueurs` à la racine du `configSchema` (copié : `{{ "min": 1, "max": 8,
+  "seul": true }}` ; ex. `{{ "min": 2, "max": 4 }}` pour 2 à 4 joueurs sans « Jouer seul »).
 - `src/logique/` : règles du jeu en fonctions pures, testées par `npm test` ; `src/logique/briques.js` : briques
   d'équipe de la librairie (écran selon l'étape, arbitre, vote), chargées pour `npm test` par `tests/navinum.js` ;
   `src/etat.js` : état de la page ;
@@ -159,7 +162,8 @@ for racine, _, fichiers in os.walk(dossier):
     for nom_fichier in fichiers:
         chemin = os.path.join(racine, nom_fichier)
         try:
-            texte = open(chemin, encoding='utf-8').read().replace(libelle, '').replace(nom, '')
+            # `.modele()` : méthode de la librairie (écrans communs d'entrée, `entree.modele()`), pas le nom du modèle
+            texte = open(chemin, encoding='utf-8').read().replace(libelle, '').replace(nom, '').replace('.modele()', '')
         except UnicodeDecodeError:
             continue
         restes += [f'{chemin}: {m}' for m in sorted(set(re.findall(r'\w*[ée]nigm\w*|modele', texte, re.IGNORECASE)))]

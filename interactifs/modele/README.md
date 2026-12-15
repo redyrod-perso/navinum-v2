@@ -10,14 +10,22 @@ npm run dev                               # Vite ; /build, /theme et /config.js 
 ```
 
 - `public/navinum.json` : manifeste (configuration, énigmes avec solution **secrète**, épreuve, gamification et
-  médaille).
+  médaille, places de la partie).
+- **Places de la partie** (`x-navinum.joueurs`, à la racine du `configSchema`) : le modèle déclare
+  `{ "min": 1, "max": 8, "seul": true }`. À régler pour chaque jeu, par exemple :
+  - `{ "min": 2, "max": 4 }` : jeu à deux joueurs au moins, quatre au plus, sans « Jouer seul » ;
+  - `{ "min": 1, "max": 6, "seul": true }` : de un à six, avec « Jouer seul » (un bot éventuel s'ajoute par
+    `x-navinum.bot`).
+
+  `max` : places de la partie (le champ `joueursMax` de la configuration peut les réduire, jamais les augmenter) ;
+  `min` : joueurs nécessaires pour lancer ; `seul` : troisième choix « Jouer seul » sur le premier écran.
 - `src/logique/` : les règles du jeu en fonctions pures (sans DOM), testées par `npm test` (`tests/`). De la
   librairie, seulement ses **briques d'équipe** (`briques.js` : `ecranDe()` ici ; un jeu d'équipe y ajoute
   `arbitre()` et le vote), lues sur `NavinumAPI` ; `tests/navinum.js` les charge pour `npm test`.
 - `src/affichage/dom.js` : rendu sans framework (jamais de HTML construit à partir de textes), qui garde la saisie et
   le focus d'un rendu à l'autre, et annonces aux lecteurs d'écran.
 - `src/etat.js` : l'état de la page, à un seul endroit, et la librairie `api` créée une fois.
-- `src/ecrans/` : un fichier par écran (`accueil.js`, `salon.js`, `jeu.js`, `fin.js`), `commun.js` pour ce qu'ils
+- `src/ecrans/` : un fichier par écran (`accueil.js`, `jeu.js`, `fin.js`), `commun.js` pour ce qu'ils
   partagent, `rendre.js` qui choisit l'écran d'après l'état de la partie (`ecranDe()`).
 - `src/jeu/` : actions du joueur (`actions.js` : appel avec bouton désactivé et erreur affichée, mémoire, actions du
   bandeau) et déroulement de la partie (`partie.js` : fin, événement de fin, record).

@@ -42,10 +42,11 @@ test('classement du meilleur score au moins bon, sans modifier l\'état', () => 
 });
 
 test('mémoire du joueur : départ sûr, record qui ne baisse jamais', () => {
-    assert.deepEqual(memoireDepart(null), { groupe: '', record: 0 });
-    assert.deepEqual(memoireDepart({ groupe: 'Les curieux', record: 4.7 }), { groupe: 'Les curieux', record: 4 });
-    assert.deepEqual(memoireDepart({ groupe: 42, record: -1 }), { groupe: '', record: 0 });
-    const depart = { groupe: 'G', record: 3 };
-    assert.deepEqual(memoireApresPartie(depart, 5), { memoire: { groupe: 'G', record: 5 }, battu: true });
+    assert.deepEqual(memoireDepart(null), { record: 0 });
+    assert.deepEqual(memoireDepart({ record: 4.7 }), { record: 4 });
+    // Ancienne mémoire (dernier groupe, avant les écrans communs d'entrée #433) : le groupe est oublié
+    assert.deepEqual(memoireDepart({ groupe: 'Les curieux', record: -1 }), { record: 0 });
+    const depart = { record: 3 };
+    assert.deepEqual(memoireApresPartie(depart, 5), { memoire: { record: 5 }, battu: true });
     assert.deepEqual(memoireApresPartie(depart, 2), { memoire: depart, battu: false });
 });

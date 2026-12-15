@@ -57,7 +57,7 @@ réponse, tient les scores et désigne le gagnant. Son organisation est **celle 
   son test. Seule exception : les briques d'équipe de la librairie, fonctions pures elles aussi, par
   `src/logique/briques.js` (voir « Briques d'équipe ») ;
 - `src/etat.js` : l'état de la page, **à un seul endroit**, et la librairie `api` créée une fois ;
-- `src/ecrans/` : un fichier par écran (accueil, salon, jeu, fin…), `commun.js` pour ce qu'ils partagent, `rendre.js`
+- `src/ecrans/` : un fichier par écran (accueil, jeu, fin…), `commun.js` pour ce qu'ils partagent, `rendre.js`
   qui choisit l'écran d'après l'état de la partie ;
 - `src/jeu/` : ce que fait le jeu en réponse au joueur et à la partie (actions, déroulement ; dans un jeu plus riche :
   arbitrage, verdict, bot, commandes…) ;
@@ -81,9 +81,9 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 | Joueur connecté par le portail, ou pseudo saisi sur une borne | `api.auth.exigerJoueur()` / `api.auth.connecter({ pseudo, memoriser: false })` |
 | Coins Navinum (portail et plein écran à gauche ; avatar, profil, « Ce n'est pas moi » à droite) | `api.bandeau.afficher()` |
 | Commande générale du jeu (bascule « Règles ») dans l'écran du jeu ; score façon arcade | bouton du jeu ; classes `nv-arcade`, `api.arcade.formaterScore()` |
-| Mémoire du joueur d'une partie à l'autre (dernier groupe, record) | `api.memoire.lire()` / `ecrire()` |
-| Partie de groupe : lobby, leader, démarrage commun, temps réel | `api.multijoueur.partie()`, `rejoindre`, `demarrer` (en ligne : `creer`, `rejoindreParCode`, voir ci-dessous) |
-| Écrans d'entrée en partie à plusieurs (créer, rejoindre par code ou lien, salle d'attente, lancer), communs à tous les jeux | `api.multijoueur.entree(partie, { lancer })`, `entree.afficher(element)`, `entree.demarrer()` (#426, voir ci-dessous) |
+| Mémoire du joueur d'une partie à l'autre (record) | `api.memoire.lire()` / `ecrire()` |
+| Partie de groupe : créateur, démarrage commun, temps réel ; retour après un rechargement | `api.multijoueur.partie()`, `demarrer`, `partie.reprendre()` |
+| Écrans d'entrée en partie à plusieurs (créer, rejoindre par code ou lien, jouer seul, salle d'attente, lancer), communs à tous les jeux ; places déclarées dans `x-navinum.joueurs` | `api.multijoueur.entree(partie, { lancer, seulChoisi })`, `entree.afficher(element)`, `entree.demarrer()` (`src/ecrans/accueil.js`, #426, #433, voir ci-dessous) ; en mode borne, nom demandé avant |
 | Réponses vérifiées par le serveur (solutions jamais envoyées au navigateur) | épreuve `/enigmes`, `partie.verifier(reponse, { element })` |
 | XP et médailles | `api.gamification.evenement('enigmes.terminees', …)` + règles du manifeste |
 | Thème marque blanche (facultatif) | classes `nv-*`, variables `--nv-*` (`src/styles.css`) |
@@ -169,6 +169,12 @@ la partie les donne : `joueursMax`, `joueursMin`, `seul`.
 - **« Jouer seul »** : `seulChoisi: async () => { await entree.creer(); if (partie.etat().etape === 'lobby') await
   entree.lancer(); }` (erreurs affichées par les écrans communs) ; le serveur ajoute le bot éventuel (`x-navinum.bot`).
 - **Mode borne** : demandez le nom (`api.auth.connecter({ pseudo, memoriser: false })`) **avant** les écrans communs.
+
+**Exemple le plus court** : le modèle (`interactifs/modele/src/ecrans/accueil.js`, #433), donc tout jeu créé par
+`bin/nouvel-interactif`. Il montre les écrans en pleine page (classe `en-page--entree` de `src/styles.css`), la
+présentation dessous, « Jouer seul », le retour après un rechargement et l'entrée par le lien (`src/main.js`), le nom
+demandé sur une borne, et déclare `"joueurs": { "min": 1, "max": 8, "seul": true }` (à régler pour le nouveau jeu,
+voir son README).
 
 Autres options d'`entree()` : `nom` (sinon le pseudo du joueur), `jeu` (sinon le `libelle` du manifeste), `seul` (forcer
 l'affichage de « Jouer seul »), `creer` (options de `partie.creer`), `adresse`. Pour un rendu propre au jeu,
