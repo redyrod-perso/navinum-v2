@@ -18,6 +18,7 @@
 {% set exposition = parcours.expositionsTriees|first %}
 <form class="card card-body mb-4" method="post" action="{{ path('admin_parcours_adresse', {id: parcours.id, placement: placement.id}) }}">
     <input type="hidden" name="_token" value="{{ csrf_token('placement' ~ parcours.id) }}">
+    <h2 class="h5">Étape</h2>
     <div class="mb-3">
         <label class="form-label fw-semibold" for="titre-etape">Titre de l'étape</label>
         <input class="form-control" id="titre-etape" name="titre" value="{{ placement.titre }}" maxlength="255" placeholder="{{ titre_repli }}" aria-describedby="titre-aide">
@@ -32,9 +33,9 @@
     <div><button class="btn btn-outline-primary">Enregistrer le titre et l'adresse</button></div>
 </form>
 
-{{ include('admin/_config_formulaire.html.twig', {csrf_id: 'config' ~ placement.id, annuler: path('admin_parcours_show', {id: parcours.id}), reinitialiser: 'Revenir à la configuration de l\'interactif ?'}) }}
+{{ include('admin/_config_formulaire.html.twig', {csrf_id: 'config' ~ placement.id, annuler: path('admin_parcours_show', {id: parcours.id}), reinitialiser: 'Revenir à la configuration de l\'interactif pour tous les réglages ?', reprise: 'de l\'interactif'}) }}
 {% endblock %}
 
 {% block javascripts %}
-{{ include('admin/_config_script.html.twig') }}
+{{ include('admin/_config_script.html.twig', {reprise: 'de l\'interactif'}) }}
 {% endblock %}

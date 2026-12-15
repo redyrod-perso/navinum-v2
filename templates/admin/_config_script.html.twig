@@ -1,112 +1,39 @@
-{# Éditeur json-editor du formulaire de configuration (variable : schema). #}
+{# Formulaire de configuration en onglets (#410) : json-editor 2.15.1 servi par Navinum (AssetMapper, #224), un éditeur
+   par onglet, module assets/admin/configuration.js. Variables : schema, onglets, onglet, base, erreurs_onglets, reprise. #}
 {% if schema %}
-{# json-editor 2.15.1 servi par Navinum (AssetMapper, #224) ; secours : _editeur_secours.html.twig #}
+<style>
+    /* Champ modifié ici, différent de la valeur reprise (#410) */
+    #config-form .nv-modifie { border-inline-start: 3px solid var(--bs-warning); padding-inline-start: .75rem; }
+</style>
+<script type="application/json" id="config-donnees">{{ {
+    onglets: onglets,
+    ouvert: onglet,
+    base: base,
+    erreurs: erreurs_onglets|map(m => m|length),
+    reprise: reprise,
+}|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
 <script type="module">
-import { JSONEditor } from '@json-editor/json-editor';
+import { configurer } from 'admin/configuration';
 
-(() => {
-    JSONEditor.defaults.languages.fr = {
-        error_notset: 'Ce champ est obligatoire', error_notempty: 'Valeur obligatoire', error_enum: 'Valeur non autorisée',
-        error_type: 'Type attendu : {{ '{{0}}' }}', error_minLength: 'Au moins {{ '{{0}}' }} caractère(s)', error_maxLength: 'Au plus {{ '{{0}}' }} caractère(s)',
-        error_minimum_incl: 'Doit être ≥ {{ '{{0}}' }}', error_maximum_incl: 'Doit être ≤ {{ '{{0}}' }}',
-        error_minItems: 'Au moins {{ '{{0}}' }} élément(s)', error_maxItems: 'Au plus {{ '{{0}}' }} élément(s)', error_pattern: 'Format invalide',
-        button_collapse: 'Replier', button_expand: 'Déplier', button_add_row_title: 'Ajouter : {{ '{{0}}' }}',
-        button_delete_row_title: 'Supprimer : {{ '{{0}}' }}', button_delete_row_title_short: 'Supprimer',
-        button_move_up_title: 'Monter', button_move_down_title: 'Descendre',
-        button_delete_all_title: 'Tout supprimer', button_delete_last_title: 'Supprimer le dernier {{ '{{0}}' }}',
-        button_copy_row_title_short: 'Dupliquer', button_copy_row_title: 'Dupliquer {{ '{{0}}' }}',
-        button_save: 'Enregistrer', button_cancel: 'Annuler', button_add: 'Ajouter', button_delete: 'Supprimer',
-        delete_confirm: 'Supprimer cet élément ?',
-    };
-    JSONEditor.defaults.language = 'fr';
-
-    const schema = {{ schema|json_encode|raw }};
-    const textarea = document.getElementById('config-json');
-    let startval;
-    try { startval = JSON.parse(textarea.value); } catch (e) { startval = undefined; }
-
-    const editor = new JSONEditor(document.getElementById('config-editor'), {
-        schema,
-        startval,
-        theme: 'bootstrap5',
-        disable_properties: true,
-        disable_edit_json: true,
-        prompt_before_delete: true,
-        show_errors: 'interaction',
-        array_controls_top: false,
-    });
-    const sync = () => { textarea.value = JSON.stringify(editor.getValue(), null, 2); };
-    editor.on('change', sync);
-
-    // Erreurs listées à côté du formulaire (#225), champs nommés par leur titre comme côté serveur
-    // (ConfigSchema::messages) : « Durée » (Étape 2 › Élément 3) : message.
-    const boite = document.createElement('div');
-    boite.className = 'alert alert-danger d-none';
-    boite.setAttribute('role', 'alert');
-    boite.tabIndex = -1;
-    document.getElementById('config-form').prepend(boite); // en tête du formulaire, comme les erreurs du serveur
-    const afficher = (titre, lignes) => {
-        boite.replaceChildren();
-        const p = document.createElement('p');
-        p.className = 'fw-semibold mb-1';
-        p.textContent = titre;
-        const ul = document.createElement('ul');
-        ul.className = 'mb-0';
-        for (const ligne of lignes) {
-            const li = document.createElement('li');
-            li.textContent = ligne;
-            ul.append(li);
-        }
-        boite.append(p, ul);
-        boite.classList.remove('d-none');
-        boite.focus();
-    };
-    const masquer = () => boite.classList.add('d-none');
-    const titreDe = (chemin) => editor.getEditor(chemin)?.schema?.title || null;
-    const libelle = (erreur) => {
-        const segments = erreur.path.split('.').slice(1); // sans « root »
-        const titres = [];
-        let chemin = 'root';
-        segments.forEach((segment, i) => {
-            const parent = chemin;
-            chemin += '.' + segment;
-            if (/^\d+$/.test(segment)) {
-                const liste = titres.pop() ?? 'Élément';
-                const titreItem = editor.getEditor(parent)?.schema?.items?.title;
-                titres.push(titreItem ? `${titreItem} ${Number(segment) + 1}` : `${liste} n° ${Number(segment) + 1}`);
-            } else {
-                titres.push(titreDe(chemin) || segment);
-            }
-        });
-        const champ = titres.pop();
-        const ou = titres.length ? ` (${titres.join(' › ')})` : '';
-        return `${champ ? `« ${champ} »` : 'La configuration'}${ou} : ${erreur.message}`;
-    };
-
-    document.getElementById('apply-json').addEventListener('click', () => {
-        try {
-            editor.setValue(JSON.parse(textarea.value));
-            masquer();
-        } catch (e) {
-            afficher('Le JSON n\'est pas valide : le formulaire n\'a pas été modifié.', [e.message]);
-        }
-    });
-
-    document.getElementById('config-form').addEventListener('submit', (event) => {
-        if (event.submitter && event.submitter.name === 'reset') return;
-        sync();
-        const errors = editor.validate();
-        if (errors.length) {
-            event.preventDefault();
-            editor.options.show_errors = 'always';
-            editor.onChange();
-            afficher(`${errors.length} champ(s) à corriger avant d'enregistrer :`, errors.map(libelle));
-        } else {
-            masquer();
-        }
-    });
-    document.getElementById('config-editor').dataset.pret = '1';
-})();
+configurer(document.getElementById('config-form'), JSON.parse(document.getElementById('config-donnees').textContent));
 </script>
-{{ include('admin/_editeur_secours.html.twig', {editeur: 'config-editor'}) }}
+{# Secours (#224) : si le module n'a pas pu se charger, le JSON complet (envoyé au serveur, qui le valide) s'affiche #}
+<script>
+window.addEventListener('load', () => {
+    const onglets = document.getElementById('config-onglets');
+    if (!onglets || onglets.dataset.pret) return;
+    const message = document.createElement('div');
+    message.className = 'alert alert-warning';
+    message.setAttribute('role', 'alert');
+    message.textContent = 'L’éditeur de formulaire n’a pas pu se charger. Modifiez le JSON ci-dessous, puis enregistrez : le serveur le vérifie.';
+    onglets.replaceWith(message);
+    document.querySelectorAll('#config-form [data-panneau]').forEach((p) => p.remove());
+    const json = document.getElementById('config-json');
+    json.classList.remove('d-none');
+    json.classList.add('form-control', 'font-monospace', 'mb-3');
+    json.rows = 18;
+    json.removeAttribute('aria-hidden');
+    json.removeAttribute('tabindex');
+});
+</script>
 {% endif %}

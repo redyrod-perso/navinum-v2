@@ -112,7 +112,7 @@ final class InteractifConfigurationTest extends WebTestCase
         // Réinitialisation : retour aux défauts du manifeste
         $this->login($client);
         $crawler = $client->request('GET', $page);
-        $client->submit($crawler->selectButton('Réinitialiser')->form());
+        $client->submit($crawler->filter('#config-form button[name="reset"]')->form());
         $this->assertResponseRedirects('/admin/interactifs');
         $em->clear();
         $this->assertNull($em->find(Interactif::class, $interactif->getId())->getConfiguration());

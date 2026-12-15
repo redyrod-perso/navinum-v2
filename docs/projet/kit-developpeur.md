@@ -950,6 +950,48 @@ await api.memoire.effacer();              // « Recommencer de zéro »
   `"options": { "enum_titles": [ … ] }` (la configuration garde les valeurs) ; un `oneOf` devient un menu qui choisit
   la forme par son `title`. Côté serveur, une erreur dans un `oneOf` donne un seul message général (« doit
   correspondre à une seule des formes permises »), sans le champ fautif.
+- **Onglets du formulaire de l'admin (`x-navinum.ui.onglets`, #410)** : le formulaire de configuration (d'un
+  interactif comme d'une étape) est découpé en onglets : **Général** (réglages communs, voir ci-dessous), puis les
+  onglets du jeu, puis **Configuration complète** (le JSON entier). Chaque onglet a deux vues : le formulaire, et le
+  JSON de ses seuls champs (« Vérifier », « Appliquer » ; une clé d'un autre onglet est refusée). Le jeu déclare ses
+  onglets à la racine du `configSchema` :
+
+  ```json
+  "x-navinum": { "ui": { "onglets": [
+    { "id": "partie", "titre": "Partie", "champs": ["mode", "duree", "nbEnigmes"] },
+    { "id": "contenu", "titre": "Énigmes", "champs": ["enigmes"] }
+  ] } }
+  ```
+
+  Règles : un onglet regroupe des **champs de premier niveau entiers** (pas `enigmes.0.solution`) ; **chaque champ du
+  jeu est dans un seul onglet**, et dans un onglet (un champ oublié est une erreur) ; des champs liés par une règle de
+  la racine du schéma (`if`/`then`/`else`, `oneOf`, `anyOf`, `allOf`, `not`, `dependencies`, `dependentRequired`,
+  `dependentSchemas`) vont dans le **même onglet** ; `id` en minuscules, chiffres et tirets, différent de `general`,
+  `editeur` et `complet` (réservés) ; un réglage commun n'est jamais listé (il est dans Général). **Sans
+  déclaration, un seul onglet « Jeu »** avec tous les champs du jeu. L'import (`app:interactif:import`, admin)
+  **refuse** une déclaration fautive, et un test garde-fou vérifie les manifestes livrés
+  (`tests/Unit/Service/OngletsConfigurationTest.php`). Les autres indications de `x-navinum.ui` sont ignorées. Les
+  clés restent au même niveau de la configuration : les onglets ne changent rien à ce que le jeu reçoit. Une épreuve
+  peut lire un champ d'un autre onglet (`nombre: "/nbQuestions"`) : le serveur valide le tout, et l'erreur sur ce
+  champ nomme l'onglet de la liste qui le lit. Exemples : le modèle, le quiz, WorldTrip.
+- **Réglages communs et noms réservés (onglet Général, #410)** : Navinum fournit lui-même, avec un titre et une aide
+  écrits une fois, les réglages que lit le socle ; **un jeu n'a plus à les déclarer**. S'il les déclare encore, sa
+  déclaration l'emporte (bornes, titre) et le champ reste dans Général. Ces noms sont réservés : ne les employez pas
+  pour autre chose.
+  - `joueursMax` (si `x-navinum.joueurs` est déclaré) : joueurs au plus dans une partie, entre `min` et `max` de la
+    déclaration ; ne peut que réduire les places (voir « Places d'une partie »).
+  - le champ du bot, nommé par `x-navinum.bot.champ` (`niveauBot` par défaut, si `x-navinum.bot` est déclaré) : niveau
+    du bot, parmi `niveaux`, défaut `defaut`.
+  - `vocal` (si `x-navinum.vocal` est déclaré) : `false` coupe les messages vocaux pour cette étape.
+  - `modeBorne` (**tous les jeux**) : appareil partagé. Le joueur saisit son pseudo sur place, il est déconnecté à la
+    fin de chaque partie, rien n'est conservé sur l'appareil, et un nouveau joueur reprend le même lancement sans
+    hériter des gains du précédent ; les messages vocaux sont coupés. Le jeu le lit dans `config.modeBorne` s'il doit
+    adapter son écran de fin (« Joueur suivant »).
+  - `bandeau` (**tous les jeux**, défaut `true`) : le jeu affiche le bandeau Navinum (`api.bandeau.afficher()`) sauf
+    si `config.bandeau === false` (affichage plein écran). Le socle ne l'affiche pas à sa place : un jeu qui ne lit
+    pas `bandeau` doit le faire pour que le réglage serve.
+- **`titre` libéré (#464)** : le titre d'une étape n'est plus dans la configuration (champ dédié de l'étape). Un jeu
+  peut donc avoir son propre champ `titre`, réglage du jeu comme un autre (cas de la malle à ranger).
 - **Champs secrets** : `"x-navinum": { "secret": true, "verification": { "type": "egalite" | "zone", "tolerance": … },
   "revele": [champs] }` ; jamais envoyés au navigateur, comparés par le serveur. Pas de `default` sur un secret.
   - **Exemple avec ses secrets (#392)** : le manifeste est public, ses valeurs par défaut aussi. Une liste par défaut

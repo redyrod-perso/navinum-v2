@@ -18,6 +18,23 @@
   en exemple) et « Adresse de l'étape dans le portail » (slug), enregistrés ensemble (route `admin_parcours_adresse`).
   Changer le titre ne change pas l'adresse ; vider l'adresse la recalcule depuis le nouveau titre. Le titre n'est pas
   un réglage du jeu : il n'est pas dans la configuration (JSON) de l'étape.
+- **Configuration en onglets (#410)** : pages de configuration d'un interactif (`/admin/interactifs/<id>/configuration`)
+  et d'une étape (`…/config`), communes (`_config_formulaire.html.twig`, `_config_script.html.twig`, module
+  `assets/admin/configuration.js`, service `App\Service\OngletsConfiguration`, `OngletsConfigurationTrait`). Onglets
+  ARIA (`tablist`, flèches, Début, Fin) : **Général** (réglages communs construits par Navinum d'après les déclarations
+  `x-navinum` : joueurs maximum, niveau du bot, messages vocaux, et pour tous les jeux mode borne et bandeau), les
+  onglets du jeu (`x-navinum.ui.onglets`, sinon « Jeu »), **Configuration complète** (le JSON entier ; ses clés
+  inconnues du schéma sont conservées). `?onglet=<id>` ouvre un onglet (inconnu : Général) et l'adresse suit l'onglet
+  ouvert ; la page du parcours donne, sous chaque étape, une ligne « Onglets : » qui y mène. Un éditeur json-editor par
+  onglet ; vue JSON par onglet (« Vérifier », « Appliquer », clé d'un autre onglet refusée). Chaque champ dit s'il est
+  **modifié ici** ou **repris** (de l'interactif pour une étape, du manifeste pour l'interactif), avec retour à la
+  valeur reprise par champ, par onglet, ou pour tout (« Tout revenir… », qui efface la configuration). Les **secrets
+  sont masqués `•••`** dans les vues JSON ; un masque laissé tel quel garde la valeur (navigateur et serveur :
+  `OngletsConfiguration::restaurerSecrets`). Le serveur valide toujours le tout (schéma complété des réglages communs)
+  et range ses erreurs par onglet (compteur sur l'onglet, focus sur le premier en erreur) ; seuls les écarts à la base
+  sont enregistrés (une valeur restée au défaut d'un réglage commun ne l'est jamais). Un avertissement retient la page
+  quand des changements ne sont pas enregistrés. Secours : si le module ne se charge pas, le JSON complet s'affiche.
+  Les droits par onglet viendront avec #466.
 - **CRUD de l'admin (#227)** :
   - **CSRF** : `checkCsrf($request, $id)` (`VerificationCsrfTrait`, utilisé par `AbstractCrudController` et par les
     contrôleurs hors CRUD : intégrations, médiathèque, pages légales, santé). Un jeton invalide donne partout une

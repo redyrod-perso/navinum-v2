@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Le_jeu_de_l%27oie._Jeux_des_filles_Jeux_des_gar%C3%A7ons._Paris_Mus%C3%A9es_20231013163121.jpg",
     "licence": "CC0"
   },
-  "version": "1.6.1",
+  "version": "1.6.2",
   "editeur": "Navinum",
   "description": "Quiz à choix multiples en groupe : un leader choisit le thème, tous les joueurs du groupe répondent aux mêmes questions et les scores s'affichent en temps réel.",
   "source_type": "html5",
@@ -33,7 +33,13 @@
   ],
   "configSchema": {
     "x-navinum": {
-      "joueurs": { "min": 1, "max": 50, "seul": true }
+      "joueurs": { "min": 1, "max": 50, "seul": true },
+      "ui": {
+        "onglets": [
+          { "id": "partie", "titre": "Partie", "champs": ["tempsParQuestion", "nbQuestions"] },
+          { "id": "contenu", "titre": "Contenu", "champs": ["themes"] }
+        ]
+      }
     },
     "$schema": "http://json-schema.org/draft-07/schema#",
     "title": "Configuration du quiz",
