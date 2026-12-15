@@ -43,7 +43,7 @@ final class TempsReelChronologieCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        $journaux = $input->getOption('journal') ?: (glob($this->dossierLogs.'/temps_reel*.log') ?: []);
+        $journaux = $input->getOption('journal') ?: Chronologie::journaux($this->dossierLogs);
         sort($journaux);
         foreach ([...$journaux, ...array_filter($input->getOption('hub'), static fn (string $f) => '-' !== $f)] as $fichier) {
             if (!is_readable($fichier)) {
@@ -57,7 +57,7 @@ final class TempsReelChronologieCommand extends Command
         }
 
         $partie = (string) $input->getArgument('partie');
-        $evenements = Chronologie::assembler($partie, self::lignes($journaux), self::lignes($input->getOption('hub')),
+        $evenements = Chronologie::assembler($partie, Chronologie::lignes($journaux), Chronologie::lignes($input->getOption('hub')),
             $input->getOption('sans-signaux') ? ['partie.signal'] : []);
         if ([] === $evenements) {
             $io->warning(\sprintf('Rien pour la partie « %s ».', $partie));
@@ -74,26 +74,5 @@ final class TempsReelChronologieCommand extends Command
         ], $evenements));
 
         return Command::SUCCESS;
-    }
-
-    /**
-     * Lignes des fichiers donnés (« - » : entrée standard), lues au fil de l'eau.
-     *
-     * @param list<string> $fichiers
-     *
-     * @return \Generator<string>
-     */
-    private static function lignes(array $fichiers): \Generator
-    {
-        foreach ($fichiers as $fichier) {
-            $flux = fopen('-' === $fichier ? 'php://stdin' : $fichier, 'r');
-            if (false === $flux) {
-                continue;
-            }
-            while (false !== ($ligne = fgets($flux))) {
-                yield $ligne;
-            }
-            fclose($flux);
-        }
     }
 }
