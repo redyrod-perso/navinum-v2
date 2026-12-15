@@ -70,6 +70,13 @@ npm run tournoi                       # bot (#334) : centaines de manches simul�
     l'état partagé est relu (2 s, 4 s, puis 8 s) ; un joueur ne reste plus « En attente de l'hôte… ». Repères du
     journal `attente.*` (`manche-<n>`, `fin-<n>`, n à partir de 0) ; `attendreAnnonce` dans `src/logique/reseau.js`
     (testé). Le départ de la partie (salle d'attente) est attendu par les écrans communs (librairie 0.65.0).
+  - **Hôte en veille (1.15.1, #441)** : l'hôte qui met son téléphone en veille cède sa place tout de suite
+    (`partie.arbitre()`, librairie 0.66.0) : le suivant simule les ennemis et annonce la manche suivante. Revenu, il ne
+    redevient hôte qu'après avoir relu l'état, et l'annonce de fin passe par `ecrireFinDeManche()` (une fin déjà
+    annoncée n'est jamais réécrite). Redevenu hôte, il applique encore 2 s l'état des ennemis de son remplaçant
+    (rejoué par le hub à la reconnexion) au lieu de repartir de son état d'avant la veille. Absent de la présence plus
+    de 5 s, son mineur disparaît et reprend au bord à son retour (comme un téléphone éteint). `estHote()`,
+    `ecrireFinDeManche()` et `ennemisRecus()` dans `src/logique/reseau.js` (testés).
   - Salle d'attente `api.multijoueur` : créer une partie (groupe privé, au niveau à reprendre ou au premier : option
     `niveau` de la partie), la rejoindre par son code ou le lien d'invitation (« Inviter un proche dans le groupe » :
     feuille de partage, sinon copie) ; joueurs présents avec couleur, initiale et place de départ ; seul, le bot et son

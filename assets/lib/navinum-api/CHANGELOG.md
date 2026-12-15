@@ -7,6 +7,22 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.66.0] - 2026-12-14
+
+### Fixed
+- **Arbitre en veille** (#441) : une page cachée pendant la partie (téléphone en veille, autre application ou onglet,
+  page gelée `freeze`) ferme aussitôt son flux temps réel : le hub la sort de la présence et `partie.arbitre()` désigne
+  le joueur suivant sur les autres appareils, sans attendre que le hub constate la coupure (jusqu'à plusieurs minutes
+  pour un téléphone en veille). La page elle-même ne se compte plus comme arbitre. Revenue, elle rouvre le flux (avec
+  `Last-Event-ID`), relit l'état de la session et l'état partagé, et ne redevient arbitre qu'ensuite : elle ne refait
+  pas une tâche déjà faite par son remplaçant. Journal : `presence.retrait`, `presence.reprise`,
+  `connexion.suspendue`. Délai avant le retrait : `Partie.RETRAIT_CACHEE` (0 ms par défaut). Les jeux doivent passer
+  par `partie.arbitre()` (le calcul pur `NavinumAPI.equipe.arbitre()` ignore le retrait).
+
+### Added
+- `api.tempsReel.suivre()` : la fonction d'arrêt porte `suspendre()` (connexion fermée sans reconnexion, jusqu'au
+  prochain `relancer()`).
+
 ## [0.65.0] - 2026-12-14
 
 ### Fixed

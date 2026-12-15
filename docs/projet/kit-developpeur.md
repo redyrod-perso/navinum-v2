@@ -297,6 +297,20 @@ await partie.etatPartage.modifier((etat) => {
 - **Arbitre** : premier joueur humain présent dans l'ordre de la partie (jamais un bot ni un joueur parti), le même
   sur tous les appareils. Le relire à chaque `onChange` : quand l'hôte ferme sa page, le suivant prend la main. Hors
   ligne (joueur et bot sur l'appareil) : `NavinumAPI.equipe.arbitre(joueurs, [], moi)`.
+- **Ce que fait l'arbitre, et ce qu'il ne doit jamais supposer** (#441, librairie 0.66.0) : il fait les tâches
+  communes (départ, fin du temps, annonce de la manche suivante, clôture d'un vote), une à la fois. Il ne doit jamais
+  supposer qu'il est toujours l'arbitre, ni que la tâche n'a pas déjà été faite :
+  - en ligne, **toujours `partie.arbitre()`**, jamais le calcul pur `NavinumAPI.equipe.arbitre()` : une page cachée
+    pendant la partie (téléphone en veille, autre application) quitte la présence et cède l'arbitrage tout de suite ;
+    revenue, elle ne le reprend qu'après avoir relu l'état de la session et l'état partagé. Seule la partie le sait ;
+  - le relire **au moment d'agir** (à chaque image ou à chaque `onChange`), pas une fois pour toutes ;
+  - écrire chaque tâche par **`etatPartage.modifier(fn)`**, et dans `fn` vérifier sur l'état relu qu'elle n'est pas
+    déjà faite (`if (p.fins?.[n]) return p;`) : deux appareils peuvent se croire arbitres un instant (présence en
+    cours de mise à jour) ; la version de l'état partagé et ce test évitent toute double annonce ;
+  - une tâche faite par un autre arbitre est **reçue comme un état**, pas comme un événement (voir « Attente
+    garantie ») : l'arbitre qui revient la voit dans l'état relu.
+  Exemples : Dévoilement (`estHote()`, `ecrireFinDeManche()` dans `src/logique/reseau.js`), Malle à ranger
+  (`estArbitre()` dans `src/reseau/equipe.js`).
 - **Vote** : `ouvrirVote`, `voter` (sur le vote vu, reconnu par son heure `a` ; un non le refuse tout de suite),
   `cloreVote` (par l'arbitre : `accepte` quand tous les présents ont dit oui, les bots passés dans `bots` disent
   toujours oui ; `annule` après 20 s, réglable par `duree`). Chaque fonction rend null quand l'action ne tient plus :

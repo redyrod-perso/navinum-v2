@@ -220,6 +220,43 @@ export function finPrete(suiveurs, depuis, maintenant, { attente = 300, delai = 
     return ecoule >= delai || (ecoule >= attente && suiveurs.every((s) => !s || s.chemin.length === 0));
 }
 
+/**
+ * Cet appareil est-il l'hôte des ennemis ? L'arbitre de la librairie (`partie.arbitre()`) : une page en veille le cède
+ * au suivant et ne le reprend qu'après avoir relu l'état (#441). Pas pendant un moment cédé à un hôte de rang inférieur
+ * (`cede`, heure `performance.now()`), ni avant d'avoir reçu l'instantané d'une manche rejointe en cours.
+ */
+export function estHote(partie, { cede = 0, instantane = null, maintenant = 0 } = {}) {
+    return partie.arbitre() === partie.etat().moi && !(maintenant < cede) && !instantane;
+}
+
+/**
+ * Que faire de l'état des ennemis reçu du joueur de rang `rang` (cet appareil : `moi`) ? Pas l'hôte : `appliquer`.
+ * Hôte : `ceder` à un rang inférieur (deux hôtes un instant) ; ignorer un rang supérieur, sauf juste après être redevenu
+ * l'hôte (`depuisReprise` < `fenetre` ms, retour de veille, #441) : l'état de celui qui l'a remplacé, rejoué par le hub
+ * à la reconnexion, est plus récent que le sien.
+ * @returns {'appliquer'|'ceder'|'ignorer'}
+ */
+export function ennemisRecus({ hote, rang, moi, depuisReprise = Infinity, fenetre = 0 }) {
+    if (!hote) return 'appliquer';
+    if (rang < moi) return 'ceder';
+    return depuisReprise < fenetre ? 'appliquer' : 'ignorer';
+}
+
+/**
+ * Annonce de la fin de la manche `numero` (cause) et du départ de la suivante (`debutSuivante`, null après la dernière),
+ * à écrire par `etatPartage.modifier()` : une fin déjà annoncée (par un autre hôte, pendant la veille de celui-ci, #441)
+ * laisse l'état inchangé, la manche suivante n'est jamais annoncée deux fois.
+ */
+export function ecrireFinDeManche(p, numero, cause, debutSuivante) {
+    const etat = p && typeof p === 'object' ? p : {};
+    if (etat.fins?.[numero]) return etat;
+    return {
+        ...etat,
+        fins: { ...etat.fins, [numero]: cause },
+        manches: debutSuivante === null ? etat.manches ?? {} : { ...etat.manches, [numero + 1]: debutSuivante },
+    };
+}
+
 /** L'appareil devient (ou cesse d'être) l'hôte : il simule les ennemis à partir de ce qu'il a (dernier état reçu). */
 export function devenirHote(etat, hote) {
     etat.suivi = !hote;

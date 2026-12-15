@@ -937,7 +937,11 @@ chaque (re)connexion, reprise sans perte après une coupure ;
 le réseau, l'état de la session et l'état partagé sont relus tout de suite (journal <code>etat.relu</code>, cause <code>retour</code>,
 <code>restauree</code> ou <code>en-ligne</code>) ; si le flux n'a toujours rien reçu 4 s plus tard, il est relancé
 (<code>connexion.relancee</code>). Une annonce publiée pendant la veille (départ, manche suivante) arrive ainsi au retour ; pour une attente,
-<code>partie.attendre()</code> relit en plus à intervalle croissant (0.64.0, voir « Attente garantie ») ; <code>etat.presents</code> = joueurs connectés en ce moment, sans ceux marqués <code>parti</code> (page fermée ou rechargée, #357) ;
+<code>partie.attendre()</code> relit en plus à intervalle croissant (0.64.0, voir « Attente garantie ») ;
+<strong>page cachée pendant la partie</strong> (0.66.0, #441) : veille, autre application ou onglet, page gelée (<code>freeze</code>) : la
+page ferme aussitôt son flux, le hub la sort de la présence et l'arbitre suivant prend la main sans attendre que le
+hub constate la coupure (journal <code>presence.retrait</code>) ; revenue, elle rouvre le flux (avec <code>Last-Event-ID</code>), relit
+l'état, et ne redevient arbitre qu'ensuite (<code>presence.reprise</code>) ; délai réglable <code>Partie.RETRAIT_CACHEE</code> (0 ms) ; <code>etat.presents</code> = joueurs connectés en ce moment, sans ceux marqués <code>parti</code> (page fermée ou rechargée, #357) ;
 <code>etat.debut</code> = heure absolue du démarrage côté serveur (<code>api.horloge.ecoule(etat.debut)</code>).</p>
 </li>
 <li>
@@ -1189,7 +1193,8 @@ au hub dans l'en-tête <code>Authorization</code> (lecteur SSE sur <code>fetch</
 <li><strong>Reprise après coupure</strong> : reconnexion automatique (1 s, doublée jusqu'à 30 s), <code>Last-Event-ID</code> renvoyé, le hub
 rejoue ce qui a été manqué ; <code>onOpen</code> à chaque (re)connexion pour relire l'état complet. La fonction d'arrêt
 renvoyée porte <code>stop.relancer()</code> (reconnexion immédiate avec <code>Last-Event-ID</code>, pour un flux resté muet) et
-<code>stop.derniereReception()</code> (heure des dernières données reçues du hub) (0.63.0, #428).</li>
+<code>stop.derniereReception()</code> (heure des dernières données reçues du hub) (0.63.0, #428), et <code>stop.suspendre()</code>
+(connexion fermée, donc sortie de la présence, jusqu'au prochain <code>relancer()</code> ; 0.66.0, #441).</li>
 <li><strong>Présence</strong> : qui est connecté au canal (<code>payload</code> du jeton, ex. <code>{ joueur: 'Léa' }</code>) : liste lue à la connexion et
 relue à chaque reconnexion, puis arrivées et départs en direct (événements d'abonnement du hub, « subscription » ou
 « Subscription » ; corrigé en 0.41.1). La lecture donne aussi le dernier événement du hub (en-tête <code>Link</code> de la
@@ -1471,7 +1476,10 @@ rien ne part (<code>false</code>) et tout est oublié en sortant ; <code>oublier
 <li><strong>Arbitre</strong> (<code>partie.arbitre()</code>, ou <code>NavinumAPI.equipe.arbitre(joueurs, presents, moi)</code> hors ligne) : premier joueur
 humain présent dans l'ordre de la partie ; jamais un bot ni un joueur parti ; le joueur de la page compte toujours
 comme présent ; présence pas encore connue : les joueurs pas partis. Le même sur tous les appareils ; quand l'hôte
-ferme sa page, le suivant prend la main au prochain <code>onChange</code>.</li>
+ferme sa page, le suivant prend la main au prochain <code>onChange</code>. Page cachée pendant la partie (veille, 0.66.0,
+#441) : elle n'est plus l'arbitre, ni pour les autres ni pour elle-même, et ne le redevient qu'après avoir relu
+l'état au retour : en ligne, toujours <code>partie.arbitre()</code>, jamais le calcul pur (qui ignore ce retrait). Une tâche
+d'arbitre s'écrit par <code>etatPartage.modifier()</code> et vérifie dans l'état relu qu'elle n'est pas déjà faite.</li>
 <li><strong>Vote</strong> (<code>{ par, a, oui, issue?, non?, fin? }</code>, rangé où le jeu veut dans son état partagé) : <code>ouvrirVote</code> (l'auteur
 vote oui ; null si un vote est ouvert), <code>voter</code> (sur le vote vu, reconnu par <code>a</code> ; un non le refuse tout de suite),
 <code>issueVote</code> (<code>accepte</code> à l'unanimité des <code>presents</code> hors <code>bots</code>, <code>annule</code> après <code>duree</code>, 20 s par défaut,

@@ -246,6 +246,24 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   Appliquée (partie 3/3, librairie 0.65.0) : salle d'attente des écrans communs (`depart`, pour tous les jeux qui les
   utilisent : quiz, 7 différences, Archives oubliées, Malle à ranger, Dévoilement), salon du modèle, manches et fins
   de Dévoilement, état de départ et pause de la Malle à ranger. WorldTrip joue seul : rien à attendre.
+- **Arbitre ou hôte en veille** (#441, librairie 0.66.0) : le hub ne sort un abonné de la présence que quand sa
+  connexion se ferme. Un téléphone en veille ne la ferme pas : elle reste ouverte jusqu'à ce que le hub échoue à
+  écrire (battement toutes les 40 s, mais une écriture dans le tampon du système ne bloque pas) ou atteigne la durée
+  maximale d'une connexion (`write_timeout`, 600 s par défaut du hub, non réglée dans le Caddyfile). Ordre de grandeur
+  attendu : **de quelques minutes à 10 min**, pendant lesquelles l'ancien arbitre restait « présent ». Valeurs par
+  défaut du hub, pas encore mesurées sur un téléphone : à confirmer à la recette avec
+  `app:temps-reel:chronologie <code>` (écart entre `presence.retrait` ou la dernière note de l'appareil et le départ
+  de sa présence chez les autres). Depuis 0.66.0, la page cachée pendant la partie ferme elle-même son flux
+  (`visibilitychange` → `hidden`, ou `freeze`) : le hub publie son départ aussitôt et l'arbitre suivant prend la main
+  (`Partie#arbitre`). Revenue, elle rouvre le flux avec `Last-Event-ID`, relit l'état et ne redevient arbitre
+  qu'ensuite (`presence.retrait`, `connexion.suspendue`, `presence.reprise` dans le journal). Seulement en partie
+  (`en_cours`) : au salon, une page cachée reste connectée. Délai `Partie.RETRAIT_CACHEE` à 0 : un téléphone mis en
+  veille suspend la page presque aussitôt, un minuteur ne partirait qu'au réveil. Tâches d'arbitre par jeu :
+  Dévoilement (hôte des ennemis, fin et départ des manches : `estHote()`, `ecrireFinDeManche()`), Malle à ranger
+  (départ, votes, fin d'entrepôt, caisses orphelines : `estArbitre()`), toutes par `partie.arbitre()` et écrites par
+  `etatPartage.modifier()` (état relu avant d'écrire, tâche déjà faite non refaite). Quiz, 7 différences et Archives
+  oubliées n'ont pas de tâche d'arbitre (chaque joueur avance seul, le serveur arbitre l'épreuve ; le départ est
+  donné par le créateur au salon) ; WorldTrip joue seul.
 - **Présence** : API d'abonnements de Mercure (`subscriptions` dans le Caddyfile) ; le jeton porte `{ joueur }`.
   `api.tempsReel.suivre(abonnement, { presence: true, onPresence })`.
 - **Protocole Mercure 0.x** (`protocol_version: '0.x'` dans `config/packages/mercure.yaml`, mercure-bundle ≥ 0.6

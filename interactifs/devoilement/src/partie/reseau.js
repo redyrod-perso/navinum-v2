@@ -6,7 +6,7 @@
 import { changerVies, finir, rendreJoueur, replacerDistant, retirerJoueur } from '../logique/moteur.js';
 import {
     DECOMPTE, INTERVALLE_ENNEMIS, abandonnerAttentes, annonceDeFin, annonceDeManche, attendreAnnonce, PAUSE_ENTRE_MANCHES, SIGNAL, aEnvoyer, annoncesEnvoyees, appliquerEnnemis, appliquerInstantane, appliquerSignal,
-    appliquerTotaux, champsAnnonces, creerAnnonces, creerEmetteur, creerSuiveur, devenirHote, etatDesEnnemis,
+    appliquerTotaux, champsAnnonces, creerAnnonces, creerEmetteur, creerSuiveur, devenirHote, ecrireFinDeManche, ennemisRecus, estHote, etatDesEnnemis,
     finPrete, instantane, instantaneAEcrire, lireInstantane, noter, noterEvenements, numeroDeDepart, suivre, tempsRestant, totauxComplets, totauxDe,
 } from '../logique/reseau.js';
 import { initiales } from '../logique/joueurs.js';
@@ -151,6 +151,11 @@ export function noterEvenement(e) {
 
 /** Absent de la présence temps réel depuis plus longtemps (ms) : parti (téléphone éteint, réseau coupé). */
 const ABSENCE_MAX = 5000;
+/**
+ * Hôte revenu (veille, #441) : pendant ce temps (ms), il applique encore l'état des ennemis de celui qui l'a remplacé,
+ * rejoué par le hub à la reconnexion, plutôt que de repartir de son état d'avant la veille.
+ */
+const REPRISE_ENNEMIS = 2 * INTERVALLE_ENNEMIS + 1000;
 
 /**
  * Joueurs partis (page fermée, partie quittée, ou absents de la présence depuis ABSENCE_MAX) : leur mineur disparaît,
@@ -203,12 +208,13 @@ function majHote() {
     // Présence encore incomplète, deux appareils peuvent se croire hôtes un instant : celui qui reçoit l'état des
     // ennemis d'un joueur de rang inférieur lui laisse la main un moment (`cede`)
     // Arrivé en cours de manche : pas hôte avant d'avoir reçu l'état des ennemis (instantané)
-    const hote = r.partie.arbitre() === r.partie.etat().moi && !(performance.now() < (r.cede ?? 0)) && !r.instantane;
+    const hote = estHote(r.partie, { cede: r.cede ?? 0, instantane: r.instantane, maintenant: performance.now() });
     if (hote === r.hote) return;
     const reprise = r.hote === false && hote;
     r.hote = hote;
     devenirHote(jeu.etat, hote);
     if (reprise) {
+        r.repriseLe = performance.now();
         console.info('[jeu] cet appareil devient l’hôte des ennemis');
         if (jeu.etat.fini) annoncerFinDeManche(); // l'ancien hôte n'avait pas annoncé la manche suivante
     }
@@ -302,8 +308,10 @@ function surSignal({ joueur, type, donnees, moi: deMoi, pilote, a }) {
     if (j.parti && !jeu.etat.fini) majPresents(r.partie.etat()); // ses signaux arrivent avant la présence
     for (const e of appliquerSignal(jeu.etat, MOI, rang, donnees, { suiveur: r.suiveurs[rang], totaux: r.totaux })) rappels.traiter(e);
     if (donnees.q === 1) envoyerInstantane(joueur);
-    if (jeu.etat.fini || !donnees.e || (r.hote && rang > MOI)) return;
-    if (r.hote) {
+    if (jeu.etat.fini || !donnees.e) return;
+    const suite = ennemisRecus({ hote: r.hote, rang, moi: MOI, depuisReprise: performance.now() - (r.repriseLe ?? -Infinity), fenetre: REPRISE_ENNEMIS });
+    if (suite === 'ignorer') return;
+    if (suite === 'ceder') {
         r.cede = performance.now() + 2 * INTERVALLE_ENNEMIS + 1000;
         majHote();
     }
@@ -374,15 +382,8 @@ export function annoncerFinDeManche() {
     const cause = jeu.etat.fini;
     if (!r.hote || !cause || cause === 'abandon' || r.fins[numero]) return;
     const suivante = numero + 1 < jeu.niveaux.length ? numero + 1 : null;
-    r.partie.etatPartage.modifier((p) => {
-        const etat = p && typeof p === 'object' ? p : {};
-        if (etat.fins?.[numero]) return etat;
-        return {
-            ...etat,
-            fins: { ...etat.fins, [numero]: cause },
-            manches: suivante === null ? etat.manches ?? {} : { ...etat.manches, [suivante]: api.horloge.maintenant() + PAUSE_ENTRE_MANCHES },
-        };
-    }).then(({ version } = {}) => reperer('manche.annoncee', { manche: numero, suivante, cause, version }))
+    const debutSuivante = suivante === null ? null : api.horloge.maintenant() + PAUSE_ENTRE_MANCHES;
+    r.partie.etatPartage.modifier((p) => ecrireFinDeManche(p, numero, cause, debutSuivante)).then(({ version } = {}) => reperer('manche.annoncee', { manche: numero, suivante, cause, version }))
         .catch((e) => {
             reperer('manche.annonce-echec', { manche: numero, code: e?.code ?? null });
             console.warn('[jeu] manche suivante non annoncée :', e);

@@ -24,7 +24,7 @@ function fakeFetch(routes) {
         const call = { method, path: decodeURIComponent(u.pathname), search: u.search, headers: init.headers || {}, keepalive: Boolean(init.keepalive), body: typeof init.body === 'string' ? JSON.parse(init.body) : (init.body ?? null) };
         calls.push(call);
         let route = routes[`${method} ${call.path}`];
-        if (typeof route === 'function') route = route(call);
+        if (typeof route === 'function') route = await route(call);   // une route peut répondre plus tard
         if (!route) route = { status: 404, body: { error: 'introuvable' } };
         if (route.throw) throw route.throw;
         const contentType = route.contentType || 'application/json';
@@ -4268,6 +4268,176 @@ test('temps réel (#428) : relancer() reconnecte tout de suite, même en attente
     stop.relancer();
     await flush();
     assert.equal(FakeHub.ouvertes(topic).length, 0, 'arrêté : relancer() ne rouvre rien');
+});
+
+// --- Arbitre en veille : retrait de la présence, reprise après relecture (#441) -----------------
+
+/**
+ * Alice (arbitre, première entrée) et Bob, chacun sur sa page simulée, partie lancée. Pas de présence lue : chaque
+ * page compte tous les joueurs non partis, Alice est l'arbitre des deux côtés.
+ */
+async function arbitreEtSuivant(groupe) {
+    const { etat, routes, topic } = partieJournal(groupe);
+    const pageA = pageSimulee();
+    const apiA = connecter(makeApi(routes), 'Alice');
+    const alice = apiA.multijoueur.partie();
+    alice.onEtatPartage(() => {});
+    await alice.rejoindre(groupe, 'Alice');
+    const pageB = pageSimulee();   // document de Bob : cacher Alice ne cache pas Bob
+    const apiB = connecter(new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null }), 'Bob');
+    const bob = apiB.multijoueur.partie();
+    bob.onEtatPartage(() => {});
+    await bob.rejoindre(groupe, 'Bob');
+    await alice.demarrer('n1');
+    await flush(); await flush();
+    const hub = (qui) => FakeHub.ouvertes(topic).filter((c) => c.headers.Authorization === `Bearer jwt-${qui}`);
+    const nettoyer = async () => {
+        await alice.quitter(); await bob.quitter();
+        pageA.nettoyer(); pageB.nettoyer();
+    };
+    return { etat, topic, pageA, apiA, alice, bob, hub, nettoyer };
+}
+
+test('arbitre en veille (#441) : la page cachée quitte la présence et cède l’arbitrage ; le suivant prend la main', async () => {
+    const { etat, pageA, apiA, alice, bob, hub, nettoyer } = await arbitreEtSuivant('Veille441');
+    try {
+        assert.equal(alice.arbitre(), 'Alice');
+        assert.equal(bob.arbitre(), 'Alice', 'le même sur les deux appareils');
+        const [fluxAlice] = hub('Alice');
+        fluxAlice.emit(env('partie.etat-partage', { etat: { manche: 1 }, version: 0, joueur: 'Alice' }), 'urn:uuid:avant');
+        await flush();
+        const vus = [];
+        alice.onChange(() => vus.push(alice.arbitre()));
+
+        // Téléphone d'Alice en veille : son flux se ferme tout de suite, elle ne se compte plus comme arbitre
+        pageA.cacher();
+        assert.equal(fluxAlice.closed, true, 'connexion au hub fermée : le hub la sort de la présence');
+        assert.equal(alice.arbitre(), 'Bob');
+        assert.deepEqual(vus, ['Bob'], 'onChange prévient le jeu');
+        await attendre(1100);
+        assert.equal(hub('Alice').length, 0, 'pas de reconnexion pendant la veille');
+        pageA.fenetre.declencher('online');   // réseau retrouvé, écran toujours éteint : toujours en retrait
+        await flush();
+        assert.equal(hub('Alice').length, 0);
+
+        // Le hub publie le départ d'Alice : Bob devient l'arbitre aussitôt
+        const [fluxBob] = hub('Bob');
+        fluxBob.emit({ type: 'Subscription', subscriber: 'b1', topic: fluxBob.topics[0], active: true, payload: { joueur: 'Bob' } });
+        fluxBob.emit({ type: 'Subscription', subscriber: 'a1', topic: fluxBob.topics[0], active: false, payload: { joueur: 'Alice' } });
+        await flush();
+        assert.equal(bob.arbitre(), 'Bob', 'Bob reprend la tâche commune');
+
+        // Retour d'Alice : flux rouvert avec Last-Event-ID, arbitrage rendu après la relecture seulement
+        pageA.montrer();
+        assert.equal(alice.arbitre(), 'Bob', 'pas encore relu');
+        await flush(); await flush(); await flush();
+        assert.equal(hub('Alice').length, 1, 'reconnectée');
+        assert.equal(hub('Alice')[0].headers['Last-Event-ID'], 'urn:uuid:avant');
+        assert.equal(alice.arbitre(), 'Alice');
+        assert.equal(vus.at(-1), 'Alice');
+
+        await apiA.tempsReel.journal.envoyer();
+        const evenements = etat.journal.flatMap((c) => c.body.evenements);
+        const retrait = evenements.find((e) => e.evenement === 'presence.retrait');
+        assert.deepEqual(retrait.donnees, { cause: 'cachee' });
+        assert.ok(evenements.find((e) => e.evenement === 'presence.reprise').donnees.duree >= 1000);
+        assert.ok(evenements.some((e) => e.evenement === 'connexion.suspendue'));
+        assert.ok(!evenements.some((e) => e.evenement === 'connexion.relancee'), 'flux neuf : pas de vérification de flux muet');
+    } finally {
+        await nettoyer();
+    }
+});
+
+test('arbitre en veille (#441) : revenu, l’ancien arbitre ne refait pas l’annonce déjà faite par son remplaçant', async () => {
+    const { etat, pageA, alice, bob, nettoyer } = await arbitreEtSuivant('Double441');
+    try {
+        // Tâche d'arbitre d'un jeu : annoncer la manche 2 quand la manche 1 est finie, à partir de l'état connu
+        const annonces = [];
+        const arbitrer = (partie) => {
+            const p = partie.etatPartage.actuel();
+            if (partie.arbitre() !== partie.etat().moi || !p || !p.etat || !p.etat.fin1 || p.etat.manche2) return;
+            annonces.push(partie.etat().moi);
+            partie.etatPartage.ecrire({ ...p.etat, manche2: partie.etat().moi }, p.version).catch(() => {});
+        };
+        alice.onChange(() => arbitrer(alice));
+        await alice.etatPartage.ecrire({ fin1: true }, 0);
+        await flush();
+
+        // Alice se met en veille juste avant d'annoncer ; Bob, devenu arbitre, annonce à sa place
+        pageA.cacher();
+        bob.etatPartage.ecrire({ fin1: true, manche2: 'Bob' }, 1);
+        await flush(); await flush();
+        assert.equal(etat.partage.etat.manche2, 'Bob');
+
+        // Retour d'Alice : son état connu est d'avant l'annonce, mais elle n'arbitre qu'après l'avoir relu
+        pageA.montrer();
+        arbitrer(alice);
+        await flush(); await flush(); await flush();
+        arbitrer(alice);
+        assert.equal(alice.arbitre(), 'Alice');
+        assert.deepEqual(annonces, [], 'aucune double annonce');
+        assert.equal(etat.partage.version, 2);
+        assert.equal(alice.etatPartage.actuel().etat.manche2, 'Bob');
+    } finally {
+        await nettoyer();
+    }
+});
+
+test('arbitre en veille (#441) : pas de retrait hors partie ; délai réglable ; recaché avant la fin de la relecture', async () => {
+    const { etat, routes, topic } = partieJournal('Delai441');
+    const page = pageSimulee();
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie();
+    const delai = partie.constructor.RETRAIT_CACHEE;
+    try {
+        await partie.rejoindre('Delai441', 'Léa');
+        await flush(); await flush();
+        // Salon : la page cachée reste connectée
+        page.cacher();
+        assert.equal(FakeHub.ouvertes(topic).length, 1, 'pas de retrait au salon');
+        page.montrer();
+        await partie.demarrer('n1');
+        await flush(); await flush();
+
+        // Délai réglé : un coup d'œil ailleurs plus court ne retire pas la page
+        partie.constructor.RETRAIT_CACHEE = 40;
+        page.cacher();
+        await attendre(10);
+        page.montrer();
+        await attendre(60);
+        assert.equal(FakeHub.ouvertes(topic).length, 1, 'retour avant le délai : toujours connectée');
+        page.cacher();
+        await attendre(60);
+        assert.equal(FakeHub.ouvertes(topic).length, 0, 'délai passé : retirée');
+        assert.equal(partie.arbitre(), null, 'seule joueuse, en retrait : personne d’autre ne peut arbitrer');
+
+        // Revenue puis recachée avant la fin de la relecture : toujours en retrait, flux de nouveau fermé
+        partie.constructor.RETRAIT_CACHEE = 0;
+        let relire;
+        const lecture = routes['GET /api/session/Delai441'];
+        routes['GET /api/session/Delai441'] = () => new Promise((r) => { relire = () => r({ status: 200, body: { session: etat.session } }); });
+        page.montrer();
+        page.cacher();
+        await flush(); await flush();
+        assert.equal(FakeHub.ouvertes(topic).length, 0);
+        relire();
+        await flush(); await flush();
+        assert.equal(partie.arbitre(), null, 'relecture d’avant le nouveau retrait : rien rendu');
+        routes['GET /api/session/Delai441'] = lecture;
+        page.montrer();
+        await flush(); await flush(); await flush();
+        assert.equal(partie.arbitre(), 'Léa');
+
+        // Gel de la page (Chrome, `freeze`) : retrait aussi
+        global.document.declencher('freeze');
+        assert.equal(FakeHub.ouvertes(topic).length, 0);
+        assert.equal(partie.arbitre(), null);
+        await partie.quitter();
+        assert.equal(global.document.nombre('freeze'), 0, 'écouteur retiré en quittant');
+    } finally {
+        partie.constructor.RETRAIT_CACHEE = delai;
+        page.nettoyer();
+    }
 });
 
 // --- Attente garantie : partie.attendre() (#428, partie 2) --------------------------------------
