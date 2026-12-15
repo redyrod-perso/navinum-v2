@@ -138,6 +138,16 @@ propre au jeu) ; WorldTrip avec #406, le modèle `interactifs/modele` pas encore
 de la scène (7 différences) ou du thème (Quiz) dans un panneau ouvert par « Lancer la partie », le niveau de départ
 (Dévoilement), « Jouer seul » (bot ajouté par le serveur, ou entraînement des Archives).
 
+**Invitations nominatives (#426, partie 3).** Le créateur, dans le lobby, invite des joueurs présents qui se montrent
+aux autres : `POST /api/session/{id}/inviter` `{ cles }` (clés de `GET /api/portail/presence/visibles`, propres à
+celui qui invite : jamais l'identifiant du visiteur ; 20 au plus ; 30 invitations par minute et par visiteur). Les
+invitations sont gardées dans l'état de la partie (`App\Partie\InvitationsNominatives`) : 10 minutes de validité,
+une place réservée chacune (`isFull` les compte), annulées au lancement. L'invité les lit par `GET /api/invitations`
+(`?interactif=`, avec l'abonnement à son topic Mercure privé : `invitation.recue`, `invitation.annulee`) et répond par
+`POST /api/invitations/{id}/accepter` `{ playerName }` (entre comme `join`) ou `/refuser` (60 par minute et par
+visiteur). L'état publié ne donne que `invitations: [{ pseudo, expireDans }]`. Erreurs `INVITATION_INTROUVABLE`,
+`JOUEUR_INDISPONIBLE`, `NON_LEADER`, `GROUPE_COMPLET`.
+
 Les sessions (service `Parties`) sont des lignes de la table `partie` (#96) : état JSON de la partie, clé = hachage
 de **interactif + nom du groupe** (#146, `Parties::id()` : un groupe « Classe 4B » du quiz et un des 7 différences
 sont deux parties ; tout nom saisi reste une simple clé, 100 caractères max). L'interactif vient du lancement

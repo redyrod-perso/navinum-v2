@@ -7,6 +7,28 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.68.0] - 2026-12-14
+
+### Added
+- **Invitations nominatives** (#426, partie 3/3) : depuis sa salle d'attente, le créateur connecté avec un compte invite
+  des joueurs présents sur ce jeu qui se montrent aux autres (présence du portail, #400).
+  - Écrans communs : « Inviter des joueurs » (liste à cocher jusqu'à 20 joueurs, au-delà recherche par le début du
+    pseudo avec suggestions), invitation reçue (qui invite, joueurs déjà là, temps restant, « Accepter »,
+    « Refuser », « Ne plus me montrer disponible »). Rien à faire dans le jeu : `entree.afficher()` les suit, avec
+    l'identifiant du manifeste (option `interactif` sinon).
+  - `partie.inviter(cles)` (clés de `api.presence.visibles({ interactif })`), `partie.accepterInvitation(id, nom)`,
+    `api.multijoueur.invitations` (`lister`, `suivre`, `refuser`), classe `NavinumAPI.Invitations`. L'état de la
+    partie donne `invitations` (`{ pseudo, expire }`) ; les places libres les déduisent.
+  - Règles du serveur : une invitation vaut 10 minutes et réserve une place ; refusée ou expirée, la place se libère ;
+    les invitations sans réponse sont annulées au lancement (`invitation.annulee` sur le canal privé de l'invité).
+  - Erreurs `INVITATION_INTROUVABLE`, `JOUEUR_INDISPONIBLE`. `api.presence.visibles` accepte `interactif` et chaque
+    joueur porte une `cle` propre au demandeur (jamais l'identifiant du visiteur).
+
+### Fixed
+- Thème : les écrans d'entrée (`nv-entree`) laissent libres les coins Navinum (#427) : en haut en portrait et sur
+  ordinateur, sur les côtés sur téléphone couché. Le bouton retour (saisie du code, salle d'un invité, inviter) était
+  caché sous le coin du portail. En 640 × 360, « Inviter des joueurs présents » tient sur une ligne.
+
 ## [0.67.0] - 2026-12-14
 
 ### Added

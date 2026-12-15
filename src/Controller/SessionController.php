@@ -13,6 +13,8 @@ use App\Partie\Epreuve\Regles;
 use App\Partie\Epreuve\Tirage;
 use App\Partie\Epreuve\Verdict;
 use App\Partie\Invitation;
+use App\Partie\InvitationsNominatives;
+use App\Portail\EnCeMoment;
 use App\Partie\Repartition;
 use App\Service\ConfigSchema;
 use App\TempsReel\Presence;
@@ -121,6 +123,9 @@ class SessionController extends AbstractController
         #[Autowire(service: 'monolog.logger.moderation')] private readonly LoggerInterface $moderation,
         private readonly JournalTempsReel $journal,
         #[Autowire(service: 'limiter.journal_navigateur')] private readonly RateLimiterFactory $journalLimiter,
+        private readonly EnCeMoment $enCeMoment,
+        #[Autowire(service: 'limiter.invitation_envoi')] private readonly RateLimiterFactory $invitationLimiter,
+        #[Autowire(service: 'limiter.invitation_reponse')] private readonly RateLimiterFactory $reponseLimiter,
     ) {
     }
 
@@ -256,6 +261,10 @@ class SessionController extends AbstractController
                 $session['players'][$i]['cooperation'] = Cooperation::cooperation($session, $i); // #283
             }
         }
+        // Invitations nominatives (#426) : pseudo et temps restant, jamais le visiteur invité ni l'identifiant
+        if (isset($session['invitations'])) {
+            $session['invitations'] = InvitationsNominatives::publiques($session, time());
+        }
         // L'état partagé a son propre appel et sa propre publication (#256) : hors de l'état de la partie
         unset($session['exclus'], $session['etatPartage']);
         // Informations réparties (#257) : jamais l'attribution (qui détient quoi), seulement les éléments partagés
@@ -287,6 +296,11 @@ class SessionController extends AbstractController
             }
 
             return $session;
+        }
+        // Invité (#426) qui entre, par son invitation ou par le code : sa place réservée devient la sienne
+        $invitation = InvitationsNominatives::de($session, $visiteur, time());
+        if (null !== $invitation) {
+            $session = InvitationsNominatives::retirer($session, $invitation['id']);
         }
         if (self::isFull($session)) {
             return self::groupeComplet($session);
@@ -345,9 +359,10 @@ class SessionController extends AbstractController
         return self::error(\sprintf('Ce groupe est complet (%d joueurs maximum) : choisissez-en un autre.', $max), 'GROUPE_COMPLET', 409);
     }
 
+    /** Plus de place : joueurs et invitations nominatives en attente, qui réservent la leur (#426). */
     private static function isFull(array $session): bool
     {
-        return \count($session['players'] ?? []) >= ($session['maxPlayers'] ?? self::MAX_PLAYERS_DEFAULT);
+        return InvitationsNominatives::placesPrises($session, time()) >= ($session['maxPlayers'] ?? self::MAX_PLAYERS_DEFAULT);
     }
 
     private function getSession(string $sessionId): ?array
@@ -557,6 +572,204 @@ class SessionController extends AbstractController
         }
 
         return Invitation::nom().' '.Invitation::code();
+    }
+
+    /**
+     * Invitations nominatives (#426, {@see InvitationsNominatives}) : le créateur, dans le lobby, invite des joueurs
+     * présents qui se montrent aux autres. Corps `{ cles: [..] }` : clés rendues par la présence
+     * (`/api/portail/presence/visibles`, propres à celui qui invite). Chaque invitation réserve une place pendant
+     * InvitationsNominatives::DUREE secondes ; l'invité la reçoit sur son canal (`invitation.recue`).
+     * → `{ session, invites, indisponibles }`. Refus : 400 `VALIDATION`, 401 `NON_IDENTIFIE`, 403 `NON_LEADER`,
+     * 404 `SESSION_INTROUVABLE`, 409 `PARTIE_DEMARREE`, `GROUPE_COMPLET` (pas assez de places), `JOUEUR_INDISPONIBLE`
+     * (aucun des joueurs n'est encore là ni libre), 429 `TROP_DE_REQUETES`.
+     */
+    #[Route('/api/session/{sessionId}/inviter', name: 'api_session_inviter', methods: ['POST'])]
+    public function inviter(string $sessionId, Request $request): JsonResponse
+    {
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
+            return self::nonIdentifie();
+        }
+        $data = json_decode($request->getContent(), true);
+        $cles = \is_array($data) ? ($data['cles'] ?? null) : null;
+        if (!\is_array($cles) || [] === $cles || \count($cles) > InvitationsNominatives::MAX || !array_is_list($cles)
+            || [] !== array_filter($cles, static fn ($c) => !\is_string($c))) {
+            return self::error(\sprintf('Liste des joueurs à inviter invalide (1 à %d).', InvitationsNominatives::MAX), 'VALIDATION', 400);
+        }
+        if (!$this->invitationLimiter->create($visiteur)->consume(\count($cles))->isAccepted()) {
+            return self::error('Trop d\'invitations envoyées : réessayez dans une minute.', 'TROP_DE_REQUETES', 429);
+        }
+        $sessionId = $this->cle($sessionId, $request);
+
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->envoyerInvitations($sessionId, array_values(array_unique($cles)), $visiteur));
+    }
+
+    /** @param list<string> $cles */
+    private function envoyerInvitations(string $sessionId, array $cles, string $visiteur): JsonResponse
+    {
+        $session = $this->getSession($sessionId);
+        if (null === $session || $this->isOver($session)) {
+            return self::error('Session non trouvée', 'SESSION_INTROUVABLE', 404);
+        }
+        if ('lobby' !== $session['status']) {
+            return self::error('La partie a déjà commencé.', 'PARTIE_DEMARREE', 409);
+        }
+        $index = self::indexJoueur($session, $visiteur);
+        if (null === $index || ($session['leader'] ?? null) !== $session['players'][$index]['name']) {
+            return self::error('Seul le créateur de la partie peut inviter des joueurs.', 'NON_LEADER', 403);
+        }
+        $maintenant = time();
+        $session = InvitationsNominatives::purger($session, $maintenant);
+        $invites = [];
+        foreach ($cles as $cle) {
+            $joueur = $this->enCeMoment->invitable($visiteur, $cle);
+            if (null === $joueur || isset($invites[$joueur['visiteur']]) || null !== self::indexJoueur($session, $joueur['visiteur'])
+                || self::exclu($session, $joueur['visiteur']) || null !== InvitationsNominatives::de($session, $joueur['visiteur'], $maintenant)) {
+                continue; // parti, caché, déjà dans la partie, exclu ou déjà invité
+            }
+            $invites[$joueur['visiteur']] = $joueur['pseudo'];
+        }
+        if ([] === $invites) {
+            return self::error('Ces joueurs ne sont plus disponibles.', 'JOUEUR_INDISPONIBLE', 409);
+        }
+        $max = $session['maxPlayers'] ?? self::MAX_PLAYERS_DEFAULT;
+        if (InvitationsNominatives::placesPrises($session, $maintenant) + \count($invites) > $max) {
+            return self::error(\sprintf('Pas assez de places libres : %d joueurs au plus, invitations en attente comprises.', $max), 'GROUPE_COMPLET', 409);
+        }
+        $envoyees = [];
+        foreach ($invites as $invite => $pseudo) {
+            [$session, $envoyees[]] = InvitationsNominatives::ajouter($session, (string) $invite, $pseudo, $maintenant);
+        }
+        $this->saveSession($sessionId, $session);
+        $this->notifySessionUpdate($sessionId, self::nomDuJoueur($session, $index));
+        foreach ($envoyees as $invitation) {
+            $this->tempsReel->publier(InvitationsNominatives::topic($invitation['visiteur']), 'invitation.recue', ['invitation' => self::invitationRecue($session, $invitation, $maintenant)], journal: ['partie' => $session['code'] ?? null, 'emetteur' => self::nomDuJoueur($session, $index)]);
+        }
+
+        return new JsonResponse(['session' => self::publique($session), 'invites' => \count($envoyees), 'indisponibles' => \count($cles) - \count($envoyees)]);
+    }
+
+    /**
+     * Invitation telle que la voit l'invité : qui invite, à quel interactif, joueurs déjà là, temps restant. Jamais le
+     * code de la partie : l'invité y entre en acceptant.
+     */
+    private static function invitationRecue(array $session, array $invitation, int $maintenant): array
+    {
+        return [
+            'id' => $invitation['id'],
+            'de' => $session['leader'] ?? null,
+            'interactif' => $session['interactif'] ?? null,
+            'joueurs' => array_values(array_map(static fn (array $p) => (string) ($p['name'] ?? ''), $session['players'] ?? [])),
+            'joueursMax' => $session['maxPlayers'] ?? self::MAX_PLAYERS_DEFAULT,
+            'expireDans' => $invitation['expire'] - $maintenant,
+        ];
+    }
+
+    /**
+     * Invitations nominatives reçues par le visiteur qui appelle (#426), encore valables, avec l'autorisation de suivre
+     * son canal (`invitation.recue` → `{ invitation }`, `invitation.annulee` → `{ id }`). Filtre facultatif
+     * `?interactif=` (celui qui affiche les invitations). → `{ invitations: [{ id, de, interactif, joueurs, joueursMax,
+     * expireDans }], mercure: { hub, jeton, expire, topic } }`. Refus : 401 `NON_IDENTIFIE`, 429 `TROP_DE_REQUETES`.
+     */
+    #[Route('/api/invitations', name: 'api_invitations', methods: ['GET'])]
+    public function invitationsRecues(Request $request): JsonResponse
+    {
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
+            return self::nonIdentifie();
+        }
+        if (!$this->reponseLimiter->create($visiteur)->consume()->isAccepted()) {
+            return self::error('Trop de demandes : réessayez dans un instant.', 'TROP_DE_REQUETES', 429);
+        }
+        $filtre = $request->query->get('interactif');
+        $maintenant = time();
+        $invitations = [];
+        foreach ($this->sessions->avecInvitation($visiteur, $maintenant) as $session) {
+            if ($this->isOver($session) || (\is_string($filtre) && '' !== $filtre && ($session['interactif'] ?? null) !== $filtre)) {
+                continue;
+            }
+            $invitations[] = self::invitationRecue($session, InvitationsNominatives::de($session, $visiteur, $maintenant), $maintenant);
+        }
+        usort($invitations, static fn (array $a, array $b) => $b['expireDans'] <=> $a['expireDans']); // la plus récente d'abord
+        $topic = InvitationsNominatives::topic($visiteur);
+
+        return new JsonResponse([
+            'invitations' => $invitations,
+            'mercure' => $this->tempsReel->abonnement([$topic], [], journal: false) + ['topic' => $topic],
+        ]);
+    }
+
+    /**
+     * Accepter une invitation nominative (#426) : l'invité entre dans la partie, à la place réservée. Corps
+     * `{ playerName }`. → comme `join` : `{ sessionId, session, mercure }`. Refus : 400 `VALIDATION`, 401
+     * `NON_IDENTIFIE`, 404 `INVITATION_INTROUVABLE` (expirée, annulée au lancement, partie fermée), 409 `NOM_DEJA_PRIS`,
+     * 403 `EXCLU`, 429 `TROP_DE_REQUETES`.
+     */
+    #[Route('/api/invitations/{id}/accepter', name: 'api_invitation_accepter', methods: ['POST'])]
+    public function accepterInvitation(string $id, Request $request): JsonResponse
+    {
+        return $this->repondreInvitation($id, $request, true);
+    }
+
+    /**
+     * Refuser une invitation nominative (#426) : la place est libérée, le créateur le voit (`partie.etat`).
+     * → `{ status: 'ok' }`. Refus : 401 `NON_IDENTIFIE`, 404 `INVITATION_INTROUVABLE`, 429 `TROP_DE_REQUETES`.
+     */
+    #[Route('/api/invitations/{id}/refuser', name: 'api_invitation_refuser', methods: ['POST'])]
+    public function refuserInvitation(string $id, Request $request): JsonResponse
+    {
+        return $this->repondreInvitation($id, $request, false);
+    }
+
+    private function repondreInvitation(string $id, Request $request, bool $accepter): JsonResponse
+    {
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
+            return self::nonIdentifie();
+        }
+        $playerName = null;
+        if ($accepter) {
+            $data = json_decode($request->getContent(), true);
+            $playerName = \is_array($data) && \is_string($data['playerName'] ?? null) ? trim($data['playerName']) : '';
+            if ('' === $playerName) {
+                return self::error('Nom du joueur manquant', 'VALIDATION', 400);
+            }
+        }
+        if (!$this->reponseLimiter->create($visiteur)->consume()->isAccepted()) {
+            return self::error('Trop de demandes : réessayez dans un instant.', 'TROP_DE_REQUETES', 429);
+        }
+        $introuvable = self::error('Cette invitation n\'est plus valable : elle a expiré, ou la partie a commencé.', 'INVITATION_INTROUVABLE', 404);
+        foreach ($this->sessions->avecInvitation($visiteur, time()) as $sessionId => $trouvee) {
+            if (null === InvitationsNominatives::parId($trouvee, $id, time())) {
+                continue;
+            }
+
+            return $this->sessions->sousVerrou((string) $sessionId, function () use ($sessionId, $id, $visiteur, $playerName, $introuvable): JsonResponse {
+                $sessionId = (string) $sessionId;
+                $session = $this->getSession($sessionId);
+                $invitation = null !== $session ? InvitationsNominatives::parId($session, $id, time()) : null;
+                if (null === $session || null === $invitation || $invitation['visiteur'] !== $visiteur || 'lobby' !== $session['status'] || $this->isOver($session)) {
+                    return $introuvable;
+                }
+                $session = InvitationsNominatives::retirer($session, $id);
+                if (null === $playerName) {
+                    $this->saveSession($sessionId, $session);
+                    $this->notifySessionUpdate($sessionId);
+
+                    return new JsonResponse(['status' => 'ok']);
+                }
+                $session = self::entrer($session, $playerName, $visiteur); // la place réservée est libérée juste avant
+                if ($session instanceof JsonResponse) {
+                    return $session; // rien d'enregistré : l'invitation reste valable
+                }
+                $this->saveSession($sessionId, $session);
+                $this->notifySessionUpdate($sessionId, $playerName);
+
+                return $this->entree($sessionId, $session, $playerName);
+            });
+        }
+
+        return $introuvable;
     }
 
     #[Route('/api/session/{sessionId}/join', name: 'api_session_join', methods: ['POST'])]
@@ -1427,6 +1640,9 @@ class SessionController extends AbstractController
         // Bot (#332, `x-navinum.bot`) : un seul joueur présent au départ → un bot joue avec lui, piloté par son appareil
         $session = Bots::demarrer($session, Bots::declaration($partie['schema'] ?? null), $partie['config'] ?? []);
 
+        // Invitations sans réponse annulées au lancement (#426), leurs invités prévenus après l'enregistrement
+        [$session, $annulees] = InvitationsNominatives::annuler($session, time());
+
         // Démarrer la partie
         $session['status'] = 'playing';
         $session['variante'] = $variante;
@@ -1435,6 +1651,9 @@ class SessionController extends AbstractController
         $session['debut'] = $this->maintenant();
         $this->saveSession($sessionId, $session);
         $this->notifySessionUpdate($sessionId, self::nomDuJoueur($session, $index));
+        foreach ($annulees as $invitation) {
+            $this->tempsReel->publier(InvitationsNominatives::topic($invitation['visiteur']), 'invitation.annulee', ['id' => $invitation['id']], journal: ['partie' => $session['code'] ?? null]);
+        }
 
         // État de la partie (épreuve : total, mode, échéance fixés par le serveur)
         return new JsonResponse(['status' => 'ok', 'session' => self::publique($session)]);

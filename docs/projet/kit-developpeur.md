@@ -130,6 +130,21 @@ pas de champ qui affiche le lien.
 3. **Saisie du code** : 4 cases ; minuscules, espaces et tirets tolérés.
 4. **Salle d'attente d'un invité** : joueurs, code, « Quitter la partie ». Ouvrir le lien partagé (`?nvgroupe=<code>`)
    y mène directement, sans saisie.
+5. **Inviter des joueurs présents** (0.68.0, #426 partie 3) : depuis sa salle, le créateur **connecté avec un compte**
+   ouvre la liste des joueurs présents **sur ce jeu** qui ont coché « Me montrer aux autres visiteurs » (présence du
+   portail). Jusqu'à 20 joueurs : liste à cocher (« Déjà dans ta partie », « Invité · attend sa réponse », « Joue une
+   autre partie » ne se cochent pas) ; au-delà : recherche par le début du pseudo, avec suggestions, et joueurs
+   sélectionnés retirables. Pas plus d'invités que de places libres.
+6. **Invitation reçue** : l'invité (compte qui se montre, sur ce jeu) voit ses invitations sur l'écran 1 (« Invitations
+   reçues », « Voir ») ; une invitation qui arrive pendant ce choix s'ouvre d'elle-même : qui invite, joueurs déjà là,
+   temps restant, « Accepter » (il entre dans la salle), « Refuser », « Ne plus me montrer disponible ».
+
+Règles des invitations (serveur) : une invitation vaut **10 minutes** et **réserve une place** (personne d'autre ne la
+prend par le code) ; refusée ou expirée, la place se libère ; les invitations sans réponse sont **annulées au
+lancement** (la salle du créateur le rappelle sous « Lancer la partie »). Rien à faire dans le jeu : les écrans
+communs suivent les invitations dès `entree.afficher(element)`, avec l'identifiant de l'interactif lu dans le
+manifeste (option `interactif` sinon). Un invité qui ouvre un autre jeu ne voit pas l'invitation : elle l'attend sur
+ce jeu jusqu'à son expiration.
 
 Une colonne en portrait, deux en paysage (téléphone couché). Les écrans se masquent
 quand la partie commence : le jeu affiche alors les siens (`partie.onChange`, `NavinumAPI.equipe.ecranDe`).
@@ -171,9 +186,16 @@ la partie les donne : `joueursMax`, `joueursMin`, `seul`.
 - **Mode borne** : demandez le nom (`api.auth.connecter({ pseudo, memoriser: false })`) **avant** les écrans communs.
 
 Autres options d'`entree()` : `nom` (sinon le pseudo du joueur), `jeu` (sinon le `libelle` du manifeste), `seul` (forcer
-l'affichage de « Jouer seul »), `creer` (options de `partie.creer`), `adresse`. Pour un rendu propre au jeu,
-`entree.modele()` et `entree.onChange(modele => …)` donnent l'écran et ses données, et les actions sont des méthodes
-(`creer`, `choisirRejoindre`, `saisir`, `rejoindre`, `partager`, `copier`, `lancer`, `quitter`, `jouerSeul`, `retour`).
+l'affichage de « Jouer seul »), `creer` (options de `partie.creer`), `adresse`, `interactif` (sinon l'`id` du
+manifeste). Pour un rendu propre au jeu, `entree.modele()` et `entree.onChange(modele => …)` donnent l'écran
+(`choix`, `rejoindre`, `salle`, `inviter`, `invitation`) et ses données, et les actions sont des méthodes (`creer`,
+`choisirRejoindre`, `saisir`, `rejoindre`, `partager`, `copier`, `lancer`, `quitter`, `jouerSeul`, `retour` ;
+invitations : `ouvrirInviter`, `basculer`, `chercher`, `choisir`, `retirerChoix`, `envoyerInvitations`,
+`fermerInviter`, `voirInvitation`, `accepterInvitation`, `refuserInvitation`, `plusDisponible`, `fermerInvitation`).
+Sans les écrans communs : `partie.inviter(cles)` (clés de `api.presence.visibles({ interactif })`),
+`api.multijoueur.invitations.suivre({ interactif }, callback)`, `partie.accepterInvitation(id, nom)`,
+`api.multijoueur.invitations.refuser(id)` ; l'état de la partie donne `invitations` (`{ pseudo, expire }`) et des
+`places` qui les déduisent.
 
 ### Groupe en ligne : l'hôte crée, les invités entrent par code (`api.multijoueur`, 0.40.0, #105)
 

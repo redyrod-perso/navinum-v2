@@ -12,6 +12,11 @@
  * - `salle` du créateur (`createur: true`) : code, « Partager » (Web Share API, masqué si l'appareil ne l'a pas),
  *   « Copier le lien », joueurs arrivés, places, « Lancer la partie » actif à partir du minimum de joueurs ;
  * - `salle` d'un invité : joueurs, code (sans partage : seul le créateur partage), « Quitter la partie » ;
+ * - `inviter` (créateur connecté avec un compte) : joueurs présents sur cet interactif qui se montrent aux autres, à
+ *   cocher (`mode: 'liste'`, {@link SEUIL_RECHERCHE} joueurs au plus) ou à chercher par leur pseudo, avec suggestions
+ *   (`mode: 'recherche'`, au-delà) ; « Inviter » envoie les invitations nominatives ({@link Partie#inviter}) ;
+ * - `invitation` : invitation reçue (fenêtre par-dessus le choix) : qui invite, joueurs, temps restant, « Accepter »,
+ *   « Refuser », « Ne plus me montrer disponible ». Les invitations reçues sont aussi listées sur l'écran `choix`.
  * - `null` : la partie est commencée ou finie, le jeu affiche ses propres écrans.
  * Ouvrir le lien partagé (`?nvgroupe=<code>`) fait entrer directement dans la partie ({@link Entree#demarrer}).
  *
@@ -99,6 +104,53 @@ export function lancable(etat) {
 
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
+/** Au-delà de ce nombre de joueurs disponibles, l'écran « Inviter » passe à la recherche par pseudo (porteur, 12/12). */
+export const SEUIL_RECHERCHE = 20;
+
+/** Délai avant la recherche, le temps de finir de taper (ms). */
+export const DELAI_RECHERCHE = 300;
+
+/** Suggestions affichées au plus. */
+export const SUGGESTIONS_MAX = 5;
+
+const sansAccent = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/**
+ * Découpe un pseudo autour de la recherche (début d'un mot, sans casse ni accent), pour la surligner.
+ * @param {string} pseudo
+ * @param {string} recherche
+ * @returns {{avant: string, milieu: string, apres: string}}
+ * @example
+ * surligner('Léa Martin', 'mar');   // { avant: 'Léa ', milieu: 'Mar', apres: 'tin' }
+ */
+export function surligner(pseudo, recherche) {
+    const p = sansAccent(pseudo);
+    const r = sansAccent(recherche || '').trim();
+    let i = -1;
+    if (r) {
+        const debut = new RegExp(`(^|[\\s\\-_.])${r.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).exec(p);
+        if (debut) i = debut.index + debut[1].length;
+    }
+    // Pas trouvé, ou pseudo dont la forme sans accent n'a pas la même longueur (caractères composés) : rien à surligner
+    if (i < 0 || pseudo.length !== p.length) return { avant: pseudo, milieu: '', apres: '' };
+    return { avant: pseudo.slice(0, i), milieu: pseudo.slice(i, i + r.length), apres: pseudo.slice(i + r.length) };
+}
+
+/**
+ * Temps restant d'une invitation, en toutes lettres.
+ * @param {number} ms
+ * @returns {string}
+ * @example
+ * tempsRestant(105000);   // '1 min 45'
+ */
+export function tempsRestant(ms) {
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    if (s < 60) return `${s} s`;
+    const m = Math.floor(s / 60);
+    const reste = s % 60;
+    return reste ? `${m} min ${String(reste).padStart(2, '0')}` : `${m} min`;
+}
+
 /**
  * Logique des écrans d'entrée en partie (sans affichage) : état local (écran choisi, code saisi, message), actions
  * et modèle de vue ({@link Entree#modele}) que {@link VueEntree} affiche.
@@ -123,6 +175,8 @@ export class Entree {
      * @param {function(): void} [options.seulChoisi] - Appelé par « Jouer seul » : le jeu crée sa partie et la lance, ou
      *        joue sans partie
      * @param {string} [options.adresse] - Adresse de la page (lien partagé ; par défaut, celle de la page)
+     * @param {string} [options.interactif] - Identifiant de l'interactif (joueurs à inviter, invitations reçues ; par
+     *        défaut, l'`id` du manifeste)
      */
     constructor(api, partie, options = {}) {
         this.api = api;
@@ -140,8 +194,18 @@ export class Entree {
         this.ecouteurs = [];
         /** Attente garantie du départ en cours (salle d'attente, #428) : son `AbortController`. @private */
         this.attenteDepart = null;
+        /** Invitations nominatives reçues (#426), suivies tant que les écrans sont affichés. @private */
+        this.recues = [];
+        this.recuesLues = false;
+        /** Invitations déjà acceptées ou refusées ici (le serveur ne les annonce pas à l'invité). @private */
+        this.ignorees = new Set();
+        /** Invitation reçue affichée (écran `invitation`), ou null. @private */
+        this.ouverte = null;
+        /** Écran « Inviter des joueurs » ouvert : joueurs disponibles, recherche, sélection ; null sinon. @private */
+        this.choixInviter = null;
         this.arret = partie.onChange((etat, avant) => {
             if (etat.etape !== avant.etape) this.erreur = null;
+            if (etat.etape !== 'lobby') this.choixInviter = null;
             if (etat.etape === 'hors' && avant.etape !== 'hors') Object.assign(this, { ecranLocal: 'choix', code: '', copie: false, message: '' });
             this.attendreDepart(etat);
             this.notifier();
@@ -177,6 +241,18 @@ export class Entree {
         const manifeste = this.api.configuration && this.api.configuration.manifest;
         const joueurs = manifeste && manifeste.configSchema && manifeste.configSchema['x-navinum'] && manifeste.configSchema['x-navinum'].joueurs;
         return Boolean(joueurs && joueurs.seul === true && typeof this.options.seulChoisi === 'function');
+    }
+
+    /** Interactif de la page (option `interactif`, sinon l'identifiant du manifeste). @private */
+    interactif() {
+        const manifeste = this.api.configuration && this.api.configuration.manifest;
+        return this.options.interactif || (manifeste && manifeste.id) || null;
+    }
+
+    /** Le joueur connecté a-t-il un compte (seul un compte voit les joueurs présents et peut être invité) ? @private */
+    estCompte() {
+        const joueur = this.api.auth && this.api.auth.joueur ? this.api.auth.joueur() : null;
+        return Boolean(joueur && joueur.token && joueur.anonyme === false);
     }
 
     /** Nom du joueur. @private */
@@ -218,9 +294,12 @@ export class Entree {
                     complet: reste === 0, reste: reste ? `Encore ${pluriel(reste, 'caractère')}.` : '', peutRejoindre: reste === 0 && !this.occupe,
                 };
             }
-            return { ...base, ecran: 'choix', seul: this.seulPropose() };
+            const choix = { ...base, ecran: 'choix', seul: this.seulPropose(), message: this.message, invitations: this.invitationsRecues().map(i => this.vueInvitation(i)) };
+            const ouverte = this.ouverte && this.invitationsRecues().find(i => i.id === this.ouverte);
+            return ouverte ? { ...choix, ecran: 'invitation', invitation: this.vueInvitation(ouverte) } : choix;
         }
         if (etat.etape !== 'lobby') return { ...base, ecran: null };
+        if (etat.leader && this.choixInviter) return this.modeleInviter(etat, base);
 
         const humains = etat.joueurs.filter(j => !j.bot);
         const presence = etat.presents.length > 0;
@@ -231,6 +310,9 @@ export class Entree {
             moi: j.moi,
             etat: j.leader ? 'Crée la partie' : (presence && !j.moi && !etat.presents.includes(j.nom) ? 'Connexion…' : 'Dans la partie'),
         }));
+        // Invités qui n'ont pas encore répondu (#426) : leur place est réservée
+        const invitations = (etat.invitations || []).filter(i => i.expire > Date.now());
+        invitations.forEach((i, n) => joueurs.push({ nom: i.pseudo, initiale: (i.pseudo || '?').charAt(0).toUpperCase(), rang: humains.length + n, moi: false, invite: true, etat: 'Invité · attend sa réponse' }));
         const hote = humains.find(j => j.leader);
         const salle = {
             ...base, ecran: 'salle', createur: etat.leader, code: etat.code, joueurs,
@@ -241,11 +323,276 @@ export class Entree {
         if (!etat.leader) return salle;
         const ok = lancable(etat);
         const manque = Math.max(0, (etat.joueursMin || 1) - humains.length);
+        const annulees = invitations.length === 0 ? ''
+            : (invitations.length === 1 ? ` · l'invitation de ${invitations[0].pseudo} sera annulée` : ` · ${invitations.length} invitations seront annulées`);
         return {
             ...salle, partage: partageDisponible(), copie: this.copie, message: this.message,
             peutLancer: ok && !this.occupe,
-            aideLancer: ok ? (humains.length === 1 ? 'Tu joueras seul.' : `${pluriel(humains.length, 'joueur')} dans la partie.`) : `Encore ${pluriel(manque, 'joueur')} pour lancer.`,
+            aideLancer: ok ? `${humains.length === 1 ? 'Tu joueras seul' : `${pluriel(humains.length, 'joueur')} dans la partie`}${annulees}.` : `Encore ${pluriel(manque, 'joueur')} pour lancer.`,
+            // Inviter des joueurs présents (#426) : réservé à un compte (la présence ne montre les joueurs qu'aux comptes)
+            inviter: this.estCompte() && (salle.placesLibres === null || salle.placesLibres > 0),
         };
+    }
+
+    /** Invitations reçues encore valables, sans celles déjà traitées ici. @private */
+    invitationsRecues() {
+        const maintenant = Date.now();
+        return this.recues.filter(i => i.expire > maintenant && !this.ignorees.has(i.id));
+    }
+
+    /** Invitation reçue, mise en forme pour l'affichage. @private */
+    vueInvitation(i) {
+        const n = i.joueurs.length;
+        return {
+            id: i.id,
+            de: i.de || 'Un joueur',
+            initiale: (i.de || '?').charAt(0).toUpperCase(),
+            jeu: !i.interactif || i.interactif === this.interactif() ? this.jeu() : '',
+            detail: `${pluriel(n, 'joueur')}${i.joueursMax ? ` sur ${i.joueursMax}` : ''} · pas encore lancée`,
+            initiales: i.joueurs.slice(0, 6).map(j => (j || '?').charAt(0).toUpperCase()),
+            restant: `L'invitation expire dans ${tempsRestant(i.expire - Date.now())}`,
+            expireDans: tempsRestant(i.expire - Date.now()),
+        };
+    }
+
+    /** Modèle de l'écran « Inviter des joueurs » (écrans 4 et 5 de la maquette). @private */
+    modeleInviter(etat, base) {
+        const c = this.choixInviter;
+        const dedans = new Set(etat.joueurs.filter(j => !j.bot).map(j => sansAccent(j.nom)));
+        const invites = new Set((etat.invitations || []).filter(i => i.expire > Date.now()).map(i => sansAccent(i.pseudo)));
+        const places = Number.isInteger(etat.places) ? etat.places : Infinity;
+        const n = c.choisis.size;
+        const plein = n >= places;
+        const etatDe = (j) => {
+            if (dedans.has(sansAccent(j.pseudo))) return { fixe: true, etat: 'Déjà dans ta partie' };
+            if (invites.has(sansAccent(j.pseudo))) return { fixe: true, etat: 'Invité · attend sa réponse' };
+            if (j.enPartie) return { fixe: false, occupe: true, etat: 'Joue une autre partie' };
+            return { fixe: false, etat: 'Disponible' };
+        };
+        const mode = c.total > SEUIL_RECHERCHE ? 'recherche' : 'liste';
+        const libres = places === Infinity ? '' : ` · ${places > 1 ? `${places} places libres` : `${places} place libre`}${plein ? ' (complet)' : ''}`;
+        const commun = {
+            ...base, ecran: 'inviter', mode, chargement: c.chargement, total: c.total, n,
+            compte: `${n > 1 ? `${n} sélectionnés` : `${n} sélectionné`}${libres}`,
+            placesTexte: places === Infinity ? '' : (places > 1 ? `${places} places libres` : `${places} place libre`),
+            libelle: n === 0 ? 'Choisis des joueurs' : (n === 1 ? 'Inviter 1 joueur' : `Inviter ${n} joueurs`),
+            peutInviter: n > 0 && !this.occupe,
+        };
+        if (mode === 'liste') {
+            return {
+                ...commun,
+                intro: c.chargement ? 'Recherche des joueurs présents…'
+                    : (c.total === 0 ? 'Aucun joueur présent ne se montre disponible pour le moment. Les joueurs choisissent de se montrer dans leur profil.'
+                        : `${c.total > 1 ? `${c.total} joueurs présents ont choisi` : '1 joueur présent a choisi'} de se montrer disponible${c.total > 1 ? 's' : ''}. Chacun recevra ton invitation et pourra l'accepter ou la refuser.`),
+                joueurs: c.joueurs.map((j, rang) => {
+                    const e = etatDe(j);
+                    const coche = e.fixe || c.choisis.has(j.cle);
+                    return { cle: j.cle, pseudo: j.pseudo, initiale: (j.pseudo || '?').charAt(0).toUpperCase(), rang, etat: e.etat, coche, inactif: e.fixe || (!coche && (e.occupe || plein)) };
+                }),
+            };
+        }
+        return {
+            ...commun,
+            intro: `${c.total} joueurs disponibles : cherche-les par leur pseudo.`,
+            texte: c.texte,
+            suggestions: c.suggestions.slice(0, SUGGESTIONS_MAX).map((j, rang) => {
+                const e = etatDe(j);
+                const choisi = c.choisis.has(j.cle);
+                return {
+                    cle: j.cle, pseudo: j.pseudo, initiale: (j.pseudo || '?').charAt(0).toUpperCase(), rang, ...surligner(j.pseudo, c.texte),
+                    note: e.fixe || e.occupe ? e.etat : (choisi ? 'Sélectionné' : ''), inactif: e.fixe || e.occupe || choisi || plein,
+                };
+            }),
+            aucune: Boolean(c.texte.trim()) && !c.recherche && c.suggestions.length === 0,
+            choisis: [...c.choisis.values()].map((j, rang) => ({ cle: j.cle, pseudo: j.pseudo, initiale: (j.pseudo || '?').charAt(0).toUpperCase(), rang })),
+        };
+    }
+
+    /**
+     * Suit les invitations nominatives reçues (#426) : la liste de l'écran `choix` ; une invitation qui arrive pendant
+     * le choix s'ouvre (écran `invitation`). Appelé par {@link Entree#afficher}.
+     */
+    suivreInvitations() {
+        if (this.arretInvitations || !this.api.multijoueur || !this.api.multijoueur.invitations) return;
+        this.arretInvitations = this.api.multijoueur.invitations.suivre({ interactif: this.interactif() || undefined }, (liste) => {
+            const nouvelles = this.recuesLues ? liste.filter(i => !this.recues.some(r => r.id === i.id) && !this.ignorees.has(i.id)) : [];
+            this.recues = liste;
+            this.recuesLues = true;
+            if (!this.ouverte && nouvelles.length && this.partie.etat().etape === 'hors') this.ouverte = nouvelles[0].id;
+            this.cadencer();
+            this.notifier();
+        });
+    }
+
+    /** Décompte de l'invitation ouverte, chaque seconde ; arrêté quand elle se ferme. @private */
+    cadencer() {
+        const ouverte = Boolean(this.ouverte && this.invitationsRecues().some(i => i.id === this.ouverte));
+        if (!ouverte) this.ouverte = null;
+        if (ouverte && !this.horloge) {
+            this.horloge = setInterval(() => {
+                this.cadencer();
+                this.notifier();
+            }, 1000);
+        }
+        if (!ouverte && this.horloge) {
+            clearInterval(this.horloge);
+            this.horloge = null;
+        }
+    }
+
+    /** « Voir » une invitation reçue. @param {string} id */
+    voirInvitation(id) {
+        this.ouverte = id;
+        this.erreur = null;
+        this.cadencer();
+        this.notifier();
+    }
+
+    /** Ferme l'invitation sans y répondre (elle reste dans la liste jusqu'à son expiration). */
+    fermerInvitation() {
+        this.ouverte = null;
+        this.cadencer();
+        this.notifier();
+    }
+
+    /** @private */
+    traitee(id) {
+        this.ignorees.add(id);
+        if (this.ouverte === id) this.ouverte = null;
+        this.cadencer();
+    }
+
+    /** « Accepter » : le joueur entre dans la partie. @param {string} id @returns {Promise<void>} */
+    accepterInvitation(id) {
+        return this.agir(async () => {
+            try {
+                await this.partie.accepterInvitation(id, this.nom());
+                this.traitee(id);
+            } catch (e) {
+                if (erreurs.decrire(e).code === 'INVITATION_INTROUVABLE') this.traitee(id);
+                throw e;
+            }
+        });
+    }
+
+    /** « Refuser » : la place est libérée. @param {string} id @returns {Promise<void>} */
+    refuserInvitation(id) {
+        return this.agir(async () => {
+            this.traitee(id);
+            await this.api.multijoueur.invitations.refuser(id).catch((e) => {
+                if (erreurs.decrire(e).code !== 'INVITATION_INTROUVABLE') throw e;
+            });
+        });
+    }
+
+    /**
+     * « Ne plus me montrer disponible » : refuse l'invitation et décoche « Me montrer aux autres visiteurs » du profil.
+     * @param {string} id
+     * @returns {Promise<void>}
+     */
+    plusDisponible(id) {
+        return this.agir(async () => {
+            this.traitee(id);
+            await this.api.multijoueur.invitations.refuser(id).catch(() => {});
+            const joueur = this.api.auth.joueur();
+            await this.api.visiteurs.modifierProfil(joueur.token, { montrerAuxAutres: false });
+            this.message = 'Tu n\'apparais plus dans la liste des joueurs disponibles.';
+        });
+    }
+
+    /** « Inviter des joueurs présents » (créateur) : écran des joueurs disponibles. @returns {Promise<void>} */
+    async ouvrirInviter() {
+        const choix = { chargement: true, total: 0, joueurs: [], texte: '', suggestions: [], recherche: false, choisis: new Map() };
+        this.choixInviter = choix;
+        this.erreur = null;
+        this.message = '';
+        this.notifier();
+        try {
+            const r = await this.api.presence.visibles({ interactif: this.interactif() || undefined });
+            if (this.choixInviter !== choix) return;
+            Object.assign(choix, { total: r.total, joueurs: r.joueurs.filter(j => j && j.cle) });
+        } catch (e) {
+            this.erreur = erreurs.decrire(e).message;
+        } finally {
+            choix.chargement = false;
+            this.notifier();
+        }
+    }
+
+    /** Retour de l'écran « Inviter » à la salle. */
+    fermerInviter() {
+        clearTimeout(this.minuteurRecherche);
+        this.choixInviter = null;
+        this.erreur = null;
+        this.notifier();
+    }
+
+    /** Coche ou décoche un joueur (liste). @param {string} cle */
+    basculer(cle) {
+        const c = this.choixInviter;
+        if (!c) return;
+        if (c.choisis.has(cle)) c.choisis.delete(cle);
+        else {
+            const j = c.joueurs.find(x => x.cle === cle);
+            if (j) c.choisis.set(cle, { cle, pseudo: j.pseudo });
+        }
+        this.notifier();
+    }
+
+    /** Pseudo tapé (recherche) : suggestions après {@link DELAI_RECHERCHE} ms. @param {string} texte */
+    chercher(texte) {
+        const c = this.choixInviter;
+        if (!c || texte === c.texte) return;
+        c.texte = texte;
+        clearTimeout(this.minuteurRecherche);
+        if (!texte.trim()) {
+            Object.assign(c, { suggestions: [], recherche: false });
+            this.notifier();
+            return;
+        }
+        c.recherche = true;
+        this.notifier();
+        this.minuteurRecherche = setTimeout(async () => {
+            try {
+                const r = await this.api.presence.visibles({ interactif: this.interactif() || undefined, recherche: texte.trim() });
+                if (this.choixInviter !== c || c.texte !== texte) return;
+                c.suggestions = r.joueurs.filter(j => j && j.cle);
+                this.erreur = null;
+            } catch (e) {
+                this.erreur = erreurs.decrire(e).message;
+            }
+            c.recherche = false;
+            this.notifier();
+        }, DELAI_RECHERCHE);
+    }
+
+    /** Choisit une suggestion (recherche). @param {string} cle */
+    choisir(cle) {
+        const c = this.choixInviter;
+        const j = c && c.suggestions.find(x => x.cle === cle);
+        if (!j) return;
+        c.choisis.set(cle, { cle, pseudo: j.pseudo });
+        Object.assign(c, { texte: '', suggestions: [], recherche: false });
+        this.notifier();
+    }
+
+    /** Retire un joueur de la sélection. @param {string} cle */
+    retirerChoix(cle) {
+        if (!this.choixInviter) return;
+        this.choixInviter.choisis.delete(cle);
+        this.notifier();
+    }
+
+    /** « Inviter N joueurs » : envoie les invitations, retour à la salle. @returns {Promise<void>} */
+    envoyerInvitations() {
+        const c = this.choixInviter;
+        if (!c || c.choisis.size === 0) return Promise.resolve();
+        return this.agir(async () => {
+            const r = await this.partie.inviter([...c.choisis.keys()]);
+            this.choixInviter = null;
+            const envoyees = r.invites > 1 ? `${r.invites} invitations envoyées` : 'Invitation envoyée';
+            this.message = r.indisponibles ? `${envoyees} ; ${pluriel(r.indisponibles, 'joueur')} n'${r.indisponibles > 1 ? 'étaient' : 'était'} plus disponible${r.indisponibles > 1 ? 's' : ''}.` : `${envoyees}.`;
+        });
     }
 
     /** Action en cours : bouton occupé, erreur du catalogue affichée en cas d'échec. @private */
@@ -376,6 +723,7 @@ export class Entree {
      * @returns {function(): void} Retire l'affichage
      */
     afficher(element) {
+        this.suivreInvitations();
         const vue = new VueEntree(element, this);
         return () => vue.detruire();
     }
@@ -385,6 +733,11 @@ export class Entree {
         if (this.arret) this.arret();
         if (this.attenteDepart) this.attenteDepart.abort();
         this.attenteDepart = null;
+        if (this.arretInvitations) this.arretInvitations();
+        this.arretInvitations = null;
+        clearInterval(this.horloge);
+        clearTimeout(this.minuteurRecherche);
+        this.horloge = null;
         this.ecouteurs = [];
     }
 }
@@ -393,6 +746,6 @@ export class Entree {
  * Fonctions du module, sans instance (`NavinumAPI.Entree.outils`) : remise en forme du code, partage et copie du lien,
  * partie lançable.
  */
-Entree.outils = Object.freeze({ nettoyerCode, partagerLien, partageDisponible, copierLien, lancable, ALPHABET_CODE, LONGUEUR_CODE });
+Entree.outils = Object.freeze({ nettoyerCode, partagerLien, partageDisponible, copierLien, lancable, surligner, tempsRestant, ALPHABET_CODE, LONGUEUR_CODE, SEUIL_RECHERCHE });
 
 export default Entree;
