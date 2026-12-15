@@ -5,6 +5,7 @@ import {
     classement, compteurArcade, delaiSuivante, etatReponse, initiale, joueursAffiches, lettreReponse, minuteurActif,
     minuteurUrgent, partRestante, rangDe, reponseDeLaTouche, cleReponse, tempsDeReponse, unitePoints, verdictAffiche, xpGagnes,
 } from './logique/partie.js';
+import { repereQuestion, repereReponse } from './logique/reperes.js';
 
 // Client Navinum : SEUL point d'accès du quiz à Navinum (API, temps réel Mercure, identification).
 // Aucun fetch / EventSource / localStorage direct dans un interactif (vérifié par la CI).
@@ -349,6 +350,7 @@ function QuizApp() {
         const question = questions[currentQuestionIndex];
         if (stage !== 'playing' || !question) return;
         questionRef.current?.focus();
+        repereQuestion(api, { index: currentQuestionIndex, total: questions.length, temps: config?.tempsParQuestion ?? 0 });
         annoncer(annonceQuestion({ index: currentQuestionIndex, total: questions.length, question: question.question, tempsParQuestion: config?.tempsParQuestion ?? 0 }));
     }, [stage, currentQuestionIndex, questions]);
 
@@ -518,6 +520,7 @@ function QuizApp() {
             if (!erreurs.est(err, 'PARTIE_TERMINEE')) afficherErreur(err);
         }
         annoncer(annonceVerdict({ choisie: answerIndex, juste: isCorrect, bonne, reponses: question.answers, anecdote: leSaviezVous }));
+        repereReponse(api, { index: currentQuestionIndex, juste: isCorrect, temps: config ? tempsDeReponse(config.tempsParQuestion, timeLeft) : null });
 
         track('quiz.answered', {
             theme: selectedTheme,

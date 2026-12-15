@@ -6,6 +6,7 @@
  */
 import { api, erreurs } from './etat.js';
 import { cleEpreuve } from './logique/missions.js';
+import { repereFin, repereMission, repereReprise, repereVerdict } from './logique/reperes.js';
 
 let partie = null;
 
@@ -17,13 +18,16 @@ export function preparerPartie(interactif) {
 
 /** Partie retrouvée après un rechargement (état), ou null. Une erreur réseau est levée. */
 export async function reprendrePartie() {
-    return partie ? partie.reprendre() : null;
+    const etat = partie ? await partie.reprendre() : null;
+    if (etat) repereReprise(api, { etape: etat.etape });
+    return etat;
 }
 
 /** Démarre la partie solo de la mission (groupe privé), pour le joueur `pseudo`. Rend l'état de la partie. */
 export async function commencerMission(mission, pseudo) {
     await partie.creer(pseudo || 'Voyageur');
     await partie.demarrer(mission.id, { epreuve: cleEpreuve(mission) });
+    repereMission(api, { mission: mission.id });
     return partie.etat();
 }
 
@@ -40,6 +44,7 @@ export async function repondre(rang, valeur) {
         if (erreurs.est(e, 'PARTIE_TERMINEE') && partie.etat().etape === 'terminee') return { juste: true, explication: '' };
         throw e;
     }
+    repereVerdict(api, { etape: rang, juste: r.juste || r.deja });
     return { juste: r.juste || r.deja, explication: typeof r.revele?.explication === 'string' ? r.revele.explication : '' };
 }
 
@@ -62,6 +67,7 @@ export async function demanderIndice(rang) {
 export async function signalerFin(mission) {
     const etat = partie?.etat();
     if (!etat?.groupe) return null;
+    repereFin(api, { mission: mission.id });
     return api.gamification.evenement('mission.terminee', { groupe: etat.groupe, joueur: etat.moi, mission: mission.id }).catch(() => null);
 }
 

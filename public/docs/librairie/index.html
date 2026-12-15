@@ -1209,7 +1209,9 @@ plus toutes les 10 s, tout de suite quand la page est cachée ou quittée). Un j
 <code>api.tempsReel.journal.noter('manche.depart', { manche: 3 })</code> (nom <code>^[a-z][a-z0-9._-]{0,47}$</code>, détails ≤ 512 octets,
 sans nom ni texte saisi : le serveur ajoute le pseudo). Chaque appel à l'API porte l'en-tête <code>X-Navinum-Connexion</code>
 et chaque abonnement le topic marqueur <code>/navinum/connexions/&lt;id&gt;</code> : la commande <code>app:temps-reel:chronologie</code> du
-serveur relie ainsi navigateur, publications et hub. Désactivable : <code>new NavinumAPI({ journalTempsReel: false })</code>.</li>
+serveur relie ainsi navigateur, publications et hub. Désactivable : <code>new NavinumAPI({ journalTempsReel: false })</code>.
+Repère générique (0.67.0, #440) : <code>partie.etape</code> à chaque changement d'étape d'une partie (<code>{ etape, avant }</code>,
+plus <code>retard</code> en ms par rapport au <code>debut</code> du serveur au départ, <code>duree</code> à la fin), pour tous les jeux.</li>
 </ul>
 <pre class="prettyprint source lang-javascript"><code>const { mercure } = await api.sessions.join(groupe, { playerName });
 const stop = api.tempsReel.suivre(mercure, {

@@ -1678,6 +1678,21 @@ export class Partie {
         return presence.filter(n => !partis.has(n));
     }
 
+    /**
+     * Repère générique du journal temps réel (#440) : `partie.etape` à chaque changement d'étape (salon, départ,
+     * fin), pour tous les jeux. Au départ (`en_cours`), `retard` = écart (ms) entre l'heure commune et le `debut`
+     * fixé par le serveur : grand après un rechargement en pleine partie (`avant` vaut alors `lobby` juste après
+     * `partie.entree`). À la fin (`terminee`), `duree` de la partie (ms). Hors partie suivie, rien n'est noté.
+     * @private
+     */
+    noterEtape(avant, courant) {
+        const donnees = { etape: courant.etape, avant };
+        const ecart = Number.isFinite(courant.debut) ? Math.round(this.api.horloge.maintenant() - courant.debut) : null;
+        if (courant.etape === 'en_cours' && ecart !== null) donnees.retard = ecart;
+        if (courant.etape === 'terminee' && ecart !== null) donnees.duree = ecart;
+        this.api.tempsReel?.journal?.noter('partie.etape', donnees);
+    }
+
     /** @private */
     changer(suivant) {
         const avant = this.etat();
@@ -1686,6 +1701,7 @@ export class Partie {
         this.courant = { ...suivant, presents: Partie.presentsDe(this.presenceBrute, suivant.joueurs) };
         // Part reçue au démarrage (#257) ; pas au démarrage local de l'hôte : demarrer() la lit après la réponse du serveur
         if (avant.etape !== 'en_cours' && suivant.etape === 'en_cours' && !this.demarrageLocal) this.relirePart();
+        if (avant.etape !== suivant.etape && suivant.etape !== 'hors') this.noterEtape(avant.etape, this.courant);
         const apres = this.etat();
         for (const ecouteur of this.ecouteurs) {
             try { ecouteur(apres, avant); } catch (e) { /* un écouteur ne bloque pas la partie */ }

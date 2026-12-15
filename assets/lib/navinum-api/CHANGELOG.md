@@ -7,6 +7,15 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.67.0] - 2026-12-14
+
+### Added
+- **Repère générique du journal temps réel** (#440) : `api.multijoueur.partie()` note `partie.etape` à chaque
+  changement d'étape (`{ etape, avant }`) : au départ (`en_cours`), `retard` = écart en ms entre l'heure commune et le
+  `debut` fixé par le serveur (grand après un rechargement en pleine partie) ; à la fin (`terminee`), `duree` de la
+  partie. Rien à faire dans les jeux, qui n'ont plus qu'à noter leurs propres moments clés (manches, questions,
+  annonces).
+
 ## [0.66.0] - 2026-12-14
 
 ### Fixed

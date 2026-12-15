@@ -4083,6 +4083,25 @@ test('journal (#425) : connexion, présence, événements reçus, relecture et r
     assert.equal(journal.noter('page.visible'), false, 'plus de partie suivie');
 });
 
+test('journal (#440) : repère générique partie.etape au départ (retard mesuré) et à la fin, pour tous les jeux', async () => {
+    const { etat, routes } = partieJournal('Etapes');
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie({ objectif: 3 });
+    await partie.rejoindre('Etapes', 'Léa');
+    await flush(); await flush();
+    const debut = api.horloge.maintenant() - 1500;
+    partie.recevoir({ ...etat.session, status: 'playing', debut, players: [{ name: 'Léa', score: 0, isLeader: true }] });
+    partie.changer({ ...partie.etat(), etape: 'terminee' });
+    await api.tempsReel.journal.envoyer();
+    const etapes = etat.journal.flatMap((c) => c.body.evenements).filter((e) => e.evenement === 'partie.etape').map((e) => e.donnees);
+    assert.equal(etapes.length, 2, 'salon rejoint avant le suivi du journal : seuls départ et fin');
+    assert.deepEqual([etapes[0].etape, etapes[0].avant], ['en_cours', 'lobby']);
+    assert.ok(etapes[0].retard >= 1500 && etapes[0].retard < 3000, `retard par rapport à debut : ${etapes[0].retard}`);
+    assert.deepEqual([etapes[1].etape, etapes[1].avant], ['terminee', 'en_cours']);
+    assert.ok(etapes[1].duree >= 1500, 'durée de la partie');
+    await partie.quitter();
+});
+
 test('journal (#425) : tampon borné, perdus comptés, envoi au départ de la page en keepalive', async () => {
     const { etat, routes } = partieJournal('Borne');
     const api = connecter(makeApi(routes), 'Léa');

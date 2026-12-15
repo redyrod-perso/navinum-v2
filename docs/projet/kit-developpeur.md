@@ -551,6 +551,36 @@ api.tempsReel.journal.noter('manche.depart', { manche: 3, retard: 120 });     //
 - Lecture côté serveur : `bin/console app:temps-reel:chronologie <code de la partie>` (`docs/projet/environnements.md`).
   Exemple : Dévoilement (`src/partie/reseau.js`, repères `manche.*`).
 
+#### Repères du journal (#440) : quoi noter, quoi ne jamais noter, comment lire
+
+**Déjà notés par la librairie, rien à faire** : `partie.entree` (salon rejoint ou retour en pleine partie, avec le
+statut), `partie.etape` à chaque changement d'étape (0.67.0 : `{ etape, avant }`, plus `retard` en ms par rapport au
+`debut` du serveur au départ, `duree` à la fin), `partie.sortie`, les attentes de `partie.attendre()` (`attente.*`),
+les relectures (`etat.relu`, `etat-partage.relu`), la page cachée ou revenue, les connexions au hub.
+
+**À noter par le jeu**, nommé `domaine.evenement` (ex. `manche.depart`, `question.debut`, `enigme.verdict`) :
+
+- le début et la fin de chaque manche ou question (numéro, délai mesuré par l'horloge commune) ;
+- l'annonce envoyée par l'hôte ou l'arbitre (`arbitre.tache`, `manche.annoncee`) et sa réception par chaque appareil
+  (`*.annonce-recue`, avec le délai avant son départ : négatif si elle arrive en retard) ;
+- le verdict du serveur sur une action du joueur (juste ou non, code d'erreur) ;
+- la reprise après un rechargement, si le jeu fait quelque chose de particulier à ce moment.
+
+**À ne jamais noter** : nom ou pseudo (d'un joueur ou d'un coéquipier : le serveur ajoute celui de l'appareil), e-mail,
+texte saisi (réponse, message), texte du contenu (question, titre d'énigme), position précise d'un clic. Seulement des
+numéros, des rangs, des identifiants de contenu (salle, mission), des délais et des verdicts.
+
+**Comment** : un petit module `reperes.js` par jeu (modèle : `interactifs/modele/src/logique/reperes.js`), qui reçoit
+`api` en paramètre et ne fait rien sans journal (bac à sable, tests) ; chaque repère clé a son test avec un journal
+simulé (`tests/reperes.test.js`). Ne notez pas à chaque image ni à chaque battement : le tampon garde 200 événements.
+
+**Lire la chronologie** : `bin/console app:temps-reel:chronologie <code>` mêle, dans l'ordre de l'horloge commune, les
+publications du serveur, les logs du hub et les lignes `navigateur.<événement>` de chaque appareil (avec le pseudo et
+l'identifiant de connexion). Pour un incident (« la manche 3 n'a pas démarré chez Tom ») : cherchez l'annonce de
+l'arbitre, puis sa réception chez chacun ; un `*.annonce-recue` absent ou tardif avec un `etat-partage.relu` juste
+avant désigne un flux muet rattrapé par la relecture ; un `partie.etape` avec un gros `retard` désigne une page
+rechargée ou sortie de veille en pleine partie.
+
 ### Revenir dans la partie après un rechargement (`partie.reprendre()`, 0.46.0, #276)
 
 Sur téléphone, une page rechargée ou tuée par le système est fréquente. Le joueur ne perd plus sa place dans une

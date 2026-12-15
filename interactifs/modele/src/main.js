@@ -19,6 +19,7 @@
  * - une partie de groupe dont l'épreuve est vérifiée par le serveur (api.multijoueur.partie, partie.verifier) : les
  *   solutions ne quittent jamais le serveur, qui tient les scores, la fin et le gagnant ;
  * - un événement de fin de partie pour la gamification (XP, médailles), dont le serveur reprend le résultat.
+ * - des repères du journal temps réel (logique/reperes.js) aux moments clés, pour lire la chronologie d'une partie.
  *
  * Pour démarrer un nouveau jeu : bin/nouvel-interactif <nom> "<Libellé>" (copie ce modèle avec un nouvel identifiant).
  */
