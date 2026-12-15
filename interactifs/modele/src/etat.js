@@ -13,7 +13,7 @@ export const { erreurs } = NavinumAPI;
 /** Racine de la page : chaque écran la remplace (`afficher()` de `ecrans/commun.js`). */
 export const app = document.getElementById('app');
 export const etatLocal = {
-    nom: document.title.split(' — ')[0], config: null, partie: null, pseudo: '', groupes: [], erreur: null, occupe: false,
+    nom: document.title.split(' — ')[0], config: null, partie: null, pseudo: '', entree: null, zoneEntree: null, retirerEntree: null, erreur: null, occupe: false,
     enigme: 0, retour: null, finEnvoyee: false, memoire: memoireDepart(null), recordBattu: false, regles: false,
     enigmeFocalisee: null,
     /** Attentes garanties en cours (#428, `logique/attente.js`) : nom → AbortController. */

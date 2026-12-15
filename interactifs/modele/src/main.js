@@ -4,7 +4,7 @@
  * Organisation à garder dans un nouveau jeu (#370) :
  * - src/logique/ : les règles du jeu, en fonctions pures (sans DOM ni librairie), testées par `npm test` (tests/) ;
  * - src/etat.js : l'état de la page, à un seul endroit, et la librairie @navinum/api créée une fois ;
- * - src/ecrans/ : un fichier par écran (accueil, salon, jeu, fin), `commun.js` pour ce qu'ils partagent, `rendre.js`
+ * - src/ecrans/ : un fichier par écran (accueil, jeu, fin), `commun.js` pour ce qu'ils partagent, `rendre.js`
  *   qui choisit l'écran ;
  * - src/jeu/ : ce que fait le jeu en réponse au joueur et à la partie (actions, déroulement) ;
  * - src/affichage/ : les outils d'affichage (DOM, annonces aux lecteurs d'écran) ;
@@ -15,7 +15,9 @@
  * - la configuration (réglée dans l'admin, sans les champs secrets) : api.configuration.charger() ;
  * - le joueur : connecté par le portail (api.auth.exigerJoueur), ou pseudo saisi sur place en mode borne ;
  * - les coins Navinum (portail, plein écran, profil) : api.bandeau.afficher() ; score arcade : api.arcade ;
- * - la mémoire du joueur d'une partie à l'autre (dernier groupe, record) : api.memoire ;
+ * - la mémoire du joueur d'une partie à l'autre (son record) : api.memoire ;
+ * - l'entrée en partie par les écrans communs à tous les jeux (créer, code à 4 caractères, lien partagé, jouer seul,
+ *   salle d'attente) : api.multijoueur.entree (src/ecrans/accueil.js) ; retour après un rechargement : partie.reprendre() ;
  * - une partie de groupe dont l'épreuve est vérifiée par le serveur (api.multijoueur.partie, partie.verifier) : les
  *   solutions ne quittent jamais le serveur, qui tient les scores, la fin et le gagnant ;
  * - un événement de fin de partie pour la gamification (XP, médailles), dont le serveur reprend le résultat.
@@ -29,6 +31,7 @@ import { memoireDepart } from './logique/enigmes.js';
 import { api, erreurs, etatLocal } from './etat.js';
 import { afficher } from './ecrans/commun.js';
 import { rendre } from './ecrans/rendre.js';
+import { entrerParLien } from './ecrans/accueil.js';
 import { surChangement } from './jeu/partie.js';
 
 api.onError((info) => console.warn(`[${etatLocal.nom}] ${info.code} :`, info.message));
@@ -46,11 +49,14 @@ async function demarrer() {
         if (config.bandeau !== false) api.bandeau.afficher();
         if (!config.modeBorne) {
             etatLocal.pseudo = (await api.auth.exigerJoueur()).pseudo;
-            // Mémoire du joueur : dernier groupe et record (null au premier passage)
+            // Mémoire du joueur : son record (null au premier passage)
             etatLocal.memoire = memoireDepart(await api.memoire.lire().catch(() => null));
+            // Page rechargée en pleine partie ou en salle d'attente : le joueur reprend sa place (onChange l'affiche)
+            if (await etatLocal.partie.reprendre()) return;
         }
-        api.multijoueur.groupes.lister().then((liste) => { etatLocal.groupes = liste.map((g) => g.nom); rendre(); }).catch(() => {});
         rendre();
+        // Lien partagé (`?nvgroupe=<code>`) : directement dans la salle d'attente (pas sur une borne, appareil partagé)
+        if (!config.modeBorne) await entrerParLien();
     } catch (e) {
         afficher(el('p', { class: 'nv-alerte nv-alerte--erreur', role: 'alert' }, erreurs.decrire(e).message));
     }
