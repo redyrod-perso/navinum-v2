@@ -3,6 +3,7 @@
 namespace App\Portail;
 
 use App\Entity\Visiteur;
+use App\Partie\InvitationsNominatives;
 use App\Partie\Parties;
 use App\Service\CompteVisiteur;
 use App\Service\ProfilVisiteur;
@@ -10,6 +11,7 @@ use App\TempsReel\Presence;
 use App\TempsReel\TempsReel;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
@@ -48,6 +50,7 @@ final class EnCeMoment
         private readonly EntityManagerInterface $em,
         private readonly Parties $parties,
         private readonly ProfilVisiteur $profils,
+        #[Autowire('%kernel.secret%')] private readonly string $secret,
     ) {
     }
 
@@ -158,22 +161,25 @@ final class EnCeMoment
 
     /**
      * Visiteurs présents qui se montrent aux autres (comptes qui ont coché la case), vus par `$demandeur` (exclu de la
-     * liste). Filtre facultatif par exposition, recherche par pseudo (début d'un mot, sans casse). LIMITE au plus,
-     * triés par pseudo ; `total` dit combien correspondent.
+     * liste). Filtres facultatifs par exposition et par interactif, recherche par pseudo (début d'un mot, sans casse).
+     * LIMITE au plus, triés par pseudo ; `total` dit combien correspondent. `cle` désigne le joueur pour une invitation
+     * nominative (#426), propre au demandeur ({@see InvitationsNominatives::cle()}).
      *
      * @return array{disponible: bool, total: int, joueurs: list<array<string, mixed>>}
      */
-    public function visibles(Visiteur $demandeur, mixed $exposition = null, mixed $recherche = null): array
+    public function visibles(Visiteur $demandeur, mixed $exposition = null, mixed $recherche = null, mixed $interactif = null): array
     {
         $etat = $this->etat();
         if (null === $etat) {
             return ['disponible' => false, 'total' => 0, 'joueurs' => []];
         }
         $exposition = self::uuid($exposition);
+        $interactif = self::uuid($interactif);
         $moi = $demandeur->getId()->toRfc4122();
         $ids = [];
         foreach ($etat['lieux'] as $id => $lieu) {
-            if ($id !== $moi && (null === $exposition || \in_array($exposition, $lieu['expositions'], true))) {
+            if ($id !== $moi && (null === $exposition || \in_array($exposition, $lieu['expositions'], true))
+                && (null === $interactif || \in_array($interactif, $lieu['interactifs'], true))) {
                 $ids[] = $id;
             }
         }
@@ -181,10 +187,7 @@ final class EnCeMoment
             return ['disponible' => true, 'total' => 0, 'joueurs' => []];
         }
         /** @var list<Visiteur> $visiteurs */
-        $visiteurs = $this->em->createQueryBuilder()->select('v')->from(Visiteur::class, 'v')
-            ->where('v.id IN (:ids)')->andWhere('v.montrer_aux_autres = true')->andWhere('v.type = :compte')->andWhere('v.is_active = true')
-            ->setParameter('ids', $ids, ArrayParameterType::STRING)->setParameter('compte', CompteVisiteur::TYPE)
-            ->getQuery()->getResult();
+        $visiteurs = $this->montres($ids);
         $recherche = \is_string($recherche) ? mb_strtolower(trim($recherche)) : '';
         $enPartie = $this->parties->visiteursEnPartie();
         $joueurs = [];
@@ -194,8 +197,9 @@ final class EnCeMoment
                 continue;
             }
             $id = $visiteur->getId()->toRfc4122();
-            // Jamais l'identifiant du visiteur (les invitations nominatives de #426 auront leur propre clé)
+            // Jamais l'identifiant du visiteur : une clé propre au demandeur, pour l'inviter (#426)
             $joueurs[] = [
+                'cle' => InvitationsNominatives::cle($this->secret, $moi, $id),
                 'pseudo' => $profil['pseudo'],
                 'avatar' => $profil['avatar'],
                 'avatarReglages' => $profil['avatarReglages'],
@@ -208,6 +212,45 @@ final class EnCeMoment
         usort($joueurs, static fn (array $a, array $b) => strcoll(mb_strtolower($a['pseudo']), mb_strtolower($b['pseudo'])));
 
         return ['disponible' => true, 'total' => \count($joueurs), 'joueurs' => \array_slice($joueurs, 0, self::LIMITE)];
+    }
+
+    /**
+     * Joueur désigné par une clé de {@see visibles()} pour `$demandeur` (#426) : seulement s'il est encore présent, se
+     * montre toujours aux autres et a un compte actif. Rend son identifiant et son pseudo, ou null.
+     *
+     * @return array{visiteur: string, pseudo: string}|null
+     */
+    public function invitable(string $demandeur, string $cle): ?array
+    {
+        $etat = $this->etat();
+        if (null === $etat || 1 !== preg_match('/^[0-9a-f]{32}$/', $cle)) {
+            return null;
+        }
+        foreach (array_keys($etat['lieux']) as $id) {
+            $id = (string) $id;
+            if ($id !== $demandeur && hash_equals(InvitationsNominatives::cle($this->secret, $demandeur, $id), $cle)) {
+                $visiteur = $this->montres([$id])[0] ?? null;
+
+                return null === $visiteur ? null : ['visiteur' => $id, 'pseudo' => $this->profils->lire($visiteur)['pseudo']];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Comptes actifs qui se montrent aux autres, parmi `$ids`.
+     *
+     * @param list<string> $ids
+     *
+     * @return list<Visiteur>
+     */
+    private function montres(array $ids): array
+    {
+        return $this->em->createQueryBuilder()->select('v')->from(Visiteur::class, 'v')
+            ->where('v.id IN (:ids)')->andWhere('v.montrer_aux_autres = true')->andWhere('v.type = :compte')->andWhere('v.is_active = true')
+            ->setParameter('ids', $ids, ArrayParameterType::STRING)->setParameter('compte', CompteVisiteur::TYPE)
+            ->getQuery()->getResult();
     }
 
     /**

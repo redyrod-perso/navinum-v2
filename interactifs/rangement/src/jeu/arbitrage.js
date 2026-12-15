@@ -5,16 +5,17 @@
  */
 import { el } from '../affichage/dom.js';
 import { orphelins, presentsDuVote, tacheDeLArbitre } from '../logique/arbitrage.js';
-import { arbitre } from '../logique/briques.js';
+import { estArbitre } from '../reseau/equipe.js';
 import { aPasserAuServeur, lotsDuServeur } from '../logique/epreuve.js';
 import {
     Abandon, cloreVote, enAttenteDeVerdict, etatDeDepart, finir, planDe, PREPARATION, tirerPlans,
 } from '../logique/equipe.js';
 import { tirerLots } from '../logique/jeu.js';
 import {
-    bibliothequeComplete, ctx, epreuve, etat, finiParLeServeur, joueurs, maintenant, moi, reglesParLeServeur, seulAvecLeBot,
+    api, bibliothequeComplete, ctx, epreuve, etat, finiParLeServeur, joueurs, maintenant, moi, reglesParLeServeur, seulAvecLeBot,
 } from '../etat.js';
 import { afficher } from '../ecrans/commun.js';
+import { repereTache } from '../reseau/reperes.js';
 import { ecrire } from './ecrire.js';
 import { jugerCaisses } from './verdict.js';
 
@@ -23,7 +24,7 @@ const PASSER_REESSAI = 5000;
 /** Seul (avec le bot, ou à l'entraînement) : personne à attendre, l'annonce du premier entrepôt est courte (ms, #360). */
 const PREPARATION_SEUL = 2000;
 
-const jeSuisArbitre = () => etat.equipe && arbitre(joueurs(), etat.equipe.presents(), moi()) === moi();
+const jeSuisArbitre = () => estArbitre(etat.equipe);
 const presentsDeLaPage = () => presentsDuVote(joueurs(), etat.equipe.presents(), moi());
 
 /** Tâches de l'arbitre : départ, fin d'un vote, fin d'un entrepôt, caisse restée sans verdict. Une à la fois. */
@@ -45,6 +46,7 @@ export async function arbitrer() {
         if (r.orphelines.length) action = () => jugerCaisses(r.orphelines, p.entrepot);
     }
     if (!action) return;
+    repereTache(api, { tache, entrepot: p?.entrepot ?? null });
     etat.arbitrage = true;
     try {
         await action();

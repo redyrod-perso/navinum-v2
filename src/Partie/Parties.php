@@ -102,6 +102,53 @@ final class Parties
         return $joueurs;
     }
 
+    /**
+     * Parties où ce visiteur a une invitation nominative en attente (#426) : seulement celles modifiées depuis moins de
+     * la durée d'une invitation (une invitation s'écrit avec la partie). Rend identifiant de partie → partie.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function avecInvitation(string $visiteur, int $maintenant): array
+    {
+        $depuis = (new \DateTimeImmutable('@'.($maintenant - InvitationsNominatives::DUREE)))->setTimezone(new \DateTimeZone(date_default_timezone_get()))->format('Y-m-d H:i:s');
+        $parties = [];
+        foreach ($this->connexion->fetchFirstColumn('SELECT donnees FROM partie WHERE maj_le >= ?', [$depuis]) as $donnees) {
+            $session = json_decode((string) $donnees, true);
+            if (\is_array($session) && 'lobby' === ($session['status'] ?? null) && \is_string($session['id'] ?? null)
+                && null !== InvitationsNominatives::de($session, $visiteur, $maintenant)) {
+                $parties[self::id($session['id'], \is_string($session['interactif'] ?? null) ? $session['interactif'] : null)] = $session;
+            }
+        }
+
+        return $parties;
+    }
+
+    /**
+     * Parties actives depuis `$depuis` (#448, Admin › Santé › Chronologie), la plus récente d'abord : clé, code, nom du
+     * groupe, dernière activité et nombre de joueurs (aucune donnée des joueurs).
+     *
+     * @return list<array{cle: string, code: ?string, groupe: string, majLe: \DateTimeImmutable, joueurs: int}>
+     */
+    public function recentes(string $depuis = '-24 hours', int $max = 50): array
+    {
+        $lignes = $this->connexion->fetchAllAssociative(
+            'SELECT cle, code, groupe, donnees, maj_le FROM partie WHERE maj_le >= ? ORDER BY maj_le DESC LIMIT '.max(1, $max),
+            [(new \DateTimeImmutable($depuis))->format('Y-m-d H:i:s')],
+        );
+
+        return array_map(static function (array $l): array {
+            $session = json_decode((string) $l['donnees'], true);
+
+            return [
+                'cle' => (string) $l['cle'],
+                'code' => null === $l['code'] ? null : (string) $l['code'],
+                'groupe' => (string) $l['groupe'],
+                'majLe' => new \DateTimeImmutable((string) $l['maj_le']),
+                'joueurs' => \is_array($session['players'] ?? null) ? \count($session['players']) : 0,
+            ];
+        }, $lignes);
+    }
+
     /** Supprime toutes les parties ; renvoie leur nombre. */
     public function clear(): int
     {

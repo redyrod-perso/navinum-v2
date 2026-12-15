@@ -57,7 +57,7 @@ réponse, tient les scores et désigne le gagnant. Son organisation est **celle 
   son test. Seule exception : les briques d'équipe de la librairie, fonctions pures elles aussi, par
   `src/logique/briques.js` (voir « Briques d'équipe ») ;
 - `src/etat.js` : l'état de la page, **à un seul endroit**, et la librairie `api` créée une fois ;
-- `src/ecrans/` : un fichier par écran (accueil, salon, jeu, fin…), `commun.js` pour ce qu'ils partagent, `rendre.js`
+- `src/ecrans/` : un fichier par écran (accueil, jeu, fin…), `commun.js` pour ce qu'ils partagent, `rendre.js`
   qui choisit l'écran d'après l'état de la partie ;
 - `src/jeu/` : ce que fait le jeu en réponse au joueur et à la partie (actions, déroulement ; dans un jeu plus riche :
   arbitrage, verdict, bot, commandes…) ;
@@ -81,9 +81,9 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 | Joueur connecté par le portail, ou pseudo saisi sur une borne | `api.auth.exigerJoueur()` / `api.auth.connecter({ pseudo, memoriser: false })` |
 | Coins Navinum (portail et plein écran à gauche ; avatar, profil, « Ce n'est pas moi » à droite) | `api.bandeau.afficher()` |
 | Commande générale du jeu (bascule « Règles ») dans l'écran du jeu ; score façon arcade | bouton du jeu ; classes `nv-arcade`, `api.arcade.formaterScore()` |
-| Mémoire du joueur d'une partie à l'autre (dernier groupe, record) | `api.memoire.lire()` / `ecrire()` |
-| Partie de groupe : lobby, leader, démarrage commun, temps réel | `api.multijoueur.partie()`, `rejoindre`, `demarrer` (en ligne : `creer`, `rejoindreParCode`, voir ci-dessous) |
-| Écrans d'entrée en partie à plusieurs (créer, rejoindre par code ou lien, salle d'attente, lancer), communs à tous les jeux | `api.multijoueur.entree(partie, { lancer })`, `entree.afficher(element)`, `entree.demarrer()` (#426, voir ci-dessous) |
+| Mémoire du joueur d'une partie à l'autre (record) | `api.memoire.lire()` / `ecrire()` |
+| Partie de groupe : créateur, démarrage commun, temps réel ; retour après un rechargement | `api.multijoueur.partie()`, `demarrer`, `partie.reprendre()` |
+| Écrans d'entrée en partie à plusieurs (créer, rejoindre par code ou lien, jouer seul, salle d'attente, lancer), communs à tous les jeux ; places déclarées dans `x-navinum.joueurs` | `api.multijoueur.entree(partie, { lancer, seulChoisi })`, `entree.afficher(element)`, `entree.demarrer()` (`src/ecrans/accueil.js`, #426, #433, voir ci-dessous) ; en mode borne, nom demandé avant |
 | Réponses vérifiées par le serveur (solutions jamais envoyées au navigateur) | épreuve `/enigmes`, `partie.verifier(reponse, { element })` |
 | XP et médailles | `api.gamification.evenement('enigmes.terminees', …)` + règles du manifeste |
 | Thème marque blanche (facultatif) | classes `nv-*`, variables `--nv-*` (`src/styles.css`) |
@@ -107,7 +107,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.commandes` | **Clavier et joystick communs** (#427) : flèches, ZQSD, WASD, Entrée ; joystick tactile à droite, sous le pouce | `ecouter({ actif, onAction })` → `direction()`, `onChange()`, `arreter()` ; `NavinumAPI.commandes.directionCardinale(d)` |
 | `api.arcade` | **Score façon arcade dans le jeu** (#427) : chiffres à largeur fixe, vies en cœurs | `creer(parent, { vies })` → `score(n)`, `vies(r)` ; `formaterScore(n)` |
 | `api.pleinEcran` | Plein écran de la page (masqué si impossible, iPhone) ; orientation verrouillée en plein écran (Android) | `possible()`, `basculer()`, `onChange()`, `verrouillerOrientation('landscape')` |
-| `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur, **signaux éphémères** (positions, signaux prédéfinis, réactions) | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `exclure`, `demarrer`, `verifier`, `terminer`, `signaler`, `onSignal`, `etatPartage` (`lire`, `ecrire`, `modifier`, `actuel`), `onEtatPartage`, `part`, `onPart`, `partager` ; `codeInvitation()` |
+| `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur, **signaux éphémères** (positions, signaux prédéfinis, réactions) | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `exclure`, `demarrer`, `verifier`, `terminer`, `signaler`, `onSignal`, `etatPartage` (`lire`, `ecrire`, `modifier`, `actuel`), `onEtatPartage`, `attendre` (attente garantie), `part`, `onPart`, `partager` ; `codeInvitation()` |
 | `api.horloge` | Heure du serveur, chrono commun | `synchroniser()`, temps restant avant une échéance |
 | `api.tempsReel.journal` | **Repères du journal temps réel** (#425) : ce qui s'est passé sur chaque appareil pendant une partie (le reste est noté seul) | `noter('manche.depart', { manche: 3 })`, voir ci-dessous |
 | `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, `medailles()` |
@@ -130,6 +130,21 @@ pas de champ qui affiche le lien.
 3. **Saisie du code** : 4 cases ; minuscules, espaces et tirets tolérés.
 4. **Salle d'attente d'un invité** : joueurs, code, « Quitter la partie ». Ouvrir le lien partagé (`?nvgroupe=<code>`)
    y mène directement, sans saisie.
+5. **Inviter des joueurs présents** (0.68.0, #426 partie 3) : depuis sa salle, le créateur **connecté avec un compte**
+   ouvre la liste des joueurs présents **sur ce jeu** qui ont coché « Me montrer aux autres visiteurs » (présence du
+   portail). Jusqu'à 20 joueurs : liste à cocher (« Déjà dans ta partie », « Invité · attend sa réponse », « Joue une
+   autre partie » ne se cochent pas) ; au-delà : recherche par le début du pseudo, avec suggestions, et joueurs
+   sélectionnés retirables. Pas plus d'invités que de places libres.
+6. **Invitation reçue** : l'invité (compte qui se montre, sur ce jeu) voit ses invitations sur l'écran 1 (« Invitations
+   reçues », « Voir ») ; une invitation qui arrive pendant ce choix s'ouvre d'elle-même : qui invite, joueurs déjà là,
+   temps restant, « Accepter » (il entre dans la salle), « Refuser », « Ne plus me montrer disponible ».
+
+Règles des invitations (serveur) : une invitation vaut **10 minutes** et **réserve une place** (personne d'autre ne la
+prend par le code) ; refusée ou expirée, la place se libère ; les invitations sans réponse sont **annulées au
+lancement** (la salle du créateur le rappelle sous « Lancer la partie »). Rien à faire dans le jeu : les écrans
+communs suivent les invitations dès `entree.afficher(element)`, avec l'identifiant de l'interactif lu dans le
+manifeste (option `interactif` sinon). Un invité qui ouvre un autre jeu ne voit pas l'invitation : elle l'attend sur
+ce jeu jusqu'à son expiration.
 
 Une colonne en portrait, deux en paysage (téléphone couché). Les écrans se masquent
 quand la partie commence : le jeu affiche alors les siens (`partie.onChange`, `NavinumAPI.equipe.ecranDe`).
@@ -170,10 +185,23 @@ la partie les donne : `joueursMax`, `joueursMin`, `seul`.
   entree.lancer(); }` (erreurs affichées par les écrans communs) ; le serveur ajoute le bot éventuel (`x-navinum.bot`).
 - **Mode borne** : demandez le nom (`api.auth.connecter({ pseudo, memoriser: false })`) **avant** les écrans communs.
 
+**Exemple le plus court** : le modèle (`interactifs/modele/src/ecrans/accueil.js`, #433), donc tout jeu créé par
+`bin/nouvel-interactif`. Il montre les écrans en pleine page (classe `en-page--entree` de `src/styles.css`), la
+présentation dessous, « Jouer seul », le retour après un rechargement et l'entrée par le lien (`src/main.js`), le nom
+demandé sur une borne, et déclare `"joueurs": { "min": 1, "max": 8, "seul": true }` (à régler pour le nouveau jeu,
+voir son README).
+
 Autres options d'`entree()` : `nom` (sinon le pseudo du joueur), `jeu` (sinon le `libelle` du manifeste), `seul` (forcer
-l'affichage de « Jouer seul »), `creer` (options de `partie.creer`), `adresse`. Pour un rendu propre au jeu,
-`entree.modele()` et `entree.onChange(modele => …)` donnent l'écran et ses données, et les actions sont des méthodes
-(`creer`, `choisirRejoindre`, `saisir`, `rejoindre`, `partager`, `copier`, `lancer`, `quitter`, `jouerSeul`, `retour`).
+l'affichage de « Jouer seul »), `creer` (options de `partie.creer`), `adresse`, `interactif` (sinon l'`id` du
+manifeste). Pour un rendu propre au jeu, `entree.modele()` et `entree.onChange(modele => …)` donnent l'écran
+(`choix`, `rejoindre`, `salle`, `inviter`, `invitation`) et ses données, et les actions sont des méthodes (`creer`,
+`choisirRejoindre`, `saisir`, `rejoindre`, `partager`, `copier`, `lancer`, `quitter`, `jouerSeul`, `retour` ;
+invitations : `ouvrirInviter`, `basculer`, `chercher`, `choisir`, `retirerChoix`, `envoyerInvitations`,
+`fermerInviter`, `voirInvitation`, `accepterInvitation`, `refuserInvitation`, `plusDisponible`, `fermerInvitation`).
+Sans les écrans communs : `partie.inviter(cles)` (clés de `api.presence.visibles({ interactif })`),
+`api.multijoueur.invitations.suivre({ interactif }, callback)`, `partie.accepterInvitation(id, nom)`,
+`api.multijoueur.invitations.refuser(id)` ; l'état de la partie donne `invitations` (`{ pseudo, expire }`) et des
+`places` qui les déduisent.
 
 ### Groupe en ligne : l'hôte crée, les invités entrent par code (`api.multijoueur`, 0.40.0, #105)
 
@@ -297,6 +325,20 @@ await partie.etatPartage.modifier((etat) => {
 - **Arbitre** : premier joueur humain présent dans l'ordre de la partie (jamais un bot ni un joueur parti), le même
   sur tous les appareils. Le relire à chaque `onChange` : quand l'hôte ferme sa page, le suivant prend la main. Hors
   ligne (joueur et bot sur l'appareil) : `NavinumAPI.equipe.arbitre(joueurs, [], moi)`.
+- **Ce que fait l'arbitre, et ce qu'il ne doit jamais supposer** (#441, librairie 0.66.0) : il fait les tâches
+  communes (départ, fin du temps, annonce de la manche suivante, clôture d'un vote), une à la fois. Il ne doit jamais
+  supposer qu'il est toujours l'arbitre, ni que la tâche n'a pas déjà été faite :
+  - en ligne, **toujours `partie.arbitre()`**, jamais le calcul pur `NavinumAPI.equipe.arbitre()` : une page cachée
+    pendant la partie (téléphone en veille, autre application) quitte la présence et cède l'arbitrage tout de suite ;
+    revenue, elle ne le reprend qu'après avoir relu l'état de la session et l'état partagé. Seule la partie le sait ;
+  - le relire **au moment d'agir** (à chaque image ou à chaque `onChange`), pas une fois pour toutes ;
+  - écrire chaque tâche par **`etatPartage.modifier(fn)`**, et dans `fn` vérifier sur l'état relu qu'elle n'est pas
+    déjà faite (`if (p.fins?.[n]) return p;`) : deux appareils peuvent se croire arbitres un instant (présence en
+    cours de mise à jour) ; la version de l'état partagé et ce test évitent toute double annonce ;
+  - une tâche faite par un autre arbitre est **reçue comme un état**, pas comme un événement (voir « Attente
+    garantie ») : l'arbitre qui revient la voit dans l'état relu.
+  Exemples : Dévoilement (`estHote()`, `ecrireFinDeManche()` dans `src/logique/reseau.js`), Malle à ranger
+  (`estArbitre()` dans `src/reseau/equipe.js`).
 - **Vote** : `ouvrirVote`, `voter` (sur le vote vu, reconnu par son heure `a` ; un non le refuse tout de suite),
   `cloreVote` (par l'arbitre : `accepte` quand tous les présents ont dit oui, les bots passés dans `bots` disent
   toujours oui ; `annule` après 20 s, réglable par `duree`). Chaque fonction rend null quand l'action ne tient plus :
@@ -476,10 +518,52 @@ await partie.etatPartage.modifier(etat => ({ ...etat, objets: { ...etat?.objets,
   (`resolus`, `passes`, `fin`) et du dernier état partagé, de la même façon sur chaque appareil (ex. la malle à
   ranger, `finParLeServeur()` dans `interactifs/rangement/src/logique/epreuve.js`).
 
+### Ne jamais attendre une annonce sans relecture (`partie.attendre`, 0.64.0, #428)
+
+Règle : un écran « En attente de l'hôte… » ou « En attente du départ… » ne doit **jamais** dépendre d'une seule
+publication du hub, ni d'une boucle locale qui regarde un état qui ne bouge plus. Un téléphone en veille, un flux muet
+ou une coupure réseau font manquer l'annonce, et le joueur reste bloqué (partie de test du 11/12 : la manche 3 n'a pas
+démarré pour un joueur). Toute attente passe par `partie.attendre()` :
+
+```javascript
+// Salon → jeu (passage à en_cours)
+await partie.attendre((etat) => etat.etape === 'en_cours', { nom: 'depart' });
+
+// Annonce de l'hôte (ou de l'arbitre) dans l'état partagé
+const annonce = await partie.attendre((etat, partage) => partage?.manches?.[numero], { nom: `manche-${numero}`, delaiMax: 60000 });
+if (annonce === null) return;   // abandon : délai dépassé, partie quittée, ou signal du jeu
+```
+
+- La condition reçoit l'état de la partie et le contenu de l'état partagé ; elle est vérifiée à chaque changement, et
+  la librairie **relit** l'état de la session et l'état partagé après 2 s, 4 s, puis toutes les 8 s tant qu'elle
+  n'est pas remplie. L'annonce manquée est donc rattrapée en quelques secondes, même si le flux est muet.
+- La promesse rend la valeur de la condition (ex. les données de la manche), ou `null` si l'attente est abandonnée
+  (`delaiMax`, `signal` d'un `AbortController` quand le jeu change d'écran, partie quittée) : prévoir ce cas.
+- `nom` est un repère du journal (`attente.debut`, `attente.satisfaite`, `attente.abandonnee`) : la chronologie
+  (`app:temps-reel:chronologie`) montre combien de temps chaque joueur a attendu et combien de relectures il a fallu.
+  Jamais de nom de joueur ni de texte saisi dedans.
+- Remplacer une boucle `setInterval` qui regarde `partie.etatPartage.actuel()` par `attendre()` : l'ancienne boucle
+  ne relit rien et attend pour toujours si l'annonce est perdue.
+- **Salle d'attente** : les écrans communs (`api.multijoueur.entree`, 0.65.0) attendent déjà le départ ainsi ; un jeu
+  qui les utilise n'a rien à ajouter pour le passage au jeu. Un salon propre au jeu (comme celui du modèle) le fait
+  lui-même : `src/logique/attente.js` du modèle (`attendreAnnonce()`, une attente par nom, abandon par
+  `AbortController`).
+- **Exemples dans les jeux** (#428, partie 3/3) : Dévoilement attend le départ de chaque manche et la fin annoncée
+  par l'hôte (`manche-<n>`, `fin-<n>`) ; la Malle à ranger attend l'état de départ de l'arbitre et, pendant la pause,
+  l'ouverture avancée de l'entrepôt suivant (`delaiMax` = fin de la pause). Une attente se teste avec une partie
+  simulée dont `attendre()` relit un « serveur » : l'annonce y est écrite sans être publiée, la relecture la rattrape.
+
 ### Repères du journal temps réel (`api.tempsReel.journal.noter`, 0.57.0, #425)
 
 Pendant une partie, la librairie note seule ce qui se passe côté joueur (connexions au hub, reconnexions avec ou sans
-`Last-Event-ID`, événements reçus, relectures de l'état, page cachée ou revenue) et l'envoie au serveur. Le jeu
+`Last-Event-ID`, événements reçus, relectures de l'état et leur cause, page cachée ou revenue, flux relancé) et
+l'envoie au serveur.
+
+**Retour de veille** (0.63.0, #428) : quand la page redevient visible, est restaurée ou retrouve le réseau, la librairie
+relit seule l'état de la session et l'état partagé, puis relance le flux s'il reste muet. Ce qui a été publié pendant
+la veille arrive donc par `onChange` / `onEtatPartage` comme une publication ordinaire : le jeu n'a rien à faire, à
+condition de **réagir à l'état reçu** (ex. `etat.etape === 'en_cours'`, clé de l'état partagé) et pas seulement à un
+événement passé. Le jeu
 ajoute ses **repères** aux moments qui comptent pour comprendre un incident (« la manche 3 n'a pas démarré chez un
 joueur ») :
 
@@ -494,6 +578,36 @@ api.tempsReel.journal.noter('manche.depart', { manche: 3, retard: 120 });     //
   part au prochain envoi.
 - Lecture côté serveur : `bin/console app:temps-reel:chronologie <code de la partie>` (`docs/projet/environnements.md`).
   Exemple : Dévoilement (`src/partie/reseau.js`, repères `manche.*`).
+
+#### Repères du journal (#440) : quoi noter, quoi ne jamais noter, comment lire
+
+**Déjà notés par la librairie, rien à faire** : `partie.entree` (salon rejoint ou retour en pleine partie, avec le
+statut), `partie.etape` à chaque changement d'étape (0.67.0 : `{ etape, avant }`, plus `retard` en ms par rapport au
+`debut` du serveur au départ, `duree` à la fin), `partie.sortie`, les attentes de `partie.attendre()` (`attente.*`),
+les relectures (`etat.relu`, `etat-partage.relu`), la page cachée ou revenue, les connexions au hub.
+
+**À noter par le jeu**, nommé `domaine.evenement` (ex. `manche.depart`, `question.debut`, `enigme.verdict`) :
+
+- le début et la fin de chaque manche ou question (numéro, délai mesuré par l'horloge commune) ;
+- l'annonce envoyée par l'hôte ou l'arbitre (`arbitre.tache`, `manche.annoncee`) et sa réception par chaque appareil
+  (`*.annonce-recue`, avec le délai avant son départ : négatif si elle arrive en retard) ;
+- le verdict du serveur sur une action du joueur (juste ou non, code d'erreur) ;
+- la reprise après un rechargement, si le jeu fait quelque chose de particulier à ce moment.
+
+**À ne jamais noter** : nom ou pseudo (d'un joueur ou d'un coéquipier : le serveur ajoute celui de l'appareil), e-mail,
+texte saisi (réponse, message), texte du contenu (question, titre d'énigme), position précise d'un clic. Seulement des
+numéros, des rangs, des identifiants de contenu (salle, mission), des délais et des verdicts.
+
+**Comment** : un petit module `reperes.js` par jeu (modèle : `interactifs/modele/src/logique/reperes.js`), qui reçoit
+`api` en paramètre et ne fait rien sans journal (bac à sable, tests) ; chaque repère clé a son test avec un journal
+simulé (`tests/reperes.test.js`). Ne notez pas à chaque image ni à chaque battement : le tampon garde 200 événements.
+
+**Lire la chronologie** : `bin/console app:temps-reel:chronologie <code>` mêle, dans l'ordre de l'horloge commune, les
+publications du serveur, les logs du hub et les lignes `navigateur.<événement>` de chaque appareil (avec le pseudo et
+l'identifiant de connexion). Pour un incident (« la manche 3 n'a pas démarré chez Tom ») : cherchez l'annonce de
+l'arbitre, puis sa réception chez chacun ; un `*.annonce-recue` absent ou tardif avec un `etat-partage.relu` juste
+avant désigne un flux muet rattrapé par la relecture ; un `partie.etape` avec un gros `retard` désigne une page
+rechargée ou sortie de veille en pleine partie.
 
 ### Revenir dans la partie après un rechargement (`partie.reprendre()`, 0.46.0, #276)
 

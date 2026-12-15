@@ -48,7 +48,6 @@ export function classement(joueurs) {
 export function memoireDepart(lue) {
     const m = lue && typeof lue === 'object' ? lue : {};
     return {
-        groupe: typeof m.groupe === 'string' ? m.groupe.slice(0, 100) : '',
         record: Number.isFinite(m.record) && m.record > 0 ? Math.floor(m.record) : 0,
     };
 }

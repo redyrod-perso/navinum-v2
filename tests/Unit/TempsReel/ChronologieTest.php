@@ -90,4 +90,17 @@ class ChronologieTest extends TestCase
         $lignes[] = ['context' => ['cle' => self::AUTRE, 'partie' => 'ABC123']];
         $this->assertSame([self::CLE, self::AUTRE], Chronologie::cles('ABC123', $lignes));
     }
+
+    /** #448 : un événement sans pseudo (hub, navigateur) prend celui vu pour la même connexion, sinon la connexion. */
+    public function testActeursParConnexion(): void
+    {
+        $date = new \DateTimeImmutable('2026-12-11T20:00:00+01:00');
+        $evenements = Chronologie::avecActeurs([
+            ['date' => $date, 'source' => 'hub', 'connexion' => 'lea-tel', 'joueur' => null, 'texte' => 'abonné connecté'],
+            ['date' => $date, 'source' => 'serveur', 'connexion' => 'lea-tel', 'joueur' => 'Léa', 'texte' => 'publication'],
+            ['date' => $date, 'source' => 'hub', 'connexion' => 'tom-tel', 'joueur' => null, 'texte' => 'abonné connecté'],
+            ['date' => $date, 'source' => 'serveur', 'connexion' => null, 'joueur' => null, 'texte' => 'présence lue'],
+        ]);
+        $this->assertSame(['Léa', 'Léa', 'tom-tel', null], array_column($evenements, 'acteur'));
+    }
 }

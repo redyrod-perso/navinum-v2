@@ -55,6 +55,16 @@ framework:
             policy: sliding_window
             limit: 30
             interval: '1 minute'
+        # Invitations nominatives (#426) : joueurs invités par minute et par visiteur (une invitation compte pour un) ;
+        # lectures et réponses (accepter, refuser) par minute et par visiteur
+        invitation_envoi:
+            policy: sliding_window
+            limit: 30
+            interval: '1 minute'
+        invitation_reponse:
+            policy: sliding_window
+            limit: 60
+            interval: '1 minute'
         # Avatar composé à partir d'une photo (#405) : analyses par visiteur et par jour, et par IP (invités créés en
         # série) ; coût et abus de l'analyse d'images
         analyse_portrait:

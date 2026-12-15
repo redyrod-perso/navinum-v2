@@ -7,6 +7,88 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.68.0] - 2026-12-14
+
+### Added
+- **Invitations nominatives** (#426, partie 3/3) : depuis sa salle d'attente, le créateur connecté avec un compte invite
+  des joueurs présents sur ce jeu qui se montrent aux autres (présence du portail, #400).
+  - Écrans communs : « Inviter des joueurs » (liste à cocher jusqu'à 20 joueurs, au-delà recherche par le début du
+    pseudo avec suggestions), invitation reçue (qui invite, joueurs déjà là, temps restant, « Accepter »,
+    « Refuser », « Ne plus me montrer disponible »). Rien à faire dans le jeu : `entree.afficher()` les suit, avec
+    l'identifiant du manifeste (option `interactif` sinon).
+  - `partie.inviter(cles)` (clés de `api.presence.visibles({ interactif })`), `partie.accepterInvitation(id, nom)`,
+    `api.multijoueur.invitations` (`lister`, `suivre`, `refuser`), classe `NavinumAPI.Invitations`. L'état de la
+    partie donne `invitations` (`{ pseudo, expire }`) ; les places libres les déduisent.
+  - Règles du serveur : une invitation vaut 10 minutes et réserve une place ; refusée ou expirée, la place se libère ;
+    les invitations sans réponse sont annulées au lancement (`invitation.annulee` sur le canal privé de l'invité).
+  - Erreurs `INVITATION_INTROUVABLE`, `JOUEUR_INDISPONIBLE`. `api.presence.visibles` accepte `interactif` et chaque
+    joueur porte une `cle` propre au demandeur (jamais l'identifiant du visiteur).
+
+### Fixed
+- Thème : les écrans d'entrée (`nv-entree`) laissent libres les coins Navinum (#427) : en haut en portrait et sur
+  ordinateur, sur les côtés sur téléphone couché. Le bouton retour (saisie du code, salle d'un invité, inviter) était
+  caché sous le coin du portail. En 640 × 360, « Inviter des joueurs présents » tient sur une ligne.
+
+## [0.67.0] - 2026-12-14
+
+### Added
+- **Repère générique du journal temps réel** (#440) : `api.multijoueur.partie()` note `partie.etape` à chaque
+  changement d'étape (`{ etape, avant }`) : au départ (`en_cours`), `retard` = écart en ms entre l'heure commune et le
+  `debut` fixé par le serveur (grand après un rechargement en pleine partie) ; à la fin (`terminee`), `duree` de la
+  partie. Rien à faire dans les jeux, qui n'ont plus qu'à noter leurs propres moments clés (manches, questions,
+  annonces).
+
+## [0.66.0] - 2026-12-14
+
+### Fixed
+- **Arbitre en veille** (#441) : une page cachée pendant la partie (téléphone en veille, autre application ou onglet,
+  page gelée `freeze`) ferme aussitôt son flux temps réel : le hub la sort de la présence et `partie.arbitre()` désigne
+  le joueur suivant sur les autres appareils, sans attendre que le hub constate la coupure (jusqu'à plusieurs minutes
+  pour un téléphone en veille). La page elle-même ne se compte plus comme arbitre. Revenue, elle rouvre le flux (avec
+  `Last-Event-ID`), relit l'état de la session et l'état partagé, et ne redevient arbitre qu'ensuite : elle ne refait
+  pas une tâche déjà faite par son remplaçant. Journal : `presence.retrait`, `presence.reprise`,
+  `connexion.suspendue`. Délai avant le retrait : `Partie.RETRAIT_CACHEE` (0 ms par défaut). Les jeux doivent passer
+  par `partie.arbitre()` (le calcul pur `NavinumAPI.equipe.arbitre()` ignore le retrait).
+
+### Added
+- `api.tempsReel.suivre()` : la fonction d'arrêt porte `suspendre()` (connexion fermée sans reconnexion, jusqu'au
+  prochain `relancer()`).
+
+## [0.65.0] - 2026-12-14
+
+### Fixed
+- **Salle d'attente des écrans communs** (#428, partie 3/3) : `api.multijoueur.entree()` attend le départ de la partie
+  par l'attente garantie (`partie.attendre()`, nom `depart`) tant que le joueur est dans la salle d'attente. Un
+  téléphone dont le flux temps réel était muet (sans veille ni erreur) restait dans la salle alors que la partie avait
+  été lancée ; la relecture (2 s, 4 s, puis 8 s) le fait passer au jeu. Abandonnée par `entree.detruire()` ou en
+  quittant la partie. Rien à changer dans les jeux.
+
+## [0.64.0] - 2026-12-14
+
+### Added
+- **Attente garantie** `partie.attendre(condition, { delaiMax, signal, nom })` (#428, partie 2/3) : un jeu qui attend
+  une information (départ de la partie, annonce de l'hôte dans l'état partagé) ne dépend plus d'une seule
+  publication. La condition est vérifiée à chaque changement ; tant qu'elle n'est pas remplie, la librairie relit
+  l'état de la session et l'état partagé après 2 s, 4 s, puis toutes les 8 s (`Partie.INTERVALLES_ATTENTE`). La
+  promesse rend la valeur de la condition, ou `null` si le jeu abandonne (`delaiMax`, `signal`, partie quittée).
+  Journal : `attente.debut`, `attente.satisfaite` / `attente.abandonnee` (`nom`, `duree`, `relectures`, `cause`),
+  relectures en `etat.relu` de cause `attente`.
+
+## [0.63.0] - 2026-12-14
+
+### Fixed
+- **Retour de la page dans une partie** (#428, partie 1/3) : un téléphone qui sortait de veille gardait souvent un flux
+  temps réel à moitié mort et manquait les annonces publiées pendant la veille (départ de la partie, manche suivante) :
+  le joueur restait « en attente ». `api.multijoueur` relit maintenant l'état de la session et l'état partagé dès que
+  la page redevient visible (`visibilitychange`), est restaurée (`pageshow`) ou retrouve le réseau (`online`) ; si le
+  flux n'a rien reçu 4 s après le retour, il est relancé avec `Last-Event-ID`. Journal : `etat.relu` et
+  `etat-partage.relu` portent la `cause` (`connexion`, `retour`, `restauree`, `en-ligne`), `connexion.relancee` et
+  `connexion.coupee` (`relance: true`) notent la relance.
+
+### Added
+- `api.tempsReel.suivre()` : la fonction d'arrêt porte `relancer()` (reconnexion immédiate avec `Last-Event-ID`) et
+  `derniereReception()` (heure des dernières données reçues du hub).
+
 ## [0.61.0] - 2026-12-12
 
 ### Added

@@ -81,8 +81,10 @@ export class Presence {
      * jamais lui-même, jamais le nom, l'e-mail ni l'identifiant d'un visiteur. 50 au plus, triés par pseudo.
      * @param {Object} [filtre={}]
      * @param {string} [filtre.exposition] - Seulement les visiteurs de cette exposition
+     * @param {string} [filtre.interactif] - Seulement les visiteurs de cet interactif (#426 : joueurs à inviter)
      * @param {string} [filtre.recherche] - Début d'un mot du pseudo (autocomplétion)
-     * @returns {Promise<{disponible: boolean, total: number, joueurs: Array<{pseudo: string, avatar: (string|null),
+     * `cle` désigne le joueur pour l'inviter ({@link Partie#inviter}), propre au compte connecté.
+     * @returns {Promise<{disponible: boolean, total: number, joueurs: Array<{cle: string, pseudo: string, avatar: (string|null),
      *          avatarReglages: (Object|null), expositions: string[], interactifs: string[], enPartie: boolean,
      *          partie: (string|null)}>}>}
      * @throws {NavinumAPIError} `NON_IDENTIFIE` sans compte connecté (un invité non plus), `TROP_DE_REQUETES`
@@ -90,7 +92,7 @@ export class Presence {
     async visibles(filtre = {}) {
         const joueur = this.api.auth.joueur();
         if (!joueur || !joueur.token) throw erreurs.creer('NON_IDENTIFIE', 'Connectez-vous pour voir qui joue en ce moment.');
-        const r = await this.api.portails.presenceVisibles({ exposition: filtre.exposition, q: filtre.recherche }, joueur.token);
+        const r = await this.api.portails.presenceVisibles({ exposition: filtre.exposition, interactif: filtre.interactif, q: filtre.recherche }, joueur.token);
         return { disponible: r.disponible !== false, total: Number(r.total) || 0, joueurs: Array.isArray(r.joueurs) ? r.joueurs : [] };
     }
 

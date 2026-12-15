@@ -11,6 +11,7 @@ import { fichesDesObjets, suiviExamens } from '../monde/interactions.js';
 import { dansLaPhrase } from '../monde/salles.js';
 import { avatars } from '../reseau/equipe.js';
 import { BATTEMENT, encoderPosition } from '../reseau/positions.js';
+import { repereSalle } from '../reseau/reperes.js';
 import { SIGNAUX } from '../reseau/signaux.js';
 import { erreurBloquante, journal } from './commun.js';
 import { majProgressionEnigmes, ouvrirIndices } from './enigmes.js';
@@ -180,6 +181,7 @@ export function ficheDe(objet) {
 function surSallePrete(monde, salle, multi) {
     const premiere = !etat.debut;
     etat.salle = salle;
+    if (multi) repereSalle(api, { salle: salle.id ?? null, premiere });
     etat.fiches = fichesDesObjets(monde.objets, etat.config.objets);
     for (const f of etat.fiches) if (etat.suivi.estVu(f.id)) etat.scene?.marquerExamine(f.id);
     etat.debut ||= performance.now();

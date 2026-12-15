@@ -21,8 +21,9 @@ use Symfony\Component\Routing\Attribute\Route;
  *   par minute et par adresse (les visiteurs d'un musée partagent souvent la même adresse).
  * - GET  /api/portail/presence → { disponible, musee, expositions: {id: n}, interactifs: {id: n} } : nombres seulement,
  *   pour tous (public).
- * - GET  /api/portail/presence/visibles?exposition=&q= → { disponible, total, joueurs: [{ pseudo, avatar,
- *   avatarReglages, expositions, interactifs, enPartie, partie }] } : visiteurs qui se montrent aux autres ; Bearer d'un
+ * - GET  /api/portail/presence/visibles?exposition=&interactif=&q= → { disponible, total, joueurs: [{ cle, pseudo, avatar,
+ *   avatarReglages, expositions, interactifs, enPartie, partie }] } : visiteurs qui se montrent aux autres (`cle` : pour
+ *   les inviter, #426, propre au demandeur) ; Bearer d'un
  *   compte obligatoire (un invité : 401) ; 30 par minute et par visiteur.
  *
  * Refus : 400 `VALIDATION`, 401 `NON_IDENTIFIE`, 429 `TROP_DE_REQUETES`.
@@ -76,7 +77,7 @@ final class PresenceController extends AbstractController
             return self::trop();
         }
 
-        return $this->json($this->enCeMoment->visibles($visiteur, $request->query->get('exposition'), $request->query->get('q')));
+        return $this->json($this->enCeMoment->visibles($visiteur, $request->query->get('exposition'), $request->query->get('q'), $request->query->get('interactif')));
     }
 
     private static function trop(): JsonResponse

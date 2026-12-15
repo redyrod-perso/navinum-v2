@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { normaliserNiveau } from '../src/logique/niveaux.js';
 import { creerNiveau, pas, replacerDistant } from '../src/logique/moteur.js';
 import {
-    BLOCAGE_MAX, RATTRAPAGE_MAX, RETARD_NORMAL, aEnvoyer, appliquerEnnemis, creerEmetteur, creerSuiveur, devenirHote,
+    BLOCAGE_MAX, RATTRAPAGE_MAX, RETARD_NORMAL, abandonnerAttentes, aEnvoyer, annonceDeFin, annonceDeManche, attendreAnnonce, appliquerEnnemis, creerEmetteur, creerSuiveur, devenirHote, ecrireFinDeManche, ennemisRecus, estHote,
     etatDesEnnemis, finPrete, graineCommune, noter, numeroDeDepart, rattrapage, recevoir, suivre, tempsRestant,
 } from '../src/logique/reseau.js';
 
@@ -333,4 +333,98 @@ test('à la fin de la manche, le dernier chemin part sans attendre l\'intervalle
     noter(em, { x: 2, y: 0 }, 'droite', 3);
     assert.equal(aEnvoyer(em, 1100), null);
     assert.deepEqual(aEnvoyer(em, 1100, {}, { forcer: true }).p, [[2, 0]]);
+});
+
+// --- Attente garantie des annonces de l'hôte (#428) ------------------------------------------------------------
+
+/**
+ * Partie simulée : `attendre()` vérifie la condition sur l'état partagé du serveur à chaque relecture (ici toutes les
+ * 5 ms), comme la librairie ; une publication manquée par le flux est donc rattrapée à la relecture suivante.
+ */
+function partieQuiRelit() {
+    const serveur = { partage: null, relectures: 0, noms: [] };
+    return {
+        serveur,
+        attendre(condition, { signal, nom }) {
+            serveur.noms.push(nom);
+            return new Promise((fin) => {
+                const minuteur = setInterval(() => {
+                    if (signal?.aborted) { clearInterval(minuteur); fin(null); return; }
+                    serveur.relectures += 1;
+                    const valeur = condition({ etape: 'en_cours' }, serveur.partage);
+                    if (valeur) { clearInterval(minuteur); fin(valeur); }
+                }, 5);
+            });
+        },
+    };
+}
+const patienter = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test('attente garantie (#428) : départ de la manche annoncé pendant la veille, rattrapé par la relecture', async () => {
+    const partie = partieQuiRelit();
+    const attentes = new Map();
+    const recues = [];
+    assert.equal(attendreAnnonce(partie, attentes, 'manche-2', annonceDeManche(2), (d) => recues.push(d)), true);
+    assert.equal(attendreAnnonce(partie, attentes, 'manche-2', annonceDeManche(2), (d) => recues.push(d)), false, 'une seule attente par nom');
+    await patienter(20);
+    assert.deepEqual(recues, [], 'pas encore annoncée');
+    // L'hôte écrit l'annonce ; la publication n'arrive pas (téléphone en veille)
+    partie.serveur.partage = { manches: { 1: 1000, 2: 51_000 }, fins: { 1: 'objectif' } };
+    await patienter(20);
+    assert.deepEqual(recues, [51_000], 'heure de départ relue');
+    assert.equal(attentes.size, 0, 'attente terminée');
+    assert.deepEqual(partie.serveur.noms, ['manche-2'], 'repère du journal');
+});
+
+test('attente garantie (#428) : fin de manche annoncée par l’hôte relue ; abandon sans appel', async () => {
+    const partie = partieQuiRelit();
+    const attentes = new Map();
+    const fins = [];
+    attendreAnnonce(partie, attentes, 'fin-0', annonceDeFin(0), (c) => fins.push(c));
+    attendreAnnonce(partie, attentes, 'fin-1', annonceDeFin(1), (c) => fins.push(c));
+    partie.serveur.partage = { fins: { 0: 'temps' } };
+    await patienter(20);
+    assert.deepEqual(fins, ['temps']);
+    assert.deepEqual([...attentes.keys()], ['fin-1']);
+    abandonnerAttentes(attentes);
+    assert.equal(attentes.size, 0);
+    const relectures = partie.serveur.relectures;
+    partie.serveur.partage = { fins: { 0: 'temps', 1: 'objectif' } };
+    await patienter(20);
+    assert.deepEqual(fins, ['temps'], 'abandonnée : la fin n’est plus appliquée');
+    assert.equal(partie.serveur.relectures, relectures, 'plus de relecture');
+    assert.equal(annonceDeManche(3)(null, { manches: { 3: 'x' } }), null, 'heure invalide ignorée');
+    assert.equal(attendreAnnonce({}, new Map(), 'manche-0', annonceDeManche(0), () => {}), false, 'sans attendre() (borne)');
+});
+
+// --- Hôte en veille (#441) ----------------------------------------------------------------------------------------
+
+test('hôte en veille (#441) : le suivant devient l’hôte ; revenu, l’ancien n’annonce pas une seconde fois la manche suivante', () => {
+    // Partie de la librairie simulée : son arbitre change quand l'hôte se met en veille, puis revient après relecture
+    const partie = (moi) => ({ etat: () => ({ moi }), arbitre: () => partie.arbitre });
+    partie.arbitre = 'Ada';
+    const [ada, bao] = [partie('Ada'), partie('Bao')];
+    assert.deepEqual([estHote(ada), estHote(bao)], [true, false]);
+    partie.arbitre = 'Bao';   // Ada en veille : Bao simule les ennemis et annonce la fin de la manche
+    assert.deepEqual([estHote(ada), estHote(bao)], [false, true]);
+    const annoncee = ecrireFinDeManche({ manches: { 0: 1000 } }, 0, 'objectif', 50_000);
+    assert.deepEqual(annoncee, { manches: { 0: 1000, 1: 50_000 }, fins: { 0: 'objectif' } });
+
+    // Ada revient et relit l'état : redevenue hôte, elle annoncerait la fin qu'elle avait vue (temps écoulé chez elle) ;
+    // modifier() lui donne l'état relu, l'annonce de Bao est gardée telle quelle
+    partie.arbitre = 'Ada';
+    assert.equal(estHote(ada), true);
+    assert.equal(ecrireFinDeManche(annoncee, 0, 'temps', 58_000), annoncee, 'aucune double annonce');
+    assert.deepEqual(ecrireFinDeManche(null, 2, 'temps', null), { fins: { 2: 'temps' }, manches: {} }, 'dernière manche');
+    assert.equal(estHote(ada, { cede: 500, maintenant: 100 }), false, 'moment cédé à un hôte de rang inférieur');
+    assert.equal(estHote(ada, { instantane: { attendu: true } }), false, 'manche rejointe, instantané pas encore reçu');
+});
+
+test('hôte revenu (#441) : juste après sa reprise, il applique l’état des ennemis de son remplaçant (rejoué par le hub)', () => {
+    assert.equal(ennemisRecus({ hote: false, rang: 1, moi: 0 }), 'appliquer', 'pas l’hôte : toujours');
+    assert.equal(ennemisRecus({ hote: null, rang: 1, moi: 0 }), 'appliquer', 'hôte pas encore choisi');
+    assert.equal(ennemisRecus({ hote: true, rang: 0, moi: 1 }), 'ceder', 'rang inférieur : deux hôtes un instant');
+    assert.equal(ennemisRecus({ hote: true, rang: 1, moi: 0 }), 'ignorer', 'rang supérieur, hôte depuis longtemps');
+    assert.equal(ennemisRecus({ hote: true, rang: 1, moi: 0, depuisReprise: 300, fenetre: 2000 }), 'appliquer', 'revenu de veille : état du remplaçant');
+    assert.equal(ennemisRecus({ hote: true, rang: 1, moi: 0, depuisReprise: 2500, fenetre: 2000 }), 'ignorer');
 });

@@ -24,6 +24,7 @@ import { Gamification } from './modules/gamification/Gamification.js';
 import { Multijoueur, Partie } from './modules/multijoueur/Partie.js';
 import { equipe, Positions } from './modules/multijoueur/Equipe.js';
 import { Entree } from './modules/multijoueur/Entree.js';
+import { Invitations } from './modules/multijoueur/Invitations.js';
 import { Theme } from './modules/theme/Theme.js';
 import { Bandeau } from './modules/bandeau/Bandeau.js';
 import { Portail } from './modules/portail/Portail.js';
@@ -259,6 +260,8 @@ NavinumAPI.CompteurArcade = CompteurArcade;
 NavinumAPI.Positions = Positions;
 /** Entrée en partie (#426) : `api.multijoueur.entree(partie)` ; la classe sert aux tests et aux rendus personnalisés. */
 NavinumAPI.Entree = Entree;
+/** Invitations nominatives reçues (#426) : `api.multijoueur.invitations`. */
+NavinumAPI.Invitations = Invitations;
 /** Coins Navinum (#427, autrefois bandeau #150) : `api.bandeau` ; la classe sert aux tests et aux rendus personnalisés. */
 NavinumAPI.Bandeau = Bandeau;
 NavinumAPI.PleinEcran = PleinEcran;
@@ -297,6 +300,7 @@ export {
     CompteurArcade,
     Positions,
     Entree,
+    Invitations,
     Theme,
     Bandeau,
     Configuration,

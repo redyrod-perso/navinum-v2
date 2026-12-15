@@ -1,6 +1,7 @@
 /** Jeu : l'énigme en cours, la réponse vérifiée par le serveur, le score ; les règles à la demande. */
 import { annoncer, el } from '../affichage/dom.js';
 import { suiteDuVerdict } from '../logique/enigmes.js';
+import { repereVerdict } from '../logique/reperes.js';
 import { api, etatLocal } from '../etat.js';
 import { agir, basculerRegles } from '../jeu/actions.js';
 import { afficher, alerte } from './commun.js';
@@ -29,6 +30,7 @@ export function ecranJeu(etat) {
             const reponse = String(new FormData(e.target).get('reponse') || '').trim();
             agir(async () => {
                 const verdict = await etatLocal.partie.verifier(reponse, { element: etatLocal.enigme });
+                repereVerdict(api, { enigme: etatLocal.enigme, juste: verdict.juste }); // journal temps réel (#440)
                 const suite = suiteDuVerdict(verdict, { enigme: etatLocal.enigme, total });
                 etatLocal.retour = suite.retour;
                 etatLocal.enigme = suite.suivante;

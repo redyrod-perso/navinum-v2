@@ -24,7 +24,7 @@ function fakeFetch(routes) {
         const call = { method, path: decodeURIComponent(u.pathname), search: u.search, headers: init.headers || {}, keepalive: Boolean(init.keepalive), body: typeof init.body === 'string' ? JSON.parse(init.body) : (init.body ?? null) };
         calls.push(call);
         let route = routes[`${method} ${call.path}`];
-        if (typeof route === 'function') route = route(call);
+        if (typeof route === 'function') route = await route(call);   // une route peut répondre plus tard
         if (!route) route = { status: 404, body: { error: 'introuvable' } };
         if (route.throw) throw route.throw;
         const contentType = route.contentType || 'application/json';
@@ -3975,6 +3975,7 @@ test('entrée en partie (#426) : rejoindre par le code saisi ou par le lien, sal
     const sansCode = apiL.multijoueur.entree(apiL.multijoueur.partie(), { adresse: 'https://jeux.test/i/' });
     assert.equal(await sansCode.demarrer(), false);
     assert.equal(sansCode.modele().ecran, 'choix');
+    [entree, parLien, sansCode].forEach((e) => e.detruire()); // salle d'attente : plus d'attente du départ (#428)
 });
 
 test('entrée en partie (#426) : le créateur partage le lien, sans le jeton de lancement', async () => {
@@ -3998,6 +3999,7 @@ test('entrée en partie (#426) : le créateur partage le lien, sans le jeton de 
         assert.deepEqual(partages, [{ title: 'Jeu test', text: `Rejoins ma partie de Jeu test (code ${code})`, url: `https://jeux.test/i/?nvgroupe=${code}` }]);
     } finally {
         if (avant) Object.defineProperty(globalThis, 'navigator', avant); else delete globalThis.navigator;
+        entree.detruire();
     }
 });
 
@@ -4081,6 +4083,25 @@ test('journal (#425) : connexion, présence, événements reçus, relecture et r
     assert.equal(journal.noter('page.visible'), false, 'plus de partie suivie');
 });
 
+test('journal (#440) : repère générique partie.etape au départ (retard mesuré) et à la fin, pour tous les jeux', async () => {
+    const { etat, routes } = partieJournal('Etapes');
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie({ objectif: 3 });
+    await partie.rejoindre('Etapes', 'Léa');
+    await flush(); await flush();
+    const debut = api.horloge.maintenant() - 1500;
+    partie.recevoir({ ...etat.session, status: 'playing', debut, players: [{ name: 'Léa', score: 0, isLeader: true }] });
+    partie.changer({ ...partie.etat(), etape: 'terminee' });
+    await api.tempsReel.journal.envoyer();
+    const etapes = etat.journal.flatMap((c) => c.body.evenements).filter((e) => e.evenement === 'partie.etape').map((e) => e.donnees);
+    assert.equal(etapes.length, 2, 'salon rejoint avant le suivi du journal : seuls départ et fin');
+    assert.deepEqual([etapes[0].etape, etapes[0].avant], ['en_cours', 'lobby']);
+    assert.ok(etapes[0].retard >= 1500 && etapes[0].retard < 3000, `retard par rapport à debut : ${etapes[0].retard}`);
+    assert.deepEqual([etapes[1].etape, etapes[1].avant], ['terminee', 'en_cours']);
+    assert.ok(etapes[1].duree >= 1500, 'durée de la partie');
+    await partie.quitter();
+});
+
 test('journal (#425) : tampon borné, perdus comptés, envoi au départ de la page en keepalive', async () => {
     const { etat, routes } = partieJournal('Borne');
     const api = connecter(makeApi(routes), 'Léa');
@@ -4133,6 +4154,483 @@ test('journal (#425) : jeton renouvelé ou refusé noté par le lecteur du hub',
     assert.deepEqual(notes.map(([e]) => e), ['jeton.renouvele', 'jeton.refuse']);
     assert.deepEqual(notes[1][1], { statut: 401 });
     stop();
+});
+
+// --- Retour de la page : relecture et flux relancé (#428) ---------------------------------------
+
+/** Page simulée : `window` (pageshow, online) et `document` (visibilitychange), déclenchables par le test. */
+function pageSimulee() {
+    const fenetre = fenetreSimulee();
+    const doc = fenetreSimulee();
+    doc.visibilityState = 'visible';
+    global.window = fenetre;
+    global.document = doc;
+    return {
+        fenetre,
+        cacher: () => { doc.visibilityState = 'hidden'; doc.declencher('visibilitychange'); },
+        montrer: () => { doc.visibilityState = 'visible'; doc.declencher('visibilitychange'); },
+        nettoyer: () => { delete global.window; delete global.document; },
+    };
+}
+
+/** Partie de Léa sur le serveur simulé, page simulée, délai de vérification du flux réduit pour le test. */
+async function partieEnVeille(groupe) {
+    const { etat, routes, topic } = partieJournal(groupe);
+    const page = pageSimulee();
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie({ objectif: 3 });
+    const delai = partie.constructor.VERIFICATION_RETOUR;
+    partie.constructor.VERIFICATION_RETOUR = 60;
+    const nettoyer = () => { partie.constructor.VERIFICATION_RETOUR = delai; page.nettoyer(); };
+    return { etat, routes, topic, page, api, partie, nettoyer };
+}
+
+test('retour de la page (#428) : annonce de l’état partagé manquée pendant la veille, relue au retour ; flux muet relancé avec Last-Event-ID', async () => {
+    const { etat, topic, page, api, partie, nettoyer } = await partieEnVeille('Veille');
+    try {
+        const annonces = [];
+        partie.onEtatPartage((e) => { if (e.etat) annonces.push(e.etat); });
+        await partie.rejoindre('Veille', 'Léa');
+        await flush(); await flush();
+        const es = FakeHub.ouvertes(topic)[0];
+        es.emit(env('partie.etat-partage', { etat: { manche: 2 }, version: 1, joueur: 'Tom' }), 'urn:uuid:avant-veille');
+        await flush();
+        assert.deepEqual(annonces, [{ manche: 2 }]);
+
+        // Veille : la manche 3 est annoncée, mais le flux est muet (rien ne passe, aucune erreur)
+        page.cacher();
+        etat.partage = { etat: { manche: 3 }, version: 2 };
+        await flush();
+        assert.deepEqual(annonces, [{ manche: 2 }], 'annonce manquée');
+
+        page.montrer();
+        page.fenetre.declencher('pageshow', { persisted: true });   // souvent en même temps : une seule relecture
+        await flush(); await flush();
+        assert.deepEqual(annonces, [{ manche: 2 }, { manche: 3 }], 'annonce relue au retour');
+        const relectures = () => global.fetch.calls.filter((c) => c.method === 'GET' && c.path === '/api/session/Veille/etat').length;
+        assert.equal(relectures(), 2, 'à la connexion, puis une seule fois au retour');
+
+        // Rien reçu depuis le retour : le flux est relancé, avec le dernier identifiant reçu
+        await attendre(100);
+        await flush(); await flush();
+        assert.equal(es.closed, true, 'connexion muette fermée');
+        const nouvelle = FakeHub.ouvertes(topic);
+        assert.equal(nouvelle.length, 1, 'une seule connexion ouverte');
+        assert.equal(nouvelle[0].headers['Last-Event-ID'], 'urn:uuid:avant-veille');
+
+        await api.tempsReel.journal.envoyer();
+        const evenements = etat.journal.flatMap((c) => c.body.evenements);
+        const relus = evenements.filter((e) => e.evenement === 'etat-partage.relu').map((e) => e.donnees.cause);
+        assert.deepEqual(relus.slice(0, 2), ['connexion', 'retour'], 'cause de chaque relecture');
+        assert.deepEqual(evenements.find((e) => e.evenement === 'connexion.relancee').donnees, { cause: 'retour' });
+        assert.deepEqual(evenements.find((e) => e.evenement === 'connexion.coupee').donnees.relance, true);
+        assert.ok(!evenements.some((e) => e.evenement === 'connexion.erreur'), 'relance sans erreur');
+        await partie.quitter();
+        assert.deepEqual([page.fenetre.nombre('pageshow'), page.fenetre.nombre('online'), global.document.nombre('visibilitychange')], [0, 0, 0],
+            'écouteurs retirés en quittant');
+    } finally {
+        nettoyer();
+    }
+});
+
+test('retour de la page (#428) : passage au jeu manqué hors ligne, relu quand le réseau revient ; flux vivant gardé', async () => {
+    const { etat, topic, page, partie, nettoyer } = await partieEnVeille('Reseau');
+    try {
+        await partie.rejoindre('Reseau', 'Léa');
+        await flush(); await flush();
+        assert.equal(partie.etat().etape, 'lobby');
+        const es = FakeHub.ouvertes(topic)[0];
+
+        // L'hôte lance la partie pendant que le téléphone est hors ligne : la publication est perdue
+        Object.assign(etat.session, { status: 'playing', variante: null, debut: 1_700_000_000_000 });
+        page.fenetre.declencher('online');
+        await flush(); await flush();
+        assert.equal(partie.etat().etape, 'en_cours', 'départ relu au retour du réseau');
+
+        // Le flux reçoit quelque chose après le retour (maintien du hub) : il vit, pas de relance
+        es.ecrire(': maintien\n\n');
+        await attendre(100);
+        assert.equal(es.closed, false, 'connexion gardée');
+        assert.equal(FakeHub.ouvertes(topic).length, 1);
+        await partie.quitter();
+    } finally {
+        nettoyer();
+    }
+});
+
+test('temps réel (#428) : relancer() reconnecte tout de suite, même en attente de reconnexion ; derniereReception()', async () => {
+    makeApi({});
+    const api = new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null });
+    const topic = '/navinum/parties/Relance';
+    const stop = api.tempsReel.suivre({ hub: 'http://navinum.test/.well-known/mercure', jeton: 'jwt', topics: { partie: topic } }, {});
+    assert.equal(stop.derniereReception(), null, 'rien reçu avant la connexion');
+    await flush(); await flush();
+    const premiere = FakeHub.ouvertes(topic)[0];
+    const ouverte = stop.derniereReception();
+    assert.ok(Number.isInteger(ouverte), 'connexion ouverte');
+    await attendre(5);
+    premiere.emit(env('partie.etat', {}), 'urn:uuid:r1');
+    await flush();
+    assert.ok(stop.derniereReception() > ouverte, 'données reçues datées');
+
+    premiere.couper();   // reconnexion prévue dans 1 s
+    await flush(); await flush();
+    assert.equal(FakeHub.ouvertes(topic).length, 0);
+    stop.relancer();
+    await flush(); await flush();
+    const seconde = FakeHub.ouvertes(topic);
+    assert.equal(seconde.length, 1, 'reconnecté sans attendre');
+    assert.equal(seconde[0].headers['Last-Event-ID'], 'urn:uuid:r1');
+    await attendre(1100);
+    assert.equal(FakeHub.instances.length, 2, 'la reconnexion prévue a été annulée');
+    stop();
+    stop.relancer();
+    await flush();
+    assert.equal(FakeHub.ouvertes(topic).length, 0, 'arrêté : relancer() ne rouvre rien');
+});
+
+// --- Arbitre en veille : retrait de la présence, reprise après relecture (#441) -----------------
+
+/**
+ * Alice (arbitre, première entrée) et Bob, chacun sur sa page simulée, partie lancée. Pas de présence lue : chaque
+ * page compte tous les joueurs non partis, Alice est l'arbitre des deux côtés.
+ */
+async function arbitreEtSuivant(groupe) {
+    const { etat, routes, topic } = partieJournal(groupe);
+    const pageA = pageSimulee();
+    const apiA = connecter(makeApi(routes), 'Alice');
+    const alice = apiA.multijoueur.partie();
+    alice.onEtatPartage(() => {});
+    await alice.rejoindre(groupe, 'Alice');
+    const pageB = pageSimulee();   // document de Bob : cacher Alice ne cache pas Bob
+    const apiB = connecter(new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null }), 'Bob');
+    const bob = apiB.multijoueur.partie();
+    bob.onEtatPartage(() => {});
+    await bob.rejoindre(groupe, 'Bob');
+    await alice.demarrer('n1');
+    await flush(); await flush();
+    const hub = (qui) => FakeHub.ouvertes(topic).filter((c) => c.headers.Authorization === `Bearer jwt-${qui}`);
+    const nettoyer = async () => {
+        await alice.quitter(); await bob.quitter();
+        pageA.nettoyer(); pageB.nettoyer();
+    };
+    return { etat, topic, pageA, apiA, alice, bob, hub, nettoyer };
+}
+
+test('arbitre en veille (#441) : la page cachée quitte la présence et cède l’arbitrage ; le suivant prend la main', async () => {
+    const { etat, pageA, apiA, alice, bob, hub, nettoyer } = await arbitreEtSuivant('Veille441');
+    try {
+        assert.equal(alice.arbitre(), 'Alice');
+        assert.equal(bob.arbitre(), 'Alice', 'le même sur les deux appareils');
+        const [fluxAlice] = hub('Alice');
+        fluxAlice.emit(env('partie.etat-partage', { etat: { manche: 1 }, version: 0, joueur: 'Alice' }), 'urn:uuid:avant');
+        await flush();
+        const vus = [];
+        alice.onChange(() => vus.push(alice.arbitre()));
+
+        // Téléphone d'Alice en veille : son flux se ferme tout de suite, elle ne se compte plus comme arbitre
+        pageA.cacher();
+        assert.equal(fluxAlice.closed, true, 'connexion au hub fermée : le hub la sort de la présence');
+        assert.equal(alice.arbitre(), 'Bob');
+        assert.deepEqual(vus, ['Bob'], 'onChange prévient le jeu');
+        await attendre(1100);
+        assert.equal(hub('Alice').length, 0, 'pas de reconnexion pendant la veille');
+        pageA.fenetre.declencher('online');   // réseau retrouvé, écran toujours éteint : toujours en retrait
+        await flush();
+        assert.equal(hub('Alice').length, 0);
+
+        // Le hub publie le départ d'Alice : Bob devient l'arbitre aussitôt
+        const [fluxBob] = hub('Bob');
+        fluxBob.emit({ type: 'Subscription', subscriber: 'b1', topic: fluxBob.topics[0], active: true, payload: { joueur: 'Bob' } });
+        fluxBob.emit({ type: 'Subscription', subscriber: 'a1', topic: fluxBob.topics[0], active: false, payload: { joueur: 'Alice' } });
+        await flush();
+        assert.equal(bob.arbitre(), 'Bob', 'Bob reprend la tâche commune');
+
+        // Retour d'Alice : flux rouvert avec Last-Event-ID, arbitrage rendu après la relecture seulement
+        pageA.montrer();
+        assert.equal(alice.arbitre(), 'Bob', 'pas encore relu');
+        await flush(); await flush(); await flush();
+        assert.equal(hub('Alice').length, 1, 'reconnectée');
+        assert.equal(hub('Alice')[0].headers['Last-Event-ID'], 'urn:uuid:avant');
+        assert.equal(alice.arbitre(), 'Alice');
+        assert.equal(vus.at(-1), 'Alice');
+
+        await apiA.tempsReel.journal.envoyer();
+        const evenements = etat.journal.flatMap((c) => c.body.evenements);
+        const retrait = evenements.find((e) => e.evenement === 'presence.retrait');
+        assert.deepEqual(retrait.donnees, { cause: 'cachee' });
+        assert.ok(evenements.find((e) => e.evenement === 'presence.reprise').donnees.duree >= 1000);
+        assert.ok(evenements.some((e) => e.evenement === 'connexion.suspendue'));
+        assert.ok(!evenements.some((e) => e.evenement === 'connexion.relancee'), 'flux neuf : pas de vérification de flux muet');
+    } finally {
+        await nettoyer();
+    }
+});
+
+test('arbitre en veille (#441) : revenu, l’ancien arbitre ne refait pas l’annonce déjà faite par son remplaçant', async () => {
+    const { etat, pageA, alice, bob, nettoyer } = await arbitreEtSuivant('Double441');
+    try {
+        // Tâche d'arbitre d'un jeu : annoncer la manche 2 quand la manche 1 est finie, à partir de l'état connu
+        const annonces = [];
+        const arbitrer = (partie) => {
+            const p = partie.etatPartage.actuel();
+            if (partie.arbitre() !== partie.etat().moi || !p || !p.etat || !p.etat.fin1 || p.etat.manche2) return;
+            annonces.push(partie.etat().moi);
+            partie.etatPartage.ecrire({ ...p.etat, manche2: partie.etat().moi }, p.version).catch(() => {});
+        };
+        alice.onChange(() => arbitrer(alice));
+        await alice.etatPartage.ecrire({ fin1: true }, 0);
+        await flush();
+
+        // Alice se met en veille juste avant d'annoncer ; Bob, devenu arbitre, annonce à sa place
+        pageA.cacher();
+        bob.etatPartage.ecrire({ fin1: true, manche2: 'Bob' }, 1);
+        await flush(); await flush();
+        assert.equal(etat.partage.etat.manche2, 'Bob');
+
+        // Retour d'Alice : son état connu est d'avant l'annonce, mais elle n'arbitre qu'après l'avoir relu
+        pageA.montrer();
+        arbitrer(alice);
+        await flush(); await flush(); await flush();
+        arbitrer(alice);
+        assert.equal(alice.arbitre(), 'Alice');
+        assert.deepEqual(annonces, [], 'aucune double annonce');
+        assert.equal(etat.partage.version, 2);
+        assert.equal(alice.etatPartage.actuel().etat.manche2, 'Bob');
+    } finally {
+        await nettoyer();
+    }
+});
+
+test('arbitre en veille (#441) : pas de retrait hors partie ; délai réglable ; recaché avant la fin de la relecture', async () => {
+    const { etat, routes, topic } = partieJournal('Delai441');
+    const page = pageSimulee();
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie();
+    const delai = partie.constructor.RETRAIT_CACHEE;
+    try {
+        await partie.rejoindre('Delai441', 'Léa');
+        await flush(); await flush();
+        // Salon : la page cachée reste connectée
+        page.cacher();
+        assert.equal(FakeHub.ouvertes(topic).length, 1, 'pas de retrait au salon');
+        page.montrer();
+        await partie.demarrer('n1');
+        await flush(); await flush();
+
+        // Délai réglé : un coup d'œil ailleurs plus court ne retire pas la page
+        partie.constructor.RETRAIT_CACHEE = 40;
+        page.cacher();
+        await attendre(10);
+        page.montrer();
+        await attendre(60);
+        assert.equal(FakeHub.ouvertes(topic).length, 1, 'retour avant le délai : toujours connectée');
+        page.cacher();
+        await attendre(60);
+        assert.equal(FakeHub.ouvertes(topic).length, 0, 'délai passé : retirée');
+        assert.equal(partie.arbitre(), null, 'seule joueuse, en retrait : personne d’autre ne peut arbitrer');
+
+        // Revenue puis recachée avant la fin de la relecture : toujours en retrait, flux de nouveau fermé
+        partie.constructor.RETRAIT_CACHEE = 0;
+        let relire;
+        const lecture = routes['GET /api/session/Delai441'];
+        routes['GET /api/session/Delai441'] = () => new Promise((r) => { relire = () => r({ status: 200, body: { session: etat.session } }); });
+        page.montrer();
+        page.cacher();
+        await flush(); await flush();
+        assert.equal(FakeHub.ouvertes(topic).length, 0);
+        relire();
+        await flush(); await flush();
+        assert.equal(partie.arbitre(), null, 'relecture d’avant le nouveau retrait : rien rendu');
+        routes['GET /api/session/Delai441'] = lecture;
+        page.montrer();
+        await flush(); await flush(); await flush();
+        assert.equal(partie.arbitre(), 'Léa');
+
+        // Gel de la page (Chrome, `freeze`) : retrait aussi
+        global.document.declencher('freeze');
+        assert.equal(FakeHub.ouvertes(topic).length, 0);
+        assert.equal(partie.arbitre(), null);
+        await partie.quitter();
+        assert.equal(global.document.nombre('freeze'), 0, 'écouteur retiré en quittant');
+    } finally {
+        partie.constructor.RETRAIT_CACHEE = delai;
+        page.nettoyer();
+    }
+});
+
+// --- Attente garantie : partie.attendre() (#428, partie 2) --------------------------------------
+
+/** Partie de Léa sur le serveur simulé, intervalles de relecture des attentes réduits pour le test. */
+function partieQuiAttend(groupe) {
+    const { etat, routes, topic } = partieJournal(groupe);
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie({ objectif: 3 });
+    const intervalles = partie.constructor.INTERVALLES_ATTENTE;
+    partie.constructor.INTERVALLES_ATTENTE = [50, 100, 200];
+    const nettoyer = () => { partie.constructor.INTERVALLES_ATTENTE = intervalles; };
+    return { etat, topic, api, partie, nettoyer };
+}
+
+const lecturesDe = (chemin) => global.fetch.calls.filter((c) => c.method === 'GET' && c.path === chemin).length;
+
+test('attente garantie (#428) : départ publié pendant que le flux est muet, rattrapé par la relecture ; journal', async () => {
+    const { etat, api, partie, nettoyer } = partieQuiAttend('Muet');
+    try {
+        await partie.rejoindre('Muet', 'Léa');
+        await flush(); await flush();
+        const depart = partie.attendre((e) => e.etape === 'en_cours' && e.debut, { nom: 'depart' });
+        // L'hôte lance la partie, mais la publication n'arrive jamais (flux muet, sans erreur ni veille)
+        Object.assign(etat.session, { status: 'playing', variante: null, debut: 1_700_000_000_000 });
+        await attendre(20);
+        assert.equal(partie.etat().etape, 'lobby', 'publication manquée');
+        assert.equal(await depart, 1_700_000_000_000, 'la promesse rend la valeur de la condition');
+        assert.equal(partie.etat().etape, 'en_cours');
+
+        const lectures = lecturesDe('/api/session/Muet');
+        await attendre(150);
+        assert.equal(lecturesDe('/api/session/Muet'), lectures, 'plus aucune relecture une fois l’attente finie');
+
+        await api.tempsReel.journal.envoyer();
+        const evenements = etat.journal.flatMap((c) => c.body.evenements);
+        assert.deepEqual(evenements.find((e) => e.evenement === 'attente.debut').donnees, { nom: 'depart' });
+        const fin = evenements.find((e) => e.evenement === 'attente.satisfaite').donnees;
+        assert.equal(fin.nom, 'depart');
+        assert.equal(fin.relectures, 1);
+        assert.ok(fin.duree >= 40, 'durée notée');
+        assert.ok(evenements.some((e) => e.evenement === 'etat.relu' && e.donnees.cause === 'attente'), 'relecture notée avec sa cause');
+        await partie.quitter();
+    } finally {
+        nettoyer();
+    }
+});
+
+test('attente garantie (#428) : annonce de l’état partagé manquée, relue à intervalle croissant ; aussi reçue par onEtatPartage', async () => {
+    const { etat, topic, partie, nettoyer } = partieQuiAttend('Annonce');
+    try {
+        await partie.rejoindre('Annonce', 'Léa');
+        await flush(); await flush();
+        const recues = [];
+        partie.onEtatPartage((e) => { if (e.etat) recues.push(e.etat); });
+        const debut = Date.now();
+        const manche = partie.attendre((e, partage) => partage && partage.manches && partage.manches[3], { nom: 'manche-3' });
+        const lectures = () => lecturesDe('/api/session/Annonce/etat');
+        const avant = lectures();
+        await attendre(100);
+        assert.equal(lectures(), avant + 1, 'première relecture après 50 ms');
+        await attendre(150);
+        assert.equal(lectures(), avant + 2, 'deuxième après 100 ms de plus');
+        // L'hôte annonce la manche 3 ; la publication est perdue
+        etat.partage = { etat: { manches: { 3: { depart: 42 } } }, version: 5 };
+        assert.deepEqual(await manche, { depart: 42 });
+        assert.ok(Date.now() - debut >= 340, 'troisième relecture 200 ms plus tard');
+        assert.deepEqual(recues, [{ manches: { 3: { depart: 42 } } }], 'les écouteurs du jeu reçoivent aussi l’annonce relue');
+
+        // Annonce reçue par le flux : l'attente finit tout de suite, sans relecture
+        const nombre = lectures();
+        const suivante = partie.attendre((e, partage) => partage && partage.manches && partage.manches[4]);
+        FakeHub.ouvertes(topic)[0].emit(env('partie.etat-partage', { etat: { manches: { 3: {}, 4: { depart: 7 } } }, version: 6, joueur: 'Tom' }));
+        assert.deepEqual(await suivante, { depart: 7 });
+        assert.equal(lectures(), nombre);
+        await partie.quitter();
+    } finally {
+        nettoyer();
+    }
+});
+
+test('attente garantie (#428) : déjà connue, hors partie, délai dépassé, abandon du jeu, partie quittée, condition fautive', async () => {
+    const { etat, api, partie, nettoyer } = partieQuiAttend('Abandons');
+    try {
+        assert.equal(await partie.attendre((e) => e.etape === 'en_cours'), null, 'hors partie : null tout de suite');
+        assert.throws(() => partie.attendre('en_cours'), /condition obligatoire/);
+        await partie.rejoindre('Abandons', 'Léa');
+        await flush(); await flush();
+        assert.equal(await partie.attendre((e) => e.etape === 'lobby' && 'salon'), 'salon', 'déjà remplie : tout de suite');
+        const ecouteurs = partie.ecouteurs.length;
+
+        const trop = partie.attendre(() => false, { delaiMax: 100, nom: 'trop-long' });
+        assert.equal(await trop, null, 'délai dépassé');
+
+        const controleur = new AbortController();
+        const abandonnee = partie.attendre(() => false, { signal: controleur.signal });
+        controleur.abort();
+        assert.equal(await abandonnee, null, 'abandonnée par le jeu');
+        assert.equal(await partie.attendre(() => false, { signal: controleur.signal }), null, 'signal déjà abandonné');
+
+        const fautive = partie.attendre((e, partage) => partage !== null && partage.inexistant.cle);
+        etat.partage = { etat: { autre: 1 }, version: 3 };
+        await assert.rejects(fautive, TypeError, 'l’erreur de la condition est rendue au jeu');
+
+        const quittee = partie.attendre(() => false, { nom: 'jamais' });
+        await partie.quitter();
+        assert.equal(await quittee, null, 'partie quittée');
+        assert.equal(partie.ecouteurs.length, ecouteurs, 'écouteurs retirés');
+        assert.equal(partie.ecouteursEtatPartage.length, 0);
+        assert.equal(partie.attentes.size, 0);
+        const lectures = () => global.fetch.calls.filter((c) => c.method === 'GET').length;
+        const avant = lectures();
+        await attendre(200);
+        assert.equal(lectures(), avant, 'plus aucune relecture');
+
+        await api.tempsReel.journal.envoyer();
+        const fins = etat.journal.flatMap((c) => c.body.evenements).filter((e) => e.evenement === 'attente.abandonnee').map((e) => [e.donnees.nom, e.donnees.cause]);
+        assert.deepEqual(fins, [['trop-long', 'delai'], [null, 'signal'], [null, 'erreur'], ['jamais', 'sortie']]);
+    } finally {
+        nettoyer();
+    }
+});
+
+test('attente garantie (#428, partie 3) : la salle d’attente des écrans communs rattrape un départ manqué', async () => {
+    const { etat, api, partie, nettoyer } = partieQuiAttend('Salle');
+    try {
+        await partie.rejoindre('Salle', 'Léa');
+        await flush(); await flush();
+        const entree = api.multijoueur.entree(partie, { jeu: 'Jeu test' });
+        assert.equal(entree.modele().ecran, 'salle');
+        const ecrans = [];
+        entree.onChange((m) => ecrans.push(m.ecran));
+        // L'hôte lance la partie ; la publication n'arrive jamais (flux muet, ni veille ni erreur)
+        Object.assign(etat.session, { status: 'playing', variante: null, debut: 1_700_000_000_000 });
+        await attendre(100);
+        assert.equal(partie.etat().etape, 'en_cours', 'départ relu sans que le jeu attende lui-même');
+        assert.equal(entree.modele().ecran, null, 'les écrans du jeu prennent la main');
+        assert.ok(ecrans.includes(null));
+        const lectures = lecturesDe('/api/session/Salle');
+        await attendre(150);
+        assert.equal(lecturesDe('/api/session/Salle'), lectures, 'plus de relecture une fois partie');
+        await api.tempsReel.journal.envoyer();
+        const evenements = etat.journal.flatMap((c) => c.body.evenements);
+        assert.equal(evenements.find((e) => e.evenement === 'attente.satisfaite').donnees.nom, 'depart');
+        entree.detruire();
+        await partie.quitter();
+    } finally {
+        nettoyer();
+    }
+});
+
+test('attente garantie (#428, partie 3) : écrans communs détruits ou partie quittée, plus de relecture du départ', async () => {
+    const { api, partie, nettoyer } = partieQuiAttend('Quitte');
+    try {
+        await partie.rejoindre('Quitte', 'Léa');
+        await flush(); await flush();
+        const entree = api.multijoueur.entree(partie);
+        const autre = api.multijoueur.entree(partie);
+        entree.detruire();
+        autre.detruire();
+        const lectures = lecturesDe('/api/session/Quitte');
+        await attendre(150);
+        assert.equal(lecturesDe('/api/session/Quitte'), lectures, 'attente abandonnée avec les écrans');
+
+        const encore = api.multijoueur.entree(partie);
+        await partie.quitter();
+        const apres = lecturesDe('/api/session/Quitte');
+        await attendre(150);
+        assert.equal(lecturesDe('/api/session/Quitte'), apres, 'partie quittée : attente abandonnée par la librairie');
+        assert.equal(encore.modele().ecran, 'choix');
+        encore.detruire();
+    } finally {
+        nettoyer();
+    }
 });
 
 // --- Présence du portail (#400) ------------------------------------------------------------------
@@ -4199,6 +4697,231 @@ test('présence (#400) : la liste des visiteurs qui se montrent demande un joueu
     const appel = global.fetch.calls.at(-1);
     assert.equal(appel.search, '?exposition=e1&q=ja');
     assert.equal(appel.headers.Authorization, 'Bearer nvv2.lea');
+});
+
+test('invitations nominatives (#426) : outils de surlignage et de temps restant', () => {
+    const { surligner, tempsRestant, SEUIL_RECHERCHE } = NavinumAPI.Entree.outils;
+    assert.equal(SEUIL_RECHERCHE, 20);
+    assert.deepEqual(surligner('Léa Martin', 'mar'), { avant: 'Léa ', milieu: 'Mar', apres: 'tin' });
+    assert.deepEqual(surligner('Maëlle', 'mae'), { avant: '', milieu: 'Maë', apres: 'lle' }, 'sans accent ni casse');
+    assert.deepEqual(surligner('Amaury', 'ma'), { avant: 'Amaury', milieu: '', apres: '' }, 'début d’un mot seulement, comme le serveur');
+    assert.deepEqual([tempsRestant(105000), tempsRestant(600000), tempsRestant(42001), tempsRestant(-5)], ['1 min 45', '10 min', '43 s', '0 s']);
+});
+
+/** Créateur connecté avec un compte, dans la salle de sa partie (serveur simulé). */
+async function createurAvecCompte(routes, visibles) {
+    const api = connecter(makeApi(routes), 'Léa');
+    api.auth.joueurCourant.anonyme = false;
+    api.configuration.manifest = { id: 'i-9', libelle: 'Jeu test' };
+    routes['GET /api/portail/presence/visibles'] = (call) => ({ status: 200, body: visibles(new URLSearchParams(call.search)) });
+    const partie = api.multijoueur.partie({ interactif: 'i-9' });
+    const entree = api.multijoueur.entree(partie);
+    await entree.creer();
+    return { api, partie, entree };
+}
+
+test('invitations nominatives (#426) : le créateur coche des joueurs disponibles et les invite (écran 4)', async () => {
+    const { etat, routes, id } = serveurInvitation();
+    const joueurs = [
+        { cle: 'c-jade', pseudo: 'Jade', enPartie: false },
+        { cle: 'c-malo', pseudo: 'Malo', enPartie: false },
+        { cle: 'c-sami', pseudo: 'Sami', enPartie: true },
+        { cle: 'c-theo', pseudo: 'Théo', enPartie: false },
+    ];
+    let envoi = null;
+    routes[`POST /api/session/${id}/inviter`] = (call) => {
+        envoi = call;
+        etat.session.invitations = call.body.cles.map((c) => ({ pseudo: joueurs.find((j) => j.cle === c).pseudo, expireDans: 600 }));
+        return { status: 200, body: { session: etat.session, invites: call.body.cles.length, indisponibles: 0 } };
+    };
+    const { partie, entree } = await createurAvecCompte(routes, () => ({ disponible: true, total: joueurs.length, joueurs }));
+    etat.session.players.push({ name: 'Malo', score: 0, isLeader: false });
+    etat.session.maxPlayers = 4;
+    partie.recevoir(JSON.parse(JSON.stringify(etat.session)));
+    assert.equal(entree.modele().inviter, true, 'un compte peut inviter des joueurs présents');
+
+    const ouverture = entree.ouvrirInviter();
+    assert.deepEqual([entree.modele().ecran, entree.modele().chargement], ['inviter', true]);
+    await ouverture;
+    const lecture = fetch.calls.find((c) => c.path === '/api/portail/presence/visibles');
+    assert.equal(new URLSearchParams(lecture.search).get('interactif'), 'i-9', 'joueurs présents sur cet interactif');
+    let m = entree.modele();
+    assert.equal(m.mode, 'liste');
+    assert.match(m.intro, /^4 joueurs présents ont choisi de se montrer disponibles/);
+    assert.deepEqual(m.joueurs.map((j) => [j.pseudo, j.etat, j.coche, j.inactif]), [
+        ['Jade', 'Disponible', false, false],
+        ['Malo', 'Déjà dans ta partie', true, true],
+        ['Sami', 'Joue une autre partie', false, true],
+        ['Théo', 'Disponible', false, false],
+    ]);
+    assert.deepEqual([m.libelle, m.peutInviter, m.compte], ['Choisis des joueurs', false, '0 sélectionné · 2 places libres']);
+
+    entree.basculer('c-jade');
+    entree.basculer('c-theo');
+    m = entree.modele();
+    assert.deepEqual([m.libelle, m.compte], ['Inviter 2 joueurs', '2 sélectionnés · 2 places libres (complet)']);
+    entree.basculer('c-theo');
+    assert.equal(entree.modele().libelle, 'Inviter 1 joueur');
+
+    await entree.envoyerInvitations();
+    assert.deepEqual(envoi.body.cles, ['c-jade']);
+    assert.equal(envoi.headers.Authorization, 'Bearer nvv2.Léa');
+    m = entree.modele();
+    assert.deepEqual([m.ecran, m.message, m.placesLibres], ['salle', 'Invitation envoyée.', 1]);
+    assert.deepEqual(m.joueurs.map((j) => [j.nom, j.etat]).slice(-1), [['Jade', 'Invité · attend sa réponse']]);
+    assert.equal(m.aideLancer, '2 joueurs dans la partie · l’invitation de Jade sera annulée.'.replace('’', '\''));
+    assert.deepEqual(partie.etat().invitations.map((i) => i.pseudo), ['Jade']);
+
+    // Écran rouvert : Jade est déjà invitée
+    await entree.ouvrirInviter();
+    assert.deepEqual(entree.modele().joueurs[0].etat, 'Invité · attend sa réponse');
+    entree.fermerInviter();
+    assert.equal(entree.modele().ecran, 'salle');
+    entree.detruire();
+});
+
+test('invitations nominatives (#426) : au-delà de 20 joueurs, recherche par pseudo avec suggestions (écran 5)', async () => {
+    const { routes, id } = serveurInvitation();
+    const tous = Array.from({ length: 46 }, (_, i) => ({ cle: `c-${i}`, pseudo: i < 3 ? ['Maëlle', 'Marius', 'Malo'][i] : `Joueur ${i}`, enPartie: false }));
+    routes[`POST /api/session/${id}/inviter`] = (call) => ({ status: 200, body: { invites: 1, indisponibles: call.body.cles.length - 1 } });
+    const { entree } = await createurAvecCompte(routes, (q) => {
+        const r = (q.get('q') || '').toLowerCase();
+        const trouves = tous.filter((j) => !r || j.pseudo.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').startsWith(r));
+        return { disponible: true, total: trouves.length, joueurs: trouves };
+    });
+    await entree.ouvrirInviter();
+    let m = entree.modele();
+    assert.deepEqual([m.mode, m.intro, m.suggestions, m.choisis], ['recherche', '46 joueurs disponibles : cherche-les par leur pseudo.', [], []]);
+
+    entree.chercher('ma');
+    entree.chercher('mar');
+    await attendre(350);
+    const recherches = fetch.calls.filter((c) => c.path === '/api/portail/presence/visibles' && c.search.includes('q='));
+    assert.equal(recherches.length, 1, 'une seule recherche, après la frappe');
+    m = entree.modele();
+    assert.deepEqual(m.suggestions.map((s) => [s.avant, s.milieu, s.apres]), [['', 'Mar', 'ius']]);
+
+    entree.choisir('c-1');
+    m = entree.modele();
+    assert.deepEqual([m.texte, m.choisis.map((c) => c.pseudo), m.libelle], ['', ['Marius'], 'Inviter 1 joueur']);
+    entree.chercher('zz');
+    await attendre(350);
+    assert.equal(entree.modele().aucune, true, 'aucun joueur avec ce pseudo');
+    entree.chercher('ma');
+    await attendre(350);
+    m = entree.modele();
+    assert.deepEqual(m.suggestions.map((s) => [s.pseudo, s.note, s.inactif]), [['Maëlle', '', false], ['Marius', 'Sélectionné', true], ['Malo', '', false]]);
+    entree.choisir('c-2');
+    entree.retirerChoix('c-1');
+    assert.deepEqual(entree.modele().choisis.map((c) => c.pseudo), ['Malo']);
+    entree.choisir('c-0');
+    assert.deepEqual(entree.modele().choisis.map((c) => c.pseudo), ['Malo'], 'suggestions vidées après un choix');
+    entree.chercher('mae');
+    await attendre(350);
+    entree.choisir('c-0');
+    assert.deepEqual(entree.modele().choisis.map((c) => c.pseudo), ['Malo', 'Maëlle']);
+    await entree.envoyerInvitations();
+    assert.equal(entree.modele().message, 'Invitation envoyée ; 1 joueur n\'était plus disponible.');
+    entree.detruire();
+});
+
+test('invitations nominatives (#426) : l’invité reçoit, voit, accepte ou refuse (écran 6), en temps réel', async () => {
+    FakeHub.reset();
+    const { etat, routes, id } = serveurInvitation();
+    const topic = '/navinum/invitations/abc';
+    const brute = (n, expireDans = 600) => ({ id: `inv-${n}`, de: 'Léa', interactif: 'i-9', joueurs: ['Léa', 'Malo'], joueursMax: 6, expireDans });
+    routes['GET /api/invitations'] = () => ({ status: 200, body: { invitations: [brute(1)], mercure: { hub: 'http://navinum.test/.well-known/mercure', jeton: 'jwt-inv', expire: '', topic } } });
+    const refus = [];
+    routes['POST /api/invitations/inv-1/refuser'] = (call) => { refus.push(call); return { status: 200, body: { status: 'ok' } }; };
+    routes['POST /api/invitations/inv-3/accepter'] = { status: 404, body: { error: 'Plus valable', code: 'INVITATION_INTROUVABLE' } };
+    let profil = null;
+    routes['PATCH /api/visiteur/moi/profil'] = (call) => { profil = call.body; return { status: 200, body: { montrerAuxAutres: false } }; };
+    await connecter(makeApi(routes), 'Léa').multijoueur.partie({ interactif: 'i-9' }).creer('Léa');
+    routes['POST /api/invitations/inv-2/accepter'] = (call) => {
+        etat.session.players.push({ name: call.body.playerName, score: 0, isLeader: false });
+        return { status: 200, body: { sessionId: id, session: etat.session, mercure: { hub: 'http://navinum.test/.well-known/mercure', jeton: 'jwt', topics: { partie: '/navinum/parties/x' } } } };
+    };
+
+    const api = connecter(new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null }), 'Jade');
+    api.auth.joueurCourant.anonyme = false;
+    api.configuration.manifest = { id: 'i-9', libelle: 'Jeu test' };
+    const partie = api.multijoueur.partie();
+    const entree = api.multijoueur.entree(partie);
+    entree.suivreInvitations();
+    await attendre(20);
+    const lecture = fetch.calls.find((c) => c.path === '/api/invitations');
+    assert.equal(new URLSearchParams(lecture.search).get('interactif'), 'i-9');
+    let m = entree.modele();
+    assert.equal(m.ecran, 'choix', 'les invitations déjà là ne s’ouvrent pas d’elles-mêmes');
+    assert.deepEqual(m.invitations.map((i) => [i.de, i.jeu, i.expireDans]), [['Léa', 'Jeu test', '10 min']]);
+
+    // Une invitation arrive en temps réel : elle s'ouvre
+    assert.equal(FakeHub.ouvertes(topic).length, 1, 'canal privé des invitations suivi');
+    FakeHub.ouvertes(topic)[0].emit(env('invitation.recue', { invitation: brute(2, 105) }));
+    await attendre(20);
+    m = entree.modele();
+    assert.equal(m.ecran, 'invitation');
+    assert.deepEqual([m.invitation.id, m.invitation.detail, m.invitation.initiales, m.invitation.restant], ['inv-2', '2 joueurs sur 6 · pas encore lancée', ['L', 'M'], 'L\'invitation expire dans 1 min 45']);
+    entree.fermerInvitation();
+    assert.equal(entree.modele().ecran, 'choix');
+    assert.equal(entree.modele().invitations.length, 2);
+
+    // Refuser
+    entree.voirInvitation('inv-1');
+    await entree.refuserInvitation('inv-1');
+    assert.equal(refus.length, 1);
+    assert.deepEqual(entree.modele().invitations.map((i) => i.id), ['inv-2'], 'refusée : retirée de la liste');
+
+    // Annulée au lancement : retirée
+    FakeHub.ouvertes(topic)[0].emit(env('invitation.recue', { invitation: brute(3) }));
+    await attendre(20);
+    assert.equal(entree.modele().invitation.id, 'inv-3');
+    await entree.accepterInvitation('inv-3');
+    m = entree.modele();
+    assert.deepEqual([m.ecran, m.erreur], ['choix', 'Plus valable'], 'plus valable : fermée, avec le message');
+    FakeHub.ouvertes(topic)[0].emit(env('invitation.annulee', { id: 'inv-2' }));
+    await attendre(20);
+    assert.deepEqual(entree.modele().invitations, []);
+
+    // Accepter : le joueur entre dans la partie
+    FakeHub.ouvertes(topic)[0].emit(env('invitation.recue', { invitation: brute(2) }));
+    await attendre(20);
+    await entree.accepterInvitation('inv-2');
+    m = entree.modele();
+    assert.deepEqual([m.ecran, m.createur, m.hote], ['salle', false, 'Léa']);
+    assert.ok(m.joueurs.some((j) => j.nom === 'Jade (toi)'));
+
+    // « Ne plus me montrer disponible »
+    await partie.quitter();
+    FakeHub.ouvertes(topic)[0].emit(env('invitation.recue', { invitation: brute(4) }));
+    await attendre(20);
+    routes['POST /api/invitations/inv-4/refuser'] = { status: 200, body: { status: 'ok' } };
+    await entree.plusDisponible('inv-4');
+    assert.deepEqual(profil, { montrerAuxAutres: false });
+    assert.equal(entree.modele().message, 'Tu n\'apparais plus dans la liste des joueurs disponibles.');
+    entree.detruire();
+    assert.equal(FakeHub.ouvertes(topic).length, 0, 'détruite : canal refermé');
+});
+
+test('invitations nominatives (#426) : une invitation expirée disparaît d’elle-même ; sans joueur connecté, rien', async () => {
+    FakeHub.reset();
+    const routes = {
+        'GET /api/invitations': { status: 200, body: { invitations: [{ id: 'x', de: 'Léa', interactif: null, joueurs: ['Léa'], joueursMax: 2, expireDans: 0.08 }], mercure: null } },
+    };
+    const api = connecter(makeApi(routes), 'Jade');
+    const listes = [];
+    const arret = api.multijoueur.invitations.suivre({}, (l) => listes.push(l.map((i) => i.id)));
+    await attendre(200);
+    assert.deepEqual(listes, [['x'], []]);
+    arret();
+
+    const sans = new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null });
+    const vues = [];
+    sans.multijoueur.invitations.suivre({}, (l) => vues.push(l));
+    await attendre(10);
+    assert.deepEqual(vues, [[]]);
+    await assert.rejects(() => sans.multijoueur.invitations.lister(), (e) => e.code === 'NON_IDENTIFIE');
+    assert.equal(fetch.calls.filter((c) => c.path === '/api/invitations').length, 1, 'aucun appel sans joueur connecté');
 });
 
 test('présence (#400) : un interactif chargé compte parmi les joueurs (une fois), sauf presence: false', async () => {

@@ -7,9 +7,10 @@
  *   de suite, comme un serveur sans concurrent.
  *
  * Interface : `moi()`, `joueurs()` (humains dans l'ordre de la partie, puis bots : `{ nom, bot, pilote, id, parti }`),
- * `presents()`, `bots()` (`{ id, nom, niveau }` animés ici), `modifier(fn)`, `actuel()`, `onEtat(cb)`,
+ * `presents()`, `arbitre()` (nom de l'arbitre, #441), `bots()` (`{ id, nom, niveau }` animés ici), `modifier(fn)`, `actuel()`, `onEtat(cb)`,
  * `signaler(position, bot)`, `onPosition(cb)`, `oublierPositions()`, `arreter()` ; `onEtat` et `onPosition` rendent
- * leur fonction de désabonnement.
+ * leur fonction de désabonnement. En ligne seulement : `attendre(condition, options)` (attente garantie de la librairie,
+ * #428, voir `attendreAnnonce`).
  */
 
 /** Type du signal des positions de dockers : `{ x, y, e }` (`e` : rang de l'entrepôt). */
@@ -28,6 +29,8 @@ export function equipeEnLigne(partie) {
         moi: () => partie.etat().moi,
         joueurs: () => partie.etat().joueurs,
         presents: () => partie.etat().presents,
+        /** Arbitre selon la librairie (#441) : une page cachée (veille) le cède, et ne le reprend qu'après relecture. */
+        arbitre: () => partie.arbitre(),
         bots: () => partie.bots(),
         modifier: async (fn) => (await partie.etatPartage.modifier(fn)).etat,
         actuel: () => partie.etatPartage.actuel()?.etat ?? null,
@@ -39,7 +42,34 @@ export function equipeEnLigne(partie) {
         /** Plus de battement (hors d'un entrepôt en cours, la position ne sert à personne) ; reprend au prochain envoi. */
         oublierPositions: () => positions.oublier(),
         arreter: () => positions.arreter(),
+        attendre: (condition, options) => partie.attendre(condition, options),
     };
+}
+
+/**
+ * Attend une annonce de l'état partagé (#428) par l'attente garantie de la librairie (`partie.attendre()`) : tant
+ * qu'elle manque (publication perdue pendant la veille du téléphone, flux muet), l'état partagé est relu à intervalle
+ * croissant. `annonce` vient de `annonceAttendue()` (`{ nom, condition, delaiMax }`) ; une seule attente par nom dans
+ * `attentes` (Map nom → AbortController). `recue(valeur)` reçoit la valeur de la condition, jamais après un abandon.
+ * Hors ligne (équipe locale, sans `attendre`) : rien, tout arrive tout de suite.
+ * @returns {boolean} true si une attente a commencé
+ */
+export function attendreAnnonce(equipe, attentes, annonce, recue) {
+    if (!annonce || attentes.has(annonce.nom) || typeof equipe?.attendre !== 'function') return false;
+    const controle = new AbortController();
+    attentes.set(annonce.nom, controle);
+    const options = { nom: annonce.nom, signal: controle.signal, ...(Number.isFinite(annonce.delaiMax) ? { delaiMax: annonce.delaiMax } : {}) };
+    Promise.resolve(equipe.attendre(annonce.condition, options)).catch(() => null).then((valeur) => {
+        if (attentes.get(annonce.nom) === controle) attentes.delete(annonce.nom);
+        if (valeur !== null && valeur !== undefined && !controle.signal.aborted) recue(valeur);
+    });
+    return true;
+}
+
+/** Abandonne toutes les attentes d'annonce en cours (équipe débranchée). */
+export function abandonnerAttentes(attentes) {
+    for (const controle of attentes.values()) controle.abort();
+    attentes.clear();
 }
 
 /**
@@ -54,6 +84,7 @@ export function equipeLocale({ moi, bot, niveau = 'moyen' }) {
         moi: () => moi,
         joueurs: () => joueurs.map(j => ({ ...j })),
         presents: () => [moi],
+        arbitre: () => moi,
         bots: () => [{ id: 'bot-1', nom: bot, niveau }],
         modifier: async (fn) => {
             etat = fn(etat);
@@ -71,4 +102,9 @@ export function equipeLocale({ moi, bot, niveau = 'moyen' }) {
         oublierPositions: () => {},
         arreter: () => {},
     };
+}
+
+/** Cette page fait-elle les tâches de l'arbitre ? Toujours par `arbitre()` de l'équipe (librairie, #441). */
+export function estArbitre(equipe) {
+    return Boolean(equipe) && equipe.arbitre() === equipe.moi();
 }

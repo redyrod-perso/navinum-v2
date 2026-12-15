@@ -220,6 +220,43 @@ export function finPrete(suiveurs, depuis, maintenant, { attente = 300, delai = 
     return ecoule >= delai || (ecoule >= attente && suiveurs.every((s) => !s || s.chemin.length === 0));
 }
 
+/**
+ * Cet appareil est-il l'hôte des ennemis ? L'arbitre de la librairie (`partie.arbitre()`) : une page en veille le cède
+ * au suivant et ne le reprend qu'après avoir relu l'état (#441). Pas pendant un moment cédé à un hôte de rang inférieur
+ * (`cede`, heure `performance.now()`), ni avant d'avoir reçu l'instantané d'une manche rejointe en cours.
+ */
+export function estHote(partie, { cede = 0, instantane = null, maintenant = 0 } = {}) {
+    return partie.arbitre() === partie.etat().moi && !(maintenant < cede) && !instantane;
+}
+
+/**
+ * Que faire de l'état des ennemis reçu du joueur de rang `rang` (cet appareil : `moi`) ? Pas l'hôte : `appliquer`.
+ * Hôte : `ceder` à un rang inférieur (deux hôtes un instant) ; ignorer un rang supérieur, sauf juste après être redevenu
+ * l'hôte (`depuisReprise` < `fenetre` ms, retour de veille, #441) : l'état de celui qui l'a remplacé, rejoué par le hub
+ * à la reconnexion, est plus récent que le sien.
+ * @returns {'appliquer'|'ceder'|'ignorer'}
+ */
+export function ennemisRecus({ hote, rang, moi, depuisReprise = Infinity, fenetre = 0 }) {
+    if (!hote) return 'appliquer';
+    if (rang < moi) return 'ceder';
+    return depuisReprise < fenetre ? 'appliquer' : 'ignorer';
+}
+
+/**
+ * Annonce de la fin de la manche `numero` (cause) et du départ de la suivante (`debutSuivante`, null après la dernière),
+ * à écrire par `etatPartage.modifier()` : une fin déjà annoncée (par un autre hôte, pendant la veille de celui-ci, #441)
+ * laisse l'état inchangé, la manche suivante n'est jamais annoncée deux fois.
+ */
+export function ecrireFinDeManche(p, numero, cause, debutSuivante) {
+    const etat = p && typeof p === 'object' ? p : {};
+    if (etat.fins?.[numero]) return etat;
+    return {
+        ...etat,
+        fins: { ...etat.fins, [numero]: cause },
+        manches: debutSuivante === null ? etat.manches ?? {} : { ...etat.manches, [numero + 1]: debutSuivante },
+    };
+}
+
 /** L'appareil devient (ou cesse d'être) l'hôte : il simule les ennemis à partir de ce qu'il a (dernier état reçu). */
 export function devenirHote(etat, hote) {
     etat.suivi = !hote;
@@ -231,6 +268,45 @@ export function devenirHote(etat, hote) {
 export function tempsRestant(duree, debut, maintenant) {
     if (!(duree > 0)) return null;
     return Math.max(0, duree - Math.max(0, maintenant - debut) / 1000);
+}
+
+// --- Attente garantie des annonces de l'hôte (#428) -------------------------------------------------------------
+
+/**
+ * Attend une annonce de l'hôte dans l'état partagé (départ d'une manche, fin) par `partie.attendre()` de la librairie :
+ * tant qu'elle manque (publication perdue pendant la veille du téléphone, flux muet), l'état partagé est relu à
+ * intervalle croissant. Une seule attente par `nom` dans `attentes` (Map nom → AbortController) ; `recue(valeur)` est
+ * appelée avec la valeur rendue par `condition`, jamais si l'attente est abandonnée.
+ * @returns {boolean} false si cette attente est déjà en cours (ou sans `partie.attendre`)
+ */
+export function attendreAnnonce(partie, attentes, nom, condition, recue) {
+    if (attentes.has(nom) || typeof partie?.attendre !== 'function') return false;
+    const controle = new AbortController();
+    attentes.set(nom, controle);
+    partie.attendre(condition, { nom, signal: controle.signal }).catch(() => null).then((valeur) => {
+        if (attentes.get(nom) === controle) attentes.delete(nom);
+        if (valeur !== null && valeur !== undefined && !controle.signal.aborted) recue(valeur);
+    });
+    return true;
+}
+
+/** Abandonne les attentes en cours (toutes, ou celles dont le nom n'est pas gardé par `garder(nom)`). */
+export function abandonnerAttentes(attentes, garder = () => false) {
+    for (const [nom, controle] of [...attentes]) {
+        if (garder(nom)) continue;
+        controle.abort();
+        attentes.delete(nom);
+    }
+}
+
+/** Condition d'attente : heure de départ de la manche `numero` annoncée dans l'état partagé (`manches`). */
+export function annonceDeManche(numero) {
+    return (_etat, partage) => (Number.isFinite(partage?.manches?.[numero]) ? partage.manches[numero] : null);
+}
+
+/** Condition d'attente : cause de la fin de la manche `numero` annoncée par l'hôte (`fins`). */
+export function annonceDeFin(numero) {
+    return (_etat, partage) => partage?.fins?.[numero] || null;
 }
 
 // --- Annonces : contacts, captures, totaux ------------------------------------------------------------------------

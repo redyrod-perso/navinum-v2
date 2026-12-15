@@ -162,12 +162,15 @@ class PresencePortailTest extends WebTestCase
         $this->assertSame(['Inès', 'Léa Martin'], array_column($r['body']['joueurs'], 'pseudo'), 'ni le compte qui ne se montre pas, ni l\'invité, ni moi');
         $this->assertSame(2, $r['body']['total']);
         $leaVue = $r['body']['joueurs'][1];
-        $this->assertSame(['pseudo', 'avatar', 'avatarReglages', 'expositions', 'interactifs', 'enPartie', 'partie'], array_keys($leaVue), 'jamais le nom, l\'e-mail ni l\'identifiant');
+        $this->assertSame(['cle', 'pseudo', 'avatar', 'avatarReglages', 'expositions', 'interactifs', 'enPartie', 'partie'], array_keys($leaVue), 'jamais le nom, l\'e-mail ni l\'identifiant');
+        $this->assertNotSame($lea, $leaVue['cle'], 'une clé d\'invitation (#426), pas l\'identifiant');
         $this->assertSame([[$this->expo], [$this->jeu], true, $this->jeu], [$leaVue['expositions'], $leaVue['interactifs'], $leaVue['enPartie'], $leaVue['partie']]);
         $this->assertFalse($r['body']['joueurs'][0]['enPartie'], 'Inès : disponible');
 
         $parExpo = $this->appel('GET', '/api/portail/presence/visibles?exposition='.$this->expo, $jetonMoi);
         $this->assertSame(['Léa Martin'], array_column($parExpo['body']['joueurs'], 'pseudo'), 'filtre par exposition');
+        $parJeu = $this->appel('GET', '/api/portail/presence/visibles?interactif='.$this->jeu, $jetonMoi);
+        $this->assertSame(['Léa Martin'], array_column($parJeu['body']['joueurs'], 'pseudo'), 'filtre par interactif (#426)');
         $recherche = $this->appel('GET', '/api/portail/presence/visibles?q=mar', $jetonMoi);
         $this->assertSame(['Léa Martin'], array_column($recherche['body']['joueurs'], 'pseudo'), 'recherche au début d\'un mot du pseudo');
         $this->assertSame([], $this->appel('GET', '/api/portail/presence/visibles?q=artin', $jetonMoi)['body']['joueurs']);

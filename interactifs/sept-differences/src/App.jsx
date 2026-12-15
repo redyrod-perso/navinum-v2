@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Scene from './Scene.jsx';
 import { decrirePosition, viseurInitial } from './logique/viseur.js';
 import { classement as classer, compteurArcade, resultatVerification } from './logique/partie.js';
+import { repereClic, repereTrouvees } from './logique/reperes.js';
 
 // Client Navinum : SEUL accès de l'interactif à Navinum (API, temps réel, joueur, gamification).
 // Aucun fetch / EventSource / localStorage direct (vérifié par la CI) : tout passe par la librairie.
@@ -252,12 +253,19 @@ function Jeu({ partie, etat, scene, config, agir, erreur }) {
     const trouvees = useMemo(() => (jeu ? jeu.resolus : []), [jeu]);
     const restant = jeu && jeu.echeance ? api.horloge.restant(jeu.echeance) : null;
     void maintenant;
+    // Repère du journal (#440) : quand ce téléphone apprend une nouvelle trouvaille du groupe
+    const dejaTrouvees = useRef(trouvees.length);
+    useEffect(() => {
+        repereTrouvees(api, { avant: dejaTrouvees.current, apres: trouvees.length, total: jeu ? jeu.total : 7 });
+        dejaTrouvees.current = trouvees.length;
+    }, [trouvees.length]);
 
     const cliquer = (point) => agir(async () => {
         if (termine) return;
         const r = await partie.verifier(point);
         const resultat = resultatVerification(r);
         setAnnonce(resultat.annonce);
+        repereClic(api, { type: resultat.type, index: r?.index ?? null });
         if (resultat.type === 'trouve') {
             setIndice((i) => (i && i.index === r.index ? null : i));
             suivre('differences.found', { scene: scene.id, index: r.index, deja: false });

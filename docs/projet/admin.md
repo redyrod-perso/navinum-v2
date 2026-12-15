@@ -60,6 +60,16 @@
   écrit par `SignalWorker` à chaque tour de boucle, muet au-delà de 2 min), hub Mercure, file d'envoi, envois en
   échec (file `failed` : réessayer ou supprimer depuis l'admin), webhooks en échec, espace disque. Alerte sur le
   tableau de bord (échecs, worker arrêté).
+  - **Chronologie d'une partie (#448)** : Admin › Santé › « Chronologie d'une partie » (`/admin/sante/chronologie`,
+    ROLE_ADMIN). Un champ « code de partie » (code des joueurs, clé du topic ou début de clé) ; sans code, les parties
+    actives depuis 24 h (`Parties::recentes()` : code, groupe, nombre de joueurs, dernière activité) mènent chacune à
+    sa chronologie. Le tableau (heure de Paris, joueur ou appareil, source navigateur/serveur, événement ; un texte
+    long se replie) vient du service de la commande `app:temps-reel:chronologie` (`App\TempsReel\Chronologie` :
+    `journaux()`, `lignes()`, `assembler()`, `avecActeurs()`), sans logique propre au contrôleur hors filtres.
+    Filtres par joueur (pseudo dans la partie ; un appareil sans pseudo connu apparaît par son identifiant de
+    connexion) et par source, case « sans les signaux » (`partie.signal`) ; 2 000 événements affichés au plus. Seul
+    le journal `temps_reel` est lu : les connexions vues par le hub restent en ligne de commande (`--hub`). Aucune
+    donnée personnelle au-delà du pseudo. Tests : `tests/Functional/SanteChronologieTest.php`.
 - **Jeux de données (#84)** : `data/jeux/<nom>/jeu.yaml` + images, chargés par `App\JeuxDeDonnees\JeuxDeDonnees`
   (commande `app:jeu`). Éléments suivis (`jeu_donnees_element`) : recharger met à jour, retirer supprime exactement
   ce qui a été créé ; interactif et typologie existants partagés sans modification ; conflit de nom refusé ;

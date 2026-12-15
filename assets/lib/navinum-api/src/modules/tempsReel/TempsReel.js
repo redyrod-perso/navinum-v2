@@ -61,7 +61,11 @@ export class TempsReel {
      * @param {function(Error): void} [options.onError] - Erreur de connexion (jamais levée)
      * @param {function(): Promise<Abonnement>} [options.renouveler] - Nouvel abonnement quand le jeton est refusé
      * @param {Function} [options.fetch] - Implémentation de `fetch` (tests)
-     * @returns {function(): void} Fonction d'arrêt (idempotente)
+     * @returns {function(): void} Fonction d'arrêt (idempotente), avec deux méthodes (#428) : `relancer()` (reconnexion
+     *          immédiate avec `Last-Event-ID`, pour un flux muet au retour de veille) et `derniereReception()` (heure
+     *          `Date.now()` des dernières données reçues du hub, `null` si aucune connexion ouverte encore), et une
+     *          troisième (#441) : `suspendre()` (connexion fermée, donc sortie de la présence, jusqu'au prochain
+     *          `relancer()`)
      */
     suivre(abonnement, options = {}) {
         const noop = () => {};
@@ -153,10 +157,14 @@ export class TempsReel {
             demarrer(null);
         }
 
-        return () => {
+        const stop = () => {
             arrete = true;
             arreter();
         };
+        stop.relancer = () => { if (!arrete && arreter.relancer) arreter.relancer(); };
+        stop.derniereReception = () => (arreter.derniereReception ? arreter.derniereReception() : null);
+        stop.suspendre = () => { if (!arrete && arreter.suspendre) arreter.suspendre(); };
+        return stop;
     }
 }
 

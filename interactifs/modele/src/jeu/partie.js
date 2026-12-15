@@ -1,5 +1,6 @@
 /** Déroulement de la partie : chaque changement (le joueur, un autre joueur ou le serveur) redessine l'écran. */
 import { annoncer } from '../affichage/dom.js';
+import { attendreAnnonce, departDeLaPartie } from '../logique/attente.js';
 import { ecranDe, memoireApresPartie, titreDeFin } from '../logique/enigmes.js';
 import { api, etatLocal } from '../etat.js';
 import { rendre } from '../ecrans/rendre.js';
@@ -8,6 +9,9 @@ import { memoriser } from './actions.js';
 /** Changement d'état de la partie (le joueur, un autre joueur ou le serveur). */
 export function surChangement(etat, avant) {
     const ecran = ecranDe(etat);
+    // Salon : le départ lancé par le leader est attendu avec relecture (#428) ; la relecture repasse par ici (onChange).
+    // Un jeu à annonces (manche suivante dans l'état partagé) fait de même pour chacune (voir logique/attente.js).
+    if (etat.etape === 'lobby') attendreAnnonce(etatLocal.partie, etatLocal.attentes, 'depart', departDeLaPartie);
     if (avant.etape !== etat.etape) {
         etatLocal.enigme = 0;
         etatLocal.retour = null;
@@ -23,6 +27,11 @@ export function surChangement(etat, avant) {
         if (!etatLocal.config.modeBorne) memoriser();
         annoncer(titreDeFin(etat));
     }
-    if (ecran === 'accueil') { etatLocal.finEnvoyee = false; etatLocal.recordBattu = false; }
+    if (ecran === 'accueil') {
+        // Borne : après une partie, le joueur suivant donne son nom avant les écrans communs
+        if (etatLocal.finEnvoyee && etatLocal.config.modeBorne) etatLocal.pseudo = '';
+        etatLocal.finEnvoyee = false;
+        etatLocal.recordBattu = false;
+    }
     rendre();
 }

@@ -138,6 +138,16 @@ propre au jeu) ; WorldTrip avec #406, le modèle `interactifs/modele` pas encore
 de la scène (7 différences) ou du thème (Quiz) dans un panneau ouvert par « Lancer la partie », le niveau de départ
 (Dévoilement), « Jouer seul » (bot ajouté par le serveur, ou entraînement des Archives).
 
+**Invitations nominatives (#426, partie 3).** Le créateur, dans le lobby, invite des joueurs présents qui se montrent
+aux autres : `POST /api/session/{id}/inviter` `{ cles }` (clés de `GET /api/portail/presence/visibles`, propres à
+celui qui invite : jamais l'identifiant du visiteur ; 20 au plus ; 30 invitations par minute et par visiteur). Les
+invitations sont gardées dans l'état de la partie (`App\Partie\InvitationsNominatives`) : 10 minutes de validité,
+une place réservée chacune (`isFull` les compte), annulées au lancement. L'invité les lit par `GET /api/invitations`
+(`?interactif=`, avec l'abonnement à son topic Mercure privé : `invitation.recue`, `invitation.annulee`) et répond par
+`POST /api/invitations/{id}/accepter` `{ playerName }` (entre comme `join`) ou `/refuser` (60 par minute et par
+visiteur). L'état publié ne donne que `invitations: [{ pseudo, expireDans }]`. Erreurs `INVITATION_INTROUVABLE`,
+`JOUEUR_INDISPONIBLE`, `NON_LEADER`, `GROUPE_COMPLET`.
+
 Les sessions (service `Parties`) sont des lignes de la table `partie` (#96) : état JSON de la partie, clé = hachage
 de **interactif + nom du groupe** (#146, `Parties::id()` : un groupe « Classe 4B » du quiz et un des 7 différences
 sont deux parties ; tout nom saisi reste une simple clé, 100 caractères max). L'interactif vient du lancement
@@ -233,6 +243,50 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   au hub, relectures, page cachée ou revenue, repères du jeu) envoyé par lots à `POST /api/session/{id}/journal`
   (`App\TempsReel\JournalNavigateur` : forme et limites ; débit `journal_navigateur`), lignes `navigateur.<événement>`
   datées de l'événement (horloge commune). Lecture : `app:temps-reel:chronologie` (voir `environnements.md`).
+- **Repères des jeux** (#440) : la librairie (0.67.0) note `partie.etape` (`{ etape, avant }`, `retard` au départ
+  par rapport au `debut` du serveur, `duree` à la fin) pour tous les jeux ; chaque jeu y ajoute les siens, dans un
+  module `reperes.js` testé avec un journal simulé (sans nom ni texte saisi, voir le kit, « Repères du journal ») :
+
+  | Jeu | Repères |
+  |---|---|
+  | Modèle (`interactifs/modele`) | `enigme.verdict` `{ enigme, juste }` |
+  | Quiz | `question.debut` `{ question, total, temps }`, `question.reponse` `{ question, juste, temps }` |
+  | 7 différences | `clic.verdict` `{ type, difference? }`, `differences.recues` `{ trouvees, total }` |
+  | Dévoilement | `manche.attente`, `manche.depart`, `manche.annoncee`, `manche.annonce-recue`, `manche.annonce-echec`, `manche.fin-recue` |
+  | Archives oubliées | `salle.entree` `{ salle, premiere }`, `enigme.verdict` `{ enigme, ton \| code }`, `enigmes.recues` `{ resolues, ouvertes }`, `enigme.attente-conjointe` `{ enigme, prets, requis }` |
+  | Malle à ranger | `arbitre.tache` `{ tache, entrepot }`, `entrepot.annonce-recue` `{ entrepot, dans }`, `vote.issue` `{ issue }`, `partie.fin-recue` `{ entrepot, score }` |
+  | WorldTrip | `mission.debut` / `mission.fin` `{ mission }`, `mission.verdict` `{ etape, juste }`, `mission.reprise` `{ etape }` |
+- **Retour de la page** (#428, librairie 0.63.0) : sortie de veille (`visibilitychange`), page restaurée (`pageshow`)
+  ou réseau retrouvé (`online`) → `api.multijoueur` relit tout de suite l'état de la session et l'état partagé
+  (`etat.relu` / `etat-partage.relu` avec `cause` : `connexion`, `retour`, `restauree`, `en-ligne`) ; flux resté muet
+  4 s après le retour (`Partie.VERIFICATION_RETOUR`) → relancé avec `Last-Event-ID` (`connexion.relancee`). Une
+  annonce publiée pendant la veille n'est plus perdue tant que le jeu réagit à l'état (pas à l'événement seul).
+- **Attente garantie** (#428, librairie 0.64.0) : `partie.attendre(condition, { delaiMax, signal, nom })` attend le
+  départ ou une annonce de l'état partagé en relisant l'état de la session et l'état partagé à intervalle croissant
+  (2 s, 4 s, puis 8 s, `Partie.INTERVALLES_ATTENTE`) tant que la condition n'est pas remplie ; `null` si le jeu
+  abandonne. Journal : `attente.debut`, `attente.satisfaite` / `attente.abandonnee`, relectures `etat.relu` de cause
+  `attente`. Règle pour les jeux : aucune attente d'annonce sans relecture (kit du développeur).
+  Appliquée (partie 3/3, librairie 0.65.0) : salle d'attente des écrans communs (`depart`, pour tous les jeux qui les
+  utilisent : quiz, 7 différences, Archives oubliées, Malle à ranger, Dévoilement), salon du modèle, manches et fins
+  de Dévoilement, état de départ et pause de la Malle à ranger. WorldTrip joue seul : rien à attendre.
+- **Arbitre ou hôte en veille** (#441, librairie 0.66.0) : le hub ne sort un abonné de la présence que quand sa
+  connexion se ferme. Un téléphone en veille ne la ferme pas : elle reste ouverte jusqu'à ce que le hub échoue à
+  écrire (battement toutes les 40 s, mais une écriture dans le tampon du système ne bloque pas) ou atteigne la durée
+  maximale d'une connexion (`write_timeout`, 600 s par défaut du hub, non réglée dans le Caddyfile). Ordre de grandeur
+  attendu : **de quelques minutes à 10 min**, pendant lesquelles l'ancien arbitre restait « présent ». Valeurs par
+  défaut du hub, pas encore mesurées sur un téléphone : à confirmer à la recette avec
+  `app:temps-reel:chronologie <code>` (écart entre `presence.retrait` ou la dernière note de l'appareil et le départ
+  de sa présence chez les autres). Depuis 0.66.0, la page cachée pendant la partie ferme elle-même son flux
+  (`visibilitychange` → `hidden`, ou `freeze`) : le hub publie son départ aussitôt et l'arbitre suivant prend la main
+  (`Partie#arbitre`). Revenue, elle rouvre le flux avec `Last-Event-ID`, relit l'état et ne redevient arbitre
+  qu'ensuite (`presence.retrait`, `connexion.suspendue`, `presence.reprise` dans le journal). Seulement en partie
+  (`en_cours`) : au salon, une page cachée reste connectée. Délai `Partie.RETRAIT_CACHEE` à 0 : un téléphone mis en
+  veille suspend la page presque aussitôt, un minuteur ne partirait qu'au réveil. Tâches d'arbitre par jeu :
+  Dévoilement (hôte des ennemis, fin et départ des manches : `estHote()`, `ecrireFinDeManche()`), Malle à ranger
+  (départ, votes, fin d'entrepôt, caisses orphelines : `estArbitre()`), toutes par `partie.arbitre()` et écrites par
+  `etatPartage.modifier()` (état relu avant d'écrire, tâche déjà faite non refaite). Quiz, 7 différences et Archives
+  oubliées n'ont pas de tâche d'arbitre (chaque joueur avance seul, le serveur arbitre l'épreuve ; le départ est
+  donné par le créateur au salon) ; WorldTrip joue seul.
 - **Présence** : API d'abonnements de Mercure (`subscriptions` dans le Caddyfile) ; le jeton porte `{ joueur }`.
   `api.tempsReel.suivre(abonnement, { presence: true, onPresence })`.
 - **Protocole Mercure 0.x** (`protocol_version: '0.x'` dans `config/packages/mercure.yaml`, mercure-bundle ≥ 0.6

@@ -3,7 +3,8 @@ import { NotFoundError } from '../../core/Errors.js';
 import { erreurs } from '../erreurs/Erreurs.js';
 import { Entree } from './Entree.js';
 import { Groupes } from './Groupes.js';
-import { arbitre, equipe, Positions } from './Equipe.js';
+import { Invitations } from './Invitations.js';
+import { arbitre, equipe, Positions, presentsDe } from './Equipe.js';
 import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
 
 /**
@@ -125,7 +126,9 @@ import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
  *           peut le changer)
  * @property {string|null} code - Code d'invitation (4 caractères, #426) : à partager à l'oral, ou par {@link Partie#lienInvitation}
  * @property {boolean} prive - Groupe privé : rejoint par son code seulement
- * @property {number|null} places - Places restantes (joueursMax − joueurs), null si inconnu
+ * @property {number|null} places - Places restantes (joueursMax − joueurs − invitations en attente), null si inconnu
+ * @property {Array<{pseudo: string, expire: number}>} invitations - Invitations nominatives en attente (#426) : pseudo
+ *           de l'invité et fin de validité (horloge de l'appareil, en ms) ; chacune réserve une place
  * @property {Object} options - Options réglées par l'hôte dans le lobby ({@link Partie#regler}), `{}` sans réglage
  * @property {boolean} exclu - Le joueur de cette page vient d'être exclu par l'hôte (étape `hors`)
  * @property {string|null} moi - Nom du joueur de cette page
@@ -195,7 +198,7 @@ const ESSAIS_MODIFIER = 5;
 export const PARAM_INVITATION = 'nvgroupe';
 
 const ETAT_INITIAL = Object.freeze({
-    etape: 'hors', groupe: null, nomGroupe: null, code: null, prive: false, places: null, options: {}, exclu: false,
+    etape: 'hors', groupe: null, nomGroupe: null, code: null, prive: false, places: null, invitations: [], options: {}, exclu: false,
     moi: null, joueurs: [], leader: false, joueursMax: null, joueursMin: 1, seul: false,
     variante: null, objectif: null, score: 0, gagnant: null, victoire: false, debut: null, presents: [], epreuve: null,
     partages: [],
@@ -317,6 +320,15 @@ export class Partie {
         this.demarrageLocal = false;
         /** Dernier état partagé connu (null : jamais lu). @private */
         this.etatPartageConnu = null;
+        /** Attentes garanties en cours ({@link Partie#attendre}) : fonction d'abandon de chacune. @private */
+        this.attentes = new Set();
+        /** Relecture de la session et de l'état partagé de la partie suivie (null hors partie). @private */
+        this.relecture = null;
+        /**
+         * Page en retrait (#441) : cachée pendant la partie, elle a quitté la présence et cédé l'arbitrage ; revenue, elle
+         * ne le reprend qu'une fois l'état relu (voir {@link Partie#relireAuRetour}). @private
+         */
+        this.retrait = false;
         /**
          * État partagé de la partie (#256) : petit JSON libre commun au groupe (16 Ko au plus), versionné.
          * - `lire()` → `{ etat, version }` (relu au serveur) ;
@@ -484,6 +496,46 @@ export class Partie {
             return null;
         }
         return this.entrer(data, r.nom, data && data.sessionId);
+    }
+
+    /**
+     * Créateur seulement, dans le lobby (#426) : invite des joueurs présents, désignés par la clé que donne
+     * `api.presence.visibles({ interactif })`. Chacun reçoit une invitation valable 10 minutes, qui lui réserve une
+     * place (`etat.invitations`) ; celles qui attendent encore sont annulées au lancement.
+     *
+     * @param {string[]} cles - Clés des joueurs (`joueur.cle`), 20 au plus
+     * @returns {Promise<{invites: number, indisponibles: number}>} Invitations envoyées, joueurs qui ne sont plus disponibles
+     * @throws {NavinumAPIError} `NON_LEADER`, `PARTIE_DEMARREE`, `GROUPE_COMPLET` (pas assez de places),
+     *         `JOUEUR_INDISPONIBLE` (aucun n'est encore là), `TROP_DE_REQUETES`
+     */
+    async inviter(cles) {
+        if (this.courant.etape !== 'lobby') throw erreurs.creer('PARTIE_DEMARREE');
+        if (!this.courant.leader) throw erreurs.creer('NON_LEADER');
+        const liste = (Array.isArray(cles) ? cles : []).filter(c => typeof c === 'string' && c);
+        if (liste.length === 0) throw erreurs.creer('VALIDATION', 'Choisissez au moins un joueur.');
+        const res = await this.api.sessions.inviter(this.courant.groupe, { cles: liste }, this.joueur());
+        if (res && res.session) this.recevoir(res.session);
+        return { invites: Number(res && res.invites) || 0, indisponibles: Number(res && res.indisponibles) || 0 };
+    }
+
+    /**
+     * Accepte une invitation nominative reçue (#426, {@link Invitations}) : le joueur entre dans la partie, à la place
+     * qui lui était réservée (comme {@link Partie#rejoindreParCode}).
+     *
+     * @param {string} id - Identifiant de l'invitation (`invitation.id`)
+     * @param {string} nom - Nom du joueur
+     * @returns {Promise<EtatPartie>}
+     * @throws {NavinumAPIError} `INVITATION_INTROUVABLE` (expirée, annulée au lancement), `NOM_DEJA_PRIS`, `EXCLU`…
+     */
+    async accepterInvitation(id, nom) {
+        const n = typeof nom === 'string' ? nom.trim() : '';
+        if (!n) throw erreurs.creer('VALIDATION', 'Veuillez entrer votre nom.');
+        if (!id) throw erreurs.creer('INVITATION_INTROUVABLE');
+        if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifiez-vous pour jouer en groupe.');
+        if (this.courant.etape !== 'hors') await this.quitter();
+
+        const data = await this.api.sessions.accepterInvitation(id, { playerName: n }, { visiteurToken: this.jeton() });
+        return this.entrer(data, n, data && data.sessionId);
     }
 
     /**
@@ -728,7 +780,10 @@ export class Partie {
      * d'un vote…), pour qu'elles ne soient faites qu'une fois. Premier joueur humain présent dans l'ordre de la partie
      * (jamais un bot, jamais un joueur parti ; le joueur de cette page compte toujours comme présent) : le même sur tous
      * les appareils. À relire à chaque `onChange` : quand l'arbitre ferme sa page, le suivant prend la main.
-     * Calcul pur : `NavinumAPI.equipe.arbitre(joueurs, presents, moi)`.
+     * Page cachée pendant la partie (veille, autre application, #441) : elle quitte la présence et n'est plus l'arbitre,
+     * ni pour les autres ni pour elle-même ; revenue, elle ne le redevient qu'une fois l'état de la session et l'état
+     * partagé relus (sinon elle referait une tâche déjà faite par son remplaçant). Le jeu doit donc passer par cette
+     * méthode, pas par le calcul pur `NavinumAPI.equipe.arbitre(joueurs, presents, moi)`, qui ignore ce retrait.
      * @returns {string|null} Nom de l'arbitre, null hors d'un groupe
      * @example
      * partie.onChange(etat => {
@@ -737,7 +792,9 @@ export class Partie {
      */
     arbitre() {
         if (this.courant.etape === 'hors') return null;
-        return arbitre(this.courant.joueurs, this.courant.presents, this.courant.moi);
+        const { joueurs, presents, moi } = this.courant;
+        if (this.retrait) return presentsDe(joueurs, presents, moi).find(nom => nom !== moi) ?? null;
+        return arbitre(joueurs, presents, moi);
     }
 
     /**
@@ -1067,6 +1124,96 @@ export class Partie {
         return () => { this.ecouteursEtatPartage = this.ecouteursEtatPartage.filter(c => c !== callback); };
     }
 
+    /**
+     * Attente garantie (#428) : attend qu'une information soit connue (départ de la partie, annonce dans l'état
+     * partagé…), **sans jamais dépendre d'une seule publication**. La condition est vérifiée tout de suite, à chaque
+     * changement de l'état de la partie et de l'état partagé ; tant qu'elle n'est pas remplie, la librairie relit
+     * elle-même l'état de la session et l'état partagé à intervalle croissant ({@link Partie.INTERVALLES_ATTENTE} :
+     * 2 s, 4 s, puis toutes les 8 s). Une publication manquée (téléphone en veille, flux muet, réseau coupé) est donc
+     * rattrapée.
+     *
+     * L'attente s'arrête dès que la condition rend une valeur vraie (la promesse la rend), ou quand le jeu abandonne :
+     * `delaiMax` dépassé, `signal` abandonné, partie quittée ; la promesse rend alors `null` (jamais d'erreur, sauf si
+     * la condition elle-même lève une exception). Hors d'une partie, elle rend `null` tout de suite si la condition
+     * n'est pas déjà remplie.
+     *
+     * Journal temps réel (#425) : `attente.debut`, puis `attente.satisfaite` ou `attente.abandonnee` (`cause` :
+     * `delai`, `signal`, `sortie`, `erreur`), avec `nom`, `duree` (ms) et le nombre de `relectures` ; chaque relecture est un
+     * `etat.relu` de cause `attente`.
+     * @param {function(EtatPartie, *): *} condition - Reçoit l'état de la partie ({@link Partie#etat}) et le contenu
+     *        de l'état partagé connu (`etat` seul, null s'il n'a jamais été lu) ; une valeur vraie termine l'attente
+     * @param {Object} [options={}]
+     * @param {number} [options.delaiMax] - Délai maximal (ms) ; passé ce délai, la promesse rend `null`
+     * @param {AbortSignal} [options.signal] - Abandon par le jeu (`AbortController`)
+     * @param {string} [options.nom] - Repère de l'attente dans le journal (ex. `manche-3`) : jamais de donnée personnelle
+     * @returns {Promise<*>} Valeur rendue par la condition, ou `null` si l'attente a été abandonnée
+     * @example
+     * // Salon : le départ peut avoir été publié pendant la veille du téléphone
+     * await partie.attendre((etat) => etat.etape === 'en_cours', { nom: 'depart' });
+     * // Annonce de l'hôte dans l'état partagé, abandonnée au bout d'une minute
+     * const manche = await partie.attendre((etat, partage) => partage?.manches?.[3], { nom: 'manche-3', delaiMax: 60000 });
+     * if (manche === null) afficherAttenteTropLongue();
+     */
+    attendre(condition, options = {}) {
+        if (typeof condition !== 'function') throw new ValidationError('attendre() : condition obligatoire (fonction).');
+        const evaluer = () => condition(this.etat(), this.etatPartageConnu ? this.etatPartageConnu.etat : null);
+        let deja;
+        try { deja = evaluer(); } catch (e) { return Promise.reject(e); }
+        if (deja) return Promise.resolve(deja);
+        if (this.courant.etape === 'hors' || (options.signal && options.signal.aborted)) return Promise.resolve(null);
+        const journal = this.api.tempsReel.journal;
+        const nom = typeof options.nom === 'string' && options.nom ? options.nom.slice(0, 64) : null;
+        const debut = Date.now();
+        let relectures = 0;
+        journal.noter('attente.debut', { nom });
+        return new Promise((resolve, reject) => {
+            let minuteurRelecture = null;
+            let minuteurMax = null;
+            let finie = false;
+            const arrets = [];
+            const finir = (valeur, cause, erreur) => {
+                if (finie) return;
+                finie = true;
+                clearTimeout(minuteurRelecture);
+                clearTimeout(minuteurMax);
+                arrets.forEach(arret => arret());
+                this.attentes.delete(abandonner);
+                journal.noter(valeur ? 'attente.satisfaite' : 'attente.abandonnee', { nom, duree: Date.now() - debut, relectures, ...(cause ? { cause } : {}) });
+                if (erreur) reject(erreur); else resolve(valeur || null);
+            };
+            const verifier = () => {
+                if (finie) return;
+                try {
+                    const valeur = evaluer();
+                    if (valeur) finir(valeur, null);
+                } catch (e) {
+                    finir(null, 'erreur', e);
+                }
+            };
+            const abandonner = (cause) => finir(null, cause);
+            const programmer = () => {
+                const intervalles = Partie.INTERVALLES_ATTENTE;
+                const delai = intervalles[Math.min(relectures, intervalles.length - 1)];
+                minuteurRelecture = setTimeout(() => {
+                    if (finie) return;
+                    relectures++;
+                    if (this.relecture) this.relecture('attente');
+                    programmer();
+                }, delai);
+            };
+            this.attentes.add(abandonner);
+            // Écouteur de l'état partagé : il fait aussi relire l'état partagé à chaque relecture
+            arrets.push(this.onChange(verifier), this.onEtatPartage(verifier));
+            if (options.signal) {
+                const surSignal = () => abandonner('signal');
+                options.signal.addEventListener('abort', surSignal);
+                arrets.push(() => options.signal.removeEventListener('abort', surSignal));
+            }
+            if (Number.isFinite(options.delaiMax) && options.delaiMax >= 0) minuteurMax = setTimeout(() => abandonner('delai'), options.delaiMax);
+            programmer();
+        });
+    }
+
     /** @private */
     async lireEtatPartage() {
         if (!this.courant.groupe) throw erreurs.creer('CONFLIT');
@@ -1146,8 +1293,10 @@ export class Partie {
         this.etatPartageConnu = null;
         this.partConnue = null;
         this.minuteursPart.splice(0).forEach(clearTimeout);
+        [...this.attentes].forEach(abandonner => abandonner('sortie'));
         if (this.courant.etape !== 'hors') this.api.tempsReel.journal.noter('partie.sortie', { exclu: Boolean(suite.exclu) });
         this.arrets.splice(0).forEach(arret => { try { arret(); } catch (e) { /* déjà arrêté */ } });
+        this.retrait = false;
         this.changer({ ...ETAT_INITIAL, ...suite });
     }
 
@@ -1162,41 +1311,47 @@ export class Partie {
 
     /**
      * Canal privé de la partie (#95) : état publié par le serveur, relu à chaque (re)connexion, présence des
-     * joueurs ; jeton renouvelé s'il a expiré.
+     * joueurs ; jeton renouvelé s'il a expiré. Retour de la page (#428) : voir {@link Partie#relireAuRetour}.
      * @private
      */
     suivre(groupe, nom, abonnement) {
         const log = (...args) => this.api.config.log(...args);
         const journal = this.api.tempsReel.journal;
-        const relire = () => {
-            this.api.sessions.get(groupe, this.joueur())
+        const relire = (cause = 'connexion') => {
+            const lectures = [];
+            lectures.push(this.api.sessions.get(groupe, this.joueur())
                 .then(res => {
-                    journal.noter('etat.relu', { statut: (res && res.session && res.session.status) || null });
+                    journal.noter('etat.relu', { statut: (res && res.session && res.session.status) || null, cause });
                     if (res && res.session && this.courant.groupe === groupe) this.recevoir(res.session);
                 })
                 .catch(error => {
                     journal.noter('etat.echec', { code: (error && error.code) || null, statut: (error && error.status) || null });
                     log('Relecture de la session impossible', error);
-                });
+                }));
             // État partagé (#256) : relu seulement si le jeu s'en sert (écouteur, ou déjà lu)
             if (this.ecouteursEtatPartage.length > 0 || this.etatPartageConnu) {
                 const avant = this.etatPartageConnu ? this.etatPartageConnu.version : null;
-                this.lireEtatPartage()
-                    .then(({ version }) => journal.noter('etat-partage.relu', { version, avant }))
+                lectures.push(this.lireEtatPartage()
+                    .then(({ version }) => journal.noter('etat-partage.relu', { version, avant, cause }))
                     .catch(error => {
                         journal.noter('etat-partage.echec', { code: (error && error.code) || null, statut: (error && error.status) || null });
                         log('Relecture de l’état partagé impossible', error);
-                    });
+                    }));
             }
+            // Résolue quand tout est relu (ou a échoué) : le retour de la page attend ce moment (#441)
+            return Promise.all(lectures);
         };
+        this.relecture = relire;
+        const oublier = () => { if (this.relecture === relire) this.relecture = null; };
         if (!abonnement) {
             log('Pas d’autorisation temps réel : état relu une fois');
             relire();
-            return () => {};
+            const arret = this.relireAuRetour(relire, null);
+            return () => { oublier(); arret(); };
         }
-        return this.api.tempsReel.suivre(abonnement, {
+        const flux = this.api.tempsReel.suivre(abonnement, {
             presence: true,
-            onOpen: relire,
+            onOpen: () => relire('connexion'),
             onEvenement: (ev) => {
                 if (ev.type === 'partie.etat' && ev.donnees.session && this.courant.groupe === groupe) this.recevoir(ev.donnees.session);
                 if (ev.type === 'partie.signal' && this.courant.groupe === groupe) this.recevoirSignal(ev);
@@ -1217,6 +1372,128 @@ export class Partie {
             onError: error => log('Temps réel de la partie', error),
             renouveler: async () => (await this.api.sessions.abonnement(groupe, {}, this.joueur())).mercure,
         });
+        const arretRetour = this.relireAuRetour(relire, flux);
+        return () => {
+            oublier();
+            arretRetour();
+            flux();
+        };
+    }
+
+    /**
+     * Retour de la page (#428) : un téléphone qui sort de veille garde souvent un flux à moitié mort (aucune erreur,
+     * plus rien ne passe) et manque les publications faites pendant la veille. Quand la page redevient visible
+     * (`visibilitychange`), est restaurée (`pageshow`) ou retrouve le réseau (`online`), l'état de la session et
+     * l'état partagé sont relus tout de suite (journal : `etat.relu`, cause `retour`, `restauree` ou `en-ligne`) ;
+     * si le flux n'a toujours rien reçu {@link Partie.VERIFICATION_RETOUR} ms plus tard, il est relancé
+     * (`connexion.relancee`), avec `Last-Event-ID`.
+     *
+     * Retrait (#441) : une page cachée pendant la partie ({@link Partie.RETRAIT_CACHEE}) ou gelée par le navigateur
+     * (`freeze`) ferme son flux. Le hub la sort aussitôt de la présence : les autres appareils ne la comptent plus et
+     * l'arbitre suivant prend la main, sans attendre que le hub constate la coupure (plusieurs minutes pour un
+     * téléphone en veille). Elle-même ne se compte plus comme arbitre ({@link Partie#arbitre}). Au retour, le flux se
+     * rouvre (avec `Last-Event-ID`) et l'état est relu ; l'arbitrage ne revient qu'après cette relecture. Journal :
+     * `presence.retrait` (`cause` : `cachee` ou `gelee`), `presence.reprise` (`duree` du retrait en ms).
+     * @param {function(string): Promise<*>} relire - Relecture complète, avec sa cause ; résolue quand tout est relu
+     * @param {?function(): void} flux - Arrêt du flux temps réel (avec `relancer`, `suspendre` et `derniereReception`),
+     *        ou `null`
+     * @returns {function(): void} Arrêt
+     * @private
+     */
+    relireAuRetour(relire, flux) {
+        if (typeof window === 'undefined' || !window.addEventListener) return () => {};
+        const doc = typeof document !== 'undefined' ? document : null;
+        const journal = this.api.tempsReel.journal;
+        let dernierRetour = 0;
+        let minuteur = null;
+        let minuteurRetrait = null;
+        let retraitLe = 0;
+        /** Flux fermé par le retrait, pas encore rouvert. */
+        let suspendu = false;
+        /** Numéro du retrait : une relecture d'un retour précédent ne met pas fin à un nouveau retrait. */
+        let tour = 0;
+        const seRetirer = (cause) => {
+            clearTimeout(minuteurRetrait);
+            minuteurRetrait = null;
+            if (suspendu || this.courant.etape !== 'en_cours') return;
+            tour += 1;
+            suspendu = true;
+            if (flux && typeof flux.suspendre === 'function') flux.suspendre();
+            if (this.retrait) return;   // revenue puis recachée avant la fin de la relecture : toujours en retrait
+            this.retrait = true;
+            retraitLe = Date.now();
+            journal.noter('presence.retrait', { cause });
+            this.changer({ ...this.courant });   // les jeux relisent arbitre() : cette page ne l'est plus
+        };
+        const revenir = (cause) => {
+            clearTimeout(minuteurRetrait);
+            minuteurRetrait = null;
+            // Réseau retrouvé pendant la veille : la page reste en retrait jusqu'à son retour à l'écran
+            if (suspendu && doc && doc.visibilityState === 'hidden') return;
+            const maintenant = Date.now();
+            const enRetrait = this.retrait;
+            // Flux fermé par le retrait : rouvert tout de suite (le hub rejoue ce qui a été manqué)
+            const rouvert = suspendu;
+            if (suspendu) {
+                suspendu = false;
+                if (flux && typeof flux.relancer === 'function') flux.relancer();
+            }
+            // visibilitychange et pageshow arrivent souvent ensemble : une seule relecture (toujours une après un retrait)
+            if (!rouvert && maintenant - dernierRetour < 1000) return;
+            dernierRetour = maintenant;
+            const relu = Promise.resolve(relire(cause));
+            if (enRetrait) {
+                // L'arbitrage revient après la relecture (réussie ou non : une page qui ne s'en remet plus jamais
+                // laisserait les autres l'attendre, puisqu'elle est de nouveau présente)
+                const numero = tour;
+                const reprendre = () => {
+                    if (!this.retrait || numero !== tour || suspendu) return;
+                    this.retrait = false;
+                    journal.noter('presence.reprise', { duree: Date.now() - retraitLe });
+                    this.changer({ ...this.courant });
+                };
+                relu.then(reprendre, reprendre);
+            }
+            if (!flux || typeof flux.relancer !== 'function' || enRetrait) return;
+            clearTimeout(minuteur);
+            minuteur = setTimeout(() => {
+                minuteur = null;
+                const recu = flux.derniereReception();
+                if (recu !== null && recu >= maintenant) return;   // le flux vit : rien à faire
+                journal.noter('connexion.relancee', { cause });
+                flux.relancer();
+            }, Partie.VERIFICATION_RETOUR);
+        };
+        const visibilite = () => {
+            if (!doc) return;
+            if (doc.visibilityState === 'visible') {
+                revenir('retour');
+                return;
+            }
+            if (doc.visibilityState !== 'hidden' || suspendu || minuteurRetrait) return;
+            // Pas de minuteur par défaut : un téléphone mis en veille suspend la page aussitôt, il ne partirait jamais
+            if (Partie.RETRAIT_CACHEE > 0) minuteurRetrait = setTimeout(() => seRetirer('cachee'), Partie.RETRAIT_CACHEE);
+            else seRetirer('cachee');
+        };
+        const gelee = () => seRetirer('gelee');
+        const restauree = (ev) => { if (ev && ev.persisted) revenir('restauree'); };
+        const enLigne = () => revenir('en-ligne');
+        if (doc && doc.addEventListener) {
+            doc.addEventListener('visibilitychange', visibilite);
+            doc.addEventListener('freeze', gelee);
+        }
+        window.addEventListener('pageshow', restauree);
+        window.addEventListener('online', enLigne);
+        return () => {
+            clearTimeout(minuteur);
+            clearTimeout(minuteurRetrait);
+            if (doc && doc.removeEventListener) {
+                doc.removeEventListener('visibilitychange', visibilite);
+                doc.removeEventListener('freeze', gelee);
+            }
+            window.removeEventListener('pageshow', restauree);
+            window.removeEventListener('online', enLigne);
+        };
     }
 
     /**
@@ -1375,6 +1652,10 @@ export class Partie {
         const humains = (session.players || []).map(p => ({ nom: p.name, score: p.score || 0, leader: Boolean(p.isLeader), moi: p.name === moi, erreurs: p.erreurs || 0, indices: p.indices || 0, verrouilles: Array.isArray(p.verrouilles) ? p.verrouilles : [], parti: p.parti === true, cooperation: Number.isInteger(p.cooperation) ? p.cooperation : 0, bot: false }));
         const joueurs = [...humains, ...Partie.botsDe(session, moi, this.courant.joueurs)];
         const joueursMax = Number.isInteger(session.maxPlayers) ? session.maxPlayers : this.courant.joueursMax;
+        // Invitations nominatives (#426) : temps restant donné par le serveur, ramené à l'horloge de l'appareil
+        const invitations = (Array.isArray(session.invitations) ? session.invitations : [])
+            .filter(i => i && typeof i.pseudo === 'string' && Number.isFinite(i.expireDans) && i.expireDans > 0)
+            .map(i => ({ pseudo: i.pseudo, expire: Date.now() + i.expireDans * 1000 }));
         const options = session.options && typeof session.options === 'object' && !Array.isArray(session.options) ? { ...session.options } : {};
         return {
             joueurs,
@@ -1382,7 +1663,8 @@ export class Partie {
             joueursMax,
             joueursMin: Number.isInteger(session.minPlayers) ? session.minPlayers : this.courant.joueursMin,
             seul: typeof session.seul === 'boolean' ? session.seul : this.courant.seul,
-            places: Number.isInteger(joueursMax) ? Math.max(0, joueursMax - humains.length) : null,
+            places: Number.isInteger(joueursMax) ? Math.max(0, joueursMax - humains.length - invitations.length) : null,
+            invitations,
             nomGroupe: session.nom || session.id || this.courant.nomGroupe,
             code: session.code || this.courant.code,
             prive: session.prive === undefined ? this.courant.prive : Boolean(session.prive),
@@ -1444,6 +1726,21 @@ export class Partie {
         return presence.filter(n => !partis.has(n));
     }
 
+    /**
+     * Repère générique du journal temps réel (#440) : `partie.etape` à chaque changement d'étape (salon, départ,
+     * fin), pour tous les jeux. Au départ (`en_cours`), `retard` = écart (ms) entre l'heure commune et le `debut`
+     * fixé par le serveur : grand après un rechargement en pleine partie (`avant` vaut alors `lobby` juste après
+     * `partie.entree`). À la fin (`terminee`), `duree` de la partie (ms). Hors partie suivie, rien n'est noté.
+     * @private
+     */
+    noterEtape(avant, courant) {
+        const donnees = { etape: courant.etape, avant };
+        const ecart = Number.isFinite(courant.debut) ? Math.round(this.api.horloge.maintenant() - courant.debut) : null;
+        if (courant.etape === 'en_cours' && ecart !== null) donnees.retard = ecart;
+        if (courant.etape === 'terminee' && ecart !== null) donnees.duree = ecart;
+        this.api.tempsReel?.journal?.noter('partie.etape', donnees);
+    }
+
     /** @private */
     changer(suivant) {
         const avant = this.etat();
@@ -1452,12 +1749,35 @@ export class Partie {
         this.courant = { ...suivant, presents: Partie.presentsDe(this.presenceBrute, suivant.joueurs) };
         // Part reçue au démarrage (#257) ; pas au démarrage local de l'hôte : demarrer() la lit après la réponse du serveur
         if (avant.etape !== 'en_cours' && suivant.etape === 'en_cours' && !this.demarrageLocal) this.relirePart();
+        if (avant.etape !== suivant.etape && suivant.etape !== 'hors') this.noterEtape(avant.etape, this.courant);
         const apres = this.etat();
         for (const ecouteur of this.ecouteurs) {
             try { ecouteur(apres, avant); } catch (e) { /* un écouteur ne bloque pas la partie */ }
         }
     }
 }
+
+/**
+ * Délai (ms) après le retour de la page au bout duquel un flux temps réel resté muet est relancé (#428). Réglable par
+ * les tests (`partie.constructor.VERIFICATION_RETOUR`).
+ * @type {number}
+ */
+Partie.VERIFICATION_RETOUR = 4000;
+
+/**
+ * Délai (ms) au bout duquel une page cachée pendant la partie se retire de la présence et cède l'arbitrage (#441,
+ * {@link Partie#relireAuRetour}). 0 par défaut : retrait immédiat, car un téléphone mis en veille suspend la page
+ * presque aussitôt et un minuteur ne se déclencherait qu'au réveil. Réglable par les tests.
+ * @type {number}
+ */
+Partie.RETRAIT_CACHEE = 0;
+
+/**
+ * Intervalles (ms) entre les relectures d'une attente garantie ({@link Partie#attendre}, #428) : le dernier se répète.
+ * Réglables par les tests (`partie.constructor.INTERVALLES_ATTENTE`).
+ * @type {number[]}
+ */
+Partie.INTERVALLES_ATTENTE = [2000, 4000, 8000];
 
 /**
  * Module multijoueur : crée des parties et donne accès aux groupes.
@@ -1471,6 +1791,8 @@ export class Multijoueur {
         this.groupes = new Groupes(api.rfidGroupes);
         /** Briques d'équipe en fonctions pures (#369) : écran, arbitre, vote (voir `NavinumAPI.equipe`). */
         this.equipe = equipe;
+        /** Invitations nominatives reçues (#426) : lister, suivre en direct, refuser (voir {@link Invitations}). */
+        this.invitations = new Invitations(api);
     }
 
     /**

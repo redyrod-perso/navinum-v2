@@ -1,6 +1,5 @@
 /* Styles propres au jeu : uniquement des variables --nv-* du thème Navinum (marque blanche, aucune couleur en dur). */
 .en-page { padding-block: var(--nv-esp-5) var(--nv-esp-6); }
-.en-joueurs { list-style: none; padding: 0; display: grid; gap: var(--nv-esp-1); }
 .en-question { font-size: var(--nv-taille-titre-3); font-weight: var(--nv-graisse-forte); }
 .en-regles { margin-block: var(--nv-esp-3); }
 
@@ -35,6 +34,24 @@
     .en-reponse > .nv-champ { grid-column: 1; margin: 0; }
     .en-reponse > .nv-bouton { grid-column: 2; }
 }
+
+/* Écrans communs d'entrée en partie (#426, #433) : toute la page, sans le titre ni les marges du jeu (sinon « Lancer la
+   partie » ou « Jouer seul » sortent d'un téléphone couché) ; place des coins Navinum en haut, à gauche en paysage, à droite aussi dans la salle d'attente.
+   La présentation du jeu vient dessous, avec le premier choix seulement. */
+.nv-conteneur.en-page--entree {
+    --en-coins: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge) + env(safe-area-inset-top));
+    padding: var(--en-coins) 0 0; margin: 0; width: auto; max-width: none;
+}
+/* L'écran commun prend la hauteur de l'écran (100dvh) : la bande des coins en est retirée, sinon « Lancer » déborde */
+.en-page--entree .nv-entree { min-height: calc(100dvh - var(--en-coins)); }
+@media (orientation: landscape) and (max-height: 500px) {
+    .nv-conteneur.en-page--entree { padding: 0 0 0 calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge) + env(safe-area-inset-left)); }
+    /* Salle d'attente et saisie du code : la colonne de droite passe sous l'avatar (coin droit) ; pas le premier choix,
+       qui a besoin de toute la largeur pour garder « Jouer seul » à l'écran */
+    .en-page--entree .nv-entree:not(.nv-entree--choix) { padding-right: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge) + env(safe-area-inset-right)); }
+    .en-page--entree .nv-entree { min-height: 100dvh; }
+}
+.en-page--entree > .en-presentation { width: min(100% - 2 * var(--nv-esp-4), 48rem); margin: var(--nv-esp-4) auto; box-sizing: border-box; }
 
 /* Animation légère du message de réponse ; toujours une version sans mouvement (prefers-reduced-motion) */
 .en-retour { animation: en-apparition 200ms ease-out; }

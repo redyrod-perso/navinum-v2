@@ -532,7 +532,7 @@ Marquées `@interne` dans la JSDoc : un interactif n'en a pas besoin (il reçoit
 | `api.auth.renvoyerVerification()` | renvoie l'e-mail de vérification de l'adresse (3 par 24 h au plus) ; erreur `NON_IDENTIFIE` |
 | `api.presence.suivre({ exposition, interactif }, callback)` | « En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres `{ disponible, musee, expositions: {id: n}, interactifs: {id: n} }` (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (`pagehide`) |
 | `api.presence.nombres()` | nombres de la présence, publics (borne comprise) ; jamais d'exception (`disponible: false`) |
-| `api.presence.visibles({ exposition, recherche })` | visiteurs présents qui se montrent (pseudo, avatar, lieux, `enPartie`), pour un **compte** connecté ; erreurs `NON_IDENTIFIE` (invité compris), `TROP_DE_REQUETES` |
+| `api.presence.visibles({ exposition, interactif, recherche })` | visiteurs présents qui se montrent (`cle` pour les inviter, pseudo, avatar, lieux, `enPartie`), pour un **compte** connecté ; erreurs `NON_IDENTIFIE` (invité compris), `TROP_DE_REQUETES` |
 | `api.bandeau.urlPortail()` | adresse du retour au portail : page de l'exposition du lancement, sinon accueil du portail |
 | `api.bandeau.retourPortail()` | retour au portail une fois confirmé : appelle `avantPortail` (2 s au plus), puis ouvre `urlPortail()` |
 
@@ -812,6 +812,22 @@ if (!(await partie.reprendre())) await entree.demarrer();   // ?nvgroupe=<code> 
   minimum : `JOUEURS_INSUFFISANTS`.
 - Rendu propre au jeu : `entree.modele()` / `entree.onChange(modele => …)` et les actions (`creer`, `saisir`,
   `rejoindre`, `partager`, `copier`, `lancer`, `quitter`…). Fonctions seules : `NavinumAPI.Entree.outils`.
+- **Départ garanti** (0.65.0, #428) : dans la salle d'attente, les écrans communs attendent le départ par
+  `partie.attendre()` (nom `depart` dans le journal) : un téléphone dont le flux est muet passe quand même au jeu,
+  la relecture déclenchant `onChange` comme une publication. Le jeu n'a rien à ajouter ; `entree.detruire()`
+  abandonne l'attente (quitter la partie aussi).
+- **Invitations nominatives** (0.68.0) : le créateur connecté avec un compte invite des joueurs présents sur ce jeu qui
+  se montrent aux autres (« Inviter des joueurs » : liste jusqu'à 20, recherche au-delà) ; l'invité voit l'invitation
+  sur l'écran du choix (« Accepter », « Refuser »). Une invitation vaut 10 minutes, réserve une place et est annulée au
+  lancement si personne n'a répondu. Sans les écrans communs :
+
+```javascript
+const { joueurs } = await api.presence.visibles({ interactif: manifest.id });
+await partie.inviter(joueurs.map(j => j.cle));       // NON_LEADER, GROUPE_COMPLET, JOUEUR_INDISPONIBLE
+const arret = api.multijoueur.invitations.suivre({ interactif: manifest.id }, (invitations) => afficher(invitations));
+await partie.accepterInvitation(invitation.id, pseudo); // entre dans la partie ; INVITATION_INTROUVABLE
+await api.multijoueur.invitations.refuser(invitation.id);
+```
 
 ### Créer un groupe et inviter (#105)
 
@@ -841,10 +857,47 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
 
 - Le jeton de lancement (`api.launch()`) est transmis : le serveur impose le nombre maximum de joueurs du parcours.
 - Temps réel sur le canal **privé** de la partie (jeton remis par le serveur, renouvelé s'il expire), état relu à
-  chaque (re)connexion, reprise sans perte après une coupure ; `etat.presents` = joueurs connectés en ce moment, sans ceux marqués `parti` (page fermée ou rechargée, #357) ;
+  chaque (re)connexion, reprise sans perte après une coupure ;
+  **retour de la page** (0.63.0, #428) : quand la page redevient visible (sortie de veille), est restaurée ou retrouve
+  le réseau, l'état de la session et l'état partagé sont relus tout de suite (journal `etat.relu`, cause `retour`,
+  `restauree` ou `en-ligne`) ; si le flux n'a toujours rien reçu 4 s plus tard, il est relancé
+  (`connexion.relancee`). Une annonce publiée pendant la veille (départ, manche suivante) arrive ainsi au retour ; pour une attente,
+  `partie.attendre()` relit en plus à intervalle croissant (0.64.0, voir « Attente garantie ») ;
+  **page cachée pendant la partie** (0.66.0, #441) : veille, autre application ou onglet, page gelée (`freeze`) : la
+  page ferme aussitôt son flux, le hub la sort de la présence et l'arbitre suivant prend la main sans attendre que le
+  hub constate la coupure (journal `presence.retrait`) ; revenue, elle rouvre le flux (avec `Last-Event-ID`), relit
+  l'état, et ne redevient arbitre qu'ensuite (`presence.reprise`) ; délai réglable `Partie.RETRAIT_CACHEE` (0 ms) ; `etat.presents` = joueurs connectés en ce moment, sans ceux marqués `parti` (page fermée ou rechargée, #357) ;
   `etat.debut` = heure absolue du démarrage côté serveur (`api.horloge.ecoule(etat.debut)`).
 - Après la fin, les scores continuent d'arriver (joueurs qui finissent après nous) ; notre score n'est jamais écrasé
   par un état plus ancien.
+
+### Attente garantie : `partie.attendre()` (#428)
+
+> Depuis la version 0.64.0
+
+Un jeu qui attend une information (le départ de la partie dans le salon, l'annonce de la manche suivante par l'hôte
+dans l'état partagé) ne doit jamais dépendre d'une seule publication : un téléphone en veille ou un flux muet la
+manque. `attendre(condition, options)` la garantit :
+
+```javascript
+// Salon → jeu
+await partie.attendre((etat) => etat.etape === 'en_cours', { nom: 'depart' });
+// Annonce de l'hôte dans l'état partagé ; abandon au bout d'une minute
+const manche = await partie.attendre((etat, partage) => partage?.manches?.[3], { nom: 'manche-3', delaiMax: 60000 });
+if (manche === null) afficherAttenteTropLongue();
+```
+
+- `condition(etat, partage)` reçoit l'état de la partie et le contenu de l'état partagé connu (null s'il n'a jamais été
+  lu) ; elle est vérifiée tout de suite, puis à chaque changement de l'un ou de l'autre. La promesse rend la **valeur**
+  qu'elle renvoie dès qu'elle est vraie.
+- Tant qu'elle ne l'est pas, la librairie relit l'état de la session et l'état partagé après **2 s, 4 s, puis toutes
+  les 8 s** (`Partie.INTERVALLES_ATTENTE`). Ces relectures passent aussi par `onChange` et `onEtatPartage`.
+- Abandon : `delaiMax` (ms) dépassé, `signal` (`AbortController`) abandonné, partie quittée → la promesse rend `null`
+  (jamais d'erreur, sauf celle levée par la condition elle-même). Hors d'une partie : `null` tout de suite si la
+  condition n'est pas déjà remplie.
+- Journal (#425) : `attente.debut`, puis `attente.satisfaite` ou `attente.abandonnee` (`nom`, `duree` en ms,
+  `relectures`, `cause` : `delai`, `signal`, `sortie`, `erreur`) ; chaque relecture est un `etat.relu` de cause
+  `attente`. `nom` est un repère du jeu : jamais de donnée personnelle.
 
 ### Signaux éphémères : positions, signaux prédéfinis, réactions (#255)
 
@@ -1068,7 +1121,10 @@ Module `api.tempsReel` (et `api.horloge`), sans affichage. Tout passe par le hub
 - **Canaux privés** : l'API remet une autorisation `{ hub, jeton, expire, topics }` ; la librairie envoie le jeton
   au hub dans l'en-tête `Authorization` (lecteur SSE sur `fetch`, pas d'`EventSource`).
 - **Reprise après coupure** : reconnexion automatique (1 s, doublée jusqu'à 30 s), `Last-Event-ID` renvoyé, le hub
-  rejoue ce qui a été manqué ; `onOpen` à chaque (re)connexion pour relire l'état complet.
+  rejoue ce qui a été manqué ; `onOpen` à chaque (re)connexion pour relire l'état complet. La fonction d'arrêt
+  renvoyée porte `stop.relancer()` (reconnexion immédiate avec `Last-Event-ID`, pour un flux resté muet) et
+  `stop.derniereReception()` (heure des dernières données reçues du hub) (0.63.0, #428), et `stop.suspendre()`
+  (connexion fermée, donc sortie de la présence, jusqu'au prochain `relancer()` ; 0.66.0, #441).
 - **Présence** : qui est connecté au canal (`payload` du jeton, ex. `{ joueur: 'Léa' }`) : liste lue à la connexion et
   relue à chaque reconnexion, puis arrivées et départs en direct (événements d'abonnement du hub, « subscription » ou
   « Subscription » ; corrigé en 0.41.1). La lecture donne aussi le dernier événement du hub (en-tête `Link` de la
@@ -1084,6 +1140,8 @@ Module `api.tempsReel` (et `api.horloge`), sans affichage. Tout passe par le hub
   sans nom ni texte saisi : le serveur ajoute le pseudo). Chaque appel à l'API porte l'en-tête `X-Navinum-Connexion`
   et chaque abonnement le topic marqueur `/navinum/connexions/<id>` : la commande `app:temps-reel:chronologie` du
   serveur relie ainsi navigateur, publications et hub. Désactivable : `new NavinumAPI({ journalTempsReel: false })`.
+  Repère générique (0.67.0, #440) : `partie.etape` à chaque changement d'étape d'une partie (`{ etape, avant }`,
+  plus `retard` en ms par rapport au `debut` du serveur au départ, `duree` à la fin), pour tous les jeux.
 
 ```javascript
 const { mercure } = await api.sessions.join(groupe, { playerName });
@@ -1356,7 +1414,10 @@ const fin = cloreVote(etat.vote, { presents: presentsDe(e.joueurs, e.presents, e
 - **Arbitre** (`partie.arbitre()`, ou `NavinumAPI.equipe.arbitre(joueurs, presents, moi)` hors ligne) : premier joueur
   humain présent dans l'ordre de la partie ; jamais un bot ni un joueur parti ; le joueur de la page compte toujours
   comme présent ; présence pas encore connue : les joueurs pas partis. Le même sur tous les appareils ; quand l'hôte
-  ferme sa page, le suivant prend la main au prochain `onChange`.
+  ferme sa page, le suivant prend la main au prochain `onChange`. Page cachée pendant la partie (veille, 0.66.0,
+  #441) : elle n'est plus l'arbitre, ni pour les autres ni pour elle-même, et ne le redevient qu'après avoir relu
+  l'état au retour : en ligne, toujours `partie.arbitre()`, jamais le calcul pur (qui ignore ce retrait). Une tâche
+  d'arbitre s'écrit par `etatPartage.modifier()` et vérifie dans l'état relu qu'elle n'est pas déjà faite.
 - **Vote** (`{ par, a, oui, issue?, non?, fin? }`, rangé où le jeu veut dans son état partagé) : `ouvrirVote` (l'auteur
   vote oui ; null si un vote est ouvert), `voter` (sur le vote vu, reconnu par `a` ; un non le refuse tout de suite),
   `issueVote` (`accepte` à l'unanimité des `presents` hors `bots`, `annule` après `duree`, 20 s par défaut,

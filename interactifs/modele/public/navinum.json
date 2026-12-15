@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Oedipus_and_the_Sphinx_MET_DP-14201-023.jpg",
     "licence": "CC0"
   },
-  "version": "1.2.0",
+  "version": "1.4.0",
   "editeur": "Navinum",
   "description": "Modèle de départ d'un interactif (#101) : un groupe résout des énigmes ; chaque réponse est vérifiée par le serveur, qui tient les scores et désigne le gagnant. À copier avec bin/nouvel-interactif.",
   "source_type": "html5",
@@ -53,10 +53,11 @@
         "default": 3
       },
       "joueursMax": {
-        "title": "Joueurs maximum par groupe",
+        "title": "Joueurs maximum par partie",
+        "description": "Réduit les places de la partie (8 au plus, x-navinum.joueurs).",
         "type": "integer",
         "minimum": 1,
-        "maximum": 50,
+        "maximum": 8,
         "default": 8
       },
       "modeBorne": {
@@ -125,6 +126,9 @@
           }
         ]
       }
+    },
+    "x-navinum": {
+      "joueurs": { "min": 1, "max": 8, "seul": true }
     }
   },
   "gamification": {
