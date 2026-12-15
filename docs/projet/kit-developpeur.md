@@ -970,10 +970,27 @@ await api.memoire.effacer();              // « Recommencer de zéro »
   `editeur` et `complet` (réservés) ; un réglage commun n'est jamais listé (il est dans Général). **Sans
   déclaration, un seul onglet « Jeu »** avec tous les champs du jeu. L'import (`app:interactif:import`, admin)
   **refuse** une déclaration fautive, et un test garde-fou vérifie les manifestes livrés
-  (`tests/Unit/Service/OngletsConfigurationTest.php`). Les autres indications de `x-navinum.ui` sont ignorées. Les
+  (`tests/Unit/Service/OngletsConfigurationTest.php`). Les autres indications de la racine sont ignorées. Les
   clés restent au même niveau de la configuration : les onglets ne changent rien à ce que le jeu reçoit. Une épreuve
   peut lire un champ d'un autre onglet (`nombre: "/nbQuestions"`) : le serveur valide le tout, et l'erreur sur ce
   champ nomme l'onglet de la liste qui le lit. Exemples : le modèle, le quiz, WorldTrip.
+- **Indications d'affichage d'un champ (`x-navinum.ui` sur un champ, #465)** : elles ne changent que le formulaire
+  de l'admin, ni la validation ni ce que reçoit le jeu ; une valeur mal formée est ignorée.
+
+  ```json
+  "questions": { "type": "array", "title": "Questions",
+    "x-navinum": { "ui": { "replie": "texte", "ordre": 1, "aide": "Une question par élément, dans l’ordre du jeu." } },
+    "items": { "type": "object", "title": "Question", "properties": { "texte": { "type": "string" } } } }
+  ```
+
+  - `replie` (sur une liste) : éléments repliés, chacun résumé par « Question 3 · <valeur de `texte`> » ; `true` :
+    le numéro seul. Le nom du champ résumé : lettres, chiffres, `_`. Utile dès qu'une liste dépasse quelques éléments.
+  - `ordre` (entier) : place du champ parmi ses voisins (les plus petits d'abord).
+  - `aide` (texte) : affichée sous le champ à la place de `description` (qui reste la doc du schéma).
+
+  L'admin a aussi une **recherche** (titre, nom, aide d'un champ, texte des éléments ; jamais un secret) qui ouvre le
+  bon onglet, un **export et un import JSON** de la configuration complète, et une **vignette** pour chaque image
+  (`format: navinum-media`, choisie dans la médiathèque ou parmi les images livrées) : rien à déclarer pour cela.
 - **Réglages communs et noms réservés (onglet Général, #410)** : Navinum fournit lui-même, avec un titre et une aide
   écrits une fois, les réglages que lit le socle ; **un jeu n'a plus à les déclarer**. S'il les déclare encore, sa
   déclaration l'emporte (bornes, titre) et le champ reste dans Général. Ces noms sont réservés : ne les employez pas

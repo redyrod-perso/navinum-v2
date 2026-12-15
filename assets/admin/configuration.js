@@ -340,6 +340,41 @@ export function configurer(form, donnees) {
         lister(retourComplet, v.erreurs.length ? `Appliqué aux onglets, ${v.erreurs.length} réglage(s) à corriger :` : 'Appliqué aux onglets.', v.erreurs, v.erreurs.length ? 'alert alert-warning' : 'alert alert-success');
     });
 
+    // --- Vignette d'une image livrée avec le jeu (#465) : son chemin (`images/x.jpg`) est relatif au dossier de
+    // l'interactif, sur le domaine des interactifs ; une image de la médiathèque a déjà son adresse ---
+    if (donnees.images) {
+        const corriger = (img) => {
+            const src = img.getAttribute('src') ?? '';
+            if ('' !== src && !/^([a-z][a-z0-9+.-]*:|\/)/i.test(src)) {
+                img.src = new URL(src, donnees.images).href;
+                img.closest('a')?.setAttribute('href', img.src);
+            }
+        };
+        form.querySelectorAll('a > img').forEach(corriger);
+        new MutationObserver((changements) => {
+            for (const c of changements) {
+                if ('attributes' === c.type) corriger(c.target);
+                else c.addedNodes.forEach((n) => { if (n instanceof Element) (n.matches('a > img') ? [n] : n.querySelectorAll('a > img')).forEach(corriger); });
+            }
+        }).observe(form, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] });
+    }
+
+    // --- Recherche d'un champ ou d'un élément : ouvre son onglet (#465) ---
+    rechercher(form, donnees.index ?? [], titreDe, (onglet, chemin) => {
+        ouvrir(onglet);
+        const section = panneau(onglet);
+        if ('complet' === onglet) return section.querySelector('[data-texte]');
+        // Vue formulaire, et les listes ou objets repliés qui contiennent le champ dépliés
+        section.querySelector('[data-vue="formulaire"]')?.click();
+        const editor = editeurs[onglet];
+        const segments = chemin.split('.');
+        for (let i = 2; i <= segments.length; i += 1) {
+            const parent = editor?.getEditor(segments.slice(0, i).join('.'));
+            if (parent?.collapsed) (parent.toggle_button ?? parent.collapse_control)?.click(); // objet ou liste
+        }
+        return section.querySelector(`[data-schemapath="${CSS.escape(chemin)}"]`);
+    });
+
     // Module chargé, éditeurs construits : pas de secours (#224), même si json-editor n'est pas encore prêt
     liste.dataset.pret = '1';
 
@@ -363,7 +398,8 @@ export function configurer(form, donnees) {
         }
     });
     form.addEventListener('submit', (event) => {
-        if (event.submitter?.name === 'reset') { envoi = true; return; }
+        // Retour aux valeurs reprises, ou fichier importé (#465) : le serveur valide le fichier, pas les onglets
+        if (['reset', 'importer'].includes(event.submitter?.name)) { envoi = true; return; }
         synchroniser();
         let premier = null;
         for (const o of onglets) {
@@ -386,6 +422,80 @@ export function configurer(form, donnees) {
             ouvrir(premier, true);
         } else {
             envoi = true;
+        }
+    });
+}
+
+/** Texte comparable : minuscules, sans accents ni espaces superflus. */
+export const normaliser = (texte) => String(texte).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+/**
+ * Entrées de l'index dont le libellé propre ou le texte (titre, nom, aide, valeurs d'un élément) contient tous les
+ * mots cherchés, dans l'ordre de l'index (les champs avant leurs éléments, onglet par onglet).
+ */
+export function trouver(index, terme, max = 8) {
+    const mots = normaliser(terme).split(' ').filter(Boolean);
+    if (!mots.length) return [];
+    return index.filter((e) => {
+        const texte = normaliser(`${e.libelle.split(' › ').pop()} ${e.texte}`); // l'entrée elle-même, pas ses parents
+        return mots.every((m) => texte.includes(m));
+    }).slice(0, max);
+}
+
+/**
+ * Champ de recherche au-dessus des onglets : la liste des résultats (onglet › libellé) ; un résultat ouvre son
+ * onglet, met le champ en évidence et lui donne le focus. `atteindre(onglet, chemin)` rend l'élément à montrer.
+ */
+function rechercher(form, index, titreDe, atteindre) {
+    const boite = form.querySelector('#config-recherche');
+    if (!boite || !index.length) return;
+    boite.classList.remove('d-none');
+    const champ = boite.querySelector('#config-recherche-texte');
+    const etat = boite.querySelector('#config-recherche-etat');
+    const resultats = boite.querySelector('#config-recherche-resultats');
+    const afficher = () => {
+        const trouves = trouver(index, champ.value);
+        resultats.replaceChildren(...trouves.map((e) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'list-group-item list-group-item-action py-2';
+            const onglet = document.createElement('span');
+            onglet.className = 'badge text-bg-light border me-2';
+            onglet.textContent = titreDe[e.onglet] ?? e.onglet;
+            b.append(onglet, document.createTextNode(e.libelle));
+            b.addEventListener('click', () => {
+                const cible = atteindre(e.onglet, e.chemin);
+                champ.value = '';
+                afficher();
+                if (!cible) return;
+                cible.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+                form.querySelectorAll('.nv-trouve').forEach((el) => el.classList.remove('nv-trouve'));
+                cible.classList.add('nv-trouve');
+                // Premier champ de saisie visible (json-editor garde des zones cachées, comme son « Modifier le JSON »)
+                const visible = (selecteur) => [cible, ...cible.querySelectorAll(selecteur)].find((el) => el.matches(selecteur) && null !== el.offsetParent);
+                (visible('input:not([type="hidden"]), select, textarea') ?? visible('button'))?.focus({ preventScroll: true });
+            });
+            return b;
+        }));
+        etat.textContent = '' === champ.value.trim() ? '' : (trouves.length ? `${trouves.length} résultat(s)` : 'Aucun réglage ni élément trouvé.');
+    };
+    champ.addEventListener('input', afficher);
+    champ.addEventListener('keydown', (e) => {
+        if ('Enter' === e.key) { // pas d'envoi du formulaire : le premier résultat est ouvert
+            e.preventDefault();
+            resultats.querySelector('button')?.click();
+        } else if ('ArrowDown' === e.key) {
+            e.preventDefault();
+            resultats.querySelector('button')?.focus();
+        }
+    });
+    resultats.addEventListener('keydown', (e) => {
+        const boutons = [...resultats.querySelectorAll('button')];
+        const i = boutons.indexOf(document.activeElement);
+        if ('ArrowDown' === e.key || 'ArrowUp' === e.key) {
+            e.preventDefault();
+            const j = i + ('ArrowDown' === e.key ? 1 : -1);
+            (j < 0 ? champ : boutons[Math.min(j, boutons.length - 1)]).focus();
         }
     });
 }

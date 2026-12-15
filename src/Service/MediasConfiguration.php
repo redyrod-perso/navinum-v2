@@ -88,6 +88,15 @@ final class MediasConfiguration
     }
 
     /**
+     * Adresse du dossier d'un interactif hébergé sur le domaine des interactifs, d'où se chargent ses images livrées
+     * (aperçu dans l'admin, #465) ; null s'il n'est pas hébergé par Navinum.
+     */
+    public function adresseDossier(?Interactif $interactif): ?string
+    {
+        return null !== $interactif && $interactif->isHeberge() ? rtrim($this->interactifsUrl, '/').$interactif->getDossier() : null;
+    }
+
+    /**
      * Erreurs des champs image : valeur qui n'est ni vide, ni l'adresse d'une image de la médiathèque, ni une image
      * livrée dans le dossier de l'interactif (hébergé par Navinum).
      *

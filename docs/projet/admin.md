@@ -35,6 +35,24 @@
   sont enregistrés (une valeur restée au défaut d'un réglage commun ne l'est jamais). Un avertissement retient la page
   quand des changements ne sont pas enregistrés. Secours : si le module ne se charge pas, le JSON complet s'affiche.
   Les droits par onglet viendront avec #466.
+- **Import, export, recherche et aperçus de la configuration (#465)** (`App\Service\FormulaireConfiguration`) :
+  - **Export** : « Télécharger le JSON » (`…/configuration/export` pour l'interactif, `…/config/export` pour une
+    étape) donne la configuration complète enregistrée (valeurs effectives, réglages communs, clés hors schéma ; pas les
+    changements non enregistrés de la page), en pièce jointe,
+    `Cache-Control: no-store`. **Les secrets ne sont exportés que pour un admin** (la page le prévient : « ne le
+    partagez pas ») ; un organisateur reçoit `•••`, qu'un import laisse inchangés (`restaurerSecrets`). Mêmes droits
+    que la page (organisateur : ses expositions ; interactif : admin).
+  - **Import** : « Importer et enregistrer » envoie un fichier JSON (1 Mo au plus) que le serveur valide comme les
+    onglets (erreurs rangées par onglet, champ nommé) avant d'enregistrer les écarts ; refusé, il reste affiché pour
+    être corrigé. Pour coller du JSON : onglet « Configuration complète », puis « Appliquer aux onglets ». Export
+    puis import redonnent la même configuration.
+  - **Recherche** au-dessus des onglets : index construit par le serveur (titre, nom, aide de chaque champ ; numéro,
+    résumé et textes de chaque élément de liste ; jamais la valeur d'un secret). Un résultat ouvre l'onglet, passe en
+    vue formulaire, déplie les listes repliées, met le champ en évidence et lui donne le focus.
+  - **Indications `x-navinum.ui` d'un champ** : `replie` (liste repliée, résumé par élément), `ordre`
+    (`propertyOrder`), `aide` (remplace la description affichée). Voir le kit, « Le manifeste ».
+  - **Images** (`format: navinum-media`) : liste des images livrées et de la médiathèque, avec une vignette de
+    l'image choisie.
 - **CRUD de l'admin (#227)** :
   - **CSRF** : `checkCsrf($request, $id)` (`VerificationCsrfTrait`, utilisé par `AbstractCrudController` et par les
     contrôleurs hors CRUD : intégrations, médiathèque, pages légales, santé). Un jeton invalide donne partout une
