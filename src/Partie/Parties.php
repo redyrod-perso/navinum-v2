@@ -102,6 +102,32 @@ final class Parties
         return $joueurs;
     }
 
+    /**
+     * Parties actives depuis `$depuis` (#448, Admin › Santé › Chronologie), la plus récente d'abord : clé, code, nom du
+     * groupe, dernière activité et nombre de joueurs (aucune donnée des joueurs).
+     *
+     * @return list<array{cle: string, code: ?string, groupe: string, majLe: \DateTimeImmutable, joueurs: int}>
+     */
+    public function recentes(string $depuis = '-24 hours', int $max = 50): array
+    {
+        $lignes = $this->connexion->fetchAllAssociative(
+            'SELECT cle, code, groupe, donnees, maj_le FROM partie WHERE maj_le >= ? ORDER BY maj_le DESC LIMIT '.max(1, $max),
+            [(new \DateTimeImmutable($depuis))->format('Y-m-d H:i:s')],
+        );
+
+        return array_map(static function (array $l): array {
+            $session = json_decode((string) $l['donnees'], true);
+
+            return [
+                'cle' => (string) $l['cle'],
+                'code' => null === $l['code'] ? null : (string) $l['code'],
+                'groupe' => (string) $l['groupe'],
+                'majLe' => new \DateTimeImmutable((string) $l['maj_le']),
+                'joueurs' => \is_array($session['players'] ?? null) ? \count($session['players']) : 0,
+            ];
+        }, $lignes);
+    }
+
     /** Supprime toutes les parties ; renvoie leur nombre. */
     public function clear(): int
     {

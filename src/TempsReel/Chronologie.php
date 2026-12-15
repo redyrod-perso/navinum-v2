@@ -5,7 +5,8 @@ namespace App\TempsReel;
 /**
  * Chronologie d'une partie (#425) : assemble le journal `temps_reel` (publications, abonnements délivrés, présence,
  * et le journal des navigateurs) et les logs du hub Mercure (abonnés connectés et déconnectés) en une suite
- * d'événements datés, à l'heure de Paris. Utilisée par `app:temps-reel:chronologie`.
+ * d'événements datés, à l'heure de Paris. Utilisée par `app:temps-reel:chronologie` et par Admin › Santé › Chronologie
+ * d'une partie (#448, journal seul : les logs du hub ne sont lisibles qu'en ligne de commande).
  *
  * La partie est désignée par son code (celui des joueurs), sa clé (topic `/navinum/parties/<cle>`) ou un début de
  * clé (8 caractères au moins). Un même code peut avoir servi à plusieurs parties d'un groupe : toutes ses clés sont
@@ -63,6 +64,61 @@ final class Chronologie
         usort($evenements, static fn (array $a, array $b) => $a['date'] <=> $b['date']);
 
         return $evenements;
+    }
+
+    /**
+     * Fichiers du journal `temps_reel` d'un dossier de logs (`temps_reel*.log`, rotation quotidienne), du plus ancien au
+     * plus récent.
+     *
+     * @return list<string>
+     */
+    public static function journaux(string $dossierLogs): array
+    {
+        $fichiers = glob($dossierLogs.'/temps_reel*.log') ?: [];
+        sort($fichiers);
+
+        return $fichiers;
+    }
+
+    /**
+     * Lignes des fichiers donnés (« - » : entrée standard), lues au fil de l'eau ; un fichier illisible est passé.
+     *
+     * @param list<string> $fichiers
+     *
+     * @return \Generator<string>
+     */
+    public static function lignes(array $fichiers): \Generator
+    {
+        foreach ($fichiers as $fichier) {
+            $flux = '-' === $fichier ? fopen('php://stdin', 'r') : (is_readable($fichier) ? fopen($fichier, 'r') : false);
+            if (false === $flux) {
+                continue;
+            }
+            while (false !== ($ligne = fgets($flux))) {
+                yield $ligne;
+            }
+            fclose($flux);
+        }
+    }
+
+    /**
+     * Ajoute à chaque événement son `acteur` : le pseudo du joueur dans la partie, sinon celui vu ailleurs pour la même
+     * connexion (un événement du hub ou du navigateur n'a que la connexion), sinon l'identifiant de connexion (appareil).
+     *
+     * @param list<array{date: \DateTimeImmutable, source: string, connexion: ?string, joueur: ?string, texte: string}> $evenements
+     *
+     * @return list<array{date: \DateTimeImmutable, source: string, connexion: ?string, joueur: ?string, texte: string, acteur: ?string}>
+     */
+    public static function avecActeurs(array $evenements): array
+    {
+        $pseudos = [];
+        foreach ($evenements as $e) {
+            if (null !== $e['connexion'] && null !== $e['joueur']) {
+                $pseudos[$e['connexion']] ??= $e['joueur'];
+            }
+        }
+
+        return array_map(static fn (array $e) => $e + ['acteur' => $e['joueur'] ?? (null === $e['connexion'] ? null : ($pseudos[$e['connexion']] ?? $e['connexion']))], $evenements);
     }
 
     /**
