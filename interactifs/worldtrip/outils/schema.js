@@ -291,8 +291,9 @@ const destination = () => ({
 export function schema() {
     return {
         type: 'object',
-        // Une mission en cours est retrouvée après un rechargement pendant 15 min (#392)
-        'x-navinum': { retour: { delai: 900 } },
+        // Une mission en cours est retrouvée après un rechargement pendant 15 min (#392) ; onglet « Destinations » du
+        // formulaire de l'admin, mode borne et bandeau dans l'onglet Général de Navinum (#410)
+        'x-navinum': { retour: { delai: 900 }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }] } },
         properties: {
             destinations: {
                 title: 'Destinations',
