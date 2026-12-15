@@ -37,6 +37,14 @@ class ParcoursInteractif
     #[ORM\Column(type: Types::INTEGER, options: ['default' => 0])]
     private int $ordre = 0;
 
+    /**
+     * Titre de l'étape vu par le visiteur (#464) : un champ de l'étape, pas un réglage du jeu. Vide : nom de l'élément
+     * unique, sinon libellé de l'interactif (`App\Portail\Portail::titre`).
+     */
+    #[Assert\Length(max: 255, maxMessage: 'Ce champ est trop long ({{ limit }} caractères au plus).')]
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $titre = null;
+
     /** Valeurs saisies pour ce parcours (surcharge des valeurs par défaut). */
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $config = null;
@@ -75,6 +83,18 @@ class ParcoursInteractif
     public function setOrdre(int $ordre): self
     {
         $this->ordre = $ordre;
+
+        return $this;
+    }
+
+    public function getTitre(): ?string
+    {
+        return $this->titre;
+    }
+
+    public function setTitre(?string $titre): self
+    {
+        $this->titre = null === $titre || '' === trim($titre) ? null : trim($titre);
 
         return $this;
     }

@@ -304,8 +304,8 @@ parcours:
     interactifs:
       - interactif: '@interactif:differences'
         ordre: 1
+        titre: 7 différences, la course
         config:
-          titre: 7 différences, la course
           mode: course
           duree: 180
           scenes: *scenes
@@ -316,8 +316,8 @@ parcours:
     interactifs:
       - interactif: '@interactif:differences'
         ordre: 1
+        titre: 7 différences en équipe
         config:
-          titre: 7 différences en équipe
           mode: cooperatif
           duree: 240
           scenes: *scenes

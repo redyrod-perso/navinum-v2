@@ -63,6 +63,9 @@ final class JeuDonneesCommand
                 $io->writeln("<info>$titre</info> (".\count($rapport[$cle]).') : '.implode(', ', $rapport[$cle]));
             }
         }
+        foreach ($rapport['avertissements'] as $avertissement) {
+            $io->warning($avertissement);
+        }
         $io->success($simuler ? 'Simulation terminée.' : 'Terminé.');
 
         return Command::SUCCESS;

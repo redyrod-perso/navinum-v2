@@ -103,24 +103,25 @@ final class Portail
     }
 
     /**
-     * Titre d'une étape pour le visiteur : `titre` de la configuration du placement s'il existe ; sinon, si le
+     * Titre d'une étape pour le visiteur : le champ `titre` de l'étape (#464) s'il est rempli ; sinon, si le
      * `configSchema` de l'interactif déclare une liste qui nomme l'étape (`"x-navinum": { "titre": "<champ>" }`) et que
      * la configuration n'en contient qu'un élément, « <premier mot de l'interactif> : <champ de cet élément> » (ex. une
-     * étape réglée sur un seul thème) ; sinon le libellé de l'interactif.
+     * étape réglée sur un seul thème) ; sinon le libellé de l'interactif. La clé `titre` de la configuration n'est
+     * jamais lue : c'est un réglage du jeu quand son schéma la déclare.
      */
     public static function titre(ParcoursInteractif $etape): string
     {
-        return self::titreDepuis($etape->getEffectiveConfig(), $etape->getInteractif()->getConfigSchema() ?? [], $etape->getInteractif()->getLibelle());
+        return self::titreDepuis($etape->getTitre(), $etape->getEffectiveConfig(), $etape->getInteractif()->getConfigSchema() ?? [], $etape->getInteractif()->getLibelle());
     }
 
     /**
-     * Le même titre depuis la configuration effective, le schéma et le libellé de l'interactif (la migration des slugs,
-     * #399, le calcule sans entité).
+     * Le même titre depuis le champ de l'étape, la configuration effective, le schéma et le libellé de l'interactif
+     * (les migrations le calculent sans entité).
      */
-    public static function titreDepuis(array $config, array $schema, string $libelleInteractif): string
+    public static function titreDepuis(?string $titre, array $config, array $schema, string $libelleInteractif): string
     {
-        if (\is_string($config['titre'] ?? null) && '' !== trim($config['titre'])) {
-            return trim($config['titre']);
+        if (null !== $titre && '' !== trim($titre)) {
+            return trim($titre);
         }
         $libelle = self::nomDeLElementUnique($schema, $config);
         if (null !== $libelle) {
@@ -131,6 +132,24 @@ final class Portail
         }
 
         return $libelleInteractif;
+    }
+
+    /**
+     * Sépare l'ancienne clé `titre` d'une configuration d'étape (avant #464) : rend le titre de l'étape et la
+     * configuration sans cette clé. Laissée en place si le schéma de l'interactif déclare lui-même un champ `titre`
+     * (c'est alors un réglage du jeu, pas le titre de l'étape).
+     *
+     * @return array{0: ?string, 1: ?array<string, mixed>}
+     */
+    public static function separerTitre(?array $config, array $schema): array
+    {
+        if (null === $config || !\array_key_exists('titre', $config) || \array_key_exists('titre', \is_array($schema['properties'] ?? null) ? $schema['properties'] : [])) {
+            return [null, $config];
+        }
+        $titre = \is_string($config['titre']) && '' !== trim($config['titre']) ? trim($config['titre']) : null;
+        unset($config['titre']);
+
+        return [$titre, [] === $config ? null : $config];
     }
 
     /** Champ `x-navinum.titre` de l'unique élément d'une liste qui nomme l'étape, cherché dans les objets imbriqués. */

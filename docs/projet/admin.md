@@ -12,6 +12,12 @@
   après le module de l'admin. **Secours** (`templates/admin/_editeur_secours.html.twig`) : si l'éditeur de
   formulaire ne se charge pas, un message le remplace et le JSON brut s'ouvre (configuration et règles de
   gamification), le serveur validant toujours. Aucune adresse `cdn.` dans `templates/`.
+- **Titre et adresse d'une étape (#464, #399)** : en haut de la page de configuration d'une étape
+  (`/admin/parcours/<id>/interactifs/<étape>/config`), un formulaire « Titre de l'étape » (colonne `titre` de
+  `ParcoursInteractif`, 255 caractères au plus ; vide : nom de l'élément unique, sinon libellé de l'interactif, montré
+  en exemple) et « Adresse de l'étape dans le portail » (slug), enregistrés ensemble (route `admin_parcours_adresse`).
+  Changer le titre ne change pas l'adresse ; vider l'adresse la recalcule depuis le nouveau titre. Le titre n'est pas
+  un réglage du jeu : il n'est pas dans la configuration (JSON) de l'étape.
 - **CRUD de l'admin (#227)** :
   - **CSRF** : `checkCsrf($request, $id)` (`VerificationCsrfTrait`, utilisé par `AbstractCrudController` et par les
     contrôleurs hors CRUD : intégrations, médiathèque, pages légales, santé). Un jeton invalide donne partout une
