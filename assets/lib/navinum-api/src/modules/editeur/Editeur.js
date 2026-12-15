@@ -117,7 +117,10 @@ export class Editeur {
         return () => this.rappels.delete(rappel);
     }
 
-    /** @private Message à l'admin, réponse attendue (délai 0 : sans limite). */
+    /**
+     * Message à l'admin, réponse attendue (délai 0 : sans limite).
+     * @private
+     */
     demander(type, donnees = {}, delai = this.delai) {
         const origine = this.origineAdmin();
         if (null === origine) {
@@ -135,7 +138,10 @@ export class Editeur {
         });
     }
 
-    /** @private Réception : seulement de l'admin (origine et fenêtre parente vérifiées). */
+    /**
+     * Réception : seulement de l'admin (origine et fenêtre parente vérifiées).
+     * @private
+     */
     ecouter() {
         const f = this.fenetre();
         if (this.ecoute || !f) return;

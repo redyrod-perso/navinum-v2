@@ -89,3 +89,16 @@ test('salon : départ publié pendant la veille, rattrapé par la relecture ; un
     assert.deepEqual(recus, [true], 'abandonnée : rien de plus');
     assert.equal(attendreAnnonce({}, new Map(), 'depart', departDeLaPartie), false, 'sans attendre() : rien');
 });
+
+test('éditeur des énigmes (#411) : ajouter, retirer (jamais la dernière), déplacer sans sortir, modifier sans muter', async () => {
+    const { ajouter, deplacer, modifier, retirer } = await import('../src/logique/editeur.js');
+    const liste = [{ question: 'A', solution: '•••' }, { question: 'B', solution: 'b' }];
+    assert.deepEqual(ajouter(liste).at(-1), { question: '', solution: '' });
+    assert.deepEqual(retirer(liste, 0), [{ question: 'B', solution: 'b' }]);
+    assert.equal(retirer([liste[0]], 0).length, 1, 'le schéma demande au moins une énigme');
+    assert.deepEqual(deplacer(liste, 1, -1).map((e) => e.question), ['B', 'A']);
+    assert.equal(deplacer(liste, 0, -1), liste, 'hors de la liste : inchangée');
+    assert.equal(deplacer(liste, 1, 1), liste);
+    assert.equal(modifier(liste, 1, 'question', 'C')[1].question, 'C');
+    assert.equal(liste[1].question, 'B', 'liste d’origine intacte');
+});
