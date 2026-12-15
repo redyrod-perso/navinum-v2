@@ -30,7 +30,12 @@ class SanteChronologieTest extends WebTestCase
         $this->session = 'interactif-448/Groupe '.$suffixe;
         $this->code = 'T'.$suffixe;
         // Rotation quotidienne de Monolog : temps_reel-AAAA-MM-JJ.log ; une date lointaine n'écrase aucun vrai journal
-        $this->journal = static::getContainer()->getParameter('kernel.logs_dir').'/temps_reel-2099-'.$suffixe.'.log';
+        $dossier = static::getContainer()->getParameter('kernel.logs_dir');
+        // Clone neuf (CI) : rien n'a encore été journalisé, le dossier des logs n'existe pas
+        if (!is_dir($dossier)) {
+            mkdir($dossier, 0o777, true);
+        }
+        $this->journal = $dossier.'/temps_reel-2099-'.$suffixe.'.log';
     }
 
     protected function tearDown(): void
