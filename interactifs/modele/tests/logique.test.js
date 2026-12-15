@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { classement, ecranDe, memoireApresPartie, memoireDepart, suiteDuVerdict, titreDeFin } from '../src/logique/enigmes.js';
+import { abandonnerAttentes, attendreAnnonce, departDeLaPartie } from '../src/logique/attente.js';
 
 test('écran selon l\'étape de la partie', () => {
     assert.equal(ecranDe({ etape: 'hors' }), 'accueil');
@@ -48,4 +49,42 @@ test('mémoire du joueur : départ sûr, record qui ne baisse jamais', () => {
     const depart = { groupe: 'G', record: 3 };
     assert.deepEqual(memoireApresPartie(depart, 5), { memoire: { groupe: 'G', record: 5 }, battu: true });
     assert.deepEqual(memoireApresPartie(depart, 2), { memoire: depart, battu: false });
+});
+
+// Attente garantie (#428) : le départ manqué (téléphone en veille, flux muet) est rattrapé par la relecture.
+test('salon : départ publié pendant la veille, rattrapé par la relecture ; une attente à la fois ; abandon', async () => {
+    const serveur = { etat: { etape: 'lobby' }, noms: [] };
+    // Partie simulée : attendre() vérifie la condition à chaque relecture (toutes les 5 ms ici), comme la librairie
+    const partie = {
+        attendre(condition, { nom, signal }) {
+            serveur.noms.push(nom);
+            return new Promise((fin) => {
+                const minuteur = setInterval(() => {
+                    if (signal.aborted) { clearInterval(minuteur); fin(null); return; }
+                    const valeur = condition(serveur.etat, null);
+                    if (valeur) { clearInterval(minuteur); fin(valeur); }
+                }, 5);
+            });
+        },
+    };
+    const patienter = (ms) => new Promise((r) => setTimeout(r, ms));
+    const attentes = new Map();
+    const recus = [];
+    assert.equal(attendreAnnonce(partie, attentes, 'depart', departDeLaPartie, (v) => recus.push(v)), true);
+    assert.equal(attendreAnnonce(partie, attentes, 'depart', departDeLaPartie), false, 'déjà en attente');
+    await patienter(20);
+    assert.deepEqual(recus, []);
+    serveur.etat = { etape: 'en_cours' }; // le leader lance ; la publication n'arrive pas
+    await patienter(20);
+    assert.deepEqual(recus, [true], 'départ relu');
+    assert.equal(attentes.size, 0);
+    assert.deepEqual(serveur.noms, ['depart']);
+
+    serveur.etat = { etape: 'lobby' };
+    attendreAnnonce(partie, attentes, 'depart', departDeLaPartie, (v) => recus.push(v));
+    abandonnerAttentes(attentes);
+    serveur.etat = { etape: 'hors' };
+    await patienter(20);
+    assert.deepEqual(recus, [true], 'abandonnée : rien de plus');
+    assert.equal(attendreAnnonce({}, new Map(), 'depart', departDeLaPartie), false, 'sans attendre() : rien');
 });

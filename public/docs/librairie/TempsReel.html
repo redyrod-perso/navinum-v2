@@ -787,7 +787,9 @@ reconnexion, puis arrivées et départs en direct)</p></td>
 
         
 <div class="param-desc">
-    <p>Fonction d'arrêt (idempotente)</p>
+    <p>Fonction d'arrêt (idempotente), avec deux méthodes (#428) : <code>relancer()</code> (reconnexion
+immédiate avec <code>Last-Event-ID</code>, pour un flux muet au retour de veille) et <code>derniereReception()</code> (heure
+<code>Date.now()</code> des dernières données reçues du hub, <code>null</code> si aucune connexion ouverte encore)</p>
 </div>
 
 

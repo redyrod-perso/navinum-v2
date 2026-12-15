@@ -3975,6 +3975,7 @@ test('entrée en partie (#426) : rejoindre par le code saisi ou par le lien, sal
     const sansCode = apiL.multijoueur.entree(apiL.multijoueur.partie(), { adresse: 'https://jeux.test/i/' });
     assert.equal(await sansCode.demarrer(), false);
     assert.equal(sansCode.modele().ecran, 'choix');
+    [entree, parLien, sansCode].forEach((e) => e.detruire()); // salle d'attente : plus d'attente du départ (#428)
 });
 
 test('entrée en partie (#426) : le créateur partage le lien, sans le jeton de lancement', async () => {
@@ -3998,6 +3999,7 @@ test('entrée en partie (#426) : le créateur partage le lien, sans le jeton de 
         assert.deepEqual(partages, [{ title: 'Jeu test', text: `Rejoins ma partie de Jeu test (code ${code})`, url: `https://jeux.test/i/?nvgroupe=${code}` }]);
     } finally {
         if (avant) Object.defineProperty(globalThis, 'navigator', avant); else delete globalThis.navigator;
+        entree.detruire();
     }
 });
 
@@ -4133,6 +4135,313 @@ test('journal (#425) : jeton renouvelé ou refusé noté par le lecteur du hub',
     assert.deepEqual(notes.map(([e]) => e), ['jeton.renouvele', 'jeton.refuse']);
     assert.deepEqual(notes[1][1], { statut: 401 });
     stop();
+});
+
+// --- Retour de la page : relecture et flux relancé (#428) ---------------------------------------
+
+/** Page simulée : `window` (pageshow, online) et `document` (visibilitychange), déclenchables par le test. */
+function pageSimulee() {
+    const fenetre = fenetreSimulee();
+    const doc = fenetreSimulee();
+    doc.visibilityState = 'visible';
+    global.window = fenetre;
+    global.document = doc;
+    return {
+        fenetre,
+        cacher: () => { doc.visibilityState = 'hidden'; doc.declencher('visibilitychange'); },
+        montrer: () => { doc.visibilityState = 'visible'; doc.declencher('visibilitychange'); },
+        nettoyer: () => { delete global.window; delete global.document; },
+    };
+}
+
+/** Partie de Léa sur le serveur simulé, page simulée, délai de vérification du flux réduit pour le test. */
+async function partieEnVeille(groupe) {
+    const { etat, routes, topic } = partieJournal(groupe);
+    const page = pageSimulee();
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie({ objectif: 3 });
+    const delai = partie.constructor.VERIFICATION_RETOUR;
+    partie.constructor.VERIFICATION_RETOUR = 60;
+    const nettoyer = () => { partie.constructor.VERIFICATION_RETOUR = delai; page.nettoyer(); };
+    return { etat, routes, topic, page, api, partie, nettoyer };
+}
+
+test('retour de la page (#428) : annonce de l’état partagé manquée pendant la veille, relue au retour ; flux muet relancé avec Last-Event-ID', async () => {
+    const { etat, topic, page, api, partie, nettoyer } = await partieEnVeille('Veille');
+    try {
+        const annonces = [];
+        partie.onEtatPartage((e) => { if (e.etat) annonces.push(e.etat); });
+        await partie.rejoindre('Veille', 'Léa');
+        await flush(); await flush();
+        const es = FakeHub.ouvertes(topic)[0];
+        es.emit(env('partie.etat-partage', { etat: { manche: 2 }, version: 1, joueur: 'Tom' }), 'urn:uuid:avant-veille');
+        await flush();
+        assert.deepEqual(annonces, [{ manche: 2 }]);
+
+        // Veille : la manche 3 est annoncée, mais le flux est muet (rien ne passe, aucune erreur)
+        page.cacher();
+        etat.partage = { etat: { manche: 3 }, version: 2 };
+        await flush();
+        assert.deepEqual(annonces, [{ manche: 2 }], 'annonce manquée');
+
+        page.montrer();
+        page.fenetre.declencher('pageshow', { persisted: true });   // souvent en même temps : une seule relecture
+        await flush(); await flush();
+        assert.deepEqual(annonces, [{ manche: 2 }, { manche: 3 }], 'annonce relue au retour');
+        const relectures = () => global.fetch.calls.filter((c) => c.method === 'GET' && c.path === '/api/session/Veille/etat').length;
+        assert.equal(relectures(), 2, 'à la connexion, puis une seule fois au retour');
+
+        // Rien reçu depuis le retour : le flux est relancé, avec le dernier identifiant reçu
+        await attendre(100);
+        await flush(); await flush();
+        assert.equal(es.closed, true, 'connexion muette fermée');
+        const nouvelle = FakeHub.ouvertes(topic);
+        assert.equal(nouvelle.length, 1, 'une seule connexion ouverte');
+        assert.equal(nouvelle[0].headers['Last-Event-ID'], 'urn:uuid:avant-veille');
+
+        await api.tempsReel.journal.envoyer();
+        const evenements = etat.journal.flatMap((c) => c.body.evenements);
+        const relus = evenements.filter((e) => e.evenement === 'etat-partage.relu').map((e) => e.donnees.cause);
+        assert.deepEqual(relus.slice(0, 2), ['connexion', 'retour'], 'cause de chaque relecture');
+        assert.deepEqual(evenements.find((e) => e.evenement === 'connexion.relancee').donnees, { cause: 'retour' });
+        assert.deepEqual(evenements.find((e) => e.evenement === 'connexion.coupee').donnees.relance, true);
+        assert.ok(!evenements.some((e) => e.evenement === 'connexion.erreur'), 'relance sans erreur');
+        await partie.quitter();
+        assert.deepEqual([page.fenetre.nombre('pageshow'), page.fenetre.nombre('online'), global.document.nombre('visibilitychange')], [0, 0, 0],
+            'écouteurs retirés en quittant');
+    } finally {
+        nettoyer();
+    }
+});
+
+test('retour de la page (#428) : passage au jeu manqué hors ligne, relu quand le réseau revient ; flux vivant gardé', async () => {
+    const { etat, topic, page, partie, nettoyer } = await partieEnVeille('Reseau');
+    try {
+        await partie.rejoindre('Reseau', 'Léa');
+        await flush(); await flush();
+        assert.equal(partie.etat().etape, 'lobby');
+        const es = FakeHub.ouvertes(topic)[0];
+
+        // L'hôte lance la partie pendant que le téléphone est hors ligne : la publication est perdue
+        Object.assign(etat.session, { status: 'playing', variante: null, debut: 1_700_000_000_000 });
+        page.fenetre.declencher('online');
+        await flush(); await flush();
+        assert.equal(partie.etat().etape, 'en_cours', 'départ relu au retour du réseau');
+
+        // Le flux reçoit quelque chose après le retour (maintien du hub) : il vit, pas de relance
+        es.ecrire(': maintien\n\n');
+        await attendre(100);
+        assert.equal(es.closed, false, 'connexion gardée');
+        assert.equal(FakeHub.ouvertes(topic).length, 1);
+        await partie.quitter();
+    } finally {
+        nettoyer();
+    }
+});
+
+test('temps réel (#428) : relancer() reconnecte tout de suite, même en attente de reconnexion ; derniereReception()', async () => {
+    makeApi({});
+    const api = new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null });
+    const topic = '/navinum/parties/Relance';
+    const stop = api.tempsReel.suivre({ hub: 'http://navinum.test/.well-known/mercure', jeton: 'jwt', topics: { partie: topic } }, {});
+    assert.equal(stop.derniereReception(), null, 'rien reçu avant la connexion');
+    await flush(); await flush();
+    const premiere = FakeHub.ouvertes(topic)[0];
+    const ouverte = stop.derniereReception();
+    assert.ok(Number.isInteger(ouverte), 'connexion ouverte');
+    await attendre(5);
+    premiere.emit(env('partie.etat', {}), 'urn:uuid:r1');
+    await flush();
+    assert.ok(stop.derniereReception() > ouverte, 'données reçues datées');
+
+    premiere.couper();   // reconnexion prévue dans 1 s
+    await flush(); await flush();
+    assert.equal(FakeHub.ouvertes(topic).length, 0);
+    stop.relancer();
+    await flush(); await flush();
+    const seconde = FakeHub.ouvertes(topic);
+    assert.equal(seconde.length, 1, 'reconnecté sans attendre');
+    assert.equal(seconde[0].headers['Last-Event-ID'], 'urn:uuid:r1');
+    await attendre(1100);
+    assert.equal(FakeHub.instances.length, 2, 'la reconnexion prévue a été annulée');
+    stop();
+    stop.relancer();
+    await flush();
+    assert.equal(FakeHub.ouvertes(topic).length, 0, 'arrêté : relancer() ne rouvre rien');
+});
+
+// --- Attente garantie : partie.attendre() (#428, partie 2) --------------------------------------
+
+/** Partie de Léa sur le serveur simulé, intervalles de relecture des attentes réduits pour le test. */
+function partieQuiAttend(groupe) {
+    const { etat, routes, topic } = partieJournal(groupe);
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie({ objectif: 3 });
+    const intervalles = partie.constructor.INTERVALLES_ATTENTE;
+    partie.constructor.INTERVALLES_ATTENTE = [50, 100, 200];
+    const nettoyer = () => { partie.constructor.INTERVALLES_ATTENTE = intervalles; };
+    return { etat, topic, api, partie, nettoyer };
+}
+
+const lecturesDe = (chemin) => global.fetch.calls.filter((c) => c.method === 'GET' && c.path === chemin).length;
+
+test('attente garantie (#428) : départ publié pendant que le flux est muet, rattrapé par la relecture ; journal', async () => {
+    const { etat, api, partie, nettoyer } = partieQuiAttend('Muet');
+    try {
+        await partie.rejoindre('Muet', 'Léa');
+        await flush(); await flush();
+        const depart = partie.attendre((e) => e.etape === 'en_cours' && e.debut, { nom: 'depart' });
+        // L'hôte lance la partie, mais la publication n'arrive jamais (flux muet, sans erreur ni veille)
+        Object.assign(etat.session, { status: 'playing', variante: null, debut: 1_700_000_000_000 });
+        await attendre(20);
+        assert.equal(partie.etat().etape, 'lobby', 'publication manquée');
+        assert.equal(await depart, 1_700_000_000_000, 'la promesse rend la valeur de la condition');
+        assert.equal(partie.etat().etape, 'en_cours');
+
+        const lectures = lecturesDe('/api/session/Muet');
+        await attendre(150);
+        assert.equal(lecturesDe('/api/session/Muet'), lectures, 'plus aucune relecture une fois l’attente finie');
+
+        await api.tempsReel.journal.envoyer();
+        const evenements = etat.journal.flatMap((c) => c.body.evenements);
+        assert.deepEqual(evenements.find((e) => e.evenement === 'attente.debut').donnees, { nom: 'depart' });
+        const fin = evenements.find((e) => e.evenement === 'attente.satisfaite').donnees;
+        assert.equal(fin.nom, 'depart');
+        assert.equal(fin.relectures, 1);
+        assert.ok(fin.duree >= 40, 'durée notée');
+        assert.ok(evenements.some((e) => e.evenement === 'etat.relu' && e.donnees.cause === 'attente'), 'relecture notée avec sa cause');
+        await partie.quitter();
+    } finally {
+        nettoyer();
+    }
+});
+
+test('attente garantie (#428) : annonce de l’état partagé manquée, relue à intervalle croissant ; aussi reçue par onEtatPartage', async () => {
+    const { etat, topic, partie, nettoyer } = partieQuiAttend('Annonce');
+    try {
+        await partie.rejoindre('Annonce', 'Léa');
+        await flush(); await flush();
+        const recues = [];
+        partie.onEtatPartage((e) => { if (e.etat) recues.push(e.etat); });
+        const debut = Date.now();
+        const manche = partie.attendre((e, partage) => partage && partage.manches && partage.manches[3], { nom: 'manche-3' });
+        const lectures = () => lecturesDe('/api/session/Annonce/etat');
+        const avant = lectures();
+        await attendre(100);
+        assert.equal(lectures(), avant + 1, 'première relecture après 50 ms');
+        await attendre(150);
+        assert.equal(lectures(), avant + 2, 'deuxième après 100 ms de plus');
+        // L'hôte annonce la manche 3 ; la publication est perdue
+        etat.partage = { etat: { manches: { 3: { depart: 42 } } }, version: 5 };
+        assert.deepEqual(await manche, { depart: 42 });
+        assert.ok(Date.now() - debut >= 340, 'troisième relecture 200 ms plus tard');
+        assert.deepEqual(recues, [{ manches: { 3: { depart: 42 } } }], 'les écouteurs du jeu reçoivent aussi l’annonce relue');
+
+        // Annonce reçue par le flux : l'attente finit tout de suite, sans relecture
+        const nombre = lectures();
+        const suivante = partie.attendre((e, partage) => partage && partage.manches && partage.manches[4]);
+        FakeHub.ouvertes(topic)[0].emit(env('partie.etat-partage', { etat: { manches: { 3: {}, 4: { depart: 7 } } }, version: 6, joueur: 'Tom' }));
+        assert.deepEqual(await suivante, { depart: 7 });
+        assert.equal(lectures(), nombre);
+        await partie.quitter();
+    } finally {
+        nettoyer();
+    }
+});
+
+test('attente garantie (#428) : déjà connue, hors partie, délai dépassé, abandon du jeu, partie quittée, condition fautive', async () => {
+    const { etat, api, partie, nettoyer } = partieQuiAttend('Abandons');
+    try {
+        assert.equal(await partie.attendre((e) => e.etape === 'en_cours'), null, 'hors partie : null tout de suite');
+        assert.throws(() => partie.attendre('en_cours'), /condition obligatoire/);
+        await partie.rejoindre('Abandons', 'Léa');
+        await flush(); await flush();
+        assert.equal(await partie.attendre((e) => e.etape === 'lobby' && 'salon'), 'salon', 'déjà remplie : tout de suite');
+        const ecouteurs = partie.ecouteurs.length;
+
+        const trop = partie.attendre(() => false, { delaiMax: 100, nom: 'trop-long' });
+        assert.equal(await trop, null, 'délai dépassé');
+
+        const controleur = new AbortController();
+        const abandonnee = partie.attendre(() => false, { signal: controleur.signal });
+        controleur.abort();
+        assert.equal(await abandonnee, null, 'abandonnée par le jeu');
+        assert.equal(await partie.attendre(() => false, { signal: controleur.signal }), null, 'signal déjà abandonné');
+
+        const fautive = partie.attendre((e, partage) => partage !== null && partage.inexistant.cle);
+        etat.partage = { etat: { autre: 1 }, version: 3 };
+        await assert.rejects(fautive, TypeError, 'l’erreur de la condition est rendue au jeu');
+
+        const quittee = partie.attendre(() => false, { nom: 'jamais' });
+        await partie.quitter();
+        assert.equal(await quittee, null, 'partie quittée');
+        assert.equal(partie.ecouteurs.length, ecouteurs, 'écouteurs retirés');
+        assert.equal(partie.ecouteursEtatPartage.length, 0);
+        assert.equal(partie.attentes.size, 0);
+        const lectures = () => global.fetch.calls.filter((c) => c.method === 'GET').length;
+        const avant = lectures();
+        await attendre(200);
+        assert.equal(lectures(), avant, 'plus aucune relecture');
+
+        await api.tempsReel.journal.envoyer();
+        const fins = etat.journal.flatMap((c) => c.body.evenements).filter((e) => e.evenement === 'attente.abandonnee').map((e) => [e.donnees.nom, e.donnees.cause]);
+        assert.deepEqual(fins, [['trop-long', 'delai'], [null, 'signal'], [null, 'erreur'], ['jamais', 'sortie']]);
+    } finally {
+        nettoyer();
+    }
+});
+
+test('attente garantie (#428, partie 3) : la salle d’attente des écrans communs rattrape un départ manqué', async () => {
+    const { etat, api, partie, nettoyer } = partieQuiAttend('Salle');
+    try {
+        await partie.rejoindre('Salle', 'Léa');
+        await flush(); await flush();
+        const entree = api.multijoueur.entree(partie, { jeu: 'Jeu test' });
+        assert.equal(entree.modele().ecran, 'salle');
+        const ecrans = [];
+        entree.onChange((m) => ecrans.push(m.ecran));
+        // L'hôte lance la partie ; la publication n'arrive jamais (flux muet, ni veille ni erreur)
+        Object.assign(etat.session, { status: 'playing', variante: null, debut: 1_700_000_000_000 });
+        await attendre(100);
+        assert.equal(partie.etat().etape, 'en_cours', 'départ relu sans que le jeu attende lui-même');
+        assert.equal(entree.modele().ecran, null, 'les écrans du jeu prennent la main');
+        assert.ok(ecrans.includes(null));
+        const lectures = lecturesDe('/api/session/Salle');
+        await attendre(150);
+        assert.equal(lecturesDe('/api/session/Salle'), lectures, 'plus de relecture une fois partie');
+        await api.tempsReel.journal.envoyer();
+        const evenements = etat.journal.flatMap((c) => c.body.evenements);
+        assert.equal(evenements.find((e) => e.evenement === 'attente.satisfaite').donnees.nom, 'depart');
+        entree.detruire();
+        await partie.quitter();
+    } finally {
+        nettoyer();
+    }
+});
+
+test('attente garantie (#428, partie 3) : écrans communs détruits ou partie quittée, plus de relecture du départ', async () => {
+    const { api, partie, nettoyer } = partieQuiAttend('Quitte');
+    try {
+        await partie.rejoindre('Quitte', 'Léa');
+        await flush(); await flush();
+        const entree = api.multijoueur.entree(partie);
+        const autre = api.multijoueur.entree(partie);
+        entree.detruire();
+        autre.detruire();
+        const lectures = lecturesDe('/api/session/Quitte');
+        await attendre(150);
+        assert.equal(lecturesDe('/api/session/Quitte'), lectures, 'attente abandonnée avec les écrans');
+
+        const encore = api.multijoueur.entree(partie);
+        await partie.quitter();
+        const apres = lecturesDe('/api/session/Quitte');
+        await attendre(150);
+        assert.equal(lecturesDe('/api/session/Quitte'), apres, 'partie quittée : attente abandonnée par la librairie');
+        assert.equal(encore.modele().ecran, 'choix');
+        encore.detruire();
+    } finally {
+        nettoyer();
+    }
 });
 
 // --- Présence du portail (#400) ------------------------------------------------------------------

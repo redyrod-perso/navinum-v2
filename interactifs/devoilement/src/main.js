@@ -34,7 +34,7 @@ import { afficher, el, mascotte, nombre } from './affichage/dom.js';
 import { MOI, api, app, erreurs, fixerMoi, jeu, moi, rappels, reduit } from './contexte.js';
 import { quitterLaPartie } from './ecrans/salle.js';
 import {
-    annoncerFinDeManche, attendreManche, decompter, directionDistante, emettre, enAttenteInstantane, enReseau, entrerEnReseau, finirSiAnnoncee,
+    annoncerFinDeManche, arreterAttentes, attendreManche, decompter, directionDistante, emettre, enAttenteInstantane, enReseau, entrerEnReseau, finirSiAnnoncee,
     noterEvenement, preparerManche, repriseALaMancheSuivante, totauxPrets,
 } from './partie/reseau.js';
 
@@ -134,6 +134,7 @@ function ecranAccueil() {
 /** Fin de partie : `terminee` = dernier niveau joué (sinon abandon) ; `rang` = classement au total des scores. */
 function ecranFin({ terminee, rang = null }) {
     arreterBoucle();
+    arreterAttentes();
     const { partie } = jeu;
     const nouveauRecord = partie.score > 0 && partie.score >= jeu.memoire.record;
     const titre = terminee

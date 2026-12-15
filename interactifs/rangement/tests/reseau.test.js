@@ -1,8 +1,8 @@
 // Lien avec l'équipe (#347) : équipe locale (hors ligne) et équipe en ligne (sur la partie de la librairie).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BATTEMENT, equipeEnLigne, equipeLocale, SIGNAL_POSITION } from '../src/reseau/equipe.js';
-import { Abandon } from '../src/logique/equipe.js';
+import { abandonnerAttentes, attendreAnnonce, BATTEMENT, equipeEnLigne, equipeLocale, SIGNAL_POSITION } from '../src/reseau/equipe.js';
+import { Abandon, annonceAttendue } from '../src/logique/equipe.js';
 
 test('équipe locale : le joueur et son bot ; modifier() applique et prévient les écouteurs ; un abandon ne change rien', async () => {
     const equipe = equipeLocale({ moi: 'vous', bot: 'Nellie' });
@@ -69,4 +69,79 @@ test('équipe en ligne : état partagé par modifier(), positions par la brique 
     assert.deepEqual(positions, [['Bao', 5]], 'données vides ignorées');
     equipe.arreter();
     assert.equal(arretees, 1, 'débrancher l\'équipe arrête la brique');
+});
+
+// --- Attente garantie des annonces (#428) ------------------------------------------------------------------------
+
+/**
+ * Partie de la librairie simulée : `attendre()` vérifie la condition sur l'état partagé du serveur à chaque relecture
+ * (toutes les 5 ms ici), comme la librairie ; une publication manquée par le flux est rattrapée à la relecture suivante.
+ */
+function partieQuiRelit() {
+    const serveur = { partage: null, attentes: [] };
+    const partie = {
+        etat: () => ({ moi: 'Ada', joueurs: [], presents: [] }),
+        bots: () => [],
+        etatPartage: { actuel: () => (serveur.connu ? { etat: serveur.connu } : null) },
+        onEtatPartage: () => () => {},
+        positions: () => ({ envoyer: () => {}, onPosition: () => () => {}, oublier: () => {}, arreter: () => {} }),
+        attendre(condition, options) {
+            serveur.attentes.push(options);
+            return new Promise((fin) => {
+                const minuteur = setInterval(() => {
+                    if (options.signal?.aborted) { clearInterval(minuteur); fin(null); return; }
+                    const valeur = condition({ etape: 'en_cours' }, serveur.partage);
+                    if (valeur) { clearInterval(minuteur); serveur.connu = serveur.partage; fin(valeur); }
+                }, 5);
+            });
+        },
+    };
+    return { serveur, equipe: equipeEnLigne(partie) };
+}
+const patienter = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test('attente garantie (#428) : état de départ manqué, puis entrepôt ouvert plus tôt par un coéquipier, rattrapés par la relecture', async () => {
+    const { serveur, equipe } = partieQuiRelit();
+    const attentes = new Map();
+    const recus = [];
+    // Partie lancée, l'état de départ de l'arbitre n'est pas arrivé (flux muet)
+    assert.equal(attendreAnnonce(equipe, attentes, annonceAttendue(null, 0), (v) => recus.push(v)), true);
+    assert.equal(attendreAnnonce(equipe, attentes, annonceAttendue(null, 0), (v) => recus.push(v)), false, 'une attente par annonce');
+    await patienter(20);
+    assert.deepEqual(recus, []);
+    serveur.partage = { entrepot: 0, debut: 1000, fin: false };
+    await patienter(20);
+    assert.deepEqual(recus, [serveur.partage], 'état de départ relu');
+    assert.deepEqual(serveur.attentes[0].nom, 'etat-depart');
+    assert.equal(equipe.actuel(), serveur.partage, 'la plus récente connue de l’équipe');
+
+    // Pause avant l'entrepôt 1 (ouverture à 31 000) : un coéquipier clique « Entrepôt suivant » à 12 000
+    const pause = { entrepot: 1, debut: 31_000, fin: false };
+    const annonce = annonceAttendue(pause, 10_000);
+    assert.equal(annonce.delaiMax, 21_000, 'jusqu’à l’ouverture prévue, au plus');
+    serveur.partage = pause;
+    attendreAnnonce(equipe, attentes, annonce, (v) => recus.push(v));
+    await patienter(20);
+    assert.equal(recus.length, 1, 'rien de neuf pendant la pause');
+    serveur.partage = { ...pause, debut: 12_000 };
+    await patienter(20);
+    assert.deepEqual(recus.at(-1), { entrepot: 1, debut: 12_000, fin: false }, 'ouverture avancée relue');
+    assert.equal(serveur.attentes[1].delaiMax, 21_000);
+    assert.equal(attentes.size, 0);
+});
+
+test('attente garantie (#428) : rien à attendre en jeu, à la fin ou hors ligne ; abandon quand l’équipe est débranchée', async () => {
+    assert.equal(annonceAttendue({ entrepot: 0, debut: 1000, fin: false }, 5000), null, 'en jeu');
+    assert.equal(annonceAttendue({ entrepot: 2, debut: 1000, fin: true }, 0), null, 'partie finie');
+    assert.equal(attendreAnnonce(equipeLocale({ moi: 'vous', bot: 'Nellie' }), new Map(), annonceAttendue(null, 0), () => {}), false, 'hors ligne');
+    const { serveur, equipe } = partieQuiRelit();
+    const attentes = new Map();
+    const recus = [];
+    attendreAnnonce(equipe, attentes, annonceAttendue(null, 0), (v) => recus.push(v));
+    abandonnerAttentes(attentes);
+    assert.equal(attentes.size, 0);
+    serveur.partage = { entrepot: 0, debut: 0, fin: false };
+    await patienter(20);
+    assert.deepEqual(recus, [], 'abandonnée : rien n’est appliqué');
+    assert.ok(serveur.attentes[0].signal.aborted);
 });

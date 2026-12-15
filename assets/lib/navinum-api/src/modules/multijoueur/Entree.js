@@ -14,6 +14,9 @@
  * - `salle` d'un invité : joueurs, code (sans partage : seul le créateur partage), « Quitter la partie » ;
  * - `null` : la partie est commencée ou finie, le jeu affiche ses propres écrans.
  * Ouvrir le lien partagé (`?nvgroupe=<code>`) fait entrer directement dans la partie ({@link Entree#demarrer}).
+ *
+ * Dans la salle d'attente, le départ est attendu avec relecture ({@link Partie#attendre}, nom `depart`, #428) : un
+ * téléphone dont le flux temps réel est muet ne reste pas dans la salle quand la partie a été lancée.
  * @module multijoueur/Entree
  */
 import { erreurs } from '../erreurs/Erreurs.js';
@@ -135,11 +138,31 @@ export class Entree {
         this.copie = false;
         this.occupe = false;
         this.ecouteurs = [];
+        /** Attente garantie du départ en cours (salle d'attente, #428) : son `AbortController`. @private */
+        this.attenteDepart = null;
         this.arret = partie.onChange((etat, avant) => {
             if (etat.etape !== avant.etape) this.erreur = null;
             if (etat.etape === 'hors' && avant.etape !== 'hors') Object.assign(this, { ecranLocal: 'choix', code: '', copie: false, message: '' });
+            this.attendreDepart(etat);
             this.notifier();
         });
+        this.attendreDepart(partie.etat());
+    }
+
+    /**
+     * Salle d'attente : attente garantie du départ (#428). Le flux temps réel peut manquer la publication du départ
+     * (téléphone en veille, flux muet) : {@link Partie#attendre} relit l'état à intervalle croissant jusqu'à ce que la
+     * partie quitte la salle (commencée, ou joueur sorti). Une seule attente à la fois ; abandonnée par
+     * {@link Entree#detruire}, ou par la librairie quand le joueur quitte la partie.
+     * @private
+     */
+    attendreDepart(etat) {
+        if (etat.etape !== 'lobby' || this.attenteDepart || typeof this.partie.attendre !== 'function') return;
+        const controle = new AbortController();
+        this.attenteDepart = controle;
+        this.partie.attendre(e => e.etape !== 'lobby', { nom: 'depart', signal: controle.signal })
+            .catch(() => null)
+            .then(() => { if (this.attenteDepart === controle) this.attenteDepart = null; });
     }
 
     /** Nom du jeu affiché. @returns {string} */
@@ -360,6 +383,8 @@ export class Entree {
     /** Cesse de suivre la partie. */
     detruire() {
         if (this.arret) this.arret();
+        if (this.attenteDepart) this.attenteDepart.abort();
+        this.attenteDepart = null;
         this.ecouteurs = [];
     }
 }

@@ -5,7 +5,7 @@
  */
 import { changerVies, finir, rendreJoueur, replacerDistant, retirerJoueur } from '../logique/moteur.js';
 import {
-    DECOMPTE, INTERVALLE_ENNEMIS, PAUSE_ENTRE_MANCHES, SIGNAL, aEnvoyer, annoncesEnvoyees, appliquerEnnemis, appliquerInstantane, appliquerSignal,
+    DECOMPTE, INTERVALLE_ENNEMIS, abandonnerAttentes, annonceDeFin, annonceDeManche, attendreAnnonce, PAUSE_ENTRE_MANCHES, SIGNAL, aEnvoyer, annoncesEnvoyees, appliquerEnnemis, appliquerInstantane, appliquerSignal,
     appliquerTotaux, champsAnnonces, creerAnnonces, creerEmetteur, creerSuiveur, devenirHote, etatDesEnnemis,
     finPrete, instantane, instantaneAEcrire, lireInstantane, noter, noterEvenements, numeroDeDepart, suivre, tempsRestant, totauxComplets, totauxDe,
 } from '../logique/reseau.js';
@@ -31,7 +31,7 @@ export function enReseau() {
 export async function entrerEnReseau(manifest) {
     api.horloge.synchroniser?.()?.catch?.(() => null); // heure du serveur : départs et fins des manches
     const partie = api.multijoueur.partie({ interactif: manifest?.id });
-    jeu.reseau = { partie, commencee: false, hote: false, manches: {}, fins: {} };
+    jeu.reseau = { partie, commencee: false, hote: false, manches: {}, fins: {}, attentes: new Map() };
     partie.onChange((e) => surPartie(e));
     partie.onSignal((s) => surSignal(s));
     partie.onEtatPartage(({ etat }) => surEtatPartage(etat));
@@ -116,6 +116,14 @@ export function preparerManche() {
     r.hote = null;
     majHote();
     majPresents(r.partie.etat());
+    // Fin annoncée par l'hôte : relue tant qu'elle manque (#428), jusqu'à l'attente de la manche suivante
+    const numero = partie.numero;
+    attendreAnnonce(r.partie, r.attentes, `fin-${numero}`, annonceDeFin(numero), (cause) => surEtatPartage({ fins: { [numero]: cause } }));
+}
+
+/** Fin de la partie en réseau (écran de fin) : plus aucune annonce à attendre. */
+export function arreterAttentes() {
+    if (jeu.reseau?.attentes) abandonnerAttentes(jeu.reseau.attentes);
 }
 
 /**
@@ -390,6 +398,11 @@ export function attendreManche(numero) {
         el('h2', {}, `Manche ${numero + 1} / ${jeu.niveaux.length}`), texte,
         el('p', { class: 'nv-petit nv-doux' }, 'Tous les mineurs partent ensemble.')));
     reperer('manche.attente', { manche: numero, connue: Number.isFinite(r.manches[numero]) });
+    // Annonce de l'hôte manquée (veille, flux muet) : relue à intervalle croissant jusqu'à ce qu'elle arrive (#428)
+    abandonnerAttentes(r.attentes);
+    if (!Number.isFinite(r.manches[numero])) {
+        attendreAnnonce(r.partie, r.attentes, `manche-${numero}`, annonceDeManche(numero), (debut) => surEtatPartage({ manches: { [numero]: debut } }));
+    }
     const tic = () => {
         const debut = r.manches[numero];
         if (!Number.isFinite(debut)) {

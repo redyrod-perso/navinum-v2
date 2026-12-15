@@ -286,6 +286,25 @@ export function revenirAvantBlocage(etat, ctx, { echeance = null, horloge = Date
 }
 
 /**
+ * Annonce attendue de l'état partagé (#428), à confier à l'attente garantie (`attendreAnnonce`, `reseau/equipe.js`) :
+ * - sans état partagé (partie lancée, état de départ pas encore reçu) : l'état de départ écrit par l'arbitre ;
+ * - pendant la pause avant l'entrepôt `n` : son ouverture avancée par un coéquipier (« Entrepôt suivant »), ou un autre
+ *   entrepôt ; l'attente s'arrête d'elle-même à l'heure prévue (`delaiMax`), l'entrepôt s'ouvrant alors ici aussi.
+ * Null sinon (en jeu, les actions de l'équipe arrivent sans cesse ; partie finie).
+ * @returns {{ nom: string, condition: function(*, *): *, delaiMax?: number } | null}
+ */
+export function annonceAttendue(etat, maintenant) {
+    if (!etat) return { nom: 'etat-depart', condition: (_e, partage) => partage || null };
+    if (etat.fin || !(maintenant < etat.debut)) return null;
+    const { entrepot, debut } = etat;
+    return {
+        nom: `entrepot-${entrepot}-${debut}`,
+        condition: (_e, partage) => (partage && (partage.entrepot !== entrepot || partage.debut !== debut || partage.fin) ? partage : null),
+        delaiMax: debut - maintenant,
+    };
+}
+
+/**
  * « Entrepôt suivant » (#360), par n'importe quel joueur pendant la pause : l'entrepôt `ctx.entrepot`, annoncé, ouvre
  * tout de suite. Abandon s'il est déjà ouvert (un coéquipier a cliqué, ou la pause est finie).
  */

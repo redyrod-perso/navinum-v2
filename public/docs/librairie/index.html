@@ -894,6 +894,10 @@ if (!(await partie.reprendre())) await entree.demarrer();   // ?nvgroupe=&lt;cod
 minimum : <code>JOUEURS_INSUFFISANTS</code>.</li>
 <li>Rendu propre au jeu : <code>entree.modele()</code> / <code>entree.onChange(modele =&gt; …)</code> et les actions (<code>creer</code>, <code>saisir</code>,
 <code>rejoindre</code>, <code>partager</code>, <code>copier</code>, <code>lancer</code>, <code>quitter</code>…). Fonctions seules : <code>NavinumAPI.Entree.outils</code>.</li>
+<li><strong>Départ garanti</strong> (0.65.0, #428) : dans la salle d'attente, les écrans communs attendent le départ par
+<code>partie.attendre()</code> (nom <code>depart</code> dans le journal) : un téléphone dont le flux est muet passe quand même au jeu,
+la relecture déclenchant <code>onChange</code> comme une publication. Le jeu n'a rien à ajouter ; <code>entree.detruire()</code>
+abandonne l'attente (quitter la partie aussi).</li>
 </ul>
 <h3>Créer un groupe et inviter (#105)</h3>
 <p>Pour un jeu en ligne, l'<strong>hôte</strong> crée le groupe et partage un <strong>code court</strong> ou un <strong>lien</strong> ; il n'y a pas de recherche
@@ -928,13 +932,44 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
 </li>
 <li>
 <p>Temps réel sur le canal <strong>privé</strong> de la partie (jeton remis par le serveur, renouvelé s'il expire), état relu à
-chaque (re)connexion, reprise sans perte après une coupure ; <code>etat.presents</code> = joueurs connectés en ce moment, sans ceux marqués <code>parti</code> (page fermée ou rechargée, #357) ;
+chaque (re)connexion, reprise sans perte après une coupure ;
+<strong>retour de la page</strong> (0.63.0, #428) : quand la page redevient visible (sortie de veille), est restaurée ou retrouve
+le réseau, l'état de la session et l'état partagé sont relus tout de suite (journal <code>etat.relu</code>, cause <code>retour</code>,
+<code>restauree</code> ou <code>en-ligne</code>) ; si le flux n'a toujours rien reçu 4 s plus tard, il est relancé
+(<code>connexion.relancee</code>). Une annonce publiée pendant la veille (départ, manche suivante) arrive ainsi au retour ; pour une attente,
+<code>partie.attendre()</code> relit en plus à intervalle croissant (0.64.0, voir « Attente garantie ») ; <code>etat.presents</code> = joueurs connectés en ce moment, sans ceux marqués <code>parti</code> (page fermée ou rechargée, #357) ;
 <code>etat.debut</code> = heure absolue du démarrage côté serveur (<code>api.horloge.ecoule(etat.debut)</code>).</p>
 </li>
 <li>
 <p>Après la fin, les scores continuent d'arriver (joueurs qui finissent après nous) ; notre score n'est jamais écrasé
 par un état plus ancien.</p>
 </li>
+</ul>
+<h3>Attente garantie : <code>partie.attendre()</code> (#428)</h3>
+<blockquote>
+<p>Depuis la version 0.64.0</p>
+</blockquote>
+<p>Un jeu qui attend une information (le départ de la partie dans le salon, l'annonce de la manche suivante par l'hôte
+dans l'état partagé) ne doit jamais dépendre d'une seule publication : un téléphone en veille ou un flux muet la
+manque. <code>attendre(condition, options)</code> la garantit :</p>
+<pre class="prettyprint source lang-javascript"><code>// Salon → jeu
+await partie.attendre((etat) => etat.etape === 'en_cours', { nom: 'depart' });
+// Annonce de l'hôte dans l'état partagé ; abandon au bout d'une minute
+const manche = await partie.attendre((etat, partage) => partage?.manches?.[3], { nom: 'manche-3', delaiMax: 60000 });
+if (manche === null) afficherAttenteTropLongue();
+</code></pre>
+<ul>
+<li><code>condition(etat, partage)</code> reçoit l'état de la partie et le contenu de l'état partagé connu (null s'il n'a jamais été
+lu) ; elle est vérifiée tout de suite, puis à chaque changement de l'un ou de l'autre. La promesse rend la <strong>valeur</strong>
+qu'elle renvoie dès qu'elle est vraie.</li>
+<li>Tant qu'elle ne l'est pas, la librairie relit l'état de la session et l'état partagé après <strong>2 s, 4 s, puis toutes
+les 8 s</strong> (<code>Partie.INTERVALLES_ATTENTE</code>). Ces relectures passent aussi par <code>onChange</code> et <code>onEtatPartage</code>.</li>
+<li>Abandon : <code>delaiMax</code> (ms) dépassé, <code>signal</code> (<code>AbortController</code>) abandonné, partie quittée → la promesse rend <code>null</code>
+(jamais d'erreur, sauf celle levée par la condition elle-même). Hors d'une partie : <code>null</code> tout de suite si la
+condition n'est pas déjà remplie.</li>
+<li>Journal (#425) : <code>attente.debut</code>, puis <code>attente.satisfaite</code> ou <code>attente.abandonnee</code> (<code>nom</code>, <code>duree</code> en ms,
+<code>relectures</code>, <code>cause</code> : <code>delai</code>, <code>signal</code>, <code>sortie</code>, <code>erreur</code>) ; chaque relecture est un <code>etat.relu</code> de cause
+<code>attente</code>. <code>nom</code> est un repère du jeu : jamais de donnée personnelle.</li>
 </ul>
 <h3>Signaux éphémères : positions, signaux prédéfinis, réactions (#255)</h3>
 <blockquote>
@@ -1152,7 +1187,9 @@ NavinumAPI.arcade.vies(2, 3);           // [true, true, false]
 <li><strong>Canaux privés</strong> : l'API remet une autorisation <code>{ hub, jeton, expire, topics }</code> ; la librairie envoie le jeton
 au hub dans l'en-tête <code>Authorization</code> (lecteur SSE sur <code>fetch</code>, pas d'<code>EventSource</code>).</li>
 <li><strong>Reprise après coupure</strong> : reconnexion automatique (1 s, doublée jusqu'à 30 s), <code>Last-Event-ID</code> renvoyé, le hub
-rejoue ce qui a été manqué ; <code>onOpen</code> à chaque (re)connexion pour relire l'état complet.</li>
+rejoue ce qui a été manqué ; <code>onOpen</code> à chaque (re)connexion pour relire l'état complet. La fonction d'arrêt
+renvoyée porte <code>stop.relancer()</code> (reconnexion immédiate avec <code>Last-Event-ID</code>, pour un flux resté muet) et
+<code>stop.derniereReception()</code> (heure des dernières données reçues du hub) (0.63.0, #428).</li>
 <li><strong>Présence</strong> : qui est connecté au canal (<code>payload</code> du jeton, ex. <code>{ joueur: 'Léa' }</code>) : liste lue à la connexion et
 relue à chaque reconnexion, puis arrivées et départs en direct (événements d'abonnement du hub, « subscription » ou
 « Subscription » ; corrigé en 0.41.1). La lecture donne aussi le dernier événement du hub (en-tête <code>Link</code> de la

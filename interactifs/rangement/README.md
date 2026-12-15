@@ -109,6 +109,11 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
 - **Temps commun et reprise** : `debut` dans l'état partagé (heure du serveur) ; une page rechargée revient dans la
   partie (`partie.reprendre()`, `x-navinum.retour.delai` = 300 s) au même entrepôt, au même état et au même temps
   restant ; son docker repart du départ de l'entrepôt jusqu'à son premier pas.
+- **Attente garantie des annonces (0.10.0, #428)** : l'état de départ écrit par l'arbitre et, pendant la pause,
+  l'ouverture avancée de l'entrepôt suivant par un coéquipier sont attendus par `partie.attendre()` de la librairie
+  (`annonceAttendue()` de `logique/equipe.js`, `attendreAnnonce()` de `reseau/equipe.js`, testés) : tant qu'ils
+  manquent (téléphone en veille, flux muet), l'état partagé est relu (2 s, 4 s, puis 8 s). Le départ de la partie
+  (salle d'attente) est attendu par les écrans communs de la librairie.
 - **Écrans** : avant le premier entrepôt, une annonce commune (lieu, temps, « L'ordre compte », compte à rebours,
   « Commencer ») ; entre deux entrepôts, le plateau réglé avec le bilan et « Entrepôt suivant » (#360) ; pendant un
   vote, la question remplace les outils.

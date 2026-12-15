@@ -107,7 +107,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.commandes` | **Clavier et joystick communs** (#427) : flèches, ZQSD, WASD, Entrée ; joystick tactile à droite, sous le pouce | `ecouter({ actif, onAction })` → `direction()`, `onChange()`, `arreter()` ; `NavinumAPI.commandes.directionCardinale(d)` |
 | `api.arcade` | **Score façon arcade dans le jeu** (#427) : chiffres à largeur fixe, vies en cœurs | `creer(parent, { vies })` → `score(n)`, `vies(r)` ; `formaterScore(n)` |
 | `api.pleinEcran` | Plein écran de la page (masqué si impossible, iPhone) ; orientation verrouillée en plein écran (Android) | `possible()`, `basculer()`, `onChange()`, `verrouillerOrientation('landscape')` |
-| `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur, **signaux éphémères** (positions, signaux prédéfinis, réactions) | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `exclure`, `demarrer`, `verifier`, `terminer`, `signaler`, `onSignal`, `etatPartage` (`lire`, `ecrire`, `modifier`, `actuel`), `onEtatPartage`, `part`, `onPart`, `partager` ; `codeInvitation()` |
+| `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur, **signaux éphémères** (positions, signaux prédéfinis, réactions) | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `exclure`, `demarrer`, `verifier`, `terminer`, `signaler`, `onSignal`, `etatPartage` (`lire`, `ecrire`, `modifier`, `actuel`), `onEtatPartage`, `attendre` (attente garantie), `part`, `onPart`, `partager` ; `codeInvitation()` |
 | `api.horloge` | Heure du serveur, chrono commun | `synchroniser()`, temps restant avant une échéance |
 | `api.tempsReel.journal` | **Repères du journal temps réel** (#425) : ce qui s'est passé sur chaque appareil pendant une partie (le reste est noté seul) | `noter('manche.depart', { manche: 3 })`, voir ci-dessous |
 | `api.gamification` | Événements de jeu → XP et médailles (règles du manifeste) | `evenement(type, payload)`, `medailles()` |
@@ -476,10 +476,52 @@ await partie.etatPartage.modifier(etat => ({ ...etat, objets: { ...etat?.objets,
   (`resolus`, `passes`, `fin`) et du dernier état partagé, de la même façon sur chaque appareil (ex. la malle à
   ranger, `finParLeServeur()` dans `interactifs/rangement/src/logique/epreuve.js`).
 
+### Ne jamais attendre une annonce sans relecture (`partie.attendre`, 0.64.0, #428)
+
+Règle : un écran « En attente de l'hôte… » ou « En attente du départ… » ne doit **jamais** dépendre d'une seule
+publication du hub, ni d'une boucle locale qui regarde un état qui ne bouge plus. Un téléphone en veille, un flux muet
+ou une coupure réseau font manquer l'annonce, et le joueur reste bloqué (partie de test du 11/12 : la manche 3 n'a pas
+démarré pour un joueur). Toute attente passe par `partie.attendre()` :
+
+```javascript
+// Salon → jeu (passage à en_cours)
+await partie.attendre((etat) => etat.etape === 'en_cours', { nom: 'depart' });
+
+// Annonce de l'hôte (ou de l'arbitre) dans l'état partagé
+const annonce = await partie.attendre((etat, partage) => partage?.manches?.[numero], { nom: `manche-${numero}`, delaiMax: 60000 });
+if (annonce === null) return;   // abandon : délai dépassé, partie quittée, ou signal du jeu
+```
+
+- La condition reçoit l'état de la partie et le contenu de l'état partagé ; elle est vérifiée à chaque changement, et
+  la librairie **relit** l'état de la session et l'état partagé après 2 s, 4 s, puis toutes les 8 s tant qu'elle
+  n'est pas remplie. L'annonce manquée est donc rattrapée en quelques secondes, même si le flux est muet.
+- La promesse rend la valeur de la condition (ex. les données de la manche), ou `null` si l'attente est abandonnée
+  (`delaiMax`, `signal` d'un `AbortController` quand le jeu change d'écran, partie quittée) : prévoir ce cas.
+- `nom` est un repère du journal (`attente.debut`, `attente.satisfaite`, `attente.abandonnee`) : la chronologie
+  (`app:temps-reel:chronologie`) montre combien de temps chaque joueur a attendu et combien de relectures il a fallu.
+  Jamais de nom de joueur ni de texte saisi dedans.
+- Remplacer une boucle `setInterval` qui regarde `partie.etatPartage.actuel()` par `attendre()` : l'ancienne boucle
+  ne relit rien et attend pour toujours si l'annonce est perdue.
+- **Salle d'attente** : les écrans communs (`api.multijoueur.entree`, 0.65.0) attendent déjà le départ ainsi ; un jeu
+  qui les utilise n'a rien à ajouter pour le passage au jeu. Un salon propre au jeu (comme celui du modèle) le fait
+  lui-même : `src/logique/attente.js` du modèle (`attendreAnnonce()`, une attente par nom, abandon par
+  `AbortController`).
+- **Exemples dans les jeux** (#428, partie 3/3) : Dévoilement attend le départ de chaque manche et la fin annoncée
+  par l'hôte (`manche-<n>`, `fin-<n>`) ; la Malle à ranger attend l'état de départ de l'arbitre et, pendant la pause,
+  l'ouverture avancée de l'entrepôt suivant (`delaiMax` = fin de la pause). Une attente se teste avec une partie
+  simulée dont `attendre()` relit un « serveur » : l'annonce y est écrite sans être publiée, la relecture la rattrape.
+
 ### Repères du journal temps réel (`api.tempsReel.journal.noter`, 0.57.0, #425)
 
 Pendant une partie, la librairie note seule ce qui se passe côté joueur (connexions au hub, reconnexions avec ou sans
-`Last-Event-ID`, événements reçus, relectures de l'état, page cachée ou revenue) et l'envoie au serveur. Le jeu
+`Last-Event-ID`, événements reçus, relectures de l'état et leur cause, page cachée ou revenue, flux relancé) et
+l'envoie au serveur.
+
+**Retour de veille** (0.63.0, #428) : quand la page redevient visible, est restaurée ou retrouve le réseau, la librairie
+relit seule l'état de la session et l'état partagé, puis relance le flux s'il reste muet. Ce qui a été publié pendant
+la veille arrive donc par `onChange` / `onEtatPartage` comme une publication ordinaire : le jeu n'a rien à faire, à
+condition de **réagir à l'état reçu** (ex. `etat.etape === 'en_cours'`, clé de l'état partagé) et pas seulement à un
+événement passé. Le jeu
 ajoute ses **repères** aux moments qui comptent pour comprendre un incident (« la manche 3 n'a pas démarré chez un
 joueur ») :
 

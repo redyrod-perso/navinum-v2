@@ -65,6 +65,11 @@ npm run tournoi                       # bot (#334) : centaines de manches simul�
   - Journal temps réel (1.11.2, #425) : repères `manche.annoncee` / `manche.annonce-echec` (hôte), `manche.annonce-recue`,
     `manche.fin-recue`, `manche.attente`, `manche.depart` (`retard` en ms) par `api.tempsReel.journal.noter()`, pour
     savoir avec `app:temps-reel:chronologie` qui a reçu l'annonce de la manche suivante, et quand.
+  - **Attente garantie des annonces (1.15.0, #428)** : le départ de la manche suivante et la fin annoncée par l'hôte
+    sont attendus par `partie.attendre()` (librairie 0.64.0) : tant qu'ils manquent (téléphone en veille, flux muet),
+    l'état partagé est relu (2 s, 4 s, puis 8 s) ; un joueur ne reste plus « En attente de l'hôte… ». Repères du
+    journal `attente.*` (`manche-<n>`, `fin-<n>`, n à partir de 0) ; `attendreAnnonce` dans `src/logique/reseau.js`
+    (testé). Le départ de la partie (salle d'attente) est attendu par les écrans communs (librairie 0.65.0).
   - Salle d'attente `api.multijoueur` : créer une partie (groupe privé, au niveau à reprendre ou au premier : option
     `niveau` de la partie), la rejoindre par son code ou le lien d'invitation (« Inviter un proche dans le groupe » :
     feuille de partage, sinon copie) ; joueurs présents avec couleur, initiale et place de départ ; seul, le bot et son

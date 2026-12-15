@@ -7,6 +7,41 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.65.0] - 2026-12-14
+
+### Fixed
+- **Salle d'attente des écrans communs** (#428, partie 3/3) : `api.multijoueur.entree()` attend le départ de la partie
+  par l'attente garantie (`partie.attendre()`, nom `depart`) tant que le joueur est dans la salle d'attente. Un
+  téléphone dont le flux temps réel était muet (sans veille ni erreur) restait dans la salle alors que la partie avait
+  été lancée ; la relecture (2 s, 4 s, puis 8 s) le fait passer au jeu. Abandonnée par `entree.detruire()` ou en
+  quittant la partie. Rien à changer dans les jeux.
+
+## [0.64.0] - 2026-12-14
+
+### Added
+- **Attente garantie** `partie.attendre(condition, { delaiMax, signal, nom })` (#428, partie 2/3) : un jeu qui attend
+  une information (départ de la partie, annonce de l'hôte dans l'état partagé) ne dépend plus d'une seule
+  publication. La condition est vérifiée à chaque changement ; tant qu'elle n'est pas remplie, la librairie relit
+  l'état de la session et l'état partagé après 2 s, 4 s, puis toutes les 8 s (`Partie.INTERVALLES_ATTENTE`). La
+  promesse rend la valeur de la condition, ou `null` si le jeu abandonne (`delaiMax`, `signal`, partie quittée).
+  Journal : `attente.debut`, `attente.satisfaite` / `attente.abandonnee` (`nom`, `duree`, `relectures`, `cause`),
+  relectures en `etat.relu` de cause `attente`.
+
+## [0.63.0] - 2026-12-14
+
+### Fixed
+- **Retour de la page dans une partie** (#428, partie 1/3) : un téléphone qui sortait de veille gardait souvent un flux
+  temps réel à moitié mort et manquait les annonces publiées pendant la veille (départ de la partie, manche suivante) :
+  le joueur restait « en attente ». `api.multijoueur` relit maintenant l'état de la session et l'état partagé dès que
+  la page redevient visible (`visibilitychange`), est restaurée (`pageshow`) ou retrouve le réseau (`online`) ; si le
+  flux n'a rien reçu 4 s après le retour, il est relancé avec `Last-Event-ID`. Journal : `etat.relu` et
+  `etat-partage.relu` portent la `cause` (`connexion`, `retour`, `restauree`, `en-ligne`), `connexion.relancee` et
+  `connexion.coupee` (`relance: true`) notent la relance.
+
+### Added
+- `api.tempsReel.suivre()` : la fonction d'arrêt porte `relancer()` (reconnexion immédiate avec `Last-Event-ID`) et
+  `derniereReception()` (heure des dernières données reçues du hub).
+
 ## [0.61.0] - 2026-12-12
 
 ### Added

@@ -812,6 +812,10 @@ if (!(await partie.reprendre())) await entree.demarrer();   // ?nvgroupe=<code> 
   minimum : `JOUEURS_INSUFFISANTS`.
 - Rendu propre au jeu : `entree.modele()` / `entree.onChange(modele => …)` et les actions (`creer`, `saisir`,
   `rejoindre`, `partager`, `copier`, `lancer`, `quitter`…). Fonctions seules : `NavinumAPI.Entree.outils`.
+- **Départ garanti** (0.65.0, #428) : dans la salle d'attente, les écrans communs attendent le départ par
+  `partie.attendre()` (nom `depart` dans le journal) : un téléphone dont le flux est muet passe quand même au jeu,
+  la relecture déclenchant `onChange` comme une publication. Le jeu n'a rien à ajouter ; `entree.detruire()`
+  abandonne l'attente (quitter la partie aussi).
 
 ### Créer un groupe et inviter (#105)
 
@@ -841,10 +845,43 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
 
 - Le jeton de lancement (`api.launch()`) est transmis : le serveur impose le nombre maximum de joueurs du parcours.
 - Temps réel sur le canal **privé** de la partie (jeton remis par le serveur, renouvelé s'il expire), état relu à
-  chaque (re)connexion, reprise sans perte après une coupure ; `etat.presents` = joueurs connectés en ce moment, sans ceux marqués `parti` (page fermée ou rechargée, #357) ;
+  chaque (re)connexion, reprise sans perte après une coupure ;
+  **retour de la page** (0.63.0, #428) : quand la page redevient visible (sortie de veille), est restaurée ou retrouve
+  le réseau, l'état de la session et l'état partagé sont relus tout de suite (journal `etat.relu`, cause `retour`,
+  `restauree` ou `en-ligne`) ; si le flux n'a toujours rien reçu 4 s plus tard, il est relancé
+  (`connexion.relancee`). Une annonce publiée pendant la veille (départ, manche suivante) arrive ainsi au retour ; pour une attente,
+  `partie.attendre()` relit en plus à intervalle croissant (0.64.0, voir « Attente garantie ») ; `etat.presents` = joueurs connectés en ce moment, sans ceux marqués `parti` (page fermée ou rechargée, #357) ;
   `etat.debut` = heure absolue du démarrage côté serveur (`api.horloge.ecoule(etat.debut)`).
 - Après la fin, les scores continuent d'arriver (joueurs qui finissent après nous) ; notre score n'est jamais écrasé
   par un état plus ancien.
+
+### Attente garantie : `partie.attendre()` (#428)
+
+> Depuis la version 0.64.0
+
+Un jeu qui attend une information (le départ de la partie dans le salon, l'annonce de la manche suivante par l'hôte
+dans l'état partagé) ne doit jamais dépendre d'une seule publication : un téléphone en veille ou un flux muet la
+manque. `attendre(condition, options)` la garantit :
+
+```javascript
+// Salon → jeu
+await partie.attendre((etat) => etat.etape === 'en_cours', { nom: 'depart' });
+// Annonce de l'hôte dans l'état partagé ; abandon au bout d'une minute
+const manche = await partie.attendre((etat, partage) => partage?.manches?.[3], { nom: 'manche-3', delaiMax: 60000 });
+if (manche === null) afficherAttenteTropLongue();
+```
+
+- `condition(etat, partage)` reçoit l'état de la partie et le contenu de l'état partagé connu (null s'il n'a jamais été
+  lu) ; elle est vérifiée tout de suite, puis à chaque changement de l'un ou de l'autre. La promesse rend la **valeur**
+  qu'elle renvoie dès qu'elle est vraie.
+- Tant qu'elle ne l'est pas, la librairie relit l'état de la session et l'état partagé après **2 s, 4 s, puis toutes
+  les 8 s** (`Partie.INTERVALLES_ATTENTE`). Ces relectures passent aussi par `onChange` et `onEtatPartage`.
+- Abandon : `delaiMax` (ms) dépassé, `signal` (`AbortController`) abandonné, partie quittée → la promesse rend `null`
+  (jamais d'erreur, sauf celle levée par la condition elle-même). Hors d'une partie : `null` tout de suite si la
+  condition n'est pas déjà remplie.
+- Journal (#425) : `attente.debut`, puis `attente.satisfaite` ou `attente.abandonnee` (`nom`, `duree` en ms,
+  `relectures`, `cause` : `delai`, `signal`, `sortie`, `erreur`) ; chaque relecture est un `etat.relu` de cause
+  `attente`. `nom` est un repère du jeu : jamais de donnée personnelle.
 
 ### Signaux éphémères : positions, signaux prédéfinis, réactions (#255)
 
@@ -1068,7 +1105,9 @@ Module `api.tempsReel` (et `api.horloge`), sans affichage. Tout passe par le hub
 - **Canaux privés** : l'API remet une autorisation `{ hub, jeton, expire, topics }` ; la librairie envoie le jeton
   au hub dans l'en-tête `Authorization` (lecteur SSE sur `fetch`, pas d'`EventSource`).
 - **Reprise après coupure** : reconnexion automatique (1 s, doublée jusqu'à 30 s), `Last-Event-ID` renvoyé, le hub
-  rejoue ce qui a été manqué ; `onOpen` à chaque (re)connexion pour relire l'état complet.
+  rejoue ce qui a été manqué ; `onOpen` à chaque (re)connexion pour relire l'état complet. La fonction d'arrêt
+  renvoyée porte `stop.relancer()` (reconnexion immédiate avec `Last-Event-ID`, pour un flux resté muet) et
+  `stop.derniereReception()` (heure des dernières données reçues du hub) (0.63.0, #428).
 - **Présence** : qui est connecté au canal (`payload` du jeton, ex. `{ joueur: 'Léa' }`) : liste lue à la connexion et
   relue à chaque reconnexion, puis arrivées et départs en direct (événements d'abonnement du hub, « subscription » ou
   « Subscription » ; corrigé en 0.41.1). La lecture donne aussi le dernier événement du hub (en-tête `Link` de la

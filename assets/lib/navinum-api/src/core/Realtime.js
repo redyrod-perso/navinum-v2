@@ -110,7 +110,10 @@ function enTetes(jeton) {
  *        `connexion.erreur` (`statut` ou `erreur`), `jeton.renouvele`, `jeton.refuse` (`statut`)
  * @param {Function} [options.fetch] - Implémentation de `fetch` (tests)
  * @returns {function(): void} Fonction de désabonnement (idempotente). Fonction vide si `fetch` ou les flux
- *          (`ReadableStream`) n'existent pas dans l'environnement.
+ *          (`ReadableStream`) n'existent pas dans l'environnement. Elle porte deux méthodes (#428) :
+ *          `relancer()` ferme la connexion ouverte et se reconnecte tout de suite avec `Last-Event-ID` (flux muet
+ *          après une veille), et `derniereReception()` donne l'heure (`Date.now()`) des dernières données reçues du hub
+ *          (événements, présence ou commentaires de maintien), `null` avant la première.
  */
 export function subscribe(hubUrl, topics, onMessage, options = {}) {
     const noop = () => {};
@@ -140,6 +143,9 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
     let echecs = 0;
     let renouvele = false;
     let coupeLe = null;
+    let ouverte = false;
+    let relance = false;
+    let recuLe = null;
 
     const erreur = (e) => { if (options.onError) options.onError(e); };
 
@@ -184,6 +190,7 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
         for (;;) {
             const { value, done } = await lecteur.read();
             if (done || arrete) break;
+            recuLe = Date.now();
             tampon += decodeur.decode(value, { stream: true });
             let fin;
             while ((fin = tampon.search(/\r\n\r\n|\n\n|\r\r/)) !== -1) {
@@ -196,6 +203,7 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
 
     async function connecter() {
         if (arrete) return;
+        minuterie = null;
         controleur = new AbortController();
         const headers = { Accept: 'text/event-stream', ...enTetes(jeton) };
         const depuis = dernierId;
@@ -245,6 +253,8 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
         const ouverteLe = Date.now();
         echecs = 0;
         renouvele = false;
+        ouverte = true;
+        recuLe = ouverteLe;
         if (options.onOpen) {
             try { options.onOpen(); } catch (e) { log('Erreur dans onOpen', e); }
         }
@@ -252,21 +262,44 @@ export function subscribe(hubUrl, topics, onMessage, options = {}) {
             await lire(reponse.body);
         } catch (e) {
             if (arrete) return;
-            erreur(e);
+            if (!relance) erreur(e);
         }
+        ouverte = false;
         if (arrete) return;
         coupeLe = Date.now();
+        if (relance) {
+            // Fermée par relancer() : reconnexion immédiate, sans attente ni erreur
+            relance = false;
+            journal('connexion.coupee', { duree: coupeLe - ouverteLe, relance: true });
+            connecter();
+            return;
+        }
         journal('connexion.coupee', { duree: coupeLe - ouverteLe });
         planifier(); // flux terminé ou coupé : reconnexion avec Last-Event-ID
     }
 
     connecter();
 
-    return () => {
+    const arreter = () => {
         arrete = true;
         if (minuterie) clearTimeout(minuterie);
         if (controleur) controleur.abort();
     };
+    arreter.relancer = () => {
+        if (arrete) return;
+        if (ouverte) {
+            relance = true;
+            controleur.abort();
+        } else if (minuterie) {
+            // En attente de reconnexion : tout de suite
+            clearTimeout(minuterie);
+            echecs = 0;
+            connecter();
+        }
+        // Connexion en cours : rien à faire, elle s'ouvre
+    };
+    arreter.derniereReception = () => recuLe;
+    return arreter;
 }
 
 /**

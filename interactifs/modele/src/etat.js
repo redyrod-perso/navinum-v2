@@ -16,4 +16,6 @@ export const etatLocal = {
     nom: document.title.split(' — ')[0], config: null, partie: null, pseudo: '', groupes: [], erreur: null, occupe: false,
     enigme: 0, retour: null, finEnvoyee: false, memoire: memoireDepart(null), recordBattu: false, regles: false,
     enigmeFocalisee: null,
+    /** Attentes garanties en cours (#428, `logique/attente.js`) : nom → AbortController. */
+    attentes: new Map(),
 };

@@ -1893,7 +1893,10 @@ nouveau jeton est refusé aussi, l'abonnement s'arrête (<code>onError</code>).<
         
 <div class="param-desc">
     <p>Fonction de désabonnement (idempotente). Fonction vide si <code>fetch</code> ou les flux
-(<code>ReadableStream</code>) n'existent pas dans l'environnement.</p>
+(<code>ReadableStream</code>) n'existent pas dans l'environnement. Elle porte deux méthodes (#428) :
+<code>relancer()</code> ferme la connexion ouverte et se reconnecte tout de suite avec <code>Last-Event-ID</code> (flux muet
+après une veille), et <code>derniereReception()</code> donne l'heure (<code>Date.now()</code>) des dernières données reçues du hub
+(événements, présence ou commentaires de maintien), <code>null</code> avant la première.</p>
 </div>
 
 

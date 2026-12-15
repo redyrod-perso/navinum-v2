@@ -233,6 +233,19 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   au hub, relectures, page cachée ou revenue, repères du jeu) envoyé par lots à `POST /api/session/{id}/journal`
   (`App\TempsReel\JournalNavigateur` : forme et limites ; débit `journal_navigateur`), lignes `navigateur.<événement>`
   datées de l'événement (horloge commune). Lecture : `app:temps-reel:chronologie` (voir `environnements.md`).
+- **Retour de la page** (#428, librairie 0.63.0) : sortie de veille (`visibilitychange`), page restaurée (`pageshow`)
+  ou réseau retrouvé (`online`) → `api.multijoueur` relit tout de suite l'état de la session et l'état partagé
+  (`etat.relu` / `etat-partage.relu` avec `cause` : `connexion`, `retour`, `restauree`, `en-ligne`) ; flux resté muet
+  4 s après le retour (`Partie.VERIFICATION_RETOUR`) → relancé avec `Last-Event-ID` (`connexion.relancee`). Une
+  annonce publiée pendant la veille n'est plus perdue tant que le jeu réagit à l'état (pas à l'événement seul).
+- **Attente garantie** (#428, librairie 0.64.0) : `partie.attendre(condition, { delaiMax, signal, nom })` attend le
+  départ ou une annonce de l'état partagé en relisant l'état de la session et l'état partagé à intervalle croissant
+  (2 s, 4 s, puis 8 s, `Partie.INTERVALLES_ATTENTE`) tant que la condition n'est pas remplie ; `null` si le jeu
+  abandonne. Journal : `attente.debut`, `attente.satisfaite` / `attente.abandonnee`, relectures `etat.relu` de cause
+  `attente`. Règle pour les jeux : aucune attente d'annonce sans relecture (kit du développeur).
+  Appliquée (partie 3/3, librairie 0.65.0) : salle d'attente des écrans communs (`depart`, pour tous les jeux qui les
+  utilisent : quiz, 7 différences, Archives oubliées, Malle à ranger, Dévoilement), salon du modèle, manches et fins
+  de Dévoilement, état de départ et pause de la Malle à ranger. WorldTrip joue seul : rien à attendre.
 - **Présence** : API d'abonnements de Mercure (`subscriptions` dans le Caddyfile) ; le jeton porte `{ joueur }`.
   `api.tempsReel.suivre(abonnement, { presence: true, onPresence })`.
 - **Protocole Mercure 0.x** (`protocol_version: '0.x'` dans `config/packages/mercure.yaml`, mercure-bundle ≥ 0.6
