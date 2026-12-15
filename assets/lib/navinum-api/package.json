@@ -18,6 +18,7 @@
     "./multijoueur": "./src/modules/multijoueur/index.js",
     "./memoire": "./src/modules/memoire/index.js",
     "./plein-ecran": "./src/modules/pleinEcran/index.js",
+    "./editeur": "./src/modules/editeur/index.js",
     "./temps-reel": "./src/modules/tempsReel/index.js",
     "./voix": "./src/modules/voix/index.js",
     "./avatar": "./src/modules/avatar/index.js",

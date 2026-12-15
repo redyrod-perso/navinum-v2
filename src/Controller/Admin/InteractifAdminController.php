@@ -14,6 +14,7 @@ use App\Form\InteractifType;
 use App\Service\ConfigSchema;
 use App\Service\JsonLisible;
 use App\Service\LaunchService;
+use App\Service\EditeurInteractif;
 use App\Service\MediasConfiguration;
 use App\Service\ManifestImporter;
 use App\Service\OngletsConfiguration;
@@ -38,6 +39,7 @@ final class InteractifAdminController extends AbstractCrudController
         private readonly ManifestImporter $importer,
         private readonly LaunchService $launch,
         private readonly MediasConfiguration $medias,
+        private readonly EditeurInteractif $editeurs,
     ) {
         parent::__construct($em);
     }

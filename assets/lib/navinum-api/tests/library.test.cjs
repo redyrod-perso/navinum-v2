@@ -4988,3 +4988,88 @@ test('présence (#400) : une page quittée ne compte plus, même gardée en mém
         delete global.window;
     }
 });
+
+// --- Éditeur dédié d'un interactif (#411) ---
+function fenetreEditeur(href = 'http://interactif.localhost:8002/interactifs/x/editeur/index.html?admin=http%3A%2F%2Flocalhost%3A8002') {
+    const ecouteurs = new Set();
+    const envoyes = [];
+    const parent = { postMessage: (message, origine) => envoyes.push({ message, origine }) };
+    const f = {
+        location: { href },
+        parent,
+        addEventListener: (type, e) => ecouteurs.add(e),
+        removeEventListener: (type, e) => ecouteurs.delete(e),
+    };
+    f.recevoir = (data, { origin = 'http://localhost:8002', source = parent } = {}) => ecouteurs.forEach((e) => e({ data, origin, source }));
+    return { f, envoyes, ecouteurs };
+}
+
+test('editeur : disponible seulement ouvert par l’admin (origine ?admin= valide, page encadrée)', async () => {
+    assert.equal(new NavinumAPI.Editeur({ fenetre: fenetreEditeur().f }).origineAdmin(), 'http://localhost:8002');
+    for (const href of ['http://i/e.html', 'http://i/e.html?admin=javascript%3Aalert(1)', 'http://i/e.html?admin=http%3A%2F%2Flocalhost%3A8002%2Fadmin', 'http://i/e.html?admin=*']) {
+        const ed = new NavinumAPI.Editeur({ fenetre: fenetreEditeur(href).f });
+        assert.equal(ed.disponible(), false, href);
+        await assert.rejects(ed.lire(), (e) => e.code === 'EDITEUR_HORS_ADMIN');
+    }
+    // Page ouverte seule (pas d'iframe) : parent === window
+    const { f } = fenetreEditeur();
+    f.parent = f;
+    assert.equal(new NavinumAPI.Editeur({ fenetre: f }).disponible(), false);
+    const api = new NavinumAPI({ baseURL: 'http://localhost' });
+    assert.ok(api.editeur instanceof NavinumAPI.Editeur);
+});
+
+test('editeur : lire et proposer par postMessage vers l’origine de l’admin, réponses d’une autre origine ignorées', async () => {
+    const { f, envoyes } = fenetreEditeur();
+    const ed = new NavinumAPI.Editeur({ fenetre: f });
+    const lecture = ed.lire();
+    assert.equal(envoyes.length, 1);
+    assert.equal(envoyes[0].origine, 'http://localhost:8002', 'jamais « * »');
+    const { id, type, protocole } = envoyes[0].message;
+    assert.equal(type, 'lire');
+    assert.equal(protocole, 'navinum-editeur');
+    const reponse = { protocole: 'navinum-editeur', type: 'reponse', id, resultat: { config: { a: 1 }, schema: {}, medias: {}, erreurs: [] } };
+    f.recevoir({ ...reponse, resultat: { config: { piege: true } } }, { origin: 'http://evil.example' });
+    f.recevoir({ ...reponse, resultat: { config: { piege: true } } }, { source: {} }); // autre fenêtre de même origine
+    f.recevoir({ ...reponse, protocole: 'autre' });
+    f.recevoir(reponse);
+    assert.deepEqual((await lecture).config, { a: 1 });
+
+    const proposition = ed.proposer({ a: 2, liste: [1] });
+    const envoi = envoyes[1].message;
+    assert.equal(envoi.type, 'proposer');
+    assert.deepEqual(envoi.config, { a: 2, liste: [1] });
+    f.recevoir({ protocole: 'navinum-editeur', type: 'reponse', id: envoi.id, resultat: { erreurs: ['« A » : trop grand'] } });
+    assert.deepEqual(await proposition, { erreurs: ['« A » : trop grand'] });
+    await assert.rejects(ed.proposer([1]), (e) => e.code === 'VALIDATION');
+    await assert.rejects(ed.proposer(null), (e) => e.code === 'VALIDATION');
+    ed.arreter();
+});
+
+test('editeur : erreurs suivies (valide), refus de l’admin, délai dépassé, médiathèque sans délai', async () => {
+    const { f, envoyes } = fenetreEditeur();
+    const ed = new NavinumAPI.Editeur({ fenetre: f, delai: 20 });
+    const vues = [];
+    const retirer = ed.valide((l) => vues.push(l));
+    f.recevoir({ protocole: 'navinum-editeur', type: 'erreurs', erreurs: ['x'] }, { origin: 'http://evil.example' });
+    f.recevoir({ protocole: 'navinum-editeur', type: 'erreurs', erreurs: ['« Zones » : au moins 1 élément(s)'] });
+    assert.deepEqual(vues, [['« Zones » : au moins 1 élément(s)']]);
+    retirer();
+    f.recevoir({ protocole: 'navinum-editeur', type: 'erreurs', erreurs: ['y'] });
+    assert.equal(vues.length, 1);
+
+    const refus = ed.proposer({});
+    f.recevoir({ protocole: 'navinum-editeur', type: 'reponse', id: envoyes[0].message.id, erreur: 'Clé inconnue', code: 'VALIDATION' });
+    await assert.rejects(refus, (e) => e.code === 'VALIDATION' && e.message === 'Clé inconnue');
+
+    await assert.rejects(ed.lire(), (e) => e.code === 'EDITEUR_HORS_ADMIN', 'admin muet : délai dépassé');
+
+    const choix = ed.choisirMedia({ actuel: '/medias/a.jpg' });
+    await new Promise((r) => setTimeout(r, 40)); // pas de délai pour la médiathèque
+    const m = envoyes.at(-1).message;
+    assert.equal(m.type, 'choisirMedia');
+    assert.equal(m.actuel, '/medias/a.jpg');
+    f.recevoir({ protocole: 'navinum-editeur', type: 'reponse', id: m.id, resultat: { valeur: '/medias/b.jpg', adresse: 'http://localhost:8002/medias/b.jpg' } });
+    assert.deepEqual(await choix, { valeur: '/medias/b.jpg', adresse: 'http://localhost:8002/medias/b.jpg' });
+    ed.arreter();
+});

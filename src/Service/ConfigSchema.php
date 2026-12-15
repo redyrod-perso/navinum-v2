@@ -169,8 +169,8 @@ final class ConfigSchema
         }
 
         // Déclaration d'un bot (#332, `x-navinum.bot`) : mode disponible, libellés et niveaux
-        // Onglets du formulaire de l'admin (#410, `x-navinum.ui.onglets`)
-        return [...self::erreursSecrets($schema), ...Bots::erreurs($schema), ...OngletsConfiguration::erreurs($schema)];
+        // Onglets du formulaire de l'admin (#410, `x-navinum.ui.onglets`), éditeur dédié (#411, `x-navinum.editeur`)
+        return [...self::erreursSecrets($schema), ...Bots::erreurs($schema), ...OngletsConfiguration::erreurs($schema), ...EditeurInteractif::erreurs($schema)];
     }
 
     /**

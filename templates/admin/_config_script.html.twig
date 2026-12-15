@@ -1,5 +1,6 @@
 {# Formulaire de configuration en onglets (#410) : json-editor 2.15.1 servi par Navinum (AssetMapper, #224), un éditeur
-   par onglet, module assets/admin/configuration.js. Variables : schema, onglets, onglet, base, erreurs_onglets, reprise. #}
+   par onglet, module assets/admin/configuration.js. Variables : schema, onglets, onglet, base, erreurs_onglets, editeur
+   (#411), reprise. #}
 {% if schema %}
 <style>
     /* Champ modifié ici, différent de la valeur reprise (#410) */
@@ -11,6 +12,7 @@
     base: base,
     erreurs: erreurs_onglets|map(m => m|length),
     reprise: reprise,
+    editeur: editeur and editeur.erreur is not defined ? editeur|filter((v, k) => k in ['adresse', 'origine', 'medias', 'schema', 'erreurs']) : null,
 }|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
 <script type="module">
 import { configurer } from 'admin/configuration';

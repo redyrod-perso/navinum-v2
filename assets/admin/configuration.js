@@ -8,8 +8,12 @@
  *
  * Les secrets (`x-navinum.secret`) sont masqués « ••• » dans les vues JSON : un masque laissé tel quel garde la valeur
  * actuelle (le serveur fait de même s'il en reçoit un).
+ *
+ * Onglet « Éditeur du jeu » (#411) si le manifeste en déclare un : page du jeu dans un iframe (editeur.js), qui lit la
+ * configuration composée (secrets masqués) et propose une configuration complète, reportée dans les onglets.
  */
 import { JSONEditor } from '@json-editor/json-editor';
+import { brancherEditeur, choisirDansMediatheque } from './editeur.js';
 
 export const MASQUE = '•••';
 
@@ -114,6 +118,7 @@ export function configurer(form, donnees) {
             if (actif && focus) b.focus();
         }
         if ('complet' === id) afficherComplet();
+        if ('editeur' === id) chargerEditeur();
         const url = new URL(window.location.href);
         url.searchParams.set('onglet', id);
         window.history.replaceState(null, '', url);
@@ -340,6 +345,46 @@ export function configurer(form, donnees) {
         lister(retourComplet, v.erreurs.length ? `Appliqué aux onglets, ${v.erreurs.length} réglage(s) à corriger :` : 'Appliqué aux onglets.', v.erreurs, v.erreurs.length ? 'alert alert-warning' : 'alert alert-success');
     });
 
+    // --- Éditeur du jeu (#411) : chargé à la première ouverture de l'onglet ---
+    const iframe = form.querySelector('[data-iframe-editeur]');
+    let editeurJeu = null;
+    const erreursDe = (valeur) => onglets.flatMap((o) => editeurs[o.id].validate(garder(valeur, o.champs)).map((e) => `${o.titre} · ${libelle(editeurs[o.id], e)}`));
+    if (iframe && donnees.editeur) {
+        const boite = form.querySelector('[data-erreurs-editeur]');
+        const montrer = (erreurs) => {
+            if (erreurs.length) {
+                lister(boite, `${erreurs.length} réglage(s) à corriger :`, erreurs, 'alert alert-warning');
+            } else {
+                vider(boite);
+                boite.classList.add('d-none');
+            }
+        };
+        editeurJeu = brancherEditeur({
+            iframe,
+            origine: donnees.editeur.origine,
+            lire: () => ({
+                config: masquer(schemaComplet, composer()),
+                schema: donnees.editeur.schema,
+                medias: Object.fromEntries(donnees.editeur.medias.map((m) => [m.valeur, m.adresse])),
+                erreurs: donnees.editeur.erreurs,
+            }),
+            proposer: (config) => {
+                const valeur = demasquer(schemaComplet, config, composer());
+                horsSchema = Object.fromEntries(Object.entries(valeur).filter(([k]) => !tousLesChamps.includes(k)));
+                for (const o of onglets) editeurs[o.id].setValue(garder(valeur, o.champs));
+                synchroniser();
+                const erreurs = erreursDe(valeur);
+                montrer(erreurs);
+                editeurJeu.annoncer(erreurs);
+                return { erreurs };
+            },
+            choisirMedia: (actuel) => choisirDansMediatheque(form.querySelector('[data-mediatheque]'), donnees.editeur.medias, actuel),
+        });
+    }
+    function chargerEditeur() {
+        if (iframe && !iframe.getAttribute('src')) iframe.setAttribute('src', iframe.dataset.src);
+    }
+
     // Module chargé, éditeurs construits : pas de secours (#224), même si json-editor n'est pas encore prêt
     liste.dataset.pret = '1';
 
@@ -354,6 +399,8 @@ export function configurer(form, donnees) {
             ouvrir(enErreur.dataset.onglet, true); // erreurs du serveur : focus sur le premier onglet en erreur
         } else if ('complet' === donnees.ouvert) {
             afficherComplet();
+        } else if ('editeur' === donnees.ouvert) {
+            chargerEditeur();
         }
     }
     window.addEventListener('beforeunload', (e) => {
