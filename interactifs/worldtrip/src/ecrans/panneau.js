@@ -9,6 +9,11 @@ let ouvert = null;
 /** Un panneau est-il ouvert ? (les commandes du jeu sont alors coupées) */
 export const panneauOuvert = () => Boolean(ouvert?.racine.open); // `open` tombe dès close(), l'événement « close » vient après
 
+/** Ferme le panneau ouvert, s'il y en a un (le groupe part vers la destination suivante, #406). */
+export function fermerPanneau() {
+    ouvert?.fermer();
+}
+
 /**
  * Ouvre un panneau : `titre` (h2), `contenu` (nœuds), `classe` (variante), `surFermer()` après la fermeture.
  * Rend { racine, corps, fermer() }. `focus` : l'élément qui prend le focus (sinon le premier bouton).

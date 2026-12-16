@@ -9,6 +9,13 @@
 }
 .wt-attente { padding: var(--nv-esp-4); }
 
+/* Entrée en partie (#406) : les écrans communs de la librairie en pleine page (composant nv-entree), sous la bande des
+   coins Navinum ; la présentation du voyage dessous, au premier choix seulement */
+.wt-app--entree { --wt-haut: calc(var(--wt-coins) + env(safe-area-inset-top)); padding-top: var(--wt-haut); }
+.wt-app--entree .nv-entree { min-height: calc(100dvh - var(--wt-haut)); }
+.wt-entree__presentation { width: min(100% - 2 * var(--nv-esp-4), 48rem); margin: var(--nv-esp-4) auto; box-sizing: border-box; }
+.wt-entree__presentation[hidden] { display: none; }
+
 /* Chargement : panneau centré, la scène se prépare derrière (cachée) */
 .wt-app--chargement {
     min-height: 100dvh;
@@ -232,6 +239,55 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
    scène (hors d'elle : le toucher sur le joystick ne tourne pas la caméra) */
 .wt-jeu .wt-joystick { position: absolute; z-index: 1; }
 
+/* Voyage à plusieurs (#406) : liste de l'équipe sous le titre du HUD, nom au-dessus de chaque autre joueur */
+.wt-equipe { flex-basis: 100%; max-width: 16rem; }
+.wt-equipe[hidden] { display: none; }
+.wt-equipe__liste { list-style: none; margin: var(--nv-esp-1) 0 0; padding: 0; display: grid; gap: 2px; }
+.wt-equipe__membre { display: flex; align-items: center; gap: var(--nv-esp-1); font-size: var(--nv-taille-petite); }
+.wt-equipe__pastille {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    overflow: hidden;
+    border-radius: 50%;
+    border: 3px solid var(--wt-couleur);
+    background: var(--nv-fond-profond);
+    box-sizing: content-box;
+}
+.wt-equipe__initiale { font-weight: var(--nv-graisse-forte); color: var(--wt-couleur); }
+.wt-equipe__nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px var(--nv-fond-profond); }
+.wt-equipe__statut { color: var(--nv-texte-doux); }
+.wt-equipe__membre--parti { opacity: 0.6; }
+.wt-nom { position: absolute; top: 0; left: 0; will-change: transform; }
+.wt-nom[hidden] { display: none; }
+.wt-nom > * { vertical-align: middle; }
+.wt-nom {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    translate: -50% -100%;
+    white-space: nowrap;
+    padding: 1px var(--nv-esp-2) 1px 1px;
+    border-radius: var(--nv-rayon-rond);
+    border: 2px solid var(--wt-couleur);
+    background: color-mix(in srgb, var(--nv-fond-profond) 80%, transparent);
+    color: var(--nv-texte);
+    font-size: var(--nv-taille-petite);
+}
+.wt-nom__initiale {
+    display: grid;
+    place-items: center;
+    width: 1.4em;
+    height: 1.4em;
+    border-radius: 50%;
+    background: var(--wt-couleur);
+    color: var(--nv-fond-profond);
+    font-weight: var(--nv-graisse-forte);
+}
+.wt-nom--estompe { opacity: 0.5; }
+
 /* Missions (#392) : bandeau de la mission en cours sous le titre du HUD (pastille repliable en paysage court) */
 .wt-mission { flex-basis: 100%; max-width: 22rem; margin-block: var(--nv-esp-1); }
 .wt-mission[hidden] { display: none; }
@@ -332,12 +388,19 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-chargement h1 { font-size: var(--nv-taille-titre-2); }
     .wt-hud__titre { font-size: var(--nv-taille); }
     .wt-hud__bouton { padding-inline: var(--nv-esp-2); }
+    /* Équipe : les pastilles seules, en ligne (comme en paysage court) */
+    .wt-equipe__liste { display: flex; flex-wrap: wrap; gap: 4px; }
+    .wt-equipe__nom { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 /* Téléphone en paysage : la hauteur manque ; le coin gauche des coins Navinum passe en colonne, le jeu lui laisse une
    bande à gauche */
 @media (orientation: landscape) and (max-height: 500px) {
     .wt-app--chargement { padding: var(--nv-esp-2) var(--nv-esp-2) var(--nv-esp-2) calc(var(--wt-coins) + env(safe-area-inset-left)); }
+    /* Entrée en partie : la bande des coins passe à gauche ; salle et saisie du code laissent la place de l'avatar */
+    .wt-app--entree { padding: 0 0 0 calc(var(--wt-coins) + env(safe-area-inset-left)); }
+    .wt-app--entree .nv-entree { min-height: 100dvh; }
+    .wt-app--entree .nv-entree:not(.nv-entree--choix) { padding-right: calc(var(--wt-coins) + env(safe-area-inset-right)); }
     .wt-chargement { padding: var(--nv-esp-3); width: min(44rem, 100%); }
     .wt-chargement h1 { font-size: var(--nv-taille-titre-3); margin: 0; }
     .wt-chargement__accueil { margin-block: var(--nv-esp-1); font-size: var(--nv-taille-petite); }
@@ -354,6 +417,9 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-panneau__titre { font-size: var(--nv-taille); margin-bottom: var(--nv-esp-1); }
     .wt-fiche__dessin { width: 112px; max-height: 84px; }
     .wt-action { bottom: var(--nv-esp-2); }
+    /* Équipe : les pastilles seules, en ligne (les noms sont au-dessus des personnages et dans les annonces) */
+    .wt-equipe__liste { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
+    .wt-equipe__nom { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     /* Bandeau de mission replié en pastille « Titre · 2/3 », déplié au toucher */
     .wt-mission { margin: 0; }
     .wt-mission__pastille {

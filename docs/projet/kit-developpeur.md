@@ -354,7 +354,8 @@ await partie.etatPartage.modifier((etat) => {
 - **Exemples** : le modèle (`ecranDe()`, la fin venant de l'épreuve) ; la malle à ranger (`interactifs/rangement` :
   arbitre et vote d'équipe dans `logique/briques.js`, positions des dockers par `partie.positions()` dans
   `reseau/equipe.js`) ; les Archives oubliées (`ecranDe()`, positions par `partie.positions()` : le jeu ne fait plus
-  qu'encoder la position, `reseau/positions.js`).
+  qu'encoder la position, `reseau/positions.js`) ; WorldTrip (#406), en 3D : position en centimètres, angle, allure
+  et destination, interpolées avec l'angle par le plus court chemin (`src/logique/equipe.js`, `src/groupe.js`).
 
 ### Un bot joue avec le joueur seul (`partie.bots()`, 0.50.0, #332)
 
@@ -667,6 +668,9 @@ await partie.terminer();
 - `etat.epreuves` : épreuves déjà jouées (`{ rang, cle, resultat, gagnant, fin, scores }`, `scores` par libellé de
   joueur) pour un bilan de fin de partie.
 - `partie.terminer()` (leader) termine la partie pour tous ; sinon elle s'arrête après 15 min sans activité.
+  **Activité = une écriture** (réponse, épreuve, état partagé…) : les signaux et les positions n'en sont pas. Une partie
+  où l'on peut longtemps se contenter d'explorer fait écrire l'état partagé par l'arbitre de temps en temps (WorldTrip,
+  #406 : `vie` toutes les 5 min, `avecVie()` de `src/logique/equipe.js`).
 - Reprise (`partie.reprendre()`) : l'épreuve en cours et son rang reviennent avec l'état, `onEpreuve` est appelé.
 
 ### Indices progressifs en texte (`partie.indice(element)`, 0.45.0, #259)
