@@ -14,6 +14,53 @@ bin/console app:jeu retirer demo-musee           # supprime tout ce que le jeu a
 
 Dans les tests PHPUnit (trait `DatabaseTestTrait`) : `$this->chargerJeu('test-minimal')`, `$this->retirerJeu()`.
 
+## À quoi sert un jeu de données (#446)
+
+Un jeu de données **installe d'un coup un contenu jouable** depuis le portail, le même en local, en test et en
+production. Sans lui, il faudrait, à la main dans l'admin : importer l'interactif, envoyer les images, créer une
+exposition, un parcours, y placer l'interactif dans une étape et régler sa configuration.
+
+**Pourquoi une exposition et un parcours ?** Dans Navinum, un visiteur ne lance jamais un interactif seul : il le
+lance depuis une **étape d'un parcours** (`ParcoursInteractif`), elle-même rattachée à une **exposition**. C'est
+l'étape qui porte la configuration propre au musée (niveaux, énigmes, secrets, titre), l'adresse du portail
+(`/expositions/<exposition>/<parcours>/<étape>`), son QR code et le jeton de lancement (`?nv=`). Un interactif
+importé mais placé dans aucune étape existe dans l'admin, mais aucun visiteur ne peut y jouer. Le jeu de données crée
+donc le plus petit ensemble jouable : exposition → parcours → étape.
+
+Exemple, `data/jeux/devoilement/jeu.yaml` :
+
+| Section | Ce qu'elle crée | Pourquoi |
+|---|---|---|
+| `image` | la photo de la tour Eiffel, dans la médiathèque | logo et illustration de l'exposition (source et licence) |
+| `typologie`, `organisateur` | « Joueur », « Navinum (jeu Dévoilement) » | une exposition a toujours un éditeur et un diffuseur |
+| `interactif` | Dévoilement, importé de son manifeste s'il n'existe pas (8 niveaux, 3 médailles) | le jeu lui-même |
+| `exposition` | « Monuments du monde » | là où le visiteur trouve le jeu dans le portail |
+| `parcours` | « Le tour du monde en huit monuments », une étape avec Dévoilement | l'étape qu'on lance (config, adresse, QR code) |
+
+**Ce que fait `app:jeu retirer`** : il supprime **exactement** ce que le jeu a créé (liste `jeu_donnees_element`),
+dans l'ordre inverse du chargement. Concrètement :
+
+- supprimés : l'exposition, les parcours et leurs étapes, les médailles propres au jeu, l'organisateur et les images
+  créés par lui ; l'interactif **seulement si c'est le jeu qui l'a importé**, avec ses médailles de manifeste ;
+- par conséquent (contraintes de la base) : les médailles **gagnées par les visiteurs** pour ces médailles, les jetons
+  de lancement de ces étapes, si l'interactif est retiré la mémoire des joueurs dans ce jeu, et si la typologie est
+  créée par le jeu (aucune « Joueur » avant lui) l'XP gagnée dans cette typologie ;
+- gardés : un interactif ou une typologie qui existaient déjà (partagés, jamais modifiés ni retirés), une image encore
+  utilisée ailleurs, les comptes des visiteurs et leur XP dans une typologie partagée, le journal des visites (le lien
+  vers l'exposition, le parcours ou l'interactif passe à vide).
+
+En production, les interactifs sont importés par `bin/deployer` (manifestes) **avant** les jeux de données : le jeu
+les réutilise alors et ne les retire jamais. `--dry-run` montre la liste avant tout retrait.
+
+**Qui s'en sert** :
+
+- **Démonstration** : `demo-musee` (un musée fictif complet) et les jeux de chaque interactif, chargés en local et en
+  prod pour montrer Navinum (`bin/deployer --jeu <nom>`).
+- **Tests** : `test-minimal` et les jeux marqués `test`, chargés par `$this->chargerJeu()` dans PHPUnit : chaque
+  scénario de jeu part du même contenu que la démo.
+- **Contenu réel** : pas encore. Un musée crée ses expositions dans l'admin ; un jeu de données peut servir de point
+  de départ, mais ce qu'il crée est retiré avec lui (`retirer`) : ne pas y bâtir un contenu de production durable.
+
 | Jeu | Contenu | Environnements |
 |---|---|---|
 | `demo-musee` | Musée fictif : « Impressionnistes » et « Le monde marin », 4 parcours avec le quiz (salles et anecdotes « Le saviez-vous ? » sur le premier, #234), 4 médailles, œuvres du domaine public | dev, prod |
