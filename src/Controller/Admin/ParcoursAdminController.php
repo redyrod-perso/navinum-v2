@@ -12,7 +12,9 @@ use App\Portail\QrCodes;
 use App\Service\ConfigSchema;
 use App\Service\JsonLisible;
 use App\Service\LaunchService;
+use App\Service\EditeurInteractif;
 use App\Service\MediasConfiguration;
+use App\Service\OngletsConfiguration;
 use App\TempsReel\TempsReel;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
@@ -35,11 +37,12 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 #[IsGranted('ROLE_ORGANISATEUR')]
 final class ParcoursAdminController extends AbstractCrudController
 {
+    use OngletsConfigurationTrait;
     use OrganisateurScopeTrait;
 
     private const ID = '[0-9a-f-]{36}';
 
-    public function __construct(EntityManagerInterface $em, private readonly LaunchService $launch, private readonly TempsReel $tempsReel, private readonly MediasConfiguration $medias)
+    public function __construct(EntityManagerInterface $em, private readonly LaunchService $launch, private readonly TempsReel $tempsReel, private readonly MediasConfiguration $medias, private readonly EditeurInteractif $editeurs)
     {
         parent::__construct($em);
     }
@@ -121,9 +124,19 @@ final class ParcoursAdminController extends AbstractCrudController
         $parcours = $this->findEntity($id);
         $catalogue = $this->em->getRepository(Interactif::class)->findBy([], ['libelle' => \SortDirection::Ascending]);
 
+        // Onglets de la configuration de chaque étape (#410), chacun ouvert directement par `?onglet=`
+        $onglets = [];
+        foreach ($parcours->getParcoursInteractifs() as $pi) {
+            $schema = $pi->getInteractif()->getConfigSchema();
+            if (null !== $schema && ConfigSchema::isSchema($schema)) {
+                $onglets[(string) $pi->getId()] = [...OngletsConfiguration::onglets($schema), ...(null !== EditeurInteractif::page($schema) ? [['id' => 'editeur', 'titre' => 'Éditeur du jeu']] : [])];
+            }
+        }
+
         return $this->render('admin/parcours/show.html.twig', [
             'parcours' => $parcours,
             'catalogue' => $catalogue,
+            'onglets' => $onglets,
             // Fil en direct (canal privé, #95) : autorisation limitée au topic du parcours, envoyée au hub par la
             // librairie dans l'en-tête Authorization (pas de cookie : le hub peut être sur un autre domaine)
             'fil' => $this->tempsReel->abonnement([$topic = LaunchService::parcoursEventsTopic((string) $parcours->getId())]) + ['topics' => ['evenements' => $topic]],
@@ -156,7 +169,10 @@ final class ParcoursAdminController extends AbstractCrudController
         $pi = $this->findPlacement($id, $placement);
         $schema = $pi->getInteractif()->getConfigSchema();
         $isSchema = null !== $schema && ConfigSchema::isSchema($schema);
+        // Valeurs reprises de l'interactif, avec les défauts des réglages communs (#410) : jamais enregistrées ici
+        $base = $isSchema ? OngletsConfiguration::base($schema, $pi->getInteractif()->getConfigurationEffective()) : $pi->getInteractif()->getConfigurationEffective();
         $errors = [];
+        $parOnglet = [];
         $submitted = null;
 
         if ($request->isMethod('POST')) {
@@ -170,18 +186,27 @@ final class ParcoursAdminController extends AbstractCrudController
                 return $this->redirectToRoute('admin_parcours_config', ['id' => $id, 'placement' => $placement]);
             }
 
-            $submitted = (string) $request->request->get('config', '');
+            // Configuration des onglets, ou fichier JSON importé (#465) : validés de la même façon
+            $submitted = $this->configSoumise($request, $errors);
             $config = json_decode($submitted, true);
-            if (!\is_array($config) || ([] !== $config && array_is_list($config))) {
+            if ([] !== $errors) {
+                $submitted = null;
+            } elseif (!\is_array($config) || ([] !== $config && array_is_list($config))) {
                 $errors[] = JsonLisible::erreur($submitted) ?? 'La configuration doit être un objet JSON : { … }.';
             } elseif ($isSchema) {
-                $errors = ConfigSchema::messages($schema, $config); // champs nommés par leur titre (#225)
-                $errors = [...$errors, ...$this->medias->erreurs($schema, $config, $pi->getInteractif())]; // médiathèque (#148) ou image livrée (#183)
+                // Secret laissé masqué dans le JSON d'un onglet ou d'un fichier importé : il garde sa valeur (#410)
+                $config = OngletsConfiguration::restaurerSecrets(OngletsConfiguration::schemaComplet($schema), $config, $pi->getEffectiveConfig());
+                // Le tout est validé, avec les réglages communs ; messages rangés par onglet, champs nommés par leur titre (#225)
+                $parOnglet = OngletsConfiguration::erreursParOnglet($schema, $config);
+                if ([] !== ($medias = $this->medias->erreurs($schema, $config, $pi->getInteractif()))) { // médiathèque (#148) ou image livrée (#183)
+                    $parOnglet['complet'] = [...$parOnglet['complet'] ?? [], ...$medias];
+                }
+                $errors = array_merge(...array_values($parOnglet));
             }
 
             if ([] === $errors) {
                 // Seuls les réglages propres au parcours : le reste suit la configuration de l'interactif (#97)
-                $ecarts = ConfigSchema::difference($pi->getInteractif()->getConfigurationEffective(), $config);
+                $ecarts = ConfigSchema::difference($base, $config);
                 $pi->setConfig([] === $ecarts ? null : $ecarts);
                 $this->em->flush();
                 $this->launch->publishConfig($pi);
@@ -191,12 +216,38 @@ final class ParcoursAdminController extends AbstractCrudController
             }
         }
 
+        $affichee = ConfigSchema::merge($base, $pi->getConfig() ?? []);
+
         return $this->render('admin/parcours/config.html.twig', [
             'placement' => $pi,
-            'schema' => $isSchema ? $this->medias->schemaEditeur($schema, $pi->getInteractif()) : null, // images : livrées (#183) et médiathèque (#148)
-            'config' => $submitted ?? json_encode((object) $pi->getEffectiveConfig(), \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
+            'titre_repli' => Portail::titreDepuis(null, $pi->getEffectiveConfig(), $schema ?? [], $pi->getInteractif()->getLibelle()), // titre vide
+            'config' => $submitted ?? json_encode((object) $affichee, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
             'errors' => $errors,
+            'export' => $this->generateUrl('admin_parcours_config_export', ['id' => $id, 'placement' => $placement]),
+            'export_secrets' => $this->isFullAdmin(),
+            ...$this->vueOnglets($request, $isSchema ? $schema : null, $pi->getInteractif(), $base, $parOnglet, $affichee),
         ]);
+    }
+
+    /**
+     * Export JSON de la configuration complète d'une étape (#465) : valeurs effectives, réglages communs et clés hors
+     * schéma compris. Les secrets ne sont exportés que pour un admin ; un organisateur reçoit « ••• », qu'un import
+     * garde tels quels.
+     */
+    #[Route('/{id}/interactifs/{placement}/config/export', name: 'config_export', requirements: ['id' => self::ID, 'placement' => self::ID], methods: ['GET'])]
+    public function exportConfig(string $id, string $placement): Response
+    {
+        $pi = $this->findPlacement($id, $placement);
+        $schema = $pi->getInteractif()->getConfigSchema();
+        $isSchema = null !== $schema && ConfigSchema::isSchema($schema);
+        $base = $isSchema ? OngletsConfiguration::base($schema, $pi->getInteractif()->getConfigurationEffective()) : $pi->getInteractif()->getConfigurationEffective();
+
+        return $this->exportJson(
+            ConfigSchema::merge($base, $pi->getConfig() ?? []),
+            $isSchema ? $schema : null,
+            $this->isFullAdmin(),
+            $pi->getParcours()->getLibelle().' '.$pi->getInteractif()->getLibelle(),
+        );
     }
 
     #[Route('/{id}/interactifs/{placement}/deplacer/{direction}', name: 'move', requirements: ['id' => self::ID, 'placement' => self::ID, 'direction' => 'up|down'], methods: ['POST'])]
@@ -250,23 +301,26 @@ final class ParcoursAdminController extends AbstractCrudController
     }
 
     /**
-     * Adresse de l'étape dans le portail (#399) : son slug, modifiable à la main (vide : recalculé depuis le titre).
-     * Un lien déjà partagé ou un QR code déjà imprimé ne mène plus à l'étape après un changement.
+     * Titre (#464) et adresse de l'étape dans le portail (#399) : le slug est modifiable à la main (vide : recalculé
+     * depuis le titre). Un lien déjà partagé ou un QR code déjà imprimé ne mène plus à l'étape après un changement.
      */
     #[Route('/{id}/interactifs/{placement}/adresse', name: 'adresse', requirements: ['id' => self::ID, 'placement' => self::ID], methods: ['POST'])]
     public function adresse(Request $request, string $id, string $placement, ValidatorInterface $validateur): Response
     {
         $pi = $this->findPlacement($id, $placement);
         $this->checkCsrf($request, 'placement'.$id);
-        $avant = $pi->getSlug();
+        [$titreAvant, $avant] = [$pi->getTitre(), $pi->getSlug()];
+        if ($request->request->has('titre')) {
+            $pi->setTitre((string) $request->request->get('titre', ''));
+        }
         $pi->setSlug((string) $request->request->get('slug', ''));
         $erreurs = $validateur->validate($pi, groups: ['Default']);
         if (\count($erreurs) > 0) {
-            $pi->setSlug($avant);
-            $this->addFlash('danger', 'Adresse non modifiée : '.$erreurs[0]->getMessage());
+            $pi->setTitre($titreAvant)->setSlug($avant);
+            $this->addFlash('danger', 'Étape non modifiée : '.$erreurs[0]->getMessage());
         } else {
             $this->em->flush();
-            $this->addFlash('success', \sprintf('Adresse de l\'étape : « %s ».', $pi->getSlug()));
+            $this->addFlash('success', \sprintf('Étape « %s », adresse « %s ».', Portail::titre($pi), $pi->getSlug()));
         }
 
         return $this->redirectToRoute('admin_parcours_config', ['id' => $id, 'placement' => $placement]);

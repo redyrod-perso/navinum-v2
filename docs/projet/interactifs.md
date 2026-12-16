@@ -574,9 +574,11 @@ Lecture :
   `multijoueur`) ne contient aucun nom ni comportement propre à un jeu (vérifié par
   `tests/Unit/Partie/SocleGeneriqueTest.php`) ; un besoin d'un jeu devient une option générique de la déclaration. Les
   tests, eux, ont un scénario par jeu.
-- **Titre d'une étape** (portail, QR codes) : `titre` de la configuration du placement ; sinon une liste du
-  `configSchema` peut déclarer `"x-navinum": { "titre": "<champ>" }` : si la configuration n'en contient qu'un élément,
-  l'étape s'appelle « <premier mot de l'interactif> : <champ> » (le quiz le déclare sur `themes`, champ `libelle`).
+- **Titre d'une étape** (portail, QR codes) : champ `titre` de l'étape (#464, saisi dans l'admin, hors
+  configuration) ; sinon une liste du `configSchema` peut déclarer `"x-navinum": { "titre": "<champ>" }` : si la
+  configuration n'en contient qu'un élément, l'étape s'appelle « <premier mot de l'interactif> : <champ> » (le quiz le
+  déclare sur `themes`, champ `libelle`) ; sinon le libellé de l'interactif. Une clé `titre` de la configuration
+  n'est jamais lue pour cela : elle n'existe que si le `configSchema` la déclare comme réglage du jeu (la malle).
 
 ### 7 différences (#100)
 
@@ -606,6 +608,9 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
 - Données : jeu `data/jeux/sept-differences` (interactif, deux scènes avec leurs 7 différences secrètes, exposition
   « Œil de lynx au musée », parcours course et coopératif, médailles). Images générées par IA (FLUX.2 Klein), puis
   composées : image d'origine = médiane des retouches, image modifiée = zones changées collées (zones vérifiées à l'œil).
+- **Éditeur des scènes et des zones dans l'admin (1.7.0, #412)** : onglet « Éditeur du jeu » de la configuration
+  (`x-navinum.editeur`, `"secrets": true` pour voir les zones) : images de la médiathèque, zones posées et déplacées
+  à la souris, au doigt ou au clavier, contrôle, aperçu jouable sans partie ni score. Détails : README du jeu et kit.
 
 ### Dévoilement (#177)
 

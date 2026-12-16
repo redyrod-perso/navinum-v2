@@ -56,7 +56,7 @@ class AdminParcoursInteractifTest extends WebTestCase
         // Le formulaire est généré depuis le schéma
         $crawler = $client->request('GET', $configUrl);
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('#config-editor');
+        $this->assertSelectorExists('#config-onglets');
 
         // Valeur hors bornes : refusée par la validation serveur
         $client->submit($crawler->filter('#config-form')->form(['config' => '{"tempsParQuestion": 1}']));

@@ -169,7 +169,8 @@ final class ConfigSchema
         }
 
         // Déclaration d'un bot (#332, `x-navinum.bot`) : mode disponible, libellés et niveaux
-        return [...self::erreursSecrets($schema), ...Bots::erreurs($schema)];
+        // Onglets du formulaire de l'admin (#410, `x-navinum.ui.onglets`), éditeur dédié (#411, `x-navinum.editeur`)
+        return [...self::erreursSecrets($schema), ...Bots::erreurs($schema), ...OngletsConfiguration::erreurs($schema), ...EditeurInteractif::erreurs($schema)];
     }
 
     /**
@@ -265,24 +266,45 @@ final class ConfigSchema
      */
     public static function messages(array $schema, mixed $data): array
     {
-        return array_map(static function (array $e): string {
-            $titres = $e['titres'];
-            $champ = array_pop($titres);
-            $nom = null === $champ ? 'La configuration' : "« $champ »";
-            $ou = [] === $titres ? '' : ' ('.implode(' › ', $titres).')';
+        return array_column(self::messagesParChamp($schema, $data), 'message');
+    }
 
-            return $nom.$ou.' : '.match ($e['regle']) {
-                'type' => implode(' ou ', array_map(static fn (string $t): string => self::TYPES_LISIBLES[$t] ?? $t, explode('|', (string) $e['valeur']))).' attendu',
-                'minimum' => "doit valoir au moins {$e['valeur']}",
-                'maximum' => "doit valoir au plus {$e['valeur']}",
-                'exclusiveMinimum' => "doit valoir plus de {$e['valeur']}",
-                'exclusiveMaximum' => "doit valoir moins de {$e['valeur']}",
-                'pattern' => 'ne respecte pas le format attendu',
-                'const' => 'valeur non autorisée',
-                'schema' => 'le schéma de configuration ne peut pas être appliqué (référence introuvable ou externe, ou version de JSON Schema non prise en charge)',
-                default => self::regleLisible($e['regle'], $e['valeur']),
-            }.'.';
-        }, self::erreurs($schema, $data, ''));
+    /**
+     * Les messages de messages(), chacun avec le champ de premier niveau en cause (null : la configuration entière),
+     * pour les ranger par onglet dans l'admin (#410).
+     *
+     * @return list<array{champ: ?string, message: string}>
+     */
+    public static function messagesParChamp(array $schema, mixed $data): array
+    {
+        return array_map(static fn (array $e): array => ['champ' => $e['champ'], 'message' => self::message($e)], self::erreurs($schema, $data, ''));
+    }
+
+    /** Titre d'un champ de premier niveau (son `title`, sinon sa clé). */
+    public static function titreDuChamp(array $schema, string $champ): string
+    {
+        return self::titresDuChemin($schema, [$champ])[0] ?? $champ;
+    }
+
+    /** @param array{titres: list<string>, regle: string, valeur: mixed} $e */
+    private static function message(array $e): string
+    {
+        $titres = $e['titres'];
+        $champ = array_pop($titres);
+        $nom = null === $champ ? 'La configuration' : "« $champ »";
+        $ou = [] === $titres ? '' : ' ('.implode(' › ', $titres).')';
+
+        return $nom.$ou.' : '.match ($e['regle']) {
+            'type' => implode(' ou ', array_map(static fn (string $t): string => self::TYPES_LISIBLES[$t] ?? $t, explode('|', (string) $e['valeur']))).' attendu',
+            'minimum' => "doit valoir au moins {$e['valeur']}",
+            'maximum' => "doit valoir au plus {$e['valeur']}",
+            'exclusiveMinimum' => "doit valoir plus de {$e['valeur']}",
+            'exclusiveMaximum' => "doit valoir moins de {$e['valeur']}",
+            'pattern' => 'ne respecte pas le format attendu',
+            'const' => 'valeur non autorisée',
+            'schema' => 'le schéma de configuration ne peut pas être appliqué (référence introuvable ou externe, ou version de JSON Schema non prise en charge)',
+            default => self::regleLisible($e['regle'], $e['valeur']),
+        }.'.';
     }
 
     /** Message d'une règle, commun aux deux écritures (validate() et messages()) ; générique pour une règle non traduite. */
@@ -351,7 +373,7 @@ final class ConfigSchema
      * Erreurs de validation, structurées : chemin technique, titres lisibles du champ (vide à la racine), règle
      * enfreinte et sa valeur. La validation elle-même est celle de `justinrainbow/json-schema` (#19).
      *
-     * @return list<array{chemin: string, titres: list<string>, regle: string, valeur: mixed}>
+     * @return list<array{chemin: string, champ: ?string, titres: list<string>, regle: string, valeur: mixed}>
      */
     private static function erreurs(array $schema, mixed $data, string $prefixe): array
     {
@@ -394,6 +416,7 @@ final class ConfigSchema
             );
             $erreurs[] = [
                 'chemin' => self::cheminTechnique($prefixe, $segments),
+                'champ' => 'required' === $e['regle'] && [] === $segments ? (\is_string($e['params']['property'] ?? null) ? $e['params']['property'] : null) : ($segments[0] ?? null),
                 'titres' => self::titresDuChemin($schema, $segments),
                 'regle' => $e['regle'],
                 'valeur' => match ($e['regle']) {

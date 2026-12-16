@@ -47,6 +47,13 @@
                         <span class="text-success"><i class="bi bi-sliders"></i> Configuration personnalisée</span>
                     {% endif %}
                 </div>
+                {% if onglets[pi.id ~ "" ] is defined %}
+                <nav class="small" aria-label="Onglets de la configuration de « {{ i.libelle }} »">Onglets :
+                    {% for o in onglets[pi.id ~ "" ]|merge([{id: 'complet', titre: 'Configuration complète'}]) %}
+                        <a href="{{ path('admin_parcours_config', {id: parcours.id, placement: pi.id, onglet: o.id}) }}">{{ o.titre }}</a>{{ not loop.last ? ' · ' }}
+                    {% endfor %}
+                </nav>
+                {% endif %}
             </div>
             <a class="btn btn-sm btn-outline-primary" href="{{ path('admin_parcours_config', {id: parcours.id, placement: pi.id}) }}"><i class="bi bi-sliders"></i> Configurer</a>
             <a class="btn btn-sm btn-outline-secondary" href="{{ path('admin_parcours_qr', {id: parcours.id, placement: pi.id}) }}" target="_blank" title="QR code à imprimer (adresse permanente de l'étape)"><i class="bi bi-qr-code"></i> QR code</a>

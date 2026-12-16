@@ -88,6 +88,15 @@ final class MediasConfiguration
     }
 
     /**
+     * Adresse du dossier d'un interactif hébergé sur le domaine des interactifs, d'où se chargent ses images livrées
+     * (aperçu dans l'admin, #465) ; null s'il n'est pas hébergé par Navinum.
+     */
+    public function adresseDossier(?Interactif $interactif): ?string
+    {
+        return null !== $interactif && $interactif->isHeberge() ? rtrim($this->interactifsUrl, '/').$interactif->getDossier() : null;
+    }
+
+    /**
      * Erreurs des champs image : valeur qui n'est ni vide, ni l'adresse d'une image de la médiathèque, ni une image
      * livrée dans le dossier de l'interactif (hébergé par Navinum).
      *
@@ -259,6 +268,25 @@ final class MediasConfiguration
         };
 
         return $transformer($schema);
+    }
+
+    /**
+     * Images proposées à l'éditeur dédié d'un interactif (#411, `api.editeur.choisirMedia`) : celles livrées avec le jeu
+     * (citées par les valeurs par défaut du schéma, #183), puis celles de la médiathèque. `valeur` est ce que garde la
+     * configuration, `adresse` l'adresse absolue pour l'afficher (la page de l'éditeur est sur une autre origine).
+     *
+     * @return list<array{valeur: string, titre: string, adresse: string, type: ?string}>
+     */
+    public function catalogue(array $schema, Interactif $interactif): array
+    {
+        $livrees = null !== $this->dossier($interactif) ? self::imagesLivrees($schema) : [];
+        $base = rtrim($this->interactifsUrl, '/').$interactif->getDossier();
+
+        return [
+            ...array_map(static fn (string $c) => ['valeur' => $c, 'titre' => 'Image livrée avec le jeu : '.$c, 'adresse' => $base.$c, 'type' => null], $livrees),
+            ...array_map(fn (Media $m) => ['valeur' => $m->getAdresse(), 'titre' => $m->getTitre(), 'adresse' => (string) $this->adresses->absolue($m->getAdresse()), 'type' => $m->getTypeMime()],
+                $this->em->getRepository(Media::class)->findBy([], ['titre' => \SortDirection::Ascending])),
+        ];
     }
 
     /** @return list<string> */

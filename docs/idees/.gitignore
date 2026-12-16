@@ -1,0 +1,4 @@
+# Brouillons et notes privées du porteur (dont des constats de sécurité) : jamais versionnés.
+# Seul ce fichier est suivi, pour que le dossier soit ignoré dans tout clone et tout worktree.
+*
+!.gitignore

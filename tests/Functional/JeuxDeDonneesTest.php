@@ -10,6 +10,7 @@ use App\Entity\Media;
 use App\Entity\Parcours;
 use App\JeuxDeDonnees\JeuInvalide;
 use App\JeuxDeDonnees\JeuxDeDonnees;
+use App\Portail\Portail;
 use App\Tests\Traits\DatabaseTestTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -303,6 +304,38 @@ class JeuxDeDonneesTest extends KernelTestCase
         } catch (JeuInvalide $e) {
             $this->assertStringContainsString('slug « Pas Un Slug » invalide', $e->getMessage());
         }
+    }
+
+    /**
+     * #464 : le titre d'une étape se donne à côté de `config` ; l'ancienne `config.titre` est déplacée avec un
+     * avertissement, sauf pour un interactif qui déclare lui-même un réglage `titre` (la malle).
+     */
+    public function testTitreDesEtapes(): void
+    {
+        $this->jeuTemporaire = static::getContainer()->getParameter('kernel.project_dir').'/data/jeux/tmp-'.bin2hex(random_bytes(3));
+        $s = basename($this->jeuTemporaire);
+        mkdir($this->jeuTemporaire);
+        file_put_contents($this->jeuTemporaire.'/jeu.yaml', <<<YAML
+            interactif:
+              quiz: { manifeste: public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json }
+              malle: { manifeste: public/interactifs/61e70d90-0753-4ad6-933e-b3f9317c8944/navinum.json }
+            parcours:
+              p:
+                libelle: 'Parcours $s'
+                interactifs:
+                  - { interactif: '@interactif:quiz', titre: 'Le grand quiz' }
+                  - { interactif: '@interactif:quiz', config: { titre: 'Ancienne forme', nbQuestions: 3 } }
+                  - { interactif: '@interactif:malle', config: { titre: 'Ma malle' } }
+            YAML);
+        $rapport = $this->jeux->charger($s);
+        $this->assertCount(1, $rapport['avertissements']);
+        $this->assertStringContainsString('« titre » de l\'étape « Quiz multi-joueurs »', $rapport['avertissements'][0]);
+
+        $etapes = $this->em->getRepository(Parcours::class)->findOneBy(['libelle' => "Parcours $s"])->getParcoursInteractifs()->toArray();
+        $this->assertSame(['Le grand quiz', 'Ancienne forme', null], array_map(fn ($pi) => $pi->getTitre(), $etapes));
+        $this->assertSame([null, ['nbQuestions' => 3], ['titre' => 'Ma malle']], array_map(fn ($pi) => $pi->getConfig(), $etapes), 'réglage de la malle laissé dans sa configuration');
+        $this->assertSame(['Le grand quiz', 'Ancienne forme', 'La malle à ranger'], array_map(Portail::titre(...), $etapes), 'le titre de l\'étape ne lit jamais config.titre');
+        $this->assertSame(['le-grand-quiz', 'ancienne-forme', 'la-malle-a-ranger'], array_map(fn ($pi) => $pi->getSlug(), $etapes));
     }
 
     public function testCommande(): void

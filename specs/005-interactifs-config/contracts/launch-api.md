@@ -155,6 +155,21 @@ au dossier de l'interactif hébergé (`images/x.jpg`, souvent la valeur par déf
 devient l'adresse absolue du fichier sur le domaine des interactifs : `<INTERACTIFS_URL>/interactifs/<id>/images/x.jpg`.
 Dans les deux cas, le jeu la charge telle quelle. Une valeur vide reste vide.
 
+Indications pour l'admin (#410) : `x-navinum.ui.onglets` (`[{ id, titre, champs }]`, à la racine du `configSchema`)
+range les champs de premier niveau en onglets du formulaire de configuration ; elles ne changent rien à `config` (les
+clés restent au même niveau). Réglages communs fournis par Navinum même si le jeu ne les déclare pas, et donc
+présents dans `config` quand l'admin les règle : `modeBorne` et `bandeau` (tous les jeux), `joueursMax`
+(`x-navinum.joueurs`), le champ du bot (`x-navinum.bot.champ`), `vocal` (`x-navinum.vocal`). Une déclaration
+d'onglets fautive est refusée à l'import ; voir `docs/projet/kit-developpeur.md`, « Le manifeste ». Sur un champ,
+`x-navinum.ui.replie` (liste repliée, résumé par élément), `ordre` et `aide` (#465) ne changent que le formulaire de
+l'admin, jamais `config`.
+
+Éditeur du jeu (#411) : `x-navinum.editeur` (`{ "page": "editeur/index.html" }`, à la racine du `configSchema`)
+(`"secrets": true` facultatif, #412 : la page reçoit les secrets en clair) déclare une page du build ouverte par
+l'admin dans l'onglet « Éditeur du jeu », qui propose la configuration par
+`api.editeur` ; ne change rien au lancement ni à `config`. Voir `docs/projet/kit-developpeur.md`, « Éditeur du jeu
+dans l'admin ».
+
 Champs `x-navinum.secret` du schéma : absents de `config` (lancement, `GET /api/interactifs/{id}/configuration`, mises à
 jour à chaud). Le serveur seul les compare. Mécanique commune à tous les interactifs (`App\Partie\Epreuve\…`), réglée par
 `x-navinum.epreuve` du secret : `partage` (défaut `true`), `essais` (défaut illimité), `nombre` (pointeur ou entier),

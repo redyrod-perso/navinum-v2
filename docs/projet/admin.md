@@ -12,6 +12,59 @@
   après le module de l'admin. **Secours** (`templates/admin/_editeur_secours.html.twig`) : si l'éditeur de
   formulaire ne se charge pas, un message le remplace et le JSON brut s'ouvre (configuration et règles de
   gamification), le serveur validant toujours. Aucune adresse `cdn.` dans `templates/`.
+- **Titre et adresse d'une étape (#464, #399)** : en haut de la page de configuration d'une étape
+  (`/admin/parcours/<id>/interactifs/<étape>/config`), un formulaire « Titre de l'étape » (colonne `titre` de
+  `ParcoursInteractif`, 255 caractères au plus ; vide : nom de l'élément unique, sinon libellé de l'interactif, montré
+  en exemple) et « Adresse de l'étape dans le portail » (slug), enregistrés ensemble (route `admin_parcours_adresse`).
+  Changer le titre ne change pas l'adresse ; vider l'adresse la recalcule depuis le nouveau titre. Le titre n'est pas
+  un réglage du jeu : il n'est pas dans la configuration (JSON) de l'étape.
+- **Configuration en onglets (#410)** : pages de configuration d'un interactif (`/admin/interactifs/<id>/configuration`)
+  et d'une étape (`…/config`), communes (`_config_formulaire.html.twig`, `_config_script.html.twig`, module
+  `assets/admin/configuration.js`, service `App\Service\OngletsConfiguration`, `OngletsConfigurationTrait`). Onglets
+  ARIA (`tablist`, flèches, Début, Fin) : **Général** (réglages communs construits par Navinum d'après les déclarations
+  `x-navinum` : joueurs maximum, niveau du bot, messages vocaux, et pour tous les jeux mode borne et bandeau), les
+  onglets du jeu (`x-navinum.ui.onglets`, sinon « Jeu »), **Configuration complète** (le JSON entier ; ses clés
+  inconnues du schéma sont conservées). `?onglet=<id>` ouvre un onglet (inconnu : Général) et l'adresse suit l'onglet
+  ouvert ; la page du parcours donne, sous chaque étape, une ligne « Onglets : » qui y mène. Un éditeur json-editor par
+  onglet ; vue JSON par onglet (« Vérifier », « Appliquer », clé d'un autre onglet refusée). Chaque champ dit s'il est
+  **modifié ici** ou **repris** (de l'interactif pour une étape, du manifeste pour l'interactif), avec retour à la
+  valeur reprise par champ, par onglet, ou pour tout (« Tout revenir… », qui efface la configuration). Les **secrets
+  sont masqués `•••`** dans les vues JSON ; un masque laissé tel quel garde la valeur (navigateur et serveur :
+  `OngletsConfiguration::restaurerSecrets`). Le serveur valide toujours le tout (schéma complété des réglages communs)
+  et range ses erreurs par onglet (compteur sur l'onglet, focus sur le premier en erreur) ; seuls les écarts à la base
+  sont enregistrés (une valeur restée au défaut d'un réglage commun ne l'est jamais). Un avertissement retient la page
+  quand des changements ne sont pas enregistrés. Secours : si le module ne se charge pas, le JSON complet s'affiche.
+- **Éditeur du jeu (#411)** : si le schéma déclare `x-navinum.editeur.page` (vérifiée à l'import,
+  `App\Service\EditeurInteractif`), un onglet « Éditeur du jeu » (avant Configuration complète, aussi sur la ligne
+  « Onglets : » du parcours) ouvre cette page du build dans un `iframe` sur le sous-domaine des interactifs
+  (`sandbox="allow-scripts allow-same-origin"`, chargé à l'ouverture de l'onglet, `?admin=<origine de l'admin>`).
+  Dialogue par `postMessage` seulement (`assets/admin/editeur.js`, origine des interactifs et fenêtre de l'iframe
+  vérifiées, réponses vers cette origine seulement) : lecture de la configuration composée (secrets masqués `•••`, sauf si la déclaration porte `"secrets": true`, #412 :
+  un éditeur qui place les zones secrètes d'une scène doit les voir),
+  configuration proposée reportée dans les onglets et vérifiée (erreurs affichées dans l'onglet et rendues à la
+  page), médiathèque dans un `<dialog>` (`MediasConfiguration::catalogue`). Rien n'est enregistré par l'éditeur : le
+  serveur valide tout à « Enregistrer ». Page absente du build, interactif externe ou `INTERACTIFS_URL` sur l'origine de
+  l'admin (l'iframe sortirait de son bac à sable) : message, pas d'iframe. Droits :
+  ceux de la page de configuration (organisateur limité à ses expositions). Côté jeu : `api.editeur` (kit).
+  Les droits par onglet viendront avec #466.
+- **Import, export, recherche et aperçus de la configuration (#465)** (`App\Service\FormulaireConfiguration`) :
+  - **Export** : « Télécharger le JSON » (`…/configuration/export` pour l'interactif, `…/config/export` pour une
+    étape) donne la configuration complète enregistrée (valeurs effectives, réglages communs, clés hors schéma ; pas les
+    changements non enregistrés de la page), en pièce jointe,
+    `Cache-Control: no-store`. **Les secrets ne sont exportés que pour un admin** (la page le prévient : « ne le
+    partagez pas ») ; un organisateur reçoit `•••`, qu'un import laisse inchangés (`restaurerSecrets`). Mêmes droits
+    que la page (organisateur : ses expositions ; interactif : admin).
+  - **Import** : « Importer et enregistrer » envoie un fichier JSON (1 Mo au plus) que le serveur valide comme les
+    onglets (erreurs rangées par onglet, champ nommé) avant d'enregistrer les écarts ; refusé, il reste affiché pour
+    être corrigé. Pour coller du JSON : onglet « Configuration complète », puis « Appliquer aux onglets ». Export
+    puis import redonnent la même configuration.
+  - **Recherche** au-dessus des onglets : index construit par le serveur (titre, nom, aide de chaque champ ; numéro,
+    résumé et textes de chaque élément de liste ; jamais la valeur d'un secret). Un résultat ouvre l'onglet, passe en
+    vue formulaire, déplie les listes repliées, met le champ en évidence et lui donne le focus.
+  - **Indications `x-navinum.ui` d'un champ** : `replie` (liste repliée, résumé par élément), `ordre`
+    (`propertyOrder`), `aide` (remplace la description affichée). Voir le kit, « Le manifeste ».
+  - **Images** (`format: navinum-media`) : liste des images livrées et de la médiathèque, avec une vignette de
+    l'image choisie.
 - **CRUD de l'admin (#227)** :
   - **CSRF** : `checkCsrf($request, $id)` (`VerificationCsrfTrait`, utilisé par `AbstractCrudController` et par les
     contrôleurs hors CRUD : intégrations, médiathèque, pages légales, santé). Un jeton invalide donne partout une
@@ -75,7 +128,15 @@
   ce qui a été créé ; interactif et typologie existants partagés sans modification ; conflit de nom refusé ;
   transaction. `--dry-run` vaut pour `charger` et `retirer` (transaction annulée, aucun fichier touché) ; `retirer`
   demande une confirmation (`-n` pour un script). Un `jeu.yaml` mal formé donne un message avec la ligne de l'erreur
-  (`JeuInvalide`, #226), pour `lister` comme pour `charger`. `demo-musee` (dev, prod), `test-minimal` (tests : `$this->chargerJeu()` du `DatabaseTestTrait`).
+  (`JeuInvalide`, #226), pour `lister` comme pour `charger`. Un jeu par interactif (`devoilement`, `sept-differences`, `archives-oubliees`,
+  `rangement-voyage`, `worldtrip`) plus `demo-musee` (dev, prod) et `test-minimal` (tests : `$this->chargerJeu()` du
+  `DatabaseTestTrait`).
+  **Rôle (#446)** : installer un contenu jouable d'un coup. Il crée une exposition et un parcours parce qu'un visiteur
+  ne lance un interactif que depuis une étape de parcours (configuration du musée, adresse du portail, QR code, jeton
+  `?nv=`). `retirer` supprime ce que le jeu a créé (médailles gagnées pour ses médailles comprises, et l'XP d'une
+  typologie qu'il a créée), garde un interactif ou une typologie déjà présents (en prod, interactifs importés par
+  `bin/deployer`), les comptes et le journal des visites. Démo et
+  tests, pas encore de contenu réel. Détail et exemple : `data/jeux/README.md`, « À quoi sert un jeu de données ».
 
 ### Rôles de l'admin
 

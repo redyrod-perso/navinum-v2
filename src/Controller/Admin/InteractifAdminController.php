@@ -14,8 +14,10 @@ use App\Form\InteractifType;
 use App\Service\ConfigSchema;
 use App\Service\JsonLisible;
 use App\Service\LaunchService;
+use App\Service\EditeurInteractif;
 use App\Service\MediasConfiguration;
 use App\Service\ManifestImporter;
+use App\Service\OngletsConfiguration;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -30,11 +32,14 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 final class InteractifAdminController extends AbstractCrudController
 {
+    use OngletsConfigurationTrait;
+
     public function __construct(
         EntityManagerInterface $em,
         private readonly ManifestImporter $importer,
         private readonly LaunchService $launch,
         private readonly MediasConfiguration $medias,
+        private readonly EditeurInteractif $editeurs,
     ) {
         parent::__construct($em);
     }
@@ -167,7 +172,10 @@ final class InteractifAdminController extends AbstractCrudController
         $interactif = $this->findEntity($id);
         $schema = $interactif->getConfigSchema();
         $isSchema = null !== $schema && ConfigSchema::isSchema($schema);
+        // Valeurs reprises du manifeste, avec les défauts des réglages communs (#410) : jamais enregistrées ici
+        $base = $isSchema ? OngletsConfiguration::base($schema, $interactif->getDefaultConfig()) : $interactif->getDefaultConfig();
         $errors = [];
+        $parOnglet = [];
         $submitted = null;
 
         if ($request->isMethod('POST')) {
@@ -175,16 +183,25 @@ final class InteractifAdminController extends AbstractCrudController
             if ($request->request->has('reset')) {
                 $interactif->setConfiguration(null);
             } else {
-                $submitted = (string) $request->request->get('config', '');
+                // Configuration des onglets, ou fichier JSON importé (#465) : validés de la même façon
+                $submitted = $this->configSoumise($request, $errors);
                 $config = json_decode($submitted, true);
-                if (!\is_array($config) || ([] !== $config && array_is_list($config))) {
+                if ([] !== $errors) {
+                    $submitted = null;
+                } elseif (!\is_array($config) || ([] !== $config && array_is_list($config))) {
                     $errors[] = JsonLisible::erreur($submitted) ?? 'La configuration doit être un objet JSON : { … }.';
                 } elseif ($isSchema) {
-                    $errors = ConfigSchema::messages($schema, $config); // champs nommés par leur titre (#225)
-                    $errors = [...$errors, ...$this->medias->erreurs($schema, $config, $interactif)]; // médiathèque (#148) ou image livrée (#183)
+                    // Secret laissé masqué dans le JSON d'un onglet : il garde sa valeur (#410)
+                    $config = OngletsConfiguration::restaurerSecrets(OngletsConfiguration::schemaComplet($schema), $config, $interactif->getConfigurationEffective());
+                    // Le tout est validé, avec les réglages communs ; messages rangés par onglet, champs nommés par leur titre (#225)
+                    $parOnglet = OngletsConfiguration::erreursParOnglet($schema, $config);
+                    if ([] !== ($medias = $this->medias->erreurs($schema, $config, $interactif))) { // médiathèque (#148) ou image livrée (#183)
+                        $parOnglet['complet'] = [...$parOnglet['complet'] ?? [], ...$medias];
+                    }
+                    $errors = array_merge(...array_values($parOnglet));
                 }
                 if ([] === $errors) {
-                    $interactif->setConfiguration(ConfigSchema::difference($interactif->getDefaultConfig(), $config));
+                    $interactif->setConfiguration(ConfigSchema::difference($base, $config));
                 }
             }
             if ([] === $errors) {
@@ -200,12 +217,29 @@ final class InteractifAdminController extends AbstractCrudController
             }
         }
 
+        $affichee = ConfigSchema::merge($base, $interactif->getConfiguration() ?? []);
+
         return $this->render('admin/interactif/config.html.twig', [
             'interactif' => $interactif,
-            'schema' => $isSchema ? $this->medias->schemaEditeur($schema, $interactif) : null, // images : livrées (#183) et médiathèque (#148)
-            'config' => $submitted ?? json_encode((object) $interactif->getConfigurationEffective(), \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
+            'config' => $submitted ?? json_encode((object) $affichee, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
             'errors' => $errors,
+            'export' => $this->generateUrl('admin_interactif_config_export', ['id' => $id]),
+            'export_secrets' => true, // page réservée à l'admin
+            ...$this->vueOnglets($request, $isSchema ? $schema : null, $interactif, $base, $parOnglet, $affichee),
         ]);
+    }
+
+    /** Export JSON de la configuration complète de l'interactif (#465), secrets compris (page réservée à l'admin). */
+    #[Route('/{id}/configuration/export', name: 'config_export', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['GET'])]
+    public function exportConfiguration(string $id): Response
+    {
+        /** @var Interactif $interactif */
+        $interactif = $this->findEntity($id);
+        $schema = $interactif->getConfigSchema();
+        $isSchema = null !== $schema && ConfigSchema::isSchema($schema);
+        $base = $isSchema ? OngletsConfiguration::base($schema, $interactif->getDefaultConfig()) : $interactif->getDefaultConfig();
+
+        return $this->exportJson(ConfigSchema::merge($base, $interactif->getConfiguration() ?? []), $isSchema ? $schema : null, true, $interactif->getLibelle());
     }
 
     /** Lance l'interactif avec sa configuration par défaut (aperçu, sans parcours ni visiteur). */

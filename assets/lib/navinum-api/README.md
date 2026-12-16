@@ -461,6 +461,7 @@ n'en est qu'un exemple) :
 | commandes | `api.commandes`, `NavinumAPI.commandes` | clavier et joystick virtuel communs (`nv-joystick`) |
 | arcade | `api.arcade`, `NavinumAPI.arcade` | score façon arcade dans le jeu (`nv-arcade`) |
 | avatar | `NavinumAPI.avatar`, `api.avatar` | avatar dessiné du joueur (#404) : réglages, dessin SVG, `reglagesDepuis` |
+| editeur | `api.editeur`, `NavinumAPI.Editeur` | éditeur dédié d'un interactif, ouvert dans l'admin (#411) : `lire()`, `proposer(config)`, `choisirMedia()`, `valide(rappel)` (voir [Éditeur](#éditeur-dédié-dun-interactif)) |
 | React *(facultatif)* | `NavinumAPI.creerHooksReact(React)` | hooks `usePartie`, `useJoueur`, `useGains` (logique, pas de design), composant `Avatar` |
 
 **Interactif HTML** : un seul fichier, tous les modules — `<script src="/build/navinum-api.js"></script>`.
@@ -479,11 +480,41 @@ import { Bandeau } from '@navinum/api/bandeau';
 import { commandes } from '@navinum/api/commandes';
 import { arcade } from '@navinum/api/arcade';
 import { avatar } from '@navinum/api/avatar';
+import { Editeur } from '@navinum/api/editeur';
 import { creerHooks } from '@navinum/api/react';
 ```
 
 Pas de fichier `<script>` par module : chacun embarquerait le socle (code chargé plusieurs fois, versions
 incompatibles possibles sur une même page).
+
+### Éditeur dédié d'un interactif
+
+Quand le formulaire généré par l'admin ne suffit pas (placer des zones sur une image, poser des personnages sur un
+plan…), le jeu livre une **page d'éditeur** dans son build et la déclare dans son schéma :
+`"x-navinum": { "editeur": { "page": "editeur/index.html" } }`. L'admin l'ouvre dans l'onglet **« Éditeur du jeu »**
+de la configuration (de l'interactif ou d'une étape), dans un `iframe` sur le sous-domaine des interactifs (autre
+origine que l'admin, sans cookie de session, `sandbox="allow-scripts allow-same-origin"`).
+
+La page ne parle qu'à l'admin, par `postMessage` (origines vérifiées des deux côtés) ; jamais au serveur :
+
+```javascript
+const api = new NavinumAPI();
+if (!api.editeur.disponible()) { /* page ouverte hors de l'admin */ }
+const { config, schema, medias, erreurs } = await api.editeur.lire(); // secrets masqués « ••• »
+api.editeur.valide((liste) => afficherErreurs(liste));              // erreurs du serveur et des propositions
+const { erreurs: aCorriger } = await api.editeur.proposer({ ...config, zones }); // configuration complète
+const image = await api.editeur.choisirMedia({ actuel: config.image }); // { valeur, adresse } ou null
+```
+
+- `proposer()` reporte la configuration dans les onglets de l'admin et rend les erreurs du schéma ; rien n'est
+  enregistré avant « Enregistrer » dans l'admin, où le serveur valide encore tout.
+- Un secret laissé `•••` garde sa valeur (au même chemin : un élément de liste déplacé ne garde pas le sien).
+- `"editeur": { "page": "…", "secrets": true }` (#412) : l'éditeur reçoit les secrets **en clair**, quand il doit
+  les montrer (zones d'une scène des 7 différences). Ils ne vont que de l'admin à la page et retour, jamais chez un
+  joueur ; à réserver à ce besoin.
+- `medias` : adresse absolue de chaque image proposée (valeur de la configuration → adresse à afficher).
+- Erreur `EDITEUR_HORS_ADMIN` : page ouverte hors de l'admin, ou admin qui ne répond pas (10 s ; pas de délai pour
+  `choisirMedia`).
 
 ## Référence des exports
 
@@ -510,6 +541,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `commandes`, `Commandes` | `NavinumAPI.commandes`, `NavinumAPI.Commandes`, `api.commandes` | clavier et joystick : `ecouter(options)`, `directionClavier()`, `directionJoystick()`, `borneJoystick()`, `directionCardinale()` (voir [Commandes](#commandes-de-déplacement)) |
 | `arcade`, `CompteurArcade` | `NavinumAPI.arcade`, `NavinumAPI.CompteurArcade`, `api.arcade` | score arcade : `creer(parent, options)`, `formaterScore()`, `vies()` (voir [Score arcade](#score-arcade)) |
 | `Configuration` | `api.configuration` | manifeste et configuration de l'interactif (voir [Configuration](#configuration-de-linteractif-lancé-ou-autonome)) |
+| `Editeur` | `NavinumAPI.Editeur`, `api.editeur` | éditeur dédié ouvert dans l'admin : `disponible()`, `lire()`, `proposer(config)`, `choisirMedia({ actuel })`, `valide(rappel)` (voir [Éditeur](#éditeur-dédié-dun-interactif)) |
 | `Memoire` | `api.memoire` | mémoire du joueur par interactif : `lire()`, `ecrire(etat)`, `effacer()` (voir [Mémoire](#mémoire-du-joueur)) |
 | `PleinEcran` | `NavinumAPI.PleinEcran`, `api.pleinEcran` | plein écran : `possible()`, `actif()`, `basculer()`, `onChange(callback)` ; orientation en plein écran : `verrouillerOrientation('landscape')`, `deverrouillerOrientation()` (Android ; `false` sans erreur ailleurs) |
 | `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`), `lancer(etapeId)`, `lancerInteractif(interactifId)`, `progression()`, `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |

@@ -25,10 +25,6 @@ npm run build:dev && npm test
 
 # Copier le build dans public
 cp dist/navinum-api.js ../../../public/build/
-
-# Installation du git hook (recommandé)
-cp .git-hooks/pre-commit-doc-reminder.sh .git/hooks/pre-commit
-chmod +x .git/hooks/pre-commit
 ```
 
 ## Documentation de référence générée (#101)
@@ -238,17 +234,15 @@ l'action conseillée. Côté Symfony, toute réponse d'erreur d'API destinée au
 8. Tester dans un interactif
 9. Commit avec doc à jour
 
-### Git Hook pour rappel doc
+### Contrôles de la documentation
 
-Pour installer le hook qui rappelle de mettre à jour la doc:
+Pas de hook git à installer (l'ancien rappel `.git-hooks/` a été retiré, #444) : les contrôles sont automatiques.
 
-```bash
-cd assets/lib/navinum-api
-cp .git-hooks/pre-commit-doc-reminder.sh .git/hooks/pre-commit
-chmod +x .git/hooks/pre-commit
-```
-
-Le hook vérifie automatiquement si la documentation a été mise à jour quand du code source change.
+- **CI** (« Librairie JS et quiz ») : tests sur le bundle construit, `public/build/navinum-api.js` identique au build
+  des sources, `public/docs/librairie` identique à `npm run doc`.
+- **`bin/verifier-pr.sh`** (avant chaque relecture) : version de la librairie montée et entrée correspondante dans le
+  `CHANGELOG.md` dès que `src/` ou `package.json` change, avertissement si un module change sans
+  `docs/projet/kit-developpeur.md`, logique ajoutée dans `resources/` signalée.
 
 ### Documentation pas à jour
 

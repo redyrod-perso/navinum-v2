@@ -21,6 +21,10 @@ return [
         'path' => './assets/admin.js',
         'entrypoint' => true,
     ],
+    // Formulaire de configuration en onglets (#410), importé par templates/admin/_config_script.html.twig
+    'admin/configuration' => [
+        'path' => './assets/admin/configuration.js',
+    ],
     '@hotwired/stimulus' => [
         'version' => '3.2.2',
     ],

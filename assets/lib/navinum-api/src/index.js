@@ -34,6 +34,7 @@ import { Lancement } from './modules/lancement/Lancement.js';
 import { Collections } from './modules/collections/Collections.js';
 import { Memoire } from './modules/memoire/Memoire.js';
 import { PleinEcran } from './modules/pleinEcran/PleinEcran.js';
+import { Editeur } from './modules/editeur/Editeur.js';
 import { TempsReel, Horloge } from './modules/tempsReel/TempsReel.js';
 import { Voix, MessagesVocaux } from './modules/voix/Voix.js';
 import { avatar } from './modules/avatar/Avatar.js';
@@ -118,6 +119,8 @@ export class NavinumAPI {
         this.memoire = new Memoire(this);
         /** Plein écran de la page (voir {@link PleinEcran}) : bouton du bandeau et du portail. */
         this.pleinEcran = new PleinEcran(options.document);
+        /** Éditeur dédié d'un interactif, ouvert dans l'admin (#411) : lire, proposer, choisir une image (voir {@link Editeur}). */
+        this.editeur = new Editeur();
         /** Coins Navinum (#427) : portail et plein écran à gauche, avatar et panneau du profil à droite (voir {@link Bandeau}). */
         this.bandeau = new Bandeau(this);
         /** Commandes de déplacement communes (#427) : clavier et joystick, voir {@link Commandes}. */
@@ -265,6 +268,7 @@ NavinumAPI.Invitations = Invitations;
 /** Coins Navinum (#427, autrefois bandeau #150) : `api.bandeau` ; la classe sert aux tests et aux rendus personnalisés. */
 NavinumAPI.Bandeau = Bandeau;
 NavinumAPI.PleinEcran = PleinEcran;
+NavinumAPI.Editeur = Editeur;
 /** Logique des ressources (#217) : contexte de lancement, collections paginées, configuration (servent aux tests). */
 NavinumAPI.Lancement = Lancement;
 NavinumAPI.Collections = Collections;
@@ -308,6 +312,7 @@ export {
     Collections,
     Memoire,
     PleinEcran,
+    Editeur,
     Voix,
     MessagesVocaux,
     Portail,

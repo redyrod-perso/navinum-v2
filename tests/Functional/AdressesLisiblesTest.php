@@ -116,7 +116,7 @@ class AdressesLisiblesTest extends WebTestCase
         $etape = $parcours->getParcoursInteractifs()->first();
         $expo->setLibelle('Exposition renommée');
         $parcours->setLibelle('Parcours renommé (test)');
-        $etape->setConfig(['titre' => 'Titre renommé']);
+        $etape->setTitre('Titre renommé');
         $this->em()->flush();
         $this->em()->clear();
 
@@ -126,6 +126,7 @@ class AdressesLisiblesTest extends WebTestCase
         $parcours = $this->em()->getRepository(Parcours::class)->findOneBy(['slug' => 'parcours-decouverte-test']);
         $parcours->setLibelle('Parcours découverte (test)');
         $parcours->getExpositions()->first()->setLibelle('Exposition de test');
+        $parcours->getParcoursInteractifs()->first()->setTitre(null);
         $this->em()->flush();
     }
 
@@ -200,10 +201,11 @@ class AdressesLisiblesTest extends WebTestCase
         // Modifier l'adresse d'une étape : format contrôlé ; vide, elle est recalculée depuis le titre
         $crawler = $this->client->request('GET', "/admin/parcours/$id/interactifs/$etape/config");
         $this->assertSelectorTextContains('.input-group-text', '/expositions/exposition-de-test/parcours-decouverte-test/');
-        $formulaire = $crawler->selectButton('Enregistrer l\'adresse')->form();
+        $this->assertSame('Quiz : Thème de test', $crawler->filter('#titre-etape')->attr('placeholder'), 'titre vide : celui de repli');
+        $formulaire = $crawler->selectButton('Enregistrer le titre et l\'adresse')->form();
         $this->client->submit($formulaire, ['slug' => 'Mauvais Format']);
         $this->client->followRedirect();
-        $this->assertSelectorTextContains('.alert', 'Adresse non modifiée');
+        $this->assertSelectorTextContains('.alert', 'Étape non modifiée');
         $this->em()->clear();
         $this->assertSame('quiz-theme-de-test', $this->parcoursDuJeu()->getParcoursInteractifs()->first()->getSlug());
 
@@ -218,6 +220,24 @@ class AdressesLisiblesTest extends WebTestCase
         $this->client->submit($formulaire, ['slug' => '']);
         $this->em()->clear();
         $this->assertSame('quiz-theme-de-test', $this->parcoursDuJeu()->getParcoursInteractifs()->first()->getSlug());
+
+        // Titre de l'étape (#464) : champ dédié, vu dans le portail ; l'adresse ne suit que si on la vide
+        $this->client->submit($formulaire, ['titre' => ' Ma visite guidée ', 'slug' => 'quiz-theme-de-test']);
+        $this->em()->clear();
+        $placement = $this->parcoursDuJeu()->getParcoursInteractifs()->first();
+        $this->assertSame(['Ma visite guidée', 'quiz-theme-de-test'], [$placement->getTitre(), $placement->getSlug()]);
+        $this->client->request('GET', self::ETAPE);
+        $this->assertSelectorTextContains('h1', 'Ma visite guidée');
+        $this->client->submit($formulaire, ['titre' => 'Ma visite guidée', 'slug' => '']);
+        $this->em()->clear();
+        $this->assertSame('ma-visite-guidee', $this->parcoursDuJeu()->getParcoursInteractifs()->first()->getSlug(), 'adresse recalculée depuis le nouveau titre');
+        $this->client->submit($formulaire, ['titre' => str_repeat('x', 256), 'slug' => 'ma-visite-guidee']);
+        $this->client->followRedirect();
+        $this->assertSelectorTextContains('.alert-danger', 'Étape non modifiée');
+        $this->client->submit($formulaire, ['titre' => '', 'slug' => '']);
+        $this->em()->clear();
+        $placement = $this->parcoursDuJeu()->getParcoursInteractifs()->first();
+        $this->assertSame([null, 'quiz-theme-de-test'], [$placement->getTitre(), $placement->getSlug()], 'titre vidé : retour au titre de repli');
 
         // Adresse d'une exposition dans son formulaire : format contrôlé, « parcours » réservé pour un parcours
         $crawler = $this->client->request('GET', "/admin/parcours/$id/edit");
