@@ -3329,8 +3329,8 @@ de lancer la suivante : le serveur le juge sur l'épreuve en cours ou juste term
 
     <h5>Example</h5>
     
-    <pre class="prettyprint"><code>await api.gamification.evenement('mission.terminee', { groupe: etat.groupe });   // d'abord : score de cette épreuve
-await partie.epreuveSuivante('/destinations/0/missions/1/etapes', { variante: 'filet-de-marco' });</code></pre>
+    <pre class="prettyprint"><code>await api.gamification.evenement('epreuve.terminee', { groupe: etat.groupe });  // d'abord : score de cette épreuve
+await partie.epreuveSuivante('/niveaux/1/elements', { variante: 'niveau-2' });</code></pre>
 
 
 

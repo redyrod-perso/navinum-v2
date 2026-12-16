@@ -985,8 +985,8 @@ export class Partie {
      * @throws {NavinumAPIError} `NON_LEADER`, `EPREUVE_EN_COURS` (la précédente n'est pas finie),
      *         `ENCHAINEMENT_NON_DECLARE`, `PARTIE_TERMINEE`, `VALIDATION` (pointeur invalide)
      * @example
-     * await api.gamification.evenement('mission.terminee', { groupe: etat.groupe });   // d'abord : score de cette épreuve
-     * await partie.epreuveSuivante('/destinations/0/missions/1/etapes', { variante: 'filet-de-marco' });
+     * await api.gamification.evenement('epreuve.terminee', { groupe: etat.groupe });  // d'abord : score de cette épreuve
+     * await partie.epreuveSuivante('/niveaux/1/elements', { variante: 'niveau-2' });
      */
     async epreuveSuivante(cle, options = {}) {
         if (typeof cle !== 'string' || !cle) throw erreurs.creer('VALIDATION', 'Épreuve suivante : pointeur des éléments attendu.');

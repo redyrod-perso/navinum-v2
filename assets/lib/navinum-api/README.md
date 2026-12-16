@@ -1384,14 +1384,14 @@ la fin de l'épreuve termine la partie.
 - Reprise (`partie.reprendre()`) : l'épreuve en cours et son rang reviennent avec l'état.
 
 ```javascript
-partie.onEpreuve((etat) => ouvrirMission(etat.variante, etat.epreuve.rang));
+partie.onEpreuve((etat) => ouvrirEpreuve(etat.variante, etat.epreuve.rang));
 partie.onChange((etat, avant) => {
-    if (etat.epreuve?.fin && !avant.epreuve?.fin) afficherBilanMission(etat.epreuve);   // l'épreuve est finie
+    if (etat.epreuve?.fin && !avant.epreuve?.fin) afficherBilan(etat.epreuve);   // l'épreuve est finie
 });
 // Leader : score de cette épreuve d'abord, puis la suivante
-await api.gamification.evenement('mission.terminee', { groupe: etat.groupe });
-await partie.epreuveSuivante('/destinations/0/missions/1/etapes', { variante: 'filet-de-marco' });
-await partie.terminer();                                                                  // fin du voyage
+await api.gamification.evenement('manche.terminee', { groupe: etat.groupe });
+await partie.epreuveSuivante('/niveaux/1/elements', { variante: 'niveau-2' });
+await partie.terminer();                                                         // fin de la partie
 ```
 
 ### Informations réparties entre les joueurs
