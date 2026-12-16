@@ -12,6 +12,7 @@ use App\Portail\QrCodes;
 use App\Service\ConfigSchema;
 use App\Service\JsonLisible;
 use App\Service\LaunchService;
+use App\Service\EditeurInteractif;
 use App\Service\MediasConfiguration;
 use App\Service\OngletsConfiguration;
 use App\TempsReel\TempsReel;
@@ -41,7 +42,7 @@ final class ParcoursAdminController extends AbstractCrudController
 
     private const ID = '[0-9a-f-]{36}';
 
-    public function __construct(EntityManagerInterface $em, private readonly LaunchService $launch, private readonly TempsReel $tempsReel, private readonly MediasConfiguration $medias)
+    public function __construct(EntityManagerInterface $em, private readonly LaunchService $launch, private readonly TempsReel $tempsReel, private readonly MediasConfiguration $medias, private readonly EditeurInteractif $editeurs)
     {
         parent::__construct($em);
     }
@@ -128,7 +129,7 @@ final class ParcoursAdminController extends AbstractCrudController
         foreach ($parcours->getParcoursInteractifs() as $pi) {
             $schema = $pi->getInteractif()->getConfigSchema();
             if (null !== $schema && ConfigSchema::isSchema($schema)) {
-                $onglets[(string) $pi->getId()] = OngletsConfiguration::onglets($schema);
+                $onglets[(string) $pi->getId()] = [...OngletsConfiguration::onglets($schema), ...(null !== EditeurInteractif::page($schema) ? [['id' => 'editeur', 'titre' => 'Éditeur du jeu']] : [])];
             }
         }
 

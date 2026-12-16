@@ -7,6 +7,19 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.69.0] - 2026-12-16
+
+### Added
+- **Éditeur dédié d'un interactif** (#411) : `api.editeur` (classe `NavinumAPI.Editeur`, point d'entrée
+  `@navinum/api/editeur`) pour la page d'éditeur que le jeu livre et déclare (`x-navinum.editeur.page`), ouverte par
+  l'admin dans l'onglet « Éditeur du jeu » de la configuration.
+  - `disponible()`, `lire()` (configuration en cours, secrets masqués, schéma complet, adresses des images, erreurs du
+    serveur), `proposer(config)` (reportée dans les onglets, rend les erreurs), `choisirMedia({ actuel })`
+    (médiathèque de l'admin), `valide(rappel)` (erreurs affichées par l'admin), `arreter()`.
+  - Dialogue par `postMessage` seulement : origine de l'admin lue dans l'adresse (`?admin=`), messages acceptés de la
+    fenêtre parente et de cette origine seulement, envoyés vers elle seulement (jamais `*`).
+  - Erreur `EDITEUR_HORS_ADMIN`.
+
 ## [0.68.0] - 2026-12-14
 
 ### Added

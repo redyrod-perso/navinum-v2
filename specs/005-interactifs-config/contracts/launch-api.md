@@ -164,6 +164,11 @@ d'onglets fautive est refusée à l'import ; voir `docs/projet/kit-developpeur.m
 `x-navinum.ui.replie` (liste repliée, résumé par élément), `ordre` et `aide` (#465) ne changent que le formulaire de
 l'admin, jamais `config`.
 
+Éditeur du jeu (#411) : `x-navinum.editeur` (`{ "page": "editeur/index.html" }`, à la racine du `configSchema`)
+déclare une page du build ouverte par l'admin dans l'onglet « Éditeur du jeu », qui propose la configuration par
+`api.editeur` ; ne change rien au lancement ni à `config`. Voir `docs/projet/kit-developpeur.md`, « Éditeur du jeu
+dans l'admin ».
+
 Champs `x-navinum.secret` du schéma : absents de `config` (lancement, `GET /api/interactifs/{id}/configuration`, mises à
 jour à chaud). Le serveur seul les compare. Mécanique commune à tous les interactifs (`App\Partie\Epreuve\…`), réglée par
 `x-navinum.epreuve` du secret : `partage` (défaut `true`), `essais` (défaut illimité), `nombre` (pointeur ou entier),

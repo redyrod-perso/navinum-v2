@@ -11,6 +11,8 @@ export default defineConfig({
         assetsDir: 'assets',
         // Pas de polyfill modulepreload : il utilise fetch, or un interactif ne parle à Navinum que par la librairie
         modulePreload: { polyfill: false },
+        // Deux pages : le jeu, et son éditeur dédié ouvert par l'admin (#411, x-navinum.editeur du manifeste)
+        rollupOptions: { input: { jeu: 'index.html', editeur: 'editeur/index.html' } },
     },
     server: {
         // `npm run dev` : la librairie, le thème et la configuration viennent du Navinum local

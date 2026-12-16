@@ -34,6 +34,17 @@
   et range ses erreurs par onglet (compteur sur l'onglet, focus sur le premier en erreur) ; seuls les écarts à la base
   sont enregistrés (une valeur restée au défaut d'un réglage commun ne l'est jamais). Un avertissement retient la page
   quand des changements ne sont pas enregistrés. Secours : si le module ne se charge pas, le JSON complet s'affiche.
+- **Éditeur du jeu (#411)** : si le schéma déclare `x-navinum.editeur.page` (vérifiée à l'import,
+  `App\Service\EditeurInteractif`), un onglet « Éditeur du jeu » (avant Configuration complète, aussi sur la ligne
+  « Onglets : » du parcours) ouvre cette page du build dans un `iframe` sur le sous-domaine des interactifs
+  (`sandbox="allow-scripts allow-same-origin"`, chargé à l'ouverture de l'onglet, `?admin=<origine de l'admin>`).
+  Dialogue par `postMessage` seulement (`assets/admin/editeur.js`, origine des interactifs et fenêtre de l'iframe
+  vérifiées, réponses vers cette origine seulement) : lecture de la configuration composée (secrets masqués `•••`),
+  configuration proposée reportée dans les onglets et vérifiée (erreurs affichées dans l'onglet et rendues à la
+  page), médiathèque dans un `<dialog>` (`MediasConfiguration::catalogue`). Rien n'est enregistré par l'éditeur : le
+  serveur valide tout à « Enregistrer ». Page absente du build, interactif externe ou `INTERACTIFS_URL` sur l'origine de
+  l'admin (l'iframe sortirait de son bac à sable) : message, pas d'iframe. Droits :
+  ceux de la page de configuration (organisateur limité à ses expositions). Côté jeu : `api.editeur` (kit).
   Les droits par onglet viendront avec #466.
 - **Import, export, recherche et aperçus de la configuration (#465)** (`App\Service\FormulaireConfiguration`) :
   - **Export** : « Télécharger le JSON » (`…/configuration/export` pour l'interactif, `…/config/export` pour une

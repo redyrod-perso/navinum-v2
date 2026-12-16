@@ -918,6 +918,53 @@ await api.memoire.effacer();              // « Recommencer de zéro »
 - **Exemple** : « Dévoilement » (#177) l'utilise pour reprendre au tableau du niveau perdu et afficher le record
   personnel.
 
+### Éditeur du jeu dans l'admin (`api.editeur`, 0.69.0, #411)
+
+Quand le formulaire généré par l'admin ne suffit pas (placer des zones en cliquant sur une image, poser des
+personnages sur un plan, ordonner une longue liste), le jeu livre **son propre éditeur** : une page de son build,
+ouverte par l'admin dans l'onglet **« Éditeur du jeu »** de la configuration (de l'interactif comme d'une étape ; la
+page du parcours y mène aussi). Le socle ne connaît aucun jeu : seule la déclaration du manifeste ouvre l'onglet.
+
+- **Déclaration**, à la racine du `configSchema` : `"x-navinum": { "editeur": { "page": "editeur/index.html" } }`.
+  Chemin d'une page `.html` du dossier du jeu, sans `..`, ni `/` au début, ni adresse : sinon l'import refuse le
+  manifeste. Page absente du build, ou interactif externe : l'onglet le dit, sans rien ouvrir.
+- **Build** : une seconde entrée Vite, à côté du jeu (`interactifs/modele/vite.config.js`) :
+  `rollupOptions: { input: { jeu: 'index.html', editeur: 'editeur/index.html' } }`. La page charge, comme le jeu,
+  `/theme/navinum.css`, `/config.js` et `/build/navinum-api.js`. Les règles des interactifs s'y appliquent
+  (`bin/check-interactifs.sh` : ni `fetch`, ni stockage direct) ; elle compte dans le poids du jeu.
+- **Isolation** : la page tourne dans un `iframe` sur le **sous-domaine des interactifs** (autre origine que l'admin,
+  aucun cookie de session), `sandbox="allow-scripts allow-same-origin"` (ni formulaire envoyé, ni fenêtre ouverte, ni
+  navigation de l'admin). Elle ne parle qu'à l'admin, par `postMessage`, **jamais au serveur** ; l'admin lui passe son
+  origine dans l'adresse (`?admin=`) et chaque côté vérifie l'origine et la fenêtre de l'autre.
+- **Ce que fait la page**, par `api.editeur` (`const api = new NavinumAPI()`, sans lancement ni joueur) :
+
+  ```javascript
+  if (!api.editeur.disponible()) return;                        // ouverte hors de l'admin
+  const { config, schema, medias, erreurs } = await api.editeur.lire();
+  api.editeur.valide((liste) => afficherErreurs(liste));        // erreurs du serveur, puis de chaque proposition
+  const { erreurs: aCorriger } = await api.editeur.proposer({ ...config, zones });
+  const image = await api.editeur.choisirMedia({ actuel: config.image }); // { valeur, adresse } ou null
+  ```
+
+  - `lire()` : la configuration **en cours dans l'admin** (modifications non enregistrées comprises), le schéma
+    complet (réglages communs compris), `medias` (valeur → adresse absolue de chaque image proposée, pour l'afficher)
+    et les erreurs du serveur au dernier enregistrement.
+  - `proposer(config)` : la **configuration complète** (une clé absente reprend sa valeur par défaut, une clé inconnue
+    du schéma est gardée telle quelle) ; l'admin la reporte dans ses onglets et rend les erreurs du schéma. **Rien
+    n'est enregistré** : l'utilisateur relit les onglets puis « Enregistrer », et le **serveur valide toujours** le
+    tout, comme pour le formulaire. L'éditeur ne contourne rien.
+  - `choisirMedia()` : la médiathèque de l'admin (images livrées avec le jeu, puis celles de la médiathèque) dans une
+    boîte de dialogue ; `valeur` va dans la configuration, `adresse` sert à l'afficher. `{ valeur: '' }` : aucune
+    image ; `null` : fermée sans choix.
+  - **Secrets** (`x-navinum.secret`) : l'éditeur ne les reçoit **jamais en clair**, mais masqués `•••`. Un masque
+    laissé tel quel garde la valeur enregistrée, au même chemin (rang dans une liste) : après avoir déplacé un
+    élément, faites retaper son secret.
+  - Erreur `EDITEUR_HORS_ADMIN` : page ouverte hors de l'admin, ou admin qui ne répond pas (10 s).
+- **Exemple** : le modèle (`interactifs/modele/editeur/index.html`, `src/editeur/main.js`, opérations pures dans
+  `src/logique/editeur.js`) : la liste des énigmes, à ordonner, compléter et reporter dans l'admin.
+- **Mise en page** : la page s'affiche dans l'admin, sur ordinateur surtout (iframe de 75 % de la hauteur de
+  l'écran) ; gardez-la utilisable au clavier (focus visible, annonces `aria-live` après chaque action).
+
 ## Le manifeste (`public/navinum.json`)
 
 - `id` (UUID, le même dans tous les environnements), `libelle`, `version`, `editeur`, `description`, `pointEntree`.
@@ -991,6 +1038,10 @@ await api.memoire.effacer();              // « Recommencer de zéro »
   L'admin a aussi une **recherche** (titre, nom, aide d'un champ, texte des éléments ; jamais un secret) qui ouvre le
   bon onglet, un **export et un import JSON** de la configuration complète, et une **vignette** pour chaque image
   (`format: navinum-media`, choisie dans la médiathèque ou parmi les images livrées) : rien à déclarer pour cela.
+
+- **Éditeur du jeu (`x-navinum.editeur`, #411)** : `{ "page": "editeur/index.html" }`, page livrée dans le build et
+  ouverte par l'admin dans l'onglet « Éditeur du jeu » (voir « Éditeur du jeu dans l'admin »). `editeur` est réservé
+  comme identifiant d'onglet.
 - **Réglages communs et noms réservés (onglet Général, #410)** : Navinum fournit lui-même, avec un titre et une aide
   écrits une fois, les réglages que lit le socle ; **un jeu n'a plus à les déclarer**. S'il les déclare encore, sa
   déclaration l'emporte (bornes, titre) et le champ reste dans Général. Ces noms sont réservés : ne les employez pas

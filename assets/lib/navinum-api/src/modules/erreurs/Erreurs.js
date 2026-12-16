@@ -69,6 +69,7 @@ export const CODES = Object.freeze({
     CONNEXION_ANNULEE: { titre: 'Connexion annulée', message: 'La connexion a été annulée.', reessayable: true, action: ACTIONS.REESSAYER },
     MICRO_INDISPONIBLE: { titre: 'Micro inaccessible', message: 'Le micro n’est pas accessible : autorisez-le dans le navigateur pour envoyer un message vocal.', reessayable: true, action: ACTIONS.REESSAYER },
     MODE_INDISPONIBLE: { titre: 'Connexion indisponible', message: 'Ce mode de connexion n’est pas encore disponible.', reessayable: false, action: ACTIONS.AUCUNE },
+    EDITEUR_HORS_ADMIN: { titre: 'Éditeur hors de l’admin', message: 'Cet éditeur s’ouvre depuis la configuration de l’interactif, dans l’admin de Navinum.', reessayable: false, action: ACTIONS.AUCUNE },
     INCONNU: { titre: 'Erreur inattendue', message: 'Une erreur inattendue est survenue.', reessayable: true, action: ACTIONS.REESSAYER }
 });
 

@@ -1,5 +1,6 @@
 {# Formulaire de configuration généré depuis le JSON Schema de l'interactif (parcours, interactif #97), en onglets (#410).
-   Variables : schema, onglets, onglet (ouvert), erreurs_onglets, config (JSON), errors, csrf_id, annuler (adresse),
+   Onglet « Éditeur du jeu » (#411) si le manifeste déclare une page d'éditeur (variable editeur, EditeurInteractif::vue).
+   Variables : schema, onglets, onglet (ouvert), erreurs_onglets, editeur, config (JSON), errors, csrf_id, annuler (adresse),
    reinitialiser (question de confirmation), reprise (« de l'interactif » ou « du manifeste »), export (adresse du
    fichier JSON, #465), export_secrets (l'export contient les secrets : admin), secrets (le schéma en a). #}
 {% set echange %}
@@ -24,7 +25,7 @@
     <p class="small text-secondary mb-0 mt-2">Le serveur vérifie le fichier avec le schéma avant de l'enregistrer ; une erreur nomme le réglage et son onglet. Pour coller du JSON, {{ schema ? 'collez-le dans l’onglet « Configuration complète », puis « Appliquer aux onglets »' : 'collez-le dans le champ ci-dessus' }}.</p>
 </div>
 {% endset %}
-{% set titres = {complet: 'Configuration complète'} %}
+{% set titres = {complet: 'Configuration complète', editeur: 'Éditeur du jeu'} %}
 {% for o in onglets %}{% set titres = titres|merge({(o.id): o.titre}) %}{% endfor %}
 {% if errors is not empty %}
 <div class="alert alert-danger" id="config-erreurs-serveur"><strong>La configuration n'est pas valide{{ erreurs_onglets is not empty ? ' : voir les onglets marqués' }}.</strong>
@@ -51,12 +52,12 @@
             <div class="list-group mt-1" id="config-recherche-resultats"></div>
         </div>
         <ul class="nav nav-tabs" role="tablist" id="config-onglets" aria-label="Onglets de la configuration">
-            {% for o in onglets|merge([{id: 'complet', titre: 'Configuration complète'}]) %}
+            {% for o in onglets|merge(editeur ? [{id: 'editeur', titre: 'Éditeur du jeu'}] : [])|merge([{id: 'complet', titre: 'Configuration complète'}]) %}
             {% set nb = (erreurs_onglets[o.id] ?? [])|length %}
             <li class="nav-item" role="presentation">
                 <button type="button" class="nav-link{{ o.id == onglet ? ' active' }}" role="tab" id="onglet-{{ o.id }}" data-onglet="{{ o.id }}"
                         aria-controls="panneau-{{ o.id }}" aria-selected="{{ o.id == onglet ? 'true' : 'false' }}" tabindex="{{ o.id == onglet ? 0 : -1 }}">
-                    {% if o.id == 'complet' %}<i class="bi bi-braces" aria-hidden="true"></i> {% endif %}{{ o.titre }}
+                    {% if o.id == 'complet' %}<i class="bi bi-braces" aria-hidden="true"></i> {% elseif o.id == 'editeur' %}<i class="bi bi-easel" aria-hidden="true"></i> {% endif %}{{ o.titre }}
                     <span class="badge rounded-pill text-bg-danger{{ nb ? '' : ' d-none' }}" data-compteur>{{ nb }}<span class="visually-hidden"> erreur(s)</span></span>
                 </button>
             </li>
@@ -87,6 +88,25 @@
             </div>
         </section>
         {% endfor %}
+        {% if editeur %}
+        {# Éditeur dédié livré par le jeu (#411) : autre origine que l'admin (sous-domaine des interactifs), sans cookie de
+           session ; il ne parle à l'admin que par postMessage (assets/admin/editeur.js). Chargé à l'ouverture de l'onglet. #}
+        <section class="border border-top-0 rounded-bottom p-3 mb-3" role="tabpanel" id="panneau-editeur" aria-labelledby="onglet-editeur" tabindex="0" data-panneau="editeur" {{ 'editeur' != onglet ? 'hidden' }}>
+            {% if editeur.erreur is defined %}
+            <div class="alert alert-warning mb-0" role="alert" id="editeur-indisponible">{{ editeur.erreur }}</div>
+            {% else %}
+            <p class="small text-secondary">Éditeur fourni par le jeu. Ce que vous y changez est reporté dans les autres onglets ; rien n'est enregistré avant « Enregistrer », et le serveur vérifie alors toute la configuration.</p>
+            <div class="alert alert-warning d-none" role="alert" tabindex="-1" data-erreurs-editeur></div>
+            <iframe class="w-100 border rounded" style="height: 75vh; min-height: 22rem;" title="Éditeur du jeu {{ interactif.libelle }}"
+                    data-src="{{ editeur.adresse }}" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer" allow="fullscreen" data-iframe-editeur></iframe>
+            <dialog class="border rounded p-3" style="max-width: min(56rem, 95vw);" aria-labelledby="mediatheque-titre" data-mediatheque>
+                <h2 class="h5" id="mediatheque-titre">Choisir une image</h2>
+                <div class="d-flex flex-wrap gap-2 mb-3" style="max-height: 60vh; overflow: auto;" data-medias></div>
+                <button type="button" class="btn btn-outline-secondary" data-fermer>Annuler</button>
+            </dialog>
+            {% endif %}
+        </section>
+        {% endif %}
         <section class="border border-top-0 rounded-bottom p-3 mb-3" role="tabpanel" id="panneau-complet" aria-labelledby="onglet-complet" tabindex="0" data-panneau="complet" {{ 'complet' != onglet ? 'hidden' }}>
             {% if erreurs_onglets.complet is defined %}
             <div class="alert alert-danger" role="alert"><ul class="mb-0">{% for e in erreurs_onglets.complet %}<li>{{ e }}</li>{% endfor %}</ul></div>
