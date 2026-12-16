@@ -12,7 +12,7 @@
     base: base,
     erreurs: erreurs_onglets|map(m => m|length),
     reprise: reprise,
-    editeur: editeur and editeur.erreur is not defined ? editeur|filter((v, k) => k in ['adresse', 'origine', 'medias', 'schema', 'erreurs']) : null,
+    editeur: editeur and editeur.erreur is not defined ? editeur|filter((v, k) => k in ['adresse', 'origine', 'secrets', 'medias', 'schema', 'erreurs']) : null,
 }|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
 <script type="module">
 import { configurer } from 'admin/configuration';

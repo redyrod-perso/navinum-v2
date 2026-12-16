@@ -16,7 +16,7 @@ export const PROTOCOLE = 'navinum-editeur';
  * @param {Object} options
  * @param {HTMLIFrameElement} options.iframe
  * @param {string} options.origine - Origine attendue de la page (sous-domaine des interactifs)
- * @param {function(): Object} options.lire - Configuration (secrets masqués), schéma, médias, erreurs
+ * @param {function(): Object} options.lire - Configuration (secrets masqués sauf `x-navinum.editeur.secrets`), schéma, médias, erreurs
  * @param {function(Object): {erreurs: string[]}} options.proposer - Reporte la configuration proposée dans les onglets
  * @param {function(?string): Promise<?{valeur: string, adresse: string}>} options.choisirMedia - Médiathèque
  * @param {Window} [options.fenetre] - Fenêtre de l'admin (tests)

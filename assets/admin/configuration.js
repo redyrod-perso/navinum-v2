@@ -10,7 +10,7 @@
  * actuelle (le serveur fait de même s'il en reçoit un).
  *
  * Onglet « Éditeur du jeu » (#411) si le manifeste en déclare un : page du jeu dans un iframe (editeur.js), qui lit la
- * configuration composée (secrets masqués) et propose une configuration complète, reportée dans les onglets.
+ * configuration composée (secrets masqués, sauf `x-navinum.editeur.secrets`, #412) et propose une configuration complète, reportée dans les onglets.
  */
 import { JSONEditor } from '@json-editor/json-editor';
 import { brancherEditeur, choisirDansMediatheque } from './editeur.js';
@@ -363,7 +363,8 @@ export function configurer(form, donnees) {
             iframe,
             origine: donnees.editeur.origine,
             lire: () => ({
-                config: masquer(schemaComplet, composer()),
+                // Secrets masqués, sauf si le jeu demande à les voir (x-navinum.editeur.secrets, #412)
+                config: true === donnees.editeur.secrets ? composer() : masquer(schemaComplet, composer()),
                 schema: donnees.editeur.schema,
                 medias: Object.fromEntries(donnees.editeur.medias.map((m) => [m.valeur, m.adresse])),
                 erreurs: donnees.editeur.erreurs,
