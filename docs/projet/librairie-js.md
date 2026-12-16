@@ -133,6 +133,7 @@ api.gamification.onGains(cb) / demanderMedaille() / bilan()
 api.multijoueur.partie({ objectif })      // rejoindre(), demarrer(), marquerPoint(), terminer(), quitter(), onChange()
                                           // reprendre() : retour après un rechargement (#276, x-navinum.retour.delai)
 api.multijoueur.partie({ interactif })    // épreuve : demarrer(variante, { epreuve }), verifier(reponse, { element }), indice()
+                                          // épreuves enchaînées (#467) : epreuveSuivante(cle), onEpreuve(), terminer() du leader
 api.bandeau.afficher() / notifier({ texte, type, icone }) / panneau() / masquer()  // coins Navinum (#427), rendu DOM isolé (VueCoins)
 api.commandes.ecouter({ actif, onAction }) → direction() / onChange() / arreter()   // clavier et joystick communs (#427)
 api.arcade.creer(parent, { vies }) → score(n) / vies(r) ; NavinumAPI.arcade.formaterScore(n) // score arcade (#427)

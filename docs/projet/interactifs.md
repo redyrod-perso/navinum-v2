@@ -503,6 +503,26 @@ Lecture :
   du temps, rien de secret publié ; option absente ; tirage impossible), `EpreuveTest` (graine, sans remise,
   propositions, réponses distinctes, passer partagé ou non, prérequis non tiré).
 
+### Épreuves enchaînées dans une même partie (#467)
+
+- Déclaration `x-navinum.partie.enchainement: true` (racine du `configSchema`), lue au lobby
+  (`ConfigurationPartie::enchainement()`, `Enchainement::declare()`) et gardée dans la partie (`session.enchainement`,
+  publiée). `Deroulement::terminer()` ne passe plus la partie à `finished` quand elle est active : l'épreuve est figée
+  (`epreuve.fin`), la partie reste `playing` (donc rien à changer pour la présence, les signaux, l'état partagé, les
+  messages vocaux, le retour ni « En partie » du portail).
+- `POST /api/session/{id}/epreuve` (`SessionController::epreuveSuivante()`, contrôles communs `parLeLeader()`) :
+  `Enchainement::suivante()` archive l'épreuve finie dans `session.epreuves` (50 au plus : rang, clé, résultat,
+  gagnant, fin, scores par libellé), efface `indicesVus` et `passes` des joueurs, redémarre l'épreuve
+  (`Deroulement::demarrer()` remet `score`, `erreurs`, `indices`, `resolus`, `essais`) avec `rang` +1 et son `debut`,
+  puis la répartition est refaite (`repartir()`). Le tirage passe par `lancerEpreuve()`, commun avec `start`.
+- `POST /api/session/{id}/terminer` : `Enchainement::terminerPartie()` (épreuve en cours terminée, puis `finished`).
+  Sans appel, `isOver()` libère le groupe après `ABANDON_DELAY` comme pour toute partie en cours.
+- Gamification : `SessionScoreVerifier` lit l'épreuve courante (en cours ou juste terminée), `duree` depuis
+  `epreuve.debut`, et ajoute `epreuveRang`.
+- Tests : `PartieEnchainementTest` (quiz à manches fictif : sans déclaration inchangé, manche finie sans fin de
+  partie, refus non-leader / épreuve en cours / pointeur invalide / lobby, gamification par manche, reprise ;
+  WorldTrip : deux missions à la suite) ; librairie : `library.test.cjs` (#467).
+
 ### Indices progressifs en texte (#259)
 
 - `Indices::indicesTexte()` lit à **chaque demande** les textes dans la configuration (champ `indices` ou celui de

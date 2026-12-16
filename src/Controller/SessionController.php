@@ -8,6 +8,7 @@ use App\Partie\Epreuve\Conjoint;
 use App\Partie\Epreuve\Cooperation;
 use App\Partie\Epreuve\Dependances;
 use App\Partie\Epreuve\Deroulement;
+use App\Partie\Epreuve\Enchainement;
 use App\Partie\Epreuve\Indices;
 use App\Partie\Epreuve\Regles;
 use App\Partie\Epreuve\Tirage;
@@ -84,6 +85,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * publiée), `POST /api/session/{id}/partager` rend un élément public (`session.repartition.partages`). Quand une part
  * change (départ, absence constatée par le serveur), `partie.part` → `{ joueurs }` prévient les joueurs concernés,
  * sans aucun contenu.
+ * Épreuves enchaînées (#467, `Enchainement`, `x-navinum.partie.enchainement`) : la fin d'une épreuve ne termine pas la
+ * partie ; le leader lance la suivante (`POST /api/session/{id}/epreuve`) ou termine la partie (`POST …/terminer`).
  */
 class SessionController extends AbstractController
 {
@@ -535,6 +538,8 @@ class SessionController extends AbstractController
             'retour' => ['delai' => Retour::delai($this->configurations->delaiRetour($source))],
             // Messages vocaux (#265) : permis ou non, durée maximale (s), connus des joueurs (recalculés à chaque envoi)
             'vocal' => $this->configurations->vocal($source),
+            // Épreuves enchaînées dans la même partie (#467, `x-navinum.partie.enchainement`), connu des joueurs
+            'enchainement' => $this->configurations->enchainement($source),
             'variante' => null,
             'options' => $groupe['options'] ?? null,
             'exclus' => $groupe['exclus'] ?? [],
@@ -1616,27 +1621,14 @@ class SessionController extends AbstractController
         // Épreuve : la clé désigne des éléments secrets de la configuration, vérifiés par le serveur
         $cle = $data['epreuve'] ?? null;
         if (null !== $cle) {
-            $epreuve = \is_string($cle) ? $this->epreuve($session, $cle) : null;
-            if (null === $epreuve) {
-                return self::error('Aucun élément à trouver pour cette partie (clé inconnue ou configuration introuvable).', 'VALIDATION', 400);
+            $session = $this->lancerEpreuve($session, $cle, $variante);
+            if ($session instanceof JsonResponse) {
+                return $session;
             }
-            // Tirage (#345) : les éléments joués sont tirés au hasard, par lots, au démarrage
-            $lots = null;
-            if (null !== $epreuve['regles']['tirage']) {
-                $lots = Tirage::tirer($epreuve['elements'], $epreuve['regles']['tirage']);
-                if (null === $lots) {
-                    return self::error('Tirage impossible : lots invalides ou pas assez d\'éléments dans la configuration.', 'VALIDATION', 400);
-                }
-            }
-            $session = Deroulement::demarrer($session, $cle, $epreuve['regles'], $this->maintenant(), $lots);
         }
 
-        // Informations réparties (#257) : chaque élément d'une liste `x-navinum.repartition` va à un joueur
         $partie = $this->configurations->resoudre($session);
-        $reparties = null !== $partie ? Repartition::elements($partie['schema'], $partie['config']) : null;
-        if (null !== $reparties) {
-            $session['repartition'] = Repartition::demarrer(array_keys($reparties['elements']), array_column($session['players'], 'visiteur'), $reparties['absence']);
-        }
+        $session = self::repartir($session, $partie);
         // Bot (#332, `x-navinum.bot`) : un seul joueur présent au départ → un bot joue avec lui, piloté par son appareil
         $session = Bots::demarrer($session, Bots::declaration($partie['schema'] ?? null), $partie['config'] ?? []);
 
@@ -1657,6 +1649,133 @@ class SessionController extends AbstractController
 
         // État de la partie (épreuve : total, mode, échéance fixés par le serveur)
         return new JsonResponse(['status' => 'ok', 'session' => self::publique($session)]);
+    }
+
+    /**
+     * Démarre l'épreuve `$cle` (au lancement de la partie, ou épreuve suivante #467), tirage compris (#345). Rend la
+     * partie à jour, ou une erreur 400 `VALIDATION` (clé inconnue, configuration introuvable, tirage impossible).
+     */
+    private function lancerEpreuve(array $session, mixed $cle, mixed $variante): array|JsonResponse
+    {
+        $epreuve = \is_string($cle) && '' !== $cle && \strlen($cle) <= 500 ? $this->epreuve($session, $cle) : null;
+        if (null === $epreuve) {
+            return self::error('Aucun élément à trouver pour cette partie (clé inconnue ou configuration introuvable).', 'VALIDATION', 400);
+        }
+        // Tirage (#345) : les éléments joués sont tirés au hasard, par lots, au démarrage de l'épreuve
+        $lots = null;
+        if (null !== $epreuve['regles']['tirage']) {
+            $lots = Tirage::tirer($epreuve['elements'], $epreuve['regles']['tirage']);
+            if (null === $lots) {
+                return self::error('Tirage impossible : lots invalides ou pas assez d\'éléments dans la configuration.', 'VALIDATION', 400);
+            }
+        }
+
+        return Enchainement::actif($session)
+            ? Enchainement::suivante($session, $cle, $epreuve['regles'], $this->maintenant(), $lots, $variante)
+            : Deroulement::demarrer($session, $cle, $epreuve['regles'], $this->maintenant(), $lots);
+    }
+
+    /** Informations réparties (#257) : chaque élément d'une liste `x-navinum.repartition` va à un joueur (au départ de chaque épreuve). */
+    private static function repartir(array $session, ?array $partie): array
+    {
+        $reparties = null !== $partie ? Repartition::elements($partie['schema'], $partie['config']) : null;
+        if (null !== $reparties) {
+            $session['repartition'] = Repartition::demarrer(array_keys($reparties['elements']), array_column($session['players'], 'visiteur'), $reparties['absence']);
+        }
+
+        return $session;
+    }
+
+    /**
+     * Épreuve suivante dans la même partie (#467, `x-navinum.partie.enchainement`), lancée par le leader. Corps
+     * `{ epreuve, variante? }` (pointeur des éléments, comme au démarrage). L'épreuve précédente doit être terminée
+     * (sinon 409 `EPREUVE_EN_COURS` ; échue, elle est terminée d'abord). Joueurs, présence, positions et état partagé
+     * restent ; trouvés, essais, indices, tirage et répartition repartent de zéro ; `epreuve.rang` monte de 1 et
+     * l'épreuve terminée rejoint `session.epreuves`. → `{ status, session }`, publié au groupe (`partie.etat`).
+     * Erreurs : 409 `ENCHAINEMENT_NON_DECLARE`, 403 `NON_LEADER`, 409 `PARTIE_TERMINEE` (lobby ou partie finie),
+     * 400 `VALIDATION`.
+     */
+    #[Route('/api/session/{sessionId}/epreuve', name: 'api_session_epreuve', methods: ['POST'])]
+    public function epreuveSuivante(string $sessionId, Request $request): JsonResponse
+    {
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
+        $data = json_decode($request->getContent(), true);
+        $data = \is_array($data) ? $data : [];
+        $variante = $data['variante'] ?? null;
+        if (null !== $variante && (!\is_scalar($variante) || mb_strlen((string) $variante) > self::ID_MAX)) {
+            return self::error('Variante invalide.', 'VALIDATION', 400);
+        }
+
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->parLeLeader($sessionId, function (array $session, int $index) use ($sessionId, $data, $variante): JsonResponse {
+            if (Deroulement::echue($session, $this->maintenant())) {
+                $session = Deroulement::terminer($session, $this->maintenant());
+            }
+            if (Deroulement::enCours($session)) {
+                return self::error('L\'épreuve en cours n\'est pas terminée.', 'EPREUVE_EN_COURS', 409);
+            }
+            $suite = $this->lancerEpreuve($session, $data['epreuve'] ?? null, $variante);
+            if ($suite instanceof JsonResponse) {
+                return $suite;
+            }
+            $suite = self::repartir($suite, $this->configurations->resoudre($suite));
+            $this->saveSession($sessionId, $suite);
+            $this->notifySessionUpdate($sessionId, self::nomDuJoueur($suite, $index));
+
+            return new JsonResponse(['status' => 'ok', 'session' => self::publique($suite)]);
+        }));
+    }
+
+    /**
+     * Fin de la partie demandée par le leader (#467, épreuves enchaînées) : l'épreuve en cours est terminée d'abord (le
+     * serveur décide du résultat), puis la partie passe à `finished`. → `{ status, session }`. Erreurs : 409
+     * `ENCHAINEMENT_NON_DECLARE` (sans enchaînement, la fin de l'épreuve termine la partie), 403 `NON_LEADER`, 409
+     * `PARTIE_TERMINEE`.
+     */
+    #[Route('/api/session/{sessionId}/terminer', name: 'api_session_terminer', methods: ['POST'])]
+    public function terminerPartie(string $sessionId, Request $request): JsonResponse
+    {
+        $sessionId = $this->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
+
+        return $this->sessions->sousVerrou($sessionId, fn () => $this->parLeLeader($sessionId, function (array $session, int $index) use ($sessionId): JsonResponse {
+            $session = Enchainement::terminerPartie($session, $this->maintenant());
+            $this->saveSession($sessionId, $session);
+            $this->notifySessionUpdate($sessionId, self::nomDuJoueur($session, $index));
+
+            return new JsonResponse(['status' => 'ok', 'session' => self::publique($session)]);
+        }));
+    }
+
+    /**
+     * Contrôles communs des actions du leader sur une partie qui enchaîne ses épreuves (#467) : joueur identifié, partie
+     * existante et en cours, enchaînement déclaré, appelant joueur et leader. L'action reçoit la partie et le rang du leader.
+     *
+     * @param callable(array, int): JsonResponse $action
+     */
+    private function parLeLeader(string $sessionId, callable $action): JsonResponse
+    {
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
+            return self::nonIdentifie();
+        }
+        $session = $this->getSession($sessionId);
+        if (!$session) {
+            return self::error('Session non trouvée', 'SESSION_INTROUVABLE', 404);
+        }
+        $index = self::indexJoueur($session, $visiteur);
+        if (null === $index) {
+            return self::nonJoueur();
+        }
+        if (!Enchainement::actif($session)) {
+            return self::error('Ce jeu n\'enchaîne pas ses épreuves : la fin de l\'épreuve termine la partie.', 'ENCHAINEMENT_NON_DECLARE', 409);
+        }
+        if ('playing' !== ($session['status'] ?? null) || $this->isOver($session)) {
+            return self::error('La partie n\'est pas en cours.', 'PARTIE_TERMINEE', 409);
+        }
+        if (($session['leader'] ?? null) !== $session['players'][$index]['name']) {
+            return self::error('Seul le leader du groupe peut faire cette action.', 'NON_LEADER', 403);
+        }
+
+        return $action($session, $index);
     }
 
     /** Éléments et règles de l'épreuve `$cle` de la configuration de la partie, ou null. */

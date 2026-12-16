@@ -634,6 +634,41 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange reçoit 
 - **Exemple** : « Les Archives oubliées » (`interactifs/archives-oubliees/src/main.js`, `demarrer()`, et
   `src/jeu/partie.js`).
 
+### Enchaîner des épreuves dans une même partie (`partie.epreuveSuivante`, 0.70.0, #467)
+
+Un jeu qui enchaîne plusieurs épreuves (missions d'un voyage, manches d'un quiz…) garde ses joueurs ensemble d'une
+épreuve à l'autre : pas de nouvelle salle d'attente, positions, présence et état partagé conservés. À la racine du
+`configSchema` : `"x-navinum": { "partie": { "enchainement": true } }` (sans elle, la fin de l'épreuve termine la
+partie, comme avant).
+
+```js
+partie.onEpreuve((etat) => ouvrirMission(etat.variante, etat.epreuve.rang));          // chez tous, à chaque épreuve
+partie.onChange((etat, avant) => {
+    if (etat.epreuve?.fin && !avant.epreuve?.fin) afficherBilan(etat.epreuve);        // épreuve finie, partie en cours
+    if (etat.etape === 'terminee') afficherFinDuVoyage(etat.epreuves);               // fin de la partie
+});
+// Leader, au bouton « Mission suivante » : 1. score de l'épreuve finie, 2. épreuve suivante
+await api.gamification.evenement('mission.terminee', { groupe: etat.groupe });
+await partie.epreuveSuivante('/destinations/0/missions/1/etapes', { variante: 'filet-de-marco' });
+// Leader, au bouton « Terminer le voyage »
+await partie.terminer();
+```
+
+- Fin d'une épreuve : `etat.epreuve.fin` est posé (résultat, gagnant, scores figés), **l'étape reste `en_cours`** ;
+  `verifier`, `indice`, `passer` rendent `PARTIE_TERMINEE` jusqu'à l'épreuve suivante. Signaux, état partagé,
+  messages vocaux et retour après rechargement continuent.
+- **Ordre à respecter (gamification)** : chaque épreuve compte à part ; le serveur juge l'événement `scoreSession` sur
+  l'épreuve **en cours ou juste terminée**. Envoyez donc l'événement de fin d'épreuve **avant** `epreuveSuivante()` :
+  après, le score de l'épreuve finie est remis à zéro. Le payload contrôlé porte `epreuveRang` et la `duree` de
+  l'épreuve seule.
+- `epreuveSuivante()` : leader seulement (`NON_LEADER`), épreuve précédente finie (`EPREUVE_EN_COURS`), pointeur
+  valide (`VALIDATION`). Trouvés, essais, erreurs, indices, tirage et informations réparties repartent de zéro ; la
+  part de chacun est relue toute seule (`onPart`).
+- `etat.epreuves` : épreuves déjà jouées (`{ rang, cle, resultat, gagnant, fin, scores }`, `scores` par libellé de
+  joueur) pour un bilan de fin de partie.
+- `partie.terminer()` (leader) termine la partie pour tous ; sinon elle s'arrête après 15 min sans activité.
+- Reprise (`partie.reprendre()`) : l'épreuve en cours et son rang reviennent avec l'état, `onEpreuve` est appelé.
+
 ### Indices progressifs en texte (`partie.indice(element)`, 0.45.0, #259)
 
 Pour aider sans donner la réponse : chaque élément porte une liste `indices` (du plus vague au plus précis), déclarée

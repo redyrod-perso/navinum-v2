@@ -258,9 +258,28 @@ et `passer` (#345 : `true`), voir plus bas.
   `POST /api/session/{id}/partager` `{ element }` → `{ partage: { element, joueur, valeur, a }, session }` : élément de
   sa part seulement (403 `NON_AUTORISE`), partie en cours (409 `PARTIE_TERMINEE`) ; publié `partie.etat`. L'état
   publié ne porte que `repartition = { total, absence, partages }`, jamais qui détient quoi.
+- Épreuves enchaînées (#467) : `"x-navinum": { "partie": { "enchainement": true } }` à la racine du `configSchema`
+  (sinon rien ne change). La partie porte `enchainement: true` dès le lobby. La fin d'une épreuve (tout réglé,
+  échéance) fige l'épreuve (`epreuve.fin`, `resultat`, `gagnant`, scores) **sans terminer la partie** : `status` reste
+  `playing` (joueurs, présence, signaux, état partagé, messages vocaux, retour gardés) ; `verifier`, `indice`,
+  `passer` → 409 `PARTIE_TERMINEE` jusqu'à l'épreuve suivante. `epreuve.rang` (1 pour la première) et `epreuve.debut`
+  (ms) sont posés à chaque épreuve.
+  - `POST /api/session/{id}/epreuve` `{ epreuve, variante? }` (leader) → `{ status, session }`, publié `partie.etat` :
+    la nouvelle épreuve est résolue comme au `start` (tirage compris) ; `score`, `erreurs`, `indices`, `resolus`,
+    `essais`, `indicesVus`, `passes` des joueurs et la répartition (#257) repartent de zéro ; `rang` +1 ; l'épreuve
+    terminée rejoint `session.epreuves` (`[{ rang, cle, resultat, gagnant, fin, scores: { libellé: score } }]`, 50 au
+    plus). Une épreuve échue est terminée d'abord. Erreurs : 409 `EPREUVE_EN_COURS` (la précédente n'est pas finie),
+    403 `NON_LEADER`, 409 `ENCHAINEMENT_NON_DECLARE`, 409 `PARTIE_TERMINEE` (lobby, partie finie ou abandonnée),
+    400 `VALIDATION` (pointeur ou variante).
+  - `POST /api/session/{id}/terminer` (leader) → `{ status, session }` : l'épreuve en cours est terminée (résultat
+    décidé par le serveur), puis `status: finished`. Mêmes erreurs (sans `EPREUVE_EN_COURS`). Sans appel, la partie
+    s'arrête après le délai d'abandon habituel (15 min sans activité).
+  - Reprise (`join` avec `reprendre: true`) : l'état rendu porte l'épreuve en cours, son rang et `epreuves`.
 - Gamification : avec `scoreSession`, `score`, `total`, `trouvesEquipe`, `erreurs`, `indices`, `mode`, `victoire`,
-  `termine`, `duree`, `joueurs` sont repris de la partie, et les seuils `medailles.*` de la configuration du lancement.
-  Partie sans épreuve : seul `score` est contrôlé (`total` null, `victoire` false).
+  `termine`, `duree`, `joueurs`, `epreuveRang` sont repris de la partie, et les seuils `medailles.*` de la configuration
+  du lancement. Partie sans épreuve : seul `score` est contrôlé (`total` null, `victoire` false). Épreuves enchaînées :
+  valeurs de l'épreuve **en cours ou juste terminée** (`duree` depuis son début) ; le jeu envoie l'événement de fin
+  d'épreuve avant de lancer la suivante.
 
 ## 4. Côté interactif (librairie `@navinum/api`)
 

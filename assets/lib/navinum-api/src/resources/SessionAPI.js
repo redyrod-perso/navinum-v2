@@ -306,6 +306,32 @@ export class SessionAPI extends BaseResource {
     }
 
     /**
+     * Épreuves enchaînées (#467, `x-navinum.partie.enchainement`) : le leader lance l'épreuve suivante dans la même
+     * partie. Préférer `partie.epreuveSuivante()`.
+     * @param {string} sessionId
+     * @param {Object} data - `{ epreuve, variante? }` : pointeur des éléments de la nouvelle épreuve, variante libre
+     * @param {OptionsSession} [options] - Le leader
+     * @returns {Promise<{status: string, session: Object}>}
+     * @throws {NavinumAPIError} `NON_LEADER` (403), `EPREUVE_EN_COURS` (409), `ENCHAINEMENT_NON_DECLARE` (409),
+     *         `PARTIE_TERMINEE` (409), `VALIDATION` (400)
+     */
+    async epreuve(sessionId, data, options = {}) {
+        return this.client.post(`${this.path(sessionId)}/epreuve`, data, SessionAPI.bearer(options));
+    }
+
+    /**
+     * Épreuves enchaînées (#467) : le leader termine la partie (l'épreuve en cours est terminée d'abord). Préférer
+     * `partie.terminer()`.
+     * @param {string} sessionId
+     * @param {OptionsSession} [options] - Le leader
+     * @returns {Promise<{status: string, session: Object}>}
+     * @throws {NavinumAPIError} `NON_LEADER` (403), `ENCHAINEMENT_NON_DECLARE` (409), `PARTIE_TERMINEE` (409)
+     */
+    async terminer(sessionId, options = {}) {
+        return this.client.post(`${this.path(sessionId)}/terminer`, {}, SessionAPI.bearer(options));
+    }
+
+    /**
      * Renouvelle l'autorisation d'abonnement d'un joueur au canal privé de sa partie (jeton expiré, page rechargée).
      * `create` et `join` la renvoient déjà (`mercure`).
      *

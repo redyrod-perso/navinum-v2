@@ -7,6 +7,19 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.70.0] - 2026-12-16
+
+### Added
+- **Épreuves enchaînées dans une même partie** (#467) : déclarées par `"x-navinum": { "partie": { "enchainement": true } }`
+  à la racine du `configSchema`. La fin d'une épreuve ne termine plus la partie (`etat.epreuve.fin` posé, étape
+  `en_cours`) ; joueurs, présence, signaux et état partagé restent.
+  - `partie.epreuveSuivante(cle, { variante })` (leader), `partie.onEpreuve(callback)` (chaque nouvelle épreuve),
+    `etat.enchainement`, `etat.epreuves` (historique : `rang`, `cle`, `resultat`, `gagnant`, `fin`, `scores`),
+    `etat.epreuve.rang` et `etat.epreuve.debut`.
+  - `partie.terminer()` devient asynchrone : dans une partie aux épreuves enchaînées, le leader termine la partie pour
+    tout le groupe (`POST /api/session/{id}/terminer`) ; sinon, comportement inchangé (le joueur a fini sa part).
+  - Ressources : `sessions.epreuve()`, `sessions.terminer()`. Erreurs `EPREUVE_EN_COURS`, `ENCHAINEMENT_NON_DECLARE`.
+
 ## [0.69.0] - 2026-12-16
 
 ### Added

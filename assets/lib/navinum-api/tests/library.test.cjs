@@ -2723,6 +2723,82 @@ test('multijoueur (#258) : un élément ordinaire n’a pas d’attente', async 
     await alice.quitter();
 });
 
+// --- Épreuves enchaînées dans une même partie (#467) -----------------------------------------------
+
+test('multijoueur (#467) : épreuves enchaînées, la fin d’une épreuve garde la partie, epreuveSuivante() et onEpreuve', async () => {
+    const { etat, routes } = serveurPartie('Manches');
+    const manche = (cle, rang, fin = null) => ({ cle, total: 2, mode: 'course', partage: false, resolus: {}, fin, resultat: fin ? 'termine' : null, gagnant: fin ? 'Alice' : null, rang, debut: 1000 * rang });
+    const corps = [];
+    routes['POST /api/session/Manches/epreuve'] = (call) => {
+        corps.push(call.body);
+        etat.session = { ...etat.session, status: 'playing', variante: call.body.variante, epreuve: manche(call.body.epreuve, 2),
+            epreuves: [{ rang: 1, cle: '/themes/0/questions', resultat: 'termine', gagnant: 'Alice', fin: 5000, scores: { Alice: 2, Bob: 'x' } }, 'mal formé'] };
+        return { status: 200, body: { status: 'ok', session: etat.session } };
+    };
+    routes['POST /api/session/Manches/terminer'] = () => {
+        etat.session = { ...etat.session, status: 'finished', epreuve: manche('/themes/1/questions', 2, 9000) };
+        return { status: 200, body: { status: 'ok', session: etat.session } };
+    };
+    const api = connecter(makeApi(routes), 'Alice');
+    const alice = api.multijoueur.partie();
+    await alice.rejoindre('Manches', 'Alice');
+    await flush();
+    const nouvelles = [];
+    alice.onEpreuve((e) => nouvelles.push([e.epreuve.rang, e.epreuve.cle, e.variante]));
+
+    alice.recevoir({ ...etat.session, enchainement: true, status: 'playing', variante: 'm1', epreuve: manche('/themes/0/questions', 1) });
+    assert.equal(alice.etat().enchainement, true);
+    assert.deepEqual(alice.etat().epreuves, []);
+    assert.deepEqual([alice.etat().epreuve.rang, alice.etat().epreuve.debut], [1, 1000]);
+    // Fin de la manche 1 : l'épreuve est figée, la partie continue
+    alice.recevoir({ ...etat.session, enchainement: true, status: 'playing', variante: 'm1', epreuve: manche('/themes/0/questions', 1, 5000) });
+    assert.equal(alice.etat().etape, 'en_cours', 'la partie ne se termine pas');
+    assert.equal(alice.etat().epreuve.fin, 5000);
+    assert.equal(alice.etat().victoire, true);
+
+    etat.session = { ...etat.session, enchainement: true };
+    const apres = await alice.epreuveSuivante('/themes/1/questions', { variante: 'm2' });
+    assert.deepEqual(corps, [{ epreuve: '/themes/1/questions', variante: 'm2' }]);
+    assert.deepEqual([apres.etape, apres.epreuve.rang, apres.epreuve.fin, apres.variante], ['en_cours', 2, null, 'm2']);
+    assert.deepEqual(apres.epreuves, [{ rang: 1, cle: '/themes/0/questions', resultat: 'termine', gagnant: 'Alice', fin: 5000, scores: { Alice: 2 } }]);
+    apres.epreuves[0].scores.Alice = 99;
+    assert.equal(alice.etat().epreuves[0].scores.Alice, 2, 'etat() rend une copie');
+    assert.deepEqual(nouvelles, [[1, '/themes/0/questions', 'm1'], [2, '/themes/1/questions', 'm2']], 'une fois par épreuve, pas à la fin d’une épreuve');
+
+    // Fin de la partie par le leader
+    await alice.terminer();
+    assert.equal(alice.etat().etape, 'terminee');
+    assert.equal(nouvelles.length, 2);
+    await assert.rejects(alice.epreuveSuivante('/themes/0/questions'), (err) => NavinumAPI.erreurs.est(err, 'PARTIE_TERMINEE'));
+    await alice.quitter();
+});
+
+test('multijoueur (#467) : epreuveSuivante() refusée sans appel au serveur (non-leader, sans enchaînement, pointeur vide)', async () => {
+    const { etat, routes } = serveurPartie('Seule');
+    let appels = 0;
+    routes['POST /api/session/Seule/epreuve'] = () => { appels++; return { status: 200, body: {} }; };
+    routes['POST /api/session/Seule/terminer'] = () => { appels++; return { status: 200, body: {} }; };
+    const api = connecter(makeApi(routes), 'Alice');
+    const alice = api.multijoueur.partie();
+    await alice.rejoindre('Seule', 'Alice');
+    await flush();
+    const epreuve = { cle: '/q', total: 1, mode: 'course', partage: false, resolus: {}, fin: 10 };
+    alice.recevoir({ ...etat.session, status: 'playing', epreuve });
+    await assert.rejects(alice.epreuveSuivante('/q'), (err) => NavinumAPI.erreurs.est(err, 'ENCHAINEMENT_NON_DECLARE'));
+    assert.equal(alice.etat().etape, 'terminee', 'sans enchaînement, la fin de l’épreuve termine la partie');
+    assert.equal(alice.etat().epreuve.rang, 1, 'rang 1 par défaut');
+
+    alice.recevoir({ ...etat.session, enchainement: true, status: 'playing', epreuve: { ...epreuve, fin: null }, players: [{ name: 'Alice', score: 0, isLeader: false }] });
+    assert.equal(alice.etat().etape, 'en_cours', 'épreuves enchaînées : l’état du serveur fait foi');
+    await assert.rejects(alice.epreuveSuivante(''), (err) => NavinumAPI.erreurs.est(err, 'VALIDATION'));
+    await assert.rejects(alice.epreuveSuivante('/q'), (err) => NavinumAPI.erreurs.est(err, 'NON_LEADER'));
+    await assert.rejects(alice.terminer(), (err) => NavinumAPI.erreurs.est(err, 'NON_LEADER'));
+    assert.equal(appels, 0);
+    const inconnu = NavinumAPI.erreurs.decrire(NavinumAPI.erreurs.creer('INCONNU')).titre;
+    for (const code of ['EPREUVE_EN_COURS', 'ENCHAINEMENT_NON_DECLARE']) assert.notEqual(NavinumAPI.erreurs.decrire(NavinumAPI.erreurs.creer(code)).titre, inconnu, `${code} au catalogue`);
+    await alice.quitter();
+});
+
 // --- Épreuve tirée par lots, passer (#345) ---------------------------------------------------------
 
 test('multijoueur (#345) : lots tirés lus dans etat().epreuve.lots, [] sans tirage ; passer() envoie les rangs', async () => {
