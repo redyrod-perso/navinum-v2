@@ -185,12 +185,15 @@ final class ParcoursAdminController extends AbstractCrudController
                 return $this->redirectToRoute('admin_parcours_config', ['id' => $id, 'placement' => $placement]);
             }
 
-            $submitted = (string) $request->request->get('config', '');
+            // Configuration des onglets, ou fichier JSON importé (#465) : validés de la même façon
+            $submitted = $this->configSoumise($request, $errors);
             $config = json_decode($submitted, true);
-            if (!\is_array($config) || ([] !== $config && array_is_list($config))) {
+            if ([] !== $errors) {
+                $submitted = null;
+            } elseif (!\is_array($config) || ([] !== $config && array_is_list($config))) {
                 $errors[] = JsonLisible::erreur($submitted) ?? 'La configuration doit être un objet JSON : { … }.';
             } elseif ($isSchema) {
-                // Secret laissé masqué dans le JSON d'un onglet : il garde sa valeur (#410)
+                // Secret laissé masqué dans le JSON d'un onglet ou d'un fichier importé : il garde sa valeur (#410)
                 $config = OngletsConfiguration::restaurerSecrets(OngletsConfiguration::schemaComplet($schema), $config, $pi->getEffectiveConfig());
                 // Le tout est validé, avec les réglages communs ; messages rangés par onglet, champs nommés par leur titre (#225)
                 $parOnglet = OngletsConfiguration::erreursParOnglet($schema, $config);
@@ -212,13 +215,38 @@ final class ParcoursAdminController extends AbstractCrudController
             }
         }
 
+        $affichee = ConfigSchema::merge($base, $pi->getConfig() ?? []);
+
         return $this->render('admin/parcours/config.html.twig', [
             'placement' => $pi,
             'titre_repli' => Portail::titreDepuis(null, $pi->getEffectiveConfig(), $schema ?? [], $pi->getInteractif()->getLibelle()), // titre vide
-            'config' => $submitted ?? json_encode((object) ConfigSchema::merge($base, $pi->getConfig() ?? []), \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
+            'config' => $submitted ?? json_encode((object) $affichee, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
             'errors' => $errors,
-            ...$this->vueOnglets($request, $isSchema ? $schema : null, $pi->getInteractif(), $base, $parOnglet),
+            'export' => $this->generateUrl('admin_parcours_config_export', ['id' => $id, 'placement' => $placement]),
+            'export_secrets' => $this->isFullAdmin(),
+            ...$this->vueOnglets($request, $isSchema ? $schema : null, $pi->getInteractif(), $base, $parOnglet, $affichee),
         ]);
+    }
+
+    /**
+     * Export JSON de la configuration complète d'une étape (#465) : valeurs effectives, réglages communs et clés hors
+     * schéma compris. Les secrets ne sont exportés que pour un admin ; un organisateur reçoit « ••• », qu'un import
+     * garde tels quels.
+     */
+    #[Route('/{id}/interactifs/{placement}/config/export', name: 'config_export', requirements: ['id' => self::ID, 'placement' => self::ID], methods: ['GET'])]
+    public function exportConfig(string $id, string $placement): Response
+    {
+        $pi = $this->findPlacement($id, $placement);
+        $schema = $pi->getInteractif()->getConfigSchema();
+        $isSchema = null !== $schema && ConfigSchema::isSchema($schema);
+        $base = $isSchema ? OngletsConfiguration::base($schema, $pi->getInteractif()->getConfigurationEffective()) : $pi->getInteractif()->getConfigurationEffective();
+
+        return $this->exportJson(
+            ConfigSchema::merge($base, $pi->getConfig() ?? []),
+            $isSchema ? $schema : null,
+            $this->isFullAdmin(),
+            $pi->getParcours()->getLibelle().' '.$pi->getInteractif()->getLibelle(),
+        );
     }
 
     #[Route('/{id}/interactifs/{placement}/deplacer/{direction}', name: 'move', requirements: ['id' => self::ID, 'placement' => self::ID, 'direction' => 'up|down'], methods: ['POST'])]
