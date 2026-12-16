@@ -115,7 +115,10 @@ final class Deroulement
         return [] === $presents ? array_values($session['players']) : $presents;
     }
 
-    /** Fin de l'épreuve (tout réglé, ou échéance) : résultat et gagnant. */
+    /**
+     * Fin de l'épreuve (tout réglé, ou échéance) : résultat et gagnant. La partie passe à `finished`, sauf si elle
+     * enchaîne ses épreuves (#467, `Enchainement`) : elle reste alors `playing`, l'épreuve figée (`epreuve.fin`).
+     */
     public static function terminer(array $session, int $maintenant): array
     {
         $epreuve = $session['epreuve'];
@@ -134,7 +137,10 @@ final class Deroulement
             $epreuve['gagnant'] = $max > 0 && 1 === \count($meilleurs) ? (string) $meilleurs[0] : null;
         }
         $session['epreuve'] = $epreuve;
-        $session['status'] = 'finished';
+        // Épreuves enchaînées (#467) : la partie continue (joueurs, présence, état partagé) jusqu'à la suivante
+        if (!Enchainement::actif($session)) {
+            $session['status'] = 'finished';
+        }
 
         return $session;
     }

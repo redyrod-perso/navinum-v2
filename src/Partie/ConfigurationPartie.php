@@ -4,6 +4,7 @@ namespace App\Partie;
 
 use App\Entity\Interactif;
 use App\Entity\LaunchToken;
+use App\Partie\Epreuve\Enchainement;
 use App\Repository\LaunchTokenRepository;
 use App\Service\ConfigSchema;
 use Doctrine\ORM\EntityManagerInterface;
@@ -85,6 +86,12 @@ final class ConfigurationPartie
     public function placesDeclarees(?array $source): array
     {
         return Places::declarees($this->schema($source));
+    }
+
+    /** L'interactif de cette source enchaîne-t-il ses épreuves dans une même partie (#467, `x-navinum.partie.enchainement`) ? */
+    public function enchainement(?array $source): bool
+    {
+        return Enchainement::declare($this->schema($source));
     }
 
     /**

@@ -74,6 +74,19 @@ import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
  * @property {boolean} passer - Les éléments peuvent être passés ({@link Partie#passer}, `x-navinum.epreuve.passer`)
  * @property {ElementTrouve[]} passes - Éléments passés (#345), dans l'ordre : par le groupe (épreuve partagée, avec
  *           `joueur`, `a` et `revele`), sinon par le joueur de cette page (`joueur` et `a` nuls, `revele` vide)
+ * @property {number} rang - Rang de l'épreuve dans la partie (#467, épreuves enchaînées) : 1 pour la première
+ * @property {number|null} debut - Début de cette épreuve, heure du serveur (ms) : celui de la partie pour la première
+ */
+
+/**
+ * Épreuve déjà jouée dans la partie (#467, épreuves enchaînées), dans `etat.epreuves`.
+ * @typedef {Object} EpreuveJouee
+ * @property {number} rang - Rang de l'épreuve (1 pour la première)
+ * @property {string} cle - Éléments joués (pointeur dans la configuration)
+ * @property {('gagne'|'perdu'|'termine'|null)} resultat
+ * @property {string|null} gagnant - Gagnant (course), ou null
+ * @property {number|null} fin - Fin de l'épreuve, heure du serveur (ms)
+ * @property {Object<string, number>} scores - Score de chaque joueur dans cette épreuve (libellé → score)
  */
 
 /**
@@ -148,6 +161,11 @@ import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
  *           `parti` n'y est jamais (#357), même si la présence le garde encore quelques secondes : il y revient quand
  *           il revient dans la partie et dans la présence
  * @property {EpreuvePartie|null} epreuve - Épreuve vérifiée par le serveur (null : partie « premier à l'objectif »)
+ * @property {boolean} enchainement - La partie enchaîne ses épreuves (#467, `x-navinum.partie.enchainement`) : la fin
+ *           d'une épreuve (`epreuve.fin`) ne termine pas la partie (étape `en_cours`) ; le leader lance la suivante
+ *           ({@link Partie#epreuveSuivante}) ou termine la partie ({@link Partie#terminer})
+ * @property {EpreuveJouee[]} epreuves - Épreuves déjà jouées dans la partie (#467), de la plus ancienne à la plus
+ *           récente, sans l'épreuve en cours ; `[]` sans enchaînement
  * @property {ElementPartage[]} partages - Informations réparties (#257) rendues publiques par leur détenteur
  *           ({@link Partie#partager}), dans l'ordre ; `[]` sans répartition
  */
@@ -201,7 +219,7 @@ const ETAT_INITIAL = Object.freeze({
     etape: 'hors', groupe: null, nomGroupe: null, code: null, prive: false, places: null, invitations: [], options: {}, exclu: false,
     moi: null, joueurs: [], leader: false, joueursMax: null, joueursMin: 1, seul: false,
     variante: null, objectif: null, score: 0, gagnant: null, victoire: false, debut: null, presents: [], epreuve: null,
-    partages: [],
+    partages: [], enchainement: false, epreuves: [],
 });
 
 /**
@@ -227,7 +245,11 @@ const ETAT_INITIAL = Object.freeze({
  *   ({@link Partie#verifier}), tient les scores et décide de la fin et du gagnant ; l'état reçu fait foi ;
  * - **sans épreuve** : chaque bonne réponse est `marquerPoint()` (+1, contrôlé par le serveur) ; le premier à atteindre
  *   `objectif` gagne, la partie se termine pour tout le groupe ;
- * - `terminer()` quand le joueur a fini sa part (le reste du groupe peut continuer).
+ * - `terminer()` quand le joueur a fini sa part (le reste du groupe peut continuer) ;
+ * - **épreuves enchaînées** (#467, `x-navinum.partie.enchainement` dans le `configSchema`) : la fin d'une épreuve ne
+ *   termine pas la partie (`etat.epreuve.fin` est posé, l'étape reste `en_cours`) ; le leader lance la suivante
+ *   ({@link Partie#epreuveSuivante}, signalée à tous par {@link Partie#onEpreuve}) ou termine la partie
+ *   ({@link Partie#terminer}).
  *
  * Signaux éphémères (#255) : {@link Partie#signaler} envoie un message court au groupe (position du joueur, signal
  * prédéfini, réaction), jamais gardé ; {@link Partie#onSignal} reçoit ceux des joueurs. Les envois trop rapprochés
@@ -313,6 +335,8 @@ export class Partie {
         this.delaiRetour = null;
         this.ecouteursPart = [];
         this.ecouteursAttente = [];
+        /** Écouteurs des nouvelles épreuves (#467, {@link Partie#onEpreuve}). @private */
+        this.ecouteursEpreuve = [];
         /** Dernière part reçue (null : jamais lue). @private */
         this.partConnue = null;
         this.minuteursPart = [];
@@ -354,7 +378,7 @@ export class Partie {
     etat() {
         const e = this.courant.epreuve;
         const epreuve = e ? { ...e, resolus: e.resolus.map(t => ({ ...t })), requiert: { ...e.requiert }, verrouilles: [...e.verrouilles], lots: e.lots.map(l => ({ elements: [...l.elements], propositions: l.propositions ? [...l.propositions] : null })), passes: e.passes.map(t => ({ ...t })) } : null;
-        return { ...this.courant, partages: this.courant.partages.map(p => ({ ...p })), joueurs: this.courant.joueurs.map(j => ({ ...j, ...(j.verrouilles ? { verrouilles: [...j.verrouilles] } : {}) })), presents: [...this.courant.presents], options: { ...this.courant.options }, epreuve };
+        return { ...this.courant, epreuves: this.courant.epreuves.map(x => ({ ...x, scores: { ...x.scores } })), partages: this.courant.partages.map(p => ({ ...p })), joueurs: this.courant.joueurs.map(j => ({ ...j, ...(j.verrouilles ? { verrouilles: [...j.verrouilles] } : {}) })), presents: [...this.courant.presents], options: { ...this.courant.options }, epreuve };
     }
 
     /**
@@ -926,10 +950,66 @@ export class Partie {
         return { passes: res && Array.isArray(res.passes) ? res.passes : [], revele: res && res.revele && typeof res.revele === 'object' ? res.revele : {} };
     }
 
-    /** Le joueur a fini sa part (ex. tous les éléments joués) ; le reste du groupe peut continuer. */
-    terminer() {
-        if (this.courant.etape === 'en_cours') this.changer({ ...this.courant, etape: 'terminee' });
+    /**
+     * Le joueur a fini sa part (ex. tous les éléments joués) ; le reste du groupe peut continuer.
+     *
+     * Partie aux **épreuves enchaînées** (#467, `etat.enchainement`) : réservé au leader, termine la partie pour tout le
+     * groupe (le serveur termine d'abord l'épreuve en cours et décide de son résultat) ; tous passent à `terminee`.
+     * @returns {Promise<EtatPartie>}
+     * @throws {NavinumAPIError} épreuves enchaînées : `NON_LEADER`, `PARTIE_TERMINEE`
+     */
+    async terminer() {
+        if (this.courant.etape !== 'en_cours') return this.etat();
+        if (!this.courant.enchainement) {
+            this.changer({ ...this.courant, etape: 'terminee' });
+            return this.etat();
+        }
+        if (!this.courant.leader) throw erreurs.creer('NON_LEADER');
+        const res = await this.api.sessions.terminer(this.courant.groupe, this.joueur());
+        if (res && res.session) this.recevoir(res.session);
         return this.etat();
+    }
+
+    /**
+     * Épreuves enchaînées (#467) : le leader lance l'épreuve suivante, dans la même partie. Les joueurs, la présence, les
+     * signaux et l'état partagé restent ; trouvés, essais, indices, tirage et répartition repartent de zéro ; le rang
+     * (`etat.epreuve.rang`) monte de 1 et l'épreuve terminée rejoint `etat.epreuves`. Tous les joueurs en sont prévenus
+     * ({@link Partie#onEpreuve}).
+     *
+     * Gamification : chaque épreuve compte à part. Envoyez l'événement de fin d'épreuve (règle `scoreSession`) **avant**
+     * de lancer la suivante : le serveur le juge sur l'épreuve en cours ou juste terminée.
+     * @param {string} cle - Éléments de la nouvelle épreuve (pointeur dans la configuration, comme au démarrage)
+     * @param {Object} [options={}]
+     * @param {(string|number|null)} [options.variante] - Variante libre de la nouvelle épreuve (mission, manche…)
+     * @returns {Promise<EtatPartie>}
+     * @throws {NavinumAPIError} `NON_LEADER`, `EPREUVE_EN_COURS` (la précédente n'est pas finie),
+     *         `ENCHAINEMENT_NON_DECLARE`, `PARTIE_TERMINEE`, `VALIDATION` (pointeur invalide)
+     * @example
+     * await api.gamification.evenement('mission.terminee', { groupe: etat.groupe });   // d'abord : score de cette épreuve
+     * await partie.epreuveSuivante('/destinations/0/missions/1/etapes', { variante: 'filet-de-marco' });
+     */
+    async epreuveSuivante(cle, options = {}) {
+        if (typeof cle !== 'string' || !cle) throw erreurs.creer('VALIDATION', 'Épreuve suivante : pointeur des éléments attendu.');
+        if (!this.courant.enchainement) throw erreurs.creer('ENCHAINEMENT_NON_DECLARE');
+        if (this.courant.etape !== 'en_cours') throw erreurs.creer('PARTIE_TERMINEE');
+        if (!this.courant.leader) throw erreurs.creer('NON_LEADER');
+        const data = { epreuve: cle, ...(options.variante !== undefined ? { variante: options.variante } : {}) };
+        const res = await this.api.sessions.epreuve(this.courant.groupe, data, this.joueur());
+        if (res && res.session) this.recevoir(res.session);
+        return this.etat();
+    }
+
+    /**
+     * Épreuves enchaînées (#467) : appelé à chaque nouvelle épreuve de la partie (rang différent du dernier connu, y
+     * compris la première au démarrage et celle retrouvée après une reprise), avec l'état à jour.
+     * @param {function(EtatPartie): void} callback
+     * @returns {function(): void} Fonction de désabonnement
+     * @example
+     * partie.onEpreuve((etat) => ouvrirMission(etat.variante, etat.epreuve.rang));
+     */
+    onEpreuve(callback) {
+        this.ecouteursEpreuve.push(callback);
+        return () => { this.ecouteursEpreuve = this.ecouteursEpreuve.filter(c => c !== callback); };
     }
 
     /**
@@ -1600,6 +1680,8 @@ export class Partie {
             lots: Partie.lotsDe(e),
             passer: e.passer === true,
             passes: [],
+            rang: Number.isInteger(e.rang) ? e.rang : 1,
+            debut: Number.isFinite(e.debut) ? e.debut : (Number.isFinite(session.debut) ? session.debut : null),
         };
         const base = this.depuisSession(session, c.moi);
         const miens = (session.players || []).find(p => p.name === c.moi);
@@ -1611,8 +1693,15 @@ export class Partie {
         const moi = base.joueurs.find(p => p.moi);
         epreuve.verrouilles = moi ? [...moi.verrouilles] : [];
         const victoire = termine && (epreuve.mode === 'cooperatif' ? epreuve.resultat === 'gagne' : e.gagnant === c.moi);
-        const enCours = session.status === 'playing' || termine;
-        const etape = termine || c.etape === 'terminee' ? 'terminee' : (enCours ? 'en_cours' : c.etape);
+        let etape;
+        if (session.enchainement === true) {
+            // Épreuves enchaînées (#467) : la partie ne se termine que lorsque le serveur la termine
+            etape = session.status === 'finished' ? 'terminee' : (session.status === 'playing' ? 'en_cours' : c.etape);
+        } else {
+            const enCours = session.status === 'playing' || termine;
+            etape = termine || c.etape === 'terminee' ? 'terminee' : (enCours ? 'en_cours' : c.etape);
+        }
+        const nouvelle = !c.epreuve || c.epreuve.rang !== epreuve.rang || c.epreuve.cle !== epreuve.cle;
         this.changer({
             ...c, ...base,
             etape,
@@ -1625,6 +1714,14 @@ export class Partie {
             epreuve,
         });
         this.programmerEcheance(termine ? null : epreuve.echeance);
+        if (nouvelle && etape === 'en_cours') {
+            // Épreuve suivante : la répartition (#257) a été refaite par le serveur
+            if (c.epreuve && c.etape === 'en_cours') this.relirePart();
+            const etat = this.etat();
+            for (const ecouteur of this.ecouteursEpreuve) {
+                try { ecouteur(etat); } catch (err) { /* un écouteur ne bloque pas la partie */ }
+            }
+        }
     }
 
     /**
@@ -1670,7 +1767,19 @@ export class Partie {
             prive: session.prive === undefined ? this.courant.prive : Boolean(session.prive),
             options,
             partages,
+            enchainement: session.enchainement === true,
+            epreuves: Partie.epreuvesDe(session),
         };
+    }
+
+    /** Épreuves déjà jouées d'un état reçu (#467), entrées mal formées ignorées ; `[]` sans enchaînement. @private */
+    static epreuvesDe(session) {
+        const liste = session && Array.isArray(session.epreuves) ? session.epreuves : [];
+        return liste.filter(x => x && Number.isInteger(x.rang) && typeof x.cle === 'string').map(x => ({
+            rang: x.rang, cle: x.cle, resultat: x.resultat ?? null, gagnant: typeof x.gagnant === 'string' ? x.gagnant : null,
+            fin: Number.isFinite(x.fin) ? x.fin : null,
+            scores: Object.fromEntries(Object.entries(x.scores && typeof x.scores === 'object' ? x.scores : {}).filter(([, v]) => Number.isFinite(v))),
+        }));
     }
 
     /**

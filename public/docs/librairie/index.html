@@ -1446,6 +1446,39 @@ afficherZones(lots[manche].propositions);                       // étiquettes �
 const { juste } = await partie.verifier('chine', { element: lots[manche].elements[0] });
 const { passes, revele } = await partie.passer(restants);      // temps écoulé : fiches des éléments passés
 </code></pre>
+<h4>Épreuves enchaînées dans une même partie (<code>x-navinum.partie.enchainement</code>)</h4>
+<blockquote>
+<p>Depuis la version 0.70.0 (#467)</p>
+</blockquote>
+<p>Un jeu qui enchaîne plusieurs épreuves (missions d'un voyage, manches d'un quiz…) sans couper ses joueurs le déclare à
+la racine de son <code>configSchema</code> : <code>&quot;x-navinum&quot;: { &quot;partie&quot;: { &quot;enchainement&quot;: true } }</code>. Sans elle, rien ne change :
+la fin de l'épreuve termine la partie.</p>
+<ul>
+<li>La fin d'une épreuve <strong>ne termine pas la partie</strong> : <code>etat.epreuve.fin</code> (et <code>resultat</code>, <code>gagnant</code>, scores) est posé,
+l'étape reste <code>en_cours</code> ; joueurs, présence, signaux (positions), état partagé et messages vocaux restent.</li>
+<li><code>partie.epreuveSuivante(cle, { variante })</code> (leader) : la nouvelle épreuve est résolue comme au démarrage ; trouvés,
+essais, erreurs, indices, tirage et répartition repartent de zéro ; <code>etat.epreuve.rang</code> monte de 1 (1 pour la
+première) et l'épreuve terminée rejoint <code>etat.epreuves</code> (<code>[{ rang, cle, resultat, gagnant, fin, scores }]</code>).
+Erreurs : <code>NON_LEADER</code>, <code>EPREUVE_EN_COURS</code> (la précédente n'est pas finie), <code>ENCHAINEMENT_NON_DECLARE</code>,
+<code>VALIDATION</code> (pointeur invalide), <code>PARTIE_TERMINEE</code>.</li>
+<li><code>partie.onEpreuve(etat =&gt; …)</code> : à chaque nouvelle épreuve, chez tous les joueurs (la première au démarrage, celle
+retrouvée après une reprise comprise).</li>
+<li><code>partie.terminer()</code> (leader) termine la partie pour tout le groupe (l'épreuve en cours est terminée d'abord) ; sinon
+elle s'arrête d'elle-même après le délai d'abandon habituel.</li>
+<li><strong>Gamification</strong> : chaque épreuve compte à part. Envoyez l'événement de fin d'épreuve (règle <code>scoreSession</code>) <strong>avant</strong>
+<code>epreuveSuivante()</code> : le serveur le juge sur l'épreuve en cours ou juste terminée (<code>epreuveRang</code>, <code>duree</code> de
+l'épreuve seule).</li>
+<li>Reprise (<code>partie.reprendre()</code>) : l'épreuve en cours et son rang reviennent avec l'état.</li>
+</ul>
+<pre class="prettyprint source lang-javascript"><code>partie.onEpreuve((etat) => ouvrirMission(etat.variante, etat.epreuve.rang));
+partie.onChange((etat, avant) => {
+    if (etat.epreuve?.fin && !avant.epreuve?.fin) afficherBilanMission(etat.epreuve);   // l'épreuve est finie
+});
+// Leader : score de cette épreuve d'abord, puis la suivante
+await api.gamification.evenement('mission.terminee', { groupe: etat.groupe });
+await partie.epreuveSuivante('/destinations/0/missions/1/etapes', { variante: 'filet-de-marco' });
+await partie.terminer();                                                                  // fin du voyage
+</code></pre>
 <h3>Informations réparties entre les joueurs</h3>
 <blockquote>
 <p>Depuis la version 0.43.0 (#257)</p>

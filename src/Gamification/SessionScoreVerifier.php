@@ -27,6 +27,9 @@ use App\Partie\Parties;
  * - partie sans épreuve : seuls `score` (contrôlé point par point, +1 au plus par appel) et `joueurs` sont fiables ;
  *   `total` (null) et `victoire` (false) déclarés par le navigateur sont ignorés, `verifie` false. Un jeu qui veut des
  *   récompenses au total ou à la victoire déclare une épreuve ;
+ * - épreuves enchaînées (#467, `x-navinum.partie.enchainement`) : chaque épreuve compte à part ; ces valeurs sont
+ *   celles de l'épreuve **en cours ou juste terminée** (`epreuveRang` : son rang, 1 pour la première ; `duree` depuis son
+ *   propre début) : le jeu envoie son événement de fin d'épreuve avant de lancer la suivante ;
  * - session ou joueur introuvable : score 0, pas de victoire, `verifie` false.
  *
  * Les autres événements sont transmis tels quels.
@@ -86,6 +89,10 @@ final class SessionScoreVerifier
         $epreuve = $session['epreuve'];
         $fin = \is_int($epreuve['fin'] ?? null) ? $epreuve['fin'] : null;
         $echeance = \is_int($epreuve['echeance'] ?? null) ? $epreuve['echeance'] : null;
+        // Épreuves enchaînées (#467) : chaque épreuve a son début ; sinon, celui de la partie
+        $debut = \is_int($epreuve['debut'] ?? null) ? $epreuve['debut'] : (\is_int($session['debut'] ?? null) ? $session['debut'] : null);
+        // Épreuves enchaînées (#467) : chaque épreuve a son début ; sinon, celui de la partie
+        $debut = \is_int($epreuve['debut'] ?? null) ? $epreuve['debut'] : (\is_int($session['debut'] ?? null) ? $session['debut'] : null);
         $lots = Tirage::lotsTrouves($session);
         $seuils = [];
         foreach (\is_array($token->getConfig()['medailles'] ?? null) ? $token->getConfig()['medailles'] : [] as $nom => $valeur) {
@@ -97,13 +104,14 @@ final class SessionScoreVerifier
         return [
             'score' => $score,
             'total' => (int) ($epreuve['total'] ?? 0),
+            'epreuveRang' => (int) ($epreuve['rang'] ?? 1),
             'trouvesEquipe' => $this->trouvesEquipe($session),
             'erreurs' => max(0, (int) ($joueur['erreurs'] ?? 0)),
             'indices' => max(0, (int) ($joueur['indices'] ?? 0)),
             'mode' => (string) ($epreuve['mode'] ?? 'course'),
             'victoire' => Deroulement::victoire($session, (string) $joueur['name']),
             'termine' => null !== $fin,
-            'duree' => null !== $fin && \is_int($session['debut'] ?? null) ? (int) round(($fin - $session['debut']) / 1000) : null,
+            'duree' => null !== $fin && null !== $debut ? (int) round(($fin - $debut) / 1000) : null,
             'restant' => null !== $fin && null !== $echeance ? max(0, intdiv($echeance - $fin, 1000)) : null,
             'indicesEquipe' => array_sum(array_map(static fn (array $j): int => max(0, (int) ($j['indices'] ?? 0)), $session['players'] ?? [])),
             'cooperation' => Cooperation::cooperation($session, $rang),

@@ -1,0 +1,290 @@
+<?php
+
+namespace App\Tests\Functional;
+
+use App\Entity\Interactif;
+use App\Entity\LaunchToken;
+use App\Tests\Traits\JoueursTrait;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Mercure\Jwt\StaticTokenProvider;
+use Symfony\Component\Mercure\MockHub;
+use Symfony\Component\Mercure\Update;
+use Symfony\Component\Yaml\Yaml;
+
+/**
+ * Épreuves successives dans une même partie (#467, `x-navinum.partie.enchainement`), brique générique du socle.
+ *
+ * Scénario 1 : un **quiz à manches** fictif (une manche = un thème, questions secrètes, un essai par question) : la
+ * fin d'une manche ne termine pas la partie, le leader lance la suivante, l'état partagé et les joueurs restent, les
+ * compteurs repartent de zéro, la gamification compte chaque manche à part, la reprise rend la manche en cours.
+ * Scénario 2 : **WorldTrip** (vrai schéma du manifeste, vraies missions du jeu de données) : deux missions jouées à la
+ * suite par le même groupe. Sans déclaration, rien ne change (fin d'épreuve = partie finie).
+ */
+class PartieEnchainementTest extends WebTestCase
+{
+    use JoueursTrait;
+
+    private const MANCHE_1 = '/themes/0/questions';
+    private const MANCHE_2 = '/themes/1/questions';
+
+    private KernelBrowser $client;
+    private string $s;
+    private Interactif $quiz;
+    /** @var list<Update> */
+    private array $publications = [];
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->client->disableReboot();
+        static::getContainer()->set('mercure.hub.default', new MockHub('http://hub.test/.well-known/mercure', new StaticTokenProvider('jwt'), function (Update $u): string {
+            $this->publications[] = $u;
+
+            return 'id';
+        }));
+        $this->s = bin2hex(random_bytes(3));
+        $this->quiz = $this->quizAManches(true);
+    }
+
+    /** Quiz fictif à manches : deux thèmes de deux questions, bonne réponse secrète (`correcte`). */
+    private function quizAManches(bool $enchainement): Interactif
+    {
+        $question = fn (string $q, int $correcte) => ['question' => $q, 'reponses' => ['a', 'b', 'c'], 'correcte' => $correcte];
+        $schema = ['type' => 'object', 'properties' => [
+            'themes' => ['type' => 'array', 'default' => [], 'items' => ['type' => 'object', 'properties' => [
+                'id' => ['type' => 'string'],
+                'questions' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
+                    'question' => ['type' => 'string'],
+                    'reponses' => ['type' => 'array'],
+                    'correcte' => ['type' => 'integer', 'x-navinum' => ['secret' => true, 'verification' => ['type' => 'egalite'], 'epreuve' => ['partage' => false, 'essais' => 1]]],
+                ]]],
+            ]]],
+        ]];
+        if ($enchainement) {
+            $schema['x-navinum'] = ['partie' => ['enchainement' => true]];
+        }
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $quiz = (new Interactif())->setLibelle('Quiz à manches '.$this->s.($enchainement ? '' : ' simple'))
+            ->setVariable((string) json_encode($schema))
+            ->setConfiguration(['themes' => [
+                ['id' => 'manche-1', 'questions' => [$question('M1 Q1', 0), $question('M1 Q2', 1)]],
+                ['id' => 'manche-2', 'questions' => [$question('M2 Q1', 2), $question('M2 Q2', 0)]],
+            ]])
+            ->setGamification(['xp' => [['evenement' => 'manche.terminee', 'points' => 'score * 10']], 'medailles' => [], 'attribuables' => [], 'scoreSession' => ['manche.terminee']]);
+        $em->persist($quiz);
+        $em->flush();
+
+        return $quiz;
+    }
+
+    private function post(string $url, array $data = [], string $joueur = 'Léa', ?Interactif $jeu = null): array
+    {
+        if ('/api/session/create' !== $url && str_starts_with($url, '/api/session/')) {
+            $url .= '?interactif='.($jeu ?? $this->quiz)->getId()->toRfc4122();
+        }
+        $this->client->jsonRequest('POST', $url, $data, $this->enTetesJoueur($this->client, $joueur));
+
+        return ['status' => $this->client->getResponse()->getStatusCode(), 'body' => json_decode((string) $this->client->getResponse()->getContent(), true)];
+    }
+
+    private function requete(string $methode, string $url, string $joueur, ?array $data = null): array
+    {
+        $url .= '?interactif='.$this->quiz->getId()->toRfc4122();
+        null === $data ? $this->client->request($methode, $url, server: $this->enTetesJoueur($this->client, $joueur)) : $this->client->jsonRequest($methode, $url, $data, $this->enTetesJoueur($this->client, $joueur));
+
+        return ['status' => $this->client->getResponse()->getStatusCode(), 'body' => json_decode((string) $this->client->getResponse()->getContent(), true)];
+    }
+
+    /** Groupe Léa (leader) + Tom, première manche lancée. */
+    private function partie(array $source = [], ?Interactif $jeu = null): string
+    {
+        $jeu ??= $this->quiz;
+        $source = $source ?: ['interactif' => $jeu->getId()->toRfc4122()];
+        $g = 'Manches '.$this->s.($jeu === $this->quiz ? '' : ' b');
+        $this->post('/api/session/create', ['playerName' => 'Léa', 'sessionId' => $g] + $source, 'Léa', $jeu);
+        $this->post('/api/session/'.rawurlencode($g).'/join', ['playerName' => 'Tom'] + $source, 'Tom', $jeu);
+        $depart = $this->post('/api/session/'.rawurlencode($g).'/start', ['variante' => 'manche-1', 'epreuve' => self::MANCHE_1], 'Léa', $jeu);
+        $this->assertSame(200, $depart['status'], (string) json_encode($depart['body']));
+
+        return rawurlencode($g);
+    }
+
+    /**
+     * Tom puis Léa répondent aux deux questions de la manche (Tom juste à la première seulement, Léa juste partout :
+     * sa dernière réponse termine la manche, course gagnée).
+     */
+    private function jouerManche(string $g, array $bonnes, ?Interactif $jeu = null): array
+    {
+        $this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => $bonnes[0]], 'Tom', $jeu);
+        $this->post("/api/session/$g/verifier", ['element' => 1, 'reponse' => -1], 'Tom', $jeu);
+        $this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => $bonnes[0]], 'Léa', $jeu);
+
+        return $this->post("/api/session/$g/verifier", ['element' => 1, 'reponse' => $bonnes[1]], 'Léa', $jeu);
+    }
+
+    public function testSansDeclarationLaFinDeLEpreuveTermineLaPartie(): void
+    {
+        $simple = $this->quizAManches(false);
+        $g = $this->partie([], $simple);
+        $fin = $this->jouerManche($g, [0, 1], $simple);
+        $this->assertSame('finished', $fin['body']['session']['status'] ?? null, (string) json_encode($fin));
+        $this->assertFalse($fin['body']['session']['enchainement']);
+        $this->assertArrayNotHasKey('rang', $fin['body']['session']['epreuve'], 'état publié inchangé');
+
+        foreach (['epreuve' => ['epreuve' => self::MANCHE_2], 'terminer' => []] as $action => $corps) {
+            $r = $this->post("/api/session/$g/$action", $corps, 'Léa', $simple);
+            $this->assertSame([409, 'ENCHAINEMENT_NON_DECLARE'], [$r['status'], $r['body']['code']], $action);
+        }
+    }
+
+    public function testLaFinDUneMancheGardeLaPartieEtLeLeaderLanceLaSuivante(): void
+    {
+        $g = $this->partie();
+        $etat = $this->requete('PUT', "/api/session/$g/etat", 'Tom', ['etat' => ['carte' => 'marche'], 'version' => 0]);
+        $this->assertSame(200, $etat['status']);
+        $session = $this->requete('GET', "/api/session/$g", 'Tom')['body']['session'];
+        $this->assertTrue($session['enchainement'], 'connu des joueurs');
+        $this->assertSame(1, $session['epreuve']['rang']);
+
+        $fin = $this->jouerManche($g, [0, 1])['body']['session'];
+        $this->assertSame('playing', $fin['status'], 'la partie continue');
+        $this->assertNotNull($fin['epreuve']['fin'], 'la manche est figée');
+        $this->assertSame('Léa', $fin['epreuve']['gagnant']);
+        $this->assertSame(['Léa' => 2, 'Tom' => 1], array_column($fin['players'], 'score', 'name'));
+        // Plus aucune réponse acceptée dans la manche finie, mais le groupe vit : signaux et état partagé
+        $tard = $this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 0], 'Tom');
+        $this->assertSame([409, 'PARTIE_TERMINEE'], [$tard['status'], $tard['body']['code']]);
+        $this->assertSame(202, $this->post("/api/session/$g/signal", ['type' => 'position', 'donnees' => ['x' => 1]], 'Tom')['status']);
+        $this->assertSame(200, $this->requete('PUT', "/api/session/$g/etat", 'Léa', ['etat' => ['carte' => 'port'], 'version' => 1])['status']);
+
+        // Seul le leader lance la suivante
+        $tom = $this->post("/api/session/$g/epreuve", ['epreuve' => self::MANCHE_2], 'Tom');
+        $this->assertSame([403, 'NON_LEADER'], [$tom['status'], $tom['body']['code']]);
+        $this->publications = [];
+        $suite = $this->post("/api/session/$g/epreuve", ['epreuve' => self::MANCHE_2, 'variante' => 'manche-2']);
+        $this->assertSame(200, $suite['status'], (string) json_encode($suite['body']));
+        $s = $suite['body']['session'];
+        $this->assertSame(['playing', 2, self::MANCHE_2, 'manche-2'], [$s['status'], $s['epreuve']['rang'], $s['epreuve']['cle'], $s['variante']]);
+        $this->assertNull($s['epreuve']['fin']);
+        $this->assertSame(['Léa', 'Tom'], array_column($s['players'], 'name'), 'mêmes joueurs');
+        foreach ($s['players'] as $joueur) {
+            $this->assertSame([0, 0, 0, []], [$joueur['score'], $joueur['erreurs'], $joueur['indices'], $joueur['resolus']], 'compteurs remis à zéro');
+        }
+        $this->assertSame([['rang' => 1, 'cle' => self::MANCHE_1, 'resultat' => 'termine', 'gagnant' => 'Léa', 'scores' => ['Léa' => 2, 'Tom' => 1]]],
+            array_map(static fn (array $e): array => array_diff_key($e, ['fin' => 1]), $s['epreuves']), 'historique court');
+        $this->assertCount(1, $this->publications, 'nouvel état publié au groupe');
+        $this->assertSame('partie.etat', json_decode($this->publications[0]->getData(), true)['type']);
+        $this->assertSame(['etat' => ['carte' => 'port'], 'version' => 2], $this->requete('GET', "/api/session/$g/etat", 'Tom')['body'], 'état partagé gardé');
+
+        // La manche 2 se joue avec SES réponses ; une réponse de la manche 1 n'y vaut rien
+        $this->assertFalse($this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 0])['body']['juste']);
+        $this->assertTrue($this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 2], 'Tom')['body']['juste']);
+    }
+
+    public function testRefusEpreuveEnCoursPointeurInvalideEtFinDeLaPartieParLeLeader(): void
+    {
+        $g = $this->partie();
+        $enCours = $this->post("/api/session/$g/epreuve", ['epreuve' => self::MANCHE_2]);
+        $this->assertSame([409, 'EPREUVE_EN_COURS'], [$enCours['status'], $enCours['body']['code']]);
+        $this->jouerManche($g, [0, 1]);
+        foreach (['/themes/9/questions', '/themes/0', '', 42] as $cle) {
+            $r = $this->post("/api/session/$g/epreuve", ['epreuve' => $cle]);
+            $this->assertSame([400, 'VALIDATION'], [$r['status'], $r['body']['code']], (string) json_encode($cle));
+        }
+        $this->assertSame(403, $this->post("/api/session/$g/epreuve", ['epreuve' => self::MANCHE_2], 'Intrus')['status']);
+        $this->assertSame(1, $this->requete('GET', "/api/session/$g", 'Léa')['body']['session']['epreuve']['rang'], 'rien n\'a changé');
+
+        // Fin de la partie : le leader seulement ; la manche en cours est terminée par le serveur
+        $this->post("/api/session/$g/epreuve", ['epreuve' => self::MANCHE_2]);
+        $this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 2], 'Tom');
+        $tom = $this->post("/api/session/$g/terminer", [], 'Tom');
+        $this->assertSame([403, 'NON_LEADER'], [$tom['status'], $tom['body']['code']]);
+        $fin = $this->post("/api/session/$g/terminer");
+        $this->assertSame(200, $fin['status']);
+        $this->assertSame(['finished', 2, 'Tom'], [$fin['body']['session']['status'], $fin['body']['session']['epreuve']['rang'], $fin['body']['session']['epreuve']['gagnant']]);
+        $this->assertNotNull($fin['body']['session']['epreuve']['fin']);
+        $apres = $this->post("/api/session/$g/epreuve", ['epreuve' => self::MANCHE_1]);
+        $this->assertSame([409, 'PARTIE_TERMINEE'], [$apres['status'], $apres['body']['code']]);
+    }
+
+    public function testLeLobbyNeLancePasDEpreuveSuivante(): void
+    {
+        $g = 'Lobby '.$this->s;
+        $this->post('/api/session/create', ['playerName' => 'Léa', 'sessionId' => $g, 'interactif' => $this->quiz->getId()->toRfc4122()]);
+        $r = $this->post('/api/session/'.rawurlencode($g).'/epreuve', ['epreuve' => self::MANCHE_1]);
+        $this->assertSame([409, 'PARTIE_TERMINEE'], [$r['status'], $r['body']['code']], 'on démarre une partie par start');
+    }
+
+    public function testChaqueMancheDonneSonScoreSansMelanger(): void
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $token = new LaunchToken($this->quiz);
+        $em->persist($token);
+        $em->flush();
+        $this->post('/api/launch/'.$token->getToken().'/visiteur');
+        $g = $this->partie(['launchToken' => $token->getToken()]);
+        $evenement = fn () => $this->post('/api/launch/'.$token->getToken().'/events', ['type' => 'manche.terminee', 'payload' => ['score' => 99, 'groupe' => rawurldecode($g)]]);
+
+        $this->jouerManche($g, [0, 1]);
+        $this->assertSame(20, $evenement()['body']['gamification']['xp'][0]['points'], 'manche 1 : 2 bonnes réponses');
+
+        $this->post("/api/session/$g/epreuve", ['epreuve' => self::MANCHE_2]);
+        $this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 2]);
+        $this->post("/api/session/$g/verifier", ['element' => 1, 'reponse' => 1]);
+        $this->assertSame(10, $evenement()['body']['gamification']['xp'][0]['points'], 'manche 2 : 1 seule, sans les points de la 1');
+    }
+
+    public function testRepriseApresRechargementPendantLaDeuxiemeManche(): void
+    {
+        $g = $this->partie();
+        $this->jouerManche($g, [0, 1]);
+        $this->post("/api/session/$g/epreuve", ['epreuve' => self::MANCHE_2]);
+        $this->post("/api/session/$g/verifier", ['element' => 0, 'reponse' => 2], 'Tom');
+
+        $this->assertSame(200, $this->post("/api/session/$g/leave", ['revenir' => true], 'Tom')['status']);
+        $retour = $this->post("/api/session/$g/join", ['playerName' => 'Tom', 'reprendre' => true], 'Tom');
+        $this->assertSame(200, $retour['status']);
+        $s = $retour['body']['session'];
+        $this->assertSame(['playing', 2, self::MANCHE_2], [$s['status'], $s['epreuve']['rang'], $s['epreuve']['cle']]);
+        $this->assertSame(['Léa' => 0, 'Tom' => 1], array_column($s['players'], 'score', 'name'), 'score de la manche en cours');
+        $this->assertCount(1, $s['epreuves']);
+    }
+
+    /** WorldTrip (vrai schéma, vraie mission du jeu de données) : le groupe enchaîne deux missions sans se quitter. */
+    public function testWorldTripDeuxMissionsALaSuite(): void
+    {
+        $racine = static::getContainer()->getParameter('kernel.project_dir');
+        $manifeste = json_decode((string) file_get_contents("$racine/public/interactifs/321b5d33-b5da-446b-9b93-089f113df25a/navinum.json"), true);
+        $schema = $manifeste['configSchema'];
+        $schema['x-navinum']['partie'] = ['enchainement' => true]; // déclaration que portera le manifeste du voyage à plusieurs
+        $voyage = Yaml::parseFile("$racine/data/jeux/worldtrip/jeu.yaml")['parcours']['marche-mediterraneen']['interactifs'][0]['config'];
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->quiz = (new Interactif())->setLibelle('WorldTrip '.$this->s)->setVariable((string) json_encode($schema))->setConfiguration($voyage);
+        $em->persist($this->quiz);
+        $em->flush();
+
+        $g = 'Voyage '.$this->s;
+        $source = ['interactif' => $this->quiz->getId()->toRfc4122()];
+        $this->post('/api/session/create', ['playerName' => 'Léa', 'sessionId' => $g] + $source);
+        $this->post('/api/session/'.rawurlencode($g).'/join', ['playerName' => 'Tom'] + $source, 'Tom');
+        $g = rawurlencode($g);
+        $mission = '/destinations/0/missions/0/etapes';
+        $this->assertSame(200, $this->post("/api/session/$g/start", ['variante' => 'etal-de-rosa', 'epreuve' => $mission])['status']);
+        // Tom règle deux étapes, Léa les trois : la mission (course) se termine à sa dernière réponse
+        foreach (['Tom', 'Léa'] as $joueur) {
+            $this->post("/api/session/$g/verifier", ['reponse' => '2', 'element' => 0], $joueur);
+            $fin = $this->post("/api/session/$g/verifier", ['reponse' => '3', 'element' => 1], $joueur);
+        }
+        $fin = $this->post("/api/session/$g/verifier", ['reponse' => 'marche/pres-fontaine', 'element' => 2]);
+        $this->assertSame('playing', $fin['body']['session']['status'], 'mission finie, voyage en cours');
+        $this->assertNotNull($fin['body']['session']['epreuve']['fin']);
+
+        $suite = $this->post("/api/session/$g/epreuve", ['epreuve' => $mission, 'variante' => 'etal-de-rosa']);
+        $this->assertSame(200, $suite['status']);
+        $this->assertSame([2, ['Léa', 'Tom']], [$suite['body']['session']['epreuve']['rang'], array_column($suite['body']['session']['players'], 'name')]);
+        $this->assertSame(['Léa' => 3, 'Tom' => 2], $suite['body']['session']['epreuves'][0]['scores']);
+        $this->assertTrue($this->post("/api/session/$g/verifier", ['reponse' => '2', 'element' => 0], 'Tom')['body']['juste'], 'l\'étape se rejoue');
+    }
+}
