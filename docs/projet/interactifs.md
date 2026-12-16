@@ -1148,8 +1148,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   réplique du PNJ, 2 à 4 réponses du joueur, chacune avec sa réaction publique). **Une mission = une partie solo** dont
   l'épreuve est la liste de ses étapes (`/destinations/<d>/missions/<m>/etapes`, rangs de la configuration) :
   `solution` (numéro du bon choix, comparateur `egalite`), `indices` (0 à 3) et `explication` sont des champs
-  **secrets**, jugés et révélés par le serveur (`partage: false`, essais illimités, `revele: ["explication"]`, indices
-  texte #259). Le jeu vise l'étape en cours (`verifier(…, { element })`) ; l'étape en cours est le score de la partie.
+  **secrets**, jugés et révélés par le serveur (essais illimités, indices texte #259 ; depuis le lot 4, #406 :
+  `partage: true`, `indices.equipe`, `revele: ["solution", "explication"]` ; seul, une équipe d'un, rien ne change). Le jeu vise l'étape en cours (`verifier(…, { element })`) ; l'étape en cours est le score de la partie.
   Une réponse fausse est grisée et le PNJ réagit ; « Indice » révèle le suivant. Bandeau de mission dans le HUD (titre,
   « Étape 2/3 », barre par étape, consigne), replié en pastille en paysage court. Mémoire **version 3** (missions
   réussies, explications découvertes, mission en cours avec ses choix essayés et ses indices ; sous 4 Ko, les plus
@@ -1157,8 +1157,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   `x-navinum.retour.delai` 900 s) ; au-delà, la mission reprend au début. **Socle : rien de nouveau** (épreuve
   existante). Le manifeste étant public, la mission d'exemple de Rosa (un quiz, un dialogue) est dans le jeu de données
   `data/jeux/worldtrip` (configuration du placement), pas dans les valeurs par défaut. Tests : `tests/missions.test.js`
-  (lecture, enchaînement, reprise, mémoire) et `JeuWorldTripMissionsTest` (mission jugée par le serveur, aucun secret
-  publié).
+  (lecture, enchaînement, reprise, mémoire), `JeuWorldTripMissionsTest` (épreuve partagée jugée par le serveur,
+  aucun secret publié) et `JeuWorldTripVoyageAPlusieursTest` (deux joueurs, voir lot 4).
 - **Lot 3, partie 2/2 (#392) : collecte, repères, carnet, gamification.** Étape **collecte** : le joueur rapporte un
   objet à un PNJ ; « Donner… » ouvre les objets de la destination déjà dans le carnet (dessin et nom), la réponse
   envoyée est l'emplacement de l'objet (`marche/pres-fontaine`), la `solution` en accepte un ou plusieurs (liste `enum`
@@ -1193,8 +1193,20 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   partagé** : `destination` (quelqu'un prend la sortie : toute l'équipe part, panneaux refermés ; un joueur en
   chargement y va dès l'entrée), `avatars`, `vie` (battement de l'arbitre toutes les 5 min : la partie n'est
   abandonnée qu'après 15 min **sans écriture**, et les signaux n'en sont pas). Reprise : `partie.reprendre()` ramène
-  dans la partie, à la destination du groupe. La mémoire garde la destination du voyage seul. Missions à plusieurs,
-  « prêts », vocaux : partie 2/2. Tests : `tests/equipe.test.js`.
+  dans la partie, à la destination du groupe. La mémoire garde la destination du voyage seul. Tests :
+  `tests/equipe.test.js`.
+- **Voyage à plusieurs, partie 2/2** (0.9.0, #406) : `x-navinum.partie.enchainement: true` (#467) : chaque **mission
+  d'équipe est une épreuve** de la partie de voyage, lancée par le leader (`partie.epreuveSuivante(cle, { variante:
+  '@voyage' })`) ; un coéquipier la **propose** (`proposition` dans l'état partagé), le leader lance ou refuse. Étapes
+  `partage: true`, indices d'équipe, `revele: ["solution", "explication"]` : le premier qui répond juste règle l'étape
+  pour tous (« Léa a répondu : … » chez les autres), un indice demandé par l'un s'affiche chez tous. Fin d'épreuve :
+  chacun envoie son `mission.terminee` (XP pour chacun, avec ses indices) sans quitter la partie, le leader attend le
+  sien avant la mission suivante. **Destination suivante** : « Je suis prêt » (`prets` dans l'état partagé, « 2/3
+  prêts »), départ quand tous les présents sont prêts, forcé par le leader 30 s après le premier « prêt » ; pas de
+  départ en pleine mission. **Vocaux** : `api.voix.pour(partie)` (« Parler », « Couper le son », « Écouter »), cachés
+  sans voix (seul, mode borne, désactivée par le musée). Reprise en pleine mission par l'état de la partie ; la mémoire
+  ne garde pas la mission d'équipe. Tests : `tests/missions-equipe.test.js` et `JeuWorldTripVoyageAPlusieursTest`
+  (Léa et Tom, vrai manifeste). Détails : `interactifs/worldtrip/README.md`.
 
 ### Emplacement des interactifs (#116)
 

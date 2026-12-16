@@ -91,8 +91,6 @@ final class SessionScoreVerifier
         $echeance = \is_int($epreuve['echeance'] ?? null) ? $epreuve['echeance'] : null;
         // Épreuves enchaînées (#467) : chaque épreuve a son début ; sinon, celui de la partie
         $debut = \is_int($epreuve['debut'] ?? null) ? $epreuve['debut'] : (\is_int($session['debut'] ?? null) ? $session['debut'] : null);
-        // Épreuves enchaînées (#467) : chaque épreuve a son début ; sinon, celui de la partie
-        $debut = \is_int($epreuve['debut'] ?? null) ? $epreuve['debut'] : (\is_int($session['debut'] ?? null) ? $session['debut'] : null);
         $lots = Tirage::lotsTrouves($session);
         $seuils = [];
         foreach (\is_array($token->getConfig()['medailles'] ?? null) ? $token->getConfig()['medailles'] : [] as $nom => $valeur) {
