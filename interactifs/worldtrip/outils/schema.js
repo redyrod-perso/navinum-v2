@@ -157,7 +157,9 @@ const etape = () => ({
                 const r = reponsesPossibles();
                 return choixParmi('Réponse acceptée', r.map((x) => x.id), r.map((x) => x.libelle));
             })(),
-            'x-navinum': { secret: true, verification: { type: 'egalite' }, revele: ['explication'], epreuve: { partage: false } },
+            // Épreuve partagée (#406) : à plusieurs, une étape réglée l'est pour toute l'équipe (le premier qui répond juste), sa
+            // bonne réponse et son explication sont révélées à tous ; indices communs à l'équipe. Seul : même chose, à un.
+            'x-navinum': { secret: true, verification: { type: 'egalite' }, revele: ['solution', 'explication'], epreuve: { partage: true, indices: { equipe: true } } },
         },
         indices: {
             title: 'Indices (secrets)',
@@ -292,8 +294,10 @@ export function schema() {
     return {
         type: 'object',
         // Une mission en cours est retrouvée après un rechargement pendant 15 min (#392) ; onglet « Destinations » du
-        // formulaire de l'admin, mode borne et bandeau dans l'onglet Général de Navinum (#410)
-        'x-navinum': { retour: { delai: 900 }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }] } },
+        // formulaire de l'admin, mode borne et bandeau dans l'onglet Général de Navinum (#410) ; voyage seul ou à
+        // plusieurs, 8 joueurs au plus (#406, écrans communs d'entrée en partie) ; à plusieurs, les missions s'enchaînent
+        // dans la partie de voyage (#467 : la fin d'une mission ne termine pas la partie)
+        'x-navinum': { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }] } },
         properties: {
             destinations: {
                 title: 'Destinations',

@@ -57,6 +57,8 @@ export const CODES = Object.freeze({
     EXCLU: { titre: 'Retiré du groupe', message: 'L’hôte vous a retiré de ce groupe : vous ne pouvez pas le rejoindre.', reessayable: false, action: ACTIONS.CHOISIR_AUTRE_GROUPE },
     INVITATION_INTROUVABLE: { titre: 'Invitation plus valable', message: 'Cette invitation n’est plus valable : elle a expiré, ou la partie a commencé.', reessayable: false, action: ACTIONS.AUCUNE },
     JOUEUR_INDISPONIBLE: { titre: 'Joueurs indisponibles', message: 'Ces joueurs ne sont plus disponibles : ils sont partis, ou déjà invités.', reessayable: false, action: ACTIONS.AUCUNE },
+    EPREUVE_EN_COURS: { titre: 'Épreuve en cours', message: 'L’épreuve en cours n’est pas terminée : finissez-la avant de lancer la suivante.', reessayable: false, action: ACTIONS.AUCUNE },
+    ENCHAINEMENT_NON_DECLARE: { titre: 'Une seule épreuve', message: 'Ce jeu n’enchaîne pas ses épreuves : la partie se termine avec l’épreuve.', reessayable: false, action: ACTIONS.AUCUNE },
     NON_LEADER: { titre: 'Réservé au leader', message: 'Seul le leader du groupe peut faire cette action.', reessayable: false, action: ACTIONS.AUCUNE },
     SCORE_REFUSE: { titre: 'Score refusé', message: 'Ce score n’a pas été accepté par le serveur.', reessayable: false, action: ACTIONS.AUCUNE },
     MEDAILLE_NON_ATTRIBUABLE: { titre: 'Médaille non attribuable', message: 'Cette médaille ne peut pas être attribuée par cet interactif.', reessayable: false, action: ACTIONS.AUCUNE },

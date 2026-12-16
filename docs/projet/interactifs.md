@@ -134,7 +134,7 @@ créateur et d'un invité, lancer) sont fournis par la librairie : `api.multijou
 créateur partage (Web Share API, sinon copie du lien ; aucun champ qui affiche le lien). Mode d'emploi :
 `docs/projet/kit-developpeur.md`. Jeux passés aux écrans communs (#426, partie 2) : Quiz 1.5.0, 7 différences 1.5.0,
 Dévoilement 1.12.0, Archives oubliées 0.13.0, malle à ranger 0.8.0 (plus de liste de groupes ni de salle d'attente
-propre au jeu) ; WorldTrip avec #406, le modèle `interactifs/modele` pas encore. Ce que le jeu règle lui-même : le choix
+propre au jeu) ; WorldTrip 0.9.0 (#406 : « Jouer seul » y garde le voyage solo ; à plusieurs, une partie de voyage dont chaque mission est une épreuve partagée enchaînée, #467). Ce que le jeu règle lui-même : le choix
 de la scène (7 différences) ou du thème (Quiz) dans un panneau ouvert par « Lancer la partie », le niveau de départ
 (Dévoilement), « Jouer seul » (bot ajouté par le serveur, ou entraînement des Archives).
 
@@ -268,7 +268,8 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   `attente`. Règle pour les jeux : aucune attente d'annonce sans relecture (kit du développeur).
   Appliquée (partie 3/3, librairie 0.65.0) : salle d'attente des écrans communs (`depart`, pour tous les jeux qui les
   utilisent : quiz, 7 différences, Archives oubliées, Malle à ranger, Dévoilement), salon du modèle, manches et fins
-  de Dévoilement, état de départ et pause de la Malle à ranger. WorldTrip joue seul : rien à attendre.
+  de Dévoilement, état de départ et pause de la Malle à ranger. WorldTrip (#406) : salle d'attente des écrans communs ;
+  le départ du groupe vers la destination suivante est un état (destination de l'état partagé), relu à la reprise.
 - **Arbitre ou hôte en veille** (#441, librairie 0.66.0) : le hub ne sort un abonné de la présence que quand sa
   connexion se ferme. Un téléphone en veille ne la ferme pas : elle reste ouverte jusqu'à ce que le hub échoue à
   écrire (battement toutes les 40 s, mais une écriture dans le tampon du système ne bloque pas) ou atteigne la durée
@@ -286,7 +287,8 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   (départ, votes, fin d'entrepôt, caisses orphelines : `estArbitre()`), toutes par `partie.arbitre()` et écrites par
   `etatPartage.modifier()` (état relu avant d'écrire, tâche déjà faite non refaite). Quiz, 7 différences et Archives
   oubliées n'ont pas de tâche d'arbitre (chaque joueur avance seul, le serveur arbitre l'épreuve ; le départ est
-  donné par le créateur au salon) ; WorldTrip joue seul.
+  donné par le créateur au salon) ; WorldTrip (#406) : l'arbitre écrit seulement le battement de l'état partagé
+  (`avecVie()`, toutes les 5 min au plus).
 - **Présence** : API d'abonnements de Mercure (`subscriptions` dans le Caddyfile) ; le jeton porte `{ joueur }`.
   `api.tempsReel.suivre(abonnement, { presence: true, onPresence })`.
 - **Protocole Mercure 0.x** (`protocol_version: '0.x'` dans `config/packages/mercure.yaml`, mercure-bundle ≥ 0.6
@@ -502,6 +504,26 @@ Lecture :
 - Tests : `PartieTirageTest` (la malle à ranger : lots, propositions, rangs non tirés refusés, objets passés à la fin
   du temps, rien de secret publié ; option absente ; tirage impossible), `EpreuveTest` (graine, sans remise,
   propositions, réponses distinctes, passer partagé ou non, prérequis non tiré).
+
+### Épreuves enchaînées dans une même partie (#467)
+
+- Déclaration `x-navinum.partie.enchainement: true` (racine du `configSchema`), lue au lobby
+  (`ConfigurationPartie::enchainement()`, `Enchainement::declare()`) et gardée dans la partie (`session.enchainement`,
+  publiée). `Deroulement::terminer()` ne passe plus la partie à `finished` quand elle est active : l'épreuve est figée
+  (`epreuve.fin`), la partie reste `playing` (donc rien à changer pour la présence, les signaux, l'état partagé, les
+  messages vocaux, le retour ni « En partie » du portail).
+- `POST /api/session/{id}/epreuve` (`SessionController::epreuveSuivante()`, contrôles communs `parLeLeader()`) :
+  `Enchainement::suivante()` archive l'épreuve finie dans `session.epreuves` (50 au plus : rang, clé, résultat,
+  gagnant, fin, scores par libellé), efface `indicesVus` et `passes` des joueurs, redémarre l'épreuve
+  (`Deroulement::demarrer()` remet `score`, `erreurs`, `indices`, `resolus`, `essais`) avec `rang` +1 et son `debut`,
+  puis la répartition est refaite (`repartir()`). Le tirage passe par `lancerEpreuve()`, commun avec `start`.
+- `POST /api/session/{id}/terminer` : `Enchainement::terminerPartie()` (épreuve en cours terminée, puis `finished`).
+  Sans appel, `isOver()` libère le groupe après `ABANDON_DELAY` comme pour toute partie en cours.
+- Gamification : `SessionScoreVerifier` lit l'épreuve courante (en cours ou juste terminée), `duree` depuis
+  `epreuve.debut`, et ajoute `epreuveRang`.
+- Tests : `PartieEnchainementTest` (quiz à manches fictif : sans déclaration inchangé, manche finie sans fin de
+  partie, refus non-leader / épreuve en cours / pointeur invalide / lobby, gamification par manche, reprise ;
+  WorldTrip : deux missions à la suite) ; librairie : `library.test.cjs` (#467).
 
 ### Indices progressifs en texte (#259)
 
@@ -1075,7 +1097,7 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
   chargement et retrait du jeu de données) ; `JeuMalleARangerGamificationTest` (XP et médailles sur les valeurs du
   serveur, jamais celles du navigateur).
 
-### WorldTrip (#373, lots 1 à 3)
+### WorldTrip (#373, lots 1 à 4)
 
 Voyages éducatifs en 3D (12-18 ans) : `interactifs/worldtrip`, identifiant `321b5d33-b5da-446b-9b93-089f113df25a`,
 moteur **Babylon.js** (kit : « Babylon.js pour la 3D », #372). Lot 1 : un joueur explore une destination, « Le
@@ -1126,8 +1148,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   réplique du PNJ, 2 à 4 réponses du joueur, chacune avec sa réaction publique). **Une mission = une partie solo** dont
   l'épreuve est la liste de ses étapes (`/destinations/<d>/missions/<m>/etapes`, rangs de la configuration) :
   `solution` (numéro du bon choix, comparateur `egalite`), `indices` (0 à 3) et `explication` sont des champs
-  **secrets**, jugés et révélés par le serveur (`partage: false`, essais illimités, `revele: ["explication"]`, indices
-  texte #259). Le jeu vise l'étape en cours (`verifier(…, { element })`) ; l'étape en cours est le score de la partie.
+  **secrets**, jugés et révélés par le serveur (essais illimités, indices texte #259 ; depuis le lot 4, #406 :
+  `partage: true`, `indices.equipe`, `revele: ["solution", "explication"]` ; seul, une équipe d'un, rien ne change). Le jeu vise l'étape en cours (`verifier(…, { element })`) ; l'étape en cours est le score de la partie.
   Une réponse fausse est grisée et le PNJ réagit ; « Indice » révèle le suivant. Bandeau de mission dans le HUD (titre,
   « Étape 2/3 », barre par étape, consigne), replié en pastille en paysage court. Mémoire **version 3** (missions
   réussies, explications découvertes, mission en cours avec ses choix essayés et ses indices ; sous 4 Ko, les plus
@@ -1135,8 +1157,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   `x-navinum.retour.delai` 900 s) ; au-delà, la mission reprend au début. **Socle : rien de nouveau** (épreuve
   existante). Le manifeste étant public, la mission d'exemple de Rosa (un quiz, un dialogue) est dans le jeu de données
   `data/jeux/worldtrip` (configuration du placement), pas dans les valeurs par défaut. Tests : `tests/missions.test.js`
-  (lecture, enchaînement, reprise, mémoire) et `JeuWorldTripMissionsTest` (mission jugée par le serveur, aucun secret
-  publié).
+  (lecture, enchaînement, reprise, mémoire), `JeuWorldTripMissionsTest` (épreuve partagée jugée par le serveur,
+  aucun secret publié) et `JeuWorldTripVoyageAPlusieursTest` (deux joueurs, voir lot 4).
 - **Lot 3, partie 2/2 (#392) : collecte, repères, carnet, gamification.** Étape **collecte** : le joueur rapporte un
   objet à un PNJ ; « Donner… » ouvre les objets de la destination déjà dans le carnet (dessin et nom), la réponse
   envoyée est l'emplacement de l'objet (`marche/pres-fontaine`), la `solution` en accepte un ou plusieurs (liste `enum`
@@ -1160,6 +1182,31 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   maison en JavaScript, testées (`npm test`).
 - Aucun échange avec Navinum au lot 1 en dehors de la configuration, du bandeau, du joueur (`api.auth.reprendre()`)
   et de sa mémoire (`api.memoire`) : pas d'événement, pas de gamification.
+- **Voyage à plusieurs** (0.8.0, #406, partie 1/2) : `x-navinum.joueurs` `{ min: 1, max: 8, seul: true }` ; joueur
+  connecté (pas en mode borne) : écrans communs d'entrée en partie (`api.multijoueur.entree`) ; « Jouer seul » garde le
+  voyage solo (une partie par mission, comme au lot 3). Le créateur lance une **partie de voyage** sans épreuve
+  (variante `@voyage`, jamais un identifiant de mission), qui dure tout le voyage. Positions par `partie.positions()`
+  (signal `pos` : centimètres, angle, allure, destination ; 4 par seconde au plus, battement de 3 s), interpolées
+  (`creerSuivi()`, 350 ms de retard) ; chaque autre joueur est une copie du personnage à la couleur `--nv-joueur-n` de
+  son rang (n = rang modulo 6), son nom et son initiale au-dessus ; départ décalé selon le rang. Liste de l'équipe
+  dans le HUD (avatar #404 lu dans l'état partagé, sinon initiale ; « parti », « de retour », annoncés). **État
+  partagé** : `destination` (quelqu'un prend la sortie : toute l'équipe part, panneaux refermés ; un joueur en
+  chargement y va dès l'entrée), `avatars`, `vie` (battement de l'arbitre toutes les 5 min : la partie n'est
+  abandonnée qu'après 15 min **sans écriture**, et les signaux n'en sont pas). Reprise : `partie.reprendre()` ramène
+  dans la partie, à la destination du groupe. La mémoire garde la destination du voyage seul. Tests :
+  `tests/equipe.test.js`.
+- **Voyage à plusieurs, partie 2/2** (0.9.0, #406) : `x-navinum.partie.enchainement: true` (#467) : chaque **mission
+  d'équipe est une épreuve** de la partie de voyage, lancée par le leader (`partie.epreuveSuivante(cle, { variante:
+  '@voyage' })`) ; un coéquipier la **propose** (`proposition` dans l'état partagé), le leader lance ou refuse. Étapes
+  `partage: true`, indices d'équipe, `revele: ["solution", "explication"]` : le premier qui répond juste règle l'étape
+  pour tous (« Léa a répondu : … » chez les autres), un indice demandé par l'un s'affiche chez tous. Fin d'épreuve :
+  chacun envoie son `mission.terminee` (XP pour chacun, avec ses indices) sans quitter la partie, le leader attend le
+  sien avant la mission suivante. **Destination suivante** : « Je suis prêt » (`prets` dans l'état partagé, « 2/3
+  prêts »), départ quand tous les présents sont prêts, forcé par le leader 30 s après le premier « prêt » ; pas de
+  départ en pleine mission. **Vocaux** : `api.voix.pour(partie)` (« Parler », « Couper le son », « Écouter »), cachés
+  sans voix (seul, mode borne, désactivée par le musée). Reprise en pleine mission par l'état de la partie ; la mémoire
+  ne garde pas la mission d'équipe. Tests : `tests/missions-equipe.test.js` et `JeuWorldTripVoyageAPlusieursTest`
+  (Léa et Tom, vrai manifeste). Détails : `interactifs/worldtrip/README.md`.
 
 ### Emplacement des interactifs (#116)
 

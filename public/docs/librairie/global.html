@@ -4117,6 +4117,255 @@ petit groupe)</p></td>
 
             
                 
+<h4 class="name" id="EpreuveJouee">EpreuveJouee</h4>
+
+
+
+
+<div class="description">
+    <p>Épreuve déjà jouée dans la partie (#467, épreuves enchaînées), dans <code>etat.epreuves</code>.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>rang</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Rang de l'épreuve (1 pour la première)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>cle</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Éléments joués (pointeur dans la configuration)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>resultat</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">'gagne'</span>
+|
+
+<span class="param-type">'perdu'</span>
+|
+
+<span class="param-type">'termine'</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>gagnant</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Gagnant (course), ou null</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>fin</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Fin de l'épreuve, heure du serveur (ms)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>scores</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object.&lt;string, number></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Score de chaque joueur dans cette épreuve (libellé → score)</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
 <h4 class="name" id="EpreuvePartie">EpreuvePartie</h4>
 
 
@@ -4535,6 +4784,55 @@ lot ; seuls eux sont joués (<code>total</code> = leur nombre). <code>[]</code> 
 
             <td class="description last"><p>Éléments passés (#345), dans l'ordre : par le groupe (épreuve partagée, avec
 <code>joueur</code>, <code>a</code> et <code>revele</code>), sinon par le joueur de cette page (<code>joueur</code> et <code>a</code> nuls, <code>revele</code> vide)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>rang</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Rang de l'épreuve dans la partie (#467, épreuves enchaînées) : 1 pour la première</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>debut</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Début de cette épreuve, heure du serveur (ms) : celui de la partie pour la première</p></td>
         </tr>
 
     
@@ -6170,6 +6468,55 @@ il revient dans la partie et dans la présence</p></td>
             
 
             <td class="description last"><p>Épreuve vérifiée par le serveur (null : partie « premier à l'objectif »)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>enchainement</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>La partie enchaîne ses épreuves (#467, <code>x-navinum.partie.enchainement</code>) : la fin
+d'une épreuve (<code>epreuve.fin</code>) ne termine pas la partie (étape <code>en_cours</code>) ; le leader lance la suivante
+(<a href="Partie.html#epreuveSuivante"><code>Partie#epreuveSuivante</code></a>) ou termine la partie (<a href="Partie.html#terminer"><code>Partie#terminer</code></a>)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>epreuves</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#EpreuveJouee">EpreuveJouee</a>></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Épreuves déjà jouées dans la partie (#467), de la plus ancienne à la plus
+récente, sans l'épreuve en cours ; <code>[]</code> sans enchaînement</p></td>
         </tr>
 
     

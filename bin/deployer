@@ -192,6 +192,9 @@ verifier() {
     else info "ÉCHEC doctrine:schema:validate"; ECHECS+=("schéma"); fi
     if grep -q 'app:rgpd:purger' < <(dans_app php bin/console -n debug:scheduler 2> /dev/null); then info "OK   purge RGPD planifiée (debug:scheduler)"
     else info "ÉCHEC purge RGPD absente de debug:scheduler"; ECHECS+=("purge RGPD"); fi
+    # Secrets propres au serveur (#474) : la commande n'affiche aucune valeur
+    if dans_app php bin/console -n app:sante:reglages > /dev/null 2>&1; then info "OK   réglages de production (app:sante:reglages)"
+    else info "ÉCHEC réglages de production : voir « php bin/console app:sante:reglages » dans le conteneur"; ECHECS+=("réglages de production"); fi
     # Variables, résolues comme Symfony les lit (conteneur, puis .env, .env.prod.local…) : présence seulement, jamais
     # leur valeur
     local nom presente

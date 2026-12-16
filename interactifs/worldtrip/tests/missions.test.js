@@ -204,9 +204,9 @@ test('mémoire sous 4 Ko avec 3 destinations pleines et toutes leurs missions r�
     assert.deepEqual(petit.missions.reussies[0].e, ['Court.']);
 });
 
-test('schéma : missions et étapes ; solution, indices et explication secrets, sans valeur par défaut ; reprise pendant 15 min', () => {
+test('schéma : missions et étapes ; solution, indices et explication secrets, sans valeur par défaut ; reprise pendant 15 min, missions enchaînées à plusieurs', () => {
     const { configSchema } = manifeste;
-    assert.deepEqual(configSchema['x-navinum'], { retour: { delai: 900 }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }] } });
+    assert.deepEqual(configSchema['x-navinum'], { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }] } });
     const missions = configSchema.properties.destinations.items.properties.missions;
     assert.equal(missions.maxItems, 3);
     const etapeSchema = missions.items.properties.etapes.items;
@@ -218,7 +218,7 @@ test('schéma : missions et étapes ; solution, indices et explication secrets, 
     assert.ok(reponses.includes('marche/pres-fontaine') && !reponses.includes('marche/etal-poissons'), 'objets seulement');
     assert.deepEqual(etapeSchema.required, ['type', 'consigne', 'texte', 'solution']);
     const { solution, indices, explication } = etapeSchema.properties;
-    assert.deepEqual(solution['x-navinum'], { secret: true, verification: { type: 'egalite' }, revele: ['explication'], epreuve: { partage: false } });
+    assert.deepEqual(solution['x-navinum'], { secret: true, verification: { type: 'egalite' }, revele: ['solution', 'explication'], epreuve: { partage: true, indices: { equipe: true } } });
     for (const champ of [solution, indices, explication]) {
         assert.equal(champ['x-navinum'].secret, true);
         assert.equal(champ.default, undefined);

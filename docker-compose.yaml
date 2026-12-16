@@ -42,7 +42,7 @@ services:
             MERCURE_PUBLIC_URL: /.well-known/mercure
             MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET}
             TRUSTED_PROXIES: ${TRUSTED_PROXIES}
-            TRUSTED_HOSTS: ${TRUSTED_HOSTS}
+            # TRUSTED_HOSTS volontairement absent (#474) : lu par Symfony dans .env, .env.prod(.local) ou .env.test
             MESSENGER_TRANSPORT_DSN: ${MESSENGER_TRANSPORT_DSN}
             # Adresses publiques du site et du sous-domaine des interactifs (#118), lues aussi par le Caddyfile
             NAVINUM_URL: ${NAVINUM_URL}

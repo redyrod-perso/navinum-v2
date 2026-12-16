@@ -13,7 +13,8 @@ import { echelleRepere, texteDistance } from '../logique/proximite.js';
 /**
  * Construit l'écran de `destination` (src/logique/voyage.js : son titre ; le texte de sa scène, plan.json, est le nom
  * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir() }.
- * Rend { racine, canvas, zone, joystick, ips, compteur(texte), action(point, texte), reperes(liste), mission(bandeau) }.
+ * Rend { racine, canvas, zone, joystick, ips, voix, compteur(texte), action(point, texte), reperes(liste), mission(bandeau),
+ * equipe(membres), consignes(lignes), parole(etat), noms(liste) }.
  */
 export function ecranExploration(actions, destination) {
     const titre = destination.titre || etatLocal.nom;
@@ -42,17 +43,34 @@ export function ecranExploration(actions, destination) {
     });
     const detail = el('div', { class: 'wt-mission__detail' });
     const bandeau = el('section', { class: 'wt-mission', 'aria-label': 'Mission en cours', hidden: true }, pastille, detail);
+    // Équipe du voyage à plusieurs (#406) : un joueur par ligne (avatar ou initiale à sa couleur, nom, statut) ; en
+    // paysage court, les pastilles seules (styles.css). Cachée en jouant seul.
+    const listeEquipe = el('ul', { class: 'wt-equipe__liste' });
+    const equipe = el('section', { class: 'wt-equipe', 'aria-label': 'Équipe', hidden: true }, listeEquipe);
+    // Consignes d'équipe (#406, partie 2) : mission proposée (« Lancer » du leader), « 2/3 prêts » pour partir. Le compte
+    // à rebours change chaque seconde : pas de zone lue ici (les annonces du jeu en tiennent lieu)
+    const consignes = el('section', { class: 'wt-consignes', 'aria-label': 'Équipe : à faire', hidden: true });
+    // Messages vocaux (#406, api.voix) : « Parler » se maintient ; couper le son des autres ; « Écouter » si le
+    // navigateur a bloqué la lecture. Cachés quand la voix n'est pas disponible (seul, mode borne, désactivée)
+    const voix = {
+        parler: el('button', { type: 'button', class: 'nv-bouton wt-hud__bouton wt-voix__parler', hidden: true }, 'Parler'),
+        son: el('button', { type: 'button', class: 'nv-bouton wt-hud__bouton wt-voix__son', hidden: true, 'aria-pressed': 'false' }, 'Couper le son'),
+        ecouter: el('button', { type: 'button', class: 'nv-bouton wt-hud__bouton wt-voix__ecouter', hidden: true }, 'Écouter'),
+        parle: el('p', { class: 'wt-voix__parle nv-petit', hidden: true }),
+    };
+    const zoneVoix = el('div', { class: 'wt-voix', hidden: true }, voix.parle, voix.ecouter, voix.parler, voix.son);
     // La scène prend le focus à l'entrée (main.js) : les raccourcis Tab et Entrée y sont ceux du jeu
     const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, calque);
     const racine = el('section', { class: 'wt-jeu', 'aria-label': titre },
         zone,
         el('header', { class: 'wt-hud' },
-            el('div', { class: 'wt-hud__titres' }, el('h1', { class: 'wt-hud__titre' }, titre), compteur, ips, bandeau),
+            el('div', { class: 'wt-hud__titres' }, el('h1', { class: 'wt-hud__titre' }, titre), compteur, ips, bandeau, equipe, consignes),
             el('nav', { class: 'wt-hud__boutons', 'aria-label': 'Exploration' },
                 bouton('Autour de moi', actions.autour, 'Tab'),
                 bouton('Carnet', actions.carnet, 'J'),
                 bouton('Menu', actions.menu, 'Escape'))),
         boutonAction,
+        zoneVoix,
         joystick,
         touches);
 
@@ -70,12 +88,17 @@ export function ecranExploration(actions, destination) {
         return reperes.get(id);
     };
 
+    /** Noms au-dessus des autres joueurs : une étiquette par joueur, réutilisée d'une image à l'autre. */
+    const noms = new Map();
+    const STATUTS = { present: '', parti: ' · parti', revenu: ' · de retour' };
+
     return {
         racine,
         canvas,
         zone,
         joystick,
         ips,
+        voix,
         compteur(texte) {
             compteur.textContent = `Objets : ${texte}`;
         },
@@ -91,6 +114,78 @@ export function ecranExploration(actions, destination) {
                         class: i < b.faites ? 'wt-mission__pas wt-mission__pas--fait' : i === b.faites ? 'wt-mission__pas wt-mission__pas--courant' : 'wt-mission__pas',
                     }))),
                 el('p', { class: 'wt-mission__consigne nv-petit' }, b.consigne));
+        },
+        /**
+         * Liste de l'équipe : `membres` = [{ nom, initiale, couleur, moi, leader, statut, avatar }]
+         * (src/logique/equipe.js) ; vide : cachée (voyage seul).
+         */
+        equipe(membres) {
+            equipe.hidden = membres.length === 0;
+            const { avatar } = window.NavinumAPI ?? {};
+            listeEquipe.replaceChildren(...membres.map((m) => {
+                const visage = m.avatar && avatar
+                    ? avatar.element(m.avatar, { taille: 28 })
+                    : el('span', { class: 'wt-equipe__initiale', 'aria-hidden': 'true' }, m.initiale);
+                return el('li', {
+                    class: `wt-equipe__membre wt-equipe__membre--${m.statut}`,
+                    style: `--wt-couleur: var(--nv-joueur-${m.couleur})`,
+                },
+                el('span', { class: 'wt-equipe__pastille' }, visage),
+                el('span', { class: 'wt-equipe__nom' }, m.moi ? `${m.nom} (vous)` : m.nom,
+                    el('span', { class: 'wt-equipe__statut' }, STATUTS[m.statut] ?? '')));
+            }));
+        },
+        /**
+         * Consignes d'équipe : `lignes` = [{ texte, boutons: [{ texte, action }] }] ; vide : cachées. Reconstruites
+         * seulement quand elles changent (le focus reste sur un bouton qui ne change pas).
+         */
+        consignes(lignes) {
+            const cle = JSON.stringify(lignes.map((l) => [l.texte, l.boutons.map((b) => b.texte)]));
+            if (cle === consignes.dataset.cle) return;
+            consignes.dataset.cle = cle;
+            const focus = consignes.contains(document.activeElement) ? document.activeElement.textContent : null;
+            consignes.hidden = lignes.length === 0;
+            consignes.replaceChildren(...lignes.map((l) => el('div', { class: 'wt-consignes__ligne' },
+                el('p', { class: 'wt-consignes__texte nv-petit' }, l.texte),
+                ...l.boutons.map((b) => el('button', { type: 'button', class: 'nv-bouton wt-consignes__bouton', onclick: b.action }, b.texte)))));
+            if (focus) [...consignes.querySelectorAll('button')].find((b) => b.textContent === focus)?.focus();
+        },
+        /** Messages vocaux : état de `api.voix` ({ disponible, micro, parle, lectureBloquee, sonCoupe, restant }). */
+        parole(v) {
+            const visible = Boolean(v.disponible || v.micro);
+            voix.parler.hidden = !visible;
+            voix.parler.textContent = v.micro ? `Parler · ${Math.ceil((v.restant ?? 0) / 1000)} s` : 'Parler';
+            voix.son.hidden = !visible && !v.sonCoupe;
+            voix.son.setAttribute('aria-pressed', String(Boolean(v.sonCoupe)));
+            voix.son.textContent = v.sonCoupe ? 'Remettre le son' : 'Couper le son';
+            voix.ecouter.hidden = !v.lectureBloquee || v.sonCoupe;
+            voix.parle.hidden = !v.parle;
+            voix.parle.textContent = v.parle ? `${v.parle} parle…` : '';
+            zoneVoix.hidden = voix.parler.hidden && voix.son.hidden && voix.ecouter.hidden;
+        },
+        /**
+         * Noms au-dessus des autres joueurs : `liste` = [{ nom, initiale, couleur, ecran: { x, y } | null, estompe }].
+         * Visuels seulement (la liste de l'équipe et les annonces en tiennent lieu).
+         */
+        noms(liste) {
+            const vus = new Set();
+            for (const j of liste) {
+                vus.add(j.nom);
+                if (!noms.has(j.nom)) {
+                    const noeud = el('div', { class: 'wt-nom', style: `--wt-couleur: var(--nv-joueur-${j.couleur})` },
+                        el('span', { class: 'wt-nom__initiale' }, j.initiale), el('span', { class: 'wt-nom__texte' }, j.nom));
+                    calque.append(noeud);
+                    noms.set(j.nom, noeud);
+                }
+                const noeud = noms.get(j.nom);
+                noeud.hidden = !j.ecran;
+                if (!j.ecran) continue;
+                noeud.style.transform = `translate(${j.ecran.x.toFixed(1)}px, ${j.ecran.y.toFixed(1)}px)`;
+                noeud.classList.toggle('wt-nom--estompe', Boolean(j.estompe));
+            }
+            for (const [nom, noeud] of noms) {
+                if (!vus.has(nom)) { noeud.remove(); noms.delete(nom); }
+            }
         },
         /** Bouton d'action : « Parler · Rosa » quand un point est à portée, caché sinon. */
         action(texte) {

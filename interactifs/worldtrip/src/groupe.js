@@ -1,0 +1,425 @@
+/*
+ * Voyage à plusieurs (#406), par la librairie @navinum/api : entrée en partie par les écrans communs
+ * (`api.multijoueur.entree`, #426 : créer, rejoindre par code ou par lien, jouer seul), partie de voyage démarrée par
+ * le créateur sans épreuve (variante `VOYAGE`), positions des autres joueurs (`partie.positions()`, interpolées),
+ * état partagé du voyage (destination du groupe, avatars, battement, mission proposée, « prêts »), statuts de l'équipe.
+ * Partie 2/2 : missions de l'équipe (une épreuve partagée de la partie par mission, `partie.epreuveSuivante()`, lancée
+ * par le leader), destination suivante quand tous sont prêts (le leader peut forcer), messages vocaux (`api.voix`).
+ *
+ * La logique (encodage, interpolation, état partagé, statuts) est dans src/logique/equipe.js, testée.
+ */
+import { el } from './affichage/dom.js';
+import { annoncer } from './affichage/annonce.js';
+import { couleurTheme } from './affichage/theme.js';
+import { api, app, erreurs } from './etat.js';
+import {
+    RienAEcrire, TYPE_POSITION, VOYAGE, avecAvatar, avecProposition, avecVie, consignesDeLEquipe, creerSuivi,
+    departSiTousPrets, encoderPosition, estVoyage, lirePosition, lireVoyageCommun, marquerPret, membresDeLEquipe,
+    missionDuGroupe, nomsPresents, partirEnsemble, sansProposition, suivreStatuts, texteEvenement,
+} from './logique/equipe.js';
+import { cleEpreuve, missionsDuVoyage } from './logique/missions.js';
+import { preparerPartie } from './partie.js';
+
+/** Hauteur des noms au-dessus des personnages (m). */
+const HAUTEUR_NOM = 2.05;
+/** Fréquence de la vérification du battement (ms) : seul l'arbitre écrit, au plus toutes les 5 min. */
+const VERIFIER_VIE = 60 * 1000;
+
+const groupe = {
+    actif: false,
+    partie: null,
+    entree: null,
+    retirerEntree: null,
+    positions: null,
+    /** nom → { suivi, destination } : positions reçues des autres joueurs. */
+    autres: new Map(),
+    statuts: new Map(),
+    commun: { destination: 0, avatars: {}, vie: 0, proposition: null, prets: null },
+    /** Mission de l'équipe (`missionDuGroupe()`), ou null ; rangs des épreuves dont la fin a été traitée. */
+    mission: null,
+    finies: new Set(),
+    /** Envoi de l'événement de fin de la dernière mission finie (le leader l'attend avant d'en lancer une autre). */
+    envoiFin: Promise.resolve(null),
+    /** Messages vocaux (`api.voix.pour(partie)`, une instance pour la partie), ou null. */
+    voix: null,
+    /** Autres joueurs montrés à la dernière image : [{ nom, initiale, couleur, x, z, estompe }]. */
+    vus: [],
+    couleurs: new Map(),
+    minuteur: null,
+    rebours: null,
+    /**
+     * Branchements du jeu (main.js) : { destination(), voyage(), limites(), avatar(), seul(), entrer(rang), suivre(rang),
+     * equipe(), fin(message), mission(m), missionFinie(m), consignes(lignes), voix(etat), message(titre, texte) }.
+     */
+    jeu: null,
+};
+
+/** Une partie de voyage à plusieurs est-elle en cours ? */
+export const enGroupe = () => groupe.actif;
+
+const ecrireCommun = (fn) => groupe.partie.etatPartage.modifier(fn).then((r) => {
+    surCommun(r?.etat);
+    return r;
+}).catch((e) => {
+    if (!(e instanceof RienAEcrire)) console.warn('État du voyage non écrit :', e);
+    return null;
+});
+
+/** Teinte [r, g, b] du joueur `n`, lue une fois dans le thème (`--nv-joueur-n`). */
+function teinteDuJoueur(n) {
+    if (!groupe.couleurs.has(n)) groupe.couleurs.set(n, couleurTheme(`--nv-joueur-${n}`));
+    return groupe.couleurs.get(n);
+}
+
+/** Équipe à afficher (liste du HUD). */
+export function membres() {
+    return groupe.actif ? membresDeLEquipe(groupe.partie.etat(), groupe.statuts, groupe.commun.avatars) : [];
+}
+
+/** Suis-je le leader de la partie de voyage ? */
+export const suisLeader = () => groupe.actif && Boolean(membres().find((m) => m.moi)?.leader);
+
+/** Mon rang dans le groupe (0 : le premier ; 0 en jouant seul). */
+export function monRang() {
+    return groupe.actif ? Math.max(0, membres().findIndex((m) => m.moi)) : 0;
+}
+
+/** Ma couleur dans le groupe (1 à 6), ou null en jouant seul. */
+export function maCouleur() {
+    return groupe.actif ? membres().find((m) => m.moi)?.couleur ?? null : null;
+}
+
+/**
+ * Prépare l'entrée en partie. `jeu` : branchements de main.js. Rend `seul` (rien à faire : le joueur joue seul),
+ * `groupe` (la partie de voyage reprend après un rechargement) ou `entree` (les écrans communs sont affichés).
+ */
+export function brancherGroupe(jeu, interactif) {
+    groupe.jeu = jeu;
+    groupe.partie = preparerPartie(interactif);
+    groupe.partie.onChange(surChangement);
+    groupe.partie.onEtatPartage(({ etat }) => surCommun(etat));
+}
+
+/**
+ * Partie retrouvée par `partie.reprendre()` : une partie de voyage ? En cours (variante `VOYAGE`) : on y entre. Dans
+ * le lobby : c'est la salle d'attente d'un voyage à plusieurs (la variante n'est posée qu'au lancement ; une mission
+ * solo démarre aussitôt créée), on la réaffiche.
+ */
+export function reprendreGroupe(etat) {
+    if (etat?.etape === 'lobby') {
+        afficherEntree();
+        return true;
+    }
+    if (!estVoyage(etat) || etat.etape !== 'en_cours') return false;
+    entrerEnGroupe();
+    return true;
+}
+
+/**
+ * Écrans communs d'entrée en partie (créer, rejoindre, jouer seul, salle d'attente), en pleine page, avec la
+ * présentation du voyage dessous au premier choix. `seul()` : « Jouer seul » (le voyage solo, sans partie).
+ */
+export function afficherEntree(seul = groupe.jeu.seul) {
+    groupe.entree ??= api.multijoueur.entree(groupe.partie, {
+        // « Lancer la partie » (créateur) : la partie de voyage, sans épreuve (missions à plusieurs : partie 2)
+        lancer: (p) => p.demarrer(VOYAGE),
+        seulChoisi: () => {
+            retirerEntree();
+            seul();
+        },
+    });
+    retirerEntree();
+    const zone = el('div', { class: 'wt-entree' });
+    const presentation = el('section', { class: 'nv-panneau wt-entree__presentation' },
+        el('p', {}, 'Voyagez seul, ou à plusieurs (jusqu’à 8), chacun sur son appareil : vous vous voyez explorer et partez ensemble vers la destination suivante.'));
+    app.classList.add('wt-app--entree');
+    app.replaceChildren(zone, presentation);
+    const retirerVue = groupe.entree.afficher(zone);
+    const suivre = (vue) => { presentation.hidden = vue.ecran !== 'choix'; };
+    const arret = groupe.entree.onChange(suivre);
+    suivre(groupe.entree.modele());
+    groupe.retirerEntree = () => { retirerVue(); arret(); app.classList.remove('wt-app--entree'); };
+    // Lien partagé (`?nvgroupe=<code>`) : directement dans la salle d'attente
+    groupe.entree.demarrer().catch((e) => console.warn('Entrée par le lien :', e));
+}
+
+function retirerEntree() {
+    groupe.retirerEntree?.();
+    groupe.retirerEntree = null;
+}
+
+function surChangement(etat) {
+    if (!estVoyage(etat) && !groupe.actif) return;
+    if (!groupe.actif && etat.etape === 'en_cours' && estVoyage(etat)) {
+        entrerEnGroupe();
+        return;
+    }
+    if (!groupe.actif) return;
+    if (etat.etape === 'terminee' || etat.etape === 'hors') {
+        finirGroupe(etat.exclu ? 'Vous avez été retiré de la partie : vous continuez le voyage seul.'
+            : 'La partie à plusieurs est terminée : vous continuez le voyage seul.');
+        return;
+    }
+    const { statuts, evenements } = suivreStatuts(groupe.statuts, etat);
+    groupe.statuts = statuts;
+    if (evenements.length) {
+        annoncer(evenements.map(texteEvenement).join(' '));
+        // Un joueur est parti : les présents restants sont peut-être tous prêts (l'arbitre seul écrit)
+        if (groupe.commun.prets && groupe.partie.arbitre() === etat.moi) {
+            const depuis = groupe.jeu.destination();
+            ecrireCommun((b) => departSiTousPrets(b, { depuis, presents: nomsPresents(membres()), nombreDestinations: groupe.jeu.voyage().length }));
+        }
+    }
+    groupe.jeu.equipe();
+    suivreMission(etat);
+    majConsignes();
+}
+
+/**
+ * Mission de l'équipe d'après l'état de la partie : le jeu suit l'étape en cours, les indices et les explications
+ * communs ; à la fin de l'épreuve (une fois par épreuve), la mission est réussie chez chacun (XP pour chacun).
+ */
+function suivreMission(etat) {
+    const m = missionDuGroupe(groupe.jeu.voyage(), etat);
+    const avant = groupe.mission;
+    groupe.mission = m;
+    if (m && avant?.rang !== m.rang && !m.fini) {
+        annoncer(`Mission de l’équipe : ${m.mission.titre}. Étape ${m.etape + 1} : ${m.mission.etapes[m.etape].consigne}.`);
+    } else if (m && avant?.rang === m.rang && m.etape > avant.etape && !m.fini) {
+        // Étape réglée par un coéquipier (ou par moi) : la suivante pour toute l'équipe
+        const par = m.resolus.get(m.etape - 1)?.joueur;
+        const qui = par && par !== etat.moi ? `${par} a réussi l’étape ${m.etape}. ` : '';
+        annoncer(`${qui}Étape ${m.etape + 1} : ${m.mission.etapes[m.etape].consigne}.`);
+    }
+    // Fin d'abord : un panneau d'étape ouvert y lit la dernière étape réglée
+    if (m?.fini && !groupe.finies.has(m.rang)) {
+        groupe.finies.add(m.rang);
+        groupe.envoiFin = Promise.resolve(groupe.jeu.missionFinie(m)).catch(() => null);
+    }
+    groupe.jeu.mission(m && !m.fini ? m : null);
+}
+
+/** Consignes d'équipe du HUD (mission proposée, « 2/3 prêts »), avec leurs boutons. */
+function majConsignes() {
+    if (!groupe.actif) return;
+    const titre = (id) => missionsDuVoyage(groupe.jeu.voyage()).find((m) => m.id === id)?.titre ?? null;
+    const lignes = consignesDeLEquipe({ commun: groupe.commun, membres: membres(), mission: groupe.mission, maintenant: horloge(), titre });
+    groupe.jeu.consignes(lignes.map((l) => ({ texte: l.texte, boutons: l.actions.map((a) => BOUTONS[a]) })));
+    // Compte à rebours du départ forcé (leader) : rafraîchi chaque seconde tant qu'il y a des « prêts »
+    clearTimeout(groupe.rebours);
+    if (groupe.commun.prets) groupe.rebours = setTimeout(majConsignes, 1000);
+}
+
+const horloge = () => (typeof api.horloge?.maintenant === 'function' ? api.horloge.maintenant() : Date.now());
+
+/** Boutons des consignes d'équipe : texte et action. */
+const BOUTONS = {
+    lancer: { texte: 'Lancer', action: () => lancerProposition() },
+    refuser: { texte: 'Pas maintenant', action: () => ecrireCommun(sansProposition) },
+    pret: { texte: 'Je suis prêt', action: () => etrePret() },
+    forcer: { texte: 'Partir maintenant', action: () => partirEnGroupe() },
+};
+
+/**
+ * Mission proposée à l'équipe (« Accepter » d'un PNJ) : le leader la lance aussitôt, un autre joueur l'écrit dans l'état
+ * partagé pour le leader. Rend un message d'erreur à montrer, ou null.
+ */
+export async function proposerMission(mission) {
+    if (suisLeader()) return lancerMission(mission);
+    const moi = membres().find((m) => m.moi);
+    await ecrireCommun((b) => avecProposition(b, mission.id, moi?.nom ?? ''));
+    annoncer(`Mission proposée à l’équipe : ${mission.titre}.`);
+    return null;
+}
+
+/** Leader : la mission proposée est lancée. */
+async function lancerProposition() {
+    const id = groupe.commun.proposition?.mission;
+    const mission = missionsDuVoyage(groupe.jeu.voyage()).find((m) => m.id === id);
+    if (!mission) return;
+    const erreur = await lancerMission(mission);
+    if (erreur) groupe.jeu.message('Mission non lancée', erreur);
+}
+
+/**
+ * Leader : nouvelle épreuve de la partie de voyage pour la mission (la variante reste `VOYAGE` ; la mission se lit dans
+ * la clé de l'épreuve). La précédente doit être finie (`EPREUVE_EN_COURS`). Rend un message d'erreur, ou null.
+ */
+async function lancerMission(mission) {
+    if (groupe.mission && !groupe.mission.fini) return `Finissez d’abord la mission en cours : « ${groupe.mission.mission.titre} ».`;
+    try {
+        // Mes XP de la mission finie d'abord : après epreuveSuivante(), son score repart de zéro (#467)
+        await groupe.envoiFin;
+        await groupe.partie.epreuveSuivante(cleEpreuve(mission), { variante: VOYAGE });
+    } catch (e) {
+        console.warn('Mission non lancée :', e);
+        return e?.code ? erreurs.decrire(e).message : 'Vérifiez la connexion, puis réessayez.';
+    }
+    ecrireCommun(sansProposition);
+    return null;
+}
+
+/** La mission de l'équipe en cours (pas finie), ou null. */
+export const missionDeLEquipe = () => (groupe.actif && groupe.mission && !groupe.mission.fini ? groupe.mission : null);
+
+/** Mon « prêt » pour la destination suivante (tous prêts : l'équipe part). */
+function etrePret() {
+    const depuis = groupe.jeu.destination();
+    const moi = groupe.partie.etat().moi;
+    return ecrireCommun((b) => marquerPret(b, {
+        depuis, moi, presents: nomsPresents(membres()), nombreDestinations: groupe.jeu.voyage().length, maintenant: horloge(),
+    }));
+}
+
+/** La partie de voyage commence (ou reprend) : on lit la destination du groupe, puis on y entre. */
+async function entrerEnGroupe() {
+    if (groupe.actif) return;
+    groupe.actif = true;
+    retirerEntree();
+    groupe.statuts = suivreStatuts(new Map(), groupe.partie.etat()).statuts;
+    if (!groupe.positions) {
+        groupe.positions = groupe.partie.positions({ type: TYPE_POSITION, battement: 3000 });
+        groupe.positions.onPosition(({ joueur, donnees }) => recevoirPosition(joueur, donnees));
+    }
+    try {
+        surCommun((await groupe.partie.etatPartage.lire()).etat);
+    } catch (e) {
+        console.warn('État du voyage non lu :', e);
+    }
+    // Mon avatar pour la liste de l'équipe des autres (#404 : la partie ne le porte pas)
+    const reglages = groupe.jeu.avatar();
+    if (reglages) ecrireCommun((b) => avecAvatar(b, groupe.partie.etat().moi, reglages));
+    clearInterval(groupe.minuteur);
+    groupe.minuteur = setInterval(battement, VERIFIER_VIE);
+    groupe.jeu.entrer(groupe.commun.destination);
+    // Reprise en pleine mission : l'étape, les indices et les explications communs reviennent avec l'état
+    suivreMission(groupe.partie.etat());
+    majConsignes();
+}
+
+/** Battement : l'arbitre seul écrit l'état partagé toutes les 5 min (sinon le serveur abandonne la partie à 15 min). */
+function battement() {
+    if (!groupe.actif || groupe.partie.arbitre() !== groupe.partie.etat().moi) return;
+    ecrireCommun((b) => avecVie(b, Date.now()));
+}
+
+function surCommun(brut) {
+    if (!groupe.actif) return;
+    const avant = groupe.commun;
+    groupe.commun = lireVoyageCommun(brut, groupe.jeu.voyage().length);
+    if (JSON.stringify(avant.avatars) !== JSON.stringify(groupe.commun.avatars)) groupe.jeu.equipe();
+    // La proposition d'un autre joueur : annoncée (le leader la lance depuis le HUD)
+    const p = groupe.commun.proposition;
+    if (p && p.mission !== avant.proposition?.mission && p.par !== groupe.partie.etat().moi) {
+        const titre = missionsDuVoyage(groupe.jeu.voyage()).find((m) => m.id === p.mission)?.titre;
+        if (titre) annoncer(`${p.par} propose la mission « ${titre} ».`);
+    }
+    // Un coéquipier est prêt à partir : annoncé (le compteur est dans le HUD)
+    const nouveaux = (groupe.commun.prets?.noms ?? []).filter((n) => !(avant.prets?.noms ?? []).includes(n) && n !== groupe.partie.etat().moi);
+    if (nouveaux.length) annoncer(`${nouveaux.join(', ')} ${nouveaux.length > 1 ? 'sont prêts' : 'est prêt'} à partir.`);
+    // L’équipe part vers la destination suivante (tous prêts, ou départ forcé) : chacun suit
+    if (groupe.commun.destination !== groupe.jeu.destination()) groupe.jeu.suivre(groupe.commun.destination);
+    majConsignes();
+}
+
+function recevoirPosition(joueur, donnees) {
+    if (!groupe.actif) return;
+    const p = lirePosition(donnees, groupe.jeu.limites());
+    if (!p) return;
+    if (!groupe.autres.has(joueur)) groupe.autres.set(joueur, { suivi: creerSuivi(), destination: p.destination });
+    const autre = groupe.autres.get(joueur);
+    if (p.destination !== autre.destination) autre.suivi.oublier();
+    autre.destination = p.destination;
+    autre.suivi.recevoir(p, performance.now());
+}
+
+/** Point de sortie : je suis prêt à partir (tous prêts : l'équipe part ; sinon « 2/3 prêts »). */
+export const pretAPartir = () => etrePret();
+
+/** Tout le groupe part vers la destination suivante (départ forcé par le leader ; chacun suit en voyant l'état partagé). */
+export function partirEnGroupe() {
+    const depuis = groupe.jeu.destination();
+    return ecrireCommun((b) => partirEnsemble(b, depuis, groupe.jeu.voyage().length));
+}
+
+/** Nouvelle destination chargée : les positions reçues ailleurs ne valent plus. */
+export function oublierPositions() {
+    for (const autre of groupe.autres.values()) autre.suivi.oublier();
+}
+
+/** Source des autres joueurs pour le monde 3D (`monde.suivreAutres`) : ceux de ma destination, interpolés. */
+export function autresJoueurs(maintenant) {
+    if (!groupe.actif) {
+        groupe.vus = [];
+        return groupe.vus;
+    }
+    const ici = groupe.jeu.destination();
+    groupe.vus = [];
+    for (const m of membres()) {
+        const autre = groupe.autres.get(m.nom);
+        if (m.moi || !autre || autre.destination !== ici) continue;
+        const p = autre.suivi.position(maintenant);
+        if (!p) continue;
+        groupe.vus.push({ ...p, nom: m.nom, initiale: m.initiale, couleur: teinteDuJoueur(m.couleur), rang: m.couleur, estompe: m.statut === 'parti' });
+    }
+    return groupe.vus;
+}
+
+/** Après chaque image : ma position aux autres, et les noms au-dessus des autres (projetés par le monde). */
+export function apresImage(monde, ecran) {
+    if (!groupe.actif) return;
+    groupe.positions.envoyer(encoderPosition(monde.etat, groupe.jeu.destination()));
+    ecran.noms(groupe.vus.map((v) => ({
+        nom: v.nom, initiale: v.initiale, couleur: v.rang, estompe: v.estompe, ecran: monde.projeter({ x: v.x, y: HAUTEUR_NOM, z: v.z }),
+    })));
+}
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Messages vocaux (`api.voix`) : maintenir « Parler » ; coupés en mode borne (le jeu n'entre pas à plusieurs) ou par
+ * le musée (`vocal: false` : le bouton disparaît, état `disponible`).
+ * ---------------------------------------------------------------------------------------------------------- */
+
+function voixDuGroupe() {
+    if (!groupe.voix && groupe.actif && typeof api.voix?.pour === 'function') {
+        groupe.voix = api.voix.pour(groupe.partie);
+        groupe.voix.onEtat((v) => groupe.jeu.voix(v));
+        groupe.voix.onMessageVocal((m) => { if (!m.moi && groupe.voix.etat().sonCoupe) annoncer(`Message vocal de ${m.joueur} (son coupé).`); });
+        groupe.voix.onErreur((info) => annoncer(info?.message ?? 'Message vocal non envoyé.'));
+    }
+    return groupe.voix;
+}
+
+/**
+ * Branche les boutons vocaux de l'écran (à chaque destination) : `parler` (maintenu), `son` (couper / remettre),
+ * `ecouter` (lecture bloquée par le navigateur). Rend la fonction qui les débranche.
+ */
+export function brancherVoix({ parler, son, ecouter }) {
+    const voix = voixDuGroupe();
+    if (!voix) return () => {};
+    const debrancher = voix.brancher(parler);
+    son.onclick = () => voix.couperSon(!voix.etat().sonCoupe);
+    ecouter.onclick = () => voix.ecouter();
+    groupe.jeu.voix(voix.etat());
+    return debrancher;
+}
+
+function fermerVoix() {
+    groupe.voix?.annuler();
+    groupe.voix?.fermer();
+    groupe.voix = null;
+}
+
+/** La partie de voyage s'arrête (terminée, abandonnée, exclu) : le joueur continue seul. */
+function finirGroupe(message) {
+    groupe.actif = false;
+    clearInterval(groupe.minuteur);
+    clearTimeout(groupe.rebours);
+    fermerVoix();
+    groupe.mission = null;
+    groupe.jeu.mission(null);
+    groupe.jeu.consignes([]);
+    groupe.positions?.oublier();
+    groupe.autres.clear();
+    groupe.vus = [];
+    groupe.jeu.fin(message);
+}

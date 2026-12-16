@@ -33,6 +33,33 @@
 - Requêtes directes (`App\Partie\Parties`, `Sante`) : API `fetchOne`/`executeStatement`, inchangée en DBAL 4.
 - Commande retirée : `doctrine:query:sql` → `dbal:run-sql`.
 
+#### Performance de l'API des parties (#452)
+
+Chaque appareil appelle les routes de session à chaque geste : leur nombre de requêtes SQL est borné par
+`tests/Functional/PartieRequetesTest.php` (une requête de plus doit être un choix : relever la borne en le disant).
+
+- **Une partie = une ligne JSON** (`partie.donnees`) : le nombre de requêtes ne dépend pas du nombre de joueurs (testé
+  à 4 et 16). Index : clé primaire `cle`, `code` unique, `maj_le` (nettoyage, présence, invitations).
+- **Lecture courante** (`GET /api/session/{id}`, `GET …/etat`, `…/signal`, `…/abonnement`) : 3 requêtes
+  (authentification, interactif de la partie, partie). **Action sous verrou** (`verifier`, `PUT …/etat`, `join`,
+  `start`…) : 6 à 7 (+ transaction, verrou consultatif de la partie, enregistrement).
+- **Authentification du visiteur** (`VisiteurToken::session()`) : appareil et visiteur dans une seule requête (jointure).
+- **Jamais de relecture après enregistrement** : `Parties::save()` rend la partie telle qu'enregistrée (avec
+  `lastUpdate`) ; `SessionController::notifySessionUpdate()` publie cette version et les réponses la rendent.
+- Verrou : consultatif, par partie (`Parties::sousVerrou()`), pris seulement par les routes qui écrivent ; les
+  lectures (`GET` de la partie, de l'état partagé, signal) n'en prennent pas.
+
+Mesure du #452 (environnement de test, profileur, 4 et 16 joueurs, mêmes nombres) :
+
+| Route | Requêtes avant | Requêtes après |
+|---|---|---|
+| `create` | 11 | 9 |
+| `join`, `start`, `leave` | 9 | 7 |
+| `GET` partie, `GET …/etat`, `abonnement`, `signal` | 4 | 3 |
+| `PUT …/etat` | 8 | 7 |
+| `verifier` | 10 | 7 |
+| `indice`, `part` | 7 | 6 |
+
 #### Symfony 8.2 (#46)
 
 - **Version** : Symfony **8.2** (8.0 n'est plus maintenue et Composer refuse ses versions, visées par des avis de

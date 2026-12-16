@@ -199,7 +199,9 @@ modèle de personnage au lot 2.
 - **Jugée par le serveur** (`src/partie.js`) : « Accepter » crée un groupe privé (`partie.creer()`) et démarre une
   partie solo dont l'épreuve est la liste des étapes de la mission : `demarrer(id, { epreuve:
   '/destinations/<d>/missions/<m>/etapes' })`, rangs de la **configuration** (`cleEpreuve()`). Déclaration du secret :
-  `egalite`, `partage: false`, essais illimités, `revele: ["explication"]`. Chaque réponse vise l'étape en cours
+  `egalite`, essais illimités ; depuis le lot 4 (#406) `partage: true` avec indices d'équipe et
+  `revele: ["solution", "explication"]` (seul : une équipe d'un, rien ne change ; avant : `partage: false`,
+  `revele: ["explication"]`). Chaque réponse vise l'étape en cours
   (`verifier('2', { element })`) ; l'étape en cours est le score de la partie (une étape réussie = +1). Une réponse fausse
   est grisée (« déjà essayé ») et le PNJ réagit ; « Indice » demande le suivant (`partie.indice(etape)`, `Indice
   (2/3)` ensuite, « Plus d'indice » à la fin). Réussie, l'étape montre « Le savais-tu ? » (l'explication révélée) et
@@ -269,6 +271,81 @@ modèle de personnage au lot 2.
   `JeuWorldTripGamificationTest` (35 XP et « Première mission » avec 2 indices, 30 + 20 XP et « Mission sans indice »
   sans indice ; rien pour une mission pas finie, quoi que dise le navigateur).
 
+## Lot 4, partie 1/2 : voyage à plusieurs (#406)
+
+- **Entrée** : avec un joueur connecté (pas en mode borne, appareil partagé), les écrans communs de la librairie
+  (`api.multijoueur.entree`, #426) en pleine page : « Créer une partie », « Rejoindre une partie » (code à 4
+  caractères ou lien partagé `?nvgroupe=`, qui demande la connexion par le portail s'il n'y a pas de joueur), « Jouer
+  seul » ; la présentation du voyage dessous, au premier choix. Manifeste : `x-navinum.joueurs` `{ min: 1, max: 8,
+  seul: true }`. « Jouer seul » garde le voyage solo du lot 3 (une partie par mission). Sans joueur connecté, ou avec
+  une mission solo en cours (page rechargée), le voyage commence seul, comme avant.
+- **Partie de voyage** : le créateur la lance (« Lancer la partie ») sans épreuve, variante `@voyage` (`VOYAGE` de
+  `src/logique/equipe.js` ; une mission solo a pour variante son identifiant, qui ne commence jamais par `@`). Elle
+  dure tout le voyage et commence à la **destination du groupe** (la première).
+- **Autres joueurs en 3D** : chacun est une copie du personnage (`instantiateModelsToScene`, matières clonées), t-shirt
+  à la couleur `--nv-joueur-n` de son rang dans la partie (n = rang modulo 6, distinct jusqu'à 6 joueurs ; à plusieurs,
+  le choix de couleur du menu est masqué) ; au-dessus, son initiale et son nom (HTML projeté comme les repères, caché
+  aux lecteurs d'écran). Chacun part à côté du départ selon son rang (`departDuRang()` : 0,9 m de part et d'autre,
+  sans traverser d'obstacle ; testé à 8 joueurs dans chaque scène). On se traverse (pas de collision entre joueurs).
+- **Positions** : `partie.positions({ type: 'pos', battement: 3000 })` à chaque image (seul ce qui change part, 4 par
+  seconde au plus) : `{ x, z }` en centimètres, `a` (angle, milliradians), `m` (0 repos, 1 marche, 2 course), `d`
+  (destination). Relues sans confiance (`lirePosition()` : bornées à la scène, invalides ignorées), interpolées
+  (`creerSuivi()` : 350 ms de retard, angle par le plus court chemin, saut au-delà de 4 m, extrapolation 200 ms). Un
+  joueur d'une autre destination n'est pas montré.
+- **Équipe** (HUD, sous le titre) : avatar (#404) ou initiale dans un rond à sa couleur, nom (« vous »), statut « ·
+  parti » (page fermée, ou absent de la présence) et « · de retour » ; en portrait et en paysage court, les pastilles
+  seules. Départs et retours annoncés (zone `#annonce`).
+- **État partagé** (`lireVoyageCommun()`) : `destination` (rang du groupe), `avatars` (nom → réglages #404 : la liste
+  des joueurs d'une partie ne porte pas ceux des autres ; chacun écrit le sien à l'entrée), `vie` (battement).
+  - **Partir ensemble** : un joueur qui prend la sortie (« Toute l'équipe partira avec vous ») écrit la destination
+    suivante (`partirEnsemble()`, une seule fois même si deux partent ensemble) ; chacun la voit, referme son panneau
+    et part (annoncé). Reçue pendant un chargement : on y va dès « Entrer ». Depuis la partie 2 : quand tous sont
+    prêts (voir ci-dessous).
+  - **Battement** : le serveur abandonne une partie après 15 min **sans écriture** (les signaux n'en sont pas) ; l'arbitre
+    (`partie.arbitre()`) écrit `vie` toutes les 5 min au plus.
+- **Reprise** : une page rechargée revient dans la partie (`partie.reprendre()`, délai de 900 s) : écran de chargement
+  de la destination du groupe, puis « Entrer » ; les autres la voient « parti » puis « de retour ». Une mission solo en
+  cours avant d'entrer dans le groupe est interrompue (elle reprendra au début). Partie finie, abandonnée ou joueur
+  exclu : message « vous continuez le voyage seul ».
+- **Mémoire** : à plusieurs, la destination gardée reste celle du voyage seul (le carnet se remplit comme seul).
+- **Missions à plusieurs**, « prêts », vocaux : partie 2 ci-dessous.
+- **Tests** : `tests/equipe.test.js` (variante, positions, interpolation, état partagé, départs, liste de l'équipe,
+  statuts et annonces).
+
+## Lot 4, partie 2/2 : missions partagées, « prêts », vocaux (#406)
+
+- **Manifeste** (0.9.0) : `x-navinum.partie.enchainement: true` (#467 : la fin d'une épreuve ne termine pas la
+  partie) ; la `solution` d'une étape devient `epreuve: { partage: true, indices: { equipe: true } }` et
+  `revele: ['solution', 'explication']`. Seul, rien ne change pour le joueur : sa partie de mission est une équipe d'un.
+- **Mission proposée** : à plusieurs, « Accepter » d'un PNJ devient « Proposer à l'équipe » (le leader, lui, lance
+  aussitôt). La proposition est écrite dans l'état partagé (`proposition: { mission, par }`, `avecProposition()`) ;
+  le HUD du leader montre « Lancer » et « Pas maintenant » (consignes d'équipe, `consignesDeLEquipe()`). Une seule
+  mission d'équipe à la fois.
+- **Mission de l'équipe** : le leader lance une **épreuve** de la partie de voyage (`partie.epreuveSuivante(cle,
+  { variante: '@voyage' })`, clé de la mission comme en solo). Chacun la lit dans l'état de la partie
+  (`missionDuGroupe()` : étape = première pas encore réglée, indices de l'étape, explications des étapes réglées).
+  N'importe qui fait la collecte ou répond au quiz et au dialogue ; le premier qui répond juste règle l'étape pour
+  l'équipe. Un panneau d'étape ouvert chez un coéquipier montre « Léa a répondu : … » et l'explication
+  (`texteDeLaReponse()`, d'après la solution révélée). Indices communs : un indice demandé par l'un s'affiche chez tous.
+  Les choix déjà essayés restent ceux de chaque joueur.
+- **Fin de mission** : l'épreuve close (`epreuve.fin`, `epreuveFinie()` de `src/partie.js`), chacun la voit réussie
+  dans son carnet et envoie **aussitôt** son `mission.terminee` (XP pour chacun, avec SES indices) **sans quitter** la
+  partie de voyage : le serveur juge l'épreuve en cours ou juste terminée, l'envoi précède donc la mission suivante (le
+  leader attend le sien avant `epreuveSuivante()`). Panneau d'étape ouvert : la réussite s'affiche à sa fermeture.
+- **Destination suivante** : la sortie propose « Je suis prêt » (`marquerPret()` : `prets: { depuis, noms, a }` dans
+  l'état partagé, `a` = premier « prêt », horloge commune). HUD : « Destination suivante : 2/3 prêts » et « Je suis
+  prêt ». Le dernier présent prêt fait partir l'équipe (même écriture) ; un joueur parti ne retient personne
+  (l'arbitre écrit le départ, `departSiTousPrets()`). Le leader peut forcer (« Partir maintenant ») 30 s après le
+  premier « prêt » (`DELAI_FORCER`). Pas de départ en pleine mission d'équipe (la sortie le dit).
+- **Messages vocaux** (`api.voix.pour(partie)`) : « Parler » (maintenir), « Couper le son », « Écouter » (lecture
+  bloquée par le navigateur), « Léa parle… ». Cachés quand la voix n'est pas disponible (seul, mode borne, désactivée
+  par le musée).
+- **Reprise** en pleine mission : l'étape, les indices et les explications reviennent avec l'état de la partie.
+- **Mémoire** : à plusieurs, la mission en cours n'y est pas gardée (elle est dans la partie).
+- **Tests** : `tests/missions-equipe.test.js` (mission de l'équipe, réponse révélée, « prêts », compteur, proposition,
+  consignes du HUD) ; PHP : `tests/Functional/JeuWorldTripVoyageAPlusieursTest.php` (Léa et Tom, vrai manifeste :
+  collecte par l'un, quiz par l'autre, indices communs, mission suivante, XP pour chacun).
+
 ## Organisation
 
 ```text
@@ -281,13 +358,16 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   carnet.js       carnet de tout le voyage et réglages : lecture sûre de api.memoire (versions 1 à 3), ajout, écriture
   missions.js     missions (#392) : lecture sûre, pointeur de l'épreuve, ce que propose un point, réponses (choix, objets
                   à donner), repères, enchaînement, onglet du carnet, XP, mémoire bornée
+  equipe.js       voyage à plusieurs (#406) : variante de la partie, positions (encodage, lecture, interpolation),
+                  départ selon le rang, état partagé (destination, avatars, battement, proposition, « prêts »), statuts et
+                  liste de l'équipe, mission de l'équipe, consignes du HUD
   camera.js       orbite, zoom, recul sans traverser un mur (rayon contre boîtes), lissage
   qualite.js      crans, départ selon l'appareil, baisse après 3 s sous 30 i/s
   chargement.js   progression du chargement des modèles (octets, ou un pas par fichier compressé)
   commandes.js    clavier (Maj, raccourcis), pincement, molette (déplacement : api.commandes)
 src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obstacles, emplacements, texte, couleurs),
                   lu aussi par outils/blender/<id>.py (modèle et collisions ne peuvent pas diverger) ; index.js
-src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, PNJ (apparences), objets, caméra, trajets,
+src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, PNJ (apparences), autres joueurs, objets, caméra, trajets,
                           projection des repères, boucle de rendu, qualité
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
 src/ecrans/       chargement, exploration (HUD, bandeau de mission, repères, bouton d'action, joystick), panneau (<dialog>),
@@ -295,6 +375,8 @@ src/ecrans/       chargement, exploration (HUD, bandeau de mission, repères, bo
                   réussite et gains), menu
 src/partie.js     partie solo d'une mission (api.multijoueur.partie) : démarrer, vérifier, indice, reprendre, fin
                   (mission.terminee), quitter
+src/groupe.js     voyage à plusieurs (#406) : écrans communs d'entrée, partie de voyage, positions des autres joueurs,
+                  état partagé, statuts de l'équipe, missions de l'équipe, « prêts », vocaux (branché sur main.js)
 src/affichage/    dom (el), annonce (aria-live), theme (couleurs --nv-* pour la scène)
 outils/blender/   scripts des modèles (commun.py, marche.py, village.py, personnage.py, objets.py)
 outils/schema.js  construit le configSchema du manifeste (catalogue, formes, apparences) : node outils/schema.js
