@@ -101,7 +101,9 @@
   l'exposition »), `/expositions/<exposition>/<parcours>/<étape>` (étape, celle des QR codes ; liens « Voir le
   parcours » et « Voir l'exposition »). Colonne `slug` d'`Exposition`, `Parcours` et `ParcoursInteractif`
   (`App\Portail\Slugs`, écouteur Doctrine) : calculé à la création par `AsciiSlugger` (minuscules ASCII, 80
-  caractères au plus) depuis le libellé, ou le titre vu par le visiteur pour une étape (`Portail::titre`) ; **unique**
+  caractères au plus) depuis le libellé, ou le titre vu par le visiteur pour une étape (`Portail::titre` : champ
+  `titre` de l'étape (#464), sinon nom de l'élément unique, sinon libellé de l'interactif ; jamais la clé `titre` de
+  la configuration, qui est un réglage du jeu quand son schéma la déclare) ; **unique**
   partout pour une exposition et un parcours (un parcours peut être dans plusieurs expositions, comme son libellé),
   dans son parcours pour une étape (`-2`, `-3`… en cas de doublon) ; un parcours ne s'appelle jamais `parcours`.
   **Stable** : changer le libellé ne change pas l'adresse (liens partagés, QR codes imprimés) ; seule une saisie dans

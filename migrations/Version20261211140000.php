@@ -48,7 +48,7 @@ final class Version20261211140000 extends AbstractMigration
             $defauts = ConfigSchema::isSchema($schemaInteractif) ? ConfigSchema::defaults($schemaInteractif) : $schemaInteractif;
             $config = ConfigSchema::merge(\is_array($defauts) ? $defauts : [], json_decode((string) $ligne['configuration'], true) ?: []);
             $config = ConfigSchema::merge($config, json_decode((string) $ligne['config'], true) ?: []);
-            $titre = Portail::titreDepuis($config, $schemaInteractif, (string) $ligne['libelle']);
+            $titre = Portail::titreDepuis(\is_string($config['titre'] ?? null) ? $config['titre'] : null, $config, $schemaInteractif, (string) $ligne['libelle']);
             $parcours = $ligne['parcours_id'];
             $pris[$parcours][] = $slug = Slugs::unique(Slugs::depuis($titre), $pris[$parcours] ?? []);
             $this->addSql('UPDATE parcours_interactif SET slug = :slug WHERE id = :id', ['slug' => $slug, 'id' => $ligne['id']]);

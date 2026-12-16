@@ -10,6 +10,7 @@ use App\Entity\Media;
 use App\Entity\Organisateur;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
+use App\Portail\Portail;
 use App\Portail\Slugs;
 use App\Entity\Typologie;
 use App\Service\ConfigSchema;
@@ -95,7 +96,7 @@ final class JeuxDeDonnees
     /**
      * Charge (ou recharge) un jeu.
      *
-     * @return array{crees: list<string>, misAJour: list<string>, partages: list<string>}
+     * @return array{crees: list<string>, misAJour: list<string>, partages: list<string>, avertissements: list<string>}
      *
      * @throws JeuInvalide jeu introuvable, interdit dans cet environnement, contenu invalide ou conflit
      */
@@ -109,7 +110,7 @@ final class JeuxDeDonnees
 
         $this->entites = [];
         $this->definition = $def;
-        $this->rapport = ['crees' => [], 'misAJour' => [], 'partages' => []];
+        $this->rapport = ['crees' => [], 'misAJour' => [], 'partages' => [], 'avertissements' => []];
         $fichiersCrees = [];
 
         $this->em->beginTransaction();
@@ -427,6 +428,13 @@ final class JeuxDeDonnees
             $interactif = $this->reference($p['interactif'] ?? null, 'interactif') ?? throw new JeuInvalide("$id : interactif manquant dans un placement.");
             $config = isset($p['config']) ? (array) $p['config'] : null;
             $schema = json_decode((string) $interactif->getVariable(), true);
+            // Titre de l'étape (#464) : au niveau du placement ; l'ancienne `config.titre` est encore acceptée et déplacée
+            [$ancienTitre, $sansTitre] = Portail::separerTitre($config, \is_array($schema) ? $schema : []);
+            if ($sansTitre !== $config) {
+                $this->rapport['avertissements'][] = \sprintf('%s : « titre » de l\'étape « %s » est à placer à côté de « config », plus dedans (déplacé).', $id, $interactif->getLibelle());
+                $config = $sansTitre;
+            }
+            $titre = isset($p['titre']) ? (string) $p['titre'] : $ancienTitre;
             if (null !== $config && \is_array($schema) && ConfigSchema::isSchema($schema)) {
                 $erreurs = ConfigSchema::validate($schema, ConfigSchema::merge((array) ConfigSchema::defaults($schema), $config));
                 $erreurs = [...$erreurs, ...$this->medias->erreurs($schema, $config, $interactif)];
@@ -434,7 +442,7 @@ final class JeuxDeDonnees
                     throw new JeuInvalide("$id : configuration de « {$interactif->getLibelle()} » invalide — ".implode(' ; ', \array_slice($erreurs, 0, 3)));
                 }
             }
-            $this->slug($parcours->addInteractif($interactif, $config)->setOrdre((int) ($p['ordre'] ?? $i + 1)), $p, $id);
+            $this->slug($parcours->addInteractif($interactif, $config)->setOrdre((int) ($p['ordre'] ?? $i + 1))->setTitre($titre), $p, $id);
         }
     }
 

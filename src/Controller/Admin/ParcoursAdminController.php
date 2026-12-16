@@ -193,6 +193,7 @@ final class ParcoursAdminController extends AbstractCrudController
 
         return $this->render('admin/parcours/config.html.twig', [
             'placement' => $pi,
+            'titre_repli' => Portail::titreDepuis(null, $pi->getEffectiveConfig(), $schema ?? [], $pi->getInteractif()->getLibelle()), // titre vide
             'schema' => $isSchema ? $this->medias->schemaEditeur($schema, $pi->getInteractif()) : null, // images : livrées (#183) et médiathèque (#148)
             'config' => $submitted ?? json_encode((object) $pi->getEffectiveConfig(), \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
             'errors' => $errors,
@@ -250,23 +251,26 @@ final class ParcoursAdminController extends AbstractCrudController
     }
 
     /**
-     * Adresse de l'étape dans le portail (#399) : son slug, modifiable à la main (vide : recalculé depuis le titre).
-     * Un lien déjà partagé ou un QR code déjà imprimé ne mène plus à l'étape après un changement.
+     * Titre (#464) et adresse de l'étape dans le portail (#399) : le slug est modifiable à la main (vide : recalculé
+     * depuis le titre). Un lien déjà partagé ou un QR code déjà imprimé ne mène plus à l'étape après un changement.
      */
     #[Route('/{id}/interactifs/{placement}/adresse', name: 'adresse', requirements: ['id' => self::ID, 'placement' => self::ID], methods: ['POST'])]
     public function adresse(Request $request, string $id, string $placement, ValidatorInterface $validateur): Response
     {
         $pi = $this->findPlacement($id, $placement);
         $this->checkCsrf($request, 'placement'.$id);
-        $avant = $pi->getSlug();
+        [$titreAvant, $avant] = [$pi->getTitre(), $pi->getSlug()];
+        if ($request->request->has('titre')) {
+            $pi->setTitre((string) $request->request->get('titre', ''));
+        }
         $pi->setSlug((string) $request->request->get('slug', ''));
         $erreurs = $validateur->validate($pi, groups: ['Default']);
         if (\count($erreurs) > 0) {
-            $pi->setSlug($avant);
-            $this->addFlash('danger', 'Adresse non modifiée : '.$erreurs[0]->getMessage());
+            $pi->setTitre($titreAvant)->setSlug($avant);
+            $this->addFlash('danger', 'Étape non modifiée : '.$erreurs[0]->getMessage());
         } else {
             $this->em->flush();
-            $this->addFlash('success', \sprintf('Adresse de l\'étape : « %s ».', $pi->getSlug()));
+            $this->addFlash('success', \sprintf('Étape « %s », adresse « %s ».', Portail::titre($pi), $pi->getSlug()));
         }
 
         return $this->redirectToRoute('admin_parcours_config', ['id' => $id, 'placement' => $placement]);

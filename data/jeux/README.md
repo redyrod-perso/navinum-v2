@@ -87,6 +87,7 @@ parcours:
     interactifs:                      # placements, remplacés à chaque chargement
       - interactif: '@interactif:quiz'
         ordre: 1
+        titre: Le quiz de la lumière  # facultatif : titre de l'étape (#464) ; sinon nom de l'élément unique ou libellé
         slug: quiz-lumiere            # facultatif, unique dans le parcours ; sinon calculé depuis le titre de l'étape
         config: { nbQuestions: 5, themes: [ … ] }   # validée par le JSON Schema de l'interactif
 medaille:
@@ -99,6 +100,10 @@ medaille:
     exposition: '@exposition:impressionnistes'
     interactif: '@interactif:quiz'
 ```
+
+Titre d'une étape (#464) : clé `titre` du placement, à côté de `config`. Une ancienne `config.titre` est encore
+acceptée : elle est déplacée dans le titre de l'étape et le chargement affiche un avertissement, sauf si le JSON Schema
+de l'interactif déclare lui-même un réglage `titre` (la malle à ranger), qui reste alors dans `config`.
 
 Images : domaine public ou droits acquis, source et licence toujours renseignées ; 1 600 px au plus pour garder le
 dépôt léger.

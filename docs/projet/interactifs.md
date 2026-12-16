@@ -574,9 +574,11 @@ Lecture :
   `multijoueur`) ne contient aucun nom ni comportement propre à un jeu (vérifié par
   `tests/Unit/Partie/SocleGeneriqueTest.php`) ; un besoin d'un jeu devient une option générique de la déclaration. Les
   tests, eux, ont un scénario par jeu.
-- **Titre d'une étape** (portail, QR codes) : `titre` de la configuration du placement ; sinon une liste du
-  `configSchema` peut déclarer `"x-navinum": { "titre": "<champ>" }` : si la configuration n'en contient qu'un élément,
-  l'étape s'appelle « <premier mot de l'interactif> : <champ> » (le quiz le déclare sur `themes`, champ `libelle`).
+- **Titre d'une étape** (portail, QR codes) : champ `titre` de l'étape (#464, saisi dans l'admin, hors
+  configuration) ; sinon une liste du `configSchema` peut déclarer `"x-navinum": { "titre": "<champ>" }` : si la
+  configuration n'en contient qu'un élément, l'étape s'appelle « <premier mot de l'interactif> : <champ> » (le quiz le
+  déclare sur `themes`, champ `libelle`) ; sinon le libellé de l'interactif. Une clé `titre` de la configuration
+  n'est jamais lue pour cela : elle n'existe que si le `configSchema` la déclare comme réglage du jeu (la malle).
 
 ### 7 différences (#100)
 
