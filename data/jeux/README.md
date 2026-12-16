@@ -46,8 +46,8 @@ dans l'ordre inverse du chargement. Concrètement :
   de lancement de ces étapes, si l'interactif est retiré la mémoire des joueurs dans ce jeu, et si la typologie est
   créée par le jeu (aucune « Joueur » avant lui) l'XP gagnée dans cette typologie ;
 - gardés : un interactif ou une typologie qui existaient déjà (partagés, jamais modifiés ni retirés), une image encore
-  utilisée ailleurs, les comptes des visiteurs et leur XP dans une typologie partagée, le journal des visites (le lien vers l'exposition, le parcours
-  ou l'interactif passe à vide).
+  utilisée ailleurs, les comptes des visiteurs et leur XP dans une typologie partagée, le journal des visites (le lien
+  vers l'exposition, le parcours ou l'interactif passe à vide).
 
 En production, les interactifs sont importés par `bin/deployer` (manifestes) **avant** les jeux de données : le jeu
 les réutilise alors et ne les retire jamais. `--dry-run` montre la liste avant tout retrait.
