@@ -38,7 +38,12 @@ final class Parties
         return \is_array($session) ? $session : null;
     }
 
-    public function save(string $sessionId, array $session): void
+    /**
+     * Enregistre la partie (date d'activité `lastUpdate` mise à jour) et la rend telle qu'enregistrée.
+     *
+     * @return array<string, mixed>
+     */
+    public function save(string $sessionId, array $session): array
     {
         $session['lastUpdate'] = time();
         $this->connexion->executeStatement(
@@ -52,6 +57,8 @@ final class Parties
                 'maj' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
             ],
         );
+
+        return $session;
     }
 
     /**

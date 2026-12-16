@@ -103,8 +103,11 @@ final class VisiteurToken
         if ($data['exp'] <= $this->now()->getTimestamp()) {
             return null;
         }
-        $appareil = $this->em->getRepository(VisiteurAppareil::class)->find(Uuid::fromString($data['a']));
-        if (null === $appareil || $appareil->isRevoked() || !$appareil->getVisiteur()->isActive()) {
+        // Appareil et visiteur en une seule requête (#452) : appelée à chaque appel authentifié de l'API
+        $appareil = $this->em->createQuery('SELECT a, v FROM '.VisiteurAppareil::class.' a JOIN a.visiteur v WHERE a.id = :id')
+            ->setParameter('id', Uuid::fromString($data['a']), 'uuid')
+            ->getOneOrNullResult();
+        if (!$appareil instanceof VisiteurAppareil || $appareil->isRevoked() || !$appareil->getVisiteur()->isActive()) {
             return null;
         }
 
