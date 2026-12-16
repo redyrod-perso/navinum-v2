@@ -53,8 +53,8 @@ const ecrireCommun = (fn) => groupe.partie.etatPartage.modifier(fn).then((r) => 
     return null;
 });
 
-/** Couleur [r, g, b] du joueur `n` (`--nv-joueur-n`), lue une fois. */
-function rgb(n) {
+/** Teinte [r, g, b] du joueur `n`, lue une fois dans le thème (`--nv-joueur-n`). */
+function teinteDuJoueur(n) {
     if (!groupe.couleurs.has(n)) groupe.couleurs.set(n, couleurTheme(`--nv-joueur-${n}`));
     return groupe.couleurs.get(n);
 }
@@ -224,7 +224,7 @@ export function autresJoueurs(maintenant) {
         if (m.moi || !autre || autre.destination !== ici) continue;
         const p = autre.suivi.position(maintenant);
         if (!p) continue;
-        groupe.vus.push({ ...p, nom: m.nom, initiale: m.initiale, couleur: rgb(m.couleur), rang: m.couleur, estompe: m.statut === 'parti' });
+        groupe.vus.push({ ...p, nom: m.nom, initiale: m.initiale, couleur: teinteDuJoueur(m.couleur), rang: m.couleur, estompe: m.statut === 'parti' });
     }
     return groupe.vus;
 }
