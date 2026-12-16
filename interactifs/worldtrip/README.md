@@ -199,7 +199,9 @@ modèle de personnage au lot 2.
 - **Jugée par le serveur** (`src/partie.js`) : « Accepter » crée un groupe privé (`partie.creer()`) et démarre une
   partie solo dont l'épreuve est la liste des étapes de la mission : `demarrer(id, { epreuve:
   '/destinations/<d>/missions/<m>/etapes' })`, rangs de la **configuration** (`cleEpreuve()`). Déclaration du secret :
-  `egalite`, `partage: false`, essais illimités, `revele: ["explication"]`. Chaque réponse vise l'étape en cours
+  `egalite`, essais illimités ; depuis le lot 4 (#406) `partage: true` avec indices d'équipe et
+  `revele: ["solution", "explication"]` (seul : une équipe d'un, rien ne change ; avant : `partage: false`,
+  `revele: ["explication"]`). Chaque réponse vise l'étape en cours
   (`verifier('2', { element })`) ; l'étape en cours est le score de la partie (une étape réussie = +1). Une réponse fausse
   est grisée (« déjà essayé ») et le PNJ réagit ; « Indice » demande le suivant (`partie.indice(etape)`, `Indice
   (2/3)` ensuite, « Plus d'indice » à la fin). Réussie, l'étape montre « Le savais-tu ? » (l'explication révélée) et
