@@ -6,6 +6,7 @@
 :root {
     --wt-coins: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge)); /* un coin Navinum et sa marge */
     --wt-coin-gauche: calc(2 * var(--nv-coins-taille) + var(--nv-esp-1) + 2 * var(--nv-coins-marge)); /* portail + plein écran */
+    --wt-compagnon: var(--nv-turquoise); /* compagnon de voyage (#484) : veste, bord du chapeau, bulle (modèle : main.js) */
 }
 .wt-attente { padding: var(--nv-esp-4); }
 
@@ -440,7 +441,10 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-hud__titre { font-size: var(--nv-taille); }
     /* Boutons du HUD en colonne à droite : sur une seule ligne avec le titre, ils prendraient deux lignes */
     .wt-hud { flex-wrap: nowrap; }
-    .wt-hud__boutons { flex-direction: column; align-items: stretch; }
+    .wt-hud__boutons { flex-direction: column; align-items: stretch; flex: none; }
+    .wt-hud__titres { min-width: 0; }
+    /* Pastille « Lou te montre… » sur une ligne (#484) : elle ne pousse pas la colonne des boutons */
+    .wt-guide { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .wt-panneau { max-height: calc(100dvh - 2 * var(--nv-esp-2)); padding: var(--nv-esp-3); }
     .wt-panneau__titre { font-size: var(--nv-taille); margin-bottom: var(--nv-esp-1); }
     .wt-fiche__dessin { width: 112px; max-height: 84px; }
@@ -480,7 +484,72 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-etape__encart, .wt-etape__savais { padding: var(--nv-esp-1) var(--nv-esp-2); }
 }
 
+/* Compagnon de voyage (#484) : tête dessinée, bouton du HUD, bulle, pastille « Lou te montre… », panneau « Demander à Lou » */
+.wt-tete { width: 28px; height: 28px; flex: none; }
+.wt-tete--grande { width: 56px; height: 56px; }
+.wt-tete__visage { fill: var(--nv-sable-100); }
+.wt-tete__cheveux { fill: var(--nv-nuit-600); }
+.wt-tete__bord, .wt-tete__ruban { fill: var(--wt-compagnon); }
+.wt-tete__calotte { fill: var(--nv-sable-300); }
+.wt-tete__oeil { fill: var(--nv-nuit-900); }
+.wt-tete__bouche { fill: none; stroke: var(--nv-nuit-900); stroke-width: 1.6; stroke-linecap: round; }
+.wt-compagnon__bouton { display: inline-flex; align-items: center; justify-content: center; gap: var(--nv-esp-1); padding-inline: var(--nv-esp-2); border-color: var(--wt-compagnon); }
+.wt-bulle { position: absolute; top: 0; left: 0; will-change: transform; }
+.wt-bulle[hidden] { display: none; }
+.wt-bulle {
+    translate: -50% -100%;
+    max-width: min(18rem, 70vw);
+    padding: var(--nv-esp-1) var(--nv-esp-2);
+    border: 2px solid var(--wt-compagnon);
+    border-radius: var(--nv-rayon);
+    background: var(--nv-surface-haute);
+    color: var(--nv-texte);
+    font-size: var(--nv-taille-petite);
+    box-shadow: var(--nv-ombre);
+}
+/* Pointe vers le compagnon : sous la bulle au-dessus de lui ; hors champ, la bulle est collée au bord et la flèche tourne vers lui */
+.wt-bulle__fleche {
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    width: 0;
+    height: 0;
+    border: 8px solid transparent;
+    border-top-color: var(--wt-compagnon);
+    translate: -50% 0;
+}
+.wt-bulle:not([data-bord=""]) { translate: -50% -50%; }
+.wt-bulle[data-bord="haut"] { translate: -50% 0; }
+.wt-bulle[data-bord="gauche"] { translate: 0 -50%; }
+.wt-bulle[data-bord="droite"] { translate: -100% -50%; }
+.wt-bulle[data-bord="bas"] { translate: -50% -100%; }
+.wt-bulle[data-bord="haut"] .wt-bulle__fleche { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--wt-compagnon); }
+.wt-bulle[data-bord="gauche"] .wt-bulle__fleche,
+.wt-bulle[data-bord="droite"] .wt-bulle__fleche { top: 50%; border-top-color: transparent; translate: 0 -50%; }
+.wt-bulle[data-bord="gauche"] .wt-bulle__fleche { left: auto; right: 100%; border-right-color: var(--wt-compagnon); }
+.wt-bulle[data-bord="droite"] .wt-bulle__fleche { left: 100%; border-left-color: var(--wt-compagnon); }
+.wt-bulle--entree { animation: wt-bulle-entree var(--nv-duree) var(--nv-courbe-rebond); }
+@keyframes wt-bulle-entree { from { scale: 0.6; opacity: 0; } to { scale: 1; opacity: 1; } }
+.wt-jeu--reduit .wt-bulle--entree { animation: none; }
+.wt-guide {
+    flex-basis: 100%;
+    margin: var(--nv-esp-1) 0 0;
+    padding: 2px var(--nv-esp-2);
+    max-width: 22rem;
+    width: fit-content;
+    border: 1px solid var(--wt-compagnon);
+    border-radius: var(--nv-rayon-rond);
+    background: color-mix(in srgb, var(--nv-fond-profond) 80%, transparent);
+    font-size: var(--nv-taille-petite);
+    font-variant-numeric: tabular-nums;
+}
+.wt-guide[hidden] { display: none; }
+.wt-demande__tete { display: flex; align-items: center; gap: var(--nv-esp-2); margin-top: 0; }
+.wt-demande__actions { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); }
+.wt-demande__bouton { min-height: 44px; }
+
 @media (prefers-reduced-motion: reduce) {
+    .wt-bulle--entree { animation: none; }
     .wt-chargement__barre::-webkit-progress-value { transition: none; }
     .wt-repere__losange { animation: none; }
 }

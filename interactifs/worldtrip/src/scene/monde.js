@@ -25,8 +25,13 @@ import { commandeVers, nouveauTrajet, suivreTrajet } from '../logique/trajet.js'
 import { progresModeles } from '../logique/chargement.js';
 import { departDuRang } from '../logique/equipe.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination } from '../logique/voyage.js';
+import {
+    HAUTEUR_TETE, arreterGuide, faireGeste, guider, nouveauCompagnon, pasCompagnon,
+} from '../logique/compagnon.js';
 
 const MODELES = ['modeles/personnage.glb', 'modeles/objets.glb'];
+/** Compagnon de voyage (#484), chargé avec les autres modèles quand il est là (voyage seul). */
+const MODELE_COMPAGNON = 'modeles/compagnon.glb';
 
 const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
 
@@ -36,11 +41,13 @@ const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
  * --nv-*), à défaut ceux de la scène ; le ciel et la brume ont la même couleur (au loin, le décor se fond dans le
  * ciel). `onProgres(fraction)` suit le téléchargement des modèles (src/logique/chargement.js) ; `ramasses` : objets déjà dans le
  * carnet (absents de la place) ; `onImage()` est appelée après chaque image rendue (repères, bouton d'action) ; `rang` :
- * rang du joueur dans la partie à plusieurs (#406), qui décale son point de départ.
+ * rang du joueur dans la partie à plusieurs (#406), qui décale son point de départ. `compagnon` (#484) : { couleur }
+ * du compagnon de voyage (voyage seul), ou null ; `onCompagnon(evenements)` reçoit ses événements
+ * (src/logique/compagnon.js : 'reapparu', 'attend', 'arrive', 'fin', 'perdu').
  */
 export async function creerMonde(canvas, {
-    mobile, reduit, qualite, couleur, couleurs = {}, scene: plan, points = [], ramasses = [], rang = 0,
-    onProgres, onQualite, onIps, onImage,
+    mobile, reduit, qualite, couleur, couleurs = {}, scene: plan, points = [], ramasses = [], rang = 0, compagnon = null,
+    onProgres, onQualite, onIps, onImage, onCompagnon,
 }) {
     // Anticrénelage seulement sur ordinateur ; le rendu suit la densité de l'écran, réglée ensuite par le cran
     const engine = new Engine(canvas, !mobile, { stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' }, true);
@@ -64,9 +71,18 @@ export async function creerMonde(canvas, {
     const camera = new TargetCamera('camera', new Vector3(0, 3, 15), scene);
     camera.minZ = 0.1;
     camera.fov = 0.9;
+    /** Point { x, y, z } du monde → { x, y } à l'écran en pixels CSS du canvas, et `derriere` (derrière la caméra). */
+    const ecran = { largeur: 0, hauteur: 0 };
+    const projeterBrut = (point) => {
+        ecran.largeur = canvas.clientWidth;
+        ecran.hauteur = canvas.clientHeight;
+        const p = Vector3.Project(new Vector3(point.x, point.y, point.z), Matrix.IdentityReadOnly,
+            scene.getTransformMatrix(), camera.viewport.toGlobal(ecran.largeur, ecran.hauteur));
+        return { x: p.x, y: p.y, derriere: !(p.z > 0 && p.z < 1) };
+    };
 
     // Modèles : octets reçus quand le serveur donne la taille, sinon (fichiers compressés) un pas par fichier terminé
-    const modeles = [plan.modele, ...MODELES];
+    const modeles = [plan.modele, ...MODELES, ...(compagnon ? [MODELE_COMPAGNON] : [])];
     const fichiers = modeles.map(() => ({ recus: 0, total: 0, termine: false }));
     let progres = 0;
     const signaler = () => {
@@ -85,7 +101,7 @@ export async function creerMonde(canvas, {
         return conteneur;
     })));
     for (const c of conteneurs) c.addAllToScene();
-    const [decor, perso, objets] = conteneurs;
+    const [decor, perso, objets, modeleCompagnon] = conteneurs;
 
     // Objets à ramasser : une copie de la forme (un nœud de outils/blender/objets.py, avec un maillage enfant par
     // matière) sur l'emplacement de chaque objet, cachée une fois l'objet dans le carnet. Les formes d'origine restent
@@ -200,6 +216,26 @@ export async function creerMonde(canvas, {
         for (const [nom, a] of autres) if (!vus.has(nom)) a.racine.setEnabled(false);
     };
 
+    // Compagnon de voyage (#484) : sa racine glTF, déplacée par src/logique/compagnon.js ; veste à la couleur du thème
+    let lou = null;
+    if (modeleCompagnon) {
+        const racineLou = modeleCompagnon.meshes[0];
+        racineLou.rotationQuaternion = null;
+        for (const m of modeleCompagnon.meshes) m.isPickable = false;
+        const veste = modeleCompagnon.materials.find((m) => m.name === 'vetement');
+        if (veste && compagnon.couleur) veste.albedoColor = lineaire(compagnon.couleur);
+        const gestes = Object.fromEntries(modeleCompagnon.animationGroups.map((g) => [g.name, g]));
+        for (const g of modeleCompagnon.animationGroups) g.stop();
+        lou = { racine: racineLou, gestes, joue: null, etat: null };
+    }
+    const jouerLou = (nom) => {
+        if (nom === lou.joue || !lou.gestes[nom]) return;
+        lou.gestes[lou.joue]?.stop();
+        // Les gestes se jouent une fois (le compagnon reprend son allure à leur fin) ; marche, course et repos en boucle
+        lou.gestes[nom].start(['repos', 'marche', 'course'].includes(nom), 1);
+        lou.joue = nom;
+    };
+
     // Eau qui scintille (effet du cran de qualité, jamais avec les mouvements réduits), teintée par le thème
     const eaux = decor.materials.filter((m) => m.name === 'eau' || m.name === 'mer-claire');
     for (const m of eaux) m.unfreeze?.();
@@ -222,6 +258,15 @@ export async function creerMonde(canvas, {
 
     // À plusieurs (#406), chacun part à côté du départ selon son rang dans la partie
     const etat = { ...departDuRang(plan.depart, rang, obstacles, plan.limites), allure: 'repos' };
+    // Visible par la caméra : à l'écran (dans le cadre et devant elle)
+    const visible = (point) => {
+        const p = projeterBrut({ x: point.x, y: 0.6, z: point.z });
+        return !p.derriere && p.x >= 0 && p.y >= 0 && p.x <= canvas.clientWidth && p.y <= canvas.clientHeight;
+    };
+    if (lou) {
+        lou.etat = nouveauCompagnon(etat, { obstacles, limites: plan.limites, visible: () => false });
+        lou.racine.position.set(lou.etat.x, 0, lou.etat.z);
+    }
     let recul = 5;
     let commandes = null;
     let reglagesCamera = null;
@@ -281,6 +326,13 @@ export async function creerMonde(canvas, {
             Object.assign(etat, pas);
             jouer(pas.allure);
         }
+        if (lou) {
+            const evenements = pasCompagnon(lou.etat, etat, { dt, maintenant, obstacles, limites: plan.limites, visible });
+            lou.racine.position.set(lou.etat.x, 0, lou.etat.z);
+            lou.racine.rotation.y = lou.etat.angle;
+            jouerLou(lou.etat.allure);
+            if (evenements.length) onCompagnon?.(evenements);
+        }
         placer();
         placerAutres(maintenant);
         if (effets) {
@@ -304,7 +356,6 @@ export async function creerMonde(canvas, {
         }
     };
     const surTaille = () => engine.resize();
-    const ecran = { largeur: 0, hauteur: 0 };
 
     return {
         etat,
@@ -325,12 +376,21 @@ export async function creerMonde(canvas, {
         },
         /** Point { x, y, z } du monde → position à l'écran en pixels CSS du canvas, ou null s'il est derrière la caméra. */
         projeter(point) {
-            ecran.largeur = canvas.clientWidth;
-            ecran.hauteur = canvas.clientHeight;
-            const p = Vector3.Project(new Vector3(point.x, point.y, point.z), Matrix.IdentityReadOnly,
-                scene.getTransformMatrix(), camera.viewport.toGlobal(ecran.largeur, ecran.hauteur));
-            return p.z > 0 && p.z < 1 ? { x: p.x, y: p.y } : null;
+            const p = projeterBrut(point);
+            return p.derriere ? null : { x: p.x, y: p.y };
         },
+        /**
+         * Compagnon de voyage (#484), ou null (absent) : `etat` (src/logique/compagnon.js), `guider(cible)` (« Où
+         * aller ? », faux si la cible est inaccessible), `arreterGuide()`, `geste(nom)`, `tete()` (position de sa tête
+         * à l'écran, { x, y, derriere }, pour sa bulle).
+         */
+        compagnon: lou ? {
+            get etat() { return lou.etat; },
+            guider: (cible) => guider(lou.etat, cible, { obstacles, limites: plan.limites, maintenant: performance.now() }),
+            arreterGuide: () => arreterGuide(lou.etat),
+            geste: (nom) => faireGeste(lou.etat, nom, performance.now(), { reduit: mouvementsReduits }),
+            tete: () => projeterBrut({ x: lou.etat.x, y: HAUTEUR_TETE + 0.25, z: lou.etat.z }),
+        } : null,
         /** Marche jusqu'à `cible` par `etapes` (src/logique/trajet.js) ; `fin(arrive)` à l'arrivée ou à l'abandon. */
         allerVers(etapes, cible, fin) {
             if (trajet) finTrajet(false);

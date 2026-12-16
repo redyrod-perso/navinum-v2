@@ -16,6 +16,7 @@
  * L'exemple de Rosa est donc dans le jeu de données `data/jeux/worldtrip`, pas dans les valeurs par défaut.
  */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { COMPAGNON_PAR_DEFAUT, NOM_MAX } from '../src/logique/compagnon.js';
 import { BORNES_MISSIONS, TYPES_ETAPES } from '../src/logique/missions.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, FORMES, LIMITES } from '../src/logique/voyage.js';
 
@@ -307,6 +308,23 @@ export function schema() {
                 maxItems: LIMITES.destinations,
                 items: destination(),
                 default: VOYAGE_PAR_DEFAUT,
+            },
+            // Compagnon de voyage (#484) : un personnage du jeu qui suit le joueur seul et lui montre où aller (jamais à
+            // plusieurs) ; il ne connaît aucune solution
+            compagnon: {
+                title: 'Compagnon de voyage',
+                description: 'Accompagne le joueur qui voyage seul : il le suit, lui montre où aller et lui parle. Jamais à plusieurs.',
+                type: 'object',
+                default: { ...COMPAGNON_PAR_DEFAUT },
+                properties: {
+                    actif: {
+                        title: 'Compagnon présent',
+                        description: 'Décoché : pas de compagnon, le joueur seul a le bouton « Indice » des missions.',
+                        type: 'boolean',
+                        default: COMPAGNON_PAR_DEFAUT.actif,
+                    },
+                    nom: chaine('Nom du compagnon', 1, NOM_MAX, { default: COMPAGNON_PAR_DEFAUT.nom }),
+                },
             },
             bandeau: {
                 title: 'Bandeau Navinum',
