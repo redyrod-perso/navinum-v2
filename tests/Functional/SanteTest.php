@@ -86,6 +86,7 @@ class SanteTest extends WebTestCase
         $this->client->request('GET', '/admin/sante');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('main', 'Base de données');
+        $this->assertSelectorTextContains('main', 'Réglages de production'); // #474, contrôlés en prod seulement
         $this->assertSelectorTextContains('main', 'Aucun signal');
 
         // Le worker signale sa présence à chaque tour de boucle
