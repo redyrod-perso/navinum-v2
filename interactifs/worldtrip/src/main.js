@@ -201,8 +201,9 @@ const branchements = {
     /** La partie de voyage commence ou reprend, à la destination du groupe. */
     entrer: (rang) => {
         // Une mission solo d'avant n'a plus de partie : elle reprendra au début (seul) ; à plusieurs, c'est la mission
-        // de l'équipe qui compte
-        if (jeu.missions.enCours) {
+        // de l'équipe qui compte. Reprise en pleine mission : l'état de la partie, reçu pendant l'entrée, a déjà mis
+        // la mission de l'équipe en cours, elle n'est pas interrompue
+        if (jeu.missions.enCours && jeu.missions.enCours.id !== missionDeLEquipe()?.mission.id) {
             jeu.interrompue = missionsDuVoyage(jeu.voyage).find((m) => m.id === jeu.missions.enCours.id)?.titre ?? null;
             jeu.missions = { ...jeu.missions, enCours: null };
         }
