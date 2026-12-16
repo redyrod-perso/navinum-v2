@@ -258,7 +258,7 @@ class PartieEnchainementTest extends WebTestCase
         $racine = static::getContainer()->getParameter('kernel.project_dir');
         $manifeste = json_decode((string) file_get_contents("$racine/public/interactifs/321b5d33-b5da-446b-9b93-089f113df25a/navinum.json"), true);
         $schema = $manifeste['configSchema'];
-        $schema['x-navinum']['partie'] = ['enchainement' => true]; // déclaration que portera le manifeste du voyage à plusieurs
+        $this->assertSame(['enchainement' => true], $schema['x-navinum']['partie'], 'déclarée par le manifeste du voyage (#406)');
         $voyage = Yaml::parseFile("$racine/data/jeux/worldtrip/jeu.yaml")['parcours']['marche-mediterraneen']['interactifs'][0]['config'];
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $this->quiz = (new Interactif())->setLibelle('WorldTrip '.$this->s)->setVariable((string) json_encode($schema))->setConfiguration($voyage);
@@ -272,11 +272,9 @@ class PartieEnchainementTest extends WebTestCase
         $g = rawurlencode($g);
         $mission = '/destinations/0/missions/0/etapes';
         $this->assertSame(200, $this->post("/api/session/$g/start", ['variante' => 'etal-de-rosa', 'epreuve' => $mission])['status']);
-        // Tom règle deux étapes, Léa les trois : la mission (course) se termine à sa dernière réponse
-        foreach (['Tom', 'Léa'] as $joueur) {
-            $this->post("/api/session/$g/verifier", ['reponse' => '2', 'element' => 0], $joueur);
-            $fin = $this->post("/api/session/$g/verifier", ['reponse' => '3', 'element' => 1], $joueur);
-        }
+        // Épreuve partagée (#406) : Tom règle deux étapes pour l'équipe, Léa la dernière, qui termine la mission
+        $this->post("/api/session/$g/verifier", ['reponse' => '2', 'element' => 0], 'Tom');
+        $this->post("/api/session/$g/verifier", ['reponse' => '3', 'element' => 1], 'Tom');
         $fin = $this->post("/api/session/$g/verifier", ['reponse' => 'marche/pres-fontaine', 'element' => 2]);
         $this->assertSame('playing', $fin['body']['session']['status'], 'mission finie, voyage en cours');
         $this->assertNotNull($fin['body']['session']['epreuve']['fin']);
@@ -284,7 +282,7 @@ class PartieEnchainementTest extends WebTestCase
         $suite = $this->post("/api/session/$g/epreuve", ['epreuve' => $mission, 'variante' => 'etal-de-rosa']);
         $this->assertSame(200, $suite['status']);
         $this->assertSame([2, ['Léa', 'Tom']], [$suite['body']['session']['epreuve']['rang'], array_column($suite['body']['session']['players'], 'name')]);
-        $this->assertSame(['Léa' => 3, 'Tom' => 2], $suite['body']['session']['epreuves'][0]['scores']);
+        $this->assertSame(['Léa' => 1, 'Tom' => 2], $suite['body']['session']['epreuves'][0]['scores'], 'chacun ses étapes réglées');
         $this->assertTrue($this->post("/api/session/$g/verifier", ['reponse' => '2', 'element' => 0], 'Tom')['body']['juste'], 'l\'étape se rejoue');
     }
 }
