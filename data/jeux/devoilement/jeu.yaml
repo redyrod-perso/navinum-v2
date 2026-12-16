@@ -69,8 +69,7 @@ parcours:
     interactifs:
       - interactif: '@interactif:devoilement'
         ordre: 1
-        config:
-          titre: Dévoilement, le tour du monde
+        titre: Dévoilement, le tour du monde
 
 # Médailles du jeu (Premier coup de pinceau, Sans une égratignure, Grand dévoilement) : déclarées dans le manifeste
 # de l'interactif (#169), créées à son import ; l'admin fait foi ensuite.
