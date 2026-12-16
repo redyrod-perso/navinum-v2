@@ -1389,7 +1389,7 @@ partie.onChange((etat, avant) => {
     if (etat.epreuve?.fin && !avant.epreuve?.fin) afficherBilan(etat.epreuve);   // l'épreuve est finie
 });
 // Leader : score de cette épreuve d'abord, puis la suivante
-await api.gamification.evenement('manche.terminee', { groupe: etat.groupe });
+await api.gamification.evenement('epreuve.terminee', { groupe: etat.groupe });
 await partie.epreuveSuivante('/niveaux/1/elements', { variante: 'niveau-2' });
 await partie.terminer();                                                         // fin de la partie
 ```
