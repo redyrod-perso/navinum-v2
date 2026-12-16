@@ -212,9 +212,17 @@ const branchements = {
     suivre: suivreLeGroupe,
     equipe: () => jeu.ecran?.equipe(membres()),
     mission: suivreMissionDuGroupe,
+    /**
+     * Fin de la mission de l'équipe : l'événement de fin (XP) part tout de suite, avant que le leader ne lance la
+     * suivante (le serveur juge l'épreuve en cours ou juste terminée, #467) ; la réussite s'affiche, elle, après la
+     * fermeture d'un panneau d'étape ouvert. Rend la promesse de l'envoi (le leader l'attend avant d'en lancer une autre).
+     */
     missionFinie: (m) => {
-        jeu.finEnAttente = m;
+        if (jeu.missions.reussies.some((r) => r.id === m.mission.id)) return Promise.resolve(null);
+        const gains = signalerFin(m.mission);
+        jeu.finEnAttente = { m, gains };
         if (!jeu.etapeOuverte) terminerMissionDuGroupe();
+        return gains;
     },
     consignes: (lignes) => jeu.ecran?.consignes(lignes),
     voix: (v) => jeu.ecran?.parole(v),
@@ -560,7 +568,7 @@ function suivreMissionDuGroupe(m) {
     const ouverte = jeu.etapeOuverte;
     if (ouverte && m?.mission.id === ouverte.id && m.etape === ouverte.rang) ouverte.vue.indices(m.indices);
     if (ouverte) {
-        const groupe = m ?? jeu.finEnAttente;
+        const groupe = m ?? jeu.finEnAttente?.m;
         const resolu = groupe?.mission.id === ouverte.id ? groupe.resolus.get(ouverte.rang) : null;
         if (resolu) {
             const mission = groupe.mission;
@@ -580,11 +588,12 @@ function suivreMissionDuGroupe(m) {
  * quitter la partie de voyage. Déjà réussie (rechargement) : rien.
  */
 function terminerMissionDuGroupe() {
-    const m = jeu.finEnAttente;
+    const attente = jeu.finEnAttente;
     jeu.finEnAttente = null;
-    if (!m || jeu.missions.reussies.some((r) => r.id === m.mission.id)) return;
+    if (!attente || jeu.missions.reussies.some((r) => r.id === attente.m.mission.id)) return;
+    const { m, gains } = attente;
     jeu.missions = { ...jeu.missions, enCours: { id: m.mission.id, etape: m.mission.etapes.length, essais: [], indices: [], e: m.explications, n: m.n } };
-    finirMission(m.mission);
+    finirMission(m.mission, gains);
 }
 
 /**
@@ -592,7 +601,7 @@ function terminerMissionDuGroupe() {
  * `mission.terminee` (le serveur reprend étapes et indices de la partie, règles du manifeste), puis on quitte le groupe ;
  * XP et médailles gagnés s'affichent dans le panneau de réussite et les XP restent dans le carnet.
  */
-async function finirMission(mission) {
+async function finirMission(mission, gainsEnvoyes = null) {
     const { e: explications, n: indices } = jeu.missions.enCours;
     // Gardée en mémoire après l'événement seulement : une page fermée avant le retrouve au rechargement
     // (retrouverMission() : partie finie, XP comptés à ce moment-là)
@@ -605,7 +614,8 @@ async function finirMission(mission) {
         jeu.monde.occuper(pointDe(mission.pnj));
         reussite = ouvrirReussite(mission, pointDe(mission.pnj), { explications, indices, surFermer: apresPanneau });
     }
-    const gains = await signalerFin(mission);
+    // À plusieurs, l'événement est déjà parti à la fin de l'épreuve (branchements.missionFinie)
+    const gains = await (gainsEnvoyes ?? signalerFin(mission));
     if (!enGroupe()) await quitterPartie();
     const xp = xpDesGains(gains);
     reussite?.gains(gains, xp);

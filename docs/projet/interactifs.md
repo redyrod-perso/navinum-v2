@@ -134,7 +134,7 @@ créateur et d'un invité, lancer) sont fournis par la librairie : `api.multijou
 créateur partage (Web Share API, sinon copie du lien ; aucun champ qui affiche le lien). Mode d'emploi :
 `docs/projet/kit-developpeur.md`. Jeux passés aux écrans communs (#426, partie 2) : Quiz 1.5.0, 7 différences 1.5.0,
 Dévoilement 1.12.0, Archives oubliées 0.13.0, malle à ranger 0.8.0 (plus de liste de groupes ni de salle d'attente
-propre au jeu) ; WorldTrip 0.8.0 (#406, partie 1/2 : « Jouer seul » y garde le voyage solo, sans partie). Ce que le jeu règle lui-même : le choix
+propre au jeu) ; WorldTrip 0.9.0 (#406 : « Jouer seul » y garde le voyage solo ; à plusieurs, une partie de voyage dont chaque mission est une épreuve partagée enchaînée, #467). Ce que le jeu règle lui-même : le choix
 de la scène (7 différences) ou du thème (Quiz) dans un panneau ouvert par « Lancer la partie », le niveau de départ
 (Dévoilement), « Jouer seul » (bot ajouté par le serveur, ou entraînement des Archives).
 

@@ -38,6 +38,8 @@ const groupe = {
     /** Mission de l'équipe (`missionDuGroupe()`), ou null ; rangs des épreuves dont la fin a été traitée. */
     mission: null,
     finies: new Set(),
+    /** Envoi de l'événement de fin de la dernière mission finie (le leader l'attend avant d'en lancer une autre). */
+    envoiFin: Promise.resolve(null),
     /** Messages vocaux (`api.voix.pour(partie)`, une instance pour la partie), ou null. */
     voix: null,
     /** Autres joueurs montrés à la dernière image : [{ nom, initiale, couleur, x, z, estompe }]. */
@@ -192,7 +194,7 @@ function suivreMission(etat) {
     // Fin d'abord : un panneau d'étape ouvert y lit la dernière étape réglée
     if (m?.fini && !groupe.finies.has(m.rang)) {
         groupe.finies.add(m.rang);
-        groupe.jeu.missionFinie(m);
+        groupe.envoiFin = Promise.resolve(groupe.jeu.missionFinie(m)).catch(() => null);
     }
     groupe.jeu.mission(m && !m.fini ? m : null);
 }
@@ -246,6 +248,8 @@ async function lancerProposition() {
 async function lancerMission(mission) {
     if (groupe.mission && !groupe.mission.fini) return `Finissez d’abord la mission en cours : « ${groupe.mission.mission.titre} ».`;
     try {
+        // Mes XP de la mission finie d'abord : après epreuveSuivante(), son score repart de zéro (#467)
+        await groupe.envoiFin;
         await groupe.partie.epreuveSuivante(cleEpreuve(mission), { variante: VOYAGE });
     } catch (e) {
         console.warn('Mission non lancée :', e);
