@@ -52,10 +52,12 @@
                         {% block row_actions %}{% endblock %}
                         {% if not (crud.readonly ?? false) %}
                         <a class="btn btn-sm btn-outline-primary" href="{{ path(crud.route ~ 'edit', {id: item.id}) }}" title="Modifier"><i class="bi bi-pencil"></i></a>
+                        {% if supprimables[item.id ~ ''] ?? true %}
                         <form class="d-inline" method="post" action="{{ path(crud.route ~ 'delete', {id: item.id}) }}" onsubmit="return confirm('{{ (confirmations[item.id ~ ''] ?? 'Supprimer définitivement cet élément ?')|e('js') }}');">
                             <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ item.id) }}">
                             <button class="btn btn-sm btn-outline-danger" title="Supprimer"><i class="bi bi-trash"></i></button>
                         </form>
+                        {% endif %}
                         {% endif %}
                     </td>
                 </tr>
