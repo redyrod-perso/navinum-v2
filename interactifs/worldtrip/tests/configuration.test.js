@@ -215,4 +215,9 @@ test('schéma : compagnon de voyage (#484), présent et nommé « Lou » par dé
     assert.equal(compagnon.properties.actif.default, true);
     assert.equal(compagnon.properties.nom.minLength, 1);
     assert.equal(compagnon.properties.nom.maxLength, 20);
+    // Tout champ propre au jeu est rangé dans un onglet de l'admin (sinon Navinum refuse le manifeste)
+    const ranges = manifeste.configSchema['x-navinum'].ui.onglets.flatMap((o) => o.champs);
+    for (const champ of Object.keys(manifeste.configSchema.properties).filter((c) => c !== 'bandeau')) {
+        assert.ok(ranges.includes(champ), `${champ} : dans un onglet`);
+    }
 });

@@ -88,6 +88,13 @@
             "champs": [
               "destinations"
             ]
+          },
+          {
+            "id": "compagnon",
+            "titre": "Compagnon",
+            "champs": [
+              "compagnon"
+            ]
           }
         ]
       }

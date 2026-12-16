@@ -297,8 +297,9 @@ export function schema() {
         // Une mission en cours est retrouvée après un rechargement pendant 15 min (#392) ; onglet « Destinations » du
         // formulaire de l'admin, mode borne et bandeau dans l'onglet Général de Navinum (#410) ; voyage seul ou à
         // plusieurs, 8 joueurs au plus (#406, écrans communs d'entrée en partie) ; à plusieurs, les missions s'enchaînent
-        // dans la partie de voyage (#467 : la fin d'une mission ne termine pas la partie)
-        'x-navinum': { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }] } },
+        // dans la partie de voyage (#467 : la fin d'une mission ne termine pas la partie) ; onglet « Compagnon » (#484 : tout
+        // champ propre au jeu doit être dans un onglet, src/Service/OngletsConfiguration.php)
+        'x-navinum': { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }] } },
         properties: {
             destinations: {
                 title: 'Destinations',
