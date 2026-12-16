@@ -22,7 +22,7 @@ use App\Message\EnvoyerWebhook;
 
 /**
  * Santé de la plateforme (#86) : base de données, worker Messenger, hub temps réel, files d'envoi, webhooks et
- * e-mails en échec, espace disque des médias. Chaque contrôle rend un état `ok`, `alerte` ou `erreur` et un texte.
+ * e-mails en échec, espace disque des médias, réglages de production (#474). Chaque contrôle rend un état `ok`, `alerte` ou `erreur` et un texte.
  *
  * Les messages en échec (file `failed` de Messenger) se réessaient ou se suppriment depuis l'admin.
  */
@@ -43,6 +43,7 @@ final class Sante
         #[Autowire(service: 'messenger.transport.failed')] private readonly TransportInterface $echecs,
         #[Autowire('%env(MERCURE_URL)%')] private readonly string $hub,
         #[Autowire('%app.medias_dir%')] private readonly string $medias,
+        private readonly ReglagesProduction $reglages,
     ) {
     }
 
@@ -57,6 +58,7 @@ final class Sante
             $this->fileEchecs(),
             $this->webhooks(),
             $this->disque(),
+            $this->reglagesProduction(),
         ];
     }
 
@@ -239,6 +241,19 @@ final class Sante
             ->setParameter('s', WebhookEnvoi::ECHEC)->setParameter('depuis', new \DateTimeImmutable('-7 days'))->getSingleScalarResult();
 
         return ['nom' => 'Webhooks (7 derniers jours)', 'etat' => 0 === $n ? self::OK : self::ALERTE, 'texte' => 0 === $n ? 'Aucun échec.' : $n.' envoi(s) en échec (journal dans Réglages › Intégrations).'];
+    }
+
+    /** @return array{nom: string, etat: string, texte: string} */
+    private function reglagesProduction(): array
+    {
+        if (!$this->reglages->concerne()) {
+            return ['nom' => 'Réglages de production', 'etat' => self::OK, 'texte' => 'Contrôlés en production seulement.'];
+        }
+        $problemes = $this->reglages->problemes();
+
+        return [] === $problemes
+            ? ['nom' => 'Réglages de production', 'etat' => self::OK, 'texte' => 'Secrets propres au serveur.']
+            : ['nom' => 'Réglages de production', 'etat' => self::ERREUR, 'texte' => implode(' ', $problemes)];
     }
 
     /** @return array{nom: string, etat: string, texte: string} */

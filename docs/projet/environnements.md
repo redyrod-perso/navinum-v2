@@ -39,6 +39,16 @@
   le rend absolu pour les interactifs hébergés ailleurs.
 - `MERCURE_JWT_SECRET` : **32 caractères minimum** (sinon la publication échoue : « Key provided is shorter than 256 bits »).
   En prod, le vrai secret va dans `.env.prod.local` du VPS (lu par `bin/compose-prod`), jamais dans le dépôt.
+- **Réglages de production contrôlés (#474)** : en `prod`, `APP_SECRET` et `MERCURE_JWT_SECRET` doivent être non vides,
+  d'au moins 32 caractères et différents des valeurs d'exemple de `.env` et `.env.prod` (`App\Sante\ReglagesProduction`).
+  Contrôle dans Admin › Santé (« Réglages de production ») et par `bin/console app:sante:reglages` (code 1 en cas de
+  problème, aucune valeur affichée), lancée par `bin/deployer`. Générer un secret : `openssl rand -hex 32`.
+- **Hôtes acceptés (#474)** : `framework.trusted_hosts` lit `TRUSTED_HOSTS` (noms d'hôte simples séparés par des
+  virgules, sans expression régulière : `localhost,127.0.0.1,app,navinum-v2` dans `.env`) et y ajoute d'office les
+  hôtes de `NAVINUM_URL`, `INTERACTIFS_URL` et `DEFAULT_URI` (`App\Sante\HotesDeConfiance`). Tout autre hôte, y compris
+  dans `X-Forwarded-Host`, reçoit une 400. `localhost` sert au contrôle de santé du conteneur, `app` aux appels
+  internes (n8n) ; un serveur n'a rien à déclarer pour son propre domaine. Un hôte en plus (autre nom du site) se
+  met dans `TRUSTED_HOSTS` de `.env.prod.local`.
 - Worker FrankenPHP : l'application reste en mémoire entre les requêtes → services sans état, pas de données
   propres à une requête dans des propriétés de service.
 
@@ -81,7 +91,7 @@ conteneur de l'application et les identifiants de la base dans le sien, et ne di
    l'ajouterait au répartiteur du site alors qu'il ne le sert pas (une partie des requêtes recevrait une 502).
 5. **Imports** : `app:interactif:import` pour chaque manifeste modifié ; `app:jeu charger` pour chaque `--jeu`.
 6. **Vérifications** : application `healthy`, worker en marche, `doctrine:schema:validate`, purge RGPD dans
-   `debug:scheduler`, présence (jamais la valeur) de `APP_SECRET`, `MERCURE_JWT_SECRET`, `DATABASE_URL`,
+   `debug:scheduler`, `app:sante:reglages` (secrets propres au serveur, #474), présence (jamais la valeur) de `APP_SECRET`, `MERCURE_JWT_SECRET`, `DATABASE_URL`,
    `MAILER_DSN`, `NAVINUM_URL`, `INTERACTIFS_URL` ; réponses HTTP du site, de `/api/horloge`, de
    `build/navinum-api.js` et de `config.js` sur le sous-domaine des interactifs, d'un interactif sur son sous-domaine
    (200) et sur le site principal (404). Puis un **résumé** : commit en place, sauvegarde, ce qui a été fait, ce qui

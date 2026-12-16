@@ -6,6 +6,9 @@ framework:
     # le vrai schéma (https) et l'hôte — redirections, URL absolues, cookies sécurisés.
     trusted_proxies: '%env(default::TRUSTED_PROXIES)%'
     trusted_headers: ['x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-forwarded-port', 'x-forwarded-prefix']
+    # Hôtes acceptés (#474) : TRUSTED_HOSTS (noms simples, séparés par des virgules) + hôtes de NAVINUM_URL, INTERACTIFS_URL et
+    # DEFAULT_URI, ajoutés d'office (App\Sante\HotesDeConfiance). Tout autre hôte reçoit une erreur 400.
+    trusted_hosts: '%env(hotes:TRUSTED_HOSTS)%'
 
     # Note that the session will be started ONLY if you read or write from it.
     session:
