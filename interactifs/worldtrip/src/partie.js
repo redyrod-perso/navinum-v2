@@ -10,6 +10,12 @@ import { repereFin, repereMission, repereReprise, repereVerdict } from './logiqu
 
 let partie = null;
 
+/**
+ * L'épreuve de la partie est-elle finie ? La partie est terminée, ou (épreuves enchaînées, `x-navinum.partie.enchainement`)
+ * l'épreuve est close (`epreuve.fin`) alors que la partie reste en cours.
+ */
+export const epreuveFinie = (etat) => etat?.etape === 'terminee' || (etat?.etape === 'en_cours' && Boolean(etat.epreuve?.fin));
+
 /** Prépare la partie de cet interactif (identifiant du manifeste), une fois pour la page. */
 export function preparerPartie(interactif) {
     partie ??= api.multijoueur.partie({ interactif });
@@ -41,7 +47,8 @@ export async function repondre(rang, valeur) {
     try {
         r = await partie.verifier(String(valeur), { element: rang });
     } catch (e) {
-        if (erreurs.est(e, 'PARTIE_TERMINEE') && partie.etat().etape === 'terminee') return { juste: true, explication: '' };
+        // Épreuve finie (partie terminée, ou épreuve close d'une partie qui enchaîne ses épreuves, #406)
+        if (erreurs.est(e, 'PARTIE_TERMINEE') && epreuveFinie(partie.etat())) return { juste: true, explication: '' };
         throw e;
     }
     repereVerdict(api, { etape: rang, juste: r.juste || r.deja });

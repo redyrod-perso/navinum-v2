@@ -199,7 +199,9 @@ modèle de personnage au lot 2.
 - **Jugée par le serveur** (`src/partie.js`) : « Accepter » crée un groupe privé (`partie.creer()`) et démarre une
   partie solo dont l'épreuve est la liste des étapes de la mission : `demarrer(id, { epreuve:
   '/destinations/<d>/missions/<m>/etapes' })`, rangs de la **configuration** (`cleEpreuve()`). Déclaration du secret :
-  `egalite`, `partage: false`, essais illimités, `revele: ["explication"]`. Chaque réponse vise l'étape en cours
+  `egalite`, essais illimités ; depuis le lot 4 (#406) `partage: true` avec indices d'équipe et
+  `revele: ["solution", "explication"]` (seul : une équipe d'un, rien ne change ; avant : `partage: false`,
+  `revele: ["explication"]`). Chaque réponse vise l'étape en cours
   (`verifier('2', { element })`) ; l'étape en cours est le score de la partie (une étape réussie = +1). Une réponse fausse
   est grisée (« déjà essayé ») et le PNJ réagit ; « Indice » demande le suivant (`partie.indice(etape)`, `Indice
   (2/3)` ensuite, « Plus d'indice » à la fin). Réussie, l'étape montre « Le savais-tu ? » (l'explication révélée) et
@@ -297,7 +299,8 @@ modèle de personnage au lot 2.
   des joueurs d'une partie ne porte pas ceux des autres ; chacun écrit le sien à l'entrée), `vie` (battement).
   - **Partir ensemble** : un joueur qui prend la sortie (« Toute l'équipe partira avec vous ») écrit la destination
     suivante (`partirEnsemble()`, une seule fois même si deux partent ensemble) ; chacun la voit, referme son panneau
-    et part (annoncé). Reçue pendant un chargement : on y va dès « Entrer ». « Prêts » et départ forcé : partie 2.
+    et part (annoncé). Reçue pendant un chargement : on y va dès « Entrer ». Depuis la partie 2 : quand tous sont
+    prêts (voir ci-dessous).
   - **Battement** : le serveur abandonne une partie après 15 min **sans écriture** (les signaux n'en sont pas) ; l'arbitre
     (`partie.arbitre()`) écrit `vie` toutes les 5 min au plus.
 - **Reprise** : une page rechargée revient dans la partie (`partie.reprendre()`, délai de 900 s) : écran de chargement
@@ -305,9 +308,43 @@ modèle de personnage au lot 2.
   cours avant d'entrer dans le groupe est interrompue (elle reprendra au début). Partie finie, abandonnée ou joueur
   exclu : message « vous continuez le voyage seul ».
 - **Mémoire** : à plusieurs, la destination gardée reste celle du voyage seul (le carnet se remplit comme seul).
-- **Missions à plusieurs** : partie 2 (message en attendant). Vocaux et « prêts » aussi.
+- **Missions à plusieurs**, « prêts », vocaux : partie 2 ci-dessous.
 - **Tests** : `tests/equipe.test.js` (variante, positions, interpolation, état partagé, départs, liste de l'équipe,
   statuts et annonces).
+
+## Lot 4, partie 2/2 : missions partagées, « prêts », vocaux (#406)
+
+- **Manifeste** (0.9.0) : `x-navinum.partie.enchainement: true` (#467 : la fin d'une épreuve ne termine pas la
+  partie) ; la `solution` d'une étape devient `epreuve: { partage: true, indices: { equipe: true } }` et
+  `revele: ['solution', 'explication']`. Seul, rien ne change pour le joueur : sa partie de mission est une équipe d'un.
+- **Mission proposée** : à plusieurs, « Accepter » d'un PNJ devient « Proposer à l'équipe » (le leader, lui, lance
+  aussitôt). La proposition est écrite dans l'état partagé (`proposition: { mission, par }`, `avecProposition()`) ;
+  le HUD du leader montre « Lancer » et « Pas maintenant » (consignes d'équipe, `consignesDeLEquipe()`). Une seule
+  mission d'équipe à la fois.
+- **Mission de l'équipe** : le leader lance une **épreuve** de la partie de voyage (`partie.epreuveSuivante(cle,
+  { variante: '@voyage' })`, clé de la mission comme en solo). Chacun la lit dans l'état de la partie
+  (`missionDuGroupe()` : étape = première pas encore réglée, indices de l'étape, explications des étapes réglées).
+  N'importe qui fait la collecte ou répond au quiz et au dialogue ; le premier qui répond juste règle l'étape pour
+  l'équipe. Un panneau d'étape ouvert chez un coéquipier montre « Léa a répondu : … » et l'explication
+  (`texteDeLaReponse()`, d'après la solution révélée). Indices communs : un indice demandé par l'un s'affiche chez tous.
+  Les choix déjà essayés restent ceux de chaque joueur.
+- **Fin de mission** : l'épreuve close (`epreuve.fin`, `epreuveFinie()` de `src/partie.js`), chacun la voit réussie
+  dans son carnet et envoie **aussitôt** son `mission.terminee` (XP pour chacun, avec SES indices) **sans quitter** la
+  partie de voyage : le serveur juge l'épreuve en cours ou juste terminée, l'envoi précède donc la mission suivante (le
+  leader attend le sien avant `epreuveSuivante()`). Panneau d'étape ouvert : la réussite s'affiche à sa fermeture.
+- **Destination suivante** : la sortie propose « Je suis prêt » (`marquerPret()` : `prets: { depuis, noms, a }` dans
+  l'état partagé, `a` = premier « prêt », horloge commune). HUD : « Destination suivante : 2/3 prêts » et « Je suis
+  prêt ». Le dernier présent prêt fait partir l'équipe (même écriture) ; un joueur parti ne retient personne
+  (l'arbitre écrit le départ, `departSiTousPrets()`). Le leader peut forcer (« Partir maintenant ») 30 s après le
+  premier « prêt » (`DELAI_FORCER`). Pas de départ en pleine mission d'équipe (la sortie le dit).
+- **Messages vocaux** (`api.voix.pour(partie)`) : « Parler » (maintenir), « Couper le son », « Écouter » (lecture
+  bloquée par le navigateur), « Léa parle… ». Cachés quand la voix n'est pas disponible (seul, mode borne, désactivée
+  par le musée).
+- **Reprise** en pleine mission : l'étape, les indices et les explications reviennent avec l'état de la partie.
+- **Mémoire** : à plusieurs, la mission en cours n'y est pas gardée (elle est dans la partie).
+- **Tests** : `tests/missions-equipe.test.js` (mission de l'équipe, réponse révélée, « prêts », compteur, proposition,
+  consignes du HUD) ; PHP : `tests/Functional/JeuWorldTripVoyageAPlusieursTest.php` (Léa et Tom, vrai manifeste :
+  collecte par l'un, quiz par l'autre, indices communs, mission suivante, XP pour chacun).
 
 ## Organisation
 
@@ -322,7 +359,8 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   missions.js     missions (#392) : lecture sûre, pointeur de l'épreuve, ce que propose un point, réponses (choix, objets
                   à donner), repères, enchaînement, onglet du carnet, XP, mémoire bornée
   equipe.js       voyage à plusieurs (#406) : variante de la partie, positions (encodage, lecture, interpolation),
-                  départ selon le rang, état partagé (destination, avatars, battement), statuts et liste de l'équipe
+                  départ selon le rang, état partagé (destination, avatars, battement, proposition, « prêts »), statuts et
+                  liste de l'équipe, mission de l'équipe, consignes du HUD
   camera.js       orbite, zoom, recul sans traverser un mur (rayon contre boîtes), lissage
   qualite.js      crans, départ selon l'appareil, baisse après 3 s sous 30 i/s
   chargement.js   progression du chargement des modèles (octets, ou un pas par fichier compressé)
@@ -338,7 +376,7 @@ src/ecrans/       chargement, exploration (HUD, bandeau de mission, repères, bo
 src/partie.js     partie solo d'une mission (api.multijoueur.partie) : démarrer, vérifier, indice, reprendre, fin
                   (mission.terminee), quitter
 src/groupe.js     voyage à plusieurs (#406) : écrans communs d'entrée, partie de voyage, positions des autres joueurs,
-                  état partagé, statuts de l'équipe (branché sur main.js)
+                  état partagé, statuts de l'équipe, missions de l'équipe, « prêts », vocaux (branché sur main.js)
 src/affichage/    dom (el), annonce (aria-live), theme (couleurs --nv-* pour la scène)
 outils/blender/   scripts des modèles (commun.py, marche.py, village.py, personnage.py, objets.py)
 outils/schema.js  construit le configSchema du manifeste (catalogue, formes, apparences) : node outils/schema.js

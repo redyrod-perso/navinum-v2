@@ -115,7 +115,7 @@ class JeuWorldTripMissionsTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $session = $this->appel('GET', $chemin, 'Lea')['session'];
         $this->assertSame(3, $session['epreuve']['total']);
-        $this->assertFalse($session['epreuve']['partage']);
+        $this->assertTrue($session['epreuve']['partage'], 'épreuve partagée (#406) : seul, une équipe d\'un');
         $this->assertNull($session['epreuve']['essais'], 'essais illimités : une erreur ne bloque jamais');
         $this->assertNull($session['epreuve']['echeance'], 'pas de chrono');
         $this->assertSame('etal-de-rosa', $session['variante']);

@@ -260,6 +260,34 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-equipe__nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px var(--nv-fond-profond); }
 .wt-equipe__statut { color: var(--nv-texte-doux); }
 .wt-equipe__membre--parti { opacity: 0.6; }
+
+/* Consignes d'équipe (#406, partie 2) : mission proposée, « 2/3 prêts », sous l'équipe */
+.wt-consignes { flex-basis: 100%; max-width: 22rem; display: grid; gap: var(--nv-esp-1); margin-top: var(--nv-esp-1); }
+.wt-consignes[hidden] { display: none; }
+.wt-consignes__ligne {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--nv-esp-1);
+    padding: var(--nv-esp-1) var(--nv-esp-2); border-radius: var(--nv-rayon); background: var(--nv-fond-profond);
+}
+.wt-consignes__texte { margin: 0; flex: 1 1 10rem; }
+.wt-consignes__bouton { min-height: 44px; }
+
+/* Messages vocaux : à droite, au-dessus du bouton d'action (souris) ou du joystick (tactile) */
+.wt-voix {
+    position: absolute; z-index: 1;
+    right: max(var(--nv-esp-3), env(safe-area-inset-right));
+    bottom: calc(max(var(--nv-esp-4), env(safe-area-inset-bottom)) + 56px + var(--nv-esp-2));
+    display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--nv-esp-1);
+    max-width: min(22rem, calc(100% - 2 * var(--nv-esp-3)));
+}
+.wt-voix[hidden], .wt-voix [hidden] { display: none; }
+.wt-voix .nv-bouton { min-height: 44px; }
+/* Maintenir pour parler : un début de défilement ne doit pas couper l'enregistrement */
+.wt-voix__parler { touch-action: none; user-select: none; }
+.wt-voix__parler[data-nv-voix="micro"] { background: var(--nv-accent); border-color: var(--nv-accent); color: var(--nv-sur-accent); }
+.wt-voix__parle { flex-basis: 100%; margin: 0; text-align: right; text-shadow: 0 1px 2px var(--nv-fond-profond); }
+@media (pointer: coarse) {
+    .wt-voix { bottom: calc(max(var(--nv-esp-4), env(safe-area-inset-bottom)) + var(--nv-joystick-taille) + var(--nv-esp-2)); }
+}
 .wt-nom { position: absolute; top: 0; left: 0; will-change: transform; }
 .wt-nom[hidden] { display: none; }
 .wt-nom > * { vertical-align: middle; }

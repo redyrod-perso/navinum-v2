@@ -64,7 +64,7 @@ test('interpolation : extrapolation bornée, puis arrêt ; message en retard ign
 });
 
 test('état partagé : relu sans confiance', () => {
-    assert.deepEqual(lireVoyageCommun(null, 2), { destination: 0, avatars: {}, vie: 0 });
+    assert.deepEqual(lireVoyageCommun(null, 2), { destination: 0, avatars: {}, vie: 0, proposition: null, prets: null });
     assert.equal(lireVoyageCommun({ destination: 5 }, 2).destination, 0);
     assert.equal(lireVoyageCommun({ destination: 1 }, 2).destination, 1);
     assert.deepEqual(lireVoyageCommun({ avatars: [1] }, 2).avatars, {});

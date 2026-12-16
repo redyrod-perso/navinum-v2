@@ -13,7 +13,8 @@ import { echelleRepere, texteDistance } from '../logique/proximite.js';
 /**
  * Construit l'écran de `destination` (src/logique/voyage.js : son titre ; le texte de sa scène, plan.json, est le nom
  * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir() }.
- * Rend { racine, canvas, zone, joystick, ips, compteur(texte), action(point, texte), reperes(liste), mission(bandeau) }.
+ * Rend { racine, canvas, zone, joystick, ips, voix, compteur(texte), action(point, texte), reperes(liste), mission(bandeau),
+ * equipe(membres), consignes(lignes), parole(etat), noms(liste) }.
  */
 export function ecranExploration(actions, destination) {
     const titre = destination.titre || etatLocal.nom;
@@ -46,17 +47,30 @@ export function ecranExploration(actions, destination) {
     // paysage court, les pastilles seules (styles.css). Cachée en jouant seul.
     const listeEquipe = el('ul', { class: 'wt-equipe__liste' });
     const equipe = el('section', { class: 'wt-equipe', 'aria-label': 'Équipe', hidden: true }, listeEquipe);
+    // Consignes d'équipe (#406, partie 2) : mission proposée (« Lancer » du leader), « 2/3 prêts » pour partir. Le compte
+    // à rebours change chaque seconde : pas de zone lue ici (les annonces du jeu en tiennent lieu)
+    const consignes = el('section', { class: 'wt-consignes', 'aria-label': 'Équipe : à faire', hidden: true });
+    // Messages vocaux (#406, api.voix) : « Parler » se maintient ; couper le son des autres ; « Écouter » si le
+    // navigateur a bloqué la lecture. Cachés quand la voix n'est pas disponible (seul, mode borne, désactivée)
+    const voix = {
+        parler: el('button', { type: 'button', class: 'nv-bouton wt-hud__bouton wt-voix__parler', hidden: true }, 'Parler'),
+        son: el('button', { type: 'button', class: 'nv-bouton wt-hud__bouton wt-voix__son', hidden: true, 'aria-pressed': 'false' }, 'Couper le son'),
+        ecouter: el('button', { type: 'button', class: 'nv-bouton wt-hud__bouton wt-voix__ecouter', hidden: true }, 'Écouter'),
+        parle: el('p', { class: 'wt-voix__parle nv-petit', hidden: true }),
+    };
+    const zoneVoix = el('div', { class: 'wt-voix', hidden: true }, voix.parle, voix.ecouter, voix.parler, voix.son);
     // La scène prend le focus à l'entrée (main.js) : les raccourcis Tab et Entrée y sont ceux du jeu
     const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, calque);
     const racine = el('section', { class: 'wt-jeu', 'aria-label': titre },
         zone,
         el('header', { class: 'wt-hud' },
-            el('div', { class: 'wt-hud__titres' }, el('h1', { class: 'wt-hud__titre' }, titre), compteur, ips, bandeau, equipe),
+            el('div', { class: 'wt-hud__titres' }, el('h1', { class: 'wt-hud__titre' }, titre), compteur, ips, bandeau, equipe, consignes),
             el('nav', { class: 'wt-hud__boutons', 'aria-label': 'Exploration' },
                 bouton('Autour de moi', actions.autour, 'Tab'),
                 bouton('Carnet', actions.carnet, 'J'),
                 bouton('Menu', actions.menu, 'Escape'))),
         boutonAction,
+        zoneVoix,
         joystick,
         touches);
 
@@ -84,6 +98,7 @@ export function ecranExploration(actions, destination) {
         zone,
         joystick,
         ips,
+        voix,
         compteur(texte) {
             compteur.textContent = `Objets : ${texte}`;
         },
@@ -119,6 +134,34 @@ export function ecranExploration(actions, destination) {
                 el('span', { class: 'wt-equipe__nom' }, m.moi ? `${m.nom} (vous)` : m.nom,
                     el('span', { class: 'wt-equipe__statut' }, STATUTS[m.statut] ?? '')));
             }));
+        },
+        /**
+         * Consignes d'équipe : `lignes` = [{ texte, boutons: [{ texte, action }] }] ; vide : cachées. Reconstruites
+         * seulement quand elles changent (le focus reste sur un bouton qui ne change pas).
+         */
+        consignes(lignes) {
+            const cle = JSON.stringify(lignes.map((l) => [l.texte, l.boutons.map((b) => b.texte)]));
+            if (cle === consignes.dataset.cle) return;
+            consignes.dataset.cle = cle;
+            const focus = consignes.contains(document.activeElement) ? document.activeElement.textContent : null;
+            consignes.hidden = lignes.length === 0;
+            consignes.replaceChildren(...lignes.map((l) => el('div', { class: 'wt-consignes__ligne' },
+                el('p', { class: 'wt-consignes__texte nv-petit' }, l.texte),
+                ...l.boutons.map((b) => el('button', { type: 'button', class: 'nv-bouton wt-consignes__bouton', onclick: b.action }, b.texte)))));
+            if (focus) [...consignes.querySelectorAll('button')].find((b) => b.textContent === focus)?.focus();
+        },
+        /** Messages vocaux : état de `api.voix` ({ disponible, micro, parle, lectureBloquee, sonCoupe, restant }). */
+        parole(v) {
+            const visible = Boolean(v.disponible || v.micro);
+            voix.parler.hidden = !visible;
+            voix.parler.textContent = v.micro ? `Parler · ${Math.ceil((v.restant ?? 0) / 1000)} s` : 'Parler';
+            voix.son.hidden = !visible && !v.sonCoupe;
+            voix.son.setAttribute('aria-pressed', String(Boolean(v.sonCoupe)));
+            voix.son.textContent = v.sonCoupe ? 'Remettre le son' : 'Couper le son';
+            voix.ecouter.hidden = !v.lectureBloquee || v.sonCoupe;
+            voix.parle.hidden = !v.parle;
+            voix.parle.textContent = v.parle ? `${v.parle} parle…` : '';
+            zoneVoix.hidden = voix.parler.hidden && voix.son.hidden && voix.ecouter.hidden;
         },
         /**
          * Noms au-dessus des autres joueurs : `liste` = [{ nom, initiale, couleur, ecran: { x, y } | null, estompe }].
