@@ -72,8 +72,8 @@ blender -b -P outils/blender/compagnon.py           # compagnon et animations �
 - **Menu** (**Échap** ou bouton) : qualité (Auto, Basse, Haute), vitesse de la caméra (1 à 5), inverser l'axe vertical,
   réduire les mouvements (coché d'office si l'appareil le demande), couleur du personnage (les 6 `--nv-joueur-*`),
   aide (commandes au clavier et au doigt), « Reprendre ». Chaque réglage s'applique aussitôt.
-- **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : version 3 depuis #392 (voir « Lot 3, partie 1/2 »), `options: { qualite,
-  sensibilite, inverser, reduit, couleur }`, relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
+- **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : version 4 depuis #484 (version 3 depuis #392, voir « Lot 3,
+  partie 1/2 »), `options: { qualite, sensibilite, inverser, reduit, couleur, parleSeul }`, relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
   chaque objet ramassé et à la fermeture du menu. **Sans joueur connecté**, rien n'est gardé : le carnet vit le temps
   de la visite (dit dans le carnet).
 - **Raccourcis** : E, J et Échap partout hors des panneaux ; Tab et Entrée seulement quand le focus est sur la scène
@@ -372,7 +372,7 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
   toujours la main (il n'est jamais déplacé). Plus rien : « On a tout vu ici ! ». Pastille « Lou te montre Rosa ·
   9 m » sous le titre pendant le trajet. Sans joueur connecté (pas de mission), il guide l'exploration.
 - **Commandes** : bouton « Lou » (sa tête et son nom) en tête des boutons du HUD ; au clavier, **C**. Il ouvre
-  « Demander à Lou » : « Où aller ? » (gratuit), « Rien, merci ». (Indices et missions : partie 2.)
+  « Demander à Lou » : « Où aller ? » (gratuit), « Un indice · −5 XP » (partie 2, voir ci-dessous), « Rien, merci ».
 - **Bulle** au-dessus de sa tête (HTML projeté, comme les noms du lot 4), une à la fois, affichée 4 s + 50 ms par
   caractère ; hors champ, collée au bord de l'écran, flèche de son côté. Au plus **une parole spontanée toutes les
   20 s** (`cadenceParoles()`) ; une réponse à une demande passe toujours.
@@ -385,6 +385,36 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
 - **Tests** : `tests/compagnon.test.js` (configuration, présence, réapparition, suivre et contourner, coincé,
   choix de la cible, guide complet, gestes et mouvements réduits, cadence des paroles, placement de la bulle),
   `tests/repliques.test.js`, schéma (`configuration.test.js`), touche C (`commandes.test.js`).
+
+## Lot 5, partie 2/2 : Lou et les missions (#484)
+
+- **Configuration** (manifeste 0.11.0) : `replique` facultative sur chaque étape de mission (200 caractères au plus,
+  **publique** : aide « Visible par le joueur : n'y mettez jamais la réponse. »), lue par `lireEtape()`. Le jeu de
+  données en donne une à chaque étape de la mission de Rosa (aucune à celles de Marco).
+- **Panneau d'étape** (`ouvrirEtape(…, { compagnon })`) : la tête de Lou et sa bulle en haut du panneau (zone
+  `role="status"`, « Lou : … » pour les lecteurs d'écran). Sa `replique` d'étape y est dite à l'ouverture. « Indice »
+  devient « Demander un indice à Lou · −5 XP », puis « (2/3) » quand le serveur a dit combien il en reste ; l'indice
+  révélé (`partie.indice`, inchangé) s'affiche dans sa bulle et reste dans l'encart « Indices ». Après un verdict, le
+  personnage réagit comme avant, puis Lou parle (1,5 s plus tard) : encouragement après une erreur, « Tu veux un
+  indice ? » à la 2e erreur de l'étape (s'il en reste peut-être), bravo quand c'est juste (`reactionAuVerdict()`).
+- **Gestes dans la scène** : saut (étape juste), hochement `non` (erreur), danse (mission réussie) ; avec les
+  mouvements réduits, saut et danse deviennent un signe de tête.
+- **Mission réussie** : sa tête et sa phrase en haut du panneau de réussite, aussi dans l'annonce « Mission réussie ».
+- **« Un indice · −5 XP »** dans « Demander à Lou », seulement pendant une étape (mission en cours, voyage seul), avec
+  « indice n » (« sur N » quand le serveur l'a dit) : le même appel que le bouton du panneau, au même prix ; l'indice
+  est dit dans sa bulle, annoncé et gardé dans la mission (le panneau d'étape le montre ensuite). Plus d'indice : il le
+  dit, et le bouton disparaît.
+- **Joueur immobile** 45 s hors d'un panneau et sans guide en cours (`veilleImmobile()`) : « Je te montre le chemin
+  ? », une fois, jusqu'à ce qu'il bouge ou ouvre un panneau.
+- **Menu** : « Le compagnon parle de lui-même » (coché par défaut, montré seulement quand il est là) ; décoché, il ne
+  parle que quand on le lui demande (réponses, indices, répliques d'étape). Gardé dans `options.parleSeul` (mémoire
+  version 4 ; la version 3 est relue, réglage par défaut).
+- **Cadence** : les réactions dans les panneaux de mission répondent à une action du joueur : elles ne comptent pas
+  la limite d'une parole spontanée toutes les 20 s (elles respectent le réglage du menu).
+- **Rien côté serveur** : les XP d'une mission sont les mêmes avec ou sans compagnon (`JeuWorldTripGamificationTest`),
+  la `replique` est dans la configuration publique sans aucune solution ni indice (`JeuWorldTripMissionsTest`).
+- **Tests** : `compagnon.test.js` (verdicts, joueur immobile), `repliques.test.js`, `missions.test.js` (schéma et
+  lecture de `replique`), `configuration.test.js` (mémoire version 4, version 3 relue).
 
 ## Organisation
 

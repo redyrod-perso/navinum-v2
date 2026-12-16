@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    CADENCE, COMPAGNON_PAR_DEFAUT, GESTES, SUIVI, arreterGuide, cadenceParoles, choisirCible, compagnonPresent, dureeBulle,
-    faireGeste, guider, lireCompagnon, nouveauCompagnon, pasCompagnon, placerBulle, pointDeReapparition,
+    CADENCE, COMPAGNON_PAR_DEFAUT, ERREURS_AVANT_INDICE, GESTES, IMMOBILE, SUIVI, arreterGuide, cadenceParoles, choisirCible, compagnonPresent, dureeBulle,
+    faireGeste, guider, lireCompagnon, nouveauCompagnon, pasCompagnon, placerBulle, pointDeReapparition, reactionAuVerdict,
+    veilleImmobile,
 } from '../src/logique/compagnon.js';
 import { obstaclesAuSol, pasPersonnage, touche } from '../src/logique/deplacement.js';
 import { PORTEE, distance } from '../src/logique/proximite.js';
@@ -221,4 +222,38 @@ test('bulle : au-dessus de la tête à l’écran, collée au bord avec une flè
     const derriere = placerBulle({ x: 100, y: 100, derriere: true }, ecran);
     assert.equal(derriere.bord, 'bas');
     assert.ok(derriere.x > 400);
+});
+
+test('verdicts : saut si juste, hochement sinon, indice proposé à la 2e erreur de l’étape s’il en reste peut-être', () => {
+    assert.deepEqual(reactionAuVerdict({ juste: true, erreurs: 3 }), { geste: 'saut', situation: 'etapeJuste' });
+    assert.deepEqual(reactionAuVerdict({ juste: false, erreurs: 1 }), { geste: 'non', situation: 'erreur' });
+    assert.equal(ERREURS_AVANT_INDICE, 2);
+    assert.equal(reactionAuVerdict({ juste: false, erreurs: 2 }).situation, 'proposeIndice');
+    assert.equal(reactionAuVerdict({ juste: false, erreurs: 2, resteIndices: 1 }).situation, 'proposeIndice');
+    // Plus d'indice (le serveur l'a dit) : il encourage seulement ; une seule proposition par étape
+    assert.equal(reactionAuVerdict({ juste: false, erreurs: 2, resteIndices: 0 }).situation, 'erreur');
+    assert.equal(reactionAuVerdict({ juste: false, erreurs: 3 }).situation, 'erreur');
+    // Mouvements réduits : le saut devient un signe de tête (faireGeste)
+    const c = nouveauCompagnon({ x: 0, z: 0, angle: 0 }, contexte);
+    faireGeste(c, reactionAuVerdict({ juste: true }).geste, 0, { reduit: true });
+    assert.equal(c.geste.nom, 'oui');
+});
+
+test('joueur immobile 45 s hors d’un panneau : une seule fois, la veille repart quand il bouge ou qu’un panneau s’ouvre', () => {
+    const veille = veilleImmobile();
+    const ici = { x: 0, z: 0 };
+    assert.equal(veille.pas(ici, 0), false);
+    assert.equal(veille.pas({ x: 0.2, z: 0 }, IMMOBILE - 1), false); // 20 cm : il n'a pas bougé
+    assert.equal(veille.pas(ici, IMMOBILE), true);
+    assert.equal(veille.pas(ici, IMMOBILE * 3), false, 'une seule fois');
+    // Il bouge : la veille repart de zéro
+    assert.equal(veille.pas({ x: 2, z: 0 }, IMMOBILE * 3), false);
+    assert.equal(veille.pas({ x: 2, z: 0 }, IMMOBILE * 4 - 1), false);
+    assert.equal(veille.pas({ x: 2, z: 0 }, IMMOBILE * 4), true);
+    // Un panneau ouvert : jamais, et le temps passé dedans ne compte pas
+    const lecture = veilleImmobile();
+    lecture.pas(ici, 0);
+    assert.equal(lecture.pas(ici, IMMOBILE, { occupe: true }), false);
+    assert.equal(lecture.pas(ici, IMMOBILE + 1000), false);
+    assert.equal(lecture.pas(ici, IMMOBILE * 2), true);
 });

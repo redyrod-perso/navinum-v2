@@ -84,6 +84,18 @@ class JeuWorldTripMissionsTest extends WebTestCase
         $mission = $publique['destinations'][0]['missions'][0];
         $this->assertSame('etal-de-rosa', $mission['id']);
         $this->assertSame(['quiz', 'dialogue', 'collecte'], array_column($mission['etapes'], 'type'));
+        // Réplique du compagnon (#484) : publique, dite quand l'étape commence ; elle ne trahit aucune solution
+        $this->assertSame([
+            'Les citrons de Menton ! Lis bien leur fiche avant de répondre.',
+            'Rosa a l\'air inquiète… Écoute-la bien.',
+            'Un objet de ton carnet pourrait l\'aider. Lequel ?',
+        ], array_column($mission['etapes'], 'replique'));
+        foreach ($this->voyage['destinations'][0]['missions'][0]['etapes'] as $etape) {
+            $bonnes = array_map(static fn (string $n): string => $etape['choix'][(int) $n - 1]['texte'] ?? $n, $etape['solution']);
+            foreach ([...$bonnes, ...$etape['indices']] as $secret) {
+                $this->assertStringNotContainsString($secret, $etape['replique']);
+            }
+        }
         foreach ($mission['etapes'] as $etape) {
             foreach (['solution', 'indices', 'explication'] as $champ) {
                 $this->assertArrayNotHasKey($champ, $etape, "« $champ » ne doit pas partir au navigateur");

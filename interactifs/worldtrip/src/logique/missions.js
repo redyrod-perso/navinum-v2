@@ -62,9 +62,12 @@ function lireEtape(e0, n, { pointDe, pnjMission, objets }) {
     const point = e.emplacement === undefined || e.emplacement === '' ? pnjMission : pointDe(e.emplacement);
     if (!point) return `étape ${n} : emplacement « ${e.emplacement} » sans personnage ni objet dans cette destination`;
     if (!TYPES_ETAPES[e.type].pour.includes(point.type)) return `étape ${n} : une étape « ${e.type} » se joue avec un personnage`;
+    // Réplique du compagnon (#484), publique et facultative
+    const replique = texte(e.replique, 200);
+    const commun = { type: e.type, consigne, texte: question, point: point.id, ...(replique ? { replique } : {}) };
     if (e.type === 'collecte') {
         const collecte = lireCollecte(e, n, { pointDe, objets });
-        return typeof collecte === 'string' ? collecte : { type: e.type, consigne, texte: question, point: point.id, ...collecte };
+        return typeof collecte === 'string' ? collecte : { ...commun, ...collecte };
     }
     const choix = liste(e.choix).map((c) => objet(c)).map((c) => ({ texte: texte(c.texte, 120), reaction: texte(c.reaction, 300) }));
     if (choix.length < BORNES_MISSIONS.choixMin || choix.length > BORNES_MISSIONS.choixMax) {
@@ -72,7 +75,7 @@ function lireEtape(e0, n, { pointDe, pnjMission, objets }) {
     }
     // Le joueur répond par le numéro du choix : un choix vide ne peut pas être retiré sans changer les numéros
     if (choix.some((c) => !c.texte)) return `étape ${n} : un choix sans texte`;
-    return { type: e.type, consigne, texte: question, point: point.id, choix };
+    return { ...commun, choix };
 }
 
 /**

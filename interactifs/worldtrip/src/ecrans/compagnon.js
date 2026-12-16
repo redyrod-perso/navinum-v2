@@ -84,17 +84,19 @@ export function bulleCompagnon() {
 
 /**
  * Panneau « Demander à Lou » (bouton ou touche C) : sa tête et son nom, puis les demandes : « Où aller ? »
- * (gratuit), « Rien, merci ». `actions` : { ouAller(), rien(), surFermer() }. Chaque demande ferme le panneau.
+ * (gratuit), « Un indice · −5 XP » (seulement pendant une étape de mission : `indice` = { numero, total } avec
+ * `total` null tant que le serveur ne l'a pas dit ; null sinon), « Rien, merci ». `actions` : { ouAller(),
+ * demanderIndice(), rien(), surFermer() }. Chaque demande ferme le panneau.
  */
-export function ouvrirDemande(nom, { ouAller, rien, surFermer }) {
+export function ouvrirDemande(nom, { ouAller, rien, indice = null, demanderIndice, surFermer }) {
     let panneau = null;
-    const demande = (texte, action, principal = false) => el('button', {
+    const demande = (contenu, action, principal = false) => el('button', {
         type: 'button', class: `nv-bouton wt-demande__bouton${principal ? ' nv-bouton--principal' : ''}`,
         onclick: () => {
             panneau.fermer();
             action?.();
         },
-    }, texte);
+    }, ...[contenu].flat());
     panneau = ouvrirPanneau({
         titre: `Demander à ${nom}`,
         classe: 'wt-panneau--demande',
@@ -103,6 +105,8 @@ export function ouvrirDemande(nom, { ouAller, rien, surFermer }) {
                 el('span', {}, `${nom} ne connaît pas les réponses, mais sait toujours où aller.`)),
             el('div', { class: 'wt-panneau__actions wt-demande__actions' },
                 demande('Où aller ?', ouAller, true),
+                indice ? demande(['Un indice · −5 XP', el('span', { class: 'wt-demande__detail nv-petit' },
+                    `indice ${indice.numero}${indice.total ? ` sur ${indice.total}` : ''}`)], demanderIndice) : null,
                 demande('Rien, merci', rien)),
         ],
         surFermer,
