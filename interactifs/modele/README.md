@@ -10,7 +10,8 @@ npm run dev                               # Vite ; /build, /theme et /config.js 
 ```
 
 - `public/navinum.json` : manifeste (configuration, énigmes avec solution **secrète**, épreuve, gamification et
-  médaille, places de la partie).
+  médaille, places de la partie, onglets du formulaire de l'admin `x-navinum.ui.onglets` : « Partie » et « Énigmes »,
+  #410 ; `joueursMax`, `modeBorne` et `bandeau` vont d'eux-mêmes dans l'onglet Général).
 - **Places de la partie** (`x-navinum.joueurs`, à la racine du `configSchema`) : le modèle déclare
   `{ "min": 1, "max": 8, "seul": true }`. À régler pour chaque jeu, par exemple :
   - `{ "min": 2, "max": 4 }` : jeu à deux joueurs au moins, quatre au plus, sans « Jouer seul » ;

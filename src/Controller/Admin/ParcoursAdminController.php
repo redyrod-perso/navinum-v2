@@ -13,6 +13,7 @@ use App\Service\ConfigSchema;
 use App\Service\JsonLisible;
 use App\Service\LaunchService;
 use App\Service\MediasConfiguration;
+use App\Service\OngletsConfiguration;
 use App\TempsReel\TempsReel;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
@@ -35,6 +36,7 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 #[IsGranted('ROLE_ORGANISATEUR')]
 final class ParcoursAdminController extends AbstractCrudController
 {
+    use OngletsConfigurationTrait;
     use OrganisateurScopeTrait;
 
     private const ID = '[0-9a-f-]{36}';
@@ -121,9 +123,19 @@ final class ParcoursAdminController extends AbstractCrudController
         $parcours = $this->findEntity($id);
         $catalogue = $this->em->getRepository(Interactif::class)->findBy([], ['libelle' => \SortDirection::Ascending]);
 
+        // Onglets de la configuration de chaque étape (#410), chacun ouvert directement par `?onglet=`
+        $onglets = [];
+        foreach ($parcours->getParcoursInteractifs() as $pi) {
+            $schema = $pi->getInteractif()->getConfigSchema();
+            if (null !== $schema && ConfigSchema::isSchema($schema)) {
+                $onglets[(string) $pi->getId()] = OngletsConfiguration::onglets($schema);
+            }
+        }
+
         return $this->render('admin/parcours/show.html.twig', [
             'parcours' => $parcours,
             'catalogue' => $catalogue,
+            'onglets' => $onglets,
             // Fil en direct (canal privé, #95) : autorisation limitée au topic du parcours, envoyée au hub par la
             // librairie dans l'en-tête Authorization (pas de cookie : le hub peut être sur un autre domaine)
             'fil' => $this->tempsReel->abonnement([$topic = LaunchService::parcoursEventsTopic((string) $parcours->getId())]) + ['topics' => ['evenements' => $topic]],
@@ -156,7 +168,10 @@ final class ParcoursAdminController extends AbstractCrudController
         $pi = $this->findPlacement($id, $placement);
         $schema = $pi->getInteractif()->getConfigSchema();
         $isSchema = null !== $schema && ConfigSchema::isSchema($schema);
+        // Valeurs reprises de l'interactif, avec les défauts des réglages communs (#410) : jamais enregistrées ici
+        $base = $isSchema ? OngletsConfiguration::base($schema, $pi->getInteractif()->getConfigurationEffective()) : $pi->getInteractif()->getConfigurationEffective();
         $errors = [];
+        $parOnglet = [];
         $submitted = null;
 
         if ($request->isMethod('POST')) {
@@ -175,13 +190,19 @@ final class ParcoursAdminController extends AbstractCrudController
             if (!\is_array($config) || ([] !== $config && array_is_list($config))) {
                 $errors[] = JsonLisible::erreur($submitted) ?? 'La configuration doit être un objet JSON : { … }.';
             } elseif ($isSchema) {
-                $errors = ConfigSchema::messages($schema, $config); // champs nommés par leur titre (#225)
-                $errors = [...$errors, ...$this->medias->erreurs($schema, $config, $pi->getInteractif())]; // médiathèque (#148) ou image livrée (#183)
+                // Secret laissé masqué dans le JSON d'un onglet : il garde sa valeur (#410)
+                $config = OngletsConfiguration::restaurerSecrets(OngletsConfiguration::schemaComplet($schema), $config, $pi->getEffectiveConfig());
+                // Le tout est validé, avec les réglages communs ; messages rangés par onglet, champs nommés par leur titre (#225)
+                $parOnglet = OngletsConfiguration::erreursParOnglet($schema, $config);
+                if ([] !== ($medias = $this->medias->erreurs($schema, $config, $pi->getInteractif()))) { // médiathèque (#148) ou image livrée (#183)
+                    $parOnglet['complet'] = [...$parOnglet['complet'] ?? [], ...$medias];
+                }
+                $errors = array_merge(...array_values($parOnglet));
             }
 
             if ([] === $errors) {
                 // Seuls les réglages propres au parcours : le reste suit la configuration de l'interactif (#97)
-                $ecarts = ConfigSchema::difference($pi->getInteractif()->getConfigurationEffective(), $config);
+                $ecarts = ConfigSchema::difference($base, $config);
                 $pi->setConfig([] === $ecarts ? null : $ecarts);
                 $this->em->flush();
                 $this->launch->publishConfig($pi);
@@ -194,9 +215,9 @@ final class ParcoursAdminController extends AbstractCrudController
         return $this->render('admin/parcours/config.html.twig', [
             'placement' => $pi,
             'titre_repli' => Portail::titreDepuis(null, $pi->getEffectiveConfig(), $schema ?? [], $pi->getInteractif()->getLibelle()), // titre vide
-            'schema' => $isSchema ? $this->medias->schemaEditeur($schema, $pi->getInteractif()) : null, // images : livrées (#183) et médiathèque (#148)
-            'config' => $submitted ?? json_encode((object) $pi->getEffectiveConfig(), \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
+            'config' => $submitted ?? json_encode((object) ConfigSchema::merge($base, $pi->getConfig() ?? []), \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
             'errors' => $errors,
+            ...$this->vueOnglets($request, $isSchema ? $schema : null, $pi->getInteractif(), $base, $parOnglet),
         ]);
     }
 

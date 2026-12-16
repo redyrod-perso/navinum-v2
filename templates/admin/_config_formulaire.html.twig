@@ -1,26 +1,80 @@
-{# Formulaire de configuration généré depuis le JSON Schema de l'interactif (parcours, interactif #97).
-   Variables : schema, config (JSON), errors, csrf_id, annuler (adresse), reinitialiser (question de confirmation). #}
+{# Formulaire de configuration généré depuis le JSON Schema de l'interactif (parcours, interactif #97), en onglets (#410).
+   Variables : schema, onglets, onglet (ouvert), erreurs_onglets, config (JSON), errors, csrf_id, annuler (adresse),
+   reinitialiser (question de confirmation), reprise (« de l'interactif » ou « du manifeste »). #}
+{% set titres = {complet: 'Configuration complète'} %}
+{% for o in onglets %}{% set titres = titres|merge({(o.id): o.titre}) %}{% endfor %}
 {% if errors is not empty %}
-<div class="alert alert-danger"><strong>La configuration n'est pas valide :</strong>
-    <ul class="mb-0">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+<div class="alert alert-danger" id="config-erreurs-serveur"><strong>La configuration n'est pas valide{{ erreurs_onglets is not empty ? ' : voir les onglets marqués' }}.</strong>
+    <ul class="mb-0">
+    {% if erreurs_onglets is not empty %}
+        {% for id, messages in erreurs_onglets %}{% for e in messages %}<li><span class="fw-semibold">{{ titres[id] ?? id }}</span> · {{ e }}</li>{% endfor %}{% endfor %}
+    {% else %}
+        {% for e in errors %}<li>{{ e }}</li>{% endfor %}
+    {% endif %}
+    </ul>
 </div>
 {% endif %}
 
 <form method="post" id="config-form">
     <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
     {% if schema %}
-        <div class="card mb-3"><div class="card-body"><div id="config-editor"></div></div></div>
-        <details class="mb-3">
-            <summary class="text-secondary small">Voir / modifier en JSON</summary>
-            <textarea class="form-control font-monospace mt-2" name="config" id="config-json" rows="14" spellcheck="false">{{ config }}</textarea>
-            <button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="apply-json">Appliquer le JSON au formulaire</button>
-        </details>
+        {# Configuration composée à partir des onglets (valeurs réelles, secrets compris) : c'est elle qui est envoyée #}
+        <textarea class="d-none" name="config" id="config-json" aria-hidden="true" tabindex="-1">{{ config }}</textarea>
+        <ul class="nav nav-tabs" role="tablist" id="config-onglets" aria-label="Onglets de la configuration">
+            {% for o in onglets|merge([{id: 'complet', titre: 'Configuration complète'}]) %}
+            {% set nb = (erreurs_onglets[o.id] ?? [])|length %}
+            <li class="nav-item" role="presentation">
+                <button type="button" class="nav-link{{ o.id == onglet ? ' active' }}" role="tab" id="onglet-{{ o.id }}" data-onglet="{{ o.id }}"
+                        aria-controls="panneau-{{ o.id }}" aria-selected="{{ o.id == onglet ? 'true' : 'false' }}" tabindex="{{ o.id == onglet ? 0 : -1 }}">
+                    {% if o.id == 'complet' %}<i class="bi bi-braces" aria-hidden="true"></i> {% endif %}{{ o.titre }}
+                    <span class="badge rounded-pill text-bg-danger{{ nb ? '' : ' d-none' }}" data-compteur>{{ nb }}<span class="visually-hidden"> erreur(s)</span></span>
+                </button>
+            </li>
+            {% endfor %}
+        </ul>
+        {% for o in onglets %}
+        <section class="border border-top-0 rounded-bottom p-3 mb-3" role="tabpanel" id="panneau-{{ o.id }}" aria-labelledby="onglet-{{ o.id }}" tabindex="0" data-panneau="{{ o.id }}" {{ o.id != onglet ? 'hidden' }}>
+            <div class="alert alert-danger{{ erreurs_onglets[o.id] is defined ? '' : ' d-none' }}" role="alert" tabindex="-1" data-erreurs>
+                {% if erreurs_onglets[o.id] is defined %}<p class="fw-semibold mb-1">À corriger dans cet onglet :</p><ul class="mb-0">{% for e in erreurs_onglets[o.id] %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+            <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+                <div class="btn-group btn-group-sm" role="group" aria-label="Vue de l'onglet {{ o.titre }}">
+                    <button type="button" class="btn btn-outline-secondary active" aria-pressed="true" data-vue="formulaire"><i class="bi bi-ui-checks" aria-hidden="true"></i> Formulaire</button>
+                    <button type="button" class="btn btn-outline-secondary" aria-pressed="false" data-vue="json"><i class="bi bi-braces" aria-hidden="true"></i> JSON</button>
+                </div>
+                <span class="small text-secondary" data-resume></span>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" data-revenir-onglet><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Tout l'onglet : valeurs {{ reprise }}</button>
+            </div>
+            <div data-formulaire><div data-editeur></div></div>
+            <div data-json hidden>
+                <label class="form-label small text-secondary" for="json-{{ o.id }}">Seulement les réglages de l'onglet « {{ o.titre }} » (valeurs effectives ; secrets masqués « ••• », gardés tels quels)</label>
+                <textarea class="form-control font-monospace" id="json-{{ o.id }}" rows="14" spellcheck="false" data-texte></textarea>
+                <div class="d-flex gap-2 mt-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-verifier>Vérifier</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-appliquer>Appliquer au formulaire</button>
+                </div>
+                <div class="small mt-2" role="status" data-retour></div>
+            </div>
+        </section>
+        {% endfor %}
+        <section class="border border-top-0 rounded-bottom p-3 mb-3" role="tabpanel" id="panneau-complet" aria-labelledby="onglet-complet" tabindex="0" data-panneau="complet" {{ 'complet' != onglet ? 'hidden' }}>
+            {% if erreurs_onglets.complet is defined %}
+            <div class="alert alert-danger" role="alert"><ul class="mb-0">{% for e in erreurs_onglets.complet %}<li>{{ e }}</li>{% endfor %}</ul></div>
+            {% endif %}
+            <label class="form-label small text-secondary" for="json-complet">La configuration entière, composée à partir des onglets (secrets masqués « ••• », gardés tels quels). Les clés que le schéma ne connaît pas sont conservées.</label>
+            <textarea class="form-control font-monospace" id="json-complet" rows="18" spellcheck="false" data-texte></textarea>
+            <div class="d-flex gap-2 mt-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-verifier>Vérifier</button>
+                <button type="button" class="btn btn-sm btn-outline-primary" data-appliquer>Appliquer aux onglets</button>
+            </div>
+            <div class="small mt-2" role="status" data-retour></div>
+        </section>
     {% else %}
         <textarea class="form-control font-monospace mb-3" name="config" id="config-json" rows="18" spellcheck="false">{{ config }}</textarea>
     {% endif %}
     <div class="d-flex flex-wrap gap-2">
         <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Enregistrer</button>
         <a class="btn btn-outline-secondary" href="{{ annuler }}">Annuler</a>
-        <button class="btn btn-outline-warning ms-auto" type="submit" name="reset" value="1" formnovalidate onclick="return confirm('{{ reinitialiser|e('js') }}');">Réinitialiser</button>
+        <button class="btn btn-outline-warning ms-auto" type="submit" name="reset" value="1" formnovalidate onclick="return confirm('{{ reinitialiser|e('js') }}');"><i class="bi bi-arrow-counterclockwise"></i> Tout revenir aux valeurs {{ reprise }}</button>
     </div>
 </form>

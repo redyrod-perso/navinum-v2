@@ -13,9 +13,9 @@
     {% if not schema %}Cet interactif ne déclare pas de JSON Schema : la configuration se saisit directement en JSON.{% endif %}
 </p>
 
-{{ include('admin/_config_formulaire.html.twig', {csrf_id: 'configuration' ~ interactif.id, annuler: path('admin_interactif_index'), reinitialiser: 'Revenir aux valeurs par défaut du manifeste ?'}) }}
+{{ include('admin/_config_formulaire.html.twig', {csrf_id: 'configuration' ~ interactif.id, annuler: path('admin_interactif_index'), reinitialiser: 'Revenir aux valeurs par défaut du manifeste pour tous les réglages ?', reprise: 'du manifeste'}) }}
 {% endblock %}
 
 {% block javascripts %}
-{{ include('admin/_config_script.html.twig') }}
+{{ include('admin/_config_script.html.twig', {reprise: 'du manifeste'}) }}
 {% endblock %}
