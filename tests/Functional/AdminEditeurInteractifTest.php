@@ -9,7 +9,9 @@ use App\Entity\Organisateur;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
 use App\Entity\User;
+use App\Service\EditeurInteractif;
 use App\Service\ManifestImporter;
+use App\Service\MediasConfiguration;
 use App\Tests\Traits\DatabaseTestTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -158,6 +160,18 @@ final class AdminEditeurInteractifTest extends WebTestCase
         $crawler = $this->client->request('GET', self::url($placement).'?onglet=editeur');
         $this->assertSelectorTextContains('#editeur-indisponible', 'ne s\'ouvre que pour un interactif hébergé');
         $this->assertCount(0, $crawler->filter('iframe'));
+    }
+
+    public function testInteractifsSurLOrigineDeLAdminRefuses(): void
+    {
+        $interactif = $this->interactif();
+        $c = $this->client->getContainer();
+        // INTERACTIFS_URL mal réglé (même origine que l'admin) : l'iframe `allow-same-origin` sortirait de son bac à sable
+        $editeurs = new EditeurInteractif($c->get(MediasConfiguration::class), (string) $c->getParameter('kernel.project_dir'), 'https://musee.example/');
+        $vue = $editeurs->vue($interactif, self::SCHEMA, 'https://musee.example');
+        $this->assertArrayNotHasKey('adresse', $vue);
+        $this->assertStringContainsString('autre origine que l\'admin', $vue['erreur']);
+        $this->assertArrayHasKey('adresse', $editeurs->vue($interactif, self::SCHEMA, 'https://admin.musee.example'));
     }
 
     public function testConfigurationProposeeInvalideRefuseeParLeServeur(): void

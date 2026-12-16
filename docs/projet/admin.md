@@ -42,7 +42,8 @@
   vérifiées, réponses vers cette origine seulement) : lecture de la configuration composée (secrets masqués `•••`),
   configuration proposée reportée dans les onglets et vérifiée (erreurs affichées dans l'onglet et rendues à la
   page), médiathèque dans un `<dialog>` (`MediasConfiguration::catalogue`). Rien n'est enregistré par l'éditeur : le
-  serveur valide tout à « Enregistrer ». Page absente du build ou interactif externe : message, pas d'iframe. Droits :
+  serveur valide tout à « Enregistrer ». Page absente du build, interactif externe ou `INTERACTIFS_URL` sur l'origine de
+  l'admin (l'iframe sortirait de son bac à sable) : message, pas d'iframe. Droits :
   ceux de la page de configuration (organisateur limité à ses expositions). Côté jeu : `api.editeur` (kit).
   Les droits par onglet viendront avec #466.
 - **CRUD de l'admin (#227)** :

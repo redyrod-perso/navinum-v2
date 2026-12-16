@@ -76,6 +76,10 @@ final class EditeurInteractif
         if (!$interactif->isHeberge()) {
             return ['page' => $page, 'erreur' => 'L\'éditeur du jeu ne s\'ouvre que pour un interactif hébergé par Navinum.'];
         }
+        // L'iframe a `allow-scripts allow-same-origin` : sur l'origine de l'admin, la page en sortirait (cookies, DOM)
+        if (self::origine($this->interactifsUrl) === self::origine($origineAdmin)) {
+            return ['page' => $page, 'erreur' => 'L\'éditeur du jeu ne s\'ouvre que si les interactifs sont servis sur une autre origine que l\'admin (INTERACTIFS_URL).'];
+        }
         $dossier = realpath($this->racine.'/public'.rtrim($interactif->getDossier(), '/'));
         $fichier = false !== $dossier ? realpath($dossier.'/'.$page) : false;
         if (false === $fichier || !str_starts_with($fichier, $dossier.\DIRECTORY_SEPARATOR) || !is_file($fichier)) {
