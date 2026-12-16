@@ -39,7 +39,8 @@
   « Onglets : » du parcours) ouvre cette page du build dans un `iframe` sur le sous-domaine des interactifs
   (`sandbox="allow-scripts allow-same-origin"`, chargé à l'ouverture de l'onglet, `?admin=<origine de l'admin>`).
   Dialogue par `postMessage` seulement (`assets/admin/editeur.js`, origine des interactifs et fenêtre de l'iframe
-  vérifiées, réponses vers cette origine seulement) : lecture de la configuration composée (secrets masqués `•••`),
+  vérifiées, réponses vers cette origine seulement) : lecture de la configuration composée (secrets masqués `•••`, sauf si la déclaration porte `"secrets": true`, #412 :
+  un éditeur qui place les zones secrètes d'une scène doit les voir),
   configuration proposée reportée dans les onglets et vérifiée (erreurs affichées dans l'onglet et rendues à la
   page), médiathèque dans un `<dialog>` (`MediasConfiguration::catalogue`). Rien n'est enregistré par l'éditeur : le
   serveur valide tout à « Enregistrer ». Page absente du build, interactif externe ou `INTERACTIFS_URL` sur l'origine de

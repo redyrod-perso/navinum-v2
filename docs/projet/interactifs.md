@@ -608,6 +608,9 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
 - Données : jeu `data/jeux/sept-differences` (interactif, deux scènes avec leurs 7 différences secrètes, exposition
   « Œil de lynx au musée », parcours course et coopératif, médailles). Images générées par IA (FLUX.2 Klein), puis
   composées : image d'origine = médiane des retouches, image modifiée = zones changées collées (zones vérifiées à l'œil).
+- **Éditeur des scènes et des zones dans l'admin (1.7.0, #412)** : onglet « Éditeur du jeu » de la configuration
+  (`x-navinum.editeur`, `"secrets": true` pour voir les zones) : images de la médiathèque, zones posées et déplacées
+  à la souris, au doigt ou au clavier, contrôle, aperçu jouable sans partie ni score. Détails : README du jeu et kit.
 
 ### Dévoilement (#177)
 

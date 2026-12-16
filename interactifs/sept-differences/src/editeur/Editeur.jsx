@@ -176,7 +176,7 @@ export default function Editeur({ api }) {
             <nav className="nv-rangee sde-scenes" aria-label="Scènes">
                 {scenes.map((s, i) => (
                     <button key={i} type="button" className={`nv-bouton${i === courante ? ' nv-bouton--principal' : ''}`} aria-pressed={i === courante} onClick={() => ouvrirScene(i)}>
-                        {s.titre || s.id || `Scène ${i + 1}`}
+                        {s.titre || s.id || `Scène ${i + 1}`}{'difficile' === s.niveau ? ' · difficile' : ''}
                     </button>
                 ))}
                 <button type="button" className="nv-bouton nv-bouton--discret" onClick={() => { setScenes((s) => ajouterScene(s)); ouvrirScene(scenes.length); setAnnonce('Scène ajoutée.'); }}>+ Ajouter une scène</button>

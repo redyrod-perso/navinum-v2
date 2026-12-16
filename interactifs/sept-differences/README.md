@@ -25,6 +25,15 @@ npm run dev     # serveur Vite ; /build et /theme sont relayés vers le Navinum 
   réservée (aucun saut de mise en page), outils (agrandir, réduire, indice) en boutons-icônes ronds : sous les images
   en portrait, en bas de la bande des coins à gauche en paysage. Sur téléphone, le titre de la scène n'est lu que par
   les lecteurs d'écran pendant la partie. Règles `nv-avec-bandeau` retirées.
+- **Éditeur des scènes et des zones (1.7.0, #412)** : page `editeur/index.html` (`src/editeur/`, React), ouverte par
+  l'admin dans l'onglet « Éditeur du jeu » de la configuration (déclarée par `x-navinum.editeur`, avec
+  `"secrets": true` pour recevoir les zones en clair). Choix des deux images dans la médiathèque ; un appui pose une
+  zone, on la fait glisser, sa poignée règle le rayon ; au clavier, Entrée pose une zone au centre, Page suivante /
+  précédente en choisit une, flèches (Maj : pas fin) la déplacent, + et − règlent le rayon, Suppr la retire. Contrôle :
+  7 zones, aucune hors de l'image, aucun chevauchement fort (centres plus proches que la moitié de la somme des
+  rayons), libellé présent. « Jouer cette scène » : aperçu avec le composant du jeu, vérifié dans la page (même règle
+  que le serveur : rayon + tolérance), sans partie ni score. « Reporter dans l'admin » puis « Enregistrer » : le serveur
+  valide tout. Logique pure dans `src/logique/editeur.js` (`tests/editeur.test.js`).
 - Logique de partie : `api.multijoueur.partie({ interactif })`, `partie.demarrer(scene, { epreuve })`,
   `partie.verifier({ x, y })`, `partie.indice()` ; le serveur décide des trouvailles, du chrono et du gagnant.
 - Logique côté jeu, sans React ni DOM, testée par `npm test` (`tests/logique.test.js`) : `src/logique/viseur.js`
