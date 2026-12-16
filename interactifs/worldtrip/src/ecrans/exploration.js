@@ -42,12 +42,16 @@ export function ecranExploration(actions, destination) {
     });
     const detail = el('div', { class: 'wt-mission__detail' });
     const bandeau = el('section', { class: 'wt-mission', 'aria-label': 'Mission en cours', hidden: true }, pastille, detail);
+    // Équipe du voyage à plusieurs (#406) : un joueur par ligne (avatar ou initiale à sa couleur, nom, statut) ; en
+    // paysage court, les pastilles seules (styles.css). Cachée en jouant seul.
+    const listeEquipe = el('ul', { class: 'wt-equipe__liste' });
+    const equipe = el('section', { class: 'wt-equipe', 'aria-label': 'Équipe', hidden: true }, listeEquipe);
     // La scène prend le focus à l'entrée (main.js) : les raccourcis Tab et Entrée y sont ceux du jeu
     const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, calque);
     const racine = el('section', { class: 'wt-jeu', 'aria-label': titre },
         zone,
         el('header', { class: 'wt-hud' },
-            el('div', { class: 'wt-hud__titres' }, el('h1', { class: 'wt-hud__titre' }, titre), compteur, ips, bandeau),
+            el('div', { class: 'wt-hud__titres' }, el('h1', { class: 'wt-hud__titre' }, titre), compteur, ips, bandeau, equipe),
             el('nav', { class: 'wt-hud__boutons', 'aria-label': 'Exploration' },
                 bouton('Autour de moi', actions.autour, 'Tab'),
                 bouton('Carnet', actions.carnet, 'J'),
@@ -70,6 +74,10 @@ export function ecranExploration(actions, destination) {
         return reperes.get(id);
     };
 
+    /** Noms au-dessus des autres joueurs : une étiquette par joueur, réutilisée d'une image à l'autre. */
+    const noms = new Map();
+    const STATUTS = { present: '', parti: ' · parti', revenu: ' · de retour' };
+
     return {
         racine,
         canvas,
@@ -91,6 +99,50 @@ export function ecranExploration(actions, destination) {
                         class: i < b.faites ? 'wt-mission__pas wt-mission__pas--fait' : i === b.faites ? 'wt-mission__pas wt-mission__pas--courant' : 'wt-mission__pas',
                     }))),
                 el('p', { class: 'wt-mission__consigne nv-petit' }, b.consigne));
+        },
+        /**
+         * Liste de l'équipe : `membres` = [{ nom, initiale, couleur, moi, leader, statut, avatar }]
+         * (src/logique/equipe.js) ; vide : cachée (voyage seul).
+         */
+        equipe(membres) {
+            equipe.hidden = membres.length === 0;
+            const { avatar } = window.NavinumAPI ?? {};
+            listeEquipe.replaceChildren(...membres.map((m) => {
+                const visage = m.avatar && avatar
+                    ? avatar.element(m.avatar, { taille: 28 })
+                    : el('span', { class: 'wt-equipe__initiale', 'aria-hidden': 'true' }, m.initiale);
+                return el('li', {
+                    class: `wt-equipe__membre wt-equipe__membre--${m.statut}`,
+                    style: `--wt-couleur: var(--nv-joueur-${m.couleur})`,
+                },
+                el('span', { class: 'wt-equipe__pastille' }, visage),
+                el('span', { class: 'wt-equipe__nom' }, m.moi ? `${m.nom} (vous)` : m.nom,
+                    el('span', { class: 'wt-equipe__statut' }, STATUTS[m.statut] ?? '')));
+            }));
+        },
+        /**
+         * Noms au-dessus des autres joueurs : `liste` = [{ nom, initiale, couleur, ecran: { x, y } | null, estompe }].
+         * Visuels seulement (la liste de l'équipe et les annonces en tiennent lieu).
+         */
+        noms(liste) {
+            const vus = new Set();
+            for (const j of liste) {
+                vus.add(j.nom);
+                if (!noms.has(j.nom)) {
+                    const noeud = el('div', { class: 'wt-nom', style: `--wt-couleur: var(--nv-joueur-${j.couleur})` },
+                        el('span', { class: 'wt-nom__initiale' }, j.initiale), el('span', { class: 'wt-nom__texte' }, j.nom));
+                    calque.append(noeud);
+                    noms.set(j.nom, noeud);
+                }
+                const noeud = noms.get(j.nom);
+                noeud.hidden = !j.ecran;
+                if (!j.ecran) continue;
+                noeud.style.transform = `translate(${j.ecran.x.toFixed(1)}px, ${j.ecran.y.toFixed(1)}px)`;
+                noeud.classList.toggle('wt-nom--estompe', Boolean(j.estompe));
+            }
+            for (const [nom, noeud] of noms) {
+                if (!vus.has(nom)) { noeud.remove(); noms.delete(nom); }
+            }
         },
         /** Bouton d'action : « Parler · Rosa » quand un point est à portée, caché sinon. */
         action(texte) {

@@ -30,7 +30,7 @@ export const AIDE_TACTILE = [
 export const listeAide = (lignes) => el('ul', { class: 'wt-aide' },
     lignes.map(([touche, action]) => el('li', {}, el('strong', {}, touche), ` : ${action}`)));
 
-export function ouvrirMenu(options, { surChanger, surFermer }) {
+export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true }) {
     const changer = (cle, valeur) => {
         options = { ...options, [cle]: valeur };
         surChanger(options);
@@ -69,9 +69,10 @@ export function ouvrirMenu(options, { surChanger, surFermer }) {
                     onchange: (e) => changer('reduit', e.target.checked),
                 }),
                 el('span', {}, 'Réduire les mouvements')),
-            radios('couleur', 'Couleur de votre personnage',
+            // À plusieurs (#406), chaque joueur a la couleur de son rang dans la partie : pas de choix
+            couleurLibre ? radios('couleur', 'Couleur de votre personnage',
                 [1, 2, 3, 4, 5, 6].map((n) => [n, `Couleur ${n}`, `--wt-pastille: var(--nv-joueur-${n})`]),
-                options.couleur, 'couleur', Number),
+                options.couleur, 'couleur', Number) : null,
             el('details', { class: 'wt-menu__aide' },
                 el('summary', {}, 'Aide'),
                 el('h3', { class: 'wt-panneau__sous-titre' }, 'Au clavier et à la souris'),

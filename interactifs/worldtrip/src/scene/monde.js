@@ -23,6 +23,7 @@ import { niveauEchelle, plafondIps, surveillerDebit } from '../logique/qualite.j
 import { angleVers } from '../logique/proximite.js';
 import { commandeVers, nouveauTrajet, suivreTrajet } from '../logique/trajet.js';
 import { progresModeles } from '../logique/chargement.js';
+import { departDuRang } from '../logique/equipe.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination } from '../logique/voyage.js';
 
 const MODELES = ['modeles/personnage.glb', 'modeles/objets.glb'];
@@ -34,10 +35,11 @@ const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
  * objets posés sur ses emplacements (src/logique/voyage.js) ; `couleurs` : ciel et eau du thème (main.js, variables
  * --nv-*), à défaut ceux de la scène ; le ciel et la brume ont la même couleur (au loin, le décor se fond dans le
  * ciel). `onProgres(fraction)` suit le téléchargement des modèles (src/logique/chargement.js) ; `ramasses` : objets déjà dans le
- * carnet (absents de la place) ; `onImage()` est appelée après chaque image rendue (repères, bouton d'action).
+ * carnet (absents de la place) ; `onImage()` est appelée après chaque image rendue (repères, bouton d'action) ; `rang` :
+ * rang du joueur dans la partie à plusieurs (#406), qui décale son point de départ.
  */
 export async function creerMonde(canvas, {
-    mobile, reduit, qualite, couleur, couleurs = {}, scene: plan, points = [], ramasses = [],
+    mobile, reduit, qualite, couleur, couleurs = {}, scene: plan, points = [], ramasses = [], rang = 0,
     onProgres, onQualite, onIps, onImage,
 }) {
     // Anticrénelage seulement sur ordinateur ; le rendu suit la densité de l'écran, réglée ensuite par le cran
@@ -157,6 +159,47 @@ export async function creerMonde(canvas, {
         allureJouee = allure;
     };
 
+    // Autres joueurs du voyage (#406) : une copie du personnage chacun (matières clonées : t-shirt à sa couleur),
+    // créée à sa première position, placée à chaque image par la source donnée par le jeu (positions interpolées)
+    const autres = new Map();
+    let sourceAutres = null;
+    const autre = (nom, rgb) => {
+        if (!autres.has(nom)) {
+            const copie = perso.instantiateModelsToScene((n) => `autre-${autres.size}-${n}`, true);
+            const racineAutre = copie.rootNodes[0];
+            racineAutre.rotationQuaternion = null;
+            const maillages = racineAutre.getChildMeshes();
+            for (const m of maillages) {
+                m.isPickable = false;
+                if (m.material?.name.split('-').pop() === 'vetement' && rgb) m.material.albedoColor = lineaire(rgb);
+            }
+            const groupes = Object.fromEntries(copie.animationGroups.map((g) => [g.name.split('-').pop(), g]));
+            for (const g of copie.animationGroups) g.stop();
+            autres.set(nom, { racine: racineAutre, maillages, groupes, allure: null, estompe: false });
+        }
+        return autres.get(nom);
+    };
+    const placerAutres = (maintenant) => {
+        const vus = new Set();
+        for (const p of sourceAutres?.(maintenant) ?? []) {
+            const a = autre(p.nom, p.couleur);
+            vus.add(p.nom);
+            a.racine.setEnabled(true);
+            a.racine.position.set(p.x, 0, p.z);
+            a.racine.rotation.y = p.angle;
+            if (p.allure !== a.allure && a.groupes[p.allure]) {
+                a.groupes[a.allure]?.stop();
+                a.groupes[p.allure].start(true, 1);
+                a.allure = p.allure;
+            }
+            if (Boolean(p.estompe) !== a.estompe) {
+                a.estompe = Boolean(p.estompe);
+                for (const m of a.maillages) m.visibility = a.estompe ? 0.4 : 1;
+            }
+        }
+        for (const [nom, a] of autres) if (!vus.has(nom)) a.racine.setEnabled(false);
+    };
+
     // Eau qui scintille (effet du cran de qualité, jamais avec les mouvements réduits), teintée par le thème
     const eaux = decor.materials.filter((m) => m.name === 'eau' || m.name === 'mer-claire');
     for (const m of eaux) m.unfreeze?.();
@@ -177,7 +220,8 @@ export async function creerMonde(canvas, {
     };
     appliquer(debit.cran);
 
-    const etat = { x: plan.depart.x, z: plan.depart.z, angle: plan.depart.angle, allure: 'repos' };
+    // À plusieurs (#406), chacun part à côté du départ selon son rang dans la partie
+    const etat = { ...departDuRang(plan.depart, rang, obstacles, plan.limites), allure: 'repos' };
     let recul = 5;
     let commandes = null;
     let reglagesCamera = null;
@@ -238,6 +282,7 @@ export async function creerMonde(canvas, {
             jouer(pas.allure);
         }
         placer();
+        placerAutres(maintenant);
         if (effets) {
             const v = 0.25 + 0.2 * Math.sin(maintenant / 600);
             for (const m of eaux) teinteEau.scaleToRef(v, m.emissiveColor);
@@ -297,6 +342,13 @@ export async function creerMonde(canvas, {
             if (point && trajet) finTrajet(false);
             occupe = Boolean(point);
             if (point) etat.angle = angleVers(etat, point);
+        },
+        /**
+         * Autres joueurs (#406) : `source(maintenant)` rend, à chaque image, ceux à montrer : [{ nom, couleur (rgb),
+         * x, z, angle, allure, estompe }] ; un joueur absent de la liste est caché.
+         */
+        suivreAutres(source) {
+            sourceAutres = source;
         },
         /** Objets mis dans le carnet : ils quittent la place (modèle et obstacle). */
         retirerObjets,

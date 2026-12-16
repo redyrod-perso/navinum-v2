@@ -8,6 +8,9 @@
  * solo par mission, src/partie.js), indices, explications révélées, reprise après un rechargement (partie 1) ; étape
  * collecte (« Donner… » un objet du carnet), repères de mission, onglet « Missions » du carnet, XP et médailles par les
  * règles du manifeste (événement `mission.terminee`, partie 2).
+ * Lot 4 (#406, partie 1/2) : voyage à plusieurs (2 à 8 joueurs, chacun sur son appareil) : entrée par les écrans
+ * communs de la librairie, partie de voyage, autres joueurs en 3D (couleur, nom), liste de l'équipe, départ ensemble
+ * vers la destination suivante, reprise après un rechargement (src/groupe.js).
  *
  * Organisation :
  * - src/scenes/ : catalogue des scènes (plan de chaque destination : obstacles, départ, emplacements nommés, #387) ;
@@ -35,7 +38,7 @@ import { ouvrirMenu } from './ecrans/menu.js';
 import {
     ouvrirEtape, ouvrirMessage, ouvrirMission, ouvrirReussite,
 } from './ecrans/missions.js';
-import { panneauOuvert } from './ecrans/panneau.js';
+import { fermerPanneau, panneauOuvert } from './ecrans/panneau.js';
 import { ecouterCommandes } from './interface/commandes.js';
 import { cameraDepart } from './logique/camera.js';
 import {
@@ -54,6 +57,10 @@ import {
     commencerMission, demanderIndice, preparerPartie, quitterPartie, repondre, reprendrePartie, signalerFin,
 } from './partie.js';
 import { SCENES, SCENE_PAR_DEFAUT } from './scenes/index.js';
+import {
+    afficherEntree, apresImage, autresJoueurs, brancherGroupe, enGroupe, maCouleur, membres, monRang, oublierPositions,
+    partirEnGroupe, reprendreGroupe,
+} from './groupe.js';
 
 api.onError((info) => console.warn(`[${etatLocal.nom}] ${info.code} :`, info.message));
 
@@ -70,6 +77,12 @@ const jeu = {
     marques: { offres: new Set(), cible: null },
     /** Mission en cours perdue au rechargement (délai de retour passé) : son titre, annoncé à l'entrée. */
     interrompue: null,
+    /**
+     * Voyage à plusieurs (#406) : destination où reprendre le voyage seul (la mémoire garde celle-ci, pas celle du
+     * groupe), et destination du groupe reçue pendant un chargement (on y va dès l'entrée).
+     */
+    repriseSeul: 0,
+    attendue: null,
 };
 /** Destination jouée : { rang, scene (plan du catalogue), titre, accueil, points } (src/logique/voyage.js). */
 const ici = () => jeu.voyage[jeu.destination];
@@ -106,7 +119,7 @@ async function lireLaMemoire() {
 let ecriture = Promise.resolve();
 function sauver() {
     if (!jeu.garde) return;
-    const etat = memoireAEcrire(jeu);
+    const etat = memoireAEcrire({ ...jeu, destination: enGroupe() ? jeu.repriseSeul : jeu.destination });
     ecriture = ecriture.then(() => api.memoire.ecrire(etat)).catch((e) => {
         console.warn(`[${etatLocal.nom}] carnet non enregistré :`, e);
     });
@@ -134,24 +147,93 @@ async function demarrer() {
     Object.assign(jeu, lireMemoire(await lireLaMemoire(), jeu.voyage));
     // `?qualite=` (essais) l'emporte sur le réglage gardé
     if (etatLocal.qualite !== 'auto') jeu.options.qualite = etatLocal.qualite;
-    await retrouverMission();
-    await chargerDestination();
+    await entrerDansLeVoyage(etatLocal.config);
 }
 
 /**
- * Missions (#392) : une mission en cours avant un rechargement est retrouvée par `partie.reprendre()` (étape = score de
+ * Voyage à plusieurs (#406) : avec un joueur connecté (pas sur une borne, appareil partagé), les écrans communs
+ * d'entrée en partie (créer, rejoindre, jouer seul). Ouvert par un lien d'invitation sans joueur : connexion par le
+ * portail. Page rechargée : la partie de voyage reprend (sinon la mission solo en cours, comme avant).
+ */
+async function entrerDansLeVoyage(config) {
+    const aPlusieurs = !config.modeBorne;
+    if (aPlusieurs && !jeu.joueur && api.multijoueur.codeInvitation()) {
+        jeu.joueur = await api.auth.exigerJoueur().catch(() => null);
+        jeu.garde = Boolean(jeu.joueur);
+        if (jeu.garde) Object.assign(jeu, lireMemoire(await api.memoire.lire().catch(() => null), jeu.voyage));
+    }
+    jeu.repriseSeul = jeu.destination;
+    const groupePossible = aPlusieurs && jeu.garde;
+    let etat = null;
+    if (jeu.garde) {
+        preparerPartie(etatLocal.interactif);
+        if (groupePossible) brancherGroupe(branchements, etatLocal.interactif);
+        try {
+            etat = await reprendrePartie();
+        } catch (e) {
+            console.warn(`[${etatLocal.nom}] partie non retrouvée :`, e);
+        }
+    }
+    if (groupePossible && reprendreGroupe(etat)) return;
+    await retrouverMission(etat);
+    // Une mission solo en cours se termine seul ; sinon, le choix : seul ou à plusieurs
+    if (groupePossible && !jeu.missions.enCours) afficherEntree();
+    else await chargerDestination();
+}
+
+/** Branchements du voyage à plusieurs (src/groupe.js). */
+const branchements = {
+    destination: () => jeu.destination,
+    voyage: () => jeu.voyage,
+    limites: () => ici().scene.limites,
+    avatar: () => jeu.joueur?.avatarReglages ?? null,
+    seul: () => chargerDestination(),
+    /** La partie de voyage commence ou reprend, à la destination du groupe. */
+    entrer: (rang) => {
+        // Une mission solo d'avant n'a plus de partie : elle reprendra au début (missions à plusieurs : partie 2)
+        if (jeu.missions.enCours) {
+            jeu.interrompue = missionsDuVoyage(jeu.voyage).find((m) => m.id === jeu.missions.enCours.id)?.titre ?? null;
+            jeu.missions = { ...jeu.missions, enCours: null };
+        }
+        jeu.destination = rang;
+        chargerDestination();
+    },
+    suivre: suivreLeGroupe,
+    equipe: () => jeu.ecran?.equipe(membres()),
+    fin: (message) => {
+        jeu.repriseSeul = jeu.destination;
+        jeu.attendue = null;
+        annoncer(message);
+        if (!jeu.monde) return;
+        jeu.ecran.equipe([]);
+        jeu.ecran.noms([]);
+        jeu.monde.teindre(couleurTheme(`--nv-joueur-${jeu.options.couleur}`));
+        sauver();
+        if (panneauOuvert()) return;
+        avantPanneau();
+        ouvrirMessage('Voyage à plusieurs', message, { surFermer: apresPanneau });
+    },
+};
+
+/** Un joueur du groupe est parti vers la destination `rang` : tout le monde le suit (panneau ouvert refermé). */
+function suivreLeGroupe(rang) {
+    if (!jeu.monde) {
+        jeu.attendue = rang; // destination en chargement : on y va dès l'entrée
+        return;
+    }
+    fermerPanneau();
+    annoncer(`L’équipe part pour ${jeu.voyage[rang]?.titre ?? 'la destination suivante'}.`);
+    allerA(rang);
+}
+
+/**
+ * Missions (#392) : une mission en cours avant un rechargement est retrouvée par `partie.reprendre()` (`etat`, lu par
+ * entrerDansLeVoyage() ; étape = score de
  * la partie). Partie finie entre-temps (dernière réponse juste) : la mission est réussie. Partie perdue (délai de retour
  * passé) : la mission est à reprendre au début, auprès du même personnage.
  */
-async function retrouverMission() {
+async function retrouverMission(etat) {
     if (!jeu.garde || !missionsDuVoyage(jeu.voyage).length) return;
-    preparerPartie(etatLocal.interactif);
-    let etat = null;
-    try {
-        etat = await reprendrePartie();
-    } catch (e) {
-        console.warn(`[${etatLocal.nom}] partie de la mission non retrouvée :`, e);
-    }
     const memo = jeu.missions.enCours;
     const mission = etat ? missionDeLaPartie(jeu.voyage, etat) : null;
     const ici0 = ici().index;
@@ -204,7 +286,9 @@ async function chargerDestination() {
             mobile: etatLocal.mobile,
             reduit: mouvementsReduits(jeu.options, etatLocal.reduit),
             qualite: jeu.options.qualite,
-            couleur: couleurTheme(`--nv-joueur-${jeu.options.couleur}`),
+            // À plusieurs, chacun a la couleur de son rang dans la partie (distincte jusqu'à 6) ; seul, celle du menu
+            couleur: couleurTheme(`--nv-joueur-${maCouleur() ?? jeu.options.couleur}`),
+            rang: monRang(),
             couleurs: couleursDuTheme(),
             scene: destination.scene,
             points: destination.points,
@@ -241,11 +325,13 @@ function entrer(exploration, monde) {
         actif: () => !panneauOuvert(),
         raccourcis: { interagir, carnet, autour, menu },
     });
+    jeu.monde.suivreAutres(autresJoueurs);
     jeu.monde.demarrer(jeu.commandes, jeu.commandes.camera);
     // Le bouton « Entrer » a disparu : le focus va à la scène (raccourcis du jeu), pas au premier bouton du bandeau
     exploration.zone.focus({ preventScroll: true });
     appliquerMouvementsReduits();
     exploration.compteur(compteObjets(jeu.carnet, destination));
+    exploration.equipe(membres());
     majBandeau();
     // Arrivée dans la destination : le lieu entre dans le carnet
     if (!jeu.carnet.lieux.includes(cleLieu(destination))) {
@@ -261,14 +347,31 @@ function entrer(exploration, monde) {
         'Tab : autour de moi.',
     ].filter(Boolean).join(' '));
     jeu.interrompue = null;
+    // Le groupe est parti pendant le chargement : on le suit
+    if (enGroupe() && jeu.attendue !== null && jeu.attendue !== jeu.destination) {
+        const rang = jeu.attendue;
+        jeu.attendue = null;
+        allerA(rang);
+        return;
+    }
+    jeu.attendue = null;
     // `?debug` : état du personnage et de la caméra lisibles dans la console (recette, mesures)
     if (etatLocal.debug) {
         window.worldtrip = { personnage: jeu.monde.etat, camera: jeu.commandes.camera, jeu };
     }
 }
 
-/** Point de sortie : on quitte cette destination pour la suivante (elle devient celle de la reprise). */
+/**
+ * Point de sortie : on quitte cette destination pour la suivante (elle devient celle de la reprise). À plusieurs,
+ * toute l'équipe part (état partagé : chacun suit, suivreLeGroupe()).
+ */
 function partir() {
+    if (enGroupe()) partirEnGroupe();
+    else allerA(jeu.destination + 1);
+}
+
+/** Quitte la destination jouée pour celle de rang `rang`. */
+function allerA(rang) {
     // Une mission en cours ne se joue qu'ici : elle est abandonnée (elle reste à faire si le voyage recommence)
     if (jeu.missions.enCours) {
         jeu.missions = { ...jeu.missions, enCours: null };
@@ -277,7 +380,8 @@ function partir() {
     jeu.commandes.arreter();
     jeu.monde.arreter();
     jeu.monde = null;
-    jeu.destination += 1;
+    jeu.destination = rang;
+    oublierPositions();
     sauver();
     chargerDestination();
 }
@@ -303,6 +407,8 @@ function miseAJourInterface() {
             annoncer(`${libelle(proche)}, à portée. ${etatLocal.mobile ? `Bouton ${verbe(proche)}` : `E : ${verbe(proche).toLowerCase()}`}.`);
         }
     }
+    // Voyage à plusieurs : ma position aux autres, leurs noms au-dessus de leurs personnages
+    apresImage(jeu.monde, jeu.ecran);
 }
 
 /** Un panneau s'ouvre : commandes relâchées, joystick masqué. Il se ferme : le personnage reprend sa marche libre. */
@@ -312,7 +418,7 @@ function avantPanneau() {
 }
 function apresPanneau() {
     if (jeu.ecran?.joystick) jeu.ecran.joystick.hidden = false;
-    jeu.monde.occuper(null);
+    jeu.monde?.occuper(null); // null : panneau refermé parce que le groupe part (monde déjà arrêté)
 }
 
 /* ------------------------------------------------------------------------------------------------------------
@@ -416,6 +522,7 @@ async function finirMission(mission) {
 /** Ce qui empêche d'accepter une mission, ou null. */
 function missionBloquee() {
     if (!jeu.garde) return 'Les missions se jouent avec un joueur connecté : ouvrez le voyage depuis le portail Navinum.';
+    if (enGroupe()) return 'Les missions à plusieurs arrivent bientôt : pour l’instant, jouez-les en voyage seul.';
     const autre = missionEnCours();
     return autre ? `Finissez d’abord votre mission en cours : « ${autre.titre} ».` : null;
 }
@@ -442,7 +549,8 @@ function interagir() {
     if (point.type === 'sortie') {
         const mission = missionEnCours();
         ouvrirSortie(point, jeu.voyage[jeu.destination + 1], {
-            avertissement: mission ? `Votre mission « ${mission.titre} » n’est pas finie : elle sera abandonnée.` : null,
+            avertissement: mission ? `Votre mission « ${mission.titre} » n’est pas finie : elle sera abandonnée.`
+                : enGroupe() ? 'Toute l’équipe partira avec vous.' : null,
             surPartir: partir,
             surFermer: apresPanneau,
         });
@@ -497,11 +605,12 @@ function menu() {
     avantPanneau();
     const avant = jeu.options;
     ouvrirMenu(jeu.options, {
+        couleurLibre: !enGroupe(), // à plusieurs, la couleur est celle du rang dans la partie
         surChanger: (options) => {
             const ancien = jeu.options;
             jeu.options = options;
             if (options.qualite !== ancien.qualite) jeu.monde.reglerQualite(options.qualite);
-            if (options.couleur !== ancien.couleur) jeu.monde.teindre(couleurTheme(`--nv-joueur-${options.couleur}`));
+            if (options.couleur !== ancien.couleur && !enGroupe()) jeu.monde.teindre(couleurTheme(`--nv-joueur-${options.couleur}`));
             if (options.reduit !== ancien.reduit) appliquerMouvementsReduits();
         },
         surFermer: () => {

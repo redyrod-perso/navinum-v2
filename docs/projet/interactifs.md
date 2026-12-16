@@ -134,7 +134,7 @@ créateur et d'un invité, lancer) sont fournis par la librairie : `api.multijou
 créateur partage (Web Share API, sinon copie du lien ; aucun champ qui affiche le lien). Mode d'emploi :
 `docs/projet/kit-developpeur.md`. Jeux passés aux écrans communs (#426, partie 2) : Quiz 1.5.0, 7 différences 1.5.0,
 Dévoilement 1.12.0, Archives oubliées 0.13.0, malle à ranger 0.8.0 (plus de liste de groupes ni de salle d'attente
-propre au jeu) ; WorldTrip avec #406, le modèle `interactifs/modele` pas encore. Ce que le jeu règle lui-même : le choix
+propre au jeu) ; WorldTrip 0.8.0 (#406, partie 1/2 : « Jouer seul » y garde le voyage solo, sans partie). Ce que le jeu règle lui-même : le choix
 de la scène (7 différences) ou du thème (Quiz) dans un panneau ouvert par « Lancer la partie », le niveau de départ
 (Dévoilement), « Jouer seul » (bot ajouté par le serveur, ou entraînement des Archives).
 
@@ -268,7 +268,8 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   `attente`. Règle pour les jeux : aucune attente d'annonce sans relecture (kit du développeur).
   Appliquée (partie 3/3, librairie 0.65.0) : salle d'attente des écrans communs (`depart`, pour tous les jeux qui les
   utilisent : quiz, 7 différences, Archives oubliées, Malle à ranger, Dévoilement), salon du modèle, manches et fins
-  de Dévoilement, état de départ et pause de la Malle à ranger. WorldTrip joue seul : rien à attendre.
+  de Dévoilement, état de départ et pause de la Malle à ranger. WorldTrip (#406) : salle d'attente des écrans communs ;
+  le départ du groupe vers la destination suivante est un état (destination de l'état partagé), relu à la reprise.
 - **Arbitre ou hôte en veille** (#441, librairie 0.66.0) : le hub ne sort un abonné de la présence que quand sa
   connexion se ferme. Un téléphone en veille ne la ferme pas : elle reste ouverte jusqu'à ce que le hub échoue à
   écrire (battement toutes les 40 s, mais une écriture dans le tampon du système ne bloque pas) ou atteigne la durée
@@ -286,7 +287,8 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   (départ, votes, fin d'entrepôt, caisses orphelines : `estArbitre()`), toutes par `partie.arbitre()` et écrites par
   `etatPartage.modifier()` (état relu avant d'écrire, tâche déjà faite non refaite). Quiz, 7 différences et Archives
   oubliées n'ont pas de tâche d'arbitre (chaque joueur avance seul, le serveur arbitre l'épreuve ; le départ est
-  donné par le créateur au salon) ; WorldTrip joue seul.
+  donné par le créateur au salon) ; WorldTrip (#406) : l'arbitre écrit seulement le battement de l'état partagé
+  (`avecVie()`, toutes les 5 min au plus).
 - **Présence** : API d'abonnements de Mercure (`subscriptions` dans le Caddyfile) ; le jeton porte `{ joueur }`.
   `api.tempsReel.suivre(abonnement, { presence: true, onPresence })`.
 - **Protocole Mercure 0.x** (`protocol_version: '0.x'` dans `config/packages/mercure.yaml`, mercure-bundle ≥ 0.6
@@ -1095,7 +1097,7 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
   chargement et retrait du jeu de données) ; `JeuMalleARangerGamificationTest` (XP et médailles sur les valeurs du
   serveur, jamais celles du navigateur).
 
-### WorldTrip (#373, lots 1 à 3)
+### WorldTrip (#373, lots 1 à 4)
 
 Voyages éducatifs en 3D (12-18 ans) : `interactifs/worldtrip`, identifiant `321b5d33-b5da-446b-9b93-089f113df25a`,
 moteur **Babylon.js** (kit : « Babylon.js pour la 3D », #372). Lot 1 : un joueur explore une destination, « Le
@@ -1180,6 +1182,19 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   maison en JavaScript, testées (`npm test`).
 - Aucun échange avec Navinum au lot 1 en dehors de la configuration, du bandeau, du joueur (`api.auth.reprendre()`)
   et de sa mémoire (`api.memoire`) : pas d'événement, pas de gamification.
+- **Voyage à plusieurs** (0.8.0, #406, partie 1/2) : `x-navinum.joueurs` `{ min: 1, max: 8, seul: true }` ; joueur
+  connecté (pas en mode borne) : écrans communs d'entrée en partie (`api.multijoueur.entree`) ; « Jouer seul » garde le
+  voyage solo (une partie par mission, comme au lot 3). Le créateur lance une **partie de voyage** sans épreuve
+  (variante `@voyage`, jamais un identifiant de mission), qui dure tout le voyage. Positions par `partie.positions()`
+  (signal `pos` : centimètres, angle, allure, destination ; 4 par seconde au plus, battement de 3 s), interpolées
+  (`creerSuivi()`, 350 ms de retard) ; chaque autre joueur est une copie du personnage à la couleur `--nv-joueur-n` de
+  son rang (n = rang modulo 6), son nom et son initiale au-dessus ; départ décalé selon le rang. Liste de l'équipe
+  dans le HUD (avatar #404 lu dans l'état partagé, sinon initiale ; « parti », « de retour », annoncés). **État
+  partagé** : `destination` (quelqu'un prend la sortie : toute l'équipe part, panneaux refermés ; un joueur en
+  chargement y va dès l'entrée), `avatars`, `vie` (battement de l'arbitre toutes les 5 min : la partie n'est
+  abandonnée qu'après 15 min **sans écriture**, et les signaux n'en sont pas). Reprise : `partie.reprendre()` ramène
+  dans la partie, à la destination du groupe. La mémoire garde la destination du voyage seul. Missions à plusieurs,
+  « prêts », vocaux : partie 2/2. Tests : `tests/equipe.test.js`.
 
 ### Emplacement des interactifs (#116)
 
