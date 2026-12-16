@@ -1,5 +1,5 @@
 /*
- * Voyage à plusieurs (#406, partie 1/2), sans DOM ni Babylon.js : testé par `npm test`.
+ * Voyage à plusieurs (#406), sans DOM ni Babylon.js : testé par `npm test`.
  *
  * - Partie de voyage : une partie de groupe (`api.multijoueur.partie`) démarrée sans épreuve, avec la variante
  *   `VOYAGE` (une partie solo de mission a pour variante l'identifiant de la mission, qui ne commence jamais par `@`).
@@ -8,9 +8,15 @@
  * - État partagé du voyage : destination du groupe (tous partent ensemble), avatars des joueurs (#404 : la liste des
  *   joueurs d'une partie ne porte pas ceux des autres), battement qui garde la partie en vie pendant l'exploration.
  * - Équipe : couleur et initiale de chaque joueur, statut (présent, parti, revenu) et annonces d'arrivée et de départ.
+ * - Missions à plusieurs (partie 2/2) : une épreuve partagée de la partie de voyage par mission (`epreuveSuivante()`,
+ *   lancée par le leader après une proposition écrite dans l'état partagé) ; étape, indices et explications communs,
+ *   lus dans l'état de la partie (`missionDuGroupe()`).
+ * - Destination suivante : chacun se dit « prêt » (état partagé) ; tout le monde présent prêt, l'équipe part ; le leader
+ *   peut forcer le départ `DELAI_FORCER` ms après le premier « prêt ».
  */
 
 import { avancer } from './deplacement.js';
+import { ID_MISSION, cleEpreuve, missionsDuVoyage } from './missions.js';
 
 /** Variante de la partie de voyage (une mission solo a pour variante son identifiant, `[a-z0-9-]`). */
 export const VOYAGE = '@voyage';
@@ -156,12 +162,27 @@ export function departDuRang(depart, rang, obstacles, limites) {
  * État partagé du voyage
  * ---------------------------------------------------------------------------------------------------------- */
 
-/** État partagé relu sans confiance : { destination (rang valable), avatars: { nom: réglages }, vie }. */
+/** Délai (ms) après le premier « prêt » au bout duquel le leader peut faire partir l'équipe. */
+export const DELAI_FORCER = 30 * 1000;
+/** Longueur maximale d'un nom de joueur relu dans l'état partagé. */
+const NOM_MAX = 60;
+const estNom = (n) => typeof n === 'string' && n.length > 0 && n.length <= NOM_MAX;
+
+/**
+ * État partagé relu sans confiance : { destination (rang valable), avatars: { nom: réglages }, vie,
+ * proposition: { mission, par } | null, prets: { depuis, noms, a } | null }.
+ */
 export function lireVoyageCommun(brut, nombreDestinations) {
     const b = brut && typeof brut === 'object' ? brut : {};
     const d = Number.isInteger(b.destination) && b.destination >= 0 && b.destination < nombreDestinations ? b.destination : 0;
     const avatars = b.avatars && typeof b.avatars === 'object' && !Array.isArray(b.avatars) ? b.avatars : {};
-    return { destination: d, avatars, vie: Number.isFinite(b.vie) ? b.vie : 0 };
+    const p = b.proposition;
+    const proposition = p && typeof p === 'object' && typeof p.mission === 'string' && ID_MISSION.test(p.mission) && estNom(p.par)
+        ? { mission: p.mission, par: p.par } : null;
+    const r = b.prets;
+    const prets = r && typeof r === 'object' && r.depuis === d && Array.isArray(r.noms) && Number.isFinite(r.a)
+        ? { depuis: d, noms: [...new Set(r.noms.filter(estNom))].slice(0, 8), a: r.a } : null;
+    return { destination: d, avatars, vie: Number.isFinite(b.vie) ? b.vie : 0, proposition, prets };
 }
 
 /** Erreur levée dans `etatPartage.modifier()` quand il n'y a rien à écrire (l'écriture est abandonnée). */
@@ -174,7 +195,123 @@ export class RienAEcrire extends Error {}
 export function partirEnsemble(brut, depuis, nombreDestinations) {
     const commun = lireVoyageCommun(brut, nombreDestinations);
     if (commun.destination !== depuis || depuis + 1 >= nombreDestinations) throw new RienAEcrire();
-    return { ...(brut ?? {}), destination: depuis + 1 };
+    // Les « prêts » et la proposition de mission valaient pour la destination quittée
+    const { prets, proposition, ...reste } = brut ?? {};
+    return { ...reste, destination: depuis + 1 };
+}
+
+/** Tous les joueurs présents (`presents` : noms) sont-ils prêts ? */
+const tousPrets = (noms, presents) => presents.length > 0 && presents.every((n) => noms.includes(n));
+
+/**
+ * Le joueur `moi` est prêt à partir de la destination `depuis` (`etatPartage.modifier()`). Le premier « prêt » date
+ * le départ (`a`, horloge commune) ; quand tous les joueurs `presents` le sont, l'équipe part (même écriture). Déjà
+ * prêt, ou l'équipe est déjà partie : `RienAEcrire`.
+ */
+export function marquerPret(brut, { depuis, moi, presents, nombreDestinations, maintenant }) {
+    const commun = lireVoyageCommun(brut, nombreDestinations);
+    if (commun.destination !== depuis || depuis + 1 >= nombreDestinations) throw new RienAEcrire();
+    const avant = commun.prets ?? { depuis, noms: [], a: maintenant };
+    if (avant.noms.includes(moi)) throw new RienAEcrire();
+    const prets = { ...avant, noms: [...avant.noms, moi] };
+    if (tousPrets(prets.noms, presents)) return partirEnsemble(brut, depuis, nombreDestinations);
+    return { ...(brut ?? {}), prets };
+}
+
+/**
+ * Un joueur est parti (ou revenu) : si tous les présents restants sont prêts, l'équipe part (écrit par l'arbitre).
+ * Sinon `RienAEcrire`.
+ */
+export function departSiTousPrets(brut, { depuis, presents, nombreDestinations }) {
+    const commun = lireVoyageCommun(brut, nombreDestinations);
+    if (commun.destination !== depuis || !commun.prets || !tousPrets(commun.prets.noms, presents)) throw new RienAEcrire();
+    return partirEnsemble(brut, depuis, nombreDestinations);
+}
+
+/**
+ * Compteur « 2/3 prêts » de la destination : { prets, total, moiPret, forcer (le leader peut faire partir l'équipe),
+ * attente (ms avant de pouvoir forcer) }, ou null (personne n'est prêt). `membres` : liste de l'équipe
+ * (`membresDeLEquipe()`) ; seuls les présents comptent.
+ */
+export function compteDesPrets(commun, membres, maintenant) {
+    if (!commun.prets) return null;
+    const presents = membres.filter((m) => m.statut !== 'parti');
+    const moi = membres.find((m) => m.moi);
+    const prets = presents.filter((m) => commun.prets.noms.includes(m.nom)).length;
+    const attente = Math.max(0, commun.prets.a + DELAI_FORCER - maintenant);
+    return {
+        prets,
+        total: presents.length,
+        moiPret: Boolean(moi && commun.prets.noms.includes(moi.nom)),
+        forcer: Boolean(moi?.leader) && attente === 0,
+        attente,
+    };
+}
+
+/** Texte du compteur : « 2/3 prêts » (« 1/3 prêt »). */
+export const texteDesPrets = ({ prets, total }) => `${prets}/${total} prêt${prets > 1 ? 's' : ''}`;
+
+/** Noms des joueurs présents (pas partis) de l'équipe. */
+export const nomsPresents = (membres) => membres.filter((m) => m.statut !== 'parti').map((m) => m.nom);
+
+/** Le joueur `par` propose la mission `mission` (identifiant) au leader. Même proposition déjà là : `RienAEcrire`. */
+export function avecProposition(brut, mission, par) {
+    const p = brut?.proposition;
+    if (p && p.mission === mission) throw new RienAEcrire();
+    return { ...(brut ?? {}), proposition: { mission, par } };
+}
+
+/** La proposition est retirée (mission lancée, ou refusée par le leader) ; aucune : `RienAEcrire`. */
+export function sansProposition(brut) {
+    if (!brut?.proposition) throw new RienAEcrire();
+    const { proposition, ...reste } = brut;
+    return reste;
+}
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Missions à plusieurs : une épreuve partagée de la partie de voyage par mission
+ * ---------------------------------------------------------------------------------------------------------- */
+
+const textesIndices = (liste) => (Array.isArray(liste) ? liste : [])
+    .map((i) => (typeof i?.texte === 'string' ? i.texte : '')).filter(Boolean);
+
+/**
+ * Mission de l'équipe d'après l'état de la partie de voyage (`etat.epreuve`), ou null (aucune, ou plus dans la
+ * configuration). → { mission, rang (rang de l'épreuve dans la partie), etape (première étape pas encore réglée),
+ * fini, indices (textes révélés de l'étape en cours), n (indices demandés par l'équipe pour la mission), explications
+ * (des étapes réglées, dans l'ordre), resolus: Map rang de l'étape → { joueur, solution } }.
+ */
+export function missionDuGroupe(voyage, etat) {
+    const e = etat?.epreuve;
+    if (!estVoyage(etat) || !e || typeof e.cle !== 'string') return null;
+    const mission = missionsDuVoyage(voyage).find((m) => cleEpreuve(m) === e.cle) ?? null;
+    if (!mission) return null;
+    const total = mission.etapes.length;
+    const resolus = new Map();
+    for (const r of Array.isArray(e.resolus) ? e.resolus : []) {
+        if (!Number.isInteger(r?.index) || r.index < 0 || r.index >= total) continue;
+        const sol = r.revele?.solution;
+        resolus.set(r.index, {
+            joueur: typeof r.joueur === 'string' ? r.joueur : '',
+            solution: (Array.isArray(sol) ? sol : [sol]).filter((v) => typeof v === 'string' || Number.isInteger(v)).map(String),
+            explication: typeof r.revele?.explication === 'string' ? r.revele.explication : '',
+        });
+    }
+    let etape = 0;
+    while (etape < total && resolus.has(etape)) etape += 1;
+    const parEtape = e.indices && typeof e.indices === 'object' ? e.indices : {};
+    const n = Object.values(parEtape).reduce((somme, liste) => somme + textesIndices(liste).length, 0);
+    const explications = [...resolus.keys()].sort((a, b) => a - b).map((i) => resolus.get(i).explication).filter(Boolean);
+    return {
+        mission,
+        rang: Number.isInteger(e.rang) ? e.rang : 1,
+        etape,
+        fini: Boolean(e.fin) || etape >= total,
+        indices: textesIndices(parEtape[etape]),
+        n,
+        explications,
+        resolus,
+    };
 }
 
 /** Avatar du joueur `nom` dans l'état partagé (#404) ; déjà là, ou aucun : `RienAEcrire`. */
@@ -251,4 +388,33 @@ export function membresDeLEquipe(etat, statuts, avatars = {}) {
 /** Texte d'une annonce d'équipe (lecteurs d'écran, message du HUD). */
 export function texteEvenement({ type, nom }) {
     return type === 'parti' ? `${nom} a quitté le voyage pour le moment.` : `${nom} est de retour.`;
+}
+
+/**
+ * Consignes d'équipe du HUD : [{ texte, actions }] (vide : rien à afficher). `actions` : boutons à montrer, parmi
+ * `lancer` et `refuser` (leader, mission proposée), `pret` (pas encore prêt) et `forcer` (leader, délai passé).
+ * `commun` : état partagé relu ; `membres` : liste de l'équipe ; `mission` : `missionDuGroupe()` ou null ;
+ * `titre(id)` : titre d'une mission du voyage (ou null : plus dans la configuration).
+ */
+export function consignesDeLEquipe({ commun, membres, mission, maintenant, titre }) {
+    const lignes = [];
+    const moi = membres.find((m) => m.moi);
+    const leader = membres.find((m) => m.leader);
+    const p = commun.proposition;
+    const nomMission = p ? titre(p.mission) : null;
+    if (p && nomMission && (!mission || mission.fini)) {
+        const qui = p.par === moi?.nom ? 'Vous proposez' : `${p.par} propose`;
+        lignes.push(moi?.leader
+            ? { texte: `${qui} la mission « ${nomMission} ».`, actions: ['lancer', 'refuser'] }
+            : { texte: `${qui} la mission « ${nomMission} » : ${leader ? `${leader.nom} va la lancer` : 'en attente du leader'}.`, actions: [] });
+    }
+    const prets = compteDesPrets(commun, membres, maintenant);
+    if (prets) {
+        const attente = moi?.leader && !prets.forcer ? ` · départ forcé possible dans ${Math.ceil(prets.attente / 1000)} s` : '';
+        lignes.push({
+            texte: `Destination suivante : ${texteDesPrets(prets)}${prets.moiPret ? '' : ' (pas vous)'}${attente}.`,
+            actions: [...(prets.moiPret ? [] : ['pret']), ...(prets.forcer ? ['forcer'] : [])],
+        });
+    }
+    return lignes;
 }

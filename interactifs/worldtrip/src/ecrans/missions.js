@@ -11,15 +11,16 @@ import { ouvrirPanneau } from './panneau.js';
 /**
  * Mission confiée : « Nouvelle mission », titre, introduction du PNJ, consignes des étapes ; « Accepter » et « Plus
  * tard ». `bloque` : raison de ne pas pouvoir l'accepter (autre mission en cours, pas de joueur connecté), affichée à
- * la place du bouton. `surAccepter()` est appelé après la fermeture du panneau.
+ * la place du bouton. `surAccepter()` est appelé après la fermeture du panneau. `texteAccepter` : à plusieurs, « Proposer à
+ * l'équipe » (un joueur qui n'est pas le leader).
  */
-export function ouvrirMission(point, mission, { bloque = null, surAccepter, surFermer }) {
+export function ouvrirMission(point, mission, { bloque = null, texteAccepter = 'Accepter', surAccepter, surFermer }) {
     let accepte = false;
     let panneau = null;
     const idIntro = 'wt-mission-intro';
     const accepter = bloque ? null : el('button', {
         type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => { accepte = true; panneau.fermer(); },
-    }, 'Accepter');
+    }, texteAccepter);
     panneau = ouvrirPanneau({
         titre: 'Nouvelle mission',
         classe: 'wt-panneau--mission wt-panneau--defile',
@@ -56,6 +57,8 @@ const imageObjet = (objet) => objet.image ?? `images/${objet.forme}.svg`;
  * erreur (réseau) est dite dans le panneau, sans rien perdre. Étape réussie : le panneau montre l'explication et
  * « Étape suivante » (ou « Terminer la mission »), qui le ferme. `pnj` : le point du personnage de la mission (sa
  * réaction à une réponse fausse). Collecte : un objet faux est rendu (il reste dans le carnet).
+ * Rend { panneau, resolue({ par, texte, explication }), indices(textes) } : à plusieurs (#406), l'étape réglée par un
+ * coéquipier (sa réponse et l'explication s'affichent, comme une bonne réponse) et les indices révélés à l'équipe.
  */
 export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indices, repondre, demanderIndice, surFermer }) {
     const etape = mission.etapes[rang];
@@ -76,6 +79,7 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
         listeIndices.append(el('li', {}, t));
         encart.hidden = false;
     };
+    const vusIndices = () => [...listeIndices.children].map((li) => li.textContent);
     indices.forEach(ajouterIndice);
     const boutonIndice = el('button', { type: 'button', class: 'nv-bouton wt-etape__indice', onclick: () => indice() }, 'Indice');
     const choix = el('div', { class: `wt-dialogue__choix wt-etape__choix${collecte ? ' wt-etape__choix--objets' : ''}` });
@@ -111,6 +115,22 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
     }
     choix.append(...boutons);
 
+    /** Étape réussie (par moi, ou par un coéquipier) : l'explication et « Étape suivante ». */
+    function reussir(bravo, explication) {
+        fini = true;
+        const continuer = el('button', {
+            type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => panneau.fermer(),
+        }, derniere ? 'Terminer la mission' : 'Étape suivante');
+        statut.replaceChildren(...[
+            el('p', { class: 'wt-etape__bravo' }, bravo),
+            explication ? el('div', { class: 'wt-etape__savais' },
+                el('p', { class: 'wt-etape__encart-titre nv-petit' }, 'Le savais-tu ?'), el('p', {}, explication)) : null,
+        ].filter(Boolean));
+        choix.replaceChildren();
+        actions.replaceChildren(continuer);
+        continuer.focus();
+    }
+
     async function choisir(reponse, bouton) {
         if (fini || enAttente() || bouton.disabled) return;
         occupe(true);
@@ -129,18 +149,7 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
                 (boutons.find((b) => !b.disabled) ?? boutonIndice).focus();
                 return;
             }
-            fini = true;
-            const continuer = el('button', {
-                type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => panneau.fermer(),
-            }, derniere ? 'Terminer la mission' : 'Étape suivante');
-            statut.replaceChildren(...[
-                el('p', { class: 'wt-etape__bravo' }, `${collecte ? 'Objet donné' : 'Bonne réponse'} : ${reponse.texte}`),
-                explication ? el('div', { class: 'wt-etape__savais' },
-                    el('p', { class: 'wt-etape__encart-titre nv-petit' }, 'Le savais-tu ?'), el('p', {}, explication)) : null,
-            ].filter(Boolean));
-            choix.replaceChildren();
-            actions.replaceChildren(continuer);
-            continuer.focus();
+            reussir(`${collecte ? 'Objet donné' : 'Bonne réponse'} : ${reponse.texte}`, explication);
         } catch (e) {
             console.warn(e);
             statut.replaceChildren(el('p', { class: 'nv-alerte nv-alerte--erreur' }, 'Réponse non envoyée (connexion ?). Réessayez.'));
@@ -160,7 +169,8 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
                 statut.replaceChildren(el('p', { class: 'nv-doux' }, 'Pas d’autre indice pour cette étape.'));
                 return;
             }
-            ajouterIndice(r.texte);
+            // À plusieurs, l'état de la partie a pu l'apporter avant la réponse (indices(), ci-dessous)
+            if (!vusIndices().includes(r.texte)) ajouterIndice(r.texte);
             // L'encart le montre ; la zone de statut le fait lire
             statut.replaceChildren(el('p', { class: 'nv-lecteur' }, `Indice : ${r.texte}`));
             const vus = listeIndices.children.length;
@@ -191,7 +201,21 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
         focus: boutons.find((b) => !b.disabled) ?? boutonIndice,
         surFermer,
     });
-    return panneau;
+    return {
+        panneau,
+        resolue({ par, texte: reponse, explication }) {
+            if (fini) return;
+            const quoi = collecte ? 'a donné' : 'a répondu';
+            reussir(reponse ? `${par} ${quoi} : ${reponse}` : `${par} a réussi l’étape.`, explication);
+        },
+        indices(textes) {
+            const vus = vusIndices();
+            textes.filter((t) => !vus.includes(t)).forEach((t) => {
+                ajouterIndice(t);
+                statut.replaceChildren(el('p', { class: 'nv-lecteur' }, `Indice : ${t}`));
+            });
+        },
+    };
 }
 
 /** Message simple (mission impossible à commencer…) avec « Fermer ». */

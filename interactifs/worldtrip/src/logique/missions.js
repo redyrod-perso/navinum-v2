@@ -176,6 +176,25 @@ export function reponsesDeLEtape(etape, destination, ramasses = []) {
 }
 
 /**
+ * Texte de la bonne réponse d'une étape, d'après sa solution révélée par le serveur (`revele.solution`, épreuve
+ * partagée : montrée à toute l'équipe) : le texte du choix (quiz, dialogue) ou le nom de l'objet donné (collecte) ; ''
+ * si rien ne correspond.
+ */
+export function texteDeLaReponse(etape, solutions, destination) {
+    for (const v of solutions) {
+        if (etape.type !== 'collecte') {
+            const choix = etape.choix[Number(v) - 1];
+            if (choix) return choix.texte;
+            continue;
+        }
+        const [scene, id] = String(v).split('/');
+        const point = scene === destination.scene.id ? destination.points.find((p) => p.type === 'objet' && p.id === id) : null;
+        if (point) return point.donnees.nom;
+    }
+    return '';
+}
+
+/**
  * Repères de mission de la destination : `offres` (identifiants des PNJ qui ont une mission à confier, seulement sans
  * mission en cours : on n'en accepte qu'une à la fois) et `cible` (le point de l'étape en cours, ou null).
  */
