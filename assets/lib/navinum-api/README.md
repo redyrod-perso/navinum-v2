@@ -509,6 +509,9 @@ const image = await api.editeur.choisirMedia({ actuel: config.image }); // { val
 - `proposer()` reporte la configuration dans les onglets de l'admin et rend les erreurs du schéma ; rien n'est
   enregistré avant « Enregistrer » dans l'admin, où le serveur valide encore tout.
 - Un secret laissé `•••` garde sa valeur (au même chemin : un élément de liste déplacé ne garde pas le sien).
+- `"editeur": { "page": "…", "secrets": true }` (#412) : l'éditeur reçoit les secrets **en clair**, quand il doit
+  les montrer (zones d'une scène des 7 différences). Ils ne vont que de l'admin à la page et retour, jamais chez un
+  joueur ; à réserver à ce besoin.
 - `medias` : adresse absolue de chaque image proposée (valeur de la configuration → adresse à afficher).
 - Erreur `EDITEUR_HORS_ADMIN` : page ouverte hors de l'admin, ou admin qui ne répond pas (10 s ; pas de délai pour
   `choisirMedia`).

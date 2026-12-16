@@ -956,12 +956,28 @@ page du parcours y mène aussi). Le socle ne connaît aucun jeu : seule la décl
   - `choisirMedia()` : la médiathèque de l'admin (images livrées avec le jeu, puis celles de la médiathèque) dans une
     boîte de dialogue ; `valeur` va dans la configuration, `adresse` sert à l'afficher. `{ valeur: '' }` : aucune
     image ; `null` : fermée sans choix.
-  - **Secrets** (`x-navinum.secret`) : l'éditeur ne les reçoit **jamais en clair**, mais masqués `•••`. Un masque
-    laissé tel quel garde la valeur enregistrée, au même chemin (rang dans une liste) : après avoir déplacé un
-    élément, faites retaper son secret.
+  - **Secrets** (`x-navinum.secret`) : l'éditeur les reçoit masqués `•••`. Un masque laissé tel quel garde la valeur
+    enregistrée, au même chemin (rang dans une liste) : après avoir déplacé un élément, faites retaper son secret.
+    Un éditeur qui doit **montrer** un secret (les zones des 7 différences, #412) le déclare :
+    `"editeur": { "page": "editeur/index.html", "secrets": true }` ; il les reçoit alors en clair. Ils restent dans le
+    navigateur de l'administrateur (admin → page de l'éditeur → admin → serveur), jamais chez un joueur. À réserver
+    à ce besoin : sans la déclaration, rien ne change.
   - Erreur `EDITEUR_HORS_ADMIN` : page ouverte hors de l'admin, ou admin qui ne répond pas (10 s).
 - **Exemple** : le modèle (`interactifs/modele/editeur/index.html`, `src/editeur/main.js`, opérations pures dans
   `src/logique/editeur.js`) : la liste des énigmes, à ordonner, compléter et reporter dans l'admin.
+- **Exemple complet : les 7 différences (1.7.0, #412)**, `interactifs/sept-differences/src/editeur/` : scènes (images
+  choisies dans la médiathèque, dimensions de référence lues sur l'image d'origine), zones posées, déplacées et
+  redimensionnées à la souris, au doigt ou au clavier, contrôle de la scène, aperçu jouable (« Jouer cette scène », le
+  composant `Scene` du jeu, vérifié dans la page, sans partie ni score). Logique pure dans `src/logique/editeur.js`.
+  **Retours d'expérience** pour les éditeurs suivants :
+  - réutilisez les composants et la logique du jeu (ici `Scene.jsx` et `viseur.js`) : l'aperçu ressemble au jeu sans
+    rien dupliquer ; une seconde entrée Vite partage le code de React avec le jeu (un seul fichier commun) ;
+  - l'iframe est `sandbox` **sans** `allow-modals` : `window.confirm` et `alert` ne s'ouvrent pas (ils rendent
+    `false`) ; confirmez en deux temps (« Retirer » puis « Confirmer le retrait ») ;
+  - glisser au doigt : `touch-action: none` sur la surface et `setPointerCapture`, sinon la page défile ;
+  - une image de la configuration est un chemin relatif **au dossier du jeu** : depuis `editeur/index.html`,
+    résolvez-la par `medias` (rendu par `lire()`) ou par rapport à `../` ;
+  - grilles de cartes : `minmax(min(18rem, 100%), 1fr)` pour rester dans un écran étroit.
 - **Mise en page** : la page s'affiche dans l'admin, sur ordinateur surtout (iframe de 75 % de la hauteur de
   l'écran) ; gardez-la utilisable au clavier (focus visible, annonces `aria-live` après chaque action).
 

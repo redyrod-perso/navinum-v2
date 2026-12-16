@@ -15,6 +15,10 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * l'admin lui est passée dans l'adresse (`?admin=`). Ce qu'elle propose est reporté dans les onglets, et le serveur
  * valide toujours le tout avec le schéma à l'enregistrement.
  *
+ * Secrets (`x-navinum.secret`) : l'éditeur les reçoit masqués `•••`, sauf si la déclaration le demande
+ * (`"secrets": true`, #412) : un éditeur qui place les zones secrètes d'une scène doit les voir. Ils restent dans le
+ * navigateur de l'administrateur (admin → page de l'éditeur → admin → serveur), jamais chez un joueur.
+ *
  * Le socle ne connaît aucun jeu : seule la déclaration du manifeste ouvre l'onglet.
  */
 final class EditeurInteractif
@@ -34,9 +38,15 @@ final class EditeurInteractif
         return \is_string($page) && [] === self::erreurs($schema) ? $page : null;
     }
 
+    /** L'éditeur reçoit-il les secrets en clair (`x-navinum.editeur.secrets: true`, #412) ? */
+    public static function voitLesSecrets(array $schema): bool
+    {
+        return null !== self::page($schema) && true === ($schema['x-navinum']['editeur']['secrets'] ?? false);
+    }
+
     /**
      * Erreurs de la déclaration `x-navinum.editeur` (import du manifeste) : un objet `{ "page": "<chemin>.html" }`, chemin
-     * relatif au dossier du jeu, sans en sortir.
+     * relatif au dossier du jeu, sans en sortir, et `"secrets": true|false` (facultatif, #412).
      *
      * @return list<string>
      */
@@ -46,8 +56,11 @@ final class EditeurInteractif
             return [];
         }
         $editeur = $schema['x-navinum']['editeur'];
-        if (!\is_array($editeur) || array_is_list($editeur) || [] !== array_diff(array_keys($editeur), ['page'])) {
+        if (!\is_array($editeur) || array_is_list($editeur) || [] !== array_diff(array_keys($editeur), ['page', 'secrets'])) {
             return ['x-navinum.editeur : un objet { "page": "editeur/index.html" } est attendu.'];
+        }
+        if (\array_key_exists('secrets', $editeur) && !\is_bool($editeur['secrets'])) {
+            return ['x-navinum.editeur.secrets : true ou false attendu.'];
         }
         $page = $editeur['page'] ?? null;
         if (!\is_string($page) || 1 !== preg_match('#^[A-Za-z0-9_-][A-Za-z0-9._/-]*\.html$#', $page)) {
@@ -63,9 +76,9 @@ final class EditeurInteractif
     /**
      * Ce que l'admin affiche dans l'onglet « Éditeur du jeu », null si l'interactif n'en déclare pas :
      * `adresse` de la page (avec l'origine de l'admin), `origine` attendue de ses messages, images proposées par la
-     * médiathèque ; ou `erreur` si la page ne peut pas être ouverte (interactif externe, page absente du build).
+     * médiathèque, `secrets` (secrets envoyés en clair à la page) ; ou `erreur` si la page ne peut pas être ouverte (interactif externe, page absente du build).
      *
-     * @return array{page: string, adresse?: string, origine?: string, medias?: list<array{valeur: string, titre: string, adresse: string, type: ?string}>, erreur?: string}|null
+     * @return array{page: string, adresse?: string, origine?: string, secrets?: bool, medias?: list<array{valeur: string, titre: string, adresse: string, type: ?string}>, erreur?: string}|null
      */
     public function vue(Interactif $interactif, ?array $schema, string $origineAdmin): ?array
     {
@@ -90,6 +103,7 @@ final class EditeurInteractif
             'page' => $page,
             'adresse' => rtrim($this->interactifsUrl, '/').$interactif->getDossier().$page.'?admin='.rawurlencode($origineAdmin),
             'origine' => self::origine($this->interactifsUrl),
+            'secrets' => self::voitLesSecrets($schema),
             'medias' => $this->medias->catalogue($schema, $interactif),
         ];
     }

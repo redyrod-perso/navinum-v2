@@ -39,6 +39,7 @@ final class EditeurInteractifTest extends TestCase
         yield 'sort du dossier' => [['page' => 'editeur/../../autre/index.html']];
         yield 'double barre' => [['page' => 'editeur//index.html']];
         yield 'paramètres' => [['page' => 'editeur/index.html?admin=x']];
+        yield 'secrets pas un booléen' => [['page' => 'editeur/index.html', 'secrets' => 'oui']];
     }
 
     #[DataProvider('declarationsFautives')]
@@ -47,6 +48,17 @@ final class EditeurInteractifTest extends TestCase
         $erreurs = ConfigSchema::erreursDuSchema(self::schema($editeur));
         $this->assertCount(1, $erreurs);
         $this->assertStringStartsWith('x-navinum.editeur', $erreurs[0]);
+    }
+
+    /** #412 : l'éditeur ne reçoit les secrets en clair que si sa déclaration le demande. */
+    public function testSecretsEnClairSeulementSurDemande(): void
+    {
+        $this->assertFalse(EditeurInteractif::voitLesSecrets(self::schema(['page' => 'editeur/index.html'])));
+        $this->assertFalse(EditeurInteractif::voitLesSecrets(self::schema(['page' => 'editeur/index.html', 'secrets' => false])));
+        $this->assertTrue(EditeurInteractif::voitLesSecrets(self::schema(['page' => 'editeur/index.html', 'secrets' => true])));
+        $this->assertFalse(EditeurInteractif::voitLesSecrets(self::schema(['page' => '../x.html', 'secrets' => true])), 'déclaration fautive : rien');
+        $this->assertFalse(EditeurInteractif::voitLesSecrets(['type' => 'object']));
+        $this->assertSame([], ConfigSchema::erreursDuSchema(self::schema(['page' => 'editeur/index.html', 'secrets' => true])));
     }
 
     public function testOrigine(): void

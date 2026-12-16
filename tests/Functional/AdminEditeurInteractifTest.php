@@ -113,7 +113,8 @@ final class AdminEditeurInteractifTest extends WebTestCase
 
         $editeur = self::donnees($crawler)['editeur'];
         $this->assertSame('http://interactif.localhost:8002', $editeur['origine']);
-        $this->assertSame(['adresse', 'origine', 'medias', 'schema', 'erreurs'], array_keys($editeur));
+        $this->assertSame(['adresse', 'origine', 'secrets', 'medias', 'schema', 'erreurs'], array_keys($editeur));
+        $this->assertFalse($editeur['secrets'], 'sans déclaration, les secrets restent masqués pour l\'éditeur (#412)');
         $this->assertSame(['editeur' => ['page' => 'editeur/index.html']], $editeur['schema']['x-navinum']);
         $this->assertSame('navinum-media', $editeur['schema']['properties']['image']['format'], 'schéma tel que déclaré');
         $this->assertContains(['valeur' => $media->getAdresse(), 'titre' => 'Plan du musée', 'adresse' => 'http://localhost'.$media->getAdresse(), 'type' => 'image/webp'], $editeur['medias']);
@@ -126,6 +127,20 @@ final class AdminEditeurInteractifTest extends WebTestCase
         // Configuration de l'interactif : même onglet
         $crawler = $this->client->request('GET', '/admin/interactifs/'.$interactif->getId().'/configuration');
         $this->assertCount(1, $crawler->filter('#onglet-editeur'));
+    }
+
+    /** #412 : un éditeur qui place des zones secrètes les reçoit en clair, s'il le déclare (le reste ne change pas). */
+    public function testSecretsEnClairPourLEditeurQuiLeDeclare(): void
+    {
+        $this->client = static::createClient();
+        $this->login($this->client);
+        $schema = self::SCHEMA;
+        $schema['x-navinum']['editeur']['secrets'] = true;
+        $placement = $this->placement($this->interactif($schema));
+
+        $crawler = $this->client->request('GET', self::url($placement).'?onglet=editeur');
+        $this->assertResponseIsSuccessful();
+        $this->assertTrue(self::donnees($crawler)['editeur']['secrets']);
     }
 
     public function testSansDeclarationPasDOngletEtOngletInconnuRamenéAGeneral(): void
