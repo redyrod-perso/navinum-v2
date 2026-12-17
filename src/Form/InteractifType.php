@@ -14,6 +14,7 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Callback;
+use Symfony\Component\Validator\Constraints\Url;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 class InteractifType extends AbstractType
@@ -120,6 +121,7 @@ class InteractifType extends AbstractType
                 'label' => 'Adresse externe',
                 'required' => false,
                 'help' => 'Adresse ouverte avec le jeton ?nv=… quand l\'interactif n\'est pas hébergé par Navinum (ex. https://jeu.exemple.org/).',
+                'constraints' => [new Url(message: 'Adresse complète en http:// ou https:// attendue.', protocols: ['http', 'https'], requireTld: false)],
             ])
             ->add('variable', TextareaType::class, [
                 'label' => 'Configuration (JSON Schema)',

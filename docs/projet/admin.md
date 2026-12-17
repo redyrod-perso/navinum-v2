@@ -149,6 +149,14 @@
   organisateur (pas de champ éditeur) ; il ne change pas l'éditeur d'une exposition existante. Le diffuseur se choisit
   parmi son organisateur et celui déjà enregistré par un admin (`ExpositionType`, options `organisateur`,
   `diffuseurActuel`, `restreint`). Seul l'admin choisit librement l'éditeur et le diffuseur.
+- **Suppression d'une exposition (#475)** : le diffuseur gère l'exposition (modification, parcours, étapes) mais ne
+  la supprime pas ; seuls son éditeur et l'admin la suppriment. Point d'extension générique du CRUD :
+  `canDelete()` (`AbstractCrudController`, vrai par défaut) refuse la suppression (403) et retire le bouton de la liste.
+- **Comptes administrateurs (#475)** : on ne retire pas son propre rôle admin et on ne désactive pas son propre compte
+  (en plus de ne pas le supprimer) ; le dernier administrateur actif ne perd ni son rôle ni son activation. Refus avec
+  un message dans le formulaire (`UserAdminController::resteUnAdminActif`).
+- **Adresse externe d'un interactif (#475)** : adresse complète en `http://` ou `https://` seulement (`InteractifType`).
+- Règles vérifiées par `tests/Functional/AdminReglesDeGestionTest.php`.
 - **Cloisonnement vérifié par test (#228)** : `tests/Functional/AdminCloisonnementTest.php` lit toutes les routes
   `admin_*` (et `/admin/*`) du routeur ; chacune doit avoir une règle dans `REGLES` (`admin`, `ressource`, `liste`,
   `creation`, `commun`), sinon le test échoue. Une route qui n'accepte que POST déclare l'identifiant de son jeton CSRF

@@ -51,6 +51,18 @@ final class ExpositionAdminController extends AbstractCrudController
         }
     }
 
+    /** Le diffuseur gère l'exposition mais ne la supprime pas : seuls l'éditeur et l'admin la suppriment. */
+    protected function canDelete(object $entity): bool
+    {
+        /** @var Exposition $entity */
+        if ($this->isFullAdmin()) {
+            return true;
+        }
+        $org = $this->currentOrganisateur();
+
+        return null !== $org && $entity->getOrganisateurEditeur() === $org;
+    }
+
     protected function formOptions(object $entity): array
     {
         /** @var Exposition $entity */
