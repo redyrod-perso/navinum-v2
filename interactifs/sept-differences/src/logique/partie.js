@@ -40,3 +40,37 @@ export function compteurArcade({ trouvees, total, restant = null, erreurs = 0, t
             + `, ${e} mauvais clic${e > 1 ? 's' : ''}`,
     };
 }
+
+/**
+ * Points d'un joueur à l'écran de fin (#453) : même barème que la règle d'XP du manifeste (10 par différence trouvée,
+ * -2 par mauvais clic, -5 par indice, jamais négatif). Le serveur reste seul juge des gains.
+ */
+export function pointsJoueur(joueur) {
+    const n = (v) => Math.max(0, Math.floor(v || 0));
+    return Math.max(0, n(joueur?.score) * 10 - n(joueur?.erreurs) * 2 - n(joueur?.indices) * 5);
+}
+
+/**
+ * Bilan de l'écran de fin (#453) : titre, points du joueur, différences trouvées (les siennes en course à plusieurs,
+ * celles du groupe sinon), durée de la partie
+ * (heures du serveur `debut` et `epreuve.fin`), classement (points ajoutés) et phrase annoncée aux lecteurs d'écran.
+ * `moi` : le joueur de cette page ; `gagnant`, `victoire` : ceux de l'état de la partie.
+ */
+export function bilanFin({ joueurs = [], epreuve = {}, debut = null, gagnant = null, victoire = false }) {
+    const moi = joueurs.find((j) => j.moi) || { score: 0, erreurs: 0, indices: 0 };
+    const total = epreuve.total || 7;
+    const cooperatif = epreuve.mode === 'cooperatif';
+    const plusieurs = joueurs.length > 1;
+    // Course à plusieurs : les trouvailles du joueur ; sinon celles du groupe
+    const trouvees = !cooperatif && plusieurs ? Math.max(0, Math.floor(moi.score || 0)) : (Array.isArray(epreuve.resolus) ? epreuve.resolus.length : 0);
+    const titre = cooperatif
+        ? (epreuve.resultat === 'gagne' ? (plusieurs ? 'Toutes les différences trouvées ensemble !' : 'Toutes les différences trouvées !') : 'Temps écoulé : il en restait à trouver…')
+        : (!plusieurs ? (moi.score >= total ? 'Toutes les différences trouvées !' : 'Temps écoulé : il en restait à trouver…')
+            : gagnant ? (victoire ? 'Vous avez gagné la course !' : `${gagnant} gagne la course`) : 'Égalité !');
+    const duree = Number.isFinite(debut) && Number.isFinite(epreuve.fin) && epreuve.fin >= debut ? formatDuree(epreuve.fin - debut) : null;
+    const points = pointsJoueur(moi);
+    const classes = classement(joueurs).map((j) => ({ ...j, points: pointsJoueur(j) }));
+    const annonce = `${titre}${/[!.…]$/.test(titre) ? '' : '.'} ${trouvees} différence${trouvees > 1 ? 's' : ''} sur ${total}, ${points} point${points > 1 ? 's' : ''}`
+        + (duree ? `, en ${duree}` : '') + '.';
+    return { titre, succes: cooperatif ? epreuve.resultat === 'gagne' : (plusieurs ? Boolean(victoire) : moi.score >= total), points, trouvees, total, duree, plusieurs, classement: classes, annonce };
+}
