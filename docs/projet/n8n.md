@@ -9,7 +9,8 @@ n8n tourne sur le VPS (`https://n8n.<serveur>`, adresse hors dépôt ; même ré
 - **Navinum → n8n (#10, fait)** : webhooks sortants (`Webhook`, journal `WebhookEnvoi`) déclarés dans **Admin ›
   Réglages › Intégrations** (adresse http(s), événements cochés, secret `whsec_…`, test, activer/désactiver, journal
   des 20 derniers envois). Événements : `medaille.obtenue` (règle, interactif ou intégration), `partie.terminee` (type
-  `*.completed`, score contrôlé et gains), `visiteur.inscrit` (compte e-mail ou OAuth) ; données visiteur : id, pseudo,
+  `*.completed`, score contrôlé et gains ; `donnees` mêle valeurs déclarées par le jeu et valeurs contrôlées : un flux qui
+  récompense ne se fie qu'aux `gains`, déjà jugés par le serveur, #477), `visiteur.inscrit` (compte e-mail ou OAuth) ; données visiteur : id, pseudo,
   compte, email, emailVerifie, **newsletter** (consentement à respecter par le destinataire). Envoi **asynchrone** :
   `App\Webhook\Webhooks::publier()` → message `EnvoyerWebhook` (transport `async`, doctrine) → conteneur **`worker`**
   (`messenger:consume async`, même image, défini dans `docker-compose.yaml`, réglages prod dans `docker-compose.prod.yml`)

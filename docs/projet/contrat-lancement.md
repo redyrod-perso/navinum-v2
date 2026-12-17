@@ -65,7 +65,11 @@ nouvel appareil). Sinon 401 `NON_IDENTIFIE`. Côté JS : `api.auth.reprendre()` 
 Corps : `{ "type": "quiz.completed", "payload": { "score": 8 } }` →
 `{ "accepted": true, "logVisite": "uuid", "gamification": { "xp": [{ "typologie": "Joueur", "points": 80 }], "medailles": [{ "libelle": "Sans faute", "description": "…", "image": null }], "totalXp": 230 } }`
 (`gamification` vaut `null` si le visiteur n'est pas identifié ou si l'interactif n'a pas de règles)
-- `payload.score` (entier) met à jour le score du `LogVisite` ;
+- récompenses (#477) : XP et médailles ne s'évaluent que sur les valeurs contrôlées par le serveur (événements de
+  `scoreSession`, voir plus bas) ; un événement hors `scoreSession` est gardé au journal mais ses données ne rapportent
+  rien (seules les règles fixes, sans calcul ni condition sur les données, s'appliquent) ;
+- `payload.score` (entier) met à jour le score du `LogVisite` (historique du joueur) ; il n'entre dans un classement
+  que s'il est contrôlé par le serveur ;
 - un type finissant par `.completed` ou `.ended` clôt la session ;
 - `type` : `^[a-z0-9_.-]{1,64}$` (insensible à la casse) ; 500 événements au plus gardés par session ;
 - 400 si `type` absent/invalide, `payload` non objet ou > 64 Ko.
@@ -297,7 +301,7 @@ et `passer` (#345 : `true`), voir plus bas.
     décidé par le serveur), puis `status: finished`. Mêmes erreurs (sans `EPREUVE_EN_COURS`). Sans appel, la partie
     s'arrête après le délai d'abandon habituel (15 min sans activité).
   - Reprise (`join` avec `reprendre: true`) : l'état rendu porte l'épreuve en cours, son rang et `epreuves`.
-- Gamification : avec `scoreSession`, `score`, `total`, `trouvesEquipe`, `erreurs`, `indices`, `mode`, `victoire`,
+- Gamification (seules ces valeurs comptent pour les récompenses, #477) : avec `scoreSession`, `score`, `total`, `trouvesEquipe`, `erreurs`, `indices`, `mode`, `victoire`,
   `termine`, `duree`, `joueurs`, `epreuveRang` sont repris de la partie, et les seuils `medailles.*` de la configuration
   du lancement. Partie sans épreuve : seul `score` est contrôlé (`total` null, `victoire` false). Épreuves enchaînées :
   valeurs de l'épreuve **en cours ou juste terminée** (`duree` depuis son début) ; le jeu envoie l'événement de fin
