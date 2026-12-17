@@ -147,7 +147,7 @@ Ouvrir plusieurs onglets/navigateurs sur : `http://interactif.localhost:8002/int
 
 Le quiz n'appelle Navinum que par la librairie `@navinum/api` (`api.multijoueur`, `api.auth`, `api.gamification`,
 `api.configuration`, `api.bandeau`). Routes des parties (`/api/session/…` : `create`, `join`, `start`, `verifier`,
-`leave`…) et leur format : `docs/projet/interactifs.md` et `specs/005-interactifs-config/contracts/launch-api.md`.
+`leave`…) et leur format : `docs/projet/interactifs.md` et `docs/projet/contrat-lancement.md`.
 Le score n'est plus déclaré par le navigateur (`/score` répond `SCORE_REFUSE`) : il est compté par le serveur.
 
 ## 🎮 Flux utilisateur
