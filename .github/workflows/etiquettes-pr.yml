@@ -4,9 +4,11 @@
 name: Étiquettes des PR
 
 on:
-  # pull_request_target : jeton en écriture, et c'est le script de main qui s'exécute (le code de la PR n'est jamais
-  # récupéré ni lancé ; sa description est seulement lue comme du texte)
-  pull_request_target:
+  # pull_request (et non pull_request_target, bloqué par défaut par GitHub dans les dépôts publics depuis le 02/12/2026 :
+  # exécutions en startup_failure, #458). Les PR de ce dépôt partent de ses propres branches : le jeton a les droits
+  # d'écriture demandés plus bas. Une PR venue d'un fork reçoit un jeton en lecture seule : ses labels ne sont pas
+  # recalculés, sans autre conséquence. Le script lit les descriptions des PR comme du texte, sans rien exécuter.
+  pull_request:
     types: [opened, reopened, edited, closed, ready_for_review]
   workflow_dispatch:
 
