@@ -134,7 +134,7 @@
     gardée en mémoire par le navigateur pour le retour arrière). Les **interactifs** comptent sans rien faire
     (`api.configuration.charger()` s'abonne avec leur identifiant et l'exposition du lancement).
   - **Nombres** (pour tous, borne comprise) : `GET /api/portail/presence` → `{ disponible, musee, expositions: {id: n},
-    interactifs: {id: n} }` ; un visiteur connecté compte une fois par lieu (plusieurs onglets ou pages), une page sans
+    interactifs: {id: n}, parties }` (`parties` : parties ouvertes, #498, lu en base même sans hub) ; un visiteur connecté compte une fois par lieu (plusieurs onglets ou pages), une page sans
     visiteur pour un. Présence relue au hub au plus toutes les 15 s (cache) ; tâche planifiée `app:portail:presence`
     (`src/Schedule.php`, toutes les 15 s) qui publie `presence.nombres` sur le canal quand les nombres changent.
     `disponible: false` si le hub ne répond pas.
@@ -148,6 +148,16 @@
     pseudo, pour l'autocomplétion) ; `enPartie` : joueur d'une partie commencée active depuis moins d'une heure
     (`partie` : son interactif). Jamais le nom, l'e-mail ni l'identifiant du visiteur. La borne n'appelle pas cette liste
     (nombres seulement). `cle` : désigne le joueur pour une invitation nominative (#426), propre au demandeur.
+  - **Parties ouvertes** (#498, #401 1/7 : socle ; pages du portail : #500) : `GET /api/portail/parties-ouvertes?exposition=&interactif=`
+    (contrôleur `Api\PartiesOuvertesController`, service `App\Partie\PartiesOuvertes`) → `{ total, parties: [{ id,
+    interactif, etape, exposition, jeu, hote: { pseudo, avatar }, joueurs, max, depuis, lien }] }` : parties en lobby que
+    leur hôte a ouvertes (voir `interactifs.md`), les plus récentes d'abord, 50 au plus, sans celles où le demandeur joue
+    déjà. Cercle (décision du 17/12) : **comptes qui se montrent aux autres** seulement ; un compte caché reçoit 403
+    `PROFIL_CACHE` avec `total` (le nombre), un invité ou un visiteur sans jeton 401 `NON_IDENTIFIE` ; 30/min par visiteur
+    (limiteur `parties_ouvertes`, 429 `TROP_DE_REQUETES`). Jamais le code de la partie, le nom du groupe ni l'identifiant
+    d'un visiteur ; `id` sert à rejoindre (`POST /api/session/ouverte/{id}/join`), `lien` = adresse de l'étape du
+    lancement avec `?nvouverte=<id>` (null pour une partie lancée hors d'une étape : elle reste listée, pour « Rejouer
+    avec d'autres »). Temps réel : `partie.ouverte` / `partie.fermee` `{ interactif, exposition }` sur `/navinum/presence`.
   - **Pages du portail** (partie 2, maquette validée le 12/12) : contrôleur Stimulus `portail--presence` sur le
     `<body>` de toutes les pages (valeurs `exposition` : celle de la page ; `visibles` : la page lit aussi qui se
     montre, bloc Twig `presence_visibles`). Il remplit ses cibles `nombre` (`data-lieu="musee|exposition:<id>|interactif:<id>"`,

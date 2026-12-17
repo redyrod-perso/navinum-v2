@@ -131,6 +131,26 @@ final class Parties
     }
 
     /**
+     * Parties ouvertes (#498, {@see PartiesOuvertes}) modifiées depuis l'instant `$depuis` (secondes) : celles dont les
+     * données portent `ouverte: { … }`. Le filtre fin (lobby, places, hôte) est fait par PartiesOuvertes.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function ouvertes(int $depuis): array
+    {
+        $depuis = (new \DateTimeImmutable('@'.$depuis))->setTimezone(new \DateTimeZone(date_default_timezone_get()))->format('Y-m-d H:i:s');
+        $parties = [];
+        foreach ($this->connexion->fetchFirstColumn('SELECT donnees FROM partie WHERE maj_le >= ? AND CAST(donnees AS TEXT) LIKE ?', [$depuis, '%"ouverte":{%']) as $donnees) {
+            $session = json_decode((string) $donnees, true);
+            if (\is_array($session) && \is_array($session['ouverte'] ?? null)) {
+                $parties[] = $session;
+            }
+        }
+
+        return $parties;
+    }
+
+    /**
      * Parties actives depuis `$depuis` (#448, Admin › Santé › Chronologie), la plus récente d'abord : clé, code, nom du
      * groupe, dernière activité et nombre de joueurs (aucune donnée des joueurs).
      *

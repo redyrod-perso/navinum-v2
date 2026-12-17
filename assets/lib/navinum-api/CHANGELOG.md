@@ -7,6 +7,13 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.71.0] - 2026-12-18
+
+### Added
+- **Parties ouvertes, socle** (#498) : code d'erreur `PROFIL_CACHE` (parties ouvertes réservées aux comptes qui se
+  montrent aux autres visiteurs) ; nombre de parties ouvertes `parties` dans les nombres de la présence
+  (`api.presence.nombres()`, `api.presence.suivre()`). L'interrupteur et l'entrée par `?nvouverte=` arrivent avec #499.
+
 ## [0.70.0] - 2026-12-16
 
 ### Added

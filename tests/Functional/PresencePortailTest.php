@@ -112,7 +112,7 @@ class PresencePortailTest extends WebTestCase
         ];
         $r = $this->appel('GET', '/api/portail/presence');
         $this->assertSame(200, $r['status']);
-        $this->assertSame(['disponible' => true, 'musee' => 4, 'expositions' => [$this->expo => 3], 'interactifs' => [$this->jeu => 2]], $r['body']);
+        $this->assertSame(['disponible' => true, 'musee' => 4, 'expositions' => [$this->expo => 3], 'interactifs' => [$this->jeu => 2], 'parties' => 0], $r['body']);
         $this->assertStringNotContainsString($a, $r['brut'], 'aucun identifiant de visiteur');
 
         $this->appel('GET', '/api/portail/presence');
@@ -121,7 +121,7 @@ class PresencePortailTest extends WebTestCase
         $this->abonnes = null;
         static::getContainer()->get('cache.app')->delete(EnCeMoment::CACHE);
         $vide = $this->appel('GET', '/api/portail/presence');
-        $this->assertSame(['disponible' => false, 'musee' => 0, 'expositions' => [], 'interactifs' => []], $vide['body'], 'hub injoignable');
+        $this->assertSame(['disponible' => false, 'musee' => 0, 'expositions' => [], 'interactifs' => [], 'parties' => 0], $vide['body'], 'hub injoignable');
         // Personne : des objets JSON vides, jamais des tableaux (l'identifiant sert de clé)
         $this->assertStringContainsString('"expositions":{}', $vide['brut']);
         $this->assertStringContainsString('"interactifs":{}', $vide['brut']);
@@ -214,7 +214,7 @@ class PresencePortailTest extends WebTestCase
         $this->assertTrue($this->publiees[0]->isPrivate());
         $enveloppe = json_decode($this->publiees[0]->getData(), true);
         $this->assertSame('presence.nombres', $enveloppe['type']);
-        $this->assertSame(['musee' => 1, 'expositions' => [$this->expo => 1], 'interactifs' => []], $enveloppe['donnees']);
+        $this->assertSame(['musee' => 1, 'expositions' => [$this->expo => 1], 'interactifs' => [], 'parties' => 0], $enveloppe['donnees']);
 
         $this->assertFalse($presence->publier(), 'rien de nouveau : pas de publication');
         $this->assertSame(2, $this->lectures, 'relu à chaque tâche');

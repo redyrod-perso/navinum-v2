@@ -151,6 +151,23 @@ une place réservée chacune (`isFull` les compte), annulées au lancement. L'in
 visiteur). L'état publié ne donne que `invitations: [{ pseudo, expireDans }]`. Erreurs `INVITATION_INTROUVABLE`,
 `JOUEUR_INDISPONIBLE`, `NON_LEADER`, `GROUPE_COMPLET`.
 
+**Parties ouvertes (#498, #401 1/7, socle).** L'hôte ouvre sa partie aux autres visiteurs, dans le lobby
+(`POST /api/session/{id}/reglages` `{ ouverte: true|false }`) ou dès la création (`create` `{ ouverte: true }`) ; seul un
+**compte qui se montre aux autres** le peut, sinon 409 `PROFIL_CACHE`. La partie porte alors `ouverte: { id, depuis }` :
+`id`, 24 caractères hexadécimaux tirés au hasard, la désigne dans la liste du portail et pour la rejoindre
+(`?nvouverte=<id>`), jamais le code ni le nom du groupe. L'interrupteur repart éteint à chaque nouveau lobby du groupe.
+Service `App\Partie\PartiesOuvertes` (générique) : une partie est **listée** si elle est en lobby, ouverte, avec une place
+libre (invitations nominatives comprises), active depuis moins de 30 min, son hôte présent et se montrant encore aux
+autres (vérifié à la lecture). `POST /api/session/ouverte/{id}/join` `{ playerName }` : entrée sans code, sous verrou,
+réservée aux comptes qui se montrent (403 `PROFIL_CACHE`, 401 `NON_IDENTIFIE`) ; partie inconnue ou plus listée : 404
+`SESSION_INTROUVABLE` ; remplie entre-temps : 409 `GROUPE_COMPLET`. Le joueur entré ainsi porte `ouverte: true` dans
+`players[]`. La partie garde le **lieu de son lancement** (`etape` = ParcoursInteractif, `exposition`, du jeton `?nv=`,
+repris d'un lobby à l'autre) pour le lien de la liste. **Temps réel** : à chaque enregistrement, `saveSession` compare
+la partie à son dernier état annoncé (drapeau interne `ouverteAnnoncee`, retiré de l'état publié) et publie
+`partie.ouverte` ou `partie.fermee` sur le canal du portail `/navinum/presence`, avec `{ interactif, exposition }`
+seulement (jamais qui) : ouverture, fermeture, démarrage, partie pleine, place libérée, groupe dispersé (partie
+supprimée). Le portail relit alors la liste (`portail.md`, « Parties ouvertes »).
+
 Les sessions (service `Parties`) sont des lignes de la table `partie` (#96) : état JSON de la partie, clé = hachage
 de **interactif + nom du groupe** (#146, `Parties::id()` : un groupe « Classe 4B » du quiz et un des 7 différences
 sont deux parties ; tout nom saisi reste une simple clé, 100 caractères max). L'interactif vient du lancement

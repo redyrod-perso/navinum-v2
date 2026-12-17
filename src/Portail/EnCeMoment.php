@@ -5,6 +5,7 @@ namespace App\Portail;
 use App\Entity\Visiteur;
 use App\Partie\InvitationsNominatives;
 use App\Partie\Parties;
+use App\Partie\PartiesOuvertes;
 use App\Service\CompteVisiteur;
 use App\Service\ProfilVisiteur;
 use App\TempsReel\Presence;
@@ -24,7 +25,7 @@ use Symfony\Contracts\Cache\ItemInterface;
  *   qui est abonné ; quand la page se ferme, l'abonnement disparaît : rien n'est gardé après le départ.
  * - Le serveur lit ces abonnements (API des abonnements du hub, {@see Presence}) au plus toutes les RAFRAICHISSEMENT
  *   secondes (cache), et n'en publie que des **nombres** sur le même canal (`presence.nombres`) : visiteurs au musée, par
- *   exposition, par interactif. Tâche planifiée : `src/Schedule.php`.
+ *   exposition, par interactif, et le nombre de parties ouvertes (#498). Tâche planifiée : `src/Schedule.php`.
  * - Pseudos et avatars ({@see visibles()}) : seulement les comptes qui ont coché « Me montrer aux autres visiteurs », et
  *   seulement pour un visiteur connecté. Jamais le nom ni l'e-mail ; un invité ne compte que dans les nombres.
  */
@@ -50,6 +51,7 @@ final class EnCeMoment
         private readonly EntityManagerInterface $em,
         private readonly Parties $parties,
         private readonly ProfilVisiteur $profils,
+        private readonly PartiesOuvertes $partiesOuvertes,
         #[Autowire('%kernel.secret%')] private readonly string $secret,
     ) {
     }
@@ -142,9 +144,10 @@ final class EnCeMoment
     }
 
     /**
-     * Nombres seulement, pour tout le monde (connecté ou non, borne comprise) : aucune donnée personnelle.
+     * Nombres seulement, pour tout le monde (connecté ou non, borne comprise) : aucune donnée personnelle. `parties` :
+     * nombre de parties ouvertes (#498, {@see PartiesOuvertes::total()}), lu en base même si le hub ne répond pas.
      *
-     * @return array{disponible: bool, musee: int, expositions: array<string, int>|object, interactifs: array<string, int>|object}
+     * @return array{disponible: bool, musee: int, expositions: array<string, int>|object, interactifs: array<string, int>|object, parties: int}
      */
     public function nombres(): array
     {
@@ -156,6 +159,7 @@ final class EnCeMoment
             // Objets JSON même vides (identifiant → nombre)
             'expositions' => (object) ($etat['expositions'] ?? []),
             'interactifs' => (object) ($etat['interactifs'] ?? []),
+            'parties' => $this->partiesOuvertes->total(),
         ];
     }
 
