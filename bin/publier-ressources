@@ -1,0 +1,166 @@
+#!/usr/bin/env node
+// Publie les ressources lourdes d'un interactif (#485), hors Git : modèles 3D, relief, sons longs… trop gros pour le
+// build commité.
+//
+// Usage : bin/publier-ressources <dossier du jeu> [--cible <dossier>|r2] [--sec]
+//   <dossier du jeu>  interactifs/<nom> : ses fichiers sont dans <jeu>/ressources/ (non suivi par Git), son manifeste
+//                     dans <jeu>/public/navinum.json
+//   --cible <dossier> copie vers <dossier>/<id de l'interactif>/ (par défaut public/ressources, servi par Navinum en
+//                     local ; ou le dossier du serveur local d'un musée)
+//   --cible r2        envoi vers le stockage objet (API S3, outil « aws » requis) ; réglages dans l'environnement,
+//                     jamais dans le dépôt : R2_ENDPOINT, R2_BUCKET, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY
+//   --sec             calcule et affiche, sans rien copier ni écrire
+//
+// Pour chaque fichier <jeu>/ressources/<chemin logique> : SHA-256 du contenu, nom publié « <nom>-<8 hex>.<ext> »
+// (immuable : cache long, jamais de version périmée), envoi s'il n'est pas déjà là, puis déclaration
+// x-navinum.ressources (racine du configSchema) réécrite dans <jeu>/public/navinum.json et, s'il existe, dans le
+// manifeste du build (public/interactifs/<id>/navinum.json). Les anciens fichiers publiés restent en place (retour
+// arrière : revenir à l'ancien manifeste). Ensuite : bin/console app:interactif:import <manifeste du build> --strict.
+// Guide : docs/projet/kit-developpeur.md, « Ressources lourdes ».
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { execFileSync } = require('child_process');
+
+const RACINE = path.resolve(__dirname, '..');
+// Mêmes règles que App\Service\RessourcesLourdes (chemin logique, nom publié)
+const CHEMIN = /^(?!\/)(?!.*\.\.)[A-Za-z0-9/._-]{1,200}$/;
+const FICHIER = /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,150}-[0-9a-f]{8}(\.[A-Za-z0-9]{1,10})?$/;
+const TYPES = { '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream',
+    '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ktx2': 'image/ktx2',
+    '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.mp4': 'video/mp4', '.webm': 'video/webm', '.json': 'application/json' };
+
+/** Fichiers de <dossier>, chemins relatifs avec « / », triés. */
+function fichiers(dossier, prefixe = '') {
+    if (!fs.existsSync(dossier)) return [];
+    return fs.readdirSync(dossier, { withFileTypes: true })
+        .filter((e) => !e.name.startsWith('.'))
+        .flatMap((e) => e.isDirectory()
+            ? fichiers(path.join(dossier, e.name), `${prefixe}${e.name}/`)
+            : (e.isFile() ? [`${prefixe}${e.name}`] : []))
+        .sort();
+}
+
+/** Nom publié d'un fichier : « <nom>-<8 premiers caractères du SHA-256>.<ext> ». */
+function nomPublie(chemin, sha256) {
+    const ext = path.extname(chemin);
+    return `${path.basename(chemin, ext)}-${sha256.slice(0, 8)}${ext}`;
+}
+
+/**
+ * Déclaration x-navinum.ressources des fichiers de <jeu>/ressources.
+ *
+ * @returns {{ declaration: Object, sources: Object<string, string> }} sources : chemin logique → fichier sur le disque
+ */
+function calculer(jeu) {
+    const dossier = path.join(jeu, 'ressources');
+    const declaration = {};
+    const sources = {};
+    for (const chemin of fichiers(dossier)) {
+        const source = path.join(dossier, chemin);
+        const contenu = fs.readFileSync(source);
+        const sha256 = crypto.createHash('sha256').update(contenu).digest('hex');
+        const fichier = nomPublie(chemin, sha256);
+        if (!CHEMIN.test(chemin) || !FICHIER.test(fichier)) {
+            throw new Error(`ressources/${chemin} : nom refusé (lettres, chiffres, « / . _ - », sans « .. »)`);
+        }
+        declaration[chemin] = { fichier, taille: contenu.length, sha256 };
+        sources[chemin] = source;
+    }
+    return { declaration, sources };
+}
+
+/** Réécrit x-navinum.ressources d'un manifeste (indentation de 2 espaces, retour à la ligne final). */
+function ecrireManifeste(fichier, declaration) {
+    const manifeste = JSON.parse(fs.readFileSync(fichier, 'utf8'));
+    manifeste.configSchema = manifeste.configSchema ?? {};
+    manifeste.configSchema['x-navinum'] = manifeste.configSchema['x-navinum'] ?? {};
+    if (Object.keys(declaration).length > 0) {
+        manifeste.configSchema['x-navinum'].ressources = declaration;
+    } else {
+        delete manifeste.configSchema['x-navinum'].ressources;
+    }
+    fs.writeFileSync(fichier, `${JSON.stringify(manifeste, null, 2)}\n`);
+}
+
+/** Copie vers <cible>/<id>/ ce qui n'y est pas déjà (même nom = même contenu). @returns {string[]} fichiers copiés */
+function copier(cible, id, declaration, sources) {
+    const dossier = path.join(cible, id);
+    fs.mkdirSync(dossier, { recursive: true });
+    const copies = [];
+    for (const [chemin, r] of Object.entries(declaration)) {
+        const destination = path.join(dossier, r.fichier);
+        if (fs.existsSync(destination) && fs.statSync(destination).size === r.taille) continue;
+        fs.copyFileSync(sources[chemin], destination);
+        copies.push(r.fichier);
+    }
+    return copies;
+}
+
+/** Envoi vers le stockage objet (API S3 de R2, outil aws), en-têtes de cache d'un fichier immuable. */
+function envoyerR2(id, declaration, sources) {
+    const { R2_ENDPOINT: endpoint, R2_BUCKET: bucket } = process.env;
+    if (!endpoint || !bucket || !process.env.AWS_ACCESS_KEY_ID || !process.env.AWS_SECRET_ACCESS_KEY) {
+        throw new Error('--cible r2 : R2_ENDPOINT, R2_BUCKET, AWS_ACCESS_KEY_ID et AWS_SECRET_ACCESS_KEY sont à régler dans l\'environnement');
+    }
+    for (const [chemin, r] of Object.entries(declaration)) {
+        const type = TYPES[path.extname(r.fichier).toLowerCase()] ?? 'application/octet-stream';
+        execFileSync('aws', ['s3', 'cp', sources[chemin], `s3://${bucket}/${id}/${r.fichier}`, '--endpoint-url', endpoint,
+            '--content-type', type, '--cache-control', 'public, max-age=31536000, immutable', '--only-show-errors'],
+        { stdio: 'inherit' });
+    }
+}
+
+function publier(jeu, { cible = path.join(RACINE, 'public/ressources'), sec = false, racine = RACINE } = {}) {
+    const source = path.join(jeu, 'public/navinum.json');
+    if (!fs.existsSync(source)) throw new Error(`${source} introuvable : dossier d'un interactif construit attendu`);
+    const { id } = JSON.parse(fs.readFileSync(source, 'utf8'));
+    if (!/^[0-9a-f-]{36}$/.test(id ?? '')) throw new Error(`${source} : identifiant (UUID) attendu`);
+    const { declaration, sources } = calculer(jeu);
+    const rapport = { id, declaration, copies: [], manifestes: [] };
+    if (sec) return rapport;
+
+    if (cible === 'r2') {
+        envoyerR2(id, declaration, sources);
+    } else {
+        rapport.copies = copier(cible, id, declaration, sources);
+    }
+    for (const manifeste of [source, path.join(racine, 'public/interactifs', id, 'navinum.json')]) {
+        if (fs.existsSync(manifeste)) {
+            ecrireManifeste(manifeste, declaration);
+            rapport.manifestes.push(manifeste);
+        }
+    }
+    return rapport;
+}
+
+function main(args) {
+    const jeu = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--cible');
+    const i = args.indexOf('--cible');
+    if (!jeu || (i >= 0 && !args[i + 1])) {
+        console.error('Usage : bin/publier-ressources <dossier du jeu> [--cible <dossier>|r2] [--sec]');
+        return 1;
+    }
+    const cible = i >= 0 ? (args[i + 1] === 'r2' ? 'r2' : path.resolve(args[i + 1])) : undefined;
+    const rapport = publier(path.resolve(jeu), { cible, sec: args.includes('--sec') });
+    for (const [chemin, r] of Object.entries(rapport.declaration)) {
+        console.log(`${chemin} → ${rapport.id}/${r.fichier} (${r.taille} octets)`);
+    }
+    if (Object.keys(rapport.declaration).length === 0) console.log('Aucune ressource dans ressources/.');
+    if (rapport.copies.length > 0) console.log(`${rapport.copies.length} fichier(s) copié(s).`);
+    for (const m of rapport.manifestes) console.log(`Manifeste mis à jour : ${path.relative(process.cwd(), m)}`);
+    return 0;
+}
+
+if (require.main === module) {
+    try {
+        process.exitCode = main(process.argv.slice(2));
+    } catch (e) {
+        console.error(e.message);
+        process.exitCode = 1;
+    }
+}
+
+module.exports = { publier, calculer, nomPublie };

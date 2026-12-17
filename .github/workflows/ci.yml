@@ -198,6 +198,10 @@ jobs:
           grep -rq 'moteur-ci-integre' "public/interactifs/$id/assets"
           rm -rf interactifs/moteur-ci interactifs/essai-moteur-ci "public/interactifs/$id"
 
+      - name: Publication des ressources lourdes des interactifs (bin/publier-ressources, #485)
+        working-directory: .
+        run: node --test tests/Outils/*.test.cjs
+
       - name: Les interactifs passent uniquement par la librairie (pas de fetch/EventSource/localStorage directs)
         working-directory: .
         run: bin/check-interactifs.sh
