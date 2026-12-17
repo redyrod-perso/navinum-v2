@@ -1,0 +1,33 @@
+# Services publics qu'on peut citer dans les fichiers suivis (bin/check-domaines.sh, #419) : un domaine par ligne,
+# ses sous-domaines compris. Jamais le domaine ni le nom d'un serveur du projet (ceux-là vont dans .env.prod.local).
+
+# Normes et documentation
+w3.org
+json-schema.org
+jsonapi.org
+semver.org
+keepachangelog.com
+creativecommons.org
+apache.org
+docs.oracle.com
+symfony.com
+api-platform.com
+getcomposer.org
+phpunit.readthedocs.io
+mapeditor.org
+
+# Sources de médias libres
+commons.wikimedia.org
+
+# Code, images Docker
+github.com
+docker.n8n.io
+
+# Fournisseurs OAuth et services appelés
+accounts.google.com
+googleapis.com
+login.microsoftonline.com
+graph.microsoft.com
+graph.facebook.com
+facebook.com
+api.cloudflare.com

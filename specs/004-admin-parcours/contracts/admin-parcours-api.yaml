@@ -9,7 +9,7 @@ info:
 servers:
   - url: https://navinum.local/admin
     description: Serveur de développement
-  - url: https://navinum.prod/admin  
+  - url: https://navinum.example/admin  
     description: Serveur de production
 
 paths:
