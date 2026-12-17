@@ -1103,7 +1103,7 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
   chargement et retrait du jeu de données) ; `JeuMalleARangerGamificationTest` (XP et médailles sur les valeurs du
   serveur, jamais celles du navigateur).
 
-### WorldTrip (#373, lots 1 à 5)
+### WorldTrip (#373, lots 1 à 5 ; lot 7 en cours)
 
 Voyages éducatifs en 3D (12-18 ans) : `interactifs/worldtrip`, identifiant `321b5d33-b5da-446b-9b93-089f113df25a`,
 moteur **Babylon.js** (kit : « Babylon.js pour la 3D », #372). Lot 1 : un joueur explore une destination, « Le
@@ -1224,6 +1224,14 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   réactions aux verdicts (bravo, encouragement, « Tu veux un indice ? » à la 2e erreur) et danse à la fin, aide
   proposée au joueur immobile 45 s ; menu « Le compagnon parle de lui-même » (mémoire version 4). XP identiques avec
   ou sans compagnon (`JeuWorldTripGamificationTest`), `replique` sans solution (`JeuWorldTripMissionsTest`).
+- **Lot 7, partie 1/8 (#487) : Marseille vers 1880, chaîne IGN** : `outils/ign/extraire.py` (données ouvertes de
+  l'IGN, extrait versionné) puis `blender -b -P outils/blender/marseille.py` produisent, pour trois quartiers
+  (`outils/ign/quartiers.json`), un modèle détaillé, un modèle allégé (`KHR_mesh_quantization`, objets répétés en
+  instances) et un terrain binaire (relief, obstacles polygonaux ; `lireTerrain()`), reproductibles à l'octet. Ces
+  ressources lourdes sont **hors Git**, publiées par `bin/publier-ressources` (#485, manifeste 0.12.0) et chargées
+  par `api.ressources.url()` ; Q1 détaillé : 8,3 Mo, 2,2 Mo transférés en gzip. Scène pas encore au catalogue
+  (`src/scenes-en-preparation/`, jouable avec #488). Aucun changement du socle. Régénérer :
+  `interactifs/worldtrip/outils/README.md`.
 
 ### Emplacement des interactifs (#116)
 

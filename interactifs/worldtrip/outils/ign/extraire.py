@@ -1,8 +1,8 @@
 """
-Essai « Marseille vers 1880 » : extrait les données ouvertes de l'IGN (Licence Ouverte Etalab 2.0) autour du
+Grande scène « Marseille vers 1880 » (#487) : extrait les données ouvertes de l'IGN (Licence Ouverte Etalab 2.0) autour du
 Vieux-Port et les ramène aux coordonnées du jeu (mètres, x vers l'est, z vers le sud, origine au quai des Belges).
 
-    python3 outils/ign/extraire.py            → outils/ign/vieux-port.json (lu par outils/blender/marseille.py)
+    python3 outils/ign/extraire.py            → outils/ign/vieux-port.json (lu par outils/ign/terrain.py et outils/blender/marseille.py)
 
 Sources (Géoplateforme, data.geopf.fr) :
 - BD TOPO (WFS) : bâtiments (emprise, hauteur, altitude du sol, nature), bassin portuaire, quais ;
@@ -36,7 +36,7 @@ KZ = math.radians(1) * R
 WFS = 'https://data.geopf.fr/wfs/ows'
 ALTI = 'https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json'
 WMS = 'https://data.geopf.fr/wms-r'
-AGENT = {'User-Agent': 'worldtrip-essai/0.1'}
+AGENT = {'User-Agent': 'worldtrip/0.12'}
 
 
 def jeu(lon, lat):

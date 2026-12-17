@@ -1061,6 +1061,18 @@ toujours l'historique du dépôt public. Il vit **hors Git** et Navinum le sert 
 Un fichier modifié prend un nouveau nom ; l'ancien reste publié : revenir à l'ancien manifeste suffit à revenir en
 arrière.
 
+Retour d'expérience (WorldTrip, Marseille, #487) :
+
+- **Fichier binaire qui n'est pas un modèle** (relief, obstacles) : chargez-le aussi par le moteur, jamais par
+  `fetch` (interdit) : `await Tools.LoadFileAsync(api.ressources.url('terrains/q1.bin'), true)` (Babylon.js) rend un
+  `ArrayBuffer`, lu ensuite par une fonction testée sans moteur (`lireTerrain()` de `interactifs/worldtrip`).
+- **Alléger un modèle sans wasm** (la CSP interdit le décodeur Draco et meshopt) : `KHR_mesh_quantization`
+  (positions en 16 bits, normales et couleurs en 8 bits ; environ deux fois moins lourd) et importez l'extension du
+  chargeur (`@babylonjs/loaders/glTF/2.0/Extensions/KHR_mesh_quantization`). Exemple réutilisable :
+  `interactifs/worldtrip/outils/blender/quantifier.py`. Les `.glb` sont en plus compressés au transfert (gzip, zstd).
+- **Découpez une grande scène** en morceaux chargés à la demande (un modèle et un terrain par quartier) plutôt qu'un
+  seul fichier : premier chargement plus court, et un morceau modifié ne change que son fichier publié.
+
 ## Le manifeste (`public/navinum.json`)
 
 - `id` (UUID, le même dans tous les environnements), `libelle`, `version`, `editeur`, `description`, `pointEntree`.
