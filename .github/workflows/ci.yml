@@ -91,7 +91,7 @@ jobs:
           for ext in webp png jpg mp3 ogg webm mp4 glb; do head -c 4096 /dev/urandom > "public/medias/essai-ci/essai.$ext"; done
           printf '%s\n' '<?php' 'while (frankenphp_handle_request(static function (): void { http_response_code(404); })) {' '}' > "$RUNNER_TEMP/worker.php"
           docker run -d --name entetes -p 8080:80 \
-            -e MERCURE_JWT_SECRET=essai-des-entetes-http-0123456789ab \
+            -e MERCURE_JWT_SECRET="$(openssl rand -hex 32)" \
             -e NAVINUM_URL=http://localhost:8080 -e INTERACTIFS_URL=http://interactif.localhost:8080 \
             -v "$PWD/public:/app/public:ro" -v "$PWD/Caddyfile:/etc/frankenphp/Caddyfile:ro" \
             -v "$RUNNER_TEMP/worker.php:/app/public/index.php:ro" \
