@@ -266,6 +266,15 @@ npm install
 npm run build
 ```
 
+### Schéma de base ou cache incohérent (local)
+
+```bash
+bin/console doctrine:schema:validate              # écart entre entités et base
+bin/console doctrine:schema:update --dump-sql     # SQL de l'écart (lecture seule : corriger par une migration)
+bin/console doctrine:migrations:migrate prev -n   # défaire la dernière migration
+rm -rf var/cache/* && bin/console cache:warmup    # cache abîmé (le worker FrankenPHP est à redémarrer ensuite)
+```
+
 ### Quiz ne se connecte pas
 
 1. Vérifier que FrankenPHP tourne: `pgrep -f frankenphp`

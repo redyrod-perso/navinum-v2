@@ -120,6 +120,9 @@ mineur), pas de recherche de joueurs inconnus : l'hôte crée un groupe privé e
 sans activité depuis une heure (`LOBBY_ABANDON`) est rouvert pour le joueur qui arrive, qui en devient l'hôte.
 Limite connue : un joueur exclu garde jusqu'à son expiration (4 h) le jeton d'abonnement déjà reçu, mais ne peut ni
 le renouveler, ni lire l'état, ni revenir.
+Topic public `rfid-groupes` (`RfidGroupeProcessor`, `api.rfidGroupes.onCreated()`) : seule la **création** d'un groupe
+est publiée (`groupe.cree`) ; un renommage ou une suppression par l'admin n'est pas annoncé, une liste affichée se
+relit avec `api.rfidGroupes.list()`.
 
 Nombre de joueurs **imposé par le serveur** (`App\Partie\Places`, #426) : l'interactif déclare à la racine de son
 `configSchema` `"x-navinum": { "joueurs": { "min": 2, "max": 6, "seul": true } }` (tout facultatif). `create`/`join`
