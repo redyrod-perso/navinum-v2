@@ -1138,8 +1138,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   du départ à portée de chaque emplacement, tous occupés. Rosa et les deux objets sont replacés sur les emplacements du
   marché.
 - **Lot 2, partie 2/2 (#387) : le voyage réglé dans l'admin**, sans code ni build. Configuration `destinations` (1 à 3,
-  jouées dans l'ordre) : scène du catalogue, titre, texte d'accueil, 0 à 4 PNJ (emplacement, nom, métier, apparence
-  parmi 5, réplique, 2 choix et leurs 2 réponses) et 0 à 6 objets (emplacement, nom, texte, forme parmi 6, image de la
+  jouées dans l'ordre) : scène du catalogue, titre, texte d'accueil, 0 à 4 PNJ (16 depuis #488) (emplacement, nom, métier, apparence
+  parmi 5, réplique, 2 choix et leurs 2 réponses) et 0 à 6 objets (24 depuis #488) (emplacement, nom, texte, forme parmi 6, image de la
   médiathèque facultative, sinon le dessin de la forme). Par défaut, le voyage du lot 1. Le schéma est construit à
   partir du catalogue (`node outils/schema.js`, test de cohérence) ; emplacements en une seule liste « Scène ·
   libellé » (pas de `oneOf` par scène : voir le kit, « Une image de la médiathèque dans un `oneOf` »). Le jeu revérifie
@@ -1229,9 +1229,16 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   (`outils/ign/quartiers.json`), un modèle détaillé, un modèle allégé (`KHR_mesh_quantization`, objets répétés en
   instances) et un terrain binaire (relief, obstacles polygonaux ; `lireTerrain()`), reproductibles à l'octet. Ces
   ressources lourdes sont **hors Git**, publiées par `bin/publier-ressources` (#485, manifeste 0.12.0) et chargées
-  par `api.ressources.url()` ; Q1 détaillé : 8,3 Mo, 2,2 Mo transférés en gzip. Scène pas encore au catalogue
-  (`src/scenes-en-preparation/`, jouable avec #488). Aucun changement du socle. Régénérer :
-  `interactifs/worldtrip/outils/README.md`.
+  par `api.ressources.url()` ; Q1 détaillé : 8,3 Mo, 2,2 Mo transférés en gzip. Aucun changement du socle.
+  Régénérer : `interactifs/worldtrip/outils/README.md`.
+- **Lot 7, partie 2/8 (#488, partie 1/2) : Marseille jouable, scène et collisions** : la scène `marseille` entre au
+  catalogue (10 emplacements autour du quai des Belges, sortie au bord du quai ; manifeste 0.13.0). Les obstacles (près
+  de 5 000 avec les terrains) sont rangés dans une grille de cases de 8 m (`src/logique/grille.js`) : déplacement,
+  trajets et caméra ne testent que les cases voisines. `chemin()` reste dans la boîte départ-cible élargie de 40 m ;
+  « Autour de moi » se limite à 60 m. Le voyage accepte 16 PNJ et 24 objets par destination (une petite scène reste
+  bornée par ses emplacements). Tests sur les vrais terrains, s'ils sont générés : du quai des Belges au fort
+  Saint-Jean et jusqu'aux pentes du Panier sans traverser bâtiment ni mer, en suivant le sol. Aucun changement du
+  socle.
 
 ### Emplacement des interactifs (#116)
 

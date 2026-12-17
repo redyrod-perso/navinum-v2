@@ -4,18 +4,21 @@
  *
  * La place est découpée en cases de PAS m ; une case est libre si le personnage (cercle de RAYON m, avec une petite
  * marge) y tient. Recherche A* en 8 directions, sans couper les coins, jusqu'à une case d'où le point est à portée ;
- * puis le chemin est raccourci (on saute les étapes visibles en ligne droite).
+ * puis le chemin est raccourci (on saute les étapes visibles en ligne droite). Sur une grande scène (#488), la recherche
+ * reste dans la boîte qui englobe le départ et la cible, élargie de DETOUR m : pas de détour plus long.
  */
-import { RAYON, touche } from './deplacement.js';
+import { RAYON, libre as cercleLibre } from './deplacement.js';
 import { distance } from './proximite.js';
 
 export const PAS = 0.5;
 const MARGE = 0.1;
+/** Écart (m) au-delà duquel la recherche ne cherche plus de détour autour de la boîte départ-cible. */
+export const DETOUR = 40;
 
 function libre(x, z, obstacles, limites) {
     const r = RAYON + MARGE;
     if (x < limites.minX + r || x > limites.maxX - r || z < limites.minZ + r || z > limites.maxZ - r) return false;
-    return !obstacles.some((o) => touche(x, z, r, o));
+    return cercleLibre(x, z, r, obstacles);
 }
 
 /** La ligne droite de `a` à `b` est-elle praticable (contrôlée tous les 10 cm) ? */
@@ -42,6 +45,9 @@ export function chemin(depart, cible, { obstacles, limites, portee }) {
         Math.max(0, Math.min(lignes - 1, Math.floor((p.z - limites.minZ) / PAS))),
     ];
     const cle = (i, j) => j * colonnes + i;
+    // Fenêtre de recherche : la boîte départ-cible élargie de DETOUR m (toute la place sur une petite scène)
+    const [iMin, jMin] = caseDe({ x: Math.min(depart.x, cible.x) - DETOUR, z: Math.min(depart.z, cible.z) - DETOUR });
+    const [iMax, jMax] = caseDe({ x: Math.max(depart.x, cible.x) + DETOUR, z: Math.max(depart.z, cible.z) + DETOUR });
     const praticable = new Map();
     const estLibre = (i, j) => {
         const k = cle(i, j);
@@ -55,13 +61,11 @@ export function chemin(depart, cible, { obstacles, limites, portee }) {
     const [i0, j0] = caseDe(depart);
     const cout = new Map([[cle(i0, j0), 0]]);
     const venuDe = new Map();
-    const ouverts = [{ i: i0, j: j0, f: estimation(centre(i0, j0)) }];
+    const ouverts = new Tas();
+    ouverts.ajouter({ i: i0, j: j0, f: estimation(centre(i0, j0)) });
     const fermes = new Set();
-    while (ouverts.length) {
-        // File de priorité simple : la grille ne compte que quelques milliers de cases
-        let meilleur = 0;
-        for (let n = 1; n < ouverts.length; n++) if (ouverts[n].f < ouverts[meilleur].f) meilleur = n;
-        const { i, j } = ouverts.splice(meilleur, 1)[0];
+    while (ouverts.taille) {
+        const { i, j } = ouverts.retirer();
         const k = cle(i, j);
         if (fermes.has(k)) continue;
         fermes.add(k);
@@ -69,17 +73,55 @@ export function chemin(depart, cible, { obstacles, limites, portee }) {
         for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
             const ni = i + di;
             const nj = j + dj;
-            if (ni < 0 || nj < 0 || ni >= colonnes || nj >= lignes || !estLibre(ni, nj)) continue;
+            if (ni < iMin || nj < jMin || ni > iMax || nj > jMax || !estLibre(ni, nj)) continue;
             if (di && dj && (!estLibre(i + di, j) || !estLibre(i, j + dj))) continue; // pas de coin coupé
             const nk = cle(ni, nj);
             const g = cout.get(k) + (di && dj ? Math.SQRT2 : 1) * PAS;
             if (g >= (cout.get(nk) ?? Infinity)) continue;
             cout.set(nk, g);
             venuDe.set(nk, k);
-            ouverts.push({ i: ni, j: nj, f: g + estimation(centre(ni, nj)) });
+            ouverts.ajouter({ i: ni, j: nj, f: g + estimation(centre(ni, nj)) });
         }
     }
     return null;
+}
+
+/** File de priorité (tas binaire) des cases à explorer, la plus petite `f` d'abord. */
+class Tas {
+    constructor() { this.cases = []; }
+
+    get taille() { return this.cases.length; }
+
+    ajouter(c) {
+        const t = this.cases;
+        t.push(c);
+        for (let n = t.length - 1; n > 0;) {
+            const p = (n - 1) >> 1;
+            if (t[p].f <= t[n].f) break;
+            [t[p], t[n]] = [t[n], t[p]];
+            n = p;
+        }
+    }
+
+    retirer() {
+        const t = this.cases;
+        const premier = t[0];
+        const dernier = t.pop();
+        if (t.length) {
+            t[0] = dernier;
+            for (let n = 0; ;) {
+                const g = 2 * n + 1;
+                const d = g + 1;
+                let m = n;
+                if (g < t.length && t[g].f < t[m].f) m = g;
+                if (d < t.length && t[d].f < t[m].f) m = d;
+                if (m === n) break;
+                [t[m], t[n]] = [t[n], t[m]];
+                n = m;
+            }
+        }
+        return premier;
+    }
 }
 
 function reconstruire(venuDe, fin, colonnes, centre) {

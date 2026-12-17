@@ -138,7 +138,7 @@ test('terrains des quartiers de Marseille (si générés) : lisibles, reliefs al
 
 test('Marseille : chaque quartier d’outils/ign/quartiers.json a son modèle, son allégé et son terrain publiés (#485)', () => {
     const lire = (chemin) => JSON.parse(readFileSync(new URL(chemin, import.meta.url)));
-    const plan = lire('../src/scenes-en-preparation/marseille/plan.json');
+    const plan = lire('../src/scenes/marseille/plan.json');
     const { quartiers } = lire('../outils/ign/quartiers.json');
     const declares = lire('../public/navinum.json').configSchema['x-navinum'].ressources;
     assert.deepEqual(plan.quartiers.map((q) => q.id), quartiers.map((q) => q.id));

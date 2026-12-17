@@ -49,19 +49,17 @@ import { cameraDepart } from './logique/camera.js';
 import {
     cleLieu, compteObjets, lireMemoire, memoireAEcrire, mouvementsReduits, radiansParPixel, ramasser, ramassesDe, visiter,
 } from './logique/carnet.js';
-import { obstaclesAuSol, sansObjetsRamasses } from './logique/deplacement.js';
 import {
     bandeauDeMission, choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, marquesDeMission, missionAcceptee,
     missionAuPoint, missionDeLaPartie, missionReussie, missionsDuCarnet, missionsDuVoyage, reponsesDeLEtape,
     texteDeLaReponse, xpDeMission, xpDesGains,
 } from './logique/missions.js';
-import { PORTEE, aPortee, autourDeMoi, distance, pointsPresents, texteDistance } from './logique/proximite.js';
+import { PORTEE, RAYON_AUTOUR, aPortee, autourDeMoi, distance, pointsPresents, texteDistance } from './logique/proximite.js';
 import {
     cadenceParoles, choisirCible, compagnonPresent, dureeBulle, lireCompagnon, reactionAuVerdict, veilleImmobile,
 } from './logique/compagnon.js';
 import { tireur } from './logique/repliques.js';
-import { chemin } from './logique/trajet.js';
-import { lireVoyage, obstaclesDeDestination } from './logique/voyage.js';
+import { lireVoyage } from './logique/voyage.js';
 import {
     commencerMission, demanderIndice, epreuveFinie, preparerPartie, quitterPartie, repondre, reprendrePartie, signalerFin,
 } from './partie.js';
@@ -897,13 +895,12 @@ function carnet() {
 function autour() {
     if (panneauOuvert()) return;
     avantPanneau();
-    ouvrirAutour(autourDeMoi(jeu.monde.etat, pointsDuJeu()), {
+    // Les points à moins de RAYON_AUTOUR m (#488 : une grande scène en compte des dizaines, dans toute la ville)
+    ouvrirAutour(autourDeMoi(jeu.monde.etat, pointsDuJeu(), RAYON_AUTOUR), {
         marques: jeu.marques,
         surFermer: apresPanneau,
         surChoisir: (point) => {
-            const { scene: plan, points } = ici();
-            const obstacles = obstaclesAuSol(sansObjetsRamasses(obstaclesDeDestination(plan, points), ramassesDe(jeu.carnet, ici())));
-            const etapes = chemin(jeu.monde.etat, point, { obstacles, limites: plan.limites, portee: PORTEE });
+            const etapes = jeu.monde.cheminVers(point, PORTEE);
             if (etapes === null) {
                 annoncer(`Impossible d’aller jusqu’à ${libelle(point)}.`);
                 return;

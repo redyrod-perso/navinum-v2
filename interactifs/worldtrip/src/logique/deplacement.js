@@ -5,7 +5,9 @@
  * horizontale (sin a, cos a) : 0 = vers +z, π = vers -z. Le personnage est un cercle de rayon RAYON au sol ; les
  * obstacles sont des boîtes (min, max) ou, pour leur base, des cercles (`cercle: { x, z, r }`), des polygones
  * (`polygone`, boîte englobante en min/max) ou la mer d'un relief (`mer`, src/logique/terrain.js) : voir src/scenes/<id>/plan.json.
+ * Une liste d'obstacles peut être indexée par `indexer()` (src/logique/grille.js) : même résultat, plus rapide.
  */
+import { obstaclesPres } from './grille.js';
 import { hauteurSol, NIVEAU_MER, touchePolygone } from './terrain.js';
 
 export const RAYON = 0.35;
@@ -55,7 +57,10 @@ export function touche(x, z, rayon, obstacle) {
     return Math.hypot(x - px, z - pz) < rayon;
 }
 
-const libre = (x, z, rayon, obstacles) => !obstacles.some((o) => touche(x, z, rayon, o));
+/** Le cercle (x, z, rayon) est-il libre ? Avec une liste indexée (grille.js), seuls les obstacles voisins sont testés. */
+export function libre(x, z, rayon, obstacles) {
+    return !obstaclesPres(obstacles, x, z, rayon).some((o) => touche(x, z, rayon, o));
+}
 
 /**
  * Avance de `deplacement` { x, z } (mètres) depuis `position` { x, z } : bloqué par les obstacles et les limites de la

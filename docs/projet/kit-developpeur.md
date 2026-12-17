@@ -1072,6 +1072,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   `interactifs/worldtrip/outils/blender/quantifier.py`. Les `.glb` sont en plus compressés au transfert (gzip, zstd).
 - **Découpez une grande scène** en morceaux chargés à la demande (un modèle et un terrain par quartier) plutôt qu'un
   seul fichier : premier chargement plus court, et un morceau modifié ne change que son fichier publié.
+- **Des milliers d'obstacles** (#488) : rangez-les dans une grille (cases de quelques mètres) et ne testez, à chaque
+  pas, que ceux des cases voisines ; bornez aussi la recherche de chemin à une fenêtre autour du départ et de la
+  cible (exemple : `src/logique/grille.js` et `chemin()` de `interactifs/worldtrip`). Testez que la grille donne le
+  même résultat que le parcours de toute la liste.
 
 ## Le manifeste (`public/navinum.json`)
 

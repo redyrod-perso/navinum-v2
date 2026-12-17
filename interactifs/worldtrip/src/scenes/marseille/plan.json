@@ -1,0 +1,29 @@
+{
+  "id": "marseille",
+  "titre": "Le Vieux-Port",
+  "description": "Grande scène « Marseille vers 1880 » (#486) : le Vieux-Port d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), coordonnées du jeu en mètres, origine au quai des Belges, x vers l'est, z vers le sud. Trois quartiers (outils/ign/quartiers.json), chacun avec un modèle détaillé, un modèle allégé et un terrain (relief et obstacles polygonaux), ressources hors Git construites par outils/blender/marseille.py et publiées par bin/publier-ressources (#485). « vue » multiplie la distance d'affichage des crans de qualité. Les obstacles sont ceux des terrains (le plan n'en ajoute pas) ; emplacements autour du quai des Belges (#488), plus nombreux qu'une petite scène : une grande scène accueille jusqu'à 16 PNJ et 24 objets (src/logique/voyage.js).",
+  "texte": "Le Vieux-Port de Marseille vers 1880 : le bassin, les quais, le Panier au nord, les forts à l'entrée du port. Votre personnage est sur le quai des Belges, face au bassin.",
+  "quartiers": [
+    {"id": "q1", "nom": "Fond du port et Noailles", "modele": "modeles/marseille-q1.glb", "allege": "modeles/marseille-q1-allege.glb", "terrain": "terrains/marseille-q1.bin"},
+    {"id": "q2", "nom": "Le Panier et l'entrée du port", "modele": "modeles/marseille-q2.glb", "allege": "modeles/marseille-q2-allege.glb", "terrain": "terrains/marseille-q2.bin"},
+    {"id": "q3", "nom": "Rive sud", "modele": "modeles/marseille-q3.glb", "allege": "modeles/marseille-q3-allege.glb", "terrain": "terrains/marseille-q3.bin"}
+  ],
+  "vue": 3,
+  "couleurs": {"ciel": [158, 204, 237], "eau": [63, 143, 168]},
+  "limites": {"minX": -1239, "maxX": 460, "minZ": -601, "maxZ": 508},
+  "depart": {"x": 6, "z": 0, "angle": -1.5708},
+  "sortie": {"libelle": "Prendre le bateau", "x": -43, "z": -2.5, "angle": -1.5708},
+  "emplacements": [
+    {"id": "quai-poissonnieres", "libelle": "devant les étals des poissonnières", "x": -26, "z": -20, "angle": -1.5708, "pour": ["pnj", "objet"]},
+    {"id": "marche-cote-sud", "libelle": "au bout du marché, côté rive sud", "x": -26, "z": 15, "angle": -1.5708, "pour": ["pnj", "objet"]},
+    {"id": "marche-cote-nord", "libelle": "au bout du marché, côté Panier", "x": -26, "z": -40, "angle": -1.5708, "pour": ["pnj", "objet"]},
+    {"id": "milieu-du-quai", "libelle": "au milieu du quai des Belges", "x": -10, "z": -25, "angle": -1.5708, "pour": ["pnj", "objet"]},
+    {"id": "bas-canebiere", "libelle": "en bas de la Canebière", "x": 12, "z": -20, "angle": 1.5708, "pour": ["pnj", "objet"]},
+    {"id": "devant-facades", "libelle": "devant les façades du quai", "x": 15, "z": 8, "angle": 1.5708, "pour": ["pnj", "objet"]},
+    {"id": "vers-rive-neuve", "libelle": "vers le quai de Rive-Neuve", "x": -15, "z": 22, "angle": 0, "pour": ["pnj", "objet"]},
+    {"id": "angle-quai-du-port", "libelle": "à l'angle du quai du Port", "x": -20, "z": -85, "angle": 3.14159, "pour": ["pnj", "objet"]},
+    {"id": "debut-quai-du-port", "libelle": "au début du quai du Port", "x": -45, "z": -80, "angle": -1.5708, "pour": ["pnj", "objet"]},
+    {"id": "bord-du-bassin", "libelle": "au bord du bassin, côté nord", "x": -50, "z": -60, "angle": -1.5708, "pour": ["pnj", "objet"]}
+  ],
+  "obstacles": []
+}

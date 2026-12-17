@@ -4,11 +4,20 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { RAYON, obstaclesAuSol, pasPersonnage, touche } from '../src/logique/deplacement.js';
 import { PORTEE, aPortee } from '../src/logique/proximite.js';
 import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../src/logique/trajet.js';
-import { FORMES, PNJ, lireVoyage, obstaclesDeDestination, obstaclesDesPoints, pointsDeScene } from '../src/logique/voyage.js';
+import { FORMES, LIMITES, PNJ, lireVoyage, obstaclesDeDestination, obstaclesDesPoints, pointsDeScene } from '../src/logique/voyage.js';
+import { indexer } from '../src/logique/grille.js';
+import { terrainsDe } from './aide-terrains.js';
 
 const dossier = new URL('../src/scenes/', import.meta.url);
 const ids = readdirSync(dossier, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
 const plan = (id) => JSON.parse(readFileSync(new URL(`${id}/plan.json`, dossier)));
+
+/** Plan tel que le jeu le voit (src/scene/monde.js) : avec les obstacles des terrains et la mer, s'ils sont générés. */
+function planDuJeu(id) {
+    const s = plan(id);
+    const terrains = terrainsDe(s);
+    return terrains ? { ...s, obstacles: [...s.obstacles, ...terrains.obstacles, { nom: 'mer', mer: terrains.relief }] } : s;
+}
 const surEmplacement = (scene, e, type) => ({ id: `essai-${e.id}`, emplacement: e.id, ...(type === 'objet' ? { forme: 'amphore' } : {}) });
 
 /** Remplit tous les emplacements d'une scène (le pire cas pour circuler : tout est occupé). */
@@ -48,22 +57,39 @@ export function marcher(depart, cible, obstacles, limites) {
     return { fin: 'trop long', position: etat };
 }
 
-test('catalogue : au moins le marché et le village, chacun avec son plan et son modèle', () => {
-    assert.ok(ids.includes('marche') && ids.includes('village'));
+test('catalogue : le marché, le village et Marseille, chacun avec son plan et son modèle (ou ses quartiers)', () => {
+    // src/scenes/index.js importe du JSON à la manière de Vite : on le lit au lieu de l'importer
+    const index = readFileSync(new URL('index.js', dossier), 'utf8');
+    for (const id of ids) assert.match(index, new RegExp(`from './${id}/plan\\.json'`), `${id} absent de src/scenes/index.js`);
+    assert.ok(ids.includes('marche') && ids.includes('village') && ids.includes('marseille'));
     for (const id of ids) {
         const s = plan(id);
         assert.equal(s.id, id);
         assert.ok(s.titre && s.texte && s.limites && s.depart, id);
-        assert.ok(existsSync(new URL(`../public/${s.modele}`, import.meta.url)), `${id} : ${s.modele} manquant`);
+        if (s.quartiers) {
+            // Grande scène : modèles et terrains hors Git, déclarés au manifeste (tests/terrain.test.js)
+            assert.ok(!s.modele && s.quartiers.length > 0, id);
+            for (const q of s.quartiers) assert.ok(q.id && q.nom && q.modele && q.allege && q.terrain, `${id}/${q.id}`);
+        } else {
+            assert.ok(existsSync(new URL(`../public/${s.modele}`, import.meta.url)), `${id} : ${s.modele} manquant`);
+        }
     }
 });
 
 for (const id of ids) {
-    const scene = plan(id);
-    const sol = obstaclesAuSol(scene.obstacles);
+    const scene = planDuJeu(id);
+    const sol = indexer(obstaclesAuSol(scene.obstacles));
+    // Une grande scène accueille jusqu'à LIMITES.pnj PNJ et LIMITES.objets objets, chacun sur son emplacement (#488)
+    const maxEmplacements = scene.quartiers ? LIMITES.pnj + LIMITES.objets : 10;
 
-    test(`${id} : 6 à 10 emplacements, identifiants et libellés uniques, réservés aux PNJ, aux objets ou aux deux`, () => {
-        assert.ok(scene.emplacements.length >= 6 && scene.emplacements.length <= 10, `${scene.emplacements.length} emplacements`);
+    if (scene.quartiers) {
+        test(`${id} : terrains des quartiers chargés pour les tests de circulation`, {
+            skip: !terrainsDe(scene) && 'ressources/terrains absent (blender -b -P outils/blender/marseille.py) : obstacles du plan seuls',
+        }, () => assert.ok(sol.length > 1000));
+    }
+
+    test(`${id} : 6 à ${maxEmplacements} emplacements, identifiants et libellés uniques, réservés aux PNJ, aux objets ou aux deux`, () => {
+        assert.ok(scene.emplacements.length >= 6 && scene.emplacements.length <= maxEmplacements, `${scene.emplacements.length} emplacements`);
         assert.equal(new Set(scene.emplacements.map((e) => e.id)).size, scene.emplacements.length);
         assert.equal(new Set(scene.emplacements.map((e) => e.libelle)).size, scene.emplacements.length);
         for (const e of scene.emplacements) {
@@ -90,7 +116,7 @@ for (const id of ids) {
     test(`${id} : tous les emplacements occupés, un chemin mène depuis le départ à portée de chacun (vraie logique de déplacement)`, () => {
         const points = plein(scene);
         assert.equal(points.length, scene.emplacements.length);
-        const obstacles = obstaclesAuSol(obstaclesDeDestination(scene, points));
+        const obstacles = indexer(obstaclesAuSol(obstaclesDeDestination(scene, points)));
         assert.ok(!obstacles.some((o) => touche(scene.depart.x, scene.depart.z, RAYON, o)));
         for (const point of points) {
             const etapes = chemin(scene.depart, point, { obstacles, limites: scene.limites, portee: PORTEE });
@@ -102,7 +128,7 @@ for (const id of ids) {
 
     test(`${id} : scène pleine, d'un emplacement à n'importe quel autre, le personnage arrive (trajets de plusieurs étapes, règle du jeu)`, () => {
         const points = plein(scene);
-        const obstacles = obstaclesAuSol(obstaclesDeDestination(scene, points));
+        const obstacles = indexer(obstaclesAuSol(obstaclesDeDestination(scene, points)));
         const arrivees = new Map();
         for (const point of points) {
             const r = marcher(scene.depart, point, obstacles, scene.limites);
@@ -124,7 +150,7 @@ for (const id of ids) {
         assert.ok(sortie && sortie.libelle && Number.isFinite(sortie.x) && Number.isFinite(sortie.z), 'sortie');
         assert.ok(!scene.emplacements.some((e) => e.id === 'sortie'), 'un emplacement ne s’appelle pas « sortie »');
         assert.ok(sortie.x > limites.minX && sortie.x < limites.maxX && sortie.z > limites.minZ && sortie.z < limites.maxZ, 'hors des limites');
-        const obstacles = obstaclesAuSol(obstaclesDeDestination(scene, plein(scene)));
+        const obstacles = indexer(obstaclesAuSol(obstaclesDeDestination(scene, plein(scene))));
         assert.ok(!obstacles.some((o) => touche(sortie.x, sortie.z, RAYON, o)), 'dans un obstacle');
         const etapes = chemin(scene.depart, sortie, { obstacles, limites, portee: PORTEE });
         assert.ok(etapes, 'aucun chemin');
