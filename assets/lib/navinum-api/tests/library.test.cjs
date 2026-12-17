@@ -5183,4 +5183,10 @@ test('ressources : le contexte de lancement garde la liste envoyée par le serve
     const ctx = NavinumAPI.Lancement.contexte({}, 'jeton', { ressources: { a: 'https://r.test/a-1a2b3c4d.bin' } });
     assert.deepEqual(ctx.ressources, { a: 'https://r.test/a-1a2b3c4d.bin' });
     assert.deepEqual(NavinumAPI.Lancement.contexte({}, 'jeton', {}).ressources, {});
+
+    // Sans ressource, le serveur envoie « [] » (objet vide sérialisé en PHP) : aucune adresse
+    const api = new NavinumAPI({ baseURL: 'http://navinum.test', storage: null });
+    api.contexte = NavinumAPI.Lancement.contexte({}, 'jeton', { ressources: [] });
+    assert.deepEqual(api.ressources.liste(), {});
+    assert.throws(() => api.ressources.url('a'), (e) => e.code === 'INTROUVABLE');
 });
