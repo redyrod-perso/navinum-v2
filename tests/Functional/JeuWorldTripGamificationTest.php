@@ -142,6 +142,36 @@ class JeuWorldTripGamificationTest extends WebTestCase
         $this->assertSame(85, $gains['totalXp']);
     }
 
+    /**
+     * Compagnon de voyage (#484) : un personnage de la page, rien côté serveur. Le même parcours que Rosa ci-dessus
+     * (deux indices, des erreurs), compagnon retiré du voyage (`compagnon.actif: false`) : mêmes XP, mêmes médailles.
+     */
+    public function testLesXpDUneMissionSontLesMemesSansCompagnon(): void
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $jeu = $em->find(Interactif::class, self::ID);
+        foreach ($em->getRepository(ParcoursInteractif::class)->findBy(['interactif' => $jeu]) as $placement) {
+            if ('marche' === $placement->getEffectiveConfig()['destinations'][0]['scene']) {
+                $placement->setConfig(['compagnon' => ['actif' => false, 'nom' => 'Lou']] + ($placement->getConfig() ?? []));
+                $this->assertFalse($placement->getEffectiveConfig()['compagnon']['actif']);
+            }
+        }
+        $em->flush();
+
+        $rosa = $this->commencer('marche', 'etal-de-rosa');
+        $this->assertFalse($this->repondre('marche', $rosa, 0, '1'));
+        $this->appel('marche', $rosa, 'indice', ['element' => 0]);
+        $this->appel('marche', $rosa, 'indice', ['element' => 0]);
+        $this->assertTrue($this->repondre('marche', $rosa, 0, '2'));
+        $this->assertTrue($this->repondre('marche', $rosa, 1, '3'));
+        $this->assertFalse($this->repondre('marche', $rosa, 2, 'marche/devant-citrons'));
+        $this->assertTrue($this->repondre('marche', $rosa, 2, 'marche/pres-fontaine'));
+
+        $gains = $this->fin('marche', $rosa);
+        $this->assertSame([35], self::points($gains), 'comme avec le compagnon : max(10, 3 × 15 − 2 × 5)');
+        $this->assertSame(['Première mission'], self::medailles($gains));
+    }
+
     public function testUneMissionPasFinieNeRapporteRien(): void
     {
         // Le navigateur prétend avoir fini (payload : termine, 99 étapes, aucun indice) : le serveur voit une étape sur trois

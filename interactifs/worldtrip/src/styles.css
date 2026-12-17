@@ -477,7 +477,11 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-panneau--etape[open] { display: flex; flex-direction: column; overflow: hidden; }
     .wt-panneau--etape .wt-panneau__corps { display: grid; grid-template-columns: 1fr 1fr; gap: var(--nv-esp-3); min-height: 0; }
     .wt-etape__textes { overflow: auto; min-height: 0; overscroll-behavior: contain; }
-    .wt-etape__commandes .wt-panneau__actions { margin-top: var(--nv-esp-2); }
+    .wt-etape__commandes .wt-panneau__actions { margin-top: var(--nv-esp-2); flex: none; }
+    /* Choix déjà essayés (plus hauts) et bouton d'indice du compagnon (plus long) : les choix défilent, les actions restent */
+    .wt-etape__choix { overflow: auto; min-height: 0; overscroll-behavior: contain; grid-auto-rows: max-content; }
+    .wt-etape__lou .wt-tete--grande { width: 40px; height: 40px; }
+    .wt-etape__lou { margin-bottom: var(--nv-esp-1); }
     .wt-etape__commandes { display: flex; flex-direction: column; min-height: 0; }
     .wt-etape__choix--objets { overflow: auto; min-height: 0; overscroll-behavior: contain; grid-template-columns: 1fr; }
     .wt-etape__donne .wt-etape__objet { width: 32px; height: 24px; }
@@ -531,6 +535,30 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-bulle--entree { animation: wt-bulle-entree var(--nv-duree) var(--nv-courbe-rebond); }
 @keyframes wt-bulle-entree { from { scale: 0.6; opacity: 0; } to { scale: 1; opacity: 1; } }
 .wt-jeu--reduit .wt-bulle--entree { animation: none; }
+/* Panneaux de mission (#484, partie 2) : la tête du compagnon et sa bulle (flèche vers lui) en haut du panneau */
+.wt-etape__lou { display: flex; align-items: center; gap: var(--nv-esp-2); margin-bottom: var(--nv-esp-2); }
+.wt-etape__bulle {
+    position: relative;
+    margin: 0;
+    padding: var(--nv-esp-1) var(--nv-esp-2);
+    border: 2px solid var(--wt-compagnon);
+    border-radius: var(--nv-rayon);
+    background: var(--nv-surface-haute);
+    font-size: var(--nv-taille-petite);
+    animation: wt-bulle-entree var(--nv-duree) var(--nv-courbe-rebond);
+}
+.wt-etape__bulle:empty, .wt-etape__bulle[hidden] { display: none; }
+.wt-etape__bulle::before {
+    content: "";
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    border: 7px solid transparent;
+    border-right-color: var(--wt-compagnon);
+    translate: 0 -50%;
+}
+/* Les panneaux sont hors de .wt-jeu : mouvements réduits du menu portés par #app (main.js) */
+.wt-app--reduit .wt-etape__bulle { animation: none; }
 .wt-guide {
     flex-basis: 100%;
     margin: var(--nv-esp-1) 0 0;
@@ -547,9 +575,10 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-demande__tete { display: flex; align-items: center; gap: var(--nv-esp-2); margin-top: 0; }
 .wt-demande__actions { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); }
 .wt-demande__bouton { min-height: 44px; }
+.wt-demande__detail { opacity: 0.85; }
 
 @media (prefers-reduced-motion: reduce) {
-    .wt-bulle--entree { animation: none; }
+    .wt-bulle--entree, .wt-etape__bulle { animation: none; }
     .wt-chargement__barre::-webkit-progress-value { transition: none; }
     .wt-repere__losange { animation: none; }
 }

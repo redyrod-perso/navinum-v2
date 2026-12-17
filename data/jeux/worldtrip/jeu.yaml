@@ -87,7 +87,7 @@ parcours:
                   texte: "Depuis l'Antiquité, on transporte l'huile, le vin et le grain dans des amphores en terre cuite. Les Grecs et les Romains en chargeaient des milliers dans leurs bateaux. L'olivier pousse tout autour de la Méditerranée."
                   forme: amphore
               # Mission de démonstration (#392) : `solution` (numéro du bon choix, ou emplacement de l'objet à rapporter),
-              # `indices` et `explication` sont secrets. Chaque choix (et chaque objet) a sa réaction, le bon compris (jamais
+              # `indices` et `explication` sont secrets ; `replique` (compagnon, #484) est publique. Chaque choix (et chaque objet) a sa réaction, le bon compris (jamais
               # montrée) : un seul sans réaction trahirait la réponse
               missions:
                 - id: etal-de-rosa
@@ -99,6 +99,7 @@ parcours:
                     - type: quiz
                       emplacement: marche/devant-citrons
                       consigne: Examine les citrons de Menton
+                      replique: "Les citrons de Menton ! Lis bien leur fiche avant de répondre."
                       texte: Pourquoi les citrons poussent-ils si bien à Menton ?
                       choix:
                         - texte: "Il y pleut presque tous les jours"
@@ -114,6 +115,7 @@ parcours:
                       explication: "Le citronnier craint le gel. À Menton, les montagnes abritent la ville des vents froids et la mer adoucit l'hiver : les citrons y mûrissent presque toute l'année."
                     - type: dialogue
                       consigne: Aide Rosa à garder ses sardines au frais
+                      replique: "Rosa a l'air inquiète… Écoute-la bien."
                       texte: "Il fait déjà chaud… Comment garder mes sardines bien fraîches jusqu'à ce soir ?"
                       choix:
                         - texte: "Au soleil, pour qu'elles sèchent"
@@ -129,6 +131,7 @@ parcours:
                       explication: "Le poisson frais se garde au froid : sur la glace pilée, il reste frais toute la journée. Autrefois, sans glace, on salait les sardines pour les garder des mois."
                     - type: collecte
                       consigne: Rapporte à Rosa ce qui sert à conserver l'huile
+                      replique: "Un objet de ton carnet pourrait l'aider. Lequel ?"
                       texte: "Mon huile d'olive tourne au soleil… Tu m'as trouvé de quoi la garder ?"
                       reaction: "Merci, mais ce n'est pas ce qu'il me faut. Garde-le !"
                       reactions:

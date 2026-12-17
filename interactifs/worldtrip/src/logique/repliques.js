@@ -60,6 +60,44 @@ export const REPLIQUES = {
         'Je ne vois pas comment y aller d’ici… Essaie « Autour de moi ».',
         'Je suis perdu ! Essaie « Autour de moi ».',
     ],
+    /** Joueur immobile 45 s hors d'un panneau. */
+    immobile: [
+        'Je te montre le chemin ? Appuie sur mon bouton.',
+        'On reste là ? Je peux te montrer où aller.',
+        'Tu cherches où aller ? Demande-moi !',
+    ],
+    /** Étape d'une mission réussie (il saute de joie). */
+    etapeJuste: [
+        'Bravo !',
+        'Bien joué !',
+        'Excellent, on avance !',
+        'Je savais que tu trouverais !',
+    ],
+    /** Réponse fausse : il encourage, après la réaction du personnage. */
+    erreur: [
+        'Pas grave, essaie encore !',
+        'Presque ! Réfléchis bien.',
+        'On ne lâche rien !',
+        'Courage, tu vas trouver.',
+    ],
+    /** Deuxième réponse fausse à la même étape. */
+    proposeIndice: [
+        'Tu veux un indice ?',
+        'Je peux te donner un indice, si tu veux.',
+        'Un petit indice t’aiderait ?',
+    ],
+    /** Mission réussie (il danse). */
+    missionReussie: [
+        'Mission réussie ! Quelle équipe !',
+        'On a réussi ! Je savais qu’on y arriverait.',
+        'Hourra ! On a aidé {pnj} !',
+    ],
+    /** Plus d'indice pour l'étape en cours. */
+    plusIndice: [
+        'Je n’ai plus d’indice pour cette étape. Tu vas y arriver !',
+        'Plus d’indice, désolé… Relis bien la question.',
+        'Je t’ai tout dit ! À toi de jouer.',
+    ],
     /** « Rien, merci ». */
     rien: [
         'D’accord, je reste près de toi.',

@@ -44,6 +44,10 @@ const SANS_MOUVEMENT = { saut: 'oui', danse: 'oui' };
 
 /** Une parole spontanée toutes les `CADENCE` ms au plus ; une réponse à une demande passe toujours. */
 export const CADENCE = 20000;
+/** Erreurs à une même étape après lesquelles il propose un indice (« Tu veux un indice ? »). */
+export const ERREURS_AVANT_INDICE = 2;
+/** Joueur immobile hors d'un panneau pendant `IMMOBILE` ms : « Je te montre le chemin ? ». */
+export const IMMOBILE = 45000;
 
 /**
  * `compagnon` de la configuration, revérifié : `actif` (booléen, vrai par défaut), `nom` (1 à 20 caractères, « Lou »
@@ -382,4 +386,42 @@ export function placerBulle(projection, { largeur, hauteur, marge = 24 }) {
     const bord = Math.abs(bx - marge) < 0.5 ? 'gauche' : Math.abs(bx - (largeur - marge)) < 0.5 ? 'droite'
         : Math.abs(by - marge) < 0.5 ? 'haut' : 'bas';
     return { x: bx, y: by, bord, angle };
+}
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Missions : réactions aux verdicts, joueur immobile (partie 2/2)
+ * ---------------------------------------------------------------------------------------------------------- */
+
+/**
+ * Réaction du compagnon au verdict d'une étape (il ne connaît pas la solution : seulement le verdict du serveur).
+ * `erreurs` : réponses fausses à cette étape, celle-ci comprise ; `resteIndices` : indices encore à demander (null :
+ * inconnu, rien n'a encore été demandé). Rend { geste, situation } (src/logique/repliques.js) : étape juste → saut ;
+ * erreur → hochement (non), et à la ERREURS_AVANT_INDICE-ième s'il reste peut-être un indice, il en propose un.
+ */
+export function reactionAuVerdict({ juste, erreurs = 0, resteIndices = null }) {
+    if (juste) return { geste: 'saut', situation: 'etapeJuste' };
+    const proposer = erreurs === ERREURS_AVANT_INDICE && resteIndices !== 0;
+    return { geste: 'non', situation: proposer ? 'proposeIndice' : 'erreur' };
+}
+
+/**
+ * Veille du joueur immobile : `pas(position, maintenant, { occupe })` rend vrai, une seule fois, quand le joueur n'a pas
+ * bougé de plus de 30 cm depuis IMMOBILE ms hors d'un panneau (`occupe` : panneau ouvert, guide en cours…) ; il faut
+ * qu'il bouge (ou qu'un panneau s'ouvre) pour que la veille reparte.
+ */
+export function veilleImmobile() {
+    let repere = null;
+    let dit = false;
+    return {
+        pas(position, maintenant, { occupe = false } = {}) {
+            if (occupe || !repere || distance(repere, position) > 0.3) {
+                repere = { x: position.x, z: position.z, depuis: maintenant };
+                dit = false;
+                return false;
+            }
+            if (dit || maintenant - repere.depuis < IMMOBILE) return false;
+            dit = true;
+            return true;
+        },
+    };
 }

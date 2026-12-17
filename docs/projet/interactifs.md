@@ -1218,6 +1218,12 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   à confier, puis ce qui reste à découvrir) et parle dans une bulle (une parole spontanée toutes les 20 s au plus,
   chacune annoncée). Personnage du jeu, pas un bot Navinum : il ne joue pas, n'envoie rien, ne connaît aucune
   solution ; absent à plusieurs. Aucun changement du socle. Tests : `tests/compagnon.test.js`, `tests/repliques.test.js`.
+- **Lot 5, partie 2/2 (#484)** : Lou accompagne les missions en voyage seul : sa tête et sa bulle en haut des panneaux
+  d'étape et de réussite, `replique` facultative et **publique** par étape (manifeste 0.11.0, dite à l'ouverture),
+  « Demander un indice à Lou · −5 XP » (même appel `partie.indice`, même prix ; aussi dans « Demander à Lou »),
+  réactions aux verdicts (bravo, encouragement, « Tu veux un indice ? » à la 2e erreur) et danse à la fin, aide
+  proposée au joueur immobile 45 s ; menu « Le compagnon parle de lui-même » (mémoire version 4). XP identiques avec
+  ou sans compagnon (`JeuWorldTripGamificationTest`), `replique` sans solution (`JeuWorldTripMissionsTest`).
 
 ### Emplacement des interactifs (#116)
 

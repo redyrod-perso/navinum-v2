@@ -108,6 +108,10 @@ const etape = () => ({
             description: 'Quiz : la question. Dialogue : ce que dit le personnage. Collecte : ce qu\'il dit quand le joueur revient le voir.',
             format: 'textarea',
         }),
+        replique: chaine('Réplique du compagnon (facultative)', 0, 200, {
+            description: 'Dite par le compagnon de voyage (voyage seul) quand l\'étape commence. Visible par le joueur : n\'y mettez '
+                + 'jamais la réponse.',
+        }),
         choix: {
             title: 'Choix du joueur (quiz, dialogue)',
             description: `${BORNES_MISSIONS.choixMin} à ${BORNES_MISSIONS.choixMax} réponses, numérotées dans cet ordre (1, 2…). Inutile pour une collecte.`,

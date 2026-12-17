@@ -1,6 +1,6 @@
 /*
  * Menu (Échap ou bouton « Menu ») : qualité, vitesse de la caméra, axe vertical, mouvements réduits, couleur du
- * personnage, aide, « Reprendre ». Chaque réglage s'applique aussitôt (`surChanger(options)`) ; il est gardé à la
+ * personnage, « Le compagnon parle de lui-même » (voyage seul avec compagnon, #484), aide, « Reprendre ». Chaque réglage s'applique aussitôt (`surChanger(options)`) ; il est gardé à la
  * fermeture du menu (api.memoire, voir main.js).
  */
 import { el } from '../affichage/dom.js';
@@ -31,7 +31,8 @@ export const AIDE_TACTILE = [
 export const listeAide = (lignes) => el('ul', { class: 'wt-aide' },
     lignes.map(([touche, action]) => el('li', {}, el('strong', {}, touche), ` : ${action}`)));
 
-export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true }) {
+/** `compagnon` : vrai quand le compagnon de voyage est là (sa case n'est montrée qu'alors). */
+export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true, compagnon = false }) {
     const changer = (cle, valeur) => {
         options = { ...options, [cle]: valeur };
         surChanger(options);
@@ -70,6 +71,10 @@ export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true
                     onchange: (e) => changer('reduit', e.target.checked),
                 }),
                 el('span', {}, 'Réduire les mouvements')),
+            // Décoché : il ne parle que quand on le lui demande (réponses, indices, répliques d'étape)
+            compagnon ? el('label', { class: 'wt-menu__case' },
+                el('input', { type: 'checkbox', checked: options.parleSeul !== false, onchange: (e) => changer('parleSeul', e.target.checked) }),
+                el('span', {}, 'Le compagnon parle de lui-même')) : null,
             // À plusieurs (#406), chaque joueur a la couleur de son rang dans la partie : pas de choix
             couleurLibre ? radios('couleur', 'Couleur de votre personnage',
                 [1, 2, 3, 4, 5, 6].map((n) => [n, `Couleur ${n}`, `--wt-pastille: var(--nv-joueur-${n})`]),

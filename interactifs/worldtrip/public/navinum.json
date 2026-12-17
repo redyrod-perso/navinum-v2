@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.10.0",
+  "version": "0.11.0",
   "editeur": "Navinum",
   "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
@@ -573,6 +573,12 @@
                           "maxLength": 400,
                           "description": "Quiz : la question. Dialogue : ce que dit le personnage. Collecte : ce qu'il dit quand le joueur revient le voir.",
                           "format": "textarea"
+                        },
+                        "replique": {
+                          "title": "Réplique du compagnon (facultative)",
+                          "type": "string",
+                          "maxLength": 200,
+                          "description": "Dite par le compagnon de voyage (voyage seul) quand l'étape commence. Visible par le joueur : n'y mettez jamais la réponse."
                         },
                         "choix": {
                           "title": "Choix du joueur (quiz, dialogue)",
