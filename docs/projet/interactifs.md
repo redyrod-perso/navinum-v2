@@ -162,7 +162,9 @@ perdue quand plusieurs joueurs marquent en même temps. Parties sans activité d
 tenu par PHP : aucun thread PHP n'est bloqué pendant une partie. **Présence du portail** (#400) : tout interactif
 chargé par `api.configuration.charger()` s'abonne aussi au canal `/navinum/presence` avec son identifiant, pour les
 « joueurs en ce moment » du portail (voir `portail.md`, « En ce moment ») ; option `presence: false`. Les fichiers `public/interactifs/*`, `public/exemples/*`, `public/build/*` et `/config.js` sont servis avec
-`Cache-Control: no-cache` pour que les navigateurs prennent la nouvelle version après un déploiement.
+`Cache-Control: no-cache` (revalidation par ETag) pour que les navigateurs prennent la nouvelle version après un
+déploiement ; seuls les fichiers à empreinte du build Vite (`assets/<nom>-<hash>.<ext>`) sont gardés un an
+(`immutable`, #451, voir `environnements.md`).
 
 **Configuration (thèmes, questions, temps, joueurs) :** déclarée dans le `navinum.json` du dossier du quiz (`configSchema`,
 valeurs `default`), modifiable pour l'interactif (Admin › Interactifs › Configuration) et par parcours (Parcours →

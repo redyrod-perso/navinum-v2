@@ -81,6 +81,24 @@ jobs:
       - name: Tests PHPUnit
         run: php bin/phpunit
 
+      # Caddyfile (#451) : cache, compression et type de chaque catégorie de fichier, sur l'image FrankenPHP de
+      # production. Les fichiers statiques ne passent pas par PHP : un worker minimal remplace l'application.
+      - name: En-têtes HTTP du Caddyfile (cache, compression, types MIME)
+        run: |
+          php bin/console asset-map:compile
+          mkdir -p public/medias/essai-ci
+          { echo '<svg xmlns="http://www.w3.org/2000/svg">'; for i in $(seq 60); do echo "<rect x=\"$i\" y=\"$i\" width=\"10\" height=\"10\"/>"; done; echo '</svg>'; } > public/medias/essai-ci/essai.svg
+          for ext in webp png jpg mp3 ogg webm mp4 glb; do head -c 4096 /dev/urandom > "public/medias/essai-ci/essai.$ext"; done
+          printf '%s\n' '<?php' 'while (frankenphp_handle_request(static function (): void { http_response_code(404); })) {' '}' > "$RUNNER_TEMP/worker.php"
+          docker run -d --name entetes -p 8080:80 \
+            -e MERCURE_JWT_SECRET=essai-des-entetes-http-0123456789ab \
+            -e NAVINUM_URL=http://localhost:8080 -e INTERACTIFS_URL=http://interactif.localhost:8080 \
+            -v "$PWD/public:/app/public:ro" -v "$PWD/Caddyfile:/etc/frankenphp/Caddyfile:ro" \
+            -v "$RUNNER_TEMP/worker.php:/app/public/index.php:ro" \
+            "$(sed -n 's/^FROM dunglas\/frankenphp:\([0-9.]*\)-builder-\(php[0-9.]*\)\.[0-9]*$/dunglas\/frankenphp:\1-\2/p' Dockerfile)"
+          for _ in $(seq 30); do curl -s -o /dev/null http://localhost:8080/theme/navinum.css && break; sleep 1; done
+          bin/check-entetes-http.sh http://localhost:8080 http://interactif.localhost:8080 || { docker logs entetes; exit 1; }
+
   front:
     name: Librairie JS et quiz
     runs-on: ubuntu-24.04
@@ -185,4 +203,4 @@ jobs:
 
       - name: Scripts de déploiement et de vérification (shellcheck, préinstallé sur le runner)
         working-directory: .
-        run: shellcheck bin/deployer bin/verifier-pr.sh
+        run: shellcheck bin/deployer bin/verifier-pr.sh bin/check-entetes-http.sh
