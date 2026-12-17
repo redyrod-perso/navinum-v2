@@ -19,6 +19,10 @@ mapeditor.org
 # Sources de médias libres
 commons.wikimedia.org
 
+# Données ouvertes (WorldTrip, Marseille, #487) : Géoplateforme de l'IGN, Licence Ouverte Etalab
+data.geopf.fr
+etalab.gouv.fr
+
 # Code, images Docker
 github.com
 docker.n8n.io
