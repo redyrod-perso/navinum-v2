@@ -21,6 +21,7 @@ lourdes hors du build »). Tout se régénère depuis les fichiers versionnés d
 | `ign/vieux-port.json` | extrait IGN (bâtiments, bassin, quais, relief au pas de 10 m), 1,2 Mo |
 | `ign/quartiers.json` | limites des trois quartiers (polygones, coordonnées du jeu) |
 | `ign/marche.json` | obstacles du marché du quai des Belges (écrit par `marseille.py`) |
+| `ign/1880.json` | retouches de 1880 : seule source des écarts à l'IGN (#489, ci-dessous) |
 
 Depuis `interactifs/worldtrip` :
 
@@ -38,6 +39,9 @@ blender -b -P outils/blender/marseille.py
 # Terrains seuls, sans Blender (même résultat que l'étape 2 pour les .bin)
 python3 outils/ign/terrain.py
 
+# Bilan des retouches de 1880 (et, avec --plan, plans avant / après en PNG, hors du dépôt)
+python3 outils/ign/retouches.py [--plan /tmp/plans-1880]
+
 # 3. Publication (depuis la racine du dépôt) : copie locale dans public/ressources/, manifestes mis à jour
 cd ../.. && bin/publier-ressources interactifs/worldtrip
 #    puis : montez la version du jeu, npm run build, commitez les deux navinum.json (jamais les fichiers)
@@ -50,4 +54,13 @@ fois sans rien changer ne crée aucun nouveau fichier. Après un changement de `
 - **Compression** : `blender/quantifier.py` (`KHR_mesh_quantization`, lisible sans wasm ; la CSP interdit Draco).
 - **Format du terrain** : en tête d'`ign/terrain.py` ; lu par `lireTerrain()` de `src/logique/terrain.js`. Le petit
   extrait des tests se régénère par `python3 outils/ign/terrain.py --fixture` (`tests/fixtures/terrain-essai.*`).
+- **Retouches de 1880** (#489) : `ign/1880.json` est la **seule** source des écarts à l'IGN d'aujourd'hui ; on ne
+  retouche jamais à la main dans Blender. `terrain.charger()` l'applique par `ign/retouches.py` : modèles et terrains
+  en tiennent compte tous deux. Règles : `retirer` (bâtiments ôtés selon une zone, le bassin, la distance à l'eau, la
+  hauteur ; `garder` épargne églises, monuments et les bâtiments qui contiennent un point donné, comme l'hôtel de
+  ville), `pontons`, `tissus` (quartier redessiné : îlots de maisons tirés à graine fixe le long d'une façade, avec
+  rues, traverses et places laissées vides ; une parcelle qui touche un bâtiment gardé ou l'eau est abandonnée) et
+  `ajouter` (bâtiments dessinés un à un). Chaque règle a sa `raison` et ses `sources`, citées dans
+  `LICENCE-GRAPHISMES.md` ; `provisoire` marque un tracé à valider par le musée. Format complet en tête de
+  `ign/retouches.py` ; vérifié par `tests/retouches-1880.test.js`. Après un changement : étapes 2 et 3 ci-dessus.
 - **Crédits** : « Source : IGN, BD TOPO, RGE ALTI, BD ORTHO, Licence Ouverte Etalab 2.0 » (`LICENCE-GRAPHISMES.md`).

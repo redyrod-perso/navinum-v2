@@ -1246,6 +1246,12 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   destination (Q2 après la 1re, Q3 après la 2e) : décor visible, polygone infranchissable, barrière d'octroi sur
   chaque passage, bulle « s'ouvre après la mission … » et « Voir sur la carte » (le carnet, en attendant #492).
   Logique dans `src/logique/quartiers.js`, testée ; manifeste 0.14.0. Aucun changement du socle.
+- **Lot 7, partie 3/8 (#489, partie 1/2) : rive nord et quais de 1880** : `outils/ign/1880.json`, seule source des
+  écarts à l'IGN, appliqué par `outils/ign/retouches.py` à chaque lecture de l'extrait (modèles et terrains) : rive
+  nord d'avant 1943 redessinée (maisons de la vieille ville tirées à graine fixe, hôtel de ville et églises gardés,
+  tracé provisoire), kiosques, clubs nautiques et pontons d'aujourd'hui retirés. Sources du domaine public citées dans
+  `LICENCE-GRAPHISMES.md`. Marge des trajets portée à 0,35 m (ruelles étroites). Manifeste 0.15.0. Aucun changement du
+  socle.
 
 ### Emplacement des interactifs (#116)
 

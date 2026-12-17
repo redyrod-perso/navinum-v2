@@ -1,0 +1,79 @@
+{
+  "description": "Retouches de 1880 de la grande scène « Marseille vers 1880 » (#489) : seule source des écarts à l'extrait IGN d'aujourd'hui (outils/ign/vieux-port.json). Lu par outils/ign/retouches.py, appelé par outils/ign/terrain.py et outils/blender/marseille.py. Coordonnées du jeu (m, x vers l'est, z vers le sud, origine au quai des Belges). « provisoire » : tracé simplifié, à valider par le musée d'après les plans de l'époque.",
+  "sources": {
+    "remonter-le-temps": {
+      "titre": "Remonter le temps : cartes et photographies aériennes anciennes comparées à aujourd'hui",
+      "auteur": "IGN",
+      "lien": "https://remonterletemps.ign.fr",
+      "licence": "Licence Ouverte Etalab 2.0"
+    },
+    "gallica-plans": {
+      "titre": "Plans de la ville de Marseille du XIXe siècle (plan précis à retenir avec le musée)",
+      "auteur": "Bibliothèque nationale de France, Gallica",
+      "lien": "https://gallica.bnf.fr",
+      "licence": "domaine public"
+    }
+  },
+  "retirer": [
+    {
+      "id": "rive-nord-1943",
+      "raison": "Quartier du quai du Port détruit en février 1943 et reconstruit après la guerre (immeubles du front de port, la Tourette) : en 1880, ce sont les maisons serrées de la vieille ville. L'hôtel de ville (1653) et les églises restent ; la Maison Diamantée et l'hôtel de Cabre seront refaits à la main (#490).",
+      "sources": ["remonter-le-temps", "gallica-plans"],
+      "provisoire": true,
+      "zone": [[-850, 45], [-935, -130], [-860, -380], [-785, -380], [-770, -200], [-480, -205], [-470, -260], [-430, -310], [-275, -310], [-225, -235], [-195, -200], [-195, -95]],
+      "garder": {
+        "natures": ["Eglise", "Chapelle", "Monument", "Tour, donjon"],
+        "points": [[-358, -135]]
+      }
+    },
+    {
+      "id": "bassin-flottants",
+      "raison": "Clubs nautiques et pavillons posés sur l'eau du bassin, modernes.",
+      "sources": ["remonter-le-temps"],
+      "dans_bassin": true
+    },
+    {
+      "id": "quais-kiosques",
+      "raison": "Kiosques, capitaineries et ombrière des quais du Vieux-Port, modernes : en 1880, le quai est dégagé pour le chargement des navires.",
+      "sources": ["remonter-le-temps"],
+      "zone": [[-900, -250], [150, -250], [150, 320], [-900, 320]],
+      "pres_du_bassin": 30,
+      "hauteur_max": 8
+    }
+  ],
+  "pontons": {
+    "retirer": true,
+    "raison": "Pontons de la plaisance d'aujourd'hui : en 1880, les navires s'amarrent à quai, la poupe ou le flanc contre le mur."
+  },
+  "tissus": [
+    {
+      "id": "rive-nord-1880",
+      "raison": "Maisons de la vieille ville entre le quai du Port et les pentes du Panier : îlots profonds, rangs de maisons dos à dos de quatre à six niveaux, ruelles montant vers le Panier.",
+      "sources": ["gallica-plans", "remonter-le-temps"],
+      "provisoire": true,
+      "facade": [[-850, -3], [-560, -81], [-195, -131]],
+      "cote": "gauche",
+      "rangees": [
+        {"profondeur": 16, "rue": 6, "hauteur": [15, 21]},
+        {"profondeur": 30, "rue": 5},
+        {"profondeur": 30, "rue": 5},
+        {"profondeur": 30, "rue": 5},
+        {"profondeur": 30, "rue": 5},
+        {"profondeur": 30, "rue": 5},
+        {"profondeur": 30, "rue": 5},
+        {"profondeur": 30, "rue": 5},
+        {"profondeur": 30, "rue": 5},
+        {"profondeur": 30}
+      ],
+      "traverses": {"ecart": [30, 55], "largeur": 4.5},
+      "parcelle": [5, 9],
+      "hauteur": [12, 18],
+      "toits": [[176, 92, 64], [160, 84, 60], [188, 110, 80], [150, 96, 72], [170, 104, 78]],
+      "zone": "rive-nord-1943",
+      "vides": [
+        [[-388, -98], [-328, -98], [-328, -128], [-388, -128]]
+      ]
+    }
+  ],
+  "ajouter": []
+}

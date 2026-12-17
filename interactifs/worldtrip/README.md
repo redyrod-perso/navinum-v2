@@ -511,6 +511,26 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   d'un vrai téléphone : le premier chargement de Q1 en 4G et les i/s sur un téléphone milieu de gamme restent à
   mesurer.
 
+## Lot 7, partie 3/8 (1/2) : rive nord et quais de 1880 (#489)
+
+- **Retouches de 1880** : `outils/ign/1880.json`, seule source des écarts à l'IGN d'aujourd'hui, appliqué par
+  `outils/ign/retouches.py` à chaque lecture de l'extrait (`terrain.charger()`) : modèles et terrains en tiennent compte
+  tous deux, jamais de retouche à la main dans Blender (format et commandes : `outils/README.md`).
+- **Rive nord** (quartier du quai du Port détruit en 1943, reconstruit après la guerre) : 150 bâtiments d'aujourd'hui
+  retirés ; à leur place, 905 maisons de la vieille ville tirées à graine fixe (îlots profonds de maisons dos à dos,
+  quatre à six niveaux, rangs du quai un peu plus hauts, ruelles montant vers le Panier, parvis de l'hôtel de ville
+  laissé vide). Gardés : l'hôtel de ville et les églises ; la Maison Diamantée et l'hôtel de Cabre seront refaits à la
+  main (#490). Tracé **provisoire**, à valider par le musée.
+- **Quais** : kiosques, capitaineries et ombrière d'aujourd'hui retirés (3), clubs nautiques posés sur le bassin (7),
+  pontons de la plaisance (98) : en 1880 les navires s'amarrent à quai.
+- **Trajets** : la marge d'« Autour de moi » et du compagnon passe de 0,1 à 0,35 m (`src/logique/trajet.js`) ; avec
+  les ruelles étroites de 1880, le personnage restait coincé contre un angle de maison (marches de
+  `tests/marseille.test.js`).
+- **Sources** (domaine public ou licence ouverte) : « Remonter le temps » (IGN) et plans du XIXe siècle de Gallica,
+  citées dans `LICENCE-GRAPHISMES.md`. Tests : `tests/retouches-1880.test.js` (règles et sources ; par Python : aucune
+  maison dans l'eau, sur un bâtiment gardé ou hors de la zone, hôtel de ville et églises gardés, résultat stable).
+  Ressources republiées, manifeste **0.15.0**. Partie 2 : reste de la zone et noms de rues de 1880.
+
 ## Organisation
 
 ```text
