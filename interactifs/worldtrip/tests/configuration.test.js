@@ -19,7 +19,7 @@ const resume = (voyage) => voyage.map((d) => ({
 }));
 
 test('manifeste : configSchema à jour avec le catalogue, les formes et les apparences (node outils/schema.js)', () => {
-    assert.deepEqual(manifeste.configSchema, schema());
+    assert.deepEqual(manifeste.configSchema, schema({ ressources: manifeste.configSchema['x-navinum'].ressources }));
 });
 
 test('schéma : scène choisie dans le catalogue, emplacements « scène/emplacement » réservés au bon type, libellés de l’admin', () => {

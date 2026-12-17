@@ -1,0 +1,173 @@
+/*
+ * Terrain d'une grande scène (« Marseille vers 1880 », #487) : relief en grille et obstacles polygonaux, sans DOM ni
+ * moteur 3D (testé par `npm test`).
+ *
+ * `relief` : { x0, z0, pas, nx, nz, altitudes } (altitudes ligne par ligne, z croissant), lu par interpolation
+ * bilinéaire et borné à la grille. Sans relief, le sol est à 0.
+ *
+ * Chaque quartier a son terrain en binaire compact (ressource hors Git, #485), écrit par outils/ign/terrain.py et lu
+ * par `lireTerrain()` ; `fusionnerReliefs()` assemble les reliefs des quartiers chargés.
+ */
+
+/** Altitude du sol (m) en { x, z }. */
+export function hauteurSol(relief, x, z) {
+    if (!relief) return 0;
+    const { x0, z0, pas, nx, nz, altitudes: a } = relief;
+    const fi = Math.min(Math.max((x - x0) / pas, 0), nx - 1.001);
+    const fj = Math.min(Math.max((z - z0) / pas, 0), nz - 1.001);
+    const i = Math.floor(fi);
+    const j = Math.floor(fj);
+    const u = fi - i;
+    const v = fj - j;
+    const haut = a[j * nx + i] * (1 - u) + a[j * nx + i + 1] * u;
+    const bas = a[(j + 1) * nx + i] * (1 - u) + a[(j + 1) * nx + i + 1] * u;
+    return haut * (1 - v) + bas * v;
+}
+
+/** Altitude sous laquelle le sol est la mer (le personnage s'arrête au bord du quai). */
+export const NIVEAU_MER = 0.4;
+
+/** Le point { x, z } est-il dans le polygone [[x, z], …] ? (règle pair-impair) */
+export function dansPolygone(x, z, polygone) {
+    let dedans = false;
+    for (let i = 0, j = polygone.length - 1; i < polygone.length; j = i++) {
+        const [xi, zi] = polygone[i];
+        const [xj, zj] = polygone[j];
+        if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) dedans = !dedans;
+    }
+    return dedans;
+}
+
+/** Distance du point { x, z } au bord du polygone. */
+export function distanceBord(x, z, polygone) {
+    let min = Infinity;
+    for (let i = 0, j = polygone.length - 1; i < polygone.length; j = i++) {
+        const [ax, az] = polygone[j];
+        const [bx, bz] = polygone[i];
+        const dx = bx - ax;
+        const dz = bz - az;
+        const l2 = dx * dx + dz * dz;
+        const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)) : 0;
+        min = Math.min(min, Math.hypot(x - (ax + t * dx), z - (az + t * dz)));
+    }
+    return min;
+}
+
+/** Le cercle (x, z, rayon) touche-t-il le polygone ? (boîte englobante `min`/`max` testée d'abord) */
+export function touchePolygone(x, z, rayon, { min, max, polygone }) {
+    if (x < min[0] - rayon || x > max[0] + rayon || z < min[2] - rayon || z > max[2] + rayon) return false;
+    return dansPolygone(x, z, polygone) || distanceBord(x, z, polygone) < rayon;
+}
+
+const MAGIE = 'WTT1';
+const VERSION = 1;
+const SORTE_POLYGONE = 1;
+const SORTE_BOITE = 2;
+const SORTE_CERCLE = 3;
+
+/**
+ * Terrain d'un quartier lu depuis ses octets (ArrayBuffer ou Uint8Array, format décrit dans outils/ign/terrain.py) :
+ * { relief, obstacles }. Les obstacles ont la forme de src/scenes/<id>/plan.json : polygone (boîte englobante en
+ * min/max), boîte, ou cercle. Lève une erreur si le fichier n'est pas un terrain lisible (signature, version, taille).
+ */
+export function lireTerrain(octets) {
+    const vue = octets instanceof ArrayBuffer
+        ? new DataView(octets)
+        : new DataView(octets.buffer, octets.byteOffset, octets.byteLength);
+    let k = 0;
+    const lire = (methode, taille) => {
+        if (k + taille > vue.byteLength) throw new Error('Terrain illisible : fichier tronqué.');
+        const v = vue[methode](k, true);
+        k += taille;
+        return v;
+    };
+    const u8 = () => lire('getUint8', 1);
+    const u16 = () => lire('getUint16', 2);
+    const i16 = () => lire('getInt16', 2);
+    const u32 = () => lire('getUint32', 4);
+    const f64 = () => lire('getFloat64', 8);
+    const signature = String.fromCharCode(u8(), u8(), u8(), u8());
+    if (signature !== MAGIE) throw new Error('Terrain illisible : signature inconnue.');
+    const version = u16();
+    if (version !== VERSION) throw new Error(`Terrain illisible : version ${version} inconnue.`);
+    u16();
+    const x0 = f64();
+    const z0 = f64();
+    const pas = f64();
+    const nx = u16();
+    const nz = u16();
+    if (nx < 2 || nz < 2 || !(pas > 0)) throw new Error('Terrain illisible : grille du relief vide.');
+    const altitudes = new Float64Array(nx * nz);
+    for (let i = 0; i < altitudes.length; i++) altitudes[i] = i16() / 10;
+    const relief = { x0, z0, pas, nx, nz, altitudes };
+
+    const obstacles = [];
+    const nombre = u32();
+    for (let n = 0; n < nombre; n++) {
+        const sorte = u8();
+        if (sorte === SORTE_POLYGONE) {
+            const points = u16();
+            const haut = i16() / 10;
+            const polygone = [];
+            let minX = Infinity;
+            let minZ = Infinity;
+            let maxX = -Infinity;
+            let maxZ = -Infinity;
+            for (let p = 0; p < points; p++) {
+                const x = i16() / 10;
+                const z = i16() / 10;
+                polygone.push([x, z]);
+                minX = Math.min(minX, x);
+                maxX = Math.max(maxX, x);
+                minZ = Math.min(minZ, z);
+                maxZ = Math.max(maxZ, z);
+            }
+            if (points < 3) throw new Error('Terrain illisible : polygone de moins de trois points.');
+            obstacles.push({ nom: `polygone-${n}`, min: [minX, -1000, minZ], max: [maxX, haut, maxZ], polygone });
+        } else if (sorte === SORTE_BOITE) {
+            const min = [f64(), f64(), f64()];
+            obstacles.push({ nom: `boite-${n}`, min, max: [f64(), f64(), f64()] });
+        } else if (sorte === SORTE_CERCLE) {
+            const cercle = { x: f64(), z: f64(), r: f64() };
+            const min = [f64(), f64(), f64()];
+            obstacles.push({ nom: `cercle-${n}`, cercle, min, max: [f64(), f64(), f64()] });
+        } else {
+            throw new Error(`Terrain illisible : obstacle de sorte ${sorte} inconnue.`);
+        }
+    }
+    if (k !== vue.byteLength) throw new Error('Terrain illisible : octets en trop.');
+    return { relief, obstacles };
+}
+
+/**
+ * Un seul relief couvrant ceux des quartiers chargés (même pas, grilles alignées : outils/ign/terrain.py les découpe
+ * dans la même grille). Une case qu'aucun quartier ne couvre est à 0 (la mer : le personnage ne s'y engage pas). Les
+ * marges communes à deux quartiers ont les mêmes altitudes.
+ */
+export function fusionnerReliefs(reliefs) {
+    const liste = reliefs.filter(Boolean);
+    if (liste.length === 0) return null;
+    if (liste.length === 1) return liste[0];
+    const { pas } = liste[0];
+    if (liste.some((r) => Math.abs(r.pas - pas) > 1e-9)) throw new Error('Reliefs de pas différents.');
+    const x0 = Math.min(...liste.map((r) => r.x0));
+    const z0 = Math.min(...liste.map((r) => r.z0));
+    const decalage = (r) => [Math.round((r.x0 - x0) / pas), Math.round((r.z0 - z0) / pas)];
+    let nx = 0;
+    let nz = 0;
+    for (const r of liste) {
+        const [di, dj] = decalage(r);
+        nx = Math.max(nx, di + r.nx);
+        nz = Math.max(nz, dj + r.nz);
+    }
+    const altitudes = new Float64Array(nx * nz);
+    for (const r of liste) {
+        const [di, dj] = decalage(r);
+        for (let j = 0; j < r.nz; j++) {
+            altitudes.set(r.altitudes.subarray
+                ? r.altitudes.subarray(j * r.nx, (j + 1) * r.nx)
+                : r.altitudes.slice(j * r.nx, (j + 1) * r.nx), (dj + j) * nx + di);
+        }
+    }
+    return { x0, z0, pas, nx, nz, altitudes };
+}

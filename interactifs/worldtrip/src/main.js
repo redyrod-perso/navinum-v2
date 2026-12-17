@@ -349,6 +349,8 @@ async function chargerDestination() {
             rang: monRang(),
             couleurs: couleursDuTheme(),
             scene: destination.scene,
+            // Ressources lourdes hors du build (#485) : modèles et terrains des grandes scènes (#487)
+            ressource: (chemin) => api.ressources.url(chemin),
             points: destination.points,
             ramasses: ramassesDe(jeu.carnet, destination),
             compagnon: jeu.compagnon.present ? { couleur: couleurTheme('--nv-turquoise') } : null,
