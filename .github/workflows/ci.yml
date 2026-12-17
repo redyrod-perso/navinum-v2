@@ -89,10 +89,11 @@ jobs:
           mkdir -p public/medias/essai-ci
           { echo '<svg xmlns="http://www.w3.org/2000/svg">'; for i in $(seq 60); do echo "<rect x=\"$i\" y=\"$i\" width=\"10\" height=\"10\"/>"; done; echo '</svg>'; } > public/medias/essai-ci/essai.svg
           for ext in webp png jpg mp3 ogg webm mp4 glb; do head -c 4096 /dev/urandom > "public/medias/essai-ci/essai.$ext"; done
+          mkdir -p public/ressources/essai-ci && head -c 4096 /dev/urandom > public/ressources/essai-ci/essai-1a2b3c4d.glb
           printf '%s\n' '<?php' 'while (frankenphp_handle_request(static function (): void { http_response_code(404); })) {' '}' > "$RUNNER_TEMP/worker.php"
           docker run -d --name entetes -p 8080:80 \
             -e MERCURE_JWT_SECRET="$(openssl rand -hex 32)" \
-            -e NAVINUM_URL=http://localhost:8080 -e INTERACTIFS_URL=http://interactif.localhost:8080 \
+            -e NAVINUM_URL=http://localhost:8080 -e INTERACTIFS_URL=http://interactif.localhost:8080 -e RESSOURCES_URL=http://interactif.localhost:8080/ressources \
             -v "$PWD/public:/app/public:ro" -v "$PWD/Caddyfile:/etc/frankenphp/Caddyfile:ro" \
             -v "$RUNNER_TEMP/worker.php:/app/public/index.php:ro" \
             "$(sed -n 's/^FROM dunglas\/frankenphp:\([0-9.]*\)-builder-\(php[0-9.]*\)\.[0-9]*$/dunglas\/frankenphp:\1-\2/p' Dockerfile)"
