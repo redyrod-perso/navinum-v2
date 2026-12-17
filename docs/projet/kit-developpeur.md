@@ -1164,7 +1164,13 @@ page du parcours y mène aussi). Le socle ne connaît aucun jeu : seule la décl
   "navigateur", "noms": […], "niveaux": […], "defaut": "facile", "champ": "niveauBot" } }` ; voir « Un bot joue avec
   le joueur seul ». Déclaration invalide, ou `mode: "serveur"` (pas encore disponible) : import refusé.
 - `gamification.regles` : `xp`, `medailles` (conditions sur le payload), `scoreSession` (événements dont le serveur
-  reprend score, total, erreurs, victoire… de la partie : un navigateur ne peut pas tricher). Avec une épreuve, les
+  reprend score, total, erreurs, victoire… de la partie : un navigateur ne peut pas tricher).
+  **Règle (#477) : tout ce qui récompense (XP, médaille, classement) se fonde sur des valeurs contrôlées par le
+  serveur.** Les règles ne lisent que ces valeurs : un événement absent de `scoreSession` est gardé au journal (et son
+  `score` dans l'historique du joueur) mais ses données ne rapportent rien ; seule une règle sans calcul ni condition
+  sur les données s'applique (ex. `"points": "10"` à chaque `salle.exploree`). Dans un événement de `scoreSession`, un
+  champ déclaré que le serveur ne reprend pas de la partie (ex. `bonus`) est absent des règles. Un jeu qui veut
+  récompenser un résultat le fait juger par le serveur : `scoreSession` et, pour un total ou une victoire, une épreuve. Avec une épreuve, les
   règles disposent aussi de `trouvesEquipe`, `indices`, `indicesEquipe`, `duree`, `restant` (secondes restantes à la
   fin), `cooperation` (#263), `lotsTrouves` et `lotsSansErreur` (tirage par lots d'une épreuve partagée : manches tout
   trouvées, et sans erreur, #348) et des seuils `medailles.*` de la configuration. Exemples complets : manifestes des

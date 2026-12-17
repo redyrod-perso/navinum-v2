@@ -820,7 +820,8 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   `rodeurs`, `gardiens`, `rodeursAPlusieurs`, `gardiensAPlusieurs`, `traqueur`, `vitesse`, `vitesseGardiens`, `bonus`,
   `pieges`, `partPieges`, `duree`), `vies` (par manche),
   `palette` (1.6.0), `modeBorne`, `bandeau`. Les 8 niveaux par défaut suivent la progression du ticket (huit monuments, un par pays).
-- **Score calculé par le jeu** (pas de vérification par le serveur) : points par case capturée, multipliés pour les
+- **Score calculé par le jeu** (pas de vérification par le serveur) ; depuis #477, ses événements sont gardés au journal
+  mais ne rapportent ni XP ni médaille (résultats déclarés par le navigateur, voir docs/projet/gamification.md) : points par case capturée, multipliés pour les
   grandes zones, bonus de fin (pourcentage au-delà de l'objectif, temps restant), 500 points par rôdeur éliminé.
 - **Mémoire du joueur** (`api.memoire`, #176) : `{ niveau, record }` ; écrite à chaque manche terminée (niveau
   suivant) et en fin de partie (abandon) ; l'accueil propose « Reprendre au niveau N », image recouverte.

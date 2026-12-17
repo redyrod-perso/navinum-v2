@@ -123,20 +123,22 @@ final class LaunchController extends AbstractController
 
         // Fin de partie multijoueur : score repris de la session contrôlée par le serveur (règle scoreSession),
         // celui du joueur crédité dans la partie (reconnu par son visiteur)
-        $payload = $this->scores->verifier($launchToken, $type, $payload, $rattache ? $launchToken->getVisiteur()?->getId()->toRfc4122() : null);
+        ['payload' => $payload, 'controle' => $controle] = $this->scores->controler($launchToken, $type, $payload, $rattache ? $launchToken->getVisiteur()?->getId()->toRfc4122() : null);
         $log = $this->launch->recordEvent(
             $launchToken,
             $type,
             $payload,
             $rattache ? null : ['visiteur' => $this->visiteurTokens->fromRequest($request)],
+            \is_int($controle['score'] ?? null),
         );
 
-        // Gamification : XP et médailles selon les règles de l'interactif (null sans visiteur identifié)
+        // Gamification : XP et médailles selon les règles de l'interactif (null sans visiteur identifié), sur les seules
+        // valeurs contrôlées par le serveur (#477) : les données déclarées par le jeu restent au journal
         $gamification = $this->gamification->apply(
             $launchToken->getInteractif(),
             $rattache ? $launchToken->getVisiteur() : null,
             $type,
-            $payload,
+            $controle,
             'launch:'.substr($launchToken->getToken(), 0, 16),
         );
 

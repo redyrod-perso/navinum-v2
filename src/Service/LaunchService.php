@@ -224,7 +224,7 @@ final class LaunchService
      *        rattaché au lancement (lien réutilisé) : consigné dans un journal à part (à son nom s'il est
      *        identifié), jamais dans celui du titulaire
      */
-    public function recordEvent(LaunchToken $token, string $type, array $payload, ?array $autreJoueur = null): LogVisite
+    public function recordEvent(LaunchToken $token, string $type, array $payload, ?array $autreJoueur = null, bool $scoreControle = false): LogVisite
     {
         $log = null === $autreJoueur ? $token->getLogVisite() : $this->journalAutreJoueur($token, $autreJoueur['visiteur'] ?? null);
         if (null === $log) {
@@ -245,7 +245,8 @@ final class LaunchService
         $log->setResultats(json_encode(\array_slice($events, -self::MAX_EVENTS), \JSON_UNESCAPED_UNICODE));
 
         if (isset($payload['score']) && \is_int($payload['score'])) {
-            $log->setScore($payload['score']);
+            // Score déclaré par le jeu : gardé dans l'historique, jamais dans un classement (#477)
+            $log->setScore($payload['score'])->setScoreControle($scoreControle);
         }
         if (str_ends_with($type, '.completed') || str_ends_with($type, '.ended')) {
             $log->setEndAt(new \DateTime());

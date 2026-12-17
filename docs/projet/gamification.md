@@ -57,6 +57,14 @@
   `SessionScoreVerifier` reprend le résultat de la session multijoueur (`payload.groupe`, joueur = visiteur crédité) :
   avec une épreuve, tout ce qui suit ; sans épreuve, seul `score` (contrôlé point par point) est fiable, `total` et
   `victoire` déclarés sont ignorés ; sans session retrouvée : score 0, `verifie: false`.
+- **Récompenses sur des valeurs contrôlées seulement** (#477, décision du porteur du 16/12) : XP et médailles sont
+  évaluées sur les seules valeurs contrôlées par le serveur (`SessionScoreVerifier::controler()`, `controle`) ; le
+  journal garde le payload déclaré, complété par ces valeurs. Événement absent de `scoreSession` : aucune variable
+  (hors `evenement`), donc seules les règles fixes s'appliquent ; événement de `scoreSession` : les champs déclarés
+  non repris de la partie sont absents des règles. Classement (`LogVisiteService::getHighScore`) : seulement les
+  scores contrôlés (`log_visite.score_controle`) ; un score déclaré reste dans l'historique du joueur (portail, export).
+  Dévoilement, qui calcule ses résultats dans le navigateur, ne rapporte plus rien tant qu'il ne passe pas par une
+  épreuve.
 - Joueur non rattaché à un lancement réutilisé (#56) : ni gains, ni événements dans le journal du titulaire ; ses
   événements vont dans son propre `LogVisite` (`connection` = `launch:<jeton>:<visiteur>`).
 - **Épreuves** (#100, #149) : pour une partie avec `epreuve`, `SessionScoreVerifier` reprend `score`

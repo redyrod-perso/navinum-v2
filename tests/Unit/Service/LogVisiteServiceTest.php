@@ -302,6 +302,8 @@ class LogVisiteServiceTest extends TestCase
         $queryBuilder->method('addSelect')->willReturnSelf();
         $queryBuilder->method('leftJoin')->willReturnSelf();
         $queryBuilder->method('where')->willReturnSelf();
+        // Classement : scores contrôlés par le serveur seulement (#477)
+        $queryBuilder->expects($this->once())->method('andWhere')->with('lv.scoreControle = true')->willReturnSelf();
         $queryBuilder->method('orderBy')->willReturnSelf();
         $queryBuilder->method('addOrderBy')->willReturnSelf();
         $queryBuilder->method('setMaxResults')->willReturnSelf();
