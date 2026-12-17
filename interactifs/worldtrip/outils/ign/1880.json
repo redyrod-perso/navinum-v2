@@ -120,6 +120,45 @@
     }
   ],
   "ajouter": [],
+  "monuments": [
+    {
+      "id": "fort-saint-jean",
+      "nom": "Fort Saint-Jean",
+      "script": "fort_saint_jean",
+      "raison": "Fort Saint-Jean, à l'entrée nord du port : tour du roi René (XVe siècle, au sud-est, au-dessus de la passe), tour du Fanal (1644, à la pointe ouest, avec sa lanterne), remparts suivant le bord du rocher et porte côté ville, au-dessus du fossé ; caserne en 1880. Les bâtiments d'aujourd'hui du rocher (restaurations, passerelle du Mucem) sont retirés ; la commanderie de Saint-Jean est gardée. Tracé des remparts provisoire.",
+      "sources": ["remonter-le-temps", "gallica-plans"],
+      "provisoire": true,
+      "retirer": {
+        "zone": [[-1095, -135], [-950, -135], [-948, -30], [-915, 20], [-915, 60], [-1095, 60]],
+        "garder": {"points": [[-1037, -48]]}
+      },
+      "pieces": [
+        {"id": "tour-du-roi-rene", "emprise": [[-935, 38], [-935, 53], [-920, 53], [-920, 38]], "hauteur": 24},
+        {"id": "tour-du-fanal", "emprise": [[-1070.5, -64.5], [-1070.5, -55.5], [-1061.5, -55.5], [-1061.5, -64.5]], "hauteur": 18},
+        {"id": "caserne", "emprise": [[-1035, -89], [-1035, -80], [-1006, -80], [-1006, -89]], "hauteur": 10}
+      ],
+      "murs": [
+        {"id": "enceinte-nord", "epaisseur": 2.5, "hauteur": 6,
+         "ligne": [[-1064, -64], [-1062, -80], [-1054, -92], [-1015, -96], [-1003, -108], [-988, -128], [-966, -127], [-968, -100], [-975, -95], [-975, -48]]},
+        {"id": "enceinte-est", "epaisseur": 2.5, "hauteur": 6,
+         "ligne": [[-975, -36], [-960, -25], [-944, -15], [-934, 0], [-928, 40]]},
+        {"id": "enceinte-sud", "epaisseur": 2.5, "hauteur": 6,
+         "ligne": [[-932, 42], [-948, 12], [-965, 4], [-985, 6], [-1005, 6], [-1023, 2], [-1037, -8], [-1048, -24], [-1059, -40], [-1064, -56]]}
+      ]
+    },
+    {
+      "id": "hotel-de-ville",
+      "nom": "Hôtel de ville",
+      "script": "hotel_de_ville",
+      "raison": "Hôtel de ville (1653-1673) sur le quai du Port : rez-de-chaussée à bossages et arcades, étage noble à pilastres et balcon, blason de Marseille (d'argent à la croix d'azur) au-dessus de la fenêtre du milieu, balustrade et toit de tuiles. Emprise de l'IGN, façade tournée vers le port.",
+      "sources": ["remonter-le-temps", "gallica-plans"],
+      "provisoire": true,
+      "retirer": {"zone": [[-376, -150], [-336, -150], [-336, -123], [-376, -123]]},
+      "pieces": [
+        {"id": "corps", "emprise": [[-370.6, -125.5], [-373.1, -143.3], [-341.0, -147.9], [-338.5, -130.1]], "hauteur": 20.9}
+      ]
+    }
+  ],
   "rues": {
     "raison": "Noms des rues et des quais vers 1880, posés sur les tracés d'aujourd'hui (BD TOPO, outils/ign/voies.json). Seules les rues listées ici ont un nom : une rue percée ou rebaptisée après 1880 d'un nom inconnu n'en a pas. Tous les noms sont provisoires, à valider par le musée d'après les plans de l'époque.",
     "sources": ["gallica-plans", "remonter-le-temps"],

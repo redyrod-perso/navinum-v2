@@ -25,9 +25,13 @@ Ressources hors Git, publiées par `bin/publier-ressources interactifs/worldtrip
 - Compression : KHR_mesh_quantization (outils/blender/quantifier.py), lisible sans wasm.
 
 Bâtiments de l'IGN retouchés pour 1880 par terrain.charger() (outils/ign/1880.json et retouches.py, #489 : rive nord
-d'avant 1943 redessinée, kiosques et pontons d'aujourd'hui retirés), pas encore de monuments faits à la main (#490).
+d'avant 1943 redessinée, kiosques et pontons d'aujourd'hui retirés). Monuments faits à la main (#490) : section
+`monuments` de 1880.json, chacun dessiné par outils/blender/monuments/<script>.py (voir monuments/formes.py) à la
+place des bâtiments IGN de son emprise ; leurs textures (pierre de taille, bossages, tuiles) sont dessinées par ces
+scripts.
 """
 import colorsys
+import importlib
 import json
 import math
 import os
@@ -40,6 +44,7 @@ import bpy
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
 sys.path.insert(0, os.path.join(os.path.dirname(ICI), 'ign'))
+sys.path.insert(0, os.path.join(ICI, 'monuments'))
 from commun import DOSSIER_JEU, bl  # noqa: E402
 from quantifier import quantifier  # noqa: E402
 import terrain  # noqa: E402
@@ -63,6 +68,7 @@ BX = [p[0] for p in BASSIN]
 BZ = [p[1] for p in BASSIN]
 BOITE_BASSIN = (min(BX), min(BZ), max(BX), max(BZ))
 SORTIE = os.path.join(DOSSIER_JEU, 'ressources')
+MONUMENTS = [(m, importlib.import_module(m['script'])) for m in D.get('monuments', [])]
 
 
 def altitude(x, z):
@@ -523,6 +529,38 @@ def batiment(lots, b, centres, tuiles, stats, detail):
         stats['plats'] += 1
 
 
+# ---------- monuments faits à la main (#490) ----------
+
+class Atelier:
+    """Ce que voit le script d'un monument (outils/blender/monuments/formes.py) : sa géométrie va dans la case du
+    centre du monument ; en allégé, les matières texturées deviennent des couleurs unies."""
+
+    def __init__(self, lots, monument, detail):
+        self.lots = lots
+        self.monument = monument
+        self.detail = detail
+        pts = [p for x in monument.get('pieces', []) for p in x['emprise']] + \
+              [p for x in monument.get('murs', []) for p in x['ligne']]
+        self.cle = lot(sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+        self.rgb = rgb
+        self.sol = sol
+
+    def ajouter(self, matiere, couleur, sommets, faces, uvs=None):
+        if not self.detail or matiere == 'couleurs':
+            matiere, uvs = 'couleurs', None
+        self.lots.ajouter(self.cle, matiere, couleur, sommets, faces, uvs)
+
+
+def monuments(lots, matieres, detail):
+    for m, script in MONUMENTS:
+        script.construire(Atelier(lots, m, detail))
+        if detail:
+            for nom, dessin in script.TEXTURES.items():
+                if nom not in matieres:
+                    matieres[nom] = matiere_couleurs(nom, texture(nom, 128, dessin))
+    return len(MONUMENTS)
+
+
 # ---------- pièces (construites autour de l'origine, posées en instances) ----------
 
 class Pieces:
@@ -802,7 +840,8 @@ def construire(detail):
     centres, tuiles = palette_toits([b['toit'] for b in batiments if b['toit']], PALETTE_TOITS)
     stats = {'pentes': 0, 'plats': 0}
     for b in batiments:
-        batiment(lots, b, centres, tuiles, stats, detail)
+        if not b.get('monument'):  # dessiné par le script de son monument
+            batiment(lots, b, centres, tuiles, stats, detail)
     barques, voiliers = bateaux(lots, detail)
     etals = marche(lots) if detail else 0
     matieres = {'couleurs': matiere_couleurs('couleurs'), 'eau': materiau_eau()}
@@ -810,9 +849,10 @@ def construire(detail):
         matieres['paves'] = matiere_couleurs('paves', texture('paves', 128, dessin_paves))
         matieres['etages'] = matiere_couleurs('etages', texture('etage', 128, dessin_etage))
         matieres['rdc'] = matiere_couleurs('rdc', texture('rdc', 128, dessin_rdc))
+    nb_monuments = monuments(lots, matieres, detail)
     lots.creer(matieres)
     print(f"{'détaillé' if detail else 'allégé'} : {stats['pentes']} toits en pente, {stats['plats']} toits plats, "
-          f"{barques} barques, {voiliers} voiliers, {etals} étals, {len(lots.lots)} lots, {len(lots.poses)} instances")
+          f"{barques} barques, {voiliers} voiliers, {etals} étals, {nb_monuments} monuments, {len(lots.lots)} lots, {len(lots.poses)} instances")
     tailles = {}
     os.makedirs(os.path.join(SORTIE, 'modeles'), exist_ok=True)
     for q in QUARTIERS:

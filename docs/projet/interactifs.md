@@ -1257,6 +1257,12 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   `outils/ign/voies.json` (rues nommées d'aujourd'hui, BD TOPO) et la section `rues` de `1880.json` donnent 66 rues sous
   leur nom de 1880 (provisoires), dans `rues` de l'extrait retouché, pour la mini-carte et les plaques de rue de #492.
   Manifeste 0.16.0. Aucun changement du socle.
+- **Lot 7, partie 4/8 (#490, partie 1/2) : monuments faits à la main** : section `monuments` de `outils/ign/1880.json`
+  (bâtiments IGN de l'emprise retirés, pièces et murs devenus obstacles des terrains), chaque monument dessiné par son
+  script `outils/blender/monuments/<script>.py` (formes et textures partagées : `monuments/formes.py`) : **fort
+  Saint-Jean** (remparts sur le bord du rocher, porte côté ville, tour du roi René, tour du Fanal et sa lanterne,
+  caserne) et **hôtel de ville** (bossages, arcades, étage à pilastres, balcon, blason, balustrade, toit de tuiles).
+  Q2 : 5,7 → 6,1 Mo (fort +0,23 Mo, hôtel de ville +0,14 Mo). Manifeste 0.17.0. Aucun changement du socle.
 
 ### Emplacement des interactifs (#116)
 
