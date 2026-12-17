@@ -189,7 +189,7 @@ tout est vert), et à la demande (`gh workflow run CI --ref <branche>`, ou ongle
   et build entier, limites dans le kit ; test : `tests/Unit/Kit/CheckPoidsInteractifsTest.php`). Le cache npm couvre
   la librairie et les `package-lock.json` de tous les interactifs.
   **Aucun domaine réel dans les fichiers suivis** (`bin/check-domaines.sh`, #419 ; test :
-  `tests/Unit/Kit/CheckDomainesTest.php`). Enfin **`shellcheck bin/deployer bin/verifier-pr.sh bin/check-domaines.sh`**
+  `tests/Unit/Kit/CheckDomainesTest.php`). Enfin **`shellcheck bin/deployer bin/verifier-pr.sh bin/check-entetes-http.sh bin/check-domaines.sh`**
   (scripts de déploiement, #371, de vérification avant relecture et garde-fou des domaines).
 - Un clone neuf doit suffire : toute variable d'environnement utilisée doit avoir une valeur par défaut dans `.env`.
 - Composer est réglé sur la plateforme **PHP 8.4.28** (`config.platform` de `composer.json`, la version de l'image) :
