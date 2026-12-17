@@ -21,6 +21,8 @@ body.portail {
     background: color-mix(in srgb, var(--nv-fond) 88%, transparent);
     backdrop-filter: blur(6px);
 }
+/* Logo : cible tactile de 44 px (#455) */
+.portail-entete .nv-marque { min-width: 44px; min-height: 44px; }
 /* Rappel de l'exposition dans l'en-tête (#317) : glisse et apparaît quand l'en-tête de la page a défilé dessous ;
    le nom « Navinum » s'efface pour lui laisser la place */
 .portail-marque-nom {
@@ -35,7 +37,7 @@ body.portail {
 }
 .portail--contexte .portail-contexte { visibility: visible; opacity: 1; transform: none; }
 .portail-contexte-retour {
-    flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+    flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
     border: 1px solid var(--nv-bordure); background: var(--nv-surface); color: var(--nv-texte);
 }
 .portail-contexte-retour:focus-visible { box-shadow: var(--nv-focus); }
@@ -121,7 +123,9 @@ button.portail-ile { background: none; border: 0; padding: 0; font: inherit; col
 .portail-ile[aria-expanded="false"] .portail-ile-image { border-style: dashed; }
 .portail-trace .portail-trace-fine { stroke-width: 2; stroke-dasharray: 1 6; }
 .portail-etape.portail-etape--petite { width: 36px; height: 36px; margin: -18px 0 0 -18px; border-width: 2px; font-size: 13px; }
-.portail-etape-libelle.portail-etape-libelle--petit { max-width: 80px; padding: 1px 4px; font-size: 0.7rem; line-height: 1.2; }
+/* Cible tactile de 44 px (#455) autour du petit bouton, sans l'agrandir à l'écran */
+.portail-etape.portail-etape--petite::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
+.portail-etape-libelle.portail-etape-libelle--petit { max-width: 80px; padding: 1px 4px; font-size: 0.7rem; line-height: 1.2; hyphens: auto; }
 /* Nom du parcours sur le même fond que les noms d'interactifs : les traits de l'arbre ne le coupent pas */
 .portail-constellation .portail-ile-titre {
     display: table; margin-inline: auto; padding: 1px 6px; border-radius: var(--nv-rayon);
@@ -163,7 +167,7 @@ button.portail-ile { background: none; border: 0; padding: 0; font: inherit; col
 /* En-tête compact des pages d'une exposition (#317) : retour, titre et synopsis sur peu de hauteur */
 .portail-expo-entete { display: flex; align-items: flex-start; gap: var(--nv-esp-3); margin-top: var(--nv-esp-2); }
 .portail-expo-entete-retour {
-    flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin-top: 2px; border-radius: 50%;
+    flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
     border: 1px solid var(--nv-bordure); background: var(--nv-surface); color: var(--nv-texte);
 }
 .portail-expo-entete-retour:hover { background: var(--nv-surface-haute); }
@@ -250,7 +254,7 @@ button.portail-ile { background: none; border: 0; padding: 0; font: inherit; col
 .portail-bulle-etat { font-size: 0.75rem; color: var(--nv-progression-texte); }
 .portail-bulle-actions { display: flex; align-items: center; gap: var(--nv-esp-3); margin-top: var(--nv-esp-2) !important; }
 .portail-bulle-plus {
-    border: 0; background: none; padding: var(--nv-esp-1) 0; font: inherit; font-size: var(--nv-taille-petite);
+    min-height: 44px; border: 0; background: none; padding: var(--nv-esp-1) 0; font: inherit; font-size: var(--nv-taille-petite);
     color: var(--nv-progression-texte); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
 }
 
@@ -475,7 +479,7 @@ video.portail-photo-video { transform: scaleX(-1); }
 .portail-texte h2:first-child { margin-top: 0; }
 .portail-texte ul { padding-left: var(--nv-esp-5); }
 .portail-pied { margin-top: var(--nv-esp-6); text-align: center; font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); }
-.portail-pied a { color: var(--nv-texte-doux); }
+.portail-pied a { display: inline-flex; align-items: center; min-height: 44px; color: var(--nv-texte-doux); }
 .portail-suppression > summary { list-style: none; cursor: pointer; }
 .portail-suppression > summary::-webkit-details-marker { display: none; }
 .portail-bouton-danger { border-color: var(--nv-erreur); color: var(--nv-erreur); }

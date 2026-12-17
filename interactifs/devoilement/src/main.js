@@ -278,7 +278,8 @@ function carteJoueur(rang) {
         style: `--dv-couleur: ${jeu.plateau.couleursJoueurs[rang % jeu.plateau.couleursJoueurs.length]}`,
     },
     pastille(rang),
-    el('span', { class: 'dv-carte__nom' }, rang === MOI ? `${partie.noms[rang]} (vous)` : partie.noms[rang],
+    el('span', { class: 'dv-carte__nom' }, partie.noms[rang],
+        rang === MOI ? el('span', { class: 'dv-carte__vous' }, ' (vous)') : null,
         bot ? el('span', { class: 'dv-carte__bot' }, ' bot') : null),
     vues.pourcentage,
     vues.vies);

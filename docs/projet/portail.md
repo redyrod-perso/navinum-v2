@@ -14,7 +14,9 @@
   paysage ; en-tête compact `_entete_exposition.html.twig` sur les deux pages, sans bandeau : retour, titre, synopsis sur
   deux lignes au plus sur téléphone, pour voir l'arbre sans faire défiler ; quand il a défilé, contrôleur `contexte`,
   le titre et le retour glissent dans l'en-tête du portail, bloc Twig `contexte` du gabarit, partiel
-  `_contexte_exposition.html.twig`), `/expositions/{exposition}/parcours` les mêmes parcours en liste (lien « Voir les parcours
+  `_contexte_exposition.html.twig` ; zones de toucher de 44 px au moins, #455 : boutons retour, logo, liens du pied,
+  « Voir plus », et les petits boutons ▶ de l'arbre par un pseudo-élément sans changer leur taille à l'écran),
+  `/expositions/{exposition}/parcours` les mêmes parcours en liste (lien « Voir les parcours
   en liste » : chaque parcours déplié, repliable par son en-tête avec la progression du joueur, « n sur m explorées »
   et coche, puis le chemin en lacets de ses étapes) (`AccueilController`, gabarits `templates/portail/`, styles
   `assets/styles/portail.css`, contrôleurs `assets/controllers/portail/` : joueur, carte, étapes, constellation). Le serveur rend le

@@ -435,7 +435,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-chargement__barre { margin-block: var(--nv-esp-2) var(--nv-esp-1); }
     /* Commandes sur deux colonnes, sous-titre masqué (le rappel reste dans la liste) */
     .wt-chargement__sous-titre { display: none; }
-    .wt-chargement__commandes { grid-template-columns: 1fr 1fr; font-size: var(--nv-taille-petite); margin-block: var(--nv-esp-2); }
+    .wt-chargement__commandes { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--nv-esp-5); font-size: var(--nv-taille-petite); margin-block: var(--nv-esp-2); }
     .wt-hud { top: var(--nv-esp-1); left: calc(var(--wt-coins) + env(safe-area-inset-left)); }
     .wt-hud__titre { font-size: var(--nv-taille); }
     /* Boutons du HUD en colonne à droite : sur une seule ligne avec le titre, ils prendraient deux lignes */
