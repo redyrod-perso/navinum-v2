@@ -64,7 +64,8 @@
 	@hoteInteractifs expression `"{$INTERACTIFS_URL:http://interactif.localhost}".endsWith("//" + {http.request.hostport})`
 	handle @hoteInteractifs {
 		header {
-			Cache-Control "no-cache"
+			# « ? » : valeur par défaut, posée seulement si aucune règle plus précise (empreinte, ci-dessous) n'en a mis
+			?Cache-Control "no-cache"
 			X-Content-Type-Options "nosniff"
 			Referrer-Policy "no-referrer"
 			# Interactifs construits (Vite) : React embarqué, plus aucun script tiers ni eval (#18). Moteurs de jeu (#232,
@@ -74,6 +75,12 @@
 			# worker-src : script-src s'applique, donc ni blob: ni data:).
 			Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' {$NAVINUM_URL:http://localhost:8002}; img-src 'self' data: blob: {$NAVINUM_URL:http://localhost:8002}; media-src 'self' blob: {$NAVINUM_URL:http://localhost:8002}; font-src 'self' data: {$NAVINUM_URL:http://localhost:8002}; connect-src 'self' {$NAVINUM_URL:http://localhost:8002}; frame-ancestors 'self' {$NAVINUM_URL:http://localhost:8002}; form-action 'self' {$NAVINUM_URL:http://localhost:8002}; base-uri 'self'; object-src 'none'"
 		}
+		# Cache (#451) : par défaut, le navigateur revalide (no-cache + ETag) pour voir un déploiement tout de suite
+		# (index.html, navinum.json, fichiers sans empreinte). Les fichiers à empreinte du build Vite
+		# (assets/<nom>-<8 caractères>.<ext>) changent de nom à chaque modification : cache d'un an, sans revalidation.
+		# Un fichier non haché ne va donc pas dans assets/ (kit du développeur, « Cache des fichiers »).
+		@empreinteVite path_regexp ^/interactifs/[^/]+/assets/.+-[A-Za-z0-9_-]{8}\.[A-Za-z0-9]+$
+		header @empreinteVite Cache-Control "public, max-age=31536000, immutable"
 		# Configuration de la librairie : l'API et le hub Mercure sont sur le site principal
 		@config path /config.js
 		handle @config {
@@ -132,10 +139,14 @@
 		# Vulcain : préchargement des ressources liées de l'API (Preload / Fields)
 		vulcain
 
-		# Interactifs et librairie JS : le navigateur revalide à chaque chargement (ETag),
-		# sinon il garde une ancienne version après un déploiement.
-		@interactifs path /exemples/* /build/* /theme/* /config.js
-		header @interactifs Cache-Control "no-cache"
+		# Fichiers sans empreinte (librairie JS, thème, exemples, documentation, manifestes d'AssetMapper) : le
+		# navigateur revalide à chaque chargement (ETag), sinon il garde une ancienne version après un déploiement.
+		@sansEmpreinte path /exemples/* /build/* /theme/* /docs/* /assets/* /config.js
+		header @sansEmpreinte ?Cache-Control "no-cache"
+		# Fichiers compilés par AssetMapper (asset-map:compile, public/assets/<chemin>-<7 caractères>.<ext>) : le nom
+		# change avec le contenu, cache d'un an sans revalidation (#451). La règle précédente (« ? ») ne s'applique alors pas.
+		@empreinteAssetMapper path_regexp ^/assets/.+-[A-Za-z0-9_-]{7}\.[A-Za-z0-9]+$
+		header @empreinteAssetMapper Cache-Control "public, max-age=31536000, immutable"
 
 		# Médiathèque (#83) : fichiers envoyés dans l'admin. Jamais de script exécuté, même dans un SVG ouvert
 		# directement ; type de fichier respecté ; mise en cache longue (nom de fichier unique, jamais réécrit).

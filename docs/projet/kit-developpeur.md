@@ -1256,6 +1256,13 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
 - **Poids** (`bin/check-poids-interactifs.sh`, CI) : moteur ≤ 2 000 000 octets (Babylon.js, moteur 3D :
   3 500 000), JavaScript hors moteur ≤ 500 000, build entier ≤ 10 000 000 (détails dans la section Moteurs de jeu).
 - **Build commité** : `npm run build` écrit dans `public/interactifs/<id>/` ; la CI reconstruit et compare.
+- **Cache des fichiers** (#451) : les fichiers à empreinte du dossier `assets/` du build (`<nom>-<8 caractères>.<ext>`,
+  produits par Vite) sont gardés **un an** par le navigateur, sans revalidation : leur nom change quand leur contenu
+  change. Tout le reste (`index.html`, `navinum.json`, fichiers du dossier `public/` du jeu, recopiés à la racine du
+  build) est revalidé à chaque chargement, un déploiement est donc vu tout de suite. Ne jamais placer à la main dans
+  `assets/` un fichier non haché dont le nom finit par un tiret et 8 lettres ou chiffres (`photo-portrait.png`) : il
+  resterait en cache un an. Une image importée dans le code (`import url from './carte.png'`) est hachée par Vite ;
+  une image appelée par son chemin va dans `public/`.
 - **Tests de la logique** : un script `test` dans le `package.json` du jeu (ex. `node --test tests/*.test.js`) est lancé
   par la CI avant le build. Garder la logique de jeu dans des modules sans DOM pour la tester (exemple :
   `interactifs/devoilement/src/logique/`).

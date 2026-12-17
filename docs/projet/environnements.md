@@ -30,6 +30,23 @@
   `/etc/mime.types` de l'image. Vérifier : `curl -sI -H 'Accept-Encoding: zstd, br, gzip' <adresse d'un .glb>`
   → `Content-Encoding`. Le Caddyfile est lu au démarrage : après une modification, redémarrer le conteneur
   (ou `frankenphp reload --config /etc/frankenphp/Caddyfile` dans le conteneur).
+- **Cache HTTP** (#451), réglé dans le Caddyfile, identique en local et en prod :
+  - fichiers à empreinte (nom changé à chaque modification) : `Cache-Control: public, max-age=31536000, immutable`.
+    Build Vite des interactifs (`/interactifs/<id>/assets/<nom>-<8 caractères>.<ext>`, sous-domaine) et fichiers
+    compilés par AssetMapper (`/assets/<chemin>-<7 caractères>.<ext>`, après `asset-map:compile` ; en dev, Symfony
+    sert `/assets` avec son propre en-tête) ;
+  - fichiers sans empreinte (`index.html` et `navinum.json` des interactifs, `/build/navinum-api.js`, `/theme`,
+    `/exemples`, `/docs`, manifestes de `/assets`, `/config.js`) : `no-cache`, le navigateur revalide par ETag (304)
+    et voit un déploiement tout de suite. Ces valeurs par défaut sont écrites `?Cache-Control` (posées seulement si
+    rien d'autre ne l'a fait) : Caddy applique la directive `header` sans condition après celles qui en ont une,
+    elle écraserait sinon la règle d'empreinte ;
+  - médias (`/medias`, nom unique jamais réécrit) : cache d'un an ; type MIME selon l'extension (`/etc/mime.types`
+    de l'image : `.webp`, `.mp3`, `.ogg`, `.webm`, `.mp4`, `.glb`… vérifiés).
+  - **Vérification** : `bin/check-entetes-http.sh [site] [interactifs]` (par défaut l'environnement local) contrôle
+    chaque catégorie (cache, ETag et 304, type, compression zstd, br et gzip ou aucune pour un fichier déjà
+    compressé), à partir des fichiers de `public/`. La CI (job Symfony) le lance sur l'image FrankenPHP de
+    production (tirée du `Dockerfile`) avec le vrai Caddyfile et un worker PHP minimal, après `asset-map:compile`
+    et la création de médias d'essai.
 - Adresses publiques (#118) : `NAVINUM_URL` (site) et `INTERACTIFS_URL` (sous-domaine des interactifs), passées au
   conteneur (Caddyfile + Symfony) ; en prod, fixées dans `docker-compose.prod.yml` avec les règles Traefik. Un
   `CORS_ALLOW_ORIGIN` resté dans un `.env.local` doit inclure le sous-domaine (`interactif\.localhost`).
