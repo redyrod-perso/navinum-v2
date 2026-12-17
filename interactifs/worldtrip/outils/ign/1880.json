@@ -39,6 +39,27 @@
       "zone": [[-900, -250], [150, -250], [150, 320], [-900, 320]],
       "pres_du_bassin": 30,
       "hauteur_max": 8
+    },
+    {
+      "id": "derriere-la-bourse",
+      "raison": "Centre Bourse (centre commercial des années 1970), sa tour et les immeubles bâtis autour du jardin des Vestiges : le vieux quartier derrière le palais de la Bourse n'est rasé qu'à partir de 1912. En 1880, ce sont encore ses maisons et ses ruelles (tissu derriere-la-bourse-1880). Le palais de la Bourse (1860) reste.",
+      "sources": ["remonter-le-temps", "gallica-plans"],
+      "provisoire": true,
+      "zone": [[-10, -402], [112, -401], [163, -397], [171, -381], [197, -314], [221, -256], [229, -232], [168, -206], [110, -176], [92, -173], [57, -158], [44, -157], [28, -170], [2, -212], [-10, -232]]
+    },
+    {
+      "id": "j4-mucem",
+      "raison": "Mucem et villa Méditerranée (2013) et kiosques de l'esplanade du J4, modernes. Le fort Saint-Jean et l'église Saint-Laurent restent.",
+      "sources": ["remonter-le-temps"],
+      "zone": [[-1260, -420], [-940, -420], [-940, -135], [-1150, -95], [-1260, -130]],
+      "garder": {"natures": ["Eglise", "Chapelle", "Monument", "Tour, donjon"]}
+    },
+    {
+      "id": "tours-modernes",
+      "raison": "Tours d'habitation de plus de 35 m (rive sud, vers le Pharo) : en 1880, les maisons ont au plus six ou sept niveaux ; seuls les clochers et les monuments dépassent.",
+      "sources": ["remonter-le-temps"],
+      "hauteur_min": 35,
+      "garder": {"natures": ["Eglise", "Chapelle", "Monument", "Tour, donjon"]}
     }
   ],
   "pontons": {
@@ -73,7 +94,103 @@
       "vides": [
         [[-388, -98], [-328, -98], [-328, -128], [-388, -128]]
       ]
+    },
+    {
+      "id": "derriere-la-bourse-1880",
+      "raison": "Vieux quartier derrière le palais de la Bourse, rasé à partir de 1912 : îlots de maisons de trois à cinq niveaux et ruelles, entre la rue qui longe la Bourse et le cours Belsunce.",
+      "sources": ["gallica-plans", "remonter-le-temps"],
+      "provisoire": true,
+      "facade": [[-12, -165], [57, -160], [92, -174], [170, -206], [235, -232]],
+      "cote": "gauche",
+      "rangees": [
+        {"profondeur": 26, "rue": 5},
+        {"profondeur": 26, "rue": 5},
+        {"profondeur": 26, "rue": 5},
+        {"profondeur": 26, "rue": 5},
+        {"profondeur": 26, "rue": 5},
+        {"profondeur": 26, "rue": 5},
+        {"profondeur": 26, "rue": 5},
+        {"profondeur": 26}
+      ],
+      "traverses": {"ecart": [30, 50], "largeur": 4.5},
+      "parcelle": [5, 9],
+      "hauteur": [11, 17],
+      "toits": [[176, 92, 64], [160, 84, 60], [188, 110, 80], [150, 96, 72], [170, 104, 78]],
+      "zone": "derriere-la-bourse"
     }
   ],
-  "ajouter": []
+  "ajouter": [],
+  "rues": {
+    "raison": "Noms des rues et des quais vers 1880, posés sur les tracés d'aujourd'hui (BD TOPO, outils/ign/voies.json). Seules les rues listées ici ont un nom : une rue percée ou rebaptisée après 1880 d'un nom inconnu n'en a pas. Tous les noms sont provisoires, à valider par le musée d'après les plans de l'époque.",
+    "sources": ["gallica-plans", "remonter-le-temps"],
+    "provisoire": true,
+    "noms": [
+      {"nom": "Quai de la Fraternité", "aujourdhui": ["Quai des belges", "QU DES BELGES", "Quai de la fraternite", "QU DE LA FRATERNITE"], "raison": "Nom du quai du fond du port depuis 1848 ; il ne devient quai des Belges qu'en 1914 (à confirmer par le musée)."},
+      {"nom": "Quai du Port", "aujourdhui": "Quai du port"},
+      {"nom": "Quai de Rive-Neuve", "aujourdhui": "Quai de rive neuve"},
+      {"nom": "La Canebière", "aujourdhui": "LA CANEBIERE", "zone": [[-100, -600], [273, -600], [273, 100], [-100, 100]], "raison": "En 1880, la Canebière s'arrête au cours Belsunce et au cours Saint-Louis."},
+      {"nom": "Rue Noailles", "aujourdhui": "LA CANEBIERE", "zone": [[273, -600], [700, -600], [700, 100], [273, 100]], "raison": "Au-delà du cours Saint-Louis, la rue Noailles : elle n'est rattachée à la Canebière qu'en 1927."},
+      {"nom": "Rue de la République", "aujourdhui": "Rue de la republique", "raison": "Percée de 1862 à 1864 sous le nom de rue Impériale, rebaptisée après 1870."},
+      {"nom": "Cours Belsunce", "aujourdhui": "Cours belsunce"},
+      {"nom": "Cours Saint-Louis", "aujourdhui": "Cours saint louis"},
+      {"nom": "Rue Paradis", "aujourdhui": "Rue paradis"},
+      {"nom": "Rue Saint-Ferréol", "aujourdhui": "Rue saint ferreol"},
+      {"nom": "Rue de Rome", "aujourdhui": "Rue de rome"},
+      {"nom": "Rue d'Aubagne", "aujourdhui": "Rue d'aubagne"},
+      {"nom": "Rue Longue-des-Capucins", "aujourdhui": "Rue longue des capucins"},
+      {"nom": "Rue de la Palud", "aujourdhui": "Rue de la palud"},
+      {"nom": "Rue Pavillon", "aujourdhui": "Rue pavillon"},
+      {"nom": "Rue Vacon", "aujourdhui": "Rue vacon"},
+      {"nom": "Rue Beauvau", "aujourdhui": "Rue beauvau"},
+      {"nom": "Rue des Fabres", "aujourdhui": "Rue des fabres"},
+      {"nom": "Rue des Feuillants", "aujourdhui": "Rue des feuillants"},
+      {"nom": "Rue Thubaneau", "aujourdhui": "Rue thubaneau"},
+      {"nom": "Rue du Tapis-Vert", "aujourdhui": "Rue tapis vert"},
+      {"nom": "Rue d'Aix", "aujourdhui": "Rue d'aix"},
+      {"nom": "Rue des Dominicaines", "aujourdhui": "Rue des dominicaines"},
+      {"nom": "Rue du Petit-Saint-Jean", "aujourdhui": "Rue du petit saint jean"},
+      {"nom": "Rue des Récolettes", "aujourdhui": "Rue des recolettes"},
+      {"nom": "Rue Nationale", "aujourdhui": "Rue nationale"},
+      {"nom": "Rue des Petites-Maries", "aujourdhui": "Rue des petites maries"},
+      {"nom": "Rue Sainte", "aujourdhui": "Rue sainte"},
+      {"nom": "Rue Fort-Notre-Dame", "aujourdhui": "Rue fort notre dame"},
+      {"nom": "Rue Breteuil", "aujourdhui": "Rue breteuil"},
+      {"nom": "Rue Grignan", "aujourdhui": "Rue grignan"},
+      {"nom": "Rue Montgrand", "aujourdhui": "Rue montgrand"},
+      {"nom": "Rue Glandevès", "aujourdhui": "Rue glandeves"},
+      {"nom": "Rue Fortia", "aujourdhui": "Rue fortia"},
+      {"nom": "Rue Neuve-Sainte-Catherine", "aujourdhui": "Rue neuve sainte catherine"},
+      {"nom": "Rue d'Endoume", "aujourdhui": "Rue d'endoume"},
+      {"nom": "Boulevard de la Corderie", "aujourdhui": "Boulevard de la corderie"},
+      {"nom": "Cours Pierre-Puget", "aujourdhui": "Cours pierre puget"},
+      {"nom": "Place aux Huiles", "aujourdhui": "Place aux huiles", "raison": "Au bout du canal de l'arsenal, qui n'est comblé qu'en 1927."},
+      {"nom": "Grand-Rue", "aujourdhui": "Rue grand rue"},
+      {"nom": "Rue Caisserie", "aujourdhui": "Rue caisserie"},
+      {"nom": "Rue de la Coutellerie", "aujourdhui": "Rue coutellerie"},
+      {"nom": "Rue du Panier", "aujourdhui": "Rue du panier"},
+      {"nom": "Rue des Moulins", "aujourdhui": "Rue des moulins"},
+      {"nom": "Place des Moulins", "aujourdhui": "Place des moulins"},
+      {"nom": "Place de Lenche", "aujourdhui": "Place de lenche"},
+      {"nom": "Montée des Accoules", "aujourdhui": "Montée des accoules"},
+      {"nom": "Rue de l'Évêché", "aujourdhui": "Rue de l'eveche"},
+      {"nom": "Rue Sainte-Françoise", "aujourdhui": "Rue sainte francoise"},
+      {"nom": "Rue du Refuge", "aujourdhui": "Rue du refuge"},
+      {"nom": "Rue Baussenque", "aujourdhui": "Rue baussenque"},
+      {"nom": "Rue du Petit-Puits", "aujourdhui": "Rue du petit puits"},
+      {"nom": "Rue des Repenties", "aujourdhui": "Rue des repenties"},
+      {"nom": "Rue Fontaine-de-Caylus", "aujourdhui": "Rue fontaine de caylus"},
+      {"nom": "Rue Saint-Laurent", "aujourdhui": "Rue saint laurent"},
+      {"nom": "Rue des Martégales", "aujourdhui": "Rue des martegales"},
+      {"nom": "Rue des Belles-Écuelles", "aujourdhui": "Rue des belles ecuelles"},
+      {"nom": "Rue du Poirier", "aujourdhui": "Rue du poirier"},
+      {"nom": "Rue des Muettes", "aujourdhui": "Rue des muettes"},
+      {"nom": "Rue Saint-Antoine", "aujourdhui": "Rue saint antoine"},
+      {"nom": "Rue de l'Observance", "aujourdhui": "Rue de l'observance"},
+      {"nom": "Montée Saint-Esprit", "aujourdhui": "Montée saint esprit"},
+      {"nom": "Place Daviel", "aujourdhui": "Place daviel"},
+      {"nom": "Rue du Baignoir", "aujourdhui": "Rue du baignoir"},
+      {"nom": "Rue des Convalescents", "aujourdhui": "Rue des convalescents"},
+      {"nom": "Rue Sainte-Barbe", "aujourdhui": "Rue sainte barbe"}
+    ]
+  }
 }

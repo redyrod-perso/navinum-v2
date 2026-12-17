@@ -21,6 +21,7 @@ lourdes hors du build »). Tout se régénère depuis les fichiers versionnés d
 | `ign/vieux-port.json` | extrait IGN (bâtiments, bassin, quais, relief au pas de 10 m), 1,2 Mo |
 | `ign/quartiers.json` | limites des trois quartiers (polygones, coordonnées du jeu) |
 | `ign/marche.json` | obstacles du marché du quai des Belges (écrit par `marseille.py`) |
+| `ign/voies.json` | rues nommées d'aujourd'hui (BD TOPO, `voie_nommee`), tracés simplifiés, 65 ko |
 | `ign/1880.json` | retouches de 1880 : seule source des écarts à l'IGN (#489, ci-dessous) |
 
 Depuis `interactifs/worldtrip` :
@@ -28,6 +29,7 @@ Depuis `interactifs/worldtrip` :
 ```bash
 # 1. (rarement) Extrait IGN : quelques minutes, réseau (Géoplateforme, data.geopf.fr), Python 3 + Pillow
 python3 outils/ign/extraire.py
+#    (rarement) rues nommées seules, sans toucher à l'extrait : python3 outils/ign/extraire.py --voies
 
 # 2. Modèles et terrains : 22 s environ, sans réseau
 blender -b -P outils/blender/marseille.py
@@ -56,11 +58,14 @@ fois sans rien changer ne crée aucun nouveau fichier. Après un changement de `
   extrait des tests se régénère par `python3 outils/ign/terrain.py --fixture` (`tests/fixtures/terrain-essai.*`).
 - **Retouches de 1880** (#489) : `ign/1880.json` est la **seule** source des écarts à l'IGN d'aujourd'hui ; on ne
   retouche jamais à la main dans Blender. `terrain.charger()` l'applique par `ign/retouches.py` : modèles et terrains
-  en tiennent compte tous deux. Règles : `retirer` (bâtiments ôtés selon une zone, le bassin, la distance à l'eau, la
-  hauteur ; `garder` épargne églises, monuments et les bâtiments qui contiennent un point donné, comme l'hôtel de
-  ville), `pontons`, `tissus` (quartier redessiné : îlots de maisons tirés à graine fixe le long d'une façade, avec
-  rues, traverses et places laissées vides ; une parcelle qui touche un bâtiment gardé ou l'eau est abandonnée) et
-  `ajouter` (bâtiments dessinés un à un). Chaque règle a sa `raison` et ses `sources`, citées dans
-  `LICENCE-GRAPHISMES.md` ; `provisoire` marque un tracé à valider par le musée. Format complet en tête de
-  `ign/retouches.py` ; vérifié par `tests/retouches-1880.test.js`. Après un changement : étapes 2 et 3 ci-dessus.
+  en tiennent compte tous deux. Règles : `retirer` (bâtiments ôtés selon une zone, le bassin, la distance à l'eau, une
+  hauteur maximale ou minimale ; `garder` épargne églises, monuments et les bâtiments qui contiennent un point donné,
+  comme l'hôtel de ville), `pontons`, `tissus` (quartier redessiné : îlots de maisons tirés à graine fixe le long
+  d'une façade, avec rues, traverses et places laissées vides ; une parcelle qui touche un bâtiment gardé ou l'eau est
+  abandonnée), `ajouter` (bâtiments dessinés un à un) et `rues` (noms de 1880 des rues d'aujourd'hui de
+  `ign/voies.json` ; une rue non listée n'a pas de nom en 1880, un morceau qui passe sous une maison ajoutée
+  disparaît ; résultat dans `rues` de l'extrait retouché, pour la mini-carte et les plaques de rue de #492). Chaque règle a sa
+  `raison` et ses `sources`, citées dans `LICENCE-GRAPHISMES.md` ; `provisoire` marque un tracé à valider par le
+  musée. Format complet en tête de `ign/retouches.py` ; vérifié par `tests/retouches-1880.test.js`. Après un
+  changement : étapes 2 et 3 ci-dessus.
 - **Crédits** : « Source : IGN, BD TOPO, RGE ALTI, BD ORTHO, Licence Ouverte Etalab 2.0 » (`LICENCE-GRAPHISMES.md`).
