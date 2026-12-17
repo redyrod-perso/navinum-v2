@@ -8,7 +8,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * Garde-fou de la CI `bin/check-domaines.sh` (#419) : aucun domaine réel dans les fichiers suivis du dépôt public, hors
  * noms réservés aux exemples et services publics de `bin/domaines-publics.txt`. Essais sur un dépôt git temporaire ;
- * les domaines « réels » ci-dessous sont inventés.
+ * les domaines « réels » sont inventés, et écrits en @JETON@ remplacés à l'exécution (sinon le garde-fou les trouverait
+ * dans ce fichier suivi).
  */
 final class CheckDomainesTest extends TestCase
 {
@@ -38,7 +39,7 @@ final class CheckDomainesTest extends TestCase
         yield 'nom de service Docker' => ['.env', "DATABASE_URL=postgresql://navinum:x@database:5432/navinum\nSERVER_NAME=navinum-v2:80"];
         yield 'gabarits' => ['docker-compose.prod.yml', "NAVINUM_URL: https://\${NAVINUM_DOMAINE:?}\nlabel: \"traefik.http.routers.navinum.rule=Host(`\${NAVINUM_DOMAINE:?}`)\""];
         yield 'noms de fichiers et labels' => ['docker-compose.prod.yml', "# docker-compose.yaml, .env.prod.local et ci.yml\n- \"traefik.http.routers.navinum.tls=true\""];
-        yield 'adresse IP (autre contrôle)' => ['.env', 'TRUSTED_PROXIES=127.0.0.0/8'];
+        yield 'adresse IP (autre contrôle)' => ['.env', 'TRUSTED_PROXIES=@IP@/8'];
         yield 'expression régulière d\'exemple' => ['.env.prod', "CORS_ALLOW_ORIGIN='^https://(interactif\\.)?navinum\\.example$'"];
     }
 
@@ -55,12 +56,12 @@ final class CheckDomainesTest extends TestCase
     /** @return iterable<string, array{string, string, string}> */
     public static function domainesRefuses(): iterable
     {
-        yield 'adresse dans la doc' => ['docs/projet/a.md', "Ligne 1\nLe site : https://musee-prive.online/admin", 'docs/projet/a.md:2: musee-prive.online'];
-        yield 'sous-domaine d\'un service non listé' => ['src/A.php', "// https://outil.serveur42.cloud\n", 'src/A.php:1: outil.serveur42.cloud'];
-        yield 'nom nu dans .env' => ['.env.prod', "# Serveur : vps1.hebergeur-prive.cloud\n", '.env.prod:1: vps1.hebergeur-prive.cloud'];
-        yield 'expression régulière de CORS' => ['.env.prod', "CORS_ALLOW_ORIGIN='^https://(interactif\\.)?musee-prive\\.online$'", '.env.prod:1: musee-prive.online'];
-        yield 'règle Traefik' => ['docker-compose.prod.yml', '- "traefik.http.routers.navinum.rule=Host(`interactif.musee-prive.online`)"', 'docker-compose.prod.yml:1: interactif.musee-prive.online'];
-        yield 'majuscules' => ['README.md', 'HTTPS://MUSEE-PRIVE.ONLINE', 'README.md:1: musee-prive.online'];
+        yield 'adresse dans la doc' => ['docs/projet/a.md', "Ligne 1\nLe site : https://@REEL@/admin", 'docs/projet/a.md:2: @REEL@'];
+        yield 'sous-domaine d\'un service non listé' => ['src/A.php', "// https://@SERVEUR@\n", 'src/A.php:1: @SERVEUR@'];
+        yield 'nom nu dans .env' => ['.env.prod', "# Serveur : @HOTE@\n", '.env.prod:1: @HOTE@'];
+        yield 'expression régulière de CORS' => ['.env.prod', "CORS_ALLOW_ORIGIN='^https://(interactif\\.)?@REEL_ECHAPPE@$'", '.env.prod:1: @REEL@'];
+        yield 'règle Traefik' => ['docker-compose.prod.yml', '- "traefik.http.routers.navinum.rule=Host(`interactif.@REEL@`)"', 'docker-compose.prod.yml:1: interactif.@REEL@'];
+        yield 'majuscules' => ['README.md', 'HTTPS://@REEL_MAJ@', 'README.md:1: @REEL@'];
     }
 
     #[DataProvider('domainesRefuses')]
@@ -71,24 +72,62 @@ final class CheckDomainesTest extends TestCase
         [$code, $sortie] = $this->lancer();
 
         $this->assertSame(1, $code, $sortie);
-        $this->assertStringContainsString($attendu, $sortie);
+        $this->assertStringContainsString(self::remplir($attendu), $sortie);
         $this->assertStringContainsString('.env.prod.local', $sortie, 'le message dit où mettre la valeur');
     }
 
     public function testIgnoreLesFichiersGeneresEtNonSuivis(): void
     {
-        $this->suivre('public/interactifs/abc/assets/vendor-moteur.js', 'x="https://cdn.moteur-tiers.io/a"');
-        $this->suivre('public/build/navinum-api.js', 'x="https://cdn.moteur-tiers.io/a"');
-        $this->suivre('composer.lock', '"url": "https://depot-prive.io/x"');
-        $this->ecrire('.env.prod.local', 'NAVINUM_DOMAINE=musee-prive.online'); // non suivi : c'est sa place
+        $this->suivre('public/interactifs/abc/assets/vendor-moteur.js', 'x="https://@TIERS@/a"');
+        $this->suivre('public/build/navinum-api.js', 'x="https://@TIERS@/a"');
+        $this->suivre('composer.lock', '"url": "https://@DEPOT@/x"');
+        $this->ecrire('.env.prod.local', 'NAVINUM_DOMAINE=@REEL@'); // non suivi : c'est sa place
 
         [$code, $sortie] = $this->lancer();
 
         $this->assertSame(0, $code, $sortie);
     }
 
+    /** Hors d'un dépôt git, il échoue au lieu de réussir sans rien lire. */
+    public function testEchoueHorsDUnDepotGit(): void
+    {
+        exec('rm -rf '.escapeshellarg($this->racine.'/.git'));
+
+        [$code, $sortie] = $this->lancer();
+
+        $this->assertSame(2, $code, $sortie);
+        $this->assertStringContainsString('pas un dépôt git', $sortie);
+    }
+
+    /** Le dépôt lui-même passe le garde-fou (aucun domaine réel, ni dans ce test). */
+    public function testLeDepotPasseLeGardeFou(): void
+    {
+        $racine = \dirname(__DIR__, 3);
+        exec(escapeshellarg($racine.'/bin/check-domaines.sh').' 2>&1', $lignes, $code);
+
+        $this->assertSame(0, $code, implode("\n", $lignes));
+    }
+
+    /** Remplace les @JETON@ par les hôtes inventés, construits ici pour ne jamais figurer en clair dans le fichier. */
+    private static function remplir(string $texte): string
+    {
+        $reel = 'musee-prive'.'.'.'online';
+
+        return strtr($texte, [
+            '@REEL_ECHAPPE@' => str_replace('.', '\\.', $reel),
+            '@REEL_MAJ@' => strtoupper($reel),
+            '@REEL@' => $reel,
+            '@SERVEUR@' => 'outil.serveur42'.'.'.'cloud',
+            '@HOTE@' => 'vps1.hebergeur-prive'.'.'.'cloud',
+            '@TIERS@' => 'cdn.moteur-tiers'.'.'.'io',
+            '@DEPOT@' => 'depot-prive'.'.'.'io',
+            '@IP@' => implode('.', ['127', '0', '0', '0']),
+        ]);
+    }
+
     private function ecrire(string $chemin, string $contenu): void
     {
+        $contenu = self::remplir($contenu);
         $fichier = $this->racine.'/'.$chemin;
         if (!is_dir(\dirname($fichier))) {
             mkdir(\dirname($fichier), 0o777, true);

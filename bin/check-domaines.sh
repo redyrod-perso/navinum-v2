@@ -11,6 +11,8 @@
 # fournisseur OAuth…) s'ajoute, domaine seul, à bin/domaines-publics.txt ; jamais un domaine d'un serveur du projet.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Hors d'un dépôt git, aucun fichier ne serait lu et le contrôle réussirait sans rien vérifier
+git rev-parse --is-inside-work-tree > /dev/null 2>&1 || { echo "bin/check-domaines.sh : pas un dépôt git lisible ici." >&2; exit 2; }
 
 LISTE=bin/domaines-publics.txt
 # Fichiers générés ou recopiés de bibliothèques tierces : leurs adresses ne sont pas les nôtres
