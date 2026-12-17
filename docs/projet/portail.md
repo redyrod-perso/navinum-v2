@@ -134,7 +134,7 @@
     gardée en mémoire par le navigateur pour le retour arrière). Les **interactifs** comptent sans rien faire
     (`api.configuration.charger()` s'abonne avec leur identifiant et l'exposition du lancement).
   - **Nombres** (pour tous, borne comprise) : `GET /api/portail/presence` → `{ disponible, musee, expositions: {id: n},
-    interactifs: {id: n}, parties }` (`parties` : parties ouvertes, #498, lu en base même sans hub) ; un visiteur connecté compte une fois par lieu (plusieurs onglets ou pages), une page sans
+    interactifs: {id: n}, parties }` (`parties` : parties ouvertes, #498, lu en base même sans hub, cache de 5 s) ; un visiteur connecté compte une fois par lieu (plusieurs onglets ou pages), une page sans
     visiteur pour un. Présence relue au hub au plus toutes les 15 s (cache) ; tâche planifiée `app:portail:presence`
     (`src/Schedule.php`, toutes les 15 s) qui publie `presence.nombres` sur le canal quand les nombres changent.
     `disponible: false` si le hub ne répond pas.

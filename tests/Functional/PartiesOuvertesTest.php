@@ -44,6 +44,7 @@ class PartiesOuvertesTest extends WebTestCase
         }));
         static::getContainer()->set('http_client', new MockHttpClient(fn (): MockResponse => new MockResponse((string) json_encode(['subscriptions' => []]))));
         static::getContainer()->get('cache.app')->delete(EnCeMoment::CACHE);
+        static::getContainer()->get('cache.app')->delete(EnCeMoment::CACHE_PARTIES);
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $this->jeu = (new Interactif())->setLibelle('Jeu ouvert '.bin2hex(random_bytes(3)));
         $em->persist($this->jeu);
@@ -192,7 +193,7 @@ class PartiesOuvertesTest extends WebTestCase
         $this->assertArrayNotHasKey('parties', $vue['body']);
         $this->assertSame(401, $this->appel('GET', '/api/portail/parties-ouvertes')['status']);
         $invite = $this->appel('POST', '/api/visiteur/invite', null, ['pseudo' => 'Invité']);
-        $this->assertSame(401, $this->appel('GET', '/api/portail/parties-ouvertes', $invite['body']['token'])['status'], 'un invité ne voit que le nombre');
+        $this->assertSame(401, $this->appel('GET', '/api/portail/parties-ouvertes', $invite['body']['token'])['status'], 'un invité : refusé (le nombre est dans la présence)');
 
         $rejoindre = $this->appel('POST', '/api/session/ouverte/'.$ouverte.'/join', $cache, ['playerName' => 'Caché']);
         $this->assertSame([403, 'PROFIL_CACHE'], [$rejoindre['status'], $rejoindre['body']['code']]);

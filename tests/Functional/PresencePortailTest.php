@@ -54,6 +54,7 @@ class PresencePortailTest extends WebTestCase
         $cache = static::getContainer()->get('cache.app');
         $cache->delete(EnCeMoment::CACHE);
         $cache->delete(EnCeMoment::CACHE_PUBLIE);
+        $cache->delete(EnCeMoment::CACHE_PARTIES);
         $this->expo = Uuid::v7()->toRfc4122();
         $this->jeu = Uuid::v7()->toRfc4122();
     }
