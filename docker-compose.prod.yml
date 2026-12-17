@@ -8,6 +8,8 @@ x-adresses: &adresses
   NAVINUM_URL: https://${NAVINUM_DOMAINE:?à régler dans .env.prod.local (domaine du site)}
   INTERACTIFS_URL: https://${INTERACTIFS_DOMAINE:?à régler dans .env.prod.local (domaine des interactifs)}
   DEFAULT_URI: https://${NAVINUM_DOMAINE:?à régler dans .env.prod.local (domaine du site)}
+  # Ressources lourdes (#485) : servies par Navinum sauf si .env.prod.local donne un autre hôte
+  RESSOURCES_URL: ${RESSOURCES_URL_PROD:-https://${INTERACTIFS_DOMAINE:?}/ressources}
 
 services:
   app:

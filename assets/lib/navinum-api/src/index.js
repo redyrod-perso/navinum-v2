@@ -33,6 +33,7 @@ import { Configuration } from './modules/configuration/Configuration.js';
 import { Lancement } from './modules/lancement/Lancement.js';
 import { Collections } from './modules/collections/Collections.js';
 import { Memoire } from './modules/memoire/Memoire.js';
+import { Ressources } from './modules/ressources/Ressources.js';
 import { PleinEcran } from './modules/pleinEcran/PleinEcran.js';
 import { Editeur } from './modules/editeur/Editeur.js';
 import { TempsReel, Horloge } from './modules/tempsReel/TempsReel.js';
@@ -117,6 +118,8 @@ export class NavinumAPI {
         this.configuration = new Configuration(this);
         /** Mémoire du joueur pour cet interactif : petit état gardé par Navinum (voir {@link Memoire}). */
         this.memoire = new Memoire(this);
+        /** Ressources lourdes de l'interactif, hors build (#485) : `api.ressources.url('modeles/x.glb')` (voir {@link Ressources}). */
+        this.ressources = new Ressources(this);
         /** Plein écran de la page (voir {@link PleinEcran}) : bouton du bandeau et du portail. */
         this.pleinEcran = new PleinEcran(options.document);
         /** Éditeur dédié d'un interactif, ouvert dans l'admin (#411) : lire, proposer, choisir une image (voir {@link Editeur}). */
@@ -247,6 +250,7 @@ NavinumAPI.ServerError = ServerError;
 NavinumAPI.erreurs = erreurs;
 NavinumAPI.Erreurs = Erreurs;
 NavinumAPI.Auth = Auth;
+NavinumAPI.Ressources = Ressources;
 NavinumAPI.Gamification = Gamification;
 NavinumAPI.Multijoueur = Multijoueur;
 NavinumAPI.Partie = Partie;
@@ -311,6 +315,7 @@ export {
     Lancement,
     Collections,
     Memoire,
+    Ressources,
     PleinEcran,
     Editeur,
     Voix,

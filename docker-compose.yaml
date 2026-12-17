@@ -47,6 +47,8 @@ services:
             # Adresses publiques du site et du sous-domaine des interactifs (#118), lues aussi par le Caddyfile
             NAVINUM_URL: ${NAVINUM_URL}
             INTERACTIFS_URL: ${INTERACTIFS_URL}
+            # Ressources lourdes des interactifs (#485), lues aussi par le Caddyfile (CSP)
+            RESSOURCES_URL: ${RESSOURCES_URL}
             FRANKENPHP_WORKER_WATCH: ${FRANKENPHP_WORKER_WATCH:-}
         volumes:
             - .:/app

@@ -30,6 +30,7 @@ final class LaunchService
         private readonly ClockInterface $clock,
         private readonly VisiteurToken $visiteurTokens,
         private readonly MediasConfiguration $medias,
+        private readonly RessourcesLourdes $ressources,
         #[Autowire('%env(INTERACTIFS_URL)%')] private readonly string $interactifsUrl,
     ) {
     }
@@ -108,6 +109,8 @@ final class LaunchService
             'config' => (object) $this->medias->publique($interactif, $token->getConfig()), // sans secrets (#98), images absolues (#148)
             'visiteur' => $visiteur ? VisiteurController::profile($visiteur) : null,
             'expiresAt' => $token->getExpiresAt()->format(\DATE_ATOM),
+            // Ressources lourdes déclarées par l'interactif (#485) : chemin logique → adresse (api.ressources.url())
+            'ressources' => (object) $this->ressources->urls($interactif),
             // Temps réel (hub Mercure intégré à FrankenPHP, canal privé #95) : la config peut être mise à jour à chaud ;
             // autorisation d'abonnement valable jusqu'à l'expiration du lancement
             'mercure' => $token->getParcoursInteractif() ? $this->tempsReel->abonnement(
