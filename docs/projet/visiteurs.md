@@ -79,6 +79,12 @@
   création publiques (quiz), modification/suppression admin. Routes historiques du journal des visites
   (`/api/log_visite/*`) : `ROLE_ADMIN` ; un visiteur lit sa progression par `/api/visiteur/moi/progression`.
 - Ne jamais exposer une relation qui boucle (ex. `Exposition.parcours` est `#[Ignore]`).
+- **Fermé par défaut, vérifié par la CI** (#469, `tests/Functional/ApiFermeeParDefautTest.php`) : le test lit toutes
+  les routes `/api` dans le routeur. Une route maison est appelée sans jeton puis avec un jeton d'invité, et doit
+  répondre 401 ou 403 ; une opération API Platform doit déclarer `security: "is_granted('ROLE_ADMIN')"`. **Ouvrir une
+  route** = l'ajouter, avec la raison de l'ouverture, à la liste qui convient du test : `OUVERTES` (sans jeton),
+  `JOUEUR` (tout joueur identifié, invité compris : la route vérifie ensuite ce qui revient au joueur) ou
+  `OPERATIONS_OUVERTES` (API Platform). Une entrée sans route fait aussi échouer le test.
 
 ### Authentification (visiteurs et interactifs)
 
