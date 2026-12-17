@@ -18,6 +18,7 @@ export const AIDE_CLAVIER = [
     ['E ou Entrée', 'parler, examiner'],
     ['J', 'carnet de voyage'],
     ['Tab', 'autour de moi'],
+    ['C', 'demander à votre compagnon (voyage seul)'],
     ['Échap', 'menu'],
 ];
 export const AIDE_TACTILE = [

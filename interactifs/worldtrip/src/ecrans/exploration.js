@@ -9,21 +9,24 @@
 import { el } from '../affichage/dom.js';
 import { etatLocal } from '../etat.js';
 import { echelleRepere, texteDistance } from '../logique/proximite.js';
+import { boutonCompagnon, bulleCompagnon } from './compagnon.js';
 
 /**
  * Construit l'écran de `destination` (src/logique/voyage.js : son titre ; le texte de sa scène, plan.json, est le nom
- * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir() }.
+ * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir(), compagnon() }. `compagnon` (#484) : { nom }
+ * du compagnon de voyage, ou null (absent : ni bouton ni bulle).
  * Rend { racine, canvas, zone, joystick, ips, voix, compteur(texte), action(point, texte), reperes(liste), mission(bandeau),
- * equipe(membres), consignes(lignes), parole(etat), noms(liste) }.
+ * equipe(membres), consignes(lignes), parole(etat), noms(liste), bulle, guide(texte) }.
  */
-export function ecranExploration(actions, destination) {
+export function ecranExploration(actions, destination, compagnon = null) {
     const titre = destination.titre || etatLocal.nom;
     const canvas = el('canvas', { class: 'wt-canvas', role: 'img', 'aria-label': destination.scene.texte });
     const joystick = el('div', { class: 'nv-joystick wt-joystick', 'aria-hidden': 'true' }, el('span', { class: 'nv-joystick__bouton' }));
     const calque = el('div', { class: 'wt-reperes', 'aria-hidden': 'true' });
     const ips = etatLocal.afficherIps ? el('p', { class: 'wt-ips', 'aria-hidden': 'true' }, '…') : null;
     const touches = el('p', { class: 'wt-touches nv-petit' },
-        'ZQSD : se déplacer · Maj : courir · souris : caméra · E : interagir · J : carnet · Tab : autour de moi · Échap : menu');
+        'ZQSD : se déplacer · Maj : courir · souris : caméra · E : interagir · J : carnet · Tab : autour de moi'
+        + `${compagnon ? ` · C : ${compagnon.nom}` : ''} · Échap : menu`);
     const compteur = el('p', { class: 'wt-hud__compteur' });
     const bouton = (texte, onclick, raccourci) => el('button', {
         type: 'button', class: 'nv-bouton wt-hud__bouton', onclick, 'aria-keyshortcuts': raccourci,
@@ -59,13 +62,19 @@ export function ecranExploration(actions, destination) {
         parle: el('p', { class: 'wt-voix__parle nv-petit', hidden: true }),
     };
     const zoneVoix = el('div', { class: 'wt-voix', hidden: true }, voix.parle, voix.ecouter, voix.parler, voix.son);
+    // Compagnon de voyage (#484) : bulle au-dessus de lui (dans le calque des repères), pastille « Lou te montre… »
+    // pendant « Où aller ? » (visuelle : l'annonce du départ et de l'arrivée en tient lieu)
+    const bulle = compagnon ? bulleCompagnon() : null;
+    if (bulle) calque.append(bulle.noeud);
+    const guide = el('p', { class: 'wt-guide', hidden: true, 'aria-hidden': 'true' });
     // La scène prend le focus à l'entrée (main.js) : les raccourcis Tab et Entrée y sont ceux du jeu
     const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, calque);
     const racine = el('section', { class: 'wt-jeu', 'aria-label': titre },
         zone,
         el('header', { class: 'wt-hud' },
-            el('div', { class: 'wt-hud__titres' }, el('h1', { class: 'wt-hud__titre' }, titre), compteur, ips, bandeau, equipe, consignes),
+            el('div', { class: 'wt-hud__titres' }, el('h1', { class: 'wt-hud__titre' }, titre), compteur, ips, bandeau, guide, equipe, consignes),
             el('nav', { class: 'wt-hud__boutons', 'aria-label': 'Exploration' },
+                compagnon ? boutonCompagnon(compagnon.nom, actions.compagnon) : null,
                 bouton('Autour de moi', actions.autour, 'Tab'),
                 bouton('Carnet', actions.carnet, 'J'),
                 bouton('Menu', actions.menu, 'Escape'))),
@@ -99,6 +108,17 @@ export function ecranExploration(actions, destination) {
         joystick,
         ips,
         voix,
+        /** Bulle du compagnon (src/ecrans/compagnon.js), ou null. */
+        bulle,
+        /** Pastille « Lou te montre Rosa · 9 m » pendant « Où aller ? » ; null : cachée. */
+        guide(texte) {
+            guide.hidden = !texte;
+            if (texte && guide.textContent !== texte) guide.textContent = texte;
+        },
+        /** Taille du calque des repères (bulle collée au bord quand le compagnon est hors champ). */
+        taille() {
+            return { largeur: calque.clientWidth, hauteur: calque.clientHeight };
+        },
         compteur(texte) {
             compteur.textContent = `Objets : ${texte}`;
         },

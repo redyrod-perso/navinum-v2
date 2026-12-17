@@ -1,0 +1,224 @@
+// Compagnon de voyage (#484) : suivre, réapparaître, « Où aller ? », cadence des paroles, bulle, présence.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+    CADENCE, COMPAGNON_PAR_DEFAUT, GESTES, SUIVI, arreterGuide, cadenceParoles, choisirCible, compagnonPresent, dureeBulle,
+    faireGeste, guider, lireCompagnon, nouveauCompagnon, pasCompagnon, placerBulle, pointDeReapparition,
+} from '../src/logique/compagnon.js';
+import { obstaclesAuSol, pasPersonnage, touche } from '../src/logique/deplacement.js';
+import { PORTEE, distance } from '../src/logique/proximite.js';
+import { ligneLibre } from '../src/logique/trajet.js';
+
+const plan = JSON.parse(readFileSync(new URL('../src/scenes/marche/plan.json', import.meta.url)));
+const obstacles = obstaclesAuSol(plan.obstacles);
+const { limites } = plan;
+const contexte = { obstacles, limites };
+const IMAGE = 1 / 30;
+
+/** Fait tourner le compagnon `n` images, le joueur restant `joueur` (ou bougé par `bouger(joueur, k)`) ; rend les événements. */
+function simuler(c, joueur, n, { bouger = null, debut = 0, visible } = {}) {
+    const evenements = [];
+    for (let k = 0; k < n; k++) {
+        if (bouger) bouger(joueur, k);
+        const maintenant = debut + k * IMAGE * 1000;
+        evenements.push(...pasCompagnon(c, joueur, { ...contexte, dt: IMAGE, maintenant, visible }));
+    }
+    return evenements;
+}
+
+test('configuration : actif et « Lou » par défaut, valeurs invalides signalées et remplacées', () => {
+    assert.deepEqual(lireCompagnon(undefined), COMPAGNON_PAR_DEFAUT);
+    assert.deepEqual(lireCompagnon({ actif: false, nom: ' Zia ' }), { actif: false, nom: 'Zia' });
+    const signales = [];
+    assert.deepEqual(lireCompagnon({ actif: 'non', nom: 'x'.repeat(21) }, (m) => signales.push(m)), COMPAGNON_PAR_DEFAUT);
+    assert.equal(signales.length, 2);
+    assert.deepEqual(lireCompagnon([], () => {}), COMPAGNON_PAR_DEFAUT);
+});
+
+test('présent seul quand il est actif ; absent à plusieurs ou si `actif: false`', () => {
+    assert.equal(compagnonPresent({ actif: true }, { aPlusieurs: false }), true);
+    assert.equal(compagnonPresent({ actif: true }, { aPlusieurs: true }), false);
+    assert.equal(compagnonPresent({ actif: false }, { aPlusieurs: false }), false);
+    assert.equal(compagnonPresent(null, { aPlusieurs: false }), false);
+});
+
+test('il apparaît derrière le joueur, sur un endroit libre, de préférence hors du champ de la caméra', () => {
+    const joueur = { ...plan.depart, allure: 'repos' };
+    const c = nouveauCompagnon(joueur, contexte);
+    const d = distance(c, joueur);
+    assert.ok(d >= SUIVI.pres - 1e-6 && d <= SUIVI.loin + 1e-6, `à ${d} m`);
+    assert.ok(!obstacles.some((o) => touche(c.x, c.z, 0.25, o)));
+    // Derrière : à l'opposé de sa direction (angle 0 = vers +z)
+    const p = pointDeReapparition({ x: 0, z: 8, angle: 0 }, contexte);
+    assert.ok(p.z < 8, 'derrière le joueur qui regarde vers +z');
+    // Le point juste derrière est « visible » : il en prend un autre
+    const cache = pointDeReapparition({ x: 0, z: 8, angle: 0 }, { ...contexte, visible: (q) => q.z < 7 && Math.abs(q.x) < 0.5 });
+    assert.ok(!(cache.z < 7 && Math.abs(cache.x) < 0.5));
+    assert.ok(ligneLibre({ x: 0, z: 8 }, cache, obstacles, limites));
+});
+
+test('suivre : il rejoint le joueur qui s’éloigne, s’arrête entre 1,5 et 3 m, ne le bloque jamais', () => {
+    const joueur = { x: 0, z: 8, angle: Math.PI, allure: 'repos' };
+    const c = nouveauCompagnon(joueur, contexte);
+    // Le joueur marche 3 s vers l'est (le long du quai)
+    simuler(c, joueur, 90, { bouger: (j) => { j.x += 2.2 * IMAGE; j.allure = 'marche'; } });
+    assert.ok(distance(c, joueur) <= SUIVI.loin + 1.5, `resté à ${distance(c, joueur)} m`);
+    joueur.allure = 'repos';
+    simuler(c, joueur, 90, { debut: 3000 });
+    const d = distance(c, joueur);
+    assert.ok(d >= SUIVI.pres - 0.3 && d <= SUIVI.loin, `arrêté à ${d} m`);
+    assert.equal(c.allure, 'repos');
+    // Le joueur passe à travers le compagnon : ses obstacles ne le contiennent pas
+    const pas = pasPersonnage(joueur, { x: 0, y: -1, intensite: 1 }, { lacet: Math.atan2(c.x - joueur.x, c.z - joueur.z), course: false, dt: 1, obstacles, limites });
+    assert.ok(pas.vitesse > 2, 'le joueur avance, même vers le compagnon');
+});
+
+test('suivre : il court quand le joueur court, et contourne la fontaine', () => {
+    // Joueur au nord de la fontaine (cercle de 2,1 m en 0, -2), compagnon au sud : la ligne droite est coupée
+    const joueur = { x: 0, z: -6, angle: 0, allure: 'course' };
+    const c = { ...nouveauCompagnon({ x: 0, z: 3, angle: 0 }, contexte), x: 0, z: 2.5 };
+    assert.ok(!ligneLibre(c, joueur, obstacles, limites));
+    let course = false;
+    for (let k = 0; k < 150; k++) {
+        pasCompagnon(c, joueur, { ...contexte, dt: IMAGE, maintenant: k * IMAGE * 1000 });
+        if (c.allure === 'course') course = true;
+        assert.ok(Math.hypot(c.x, c.z + 2) >= 2.1, 'jamais dans la fontaine');
+    }
+    assert.ok(course, 'il a couru');
+    assert.ok(distance(c, joueur) <= SUIVI.loin, `à ${distance(c, joueur)} m`);
+});
+
+test('à plus de 15 m, ou coincé 3 s, il réapparaît derrière le joueur', () => {
+    const joueur = { x: 0, z: 8, angle: Math.PI, allure: 'repos' };
+    const c = nouveauCompagnon(joueur, contexte);
+    joueur.x = 12; // téléporté à 12 m, puis encore
+    joueur.z = -12;
+    const ev = simuler(c, joueur, 1);
+    assert.deepEqual(ev, ['reapparu']);
+    assert.ok(distance(c, joueur) <= SUIVI.loin + 1e-6);
+    // Coincé : enfermé dans un enclos (aucun chemin vers le joueur), il ne bouge plus ; au bout de 3 s, il réapparaît
+    const enclos = {
+        obstacles: [
+            { min: [-1.2, 0, -1.2], max: [1.2, 1, -0.8] }, { min: [-1.2, 0, 0.8], max: [1.2, 1, 1.2] },
+            { min: [-1.2, 0, -1.2], max: [-0.8, 1, 1.2] }, { min: [0.8, 0, -1.2], max: [1.2, 1, 1.2] },
+        ],
+        limites: { minX: -10, maxX: 10, minZ: -10, maxZ: 10 },
+    };
+    const j2 = { x: 6, z: 0, angle: 0, allure: 'repos' };
+    const c2 = { ...nouveauCompagnon(j2, enclos), x: 0, z: 0 };
+    const evenements = [];
+    for (let k = 0; k < 120 && !evenements.length; k++) {
+        evenements.push(...pasCompagnon(c2, j2, { ...enclos, dt: IMAGE, maintenant: k * IMAGE * 1000 }));
+    }
+    assert.ok(distance(c2, j2) <= SUIVI.loin + 1e-6, 'réapparu près du joueur');
+    assert.ok(evenements.includes('reapparu'), 'réapparu après 3 s coincé');
+});
+
+test('« Où aller ? » : l’étape en cours, puis une mission à confier, puis le plus proche à découvrir', () => {
+    const points = [
+        { id: 'rosa', type: 'pnj', x: 10, z: 0 },
+        { id: 'marin', type: 'pnj', x: 2, z: 0 },
+        { id: 'amphore', type: 'objet', x: 1, z: 0 },
+        { id: 'jarre', type: 'objet', x: 5, z: 0 },
+        { id: 'sortie', type: 'sortie', x: 20, z: 0 },
+    ];
+    const position = { x: 0, z: 0 };
+    assert.equal(choisirCible({ position, points, marques: { offres: new Set(['marin']), cible: 'rosa' } }).point.id, 'rosa');
+    assert.deepEqual(choisirCible({ position, points, marques: { offres: new Set(['rosa', 'marin']), cible: null } }).point.id, 'marin');
+    const r = choisirCible({ position, points, vus: new Set(['marin']) });
+    assert.deepEqual([r.point.id, r.raison], ['amphore', 'decouverte']);
+    // Les objets restent à trouver même vus ; les PNJ et la sortie vus ne sont plus montrés
+    assert.equal(choisirCible({ position, points, vus: new Set(['marin', 'amphore']) }).point.id, 'amphore');
+    assert.equal(choisirCible({ position, points: points.filter((p) => p.type !== 'objet'), vus: new Set(['rosa', 'marin']) }).point.id, 'sortie');
+    assert.equal(choisirCible({ position, points: points.filter((p) => p.type !== 'objet'), vus: new Set(['rosa', 'marin', 'sortie']) }), null);
+});
+
+test('« Où aller ? » : il marche devant jusqu’à la cible, attend le joueur resté loin, fait signe, finit quand le joueur arrive', () => {
+    const cible = { id: 'rosa', x: -9, z: -0.5 }; // derrière l'étal aux poissons
+    const joueur = { x: 6, z: 6, angle: Math.PI, allure: 'repos' };
+    const c = nouveauCompagnon(joueur, contexte);
+    assert.equal(guider(c, cible, { ...contexte, maintenant: 0 }), true);
+    // Le joueur ne bouge pas : le compagnon part, puis l'attend à 6 m
+    let ev = [];
+    for (let k = 0; k < 120 && !ev.includes('attend'); k++) ev = simuler(c, joueur, 1, { debut: k * IMAGE * 1000 });
+    assert.ok(ev.includes('attend'), 'il attend le joueur');
+    const dAttente = distance(c, joueur);
+    assert.ok(dAttente > SUIVI.attente && dAttente < SUIVI.attente + 1, `attend à ${dAttente} m`);
+    assert.equal(c.allure, 'signe', 'il fait signe en attendant');
+    // Le joueur le suit (il marche vers lui) : le compagnon reprend, arrive devant la cible
+    ev = simuler(c, joueur, 600, {
+        debut: 4000,
+        bouger: (j) => {
+            if (distance(j, c) > 2.5) { const d = distance(j, c); j.x += ((c.x - j.x) / d) * 2.2 * IMAGE; j.z += ((c.z - j.z) / d) * 2.2 * IMAGE; }
+        },
+    });
+    assert.ok(ev.includes('arrive'), 'arrivé devant la cible');
+    assert.ok(distance(c, cible) <= PORTEE);
+    // Le joueur fait les derniers pas : le guide est fini, il le suit de nouveau
+    joueur.x = cible.x + 1;
+    joueur.z = cible.z + 2.2;
+    ev = simuler(c, joueur, 1, { debut: 30000 });
+    assert.deepEqual(ev, ['fin']);
+    assert.equal(c.mode, 'suivre');
+});
+
+test('« Où aller ? » : cible inaccessible refusée ; « Rien, merci » arrête le guide', () => {
+    const joueur = { x: 0, z: 8, angle: 0, allure: 'repos' };
+    const c = nouveauCompagnon(joueur, contexte);
+    // Au milieu de la fontaine, jamais à portée d'un endroit libre… si la portée est petite : on teste hors des limites
+    const loin = { x: 500, z: 500 };
+    assert.equal(guider(c, loin, { ...contexte, maintenant: 0 }), false);
+    assert.equal(c.mode, 'suivre');
+    assert.equal(guider(c, { x: -9, z: -0.5 }, { ...contexte, maintenant: 0 }), true);
+    arreterGuide(c);
+    assert.equal(c.mode, 'suivre');
+    assert.equal(c.guide, null);
+});
+
+test('gestes : joués immobile, pas de saut ni de danse avec les mouvements réduits', () => {
+    const joueur = { x: 0, z: 8, angle: 0, allure: 'repos' };
+    const c = nouveauCompagnon(joueur, contexte);
+    faireGeste(c, 'saut', 0);
+    simuler(c, joueur, 1);
+    assert.equal(c.allure, 'saut');
+    simuler(c, joueur, 1, { debut: GESTES.saut + 10 });
+    assert.equal(c.allure, 'repos');
+    faireGeste(c, 'danse', 0, { reduit: true });
+    assert.equal(c.geste.nom, 'oui');
+    faireGeste(c, 'saut', 0, { reduit: true });
+    assert.equal(c.geste.nom, 'oui');
+    faireGeste(c, 'non', 0, { reduit: true });
+    assert.equal(c.geste.nom, 'non');
+});
+
+test('paroles : une spontanée toutes les 20 s au plus, coupée par le réglage ; une réponse passe toujours', () => {
+    const cadence = cadenceParoles();
+    assert.equal(cadence.peutDire(0, { spontanee: true }), true);
+    cadence.dite(0, { spontanee: true });
+    assert.equal(cadence.peutDire(CADENCE - 1, { spontanee: true }), false);
+    assert.equal(cadence.peutDire(1000, { spontanee: false }), true);
+    assert.equal(cadence.peutDire(CADENCE, { spontanee: true }), true);
+    assert.equal(cadence.peutDire(CADENCE, { spontanee: true, parleSeul: false }), false);
+    assert.equal(cadence.peutDire(CADENCE, { spontanee: false, parleSeul: false }), true);
+    // Une réponse repousse la parole spontanée suivante
+    cadence.dite(CADENCE * 2);
+    assert.equal(cadence.peutDire(CADENCE * 2 + 100, { spontanee: true }), false);
+    assert.equal(dureeBulle('abcd'), 4200);
+});
+
+test('bulle : au-dessus de la tête à l’écran, collée au bord avec une flèche hors champ', () => {
+    const ecran = { largeur: 800, hauteur: 400, marge: 20 };
+    assert.deepEqual(placerBulle({ x: 300, y: 150 }, ecran), { x: 300, y: 150, bord: null, angle: null });
+    const droite = placerBulle({ x: 1600, y: 200 }, ecran);
+    assert.equal(droite.bord, 'droite');
+    assert.ok(Math.abs(droite.x - 780) < 1e-9);
+    assert.ok(Math.abs(droite.angle) < 1e-9);
+    const haut = placerBulle({ x: 400, y: -500 }, ecran);
+    assert.equal(haut.bord, 'haut');
+    assert.ok(Math.abs(haut.y - 20) < 1e-9);
+    // Derrière la caméra : en bas de l'écran, du côté opposé à la projection
+    const derriere = placerBulle({ x: 100, y: 100, derriere: true }, ecran);
+    assert.equal(derriere.bord, 'bas');
+    assert.ok(derriere.x > 400);
+});

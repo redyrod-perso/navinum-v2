@@ -207,3 +207,17 @@ test('mémoire sous 4 Ko avec 3 destinations pleines (4 PNJ, 6 objets) toutes vi
     const taille = new TextEncoder().encode(JSON.stringify(memoireAEcrire({ carnet, destination: 2, options: OPTIONS_PAR_DEFAUT }))).length;
     assert.ok(taille < 4096, `${taille} octets`);
 });
+
+test('schéma : compagnon de voyage (#484), présent et nommé « Lou » par défaut, nom de 1 à 20 caractères', () => {
+    const { compagnon } = manifeste.configSchema.properties;
+    assert.deepEqual(compagnon.default, { actif: true, nom: 'Lou' });
+    assert.equal(compagnon.properties.actif.type, 'boolean');
+    assert.equal(compagnon.properties.actif.default, true);
+    assert.equal(compagnon.properties.nom.minLength, 1);
+    assert.equal(compagnon.properties.nom.maxLength, 20);
+    // Tout champ propre au jeu est rangé dans un onglet de l'admin (sinon Navinum refuse le manifeste)
+    const ranges = manifeste.configSchema['x-navinum'].ui.onglets.flatMap((o) => o.champs);
+    for (const champ of Object.keys(manifeste.configSchema.properties).filter((c) => c !== 'bandeau')) {
+        assert.ok(ranges.includes(champ), `${champ} : dans un onglet`);
+    }
+});
