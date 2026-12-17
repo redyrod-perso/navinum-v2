@@ -529,7 +529,9 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 - **Sources** (domaine public ou licence ouverte) : « Remonter le temps » (IGN) et plans du XIXe siècle de Gallica,
   citées dans `LICENCE-GRAPHISMES.md`. Tests : `tests/retouches-1880.test.js` (règles et sources ; par Python : aucune
   maison dans l'eau, sur un bâtiment gardé ou hors de la zone, hôtel de ville et églises gardés, résultat stable).
-  Ressources republiées, manifeste **0.15.0**. Partie 2 : reste de la zone et noms de rues de 1880.
+  Ressources republiées, manifeste **0.15.0**. **Poids** : Q2 4,6 → 5,8 Mo (allégé 1,6 → 2,1 Mo), Q1 8,3 Mo
+  (inchangé à 0,05 Mo près) ; au départ (Q1 détaillé, Q2 et Q3 allégés), 11,1 Mo au lieu de 10,6. Partie 2 : reste
+  de la zone et noms de rues de 1880.
 
 ## Organisation
 
