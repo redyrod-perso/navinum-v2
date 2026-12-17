@@ -171,7 +171,7 @@ chargé par `api.configuration.charger()` s'abonne aussi au canal `/navinum/pres
 valeurs `default`), modifiable pour l'interactif (Admin › Interactifs › Configuration) et par parcours (Parcours →
 Interactifs → Configurer). Plus de fichiers `.txt`.
 
-### Interactifs configurables (spec `specs/005-interactifs-config`)
+### Interactifs configurables
 
 **Principe :** l'interactif décrit lui-même ses réglages. Aucun formulaire spécifique par interactif dans Navinum.
 
@@ -218,12 +218,12 @@ Interactifs → Configurer). Plus de fichiers `.txt`.
 - Temps réel (Mercure) : topic `/navinum/parcours-interactif/{id}/config` (config à chaud),
   `/navinum/parcours/{id}/events` (fil en direct de l'admin).
 - Nouvel interactif = un manifeste `navinum.json` importé (admin → Interactifs → Importer, ou `app:interactif:import`).
-- Contrat complet : `specs/005-interactifs-config/contracts/launch-api.md`.
+- Contrat complet : `docs/projet/contrat-lancement.md`.
 
 ### Temps réel (#95)
 
 Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. Détail et topics :
-`specs/005-interactifs-config/contracts/launch-api.md` § 3.
+`docs/projet/contrat-lancement.md` § 3.
 
 - **Enveloppe unique** `{ id, type, version, date, donnees }` ; `id` = identifiant SSE (`Last-Event-ID`).
 - **Canaux privés** (publication privée par défaut) : jeton d'abonnement JWT limité aux topics, remis par l'API
@@ -309,7 +309,7 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
 Messages courts entre les joueurs d'une partie (positions dans un jeu en temps réel, signaux prédéfinis, réactions),
 publiés au groupe et **jamais gardés**. Route `POST /api/session/{id}/signal` `{ type, donnees }` → 202, publication
 `partie.signal` → `{ joueur, type, donnees }` sur le topic de la partie ; librairie : `partie.signaler(type, donnees)`
-et `partie.onSignal()` (0.41.0). Contrat : `specs/005-interactifs-config/contracts/launch-api.md` § 3.
+et `partie.onSignal()` (0.41.0). Contrat : `docs/projet/contrat-lancement.md` § 3.
 
 - **Rien en base** : la route lit la partie (joueurs) et le jeton visiteur, n'écrit rien (testé : seulement des
   `SELECT`). L'état de la partie n'est pas modifié.

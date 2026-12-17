@@ -216,6 +216,10 @@ rien ne change : une PR par ticket vers `main`, CI obligatoire.
 - Claude Code : seul `.claude/settings.json` est versionné (autorisations communes au projet, à relire comme du code :
   aucune adresse, aucun secret, aucune commande destructrice ou de déploiement). Les réglages personnels vont dans
   `.claude/settings.local.json`, ignoré par git, comme les commandes speckit (`.claude/commands/`, liées à `/.specify`).
+- **Speckit** : les specs speckit (`/speckit.*`, écrites dans `specs/`) sont des brouillons de travail, la doc qui
+  fait foi est `docs/projet` (#443 : l'ancien dossier `specs/` a été retiré, son contrat de lancement est devenu
+  `docs/projet/contrat-lancement.md`). Ce qui reste valable d'une spec rejoint le fichier du domaine dans
+  `docs/projet/` avant que la spec soit livrée.
 
 ### Logs du temps réel (#425)
 
