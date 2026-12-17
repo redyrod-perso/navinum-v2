@@ -4,7 +4,7 @@
 
 ### n8n (automatisation, communication, IA)
 
-n8n tourne sur le VPS (`https://n8n.srv802003.hstgr.cloud`, même réseau Docker que Navinum : appels internes).
+n8n tourne sur le VPS (`https://n8n.<serveur>`, adresse hors dépôt ; même réseau Docker que Navinum : appels internes).
 
 - **Navinum → n8n (#10, fait)** : webhooks sortants (`Webhook`, journal `WebhookEnvoi`) déclarés dans **Admin ›
   Réglages › Intégrations** (adresse http(s), événements cochés, secret `whsec_…`, test, activer/désactiver, journal

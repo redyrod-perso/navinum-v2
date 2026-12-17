@@ -88,6 +88,20 @@ arbre_propre() {
 $modifies"
 }
 
+# Réglages propres au serveur (#419) : aucun domaine dans le dépôt, chacun les porte dans son .env.prod.local. Contrôlés
+# avant toute modification : sans eux, Compose refuserait de recréer les conteneurs ou le CORS resterait l'exemple.
+REGLAGES_SERVEUR=(NAVINUM_DOMAINE INTERACTIFS_DOMAINE CORS_ALLOW_ORIGIN)
+reglages_serveur() {
+    local v valeur manquants=()
+    [ -f .env.prod.local ] || echec ".env.prod.local absent : y mettre les réglages du serveur (docs/projet/environnements.md)"
+    for v in "${REGLAGES_SERVEUR[@]}"; do
+        valeur=$(sed -n "s/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}$v=//p" .env.prod.local | tail -n 1 | tr -d "\"'")
+        if [ -z "$valeur" ] || [[ $valeur == *navinum.example* || $valeur == *navinum\\.example* ]]; then manquants+=("$v"); fi
+    done
+    [ ${#manquants[@]} -eq 0 ] || echec "réglages absents ou laissés à l'exemple dans .env.prod.local : ${manquants[*]} (docs/projet/environnements.md, « Réglages du serveur »)"
+    info "OK   réglages du serveur présents dans .env.prod.local (${REGLAGES_SERVEUR[*]})"
+}
+
 # CI de la branche : verte pour ce commit si gh est disponible, sinon un avertissement
 verifier_ci() {
     local commit=$1 resultat
@@ -314,6 +328,7 @@ deployer() {
     etape "Contrôles préalables"
     [ "$(git symbolic-ref --short -q HEAD || true)" = "$BRANCHE" ] || echec "le checkout n'est pas sur la branche $BRANCHE"
     arbre_propre
+    reglages_serveur
     git fetch --quiet "$DISTANT" "$BRANCHE"
     cible=$(git rev-parse "$DISTANT/$BRANCHE")
     git merge-base --is-ancestor HEAD "$cible" || echec "$DISTANT/$BRANCHE n'est pas une avance rapide du commit en place (historique divergent)"

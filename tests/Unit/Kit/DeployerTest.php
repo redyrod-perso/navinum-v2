@@ -33,6 +33,7 @@ final class DeployerTest extends TestCase
         $this->ecrire('data/jeux/demo/jeu.yaml', "nom: demo\n");
         $this->publier('Départ');
         $this->git($this->racine, 'clone -q -b main origine.git prod');
+        $this->reglages("NAVINUM_DOMAINE=site.test\nINTERACTIFS_DOMAINE=interactif.site.test\nCORS_ALLOW_ORIGIN='^https://(interactif\\.)?site\\.test$'\n");
     }
 
     protected function tearDown(): void
@@ -170,6 +171,44 @@ final class DeployerTest extends TestCase
         $this->assertSame(1, preg_match_all('/^[^#\n]*\bcompose run /m', $script));
     }
 
+    /**
+     * #419 : les domaines ne sont plus dans le dépôt. Sans les réglages du serveur dans .env.prod.local (ou laissés à
+     * l'exemple), le déploiement s'arrête aux contrôles préalables, avant toute modification.
+     */
+    public function testLesReglagesDuServeurSontExigesAvantToutChangement(): void
+    {
+        $this->ecrire('README.md', "Modifié\n");
+        $this->publier('Texte');
+        $avant = $this->tete('prod');
+
+        $this->reglages("NAVINUM_DOMAINE=site.test\nCORS_ALLOW_ORIGIN='^https://(interactif\\.)?navinum\\.example$'\n");
+        [$code, $sortie] = $this->lancer();
+
+        $this->assertSame(1, $code, $sortie);
+        $this->assertStringContainsString('ÉCHEC à l\'étape « Contrôles préalables » : réglages absents ou laissés à l\'exemple dans .env.prod.local : INTERACTIFS_DOMAINE CORS_ALLOW_ORIGIN', $sortie);
+        $this->assertStringNotContainsString('NAVINUM_DOMAINE CORS', $sortie);
+        $this->assertSame($avant, $this->tete('prod'), 'code en place inchangé');
+
+        unlink($this->racine.'/prod/.env.prod.local');
+        [$code, $sortie] = $this->lancer('--plan');
+
+        $this->assertSame(1, $code, $sortie);
+        $this->assertStringContainsString('.env.prod.local absent', $sortie);
+        $this->assertStringNotContainsString('=== Plan', $sortie);
+    }
+
+    public function testLesReglagesDuServeurPresentsSontAnnonces(): void
+    {
+        $this->ecrire('README.md', "Modifié\n");
+        $this->publier('Texte');
+        $this->reglages("export NAVINUM_DOMAINE=\"site.test\"\nINTERACTIFS_DOMAINE=interactif.site.test\nCORS_ALLOW_ORIGIN='^https://(interactif\\.)?site\\.test$'\n");
+
+        [$code, $sortie] = $this->lancer('--plan');
+
+        $this->assertSame(0, $code, $sortie);
+        $this->assertStringContainsString('OK   réglages du serveur présents dans .env.prod.local', $sortie);
+    }
+
     public function testUnJeuDeDonneesInconnuEstRefuseAvantToutChangement(): void
     {
         $this->ecrire('README.md', "Modifié\n");
@@ -214,6 +253,12 @@ final class DeployerTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('#https?://#', $script, 'URL');
         $this->assertDoesNotMatchRegularExpression('/\b[a-z0-9-]+\.(online|com|fr|org|net|io)\b/i', $script, 'nom d\'hôte');
         $this->assertStringContainsString('set -Eeuo pipefail', $script);
+    }
+
+    /** .env.prod.local du checkout de production (non suivi). */
+    private function reglages(string $contenu): void
+    {
+        file_put_contents($this->racine.'/prod/.env.prod.local', $contenu);
     }
 
     private function ecrire(string $chemin, string $contenu): void

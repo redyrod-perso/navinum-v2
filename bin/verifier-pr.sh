@@ -79,6 +79,7 @@ couleurs_js="$(ajouts 'interactifs/*/src/*' 'assets/controllers/*' ':!*.css' \
 
 titre "Garde-fous des interactifs"
 if bin/check-interactifs.sh >/dev/null 2>&1; then ok "check-interactifs.sh"; else bin/check-interactifs.sh | tail -20; echec "check-interactifs.sh (accès directs interdits)"; fi
+if bin/check-domaines.sh >/dev/null 2>&1; then ok "check-domaines.sh"; else bin/check-domaines.sh 2>&1 | tail -20; echec "check-domaines.sh (domaine réel dans un fichier suivi)"; fi
 if node -e "
   const fs = require('fs'), path = require('path'), racine = 'public/interactifs';
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\$/;

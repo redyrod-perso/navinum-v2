@@ -1762,7 +1762,7 @@ api.addResponseInterceptor(async (response) => {
 
 ```javascript
 // Changer le baseURL
-api.setBaseURL('https://production.navinum.com');
+api.setBaseURL('https://navinum.example');
 
 // Activer/désactiver le debug
 api.setDebug(true);
