@@ -440,8 +440,8 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   `x-navinum.ressources` (manifeste 0.12.0) ; `outils/schema.js` garde cette déclaration en réécrivant le schéma. Le
   jeu demande leurs adresses à `api.ressources.url()` (`ressource` de `creerMonde()`, `main.js`) et charge les
   terrains par le moteur (`Tools.LoadFileAsync`, pas de `fetch`).
-- **Scène** : `src/scenes/marseille/plan.json` (`quartiers`, `vue` ; au catalogue depuis #488). Une scène à `quartiers` charge les modèles
-  détaillés et les terrains de tous ses quartiers ; le personnage, Lou et les autres joueurs suivent le relief, la mer
+- **Scène** : `src/scenes/marseille/plan.json` (`quartiers`, `vue` ; au catalogue depuis #488). Une scène à `quartiers` charge les
+  terrains de tous ses quartiers, et leurs modèles selon la place du joueur (détaillé ou allégé, #488 partie 2) ; le personnage, Lou et les autres joueurs suivent le relief, la mer
   et les bâtiments l'arrêtent (retouches de l'essai : `deplacement.js`, `camera.js`, `monde.js`).
 - **Tests** (`tests/terrain.test.js`) : relief, polygones, mer ; terrain binaire identique à la version JSON de
   l'essai (`tests/fixtures/terrain-essai.{bin,json}`, `python3 outils/ign/terrain.py --fixture`), fichier fait à la
@@ -477,6 +477,39 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   (1,1 km, 1,2 m → 17,8 m d'altitude) et du quai du Port aux pentes du Panier (+15 m), sans bâtiment ni mer
   traversés (revérifié sans la grille), sans saut d'altitude d'une image à l'autre ; la mer arrête au bord du quai ;
   `scenes.test.js` charge les terrains d'une grande scène (emplacements, sortie, trajets entre tous les emplacements).
+
+## Lot 7, partie 2/8 (2/2) : quartiers chargés à la demande, quartiers fermés (#488)
+
+- **Quartiers** (`src/logique/quartiers.js`, sans moteur) : chaque quartier du plan a son `polygone` (celui de
+  `outils/ign/quartiers.json`). Le quartier du joueur et ceux à moins de `DISTANCE_DETAIL` (150 m) sont montrés en
+  détail, les autres en version allégée ; un quartier déjà en détail le reste jusqu'à 200 m (`MARGE_DETAIL`), sans
+  va-et-vient au bord. Au départ (quai des Belges), seuls Q1 détaillé et Q2, Q3 allégés sont chargés : 10,6 Mo au
+  lieu de 15,3.
+- **À la demande** (`src/scene/monde.js`, 4 fois par seconde) : `planAffichage()` dit quelle version montrer et
+  laquelle charger. Une version manquante se charge en arrière-plan ; ses matières sont compilées avant d'être montrées
+  et l'ancienne version reste à l'écran jusque-là (bascule sans trou ni image figée). Une version chargée reste en
+  mémoire (cachée) : le passage suivant est immédiat. Un échec est réessayé au bout de 10 s.
+- **Écran de chargement d'un quartier** : entré dans un quartier dont le détail n'est pas encore là (premier passage,
+  téléphone lent), le personnage attend ; panneau « Chargement du quartier… » au milieu, barre et « Rive sud : 1,2 Mo
+  sur 2,4 Mo » (« 1,2 Mo reçus » si le serveur ne donne pas la taille), annoncé au début et à la fin.
+- **Quartiers fermés** : `ouvreApres` (plan) = nombre de missions de la destination à réussir avant d'y entrer ; sur
+  Marseille, Q2 après la 1re, Q3 après la 2e. Un quartier fermé reste visible ; tout son polygone arrête le personnage
+  (pas la caméra) ; une barrière d'octroi (poteaux et deux lisses, couleur `--nv-corail` du thème, à défaut
+  `couleurs.barriere` du plan) barre chaque passage libre de son bord vers un endroit ouvert (`passagesVers()` :
+  15 passages au départ sur Marseille). À moins de 6 m, bulle « Le Panier et l'entrée du port : s'ouvre après la
+  mission « … » » avec **« Voir sur la carte »** (ouvre le carnet, où la mission est listée, en attendant la mini-carte
+  de #492). Une mission réussie ouvre le quartier aussitôt (obstacles et barrières recalculés). Jamais fermés : le
+  quartier du départ, et tous si la destination a moins de missions que `ouvreApres` (le joueur ne reste pas bloqué ;
+  ainsi `?scene=marseille`, sans mission, est entièrement ouverte).
+- **Qualité** : crans existants (`src/logique/qualite.js`), distance d'affichage multipliée par `vue` du plan (3 sur
+  Marseille : 480 m en « haute », 165 m en « minimale »).
+- **Tests** : `tests/quartiers.test.js` (quartier du joueur, détail et marge, ouverture mission après mission, départ
+  jamais fermé, personnage arrêté puis libre, bulle, passages sur une scène d'essai et sur les vrais terrains de
+  Marseille, choix de la version à montrer pendant les chargements, textes en Mo).
+- **Mesures** (Chrome sans GPU, rendu logiciel, ressources servies en local) : écran « Entrer » 0,44 s après
+  l'ouverture de la page ; 21 à 40 i/s en téléphone (plafond 30), 5 à 9 i/s en 1440 × 900. Ces chiffres ne disent rien
+  d'un vrai téléphone : le premier chargement de Q1 en 4G et les i/s sur un téléphone milieu de gamme restent à
+  mesurer.
 
 ## Organisation
 

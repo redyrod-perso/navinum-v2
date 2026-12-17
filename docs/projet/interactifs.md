@@ -1239,6 +1239,13 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   bornée par ses emplacements). Tests sur les vrais terrains, s'ils sont générés : du quai des Belges au fort
   Saint-Jean et jusqu'aux pentes du Panier sans traverser bâtiment ni mer, en suivant le sol. Aucun changement du
   socle.
+- **Lot 7, partie 2/8 (#488, partie 2/2) : quartiers à la demande, quartiers fermés** : le quartier du joueur et ceux
+  à moins de 150 m en détail, les autres allégés (au départ : Q1 détaillé, 10,6 Mo au lieu de 15,3) ; les autres
+  versions se chargent en arrière-plan, matières compilées avant la bascule ; écran de chargement du quartier (Mo
+  reçus) si le joueur y entre avant. `ouvreApres` du plan ferme un quartier jusqu'à la n-ième mission réussie de la
+  destination (Q2 après la 1re, Q3 après la 2e) : décor visible, polygone infranchissable, barrière d'octroi sur
+  chaque passage, bulle « s'ouvre après la mission … » et « Voir sur la carte » (le carnet, en attendant #492).
+  Logique dans `src/logique/quartiers.js`, testée ; manifeste 0.14.0. Aucun changement du socle.
 
 ### Emplacement des interactifs (#116)
 

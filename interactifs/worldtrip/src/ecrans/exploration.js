@@ -13,10 +13,11 @@ import { boutonCompagnon, bulleCompagnon } from './compagnon.js';
 
 /**
  * Construit l'écran de `destination` (src/logique/voyage.js : son titre ; le texte de sa scène, plan.json, est le nom
- * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir(), compagnon() }. `compagnon` (#484) : { nom }
+ * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir(), compagnon(), carte() }. `compagnon` (#484) : { nom }
  * du compagnon de voyage, ou null (absent : ni bouton ni bulle).
  * Rend { racine, canvas, zone, joystick, ips, voix, compteur(texte), action(point, texte), reperes(liste), mission(bandeau),
- * equipe(membres), consignes(lignes), parole(etat), noms(liste), bulle, guide(texte) }.
+ * equipe(membres), consignes(lignes), parole(etat), noms(liste), bulle, guide(texte), ferme(texte),
+ * chargementQuartier(etat) }.
  */
 export function ecranExploration(actions, destination, compagnon = null) {
     const titre = destination.titre || etatLocal.nom;
@@ -67,6 +68,16 @@ export function ecranExploration(actions, destination, compagnon = null) {
     const bulle = compagnon ? bulleCompagnon() : null;
     if (bulle) calque.append(bulle.noeud);
     const guide = el('p', { class: 'wt-guide', hidden: true, 'aria-hidden': 'true' });
+    // Quartier fermé (#488) : bulle près de sa barrière, « Voir sur la carte » ; chargement d'un quartier au premier
+    // passage : panneau au milieu, barre et Mo reçus (pas de zone aria-live : l'appelant annonce le début et la fin)
+    const texteFerme = el('p', { class: 'wt-ferme__texte' });
+    const ferme = el('div', { class: 'wt-ferme nv-panneau', hidden: true },
+        texteFerme,
+        el('button', { type: 'button', class: 'nv-bouton wt-ferme__carte', onclick: () => actions.carte?.() }, 'Voir sur la carte'));
+    const barreQuartier = el('progress', { class: 'wt-chargement__barre', max: '100', value: '0', 'aria-label': 'Chargement du quartier' });
+    const texteQuartier = el('p', { class: 'nv-doux wt-quartier__texte' });
+    const chargementQuartier = el('div', { class: 'wt-quartier nv-panneau', hidden: true },
+        el('p', { class: 'wt-quartier__titre' }, 'Chargement du quartier…'), barreQuartier, texteQuartier);
     // La scène prend le focus à l'entrée (main.js) : les raccourcis Tab et Entrée y sont ceux du jeu
     const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, calque);
     const racine = el('section', { class: 'wt-jeu', 'aria-label': titre },
@@ -79,6 +90,8 @@ export function ecranExploration(actions, destination, compagnon = null) {
                 bouton('Carnet', actions.carnet, 'J'),
                 bouton('Menu', actions.menu, 'Escape'))),
         boutonAction,
+        ferme,
+        chargementQuartier,
         zoneVoix,
         joystick,
         touches);
@@ -206,6 +219,19 @@ export function ecranExploration(actions, destination, compagnon = null) {
             for (const [nom, noeud] of noms) {
                 if (!vus.has(nom)) { noeud.remove(); noms.delete(nom); }
             }
+        },
+        /** Bulle d'un quartier fermé (« Le Panier : s'ouvre après la mission … ») ; null : cachée. */
+        ferme(texte) {
+            ferme.hidden = !texte;
+            if (texte && texteFerme.textContent !== texte) texteFerme.textContent = texte;
+        },
+        /** Chargement d'un quartier : { texte, fraction (0 à 1, ou null si la taille est inconnue) } ; null : caché. */
+        chargementQuartier(etat) {
+            chargementQuartier.hidden = !etat;
+            if (!etat) return;
+            if (texteQuartier.textContent !== etat.texte) texteQuartier.textContent = etat.texte;
+            if (etat.fraction === null) barreQuartier.removeAttribute('value');
+            else barreQuartier.value = String(Math.round(etat.fraction * 100));
         },
         /** Bouton d'action : « Parler · Rosa » quand un point est à portée, caché sinon. */
         action(texte) {
