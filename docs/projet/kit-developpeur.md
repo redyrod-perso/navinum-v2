@@ -1020,6 +1020,47 @@ page du parcours y mène aussi). Le socle ne connaît aucun jeu : seule la décl
 - **Mise en page** : la page s'affiche dans l'admin, sur ordinateur surtout (iframe de 75 % de la hauteur de
   l'écran) ; gardez-la utilisable au clavier (focus visible, annonces `aria-live` après chaque action).
 
+### Ressources lourdes hors du build (`api.ressources`, 0.71.0, #485)
+
+Un modèle 3D détaillé, un relief ou un long enregistrement dépasse les plafonds du build (10 Mo) et alourdirait pour
+toujours l'historique du dépôt public. Il vit **hors Git** et Navinum le sert depuis un hôte réglable
+(`RESSOURCES_URL`, voir `docs/projet/environnements.md`) ; le jeu ne connaît jamais cet hôte.
+
+1. Rangez les fichiers dans `interactifs/<nom>/ressources/` (dossier ignoré par Git), par chemin logique :
+   `ressources/modeles/vieux-port.glb`. Noms : lettres, chiffres, `/ . _ -`. Le fichier se régénère depuis des sources
+   versionnées (script Blender, extrait de données) décrites dans le README du jeu.
+2. Publiez : `bin/publier-ressources interactifs/<nom>` (en local : copie vers `public/ressources/<id>/`, servi par
+   Navinum). Le script calcule le SHA-256 de chaque fichier, le publie sous `vieux-port-1a2b3c4d.glb` (empreinte :
+   fichier immuable, cache d'un an, jamais de version périmée) et écrit la déclaration dans `public/navinum.json` du
+   jeu et dans celui du build :
+
+   ```json
+   "configSchema": { "x-navinum": { "ressources": {
+     "modeles/vieux-port.glb": { "fichier": "vieux-port-1a2b3c4d.glb", "taille": 5242880, "sha256": "…" }
+   } } }
+   ```
+
+   Commitez les deux manifestes (pas les fichiers) et montez la `version`. `--sec` affiche sans rien écrire ;
+   `--cible <dossier>` copie ailleurs (serveur local d'un musée) ; `--cible r2` envoie au stockage objet (ci-dessous).
+3. Dans le jeu, demandez l'adresse et laissez le moteur charger :
+
+   ```javascript
+   await api.configuration.charger();
+   const adresse = api.ressources.url('modeles/vieux-port.glb');   // INTROUVABLE si le chemin n'est pas déclaré
+   await BABYLON.SceneLoader.AppendAsync('', adresse, scene);
+   ```
+
+   Lancé par Navinum, l'adresse vient du contexte de lancement ; en mode autonome, du manifeste et de
+   `window.APP_CONFIG.RESSOURCES_URL` (`/config.js`). La CSP du sous-domaine autorise `RESSOURCES_URL` en `connect-src`,
+   `img-src` et `media-src`.
+4. Vérifiez : `bin/console app:interactif:import public/interactifs/<id>/navinum.json --strict` échoue si une
+   ressource est absente, de mauvaise taille ou refusée par CORS (sans `--strict` : avertissement). La page Santé de
+   l'admin fait le même contrôle. La CI vérifie la forme de la déclaration, pas la présence des fichiers ; les
+   plafonds de poids du build ne changent pas.
+
+Un fichier modifié prend un nouveau nom ; l'ancien reste publié : revenir à l'ancien manifeste suffit à revenir en
+arrière.
+
 ## Le manifeste (`public/navinum.json`)
 
 - `id` (UUID, le même dans tous les environnements), `libelle`, `version`, `editeur`, `description`, `pointEntree`.

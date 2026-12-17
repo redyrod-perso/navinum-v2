@@ -70,6 +70,27 @@
   par `docker-compose.prod.yml`, comme les règles Traefik (#419). Un
   `CORS_ALLOW_ORIGIN` resté dans un `.env.local` doit inclure le sous-domaine (`interactif\.localhost`).
   Les liens envoyés par e-mail sont construits sur `NAVINUM_URL`, jamais sur l'hôte de la requête.
+- **Ressources lourdes des interactifs (#485)** : `RESSOURCES_URL`, adresse **absolue** de base des fichiers publiés
+  par `bin/publier-ressources` (modèles 3D, relief…), hors Git, sous `<RESSOURCES_URL>/<id de l'interactif>/<fichier
+  à empreinte>`. Par défaut (`.env`) `http://interactif.localhost:8002/ressources` : Navinum sert `public/ressources/`
+  (ignoré par Git) sur le sous-domaine des interactifs seulement (le site principal répond 404), cache d'un an
+  `immutable`, `Access-Control-Allow-Origin` limité à `INTERACTIFS_URL`. Le Caddyfile ajoute `RESSOURCES_URL` à la CSP
+  du sous-domaine (`connect-src`, `img-src`, `media-src`) et à `/config.js` (mode autonome de la librairie).
+  - **Production** : `docker-compose.prod.yml` la dérive d'`INTERACTIFS_DOMAINE` (`https://<domaine>/ressources`) ;
+    pour un autre hôte (stockage objet, serveur local d'un musée), `RESSOURCES_URL_PROD` dans `.env.prod.local`.
+    Servi par Navinum, `public/ressources/` du serveur n'est pas dans Git : à recopier par `bin/publier-ressources
+    <jeu> --cible <dossier>` lors d'un déploiement qui change une ressource (le manifeste importé l'exige).
+  - **Stockage objet R2 (API S3)** : `bin/publier-ressources <jeu> --cible r2` envoie par l'outil `aws` (`aws s3 cp`,
+    `Cache-Control: public, max-age=31536000, immutable`, type MIME selon l'extension). Réglages dans
+    l'environnement du poste qui publie, jamais dans le dépôt : `R2_ENDPOINT`, `R2_BUCKET`, `AWS_ACCESS_KEY_ID`,
+    `AWS_SECRET_ACCESS_KEY` (jeton R2 limité à l'écriture dans ce bucket). Le bucket doit être lisible publiquement
+    (domaine public ou personnalisé, celui de `RESSOURCES_URL_PROD`) et porter une **règle CORS en lecture seule**
+    pour l'origine des interactifs, posée une fois :
+    `aws s3api put-bucket-cors --endpoint-url "$R2_ENDPOINT" --bucket "$R2_BUCKET" --cors-configuration
+    '{"CORSRules":[{"AllowedOrigins":["https://<domaine des interactifs>"],"AllowedMethods":["GET","HEAD"],"AllowedHeaders":["*"],"MaxAgeSeconds":86400}]}'`.
+  - **Contrôles** : `app:interactif:import … --strict` (échec si une ressource déclarée est absente, de mauvaise taille
+    ou sans CORS ; disque si servie par Navinum, sinon requête `HEAD` avec l'`Origin` des interactifs) et page Santé
+    (« Ressources lourdes des interactifs »). `bin/check-entetes-http.sh` vérifie cache et CORS de `/ressources`.
 - Mercure est intégré à FrankenPHP : plus de conteneur `mercure` ; `MERCURE_URL` interne = `http://localhost/.well-known/mercure`.
 - `MERCURE_PUBLIC_URL` = `/.well-known/mercure` (relatif, même domaine que le site, identique partout) ; l'API de lancement
   le rend absolu pour les interactifs hébergés ailleurs.
