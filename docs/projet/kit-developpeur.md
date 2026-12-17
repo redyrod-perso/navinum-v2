@@ -1575,7 +1575,13 @@ hauteur manque le plus.
 - **Masquer les blocs secondaires sur petit écran**, pour ne garder que l'essentiel : règles détaillées, rappel des
   commandes clavier, record, libellés longs. Pas de texte réduit à l'illisible : on enlève plutôt qu'on rapetisse.
 - **Zones de toucher d'au moins 44 px** (56 px et plus pour les commandes de jeu). Prévoir les
-  `env(safe-area-inset-*)` des écrans à encoche.
+  `env(safe-area-inset-*)` des écrans à encoche. Un petit bouton qui doit le rester à l'écran (pastille d'une carte)
+  agrandit sa zone de toucher par un pseudo-élément (`::after { content: ""; position: absolute; inset: -6px; }`).
+- **640 × 360, le plus petit paysage** (#455) : c'est là que tout se serre. Vérifier que le HUD finit avant les
+  boutons qui le suivent, qu'un nom n'est pas coupé (« (vous) », « bot » peuvent n'être lus que par un lecteur
+  d'écran), qu'une liste en deux colonnes ne déborde pas (`repeat(2, minmax(0, 1fr))`, pas `1fr 1fr`) et qu'une
+  ligne de boutons à côté du joystick passe sur deux lignes en portrait plutôt que de se chevaucher. L'écran commun
+  « Jouer à plusieurs » (`nv-entree`) y retire le détail des trois choix pour qu'ils tiennent sans défiler.
 - **Tous les écrans** sont concernés, pas seulement le plateau :
   - accueil ;
   - cartel et quiz, dont les boutons doivent rester atteignables en paysage ;
