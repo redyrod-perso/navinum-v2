@@ -174,8 +174,19 @@ test('mémoire : objets identifiés par destination et emplacement, ceux sortis 
     carnet = ramasser(ramasser(carnet, voyage[0], 'pres-jarres', voyage), voyage[0], 'pres-jarres', voyage);
     assert.deepEqual(carnet, { lieux: ['0/marche', '1/village'], objets: ['0/marche/pres-jarres', '1/village/bout-ponton'] });
     const ecrit = JSON.parse(JSON.stringify(memoireAEcrire({ carnet, destination: 1, options: OPTIONS_PAR_DEFAUT })));
-    assert.equal(ecrit.version, 3);
+    assert.equal(ecrit.version, 4);
     assert.deepEqual(lireMemoire(ecrit, voyage), { missions: { reussies: [], enCours: null }, carnet, destination: 1, options: OPTIONS_PAR_DEFAUT });
+    // Version 4 (#484) : « Le compagnon parle de lui-même » gardé ; une valeur abîmée revient au défaut (vrai)
+    const muet = JSON.parse(JSON.stringify(memoireAEcrire({ carnet, destination: 1, options: { ...OPTIONS_PAR_DEFAUT, parleSeul: false } })));
+    assert.equal(lireMemoire(muet, voyage).options.parleSeul, false);
+    assert.equal(lireMemoire({ ...muet, options: { parleSeul: 'non' } }, voyage).options.parleSeul, true);
+    // Mémoire de la version 3 (#392, avant le compagnon) relue : missions gardées, le compagnon parle de lui-même
+    const v3 = { ...ecrit, version: 3, options: { couleur: 5 } };
+    const relu3 = lireMemoire(v3, voyage);
+    assert.deepEqual(relu3.missions, lireMemoire(ecrit, voyage).missions);
+    assert.equal(relu3.options.parleSeul, true);
+    assert.equal(relu3.options.couleur, 5);
+    assert.deepEqual(relu3.carnet, carnet);
     // Mémoire de la version 2 (#387, sans missions) relue telle quelle
     assert.deepEqual(lireMemoire({ ...ecrit, version: 2, missions: undefined }, voyage).carnet, carnet);
     // Autre configuration : seul ce qui existe encore (même destination, même scène, même emplacement) est gardé
@@ -206,4 +217,18 @@ test('mémoire sous 4 Ko avec 3 destinations pleines (4 PNJ, 6 objets) toutes vi
     assert.ok(carnet.objets.includes(cleObjet(voyage[2], 'bout-ponton')) && carnet.lieux.includes(cleLieu(voyage[2])));
     const taille = new TextEncoder().encode(JSON.stringify(memoireAEcrire({ carnet, destination: 2, options: OPTIONS_PAR_DEFAUT }))).length;
     assert.ok(taille < 4096, `${taille} octets`);
+});
+
+test('schéma : compagnon de voyage (#484), présent et nommé « Lou » par défaut, nom de 1 à 20 caractères', () => {
+    const { compagnon } = manifeste.configSchema.properties;
+    assert.deepEqual(compagnon.default, { actif: true, nom: 'Lou' });
+    assert.equal(compagnon.properties.actif.type, 'boolean');
+    assert.equal(compagnon.properties.actif.default, true);
+    assert.equal(compagnon.properties.nom.minLength, 1);
+    assert.equal(compagnon.properties.nom.maxLength, 20);
+    // Tout champ propre au jeu est rangé dans un onglet de l'admin (sinon Navinum refuse le manifeste)
+    const ranges = manifeste.configSchema['x-navinum'].ui.onglets.flatMap((o) => o.champs);
+    for (const champ of Object.keys(manifeste.configSchema.properties).filter((c) => c !== 'bandeau')) {
+        assert.ok(ranges.includes(champ), `${champ} : dans un onglet`);
+    }
 });

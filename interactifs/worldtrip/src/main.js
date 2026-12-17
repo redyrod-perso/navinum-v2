@@ -11,6 +11,10 @@
  * Lot 4 (#406, partie 1/2) : voyage à plusieurs (2 à 8 joueurs, chacun sur son appareil) : entrée par les écrans
  * communs de la librairie, partie de voyage, autres joueurs en 3D (couleur, nom), liste de l'équipe, départ ensemble
  * vers la destination suivante, reprise après un rechargement (src/groupe.js).
+ * Lot 5 (#484, partie 1/2) : compagnon de voyage en voyage seul (« Lou » par défaut) : il suit le joueur, lui montre
+ * où aller (« Où aller ? », bouton ou touche C), parle dans une bulle (src/logique/compagnon.js, src/ecrans/compagnon.js).
+ * Partie 2/2 : il accompagne les missions (tête et bulle dans les panneaux, indices, réplique d'étape, réactions aux
+ * verdicts et à la fin de mission), propose son aide au joueur immobile ; « Le compagnon parle de lui-même » au menu.
  *
  * Organisation :
  * - src/scenes/ : catalogue des scènes (plan de chaque destination : obstacles, départ, emplacements nommés, #387) ;
@@ -35,6 +39,7 @@ import {
     libelle, ouvrirAutour, ouvrirCarnet, ouvrirDialogue, ouvrirFiche, ouvrirSortie, verbe,
 } from './ecrans/interactions.js';
 import { ouvrirMenu } from './ecrans/menu.js';
+import { ouvrirDemande } from './ecrans/compagnon.js';
 import {
     ouvrirEtape, ouvrirMessage, ouvrirMission, ouvrirReussite,
 } from './ecrans/missions.js';
@@ -50,7 +55,11 @@ import {
     missionAuPoint, missionDeLaPartie, missionReussie, missionsDuCarnet, missionsDuVoyage, reponsesDeLEtape,
     texteDeLaReponse, xpDeMission, xpDesGains,
 } from './logique/missions.js';
-import { PORTEE, aPortee, autourDeMoi, pointsPresents } from './logique/proximite.js';
+import { PORTEE, aPortee, autourDeMoi, distance, pointsPresents, texteDistance } from './logique/proximite.js';
+import {
+    cadenceParoles, choisirCible, compagnonPresent, dureeBulle, lireCompagnon, reactionAuVerdict, veilleImmobile,
+} from './logique/compagnon.js';
+import { tireur } from './logique/repliques.js';
 import { chemin } from './logique/trajet.js';
 import { lireVoyage, obstaclesDeDestination } from './logique/voyage.js';
 import {
@@ -90,6 +99,16 @@ const jeu = {
     etapeOuverte: null,
     finEnAttente: null,
     debrancherVoix: null,
+    /**
+     * Compagnon de voyage (#484) : réglage de la configuration ({ actif, nom }), présent dans la destination jouée
+     * (voyage seul), points d'intérêt déjà venus à portée (« Où aller ? » ne les montre plus), point montré par
+     * « Où aller ? » (ou null), cadence des paroles, tireur de phrases, veille du joueur immobile, indices restants de
+     * l'étape en cours quand le serveur les a dits ({ id, rang, reste } ou null).
+     */
+    compagnon: {
+        reglage: lireCompagnon(undefined), present: false, vus: new Set(), guide: null, cadence: cadenceParoles(), phrases: tireur(),
+        veille: veilleImmobile(), reste: null,
+    },
 };
 /** Destination jouée : { rang, scene (plan du catalogue), titre, accueil, points } (src/logique/voyage.js). */
 const ici = () => jeu.voyage[jeu.destination];
@@ -144,6 +163,7 @@ async function demarrer() {
         document.title = `${etatLocal.nom} — Navinum`;
         if (config.bandeau !== false) api.bandeau.afficher();
         jeu.voyage = lireLeVoyage(config);
+        jeu.compagnon.reglage = lireCompagnon(config.compagnon, (m) => { if (etatLocal.debug) console.warn(`[${etatLocal.nom}] ignoré : ${m}`); });
         etatLocal.interactif = manifest?.id ?? null;
     } catch (e) {
         console.error(e);
@@ -313,8 +333,11 @@ async function chargerDestination() {
         // Le moteur 3D (3 Mo, déjà là après la première destination), puis les modèles (barre : src/logique/chargement.js)
         const { creerMonde } = await import('./scene/monde.js');
         chargement.progres(0.5, 'Chargement du décor…');
+        // Compagnon de voyage (#484) : seulement en voyage seul
+        jeu.compagnon.present = compagnonPresent(jeu.compagnon.reglage, { aPlusieurs: enGroupe() });
         // Le canvas doit avoir sa taille pour créer le moteur : l'écran d'exploration est posé, caché derrière
-        const exploration = ecranExploration({ autour, carnet, menu, interagir }, destination);
+        const exploration = ecranExploration({ autour, carnet, menu, interagir, compagnon: demanderAuCompagnon }, destination,
+            jeu.compagnon.present ? { nom: jeu.compagnon.reglage.nom } : null);
         exploration.racine.hidden = true;
         app.append(exploration.racine);
         const monde = await creerMonde(exploration.canvas, {
@@ -328,6 +351,8 @@ async function chargerDestination() {
             scene: destination.scene,
             points: destination.points,
             ramasses: ramassesDe(jeu.carnet, destination),
+            compagnon: jeu.compagnon.present ? { couleur: couleurTheme('--nv-turquoise') } : null,
+            onCompagnon: surCompagnon,
             onProgres: (f) => chargement.progres(0.5 + f * 0.5, `Chargement du décor : ${Math.round(f * 100)} %`),
             onIps: (ips, cran) => { if (exploration.ips) exploration.ips.textContent = `${ips.toFixed(0)} i/s · ${cran.nom}`; },
             onImage: miseAJourInterface,
@@ -358,7 +383,7 @@ function entrer(exploration, monde) {
         camera: cameraDepart(plan.depart.angle),
         options: () => ({ sensibilite: radiansParPixel(jeu.options.sensibilite), inverser: jeu.options.inverser }),
         actif: () => !panneauOuvert(),
-        raccourcis: { interagir, carnet, autour, menu },
+        raccourcis: { interagir, carnet, autour, menu, ...(jeu.monde.compagnon ? { compagnon: demanderAuCompagnon } : {}) },
     });
     jeu.monde.suivreAutres(autresJoueurs);
     jeu.monde.demarrer(jeu.commandes, jeu.commandes.camera);
@@ -375,12 +400,19 @@ function entrer(exploration, monde) {
         sauver();
     }
     const mission = missionEnCours();
+    jeu.compagnon.vus = new Set();
+    jeu.compagnon.guide = null;
+    jeu.compagnon.veille = veilleImmobile();
+    // Le compagnon présente la destination (sa phrase est dite dans l'annonce d'arrivée)
+    const presentation = direCompagnon('arrivee', { lieu: destination.titre }, { spontanee: true });
     annoncer([
         plan.texte,
         `Objets trouvés : ${compteObjets(jeu.carnet, destination)}.`,
         mission ? `Mission en cours : ${mission.titre}, étape ${jeu.missions.enCours.etape + 1} : ${mission.etapes[jeu.missions.enCours.etape].consigne}.` : '',
         jeu.interrompue ? `La mission « ${jeu.interrompue} » a été interrompue : elle reprendra au début.` : '',
+        presentation,
         'Tab : autour de moi.',
+        jeu.monde.compagnon ? `C : demander à ${jeu.compagnon.reglage.nom}.` : '',
     ].filter(Boolean).join(' '));
     jeu.interrompue = null;
     // Le groupe est parti pendant le chargement : on le suit
@@ -440,6 +472,13 @@ function miseAJourInterface() {
         ecran: jeu.monde.projeter({ x: p.x, y: p.hauteur, z: p.z }),
     })));
     jeu.ecran.action(proche && !panneauOuvert() ? `${verbe(proche)} · ${libelle(proche)}` : null);
+    if (proche) jeu.compagnon.vus.add(proche.id);
+    placerCompagnon();
+    // Joueur immobile 45 s hors d'un panneau (et sans guide en cours) : le compagnon propose de lui montrer le chemin
+    const lou = jeu.monde.compagnon;
+    if (lou && jeu.compagnon.veille.pas(etat, performance.now(), { occupe: panneauOuvert() || lou.etat.mode === 'guider' })) {
+        annoncerCompagnon('immobile', {}, { spontanee: true });
+    }
     if (proche?.id !== jeu.aPortee) {
         jeu.aPortee = proche?.id ?? null;
         if (proche && !panneauOuvert()) {
@@ -448,6 +487,146 @@ function miseAJourInterface() {
     }
     // Voyage à plusieurs : ma position aux autres, leurs noms au-dessus de leurs personnages
     apresImage(jeu.monde, jeu.ecran);
+}
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Compagnon de voyage (#484)
+ * ---------------------------------------------------------------------------------------------------------- */
+
+/**
+ * Le compagnon dit une phrase de `situation` (src/logique/repliques.js) dans sa bulle ; `spontanee` : parole de lui-même
+ * (une toutes les 20 s au plus), sinon réponse à une demande (toujours dite). Rend « Lou : phrase » pour l'annonce aux
+ * lecteurs d'écran (faite par l'appelant), ou null s'il se tait.
+ */
+function direCompagnon(situation, valeurs = {}, { spontanee = false } = {}) {
+    if (!jeu.ecran?.bulle) return null;
+    const phrase = phraseCompagnon(situation, valeurs, { spontanee });
+    if (!phrase) return null;
+    jeu.ecran.bulle.montrer(phrase, dureeBulle(phrase));
+    return `${jeu.compagnon.reglage.nom} : ${phrase}`;
+}
+
+/**
+ * Phrase de `situation` si le compagnon est là et peut parler, sinon null. `spontanee` : coupée par le réglage du menu
+ * (« Le compagnon parle de lui-même ») ; `cadence` faux : sans la limite d'une parole spontanée toutes les 20 s
+ * (réactions dans un panneau de mission, à une action du joueur).
+ */
+function phraseCompagnon(situation, valeurs = {}, { spontanee = false, cadence = true } = {}) {
+    const c = jeu.compagnon;
+    if (!jeu.monde?.compagnon) return null;
+    const parleSeul = jeu.options.parleSeul !== false;
+    const maintenant = performance.now();
+    if (cadence ? !c.cadence.peutDire(maintenant, { spontanee, parleSeul }) : spontanee && !parleSeul) return null;
+    const phrase = c.phrases.dire(situation, { nom: c.reglage.nom, ...valeurs });
+    if (phrase) c.cadence.dite(maintenant, { spontanee });
+    return phrase;
+}
+
+/** Comme direCompagnon(), et l'annonce aussitôt. */
+function annoncerCompagnon(situation, valeurs, options) {
+    const texte = direCompagnon(situation, valeurs, options);
+    if (texte) annoncer(texte);
+}
+
+/** Après chaque image : bulle au-dessus du compagnon, pastille « Lou te montre Rosa · 9 m ». */
+function placerCompagnon() {
+    const lou = jeu.monde.compagnon;
+    if (!lou) return;
+    jeu.ecran.bulle.placer(lou.tete(), jeu.ecran.taille());
+    const point = lou.etat.mode === 'guider' ? jeu.compagnon.guide : null;
+    jeu.ecran.guide(point ? `${jeu.compagnon.reglage.nom} te montre ${libelle(point)} · ${texteDistance(distance(jeu.monde.etat, point))}` : null);
+}
+
+/** Événements du compagnon (src/logique/compagnon.js), à l'image où ils arrivent. */
+function surCompagnon(evenements) {
+    const point = jeu.compagnon.guide;
+    for (const e of evenements) {
+        if (e === 'attend') annoncerCompagnon('attente');
+        if (e === 'arrive' && point) annoncerCompagnon('arrive', { pnj: libelle(point) });
+        if (e === 'fin') jeu.compagnon.guide = null;
+        if (e === 'perdu') {
+            jeu.compagnon.guide = null;
+            annoncerCompagnon('pasDeChemin');
+        }
+    }
+}
+
+/** « Où aller ? » : le compagnon choisit la cible (étape en cours, mission à confier, à découvrir) et y marche devant. */
+function ouAller() {
+    const lou = jeu.monde?.compagnon;
+    if (!lou) return;
+    const choix = choisirCible({ position: jeu.monde.etat, points: pointsDuJeu(), marques: jeu.marques, vus: jeu.compagnon.vus });
+    if (!choix) {
+        lou.arreterGuide();
+        jeu.compagnon.guide = null;
+        annoncerCompagnon('toutVu');
+        return;
+    }
+    if (!lou.guider(choix.point)) {
+        annoncerCompagnon('pasDeChemin');
+        return;
+    }
+    jeu.compagnon.guide = choix.point;
+    const situation = { etape: 'guideEtape', offre: 'guideOffre', decouverte: 'guideDecouverte' }[choix.raison];
+    annoncerCompagnon(situation, { pnj: libelle(choix.point) });
+}
+
+/** Indices restants de l'étape `rang` de la mission en cours, s'ils sont connus (réponse du serveur), sinon null. */
+function resteIndices(rang) {
+    const r = jeu.compagnon.reste;
+    return r && r.id === jeu.missions.enCours?.id && r.rang === rang ? r.reste : null;
+}
+
+/** Le serveur a donné un indice (ou n'en a plus : `r` null) pour l'étape `rang` : on retient ce qu'il en reste. */
+function retenirIndices(rang, r) {
+    jeu.compagnon.reste = { id: jeu.missions.enCours?.id, rang, reste: r ? r.reste : 0 };
+}
+
+/**
+ * « Un indice · −5 XP » du panneau « Demander à Lou » : demandé au serveur pour l'étape en cours (comme le bouton du
+ * panneau d'étape, au même prix), dit dans la bulle et annoncé, gardé dans le suivi de la mission.
+ */
+async function indiceParLeCompagnon() {
+    const mission = missionEnCours();
+    if (!mission || enGroupe()) return;
+    const rang = jeu.missions.enCours.etape;
+    let r;
+    try {
+        r = await demanderIndice(rang);
+    } catch (e) {
+        console.warn(e);
+        annoncer('Indice non reçu (connexion ?). Réessayez.');
+        return;
+    }
+    retenirIndices(rang, r);
+    if (!r) {
+        annoncerCompagnon('plusIndice');
+        return;
+    }
+    if (jeu.missions.enCours?.id === mission.id && jeu.missions.enCours.etape === rang) {
+        jeu.missions = indiceRevele(jeu.missions, r.texte);
+        sauver();
+    }
+    const texte = `Indice : ${r.texte}`;
+    jeu.ecran?.bulle?.montrer(texte, dureeBulle(texte));
+    annoncer(`${jeu.compagnon.reglage.nom} : ${texte}`);
+}
+
+/** Bouton « Lou » ou touche C : panneau « Demander à Lou ». */
+function demanderAuCompagnon() {
+    if (panneauOuvert() || !jeu.monde?.compagnon) return;
+    avantPanneau();
+    // Pendant une étape de mission (voyage seul) : l'indice, s'il en reste (« indice n sur N » quand N est connu)
+    const enCours = missionEnCours() && !enGroupe() ? jeu.missions.enCours : null;
+    const reste = enCours ? resteIndices(enCours.etape) : null;
+    const vus = enCours?.indices.length ?? 0;
+    ouvrirDemande(jeu.compagnon.reglage.nom, {
+        ouAller,
+        indice: enCours && reste !== 0 ? { numero: vus + 1, total: reste === null ? null : vus + reste } : null,
+        demanderIndice: indiceParLeCompagnon,
+        rien: () => annoncerCompagnon('rien'),
+        surFermer: apresPanneau,
+    });
 }
 
 /** Un panneau s'ouvre : commandes relâchées, joystick masqué. Il se ferme : le personnage reprend sa marche libre. */
@@ -526,6 +705,7 @@ function jouerEtape(point, mission, rang) {
         },
         demanderIndice: async () => {
             const r = await demanderIndice(rang);
+            if (!aPlusieurs) retenirIndices(rang, r);
             if (r && !aPlusieurs) {
                 jeu.missions = indiceRevele(jeu.missions, r.texte);
                 sauver();
@@ -544,6 +724,17 @@ function jouerEtape(point, mission, rang) {
             if (reussie && rang === mission.etapes.length - 1) finirMission(mission);
             else if (reussie) annoncer(`Étape ${rang + 2} : ${mission.etapes[rang + 1].consigne}.`);
         },
+        // Compagnon (#484, voyage seul) : il réagit au verdict (geste dans la scène, phrase dans le panneau)
+        compagnon: jeu.monde?.compagnon && !aPlusieurs ? {
+            nom: jeu.compagnon.reglage.nom,
+            reagir: (juste) => {
+                const { geste, situation } = reactionAuVerdict({
+                    juste, erreurs: jeu.missions.enCours?.essais.length ?? 0, resteIndices: resteIndices(rang),
+                });
+                jeu.monde?.compagnon?.geste(geste);
+                return phraseCompagnon(situation, { pnj: pointDe(mission.pnj)?.donnees.nom }, { spontanee: true, cadence: false });
+            },
+        } : null,
     });
     jeu.etapeOuverte = { id: mission.id, rang, vue };
 }
@@ -608,12 +799,18 @@ async function finirMission(mission, gainsEnvoyes = null) {
     // (retrouverMission() : partie finie, XP comptés à ce moment-là)
     jeu.missions = missionReussie(jeu.missions);
     majBandeau();
-    annoncer(`Mission réussie : ${mission.titre}.`);
+    // Compagnon (#484, voyage seul) : il danse (un signe de tête avec les mouvements réduits) et le dit
+    const lou = !enGroupe() ? jeu.monde?.compagnon : null;
+    lou?.geste('danse');
+    const bravo = lou ? phraseCompagnon('missionReussie', { pnj: pointDe(mission.pnj)?.donnees.nom }, { spontanee: true, cadence: false }) : null;
+    annoncer([`Mission réussie : ${mission.titre}.`, bravo ? `${jeu.compagnon.reglage.nom} : ${bravo}` : ''].filter(Boolean).join(' '));
     let reussite = null;
     if (!panneauOuvert()) {
         avantPanneau();
         jeu.monde.occuper(pointDe(mission.pnj));
-        reussite = ouvrirReussite(mission, pointDe(mission.pnj), { explications, indices, surFermer: apresPanneau });
+        reussite = ouvrirReussite(mission, pointDe(mission.pnj), {
+            explications, indices, surFermer: apresPanneau, compagnon: lou ? { nom: jeu.compagnon.reglage.nom, phrase: bravo } : null,
+        });
     }
     // À plusieurs, l'événement est déjà parti à la fin de l'épreuve (branchements.missionFinie)
     const gains = await (gainsEnvoyes ?? signalerFin(mission));
@@ -682,7 +879,8 @@ function interagir() {
             majBandeau(); // l'objet de l'étape en cours a pu quitter la scène (étape jouée avec le PNJ de la mission)
             sauver();
             jeu.aPortee = null;
-            annoncer(`${libelle(objet)} : dans votre carnet. Objets trouvés : ${compteObjets(jeu.carnet, ici())}.`);
+            const bravo = direCompagnon('objet', {}, { spontanee: true });
+            annoncer([`${libelle(objet)} : dans votre carnet. Objets trouvés : ${compteObjets(jeu.carnet, ici())}.`, bravo].filter(Boolean).join(' '));
         },
         surFermer: apresPanneau,
     });
@@ -724,6 +922,7 @@ function menu() {
     const avant = jeu.options;
     ouvrirMenu(jeu.options, {
         couleurLibre: !enGroupe(), // à plusieurs, la couleur est celle du rang dans la partie
+        compagnon: Boolean(jeu.monde?.compagnon),
         surChanger: (options) => {
             const ancien = jeu.options;
             jeu.options = options;
@@ -743,6 +942,7 @@ function appliquerMouvementsReduits() {
     const reduit = mouvementsReduits(jeu.options, etatLocal.reduit);
     jeu.monde.reduireMouvements(reduit);
     jeu.ecran.racine.classList.toggle('wt-jeu--reduit', reduit);
+    document.getElementById('app').classList.toggle('wt-app--reduit', reduit); // panneaux (bulle du compagnon)
 }
 
 demarrer();

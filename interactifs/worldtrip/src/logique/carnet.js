@@ -10,12 +10,14 @@
  * Version 3 (#392) : la même, plus `missions` (src/logique/missions.js : missions réussies, explications découvertes,
  * mission en cours), bornée à 4 Ko (les plus vieilles explications cèdent la place). La version 2 est relue telle
  * quelle (aucune mission).
+ * Version 4 (#484) : la même, plus `options.parleSeul` (le compagnon parle de lui-même, vrai par défaut). La version 3
+ * est relue telle quelle (réglage par défaut).
  * Version 1 (lot 1, #373) relue : { version: 1, carnet: { lieux: ['marche'], objets: ['objet1', 'objet2'] } }.
  */
 import { borner, lireSuivi, suiviAEcrire } from './missions.js';
 import { REGLAGES } from './qualite.js';
 
-export const VERSION = 3;
+export const VERSION = 4;
 /** Taille gardée sous la limite de Navinum (4 096 octets de JSON). */
 export const TAILLE_MEMOIRE = 4000;
 /** Version 1 : le marché et ses deux objets, aux emplacements du lot 1. */
@@ -31,6 +33,8 @@ export const OPTIONS_PAR_DEFAUT = {
     reduit: null,
     /** Couleur du personnage : n de --nv-joueur-n (1 à 6). */
     couleur: 3,
+    /** Le compagnon de voyage parle de lui-même (#484) ; faux : seulement quand on le lui demande. */
+    parleSeul: true,
 };
 
 /** Clé d'une destination du voyage (lieu du carnet) et d'un objet de cette destination. */
@@ -62,12 +66,12 @@ export function lireMemoire(memoire, voyage) {
     const m = memoire && typeof memoire === 'object' ? memoire : {};
     const o = m.options && typeof m.options === 'object' ? m.options : {};
     const connus = clesDuVoyage(voyage);
-    const recente = m.version === 2 || m.version === VERSION;
+    const recente = [2, 3, VERSION].includes(m.version);
     const lu = recente ? (m.carnet && typeof m.carnet === 'object' ? m.carnet : {}) : carnetLot1(m.carnet, voyage);
     const destination = recente && Number.isInteger(m.destination) && m.destination >= 0 && m.destination < voyage.length
         ? m.destination : 0;
     return {
-        missions: lireSuivi(m.version === VERSION ? m.missions : null, voyage),
+        missions: lireSuivi(m.version === 3 || m.version === VERSION ? m.missions : null, voyage),
         carnet: { lieux: listeConnue(lu.lieux, connus.lieux), objets: listeConnue(lu.objets, connus.objets) },
         destination,
         options: {
@@ -76,6 +80,7 @@ export function lireMemoire(memoire, voyage) {
             inverser: o.inverser === true,
             reduit: typeof o.reduit === 'boolean' ? o.reduit : null,
             couleur: Number.isInteger(o.couleur) && o.couleur >= 1 && o.couleur <= 6 ? o.couleur : OPTIONS_PAR_DEFAUT.couleur,
+            parleSeul: o.parleSeul !== false,
         },
     };
 }

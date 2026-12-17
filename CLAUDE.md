@@ -102,7 +102,7 @@ npm run build:dev && npm test
 | n8n : webhooks sortants, clés d'intégration | `docs/projet/n8n.md` |
 | Environnements, CI, suivi des tickets, URLs, dépannage | `docs/projet/environnements.md` |
 | Kit du développeur d'interactif : modèle (`interactifs/modele`), `bin/nouvel-interactif`, bac à sable, manifeste, retours d'expérience | `docs/projet/kit-developpeur.md` |
-| Contrat de lancement des interactifs | `specs/005-interactifs-config/contracts/launch-api.md` |
+| Contrat de lancement des interactifs | `docs/projet/contrat-lancement.md` |
 
 URLs locales : portail http://localhost:8002/, admin http://localhost:8002/admin, API http://localhost:8002/api,
 interactifs hébergés http://interactif.localhost:8002/interactifs/<id>/ (sous-domaine, #118).

@@ -206,7 +206,7 @@ test('mémoire sous 4 Ko avec 3 destinations pleines et toutes leurs missions r�
 
 test('schéma : missions et étapes ; solution, indices et explication secrets, sans valeur par défaut ; reprise pendant 15 min, missions enchaînées à plusieurs', () => {
     const { configSchema } = manifeste;
-    assert.deepEqual(configSchema['x-navinum'], { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }] } });
+    assert.deepEqual(configSchema['x-navinum'], { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }] } });
     const missions = configSchema.properties.destinations.items.properties.missions;
     assert.equal(missions.maxItems, 3);
     const etapeSchema = missions.items.properties.etapes.items;
@@ -227,6 +227,21 @@ test('schéma : missions et étapes ; solution, indices et explication secrets, 
     assert.ok(configSchema.properties.destinations.default.every((d) => !d.missions?.length));
     assert.ok(!JSON.stringify(configSchema.properties.destinations.default).includes('solution'));
     assert.deepEqual(etapeSchema.properties.emplacement.enum[0], '');
+    // Réplique du compagnon (#484) : facultative, publique (pas de x-navinum), 200 caractères au plus, aide visible
+    const { replique } = etapeSchema.properties;
+    assert.equal(replique.maxLength, 200);
+    assert.equal(replique['x-navinum'], undefined);
+    assert.match(replique.description, /Visible par le joueur : n'y mettez jamais la réponse\./);
+});
+
+test('réplique d’étape du compagnon (#484) : lue et bornée à 200 caractères, absente si vide', () => {
+    const [d] = lire({ destinations: [marche([mission('sardines', { etapes: [
+        etape({ replique: '  Regarde bien les citrons !  ' }), etape({ replique: 'x'.repeat(250) }), etape({ replique: '   ' }), etape({ replique: 42 }),
+    ] })])] });
+    const etapes = d.missions[0].etapes;
+    assert.equal(etapes[0].replique, 'Regarde bien les citrons !');
+    assert.equal(etapes[1].replique.length, 200);
+    assert.ok(!('replique' in etapes[2]) && !('replique' in etapes[3]));
 });
 
 const collecte = (extra = {}) => etape({

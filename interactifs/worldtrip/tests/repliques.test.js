@@ -1,0 +1,30 @@
+// Phrases du compagnon (#484) : pas de répétition immédiate, remplacements, phrases génériques.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { REPLIQUES, remplacer, tireur } from '../src/logique/repliques.js';
+
+test('jamais deux fois de suite la même phrase d’une situation', () => {
+    // Hasard qui viserait toujours la première phrase : la deuxième fois, elle est écartée
+    const t = tireur(() => 0);
+    const vues = [];
+    for (let k = 0; k < 10; k++) vues.push(t.dire('objet'));
+    for (let k = 1; k < vues.length; k++) assert.notEqual(vues[k], vues[k - 1]);
+    // Une seule phrase : elle peut revenir
+    assert.equal(t.dire('toutVu'), 'On a tout vu ici !');
+    assert.equal(t.dire('toutVu'), 'On a tout vu ici !');
+    assert.equal(t.dire('inconnue'), null);
+});
+
+test('remplacements {nom}, {lieu}, {pnj}, et texte neutre sans valeur', () => {
+    assert.equal(remplacer('{nom} te montre {pnj} à {lieu}', { nom: 'Lou', pnj: 'Rosa', lieu: 'Le marché' }), 'Lou te montre Rosa à Le marché');
+    assert.ok(!remplacer('Voilà {pnj} !', {}).includes('{'));
+    const t = tireur(() => 0.99);
+    assert.match(t.dire('arrive', { pnj: 'Rosa' }), /Rosa/);
+});
+
+test('3 à 5 phrases par situation (sauf « On a tout vu ici ! »), sans accolade inconnue', () => {
+    for (const [situation, liste] of Object.entries(REPLIQUES)) {
+        if (situation !== 'toutVu') assert.ok(liste.length >= 3 && liste.length <= 5, situation);
+        for (const phrase of liste) assert.ok(!/\{(?!nom\}|lieu\}|pnj\})/.test(phrase), phrase);
+    }
+});

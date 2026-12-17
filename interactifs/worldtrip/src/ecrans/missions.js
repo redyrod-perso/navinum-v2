@@ -5,6 +5,7 @@
  * réponse fausse est grisée (« déjà essayé ») et le personnage réagit ; on réessaie ou on demande un indice.
  */
 import { el } from '../affichage/dom.js';
+import { teteCompagnon } from './compagnon.js';
 import { libelle } from './interactions.js';
 import { ouvrirPanneau } from './panneau.js';
 
@@ -59,8 +60,12 @@ const imageObjet = (objet) => objet.image ?? `images/${objet.forme}.svg`;
  * réaction à une réponse fausse). Collecte : un objet faux est rendu (il reste dans le carnet).
  * Rend { panneau, resolue({ par, texte, explication }), indices(textes) } : à plusieurs (#406), l'étape réglée par un
  * coéquipier (sa réponse et l'explication s'affichent, comme une bonne réponse) et les indices révélés à l'équipe.
+ * `compagnon` (#484, voyage seul) : { nom, reagir(juste) } ou null. Sa tête et sa bulle (zone `role="status"`) en haut du
+ * panneau ; la `replique` de l'étape y est dite à l'ouverture ; « Demander un indice à Lou · −5 XP » remplace « Indice »
+ * et l'indice révélé s'affiche dans sa bulle ; après chaque verdict, `reagir(juste)` rend sa phrase (ou null : il se
+ * tait), dite après la réaction du personnage.
  */
-export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indices, repondre, demanderIndice, surFermer }) {
+export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indices, repondre, demanderIndice, surFermer, compagnon = null }) {
     const etape = mission.etapes[rang];
     const collecte = etape.type === 'collecte';
     const nomPnj = pnj.donnees.nom;
@@ -68,6 +73,18 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
     const derniere = rang === mission.etapes.length - 1;
     let fini = false;
     let indiceSuivant = null; // texte du bouton : « Indice », puis « Indice (2/3) »
+    const texteIndice = (suite = '') => (compagnon ? `Demander un indice à ${compagnon.nom} · −5 XP${suite ? ` ${suite}` : ''}` : `Indice${suite ? ` ${suite}` : ''}`);
+    // Compagnon : sa tête et sa bulle, lue par les lecteurs d'écran (« Lou : … »)
+    const bulle = compagnon ? el('p', { class: 'wt-etape__bulle', role: 'status' }) : null;
+    let minuterieLou = null;
+    const louDit = (phrase, delai = 0) => {
+        if (!bulle || !phrase) return;
+        clearTimeout(minuterieLou);
+        const montrer = () => bulle.replaceChildren(el('span', { class: 'nv-lecteur' }, `${compagnon.nom} : `), phrase);
+        if (delai) minuterieLou = setTimeout(montrer, delai);
+        else montrer();
+    };
+    const enTete = compagnon ? el('div', { class: 'wt-etape__lou' }, teteCompagnon('wt-tete--grande'), bulle) : null;
     const texte = etape.type !== 'quiz' && point.type === 'pnj'
         ? el('p', { id: idTexte, class: 'wt-dialogue__replique' }, el('strong', {}, `${point.donnees.nom} : `), etape.texte)
         : el('p', { id: idTexte, class: 'wt-etape__question' }, etape.texte);
@@ -81,7 +98,7 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
     };
     const vusIndices = () => [...listeIndices.children].map((li) => li.textContent);
     indices.forEach(ajouterIndice);
-    const boutonIndice = el('button', { type: 'button', class: 'nv-bouton wt-etape__indice', onclick: () => indice() }, 'Indice');
+    const boutonIndice = el('button', { type: 'button', class: 'nv-bouton wt-etape__indice', onclick: () => indice() }, texteIndice());
     const choix = el('div', { class: `wt-dialogue__choix wt-etape__choix${collecte ? ' wt-etape__choix--objets' : ''}` });
     const actions = el('div', { class: 'wt-panneau__actions' },
         boutonIndice,
@@ -147,9 +164,12 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
                 ].filter(Boolean));
                 occupe(false);
                 (boutons.find((b) => !b.disabled) ?? boutonIndice).focus();
+                // Le personnage réagit d'abord, puis le compagnon encourage
+                louDit(compagnon?.reagir(false), 1500);
                 return;
             }
             reussir(`${collecte ? 'Objet donné' : 'Bonne réponse'} : ${reponse.texte}`, explication);
+            louDit(compagnon?.reagir(true), 1500);
         } catch (e) {
             console.warn(e);
             statut.replaceChildren(el('p', { class: 'nv-alerte nv-alerte--erreur' }, 'Réponse non envoyée (connexion ?). Réessayez.'));
@@ -166,15 +186,17 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
             if (!r) {
                 boutonIndice.disabled = true;
                 boutonIndice.textContent = 'Plus d’indice';
-                statut.replaceChildren(el('p', { class: 'nv-doux' }, 'Pas d’autre indice pour cette étape.'));
+                if (compagnon) louDit('Je n’ai plus d’indice pour cette étape.');
+                else statut.replaceChildren(el('p', { class: 'nv-doux' }, 'Pas d’autre indice pour cette étape.'));
                 return;
             }
             // À plusieurs, l'état de la partie a pu l'apporter avant la réponse (indices(), ci-dessous)
             if (!vusIndices().includes(r.texte)) ajouterIndice(r.texte);
-            // L'encart le montre ; la zone de statut le fait lire
-            statut.replaceChildren(el('p', { class: 'nv-lecteur' }, `Indice : ${r.texte}`));
+            // L'encart le garde ; la bulle du compagnon (sinon la zone de statut) le montre et le fait lire
+            if (compagnon) louDit(`Indice : ${r.texte}`);
+            else statut.replaceChildren(el('p', { class: 'nv-lecteur' }, `Indice : ${r.texte}`));
             const vus = listeIndices.children.length;
-            indiceSuivant = r.reste > 0 ? `Indice (${vus + 1}/${vus + r.reste})` : null;
+            indiceSuivant = r.reste > 0 ? texteIndice(`(${vus + 1}/${vus + r.reste})`) : null;
             boutonIndice.disabled = !indiceSuivant;
             boutonIndice.textContent = indiceSuivant ?? 'Plus d’indice';
         } catch (e) {
@@ -191,6 +213,7 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
         // Deux colonnes en paysage court (styles.css) : les textes à gauche (qui défilent seuls), les commandes à droite
         contenu: [
             el('div', { class: 'wt-etape__textes' },
+                enTete,
                 el('p', { class: 'wt-etape__titre nv-petit' },
                     el('strong', {}, mission.titre), ` · Étape ${rang + 1}/${mission.etapes.length} · ${etape.consigne}`),
                 texte,
@@ -199,8 +222,13 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
             el('div', { class: 'wt-etape__commandes' }, choix, actions),
         ],
         focus: boutons.find((b) => !b.disabled) ?? boutonIndice,
-        surFermer,
+        surFermer: () => {
+            clearTimeout(minuterieLou);
+            surFermer();
+        },
     });
+    // Sa réplique d'étape, dite à l'ouverture
+    louDit(etape.replique, 300);
     return {
         panneau,
         resolue({ par, texte: reponse, explication }) {
@@ -253,8 +281,11 @@ function contenuGains(gains, xp) {
  * médailles gagnés (arrivent après l'ouverture : `gains(g, xp)` du retour, g = réponse de Navinum ou null) et
  * « Continuer le voyage ». Rend { panneau, gains(g, xp) }.
  */
-export function ouvrirReussite(mission, pnj, { explications, indices, surFermer }) {
+export function ouvrirReussite(mission, pnj, { explications, indices, surFermer, compagnon = null }) {
     let panneau = null;
+    // Compagnon (#484) : { nom, phrase } (phrase null : il se tait), sa tête et sa bulle en haut du panneau
+    const lou = compagnon ? el('div', { class: 'wt-etape__lou' }, teteCompagnon('wt-tete--grande'),
+        el('p', { class: 'wt-etape__bulle', hidden: !compagnon.phrase }, el('span', { class: 'nv-lecteur' }, `${compagnon.nom} : `), compagnon.phrase ?? '')) : null;
     // Lue par les lecteurs d'écran à l'arrivée des gains
     const zoneGains = el('div', { class: 'wt-reussite__gains', role: 'status' }, el('p', { class: 'nv-petit nv-doux' }, 'Calcul des XP…'));
     const continuer = el('button', {
@@ -267,6 +298,7 @@ export function ouvrirReussite(mission, pnj, { explications, indices, surFermer 
         decrit: 'wt-reussite-bilan',
         contenu: [
             el('div', { class: 'wt-defile' },
+                lou,
                 el('h3', { class: 'wt-panneau__sous-titre' }, mission.titre),
                 el('p', { id: 'wt-reussite-bilan', class: 'wt-reussite__bilan' },
                     `${etapes} étape${etapes > 1 ? 's' : ''}, ${indices ? `${indices} indice${indices > 1 ? 's' : ''}` : 'sans indice'}`),

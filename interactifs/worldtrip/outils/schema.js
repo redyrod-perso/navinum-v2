@@ -16,6 +16,7 @@
  * L'exemple de Rosa est donc dans le jeu de données `data/jeux/worldtrip`, pas dans les valeurs par défaut.
  */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { COMPAGNON_PAR_DEFAUT, NOM_MAX } from '../src/logique/compagnon.js';
 import { BORNES_MISSIONS, TYPES_ETAPES } from '../src/logique/missions.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, FORMES, LIMITES } from '../src/logique/voyage.js';
 
@@ -106,6 +107,10 @@ const etape = () => ({
         texte: chaine('Question ou réplique', 1, 400, {
             description: 'Quiz : la question. Dialogue : ce que dit le personnage. Collecte : ce qu\'il dit quand le joueur revient le voir.',
             format: 'textarea',
+        }),
+        replique: chaine('Réplique du compagnon (facultative)', 0, 200, {
+            description: 'Dite par le compagnon de voyage (voyage seul) quand l\'étape commence. Visible par le joueur : n\'y mettez '
+                + 'jamais la réponse.',
         }),
         choix: {
             title: 'Choix du joueur (quiz, dialogue)',
@@ -296,8 +301,9 @@ export function schema() {
         // Une mission en cours est retrouvée après un rechargement pendant 15 min (#392) ; onglet « Destinations » du
         // formulaire de l'admin, mode borne et bandeau dans l'onglet Général de Navinum (#410) ; voyage seul ou à
         // plusieurs, 8 joueurs au plus (#406, écrans communs d'entrée en partie) ; à plusieurs, les missions s'enchaînent
-        // dans la partie de voyage (#467 : la fin d'une mission ne termine pas la partie)
-        'x-navinum': { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }] } },
+        // dans la partie de voyage (#467 : la fin d'une mission ne termine pas la partie) ; onglet « Compagnon » (#484 : tout
+        // champ propre au jeu doit être dans un onglet, src/Service/OngletsConfiguration.php)
+        'x-navinum': { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }] } },
         properties: {
             destinations: {
                 title: 'Destinations',
@@ -307,6 +313,23 @@ export function schema() {
                 maxItems: LIMITES.destinations,
                 items: destination(),
                 default: VOYAGE_PAR_DEFAUT,
+            },
+            // Compagnon de voyage (#484) : un personnage du jeu qui suit le joueur seul et lui montre où aller (jamais à
+            // plusieurs) ; il ne connaît aucune solution
+            compagnon: {
+                title: 'Compagnon de voyage',
+                description: 'Accompagne le joueur qui voyage seul : il le suit, lui montre où aller et lui parle. Jamais à plusieurs.',
+                type: 'object',
+                default: { ...COMPAGNON_PAR_DEFAUT },
+                properties: {
+                    actif: {
+                        title: 'Compagnon présent',
+                        description: 'Décoché : pas de compagnon, le joueur seul a le bouton « Indice » des missions.',
+                        type: 'boolean',
+                        default: COMPAGNON_PAR_DEFAUT.actif,
+                    },
+                    nom: chaine('Nom du compagnon', 1, NOM_MAX, { default: COMPAGNON_PAR_DEFAUT.nom }),
+                },
             },
             bandeau: {
                 title: 'Bandeau Navinum',

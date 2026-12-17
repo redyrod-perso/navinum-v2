@@ -348,6 +348,8 @@ body > #annonce { position: fixed; }
     .en-consigne { display: none; }
     .en-entete { gap: var(--nv-esp-2); font-size: var(--nv-taille-petite); }
     .en-jeu .nv-joystick { --nv-joystick-taille: 112px; }
+    /* À côté du joystick, les trois outils ne tiennent pas sur une ligne (#455) : ils passent sur deux */
+    .en-outils { flex-wrap: wrap; }
 }
 @media (max-height: 700px) and (orientation: portrait) {
     .en-jeu { --en-infos: 5.25rem; }

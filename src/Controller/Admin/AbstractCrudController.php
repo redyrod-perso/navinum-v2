@@ -72,6 +72,10 @@ abstract class AbstractCrudController extends AbstractController
             'crud' => $config,
             'items' => $items,
             'confirmations' => $this->confirmationsSuppression($items),
+            'supprimables' => array_combine(
+                array_map(static fn (object $e): string => (string) $e->getId(), $items),
+                array_map($this->canDelete(...), $items),
+            ),
             'q' => $q,
             'filtres' => $filtres,
             'page' => $page,
@@ -123,6 +127,9 @@ abstract class AbstractCrudController extends AbstractController
         $this->denyIfReadonly();
         $entity = $this->findEntity($id);
         $this->checkCsrf($request, 'delete'.$id);
+        if (!$this->canDelete($entity)) {
+            throw $this->createAccessDeniedException();
+        }
         $this->em->remove($entity);
         $this->em->flush();
         $this->addFlash('success', $this->config()['label'].' supprimé(e).');
@@ -197,6 +204,15 @@ abstract class AbstractCrudController extends AbstractController
     /** Vérifie que l'utilisateur peut accéder à cette entité (lève une 403 sinon). */
     protected function denyUnlessAllowed(object $entity): void
     {
+    }
+
+    /**
+     * Suppression permise pour cette entité déjà accessible (denyUnlessAllowed) : un droit plus étroit que la
+     * modification. Refusée : 403 à la suppression, bouton absent de la liste.
+     */
+    protected function canDelete(object $entity): bool
+    {
+        return true;
     }
 
     protected function createEntity(): object

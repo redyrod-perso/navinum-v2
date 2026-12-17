@@ -3,7 +3,7 @@
 > Créer un jeu (un « interactif ») pour Navinum : modèle de départ, règles, tests et mise en ligne. À tenir à jour avec
 > le code. Référence de la librairie : `/docs/librairie/index.html` (générée, voir `docs/projet/librairie-js.md`) et
 > `assets/lib/navinum-api/README.md` ; détails des interactifs :
-> `docs/projet/interactifs.md` ; contrat de lancement : `specs/005-interactifs-config/contracts/launch-api.md`.
+> `docs/projet/interactifs.md` ; contrat de lancement : `docs/projet/contrat-lancement.md`.
 
 ## En cinq minutes
 
@@ -1256,6 +1256,13 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
 - **Poids** (`bin/check-poids-interactifs.sh`, CI) : moteur ≤ 2 000 000 octets (Babylon.js, moteur 3D :
   3 500 000), JavaScript hors moteur ≤ 500 000, build entier ≤ 10 000 000 (détails dans la section Moteurs de jeu).
 - **Build commité** : `npm run build` écrit dans `public/interactifs/<id>/` ; la CI reconstruit et compare.
+- **Cache des fichiers** (#451) : les fichiers à empreinte du dossier `assets/` du build (`<nom>-<8 caractères>.<ext>`,
+  produits par Vite) sont gardés **un an** par le navigateur, sans revalidation : leur nom change quand leur contenu
+  change. Tout le reste (`index.html`, `navinum.json`, fichiers du dossier `public/` du jeu, recopiés à la racine du
+  build) est revalidé à chaque chargement, un déploiement est donc vu tout de suite. Ne jamais placer à la main dans
+  `assets/` un fichier non haché dont le nom finit par un tiret et 8 lettres ou chiffres (`photo-portrait.png`) : il
+  resterait en cache un an. Une image importée dans le code (`import url from './carte.png'`) est hachée par Vite ;
+  une image appelée par son chemin va dans `public/`.
 - **Tests de la logique** : un script `test` dans le `package.json` du jeu (ex. `node --test tests/*.test.js`) est lancé
   par la CI avant le build. Garder la logique de jeu dans des modules sans DOM pour la tester (exemple :
   `interactifs/devoilement/src/logique/`).
@@ -1568,7 +1575,13 @@ hauteur manque le plus.
 - **Masquer les blocs secondaires sur petit écran**, pour ne garder que l'essentiel : règles détaillées, rappel des
   commandes clavier, record, libellés longs. Pas de texte réduit à l'illisible : on enlève plutôt qu'on rapetisse.
 - **Zones de toucher d'au moins 44 px** (56 px et plus pour les commandes de jeu). Prévoir les
-  `env(safe-area-inset-*)` des écrans à encoche.
+  `env(safe-area-inset-*)` des écrans à encoche. Un petit bouton qui doit le rester à l'écran (pastille d'une carte)
+  agrandit sa zone de toucher par un pseudo-élément (`::after { content: ""; position: absolute; inset: -6px; }`).
+- **640 × 360, le plus petit paysage** (#455) : c'est là que tout se serre. Vérifier que le HUD finit avant les
+  boutons qui le suivent, qu'un nom n'est pas coupé (« (vous) », « bot » peuvent n'être lus que par un lecteur
+  d'écran), qu'une liste en deux colonnes ne déborde pas (`repeat(2, minmax(0, 1fr))`, pas `1fr 1fr`) et qu'une
+  ligne de boutons à côté du joystick passe sur deux lignes en portrait plutôt que de se chevaucher. L'écran commun
+  « Jouer à plusieurs » (`nv-entree`) y retire le détail des trois choix pour qu'ils tiennent sans défiler.
 - **Tous les écrans** sont concernés, pas seulement le plateau :
   - accueil ;
   - cartel et quiz, dont les boutons doivent rester atteignables en paysage ;

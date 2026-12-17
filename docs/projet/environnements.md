@@ -20,6 +20,24 @@
     lus dans **`.env.prod.local`** (non suivi par git : secrets, Brevo, OAuth, Cloudflare Workers AI de l'avatar par
     photo : `CLOUDFLARE_AI_COMPTE`, `CLOUDFLARE_AI_JETON`, #405). Les fichiers suivis (`.env`, `.env.prod`)
     restent identiques au dépôt sur le VPS : jamais de réglage du serveur dedans (#87).
+- **Réglages du serveur (#419)** : aucun domaine ni nom de serveur dans le dépôt public (`.env.prod` n'a que des
+  valeurs neutres en `navinum.example`). Chaque serveur met dans son `.env.prod.local`, **obligatoirement** :
+
+  | Variable | Exemple | Sert à |
+  |---|---|---|
+  | `NAVINUM_DOMAINE` | `navinum.example` | règle Traefik du site ; Compose en dérive `NAVINUM_URL` et `DEFAULT_URI` |
+  | `INTERACTIFS_DOMAINE` | `interactif.navinum.example` | règle Traefik du sous-domaine des interactifs ; Compose en dérive `INTERACTIFS_URL` |
+  | `CORS_ALLOW_ORIGIN` | `'^https://(interactif\.)?navinum\.example$'` | origines admises par l'API (points échappés) |
+
+  Sans les deux domaines, `bin/compose-prod` refuse de démarrer (`${NAVINUM_DOMAINE:?}` dans
+  `docker-compose.prod.yml`) ; `bin/deployer` contrôle les trois avant de toucher à quoi que ce soit (absents ou
+  laissés à l'exemple : arrêt aux contrôles préalables). Un serveur d'essai avec sa propre surcharge Compose
+  (`NAVINUM_COMPOSE`) les règle de même. Garde-fou : `bin/check-domaines.sh` (CI et `bin/verifier-pr.sh`) échoue si un
+  domaine qui n'est ni réservé aux exemples (`.test`, `.example`, `.invalid`, `.localhost`, `.local`, `example.com`,
+  `exemple.*`) ni un service public de `bin/domaines-publics.txt` apparaît dans un fichier suivi : adresses
+  (`schéma://hôte`) partout, noms nus dans `.env*` et `docker-compose*`. Une doc ou un ticket écrit « le domaine de la
+  prod », `<domaine>` ou `<serveur>`. L'historique git garde les anciennes valeurs (pas de réécriture : force-push
+  interdit).
 - Un seul `Caddyfile` (worker FrankenPHP + Mercure + Vulcain), paramétré par variables d'environnement.
   Site principal : `X-Frame-Options: SAMEORIGIN`, `nosniff`, `Referrer-Policy` ; corps des requêtes `/api/*` limité à
   1 Mo (413 au-delà). **Compression** (`encode zstd br gzip`) : la liste des types que Caddy compresse par défaut,
@@ -30,8 +48,26 @@
   `/etc/mime.types` de l'image. Vérifier : `curl -sI -H 'Accept-Encoding: zstd, br, gzip' <adresse d'un .glb>`
   → `Content-Encoding`. Le Caddyfile est lu au démarrage : après une modification, redémarrer le conteneur
   (ou `frankenphp reload --config /etc/frankenphp/Caddyfile` dans le conteneur).
+- **Cache HTTP** (#451), réglé dans le Caddyfile, identique en local et en prod :
+  - fichiers à empreinte (nom changé à chaque modification) : `Cache-Control: public, max-age=31536000, immutable`.
+    Build Vite des interactifs (`/interactifs/<id>/assets/<nom>-<8 caractères>.<ext>`, sous-domaine) et fichiers
+    compilés par AssetMapper (`/assets/<chemin>-<7 caractères>.<ext>`, après `asset-map:compile` ; en dev, Symfony
+    sert `/assets` avec son propre en-tête) ;
+  - fichiers sans empreinte (`index.html` et `navinum.json` des interactifs, `/build/navinum-api.js`, `/theme`,
+    `/exemples`, `/docs`, manifestes de `/assets`, `/config.js`) : `no-cache`, le navigateur revalide par ETag (304)
+    et voit un déploiement tout de suite. Ces valeurs par défaut sont écrites `?Cache-Control` (posées seulement si
+    rien d'autre ne l'a fait) : Caddy applique la directive `header` sans condition après celles qui en ont une,
+    elle écraserait sinon la règle d'empreinte ;
+  - médias (`/medias`, nom unique jamais réécrit) : cache d'un an ; type MIME selon l'extension (`/etc/mime.types`
+    de l'image : `.webp`, `.mp3`, `.ogg`, `.webm`, `.mp4`, `.glb`… vérifiés).
+  - **Vérification** : `bin/check-entetes-http.sh [site] [interactifs]` (par défaut l'environnement local) contrôle
+    chaque catégorie (cache, ETag et 304, type, compression zstd, br et gzip ou aucune pour un fichier déjà
+    compressé), à partir des fichiers de `public/`. La CI (job Symfony) le lance sur l'image FrankenPHP de
+    production (tirée du `Dockerfile`) avec le vrai Caddyfile et un worker PHP minimal, après `asset-map:compile`
+    et la création de médias d'essai.
 - Adresses publiques (#118) : `NAVINUM_URL` (site) et `INTERACTIFS_URL` (sous-domaine des interactifs), passées au
-  conteneur (Caddyfile + Symfony) ; en prod, fixées dans `docker-compose.prod.yml` avec les règles Traefik. Un
+  conteneur (Caddyfile + Symfony) ; en prod, dérivées de `NAVINUM_DOMAINE` et `INTERACTIFS_DOMAINE` de `.env.prod.local`
+  par `docker-compose.prod.yml`, comme les règles Traefik (#419). Un
   `CORS_ALLOW_ORIGIN` resté dans un `.env.local` doit inclure le sous-domaine (`interactif\.localhost`).
   Les liens envoyés par e-mail sont construits sur `NAVINUM_URL`, jamais sur l'hôte de la requête.
 - Mercure est intégré à FrankenPHP : plus de conteneur `mercure` ; `MERCURE_URL` interne = `http://localhost/.well-known/mercure`.
@@ -71,7 +107,8 @@ conteneur de l'application et les identifiants de la base dans le sien, et ne di
 
 Étapes :
 1. **Contrôles préalables** : checkout sur `main`, aucun fichier suivi modifié sur le serveur (les réglages vont dans
-   `.env.prod.local`), `git fetch`, mise à jour en avance rapide, jeux de données demandés connus, CI de `main` verte
+   `.env.prod.local`), réglages du serveur présents dans `.env.prod.local` (`NAVINUM_DOMAINE`, `INTERACTIFS_DOMAINE`,
+   `CORS_ALLOW_ORIGIN`, #419), `git fetch`, mise à jour en avance rapide, jeux de données demandés connus, CI de `main` verte
    pour le commit à déployer (avec `gh` ; sans `gh`, ou s'il ne peut pas lire la CI, un avertissement). Rien à
    déployer et pas de `--jeu` : le script s'arrête là.
 2. **Plan** : commits à déployer ; image à reconstruire (`Dockerfile`) ; conteneurs à recréer (`Caddyfile`,
@@ -112,7 +149,7 @@ défaut), `NAVINUM_SAUVEGARDES` (`/root/navinum-backups`), `NAVINUM_DISTANT` et 
 
 Tests : `tests/Unit/Kit/DeployerTest.php` (dépôts git temporaires : plan, image, conteneurs gardés ou recréés,
 migrations nouvelles seulement, manifestes, jeux, déjà à jour, fichier modifié sur le serveur, historique divergent,
-jeu inconnu, options, aucune adresse ni hôte dans le script) ; `shellcheck bin/deployer` en CI. Le déploiement
+jeu inconnu, réglages du serveur absents, options, aucune adresse ni hôte dans le script) ; `shellcheck bin/deployer` en CI. Le déploiement
 complet et le retour arrière ont été essayés sur un environnement local qui imite la production (conteneurs de
 production avec une surcharge Compose : autres noms, port et adresses ; `.env.prod.local` d'essai ; dépôt « origin »
 local).
@@ -151,7 +188,9 @@ tout est vert), et à la demande (`gh workflow run CI --ref <branche>`, ou ongle
   `tests/Unit/Kit/CheckInteractifsTest.php`), **poids des builds** (`bin/check-poids-interactifs.sh` : moteur, JavaScript
   et build entier, limites dans le kit ; test : `tests/Unit/Kit/CheckPoidsInteractifsTest.php`). Le cache npm couvre
   la librairie et les `package-lock.json` de tous les interactifs.
-  Enfin **`shellcheck bin/deployer bin/verifier-pr.sh`** (scripts de déploiement, #371, et de vérification avant relecture).
+  **Aucun domaine réel dans les fichiers suivis** (`bin/check-domaines.sh`, #419 ; test :
+  `tests/Unit/Kit/CheckDomainesTest.php`). Enfin **`shellcheck bin/deployer bin/verifier-pr.sh bin/check-entetes-http.sh bin/check-domaines.sh`**
+  (scripts de déploiement, #371, de vérification avant relecture et garde-fou des domaines).
 - Un clone neuf doit suffire : toute variable d'environnement utilisée doit avoir une valeur par défaut dans `.env`.
 - Composer est réglé sur la plateforme **PHP 8.4.28** (`config.platform` de `composer.json`, la version de l'image) :
   aucune dépendance exigeant PHP 8.5 n'est installée ni proposée par Dependabot tant que l'image reste en 8.4.
@@ -216,6 +255,10 @@ rien ne change : une PR par ticket vers `main`, CI obligatoire.
 - Claude Code : seul `.claude/settings.json` est versionné (autorisations communes au projet, à relire comme du code :
   aucune adresse, aucun secret, aucune commande destructrice ou de déploiement). Les réglages personnels vont dans
   `.claude/settings.local.json`, ignoré par git, comme les commandes speckit (`.claude/commands/`, liées à `/.specify`).
+- **Speckit** : les specs speckit (`/speckit.*`, écrites dans `specs/`) sont des brouillons de travail, la doc qui
+  fait foi est `docs/projet` (#443 : l'ancien dossier `specs/` a été retiré, son contrat de lancement est devenu
+  `docs/projet/contrat-lancement.md`). Ce qui reste valable d'une spec rejoint le fichier du domaine dans
+  `docs/projet/` avant que la spec soit livrée.
 
 ### Logs du temps réel (#425)
 
@@ -264,6 +307,15 @@ cd assets/lib/navinum-api
 rm -rf node_modules package-lock.json
 npm install
 npm run build
+```
+
+### Schéma de base ou cache incohérent (local)
+
+```bash
+bin/console doctrine:schema:validate              # écart entre entités et base
+bin/console doctrine:schema:update --dump-sql     # SQL de l'écart (lecture seule : corriger par une migration)
+bin/console doctrine:migrations:migrate prev -n   # défaire la dernière migration
+rm -rf var/cache/* && bin/console cache:warmup    # cache abîmé (le worker FrankenPHP est à redémarrer ensuite)
 ```
 
 ### Quiz ne se connecte pas

@@ -120,6 +120,9 @@ mineur), pas de recherche de joueurs inconnus : l'hôte crée un groupe privé e
 sans activité depuis une heure (`LOBBY_ABANDON`) est rouvert pour le joueur qui arrive, qui en devient l'hôte.
 Limite connue : un joueur exclu garde jusqu'à son expiration (4 h) le jeton d'abonnement déjà reçu, mais ne peut ni
 le renouveler, ni lire l'état, ni revenir.
+Topic public `rfid-groupes` (`RfidGroupeProcessor`, `api.rfidGroupes.onCreated()`) : seule la **création** d'un groupe
+est publiée (`groupe.cree`) ; un renommage ou une suppression par l'admin n'est pas annoncé, une liste affichée se
+relit avec `api.rfidGroupes.list()`.
 
 Nombre de joueurs **imposé par le serveur** (`App\Partie\Places`, #426) : l'interactif déclare à la racine de son
 `configSchema` `"x-navinum": { "joueurs": { "min": 2, "max": 6, "seul": true } }` (tout facultatif). `create`/`join`
@@ -162,13 +165,15 @@ perdue quand plusieurs joueurs marquent en même temps. Parties sans activité d
 tenu par PHP : aucun thread PHP n'est bloqué pendant une partie. **Présence du portail** (#400) : tout interactif
 chargé par `api.configuration.charger()` s'abonne aussi au canal `/navinum/presence` avec son identifiant, pour les
 « joueurs en ce moment » du portail (voir `portail.md`, « En ce moment ») ; option `presence: false`. Les fichiers `public/interactifs/*`, `public/exemples/*`, `public/build/*` et `/config.js` sont servis avec
-`Cache-Control: no-cache` pour que les navigateurs prennent la nouvelle version après un déploiement.
+`Cache-Control: no-cache` (revalidation par ETag) pour que les navigateurs prennent la nouvelle version après un
+déploiement ; seuls les fichiers à empreinte du build Vite (`assets/<nom>-<hash>.<ext>`) sont gardés un an
+(`immutable`, #451, voir `environnements.md`).
 
 **Configuration (thèmes, questions, temps, joueurs) :** déclarée dans le `navinum.json` du dossier du quiz (`configSchema`,
 valeurs `default`), modifiable pour l'interactif (Admin › Interactifs › Configuration) et par parcours (Parcours →
 Interactifs → Configurer). Plus de fichiers `.txt`.
 
-### Interactifs configurables (spec `specs/005-interactifs-config`)
+### Interactifs configurables
 
 **Principe :** l'interactif décrit lui-même ses réglages. Aucun formulaire spécifique par interactif dans Navinum.
 
@@ -215,12 +220,12 @@ Interactifs → Configurer). Plus de fichiers `.txt`.
 - Temps réel (Mercure) : topic `/navinum/parcours-interactif/{id}/config` (config à chaud),
   `/navinum/parcours/{id}/events` (fil en direct de l'admin).
 - Nouvel interactif = un manifeste `navinum.json` importé (admin → Interactifs → Importer, ou `app:interactif:import`).
-- Contrat complet : `specs/005-interactifs-config/contracts/launch-api.md`.
+- Contrat complet : `docs/projet/contrat-lancement.md`.
 
 ### Temps réel (#95)
 
 Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. Détail et topics :
-`specs/005-interactifs-config/contracts/launch-api.md` § 3.
+`docs/projet/contrat-lancement.md` § 3.
 
 - **Enveloppe unique** `{ id, type, version, date, donnees }` ; `id` = identifiant SSE (`Last-Event-ID`).
 - **Canaux privés** (publication privée par défaut) : jeton d'abonnement JWT limité aux topics, remis par l'API
@@ -306,7 +311,7 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
 Messages courts entre les joueurs d'une partie (positions dans un jeu en temps réel, signaux prédéfinis, réactions),
 publiés au groupe et **jamais gardés**. Route `POST /api/session/{id}/signal` `{ type, donnees }` → 202, publication
 `partie.signal` → `{ joueur, type, donnees }` sur le topic de la partie ; librairie : `partie.signaler(type, donnees)`
-et `partie.onSignal()` (0.41.0). Contrat : `specs/005-interactifs-config/contracts/launch-api.md` § 3.
+et `partie.onSignal()` (0.41.0). Contrat : `docs/projet/contrat-lancement.md` § 3.
 
 - **Rien en base** : la route lit la partie (joueurs) et le jeton visiteur, n'écrit rien (testé : seulement des
   `SELECT`). L'état de la partie n'est pas modifié.
@@ -782,7 +787,8 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   - **progression sous le plateau**, à sa largeur : jauge commune empilée (une part par joueur) avec la marque de
     l'objectif, puis « Dévoilé 42 % / 70 % » et « Manche 3/8 · 1:24 » en chiffres à largeur fixe ;
   - **joueurs** : une puce de 36 px par joueur (pastille, nom, %, vies ; deux colonnes à partir de 4 joueurs, la
-    pastille seule en paysage) ;
+    pastille seule en paysage ; sur téléphone en paysage, « (vous) » et « bot » ne sont lus que par un lecteur
+    d'écran, pour que le nom tienne, #455) ;
   - **places réservées** : une ligne pour les effets en cours, deux lignes pour l'annonce (trois en paysage), coupées
     au-delà ; rien ne bouge quand un message arrive ;
   - **pause et son** : deux boutons-icônes de 44 px en bas à gauche (en colonne sous le coin Navinum en paysage) ;
@@ -1097,7 +1103,7 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
   chargement et retrait du jeu de données) ; `JeuMalleARangerGamificationTest` (XP et médailles sur les valeurs du
   serveur, jamais celles du navigateur).
 
-### WorldTrip (#373, lots 1 à 4)
+### WorldTrip (#373, lots 1 à 5)
 
 Voyages éducatifs en 3D (12-18 ans) : `interactifs/worldtrip`, identifiant `321b5d33-b5da-446b-9b93-089f113df25a`,
 moteur **Babylon.js** (kit : « Babylon.js pour la 3D », #372). Lot 1 : un joueur explore une destination, « Le
@@ -1207,6 +1213,17 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   sans voix (seul, mode borne, désactivée par le musée). Reprise en pleine mission par l'état de la partie ; la mémoire
   ne garde pas la mission d'équipe. Tests : `tests/missions-equipe.test.js` et `JeuWorldTripVoyageAPlusieursTest`
   (Léa et Tom, vrai manifeste). Détails : `interactifs/worldtrip/README.md`.
+- **Lot 5, partie 1/2 (#484)** : en voyage seul, un compagnon (`compagnon: { actif, nom }`, « Lou » par défaut,
+  manifeste 0.10.0) le suit, lui montre où aller (« Où aller ? », bouton du HUD ou touche C : étape en cours, mission
+  à confier, puis ce qui reste à découvrir) et parle dans une bulle (une parole spontanée toutes les 20 s au plus,
+  chacune annoncée). Personnage du jeu, pas un bot Navinum : il ne joue pas, n'envoie rien, ne connaît aucune
+  solution ; absent à plusieurs. Aucun changement du socle. Tests : `tests/compagnon.test.js`, `tests/repliques.test.js`.
+- **Lot 5, partie 2/2 (#484)** : Lou accompagne les missions en voyage seul : sa tête et sa bulle en haut des panneaux
+  d'étape et de réussite, `replique` facultative et **publique** par étape (manifeste 0.11.0, dite à l'ouverture),
+  « Demander un indice à Lou · −5 XP » (même appel `partie.indice`, même prix ; aussi dans « Demander à Lou »),
+  réactions aux verdicts (bravo, encouragement, « Tu veux un indice ? » à la 2e erreur) et danse à la fin, aide
+  proposée au joueur immobile 45 s ; menu « Le compagnon parle de lui-même » (mémoire version 4). XP identiques avec
+  ou sans compagnon (`JeuWorldTripGamificationTest`), `replique` sans solution (`JeuWorldTripMissionsTest`).
 
 ### Emplacement des interactifs (#116)
 

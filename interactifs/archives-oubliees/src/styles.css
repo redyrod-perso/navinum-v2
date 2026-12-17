@@ -210,6 +210,10 @@ body:has(.ao-jeu) { overflow: hidden; }
     .ao-panneau { padding: var(--nv-esp-3); }
     .ao-panneau__image { max-height: 40dvh; width: auto; margin-inline: auto; }
 }
+/* Petit paysage (640 × 360, #455) : la salle est étroite, « examinés » se retire pour que le HUD finisse avant le « ? » */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 700px) {
+    .ao-long { display: none; }
+}
 
 /* Accueil et salon de l'équipe (phase 2) */
 .ao-choix { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); }

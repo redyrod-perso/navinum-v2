@@ -1,4 +1,10 @@
-# Contrat — lancement d'un interactif
+# Contrat de lancement d'un interactif
+
+Ce que Navinum promet à un interactif : manifeste, lancement par `?nv=`, configuration, événements, temps réel.
+Côté JavaScript, tout passe par la librairie `@navinum/api` (`docs/projet/librairie-js.md`) ; le guide du développeur
+d'interactif est `docs/projet/kit-developpeur.md`. Ce fichier remplace `specs/005-interactifs-config` (spécification
+d'origine, retirée au #443) : la règle qui fait foi est ici et dans le code (`App\Controller\Api\LaunchController`,
+`App\Service\LaunchService`).
 
 ## 1. Manifeste `navinum.json` (publié par l'interactif)
 
@@ -19,6 +25,8 @@
 (défaut `index.html`). Interactif externe : `"url": "https://…"` à la place de `pointEntree` (#116).
 
 Import : admin → Interactifs → « Importer un manifeste », ou `bin/console app:interactif:import chemin/navinum.json`.
+Le `configSchema` est enregistré dans `Interactif.variable` ; ses `default` forment la configuration initiale, et
+l'admin en génère le formulaire de configuration (détail : `docs/projet/interactifs.md`, « Interactifs configurables »).
 
 ## 2. Lancement
 
@@ -39,10 +47,13 @@ Navinum ouvre `<url>?nv=<jeton>` (jeton : 48 caractères hexadécimaux, valable 
 ```
 404 jeton inconnu · 410 jeton expiré.
 
+Fusion de la configuration (`App\Service\ConfigSchema::merge`) : récursive, les objets sont fusionnés clé par clé,
+les listes et les valeurs simples sont remplacées. `visiteur` ne porte jamais l'identité civile du visiteur.
+
 ### `POST /api/launch/{jeton}/visiteur` → 200 (contexte à jour)
 En-tête `Authorization: Bearer <jeton visiteur>` (obtenu par `POST /api/visiteur/invite` `{ "pseudo": "Alice" }`,
-plus tard par le module d'authentification en ligne / RFID). Rattache le visiteur au lancement et au `LogVisite`
-déjà commencé. 401 jeton visiteur invalide, 409 lancement déjà rattaché à un autre visiteur.
+ou par une connexion au compte). Rattache le visiteur au lancement et au `LogVisite`
+déjà commencé. 401 `NON_IDENTIFIE` jeton visiteur invalide, 409 `DEJA_RATTACHE` lancement déjà rattaché à un autre visiteur.
 
 ### `POST /api/launch/{jeton}/joueur` → 200 (remise du joueur, #118)
 Un interactif servi sur le sous-domaine des interactifs ne voit pas le joueur conservé par le navigateur sur le site.
@@ -56,7 +67,18 @@ Corps : `{ "type": "quiz.completed", "payload": { "score": 8 } }` →
 (`gamification` vaut `null` si le visiteur n'est pas identifié ou si l'interactif n'a pas de règles)
 - `payload.score` (entier) met à jour le score du `LogVisite` ;
 - un type finissant par `.completed` ou `.ended` clôt la session ;
+- `type` : `^[a-z0-9_.-]{1,64}$` (insensible à la casse) ; 500 événements au plus gardés par session ;
 - 400 si `type` absent/invalide, `payload` non objet ou > 64 Ko.
+
+### `GET /api/launch/{jeton}/medailles` → 200
+Catalogue des médailles de l'interactif : `{ "medailles": [ … ] }`, avec `obtenue` pour le joueur du jeton visiteur
+(`Authorization: Bearer`), à défaut pour le visiteur rattaché au lancement. Détail : `docs/projet/gamification.md`.
+
+### `POST /api/launch/{jeton}/medailles` → 200
+Corps `{ "medaille": "<libellé>" }` : médaille demandée par l'interactif (listée dans `attribuables` de ses règles).
+401 `NON_IDENTIFIE` sans visiteur rattaché, 409 `DEJA_RATTACHE` si le jeton visiteur désigne un autre joueur,
+400 `VALIDATION`, 404 `MEDAILLE_INCONNUE`, 403 `MEDAILLE_NON_ATTRIBUABLE`. Côté JS : `ctx.medailles()` et `ctx.demanderMedaille(libelle)` (voir
+`docs/projet/gamification.md`).
 
 ## 3. Temps réel (Mercure, intégré à FrankenPHP, #95)
 

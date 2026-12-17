@@ -19,6 +19,7 @@ blender -b -P outils/blender/marche.py              # modèle du marché     →
 blender -b -P outils/blender/village.py             # village côtier       → public/modeles/village.glb
 blender -b -P outils/blender/personnage.py          # personnage et animations → public/modeles/personnage.glb
 blender -b -P outils/blender/objets.py              # formes des objets    → public/modeles/objets.glb
+blender -b -P outils/blender/compagnon.py           # compagnon et animations → public/modeles/compagnon.glb
 ```
 
 ## Lot 1, partie 1/2
@@ -71,8 +72,8 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
 - **Menu** (**Échap** ou bouton) : qualité (Auto, Basse, Haute), vitesse de la caméra (1 à 5), inverser l'axe vertical,
   réduire les mouvements (coché d'office si l'appareil le demande), couleur du personnage (les 6 `--nv-joueur-*`),
   aide (commandes au clavier et au doigt), « Reprendre ». Chaque réglage s'applique aussitôt.
-- **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : version 3 depuis #392 (voir « Lot 3, partie 1/2 »), `options: { qualite,
-  sensibilite, inverser, reduit, couleur }`, relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
+- **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : version 4 depuis #484 (version 3 depuis #392, voir « Lot 3,
+  partie 1/2 »), `options: { qualite, sensibilite, inverser, reduit, couleur, parleSeul }`, relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
   chaque objet ramassé et à la fermeture du menu. **Sans joueur connecté**, rien n'est gardé : le carnet vit le temps
   de la visite (dit dans le carnet).
 - **Raccourcis** : E, J et Échap partout hors des panneaux ; Tab et Entrée seulement quand le focus est sur la scène
@@ -97,6 +98,7 @@ Lues dans le thème quand une variable `--nv-*` convient (`src/affichage/theme.j
 | Ciel et brume (même couleur : le décor lointain s'y fond) | `--nv-brume` éclaircie de 35 % | bleu ciel |
 | Reflet de l'eau qui scintille (fontaine, mer) | `--nv-turquoise-clair` | turquoise |
 | T-shirt du joueur | `--nv-joueur-n` (menu) | celui du modèle |
+| Veste et chapeau du compagnon (#484), sa bulle, son bouton | `--nv-turquoise` (variable `--wt-compagnon` de `styles.css`), hors des `--nv-joueur-*` | celle du modèle |
 | Repères des points d'intérêt | `--nv-or` (CSS) | — |
 
 Les autres couleurs (dallage, façades, étals, t-shirt de Rosa…) sont celles des modèles `.glb`, comme les graphismes
@@ -346,6 +348,74 @@ modèle de personnage au lot 2.
   consignes du HUD) ; PHP : `tests/Functional/JeuWorldTripVoyageAPlusieursTest.php` (Léa et Tom, vrai manifeste :
   collecte par l'un, quiz par l'autre, indices communs, mission suivante, XP pour chacun).
 
+## Lot 5, partie 1/2 : le compagnon Lou, en voyage seul (#484)
+
+Seul, le joueur n'est plus seul : **Lou** (nom réglable) le suit, lui montre où aller et lui parle. Il **guide sans
+jamais jouer** : il ne ramasse rien, ne répond jamais et ne connaît pas les solutions (elles restent sur le serveur).
+Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucun changement du socle.
+
+- **Configuration** (manifeste 0.10.0) : `compagnon: { actif, nom }` à la racine (`true`, « Lou » par défaut ; nom
+  de 1 à 20 caractères), revérifiée par `lireCompagnon()`. `actif: false` : pas de compagnon. **À plusieurs :
+  absent** (l'équipe s'entraide), décidé à chaque chargement de destination (`compagnonPresent()`) : un voyage à
+  plusieurs qui s'arrête en cours de destination laisse le joueur seul sans compagnon jusqu'à la destination suivante.
+- **Modèle** : `outils/blender/compagnon.py` → `public/modeles/compagnon.glb` (environ 1,2 m, chapeau de voyage, sac
+  à dos), chargé avec les autres modèles (barre de progression) seulement quand il est là. Animations `repos`,
+  `marche`, `course`, `saut`, `non`, `oui`, `signe`, `danse` ; sa veste prend la couleur du thème.
+- **Suivre** (`src/logique/compagnon.js`) : il repart quand le joueur est à plus de 3 m, s'arrête à 1,5 m, marche ou
+  court comme lui (un peu plus vite, pour le rattraper), contourne les obstacles (ligne droite si elle est libre,
+  sinon `chemin()` de `trajet.js`). À plus de 15 m, ou coincé 3 s, il réapparaît derrière le joueur, de préférence
+  hors du champ de la caméra. Il n'est **jamais un obstacle** pour le joueur.
+- **« Où aller ? »** (`choisirCible()`) : le lieu de l'étape en cours (repère de mission), sinon le plus proche des PNJ
+  qui ont une mission à confier, sinon le plus proche des objets pas encore trouvés et des points d'intérêt pas encore
+  vus (venus à portée, le temps de la visite de la destination). Lou marche devant, attend le joueur resté à plus de
+  6 m (« Par ici ! », signe), fait signe à l'arrivée ; le guide finit quand le joueur arrive à portée. Le joueur garde
+  toujours la main (il n'est jamais déplacé). Plus rien : « On a tout vu ici ! ». Pastille « Lou te montre Rosa ·
+  9 m » sous le titre pendant le trajet. Sans joueur connecté (pas de mission), il guide l'exploration.
+- **Commandes** : bouton « Lou » (sa tête et son nom) en tête des boutons du HUD ; au clavier, **C**. Il ouvre
+  « Demander à Lou » : « Où aller ? » (gratuit), « Un indice · −5 XP » (partie 2, voir ci-dessous), « Rien, merci ».
+- **Bulle** au-dessus de sa tête (HTML projeté, comme les noms du lot 4), une à la fois, affichée 4 s + 50 ms par
+  caractère ; hors champ, collée au bord de l'écran, flèche de son côté. Au plus **une parole spontanée toutes les
+  20 s** (`cadenceParoles()`) ; une réponse à une demande passe toujours.
+- **Phrases** (`src/logique/repliques.js`) : 3 à 5 par situation (arrivée dans une destination, objet trouvé, départ
+  du guide selon la cible, attente, arrivée, rien à montrer, pas de chemin, « Rien, merci »), tirées sans répéter la
+  dernière, avec `{nom}` (le compagnon), `{lieu}` et `{pnj}` (le point montré). Aucune ne dépend d'une solution.
+- **Accessibilité** : chaque parole est lue dans `#annonce` (« Lou : … ») ; à l'arrivée, sa présentation est dans
+  l'annonce d'arrivée, avec « C : demander à Lou ». Mouvements réduits : pas de saut ni de danse (un signe de tête,
+  `oui`), bulles sans animation d'entrée. Cibles de 44 px au moins.
+- **Tests** : `tests/compagnon.test.js` (configuration, présence, réapparition, suivre et contourner, coincé,
+  choix de la cible, guide complet, gestes et mouvements réduits, cadence des paroles, placement de la bulle),
+  `tests/repliques.test.js`, schéma (`configuration.test.js`), touche C (`commandes.test.js`).
+
+## Lot 5, partie 2/2 : Lou et les missions (#484)
+
+- **Configuration** (manifeste 0.11.0) : `replique` facultative sur chaque étape de mission (200 caractères au plus,
+  **publique** : aide « Visible par le joueur : n'y mettez jamais la réponse. »), lue par `lireEtape()`. Le jeu de
+  données en donne une à chaque étape de la mission de Rosa (aucune à celles de Marco).
+- **Panneau d'étape** (`ouvrirEtape(…, { compagnon })`) : la tête de Lou et sa bulle en haut du panneau (zone
+  `role="status"`, « Lou : … » pour les lecteurs d'écran). Sa `replique` d'étape y est dite à l'ouverture. « Indice »
+  devient « Demander un indice à Lou · −5 XP », puis « (2/3) » quand le serveur a dit combien il en reste ; l'indice
+  révélé (`partie.indice`, inchangé) s'affiche dans sa bulle et reste dans l'encart « Indices ». Après un verdict, le
+  personnage réagit comme avant, puis Lou parle (1,5 s plus tard) : encouragement après une erreur, « Tu veux un
+  indice ? » à la 2e erreur de l'étape (s'il en reste peut-être), bravo quand c'est juste (`reactionAuVerdict()`).
+- **Gestes dans la scène** : saut (étape juste), hochement `non` (erreur), danse (mission réussie) ; avec les
+  mouvements réduits, saut et danse deviennent un signe de tête.
+- **Mission réussie** : sa tête et sa phrase en haut du panneau de réussite, aussi dans l'annonce « Mission réussie ».
+- **« Un indice · −5 XP »** dans « Demander à Lou », seulement pendant une étape (mission en cours, voyage seul), avec
+  « indice n » (« sur N » quand le serveur l'a dit) : le même appel que le bouton du panneau, au même prix ; l'indice
+  est dit dans sa bulle, annoncé et gardé dans la mission (le panneau d'étape le montre ensuite). Plus d'indice : il le
+  dit, et le bouton disparaît.
+- **Joueur immobile** 45 s hors d'un panneau et sans guide en cours (`veilleImmobile()`) : « Je te montre le chemin
+  ? », une fois, jusqu'à ce qu'il bouge ou ouvre un panneau.
+- **Menu** : « Le compagnon parle de lui-même » (coché par défaut, montré seulement quand il est là) ; décoché, il ne
+  parle que quand on le lui demande (réponses, indices, répliques d'étape). Gardé dans `options.parleSeul` (mémoire
+  version 4 ; la version 3 est relue, réglage par défaut).
+- **Cadence** : les réactions dans les panneaux de mission répondent à une action du joueur : elles ne comptent pas
+  la limite d'une parole spontanée toutes les 20 s (elles respectent le réglage du menu).
+- **Rien côté serveur** : les XP d'une mission sont les mêmes avec ou sans compagnon (`JeuWorldTripGamificationTest`),
+  la `replique` est dans la configuration publique sans aucune solution ni indice (`JeuWorldTripMissionsTest`).
+- **Tests** : `compagnon.test.js` (verdicts, joueur immobile), `repliques.test.js`, `missions.test.js` (schéma et
+  lecture de `replique`), `configuration.test.js` (mémoire version 4, version 3 relue).
+
 ## Organisation
 
 ```text
@@ -365,6 +435,9 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   qualite.js      crans, départ selon l'appareil, baisse après 3 s sous 30 i/s
   chargement.js   progression du chargement des modèles (octets, ou un pas par fichier compressé)
   commandes.js    clavier (Maj, raccourcis), pincement, molette (déplacement : api.commandes)
+  compagnon.js    compagnon de voyage (#484) : configuration, présence, suivre, réapparaître, « Où aller ? » (cible,
+                  guide), gestes, cadence des paroles, placement de la bulle
+  repliques.js    phrases du compagnon par situation, sans répétition immédiate
 src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obstacles, emplacements, texte, couleurs),
                   lu aussi par outils/blender/<id>.py (modèle et collisions ne peuvent pas diverger) ; index.js
 src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, PNJ (apparences), autres joueurs, objets, caméra, trajets,
@@ -372,13 +445,13 @@ src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, 
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
 src/ecrans/       chargement, exploration (HUD, bandeau de mission, repères, bouton d'action, joystick), panneau (<dialog>),
                   interactions (dialogue, fiche, carnet et ses onglets, autour de moi), missions (mission confiée, étape,
-                  réussite et gains), menu
+                  réussite et gains), menu, compagnon (tête, bouton, bulle, « Demander à Lou »)
 src/partie.js     partie solo d'une mission (api.multijoueur.partie) : démarrer, vérifier, indice, reprendre, fin
                   (mission.terminee), quitter
 src/groupe.js     voyage à plusieurs (#406) : écrans communs d'entrée, partie de voyage, positions des autres joueurs,
                   état partagé, statuts de l'équipe, missions de l'équipe, « prêts », vocaux (branché sur main.js)
 src/affichage/    dom (el), annonce (aria-live), theme (couleurs --nv-* pour la scène)
-outils/blender/   scripts des modèles (commun.py, marche.py, village.py, personnage.py, objets.py)
+outils/blender/   scripts des modèles (commun.py, marche.py, village.py, personnage.py, objets.py, compagnon.py)
 outils/schema.js  construit le configSchema du manifeste (catalogue, formes, apparences) : node outils/schema.js
 tests/fixtures/   deux configurations d'exemple (marché puis village ; village seul)
 ```
@@ -398,6 +471,7 @@ git). `.glb` sans compression (ni Draco, ni meshopt, ni KTX2 : la CSP l'interdit
 | `public/modeles/marche.glb` | 261 288 octets (35 Ko en gzip) | 4 156 triangles, 31 matières, un seul maillage (un appel de dessin par matière) |
 | `public/modeles/village.glb` | 130 088 octets (18 Ko transférés en zstd) | 2 056 triangles, 27 matières, un seul maillage |
 | `public/modeles/personnage.glb` | 58 512 octets (8 Ko en gzip) | 284 triangles, 8 matières, squelette de 8 os, 4 animations (aussi pour Rosa) |
+| `public/modeles/compagnon.glb` | 83 032 octets (12 Ko en gzip) | 340 triangles, 9 matières, squelette de 8 os, 8 animations (#484) |
 | `public/modeles/objets.glb` | 125 600 octets | 1 820 triangles, 15 matières, une forme par nœud (les 6 `FORMES`), autour de l'origine |
 | `public/images/<forme>.svg` | moins de 1 Ko chacun | dessins des fiches et du carnet, un par forme |
 
