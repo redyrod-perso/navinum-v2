@@ -175,7 +175,12 @@ class ApiFermeeParDefautTest extends WebTestCase
         $ouvertes = [];
         foreach (array_keys($classes) as $classe) {
             foreach ((new \ReflectionClass($classe))->getAttributes(ApiResource::class) as $attribut) {
-                foreach ($attribut->newInstance()->getOperations() ?? [] as $operation) {
+                $operations = $attribut->newInstance()->getOperations();
+                if (null === $operations) { // sans liste, API Platform ouvre toutes les opérations
+                    $ouvertes[] = (new \ReflectionClass($classe))->getShortName().' : `operations:` à déclarer, chacune avec ses droits';
+                    continue;
+                }
+                foreach ($operations as $operation) {
                     /** @var Operation $operation */
                     $cle = (new \ReflectionClass($classe))->getShortName().'::'.(new \ReflectionClass($operation))->getShortName();
                     $vues[] = $cle;
