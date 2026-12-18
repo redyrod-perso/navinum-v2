@@ -72,8 +72,8 @@ blender -b -P outils/blender/compagnon.py           # compagnon et animations �
 - **Menu** (**Échap** ou bouton) : qualité (Auto, Basse, Haute), vitesse de la caméra (1 à 5), inverser l'axe vertical,
   réduire les mouvements (coché d'office si l'appareil le demande), couleur du personnage (les 6 `--nv-joueur-*`),
   aide (commandes au clavier et au doigt), « Reprendre ». Chaque réglage s'applique aussitôt.
-- **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : version 4 depuis #484 (version 3 depuis #392, voir « Lot 3,
-  partie 1/2 »), `options: { qualite, sensibilite, inverser, reduit, couleur, parleSeul }`, relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
+- **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : version 5 depuis #492 (lieux découverts de la carte ; version 4
+  depuis #484, version 3 depuis #392, voir « Lot 3, partie 1/2 »), `options: { qualite, sensibilite, inverser, reduit, couleur, parleSeul }`, relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
   chaque objet ramassé et à la fermeture du menu. **Sans joueur connecté**, rien n'est gardé : le carnet vit le temps
   de la visite (dit dans le carnet).
 - **Raccourcis** : E, J et Échap partout hors des panneaux ; Tab et Entrée seulement quand le focus est sur la scène
@@ -497,8 +497,8 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   (pas la caméra) ; une barrière d'octroi (poteaux et deux lisses, couleur `--nv-corail` du thème, à défaut
   `couleurs.barriere` du plan) barre chaque passage libre de son bord vers un endroit ouvert (`passagesVers()` :
   15 passages au départ sur Marseille). À moins de 6 m, bulle « Le Panier et l'entrée du port : s'ouvre après la
-  mission « … » » avec **« Voir sur la carte »** (ouvre le carnet, où la mission est listée, en attendant la mini-carte
-  de #492). Une mission réussie ouvre le quartier aussitôt (obstacles et barrières recalculés). Jamais fermés : le
+  mission « … » » avec **« Voir sur la carte »** (ouvre la carte agrandie depuis #492 : le quartier fermé et la mission
+  qui l'ouvre y sont listés ; le carnet sur une scène sans carte). Une mission réussie ouvre le quartier aussitôt (obstacles et barrières recalculés). Jamais fermés : le
   quartier du départ, et tous si la destination a moins de missions que `ouvreApres` (le joueur ne reste pas bloqué ;
   ainsi `?scene=marseille`, sans mission, est entièrement ouverte).
 - **Qualité** : crans existants (`src/logique/qualite.js`), distance d'affichage multipliée par `vue` du plan (3 sur
@@ -620,6 +620,48 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   cathédrale IGN retirée) ; Q2 : 6 101 888 → 6 460 224 octets. Q2 allégé : 2 114 388 → 2 101 940 octets.
   Notre-Dame-de-la-Garde : modèle à part de 39 144 octets. Q1 et Q3 : même taille, octets un peu différents (la palette
   des toits, calculée sur tous les bâtiments, perd ceux de la cathédrale retirée).
+
+## Lot 7, partie 6/8 (1/2) : mini-carte, voyage rapide, plaques de rue (#492)
+
+- **Plan vu du dessus** : `outils/ign/carte.py` le dessine d'après l'extrait retouché pour 1880 (sol, rues de 1880,
+  bassin, bâtiments à la couleur de leur toit, monuments en pierre), 2 px par mètre, sur les `limites` de la scène :
+  `ressources/images/marseille-carte.webp` (3 398 × 2 218 px, 657 648 octets, WebP), publiée avec les modèles et les
+  terrains (`bin/publier-ressources`), déclarée dans `carte` du plan (`image`, rectangle couvert, `source` affichée
+  sous la carte agrandie). Le même script écrit `src/scenes/marseille/plaques.json` (versionné).
+- **Lieux nommés** (`lieux` du plan, 13 sur Marseille : quai de la Fraternité, bas de la Canebière, Noailles, place
+  aux Huiles, hôtel de ville, montée des Accoules, le Panier, chantier de la Major, Consigne sanitaire, fort
+  Saint-Jean, quai de Rive-Neuve, abbaye Saint-Victor, fort Saint-Nicolas ; positions provisoires) : un lieu est
+  **découvert** quand le joueur passe à moins de 30 m (annoncé ; ceux du départ sans annonce), gardé dans le carnet
+  (mémoire **version 5** : un masque de bits par destination, 13 lieux en 2 octets ; on ajoute un lieu à la fin, sans
+  réordonner, 30 au plus).
+- **Mini-carte** (`src/ecrans/carte.js`) : nord en haut, centrée sur le joueur (flèche corail tournée selon sa
+  direction), 180 m de large ; lieux découverts (carrés or), but de l'étape de mission en cours (cercle corail),
+  quartiers fermés hachurés avec un cadenas. **Écran tactile** : ronde (140 px, 112 en paysage) en bas à gauche, le
+  bouton d'action et la bulle d'un quartier fermé au-dessus (à sa droite en paysage). **Souris** : en haut à droite
+  sous les boutons, avec « Carte (touche M) » et « Voyage rapide ». Toucher ou cliquer la mini-carte ouvre la carte
+  agrandie ; **M** aussi (lu par `key` : le M d'un clavier AZERTY compris).
+- **Carte agrandie** (`<dialog>`) : le plan (glisser au doigt ou à la souris, pincer, molette, boutons + et −, flèches
+  du clavier quand il a le focus ; de 120 m de large au plan entier), nom et cadenas des quartiers fermés au milieu de
+  leur partie visible ; liste **« Voyage rapide »** : « vous êtes ici » (lieu le plus proche à moins de 30 m), lieux
+  **découverts** dans un quartier ouvert avec leur distance à vol d'oiseau (un bouton chacun), lieux à découvrir « à
+  pied d'abord » (sans bouton), puis une ligne par quartier fermé et la mission qui l'ouvre : **jamais de voyage vers un
+  quartier fermé**. Plan à gauche et liste à droite en paysage, l'un sous l'autre en portrait. Le plan est caché aux
+  lecteurs d'écran : la liste en tient lieu.
+- **Voyage rapide** : le personnage est posé sur le lieu (`monde.teleporter()`, à côté selon son rang à plusieurs), Lou
+  à côté de lui ; trajet « Autour de moi » et guide de Lou abandonnés ; annonce « Voyage rapide : vous voici à … ». Un
+  quartier dont le détail n'est pas chargé montre son écran de chargement (#488).
+- **Plaques de rue** : `plaques.json` (97 carrefours où se croisent au moins deux rues de 1880 de noms différents,
+  regroupés à 12 m) ; à moins de 14 m, plaques émaillées empilées au coin, à 2,4 m du sol (HTML par-dessus la scène, aux
+  couleurs du thème) ; le carrefour le plus proche est annoncé (« Plaques : La Canebière, Quai de la Fraternité. »).
+  Noms provisoires (ceux de #489).
+- **Tests** (`tests/carte.test.js`) : conversion position ↔ plan (aller-retour exact, hors du plan), flèche, lieux
+  relus et découverts, **destinations du voyage rapide** (découvertes seulement, quartiers fermés exclus même
+  découverts, ouverts par la mission, « ici »), cadres de la mini-carte et de la carte agrandie (bornes, zoom autour du
+  doigt, glisser), plaques proches, mémoire (masques, valeurs abîmées, version 4, autre voyage) ; Marseille : carte sur
+  les limites, lieux uniques dans chaque quartier, plaques de rues de 1880, **lieux libres sur les vrais terrains**,
+  image déclarée dans le manifeste. `tests/configuration.test.js` : mémoire du pire cas avec tous les lieux découverts
+  (3 376 octets) ; `tests/commandes.test.js` : touche M.
+- Manifeste **0.19.0**. Partie 2 : le ferry-boat.
 
 ## Organisation
 

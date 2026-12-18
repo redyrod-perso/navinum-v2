@@ -10,9 +10,9 @@ export function estToucheMaj(code) {
 }
 
 /**
- * Raccourci d'une touche (KeyboardEvent), ou null : E (interagir), J (carnet), C (compagnon, #484), Échap (menu), et, seulement quand le focus
+ * Raccourci d'une touche (KeyboardEvent), ou null : E (interagir), J (carnet), C (compagnon, #484), M (carte, #492), Échap (menu), et, seulement quand le focus
  * n'est sur aucun bouton (`focusLibre`), Entrée (interagir) et Tab (« Autour de moi ») ; Maj+Tab reste la navigation.
- * E, J et C sont lus par `key` (la lettre écrite, quelle que soit la disposition du clavier).
+ * E, J, C et M sont lus par `key` (la lettre écrite, quelle que soit la disposition du clavier).
  */
 export function raccourciDe(e, focusLibre) {
     if (e.code === 'Escape') return 'menu';
@@ -22,6 +22,7 @@ export function raccourciDe(e, focusLibre) {
     if (lettre === 'e') return 'interagir';
     if (lettre === 'j') return 'carnet';
     if (lettre === 'c') return 'compagnon';
+    if (lettre === 'm') return 'carte';
     return null;
 }
 

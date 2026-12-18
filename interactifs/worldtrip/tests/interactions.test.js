@@ -114,21 +114,21 @@ test('commandeVers : la commande fait avancer vers l’étape avec la caméra ig
 test('carnet : mémoire vide ou abîmée → carnet vide, première destination et réglages par défaut', () => {
     for (const m of [null, 'texte', 42, { carnet: 'x', options: [] }, { version: 2, carnet: 'x', destination: 7 }]) {
         assert.deepEqual(lireMemoire(m, voyage), {
-            missions: { reussies: [], enCours: null }, carnet: { lieux: [], objets: [] }, destination: 0, options: OPTIONS_PAR_DEFAUT,
+            missions: { reussies: [], enCours: null }, carnet: { lieux: [], objets: [], decouverts: [] }, destination: 0, options: OPTIONS_PAR_DEFAUT,
         });
     }
     const lu = lireMemoire({ version: 2, carnet: { lieux: ['0/marche', 'lune'], objets: ['0/marche/pres-fontaine', '0/marche/pres-fontaine', 'tresor', 7] },
         options: { qualite: 'ultra', sensibilite: 9, inverser: 'oui', reduit: true, couleur: 6 } }, voyage);
-    assert.deepEqual(lu.carnet, { lieux: ['0/marche'], objets: ['0/marche/pres-fontaine'] });
+    assert.deepEqual(lu.carnet, { lieux: ['0/marche'], objets: ['0/marche/pres-fontaine'], decouverts: [] });
     assert.deepEqual(lu.options, { ...OPTIONS_PAR_DEFAUT, reduit: true, couleur: 6 });
 });
 
 test('carnet : ramasser et visiter sans doublon, relu à l’identique après écriture (rechargement)', () => {
-    let carnet = { lieux: [], objets: [] };
+    let carnet = { lieux: [], objets: [], decouverts: [] };
     carnet = visiter(visiter(carnet, destination, voyage), destination, voyage);
     carnet = ramasser(ramasser(carnet, destination, AMPHORE, voyage), destination, CITRONS, voyage);
     carnet = ramasser(carnet, destination, AMPHORE, voyage);
-    assert.deepEqual(carnet, { lieux: ['0/marche'], objets: ['0/marche/devant-citrons', '0/marche/pres-fontaine'] });
+    assert.deepEqual(carnet, { lieux: ['0/marche'], objets: ['0/marche/devant-citrons', '0/marche/pres-fontaine'], decouverts: [] });
     assert.equal(compteObjets(carnet, destination), '2/2');
     const options = { ...OPTIONS_PAR_DEFAUT, qualite: 'basse', sensibilite: 5, inverser: true, reduit: false, couleur: 1 };
     const ecrit = JSON.parse(JSON.stringify(memoireAEcrire({ carnet, destination: 0, options })));

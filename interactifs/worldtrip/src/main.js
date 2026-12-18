@@ -40,6 +40,7 @@ import {
 } from './ecrans/interactions.js';
 import { ouvrirMenu } from './ecrans/menu.js';
 import { ouvrirDemande } from './ecrans/compagnon.js';
+import { miniCarte, ouvrirCarte } from './ecrans/carte.js';
 import {
     ouvrirEtape, ouvrirMessage, ouvrirMission, ouvrirReussite,
 } from './ecrans/missions.js';
@@ -47,8 +48,12 @@ import { fermerPanneau, panneauOuvert } from './ecrans/panneau.js';
 import { ecouterCommandes } from './interface/commandes.js';
 import { cameraDepart } from './logique/camera.js';
 import {
-    cleLieu, compteObjets, lireMemoire, memoireAEcrire, mouvementsReduits, radiansParPixel, ramasser, ramassesDe, visiter,
+    cleLieu, compteObjets, decouvertsDe, decouvrir, lireMemoire, memoireAEcrire, mouvementsReduits, radiansParPixel, ramasser,
+    ramassesDe, visiter,
 } from './logique/carnet.js';
+import {
+    destinationsRapides, lieuxDecouverts, lireCarte, lireLieux, plaquesProches,
+} from './logique/carte.js';
 import {
     bandeauDeMission, choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, marquesDeMission, missionAcceptee,
     missionAuPoint, missionDeLaPartie, missionReussie, missionsDuCarnet, missionsDuVoyage, reponsesDeLEtape,
@@ -100,6 +105,12 @@ const jeu = {
     etapeOuverte: null,
     finEnAttente: null,
     debrancherVoix: null,
+    /**
+     * Carte d'une grande scène (#492) : { carte, url, mini, lieux } de la destination jouée (src/logique/carte.js), ou
+     * null ; carrefour dont les plaques ont été annoncées.
+     */
+    carte: null,
+    carrefour: null,
     /**
      * Compagnon de voyage (#484) : réglage de la configuration ({ actif, nom }), présent dans la destination jouée
      * (voyage seul), points d'intérêt déjà venus à portée (« Où aller ? » ne les montre plus), point montré par
@@ -354,8 +365,9 @@ async function chargerDestination() {
         // Compagnon de voyage (#484) : seulement en voyage seul
         jeu.compagnon.present = compagnonPresent(jeu.compagnon.reglage, { aPlusieurs: enGroupe() });
         // Le canvas doit avoir sa taille pour créer le moteur : l'écran d'exploration est posé, caché derrière
+        jeu.carte = preparerCarte(destination);
         const exploration = ecranExploration({ autour, carnet, menu, interagir, compagnon: demanderAuCompagnon, carte: voirSurLaCarte }, destination,
-            jeu.compagnon.present ? { nom: jeu.compagnon.reglage.nom } : null);
+            jeu.compagnon.present ? { nom: jeu.compagnon.reglage.nom } : null, jeu.carte?.mini ?? null);
         exploration.racine.hidden = true;
         app.append(exploration.racine);
         const monde = await creerMonde(exploration.canvas, {
@@ -409,7 +421,9 @@ function entrer(exploration, monde) {
         camera: cameraDepart(plan.depart.angle),
         options: () => ({ sensibilite: radiansParPixel(jeu.options.sensibilite), inverser: jeu.options.inverser }),
         actif: () => !panneauOuvert(),
-        raccourcis: { interagir, carnet, autour, menu, ...(jeu.monde.compagnon ? { compagnon: demanderAuCompagnon } : {}) },
+        raccourcis: {
+            interagir, carnet, autour, menu, ...(jeu.monde.compagnon ? { compagnon: demanderAuCompagnon } : {}), ...(jeu.carte ? { carte: () => voirLaCarte() } : {}),
+        },
     });
     jeu.monde.suivreAutres(autresJoueurs);
     jeu.monde.demarrer(jeu.commandes, jeu.commandes.camera);
@@ -420,6 +434,9 @@ function entrer(exploration, monde) {
     exploration.equipe(membres());
     if (enGroupe()) jeu.debrancherVoix = brancherVoix(exploration.voix);
     majBandeau();
+    // Lieux de la carte autour du départ (#492) : découverts sans annonce (celle de l'arrivée les remplacerait)
+    jeu.carrefour = null;
+    decouvrirAutour({ annoncer: false });
     // Arrivée dans la destination : le lieu entre dans le carnet
     if (!jeu.carnet.lieux.includes(cleLieu(destination))) {
         jeu.carnet = visiter(jeu.carnet, destination, jeu.voyage);
@@ -507,11 +524,106 @@ function surChargementQuartier(etat) {
 }
 
 /**
- * « Voir sur la carte » d'un quartier fermé (#488) : le carnet, où la mission qui l'ouvre est listée (la mini-carte
- * viendra avec #492).
+ * « Voir sur la carte » d'un quartier fermé (#488) : la carte agrandie (#492), où le quartier et la mission qui l'ouvre
+ * sont listés ; sur une scène sans carte, le carnet (missions).
  */
 function voirSurLaCarte() {
-    carnet();
+    if (jeu.carte) voirLaCarte();
+    else carnet();
+}
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Carte, voyage rapide et plaques de rue (#492)
+ * ---------------------------------------------------------------------------------------------------------- */
+
+/** Carte de `destination` : { carte, url, mini, lieux }, ou null (petite scène, ou image de la carte non publiée). */
+function preparerCarte(destination) {
+    const carte = lireCarte(destination.scene);
+    if (!carte) return null;
+    let url = null;
+    try {
+        url = api.ressources.url(carte.image);
+    } catch (e) {
+        // Ressource non déclarée (manifeste pas à jour) : pas de carte plutôt qu'un plan vide
+        console.warn(`[${etatLocal.nom}] carte indisponible :`, e);
+        return null;
+    }
+    const mini = miniCarte(carte, url, { carte: () => voirLaCarte(), voyage: () => voirLaCarte({ voyageDabord: true }) });
+    return { carte, url, mini, lieux: lireLieux(destination.scene) };
+}
+
+/** Ce que montrent la mini-carte et la carte agrandie : joueur, lieux découverts, but de la mission, quartiers fermés. */
+function etatDeLaCarte() {
+    const decouverts = decouvertsDe(jeu.carnet, ici());
+    const q = quartiersIci();
+    const cible = jeu.marques.cible ? pointDe(jeu.marques.cible) : null;
+    return {
+        joueur: jeu.monde.etat,
+        lieux: jeu.carte.lieux.filter((l) => decouverts.includes(l.id)),
+        but: cible ? { x: cible.x, z: cible.z } : null,
+        fermes: q.fermes.map((f) => q.quartiers.find((x) => x.id === f.id)).filter(Boolean),
+    };
+}
+
+/** Lieux de la carte à portée du joueur : découverts (carnet), annoncés. */
+function decouvrirAutour({ annoncer: dire = true } = {}) {
+    if (!jeu.carte) return;
+    const nouveaux = lieuxDecouverts(jeu.carte.lieux, jeu.monde.etat, decouvertsDe(jeu.carnet, ici()));
+    if (!nouveaux.length) return;
+    jeu.carnet = decouvrir(jeu.carnet, ici(), nouveaux, jeu.voyage);
+    sauver();
+    if (dire) {
+        const noms = jeu.carte.lieux.filter((l) => nouveaux.includes(l.id)).map((l) => l.nom).join(', ');
+        annoncer(`Lieu découvert : ${noms}. Il est sur la carte${etatLocal.mobile ? '' : ' (M)'}, le voyage rapide peut vous y ramener.`);
+    }
+}
+
+/** Carte agrandie (M, la mini-carte, « Voir sur la carte ») ; `voyageDabord` : focus sur la liste « Voyage rapide ». */
+function voirLaCarte({ voyageDabord = false } = {}) {
+    if (!jeu.carte || panneauOuvert()) return;
+    avantPanneau();
+    const q = quartiersIci();
+    ouvrirCarte(jeu.carte.carte, jeu.carte.url, {
+        etat: etatDeLaCarte(),
+        destinations: destinationsRapides({
+            lieux: jeu.carte.lieux, quartiers: q.quartiers, fermes: q.fermes, decouverts: decouvertsDe(jeu.carnet, ici()), position: jeu.monde.etat,
+        }),
+        titre: ici().titre,
+        tactile: etatLocal.mobile,
+        voyageDabord,
+        surFermer: apresPanneau,
+        surVoyager: voyagerVers,
+    });
+}
+
+/** Voyage rapide vers `lieu` (découvert, quartier ouvert : la liste ne propose que ceux-là). */
+function voyagerVers(lieu) {
+    if (!jeu.monde) return;
+    jeu.monde.compagnon?.arreterGuide();
+    jeu.compagnon.guide = null;
+    jeu.monde.teleporter(lieu);
+    jeu.aPortee = null;
+    jeu.carrefour = null;
+    annoncer(`Voyage rapide : vous voici à ${lieu.nom}.`);
+    jeu.ecran.zone.focus({ preventScroll: true });
+}
+
+/** Plaques de rue des carrefours proches, au-dessus du sol ; le carrefour le plus proche est annoncé à l'arrivée. */
+function placerPlaques(etat) {
+    const plaques = ici().scene.plaques;
+    if (!plaques?.length) return;
+    const proches = panneauOuvert() ? [] : plaquesProches(plaques, etat).slice(0, 3);
+    jeu.ecran.plaques(proches.map((p) => ({
+        cle: `${p.x},${p.z}`,
+        noms: p.noms,
+        ecran: jeu.monde.projeter({ x: p.x, y: jeu.monde.sol(p.x, p.z) + 2.4, z: p.z }),
+    })));
+    const premier = proches[0] ?? null;
+    const cle = premier ? `${premier.x},${premier.z}` : null;
+    if (cle !== jeu.carrefour) {
+        jeu.carrefour = cle;
+        if (premier) annoncer(`Plaques : ${premier.noms.join(', ')}.`);
+    }
 }
 
 /** Après chaque image : repères, bouton d'action, annonce du point qui arrive à portée. */
@@ -529,6 +641,12 @@ function miseAJourInterface() {
     if (bulleFerme !== jeu.bulleFerme) {
         jeu.bulleFerme = bulleFerme;
         if (bulleFerme) annoncer(`${bulleFerme} Bouton Voir sur la carte.`);
+    }
+    // Carte (#492) : plaques de rue, lieux découverts en passant (leur annonce l'emporte sur celle des plaques), mini-carte
+    placerPlaques(etat);
+    if (jeu.carte) {
+        decouvrirAutour();
+        jeu.carte.mini.poser(etatDeLaCarte());
     }
     const proche = aPortee(etat, pointsDuJeu());
     jeu.ecran.reperes(autourDeMoi(etat, pointsDuJeu()).map((p) => ({
