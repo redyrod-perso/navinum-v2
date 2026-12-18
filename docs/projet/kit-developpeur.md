@@ -1593,6 +1593,20 @@ dépendances) et 2 à 3 s de build : huit jeux Phaser ≈ 2 min sans cache. Para
 les `package-lock.json` de tous les interactifs (`npm ci` tombe à 1 s par jeu), soit moins de 30 s pour huit jeux. Si
 cela ne suffit plus : ne reconstruire que les jeux dont le dossier a changé (moteurs partagés compris).
 
+## Jeu multijoueur : sa partie automatique à 2 joueurs (#456)
+
+**Tout nouveau jeu multijoueur a son plan et son script de partie à 2**, lancés avant sa recette (et après chaque
+ticket qui touche son multijoueur) : `tests/parties/plans/<jeu>.md` (le scénario : entrée par code et par lien, départ
+commun, une action de chaque joueur vue par l'autre, veille et rechargement, fin identique), puis
+`tests/parties/specs/<jeu>.spec.js`, à partir des helpers génériques de `tests/parties/lib/navinum.js`. Lancement :
+`bin/parties-test <jeu>` (voir `tests/parties/README.md`). Pour que le script trouve ses repères, gardez des libellés
+et des rôles accessibles stables (boutons nommés, compteurs lisibles) : ce sont eux que lit le script, comme un
+lecteur d'écran.
+Jeu dessiné dans un canvas (Phaser, Babylon) : ce qui se passe dans le canvas (position d'un autre joueur, objet
+déplacé) se lit dans le temps réel reçu par l'autre page (`tempsReel`, `deplacementVu` des helpers) ; donnez un type
+stable à vos signaux (`pos`, `position`). Ce qui ne se voit ni dans la page ni dans le temps réel (une caisse
+rangée, une énigme résolue au bout d'un trajet) n'est pas encore couvert : c'est la limite actuelle de l'outil.
+
 ## Smartphones : portrait et paysage (règles, retours de recette du 30/11)
 
 Un jeu Navinum se joue autant sur téléphone que sur borne ou ordinateur. **Le paysage d'abord** : c'est là que la

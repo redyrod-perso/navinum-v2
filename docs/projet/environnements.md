@@ -281,6 +281,24 @@ rien ne change : une PR par ticket vers `main`, CI obligatoire.
   `docs/projet/contrat-lancement.md`). Ce qui reste valable d'une spec rejoint le fichier du domaine dans
   `docs/projet/` avant que la spec soit livrée.
 
+### Parties automatiques à 2 joueurs (#456)
+
+`bin/parties-test [jeu…]` fait jouer chaque jeu par deux vrais navigateurs sans écran (Playwright, Chrome du système),
+contre un Navinum d'essai : multijoueur, jouabilité, performances (aussi en 4G simulée et processeur ×4). **À la
+demande seulement** (avant une recette multijoueur, après un ticket qui touche le multijoueur ou un jeu), **jamais en
+CI**. Détails, lecture du rapport et ajout d'un jeu : `tests/parties/README.md` ; un plan par jeu dans
+`tests/parties/plans/`.
+
+- **Serveur d'essai** : conteneur jetable de l'image de l'application sur le worktree (`--user`, base dédiée, jamais
+  la base de dev), comme pour les autres essais ; `NAVINUM_URL` donne son adresse (port 8012 par défaut) et
+  `NAVINUM_CONTENEUR` son nom, pour charger les jeux de données nécessaires. Une adresse qui n'est ni locale ni de test
+  est refusée.
+- **Joueurs** : des invités créés par l'API, remis au jeu comme par le portail (joueur conservé par la librairie sur le
+  sous-domaine des interactifs) ; aucun passage par la page de connexion.
+- **Lire un échec** : `tests/parties/resultats/rapport-<date>.md` (un tableau par jeu, mesures hors seuil marquées
+  ⚠️), puis la trace de la partie (`npx playwright show-trace`). Un échec attendu (ticket ouvert) est marqué
+  `test.fail` avec son numéro.
+
 ### Logs du temps réel (#425)
 
 Les logs de Mercure et du temps réel passent en premier pour comprendre un incident de partie (un joueur qui ne reçoit

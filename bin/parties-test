@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Parties automatiques à 2 joueurs (#456) : multijoueur, jouabilité et performances, dans deux navigateurs sans écran
+# (Playwright, Chrome du système) contre un Navinum d'essai. À LA DEMANDE seulement (avant une recette multijoueur, ou
+# après un ticket qui touche le multijoueur ou un jeu), jamais en CI. Détails : tests/parties/README.md.
+#
+# Usage : bin/parties-test [jeu…]      jeux : quiz, devoilement, sept-differences, malle, archives, worldtrip
+#                                     (tous par défaut)
+# Variables :
+#   NAVINUM_URL               Navinum d'essai (défaut http://localhost:8012) ; toute adresse non locale est refusée
+#   NAVINUM_INTERACTIFS_URL   sous-domaine des interactifs (défaut : interactif.<hôte de NAVINUM_URL>)
+#   NAVINUM_CONTENEUR         conteneur du serveur d'essai : s'il est donné, les jeux de données nécessaires y sont
+#                             chargés d'abord (bin/console app:jeu charger) ; sinon, à charger soi-même
+#   NAVINUM_CHROME            autre exécutable de Chrome ou Chromium (défaut : Chrome du système)
+# Résultat : tests/parties/resultats/rapport-<date>.md (et traces des échecs), hors git. Code de sortie de Playwright.
+set -euo pipefail
+
+racine="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+cd "$racine/tests/parties"
+
+url="${NAVINUM_URL:-http://localhost:8012}"
+hote="$(printf '%s' "$url" | sed -E 's#^[a-z]+://([^/:]+).*#\1#')"
+case "$hote" in
+    localhost|127.0.0.1|*.localhost|*.test) ;;
+    *) echo "Adresse refusée : $url. Les parties de test ne tournent que sur un Navinum local ou de test." >&2; exit 2 ;;
+esac
+
+# Jeu → jeu de données qui l'installe (data/jeux/<nom>)
+declare -A donnees=([quiz]=test-minimal [devoilement]=parties-test [sept-differences]=parties-test [malle]=parties-test [archives]=archives-oubliees [worldtrip]=worldtrip)
+jeux=("$@")
+[ ${#jeux[@]} -eq 0 ] && jeux=("${!donnees[@]}")
+specs=()
+for jeu in "${jeux[@]}"; do
+    [ -f "specs/$jeu.spec.js" ] || { echo "Jeu sans script de partie : $jeu (voir tests/parties/specs/)" >&2; exit 2; }
+    specs+=("specs/$jeu.spec.js")
+done
+
+if [ -n "${NAVINUM_CONTENEUR:-}" ]; then
+    for nom in $(for jeu in "${jeux[@]}"; do echo "${donnees[$jeu]}"; done | sort -u); do
+        echo "Jeu de données $nom…"
+        docker exec "$NAVINUM_CONTENEUR" php bin/console app:jeu charger "$nom" -q
+    done
+else
+    echo "NAVINUM_CONTENEUR non réglé : jeux de données supposés chargés ($(for j in "${jeux[@]}"; do printf '%s ' "${donnees[$j]}"; done))."
+fi
+
+[ -d node_modules ] || npm ci --silent
+NAVINUM_URL="$url" exec npx playwright test "${specs[@]}"
