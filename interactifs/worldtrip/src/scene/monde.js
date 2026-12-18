@@ -40,6 +40,7 @@ import {
 import {
     HAUTEUR_TETE, arreterGuide, faireGeste, guider, nouveauCompagnon, pasCompagnon,
 } from '../logique/compagnon.js';
+import { creerVie } from './vie.js';
 
 const MODELES = ['modeles/personnage.glb', 'modeles/objets.glb'];
 /** Compagnon de voyage (#484), chargé avec les autres modèles quand il est là (voyage seul). */
@@ -69,7 +70,7 @@ const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
  * obstacles pour le personnage, entrées barrées (couleur `couleurs.barriere`) ; `fermerQuartiers()` les change.
  */
 export async function creerMonde(canvas, {
-    mobile, reduit, qualite, couleur, couleurs = {}, scene: planDeBase, points = [], ramasses = [], rang = 0, compagnon = null,
+    mobile, reduit, qualite, sansVie = false, couleur, couleurs = {}, scene: planDeBase, points = [], ramasses = [], rang = 0, compagnon = null,
     ressource, onProgres, onQualite, onIps, onImage, onCompagnon, onQuartier, fermes: fermesDeDepart = [],
 }) {
     const quartiers = lireQuartiers(planDeBase);
@@ -254,6 +255,12 @@ export async function creerMonde(canvas, {
         }
     }
 
+    // Vie de la ville (#494, src/scene/vie.js) : passants, bateaux qui tanguent, pavillons, vapeurs, mouettes
+    // `sansVie` (`?sansvie`, essais) : sans elle, pour mesurer son coût
+    const vieVille = plan.vie && !sansVie ? creerVie(scene, {
+        plan, perso, sol, lineaire, decors: conteneurs.slice(0, decors.length), babylon: { Matrix, CreateBox, Mesh, PBRMaterial },
+    }) : null;
+
     // Ferry-boat (#492, src/logique/ferry.js) : un bateau fait de boîtes (coque, pont, tendelet sur quatre montants),
     // à quai au premier embarcadère, puis là où il a accosté
     const ferry = lireFerry(plan);
@@ -410,6 +417,7 @@ export async function creerMonde(canvas, {
             eaux.push(m);
             if (!effets) m.emissiveColor = Color3.Black();
         }
+        vieVille?.ajouterDecor(conteneur); // ses barques et voiliers tanguent aussi
     };
     const montrerVersion = (id, version) => {
         const d = decorQuartiers[id];
@@ -484,6 +492,7 @@ export async function creerMonde(canvas, {
         scene.fogEnd = distance;
         effets = cran.effets && !mouvementsReduits;
         if (!effets) for (const m of eaux) m.emissiveColor = Color3.Black();
+        vieVille?.regler(cran, mouvementsReduits); // passants et mouettes selon le cran, arrêtés en mouvements réduits
         onQualite?.(cran);
     };
     appliquer(debit.cran);
@@ -584,6 +593,7 @@ export async function creerMonde(canvas, {
         placer();
         placerLointain(maintenant);
         placerAutres(maintenant);
+        vieVille?.image(maintenant / 1000, camera.position);
         if (effets) {
             const v = 0.25 + 0.2 * Math.sin(maintenant / 600);
             for (const m of eaux) teinteEau.scaleToRef(v, m.emissiveColor);
@@ -628,6 +638,8 @@ export async function creerMonde(canvas, {
         teindre,
         /** Scène Babylon.js (essais : `window.worldtrip.jeu.monde.scene` avec `?debug`). */
         scene,
+        /** Vie de la ville (#494), pour les essais (`?debug`) : `vie.compte` ; null sans `vie` dans le plan. */
+        vie: vieVille,
         /** Lance la boucle de rendu : `commandes` = { direction(), course() }, `cameraJoueur` = { etat() }. */
         demarrer(sourceCommandes, cameraJoueur) {
             commandes = sourceCommandes;

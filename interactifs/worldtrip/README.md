@@ -48,7 +48,8 @@ blender -b -P outils/blender/compagnon.py           # compagnon et animations �
   octets reçus des modèles ; un pas par modèle quand le serveur les compresse sans en donner la taille, #385), rappel des commandes, « Entrer » une fois prêt. Le moteur (3 Mo) est chargé à la demande
   (`import()`) : l'écran de chargement s'affiche aussitôt.
 - Paramètres d'essai : `?ips` (images par seconde et cran affichés), `?qualite=basse|haute` (l'emporte sur le réglage
-  du menu), `?debug` (`window.worldtrip` : état du personnage, de la caméra et du jeu).
+  du menu), `?debug` (`window.worldtrip` : état du personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la
+  ville, #494 : mesure de son coût).
 
 ## Lot 1, partie 2/2
 
@@ -767,6 +768,47 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   `JeuWorldTripGamificationTest` (la médaille avec tous les monuments, une seule fois, rien pour un compte incomplet
   ou une autre scène). Manifeste **0.22.0**.
 
+## Lot 7, partie 8/8 : vie de la ville (#494)
+
+- **Section `vie` du plan** (`src/logique/vie.js`, sans Babylon.js, testé ; affichage dans `src/scene/vie.js`) :
+  `trajets` des passants (polylignes `[[x, z], …]`), `vapeurs` amarrés `{ x, z, angle }`, cercles des `mouettes`
+  `{ x, z, rayon, hauteur }` ; teintes dans `couleurs` (`vapeur`, `superstructure`, `cheminee`, `fumee`, `mouette`,
+  `pavillon`). Une scène sans `vie` (marché, village) n'a rien de tout cela. Tout est fonction du temps : rien n'est
+  mémorisé d'une image à l'autre, ni envoyé aux autres joueurs (chacun voit sa propre foule).
+- **Marseille** : 5 trajets sur les quais (quai des Belges, quai du Port jusqu'à l'embarcadère du ferry-boat, Rive-Neuve,
+  place aux Huiles) et la Canebière, **libres d'obstacles** (vérifié sur les vrais terrains) ; deux vapeurs de 1880 dans
+  le bassin (coque noire, rouf, cheminée rouge à bande noire, deux mâts, pavillon) ; trois cercles de mouettes.
+- **Passants** : aller-retour sur leur trajet, plus lents que le joueur (1 à 1,4 m/s), en costumes de 1880 (portefaix,
+  poissonnière, officier, cordier, marchande). Une **silhouette** par costume : copie du personnage dont les pièces
+  sont fusionnées en un maillage caché, son squelette joue la marche à la vitesse de ses passants (pas de pied qui
+  glisse) ; chaque passant en est une **instance** (un maillage par passant). Ils traversent le joueur (ce ne sont pas
+  des obstacles) et ne parlent pas.
+- **Nombre selon le cran de qualité** (`FOULE`) : passants 32 / 20 / 12 / 6 et mouettes 10 / 6 / 4 / 0 en « haute »,
+  « moyenne », « basse », « minimale ». Une baisse de cran retire des passants sans déplacer les autres.
+- **Décor vivant** : barques et voiliers des modèles des quartiers (nœuds `q<n>-barque-…`, `q<n>-voilier-…` de
+  `outils/blender/marseille.py`, y compris ceux d'un quartier chargé plus tard) **tanguent** (roulis, tangage,
+  pilonnement, déphasés par bateau ; les grands voiliers moins) à moins de 110 m de la caméra, figés droits au-delà ;
+  une flamme claque au vent en haut du grand mât de chaque voilier et à l'arrière des vapeurs ; les **mouettes**
+  planent en rond ; la **fumée** des vapeurs (7 bouffées cubiques par cheminée) monte, grossit, dérive sous le vent et se
+  dissout ; l'**eau qui scintille** reste l'effet des crans « haute » et « moyenne » (#373).
+- **Mouvements réduits** (`prefers-reduced-motion` ou réglage du menu) : passants **immobiles** à leur place, au
+  repos ; bateaux droits et pavillons arrêtés ; pas de mouettes ; panache de fumée figé.
+- **Mesures** (Chrome sans écran, processeur graphique du poste, ressources servies en local, `?scene=marseille`
+  au départ ; `?sansvie` coupe la vie de la ville pour comparer) :
+
+  | | Sans la vie de la ville | Avec |
+  |---|---|---|
+  | Ordinateur 1280 × 800, « haute » | 60 i/s (≈ 405 sans synchronisation verticale), 1,5 ms de processeur par image | 60 i/s (≈ 290), 2,5 ms |
+  | Téléphone émulé 812 × 375, processeur ralenti 4 fois, « basse » | 30 i/s (le plafond), 6,1 ms | 30 i/s (le plafond), 8,2 ms |
+
+  Le surcoût vient surtout des cinq squelettes animés et des instances (une par passant après fusion des pièces : avec
+  une instance par pièce, 3 ms sur ordinateur). Le moteur `vendor-babylon` du build ne change pas (`src/scene/vie.js` reçoit
+  ses classes de `monde.js`). Non mesuré : un vrai téléphone.
+- **Tests** : `tests/vie.test.js` (nombre de passants et de mouettes selon le cran, mouvements réduits : foule
+  immobile, bateaux et pavillons arrêtés, fumée figée ; aller-retour sur un trajet et cap ; houle bornée ; vol en rond ;
+  bouffée ; lecture sûre de `vie` ; Marseille : trajets libres d'obstacles et vapeurs dans l'eau sur les vrais
+  terrains). Manifeste **0.23.0**. Socle : rien.
+
 ## Organisation
 
 ```text
@@ -794,10 +836,14 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille
   ferry.js        ferry-boat (#492) : plan relu, passeurs, traversée permise (quartiers fermés), mouvement du bateau,
                   places à bord
+  vie.js          vie de la ville (#494) : passants et mouettes selon le cran, trajets des passants, houle, pavillons,
+                  vol des mouettes, fumée ; arrêt en mouvements réduits
 src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obstacles, emplacements, texte, couleurs),
                   lu aussi par outils/blender/<id>.py (modèle et collisions ne peuvent pas diverger) ; index.js
 src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, PNJ (apparences), autres joueurs, objets, caméra, trajets,
                           projection des repères, boucle de rendu, qualité
+src/scene/vie.js          Babylon.js : vie de la ville (#494) : passants (instances de silhouettes animées), bateaux du décor
+                          qui tanguent, pavillons, vapeurs et fumée, mouettes
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
 src/ecrans/       chargement, exploration (HUD, bandeau de mission, repères, bouton d'action, joystick), panneau (<dialog>),
                   interactions (dialogue, fiche, carnet et ses onglets, autour de moi), missions (mission confiée, étape,
