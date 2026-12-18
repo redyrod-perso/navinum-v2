@@ -2,10 +2,13 @@
 
 namespace App\Tests\Functional;
 
+use App\Entity\Exposition;
+use App\Entity\Interactif;
 use App\Portail\EnCeMoment;
 use App\Schedule;
 use App\Tests\Traits\JoueursTrait;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Console\Messenger\RunCommandMessage;
@@ -84,20 +87,74 @@ class PresencePortailTest extends WebTestCase
         return json_decode((string) base64_decode(strtr(explode('.', $jwt)[1], '-_', '+/')), true)['mercure']['payload'] ?? [];
     }
 
+    /** Exposition et interactif enregistrés (l'exposition finie hier si `$finie`) ; renvoie [exposition, interactif]. */
+    private function lieux(bool $finie = false): array
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $s = bin2hex(random_bytes(3));
+        $expo = (new Exposition())->setLibelle("Expo présence $s")->setEndAt($finie ? new \DateTimeImmutable('yesterday') : null);
+        $jeu = (new Interactif())->setLibelle("Jeu présence $s");
+        $em->persist($expo);
+        $em->persist($jeu);
+        $em->flush();
+
+        return [$expo->getId()->toRfc4122(), $jeu->getId()->toRfc4122()];
+    }
+
     public function testAbonnementPorteLeVisiteurEtLeLieu(): void
     {
         [$jeton, $id] = $this->compte('Malo', false);
-        $r = $this->appel('POST', '/api/portail/presence/abonnement', $jeton, ['exposition' => $this->expo, 'interactif' => strtoupper($this->jeu)]);
+        [$expo, $jeu] = $this->lieux();
+        $r = $this->appel('POST', '/api/portail/presence/abonnement', $jeton, ['exposition' => $expo, 'interactif' => strtoupper($jeu)]);
         $this->assertSame(200, $r['status'], $r['brut']);
         $this->assertSame(EnCeMoment::TOPIC, $r['body']['mercure']['topic']);
-        $this->assertSame(['visiteur' => $id, 'exposition' => $this->expo, 'interactif' => $this->jeu], self::payloadJwt($r['body']['mercure']['jeton']));
+        $this->assertSame(['visiteur' => $id, 'exposition' => $expo, 'interactif' => $jeu], self::payloadJwt($r['body']['mercure']['jeton']));
 
         $anonyme = $this->appel('POST', '/api/portail/presence/abonnement', null, ['exposition' => 'pas-un-uuid']);
         $this->assertSame(200, $anonyme['status']);
-        $this->assertSame(['visiteur' => null, 'exposition' => null, 'interactif' => null], self::payloadJwt($anonyme['body']['mercure']['jeton']), 'non connecté : compte dans les nombres');
+        $payload = self::payloadJwt($anonyme['body']['mercure']['jeton']);
+        $this->assertSame(['visiteur' => null, 'exposition' => null, 'interactif' => null], array_diff_key($payload, ['source' => 0]), 'non connecté : compte dans les nombres');
         $this->assertSame(200, $this->appel('POST', '/api/portail/presence/abonnement')['status'], 'corps facultatif');
         $this->client->request('POST', '/api/portail/presence/abonnement', content: '[pas du json');
         $this->assertSame(400, $this->client->getResponse()->getStatusCode());
+    }
+
+    /** #497 : le jeton ne porte que des lieux du musée (exposition enregistrée et pas finie, interactif enregistré). */
+    public function testAbonnementNeRetientQueDesLieuxDuMusee(): void
+    {
+        [$jeton] = $this->compte('Nina', false);
+        [$finie, $jeu] = $this->lieux(true);
+        foreach ([[$this->expo, $this->jeu], [$finie, null]] as [$exposition, $interactif]) {
+            $r = $this->appel('POST', '/api/portail/presence/abonnement', $jeton, ['exposition' => $exposition, 'interactif' => $interactif]);
+            $this->assertSame(200, $r['status'], $r['brut']);
+            $payload = self::payloadJwt($r['body']['mercure']['jeton']);
+            $this->assertSame([null, null], [$payload['exposition'], $payload['interactif']], 'lieu inconnu ou exposition finie : au musée seulement');
+        }
+        $r = $this->appel('POST', '/api/portail/presence/abonnement', $jeton, ['exposition' => $finie, 'interactif' => $jeu]);
+        $this->assertSame([null, $jeu], [self::payloadJwt($r['body']['mercure']['jeton'])['exposition'], self::payloadJwt($r['body']['mercure']['jeton'])['interactif']]);
+    }
+
+    /** #497 : sans connexion, le jeton porte une empreinte de l'adresse (jamais l'adresse), commune à un même réseau. */
+    public function testAbonnementSansConnexionPorteUneEmpreinteDeLAdresse(): void
+    {
+        $source = function (string $adresse): ?string {
+            $this->client->request('POST', '/api/portail/presence/abonnement', server: ['REMOTE_ADDR' => $adresse, 'CONTENT_TYPE' => 'application/json'], content: '{}');
+            $this->assertSame(200, $this->client->getResponse()->getStatusCode());
+            $jwt = json_decode((string) $this->client->getResponse()->getContent(), true)['mercure']['jeton'];
+            $this->assertStringNotContainsString($adresse, (string) base64_decode(strtr(explode('.', $jwt)[1], '-_', '+/')));
+
+            return self::payloadJwt($jwt)['source'] ?? null;
+        };
+        $a = $source('192.0.2.10');
+        $this->assertNotNull($a);
+        $this->assertSame($a, $source('192.0.2.10'));
+        $this->assertNotSame($a, $source('192.0.2.11'));
+        $this->assertSame($source('2001:db8:1:2::1'), $source('2001:db8:1:2:ffff::9'), 'même réseau /64');
+        $this->assertNotSame($source('2001:db8:1:2::1'), $source('2001:db8:1:3::1'));
+
+        [$jeton] = $this->compte('Iris', false);
+        $r = $this->appel('POST', '/api/portail/presence/abonnement', $jeton);
+        $this->assertArrayNotHasKey('source', self::payloadJwt($r['body']['mercure']['jeton']), 'visiteur connecté : compté une fois, sans empreinte');
     }
 
     public function testNombresPublicsSansDonneePersonnelle(): void

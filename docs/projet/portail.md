@@ -125,7 +125,11 @@
   - **Collecte** : chaque page (portail, jeu) demande `POST /api/portail/presence/abonnement` `{ exposition?, interactif? }`
     (Bearer facultatif ; 120/min par visiteur connecté, sinon 600/min par adresse : les visiteurs d'un musée sortent souvent
     par la même adresse) et s'abonne au canal Mercure `/navinum/presence` ; le jeton porte, signé par le
-    serveur, `{ visiteur, exposition, interactif }` (visiteur null sans connexion). Le hub sait qui est abonné ; la page
+    serveur, `{ visiteur, exposition, interactif }` (visiteur null sans connexion). Seuls les lieux du musée comptent
+    (#497) : une exposition enregistrée et pas finie, un interactif enregistré ; un autre identifiant est ignoré (la page
+    compte au musée seulement). Sans connexion, le jeton porte aussi `source`, empreinte de l'adresse (réseau /64 en
+    IPv6 ; jamais l'adresse) : les pages sans connexion d'une même source comptent **100 fois au plus**
+    (`EnCeMoment::ANONYMES_PAR_ADRESSE`). Le hub sait qui est abonné ; la page
     fermée, l'abonnement disparaît : **rien n'est gardé après le départ** (ni table, ni journal des visiteurs : la ligne
     `presence` du journal temps réel ne porte que des noms de joueurs, ici aucun). Côté navigateur :
     `api.presence.suivre({ exposition, interactif }, callback)` de la librairie (0.59.0) ; les nombres sont lus tout de
