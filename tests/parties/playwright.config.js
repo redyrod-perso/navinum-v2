@@ -17,7 +17,12 @@ export default defineConfig({
     reporter: [['list'], ['./lib/rapport.js']],
     use: {
         // Chrome du système (aucun téléchargement à l'exécution) ; NAVINUM_CHROME pour un autre exécutable
-        ...(process.env.NAVINUM_CHROME ? { launchOptions: { executablePath: process.env.NAVINUM_CHROME } } : { channel: 'chrome' }),
+        ...(process.env.NAVINUM_CHROME ? {} : { channel: 'chrome' }),
+        // WebGL sans carte graphique (rendu logiciel SwiftShader) : jeux en 3D (WorldTrip)
+        launchOptions: {
+            ...(process.env.NAVINUM_CHROME ? { executablePath: process.env.NAVINUM_CHROME } : {}),
+            args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+        },
         // Une action (clic, saisie) qui n'aboutit pas échoue vite, au lieu d'attendre la fin de la partie
         actionTimeout: 15_000,
         screenshot: 'only-on-failure',

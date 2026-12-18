@@ -200,6 +200,22 @@ export async function attendreEvenement(suivi, filtre, { depuis = 0, timeout = 1
     return trouve.t;
 }
 
+/**
+ * Déplacement vu par un autre joueur (jeux en canvas) : `emetteur` tient la touche `touche` pendant `duree` ms ; rend
+ * le délai (ms) entre l'appui et la première position **nouvelle** de l'émetteur reçue par `suivi` (le temps réel
+ * d'un autre joueur, {@link tempsReel}). `type` : type du signal de position du jeu (`pos`, `position`…).
+ */
+export async function deplacementVu(emetteur, suivi, { type, touche = 'ArrowRight', duree = 800 } = {}) {
+    const deLui = (ev) => ev.type === 'partie.signal' && ev.donnees?.joueur === emetteur.pseudo && ev.donnees?.type === type;
+    const avant = JSON.stringify(suivi.evenements.filter(deLui).at(-1)?.donnees?.donnees ?? null);
+    const debut = Date.now();
+    await emetteur.page.keyboard.down(touche);
+    await emetteur.page.waitForTimeout(duree);
+    await emetteur.page.keyboard.up(touche);
+    const recu = await attendreEvenement(suivi, (ev) => deLui(ev) && JSON.stringify(ev.donnees.donnees) !== avant, { depuis: debut });
+    return recu - debut;
+}
+
 /** Images par seconde mesurées pendant `duree` ms (requestAnimationFrame). */
 export async function imagesParSeconde(page, duree = 2_000) {
     return page.evaluate((d) => new Promise((resolve) => {

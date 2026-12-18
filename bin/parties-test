@@ -3,7 +3,8 @@
 # (Playwright, Chrome du système) contre un Navinum d'essai. À LA DEMANDE seulement (avant une recette multijoueur, ou
 # après un ticket qui touche le multijoueur ou un jeu), jamais en CI. Détails : tests/parties/README.md.
 #
-# Usage : bin/parties-test [jeu…]      jeux : quiz, devoilement, sept-differences (tous par défaut)
+# Usage : bin/parties-test [jeu…]      jeux : quiz, devoilement, sept-differences, malle, archives, worldtrip
+#                                     (tous par défaut)
 # Variables :
 #   NAVINUM_URL               Navinum d'essai (défaut http://localhost:8012) ; toute adresse non locale est refusée
 #   NAVINUM_INTERACTIFS_URL   sous-domaine des interactifs (défaut : interactif.<hôte de NAVINUM_URL>)
@@ -24,7 +25,7 @@ case "$hote" in
 esac
 
 # Jeu → jeu de données qui l'installe (data/jeux/<nom>)
-declare -A donnees=([quiz]=test-minimal [devoilement]=parties-test [sept-differences]=parties-test)
+declare -A donnees=([quiz]=test-minimal [devoilement]=parties-test [sept-differences]=parties-test [malle]=parties-test [archives]=archives-oubliees [worldtrip]=worldtrip)
 jeux=("$@")
 [ ${#jeux[@]} -eq 0 ] && jeux=("${!donnees[@]}")
 specs=()

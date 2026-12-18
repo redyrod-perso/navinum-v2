@@ -70,7 +70,7 @@ les réutilise alors et ne les retire jamais. `--dry-run` montre la liste avant 
 | `rangement-voyage` | « La malle à ranger » (#348), le port de Marseille vers 1880 : interactif, 8 zones, 15 marchandises et 8 pages de carnet dans la configuration du placement (zone, fiche, indices et pages secrets : le serveur tire les objets de chaque entrepôt, juge chaque caisse et répartit les pages ; textes à valider par le musée), exposition et parcours | dev, prod, test |
 | `worldtrip` | « WorldTrip » (#373, missions #392) : interactif, exposition « Le tour du monde en 3D » et deux parcours, deux voyages : le marché (Rosa, deux objets) et la mission de Rosa (un quiz devant les citrons, un dialogue, l'amphore à rapporter), puis le village côtier et la mission de Marco (un dialogue, son filet à rapporter) ; bonne réponse, indices et explication de chaque étape secrets, réplique du compagnon (#484) publique aux étapes de Rosa | dev, prod, test |
 | `test-minimal` | Une exposition, un parcours avec le quiz, deux médailles, une image | test, dev |
-| `parties-test` | Parties automatiques à 2 joueurs (#456, `bin/parties-test`) : un parcours où Dévoilement (2 manches de 20 s) et 7 différences (une scène, course de 90 s) sont placés en configuration courte ; interactifs partagés, jamais modifiés | dev, test |
+| `parties-test` | Parties automatiques à 2 joueurs (#456, `bin/parties-test`) : un parcours où Dévoilement (2 manches de 20 s), 7 différences (une scène, course de 90 s) et la Malle à ranger (un entrepôt de 30 s) sont placés en configuration courte ; interactifs partagés, jamais modifiés | dev, test |
 
 ## Garanties
 

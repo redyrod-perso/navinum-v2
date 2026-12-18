@@ -1561,6 +1561,10 @@ commun, une action de chaque joueur vue par l'autre, veille et rechargement, fin
 `bin/parties-test <jeu>` (voir `tests/parties/README.md`). Pour que le script trouve ses repères, gardez des libellés
 et des rôles accessibles stables (boutons nommés, compteurs lisibles) : ce sont eux que lit le script, comme un
 lecteur d'écran.
+Jeu dessiné dans un canvas (Phaser, Babylon) : ce qui se passe dans le canvas (position d'un autre joueur, objet
+déplacé) se lit dans le temps réel reçu par l'autre page (`tempsReel`, `deplacementVu` des helpers) ; donnez un type
+stable à vos signaux (`pos`, `position`). Ce qui ne se voit ni dans la page ni dans le temps réel (une caisse
+rangée, une énigme résolue au bout d'un trajet) n'est pas encore couvert : c'est la limite actuelle de l'outil.
 
 ## Smartphones : portrait et paysage (règles, retours de recette du 30/11)
 

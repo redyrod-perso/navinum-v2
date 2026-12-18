@@ -51,3 +51,9 @@ DevTools, la page n'est pas modifiée).
 | Quiz | `plans/quiz.md` | `test-minimal` | 7 min |
 | Dévoilement | `plans/devoilement.md` | `parties-test` | 8 min |
 | 7 différences | `plans/sept-differences.md` | `parties-test` | 1 min |
+| Malle à ranger | `plans/malle.md` | `parties-test` | 2 min |
+| Archives oubliées | `plans/archives.md` | `archives-oubliees` | 1 min |
+| WorldTrip | `plans/worldtrip.md` | `worldtrip` | 1 min |
+
+Échecs attendus (tickets ouverts) : #505 (quiz, reprise après rechargement), #506 (Malle, même joueur dans deux
+onglets).
