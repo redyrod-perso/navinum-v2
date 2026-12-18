@@ -20,7 +20,6 @@ import '@babylonjs/loaders/glTF/2.0/Extensions/KHR_mesh_quantization'; // modèl
 import { Tools } from '@babylonjs/core/Misc/tools';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 
 import { obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
@@ -343,13 +342,20 @@ export async function creerMonde(canvas, {
         LoadAssetContainerAsync(ressource(plan.lointain), scene).then((conteneur) => {
             if (arrete) return;
             conteneur.addAllToScene();
-            const racine = new TransformNode('lointain', scene);
-            for (const n of conteneur.rootNodes) n.parent = racine;
-            const { min, max } = racine.getHierarchyBoundingVectors(true);
+            // Centre du modèle à l'échelle réelle : boîtes des seuls maillages qui ont des sommets
+            const min = new Vector3(Infinity, Infinity, Infinity);
+            const max = new Vector3(-Infinity, -Infinity, -Infinity);
             for (const m of conteneur.meshes) {
                 m.isPickable = false;
                 m.applyFog = false;
+                if (!m.getTotalVertices()) continue;
+                m.computeWorldMatrix(true); // met aussi à jour sa boîte dans le monde
+                const boite = m.getBoundingInfo().boundingBox;
+                Vector3.CheckExtends(boite.minimumWorld, min, max);
+                Vector3.CheckExtends(boite.maximumWorld, min, max);
             }
+            const racine = new Mesh('lointain', scene); // nœud parent vide (sans géométrie)
+            for (const n of conteneur.rootNodes) n.parent = racine;
             lointain = { racine, centre: min.add(max).scale(0.5), ors: conteneur.materials.filter((m) => m.name === 'or') };
         }).catch(() => {});
     }
