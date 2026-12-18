@@ -8,11 +8,12 @@ use App\Entity\Medaille;
 use App\Entity\Parcours;
 use App\Entity\VisiteurMedaille;
 use App\Entity\Xp;
+use App\Gamification\GamificationService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
-/** Gamification de bout en bout : événement → XP et médailles selon les règles de l'interactif. */
+/** Gamification : valeurs contrôlées d'une fin de partie → XP et médailles selon les règles de l'interactif. */
 class GamificationTest extends WebTestCase
 {
     private KernelBrowser $client;
@@ -62,12 +63,19 @@ class GamificationTest extends WebTestCase
         return [$token->getToken(), $visiteurToken];
     }
 
-    private function evenement(string $launch, array $payload): array
+    /**
+     * Fin de partie dont `$valeurs` sont les valeurs contrôlées par le serveur : seules celles-ci comptent pour les
+     * récompenses (#477 ; contrôle des valeurs par l'API : RecompensesControleesTest, SessionScoreTest).
+     */
+    private function evenement(string $launch, array $valeurs): array
     {
-        $this->client->jsonRequest('POST', "/api/launch/$launch/events", ['type' => 'quiz.completed', 'payload' => $payload]);
-        $this->assertResponseStatusCodeSame(202);
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->clear(); // le client a redémarré le noyau : entités relues dans le conteneur courant
+        $token = $em->getRepository(LaunchToken::class)->findOneBy(['token' => $launch]);
 
-        return json_decode($this->client->getResponse()->getContent(), true);
+        return ['gamification' => static::getContainer()->get(GamificationService::class)->apply(
+            $token->getInteractif(), $token->getVisiteur(), 'quiz.completed', $valeurs, 'launch:'.substr($launch, 0, 16),
+        )];
     }
 
     public function testPartieParfaiteRapporteXpEtMedaille(): void

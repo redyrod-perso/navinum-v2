@@ -19,8 +19,8 @@ use Symfony\Component\Routing\Attribute\Route;
  *   compte parmi les présents ; corps facultatif `{ exposition, interactif }` (où est la page). Bearer visiteur
  *   facultatif (sans lui, la page compte pour un visiteur). 120 par minute et par visiteur connecté ; sans Bearer, 600
  *   par minute et par adresse (les visiteurs d'un musée partagent souvent la même adresse).
- * - GET  /api/portail/presence → { disponible, musee, expositions: {id: n}, interactifs: {id: n} } : nombres seulement,
- *   pour tous (public).
+ * - GET  /api/portail/presence → { disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties } : nombres
+ *   seulement, pour tous (public) ; `parties` = parties ouvertes (#498, liste : `/api/portail/parties-ouvertes`).
  * - GET  /api/portail/presence/visibles?exposition=&interactif=&q= → { disponible, total, joueurs: [{ cle, pseudo, avatar,
  *   avatarReglages, expositions, interactifs, enPartie, partie }] } : visiteurs qui se montrent aux autres (`cle` : pour
  *   les inviter, #426, propre au demandeur) ; Bearer d'un

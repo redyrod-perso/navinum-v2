@@ -1,0 +1,16 @@
+# Plan de partie : Quiz (#456)
+
+Script : `specs/quiz.spec.js`. Jeu de données : `test-minimal` (thème « Histoire », 10 questions). Deux joueurs invités,
+Alice (A, hôte) et Bruno (B), chacun dans son navigateur.
+
+| Partie | Déroulé | Vérifié | Mesuré (seuil proposé) |
+|---|---|---|---|
+| À 2 par le code | A crée, B saisit le code ; A lance (thème Histoire) ; à chaque question, les deux répondent | même question chez les deux, même classement à la fin, aucune erreur dans la console | chargement (3 s), entrée de B vue par A (1,5 s), écart de départ (1 s), écart par question, médiane (1 s) et max |
+| Entrée par le lien | B ouvre `?nvgroupe=<code>` | B entre directement dans la partie ; fin identique | entrée par le lien (3 s) |
+| Veille de B | à la question 3, B est caché et hors ligne 5 s puis réveillé | la partie continue chez B ; fin identique | écart à la reprise (1 s) |
+| Rechargement de B | à la question 3, B recharge sa page | B revient à la question en cours. **Échec attendu : #505** (le quiz ne reprend pas encore la partie) | retour dans la partie (3 s) |
+| « Rejouer » trois fois | trois parties de suite sans recharger, « Rejouer » puis nouvelle partie | chaque fin identique | durée de chaque partie ; tas JS de A après chaque partie, hausse (25 %) |
+| Tailles d'écran | A en 375×812, B en 640×360 ; à la question 3, A passe en 812×375 | rien ne déborde, les réponses restent entières dans l'écran ; fin identique | — |
+| Téléphone d'entrée de gamme | B en 4G simulée et processeur ×4 | fin identique | chargement de B (8 s), entrée, écarts |
+
+Ce que les tests unitaires couvrent déjà (codes faux, parties pleines, scores contrôlés…) n'est pas refait ici.

@@ -141,6 +141,7 @@ class LogVisiteService
             ->addSelect('vis')
             ->leftJoin('lv.visiteur', 'vis')
             ->where('lv.visiteur IS NOT NULL')
+            ->andWhere('lv.scoreControle = true') // classement : scores contrôlés par le serveur seulement (#477)
             ->orderBy('lv.score', \SortDirection::Descending)
             ->addOrderBy('lv.createdAt', \SortDirection::Descending)
             ->setMaxResults(1);

@@ -33,6 +33,12 @@ use App\Partie\Parties;
  * - session ou joueur introuvable : score 0, pas de victoire, `verifie` false.
  *
  * Les autres événements sont transmis tels quels.
+ *
+ * Récompenses (#477, décision du porteur du 16/12) : XP, médailles et classement ne se fondent que sur les valeurs
+ * contrôlées par le serveur (`controle` de {@see self::controler()}). Un événement absent de `scoreSession` est
+ * enregistré tel quel dans le journal mais ses données ne donnent rien ; une règle sans condition ni calcul sur les
+ * données (ex. `"points": "10"`) s'applique toujours. Dans un événement de `scoreSession`, les champs déclarés que le
+ * serveur ne contrôle pas restent au journal sans compter pour les récompenses.
  */
 final class SessionScoreVerifier
 {
@@ -45,14 +51,44 @@ final class SessionScoreVerifier
      */
     public function verifier(LaunchToken $token, string $type, array $payload, ?string $visiteur): array
     {
+        return $this->controler($token, $type, $payload, $visiteur)['payload'];
+    }
+
+    /**
+     * Données de l'événement pour le journal (`payload` : déclarées, complétées par les valeurs contrôlées, qui
+     * l'emportent) et pour les récompenses (`controle` : valeurs contrôlées par le serveur seulement, vide pour un
+     * événement absent de `scoreSession`).
+     *
+     * @param string|null $visiteur Identifiant du visiteur crédité (celui qui joue), null si personne ne l'est
+     *
+     * @return array{payload: array, controle: array}
+     */
+    public function controler(LaunchToken $token, string $type, array $payload, ?string $visiteur): array
+    {
+        if (!self::controle($token, $type)) {
+            return ['payload' => $payload, 'controle' => []];
+        }
+        $controle = $this->valeurs($token, $payload, $visiteur);
+
+        return ['payload' => $controle + $payload, 'controle' => $controle];
+    }
+
+    /** L'événement est-il listé dans `scoreSession` des règles de l'interactif ? */
+    public static function controle(LaunchToken $token, string $type): bool
+    {
         $types = $token->getInteractif()->getGamification()['scoreSession'] ?? [];
-        $concerne = false;
         foreach (\is_array($types) ? $types : [] as $pattern) {
-            $concerne = $concerne || (\is_string($pattern) && GamificationEngine::matches($pattern, $type));
+            if (\is_string($pattern) && GamificationEngine::matches($pattern, $type)) {
+                return true;
+            }
         }
-        if (!$concerne) {
-            return $payload;
-        }
+
+        return false;
+    }
+
+    /** Valeurs contrôlées par le serveur pour un événement de `scoreSession`. */
+    private function valeurs(LaunchToken $token, array $payload, ?string $visiteur): array
+    {
 
         $groupe = \is_string($payload['groupe'] ?? null) ? $payload['groupe'] : null;
         $session = null !== $groupe && '' !== $groupe ? $this->sessions->get(Parties::id($groupe, $token->getInteractif()->getId()->toRfc4122())) : null;
@@ -65,12 +101,12 @@ final class SessionScoreVerifier
             }
         }
         if (null === $joueur) {
-            return ['score' => 0, 'victoire' => false, 'verifie' => false] + $payload;
+            return ['score' => 0, 'victoire' => false, 'verifie' => false];
         }
 
         $score = max(0, (int) ($joueur['score'] ?? 0));
         if (isset($session['epreuve']) && \is_array($session['epreuve'])) {
-            return $this->epreuve($token, $session, $joueur, (int) $rang, $score) + $payload;
+            return $this->epreuve($token, $session, $joueur, (int) $rang, $score);
         }
 
         // Sans épreuve, seul le score est contrôlé : ni total ni victoire déclarés par le navigateur ne sont crus
@@ -80,7 +116,7 @@ final class SessionScoreVerifier
             'victoire' => false,
             'joueurs' => \count($session['players'] ?? []),
             'verifie' => false,
-        ] + $payload;
+        ];
     }
 
     /** Résultat contrôlé d'une épreuve (tout vient de la partie et de la configuration du lancement). */

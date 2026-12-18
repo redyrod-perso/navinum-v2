@@ -107,6 +107,10 @@ api.memoire.lire()
 api.memoire.ecrire(etat)
 api.memoire.effacer()
 
+// Ressources lourdes hors build (#485) : adresse d'un fichier déclaré dans x-navinum.ressources du manifeste
+api.ressources.url('modeles/vieux-port.glb')
+api.ressources.liste()
+
 // Interactifs
 api.interactifs.getAll()
 api.interactifs.getByParcours()

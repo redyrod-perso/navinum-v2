@@ -2,7 +2,9 @@
 
 namespace App\Sante;
 
+use App\Entity\Interactif;
 use App\Entity\WebhookEnvoi;
+use App\Service\RessourcesLourdes;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -44,6 +46,7 @@ final class Sante
         #[Autowire('%env(MERCURE_URL)%')] private readonly string $hub,
         #[Autowire('%app.medias_dir%')] private readonly string $medias,
         private readonly ReglagesProduction $reglages,
+        private readonly RessourcesLourdes $ressources,
     ) {
     }
 
@@ -59,6 +62,7 @@ final class Sante
             $this->webhooks(),
             $this->disque(),
             $this->reglagesProduction(),
+            $this->ressourcesLourdes(),
         ];
     }
 
@@ -254,6 +258,31 @@ final class Sante
         return [] === $problemes
             ? ['nom' => 'Réglages de production', 'etat' => self::OK, 'texte' => 'Secrets propres au serveur.']
             : ['nom' => 'Réglages de production', 'etat' => self::ERREUR, 'texte' => implode(' ', $problemes)];
+    }
+
+    /**
+     * Ressources lourdes déclarées par les interactifs (#485) : en ligne, bonne taille, CORS.
+     *
+     * @return array{nom: string, etat: string, texte: string}
+     */
+    private function ressourcesLourdes(): array
+    {
+        $problemes = [];
+        $n = 0;
+        foreach ($this->em->getRepository(Interactif::class)->findAll() as $interactif) {
+            if ([] === RessourcesLourdes::declaration(json_decode((string) $interactif->getVariable(), true) ?: [])) {
+                continue;
+            }
+            ++$n;
+            $problemes = [...$problemes, ...$this->ressources->problemes($interactif)];
+        }
+        if (0 === $n) {
+            return ['nom' => 'Ressources lourdes des interactifs', 'etat' => self::OK, 'texte' => 'Aucun interactif n\'en déclare.'];
+        }
+
+        return [] === $problemes
+            ? ['nom' => 'Ressources lourdes des interactifs', 'etat' => self::OK, 'texte' => \sprintf('Toutes en ligne (%d interactif(s)).', $n)]
+            : ['nom' => 'Ressources lourdes des interactifs', 'etat' => self::ALERTE, 'texte' => implode(' ', $problemes)];
     }
 
     /** @return array{nom: string, etat: string, texte: string} */

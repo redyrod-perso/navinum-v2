@@ -7,6 +7,23 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.72.0] - 2026-12-18
+
+### Added
+- **Parties ouvertes, socle** (#498) : code d'erreur `PROFIL_CACHE` (parties ouvertes réservées aux comptes qui se
+  montrent aux autres visiteurs) ; nombre de parties ouvertes `parties` dans les nombres de la présence
+  (`api.presence.nombres()`, `api.presence.suivre()`). L'interrupteur et l'entrée par `?nvouverte=` arrivent avec #499.
+
+## [0.71.0] - 2026-12-17
+
+### Added
+- **Ressources lourdes des interactifs, hors Git** (#485) : `api.ressources` (classe `NavinumAPI.Ressources`).
+  - `url(chemin)` rend l'adresse complète d'une ressource déclarée dans le manifeste (`x-navinum.ressources`, écrit
+    par `bin/publier-ressources`) ; chemin inconnu : erreur `INTROUVABLE`. `liste()` rend toutes les adresses.
+  - Lancé par Navinum : adresses du contexte de lancement (`ctx.ressources`, nouveau champ de la réponse de
+    lancement) ; mode autonome : `<window.APP_CONFIG.RESSOURCES_URL>/<id>/<fichier>`, sinon `/ressources` de la page.
+  - `Ressources.depuisManifeste(manifeste, base)` : adresses tirées d'un manifeste (fichiers avec dossier ignorés).
+
 ## [0.70.0] - 2026-12-16
 
 ### Added

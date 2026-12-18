@@ -145,45 +145,22 @@ class JeuDevoilementTest extends WebTestCase
                 return json_decode($client->getResponse()->getContent(), true)['gamification'];
             };
 
-            // Médailles réservées au vainqueur de la manche (rang 1, ex aequo compris) ; XP de fin de manche pour tous (#333)
+            // Dévoilement calcule ses résultats dans le navigateur (manches, rang, quiz du cartel) et ne déclare ni
+            // `scoreSession` ni épreuve : ses événements sont gardés au journal mais ne rapportent rien, même un
+            // résultat parfait (#477, décision du porteur du 16/12 ; récompenses à revoir avec une épreuve).
             $manche = fn (int $niveau, int $rang, int $viesPerdues): array => ['niveau' => $niveau, 'niveaux' => 8, 'pourcentage' => 74, 'score' => 40690, 'duree' => 95, 'viesRestantes' => 3 - $viesPerdues, 'viesPerdues' => $viesPerdues, 'rang' => $rang, 'joueurs' => 2];
-            $gains = $evenement('niveau.termine', $manche(1, 2, 0));
-            $this->assertSame(15, $gains['xp'][0]['points'], 'XP : 10 + 5 × niveau, même perdant');
-            $this->assertSame([], $gains['medailles'], 'perdant de la manche 1 sans vie perdue : aucune médaille');
-            $gains = $evenement('niveau.termine', $manche(2, 1, 2));
-            $this->assertSame(20, $gains['xp'][0]['points']);
-            $this->assertSame([], $gains['medailles'], 'gagnant de la manche 2 avec des vies perdues : aucune médaille');
-            $gains = $evenement('niveau.termine', $manche(1, 1, 0));
-            $this->assertSame(['Premier coup de pinceau', 'Sans une égratignure'], array_column($gains['medailles'], 'libelle'), 'gagnant de la manche 1 sans vie perdue');
-            // Ex aequo à la première place : l'autre joueur, classé 1er lui aussi, gagne les mêmes médailles
-            $tom = $this->enTetesJoueur($client, 'Tom');
-            $lancementTom = new LaunchToken($em->find(Interactif::class, self::ID));
-            $em->persist($lancementTom);
-            $em->flush();
-            $client->jsonRequest('POST', '/api/launch/'.$lancementTom->getToken().'/visiteur', [], $tom);
-            $this->assertResponseIsSuccessful();
-            $gains = $evenement('niveau.termine', $manche(1, 1, 0), $tom, $lancementTom);
-            $this->assertSame(['Premier coup de pinceau', 'Sans une égratignure'], array_column($gains['medailles'], 'libelle'), 'ex aequo au rang 1 : médailles aussi');
-            $gains = $evenement('partie.terminee', ['niveauAtteint' => 8, 'niveaux' => 8, 'score' => 300000, 'victoire' => true, 'rang' => 1, 'joueurs' => 2], $tom, $lancementTom);
-            $this->assertSame(['Grand dévoilement'], array_column($gains['medailles'], 'libelle'), 'ex aequo à la dernière manche : médaille aussi');
-
-            $fin = fn (int $rangDerniereManche): array => ['niveauAtteint' => 8, 'niveaux' => 8, 'score' => 300000, 'victoire' => 1 === $rangDerniereManche, 'rang' => 2, 'joueurs' => 2];
-            $gains = $evenement('partie.terminee', ['niveauAtteint' => 3, 'niveaux' => 8, 'score' => 60690, 'victoire' => false, 'rang' => 2, 'joueurs' => 2]);
-            $this->assertSame([[], []], [$gains['xp'], $gains['medailles']], 'abandon : rien');
-            $gains = $evenement('partie.terminee', $fin(2));
-            $this->assertSame([[], []], [$gains['xp'], $gains['medailles']], 'dernière manche perdue : ni bonus ni médaille');
-            $gains = $evenement('partie.terminee', $fin(1));
-            $this->assertSame(50, $gains['xp'][0]['points']);
-            $this->assertSame(['Grand dévoilement'], array_column($gains['medailles'], 'libelle'), 'dernière manche gagnée');
-
-            // Quiz du cartel : XP et « Petit voyageur » à la première bonne réponse, « Globe-trotteur » quand tout est juste
-            $gains = $evenement('quiz.repondu', ['niveau' => 1, 'niveaux' => 8, 'juste' => false, 'points' => 0, 'secondes' => 30, 'bonnes' => 0]);
-            $this->assertSame([[], []], [$gains['xp'], $gains['medailles']], 'mauvaise réponse : rien');
-            $gains = $evenement('quiz.repondu', ['niveau' => 1, 'niveaux' => 8, 'juste' => true, 'points' => 1200, 'secondes' => 2, 'bonnes' => 1]);
-            $this->assertSame(10, $gains['xp'][0]['points']);
-            $this->assertSame(['Petit voyageur'], array_column($gains['medailles'], 'libelle'));
-            $gains = $evenement('quiz.repondu', ['niveau' => 8, 'niveaux' => 8, 'juste' => true, 'points' => 900, 'secondes' => 16, 'bonnes' => 8]);
-            $this->assertSame(['Globe-trotteur'], array_column($gains['medailles'], 'libelle'));
+            foreach ([
+                ['niveau.termine', $manche(1, 1, 0)],
+                ['partie.terminee', ['niveauAtteint' => 8, 'niveaux' => 8, 'score' => 300000, 'victoire' => true, 'rang' => 1, 'joueurs' => 2]],
+                ['quiz.repondu', ['niveau' => 8, 'niveaux' => 8, 'juste' => true, 'points' => 900, 'secondes' => 16, 'bonnes' => 8]],
+            ] as [$type, $payload]) {
+                $gains = $evenement($type, $payload);
+                $this->assertSame([[], []], [$gains['xp'], $gains['medailles']], "$type : résultat déclaré par le jeu, aucune récompense");
+            }
+            $em->clear();
+            $journal = $em->getRepository(LaunchToken::class)->findOneBy(['token' => $token->getToken()])->getLogVisite();
+            $this->assertSame(300000, $journal->getScore(), 'score déclaré gardé dans l\'historique du joueur');
+            $this->assertFalse($journal->isScoreControle(), 'hors classement');
 
             // Reprise : la mémoire du joueur garde le niveau perdu et le record (#176), lue au lancement suivant
             $url = '/api/visiteur/moi/memoire/'.self::ID;
@@ -235,13 +212,13 @@ class JeuDevoilementTest extends WebTestCase
             $this->assertContains($session['bots'][0]['name'], $bot['noms']);
             $this->assertSame('facile', $session['bots'][0]['niveau'], 'facile par défaut');
 
-            // Manche gagnée par le bot (Alice 2e sur 2) : Alice reçoit son XP de manche, rien n'est crédité au bot
+            // Manche gagnée par le bot (Alice 2e sur 2) : rien n'est crédité au bot (ni à Alice : résultat déclaré, #477)
             $client->jsonRequest('POST', '/api/launch/'.$token->getToken().'/events', ['type' => 'niveau.termine', 'payload' => [
                 'niveau' => 1, 'niveaux' => 8, 'pourcentage' => 71, 'score' => 20000, 'duree' => 120, 'viesRestantes' => 3, 'viesPerdues' => 0, 'rang' => 2, 'joueurs' => 2,
             ]], $alice);
             $this->assertResponseIsSuccessful();
             $gains = json_decode((string) $client->getResponse()->getContent(), true)['gamification'];
-            $this->assertCount(1, $gains['xp'], 'une seule ligne d\'XP : celle d\'Alice');
+            $this->assertSame([], $gains['xp'], 'aucune XP : ni le bot ni un résultat déclaré par le jeu');
             $this->assertSame([], $gains['medailles'], 'médailles réservées au premier de la manche : ni Alice (2e) ni le bot');
             $em->clear(); // journal et XP partent avec l'interactif (cascade de la base)
         } finally {

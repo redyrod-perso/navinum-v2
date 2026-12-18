@@ -70,6 +70,27 @@
   par `docker-compose.prod.yml`, comme les règles Traefik (#419). Un
   `CORS_ALLOW_ORIGIN` resté dans un `.env.local` doit inclure le sous-domaine (`interactif\.localhost`).
   Les liens envoyés par e-mail sont construits sur `NAVINUM_URL`, jamais sur l'hôte de la requête.
+- **Ressources lourdes des interactifs (#485)** : `RESSOURCES_URL`, adresse **absolue** de base des fichiers publiés
+  par `bin/publier-ressources` (modèles 3D, relief…), hors Git, sous `<RESSOURCES_URL>/<id de l'interactif>/<fichier
+  à empreinte>`. Par défaut (`.env`) `http://interactif.localhost:8002/ressources` : Navinum sert `public/ressources/`
+  (ignoré par Git) sur le sous-domaine des interactifs seulement (le site principal répond 404), cache d'un an
+  `immutable`, `Access-Control-Allow-Origin` limité à `INTERACTIFS_URL`. Le Caddyfile ajoute `RESSOURCES_URL` à la CSP
+  du sous-domaine (`connect-src`, `img-src`, `media-src`) et à `/config.js` (mode autonome de la librairie).
+  - **Production** : `docker-compose.prod.yml` la dérive d'`INTERACTIFS_DOMAINE` (`https://<domaine>/ressources`) ;
+    pour un autre hôte (stockage objet, serveur local d'un musée), `RESSOURCES_URL_PROD` dans `.env.prod.local`.
+    Servi par Navinum, `public/ressources/` du serveur n'est pas dans Git : à recopier par `bin/publier-ressources
+    <jeu> --cible <dossier>` lors d'un déploiement qui change une ressource (le manifeste importé l'exige).
+  - **Stockage objet R2 (API S3)** : `bin/publier-ressources <jeu> --cible r2` envoie par l'outil `aws` (`aws s3 cp`,
+    `Cache-Control: public, max-age=31536000, immutable`, type MIME selon l'extension). Réglages dans
+    l'environnement du poste qui publie, jamais dans le dépôt : `R2_ENDPOINT`, `R2_BUCKET`, `AWS_ACCESS_KEY_ID`,
+    `AWS_SECRET_ACCESS_KEY` (jeton R2 limité à l'écriture dans ce bucket). Le bucket doit être lisible publiquement
+    (domaine public ou personnalisé, celui de `RESSOURCES_URL_PROD`) et porter une **règle CORS en lecture seule**
+    pour l'origine des interactifs, posée une fois :
+    `aws s3api put-bucket-cors --endpoint-url "$R2_ENDPOINT" --bucket "$R2_BUCKET" --cors-configuration
+    '{"CORSRules":[{"AllowedOrigins":["https://<domaine des interactifs>"],"AllowedMethods":["GET","HEAD"],"AllowedHeaders":["*"],"MaxAgeSeconds":86400}]}'`.
+  - **Contrôles** : `app:interactif:import … --strict` (échec si une ressource déclarée est absente, de mauvaise taille
+    ou sans CORS ; disque si servie par Navinum, sinon requête `HEAD` avec l'`Origin` des interactifs) et page Santé
+    (« Ressources lourdes des interactifs »). `bin/check-entetes-http.sh` vérifie cache et CORS de `/ressources`.
 - Mercure est intégré à FrankenPHP : plus de conteneur `mercure` ; `MERCURE_URL` interne = `http://localhost/.well-known/mercure`.
 - `MERCURE_PUBLIC_URL` = `/.well-known/mercure` (relatif, même domaine que le site, identique partout) ; l'API de lancement
   le rend absolu pour les interactifs hébergés ailleurs.
@@ -245,6 +266,10 @@ rien ne change : une PR par ticket vers `main`, CI obligatoire.
   par exemple un build d'interactif périmé, se voit à la croix rouge de la PR). **`sensible`** (rouge, posé à la
   main) : à fusionner et déployer seule. Relance à la
   main : onglet Actions, « Étiquettes des PR », ou `bin/etiqueter-prs.sh --essai` en local pour voir les décisions.
+  Déclencheur `pull_request`, pas `pull_request_target` : GitHub bloque ce dernier par défaut dans les dépôts publics
+  depuis le 02/12/2026 (exécutions en `startup_failure` sans journal, #458). Une PR venue d'un fork n'a qu'un jeton en
+  lecture : le job est sauté et ses labels ne sont pas recalculés. Avec `pull_request`, GitHub ne lance pas le workflow
+  sur une PR déjà en conflit : un conflit apparu sans fusion n'est relevé qu'au prochain événement ou par une relance.
 - `main` est protégée : fusion uniquement par PR, jobs de CI « Symfony » et « Librairie JS et quiz » obligatoires,
   conversations résolues, pas de force-push.
 - Dependabot ouvre chaque semaine des PR de mise à jour (Composer, npm de la librairie ; mensuel pour Actions et Docker),
@@ -259,6 +284,24 @@ rien ne change : une PR par ticket vers `main`, CI obligatoire.
   fait foi est `docs/projet` (#443 : l'ancien dossier `specs/` a été retiré, son contrat de lancement est devenu
   `docs/projet/contrat-lancement.md`). Ce qui reste valable d'une spec rejoint le fichier du domaine dans
   `docs/projet/` avant que la spec soit livrée.
+
+### Parties automatiques à 2 joueurs (#456)
+
+`bin/parties-test [jeu…]` fait jouer chaque jeu par deux vrais navigateurs sans écran (Playwright, Chrome du système),
+contre un Navinum d'essai : multijoueur, jouabilité, performances (aussi en 4G simulée et processeur ×4). **À la
+demande seulement** (avant une recette multijoueur, après un ticket qui touche le multijoueur ou un jeu), **jamais en
+CI**. Détails, lecture du rapport et ajout d'un jeu : `tests/parties/README.md` ; un plan par jeu dans
+`tests/parties/plans/`.
+
+- **Serveur d'essai** : conteneur jetable de l'image de l'application sur le worktree (`--user`, base dédiée, jamais
+  la base de dev), comme pour les autres essais ; `NAVINUM_URL` donne son adresse (port 8012 par défaut) et
+  `NAVINUM_CONTENEUR` son nom, pour charger les jeux de données nécessaires. Une adresse qui n'est ni locale ni de test
+  est refusée.
+- **Joueurs** : des invités créés par l'API, remis au jeu comme par le portail (joueur conservé par la librairie sur le
+  sous-domaine des interactifs) ; aucun passage par la page de connexion.
+- **Lire un échec** : `tests/parties/resultats/rapport-<date>.md` (un tableau par jeu, mesures hors seuil marquées
+  ⚠️), puis la trace de la partie (`npx playwright show-trace`). Un échec attendu (ticket ouvert) est marqué
+  `test.fail` avec son numéro.
 
 ### Logs du temps réel (#425)
 

@@ -2,7 +2,9 @@
 
 namespace App\Command;
 
+use App\Entity\Interactif;
 use App\Service\ManifestImporter;
+use App\Service\RessourcesLourdes;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -19,11 +21,14 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  *
  * Les règles de gamification déjà réglées dans l'admin ne sont jamais modifiées : seules les règles absentes
  * de l'interactif sont ajoutées (voir ManifestImporter).
+ *
+ * Ressources lourdes déclarées (#485, `x-navinum.ressources`) : chacune est vérifiée (en ligne, bonne taille, CORS) ;
+ * un problème est un avertissement, ou un échec (code 1) avec `--strict`.
  */
 #[AsCommand(name: 'app:interactif:import', description: 'Enregistre un interactif depuis son manifeste navinum.json')]
 final class ImportManifestCommand extends Command
 {
-    public function __construct(private readonly ManifestImporter $importer)
+    public function __construct(private readonly ManifestImporter $importer, private readonly RessourcesLourdes $ressources)
     {
         parent::__construct();
     }
@@ -31,7 +36,8 @@ final class ImportManifestCommand extends Command
     protected function configure(): void
     {
         $this->addArgument('manifest', InputArgument::REQUIRED, 'Chemin du fichier navinum.json')
-            ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Affiche ce qui serait fait, sans rien enregistrer');
+            ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Affiche ce qui serait fait, sans rien enregistrer')
+            ->addOption('strict', null, InputOption::VALUE_NONE, 'Échoue si une ressource lourde déclarée est absente, de mauvaise taille ou sans CORS');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -71,6 +77,13 @@ final class ImportManifestCommand extends Command
         // Ce que l'import n'a pas appliqué (#226) : à regarder, rien n'a été modifié pour autant
         if ([] !== ($alertes = ManifestImporter::alertes($rapport))) {
             $io->warning($alertes);
+        }
+        $problemes = $interactif instanceof Interactif ? $this->ressources->problemes($interactif) : [];
+        if ([] !== $problemes) {
+            $strict = (bool) $input->getOption('strict');
+            $io->{$strict ? 'error' : 'warning'}(['Ressources lourdes (bin/publier-ressources) :', ...$problemes]);
+
+            return $strict ? Command::FAILURE : Command::SUCCESS;
         }
 
         return Command::SUCCESS;

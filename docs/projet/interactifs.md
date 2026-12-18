@@ -151,6 +151,23 @@ une place réservée chacune (`isFull` les compte), annulées au lancement. L'in
 visiteur). L'état publié ne donne que `invitations: [{ pseudo, expireDans }]`. Erreurs `INVITATION_INTROUVABLE`,
 `JOUEUR_INDISPONIBLE`, `NON_LEADER`, `GROUPE_COMPLET`.
 
+**Parties ouvertes (#498, #401 1/7, socle).** L'hôte ouvre sa partie aux autres visiteurs, dans le lobby
+(`POST /api/session/{id}/reglages` `{ ouverte: true|false }`) ou dès la création (`create` `{ ouverte: true }`) ; seul un
+**compte qui se montre aux autres** le peut, sinon 409 `PROFIL_CACHE`. La partie porte alors `ouverte: { id, depuis }` :
+`id`, 24 caractères hexadécimaux tirés au hasard, la désigne dans la liste du portail et pour la rejoindre
+(`?nvouverte=<id>`), jamais le code ni le nom du groupe. L'interrupteur repart éteint à chaque nouveau lobby du groupe.
+Service `App\Partie\PartiesOuvertes` (générique) : une partie est **listée** si elle est en lobby, ouverte, avec une place
+libre (invitations nominatives comprises), active depuis moins de 30 min, son hôte présent et se montrant encore aux
+autres (vérifié à la lecture). `POST /api/session/ouverte/{id}/join` `{ playerName }` : entrée sans code, sous verrou,
+réservée aux comptes qui se montrent (403 `PROFIL_CACHE`, 401 `NON_IDENTIFIE`) ; partie inconnue ou plus listée : 404
+`SESSION_INTROUVABLE` ; remplie entre-temps : 409 `GROUPE_COMPLET`. Le joueur entré ainsi porte `ouverte: true` dans
+`players[]`. La partie garde le **lieu de son lancement** (`etape` = ParcoursInteractif, `exposition`, du jeton `?nv=`,
+repris d'un lobby à l'autre) pour le lien de la liste. **Temps réel** : à chaque enregistrement, `saveSession` compare
+la partie à son dernier état annoncé (drapeau interne `ouverteAnnoncee`, retiré de l'état publié) et publie
+`partie.ouverte` ou `partie.fermee` sur le canal du portail `/navinum/presence`, avec `{ interactif, exposition }`
+seulement (jamais qui) : ouverture, fermeture, démarrage, partie pleine, place libérée, groupe dispersé (partie
+supprimée). Le portail relit alors la liste (`portail.md`, « Parties ouvertes »).
+
 Les sessions (service `Parties`) sont des lignes de la table `partie` (#96) : état JSON de la partie, clé = hachage
 de **interactif + nom du groupe** (#146, `Parties::id()` : un groupe « Classe 4B » du quiz et un des 7 différences
 sont deux parties ; tout nom saisi reste une simple clé, 100 caractères max). L'interactif vient du lancement
@@ -618,6 +635,12 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
   rougit sous 20 s, mauvais clics), une ligne d'annonce réservée (aucun saut quand un résultat s'affiche), outils (zoom,
   indice) en boutons-icônes ronds : sous les images en portrait, dans la bande des coins à gauche en paysage. Le titre de
   la scène n'est plus affiché pendant la partie sur téléphone (il reste lu par les lecteurs d'écran).
+- **Écran de fin** (1.8.0, #453) : en tête de page, sous le score : résultat, points en compteur arcade (`api.arcade`,
+  barème de la règle d'XP : 10 par trouvaille, -2 par mauvais clic, -5 par indice), trouvées (les siennes en course à
+  plusieurs, celles du groupe sinon) et durée de la partie (heures du serveur), classement à plusieurs avec les points,
+  puis « Rejouer » (« Joueur suivant » en borne, qui ramène à la saisie du nom) et « Retour au parcours » (portail hors
+  lancement). Gains sous les boutons (rien ne se décale à leur arrivée), résultat annoncé (`role="status"`), focus sur
+  le premier bouton. Logique pure : `bilanFin()` et `pointsJoueur()` (`src/logique/partie.js`, testées).
 - Deux images côte à côte (l'une sous l'autre sur mobile), zoom (boutons, pincement autorisé), toucher une différence sur
   l'une ou l'autre ; repères trouvés = cercle + numéro (pas seulement une couleur), indice = cercle en pointillés.
 - **Au clavier** (#233) : chaque image prend le focus (`role="application"`), les flèches déplacent un viseur commun aux
@@ -820,7 +843,8 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   `rodeurs`, `gardiens`, `rodeursAPlusieurs`, `gardiensAPlusieurs`, `traqueur`, `vitesse`, `vitesseGardiens`, `bonus`,
   `pieges`, `partPieges`, `duree`), `vies` (par manche),
   `palette` (1.6.0), `modeBorne`, `bandeau`. Les 8 niveaux par défaut suivent la progression du ticket (huit monuments, un par pays).
-- **Score calculé par le jeu** (pas de vérification par le serveur) : points par case capturée, multipliés pour les
+- **Score calculé par le jeu** (pas de vérification par le serveur) ; depuis #477, ses événements sont gardés au journal
+  mais ne rapportent ni XP ni médaille (résultats déclarés par le navigateur, voir docs/projet/gamification.md) : points par case capturée, multipliés pour les
   grandes zones, bonus de fin (pourcentage au-delà de l'objectif, temps restant), 500 points par rôdeur éliminé.
 - **Mémoire du joueur** (`api.memoire`, #176) : `{ niveau, record }` ; écrite à chaque manche terminée (niveau
   suivant) et en fin de partie (abandon) ; l'accueil propose « Reprendre au niveau N », image recouverte.

@@ -57,6 +57,7 @@ export class Lancement {
             config: data?.config ?? {},
             visiteur: data?.visiteur ?? null,
             expiresAt: data?.expiresAt ?? null,
+            ressources: data?.ressources ?? {},
             mercure,
             track: (type, payload = {}) => launches.sendEvent(token, type, payload, { visiteurToken: jetonJoueur() }),
             onConfigChange: (callback) => Lancement.suivreConfiguration(mercure, callback, { log: options.log }),

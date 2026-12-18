@@ -7,6 +7,7 @@ import { erreurs } from '../erreurs/Erreurs.js';
  * @property {number} musee - Visiteurs au musée (un visiteur connecté compte une fois, une page sans visiteur pour un)
  * @property {Object<string, number>} expositions - Visiteurs par identifiant d'exposition
  * @property {Object<string, number>} interactifs - Joueurs par identifiant d'interactif
+ * @property {number} parties - Parties ouvertes aux autres visiteurs (#498), 0 si le serveur ne le dit pas
  */
 
 /** Objet `identifiant → nombre` (le serveur peut rendre `[]` quand il n'y a personne). @private */
@@ -32,6 +33,7 @@ export function normaliserNombres(brut) {
         musee: Number.isInteger(b.musee) && b.musee > 0 ? b.musee : 0,
         expositions: compte(b.expositions),
         interactifs: compte(b.interactifs),
+        parties: Number.isInteger(b.parties) && b.parties > 0 ? b.parties : 0,
     };
 }
 

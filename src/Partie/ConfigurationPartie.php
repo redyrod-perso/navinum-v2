@@ -42,6 +42,27 @@ final class ConfigurationPartie
     }
 
     /**
+     * Lieu du lancement (#498, parties ouvertes) : étape (ParcoursInteractif) et exposition du jeton `?nv=` s'il est
+     * valide, sinon null pour chacune (partie lancée hors d'une étape).
+     *
+     * @return array{etape: ?string, exposition: ?string}
+     */
+    public function lieu(mixed $jetonLancement): array
+    {
+        if (\is_string($jetonLancement) && '' !== $jetonLancement && \strlen($jetonLancement) <= 128) {
+            $token = $this->lancements->findOneByToken($jetonLancement);
+            if (null !== $token && !$token->isExpired()) {
+                return [
+                    'etape' => $token->getParcoursInteractif()?->getId()?->toRfc4122(),
+                    'exposition' => $token->getExposition()?->getId()?->toRfc4122(),
+                ];
+            }
+        }
+
+        return ['etape' => null, 'exposition' => null];
+    }
+
+    /**
      * Interactif d'une partie (#146, clé de la partie) : celui du lancement s'il est valide, sinon l'interactif désigné
      * (mode autonome) s'il existe ; null si rien n'est connu.
      */

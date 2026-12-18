@@ -4729,11 +4729,12 @@ test('présence (#400) : la page s’abonne avec son lieu et le joueur, reçoit 
     const [hub] = FakeHub.ouvertes('/navinum/presence');
     assert.equal(hub.headers.Authorization, 'Bearer jwt-presence');
     await flush(); await flush();
-    assert.deepEqual(recus.at(-1), { disponible: true, musee: 3, expositions: {}, interactifs: { q1: 2 } }, 'relu à l’ouverture ; [] vide devient {}');
-    hub.emit(env('presence.nombres', { disponible: true, musee: 5, expositions: { e1: 4 }, interactifs: {} }));
+    assert.deepEqual(recus.at(-1), { disponible: true, musee: 3, expositions: {}, interactifs: { q1: 2 }, parties: 0 }, 'relu à l’ouverture ; [] vide devient {}');
+    hub.emit(env('presence.nombres', { disponible: true, musee: 5, expositions: { e1: 4 }, interactifs: {}, parties: 2 }));
     hub.emit(env('autre.chose', { musee: 99 }));
     await flush();
     assert.equal(recus.at(-1).musee, 5);
+    assert.equal(recus.at(-1).parties, 2, 'parties ouvertes (#498)');
     assert.deepEqual(recus.at(-1).expositions, { e1: 4 });
     stop();
     assert.equal(FakeHub.ouvertes('/navinum/presence').length, 0);
@@ -4761,7 +4762,7 @@ test('présence (#400) : sans hub, les nombres seuls ; serveur injoignable, disp
     api.presence.suivre({}, (n) => recus.push(n));
     await attendre(20);
     assert.equal(recus.at(-1).musee, 1);
-    assert.deepEqual(await makeApi({}).presence.nombres(), { disponible: false, musee: 0, expositions: {}, interactifs: {} });
+    assert.deepEqual(await makeApi({}).presence.nombres(), { disponible: false, musee: 0, expositions: {}, interactifs: {}, parties: 0 });
 });
 
 test('présence (#400) : la liste des visiteurs qui se montrent demande un joueur connecté', async () => {
@@ -5148,4 +5149,45 @@ test('editeur : erreurs suivies (valide), refus de l’admin, délai dépassé, 
     f.recevoir({ protocole: 'navinum-editeur', type: 'reponse', id: m.id, resultat: { valeur: '/medias/b.jpg', adresse: 'http://localhost:8002/medias/b.jpg' } });
     assert.deepEqual(await choix, { valeur: '/medias/b.jpg', adresse: 'http://localhost:8002/medias/b.jpg' });
     ed.arreter();
+});
+
+// --- Ressources lourdes (#485) ---------------------------------------------------------------------------------------
+
+test('ressources : adresses du contexte de lancement, chemin inconnu refusé (INTROUVABLE)', () => {
+    const api = new NavinumAPI({ baseURL: 'http://navinum.test', storage: null });
+    api.contexte = { ressources: { 'modeles/port.glb': 'https://ressources.test/abc/port-1a2b3c4d.glb' } };
+
+    assert.equal(api.ressources.url('modeles/port.glb'), 'https://ressources.test/abc/port-1a2b3c4d.glb');
+    assert.deepEqual(api.ressources.liste(), { 'modeles/port.glb': 'https://ressources.test/abc/port-1a2b3c4d.glb' });
+    assert.throws(() => api.ressources.url('modeles/absent.glb'), (e) => e.code === 'INTROUVABLE');
+});
+
+test('ressources : mode autonome, adresses tirées du manifeste sous <base>/<id>/<fichier>', () => {
+    const manifeste = {
+        id: '0000-uuid',
+        configSchema: { 'x-navinum': { ressources: {
+            'modeles/port.glb': { fichier: 'port-1a2b3c4d.glb', taille: 10, sha256: 'a'.repeat(64) },
+            'piege': { fichier: '../autre/x-1a2b3c4d.glb', taille: 1, sha256: 'b'.repeat(64) },
+        } } },
+    };
+    assert.deepEqual(NavinumAPI.Ressources.depuisManifeste(manifeste, 'http://interactif.localhost:8002/ressources/'),
+        { 'modeles/port.glb': 'http://interactif.localhost:8002/ressources/0000-uuid/port-1a2b3c4d.glb' });
+    assert.deepEqual(NavinumAPI.Ressources.depuisManifeste({ id: 'x' }, '/r'), {});
+    assert.deepEqual(NavinumAPI.Ressources.depuisManifeste(null, '/r'), {});
+
+    const api = new NavinumAPI({ baseURL: 'http://navinum.test', storage: null });
+    api.configuration.manifest = manifeste;
+    assert.match(api.ressources.url('modeles/port.glb'), /\/ressources\/0000-uuid\/port-1a2b3c4d\.glb$/);
+});
+
+test('ressources : le contexte de lancement garde la liste envoyée par le serveur', () => {
+    const ctx = NavinumAPI.Lancement.contexte({}, 'jeton', { ressources: { a: 'https://r.test/a-1a2b3c4d.bin' } });
+    assert.deepEqual(ctx.ressources, { a: 'https://r.test/a-1a2b3c4d.bin' });
+    assert.deepEqual(NavinumAPI.Lancement.contexte({}, 'jeton', {}).ressources, {});
+
+    // Sans ressource, le serveur envoie « [] » (objet vide sérialisé en PHP) : aucune adresse
+    const api = new NavinumAPI({ baseURL: 'http://navinum.test', storage: null });
+    api.contexte = NavinumAPI.Lancement.contexte({}, 'jeton', { ressources: [] });
+    assert.deepEqual(api.ressources.liste(), {});
+    assert.throws(() => api.ressources.url('a'), (e) => e.code === 'INTROUVABLE');
 });

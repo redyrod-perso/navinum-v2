@@ -30,6 +30,7 @@ final class LaunchService
         private readonly ClockInterface $clock,
         private readonly VisiteurToken $visiteurTokens,
         private readonly MediasConfiguration $medias,
+        private readonly RessourcesLourdes $ressources,
         #[Autowire('%env(INTERACTIFS_URL)%')] private readonly string $interactifsUrl,
     ) {
     }
@@ -108,6 +109,8 @@ final class LaunchService
             'config' => (object) $this->medias->publique($interactif, $token->getConfig()), // sans secrets (#98), images absolues (#148)
             'visiteur' => $visiteur ? VisiteurController::profile($visiteur) : null,
             'expiresAt' => $token->getExpiresAt()->format(\DATE_ATOM),
+            // Ressources lourdes déclarées par l'interactif (#485) : chemin logique → adresse (api.ressources.url())
+            'ressources' => (object) $this->ressources->urls($interactif),
             // Temps réel (hub Mercure intégré à FrankenPHP, canal privé #95) : la config peut être mise à jour à chaud ;
             // autorisation d'abonnement valable jusqu'à l'expiration du lancement
             'mercure' => $token->getParcoursInteractif() ? $this->tempsReel->abonnement(
@@ -224,7 +227,7 @@ final class LaunchService
      *        rattaché au lancement (lien réutilisé) : consigné dans un journal à part (à son nom s'il est
      *        identifié), jamais dans celui du titulaire
      */
-    public function recordEvent(LaunchToken $token, string $type, array $payload, ?array $autreJoueur = null): LogVisite
+    public function recordEvent(LaunchToken $token, string $type, array $payload, ?array $autreJoueur = null, bool $scoreControle = false): LogVisite
     {
         $log = null === $autreJoueur ? $token->getLogVisite() : $this->journalAutreJoueur($token, $autreJoueur['visiteur'] ?? null);
         if (null === $log) {
@@ -245,7 +248,8 @@ final class LaunchService
         $log->setResultats(json_encode(\array_slice($events, -self::MAX_EVENTS), \JSON_UNESCAPED_UNICODE));
 
         if (isset($payload['score']) && \is_int($payload['score'])) {
-            $log->setScore($payload['score']);
+            // Score déclaré par le jeu : gardé dans l'historique, jamais dans un classement (#477)
+            $log->setScore($payload['score'])->setScoreControle($scoreControle);
         }
         if (str_ends_with($type, '.completed') || str_ends_with($type, '.ended')) {
             $log->setEndAt(new \DateTime());

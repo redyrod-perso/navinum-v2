@@ -29,3 +29,6 @@
 /assets/vendor/
 ###< symfony/asset-mapper ###
 /public/medias/
+# Ressources lourdes des interactifs (#485) : publiées par bin/publier-ressources, jamais dans Git
+/public/ressources/
+/interactifs/*/ressources/

@@ -230,6 +230,14 @@ l'hôte vous a retiré, étape `hors`). Erreurs : `SESSION_INTROUVABLE` (code in
 `NON_LEADER`, `PARTIE_DEMARREE`. `rejoindre(nomDuGroupe, pseudo)` reste le chemin des groupes **publics** nommés
 (borne, classe au musée). Le QR code du lien est à la charge du jeu (aucun générateur dans la librairie).
 
+**Parties ouvertes (socle, 0.71.0, #498).** Exception à « jamais listé » : l'hôte qui a un compte et se montre aux autres
+visiteurs peut **ouvrir** sa partie ; elle est alors listée sur le portail et rejointe sans code par d'autres comptes
+qui se montrent. Ce que voit déjà un interactif : `session.ouverte` (`{ id, depuis }` ou null), `ouverte: true` sur
+les joueurs arrivés par la liste, `session.etape` et `session.exposition` (lieu du lancement), le code d'erreur
+`PROFIL_CACHE` (compte qui ne se montre pas) et `parties` (nombre de parties ouvertes) dans les nombres de
+`api.presence`. L'interrupteur « Partie ouverte » dans les écrans communs et l'entrée par `?nvouverte=` arrivent avec la
+librairie (#499) : rien à faire dans le jeu d'ici là.
+
 ### Positions des joueurs, signaux, réactions (`partie.signaler`, 0.41.0, #255)
 
 Pour un jeu en temps réel (personnages qui se déplacent, curseurs des autres joueurs), un « Viens ici », un repère posé
@@ -1020,6 +1028,47 @@ page du parcours y mène aussi). Le socle ne connaît aucun jeu : seule la décl
 - **Mise en page** : la page s'affiche dans l'admin, sur ordinateur surtout (iframe de 75 % de la hauteur de
   l'écran) ; gardez-la utilisable au clavier (focus visible, annonces `aria-live` après chaque action).
 
+### Ressources lourdes hors du build (`api.ressources`, 0.71.0, #485)
+
+Un modèle 3D détaillé, un relief ou un long enregistrement dépasse les plafonds du build (10 Mo) et alourdirait pour
+toujours l'historique du dépôt public. Il vit **hors Git** et Navinum le sert depuis un hôte réglable
+(`RESSOURCES_URL`, voir `docs/projet/environnements.md`) ; le jeu ne connaît jamais cet hôte.
+
+1. Rangez les fichiers dans `interactifs/<nom>/ressources/` (dossier ignoré par Git), par chemin logique :
+   `ressources/modeles/vieux-port.glb`. Noms : lettres, chiffres, `/ . _ -`. Le fichier se régénère depuis des sources
+   versionnées (script Blender, extrait de données) décrites dans le README du jeu.
+2. Publiez : `bin/publier-ressources interactifs/<nom>` (en local : copie vers `public/ressources/<id>/`, servi par
+   Navinum). Le script calcule le SHA-256 de chaque fichier, le publie sous `vieux-port-1a2b3c4d.glb` (empreinte :
+   fichier immuable, cache d'un an, jamais de version périmée) et écrit la déclaration dans `public/navinum.json` du
+   jeu et dans celui du build :
+
+   ```json
+   "configSchema": { "x-navinum": { "ressources": {
+     "modeles/vieux-port.glb": { "fichier": "vieux-port-1a2b3c4d.glb", "taille": 5242880, "sha256": "…" }
+   } } }
+   ```
+
+   Commitez les deux manifestes (pas les fichiers) et montez la `version`. `--sec` affiche sans rien écrire ;
+   `--cible <dossier>` copie ailleurs (serveur local d'un musée) ; `--cible r2` envoie au stockage objet (ci-dessous).
+3. Dans le jeu, demandez l'adresse et laissez le moteur charger :
+
+   ```javascript
+   await api.configuration.charger();
+   const adresse = api.ressources.url('modeles/vieux-port.glb');   // INTROUVABLE si le chemin n'est pas déclaré
+   await BABYLON.SceneLoader.AppendAsync('', adresse, scene);
+   ```
+
+   Lancé par Navinum, l'adresse vient du contexte de lancement ; en mode autonome, du manifeste et de
+   `window.APP_CONFIG.RESSOURCES_URL` (`/config.js`). La CSP du sous-domaine autorise `RESSOURCES_URL` en `connect-src`,
+   `img-src` et `media-src`.
+4. Vérifiez : `bin/console app:interactif:import public/interactifs/<id>/navinum.json --strict` échoue si une
+   ressource est absente, de mauvaise taille ou refusée par CORS (sans `--strict` : avertissement). La page Santé de
+   l'admin fait le même contrôle. La CI vérifie la forme de la déclaration, pas la présence des fichiers ; les
+   plafonds de poids du build ne changent pas.
+
+Un fichier modifié prend un nouveau nom ; l'ancien reste publié : revenir à l'ancien manifeste suffit à revenir en
+arrière.
+
 ## Le manifeste (`public/navinum.json`)
 
 - `id` (UUID, le même dans tous les environnements), `libelle`, `version`, `editeur`, `description`, `pointEntree`.
@@ -1164,7 +1213,13 @@ page du parcours y mène aussi). Le socle ne connaît aucun jeu : seule la décl
   "navigateur", "noms": […], "niveaux": […], "defaut": "facile", "champ": "niveauBot" } }` ; voir « Un bot joue avec
   le joueur seul ». Déclaration invalide, ou `mode: "serveur"` (pas encore disponible) : import refusé.
 - `gamification.regles` : `xp`, `medailles` (conditions sur le payload), `scoreSession` (événements dont le serveur
-  reprend score, total, erreurs, victoire… de la partie : un navigateur ne peut pas tricher). Avec une épreuve, les
+  reprend score, total, erreurs, victoire… de la partie : un navigateur ne peut pas tricher).
+  **Règle (#477) : tout ce qui récompense (XP, médaille, classement) se fonde sur des valeurs contrôlées par le
+  serveur.** Les règles ne lisent que ces valeurs : un événement absent de `scoreSession` est gardé au journal (et son
+  `score` dans l'historique du joueur) mais ses données ne rapportent rien ; seule une règle sans calcul ni condition
+  sur les données s'applique (ex. `"points": "10"` à chaque `salle.exploree`). Dans un événement de `scoreSession`, un
+  champ déclaré que le serveur ne reprend pas de la partie (ex. `bonus`) est absent des règles. Un jeu qui veut
+  récompenser un résultat le fait juger par le serveur : `scoreSession` et, pour un total ou une victoire, une épreuve. Avec une épreuve, les
   règles disposent aussi de `trouvesEquipe`, `indices`, `indicesEquipe`, `duree`, `restant` (secondes restantes à la
   fin), `cooperation` (#263), `lotsTrouves` et `lotsSansErreur` (tirage par lots d'une épreuve partagée : manches tout
   trouvées, et sans erreur, #348) et des seuils `medailles.*` de la configuration. Exemples complets : manifestes des
@@ -1551,6 +1606,20 @@ les quatre interactifs actuels. Un jeu à moteur ajoute environ 12 s de `npm ci`
 dépendances) et 2 à 3 s de build : huit jeux Phaser ≈ 2 min sans cache. Parade en place : le cache npm de la CI couvre
 les `package-lock.json` de tous les interactifs (`npm ci` tombe à 1 s par jeu), soit moins de 30 s pour huit jeux. Si
 cela ne suffit plus : ne reconstruire que les jeux dont le dossier a changé (moteurs partagés compris).
+
+## Jeu multijoueur : sa partie automatique à 2 joueurs (#456)
+
+**Tout nouveau jeu multijoueur a son plan et son script de partie à 2**, lancés avant sa recette (et après chaque
+ticket qui touche son multijoueur) : `tests/parties/plans/<jeu>.md` (le scénario : entrée par code et par lien, départ
+commun, une action de chaque joueur vue par l'autre, veille et rechargement, fin identique), puis
+`tests/parties/specs/<jeu>.spec.js`, à partir des helpers génériques de `tests/parties/lib/navinum.js`. Lancement :
+`bin/parties-test <jeu>` (voir `tests/parties/README.md`). Pour que le script trouve ses repères, gardez des libellés
+et des rôles accessibles stables (boutons nommés, compteurs lisibles) : ce sont eux que lit le script, comme un
+lecteur d'écran.
+Jeu dessiné dans un canvas (Phaser, Babylon) : ce qui se passe dans le canvas (position d'un autre joueur, objet
+déplacé) se lit dans le temps réel reçu par l'autre page (`tempsReel`, `deplacementVu` des helpers) ; donnez un type
+stable à vos signaux (`pos`, `position`). Ce qui ne se voit ni dans la page ni dans le temps réel (une caisse
+rangée, une énigme résolue au bout d'un trajet) n'est pas encore couvert : c'est la limite actuelle de l'outil.
 
 ## Smartphones : portrait et paysage (règles, retours de recette du 30/11)
 

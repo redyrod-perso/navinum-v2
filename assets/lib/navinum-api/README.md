@@ -23,6 +23,7 @@ Librairie JavaScript complète pour interagir avec les APIs Symfony de Navinum. 
 - [Référence des exports](#référence-des-exports)
 - [Authentification des joueurs](#authentification-des-joueurs)
 - [Mémoire du joueur](#mémoire-du-joueur)
+- [Ressources lourdes](#ressources-lourdes)
 - [Gamification](#gamification)
 - [Avatar du joueur](#avatar-du-joueur)
 - [Multijoueur](#multijoueur)
@@ -543,6 +544,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `Configuration` | `api.configuration` | manifeste et configuration de l'interactif (voir [Configuration](#configuration-de-linteractif-lancé-ou-autonome)) |
 | `Editeur` | `NavinumAPI.Editeur`, `api.editeur` | éditeur dédié ouvert dans l'admin : `disponible()`, `lire()`, `proposer(config)`, `choisirMedia({ actuel })`, `valide(rappel)` (voir [Éditeur](#éditeur-dédié-dun-interactif)) |
 | `Memoire` | `api.memoire` | mémoire du joueur par interactif : `lire()`, `ecrire(etat)`, `effacer()` (voir [Mémoire](#mémoire-du-joueur)) |
+| `Ressources` | `NavinumAPI.Ressources`, `api.ressources` | ressources lourdes hors build : `url(chemin)`, `liste()` (voir [Ressources lourdes](#ressources-lourdes)) |
 | `PleinEcran` | `NavinumAPI.PleinEcran`, `api.pleinEcran` | plein écran : `possible()`, `actif()`, `basculer()`, `onChange(callback)` ; orientation en plein écran : `verrouillerOrientation('landscape')`, `deverrouillerOrientation()` (Android ; `false` sans erreur ailleurs) |
 | `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`), `lancer(etapeId)`, `lancerInteractif(interactifId)`, `progression()`, `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
 | `creerHooks` | `NavinumAPI.creerHooksReact` | hooks React facultatifs (voir [Avec React](#avec-react)) |
@@ -562,7 +564,7 @@ Marquées `@interne` dans la JSDoc : un interactif n'en a pas besoin (il reçoit
 | `api.auth.motDePasseOublie(email, { retour })` | envoie un lien de nouveau mot de passe (1 h, usage unique) ; réponse neutre, que le compte existe ou non |
 | `api.auth.reinitialiserMotDePasse(jeton, motDePasse)` | nouveau mot de passe depuis le lien reçu ; révoque toutes les sessions ; erreurs `LIEN_COMPTE_INVALIDE`, `VALIDATION` |
 | `api.auth.renvoyerVerification()` | renvoie l'e-mail de vérification de l'adresse (3 par 24 h au plus) ; erreur `NON_IDENTIFIE` |
-| `api.presence.suivre({ exposition, interactif }, callback)` | « En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres `{ disponible, musee, expositions: {id: n}, interactifs: {id: n} }` (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (`pagehide`) |
+| `api.presence.suivre({ exposition, interactif }, callback)` | « En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres `{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties }` (`parties` : parties ouvertes aux autres visiteurs, #498) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (`pagehide`) |
 | `api.presence.nombres()` | nombres de la présence, publics (borne comprise) ; jamais d'exception (`disponible: false`) |
 | `api.presence.visibles({ exposition, interactif, recherche })` | visiteurs présents qui se montrent (`cle` pour les inviter, pseudo, avatar, lieux, `enPartie`), pour un **compte** connecté ; erreurs `NON_IDENTIFIE` (invité compris), `TROP_DE_REQUETES` |
 | `api.bandeau.urlPortail()` | adresse du retour au portail : page de l'exposition du lancement, sinon accueil du portail |
@@ -705,6 +707,32 @@ await api.memoire.effacer();                       // recommencer de zéro
 - Un **objet JSON de 4 Ko au plus** (sinon erreur `VALIDATION`) ; `ecrire()` remplace l'état en entier.
 - Navinum n'en lit pas le contenu ; il est exporté et effacé avec les données du joueur (RGPD).
 - Sans joueur connecté : `lire()` rend `null`, `ecrire()` n'enregistre rien et rend `null`.
+
+---
+
+## Ressources lourdes
+
+> Depuis la version 0.71.0 (#485)
+
+Fichiers trop gros pour le build commité (modèle 3D, relief, son long) : ils sont publiés **hors Git** par
+`bin/publier-ressources`, sous un nom qui porte l'empreinte du contenu, et servis par l'hôte des ressources de
+Navinum (réglage serveur `RESSOURCES_URL` : `/ressources` du sous-domaine des interactifs par défaut, stockage objet
+ou serveur local du musée sinon). Le jeu ne connaît que le **chemin logique** déclaré dans son manifeste
+(`x-navinum.ressources`) et ne connaît jamais l'hôte.
+
+```javascript
+await api.configuration.charger();                       // ou api.lancer() : adresses du contexte de lancement
+const adresse = api.ressources.url('modeles/vieux-port.glb');
+await BABYLON.SceneLoader.AppendAsync('', adresse, scene);  // le chargement reste celui du moteur
+api.ressources.liste();                                  // { 'modeles/vieux-port.glb': 'https://…/<id>/vieux-port-1a2b3c4d.glb' }
+```
+
+- **Lancé par Navinum** (`?nv=`) : adresses calculées par le serveur (`ctx.ressources`).
+- **Mode autonome** : adresses tirées du manifeste chargé par `api.configuration.charger()`, sous
+  `<base>/<id de l'interactif>/<fichier>` ; base = `window.APP_CONFIG.RESSOURCES_URL` (servi par `config.js`),
+  sinon `/ressources` de la page.
+- Chemin non déclaré : `NavinumAPIError` de code `INTROUVABLE`.
+- Déclarer et publier une ressource : kit du développeur d'interactif, « Ressources lourdes ».
 
 ---
 
@@ -1593,6 +1621,7 @@ Le serveur peut imposer le code : `{ "error": "…", "code": "PARTIE_EN_COURS" }
 | `PARTIE_DEMARREE` | la partie a déjà commencé | non | `AUCUNE` |
 | `GROUPE_COMPLET` | groupe complet | non | `CHOISIR_AUTRE_GROUPE` |
 | `NON_LEADER` | action réservée au leader | non | `AUCUNE` |
+| `PROFIL_CACHE` | parties ouvertes : le compte ne se montre pas aux autres visiteurs (#498) | non | `AUCUNE` |
 | `SCORE_REFUSE` | score non plausible (hors partie, saut de plus d'un point) | non | `AUCUNE` |
 | `MEDAILLE_NON_ATTRIBUABLE` | médaille absente des `attribuables` de l'interactif | non | `AUCUNE` |
 | `MEDAILLE_INCONNUE` | médaille inexistante | non | `AUCUNE` |
