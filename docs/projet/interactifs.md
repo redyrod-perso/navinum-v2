@@ -1305,6 +1305,15 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   (`configSchema`) : Marseille vers 1880, ses PNJ et ses objets, sans les missions (secrètes) ; jeu de données :
   Marseille premier parcours, le marché et le village restent. Textes provisoires, à relire par le musée. Tests :
   `tests/monuments.test.js`, `JeuWorldTripGamificationTest`. Manifeste 0.22.0. **Socle : rien.**
+- **Lot 7, partie 8/8 (#494) : vie de la ville**. Section `vie` du plan de la scène (`trajets` des passants, `vapeurs`,
+  cercles des `mouettes`), logique dans `src/logique/vie.js` (testée), affichage dans `src/scene/vie.js`. Marseille :
+  passants en costumes de 1880 sur cinq trajets (quais, Canebière ; instances d'une silhouette animée par costume),
+  barques et voiliers du décor qui tanguent à moins de 110 m de la caméra, flammes au vent, deux vapeurs et leur
+  fumée, mouettes. Nombre selon le cran de qualité : passants 32 / 20 / 12 / 6, mouettes 10 / 6 / 4 / 0.
+  Mouvements réduits : foule immobile, bateaux et pavillons arrêtés, pas de mouettes, fumée figée. Mesures
+  (`?sansvie` pour comparer) : ordinateur 60 i/s (1,5 → 2,5 ms de processeur par image), téléphone émulé 30 i/s, le
+  plafond (6,1 → 8,5 ms). Tests : `tests/vie.test.js` (nombre selon le cran, arrêt en mouvements réduits, trajets
+  libres d'obstacles et vapeurs dans l'eau sur les vrais terrains). Manifeste 0.23.0. **Socle : rien.**
 
 ### Emplacement des interactifs (#116)
 
