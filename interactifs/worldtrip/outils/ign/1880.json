@@ -60,6 +60,14 @@
       "sources": ["remonter-le-temps"],
       "hauteur_min": 35,
       "garder": {"natures": ["Eglise", "Chapelle", "Monument", "Tour, donjon"]}
+    },
+    {
+      "id": "halles-delacroix",
+      "raison": "Bâtiment bas d'aujourd'hui entre le cours Saint-Louis et la rue des Récolettes, à l'emplacement des halles Delacroix (marché aux poissons couvert, démoli en 1981) : la halle de 1880 est dessinée par outils/blender/marseille.py (halles(), #491), avec ses étals.",
+      "sources": ["remonter-le-temps", "gallica-plans"],
+      "provisoire": true,
+      "zone": [[326, -106], [336, -106], [336, -97], [326, -97]],
+      "hauteur_max": 8
     }
   ],
   "pontons": {

@@ -21,7 +21,7 @@ lourdes hors du build »). Tout se régénère depuis les fichiers versionnés d
 |---|---|
 | `ign/vieux-port.json` | extrait IGN (bâtiments, bassin, quais, relief au pas de 10 m), 1,2 Mo |
 | `ign/quartiers.json` | limites des trois quartiers (polygones, coordonnées du jeu) |
-| `ign/marche.json` | obstacles du quai des Belges et du mobilier de rue : étals, criée, piles, tonneaux, charrettes, réverbères, bornes, poteaux des plaques (écrit par `marseille.py`, #491) |
+| `ign/marche.json` | obstacles du quai des Belges, des halles de Noailles et du mobilier de rue : étals, criée, piles, tonneaux, charrettes, réverbères, bornes, poteaux des plaques, piliers et étals des halles (écrit par `marseille.py`, #491) |
 | `ign/voies.json` | rues nommées d'aujourd'hui (BD TOPO, `voie_nommee`), tracés simplifiés, 65 ko |
 | `ign/1880.json` | retouches de 1880 : seule source des écarts à l'IGN (#489, ci-dessous) |
 

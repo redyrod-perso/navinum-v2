@@ -444,12 +444,14 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 - **Modèles** : détaillé = façades texturées, toits à débord, quais, barques, voiliers, marché du quai des Belges ;
   allégé = murs unis, toits sans débord, voiliers seuls, relief à 10 m (silhouettes au loin, #488). Un objet par case
   de 250 m, par quartier et par matière ; barques, voiliers, étals et leurs toiles, caisses de la criée, piles,
-  réverbères, bornes, tonneaux, charrettes et poteaux des plaques de rue (#491) posés en **instances** d'un même maillage ; textures (pavés, rez-de-chaussée, étages) partagées.
+  réverbères, bornes, tonneaux, charrettes, poteaux des plaques de rue et halles de Noailles (#491) posés en
+  **instances** d'un même maillage ; textures (pavés, rez-de-chaussée, étages) partagées.
 - **Compression** `KHR_mesh_quantization` (`outils/blender/quantifier.py`) : positions en 16 bits par maillage
   (4 mm pour 250 m), normales et couleurs en 8 bits, sans wasm (la CSP interdit Draco). Le jeu importe l'extension
   de Babylon (`monde.js`).
 - **Terrain binaire** par quartier (`outils/ign/terrain.py`, format en tête du fichier) : relief au décimètre (terre
-  au moins à 1,2 m, mer ≤ 0,1 m) et obstacles (polygone par bâtiment, boîtes des étals, cercles des réverbères), lu par
+  au moins à 1,2 m, mer ≤ 0,1 m) et obstacles (polygone par bâtiment et par étal des halles, boîtes des étals du quai,
+  cercles des réverbères et des piliers), lu par
   `lireTerrain()` de `src/logique/terrain.js` ; `fusionnerReliefs()` assemble les reliefs des quartiers chargés.
 - **Publication** : `bin/publier-ressources interactifs/worldtrip` (#485) déclare les 9 fichiers dans
   `x-navinum.ressources` (manifeste 0.12.0) ; `outils/schema.js` garde cette déclaration en réécrivant le schéma. Le
@@ -840,6 +842,31 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 - **Tests** : `tests/quai.test.js` (obstacles notés, poteaux sous les plaques, points du plan et trajets des passants
   libres ; sur les vrais terrains : aucune poche fermée sur le quai, tout rejoint la sortie, et l'allée des étals, les
   traverses et les emplacements du marché se parcourent à pied). Manifeste **0.24.0**. Socle : rien.
+
+## Lot 7, partie 5/8 (2/2) : les halles de Noailles (#491)
+
+- **Halle des Capucins** (1837 : fruits, légumes, épices) sur la place au bout de la rue du Marché-des-Capucins
+  (20 × 12 m) et **halles Delacroix** (marché aux poissons couvert) entre le cours Saint-Louis et la rue des Récolettes
+  (17 × 13 m, de biais comme l'îlot), dessinées par `halles()` de `outils/blender/marseille.py` (`HALLES` : centre,
+  angle, taille, sorte de piliers, étals). Halles **ouvertes sur les côtés** : on y entre entre les piliers.
+  Capucins : piliers de pierre à base et chapiteau, arcs, entablement et corniche, toit de tuiles ; Delacroix :
+  colonnes de fonte à chapiteau évasé, poutres et fermes de fer, toit de zinc ; les deux avec un **lanterneau** à
+  claire-voie le long du faîtage. Allégé : piliers et toit seulement.
+- **Étals** : une rangée de chaque côté de l'allée centrale (3 m), tournée vers elle ; Capucins : légumes (choux,
+  tomates, oignons, aubergines, artichauts, carottes), fruits (pommes, poires, raisin, figues, oranges), épices,
+  oranges, citrons ; Delacroix : poissons sur lit de glace et coquillages. Réverbères et tonneaux autour.
+- **Retouche de 1880** : le bâtiment bas d'aujourd'hui à l'emplacement des halles Delacroix est retiré (règle
+  `halles-delacroix` de `outils/ign/1880.json`) ; la mini-carte est redessinée (`outils/ign/carte.py`).
+- **Emplacements du plan déplacés sous les halles** (#493 les avait mis au coin des rues voisines) :
+  `halle-des-capucins` et `halles-delacroix` dans l'allée centrale, `etal-des-capucins` et `etal-delacroix` face à un
+  étal.
+- **Obstacles** (`outils/ign/marche.json`, noms `halle-<id>-…`) : piliers (cercles), étals (**polygones** tournés :
+  l'enveloppe d'une boîte boucherait les allées de la halle de biais), réverbères, tonneaux.
+- **Poids** : Q1 détaillé 8,87 → 9,29 Mo (étal de poissons, légumes, fruits, deux halles), allégé 3,26 → 3,30 Mo.
+- **Tests** : `tests/halles.test.js` (piliers et étals notés, étals dans la halle, emplacements dans les allées et
+  libres, devant un étal ; sur les vrais terrains : aucun bâtiment sous les piliers, aucune poche fermée sous la
+  halle, et l'on va à pied du lieu « Noailles » à chaque halle, devant un étal et d'une halle à l'autre).
+  Manifeste **0.25.0**. Socle : rien.
 
 ## Organisation
 
