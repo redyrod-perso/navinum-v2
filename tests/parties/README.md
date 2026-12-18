@@ -26,13 +26,28 @@ pour un autre exécutable).
 - `resultats/rapport-<date>.md` : un tableau par jeu, chaque partie réussie ou non, et ses mesures. Une mesure au-delà
   de son seuil est marquée ⚠️ sans faire échouer la partie. 🟡 : échec attendu (ticket ouvert, `test.fail`) ; s'il
   réussit, le rapport demande de retirer la marque.
-- Un échec : capture et trace dans `resultats/traces/<partie>/` ; `npx playwright show-trace <trace.zip>` rejoue la
+- Un échec : capture et trace dans `resultats/traces/<lancement>/<partie>/` (un dossier par lancement : une relance
+  n'efface pas l'échec précédent) ; `npx playwright show-trace <trace.zip>` rejoue la
   partie pas à pas (pages des deux joueurs, réseau, console).
 
 ## Ajouter un jeu
 
 1. `plans/<jeu>.md` : le scénario minimal (voir #456) et ce qu'on mesure, avec les seuils proposés.
-2. `specs/<jeu>.spec.js` : les helpers génériques de `lib/navinum.js` (joueurs invités, entrée par code ou par lien,
-   veille, ralentissement, mesures) ; ce qui est propre au jeu (lancer, jouer un tour, lire la fin) reste dans le
-   script du jeu.
-3. Le jeu de données qui l'installe dans `bin/parties-test` (`donnees`).
+2. `specs/<jeu>.spec.js` : les helpers génériques de `lib/navinum.js` (joueurs invités, ouverture directe ou
+   lancement d'une étape comme depuis le portail, entrée par code ou par lien, veille, ralentissement, mesures) ; ce
+   qui est propre au jeu (lancer, jouer un tour, lire la fin) reste dans le script du jeu.
+3. Une configuration courte et prévisible (manches de quelques secondes, une seule scène) : une étape de plus dans le
+   jeu de données `parties-test` (`data/jeux/parties-test/jeu.yaml`), lancée par `lancerEtape(joueur, titre)`.
+4. Le jeu de données qui l'installe dans `bin/parties-test` (`donnees`).
+
+Jeu dessiné dans un canvas (position d'un autre joueur, objet déplacé) : ce qui ne se lit pas dans la page se lit
+dans le temps réel reçu, `tempsReel(joueur)` puis `attendreEvenement(suivi, filtre)` (flux du hub lu par le protocole
+DevTools, la page n'est pas modifiée).
+
+## Jeux couverts
+
+| Jeu | Plan | Jeu de données | Durée |
+|---|---|---|---|
+| Quiz | `plans/quiz.md` | `test-minimal` | 7 min |
+| Dévoilement | `plans/devoilement.md` | `parties-test` | 8 min |
+| 7 différences | `plans/sept-differences.md` | `parties-test` | 1 min |

@@ -1,0 +1,112 @@
+# Parties automatiques à 2 joueurs (#456) : une exposition et un parcours de test, où les jeux multijoueurs sont
+# placés avec une configuration courte et prévisible (manches de quelques secondes, une seule scène). Les interactifs
+# sont partagés (désignés par leur manifeste) : déjà installés, ils ne sont pas modifiés. Jamais en production.
+# Lancé par bin/parties-test ; format : data/jeux/README.md.
+titre: Parties de test
+description: Jeux multijoueurs en configuration courte, pour les parties automatiques à 2 joueurs (tests/parties).
+environnements: [dev, test]
+
+organisateur:
+  tests:
+    libelle: Navinum (parties de test)
+
+interactif:
+  devoilement:
+    manifeste: public/interactifs/579aa144-dca7-4ed9-bb5a-c82d218a5154/navinum.json
+  differences:
+    manifeste: public/interactifs/01a2240c-0aaa-7209-9a74-ca602ee32fd1/navinum.json
+
+exposition:
+  parties:
+    libelle: Parties de test
+    synopsis: Jeux multijoueurs en configuration courte, pour les parties automatiques.
+    debut: '2026-01-01'
+    fin: '2030-12-31'
+    editeur: '@organisateur:tests'
+    diffuseur: '@organisateur:tests'
+
+parcours:
+  parties:
+    libelle: Parties automatiques
+    ordre: 1
+    expositions: ['@exposition:parties']
+    interactifs:
+      # Deux manches de 20 s, un seul rôdeur : la manche finit au temps (les joueurs restent sur le bord, hors de sa portée)
+      - interactif: '@interactif:devoilement'
+        ordre: 1
+        titre: Dévoilement (parties de test)
+        config:
+          niveaux:
+            - { titre: Manche 1, image: images/tour-eiffel.jpg, objectif: 95, rodeurs: 1, gardiens: 0, duree: 20 }
+            - { titre: Manche 2, image: images/colisee.jpg, objectif: 95, rodeurs: 1, gardiens: 0, duree: 20 }
+      # Une scène, course de 90 s
+      - interactif: '@interactif:differences'
+        ordre: 2
+        titre: 7 différences (parties de test)
+        config:
+          mode: course
+          duree: 90
+          scenes:
+            [
+              {
+                "id": "cabinet",
+                "titre": "Le cabinet de curiosités",
+                "image": "scenes/cabinet-original.jpg",
+                "imageModifiee": "scenes/cabinet-modifiee.jpg",
+                "largeur": 1024,
+                "hauteur": 768,
+                "texteAlternatif": "Une grande vitrine en bois : globe, papillons encadrés, longue-vue, coquillages, pendule, livres, fougère, vase fleuri, chouette, bougie et sablier.",
+                "credit": "Illustration générée par IA (FLUX.2 Klein, Black Forest Labs) pour Navinum",
+                "differences": [
+                  {
+                    "x": 274,
+                    "y": 144,
+                    "r": 91,
+                    "libelle": "Le globe est devenu une boule de cristal",
+                    "anecdote": "Les globes des cabinets de curiosités montraient des terres encore mal connues : les cartographes y dessinaient parfois des monstres marins."
+                  },
+                  {
+                    "x": 539,
+                    "y": 204,
+                    "r": 116,
+                    "libelle": "Les coquillages ont laissé place à des étoiles de mer",
+                    "anecdote": "Au XVIIIe siècle, les coquillages rares valaient une fortune : en 1796, un cône « gloire des mers » s'est vendu plus cher qu'un tableau de Vermeer."
+                  },
+                  {
+                    "x": 279,
+                    "y": 437,
+                    "r": 67,
+                    "libelle": "La pendule ronde est devenue carrée",
+                    "anecdote": "Avec la pendule à balancier, inventée par Christiaan Huygens en 1656, une horloge ne dérivait plus que d'une quinzaine de secondes par jour."
+                  },
+                  {
+                    "x": 579,
+                    "y": 415,
+                    "r": 83,
+                    "libelle": "La fougère s'est changée en cactus",
+                    "anecdote": "Au XIXe siècle, la « ptéridomanie » saisit l'Angleterre : on collectionnait les fougères avec une telle passion que des forêts entières en furent dépouillées."
+                  },
+                  {
+                    "x": 754,
+                    "y": 421,
+                    "r": 81,
+                    "libelle": "Le vase s'est paré de rayures bleues",
+                    "anecdote": "Le bleu des porcelaines chinoises vient du cobalt, un pigment importé de Perse ; il a inspiré les faïenciers de Delft."
+                  },
+                  {
+                    "x": 329,
+                    "y": 634,
+                    "r": 109,
+                    "libelle": "La chouette porte une écharpe",
+                    "anecdote": "La chouette était l'emblème d'Athéna : les pièces de monnaie d'Athènes, frappées à son image, étaient surnommées des « chouettes »."
+                  },
+                  {
+                    "x": 487,
+                    "y": 617,
+                    "r": 93,
+                    "libelle": "La bougie est devenue une lampe à huile",
+                    "anecdote": "La lampe d'Argand (1780), à mèche creuse et cheminée de verre, éclairait bien mieux qu'une bougie : l'air passait au cœur de la flamme."
+                  }
+                ]
+              }
+            ]

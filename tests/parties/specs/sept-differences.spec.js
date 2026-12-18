@@ -1,0 +1,102 @@
+// 7 différences : parties automatiques à 2 joueurs (#456), plan dans plans/sept-differences.md.
+import { test, expect } from '@playwright/test';
+import { creerJoueur, lancerEtape, creerPartie, rejoindreParCode, ecart, veille, ralentir, resume, fermer } from '../lib/navinum.js';
+import { mesurer } from '../lib/rapport.js';
+
+/** Étape du jeu de données `parties-test` : scène « cabinet », mode course, 90 s. */
+const ETAPE = '7 différences (parties de test)';
+
+/**
+ * Différences de la scène « cabinet » (centre, en pixels de l'image 1024 × 768), recopiées du jeu de données
+ * `parties-test` : le serveur ne les donne jamais au navigateur (épreuve vérifiée).
+ */
+const SCENE = { largeur: 1024, hauteur: 768 };
+const DIFFERENCES = [[274, 144], [539, 204], [279, 437], [579, 415], [754, 421], [329, 634], [487, 617]];
+
+const SEUILS = { chargement: 3_000, chargementLent: 8_000, entree: 1_500, depart: 500, propagation: 1_000 };
+
+test.describe.configure({ timeout: 240_000 });
+
+/** Compteur « Trouvées » du HUD, une fois qu'il vaut `n`. */
+const trouvees = (n) => (page) => page.locator('.sd-arcade > *').filter({ hasText: 'Trouvées' }).locator('.nv-arcade__chiffres').filter({ hasText: new RegExp(`^0*${n}(\\D|$)`) });
+
+/** Le joueur touche la différence `i` sur l'image d'origine. */
+async function toucher(joueur, i) {
+    const cadre = joueur.page.locator('.sd-cadre').first();
+    await cadre.scrollIntoViewIfNeeded();
+    const boite = await cadre.boundingBox();
+    const [x, y] = DIFFERENCES[i];
+    await cadre.click({ position: { x: (x / SCENE.largeur) * boite.width, y: (y / SCENE.hauteur) * boite.height } });
+}
+
+async function ensemble(browser, testInfo, { lent = false } = {}) {
+    const a = await creerJoueur(browser, 'Alice');
+    const b = await creerJoueur(browser, 'Bruno');
+    if (lent) await ralentir(b);
+    await mesurer(testInfo, 'chargement A', await lancerEtape(a, ETAPE), { seuil: SEUILS.chargement });
+    await mesurer(testInfo, `chargement B${lent ? ' (ralenti)' : ''}`, await lancerEtape(b, ETAPE), { seuil: lent ? SEUILS.chargementLent : SEUILS.chargement });
+    const code = await creerPartie(a);
+    await mesurer(testInfo, 'entrée de B vue par A', await rejoindreParCode(b, code, a), { seuil: SEUILS.entree });
+    // Une seule scène dans l'étape : pas d'écran de choix, la partie part tout de suite
+    await a.page.getByRole('button', { name: 'Lancer la partie' }).click();
+    await mesurer(testInfo, 'écart de départ', await ecart([a, b], (page) => page.locator('.sd-cadre').first()), { seuil: SEUILS.depart });
+    return { a, b };
+}
+
+/**
+ * Les deux joueurs trouvent les 7 différences à tour de rôle (A les paires, B les impaires) ; à chaque fois, délai
+ * jusqu'à ce que les deux compteurs l'affichent. `pendant(i)` : action avant la différence i (veille…).
+ */
+async function trouverTout(a, b, pendant = async () => {}) {
+    const delais = [];
+    for (let i = 0; i < DIFFERENCES.length; i++) {
+        await pendant(i);
+        await toucher(i % 2 === 0 ? a : b, i);
+        delais.push(await ecart([a, b], trouvees(i + 1), { timeout: 10_000 }));
+    }
+    return delais;
+}
+
+/** Même classement des deux côtés à la fin, sans erreur dans la console. */
+async function finIdentique(a, b) {
+    const lire = async (j) => {
+        await expect(j.page.getByRole('button', { name: 'Nouvelle partie' })).toBeVisible({ timeout: 30_000 });
+        return (await j.page.locator('.sd-classement tbody tr').allInnerTexts()).map((l) => l.replace(/\s*\((vous|toi)\)/i, '').replace(/\s+/g, ' ').trim());
+    };
+    const [ca, cb] = await Promise.all([lire(a), lire(b)]);
+    expect(ca.length).toBe(2);
+    expect(ca).toEqual(cb);
+    expect(a.erreurs, 'erreurs console de A').toEqual([]);
+    expect(b.erreurs, 'erreurs console de B').toEqual([]);
+}
+
+test('course à 2 : chaque différence trouvée est vue par l\'autre, même classement', async ({ browser }, testInfo) => {
+    const { a, b } = await ensemble(browser, testInfo);
+    const { mediane, max } = resume(await trouverTout(a, b));
+    await mesurer(testInfo, 'différence vue par les deux (médiane)', mediane, { seuil: SEUILS.propagation });
+    await mesurer(testInfo, 'différence vue par les deux (max)', max);
+    await finIdentique(a, b);
+    await fermer(a, b);
+});
+
+test('A trouve pendant que B dort ; B réveillé la voit, puis continue', async ({ browser }, testInfo) => {
+    const { a, b } = await ensemble(browser, testInfo);
+    let sommeil = null;
+    const delais = await trouverTout(a, b, async (i) => {
+        if (i === 2) sommeil = veille(b, 5_000); // B s'endort juste avant que A trouve la 3e différence
+        if (i === 3) await sommeil;
+    });
+    await mesurer(testInfo, 'différence trouvée pendant la veille, vue par B au réveil', delais[2], { seuil: 8_000 });
+    await mesurer(testInfo, 'différence de B réveillé vue par les deux', delais[3], { seuil: SEUILS.propagation });
+    await finIdentique(a, b);
+    await fermer(a, b);
+});
+
+test('téléphone d\'entrée de gamme (B) : 4G simulée, processeur ×4', async ({ browser }, testInfo) => {
+    const { a, b } = await ensemble(browser, testInfo, { lent: true });
+    const { mediane, max } = resume(await trouverTout(a, b));
+    await mesurer(testInfo, 'différence vue par les deux (médiane)', mediane, { seuil: SEUILS.propagation });
+    await mesurer(testInfo, 'différence vue par les deux (max)', max);
+    await finIdentique(a, b);
+    await fermer(a, b);
+});

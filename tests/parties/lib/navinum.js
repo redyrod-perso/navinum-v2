@@ -30,7 +30,7 @@ export async function creerJoueur(browser, pseudo, { largeur = 390, hauteur = 84
         }
     }, { hote: hoteInteractifs, joueur: conserve });
     const page = await context.newPage();
-    const joueur = { pseudo, context, page, erreurs: [], horsLigne: false };
+    const joueur = { pseudo, context, page, token: invite.token, erreurs: [], horsLigne: false };
     page.on('console', (m) => {
         // Erreurs pendant une coupure réseau voulue : attendues, pas comptées
         if (m.type() === 'error' && !joueur.horsLigne) joueur.erreurs.push(m.text());
@@ -43,6 +43,24 @@ export async function creerJoueur(browser, pseudo, { largeur = 390, hauteur = 84
 export async function ouvrir(joueur, interactif, { query = '', pret } = {}) {
     const debut = Date.now();
     await joueur.page.goto(`${INTERACTIFS_URL}/interactifs/${interactif}/${query}`);
+    await expect(pret ? pret(joueur.page) : ecranEntree(joueur.page)).toBeVisible({ timeout: 30_000 });
+    return Date.now() - debut;
+}
+
+/**
+ * Lance une étape du portail pour ce joueur, comme le bouton « Jouer » du portail (configuration de l'étape, jeton
+ * `?nv=`) ; rend le temps (ms) jusqu'au premier écran utile. `titre` : titre de l'étape dans le catalogue (jeu de
+ * données `parties-test` pour les configurations courtes).
+ */
+export async function lancerEtape(joueur, titre, { pret } = {}) {
+    const catalogue = await (await joueur.context.request.get(`${NAVINUM_URL}/api/portail/catalogue`)).json();
+    const etape = catalogue.expositions.flatMap((e) => e.parcours).flatMap((p) => p.etapes).find((e) => e.titre === titre);
+    expect(etape, `étape « ${titre} » (jeu de données chargé ?)`).toBeTruthy();
+    const reponse = await joueur.context.request.post(`${NAVINUM_URL}/api/portail/etapes/${etape.id}/lancer`, { headers: { Authorization: `Bearer ${joueur.token}` } });
+    expect(reponse.status(), `lancement de « ${titre} »`).toBe(201);
+    const { url } = await reponse.json();
+    const debut = Date.now();
+    await joueur.page.goto(url);
     await expect(pret ? pret(joueur.page) : ecranEntree(joueur.page)).toBeVisible({ timeout: 30_000 });
     return Date.now() - debut;
 }
@@ -94,8 +112,10 @@ export async function ecart(joueurs, repere, { timeout = 15_000 } = {}) {
 
 /**
  * Mise en veille simulée : page cachée (`visibilitychange`) et réseau coupé pendant `duree` ms, puis réveil.
+ * `geler` : la page est aussi gelée (minuteurs et scripts arrêtés, comme un téléphone qui met l'onglet en sommeil ;
+ * protocole DevTools, `Page.setWebLifecycleState`).
  */
-export async function veille(joueur, duree = 5_000) {
+export async function veille(joueur, duree = 5_000, { geler = false } = {}) {
     joueur.horsLigne = true;
     await joueur.page.evaluate(() => {
         Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
@@ -103,7 +123,13 @@ export async function veille(joueur, duree = 5_000) {
         document.dispatchEvent(new Event('visibilitychange'));
     });
     await joueur.context.setOffline(true);
-    await joueur.page.waitForTimeout(duree);
+    const cdp = geler ? await joueur.context.newCDPSession(joueur.page) : null;
+    if (cdp) await cdp.send('Page.setWebLifecycleState', { state: 'frozen' });
+    await new Promise((r) => setTimeout(r, duree));
+    if (cdp) {
+        await cdp.send('Page.setWebLifecycleState', { state: 'active' });
+        await cdp.detach();
+    }
     await joueur.context.setOffline(false);
     await joueur.page.evaluate(() => {
         Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
@@ -123,6 +149,55 @@ export async function ralentir(joueur) {
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: (4 * 1024 * 1024) / 8, uploadThroughput: (3 * 1024 * 1024) / 8 });
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     return cdp;
+}
+
+/**
+ * Écoute du temps réel reçu par la page (flux du hub, lu par le protocole DevTools sans rien changer à la page) : pour
+ * les jeux dessinés dans un canvas, où une position ou une action de l'autre joueur ne se lit pas dans la page.
+ * Rend `{ evenements }` : chaque événement reçu (`{ t, type, donnees }`, `t` : heure de réception en ms), à partir
+ * de maintenant ; à appeler avant d'ouvrir le jeu.
+ */
+export async function tempsReel(joueur) {
+    const cdp = await joueur.context.newCDPSession(joueur.page);
+    const suivi = { evenements: [] };
+    const flux = new Set();
+    const reste = new Map();
+    const lire = (id, morceau) => {
+        const texte = (reste.get(id) ?? '') + morceau;
+        const blocs = texte.split('\n\n');
+        reste.set(id, blocs.pop());
+        for (const bloc of blocs) {
+            const donnees = bloc.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trimStart()).join('\n');
+            if (!donnees) continue;
+            try {
+                const ev = JSON.parse(donnees);
+                suivi.evenements.push({ t: Date.now(), type: ev.type ?? null, donnees: ev.donnees ?? ev });
+            } catch { /* message non JSON (commentaire, battement) : ignoré */ }
+        }
+    };
+    cdp.on('Network.responseReceived', async ({ requestId, response }) => {
+        if (!response.mimeType?.includes('event-stream')) return;
+        flux.add(requestId);
+        const { bufferedData } = await cdp.send('Network.streamResourceContent', { requestId }).catch(() => ({}));
+        if (bufferedData) lire(requestId, Buffer.from(bufferedData, 'base64').toString('utf8'));
+    });
+    cdp.on('Network.dataReceived', ({ requestId, data }) => {
+        if (flux.has(requestId) && data) lire(requestId, Buffer.from(data, 'base64').toString('utf8'));
+    });
+    await cdp.send('Network.enable');
+    return suivi;
+}
+
+/**
+ * Attend un événement temps réel reçu après `depuis` (ms) qui satisfait `filtre(ev)` ; rend son heure de réception.
+ */
+export async function attendreEvenement(suivi, filtre, { depuis = 0, timeout = 10_000 } = {}) {
+    let trouve = null;
+    await expect.poll(() => {
+        trouve = suivi.evenements.find((ev) => ev.t >= depuis && filtre(ev)) ?? null;
+        return trouve !== null;
+    }, { timeout, intervals: [50] }).toBe(true);
+    return trouve.t;
 }
 
 /** Images par seconde mesurées pendant `duree` ms (requestAnimationFrame). */
