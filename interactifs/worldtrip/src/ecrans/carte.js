@@ -96,15 +96,16 @@ function dessinCarte(carte, url, { noms = false } = {}) {
                     const zs = f.polygone.map((p) => p[1]);
                     const boite = { x0: Math.max(Math.min(...xs), carte.minX), x1: Math.min(Math.max(...xs), carte.maxX),
                         z0: Math.max(Math.min(...zs), carte.minZ), z1: Math.min(Math.max(...zs), carte.maxZ) };
+                    const nom = noms ? svg('text', { y: 16 * k, 'font-size': (14 * k).toFixed(2), 'text-anchor': 'middle', class: 'wt-carte__nom' }, f.nom) : null;
                     const etiquette = svg('g', {},
-                        svg('g', { transform: `translate(0 ${noms ? -10 * k : 0}) scale(${(14 * k).toFixed(2)})` }, cadenas()),
-                        noms ? svg('text', { y: 16 * k, 'font-size': (14 * k).toFixed(2), 'text-anchor': 'middle', class: 'wt-carte__nom' }, f.nom) : null);
-                    return { boite, etiquette, polygone: svg('polygon', { points: points(f.polygone), fill: `url(#${id})` }) };
+                        svg('g', { transform: `translate(0 ${noms ? -10 * k : 0}) scale(${(14 * k).toFixed(2)})` }, cadenas()), nom);
+                    // Largeur du nom estimée (0,6 em par lettre) : il n'est écrit que s'il tient dans la partie visible
+                    return { boite, etiquette, nom, largeurNom: f.nom.length * 0.6 * 14 * k, polygone: svg('polygon', { points: points(f.polygone), fill: `url(#${id})` }) };
                 });
                 fermes.replaceChildren(...etiquettes.map((e) => svg('g', { class: 'wt-carte__ferme' }, e.polygone, e.etiquette)));
             }
             // Cadenas (et nom sur la carte agrandie) au milieu de la partie visible du quartier (cadre ∩ plan ∩ quartier)
-            for (const { boite, etiquette } of etiquettes) {
+            for (const { boite, etiquette, nom, largeurNom } of etiquettes) {
                 const x0 = Math.max(boite.x0, c.x);
                 const x1 = Math.min(boite.x1, c.x + c.largeur);
                 const z0 = Math.max(boite.z0, c.z);
@@ -112,6 +113,7 @@ function dessinCarte(carte, url, { noms = false } = {}) {
                 const visible = x1 - x0 > 30 * k && z1 - z0 > 30 * k;
                 etiquette.style.display = visible ? '' : 'none';
                 if (visible) etiquette.setAttribute('transform', `translate(${((x0 + x1) / 2).toFixed(1)} ${((z0 + z1) / 2).toFixed(1)})`);
+                if (nom) nom.style.display = x1 - x0 > largeurNom + 8 * k ? '' : 'none';
             }
         },
     };
