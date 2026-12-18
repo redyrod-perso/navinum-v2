@@ -10,7 +10,8 @@ Appelé aussi par outils/blender/marseille.py (même relief que le modèle). San
 - Relief : la grille RGE ALTI de l'extrait (pas de 10 m), réduite aux cases du quartier et une case de marge ; la terre
   est gardée au-dessus de 1,2 m, comme le sol du modèle (la mer reste ≤ 0,1 m : le personnage s'y arrête).
 - Obstacles : un polygone par bâtiment (emprise au décimètre, hauteur du toit), plus ceux du marché du quai des Belges
-  (outils/ign/marche.json, écrit par outils/blender/marseille.py : boîtes des étals, cercles des réverbères). Un
+  et du mobilier de rue (outils/ign/marche.json, écrit par outils/blender/marseille.py : boîtes des étals, des piles
+  et des charrettes, cercles des réverbères, bornes, tonneaux et poteaux des plaques de rue). Un
   obstacle va au quartier qui contient son centre (comme le décor).
 
 Format (petit-boutiste), lu par `lireTerrain()` de src/logique/terrain.js :

@@ -7,7 +7,7 @@ découpé en quartiers (outils/ign/quartiers.json).
           ressources/modeles/marseille-<q>-allege.glb  (allégé : silhouettes, sans textures fines)
           ressources/modeles/marseille-lointain.glb    (monuments lointains, hors de la zone : Notre-Dame-de-la-Garde)
           ressources/terrains/marseille-<q>.bin        (relief et obstacles, outils/ign/terrain.py)
-          outils/ign/marche.json                       (obstacles du marché, versionné)
+          outils/ign/marche.json                       (obstacles du quai et du mobilier de rue, versionné)
 
 Ressources hors Git, publiées par `bin/publier-ressources interactifs/worldtrip` (#485). Mêmes entrées → mêmes octets.
 
@@ -18,8 +18,9 @@ Ressources hors Git, publiées par `bin/publier-ressources interactifs/worldtrip
   teintés par la couleur de façade), rez-de-chaussée de 4,5 m puis étages de 3 m, travées de 3,2 m ; toits à quatre
   pans avec débord sur les emprises convexes (couleur de la photo aérienne ramenée à une petite palette), toit plat
   à acrotère sinon. Allégé : murs unis, toits sans débord ni acrotère.
-- Bateaux : barques le long des quais (détaillé), voiliers à trois mâts dans le bassin. Marché du quai des Belges
-  (détaillé) : étals, réverbères, bornes, tonneaux, charrettes.
+- Bateaux : barques le long des quais (détaillé), voiliers à trois mâts dans le bassin. Quai des Belges (détaillé,
+  #491) : criée, étals, marchandises du port, réverbères, bornes, tonneaux, charrettes ; poteaux des plaques de rue
+  (src/scenes/marseille/plaques.json). Rien n'est posé sur un point du plan (src/scenes/marseille/plan.json).
 - Objets répétés (barques, voiliers, étals, réverbères…) : un maillage par modèle, posé en instances.
 - Couleurs par sommet ; matières « couleurs », « paves », « etages », « rdc » (textures partagées) et « eau » ; un
   objet par case de TUILE m, par quartier et par matière (la caméra écarte les cases hors champ).
@@ -177,15 +178,16 @@ PAVE = 1.8  # m couverts par un motif de pavés
 
 
 def dessin_paves(x, y):
-    """Pavés de 30 cm posés en rangs décalés (128 px pour 2,4 m), joints sombres, teintes variées."""
+    """Pavés de 30 cm posés en rangs décalés (128 px pour 2,4 m), teintes voisines (#491 : plus doux, sans damier) ;
+    joints fins et clairs, arêtes adoucies sur deux pixels."""
     rang = y // 16
     dx = (x + (8 if rang % 2 else 0)) % 128
-    if y % 16 in (0, 15) or dx % 16 in (0, 15):
-        return (196, 188, 174)
-    graine = ((dx // 16) * 7 + rang * 13) % 5
-    base = (238, 233, 222) if graine == 0 else (228, 222, 210) if graine < 3 else (248, 244, 234)
-    bord = 1 if (y % 16 in (1, 14) or dx % 16 in (1, 14)) else 0
-    return tuple(c - 8 * bord for c in base)
+    if y % 16 == 0 or dx % 16 == 0:
+        return (220, 213, 200)
+    graine = ((dx // 16) * 7 + rang * 13) % 7
+    base = (244, 240, 230) if graine in (0, 4) else (238, 233, 222) if graine < 4 else (248, 245, 237)
+    bord = min(y % 16, 16 - y % 16, dx % 16, 16 - dx % 16)
+    return tuple(c - (6 if bord == 1 else 3 if bord == 2 else 0) for c in base)
 
 
 def matiere_couleurs(nom, image=None):
@@ -621,13 +623,27 @@ class Pieces:
         self.ajouter(couleur, s, [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (1, 0, 5), (2, 1, 5), (3, 2, 5), (0, 3, 5)])
 
     def poisson(self, cx, cy, cz, l, angle, couleur):
+        """Poisson couché sur le flanc (#491, en relief) : museau, deux sections en losange, pédoncule, queue en V ; dos
+        sombre, ventre clair, œil."""
         ca, sa = math.cos(angle), math.sin(angle)
 
         def p(u, v, y):
             return (cx + u * ca + v * sa, y, cz - u * sa + v * ca)
-        s = [p(l / 2, 0, cy), p(0, l * 0.14, cy), p(-l * 0.32, 0, cy), p(0, -l * 0.14, cy), p(0, 0, cy + l * 0.08),
-             p(-l / 2, l * 0.12, cy), p(-l / 2, -l * 0.12, cy)]
-        self.ajouter(couleur, s, [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (2, 5, 6)])
+        e = l * 0.06  # demi-épaisseur
+        sections = [(l * 0.2, l * 0.15), (-l * 0.1, l * 0.13)]
+        s = [p(l / 2, 0, cy + e)]
+        for u, w in sections:  # dos, dessus, ventre, dessous
+            s += [p(u, w, cy + e), p(u, 0, cy + 2 * e), p(u, -w, cy + e), p(u, 0, cy)]
+        s += [p(-l * 0.33, 0, cy + e), p(-l / 2, l * 0.15, cy + e * 1.2), p(-l / 2, -l * 0.15, cy + e * 1.2)]
+        dos = tuple(min(1.0, c * 0.55) for c in couleur[:3]) + (1.0,)
+        ventre = tuple(min(1.0, c * 1.25 + 0.1) for c in couleur[:3]) + (1.0,)
+        self.ajouter(dos, s, [(0, 1, 2), (1, 5, 6, 2), (5, 9, 6), (0, 4, 1), (1, 4, 8, 5), (5, 8, 9)])
+        self.ajouter(ventre, s, [(0, 2, 3), (2, 6, 7, 3), (6, 9, 7), (0, 3, 4), (3, 7, 8, 4), (7, 9, 8)])
+        self.ajouter(couleur, s, [(9, 10, 11)])
+        r = l * 0.025
+        u0, v0, y0 = l * 0.32, l * 0.04, cy + 1.75 * e + 0.004
+        self.ajouter((0.08, 0.08, 0.08, 1.0), [p(u0 + r, v0, y0), p(u0, v0 + r, y0), p(u0 - r, v0, y0), p(u0, v0 - r, y0)],
+                     [(0, 1, 2, 3)])
 
 
 def coque(geo, longueur, largeur, hauteur, couleur, mats=0):
@@ -703,148 +719,426 @@ def bateaux(lots, detail):
     return n, voiliers
 
 
-# ---------- marché du quai des Belges ----------
+# ---------- marché du quai des Belges et mobilier de rue (#491) ----------
 
 def bord_du_quai(z):
-    """x du bord de l'eau à la hauteur z (en venant de l'est)."""
+    """x du bord du bassin à la hauteur z (en venant de l'est). Le bassin seul : un creux du relief sous 0,1 m, au
+    milieu du quai, n'est pas le bord de l'eau."""
     x = 30.0
-    while x > -150 and not eau(x, z):
+    while x > -150 and not dans_bassin(x, z):
         x -= 0.5
     return x
 
 
-MARCHANDISES = ['poissons', 'poissons', 'coquillages', 'agrumes', 'legumes', 'epices', 'huile', 'poissons']
-TOILES = [('#c0392b', '#f4ede0'), ('#2f5d8a', '#f4ede0'), ('#3e7d5a', '#efe3c8'), ('#d68a1f', '#f4ede0')]
+# Choix provisoire (#486, question 1, en attendant la réponse du musée) : le poisson se vend aux halles Delacroix ;
+# le quai a la criée au retour des pêcheurs (caisses posées au bord de l'eau) et les marchandises débarquées du port.
+MARCHANDISES = ['oranges', 'citrons', 'epices', 'cafe', 'huile', 'savon', 'coquillages', 'oranges']
+TOILES = [('#c0392b', '#f4ede0'), ('#2f5d8a', '#f4ede0'), ('#3e7d5a', '#efe3c8'), ('#d68a1f', '#f4ede0'),
+          ('#7a3b5e', '#f1e6d2')]
+POISSONS = ['#9fb3bf', '#7d93a3', '#c9a27a', '#b84a3a', '#c0c8cc', '#d9b25a']
+# Recul depuis le bord de l'eau (m) : bornes d'amarrage, réverbères, criée, deux rangées d'étals, piles de marchandises
+RECUL_BORNES, RECUL_REVERBERES, RECUL_CRIEE, RANGEES, RECUL_PILES = 1.0, 2.2, 4.6, (8.0, 13.0), 18.0
+# Traverses laissées libres d'un bord à l'autre (z) : la sortie « Prendre le bateau » et deux passages
+TRAVERSES = (-26.0, -2.5, 22.0)
+LARGEUR_TRAVERSE = 3.0
 
 
-def etal(geo, sorte, toile):
-    """Étal de 1,6 × 3 m (le long de z) à l'origine : tréteaux, plateau, marchandise, toile rayée sur quatre perches."""
+def libre_de_traverse(z, demi):
+    return all(abs(z - t) >= LARGEUR_TRAVERSE / 2 + demi for t in TRAVERSES)
+
+
+def points_du_plan():
+    """(x, z) des emplacements, des lieux du voyage rapide, du départ, de la sortie et des quais du ferry-boat du plan
+    de la scène : rien n'y est posé (on y pose le personnage, un PNJ ou un objet)."""
+    with open(os.path.join(DOSSIER_JEU, 'src', 'scenes', 'marseille', 'plan.json'), encoding='utf-8') as f:
+        plan = json.load(f)
+    points = plan['emplacements'] + plan.get('lieux', []) + [plan['depart'], plan['sortie']]
+    for e in plan.get('ferry', {}).get('embarcaderes', []):
+        points += [e['passeur'], e['arrivee']]
+    return [(p['x'], p['z']) for p in points]
+
+
+POINTS_DU_PLAN = points_du_plan()
+DEGAGEMENT = 1.5  # m laissés libres autour d'un point du plan, en plus de l'emprise de l'objet
+
+
+def degage(x, z, demi):
+    """Vrai si un objet de demi-emprise `demi` posé en (x, z) laisse libres les points du plan."""
+    return all(math.hypot(x - px, z - pz) >= demi + DEGAGEMENT for px, pz in POINTS_DU_PLAN)
+
+
+def boite_obstacle(obstacles, nom, x, z, lx, lz, haut, angle=0.0):
+    """Boîte (lx × lz, tournée de `angle`) écrite dans marche.json, alignée sur les axes (enveloppe)."""
+    ca, sa = abs(math.cos(angle)), abs(math.sin(angle))
+    dx, dz = (lx * ca + lz * sa) / 2, (lx * sa + lz * ca) / 2
+    obstacles.append({'nom': nom, 'min': [round(x - dx, 2), 0, round(z - dz, 2)],
+                      'max': [round(x + dx, 2), haut, round(z + dz, 2)]})
+
+
+def cercle_obstacle(obstacles, nom, x, z, r, haut):
+    x, z = round(x, 2), round(z, 2)
+    obstacles.append({'nom': nom, 'cercle': {'x': x, 'z': z, 'r': r},
+                      'min': [round(x - r, 2), 0, round(z - r, 2)], 'max': [round(x + r, 2), haut, round(z + r, 2)]})
+
+
+def lit_de_poissons(pc, x, y, z, lx, lz, couches=2):
+    """Poissons couchés en travers (le long de x), en rangs serrés le long de z, têtes alternées, sur `couches`
+    couches décalées ; rectangle lx × lz centré en (x, z)."""
+    rangs = max(1, int(lz / 0.1))
+    for c in range(couches):
+        for r in range(rangs - c):
+            cz = z - lz / 2 + lz * (r + 0.5 + c / 2) / rangs
+            pc.poisson(x + random.uniform(-0.04, 0.04), y + c * 0.035, cz, lx * random.uniform(0.85, 1.0),
+                       (0 if (r + c) % 2 else math.pi) + random.uniform(-0.12, 0.12), rgb(random.choice(POISSONS)))
+
+
+def caisse_criee(geo, variante):
+    """Caisse de la criée (0,7 × 0,5 m, posée au sol) pleine de poissons ; variante 2 : panier rond de coquillages."""
     pc = Pieces(geo)
-    x = y = z = 0.0
+    if variante == 2:
+        pc.cylindre(0, 0, 0, 0.3, 0.28, rgb('#a8834f'), cotes=10, r_haut=0.36)
+        for _ in range(12):
+            pc.boule(random.uniform(-0.2, 0.2), 0.3, random.uniform(-0.2, 0.2), 0.07,
+                     random.choice([rgb('#3b3f55'), rgb('#5a2f4a'), rgb('#e8d9c4')]))
+        return
+    bois = rgb('#b08a5a' if variante == 0 else '#8f6c45')
+    pc.boite(0, 0, 0, 0.7, 0.05, 0.5, bois)
+    for dz in (-0.23, 0.23):
+        pc.boite(0, 0.05, dz, 0.7, 0.16, 0.04, bois)
+    for dx in (-0.33, 0.33):
+        pc.boite(dx, 0.05, 0, 0.04, 0.16, 0.46, bois)
+    lit_de_poissons(pc, 0, 0.1, 0, 0.6, 0.4)
+
+
+def etal(geo, sorte):
+    """Étal de 1,6 × 3 m (le long de z) à l'origine : tréteaux, plateau, marchandise, balance ; caisses et paniers au
+    pied (sa toile est une autre pièce, abri())."""
+    pc = Pieces(geo)
     bois, bois_f = rgb('#8a6440'), rgb('#6b4a2e')
     for dx in (-0.7, 0.7):
         for dz in (-1.35, 1.35):
-            pc.boite(x + dx, y, z + dz, 0.08, 0.85, 0.08, bois_f)
-    pc.boite(x, y + 0.85, z, 1.6, 0.06, 3.0, bois)
-    plateau = y + 0.91
+            pc.boite(dx, 0, dz, 0.08, 0.85, 0.08, bois_f)
+    pc.boite(0, 0.85, 0, 1.6, 0.06, 3.0, bois)
+    pc.boite(0.78, 0.6, 0, 0.04, 0.3, 3.0, rgb('#7a5636'))  # devanture
+    plateau = 0.91
     if sorte == 'poissons':
-        pc.boite(x, plateau, z, 1.5, 0.05, 2.9, rgb('#eef4f6'))  # lit de glace
-        couleurs = [rgb('#9fb3bf'), rgb('#7d93a3'), rgb('#c9a27a'), rgb('#b84a3a'), rgb('#c0c8cc')]
-        for i in range(18):
-            pc.poisson(x - 0.55 + (i % 3) * 0.55, plateau + 0.05, z - 1.2 + (i // 3) * 0.48,
-                       random.uniform(0.3, 0.5), random.uniform(1.3, 1.8), random.choice(couleurs))
+        pc.boite(0, plateau, 0, 1.5, 0.05, 2.9, rgb('#eef4f6'))  # lit de glace
+        for cx in (-0.35, 0.35):
+            lit_de_poissons(pc, cx, plateau + 0.05, 0, 0.6, 2.7, couches=1)
     elif sorte == 'coquillages':
         for i in range(6):
-            cx, cz = x - 0.4 + (i % 2) * 0.8, z - 1.0 + (i // 2) * 1.0
+            cx, cz = -0.4 + (i % 2) * 0.8, -1.0 + (i // 2) * 1.0
             pc.cylindre(cx, plateau, cz, 0.3, 0.22, rgb('#a07c4f'), cotes=8, r_haut=0.34)
-            for _ in range(5):
+            for _ in range(6):
                 pc.boule(cx + random.uniform(-0.2, 0.2), plateau + 0.24, cz + random.uniform(-0.2, 0.2), 0.07,
-                         random.choice([rgb('#3b3f55'), rgb('#e8d9c4'), rgb('#c47a5a')]))
-    elif sorte in ('agrumes', 'legumes'):
-        fruits = [rgb('#f0b429'), rgb('#e8792a'), rgb('#f6d44a')] if sorte == 'agrumes' else \
-                 [rgb('#c0392b'), rgb('#4e8a3a'), rgb('#7a4c8a'), rgb('#e0c27a')]
+                         random.choice([rgb('#3b3f55'), rgb('#e8d9c4'), rgb('#c47a5a'), rgb('#5a2f4a')]))
+    elif sorte in ('oranges', 'citrons'):
+        fruits = [rgb('#e8792a'), rgb('#f08a1c'), rgb('#d9661f')] if sorte == 'oranges' else \
+                 [rgb('#f6d44a'), rgb('#e8c62e'), rgb('#9cb83a')]
         for i in range(6):
-            cx, cz = x - 0.4 + (i % 2) * 0.8, z - 1.0 + (i // 2) * 1.0
+            cx, cz = -0.4 + (i % 2) * 0.8, -1.0 + (i // 2) * 1.0
             pc.boite(cx, plateau, cz, 0.7, 0.18, 0.85, rgb('#c9a46a'))  # cagette
-            teinte = random.choice(fruits)
-            for _ in range(7):
-                pc.boule(cx + random.uniform(-0.25, 0.25), plateau + 0.22, cz + random.uniform(-0.3, 0.3), 0.08, teinte)
+            for k in range(9):  # fruits en pyramide
+                h = 0.0 if k < 6 else 0.12
+                pc.boule(cx + (k % 3 - 1) * 0.2 * (1 if k < 6 else 0.5), plateau + 0.24 + h,
+                         cz + ((k // 3) % 2 - 0.5) * 0.3, 0.09, random.choice(fruits))
+        pc.boite(-0.55, plateau, 1.25, 0.3, 0.04, 0.3, rgb('#f4ede0'))  # papiers de soie
     elif sorte == 'epices':
         for i in range(8):
-            cx, cz = x - 0.45 + (i % 2) * 0.9, z - 1.1 + (i // 2) * 0.72
-            pc.boite(cx, plateau, cz, 0.5, 0.35, 0.5, rgb('#d9c9a3'), haut_x=0.42)  # sac
-            pc.boite(cx, plateau + 0.35, cz, 0.4, 0.06, 0.4,
-                     random.choice([rgb('#c0392b'), rgb('#e0a526'), rgb('#8a5a2b'), rgb('#6f8a3a'), rgb('#d4772c')]))
-    else:  # huile
+            cx, cz = -0.45 + (i % 2) * 0.9, -1.1 + (i // 2) * 0.72
+            pc.boite(cx, plateau, cz, 0.5, 0.35, 0.5, rgb('#d9c9a3'), haut_x=0.42)  # sac ouvert
+            couleur = random.choice([rgb('#c0392b'), rgb('#e0a526'), rgb('#8a5a2b'), rgb('#6f8a3a'), rgb('#d4772c')])
+            pc.boite(cx, plateau + 0.35, cz, 0.4, 0.08, 0.4, couleur, haut_x=0.2)  # tas d'épice
+    elif sorte == 'cafe':
+        for i in range(4):
+            pc.boite(-0.35 + (i % 2) * 0.7, plateau, -0.8 + (i // 2) * 1.0, 0.6, 0.45, 0.8, rgb('#c8b48a'), haut_x=0.5)
+            pc.boite(-0.35 + (i % 2) * 0.7, plateau + 0.45, -0.8 + (i // 2) * 1.0, 0.4, 0.05, 0.5, rgb('#4a2e1c'))
+        for k in range(3):  # moulin et boîtes
+            pc.cylindre(-0.4 + k * 0.4, plateau, 1.15, 0.12, 0.22, rgb('#8a5a2b' if k != 1 else '#2e3436'), cotes=8)
+    elif sorte == 'savon':
+        for i in range(12):  # pains de savon empilés, verts (huile d'olive) et blancs
+            cx, cz = -0.45 + (i % 3) * 0.45, -1.1 + (i // 3) * 0.7
+            couleur = rgb('#8a9a5b') if (i + i // 3) % 2 else rgb('#efe6cf')
+            for k in range(3 - i % 2):
+                pc.boite(cx, plateau + k * 0.12, cz, 0.3, 0.11, 0.3, couleur, angle=0.1 * k)
+    else:  # huile : jarres
         for i in range(5):
-            pc.cylindre(x - 0.35 + (i % 2) * 0.7, plateau, z - 1.1 + i * 0.55, 0.2, 0.5, rgb('#b5653c'), cotes=8, r_haut=0.1)
+            cx, cz = -0.35 + (i % 2) * 0.7, -1.1 + i * 0.55
+            pc.cylindre(cx, plateau, cz, 0.14, 0.18, rgb('#b5653c'), cotes=8, r_haut=0.22)
+            pc.cylindre(cx, plateau + 0.18, cz, 0.22, 0.3, rgb('#b5653c'), cotes=8, r_haut=0.1)
+            pc.cylindre(cx, plateau + 0.48, cz, 0.08, 0.06, rgb('#8f4a2a'), cotes=8)
     # balance
-    pc.cylindre(x + 0.65, plateau, z + 1.3, 0.03, 0.4, rgb('#4a4a4a'), cotes=4)
-    pc.boite(x + 0.65, plateau + 0.4, z + 1.3, 0.5, 0.03, 0.06, rgb('#4a4a4a'))
-    # toile rayée : quatre perches, toit à une pente vers l'allée
-    for dx in (-0.85, 0.85):
-        for dz in (-1.5, 1.5):
-            pc.boite(x + dx, y, z + dz, 0.06, 2.3 if dx > 0 else 2.0, 0.06, bois_f)
-    bandes = 6
-    for b in range(bandes):
-        z0 = z - 1.6 + 3.2 * b / bandes
-        z1 = z - 1.6 + 3.2 * (b + 1) / bandes
-        s = [(x - 1.0, y + 2.0, z0), (x + 1.0, y + 2.3, z0), (x + 1.0, y + 2.3, z1), (x - 1.0, y + 2.0, z1)]
-        geo.ajouter(rgb(toile[b % 2]), s, [(0, 1, 2, 3), (3, 2, 1, 0)])
-    # caisses et paniers au pied de l'étal
+    pc.cylindre(0.65, plateau, 1.3, 0.03, 0.4, rgb('#4a4a4a'), cotes=4)
+    pc.boite(0.65, plateau + 0.4, 1.3, 0.5, 0.03, 0.06, rgb('#4a4a4a'))
+    for dz in (-0.22, 0.22):
+        pc.cylindre(0.65, plateau + 0.28, 1.3 + dz, 0.1, 0.03, rgb('#b08d3a'), cotes=8)
     for _ in range(random.randint(1, 3)):
-        pc.boite(x + random.uniform(-0.5, 0.5), y, z + random.choice([-1, 1]) * random.uniform(1.6, 2.0), 0.5, 0.35, 0.4,
+        pc.boite(random.uniform(-0.5, 0.5), 0, random.choice([-1, 1]) * random.uniform(1.6, 1.85), 0.5, 0.35, 0.4,
                  rgb('#a07c4f'), angle=random.uniform(0, 1))
 
 
+def abri(geo, toile):
+    """Toile rayée de l'étal, posée à part (une pièce par toile, quelle que soit la marchandise : le modèle reste
+    léger) : quatre perches, toit à une pente, lambrequin du côté de l'allée (+x)."""
+    pc = Pieces(geo)
+    bois_f = rgb('#6b4a2e')
+    for dx in (-0.85, 0.85):
+        for dz in (-1.5, 1.5):
+            pc.boite(dx, 0, dz, 0.06, 2.3 if dx > 0 else 2.0, 0.06, bois_f)
+    bandes = 6
+    for b in range(bandes):
+        z0, z1 = -1.6 + 3.2 * b / bandes, -1.6 + 3.2 * (b + 1) / bandes
+        s = [(-1.0, 2.0, z0), (1.0, 2.3, z0), (1.0, 2.3, z1), (-1.0, 2.0, z1)]
+        geo.ajouter(rgb(toile[b % 2]), s, [(0, 1, 2, 3), (3, 2, 1, 0)])
+        geo.ajouter(rgb(toile[b % 2]), [(1.0, 2.3, z0), (1.0, 2.3, z1), (1.0, 2.05, z1), (1.0, 2.05, z0)],
+                    [(0, 1, 2, 3), (3, 2, 1, 0)])  # lambrequin
+
+
+def sac(pc, x, y, z, angle, couleur):
+    """Sac de toile couché (0,9 × 0,5 m), ventru."""
+    pc.boite(x, y, z, 0.9, 0.18, 0.5, couleur, angle=angle)
+    pc.boite(x, y + 0.18, z, 0.9, 0.14, 0.5, couleur, angle=angle, haut_x=0.75)
+
+
+def pile(geo, sorte):
+    """Marchandises débarquées, 2 × 2,5 m à l'origine : sacs de blé ou de café, tonneaux couchés, caisses d'oranges,
+    balles de coton cerclées."""
+    pc = Pieces(geo)
+    if sorte == 'sacs':
+        couleurs = [rgb('#d6c49a'), rgb('#c8b48a'), rgb('#b9a57a')]
+        for etage, n in enumerate((3, 2, 1)):
+            for k in range(n):
+                for dx in (-0.5, 0.5):
+                    sac(pc, dx, etage * 0.3, (k - (n - 1) / 2) * 0.55 * 1.5, math.pi / 2, random.choice(couleurs))
+    elif sorte == 'tonneaux':
+        for etage, n in enumerate((3, 2)):
+            for k in range(n):
+                zc = (k - (n - 1) / 2) * 0.8
+                y = 0.36 + etage * 0.62
+                # tonneau couché le long de x : deux troncs de cône (polygones dans le plan y-z)
+                for x0, x1, r0, r1 in ((-0.55, 0.0, 0.3, 0.36), (0.0, 0.55, 0.36, 0.3)):
+                    s = [(x0, y + r0 * math.sin(2 * math.pi * i / 8), zc + r0 * math.cos(2 * math.pi * i / 8)) for i in range(8)]
+                    s += [(x1, y + r1 * math.sin(2 * math.pi * i / 8), zc + r1 * math.cos(2 * math.pi * i / 8)) for i in range(8)]
+                    f = [(i, (i + 1) % 8, 8 + (i + 1) % 8, 8 + i) for i in range(8)]
+                    f += [tuple(range(8)), tuple(8 + i for i in range(8))]
+                    pc.ajouter(rgb('#7a5636'), s, f)
+                pc.boite(0, y - 0.37, zc, 0.06, 0.74, 0.74, rgb('#3d3d3d'))  # cercle de fer
+    elif sorte == 'caisses':
+        for etage in range(3):
+            for k in range(4 - etage):
+                for dx in (-0.45, 0.45):
+                    if etage == 2 and dx > 0:
+                        continue
+                    cz = (k - (3 - etage) / 2) * 0.55
+                    pc.boite(dx, etage * 0.4, cz, 0.8, 0.38, 0.5, rgb('#c9a46a'))
+                    pc.boite(dx, etage * 0.4 + 0.12, cz, 0.82, 0.1, 0.52, rgb('#e8792a'))  # étiquette « oranges »
+    else:  # balles de coton cerclées
+        for etage, n in enumerate((2, 1)):
+            for k in range(n):
+                cz = (k - (n - 1) / 2) * 1.1
+                pc.boite(0, etage * 0.85, cz, 1.4, 0.85, 1.0, rgb('#ece4d2'))
+                for dx in (-0.4, 0.0, 0.4):
+                    pc.boite(dx, etage * 0.85, cz, 0.04, 0.87, 1.02, rgb('#5a4632'))
+
+
+PILES = ['sacs', 'tonneaux', 'caisses', 'coton']
+
+
 def reverbere(geo):
+    """Candélabre de fonte : socle mouluré, fût, bague, lanterne à quatre vitres, chapeau et pointe."""
     pc = Pieces(geo)
     fonte = rgb('#2e3436')
-    pc.cylindre(0, 0, 0, 0.16, 0.5, fonte, cotes=6, r_haut=0.1)
-    pc.cylindre(0, 0.5, 0, 0.06, 3.3, fonte, cotes=6)
-    pc.boite(0, 3.8, 0, 0.36, 0.45, 0.36, rgb('#f3e3a0'), haut_x=0.46)  # lanterne
-    pc.boite(0, 4.25, 0, 0.5, 0.12, 0.5, fonte, haut_x=0.1)
+    pc.cylindre(0, 0, 0, 0.2, 0.25, fonte, cotes=8, r_haut=0.17)
+    pc.cylindre(0, 0.25, 0, 0.17, 0.35, fonte, cotes=8, r_haut=0.09)
+    pc.cylindre(0, 0.6, 0, 0.065, 2.9, fonte, cotes=8, r_haut=0.05)
+    pc.cylindre(0, 2.0, 0, 0.09, 0.08, fonte, cotes=8)  # bague
+    pc.boite(0, 3.4, 0, 0.6, 0.04, 0.06, fonte)  # porte-échelle
+    pc.cylindre(0, 3.5, 0, 0.08, 0.15, fonte, cotes=4, r_haut=0.18)
+    pc.boite(0, 3.65, 0, 0.34, 0.5, 0.34, rgb('#f3e3a0'), haut_x=0.44)  # vitres
+    for dx, dz in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
+        pc.boite(dx * 0.19, 3.65, dz * 0.19, 0.03, 0.5, 0.03, fonte)
+    pc.boite(0, 4.15, 0, 0.56, 0.1, 0.56, fonte, haut_x=0.12)
+    pc.cylindre(0, 4.25, 0, 0.03, 0.15, fonte, cotes=4, r_haut=0.0)
 
 
 def borne(geo):
-    Pieces(geo).cylindre(0, 0, 0, 0.18, 0.7, rgb('#3d3d3d'), cotes=6, r_haut=0.14)
+    """Borne d'amarrage (bitte) en fonte, tête en champignon."""
+    pc = Pieces(geo)
+    fonte = rgb('#3d3d3d')
+    pc.cylindre(0, 0, 0, 0.2, 0.45, fonte, cotes=8, r_haut=0.16)
+    pc.cylindre(0, 0.45, 0, 0.24, 0.12, fonte, cotes=8, r_haut=0.18)
 
 
 def tonneau(geo):
     pc = Pieces(geo)
     pc.cylindre(0, 0, 0, 0.3, 0.45, rgb('#7a5636'), cotes=8, r_haut=0.36)
     pc.cylindre(0, 0.45, 0, 0.36, 0.45, rgb('#7a5636'), cotes=8, r_haut=0.3)
-    pc.cylindre(0, 0.43, 0, 0.37, 0.05, rgb('#3d3d3d'), cotes=8)
+    for y in (0.12, 0.43, 0.75):
+        pc.cylindre(0, y, 0, 0.37 if y == 0.43 else 0.33, 0.05, rgb('#3d3d3d'), cotes=8)
 
 
-def charrette(geo):
-    """Charrette à l'origine, brancards vers +z."""
+def roue(geo, x, couleur, rayon=0.6, rayons=8):
+    """Roue dans le plan y-z, en x : jante (anneau de 12 segments), moyeu, rayons."""
+    pc = Pieces(geo)
+    n = 12
+    for i in range(n):
+        a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+        s = []
+        for r in (rayon, rayon - 0.07):
+            s += [(x, rayon + r * math.sin(a0), r * math.cos(a0)), (x, rayon + r * math.sin(a1), r * math.cos(a1))]
+        s += [(x + 0.08, y, z) for _, y, z in s]
+        pc.ajouter(couleur, s, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6)])
+    pc.boite(x, rayon - 0.08, 0, 0.14, 0.16, 0.16, couleur)
+    for i in range(rayons):
+        a = math.pi * i / rayons
+        ca, sa = math.cos(a), math.sin(a)
+        r = rayon - 0.05
+        s = [(x + 0.03, rayon + r * sa - 0.02 * ca, r * ca + 0.02 * sa), (x + 0.03, rayon + r * sa + 0.02 * ca, r * ca - 0.02 * sa),
+             (x + 0.03, rayon - r * sa + 0.02 * ca, -r * ca - 0.02 * sa), (x + 0.03, rayon - r * sa - 0.02 * ca, -r * ca + 0.02 * sa)]
+        pc.ajouter(couleur, s, [(0, 1, 2, 3)])
+
+
+def charrette(geo, charge):
+    """Charrette à bras (1,6 × 2,4 m, brancards vers +z) à roues à rayons, chargée de tonneaux, de sacs ou de caisses."""
     pc = Pieces(geo)
     bois = rgb('#8a6440')
-    pc.boite(0, 0.7, 0, 1.4, 0.12, 2.4, bois)
-    pc.boite(0, 0.82, 0, 1.4, 0.35, 2.4, rgb('#9c7550'), haut_x=1.45)
-    for cote in (-1, 1):
-        s = [(cote * 0.8, 0.6 + 0.6 * math.sin(2 * math.pi * i / 10), 0.6 * math.cos(2 * math.pi * i / 10))
-             for i in range(10)]
-        geo.ajouter(rgb('#5a3e26'), s, [tuple(range(10)), tuple(reversed(range(10)))])
+    pc.boite(0, 0.7, 0, 1.4, 0.1, 2.4, bois)
+    for cote in (-0.68, 0.68):
+        pc.boite(cote, 0.8, 0, 0.05, 0.35, 2.4, rgb('#9c7550'))  # ridelles
+    pc.boite(0, 0.8, -1.18, 1.4, 0.35, 0.05, rgb('#9c7550'))
+    pc.boite(0, 0.55, 0, 1.7, 0.08, 0.1, rgb('#4a3a2a'))  # essieu
+    for cote in (-0.86, 0.78):
+        roue(geo, cote, rgb('#5a3e26'))
     for cote in (-0.4, 0.4):  # brancards
-        pc.boite(cote, 0.65, 1.6, 0.08, 0.08, 1.4, bois)
+        pc.boite(cote, 0.66, 1.9, 0.08, 0.08, 1.6, bois)
+    if charge == 'tonneaux':
+        for dz in (-0.55, 0.45):
+            pc.cylindre(0.0, 0.8, dz, 0.3, 0.7, rgb('#7a5636'), cotes=8, r_haut=0.3)
+            pc.cylindre(0.0, 1.1, dz, 0.31, 0.05, rgb('#3d3d3d'), cotes=8)
+    elif charge == 'sacs':
+        for k in range(4):
+            sac(pc, 0, 0.8 + (k // 2) * 0.3, -0.6 + (k % 2) * 1.0 - (k // 2) * 0.4, math.pi / 2,
+                rgb(['#d6c49a', '#c8b48a'][k % 2]))
+    else:
+        for k in range(3):
+            pc.boite(0, 0.8 + (k // 2) * 0.4, -0.6 + (k % 2) * 0.9, 0.8, 0.38, 0.5, rgb('#c9a46a'))
+            pc.boite(0, 0.92 + (k // 2) * 0.4, -0.6 + (k % 2) * 0.9, 0.82, 0.1, 0.52, rgb('#e8792a'))
+
+
+def support_plaque(geo):
+    """Poteau de fonte des plaques de rue (#492 : les noms, émaillés, sont affichés par le jeu à 2,4 m) : tête plate
+    bleu nuit sous la plaque."""
+    pc = Pieces(geo)
+    fonte = rgb('#2e3436')
+    pc.cylindre(0, 0, 0, 0.11, 0.3, fonte, cotes=8, r_haut=0.07)
+    pc.cylindre(0, 0.3, 0, 0.05, 1.85, fonte, cotes=6)
+    pc.boite(0, 2.15, 0, 0.5, 0.18, 0.04, rgb('#1f3b63'))
+    pc.boite(0, 2.15, 0, 0.04, 0.18, 0.5, rgb('#1f3b63'))
+
+
+def plaques_de_rue(lots, obstacles):
+    """Un poteau par carrefour des plaques de rue (src/scenes/marseille/plaques.json, écrit par outils/ign/carte.py),
+    sauf dans l'eau ou sur un point du plan (lieu du voyage rapide au même carrefour) : la plaque y reste seule."""
+    with open(os.path.join(DOSSIER_JEU, 'src', 'scenes', 'marseille', 'plaques.json'), encoding='utf-8') as f:
+        plaques = json.load(f)['plaques']
+    n = 0
+    for k, p in enumerate(plaques):
+        x, z = p['x'], p['z']
+        if eau(x, z) or not degage(x, z, 0.12):
+            continue
+        lots.poser('support-plaque', support_plaque, x, sol(x, z), z, 0.3)
+        cercle_obstacle(obstacles, f'plaque-{k}', x, z, 0.12, 2.3)
+        n += 1
+    return n
 
 
 def marche(lots):
-    """Bout de marché sur le quai des Belges (fond du port) : deux rangées d'étals le long du quai, allée au milieu,
-    réverbères et bornes au bord de l'eau, tonneaux et charrettes ; étals et réverbères notés pour les collisions
+    """Quai des Belges (fond du port), du bord de l'eau vers les façades : bornes d'amarrage, réverbères, criée (caisses
+    de poissons au sol), deux rangées d'étals face à face (allée au milieu), piles de marchandises débarquées et
+    charrettes ; trois traverses libres d'un bord à l'autre (dont la sortie « Prendre le bateau »). Étals, piles,
+    caisses, tonneaux, charrettes, réverbères, bornes et poteaux des plaques de rue sont des obstacles
     (outils/ign/marche.json, lu par outils/ign/terrain.py)."""
     obstacles = []
     n = 0
     for z in range(-42, 43, 4):
+        if not libre_de_traverse(z, 1.6):
+            continue
         bord = bord_du_quai(z)
-        for k, recul in enumerate((7.0, 14.0)):
-            if random.random() < 0.18:
+        for k, recul in enumerate(RANGEES):
+            if random.random() < 0.12:
                 continue
             x = bord + recul
+            if not degage(x, z, 1.8):
+                continue
             y = max(altitude(x, z), terrain.SOL_MIN)
-            sorte = random.choice(MARCHANDISES[:3] if k == 0 else MARCHANDISES)
+            sorte = random.choice(MARCHANDISES)
             toile = random.randrange(len(TOILES))
-            lots.poser(f'etal-{sorte}-{toile}', lambda g, s_=sorte, t_=toile: etal(g, s_, TOILES[t_]), x, y, z)
-            obstacles.append({'nom': f'etal-{n}', 'min': [round(x - 0.9, 2), 0, round(z - 1.55, 2)],
-                              'max': [round(x + 0.9, 2), 2.3, round(z + 1.55, 2)]})
+            # La rangée côté terre regarde l'eau : l'étal est tourné d'un demi-tour (toile en pente vers l'allée)
+            angle = 0.0 if k == 0 else math.pi
+            lots.poser(f'etal-{sorte}', lambda g, s_=sorte: etal(g, s_), x, y, z, angle)
+            lots.poser(f'toile-{toile}', lambda g, t_=toile: abri(g, TOILES[t_]), x, y, z, angle)
+            boite_obstacle(obstacles, f'etal-{n}', x, z, 1.8, 3.1, 2.3)
             n += 1
-            if random.random() < 0.4:
-                lots.poser('tonneau', tonneau, x + random.choice([-1.3, 1.3]), y, z + random.uniform(-1, 1))
-    for z in range(-45, 46, 15):  # réverbères et bornes au bord du quai
+    # Criée : caisses posées au sol par petits groupes, au retour des pêcheurs
+    caisses = 0
+    for z in range(-46, 47, 5):
+        if not libre_de_traverse(z, 1.2) or random.random() < 0.25:
+            continue
         bord = bord_du_quai(z)
-        lots.poser('reverbere', reverbere, bord + 2.0, terrain.SOL_MIN, z)
-        obstacles.append({'nom': f'reverbere-{z}', 'cercle': {'x': bord + 2.0, 'z': z, 'r': 0.2},
-                          'min': [bord + 1.8, 0, z - 0.2], 'max': [bord + 2.2, 4.3, z + 0.2]})
-        for dz in (-5, 5):
-            lots.poser('borne', borne, bord + 1.0, terrain.SOL_MIN, z + dz)
-    for z, a in ((-50, 0.3), (48, -0.4), (20, 1.4)):
+        x0 = bord + RECUL_CRIEE
+        nb = random.randint(2, 4)
+        if not degage(x0, z, 1.1):
+            continue
+        for i in range(nb):
+            variante = 2 if random.random() < 0.2 else random.randrange(2)
+            dx, dz = (i % 2) * 0.8 - 0.4, (i // 2) * 0.6 - 0.3
+            lots.poser(f'caisse-criee-{variante}', lambda g, v_=variante: caisse_criee(g, v_), x0 + dx,
+                       max(altitude(x0, z), terrain.SOL_MIN), z + dz, random.uniform(-0.15, 0.15))
+            caisses += 1
+        boite_obstacle(obstacles, f'criee-{z}', x0, z, 1.7, 1.3 if nb > 2 else 0.7, 0.4)
+    # Marchandises débarquées, plus loin de l'eau, et tonneaux debout près des étals
+    for z in range(-40, 41, 9):
+        if not libre_de_traverse(z, 1.4) or random.random() < 0.3:
+            continue
         bord = bord_du_quai(z)
-        lots.poser('charrette', charrette, bord + 22, max(altitude(bord + 22, z), terrain.SOL_MIN), z, a)
+        x = bord + RECUL_PILES + random.uniform(-0.5, 0.5)
+        sorte = random.choice(PILES)
+        if not degage(x, z, 1.7):
+            continue
+        lots.poser(f'pile-{sorte}', lambda g, s_=sorte: pile(g, s_), x, max(altitude(x, z), terrain.SOL_MIN), z)
+        boite_obstacle(obstacles, f'pile-{z}', x, z, 2.0, 2.6, 1.8)
+    for z in range(-38, 39, 8):
+        if not libre_de_traverse(z, 0.6) or random.random() < 0.5:
+            continue
+        bord = bord_du_quai(z)
+        x = bord + (RANGEES[0] + RANGEES[1]) / 2 + random.choice([-1.4, 1.4])
+        if not degage(x, z, 0.5):
+            continue
+        zt = z + random.uniform(-0.3, 0.3)
+        lots.poser('tonneau', tonneau, x, max(altitude(x, zt), terrain.SOL_MIN), zt)
+        cercle_obstacle(obstacles, f'tonneau-{z}', x, zt, 0.45, 0.9)
+    # Bord de l'eau : bornes d'amarrage, réverbères
+    for z in range(-45, 46, 15):
+        bord = bord_du_quai(z)
+        lots.poser('reverbere', reverbere, bord + RECUL_REVERBERES, terrain.SOL_MIN, z)
+        cercle_obstacle(obstacles, f'reverbere-{z}', bord + RECUL_REVERBERES, z, 0.2, 4.3)
+    for z in range(-50, 51, 7):
+        if not libre_de_traverse(z, 0.3):
+            continue
+        bord = bord_du_quai(z)
+        lots.poser('borne', borne, bord + RECUL_BORNES, terrain.SOL_MIN, z)
+        cercle_obstacle(obstacles, f'borne-{z}', bord + RECUL_BORNES, z, 0.24, 0.6)
+    for z, a, charge, recul in ((-50, 0.3, 'tonneaux', 22), (48, -0.4, 'sacs', 22), (-14, 1.2, 'caisses', 24)):
+        bord = bord_du_quai(z)
+        x = bord + recul
+        lots.poser(f'charrette-{charge}', lambda g, c_=charge: charrette(g, c_), x,
+                   max(altitude(x, z), terrain.SOL_MIN), z, a)
+        # emprise 1,8 × 3,9 m, brancards compris (centre à 0,75 m vers l'avant)
+        boite_obstacle(obstacles, f'charrette-{z}', x + 0.75 * math.sin(a), z + 0.75 * math.cos(a), 1.8, 3.9, 1.4, a)
+    plaques = plaques_de_rue(lots, obstacles)
     with open(os.path.join(DOSSIER_JEU, 'outils', 'ign', 'marche.json'), 'w') as f:
         json.dump(obstacles, f)
-    return n
+    return n, caisses, plaques
 
 
 # ---------- construction et export ----------
@@ -864,7 +1158,7 @@ def construire(detail):
         if not b.get('monument'):  # dessiné par le script de son monument
             batiment(lots, b, centres, tuiles, stats, detail)
     barques, voiliers = bateaux(lots, detail)
-    etals = marche(lots) if detail else 0
+    etals, caisses, plaques = marche(lots) if detail else (0, 0, 0)
     matieres = {'couleurs': matiere_couleurs('couleurs'), 'eau': materiau_eau()}
     if detail:
         matieres['paves'] = matiere_couleurs('paves', texture('paves', 128, dessin_paves))
@@ -873,7 +1167,8 @@ def construire(detail):
     nb_monuments = monuments(lots, matieres, detail)
     lots.creer(matieres)
     print(f"{'détaillé' if detail else 'allégé'} : {stats['pentes']} toits en pente, {stats['plats']} toits plats, "
-          f"{barques} barques, {voiliers} voiliers, {etals} étals, {nb_monuments} monuments, {len(lots.lots)} lots, {len(lots.poses)} instances")
+          f"{barques} barques, {voiliers} voiliers, {etals} étals, {caisses} caisses de la criée, "
+          f"{plaques} poteaux de plaques, {nb_monuments} monuments, {len(lots.lots)} lots, {len(lots.poses)} instances")
     tailles = {}
     os.makedirs(os.path.join(SORTIE, 'modeles'), exist_ok=True)
     for q in QUARTIERS:

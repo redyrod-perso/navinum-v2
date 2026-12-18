@@ -1294,6 +1294,16 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   montré au-delà de la distance d'affichage par une homothétie de centre la caméra (même taille apparente, sans
   brume, `src/logique/lointain.js`), statue dorée qui brille par éclats avec les effets. Q2 : 6,1 → 6,46 Mo (Consigne
   +35 ko, Major +0,32 Mo), modèle lointain 39 ko. Manifeste 0.18.0. Aucun changement du socle.
+- **Lot 7, partie 5/8 (#491, partie 1/2) : le quai des Belges et le mobilier de rue**. `marche()` de
+  `outils/blender/marseille.py` : bornes d'amarrage, candélabres, **criée** au retour des pêcheurs (caisses de poissons
+  en relief au sol), deux rangées d'étals face à face (oranges, citrons, épices, café, huile, savon, coquillages ; toile
+  rayée posée à part pour alléger), piles de marchandises débarquées (sacs, tonneaux, caisses d'oranges, coton),
+  charrettes à roues à rayons ; pavés plus doux ; **poteaux des plaques de rue** à 94 des 97 carrefours de
+  `plaques.json` (pas sur un lieu du voyage rapide). Choix provisoire (réponse du musée attendue) : poisson aux halles
+  Delacroix, criée et marchandises du port sur le quai. Trois traverses libres et rien à moins de 1,5 m d'un point du
+  plan (le script lit `plan.json`) ; tout ce mobilier est obstacle (`outils/ign/marche.json`). Q1 détaillé 8,80 → 8,87
+  Mo. Tests : `tests/quai.test.js` (points du plan et trajets des passants libres ; sur les vrais terrains, aucune
+  poche fermée sur le quai, allée et traverses parcourues à pied). Manifeste 0.24.0. **Socle : rien.**
 - **Lot 7, partie 6/8 (#492, partie 1/2) : mini-carte, voyage rapide, plaques de rue** : plan vu du dessus dessiné par
   `outils/ign/carte.py` (WebP de 0,66 Mo, ressource publiée hors Git) et `carte` du plan ; mini-carte (ronde en bas à
   gauche au doigt, en haut à droite à la souris) : joueur, lieux découverts, but de la mission, quartiers fermés
