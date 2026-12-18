@@ -755,8 +755,10 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   (monuments : 3 sur 8). »
 - **Médaille** : quand la dernière page du voyage entre dans le carnet, le jeu envoie **`monuments.decouverts`**
   `{ scene, decouverts, total }` (une fois, au moment où le compte est complet) ; la règle du manifeste donne la médaille
-  unique **« Marseille 1880 »** (`scene == 'marseille' and total > 0 and decouverts >= total`), sans XP, annoncée si
-  Navinum la rend. Événement déclaré par le jeu, non contrôlé par le serveur (comme toute médaille hors `scoreSession`).
+  unique **« Marseille 1880 »**, sans XP, annoncée si Navinum la rend. Événement déclaré par le jeu, non contrôlé par
+  le serveur : depuis #477 les règles ne lisent que les valeurs contrôlées, donc la règle est **fixe**, sans condition
+  sur `scene`, `decouverts` ni `total` (décision du porteur, 18/12, manifeste 0.23.1) ; c'est le jeu qui n'envoie
+  l'événement qu'au compte complet.
 - **Voyage par défaut** (`VOYAGE_PAR_DEFAUT` de `outils/schema.js`, d'où vient le `configSchema`) :
   Marseille vers 1880, ses 7 PNJ et 6 objets comme dans le jeu de données, **sans les missions** (leurs solutions sont
   secrètes et le manifeste est public) : tous les quartiers sont donc ouverts. Une nouvelle destination propose

@@ -110,7 +110,8 @@ test('manifeste : événement déclaré, médaille unique par une règle sur la 
     assert.ok(manifeste.events.some((e) => e.type === EVENEMENT));
     const regle = manifeste.gamification.regles.medailles.find((r) => r.evenement === EVENEMENT);
     assert.equal(regle.medaille, MEDAILLE);
-    assert.equal(regle.si, "scene == 'marseille' and total > 0 and decouverts >= total");
+    // #477 : les règles ne lisent que les valeurs contrôlées par le serveur ; règle fixe, sans condition sur les données
+    assert.equal(regle.si, undefined);
     assert.equal(manifeste.gamification.medailles.find((m) => m.libelle === MEDAILLE)?.unique, true);
     // L'événement n'est pas repris d'une partie (pas de scoreSession) : le jeu le déclare
     assert.ok(!manifeste.gamification.regles.scoreSession.includes(EVENEMENT));

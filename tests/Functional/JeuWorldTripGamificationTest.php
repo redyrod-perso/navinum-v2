@@ -185,15 +185,12 @@ class JeuWorldTripGamificationTest extends WebTestCase
         return json_decode((string) $this->client->getResponse()->getContent(), true)['gamification'];
     }
 
-    public function testTousLesMonumentsDeMarseilleDonnentLaMedailleUneFois(): void
+    /**
+     * Médaille « Marseille 1880 » : règle fixe sur `monuments.decouverts` (#477 : les données déclarées par le jeu ne
+     * sont pas lues ; c'est le jeu qui n'envoie l'événement qu'au compte complet). Une seule fois par visiteur.
+     */
+    public function testLEvenementDesMonumentsDonneLaMedailleUneFois(): void
     {
-        // Pas tous, une autre scène, un voyage sans monuments : rien
-        foreach ([['marseille', 7, 8], ['village', 8, 8], ['marseille', 0, 0]] as [$scene, $decouverts, $total]) {
-            $gains = $this->monuments($scene, $decouverts, $total);
-            $this->assertSame([], $gains['medailles'], "$scene $decouverts/$total");
-            $this->assertSame([], $gains['xp']);
-        }
-
         $gains = $this->monuments('marseille', 8, 8);
         $this->assertSame(['Marseille 1880'], self::medailles($gains));
         $this->assertSame([], $gains['xp'], 'une médaille, pas d’XP');

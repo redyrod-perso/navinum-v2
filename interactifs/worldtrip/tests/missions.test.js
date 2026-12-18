@@ -352,8 +352,8 @@ test('manifeste : XP et médailles des missions par les règles, résultat repri
     assert.deepEqual(regles.xp.map((r) => [r.points, r.si]), [['max(10, total * 15 - indices * 5)', 'termine'], ['20', 'termine and indices == 0']]);
     assert.deepEqual(regles.medailles.map((r) => [r.medaille, r.si]), [
         ['Première mission', 'termine'], ['Mission sans indice', 'termine and indices == 0'],
-        // #493 : monuments du carnet (tests/monuments.test.js)
-        ['Marseille 1880', "scene == 'marseille' and total > 0 and decouverts >= total"],
+        // #493 : monuments du carnet (tests/monuments.test.js), règle sans condition (#477)
+        ['Marseille 1880', undefined],
     ]);
     assert.deepEqual(medailles.map((m) => [m.libelle, m.unique]), [['Première mission', true], ['Mission sans indice', true], ['Marseille 1880', true]]);
     assert.deepEqual(manifeste.events.map((e) => e.type), ['mission.terminee', 'monuments.decouverts']);
