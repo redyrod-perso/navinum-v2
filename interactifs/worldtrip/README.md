@@ -416,6 +416,47 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
 - **Tests** : `compagnon.test.js` (verdicts, joueur immobile), `repliques.test.js`, `missions.test.js` (schéma et
   lecture de `replique`), `configuration.test.js` (mémoire version 4, version 3 relue).
 
+## Lot 7, partie 1/8 : Marseille, chaîne IGN et ressources par quartier (#487)
+
+Grande scène « Marseille vers 1880 » (#486) : le Vieux-Port d'après les données ouvertes de l'IGN, à l'échelle réelle.
+Cette partie rend la chaîne de l'essai reproductible et produit ses ressources ; la scène devient jouable avec #488.
+
+- **Chaîne** (détail : `outils/README.md`) : `outils/ign/extraire.py` (Géoplateforme → `outils/ign/vieux-port.json`,
+  extrait versionné de 1,2 Mo), puis `blender -b -P outils/blender/marseille.py` (22 s) écrit, pour chacun des trois
+  quartiers de `outils/ign/quartiers.json` (q1 fond du port et Noailles, q2 Panier et entrée du port, q3 rive sud), un
+  modèle détaillé, un modèle allégé et un terrain binaire dans `ressources/` (hors Git). Deux lancements donnent les
+  mêmes octets (tirages au sort à graine fixe, export glTF déterministe).
+- **Modèles** : détaillé = façades texturées, toits à débord, quais, barques, voiliers, marché du quai des Belges ;
+  allégé = murs unis, toits sans débord, voiliers seuls, relief à 10 m (silhouettes au loin, #488). Un objet par case
+  de 250 m, par quartier et par matière ; barques, voiliers, étals, réverbères, bornes, tonneaux et charrettes posés
+  en **instances** d'un même maillage ; textures (pavés, rez-de-chaussée, étages) partagées.
+- **Compression** `KHR_mesh_quantization` (`outils/blender/quantifier.py`) : positions en 16 bits par maillage
+  (4 mm pour 250 m), normales et couleurs en 8 bits, sans wasm (la CSP interdit Draco). Le jeu importe l'extension
+  de Babylon (`monde.js`).
+- **Terrain binaire** par quartier (`outils/ign/terrain.py`, format en tête du fichier) : relief au décimètre (terre
+  au moins à 1,2 m, mer ≤ 0,1 m) et obstacles (polygone par bâtiment, boîtes des étals, cercles des réverbères), lu par
+  `lireTerrain()` de `src/logique/terrain.js` ; `fusionnerReliefs()` assemble les reliefs des quartiers chargés.
+- **Publication** : `bin/publier-ressources interactifs/worldtrip` (#485) déclare les 9 fichiers dans
+  `x-navinum.ressources` (manifeste 0.12.0) ; `outils/schema.js` garde cette déclaration en réécrivant le schéma. Le
+  jeu demande leurs adresses à `api.ressources.url()` (`ressource` de `creerMonde()`, `main.js`) et charge les
+  terrains par le moteur (`Tools.LoadFileAsync`, pas de `fetch`).
+- **Scène** : `src/scenes-en-preparation/marseille/plan.json` (`quartiers`, `vue`), hors du catalogue tant qu'elle
+  n'a ni emplacements ni sortie (#488 la place dans `src/scenes/`). Une scène à `quartiers` charge les modèles
+  détaillés et les terrains de tous ses quartiers ; le personnage, Lou et les autres joueurs suivent le relief, la mer
+  et les bâtiments l'arrêtent (retouches de l'essai : `deplacement.js`, `camera.js`, `monde.js`).
+- **Tests** (`tests/terrain.test.js`) : relief, polygones, mer ; terrain binaire identique à la version JSON de
+  l'essai (`tests/fixtures/terrain-essai.{bin,json}`, `python3 outils/ign/terrain.py --fixture`), fichier fait à la
+  main, erreurs (signature, version, tronqué, sorte inconnue, octets en trop), assemblage des reliefs ; terrains réels
+  s'ils ont été générés ; plan, quartiers et déclaration du manifeste cohérents.
+
+| Ressource (hors Git) | Poids | En gzip (transfert, Caddyfile #385) |
+|---|---|---|
+| `modeles/marseille-q1.glb` (détaillé) | 8 267 208 octets | 2,2 Mo |
+| `modeles/marseille-q2.glb` | 4 648 888 octets | |
+| `modeles/marseille-q3.glb` | 2 410 240 octets | |
+| `modeles/marseille-q1-allege.glb` / `q2` / `q3` | 3 005 576 / 1 574 088 / 736 960 octets | |
+| `terrains/marseille-q1.bin` / `q2` / `q3` | 130 064 / 60 463 / 26 693 octets (3 084 / 1 323 / 485 obstacles) | |
+
 ## Organisation
 
 ```text
@@ -463,7 +504,7 @@ Repère : mètres, x vers l'est, y vers le haut, z vers le sud (la mer). Babylon
 ## Graphismes
 
 Modèles construits par les scripts de `outils/blender/` (Blender 5.2, en ligne de commande), sans modèle ni texture
-tiers : licence dans `LICENCE-GRAPHISMES.md`. Les `.blend` éventuels restent hors du dépôt (`blender/`, ignoré par
+tiers : licence dans `LICENCE-GRAPHISMES.md` (Marseille : d'après les données de l'IGN, voir le lot 7). Les `.blend` éventuels restent hors du dépôt (`blender/`, ignoré par
 git). `.glb` sans compression (ni Draco, ni meshopt, ni KTX2 : la CSP l'interdit).
 
 | Fichier | Poids | Contenu |

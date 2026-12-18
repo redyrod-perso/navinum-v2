@@ -9,6 +9,13 @@ Ils sont placés dans le **domaine public** : [CC0 1.0 Universel](https://creati
 Chacun peut les copier, modifier, distribuer et utiliser, même à des fins commerciales, sans demander l'autorisation
 ni citer l'auteur.
 
+**Grande scène « Marseille vers 1880 »** (`outils/blender/marseille.py`, modèles et terrains de `ressources/`,
+publiés hors Git, #487) : construite d'après les données ouvertes de l'IGN (extrait `outils/ign/vieux-port.json`) :
+**Source : IGN, BD TOPO, RGE ALTI, BD ORTHO, Licence Ouverte Etalab 2.0**
+([Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/)). Emprises, hauteurs et relief
+viennent de ces données ; la géométrie, les textures et les couleurs sont écrites par le script (CC0 ci-dessus pour
+cette part). Toute réutilisation doit garder la mention de la source.
+
 Aucun modèle CC0 externe n'est utilisé à ce jour. Tout modèle ou texture ajouté (Kenney, Quaternius, Poly Haven…) sera
 noté ici avec sa source, son auteur et sa licence, et retouché pour garder le style du jeu (low poly coloré, matières
 unies).

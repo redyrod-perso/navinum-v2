@@ -16,6 +16,8 @@ import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader';
+import '@babylonjs/loaders/glTF/2.0/Extensions/KHR_mesh_quantization'; // modèles des grandes scènes (#487)
+import { Tools } from '@babylonjs/core/Misc/tools';
 
 import { obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
 import { lisserRecul, placerCamera, reculLibre, visee, directionRecul } from '../logique/camera.js';
@@ -25,6 +27,7 @@ import { commandeVers, nouveauTrajet, suivreTrajet } from '../logique/trajet.js'
 import { progresModeles } from '../logique/chargement.js';
 import { departDuRang } from '../logique/equipe.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination } from '../logique/voyage.js';
+import { fusionnerReliefs, hauteurSol, lireTerrain } from '../logique/terrain.js';
 import {
     HAUTEUR_TETE, arreterGuide, faireGeste, guider, nouveauCompagnon, pasCompagnon,
 } from '../logique/compagnon.js';
@@ -44,16 +47,24 @@ const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
  * rang du joueur dans la partie à plusieurs (#406), qui décale son point de départ. `compagnon` (#484) : { couleur }
  * du compagnon de voyage (voyage seul), ou null ; `onCompagnon(evenements)` reçoit ses événements
  * (src/logique/compagnon.js : 'reapparu', 'attend', 'arrive', 'fin', 'perdu').
+ *
+ * Grande scène (#487) : `plan.quartiers` liste, par quartier, son modèle détaillé et son terrain (relief et obstacles,
+ * src/logique/terrain.js), ressources hors du build dont `ressource(chemin)` donne l'adresse (api.ressources.url) ;
+ * le personnage suit alors le relief et la mer l'arrête. `plan.vue` multiplie la distance d'affichage des crans.
  */
 export async function creerMonde(canvas, {
-    mobile, reduit, qualite, couleur, couleurs = {}, scene: plan, points = [], ramasses = [], rang = 0, compagnon = null,
-    onProgres, onQualite, onIps, onImage, onCompagnon,
+    mobile, reduit, qualite, couleur, couleurs = {}, scene: planDeBase, points = [], ramasses = [], rang = 0, compagnon = null,
+    ressource, onProgres, onQualite, onIps, onImage, onCompagnon,
 }) {
+    const quartiers = planDeBase.quartiers ?? [];
+    // Terrains des quartiers (quelques centaines de Ko) : chargés pendant les modèles, par le moteur (pas de fetch)
+    const terrains = Promise.all(quartiers.map(async (q) => lireTerrain(await Tools.LoadFileAsync(ressource(q.terrain), true))));
+    terrains.catch(() => {}); // l'erreur remonte à l'attente, après les modèles
     // Anticrénelage seulement sur ordinateur ; le rendu suit la densité de l'écran, réglée ensuite par le cran
     const engine = new Engine(canvas, !mobile, { stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' }, true);
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true; // mêmes coordonnées que glTF, Blender (outils/blender) et src/logique
-    const ciel = Color3.FromInts(...(couleurs.ciel ?? plan.couleurs.ciel));
+    const ciel = Color3.FromInts(...(couleurs.ciel ?? planDeBase.couleurs.ciel));
     scene.clearColor = new Color4(ciel.r, ciel.g, ciel.b, 1);
     scene.ambientColor = new Color3(0.3, 0.3, 0.3);
     scene.fogMode = Scene.FOGMODE_LINEAR;
@@ -82,7 +93,8 @@ export async function creerMonde(canvas, {
     };
 
     // Modèles : octets reçus quand le serveur donne la taille, sinon (fichiers compressés) un pas par fichier terminé
-    const modeles = [plan.modele, ...MODELES, ...(compagnon ? [MODELE_COMPAGNON] : [])];
+    const decors = quartiers.length ? quartiers.map((q) => ressource(q.modele)) : [planDeBase.modele];
+    const modeles = [...decors, ...MODELES, ...(compagnon ? [MODELE_COMPAGNON] : [])];
     const fichiers = modeles.map(() => ({ recus: 0, total: 0, termine: false }));
     let progres = 0;
     const signaler = () => {
@@ -101,7 +113,17 @@ export async function creerMonde(canvas, {
         return conteneur;
     })));
     for (const c of conteneurs) c.addAllToScene();
-    const [decor, perso, objets, modeleCompagnon] = conteneurs;
+    const [perso, objets, modeleCompagnon] = conteneurs.slice(decors.length);
+    const decor = {
+        meshes: conteneurs.slice(0, decors.length).flatMap((c) => c.meshes),
+        materials: conteneurs.slice(0, decors.length).flatMap((c) => c.materials),
+    };
+    const lus = await terrains;
+    const relief = fusionnerReliefs(lus.map((t) => t.relief));
+    const plan = relief
+        ? { ...planDeBase, obstacles: [...planDeBase.obstacles, ...lus.flatMap((t) => t.obstacles), { nom: 'mer', mer: relief }] }
+        : planDeBase;
+    const sol = (x, z) => hauteurSol(relief, x, z);
 
     // Objets à ramasser : une copie de la forme (un nœud de outils/blender/objets.py, avec un maillage enfant par
     // matière) sur l'emplacement de chaque objet, cachée une fois l'objet dans le carnet. Les formes d'origine restent
@@ -201,7 +223,7 @@ export async function creerMonde(canvas, {
             const a = autre(p.nom, p.couleur);
             vus.add(p.nom);
             a.racine.setEnabled(true);
-            a.racine.position.set(p.x, 0, p.z);
+            a.racine.position.set(p.x, sol(p.x, p.z), p.z);
             a.racine.rotation.y = p.angle;
             if (p.allure !== a.allure && a.groupes[p.allure]) {
                 a.groupes[a.allure]?.stop();
@@ -247,9 +269,10 @@ export async function creerMonde(canvas, {
     let effets = true;
     const appliquer = (cran) => {
         engine.setHardwareScalingLevel(niveauEchelle(cran, window.devicePixelRatio));
-        camera.maxZ = cran.distance;
-        scene.fogStart = cran.distance * 0.45;
-        scene.fogEnd = cran.distance;
+        const distance = cran.distance * (plan.vue ?? 1);
+        camera.maxZ = distance;
+        scene.fogStart = distance * 0.45;
+        scene.fogEnd = distance;
         effets = cran.effets && !mouvementsReduits;
         if (!effets) for (const m of eaux) m.emissiveColor = Color3.Black();
         onQualite?.(cran);
@@ -265,7 +288,7 @@ export async function creerMonde(canvas, {
     };
     if (lou) {
         lou.etat = nouveauCompagnon(etat, { obstacles, limites: plan.limites, visible: () => false });
-        lou.racine.position.set(lou.etat.x, 0, lou.etat.z);
+        lou.racine.position.set(lou.etat.x, sol(lou.etat.x, lou.etat.z), lou.etat.z);
     }
     let recul = 5;
     let commandes = null;
@@ -278,7 +301,8 @@ export async function creerMonde(canvas, {
     let occupe = false;
 
     function placer() {
-        racine.position.set(etat.x, 0, etat.z);
+        etat.y = sol(etat.x, etat.z);
+        racine.position.set(etat.x, etat.y, etat.z);
         racine.rotation.y = etat.angle;
         const cam = reglagesCamera.etat();
         const voulu = reculLibre(visee(etat), directionRecul(cam), cam.distance, obstaclesCamera);
@@ -328,7 +352,7 @@ export async function creerMonde(canvas, {
         }
         if (lou) {
             const evenements = pasCompagnon(lou.etat, etat, { dt, maintenant, obstacles, limites: plan.limites, visible });
-            lou.racine.position.set(lou.etat.x, 0, lou.etat.z);
+            lou.racine.position.set(lou.etat.x, sol(lou.etat.x, lou.etat.z), lou.etat.z);
             lou.racine.rotation.y = lou.etat.angle;
             jouerLou(lou.etat.allure);
             if (evenements.length) onCompagnon?.(evenements);

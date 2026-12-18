@@ -206,7 +206,9 @@ test('mémoire sous 4 Ko avec 3 destinations pleines et toutes leurs missions r�
 
 test('schéma : missions et étapes ; solution, indices et explication secrets, sans valeur par défaut ; reprise pendant 15 min, missions enchaînées à plusieurs', () => {
     const { configSchema } = manifeste;
-    assert.deepEqual(configSchema['x-navinum'], { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }] } });
+    const { ressources, ...xNavinum } = configSchema['x-navinum']; // ressources lourdes : tests/terrain.test.js
+    assert.ok(ressources);
+    assert.deepEqual(xNavinum, { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }] } });
     const missions = configSchema.properties.destinations.items.properties.missions;
     assert.equal(missions.maxItems, 3);
     const etapeSchema = missions.items.properties.etapes.items;

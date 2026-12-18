@@ -295,8 +295,12 @@ const destination = () => ({
     },
 });
 
-export function schema() {
-    return {
+/**
+ * configSchema du jeu. `ressources` : déclaration x-navinum.ressources des ressources lourdes hors du build, écrite par
+ * bin/publier-ressources (#485) et gardée telle quelle (modèles et terrains de Marseille, #487).
+ */
+export function schema({ ressources } = {}) {
+    const resultat = {
         type: 'object',
         // Une mission en cours est retrouvée après un rechargement pendant 15 min (#392) ; onglet « Destinations » du
         // formulaire de l'admin, mode borne et bandeau dans l'onglet Général de Navinum (#410) ; voyage seul ou à
@@ -339,12 +343,14 @@ export function schema() {
             },
         },
     };
+    if (ressources) resultat['x-navinum'].ressources = ressources;
+    return resultat;
 }
 
 if (process.argv[1] && new URL(`file://${process.argv[1]}`).href === import.meta.url) {
     const fichier = new URL('public/navinum.json', racine);
     const manifeste = JSON.parse(readFileSync(fichier));
-    manifeste.configSchema = schema();
+    manifeste.configSchema = schema({ ressources: manifeste.configSchema?.['x-navinum']?.ressources });
     writeFileSync(fichier, `${JSON.stringify(manifeste, null, 2)}\n`);
     console.log('public/navinum.json : configSchema réécrit');
 }

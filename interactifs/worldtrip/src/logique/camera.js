@@ -39,7 +39,7 @@ export function zoomer(camera, facteur) {
 
 /** Point visé (au-dessus des épaules du personnage en { x, z }). */
 export function visee(personnage) {
-    return { x: personnage.x, y: HAUTEUR_VISEE, z: personnage.z };
+    return { x: personnage.x, y: (personnage.y ?? 0) + HAUTEUR_VISEE, z: personnage.z };
 }
 
 /** Direction unitaire du point visé vers la caméra. */
@@ -77,6 +77,7 @@ export function distanceBoite(origine, direction, boite) {
 export function reculLibre(depuis, direction, distance, obstacles) {
     let libre = distance;
     for (const o of obstacles) {
+        if (!o.min) continue; // la mer n'arrête pas la caméra
         const t = distanceBoite(depuis, direction, o);
         if (t < libre + MARGE) libre = Math.min(libre, t - MARGE);
     }
