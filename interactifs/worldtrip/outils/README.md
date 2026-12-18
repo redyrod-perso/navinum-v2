@@ -21,7 +21,7 @@ lourdes hors du build »). Tout se régénère depuis les fichiers versionnés d
 |---|---|
 | `ign/vieux-port.json` | extrait IGN (bâtiments, bassin, quais, relief au pas de 10 m), 1,2 Mo |
 | `ign/quartiers.json` | limites des trois quartiers (polygones, coordonnées du jeu) |
-| `ign/marche.json` | obstacles du marché du quai des Belges (écrit par `marseille.py`) |
+| `ign/marche.json` | obstacles du quai des Belges et du mobilier de rue : étals, criée, piles, tonneaux, charrettes, réverbères, bornes, poteaux des plaques (écrit par `marseille.py`, #491) |
 | `ign/voies.json` | rues nommées d'aujourd'hui (BD TOPO, `voie_nommee`), tracés simplifiés, 65 ko |
 | `ign/1880.json` | retouches de 1880 : seule source des écarts à l'IGN (#489, ci-dessous) |
 
@@ -37,7 +37,8 @@ blender -b -P outils/blender/marseille.py
 #   → ressources/modeles/marseille-q{1,2,3}.glb          détaillés
 #     ressources/modeles/marseille-q{1,2,3}-allege.glb   allégés (silhouettes au loin)
 #     ressources/terrains/marseille-q{1,2,3}.bin         relief et obstacles (outils/ign/terrain.py)
-#     outils/ign/marche.json                             (inchangé si rien n'a bougé)
+#     outils/ign/marche.json                             (inchangé si rien n'a bougé ; lit plan.json et
+#                                                        plaques.json : rien n'est posé sur un point du plan)
 
 # Terrains seuls, sans Blender (même résultat que l'étape 2 pour les .bin)
 python3 outils/ign/terrain.py

@@ -443,8 +443,8 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   mêmes octets (tirages au sort à graine fixe, export glTF déterministe).
 - **Modèles** : détaillé = façades texturées, toits à débord, quais, barques, voiliers, marché du quai des Belges ;
   allégé = murs unis, toits sans débord, voiliers seuls, relief à 10 m (silhouettes au loin, #488). Un objet par case
-  de 250 m, par quartier et par matière ; barques, voiliers, étals, réverbères, bornes, tonneaux et charrettes posés
-  en **instances** d'un même maillage ; textures (pavés, rez-de-chaussée, étages) partagées.
+  de 250 m, par quartier et par matière ; barques, voiliers, étals et leurs toiles, caisses de la criée, piles,
+  réverbères, bornes, tonneaux, charrettes et poteaux des plaques de rue (#491) posés en **instances** d'un même maillage ; textures (pavés, rez-de-chaussée, étages) partagées.
 - **Compression** `KHR_mesh_quantization` (`outils/blender/quantifier.py`) : positions en 16 bits par maillage
   (4 mm pour 250 m), normales et couleurs en 8 bits, sans wasm (la CSP interdit Draco). Le jeu importe l'extension
   de Babylon (`monde.js`).
@@ -810,6 +810,36 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   immobile, bateaux et pavillons arrêtés, fumée figée ; aller-retour sur un trajet et cap ; houle bornée ; vol en rond ;
   bouffée ; lecture sûre de `vie` ; Marseille : trajets libres d'obstacles et vapeurs dans l'eau sur les vrais
   terrains). Manifeste **0.23.0**. Socle : rien.
+
+## Lot 7, partie 5/8 (1/2) : le quai des Belges et le mobilier de rue (#491)
+
+- **Choix provisoire** (en attendant la réponse du musée, #486, question 1 ; le même que le jeu de données) : le
+  poisson se vend aux halles Delacroix (partie 2/2) ; le quai a la **criée** au retour des pêcheurs (caisses posées au
+  sol près de l'eau) et les **marchandises du port**.
+- **Le quai** (`marche()` de `outils/blender/marseille.py`), du bord de l'eau vers les façades : bornes d'amarrage
+  (1 m), réverbères (2,2 m), criée (4,6 m : caisses de poissons et paniers de coquillages par petits groupes), deux
+  rangées d'étals face à face (8 et 13 m, allée de 3 m au milieu, la rangée côté terre tournée vers l'eau), piles de
+  marchandises débarquées (18 m : sacs de blé ou de café, tonneaux couchés, caisses d'oranges, balles de coton),
+  tonneaux debout dans l'allée, trois charrettes à bras chargées. Étals : oranges, citrons, épices, café, huile
+  (jarres), savon (pains verts et blancs), coquillages ; une toile rayée (cinq teintes) posée à part, pour qu'une
+  marchandise ne soit qu'un seul maillage quelle que soit sa toile. **Trois traverses** restent libres d'un bord à
+  l'autre (dont la sortie « Prendre le bateau ») et rien n'est posé à moins de 1,5 m d'un point du plan (emplacements,
+  lieux du voyage rapide, départ, sortie, quais du ferry-boat : le script lit `plan.json`).
+- **Poissons en relief** (`Pieces.poisson`) : couchés sur le flanc, deux sections en losange, queue en V, dos sombre,
+  ventre clair, œil ; rangés en travers des caisses, sur deux couches. **Pavés plus doux** : teintes voisines, joints
+  fins et clairs, arêtes adoucies.
+- **Mobilier de rue** : candélabres de fonte (socle mouluré, lanterne à quatre vitres), bornes d'amarrage en
+  champignon, tonneaux cerclés, charrettes à roues à rayons ; **poteaux des plaques de rue** : un poteau de fonte à
+  chaque carrefour de `plaques.json` (#492 : les plaques et leurs noms restent affichées par le jeu, à 2,4 m), sauf
+  dans l'eau et au carrefour d'un lieu du voyage rapide (94 poteaux sur 97 carrefours).
+- **Obstacles** : étals, groupes de caisses de la criée, piles, tonneaux, charrettes (emprise tournée, brancards
+  compris), réverbères, bornes et poteaux sont écrits par le script dans `outils/ign/marche.json` (versionné), lu par
+  `outils/ign/terrain.py` pour les terrains. Le trajet des passants de la Canebière contourne le poteau du carrefour de
+  la rue Paradis (un point de plus dans `vie` du plan).
+- **Poids** : Q1 détaillé 8,80 → 8,87 Mo, Q2 6,46 → 6,47 Mo (poteaux) ; allégés inchangés.
+- **Tests** : `tests/quai.test.js` (obstacles notés, poteaux sous les plaques, points du plan et trajets des passants
+  libres ; sur les vrais terrains : aucune poche fermée sur le quai, tout rejoint la sortie, et l'allée des étals, les
+  traverses et les emplacements du marché se parcourent à pied). Manifeste **0.24.0**. Socle : rien.
 
 ## Organisation
 
