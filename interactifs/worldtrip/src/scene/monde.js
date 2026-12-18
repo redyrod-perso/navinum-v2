@@ -18,6 +18,9 @@ import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader';
 import '@babylonjs/loaders/glTF/2.0/Extensions/KHR_mesh_quantization'; // modèles des grandes scènes (#487)
 import { Tools } from '@babylonjs/core/Misc/tools';
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 
 import { obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
 import { lisserRecul, placerCamera, reculLibre, visee, directionRecul } from '../logique/camera.js';
@@ -29,6 +32,9 @@ import { departDuRang } from '../logique/equipe.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination } from '../logique/voyage.js';
 import { fusionnerReliefs, hauteurSol, lireTerrain } from '../logique/terrain.js';
 import { indexer } from '../logique/grille.js';
+import {
+    lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe, quartiersEnDetail,
+} from '../logique/quartiers.js';
 import {
     HAUTEUR_TETE, arreterGuide, faireGeste, guider, nouveauCompagnon, pasCompagnon,
 } from '../logique/compagnon.js';
@@ -52,12 +58,19 @@ const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
  * Grande scène (#487) : `plan.quartiers` liste, par quartier, son modèle détaillé et son terrain (relief et obstacles,
  * src/logique/terrain.js), ressources hors du build dont `ressource(chemin)` donne l'adresse (api.ressources.url) ;
  * le personnage suit alors le relief et la mer l'arrête. `plan.vue` multiplie la distance d'affichage des crans.
+ *
+ * Quartiers (#488, src/logique/quartiers.js) : celui du joueur et ses voisins en détail, les autres en version
+ * allégée ; au départ, seuls ceux-là sont chargés (écran de chargement), les autres versions à la demande, en arrière-
+ * plan, et montrées une fois prêtes (matières compilées d'avance : bascule sans saccade). Entré dans un quartier dont
+ * le détail n'est pas encore là (premier passage), le personnage attend : `onQuartier({ nom, recus, total })` (écran
+ * de chargement du quartier, octets), puis `onQuartier(null)`. `fermes` : quartiers fermés (quartiersFermes()),
+ * obstacles pour le personnage, entrées barrées (couleur `couleurs.barriere`) ; `fermerQuartiers()` les change.
  */
 export async function creerMonde(canvas, {
     mobile, reduit, qualite, couleur, couleurs = {}, scene: planDeBase, points = [], ramasses = [], rang = 0, compagnon = null,
-    ressource, onProgres, onQualite, onIps, onImage, onCompagnon,
+    ressource, onProgres, onQualite, onIps, onImage, onCompagnon, onQuartier, fermes: fermesDeDepart = [],
 }) {
-    const quartiers = planDeBase.quartiers ?? [];
+    const quartiers = lireQuartiers(planDeBase);
     // Terrains des quartiers (quelques centaines de Ko) : chargés pendant les modèles, par le moteur (pas de fetch)
     const terrains = Promise.all(quartiers.map(async (q) => lireTerrain(await Tools.LoadFileAsync(ressource(q.terrain), true))));
     terrains.catch(() => {}); // l'erreur remonte à l'attente, après les modèles
@@ -94,7 +107,11 @@ export async function creerMonde(canvas, {
     };
 
     // Modèles : octets reçus quand le serveur donne la taille, sinon (fichiers compressés) un pas par fichier terminé
-    const decors = quartiers.length ? quartiers.map((q) => ressource(q.modele)) : [planDeBase.modele];
+    // Grande scène : au départ, le détail des quartiers voulus et l'allégé des autres
+    let voulus = quartiersEnDetail(quartiers, planDeBase.depart);
+    const versionDepart = (q) => (voulus.has(q.id) ? 'detail' : 'allege');
+    const urlVersion = (q, version) => ressource(version === 'detail' ? q.modele : q.allege);
+    const decors = quartiers.length ? quartiers.map((q) => urlVersion(q, versionDepart(q))) : [planDeBase.modele];
     const modeles = [...decors, ...MODELES, ...(compagnon ? [MODELE_COMPAGNON] : [])];
     const fichiers = modeles.map(() => ({ recus: 0, total: 0, termine: false }));
     let progres = 0;
@@ -119,6 +136,10 @@ export async function creerMonde(canvas, {
         meshes: conteneurs.slice(0, decors.length).flatMap((c) => c.meshes),
         materials: conteneurs.slice(0, decors.length).flatMap((c) => c.materials),
     };
+    // Décor de chaque quartier : { detail, allege } (conteneurs installés), version montrée, chargements en cours
+    const decorQuartiers = Object.fromEntries(quartiers.map((q, i) => [q.id, {
+        detail: null, allege: null, [versionDepart(q)]: conteneurs[i], montre: versionDepart(q), charge: {}, echec: {},
+    }]));
     const lus = await terrains;
     const relief = fusionnerReliefs(lus.map((t) => t.relief));
     const plan = relief
@@ -155,13 +176,59 @@ export async function creerMonde(canvas, {
     const obstaclesScene = obstaclesDeDestination(plan, points);
     let obstacles = [];
     let obstaclesCamera = [];
+    let retires = ramasses;
+    let fermes = fermesDeDepart;
     const retirerObjets = (liste) => {
+        retires = liste;
         for (const id of liste) noeudsObjets[id]?.setEnabled(false);
-        // Rangés dans une grille (#488) : à chaque pas, seuls les obstacles voisins sont testés
+        // Rangés dans une grille (#488) : à chaque pas, seuls les obstacles voisins sont testés. Un quartier fermé
+        // arrête le personnage, pas la caméra (elle reste libre de regarder par-dessus la barrière).
         obstaclesCamera = indexer(sansObjetsRamasses(obstaclesScene, liste));
-        obstacles = indexer(obstaclesAuSol(obstaclesCamera));
+        obstacles = indexer([...obstaclesAuSol(obstaclesCamera), ...obstaclesFermes(quartiers, fermes)]);
     };
     retirerObjets(ramasses);
+
+    // Entrées des quartiers fermés : une barrière d'octroi (poteaux et deux lisses) en travers de chaque passage libre
+    // de leur bord (src/logique/quartiers.js), fusionnée en un seul maillage
+    const solTerrain = quartiers.length ? indexer(obstaclesAuSol(plan.obstacles)) : [];
+    const matiereBarriere = new PBRMaterial('barriere', scene);
+    matiereBarriere.albedoColor = lineaire(couleurs.barriere ?? plan.couleurs.barriere ?? plan.couleurs.ciel);
+    matiereBarriere.metallic = 0;
+    matiereBarriere.roughness = 0.85;
+    let barrieres = null;
+    const poserBarrieres = () => {
+        barrieres?.dispose();
+        barrieres = null;
+        const morceaux = [];
+        for (const f of fermes) {
+            for (const p of passagesVers(quartiers, f.id, fermes, { obstacles: solTerrain, limites: plan.limites })) {
+                const ux = Math.sin(p.angle);
+                const uz = Math.cos(p.angle);
+                const y = sol(p.x, p.z);
+                for (const [haut, epaisseur] of [[1, 0.12], [0.55, 0.08]]) {
+                    const lisse = CreateBox('barriere-lisse', { width: epaisseur, height: epaisseur, depth: p.largeur }, scene);
+                    lisse.position.set(p.x, y + haut, p.z);
+                    lisse.rotation.y = p.angle;
+                    morceaux.push(lisse);
+                }
+                const n = Math.max(1, Math.ceil(p.largeur / 3));
+                for (let k = 0; k <= n; k++) {
+                    const s = -p.largeur / 2 + (k * p.largeur) / n;
+                    const x = p.x + ux * s;
+                    const z = p.z + uz * s;
+                    const poteau = CreateBox('barriere-poteau', { width: 0.14, height: 1.2, depth: 0.14 }, scene);
+                    poteau.position.set(x, sol(x, z) + 0.6, z);
+                    morceaux.push(poteau);
+                }
+            }
+        }
+        if (!morceaux.length) return;
+        barrieres = Mesh.MergeMeshes(morceaux, true, true);
+        barrieres.material = matiereBarriere;
+        barrieres.isPickable = false;
+        barrieres.freezeWorldMatrix();
+    };
+    poserBarrieres();
 
     // PNJ : une copie du personnage chacun (squelette, animations et matières compris), sur son emplacement, teinte
     // selon son apparence (matières de outils/blender/personnage.py : vetement, pantalon, peau, cheveux)
@@ -261,9 +328,93 @@ export async function creerMonde(canvas, {
     };
 
     // Eau qui scintille (effet du cran de qualité, jamais avec les mouvements réduits), teintée par le thème
-    const eaux = decor.materials.filter((m) => m.name === 'eau' || m.name === 'mer-claire');
+    const estEau = (m) => m.name === 'eau' || m.name === 'mer-claire';
+    const eaux = decor.materials.filter(estEau);
     for (const m of eaux) m.unfreeze?.();
     const teinteEau = lineaire(couleurs.eau ?? plan.couleurs.eau);
+
+    // Décor d'un quartier arrivé en cours de partie (#488) : caché, immobile, matières compilées avant d'être montré
+    // (pas d'image figée à la bascule), figées sauf l'eau
+    const installer = async (conteneur) => {
+        for (const n of conteneur.rootNodes) n.setEnabled(false);
+        conteneur.addAllToScene();
+        for (const m of conteneur.meshes) {
+            m.isPickable = false;
+            m.computeWorldMatrix(true);
+            m.freezeWorldMatrix();
+            m.doNotSyncBoundingInfo = true;
+        }
+        await Promise.all(conteneur.meshes.filter((m) => m.material && m.getTotalVertices() > 0)
+            .map((m) => m.material.forceCompilationAsync(m).catch(() => {})));
+        for (const m of conteneur.materials) {
+            if (!estEau(m)) {
+                m.freeze?.();
+                continue;
+            }
+            eaux.push(m);
+            if (!effets) m.emissiveColor = Color3.Black();
+        }
+    };
+    const montrerVersion = (id, version) => {
+        const d = decorQuartiers[id];
+        for (const v of ['detail', 'allege']) for (const n of d[v]?.rootNodes ?? []) n.setEnabled(v === version);
+        d.montre = version;
+    };
+    /** Après un échec de chargement, nouvel essai au bout de ESSAI ms. */
+    const ESSAI = 10000;
+    let arrete = false;
+    const lancer = (q, version, maintenant) => {
+        const d = decorQuartiers[q.id];
+        if (d.charge[version] || maintenant - (d.echec[version] ?? -Infinity) < ESSAI) return;
+        const suivi = { recus: 0, total: 0 };
+        d.charge[version] = suivi;
+        LoadAssetContainerAsync(urlVersion(q, version), scene, {
+            onProgress: (e) => {
+                suivi.recus = e.loaded;
+                suivi.total = e.lengthComputable ? e.total : 0;
+            },
+        }).then(async (conteneur) => {
+            if (arrete) return;
+            await installer(conteneur);
+            d[version] = conteneur;
+            delete d.echec[version];
+        }).catch((e) => {
+            console.error(e);
+            d.echec[version] = performance.now();
+        }).finally(() => {
+            delete d.charge[version];
+        });
+    };
+    /** Quartier du joueur dont le détail est attendu (premier passage) : le personnage ne bouge pas. */
+    let attente = null;
+    let prochaineMaj = 0;
+    const majQuartiers = (maintenant) => {
+        if (!quartiers.length || maintenant < prochaineMaj) return;
+        prochaineMaj = maintenant + 250;
+        voulus = quartiersEnDetail(quartiers, etat, voulus);
+        const prets = {};
+        const montres = {};
+        for (const q of quartiers) {
+            const d = decorQuartiers[q.id];
+            prets[q.id] = { detail: Boolean(d.detail), allege: Boolean(d.allege) };
+            montres[q.id] = d.montre;
+        }
+        const p = planAffichage(quartiers, voulus, prets, montres, quartierDe(quartiers, etat));
+        for (const [id, version] of p.charger) lancer(quartiers.find((q) => q.id === id), version, maintenant);
+        for (const [id, version] of Object.entries(p.montrer)) if (version !== decorQuartiers[id].montre) montrerVersion(id, version);
+        const avant = attente;
+        attente = p.attente;
+        if (attente) {
+            const d = decorQuartiers[attente];
+            const suivi = d.charge.detail ?? { recus: 0, total: 0 };
+            onQuartier?.({
+                nom: quartiers.find((q) => q.id === attente).nom, recus: suivi.recus, total: suivi.total,
+                echec: !d.charge.detail && d.echec.detail !== undefined,
+            });
+        } else if (avant) {
+            onQuartier?.(null);
+        }
+    };
 
     // Qualité : résolution de rendu, distance d'affichage (brume), effets
     let mouvementsReduits = reduit;
@@ -344,8 +495,11 @@ export async function creerMonde(canvas, {
         const dt = derniere === null ? 0 : (maintenant - derniere) / 1000;
         derniere = maintenant;
         precedente = dt;
+        majQuartiers(maintenant);
         if (occupe) {
             jouer('interaction');
+        } else if (attente) {
+            jouer('repos');
         } else {
             const { commande, lacet, course } = commandeDeLImage(maintenant);
             const pas = pasPersonnage(etat, commande, { lacet, course, dt, obstacles, limites: plan.limites });
@@ -443,6 +597,14 @@ export async function creerMonde(canvas, {
         },
         /** Objets mis dans le carnet : ils quittent la place (modèle et obstacle). */
         retirerObjets,
+        /** Quartiers fermés posés (#488). */
+        get fermes() { return fermes; },
+        /** Quartiers fermés (#488, quartiersFermes()) : obstacles et barrières mis à jour (une mission réussie en ouvre). */
+        fermerQuartiers(liste) {
+            fermes = liste;
+            retirerObjets(retires);
+            poserBarrieres();
+        },
         reglerQualite(reglage) {
             debit = surveillerDebit({ reglage, mobile });
             appliquer(debit.cran);
@@ -452,6 +614,7 @@ export async function creerMonde(canvas, {
             appliquer(debit.cran);
         },
         arreter() {
+            arrete = true;
             document.removeEventListener('visibilitychange', surVisibilite);
             window.removeEventListener('resize', surTaille);
             engine.stopRenderLoop();

@@ -106,6 +106,45 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-action { right: auto; left: max(var(--nv-esp-3), env(safe-area-inset-left)); max-width: min(16rem, calc(100% - var(--nv-joystick-taille) - 3 * var(--nv-esp-3))); }
 }
 
+/* Quartier fermé (#488) : bulle en bas au milieu, au-dessus du bouton d'action ; chargement d'un quartier au milieu */
+.wt-ferme {
+    position: absolute;
+    z-index: 1;
+    bottom: calc(max(var(--nv-esp-4), env(safe-area-inset-bottom)) + 56px + var(--nv-esp-2));
+    left: 50%;
+    translate: -50% 0;
+    width: min(22rem, calc(100% - 2 * var(--nv-esp-3)));
+    box-sizing: border-box;
+    padding: var(--nv-esp-2) var(--nv-esp-3);
+    border: 1px solid var(--nv-corail);
+    box-shadow: var(--nv-ombre);
+}
+.wt-ferme, .wt-quartier { background: var(--nv-fond-profond); color: var(--nv-texte); }
+.wt-ferme[hidden], .wt-quartier[hidden] { display: none; }
+.wt-ferme__texte { margin: 0 0 var(--nv-esp-2); }
+/* Écran tactile : à gauche, au-dessus du bouton d'action, à côté du joystick (en bas à droite) */
+@media (pointer: coarse) {
+    .wt-ferme {
+        left: max(var(--nv-esp-3), env(safe-area-inset-left));
+        translate: none;
+        width: min(22rem, calc(100% - var(--nv-joystick-taille) - 3 * var(--nv-esp-3)));
+    }
+}
+.wt-ferme__carte { min-height: 44px; }
+.wt-quartier {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    width: min(22rem, calc(100% - 2 * var(--nv-esp-3)));
+    box-sizing: border-box;
+    padding: var(--nv-esp-3);
+    box-shadow: var(--nv-ombre);
+}
+.wt-quartier__titre { margin: 0 0 var(--nv-esp-2); font-weight: 700; }
+.wt-quartier__texte { margin: var(--nv-esp-1) 0 0; font-variant-numeric: tabular-nums; }
+
 /* Repères des points d'intérêt : losange jaune au-dessus de chacun (position posée par le jeu à chaque image) */
 .wt-reperes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .wt-repere { position: absolute; top: 0; left: 0; will-change: transform; }

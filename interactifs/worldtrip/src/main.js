@@ -59,6 +59,9 @@ import {
     cadenceParoles, choisirCible, compagnonPresent, dureeBulle, lireCompagnon, reactionAuVerdict, veilleImmobile,
 } from './logique/compagnon.js';
 import { tireur } from './logique/repliques.js';
+import {
+    lireQuartiers, quartierFermeProche, quartiersFermes, texteChargementQuartier, texteFerme,
+} from './logique/quartiers.js';
 import { lireVoyage } from './logique/voyage.js';
 import {
     commencerMission, demanderIndice, epreuveFinie, preparerPartie, quitterPartie, repondre, reprendrePartie, signalerFin,
@@ -123,7 +126,24 @@ function lireLeVoyage(config) {
 
 /** Couleurs de la scène lues dans le thème (README : « Couleurs de la scène ») ; null : valeur par défaut du jeu. */
 function couleursDuTheme() {
-    return { ciel: eclaircir(couleurTheme('--nv-brume'), 0.35), eau: couleurTheme('--nv-turquoise-clair') };
+    return { ciel: eclaircir(couleurTheme('--nv-brume'), 0.35), eau: couleurTheme('--nv-turquoise-clair'), barriere: couleurTheme('--nv-corail') };
+}
+
+/**
+ * Quartiers fermés de la destination jouée (#488, grande scène) : selon ses missions réussies (`ouvreApres` du plan,
+ * src/logique/quartiers.js). Recalculés seulement quand une mission est réussie (`cle`).
+ */
+function quartiersIci() {
+    const d = ici();
+    const reussies = jeu.missions.reussies.map((r) => r.id);
+    const cle = `${jeu.destination}|${reussies.join(',')}`;
+    if (jeu.quartiers?.cle !== cle) {
+        const quartiers = lireQuartiers(d.scene);
+        jeu.quartiers = {
+            cle, quartiers, fermes: quartiersFermes(quartiers, { missions: d.missions ?? [], reussies, depart: d.scene.depart }),
+        };
+    }
+    return jeu.quartiers;
 }
 
 /** Mémoire du joueur : null sans joueur connecté (le carnet vit alors le temps de la visite). */
@@ -334,7 +354,7 @@ async function chargerDestination() {
         // Compagnon de voyage (#484) : seulement en voyage seul
         jeu.compagnon.present = compagnonPresent(jeu.compagnon.reglage, { aPlusieurs: enGroupe() });
         // Le canvas doit avoir sa taille pour créer le moteur : l'écran d'exploration est posé, caché derrière
-        const exploration = ecranExploration({ autour, carnet, menu, interagir, compagnon: demanderAuCompagnon }, destination,
+        const exploration = ecranExploration({ autour, carnet, menu, interagir, compagnon: demanderAuCompagnon, carte: voirSurLaCarte }, destination,
             jeu.compagnon.present ? { nom: jeu.compagnon.reglage.nom } : null);
         exploration.racine.hidden = true;
         app.append(exploration.racine);
@@ -353,6 +373,8 @@ async function chargerDestination() {
             ramasses: ramassesDe(jeu.carnet, destination),
             compagnon: jeu.compagnon.present ? { couleur: couleurTheme('--nv-turquoise') } : null,
             onCompagnon: surCompagnon,
+            fermes: quartiersIci().fermes,
+            onQuartier: surChargementQuartier,
             onProgres: (f) => chargement.progres(0.5 + f * 0.5, `Chargement du décor : ${Math.round(f * 100)} %`),
             onIps: (ips, cran) => { if (exploration.ips) exploration.ips.textContent = `${ips.toFixed(0)} i/s · ${cran.nom}`; },
             onImage: miseAJourInterface,
@@ -372,6 +394,10 @@ function entrer(exploration, monde) {
     jeu.ecran = exploration;
     jeu.monde = monde;
     jeu.aPortee = null;
+    // Quartiers (#488) : fermés à la création du monde, bulle et chargement remis à zéro
+    jeu.fermesPoses = monde.fermes;
+    jeu.bulleFerme = null;
+    jeu.quartierAttendu = null;
     app.classList.remove('wt-app--chargement');
     app.replaceChildren(exploration.racine);
     exploration.racine.hidden = false;
@@ -459,9 +485,51 @@ function allerA(rang) {
 
 const pointsDuJeu = () => pointsPresents(ici().points, ramassesDe(jeu.carnet, ici()));
 
+/**
+ * Chargement d'un quartier au premier passage (#488) : `etat` = { nom, recus, total, echec } (src/scene/monde.js), ou
+ * null une fois le quartier là. Début et fin annoncés une fois.
+ */
+function surChargementQuartier(etat) {
+    if (!jeu.ecran) return;
+    if (!etat) {
+        jeu.ecran.chargementQuartier(null);
+        if (jeu.quartierAttendu) annoncer(`${jeu.quartierAttendu} : chargé.`);
+        jeu.quartierAttendu = null;
+        return;
+    }
+    if (jeu.quartierAttendu !== etat.nom) annoncer(`Chargement du quartier ${etat.nom}…`);
+    jeu.quartierAttendu = etat.nom;
+    jeu.ecran.chargementQuartier({
+        texte: etat.echec ? `${etat.nom} : le chargement a échoué, nouvel essai dans quelques secondes…`
+            : texteChargementQuartier(etat.nom, etat.recus, etat.total),
+        fraction: etat.total > 0 ? Math.min(1, etat.recus / etat.total) : null,
+    });
+}
+
+/**
+ * « Voir sur la carte » d'un quartier fermé (#488) : le carnet, où la mission qui l'ouvre est listée (la mini-carte
+ * viendra avec #492).
+ */
+function voirSurLaCarte() {
+    carnet();
+}
+
 /** Après chaque image : repères, bouton d'action, annonce du point qui arrive à portée. */
 function miseAJourInterface() {
     const { etat } = jeu.monde;
+    // Quartiers fermés (#488) : une mission réussie en ouvre (obstacles et barrières), bulle à l'approche d'une entrée
+    const q = quartiersIci();
+    if (q.fermes !== jeu.fermesPoses) {
+        if (jeu.fermesPoses) jeu.monde.fermerQuartiers(q.fermes);
+        jeu.fermesPoses = q.fermes;
+    }
+    const ferme = quartierFermeProche(q.quartiers, q.fermes, etat);
+    const bulleFerme = ferme && !panneauOuvert() ? texteFerme(ferme) : null;
+    jeu.ecran.ferme(bulleFerme);
+    if (bulleFerme !== jeu.bulleFerme) {
+        jeu.bulleFerme = bulleFerme;
+        if (bulleFerme) annoncer(`${bulleFerme} Bouton Voir sur la carte.`);
+    }
     const proche = aPortee(etat, pointsDuJeu());
     jeu.ecran.reperes(autourDeMoi(etat, pointsDuJeu()).map((p) => ({
         id: p.id,
