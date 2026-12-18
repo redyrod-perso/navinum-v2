@@ -555,6 +555,36 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 - Ressources republiées, manifeste **0.16.0**. **Poids** : Q1 8,3 → 8,8 Mo (allégé 3,0 → 3,3 Mo), Q2 et Q3 un peu
   plus légers ; au départ (Q1 détaillé, Q2 et Q3 allégés), 11,6 Mo au lieu de 11,1.
 
+## Lot 7, partie 4/8 (1/2) : monuments faits à la main, fort Saint-Jean et hôtel de ville (#490)
+
+- **Monuments** : section `monuments` de `outils/ign/1880.json` (format en tête de `outils/ign/retouches.py`). Chacun
+  retire les bâtiments IGN de son emprise (`retirer` : zone, `garder`), déclare ses `pieces` (emprise, hauteur) et
+  ses `murs` (ligne brisée, épaisseur ; un rectangle par segment) : ils deviennent des bâtiments de l'extrait retouché,
+  donc des **obstacles des terrains**, coupent les rues dessous et écartent les parcelles des tissus. `marseille.py` ne
+  les dessine pas en bâtiment ordinaire : il appelle le script du monument, `outils/blender/monuments/<script>.py`
+  (`TEXTURES` et `construire(atelier)`, voir `monuments/formes.py`), en détaillé et en allégé (volumes seuls).
+- **Fort Saint-Jean** (Q2) : remparts crénelés sur le bord du rocher, descendus jusqu'au pied de la pente, meurtrières
+  ; **porte côté ville**, au-dessus du fossé (seul passage vers la cour) ; **tour du roi René** (carrée, mâchicoulis,
+  créneaux, tourelle d'angle) au-dessus de la passe ; **tour du Fanal** à la pointe ouest avec sa **lanterne** (cage
+  vitrée, coupole de plomb) ; une caserne à toit de tuiles. La commanderie de Saint-Jean (IGN) est gardée ; les
+  bâtiments d'aujourd'hui du rocher et les piles de la passerelle du Mucem sont retirés (17).
+- **Hôtel de ville** (Q2, sur le quai du Port) : rez-de-chaussée à **bossages** percé de sept arcades (porte de bois au
+  milieu), étage noble en pierre de taille à pilastres, fenêtres à frontons, balcon, **blason** de Marseille (d'argent
+  à la croix d'azur, cartouche et couronne dorés) au-dessus de la fenêtre du milieu, corniche, balustrade, toit de
+  tuiles à quatre pans. Emprise de l'IGN, façade vers le port.
+- **Textures** dessinées par les scripts (128 px pour 2 m, multipliées par la couleur des sommets) : pierre de taille,
+  bossages, tuiles canal. Tracés **provisoires** (à valider par le musée).
+- **Tests** : `tests/retouches-1880.test.js` (chaque monument a son script, sa zone, ses pièces ; bâtiments IGN du
+  rocher retirés sauf la commanderie, hôtel de ville IGN remplacé, une pièce par emprise et un rectangle par segment de
+  mur, aucun chevauchement avec un bâtiment gardé) ; `tests/marseille.test.js` (on entre dans le fort par la porte, le
+  rempart arrête le personnage ; la marche du quai des Belges au fort passe toujours).
+- Ressources republiées, manifeste **0.17.0**. **Poids ajouté** : fort Saint-Jean et hôtel de ville sont tous deux dans
+  Q2 : 5 735 148 → 6 101 888 octets (+0,37 Mo : fort +227 756 octets avec les textures de pierre et de tuiles,
+  hôtel de ville +138 984 octets avec celle des bossages, mesurés en générant le fort seul), allégé 2,09 → 2,11 Mo ;
+  Q1 et Q3 inchangés. Terrain Q2 : 2 036 obstacles (72,7 ko).
+- **Vu du quai des Belges** : l'hôtel de ville est masqué par les maisons du quai du Port (il est en retrait, sur son
+  parvis) ; le fort, à 1 km, est au-delà de la distance d'affichage (480 m en « haute ») : il apparaît en approchant.
+
 ## Organisation
 
 ```text

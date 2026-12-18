@@ -31,6 +31,14 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   (la Canebière de 1880 s'arrête au cours Belsunce). Un morceau de rue qui passe sous une maison ajoutée (tissu,
   `ajouter`) disparaît. Résultat : `rues` de l'extrait retouché, [{ nom, aujourdhui, provisoire, lignes }], pour la
   mini-carte et les plaques de rue (#492).
+- `monuments` (#490) : monuments faits à la main, dessinés par `outils/blender/monuments/<script>.py` (appelé par
+  marseille.py) : { id, nom, script, raison, sources, provisoire?, retirer, pieces, murs? }. `retirer` : { zone,
+  garder? } comme une règle `retirer` (bâtiments IGN de l'emprise du monument, toutes natures, sauf `garder`) ;
+  `pieces` : [{ id, emprise, hauteur }] (tours, corps de bâtiment) ; `murs` : [{ id, ligne, epaisseur, hauteur }]
+  (remparts : une ligne brisée, changée en un rectangle par segment). Pièces et murs deviennent des bâtiments de
+  l'extrait (`monument` : id du monument, `piece` : id de la pièce) : obstacles des terrains, rues coupées dessous,
+  parcelles des tissus écartées ; marseille.py ne les dessine pas en bâtiment ordinaire, le script du monument s'en
+  charge. Résultat : `monuments` de l'extrait retouché ({ id, nom, script, pieces, murs }).
 """
 import json
 import math
@@ -283,13 +291,48 @@ def rues_1880(voies, regles, ajoutes):
     return res
 
 
+def segments_mur(ligne, epaisseur):
+    """Un rectangle (emprise d'aire signée négative, comme l'IGN retouché) par segment de la ligne, prolongé d'une
+    demi-épaisseur à chaque bout pour fermer les angles."""
+    res = []
+    e = epaisseur / 2
+    for (xa, za), (xb, zb) in zip(ligne, ligne[1:]):
+        lg = math.hypot(xb - xa, zb - za)
+        if lg < 1e-6:
+            continue
+        ux, uz = (xb - xa) / lg, (zb - za) / lg
+        nx, nz = -uz, ux
+        a = (xa - ux * e, za - uz * e)
+        b = (xb + ux * e, zb + uz * e)
+        poly = [(a[0] + nx * e, a[1] + nz * e), (b[0] + nx * e, b[1] + nz * e),
+                (b[0] - nx * e, b[1] - nz * e), (a[0] - nx * e, a[1] - nz * e)]
+        if sum(x0 * z1 - x1 * z0 for (x0, z0), (x1, z1) in zip(poly, poly[1:] + poly[:1])) > 0:
+            poly = poly[::-1]
+        res.append([[round(x, 2), round(z, 2)] for x, z in poly])
+    return res
+
+
+def pieces_monument(m):
+    """Bâtiments de l'extrait pour les pièces et les murs du monument m (section `monuments`)."""
+    res = []
+    for p in m.get('pieces', []):
+        res.append({'emprise': [list(q) for q in p['emprise']], 'hauteur': p['hauteur'], 'sol': None,
+                    'nature': 'Monument', 'toit': None, 'retouche': m['id'], 'monument': m['id'], 'piece': p['id']})
+    for mur in m.get('murs', []):
+        for k, e in enumerate(segments_mur(mur['ligne'], mur['epaisseur'])):
+            res.append({'emprise': e, 'hauteur': mur['hauteur'], 'sol': None, 'nature': 'Monument', 'toit': None,
+                        'retouche': m['id'], 'monument': m['id'], 'piece': f"{mur['id']}-{k}"})
+    return res
+
+
 def appliquer(donnees, retouches):
     """Extrait retouché (nouvel objet, l'extrait n'est pas modifié) et bilan { règle : nombre }."""
     bassin = bassin_de(donnees)
     bilan = {}
     gardes = []
+    regles = retouches.get('retirer', []) + [dict(m['retirer'], id=m['id']) for m in retouches.get('monuments', [])]
     for b in donnees['batiments']:
-        regle = next((r for r in retouches.get('retirer', []) if a_retirer(b, r, bassin)), None)
+        regle = next((r for r in regles if a_retirer(b, r, bassin)), None)
         if regle:
             bilan[regle['id']] = bilan.get(regle['id'], 0) - 1
         else:
@@ -300,6 +343,12 @@ def appliquer(donnees, retouches):
             occupe.ajouter([tuple(p) for p in b['emprise']])
     nouvelles = Grille()
     ajoutes = []
+    for m in retouches.get('monuments', []):  # avant les tissus : leurs parcelles s'écartent des monuments
+        pieces = pieces_monument(m)
+        for p in pieces:
+            occupe.ajouter([tuple(q) for q in p['emprise']])
+        ajoutes += pieces
+        bilan[f"{m['id']} (pièces)"] = len(pieces)
     for a in retouches.get('ajouter', []):
         ajoutes.append({'emprise': [list(p) for p in a['emprise']], 'hauteur': a['hauteur'], 'sol': None,
                         'nature': NATURE, 'toit': a.get('toit'), 'retouche': a['id']})
@@ -329,6 +378,8 @@ def appliquer(donnees, retouches):
             n += 1
         bilan[tissu['id']] = n
     res = dict(donnees, batiments=gardes + ajoutes)
+    res['monuments'] = [{k: m[k] for k in ('id', 'nom', 'script', 'pieces', 'murs') if k in m}
+                        for m in retouches.get('monuments', [])]
     if 'voies' in donnees:
         res['rues'] = rues_1880(donnees['voies'], retouches.get('rues'), ajoutes)
         bilan['rues'] = len(res['rues'])

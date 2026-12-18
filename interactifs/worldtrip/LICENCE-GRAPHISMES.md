@@ -19,7 +19,8 @@ cette part). Toute réutilisation doit garder la mention de la source.
 
 **Retouches de 1880** (`outils/ign/1880.json`, appliqué par `outils/ign/retouches.py`, #489) : les écarts à l'IGN
 d'aujourd'hui (rive nord d'avant 1943 et vieux quartier derrière la Bourse redessinés, kiosques, pontons, Mucem et
-tours modernes retirés, noms des rues de 1880) s'appuient sur des sources du
+tours modernes retirés, noms des rues de 1880, monuments faits à la main : fort Saint-Jean et hôtel de ville, #490)
+s'appuient sur des sources du
 domaine public ou sous licence ouverte, citées règle par règle dans le fichier :
 
 - « Remonter le temps : cartes et photographies aériennes anciennes comparées à aujourd'hui », IGN,
@@ -27,7 +28,9 @@ domaine public ou sous licence ouverte, citées règle par règle dans le fichie
 - « Plans de la ville de Marseille du XIXe siècle (plan précis à retenir avec le musée) », Bibliothèque nationale de
   France, Gallica, https://gallica.bnf.fr (domaine public).
 
-Les tracés marqués `provisoire` sont simplifiés (îlots tirés à graine fixe le long d'une rue) et restent à valider par
+Les monuments faits à la main (`outils/blender/monuments/`, #490) sont dessinés par leur script, textures comprises
+(pierre de taille, bossages, tuiles : motifs écrits dans `monuments/formes.py`, CC0 ci-dessus), sans modèle ni image
+tierce. Les tracés marqués `provisoire` sont simplifiés (îlots tirés à graine fixe le long d'une rue) et restent à valider par
 le musée d'après les plans de l'époque, comme tous les noms de rues de 1880.
 
 Aucun modèle CC0 externe n'est utilisé à ce jour. Tout modèle ou texture ajouté (Kenney, Quaternius, Poly Haven…) sera

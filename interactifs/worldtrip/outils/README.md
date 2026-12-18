@@ -7,7 +7,8 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
   `bin/publier-ressources`.
 - `blender/` : modèles du jeu, construits par script (Blender 5.2 en ligne de commande, `commun.py` partagé) :
   `marche.py`, `village.py`, `personnage.py`, `objets.py`, `compagnon.py` → `public/modeles/` (dans le build) ;
-  `marseille.py` → `ressources/` (hors Git, ci-dessous).
+  `marseille.py` → `ressources/` (hors Git, ci-dessous), qui appelle les scripts des monuments faits à la main
+  (`monuments/<script>.py`, #490).
 - `ign/` : données de la grande scène « Marseille vers 1880 » (#486).
 
 ## Marseille vers 1880 : régénérer les ressources (#487)
@@ -64,7 +65,9 @@ fois sans rien changer ne crée aucun nouveau fichier. Après un changement de `
   d'une façade, avec rues, traverses et places laissées vides ; une parcelle qui touche un bâtiment gardé ou l'eau est
   abandonnée), `ajouter` (bâtiments dessinés un à un) et `rues` (noms de 1880 des rues d'aujourd'hui de
   `ign/voies.json` ; une rue non listée n'a pas de nom en 1880, un morceau qui passe sous une maison ajoutée
-  disparaît ; résultat dans `rues` de l'extrait retouché, pour la mini-carte et les plaques de rue de #492). Chaque règle a sa
+  disparaît ; résultat dans `rues` de l'extrait retouché, pour la mini-carte et les plaques de rue de #492) et
+  `monuments` (#490 : bâtiments IGN de l'emprise retirés, `pieces` et `murs` devenus obstacles ; chaque monument est
+  dessiné par `blender/monuments/<script>.py`, formes et textures partagées dans `blender/monuments/formes.py`). Chaque règle a sa
   `raison` et ses `sources`, citées dans `LICENCE-GRAPHISMES.md` ; `provisoire` marque un tracé à valider par le
   musée. Format complet en tête de `ign/retouches.py` ; vérifié par `tests/retouches-1880.test.js`. Après un
   changement : étapes 2 et 3 ci-dessus.

@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const ign = new URL('../outils/ign/', import.meta.url);
 const retouches = JSON.parse(readFileSync(new URL('1880.json', ign)));
@@ -21,7 +21,7 @@ try {
 }
 
 test('1880.json : chaque règle a un id unique, une raison et des sources déclarées', () => {
-    const regles = [...retouches.retirer, ...retouches.tissus, ...retouches.ajouter];
+    const regles = [...retouches.retirer, ...retouches.tissus, ...retouches.ajouter, ...retouches.monuments];
     const ids = regles.map((r) => r.id);
     assert.equal(new Set(ids).size, ids.length, `ids en double : ${ids}`);
     for (const r of regles) {
@@ -77,7 +77,7 @@ print(json.dumps({
     'chevauchements': sum(1 for x in ajouts if grille.touche(x['emprise'])),
     'dans_l_eau': sum(1 for x in ajouts if any(r.dans(p[0], p[1], bassin) for p in x['emprise'])),
     'hors_zone': sum(1 for x in ajouts if x['retouche'] in zone_de and not r.dans(*r.centre(x['emprise']), zone_de[x['retouche']])),
-    'hotel_de_ville': any(r.dans(-358, -135, x['emprise']) for x in gardes),
+    'hotel_de_ville': any(r.dans(-358, -135, x['emprise']) for x in a['batiments'] if x.get('monument') == 'hotel-de-ville'),
     'eglises_rive_nord': sum(1 for x in brut['batiments'] if x.get('nature') in ('Eglise', 'Chapelle') and len(x['emprise']) >= 3 and r.dans(*r.centre(x['emprise']), zone)),
     'eglises_gardees': sum(1 for x in gardes if x.get('nature') in ('Eglise', 'Chapelle') and r.dans(*r.centre(x['emprise']), zone)),
     'quais': len(a['quais']),
@@ -102,7 +102,7 @@ print(json.dumps({
     assert.equal(r.chevauchements, 0, 'une parcelle chevauche un bâtiment gardé');
     assert.equal(r.dans_l_eau, 0, 'une parcelle est dans le bassin');
     assert.equal(r.hors_zone, 0, 'une parcelle sort de la zone reconstruite');
-    assert.ok(r.hotel_de_ville, "l'hôtel de ville est gardé");
+    assert.ok(r.hotel_de_ville, "l'hôtel de ville est gardé (refait à la main, #490)");
     assert.equal(r.eglises_gardees, r.eglises_rive_nord, 'les églises de la rive nord sont gardées');
     assert.equal(r.quais, 0, 'pontons de la plaisance retirés');
 });
@@ -161,4 +161,61 @@ print(json.dumps({
     assert.equal(r.sous_une_maison, 0, 'un morceau de rue passe sous une maison ajoutée');
     assert.ok(r.canebiere_max <= 273 + 4, `la Canebière de 1880 dépasse le cours Belsunce : ${r.canebiere_max}`);
     assert.ok(r.noailles_min >= 273 - 4, `la rue Noailles commence avant le cours Saint-Louis : ${r.noailles_min}`);
+});
+
+test('1880.json : chaque monument fait à la main a son script, une zone, des pièces et des murs valides (#490)', () => {
+    assert.ok(retouches.monuments.length >= 2);
+    for (const m of retouches.monuments) {
+        assert.ok(m.nom && /^[a-z_]+$/.test(m.script), `${m.id} : nom ou script`);
+        assert.ok(existsSync(new URL(`../outils/blender/monuments/${m.script}.py`, import.meta.url)), `${m.id} : ${m.script}.py absent`);
+        assert.ok(m.retirer?.zone?.length >= 3, `${m.id} : zone à retirer`);
+        assert.ok(m.pieces.length > 0, `${m.id} : aucune pièce`);
+        const ids = [...m.pieces, ...(m.murs ?? [])].map((p) => p.id);
+        assert.equal(new Set(ids).size, ids.length, `${m.id} : pièces en double`);
+        for (const p of m.pieces) assert.ok(p.emprise.length >= 3 && p.hauteur > 0, `${m.id}/${p.id}`);
+        for (const mur of m.murs ?? []) assert.ok(mur.ligne.length >= 2 && mur.epaisseur > 0 && mur.hauteur > 0, `${m.id}/${mur.id}`);
+    }
+});
+
+test('retouches.py : monuments faits à la main à la place des bâtiments IGN de leur emprise (#490)', { skip: !python && 'python3 absent' }, () => {
+    const script = `
+import json, sys
+sys.path.insert(0, ${JSON.stringify(new URL('.', ign).pathname)})
+import retouches as r, terrain
+brut, _ = terrain.charger(retouches=False)
+a, bilan = r.appliquer(brut, r.charger())
+mons = {m['id']: m for m in r.charger()['monuments']}
+pieces = [x for x in a['batiments'] if x.get('monument')]
+autres = [x for x in a['batiments'] if not x.get('monument') and len(x['emprise']) >= 3]
+grille = r.Grille()
+for x in autres:
+    grille.ajouter([tuple(p) for p in x['emprise']])
+fort = mons['fort-saint-jean']
+dans_fort = [r.centre(x['emprise']) for x in autres if r.dans(*r.centre(x['emprise']), fort['retirer']['zone'])]
+murs = [m for m in fort['murs']]
+print(json.dumps({
+    'bilan': bilan,
+    'extrait': [(m['id'], m['script'], len(m['pieces'])) for m in a['monuments']],
+    'pieces': {i: sum(1 for x in pieces if x['monument'] == i) for i in mons},
+    'attendu': {i: len(m['pieces']) + sum(len(w['ligne']) - 1 for w in m.get('murs', [])) for i, m in mons.items()},
+    'chevauchements': [x['piece'] for x in pieces if grille.touche(x['emprise'])],
+    'dans_fort': dans_fort,
+    'fanal': any(r.dans(-1066, -60, x['emprise']) for x in pieces if x['piece'] == 'tour-du-fanal'),
+    'murs_couverts': all(any(r.dans((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, x['emprise']) for x in pieces)
+                         for w in murs for p, q in zip(w['ligne'], w['ligne'][1:])),
+    'orientees': all(sum(x0 * z1 - x1 * z0 for (x0, z0), (x1, z1) in zip(e, e[1:] + e[:1])) < 0
+                     for e in (x['emprise'] for x in pieces if x['piece'] not in [p['id'] for m in mons.values() for p in m['pieces']])),
+}))
+`;
+    const r = JSON.parse(execFileSync(python, ['-c', script], { encoding: 'utf8' }));
+    assert.deepEqual(r.extrait, [['fort-saint-jean', 'fort_saint_jean', 3], ['hotel-de-ville', 'hotel_de_ville', 1]]);
+    assert.deepEqual(r.pieces, r.attendu, 'une pièce par emprise, un rectangle par segment de mur');
+    // Le rocher du fort : tours, passerelle et bâtiments d'aujourd'hui retirés, seule la commanderie reste
+    assert.ok(r.bilan['fort-saint-jean'] <= -10, `fort : ${r.bilan['fort-saint-jean']}`);
+    assert.equal(r.bilan['hotel-de-ville'], -1, "l'hôtel de ville de l'IGN laisse la place au monument");
+    assert.equal(r.dans_fort.length, 1, `restent dans le fort : ${JSON.stringify(r.dans_fort)}`);
+    assert.ok(r.fanal, 'tour du Fanal à la pointe ouest');
+    assert.deepEqual(r.chevauchements, [], 'une pièce de monument chevauche un bâtiment gardé');
+    assert.ok(r.murs_couverts, 'chaque segment de rempart est un obstacle');
+    assert.ok(r.orientees, 'rectangles des murs orientés comme les emprises');
 });

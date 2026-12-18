@@ -57,6 +57,23 @@ test('Marseille : du quai des Belges au fort Saint-Jean à pied, sans traverser 
     assert.ok(r.sautMax < 0.3, `saut de ${r.sautMax.toFixed(2)} m`);
 });
 
+test('Marseille : on entre dans le fort Saint-Jean par sa porte, côté ville ; les remparts arrêtent le personnage (#490)', { skip: absent }, () => {
+    const porte = { x: -975, z: -42 }; // entre les deux bouts de rempart (outils/ign/1880.json)
+    const fosse = { x: -945, z: -75 }; // dans le fossé, au pied du rempart est
+    const cour = { x: -1005, z: -60 }; // dans le fort
+    const etapes = chemin(fosse, cour, { obstacles, limites: plan.limites, portee: PORTEE });
+    assert.ok(etapes, 'aucun chemin');
+    assert.ok(etapes.some((p) => Math.hypot(p.x - porte.x, p.z - porte.z) < 6), 'le chemin ne passe pas par la porte');
+    const r = marcher(fosse, cour, 120);
+    assert.equal(r.fin, 'arrivé', `${r.fin} en ${r.position.x.toFixed(1)}, ${r.position.z.toFixed(1)}`);
+    // Tout droit vers l'ouest depuis le fossé : le rempart arrête le personnage
+    let etat = { ...fosse, angle: 0 };
+    for (let image = 0; image < 30 * 20; image++) {
+        etat = pasPersonnage(etat, commandeVers(etat, { x: -1005, z: -75 }), { lacet: 0, course: false, dt: 1 / 30, obstacles, limites: plan.limites });
+    }
+    assert.ok(etat.x > -975, `le personnage a traversé le rempart (${etat.x.toFixed(1)})`);
+});
+
 test('Marseille : du quai du Port aux pentes du Panier, le personnage monte en suivant le relief', { skip: absent }, () => {
     const angle = plan.emplacements.find((e) => e.id === 'angle-quai-du-port');
     const panier = { x: -560, z: -250 }; // vers le haut du Panier (23 m)
