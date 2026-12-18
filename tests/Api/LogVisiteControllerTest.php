@@ -36,7 +36,7 @@ class LogVisiteControllerTest extends ApiTestCase
         $this->exposition = (new Exposition())->setLibelle('Expo '.uniqid());
         $this->interactif = (new Interactif())->setLibelle('Interactif '.uniqid());
         $log = (new LogVisite())->setVisiteur($this->visiteur)->setExposition($this->exposition)
-            ->setInteractif($this->interactif)->setScore(500)->setStartAt(new \DateTime());
+            ->setInteractif($this->interactif)->setScore(500)->setScoreControle(true)->setStartAt(new \DateTime());
         foreach ([$this->visiteur, $this->exposition, $this->interactif, $log] as $entite) {
             $em->persist($entite);
         }

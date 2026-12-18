@@ -50,6 +50,10 @@ class LogVisite
     #[ORM\Column(type: 'integer', nullable: true)]
     private ?int $score = null;
 
+    /** Score contrôlé par le serveur (#477) : seul un tel score compte dans un classement ; sinon déclaré par le jeu. */
+    #[ORM\Column(name: 'score_controle', type: 'boolean', options: ['default' => false])]
+    private bool $scoreControle = false;
+
     #[ORM\Column(type: 'boolean', options: ['default' => 1])]
     private bool $is_tosync = true;
 
@@ -160,6 +164,18 @@ class LogVisite
     public function setScore(?int $score): self
     {
         $this->score = $score;
+        return $this;
+    }
+
+    public function isScoreControle(): bool
+    {
+        return $this->scoreControle;
+    }
+
+    public function setScoreControle(bool $scoreControle): self
+    {
+        $this->scoreControle = $scoreControle;
+
         return $this;
     }
 
