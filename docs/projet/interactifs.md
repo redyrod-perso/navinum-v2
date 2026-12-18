@@ -1268,7 +1268,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   versions se chargent en arrière-plan, matières compilées avant la bascule ; écran de chargement du quartier (Mo
   reçus) si le joueur y entre avant. `ouvreApres` du plan ferme un quartier jusqu'à la n-ième mission réussie de la
   destination (Q2 après la 1re, Q3 après la 2e) : décor visible, polygone infranchissable, barrière d'octroi sur
-  chaque passage, bulle « s'ouvre après la mission … » et « Voir sur la carte » (le carnet, en attendant #492).
+  chaque passage, bulle « s'ouvre après la mission … » et « Voir sur la carte » (la carte agrandie depuis #492).
   Logique dans `src/logique/quartiers.js`, testée ; manifeste 0.14.0. Aucun changement du socle.
 - **Lot 7, partie 3/8 (#489, partie 1/2) : rive nord et quais de 1880** : `outils/ign/1880.json`, seule source des
   écarts à l'IGN, appliqué par `outils/ign/retouches.py` à chaque lecture de l'extrait (modèles et terrains) : rive
@@ -1294,6 +1294,13 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   montré au-delà de la distance d'affichage par une homothétie de centre la caméra (même taille apparente, sans
   brume, `src/logique/lointain.js`), statue dorée qui brille par éclats avec les effets. Q2 : 6,1 → 6,46 Mo (Consigne
   +35 ko, Major +0,32 Mo), modèle lointain 39 ko. Manifeste 0.18.0. Aucun changement du socle.
+- **Lot 7, partie 6/8 (#492, partie 1/2) : mini-carte, voyage rapide, plaques de rue** : plan vu du dessus dessiné par
+  `outils/ign/carte.py` (WebP de 0,66 Mo, ressource publiée hors Git) et `carte` du plan ; mini-carte (ronde en bas à
+  gauche au doigt, en haut à droite à la souris) : joueur, lieux découverts, but de la mission, quartiers fermés
+  hachurés ; carte agrandie (M) qu'on glisse et zoome, liste « Voyage rapide » vers les `lieux` nommés du plan déjà
+  découverts (à moins de 30 m), jamais dans un quartier fermé ; lieux découverts dans la mémoire (version 5, masque de
+  bits par destination) ; plaques de rue émaillées aux 97 carrefours des rues de 1880 (`plaques.json`). Logique dans
+  `src/logique/carte.js`, testée (`tests/carte.test.js`). Manifeste 0.19.0. Aucun changement du socle.
 
 ### Emplacement des interactifs (#116)
 

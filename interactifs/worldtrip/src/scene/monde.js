@@ -611,6 +611,20 @@ export async function creerMonde(canvas, {
          * (terrains des quartiers compris) et les PNJ et objets encore là ; null si c'est impossible.
          */
         cheminVers: (cible, portee) => chemin(etat, cible, { obstacles, limites: plan.limites, portee }),
+        /** Hauteur du sol (m) en { x, z } : relief d'une grande scène, 0 sur une petite (plaques de rue, #492). */
+        sol: (x, z) => sol(x, z),
+        /**
+         * Voyage rapide (#492) : le personnage est posé sur `lieu` { x, z, angle } (à côté, selon son rang, à
+         * plusieurs), le compagnon à côté de lui ; un trajet en cours est abandonné. Le quartier d'arrivée se charge
+         * s'il le faut (écran de chargement du quartier, le personnage attend).
+         */
+        teleporter(lieu) {
+            if (trajet) finTrajet(false);
+            const p = departDuRang({ x: lieu.x, z: lieu.z, angle: lieu.angle ?? etat.angle }, rang, obstacles, plan.limites);
+            Object.assign(etat, { x: p.x, z: p.z, angle: p.angle, vitesse: 0, allure: 'repos' });
+            if (lou) lou.etat = nouveauCompagnon(etat, { obstacles, limites: plan.limites, visible: () => false });
+            derniere = null; // pas de grand pas de temps à l'image suivante
+        },
         /** Marche jusqu'à `cible` par `etapes` (src/logique/trajet.js) ; `fin(arrive)` à l'arrivée ou à l'abandon. */
         allerVers(etapes, cible, fin) {
             if (trajet) finTrajet(false);

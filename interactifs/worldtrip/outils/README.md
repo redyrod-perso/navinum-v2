@@ -42,6 +42,11 @@ blender -b -P outils/blender/marseille.py
 # Terrains seuls, sans Blender (même résultat que l'étape 2 pour les .bin)
 python3 outils/ign/terrain.py
 
+# Plan de la mini-carte et plaques de rue (#492) : 2 s, Python 3 + Pillow
+python3 outils/ign/carte.py
+#   → ressources/images/marseille-carte.webp   plan vu du dessus (hors Git, publié avec les ressources)
+#     src/scenes/marseille/plaques.json         plaques de rue des carrefours (versionné)
+
 # Bilan des retouches de 1880 (et, avec --plan, plans avant / après en PNG, hors du dépôt)
 python3 outils/ign/retouches.py [--plan /tmp/plans-1880]
 

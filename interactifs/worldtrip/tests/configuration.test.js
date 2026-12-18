@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { schema } from '../outils/schema.js';
 import { APPARENCES, FORMES, LIMITES, lireVoyage } from '../src/logique/voyage.js';
 import {
-    OPTIONS_PAR_DEFAUT, cleLieu, clesDuVoyage, compteObjets, lireMemoire, memoireAEcrire, ramasser, ramassesDe, visiter,
+    OPTIONS_PAR_DEFAUT, cleLieu, clesDuVoyage, compteObjets, decouvrir, lireMemoire, memoireAEcrire, ramasser, ramassesDe, visiter,
 } from '../src/logique/carnet.js';
 
 const dossier = new URL('../src/scenes/', import.meta.url);
@@ -182,25 +182,25 @@ test('au plus 3 destinations, 16 PNJ et 24 objets (#488) ; sans destination vala
 test('mémoire du lot 1 (version 1) relue : lieu et objets du marché, reprise à la première destination', () => {
     const voyage = lire(PAR_DEFAUT);
     const lu = lireMemoire({ version: 1, carnet: { lieux: ['marche'], objets: ['objet2', 'objet1', 'tresor'] }, options: { couleur: 5 } }, voyage);
-    assert.deepEqual(lu.carnet, { lieux: ['0/marche'], objets: ['0/marche/devant-citrons', '0/marche/pres-fontaine'] });
+    assert.deepEqual(lu.carnet, { lieux: ['0/marche'], objets: ['0/marche/devant-citrons', '0/marche/pres-fontaine'], decouverts: [] });
     assert.equal(lu.destination, 0);
     assert.equal(lu.options.couleur, 5);
     assert.deepEqual(ramassesDe(lu.carnet, voyage[0]), ['devant-citrons', 'pres-fontaine']);
     assert.equal(compteObjets(lu.carnet, voyage[0]), '2/2');
     // Le marché n'est plus la première destination : l'ancien carnet ne correspond plus à rien
     const ailleurs = lire(fixture('voyage-village-seul'));
-    assert.deepEqual(lireMemoire({ version: 1, carnet: { lieux: ['marche'], objets: ['objet1'] } }, ailleurs).carnet, { lieux: [], objets: [] });
+    assert.deepEqual(lireMemoire({ version: 1, carnet: { lieux: ['marche'], objets: ['objet1'] } }, ailleurs).carnet, { lieux: [], objets: [], decouverts: [] });
 });
 
 test('mémoire : objets identifiés par destination et emplacement, ceux sortis de la configuration ignorés, reprise', () => {
     const voyage = lire(fixture('voyage-marche-village'));
-    let carnet = { lieux: [], objets: [] };
+    let carnet = { lieux: [], objets: [], decouverts: [] };
     carnet = visiter(visiter(carnet, voyage[1], voyage), voyage[0], voyage);
     carnet = ramasser(carnet, voyage[1], 'bout-ponton', voyage);
     carnet = ramasser(ramasser(carnet, voyage[0], 'pres-jarres', voyage), voyage[0], 'pres-jarres', voyage);
-    assert.deepEqual(carnet, { lieux: ['0/marche', '1/village'], objets: ['0/marche/pres-jarres', '1/village/bout-ponton'] });
+    assert.deepEqual(carnet, { lieux: ['0/marche', '1/village'], objets: ['0/marche/pres-jarres', '1/village/bout-ponton'], decouverts: [] });
     const ecrit = JSON.parse(JSON.stringify(memoireAEcrire({ carnet, destination: 1, options: OPTIONS_PAR_DEFAUT })));
-    assert.equal(ecrit.version, 4);
+    assert.equal(ecrit.version, 5);
     assert.deepEqual(lireMemoire(ecrit, voyage), { missions: { reussies: [], enCours: null }, carnet, destination: 1, options: OPTIONS_PAR_DEFAUT });
     // Version 4 (#484) : « Le compagnon parle de lui-même » gardé ; une valeur abîmée revient au défaut (vrai)
     const muet = JSON.parse(JSON.stringify(memoireAEcrire({ carnet, destination: 1, options: { ...OPTIONS_PAR_DEFAUT, parleSeul: false } })));
@@ -218,13 +218,13 @@ test('mémoire : objets identifiés par destination et emplacement, ceux sortis 
     // Autre configuration : seul ce qui existe encore (même destination, même scène, même emplacement) est gardé
     const autre = lire(fixture('voyage-village-seul'));
     const relu = lireMemoire({ ...ecrit, carnet: { ...ecrit.carnet, objets: [...ecrit.carnet.objets, '0/village/bout-ponton', '9/x/y', 3] } }, autre);
-    assert.deepEqual(relu.carnet, { lieux: [], objets: ['0/village/bout-ponton'] });
+    assert.deepEqual(relu.carnet, { lieux: [], objets: ['0/village/bout-ponton'], decouverts: [] });
     assert.equal(relu.destination, 0); // la destination 1 n'existe plus : retour au début
     assert.equal(lireMemoire({ ...ecrit, destination: -1 }, voyage).destination, 0);
     assert.equal(lireMemoire({ ...ecrit, destination: '1' }, voyage).destination, 0);
 });
 
-test('mémoire sous 4 Ko avec 3 destinations pleines (16 PNJ, 24 objets, #488) toutes visitées', () => {
+test('mémoire sous 4 Ko avec 3 destinations pleines (16 PNJ, 24 objets, #488) toutes visitées, tous les lieux découverts (#492)', () => {
     const ids = GRANDE.emplacements.map((e) => e.id);
     const destination = {
         scene: 'marseille',
@@ -237,10 +237,12 @@ test('mémoire sous 4 Ko avec 3 destinations pleines (16 PNJ, 24 objets, #488) t
     for (const d of voyage) {
         carnet = visiter(carnet, d, voyage);
         for (const p of d.points.filter((x) => x.type === 'objet')) carnet = ramasser(carnet, d, p.id, voyage);
+        carnet = decouvrir(carnet, d, d.scene.lieux.map((l) => l.id), voyage); // tous les lieux de la carte (#492)
     }
     assert.equal(carnet.objets.length, 3 * LIMITES.objets);
+    assert.equal(carnet.decouverts.length, 3 * SCENES.marseille.lieux.length);
     assert.ok(carnet.lieux.includes(cleLieu(voyage[2])));
-    const taille = new TextEncoder().encode(JSON.stringify(memoireAEcrire({ carnet, destination: 2, options: OPTIONS_PAR_DEFAUT }))).length;
+    const taille = new TextEncoder().encode(JSON.stringify(memoireAEcrire({ carnet, destination: 2, options: OPTIONS_PAR_DEFAUT, voyage }))).length;
     assert.ok(taille < 4096, `${taille} octets`);
 });
 

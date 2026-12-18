@@ -26,5 +26,21 @@
     {"id": "debut-quai-du-port", "libelle": "au début du quai du Port", "x": -45, "z": -80, "angle": -1.5708, "pour": ["pnj", "objet"]},
     {"id": "bord-du-bassin", "libelle": "au bord du bassin, côté nord", "x": -50, "z": -60, "angle": -1.5708, "pour": ["pnj", "objet"]}
   ],
+  "carte": {"image": "images/marseille-carte.webp", "minX": -1239, "maxX": 460, "minZ": -601, "maxZ": 508, "source": "Plan d’après l’IGN (BD TOPO, Licence Ouverte Etalab 2.0), retouché pour 1880 (tracés provisoires)."},
+  "lieux": [
+    {"id": "fraternite", "nom": "Quai de la Fraternité", "x": 6, "z": 0, "angle": -1.5708},
+    {"id": "canebiere", "nom": "Bas de la Canebière", "x": 91, "z": -56, "angle": 1.0},
+    {"id": "noailles", "nom": "Noailles et ses halles", "x": 301, "z": -156, "angle": 1.0},
+    {"id": "place-aux-huiles", "nom": "Place aux Huiles", "x": -209, "z": 250, "angle": 0},
+    {"id": "hotel-de-ville", "nom": "Hôtel de ville", "x": -356, "z": -108, "angle": 3.14159},
+    {"id": "accoules", "nom": "Montée des Accoules", "x": -577, "z": -290, "angle": 3.14159},
+    {"id": "panier", "nom": "Le Panier", "x": -509, "z": -473, "angle": 3.14159},
+    {"id": "chantier-de-la-major", "nom": "Chantier de la Major", "x": -700, "z": -530, "angle": -1.5708},
+    {"id": "consigne-sanitaire", "nom": "Consigne sanitaire", "x": -880, "z": -15, "angle": 3.14159},
+    {"id": "fort-saint-jean", "nom": "Fort Saint-Jean", "x": -930, "z": -60, "angle": -1.5708},
+    {"id": "rive-neuve", "nom": "Quai de Rive-Neuve", "x": -560, "z": 290, "angle": 3.14159},
+    {"id": "saint-victor", "nom": "Abbaye Saint-Victor", "x": -850, "z": 320, "angle": 0},
+    {"id": "fort-saint-nicolas", "nom": "Fort Saint-Nicolas", "x": -1118, "z": 444, "angle": -1.5708}
+  ],
   "obstacles": []
 }
