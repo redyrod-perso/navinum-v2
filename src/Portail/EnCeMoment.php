@@ -47,6 +47,12 @@ final class EnCeMoment
     public const CACHE_PARTIES = 'portail.en_ce_moment.parties';
     public const RAFRAICHISSEMENT_PARTIES = 5;
 
+    /**
+     * Pages sans connexion comptées au plus par adresse (#497) : tout un musée sort souvent par la même adresse, d'où
+     * un plafond large ; au-delà, les pages de cette adresse ne comptent plus. Adresse IPv6 : son réseau /64.
+     */
+    public const ANONYMES_PAR_ADRESSE = 100;
+
     public function __construct(
         private readonly Presence $presence,
         private readonly TempsReel $tempsReel,
@@ -61,24 +67,31 @@ final class EnCeMoment
 
     /**
      * Jeton d'abonnement au canal de présence : la page qui s'y abonne compte parmi les présents, au lieu donné.
-     * Un identifiant mal formé est ignoré (la page compte alors au musée seulement).
+     * Seuls comptent les lieux du musée (#497) : une exposition enregistrée et pas finie, un interactif enregistré ;
+     * sinon le lieu est ignoré (la page compte alors au musée seulement). Sans visiteur connecté, le jeton porte
+     * `source`, empreinte de l'adresse (jamais l'adresse) qui sert au plafond {@see ANONYMES_PAR_ADRESSE}.
      *
      * @return array{hub: string, jeton: string, expire: string, topic: string}
      */
-    public function abonnement(?Visiteur $visiteur, mixed $exposition, mixed $interactif): array
+    public function abonnement(?Visiteur $visiteur, mixed $exposition, mixed $interactif, ?string $adresse = null): array
     {
+        $exposition = self::uuid($exposition);
+        $interactif = self::uuid($interactif);
         $payload = [
             'visiteur' => $visiteur?->getId()->toRfc4122(),
-            'exposition' => self::uuid($exposition),
-            'interactif' => self::uuid($interactif),
+            'exposition' => null !== $exposition && $this->expositionOuverte($exposition) ? $exposition : null,
+            'interactif' => null !== $interactif && $this->interactifConnu($interactif) ? $interactif : null,
         ];
+        if (null === $visiteur) {
+            $payload['source'] = $this->source($adresse);
+        }
 
         return $this->tempsReel->abonnement([self::TOPIC], $payload, journal: false) + ['topic' => self::TOPIC];
     }
 
     /**
      * Agrège les abonnés (payloads des jetons) : un visiteur connecté compte une fois, quel que soit son nombre de pages ;
-     * une page sans visiteur compte pour un. Pure, sans appel.
+     * une page sans visiteur compte pour un, ANONYMES_PAR_ADRESSE pages au plus par `source` (#497). Pure, sans appel.
      *
      * @param list<array<string, mixed>> $abonnes
      *
@@ -88,11 +101,17 @@ final class EnCeMoment
     {
         $lieux = [];
         $anonymes = ['musee' => 0, 'expositions' => [], 'interactifs' => []];
+        $parSource = [];
         foreach ($abonnes as $p) {
             $exposition = self::uuid($p['exposition'] ?? null);
             $interactif = self::uuid($p['interactif'] ?? null);
             $visiteur = self::uuid($p['visiteur'] ?? null);
             if (null === $visiteur) {
+                $source = \is_string($p['source'] ?? null) ? $p['source'] : '';
+                $parSource[$source] = ($parSource[$source] ?? 0) + 1;
+                if ($parSource[$source] > self::ANONYMES_PAR_ADRESSE) {
+                    continue;
+                }
                 ++$anonymes['musee'];
                 if (null !== $exposition) {
                     $anonymes['expositions'][$exposition] = ($anonymes['expositions'][$exposition] ?? 0) + 1;
@@ -286,6 +305,29 @@ final class EnCeMoment
         $this->cache->get(self::CACHE_PUBLIE, static fn () => $empreinte);
 
         return null !== $this->tempsReel->publier(self::TOPIC, 'presence.nombres', $nombres);
+    }
+
+    /** Exposition enregistrée et pas finie (comme le catalogue du portail) ? */
+    private function expositionOuverte(string $id): bool
+    {
+        return false !== $this->em->getConnection()->fetchOne(
+            'SELECT 1 FROM exposition WHERE id = ? AND (end_at IS NULL OR end_at >= ?)',
+            [$id, (new \DateTimeImmutable('today'))->format('Y-m-d H:i:s')],
+        );
+    }
+
+    private function interactifConnu(string $id): bool
+    {
+        return false !== $this->em->getConnection()->fetchOne('SELECT 1 FROM interactif WHERE id = ?', [$id]);
+    }
+
+    /** Empreinte de l'adresse (IPv6 : son réseau /64), courte et sans retour possible à l'adresse. */
+    private function source(?string $adresse): string
+    {
+        $binaire = null === $adresse ? false : @inet_pton($adresse);
+        $reseau = false === $binaire ? '' : (16 === \strlen($binaire) ? substr($binaire, 0, 8) : $binaire);
+
+        return substr(hash_hmac('sha256', 'presence|'.$reseau, $this->secret), 0, 16);
     }
 
     /** Le pseudo commence-t-il par la recherche, ou l'un de ses mots ? */

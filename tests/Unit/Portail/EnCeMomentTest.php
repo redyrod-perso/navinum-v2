@@ -34,4 +34,17 @@ class EnCeMomentTest extends TestCase
         $this->assertSame(['expositions' => [self::E1, self::E2], 'interactifs' => [self::I]], $etat['lieux'][self::A]);
         $this->assertSame(['expositions' => [], 'interactifs' => [self::I]], $etat['lieux'][self::B]);
     }
+
+    /** #497 : les pages sans connexion d'une même adresse comptent au plus ANONYMES_PAR_ADRESSE fois. */
+    public function testPagesSansConnexionPlafonneesParAdresse(): void
+    {
+        $max = EnCeMoment::ANONYMES_PAR_ADRESSE;
+        $abonnes = array_fill(0, $max + 40, ['visiteur' => null, 'exposition' => self::E1, 'interactif' => self::I, 'source' => 'reseau-1']);
+        $abonnes[] = ['visiteur' => null, 'exposition' => self::E1, 'source' => 'reseau-2'];
+        $abonnes[] = ['visiteur' => self::A, 'exposition' => self::E1];
+        $etat = EnCeMoment::agreger($abonnes);
+        $this->assertSame($max + 2, $etat['musee']);
+        $this->assertSame([self::E1 => $max + 2], $etat['expositions']);
+        $this->assertSame([self::I => $max], $etat['interactifs']);
+    }
 }
