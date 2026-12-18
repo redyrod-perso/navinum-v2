@@ -39,7 +39,8 @@
   l'efface) → redirection `retour#navinum-oauth=<code>` → `POST …/echange {code}` (usage unique, 2 min, cache.app).
   `state` signé (EtatOAuth, 10 min) et lié au navigateur qui a commencé la connexion (il porte l'empreinte du cookie) :
   une connexion se termine dans le navigateur qui l'a commencée, une seule connexion OAuth en cours à la fois par
-  navigateur (la dernière commencée l'emporte). Retour sur le même site uniquement, jeton jamais dans une URL. Liaison (`ConnexionOAuth`, table `visiteur_identite`, plusieurs fournisseurs par visiteur) : compte
+  navigateur (la dernière commencée l'emporte). Retour sur le même site uniquement, jeton jamais dans une URL.
+  Liaison (`ConnexionOAuth`, table `visiteur_identite`, plusieurs fournisseurs par visiteur) : compte
   fournisseur déjà lié → visiteur connecté au démarrage (le fournisseur lui est ajouté ; un invité devient un compte)
   → adresse garantie par le fournisseur (Google seulement) → nouveau compte. Tests : faux fournisseur (MockHttpClient),
   identifiants factices dans `.env.test`. Côté JS : mode `oauth`, `api.auth.retourConnexion()`, `fournisseursOAuth()`.
