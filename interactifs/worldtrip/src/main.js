@@ -421,6 +421,7 @@ function entrer(exploration, monde) {
         // Déplacement : commandes communes (#427), joystick de l'écran (hors de la scène : glisser sur la scène tourne
         // la caméra), Entrée laissée aux raccourcis du jeu
         deplacement: api.commandes.ecouter({ joystick: exploration.joystick, actif: () => !panneauOuvert(), touchesAction: [] }),
+        joystick: exploration.joystick,
         camera: cameraDepart(plan.depart.angle),
         options: () => ({ sensibilite: radiansParPixel(jeu.options.sensibilite), inverser: jeu.options.inverser }),
         actif: () => !panneauOuvert(),

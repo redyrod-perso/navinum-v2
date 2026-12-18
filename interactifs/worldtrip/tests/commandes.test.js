@@ -1,10 +1,31 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { facteurMolette, facteurPincement, estToucheMaj, raccourciDe, SEUIL_COURSE_JOYSTICK } from '../src/logique/commandes.js';
+import { allureDemandee, facteurMolette, facteurPincement, estToucheMaj, raccourciDe, SEUIL_COURSE_JOYSTICK } from '../src/logique/commandes.js';
 
-// Déplacement (clavier, joystick) : commandes communes de la librairie (#427), testées avec elle
-test('joystick commun poussé presque à fond : courir (seuil atteignable, intensité de 0 à 1)', () => {
-    assert.ok(SEUIL_COURSE_JOYSTICK > 0.5 && SEUIL_COURSE_JOYSTICK < 1);
+// Déplacement (clavier, joystick) : commandes communes de la librairie (#427), testées avec elle.
+// Joystick de la librairie : intensité = (d - 0,2 r) / (0,8 r) avec r = 0,8 du rayon ; bouton arrêté à 0,6 du rayon.
+const intensiteAuBordDuBouton = Math.min(1, (0.6 - 0.2 * 0.8) / (0.8 * 0.8));
+
+test('joystick : on court bouton poussé à son arrêt, sans sortir le doigt du joystick (#515)', () => {
+    assert.ok(SEUIL_COURSE_JOYSTICK > 0.3 && SEUIL_COURSE_JOYSTICK < intensiteAuBordDuBouton);
+});
+
+test('clavier (intensité toujours 1) : on court seulement avec Maj (#515)', () => {
+    const fleche = { x: 0, y: -1, intensite: 1 };
+    assert.equal(allureDemandee(fleche, { maj: false }).course, false);
+    assert.equal(allureDemandee(fleche, { maj: true }).course, true);
+    assert.deepEqual(allureDemandee(fleche, { maj: true }).direction, fleche);
+    assert.equal(allureDemandee({ x: 0, y: 0, intensite: 0 }, { maj: true }).course, false);
+});
+
+test('joystick : au-delà du seuil course à pleine vitesse, en deçà marche ramenée sur 0 à 1 (#515)', () => {
+    const doigt = (intensite) => allureDemandee({ x: 1, y: 0, intensite }, { joystick: true });
+    assert.deepEqual(doigt(intensiteAuBordDuBouton), { direction: { x: 1, y: 0, intensite: 1 }, course: true });
+    assert.equal(doigt(SEUIL_COURSE_JOYSTICK).course, true);
+    assert.equal(doigt(SEUIL_COURSE_JOYSTICK / 2).course, false);
+    assert.equal(doigt(SEUIL_COURSE_JOYSTICK / 2).direction.intensite, 0.5);
+    assert.ok(doigt(SEUIL_COURSE_JOYSTICK - 1e-6).direction.intensite > 0.99); // pleine marche juste avant de courir
+    assert.equal(doigt(0).course, false);
 });
 
 test('zoom : doigts écartés ou molette vers l’écran avancent la caméra', () => {

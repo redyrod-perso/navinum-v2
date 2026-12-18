@@ -845,6 +845,10 @@ deux coins flottants ; tout ce qui concerne la partie est **dans le jeu**.
   (0.61.0) ; au clavier, la dernière touche enfoncée l'emporte (tourner sans lâcher la précédente). Pendant un cartel
   ou une pause, masquer le joystick : `commandes.joystick.hidden = true`. Exemple : Dévoilement
   (`src/affichage/commandes.js`).
+  **Courir ou accélérer** : l'intensité vaut toujours 1 au clavier et la librairie arrête le bouton du joystick à
+  0,6 du rayon (intensité ≈ 0,69). Un seuil d'intensité pour courir ne vaut donc que pour le doigt (suivre
+  `pointerdown` sur l'élément du joystick) et doit rester sous 0,69 ; au clavier, une touche dédiée (Maj). Exemple :
+  WorldTrip, `allureDemandee()` (#515).
   Un jeu qui dessine son propre joystick passe l'élément (`joystick: element`, avec `.nv-joystick__bouton`) ;
   `joystick: false` garde le clavier seul. Une saisie garde ses touches, Entrée sur un bouton active le bouton.
   Le jeu peut ainsi **placer le joystick dans sa mise en page** (classes `nv-joystick` gardées, `position` changée) :

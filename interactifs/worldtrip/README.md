@@ -36,8 +36,8 @@ blender -b -P outils/blender/compagnon.py           # compagnon et animations �
   - ordinateur : ZQSD/WASD ou flèches (touches physiques, `KeyboardEvent.code`), Maj gauche ou droite pour courir
     (suivie par `keydown` et `keyup`), souris bouton enfoncé pour la caméra, molette pour le zoom ; touches rappelées en
     bas à gauche (masquées sous 900 px de large) ;
-  - tactile : joystick commun de Navinum (`api.commandes`, #427), fixe en bas à droite, translucide (poussé à fond :
-    courir) ; glisser sur la scène pour la caméra, pincer pour le zoom.
+  - tactile : joystick commun de Navinum (`api.commandes`, #427), fixe en bas à droite, translucide (bouton poussé
+    jusqu'à son arrêt : courir, #515) ; glisser sur la scène pour la caméra, pincer pour le zoom.
 - **Collisions** : le personnage (cercle de 0,35 m) ne traverse ni façades, ni colonnes, ni étals, ni fontaine, et
   glisse le long d'un mur ; il reste sur la place (parapet au sud).
 - **Qualité automatique** : « haute » sur ordinateur, « basse » sur téléphone, puis un cran de moins quand l'image
@@ -868,6 +868,27 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   halle, et l'on va à pied du lieu « Noailles » à chaque halle, devant un étal et d'une halle à l'autre).
   Manifeste **0.25.0**. Socle : rien.
 
+## Correctif : courir au clavier et au doigt (#515)
+
+Retour de recette du 18/12 : « impossible de courir », ni à l'ordinateur ni au téléphone. Mesuré dans Chrome sans tête
+(`?debug`, `window.worldtrip.personnage`) :
+
+- **Ordinateur : le personnage courait toujours**, Maj ne changeait rien. `course()` valait « Maj enfoncée **ou**
+  intensité ≥ `SEUIL_COURSE_JOYSTICK` (0,95) », or les commandes communes rendent une intensité de 1 au clavier : la
+  simple flèche dépassait le seuil du joystick (4,6 m/s et animation `course` sans Maj).
+- **Téléphone : on ne courait qu'en sortant le doigt du joystick**. La librairie arrête le bouton à 0,6 du rayon
+  (intensité 0,69) et ne donne l'intensité 0,95 qu'à 0,77 du rayon : bouton bloqué au bord, le joueur se croyait à fond
+  et marchait à 1,5 m/s.
+
+Correctif (jeu seul, socle : rien) : `allureDemandee()` (`src/logique/commandes.js`) décide de la course. Au clavier,
+seulement avec Maj ; au joystick (doigt posé suivi par `pointerdown` sur l'élément du joystick, passé à
+`ecouterCommandes`), course à pleine vitesse au-delà de `SEUIL_COURSE_JOYSTICK` = **0,6** (bouton presque à son arrêt),
+et en deçà marche dont l'intensité est ramenée sur 0 à 1 (pleine marche juste avant de courir). Marche 2,2 m/s,
+course 4,6 m/s avec l'animation `course` : l'écart se voit. Pas de bouton « Courir » au toucher (le joystick suffit).
+Tests : `tests/commandes.test.js` (`allureDemandee`) et `tests/commandes-page.test.js` (`ecouterCommandes` avec de
+faux événements : flèche seule = marche, Maj = course, bouton à son arrêt = course, perte du focus). Manifeste
+**0.25.2**.
+
 ## Organisation
 
 ```text
@@ -886,7 +907,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   camera.js       orbite, zoom, recul sans traverser un mur (rayon contre boîtes), lissage
   qualite.js      crans, départ selon l'appareil, baisse après 3 s sous 30 i/s
   chargement.js   progression du chargement des modèles (octets, ou un pas par fichier compressé)
-  commandes.js    clavier (Maj, raccourcis), pincement, molette (déplacement : api.commandes)
+  commandes.js    clavier (Maj, raccourcis), course (Maj ou joystick, #515), pincement, molette (déplacement : api.commandes)
   compagnon.js    compagnon de voyage (#484) : configuration, présence, suivre, réapparaître, « Où aller ? » (cible,
                   guide), gestes, cadence des paroles, placement de la bulle
   repliques.js    phrases du compagnon par situation, sans répétition immédiate

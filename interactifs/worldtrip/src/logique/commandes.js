@@ -26,8 +26,27 @@ export function raccourciDe(e, focusLibre) {
     return null;
 }
 
-/** Joystick poussé presque à fond : le personnage court (pas de touche Maj au doigt). */
-export const SEUIL_COURSE_JOYSTICK = 0.95;
+/**
+ * Joystick poussé au-delà de ce seuil (intensité de la librairie, de 0 à 1) : le personnage court (pas de touche Maj
+ * au doigt). Le bouton du joystick s'arrête à 0,6 du rayon (intensité 0,69) : à 0,95, il fallait sortir le doigt du
+ * joystick pour courir, et le bouton bloqué au bord faisait croire au joueur qu'il était à fond (#515).
+ */
+export const SEUIL_COURSE_JOYSTICK = 0.6;
+
+/**
+ * Déplacement et allure demandés : `direction` = { x, y, intensite } des commandes communes ; `maj` : Maj enfoncée ;
+ * `joystick` : la direction vient du joystick tenu (sinon du clavier). Rend { direction, course }.
+ * - Clavier : l'intensité vaut toujours 1, on court seulement avec Maj (avant #515, l'intensité 1 dépassait le seuil
+ *   du joystick : le personnage courait toujours et Maj ne changeait rien).
+ * - Joystick : au-delà du seuil, course à pleine vitesse (intensité 1) ; en deçà, marche dont l'intensité est ramenée
+ *   sur 0 à 1 (pleine marche juste avant de courir).
+ */
+export function allureDemandee(direction, { maj = false, joystick = false } = {}) {
+    const intensite = direction.intensite ?? 0;
+    if (!joystick || intensite <= 0) return { direction, course: maj && intensite > 0 };
+    if (intensite >= SEUIL_COURSE_JOYSTICK) return { direction: { ...direction, intensite: 1 }, course: true };
+    return { direction: { ...direction, intensite: intensite / SEUIL_COURSE_JOYSTICK }, course: false };
+}
 
 /** Pincement : écart entre deux doigts avant et après → facteur de recul de la caméra (doigts écartés = on avance). */
 export function facteurPincement(ecartAvant, ecartApres) {
