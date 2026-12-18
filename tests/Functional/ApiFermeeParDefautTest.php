@@ -57,6 +57,7 @@ class ApiFermeeParDefautTest extends WebTestCase
         'api_portail_presence_abonnement POST' => 'abonnement aux nombres « En ce moment », débit limité par adresse (#400)',
         'api_session_create POST' => self::CORPS_D_ABORD,
         'api_session_join POST' => self::CORPS_D_ABORD,
+        'api_session_ouverte_join POST' => self::CORPS_D_ABORD, // #498 : partie ouverte, puis compte qui se montre aux autres
         'api_session_partager POST' => self::CORPS_D_ABORD,
         'api_visiteur_deconnexion POST' => 'déconnexion : sans jeton, il n\'y a rien à fermer (204)',
         'api_visiteur_email_verifier POST' => self::CONNEXION.' (lien reçu par e-mail)',
