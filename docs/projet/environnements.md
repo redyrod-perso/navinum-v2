@@ -230,6 +230,10 @@ fusion dans `sprint`.
    arbre propre, IP / secrets / ressources en ligne, couleurs en dur, garde-fous et manifestes des interactifs,
    migration manquante, variable d'environnement sans défaut, version / CHANGELOG / bundle / doc générée de la
    librairie, tests, build, version et poids des interactifs touchés) ; son résumé est collé dans le ticket.
+   Pour le bundle isolé d'un moteur tiers (`public/interactifs/*/assets/vendor-*`), dont le nom change à chaque build,
+   seules les adresses absentes des anciens bundles `vendor-*` du même interactif comptent comme ressources en ligne
+   ajoutées ; un nouveau moteur, sans bundle précédent, est signalé en avertissement (#508,
+   `tests/Unit/Kit/VerifierPrRessourcesTest.php`).
 2. **Le soir, avant la recette** (lead dev) : relecture de chaque branche (`git diff origin/main...origin/<branche>`)
    et du commentaire de passation, sans relancer les tests déjà faits. Puis, s'il y a des branches à fusionner :
    `git fetch && git switch -c sprint origin/main`, pour chaque ticket relu dans l'ordre du sprint
