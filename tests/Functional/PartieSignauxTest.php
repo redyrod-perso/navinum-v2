@@ -267,9 +267,11 @@ class PartieSignauxTest extends WebTestCase
         $this->assertSame(range(10, 17), array_column(array_column($positionsDeBob, 'donnees'), 'x'), 'reçues dans l\'ordre');
         $this->assertSame(['joueur' => 'Chloé', 'type' => 'viens-ici', 'donnees' => ['x' => 40, 'y' => 12]], end($signaux));
 
-        // L'état de la partie n'a pas bougé : les positions ne sont jamais gardées
+        // L'état de la partie n'a pas bougé : les positions ne sont jamais gardées (la clé `exposition`, lieu du
+        // lancement #498, n'en est pas une)
         $this->client->request('GET', $chemin.$suffixe, server: $this->enTetesJoueur($this->client, 'Dina'));
-        $this->assertStringNotContainsString('position', (string) $this->client->getResponse()->getContent());
+        $this->assertStringNotContainsString('"position"', (string) $this->client->getResponse()->getContent());
+        $this->assertStringNotContainsString('"x":10', (string) $this->client->getResponse()->getContent());
     }
 
     /**

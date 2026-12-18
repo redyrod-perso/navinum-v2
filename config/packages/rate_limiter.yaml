@@ -55,6 +55,11 @@ framework:
             policy: sliding_window
             limit: 30
             interval: '1 minute'
+        # Parties ouvertes du portail (#498) : lectures de la liste par minute et par visiteur, comme presence_visibles
+        parties_ouvertes:
+            policy: sliding_window
+            limit: 30
+            interval: '1 minute'
         # Invitations nominatives (#426) : joueurs invités par minute et par visiteur (une invitation compte pour un) ;
         # lectures et réponses (accepter, refuser) par minute et par visiteur
         invitation_envoi:

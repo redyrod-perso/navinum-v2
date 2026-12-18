@@ -4729,11 +4729,12 @@ test('présence (#400) : la page s’abonne avec son lieu et le joueur, reçoit 
     const [hub] = FakeHub.ouvertes('/navinum/presence');
     assert.equal(hub.headers.Authorization, 'Bearer jwt-presence');
     await flush(); await flush();
-    assert.deepEqual(recus.at(-1), { disponible: true, musee: 3, expositions: {}, interactifs: { q1: 2 } }, 'relu à l’ouverture ; [] vide devient {}');
-    hub.emit(env('presence.nombres', { disponible: true, musee: 5, expositions: { e1: 4 }, interactifs: {} }));
+    assert.deepEqual(recus.at(-1), { disponible: true, musee: 3, expositions: {}, interactifs: { q1: 2 }, parties: 0 }, 'relu à l’ouverture ; [] vide devient {}');
+    hub.emit(env('presence.nombres', { disponible: true, musee: 5, expositions: { e1: 4 }, interactifs: {}, parties: 2 }));
     hub.emit(env('autre.chose', { musee: 99 }));
     await flush();
     assert.equal(recus.at(-1).musee, 5);
+    assert.equal(recus.at(-1).parties, 2, 'parties ouvertes (#498)');
     assert.deepEqual(recus.at(-1).expositions, { e1: 4 });
     stop();
     assert.equal(FakeHub.ouvertes('/navinum/presence').length, 0);
@@ -4761,7 +4762,7 @@ test('présence (#400) : sans hub, les nombres seuls ; serveur injoignable, disp
     api.presence.suivre({}, (n) => recus.push(n));
     await attendre(20);
     assert.equal(recus.at(-1).musee, 1);
-    assert.deepEqual(await makeApi({}).presence.nombres(), { disponible: false, musee: 0, expositions: {}, interactifs: {} });
+    assert.deepEqual(await makeApi({}).presence.nombres(), { disponible: false, musee: 0, expositions: {}, interactifs: {}, parties: 0 });
 });
 
 test('présence (#400) : la liste des visiteurs qui se montrent demande un joueur connecté', async () => {

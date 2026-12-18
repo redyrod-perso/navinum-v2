@@ -230,6 +230,14 @@ l'hôte vous a retiré, étape `hors`). Erreurs : `SESSION_INTROUVABLE` (code in
 `NON_LEADER`, `PARTIE_DEMARREE`. `rejoindre(nomDuGroupe, pseudo)` reste le chemin des groupes **publics** nommés
 (borne, classe au musée). Le QR code du lien est à la charge du jeu (aucun générateur dans la librairie).
 
+**Parties ouvertes (socle, 0.71.0, #498).** Exception à « jamais listé » : l'hôte qui a un compte et se montre aux autres
+visiteurs peut **ouvrir** sa partie ; elle est alors listée sur le portail et rejointe sans code par d'autres comptes
+qui se montrent. Ce que voit déjà un interactif : `session.ouverte` (`{ id, depuis }` ou null), `ouverte: true` sur
+les joueurs arrivés par la liste, `session.etape` et `session.exposition` (lieu du lancement), le code d'erreur
+`PROFIL_CACHE` (compte qui ne se montre pas) et `parties` (nombre de parties ouvertes) dans les nombres de
+`api.presence`. L'interrupteur « Partie ouverte » dans les écrans communs et l'entrée par `?nvouverte=` arrivent avec la
+librairie (#499) : rien à faire dans le jeu d'ici là.
+
 ### Positions des joueurs, signaux, réactions (`partie.signaler`, 0.41.0, #255)
 
 Pour un jeu en temps réel (personnages qui se déplacent, curseurs des autres joueurs), un « Viens ici », un repère posé

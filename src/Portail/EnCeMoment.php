@@ -5,6 +5,7 @@ namespace App\Portail;
 use App\Entity\Visiteur;
 use App\Partie\InvitationsNominatives;
 use App\Partie\Parties;
+use App\Partie\PartiesOuvertes;
 use App\Service\CompteVisiteur;
 use App\Service\ProfilVisiteur;
 use App\TempsReel\Presence;
@@ -24,7 +25,7 @@ use Symfony\Contracts\Cache\ItemInterface;
  *   qui est abonné ; quand la page se ferme, l'abonnement disparaît : rien n'est gardé après le départ.
  * - Le serveur lit ces abonnements (API des abonnements du hub, {@see Presence}) au plus toutes les RAFRAICHISSEMENT
  *   secondes (cache), et n'en publie que des **nombres** sur le même canal (`presence.nombres`) : visiteurs au musée, par
- *   exposition, par interactif. Tâche planifiée : `src/Schedule.php`.
+ *   exposition, par interactif, et le nombre de parties ouvertes (#498). Tâche planifiée : `src/Schedule.php`.
  * - Pseudos et avatars ({@see visibles()}) : seulement les comptes qui ont coché « Me montrer aux autres visiteurs », et
  *   seulement pour un visiteur connecté. Jamais le nom ni l'e-mail ; un invité ne compte que dans les nombres.
  */
@@ -42,6 +43,9 @@ final class EnCeMoment
     /** Clés du cache : présence agrégée, empreinte des derniers nombres publiés. */
     public const CACHE = 'portail.en_ce_moment';
     public const CACHE_PUBLIE = 'portail.en_ce_moment.publie';
+    /** Nombre de parties ouvertes (#498), relu en base au plus toutes les RAFRAICHISSEMENT_PARTIES secondes. */
+    public const CACHE_PARTIES = 'portail.en_ce_moment.parties';
+    public const RAFRAICHISSEMENT_PARTIES = 5;
 
     public function __construct(
         private readonly Presence $presence,
@@ -50,6 +54,7 @@ final class EnCeMoment
         private readonly EntityManagerInterface $em,
         private readonly Parties $parties,
         private readonly ProfilVisiteur $profils,
+        private readonly PartiesOuvertes $partiesOuvertes,
         #[Autowire('%kernel.secret%')] private readonly string $secret,
     ) {
     }
@@ -142,9 +147,11 @@ final class EnCeMoment
     }
 
     /**
-     * Nombres seulement, pour tout le monde (connecté ou non, borne comprise) : aucune donnée personnelle.
+     * Nombres seulement, pour tout le monde (connecté ou non, borne comprise) : aucune donnée personnelle. `parties` :
+     * nombre de parties ouvertes (#498, {@see PartiesOuvertes::total()}), lu en base (cache de quelques secondes) même
+     * si le hub ne répond pas.
      *
-     * @return array{disponible: bool, musee: int, expositions: array<string, int>|object, interactifs: array<string, int>|object}
+     * @return array{disponible: bool, musee: int, expositions: array<string, int>|object, interactifs: array<string, int>|object, parties: int}
      */
     public function nombres(): array
     {
@@ -156,6 +163,11 @@ final class EnCeMoment
             // Objets JSON même vides (identifiant → nombre)
             'expositions' => (object) ($etat['expositions'] ?? []),
             'interactifs' => (object) ($etat['interactifs'] ?? []),
+            'parties' => $this->cache->get(self::CACHE_PARTIES, function (ItemInterface $item): int {
+                $item->expiresAfter(self::RAFRAICHISSEMENT_PARTIES); // appel public le plus sollicité : pas une requête à chaque fois
+
+                return $this->partiesOuvertes->total();
+            }),
         ];
     }
 

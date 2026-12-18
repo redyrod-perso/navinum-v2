@@ -24,6 +24,7 @@ use App\Repository\LaunchTokenRepository;
 use Psr\Clock\ClockInterface;
 use App\Security\VisiteurUser;
 use App\Partie\Parties;
+use App\Partie\PartiesOuvertes;
 use App\Partie\Places;
 use App\Partie\Retour;
 use App\Partie\Signaux;
@@ -129,6 +130,7 @@ class SessionController extends AbstractController
         private readonly EnCeMoment $enCeMoment,
         #[Autowire(service: 'limiter.invitation_envoi')] private readonly RateLimiterFactory $invitationLimiter,
         #[Autowire(service: 'limiter.invitation_reponse')] private readonly RateLimiterFactory $reponseLimiter,
+        private readonly PartiesOuvertes $partiesOuvertes,
     ) {
     }
 
@@ -269,7 +271,7 @@ class SessionController extends AbstractController
             $session['invitations'] = InvitationsNominatives::publiques($session, time());
         }
         // L'état partagé a son propre appel et sa propre publication (#256) : hors de l'état de la partie
-        unset($session['exclus'], $session['etatPartage']);
+        unset($session['exclus'], $session['etatPartage'], $session['ouverteAnnoncee']);
         // Informations réparties (#257) : jamais l'attribution (qui détient quoi), seulement les éléments partagés
         if (isset($session['repartition']) && \is_array($session['repartition'])) {
             $session['repartition'] = Repartition::publique($session['repartition']);
@@ -317,6 +319,15 @@ class SessionController extends AbstractController
     private static function exclu(array $session, string $visiteur): bool
     {
         return \in_array($visiteur, $session['exclus'] ?? [], true);
+    }
+
+    /**
+     * Parties ouvertes (#498) : réservées aux comptes qui se montrent aux autres visiteurs. 409 pour l'hôte qui ouvre sa
+     * partie (état de son profil), 403 pour qui veut en rejoindre une.
+     */
+    private static function profilCache(int $status = 409): JsonResponse
+    {
+        return self::error('Les parties ouvertes sont réservées aux comptes qui se montrent aux autres visiteurs (réglage du profil).', 'PROFIL_CACHE', $status);
     }
 
     private static function refusExclu(): JsonResponse
@@ -393,19 +404,40 @@ class SessionController extends AbstractController
 
     private function deleteSession(string $sessionId): void
     {
+        $session = $this->getSession($sessionId);
         $this->sessions->delete($sessionId);
         $this->vocaux->effacer($sessionId); // messages vocaux : conservation courte (#265)
+        if (true === ($session['ouverteAnnoncee'] ?? false)) {
+            $this->annoncerOuverte('partie.fermee', $session); // groupe dispersé : plus dans la liste (#498)
+        }
     }
 
-    /** Enregistre la partie ; rend la partie telle qu'enregistrée (avec `lastUpdate`), à publier sans la relire (#452). */
+    /**
+     * Enregistre la partie ; rend la partie telle qu'enregistrée (avec `lastUpdate`), à publier sans la relire (#452).
+     * Parties ouvertes (#498) : annonce l'entrée de la partie dans la liste ou sa sortie ({@see PartiesOuvertes::suivre()}).
+     */
     private function saveSession(string $sessionId, array $session): array
     {
+        $session['lastUpdate'] = time(); // enregistrée maintenant : active pour la liste
+        [$session, $evenement] = PartiesOuvertes::suivre($session, time());
         $enregistree = $this->sessions->save($sessionId, $session);
         if ('playing' !== ($session['status'] ?? null)) {
             $this->vocaux->effacer($sessionId); // messages vocaux effacés dès que la partie n'est plus en cours (#265)
         }
+        if (null !== $evenement) {
+            $this->annoncerOuverte($evenement, $enregistree);
+        }
 
         return $enregistree;
+    }
+
+    /**
+     * Publie `partie.ouverte` / `partie.fermee` sur le canal de présence du portail (#498) : où (interactif, exposition),
+     * jamais qui ; le portail relit la liste.
+     */
+    private function annoncerOuverte(string $type, array $session): void
+    {
+        $this->tempsReel->publier(EnCeMoment::TOPIC, $type, PartiesOuvertes::evenement($session));
     }
 
     /**
@@ -444,6 +476,9 @@ class SessionController extends AbstractController
         $visiteur = $this->visiteurId();
         if (null === $visiteur) {
             return self::nonIdentifie();
+        }
+        if (true === ($data['ouverte'] ?? false) && !$this->partiesOuvertes->seMontre($visiteur)) {
+            return self::profilCache();
         }
 
         // Nom du groupe : donné (`sessionId` ou `nom`), sinon généré. Public : c'est aussi son identifiant ; privé : un
@@ -493,8 +528,12 @@ class SessionController extends AbstractController
             return self::refusExclu();
         }
 
-        // Nouveau lobby (ou partie terminée ou abandonnée : le groupe repart, avec son code et ses exclus)
-        $session = $this->nouveauLobby(array_filter($groupe, static fn ($v) => null !== $v) + array_intersect_key($existante ?? [], array_flip(['code', 'exclus', 'exclusions', 'options', 'maxPlayers', 'minPlayers', 'seul', 'source'])), $playerName, $visiteur, $data);
+        // Nouveau lobby (ou partie terminée ou abandonnée : le groupe repart, avec son code et ses exclus ; jamais ouvert
+        // d'office, #498)
+        $session = $this->nouveauLobby(array_filter($groupe, static fn ($v) => null !== $v) + array_intersect_key($existante ?? [], array_flip(['code', 'exclus', 'exclusions', 'options', 'maxPlayers', 'minPlayers', 'seul', 'source', 'etape', 'exposition', 'ouverteAnnoncee'])), $playerName, $visiteur, $data);
+        if (true === ($data['ouverte'] ?? false)) {
+            $session = PartiesOuvertes::ouvrir($session, time()); // ouverte dès la création (#498), compte vérifié avant
+        }
         $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), $playerName);
 
         return $this->entree($sessionId, $session, $playerName);
@@ -514,6 +553,8 @@ class SessionController extends AbstractController
         $places = $lancement || !isset($groupe['maxPlayers'])
             ? $this->places($jeton, $source)
             : ['max' => $groupe['maxPlayers'], 'min' => $groupe['minPlayers'] ?? 1, 'seul' => $groupe['seul'] ?? false];
+        // Lieu (#498) : étape et exposition du lancement du joueur, sinon celles de la partie précédente du groupe
+        $lieu = $lancement ? $this->configurations->lieu($jeton) : ['etape' => $groupe['etape'] ?? null, 'exposition' => $groupe['exposition'] ?? null];
 
         return [
             'id' => $groupe['id'],
@@ -543,6 +584,11 @@ class SessionController extends AbstractController
             'exclus' => $groupe['exclus'] ?? [],
             'exclusions' => $groupe['exclusions'] ?? [],
             'players' => [self::joueur($playerName, $visiteur, true)],
+            // Parties ouvertes (#498) : lieu du lancement (lien de la liste), interrupteur éteint, dernier état annoncé
+            'etape' => $lieu['etape'],
+            'exposition' => $lieu['exposition'],
+            'ouverte' => null,
+            'ouverteAnnoncee' => true === ($groupe['ouverteAnnoncee'] ?? false),
             'createdAt' => time(),
             'lastUpdate' => time(),
         ];
@@ -802,6 +848,57 @@ class SessionController extends AbstractController
         return $this->sessions->sousVerrou($sessionId, fn () => $this->rejoindre($sessionId, $request, true));
     }
 
+    /**
+     * Entrée dans une partie ouverte (#498) par son identifiant opaque (liste du portail, `?nvouverte=`), sans code, quel
+     * que soit l'interactif qui appelle. Compte qui se montre aux autres, sinon 403 `PROFIL_CACHE` ; partie inconnue ou
+     * plus listée : 404 `SESSION_INTROUVABLE` ; pleine : 409 `GROUPE_COMPLET`. Le joueur est marqué `ouverte: true`.
+     */
+    #[Route('/api/session/ouverte/{id}/join', name: 'api_session_ouverte_join', methods: ['POST'])]
+    public function joinOuverte(string $id, Request $request): JsonResponse
+    {
+        $data = json_decode($request->getContent(), true);
+        $playerName = \is_array($data) ? ($data['playerName'] ?? null) : null;
+        if (!\is_string($playerName) || '' === trim($playerName)) {
+            return self::error('Nom du joueur manquant', 'VALIDATION', 400);
+        }
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
+            return self::nonIdentifie();
+        }
+        if (!$this->partiesOuvertes->seMontre($visiteur)) {
+            return self::profilCache(403);
+        }
+        $introuvable = self::error('Cette partie n\'est plus ouverte.', 'SESSION_INTROUVABLE', 404);
+        $trouvee = $this->partiesOuvertes->parId($id);
+        if (null === $trouvee || !\is_string($trouvee['id'] ?? null)) {
+            return $introuvable;
+        }
+        $sessionId = Parties::id($trouvee['id'], \is_string($trouvee['interactif'] ?? null) ? $trouvee['interactif'] : null);
+
+        return $this->sessions->sousVerrou($sessionId, function () use ($sessionId, $id, $visiteur, $playerName, $introuvable): JsonResponse {
+            // Relue sous verrou : toujours la même partie ouverte, toujours en lobby
+            $session = $this->getSession($sessionId);
+            if (null === $session || ($session['ouverte']['id'] ?? null) !== $id) {
+                return $introuvable;
+            }
+            if (!PartiesOuvertes::listable($session, time())) {
+                // Remplie entre la lecture de la liste et l'appel : complet ; sinon (démarrée, hôte parti) : introuvable
+                return 'lobby' === ($session['status'] ?? null) && self::isFull($session) && null === self::indexJoueur($session, $visiteur) ? self::groupeComplet($session) : $introuvable;
+            }
+            $nouveau = null === self::indexJoueur($session, $visiteur);
+            $session = self::entrer($session, trim($playerName), $visiteur);
+            if ($session instanceof JsonResponse) {
+                return $session;
+            }
+            if ($nouveau) {
+                $session['players'][\count($session['players']) - 1]['ouverte'] = true; // arrivé par les parties ouvertes
+            }
+            $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), trim($playerName));
+
+            return $this->entree($sessionId, $session, trim($playerName));
+        });
+    }
+
     private function rejoindre(string $sessionId, Request $request, bool $parCode): JsonResponse
     {
         $data = json_decode($request->getContent(), true);
@@ -863,9 +960,10 @@ class SessionController extends AbstractController
     }
 
     /**
-     * Réglages du groupe par l'hôte, dans le lobby (#105). Corps `{ nom?, options? }` : `nom` = nouveau nom d'un groupe
-     * **privé** (celui d'un groupe public est son identifiant) ; `options` = objet libre (≤ OPTIONS_MAX en JSON), publié
-     * au groupe (`session.options`), ou null pour l'effacer. → `{ session }`.
+     * Réglages du groupe par l'hôte, dans le lobby (#105). Corps `{ nom?, options?, ouverte? }` : `nom` = nouveau nom d'un
+     * groupe **privé** (celui d'un groupe public est son identifiant) ; `options` = objet libre (≤ OPTIONS_MAX en JSON),
+     * publié au groupe (`session.options`), ou null pour l'effacer ; `ouverte` (#498) = partie ouverte aux autres
+     * visiteurs (listée sur le portail, rejointe sans code), 409 `PROFIL_CACHE` si l'hôte ne se montre pas. → `{ session }`.
      */
     #[Route('/api/session/{sessionId}/reglages', name: 'api_session_reglages', methods: ['POST'])]
     public function reglages(string $sessionId, Request $request): JsonResponse
@@ -889,6 +987,15 @@ class SessionController extends AbstractController
                     return self::error(\sprintf('Options invalides : un objet JSON de %d caractères au plus.', self::OPTIONS_MAX), 'VALIDATION', 400);
                 }
                 $session['options'] = [] === $options ? null : $options;
+            }
+            if (\array_key_exists('ouverte', $data)) {
+                if (!\is_bool($data['ouverte'])) {
+                    return self::error('« ouverte » est vrai ou faux.', 'VALIDATION', 400);
+                }
+                if ($data['ouverte'] && !$this->partiesOuvertes->seMontre($this->visiteurId())) {
+                    return self::profilCache();
+                }
+                $session = $data['ouverte'] ? PartiesOuvertes::ouvrir($session, time()) : PartiesOuvertes::fermer($session);
             }
 
             return $this->enregistrer($sessionId, $session, []);

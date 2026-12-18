@@ -686,7 +686,7 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 </tr>
 <tr>
 <td><code>api.presence.suivre({ exposition, interactif }, callback)</code></td>
-<td>« En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres <code>{ disponible, musee, expositions: {id: n}, interactifs: {id: n} }</code> (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (<code>pagehide</code>)</td>
+<td>« En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres <code>{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties }</code> (<code>parties</code> : parties ouvertes aux autres visiteurs, #498) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (<code>pagehide</code>)</td>
 </tr>
 <tr>
 <td><code>api.presence.nombres()</code></td>
@@ -1767,6 +1767,12 @@ Le serveur peut imposer le code : <code>{ &quot;error&quot;: &quot;…&quot;, &q
 <tr>
 <td><code>NON_LEADER</code></td>
 <td>action réservée au leader</td>
+<td style="text-align:center">non</td>
+<td><code>AUCUNE</code></td>
+</tr>
+<tr>
+<td><code>PROFIL_CACHE</code></td>
+<td>parties ouvertes : le compte ne se montre pas aux autres visiteurs (#498)</td>
 <td style="text-align:center">non</td>
 <td><code>AUCUNE</code></td>
 </tr>
