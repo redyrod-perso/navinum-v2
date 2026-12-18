@@ -129,9 +129,9 @@
           "sha256": "94c1d15724fd978b1adf245482e2f47d451fb7120a5f4c5809a5b77254ee3d5a"
         },
         "modeles/marseille-q1.glb": {
-          "fichier": "marseille-q1-d61aa172.glb",
-          "taille": 8874280,
-          "sha256": "d61aa172d280e4d1d3ddb41e386eca7d7ce157cab0e022e600820a7b8e4c0180"
+          "fichier": "marseille-q1-c0f7cf28.glb",
+          "taille": 8871776,
+          "sha256": "c0f7cf28172d2e59d0a1c3284c560ed70e8ca50adfc8c32f974203fd4fcbb144"
         },
         "modeles/marseille-q2-allege.glb": {
           "fichier": "marseille-q2-allege-ee7248a2.glb",
@@ -139,9 +139,9 @@
           "sha256": "ee7248a2acdfef8fff30c600c686a6311049486eaccb5f6845e5ba4ac3ff568b"
         },
         "modeles/marseille-q2.glb": {
-          "fichier": "marseille-q2-e605f0a5.glb",
+          "fichier": "marseille-q2-b1521461.glb",
           "taille": 6474476,
-          "sha256": "e605f0a54dbe35734f1e9173b2ae8e1c45b97d964181893370a4de55458f52cf"
+          "sha256": "b152146109108aca72decd93a4797222fb77ee5168651de0ed1da9d14128ad08"
         },
         "modeles/marseille-q3-allege.glb": {
           "fichier": "marseille-q3-allege-9667c4f9.glb",
@@ -149,14 +149,14 @@
           "sha256": "9667c4f95eaa01835ebc4c09a17bd19d92a789b51d8cb6c1893d817f7a8769c4"
         },
         "modeles/marseille-q3.glb": {
-          "fichier": "marseille-q3-0206abba.glb",
+          "fichier": "marseille-q3-9c52a295.glb",
           "taille": 2396936,
-          "sha256": "0206abbaeff2de0c3807a8c91f1891af52e865d3098e577af4039cdb47a61d49"
+          "sha256": "9c52a2959336fc113e34d80f25118d1b7eca07c81b89958ed3ef9b7e19d924a7"
         },
         "terrains/marseille-q1.bin": {
-          "fichier": "marseille-q1-2e95c86c.bin",
-          "taille": 143103,
-          "sha256": "2e95c86c11fec929ff2d904712b2e64f9aa659efb98b23fa796d4c78d4619956"
+          "fichier": "marseille-q1-71b3fd84.bin",
+          "taille": 143519,
+          "sha256": "71b3fd84d937d406cc0cddedb0a42830f480946770bfdbc9025ece967b81a829"
         },
         "terrains/marseille-q2.bin": {
           "fichier": "marseille-q2-b3986a0f.bin",

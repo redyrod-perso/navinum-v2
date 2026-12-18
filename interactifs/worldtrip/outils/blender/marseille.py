@@ -811,8 +811,8 @@ def caisse_criee(geo, variante):
 
 
 def etal(geo, sorte):
-    """Étal de 1,6 × 3 m (le long de z) à l'origine : tréteaux, plateau, marchandise, balance ; caisses et paniers au
-    pied (sa toile est une autre pièce, abri())."""
+    """Étal de 1,6 × 3 m (le long de z) à l'origine : tréteaux, plateau, marchandise, balance ; caisses sous le plateau
+    (sa toile est une autre pièce, abri())."""
     pc = Pieces(geo)
     bois, bois_f = rgb('#8a6440'), rgb('#6b4a2e')
     for dx in (-0.7, 0.7):
@@ -872,8 +872,8 @@ def etal(geo, sorte):
     pc.boite(0.65, plateau + 0.4, 1.3, 0.5, 0.03, 0.06, rgb('#4a4a4a'))
     for dz in (-0.22, 0.22):
         pc.cylindre(0.65, plateau + 0.28, 1.3 + dz, 0.1, 0.03, rgb('#b08d3a'), cotes=8)
-    for _ in range(random.randint(1, 3)):
-        pc.boite(random.uniform(-0.5, 0.5), 0, random.choice([-1, 1]) * random.uniform(1.6, 1.85), 0.5, 0.35, 0.4,
+    for _ in range(random.randint(1, 3)):  # sous le plateau : dans l'emprise de l'étal (obstacle)
+        pc.boite(random.uniform(-0.4, 0.4), 0, random.uniform(-1.0, 1.0), 0.5, 0.35, 0.4,
                  rgb('#a07c4f'), angle=random.uniform(0, 1))
 
 
@@ -1091,7 +1091,7 @@ def marche(lots):
             continue
         for i in range(nb):
             variante = 2 if random.random() < 0.2 else random.randrange(2)
-            dx, dz = (i % 2) * 0.8 - 0.4, (i // 2) * 0.6 - 0.3
+            dx, dz = (i % 2) * 0.8 - 0.4, (i // 2) * 0.6 - (0.3 if nb > 2 else 0.0)
             lots.poser(f'caisse-criee-{variante}', lambda g, v_=variante: caisse_criee(g, v_), x0 + dx,
                        max(altitude(x0, z), terrain.SOL_MIN), z + dz, random.uniform(-0.15, 0.15))
             caisses += 1
