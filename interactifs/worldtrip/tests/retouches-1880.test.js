@@ -164,10 +164,17 @@ print(json.dumps({
 });
 
 test('1880.json : chaque monument fait à la main a son script, une zone, des pièces et des murs valides (#490)', () => {
-    assert.ok(retouches.monuments.length >= 2);
+    assert.ok(retouches.monuments.length >= 5);
     for (const m of retouches.monuments) {
         assert.ok(m.nom && /^[a-z_]+$/.test(m.script), `${m.id} : nom ou script`);
         assert.ok(existsSync(new URL(`../outils/blender/monuments/${m.script}.py`, import.meta.url)), `${m.id} : ${m.script}.py absent`);
+        if (m.lointain) {
+            // Hors de la zone (Notre-Dame-de-la-Garde) : ni bâtiment retiré ni obstacle, une position et un sol
+            const { x, z, sol } = m.lointain;
+            assert.ok(!m.retirer && !m.pieces && !m.murs, `${m.id} : un monument lointain ne touche pas l'extrait`);
+            assert.ok([x, z, sol].every(Number.isFinite) && Math.hypot(x, z) > 800, `${m.id} : position lointaine`);
+            continue;
+        }
         assert.ok(m.retirer?.zone?.length >= 3, `${m.id} : zone à retirer`);
         assert.ok(m.pieces.length > 0, `${m.id} : aucune pièce`);
         const ids = [...m.pieces, ...(m.murs ?? [])].map((p) => p.id);
@@ -195,26 +202,39 @@ dans_fort = [r.centre(x['emprise']) for x in autres if r.dans(*r.centre(x['empri
 murs = [m for m in fort['murs']]
 print(json.dumps({
     'bilan': bilan,
-    'extrait': [(m['id'], m['script'], len(m['pieces'])) for m in a['monuments']],
+    'extrait': [(m['id'], m['script'], len(m.get('pieces', []))) for m in a['monuments']],
     'pieces': {i: sum(1 for x in pieces if x['monument'] == i) for i in mons},
-    'attendu': {i: len(m['pieces']) + sum(len(w['ligne']) - 1 for w in m.get('murs', [])) for i, m in mons.items()},
+    'attendu': {i: len(m.get('pieces', [])) + sum(len(w['ligne']) - 1 for w in m.get('murs', [])) for i, m in mons.items()},
     'chevauchements': [x['piece'] for x in pieces if grille.touche(x['emprise'])],
     'dans_fort': dans_fort,
+    'vieille_major': any(r.dans(-730, -484, x['emprise']) for x in autres),
+    'major': {x['piece']: x['emprise'] for x in pieces if x['monument'] == 'chantier-de-la-major'}.keys().__len__(),
+    'consigne_ign': any(r.dans(-890, -45, x['emprise']) for x in autres),
+    'lointain': [m.get('lointain') for m in a['monuments'] if m['id'] == 'notre-dame-de-la-garde'],
     'fanal': any(r.dans(-1066, -60, x['emprise']) for x in pieces if x['piece'] == 'tour-du-fanal'),
     'murs_couverts': all(any(r.dans((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, x['emprise']) for x in pieces)
                          for w in murs for p, q in zip(w['ligne'], w['ligne'][1:])),
     'orientees': all(sum(x0 * z1 - x1 * z0 for (x0, z0), (x1, z1) in zip(e, e[1:] + e[:1])) < 0
-                     for e in (x['emprise'] for x in pieces if x['piece'] not in [p['id'] for m in mons.values() for p in m['pieces']])),
+                     for e in (x['emprise'] for x in pieces if x['piece'] not in [p['id'] for m in mons.values() for p in m.get('pieces', [])])),
 }))
 `;
     const r = JSON.parse(execFileSync(python, ['-c', script], { encoding: 'utf8' }));
-    assert.deepEqual(r.extrait, [['fort-saint-jean', 'fort_saint_jean', 3], ['hotel-de-ville', 'hotel_de_ville', 1]]);
+    assert.deepEqual(r.extrait, [['fort-saint-jean', 'fort_saint_jean', 3], ['hotel-de-ville', 'hotel_de_ville', 1],
+        ['consigne-sanitaire', 'consigne_sanitaire', 2], ['chantier-de-la-major', 'chantier_de_la_major', 6],
+        ['notre-dame-de-la-garde', 'notre_dame_de_la_garde', 0]]);
     assert.deepEqual(r.pieces, r.attendu, 'une pièce par emprise, un rectangle par segment de mur');
     // Le rocher du fort : tours, passerelle et bâtiments d'aujourd'hui retirés, seule la commanderie reste
     assert.ok(r.bilan['fort-saint-jean'] <= -10, `fort : ${r.bilan['fort-saint-jean']}`);
     assert.equal(r.bilan['hotel-de-ville'], -1, "l'hôtel de ville de l'IGN laisse la place au monument");
     assert.equal(r.dans_fort.length, 1, `restent dans le fort : ${JSON.stringify(r.dans_fort)}`);
     assert.ok(r.fanal, 'tour du Fanal à la pointe ouest');
+    // La Major : la cathédrale d'aujourd'hui (4 bâtiments IGN) devient le chantier ; la Vieille Major reste
+    assert.equal(r.bilan['chantier-de-la-major'], -4, `Major : ${r.bilan['chantier-de-la-major']}`);
+    assert.equal(r.major, 6);
+    assert.ok(r.vieille_major, 'la Vieille Major est gardée');
+    // La Consigne de l'IGN (retirée avec la rive nord de 1943) est remplacée par la Consigne faite à la main
+    assert.ok(!r.consigne_ign, "un bâtiment de l'IGN reste sous la Consigne");
+    assert.deepEqual(r.lointain, [{ x: -247, z: 1239, sol: 150 }], 'Notre-Dame-de-la-Garde : lointain gardé dans l’extrait');
     assert.deepEqual(r.chevauchements, [], 'une pièce de monument chevauche un bâtiment gardé');
     assert.ok(r.murs_couverts, 'chaque segment de rempart est un obstacle');
     assert.ok(r.orientees, 'rectangles des murs orientés comme les emprises');

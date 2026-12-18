@@ -157,6 +157,44 @@
       "pieces": [
         {"id": "corps", "emprise": [[-370.6, -125.5], [-373.1, -143.3], [-341.0, -147.9], [-338.5, -130.1]], "hauteur": 20.9}
       ]
+    },
+    {
+      "id": "consigne-sanitaire",
+      "nom": "Consigne sanitaire",
+      "script": "consigne_sanitaire",
+      "raison": "Consigne sanitaire (1719, agrandie au XVIIIe siècle), au pied du fort Saint-Jean et de l'église Saint-Laurent, face à l'entrée du port : les capitaines y présentaient leur patente de santé avant d'obtenir la libre pratique. Corps sur le port à rez-de-chaussée en arcades (le parloir), étage, toit de tuiles ; aile en arrière ; pavillon jaune de la santé. Emprise d'après celle de l'IGN, tracé provisoire.",
+      "sources": ["remonter-le-temps", "gallica-plans"],
+      "provisoire": true,
+      "retirer": {"zone": [[-883.3, -25.0], [-915.1, -37.0], [-898.2, -65.3], [-869.5, -48.2]]},
+      "pieces": [
+        {"id": "corps", "emprise": [[-887.4, -24.0], [-911.0, -38.0], [-904.3, -49.2], [-880.7, -35.2]], "hauteur": 13.8},
+        {"id": "aile", "emprise": [[-884.2, -37.2], [-900.9, -47.1], [-894.2, -58.3], [-877.5, -48.3]], "hauteur": 11}
+      ]
+    },
+    {
+      "id": "chantier-de-la-major",
+      "nom": "Chantier de la Major",
+      "script": "chantier_de_la_major",
+      "raison": "Nouvelle cathédrale de la Major (1852-1893) en chantier vers 1880 : murs à bandes de pierre blanche et verte, nef couverte de ses coupoles, tours de la façade et tambour de la grande coupole encore dans leurs échafaudages, grue de bois et chantier des tailleurs de pierre. Emprise de l'IGN (la cathédrale d'aujourd'hui) ; la Vieille Major, à côté, est gardée. État du chantier en 1880 provisoire, à valider par le musée.",
+      "sources": ["remonter-le-temps", "gallica-plans"],
+      "provisoire": true,
+      "retirer": {"zone": [[-813.5, -461.7], [-781.8, -610.4], [-724.1, -598.1], [-738.3, -531.6], [-732.9, -530.4], [-736.7, -512.8], [-742.1, -514.0], [-755.8, -449.4]]},
+      "pieces": [
+        {"id": "facade", "emprise": [[-798.0, -462.5], [-793.8, -482.1], [-754.7, -473.7], [-758.9, -454.2]], "hauteur": 34},
+        {"id": "nef", "emprise": [[-789.0, -481.0], [-779.8, -524.1], [-750.4, -517.8], [-759.6, -474.8]], "hauteur": 26},
+        {"id": "transept", "emprise": [[-793.5, -527.0], [-790.2, -542.2], [-734.5, -530.3], [-737.7, -515.1]], "hauteur": 44},
+        {"id": "choeur", "emprise": [[-776.5, -539.2], [-771.4, -563.2], [-744.0, -557.3], [-749.2, -533.4]], "hauteur": 24},
+        {"id": "abside", "emprise": [[-772.4, -563.4], [-745.0, -557.6], [-741.3, -575.2], [-740.7, -582.9], [-742.3, -589.8], [-745.9, -595.0], [-750.8, -597.6], [-756.3, -597.3], [-761.7, -594.0], [-766.0, -588.3], [-768.7, -581.0]], "hauteur": 20},
+        {"id": "atelier", "emprise": [[-787.3, -546.1], [-784.0, -561.8], [-775.2, -559.9], [-778.5, -544.3]], "hauteur": 6}
+      ]
+    },
+    {
+      "id": "notre-dame-de-la-garde",
+      "nom": "Notre-Dame-de-la-Garde",
+      "script": "notre_dame_de_la_garde",
+      "raison": "Basilique Notre-Dame-de-la-Garde (1853-1864), sur la colline de la Garde au sud du Vieux-Port, hors de la zone : silhouette au loin (colline, fort, basilique, clocher) et Vierge dorée (1870) qui brille au soleil. Dessinée dans son propre modèle, toujours visible au-delà de la distance d'affichage (src/scene/monde.js, « lointain » du plan).",
+      "sources": ["remonter-le-temps"],
+      "lointain": {"x": -247, "z": 1239, "sol": 150}
     }
   ],
   "rues": {

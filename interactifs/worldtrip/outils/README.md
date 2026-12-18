@@ -67,7 +67,8 @@ fois sans rien changer ne crée aucun nouveau fichier. Après un changement de `
   `ign/voies.json` ; une rue non listée n'a pas de nom en 1880, un morceau qui passe sous une maison ajoutée
   disparaît ; résultat dans `rues` de l'extrait retouché, pour la mini-carte et les plaques de rue de #492) et
   `monuments` (#490 : bâtiments IGN de l'emprise retirés, `pieces` et `murs` devenus obstacles ; chaque monument est
-  dessiné par `blender/monuments/<script>.py`, formes et textures partagées dans `blender/monuments/formes.py`). Chaque règle a sa
+  dessiné par `blender/monuments/<script>.py`, formes et textures partagées dans `blender/monuments/formes.py` ;
+  un monument « lointain », hors de la zone comme Notre-Dame-de-la-Garde, va dans `ressources/modeles/marseille-lointain.glb`). Chaque règle a sa
   `raison` et ses `sources`, citées dans `LICENCE-GRAPHISMES.md` ; `provisoire` marque un tracé à valider par le
   musée. Format complet en tête de `ign/retouches.py` ; vérifié par `tests/retouches-1880.test.js`. Après un
   changement : étapes 2 et 3 ci-dessus.

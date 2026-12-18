@@ -32,13 +32,17 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   `ajouter`) disparaît. Résultat : `rues` de l'extrait retouché, [{ nom, aujourdhui, provisoire, lignes }], pour la
   mini-carte et les plaques de rue (#492).
 - `monuments` (#490) : monuments faits à la main, dessinés par `outils/blender/monuments/<script>.py` (appelé par
-  marseille.py) : { id, nom, script, raison, sources, provisoire?, retirer, pieces, murs? }. `retirer` : { zone,
+  marseille.py) : { id, nom, script, raison, sources, provisoire?, retirer, pieces, murs? }
+  (ou `lointain` à la place de `retirer` et `pieces`, voir plus bas). `retirer` : { zone,
   garder? } comme une règle `retirer` (bâtiments IGN de l'emprise du monument, toutes natures, sauf `garder`) ;
   `pieces` : [{ id, emprise, hauteur }] (tours, corps de bâtiment) ; `murs` : [{ id, ligne, epaisseur, hauteur }]
   (remparts : une ligne brisée, changée en un rectangle par segment). Pièces et murs deviennent des bâtiments de
   l'extrait (`monument` : id du monument, `piece` : id de la pièce) : obstacles des terrains, rues coupées dessous,
   parcelles des tissus écartées ; marseille.py ne les dessine pas en bâtiment ordinaire, le script du monument s'en
-  charge. Résultat : `monuments` de l'extrait retouché ({ id, nom, script, pieces, murs }).
+  charge. Résultat : `monuments` de l'extrait retouché ({ id, nom, script, pieces, murs, lointain }).
+  Monument lointain (hors de la zone, ex. Notre-Dame-de-la-Garde) : ni `retirer` ni `pieces`, mais `lointain` :
+  { x, z, sol } (position et altitude du sol) ; marseille.py le dessine dans son propre modèle
+  (ressources/modeles/marseille-lointain.glb), que le jeu montre au-delà de la distance d'affichage.
 """
 import json
 import math
@@ -330,7 +334,8 @@ def appliquer(donnees, retouches):
     bassin = bassin_de(donnees)
     bilan = {}
     gardes = []
-    regles = retouches.get('retirer', []) + [dict(m['retirer'], id=m['id']) for m in retouches.get('monuments', [])]
+    regles = retouches.get('retirer', []) + [dict(m['retirer'], id=m['id']) for m in retouches.get('monuments', [])
+                                             if 'retirer' in m]
     for b in donnees['batiments']:
         regle = next((r for r in regles if a_retirer(b, r, bassin)), None)
         if regle:
@@ -378,7 +383,7 @@ def appliquer(donnees, retouches):
             n += 1
         bilan[tissu['id']] = n
     res = dict(donnees, batiments=gardes + ajoutes)
-    res['monuments'] = [{k: m[k] for k in ('id', 'nom', 'script', 'pieces', 'murs') if k in m}
+    res['monuments'] = [{k: m[k] for k in ('id', 'nom', 'script', 'pieces', 'murs', 'lointain') if k in m}
                         for m in retouches.get('monuments', [])]
     if 'voies' in donnees:
         res['rues'] = rues_1880(donnees['voies'], retouches.get('rues'), ajoutes)
