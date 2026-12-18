@@ -23,11 +23,12 @@ import { obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/de
 import { lisserRecul, placerCamera, reculLibre, visee, directionRecul } from '../logique/camera.js';
 import { niveauEchelle, plafondIps, surveillerDebit } from '../logique/qualite.js';
 import { angleVers } from '../logique/proximite.js';
-import { commandeVers, nouveauTrajet, suivreTrajet } from '../logique/trajet.js';
+import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../logique/trajet.js';
 import { progresModeles } from '../logique/chargement.js';
 import { departDuRang } from '../logique/equipe.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination } from '../logique/voyage.js';
 import { fusionnerReliefs, hauteurSol, lireTerrain } from '../logique/terrain.js';
+import { indexer } from '../logique/grille.js';
 import {
     HAUTEUR_TETE, arreterGuide, faireGeste, guider, nouveauCompagnon, pasCompagnon,
 } from '../logique/compagnon.js';
@@ -156,8 +157,9 @@ export async function creerMonde(canvas, {
     let obstaclesCamera = [];
     const retirerObjets = (liste) => {
         for (const id of liste) noeudsObjets[id]?.setEnabled(false);
-        obstaclesCamera = sansObjetsRamasses(obstaclesScene, liste);
-        obstacles = obstaclesAuSol(obstaclesCamera);
+        // Rangés dans une grille (#488) : à chaque pas, seuls les obstacles voisins sont testés
+        obstaclesCamera = indexer(sansObjetsRamasses(obstaclesScene, liste));
+        obstacles = indexer(obstaclesAuSol(obstaclesCamera));
     };
     retirerObjets(ramasses);
 
@@ -415,6 +417,11 @@ export async function creerMonde(canvas, {
             geste: (nom) => faireGeste(lou.etat, nom, performance.now(), { reduit: mouvementsReduits }),
             tete: () => projeterBrut({ x: lou.etat.x, y: HAUTEUR_TETE + 0.25, z: lou.etat.z }),
         } : null,
+        /**
+         * Chemin (src/logique/trajet.js) du personnage jusqu'à `portee` m de `cible`, entre les obstacles de la scène
+         * (terrains des quartiers compris) et les PNJ et objets encore là ; null si c'est impossible.
+         */
+        cheminVers: (cible, portee) => chemin(etat, cible, { obstacles, limites: plan.limites, portee }),
         /** Marche jusqu'à `cible` par `etapes` (src/logique/trajet.js) ; `fin(arrive)` à l'arrivée ou à l'abandon. */
         allerVers(etapes, cible, fin) {
             if (trajet) finTrajet(false);

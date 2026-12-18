@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.12.0",
+  "version": "0.13.0",
   "editeur": "Navinum",
   "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
@@ -168,12 +168,14 @@
               "type": "string",
               "enum": [
                 "marche",
-                "village"
+                "village",
+                "marseille"
               ],
               "options": {
                 "enum_titles": [
                   "Le marché",
-                  "Le village côtier"
+                  "Le village côtier",
+                  "Le Vieux-Port"
                 ]
               },
               "description": "Le décor de la destination ; ses personnages et ses objets se placent sur ses emplacements.",
@@ -196,9 +198,9 @@
             },
             "pnj": {
               "title": "Personnages à rencontrer (PNJ)",
-              "description": "4 au plus, chacun sur son emplacement (un seul élément par emplacement).",
+              "description": "16 au plus, chacun sur son emplacement (un seul élément par emplacement).",
               "type": "array",
-              "maxItems": 4,
+              "maxItems": 16,
               "default": [],
               "items": {
                 "title": "Personnage",
@@ -232,7 +234,17 @@
                       "village/pres-filets",
                       "village/barque-a-terre",
                       "village/debut-chemin",
-                      "village/banc-place"
+                      "village/banc-place",
+                      "marseille/quai-poissonnieres",
+                      "marseille/marche-cote-sud",
+                      "marseille/marche-cote-nord",
+                      "marseille/milieu-du-quai",
+                      "marseille/bas-canebiere",
+                      "marseille/devant-facades",
+                      "marseille/vers-rive-neuve",
+                      "marseille/angle-quai-du-port",
+                      "marseille/debut-quai-du-port",
+                      "marseille/bord-du-bassin"
                     ],
                     "options": {
                       "enum_titles": [
@@ -252,7 +264,17 @@
                         "Le village côtier · près des filets qui sèchent",
                         "Le village côtier · à côté de la barque tirée sur la grève",
                         "Le village côtier · au début du chemin, entre les maisons",
-                        "Le village côtier · près du banc de la place"
+                        "Le village côtier · près du banc de la place",
+                        "Le Vieux-Port · devant les étals des poissonnières",
+                        "Le Vieux-Port · au bout du marché, côté rive sud",
+                        "Le Vieux-Port · au bout du marché, côté Panier",
+                        "Le Vieux-Port · au milieu du quai des Belges",
+                        "Le Vieux-Port · en bas de la Canebière",
+                        "Le Vieux-Port · devant les façades du quai",
+                        "Le Vieux-Port · vers le quai de Rive-Neuve",
+                        "Le Vieux-Port · à l'angle du quai du Port",
+                        "Le Vieux-Port · au début du quai du Port",
+                        "Le Vieux-Port · au bord du bassin, côté nord"
                       ]
                     },
                     "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
@@ -330,9 +352,9 @@
             },
             "objets": {
               "title": "Objets à trouver",
-              "description": "6 au plus, chacun sur son emplacement (un seul élément par emplacement).",
+              "description": "24 au plus, chacun sur son emplacement (un seul élément par emplacement).",
               "type": "array",
-              "maxItems": 6,
+              "maxItems": 24,
               "default": [],
               "items": {
                 "title": "Objet",
@@ -362,7 +384,17 @@
                       "village/pres-filets",
                       "village/barque-a-terre",
                       "village/banc-place",
-                      "village/pres-caisses"
+                      "village/pres-caisses",
+                      "marseille/quai-poissonnieres",
+                      "marseille/marche-cote-sud",
+                      "marseille/marche-cote-nord",
+                      "marseille/milieu-du-quai",
+                      "marseille/bas-canebiere",
+                      "marseille/devant-facades",
+                      "marseille/vers-rive-neuve",
+                      "marseille/angle-quai-du-port",
+                      "marseille/debut-quai-du-port",
+                      "marseille/bord-du-bassin"
                     ],
                     "options": {
                       "enum_titles": [
@@ -380,7 +412,17 @@
                         "Le village côtier · près des filets qui sèchent",
                         "Le village côtier · à côté de la barque tirée sur la grève",
                         "Le village côtier · près du banc de la place",
-                        "Le village côtier · à côté des caisses de poissons"
+                        "Le village côtier · à côté des caisses de poissons",
+                        "Le Vieux-Port · devant les étals des poissonnières",
+                        "Le Vieux-Port · au bout du marché, côté rive sud",
+                        "Le Vieux-Port · au bout du marché, côté Panier",
+                        "Le Vieux-Port · au milieu du quai des Belges",
+                        "Le Vieux-Port · en bas de la Canebière",
+                        "Le Vieux-Port · devant les façades du quai",
+                        "Le Vieux-Port · vers le quai de Rive-Neuve",
+                        "Le Vieux-Port · à l'angle du quai du Port",
+                        "Le Vieux-Port · au début du quai du Port",
+                        "Le Vieux-Port · au bord du bassin, côté nord"
                       ]
                     },
                     "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
@@ -477,7 +519,17 @@
                       "village/pres-filets",
                       "village/barque-a-terre",
                       "village/debut-chemin",
-                      "village/banc-place"
+                      "village/banc-place",
+                      "marseille/quai-poissonnieres",
+                      "marseille/marche-cote-sud",
+                      "marseille/marche-cote-nord",
+                      "marseille/milieu-du-quai",
+                      "marseille/bas-canebiere",
+                      "marseille/devant-facades",
+                      "marseille/vers-rive-neuve",
+                      "marseille/angle-quai-du-port",
+                      "marseille/debut-quai-du-port",
+                      "marseille/bord-du-bassin"
                     ],
                     "options": {
                       "enum_titles": [
@@ -497,7 +549,17 @@
                         "Le village côtier · près des filets qui sèchent",
                         "Le village côtier · à côté de la barque tirée sur la grève",
                         "Le village côtier · au début du chemin, entre les maisons",
-                        "Le village côtier · près du banc de la place"
+                        "Le village côtier · près du banc de la place",
+                        "Le Vieux-Port · devant les étals des poissonnières",
+                        "Le Vieux-Port · au bout du marché, côté rive sud",
+                        "Le Vieux-Port · au bout du marché, côté Panier",
+                        "Le Vieux-Port · au milieu du quai des Belges",
+                        "Le Vieux-Port · en bas de la Canebière",
+                        "Le Vieux-Port · devant les façades du quai",
+                        "Le Vieux-Port · vers le quai de Rive-Neuve",
+                        "Le Vieux-Port · à l'angle du quai du Port",
+                        "Le Vieux-Port · au début du quai du Port",
+                        "Le Vieux-Port · au bord du bassin, côté nord"
                       ]
                     },
                     "description": "L'emplacement d'un personnage de cette destination."
@@ -585,7 +647,17 @@
                             "village/barque-a-terre",
                             "village/debut-chemin",
                             "village/banc-place",
-                            "village/pres-caisses"
+                            "village/pres-caisses",
+                            "marseille/quai-poissonnieres",
+                            "marseille/marche-cote-sud",
+                            "marseille/marche-cote-nord",
+                            "marseille/milieu-du-quai",
+                            "marseille/bas-canebiere",
+                            "marseille/devant-facades",
+                            "marseille/vers-rive-neuve",
+                            "marseille/angle-quai-du-port",
+                            "marseille/debut-quai-du-port",
+                            "marseille/bord-du-bassin"
                           ],
                           "options": {
                             "enum_titles": [
@@ -607,7 +679,17 @@
                               "Le village côtier · à côté de la barque tirée sur la grève",
                               "Le village côtier · au début du chemin, entre les maisons",
                               "Le village côtier · près du banc de la place",
-                              "Le village côtier · à côté des caisses de poissons"
+                              "Le village côtier · à côté des caisses de poissons",
+                              "Le Vieux-Port · devant les étals des poissonnières",
+                              "Le Vieux-Port · au bout du marché, côté rive sud",
+                              "Le Vieux-Port · au bout du marché, côté Panier",
+                              "Le Vieux-Port · au milieu du quai des Belges",
+                              "Le Vieux-Port · en bas de la Canebière",
+                              "Le Vieux-Port · devant les façades du quai",
+                              "Le Vieux-Port · vers le quai de Rive-Neuve",
+                              "Le Vieux-Port · à l'angle du quai du Port",
+                              "Le Vieux-Port · au début du quai du Port",
+                              "Le Vieux-Port · au bord du bassin, côté nord"
                             ]
                           },
                           "description": "Le personnage (quiz, dialogue, collecte) ou l'objet (quiz) de cette destination devant lequel l'étape se joue. Vide : le personnage qui confie la mission. Collecte : le personnage à qui rapporter l'objet. Un objet déjà mis dans le carnet : l'étape se joue avec le personnage de la mission.",
@@ -665,7 +747,7 @@
                           "title": "Réactions par objet (collecte, facultatives)",
                           "description": "Remplacent la réaction par défaut pour ces objets. Publiques : n'y écrivez jamais la bonne réponse, et donnez-en une à tous les objets de la destination ou à aucun (un seul objet sans réaction trahirait le bon).",
                           "type": "array",
-                          "maxItems": 6,
+                          "maxItems": 24,
                           "items": {
                             "title": "Réaction",
                             "type": "object",
@@ -692,7 +774,17 @@
                                   "village/pres-filets",
                                   "village/barque-a-terre",
                                   "village/banc-place",
-                                  "village/pres-caisses"
+                                  "village/pres-caisses",
+                                  "marseille/quai-poissonnieres",
+                                  "marseille/marche-cote-sud",
+                                  "marseille/marche-cote-nord",
+                                  "marseille/milieu-du-quai",
+                                  "marseille/bas-canebiere",
+                                  "marseille/devant-facades",
+                                  "marseille/vers-rive-neuve",
+                                  "marseille/angle-quai-du-port",
+                                  "marseille/debut-quai-du-port",
+                                  "marseille/bord-du-bassin"
                                 ],
                                 "options": {
                                   "enum_titles": [
@@ -710,7 +802,17 @@
                                     "Le village côtier · près des filets qui sèchent",
                                     "Le village côtier · à côté de la barque tirée sur la grève",
                                     "Le village côtier · près du banc de la place",
-                                    "Le village côtier · à côté des caisses de poissons"
+                                    "Le village côtier · à côté des caisses de poissons",
+                                    "Le Vieux-Port · devant les étals des poissonnières",
+                                    "Le Vieux-Port · au bout du marché, côté rive sud",
+                                    "Le Vieux-Port · au bout du marché, côté Panier",
+                                    "Le Vieux-Port · au milieu du quai des Belges",
+                                    "Le Vieux-Port · en bas de la Canebière",
+                                    "Le Vieux-Port · devant les façades du quai",
+                                    "Le Vieux-Port · vers le quai de Rive-Neuve",
+                                    "Le Vieux-Port · à l'angle du quai du Port",
+                                    "Le Vieux-Port · au début du quai du Port",
+                                    "Le Vieux-Port · au bord du bassin, côté nord"
                                   ]
                                 },
                                 "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
@@ -753,7 +855,17 @@
                               "village/pres-filets",
                               "village/barque-a-terre",
                               "village/banc-place",
-                              "village/pres-caisses"
+                              "village/pres-caisses",
+                              "marseille/quai-poissonnieres",
+                              "marseille/marche-cote-sud",
+                              "marseille/marche-cote-nord",
+                              "marseille/milieu-du-quai",
+                              "marseille/bas-canebiere",
+                              "marseille/devant-facades",
+                              "marseille/vers-rive-neuve",
+                              "marseille/angle-quai-du-port",
+                              "marseille/debut-quai-du-port",
+                              "marseille/bord-du-bassin"
                             ],
                             "options": {
                               "enum_titles": [
@@ -775,7 +887,17 @@
                                 "Objet : Le village côtier · près des filets qui sèchent",
                                 "Objet : Le village côtier · à côté de la barque tirée sur la grève",
                                 "Objet : Le village côtier · près du banc de la place",
-                                "Objet : Le village côtier · à côté des caisses de poissons"
+                                "Objet : Le village côtier · à côté des caisses de poissons",
+                                "Objet : Le Vieux-Port · devant les étals des poissonnières",
+                                "Objet : Le Vieux-Port · au bout du marché, côté rive sud",
+                                "Objet : Le Vieux-Port · au bout du marché, côté Panier",
+                                "Objet : Le Vieux-Port · au milieu du quai des Belges",
+                                "Objet : Le Vieux-Port · en bas de la Canebière",
+                                "Objet : Le Vieux-Port · devant les façades du quai",
+                                "Objet : Le Vieux-Port · vers le quai de Rive-Neuve",
+                                "Objet : Le Vieux-Port · à l'angle du quai du Port",
+                                "Objet : Le Vieux-Port · au début du quai du Port",
+                                "Objet : Le Vieux-Port · au bord du bassin, côté nord"
                               ]
                             }
                           },

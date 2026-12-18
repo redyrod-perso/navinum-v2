@@ -5,7 +5,7 @@
  */
 import { el } from '../affichage/dom.js';
 import { cleLieu, cleObjet, compteObjets } from '../logique/carnet.js';
-import { texteDistance } from '../logique/proximite.js';
+import { RAYON_AUTOUR, texteDistance } from '../logique/proximite.js';
 import { ouvrirPanneau } from './panneau.js';
 
 /** Nom affiché d'un point d'intérêt : « Rosa, marchande de poissons », « Les citrons de Menton », « Prendre le bateau ». */
@@ -226,8 +226,9 @@ export function ouvrirCarnet(carnet, voyage, { garde, missions = null, surFermer
 
 /**
  * « Autour de moi » : les points d'intérêt et leur distance, du plus proche au plus loin ; en choisir un fait marcher
- * le personnage jusqu'à lui (`surChoisir(point)`). `marques` (#392, repères de mission, src/logique/missions.js) : le
- * personnage qui confie une mission et le lieu de l'étape en cours sont signalés (les repères 3D sont purement visuels).
+ * le personnage jusqu'à lui (`surChoisir(point)`) ; seuls les points à moins de RAYON_AUTOUR m sont proposés
+ * (main.js, #488). `marques` (#392, repères de mission, src/logique/missions.js) : le personnage qui confie une mission
+ * et le lieu de l'étape en cours sont signalés (les repères 3D sont purement visuels).
  */
 export function ouvrirAutour(proches, { marques = null, surChoisir, surFermer }) {
     let panneau = null;
@@ -246,7 +247,9 @@ export function ouvrirAutour(proches, { marques = null, surChoisir, surFermer })
         titre: 'Autour de moi',
         classe: 'wt-panneau--autour',
         contenu: [
-            el('p', { class: 'nv-petit nv-doux' }, 'Choisissez un lieu : votre personnage y marche seul.'),
+            el('p', { class: 'nv-petit nv-doux' }, proches.length
+                ? 'Choisissez un lieu : votre personnage y marche seul.'
+                : `Personne ni rien à examiner à moins de ${RAYON_AUTOUR} m : explorez les environs.`),
             liste,
             el('div', { class: 'wt-panneau__actions' },
                 el('button', { type: 'button', class: 'nv-bouton', onclick: () => panneau.fermer() }, 'Fermer')),

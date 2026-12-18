@@ -13,8 +13,11 @@ export const PNJ = { rayon: 0.3, haut: 1.75, repere: 2.4 };
 /** Hauteur du repère du point de sortie. */
 export const SORTIE = { repere: 1.6 };
 
-/** Bornes du voyage (schéma de la configuration, revérifiées ici). */
-export const LIMITES = { destinations: 3, pnj: 4, objets: 6 };
+/**
+ * Bornes du voyage (schéma de la configuration, revérifiées ici). 16 PNJ et 24 objets pour une grande scène (#488) ;
+ * sur une petite, ses 6 à 10 emplacements (un élément chacun) bornent déjà leur nombre.
+ */
+export const LIMITES = { destinations: 3, pnj: 16, objets: 24 };
 
 /**
  * Formes d'objets du jeu : un nœud de `public/modeles/objets.glb` chacune (outils/blender/objets.py), posé au centre

@@ -152,7 +152,7 @@ départ, ses emplacements, sa sortie et leurs chemins, et que le manifeste est �
   passe le formulaire ; le jeu l'ignore.
 - **Le jeu revérifie** (`lireVoyage()` de `src/logique/voyage.js`) : scène connue, emplacement de cette scène et réservé
   au bon type, un seul élément par emplacement, forme et apparence connues, textes bornés, au plus 3 destinations,
-  4 PNJ et 6 objets. Un élément invalide est ignoré (message dans la console avec `?debug`) ; sans destination
+  16 PNJ et 24 objets (#488 ; une petite scène en accueille moins : un élément par emplacement). Un élément invalide est ignoré (message dans la console avec `?debug`) ; sans destination
   valable, le marché vide.
 - **Sortie** : chaque scène a un point de sortie (`sortie` du plan : « Prendre le bateau » au marché, « Suivre le
   chemin » au village), point d'intérêt de toute destination suivie d'une autre (repère, « Autour de moi », action
@@ -440,8 +440,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   `x-navinum.ressources` (manifeste 0.12.0) ; `outils/schema.js` garde cette déclaration en réécrivant le schéma. Le
   jeu demande leurs adresses à `api.ressources.url()` (`ressource` de `creerMonde()`, `main.js`) et charge les
   terrains par le moteur (`Tools.LoadFileAsync`, pas de `fetch`).
-- **Scène** : `src/scenes-en-preparation/marseille/plan.json` (`quartiers`, `vue`), hors du catalogue tant qu'elle
-  n'a ni emplacements ni sortie (#488 la place dans `src/scenes/`). Une scène à `quartiers` charge les modèles
+- **Scène** : `src/scenes/marseille/plan.json` (`quartiers`, `vue` ; au catalogue depuis #488). Une scène à `quartiers` charge les modèles
   détaillés et les terrains de tous ses quartiers ; le personnage, Lou et les autres joueurs suivent le relief, la mer
   et les bâtiments l'arrêtent (retouches de l'essai : `deplacement.js`, `camera.js`, `monde.js`).
 - **Tests** (`tests/terrain.test.js`) : relief, polygones, mer ; terrain binaire identique à la version JSON de
@@ -456,6 +455,28 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 | `modeles/marseille-q3.glb` | 2 410 240 octets | |
 | `modeles/marseille-q1-allege.glb` / `q2` / `q3` | 3 005 576 / 1 574 088 / 736 960 octets | |
 | `terrains/marseille-q1.bin` / `q2` / `q3` | 130 064 / 60 463 / 26 693 octets (3 084 / 1 323 / 485 obstacles) | |
+
+## Lot 7, partie 2/8 (1/2) : Marseille jouable, scène et collisions (#488)
+
+- **Au catalogue** : `src/scenes/marseille/` (« Le Vieux-Port », `?scene=marseille`), avec 10 emplacements autour du
+  quai des Belges et du début du quai du Port, et sa sortie « Prendre le bateau » au bord du quai. Les obstacles sont
+  ceux des terrains des quartiers ; le plan n'en ajoute pas. Manifeste **0.13.0** (schéma : la scène, ses
+  emplacements, les nouvelles bornes).
+- **Collisions en grille** (`src/logique/grille.js`) : `indexer()` range les obstacles (plus de 4 900 sur Marseille)
+  dans des cases de 8 m ; à chaque pas, `libre()` (`deplacement.js`), `chemin()` (`trajet.js`) et la caméra
+  (`reculLibre()`) ne testent que les obstacles des cases voisines, plus la mer (sans emprise, toujours testée). Une
+  liste sans grille donne le même résultat, plus lentement (petites scènes, listes filtrées).
+- **Trajets** : `chemin()` cherche dans la boîte qui englobe le départ et la cible, élargie de `DETOUR` (40 m), avec
+  une file de priorité en tas ; sur une petite scène, la boîte couvre toute la place (comportement inchangé).
+- **« Autour de moi »** limité à `RAYON_AUTOUR` (60 m, `proximite.js`), avec un message quand rien n'est à portée ;
+  le trajet est calculé par le monde (`cheminVers()`), donc avec les bâtiments et la mer des terrains.
+- **Bornes** : `LIMITES` de `voyage.js` passent à 16 PNJ et 24 objets (grande scène) ; mémoire du pire cas (3
+  destinations pleines) : 3,3 Ko sur 4.
+- **Tests** : `grille.test.js` (grille identique au parcours de toute la liste : obstacles, pas, caméra ; fenêtre de
+  `chemin()`) ; `marseille.test.js` sur les terrains générés (sautés sinon) : du quai des Belges au fort Saint-Jean
+  (1,1 km, 1,2 m → 17,8 m d'altitude) et du quai du Port aux pentes du Panier (+15 m), sans bâtiment ni mer
+  traversés (revérifié sans la grille), sans saut d'altitude d'une image à l'autre ; la mer arrête au bord du quai ;
+  `scenes.test.js` charge les terrains d'une grande scène (emplacements, sortie, trajets entre tous les emplacements).
 
 ## Organisation
 

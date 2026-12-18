@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { schema } from '../outils/schema.js';
 import { APPARENCES, FORMES, LIMITES, lireVoyage } from '../src/logique/voyage.js';
 import {
-    OPTIONS_PAR_DEFAUT, cleLieu, cleObjet, clesDuVoyage, compteObjets, lireMemoire, memoireAEcrire, ramasser, ramassesDe, visiter,
+    OPTIONS_PAR_DEFAUT, cleLieu, clesDuVoyage, compteObjets, lireMemoire, memoireAEcrire, ramasser, ramassesDe, visiter,
 } from '../src/logique/carnet.js';
 
 const dossier = new URL('../src/scenes/', import.meta.url);
@@ -25,7 +25,10 @@ test('manifeste : configSchema à jour avec le catalogue, les formes et les appa
 test('schéma : scène choisie dans le catalogue, emplacements « scène/emplacement » réservés au bon type, libellés de l’admin', () => {
     const { properties } = manifeste.configSchema;
     const destination = properties.destinations.items;
-    assert.deepEqual(destination.properties.scene.enum, Object.keys(SCENES).sort((a, b) => (a === 'marche' ? -1 : b === 'marche' ? 1 : a.localeCompare(b))));
+    // Le marché et le village d'abord (lot 1, #387), puis les autres scènes par ordre alphabétique (outils/schema.js)
+    const ordre = ['marche', 'village'];
+    const rang = (id) => ordre.indexOf(id) + 1 || 99;
+    assert.deepEqual(destination.properties.scene.enum, Object.keys(SCENES).sort((a, b) => rang(a) - rang(b) || a.localeCompare(b)));
     assert.deepEqual(destination.properties.scene.options.enum_titles, destination.properties.scene.enum.map((id) => SCENES[id].titre));
     for (const [type, pour] of [['pnj', 'pnj'], ['objets', 'objet']]) {
         const champ = destination.properties[type].items.properties.emplacement;
@@ -134,19 +137,42 @@ test('un élément invalide est ignoré et signalé, sans faire planter le jeu',
     assert.ok(messages.some((m) => m.includes('« village/quai-barques » inconnu de la scène marche')));
 });
 
-test('au plus 3 destinations, 4 PNJ et 6 objets ; sans destination valable, le marché vide', () => {
+/**
+ * Grande scène d'essai (#488) : Marseille avec 42 emplacements pour PNJ et objets, sur une grille de 4 m, aux
+ * identifiants aussi longs que les vrais (le pire cas pour la mémoire).
+ */
+const GRANDE = {
+    ...SCENES.marseille,
+    emplacements: Array.from({ length: 42 }, (_, n) => ({
+        id: `emplacement-${n}-du-vieux-port`, libelle: `n° ${n}`, x: (n % 7) * 4, z: Math.floor(n / 7) * 4, angle: 0, pour: ['pnj', 'objet'],
+    })),
+};
+const AVEC_GRANDE = { ...SCENES, marseille: GRANDE };
+
+test('au plus 3 destinations, 16 PNJ et 24 objets (#488) ; sans destination valable, le marché vide', () => {
     const marche = { scene: 'marche', pnj: [], objets: [] };
     const messages = [];
     assert.equal(lire({ destinations: [marche, marche, marche, marche] }, (m) => messages.push(m)).length, 3);
     assert.ok(messages.some((m) => m.includes('au plus 3')));
+    // Grande scène : 18 PNJ et 26 objets demandés, les suivants ignorés et signalés
+    const ids = GRANDE.emplacements.map((e) => e.id);
+    const [grande] = lireVoyage({ destinations: [{
+        scene: 'marseille',
+        pnj: ids.slice(0, 18).map((e) => ({ emplacement: e, nom: e })),
+        objets: ids.slice(16).map((e) => ({ emplacement: e, nom: e, forme: 'jarre' })),
+    }] }, AVEC_GRANDE, { parDefaut: 'marche', signaler: (m) => messages.push(m) });
+    assert.equal(grande.points.filter((p) => p.type === 'pnj').length, LIMITES.pnj);
+    assert.equal(grande.points.filter((p) => p.type === 'objet').length, LIMITES.objets);
+    assert.ok(messages.some((m) => m.includes('au plus 16 PNJ')) && messages.some((m) => m.includes('au plus 24 objets')));
+    // Petite scène : ses emplacements (un élément chacun) bornent le nombre d'éléments
     const emplacements = SCENES.marche.emplacements.filter((e) => e.pour.includes('objet')).map((e) => e.id);
     const plein = lire({ destinations: [{
         scene: 'marche',
         pnj: emplacements.slice(0, 5).map((e) => ({ emplacement: e, nom: e })),
         objets: emplacements.slice(5).concat(emplacements.slice(0, 5)).map((e) => ({ emplacement: e, nom: e, forme: 'jarre' })),
     }] });
-    assert.equal(plein[0].points.filter((p) => p.type === 'pnj').length, 4);
-    assert.ok(plein[0].points.filter((p) => p.type === 'objet').length <= 6);
+    assert.equal(plein[0].points.filter((p) => p.type === 'pnj').length, 5);
+    assert.equal(plein[0].points.length, emplacements.length);
     for (const config of [{}, null, { destinations: 'x' }, { destinations: [] }]) {
         const vide = lire(config);
         assert.deepEqual(resume(vide), [{ scene: 'marche', titre: 'Le marché', points: [] }]);
@@ -198,23 +224,22 @@ test('mémoire : objets identifiés par destination et emplacement, ceux sortis 
     assert.equal(lireMemoire({ ...ecrit, destination: '1' }, voyage).destination, 0);
 });
 
-test('mémoire sous 4 Ko avec 3 destinations pleines (4 PNJ, 6 objets) toutes visitées', () => {
-    const objets = (id) => SCENES[id].emplacements.filter((e) => e.pour.includes('objet')).slice(0, 6);
-    const pnj = (id) => SCENES[id].emplacements.filter((e) => e.pour.includes('pnj') && !objets(id).includes(e)).slice(0, 4);
-    const destination = (id) => ({
-        scene: id,
-        pnj: pnj(id).map((e) => ({ emplacement: e.id, nom: 'P' })),
-        objets: objets(id).map((e) => ({ emplacement: e.id, nom: 'O', forme: 'coquillage' })),
-    });
-    const voyage = lire({ destinations: [destination('village'), destination('marche'), destination('village')] });
-    assert.equal(clesDuVoyage(voyage).objets.length, 18);
+test('mémoire sous 4 Ko avec 3 destinations pleines (16 PNJ, 24 objets, #488) toutes visitées', () => {
+    const ids = GRANDE.emplacements.map((e) => e.id);
+    const destination = {
+        scene: 'marseille',
+        pnj: ids.slice(0, LIMITES.pnj).map((e) => ({ emplacement: e, nom: 'P' })),
+        objets: ids.slice(LIMITES.pnj, LIMITES.pnj + LIMITES.objets).map((e) => ({ emplacement: e, nom: 'O', forme: 'coquillage' })),
+    };
+    const voyage = lireVoyage({ destinations: [destination, destination, destination] }, AVEC_GRANDE, { parDefaut: 'marche' });
+    assert.equal(clesDuVoyage(voyage).objets.length, 3 * LIMITES.objets);
     let carnet = { lieux: [], objets: [] };
     for (const d of voyage) {
         carnet = visiter(carnet, d, voyage);
         for (const p of d.points.filter((x) => x.type === 'objet')) carnet = ramasser(carnet, d, p.id, voyage);
     }
-    assert.equal(carnet.objets.length, 18);
-    assert.ok(carnet.objets.includes(cleObjet(voyage[2], 'bout-ponton')) && carnet.lieux.includes(cleLieu(voyage[2])));
+    assert.equal(carnet.objets.length, 3 * LIMITES.objets);
+    assert.ok(carnet.lieux.includes(cleLieu(voyage[2])));
     const taille = new TextEncoder().encode(JSON.stringify(memoireAEcrire({ carnet, destination: 2, options: OPTIONS_PAR_DEFAUT }))).length;
     assert.ok(taille < 4096, `${taille} octets`);
 });

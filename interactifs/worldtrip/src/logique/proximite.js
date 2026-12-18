@@ -19,10 +19,17 @@ export function distance(a, b) {
     return Math.hypot(a.x - b.x, a.z - b.z);
 }
 
-/** « Autour de moi » : les points avec leur distance (m), du plus proche au plus loin. */
-export function autourDeMoi(position, points) {
+/**
+ * Rayon (m) de la liste « Autour de moi » (#488) : sur une grande scène, les points de toute la ville n'y figurent pas,
+ * et la marche seule reste courte. Une petite scène (30 m de côté) tient entière dedans.
+ */
+export const RAYON_AUTOUR = 60;
+
+/** « Autour de moi » : les points à moins de `rayon` m avec leur distance (m), du plus proche au plus loin. */
+export function autourDeMoi(position, points, rayon = Infinity) {
     return points
         .map((p) => ({ ...p, distance: distance(position, p) }))
+        .filter((p) => p.distance <= rayon)
         .sort((a, b) => a.distance - b.distance);
 }
 
