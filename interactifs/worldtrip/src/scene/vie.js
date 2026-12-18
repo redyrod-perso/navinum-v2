@@ -4,23 +4,21 @@
  * src/logique/vie.js, testée ; ici, seulement l'affichage.
  *
  * Coût réduit : les passants sont des **instances** d'une silhouette animée par apparence (SILHOUETTES : pièces
- * fusionnées en un maillage, un squelette que toutes ses copies partagent), mouettes, pavillons et bouffées de fumée des instances d'un seul
- * maillage ; les bateaux du décor (barques, voiliers des modèles des quartiers) ne bougent qu'à moins de
- * PORTEE_BATEAUX m de la caméra, et restent figés au-delà.
+ * fusionnées en un maillage, un squelette que toutes ses copies partagent) ; mouettes, pavillons et bouffées de fumée
+ * sont des instances d'un seul maillage ; les bateaux du décor (barques, voiliers des modèles des quartiers) ne
+ * bougent qu'à moins de PORTEE_BATEAUX m de la caméra, et restent figés au-delà.
  */
-import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
-import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
-import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
-import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
-import { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
-import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
-
 import { APPARENCES, pieceVisible } from '../logique/voyage.js';
 import {
     SILHOUETTES, balancement, bouffee, claquement, foule, lireVie, passants, phaseDe, positionPassant, vitesseAnimation, vol,
 } from '../logique/vie.js';
+
+// Classes du moteur, données par monde.js (`babylon`) : ce module n'importe rien de @babylonjs, si bien que le morceau
+// vendor-babylon du build reste le même fichier (ses exports ne changent ni de liste ni d'ordre).
+let Matrix;
+let CreateBox;
+let Mesh;
+let PBRMaterial;
 
 /** Les bateaux du décor plus loin que ceci (m) de la caméra ne tanguent pas (on ne les distingue plus). */
 const PORTEE_BATEAUX = 110;
@@ -32,12 +30,14 @@ const BATEAU = /^q\d+-(barque|voilier)-(\d+)/;
 const VENT = { x: 0.8, z: -0.6 };
 
 /**
- * Prépare la vie de la ville de la scène `plan` (section `vie`, src/logique/vie.js) ; rien si le plan n'en a pas
- * : creerMonde() ne l'appelle que pour un plan qui a `vie`. `perso` : conteneur du personnage (silhouettes des passants) ; `sol(x, z)` : hauteur du sol ;
- * `lineaire(rgb)` : couleur du plan → Color3 ; `decors` : conteneurs déjà installés des modèles des quartiers.
+ * Prépare la vie de la ville de la scène `plan` (section `vie`, src/logique/vie.js ; creerMonde() ne l'appelle que pour
+ * un plan qui en a une). `perso` : conteneur du personnage (silhouettes des passants) ; `sol(x, z)` : hauteur du sol ;
+ * `lineaire(rgb)` : couleur du plan → Color3 ; `decors` : conteneurs déjà installés des modèles des quartiers ;
+ * `babylon` : { Matrix, CreateBox, Mesh, PBRMaterial } du moteur.
  * Rend { regler(cran, reduit), image(secondes, camera), ajouterDecor(conteneur), get compte } .
  */
-export function creerVie(scene, { plan, perso, sol, lineaire, decors = [] }) {
+export function creerVie(scene, { plan, perso, sol, lineaire, decors = [], babylon }) {
+    ({ Matrix, CreateBox, Mesh, PBRMaterial } = babylon);
     const vie = lireVie(plan);
     const couleurs = plan.couleurs ?? {};
     const matiere = (nom, rgb, alpha = 1) => {
@@ -57,12 +57,15 @@ export function creerVie(scene, { plan, perso, sol, lineaire, decors = [] }) {
             const m = BATEAU.exec(n.name);
             if (!m || !n.getChildren().length || BATEAU.test(n.parent?.name ?? '')) continue;
             const voilier = m[1] === 'voilier';
+            // Angles d'Euler (lacet, puis tangage et roulis autour des axes du bateau) plutôt qu'un quaternion : aucun
+            // export de plus du moteur (vendor-babylon reste le même fichier)
+            const base = n.rotationQuaternion ? n.rotationQuaternion.toEulerAngles() : n.rotation.clone();
+            n.rotationQuaternion = null;
+            n.rotation.copyFrom(base);
             const b = {
-                noeud: n, q0: (n.rotationQuaternion ?? Quaternion.FromEulerVector(n.rotation)).clone(), y0: n.position.y,
-                phase: phaseDe(n.position.x, n.position.z), ampleur: voilier ? 0.35 : 1, enfants: n.getChildMeshes(),
-                pavillons: [], bouge: false,
+                noeud: n, base, y0: n.position.y, phase: phaseDe(n.position.x, n.position.z), ampleur: voilier ? 0.35 : 1,
+                enfants: n.getChildMeshes(), pavillons: [], bouge: false,
             };
-            n.rotationQuaternion = b.q0.clone();
             if (n.isWorldMatrixFrozen) n.unfreezeWorldMatrix();
             if (voilier) {
                 // Flamme en haut du grand mât (hauteur de coque() de outils/blender/marseille.py)
@@ -86,9 +89,9 @@ export function creerVie(scene, { plan, perso, sol, lineaire, decors = [] }) {
     const vapeurs = vie.vapeurs.map((v, i) => {
         const noeud = construireVapeur(scene, i, matieresVapeur);
         noeud.position.set(v.x, 0, v.z);
-        noeud.rotationQuaternion = Quaternion.RotationAxis(Vector3.Up(), v.angle);
+        noeud.rotation.y = v.angle;
         const b = {
-            noeud, q0: noeud.rotationQuaternion.clone(), y0: 0, phase: phaseDe(v.x, v.z), ampleur: 0.25,
+            noeud, base: noeud.rotation.clone(), y0: 0, phase: phaseDe(v.x, v.z), ampleur: 0.25,
             enfants: noeud.getChildMeshes(), pavillons: [], bouge: false,
         };
         const p = pavillon.createInstance(`pavillon-vapeur-${i}`);
@@ -99,7 +102,8 @@ export function creerVie(scene, { plan, perso, sol, lineaire, decors = [] }) {
         // Haut de la cheminée, dans le monde (le tangage, faible, est négligé)
         return { x: v.x + Math.sin(v.angle) * 1, z: v.z + Math.cos(v.angle) * 1, y: 10.2 };
     });
-    const fumee = vapeurs.length ? CreateSphere('fumee', { diameter: 1, segments: 6 }, scene) : null;
+    // Bouffées : des cubes, comme le reste du décor (et aucun constructeur de plus dans le moteur, vendor-babylon)
+    const fumee = vapeurs.length ? CreateBox('fumee', { size: 1 }, scene) : null;
     const bouffees = [];
     if (fumee) {
         fumee.material = matiere('fumee', couleurs.fumee ?? [128, 124, 120], 0.55);
@@ -176,8 +180,7 @@ export function creerVie(scene, { plan, perso, sol, lineaire, decors = [] }) {
 
     const poserBateau = (b, secondes) => {
         const h = balancement(secondes, b.phase, { ampleur: b.ampleur, reduit });
-        Quaternion.RotationYawPitchRollToRef(0, h.tangage, h.roulis, tmp);
-        b.q0.multiplyToRef(tmp, b.noeud.rotationQuaternion);
+        b.noeud.rotation.set(b.base.x + h.tangage, b.base.y, b.base.z + h.roulis);
         b.noeud.position.y = b.y0 + h.pilonnement;
         b.noeud.computeWorldMatrix(true);
         for (const e of b.enfants) {
@@ -185,7 +188,6 @@ export function creerVie(scene, { plan, perso, sol, lineaire, decors = [] }) {
         }
         for (const p of b.pavillons) p.rotation.y = claquement(secondes, b.phase, { reduit });
     };
-    const tmp = new Quaternion();
 
     /** À chaque image : `secondes` depuis le début, `camera` { x, z } (position de la caméra). */
     const image = (secondes, camera) => {
@@ -215,6 +217,7 @@ export function creerVie(scene, { plan, perso, sol, lineaire, decors = [] }) {
         for (const { c, k, m } of bouffees) {
             const f = bouffee(k, BOUFFEES, secondes, { reduit });
             m.position.set(c.x + VENT.x * f.derive, c.y + f.montee, c.z + VENT.z * f.derive);
+            m.rotation.y = k; // cubes pas tous alignés
             m.scaling.setAll(Math.max(0.01, f.taille));
         }
     };
@@ -228,9 +231,9 @@ export function creerVie(scene, { plan, perso, sol, lineaire, decors = [] }) {
     };
 }
 
-/** Flamme : un triangle long, fixé au mât par son bord gauche (il tourne autour), visible des deux côtés. */
+/** Flamme : une toile mince, fixée au mât par son bord (elle tourne autour). */
 function creerPavillon(scene, matiere) {
-    const p = CreatePlane('pavillon', { width: 2.4, height: 1, sideOrientation: Mesh.DOUBLESIDE }, scene);
+    const p = CreateBox('pavillon', { width: 2.4, height: 1, depth: 0.04 }, scene);
     p.bakeTransformIntoVertices(Matrix.Translation(1.2, 0, 0));
     p.material = matiere;
     p.isPickable = false;
@@ -262,11 +265,7 @@ function construireVapeur(scene, i, { coque, superstructure, cheminee }) {
         b.position.set(x, y, z);
         return b;
     };
-    const cylindre = (nom, d, h, [x, y, z]) => {
-        const c = CreateCylinder(nom, { diameter: d, height: h, tessellation: 12 }, scene);
-        c.position.set(x, y, z);
-        return c;
-    };
+    const cylindre = (nom, d, h, centre) => boite(nom, [d, h, d], centre); // cheminée et mâts carrés, comme le décor
     const fusion = (morceaux, m) => {
         const f = Mesh.MergeMeshes(morceaux, true, true);
         f.material = m;
@@ -283,7 +282,7 @@ function construireVapeur(scene, i, { coque, superstructure, cheminee }) {
     ], coque);
     const blanc = fusion([boite('vapeur-rouf', [5, 2.2, 13], [0, 3.4, -1])], superstructure);
     const rouge = fusion([cylindre('vapeur-cheminee', 1.8, 5.2, [0, 6.6, 1])], cheminee);
-    const noeud = new TransformNode(`vapeur-${i}`, scene);
+    const noeud = new Mesh(`vapeur-${i}`, scene);
     for (const m of [noir, blanc, rouge]) {
         m.parent = noeud;
         m.isPickable = false;

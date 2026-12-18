@@ -34,13 +34,13 @@ import { fusionnerReliefs, hauteurSol, lireTerrain } from '../logique/terrain.js
 import { indexer } from '../logique/grille.js';
 import { aBord, lireFerry, positionBateau } from '../logique/ferry.js';
 import { eclat, homothetie } from '../logique/lointain.js';
-import { creerVie } from './vie.js';
 import {
     lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe, quartiersEnDetail,
 } from '../logique/quartiers.js';
 import {
     HAUTEUR_TETE, arreterGuide, faireGeste, guider, nouveauCompagnon, pasCompagnon,
 } from '../logique/compagnon.js';
+import { creerVie } from './vie.js';
 
 const MODELES = ['modeles/personnage.glb', 'modeles/objets.glb'];
 /** Compagnon de voyage (#484), chargé avec les autres modèles quand il est là (voyage seul). */
@@ -257,7 +257,9 @@ export async function creerMonde(canvas, {
 
     // Vie de la ville (#494, src/scene/vie.js) : passants, bateaux qui tanguent, pavillons, vapeurs, mouettes
     // `sansVie` (`?sansvie`, essais) : sans elle, pour mesurer son coût
-    const vieVille = plan.vie && !sansVie ? creerVie(scene, { plan, perso, sol, lineaire, decors: conteneurs.slice(0, decors.length) }) : null;
+    const vieVille = plan.vie && !sansVie ? creerVie(scene, {
+        plan, perso, sol, lineaire, decors: conteneurs.slice(0, decors.length), babylon: { Matrix, CreateBox, Mesh, PBRMaterial },
+    }) : null;
 
     // Ferry-boat (#492, src/logique/ferry.js) : un bateau fait de boîtes (coque, pont, tendelet sur quatre montants),
     // à quai au premier embarcadère, puis là où il a accosté

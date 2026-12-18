@@ -789,7 +789,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   `outils/blender/marseille.py`, y compris ceux d'un quartier chargé plus tard) **tanguent** (roulis, tangage,
   pilonnement, déphasés par bateau ; les grands voiliers moins) à moins de 110 m de la caméra, figés droits au-delà ;
   une flamme claque au vent en haut du grand mât de chaque voilier et à l'arrière des vapeurs ; les **mouettes**
-  planent en rond ; la **fumée** des vapeurs (7 bouffées par cheminée) monte, grossit, dérive sous le vent et se
+  planent en rond ; la **fumée** des vapeurs (7 bouffées cubiques par cheminée) monte, grossit, dérive sous le vent et se
   dissout ; l'**eau qui scintille** reste l'effet des crans « haute » et « moyenne » (#373).
 - **Mouvements réduits** (`prefers-reduced-motion` ou réglage du menu) : passants **immobiles** à leur place, au
   repos ; bateaux droits et pavillons arrêtés ; pas de mouettes ; panache de fumée figé.
@@ -799,10 +799,11 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   | | Sans la vie de la ville | Avec |
   |---|---|---|
   | Ordinateur 1280 × 800, « haute » | 60 i/s (≈ 405 sans synchronisation verticale), 1,5 ms de processeur par image | 60 i/s (≈ 290), 2,5 ms |
-  | Téléphone émulé 812 × 375, processeur ralenti 4 fois, « basse » | 30 i/s (le plafond), 6,1 ms | 30 i/s (le plafond), 8,5 à 9 ms |
+  | Téléphone émulé 812 × 375, processeur ralenti 4 fois, « basse » | 30 i/s (le plafond), 6,1 ms | 30 i/s (le plafond), 8,2 ms |
 
   Le surcoût vient surtout des cinq squelettes animés et des instances (une par passant après fusion des pièces : avec
-  une instance par pièce, 3 ms sur ordinateur). Non mesuré : un vrai téléphone.
+  une instance par pièce, 3 ms sur ordinateur). Le moteur `vendor-babylon` du build ne change pas (`src/scene/vie.js` reçoit
+  ses classes de `monde.js`). Non mesuré : un vrai téléphone.
 - **Tests** : `tests/vie.test.js` (nombre de passants et de mouettes selon le cran, mouvements réduits : foule
   immobile, bateaux et pavillons arrêtés, fumée figée ; aller-retour sur un trajet et cap ; houle bornée ; vol en rond ;
   bouffée ; lecture sûre de `vie` ; Marseille : trajets libres d'obstacles et vapeurs dans l'eau sur les vrais

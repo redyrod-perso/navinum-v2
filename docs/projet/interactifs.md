@@ -1312,7 +1312,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   fumée, mouettes. Nombre selon le cran de qualité : passants 32 / 20 / 12 / 6, mouettes 10 / 6 / 4 / 0.
   Mouvements réduits : foule immobile, bateaux et pavillons arrêtés, pas de mouettes, fumée figée. Mesures
   (`?sansvie` pour comparer) : ordinateur 60 i/s (1,5 → 2,5 ms de processeur par image), téléphone émulé 30 i/s, le
-  plafond (6,1 → 8,5 ms). Tests : `tests/vie.test.js` (nombre selon le cran, arrêt en mouvements réduits, trajets
+  plafond (6,1 → 8,2 ms). Tests : `tests/vie.test.js` (nombre selon le cran, arrêt en mouvements réduits, trajets
   libres d'obstacles et vapeurs dans l'eau sur les vrais terrains). Manifeste 0.23.0. **Socle : rien.**
 
 ### Emplacement des interactifs (#116)
