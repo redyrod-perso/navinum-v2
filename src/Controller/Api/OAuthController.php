@@ -12,6 +12,7 @@ use Psr\Cache\CacheItemPoolInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use App\Portail\Retour;
@@ -27,18 +28,26 @@ use Symfony\Component\Uid\Uuid;
  * visiteur que les autres modes ; un invité connecté devient le compte (mêmes XP et médailles).
  *
  * 1. GET  /api/visiteur/oauth/fournisseurs           → fournisseurs actifs `[{nom, libelle}]`
- * 2. POST /api/visiteur/oauth/{nom}/demarrer {retour} (Bearer d'un invité facultatif) → `{url}` du fournisseur
- * 3. GET  /api/visiteur/oauth/{nom}/retour?code&state  (appelée par le fournisseur) → redirection vers
- *    `retour#navinum-oauth=<code à usage unique>` (ou `#navinum-oauth-erreur=<CODE>`)
+ * 2. POST /api/visiteur/oauth/{nom}/demarrer {retour} (Bearer d'un invité facultatif) → `{url}` où envoyer le joueur
+ *    (étape 2 bis sur ce site, puis le fournisseur)
+ * 2 bis. GET /api/visiteur/oauth/{nom}/aller?d       → lie la connexion à ce navigateur (cookie), puis redirection
+ *    vers le fournisseur (#478)
+ * 3. GET  /api/visiteur/oauth/{nom}/retour?code&state  (appelée par le fournisseur, même navigateur) → redirection vers
+ *    `retour#navinum-oauth=<code à usage unique>` (ou `#navinum-oauth-erreur=<CODE>`) ; connexion refusée (2 bis ou 3 :
+ *    autre navigateur, état déjà utilisé ou expiré) → `retour#navinum-oauth-erreur=CONNEXION_INTERROMPUE`, ou la page
+ *    de connexion du portail si la page de départ est inconnue (#478)
  * 4. POST /api/visiteur/oauth/echange {code}           → `{visiteur, token, expiresAt, appareil}` (une seule fois, 2 min)
  *
- * Sécurité : `state` signé et limité à 10 min, adresse de retour sur le même site uniquement, jeton jamais
- * dans une URL (seulement un code d'échange à usage unique).
+ * Sécurité : `state` signé, limité à 10 min et lié au navigateur qui a commencé la connexion, adresse de retour sur
+ * le même site uniquement, jeton jamais dans une URL (seulement un code d'échange à usage unique).
  */
 #[Route('/api/visiteur/oauth', name: 'api_visiteur_oauth_')]
 final class OAuthController extends AbstractController
 {
     private const ECHANGE_DUREE = 120;
+    /** Cookie qui lie une connexion en cours au navigateur qui l'a commencée (#478). */
+    private const COOKIE = 'navinum_oauth';
+    private const CHEMIN = '/api/visiteur/oauth';
 
     public function __construct(
         private readonly FournisseursOAuth $fournisseurs,
@@ -77,26 +86,61 @@ final class OAuthController extends AbstractController
             return new JsonResponse(['error' => 'Adresse de retour invalide (même site uniquement).', 'code' => 'VALIDATION'], 400);
         }
         $session = $this->tokens->session(VisiteurToken::bearer($request));
-        $etat = $this->etats->signer([
+        $demande = $this->etats->signer([
+            'e' => 'demande',
             'f' => $nom,
             'r' => $retour,
             'v' => null !== $session ? $session['appareil']->getVisiteur()->getId()->toRfc4122() : null,
             'm' => false !== (\is_array($data) ? ($data['memoriser'] ?? true) : true), // borne : rien conservé sur l'appareil
         ]);
 
-        return $this->json(['url' => $fournisseur->urlAutorisation($etat, $this->redirection($nom))]);
+        return $this->json(['url' => $this->generateUrl('api_visiteur_oauth_aller', ['nom' => $nom, 'd' => $demande], UrlGeneratorInterface::ABSOLUTE_URL)]);
+    }
+
+    /**
+     * Étape ouverte par le navigateur du joueur : un cookie aléatoire (HttpOnly) lie la connexion à ce navigateur,
+     * le `state` envoyé au fournisseur n'en porte que l'empreinte (#478).
+     */
+    #[Route('/{nom}/aller', name: 'aller', requirements: ['nom' => '[a-z]+'], methods: ['GET'])]
+    public function aller(string $nom, Request $request, Retour $retours): Response
+    {
+        $d = (string) $request->query->get('d', '');
+        $demande = $this->etats->lire($d);
+        if (null === $demande || 'demande' !== ($demande['e'] ?? null) || ($demande['f'] ?? null) !== $nom || null === ($fournisseur = $this->fournisseurs->get($nom))) {
+            return $this->interrompue($request, $retours, $d);
+        }
+        $lien = bin2hex(random_bytes(32));
+        $etat = $this->etats->signer([
+            'e' => 'etat',
+            'f' => $nom,
+            'r' => $demande['r'] ?? null,
+            'v' => $demande['v'] ?? null,
+            'm' => $demande['m'] ?? true,
+            'b' => hash('sha256', $lien),
+        ]);
+        $reponse = new RedirectResponse($fournisseur->urlAutorisation($etat, $this->redirection($nom)));
+        // Lax : envoyé au retour du fournisseur (navigation de premier niveau), jamais lisible par une page
+        $reponse->headers->setCookie(Cookie::create(self::COOKIE, $lien, time() + EtatOAuth::DUREE, self::CHEMIN, null, $request->isSecure(), true, false, Cookie::SAMESITE_LAX));
+        $reponse->headers->set('Cache-Control', 'no-store');
+
+        return $reponse;
     }
 
     #[Route('/{nom}/retour', name: 'retour', requirements: ['nom' => '[a-z]+'], methods: ['GET'])]
-    public function retourFournisseur(string $nom, Request $request): Response
+    public function retourFournisseur(string $nom, Request $request, Retour $retours): Response
     {
-        $etat = $this->etats->lire((string) $request->query->get('state', ''));
-        if (null === $etat || ($etat['f'] ?? null) !== $nom || null === ($fournisseur = $this->fournisseurs->get($nom))) {
-            return new JsonResponse(['error' => 'Connexion expirée ou invalide : recommencez.', 'code' => 'NON_IDENTIFIE'], 400);
+        $state = (string) $request->query->get('state', '');
+        $etat = $this->etats->lire($state);
+        $lien = $request->cookies->get(self::COOKIE);
+        if (null === $etat || 'etat' !== ($etat['e'] ?? null) || ($etat['f'] ?? null) !== $nom || null === ($fournisseur = $this->fournisseurs->get($nom))
+            || !\is_string($lien) || !\is_string($etat['b'] ?? null) || !hash_equals($etat['b'], hash('sha256', $lien))) {
+            // Cookie absent ou d'une autre connexion (la dernière commencée l'emporte : il n'est pas effacé), état
+            // déjà utilisé, expiré ou falsifié, autre navigateur : rien n'est échangé avec le fournisseur
+            return $this->interrompue($request, $retours, $state);
         }
         $retour = (string) $etat['r'];
         if ($request->query->has('error') || !$request->query->has('code')) {
-            return new RedirectResponse($retour.'#navinum-oauth-erreur=CONNEXION_ANNULEE');
+            return self::sansLien($request, new RedirectResponse($retour.'#navinum-oauth-erreur=CONNEXION_ANNULEE'));
         }
 
         try {
@@ -104,7 +148,7 @@ final class OAuthController extends AbstractController
         } catch (\Throwable $e) {
             $this->logger->warning('Connexion OAuth impossible', ['fournisseur' => $nom, 'erreur' => $e->getMessage()]);
 
-            return new RedirectResponse($retour.'#navinum-oauth-erreur=SERVEUR');
+            return self::sansLien($request, new RedirectResponse($retour.'#navinum-oauth-erreur=SERVEUR'));
         }
         $invite = null;
         if (\is_string($etat['v'] ?? null)) {
@@ -112,7 +156,7 @@ final class OAuthController extends AbstractController
         }
         $visiteur = $this->connexions->visiteur($nom, $identite, $invite);
         if (!$visiteur->isActive()) {
-            return new RedirectResponse($retour.'#navinum-oauth-erreur=NON_AUTORISE');
+            return self::sansLien($request, new RedirectResponse($retour.'#navinum-oauth-erreur=NON_AUTORISE'));
         }
 
         [$appareil, $secret] = $this->tokens->creerAppareil($visiteur);
@@ -130,7 +174,31 @@ final class OAuthController extends AbstractController
             'appareil' => $secret,
         ] + $session)->expiresAfter(self::ECHANGE_DUREE));
 
-        return new RedirectResponse($retour.'#navinum-oauth='.$code);
+        return self::sansLien($request, new RedirectResponse($retour.'#navinum-oauth='.$code));
+    }
+
+    /**
+     * Connexion refusée (#478) : retour sur la page où elle a commencé, avec `#navinum-oauth-erreur=CONNEXION_INTERROMPUE`
+     * (lu par `api.auth.retourConnexion()`). Page de départ lue dans l'état signé, même expiré, et vérifiée de nouveau
+     * comme au démarrage ; inconnue ou hors des sites de Navinum : page de connexion du portail.
+     */
+    private function interrompue(Request $request, Retour $retours, string $etat): Response
+    {
+        $donnees = $this->etats->lire($etat, memeExpire: true);
+        $retour = self::retour($request, $donnees['r'] ?? null, $retours)
+            ?? $this->generateUrl('portail_connexion', [], UrlGeneratorInterface::ABSOLUTE_URL);
+        $reponse = new RedirectResponse($retour.'#navinum-oauth-erreur=CONNEXION_INTERROMPUE');
+        $reponse->headers->set('Cache-Control', 'no-store');
+
+        return $reponse;
+    }
+
+    /** Le lien au navigateur ne sert qu'une fois : effacé dès que le fournisseur a renvoyé un état reconnu. */
+    private static function sansLien(Request $request, Response $reponse): Response
+    {
+        $reponse->headers->clearCookie(self::COOKIE, self::CHEMIN, null, $request->isSecure(), true, Cookie::SAMESITE_LAX);
+
+        return $reponse;
     }
 
     #[Route('/echange', name: 'echange', methods: ['POST'])]
@@ -147,7 +215,6 @@ final class OAuthController extends AbstractController
         return $this->json($item->get());
     }
 
-    /** Adresse de retour autorisée : chemin relatif ou adresse absolue du même site. */
     /** Adresse de retour : ce site, ou une page du sous-domaine des interactifs (#118). */
     private static function retour(Request $request, mixed $retour, Retour $retours): ?string
     {

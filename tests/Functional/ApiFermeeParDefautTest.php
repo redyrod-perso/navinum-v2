@@ -65,6 +65,7 @@ class ApiFermeeParDefautTest extends WebTestCase
         'api_visiteur_invite POST' => self::CONNEXION.' (joueur invité), débit limité par adresse',
         'api_visiteur_mot_de_passe_oublie POST' => self::CONNEXION,
         'api_visiteur_mot_de_passe_reinitialiser POST' => self::CONNEXION.' (lien reçu par e-mail)',
+        'api_visiteur_oauth_aller GET' => self::CONNEXION.' (OAuth : lien au navigateur, puis fournisseur)',
         'api_visiteur_oauth_demarrer POST' => self::CONNEXION.' (OAuth)',
         'api_visiteur_oauth_fournisseurs GET' => self::CONNEXION.' (fournisseurs OAuth réglés)',
         'api_visiteur_oauth_retour GET' => self::CONNEXION.' (retour du fournisseur OAuth)',
