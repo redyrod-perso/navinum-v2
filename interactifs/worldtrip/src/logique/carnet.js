@@ -12,17 +12,25 @@
  * quelle (aucune mission).
  * Version 4 (#484) : la même, plus `options.parleSeul` (le compagnon parle de lui-même, vrai par défaut). La version 3
  * est relue telle quelle (réglage par défaut).
+ * Version 5 (#492) : la même, plus `carnet.decouverts` : lieux nommés d'une grande scène découverts à pied (plan,
+ * `lieux` ; src/logique/carte.js), destinations possibles du voyage rapide. En mémoire, un masque de bits par
+ * destination, dans l'ordre du voyage (bit i : i-ième lieu de sa scène ; 13 lieux sur Marseille tiennent en 2 octets
+ * au lieu de 250) : `decouverts: [8191, 0]`. Dans le jeu, des clés « rang/lieu » ('0/hotel-de-ville'). Les lieux d'une
+ * scène ne se réordonnent donc pas (on en ajoute à la fin ; au plus MAX_LIEUX). La version 4 est relue telle quelle
+ * (aucun lieu découvert).
  * Version 1 (lot 1, #373) relue : { version: 1, carnet: { lieux: ['marche'], objets: ['objet1', 'objet2'] } }.
  */
 import { borner, lireSuivi, suiviAEcrire } from './missions.js';
 import { REGLAGES } from './qualite.js';
 
-export const VERSION = 4;
+export const VERSION = 5;
 /** Taille gardée sous la limite de Navinum (4 096 octets de JSON). */
 export const TAILLE_MEMOIRE = 4000;
 /** Version 1 : le marché et ses deux objets, aux emplacements du lot 1. */
 const LOT1 = { lieu: 'marche', objets: { objet1: 'devant-citrons', objet2: 'pres-fontaine' } };
 export const SENSIBILITES = [1, 2, 3, 4, 5];
+/** Lieux nommés d'une scène gardés dans le masque de bits de la mémoire (version 5). */
+export const MAX_LIEUX = 30;
 
 export const OPTIONS_PAR_DEFAUT = {
     qualite: 'auto',
@@ -40,13 +48,34 @@ export const OPTIONS_PAR_DEFAUT = {
 /** Clé d'une destination du voyage (lieu du carnet) et d'un objet de cette destination. */
 export const cleLieu = (destination) => `${destination.rang}/${destination.scene.id}`;
 export const cleObjet = (destination, emplacement) => `${cleLieu(destination)}/${emplacement}`;
+/** Clé d'un lieu nommé découvert (#492) : rang de la destination et identifiant du lieu de sa scène. */
+export const cleDecouvert = (destination, lieu) => `${destination.rang}/${lieu}`;
 
 /** Tous les lieux et objets du voyage, dans l'ordre du jeu. */
 export function clesDuVoyage(voyage) {
     return {
         lieux: voyage.map(cleLieu),
         objets: voyage.flatMap((d) => d.points.filter((p) => p.type === 'objet').map((p) => cleObjet(d, p.id))),
+        decouverts: voyage.flatMap((d) => lieuxDe(d).map((l) => cleDecouvert(d, l.id))),
     };
+}
+
+/** Lieux nommés de la scène d'une destination gardés en mémoire (les MAX_LIEUX premiers). */
+const lieuxDe = (d) => (Array.isArray(d.scene.lieux) ? d.scene.lieux : []).slice(0, MAX_LIEUX);
+
+/** Masques de bits de la mémoire → clés « rang/lieu » ; une valeur abîmée ne découvre rien. */
+function lireDecouverts(masques, voyage) {
+    if (!Array.isArray(masques)) return [];
+    return voyage.flatMap((d, rang) => {
+        const m = masques[rang];
+        if (!Number.isInteger(m) || m < 0) return [];
+        return lieuxDe(d).filter((_, i) => Math.floor(m / 2 ** i) % 2 === 1).map((l) => cleDecouvert(d, l.id));
+    });
+}
+
+/** Clés « rang/lieu » → un masque de bits par destination du voyage. */
+function masquesDecouverts(cles, voyage) {
+    return voyage.map((d) => lieuxDe(d).reduce((m, l, i) => (cles.includes(cleDecouvert(d, l.id)) ? m + 2 ** i : m), 0));
 }
 
 const listeConnue = (valeur, connus) => (Array.isArray(valeur) ? connus.filter((id) => valeur.includes(id)) : []);
@@ -66,13 +95,17 @@ export function lireMemoire(memoire, voyage) {
     const m = memoire && typeof memoire === 'object' ? memoire : {};
     const o = m.options && typeof m.options === 'object' ? m.options : {};
     const connus = clesDuVoyage(voyage);
-    const recente = [2, 3, VERSION].includes(m.version);
+    const recente = [2, 3, 4, VERSION].includes(m.version);
     const lu = recente ? (m.carnet && typeof m.carnet === 'object' ? m.carnet : {}) : carnetLot1(m.carnet, voyage);
     const destination = recente && Number.isInteger(m.destination) && m.destination >= 0 && m.destination < voyage.length
         ? m.destination : 0;
     return {
-        missions: lireSuivi(m.version === 3 || m.version === VERSION ? m.missions : null, voyage),
-        carnet: { lieux: listeConnue(lu.lieux, connus.lieux), objets: listeConnue(lu.objets, connus.objets) },
+        missions: lireSuivi([3, 4, VERSION].includes(m.version) ? m.missions : null, voyage),
+        carnet: {
+            lieux: listeConnue(lu.lieux, connus.lieux),
+            objets: listeConnue(lu.objets, connus.objets),
+            decouverts: m.version === VERSION ? lireDecouverts(lu.decouverts, voyage) : [],
+        },
         destination,
         options: {
             qualite: REGLAGES.includes(o.qualite) ? o.qualite : OPTIONS_PAR_DEFAUT.qualite,
@@ -85,12 +118,15 @@ export function lireMemoire(memoire, voyage) {
     };
 }
 
-/** { carnet, destination, options, missions } → objet à écrire par api.memoire.ecrire(), sous TAILLE_MEMOIRE. */
-export function memoireAEcrire({ carnet, destination, options, missions }) {
+/**
+ * { carnet, destination, options, missions, voyage } → objet à écrire par api.memoire.ecrire(), sous TAILLE_MEMOIRE.
+ * `voyage` (#492) : pour les masques des lieux découverts (sans lui, aucun n'est écrit).
+ */
+export function memoireAEcrire({ carnet, destination, options, missions, voyage = [] }) {
     return borner({
         version: VERSION,
         destination,
-        carnet: { lieux: [...carnet.lieux], objets: [...carnet.objets] },
+        carnet: { lieux: [...carnet.lieux], objets: [...carnet.objets], decouverts: masquesDecouverts(carnet.decouverts ?? [], voyage) },
         options: { ...options },
         missions: suiviAEcrire(missions ?? { reussies: [], enCours: null }),
     }, TAILLE_MEMOIRE);
@@ -104,6 +140,19 @@ export function visiter(carnet, destination, voyage) {
 export function ramasser(carnet, destination, emplacement, voyage) {
     const cle = cleObjet(destination, emplacement);
     return { ...carnet, objets: clesDuVoyage(voyage).objets.filter((id) => id === cle || carnet.objets.includes(id)) };
+}
+
+/** Lieux nommés `ids` de `destination` découverts (#492, sans doublon, dans l'ordre du voyage). Rend un nouveau carnet. */
+export function decouvrir(carnet, destination, ids, voyage) {
+    const cles = ids.map((id) => cleDecouvert(destination, id));
+    const deja = carnet.decouverts ?? [];
+    return { ...carnet, decouverts: clesDuVoyage(voyage).decouverts.filter((c) => cles.includes(c) || deja.includes(c)) };
+}
+
+/** Lieux nommés de `destination` déjà découverts : leurs identifiants (plan, `lieux`). */
+export function decouvertsDe(carnet, destination) {
+    const prefixe = `${destination.rang}/`;
+    return (carnet.decouverts ?? []).filter((c) => c.startsWith(prefixe)).map((c) => c.slice(prefixe.length));
 }
 
 /** Objets de `destination` déjà dans le carnet : leurs identifiants de points (emplacements). */

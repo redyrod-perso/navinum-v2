@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img" aria-label="Dessin : une caisse de poissons">
+  <!-- WorldTrip (#493) : dessin de la forme « poissons », CC0 (voir LICENCE-GRAPHISMES.md) -->
+  <ellipse cx="82" cy="108" rx="62" ry="8" fill="#c4ad86"/>
+  <g stroke="#3a2a1a" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M46 58 q14 -12 30 0 l8 -6 v14 l-8 -6 q-16 12 -30 0 z" fill="#9fb3b8"/>
+    <path d="M80 52 q14 -12 30 0 l8 -6 v14 l-8 -6 q-16 12 -30 0 z" fill="#c8553d"/>
+    <path d="M62 66 q14 -12 30 0 l8 -6 v14 l-8 -6 q-16 12 -30 0 z" fill="#9fb3b8"/>
+    <path d="M24 66 h112 l-6 38 h-100 z" fill="#b98a5a"/>
+    <path d="M27 80 h106 M29 92 h102" fill="none"/>
+  </g>
+</svg>

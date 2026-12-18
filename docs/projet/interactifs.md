@@ -1130,7 +1130,7 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
   chargement et retrait du jeu de données) ; `JeuMalleARangerGamificationTest` (XP et médailles sur les valeurs du
   serveur, jamais celles du navigateur).
 
-### WorldTrip (#373, lots 1 à 5)
+### WorldTrip (#373, lots 1 à 5 ; lot 7 en cours)
 
 Voyages éducatifs en 3D (12-18 ans) : `interactifs/worldtrip`, identifiant `321b5d33-b5da-446b-9b93-089f113df25a`,
 moteur **Babylon.js** (kit : « Babylon.js pour la 3D », #372). Lot 1 : un joueur explore une destination, « Le
@@ -1165,8 +1165,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   du départ à portée de chaque emplacement, tous occupés. Rosa et les deux objets sont replacés sur les emplacements du
   marché.
 - **Lot 2, partie 2/2 (#387) : le voyage réglé dans l'admin**, sans code ni build. Configuration `destinations` (1 à 3,
-  jouées dans l'ordre) : scène du catalogue, titre, texte d'accueil, 0 à 4 PNJ (emplacement, nom, métier, apparence
-  parmi 5, réplique, 2 choix et leurs 2 réponses) et 0 à 6 objets (emplacement, nom, texte, forme parmi 6, image de la
+  jouées dans l'ordre) : scène du catalogue, titre, texte d'accueil, 0 à 4 PNJ (16 depuis #488) (emplacement, nom, métier, apparence
+  parmi 5 (12 depuis #493), réplique, 2 choix et leurs 2 réponses) et 0 à 6 objets (24 depuis #488) (emplacement, nom, texte, forme parmi 6 (9 depuis #493), image de la
   médiathèque facultative, sinon le dessin de la forme). Par défaut, le voyage du lot 1. Le schéma est construit à
   partir du catalogue (`node outils/schema.js`, test de cohérence) ; emplacements en une seule liste « Scène ·
   libellé » (pas de `oneOf` par scène : voir le kit, « Une image de la médiathèque dans un `oneOf` »). Le jeu revérifie
@@ -1175,7 +1175,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   rangé par destination ; mémoire **version 2** (objets identifiés par destination et emplacement, reprise à la
   destination en cours ; la version 1 du lot 1 est relue). Correctif : un trajet « Autour de moi » de plusieurs étapes
   n'est plus abandonné 1,5 s après la première (`suivreTrajet()`, testé dans chaque scène pleine).
-- **Lot 3, partie 1/2 (#392) : missions**, réglées dans l'admin (`destinations[].missions`, 0 à 3 par destination).
+- **Lot 3, partie 1/2 (#392) : missions**, réglées dans l'admin (`destinations[].missions`, 0 à 3 par destination ; 4 depuis #493).
   Une mission est confiée par un PNJ de la destination (titre, introduction, conclusion) et compte 1 à 5 étapes jouées
   dans l'ordre : **quiz** (une question, 2 à 4 choix, posée par un PNJ ou devant un objet) ou **dialogue** (une
   réplique du PNJ, 2 à 4 réponses du joueur, chacune avec sa réaction publique). **Une mission = une partie solo** dont
@@ -1251,6 +1251,114 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   réactions aux verdicts (bravo, encouragement, « Tu veux un indice ? » à la 2e erreur) et danse à la fin, aide
   proposée au joueur immobile 45 s ; menu « Le compagnon parle de lui-même » (mémoire version 4). XP identiques avec
   ou sans compagnon (`JeuWorldTripGamificationTest`), `replique` sans solution (`JeuWorldTripMissionsTest`).
+- **Lot 7, partie 1/8 (#487) : Marseille vers 1880, chaîne IGN** : `outils/ign/extraire.py` (données ouvertes de
+  l'IGN, extrait versionné) puis `blender -b -P outils/blender/marseille.py` produisent, pour trois quartiers
+  (`outils/ign/quartiers.json`), un modèle détaillé, un modèle allégé (`KHR_mesh_quantization`, objets répétés en
+  instances) et un terrain binaire (relief, obstacles polygonaux ; `lireTerrain()`), reproductibles à l'octet. Ces
+  ressources lourdes sont **hors Git**, publiées par `bin/publier-ressources` (#485, manifeste 0.12.0) et chargées
+  par `api.ressources.url()` ; Q1 détaillé : 8,3 Mo, 2,2 Mo transférés en gzip. Aucun changement du socle.
+  Régénérer : `interactifs/worldtrip/outils/README.md`.
+- **Lot 7, partie 2/8 (#488, partie 1/2) : Marseille jouable, scène et collisions** : la scène `marseille` entre au
+  catalogue (10 emplacements autour du quai des Belges, sortie au bord du quai ; manifeste 0.13.0). Les obstacles (près
+  de 5 000 avec les terrains) sont rangés dans une grille de cases de 8 m (`src/logique/grille.js`) : déplacement,
+  trajets et caméra ne testent que les cases voisines. `chemin()` reste dans la boîte départ-cible élargie de 40 m ;
+  « Autour de moi » se limite à 60 m. Le voyage accepte 16 PNJ et 24 objets par destination (une petite scène reste
+  bornée par ses emplacements). Tests sur les vrais terrains, s'ils sont générés : du quai des Belges au fort
+  Saint-Jean et jusqu'aux pentes du Panier sans traverser bâtiment ni mer, en suivant le sol. Aucun changement du
+  socle.
+- **Lot 7, partie 2/8 (#488, partie 2/2) : quartiers à la demande, quartiers fermés** : le quartier du joueur et ceux
+  à moins de 150 m en détail, les autres allégés (au départ : Q1 détaillé, 10,6 Mo au lieu de 15,3) ; les autres
+  versions se chargent en arrière-plan, matières compilées avant la bascule ; écran de chargement du quartier (Mo
+  reçus) si le joueur y entre avant. `ouvreApres` du plan ferme un quartier jusqu'à la n-ième mission réussie de la
+  destination (Q2 après la 1re, Q3 après la 2e) : décor visible, polygone infranchissable, barrière d'octroi sur
+  chaque passage, bulle « s'ouvre après la mission … » et « Voir sur la carte » (la carte agrandie depuis #492).
+  Logique dans `src/logique/quartiers.js`, testée ; manifeste 0.14.0. Aucun changement du socle.
+- **Lot 7, partie 3/8 (#489, partie 1/2) : rive nord et quais de 1880** : `outils/ign/1880.json`, seule source des
+  écarts à l'IGN, appliqué par `outils/ign/retouches.py` à chaque lecture de l'extrait (modèles et terrains) : rive
+  nord d'avant 1943 redessinée (maisons de la vieille ville tirées à graine fixe, hôtel de ville et églises gardés,
+  tracé provisoire), kiosques, clubs nautiques et pontons d'aujourd'hui retirés. Sources du domaine public citées dans
+  `LICENCE-GRAPHISMES.md`. Marge des trajets portée à 0,35 m (ruelles étroites). Manifeste 0.15.0. Aucun changement du
+  socle.
+- **Lot 7, partie 3/8 (#489, partie 2/2) : reste de la zone et noms de rues de 1880** : Centre Bourse remplacé par le
+  vieux quartier d'avant 1912 (palais de la Bourse gardé), Mucem, villa Méditerranée et tours de plus de 35 m retirés ;
+  `outils/ign/voies.json` (rues nommées d'aujourd'hui, BD TOPO) et la section `rues` de `1880.json` donnent 66 rues sous
+  leur nom de 1880 (provisoires), dans `rues` de l'extrait retouché, pour la mini-carte et les plaques de rue de #492.
+  Manifeste 0.16.0. Aucun changement du socle.
+- **Lot 7, partie 4/8 (#490, partie 1/2) : monuments faits à la main** : section `monuments` de `outils/ign/1880.json`
+  (bâtiments IGN de l'emprise retirés, pièces et murs devenus obstacles des terrains), chaque monument dessiné par son
+  script `outils/blender/monuments/<script>.py` (formes et textures partagées : `monuments/formes.py`) : **fort
+  Saint-Jean** (remparts sur le bord du rocher, porte côté ville, tour du roi René, tour du Fanal et sa lanterne,
+  caserne) et **hôtel de ville** (bossages, arcades, étage à pilastres, balcon, blason, balustrade, toit de tuiles).
+  Q2 : 5,7 → 6,1 Mo (fort +0,23 Mo, hôtel de ville +0,14 Mo). Manifeste 0.17.0. Aucun changement du socle.
+- **Lot 7, partie 4/8 (#490, partie 2/2)** : **Consigne sanitaire** (parloir en arcades, pavillon jaune) et **chantier
+  de la Major** (murs à bandes blanches et vertes, coupoles, tours et tambour dans leurs échafaudages, grue de bois),
+  à la place des bâtiments IGN de leur emprise ; **Notre-Dame-de-la-Garde en silhouette au loin** : monument
+  « lointain » (hors de la zone) dessiné dans son propre modèle (`marseille-lointain.glb`, « lointain » du plan),
+  montré au-delà de la distance d'affichage par une homothétie de centre la caméra (même taille apparente, sans
+  brume, `src/logique/lointain.js`), statue dorée qui brille par éclats avec les effets. Q2 : 6,1 → 6,46 Mo (Consigne
+  +35 ko, Major +0,32 Mo), modèle lointain 39 ko. Manifeste 0.18.0. Aucun changement du socle.
+- **Lot 7, partie 5/8 (#491, partie 1/2) : le quai des Belges et le mobilier de rue**. `marche()` de
+  `outils/blender/marseille.py` : bornes d'amarrage, candélabres, **criée** au retour des pêcheurs (caisses de poissons
+  en relief au sol), deux rangées d'étals face à face (oranges, citrons, épices, café, huile, savon, coquillages ; toile
+  rayée posée à part pour alléger), piles de marchandises débarquées (sacs, tonneaux, caisses d'oranges, coton),
+  charrettes à roues à rayons ; pavés plus doux ; **poteaux des plaques de rue** à 94 des 97 carrefours de
+  `plaques.json` (pas sur un lieu du voyage rapide). Choix provisoire (réponse du musée attendue) : poisson aux halles
+  Delacroix, criée et marchandises du port sur le quai. Trois traverses libres et rien à moins de 1,5 m d'un point du
+  plan (le script lit `plan.json`) ; tout ce mobilier est obstacle (`outils/ign/marche.json`). Q1 détaillé 8,80 → 8,87
+  Mo. Tests : `tests/quai.test.js` (points du plan et trajets des passants libres ; sur les vrais terrains, aucune
+  poche fermée sur le quai, allée et traverses parcourues à pied). Manifeste 0.24.0. **Socle : rien.**
+- **Lot 7, partie 5/8 (#491, partie 2/2) : les halles de Noailles**. `halles()` de `outils/blender/marseille.py` :
+  **halle des Capucins** (piliers de pierre, toit de tuiles ; légumes, fruits, épices) et **halles Delacroix**
+  (colonnes de fonte, toit de zinc ; poissons et coquillages), ouvertes sur les côtés, lanterneau à claire-voie, une
+  rangée d'étals de chaque côté de l'allée centrale. Le bâtiment bas d'aujourd'hui à la place des halles Delacroix est
+  retiré (`1880.json`, règle `halles-delacroix`) ; les quatre emplacements des halles (#493) sont déplacés dans les
+  allées. Piliers et étals sont obstacles (`marche.json` ; étals en polygones tournés). Q1 détaillé 8,87 → 9,29 Mo.
+  Tests : `tests/halles.test.js` (emplacements libres dans les allées ; sur les vrais terrains, aucune poche fermée
+  sous les halles, on y va à pied depuis le lieu « Noailles »). Manifeste 0.25.0. **Socle : rien.**
+- **Lot 7, partie 6/8 (#492, partie 1/2) : mini-carte, voyage rapide, plaques de rue** : plan vu du dessus dessiné par
+  `outils/ign/carte.py` (WebP de 0,66 Mo, ressource publiée hors Git) et `carte` du plan ; mini-carte (ronde en bas à
+  gauche au doigt, en haut à droite à la souris) : joueur, lieux découverts, but de la mission, quartiers fermés
+  hachurés ; carte agrandie (M) qu'on glisse et zoome, liste « Voyage rapide » vers les `lieux` nommés du plan déjà
+  découverts (à moins de 30 m), jamais dans un quartier fermé ; lieux découverts dans la mémoire (version 5, masque de
+  bits par destination) ; plaques de rue émaillées aux 97 carrefours des rues de 1880 (`plaques.json`). Logique dans
+  `src/logique/carte.js`, testée (`tests/carte.test.js`). Manifeste 0.19.0. Aucun changement du socle.
+- **Lot 7, partie 6/8 (#492, partie 2/2) : ferry-boat** : `ferry` du plan (deux embarcadères : passeur, bateau à
+  quai, arrivée ; durée), de l'hôtel de ville à la place aux Huiles en 30 s ; passeur (PNJ) à chaque quai, « Monter à
+  bord », traversée animée (départ et accostage en douceur) qu'on peut passer (bouton, E, Entrée), descente en face,
+  retour par l'autre passeur ; pas de traversée si un quai est dans un quartier fermé ; mouvements réduits : descente
+  directe en face, sans mouvement de caméra imposé. Logique dans `src/logique/ferry.js`, testée
+  (`tests/ferry.test.js`, coque dans l'eau sur les vrais terrains). Manifeste 0.20.0. Aucun changement du socle.
+- **Lot 7, partie 7/8 (#493, partie 1/2) : missions de Marseille vers 1880**, dans le jeu de données (parcours
+  `marseille-1880`, troisième placement de `data/jeux/worldtrip`) : 7 PNJ en costumes de 1880, 6 objets, **4 missions**
+  faites des étapes existantes et jugées par l'épreuve du serveur : *Le passeur de 1880* (Marco, patron du ferry-boat :
+  dialogue, traversée, quiz place aux Huiles), *Les courses du restaurateur* (dialogue, collectes aux halles Delacroix,
+  à la halle des Capucins et sur le quai, dialogue), *La patente de santé* (officier de santé de la Consigne sanitaire :
+  dialogue, quiz libre pratique ou quarantaine, collecte du registre), *Une adresse dans le Panier* (trouver une porte
+  d'après les plaques de rue, quiz sur le nom de la Canebière). Le Panier et l'entrée du port s'ouvrent après la 1re
+  mission réussie, la rive sud après la 2e (`ouvreApres` du plan). Réglages du jeu : 4 missions par destination (au
+  lieu de 3), 10 emplacements de plus sur la scène, apparences de 1880 (accessoires du personnage : chapeau, casquette,
+  foulard, tablier, montrés aux seuls PNJ qui les portent, sac à dos caché), formes `registre`, `poissons`, `cordage`.
+  Correctif : sur une grande scène, PNJ, objets et repères sont posés sur le relief (ils étaient à y = 0, enterrés hors
+  du quai). Textes historiques provisoires, à relire par le musée ; poisson aux halles Delacroix en attendant sa
+  réponse. Tests : `JeuWorldTripMarseilleMissionsTest` (un scénario par mission, voyage cohérent avec la scène, aucun
+  secret public). Manifeste 0.21.0. **Socle : rien.**
+- **Lot 7, partie 7/8 (#493, partie 2/2) : carnet des monuments, Marseille voyage par défaut**. Les `monuments` du plan
+  de la scène (huit à Marseille, chacun lié à un lieu nommé de #492) sont découverts avec leur lieu : leur page entre
+  dans l'onglet « Monuments n/N » du carnet (texte, « Le saviez-vous ? », « Voir sur la carte »). La dernière page du
+  voyage envoie l'événement `monuments.decouverts` `{ scene, decouverts, total }`, déclaré au manifeste : médaille
+  unique « Marseille 1880 » par une règle du manifeste (sans XP, non contrôlée par le serveur). Voyage par défaut
+  (`configSchema`) : Marseille vers 1880, ses PNJ et ses objets, sans les missions (secrètes) ; jeu de données :
+  Marseille premier parcours, le marché et le village restent. Textes provisoires, à relire par le musée. Tests :
+  `tests/monuments.test.js`, `JeuWorldTripGamificationTest`. Manifeste 0.22.0. **Socle : rien.**
+- **Lot 7, partie 8/8 (#494) : vie de la ville**. Section `vie` du plan de la scène (`trajets` des passants, `vapeurs`,
+  cercles des `mouettes`), logique dans `src/logique/vie.js` (testée), affichage dans `src/scene/vie.js`. Marseille :
+  passants en costumes de 1880 sur cinq trajets (quais, Canebière ; instances d'une silhouette animée par costume),
+  barques et voiliers du décor qui tanguent à moins de 110 m de la caméra, flammes au vent, deux vapeurs et leur
+  fumée, mouettes. Nombre selon le cran de qualité : passants 32 / 20 / 12 / 6, mouettes 10 / 6 / 4 / 0.
+  Mouvements réduits : foule immobile, bateaux et pavillons arrêtés, pas de mouettes, fumée figée. Mesures
+  (`?sansvie` pour comparer) : ordinateur 60 i/s (1,5 → 2,5 ms de processeur par image), téléphone émulé 30 i/s, le
+  plafond (6,1 → 8,2 ms). Tests : `tests/vie.test.js` (nombre selon le cran, arrêt en mouvements réduits, trajets
+  libres d'obstacles et vapeurs dans l'eau sur les vrais terrains). Manifeste 0.23.0. **Socle : rien.**
 
 ### Emplacement des interactifs (#116)
 

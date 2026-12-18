@@ -1,0 +1,291 @@
+/*
+ * Vie de la ville en 3D (#494) : passants, bateaux qui tanguent, pavillons, vapeurs et leur fumée, mouettes.
+ * Toute la logique (trajets, houle, vol, fumée, nombres par cran de qualité, mouvements réduits) est dans
+ * src/logique/vie.js, testée ; ici, seulement l'affichage.
+ *
+ * Coût réduit : les passants sont des **instances** d'une silhouette animée par apparence (SILHOUETTES : pièces
+ * fusionnées en un maillage, un squelette que toutes ses copies partagent) ; mouettes, pavillons et bouffées de fumée
+ * sont des instances d'un seul maillage ; les bateaux du décor (barques, voiliers des modèles des quartiers) ne
+ * bougent qu'à moins de PORTEE_BATEAUX m de la caméra, et restent figés au-delà.
+ */
+import { APPARENCES, pieceVisible } from '../logique/voyage.js';
+import {
+    SILHOUETTES, balancement, bouffee, claquement, foule, lireVie, passants, phaseDe, positionPassant, vitesseAnimation, vol,
+} from '../logique/vie.js';
+
+// Classes du moteur, données par monde.js (`babylon`) : ce module n'importe rien de @babylonjs, si bien que le morceau
+// vendor-babylon du build reste le même fichier (ses exports ne changent ni de liste ni d'ordre).
+let Matrix;
+let CreateBox;
+let Mesh;
+let PBRMaterial;
+
+/** Les bateaux du décor plus loin que ceci (m) de la caméra ne tanguent pas (on ne les distingue plus). */
+const PORTEE_BATEAUX = 110;
+/** Bouffées de fumée par cheminée. */
+const BOUFFEES = 7;
+/** Bateaux du décor (noms des nœuds posés par outils/blender/marseille.py : `<quartier>-barque-…`, `-voilier-<taille>-…`). */
+const BATEAU = /^q\d+-(barque|voilier)-(\d+)/;
+/** Direction du vent (vers l'est-nord-est) : la fumée y dérive. */
+const VENT = { x: 0.8, z: -0.6 };
+
+/**
+ * Prépare la vie de la ville de la scène `plan` (section `vie`, src/logique/vie.js ; creerMonde() ne l'appelle que pour
+ * un plan qui en a une). `perso` : conteneur du personnage (silhouettes des passants) ; `sol(x, z)` : hauteur du sol ;
+ * `lineaire(rgb)` : couleur du plan → Color3 ; `decors` : conteneurs déjà installés des modèles des quartiers ;
+ * `babylon` : { Matrix, CreateBox, Mesh, PBRMaterial } du moteur.
+ * Rend { regler(cran, reduit), image(secondes, camera), ajouterDecor(conteneur), get compte } .
+ */
+export function creerVie(scene, { plan, perso, sol, lineaire, decors = [], babylon }) {
+    ({ Matrix, CreateBox, Mesh, PBRMaterial } = babylon);
+    const vie = lireVie(plan);
+    const couleurs = plan.couleurs ?? {};
+    const matiere = (nom, rgb, alpha = 1) => {
+        const m = new PBRMaterial(nom, scene);
+        m.albedoColor = lineaire(rgb);
+        m.metallic = 0;
+        m.roughness = 0.85;
+        if (alpha < 1) m.alpha = alpha;
+        return m;
+    };
+
+    // Bateaux du décor : barques et voiliers des modèles des quartiers (y compris ceux chargés plus tard)
+    const bateaux = [];
+    const pavillon = creerPavillon(scene, matiere('pavillon', couleurs.pavillon ?? [40, 70, 150]));
+    const ajouterDecor = (conteneur) => {
+        for (const n of [...conteneur.transformNodes, ...conteneur.meshes]) {
+            const m = BATEAU.exec(n.name);
+            if (!m || !n.getChildren().length || BATEAU.test(n.parent?.name ?? '')) continue;
+            const voilier = m[1] === 'voilier';
+            // Angles d'Euler (lacet, puis tangage et roulis autour des axes du bateau) plutôt qu'un quaternion : aucun
+            // export de plus du moteur (vendor-babylon reste le même fichier)
+            const base = n.rotationQuaternion ? n.rotationQuaternion.toEulerAngles() : n.rotation.clone();
+            n.rotationQuaternion = null;
+            n.rotation.copyFrom(base);
+            const b = {
+                noeud: n, base, y0: n.position.y, phase: phaseDe(n.position.x, n.position.z), ampleur: voilier ? 0.35 : 1,
+                enfants: n.getChildMeshes(), pavillons: [], bouge: false,
+            };
+            if (n.isWorldMatrixFrozen) n.unfreezeWorldMatrix();
+            if (voilier) {
+                // Flamme en haut du grand mât (hauteur de coque() de outils/blender/marseille.py)
+                const haut = 2.2 + (30 + 4 * Number(m[2])) * 0.75;
+                const p = pavillon.createInstance(`pavillon-${n.name}`);
+                p.parent = n;
+                p.position.set(0, haut - 0.9, 0);
+                b.pavillons.push(p);
+            }
+            bateaux.push(b);
+        }
+    };
+    for (const c of decors) ajouterDecor(c);
+
+    // Vapeurs amarrés : coque, superstructure, cheminée (fumée), deux mâts, un pavillon à l'arrière
+    const matieresVapeur = vie.vapeurs.length ? {
+        coque: matiere('vapeur-coque', couleurs.vapeur ?? [38, 34, 32]),
+        superstructure: matiere('vapeur-superstructure', couleurs.superstructure ?? [226, 218, 200]),
+        cheminee: matiere('vapeur-cheminee', couleurs.cheminee ?? [168, 52, 40]),
+    } : null;
+    const vapeurs = vie.vapeurs.map((v, i) => {
+        const noeud = construireVapeur(scene, i, matieresVapeur);
+        noeud.position.set(v.x, 0, v.z);
+        noeud.rotation.y = v.angle;
+        const b = {
+            noeud, base: noeud.rotation.clone(), y0: 0, phase: phaseDe(v.x, v.z), ampleur: 0.25,
+            enfants: noeud.getChildMeshes(), pavillons: [], bouge: false,
+        };
+        const p = pavillon.createInstance(`pavillon-vapeur-${i}`);
+        p.parent = noeud;
+        p.position.set(0, 7.5, -17.5);
+        b.pavillons.push(p);
+        bateaux.push(b);
+        // Haut de la cheminée, dans le monde (le tangage, faible, est négligé)
+        return { x: v.x + Math.sin(v.angle) * 1, z: v.z + Math.cos(v.angle) * 1, y: 10.2 };
+    });
+    // Bouffées : des cubes, comme le reste du décor (et aucun constructeur de plus dans le moteur, vendor-babylon)
+    const fumee = vapeurs.length ? CreateBox('fumee', { size: 1 }, scene) : null;
+    const bouffees = [];
+    if (fumee) {
+        fumee.material = matiere('fumee', couleurs.fumee ?? [128, 124, 120], 0.55);
+        fumee.isPickable = false;
+        fumee.isVisible = false; // seules ses instances se voient
+        for (const c of vapeurs) for (let k = 0; k < BOUFFEES; k++) bouffees.push({ c, k, m: fumee.createInstance(`fumee-${bouffees.length}`) });
+    }
+
+    // Mouettes : un V blanc, plané
+    const mouette = vie.mouettes.length ? creerMouette(scene, matiere('mouette', couleurs.mouette ?? [240, 240, 236])) : null;
+    const mouettes = [];
+
+    // Passants : une silhouette animée par apparence de 1880, ses pièces (une par matière) fusionnées en un seul maillage
+    // caché ; chaque passant en est une instance (un seul maillage évalué par passant, même squelette, même pas)
+    const silhouettes = vie.trajets.length ? SILHOUETTES.map((nom, s) => {
+        const apparence = APPARENCES[nom];
+        const copie = perso.instantiateModelsToScene((n) => `passant-${nom}-${n}`, true);
+        const racine = copie.rootNodes[0];
+        racine.rotationQuaternion = null;
+        racine.position.setAll(0);
+        racine.computeWorldMatrix(true);
+        const pieces = [];
+        for (const m of racine.getChildMeshes()) {
+            m.isPickable = false;
+            const nomMatiere = m.material?.name.split('-').pop();
+            if (Array.isArray(apparence[nomMatiere])) m.material.albedoColor = lineaire(apparence[nomMatiere]);
+            if (!m.material || !m.getTotalVertices() || !pieceVisible(apparence, nomMatiere)) {
+                m.setEnabled(false);
+                continue;
+            }
+            m.computeWorldMatrix(true);
+            pieces.push(m);
+        }
+        const { skeleton, numBoneInfluencers } = pieces[0];
+        const fusion = Mesh.MergeMeshes(pieces, true, true, undefined, false, true);
+        fusion.name = `passant-${nom}`;
+        fusion.skeleton = skeleton;
+        fusion.numBoneInfluencers = numBoneInfluencers;
+        fusion.isPickable = false;
+        fusion.isVisible = false; // seules ses instances se voient
+        const groupes = Object.fromEntries(copie.animationGroups.map((g) => [g.name.split('-').pop(), g]));
+        for (const g of copie.animationGroups) g.stop();
+        return { s, fusion, groupes, joue: null, vitesse: vitesseAnimation(s) };
+    }) : [];
+    const noeudsPassants = [];
+    const nouveauPassant = (i, p) => {
+        const inst = silhouettes[p.silhouette].fusion.createInstance(`passant-${i}`);
+        inst.isPickable = false;
+        return inst;
+    };
+
+    let liste = [];
+    let reduit = false;
+    let nbMouettes = 0;
+    const regler = (cran, mouvementsReduits) => {
+        reduit = mouvementsReduits;
+        const n = foule(cran, { reduit, trajets: vie.trajets.length, cercles: vie.mouettes.length });
+        liste = passants(n.passants, vie.trajets);
+        while (noeudsPassants.length < liste.length) noeudsPassants.push(nouveauPassant(noeudsPassants.length, liste[noeudsPassants.length]));
+        noeudsPassants.forEach((noeud, i) => noeud.setEnabled(i < liste.length));
+        for (const sil of silhouettes) {
+            const allure = reduit ? 'repos' : 'marche';
+            if (sil.joue === allure) continue;
+            sil.groupes[sil.joue]?.stop();
+            sil.groupes[allure]?.start(true, allure === 'marche' ? sil.vitesse : 0.8);
+            sil.joue = allure;
+        }
+        nbMouettes = n.mouettes;
+        while (mouette && mouettes.length < nbMouettes) mouettes.push(mouette.createInstance(`mouette-${mouettes.length}`));
+        mouettes.forEach((m, i) => m.setEnabled(i < nbMouettes));
+        // Mouvements réduits : bateaux remis droits, pavillons au repos (rien ne bouge ensuite)
+        if (reduit) for (const b of bateaux) poserBateau(b, 0);
+    };
+
+    const poserBateau = (b, secondes) => {
+        const h = balancement(secondes, b.phase, { ampleur: b.ampleur, reduit });
+        b.noeud.rotation.set(b.base.x + h.tangage, b.base.y, b.base.z + h.roulis);
+        b.noeud.position.y = b.y0 + h.pilonnement;
+        b.noeud.computeWorldMatrix(true);
+        for (const e of b.enfants) {
+            if (e.isWorldMatrixFrozen) e.freezeWorldMatrix(); // recalculée une fois, figée de nouveau
+        }
+        for (const p of b.pavillons) p.rotation.y = claquement(secondes, b.phase, { reduit });
+    };
+
+    /** À chaque image : `secondes` depuis le début, `camera` { x, z } (position de la caméra). */
+    const image = (secondes, camera) => {
+        for (let i = 0; i < liste.length; i++) {
+            const p = liste[i];
+            const pos = positionPassant(p, vie.trajets[p.trajet], secondes, { reduit });
+            const noeud = noeudsPassants[i];
+            noeud.position.set(pos.x, sol(pos.x, pos.z), pos.z);
+            noeud.rotation.y = pos.angle;
+        }
+        if (!reduit) {
+            const r2 = PORTEE_BATEAUX * PORTEE_BATEAUX;
+            for (const b of bateaux) {
+                const dx = b.noeud.position.x - camera.x;
+                const dz = b.noeud.position.z - camera.z;
+                const pres = dx * dx + dz * dz < r2 && b.noeud.isEnabled();
+                if (pres) poserBateau(b, secondes);
+                else if (b.bouge) poserBateau(b, 0); // sorti de la portée : il se fige droit
+                b.bouge = pres;
+            }
+            for (let i = 0; i < nbMouettes; i++) {
+                const v = vol(vie.mouettes[i % vie.mouettes.length], i, secondes);
+                mouettes[i].position.set(v.x, v.y, v.z);
+                mouettes[i].rotation.set(0, v.angle, v.inclinaison);
+            }
+        }
+        for (const { c, k, m } of bouffees) {
+            const f = bouffee(k, BOUFFEES, secondes, { reduit });
+            m.position.set(c.x + VENT.x * f.derive, c.y + f.montee, c.z + VENT.z * f.derive);
+            m.rotation.y = k; // cubes pas tous alignés
+            m.scaling.setAll(Math.max(0.01, f.taille));
+        }
+    };
+
+    return {
+        regler,
+        image,
+        ajouterDecor,
+        /** Pour les essais (`?debug`) : passants, mouettes, bateaux du décor. */
+        get compte() { return { passants: liste.length, mouettes: nbMouettes, bateaux: bateaux.length }; },
+    };
+}
+
+/** Flamme : une toile mince, fixée au mât par son bord (elle tourne autour). */
+function creerPavillon(scene, matiere) {
+    const p = CreateBox('pavillon', { width: 2.4, height: 1, depth: 0.04 }, scene);
+    p.bakeTransformIntoVertices(Matrix.Translation(1.2, 0, 0));
+    p.material = matiere;
+    p.isPickable = false;
+    p.isVisible = false;
+    return p;
+}
+
+/** Mouette : deux ailes en V léger (une envergure d'1 m), un seul maillage. */
+function creerMouette(scene, matiere) {
+    const ailes = [-1, 1].map((cote) => {
+        const a = CreateBox(`mouette-aile-${cote}`, { width: 0.55, height: 0.04, depth: 0.22 }, scene);
+        a.position.set(cote * 0.26, 0.05, 0);
+        a.rotation.z = cote * 0.25;
+        return a;
+    });
+    const corps = CreateBox('mouette-corps', { width: 0.12, height: 0.1, depth: 0.4 }, scene);
+    const m = Mesh.MergeMeshes([...ailes, corps], true, true);
+    m.name = 'mouette';
+    m.material = matiere;
+    m.isPickable = false;
+    m.isVisible = false;
+    return m;
+}
+
+/** Vapeur de 1880 (avant vers +z) : coque noire de 36 m, superstructure, cheminée rouge à bande noire, deux mâts. */
+function construireVapeur(scene, i, { coque, superstructure, cheminee }) {
+    const boite = (nom, [l, h, p], [x, y, z]) => {
+        const b = CreateBox(nom, { width: l, height: h, depth: p }, scene);
+        b.position.set(x, y, z);
+        return b;
+    };
+    const cylindre = (nom, d, h, centre) => boite(nom, [d, h, d], centre); // cheminée et mâts carrés, comme le décor
+    const fusion = (morceaux, m) => {
+        const f = Mesh.MergeMeshes(morceaux, true, true);
+        f.material = m;
+        return f;
+    };
+    const noir = fusion([
+        boite('vapeur-coque', [7, 3.4, 32], [0, 0.6, 0]),
+        boite('vapeur-proue', [4.6, 3.4, 3], [0, 0.6, 17.2]),
+        boite('vapeur-poupe', [5.4, 3.4, 2.4], [0, 0.6, -16.8]),
+        cylindre('vapeur-bande', 1.95, 1, [0, 9.7, 1]),
+        cylindre('vapeur-mat-avant', 0.3, 16, [0, 10, 10]),
+        cylindre('vapeur-mat-arriere', 0.3, 14, [0, 9, -10]),
+        cylindre('vapeur-hampe', 0.15, 6, [0, 5, -17.5]),
+    ], coque);
+    const blanc = fusion([boite('vapeur-rouf', [5, 2.2, 13], [0, 3.4, -1])], superstructure);
+    const rouge = fusion([cylindre('vapeur-cheminee', 1.8, 5.2, [0, 6.6, 1])], cheminee);
+    const noeud = new Mesh(`vapeur-${i}`, scene);
+    for (const m of [noir, blanc, rouge]) {
+        m.parent = noeud;
+        m.isPickable = false;
+    }
+    return noeud;
+}

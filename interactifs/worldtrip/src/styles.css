@@ -106,6 +106,49 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-action { right: auto; left: max(var(--nv-esp-3), env(safe-area-inset-left)); max-width: min(16rem, calc(100% - var(--nv-joystick-taille) - 3 * var(--nv-esp-3))); }
 }
 
+/* Quartier fermé (#488) : bulle en bas au milieu, au-dessus du bouton d'action ; chargement d'un quartier au milieu */
+.wt-ferme, .wt-traversee {
+    position: absolute;
+    z-index: 1;
+    bottom: calc(max(var(--nv-esp-4), env(safe-area-inset-bottom)) + 56px + var(--nv-esp-2));
+    left: 50%;
+    translate: -50% 0;
+    width: min(22rem, calc(100% - 2 * var(--nv-esp-3)));
+    box-sizing: border-box;
+    padding: var(--nv-esp-2) var(--nv-esp-3);
+    border: 1px solid var(--nv-corail);
+    box-shadow: var(--nv-ombre);
+}
+.wt-ferme, .wt-quartier, .wt-traversee { background: var(--nv-fond-profond); color: var(--nv-texte); }
+.wt-ferme[hidden], .wt-quartier[hidden], .wt-traversee[hidden] { display: none; }
+.wt-ferme__texte { margin: 0 0 var(--nv-esp-2); }
+/* Écran tactile : à gauche, au-dessus du bouton d'action, à côté du joystick (en bas à droite) */
+@media (pointer: coarse) {
+    .wt-ferme, .wt-traversee {
+        left: max(var(--nv-esp-3), env(safe-area-inset-left));
+        translate: none;
+        width: min(22rem, calc(100% - var(--nv-joystick-taille) - 3 * var(--nv-esp-3)));
+    }
+}
+.wt-ferme__carte { min-height: 44px; }
+/* Traversée en ferry-boat (#492) : même place que la bulle d'un quartier fermé (les deux ne vont pas ensemble) */
+.wt-traversee { border-color: var(--nv-turquoise); }
+.wt-traversee__texte { margin: 0 0 var(--nv-esp-2); font-variant-numeric: tabular-nums; }
+.wt-traversee__passer { min-height: 44px; }
+.wt-quartier {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    width: min(22rem, calc(100% - 2 * var(--nv-esp-3)));
+    box-sizing: border-box;
+    padding: var(--nv-esp-3);
+    box-shadow: var(--nv-ombre);
+}
+.wt-quartier__titre { margin: 0 0 var(--nv-esp-2); font-weight: 700; }
+.wt-quartier__texte { margin: var(--nv-esp-1) 0 0; font-variant-numeric: tabular-nums; }
+
 /* Repères des points d'intérêt : losange jaune au-dessus de chacun (position posée par le jeu à chaque image) */
 .wt-reperes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .wt-repere { position: absolute; top: 0; left: 0; will-change: transform; }
@@ -401,6 +444,22 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-carnet__apprises { margin-top: var(--nv-esp-1); }
 .wt-carnet__apprises summary { padding-block: 10px; cursor: pointer; } /* 44 px de haut, triangle gardé */
 .wt-carnet__apprises ul { margin: 0; padding-inline-start: var(--nv-esp-4); display: grid; gap: var(--nv-esp-1); }
+/* Carnet : pages de monuments (#493), une à la fois ; « ‹ 3/8 › » en haut, toujours visible */
+.wt-monument__barre { display: flex; align-items: center; justify-content: space-between; gap: var(--nv-esp-2); margin-bottom: var(--nv-esp-2); }
+.wt-monument__nav { min-width: 44px; min-height: 44px; padding: 0; font-size: var(--nv-taille-titre-3); }
+.wt-monument__compteur { font-family: var(--nv-police-chiffres); color: var(--nv-texte-doux); }
+.wt-monument p { margin-block: 0 var(--nv-esp-2); }
+.wt-monument__lieu { text-transform: uppercase; letter-spacing: 0.06em; font-weight: var(--nv-graisse-forte); color: var(--nv-or-fonce); }
+.wt-monument__nom { margin: 0 0 var(--nv-esp-2); font-size: var(--nv-taille-titre-3); }
+.wt-monument__saviez {
+    margin-bottom: var(--nv-esp-2);
+    padding: var(--nv-esp-2) var(--nv-esp-3);
+    border-left: 4px solid var(--nv-or);
+    border-radius: var(--nv-rayon);
+    background: var(--nv-surface-haute);
+}
+.wt-monument__saviez p { margin: var(--nv-esp-1) 0 0; }
+.wt-monument__medaille { color: var(--nv-texte-doux); }
 
 /* Écran tactile : pas de rappel des touches */
 @media (pointer: coarse) {
@@ -581,4 +640,207 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-bulle--entree, .wt-etape__bulle { animation: none; }
     .wt-chargement__barre::-webkit-progress-value { transition: none; }
     .wt-repere__losange { animation: none; }
+}
+
+/* Carte d'une grande scène (#492) : mini-carte, carte agrandie et « Voyage rapide », plaques de rue. Le plan est une
+   image (graphisme du jeu) ; repères, hachures et textes posés par-dessus aux couleurs du thème. */
+:root {
+    --wt-mini: 13rem;          /* largeur de la mini-carte à la souris */
+    --wt-mini-ronde: 140px;    /* diamètre de la mini-carte ronde (écran tactile) */
+}
+.wt-mini {
+    position: absolute;
+    z-index: 1;
+    top: calc(var(--nv-coins-marge) + env(safe-area-inset-top) + 44px + var(--nv-esp-2));
+    right: calc(var(--wt-coins) + env(safe-area-inset-right));
+    width: var(--wt-mini);
+    padding: var(--nv-esp-1);
+    border-radius: var(--nv-rayon);
+    background: color-mix(in srgb, var(--nv-fond-profond) 80%, transparent);
+    box-shadow: var(--nv-ombre);
+    color: var(--nv-texte);
+}
+.wt-mini__vue {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--nv-bordure);
+    border-radius: var(--nv-rayon-petit);
+    background: var(--nv-sable-300);
+    cursor: pointer;
+}
+.wt-mini__vue:focus-visible, .wt-carte__zone:focus-visible { outline: 3px solid var(--nv-focus); outline-offset: 2px; }
+.wt-carte__plan { display: block; width: 100%; height: 100%; }
+.wt-mini__nord {
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    translate: -50% 0;
+    display: grid;
+    place-items: center;
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 50%;
+    background: var(--nv-sable-50);
+    color: var(--nv-nuit-900);
+    font-size: var(--nv-taille-petite);
+    font-weight: var(--nv-graisse-forte);
+    pointer-events: none;
+}
+.wt-mini__legende { display: none; }
+.wt-mini__pied { display: flex; align-items: center; justify-content: space-between; gap: var(--nv-esp-1); margin-top: var(--nv-esp-1); }
+.wt-mini__voyage { min-height: 44px; padding-inline: var(--nv-esp-2); }
+/* Plan : fond hors de l'image, joueur, lieux, but de la mission, quartiers fermés */
+.wt-carte__fond { fill: var(--nv-sable-300); }
+.wt-carte__joueur { fill: var(--nv-corail); stroke: var(--nv-sable-50); stroke-width: 2px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.wt-carte__lieu { fill: var(--nv-or); stroke: var(--nv-nuit-900); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.wt-carte__but { fill: none; stroke: var(--nv-corail); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.wt-carte__hachure-fond { fill: color-mix(in srgb, var(--nv-nuit-800) 55%, transparent); }
+.wt-carte__hachure { fill: color-mix(in srgb, var(--nv-sable-50) 22%, transparent); }
+.wt-carte__ferme polygon { stroke: var(--nv-nuit-900); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.wt-carte__cadenas rect { fill: var(--nv-sable-50); }
+.wt-carte__anse { fill: none; stroke: var(--nv-sable-50); stroke-width: 0.22; }
+.wt-carte__nom { fill: var(--nv-sable-50); font-weight: var(--nv-graisse-forte); paint-order: stroke; stroke: var(--nv-nuit-900); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+/* Écran tactile : mini-carte ronde en bas à gauche, le bouton d'action et la bulle d'un quartier fermé au-dessus */
+@media (pointer: coarse) {
+    .wt-mini {
+        top: auto;
+        right: auto;
+        bottom: max(var(--nv-esp-3), env(safe-area-inset-bottom));
+        left: max(var(--nv-esp-3), env(safe-area-inset-left));
+        width: var(--wt-mini-ronde);
+        padding: 0;
+        background: none;
+        box-shadow: none;
+    }
+    .wt-mini__vue { aspect-ratio: 1; border: 3px solid var(--nv-nuit-800); border-radius: 50%; box-shadow: var(--nv-ombre); }
+    .wt-mini__legende {
+        display: block;
+        position: absolute;
+        bottom: 6px;
+        left: 50%;
+        translate: -50% 0;
+        padding: 0 var(--nv-esp-1);
+        border-radius: var(--nv-rayon-petit);
+        background: color-mix(in srgb, var(--nv-fond-profond) 75%, transparent);
+        color: var(--nv-texte);
+        font-size: var(--nv-taille-petite);
+        pointer-events: none;
+    }
+    .wt-mini__pied { display: none; }
+    .wt-jeu--carte .wt-action { bottom: calc(max(var(--nv-esp-3), env(safe-area-inset-bottom)) + var(--wt-mini-ronde) + var(--nv-esp-2)); }
+    .wt-jeu--carte .wt-ferme, .wt-jeu--carte .wt-traversee { bottom: calc(max(var(--nv-esp-3), env(safe-area-inset-bottom)) + var(--wt-mini-ronde) + 56px + 2 * var(--nv-esp-2)); }
+}
+/* Téléphone en paysage : mini-carte plus petite, bouton d'action et bulle à sa droite */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+    :root { --wt-mini-ronde: 112px; }
+    .wt-mini { bottom: var(--nv-esp-2); left: calc(var(--wt-coins) + env(safe-area-inset-left)); }
+    .wt-jeu--carte .wt-action, .wt-jeu--carte .wt-ferme, .wt-jeu--carte .wt-traversee {
+        left: calc(var(--wt-coins) + env(safe-area-inset-left) + var(--wt-mini-ronde) + var(--nv-esp-2));
+        max-width: calc(100% - var(--wt-coins) - var(--wt-mini-ronde) - var(--nv-joystick-taille) - 4 * var(--nv-esp-2));
+    }
+    .wt-jeu--carte .wt-action { bottom: var(--nv-esp-2); }
+    .wt-jeu--carte .wt-ferme { bottom: calc(var(--nv-esp-2) + 56px + var(--nv-esp-2)); width: auto; }
+    .wt-jeu--carte .wt-traversee { bottom: var(--nv-esp-2); width: auto; }
+}
+/* Ordinateur étroit ou rappel des touches : la mini-carte reste en haut à droite, sous les boutons */
+@media (pointer: fine) and (max-width: 700px) {
+    :root { --wt-mini: 10rem; }
+}
+
+/* Carte agrandie : le plan en haut, la liste « Voyage rapide » dessous (portrait) ; côte à côte en paysage */
+.wt-panneau--carte { width: min(64rem, calc(100% - 2 * var(--nv-esp-3))); height: calc(100dvh - 2 * var(--nv-esp-3)); }
+.wt-panneau--carte[open] { display: flex; flex-direction: column; overflow: hidden; }
+.wt-panneau--carte .wt-panneau__corps { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.wt-panneau--carte .wt-panneau__actions { margin-top: var(--nv-esp-2); flex: none; }
+.wt-carte { display: grid; grid-template-rows: minmax(12rem, 1.2fr) minmax(8rem, 1fr); gap: var(--nv-esp-3); flex: 1; min-height: 0; }
+.wt-carte__gauche { display: flex; flex-direction: column; min-height: 0; }
+.wt-carte__aide { margin: 0 0 var(--nv-esp-1); }
+.wt-carte__source { margin: var(--nv-esp-1) 0 0; }
+.wt-carte__zone {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: var(--nv-rayon);
+    background: var(--nv-sable-300);
+    touch-action: none;
+    cursor: grab;
+}
+.wt-carte__zone .wt-carte__plan { position: absolute; inset: 0; }
+.wt-carte__nord { top: var(--nv-esp-1); left: auto; right: var(--nv-esp-1); translate: none; width: 1.8rem; height: 1.8rem; }
+.wt-carte__zooms { position: absolute; right: var(--nv-esp-1); bottom: var(--nv-esp-1); display: grid; gap: var(--nv-esp-1); }
+.wt-carte__zoom {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    font-size: var(--nv-taille-titre-3);
+    line-height: 1;
+    background: color-mix(in srgb, var(--nv-fond-profond) 85%, transparent);
+    color: var(--nv-texte);
+    box-shadow: var(--nv-ombre);
+}
+.wt-carte__voyage { display: flex; flex-direction: column; min-height: 0; }
+.wt-carte__voyage .wt-panneau__sous-titre { margin-top: 0; }
+.wt-voyage { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-rows: max-content; gap: var(--nv-esp-2); overflow: auto; min-height: 0; overscroll-behavior: contain; }
+.wt-voyage__ligne {
+    display: flex;
+    align-items: center;
+    gap: var(--nv-esp-2);
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: var(--nv-esp-1) var(--nv-esp-3);
+    border-radius: var(--nv-rayon);
+    background: var(--nv-surface-haute);
+}
+.wt-voyage__bouton { width: 100%; text-align: start; background: var(--nv-accent); border-color: var(--nv-accent); color: var(--nv-sur-accent); }
+.wt-voyage__bouton:hover { background: var(--nv-accent-survol); }
+.wt-voyage__nom { flex: 1; font-weight: var(--nv-graisse-forte); }
+.wt-voyage__distance { font-variant-numeric: tabular-nums; }
+.wt-voyage__detail { display: block; font-weight: normal; }
+.wt-voyage__ligne--a-decouvrir { background: transparent; border: 2px dashed var(--nv-bordure-forte); }
+.wt-voyage__ligne--a-decouvrir .wt-voyage__nom, .wt-voyage__ligne--ferme .wt-voyage__nom { font-weight: normal; }
+.wt-voyage__signe { flex: none; width: 1rem; height: 1rem; box-sizing: border-box; }
+.wt-voyage__signe--ici { width: 0; height: 0; border: 0.5rem solid transparent; border-bottom: 1rem solid var(--nv-corail); border-top: 0; }
+.wt-voyage__signe--lieu { border-radius: 4px; background: var(--nv-or); border: 2px solid var(--nv-nuit-900); }
+.wt-voyage__signe--a-decouvrir { border-radius: 50%; background: var(--nv-sable-50); }
+.wt-voyage__signe--ferme { border: 2px solid var(--nv-texte-doux); border-radius: 3px; border-top-width: 6px; }
+@media (orientation: landscape) {
+    .wt-carte { grid-template-rows: none; grid-template-columns: minmax(0, 1.6fr) minmax(14rem, 1fr); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+    .wt-panneau--carte { height: calc(100dvh - 2 * var(--nv-esp-2)); }
+    .wt-carte__aide { display: none; }
+    .wt-carte__source { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wt-panneau--carte .wt-panneau__titre { margin-bottom: var(--nv-esp-1); }
+}
+
+/* Plaques de rue (#492) : plaques émaillées empilées au coin du carrefour, au-dessus du sol (posées à chaque image) */
+.wt-plaques {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    gap: 3px;
+    justify-items: center;
+    translate: -50% -100%;
+    will-change: transform;
+}
+.wt-plaques[hidden] { display: none; }
+.wt-plaque {
+    padding: 2px var(--nv-esp-2);
+    border: 2px solid var(--nv-sable-50);
+    outline: 1px solid var(--nv-nuit-900);
+    border-radius: var(--nv-rayon-petit);
+    background: var(--nv-nuit-700);
+    color: var(--nv-sable-50);
+    font-size: var(--nv-taille-petite);
+    font-weight: var(--nv-graisse-forte);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    box-shadow: var(--nv-ombre);
 }

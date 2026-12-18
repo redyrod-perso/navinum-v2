@@ -1,0 +1,152 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import {
+    dansPolygone, distanceBord, fusionnerReliefs, hauteurSol, lireTerrain, touchePolygone,
+} from '../src/logique/terrain.js';
+import { touche, obstaclesAuSol } from '../src/logique/deplacement.js';
+import { NIVEAU_MER } from '../src/logique/terrain.js';
+import { visee } from '../src/logique/camera.js';
+
+const relief = { x0: 0, z0: 0, pas: 10, nx: 2, nz: 2, altitudes: [0, 10, 20, 30] };
+const carre = { min: [0, -1000, 0], max: [10, 12, 10], polygone: [[0, 0], [10, 0], [10, 10], [0, 10]] };
+
+test('relief : interpolation bilinéaire, bornée à la grille, 0 sans relief', () => {
+    assert.equal(hauteurSol(null, 5, 5), 0);
+    assert.equal(hauteurSol(relief, 0, 0), 0);
+    assert.ok(Math.abs(hauteurSol(relief, 5, 5) - 15) < 1e-9);
+    assert.ok(Math.abs(hauteurSol(relief, -50, 0)) < 1e-9);
+    assert.ok(hauteurSol(relief, 99, 99) > 29.9);
+});
+
+test('polygone : dedans, bord, boîte englobante', () => {
+    assert.ok(dansPolygone(5, 5, carre.polygone));
+    assert.ok(!dansPolygone(15, 5, carre.polygone));
+    assert.ok(Math.abs(distanceBord(12, 5, carre.polygone) - 2) < 1e-9);
+    assert.ok(touchePolygone(10.3, 5, 0.35, carre));
+    assert.ok(!touchePolygone(10.5, 5, 0.35, carre));
+    assert.ok(!touchePolygone(50, 50, 0.35, carre));
+});
+
+test('déplacement : un bâtiment polygonal sur une colline arrête toujours le personnage, la mer aussi', () => {
+    assert.equal(obstaclesAuSol([carre]).length, 1);
+    assert.ok(touche(5, 5, 0.35, carre));
+    const mer = { mer: relief };
+    assert.equal(obstaclesAuSol([mer]).length, 1);
+    assert.ok(touche(0.1, 0.1, 0.35, mer));
+    assert.ok(!touche(8, 8, 0.35, mer));
+});
+
+test('caméra : elle vise au-dessus du personnage, à son altitude', () => {
+    assert.equal(visee({ x: 1, z: 2 }).y, visee({ x: 1, y: 0, z: 2 }).y);
+    assert.equal(visee({ x: 1, y: 10, z: 2 }).y - visee({ x: 1, z: 2 }).y, 10);
+});
+
+// Terrain binaire des quartiers (#487) : outils/ign/terrain.py --fixture écrit le même extrait en binaire et dans le
+// format JSON de l'essai (terrain.json : { relief, obstacles }).
+const fixture = (ext) => readFileSync(new URL(`./fixtures/terrain-essai.${ext}`, import.meta.url));
+const sansNom = ({ nom, ...o }) => o; // eslint-disable-line no-unused-vars
+
+test('terrain binaire : mêmes relief et obstacles que la version JSON de l’essai', () => {
+    const attendu = JSON.parse(fixture('json'));
+    const lu = lireTerrain(fixture('bin'));
+    assert.deepEqual({ ...lu.relief, altitudes: [...lu.relief.altitudes] }, attendu.relief);
+    assert.deepEqual(lu.obstacles.map(sansNom), attendu.obstacles);
+    // les trois sortes d'obstacles sont dans l'extrait (bâtiments, étals, réverbères)
+    assert.ok(lu.obstacles.some((o) => o.polygone) && lu.obstacles.some((o) => o.cercle));
+    assert.ok(lu.obstacles.some((o) => !o.polygone && !o.cercle));
+    assert.equal(new Set(lu.obstacles.map((o) => o.nom)).size, lu.obstacles.length);
+});
+
+test('terrain binaire : relief marché (terre ≥ 1,2 m, mer ≤ 0,4 m) et polygones qui arrêtent le personnage', () => {
+    const { relief, obstacles } = lireTerrain(fixture('bin'));
+    for (const a of relief.altitudes) assert.ok(a <= 0.1 || a >= 1.2, `altitude ${a}`);
+    assert.ok([...relief.altitudes].some((a) => a <= NIVEAU_MER), 'le bord du bassin est dans l’extrait');
+    const batiment = obstacles.find((o) => o.polygone);
+    const [x, z] = batiment.polygone.reduce(([sx, sz], [px, pz], _, t) => [sx + px / t.length, sz + pz / t.length], [0, 0]);
+    assert.ok(batiment.max[1] > hauteurSol(relief, x, z), 'le toit est au-dessus du sol');
+    assert.ok(touche(batiment.polygone[0][0], batiment.polygone[0][1], 0.35, batiment));
+});
+
+/** Octets d'un terrain fait à la main (même format qu'outils/ign/terrain.py). */
+function terrainBinaire({ signature = 'WTT1', version = 1, nx = 2, nz = 2, altitudes = [0, 1.2, 2.5, -0.3], obstacles = [] } = {}) {
+    const morceaux = [];
+    const ecrire = (taille, f) => { const v = new DataView(new ArrayBuffer(taille)); f(v); morceaux.push(new Uint8Array(v.buffer)); };
+    ecrire(4, (v) => [...signature].forEach((c, i) => v.setUint8(i, c.charCodeAt(0))));
+    ecrire(4, (v) => v.setUint16(0, version, true));
+    ecrire(28, (v) => { v.setFloat64(0, -5, true); v.setFloat64(8, 10, true); v.setFloat64(16, 2, true); v.setUint16(24, nx, true); v.setUint16(26, nz, true); });
+    ecrire(altitudes.length * 2, (v) => altitudes.forEach((a, i) => v.setInt16(i * 2, Math.round(a * 10), true)));
+    ecrire(4, (v) => v.setUint32(0, obstacles.length, true));
+    for (const o of obstacles) morceaux.push(Uint8Array.from(o));
+    const tout = new Uint8Array(morceaux.reduce((n, m) => n + m.length, 0));
+    let k = 0;
+    for (const m of morceaux) { tout.set(m, k); k += m.length; }
+    return tout;
+}
+
+test('terrain binaire : relief à la main, ArrayBuffer ou Uint8Array, sans obstacle', () => {
+    const octets = terrainBinaire();
+    for (const entree of [octets, octets.buffer]) {
+        const { relief, obstacles } = lireTerrain(entree);
+        assert.deepEqual({ ...relief, altitudes: [...relief.altitudes] },
+            { x0: -5, z0: 10, pas: 2, nx: 2, nz: 2, altitudes: [0, 1.2, 2.5, -0.3] });
+        assert.deepEqual(obstacles, []);
+        assert.ok(Math.abs(hauteurSol(relief, -4, 11) - (0 + 1.2 + 2.5 - 0.3) / 4) < 1e-9);
+    }
+});
+
+test('terrain binaire : un fichier illisible lève une erreur claire', () => {
+    assert.throws(() => lireTerrain(terrainBinaire({ signature: 'GLTF' })), /signature/);
+    assert.throws(() => lireTerrain(terrainBinaire({ version: 2 })), /version 2/);
+    assert.throws(() => lireTerrain(terrainBinaire({ nx: 1, altitudes: [0, 0] })), /vide/);
+    assert.throws(() => lireTerrain(terrainBinaire().subarray(0, 30)), /tronqué/);
+    assert.throws(() => lireTerrain(terrainBinaire({ obstacles: [[9]] })), /sorte 9/);
+    // polygone annoncé de 2 points
+    assert.throws(() => lireTerrain(terrainBinaire({ obstacles: [[1, 2, 0, 10, 0, 0, 0, 0, 0, 10, 0, 0, 0]] })), /trois points/);
+    // nombre d'obstacles plus grand que le contenu, ou octets en trop
+    const plus = terrainBinaire();
+    new DataView(plus.buffer).setUint32(plus.length - 4, 1, true);
+    assert.throws(() => lireTerrain(plus), /tronqué/);
+    const trop = new Uint8Array([...terrainBinaire(), 0]);
+    assert.throws(() => lireTerrain(trop), /en trop/);
+});
+
+test('reliefs des quartiers : assemblés sur la même grille, marges communes, trous à 0 (la mer)', () => {
+    assert.equal(fusionnerReliefs([]), null);
+    const a = { x0: 0, z0: 0, pas: 10, nx: 3, nz: 2, altitudes: [1, 2, 3, 4, 5, 6] };
+    assert.equal(fusionnerReliefs([a, null]), a);
+    // b recouvre la dernière colonne de a (marge) et descend d'une ligne
+    const b = { x0: 20.000000001, z0: 10, pas: 10, nx: 2, nz: 2, altitudes: [6, 7, 8, 9] };
+    const r = fusionnerReliefs([a, b]);
+    assert.deepEqual({ ...r, altitudes: [...r.altitudes] },
+        { x0: 0, z0: 0, pas: 10, nx: 4, nz: 3, altitudes: [1, 2, 3, 0, 4, 5, 6, 7, 0, 0, 8, 9] });
+    assert.equal(hauteurSol(r, 20, 10), hauteurSol(b, 20, 10));
+    assert.throws(() => fusionnerReliefs([a, { ...b, pas: 5 }]), /pas différents/);
+});
+
+// Terrains produits par outils/blender/marseille.py (hors Git) : vérifiés seulement s'ils ont été générés ici
+const reels = ['q1', 'q2', 'q3'].map((q) => new URL(`../ressources/terrains/marseille-${q}.bin`, import.meta.url));
+test('terrains des quartiers de Marseille (si générés) : lisibles, reliefs alignés, quai des Belges au sec', {
+    skip: !reels.every((u) => existsSync(u)) && 'ressources/terrains absent (blender -b -P outils/blender/marseille.py)',
+}, () => {
+    const terrains = reels.map((u) => lireTerrain(readFileSync(u)));
+    for (const t of terrains) assert.ok(t.obstacles.length > 100);
+    const relief = fusionnerReliefs(terrains.map((t) => t.relief));
+    assert.ok(hauteurSol(relief, 6, 0) >= 1.2, 'départ du quai des Belges sur la terre');
+    assert.ok(hauteurSol(relief, -400, 60) <= NIVEAU_MER, 'milieu du bassin dans la mer');
+});
+
+test('Marseille : chaque quartier d’outils/ign/quartiers.json a son modèle, son allégé et son terrain publiés (#485)', () => {
+    const lire = (chemin) => JSON.parse(readFileSync(new URL(chemin, import.meta.url)));
+    const plan = lire('../src/scenes/marseille/plan.json');
+    const { quartiers } = lire('../outils/ign/quartiers.json');
+    const declares = lire('../public/navinum.json').configSchema['x-navinum'].ressources;
+    assert.deepEqual(plan.quartiers.map((q) => q.id), quartiers.map((q) => q.id));
+    for (const q of plan.quartiers) {
+        assert.deepEqual([q.modele, q.allege, q.terrain],
+            [`modeles/marseille-${q.id}.glb`, `modeles/marseille-${q.id}-allege.glb`, `terrains/marseille-${q.id}.bin`]);
+        for (const chemin of [q.modele, q.allege, q.terrain]) assert.ok(declares[chemin]?.fichier, `${chemin} déclaré`);
+    }
+    // ni modèle ni terrain de la grande scène dans le build
+    assert.equal(existsSync(new URL('../public/modeles/marseille.glb', import.meta.url)), false);
+});

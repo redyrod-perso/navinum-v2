@@ -8,15 +8,19 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.11.0",
+  "version": "0.25.0",
   "editeur": "Navinum",
-  "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
+  "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (Marseille vers 1880 par défaut, un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage (objets, missions, pages des monuments découverts) et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
   "pointEntree": "index.html",
   "events": [
     {
       "type": "mission.terminee",
       "description": "Mission réussie (toutes ses étapes réglées), envoyée une fois par mission. Payload : { groupe, joueur, mission (identifiant) }. Le serveur reprend le résultat de la partie solo (scoreSession) : total (étapes), indices (demandés), termine."
+    },
+    {
+      "type": "monuments.decouverts",
+      "description": "Tous les monuments du voyage découverts (#493) : la dernière page de monument entre dans le carnet, envoyé une fois. Payload : { scene (identifiant de la scène), decouverts, total } (déclarés par le jeu, non contrôlés par le serveur)."
     }
   ],
   "gamification": {
@@ -45,6 +49,10 @@
           "medaille": "Mission sans indice",
           "evenement": "mission.terminee",
           "si": "termine and indices == 0"
+        },
+        {
+          "medaille": "Marseille 1880",
+          "evenement": "monuments.decouverts"
         }
       ],
       "scoreSession": [
@@ -62,6 +70,12 @@
         "libelle": "Mission sans indice",
         "description": "Une mission de voyage réussie sans demander un seul indice.",
         "condition": "Réussir une mission sans aucun indice.",
+        "unique": true
+      },
+      {
+        "libelle": "Marseille 1880",
+        "description": "Tous les monuments du Vieux-Port de 1880 dans le carnet de voyage.",
+        "condition": "S'approcher de chaque monument de Marseille vers 1880 : sa page entre dans le carnet.",
         "unique": true
       }
     ]
@@ -97,6 +111,63 @@
             ]
           }
         ]
+      },
+      "ressources": {
+        "images/marseille-carte.webp": {
+          "fichier": "marseille-carte-80c106e7.webp",
+          "taille": 657504,
+          "sha256": "80c106e70ecdb99c0c63fe2365c77d811fd1ac9c94e5dc7001298a27b30e6334"
+        },
+        "modeles/marseille-lointain.glb": {
+          "fichier": "marseille-lointain-2b10f098.glb",
+          "taille": 39144,
+          "sha256": "2b10f0985a70034ccccf0aed87eedbbfc83927794fd89543e8ac3c855a05e995"
+        },
+        "modeles/marseille-q1-allege.glb": {
+          "fichier": "marseille-q1-allege-d0b7e7ae.glb",
+          "taille": 3303028,
+          "sha256": "d0b7e7ae5781c5b88e4c6e8d06a22092464a40c64ad5e94b39f74c3ea26665be"
+        },
+        "modeles/marseille-q1.glb": {
+          "fichier": "marseille-q1-8a381be4.glb",
+          "taille": 9288608,
+          "sha256": "8a381be4c884a7b4648954b3c04393c2b088da61f2e9a1a50520f2940178b59d"
+        },
+        "modeles/marseille-q2-allege.glb": {
+          "fichier": "marseille-q2-allege-ba999749.glb",
+          "taille": 2101940,
+          "sha256": "ba999749885b2e3f8a5360083e1c6f1b726a6de2ae79a43c5b418ac69604413e"
+        },
+        "modeles/marseille-q2.glb": {
+          "fichier": "marseille-q2-98b40591.glb",
+          "taille": 6474476,
+          "sha256": "98b405919c303ae1cfbca8e35ca23bf92afb8e8fc090c74feb661f74231352ef"
+        },
+        "modeles/marseille-q3-allege.glb": {
+          "fichier": "marseille-q3-allege-4d109668.glb",
+          "taille": 728696,
+          "sha256": "4d109668b5b7d6fada448e72fc1c875d3b6c6c1a47ae84b49b93e599dd562ff8"
+        },
+        "modeles/marseille-q3.glb": {
+          "fichier": "marseille-q3-c011f274.glb",
+          "taille": 2396936,
+          "sha256": "c011f274e05e41dbdcab78c9af52a3f3953c27da28e2e44f303da7eb753a7055"
+        },
+        "terrains/marseille-q1.bin": {
+          "fichier": "marseille-q1-1d9d5419.bin",
+          "taille": 146493,
+          "sha256": "1d9d5419176c6eef36218a42513bb3994766f1d30bd113e5f4429a572153f8c9"
+        },
+        "terrains/marseille-q2.bin": {
+          "fichier": "marseille-q2-b3986a0f.bin",
+          "taille": 73753,
+          "sha256": "b3986a0fafa0e53ef86c9933981fac89a6a7a7517415bed11b359a421edc22d2"
+        },
+        "terrains/marseille-q3.bin": {
+          "fichier": "marseille-q3-69b2169c.bin",
+          "taille": 26726,
+          "sha256": "69b2169c98d886bd4e9c1092ef07a563d4b8930b6f4e887ac6b5ae379a7c8cc6"
+        }
       }
     },
     "properties": {
@@ -120,17 +191,19 @@
               "title": "Scène",
               "type": "string",
               "enum": [
+                "marseille",
                 "marche",
                 "village"
               ],
               "options": {
                 "enum_titles": [
+                  "Le Vieux-Port",
                   "Le marché",
                   "Le village côtier"
                 ]
               },
               "description": "Le décor de la destination ; ses personnages et ses objets se placent sur ses emplacements.",
-              "default": "marche"
+              "default": "marseille"
             },
             "titre": {
               "title": "Titre de la destination",
@@ -149,9 +222,9 @@
             },
             "pnj": {
               "title": "Personnages à rencontrer (PNJ)",
-              "description": "4 au plus, chacun sur son emplacement (un seul élément par emplacement).",
+              "description": "16 au plus, chacun sur son emplacement (un seul élément par emplacement).",
               "type": "array",
-              "maxItems": 4,
+              "maxItems": 16,
               "default": [],
               "items": {
                 "title": "Personnage",
@@ -169,6 +242,26 @@
                     "title": "Emplacement",
                     "type": "string",
                     "enum": [
+                      "marseille/quai-poissonnieres",
+                      "marseille/marche-cote-sud",
+                      "marseille/marche-cote-nord",
+                      "marseille/milieu-du-quai",
+                      "marseille/bas-canebiere",
+                      "marseille/devant-facades",
+                      "marseille/vers-rive-neuve",
+                      "marseille/angle-quai-du-port",
+                      "marseille/debut-quai-du-port",
+                      "marseille/bord-du-bassin",
+                      "marseille/embarcadere-hotel-de-ville",
+                      "marseille/place-aux-huiles",
+                      "marseille/halle-des-capucins",
+                      "marseille/etal-des-capucins",
+                      "marseille/halles-delacroix",
+                      "marseille/etal-delacroix",
+                      "marseille/consigne-sanitaire",
+                      "marseille/quai-de-la-consigne",
+                      "marseille/montee-des-accoules",
+                      "marseille/rue-des-muettes",
                       "marche/etal-poissons",
                       "marche/devant-citrons",
                       "marche/pres-fontaine",
@@ -189,6 +282,26 @@
                     ],
                     "options": {
                       "enum_titles": [
+                        "Le Vieux-Port · devant les étals des poissonnières",
+                        "Le Vieux-Port · au bout du marché, côté rive sud",
+                        "Le Vieux-Port · au bout du marché, côté Panier",
+                        "Le Vieux-Port · au milieu du quai des Belges",
+                        "Le Vieux-Port · en bas de la Canebière",
+                        "Le Vieux-Port · devant les façades du quai",
+                        "Le Vieux-Port · vers le quai de Rive-Neuve",
+                        "Le Vieux-Port · à l'angle du quai du Port",
+                        "Le Vieux-Port · au début du quai du Port",
+                        "Le Vieux-Port · au bord du bassin, côté nord",
+                        "Le Vieux-Port · à l'embarcadère du ferry-boat, devant l'hôtel de ville",
+                        "Le Vieux-Port · sur la place aux Huiles, à l'arrivée du ferry-boat",
+                        "Le Vieux-Port · à la halle des Capucins (Noailles)",
+                        "Le Vieux-Port · devant un étal de la halle des Capucins",
+                        "Le Vieux-Port · aux halles Delacroix (Noailles)",
+                        "Le Vieux-Port · devant un étal des halles Delacroix",
+                        "Le Vieux-Port · devant la Consigne sanitaire",
+                        "Le Vieux-Port · sur le quai, près de la Consigne sanitaire",
+                        "Le Vieux-Port · dans la montée des Accoules (le Panier)",
+                        "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes",
                         "Le marché · derrière l'étal aux poissons",
                         "Le marché · devant l'étal aux citrons",
                         "Le marché · au bord de la fontaine, côté nord-est",
@@ -230,7 +343,14 @@
                       "pecheur",
                       "ancien",
                       "jeune",
-                      "jardiniere"
+                      "jardiniere",
+                      "poissonniere",
+                      "marchande1880",
+                      "passeur",
+                      "officier",
+                      "restaurateur",
+                      "cordier",
+                      "portefaix"
                     ],
                     "options": {
                       "enum_titles": [
@@ -238,7 +358,14 @@
                         "Ciré jaune, cheveux gris",
                         "Gilet brun, cheveux blancs",
                         "T-shirt rouge, cheveux noirs",
-                        "T-shirt vert, cheveux roux"
+                        "T-shirt vert, cheveux roux",
+                        "1880 : poissonnière (foulard, tablier blanc)",
+                        "1880 : marchande (foulard, tablier bleu)",
+                        "1880 : marin (vareuse bleue, casquette)",
+                        "1880 : officier de santé (redingote noire, chapeau)",
+                        "1880 : restaurateur (veste blanche, tablier)",
+                        "1880 : cordier (chemise écrue, tablier de cuir)",
+                        "1880 : portefaix (tricot rouge, chapeau de feutre)"
                       ]
                     },
                     "description": "Le personnage du jeu, en d'autres couleurs (vêtements, peau, cheveux).",
@@ -283,9 +410,9 @@
             },
             "objets": {
               "title": "Objets à trouver",
-              "description": "6 au plus, chacun sur son emplacement (un seul élément par emplacement).",
+              "description": "24 au plus, chacun sur son emplacement (un seul élément par emplacement).",
               "type": "array",
-              "maxItems": 6,
+              "maxItems": 24,
               "default": [],
               "items": {
                 "title": "Objet",
@@ -301,6 +428,26 @@
                     "title": "Emplacement",
                     "type": "string",
                     "enum": [
+                      "marseille/quai-poissonnieres",
+                      "marseille/marche-cote-sud",
+                      "marseille/marche-cote-nord",
+                      "marseille/milieu-du-quai",
+                      "marseille/bas-canebiere",
+                      "marseille/devant-facades",
+                      "marseille/vers-rive-neuve",
+                      "marseille/angle-quai-du-port",
+                      "marseille/debut-quai-du-port",
+                      "marseille/bord-du-bassin",
+                      "marseille/embarcadere-hotel-de-ville",
+                      "marseille/place-aux-huiles",
+                      "marseille/halle-des-capucins",
+                      "marseille/etal-des-capucins",
+                      "marseille/halles-delacroix",
+                      "marseille/etal-delacroix",
+                      "marseille/consigne-sanitaire",
+                      "marseille/quai-de-la-consigne",
+                      "marseille/montee-des-accoules",
+                      "marseille/rue-des-muettes",
                       "marche/devant-citrons",
                       "marche/pres-fontaine",
                       "marche/devant-olives",
@@ -319,6 +466,26 @@
                     ],
                     "options": {
                       "enum_titles": [
+                        "Le Vieux-Port · devant les étals des poissonnières",
+                        "Le Vieux-Port · au bout du marché, côté rive sud",
+                        "Le Vieux-Port · au bout du marché, côté Panier",
+                        "Le Vieux-Port · au milieu du quai des Belges",
+                        "Le Vieux-Port · en bas de la Canebière",
+                        "Le Vieux-Port · devant les façades du quai",
+                        "Le Vieux-Port · vers le quai de Rive-Neuve",
+                        "Le Vieux-Port · à l'angle du quai du Port",
+                        "Le Vieux-Port · au début du quai du Port",
+                        "Le Vieux-Port · au bord du bassin, côté nord",
+                        "Le Vieux-Port · à l'embarcadère du ferry-boat, devant l'hôtel de ville",
+                        "Le Vieux-Port · sur la place aux Huiles, à l'arrivée du ferry-boat",
+                        "Le Vieux-Port · à la halle des Capucins (Noailles)",
+                        "Le Vieux-Port · devant un étal de la halle des Capucins",
+                        "Le Vieux-Port · aux halles Delacroix (Noailles)",
+                        "Le Vieux-Port · devant un étal des halles Delacroix",
+                        "Le Vieux-Port · devant la Consigne sanitaire",
+                        "Le Vieux-Port · sur le quai, près de la Consigne sanitaire",
+                        "Le Vieux-Port · dans la montée des Accoules (le Panier)",
+                        "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes",
                         "Le marché · devant l'étal aux citrons",
                         "Le marché · au bord de la fontaine, côté nord-est",
                         "Le marché · devant l'étal aux olives",
@@ -360,7 +527,10 @@
                       "panier",
                       "filet",
                       "jarre",
-                      "coquillage"
+                      "coquillage",
+                      "registre",
+                      "poissons",
+                      "cordage"
                     ],
                     "options": {
                       "enum_titles": [
@@ -369,7 +539,10 @@
                         "Panier en osier",
                         "Filet de pêche roulé",
                         "Jarre",
-                        "Grand coquillage"
+                        "Grand coquillage",
+                        "Registre posé sur une caisse",
+                        "Caisse de poissons",
+                        "Rouleau de cordage"
                       ]
                     },
                     "description": "L'objet en 3D posé sur l'emplacement, et son dessin dans le carnet.",
@@ -386,9 +559,9 @@
             },
             "missions": {
               "title": "Missions",
-              "description": "3 au plus, confiées par les personnages de cette destination. Chacune est une partie jouée seul, jugée par le serveur.",
+              "description": "4 au plus, confiées par les personnages de cette destination. Chacune est une partie jouée seul, jugée par le serveur.",
               "type": "array",
-              "maxItems": 3,
+              "maxItems": 4,
               "default": [],
               "items": {
                 "title": "Mission",
@@ -414,6 +587,26 @@
                     "title": "Personnage qui confie la mission",
                     "type": "string",
                     "enum": [
+                      "marseille/quai-poissonnieres",
+                      "marseille/marche-cote-sud",
+                      "marseille/marche-cote-nord",
+                      "marseille/milieu-du-quai",
+                      "marseille/bas-canebiere",
+                      "marseille/devant-facades",
+                      "marseille/vers-rive-neuve",
+                      "marseille/angle-quai-du-port",
+                      "marseille/debut-quai-du-port",
+                      "marseille/bord-du-bassin",
+                      "marseille/embarcadere-hotel-de-ville",
+                      "marseille/place-aux-huiles",
+                      "marseille/halle-des-capucins",
+                      "marseille/etal-des-capucins",
+                      "marseille/halles-delacroix",
+                      "marseille/etal-delacroix",
+                      "marseille/consigne-sanitaire",
+                      "marseille/quai-de-la-consigne",
+                      "marseille/montee-des-accoules",
+                      "marseille/rue-des-muettes",
                       "marche/etal-poissons",
                       "marche/devant-citrons",
                       "marche/pres-fontaine",
@@ -434,6 +627,26 @@
                     ],
                     "options": {
                       "enum_titles": [
+                        "Le Vieux-Port · devant les étals des poissonnières",
+                        "Le Vieux-Port · au bout du marché, côté rive sud",
+                        "Le Vieux-Port · au bout du marché, côté Panier",
+                        "Le Vieux-Port · au milieu du quai des Belges",
+                        "Le Vieux-Port · en bas de la Canebière",
+                        "Le Vieux-Port · devant les façades du quai",
+                        "Le Vieux-Port · vers le quai de Rive-Neuve",
+                        "Le Vieux-Port · à l'angle du quai du Port",
+                        "Le Vieux-Port · au début du quai du Port",
+                        "Le Vieux-Port · au bord du bassin, côté nord",
+                        "Le Vieux-Port · à l'embarcadère du ferry-boat, devant l'hôtel de ville",
+                        "Le Vieux-Port · sur la place aux Huiles, à l'arrivée du ferry-boat",
+                        "Le Vieux-Port · à la halle des Capucins (Noailles)",
+                        "Le Vieux-Port · devant un étal de la halle des Capucins",
+                        "Le Vieux-Port · aux halles Delacroix (Noailles)",
+                        "Le Vieux-Port · devant un étal des halles Delacroix",
+                        "Le Vieux-Port · devant la Consigne sanitaire",
+                        "Le Vieux-Port · sur le quai, près de la Consigne sanitaire",
+                        "Le Vieux-Port · dans la montée des Accoules (le Panier)",
+                        "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes",
                         "Le marché · derrière l'étal aux poissons",
                         "Le marché · devant l'étal aux citrons",
                         "Le marché · au bord de la fontaine, côté nord-est",
@@ -521,6 +734,26 @@
                           "type": "string",
                           "enum": [
                             "",
+                            "marseille/quai-poissonnieres",
+                            "marseille/marche-cote-sud",
+                            "marseille/marche-cote-nord",
+                            "marseille/milieu-du-quai",
+                            "marseille/bas-canebiere",
+                            "marseille/devant-facades",
+                            "marseille/vers-rive-neuve",
+                            "marseille/angle-quai-du-port",
+                            "marseille/debut-quai-du-port",
+                            "marseille/bord-du-bassin",
+                            "marseille/embarcadere-hotel-de-ville",
+                            "marseille/place-aux-huiles",
+                            "marseille/halle-des-capucins",
+                            "marseille/etal-des-capucins",
+                            "marseille/halles-delacroix",
+                            "marseille/etal-delacroix",
+                            "marseille/consigne-sanitaire",
+                            "marseille/quai-de-la-consigne",
+                            "marseille/montee-des-accoules",
+                            "marseille/rue-des-muettes",
                             "marche/etal-poissons",
                             "marche/devant-citrons",
                             "marche/pres-fontaine",
@@ -543,6 +776,26 @@
                           "options": {
                             "enum_titles": [
                               "Le personnage qui confie la mission",
+                              "Le Vieux-Port · devant les étals des poissonnières",
+                              "Le Vieux-Port · au bout du marché, côté rive sud",
+                              "Le Vieux-Port · au bout du marché, côté Panier",
+                              "Le Vieux-Port · au milieu du quai des Belges",
+                              "Le Vieux-Port · en bas de la Canebière",
+                              "Le Vieux-Port · devant les façades du quai",
+                              "Le Vieux-Port · vers le quai de Rive-Neuve",
+                              "Le Vieux-Port · à l'angle du quai du Port",
+                              "Le Vieux-Port · au début du quai du Port",
+                              "Le Vieux-Port · au bord du bassin, côté nord",
+                              "Le Vieux-Port · à l'embarcadère du ferry-boat, devant l'hôtel de ville",
+                              "Le Vieux-Port · sur la place aux Huiles, à l'arrivée du ferry-boat",
+                              "Le Vieux-Port · à la halle des Capucins (Noailles)",
+                              "Le Vieux-Port · devant un étal de la halle des Capucins",
+                              "Le Vieux-Port · aux halles Delacroix (Noailles)",
+                              "Le Vieux-Port · devant un étal des halles Delacroix",
+                              "Le Vieux-Port · devant la Consigne sanitaire",
+                              "Le Vieux-Port · sur le quai, près de la Consigne sanitaire",
+                              "Le Vieux-Port · dans la montée des Accoules (le Panier)",
+                              "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes",
                               "Le marché · derrière l'étal aux poissons",
                               "Le marché · devant l'étal aux citrons",
                               "Le marché · au bord de la fontaine, côté nord-est",
@@ -618,7 +871,7 @@
                           "title": "Réactions par objet (collecte, facultatives)",
                           "description": "Remplacent la réaction par défaut pour ces objets. Publiques : n'y écrivez jamais la bonne réponse, et donnez-en une à tous les objets de la destination ou à aucun (un seul objet sans réaction trahirait le bon).",
                           "type": "array",
-                          "maxItems": 6,
+                          "maxItems": 24,
                           "items": {
                             "title": "Réaction",
                             "type": "object",
@@ -631,6 +884,26 @@
                                 "title": "Objet",
                                 "type": "string",
                                 "enum": [
+                                  "marseille/quai-poissonnieres",
+                                  "marseille/marche-cote-sud",
+                                  "marseille/marche-cote-nord",
+                                  "marseille/milieu-du-quai",
+                                  "marseille/bas-canebiere",
+                                  "marseille/devant-facades",
+                                  "marseille/vers-rive-neuve",
+                                  "marseille/angle-quai-du-port",
+                                  "marseille/debut-quai-du-port",
+                                  "marseille/bord-du-bassin",
+                                  "marseille/embarcadere-hotel-de-ville",
+                                  "marseille/place-aux-huiles",
+                                  "marseille/halle-des-capucins",
+                                  "marseille/etal-des-capucins",
+                                  "marseille/halles-delacroix",
+                                  "marseille/etal-delacroix",
+                                  "marseille/consigne-sanitaire",
+                                  "marseille/quai-de-la-consigne",
+                                  "marseille/montee-des-accoules",
+                                  "marseille/rue-des-muettes",
                                   "marche/devant-citrons",
                                   "marche/pres-fontaine",
                                   "marche/devant-olives",
@@ -649,6 +922,26 @@
                                 ],
                                 "options": {
                                   "enum_titles": [
+                                    "Le Vieux-Port · devant les étals des poissonnières",
+                                    "Le Vieux-Port · au bout du marché, côté rive sud",
+                                    "Le Vieux-Port · au bout du marché, côté Panier",
+                                    "Le Vieux-Port · au milieu du quai des Belges",
+                                    "Le Vieux-Port · en bas de la Canebière",
+                                    "Le Vieux-Port · devant les façades du quai",
+                                    "Le Vieux-Port · vers le quai de Rive-Neuve",
+                                    "Le Vieux-Port · à l'angle du quai du Port",
+                                    "Le Vieux-Port · au début du quai du Port",
+                                    "Le Vieux-Port · au bord du bassin, côté nord",
+                                    "Le Vieux-Port · à l'embarcadère du ferry-boat, devant l'hôtel de ville",
+                                    "Le Vieux-Port · sur la place aux Huiles, à l'arrivée du ferry-boat",
+                                    "Le Vieux-Port · à la halle des Capucins (Noailles)",
+                                    "Le Vieux-Port · devant un étal de la halle des Capucins",
+                                    "Le Vieux-Port · aux halles Delacroix (Noailles)",
+                                    "Le Vieux-Port · devant un étal des halles Delacroix",
+                                    "Le Vieux-Port · devant la Consigne sanitaire",
+                                    "Le Vieux-Port · sur le quai, près de la Consigne sanitaire",
+                                    "Le Vieux-Port · dans la montée des Accoules (le Panier)",
+                                    "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes",
                                     "Le marché · devant l'étal aux citrons",
                                     "Le marché · au bord de la fontaine, côté nord-est",
                                     "Le marché · devant l'étal aux olives",
@@ -692,6 +985,26 @@
                               "2",
                               "3",
                               "4",
+                              "marseille/quai-poissonnieres",
+                              "marseille/marche-cote-sud",
+                              "marseille/marche-cote-nord",
+                              "marseille/milieu-du-quai",
+                              "marseille/bas-canebiere",
+                              "marseille/devant-facades",
+                              "marseille/vers-rive-neuve",
+                              "marseille/angle-quai-du-port",
+                              "marseille/debut-quai-du-port",
+                              "marseille/bord-du-bassin",
+                              "marseille/embarcadere-hotel-de-ville",
+                              "marseille/place-aux-huiles",
+                              "marseille/halle-des-capucins",
+                              "marseille/etal-des-capucins",
+                              "marseille/halles-delacroix",
+                              "marseille/etal-delacroix",
+                              "marseille/consigne-sanitaire",
+                              "marseille/quai-de-la-consigne",
+                              "marseille/montee-des-accoules",
+                              "marseille/rue-des-muettes",
                               "marche/devant-citrons",
                               "marche/pres-fontaine",
                               "marche/devant-olives",
@@ -714,6 +1027,26 @@
                                 "Choix 2",
                                 "Choix 3",
                                 "Choix 4",
+                                "Objet : Le Vieux-Port · devant les étals des poissonnières",
+                                "Objet : Le Vieux-Port · au bout du marché, côté rive sud",
+                                "Objet : Le Vieux-Port · au bout du marché, côté Panier",
+                                "Objet : Le Vieux-Port · au milieu du quai des Belges",
+                                "Objet : Le Vieux-Port · en bas de la Canebière",
+                                "Objet : Le Vieux-Port · devant les façades du quai",
+                                "Objet : Le Vieux-Port · vers le quai de Rive-Neuve",
+                                "Objet : Le Vieux-Port · à l'angle du quai du Port",
+                                "Objet : Le Vieux-Port · au début du quai du Port",
+                                "Objet : Le Vieux-Port · au bord du bassin, côté nord",
+                                "Objet : Le Vieux-Port · à l'embarcadère du ferry-boat, devant l'hôtel de ville",
+                                "Objet : Le Vieux-Port · sur la place aux Huiles, à l'arrivée du ferry-boat",
+                                "Objet : Le Vieux-Port · à la halle des Capucins (Noailles)",
+                                "Objet : Le Vieux-Port · devant un étal de la halle des Capucins",
+                                "Objet : Le Vieux-Port · aux halles Delacroix (Noailles)",
+                                "Objet : Le Vieux-Port · devant un étal des halles Delacroix",
+                                "Objet : Le Vieux-Port · devant la Consigne sanitaire",
+                                "Objet : Le Vieux-Port · sur le quai, près de la Consigne sanitaire",
+                                "Objet : Le Vieux-Port · dans la montée des Accoules (le Panier)",
+                                "Objet : Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes",
                                 "Objet : Le marché · devant l'étal aux citrons",
                                 "Objet : Le marché · au bord de la fontaine, côté nord-est",
                                 "Objet : Le marché · devant l'étal aux olives",
@@ -784,38 +1117,152 @@
         },
         "default": [
           {
-            "scene": "marche",
-            "titre": "Le marché",
-            "accueil": "Bienvenue sur la place du marché, au bord de la mer. Promène-toi entre les étals, parle aux marchands et remplis ton carnet de voyage.",
+            "scene": "marseille",
+            "titre": "Marseille vers 1880",
+            "accueil": "Bienvenue à Marseille, en 1880 ! Le Vieux-Port grouille de voiliers, de vapeurs et de marchands. Parle aux habitants et approche-toi des monuments : chacun ajoute sa page à ton carnet.",
             "pnj": [
               {
-                "emplacement": "marche/etal-poissons",
-                "nom": "Rosa",
-                "metier": "marchande de poissons",
-                "apparence": "marchande",
-                "replique": "Bonjour ! Mes sardines ont été pêchées cette nuit, juste là, dans la baie. Tu veux savoir comment on les attrape ?",
+                "emplacement": "marseille/embarcadere-hotel-de-ville",
+                "nom": "Marco",
+                "metier": "patron du ferry-boat",
+                "apparence": "passeur",
+                "replique": "Approche, approche ! Mon ferry-boat est tout neuf : il traverse le port de l'hôtel de ville à la place aux Huiles.",
                 "choix": [
-                  "Oui, comment faites-vous ?",
-                  "Non merci, je regarde seulement."
+                  "Il va vite ?",
+                  "Je préfère marcher."
                 ],
                 "reponses": [
-                  "Les pêcheurs sortent avant l'aube avec un grand filet tendu entre deux barques. Les sardines vivent en bancs : quand on en trouve une, on en trouve mille !",
-                  "Regarde, regarde ! Et va voir les citrons de mon voisin : on les presse sur les sardines grillées."
+                  "Quelques minutes, à la rame et au courant ! Plus besoin de faire tout le tour du port par le quai des Belges.",
+                  "Comme tu voudras ! Mais le tour du port, c'est long… Reviens quand tu veux."
+                ]
+              },
+              {
+                "emplacement": "marseille/devant-facades",
+                "nom": "Honoré",
+                "metier": "restaurateur",
+                "apparence": "restaurateur",
+                "replique": "Ah, un voyageur ! Ce soir, mon restaurant sert la meilleure bouillabaisse du port. Encore faut-il que je fasse mes courses…",
+                "choix": [
+                  "C'est quoi, la bouillabaisse ?",
+                  "Bon appétit !"
+                ],
+                "reponses": [
+                  "Une soupe de pêcheurs : des poissons de roche cuits dans un bouillon d'huile d'olive, d'ail, de fenouil et de safran. On dit « quand ça bout, tu abaisses » le feu !",
+                  "Merci ! Repasse ce soir, je te garderai une assiette."
+                ]
+              },
+              {
+                "emplacement": "marseille/bas-canebiere",
+                "nom": "Baptistin",
+                "metier": "cordier",
+                "apparence": "cordier",
+                "replique": "Je tresse le chanvre pour les cordages des navires, comme les cordiers d'ici depuis des siècles.",
+                "choix": [
+                  "Le chanvre ?",
+                  "Bon courage !"
+                ],
+                "reponses": [
+                  "Une plante aux fibres très solides. En provençal, on l'appelle « canebe » : c'est elle qui a donné son nom à la Canebière, où poussaient les champs de chanvre des cordiers.",
+                  "Merci ! Un navire sans cordage, c'est un navire qui ne part pas."
+                ]
+              },
+              {
+                "emplacement": "marseille/halles-delacroix",
+                "nom": "Rosa",
+                "metier": "poissonnière",
+                "apparence": "poissonniere",
+                "replique": "Rascasses, rougets, girelles ! Tout frais pêché de cette nuit ! Sous les halles, mes poissons restent à l'ombre.",
+                "choix": [
+                  "Pourquoi des halles ?",
+                  "Merci, Rosa !"
+                ],
+                "reponses": [
+                  "Un marché couvert, c'est plus propre et plus frais qu'en plein soleil. Les halles Delacroix sont celles du poisson ; la halle des Capucins, à côté, celle des fruits et légumes.",
+                  "À ton service ! Et si un restaurateur te cherche des poissons de roche, tu sais où me trouver."
+                ]
+              },
+              {
+                "emplacement": "marseille/halle-des-capucins",
+                "nom": "Fanny",
+                "metier": "marchande de légumes",
+                "apparence": "marchande1880",
+                "replique": "Fenouil, ail, tomates, herbes de Provence ! Tout vient des jardins autour de la ville.",
+                "choix": [
+                  "La halle est ancienne ?",
+                  "Au revoir, Fanny !"
+                ],
+                "reponses": [
+                  "Elle a été bâtie en 1837 : avant, on vendait dans la rue, sous la pluie comme sous le soleil !",
+                  "Au revoir ! Reviens quand tu veux, les légumes changent avec les saisons."
+                ]
+              },
+              {
+                "emplacement": "marseille/consigne-sanitaire",
+                "nom": "Monsieur Lazare",
+                "metier": "officier de santé",
+                "apparence": "officier",
+                "replique": "Halte ! Ici, c'est la Consigne sanitaire. Aucun navire n'accoste à Marseille sans notre permission.",
+                "choix": [
+                  "Pourquoi tant de prudence ?",
+                  "Je ne fais que passer."
+                ],
+                "reponses": [
+                  "Pour ne pas revivre 1720 : un navire venu d'Orient, le Grand-Saint-Antoine, a apporté la peste. Des dizaines de milliers de Marseillais en sont morts.",
+                  "Passe donc, tu n'as pas l'air malade !"
+                ]
+              },
+              {
+                "emplacement": "marseille/montee-des-accoules",
+                "nom": "Titin",
+                "metier": "portefaix",
+                "apparence": "portefaix",
+                "replique": "Je porte les sacs et les ballots du port jusqu'aux maisons du Panier. Tu vois, là-haut, la grande cathédrale en chantier ?",
+                "choix": [
+                  "La Major ?",
+                  "Ça a l'air lourd !"
+                ],
+                "reponses": [
+                  "Oui, la nouvelle Major ! On la construit depuis 1852. Son architecte, Espérandieu, a aussi bâti Notre-Dame-de-la-Garde, la Bonne Mère, sur sa colline.",
+                  "Ça l'est ! Mais un portefaix a de bonnes épaules."
                 ]
               }
             ],
             "objets": [
               {
-                "emplacement": "marche/devant-citrons",
-                "nom": "Les citrons de Menton",
-                "texte": "Ces citrons poussent au bord de la Méditerranée, là où il ne gèle presque jamais. Leur peau épaisse est très parfumée : on la râpe dans les gâteaux et les sauces. Chaque hiver, la ville de Menton leur consacre une grande fête.",
+                "emplacement": "marseille/place-aux-huiles",
+                "nom": "Les jarres de la place aux Huiles",
+                "texte": "Sur cette place, on déchargeait et on vendait l'huile d'olive, d'où son nom. Depuis juin 1880, un ferry-boat y accoste, venu de l'hôtel de ville, en face : c'est une nouveauté, tout Marseille vient l'essayer !",
+                "forme": "jarre"
+              },
+              {
+                "emplacement": "marseille/etal-delacroix",
+                "nom": "Une caisse de poissons de roche",
+                "texte": "Rascasses, rougets, girelles : de petits poissons pêchés près des rochers de la côte. Trop pleins d'arêtes pour être vendus cher, ils sont parfaits pour la soupe des pêcheurs, la bouillabaisse.",
+                "forme": "poissons"
+              },
+              {
+                "emplacement": "marseille/etal-des-capucins",
+                "nom": "Un panier de fenouil et d'ail",
+                "texte": "Des légumes et des aromates des jardins des environs, vendus à la halle des Capucins. Cette halle couverte de Noailles a été bâtie en 1837 pour abriter les marchands de fruits et légumes.",
+                "forme": "panier"
+              },
+              {
+                "emplacement": "marseille/milieu-du-quai",
+                "nom": "Une cagette d'oranges",
+                "texte": "Débarquées ce matin d'un voilier venu d'Espagne. Sur le quai, on décharge tout ce que les navires apportent : oranges, café, épices, sacs de blé… Depuis l'ouverture du canal de Suez en 1869, les vapeurs arrivent aussi d'Orient.",
                 "forme": "cagette"
               },
               {
-                "emplacement": "marche/pres-fontaine",
-                "nom": "Une amphore d'huile d'olive",
-                "texte": "Depuis l'Antiquité, on transporte l'huile, le vin et le grain dans des amphores en terre cuite. Les Grecs et les Romains en chargeaient des milliers dans leurs bateaux. L'olivier pousse tout autour de la Méditerranée.",
-                "forme": "amphore"
+                "emplacement": "marseille/quai-de-la-consigne",
+                "nom": "Le registre de la Consigne",
+                "texte": "Dans ce gros registre, les officiers de santé notent chaque navire qui arrive : son nom, d'où il vient, ses escales et la décision prise. Libre pratique : il peut décharger. Quarantaine : il reste isolé jusqu'à ce qu'on soit sûr que personne n'est malade.",
+                "forme": "registre"
+              },
+              {
+                "emplacement": "marseille/rue-des-muettes",
+                "nom": "Un rouleau de cordage",
+                "texte": "Un cordage de chanvre, tressé par les cordiers de la ville. Le chanvre (« canebe » en provençal) poussait autrefois là où passe aujourd'hui la Canebière.",
+                "forme": "cordage"
               }
             ]
           }

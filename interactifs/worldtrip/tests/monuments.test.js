@@ -1,0 +1,135 @@
+/*
+ * Pages de monuments du carnet (#493) : monuments du plan relus (un monument abîmé ou sans lieu est ignoré), pages du
+ * voyage découvertes avec leur lieu, événement de la médaille envoyé une seule fois (quand la dernière page entre dans
+ * le carnet), texte de la médaille ; Marseille : huit monuments, chacun sur un lieu nommé, la règle du manifeste.
+ * Voyage par défaut : Marseille vers 1880, sans mission (tous les quartiers ouverts).
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { decouvrir } from '../src/logique/carnet.js';
+import { lireLieux } from '../src/logique/carte.js';
+import { EVENEMENT, MEDAILLE, lireMonuments, monumentsDuCarnet, pagesNouvelles, texteMedaille } from '../src/logique/monuments.js';
+import { lireQuartiers, quartierDe, quartiersFermes } from '../src/logique/quartiers.js';
+import { lireVoyage } from '../src/logique/voyage.js';
+
+const lire = (chemin) => JSON.parse(readFileSync(new URL(chemin, import.meta.url)));
+const SCENES = { marche: lire('../src/scenes/marche/plan.json'), marseille: lire('../src/scenes/marseille/plan.json') };
+const manifeste = lire('../public/navinum.json');
+
+const PLAN = {
+    lieux: [{ id: 'fort', nom: 'Le fort', x: 10, z: 0 }, { id: 'quai', nom: 'Le quai', x: 0, z: 0 }, { id: 'tour', nom: 'La tour', x: 5, z: 5 }],
+    monuments: [
+        { id: 'fort', lieu: 'fort', nom: ' Le fort ', texte: 'Un fort.', saviez: 'Très vieux.' },
+        { id: 'tour', lieu: 'tour', nom: 'La tour', texte: 'Une tour.' },
+        { id: 'fort', lieu: 'quai', nom: 'Doublon', texte: 'x' },
+        { id: 'perdu', lieu: 'nulle-part', nom: 'Perdu', texte: 'x' },
+        { id: 'muet', lieu: 'quai', nom: 'Muet', texte: '  ' },
+        { id: '', lieu: 'quai', nom: 'Sans id', texte: 'x' },
+        null, 'texte',
+    ],
+};
+
+test('monuments du plan relus : nom et texte requis, lieu existant, identifiant unique ; « Le saviez-vous ? » facultatif', () => {
+    assert.deepEqual(lireMonuments(PLAN), [
+        { id: 'fort', lieu: 'fort', nom: 'Le fort', texte: 'Un fort.', saviez: 'Très vieux.', x: 10, z: 0, lieuNom: 'Le fort' },
+        { id: 'tour', lieu: 'tour', nom: 'La tour', texte: 'Une tour.', saviez: '', x: 5, z: 5, lieuNom: 'La tour' },
+    ]);
+    for (const plan of [{}, { monuments: 'x' }, { lieux: [], monuments: PLAN.monuments }]) assert.deepEqual(lireMonuments(plan), []);
+});
+
+/** Voyage d'essai : la scène d'essai, le marché (sans monuments), encore la scène d'essai. */
+function voyageEssai() {
+    const essai = { ...SCENES.marche, id: 'essai', ...PLAN };
+    return lireVoyage({ destinations: [{ scene: 'essai' }, { scene: 'marche' }, { scene: 'essai' }] }, { essai, marche: SCENES.marche },
+        { parDefaut: 'marche' });
+}
+
+test('pages du carnet : tout le voyage, dans son ordre ; découvertes avec leur lieu, destination par destination', () => {
+    const voyage = voyageEssai();
+    const vide = { lieux: [], objets: [], decouverts: [] };
+    const resume = (c) => monumentsDuCarnet(voyage, c).pages.map((p) => `${p.destination}/${p.monument.id}${p.decouvert ? '+' : ''}`);
+    assert.deepEqual(resume(vide), ['0/fort', '0/tour', '2/fort', '2/tour']);
+    const carnet = decouvrir(vide, voyage[2], ['tour', 'quai'], voyage);
+    assert.deepEqual(resume(carnet), ['0/fort', '0/tour', '2/fort', '2/tour+']);
+    assert.deepEqual({ ...monumentsDuCarnet(voyage, carnet), pages: undefined }, { faites: 1, total: 4, pages: undefined });
+    // Un voyage sans monuments : pas de pages (pas d'onglet)
+    const marche = lireVoyage({ destinations: [{ scene: 'marche' }] }, SCENES, { parDefaut: 'marche' });
+    assert.deepEqual(monumentsDuCarnet(marche, vide), { faites: 0, total: 0, pages: [] });
+});
+
+test('nouvelles pages : celles des lieux découverts ; l’événement de la médaille seulement quand la dernière arrive', () => {
+    const voyage = voyageEssai();
+    let carnet = { lieux: [], objets: [], decouverts: [] };
+    const ajouter = (d, ids) => {
+        carnet = decouvrir(carnet, voyage[d], ids, voyage);
+        return pagesNouvelles(voyage, carnet, voyage[d], ids);
+    };
+    // Un lieu sans monument : ni page ni événement
+    assert.deepEqual(ajouter(0, ['quai']), { pages: [], evenement: null });
+    const deux = ajouter(0, ['fort', 'tour']);
+    assert.deepEqual(deux.pages.map((m) => m.id), ['fort', 'tour']);
+    assert.equal(deux.evenement, null);
+    assert.equal(ajouter(2, ['fort']).evenement, null);
+    assert.deepEqual(ajouter(2, ['tour']), {
+        pages: [lireMonuments(PLAN)[1]], evenement: { scene: 'essai', decouverts: 4, total: 4 },
+    });
+    // Déjà tout découvert : un lieu sans monument ne renvoie pas l'événement
+    assert.equal(ajouter(2, ['quai']).evenement, null);
+});
+
+test('texte de la médaille : ce qui reste, au singulier et au pluriel, puis la médaille gagnée', () => {
+    assert.equal(texteMedaille(3, 8), `Encore 5 monuments pour la médaille « ${MEDAILLE} ».`);
+    assert.equal(texteMedaille(7, 8), `Encore 1 monument pour la médaille « ${MEDAILLE} ».`);
+    assert.match(texteMedaille(8, 8), /Tous les monuments/);
+});
+
+test('Marseille : huit monuments, chacun sur son propre lieu nommé, textes provisoires sans HTML', () => {
+    const plan = SCENES.marseille;
+    const monuments = lireMonuments(plan);
+    assert.equal(monuments.length, plan.monuments.length, 'aucun monument ignoré');
+    assert.equal(monuments.length, 8);
+    assert.equal(new Set(monuments.map((m) => m.lieu)).size, monuments.length, 'un lieu par monument');
+    const lieux = lireLieux(plan).map((l) => l.id);
+    const quartiers = lireQuartiers(plan);
+    for (const m of monuments) {
+        assert.ok(lieux.includes(m.lieu), m.id);
+        assert.ok(quartierDe(quartiers, m), `${m.id} : dans un quartier`);
+        assert.ok(m.saviez, `${m.id} : « Le saviez-vous ? »`);
+        for (const t of [m.nom, m.texte, m.saviez]) assert.doesNotMatch(t, /[<>]/, m.id);
+        assert.ok(m.texte.length <= 320 && m.saviez.length <= 320, `${m.id} : texte court`);
+    }
+    // Les monuments faits à la main (#490) ont leur page ; Notre-Dame-de-la-Garde, au loin, se découvre du quai de Rive-Neuve
+    for (const id of ['fort-saint-jean', 'hotel-de-ville', 'consigne-sanitaire', 'chantier-de-la-major', 'notre-dame-de-la-garde']) {
+        assert.ok(monuments.some((m) => m.id === id), id);
+    }
+    assert.equal(monuments.find((m) => m.id === 'notre-dame-de-la-garde').lieu, 'rive-neuve');
+});
+
+test('manifeste : événement déclaré, médaille unique par une règle sur la scène et le compte des monuments', () => {
+    assert.ok(manifeste.events.some((e) => e.type === EVENEMENT));
+    const regle = manifeste.gamification.regles.medailles.find((r) => r.evenement === EVENEMENT);
+    assert.equal(regle.medaille, MEDAILLE);
+    // #477 : les règles ne lisent que les valeurs contrôlées par le serveur ; règle fixe, sans condition sur les données
+    assert.equal(regle.si, undefined);
+    assert.equal(manifeste.gamification.medailles.find((m) => m.libelle === MEDAILLE)?.unique, true);
+    // L'événement n'est pas repris d'une partie (pas de scoreSession) : le jeu le déclare
+    assert.ok(!manifeste.gamification.regles.scoreSession.includes(EVENEMENT));
+});
+
+test('voyage par défaut : Marseille vers 1880, ses personnages et ses objets, sans mission ni secret, tous les quartiers ouverts', () => {
+    const { destinations } = manifeste.configSchema.properties;
+    assert.equal(destinations.items.properties.scene.default, 'marseille');
+    const signales = [];
+    const voyage = lireVoyage({ destinations: destinations.default }, SCENES, { parDefaut: 'marche', signaler: (m) => signales.push(m) });
+    assert.deepEqual(signales, []);
+    assert.equal(voyage.length, 1);
+    const [marseille] = voyage;
+    assert.equal(marseille.scene.id, 'marseille');
+    assert.equal(marseille.points.filter((p) => p.type === 'pnj').length, 7);
+    assert.equal(marseille.points.filter((p) => p.type === 'objet').length, 6);
+    assert.deepEqual(marseille.missions ?? [], []);
+    assert.doesNotMatch(JSON.stringify(destinations.default), /solution|indices|explication/);
+    assert.deepEqual(quartiersFermes(lireQuartiers(marseille.scene), { missions: [], reussies: [] }), []);
+    assert.equal(monumentsDuCarnet(voyage, { lieux: [], objets: [], decouverts: [] }).total, 8);
+});

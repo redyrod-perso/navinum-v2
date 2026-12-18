@@ -19,6 +19,13 @@ mapeditor.org
 # Sources de médias libres
 commons.wikimedia.org
 
+# Données ouvertes (WorldTrip, Marseille, #487) : Géoplateforme de l'IGN, Licence Ouverte Etalab
+data.geopf.fr
+etalab.gouv.fr
+# Sources historiques du domaine public (WorldTrip, Marseille vers 1880, #489) : Remonter le temps (IGN), Gallica (BnF)
+remonterletemps.ign.fr
+gallica.bnf.fr
+
 # Code, images Docker
 github.com
 docker.n8n.io

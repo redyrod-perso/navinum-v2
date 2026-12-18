@@ -25,6 +25,8 @@ export const etatLocal = {
     qualite: ['basse', 'haute'].includes(parametres.get('qualite')) ? parametres.get('qualite') : 'auto',
     /** `?ips` : affiche les images par seconde et le cran de qualité (mesures du lot 1). */
     afficherIps: parametres.has('ips'),
+    /** `?sansvie` (essais, #494) : sans la vie de la ville (passants, bateaux qui tanguent…), pour mesurer son coût. */
+    sansVie: parametres.has('sansvie'),
     /** `?scene=<id>` (essais, #387) : ouvre cette scène du catalogue (src/scenes/) au lieu du marché. */
     scene: parametres.get('scene'),
     /** `?debug` : journal de la librairie, éléments de la configuration ignorés, état du jeu dans la console. */

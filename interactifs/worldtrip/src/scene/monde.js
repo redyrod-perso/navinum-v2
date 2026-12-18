@@ -16,18 +16,31 @@ import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader';
+import '@babylonjs/loaders/glTF/2.0/Extensions/KHR_mesh_quantization'; // modèles des grandes scènes (#487)
+import { Tools } from '@babylonjs/core/Misc/tools';
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 
 import { obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
 import { lisserRecul, placerCamera, reculLibre, visee, directionRecul } from '../logique/camera.js';
 import { niveauEchelle, plafondIps, surveillerDebit } from '../logique/qualite.js';
 import { angleVers } from '../logique/proximite.js';
-import { commandeVers, nouveauTrajet, suivreTrajet } from '../logique/trajet.js';
+import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../logique/trajet.js';
 import { progresModeles } from '../logique/chargement.js';
 import { departDuRang } from '../logique/equipe.js';
-import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination } from '../logique/voyage.js';
+import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination, pieceVisible } from '../logique/voyage.js';
+import { fusionnerReliefs, hauteurSol, lireTerrain } from '../logique/terrain.js';
+import { indexer } from '../logique/grille.js';
+import { aBord, lireFerry, positionBateau } from '../logique/ferry.js';
+import { eclat, homothetie } from '../logique/lointain.js';
+import {
+    lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe, quartiersEnDetail,
+} from '../logique/quartiers.js';
 import {
     HAUTEUR_TETE, arreterGuide, faireGeste, guider, nouveauCompagnon, pasCompagnon,
 } from '../logique/compagnon.js';
+import { creerVie } from './vie.js';
 
 const MODELES = ['modeles/personnage.glb', 'modeles/objets.glb'];
 /** Compagnon de voyage (#484), chargé avec les autres modèles quand il est là (voyage seul). */
@@ -44,16 +57,31 @@ const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
  * rang du joueur dans la partie à plusieurs (#406), qui décale son point de départ. `compagnon` (#484) : { couleur }
  * du compagnon de voyage (voyage seul), ou null ; `onCompagnon(evenements)` reçoit ses événements
  * (src/logique/compagnon.js : 'reapparu', 'attend', 'arrive', 'fin', 'perdu').
+ *
+ * Grande scène (#487) : `plan.quartiers` liste, par quartier, son modèle détaillé et son terrain (relief et obstacles,
+ * src/logique/terrain.js), ressources hors du build dont `ressource(chemin)` donne l'adresse (api.ressources.url) ;
+ * le personnage suit alors le relief et la mer l'arrête. `plan.vue` multiplie la distance d'affichage des crans.
+ *
+ * Quartiers (#488, src/logique/quartiers.js) : celui du joueur et ses voisins en détail, les autres en version
+ * allégée ; au départ, seuls ceux-là sont chargés (écran de chargement), les autres versions à la demande, en arrière-
+ * plan, et montrées une fois prêtes (matières compilées d'avance : bascule sans saccade). Entré dans un quartier dont
+ * le détail n'est pas encore là (premier passage), le personnage attend : `onQuartier({ nom, recus, total })` (écran
+ * de chargement du quartier, octets), puis `onQuartier(null)`. `fermes` : quartiers fermés (quartiersFermes()),
+ * obstacles pour le personnage, entrées barrées (couleur `couleurs.barriere`) ; `fermerQuartiers()` les change.
  */
 export async function creerMonde(canvas, {
-    mobile, reduit, qualite, couleur, couleurs = {}, scene: plan, points = [], ramasses = [], rang = 0, compagnon = null,
-    onProgres, onQualite, onIps, onImage, onCompagnon,
+    mobile, reduit, qualite, sansVie = false, couleur, couleurs = {}, scene: planDeBase, points = [], ramasses = [], rang = 0, compagnon = null,
+    ressource, onProgres, onQualite, onIps, onImage, onCompagnon, onQuartier, fermes: fermesDeDepart = [],
 }) {
+    const quartiers = lireQuartiers(planDeBase);
+    // Terrains des quartiers (quelques centaines de Ko) : chargés pendant les modèles, par le moteur (pas de fetch)
+    const terrains = Promise.all(quartiers.map(async (q) => lireTerrain(await Tools.LoadFileAsync(ressource(q.terrain), true))));
+    terrains.catch(() => {}); // l'erreur remonte à l'attente, après les modèles
     // Anticrénelage seulement sur ordinateur ; le rendu suit la densité de l'écran, réglée ensuite par le cran
     const engine = new Engine(canvas, !mobile, { stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' }, true);
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true; // mêmes coordonnées que glTF, Blender (outils/blender) et src/logique
-    const ciel = Color3.FromInts(...(couleurs.ciel ?? plan.couleurs.ciel));
+    const ciel = Color3.FromInts(...(couleurs.ciel ?? planDeBase.couleurs.ciel));
     scene.clearColor = new Color4(ciel.r, ciel.g, ciel.b, 1);
     scene.ambientColor = new Color3(0.3, 0.3, 0.3);
     scene.fogMode = Scene.FOGMODE_LINEAR;
@@ -82,7 +110,12 @@ export async function creerMonde(canvas, {
     };
 
     // Modèles : octets reçus quand le serveur donne la taille, sinon (fichiers compressés) un pas par fichier terminé
-    const modeles = [plan.modele, ...MODELES, ...(compagnon ? [MODELE_COMPAGNON] : [])];
+    // Grande scène : au départ, le détail des quartiers voulus et l'allégé des autres
+    let voulus = quartiersEnDetail(quartiers, planDeBase.depart);
+    const versionDepart = (q) => (voulus.has(q.id) ? 'detail' : 'allege');
+    const urlVersion = (q, version) => ressource(version === 'detail' ? q.modele : q.allege);
+    const decors = quartiers.length ? quartiers.map((q) => urlVersion(q, versionDepart(q))) : [planDeBase.modele];
+    const modeles = [...decors, ...MODELES, ...(compagnon ? [MODELE_COMPAGNON] : [])];
     const fichiers = modeles.map(() => ({ recus: 0, total: 0, termine: false }));
     let progres = 0;
     const signaler = () => {
@@ -101,7 +134,21 @@ export async function creerMonde(canvas, {
         return conteneur;
     })));
     for (const c of conteneurs) c.addAllToScene();
-    const [decor, perso, objets, modeleCompagnon] = conteneurs;
+    const [perso, objets, modeleCompagnon] = conteneurs.slice(decors.length);
+    const decor = {
+        meshes: conteneurs.slice(0, decors.length).flatMap((c) => c.meshes),
+        materials: conteneurs.slice(0, decors.length).flatMap((c) => c.materials),
+    };
+    // Décor de chaque quartier : { detail, allege } (conteneurs installés), version montrée, chargements en cours
+    const decorQuartiers = Object.fromEntries(quartiers.map((q, i) => [q.id, {
+        detail: null, allege: null, [versionDepart(q)]: conteneurs[i], montre: versionDepart(q), charge: {}, echec: {},
+    }]));
+    const lus = await terrains;
+    const relief = fusionnerReliefs(lus.map((t) => t.relief));
+    const plan = relief
+        ? { ...planDeBase, obstacles: [...planDeBase.obstacles, ...lus.flatMap((t) => t.obstacles), { nom: 'mer', mer: relief }] }
+        : planDeBase;
+    const sol = (x, z) => hauteurSol(relief, x, z);
 
     // Objets à ramasser : une copie de la forme (un nœud de outils/blender/objets.py, avec un maillage enfant par
     // matière) sur l'emplacement de chaque objet, cachée une fois l'objet dans le carnet. Les formes d'origine restent
@@ -115,7 +162,7 @@ export async function creerMonde(canvas, {
         if (!forme) continue;
         const copie = forme.clone(`objet-${p.id}`, forme.parent);
         copie.rotationQuaternion = null;
-        copie.position.set(p.x, 0, p.z);
+        copie.position.set(p.x, sol(p.x, p.z), p.z); // posé sur le relief d'une grande scène (#493)
         copie.rotation.y = p.angle;
         copie.setEnabled(true);
         noeudsObjets[p.id] = copie;
@@ -132,36 +179,109 @@ export async function creerMonde(canvas, {
     const obstaclesScene = obstaclesDeDestination(plan, points);
     let obstacles = [];
     let obstaclesCamera = [];
+    let retires = ramasses;
+    let fermes = fermesDeDepart;
     const retirerObjets = (liste) => {
+        retires = liste;
         for (const id of liste) noeudsObjets[id]?.setEnabled(false);
-        obstaclesCamera = sansObjetsRamasses(obstaclesScene, liste);
-        obstacles = obstaclesAuSol(obstaclesCamera);
+        // Rangés dans une grille (#488) : à chaque pas, seuls les obstacles voisins sont testés. Un quartier fermé
+        // arrête le personnage, pas la caméra (elle reste libre de regarder par-dessus la barrière).
+        obstaclesCamera = indexer(sansObjetsRamasses(obstaclesScene, liste));
+        obstacles = indexer([...obstaclesAuSol(obstaclesCamera), ...obstaclesFermes(quartiers, fermes)]);
     };
     retirerObjets(ramasses);
 
+    // Entrées des quartiers fermés : une barrière d'octroi (poteaux et deux lisses) en travers de chaque passage libre
+    // de leur bord (src/logique/quartiers.js), fusionnée en un seul maillage
+    const solTerrain = quartiers.length ? indexer(obstaclesAuSol(plan.obstacles)) : [];
+    const matiereBarriere = new PBRMaterial('barriere', scene);
+    matiereBarriere.albedoColor = lineaire(couleurs.barriere ?? plan.couleurs.barriere ?? plan.couleurs.ciel);
+    matiereBarriere.metallic = 0;
+    matiereBarriere.roughness = 0.85;
+    let barrieres = null;
+    const poserBarrieres = () => {
+        barrieres?.dispose();
+        barrieres = null;
+        const morceaux = [];
+        for (const f of fermes) {
+            for (const p of passagesVers(quartiers, f.id, fermes, { obstacles: solTerrain, limites: plan.limites })) {
+                const ux = Math.sin(p.angle);
+                const uz = Math.cos(p.angle);
+                const y = sol(p.x, p.z);
+                for (const [haut, epaisseur] of [[1, 0.12], [0.55, 0.08]]) {
+                    const lisse = CreateBox('barriere-lisse', { width: epaisseur, height: epaisseur, depth: p.largeur }, scene);
+                    lisse.position.set(p.x, y + haut, p.z);
+                    lisse.rotation.y = p.angle;
+                    morceaux.push(lisse);
+                }
+                const n = Math.max(1, Math.ceil(p.largeur / 3));
+                for (let k = 0; k <= n; k++) {
+                    const s = -p.largeur / 2 + (k * p.largeur) / n;
+                    const x = p.x + ux * s;
+                    const z = p.z + uz * s;
+                    const poteau = CreateBox('barriere-poteau', { width: 0.14, height: 1.2, depth: 0.14 }, scene);
+                    poteau.position.set(x, sol(x, z) + 0.6, z);
+                    morceaux.push(poteau);
+                }
+            }
+        }
+        if (!morceaux.length) return;
+        barrieres = Mesh.MergeMeshes(morceaux, true, true);
+        barrieres.material = matiereBarriere;
+        barrieres.isPickable = false;
+        barrieres.freezeWorldMatrix();
+    };
+    poserBarrieres();
+
     // PNJ : une copie du personnage chacun (squelette, animations et matières compris), sur son emplacement, teinte
-    // selon son apparence (matières de outils/blender/personnage.py : vetement, pantalon, peau, cheveux)
-    for (const p of points.filter((point) => point.type === 'pnj')) {
-        const apparence = APPARENCES[p.donnees?.apparence] ?? APPARENCES[APPARENCE_PAR_DEFAUT];
+    // selon son apparence (matières de outils/blender/personnage.py : vetement, pantalon, peau, cheveux), avec les
+    // accessoires de son costume de 1880 s'il en a un (#493 : chapeau, tablier…, pieceVisible())
+    // (le passeur du ferry-boat, #492, est un marin de 1880)
+    for (const p of points.filter((point) => point.type === 'pnj' || point.type === 'ferry')) {
+        const apparence = APPARENCES[p.type === 'ferry' ? 'passeur' : p.donnees?.apparence] ?? APPARENCES[APPARENCE_PAR_DEFAUT];
         const pnj = perso.instantiateModelsToScene((nom) => `pnj-${p.id}-${nom}`, true);
         const racinePnj = pnj.rootNodes[0];
         racinePnj.rotationQuaternion = null;
-        racinePnj.position.set(p.x, 0, p.z);
+        racinePnj.position.set(p.x, sol(p.x, p.z), p.z); // debout sur le relief, pas enterré (#493)
         racinePnj.rotation.y = p.angle;
         for (const m of racinePnj.getChildMeshes()) {
             m.isPickable = false;
             const matiere = m.material?.name.split('-').pop();
-            if (apparence[matiere]) m.material.albedoColor = lineaire(apparence[matiere]);
+            m.setEnabled(pieceVisible(apparence, matiere));
+            if (Array.isArray(apparence[matiere])) m.material.albedoColor = lineaire(apparence[matiere]);
         }
         for (const g of pnj.animationGroups) {
             if (g.name.endsWith('repos')) g.start(true, 0.8); else g.stop();
         }
     }
 
+    // Vie de la ville (#494, src/scene/vie.js) : passants, bateaux qui tanguent, pavillons, vapeurs, mouettes
+    // `sansVie` (`?sansvie`, essais) : sans elle, pour mesurer son coût
+    const vieVille = plan.vie && !sansVie ? creerVie(scene, {
+        plan, perso, sol, lineaire, decors: conteneurs.slice(0, decors.length), babylon: { Matrix, CreateBox, Mesh, PBRMaterial },
+    }) : null;
+
+    // Ferry-boat (#492, src/logique/ferry.js) : un bateau fait de boîtes (coque, pont, tendelet sur quatre montants),
+    // à quai au premier embarcadère, puis là où il a accosté
+    const ferry = lireFerry(plan);
+    const bateau = ferry ? construireBateau(scene, {
+        coque: lineaire(plan.couleurs.ferry ?? [72, 58, 46]), toile: lineaire(plan.couleurs.tendelet ?? [232, 224, 204]),
+    }) : null;
+    if (bateau) {
+        const [a, b] = ferry.embarcaderes;
+        bateau.position.set(a.bateau.x, 0, a.bateau.z);
+        bateau.rotation.y = Math.atan2(b.bateau.x - a.bateau.x, b.bateau.z - a.bateau.z);
+    }
+    /** Traversée en cours : { tr (traversee()), debut (ms), fin() } ; le personnage et le compagnon sont à bord. */
+    let traversee = null;
+
     // Personnage du joueur : racine glTF déplacée par le jeu, t-shirt à sa couleur, animations par allure
     const racine = perso.meshes[0];
     racine.rotationQuaternion = null;
-    for (const m of perso.meshes) m.isPickable = false;
+    for (const m of perso.meshes) {
+        m.isPickable = false;
+        if (m.material) m.setEnabled(pieceVisible(null, m.material.name)); // ni chapeau ni tablier (#493)
+    }
     const vetement = perso.materials.find((m) => m.name === 'vetement');
     const teindre = (rgb) => { if (vetement && rgb) vetement.albedoColor = lineaire(rgb); };
     teindre(couleur);
@@ -187,6 +307,7 @@ export async function creerMonde(canvas, {
             const maillages = racineAutre.getChildMeshes();
             for (const m of maillages) {
                 m.isPickable = false;
+                if (m.material) m.setEnabled(pieceVisible(null, m.material.name.split('-').pop()));
                 if (m.material?.name.split('-').pop() === 'vetement' && rgb) m.material.albedoColor = lineaire(rgb);
             }
             const groupes = Object.fromEntries(copie.animationGroups.map((g) => [g.name.split('-').pop(), g]));
@@ -201,7 +322,7 @@ export async function creerMonde(canvas, {
             const a = autre(p.nom, p.couleur);
             vus.add(p.nom);
             a.racine.setEnabled(true);
-            a.racine.position.set(p.x, 0, p.z);
+            a.racine.position.set(p.x, sol(p.x, p.z), p.z);
             a.racine.rotation.y = p.angle;
             if (p.allure !== a.allure && a.groupes[p.allure]) {
                 a.groupes[a.allure]?.stop();
@@ -237,9 +358,127 @@ export async function creerMonde(canvas, {
     };
 
     // Eau qui scintille (effet du cran de qualité, jamais avec les mouvements réduits), teintée par le thème
-    const eaux = decor.materials.filter((m) => m.name === 'eau' || m.name === 'mer-claire');
+    const estEau = (m) => m.name === 'eau' || m.name === 'mer-claire';
+    const eaux = decor.materials.filter(estEau);
     for (const m of eaux) m.unfreeze?.();
     const teinteEau = lineaire(couleurs.eau ?? plan.couleurs.eau);
+
+    // Monuments lointains (#490, src/logique/lointain.js) : modèle à part, chargé en arrière-plan (un décor : son
+    // absence ne bloque rien), rapproché de la caméra à chaque image, sans brume (ses couleurs sont déjà voilées par la
+    // distance) ; la statue dorée (matière « or ») brille par éclats avec les effets.
+    let lointain = null;
+    if (plan.lointain) {
+        LoadAssetContainerAsync(ressource(plan.lointain), scene).then((conteneur) => {
+            if (arrete) return;
+            conteneur.addAllToScene();
+            // Centre du modèle à l'échelle réelle : boîtes des seuls maillages qui ont des sommets
+            const min = new Vector3(Infinity, Infinity, Infinity);
+            const max = new Vector3(-Infinity, -Infinity, -Infinity);
+            for (const m of conteneur.meshes) {
+                m.isPickable = false;
+                m.applyFog = false;
+                if (!m.getTotalVertices()) continue;
+                m.computeWorldMatrix(true); // met aussi à jour sa boîte dans le monde
+                const boite = m.getBoundingInfo().boundingBox;
+                Vector3.CheckExtends(boite.minimumWorld, min, max);
+                Vector3.CheckExtends(boite.maximumWorld, min, max);
+            }
+            const racine = new Mesh('lointain', scene); // nœud parent vide (sans géométrie)
+            for (const n of conteneur.rootNodes) n.parent = racine;
+            lointain = { racine, centre: min.add(max).scale(0.5), ors: conteneur.materials.filter((m) => m.name === 'or') };
+        }).catch(() => {});
+    }
+    const placerLointain = (maintenant) => {
+        if (!lointain) return;
+        const { k, position } = homothetie(camera.position, lointain.centre, camera.maxZ);
+        lointain.racine.scaling.setAll(k);
+        lointain.racine.position.set(position.x, position.y, position.z);
+        for (const m of lointain.ors) m.emissiveIntensity = eclat(maintenant, effets);
+    };
+
+    // Décor d'un quartier arrivé en cours de partie (#488) : caché, immobile, matières compilées avant d'être montré
+    // (pas d'image figée à la bascule), figées sauf l'eau
+    const installer = async (conteneur) => {
+        for (const n of conteneur.rootNodes) n.setEnabled(false);
+        conteneur.addAllToScene();
+        for (const m of conteneur.meshes) {
+            m.isPickable = false;
+            m.computeWorldMatrix(true);
+            m.freezeWorldMatrix();
+            m.doNotSyncBoundingInfo = true;
+        }
+        await Promise.all(conteneur.meshes.filter((m) => m.material && m.getTotalVertices() > 0)
+            .map((m) => m.material.forceCompilationAsync(m).catch(() => {})));
+        for (const m of conteneur.materials) {
+            if (!estEau(m)) {
+                m.freeze?.();
+                continue;
+            }
+            eaux.push(m);
+            if (!effets) m.emissiveColor = Color3.Black();
+        }
+        vieVille?.ajouterDecor(conteneur); // ses barques et voiliers tanguent aussi
+    };
+    const montrerVersion = (id, version) => {
+        const d = decorQuartiers[id];
+        for (const v of ['detail', 'allege']) for (const n of d[v]?.rootNodes ?? []) n.setEnabled(v === version);
+        d.montre = version;
+    };
+    /** Après un échec de chargement, nouvel essai au bout de ESSAI ms. */
+    const ESSAI = 10000;
+    let arrete = false;
+    const lancer = (q, version, maintenant) => {
+        const d = decorQuartiers[q.id];
+        if (d.charge[version] || maintenant - (d.echec[version] ?? -Infinity) < ESSAI) return;
+        const suivi = { recus: 0, total: 0 };
+        d.charge[version] = suivi;
+        LoadAssetContainerAsync(urlVersion(q, version), scene, {
+            onProgress: (e) => {
+                suivi.recus = e.loaded;
+                suivi.total = e.lengthComputable ? e.total : 0;
+            },
+        }).then(async (conteneur) => {
+            if (arrete) return;
+            await installer(conteneur);
+            d[version] = conteneur;
+            delete d.echec[version];
+        }).catch((e) => {
+            console.error(e);
+            d.echec[version] = performance.now();
+        }).finally(() => {
+            delete d.charge[version];
+        });
+    };
+    /** Quartier du joueur dont le détail est attendu (premier passage) : le personnage ne bouge pas. */
+    let attente = null;
+    let prochaineMaj = 0;
+    const majQuartiers = (maintenant) => {
+        if (!quartiers.length || maintenant < prochaineMaj) return;
+        prochaineMaj = maintenant + 250;
+        voulus = quartiersEnDetail(quartiers, etat, voulus);
+        const prets = {};
+        const montres = {};
+        for (const q of quartiers) {
+            const d = decorQuartiers[q.id];
+            prets[q.id] = { detail: Boolean(d.detail), allege: Boolean(d.allege) };
+            montres[q.id] = d.montre;
+        }
+        const p = planAffichage(quartiers, voulus, prets, montres, quartierDe(quartiers, etat));
+        for (const [id, version] of p.charger) lancer(quartiers.find((q) => q.id === id), version, maintenant);
+        for (const [id, version] of Object.entries(p.montrer)) if (version !== decorQuartiers[id].montre) montrerVersion(id, version);
+        const avant = attente;
+        attente = p.attente;
+        if (attente) {
+            const d = decorQuartiers[attente];
+            const suivi = d.charge.detail ?? { recus: 0, total: 0 };
+            onQuartier?.({
+                nom: quartiers.find((q) => q.id === attente).nom, recus: suivi.recus, total: suivi.total,
+                echec: !d.charge.detail && d.echec.detail !== undefined,
+            });
+        } else if (avant) {
+            onQuartier?.(null);
+        }
+    };
 
     // Qualité : résolution de rendu, distance d'affichage (brume), effets
     let mouvementsReduits = reduit;
@@ -247,11 +486,13 @@ export async function creerMonde(canvas, {
     let effets = true;
     const appliquer = (cran) => {
         engine.setHardwareScalingLevel(niveauEchelle(cran, window.devicePixelRatio));
-        camera.maxZ = cran.distance;
-        scene.fogStart = cran.distance * 0.45;
-        scene.fogEnd = cran.distance;
+        const distance = cran.distance * (plan.vue ?? 1);
+        camera.maxZ = distance;
+        scene.fogStart = distance * 0.45;
+        scene.fogEnd = distance;
         effets = cran.effets && !mouvementsReduits;
         if (!effets) for (const m of eaux) m.emissiveColor = Color3.Black();
+        vieVille?.regler(cran, mouvementsReduits); // passants et mouettes selon le cran, arrêtés en mouvements réduits
         onQualite?.(cran);
     };
     appliquer(debit.cran);
@@ -265,7 +506,7 @@ export async function creerMonde(canvas, {
     };
     if (lou) {
         lou.etat = nouveauCompagnon(etat, { obstacles, limites: plan.limites, visible: () => false });
-        lou.racine.position.set(lou.etat.x, 0, lou.etat.z);
+        lou.racine.position.set(lou.etat.x, sol(lou.etat.x, lou.etat.z), lou.etat.z);
     }
     let recul = 5;
     let commandes = null;
@@ -278,7 +519,8 @@ export async function creerMonde(canvas, {
     let occupe = false;
 
     function placer() {
-        racine.position.set(etat.x, 0, etat.z);
+        etat.y = traversee ? PONT : sol(etat.x, etat.z);
+        racine.position.set(etat.x, etat.y, etat.z);
         racine.rotation.y = etat.angle;
         const cam = reglagesCamera.etat();
         const voulu = reculLibre(visee(etat), directionRecul(cam), cam.distance, obstaclesCamera);
@@ -318,23 +560,40 @@ export async function creerMonde(canvas, {
         const dt = derniere === null ? 0 : (maintenant - derniere) / 1000;
         derniere = maintenant;
         precedente = dt;
-        if (occupe) {
+        majQuartiers(maintenant);
+        if (traversee) {
+            // À bord (#492) : le bateau avance, le personnage et le compagnon avec lui ; les commandes de marche attendent
+            const b = positionBateau(traversee.tr, (maintenant - traversee.debut) / 1000);
+            bateau.position.set(b.x, 0, b.z);
+            Object.assign(etat, aBord(b, { avant: -3.6 }), { angle: b.angle, vitesse: 0, allure: 'repos' });
+            jouer('repos');
+            if (b.fini) finTraversee();
+        } else if (occupe) {
             jouer('interaction');
+        } else if (attente) {
+            jouer('repos');
         } else {
             const { commande, lacet, course } = commandeDeLImage(maintenant);
             const pas = pasPersonnage(etat, commande, { lacet, course, dt, obstacles, limites: plan.limites });
             Object.assign(etat, pas);
             jouer(pas.allure);
         }
-        if (lou) {
+        if (lou && traversee) {
+            Object.assign(lou.etat, aBord({ x: bateau.position.x, z: bateau.position.z, angle: etat.angle }, { cote: 1.1, avant: -2.6 }));
+            lou.racine.position.set(lou.etat.x, PONT, lou.etat.z);
+            lou.racine.rotation.y = etat.angle;
+            jouerLou('repos');
+        } else if (lou) {
             const evenements = pasCompagnon(lou.etat, etat, { dt, maintenant, obstacles, limites: plan.limites, visible });
-            lou.racine.position.set(lou.etat.x, 0, lou.etat.z);
+            lou.racine.position.set(lou.etat.x, sol(lou.etat.x, lou.etat.z), lou.etat.z);
             lou.racine.rotation.y = lou.etat.angle;
             jouerLou(lou.etat.allure);
             if (evenements.length) onCompagnon?.(evenements);
         }
         placer();
+        placerLointain(maintenant);
         placerAutres(maintenant);
+        vieVille?.image(maintenant / 1000, camera.position);
         if (effets) {
             const v = 0.25 + 0.2 * Math.sin(maintenant / 600);
             for (const m of eaux) teinteEau.scaleToRef(v, m.emissiveColor);
@@ -344,6 +603,23 @@ export async function creerMonde(canvas, {
         if (nouveau) appliquer(nouveau);
         if (debit.ips !== null) onIps?.(debit.ips, debit.cran);
         onImage?.();
+    }
+
+    /** Fin de la traversée (accostage ou « Passer ») : le bateau à quai en face, le personnage posé sur le quai. */
+    function finTraversee() {
+        const t = traversee;
+        traversee = null;
+        bateau.position.set(t.tr.a.x, 0, t.tr.a.z);
+        poser(t.tr.arrivee.arrivee);
+        t.fin();
+    }
+
+    /** Pose le personnage sur `lieu` { x, z, angle } (à côté, selon son rang), le compagnon à côté de lui. */
+    function poser(lieu) {
+        const p = departDuRang({ x: lieu.x, z: lieu.z, angle: lieu.angle ?? etat.angle }, rang, obstacles, plan.limites);
+        Object.assign(etat, { x: p.x, z: p.z, angle: p.angle, vitesse: 0, allure: 'repos' });
+        if (lou) lou.etat = nouveauCompagnon(etat, { obstacles, limites: plan.limites, visible: () => false });
+        derniere = null; // pas de grand pas de temps à l'image suivante
     }
 
     const surVisibilite = () => {
@@ -362,6 +638,8 @@ export async function creerMonde(canvas, {
         teindre,
         /** Scène Babylon.js (essais : `window.worldtrip.jeu.monde.scene` avec `?debug`). */
         scene,
+        /** Vie de la ville (#494), pour les essais (`?debug`) : `vie.compte` ; null sans `vie` dans le plan. */
+        vie: vieVille,
         /** Lance la boucle de rendu : `commandes` = { direction(), course() }, `cameraJoueur` = { etat() }. */
         demarrer(sourceCommandes, cameraJoueur) {
             commandes = sourceCommandes;
@@ -391,6 +669,40 @@ export async function creerMonde(canvas, {
             geste: (nom) => faireGeste(lou.etat, nom, performance.now(), { reduit: mouvementsReduits }),
             tete: () => projeterBrut({ x: lou.etat.x, y: HAUTEUR_TETE + 0.25, z: lou.etat.z }),
         } : null,
+        /**
+         * Chemin (src/logique/trajet.js) du personnage jusqu'à `portee` m de `cible`, entre les obstacles de la scène
+         * (terrains des quartiers compris) et les PNJ et objets encore là ; null si c'est impossible.
+         */
+        cheminVers: (cible, portee) => chemin(etat, cible, { obstacles, limites: plan.limites, portee }),
+        /** Hauteur du sol (m) en { x, z } : relief d'une grande scène, 0 sur une petite (plaques de rue, #492). */
+        sol: (x, z) => sol(x, z),
+        /**
+         * Voyage rapide (#492) : le personnage est posé sur `lieu` { x, z, angle } (à côté, selon son rang, à
+         * plusieurs), le compagnon à côté de lui ; un trajet en cours est abandonné. Le quartier d'arrivée se charge
+         * s'il le faut (écran de chargement du quartier, le personnage attend).
+         */
+        teleporter(lieu) {
+            if (trajet) finTrajet(false);
+            poser(lieu);
+        },
+        /**
+         * Ferry-boat (#492) : traversée `tr` (src/logique/ferry.js traversee()), le personnage et le compagnon à bord ;
+         * `fin()` à l'accostage ou quand on la passe. Le bateau vient d'abord au quai de départ s'il était en face.
+         */
+        traverser(tr, fin) {
+            if (!bateau || traversee) return;
+            if (trajet) finTrajet(false);
+            occupe = false;
+            traversee = { tr, debut: performance.now(), fin };
+        },
+        /** « Passer la traversée » : on descend tout de suite en face. */
+        passerTraversee() {
+            if (traversee) finTraversee();
+        },
+        /** Secondes écoulées depuis le départ de la traversée en cours, ou null (à quai). */
+        get traversee() {
+            return traversee ? (performance.now() - traversee.debut) / 1000 : null;
+        },
         /** Marche jusqu'à `cible` par `etapes` (src/logique/trajet.js) ; `fin(arrive)` à l'arrivée ou à l'abandon. */
         allerVers(etapes, cible, fin) {
             if (trajet) finTrajet(false);
@@ -412,6 +724,14 @@ export async function creerMonde(canvas, {
         },
         /** Objets mis dans le carnet : ils quittent la place (modèle et obstacle). */
         retirerObjets,
+        /** Quartiers fermés posés (#488). */
+        get fermes() { return fermes; },
+        /** Quartiers fermés (#488, quartiersFermes()) : obstacles et barrières mis à jour (une mission réussie en ouvre). */
+        fermerQuartiers(liste) {
+            fermes = liste;
+            retirerObjets(retires);
+            poserBarrieres();
+        },
         reglerQualite(reglage) {
             debit = surveillerDebit({ reglage, mobile });
             appliquer(debit.cran);
@@ -421,10 +741,51 @@ export async function creerMonde(canvas, {
             appliquer(debit.cran);
         },
         arreter() {
+            arrete = true;
             document.removeEventListener('visibilitychange', surVisibilite);
             window.removeEventListener('resize', surTaille);
             engine.stopRenderLoop();
             engine.dispose();
         },
     };
+}
+
+/** Hauteur du pont du ferry-boat au-dessus de l'eau (m) : le personnage s'y tient pendant la traversée. */
+const PONT = 0.55;
+
+/**
+ * Ferry-boat (#492) : coque et montants (un maillage fusionné), pont et tendelet (toile), sous un même nœud
+ * (avant du bateau vers +z, comme le personnage) ; 4 m de large, 13,4 m de long ; le tendelet couvre l'avant, le
+ * passager se tient à l'arrière (la caméra, derrière lui, reste au-dessus de l'eau et voit le port).
+ */
+function construireBateau(scene, { coque, toile }) {
+    const matiere = (nom, couleur) => {
+        const m = new PBRMaterial(nom, scene);
+        m.albedoColor = couleur;
+        m.metallic = 0;
+        m.roughness = 0.8;
+        return m;
+    };
+    const boite = (nom, [l, h, p], [x, y, z]) => {
+        const b = CreateBox(nom, { width: l, height: h, depth: p }, scene);
+        b.position.set(x, y, z);
+        return b;
+    };
+    const bois = Mesh.MergeMeshes([
+        boite('ferry-coque', [4, 0.9, 11], [0, 0.05, 0]),
+        boite('ferry-proue', [2.6, 0.9, 1.2], [0, 0.05, 6]),
+        boite('ferry-poupe', [2.6, 0.9, 1.2], [0, 0.05, -6]),
+        ...[[-1.8, 1], [1.8, 1], [-1.8, 5], [1.8, 5]].map(([x, z], i) => boite(`ferry-montant-${i}`, [0.12, 2, 0.12], [x, 1.5, z])),
+    ], true, true);
+    bois.material = matiere('ferry-coque', coque);
+    const tendelet = boite('ferry-tendelet', [4.2, 0.08, 4.6], [0, 2.5, 3]);
+    tendelet.material = matiere('ferry-toile', toile);
+    const pont = boite('ferry-pont', [3.6, 0.06, 10.6], [0, PONT - 0.03, 0]);
+    pont.material = bois.material;
+    const noeud = new Mesh('ferry', scene);
+    for (const m of [bois, tendelet, pont]) {
+        m.parent = noeud;
+        m.isPickable = false;
+    }
+    return noeud;
 }

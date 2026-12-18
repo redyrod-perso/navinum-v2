@@ -13,12 +13,14 @@ import { boutonCompagnon, bulleCompagnon } from './compagnon.js';
 
 /**
  * Construit l'écran de `destination` (src/logique/voyage.js : son titre ; le texte de sa scène, plan.json, est le nom
- * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir(), compagnon() }. `compagnon` (#484) : { nom }
- * du compagnon de voyage, ou null (absent : ni bouton ni bulle).
+ * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir(), compagnon(), carte() }. `compagnon` (#484) : { nom }
+ * du compagnon de voyage, ou null (absent : ni bouton ni bulle). `mini` (#492) : mini-carte d'une grande scène
+ * (src/ecrans/carte.js, miniCarte()), ou null.
  * Rend { racine, canvas, zone, joystick, ips, voix, compteur(texte), action(point, texte), reperes(liste), mission(bandeau),
- * equipe(membres), consignes(lignes), parole(etat), noms(liste), bulle, guide(texte) }.
+ * equipe(membres), consignes(lignes), parole(etat), noms(liste), bulle, guide(texte), ferme(texte),
+ * chargementQuartier(etat), plaques(liste) }.
  */
-export function ecranExploration(actions, destination, compagnon = null) {
+export function ecranExploration(actions, destination, compagnon = null, mini = null) {
     const titre = destination.titre || etatLocal.nom;
     const canvas = el('canvas', { class: 'wt-canvas', role: 'img', 'aria-label': destination.scene.texte });
     const joystick = el('div', { class: 'nv-joystick wt-joystick', 'aria-hidden': 'true' }, el('span', { class: 'nv-joystick__bouton' }));
@@ -26,7 +28,7 @@ export function ecranExploration(actions, destination, compagnon = null) {
     const ips = etatLocal.afficherIps ? el('p', { class: 'wt-ips', 'aria-hidden': 'true' }, '…') : null;
     const touches = el('p', { class: 'wt-touches nv-petit' },
         'ZQSD : se déplacer · Maj : courir · souris : caméra · E : interagir · J : carnet · Tab : autour de moi'
-        + `${compagnon ? ` · C : ${compagnon.nom}` : ''} · Échap : menu`);
+        + `${compagnon ? ` · C : ${compagnon.nom}` : ''}${mini ? ' · M : carte' : ''} · Échap : menu`);
     const compteur = el('p', { class: 'wt-hud__compteur' });
     const bouton = (texte, onclick, raccourci) => el('button', {
         type: 'button', class: 'nv-bouton wt-hud__bouton', onclick, 'aria-keyshortcuts': raccourci,
@@ -67,9 +69,24 @@ export function ecranExploration(actions, destination, compagnon = null) {
     const bulle = compagnon ? bulleCompagnon() : null;
     if (bulle) calque.append(bulle.noeud);
     const guide = el('p', { class: 'wt-guide', hidden: true, 'aria-hidden': 'true' });
+    // Quartier fermé (#488) : bulle près de sa barrière, « Voir sur la carte » ; chargement d'un quartier au premier
+    // passage : panneau au milieu, barre et Mo reçus (pas de zone aria-live : l'appelant annonce le début et la fin)
+    const texteFerme = el('p', { class: 'wt-ferme__texte' });
+    const ferme = el('div', { class: 'wt-ferme nv-panneau', hidden: true },
+        texteFerme,
+        el('button', { type: 'button', class: 'nv-bouton wt-ferme__carte', onclick: () => actions.carte?.() }, 'Voir sur la carte'));
+    const barreQuartier = el('progress', { class: 'wt-chargement__barre', max: '100', value: '0', 'aria-label': 'Chargement du quartier' });
+    const texteQuartier = el('p', { class: 'nv-doux wt-quartier__texte' });
+    const chargementQuartier = el('div', { class: 'wt-quartier nv-panneau', hidden: true },
+        el('p', { class: 'wt-quartier__titre' }, 'Chargement du quartier…'), barreQuartier, texteQuartier);
+    // Traversée en ferry-boat (#492) : où va le bateau, secondes restantes, « Passer la traversée »
+    const texteTraversee = el('p', { class: 'wt-traversee__texte' });
+    const boutonPasser = el('button', { type: 'button', class: 'nv-bouton wt-traversee__passer', onclick: () => surPasser?.() }, 'Passer la traversée');
+    let surPasser = null;
+    const traversee = el('div', { class: 'wt-traversee nv-panneau', hidden: true }, texteTraversee, boutonPasser);
     // La scène prend le focus à l'entrée (main.js) : les raccourcis Tab et Entrée y sont ceux du jeu
     const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, calque);
-    const racine = el('section', { class: 'wt-jeu', 'aria-label': titre },
+    const racine = el('section', { class: mini ? 'wt-jeu wt-jeu--carte' : 'wt-jeu', 'aria-label': titre },
         zone,
         el('header', { class: 'wt-hud' },
             el('div', { class: 'wt-hud__titres' }, el('h1', { class: 'wt-hud__titre' }, titre), compteur, ips, bandeau, guide, equipe, consignes),
@@ -79,7 +96,11 @@ export function ecranExploration(actions, destination, compagnon = null) {
                 bouton('Carnet', actions.carnet, 'J'),
                 bouton('Menu', actions.menu, 'Escape'))),
         boutonAction,
+        ferme,
+        chargementQuartier,
+        traversee,
         zoneVoix,
+        mini?.noeud,
         joystick,
         touches);
 
@@ -96,6 +117,9 @@ export function ecranExploration(actions, destination, compagnon = null) {
         }
         return reperes.get(id);
     };
+
+    /** Plaques de rue (#492) : un coin de rue par carrefour proche, réutilisé d'une image à l'autre. */
+    const plaques = new Map();
 
     /** Noms au-dessus des autres joueurs : une étiquette par joueur, réutilisée d'une image à l'autre. */
     const noms = new Map();
@@ -207,6 +231,48 @@ export function ecranExploration(actions, destination, compagnon = null) {
                 if (!vus.has(nom)) { noeud.remove(); noms.delete(nom); }
             }
         },
+        /**
+         * Plaques de rue des carrefours proches (#492) : `liste` = [{ cle, noms, ecran: { x, y } | null }]. Une plaque
+         * émaillée par rue, empilées au coin ; visuelles (le jeu annonce le carrefour le plus proche).
+         */
+        plaques(liste) {
+            const vus = new Set();
+            for (const p of liste) {
+                vus.add(p.cle);
+                if (!plaques.has(p.cle)) {
+                    const noeud = el('div', { class: 'wt-plaques' }, p.noms.map((nom) => el('span', { class: 'wt-plaque' }, nom)));
+                    calque.append(noeud);
+                    plaques.set(p.cle, noeud);
+                }
+                const noeud = plaques.get(p.cle);
+                noeud.hidden = !p.ecran;
+                if (p.ecran) noeud.style.transform = `translate(${p.ecran.x.toFixed(1)}px, ${p.ecran.y.toFixed(1)}px)`;
+            }
+            for (const [cle, noeud] of plaques) {
+                if (!vus.has(cle)) { noeud.remove(); plaques.delete(cle); }
+            }
+        },
+        /** Bulle d'un quartier fermé (« Le Panier : s'ouvre après la mission … ») ; null : cachée. */
+        ferme(texte) {
+            ferme.hidden = !texte;
+            if (texte && texteFerme.textContent !== texte) texteFerme.textContent = texte;
+        },
+        /** Chargement d'un quartier : { texte, fraction (0 à 1, ou null si la taille est inconnue) } ; null : caché. */
+        chargementQuartier(etat) {
+            chargementQuartier.hidden = !etat;
+            if (!etat) return;
+            if (texteQuartier.textContent !== etat.texte) texteQuartier.textContent = etat.texte;
+            if (etat.fraction === null) barreQuartier.removeAttribute('value');
+            else barreQuartier.value = String(Math.round(etat.fraction * 100));
+        },
+        /** Traversée en ferry-boat (#492) : { texte, passer() } ; null : cachée. */
+        traversee(etat) {
+            traversee.hidden = !etat;
+            surPasser = etat?.passer ?? null;
+            if (etat && texteTraversee.textContent !== etat.texte) texteTraversee.textContent = etat.texte;
+        },
+        /** Bouton « Passer la traversée » (le focus y va au départ du bateau). */
+        boutonPasser,
         /** Bouton d'action : « Parler · Rosa » quand un point est à portée, caché sinon. */
         action(texte) {
             boutonAction.hidden = !texte;

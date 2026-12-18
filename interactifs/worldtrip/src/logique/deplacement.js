@@ -3,8 +3,12 @@
  *
  * Repère du jeu : mètres, x vers l'est, y vers le haut, z vers le sud. Un angle `a` (radians) désigne la direction
  * horizontale (sin a, cos a) : 0 = vers +z, π = vers -z. Le personnage est un cercle de rayon RAYON au sol ; les
- * obstacles sont des boîtes (min, max) ou, pour leur base, des cercles (`cercle: { x, z, r }`) : voir src/scenes/<id>/plan.json.
+ * obstacles sont des boîtes (min, max) ou, pour leur base, des cercles (`cercle: { x, z, r }`), des polygones
+ * (`polygone`, boîte englobante en min/max) ou la mer d'un relief (`mer`, src/logique/terrain.js) : voir src/scenes/<id>/plan.json.
+ * Une liste d'obstacles peut être indexée par `indexer()` (src/logique/grille.js) : même résultat, plus rapide.
  */
+import { obstaclesPres } from './grille.js';
+import { hauteurSol, NIVEAU_MER, touchePolygone } from './terrain.js';
 
 export const RAYON = 0.35;
 /** Hauteur du personnage : un obstacle qui commence plus haut (toit de l'arcade) ne l'arrête pas. */
@@ -32,7 +36,7 @@ export function directionMonde(commande, lacet) {
 
 /** Obstacles qui arrêtent le personnage (leur bas est sous sa tête). */
 export function obstaclesAuSol(obstacles) {
-    return obstacles.filter((o) => o.min[1] < HAUTEUR);
+    return obstacles.filter((o) => o.mer || o.min[1] < HAUTEUR);
 }
 
 /** Sans les objets ramassés (obstacles marqués « objet », src/logique/voyage.js) : ils ont quitté la place. */
@@ -42,6 +46,8 @@ export function sansObjetsRamasses(obstacles, ramasses) {
 
 /** Le cercle (x, z, rayon) touche-t-il l'obstacle ? */
 export function touche(x, z, rayon, obstacle) {
+    if (obstacle.polygone) return touchePolygone(x, z, rayon, obstacle);
+    if (obstacle.mer) return hauteurSol(obstacle.mer, x, z) <= NIVEAU_MER;
     if (obstacle.cercle) {
         const { x: cx, z: cz, r } = obstacle.cercle;
         return Math.hypot(x - cx, z - cz) < r + rayon;
@@ -51,7 +57,10 @@ export function touche(x, z, rayon, obstacle) {
     return Math.hypot(x - px, z - pz) < rayon;
 }
 
-const libre = (x, z, rayon, obstacles) => !obstacles.some((o) => touche(x, z, rayon, o));
+/** Le cercle (x, z, rayon) est-il libre ? Avec une liste indexée (grille.js), seuls les obstacles voisins sont testés. */
+export function libre(x, z, rayon, obstacles) {
+    return !obstaclesPres(obstacles, x, z, rayon).some((o) => touche(x, z, rayon, o));
+}
 
 /**
  * Avance de `deplacement` { x, z } (mètres) depuis `position` { x, z } : bloqué par les obstacles et les limites de la

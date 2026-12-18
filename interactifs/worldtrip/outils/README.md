@@ -1,0 +1,81 @@
+# Outils de WorldTrip
+
+Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
+
+- `schema.js` : réécrit le `configSchema` de `public/navinum.json` depuis le catalogue des scènes, les formes et les
+  apparences (`node outils/schema.js`) ; garde la déclaration `x-navinum.ressources` écrite par
+  `bin/publier-ressources`.
+- `blender/` : modèles du jeu, construits par script (Blender 5.2 en ligne de commande, `commun.py` partagé) :
+  `marche.py`, `village.py`, `personnage.py`, `objets.py`, `compagnon.py` → `public/modeles/` (dans le build) ;
+  `marseille.py` → `ressources/` (hors Git, ci-dessous), qui appelle les scripts des monuments faits à la main
+  (`monuments/<script>.py`, #490).
+- `ign/` : données de la grande scène « Marseille vers 1880 » (#486).
+
+## Marseille vers 1880 : régénérer les ressources (#487)
+
+Les modèles et terrains de Marseille sont trop lourds pour le build et pour l'historique du dépôt public : ils vivent
+dans `ressources/` (ignoré par Git) et sont publiés à part (#485, `docs/projet/kit-developpeur.md`, « Ressources
+lourdes hors du build »). Tout se régénère depuis les fichiers versionnés de `outils/ign/` :
+
+| Fichier versionné | Rôle |
+|---|---|
+| `ign/vieux-port.json` | extrait IGN (bâtiments, bassin, quais, relief au pas de 10 m), 1,2 Mo |
+| `ign/quartiers.json` | limites des trois quartiers (polygones, coordonnées du jeu) |
+| `ign/marche.json` | obstacles du quai des Belges, des halles de Noailles et du mobilier de rue : étals, criée, piles, tonneaux, charrettes, réverbères, bornes, poteaux des plaques, piliers et étals des halles (écrit par `marseille.py`, #491) |
+| `ign/voies.json` | rues nommées d'aujourd'hui (BD TOPO, `voie_nommee`), tracés simplifiés, 65 ko |
+| `ign/1880.json` | retouches de 1880 : seule source des écarts à l'IGN (#489, ci-dessous) |
+
+Depuis `interactifs/worldtrip` :
+
+```bash
+# 1. (rarement) Extrait IGN : quelques minutes, réseau (Géoplateforme, data.geopf.fr), Python 3 + Pillow
+python3 outils/ign/extraire.py
+#    (rarement) rues nommées seules, sans toucher à l'extrait : python3 outils/ign/extraire.py --voies
+
+# 2. Modèles et terrains : 22 s environ, sans réseau
+blender -b -P outils/blender/marseille.py
+#   → ressources/modeles/marseille-q{1,2,3}.glb          détaillés
+#     ressources/modeles/marseille-q{1,2,3}-allege.glb   allégés (silhouettes au loin)
+#     ressources/terrains/marseille-q{1,2,3}.bin         relief et obstacles (outils/ign/terrain.py)
+#     outils/ign/marche.json                             (inchangé si rien n'a bougé ; lit plan.json et
+#                                                        plaques.json : rien n'est posé sur un point du plan)
+
+# Terrains seuls, sans Blender (même résultat que l'étape 2 pour les .bin)
+python3 outils/ign/terrain.py
+
+# Plan de la mini-carte et plaques de rue (#492) : 2 s, Python 3 + Pillow
+python3 outils/ign/carte.py
+#   → ressources/images/marseille-carte.webp   plan vu du dessus (hors Git, publié avec les ressources)
+#     src/scenes/marseille/plaques.json         plaques de rue des carrefours (versionné)
+
+# Bilan des retouches de 1880 (et, avec --plan, plans avant / après en PNG, hors du dépôt)
+python3 outils/ign/retouches.py [--plan /tmp/plans-1880]
+
+# 3. Publication (depuis la racine du dépôt) : copie locale dans public/ressources/, manifestes mis à jour
+cd ../.. && bin/publier-ressources interactifs/worldtrip
+#    puis : montez la version du jeu, npm run build, commitez les deux navinum.json (jamais les fichiers)
+```
+
+Les mêmes entrées donnent les mêmes octets (graine fixe, export glTF et compression déterministes) : publier deux
+fois sans rien changer ne crée aucun nouveau fichier. Après un changement de `quartiers.json`, mettez aussi à jour
+`quartiers` du plan de la scène (`tests/terrain.test.js` vérifie qu'ils concordent avec la déclaration du manifeste).
+
+- **Compression** : `blender/quantifier.py` (`KHR_mesh_quantization`, lisible sans wasm ; la CSP interdit Draco).
+- **Format du terrain** : en tête d'`ign/terrain.py` ; lu par `lireTerrain()` de `src/logique/terrain.js`. Le petit
+  extrait des tests se régénère par `python3 outils/ign/terrain.py --fixture` (`tests/fixtures/terrain-essai.*`).
+- **Retouches de 1880** (#489) : `ign/1880.json` est la **seule** source des écarts à l'IGN d'aujourd'hui ; on ne
+  retouche jamais à la main dans Blender. `terrain.charger()` l'applique par `ign/retouches.py` : modèles et terrains
+  en tiennent compte tous deux. Règles : `retirer` (bâtiments ôtés selon une zone, le bassin, la distance à l'eau, une
+  hauteur maximale ou minimale ; `garder` épargne églises, monuments et les bâtiments qui contiennent un point donné,
+  comme l'hôtel de ville), `pontons`, `tissus` (quartier redessiné : îlots de maisons tirés à graine fixe le long
+  d'une façade, avec rues, traverses et places laissées vides ; une parcelle qui touche un bâtiment gardé ou l'eau est
+  abandonnée), `ajouter` (bâtiments dessinés un à un) et `rues` (noms de 1880 des rues d'aujourd'hui de
+  `ign/voies.json` ; une rue non listée n'a pas de nom en 1880, un morceau qui passe sous une maison ajoutée
+  disparaît ; résultat dans `rues` de l'extrait retouché, pour la mini-carte et les plaques de rue de #492) et
+  `monuments` (#490 : bâtiments IGN de l'emprise retirés, `pieces` et `murs` devenus obstacles ; chaque monument est
+  dessiné par `blender/monuments/<script>.py`, formes et textures partagées dans `blender/monuments/formes.py` ;
+  un monument « lointain », hors de la zone comme Notre-Dame-de-la-Garde, va dans `ressources/modeles/marseille-lointain.glb`). Chaque règle a sa
+  `raison` et ses `sources`, citées dans `LICENCE-GRAPHISMES.md` ; `provisoire` marque un tracé à valider par le
+  musée. Format complet en tête de `ign/retouches.py` ; vérifié par `tests/retouches-1880.test.js`. Après un
+  changement : étapes 2 et 3 ci-dessus.
+- **Crédits** : « Source : IGN, BD TOPO, RGE ALTI, BD ORTHO, Licence Ouverte Etalab 2.0 » (`LICENCE-GRAPHISMES.md`).

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { VOYAGE_DU_MARCHE } from '../outils/schema.js';
 import { RAYON, avancer, obstaclesAuSol, pasPersonnage, sansObjetsRamasses, touche } from '../src/logique/deplacement.js';
 import {
     ECHELLE_LOIN, ECHELLE_PROCHE, PORTEE, aPortee, angleVers, autourDeMoi, echelleRepere, pointsPresents, texteDistance,
@@ -12,9 +13,9 @@ import {
 } from '../src/logique/carnet.js';
 
 const plan = JSON.parse(readFileSync(new URL('../src/scenes/marche/plan.json', import.meta.url)));
-const manifeste = JSON.parse(readFileSync(new URL('../public/navinum.json', import.meta.url)));
-// Voyage par défaut (lot 1) : Rosa derrière l'étal aux poissons, les citrons et l'amphore ; points nommés par emplacement
-const voyage = lireVoyage({ destinations: manifeste.configSchema.properties.destinations.default }, { marche: plan }, { parDefaut: 'marche' });
+// Voyage du lot 1 (le voyage par défaut jusqu'à #493) : Rosa derrière l'étal aux poissons, les citrons et l'amphore ;
+// points nommés par emplacement
+const voyage = lireVoyage({ destinations: VOYAGE_DU_MARCHE }, { marche: plan }, { parDefaut: 'marche' });
 const [destination] = voyage;
 const { points } = destination;
 const [PNJ, CITRONS, AMPHORE] = ['etal-poissons', 'devant-citrons', 'pres-fontaine'];
@@ -114,21 +115,21 @@ test('commandeVers : la commande fait avancer vers l’étape avec la caméra ig
 test('carnet : mémoire vide ou abîmée → carnet vide, première destination et réglages par défaut', () => {
     for (const m of [null, 'texte', 42, { carnet: 'x', options: [] }, { version: 2, carnet: 'x', destination: 7 }]) {
         assert.deepEqual(lireMemoire(m, voyage), {
-            missions: { reussies: [], enCours: null }, carnet: { lieux: [], objets: [] }, destination: 0, options: OPTIONS_PAR_DEFAUT,
+            missions: { reussies: [], enCours: null }, carnet: { lieux: [], objets: [], decouverts: [] }, destination: 0, options: OPTIONS_PAR_DEFAUT,
         });
     }
     const lu = lireMemoire({ version: 2, carnet: { lieux: ['0/marche', 'lune'], objets: ['0/marche/pres-fontaine', '0/marche/pres-fontaine', 'tresor', 7] },
         options: { qualite: 'ultra', sensibilite: 9, inverser: 'oui', reduit: true, couleur: 6 } }, voyage);
-    assert.deepEqual(lu.carnet, { lieux: ['0/marche'], objets: ['0/marche/pres-fontaine'] });
+    assert.deepEqual(lu.carnet, { lieux: ['0/marche'], objets: ['0/marche/pres-fontaine'], decouverts: [] });
     assert.deepEqual(lu.options, { ...OPTIONS_PAR_DEFAUT, reduit: true, couleur: 6 });
 });
 
 test('carnet : ramasser et visiter sans doublon, relu à l’identique après écriture (rechargement)', () => {
-    let carnet = { lieux: [], objets: [] };
+    let carnet = { lieux: [], objets: [], decouverts: [] };
     carnet = visiter(visiter(carnet, destination, voyage), destination, voyage);
     carnet = ramasser(ramasser(carnet, destination, AMPHORE, voyage), destination, CITRONS, voyage);
     carnet = ramasser(carnet, destination, AMPHORE, voyage);
-    assert.deepEqual(carnet, { lieux: ['0/marche'], objets: ['0/marche/devant-citrons', '0/marche/pres-fontaine'] });
+    assert.deepEqual(carnet, { lieux: ['0/marche'], objets: ['0/marche/devant-citrons', '0/marche/pres-fontaine'], decouverts: [] });
     assert.equal(compteObjets(carnet, destination), '2/2');
     const options = { ...OPTIONS_PAR_DEFAUT, qualite: 'basse', sensibilite: 5, inverser: true, reduit: false, couleur: 1 };
     const ecrit = JSON.parse(JSON.stringify(memoireAEcrire({ carnet, destination: 0, options })));
@@ -144,7 +145,7 @@ test('réglages : mouvements réduits de l’appareil sauf choix du joueur ; vit
     assert.ok(radiansParPixel(1) < radiansParPixel(5));
 });
 
-test('configuration : chaque texte de Rosa et des deux objets a une valeur par défaut dans le manifeste', () => {
+test('configuration : chaque texte de Rosa et des deux objets a une valeur dans le voyage du lot 1', () => {
     const rosa = points[0].donnees;
     for (const cle of ['nom', 'metier', 'replique']) assert.ok(rosa[cle], `pnj.${cle}`);
     assert.equal(rosa.dialogue.length, 2);

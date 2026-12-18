@@ -5,18 +5,19 @@
  */
 import { el } from '../affichage/dom.js';
 import { cleLieu, cleObjet, compteObjets } from '../logique/carnet.js';
-import { texteDistance } from '../logique/proximite.js';
+import { texteMedaille } from '../logique/monuments.js';
+import { RAYON_AUTOUR, texteDistance } from '../logique/proximite.js';
 import { ouvrirPanneau } from './panneau.js';
 
 /** Nom affiché d'un point d'intérêt : « Rosa, marchande de poissons », « Les citrons de Menton », « Prendre le bateau ». */
 export function libelle(point) {
-    if (point.type === 'sortie') return point.libelle;
+    if (point.type === 'sortie' || point.type === 'ferry') return point.libelle;
     if (point.type === 'pnj') return [point.donnees.nom, point.donnees.metier].filter(Boolean).join(', ');
     return point.donnees.nom;
 }
 
-/** Verbe du bouton d'action : « Parler », « Examiner » ou « Partir ». */
-export const verbe = (point) => ({ pnj: 'Parler', sortie: 'Partir' }[point.type] ?? 'Examiner');
+/** Verbe du bouton d'action : « Parler », « Examiner », « Partir » ou « Monter à bord » (ferry-boat, #492). */
+export const verbe = (point) => ({ pnj: 'Parler', sortie: 'Partir', ferry: 'Monter à bord' }[point.type] ?? 'Examiner');
 
 /** Image d'un objet : celle de la médiathèque, sinon le dessin de sa forme (public/images/<forme>.svg). */
 const imageObjet = (objet) => objet.image ?? `images/${objet.forme}.svg`;
@@ -116,6 +117,41 @@ export function ouvrirSortie(point, suivante, { avertissement = null, texteBouto
     return panneau;
 }
 
+/**
+ * Passeur du ferry-boat (#492) : où va le bateau, combien de temps, son histoire, puis « Monter à bord » ; si un quai
+ * est dans un quartier fermé (src/logique/ferry.js traverseePermise()), la mission qui l'ouvre et « Voir sur la
+ * carte » à la place. `surMonter` / `surCarte` sont appelés une fois le panneau fermé.
+ */
+export function ouvrirFerry(point, { ferry, vers, ferme = null, surMonter, surCarte = null, surFermer }) {
+    let suite = null;
+    let panneau = null;
+    const choisir = (f) => { suite = f; panneau.fermer(); };
+    const principal = ferme
+        ? (surCarte ? el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => choisir(surCarte) }, 'Voir sur la carte') : null)
+        : el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => choisir(surMonter) }, 'Monter à bord');
+    const minutes = ferry.duree >= 60 ? `${Math.round(ferry.duree / 60)} min` : `${ferry.duree} s`;
+    panneau = ouvrirPanneau({
+        titre: point.libelle,
+        classe: 'wt-panneau--ferry',
+        decrit: 'wt-ferry-texte',
+        contenu: [
+            el('p', { id: 'wt-ferry-texte' }, ferme
+                ? `${ferry.passeur} : pas de traversée pour l’instant, « ${ferme.nom} » est fermé. La mission « ${ferme.mission.titre} » l’ouvrira.`
+                : `${ferry.passeur} : en face, ${vers.nom}. Environ ${minutes} de traversée.`),
+            ferry.histoire ? el('p', { class: 'nv-doux' }, ferry.histoire) : null,
+            el('div', { class: 'wt-panneau__actions' },
+                principal,
+                el('button', { type: 'button', class: 'nv-bouton', onclick: () => panneau.fermer() }, 'Rester à quai')),
+        ],
+        focus: principal ?? undefined,
+        surFermer: () => {
+            surFermer();
+            suite?.();
+        },
+    });
+    return panneau;
+}
+
 /** Une mission de l'onglet « Missions » (src/logique/missions.js `missionsDuCarnet()`). */
 function ligneMission(m) {
     if (m.etat === 'a-decouvrir') {
@@ -181,10 +217,51 @@ function onglets(liste) {
 }
 
 /**
- * Carnet de voyage : par destination, le lieu (visité ou non), les objets ramassés et des cases « à trouver » ; onglet
- * « Missions n/N » quand le voyage en a (#392 : `missions` = `missionsDuCarnet()`).
+ * Pages de monuments du carnet (#493, maquette « page de monument ») : une page à la fois, « ‹ » et « › » pour passer
+ * de l'une à l'autre, compteur « 3/8 ». Page découverte : lieu, nom, texte, « Le saviez-vous ? », ce qui reste pour la
+ * médaille et « Voir sur la carte » ; page à découvrir : son nom et le lieu où aller. `monuments` : monumentsDuCarnet() ;
+ * `voirSurLaCarte(page)` : une fonction qui ferme le carnet et ouvre la carte, ou null (pas de carte pour cette page).
+ * Commence par la première page découverte (sinon la première).
  */
-export function ouvrirCarnet(carnet, voyage, { garde, missions = null, surFermer }) {
+function pagesMonuments(monuments, voirSurLaCarte, fermer) {
+    const { pages, faites, total } = monuments;
+    let rang = Math.max(0, pages.findIndex((p) => p.decouvert));
+    const page = el('article', { class: 'wt-monument', 'aria-live': 'polite' });
+    const compteur = el('span', { class: 'wt-monument__compteur nv-petit' });
+    const precedente = el('button', { type: 'button', class: 'nv-bouton wt-monument__nav', 'aria-label': 'Page précédente', onclick: () => montrer(rang - 1) }, '‹');
+    const suivante = el('button', { type: 'button', class: 'nv-bouton wt-monument__nav', 'aria-label': 'Page suivante', onclick: () => montrer(rang + 1) }, '›');
+    function montrer(n) {
+        rang = (n + pages.length) % pages.length;
+        const p = pages[rang];
+        const m = p.monument;
+        const voir = p.decouvert ? voirSurLaCarte(p) : null;
+        compteur.textContent = `${rang + 1}/${pages.length}`;
+        page.replaceChildren(
+            el('p', { class: 'wt-monument__lieu nv-petit' }, `${m.lieuNom} · ${p.decouvert ? 'découvert' : 'à découvrir'}`),
+            el('h3', { class: 'wt-monument__nom' }, m.nom),
+            ...(p.decouvert
+                ? [
+                    el('p', {}, m.texte),
+                    m.saviez ? el('div', { class: 'wt-monument__saviez' }, el('strong', {}, 'Le saviez-vous ?'), el('p', {}, m.saviez)) : null,
+                ]
+                : [el('p', { class: 'nv-doux' }, `Approchez-vous de ce lieu (${m.lieuNom}${pages.some((x) => x.titre !== p.titre) ? `, ${p.titre}` : ''}) : sa page entrera dans votre carnet.`)]),
+            el('p', { class: 'wt-monument__medaille nv-petit' }, texteMedaille(faites, total)),
+            voir ? el('button', { type: 'button', class: 'nv-bouton wt-monument__voir', onclick: () => { fermer(); voir(); } }, 'Voir sur la carte') : null,
+        );
+    }
+    montrer(rang);
+    return [
+        el('div', { class: 'wt-monument__barre' }, precedente, compteur, suivante),
+        page,
+    ];
+}
+
+/**
+ * Carnet de voyage : par destination, le lieu (visité ou non), les objets ramassés et des cases « à trouver » ; onglet
+ * « Missions n/N » quand le voyage en a (#392 : `missions` = `missionsDuCarnet()`) ; onglet « Monuments n/N » quand
+ * ses scènes en ont (#493 : `monuments` = `monumentsDuCarnet()`, `voirSurLaCarte` : voir pagesMonuments()).
+ */
+export function ouvrirCarnet(carnet, voyage, { garde, missions = null, monuments = null, voirSurLaCarte = () => null, surFermer }) {
     const sections = voyage.map((destination) => {
         const visite = carnet.lieux.includes(cleLieu(destination));
         const objets = destination.points.filter((p) => p.type === 'objet');
@@ -209,11 +286,14 @@ export function ouvrirCarnet(carnet, voyage, { garde, missions = null, surFermer
         classe: 'wt-panneau--carnet',
         contenu: [
             // Seule la liste défile (3 destinations de 6 objets) : le titre, les onglets et « Fermer » restent visibles
-            ...(missions?.total
+            ...(missions?.total || monuments?.total
                 ? onglets([
                     { id: 'objets', titre: 'Objets', contenu: sections },
-                    { id: 'missions', titre: `Missions ${missions.faites}/${missions.total}`, contenu: listeMissions(missions) },
-                ])
+                    missions?.total ? { id: 'missions', titre: `Missions ${missions.faites}/${missions.total}`, contenu: listeMissions(missions) } : null,
+                    monuments?.total
+                        ? { id: 'monuments', titre: `Monuments ${monuments.faites}/${monuments.total}`, contenu: pagesMonuments(monuments, voirSurLaCarte, () => panneau.fermer()) }
+                        : null,
+                ].filter(Boolean))
                 : [el('div', { class: 'wt-carnet__liste' }, sections)]),
             garde ? null : el('p', { class: 'nv-petit nv-doux' }, 'Sans joueur connecté, le carnet n’est pas gardé après cette visite.'),
             el('div', { class: 'wt-panneau__actions' },
@@ -226,8 +306,9 @@ export function ouvrirCarnet(carnet, voyage, { garde, missions = null, surFermer
 
 /**
  * « Autour de moi » : les points d'intérêt et leur distance, du plus proche au plus loin ; en choisir un fait marcher
- * le personnage jusqu'à lui (`surChoisir(point)`). `marques` (#392, repères de mission, src/logique/missions.js) : le
- * personnage qui confie une mission et le lieu de l'étape en cours sont signalés (les repères 3D sont purement visuels).
+ * le personnage jusqu'à lui (`surChoisir(point)`) ; seuls les points à moins de RAYON_AUTOUR m sont proposés
+ * (main.js, #488). `marques` (#392, repères de mission, src/logique/missions.js) : le personnage qui confie une mission
+ * et le lieu de l'étape en cours sont signalés (les repères 3D sont purement visuels).
  */
 export function ouvrirAutour(proches, { marques = null, surChoisir, surFermer }) {
     let panneau = null;
@@ -246,7 +327,9 @@ export function ouvrirAutour(proches, { marques = null, surChoisir, surFermer })
         titre: 'Autour de moi',
         classe: 'wt-panneau--autour',
         contenu: [
-            el('p', { class: 'nv-petit nv-doux' }, 'Choisissez un lieu : votre personnage y marche seul.'),
+            el('p', { class: 'nv-petit nv-doux' }, proches.length
+                ? 'Choisissez un lieu : votre personnage y marche seul.'
+                : `Personne ni rien à examiner à moins de ${RAYON_AUTOUR} m : explorez les environs.`),
             liste,
             el('div', { class: 'wt-panneau__actions' },
                 el('button', { type: 'button', class: 'nv-bouton', onclick: () => panneau.fermer() }, 'Fermer')),

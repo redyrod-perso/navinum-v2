@@ -1,0 +1,20 @@
+{
+  "description": "Quartiers de la grande scène « Marseille vers 1880 » (#487), en coordonnées du jeu (m, x vers l'est, z vers le sud, origine au quai des Belges). Chaque élément du décor (case du relief, bâtiment, bateau, étal) va au quartier qui contient son centre ; un point hors de tous les polygones va au premier. Polygones larges au-delà de l'extrait IGN : la mer de chaque quartier les couvre. Lu par outils/blender/marseille.py et outils/ign/terrain.py.",
+  "quartiers": [
+    {
+      "id": "q1",
+      "nom": "Fond du port et Noailles",
+      "polygone": [[-250, -1000], [900, -1000], [900, 1000], [-250, 1000]]
+    },
+    {
+      "id": "q2",
+      "nom": "Le Panier et l'entrée du port",
+      "polygone": [[-1700, -1000], [-250, -1000], [-250, 50], [-1700, 50]]
+    },
+    {
+      "id": "q3",
+      "nom": "Rive sud",
+      "polygone": [[-1700, 50], [-250, 50], [-250, 1000], [-1700, 1000]]
+    }
+  ]
+}

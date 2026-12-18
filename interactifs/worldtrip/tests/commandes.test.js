@@ -26,6 +26,8 @@ test('raccourcis : E, J, Échap partout ; Entrée et Tab seulement quand aucun b
     assert.equal(raccourciDe(touche('KeyE', 'E', { shiftKey: true }), false), 'interagir');
     assert.equal(raccourciDe(touche('KeyJ', 'j'), false), 'carnet');
     assert.equal(raccourciDe(touche('KeyC', 'c'), false), 'compagnon'); // #484 : compagnon de voyage
+    assert.equal(raccourciDe(touche('KeyM', 'm'), false), 'carte'); // #492 : carte agrandie
+    assert.equal(raccourciDe(touche('Semicolon', 'm'), false), 'carte'); // M d'un clavier AZERTY
     assert.equal(raccourciDe(touche('Escape', 'Escape'), false), 'menu');
     assert.equal(raccourciDe(touche('Enter', 'Enter'), true), 'interagir');
     assert.equal(raccourciDe(touche('Enter', 'Enter'), false), null); // Entrée active le bouton qui a le focus

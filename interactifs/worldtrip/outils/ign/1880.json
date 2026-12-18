@@ -1,0 +1,281 @@
+{
+  "description": "Retouches de 1880 de la grande scène « Marseille vers 1880 » (#489) : seule source des écarts à l'extrait IGN d'aujourd'hui (outils/ign/vieux-port.json). Lu par outils/ign/retouches.py, appelé par outils/ign/terrain.py et outils/blender/marseille.py. Coordonnées du jeu (m, x vers l'est, z vers le sud, origine au quai des Belges). « provisoire » : tracé simplifié, à valider par le musée d'après les plans de l'époque.",
+  "sources": {
+    "remonter-le-temps": {
+      "titre": "Remonter le temps : cartes et photographies aériennes anciennes comparées à aujourd'hui",
+      "auteur": "IGN",
+      "lien": "https://remonterletemps.ign.fr",
+      "licence": "Licence Ouverte Etalab 2.0"
+    },
+    "gallica-plans": {
+      "titre": "Plans de la ville de Marseille du XIXe siècle (plan précis à retenir avec le musée)",
+      "auteur": "Bibliothèque nationale de France, Gallica",
+      "lien": "https://gallica.bnf.fr",
+      "licence": "domaine public"
+    }
+  },
+  "retirer": [
+    {
+      "id": "rive-nord-1943",
+      "raison": "Quartier du quai du Port détruit en février 1943 et reconstruit après la guerre (immeubles du front de port, la Tourette) : en 1880, ce sont les maisons serrées de la vieille ville. L'hôtel de ville (1653) et les églises restent ; la Maison Diamantée et l'hôtel de Cabre seront refaits à la main (#490).",
+      "sources": ["remonter-le-temps", "gallica-plans"],
+      "provisoire": true,
+      "zone": [[-850, 45], [-935, -130], [-860, -380], [-785, -380], [-770, -200], [-480, -205], [-470, -260], [-430, -310], [-275, -310], [-225, -235], [-195, -200], [-195, -95]],
+      "garder": {
+        "natures": ["Eglise", "Chapelle", "Monument", "Tour, donjon"],
+        "points": [[-358, -135]]
+      }
+    },
+    {
+      "id": "bassin-flottants",
+      "raison": "Clubs nautiques et pavillons posés sur l'eau du bassin, modernes.",
+      "sources": ["remonter-le-temps"],
+      "dans_bassin": true
+    },
+    {
+      "id": "quais-kiosques",
+      "raison": "Kiosques, capitaineries et ombrière des quais du Vieux-Port, modernes : en 1880, le quai est dégagé pour le chargement des navires.",
+      "sources": ["remonter-le-temps"],
+      "zone": [[-900, -250], [150, -250], [150, 320], [-900, 320]],
+      "pres_du_bassin": 30,
+      "hauteur_max": 8
+    },
+    {
+      "id": "derriere-la-bourse",
+      "raison": "Centre Bourse (centre commercial des années 1970), sa tour et les immeubles bâtis autour du jardin des Vestiges : le vieux quartier derrière le palais de la Bourse n'est rasé qu'à partir de 1912. En 1880, ce sont encore ses maisons et ses ruelles (tissu derriere-la-bourse-1880). Le palais de la Bourse (1860) reste.",
+      "sources": ["remonter-le-temps", "gallica-plans"],
+      "provisoire": true,
+      "zone": [[-10, -402], [112, -401], [163, -397], [171, -381], [197, -314], [221, -256], [229, -232], [168, -206], [110, -176], [92, -173], [57, -158], [44, -157], [28, -170], [2, -212], [-10, -232]]
+    },
+    {
+      "id": "j4-mucem",
+      "raison": "Mucem et villa Méditerranée (2013) et kiosques de l'esplanade du J4, modernes. Le fort Saint-Jean et l'église Saint-Laurent restent.",
+      "sources": ["remonter-le-temps"],
+      "zone": [[-1260, -420], [-940, -420], [-940, -135], [-1150, -95], [-1260, -130]],
+      "garder": {"natures": ["Eglise", "Chapelle", "Monument", "Tour, donjon"]}
+    },
+    {
+      "id": "tours-modernes",
+      "raison": "Tours d'habitation de plus de 35 m (rive sud, vers le Pharo) : en 1880, les maisons ont au plus six ou sept niveaux ; seuls les clochers et les monuments dépassent.",
+      "sources": ["remonter-le-temps"],
+      "hauteur_min": 35,
+      "garder": {"natures": ["Eglise", "Chapelle", "Monument", "Tour, donjon"]}
+    },
+    {
+      "id": "halles-delacroix",
+      "raison": "Bâtiment bas d'aujourd'hui entre le cours Saint-Louis et la rue des Récolettes, à l'emplacement des halles Delacroix (marché aux poissons couvert, démoli en 1981) : la halle de 1880 est dessinée par outils/blender/marseille.py (halles(), #491), avec ses étals.",
+      "sources": ["remonter-le-temps", "gallica-plans"],
+      "provisoire": true,
+      "zone": [[326, -106], [336, -106], [336, -97], [326, -97]],
+      "hauteur_max": 8
+    }
+  ],
+  "pontons": {
+    "retirer": true,
+    "raison": "Pontons de la plaisance d'aujourd'hui : en 1880, les navires s'amarrent à quai, la poupe ou le flanc contre le mur."
+  },
+  "tissus": [
+    {
+      "id": "rive-nord-1880",
+      "raison": "Maisons de la vieille ville entre le quai du Port et les pentes du Panier : îlots profonds, rangs de maisons dos à dos de quatre à six niveaux, ruelles montant vers le Panier.",
+      "sources": ["gallica-plans", "remonter-le-temps"],
+      "provisoire": true,
+      "facade": [[-850, -3], [-560, -81], [-195, -131]],
+      "cote": "gauche",
+      "rangees": [
+        {"profondeur": 16, "rue": 6, "hauteur": [15, 21]},
+        {"profondeur": 30, "rue": 5},
+        {"profondeur": 30, "rue": 5},
+        {"profondeur": 30, "rue": 5},
+        {"profondeur": 30, "rue": 5},
+        {"profondeur": 30, "rue": 5},
+        {"profondeur": 30, "rue": 5},
+        {"profondeur": 30, "rue": 5},
+        {"profondeur": 30, "rue": 5},
+        {"profondeur": 30}
+      ],
+      "traverses": {"ecart": [30, 55], "largeur": 4.5},
+      "parcelle": [5, 9],
+      "hauteur": [12, 18],
+      "toits": [[176, 92, 64], [160, 84, 60], [188, 110, 80], [150, 96, 72], [170, 104, 78]],
+      "zone": "rive-nord-1943",
+      "vides": [
+        [[-388, -98], [-328, -98], [-328, -128], [-388, -128]]
+      ]
+    },
+    {
+      "id": "derriere-la-bourse-1880",
+      "raison": "Vieux quartier derrière le palais de la Bourse, rasé à partir de 1912 : îlots de maisons de trois à cinq niveaux et ruelles, entre la rue qui longe la Bourse et le cours Belsunce.",
+      "sources": ["gallica-plans", "remonter-le-temps"],
+      "provisoire": true,
+      "facade": [[-12, -165], [57, -160], [92, -174], [170, -206], [235, -232]],
+      "cote": "gauche",
+      "rangees": [
+        {"profondeur": 26, "rue": 5},
+        {"profondeur": 26, "rue": 5},
+        {"profondeur": 26, "rue": 5},
+        {"profondeur": 26, "rue": 5},
+        {"profondeur": 26, "rue": 5},
+        {"profondeur": 26, "rue": 5},
+        {"profondeur": 26, "rue": 5},
+        {"profondeur": 26}
+      ],
+      "traverses": {"ecart": [30, 50], "largeur": 4.5},
+      "parcelle": [5, 9],
+      "hauteur": [11, 17],
+      "toits": [[176, 92, 64], [160, 84, 60], [188, 110, 80], [150, 96, 72], [170, 104, 78]],
+      "zone": "derriere-la-bourse"
+    }
+  ],
+  "ajouter": [],
+  "monuments": [
+    {
+      "id": "fort-saint-jean",
+      "nom": "Fort Saint-Jean",
+      "script": "fort_saint_jean",
+      "raison": "Fort Saint-Jean, à l'entrée nord du port : tour du roi René (XVe siècle, au sud-est, au-dessus de la passe), tour du Fanal (1644, à la pointe ouest, avec sa lanterne), remparts suivant le bord du rocher et porte côté ville, au-dessus du fossé ; caserne en 1880. Les bâtiments d'aujourd'hui du rocher (restaurations, passerelle du Mucem) sont retirés ; la commanderie de Saint-Jean est gardée. Tracé des remparts provisoire.",
+      "sources": ["remonter-le-temps", "gallica-plans"],
+      "provisoire": true,
+      "retirer": {
+        "zone": [[-1095, -135], [-950, -135], [-948, -30], [-915, 20], [-915, 60], [-1095, 60]],
+        "garder": {"points": [[-1037, -48]]}
+      },
+      "pieces": [
+        {"id": "tour-du-roi-rene", "emprise": [[-935, 38], [-935, 53], [-920, 53], [-920, 38]], "hauteur": 24},
+        {"id": "tour-du-fanal", "emprise": [[-1070.5, -64.5], [-1070.5, -55.5], [-1061.5, -55.5], [-1061.5, -64.5]], "hauteur": 18},
+        {"id": "caserne", "emprise": [[-1035, -89], [-1035, -80], [-1006, -80], [-1006, -89]], "hauteur": 10}
+      ],
+      "murs": [
+        {"id": "enceinte-nord", "epaisseur": 2.5, "hauteur": 6,
+         "ligne": [[-1064, -64], [-1062, -80], [-1054, -92], [-1015, -96], [-1003, -108], [-988, -128], [-966, -127], [-968, -100], [-975, -95], [-975, -48]]},
+        {"id": "enceinte-est", "epaisseur": 2.5, "hauteur": 6,
+         "ligne": [[-975, -36], [-960, -25], [-944, -15], [-934, 0], [-928, 40]]},
+        {"id": "enceinte-sud", "epaisseur": 2.5, "hauteur": 6,
+         "ligne": [[-932, 42], [-948, 12], [-965, 4], [-985, 6], [-1005, 6], [-1023, 2], [-1037, -8], [-1048, -24], [-1059, -40], [-1064, -56]]}
+      ]
+    },
+    {
+      "id": "hotel-de-ville",
+      "nom": "Hôtel de ville",
+      "script": "hotel_de_ville",
+      "raison": "Hôtel de ville (1653-1673) sur le quai du Port : rez-de-chaussée à bossages et arcades, étage noble à pilastres et balcon, blason de Marseille (d'argent à la croix d'azur) au-dessus de la fenêtre du milieu, balustrade et toit de tuiles. Emprise de l'IGN, façade tournée vers le port.",
+      "sources": ["remonter-le-temps", "gallica-plans"],
+      "provisoire": true,
+      "retirer": {"zone": [[-376, -150], [-336, -150], [-336, -123], [-376, -123]]},
+      "pieces": [
+        {"id": "corps", "emprise": [[-370.6, -125.5], [-373.1, -143.3], [-341.0, -147.9], [-338.5, -130.1]], "hauteur": 20.9}
+      ]
+    },
+    {
+      "id": "consigne-sanitaire",
+      "nom": "Consigne sanitaire",
+      "script": "consigne_sanitaire",
+      "raison": "Consigne sanitaire (1719, agrandie au XVIIIe siècle), au pied du fort Saint-Jean et de l'église Saint-Laurent, face à l'entrée du port : les capitaines y présentaient leur patente de santé avant d'obtenir la libre pratique. Corps sur le port à rez-de-chaussée en arcades (le parloir), étage, toit de tuiles ; aile en arrière ; pavillon jaune de la santé. Emprise d'après celle de l'IGN, tracé provisoire.",
+      "sources": ["remonter-le-temps", "gallica-plans"],
+      "provisoire": true,
+      "retirer": {"zone": [[-883.3, -25.0], [-915.1, -37.0], [-898.2, -65.3], [-869.5, -48.2]]},
+      "pieces": [
+        {"id": "corps", "emprise": [[-887.4, -24.0], [-911.0, -38.0], [-904.3, -49.2], [-880.7, -35.2]], "hauteur": 13.8},
+        {"id": "aile", "emprise": [[-884.2, -37.2], [-900.9, -47.1], [-894.2, -58.3], [-877.5, -48.3]], "hauteur": 11}
+      ]
+    },
+    {
+      "id": "chantier-de-la-major",
+      "nom": "Chantier de la Major",
+      "script": "chantier_de_la_major",
+      "raison": "Nouvelle cathédrale de la Major (1852-1893) en chantier vers 1880 : murs à bandes de pierre blanche et verte, nef couverte de ses coupoles, tours de la façade et tambour de la grande coupole encore dans leurs échafaudages, grue de bois et chantier des tailleurs de pierre. Emprise de l'IGN (la cathédrale d'aujourd'hui) ; la Vieille Major, à côté, est gardée. État du chantier en 1880 provisoire, à valider par le musée.",
+      "sources": ["remonter-le-temps", "gallica-plans"],
+      "provisoire": true,
+      "retirer": {"zone": [[-813.5, -461.7], [-781.8, -610.4], [-724.1, -598.1], [-738.3, -531.6], [-732.9, -530.4], [-736.7, -512.8], [-742.1, -514.0], [-755.8, -449.4]]},
+      "pieces": [
+        {"id": "facade", "emprise": [[-798.0, -462.5], [-793.8, -482.1], [-754.7, -473.7], [-758.9, -454.2]], "hauteur": 34},
+        {"id": "nef", "emprise": [[-789.0, -481.0], [-779.8, -524.1], [-750.4, -517.8], [-759.6, -474.8]], "hauteur": 26},
+        {"id": "transept", "emprise": [[-793.5, -527.0], [-790.2, -542.2], [-734.5, -530.3], [-737.7, -515.1]], "hauteur": 44},
+        {"id": "choeur", "emprise": [[-776.5, -539.2], [-771.4, -563.2], [-744.0, -557.3], [-749.2, -533.4]], "hauteur": 24},
+        {"id": "abside", "emprise": [[-772.4, -563.4], [-745.0, -557.6], [-741.3, -575.2], [-740.7, -582.9], [-742.3, -589.8], [-745.9, -595.0], [-750.8, -597.6], [-756.3, -597.3], [-761.7, -594.0], [-766.0, -588.3], [-768.7, -581.0]], "hauteur": 20},
+        {"id": "atelier", "emprise": [[-787.3, -546.1], [-784.0, -561.8], [-775.2, -559.9], [-778.5, -544.3]], "hauteur": 6}
+      ]
+    },
+    {
+      "id": "notre-dame-de-la-garde",
+      "nom": "Notre-Dame-de-la-Garde",
+      "script": "notre_dame_de_la_garde",
+      "raison": "Basilique Notre-Dame-de-la-Garde (1853-1864), sur la colline de la Garde au sud du Vieux-Port, hors de la zone : silhouette au loin (colline, fort, basilique, clocher) et Vierge dorée (1870) qui brille au soleil. Dessinée dans son propre modèle, toujours visible au-delà de la distance d'affichage (src/scene/monde.js, « lointain » du plan).",
+      "sources": ["remonter-le-temps"],
+      "lointain": {"x": -247, "z": 1239, "sol": 150}
+    }
+  ],
+  "rues": {
+    "raison": "Noms des rues et des quais vers 1880, posés sur les tracés d'aujourd'hui (BD TOPO, outils/ign/voies.json). Seules les rues listées ici ont un nom : une rue percée ou rebaptisée après 1880 d'un nom inconnu n'en a pas. Tous les noms sont provisoires, à valider par le musée d'après les plans de l'époque.",
+    "sources": ["gallica-plans", "remonter-le-temps"],
+    "provisoire": true,
+    "noms": [
+      {"nom": "Quai de la Fraternité", "aujourdhui": ["Quai des belges", "QU DES BELGES", "Quai de la fraternite", "QU DE LA FRATERNITE"], "raison": "Nom du quai du fond du port depuis 1848 ; il ne devient quai des Belges qu'en 1914 (à confirmer par le musée)."},
+      {"nom": "Quai du Port", "aujourdhui": "Quai du port"},
+      {"nom": "Quai de Rive-Neuve", "aujourdhui": "Quai de rive neuve"},
+      {"nom": "La Canebière", "aujourdhui": "LA CANEBIERE", "zone": [[-100, -600], [273, -600], [273, 100], [-100, 100]], "raison": "En 1880, la Canebière s'arrête au cours Belsunce et au cours Saint-Louis."},
+      {"nom": "Rue Noailles", "aujourdhui": "LA CANEBIERE", "zone": [[273, -600], [700, -600], [700, 100], [273, 100]], "raison": "Au-delà du cours Saint-Louis, la rue Noailles : elle n'est rattachée à la Canebière qu'en 1927."},
+      {"nom": "Rue de la République", "aujourdhui": "Rue de la republique", "raison": "Percée de 1862 à 1864 sous le nom de rue Impériale, rebaptisée après 1870."},
+      {"nom": "Cours Belsunce", "aujourdhui": "Cours belsunce"},
+      {"nom": "Cours Saint-Louis", "aujourdhui": "Cours saint louis"},
+      {"nom": "Rue Paradis", "aujourdhui": "Rue paradis"},
+      {"nom": "Rue Saint-Ferréol", "aujourdhui": "Rue saint ferreol"},
+      {"nom": "Rue de Rome", "aujourdhui": "Rue de rome"},
+      {"nom": "Rue d'Aubagne", "aujourdhui": "Rue d'aubagne"},
+      {"nom": "Rue Longue-des-Capucins", "aujourdhui": "Rue longue des capucins"},
+      {"nom": "Rue de la Palud", "aujourdhui": "Rue de la palud"},
+      {"nom": "Rue Pavillon", "aujourdhui": "Rue pavillon"},
+      {"nom": "Rue Vacon", "aujourdhui": "Rue vacon"},
+      {"nom": "Rue Beauvau", "aujourdhui": "Rue beauvau"},
+      {"nom": "Rue des Fabres", "aujourdhui": "Rue des fabres"},
+      {"nom": "Rue des Feuillants", "aujourdhui": "Rue des feuillants"},
+      {"nom": "Rue Thubaneau", "aujourdhui": "Rue thubaneau"},
+      {"nom": "Rue du Tapis-Vert", "aujourdhui": "Rue tapis vert"},
+      {"nom": "Rue d'Aix", "aujourdhui": "Rue d'aix"},
+      {"nom": "Rue des Dominicaines", "aujourdhui": "Rue des dominicaines"},
+      {"nom": "Rue du Petit-Saint-Jean", "aujourdhui": "Rue du petit saint jean"},
+      {"nom": "Rue des Récolettes", "aujourdhui": "Rue des recolettes"},
+      {"nom": "Rue Nationale", "aujourdhui": "Rue nationale"},
+      {"nom": "Rue des Petites-Maries", "aujourdhui": "Rue des petites maries"},
+      {"nom": "Rue Sainte", "aujourdhui": "Rue sainte"},
+      {"nom": "Rue Fort-Notre-Dame", "aujourdhui": "Rue fort notre dame"},
+      {"nom": "Rue Breteuil", "aujourdhui": "Rue breteuil"},
+      {"nom": "Rue Grignan", "aujourdhui": "Rue grignan"},
+      {"nom": "Rue Montgrand", "aujourdhui": "Rue montgrand"},
+      {"nom": "Rue Glandevès", "aujourdhui": "Rue glandeves"},
+      {"nom": "Rue Fortia", "aujourdhui": "Rue fortia"},
+      {"nom": "Rue Neuve-Sainte-Catherine", "aujourdhui": "Rue neuve sainte catherine"},
+      {"nom": "Rue d'Endoume", "aujourdhui": "Rue d'endoume"},
+      {"nom": "Boulevard de la Corderie", "aujourdhui": "Boulevard de la corderie"},
+      {"nom": "Cours Pierre-Puget", "aujourdhui": "Cours pierre puget"},
+      {"nom": "Place aux Huiles", "aujourdhui": "Place aux huiles", "raison": "Au bout du canal de l'arsenal, qui n'est comblé qu'en 1927."},
+      {"nom": "Grand-Rue", "aujourdhui": "Rue grand rue"},
+      {"nom": "Rue Caisserie", "aujourdhui": "Rue caisserie"},
+      {"nom": "Rue de la Coutellerie", "aujourdhui": "Rue coutellerie"},
+      {"nom": "Rue du Panier", "aujourdhui": "Rue du panier"},
+      {"nom": "Rue des Moulins", "aujourdhui": "Rue des moulins"},
+      {"nom": "Place des Moulins", "aujourdhui": "Place des moulins"},
+      {"nom": "Place de Lenche", "aujourdhui": "Place de lenche"},
+      {"nom": "Montée des Accoules", "aujourdhui": "Montée des accoules"},
+      {"nom": "Rue de l'Évêché", "aujourdhui": "Rue de l'eveche"},
+      {"nom": "Rue Sainte-Françoise", "aujourdhui": "Rue sainte francoise"},
+      {"nom": "Rue du Refuge", "aujourdhui": "Rue du refuge"},
+      {"nom": "Rue Baussenque", "aujourdhui": "Rue baussenque"},
+      {"nom": "Rue du Petit-Puits", "aujourdhui": "Rue du petit puits"},
+      {"nom": "Rue des Repenties", "aujourdhui": "Rue des repenties"},
+      {"nom": "Rue Fontaine-de-Caylus", "aujourdhui": "Rue fontaine de caylus"},
+      {"nom": "Rue Saint-Laurent", "aujourdhui": "Rue saint laurent"},
+      {"nom": "Rue des Martégales", "aujourdhui": "Rue des martegales"},
+      {"nom": "Rue des Belles-Écuelles", "aujourdhui": "Rue des belles ecuelles"},
+      {"nom": "Rue du Poirier", "aujourdhui": "Rue du poirier"},
+      {"nom": "Rue des Muettes", "aujourdhui": "Rue des muettes"},
+      {"nom": "Rue Saint-Antoine", "aujourdhui": "Rue saint antoine"},
+      {"nom": "Rue de l'Observance", "aujourdhui": "Rue de l'observance"},
+      {"nom": "Montée Saint-Esprit", "aujourdhui": "Montée saint esprit"},
+      {"nom": "Place Daviel", "aujourdhui": "Place daviel"},
+      {"nom": "Rue du Baignoir", "aujourdhui": "Rue du baignoir"},
+      {"nom": "Rue des Convalescents", "aujourdhui": "Rue des convalescents"},
+      {"nom": "Rue Sainte-Barbe", "aujourdhui": "Rue sainte barbe"}
+    ]
+  }
+}

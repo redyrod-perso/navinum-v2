@@ -5,6 +5,7 @@
  * laquelle elle regarde, `tangage` sa hauteur (0 = à l'horizontale, vers π/2 = au-dessus), `distance` son recul. Elle
  * ne passe jamais derrière un mur : son recul est raccourci jusqu'au premier obstacle sur la ligne de vue.
  */
+import { obstaclesPres } from './grille.js';
 
 export const HAUTEUR_VISEE = 1.5;
 export const TANGAGE_MIN = 0.05;
@@ -39,7 +40,7 @@ export function zoomer(camera, facteur) {
 
 /** Point visé (au-dessus des épaules du personnage en { x, z }). */
 export function visee(personnage) {
-    return { x: personnage.x, y: HAUTEUR_VISEE, z: personnage.z };
+    return { x: personnage.x, y: (personnage.y ?? 0) + HAUTEUR_VISEE, z: personnage.z };
 }
 
 /** Direction unitaire du point visé vers la caméra. */
@@ -73,10 +74,14 @@ export function distanceBoite(origine, direction, boite) {
     return entree > 0 ? entree : Infinity;
 }
 
-/** Recul possible sans traverser d'obstacle : `distance` voulue, raccourcie au premier obstacle moins la marge. */
+/**
+ * Recul possible sans traverser d'obstacle : `distance` voulue, raccourcie au premier obstacle moins la marge. Avec une
+ * liste indexée (grille.js), seuls les obstacles à moins de `distance` du point visé sont testés.
+ */
 export function reculLibre(depuis, direction, distance, obstacles) {
     let libre = distance;
-    for (const o of obstacles) {
+    for (const o of obstaclesPres(obstacles, depuis.x, depuis.z, distance + MARGE)) {
+        if (!o.min) continue; // la mer n'arrête pas la caméra
         const t = distanceBoite(depuis, direction, o);
         if (t < libre + MARGE) libre = Math.min(libre, t - MARGE);
     }

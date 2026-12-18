@@ -1,0 +1,788 @@
+{
+ "description": "Plaques de rue des carrefours (#492), écrites par outils/ign/carte.py à partir des rues de 1880 (outils/ign/1880.json) : { x, z, noms }. Noms provisoires (à valider par le musée).",
+ "plaques": [
+  {
+   "x": -705.6,
+   "z": 508.4,
+   "noms": [
+    "Rue Neuve-Sainte-Catherine",
+    "Rue Sainte"
+   ]
+  },
+  {
+   "x": -687.5,
+   "z": -295.1,
+   "noms": [
+    "Montée des Accoules",
+    "Place de Lenche",
+    "Rue de l'Évêché"
+   ]
+  },
+  {
+   "x": -679.9,
+   "z": -239.7,
+   "noms": [
+    "Place de Lenche",
+    "Rue Caisserie"
+   ]
+  },
+  {
+   "x": -671.1,
+   "z": -364.6,
+   "noms": [
+    "Rue Fontaine-de-Caylus",
+    "Rue de l'Évêché"
+   ]
+  },
+  {
+   "x": -663.3,
+   "z": -292.6,
+   "noms": [
+    "Montée des Accoules",
+    "Rue Sainte-Françoise"
+   ]
+  },
+  {
+   "x": -649.7,
+   "z": 587.3,
+   "noms": [
+    "Boulevard de la Corderie",
+    "Rue d'Endoume"
+   ]
+  },
+  {
+   "x": -646.6,
+   "z": -358.8,
+   "noms": [
+    "Rue Fontaine-de-Caylus",
+    "Rue Sainte-Françoise"
+   ]
+  },
+  {
+   "x": -639.7,
+   "z": -398.6,
+   "noms": [
+    "Rue Sainte-Françoise",
+    "Rue des Repenties"
+   ]
+  },
+  {
+   "x": -634.6,
+   "z": -291.9,
+   "noms": [
+    "Montée des Accoules",
+    "Rue Baussenque"
+   ]
+  },
+  {
+   "x": -632.5,
+   "z": 494.6,
+   "noms": [
+    "Rue Sainte",
+    "Rue d'Endoume"
+   ]
+  },
+  {
+   "x": -622.4,
+   "z": -353.9,
+   "noms": [
+    "Rue Baussenque",
+    "Rue Fontaine-de-Caylus"
+   ]
+  },
+  {
+   "x": -620.0,
+   "z": -479.0,
+   "noms": [
+    "Rue Sainte-Françoise",
+    "Rue du Panier"
+   ]
+  },
+  {
+   "x": -614.2,
+   "z": -390.7,
+   "noms": [
+    "Rue Baussenque",
+    "Rue des Repenties"
+   ]
+  },
+  {
+   "x": -597.4,
+   "z": 399.5,
+   "noms": [
+    "Rue Neuve-Sainte-Catherine",
+    "Rue d'Endoume"
+   ]
+  },
+  {
+   "x": -592.6,
+   "z": -478.0,
+   "noms": [
+    "Rue Baussenque",
+    "Rue du Panier"
+   ]
+  },
+  {
+   "x": -576.6,
+   "z": -289.5,
+   "noms": [
+    "Montée des Accoules",
+    "Rue du Refuge"
+   ]
+  },
+  {
+   "x": -558.5,
+   "z": -338.2,
+   "noms": [
+    "Rue Fontaine-de-Caylus",
+    "Rue du Refuge"
+   ]
+  },
+  {
+   "x": -557.0,
+   "z": -289.1,
+   "noms": [
+    "Montée des Accoules",
+    "Rue des Moulins"
+   ]
+  },
+  {
+   "x": -547.5,
+   "z": -370.6,
+   "noms": [
+    "Rue des Repenties",
+    "Rue du Refuge"
+   ]
+  },
+  {
+   "x": -521.7,
+   "z": -975.9,
+   "noms": [
+    "Rue de l'Évêché",
+    "Rue de la République"
+   ]
+  },
+  {
+   "x": -509.2,
+   "z": -473.2,
+   "noms": [
+    "Rue du Panier",
+    "Rue du Refuge"
+   ]
+  },
+  {
+   "x": -498.9,
+   "z": -336.7,
+   "noms": [
+    "Rue des Moulins",
+    "Rue des Muettes"
+   ]
+  },
+  {
+   "x": -494.7,
+   "z": -282.2,
+   "noms": [
+    "Montée des Accoules",
+    "Rue du Poirier"
+   ]
+  },
+  {
+   "x": -490.3,
+   "z": -471.4,
+   "noms": [
+    "Rue des Muettes",
+    "Rue du Panier"
+   ]
+  },
+  {
+   "x": -468.0,
+   "z": -382.2,
+   "noms": [
+    "Place des Moulins",
+    "Rue des Moulins"
+   ]
+  },
+  {
+   "x": -442.7,
+   "z": -423.0,
+   "noms": [
+    "Place des Moulins",
+    "Rue des Moulins"
+   ]
+  },
+  {
+   "x": -434.8,
+   "z": -257.9,
+   "noms": [
+    "Montée des Accoules",
+    "Rue Caisserie"
+   ]
+  },
+  {
+   "x": -426.3,
+   "z": -399.3,
+   "noms": [
+    "Montée Saint-Esprit",
+    "Rue du Poirier"
+   ]
+  },
+  {
+   "x": -425.8,
+   "z": -463.5,
+   "noms": [
+    "Rue des Moulins",
+    "Rue du Panier"
+   ]
+  },
+  {
+   "x": -391.2,
+   "z": -465.1,
+   "noms": [
+    "Rue des Belles-Écuelles",
+    "Rue du Panier"
+   ]
+  },
+  {
+   "x": -366.6,
+   "z": -303.0,
+   "noms": [
+    "Montée Saint-Esprit",
+    "Place Daviel"
+   ]
+  },
+  {
+   "x": -257.1,
+   "z": 201.9,
+   "noms": [
+    "Quai de Rive-Neuve",
+    "Rue Fort-Notre-Dame"
+   ]
+  },
+  {
+   "x": -228.9,
+   "z": 292.2,
+   "noms": [
+    "Rue Fort-Notre-Dame",
+    "Rue Neuve-Sainte-Catherine"
+   ]
+  },
+  {
+   "x": -226.9,
+   "z": 192.1,
+   "noms": [
+    "Place aux Huiles",
+    "Quai de Rive-Neuve"
+   ]
+  },
+  {
+   "x": -221.2,
+   "z": 180.7,
+   "noms": [
+    "Place aux Huiles",
+    "Quai de Rive-Neuve"
+   ]
+  },
+  {
+   "x": -201.6,
+   "z": 379.6,
+   "noms": [
+    "Rue Fort-Notre-Dame",
+    "Rue Sainte"
+   ]
+  },
+  {
+   "x": -109.2,
+   "z": -293.6,
+   "noms": [
+    "Grand-Rue",
+    "Rue de la République"
+   ]
+  },
+  {
+   "x": -82.0,
+   "z": 137.9,
+   "noms": [
+    "Quai de Rive-Neuve",
+    "Rue Fortia"
+   ]
+  },
+  {
+   "x": -55.1,
+   "z": -202.9,
+   "noms": [
+    "Rue de la Coutellerie",
+    "Rue de la République"
+   ]
+  },
+  {
+   "x": -44.8,
+   "z": -113.5,
+   "noms": [
+    "Quai de la Fraternité",
+    "Quai du Port"
+   ]
+  },
+  {
+   "x": -23.2,
+   "z": 322.3,
+   "noms": [
+    "Rue Fortia",
+    "Rue Sainte"
+   ]
+  },
+  {
+   "x": -19.8,
+   "z": -116.3,
+   "noms": [
+    "Quai de la Fraternité",
+    "Quai du Port",
+    "Rue de la République"
+   ]
+  },
+  {
+   "x": -7.9,
+   "z": 113.3,
+   "noms": [
+    "Quai de Rive-Neuve",
+    "Quai de la Fraternité"
+   ]
+  },
+  {
+   "x": 1.3,
+   "z": 398.4,
+   "noms": [
+    "Rue Fortia",
+    "Rue Grignan"
+   ]
+  },
+  {
+   "x": 10.7,
+   "z": -19.8,
+   "noms": [
+    "La Canebière",
+    "Quai de la Fraternité"
+   ]
+  },
+  {
+   "x": 53.4,
+   "z": 299.3,
+   "noms": [
+    "Rue Breteuil",
+    "Rue Sainte"
+   ]
+  },
+  {
+   "x": 55.8,
+   "z": -39.3,
+   "noms": [
+    "La Canebière",
+    "Rue Beauvau"
+   ]
+  },
+  {
+   "x": 76.1,
+   "z": 373.9,
+   "noms": [
+    "Rue Breteuil",
+    "Rue Grignan"
+   ]
+  },
+  {
+   "x": 99.4,
+   "z": 453.8,
+   "noms": [
+    "Rue Breteuil",
+    "Rue Montgrand"
+   ]
+  },
+  {
+   "x": 119.3,
+   "z": 521.4,
+   "noms": [
+    "Cours Pierre-Puget",
+    "Rue Breteuil"
+   ]
+  },
+  {
+   "x": 120.9,
+   "z": -69.9,
+   "noms": [
+    "La Canebière",
+    "Rue Paradis"
+   ]
+  },
+  {
+   "x": 124.8,
+   "z": 540.2,
+   "noms": [
+    "Cours Pierre-Puget",
+    "Rue Breteuil"
+   ]
+  },
+  {
+   "x": 125.0,
+   "z": -537.5,
+   "noms": [
+    "Rue d'Aix",
+    "Rue des Dominicaines"
+   ]
+  },
+  {
+   "x": 143.2,
+   "z": -0.1,
+   "noms": [
+    "Rue Paradis",
+    "Rue Pavillon"
+   ]
+  },
+  {
+   "x": 147.9,
+   "z": -453.7,
+   "noms": [
+    "Cours Belsunce",
+    "Rue Nationale",
+    "Rue d'Aix"
+   ]
+  },
+  {
+   "x": 161.2,
+   "z": 55.0,
+   "noms": [
+    "Rue Paradis",
+    "Rue Vacon"
+   ]
+  },
+  {
+   "x": 185.4,
+   "z": -154.9,
+   "noms": [
+    "Rue Saint-Ferréol",
+    "Rue des Fabres"
+   ]
+  },
+  {
+   "x": 192.3,
+   "z": -552.8,
+   "noms": [
+    "Rue des Dominicaines",
+    "Rue des Petites-Maries"
+   ]
+  },
+  {
+   "x": 203.4,
+   "z": -314.8,
+   "noms": [
+    "Cours Belsunce",
+    "Rue du Tapis-Vert"
+   ]
+  },
+  {
+   "x": 206.5,
+   "z": -109.5,
+   "noms": [
+    "La Canebière",
+    "Rue Saint-Ferréol"
+   ]
+  },
+  {
+   "x": 219.3,
+   "z": 246.1,
+   "noms": [
+    "Rue Paradis",
+    "Rue Sainte"
+   ]
+  },
+  {
+   "x": 227.4,
+   "z": -256.1,
+   "noms": [
+    "Cours Belsunce",
+    "Rue Thubaneau"
+   ]
+  },
+  {
+   "x": 236.2,
+   "z": -39.4,
+   "noms": [
+    "Rue Pavillon",
+    "Rue Saint-Ferréol"
+   ]
+  },
+  {
+   "x": 242.1,
+   "z": 321.1,
+   "noms": [
+    "Rue Grignan",
+    "Rue Paradis"
+   ]
+  },
+  {
+   "x": 247.6,
+   "z": -601.8,
+   "noms": [
+    "Rue des Petites-Maries",
+    "Rue du Baignoir"
+   ]
+  },
+  {
+   "x": 249.7,
+   "z": -335.9,
+   "noms": [
+    "Rue des Récolettes",
+    "Rue du Tapis-Vert"
+   ]
+  },
+  {
+   "x": 250.8,
+   "z": -565.7,
+   "noms": [
+    "Rue des Dominicaines",
+    "Rue du Baignoir"
+   ]
+  },
+  {
+   "x": 255.8,
+   "z": -494.1,
+   "noms": [
+    "Rue Nationale",
+    "Rue du Baignoir"
+   ]
+  },
+  {
+   "x": 260.9,
+   "z": 20.5,
+   "noms": [
+    "Rue Saint-Ferréol",
+    "Rue Vacon"
+   ]
+  },
+  {
+   "x": 261.6,
+   "z": -414.9,
+   "noms": [
+    "Rue du Baignoir",
+    "Rue du Petit-Saint-Jean"
+   ]
+  },
+  {
+   "x": 268.2,
+   "z": 405.2,
+   "noms": [
+    "Rue Montgrand",
+    "Rue Paradis"
+   ]
+  },
+  {
+   "x": 268.6,
+   "z": -343.0,
+   "noms": [
+    "Rue du Baignoir",
+    "Rue du Tapis-Vert"
+   ]
+  },
+  {
+   "x": 273.9,
+   "z": -143.1,
+   "noms": [
+    "Cours Belsunce",
+    "Cours Saint-Louis",
+    "La Canebière",
+    "Rue Noailles"
+   ]
+  },
+  {
+   "x": 274.6,
+   "z": -273.1,
+   "noms": [
+    "Rue Thubaneau",
+    "Rue des Récolettes"
+   ]
+  },
+  {
+   "x": 295.7,
+   "z": -509.1,
+   "noms": [
+    "Rue Nationale",
+    "Rue des Convalescents"
+   ]
+  },
+  {
+   "x": 300.9,
+   "z": 510.4,
+   "noms": [
+    "Cours Pierre-Puget",
+    "Rue Paradis"
+   ]
+  },
+  {
+   "x": 301.3,
+   "z": -67.7,
+   "noms": [
+    "Cours Saint-Louis",
+    "Rue Pavillon"
+   ]
+  },
+  {
+   "x": 318.8,
+   "z": -164.5,
+   "noms": [
+    "Rue Noailles",
+    "Rue des Récolettes"
+   ]
+  },
+  {
+   "x": 325.1,
+   "z": -669.3,
+   "noms": [
+    "Rue Longue-des-Capucins",
+    "Rue des Petites-Maries"
+   ]
+  },
+  {
+   "x": 339.7,
+   "z": -585.0,
+   "noms": [
+    "Rue Longue-des-Capucins",
+    "Rue des Dominicaines"
+   ]
+  },
+  {
+   "x": 340.6,
+   "z": -7.1,
+   "noms": [
+    "Cours Saint-Louis",
+    "Rue Vacon",
+    "Rue de Rome"
+   ]
+  },
+  {
+   "x": 347.1,
+   "z": -178.5,
+   "noms": [
+    "Rue Noailles",
+    "Rue des Feuillants"
+   ]
+  },
+  {
+   "x": 347.7,
+   "z": 9.7,
+   "noms": [
+    "Rue de Rome",
+    "Rue de la Palud"
+   ]
+  },
+  {
+   "x": 349.1,
+   "z": -88.5,
+   "noms": [
+    "Cours Saint-Louis",
+    "Rue d'Aubagne",
+    "Rue des Récolettes"
+   ]
+  },
+  {
+   "x": 350.3,
+   "z": -529.0,
+   "noms": [
+    "Rue Longue-des-Capucins",
+    "Rue des Convalescents"
+   ]
+  },
+  {
+   "x": 357.3,
+   "z": -492.9,
+   "noms": [
+    "Rue Longue-des-Capucins",
+    "Rue Nationale"
+   ]
+  },
+  {
+   "x": 366.9,
+   "z": 279.2,
+   "noms": [
+    "Rue Grignan",
+    "Rue Saint-Ferréol"
+   ]
+  },
+  {
+   "x": 368.9,
+   "z": -430.0,
+   "noms": [
+    "Rue Longue-des-Capucins",
+    "Rue du Petit-Saint-Jean"
+   ]
+  },
+  {
+   "x": 376.7,
+   "z": -386.5,
+   "noms": [
+    "Rue Longue-des-Capucins",
+    "Rue du Tapis-Vert"
+   ]
+  },
+  {
+   "x": 390.3,
+   "z": -308.3,
+   "noms": [
+    "Rue Longue-des-Capucins",
+    "Rue Thubaneau"
+   ]
+  },
+  {
+   "x": 402.3,
+   "z": 366.5,
+   "noms": [
+    "Rue Montgrand",
+    "Rue Saint-Ferréol"
+   ]
+  },
+  {
+   "x": 405.1,
+   "z": -42.7,
+   "noms": [
+    "Rue Longue-des-Capucins",
+    "Rue d'Aubagne"
+   ]
+  },
+  {
+   "x": 406.5,
+   "z": -209.3,
+   "noms": [
+    "Rue Longue-des-Capucins",
+    "Rue Noailles"
+   ]
+  },
+  {
+   "x": 414.8,
+   "z": -33.7,
+   "noms": [
+    "Rue Vacon",
+    "Rue d'Aubagne"
+   ]
+  },
+  {
+   "x": 418.9,
+   "z": -156.0,
+   "noms": [
+    "Rue Longue-des-Capucins",
+    "Rue des Feuillants"
+   ]
+  },
+  {
+   "x": 447.1,
+   "z": 253.4,
+   "noms": [
+    "Rue Grignan",
+    "Rue de Rome"
+   ]
+  },
+  {
+   "x": 483.4,
+   "z": 342.5,
+   "noms": [
+    "Rue Montgrand",
+    "Rue de Rome"
+   ]
+  }
+ ]
+}

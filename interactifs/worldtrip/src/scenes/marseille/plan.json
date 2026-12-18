@@ -1,0 +1,87 @@
+{
+  "id": "marseille",
+  "titre": "Le Vieux-Port",
+  "description": "Grande scène « Marseille vers 1880 » (#486) : le Vieux-Port d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), coordonnées du jeu en mètres, origine au quai des Belges, x vers l'est, z vers le sud. Trois quartiers (polygones de outils/ign/quartiers.json), chacun avec un modèle détaillé, un modèle allégé et un terrain (relief et obstacles polygonaux) ; le quartier du joueur et ses voisins en détail, les autres allégés, et « ouvreApres » ferme un quartier jusqu'à la n-ième mission réussie de la destination (src/logique/quartiers.js, #488), ressources hors Git construites par outils/blender/marseille.py et publiées par bin/publier-ressources (#485). « vue » multiplie la distance d'affichage des crans de qualité. « lointain » (#490) : modèle des monuments au-delà de la distance d'affichage (Notre-Dame-de-la-Garde), ressource construite par le même script, montré par une homothétie de centre la caméra (src/logique/lointain.js). « ferry » (#492) : ferry-boat entre deux embarcadères (passeur sur le quai, bateau à quai, arrivée), traversée en ligne droite (src/logique/ferry.js) ; « couleurs.ferry » et « couleurs.tendelet » : coque et toile du bateau. « monuments » (#493) : pages du carnet, chacune liée à un lieu nommé, découverte avec lui (src/logique/monuments.js ; textes provisoires, à relire par le musée). « vie » (#494) : trajets des passants (sur les quais et la Canebière, libres d’obstacles), vapeurs amarrés dans le bassin et cercles des mouettes (src/logique/vie.js) ; « couleurs.vapeur », « superstructure », « cheminee », « fumee », « mouette », « pavillon » : leurs teintes. Les obstacles sont ceux des terrains (le plan n'en ajoute pas) ; emplacements autour du quai des Belges (#488) et aux lieux des missions du premier voyage (#493 : embarcadères du ferry-boat, halles de Noailles, Consigne sanitaire, Panier), plus nombreux qu'une petite scène : une grande scène accueille jusqu'à 16 PNJ et 24 objets (src/logique/voyage.js).",
+  "texte": "Le Vieux-Port de Marseille vers 1880 : le bassin, les quais, le Panier au nord, les forts à l'entrée du port. Votre personnage est sur le quai des Belges, face au bassin.",
+  "quartiers": [
+    {"id": "q1", "nom": "Fond du port et Noailles", "modele": "modeles/marseille-q1.glb", "allege": "modeles/marseille-q1-allege.glb", "terrain": "terrains/marseille-q1.bin", "polygone": [[-250, -1000], [900, -1000], [900, 1000], [-250, 1000]]},
+    {"id": "q2", "nom": "Le Panier et l'entrée du port", "modele": "modeles/marseille-q2.glb", "allege": "modeles/marseille-q2-allege.glb", "terrain": "terrains/marseille-q2.bin", "polygone": [[-1700, -1000], [-250, -1000], [-250, 50], [-1700, 50]], "ouvreApres": 1},
+    {"id": "q3", "nom": "Rive sud", "modele": "modeles/marseille-q3.glb", "allege": "modeles/marseille-q3-allege.glb", "terrain": "terrains/marseille-q3.bin", "polygone": [[-1700, 50], [-250, 50], [-250, 1000], [-1700, 1000]], "ouvreApres": 2}
+  ],
+  "lointain": "modeles/marseille-lointain.glb",
+  "vue": 3,
+  "couleurs": {"ciel": [158, 204, 237], "eau": [63, 143, 168], "barriere": [178, 74, 58], "ferry": [72, 58, 46], "tendelet": [232, 224, 204], "vapeur": [38, 34, 32], "superstructure": [226, 218, 200], "cheminee": [168, 52, 40], "fumee": [128, 124, 120], "mouette": [240, 240, 236], "pavillon": [40, 70, 150]},
+  "limites": {"minX": -1239, "maxX": 460, "minZ": -601, "maxZ": 508},
+  "depart": {"x": 6, "z": 0, "angle": -1.5708},
+  "sortie": {"libelle": "Prendre le bateau", "x": -43, "z": -2.5, "angle": -1.5708},
+  "emplacements": [
+    {"id": "quai-poissonnieres", "libelle": "devant les étals des poissonnières", "x": -26, "z": -20, "angle": -1.5708, "pour": ["pnj", "objet"]},
+    {"id": "marche-cote-sud", "libelle": "au bout du marché, côté rive sud", "x": -26, "z": 15, "angle": -1.5708, "pour": ["pnj", "objet"]},
+    {"id": "marche-cote-nord", "libelle": "au bout du marché, côté Panier", "x": -26, "z": -40, "angle": -1.5708, "pour": ["pnj", "objet"]},
+    {"id": "milieu-du-quai", "libelle": "au milieu du quai des Belges", "x": -10, "z": -25, "angle": -1.5708, "pour": ["pnj", "objet"]},
+    {"id": "bas-canebiere", "libelle": "en bas de la Canebière", "x": 12, "z": -20, "angle": 1.5708, "pour": ["pnj", "objet"]},
+    {"id": "devant-facades", "libelle": "devant les façades du quai", "x": 15, "z": 8, "angle": 1.5708, "pour": ["pnj", "objet"]},
+    {"id": "vers-rive-neuve", "libelle": "vers le quai de Rive-Neuve", "x": -15, "z": 22, "angle": 0, "pour": ["pnj", "objet"]},
+    {"id": "angle-quai-du-port", "libelle": "à l'angle du quai du Port", "x": -20, "z": -85, "angle": 3.14159, "pour": ["pnj", "objet"]},
+    {"id": "debut-quai-du-port", "libelle": "au début du quai du Port", "x": -45, "z": -80, "angle": -1.5708, "pour": ["pnj", "objet"]},
+    {"id": "bord-du-bassin", "libelle": "au bord du bassin, côté nord", "x": -50, "z": -60, "angle": -1.5708, "pour": ["pnj", "objet"]},
+    {"id": "embarcadere-hotel-de-ville", "libelle": "à l'embarcadère du ferry-boat, devant l'hôtel de ville", "x": -228, "z": -106, "angle": 3.14159, "pour": ["pnj", "objet"]},
+    {"id": "place-aux-huiles", "libelle": "sur la place aux Huiles, à l'arrivée du ferry-boat", "x": -205, "z": 172, "angle": 0, "pour": ["pnj", "objet"]},
+    {"id": "halle-des-capucins", "libelle": "à la halle des Capucins (Noailles)", "x": 446, "z": -154.5, "angle": 1.5708, "pour": ["pnj", "objet"]},
+    {"id": "etal-des-capucins", "libelle": "devant un étal de la halle des Capucins", "x": 449.4, "z": -154.5, "angle": 1.5708, "pour": ["pnj", "objet"]},
+    {"id": "halles-delacroix", "libelle": "aux halles Delacroix (Noailles)", "x": 322, "z": -97.9, "angle": 1.5708, "pour": ["pnj", "objet"]},
+    {"id": "etal-delacroix", "libelle": "devant un étal des halles Delacroix", "x": 327.9, "z": -100.6, "angle": 1.5708, "pour": ["pnj", "objet"]},
+    {"id": "consigne-sanitaire", "libelle": "devant la Consigne sanitaire", "x": -885, "z": -24, "angle": 1.5708, "pour": ["pnj", "objet"]},
+    {"id": "quai-de-la-consigne", "libelle": "sur le quai, près de la Consigne sanitaire", "x": -860, "z": -5, "angle": 1.5708, "pour": ["pnj", "objet"]},
+    {"id": "montee-des-accoules", "libelle": "dans la montée des Accoules (le Panier)", "x": -564, "z": -289, "angle": 0, "pour": ["pnj", "objet"]},
+    {"id": "rue-des-muettes", "libelle": "au coin de la rue du Panier et de la rue des Muettes", "x": -491, "z": -467, "angle": 0, "pour": ["pnj", "objet"]}
+  ],
+  "carte": {"image": "images/marseille-carte.webp", "minX": -1239, "maxX": 460, "minZ": -601, "maxZ": 508, "source": "Plan d’après l’IGN (BD TOPO, Licence Ouverte Etalab 2.0), retouché pour 1880 (tracés provisoires)."},
+  "lieux": [
+    {"id": "fraternite", "nom": "Quai de la Fraternité", "x": 6, "z": 0, "angle": -1.5708},
+    {"id": "canebiere", "nom": "Bas de la Canebière", "x": 91, "z": -56, "angle": 1.0},
+    {"id": "noailles", "nom": "Noailles et ses halles", "x": 301, "z": -156, "angle": 1.0},
+    {"id": "place-aux-huiles", "nom": "Place aux Huiles", "x": -209, "z": 250, "angle": 0},
+    {"id": "hotel-de-ville", "nom": "Hôtel de ville", "x": -356, "z": -108, "angle": 3.14159},
+    {"id": "accoules", "nom": "Montée des Accoules", "x": -577, "z": -290, "angle": 3.14159},
+    {"id": "panier", "nom": "Le Panier", "x": -509, "z": -473, "angle": 3.14159},
+    {"id": "chantier-de-la-major", "nom": "Chantier de la Major", "x": -700, "z": -530, "angle": -1.5708},
+    {"id": "consigne-sanitaire", "nom": "Consigne sanitaire", "x": -880, "z": -15, "angle": 3.14159},
+    {"id": "fort-saint-jean", "nom": "Fort Saint-Jean", "x": -930, "z": -60, "angle": -1.5708},
+    {"id": "rive-neuve", "nom": "Quai de Rive-Neuve", "x": -560, "z": 290, "angle": 3.14159},
+    {"id": "saint-victor", "nom": "Abbaye Saint-Victor", "x": -850, "z": 320, "angle": 0},
+    {"id": "fort-saint-nicolas", "nom": "Fort Saint-Nicolas", "x": -1118, "z": 444, "angle": -1.5708}
+  ],
+  "monuments": [
+    {"id": "fort-saint-jean", "lieu": "fort-saint-jean", "nom": "Le fort Saint-Jean et la tour du Fanal", "texte": "Il garde l'entrée du port depuis des siècles. La grande tour carrée date du XVe siècle ; Louis XIV en a fait un fort à partir de 1668. En 1880, la lanterne de la tour du Fanal guide encore les marins qui rentrent de nuit.", "saviez": "La tour carrée s'est d'abord appelée tour Saint-Jean ; elle porte aujourd'hui le nom du roi René, qui l'a fait bâtir entre 1447 et 1453. Et les canons du fort de Louis XIV ne surveillaient pas que la mer : ils surveillaient aussi la ville !"},
+    {"id": "fort-saint-nicolas", "lieu": "fort-saint-nicolas", "nom": "Le fort Saint-Nicolas", "texte": "En face du fort Saint-Jean, sur la rive sud, il a été construit sur ordre de Louis XIV entre 1660 et 1664, par le chevalier de Clerville. Les deux forts sont les sentinelles de l'entrée du port.", "saviez": "On raconte que ses canons étaient tournés vers la ville, pour tenir en respect des Marseillais jugés rebelles. Le récit est très répandu, mais on n'en a pas retrouvé de source de l'époque."},
+    {"id": "consigne-sanitaire", "lieu": "consigne-sanitaire", "nom": "La Consigne sanitaire", "texte": "Au pied du fort Saint-Jean, c'est le bureau de santé du port, bâti à partir de 1719. Chaque capitaine y présente sa patente de santé ; l'officier décide alors : libre pratique ou quarantaine.", "saviez": "Le 25 mai 1720, le Grand-Saint-Antoine, venu du Levant, apporte la peste à Marseille : de 30 000 à 45 000 morts selon les sources. Le navire a été brûlé près de l'île Jarre."},
+    {"id": "hotel-de-ville", "lieu": "hotel-de-ville", "nom": "L'hôtel de ville", "texte": "Sur le quai du Port, sa première pierre est posée en 1653 et la ville s'y installe en 1673. Au-dessus de la fenêtre du milieu, le blason de Marseille : une croix bleue sur fond blanc. Le ferry-boat part juste devant.", "saviez": "On ne sait pas bien qui l'a dessiné : les frères Puget, Gaspard et Pierre, ou Mathieu Portal ? Bien après 1880, en 1943, il sera l'un des rares bâtiments de la rive nord épargnés par les destructions."},
+    {"id": "chantier-de-la-major", "lieu": "chantier-de-la-major", "nom": "Le chantier de la Major", "texte": "En 1880, la nouvelle cathédrale est en chantier : sa première pierre a été posée le 26 septembre 1852. Ses murs à bandes de pierre blanche et verte montent derrière les échafaudages et la grue de bois.", "saviez": "Depuis 1872, son architecte est Henri Espérandieu : le même que celui de Notre-Dame-de-la-Garde, la basilique sur la colline. La cathédrale ne sera finie qu'à la fin du siècle."},
+    {"id": "halles-de-noailles", "lieu": "noailles", "nom": "Les halles de Noailles", "texte": "La halle des Capucins, bâtie en 1837, est un marché couvert ; tout près, les halles Delacroix abritent le marché aux poissons. C'est ici que les restaurateurs du port font leurs courses.", "saviez": "La halle des Capucins deviendra la Bourse du travail en 1887, et les halles Delacroix seront démolies en 1981."},
+    {"id": "saint-victor", "lieu": "saint-victor", "nom": "L'abbaye Saint-Victor et le Four des navettes", "texte": "Sur la rive sud, l'abbaye Saint-Victor est l'une des plus anciennes églises de Marseille. Tout près, le Four des navettes cuit un biscuit en forme de petite barque.", "saviez": "Pourquoi une barque ? On raconte que c'est celle des saintes arrivées par la mer aux Saintes-Maries, ou celle d'une statue de la Vierge échouée sur le rivage. Les navettes sont bénies à la Chandeleur."},
+    {"id": "notre-dame-de-la-garde", "lieu": "rive-neuve", "nom": "Notre-Dame-de-la-Garde", "texte": "Sur sa colline, au sud, la basilique veille sur la ville et sur les marins. Du quai de Rive-Neuve, on voit briller sa Vierge dorée.", "saviez": "La statue a été hissée en 1870 : en 1880, elle n'a que dix ans ! Haute de 11,2 m, elle est en cuivre doré. Les marins sauvés d'un naufrage offrent à la basilique des ex-voto, comme des maquettes de bateaux."}
+  ],
+  "ferry": {
+    "nom": "Le ferry-boat",
+    "passeur": "Le passeur",
+    "histoire": "Nouveauté de 1880 : le ferry-boat traverse le Vieux-Port entre l'hôtel de ville et la place aux Huiles. Plus besoin de faire le tour du bassin par le quai des Belges.",
+    "duree": 30,
+    "embarcaderes": [
+      {"id": "hotel-de-ville", "nom": "Quai du Port, côté hôtel de ville", "passeur": {"x": -240, "z": -99, "angle": 0}, "bateau": {"x": -240, "z": -86}, "arrivee": {"x": -236, "z": -100, "angle": 3.14159}},
+      {"id": "place-aux-huiles", "nom": "Place aux Huiles", "passeur": {"x": -212, "z": 167, "angle": 3.14159}, "bateau": {"x": -212, "z": 151}, "arrivee": {"x": -208, "z": 168, "angle": 0}}
+    ]
+  },
+  "vie": {
+    "trajets": [
+      {"id": "quai-des-belges", "points": [[-2, -60], [-2, 25]]},
+      {"id": "canebiere", "points": [[22, -26], [91, -56], [121, -72.3], [180, -100]]},
+      {"id": "quai-du-port", "points": [[-50, -88], [-108, -107], [-224, -107]]},
+      {"id": "rive-neuve", "points": [[-15, 30], [-26.2, 79.8], [-37.2, 100.8], [-49.2, 111.8], [-199.7, 164.8]]},
+      {"id": "place-aux-huiles", "points": [[-200, 176], [-560, 290]]}
+    ],
+    "vapeurs": [{"x": -90, "z": -40, "angle": 1.57}, {"x": -330, "z": 60, "angle": 1.4}],
+    "mouettes": [{"x": -45, "z": -15, "rayon": 18, "hauteur": 7}, {"x": -140, "z": 20, "rayon": 30, "hauteur": 9}, {"x": -330, "z": 60, "rayon": 22, "hauteur": 8}]
+  },
+  "obstacles": []
+}

@@ -36,10 +36,12 @@ import { api, app, erreurs, etatLocal } from './etat.js';
 import { ecranChargement } from './ecrans/chargement.js';
 import { ecranExploration } from './ecrans/exploration.js';
 import {
-    libelle, ouvrirAutour, ouvrirCarnet, ouvrirDialogue, ouvrirFiche, ouvrirSortie, verbe,
+    libelle, ouvrirAutour, ouvrirCarnet, ouvrirDialogue, ouvrirFerry, ouvrirFiche, ouvrirSortie, verbe,
 } from './ecrans/interactions.js';
+import { lireFerry, resteTraversee, traversee, traverseePermise } from './logique/ferry.js';
 import { ouvrirMenu } from './ecrans/menu.js';
 import { ouvrirDemande } from './ecrans/compagnon.js';
+import { miniCarte, ouvrirCarte } from './ecrans/carte.js';
 import {
     ouvrirEtape, ouvrirMessage, ouvrirMission, ouvrirReussite,
 } from './ecrans/missions.js';
@@ -47,21 +49,27 @@ import { fermerPanneau, panneauOuvert } from './ecrans/panneau.js';
 import { ecouterCommandes } from './interface/commandes.js';
 import { cameraDepart } from './logique/camera.js';
 import {
-    cleLieu, compteObjets, lireMemoire, memoireAEcrire, mouvementsReduits, radiansParPixel, ramasser, ramassesDe, visiter,
+    cleLieu, compteObjets, decouvertsDe, decouvrir, lireMemoire, memoireAEcrire, mouvementsReduits, radiansParPixel, ramasser,
+    ramassesDe, visiter,
 } from './logique/carnet.js';
-import { obstaclesAuSol, sansObjetsRamasses } from './logique/deplacement.js';
+import {
+    destinationsRapides, lieuxDecouverts, lireCarte, lireLieux, plaquesProches,
+} from './logique/carte.js';
 import {
     bandeauDeMission, choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, marquesDeMission, missionAcceptee,
     missionAuPoint, missionDeLaPartie, missionReussie, missionsDuCarnet, missionsDuVoyage, reponsesDeLEtape,
     texteDeLaReponse, xpDeMission, xpDesGains,
 } from './logique/missions.js';
-import { PORTEE, aPortee, autourDeMoi, distance, pointsPresents, texteDistance } from './logique/proximite.js';
+import { PORTEE, RAYON_AUTOUR, aPortee, autourDeMoi, distance, pointsPresents, texteDistance } from './logique/proximite.js';
 import {
     cadenceParoles, choisirCible, compagnonPresent, dureeBulle, lireCompagnon, reactionAuVerdict, veilleImmobile,
 } from './logique/compagnon.js';
 import { tireur } from './logique/repliques.js';
-import { chemin } from './logique/trajet.js';
-import { lireVoyage, obstaclesDeDestination } from './logique/voyage.js';
+import {
+    lireQuartiers, quartierFermeProche, quartiersFermes, texteChargementQuartier, texteFerme,
+} from './logique/quartiers.js';
+import { EVENEMENT as EVENEMENT_MONUMENTS, monumentsDuCarnet, pagesNouvelles } from './logique/monuments.js';
+import { altitudeRepere, lireVoyage } from './logique/voyage.js';
 import {
     commencerMission, demanderIndice, epreuveFinie, preparerPartie, quitterPartie, repondre, reprendrePartie, signalerFin,
 } from './partie.js';
@@ -100,6 +108,12 @@ const jeu = {
     finEnAttente: null,
     debrancherVoix: null,
     /**
+     * Carte d'une grande scène (#492) : { carte, url, mini, lieux } de la destination jouée (src/logique/carte.js), ou
+     * null ; carrefour dont les plaques ont été annoncées.
+     */
+    carte: null,
+    carrefour: null,
+    /**
      * Compagnon de voyage (#484) : réglage de la configuration ({ actif, nom }), présent dans la destination jouée
      * (voyage seul), points d'intérêt déjà venus à portée (« Où aller ? » ne les montre plus), point montré par
      * « Où aller ? » (ou null), cadence des paroles, tireur de phrases, veille du joueur immobile, indices restants de
@@ -125,7 +139,24 @@ function lireLeVoyage(config) {
 
 /** Couleurs de la scène lues dans le thème (README : « Couleurs de la scène ») ; null : valeur par défaut du jeu. */
 function couleursDuTheme() {
-    return { ciel: eclaircir(couleurTheme('--nv-brume'), 0.35), eau: couleurTheme('--nv-turquoise-clair') };
+    return { ciel: eclaircir(couleurTheme('--nv-brume'), 0.35), eau: couleurTheme('--nv-turquoise-clair'), barriere: couleurTheme('--nv-corail') };
+}
+
+/**
+ * Quartiers fermés de la destination jouée (#488, grande scène) : selon ses missions réussies (`ouvreApres` du plan,
+ * src/logique/quartiers.js). Recalculés seulement quand une mission est réussie (`cle`).
+ */
+function quartiersIci() {
+    const d = ici();
+    const reussies = jeu.missions.reussies.map((r) => r.id);
+    const cle = `${jeu.destination}|${reussies.join(',')}`;
+    if (jeu.quartiers?.cle !== cle) {
+        const quartiers = lireQuartiers(d.scene);
+        jeu.quartiers = {
+            cle, quartiers, fermes: quartiersFermes(quartiers, { missions: d.missions ?? [], reussies, depart: d.scene.depart }),
+        };
+    }
+    return jeu.quartiers;
 }
 
 /** Mémoire du joueur : null sans joueur connecté (le carnet vit alors le temps de la visite). */
@@ -336,23 +367,29 @@ async function chargerDestination() {
         // Compagnon de voyage (#484) : seulement en voyage seul
         jeu.compagnon.present = compagnonPresent(jeu.compagnon.reglage, { aPlusieurs: enGroupe() });
         // Le canvas doit avoir sa taille pour créer le moteur : l'écran d'exploration est posé, caché derrière
-        const exploration = ecranExploration({ autour, carnet, menu, interagir, compagnon: demanderAuCompagnon }, destination,
-            jeu.compagnon.present ? { nom: jeu.compagnon.reglage.nom } : null);
+        jeu.carte = preparerCarte(destination);
+        const exploration = ecranExploration({ autour, carnet, menu, interagir, compagnon: demanderAuCompagnon, carte: voirSurLaCarte }, destination,
+            jeu.compagnon.present ? { nom: jeu.compagnon.reglage.nom } : null, jeu.carte?.mini ?? null);
         exploration.racine.hidden = true;
         app.append(exploration.racine);
         const monde = await creerMonde(exploration.canvas, {
             mobile: etatLocal.mobile,
             reduit: mouvementsReduits(jeu.options, etatLocal.reduit),
             qualite: jeu.options.qualite,
+            sansVie: etatLocal.sansVie,
             // À plusieurs, chacun a la couleur de son rang dans la partie (distincte jusqu'à 6) ; seul, celle du menu
             couleur: couleurTheme(`--nv-joueur-${maCouleur() ?? jeu.options.couleur}`),
             rang: monRang(),
             couleurs: couleursDuTheme(),
             scene: destination.scene,
+            // Ressources lourdes hors du build (#485) : modèles et terrains des grandes scènes (#487)
+            ressource: (chemin) => api.ressources.url(chemin),
             points: destination.points,
             ramasses: ramassesDe(jeu.carnet, destination),
             compagnon: jeu.compagnon.present ? { couleur: couleurTheme('--nv-turquoise') } : null,
             onCompagnon: surCompagnon,
+            fermes: quartiersIci().fermes,
+            onQuartier: surChargementQuartier,
             onProgres: (f) => chargement.progres(0.5 + f * 0.5, `Chargement du décor : ${Math.round(f * 100)} %`),
             onIps: (ips, cran) => { if (exploration.ips) exploration.ips.textContent = `${ips.toFixed(0)} i/s · ${cran.nom}`; },
             onImage: miseAJourInterface,
@@ -372,6 +409,10 @@ function entrer(exploration, monde) {
     jeu.ecran = exploration;
     jeu.monde = monde;
     jeu.aPortee = null;
+    // Quartiers (#488) : fermés à la création du monde, bulle et chargement remis à zéro
+    jeu.fermesPoses = monde.fermes;
+    jeu.bulleFerme = null;
+    jeu.quartierAttendu = null;
     app.classList.remove('wt-app--chargement');
     app.replaceChildren(exploration.racine);
     exploration.racine.hidden = false;
@@ -383,7 +424,9 @@ function entrer(exploration, monde) {
         camera: cameraDepart(plan.depart.angle),
         options: () => ({ sensibilite: radiansParPixel(jeu.options.sensibilite), inverser: jeu.options.inverser }),
         actif: () => !panneauOuvert(),
-        raccourcis: { interagir, carnet, autour, menu, ...(jeu.monde.compagnon ? { compagnon: demanderAuCompagnon } : {}) },
+        raccourcis: {
+            interagir, carnet, autour, menu, ...(jeu.monde.compagnon ? { compagnon: demanderAuCompagnon } : {}), ...(jeu.carte ? { carte: () => voirLaCarte() } : {}),
+        },
     });
     jeu.monde.suivreAutres(autresJoueurs);
     jeu.monde.demarrer(jeu.commandes, jeu.commandes.camera);
@@ -394,6 +437,9 @@ function entrer(exploration, monde) {
     exploration.equipe(membres());
     if (enGroupe()) jeu.debrancherVoix = brancherVoix(exploration.voix);
     majBandeau();
+    // Lieux de la carte autour du départ (#492) : découverts sans annonce (celle de l'arrivée les remplacerait)
+    jeu.carrefour = null;
+    decouvrirAutour({ annoncer: false });
     // Arrivée dans la destination : le lieu entre dans le carnet
     if (!jeu.carnet.lieux.includes(cleLieu(destination))) {
         jeu.carnet = visiter(jeu.carnet, destination, jeu.voyage);
@@ -459,9 +505,168 @@ function allerA(rang) {
 
 const pointsDuJeu = () => pointsPresents(ici().points, ramassesDe(jeu.carnet, ici()));
 
+/**
+ * Chargement d'un quartier au premier passage (#488) : `etat` = { nom, recus, total, echec } (src/scene/monde.js), ou
+ * null une fois le quartier là. Début et fin annoncés une fois.
+ */
+function surChargementQuartier(etat) {
+    if (!jeu.ecran) return;
+    if (!etat) {
+        jeu.ecran.chargementQuartier(null);
+        if (jeu.quartierAttendu) annoncer(`${jeu.quartierAttendu} : chargé.`);
+        jeu.quartierAttendu = null;
+        return;
+    }
+    if (jeu.quartierAttendu !== etat.nom) annoncer(`Chargement du quartier ${etat.nom}…`);
+    jeu.quartierAttendu = etat.nom;
+    jeu.ecran.chargementQuartier({
+        texte: etat.echec ? `${etat.nom} : le chargement a échoué, nouvel essai dans quelques secondes…`
+            : texteChargementQuartier(etat.nom, etat.recus, etat.total),
+        fraction: etat.total > 0 ? Math.min(1, etat.recus / etat.total) : null,
+    });
+}
+
+/**
+ * « Voir sur la carte » d'un quartier fermé (#488) : la carte agrandie (#492), où le quartier et la mission qui l'ouvre
+ * sont listés ; sur une scène sans carte, le carnet (missions).
+ */
+function voirSurLaCarte() {
+    if (jeu.carte) voirLaCarte();
+    else carnet();
+}
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Carte, voyage rapide et plaques de rue (#492)
+ * ---------------------------------------------------------------------------------------------------------- */
+
+/** Carte de `destination` : { carte, url, mini, lieux }, ou null (petite scène, ou image de la carte non publiée). */
+function preparerCarte(destination) {
+    const carte = lireCarte(destination.scene);
+    if (!carte) return null;
+    let url = null;
+    try {
+        url = api.ressources.url(carte.image);
+    } catch (e) {
+        // Ressource non déclarée (manifeste pas à jour) : pas de carte plutôt qu'un plan vide
+        console.warn(`[${etatLocal.nom}] carte indisponible :`, e);
+        return null;
+    }
+    const mini = miniCarte(carte, url, { carte: () => voirLaCarte(), voyage: () => voirLaCarte({ voyageDabord: true }) });
+    return { carte, url, mini, lieux: lireLieux(destination.scene) };
+}
+
+/** Ce que montrent la mini-carte et la carte agrandie : joueur, lieux découverts, but de la mission, quartiers fermés. */
+function etatDeLaCarte() {
+    const decouverts = decouvertsDe(jeu.carnet, ici());
+    const q = quartiersIci();
+    const cible = jeu.marques.cible ? pointDe(jeu.marques.cible) : null;
+    return {
+        joueur: jeu.monde.etat,
+        lieux: jeu.carte.lieux.filter((l) => decouverts.includes(l.id)),
+        but: cible ? { x: cible.x, z: cible.z } : null,
+        fermes: q.fermes.map((f) => q.quartiers.find((x) => x.id === f.id)).filter(Boolean),
+    };
+}
+
+/** Lieux de la carte à portée du joueur : découverts (carnet), annoncés. */
+function decouvrirAutour({ annoncer: dire = true } = {}) {
+    if (!jeu.carte) return;
+    const nouveaux = lieuxDecouverts(jeu.carte.lieux, jeu.monde.etat, decouvertsDe(jeu.carnet, ici()));
+    if (!nouveaux.length) return;
+    jeu.carnet = decouvrir(jeu.carnet, ici(), nouveaux, jeu.voyage);
+    sauver();
+    // Pages de monuments (#493) : découvertes avec leur lieu ; la dernière du voyage envoie l'événement de la médaille
+    const { pages, evenement } = pagesNouvelles(jeu.voyage, jeu.carnet, ici(), nouveaux);
+    if (evenement) signalerMonuments(evenement);
+    if (dire) {
+        const noms = jeu.carte.lieux.filter((l) => nouveaux.includes(l.id)).map((l) => l.nom).join(', ');
+        const { faites, total } = monumentsDuCarnet(jeu.voyage, jeu.carnet);
+        const page = pages.length
+            ? ` Nouvelle page dans le carnet : ${pages.map((m) => m.nom).join(', ')} (monuments : ${faites} sur ${total}).` : '';
+        annoncer(`Lieu découvert : ${noms}. Il est sur la carte${etatLocal.mobile ? '' : ' (M)'}, le voyage rapide peut vous y ramener.${page}`);
+    }
+}
+
+/** Tous les monuments du voyage découverts (#493) : événement de la gamification (médaille du manifeste), annoncée si gagnée. */
+async function signalerMonuments(donnees) {
+    const gains = await api.gamification.evenement(EVENEMENT_MONUMENTS, donnees).catch(() => null);
+    const medailles = (Array.isArray(gains?.medailles) ? gains.medailles : []).map((m) => m?.libelle).filter(Boolean);
+    if (medailles.length) annoncer(`Médaille gagnée : ${medailles.join(', ')}.`);
+}
+
+/** Carte agrandie (M, la mini-carte, « Voir sur la carte ») ; `voyageDabord` : focus sur la liste « Voyage rapide ». */
+function voirLaCarte({ voyageDabord = false, centre = null } = {}) {
+    if (!jeu.carte || panneauOuvert() || enTraversee()) return;
+    avantPanneau();
+    const q = quartiersIci();
+    ouvrirCarte(jeu.carte.carte, jeu.carte.url, {
+        etat: etatDeLaCarte(),
+        destinations: destinationsRapides({
+            lieux: jeu.carte.lieux, quartiers: q.quartiers, fermes: q.fermes, decouverts: decouvertsDe(jeu.carnet, ici()), position: jeu.monde.etat,
+        }),
+        titre: ici().titre,
+        tactile: etatLocal.mobile,
+        voyageDabord,
+        centre,
+        surFermer: apresPanneau,
+        surVoyager: voyagerVers,
+    });
+}
+
+/** Voyage rapide vers `lieu` (découvert, quartier ouvert : la liste ne propose que ceux-là). */
+function voyagerVers(lieu) {
+    if (!jeu.monde || enTraversee()) return;
+    jeu.monde.compagnon?.arreterGuide();
+    jeu.compagnon.guide = null;
+    jeu.monde.teleporter(lieu);
+    jeu.aPortee = null;
+    jeu.carrefour = null;
+    annoncer(`Voyage rapide : vous voici à ${lieu.nom}.`);
+    jeu.ecran.zone.focus({ preventScroll: true });
+}
+
+/** Plaques de rue des carrefours proches, au-dessus du sol ; le carrefour le plus proche est annoncé à l'arrivée. */
+function placerPlaques(etat) {
+    const plaques = ici().scene.plaques;
+    if (!plaques?.length) return;
+    const proches = panneauOuvert() ? [] : plaquesProches(plaques, etat).slice(0, 3);
+    jeu.ecran.plaques(proches.map((p) => ({
+        cle: `${p.x},${p.z}`,
+        noms: p.noms,
+        ecran: jeu.monde.projeter({ x: p.x, y: jeu.monde.sol(p.x, p.z) + 2.4, z: p.z }),
+    })));
+    const premier = proches[0] ?? null;
+    const cle = premier ? `${premier.x},${premier.z}` : null;
+    if (cle !== jeu.carrefour) {
+        jeu.carrefour = cle;
+        if (premier) annoncer(`Plaques : ${premier.noms.join(', ')}.`);
+    }
+}
+
 /** Après chaque image : repères, bouton d'action, annonce du point qui arrive à portée. */
 function miseAJourInterface() {
     const { etat } = jeu.monde;
+    const secondes = jeu.monde.traversee;
+    if (secondes != null) jeu.ecran.traversee({ texte: texteTraversee(jeu.traversee, secondes), passer: () => jeu.monde.passerTraversee() });
+    // Quartiers fermés (#488) : une mission réussie en ouvre (obstacles et barrières), bulle à l'approche d'une entrée
+    const q = quartiersIci();
+    if (q.fermes !== jeu.fermesPoses) {
+        if (jeu.fermesPoses) jeu.monde.fermerQuartiers(q.fermes);
+        jeu.fermesPoses = q.fermes;
+    }
+    const ferme = quartierFermeProche(q.quartiers, q.fermes, etat);
+    const bulleFerme = ferme && !panneauOuvert() ? texteFerme(ferme) : null;
+    jeu.ecran.ferme(bulleFerme);
+    if (bulleFerme !== jeu.bulleFerme) {
+        jeu.bulleFerme = bulleFerme;
+        if (bulleFerme) annoncer(`${bulleFerme} Bouton Voir sur la carte.`);
+    }
+    // Carte (#492) : plaques de rue, lieux découverts en passant (leur annonce l'emporte sur celle des plaques), mini-carte
+    placerPlaques(etat);
+    if (jeu.carte) {
+        decouvrirAutour();
+        jeu.carte.mini.poser(etatDeLaCarte());
+    }
     const proche = aPortee(etat, pointsDuJeu());
     jeu.ecran.reperes(autourDeMoi(etat, pointsDuJeu()).map((p) => ({
         id: p.id,
@@ -469,14 +674,14 @@ function miseAJourInterface() {
         libelle: libelle(p),
         aPortee: p.id === proche?.id,
         mission: p.id === jeu.marques.cible ? 'cible' : jeu.marques.offres.has(p.id) ? 'offre' : null,
-        ecran: jeu.monde.projeter({ x: p.x, y: p.hauteur, z: p.z }),
+        ecran: jeu.monde.projeter({ x: p.x, y: altitudeRepere(p, jeu.monde.sol), z: p.z }),
     })));
     jeu.ecran.action(proche && !panneauOuvert() ? `${verbe(proche)} · ${libelle(proche)}` : null);
     if (proche) jeu.compagnon.vus.add(proche.id);
     placerCompagnon();
     // Joueur immobile 45 s hors d'un panneau (et sans guide en cours) : le compagnon propose de lui montrer le chemin
     const lou = jeu.monde.compagnon;
-    if (lou && jeu.compagnon.veille.pas(etat, performance.now(), { occupe: panneauOuvert() || lou.etat.mode === 'guider' })) {
+    if (lou && jeu.compagnon.veille.pas(etat, performance.now(), { occupe: panneauOuvert() || enTraversee() || lou.etat.mode === 'guider' })) {
         annoncerCompagnon('immobile', {}, { spontanee: true });
     }
     if (proche?.id !== jeu.aPortee) {
@@ -832,10 +1037,19 @@ function missionBloquee() {
 }
 
 function interagir() {
+    // À bord du ferry-boat (#492), E ou Entrée passent la traversée
+    if (enTraversee()) {
+        if (!panneauOuvert()) jeu.monde.passerTraversee();
+        return;
+    }
     const point = aPortee(jeu.monde.etat, pointsDuJeu());
     if (!point || panneauOuvert()) return;
     avantPanneau();
     jeu.monde.occuper(point);
+    if (point.type === 'ferry') {
+        parlerAuPasseur(point);
+        return;
+    }
     // Mission : l'étape en cours se joue ici, ou ce personnage en a une à confier
     const suite = point.type === 'sortie' ? null : missionAuPoint(ici(), point, jeu.missions, ramassesDe(jeu.carnet, ici()));
     if (suite?.mission) {
@@ -886,22 +1100,80 @@ function interagir() {
     });
 }
 
+/* ------------------------------------------------------------------------------------------------------------
+ * Ferry-boat (#492)
+ * ---------------------------------------------------------------------------------------------------------- */
+
+const enTraversee = () => jeu.monde?.traversee != null;
+
+/** Le passeur : « Monter à bord » vers l'autre quai, ou, si un quai est dans un quartier fermé, la mission qui l'ouvre. */
+function parlerAuPasseur(point) {
+    const ferry = lireFerry(ici().scene);
+    const q = quartiersIci();
+    const { ferme } = traverseePermise(ferry, point.embarcadere, q);
+    ouvrirFerry(point, {
+        ferry,
+        vers: ferry.embarcaderes.find((e) => e.id === point.vers),
+        ferme,
+        surMonter: () => embarquer(ferry, point.embarcadere),
+        surCarte: jeu.carte ? () => voirLaCarte() : null,
+        surFermer: apresPanneau,
+    });
+}
+
+/**
+ * Traversée depuis l'embarcadère `depuis` : le bateau avance (environ 30 s), « Passer la traversée » (bouton, E ou
+ * Entrée) fait descendre tout de suite. Avec les mouvements réduits, pas de traversée animée : on descend en face.
+ */
+function embarquer(ferry, depuis) {
+    const tr = traversee(ferry, depuis);
+    jeu.monde.compagnon?.arreterGuide();
+    jeu.compagnon.guide = null;
+    const fin = () => {
+        jeu.ecran.traversee(null);
+        if (jeu.ecran.joystick) jeu.ecran.joystick.hidden = false;
+        jeu.aPortee = null;
+        jeu.carrefour = null;
+        annoncer(`Vous descendez du ${ferry.nom.replace(/^le /i, '')} : ${tr.arrivee.nom}.`);
+        jeu.ecran.zone.focus({ preventScroll: true });
+    };
+    jeu.monde.traverser(tr, fin);
+    if (mouvementsReduits(jeu.options, etatLocal.reduit)) {
+        jeu.monde.passerTraversee();
+        return;
+    }
+    jeu.commandes.relacher();
+    if (jeu.ecran.joystick) jeu.ecran.joystick.hidden = true;
+    jeu.ecran.traversee({ texte: texteTraversee(tr, 0), passer: () => jeu.monde.passerTraversee() });
+    jeu.traversee = tr;
+    annoncer(`${ferry.nom} part vers ${tr.arrivee.nom}, environ ${tr.duree} secondes. ${etatLocal.mobile ? 'Bouton' : 'E ou bouton'} Passer la traversée.`);
+    jeu.ecran.boutonPasser.focus({ preventScroll: true });
+}
+
+const texteTraversee = (tr, secondes) => `En route vers ${tr.arrivee.nom} · ${resteTraversee(tr, secondes)} s`;
+
 function carnet() {
     if (panneauOuvert()) return;
     avantPanneau();
-    ouvrirCarnet(jeu.carnet, jeu.voyage, { garde: jeu.garde, missions: missionsDuCarnet(jeu.voyage, jeu.missions), surFermer: apresPanneau });
+    ouvrirCarnet(jeu.carnet, jeu.voyage, {
+        garde: jeu.garde,
+        missions: missionsDuCarnet(jeu.voyage, jeu.missions),
+        monuments: monumentsDuCarnet(jeu.voyage, jeu.carnet),
+        // « Voir sur la carte » d'une page de monument : seulement dans sa destination, sur une scène qui a une carte
+        voirSurLaCarte: (page) => (jeu.carte && page.destination === jeu.destination ? () => voirLaCarte({ centre: page.monument }) : null),
+        surFermer: apresPanneau,
+    });
 }
 
 function autour() {
     if (panneauOuvert()) return;
     avantPanneau();
-    ouvrirAutour(autourDeMoi(jeu.monde.etat, pointsDuJeu()), {
+    // Les points à moins de RAYON_AUTOUR m (#488 : une grande scène en compte des dizaines, dans toute la ville)
+    ouvrirAutour(autourDeMoi(jeu.monde.etat, pointsDuJeu(), RAYON_AUTOUR), {
         marques: jeu.marques,
         surFermer: apresPanneau,
         surChoisir: (point) => {
-            const { scene: plan, points } = ici();
-            const obstacles = obstaclesAuSol(sansObjetsRamasses(obstaclesDeDestination(plan, points), ramassesDe(jeu.carnet, ici())));
-            const etapes = chemin(jeu.monde.etat, point, { obstacles, limites: plan.limites, portee: PORTEE });
+            const etapes = jeu.monde.cheminVers(point, PORTEE);
             if (etapes === null) {
                 annoncer(`Impossible d’aller jusqu’à ${libelle(point)}.`);
                 return;
