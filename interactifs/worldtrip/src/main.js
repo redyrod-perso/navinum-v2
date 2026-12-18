@@ -36,8 +36,9 @@ import { api, app, erreurs, etatLocal } from './etat.js';
 import { ecranChargement } from './ecrans/chargement.js';
 import { ecranExploration } from './ecrans/exploration.js';
 import {
-    libelle, ouvrirAutour, ouvrirCarnet, ouvrirDialogue, ouvrirFiche, ouvrirSortie, verbe,
+    libelle, ouvrirAutour, ouvrirCarnet, ouvrirDialogue, ouvrirFerry, ouvrirFiche, ouvrirSortie, verbe,
 } from './ecrans/interactions.js';
+import { lireFerry, resteTraversee, traversee, traverseePermise } from './logique/ferry.js';
 import { ouvrirMenu } from './ecrans/menu.js';
 import { ouvrirDemande } from './ecrans/compagnon.js';
 import { miniCarte, ouvrirCarte } from './ecrans/carte.js';
@@ -580,7 +581,7 @@ function decouvrirAutour({ annoncer: dire = true } = {}) {
 
 /** Carte agrandie (M, la mini-carte, « Voir sur la carte ») ; `voyageDabord` : focus sur la liste « Voyage rapide ». */
 function voirLaCarte({ voyageDabord = false } = {}) {
-    if (!jeu.carte || panneauOuvert()) return;
+    if (!jeu.carte || panneauOuvert() || enTraversee()) return;
     avantPanneau();
     const q = quartiersIci();
     ouvrirCarte(jeu.carte.carte, jeu.carte.url, {
@@ -598,7 +599,7 @@ function voirLaCarte({ voyageDabord = false } = {}) {
 
 /** Voyage rapide vers `lieu` (découvert, quartier ouvert : la liste ne propose que ceux-là). */
 function voyagerVers(lieu) {
-    if (!jeu.monde) return;
+    if (!jeu.monde || enTraversee()) return;
     jeu.monde.compagnon?.arreterGuide();
     jeu.compagnon.guide = null;
     jeu.monde.teleporter(lieu);
@@ -629,6 +630,8 @@ function placerPlaques(etat) {
 /** Après chaque image : repères, bouton d'action, annonce du point qui arrive à portée. */
 function miseAJourInterface() {
     const { etat } = jeu.monde;
+    const secondes = jeu.monde.traversee;
+    if (secondes != null) jeu.ecran.traversee({ texte: texteTraversee(jeu.traversee, secondes), passer: () => jeu.monde.passerTraversee() });
     // Quartiers fermés (#488) : une mission réussie en ouvre (obstacles et barrières), bulle à l'approche d'une entrée
     const q = quartiersIci();
     if (q.fermes !== jeu.fermesPoses) {
@@ -662,7 +665,7 @@ function miseAJourInterface() {
     placerCompagnon();
     // Joueur immobile 45 s hors d'un panneau (et sans guide en cours) : le compagnon propose de lui montrer le chemin
     const lou = jeu.monde.compagnon;
-    if (lou && jeu.compagnon.veille.pas(etat, performance.now(), { occupe: panneauOuvert() || lou.etat.mode === 'guider' })) {
+    if (lou && jeu.compagnon.veille.pas(etat, performance.now(), { occupe: panneauOuvert() || enTraversee() || lou.etat.mode === 'guider' })) {
         annoncerCompagnon('immobile', {}, { spontanee: true });
     }
     if (proche?.id !== jeu.aPortee) {
@@ -1018,10 +1021,19 @@ function missionBloquee() {
 }
 
 function interagir() {
+    // À bord du ferry-boat (#492), E ou Entrée passent la traversée
+    if (enTraversee()) {
+        if (!panneauOuvert()) jeu.monde.passerTraversee();
+        return;
+    }
     const point = aPortee(jeu.monde.etat, pointsDuJeu());
     if (!point || panneauOuvert()) return;
     avantPanneau();
     jeu.monde.occuper(point);
+    if (point.type === 'ferry') {
+        parlerAuPasseur(point);
+        return;
+    }
     // Mission : l'étape en cours se joue ici, ou ce personnage en a une à confier
     const suite = point.type === 'sortie' ? null : missionAuPoint(ici(), point, jeu.missions, ramassesDe(jeu.carnet, ici()));
     if (suite?.mission) {
@@ -1071,6 +1083,58 @@ function interagir() {
         surFermer: apresPanneau,
     });
 }
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Ferry-boat (#492)
+ * ---------------------------------------------------------------------------------------------------------- */
+
+const enTraversee = () => jeu.monde?.traversee != null;
+
+/** Le passeur : « Monter à bord » vers l'autre quai, ou, si un quai est dans un quartier fermé, la mission qui l'ouvre. */
+function parlerAuPasseur(point) {
+    const ferry = lireFerry(ici().scene);
+    const q = quartiersIci();
+    const { ferme } = traverseePermise(ferry, point.embarcadere, q);
+    ouvrirFerry(point, {
+        ferry,
+        vers: ferry.embarcaderes.find((e) => e.id === point.vers),
+        ferme,
+        surMonter: () => embarquer(ferry, point.embarcadere),
+        surCarte: jeu.carte ? () => voirLaCarte() : null,
+        surFermer: apresPanneau,
+    });
+}
+
+/**
+ * Traversée depuis l'embarcadère `depuis` : le bateau avance (environ 30 s), « Passer la traversée » (bouton, E ou
+ * Entrée) fait descendre tout de suite. Avec les mouvements réduits, pas de traversée animée : on descend en face.
+ */
+function embarquer(ferry, depuis) {
+    const tr = traversee(ferry, depuis);
+    jeu.monde.compagnon?.arreterGuide();
+    jeu.compagnon.guide = null;
+    const fin = () => {
+        jeu.ecran.traversee(null);
+        if (jeu.ecran.joystick) jeu.ecran.joystick.hidden = false;
+        jeu.aPortee = null;
+        jeu.carrefour = null;
+        annoncer(`Vous descendez du ${ferry.nom.replace(/^le /i, '')} : ${tr.arrivee.nom}.`);
+        jeu.ecran.zone.focus({ preventScroll: true });
+    };
+    jeu.monde.traverser(tr, fin);
+    if (mouvementsReduits(jeu.options, etatLocal.reduit)) {
+        jeu.monde.passerTraversee();
+        return;
+    }
+    jeu.commandes.relacher();
+    if (jeu.ecran.joystick) jeu.ecran.joystick.hidden = true;
+    jeu.ecran.traversee({ texte: texteTraversee(tr, 0), passer: () => jeu.monde.passerTraversee() });
+    jeu.traversee = tr;
+    annoncer(`${ferry.nom} part vers ${tr.arrivee.nom}, environ ${tr.duree} secondes. ${etatLocal.mobile ? 'Bouton' : 'E ou bouton'} Passer la traversée.`);
+    jeu.ecran.boutonPasser.focus({ preventScroll: true });
+}
+
+const texteTraversee = (tr, secondes) => `En route vers ${tr.arrivee.nom} · ${resteTraversee(tr, secondes)} s`;
 
 function carnet() {
     if (panneauOuvert()) return;

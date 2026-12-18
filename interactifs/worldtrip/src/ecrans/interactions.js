@@ -10,13 +10,13 @@ import { ouvrirPanneau } from './panneau.js';
 
 /** Nom affiché d'un point d'intérêt : « Rosa, marchande de poissons », « Les citrons de Menton », « Prendre le bateau ». */
 export function libelle(point) {
-    if (point.type === 'sortie') return point.libelle;
+    if (point.type === 'sortie' || point.type === 'ferry') return point.libelle;
     if (point.type === 'pnj') return [point.donnees.nom, point.donnees.metier].filter(Boolean).join(', ');
     return point.donnees.nom;
 }
 
-/** Verbe du bouton d'action : « Parler », « Examiner » ou « Partir ». */
-export const verbe = (point) => ({ pnj: 'Parler', sortie: 'Partir' }[point.type] ?? 'Examiner');
+/** Verbe du bouton d'action : « Parler », « Examiner », « Partir » ou « Monter à bord » (ferry-boat, #492). */
+export const verbe = (point) => ({ pnj: 'Parler', sortie: 'Partir', ferry: 'Monter à bord' }[point.type] ?? 'Examiner');
 
 /** Image d'un objet : celle de la médiathèque, sinon le dessin de sa forme (public/images/<forme>.svg). */
 const imageObjet = (objet) => objet.image ?? `images/${objet.forme}.svg`;
@@ -111,6 +111,41 @@ export function ouvrirSortie(point, suivante, { avertissement = null, texteBouto
         surFermer: () => {
             surFermer();
             if (partir) surPartir();
+        },
+    });
+    return panneau;
+}
+
+/**
+ * Passeur du ferry-boat (#492) : où va le bateau, combien de temps, son histoire, puis « Monter à bord » ; si un quai
+ * est dans un quartier fermé (src/logique/ferry.js traverseePermise()), la mission qui l'ouvre et « Voir sur la
+ * carte » à la place. `surMonter` / `surCarte` sont appelés une fois le panneau fermé.
+ */
+export function ouvrirFerry(point, { ferry, vers, ferme = null, surMonter, surCarte = null, surFermer }) {
+    let suite = null;
+    let panneau = null;
+    const choisir = (f) => { suite = f; panneau.fermer(); };
+    const principal = ferme
+        ? (surCarte ? el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => choisir(surCarte) }, 'Voir sur la carte') : null)
+        : el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => choisir(surMonter) }, 'Monter à bord');
+    const minutes = ferry.duree >= 60 ? `${Math.round(ferry.duree / 60)} min` : `${ferry.duree} s`;
+    panneau = ouvrirPanneau({
+        titre: point.libelle,
+        classe: 'wt-panneau--ferry',
+        decrit: 'wt-ferry-texte',
+        contenu: [
+            el('p', { id: 'wt-ferry-texte' }, ferme
+                ? `${ferry.passeur} : pas de traversée pour l’instant, « ${ferme.nom} » est fermé. La mission « ${ferme.mission.titre} » l’ouvrira.`
+                : `${ferry.passeur} : en face, ${vers.nom}. Environ ${minutes} de traversée.`),
+            ferry.histoire ? el('p', { class: 'nv-doux' }, ferry.histoire) : null,
+            el('div', { class: 'wt-panneau__actions' },
+                principal,
+                el('button', { type: 'button', class: 'nv-bouton', onclick: () => panneau.fermer() }, 'Rester à quai')),
+        ],
+        focus: principal ?? undefined,
+        surFermer: () => {
+            surFermer();
+            suite?.();
         },
     });
     return panneau;

@@ -1301,6 +1301,12 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   découverts (à moins de 30 m), jamais dans un quartier fermé ; lieux découverts dans la mémoire (version 5, masque de
   bits par destination) ; plaques de rue émaillées aux 97 carrefours des rues de 1880 (`plaques.json`). Logique dans
   `src/logique/carte.js`, testée (`tests/carte.test.js`). Manifeste 0.19.0. Aucun changement du socle.
+- **Lot 7, partie 6/8 (#492, partie 2/2) : ferry-boat** : `ferry` du plan (deux embarcadères : passeur, bateau à
+  quai, arrivée ; durée), de l'hôtel de ville à la place aux Huiles en 30 s ; passeur (PNJ) à chaque quai, « Monter à
+  bord », traversée animée (départ et accostage en douceur) qu'on peut passer (bouton, E, Entrée), descente en face,
+  retour par l'autre passeur ; pas de traversée si un quai est dans un quartier fermé ; mouvements réduits : descente
+  directe en face, sans mouvement de caméra imposé. Logique dans `src/logique/ferry.js`, testée
+  (`tests/ferry.test.js`, coque dans l'eau sur les vrais terrains). Manifeste 0.20.0. Aucun changement du socle.
 
 ### Emplacement des interactifs (#116)
 

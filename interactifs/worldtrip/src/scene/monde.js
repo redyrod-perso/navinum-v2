@@ -32,6 +32,7 @@ import { departDuRang } from '../logique/equipe.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination } from '../logique/voyage.js';
 import { fusionnerReliefs, hauteurSol, lireTerrain } from '../logique/terrain.js';
 import { indexer } from '../logique/grille.js';
+import { aBord, lireFerry, positionBateau } from '../logique/ferry.js';
 import { eclat, homothetie } from '../logique/lointain.js';
 import {
     lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe, quartiersEnDetail,
@@ -233,8 +234,9 @@ export async function creerMonde(canvas, {
 
     // PNJ : une copie du personnage chacun (squelette, animations et matières compris), sur son emplacement, teinte
     // selon son apparence (matières de outils/blender/personnage.py : vetement, pantalon, peau, cheveux)
-    for (const p of points.filter((point) => point.type === 'pnj')) {
-        const apparence = APPARENCES[p.donnees?.apparence] ?? APPARENCES[APPARENCE_PAR_DEFAUT];
+    // (le passeur du ferry-boat, #492, est un PNJ en gilet brun)
+    for (const p of points.filter((point) => point.type === 'pnj' || point.type === 'ferry')) {
+        const apparence = APPARENCES[p.type === 'ferry' ? 'ancien' : p.donnees?.apparence] ?? APPARENCES[APPARENCE_PAR_DEFAUT];
         const pnj = perso.instantiateModelsToScene((nom) => `pnj-${p.id}-${nom}`, true);
         const racinePnj = pnj.rootNodes[0];
         racinePnj.rotationQuaternion = null;
@@ -249,6 +251,20 @@ export async function creerMonde(canvas, {
             if (g.name.endsWith('repos')) g.start(true, 0.8); else g.stop();
         }
     }
+
+    // Ferry-boat (#492, src/logique/ferry.js) : un bateau fait de boîtes (coque, pont, tendelet sur quatre montants),
+    // à quai au premier embarcadère, puis là où il a accosté
+    const ferry = lireFerry(plan);
+    const bateau = ferry ? construireBateau(scene, {
+        coque: lineaire(plan.couleurs.ferry ?? [72, 58, 46]), toile: lineaire(plan.couleurs.tendelet ?? [232, 224, 204]),
+    }) : null;
+    if (bateau) {
+        const [a, b] = ferry.embarcaderes;
+        bateau.position.set(a.bateau.x, 0, a.bateau.z);
+        bateau.rotation.y = Math.atan2(b.bateau.x - a.bateau.x, b.bateau.z - a.bateau.z);
+    }
+    /** Traversée en cours : { tr (traversee()), debut (ms), fin() } ; le personnage et le compagnon sont à bord. */
+    let traversee = null;
 
     // Personnage du joueur : racine glTF déplacée par le jeu, t-shirt à sa couleur, animations par allure
     const racine = perso.meshes[0];
@@ -488,7 +504,7 @@ export async function creerMonde(canvas, {
     let occupe = false;
 
     function placer() {
-        etat.y = sol(etat.x, etat.z);
+        etat.y = traversee ? PONT : sol(etat.x, etat.z);
         racine.position.set(etat.x, etat.y, etat.z);
         racine.rotation.y = etat.angle;
         const cam = reglagesCamera.etat();
@@ -530,7 +546,14 @@ export async function creerMonde(canvas, {
         derniere = maintenant;
         precedente = dt;
         majQuartiers(maintenant);
-        if (occupe) {
+        if (traversee) {
+            // À bord (#492) : le bateau avance, le personnage et le compagnon avec lui ; les commandes de marche attendent
+            const b = positionBateau(traversee.tr, (maintenant - traversee.debut) / 1000);
+            bateau.position.set(b.x, 0, b.z);
+            Object.assign(etat, aBord(b, { avant: -3.6 }), { angle: b.angle, vitesse: 0, allure: 'repos' });
+            jouer('repos');
+            if (b.fini) finTraversee();
+        } else if (occupe) {
             jouer('interaction');
         } else if (attente) {
             jouer('repos');
@@ -540,7 +563,12 @@ export async function creerMonde(canvas, {
             Object.assign(etat, pas);
             jouer(pas.allure);
         }
-        if (lou) {
+        if (lou && traversee) {
+            Object.assign(lou.etat, aBord({ x: bateau.position.x, z: bateau.position.z, angle: etat.angle }, { cote: 1.1, avant: -2.6 }));
+            lou.racine.position.set(lou.etat.x, PONT, lou.etat.z);
+            lou.racine.rotation.y = etat.angle;
+            jouerLou('repos');
+        } else if (lou) {
             const evenements = pasCompagnon(lou.etat, etat, { dt, maintenant, obstacles, limites: plan.limites, visible });
             lou.racine.position.set(lou.etat.x, sol(lou.etat.x, lou.etat.z), lou.etat.z);
             lou.racine.rotation.y = lou.etat.angle;
@@ -559,6 +587,23 @@ export async function creerMonde(canvas, {
         if (nouveau) appliquer(nouveau);
         if (debit.ips !== null) onIps?.(debit.ips, debit.cran);
         onImage?.();
+    }
+
+    /** Fin de la traversée (accostage ou « Passer ») : le bateau à quai en face, le personnage posé sur le quai. */
+    function finTraversee() {
+        const t = traversee;
+        traversee = null;
+        bateau.position.set(t.tr.a.x, 0, t.tr.a.z);
+        poser(t.tr.arrivee.arrivee);
+        t.fin();
+    }
+
+    /** Pose le personnage sur `lieu` { x, z, angle } (à côté, selon son rang), le compagnon à côté de lui. */
+    function poser(lieu) {
+        const p = departDuRang({ x: lieu.x, z: lieu.z, angle: lieu.angle ?? etat.angle }, rang, obstacles, plan.limites);
+        Object.assign(etat, { x: p.x, z: p.z, angle: p.angle, vitesse: 0, allure: 'repos' });
+        if (lou) lou.etat = nouveauCompagnon(etat, { obstacles, limites: plan.limites, visible: () => false });
+        derniere = null; // pas de grand pas de temps à l'image suivante
     }
 
     const surVisibilite = () => {
@@ -620,10 +665,25 @@ export async function creerMonde(canvas, {
          */
         teleporter(lieu) {
             if (trajet) finTrajet(false);
-            const p = departDuRang({ x: lieu.x, z: lieu.z, angle: lieu.angle ?? etat.angle }, rang, obstacles, plan.limites);
-            Object.assign(etat, { x: p.x, z: p.z, angle: p.angle, vitesse: 0, allure: 'repos' });
-            if (lou) lou.etat = nouveauCompagnon(etat, { obstacles, limites: plan.limites, visible: () => false });
-            derniere = null; // pas de grand pas de temps à l'image suivante
+            poser(lieu);
+        },
+        /**
+         * Ferry-boat (#492) : traversée `tr` (src/logique/ferry.js traversee()), le personnage et le compagnon à bord ;
+         * `fin()` à l'accostage ou quand on la passe. Le bateau vient d'abord au quai de départ s'il était en face.
+         */
+        traverser(tr, fin) {
+            if (!bateau || traversee) return;
+            if (trajet) finTrajet(false);
+            occupe = false;
+            traversee = { tr, debut: performance.now(), fin };
+        },
+        /** « Passer la traversée » : on descend tout de suite en face. */
+        passerTraversee() {
+            if (traversee) finTraversee();
+        },
+        /** Secondes écoulées depuis le départ de la traversée en cours, ou null (à quai). */
+        get traversee() {
+            return traversee ? (performance.now() - traversee.debut) / 1000 : null;
         },
         /** Marche jusqu'à `cible` par `etapes` (src/logique/trajet.js) ; `fin(arrive)` à l'arrivée ou à l'abandon. */
         allerVers(etapes, cible, fin) {
@@ -670,4 +730,44 @@ export async function creerMonde(canvas, {
             engine.dispose();
         },
     };
+}
+
+/** Hauteur du pont du ferry-boat au-dessus de l'eau (m) : le personnage s'y tient pendant la traversée. */
+const PONT = 0.55;
+
+/**
+ * Ferry-boat (#492) : coque et montants (un maillage fusionné), pont et tendelet (toile), sous un même nœud
+ * (avant du bateau vers +z, comme le personnage) ; 4 m de large, 13,4 m de long ; le tendelet couvre l'avant, le
+ * passager se tient à l'arrière (la caméra, derrière lui, reste au-dessus de l'eau et voit le port).
+ */
+function construireBateau(scene, { coque, toile }) {
+    const matiere = (nom, couleur) => {
+        const m = new PBRMaterial(nom, scene);
+        m.albedoColor = couleur;
+        m.metallic = 0;
+        m.roughness = 0.8;
+        return m;
+    };
+    const boite = (nom, [l, h, p], [x, y, z]) => {
+        const b = CreateBox(nom, { width: l, height: h, depth: p }, scene);
+        b.position.set(x, y, z);
+        return b;
+    };
+    const bois = Mesh.MergeMeshes([
+        boite('ferry-coque', [4, 0.9, 11], [0, 0.05, 0]),
+        boite('ferry-proue', [2.6, 0.9, 1.2], [0, 0.05, 6]),
+        boite('ferry-poupe', [2.6, 0.9, 1.2], [0, 0.05, -6]),
+        ...[[-1.8, 1], [1.8, 1], [-1.8, 5], [1.8, 5]].map(([x, z], i) => boite(`ferry-montant-${i}`, [0.12, 2, 0.12], [x, 1.5, z])),
+    ], true, true);
+    bois.material = matiere('ferry-coque', coque);
+    const tendelet = boite('ferry-tendelet', [4.2, 0.08, 4.6], [0, 2.5, 3]);
+    tendelet.material = matiere('ferry-toile', toile);
+    const pont = boite('ferry-pont', [3.6, 0.06, 10.6], [0, PONT - 0.03, 0]);
+    pont.material = bois.material;
+    const noeud = new Mesh('ferry', scene);
+    for (const m of [bois, tendelet, pont]) {
+        m.parent = noeud;
+        m.isPickable = false;
+    }
+    return noeud;
 }

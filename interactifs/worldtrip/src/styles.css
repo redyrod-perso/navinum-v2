@@ -107,7 +107,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 }
 
 /* Quartier fermé (#488) : bulle en bas au milieu, au-dessus du bouton d'action ; chargement d'un quartier au milieu */
-.wt-ferme {
+.wt-ferme, .wt-traversee {
     position: absolute;
     z-index: 1;
     bottom: calc(max(var(--nv-esp-4), env(safe-area-inset-bottom)) + 56px + var(--nv-esp-2));
@@ -119,18 +119,22 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     border: 1px solid var(--nv-corail);
     box-shadow: var(--nv-ombre);
 }
-.wt-ferme, .wt-quartier { background: var(--nv-fond-profond); color: var(--nv-texte); }
-.wt-ferme[hidden], .wt-quartier[hidden] { display: none; }
+.wt-ferme, .wt-quartier, .wt-traversee { background: var(--nv-fond-profond); color: var(--nv-texte); }
+.wt-ferme[hidden], .wt-quartier[hidden], .wt-traversee[hidden] { display: none; }
 .wt-ferme__texte { margin: 0 0 var(--nv-esp-2); }
 /* Écran tactile : à gauche, au-dessus du bouton d'action, à côté du joystick (en bas à droite) */
 @media (pointer: coarse) {
-    .wt-ferme {
+    .wt-ferme, .wt-traversee {
         left: max(var(--nv-esp-3), env(safe-area-inset-left));
         translate: none;
         width: min(22rem, calc(100% - var(--nv-joystick-taille) - 3 * var(--nv-esp-3)));
     }
 }
 .wt-ferme__carte { min-height: 44px; }
+/* Traversée en ferry-boat (#492) : même place que la bulle d'un quartier fermé (les deux ne vont pas ensemble) */
+.wt-traversee { border-color: var(--nv-turquoise); }
+.wt-traversee__texte { margin: 0 0 var(--nv-esp-2); font-variant-numeric: tabular-nums; }
+.wt-traversee__passer { min-height: 44px; }
 .wt-quartier {
     position: absolute;
     z-index: 2;
@@ -712,18 +716,19 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     }
     .wt-mini__pied { display: none; }
     .wt-jeu--carte .wt-action { bottom: calc(max(var(--nv-esp-3), env(safe-area-inset-bottom)) + var(--wt-mini-ronde) + var(--nv-esp-2)); }
-    .wt-jeu--carte .wt-ferme { bottom: calc(max(var(--nv-esp-3), env(safe-area-inset-bottom)) + var(--wt-mini-ronde) + 56px + 2 * var(--nv-esp-2)); }
+    .wt-jeu--carte .wt-ferme, .wt-jeu--carte .wt-traversee { bottom: calc(max(var(--nv-esp-3), env(safe-area-inset-bottom)) + var(--wt-mini-ronde) + 56px + 2 * var(--nv-esp-2)); }
 }
 /* Téléphone en paysage : mini-carte plus petite, bouton d'action et bulle à sa droite */
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
     :root { --wt-mini-ronde: 112px; }
     .wt-mini { bottom: var(--nv-esp-2); left: calc(var(--wt-coins) + env(safe-area-inset-left)); }
-    .wt-jeu--carte .wt-action, .wt-jeu--carte .wt-ferme {
+    .wt-jeu--carte .wt-action, .wt-jeu--carte .wt-ferme, .wt-jeu--carte .wt-traversee {
         left: calc(var(--wt-coins) + env(safe-area-inset-left) + var(--wt-mini-ronde) + var(--nv-esp-2));
         max-width: calc(100% - var(--wt-coins) - var(--wt-mini-ronde) - var(--nv-joystick-taille) - 4 * var(--nv-esp-2));
     }
     .wt-jeu--carte .wt-action { bottom: var(--nv-esp-2); }
     .wt-jeu--carte .wt-ferme { bottom: calc(var(--nv-esp-2) + 56px + var(--nv-esp-2)); width: auto; }
+    .wt-jeu--carte .wt-traversee { bottom: var(--nv-esp-2); width: auto; }
 }
 /* Ordinateur étroit ou rappel des touches : la mini-carte reste en haut à droite, sous les boutons */
 @media (pointer: fine) and (max-width: 700px) {
