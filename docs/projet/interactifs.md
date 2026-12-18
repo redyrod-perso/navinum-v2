@@ -1304,6 +1304,14 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   plan (le script lit `plan.json`) ; tout ce mobilier est obstacle (`outils/ign/marche.json`). Q1 détaillé 8,80 → 8,87
   Mo. Tests : `tests/quai.test.js` (points du plan et trajets des passants libres ; sur les vrais terrains, aucune
   poche fermée sur le quai, allée et traverses parcourues à pied). Manifeste 0.24.0. **Socle : rien.**
+- **Lot 7, partie 5/8 (#491, partie 2/2) : les halles de Noailles**. `halles()` de `outils/blender/marseille.py` :
+  **halle des Capucins** (piliers de pierre, toit de tuiles ; légumes, fruits, épices) et **halles Delacroix**
+  (colonnes de fonte, toit de zinc ; poissons et coquillages), ouvertes sur les côtés, lanterneau à claire-voie, une
+  rangée d'étals de chaque côté de l'allée centrale. Le bâtiment bas d'aujourd'hui à la place des halles Delacroix est
+  retiré (`1880.json`, règle `halles-delacroix`) ; les quatre emplacements des halles (#493) sont déplacés dans les
+  allées. Piliers et étals sont obstacles (`marche.json` ; étals en polygones tournés). Q1 détaillé 8,87 → 9,29 Mo.
+  Tests : `tests/halles.test.js` (emplacements libres dans les allées ; sur les vrais terrains, aucune poche fermée
+  sous les halles, on y va à pied depuis le lieu « Noailles »). Manifeste 0.25.0. **Socle : rien.**
 - **Lot 7, partie 6/8 (#492, partie 1/2) : mini-carte, voyage rapide, plaques de rue** : plan vu du dessus dessiné par
   `outils/ign/carte.py` (WebP de 0,66 Mo, ressource publiée hors Git) et `carte` du plan ; mini-carte (ronde en bas à
   gauche au doigt, en haut à droite à la souris) : joueur, lieux découverts, but de la mission, quartiers fermés

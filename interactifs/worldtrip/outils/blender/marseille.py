@@ -7,7 +7,7 @@ découpé en quartiers (outils/ign/quartiers.json).
           ressources/modeles/marseille-<q>-allege.glb  (allégé : silhouettes, sans textures fines)
           ressources/modeles/marseille-lointain.glb    (monuments lointains, hors de la zone : Notre-Dame-de-la-Garde)
           ressources/terrains/marseille-<q>.bin        (relief et obstacles, outils/ign/terrain.py)
-          outils/ign/marche.json                       (obstacles du quai et du mobilier de rue, versionné)
+          outils/ign/marche.json                       (obstacles du quai, des halles et du mobilier, versionné)
 
 Ressources hors Git, publiées par `bin/publier-ressources interactifs/worldtrip` (#485). Mêmes entrées → mêmes octets.
 
@@ -21,6 +21,7 @@ Ressources hors Git, publiées par `bin/publier-ressources interactifs/worldtrip
 - Bateaux : barques le long des quais (détaillé), voiliers à trois mâts dans le bassin. Quai des Belges (détaillé,
   #491) : criée, étals, marchandises du port, réverbères, bornes, tonneaux, charrettes ; poteaux des plaques de rue
   (src/scenes/marseille/plaques.json). Rien n'est posé sur un point du plan (src/scenes/marseille/plan.json).
+  Halles de Noailles (#491, partie 2) : halle des Capucins et halles Delacroix, ouvertes, avec leurs étals (HALLES).
 - Objets répétés (barques, voiliers, étals, réverbères…) : un maillage par modèle, posé en instances.
 - Couleurs par sommet ; matières « couleurs », « paves », « etages », « rdc » (textures partagées) et « eau » ; un
   objet par case de TUILE m, par quartier et par matière (la caméra écarte les cases hors champ).
@@ -781,10 +782,10 @@ def cercle_obstacle(obstacles, nom, x, z, r, haut):
                       'min': [round(x - r, 2), 0, round(z - r, 2)], 'max': [round(x + r, 2), haut, round(z + r, 2)]})
 
 
-def lit_de_poissons(pc, x, y, z, lx, lz, couches=2):
-    """Poissons couchés en travers (le long de x), en rangs serrés le long de z, têtes alternées, sur `couches`
-    couches décalées ; rectangle lx × lz centré en (x, z)."""
-    rangs = max(1, int(lz / 0.1))
+def lit_de_poissons(pc, x, y, z, lx, lz, couches=2, ecart=0.1):
+    """Poissons couchés en travers (le long de x), en rangs serrés (tous les `ecart` m) le long de z, têtes alternées,
+    sur `couches` couches décalées ; rectangle lx × lz centré en (x, z)."""
+    rangs = max(1, int(lz / ecart))
     for c in range(couches):
         for r in range(rangs - c):
             cz = z - lz / 2 + lz * (r + 0.5 + c / 2) / rangs
@@ -824,7 +825,7 @@ def etal(geo, sorte):
     if sorte == 'poissons':
         pc.boite(0, plateau, 0, 1.5, 0.05, 2.9, rgb('#eef4f6'))  # lit de glace
         for cx in (-0.35, 0.35):
-            lit_de_poissons(pc, cx, plateau + 0.05, 0, 0.6, 2.7, couches=1)
+            lit_de_poissons(pc, cx, plateau + 0.05, 0, 0.6, 2.7, couches=1, ecart=0.15)
     elif sorte == 'coquillages':
         for i in range(6):
             cx, cz = -0.4 + (i % 2) * 0.8, -1.0 + (i // 2) * 1.0
@@ -843,6 +844,15 @@ def etal(geo, sorte):
                 pc.boule(cx + (k % 3 - 1) * 0.2 * (1 if k < 6 else 0.5), plateau + 0.24 + h,
                          cz + ((k // 3) % 2 - 0.5) * 0.3, 0.09, random.choice(fruits))
         pc.boite(-0.55, plateau, 1.25, 0.3, 0.04, 0.3, rgb('#f4ede0'))  # papiers de soie
+    elif sorte in CAGETTES:  # halle des Capucins : légumes ou fruits par cagettes
+        for i in range(6):
+            cx, cz = -0.4 + (i % 2) * 0.8, -1.0 + (i // 2) * 1.0
+            couleurs, r = CAGETTES[sorte][i % len(CAGETTES[sorte])]
+            pc.boite(cx, plateau, cz, 0.7, 0.16, 0.85, rgb('#c9a46a'))  # cagette
+            n = max(4, int(0.22 / r) * 3)
+            for k in range(n):
+                pc.boule(cx + random.uniform(-0.3 + r, 0.3 - r), plateau + 0.16 + r * random.uniform(0.7, 1.3),
+                         cz + random.uniform(-0.38 + r, 0.38 - r), r, rgb(random.choice(couleurs)))
     elif sorte == 'epices':
         for i in range(8):
             cx, cz = -0.45 + (i % 2) * 0.9, -1.1 + (i // 2) * 0.72
@@ -942,6 +952,21 @@ def pile(geo, sorte):
 
 
 PILES = ['sacs', 'tonneaux', 'caisses', 'coton']
+# Étals des Capucins : par cagette, (teintes, rayon des boules)
+CAGETTES = {
+    'legumes': [(['#4f7d34', '#6b9a3f'], 0.13),  # choux
+                (['#c0392b', '#d9472e'], 0.06),  # tomates
+                (['#c99a4a', '#b5833a', '#e8d9b0'], 0.055),  # oignons, aulx
+                (['#4a2a4f', '#5a2f5e'], 0.07),  # aubergines
+                (['#7a9a3a', '#5c8a2e'], 0.08),  # artichauts
+                (['#d4772c', '#e08a35'], 0.05)],  # carottes
+    'fruits': [(['#b8312a', '#8fb03a', '#c94a2a'], 0.07),  # pommes
+               (['#c8c24a', '#a8b23a'], 0.07),  # poires
+               (['#5a2f5e', '#3e2244'], 0.035),  # raisin noir
+               (['#c8d06a', '#b0c050'], 0.035),  # raisin blanc
+               (['#7a3b5e', '#4a2a4f'], 0.045),  # figues
+               (['#e8792a', '#f08a1c'], 0.08)],  # oranges
+}
 
 
 def reverbere(geo):
@@ -1136,9 +1161,170 @@ def marche(lots):
         # emprise 1,8 × 3,9 m, brancards compris (centre à 0,75 m vers l'avant)
         boite_obstacle(obstacles, f'charrette-{z}', x + 0.75 * math.sin(a), z + 0.75 * math.cos(a), 1.8, 3.9, 1.4, a)
     plaques = plaques_de_rue(lots, obstacles)
+    etals_halles = halles(lots, obstacles, True)
     with open(os.path.join(DOSSIER_JEU, 'outils', 'ign', 'marche.json'), 'w') as f:
         json.dump(obstacles, f)
-    return n, caisses, plaques
+    return n, caisses, plaques, etals_halles
+
+
+# ---------- halles de Noailles (#491, partie 2) ----------
+
+# Halles ouvertes sur les côtés : on y entre entre les piliers ; piliers et étals sont des obstacles. Repère de la halle :
+# u le long (angle comme une pièce posée : u vers (cos a, -sin a)), v en travers ; allée centrale le long de u, allée
+# en travers au milieu (Capucins) ; une rangée d'étals de chaque côté de l'allée centrale, tournés vers elle.
+# Emplacements du plan : « à la halle » dans l'allée, « devant un étal » face à un étal (src/scenes/marseille/plan.json).
+HALLES = [
+    {'id': 'capucins', 'nom': 'halle des Capucins', 'x': 446.0, 'z': -154.5, 'angle': 0.0, 'long': 20.0,
+     'large': 12.0, 'piliers': 'pierre', 'etals': (-6.6, -3.4, 3.4, 6.6),
+     'sortes': ['legumes', 'fruits', 'epices', 'legumes', 'oranges', 'fruits', 'citrons', 'legumes']},
+    # Emprise du bâtiment bas d'aujourd'hui (règle « halles-delacroix » de outils/ign/1880.json), prolongée de 6 m
+    # vers le cours Saint-Louis
+    {'id': 'delacroix', 'nom': 'halles Delacroix', 'x': 327.9, 'z': -100.6, 'angle': 0.425, 'long': 17.0,
+     'large': 13.0, 'piliers': 'fonte', 'etals': (-3.2, 0.0, 3.2),
+     'sortes': ['poissons', 'poissons', 'coquillages', 'poissons', 'coquillages', 'poissons']},
+]
+RANGEE_HALLE = 2.4  # v du centre des étals (allée centrale de 3 m)
+
+
+def dans_halle(h, u, v):
+    """Point (x, z) du repère (u, v) de la halle h."""
+    ca, sa = math.cos(h['angle']), math.sin(h['angle'])
+    return h['x'] + u * ca + v * sa, h['z'] - u * sa + v * ca
+
+
+def piliers_de_halle(h):
+    """(u, v) des piliers : tous les 4 m environ sur le pourtour."""
+    a, b = h['long'] / 2, h['large'] / 2
+    nu, nv = max(2, round(h['long'] / 4)), max(2, round(h['large'] / 4))
+    res = [(-a + 2 * a * i / nu, s * b) for i in range(nu + 1) for s in (-1, 1)]
+    res += [(s * a, -b + 2 * b * j / nv) for j in range(1, nv) for s in (-1, 1)]
+    return res
+
+
+def toit_en_croupe(pc, a, b, y0, montee, couleur):
+    """Toit à quatre pans sur le rectangle (±a, ±b), faîtage le long de x."""
+    f = max(0.0, a - b)
+    h = y0 + montee
+    pc.ajouter(couleur, [(-a, y0, -b), (a, y0, -b), (f, h, 0), (-f, h, 0)], [(0, 1, 2, 3)])
+    pc.ajouter(couleur, [(-a, y0, b), (a, y0, b), (f, h, 0), (-f, h, 0)], [(0, 1, 2, 3)])
+    pc.ajouter(couleur, [(a, y0, -b), (a, y0, b), (f, h, 0)], [(0, 1, 2)])
+    pc.ajouter(couleur, [(-a, y0, -b), (-a, y0, b), (-f, h, 0)], [(0, 1, 2)])
+
+
+def halle(geo, h, detail):
+    """Halle h à l'origine (x = u, z = v) : piliers de pierre (Capucins, 1837 : arcades, toit de tuiles) ou colonnes
+    de fonte (Delacroix : poutres de fer, toit de zinc) ; lanterneau à claire-voie le long du faîtage. Allégé :
+    piliers et toit seulement. Les piliers descendent sous le sol (pente du terrain)."""
+    pc = Pieces(geo)
+    a, b = h['long'] / 2, h['large'] / 2
+    pierre = h['piliers'] == 'pierre'
+    corps = rgb('#e4d5b3') if pierre else rgb('#2f4a3a')
+    clair = rgb('#f1e6cc') if pierre else rgb('#3d5a48')
+    toit = rgb('#b8623d') if pierre else rgb('#8a96a0')
+    haut = 5.2 if pierre else 4.8
+    for u, v in piliers_de_halle(h):
+        if pierre:
+            pc.boite(u, -1.5, v, 0.7, haut + 1.5, 0.7, corps)
+            if detail:
+                pc.boite(u, 0, v, 0.85, 0.35, 0.85, clair)  # base
+                pc.boite(u, haut - 0.3, v, 0.85, 0.3, 0.85, clair)  # chapiteau
+        else:
+            pc.cylindre(u, -1.5, v, 0.15, haut + 1.5, corps, cotes=6)
+            if detail:
+                pc.cylindre(u, 0, v, 0.22, 0.5, corps, cotes=6, r_haut=0.15)  # socle
+                pc.cylindre(u, haut - 0.5, v, 0.15, 0.5, corps, cotes=6, r_haut=0.3)  # chapiteau évasé
+    # Entablement (pierre) ou poutres de fer sur le pourtour
+    ep, hp = (0.7, 0.9) if pierre else (0.3, 0.45)
+    for s in (-1, 1):
+        pc.boite(0, haut, s * b, 2 * a + ep, hp, ep, corps)
+        pc.boite(s * a, haut, 0, ep, hp, 2 * b + ep, corps)
+    y = haut + hp
+    if detail and pierre:  # corniche, arcs entre les piliers des grands côtés
+        pc.boite(0, y, 0, 2 * a + 1.1, 0.2, 2 * b + 1.1, clair)
+        nu = max(2, round(h['long'] / 4))
+        for i in range(nu):
+            u = -a + 2 * a * (i + 0.5) / nu
+            for s in (-1, 1):
+                pc.boite(u, haut - 0.6, s * b, 2 * a / nu - 0.7, 0.6, 0.5, corps, haut_x=2 * a / nu + 0.3)
+    elif detail:  # fermes de fer en travers
+        for i in range(1, max(2, round(h['long'] / 4))):
+            u = -a + 2 * a * i / max(2, round(h['long'] / 4))
+            pc.boite(u, haut + 0.1, 0, 0.12, 0.3, 2 * b, corps)
+    d = 0.6
+    montee = 3.0 if pierre else 2.4
+    if not detail:
+        toit_en_croupe(pc, a + d, b + d, y, montee, toit)
+        return
+    # Toit coupé à mi-pente : pans bas, claire-voie (lames sombres), petit toit du lanterneau
+    k = 0.6
+    a1, b1 = a + d - (b + d) * k, (b + d) * (1 - k)
+    y1 = y + montee * k
+    for s in (-1, 1):
+        pc.ajouter(toit, [(-(a + d), y, s * (b + d)), (a + d, y, s * (b + d)), (a1, y1, s * b1), (-a1, y1, s * b1)],
+                   [(0, 1, 2, 3)])
+        pc.ajouter(toit, [(s * (a + d), y, -(b + d)), (s * (a + d), y, b + d), (s * a1, y1, b1), (s * a1, y1, -b1)],
+                   [(0, 1, 2, 3)])
+    pc.boite(0, y1 - 0.05, 0, 2 * a1, 0.05, 2 * b1, rgb('#3a3530'))  # dessus du pan, sous la claire-voie
+    for s in (-1, 1):
+        pc.boite(0, y1, s * b1 * 0.9, 2 * a1, 0.9, 0.08, rgb('#4a4038'))
+        pc.boite(s * a1 * 0.98, y1, 0, 0.08, 0.9, 2 * b1 * 0.9, rgb('#4a4038'))
+    for i in range(int(2 * a1 / 0.9)):  # lames
+        u = -a1 + 0.45 + i * 0.9
+        for s in (-1, 1):
+            pc.boite(u, y1 + 0.05, s * b1 * 0.92, 0.12, 0.8, 0.1, clair)
+    toit_en_croupe(pc, a1 + 0.3, b1 + 0.3, y1 + 0.9, montee * 0.45, toit)
+
+
+def polygone_obstacle(obstacles, nom, x, z, lx, lz, haut, angle):
+    """Rectangle lx × lz (axes de la pièce posée de `angle`) écrit dans marche.json en polygone : sans l'enveloppe
+    d'une boîte, les allées d'une halle de biais restent ouvertes."""
+    ca, sa = math.cos(angle), math.sin(angle)
+    pts = [[round(x + u * ca + v * sa, 2), round(z - u * sa + v * ca, 2)]
+           for u, v in ((-lx / 2, -lz / 2), (lx / 2, -lz / 2), (lx / 2, lz / 2), (-lx / 2, lz / 2))]
+    xs, zs = [p[0] for p in pts], [p[1] for p in pts]
+    obstacles.append({'nom': nom, 'polygone': pts, 'min': [min(xs), 0, min(zs)], 'max': [max(xs), haut, max(zs)]})
+
+
+def halles(lots, obstacles, detail):
+    """Halle des Capucins (fruits, légumes, épices) et halles Delacroix (poissons, coquillages), à Noailles ; réverbères
+    et tonneaux autour. Obstacles (détaillé seulement) : piliers, étals, mobilier."""
+    n = 0
+    for h in HALLES:
+        sols = [sol(*dans_halle(h, u, v)) for u, v in piliers_de_halle(h)]
+        lots.poser(f"halle-{h['id']}{'' if detail else '-allegee'}", lambda g, h_=h: halle(g, h_, detail),
+                   h['x'], max(sols), h['z'], h['angle'])
+        if obstacles is None:
+            continue
+        rayon = 0.45 if h['piliers'] == 'pierre' else 0.2
+        for k, (u, v) in enumerate(piliers_de_halle(h)):
+            x, z = dans_halle(h, u, v)
+            cercle_obstacle(obstacles, f"halle-{h['id']}-pilier-{k}", x, z, rayon, 6.0)
+        sortes = iter(h['sortes'])
+        for s in (-1, 1):
+            for u in h['etals']:
+                sorte = next(sortes)
+                x, z = dans_halle(h, u, s * RANGEE_HALLE)
+                # devanture (+x de l'étal) tournée vers l'allée centrale
+                angle = h['angle'] + s * math.pi / 2
+                lots.poser(f'etal-{sorte}', lambda g, s_=sorte: etal(g, s_), x, sol(x, z), z, angle)
+                polygone_obstacle(obstacles, f"halle-{h['id']}-etal-{n}", x, z, 1.8, 3.1, 1.4, angle)
+                n += 1
+    if obstacles is None:
+        return 0
+    # Mobilier autour des halles, du côté le plus large de la rue
+    for hid, u, v, quoi in (('capucins', -6.0, 8.0, 'reverbere'), ('capucins', 6.0, 8.5, 'reverbere'),
+                            ('capucins', 11.6, 4.0, 'tonneau'), ('capucins', 11.6, 5.1, 'tonneau'),
+                            ('delacroix', -10.0, -5.0, 'reverbere'), ('delacroix', -10.0, 5.0, 'reverbere'),
+                            ('delacroix', -10.2, 0.6, 'tonneau')):
+        h = next(x for x in HALLES if x['id'] == hid)
+        x, z = dans_halle(h, u, v)
+        if quoi == 'reverbere':
+            lots.poser('reverbere', reverbere, x, sol(x, z), z)
+            cercle_obstacle(obstacles, f'halle-{hid}-reverbere-{len(obstacles)}', x, z, 0.2, 4.3)
+        else:
+            lots.poser('tonneau', tonneau, x, sol(x, z), z)
+            cercle_obstacle(obstacles, f'halle-{hid}-tonneau-{len(obstacles)}', x, z, 0.45, 0.9)
+    return n
 
 
 # ---------- construction et export ----------
@@ -1158,7 +1344,7 @@ def construire(detail):
         if not b.get('monument'):  # dessiné par le script de son monument
             batiment(lots, b, centres, tuiles, stats, detail)
     barques, voiliers = bateaux(lots, detail)
-    etals, caisses, plaques = marche(lots) if detail else (0, 0, 0)
+    etals, caisses, plaques, etals_halles = marche(lots) if detail else (0, 0, 0, halles(lots, None, False))
     matieres = {'couleurs': matiere_couleurs('couleurs'), 'eau': materiau_eau()}
     if detail:
         matieres['paves'] = matiere_couleurs('paves', texture('paves', 128, dessin_paves))
@@ -1167,7 +1353,8 @@ def construire(detail):
     nb_monuments = monuments(lots, matieres, detail)
     lots.creer(matieres)
     print(f"{'détaillé' if detail else 'allégé'} : {stats['pentes']} toits en pente, {stats['plats']} toits plats, "
-          f"{barques} barques, {voiliers} voiliers, {etals} étals, {caisses} caisses de la criée, "
+          f"{barques} barques, {voiliers} voiliers, {etals} étals, {etals_halles} étals des halles, "
+          f"{caisses} caisses de la criée, "
           f"{plaques} poteaux de plaques, {nb_monuments} monuments, {len(lots.lots)} lots, {len(lots.poses)} instances")
     tailles = {}
     os.makedirs(os.path.join(SORTIE, 'modeles'), exist_ok=True)

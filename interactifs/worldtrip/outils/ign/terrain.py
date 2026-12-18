@@ -11,7 +11,8 @@ Appelé aussi par outils/blender/marseille.py (même relief que le modèle). San
   est gardée au-dessus de 1,2 m, comme le sol du modèle (la mer reste ≤ 0,1 m : le personnage s'y arrête).
 - Obstacles : un polygone par bâtiment (emprise au décimètre, hauteur du toit), plus ceux du marché du quai des Belges
   et du mobilier de rue (outils/ign/marche.json, écrit par outils/blender/marseille.py : boîtes des étals, des piles
-  et des charrettes, cercles des réverbères, bornes, tonneaux et poteaux des plaques de rue). Un
+  et des charrettes, cercles des réverbères, bornes, tonneaux et poteaux des plaques de rue ; halles de Noailles :
+  cercles des piliers, polygones des étals). Un
   obstacle va au quartier qui contient son centre (comme le décor).
 
 Format (petit-boutiste), lu par `lireTerrain()` de src/logique/terrain.js :
