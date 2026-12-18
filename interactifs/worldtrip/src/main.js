@@ -68,7 +68,7 @@ import { tireur } from './logique/repliques.js';
 import {
     lireQuartiers, quartierFermeProche, quartiersFermes, texteChargementQuartier, texteFerme,
 } from './logique/quartiers.js';
-import { lireVoyage } from './logique/voyage.js';
+import { altitudeRepere, lireVoyage } from './logique/voyage.js';
 import {
     commencerMission, demanderIndice, epreuveFinie, preparerPartie, quitterPartie, repondre, reprendrePartie, signalerFin,
 } from './partie.js';
@@ -658,7 +658,7 @@ function miseAJourInterface() {
         libelle: libelle(p),
         aPortee: p.id === proche?.id,
         mission: p.id === jeu.marques.cible ? 'cible' : jeu.marques.offres.has(p.id) ? 'offre' : null,
-        ecran: jeu.monde.projeter({ x: p.x, y: p.hauteur, z: p.z }),
+        ecran: jeu.monde.projeter({ x: p.x, y: altitudeRepere(p, jeu.monde.sol), z: p.z }),
     })));
     jeu.ecran.action(proche && !panneauOuvert() ? `${verbe(proche)} · ${libelle(proche)}` : null);
     if (proche) jeu.compagnon.vus.add(proche.id);

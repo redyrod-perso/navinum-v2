@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img" aria-label="Dessin : un registre posé sur une caisse">
+  <!-- WorldTrip (#493) : dessin de la forme « registre », CC0 (voir LICENCE-GRAPHISMES.md) -->
+  <ellipse cx="82" cy="108" rx="60" ry="8" fill="#c4ad86"/>
+  <g stroke="#3a2a1a" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M30 62 h100 v42 h-100 z" fill="#8a5a34"/>
+    <path d="M30 76 h100 M30 90 h100" fill="none"/>
+    <path d="M26 56 h108 v8 h-108 z" fill="#b98a5a"/>
+    <path d="M46 40 h68 v16 h-68 z" fill="#efe6cf"/>
+    <path d="M44 34 h72 v8 h-72 z" fill="#6b3a2a"/>
+    <path d="M52 48 h40 M52 52 h30" fill="none" stroke-width="1.5"/>
+  </g>
+</svg>

@@ -29,7 +29,7 @@ import { angleVers } from '../logique/proximite.js';
 import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../logique/trajet.js';
 import { progresModeles } from '../logique/chargement.js';
 import { departDuRang } from '../logique/equipe.js';
-import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination } from '../logique/voyage.js';
+import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination, pieceVisible } from '../logique/voyage.js';
 import { fusionnerReliefs, hauteurSol, lireTerrain } from '../logique/terrain.js';
 import { indexer } from '../logique/grille.js';
 import { aBord, lireFerry, positionBateau } from '../logique/ferry.js';
@@ -161,7 +161,7 @@ export async function creerMonde(canvas, {
         if (!forme) continue;
         const copie = forme.clone(`objet-${p.id}`, forme.parent);
         copie.rotationQuaternion = null;
-        copie.position.set(p.x, 0, p.z);
+        copie.position.set(p.x, sol(p.x, p.z), p.z); // posé sur le relief d'une grande scène (#493)
         copie.rotation.y = p.angle;
         copie.setEnabled(true);
         noeudsObjets[p.id] = copie;
@@ -233,19 +233,21 @@ export async function creerMonde(canvas, {
     poserBarrieres();
 
     // PNJ : une copie du personnage chacun (squelette, animations et matières compris), sur son emplacement, teinte
-    // selon son apparence (matières de outils/blender/personnage.py : vetement, pantalon, peau, cheveux)
-    // (le passeur du ferry-boat, #492, est un PNJ en gilet brun)
+    // selon son apparence (matières de outils/blender/personnage.py : vetement, pantalon, peau, cheveux), avec les
+    // accessoires de son costume de 1880 s'il en a un (#493 : chapeau, tablier…, pieceVisible())
+    // (le passeur du ferry-boat, #492, est un marin de 1880)
     for (const p of points.filter((point) => point.type === 'pnj' || point.type === 'ferry')) {
-        const apparence = APPARENCES[p.type === 'ferry' ? 'ancien' : p.donnees?.apparence] ?? APPARENCES[APPARENCE_PAR_DEFAUT];
+        const apparence = APPARENCES[p.type === 'ferry' ? 'passeur' : p.donnees?.apparence] ?? APPARENCES[APPARENCE_PAR_DEFAUT];
         const pnj = perso.instantiateModelsToScene((nom) => `pnj-${p.id}-${nom}`, true);
         const racinePnj = pnj.rootNodes[0];
         racinePnj.rotationQuaternion = null;
-        racinePnj.position.set(p.x, 0, p.z);
+        racinePnj.position.set(p.x, sol(p.x, p.z), p.z); // debout sur le relief, pas enterré (#493)
         racinePnj.rotation.y = p.angle;
         for (const m of racinePnj.getChildMeshes()) {
             m.isPickable = false;
             const matiere = m.material?.name.split('-').pop();
-            if (apparence[matiere]) m.material.albedoColor = lineaire(apparence[matiere]);
+            m.setEnabled(pieceVisible(apparence, matiere));
+            if (Array.isArray(apparence[matiere])) m.material.albedoColor = lineaire(apparence[matiere]);
         }
         for (const g of pnj.animationGroups) {
             if (g.name.endsWith('repos')) g.start(true, 0.8); else g.stop();
@@ -269,7 +271,10 @@ export async function creerMonde(canvas, {
     // Personnage du joueur : racine glTF déplacée par le jeu, t-shirt à sa couleur, animations par allure
     const racine = perso.meshes[0];
     racine.rotationQuaternion = null;
-    for (const m of perso.meshes) m.isPickable = false;
+    for (const m of perso.meshes) {
+        m.isPickable = false;
+        if (m.material) m.setEnabled(pieceVisible(null, m.material.name)); // ni chapeau ni tablier (#493)
+    }
     const vetement = perso.materials.find((m) => m.name === 'vetement');
     const teindre = (rgb) => { if (vetement && rgb) vetement.albedoColor = lineaire(rgb); };
     teindre(couleur);
@@ -295,6 +300,7 @@ export async function creerMonde(canvas, {
             const maillages = racineAutre.getChildMeshes();
             for (const m of maillages) {
                 m.isPickable = false;
+                if (m.material) m.setEnabled(pieceVisible(null, m.material.name.split('-').pop()));
                 if (m.material?.name.split('-').pop() === 'vetement' && rgb) m.material.albedoColor = lineaire(rgb);
             }
             const groupes = Object.fromEntries(copie.animationGroups.map((g) => [g.name.split('-').pop(), g]));

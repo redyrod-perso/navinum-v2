@@ -92,3 +92,19 @@ test('Marseille : la mer arrête le personnage au bord du quai des Belges', { sk
     assert.ok(etat.x > -50 && etat.x < plan.sortie.x + 3, `${etat.x}`);
     assert.ok(hauteurSol(terrains.relief, etat.x, etat.z) > NIVEAU_MER);
 });
+
+test('Marseille : PNJ, objets et repères posés sur le relief, du quai au haut du Panier (#493)', { skip: absent }, async () => {
+    const { altitudeRepere, pointsDeScene } = await import('../src/logique/voyage.js');
+    const sol = (x, z) => hauteurSol(terrains.relief, x, z);
+    const points = pointsDeScene(plan, {
+        pnj: [{ id: 'titin', emplacement: 'montee-des-accoules' }, { id: 'rosa', emplacement: 'halles-delacroix' }],
+        objets: [{ id: 'cordage', emplacement: 'rue-des-muettes', forme: 'cordage' }, { id: 'oranges', emplacement: 'milieu-du-quai', forme: 'cagette' }],
+    });
+    const altitude = Object.fromEntries(points.map((p) => [p.id, sol(p.x, p.z)]));
+    // Le Panier est bien plus haut que le port : un PNJ posé à y = 0 y serait enterré
+    assert.ok(altitude.titin > 20 && altitude.cordage > 20, JSON.stringify(altitude));
+    assert.ok(altitude.rosa > 4 && altitude.oranges > NIVEAU_MER && altitude.oranges < 3, JSON.stringify(altitude));
+    for (const p of points) assert.equal(altitudeRepere(p, sol), altitude[p.id] + p.hauteur);
+    // Petite scène : sol plat (0), le repère à sa hauteur
+    assert.equal(altitudeRepere({ x: 1, z: 2, hauteur: 2.4 }, () => 0), 2.4);
+});

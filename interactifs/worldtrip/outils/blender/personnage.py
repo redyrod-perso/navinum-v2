@@ -8,6 +8,9 @@ Personnage du joueur (#373) : voyageur low poly de 1,7 m, tourné vers +z du jeu
 - Animations (actions exportées une par une) : `repos` (boucle de 2 s), `marche` (1 s), `course` (0,66 s),
   `interaction` (1 s, une fois). Le jeu les choisit selon la vitesse (src/logique/deplacement.js).
 - Ombre peinte : disque sombre sous les pieds, attaché à la racine.
+- Costumes de 1880 (#493) : chapeau, casquette, foulard et tablier, une matière chacun, que le jeu cache sauf sur les
+  PNJ dont l'apparence les demande (`accessoires` de APPARENCES, src/logique/voyage.js) ; il cache aussi le sac à dos
+  (matière `sac`) des PNJ de 1880.
 Tout est dessiné ici, sans modèle ni texture tiers.
 """
 import math
@@ -32,6 +35,11 @@ M = {
     'yeux': c.materiau('yeux', '#1d1d1d'),
     'sac': c.materiau('sac', '#9c6b3c'),
     'ombre': c.materiau('ombre-personnage', '#b49d78'),
+    # Accessoires des costumes de 1880 (#493), cachés par défaut dans le jeu
+    'chapeau': c.materiau('chapeau', '#2a2a30'),
+    'casquette': c.materiau('casquette', '#1e2332'),
+    'foulard': c.materiau('foulard', '#c44834'),
+    'tablier': c.materiau('tablier', '#eeeade'),
 }
 
 # --- Squelette (coordonnées Blender : z en haut, le personnage regarde vers -y, c'est-à-dire +z du jeu) ------------
@@ -94,6 +102,16 @@ piece('cheveux_nuque', 'tete', (-0.13, 0.06, 1.55), (0.13, 0.13, 1.72), M['cheve
 piece('oeil_g', 'tete', (0.035, -0.135, 1.63), (0.075, -0.125, 1.67), M['yeux'])
 piece('oeil_d', 'tete', (-0.075, -0.135, 1.63), (-0.035, -0.125, 1.67), M['yeux'])
 piece('nez', 'tete', (-0.02, -0.16, 1.58), (0.02, -0.13, 1.63), M['peau'])
+# Accessoires de 1880 (#493) : chapeau de feutre (bord et calotte), casquette (calotte et visière), foulard noué sur
+# les cheveux, tablier (bavette sur le torse, jupe attachée au bassin)
+piece('chapeau_bord', 'tete', (-0.2, -0.2, 1.78), (0.2, 0.18, 1.8), M['chapeau'])
+piece('chapeau_calotte', 'tete', (-0.13, -0.11, 1.8), (0.13, 0.12, 1.92), M['chapeau'])
+piece('casquette', 'tete', (-0.14, -0.12, 1.76), (0.14, 0.14, 1.84), M['casquette'])
+piece('casquette_visiere', 'tete', (-0.1, -0.21, 1.76), (0.1, -0.12, 1.78), M['casquette'])
+piece('foulard', 'tete', (-0.14, -0.09, 1.69), (0.14, 0.14, 1.83), M['foulard'])
+piece('foulard_noeud', 'tete', (-0.05, 0.13, 1.62), (0.05, 0.17, 1.72), M['foulard'])
+piece('tablier_bavette', 'torse', (-0.15, -0.135, 1.08), (0.15, -0.12, 1.36), M['tablier'])
+piece('tablier_jupe', 'bassin', (-0.21, -0.14, 0.42), (0.21, -0.11, 1.08), M['tablier'])
 # Ombre peinte sous les pieds (disque plat, suit la racine)
 bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.38, depth=0.01, location=(0, 0, 0.006))
 ombre = bpy.context.active_object
