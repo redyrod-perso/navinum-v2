@@ -1315,6 +1315,12 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   allées. Piliers et étals sont obstacles (`marche.json` ; étals en polygones tournés). Q1 détaillé 8,87 → 9,29 Mo.
   Tests : `tests/halles.test.js` (emplacements libres dans les allées ; sur les vrais terrains, aucune poche fermée
   sous les halles, on y va à pied depuis le lieu « Noailles »). Manifeste 0.25.0. **Socle : rien.**
+- **Halles sur la carte, nord du quai marchable (#512)** : `outils/ign/carte.py` dessine les halles des Capucins et
+  Delacroix sur le plan de la mini-carte (données partagées avec le script Blender dans `outils/ign/halles.py`). Au
+  nord du quai des Belges, deux creux du relief d'aujourd'hui sous le niveau de la mer arrêtaient le personnage :
+  nouvelle retouche `relief` de `1880.json` (points d'une zone relevés au sol du quai, jamais dans le bassin). Tests :
+  `quai.test.js` (zone marchable, bassin bloquant), `carte.test.js` (halles sur le plan). Manifeste 0.25.1.
+  **Socle : rien.**
 - **Lot 7, partie 6/8 (#492, partie 1/2) : mini-carte, voyage rapide, plaques de rue** : plan vu du dessus dessiné par
   `outils/ign/carte.py` (WebP de 0,66 Mo, ressource publiée hors Git) et `carte` du plan ; mini-carte (ronde en bas à
   gauche au doigt, en haut à droite à la souris) : joueur, lieux découverts, but de la mission, quartiers fermés

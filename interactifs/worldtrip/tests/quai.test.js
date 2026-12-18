@@ -139,3 +139,21 @@ test('quai des Belges (terrains générés) : on parcourt l\'allée des étals e
         assert.equal(r.fin, 'arrivé', `de ${a.x}, ${a.z} à ${b.x}, ${b.z} : ${r.fin} en ${r.position.x.toFixed(1)}, ${r.position.z.toFixed(1)}`);
     }
 });
+
+test('quai des Belges (terrains générés) : le nord du quai est à niveau, marchable, et le bassin reste de l\'eau (#512)', { skip: absent }, () => {
+    // Creux du relief d'aujourd'hui (règle « relief » de outils/ign/1880.json) : le personnage y butait sur la « mer »
+    const mer = { nom: 'mer', mer: terrains.relief };
+    for (const [x0, x1, z0, z1] of [[-13, -5, -44, -38], [-13, -5, -74, -68]]) {
+        for (let x = x0; x <= x1; x += 0.5) {
+            for (let z = z0; z <= z1; z += 0.5) {
+                assert.ok(hauteurSol(terrains.relief, x, z) > NIVEAU_MER, `${x}, ${z} pris pour de l'eau`);
+                assert.ok(libre(x, z, RAYON, [mer]), `${x}, ${z} bloqué par la mer`);
+            }
+        }
+    }
+    // L'eau voisine (le bassin, devant le quai) reste bloquante
+    for (const [x, z] of [[-60, -21], [-60, 0], [-70, -40], [-80, 20]]) {
+        assert.ok(hauteurSol(terrains.relief, x, z) <= NIVEAU_MER, `${x}, ${z} : le bassin n'est plus de l'eau`);
+        assert.ok(!libre(x, z, RAYON, [mer]), `${x}, ${z} : on marche sur l'eau`);
+    }
+});

@@ -74,6 +74,15 @@
     "retirer": true,
     "raison": "Pontons de la plaisance d'aujourd'hui : en 1880, les navires s'amarrent à quai, la poupe ou le flanc contre le mur."
   },
+  "relief": [
+    {
+      "id": "quai-des-belges-a-niveau",
+      "raison": "Creux du relief d'aujourd'hui au nord du quai des Belges (deux points de la grille sous le niveau de la mer, loin du bassin) : la terre y était prise pour de l'eau et arrêtait le personnage au milieu du quai (#512). Le quai de 1880 est un terre-plein pavé à niveau.",
+      "sources": ["remonter-le-temps"],
+      "zone": [[-30, -85], [10, -85], [10, -30], [-30, -30]],
+      "sol_min": 1.2
+    }
+  ],
   "tissus": [
     {
       "id": "rive-nord-1880",

@@ -21,7 +21,7 @@ try {
 }
 
 test('1880.json : chaque règle a un id unique, une raison et des sources déclarées', () => {
-    const regles = [...retouches.retirer, ...retouches.tissus, ...retouches.ajouter, ...retouches.monuments];
+    const regles = [...retouches.retirer, ...retouches.tissus, ...retouches.ajouter, ...retouches.monuments, ...retouches.relief];
     const ids = regles.map((r) => r.id);
     assert.equal(new Set(ids).size, ids.length, `ids en double : ${ids}`);
     for (const r of regles) {
@@ -33,6 +33,10 @@ test('1880.json : chaque règle a un id unique, une raison et des sources décla
     // Une règle `retirer` a au moins une condition (sinon elle ôterait toute la ville)
     for (const r of retouches.retirer) {
         assert.ok(r.zone || r.dans_bassin || r.pres_du_bassin || r.hauteur_min, `${r.id} : aucune condition`);
+    }
+    // Une règle `relief` relève le sol d'une zone bornée (#512)
+    for (const r of retouches.relief) {
+        assert.ok(r.zone.length >= 3 && r.sol_min > 0 && r.sol_min < 5, `${r.id} : zone ou sol_min`);
     }
     // Un tissu reprend la zone d'une règle existante, ou donne son polygone
     for (const t of retouches.tissus) {

@@ -17,6 +17,9 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   tant de mètres du bord de l'eau), `hauteur_max`, `hauteur_min` (m). `garder` épargne les `natures` IGN listées
   (églises…) et les bâtiments qui contiennent l'un des `points`.
 - `pontons` : { retirer : true, raison } ôte les pontons de la BD TOPO (`quais` de l'extrait).
+- `relief` (#512) : [{ id, raison, sources, zone, sol_min }] : les points de la grille du relief dans `zone`
+  (polygone) et hors du bassin sont relevés à `sol_min` m au moins (creux d'aujourd'hui pris pour de l'eau, alors que
+  le sol de 1880 y est à niveau). Le bassin n'est jamais touché : aucune eau n'est ouverte ni fermée.
 - `tissus` : quartiers redessinés, faits de parcelles tirées le long d'une `facade` (ligne brisée, celle des maisons
   au bord du quai) : `cote` (gauche / droite de la ligne, vu du dessus, nord en haut) ; `rangees` (profondeur des
   îlots et largeur de la rue qui les suit, en s'éloignant de la façade ; un îlot profond est coupé en deux rangs de
@@ -329,6 +332,28 @@ def pieces_monument(m):
     return res
 
 
+def relief_1880(relief, regles, bassin):
+    """(relief retouché, bilan { règle : points relevés }) : règles `relief` (voir l'en-tête), hors du bassin."""
+    altitudes = list(relief['altitudes'])
+    bilan = {}
+    for regle in regles:
+        x0, z0, x1, z1 = boite(regle['zone'])
+        n = 0
+        for j in range(relief['nz']):
+            z = relief['z0'] + j * relief['pas']
+            if not z0 <= z <= z1:
+                continue
+            for i in range(relief['nx']):
+                x = relief['x0'] + i * relief['pas']
+                k = j * relief['nx'] + i
+                if (x0 <= x <= x1 and altitudes[k] < regle['sol_min'] and dans(x, z, regle['zone'])
+                        and not (bassin and dans(x, z, bassin))):
+                    altitudes[k] = regle['sol_min']
+                    n += 1
+        bilan[regle['id']] = n
+    return dict(relief, altitudes=altitudes), bilan
+
+
 def appliquer(donnees, retouches):
     """Extrait retouché (nouvel objet, l'extrait n'est pas modifié) et bilan { règle : nombre }."""
     bassin = bassin_de(donnees)
@@ -383,6 +408,9 @@ def appliquer(donnees, retouches):
             n += 1
         bilan[tissu['id']] = n
     res = dict(donnees, batiments=gardes + ajoutes)
+    if retouches.get('relief'):
+        res['relief'], bilan_relief = relief_1880(donnees['relief'], retouches['relief'], bassin)
+        bilan.update(bilan_relief)
     res['monuments'] = [{k: m[k] for k in ('id', 'nom', 'script', 'pieces', 'murs', 'lointain') if k in m}
                         for m in retouches.get('monuments', [])]
     if 'voies' in donnees:
