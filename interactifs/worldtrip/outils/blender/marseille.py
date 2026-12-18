@@ -24,7 +24,8 @@ Ressources hors Git, publiées par `bin/publier-ressources interactifs/worldtrip
   objet par case de TUILE m, par quartier et par matière (la caméra écarte les cases hors champ).
 - Compression : KHR_mesh_quantization (outils/blender/quantifier.py), lisible sans wasm.
 
-Bâtiments d'aujourd'hui (la rive nord d'avant 1943 est à redessiner, #489), pas de monuments faits à la main (#490).
+Bâtiments de l'IGN retouchés pour 1880 par terrain.charger() (outils/ign/1880.json et retouches.py, #489 : rive nord
+d'avant 1943 redessinée, kiosques et pontons d'aujourd'hui retirés), pas encore de monuments faits à la main (#490).
 """
 import colorsys
 import json

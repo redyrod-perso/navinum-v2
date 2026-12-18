@@ -16,6 +16,18 @@ publiés hors Git, #487) : construite d'après les données ouvertes de l'IGN (e
 viennent de ces données ; la géométrie, les textures et les couleurs sont écrites par le script (CC0 ci-dessus pour
 cette part). Toute réutilisation doit garder la mention de la source.
 
+**Retouches de 1880** (`outils/ign/1880.json`, appliqué par `outils/ign/retouches.py`, #489) : les écarts à l'IGN
+d'aujourd'hui (rive nord d'avant 1943 redessinée, kiosques et pontons modernes retirés) s'appuient sur des sources du
+domaine public ou sous licence ouverte, citées règle par règle dans le fichier :
+
+- « Remonter le temps : cartes et photographies aériennes anciennes comparées à aujourd'hui », IGN,
+  https://remonterletemps.ign.fr (Licence Ouverte Etalab 2.0) ;
+- « Plans de la ville de Marseille du XIXe siècle (plan précis à retenir avec le musée) », Bibliothèque nationale de
+  France, Gallica, https://gallica.bnf.fr (domaine public).
+
+Les tracés marqués `provisoire` sont simplifiés (îlots tirés à graine fixe le long du quai) et restent à valider par
+le musée d'après les plans de l'époque.
+
 Aucun modèle CC0 externe n'est utilisé à ce jour. Tout modèle ou texture ajouté (Kenney, Quaternius, Poly Haven…) sera
 noté ici avec sa source, son auteur et sa licence, et retouché pour garder le style du jeu (low poly coloré, matières
 unies).

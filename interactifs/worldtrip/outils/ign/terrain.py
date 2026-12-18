@@ -38,11 +38,15 @@ MER_MAX = 0.1      # m : au-dessous, c'est la mer (laissée telle quelle)
 HAUTEUR_DEFAUT = 6.0
 
 
-def charger():
+def charger(retouches=True):
+    """(extrait IGN, quartiers) ; l'extrait passe par les retouches de 1880 (outils/ign/1880.json, retouches.py)."""
     with open(os.path.join(ICI, 'vieux-port.json')) as f:
         donnees = json.load(f)
     with open(os.path.join(ICI, 'quartiers.json')) as f:
         quartiers = json.load(f)['quartiers']
+    if retouches:
+        import retouches as r
+        donnees, _ = r.appliquer(donnees, r.charger())
     return donnees, quartiers
 
 

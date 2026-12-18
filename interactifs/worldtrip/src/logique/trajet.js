@@ -11,7 +11,7 @@ import { RAYON, libre as cercleLibre } from './deplacement.js';
 import { distance } from './proximite.js';
 
 export const PAS = 0.5;
-const MARGE = 0.1;
+const MARGE = 0.35;
 /** Écart (m) au-delà duquel la recherche ne cherche plus de détour autour de la boîte départ-cible. */
 export const DETOUR = 40;
 
