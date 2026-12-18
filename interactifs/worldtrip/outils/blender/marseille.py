@@ -759,7 +759,7 @@ def bateaux(lots, detail):
                            lambda g, t_=taille, c_=teinte, m_=mats: coque(g, 4.5 + 1.5 * t_, 1.6 + 0.3 * t_, 0.7,
                                                                          rgb(TEINTES_BARQUES[c_]), m_),
                            x, 0, z, cap)
-                emprises['barques'].append([round(x, 2), round(z, 2), round(cap, 4), longueur, largeur])
+                emprises['barques'].append([round(x, 2), round(z, 2), round(cap, 4), round(longueur, 2), round(largeur, 2)])
             n += 1
         acc += lg - t
     voiliers = places = 0
