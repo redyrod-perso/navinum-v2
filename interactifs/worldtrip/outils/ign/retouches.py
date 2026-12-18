@@ -14,8 +14,8 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   LICENCE-GRAPHISMES.md.
 - `retirer` : règles qui ôtent des bâtiments de l'IGN. Un bâtiment est retiré si son centre remplit TOUTES les
   conditions de la règle : `zone` (polygone), `dans_bassin` (centre sur l'eau du bassin), `pres_du_bassin` (à moins de
-  tant de mètres du bord de l'eau), `hauteur_max` (m). `garder` épargne les `natures` IGN listées (églises…) et les
-  bâtiments qui contiennent l'un des `points`.
+  tant de mètres du bord de l'eau), `hauteur_max`, `hauteur_min` (m). `garder` épargne les `natures` IGN listées
+  (églises…) et les bâtiments qui contiennent l'un des `points`.
 - `pontons` : { retirer : true, raison } ôte les pontons de la BD TOPO (`quais` de l'extrait).
 - `tissus` : quartiers redessinés, faits de parcelles tirées le long d'une `facade` (ligne brisée, celle des maisons
   au bord du quai) : `cote` (gauche / droite de la ligne, vu du dessus, nord en haut) ; `rangees` (profondeur des
@@ -25,6 +25,12 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   règle `retirer` dont on reprend la zone : seules les parcelles dont le centre y est sont gardées) ; `vides` (places, parvis : aucune parcelle). Une parcelle qui touche un
   bâtiment gardé, une autre parcelle ou l'eau est abandonnée.
 - `ajouter` : bâtiments dessinés un à un ({ id, emprise, hauteur, toit?, sources }).
+- `rues` : noms de 1880 des rues d'aujourd'hui (tracés de outils/ign/voies.json, BD TOPO) : { raison, sources,
+  provisoire, noms : [{ nom, aujourdhui (nom BAN, ou liste), zone?, provisoire?, raison? }] }. Seules les rues listées
+  ont un nom en 1880 (une rue percée après 1880 n'en a pas) ; `zone` ne prend que les morceaux dont le milieu y est
+  (la Canebière de 1880 s'arrête au cours Belsunce). Un morceau de rue qui passe sous une maison ajoutée (tissu,
+  `ajouter`) disparaît. Résultat : `rues` de l'extrait retouché, [{ nom, aujourdhui, provisoire, lignes }], pour la
+  mini-carte et les plaques de rue (#492).
 """
 import json
 import math
@@ -34,6 +40,7 @@ import sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 CHEMIN = os.path.join(ICI, '1880.json')
+PAS_RUE = 4.0          # m : longueur des morceaux de rue testés (sous une maison ajoutée, dans une zone)
 MARGE = 0.5            # m : écart minimal entre une parcelle et un bâtiment gardé ou une autre parcelle
 NATURE = 'Indifférenciée'
 
@@ -156,6 +163,8 @@ def a_retirer(b, regle, bassin):
         return False
     if 'hauteur_max' in regle and (b.get('hauteur') or 0) > regle['hauteur_max']:
         return False
+    if 'hauteur_min' in regle and (b.get('hauteur') or 0) < regle['hauteur_min']:
+        return False
     if regle.get('dans_bassin') and not (bassin and dans(*c, bassin)):
         return False
     if 'pres_du_bassin' in regle:
@@ -209,6 +218,71 @@ def parcelles(tissu):
     return res
 
 
+def simplifier(points, tolerance=0.5):
+    """Ligne simplifiée (Douglas-Peucker) : on ôte les points à moins de `tolerance` m du tracé."""
+    if len(points) < 3:
+        return points
+    (ax, az), (bx, bz) = points[0], points[-1]
+    lg = math.hypot(bx - ax, bz - az) or 1e-9
+    loin, k = 0.0, 0
+    for i in range(1, len(points) - 1):
+        d = abs((bx - ax) * (az - points[i][1]) - (ax - points[i][0]) * (bz - az)) / lg
+        if d > loin:
+            loin, k = d, i
+    if loin <= tolerance:
+        return [points[0], points[-1]]
+    return simplifier(points[:k + 1], tolerance)[:-1] + simplifier(points[k:], tolerance)
+
+
+def morceaux(ligne, garder):
+    """Parties de la ligne dont chaque morceau (de PAS_RUE m au plus) a son milieu accepté par garder(x, z)."""
+    res, courant = [], []
+    for i in range(len(ligne) - 1):
+        (ax, az), (bx, bz) = ligne[i], ligne[i + 1]
+        n = max(1, math.ceil(math.hypot(bx - ax, bz - az) / PAS_RUE))
+        for k in range(n):
+            p = (round(ax + (bx - ax) * k / n, 2), round(az + (bz - az) * k / n, 2))
+            q = (round(ax + (bx - ax) * (k + 1) / n, 2), round(az + (bz - az) * (k + 1) / n, 2))
+            if garder((p[0] + q[0]) / 2, (p[1] + q[1]) / 2):
+                if not courant:
+                    courant = [p]
+                courant.append(q)
+            elif courant:
+                res.append(courant)
+                courant = []
+    if courant:
+        res.append(courant)
+    return [simplifier(m) for m in res]
+
+
+def rues_1880(voies, regles, ajoutes):
+    """Rues de 1880 : les rues d'aujourd'hui listées dans `regles` (section `rues` de 1880.json), sous leur nom de
+    1880, sans les morceaux qui passent sous une maison ajoutée."""
+    if not regles or not voies:
+        return []
+    maisons = Grille()
+    for a in ajoutes:
+        maisons.ajouter([tuple(p) for p in a['emprise']])
+
+    def sous_une_maison(x, z):
+        return maisons.touche([(x - 0.5, z - 0.5), (x + 0.5, z - 0.5), (x + 0.5, z + 0.5), (x - 0.5, z + 0.5)])
+
+    par_nom = {v['nom']: v['lignes'] for v in voies}
+    res = []
+    for r in regles.get('noms', []):
+        noms = r['aujourdhui'] if isinstance(r['aujourdhui'], list) else [r['aujourdhui']]
+        zone = r.get('zone')
+        lignes = []
+        for n in noms:
+            for ligne in par_nom.get(n, []):
+                lignes += morceaux(ligne, lambda x, z: (not zone or dans(x, z, zone)) and not sous_une_maison(x, z))
+        if lignes:
+            provisoire = r.get('provisoire', regles.get('provisoire', False))
+            res.append({'nom': r['nom'], 'aujourdhui': noms, 'provisoire': provisoire,
+                        'lignes': [[list(p) for p in m] for m in lignes]})
+    return res
+
+
 def appliquer(donnees, retouches):
     """Extrait retouché (nouvel objet, l'extrait n'est pas modifié) et bilan { règle : nombre }."""
     bassin = bassin_de(donnees)
@@ -255,6 +329,9 @@ def appliquer(donnees, retouches):
             n += 1
         bilan[tissu['id']] = n
     res = dict(donnees, batiments=gardes + ajoutes)
+    if 'voies' in donnees:
+        res['rues'] = rues_1880(donnees['voies'], retouches.get('rues'), ajoutes)
+        bilan['rues'] = len(res['rues'])
     if retouches.get('pontons', {}).get('retirer'):
         bilan['pontons'] = -len(donnees.get('quais', []))
         res['quais'] = []
@@ -262,7 +339,8 @@ def appliquer(donnees, retouches):
 
 
 def plan(donnees, chemin, fenetre, echelle=1.5):
-    """Plan du dessus (bâtiments, bassin) dans la fenêtre (x0, z0, x1, z1) : bâtiments retouchés en rouge."""
+    """Plan du dessus (bâtiments, bassin, rues de 1880 nommées) dans la fenêtre (x0, z0, x1, z1) : bâtiments
+    retouchés en rouge, rues de 1880 en bleu (trait fin : nom provisoire), nom au milieu de la plus longue ligne."""
     from PIL import Image, ImageDraw
     x0, z0, x1, z1 = fenetre
     im = Image.new('RGB', (int((x1 - x0) * echelle), int((z1 - z0) * echelle)), (236, 228, 212))
@@ -277,6 +355,16 @@ def plan(donnees, chemin, fenetre, echelle=1.5):
         if len(b['emprise']) >= 3:
             dessin.polygon([p(q) for q in b['emprise']], outline=(60, 50, 40),
                            fill=(196, 92, 70) if b.get('retouche') else (170, 160, 145))
+    # Avant : rues d'aujourd'hui (gris) ; après : rues de 1880 (bleu)
+    rues = donnees.get('rues', [{'nom': v['nom'], 'lignes': v['lignes'], 'provisoire': True, 'gris': True}
+                                 for v in donnees.get('voies', [])])
+    for r in rues:
+        couleur = (120, 120, 120) if r.get('gris') else (40, 80, 170)
+        for ligne in r['lignes']:
+            dessin.line([p(q) for q in ligne], fill=couleur, width=1 if r['provisoire'] else 2)
+        ligne = max(r['lignes'], key=len)
+        x, z = ligne[len(ligne) // 2]
+        dessin.text(p((x, z)), r['nom'], fill=couleur)
     im.save(chemin)
 
 
@@ -294,4 +382,7 @@ if __name__ == '__main__':
         for nom, d in [('avant', brut), ('apres', retouche)]:
             plan(d, os.path.join(dossier, f'1880-rive-nord-{nom}.png'), (-1000, -420, 0, 80))
             plan(d, os.path.join(dossier, f'1880-fond-du-port-{nom}.png'), (-450, -250, 150, 200))
+            plan(d, os.path.join(dossier, f'1880-bourse-{nom}.png'), (-100, -500, 350, -50), 2)
+            plan(d, os.path.join(dossier, f'1880-j4-{nom}.png'), (-1300, -450, -800, 0))
+            plan(d, os.path.join(dossier, f'1880-ensemble-{nom}.png'), (-1300, -650, 480, 650), 1)
         print(f'plans → {dossier}')

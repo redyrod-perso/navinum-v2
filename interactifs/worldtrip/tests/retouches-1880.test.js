@@ -32,7 +32,7 @@ test('1880.json : chaque règle a un id unique, une raison et des sources décla
     assert.ok(retouches.pontons.raison);
     // Une règle `retirer` a au moins une condition (sinon elle ôterait toute la ville)
     for (const r of retouches.retirer) {
-        assert.ok(r.zone || r.dans_bassin || r.pres_du_bassin, `${r.id} : aucune condition`);
+        assert.ok(r.zone || r.dans_bassin || r.pres_du_bassin || r.hauteur_min, `${r.id} : aucune condition`);
     }
     // Un tissu reprend la zone d'une règle existante, ou donne son polygone
     for (const t of retouches.tissus) {
@@ -66,18 +66,25 @@ grille = r.Grille()
 for x in gardes:
     grille.ajouter([tuple(p) for p in x['emprise']])
 bassin = r.bassin_de(brut)
-zone = next(x['zone'] for x in r.charger()['retirer'] if x['id'] == 'rive-nord-1943')
+ret = r.charger()
+zones = {x['id']: x['zone'] for x in ret['retirer'] if 'zone' in x}
+zone_de = {t['id']: zones[t['zone']] if isinstance(t['zone'], str) else t['zone'] for t in ret['tissus']}
+zone = zones['rive-nord-1943']
 print(json.dumps({
     'bilan': bilan,
     'stable': a == b,
     'brut_intact': len(brut['quais']) > 0,
     'chevauchements': sum(1 for x in ajouts if grille.touche(x['emprise'])),
     'dans_l_eau': sum(1 for x in ajouts if any(r.dans(p[0], p[1], bassin) for p in x['emprise'])),
-    'hors_zone': sum(1 for x in ajouts if not r.dans(*r.centre(x['emprise']), zone)),
+    'hors_zone': sum(1 for x in ajouts if x['retouche'] in zone_de and not r.dans(*r.centre(x['emprise']), zone_de[x['retouche']])),
     'hotel_de_ville': any(r.dans(-358, -135, x['emprise']) for x in gardes),
     'eglises_rive_nord': sum(1 for x in brut['batiments'] if x.get('nature') in ('Eglise', 'Chapelle') and len(x['emprise']) >= 3 and r.dans(*r.centre(x['emprise']), zone)),
     'eglises_gardees': sum(1 for x in gardes if x.get('nature') in ('Eglise', 'Chapelle') and r.dans(*r.centre(x['emprise']), zone)),
     'quais': len(a['quais']),
+    'tours': [x['hauteur'] for x in gardes if (x.get('hauteur') or 0) >= 35 and x.get('nature') not in ('Eglise', 'Chapelle', 'Monument', 'Tour, donjon')],
+    'palais_de_la_bourse': any(x.get('nature') == 'Monument' and r.dans(92, -108, x['emprise']) for x in gardes),
+    'centre_bourse': any(r.dans(92, -300, x['emprise']) and not x.get('retouche') for x in a['batiments'] if len(x['emprise']) >= 3),
+    'mucem': any(r.dans(-1075, -185, x['emprise']) for x in a['batiments'] if len(x['emprise']) >= 3),
 }))
 `;
     const r = JSON.parse(execFileSync(python, ['-c', script], { encoding: 'utf8' }));
@@ -85,10 +92,73 @@ print(json.dumps({
     assert.ok(r.brut_intact, "l'extrait d'origine n'est pas modifié");
     assert.ok(r.bilan['rive-nord-1943'] < -100, `bâtiments retirés : ${r.bilan['rive-nord-1943']}`);
     assert.ok(r.bilan['rive-nord-1880'] > 500, `parcelles ajoutées : ${r.bilan['rive-nord-1880']}`);
+    // Partie 2 : derrière la Bourse, J4, tours
+    assert.ok(r.bilan['derriere-la-bourse'] < -20, `derrière la Bourse : ${r.bilan['derriere-la-bourse']}`);
+    assert.ok(r.bilan['derriere-la-bourse-1880'] > 200, `maisons derrière la Bourse : ${r.bilan['derriere-la-bourse-1880']}`);
+    assert.ok(!r.centre_bourse, 'le Centre Bourse est retiré');
+    assert.ok(r.palais_de_la_bourse, 'le palais de la Bourse (1860) est gardé');
+    assert.ok(!r.mucem, 'le Mucem est retiré');
+    assert.deepEqual(r.tours, [], 'plus aucune maison de 35 m ou plus');
     assert.equal(r.chevauchements, 0, 'une parcelle chevauche un bâtiment gardé');
     assert.equal(r.dans_l_eau, 0, 'une parcelle est dans le bassin');
     assert.equal(r.hors_zone, 0, 'une parcelle sort de la zone reconstruite');
     assert.ok(r.hotel_de_ville, "l'hôtel de ville est gardé");
     assert.equal(r.eglises_gardees, r.eglises_rive_nord, 'les églises de la rive nord sont gardées');
     assert.equal(r.quais, 0, 'pontons de la plaisance retirés');
+});
+
+test('1880.json : noms de rues de 1880 posés sur des rues d\'aujourd\'hui qui existent (voies.json)', () => {
+    const voies = new Set(JSON.parse(readFileSync(new URL('voies.json', ign))).voies.map((v) => v.nom));
+    const { rues } = retouches;
+    assert.ok(rues.raison && rues.sources.length > 0 && typeof rues.provisoire === 'boolean');
+    for (const s of rues.sources) assert.ok(retouches.sources[s], `source inconnue ${s}`);
+    const vus = new Set();
+    for (const r of rues.noms) {
+        assert.ok(r.nom && !vus.has(r.nom), `nom vide ou en double : ${r.nom}`);
+        vus.add(r.nom);
+        for (const n of [].concat(r.aujourdhui)) assert.ok(voies.has(n), `${r.nom} : rue d'aujourd'hui inconnue « ${n} »`);
+        if (r.zone) assert.ok(r.zone.length >= 3, r.nom);
+    }
+});
+
+test('retouches.py : rues de 1880 nommées, coupées sous les maisons ajoutées, Canebière arrêtée au cours Belsunce', { skip: !python && 'python3 absent' }, () => {
+    const script = `
+import json, sys
+sys.path.insert(0, ${JSON.stringify(new URL('.', ign).pathname)})
+import retouches as r, terrain
+a, _ = terrain.charger()
+ajouts = r.Grille()
+for x in a['batiments']:
+    if x.get('retouche'):
+        ajouts.ajouter([tuple(p) for p in x['emprise']])
+sous = 0
+for rue in a['rues']:
+    for l in rue['lignes']:
+        for i in range(len(l) - 1):
+            mx, mz = (l[i][0] + l[i + 1][0]) / 2, (l[i][1] + l[i + 1][1]) / 2
+            if ajouts.touche([(mx - 0.2, mz - 0.2), (mx + 0.2, mz - 0.2), (mx + 0.2, mz + 0.2), (mx - 0.2, mz + 0.2)]):
+                sous += 1
+par_nom = {x['nom']: x for x in a['rues']}
+xs = lambda n: [p[0] for l in par_nom[n]['lignes'] for p in l]
+print(json.dumps({
+    'noms': sorted(par_nom),
+    'courtes': [x['nom'] for x in a['rues'] if any(len(l) < 2 for l in x['lignes'])],
+    'provisoires': all(x['provisoire'] for x in a['rues']),
+    'sous_une_maison': sous,
+    'canebiere_max': max(xs('La Canebière')),
+    'noailles_min': min(xs('Rue Noailles')),  # au morceau près (PAS_RUE = 4 m)
+}))
+`;
+    const r = JSON.parse(execFileSync(python, ['-c', script], { encoding: 'utf8' }));
+    const attendus = retouches.rues.noms.map((n) => n.nom);
+    assert.ok(r.noms.length >= attendus.length - 2, `rues nommées : ${r.noms.length} sur ${attendus.length}`);
+    for (const n of r.noms) assert.ok(attendus.includes(n), `nom absent de 1880.json : ${n}`);
+    for (const n of ['Quai de la Fraternité', 'Quai du Port', 'Quai de Rive-Neuve', 'Grand-Rue', 'Rue du Panier']) {
+        assert.ok(r.noms.includes(n), `${n} manque`);
+    }
+    assert.deepEqual(r.courtes, []);
+    assert.ok(r.provisoires, 'sans réponse du musée, tous les noms sont provisoires');
+    assert.equal(r.sous_une_maison, 0, 'un morceau de rue passe sous une maison ajoutée');
+    assert.ok(r.canebiere_max <= 273 + 4, `la Canebière de 1880 dépasse le cours Belsunce : ${r.canebiere_max}`);
+    assert.ok(r.noailles_min >= 273 - 4, `la rue Noailles commence avant le cours Saint-Louis : ${r.noailles_min}`);
 });

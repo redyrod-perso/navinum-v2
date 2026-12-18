@@ -44,6 +44,10 @@ def charger(retouches=True):
         donnees = json.load(f)
     with open(os.path.join(ICI, 'quartiers.json')) as f:
         quartiers = json.load(f)['quartiers']
+    chemin_voies = os.path.join(ICI, 'voies.json')
+    if os.path.exists(chemin_voies):  # rues nommées d'aujourd'hui, renommées pour 1880 par les retouches
+        with open(chemin_voies) as f:
+            donnees['voies'] = json.load(f)['voies']
     if retouches:
         import retouches as r
         donnees, _ = r.appliquer(donnees, r.charger())

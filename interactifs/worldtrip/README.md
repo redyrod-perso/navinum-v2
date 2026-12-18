@@ -533,6 +533,28 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   (inchangé à 0,05 Mo près) ; au départ (Q1 détaillé, Q2 et Q3 allégés), 11,1 Mo au lieu de 10,6. Partie 2 : reste
   de la zone et noms de rues de 1880.
 
+## Lot 7, partie 3/8 (2/2) : reste de la zone et noms de rues de 1880 (#489)
+
+- **Derrière la Bourse** : le Centre Bourse (années 1970), sa tour et les immeubles autour du jardin des Vestiges
+  sont retirés (33 bâtiments) ; à leur place, 369 maisons du vieux quartier rasé à partir de 1912, tirées à graine
+  fixe entre la rue qui longe le palais de la Bourse et le cours Belsunce. Le palais de la Bourse (1860) reste. Tracé
+  **provisoire**.
+- **J4** : Mucem, villa Méditerranée et kiosques de l'esplanade retirés (9) ; fort Saint-Jean et église Saint-Laurent
+  gardés. **Tours** : plus aucune maison de 35 m ou plus (6 tours retirées vers le Pharo et la Bourse) ; clochers et
+  monuments gardés (nouvelle condition `hauteur_min` des règles `retirer`).
+- **Noms de rues de 1880** : `outils/ign/voies.json` (rues nommées d'aujourd'hui, BD TOPO, `extraire.py --voies`)
+  et la section `rues` de `1880.json` donnent 66 rues et quais sous leur nom de 1880 : quai de la Fraternité (quai des
+  Belges en 1914), Canebière arrêtée au cours Belsunce et rue Noailles au-delà, rue de la République, Grand-Rue, rues
+  du Panier… Une rue percée ou rebaptisée après 1880 d'un nom inconnu n'a pas de nom ; un morceau de rue qui passe
+  sous une maison ajoutée (rive nord, derrière la Bourse) disparaît. Tous les noms sont **provisoires** (pas de réponse
+  du musée). Résultat : `rues` de l'extrait retouché (`terrain.charger()`), prêt pour la mini-carte et les plaques de
+  rue (#492) ; rien n'est encore affiché dans le jeu. `retouches.py --plan` dessine les rues et leurs noms.
+- **Tests** : `tests/retouches-1880.test.js` (Centre Bourse et Mucem retirés, palais de la Bourse gardé, plus de tour,
+  maisons dans leur zone ; noms posés sur des rues qui existent, sans doublon, aucun morceau sous une maison,
+  Canebière et rue Noailles de part et d'autre du cours Belsunce).
+- Ressources republiées, manifeste **0.16.0**. **Poids** : Q1 8,3 → 8,8 Mo (allégé 3,0 → 3,3 Mo), Q2 et Q3 un peu
+  plus légers ; au départ (Q1 détaillé, Q2 et Q3 allégés), 11,6 Mo au lieu de 11,1.
+
 ## Organisation
 
 ```text

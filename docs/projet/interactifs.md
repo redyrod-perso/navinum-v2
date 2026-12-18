@@ -1276,6 +1276,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   tracé provisoire), kiosques, clubs nautiques et pontons d'aujourd'hui retirés. Sources du domaine public citées dans
   `LICENCE-GRAPHISMES.md`. Marge des trajets portée à 0,35 m (ruelles étroites). Manifeste 0.15.0. Aucun changement du
   socle.
+- **Lot 7, partie 3/8 (#489, partie 2/2) : reste de la zone et noms de rues de 1880** : Centre Bourse remplacé par le
+  vieux quartier d'avant 1912 (palais de la Bourse gardé), Mucem, villa Méditerranée et tours de plus de 35 m retirés ;
+  `outils/ign/voies.json` (rues nommées d'aujourd'hui, BD TOPO) et la section `rues` de `1880.json` donnent 66 rues sous
+  leur nom de 1880 (provisoires), dans `rues` de l'extrait retouché, pour la mini-carte et les plaques de rue de #492.
+  Manifeste 0.16.0. Aucun changement du socle.
 
 ### Emplacement des interactifs (#116)
 

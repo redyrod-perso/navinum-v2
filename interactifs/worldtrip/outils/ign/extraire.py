@@ -3,11 +3,14 @@ Grande scène « Marseille vers 1880 » (#487) : extrait les données ouvertes d
 Vieux-Port et les ramène aux coordonnées du jeu (mètres, x vers l'est, z vers le sud, origine au quai des Belges).
 
     python3 outils/ign/extraire.py            → outils/ign/vieux-port.json (lu par outils/ign/terrain.py et outils/blender/marseille.py)
+    python3 outils/ign/extraire.py --voies    → outils/ign/voies.json seul (rues nommées d'aujourd'hui, #489)
 
 Sources (Géoplateforme, data.geopf.fr) :
 - BD TOPO (WFS) : bâtiments (emprise, hauteur, altitude du sol, nature), bassin portuaire, quais ;
 - RGE ALTI (service d'altimétrie) : grille d'altitudes au pas de PAS_RELIEF mètres (la mer est à 0) ;
-- BD ORTHO (WMS) : couleur moyenne de chaque toit, prise sur la photo aérienne.
+- BD ORTHO (WMS) : couleur moyenne de chaque toit, prise sur la photo aérienne ;
+- BD TOPO (WFS, voie_nommee) : tracé des rues nommées d'aujourd'hui (voies.json), auxquelles outils/ign/1880.json
+  donne leur nom de 1880.
 
 Projection : équirectangulaire locale autour de l'origine (écart < 1 cm/100 m à cette échelle, sans GDAL).
 """
@@ -22,8 +25,12 @@ import urllib.request
 
 from PIL import Image, ImageDraw
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from retouches import simplifier  # noqa: E402
+
 ICI = os.path.dirname(os.path.abspath(__file__))
 SORTIE = os.path.join(ICI, 'vieux-port.json')
+SORTIE_VOIES = os.path.join(ICI, 'voies.json')
 
 # Zone : du fort Saint-Jean (ouest) au bas de la Canebière (est), du fort Saint-Nicolas (sud) au Panier (nord)
 SUD, OUEST, NORD, EST = 43.2905, 5.3590, 43.3005, 5.3800
@@ -127,6 +134,27 @@ def couleur_toit(image, anneau):
     return [sorted(v[k] for v in valeurs)[len(valeurs) // 2] for k in range(3)]
 
 
+def voies():
+    """Rues nommées d'aujourd'hui : { nom (BAN), lignes : [[[x, z], …], …] }, triées par nom."""
+    print('Rues nommées (BD TOPO)…')
+    par_nom = {}
+    for f in wfs('voie_nommee'):
+        p = f['properties']
+        nom = p.get('nom_voie_ban') or p.get('nom_collaboratif')
+        g = f.get('geometry')
+        if not nom or not g:
+            continue
+        lignes = g['coordinates'] if g['type'] == 'MultiLineString' else [g['coordinates']]
+        for ligne in lignes:
+            par_nom.setdefault(nom, set()).add(tuple(simplifier([jeu(lon, lat) for lon, lat, *_ in ligne])))
+    # Une même rue peut venir deux fois (deux arrondissements) : lignes dédoublonnées
+    res = [{'nom': n, 'lignes': [list(map(list, l)) for l in sorted(par_nom[n])]} for n in sorted(par_nom)]
+    with open(SORTIE_VOIES, 'w') as f:
+        json.dump({'source': 'IGN, BD TOPO, voie_nommee (Licence Ouverte Etalab 2.0)', 'voies': res}, f,
+                  separators=(',', ':'))
+    print(f'{len(res)} rues nommées → {SORTIE_VOIES}')
+
+
 def main():
     print('Bâtiments (BD TOPO)…')
     image = ortho()
@@ -156,4 +184,6 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    if '--voies' not in sys.argv:
+        main()
+    voies()
