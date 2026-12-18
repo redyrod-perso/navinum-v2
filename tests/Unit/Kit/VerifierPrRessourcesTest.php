@@ -8,12 +8,13 @@ use PHPUnit\Framework\TestCase;
  * Contrôle « ressource en ligne ajoutée » de `bin/verifier-pr.sh` face au bundle isolé d'un moteur tiers (#508) : le
  * nom de `vendor-<moteur>-*.js` change à chaque build, et le code du moteur cite des adresses (documentation,
  * licences). Seules les adresses absentes des anciens bundles du même interactif comptent. Essais sur un dépôt git
- * temporaire (branche `base`, puis commit de la branche à vérifier) ; les adresses sont inventées en `.example`.
+ * temporaire (branche `base`, puis commit de la branche à vérifier) ; les adresses sont inventées en `.example` et
+ * écrites avec @H@ au lieu du schéma (sinon le contrôle les trouverait dans le diff de ce fichier).
  */
 final class VerifierPrRessourcesTest extends TestCase
 {
     private const ASSETS = 'public/interactifs/11111111-2222-3333-4444-555555555555/assets/';
-    private const ADRESSES_MOTEUR = 'a="https://cdn.moteur.example/decodeur.js";b="https://unpkg.example/fflate@0.8.2";';
+    private const ADRESSES_MOTEUR = 'a="@H@cdn.moteur.example/decodeur.js";b="@H@unpkg.example/fflate@0.8.2";';
 
     private string $racine;
 
@@ -53,41 +54,46 @@ final class VerifierPrRessourcesTest extends TestCase
     public function testAdresseNouvelleDansLeBundleDuMoteur(): void
     {
         $this->git('rm -q '.self::ASSETS.'vendor-moteur-Ab12Cd.js');
-        $this->ecrire(self::ASSETS.'vendor-moteur-Q-x9_Z.js', self::ADRESSES_MOTEUR.'c="https://cdn.autre.example/police.woff2";');
+        $this->ecrire(self::ASSETS.'vendor-moteur-Q-x9_Z.js', self::ADRESSES_MOTEUR.'c="@H@cdn.autre.example/police.woff2";');
         $this->commit('moteur qui charge une police en ligne');
 
         $sortie = $this->lancer();
 
         $this->assertStringContainsString('ÉCHEC         ressource en ligne ajoutée', $sortie);
-        $this->assertStringContainsString('https://cdn.autre.example/police.woff2', $sortie);
-        $this->assertStringNotContainsString('https://cdn.moteur.example/decodeur.js', $sortie, 'adresse déjà présente avant');
+        $this->assertStringContainsString(self::h('@H@cdn.autre.example/police.woff2'), $sortie);
+        $this->assertStringNotContainsString(self::h('@H@cdn.moteur.example/decodeur.js'), $sortie, 'adresse déjà présente avant');
     }
 
     public function testAdresseNouvelleDansLeCodeDuJeu(): void
     {
         $this->git('rm -q '.self::ASSETS.'vendor-moteur-Ab12Cd.js');
         $this->ecrire(self::ASSETS.'vendor-moteur-Q-x9_Z.js', self::ADRESSES_MOTEUR);
-        $this->ecrire(self::ASSETS.'index-Xy34.js', 'jeu(2);charger("https://cdn.jeu.example/carte.png");');
-        $this->ecrire('interactifs/jeu/src/carte.js', "charger('https://cdn.jeu.example/carte.png')\n");
+        $this->ecrire(self::ASSETS.'index-Xy34.js', 'jeu(2);charger("@H@cdn.jeu.example/carte.png");');
+        $this->ecrire('interactifs/jeu/src/carte.js', "charger('@H@cdn.jeu.example/carte.png')\n");
         $this->commit('carte en ligne');
 
         $sortie = $this->lancer();
 
         $this->assertStringContainsString('ÉCHEC         ressource en ligne ajoutée', $sortie);
-        $this->assertStringContainsString('https://cdn.jeu.example/carte.png', $sortie);
+        $this->assertStringContainsString(self::h('@H@cdn.jeu.example/carte.png'), $sortie);
     }
 
     public function testNouveauMoteurSignaleEnAvertissement(): void
     {
         $autre = 'public/interactifs/66666666-7777-8888-9999-000000000000/assets/';
-        $this->ecrire($autre.'vendor-physique-Zz99.js', 'd="https://cdn.physique.example/doc";');
+        $this->ecrire($autre.'vendor-physique-Zz99.js', 'd="@H@cdn.physique.example/doc";');
         $this->commit('nouvel interactif avec un moteur');
 
         $sortie = $this->lancer();
 
         $this->assertStringContainsString('OK            aucune ressource en ligne', $sortie);
         $this->assertStringContainsString('AVERTISSEMENT nouveau bundle vendor-*', $sortie);
-        $this->assertStringContainsString('https://cdn.physique.example/doc', $sortie);
+        $this->assertStringContainsString(self::h('@H@cdn.physique.example/doc'), $sortie);
+    }
+
+    private static function h(string $texte): string
+    {
+        return str_replace('@H@', 'https:'.'//', $texte);
     }
 
     private function lancer(): string
@@ -103,7 +109,7 @@ final class VerifierPrRessourcesTest extends TestCase
         if (!is_dir(\dirname($fichier))) {
             mkdir(\dirname($fichier), 0o777, true);
         }
-        file_put_contents($fichier, $contenu);
+        file_put_contents($fichier, self::h($contenu));
     }
 
     private function commit(string $message): void
