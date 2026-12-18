@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { VOYAGE_DU_MARCHE } from '../outils/schema.js';
 import { RAYON, avancer, obstaclesAuSol, pasPersonnage, sansObjetsRamasses, touche } from '../src/logique/deplacement.js';
 import {
     ECHELLE_LOIN, ECHELLE_PROCHE, PORTEE, aPortee, angleVers, autourDeMoi, echelleRepere, pointsPresents, texteDistance,
@@ -12,9 +13,9 @@ import {
 } from '../src/logique/carnet.js';
 
 const plan = JSON.parse(readFileSync(new URL('../src/scenes/marche/plan.json', import.meta.url)));
-const manifeste = JSON.parse(readFileSync(new URL('../public/navinum.json', import.meta.url)));
-// Voyage par défaut (lot 1) : Rosa derrière l'étal aux poissons, les citrons et l'amphore ; points nommés par emplacement
-const voyage = lireVoyage({ destinations: manifeste.configSchema.properties.destinations.default }, { marche: plan }, { parDefaut: 'marche' });
+// Voyage du lot 1 (le voyage par défaut jusqu'à #493) : Rosa derrière l'étal aux poissons, les citrons et l'amphore ;
+// points nommés par emplacement
+const voyage = lireVoyage({ destinations: VOYAGE_DU_MARCHE }, { marche: plan }, { parDefaut: 'marche' });
 const [destination] = voyage;
 const { points } = destination;
 const [PNJ, CITRONS, AMPHORE] = ['etal-poissons', 'devant-citrons', 'pres-fontaine'];
@@ -144,7 +145,7 @@ test('réglages : mouvements réduits de l’appareil sauf choix du joueur ; vit
     assert.ok(radiansParPixel(1) < radiansParPixel(5));
 });
 
-test('configuration : chaque texte de Rosa et des deux objets a une valeur par défaut dans le manifeste', () => {
+test('configuration : chaque texte de Rosa et des deux objets a une valeur dans le voyage du lot 1', () => {
     const rosa = points[0].donnees;
     for (const cle of ['nom', 'metier', 'replique']) assert.ok(rosa[cle], `pnj.${cle}`);
     assert.equal(rosa.dialogue.length, 2);

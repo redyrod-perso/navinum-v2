@@ -22,7 +22,8 @@ import { APPARENCES, APPARENCE_PAR_DEFAUT, FORMES, LIMITES } from '../src/logiqu
 
 const racine = new URL('../', import.meta.url);
 const dossier = new URL('src/scenes/', racine);
-const ordre = ['marche', 'village'];
+// Marseille d'abord (#493) : la scène proposée par défaut à une nouvelle destination
+const ordre = ['marseille', 'marche', 'village'];
 const ids = readdirSync(dossier, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
     .sort((a, b) => (ordre.indexOf(a) + 1 || 99) - (ordre.indexOf(b) + 1 || 99) || a.localeCompare(b));
 const plans = ids.map((id) => JSON.parse(readFileSync(new URL(`${id}/plan.json`, dossier))));
@@ -32,8 +33,8 @@ const choixParmi = (title, valeurs, libelles, extra = {}) => ({
     title, type: 'string', enum: valeurs, options: { enum_titles: libelles }, ...extra,
 });
 
-/** Voyage par défaut : celui du lot 1 (le marché, Rosa, les citrons et l'amphore), pour qu'un placement reste identique. */
-export const VOYAGE_PAR_DEFAUT = [{
+/** Voyage du lot 1 (le marché, Rosa, les citrons et l'amphore) : le voyage par défaut jusqu'à #493, gardé pour les tests. */
+export const VOYAGE_DU_MARCHE = [{
     scene: 'marche',
     titre: 'Le marché',
     accueil: 'Bienvenue sur la place du marché, au bord de la mer. Promène-toi entre les étals, parle aux marchands et remplis ton carnet de voyage.',
@@ -64,6 +65,164 @@ export const VOYAGE_PAR_DEFAUT = [{
         },
     ],
 }];
+
+/**
+ * Voyage par défaut (#493) : Marseille vers 1880, ses personnages et ses objets comme dans le jeu de données
+ * (data/jeux/worldtrip, parcours « marseille-1880 »), sans les missions (leurs solutions sont secrètes, le manifeste est
+ * public) : sans mission, tous les quartiers sont ouverts, on y découvre les monuments du carnet.
+ */
+export const VOYAGE_PAR_DEFAUT = [
+    {
+        scene: "marseille",
+        titre: "Marseille vers 1880",
+        accueil: "Bienvenue à Marseille, en 1880 ! Le Vieux-Port grouille de voiliers, de vapeurs et de marchands. Parle aux habitants et approche-toi des monuments : chacun ajoute sa page à ton carnet.",
+        pnj: [
+            {
+                emplacement: "marseille/embarcadere-hotel-de-ville",
+                nom: "Marco",
+                metier: "patron du ferry-boat",
+                apparence: "passeur",
+                replique: "Approche, approche ! Mon ferry-boat est tout neuf : il traverse le port de l'hôtel de ville à la place aux Huiles.",
+                choix: [
+                    "Il va vite ?",
+                    "Je préfère marcher."
+                ],
+                reponses: [
+                    "Quelques minutes, à la rame et au courant ! Plus besoin de faire tout le tour du port par le quai des Belges.",
+                    "Comme tu voudras ! Mais le tour du port, c'est long… Reviens quand tu veux."
+                ]
+            },
+            {
+                emplacement: "marseille/devant-facades",
+                nom: "Honoré",
+                metier: "restaurateur",
+                apparence: "restaurateur",
+                replique: "Ah, un voyageur ! Ce soir, mon restaurant sert la meilleure bouillabaisse du port. Encore faut-il que je fasse mes courses…",
+                choix: [
+                    "C'est quoi, la bouillabaisse ?",
+                    "Bon appétit !"
+                ],
+                reponses: [
+                    "Une soupe de pêcheurs : des poissons de roche cuits dans un bouillon d'huile d'olive, d'ail, de fenouil et de safran. On dit « quand ça bout, tu abaisses » le feu !",
+                    "Merci ! Repasse ce soir, je te garderai une assiette."
+                ]
+            },
+            {
+                emplacement: "marseille/bas-canebiere",
+                nom: "Baptistin",
+                metier: "cordier",
+                apparence: "cordier",
+                replique: "Je tresse le chanvre pour les cordages des navires, comme les cordiers d'ici depuis des siècles.",
+                choix: [
+                    "Le chanvre ?",
+                    "Bon courage !"
+                ],
+                reponses: [
+                    "Une plante aux fibres très solides. En provençal, on l'appelle « canebe » : c'est elle qui a donné son nom à la Canebière, où poussaient les champs de chanvre des cordiers.",
+                    "Merci ! Un navire sans cordage, c'est un navire qui ne part pas."
+                ]
+            },
+            {
+                emplacement: "marseille/halles-delacroix",
+                nom: "Rosa",
+                metier: "poissonnière",
+                apparence: "poissonniere",
+                replique: "Rascasses, rougets, girelles ! Tout frais pêché de cette nuit ! Sous les halles, mes poissons restent à l'ombre.",
+                choix: [
+                    "Pourquoi des halles ?",
+                    "Merci, Rosa !"
+                ],
+                reponses: [
+                    "Un marché couvert, c'est plus propre et plus frais qu'en plein soleil. Les halles Delacroix sont celles du poisson ; la halle des Capucins, à côté, celle des fruits et légumes.",
+                    "À ton service ! Et si un restaurateur te cherche des poissons de roche, tu sais où me trouver."
+                ]
+            },
+            {
+                emplacement: "marseille/halle-des-capucins",
+                nom: "Fanny",
+                metier: "marchande de légumes",
+                apparence: "marchande1880",
+                replique: "Fenouil, ail, tomates, herbes de Provence ! Tout vient des jardins autour de la ville.",
+                choix: [
+                    "La halle est ancienne ?",
+                    "Au revoir, Fanny !"
+                ],
+                reponses: [
+                    "Elle a été bâtie en 1837 : avant, on vendait dans la rue, sous la pluie comme sous le soleil !",
+                    "Au revoir ! Reviens quand tu veux, les légumes changent avec les saisons."
+                ]
+            },
+            {
+                emplacement: "marseille/consigne-sanitaire",
+                nom: "Monsieur Lazare",
+                metier: "officier de santé",
+                apparence: "officier",
+                replique: "Halte ! Ici, c'est la Consigne sanitaire. Aucun navire n'accoste à Marseille sans notre permission.",
+                choix: [
+                    "Pourquoi tant de prudence ?",
+                    "Je ne fais que passer."
+                ],
+                reponses: [
+                    "Pour ne pas revivre 1720 : un navire venu d'Orient, le Grand-Saint-Antoine, a apporté la peste. Des dizaines de milliers de Marseillais en sont morts.",
+                    "Passe donc, tu n'as pas l'air malade !"
+                ]
+            },
+            {
+                emplacement: "marseille/montee-des-accoules",
+                nom: "Titin",
+                metier: "portefaix",
+                apparence: "portefaix",
+                replique: "Je porte les sacs et les ballots du port jusqu'aux maisons du Panier. Tu vois, là-haut, la grande cathédrale en chantier ?",
+                choix: [
+                    "La Major ?",
+                    "Ça a l'air lourd !"
+                ],
+                reponses: [
+                    "Oui, la nouvelle Major ! On la construit depuis 1852. Son architecte, Espérandieu, a aussi bâti Notre-Dame-de-la-Garde, la Bonne Mère, sur sa colline.",
+                    "Ça l'est ! Mais un portefaix a de bonnes épaules."
+                ]
+            }
+        ],
+        objets: [
+            {
+                emplacement: "marseille/place-aux-huiles",
+                nom: "Les jarres de la place aux Huiles",
+                texte: "Sur cette place, on déchargeait et on vendait l'huile d'olive, d'où son nom. Depuis juin 1880, un ferry-boat y accoste, venu de l'hôtel de ville, en face : c'est une nouveauté, tout Marseille vient l'essayer !",
+                forme: "jarre"
+            },
+            {
+                emplacement: "marseille/etal-delacroix",
+                nom: "Une caisse de poissons de roche",
+                texte: "Rascasses, rougets, girelles : de petits poissons pêchés près des rochers de la côte. Trop pleins d'arêtes pour être vendus cher, ils sont parfaits pour la soupe des pêcheurs, la bouillabaisse.",
+                forme: "poissons"
+            },
+            {
+                emplacement: "marseille/etal-des-capucins",
+                nom: "Un panier de fenouil et d'ail",
+                texte: "Des légumes et des aromates des jardins des environs, vendus à la halle des Capucins. Cette halle couverte de Noailles a été bâtie en 1837 pour abriter les marchands de fruits et légumes.",
+                forme: "panier"
+            },
+            {
+                emplacement: "marseille/milieu-du-quai",
+                nom: "Une cagette d'oranges",
+                texte: "Débarquées ce matin d'un voilier venu d'Espagne. Sur le quai, on décharge tout ce que les navires apportent : oranges, café, épices, sacs de blé… Depuis l'ouverture du canal de Suez en 1869, les vapeurs arrivent aussi d'Orient.",
+                forme: "cagette"
+            },
+            {
+                emplacement: "marseille/quai-de-la-consigne",
+                nom: "Le registre de la Consigne",
+                texte: "Dans ce gros registre, les officiers de santé notent chaque navire qui arrive : son nom, d'où il vient, ses escales et la décision prise. Libre pratique : il peut décharger. Quarantaine : il reste isolé jusqu'à ce qu'on soit sûr que personne n'est malade.",
+                forme: "registre"
+            },
+            {
+                emplacement: "marseille/rue-des-muettes",
+                nom: "Un rouleau de cordage",
+                texte: "Un cordage de chanvre, tressé par les cordiers de la ville. Le chanvre (« canebe » en provençal) poussait autrefois là où passe aujourd'hui la Canebière.",
+                forme: "cordage"
+            }
+        ]
+    }
+];
 
 /** Emplacements de toutes les scènes réservés au `type` : valeur « scène/emplacement », libellé « Scène · libellé ». */
 function emplacements(type) {

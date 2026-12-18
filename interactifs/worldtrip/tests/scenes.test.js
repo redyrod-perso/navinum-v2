@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { VOYAGE_DU_MARCHE } from '../outils/schema.js';
 import { RAYON, obstaclesAuSol, pasPersonnage, touche } from '../src/logique/deplacement.js';
 import { PORTEE, RAYON_AUTOUR, aPortee } from '../src/logique/proximite.js';
 import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../src/logique/trajet.js';
@@ -220,8 +221,7 @@ test('costumes de 1880 (#493) : accessoires du personnage montrés aux seuls PNJ
 });
 
 test('lot 1 : Rosa et les deux objets sont replacés sur les emplacements du marché, aux mêmes endroits', () => {
-    const manifeste = JSON.parse(readFileSync(new URL('../public/navinum.json', import.meta.url)));
-    const [{ points }] = lireVoyage({ destinations: manifeste.configSchema.properties.destinations.default }, { marche: plan('marche') });
+    const [{ points }] = lireVoyage({ destinations: VOYAGE_DU_MARCHE }, { marche: plan('marche') });
     assert.deepEqual(points.map((p) => [p.id, p.type, p.x, p.z]), [['etal-poissons', 'pnj', -9, -0.4], ['devant-citrons', 'objet', 9, 2.4], ['pres-fontaine', 'objet', 3.2, -5.5]]);
     assert.equal(aPortee({ x: -9, z: 1.7 + RAYON + 0.01 }, points).id, 'etal-poissons');
     const obstacles = obstaclesDesPoints(points);

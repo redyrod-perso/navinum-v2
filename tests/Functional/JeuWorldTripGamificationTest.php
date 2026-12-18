@@ -17,7 +17,8 @@ use Symfony\Component\Clock\MockClock;
  * placements, deux voyages). Le jeu envoie `mission.terminee` à la fin de chaque mission, avant de quitter sa partie
  * solo ; le serveur reprend le résultat de la partie (`scoreSession`) : étapes (`total`), indices, `termine`.
  * XP : max(10, étapes × 15 − indices × 5), plus 20 sans indice ; médailles « Première mission » et « Mission sans
- * indice » (uniques).
+ * indice » (uniques). Carnet des monuments (#493) : `monuments.decouverts` quand la dernière page de monuments entre
+ * dans le carnet, médaille « Marseille 1880 » (unique) par une règle du manifeste, aucun XP.
  */
 class JeuWorldTripGamificationTest extends WebTestCase
 {
@@ -171,6 +172,33 @@ class JeuWorldTripGamificationTest extends WebTestCase
         $gains = $this->fin('marche', $rosa);
         $this->assertSame([35], self::points($gains), 'comme avec le compagnon : max(10, 3 × 15 − 2 × 5)');
         $this->assertSame(['Première mission'], self::medailles($gains));
+    }
+
+    /** Ce que le jeu envoie quand la dernière page de monuments entre dans le carnet (`signalerMonuments()`). */
+    private function monuments(string $scene, int $decouverts, int $total): array
+    {
+        $this->client->jsonRequest('POST', "/api/launch/{$this->lancements['marseille']}/events", ['type' => 'monuments.decouverts', 'payload' => [
+            'scene' => $scene, 'decouverts' => $decouverts, 'total' => $total,
+        ]], $this->enTetesJoueur($this->client, 'Lea'));
+        $this->assertResponseIsSuccessful();
+
+        return json_decode((string) $this->client->getResponse()->getContent(), true)['gamification'];
+    }
+
+    public function testTousLesMonumentsDeMarseilleDonnentLaMedailleUneFois(): void
+    {
+        // Pas tous, une autre scène, un voyage sans monuments : rien
+        foreach ([['marseille', 7, 8], ['village', 8, 8], ['marseille', 0, 0]] as [$scene, $decouverts, $total]) {
+            $gains = $this->monuments($scene, $decouverts, $total);
+            $this->assertSame([], $gains['medailles'], "$scene $decouverts/$total");
+            $this->assertSame([], $gains['xp']);
+        }
+
+        $gains = $this->monuments('marseille', 8, 8);
+        $this->assertSame(['Marseille 1880'], self::medailles($gains));
+        $this->assertSame([], $gains['xp'], 'une médaille, pas d’XP');
+        // Unique : une seule fois par visiteur
+        $this->assertSame([], $this->monuments('marseille', 8, 8)['medailles']);
     }
 
     public function testUneMissionPasFinieNeRapporteRien(): void

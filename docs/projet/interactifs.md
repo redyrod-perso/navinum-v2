@@ -1321,6 +1321,14 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   du quai). Textes historiques provisoires, à relire par le musée ; poisson aux halles Delacroix en attendant sa
   réponse. Tests : `JeuWorldTripMarseilleMissionsTest` (un scénario par mission, voyage cohérent avec la scène, aucun
   secret public). Manifeste 0.21.0. **Socle : rien.**
+- **Lot 7, partie 7/8 (#493, partie 2/2) : carnet des monuments, Marseille voyage par défaut**. Les `monuments` du plan
+  de la scène (huit à Marseille, chacun lié à un lieu nommé de #492) sont découverts avec leur lieu : leur page entre
+  dans l'onglet « Monuments n/N » du carnet (texte, « Le saviez-vous ? », « Voir sur la carte »). La dernière page du
+  voyage envoie l'événement `monuments.decouverts` `{ scene, decouverts, total }`, déclaré au manifeste : médaille
+  unique « Marseille 1880 » par une règle du manifeste (sans XP, non contrôlée par le serveur). Voyage par défaut
+  (`configSchema`) : Marseille vers 1880, ses PNJ et ses objets, sans les missions (secrètes) ; jeu de données :
+  Marseille premier parcours, le marché et le village restent. Textes provisoires, à relire par le musée. Tests :
+  `tests/monuments.test.js`, `JeuWorldTripGamificationTest`. Manifeste 0.22.0. **Socle : rien.**
 
 ### Emplacement des interactifs (#116)
 

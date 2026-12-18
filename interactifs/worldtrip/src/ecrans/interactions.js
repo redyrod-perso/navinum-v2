@@ -5,6 +5,7 @@
  */
 import { el } from '../affichage/dom.js';
 import { cleLieu, cleObjet, compteObjets } from '../logique/carnet.js';
+import { texteMedaille } from '../logique/monuments.js';
 import { RAYON_AUTOUR, texteDistance } from '../logique/proximite.js';
 import { ouvrirPanneau } from './panneau.js';
 
@@ -216,10 +217,51 @@ function onglets(liste) {
 }
 
 /**
- * Carnet de voyage : par destination, le lieu (visité ou non), les objets ramassés et des cases « à trouver » ; onglet
- * « Missions n/N » quand le voyage en a (#392 : `missions` = `missionsDuCarnet()`).
+ * Pages de monuments du carnet (#493, maquette « page de monument ») : une page à la fois, « ‹ » et « › » pour passer
+ * de l'une à l'autre, compteur « 3/8 ». Page découverte : lieu, nom, texte, « Le saviez-vous ? », ce qui reste pour la
+ * médaille et « Voir sur la carte » ; page à découvrir : son nom et le lieu où aller. `monuments` : monumentsDuCarnet() ;
+ * `voirSurLaCarte(page)` : une fonction qui ferme le carnet et ouvre la carte, ou null (pas de carte pour cette page).
+ * Commence par la première page découverte (sinon la première).
  */
-export function ouvrirCarnet(carnet, voyage, { garde, missions = null, surFermer }) {
+function pagesMonuments(monuments, voirSurLaCarte, fermer) {
+    const { pages, faites, total } = monuments;
+    let rang = Math.max(0, pages.findIndex((p) => p.decouvert));
+    const page = el('article', { class: 'wt-monument', 'aria-live': 'polite' });
+    const compteur = el('span', { class: 'wt-monument__compteur nv-petit' });
+    const precedente = el('button', { type: 'button', class: 'nv-bouton wt-monument__nav', 'aria-label': 'Page précédente', onclick: () => montrer(rang - 1) }, '‹');
+    const suivante = el('button', { type: 'button', class: 'nv-bouton wt-monument__nav', 'aria-label': 'Page suivante', onclick: () => montrer(rang + 1) }, '›');
+    function montrer(n) {
+        rang = (n + pages.length) % pages.length;
+        const p = pages[rang];
+        const m = p.monument;
+        const voir = p.decouvert ? voirSurLaCarte(p) : null;
+        compteur.textContent = `${rang + 1}/${pages.length}`;
+        page.replaceChildren(
+            el('p', { class: 'wt-monument__lieu nv-petit' }, `${m.lieuNom} · ${p.decouvert ? 'découvert' : 'à découvrir'}`),
+            el('h3', { class: 'wt-monument__nom' }, m.nom),
+            ...(p.decouvert
+                ? [
+                    el('p', {}, m.texte),
+                    m.saviez ? el('div', { class: 'wt-monument__saviez' }, el('strong', {}, 'Le saviez-vous ?'), el('p', {}, m.saviez)) : null,
+                ]
+                : [el('p', { class: 'nv-doux' }, `Approchez-vous de ce lieu (${m.lieuNom}${pages.some((x) => x.titre !== p.titre) ? `, ${p.titre}` : ''}) : sa page entrera dans votre carnet.`)]),
+            el('p', { class: 'wt-monument__medaille nv-petit' }, texteMedaille(faites, total)),
+            voir ? el('button', { type: 'button', class: 'nv-bouton wt-monument__voir', onclick: () => { fermer(); voir(); } }, 'Voir sur la carte') : null,
+        );
+    }
+    montrer(rang);
+    return [
+        el('div', { class: 'wt-monument__barre' }, precedente, compteur, suivante),
+        page,
+    ];
+}
+
+/**
+ * Carnet de voyage : par destination, le lieu (visité ou non), les objets ramassés et des cases « à trouver » ; onglet
+ * « Missions n/N » quand le voyage en a (#392 : `missions` = `missionsDuCarnet()`) ; onglet « Monuments n/N » quand
+ * ses scènes en ont (#493 : `monuments` = `monumentsDuCarnet()`, `voirSurLaCarte` : voir pagesMonuments()).
+ */
+export function ouvrirCarnet(carnet, voyage, { garde, missions = null, monuments = null, voirSurLaCarte = () => null, surFermer }) {
     const sections = voyage.map((destination) => {
         const visite = carnet.lieux.includes(cleLieu(destination));
         const objets = destination.points.filter((p) => p.type === 'objet');
@@ -244,11 +286,14 @@ export function ouvrirCarnet(carnet, voyage, { garde, missions = null, surFermer
         classe: 'wt-panneau--carnet',
         contenu: [
             // Seule la liste défile (3 destinations de 6 objets) : le titre, les onglets et « Fermer » restent visibles
-            ...(missions?.total
+            ...(missions?.total || monuments?.total
                 ? onglets([
                     { id: 'objets', titre: 'Objets', contenu: sections },
-                    { id: 'missions', titre: `Missions ${missions.faites}/${missions.total}`, contenu: listeMissions(missions) },
-                ])
+                    missions?.total ? { id: 'missions', titre: `Missions ${missions.faites}/${missions.total}`, contenu: listeMissions(missions) } : null,
+                    monuments?.total
+                        ? { id: 'monuments', titre: `Monuments ${monuments.faites}/${monuments.total}`, contenu: pagesMonuments(monuments, voirSurLaCarte, () => panneau.fermer()) }
+                        : null,
+                ].filter(Boolean))
                 : [el('div', { class: 'wt-carnet__liste' }, sections)]),
             garde ? null : el('p', { class: 'nv-petit nv-doux' }, 'Sans joueur connecté, le carnet n’est pas gardé après cette visite.'),
             el('div', { class: 'wt-panneau__actions' },

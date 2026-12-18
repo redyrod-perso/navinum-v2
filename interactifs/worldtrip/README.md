@@ -145,7 +145,8 @@ départ, ses emplacements, sa sortie et leurs chemins, et que le manifeste est �
   dans l'ordre. Chacune : `scene` (liste du catalogue), `titre` (vide : le nom de la scène), `accueil` (écran de
   chargement), `pnj` (0 à 4 : `emplacement`, `nom`, `metier`, `apparence`, `replique`, `choix` et `reponses`, 2
   chacun), `objets` (0 à 6 : `emplacement`, `nom`, `texte`, `forme`, `image` de la médiathèque, facultative : sinon le
-  dessin de la forme). Par défaut, le voyage du lot 1 (le marché, Rosa, les citrons et l'amphore, aux mêmes places).
+  dessin de la forme). Par défaut, le voyage du lot 1 (le marché, Rosa, les citrons et l'amphore, aux mêmes places) ;
+  **Marseille vers 1880 depuis #493** (voir « Lot 7, partie 7/8 (2/2) »).
 - **Emplacements** : une seule liste pour toutes les scènes, valeur `scène/emplacement`, libellé « Le marché · derrière
   l'étal aux poissons ». Pas de `oneOf` par scène : Navinum ne vérifie ni ne change en adresse absolue une image
   `navinum-media` placée dans un `oneOf` (voir le kit). Un emplacement d'une autre scène que celle de la destination
@@ -733,6 +734,39 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   voyage cohérent avec la scène, aucun secret public, jeu de données valide) ; `tests/marseille.test.js` (relief) ;
   `tests/scenes.test.js` (costumes, emplacements). Manifeste **0.21.0**.
 
+## Lot 7, partie 7/8 (2/2) : carnet des monuments, Marseille voyage par défaut (#493)
+
+- **Pages de monuments** : `monuments` du plan de la scène, `[{ id, lieu, nom, texte, saviez }]`, chacun lié à un lieu
+  nommé (`lieux`, #492). Un monument est **découvert avec son lieu** (à moins de 30 m) : rien de plus n'est gardé en
+  mémoire (version 5 inchangée). Un monument sans nom, sans texte, en double ou sur un lieu inconnu est ignoré
+  (`src/logique/monuments.js`).
+- **Marseille** : huit pages : fort Saint-Jean et tour du Fanal, fort Saint-Nicolas, Consigne sanitaire, hôtel de
+  ville, chantier de la Major, halles de Noailles, abbaye Saint-Victor et Four des navettes, et Notre-Dame-de-la-Garde,
+  silhouette au loin, découverte **du quai de Rive-Neuve**. Textes **provisoires** (anecdotes de #486), à relire par le
+  musée.
+- **Carnet** : onglet **« Monuments n/N »** (après « Objets » et « Missions »), une page à la fois (maquette, écran 5) :
+  « ‹ » et « › » (44 px, en haut, toujours visibles) et le compteur « 3/8 », puis le lieu et « découvert », le nom, le
+  texte, l'encart **« Le saviez-vous ? »**, « Encore 5 monuments pour la médaille « Marseille 1880 » » et **« Voir sur
+  la carte »** (ferme le carnet, ouvre la carte agrandie centrée sur le monument ; seulement dans la destination jouée).
+  Page à découvrir : son nom et le lieu où aller, sans le texte. Le carnet s'ouvre sur la première page découverte.
+  Pas d'image « Vue du jeu » pour l'instant (la maquette en montre une).
+- **Annonce** : « Lieu découvert : Consigne sanitaire. … Nouvelle page dans le carnet : La Consigne sanitaire
+  (monuments : 3 sur 8). »
+- **Médaille** : quand la dernière page du voyage entre dans le carnet, le jeu envoie **`monuments.decouverts`**
+  `{ scene, decouverts, total }` (une fois, au moment où le compte est complet) ; la règle du manifeste donne la médaille
+  unique **« Marseille 1880 »** (`scene == 'marseille' and total > 0 and decouverts >= total`), sans XP, annoncée si
+  Navinum la rend. Événement déclaré par le jeu, non contrôlé par le serveur (comme toute médaille hors `scoreSession`).
+- **Voyage par défaut** (`VOYAGE_PAR_DEFAUT` de `outils/schema.js`, d'où vient le `configSchema`) :
+  Marseille vers 1880, ses 7 PNJ et 6 objets comme dans le jeu de données, **sans les missions** (leurs solutions sont
+  secrètes et le manifeste est public) : tous les quartiers sont donc ouverts. Une nouvelle destination propose
+  Marseille d'abord. Le voyage du lot 1 reste `VOYAGE_DU_MARCHE` (tests). Une configuration sans destination valable
+  ouvre toujours le marché, vide (`SCENE_PAR_DEFAUT`) : un secours léger, dont le modèle est dans Git. Jeu de données : « Marseille vers 1880 » est
+  le premier parcours (`ordre: 1`), le marché et le village côtier restent au catalogue.
+- **Tests** : `tests/monuments.test.js` (monuments relus, pages du voyage, événement envoyé une seule fois, texte de la
+  médaille, huit pages de Marseille sur des lieux distincts, règle du manifeste, voyage par défaut) ;
+  `JeuWorldTripGamificationTest` (la médaille avec tous les monuments, une seule fois, rien pour un compte incomplet
+  ou une autre scène). Manifeste **0.22.0**.
+
 ## Organisation
 
 ```text
@@ -757,6 +791,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   repliques.js    phrases du compagnon par situation, sans répétition immédiate
   lointain.js     monuments lointains (#490) : homothétie de centre la caméra (sous la distance d'affichage, même
                   taille apparente), éclat de la statue dorée
+  monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille
   ferry.js        ferry-boat (#492) : plan relu, passeurs, traversée permise (quartiers fermés), mouvement du bateau,
                   places à bord
 src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obstacles, emplacements, texte, couleurs),

@@ -8,15 +8,19 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.21.0",
+  "version": "0.22.0",
   "editeur": "Navinum",
-  "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
+  "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (Marseille vers 1880 par défaut, un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage (objets, missions, pages des monuments découverts) et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
   "pointEntree": "index.html",
   "events": [
     {
       "type": "mission.terminee",
       "description": "Mission réussie (toutes ses étapes réglées), envoyée une fois par mission. Payload : { groupe, joueur, mission (identifiant) }. Le serveur reprend le résultat de la partie solo (scoreSession) : total (étapes), indices (demandés), termine."
+    },
+    {
+      "type": "monuments.decouverts",
+      "description": "Tous les monuments du voyage découverts (#493) : la dernière page de monument entre dans le carnet, envoyé une fois. Payload : { scene (identifiant de la scène), decouverts, total } (déclarés par le jeu, non contrôlés par le serveur)."
     }
   ],
   "gamification": {
@@ -45,6 +49,11 @@
           "medaille": "Mission sans indice",
           "evenement": "mission.terminee",
           "si": "termine and indices == 0"
+        },
+        {
+          "medaille": "Marseille 1880",
+          "evenement": "monuments.decouverts",
+          "si": "scene == 'marseille' and total > 0 and decouverts >= total"
         }
       ],
       "scoreSession": [
@@ -62,6 +71,12 @@
         "libelle": "Mission sans indice",
         "description": "Une mission de voyage réussie sans demander un seul indice.",
         "condition": "Réussir une mission sans aucun indice.",
+        "unique": true
+      },
+      {
+        "libelle": "Marseille 1880",
+        "description": "Tous les monuments du Vieux-Port de 1880 dans le carnet de voyage.",
+        "condition": "S'approcher de chaque monument de Marseille vers 1880 : sa page entre dans le carnet.",
         "unique": true
       }
     ]
@@ -177,19 +192,19 @@
               "title": "Scène",
               "type": "string",
               "enum": [
+                "marseille",
                 "marche",
-                "village",
-                "marseille"
+                "village"
               ],
               "options": {
                 "enum_titles": [
+                  "Le Vieux-Port",
                   "Le marché",
-                  "Le village côtier",
-                  "Le Vieux-Port"
+                  "Le village côtier"
                 ]
               },
               "description": "Le décor de la destination ; ses personnages et ses objets se placent sur ses emplacements.",
-              "default": "marche"
+              "default": "marseille"
             },
             "titre": {
               "title": "Titre de la destination",
@@ -228,23 +243,6 @@
                     "title": "Emplacement",
                     "type": "string",
                     "enum": [
-                      "marche/etal-poissons",
-                      "marche/devant-citrons",
-                      "marche/pres-fontaine",
-                      "marche/devant-olives",
-                      "marche/devant-epices",
-                      "marche/sous-arcade",
-                      "marche/bord-de-mer",
-                      "marche/pres-jarres",
-                      "marche/pres-caisses",
-                      "village/bout-ponton",
-                      "village/quai-barques",
-                      "village/sous-olivier",
-                      "village/porte-bleue",
-                      "village/pres-filets",
-                      "village/barque-a-terre",
-                      "village/debut-chemin",
-                      "village/banc-place",
                       "marseille/quai-poissonnieres",
                       "marseille/marche-cote-sud",
                       "marseille/marche-cote-nord",
@@ -264,27 +262,27 @@
                       "marseille/consigne-sanitaire",
                       "marseille/quai-de-la-consigne",
                       "marseille/montee-des-accoules",
-                      "marseille/rue-des-muettes"
+                      "marseille/rue-des-muettes",
+                      "marche/etal-poissons",
+                      "marche/devant-citrons",
+                      "marche/pres-fontaine",
+                      "marche/devant-olives",
+                      "marche/devant-epices",
+                      "marche/sous-arcade",
+                      "marche/bord-de-mer",
+                      "marche/pres-jarres",
+                      "marche/pres-caisses",
+                      "village/bout-ponton",
+                      "village/quai-barques",
+                      "village/sous-olivier",
+                      "village/porte-bleue",
+                      "village/pres-filets",
+                      "village/barque-a-terre",
+                      "village/debut-chemin",
+                      "village/banc-place"
                     ],
                     "options": {
                       "enum_titles": [
-                        "Le marché · derrière l'étal aux poissons",
-                        "Le marché · devant l'étal aux citrons",
-                        "Le marché · au bord de la fontaine, côté nord-est",
-                        "Le marché · devant l'étal aux olives",
-                        "Le marché · devant l'étal aux épices",
-                        "Le marché · sous l'arcade",
-                        "Le marché · au bord de l'eau, près du parapet",
-                        "Le marché · près des jarres",
-                        "Le marché · à côté des caisses",
-                        "Le village côtier · au bout du ponton",
-                        "Le village côtier · sur le quai, près des barques",
-                        "Le village côtier · à l'ombre de l'olivier",
-                        "Le village côtier · devant la maison aux volets bleus",
-                        "Le village côtier · près des filets qui sèchent",
-                        "Le village côtier · à côté de la barque tirée sur la grève",
-                        "Le village côtier · au début du chemin, entre les maisons",
-                        "Le village côtier · près du banc de la place",
                         "Le Vieux-Port · devant les étals des poissonnières",
                         "Le Vieux-Port · au bout du marché, côté rive sud",
                         "Le Vieux-Port · au bout du marché, côté Panier",
@@ -304,7 +302,24 @@
                         "Le Vieux-Port · devant la Consigne sanitaire",
                         "Le Vieux-Port · sur le quai, près de la Consigne sanitaire",
                         "Le Vieux-Port · dans la montée des Accoules (le Panier)",
-                        "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes"
+                        "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes",
+                        "Le marché · derrière l'étal aux poissons",
+                        "Le marché · devant l'étal aux citrons",
+                        "Le marché · au bord de la fontaine, côté nord-est",
+                        "Le marché · devant l'étal aux olives",
+                        "Le marché · devant l'étal aux épices",
+                        "Le marché · sous l'arcade",
+                        "Le marché · au bord de l'eau, près du parapet",
+                        "Le marché · près des jarres",
+                        "Le marché · à côté des caisses",
+                        "Le village côtier · au bout du ponton",
+                        "Le village côtier · sur le quai, près des barques",
+                        "Le village côtier · à l'ombre de l'olivier",
+                        "Le village côtier · devant la maison aux volets bleus",
+                        "Le village côtier · près des filets qui sèchent",
+                        "Le village côtier · à côté de la barque tirée sur la grève",
+                        "Le village côtier · au début du chemin, entre les maisons",
+                        "Le village côtier · près du banc de la place"
                       ]
                     },
                     "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
@@ -414,21 +429,6 @@
                     "title": "Emplacement",
                     "type": "string",
                     "enum": [
-                      "marche/devant-citrons",
-                      "marche/pres-fontaine",
-                      "marche/devant-olives",
-                      "marche/devant-epices",
-                      "marche/sous-arcade",
-                      "marche/bord-de-mer",
-                      "marche/pres-jarres",
-                      "marche/pres-caisses",
-                      "village/bout-ponton",
-                      "village/quai-barques",
-                      "village/sous-olivier",
-                      "village/pres-filets",
-                      "village/barque-a-terre",
-                      "village/banc-place",
-                      "village/pres-caisses",
                       "marseille/quai-poissonnieres",
                       "marseille/marche-cote-sud",
                       "marseille/marche-cote-nord",
@@ -448,25 +448,25 @@
                       "marseille/consigne-sanitaire",
                       "marseille/quai-de-la-consigne",
                       "marseille/montee-des-accoules",
-                      "marseille/rue-des-muettes"
+                      "marseille/rue-des-muettes",
+                      "marche/devant-citrons",
+                      "marche/pres-fontaine",
+                      "marche/devant-olives",
+                      "marche/devant-epices",
+                      "marche/sous-arcade",
+                      "marche/bord-de-mer",
+                      "marche/pres-jarres",
+                      "marche/pres-caisses",
+                      "village/bout-ponton",
+                      "village/quai-barques",
+                      "village/sous-olivier",
+                      "village/pres-filets",
+                      "village/barque-a-terre",
+                      "village/banc-place",
+                      "village/pres-caisses"
                     ],
                     "options": {
                       "enum_titles": [
-                        "Le marché · devant l'étal aux citrons",
-                        "Le marché · au bord de la fontaine, côté nord-est",
-                        "Le marché · devant l'étal aux olives",
-                        "Le marché · devant l'étal aux épices",
-                        "Le marché · sous l'arcade",
-                        "Le marché · au bord de l'eau, près du parapet",
-                        "Le marché · près des jarres",
-                        "Le marché · à côté des caisses",
-                        "Le village côtier · au bout du ponton",
-                        "Le village côtier · sur le quai, près des barques",
-                        "Le village côtier · à l'ombre de l'olivier",
-                        "Le village côtier · près des filets qui sèchent",
-                        "Le village côtier · à côté de la barque tirée sur la grève",
-                        "Le village côtier · près du banc de la place",
-                        "Le village côtier · à côté des caisses de poissons",
                         "Le Vieux-Port · devant les étals des poissonnières",
                         "Le Vieux-Port · au bout du marché, côté rive sud",
                         "Le Vieux-Port · au bout du marché, côté Panier",
@@ -486,7 +486,22 @@
                         "Le Vieux-Port · devant la Consigne sanitaire",
                         "Le Vieux-Port · sur le quai, près de la Consigne sanitaire",
                         "Le Vieux-Port · dans la montée des Accoules (le Panier)",
-                        "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes"
+                        "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes",
+                        "Le marché · devant l'étal aux citrons",
+                        "Le marché · au bord de la fontaine, côté nord-est",
+                        "Le marché · devant l'étal aux olives",
+                        "Le marché · devant l'étal aux épices",
+                        "Le marché · sous l'arcade",
+                        "Le marché · au bord de l'eau, près du parapet",
+                        "Le marché · près des jarres",
+                        "Le marché · à côté des caisses",
+                        "Le village côtier · au bout du ponton",
+                        "Le village côtier · sur le quai, près des barques",
+                        "Le village côtier · à l'ombre de l'olivier",
+                        "Le village côtier · près des filets qui sèchent",
+                        "Le village côtier · à côté de la barque tirée sur la grève",
+                        "Le village côtier · près du banc de la place",
+                        "Le village côtier · à côté des caisses de poissons"
                       ]
                     },
                     "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
@@ -573,23 +588,6 @@
                     "title": "Personnage qui confie la mission",
                     "type": "string",
                     "enum": [
-                      "marche/etal-poissons",
-                      "marche/devant-citrons",
-                      "marche/pres-fontaine",
-                      "marche/devant-olives",
-                      "marche/devant-epices",
-                      "marche/sous-arcade",
-                      "marche/bord-de-mer",
-                      "marche/pres-jarres",
-                      "marche/pres-caisses",
-                      "village/bout-ponton",
-                      "village/quai-barques",
-                      "village/sous-olivier",
-                      "village/porte-bleue",
-                      "village/pres-filets",
-                      "village/barque-a-terre",
-                      "village/debut-chemin",
-                      "village/banc-place",
                       "marseille/quai-poissonnieres",
                       "marseille/marche-cote-sud",
                       "marseille/marche-cote-nord",
@@ -609,27 +607,27 @@
                       "marseille/consigne-sanitaire",
                       "marseille/quai-de-la-consigne",
                       "marseille/montee-des-accoules",
-                      "marseille/rue-des-muettes"
+                      "marseille/rue-des-muettes",
+                      "marche/etal-poissons",
+                      "marche/devant-citrons",
+                      "marche/pres-fontaine",
+                      "marche/devant-olives",
+                      "marche/devant-epices",
+                      "marche/sous-arcade",
+                      "marche/bord-de-mer",
+                      "marche/pres-jarres",
+                      "marche/pres-caisses",
+                      "village/bout-ponton",
+                      "village/quai-barques",
+                      "village/sous-olivier",
+                      "village/porte-bleue",
+                      "village/pres-filets",
+                      "village/barque-a-terre",
+                      "village/debut-chemin",
+                      "village/banc-place"
                     ],
                     "options": {
                       "enum_titles": [
-                        "Le marché · derrière l'étal aux poissons",
-                        "Le marché · devant l'étal aux citrons",
-                        "Le marché · au bord de la fontaine, côté nord-est",
-                        "Le marché · devant l'étal aux olives",
-                        "Le marché · devant l'étal aux épices",
-                        "Le marché · sous l'arcade",
-                        "Le marché · au bord de l'eau, près du parapet",
-                        "Le marché · près des jarres",
-                        "Le marché · à côté des caisses",
-                        "Le village côtier · au bout du ponton",
-                        "Le village côtier · sur le quai, près des barques",
-                        "Le village côtier · à l'ombre de l'olivier",
-                        "Le village côtier · devant la maison aux volets bleus",
-                        "Le village côtier · près des filets qui sèchent",
-                        "Le village côtier · à côté de la barque tirée sur la grève",
-                        "Le village côtier · au début du chemin, entre les maisons",
-                        "Le village côtier · près du banc de la place",
                         "Le Vieux-Port · devant les étals des poissonnières",
                         "Le Vieux-Port · au bout du marché, côté rive sud",
                         "Le Vieux-Port · au bout du marché, côté Panier",
@@ -649,7 +647,24 @@
                         "Le Vieux-Port · devant la Consigne sanitaire",
                         "Le Vieux-Port · sur le quai, près de la Consigne sanitaire",
                         "Le Vieux-Port · dans la montée des Accoules (le Panier)",
-                        "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes"
+                        "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes",
+                        "Le marché · derrière l'étal aux poissons",
+                        "Le marché · devant l'étal aux citrons",
+                        "Le marché · au bord de la fontaine, côté nord-est",
+                        "Le marché · devant l'étal aux olives",
+                        "Le marché · devant l'étal aux épices",
+                        "Le marché · sous l'arcade",
+                        "Le marché · au bord de l'eau, près du parapet",
+                        "Le marché · près des jarres",
+                        "Le marché · à côté des caisses",
+                        "Le village côtier · au bout du ponton",
+                        "Le village côtier · sur le quai, près des barques",
+                        "Le village côtier · à l'ombre de l'olivier",
+                        "Le village côtier · devant la maison aux volets bleus",
+                        "Le village côtier · près des filets qui sèchent",
+                        "Le village côtier · à côté de la barque tirée sur la grève",
+                        "Le village côtier · au début du chemin, entre les maisons",
+                        "Le village côtier · près du banc de la place"
                       ]
                     },
                     "description": "L'emplacement d'un personnage de cette destination."
@@ -720,24 +735,6 @@
                           "type": "string",
                           "enum": [
                             "",
-                            "marche/etal-poissons",
-                            "marche/devant-citrons",
-                            "marche/pres-fontaine",
-                            "marche/devant-olives",
-                            "marche/devant-epices",
-                            "marche/sous-arcade",
-                            "marche/bord-de-mer",
-                            "marche/pres-jarres",
-                            "marche/pres-caisses",
-                            "village/bout-ponton",
-                            "village/quai-barques",
-                            "village/sous-olivier",
-                            "village/porte-bleue",
-                            "village/pres-filets",
-                            "village/barque-a-terre",
-                            "village/debut-chemin",
-                            "village/banc-place",
-                            "village/pres-caisses",
                             "marseille/quai-poissonnieres",
                             "marseille/marche-cote-sud",
                             "marseille/marche-cote-nord",
@@ -757,29 +754,29 @@
                             "marseille/consigne-sanitaire",
                             "marseille/quai-de-la-consigne",
                             "marseille/montee-des-accoules",
-                            "marseille/rue-des-muettes"
+                            "marseille/rue-des-muettes",
+                            "marche/etal-poissons",
+                            "marche/devant-citrons",
+                            "marche/pres-fontaine",
+                            "marche/devant-olives",
+                            "marche/devant-epices",
+                            "marche/sous-arcade",
+                            "marche/bord-de-mer",
+                            "marche/pres-jarres",
+                            "marche/pres-caisses",
+                            "village/bout-ponton",
+                            "village/quai-barques",
+                            "village/sous-olivier",
+                            "village/porte-bleue",
+                            "village/pres-filets",
+                            "village/barque-a-terre",
+                            "village/debut-chemin",
+                            "village/banc-place",
+                            "village/pres-caisses"
                           ],
                           "options": {
                             "enum_titles": [
                               "Le personnage qui confie la mission",
-                              "Le marché · derrière l'étal aux poissons",
-                              "Le marché · devant l'étal aux citrons",
-                              "Le marché · au bord de la fontaine, côté nord-est",
-                              "Le marché · devant l'étal aux olives",
-                              "Le marché · devant l'étal aux épices",
-                              "Le marché · sous l'arcade",
-                              "Le marché · au bord de l'eau, près du parapet",
-                              "Le marché · près des jarres",
-                              "Le marché · à côté des caisses",
-                              "Le village côtier · au bout du ponton",
-                              "Le village côtier · sur le quai, près des barques",
-                              "Le village côtier · à l'ombre de l'olivier",
-                              "Le village côtier · devant la maison aux volets bleus",
-                              "Le village côtier · près des filets qui sèchent",
-                              "Le village côtier · à côté de la barque tirée sur la grève",
-                              "Le village côtier · au début du chemin, entre les maisons",
-                              "Le village côtier · près du banc de la place",
-                              "Le village côtier · à côté des caisses de poissons",
                               "Le Vieux-Port · devant les étals des poissonnières",
                               "Le Vieux-Port · au bout du marché, côté rive sud",
                               "Le Vieux-Port · au bout du marché, côté Panier",
@@ -799,7 +796,25 @@
                               "Le Vieux-Port · devant la Consigne sanitaire",
                               "Le Vieux-Port · sur le quai, près de la Consigne sanitaire",
                               "Le Vieux-Port · dans la montée des Accoules (le Panier)",
-                              "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes"
+                              "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes",
+                              "Le marché · derrière l'étal aux poissons",
+                              "Le marché · devant l'étal aux citrons",
+                              "Le marché · au bord de la fontaine, côté nord-est",
+                              "Le marché · devant l'étal aux olives",
+                              "Le marché · devant l'étal aux épices",
+                              "Le marché · sous l'arcade",
+                              "Le marché · au bord de l'eau, près du parapet",
+                              "Le marché · près des jarres",
+                              "Le marché · à côté des caisses",
+                              "Le village côtier · au bout du ponton",
+                              "Le village côtier · sur le quai, près des barques",
+                              "Le village côtier · à l'ombre de l'olivier",
+                              "Le village côtier · devant la maison aux volets bleus",
+                              "Le village côtier · près des filets qui sèchent",
+                              "Le village côtier · à côté de la barque tirée sur la grève",
+                              "Le village côtier · au début du chemin, entre les maisons",
+                              "Le village côtier · près du banc de la place",
+                              "Le village côtier · à côté des caisses de poissons"
                             ]
                           },
                           "description": "Le personnage (quiz, dialogue, collecte) ou l'objet (quiz) de cette destination devant lequel l'étape se joue. Vide : le personnage qui confie la mission. Collecte : le personnage à qui rapporter l'objet. Un objet déjà mis dans le carnet : l'étape se joue avec le personnage de la mission.",
@@ -870,21 +885,6 @@
                                 "title": "Objet",
                                 "type": "string",
                                 "enum": [
-                                  "marche/devant-citrons",
-                                  "marche/pres-fontaine",
-                                  "marche/devant-olives",
-                                  "marche/devant-epices",
-                                  "marche/sous-arcade",
-                                  "marche/bord-de-mer",
-                                  "marche/pres-jarres",
-                                  "marche/pres-caisses",
-                                  "village/bout-ponton",
-                                  "village/quai-barques",
-                                  "village/sous-olivier",
-                                  "village/pres-filets",
-                                  "village/barque-a-terre",
-                                  "village/banc-place",
-                                  "village/pres-caisses",
                                   "marseille/quai-poissonnieres",
                                   "marseille/marche-cote-sud",
                                   "marseille/marche-cote-nord",
@@ -904,25 +904,25 @@
                                   "marseille/consigne-sanitaire",
                                   "marseille/quai-de-la-consigne",
                                   "marseille/montee-des-accoules",
-                                  "marseille/rue-des-muettes"
+                                  "marseille/rue-des-muettes",
+                                  "marche/devant-citrons",
+                                  "marche/pres-fontaine",
+                                  "marche/devant-olives",
+                                  "marche/devant-epices",
+                                  "marche/sous-arcade",
+                                  "marche/bord-de-mer",
+                                  "marche/pres-jarres",
+                                  "marche/pres-caisses",
+                                  "village/bout-ponton",
+                                  "village/quai-barques",
+                                  "village/sous-olivier",
+                                  "village/pres-filets",
+                                  "village/barque-a-terre",
+                                  "village/banc-place",
+                                  "village/pres-caisses"
                                 ],
                                 "options": {
                                   "enum_titles": [
-                                    "Le marché · devant l'étal aux citrons",
-                                    "Le marché · au bord de la fontaine, côté nord-est",
-                                    "Le marché · devant l'étal aux olives",
-                                    "Le marché · devant l'étal aux épices",
-                                    "Le marché · sous l'arcade",
-                                    "Le marché · au bord de l'eau, près du parapet",
-                                    "Le marché · près des jarres",
-                                    "Le marché · à côté des caisses",
-                                    "Le village côtier · au bout du ponton",
-                                    "Le village côtier · sur le quai, près des barques",
-                                    "Le village côtier · à l'ombre de l'olivier",
-                                    "Le village côtier · près des filets qui sèchent",
-                                    "Le village côtier · à côté de la barque tirée sur la grève",
-                                    "Le village côtier · près du banc de la place",
-                                    "Le village côtier · à côté des caisses de poissons",
                                     "Le Vieux-Port · devant les étals des poissonnières",
                                     "Le Vieux-Port · au bout du marché, côté rive sud",
                                     "Le Vieux-Port · au bout du marché, côté Panier",
@@ -942,7 +942,22 @@
                                     "Le Vieux-Port · devant la Consigne sanitaire",
                                     "Le Vieux-Port · sur le quai, près de la Consigne sanitaire",
                                     "Le Vieux-Port · dans la montée des Accoules (le Panier)",
-                                    "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes"
+                                    "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes",
+                                    "Le marché · devant l'étal aux citrons",
+                                    "Le marché · au bord de la fontaine, côté nord-est",
+                                    "Le marché · devant l'étal aux olives",
+                                    "Le marché · devant l'étal aux épices",
+                                    "Le marché · sous l'arcade",
+                                    "Le marché · au bord de l'eau, près du parapet",
+                                    "Le marché · près des jarres",
+                                    "Le marché · à côté des caisses",
+                                    "Le village côtier · au bout du ponton",
+                                    "Le village côtier · sur le quai, près des barques",
+                                    "Le village côtier · à l'ombre de l'olivier",
+                                    "Le village côtier · près des filets qui sèchent",
+                                    "Le village côtier · à côté de la barque tirée sur la grève",
+                                    "Le village côtier · près du banc de la place",
+                                    "Le village côtier · à côté des caisses de poissons"
                                   ]
                                 },
                                 "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
@@ -971,21 +986,6 @@
                               "2",
                               "3",
                               "4",
-                              "marche/devant-citrons",
-                              "marche/pres-fontaine",
-                              "marche/devant-olives",
-                              "marche/devant-epices",
-                              "marche/sous-arcade",
-                              "marche/bord-de-mer",
-                              "marche/pres-jarres",
-                              "marche/pres-caisses",
-                              "village/bout-ponton",
-                              "village/quai-barques",
-                              "village/sous-olivier",
-                              "village/pres-filets",
-                              "village/barque-a-terre",
-                              "village/banc-place",
-                              "village/pres-caisses",
                               "marseille/quai-poissonnieres",
                               "marseille/marche-cote-sud",
                               "marseille/marche-cote-nord",
@@ -1005,7 +1005,22 @@
                               "marseille/consigne-sanitaire",
                               "marseille/quai-de-la-consigne",
                               "marseille/montee-des-accoules",
-                              "marseille/rue-des-muettes"
+                              "marseille/rue-des-muettes",
+                              "marche/devant-citrons",
+                              "marche/pres-fontaine",
+                              "marche/devant-olives",
+                              "marche/devant-epices",
+                              "marche/sous-arcade",
+                              "marche/bord-de-mer",
+                              "marche/pres-jarres",
+                              "marche/pres-caisses",
+                              "village/bout-ponton",
+                              "village/quai-barques",
+                              "village/sous-olivier",
+                              "village/pres-filets",
+                              "village/barque-a-terre",
+                              "village/banc-place",
+                              "village/pres-caisses"
                             ],
                             "options": {
                               "enum_titles": [
@@ -1013,21 +1028,6 @@
                                 "Choix 2",
                                 "Choix 3",
                                 "Choix 4",
-                                "Objet : Le marché · devant l'étal aux citrons",
-                                "Objet : Le marché · au bord de la fontaine, côté nord-est",
-                                "Objet : Le marché · devant l'étal aux olives",
-                                "Objet : Le marché · devant l'étal aux épices",
-                                "Objet : Le marché · sous l'arcade",
-                                "Objet : Le marché · au bord de l'eau, près du parapet",
-                                "Objet : Le marché · près des jarres",
-                                "Objet : Le marché · à côté des caisses",
-                                "Objet : Le village côtier · au bout du ponton",
-                                "Objet : Le village côtier · sur le quai, près des barques",
-                                "Objet : Le village côtier · à l'ombre de l'olivier",
-                                "Objet : Le village côtier · près des filets qui sèchent",
-                                "Objet : Le village côtier · à côté de la barque tirée sur la grève",
-                                "Objet : Le village côtier · près du banc de la place",
-                                "Objet : Le village côtier · à côté des caisses de poissons",
                                 "Objet : Le Vieux-Port · devant les étals des poissonnières",
                                 "Objet : Le Vieux-Port · au bout du marché, côté rive sud",
                                 "Objet : Le Vieux-Port · au bout du marché, côté Panier",
@@ -1047,7 +1047,22 @@
                                 "Objet : Le Vieux-Port · devant la Consigne sanitaire",
                                 "Objet : Le Vieux-Port · sur le quai, près de la Consigne sanitaire",
                                 "Objet : Le Vieux-Port · dans la montée des Accoules (le Panier)",
-                                "Objet : Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes"
+                                "Objet : Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes",
+                                "Objet : Le marché · devant l'étal aux citrons",
+                                "Objet : Le marché · au bord de la fontaine, côté nord-est",
+                                "Objet : Le marché · devant l'étal aux olives",
+                                "Objet : Le marché · devant l'étal aux épices",
+                                "Objet : Le marché · sous l'arcade",
+                                "Objet : Le marché · au bord de l'eau, près du parapet",
+                                "Objet : Le marché · près des jarres",
+                                "Objet : Le marché · à côté des caisses",
+                                "Objet : Le village côtier · au bout du ponton",
+                                "Objet : Le village côtier · sur le quai, près des barques",
+                                "Objet : Le village côtier · à l'ombre de l'olivier",
+                                "Objet : Le village côtier · près des filets qui sèchent",
+                                "Objet : Le village côtier · à côté de la barque tirée sur la grève",
+                                "Objet : Le village côtier · près du banc de la place",
+                                "Objet : Le village côtier · à côté des caisses de poissons"
                               ]
                             }
                           },
@@ -1103,38 +1118,152 @@
         },
         "default": [
           {
-            "scene": "marche",
-            "titre": "Le marché",
-            "accueil": "Bienvenue sur la place du marché, au bord de la mer. Promène-toi entre les étals, parle aux marchands et remplis ton carnet de voyage.",
+            "scene": "marseille",
+            "titre": "Marseille vers 1880",
+            "accueil": "Bienvenue à Marseille, en 1880 ! Le Vieux-Port grouille de voiliers, de vapeurs et de marchands. Parle aux habitants et approche-toi des monuments : chacun ajoute sa page à ton carnet.",
             "pnj": [
               {
-                "emplacement": "marche/etal-poissons",
-                "nom": "Rosa",
-                "metier": "marchande de poissons",
-                "apparence": "marchande",
-                "replique": "Bonjour ! Mes sardines ont été pêchées cette nuit, juste là, dans la baie. Tu veux savoir comment on les attrape ?",
+                "emplacement": "marseille/embarcadere-hotel-de-ville",
+                "nom": "Marco",
+                "metier": "patron du ferry-boat",
+                "apparence": "passeur",
+                "replique": "Approche, approche ! Mon ferry-boat est tout neuf : il traverse le port de l'hôtel de ville à la place aux Huiles.",
                 "choix": [
-                  "Oui, comment faites-vous ?",
-                  "Non merci, je regarde seulement."
+                  "Il va vite ?",
+                  "Je préfère marcher."
                 ],
                 "reponses": [
-                  "Les pêcheurs sortent avant l'aube avec un grand filet tendu entre deux barques. Les sardines vivent en bancs : quand on en trouve une, on en trouve mille !",
-                  "Regarde, regarde ! Et va voir les citrons de mon voisin : on les presse sur les sardines grillées."
+                  "Quelques minutes, à la rame et au courant ! Plus besoin de faire tout le tour du port par le quai des Belges.",
+                  "Comme tu voudras ! Mais le tour du port, c'est long… Reviens quand tu veux."
+                ]
+              },
+              {
+                "emplacement": "marseille/devant-facades",
+                "nom": "Honoré",
+                "metier": "restaurateur",
+                "apparence": "restaurateur",
+                "replique": "Ah, un voyageur ! Ce soir, mon restaurant sert la meilleure bouillabaisse du port. Encore faut-il que je fasse mes courses…",
+                "choix": [
+                  "C'est quoi, la bouillabaisse ?",
+                  "Bon appétit !"
+                ],
+                "reponses": [
+                  "Une soupe de pêcheurs : des poissons de roche cuits dans un bouillon d'huile d'olive, d'ail, de fenouil et de safran. On dit « quand ça bout, tu abaisses » le feu !",
+                  "Merci ! Repasse ce soir, je te garderai une assiette."
+                ]
+              },
+              {
+                "emplacement": "marseille/bas-canebiere",
+                "nom": "Baptistin",
+                "metier": "cordier",
+                "apparence": "cordier",
+                "replique": "Je tresse le chanvre pour les cordages des navires, comme les cordiers d'ici depuis des siècles.",
+                "choix": [
+                  "Le chanvre ?",
+                  "Bon courage !"
+                ],
+                "reponses": [
+                  "Une plante aux fibres très solides. En provençal, on l'appelle « canebe » : c'est elle qui a donné son nom à la Canebière, où poussaient les champs de chanvre des cordiers.",
+                  "Merci ! Un navire sans cordage, c'est un navire qui ne part pas."
+                ]
+              },
+              {
+                "emplacement": "marseille/halles-delacroix",
+                "nom": "Rosa",
+                "metier": "poissonnière",
+                "apparence": "poissonniere",
+                "replique": "Rascasses, rougets, girelles ! Tout frais pêché de cette nuit ! Sous les halles, mes poissons restent à l'ombre.",
+                "choix": [
+                  "Pourquoi des halles ?",
+                  "Merci, Rosa !"
+                ],
+                "reponses": [
+                  "Un marché couvert, c'est plus propre et plus frais qu'en plein soleil. Les halles Delacroix sont celles du poisson ; la halle des Capucins, à côté, celle des fruits et légumes.",
+                  "À ton service ! Et si un restaurateur te cherche des poissons de roche, tu sais où me trouver."
+                ]
+              },
+              {
+                "emplacement": "marseille/halle-des-capucins",
+                "nom": "Fanny",
+                "metier": "marchande de légumes",
+                "apparence": "marchande1880",
+                "replique": "Fenouil, ail, tomates, herbes de Provence ! Tout vient des jardins autour de la ville.",
+                "choix": [
+                  "La halle est ancienne ?",
+                  "Au revoir, Fanny !"
+                ],
+                "reponses": [
+                  "Elle a été bâtie en 1837 : avant, on vendait dans la rue, sous la pluie comme sous le soleil !",
+                  "Au revoir ! Reviens quand tu veux, les légumes changent avec les saisons."
+                ]
+              },
+              {
+                "emplacement": "marseille/consigne-sanitaire",
+                "nom": "Monsieur Lazare",
+                "metier": "officier de santé",
+                "apparence": "officier",
+                "replique": "Halte ! Ici, c'est la Consigne sanitaire. Aucun navire n'accoste à Marseille sans notre permission.",
+                "choix": [
+                  "Pourquoi tant de prudence ?",
+                  "Je ne fais que passer."
+                ],
+                "reponses": [
+                  "Pour ne pas revivre 1720 : un navire venu d'Orient, le Grand-Saint-Antoine, a apporté la peste. Des dizaines de milliers de Marseillais en sont morts.",
+                  "Passe donc, tu n'as pas l'air malade !"
+                ]
+              },
+              {
+                "emplacement": "marseille/montee-des-accoules",
+                "nom": "Titin",
+                "metier": "portefaix",
+                "apparence": "portefaix",
+                "replique": "Je porte les sacs et les ballots du port jusqu'aux maisons du Panier. Tu vois, là-haut, la grande cathédrale en chantier ?",
+                "choix": [
+                  "La Major ?",
+                  "Ça a l'air lourd !"
+                ],
+                "reponses": [
+                  "Oui, la nouvelle Major ! On la construit depuis 1852. Son architecte, Espérandieu, a aussi bâti Notre-Dame-de-la-Garde, la Bonne Mère, sur sa colline.",
+                  "Ça l'est ! Mais un portefaix a de bonnes épaules."
                 ]
               }
             ],
             "objets": [
               {
-                "emplacement": "marche/devant-citrons",
-                "nom": "Les citrons de Menton",
-                "texte": "Ces citrons poussent au bord de la Méditerranée, là où il ne gèle presque jamais. Leur peau épaisse est très parfumée : on la râpe dans les gâteaux et les sauces. Chaque hiver, la ville de Menton leur consacre une grande fête.",
+                "emplacement": "marseille/place-aux-huiles",
+                "nom": "Les jarres de la place aux Huiles",
+                "texte": "Sur cette place, on déchargeait et on vendait l'huile d'olive, d'où son nom. Depuis juin 1880, un ferry-boat y accoste, venu de l'hôtel de ville, en face : c'est une nouveauté, tout Marseille vient l'essayer !",
+                "forme": "jarre"
+              },
+              {
+                "emplacement": "marseille/etal-delacroix",
+                "nom": "Une caisse de poissons de roche",
+                "texte": "Rascasses, rougets, girelles : de petits poissons pêchés près des rochers de la côte. Trop pleins d'arêtes pour être vendus cher, ils sont parfaits pour la soupe des pêcheurs, la bouillabaisse.",
+                "forme": "poissons"
+              },
+              {
+                "emplacement": "marseille/etal-des-capucins",
+                "nom": "Un panier de fenouil et d'ail",
+                "texte": "Des légumes et des aromates des jardins des environs, vendus à la halle des Capucins. Cette halle couverte de Noailles a été bâtie en 1837 pour abriter les marchands de fruits et légumes.",
+                "forme": "panier"
+              },
+              {
+                "emplacement": "marseille/milieu-du-quai",
+                "nom": "Une cagette d'oranges",
+                "texte": "Débarquées ce matin d'un voilier venu d'Espagne. Sur le quai, on décharge tout ce que les navires apportent : oranges, café, épices, sacs de blé… Depuis l'ouverture du canal de Suez en 1869, les vapeurs arrivent aussi d'Orient.",
                 "forme": "cagette"
               },
               {
-                "emplacement": "marche/pres-fontaine",
-                "nom": "Une amphore d'huile d'olive",
-                "texte": "Depuis l'Antiquité, on transporte l'huile, le vin et le grain dans des amphores en terre cuite. Les Grecs et les Romains en chargeaient des milliers dans leurs bateaux. L'olivier pousse tout autour de la Méditerranée.",
-                "forme": "amphore"
+                "emplacement": "marseille/quai-de-la-consigne",
+                "nom": "Le registre de la Consigne",
+                "texte": "Dans ce gros registre, les officiers de santé notent chaque navire qui arrive : son nom, d'où il vient, ses escales et la décision prise. Libre pratique : il peut décharger. Quarantaine : il reste isolé jusqu'à ce qu'on soit sûr que personne n'est malade.",
+                "forme": "registre"
+              },
+              {
+                "emplacement": "marseille/rue-des-muettes",
+                "nom": "Un rouleau de cordage",
+                "texte": "Un cordage de chanvre, tressé par les cordiers de la ville. Le chanvre (« canebe » en provençal) poussait autrefois là où passe aujourd'hui la Canebière.",
+                "forme": "cordage"
               }
             ]
           }

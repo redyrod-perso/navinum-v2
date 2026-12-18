@@ -171,9 +171,10 @@ function ligneVoyage(l, surVoyager) {
 /**
  * Ouvre la carte agrandie. `etat` : comme la mini-carte ; `destinations` : destinationsRapides() ; `titre` : celui de
  * la destination ; `surVoyager(lieu)` : voyage rapide choisi (le panneau est déjà fermé) ; `surFermer()`.
- * `voyageDabord` : le focus va au premier lieu de la liste plutôt qu'au plan.
+ * `voyageDabord` : le focus va au premier lieu de la liste plutôt qu'au plan. `centre` ({ x, z }, #493) : le plan
+ * s'ouvre centré là plutôt que sur le joueur (page de monument du carnet).
  */
-export function ouvrirCarte(carte, url, { etat, destinations, titre, tactile, surVoyager, surFermer, voyageDabord = false }) {
+export function ouvrirCarte(carte, url, { etat, destinations, titre, tactile, surVoyager, surFermer, voyageDabord = false, centre = null }) {
     const dessin = dessinCarte(carte, url, { noms: true });
     let c = null;
     let choisi = null;
@@ -181,8 +182,9 @@ export function ouvrirCarte(carte, url, { etat, destinations, titre, tactile, su
     const cadreInitial = () => {
         const largeur = dessin.svg.clientWidth || 1;
         const hauteur = dessin.svg.clientHeight || largeur;
-        // Le joueur au milieu, environ 700 m de large : le bassin et le quartier autour
-        return cadreDe(carte, etat.joueur, 700, hauteur / largeur, { borner: true });
+        // Le joueur (ou `centre`, la page de monument du carnet, #493) au milieu, environ 700 m de large : le bassin et
+        // le quartier autour
+        return cadreDe(carte, centre ?? etat.joueur, 700, hauteur / largeur, { borner: true });
     };
     const zoom = (facteur, pivot) => { c = zoomer(carte, c, facteur, pivot); poser(); };
     const plus = el('button', { type: 'button', class: 'nv-bouton wt-carte__zoom', 'aria-label': 'Rapprocher', onclick: () => zoom(1 / 1.5) }, '+');

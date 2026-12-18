@@ -68,6 +68,7 @@ import { tireur } from './logique/repliques.js';
 import {
     lireQuartiers, quartierFermeProche, quartiersFermes, texteChargementQuartier, texteFerme,
 } from './logique/quartiers.js';
+import { EVENEMENT as EVENEMENT_MONUMENTS, monumentsDuCarnet, pagesNouvelles } from './logique/monuments.js';
 import { altitudeRepere, lireVoyage } from './logique/voyage.js';
 import {
     commencerMission, demanderIndice, epreuveFinie, preparerPartie, quitterPartie, repondre, reprendrePartie, signalerFin,
@@ -573,14 +574,27 @@ function decouvrirAutour({ annoncer: dire = true } = {}) {
     if (!nouveaux.length) return;
     jeu.carnet = decouvrir(jeu.carnet, ici(), nouveaux, jeu.voyage);
     sauver();
+    // Pages de monuments (#493) : découvertes avec leur lieu ; la dernière du voyage envoie l'événement de la médaille
+    const { pages, evenement } = pagesNouvelles(jeu.voyage, jeu.carnet, ici(), nouveaux);
+    if (evenement) signalerMonuments(evenement);
     if (dire) {
         const noms = jeu.carte.lieux.filter((l) => nouveaux.includes(l.id)).map((l) => l.nom).join(', ');
-        annoncer(`Lieu découvert : ${noms}. Il est sur la carte${etatLocal.mobile ? '' : ' (M)'}, le voyage rapide peut vous y ramener.`);
+        const { faites, total } = monumentsDuCarnet(jeu.voyage, jeu.carnet);
+        const page = pages.length
+            ? ` Nouvelle page dans le carnet : ${pages.map((m) => m.nom).join(', ')} (monuments : ${faites} sur ${total}).` : '';
+        annoncer(`Lieu découvert : ${noms}. Il est sur la carte${etatLocal.mobile ? '' : ' (M)'}, le voyage rapide peut vous y ramener.${page}`);
     }
 }
 
+/** Tous les monuments du voyage découverts (#493) : événement de la gamification (médaille du manifeste), annoncée si gagnée. */
+async function signalerMonuments(donnees) {
+    const gains = await api.gamification.evenement(EVENEMENT_MONUMENTS, donnees).catch(() => null);
+    const medailles = (Array.isArray(gains?.medailles) ? gains.medailles : []).map((m) => m?.libelle).filter(Boolean);
+    if (medailles.length) annoncer(`Médaille gagnée : ${medailles.join(', ')}.`);
+}
+
 /** Carte agrandie (M, la mini-carte, « Voir sur la carte ») ; `voyageDabord` : focus sur la liste « Voyage rapide ». */
-function voirLaCarte({ voyageDabord = false } = {}) {
+function voirLaCarte({ voyageDabord = false, centre = null } = {}) {
     if (!jeu.carte || panneauOuvert() || enTraversee()) return;
     avantPanneau();
     const q = quartiersIci();
@@ -592,6 +606,7 @@ function voirLaCarte({ voyageDabord = false } = {}) {
         titre: ici().titre,
         tactile: etatLocal.mobile,
         voyageDabord,
+        centre,
         surFermer: apresPanneau,
         surVoyager: voyagerVers,
     });
@@ -1139,7 +1154,14 @@ const texteTraversee = (tr, secondes) => `En route vers ${tr.arrivee.nom} · ${r
 function carnet() {
     if (panneauOuvert()) return;
     avantPanneau();
-    ouvrirCarnet(jeu.carnet, jeu.voyage, { garde: jeu.garde, missions: missionsDuCarnet(jeu.voyage, jeu.missions), surFermer: apresPanneau });
+    ouvrirCarnet(jeu.carnet, jeu.voyage, {
+        garde: jeu.garde,
+        missions: missionsDuCarnet(jeu.voyage, jeu.missions),
+        monuments: monumentsDuCarnet(jeu.voyage, jeu.carnet),
+        // « Voir sur la carte » d'une page de monument : seulement dans sa destination, sur une scène qui a une carte
+        voirSurLaCarte: (page) => (jeu.carte && page.destination === jeu.destination ? () => voirLaCarte({ centre: page.monument }) : null),
+        surFermer: apresPanneau,
+    });
 }
 
 function autour() {
