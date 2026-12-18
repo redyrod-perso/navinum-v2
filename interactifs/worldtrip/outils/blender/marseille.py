@@ -5,6 +5,7 @@ découpé en quartiers (outils/ign/quartiers.json).
     blender -b -P outils/blender/marseille.py
         → ressources/modeles/marseille-<q>.glb         (détaillé)
           ressources/modeles/marseille-<q>-allege.glb  (allégé : silhouettes, sans textures fines)
+          ressources/modeles/marseille-lointain.glb    (monuments lointains, hors de la zone : Notre-Dame-de-la-Garde)
           ressources/terrains/marseille-<q>.bin        (relief et obstacles, outils/ign/terrain.py)
           outils/ign/marche.json                       (obstacles du marché, versionné)
 
@@ -27,8 +28,9 @@ Ressources hors Git, publiées par `bin/publier-ressources interactifs/worldtrip
 Bâtiments de l'IGN retouchés pour 1880 par terrain.charger() (outils/ign/1880.json et retouches.py, #489 : rive nord
 d'avant 1943 redessinée, kiosques et pontons d'aujourd'hui retirés). Monuments faits à la main (#490) : section
 `monuments` de 1880.json, chacun dessiné par outils/blender/monuments/<script>.py (voir monuments/formes.py) à la
-place des bâtiments IGN de son emprise ; leurs textures (pierre de taille, bossages, tuiles) sont dessinées par ces
-scripts.
+place des bâtiments IGN de son emprise ; leurs textures (pierre de taille, bossages, tuiles, bandes de la Major) sont
+dessinées par ces scripts. Un monument « lointain » (hors de la zone) va dans marseille-lointain.glb, que le jeu montre
+au-delà de la distance d'affichage (src/logique/lointain.js).
 """
 import colorsys
 import importlib
@@ -541,7 +543,9 @@ class Atelier:
         self.detail = detail
         pts = [p for x in monument.get('pieces', []) for p in x['emprise']] + \
               [p for x in monument.get('murs', []) for p in x['ligne']]
-        self.cle = lot(sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+        # Monument lointain : à part, dans marseille-lointain.glb
+        self.cle = 'lointain' if 'lointain' in monument else \
+            lot(sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
         self.rgb = rgb
         self.sol = sol
 
@@ -551,9 +555,26 @@ class Atelier:
         self.lots.ajouter(self.cle, matiere, couleur, sommets, faces, uvs)
 
 
+def materiau_or():
+    """Or de la statue d'un monument lointain : couleur des sommets, un peu métallique, émissive (elle brille de
+    loin, même à contre-jour ; le jeu la fait scintiller)."""
+    m = matiere_couleurs('or')
+    bsdf = m.node_tree.nodes.get('Principled BSDF')
+    bsdf.inputs['Metallic'].default_value = 0.6
+    bsdf.inputs['Roughness'].default_value = 0.35
+    bsdf.inputs['Emission Color'].default_value = (1.0, 0.62, 0.12, 1)
+    bsdf.inputs['Emission Strength'].default_value = 1.0
+    return m
+
+
 def monuments(lots, matieres, detail):
+    """Monuments faits à la main ; les lointains (un seul modèle, détaillé) seulement en détaillé."""
     for m, script in MONUMENTS:
+        if 'lointain' in m and not detail:
+            continue
         script.construire(Atelier(lots, m, detail))
+        if 'lointain' in m and 'or' not in matieres:
+            matieres['or'] = materiau_or()
         if detail:
             for nom, dessin in script.TEXTURES.items():
                 if nom not in matieres:
@@ -866,7 +887,24 @@ def construire(detail):
         quantifier(chemin)
         tailles[q['id']] = os.path.getsize(chemin)
         print(f'  {os.path.relpath(chemin, DOSSIER_JEU)} : {tailles[q["id"]]} octets')
+    if detail and any('lointain' in m for m, _ in MONUMENTS):
+        exporter_lointain(tailles)
     return tailles
+
+
+def exporter_lointain(tailles):
+    """Monuments lointains (Notre-Dame-de-la-Garde) : un modèle à part, montré par le jeu au-delà de la distance
+    d'affichage (« lointain » du plan de la scène)."""
+    for obj in bpy.context.scene.objects:
+        obj.select_set(obj.name.startswith('lointain-'))
+    chemin = os.path.join(SORTIE, 'modeles', 'marseille-lointain.glb')
+    bpy.ops.export_scene.gltf(filepath=chemin, export_format='GLB', use_selection=True, export_yup=True,
+                              export_apply=False, export_texcoords=True, export_normals=True,
+                              export_cameras=False, export_lights=False, export_extras=False,
+                              export_draco_mesh_compression_enable=False, export_image_format='AUTO')
+    quantifier(chemin)
+    tailles['lointain'] = os.path.getsize(chemin)
+    print(f'  {os.path.relpath(chemin, DOSSIER_JEU)} : {tailles["lointain"]} octets')
 
 
 construire(True)

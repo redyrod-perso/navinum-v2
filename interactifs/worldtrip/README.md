@@ -585,6 +585,42 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 - **Vu du quai des Belges** : l'hôtel de ville est masqué par les maisons du quai du Port (il est en retrait, sur son
   parvis) ; le fort, à 1 km, est au-delà de la distance d'affichage (480 m en « haute ») : il apparaît en approchant.
 
+## Lot 7, partie 4/8 (2/2) : Consigne sanitaire, chantier de la Major, Notre-Dame-de-la-Garde (#490)
+
+- **Consigne sanitaire** (Q2, au pied du fort Saint-Jean et de l'église Saint-Laurent, face à l'entrée du port) :
+  corps tourné vers le port, rez-de-chaussée en **arcades** (le parloir où les capitaines présentaient leur patente de
+  santé, porte de bois au milieu), étage à fenêtres encadrées et volets, cordon, corniche, toit de tuiles ; aile
+  enduite en arrière, adossée au rocher (le rez-de-chaussée est au niveau du côté du port) ; **pavillon jaune** de la
+  santé sur le toit. Emprise d'après celle de l'IGN (déjà retirée avec la rive nord de 1943).
+- **Chantier de la Major** (Q2, au-dessus de la Joliette) : à la place de la cathédrale d'aujourd'hui (4 bâtiments
+  IGN ; la Vieille Major et le bâtiment voisin sont gardés), murs à **bandes de pierre blanche et verte** (texture
+  `rayures`), fenêtres cintrées ; nef couverte de ses trois coupoles à lanternon ; façade (portail, rosace) et ses deux
+  tours arrêtées à mi-hauteur, dans leurs **échafaudages** ; **tambour** de la grande coupole monté, coupole commencée
+  (premières assises, cintres de bois, tour d'échafaudage) ; chœur et abside couverts ; **chantier** des tailleurs de
+  pierre clos d'une palissade (hangar, piles de blocs) avec une **grue de bois** haubanée, flèche vers la coupole, bloc
+  suspendu et roue à écureuil. Plan posé dans le repère de la nef (`chantier_de_la_major.py`). État du chantier en
+  1880 **provisoire**.
+- **Notre-Dame-de-la-Garde**, **silhouette au loin** : hors de la zone (1,2 km au sud), monument « lointain » de
+  `1880.json` (`lointain` : position et sol, ni `retirer` ni `pieces`). Haut de la colline, murs de l'ancien fort,
+  basilique à coupoles, clocher, socle et **Vierge dorée** (matière « or », émissive), à l'échelle réelle, couleurs
+  déjà voilées par la distance. Dessinée dans son propre modèle, `ressources/modeles/marseille-lointain.glb`
+  (« lointain » du plan), chargé en arrière-plan. Le jeu la **rapproche de la caméra par une homothétie de centre la
+  caméra** (`src/logique/lointain.js`) : même direction, même taille apparente, mais posée à 90 % de la distance
+  d'affichage, sans brume. Un décor plus proche la cache normalement. La statue **brille par éclats** (un reflet bref
+  toutes les 4 s environ), seulement avec les effets (pas en qualité basse ni avec les mouvements réduits).
+- **Formes partagées** ajoutées à `monuments/formes.py` : `poutre` (pièce de section carrée entre deux points : mâts,
+  flèche, câbles, cintres), `calotte` (coupole, entière ou commencée), `echafaudage` (perches, lisses, planchers,
+  écharpes devant un mur), texture `dessin_rayures`.
+- **Tests** : `tests/retouches-1880.test.js` (cinq monuments ; un monument lointain ne touche pas l'extrait ; la
+  cathédrale IGN devient le chantier, la Vieille Major reste ; la Consigne IGN n'est plus là ; aucun chevauchement) ;
+  `tests/lointain.test.js` (homothétie : même direction, même taille apparente, sous la distance d'affichage ; éclat
+  borné, jamais sans effets ; modèle lointain déclaré par le plan et publié).
+- Ressources republiées, manifeste **0.18.0**. **Poids ajouté** (Q2 détaillé, mesuré en générant les monuments un à
+  un) : Consigne sanitaire +35 364 octets ; chantier de la Major +322 972 octets (avec la texture à bandes, moins la
+  cathédrale IGN retirée) ; Q2 : 6 101 888 → 6 460 224 octets. Q2 allégé : 2 114 388 → 2 101 940 octets.
+  Notre-Dame-de-la-Garde : modèle à part de 39 144 octets. Q1 et Q3 : même taille, octets un peu différents (la palette
+  des toits, calculée sur tous les bâtiments, perd ceux de la cathédrale retirée).
+
 ## Organisation
 
 ```text
@@ -607,6 +643,8 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   compagnon.js    compagnon de voyage (#484) : configuration, présence, suivre, réapparaître, « Où aller ? » (cible,
                   guide), gestes, cadence des paroles, placement de la bulle
   repliques.js    phrases du compagnon par situation, sans répétition immédiate
+  lointain.js     monuments lointains (#490) : homothétie de centre la caméra (sous la distance d'affichage, même
+                  taille apparente), éclat de la statue dorée
 src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obstacles, emplacements, texte, couleurs),
                   lu aussi par outils/blender/<id>.py (modèle et collisions ne peuvent pas diverger) ; index.js
 src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, PNJ (apparences), autres joueurs, objets, caméra, trajets,

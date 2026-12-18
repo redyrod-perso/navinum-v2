@@ -8,7 +8,8 @@ expose :
   (domaine public, dessinées ici), multipliées par la couleur des sommets, comme les façades ;
 - `construire(a)` : dessine le monument avec l'atelier `a` de marseille.py : `a.monument` (entrée de l'extrait
   retouché : `pieces`, `murs`), `a.detail` (faux : version allégée, sans texture ni petits détails), `a.sol(x, z)`,
-  `a.rgb('#rrggbb')`, `a.ajouter(matiere, couleur, sommets, faces, uvs)`.
+  `a.rgb('#rrggbb')`, `a.ajouter(matiere, couleur, sommets, faces, uvs)`. Monument « lointain » (hors de la zone :
+  pas de sol, `a.monument['lointain']` donne { x, z, sol }) : la matière « or » est émissive (statue qui brille).
 
 Coordonnées du jeu (m, x vers l'est, y vers le haut, z vers le sud). Une face (p0, q0, q1, p1) d'un mur de p à q
 regarde vers (-dz, dx) ; un polygone horizontal d'aire signée négative (somme de x0·z1 − x1·z0) regarde vers le haut :
@@ -263,3 +264,92 @@ def dessin_tuiles(x, y):
     v = 150 + int(95 * bombe) + int(16 * _bruit(col, rang, 5)) - 8
     v = max(0, min(255, v))
     return (v, v, v)
+
+
+def poutre(a, matiere, couleur, p, q, section=0.2):
+    """Pièce de section carrée `section` m entre les points 3D p et q (x, y, z) : mât, flèche de grue, étai,
+    câble (section fine), nervure de coupole."""
+    dx, dy, dz = q[0] - p[0], q[1] - p[1], q[2] - p[2]
+    lg = math.sqrt(dx * dx + dy * dy + dz * dz) or 1.0
+    d = (dx / lg, dy / lg, dz / lg)
+    ref = (0.0, 1.0, 0.0) if abs(d[1]) < 0.9 else (1.0, 0.0, 0.0)
+    # e1 = d × ref, e2 = d × e1 : deux directions perpendiculaires à la pièce
+    e1 = (d[1] * ref[2] - d[2] * ref[1], d[2] * ref[0] - d[0] * ref[2], d[0] * ref[1] - d[1] * ref[0])
+    n1 = math.sqrt(sum(c * c for c in e1)) or 1.0
+    e1 = tuple(c / n1 for c in e1)
+    e2 = (d[1] * e1[2] - d[2] * e1[1], d[2] * e1[0] - d[0] * e1[2], d[0] * e1[1] - d[1] * e1[0])
+    h = section / 2
+    coins = [(-h, -h), (h, -h), (h, h), (-h, h)]
+    s = [tuple(o[k] + e1[k] * u + e2[k] * v for k in range(3)) for o in (p, q) for u, v in coins]
+    # Côtés tournés vers l'extérieur (sens fixé par e1, e2, d), puis les deux bouts
+    # (normale d'une face (v0, v1, …, v3) : (v1 − v0) × (v3 − v0), comme les murs : e1 × d = −e2, etc.)
+    faces = [(i, (i + 1) % 4, (i + 1) % 4 + 4, i + 4) for i in range(4)] + [(3, 2, 1, 0), (4, 5, 6, 7)]
+    a.ajouter(matiere, couleur, s, faces, None if matiere == 'couleurs' else [[(0, 0), (section / MOTIF, 0),
+                                                                              (section / MOTIF, lg / MOTIF), (0, lg / MOTIF)]] * 6)
+
+
+def calotte(a, matiere, couleur, cx, cy, cz, r, haut=1.0, cotes=16, anneaux=6, bas=0.0):
+    """Coupole (demi-sphère de rayon r centrée en (cx, cy, cz)), de la fraction `bas` à la fraction `haut` de sa
+    montée (1 : fermée au sommet ; moins : coupole en chantier, ouverte en haut). Faces vers l'extérieur."""
+    def pt(i, j):
+        t = (bas + (haut - bas) * j / anneaux) * math.pi / 2
+        ang = 2 * math.pi * i / cotes
+        return (cx + r * math.cos(t) * math.cos(ang), cy + r * math.sin(t), cz + r * math.cos(t) * math.sin(ang))
+    s = [pt(i, j) for j in range(anneaux + 1) for i in range(cotes)]
+    faces = []
+    uvs = []
+    for j in range(anneaux):
+        for i in range(cotes):
+            k0, k1 = j * cotes + i, j * cotes + (i + 1) % cotes
+            faces.append((k0, k0 + cotes, k1 + cotes, k1))
+            u0, v0 = 2 * math.pi * r * i / cotes / MOTIF, r * math.pi / 2 * j / anneaux / MOTIF
+            du, dv = 2 * math.pi * r / cotes / MOTIF, r * math.pi / 2 / anneaux / MOTIF
+            uvs.append([(u0, v0), (u0, v0 + dv), (u0 + du, v0 + dv), (u0 + du, v0)])
+    a.ajouter(matiere, couleur, s, faces, uvs)
+
+
+def echafaudage(a, couleur, p, q, bas, haut, ecart=0.4, largeur=1.2, travee=2.5, niveau=2.0, matiere='couleurs'):
+    """Échafaudage de bois devant le mur p → q (côté (-dz, dx)) : deux rangs de perches tous les `travee` m (à
+    `ecart` et `ecart` + `largeur` m du mur), lisses tous les `niveau` m sur le rang extérieur, planchers tous les
+    deux niveaux, écharpes en diagonale. `bas`, `haut` : hauteurs."""
+    lg = math.hypot(q[0] - p[0], q[1] - p[1])
+    if lg < 1:
+        return
+    ux, uz = (q[0] - p[0]) / lg, (q[1] - p[1]) / lg
+    nx, nz = -uz, ux
+    n = max(1, round(lg / travee))
+    ang = math.atan2(uz, ux)
+
+    def pt(u, d, y):
+        return (p[0] + ux * u + nx * d, y, p[1] + uz * u + nz * d)
+    for k in range(n + 1):
+        u = k * lg / n
+        for d in (ecart, ecart + largeur):
+            poutre(a, matiere, couleur, pt(u, d, bas), pt(u, d, haut + 1.0), 0.14)
+    y = bas + niveau
+    etage = 0
+    while y <= haut + 0.01:
+        poutre(a, matiere, couleur, pt(0, ecart + largeur, y), pt(lg, ecart + largeur, y), 0.1)
+        if etage % 2 == 1:
+            cx, cz = p[0] + ux * lg / 2 + nx * (ecart + largeur / 2), p[1] + uz * lg / 2 + nz * (ecart + largeur / 2)
+            boite(a, matiere, couleur, cx, cz, lg, largeur, y - 0.06, y, ang)
+        etage += 1
+        y += niveau
+    for k in range(n):  # écharpes, une travée sur deux
+        if k % 2 == 0:
+            poutre(a, matiere, couleur, pt(k * lg / n, ecart + largeur + 0.1, bas),
+                   pt((k + 1) * lg / n, ecart + largeur + 0.1, min(haut, bas + 2 * niveau)), 0.08)
+
+
+def dessin_rayures(x, y):
+    """Appareil à bandes de la Major : assises de 50 cm (32 px), alternativement de pierre blanche de Cassis et de
+    pierre verte de Florence, blocs de 1 m décalés, joints fins."""
+    assise = y // 32
+    dx = (x + (32 if assise % 2 else 0)) % 128
+    if y % 32 in (0, 31) or dx % 64 in (0, 63):
+        return (196, 192, 178)
+    grain = int(8 * _bruit(x, y, 6)) - 4 + int(10 * _bruit(dx // 64, assise, 7)) - 5
+    if assise % 2:
+        return (max(0, 118 + grain), max(0, 146 + grain), max(0, 120 + grain))  # pierre verte
+    v = max(0, min(255, 240 + grain))
+    return (v, v - 2, v - 8)

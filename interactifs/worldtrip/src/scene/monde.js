@@ -20,6 +20,7 @@ import '@babylonjs/loaders/glTF/2.0/Extensions/KHR_mesh_quantization'; // modèl
 import { Tools } from '@babylonjs/core/Misc/tools';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 
 import { obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
@@ -32,6 +33,7 @@ import { departDuRang } from '../logique/equipe.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination } from '../logique/voyage.js';
 import { fusionnerReliefs, hauteurSol, lireTerrain } from '../logique/terrain.js';
 import { indexer } from '../logique/grille.js';
+import { eclat, homothetie } from '../logique/lointain.js';
 import {
     lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe, quartiersEnDetail,
 } from '../logique/quartiers.js';
@@ -333,6 +335,32 @@ export async function creerMonde(canvas, {
     for (const m of eaux) m.unfreeze?.();
     const teinteEau = lineaire(couleurs.eau ?? plan.couleurs.eau);
 
+    // Monuments lointains (#490, src/logique/lointain.js) : modèle à part, chargé en arrière-plan (un décor : son
+    // absence ne bloque rien), rapproché de la caméra à chaque image, sans brume (ses couleurs sont déjà voilées par la
+    // distance) ; la statue dorée (matière « or ») brille par éclats avec les effets.
+    let lointain = null;
+    if (plan.lointain) {
+        LoadAssetContainerAsync(ressource(plan.lointain), scene).then((conteneur) => {
+            if (arrete) return;
+            conteneur.addAllToScene();
+            const racine = new TransformNode('lointain', scene);
+            for (const n of conteneur.rootNodes) n.parent = racine;
+            const { min, max } = racine.getHierarchyBoundingVectors(true);
+            for (const m of conteneur.meshes) {
+                m.isPickable = false;
+                m.applyFog = false;
+            }
+            lointain = { racine, centre: min.add(max).scale(0.5), ors: conteneur.materials.filter((m) => m.name === 'or') };
+        }).catch(() => {});
+    }
+    const placerLointain = (maintenant) => {
+        if (!lointain) return;
+        const { k, position } = homothetie(camera.position, lointain.centre, camera.maxZ);
+        lointain.racine.scaling.setAll(k);
+        lointain.racine.position.set(position.x, position.y, position.z);
+        for (const m of lointain.ors) m.emissiveIntensity = eclat(maintenant, effets);
+    };
+
     // Décor d'un quartier arrivé en cours de partie (#488) : caché, immobile, matières compilées avant d'être montré
     // (pas d'image figée à la bascule), figées sauf l'eau
     const installer = async (conteneur) => {
@@ -514,6 +542,7 @@ export async function creerMonde(canvas, {
             if (evenements.length) onCompagnon?.(evenements);
         }
         placer();
+        placerLointain(maintenant);
         placerAutres(maintenant);
         if (effets) {
             const v = 0.25 + 0.2 * Math.sin(maintenant / 600);

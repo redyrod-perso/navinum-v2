@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.17.0",
+  "version": "0.18.0",
   "editeur": "Navinum",
   "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
@@ -99,35 +99,40 @@
         ]
       },
       "ressources": {
+        "modeles/marseille-lointain.glb": {
+          "fichier": "marseille-lointain-2b10f098.glb",
+          "taille": 39144,
+          "sha256": "2b10f0985a70034ccccf0aed87eedbbfc83927794fd89543e8ac3c855a05e995"
+        },
         "modeles/marseille-q1-allege.glb": {
-          "fichier": "marseille-q1-allege-1bf290b4.glb",
+          "fichier": "marseille-q1-allege-94c1d157.glb",
           "taille": 3259044,
-          "sha256": "1bf290b4ea70f312b7a58fb5676e960fd4abd49d1d7a74fcbf9bfeb2f50a47f1"
+          "sha256": "94c1d15724fd978b1adf245482e2f47d451fb7120a5f4c5809a5b77254ee3d5a"
         },
         "modeles/marseille-q1.glb": {
-          "fichier": "marseille-q1-f29ca018.glb",
+          "fichier": "marseille-q1-6c389be1.glb",
           "taille": 8803308,
-          "sha256": "f29ca018c21d99a9a5bce02e61c29d5ceb284a6eba7da791e12513ec91886977"
+          "sha256": "6c389be1e1cb0726e780465333863495e0cc526def96a722c0f5441daf2ef244"
         },
         "modeles/marseille-q2-allege.glb": {
-          "fichier": "marseille-q2-allege-9ce9bb73.glb",
-          "taille": 2114388,
-          "sha256": "9ce9bb7341ecc010dc2161b5019b967eebbb3ecca7a8a620e965bca43c3d1aef"
+          "fichier": "marseille-q2-allege-ee7248a2.glb",
+          "taille": 2101940,
+          "sha256": "ee7248a2acdfef8fff30c600c686a6311049486eaccb5f6845e5ba4ac3ff568b"
         },
         "modeles/marseille-q2.glb": {
-          "fichier": "marseille-q2-b91d24b4.glb",
-          "taille": 6101888,
-          "sha256": "b91d24b49e913d4fa9243f63580d40cec617524c8a692e5b91cfaf0ab03c9ac2"
+          "fichier": "marseille-q2-be47d4c1.glb",
+          "taille": 6460224,
+          "sha256": "be47d4c14aeea3cb98dff1fa6f07ed72808ce6406702366b005e7dbf27101173"
         },
         "modeles/marseille-q3-allege.glb": {
-          "fichier": "marseille-q3-allege-b9620fa5.glb",
+          "fichier": "marseille-q3-allege-9667c4f9.glb",
           "taille": 728696,
-          "sha256": "b9620fa52048095b0cfd57feb47a87f6edbf5fac47b7ee412f0fbf71c9bb8125"
+          "sha256": "9667c4f95eaa01835ebc4c09a17bd19d92a789b51d8cb6c1893d817f7a8769c4"
         },
         "modeles/marseille-q3.glb": {
-          "fichier": "marseille-q3-a3769768.glb",
+          "fichier": "marseille-q3-9e0886d0.glb",
           "taille": 2389360,
-          "sha256": "a3769768a167caa7e2cbd427fef1e52ec90aed6f8e5d63807ffd7ca898155d30"
+          "sha256": "9e0886d0d05ab1463ceae34e53847b05becd3623480a5face9c3ce02efd0a694"
         },
         "terrains/marseille-q1.bin": {
           "fichier": "marseille-q1-6897080b.bin",
@@ -135,9 +140,9 @@
           "sha256": "6897080bd6ca7e548d4118772843599c54d2f385db959b16bfdf8b6496a37b8c"
         },
         "terrains/marseille-q2.bin": {
-          "fichier": "marseille-q2-07eece1d.bin",
-          "taille": 72668,
-          "sha256": "07eece1d523d2d4c3b2737aaf3aefe967f0b5921cdbcf15903cc7ffdb400f7ef"
+          "fichier": "marseille-q2-c4607b0d.bin",
+          "taille": 71928,
+          "sha256": "c4607b0dcdd7c7674af982f38b30a04431629053655213bc1e6d6afc460830c2"
         },
         "terrains/marseille-q3.bin": {
           "fichier": "marseille-q3-b70d5e4b.bin",

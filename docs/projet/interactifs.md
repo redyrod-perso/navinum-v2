@@ -1263,6 +1263,13 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   Saint-Jean** (remparts sur le bord du rocher, porte côté ville, tour du roi René, tour du Fanal et sa lanterne,
   caserne) et **hôtel de ville** (bossages, arcades, étage à pilastres, balcon, blason, balustrade, toit de tuiles).
   Q2 : 5,7 → 6,1 Mo (fort +0,23 Mo, hôtel de ville +0,14 Mo). Manifeste 0.17.0. Aucun changement du socle.
+- **Lot 7, partie 4/8 (#490, partie 2/2)** : **Consigne sanitaire** (parloir en arcades, pavillon jaune) et **chantier
+  de la Major** (murs à bandes blanches et vertes, coupoles, tours et tambour dans leurs échafaudages, grue de bois),
+  à la place des bâtiments IGN de leur emprise ; **Notre-Dame-de-la-Garde en silhouette au loin** : monument
+  « lointain » (hors de la zone) dessiné dans son propre modèle (`marseille-lointain.glb`, « lointain » du plan),
+  montré au-delà de la distance d'affichage par une homothétie de centre la caméra (même taille apparente, sans
+  brume, `src/logique/lointain.js`), statue dorée qui brille par éclats avec les effets. Q2 : 6,1 → 6,46 Mo (Consigne
+  +35 ko, Major +0,32 Mo), modèle lointain 39 ko. Manifeste 0.18.0. Aucun changement du socle.
 
 ### Emplacement des interactifs (#116)
 
