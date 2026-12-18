@@ -40,6 +40,20 @@ framework:
             policy: sliding_window
             limit: 60
             interval: '1 minute'
+        # Codes inconnus (#496, App\Partie\TentativesCode) : au-delà, l'entrée par code est refusée un moment, même avec
+        # un bon code ; par visiteur, par adresse (préfixe /64 en IPv6 ; tout un musée sort souvent par la même) et en tout
+        code_groupe_echecs_visiteur:
+            policy: sliding_window
+            limit: 10
+            interval: '15 minutes'
+        code_groupe_echecs_ip:
+            policy: sliding_window
+            limit: 100
+            interval: '1 hour'
+        code_groupe_echecs:
+            policy: sliding_window
+            limit: 500
+            interval: '1 hour'
         # Présence du portail (#400) : jetons d'abonnement (une page en demande un par ouverture et toutes les 4 h) par
         # visiteur connecté, ou par adresse sans connexion (largement : tout un musée sort par la même adresse) ; liste des
         # visiteurs visibles par visiteur
@@ -110,6 +124,15 @@ when@test:
                 policy: sliding_window
                 limit: 100000
                 interval: '1 minute'
+            # Le stockage des limiteurs survit d'un passage à l'autre : seul le compteur par visiteur garde sa vraie limite
+            code_groupe_echecs_ip:
+                policy: sliding_window
+                limit: 100000
+                interval: '1 hour'
+            code_groupe_echecs:
+                policy: sliding_window
+                limit: 100000
+                interval: '1 hour'
             presence_abonnement_ip:
                 policy: sliding_window
                 limit: 100000

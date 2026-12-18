@@ -7,7 +7,8 @@ namespace App\Partie;
  *
  * Code : 4 caractères (#426) sans ambiguïté à l'oral ni à l'écrit (ni I, O, 0, 1), unique parmi les parties
  * enregistrées (colonne `partie.code`, index unique ; une partie sans activité depuis 2 jours est supprimée et libère
- * son code). 32⁴ ≈ 1 million de codes : la saisie est limitée en débit (`limiter.code_groupe`). Un groupe **privé** n'est rejoint que par son code : son identifiant de partie est `#<code>`, jamais
+ * son code). 32⁴ ≈ 1 million de codes : la saisie est limitée en débit (`limiter.code_groupe`,
+ * et {@see TentativesCode} pour les codes inconnus). Un groupe **privé** n'est rejoint que par son code : son identifiant de partie est `#<code>`, jamais
  * son nom, qui reste un libellé modifiable par l'hôte.
  */
 final class Invitation

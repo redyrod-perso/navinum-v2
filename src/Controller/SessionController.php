@@ -15,6 +15,7 @@ use App\Partie\Epreuve\Tirage;
 use App\Partie\Epreuve\Verdict;
 use App\Partie\Invitation;
 use App\Partie\InvitationsNominatives;
+use App\Partie\TentativesCode;
 use App\Portail\EnCeMoment;
 use App\Partie\Repartition;
 use App\Service\ConfigSchema;
@@ -121,6 +122,7 @@ class SessionController extends AbstractController
         private readonly ConfigurationPartie $configurations,
         private readonly ClockInterface $clock,
         #[Autowire(service: 'limiter.code_groupe')] private readonly RateLimiterFactory $codeLimiter,
+        private readonly TentativesCode $tentativesCode,
         private readonly Signaux $signaux,
         private readonly Presence $presence,
         private readonly Vocaux $vocaux,
@@ -832,15 +834,24 @@ class SessionController extends AbstractController
     #[Route('/api/session/code/{code}/join', name: 'api_session_code_join', methods: ['POST'])]
     public function joinParCode(string $code, Request $request): JsonResponse
     {
-        if (null === $this->visiteurId()) {
+        $visiteur = $this->visiteurId();
+        if (null === $visiteur) {
             return self::nonIdentifie();
         }
-        if (!$this->codeLimiter->create((string) $request->getClientIp())->consume()->isAccepted()) {
+        $ip = $request->getClientIp();
+        if (!$this->codeLimiter->create(TentativesCode::cleAdresse($ip))->consume()->isAccepted()) {
             return self::error('Trop de codes essayés : réessayez dans une minute.', 'TROP_DE_TENTATIVES', 429);
+        }
+        if ($this->tentativesCode->bloque($visiteur, $ip)) {
+            return self::error('Trop de codes erronés : réessayez plus tard.', 'TROP_DE_TENTATIVES', 429);
         }
         $code = Invitation::normaliser($code);
         $session = null !== $code ? $this->sessions->parCode($code) : null;
         if (null === $session || !\is_string($session['id'] ?? null)) {
+            if (null !== $code) {
+                $this->tentativesCode->echec($visiteur, $ip);
+            }
+
             return self::error('Aucun groupe avec ce code : vérifiez-le auprès de l\'hôte.', 'SESSION_INTROUVABLE', 404);
         }
         $sessionId = Parties::id($session['id'], $session['interactif'] ?? null);
