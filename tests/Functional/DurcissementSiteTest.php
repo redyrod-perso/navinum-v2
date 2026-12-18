@@ -96,8 +96,30 @@ final class DurcissementSiteTest extends WebTestCase
         $this->assertSame(1, preg_match('/header @medias \{(.*?)\n\t\t\}/s', $caddyfile, $medias));
 
         $this->assertStringContainsString('Access-Control-Allow-Origin "{$INTERACTIFS_URL:http://interactif.localhost}"', $medias[1]);
-        $this->assertSame(1, substr_count($caddyfile, 'Access-Control-Allow-Origin'));
+        $this->assertSame(2, substr_count($caddyfile, 'Access-Control-Allow-Origin'), 'médiathèque et ressources lourdes seulement');
         $this->assertStringNotContainsString('Access-Control-Allow-Credentials', $caddyfile);
+    }
+
+    /**
+     * Ressources lourdes des interactifs (#485) : servies sur le seul sous-domaine des interactifs (404 sur le site),
+     * cache d'un an, CORS limité aux interactifs ; leur hôte (RESSOURCES_URL) ouvert dans la CSP du sous-domaine
+     * (connect-src, img-src, media-src) et donné à la librairie par /config.js.
+     */
+    public function testCaddyfileRessourcesLourdes(): void
+    {
+        $caddyfile = (string) file_get_contents(\dirname(__DIR__, 2).'/Caddyfile');
+        $this->assertSame(1, preg_match('/header @ressources \{(.*?)\n\t\t\}/s', $caddyfile, $ressources));
+        $this->assertStringContainsString('Access-Control-Allow-Origin "{$INTERACTIFS_URL:http://interactif.localhost}"', $ressources[1]);
+        $this->assertStringContainsString('Cache-Control "public, max-age=31536000, immutable"', $ressources[1]);
+        $this->assertStringContainsString('respond /ressources/* 404', $caddyfile);
+
+        $this->assertSame(1, preg_match('/Content-Security-Policy "(default-src [^"]+)"/', $caddyfile, $csp));
+        $hote = '{$RESSOURCES_URL:http://interactif.localhost/ressources}/';
+        foreach (explode('; ', $csp[1]) as $directive) {
+            $nom = strtok($directive, ' ');
+            $this->assertSame(\in_array($nom, ['connect-src', 'img-src', 'media-src'], true), str_contains($directive, $hote), $nom);
+        }
+        $this->assertStringContainsString('RESSOURCES_URL: "{$RESSOURCES_URL:http://interactif.localhost/ressources}"', $caddyfile);
     }
 
     /**

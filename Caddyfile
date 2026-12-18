@@ -73,7 +73,9 @@
 			# et de sons) ; PixiJS 8 aussi, avec son import pixi.js/unsafe-eval et preferWorkers: false (kit du développeur).
 			# Restent donc fermés : eval et new Function ('unsafe-eval'), WebAssembly ('wasm-unsafe-eval'), workers (pas de
 			# worker-src : script-src s'applique, donc ni blob: ni data:).
-			Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' {$NAVINUM_URL:http://localhost:8002}; img-src 'self' data: blob: {$NAVINUM_URL:http://localhost:8002}; media-src 'self' blob: {$NAVINUM_URL:http://localhost:8002}; font-src 'self' data: {$NAVINUM_URL:http://localhost:8002}; connect-src 'self' {$NAVINUM_URL:http://localhost:8002}; frame-ancestors 'self' {$NAVINUM_URL:http://localhost:8002}; form-action 'self' {$NAVINUM_URL:http://localhost:8002}; base-uri 'self'; object-src 'none'"
+			# Ressources lourdes (#485) : RESSOURCES_URL (adresse absolue, « / » final = tout ce qui est dessous) ajoutée à
+			# connect-src (chargeurs glTF, fetch), img-src et media-src.
+			Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' {$NAVINUM_URL:http://localhost:8002}; img-src 'self' data: blob: {$NAVINUM_URL:http://localhost:8002} {$RESSOURCES_URL:http://interactif.localhost/ressources}/; media-src 'self' blob: {$NAVINUM_URL:http://localhost:8002} {$RESSOURCES_URL:http://interactif.localhost/ressources}/; font-src 'self' data: {$NAVINUM_URL:http://localhost:8002}; connect-src 'self' {$NAVINUM_URL:http://localhost:8002} {$RESSOURCES_URL:http://interactif.localhost/ressources}/; frame-ancestors 'self' {$NAVINUM_URL:http://localhost:8002}; form-action 'self' {$NAVINUM_URL:http://localhost:8002}; base-uri 'self'; object-src 'none'"
 		}
 		# Cache (#451) : par défaut, le navigateur revalide (no-cache + ETag) pour voir un déploiement tout de suite
 		# (index.html, navinum.json, fichiers sans empreinte). Les fichiers à empreinte du build Vite
@@ -85,9 +87,16 @@
 		@config path /config.js
 		handle @config {
 			header Content-Type "application/javascript"
-			respond `window.APP_CONFIG = { API_URL: "{$NAVINUM_URL:http://localhost:8002}", MERCURE_PUBLIC_URL: "{$NAVINUM_URL:http://localhost:8002}/.well-known/mercure" };` 200
+			respond `window.APP_CONFIG = { API_URL: "{$NAVINUM_URL:http://localhost:8002}", MERCURE_PUBLIC_URL: "{$NAVINUM_URL:http://localhost:8002}/.well-known/mercure", RESSOURCES_URL: "{$RESSOURCES_URL:http://interactif.localhost/ressources}" };` 200
 		}
-		@fichiers path /interactifs/* /build/* /theme/*
+		# Ressources lourdes servies par Navinum (#485, public/ressources, hors Git) : noms à empreinte, jamais réécrits
+		# CORS limité à l'origine des interactifs : utile quand un autre hôte les sert pour un musée (même réglage attendu)
+		@ressources path /ressources/*
+		header @ressources {
+			Cache-Control "public, max-age=31536000, immutable"
+			Access-Control-Allow-Origin "{$INTERACTIFS_URL:http://interactif.localhost}"
+		}
+		@fichiers path /interactifs/* /build/* /theme/* /ressources/*
 		handle @fichiers {
 			file_server
 		}
@@ -96,9 +105,11 @@
 		}
 	}
 
-	# Site principal : les interactifs hébergés n'y sont plus servis (seulement sur leur sous-domaine)
+	# Site principal : les interactifs hébergés et leurs ressources lourdes (#485) n'y sont pas servis (seulement sur
+	# leur sous-domaine)
 	handle {
 		respond /interactifs/* 404
+		respond /ressources/* 404
 
 		# En-têtes de sécurité du site (admin, portail, API) : jamais encadré par un autre site, type de fichier
 		# respecté, adresse d'origine seule envoyée aux autres sites. Le portail encadre les interactifs de leur

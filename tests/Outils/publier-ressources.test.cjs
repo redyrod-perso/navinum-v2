@@ -1,0 +1,89 @@
+// Tests de bin/publier-ressources (#485) : node --test tests/Outils/ (lancé par la CI, job « Librairie JS et quiz »)
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const crypto = require('crypto');
+const { execFileSync } = require('child_process');
+const { publier, nomPublie } = require('../../bin/publier-ressources');
+
+const ID = '0000aaaa-bbbb-4ccc-8ddd-eeeeffff0000';
+
+/** Jeu d'essai dans un dossier temporaire : manifeste source, manifeste du build, deux ressources. */
+function jeuEssai() {
+    const racine = fs.mkdtempSync(path.join(os.tmpdir(), 'publier-ressources-'));
+    const jeu = path.join(racine, 'interactifs/essai');
+    fs.mkdirSync(path.join(jeu, 'public'), { recursive: true });
+    fs.mkdirSync(path.join(jeu, 'ressources/modeles'), { recursive: true });
+    fs.mkdirSync(path.join(racine, 'public/interactifs', ID), { recursive: true });
+    const manifeste = { id: ID, libelle: 'Essai', configSchema: { type: 'object', 'x-navinum': { bot: { libelle: 'x' } } } };
+    fs.writeFileSync(path.join(jeu, 'public/navinum.json'), JSON.stringify(manifeste));
+    fs.writeFileSync(path.join(racine, 'public/interactifs', ID, 'navinum.json'), JSON.stringify(manifeste));
+    fs.writeFileSync(path.join(jeu, 'ressources/modeles/port.glb'), 'contenu du port');
+    fs.writeFileSync(path.join(jeu, 'ressources/relief.bin'), Buffer.alloc(300, 7));
+    return { racine, jeu, cible: path.join(racine, 'public/ressources') };
+}
+
+const sha = (contenu) => crypto.createHash('sha256').update(contenu).digest('hex');
+
+test('nom publié : empreinte de 8 caractères avant l’extension', () => {
+    assert.equal(nomPublie('modeles/port.glb', 'abcdef0123456789'), 'port-abcdef01.glb');
+    assert.equal(nomPublie('LISEZMOI', 'abcdef0123456789'), 'LISEZMOI-abcdef01');
+});
+
+test('publier vers un dossier : empreintes, copie sous <cible>/<id>/, manifestes source et build mis à jour', () => {
+    const { racine, jeu, cible } = jeuEssai();
+    const rapport = publier(jeu, { cible, racine });
+
+    const port = { fichier: `port-${sha('contenu du port').slice(0, 8)}.glb`, taille: 15, sha256: sha('contenu du port') };
+    const relief = { fichier: `relief-${sha(Buffer.alloc(300, 7)).slice(0, 8)}.bin`, taille: 300, sha256: sha(Buffer.alloc(300, 7)) };
+    assert.deepEqual(rapport.declaration, { 'modeles/port.glb': port, 'relief.bin': relief });
+    assert.deepEqual(rapport.copies.sort(), [port.fichier, relief.fichier].sort());
+    assert.equal(fs.readFileSync(path.join(cible, ID, port.fichier), 'utf8'), 'contenu du port');
+
+    for (const m of [path.join(jeu, 'public/navinum.json'), path.join(racine, 'public/interactifs', ID, 'navinum.json')]) {
+        const manifeste = JSON.parse(fs.readFileSync(m, 'utf8'));
+        assert.deepEqual(manifeste.configSchema['x-navinum'].ressources, rapport.declaration);
+        assert.deepEqual(manifeste.configSchema['x-navinum'].bot, { libelle: 'x' }, 'le reste du manifeste est gardé');
+    }
+
+    // Deuxième publication sans changement : rien à copier. Fichier modifié : nouveau nom, l'ancien reste (retour arrière).
+    assert.deepEqual(publier(jeu, { cible, racine }).copies, []);
+    fs.writeFileSync(path.join(jeu, 'ressources/modeles/port.glb'), 'port retouché');
+    const nouveau = publier(jeu, { cible, racine }).declaration['modeles/port.glb'].fichier;
+    assert.notEqual(nouveau, port.fichier);
+    assert.ok(fs.existsSync(path.join(cible, ID, nouveau)) && fs.existsSync(path.join(cible, ID, port.fichier)));
+});
+
+test('--sec : rien copié ni écrit ; plus de ressource : déclaration retirée', () => {
+    const { racine, jeu, cible } = jeuEssai();
+    const avant = fs.readFileSync(path.join(jeu, 'public/navinum.json'), 'utf8');
+    assert.equal(Object.keys(publier(jeu, { cible, racine, sec: true }).declaration).length, 2);
+    assert.equal(fs.existsSync(cible), false);
+    assert.equal(fs.readFileSync(path.join(jeu, 'public/navinum.json'), 'utf8'), avant);
+
+    fs.rmSync(path.join(jeu, 'ressources'), { recursive: true });
+    publier(jeu, { cible, racine });
+    const manifeste = JSON.parse(fs.readFileSync(path.join(jeu, 'public/navinum.json'), 'utf8'));
+    assert.equal('ressources' in manifeste.configSchema['x-navinum'], false);
+});
+
+test('noms refusés et dossier sans manifeste', () => {
+    const { racine, jeu, cible } = jeuEssai();
+    fs.writeFileSync(path.join(jeu, 'ressources/mauvais nom.glb'), 'x');
+    assert.throws(() => publier(jeu, { cible, racine }), /mauvais nom\.glb : nom refusé/);
+    assert.throws(() => publier(path.join(racine, 'vide'), { cible, racine }), /introuvable/);
+});
+
+test('ligne de commande : usage, --cible r2 sans réglages refusé sans rien écrire', () => {
+    const script = path.join(__dirname, '../../bin/publier-ressources');
+    assert.throws(() => execFileSync(script, [], { stdio: 'pipe' }), (e) => e.status === 1 && /Usage/.test(e.stderr));
+    const { jeu } = jeuEssai();
+    const env = { PATH: process.env.PATH };
+    assert.throws(() => execFileSync(script, [jeu, '--cible', 'r2'], { stdio: 'pipe', env }),
+        (e) => e.status === 1 && /R2_ENDPOINT/.test(e.stderr));
+    assert.equal(fs.readFileSync(path.join(jeu, 'public/navinum.json'), 'utf8').includes('ressources'), false);
+});

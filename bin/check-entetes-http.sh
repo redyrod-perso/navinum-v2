@@ -11,6 +11,7 @@
 #   - la librairie (public/build/navinum-api.js), le thème     → no-cache + ETag
 #   - un fichier compilé par AssetMapper (public/assets), s'il y en a → cache d'un an, immutable
 #   - un média (public/medias), s'il y en a                    → cache d'un an, type MIME selon l'extension
+#   - une ressource lourde .glb (public/ressources), s'il y en a → cache d'un an, CORS des interactifs (#485)
 # Texte (HTML, JS, CSS, JSON, SVG) : compressé en zstd, br ou gzip selon ce que le client accepte.
 set -euo pipefail
 
@@ -110,6 +111,20 @@ for extension in svg:image/svg+xml:oui webp:image/webp:non png:image/png:non jpg
     verifier "Média .$ext" "$SITE${media#"$PUBLIC"}" immuable "$type" "$compresse"
 done
 [ "$medias" -gt 0 ] || echo "Médias : public/medias vide, non vérifié"
+
+# Ressources lourdes des interactifs (#485, public/ressources, hors git) : servies sur le sous-domaine des interactifs,
+# noms à empreinte → cache d'un an ; CORS limité à l'origine des interactifs.
+ressource="$(premier ressources '*-????????.glb')"
+if [ -n "$ressource" ]; then
+    url="$INTERACTIFS${ressource#"$PUBLIC"}"
+    verifier "Ressource lourde .glb" "$url" immuable "model/gltf-binary" oui
+    acao="$(valeur "$(entetes "$url")" access-control-allow-origin)"
+    [ "$acao" = "$INTERACTIFS" ] || echec "Access-Control-Allow-Origin « $acao » ($INTERACTIFS attendu)"
+    statut="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$SITE${ressource#"$PUBLIC"}" || true)"
+    [ "$statut" != 200 ] || echec "ressource servie aussi par le site principal (seulement le sous-domaine attendu)"
+else
+    echo "Ressources lourdes : public/ressources vide, non vérifié"
+fi
 
 if [ "$ECHECS" -gt 0 ]; then
     echo "$ECHECS écart(s)"

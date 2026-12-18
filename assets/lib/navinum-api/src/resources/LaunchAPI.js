@@ -49,6 +49,8 @@ export const LAUNCH_TOKEN_PARAM = 'nv';
  * @property {Object} config - Configuration fusionnée (valeurs du parcours par-dessus les `default` du configSchema)
  * @property {LaunchVisiteur|null} visiteur - Visiteur identifié, ou null
  * @property {string} expiresAt - Date d'expiration du jeton (ISO-8601)
+ * @property {Object<string, string>} ressources - Ressources lourdes déclarées par l'interactif (#485) : chemin
+ *           logique → adresse. Voir {@link Ressources#url}.
  * @property {LaunchMercure|null} mercure - Hub et topics Mercure, ou null (aperçu hors parcours)
  * @property {function(string, Object=): Promise<Object>} track - Envoie un événement
  *           (`type`, `payload`) rattaché à ce lancement. Voir {@link LaunchAPI#sendEvent}.

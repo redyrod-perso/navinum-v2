@@ -40,7 +40,7 @@ final class CodesErreursCatalogueTest extends TestCase
                 }
                 $valeur = substr($jeton[1], 1, -1);
                 if (!preg_match('/^[A-Z][A-Z_]{2,}$/', $valeur) || str_starts_with($valeur, 'ROLE_')
-                    || \in_array($valeur, self::PAS_DES_CODES, true) || \in_array($valeur, ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], true)) {
+                    || \in_array($valeur, self::PAS_DES_CODES, true) || \in_array($valeur, ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'], true)) {
                     continue;
                 }
                 if (!\in_array($valeur, $catalogue, true)) {

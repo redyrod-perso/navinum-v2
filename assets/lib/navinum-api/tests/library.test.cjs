@@ -5149,3 +5149,44 @@ test('editeur : erreurs suivies (valide), refus de l’admin, délai dépassé, 
     assert.deepEqual(await choix, { valeur: '/medias/b.jpg', adresse: 'http://localhost:8002/medias/b.jpg' });
     ed.arreter();
 });
+
+// --- Ressources lourdes (#485) ---------------------------------------------------------------------------------------
+
+test('ressources : adresses du contexte de lancement, chemin inconnu refusé (INTROUVABLE)', () => {
+    const api = new NavinumAPI({ baseURL: 'http://navinum.test', storage: null });
+    api.contexte = { ressources: { 'modeles/port.glb': 'https://ressources.test/abc/port-1a2b3c4d.glb' } };
+
+    assert.equal(api.ressources.url('modeles/port.glb'), 'https://ressources.test/abc/port-1a2b3c4d.glb');
+    assert.deepEqual(api.ressources.liste(), { 'modeles/port.glb': 'https://ressources.test/abc/port-1a2b3c4d.glb' });
+    assert.throws(() => api.ressources.url('modeles/absent.glb'), (e) => e.code === 'INTROUVABLE');
+});
+
+test('ressources : mode autonome, adresses tirées du manifeste sous <base>/<id>/<fichier>', () => {
+    const manifeste = {
+        id: '0000-uuid',
+        configSchema: { 'x-navinum': { ressources: {
+            'modeles/port.glb': { fichier: 'port-1a2b3c4d.glb', taille: 10, sha256: 'a'.repeat(64) },
+            'piege': { fichier: '../autre/x-1a2b3c4d.glb', taille: 1, sha256: 'b'.repeat(64) },
+        } } },
+    };
+    assert.deepEqual(NavinumAPI.Ressources.depuisManifeste(manifeste, 'http://interactif.localhost:8002/ressources/'),
+        { 'modeles/port.glb': 'http://interactif.localhost:8002/ressources/0000-uuid/port-1a2b3c4d.glb' });
+    assert.deepEqual(NavinumAPI.Ressources.depuisManifeste({ id: 'x' }, '/r'), {});
+    assert.deepEqual(NavinumAPI.Ressources.depuisManifeste(null, '/r'), {});
+
+    const api = new NavinumAPI({ baseURL: 'http://navinum.test', storage: null });
+    api.configuration.manifest = manifeste;
+    assert.match(api.ressources.url('modeles/port.glb'), /\/ressources\/0000-uuid\/port-1a2b3c4d\.glb$/);
+});
+
+test('ressources : le contexte de lancement garde la liste envoyée par le serveur', () => {
+    const ctx = NavinumAPI.Lancement.contexte({}, 'jeton', { ressources: { a: 'https://r.test/a-1a2b3c4d.bin' } });
+    assert.deepEqual(ctx.ressources, { a: 'https://r.test/a-1a2b3c4d.bin' });
+    assert.deepEqual(NavinumAPI.Lancement.contexte({}, 'jeton', {}).ressources, {});
+
+    // Sans ressource, le serveur envoie « [] » (objet vide sérialisé en PHP) : aucune adresse
+    const api = new NavinumAPI({ baseURL: 'http://navinum.test', storage: null });
+    api.contexte = NavinumAPI.Lancement.contexte({}, 'jeton', { ressources: [] });
+    assert.deepEqual(api.ressources.liste(), {});
+    assert.throws(() => api.ressources.url('a'), (e) => e.code === 'INTROUVABLE');
+});

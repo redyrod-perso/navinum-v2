@@ -23,6 +23,7 @@ Librairie JavaScript complète pour interagir avec les APIs Symfony de Navinum. 
 - [Référence des exports](#référence-des-exports)
 - [Authentification des joueurs](#authentification-des-joueurs)
 - [Mémoire du joueur](#mémoire-du-joueur)
+- [Ressources lourdes](#ressources-lourdes)
 - [Gamification](#gamification)
 - [Avatar du joueur](#avatar-du-joueur)
 - [Multijoueur](#multijoueur)
@@ -543,6 +544,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `Configuration` | `api.configuration` | manifeste et configuration de l'interactif (voir [Configuration](#configuration-de-linteractif-lancé-ou-autonome)) |
 | `Editeur` | `NavinumAPI.Editeur`, `api.editeur` | éditeur dédié ouvert dans l'admin : `disponible()`, `lire()`, `proposer(config)`, `choisirMedia({ actuel })`, `valide(rappel)` (voir [Éditeur](#éditeur-dédié-dun-interactif)) |
 | `Memoire` | `api.memoire` | mémoire du joueur par interactif : `lire()`, `ecrire(etat)`, `effacer()` (voir [Mémoire](#mémoire-du-joueur)) |
+| `Ressources` | `NavinumAPI.Ressources`, `api.ressources` | ressources lourdes hors build : `url(chemin)`, `liste()` (voir [Ressources lourdes](#ressources-lourdes)) |
 | `PleinEcran` | `NavinumAPI.PleinEcran`, `api.pleinEcran` | plein écran : `possible()`, `actif()`, `basculer()`, `onChange(callback)` ; orientation en plein écran : `verrouillerOrientation('landscape')`, `deverrouillerOrientation()` (Android ; `false` sans erreur ailleurs) |
 | `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`), `lancer(etapeId)`, `lancerInteractif(interactifId)`, `progression()`, `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
 | `creerHooks` | `NavinumAPI.creerHooksReact` | hooks React facultatifs (voir [Avec React](#avec-react)) |
@@ -705,6 +707,32 @@ await api.memoire.effacer();                       // recommencer de zéro
 - Un **objet JSON de 4 Ko au plus** (sinon erreur `VALIDATION`) ; `ecrire()` remplace l'état en entier.
 - Navinum n'en lit pas le contenu ; il est exporté et effacé avec les données du joueur (RGPD).
 - Sans joueur connecté : `lire()` rend `null`, `ecrire()` n'enregistre rien et rend `null`.
+
+---
+
+## Ressources lourdes
+
+> Depuis la version 0.71.0 (#485)
+
+Fichiers trop gros pour le build commité (modèle 3D, relief, son long) : ils sont publiés **hors Git** par
+`bin/publier-ressources`, sous un nom qui porte l'empreinte du contenu, et servis par l'hôte des ressources de
+Navinum (réglage serveur `RESSOURCES_URL` : `/ressources` du sous-domaine des interactifs par défaut, stockage objet
+ou serveur local du musée sinon). Le jeu ne connaît que le **chemin logique** déclaré dans son manifeste
+(`x-navinum.ressources`) et ne connaît jamais l'hôte.
+
+```javascript
+await api.configuration.charger();                       // ou api.lancer() : adresses du contexte de lancement
+const adresse = api.ressources.url('modeles/vieux-port.glb');
+await BABYLON.SceneLoader.AppendAsync('', adresse, scene);  // le chargement reste celui du moteur
+api.ressources.liste();                                  // { 'modeles/vieux-port.glb': 'https://…/<id>/vieux-port-1a2b3c4d.glb' }
+```
+
+- **Lancé par Navinum** (`?nv=`) : adresses calculées par le serveur (`ctx.ressources`).
+- **Mode autonome** : adresses tirées du manifeste chargé par `api.configuration.charger()`, sous
+  `<base>/<id de l'interactif>/<fichier>` ; base = `window.APP_CONFIG.RESSOURCES_URL` (servi par `config.js`),
+  sinon `/ressources` de la page.
+- Chemin non déclaré : `NavinumAPIError` de code `INTROUVABLE`.
+- Déclarer et publier une ressource : kit du développeur d'interactif, « Ressources lourdes ».
 
 ---
 
