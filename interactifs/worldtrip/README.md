@@ -663,6 +663,34 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   (3 376 octets) ; `tests/commandes.test.js` : touche M.
 - Manifeste **0.19.0**. Partie 2 : le ferry-boat.
 
+## Lot 7, partie 6/8 (2/2) : ferry-boat (#492)
+
+- **Plan** : `ferry` de `plan.json` = `{ nom, passeur, histoire, duree (s, 5 à 120, 30 par défaut), embarcaderes }`,
+  deux embarcadères `{ id, nom, passeur: { x, z, angle }, bateau: { x, z }, arrivee: { x, z, angle } }` : le passeur
+  sur le quai, le bateau à quai dans l'eau, l'endroit où l'on pose le pied en descendant. `couleurs.ferry` et
+  `couleurs.tendelet` : coque et toile du bateau. Plan abîmé (un embarcadère incomplet, deux ids égaux) : pas de ferry.
+- **Marseille** : de l'**hôtel de ville** (quai du Port, x = -240) à la **place aux Huiles** (x = -212), environ 240 m en ligne
+  droite, **30 s**. Le quai nord est posé à l'est de l'hôtel de ville (x ≈ -356) : les deux quais restent dans le
+  quartier du départ (Q1), la traversée ne demande aucune mission. Si l'un des deux quais tombe dans un quartier fermé,
+  le passeur ne fait pas traverser : il donne la mission qui l'ouvre et « Voir sur la carte ».
+- **Passeur** : un PNJ en gilet brun à chaque quai (point d'intérêt « ferry », obstacle comme un PNJ, repère, « Autour de
+  moi »), bouton **« Monter à bord · Le passeur du ferry-boat »**. Son panneau dit où va le bateau, combien de temps, son
+  histoire, puis « Monter à bord » ou « Rester à quai ». **Retour** : le passeur d'en face ramène.
+- **Traversée** (`src/logique/ferry.js`, `monde.traverser()`) : le bateau (boîtes : coque, pont, tendelet à l'avant sur
+  quatre montants) vient au quai de départ, part et accoste **en douceur** (vitesse nulle aux deux bouts, constante
+  entre deux), le personnage à l'arrière et Lou à côté ; la caméra reste celle du joueur (il peut la tourner). Bandeau
+  « En route vers … · 26 s » et bouton **« Passer la traversée »** (44 px, focus dessus au départ) ; **E ou Entrée**
+  passent aussi. Pendant la traversée : pas de marche, ni carte agrandie ni voyage rapide. À l'arrivée, le personnage
+  est posé sur le quai d'en face, annonce « Vous descendez du ferry-boat : Place aux Huiles. ».
+- **Mouvements réduits** (`prefers-reduced-motion` ou le menu) : pas de traversée animée, on descend tout de suite en
+  face (aucun mouvement de caméra imposé).
+- **Tests** (`tests/ferry.test.js`) : plan relu (défauts, bornes, plan abîmé), passeurs (points, verbe, obstacles,
+  portée), passeurs ajoutés aux seules destinations avec ferry, **traversée refusée si un quai est dans un quartier
+  fermé** (mission donnée), mouvement du bateau (continu, croissant, départ et accostage en douceur, arrivée au bout de
+  la durée, retour), places à bord ; Marseille : quais dans le quartier du départ, **passeurs et arrivées libres et coque
+  dans l'eau tout le long de la traversée, sur les vrais terrains**.
+- Manifeste **0.20.0**. Le bateau n'est pas montré aux autres joueurs : ils voient le personnage glisser sur l'eau.
+
 ## Organisation
 
 ```text
@@ -687,6 +715,8 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   repliques.js    phrases du compagnon par situation, sans répétition immédiate
   lointain.js     monuments lointains (#490) : homothétie de centre la caméra (sous la distance d'affichage, même
                   taille apparente), éclat de la statue dorée
+  ferry.js        ferry-boat (#492) : plan relu, passeurs, traversée permise (quartiers fermés), mouvement du bateau,
+                  places à bord
 src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obstacles, emplacements, texte, couleurs),
                   lu aussi par outils/blender/<id>.py (modèle et collisions ne peuvent pas diverger) ; index.js
 src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, PNJ (apparences), autres joueurs, objets, caméra, trajets,

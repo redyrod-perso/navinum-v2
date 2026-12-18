@@ -79,6 +79,11 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const texteQuartier = el('p', { class: 'nv-doux wt-quartier__texte' });
     const chargementQuartier = el('div', { class: 'wt-quartier nv-panneau', hidden: true },
         el('p', { class: 'wt-quartier__titre' }, 'Chargement du quartier…'), barreQuartier, texteQuartier);
+    // Traversée en ferry-boat (#492) : où va le bateau, secondes restantes, « Passer la traversée »
+    const texteTraversee = el('p', { class: 'wt-traversee__texte' });
+    const boutonPasser = el('button', { type: 'button', class: 'nv-bouton wt-traversee__passer', onclick: () => surPasser?.() }, 'Passer la traversée');
+    let surPasser = null;
+    const traversee = el('div', { class: 'wt-traversee nv-panneau', hidden: true }, texteTraversee, boutonPasser);
     // La scène prend le focus à l'entrée (main.js) : les raccourcis Tab et Entrée y sont ceux du jeu
     const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, calque);
     const racine = el('section', { class: mini ? 'wt-jeu wt-jeu--carte' : 'wt-jeu', 'aria-label': titre },
@@ -93,6 +98,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         boutonAction,
         ferme,
         chargementQuartier,
+        traversee,
         zoneVoix,
         mini?.noeud,
         joystick,
@@ -259,6 +265,14 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             if (etat.fraction === null) barreQuartier.removeAttribute('value');
             else barreQuartier.value = String(Math.round(etat.fraction * 100));
         },
+        /** Traversée en ferry-boat (#492) : { texte, passer() } ; null : cachée. */
+        traversee(etat) {
+            traversee.hidden = !etat;
+            surPasser = etat?.passer ?? null;
+            if (etat && texteTraversee.textContent !== etat.texte) texteTraversee.textContent = etat.texte;
+        },
+        /** Bouton « Passer la traversée » (le focus y va au départ du bateau). */
+        boutonPasser,
         /** Bouton d'action : « Parler · Rosa » quand un point est à portée, caché sinon. */
         action(texte) {
             boutonAction.hidden = !texte;

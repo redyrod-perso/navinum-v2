@@ -3,8 +3,10 @@
  * moteur 3D (testé par `npm test`). Chaque destination est une scène du catalogue (src/scenes/) avec ses PNJ et ses
  * objets posés sur les emplacements nommés de la scène. Chaque élément devient un point d'intérêt (repère, « Autour de
  * moi », action) et un obstacle (le personnage ne le traverse pas ; un objet ramassé n'en est plus un). Une destination
- * suivie d'une autre a en plus son point de sortie (« Prendre le bateau »), qui n'est pas un obstacle.
+ * suivie d'une autre a en plus son point de sortie (« Prendre le bateau »), qui n'est pas un obstacle. Une scène avec
+ * un ferry-boat (#492, src/logique/ferry.js) a en plus ses deux passeurs (points « ferry », obstacles comme un PNJ).
  */
+import { lireFerry, pointsDuFerry } from './ferry.js';
 import { lireMissions } from './missions.js';
 
 /** Silhouette d'un PNJ au sol (m) et hauteur de son repère. */
@@ -128,7 +130,7 @@ function lireObjet(o, scene) {
  * `missions` : src/logique/missions.js. `catalogue`
  * : les scènes par identifiant (src/scenes/index.js). Une destination dont la scène est inconnue, un élément invalide
  * ou en trop sont ignorés et signalés ; sans aucune destination valable, la scène `parDefaut`, vide. Chaque destination
- * suivie d'une autre reçoit le point de sortie de sa scène (`plan.sortie`).
+ * suivie d'une autre reçoit le point de sortie de sa scène (`plan.sortie`), et chacune les passeurs de son ferry-boat.
  */
 export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {} } = {}) {
     const voyage = [];
@@ -166,6 +168,7 @@ export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {} }
         const scene = catalogue[parDefaut];
         voyage.push({ rang: 0, index: 0, scene, titre: scene.titre, accueil: '', points: [], missions: [] });
     }
+    for (const d of voyage) d.points.push(...pointsDuFerry(lireFerry(d.scene)));
     for (const d of voyage.slice(0, -1)) {
         const { sortie } = d.scene;
         if (sortie) {
@@ -178,7 +181,7 @@ export function lireVoyage(config, catalogue, { parDefaut, signaler = () => {} }
 /** Obstacles des éléments posés : cercle au sol (et boîte englobante pour la caméra) ; « objet » pour les ramassés. */
 export function obstaclesDesPoints(points) {
     return points.filter((p) => p.type !== 'sortie').map((p) => {
-        const { rayon, haut } = p.type === 'pnj' ? PNJ : FORMES[p.forme];
+        const { rayon, haut } = p.type === 'pnj' || p.type === 'ferry' ? PNJ : FORMES[p.forme];
         return {
             nom: p.id,
             ...(p.type === 'objet' ? { objet: p.id } : {}),
