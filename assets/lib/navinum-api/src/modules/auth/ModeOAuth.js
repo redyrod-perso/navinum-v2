@@ -44,7 +44,7 @@ export class ModeOAuth {
     /**
      * Termine une connexion au retour du fournisseur (fragment `#navinum-oauth=…`), sinon rend null.
      * @returns {Promise<Object|null>}
-     * @throws {NavinumAPIError} `CONNEXION_ANNULEE`, `NON_IDENTIFIE` (code expiré)…
+     * @throws {NavinumAPIError} `CONNEXION_ANNULEE`, `CONNEXION_INTERROMPUE` (connexion refusée au retour), `NON_IDENTIFIE` (code expiré)…
      */
     async terminer() {
         const lieu = this.lieu();

@@ -110,6 +110,26 @@ class SessionInvitationTest extends WebTestCase
         $this->assertSame([401, 'NON_IDENTIFIE'], [$res['status'], $res['body']['code']]);
     }
 
+    /** #496 : après trop de codes inconnus, le visiteur ne peut plus entrer par code un moment, même avec le bon. */
+    public function testTropDeCodesInconnusBloquentLEntreeParCode(): void
+    {
+        $session = $this->groupePrive();
+        $parties = static::getContainer()->get(Parties::class);
+        for ($i = 0; $i < 10; ++$i) {
+            do {
+                $inconnu = Invitation::code();
+            } while (null !== $parties->parCode($inconnu));
+            $res = $this->appel('POST', '/api/session/code/'.$inconnu.'/join', 'Léa', ['playerName' => 'Léa']);
+            $this->assertSame([404, 'SESSION_INTROUVABLE'], [$res['status'], $res['body']['code']], 'essai '.($i + 1));
+        }
+
+        $bloque = $this->appel('POST', '/api/session/code/'.$session['code'].'/join', 'Léa', ['playerName' => 'Léa']);
+        $this->assertSame([429, 'TROP_DE_TENTATIVES'], [$bloque['status'], $bloque['body']['code']], 'même le bon code');
+        $this->assertSame(200, $this->appel('POST', '/api/session/code/'.$session['code'].'/join', 'Tom', ['playerName' => 'Tom'])['status'], 'un autre visiteur entre');
+        $etat = $this->appel('GET', self::chemin($session['id']), 'Hôte');
+        $this->assertSame(['Hôte', 'Tom'], array_column($etat['body']['session']['players'], 'name'));
+    }
+
     public function testGroupePublicGardeSonNomEtADesormaisUnCode(): void
     {
         $nom = 'Classe '.bin2hex(random_bytes(3));

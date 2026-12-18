@@ -62,11 +62,35 @@ ip="$( { ajouts . ':!*.lock' ':!*package-lock.json' ':!public/interactifs' ':!pu
 secret="$(ajouts . ':!*.lock' ':!*package-lock.json' ':!public/interactifs' ':!public/build' \
           | grep -nE 'BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_|xkeysib-|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|(PASSWORD|SECRET|TOKEN|API_KEY)=[^ $%{]{8,}' \
           | grep -vE 'ChangeMe|change_me|exemple|example' || true)"
-cdn="$(ajouts . ':!docs' ':!*.md' ':!*.lock' ':!*package-lock.json' ':!public/docs' \
-       | grep -oE 'https?://[^"'"'"' )]*(cdn|unpkg|jsdelivr|googleapis|gstatic|cdnjs|fontawesome)[^"'"'"' )]*' | sort -u || true)"
+motif_cdn='https?://[^"'"'"' )]*(cdn|unpkg|jsdelivr|googleapis|gstatic|cdnjs|fontawesome)[^"'"'"' )]*'
+vendor='public/interactifs/*/assets/vendor-*'
+cdn="$(ajouts . ':!docs' ':!*.md' ':!*.lock' ':!*package-lock.json' ':!public/docs' ":!$vendor" \
+       | grep -oE "$motif_cdn" | sort -u || true)"
+# Bundle isolé d'un moteur tiers (#508) : son nom change à chaque build, et le code du moteur cite des adresses
+# (documentation, licences). On ne compte que les adresses absentes des anciens bundles vendor-* du même interactif ;
+# un bundle sans prédécesseur (nouveau moteur) est signalé en avertissement, le moteur restant isolé et vérifié par
+# bin/check-interactifs.sh.
+cdn_nouveau_moteur=""
+while IFS= read -r bundle; do
+    [ -n "$bundle" ] || continue
+    dossier="$(dirname "$bundle")"
+    anciens="$(git ls-tree --name-only "$base" -- "$dossier/" | grep -E '/vendor-[^/]*$' || true)"
+    adresses="$(grep -oE "$motif_cdn" "$bundle" | sort -u || true)"
+    [ -n "$adresses" ] || continue
+    if [ -z "$anciens" ]; then
+        cdn_nouveau_moteur+="$adresses"$'\n'
+        continue
+    fi
+    deja="$(while IFS= read -r a; do git show "$base:$a" 2>/dev/null; done <<<"$anciens" | grep -oE "$motif_cdn" | sort -u || true)"
+    cdn+="$(comm -23 <(echo "$adresses") <(echo "$deja"))"$'\n'
+done < <(git diff --name-only --diff-filter=AMR "$base"...HEAD -- "$vendor")
+cdn="$(grep -v '^$' <<<"$cdn" | sort -u || true)"
+cdn_nouveau_moteur="$(grep -v '^$' <<<"$cdn_nouveau_moteur" | sort -u || true)"
 [ -n "$ip" ] && { echo "Adresses IP ajoutées :"; echo "$ip"; echec "adresse IP dans le diff ou un message de commit"; } || ok "aucune adresse IP"
 [ -n "$secret" ] && { echo "Secrets possibles (valeurs masquées) :"; sed -E 's/=.*/=***/' <<<"$secret"; echec "secret possible dans le diff"; } || ok "aucun secret repéré"
 [ -n "$cdn" ] && { echo "Ressources en ligne :"; echo "$cdn"; echec "ressource en ligne ajoutée (CDN, polices…)"; } || ok "aucune ressource en ligne"
+[ -n "$cdn_nouveau_moteur" ] && { echo "Adresses citées par un nouveau moteur tiers (vendor-*) :"; echo "$cdn_nouveau_moteur"; \
+    avert "nouveau bundle vendor-* : vérifier qu'aucune de ces adresses n'est chargée"; }
 
 titre "Thème : couleurs en dur"
 couleurs_css="$(ajouts 'interactifs/*.css' 'templates/*.twig' 'assets/*.css' 'public/theme/*.css' ':!public/theme/navinum.css' \

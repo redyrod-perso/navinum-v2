@@ -34,9 +34,18 @@
   fournisseur est actif dès que `OAUTH_<NOM>_ID` et `OAUTH_<NOM>_SECRET` sont dans le `.env.prod.local` du serveur, jamais dans
   le dépôt ; adresse de redirection à déclarer chez lui : `https://<site>/api/visiteur/oauth/<nom>/retour`).
   Parcours : `GET /api/visiteur/oauth/fournisseurs` → `POST …/<nom>/demarrer {retour, memoriser}` (Bearer facultatif)
-  → fournisseur → `GET …/<nom>/retour` → redirection `retour#navinum-oauth=<code>` → `POST …/echange {code}` (usage
-  unique, 2 min, cache.app). `state` signé (EtatOAuth, 10 min), retour sur le même site uniquement, jeton jamais dans
-  une URL. Liaison (`ConnexionOAuth`, table `visiteur_identite`, plusieurs fournisseurs par visiteur) : compte
+  → `{url}` = `GET …/<nom>/aller?d=<demande signée>` (#478 : pose le cookie `navinum_oauth`, aléatoire, HttpOnly,
+  SameSite=Lax, chemin `/api/visiteur/oauth`, 10 min) → fournisseur → `GET …/<nom>/retour` (exige ce cookie, puis
+  l'efface) → redirection `retour#navinum-oauth=<code>` → `POST …/echange {code}` (usage unique, 2 min, cache.app).
+  `state` signé (EtatOAuth, 10 min) et lié au navigateur qui a commencé la connexion (il porte l'empreinte du cookie) :
+  une connexion se termine dans le navigateur qui l'a commencée, une seule connexion OAuth en cours à la fois par
+  navigateur (la dernière commencée l'emporte). Retour sur le même site uniquement, jeton jamais dans une URL.
+  Connexion refusée à l'étape `aller` ou au retour (cookie absent ou d'une autre connexion, état déjà utilisé, expiré
+  ou falsifié, autre navigateur) : pas de page d'erreur, redirection vers la page de départ (lue dans l'état signé,
+  même expiré, et vérifiée de nouveau comme au démarrage) avec `#navinum-oauth-erreur=CONNEXION_INTERROMPUE` ;
+  page de départ inconnue ou hors des sites de Navinum : `/connexion` du portail (#478). Le cookie d'une connexion
+  plus récente n'est pas effacé.
+  Liaison (`ConnexionOAuth`, table `visiteur_identite`, plusieurs fournisseurs par visiteur) : compte
   fournisseur déjà lié → visiteur connecté au démarrage (le fournisseur lui est ajouté ; un invité devient un compte)
   → adresse garantie par le fournisseur (Google seulement) → nouveau compte. Tests : faux fournisseur (MockHttpClient),
   identifiants factices dans `.env.test`. Côté JS : mode `oauth`, `api.auth.retourConnexion()`, `fournisseursOAuth()`.
@@ -155,7 +164,7 @@ await api.auth.reinitialiserMotDePasse(jeton, nouveauMotDePasse);
 await api.launch();                                     // d'abord, pour rattacher la partie au retour
 try {
     await api.auth.retourConnexion();                   // au chargement : termine une connexion OAuth (sinon null)
-} catch (err) { afficherErreur(NavinumAPI.erreurs.decrire(err)); } // CONNEXION_ANNULEE, NON_IDENTIFIE…
+} catch (err) { afficherErreur(NavinumAPI.erreurs.decrire(err)); } // CONNEXION_ANNULEE, CONNEXION_INTERROMPUE, NON_IDENTIFIE…
 
 for (const f of await api.auth.fournisseursOAuth()) {   // seulement les fournisseurs activés sur le serveur
     ajouterBouton(`Continuer avec ${f.libelle}`, () => api.auth.connecter({ mode: 'oauth', fournisseur: f.nom }));

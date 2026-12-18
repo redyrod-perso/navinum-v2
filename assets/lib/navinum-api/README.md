@@ -1625,6 +1625,8 @@ Le serveur peut imposer le code : `{ "error": "…", "code": "PARTIE_EN_COURS" }
 | `SCORE_REFUSE` | score non plausible (hors partie, saut de plus d'un point) | non | `AUCUNE` |
 | `MEDAILLE_NON_ATTRIBUABLE` | médaille absente des `attribuables` de l'interactif | non | `AUCUNE` |
 | `MEDAILLE_INCONNUE` | médaille inexistante | non | `AUCUNE` |
+| `CONNEXION_ANNULEE` | connexion OAuth refusée chez le fournisseur | oui | `REESSAYER` |
+| `CONNEXION_INTERROMPUE` | connexion OAuth refusée au retour (autre navigateur, déjà terminée ou expirée, #478) | oui | `REESSAYER` |
 | `MICRO_INDISPONIBLE` | accès au micro refusé, ou navigateur sans enregistreur (messages vocaux) | oui | `REESSAYER` |
 | `MODE_INDISPONIBLE` | mode de connexion pas encore disponible | non | `AUCUNE` |
 | `INCONNU` | tout le reste | oui | `REESSAYER` |

@@ -7,6 +7,21 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.73.0] - 2026-12-18
+
+### Added
+- **Code d'erreur `CONNEXION_INTERROMPUE`** (#478) : une connexion OAuth refusée au retour (commencée dans un autre
+  navigateur, déjà terminée ou expirée) ramène le visiteur sur la page d'où il l'avait commencée ;
+  `api.auth.retourConnexion()` lève alors `CONNEXION_INTERROMPUE` (titre « Connexion interrompue », réessayable).
+  Page de départ inconnue ou hors des sites de Navinum : page de connexion du portail.
+
+## [0.72.1] - 2026-12-18
+
+### Changed
+- **Connexion OAuth** (#478) : l'adresse rendue par `demarrerOAuth()` mène d'abord à une étape de Navinum qui lie la
+  connexion au navigateur, puis au fournisseur. La connexion se termine dans le navigateur qui l'a commencée.
+  Rien à changer pour les pages qui utilisent `api.auth.connecter({ mode: 'oauth' })`.
+
 ## [0.72.0] - 2026-12-18
 
 ### Added

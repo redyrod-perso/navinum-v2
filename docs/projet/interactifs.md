@@ -91,7 +91,8 @@ visiteurs ; `SessionScoreVerifier` reprend le score du visiteur crédité par l'
 - `POST /api/session/{id}/leave` - Quitter (aussi à la fermeture de la page : `api.sessions.quitterEnPartant()`, avec
   `revenir: true` : le joueur d'une partie en cours garde sa place, voir « Retour dans une partie » ci-dessous)
 - `POST /api/session/code/{code}/join` - Rejoindre par le code d'invitation (#105 ; 404 `SESSION_INTROUVABLE` si
-  inconnu, 429 `TROP_DE_TENTATIVES` au-delà de 60 essais par minute et par adresse, limiteur `code_groupe`)
+  inconnu, 429 `TROP_DE_TENTATIVES` au-delà de 60 essais par minute et par adresse, limiteur `code_groupe`, ou après
+  trop de codes inconnus, même avec le bon code : voir « Création de groupe »)
 - `POST /api/session/{id}/reglages` - Hôte, lobby : `{ nom?, options? }` (nom d'un groupe privé, options libres ≤ 4 000
   caractères publiées dans `session.options`)
 - `POST /api/session/{id}/exclure` - Hôte, lobby : `{ joueur }` ; le visiteur exclu ne revient plus (403 `EXCLU`), son
@@ -110,7 +111,9 @@ visiteurs ; `SessionScoreVerifier` reprend le score du visiteur crédité par l'
 
 **Création de groupe (#105).** Chaque groupe a un **code** de 4 caractères (#426 ; sans I, O, 0, 1 ;
 `App\Partie\Invitation`, colonne unique `partie.code`, tiré jusqu'à en trouver un libre ; saisie limitée à 60 essais par
-minute et par adresse, `limiter.code_groupe`) et un **nom** affiché (`session.nom`, généré s'il n'est pas donné : « Les Castors
+minute et par adresse, `limiter.code_groupe` ; les codes inconnus sont comptés par visiteur, par adresse et en tout,
+`App\Partie\TentativesCode` et limiteurs `code_groupe_echecs_*` (#496) : au-delà, l'entrée par code est refusée un
+moment, même avec le bon code ; une adresse IPv6 compte pour son préfixe /64) et un **nom** affiché (`session.nom`, généré s'il n'est pas donné : « Les Castors
 curieux »). Un groupe **public** (défaut de `create`) est rejoint par son nom (qui est son identifiant) ou son code. Un
 groupe **privé** (`create` avec `prive: true`) n'est rejoint que par son code : son identifiant est `#<code>`, son nom
 n'est qu'un libellé que l'hôte peut changer, et il n'est jamais annoncé dans les groupes publics (`rfid-groupes`).

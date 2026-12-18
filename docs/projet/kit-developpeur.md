@@ -1286,7 +1286,9 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
   détection de l'appareil), il doit donc être isolé dans **un seul fichier du build, nommé
   `vendor-<moteur>-<hash>.js`**, que le garde-fou ignore ; le code du jeu reste vérifié (sources et reste du build).
   Moteurs reconnus : `phaser`, `pixi`, `babylon` (liste `MOTEURS` du script ; en ajouter un = l'ajouter au script,
-  avec un test dans `tests/Unit/Kit/CheckInteractifsTest.php`). Dans `vite.config.js` :
+  avec un test dans `tests/Unit/Kit/CheckInteractifsTest.php`). `bin/verifier-pr.sh` ne signale pas non plus les
+  adresses que le moteur citait déjà (documentation, licences) quand son fichier change de nom ; une adresse nouvelle,
+  elle, reste un échec à justifier. Dans `vite.config.js` :
 
   ```javascript
   build: {

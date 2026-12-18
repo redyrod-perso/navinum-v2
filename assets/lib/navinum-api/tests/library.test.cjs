@@ -1387,6 +1387,9 @@ test('auth oauth : départ vers le fournisseur (joueur connecté transmis), reto
     lieu.hash = '#navinum-oauth-erreur=CONNEXION_ANNULEE';
     const annule = await api.auth.retourConnexion().catch((e) => e);
     assert.equal(NavinumAPI.erreurs.decrire(annule).code, 'CONNEXION_ANNULEE');
+    lieu.hash = '#navinum-oauth-erreur=CONNEXION_INTERROMPUE';
+    const interrompue = NavinumAPI.erreurs.decrire(await api.auth.retourConnexion().catch((e) => e));
+    assert.deepEqual([interrompue.code, interrompue.titre, interrompue.reessayable], ['CONNEXION_INTERROMPUE', 'Connexion interrompue', true], 'connexion refusée au retour (#478)');
     lieu.hash = '#navinum-oauth=perime';
     assert.equal(NavinumAPI.erreurs.decrire(await api.auth.retourConnexion().catch((e) => e)).code, 'NON_IDENTIFIE');
 });

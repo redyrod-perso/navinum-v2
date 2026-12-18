@@ -199,7 +199,8 @@ export class Auth {
      * fournisseur et rattache la partie lancée. Rend null s'il n'y a pas de connexion en cours.
      *
      * @returns {Promise<Joueur|null>}
-     * @throws {NavinumAPIError} `CONNEXION_ANNULEE` (refus chez le fournisseur), `NON_IDENTIFIE` (code expiré)
+     * @throws {NavinumAPIError} `CONNEXION_ANNULEE` (refus chez le fournisseur), `CONNEXION_INTERROMPUE` (connexion
+     *   refusée au retour : commencée dans un autre navigateur, déjà terminée ou expirée), `NON_IDENTIFIE` (code expiré)
      *
      * @example
      * await api.launch();
