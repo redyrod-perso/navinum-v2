@@ -143,6 +143,8 @@ src/
 ### Développement backend (nouvelle API)
 
 1. Créer l'entité Doctrine + Repository
-2. Créer le Controller ou ApiResource
+2. Créer le Controller ou ApiResource : **fermé par défaut** (`ROLE_ADMIN`, ou 401 sans jeton visiteur). Une route
+   `/api` ouverte s'inscrit, avec sa raison, dans `tests/Functional/ApiFermeeParDefautTest.php` (#469, voir
+   `docs/projet/visiteurs.md`, « Sécurité de l'API ») : sinon la CI échoue
 3. Tester avec cURL ou Postman
 4. Documenter dans README si API publique
