@@ -16,8 +16,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * Présence du portail, « En ce moment » (#400, {@see EnCeMoment}).
  *
  * - POST /api/portail/presence/abonnement → { mercure: { hub, jeton, expire, topic } } : la page qui s'abonne au canal
- *   compte parmi les présents ; corps facultatif `{ exposition, interactif }` (où est la page). Bearer visiteur
- *   facultatif (sans lui, la page compte pour un visiteur, 100 pages au plus par adresse). Lieux du musée seulement. 120 par minute et par visiteur connecté ; sans Bearer, 600
+ *   compte parmi les présents ; corps facultatif `{ exposition, interactif }` (où est la page, lieux du musée
+ *   seulement). Bearer visiteur facultatif (sans lui, la page compte pour un visiteur, 100 pages au plus par adresse).
+ *   120 par minute et par visiteur connecté ; sans Bearer, 600
  *   par minute et par adresse (les visiteurs d'un musée partagent souvent la même adresse).
  * - GET  /api/portail/presence → { disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties } : nombres
  *   seulement, pour tous (public) ; `parties` = parties ouvertes (#498, liste : `/api/portail/parties-ouvertes`).

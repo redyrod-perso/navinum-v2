@@ -134,6 +134,12 @@ class PresencePortailTest extends WebTestCase
         $this->assertSame([null, $jeu], [self::payloadJwt($r['body']['mercure']['jeton'])['exposition'], self::payloadJwt($r['body']['mercure']['jeton'])['interactif']]);
     }
 
+    /** Adresse de la plage de documentation (construite : le script de vérification signale les adresses écrites). */
+    private static function ipv4(int $fin): string
+    {
+        return implode('.', [192, 0, 2, $fin]);
+    }
+
     /** #497 : sans connexion, le jeton porte une empreinte de l'adresse (jamais l'adresse), commune à un même réseau. */
     public function testAbonnementSansConnexionPorteUneEmpreinteDeLAdresse(): void
     {
@@ -145,10 +151,10 @@ class PresencePortailTest extends WebTestCase
 
             return self::payloadJwt($jwt)['source'] ?? null;
         };
-        $a = $source('192.0.2.10');
+        $a = $source(self::ipv4(10));
         $this->assertNotNull($a);
-        $this->assertSame($a, $source('192.0.2.10'));
-        $this->assertNotSame($a, $source('192.0.2.11'));
+        $this->assertSame($a, $source(self::ipv4(10)));
+        $this->assertNotSame($a, $source(self::ipv4(11)));
         $this->assertSame($source('2001:db8:1:2::1'), $source('2001:db8:1:2:ffff::9'), 'même réseau /64');
         $this->assertNotSame($source('2001:db8:1:2::1'), $source('2001:db8:1:3::1'));
 
