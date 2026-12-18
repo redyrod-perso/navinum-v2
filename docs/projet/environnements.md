@@ -266,6 +266,10 @@ rien ne change : une PR par ticket vers `main`, CI obligatoire.
   par exemple un build d'interactif périmé, se voit à la croix rouge de la PR). **`sensible`** (rouge, posé à la
   main) : à fusionner et déployer seule. Relance à la
   main : onglet Actions, « Étiquettes des PR », ou `bin/etiqueter-prs.sh --essai` en local pour voir les décisions.
+  Déclencheur `pull_request`, pas `pull_request_target` : GitHub bloque ce dernier par défaut dans les dépôts publics
+  depuis le 02/12/2026 (exécutions en `startup_failure` sans journal, #458). Une PR venue d'un fork n'a qu'un jeton en
+  lecture : le job est sauté et ses labels ne sont pas recalculés. Avec `pull_request`, GitHub ne lance pas le workflow
+  sur une PR déjà en conflit : un conflit apparu sans fusion n'est relevé qu'au prochain événement ou par une relance.
 - `main` est protégée : fusion uniquement par PR, jobs de CI « Symfony » et « Librairie JS et quiz » obligatoires,
   conversations résolues, pas de force-push.
 - Dependabot ouvre chaque semaine des PR de mise à jour (Composer, npm de la librairie ; mensuel pour Actions et Docker),
