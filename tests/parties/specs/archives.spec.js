@@ -1,5 +1,5 @@
 // Les Archives oubliées : parties automatiques à 2 joueurs (#456), plan dans plans/archives.md.
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../lib/test.js';
 import { creerJoueur, lancerEtape, creerPartie, rejoindreParCode, ecart, tempsReel, deplacementVu, ralentir, fermer } from '../lib/navinum.js';
 import { mesurer } from '../lib/rapport.js';
 

@@ -1,5 +1,5 @@
 // 7 différences : parties automatiques à 2 joueurs (#456), plan dans plans/sept-differences.md.
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../lib/test.js';
 import { creerJoueur, lancerEtape, creerPartie, rejoindreParCode, ecart, veille, ralentir, resume, fermer } from '../lib/navinum.js';
 import { mesurer } from '../lib/rapport.js';
 
@@ -92,6 +92,7 @@ test('A trouve pendant que B dort ; B réveillé la voit, puis continue', async 
     await fermer(a, b);
 });
 
+// Échoue par intermittence (B, réseau ralenti, ne reçoit plus le temps réel après le départ) : voir #507
 test('téléphone d\'entrée de gamme (B) : 4G simulée, processeur ×4', async ({ browser }, testInfo) => {
     const { a, b } = await ensemble(browser, testInfo, { lent: true });
     const { mediane, max } = resume(await trouverTout(a, b));

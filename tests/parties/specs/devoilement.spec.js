@@ -1,5 +1,5 @@
 // Dévoilement : parties automatiques à 2 joueurs (#456), plan dans plans/devoilement.md.
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../lib/test.js';
 import { creerJoueur, lancerEtape, creerPartie, rejoindreParCode, ecart, veille, ralentir, imagesParSeconde, fermer } from '../lib/navinum.js';
 import { mesurer } from '../lib/rapport.js';
 // Points de départ des mineurs, calculés par le moteur du jeu lui-même (logique pure, sans DOM) : lu, jamais modifié

@@ -1,5 +1,5 @@
 // Quiz : parties automatiques à 2 joueurs (#456), plan dans plans/quiz.md.
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../lib/test.js';
 import { creerJoueur, ouvrir, creerPartie, rejoindreParCode, rejoindreParLien, ecart, veille, ralentir, tasJs, rienDeCoupe, resume, fermer } from '../lib/navinum.js';
 import { mesurer } from '../lib/rapport.js';
 

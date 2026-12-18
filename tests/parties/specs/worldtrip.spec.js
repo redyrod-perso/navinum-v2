@@ -1,5 +1,5 @@
 // WorldTrip : parties automatiques à 2 joueurs (#456), plan dans plans/worldtrip.md.
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../lib/test.js';
 import { creerJoueur, lancerEtape, creerPartie, rejoindreParCode, ecart, tempsReel, deplacementVu, fermer } from '../lib/navinum.js';
 import { mesurer } from '../lib/rapport.js';
 
@@ -11,6 +11,14 @@ const POSITION = 'pos';
 const SEUILS = { chargement: 3_000, entree: 1_500, scene: 15_000, depart: 1_000, propagation: 1_000 };
 
 test.describe.configure({ timeout: 180_000 });
+// WebGL sans carte graphique (rendu logiciel SwiftShader), pour ce jeu seulement : ailleurs, ces options ralentissent
+// trop une page déjà ralentie (processeur ×4) et faussent les autres parties
+test.use({
+    launchOptions: {
+        ...(process.env.NAVINUM_CHROME ? { executablePath: process.env.NAVINUM_CHROME } : {}),
+        args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+    },
+});
 
 /** Scène 3D chargée et jouable : commandes de l'équipe affichées. */
 const enScene = (page) => page.getByRole('button', { name: 'Autour de moi' });

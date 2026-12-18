@@ -6,6 +6,9 @@
 import { expect } from '@playwright/test';
 import { NAVINUM_URL, INTERACTIFS_URL } from './adresses.js';
 
+/** Navigateurs des joueurs encore ouverts : fermés après chaque partie, même en échec ({@link fermerTout}). */
+const ouverts = new Set();
+
 /** Paramètre du lien d'invitation (librairie, `PARAM_INVITATION`). */
 const PARAM_INVITATION = 'nvgroupe';
 
@@ -19,6 +22,8 @@ const PARAM_INVITATION = 'nvgroupe';
  */
 export async function creerJoueur(browser, pseudo, { largeur = 390, hauteur = 844 } = {}) {
     const context = await browser.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: true, locale: 'fr-FR' });
+    ouverts.add(context);
+    context.on('close', () => ouverts.delete(context));
     const reponse = await context.request.post(`${NAVINUM_URL}/api/visiteur/invite`, { data: { pseudo } });
     expect(reponse.ok(), `invité ${pseudo} : ${reponse.status()}`).toBeTruthy();
     const invite = await reponse.json();
@@ -251,6 +256,12 @@ export function resume(valeurs) {
     const v = [...valeurs].sort((a, b) => a - b);
     if (v.length === 0) return { mediane: null, max: null };
     return { mediane: v[Math.floor((v.length - 1) / 2)], max: v[v.length - 1] };
+}
+
+/** Ferme les navigateurs de tous les joueurs encore ouverts (après chaque partie, `lib/test.js`). */
+export async function fermerTout() {
+    await Promise.all([...ouverts].map((c) => c.close().catch(() => {})));
+    ouverts.clear();
 }
 
 /** Ferme les navigateurs des joueurs. */
