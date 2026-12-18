@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Scene from './Scene.jsx';
 import { decrirePosition, viseurInitial } from './logique/viseur.js';
-import { classement as classer, compteurArcade, resultatVerification } from './logique/partie.js';
+import { bilanFin, compteurArcade, resultatVerification } from './logique/partie.js';
 import { repereClic, repereTrouvees } from './logique/reperes.js';
 
 // Client Navinum : SEUL accès de l'interactif à Navinum (API, temps réel, joueur, gamification).
@@ -48,7 +48,8 @@ export default function App() {
     if (config.modeBorne && !pseudo) return <NomBorne onConnecte={setPseudo} />;
     if (!pseudo) return <Ecran><p className="nv-doux" aria-live="polite">Chargement…</p></Ecran>;
 
-    return <Partie partie={partieRef.current} config={config} pseudo={pseudo} />;
+    // Borne : le joueur est déconnecté en fin de partie ; « Joueur suivant » ramène à la saisie du nom
+    return <Partie partie={partieRef.current} config={config} pseudo={pseudo} lance={Boolean(chargement.ctx)} joueurSuivant={() => setPseudo('')} />;
 }
 
 function Ecran({ children }) {
@@ -94,7 +95,7 @@ function VueEntree({ entree }) {
     return <div ref={ref} />;
 }
 
-function Partie({ partie, config, pseudo }) {
+function Partie({ partie, config, pseudo, lance, joueurSuivant }) {
     const etat = usePartie(partie);
     const scenes = config.scenes;
     const [erreur, setErreur] = useState(null);
@@ -167,7 +168,7 @@ function Partie({ partie, config, pseudo }) {
     }
 
     const indexScene = Math.max(0, scenes.findIndex((s) => s.id === etat.variante));
-    return <Jeu partie={partie} etat={etat} scene={scenes[indexScene]} config={config} agir={agir} erreur={erreur} />;
+    return <Jeu partie={partie} etat={etat} scene={scenes[indexScene]} config={config} agir={agir} erreur={erreur} lance={lance} joueurSuivant={joueurSuivant} />;
 }
 
 /** Choix de la scène au lancement (créateur) : niveau (#166, s'il existe des scènes difficiles) puis scène. */
@@ -217,7 +218,7 @@ function ChoixScene({ scenes, config, onLancer, onRetour }) {
     );
 }
 
-function Jeu({ partie, etat, scene, config, agir, erreur }) {
+function Jeu({ partie, etat, scene, config, agir, erreur, lance, joueurSuivant }) {
     const [maintenant, setMaintenant] = useState(() => api.horloge.maintenant());
     const [rate, setRate] = useState(null);
     const [indice, setIndice] = useState(null);
@@ -282,7 +283,6 @@ function Jeu({ partie, etat, scene, config, agir, erreur }) {
     });
 
     const moi = etat.joueurs.find((j) => j.moi) || { score: 0, erreurs: 0, indices: 0 };
-    const classement = classer(etat.joueurs);
     const compteur = compteurArcade({ trouvees: trouvees.length, total: jeu ? jeu.total : 7, restant, erreurs: moi.erreurs, termine });
 
     // Écran de jeu (#427, partie 3/4) : score façon arcade entre les coins Navinum, une ligne d'annonce réservée, les
@@ -318,7 +318,7 @@ function Jeu({ partie, etat, scene, config, agir, erreur }) {
             </div>
             {scene.credit && <p className="nv-petit nv-doux sd-credit">{scene.credit}</p>}
 
-            {termine && <Fin etat={etat} gains={gains} classement={classement} partie={partie} />}
+            {termine && <Fin etat={etat} gains={gains} partie={partie} lance={lance} borne={Boolean(config.modeBorne)} joueurSuivant={joueurSuivant} />}
 
             <section className="nv-panneau sd-anecdotes" aria-label="Différences trouvées">
                 <h2>Ce que vous avez découvert</h2>
@@ -356,36 +356,70 @@ function Icone({ nom }) {
     return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">{traces[nom]}</svg>;
 }
 
-function Fin({ etat, gains, classement, partie }) {
-    const jeu = etat.epreuve;
-    const titre = jeu.mode === 'cooperatif'
-        ? (jeu.resultat === 'gagne' ? 'Bravo, toutes les différences trouvées ensemble !' : 'Temps écoulé : il en restait à trouver…')
-        : (etat.gagnant ? (etat.victoire ? 'Vous avez gagné la course !' : `${etat.gagnant} gagne la course`) : 'Égalité !');
+/** Score final façon arcade (`api.arcade`), qui défile jusqu'aux points du joueur. */
+function ScoreFinal({ points }) {
+    const ref = useRef(null);
+    useEffect(() => {
+        const compteur = api.arcade.creer(ref.current, { libelle: 'Points', chiffres: 4 });
+        compteur.score(points);
+        return () => compteur.detruire();
+    }, [points]);
+    return <div ref={ref} className="sd-fin__score" />;
+}
+
+/**
+ * Écran de fin (#453), comme les autres jeux après #427 : résultat, score final en compteur arcade, différences
+ * trouvées et durée, classement à plusieurs, « Rejouer » (« Joueur suivant » en borne) et « Retour au parcours », puis les gains (sous les boutons :
+ * leur arrivée ne décale rien). Résultat annoncé
+ * (`role="status"`), focus sur le premier bouton.
+ */
+function Fin({ etat, gains, partie, lance, borne, joueurSuivant }) {
+    const bilan = bilanFin({ joueurs: etat.joueurs, epreuve: etat.epreuve, debut: etat.debut, gagnant: etat.gagnant, victoire: etat.victoire });
+    const rejouer = useRef(null);
+    useEffect(() => rejouer.current?.focus(), []);
     return (
-        <section className="nv-panneau nv-pile sd-fin nv-pop" aria-live="polite">
-            <h2 className={etat.victoire ? 'nv-titre-succes' : ''}>{titre}</h2>
-            <table className="sd-classement">
-                <thead><tr><th scope="col">Joueur</th><th scope="col">Trouvées</th><th scope="col">Mauvais clics</th><th scope="col">Indices</th></tr></thead>
-                <tbody>{classement.map((j) => <tr key={j.nom}><th scope="row">{j.nom}{j.moi ? ' (vous)' : ''}</th><td>{j.score}</td><td>{j.erreurs}</td><td>{j.indices}</td></tr>)}</tbody>
-            </table>
-            {gains && (
-                <>
-                    <div className="nv-rangee sd-gains">
-                        {gains.xp.map((x, i) => <span key={i} className="nv-badge nv-badge--xp">+{x.points} XP {x.typologie}</span>)}
-                    </div>
-                    {gains.medailles.length > 0 && (
-                        <ul className="sd-medailles" aria-label="Médailles gagnées">
-                            {gains.medailles.map((m) => (
-                                <li key={m.libelle} className="nv-carte sd-medaille">
-                                    <span className="nv-medaille nv-pop" aria-hidden="true">{m.image ? <img src={new URL(m.image, api.config.baseURL).href} alt="" /> : '🏅'}</span>
-                                    <span><strong>{m.libelle}</strong><br /><span className="nv-petit nv-doux">{m.description}</span></span>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </>
+        <section className="nv-panneau nv-pile sd-fin nv-pop" aria-labelledby="sd-fin-titre">
+            <p className="nv-lecteur" role="status">{bilan.annonce}</p>
+            <h2 id="sd-fin-titre" className={bilan.succes ? 'nv-titre-succes' : ''}>{bilan.titre}</h2>
+            <div className="sd-fin__bilan" aria-hidden="true">
+                <ScoreFinal points={bilan.points} />
+                <p className="nv-arcade sd-fin__details">
+                    <BlocArcade libelle="Trouvées" valeur={`${bilan.trouvees}/${bilan.total}`} />
+                    {bilan.duree && <BlocArcade libelle="Durée" valeur={bilan.duree} />}
+                </p>
+            </div>
+            {bilan.plusieurs && (
+                <table className="sd-classement">
+                    <caption className="nv-lecteur">Classement</caption>
+                    <thead><tr><th scope="col">Joueur</th><th scope="col">Points</th><th scope="col">Trouvées</th><th scope="col">Mauvais clics</th><th scope="col">Indices</th></tr></thead>
+                    <tbody>{bilan.classement.map((j) => <tr key={j.nom} className={j.moi ? 'sd-classement__moi' : ''}><th scope="row">{j.nom}{j.moi ? ' (vous)' : ''}</th><td>{j.points}</td><td>{j.score}</td><td>{j.erreurs}</td><td>{j.indices}</td></tr>)}</tbody>
+                </table>
             )}
-            <button className="nv-bouton nv-bouton--principal" onClick={() => partie.quitter()}>Nouvelle partie</button>
+            <div className="sd-fin__actions">
+                <button ref={rejouer} type="button" className="nv-bouton nv-bouton--principal" onClick={() => partie.quitter().then(() => borne && joueurSuivant())}>{borne ? 'Joueur suivant' : 'Rejouer'}</button>
+                <button type="button" className="nv-bouton" onClick={() => api.bandeau.retourPortail()}>{lance ? 'Retour au parcours' : 'Retour au portail'}</button>
+            </div>
+            <div className="sd-fin__gains" aria-live="polite">
+                {gains && (
+                    <>
+                        {gains.xp.length > 0 && (
+                            <div className="nv-rangee sd-gains">
+                                {gains.xp.map((x, i) => <span key={i} className="nv-badge nv-badge--xp">+{x.points} XP {x.typologie}</span>)}
+                            </div>
+                        )}
+                        {gains.medailles.length > 0 && (
+                            <ul className="sd-medailles" aria-label="Médailles gagnées">
+                                {gains.medailles.map((m) => (
+                                    <li key={m.libelle} className="nv-carte sd-medaille">
+                                        <span className="nv-medaille nv-pop" aria-hidden="true">{m.image ? <img src={new URL(m.image, api.config.baseURL).href} alt="" /> : '🏅'}</span>
+                                        <span><strong>{m.libelle}</strong><br /><span className="nv-petit nv-doux">{m.description}</span></span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </>
+                )}
+            </div>
         </section>
     );
 }

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PAS, PAS_FIN, actionTouche, decrirePosition, pointDuClic, viseurInitial } from '../src/logique/viseur.js';
-import { classement, compteurArcade, formatDuree, resultatVerification } from '../src/logique/partie.js';
+import { bilanFin, classement, compteurArcade, formatDuree, pointsJoueur, resultatVerification } from '../src/logique/partie.js';
 
 const scene = { largeur: 1000, hauteur: 600 };
 
@@ -86,4 +86,60 @@ test('compteur arcade (#427) : trouvées, temps et mauvais clics à largeur fixe
     assert.equal(compteurArcade({ trouvees: 0, total: 7, restant: 15000 }).urgent, true);
     assert.equal(compteurArcade({ trouvees: 0, total: 7, restant: 15000, termine: true }).urgent, false);
     assert.equal(compteurArcade({ trouvees: 1, total: 7, erreurs: 0 }).libelle, '1 différence trouvée sur 7, 0 mauvais clic');
+});
+
+// Écran de fin (#453)
+const epreuve = (o = {}) => ({ total: 7, mode: 'course', resolus: [], fin: 95000, resultat: null, ...o });
+const trouve = (n) => Array.from({ length: n }, (_, index) => ({ index }));
+
+test('points de fin : barème des XP, jamais négatifs', () => {
+    assert.equal(pointsJoueur({ score: 7, erreurs: 3, indices: 1 }), 70 - 6 - 5);
+    assert.equal(pointsJoueur({ score: 0, erreurs: 9, indices: 2 }), 0);
+    assert.equal(pointsJoueur(undefined), 0);
+});
+
+test('fin en solo : toutes trouvées, points, temps de la partie et annonce', () => {
+    const b = bilanFin({ joueurs: [{ nom: 'Léa', moi: true, score: 7, erreurs: 1, indices: 0 }], epreuve: epreuve({ resolus: trouve(7) }), debut: 5000 });
+    assert.equal(b.titre, 'Toutes les différences trouvées !');
+    assert.equal(b.succes, true);
+    assert.equal(b.plusieurs, false);
+    assert.equal(b.points, 68);
+    assert.equal(b.trouvees, 7);
+    assert.equal(b.duree, '1:30');
+    assert.equal(b.annonce, 'Toutes les différences trouvées ! 7 différences sur 7, 68 points, en 1:30.');
+});
+
+test('fin en solo : chrono écoulé, temps inconnu sans heure de début', () => {
+    const b = bilanFin({ joueurs: [{ nom: 'Léa', moi: true, score: 4 }], epreuve: epreuve({ resolus: trouve(4) }) });
+    assert.equal(b.titre, 'Temps écoulé : il en restait à trouver…');
+    assert.equal(b.succes, false);
+    assert.equal(b.duree, null);
+    assert.equal(b.annonce, 'Temps écoulé : il en restait à trouver… 4 différences sur 7, 40 points.');
+});
+
+test('fin d’une course à plusieurs : gagnant, classement par trouvailles puis mauvais clics, points ajoutés', () => {
+    const joueurs = [
+        { nom: 'Léa', moi: true, score: 3, erreurs: 0, indices: 0 },
+        { nom: 'Tom', score: 4, erreurs: 2, indices: 1 },
+        { nom: 'Zoé', score: 3, erreurs: 1, indices: 0 },
+    ];
+    const perdu = bilanFin({ joueurs, epreuve: epreuve({ resolus: trouve(7) }), debut: 0, gagnant: 'Tom', victoire: false });
+    assert.equal(perdu.titre, 'Tom gagne la course');
+    assert.equal(perdu.trouvees, 3, 'course à plusieurs : les trouvailles du joueur');
+    assert.equal(perdu.annonce, 'Tom gagne la course. 3 différences sur 7, 30 points, en 1:35.');
+    assert.equal(perdu.succes, false);
+    assert.deepEqual(perdu.classement.map((j) => [j.nom, j.points]), [['Tom', 31], ['Léa', 30], ['Zoé', 28]]);
+    assert.equal(joueurs[0].nom, 'Léa', 'la liste reçue n’est pas modifiée');
+    assert.equal(bilanFin({ joueurs, epreuve: epreuve(), gagnant: 'Léa', victoire: true }).titre, 'Vous avez gagné la course !');
+    assert.equal(bilanFin({ joueurs, epreuve: epreuve() }).titre, 'Égalité !');
+});
+
+test('fin en coopératif : réussite commune ou temps écoulé', () => {
+    const joueurs = [{ nom: 'Léa', moi: true, score: 4 }, { nom: 'Tom', score: 3 }];
+    const gagne = bilanFin({ joueurs, epreuve: epreuve({ mode: 'cooperatif', resultat: 'gagne', resolus: trouve(7) }) });
+    assert.equal(gagne.titre, 'Toutes les différences trouvées ensemble !');
+    assert.equal(gagne.succes, true);
+    const perdu = bilanFin({ joueurs, epreuve: epreuve({ mode: 'cooperatif', resultat: 'perdu', resolus: trouve(5) }) });
+    assert.equal(perdu.succes, false);
+    assert.equal(perdu.trouvees, 5);
 });

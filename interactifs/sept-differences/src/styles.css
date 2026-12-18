@@ -30,6 +30,8 @@ body { margin: 0; background: var(--nv-fond); color: var(--nv-texte); font-famil
     max-width: 120rem; margin: 0 auto;
     padding: env(safe-area-inset-top) calc(var(--nv-esp-4) + env(safe-area-inset-right)) var(--nv-esp-6) calc(var(--nv-esp-4) + env(safe-area-inset-left));
 }
+/* Fin de partie (#453) : le résultat d'abord, sous le score ; les images et les anecdotes suivent */
+.sd-jeu--termine { grid-template-areas: "hud" "fin" "titre" "annonce" "consigne" "aide" "images" "outils" "credit" "anecdotes"; }
 .sd-jeu > * { min-width: 0; }
 
 /* Score façon arcade (composant nv-arcade du thème), centré entre le coin gauche (deux boutons) et l'avatar */
@@ -86,8 +88,17 @@ body { margin: 0; background: var(--nv-fond); color: var(--nv-texte); font-famil
 .sd-anecdotes { grid-area: anecdotes; }
 .sd-anecdotes ol { margin: 0; padding-left: 1.4em; display: grid; gap: var(--nv-esp-3); }
 .sd-anecdotes p { margin: var(--nv-esp-1) 0 0; max-width: var(--nv-largeur-texte); }
-.sd-fin { grid-area: fin; margin-bottom: var(--nv-esp-4); }
-.sd-classement { border-collapse: collapse; width: 100%; max-width: 36rem; }
+.sd-fin { grid-area: fin; justify-self: center; margin-bottom: var(--nv-esp-4); text-align: center; justify-items: center; }
+.sd-fin h2 { margin: 0; }
+/* Score final (#453) : compteur arcade en grand, détails à côté ; les gains arrivent sous les boutons */
+.sd-fin__bilan { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--nv-esp-3); }
+.sd-fin__score .nv-arcade__chiffres { font-size: 2.25rem; }
+.sd-fin__details { gap: var(--nv-esp-3); margin: 0; }
+.sd-fin__gains { display: grid; gap: var(--nv-esp-2); justify-items: center; }
+.sd-fin__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--nv-esp-2); }
+.sd-fin__actions .nv-bouton { min-height: 44px; min-width: 10rem; }
+.sd-classement__moi th, .sd-classement__moi td { font-weight: var(--nv-graisse-forte); background: var(--nv-surface-haute); }
+.sd-classement { border-collapse: collapse; width: 100%; max-width: 36rem; text-align: left; }
 .sd-classement th, .sd-classement td { padding: var(--nv-esp-2); border-bottom: 1px solid var(--nv-bordure); text-align: left; }
 .sd-classement td { font-family: var(--nv-police-chiffres); }
 .sd-gains { flex-wrap: wrap; align-items: center; }
@@ -123,7 +134,7 @@ body { margin: 0; background: var(--nv-fond); color: var(--nv-texte); font-famil
         place-self: start center;
     }
     /* Fin de partie : le résultat d'abord, juste sous le score (les images et les anecdotes suivent) */
-    .sd-jeu--termine { grid-template-areas: "hud" "titre" "annonce" "fin" "images" "outils" "credit" "anecdotes"; padding-inline: var(--nv-esp-3); }
+    .sd-jeu--termine { grid-template-areas: "hud" "fin" "titre" "annonce" "images" "outils" "credit" "anecdotes"; padding-inline: var(--nv-esp-3); }
     .sd-jeu--termine .sd-fin { margin-top: var(--nv-esp-2); }
 }
 @media (max-width: 480px) {
