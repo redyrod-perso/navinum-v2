@@ -178,6 +178,9 @@ départ, ses emplacements, sa sortie et leurs chemins, et que le manifeste est �
 | `filet` | filet de pêche roulé et ses flotteurs |
 | `jarre` | jarre en terre cuite |
 | `coquillage` | grand coquillage |
+| `registre` | registre relié posé sur une caisse (#493) |
+| `poissons` | caisse de poissons (#493) |
+| `cordage` | rouleau de cordage de chanvre (#493) |
 
 | Apparence (`apparence`) | Personnage teint (`APPARENCES` de `voyage.js`) |
 |---|---|
@@ -186,13 +189,23 @@ départ, ses emplacements, sa sortie et leurs chemins, et que le manifeste est �
 | `ancien` | gilet brun, cheveux blancs |
 | `jeune` | t-shirt rouge, peau foncée, cheveux noirs |
 | `jardiniere` | t-shirt vert, cheveux roux |
+| `poissonniere` | 1880 : foulard, tablier blanc (#493) |
+| `marchande1880` | 1880 : foulard, tablier bleu (#493) |
+| `passeur` | 1880 : vareuse bleue, casquette (aussi le passeur du ferry-boat) (#493) |
+| `officier` | 1880 : redingote noire, chapeau (#493) |
+| `restaurateur` | 1880 : veste blanche, tablier (#493) |
+| `cordier` | 1880 : chemise écrue, tablier de cuir (#493) |
+| `portefaix` | 1880 : tricot rouge, chapeau de feutre (#493) |
 
-Les apparences changent les couleurs du personnage (t-shirt, pantalon, peau, cheveux), pas sa coiffure : un seul
-modèle de personnage au lot 2.
+Les apparences changent les couleurs du personnage (t-shirt, pantalon, peau, cheveux) : un seul modèle de personnage.
+Costumes de 1880 (#493) : le personnage a des accessoires (chapeau, casquette, foulard, tablier : une matière chacun,
+`outils/blender/personnage.py`), cachés sauf sur les PNJ dont l'apparence les demande (`accessoires`, teinte possible
+comme les autres matières) ; `sans` cache une pièce (le sac à dos des PNJ de 1880). Le joueur et les autres joueurs
+n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
 
 ## Lot 3, partie 1/2 : missions, quiz et dialogue (#392)
 
-- **Configuration** (`destinations[].missions`, 0 à 3 par destination, schéma de `outils/schema.js`) : `id` (court,
+- **Configuration** (`destinations[].missions`, 0 à 3 par destination, 4 depuis #493, schéma de `outils/schema.js`) : `id` (court,
   unique dans le voyage : il garde la progression), `pnj` (emplacement du PNJ qui la confie), `titre`, `introduction`,
   `conclusion`, `etapes` (1 à 5, jouées dans l'ordre). Une étape : `type` (`quiz` ou `dialogue`), `consigne` (courte :
   liste des étapes et bandeau), `emplacement` (où elle se joue : un PNJ, ou un objet pour un quiz ; vide : le PNJ de la
@@ -673,7 +686,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   droite, **30 s**. Le quai nord est posé à l'est de l'hôtel de ville (x ≈ -356) : les deux quais restent dans le
   quartier du départ (Q1), la traversée ne demande aucune mission. Si l'un des deux quais tombe dans un quartier fermé,
   le passeur ne fait pas traverser : il donne la mission qui l'ouvre et « Voir sur la carte ».
-- **Passeur** : un PNJ en gilet brun à chaque quai (point d'intérêt « ferry », obstacle comme un PNJ, repère, « Autour de
+- **Passeur** : un PNJ à chaque quai (en gilet brun, marin de 1880 depuis #493) (point d'intérêt « ferry », obstacle comme un PNJ, repère, « Autour de
   moi »), bouton **« Monter à bord · Le passeur du ferry-boat »**. Son panneau dit où va le bateau, combien de temps, son
   histoire, puis « Monter à bord » ou « Rester à quai ». **Retour** : le passeur d'en face ramène.
 - **Traversée** (`src/logique/ferry.js`, `monde.traverser()`) : le bateau (boîtes : coque, pont, tendelet à l'avant sur
@@ -690,6 +703,35 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   la durée, retour), places à bord ; Marseille : quais dans le quartier du départ, **passeurs et arrivées libres et coque
   dans l'eau tout le long de la traversée, sur les vrais terrains**.
 - Manifeste **0.20.0**. Le bateau n'est pas montré aux autres joueurs : ils voient le personnage glisser sur l'eau.
+
+## Lot 7, partie 7/8 (1/2) : missions de Marseille vers 1880 (#493)
+
+- **Jeu de données** (`data/jeux/worldtrip`, parcours `marseille-1880`) : la destination `marseille`, 7 PNJ en
+  costumes de 1880, 6 objets et 4 missions, uniquement avec les étapes existantes jugées par le serveur (socle : rien).
+
+| Mission | PNJ (emplacement) | Étapes |
+|---|---|---|
+| Le passeur de 1880 | Marco, patron du ferry-boat (`embarcadere-hotel-de-ville`) | dialogue ; traversée puis quiz devant les jarres de la place aux Huiles |
+| Les courses du restaurateur | Honoré, restaurateur (`devant-facades`) | dialogue ; collectes : poissons (halles Delacroix), légumes (halle des Capucins), oranges (quai) ; dialogue |
+| La patente de santé | Monsieur Lazare, officier de santé (`consigne-sanitaire`) | dialogue (peste de 1720) ; quiz : libre pratique ou quarantaine ; collecte du registre |
+| Une adresse dans le Panier | Titin, portefaix (`montee-des-accoules`) | dialogue ; collecte du cordage au coin de la rue du Panier et de la rue des Muettes (plaques de rue) ; quiz (Canebière et chanvre) |
+
+- Autres PNJ : **Rosa**, poissonnière des halles Delacroix ; **Fanny**, marchande de la halle des Capucins ;
+  **Baptistin**, cordier en bas de la Canebière (ses répliques donnent les réponses des quiz). Chaque collecte a une
+  seule réaction (`reaction`) pour tous les mauvais objets.
+- **Quartiers** : le Panier et l'entrée du port s'ouvrent après la 1re mission réussie, la rive sud après la 2e
+  (`ouvreApres` du plan, #488), quelle que soit la mission.
+- **Réglages du jeu** : 4 missions par destination (`BORNES_MISSIONS`) ; 10 emplacements de plus sur la scène
+  (embarcadères, halles de Noailles, Consigne, Panier), chacun à moins de 2 min à pied d'un lieu de la mini-carte ou
+  d'une arrivée du ferry-boat, jamais sur l'un d'eux (`tests/scenes.test.js`) ; costumes de 1880 et formes `registre`,
+  `poissons`, `cordage` (tableaux plus haut).
+- **Correctif** : sur une grande scène, PNJ, objets et repères sont posés sur le relief (`altitudeRepere()`) ; ils
+  étaient à y = 0, enterrés partout où le sol est plus haut que le quai (Noailles, Panier).
+- **Provisoire** : textes historiques (anecdotes de #486) à relire par le musée ; le poisson se vend aux halles
+  Delacroix en attendant sa réponse (question 1 de #486), le quai a les marchandises du port.
+- **Tests** : `tests/Functional/JeuWorldTripMarseilleMissionsTest.php` (un scénario par mission joué contre le serveur,
+  voyage cohérent avec la scène, aucun secret public, jeu de données valide) ; `tests/marseille.test.js` (relief) ;
+  `tests/scenes.test.js` (costumes, emplacements). Manifeste **0.21.0**.
 
 ## Organisation
 

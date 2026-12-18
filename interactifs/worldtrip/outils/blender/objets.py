@@ -1,6 +1,7 @@
 """
 Formes des objets à ramasser (#373, #387) : cagette de citrons, amphore d'huile, panier en osier, filet de pêche roulé,
-jarre et grand coquillage, en low poly coloré.
+jarre et grand coquillage, en low poly coloré ; pour Marseille vers 1880 (#493) : registre posé sur une caisse, caisse
+de poissons et rouleau de cordage.
 
     blender -b -P outils/blender/objets.py      # depuis interactifs/worldtrip → public/modeles/objets.glb
 
@@ -34,6 +35,12 @@ M = {
     'flotteur-rouge': c.materiau('flotteur-rouge', '#e76f51'),
     'nacre': c.materiau('nacre', '#f1c9a5', 0.5),
     'nacre-fonce': c.materiau('nacre-fonce', '#c98c6a', 0.5),
+    'cuir': c.materiau('cuir', '#6b3a2a'),
+    'papier': c.materiau('papier', '#efe6cf'),
+    'poisson': c.materiau('poisson', '#9fb3b8', 0.4),
+    'poisson-rouge': c.materiau('poisson-rouge', '#c8553d', 0.5),
+    'chanvre': c.materiau('chanvre', '#c8b07a'),
+    'chanvre-fonce': c.materiau('chanvre-fonce', '#9a8050'),
 }
 
 # --- cagette de citrons (60 × 40 cm, 45 cm de haut) ----------------------------------------------------------
@@ -120,5 +127,38 @@ for k in range(5):
                          M['nacre'] if k % 2 == 0 else M['nacre-fonce'], echelle=(0.7, haut / 0.14, 1.4)))
 parts.append(c.boite('charniere', (-0.06, 0, -0.16), (0.06, 0.06, -0.08), M['nacre-fonce']))
 c.joindre('coquillage', parts)
+
+# --- registre du bureau de santé posé sur une caisse (rayon 30 cm, 55 cm de haut) ---------------------------------
+parts = [c.dalle('ombre-registre', -0.32, -0.22, 0.42, 0.32, M['ombre'], y=0.004)]
+parts.append(c.boite('caisse-registre', (-0.28, 0, -0.2), (0.28, 0.4, 0.2), M['bois']))
+parts.append(c.boite('couvercle-registre', (-0.3, 0.4, -0.22), (0.3, 0.44, 0.22), M['bois-clair']))
+parts.append(c.boite('pages', (-0.18, 0.44, -0.13), (0.18, 0.5, 0.13), M['papier']))
+parts.append(c.boite('reliure', (-0.19, 0.5, -0.14), (0.19, 0.53, 0.14), M['cuir']))
+parts.append(c.boite('dos-registre', (-0.2, 0.44, -0.14), (-0.17, 0.53, 0.14), M['cuir']))
+c.joindre('registre', parts)
+
+# --- caisse de poissons (60 × 40 cm, 30 cm de haut) ----------------------------------------------------------------
+x0, z0, x1, z1 = -0.3, -0.2, 0.3, 0.2
+parts = [c.dalle('ombre-poissons', x0 - 0.1, z0 - 0.05, x1 + 0.2, z1 + 0.2, M['ombre'], y=0.004)]
+parts.append(c.boite('fond-poissons', (x0, 0, z0), (x1, 0.04, z1), M['bois']))
+for cote, (a, b) in (('n', (z0, z0 + 0.03)), ('s', (z1 - 0.03, z1))):
+    parts.append(c.boite(f'bord-{cote}', (x0, 0, a), (x1, 0.2, b), M['bois-clair']))
+for cote, x in (('o', x0), ('e', x1 - 0.03)):
+    parts.append(c.boite(f'bout-poissons-{cote}', (x, 0, z0), (x + 0.03, 0.22, z1), M['bois']))
+for i in range(6):
+    px = x0 + 0.1 + (i % 3) * 0.17
+    pz = z0 + 0.11 + (i // 3) * 0.17
+    mat = M['poisson-rouge'] if i in (1, 5) else M['poisson']
+    parts.append(c.boule(f'poisson-{i}', px, 0.16 + 0.02 * (i % 2), pz, 0.06, mat, echelle=(2.0, 0.6, 0.8)))
+c.joindre('poissons', parts)
+
+# --- rouleau de cordage de chanvre (rayon 35 cm, 30 cm de haut) --------------------------------------------------
+parts = [c.disque('ombre-cordage', 0.06, 0.06, 0.4, M['ombre'], y=0.004, cotes=12)]
+for i in range(5):
+    y0 = i * 0.055
+    parts.append(c.cylindre(f'spire-{i}', 0, 0, y0, y0 + 0.05, 0.32 - 0.01 * i, M['chanvre'] if i % 2 == 0 else M['chanvre-fonce'], cotes=12))
+parts.append(c.disque('creux-cordage', 0, 0, 0.14, M['chanvre-fonce'], y=0.28, cotes=10))
+parts.append(c.boule('bout-cordage', 0.3, 0.27, 0.05, 0.045, M['chanvre'], echelle=(2.2, 0.8, 0.8)))
+c.joindre('cordage', parts)
 
 c.exporter('objets.glb')

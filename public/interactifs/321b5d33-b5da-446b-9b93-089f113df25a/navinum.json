@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.20.0",
+  "version": "0.21.0",
   "editeur": "Navinum",
   "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
@@ -254,7 +254,17 @@
                       "marseille/vers-rive-neuve",
                       "marseille/angle-quai-du-port",
                       "marseille/debut-quai-du-port",
-                      "marseille/bord-du-bassin"
+                      "marseille/bord-du-bassin",
+                      "marseille/embarcadere-hotel-de-ville",
+                      "marseille/place-aux-huiles",
+                      "marseille/halle-des-capucins",
+                      "marseille/etal-des-capucins",
+                      "marseille/halles-delacroix",
+                      "marseille/etal-delacroix",
+                      "marseille/consigne-sanitaire",
+                      "marseille/quai-de-la-consigne",
+                      "marseille/montee-des-accoules",
+                      "marseille/rue-des-muettes"
                     ],
                     "options": {
                       "enum_titles": [
@@ -284,7 +294,17 @@
                         "Le Vieux-Port · vers le quai de Rive-Neuve",
                         "Le Vieux-Port · à l'angle du quai du Port",
                         "Le Vieux-Port · au début du quai du Port",
-                        "Le Vieux-Port · au bord du bassin, côté nord"
+                        "Le Vieux-Port · au bord du bassin, côté nord",
+                        "Le Vieux-Port · à l'embarcadère du ferry-boat, devant l'hôtel de ville",
+                        "Le Vieux-Port · sur la place aux Huiles, à l'arrivée du ferry-boat",
+                        "Le Vieux-Port · à la halle des Capucins (Noailles)",
+                        "Le Vieux-Port · devant un étal de la halle des Capucins",
+                        "Le Vieux-Port · aux halles Delacroix (Noailles)",
+                        "Le Vieux-Port · devant un étal des halles Delacroix",
+                        "Le Vieux-Port · devant la Consigne sanitaire",
+                        "Le Vieux-Port · sur le quai, près de la Consigne sanitaire",
+                        "Le Vieux-Port · dans la montée des Accoules (le Panier)",
+                        "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes"
                       ]
                     },
                     "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
@@ -309,7 +329,14 @@
                       "pecheur",
                       "ancien",
                       "jeune",
-                      "jardiniere"
+                      "jardiniere",
+                      "poissonniere",
+                      "marchande1880",
+                      "passeur",
+                      "officier",
+                      "restaurateur",
+                      "cordier",
+                      "portefaix"
                     ],
                     "options": {
                       "enum_titles": [
@@ -317,7 +344,14 @@
                         "Ciré jaune, cheveux gris",
                         "Gilet brun, cheveux blancs",
                         "T-shirt rouge, cheveux noirs",
-                        "T-shirt vert, cheveux roux"
+                        "T-shirt vert, cheveux roux",
+                        "1880 : poissonnière (foulard, tablier blanc)",
+                        "1880 : marchande (foulard, tablier bleu)",
+                        "1880 : marin (vareuse bleue, casquette)",
+                        "1880 : officier de santé (redingote noire, chapeau)",
+                        "1880 : restaurateur (veste blanche, tablier)",
+                        "1880 : cordier (chemise écrue, tablier de cuir)",
+                        "1880 : portefaix (tricot rouge, chapeau de feutre)"
                       ]
                     },
                     "description": "Le personnage du jeu, en d'autres couleurs (vêtements, peau, cheveux).",
@@ -404,7 +438,17 @@
                       "marseille/vers-rive-neuve",
                       "marseille/angle-quai-du-port",
                       "marseille/debut-quai-du-port",
-                      "marseille/bord-du-bassin"
+                      "marseille/bord-du-bassin",
+                      "marseille/embarcadere-hotel-de-ville",
+                      "marseille/place-aux-huiles",
+                      "marseille/halle-des-capucins",
+                      "marseille/etal-des-capucins",
+                      "marseille/halles-delacroix",
+                      "marseille/etal-delacroix",
+                      "marseille/consigne-sanitaire",
+                      "marseille/quai-de-la-consigne",
+                      "marseille/montee-des-accoules",
+                      "marseille/rue-des-muettes"
                     ],
                     "options": {
                       "enum_titles": [
@@ -432,7 +476,17 @@
                         "Le Vieux-Port · vers le quai de Rive-Neuve",
                         "Le Vieux-Port · à l'angle du quai du Port",
                         "Le Vieux-Port · au début du quai du Port",
-                        "Le Vieux-Port · au bord du bassin, côté nord"
+                        "Le Vieux-Port · au bord du bassin, côté nord",
+                        "Le Vieux-Port · à l'embarcadère du ferry-boat, devant l'hôtel de ville",
+                        "Le Vieux-Port · sur la place aux Huiles, à l'arrivée du ferry-boat",
+                        "Le Vieux-Port · à la halle des Capucins (Noailles)",
+                        "Le Vieux-Port · devant un étal de la halle des Capucins",
+                        "Le Vieux-Port · aux halles Delacroix (Noailles)",
+                        "Le Vieux-Port · devant un étal des halles Delacroix",
+                        "Le Vieux-Port · devant la Consigne sanitaire",
+                        "Le Vieux-Port · sur le quai, près de la Consigne sanitaire",
+                        "Le Vieux-Port · dans la montée des Accoules (le Panier)",
+                        "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes"
                       ]
                     },
                     "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
@@ -459,7 +513,10 @@
                       "panier",
                       "filet",
                       "jarre",
-                      "coquillage"
+                      "coquillage",
+                      "registre",
+                      "poissons",
+                      "cordage"
                     ],
                     "options": {
                       "enum_titles": [
@@ -468,7 +525,10 @@
                         "Panier en osier",
                         "Filet de pêche roulé",
                         "Jarre",
-                        "Grand coquillage"
+                        "Grand coquillage",
+                        "Registre posé sur une caisse",
+                        "Caisse de poissons",
+                        "Rouleau de cordage"
                       ]
                     },
                     "description": "L'objet en 3D posé sur l'emplacement, et son dessin dans le carnet.",
@@ -485,9 +545,9 @@
             },
             "missions": {
               "title": "Missions",
-              "description": "3 au plus, confiées par les personnages de cette destination. Chacune est une partie jouée seul, jugée par le serveur.",
+              "description": "4 au plus, confiées par les personnages de cette destination. Chacune est une partie jouée seul, jugée par le serveur.",
               "type": "array",
-              "maxItems": 3,
+              "maxItems": 4,
               "default": [],
               "items": {
                 "title": "Mission",
@@ -539,7 +599,17 @@
                       "marseille/vers-rive-neuve",
                       "marseille/angle-quai-du-port",
                       "marseille/debut-quai-du-port",
-                      "marseille/bord-du-bassin"
+                      "marseille/bord-du-bassin",
+                      "marseille/embarcadere-hotel-de-ville",
+                      "marseille/place-aux-huiles",
+                      "marseille/halle-des-capucins",
+                      "marseille/etal-des-capucins",
+                      "marseille/halles-delacroix",
+                      "marseille/etal-delacroix",
+                      "marseille/consigne-sanitaire",
+                      "marseille/quai-de-la-consigne",
+                      "marseille/montee-des-accoules",
+                      "marseille/rue-des-muettes"
                     ],
                     "options": {
                       "enum_titles": [
@@ -569,7 +639,17 @@
                         "Le Vieux-Port · vers le quai de Rive-Neuve",
                         "Le Vieux-Port · à l'angle du quai du Port",
                         "Le Vieux-Port · au début du quai du Port",
-                        "Le Vieux-Port · au bord du bassin, côté nord"
+                        "Le Vieux-Port · au bord du bassin, côté nord",
+                        "Le Vieux-Port · à l'embarcadère du ferry-boat, devant l'hôtel de ville",
+                        "Le Vieux-Port · sur la place aux Huiles, à l'arrivée du ferry-boat",
+                        "Le Vieux-Port · à la halle des Capucins (Noailles)",
+                        "Le Vieux-Port · devant un étal de la halle des Capucins",
+                        "Le Vieux-Port · aux halles Delacroix (Noailles)",
+                        "Le Vieux-Port · devant un étal des halles Delacroix",
+                        "Le Vieux-Port · devant la Consigne sanitaire",
+                        "Le Vieux-Port · sur le quai, près de la Consigne sanitaire",
+                        "Le Vieux-Port · dans la montée des Accoules (le Panier)",
+                        "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes"
                       ]
                     },
                     "description": "L'emplacement d'un personnage de cette destination."
@@ -667,7 +747,17 @@
                             "marseille/vers-rive-neuve",
                             "marseille/angle-quai-du-port",
                             "marseille/debut-quai-du-port",
-                            "marseille/bord-du-bassin"
+                            "marseille/bord-du-bassin",
+                            "marseille/embarcadere-hotel-de-ville",
+                            "marseille/place-aux-huiles",
+                            "marseille/halle-des-capucins",
+                            "marseille/etal-des-capucins",
+                            "marseille/halles-delacroix",
+                            "marseille/etal-delacroix",
+                            "marseille/consigne-sanitaire",
+                            "marseille/quai-de-la-consigne",
+                            "marseille/montee-des-accoules",
+                            "marseille/rue-des-muettes"
                           ],
                           "options": {
                             "enum_titles": [
@@ -699,7 +789,17 @@
                               "Le Vieux-Port · vers le quai de Rive-Neuve",
                               "Le Vieux-Port · à l'angle du quai du Port",
                               "Le Vieux-Port · au début du quai du Port",
-                              "Le Vieux-Port · au bord du bassin, côté nord"
+                              "Le Vieux-Port · au bord du bassin, côté nord",
+                              "Le Vieux-Port · à l'embarcadère du ferry-boat, devant l'hôtel de ville",
+                              "Le Vieux-Port · sur la place aux Huiles, à l'arrivée du ferry-boat",
+                              "Le Vieux-Port · à la halle des Capucins (Noailles)",
+                              "Le Vieux-Port · devant un étal de la halle des Capucins",
+                              "Le Vieux-Port · aux halles Delacroix (Noailles)",
+                              "Le Vieux-Port · devant un étal des halles Delacroix",
+                              "Le Vieux-Port · devant la Consigne sanitaire",
+                              "Le Vieux-Port · sur le quai, près de la Consigne sanitaire",
+                              "Le Vieux-Port · dans la montée des Accoules (le Panier)",
+                              "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes"
                             ]
                           },
                           "description": "Le personnage (quiz, dialogue, collecte) ou l'objet (quiz) de cette destination devant lequel l'étape se joue. Vide : le personnage qui confie la mission. Collecte : le personnage à qui rapporter l'objet. Un objet déjà mis dans le carnet : l'étape se joue avec le personnage de la mission.",
@@ -794,7 +894,17 @@
                                   "marseille/vers-rive-neuve",
                                   "marseille/angle-quai-du-port",
                                   "marseille/debut-quai-du-port",
-                                  "marseille/bord-du-bassin"
+                                  "marseille/bord-du-bassin",
+                                  "marseille/embarcadere-hotel-de-ville",
+                                  "marseille/place-aux-huiles",
+                                  "marseille/halle-des-capucins",
+                                  "marseille/etal-des-capucins",
+                                  "marseille/halles-delacroix",
+                                  "marseille/etal-delacroix",
+                                  "marseille/consigne-sanitaire",
+                                  "marseille/quai-de-la-consigne",
+                                  "marseille/montee-des-accoules",
+                                  "marseille/rue-des-muettes"
                                 ],
                                 "options": {
                                   "enum_titles": [
@@ -822,7 +932,17 @@
                                     "Le Vieux-Port · vers le quai de Rive-Neuve",
                                     "Le Vieux-Port · à l'angle du quai du Port",
                                     "Le Vieux-Port · au début du quai du Port",
-                                    "Le Vieux-Port · au bord du bassin, côté nord"
+                                    "Le Vieux-Port · au bord du bassin, côté nord",
+                                    "Le Vieux-Port · à l'embarcadère du ferry-boat, devant l'hôtel de ville",
+                                    "Le Vieux-Port · sur la place aux Huiles, à l'arrivée du ferry-boat",
+                                    "Le Vieux-Port · à la halle des Capucins (Noailles)",
+                                    "Le Vieux-Port · devant un étal de la halle des Capucins",
+                                    "Le Vieux-Port · aux halles Delacroix (Noailles)",
+                                    "Le Vieux-Port · devant un étal des halles Delacroix",
+                                    "Le Vieux-Port · devant la Consigne sanitaire",
+                                    "Le Vieux-Port · sur le quai, près de la Consigne sanitaire",
+                                    "Le Vieux-Port · dans la montée des Accoules (le Panier)",
+                                    "Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes"
                                   ]
                                 },
                                 "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
@@ -875,7 +995,17 @@
                               "marseille/vers-rive-neuve",
                               "marseille/angle-quai-du-port",
                               "marseille/debut-quai-du-port",
-                              "marseille/bord-du-bassin"
+                              "marseille/bord-du-bassin",
+                              "marseille/embarcadere-hotel-de-ville",
+                              "marseille/place-aux-huiles",
+                              "marseille/halle-des-capucins",
+                              "marseille/etal-des-capucins",
+                              "marseille/halles-delacroix",
+                              "marseille/etal-delacroix",
+                              "marseille/consigne-sanitaire",
+                              "marseille/quai-de-la-consigne",
+                              "marseille/montee-des-accoules",
+                              "marseille/rue-des-muettes"
                             ],
                             "options": {
                               "enum_titles": [
@@ -907,7 +1037,17 @@
                                 "Objet : Le Vieux-Port · vers le quai de Rive-Neuve",
                                 "Objet : Le Vieux-Port · à l'angle du quai du Port",
                                 "Objet : Le Vieux-Port · au début du quai du Port",
-                                "Objet : Le Vieux-Port · au bord du bassin, côté nord"
+                                "Objet : Le Vieux-Port · au bord du bassin, côté nord",
+                                "Objet : Le Vieux-Port · à l'embarcadère du ferry-boat, devant l'hôtel de ville",
+                                "Objet : Le Vieux-Port · sur la place aux Huiles, à l'arrivée du ferry-boat",
+                                "Objet : Le Vieux-Port · à la halle des Capucins (Noailles)",
+                                "Objet : Le Vieux-Port · devant un étal de la halle des Capucins",
+                                "Objet : Le Vieux-Port · aux halles Delacroix (Noailles)",
+                                "Objet : Le Vieux-Port · devant un étal des halles Delacroix",
+                                "Objet : Le Vieux-Port · devant la Consigne sanitaire",
+                                "Objet : Le Vieux-Port · sur le quai, près de la Consigne sanitaire",
+                                "Objet : Le Vieux-Port · dans la montée des Accoules (le Panier)",
+                                "Objet : Le Vieux-Port · au coin de la rue du Panier et de la rue des Muettes"
                               ]
                             }
                           },

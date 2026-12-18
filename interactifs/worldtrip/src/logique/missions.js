@@ -14,8 +14,8 @@
  *   donné (collecte, partie 2) ; `solution` en accepte un ou plusieurs.
  */
 
-/** Bornes (schéma de la configuration, revérifiées ici). */
-export const BORNES_MISSIONS = { parDestination: 3, etapes: 5, choixMin: 2, choixMax: 4 };
+/** Bornes (schéma de la configuration, revérifiées ici) ; 4 missions par destination pour Marseille vers 1880 (#493). */
+export const BORNES_MISSIONS = { parDestination: 4, etapes: 5, choixMin: 2, choixMax: 4 };
 
 /** Types d'étapes : `pour` = où elle se joue (un personnage, un objet). */
 export const TYPES_ETAPES = {

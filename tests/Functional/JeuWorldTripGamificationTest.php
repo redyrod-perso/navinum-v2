@@ -47,7 +47,8 @@ class JeuWorldTripGamificationTest extends WebTestCase
             $this->lancements[$placement->getEffectiveConfig()['destinations'][0]['scene']] = $lancement->getToken();
         }
         $em->flush(); // avant toute requête : chacune remet le gestionnaire d'entités à zéro
-        $this->assertSame(['marche', 'village'], array_keys($this->lancements), 'deux placements, deux voyages');
+        ksort($this->lancements);
+        $this->assertSame(['marche', 'marseille', 'village'], array_keys($this->lancements), 'trois placements, trois voyages (Marseille vers 1880 : #493)');
         foreach ($this->lancements as $jeton) {
             $this->client->jsonRequest('POST', "/api/launch/$jeton/visiteur", [], $this->enTetesJoueur($this->client, 'Lea'));
             $this->assertResponseIsSuccessful();

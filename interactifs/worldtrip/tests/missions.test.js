@@ -63,7 +63,8 @@ test('une mission invalide est ignorée entière (les rangs des étapes sont ceu
             mission('ok'), // déjà prise dans le voyage
             mission('dialogue-objet', { etapes: [etape(), etape({ type: 'dialogue', emplacement: 'marche/devant-citrons' })] }),
             mission('collecte-objet', { etapes: [etape({ type: 'collecte', emplacement: 'marche/devant-citrons' })] }),
-            mission('en-trop'), // 4e mission de la destination
+            mission('quatre-sans-etape', { etapes: [] }), // 4e : la dernière permise (#493), mais sans étape
+            mission('en-trop'), // 5e mission de la destination
         ]), marche([
             mission('un-choix', { etapes: [etape({ choix: [{ texte: 'Seul' }] })] }),
             mission('choix-vide', { etapes: [etape({ choix: [{ texte: 'A' }, { texte: '  ' }] })] }),
@@ -78,7 +79,7 @@ test('une mission invalide est ignorée entière (les rangs des étapes sont ceu
     ]), marche([mission('collecte-sans-objet', { etapes: [etape({ type: 'collecte' })] }), mission('inconnu', { etapes: [etape({ type: 'cuisine' })] })], { objets: [] })] }, (m) => messages.push(m));
     assert.deepEqual(missionsDuVoyage(autre), []);
     for (const attendu of ['identifiant « Majuscules »', 'aucun personnage', '« ok » déjà pris', 'étape « dialogue » se joue avec un personnage',
-        'étape « collecte » se joue avec un personnage', 'type « cuisine » inconnu', 'une collecte demande au moins un objet', 'au plus 3 missions', '2 à 4 choix', 'un choix sans texte', '1 à 5 étapes', 'sans personnage ni objet',
+        'étape « collecte » se joue avec un personnage', 'type « cuisine » inconnu', 'une collecte demande au moins un objet', 'au plus 4 missions', '2 à 4 choix', 'un choix sans texte', '1 à 5 étapes', 'sans personnage ni objet',
         'consigne ou texte vide']) {
         assert.ok(messages.some((m) => m.includes(attendu)), `${attendu} : ${messages.join(' | ')}`);
     }
@@ -210,7 +211,7 @@ test('schéma : missions et étapes ; solution, indices et explication secrets, 
     assert.ok(ressources);
     assert.deepEqual(xNavinum, { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }] } });
     const missions = configSchema.properties.destinations.items.properties.missions;
-    assert.equal(missions.maxItems, 3);
+    assert.equal(missions.maxItems, 4, "4 missions pour Marseille vers 1880 (#493)");
     const etapeSchema = missions.items.properties.etapes.items;
     assert.deepEqual(missions.items.properties.etapes.maxItems, 5);
     assert.deepEqual(etapeSchema.properties.type.enum, ['quiz', 'dialogue', 'collecte']);

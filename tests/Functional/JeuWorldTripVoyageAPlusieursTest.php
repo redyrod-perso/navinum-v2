@@ -48,7 +48,8 @@ class JeuWorldTripVoyageAPlusieursTest extends WebTestCase
         foreach ($em->getRepository(ParcoursInteractif::class)->findBy(['interactif' => $jeu]) as $placement) {
             $placements[$placement->getEffectiveConfig()['destinations'][0]['scene']] = $placement;
         }
-        $this->assertSame(['marche', 'village'], array_keys($placements));
+        ksort($placements);
+        $this->assertSame(['marche', 'marseille', 'village'], array_keys($placements), 'Marseille vers 1880 (#493) : un troisième placement');
         $destinations = [$placements['marche']->getEffectiveConfig()['destinations'][0], $placements['village']->getEffectiveConfig()['destinations'][0]];
         $placements['marche']->setConfig(['destinations' => $destinations] + ($placements['marche']->getConfig() ?? []));
         foreach (['Lea', 'Tom'] as $joueur) {

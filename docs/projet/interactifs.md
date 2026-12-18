@@ -1139,7 +1139,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   marché.
 - **Lot 2, partie 2/2 (#387) : le voyage réglé dans l'admin**, sans code ni build. Configuration `destinations` (1 à 3,
   jouées dans l'ordre) : scène du catalogue, titre, texte d'accueil, 0 à 4 PNJ (16 depuis #488) (emplacement, nom, métier, apparence
-  parmi 5, réplique, 2 choix et leurs 2 réponses) et 0 à 6 objets (24 depuis #488) (emplacement, nom, texte, forme parmi 6, image de la
+  parmi 5 (12 depuis #493), réplique, 2 choix et leurs 2 réponses) et 0 à 6 objets (24 depuis #488) (emplacement, nom, texte, forme parmi 6 (9 depuis #493), image de la
   médiathèque facultative, sinon le dessin de la forme). Par défaut, le voyage du lot 1. Le schéma est construit à
   partir du catalogue (`node outils/schema.js`, test de cohérence) ; emplacements en une seule liste « Scène ·
   libellé » (pas de `oneOf` par scène : voir le kit, « Une image de la médiathèque dans un `oneOf` »). Le jeu revérifie
@@ -1148,7 +1148,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   rangé par destination ; mémoire **version 2** (objets identifiés par destination et emplacement, reprise à la
   destination en cours ; la version 1 du lot 1 est relue). Correctif : un trajet « Autour de moi » de plusieurs étapes
   n'est plus abandonné 1,5 s après la première (`suivreTrajet()`, testé dans chaque scène pleine).
-- **Lot 3, partie 1/2 (#392) : missions**, réglées dans l'admin (`destinations[].missions`, 0 à 3 par destination).
+- **Lot 3, partie 1/2 (#392) : missions**, réglées dans l'admin (`destinations[].missions`, 0 à 3 par destination ; 4 depuis #493).
   Une mission est confiée par un PNJ de la destination (titre, introduction, conclusion) et compte 1 à 5 étapes jouées
   dans l'ordre : **quiz** (une question, 2 à 4 choix, posée par un PNJ ou devant un objet) ou **dialogue** (une
   réplique du PNJ, 2 à 4 réponses du joueur, chacune avec sa réaction publique). **Une mission = une partie solo** dont
@@ -1283,6 +1283,20 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   retour par l'autre passeur ; pas de traversée si un quai est dans un quartier fermé ; mouvements réduits : descente
   directe en face, sans mouvement de caméra imposé. Logique dans `src/logique/ferry.js`, testée
   (`tests/ferry.test.js`, coque dans l'eau sur les vrais terrains). Manifeste 0.20.0. Aucun changement du socle.
+- **Lot 7, partie 7/8 (#493, partie 1/2) : missions de Marseille vers 1880**, dans le jeu de données (parcours
+  `marseille-1880`, troisième placement de `data/jeux/worldtrip`) : 7 PNJ en costumes de 1880, 6 objets, **4 missions**
+  faites des étapes existantes et jugées par l'épreuve du serveur : *Le passeur de 1880* (Marco, patron du ferry-boat :
+  dialogue, traversée, quiz place aux Huiles), *Les courses du restaurateur* (dialogue, collectes aux halles Delacroix,
+  à la halle des Capucins et sur le quai, dialogue), *La patente de santé* (officier de santé de la Consigne sanitaire :
+  dialogue, quiz libre pratique ou quarantaine, collecte du registre), *Une adresse dans le Panier* (trouver une porte
+  d'après les plaques de rue, quiz sur le nom de la Canebière). Le Panier et l'entrée du port s'ouvrent après la 1re
+  mission réussie, la rive sud après la 2e (`ouvreApres` du plan). Réglages du jeu : 4 missions par destination (au
+  lieu de 3), 10 emplacements de plus sur la scène, apparences de 1880 (accessoires du personnage : chapeau, casquette,
+  foulard, tablier, montrés aux seuls PNJ qui les portent, sac à dos caché), formes `registre`, `poissons`, `cordage`.
+  Correctif : sur une grande scène, PNJ, objets et repères sont posés sur le relief (ils étaient à y = 0, enterrés hors
+  du quai). Textes historiques provisoires, à relire par le musée ; poisson aux halles Delacroix en attendant sa
+  réponse. Tests : `JeuWorldTripMarseilleMissionsTest` (un scénario par mission, voyage cohérent avec la scène, aucun
+  secret public). Manifeste 0.21.0. **Socle : rien.**
 
 ### Emplacement des interactifs (#116)
 
