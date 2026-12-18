@@ -41,14 +41,28 @@ class OAuthTest extends WebTestCase
         return ['status' => $this->client->getResponse()->getStatusCode(), 'body' => json_decode((string) $this->client->getResponse()->getContent(), true)];
     }
 
+    /**
+     * Démarrer, puis suivre l'adresse rendue dans ce navigateur jusqu'au fournisseur (#478) : rend le `state` que
+     * le fournisseur renverra.
+     */
+    private function etat(string $nom, string $retour, ?string $invite = null): string
+    {
+        $depart = $this->json('POST', "/api/visiteur/oauth/$nom/demarrer", ['retour' => $retour], $invite);
+        $this->assertSame(200, $depart['status']);
+        $this->client->request('GET', $depart['body']['url']);
+        $this->assertResponseRedirects();
+        parse_str((string) parse_url((string) $this->client->getResponse()->headers->get('Location'), \PHP_URL_QUERY), $query);
+        $this->assertIsString($query['state'] ?? null);
+
+        return $query['state'];
+    }
+
     /** Parcours complet : démarrer → (fournisseur) → retour → échange. Rend la session obtenue. */
     private function connexion(string $nom = 'google', ?string $invite = null): array
     {
-        $depart = $this->json('POST', "/api/visiteur/oauth/$nom/demarrer", ['retour' => '/interactifs/demo/index.html?nv=abc'], $invite);
-        $this->assertSame(200, $depart['status']);
-        parse_str((string) parse_url($depart['body']['url'], \PHP_URL_QUERY), $query);
+        $state = $this->etat($nom, '/interactifs/demo/index.html?nv=abc', $invite);
 
-        $this->client->request('GET', "/api/visiteur/oauth/$nom/retour", ['code' => 'code-du-fournisseur', 'state' => $query['state']]);
+        $this->client->request('GET', "/api/visiteur/oauth/$nom/retour", ['code' => 'code-du-fournisseur', 'state' => $state]);
         $location = (string) $this->client->getResponse()->headers->get('Location');
         $this->assertStringStartsWith('http://localhost/interactifs/demo/index.html?nv=abc#navinum-oauth=', $location, 'retour sur la page d\'origine, lancement conservé');
 
@@ -128,12 +142,42 @@ class OAuthTest extends WebTestCase
         $this->client->request('GET', '/api/visiteur/oauth/google/retour', ['code' => 'x', 'state' => 'faux.etat']);
         $this->assertResponseStatusCodeSame(400);
 
-        $depart = $this->json('POST', '/api/visiteur/oauth/google/demarrer', ['retour' => '/jeu/'])['body'];
-        parse_str((string) parse_url($depart['url'], \PHP_URL_QUERY), $query);
-        $this->client->request('GET', '/api/visiteur/oauth/google/retour', ['error' => 'access_denied', 'state' => $query['state']]);
+        $state = $this->etat('google', '/jeu/');
+        $this->client->request('GET', '/api/visiteur/oauth/google/retour', ['error' => 'access_denied', 'state' => $state]);
         $this->assertStringEndsWith('/jeu/#navinum-oauth-erreur=CONNEXION_ANNULEE', (string) $this->client->getResponse()->headers->get('Location'));
 
         $echange = $this->json('POST', '/api/visiteur/oauth/echange', ['code' => str_repeat('a', 48)]);
         $this->assertSame([401, 'NON_IDENTIFIE'], [$echange['status'], $echange['body']['code']]);
+    }
+
+    /** #478 : la connexion n'aboutit que dans le navigateur qui l'a commencée. */
+    public function testConnexionLieeAuNavigateur(): void
+    {
+        // Même navigateur : connexion réussie
+        $this->assertSame('Ana Lyse', $this->connexion()['visiteur']['pseudo']);
+
+        // Commencée dans un navigateur, terminée dans un autre : refusée, sans appel au fournisseur
+        $state = $this->etat('google', '/jeu/');
+        $this->client->getCookieJar()->clear();
+        $this->appels = [];
+        $this->client->request('GET', '/api/visiteur/oauth/google/retour', ['code' => 'code-du-fournisseur', 'state' => $state]);
+        $this->assertResponseStatusCodeSame(400);
+        $this->assertSame([], $this->appels, 'code du fournisseur jamais échangé');
+
+        // Le navigateur d'origine, lui, ne peut s'en servir qu'une fois (un état non reconnu ne l'en empêche pas)
+        $state = $this->etat('google', '/jeu/');
+        $this->client->request('GET', '/api/visiteur/oauth/google/retour', ['code' => 'x', 'state' => 'faux.etat']);
+        $this->assertResponseStatusCodeSame(400);
+        $this->client->request('GET', '/api/visiteur/oauth/google/retour', ['code' => 'code-du-fournisseur', 'state' => $state]);
+        $this->assertStringContainsString('#navinum-oauth=', (string) $this->client->getResponse()->headers->get('Location'));
+        $this->client->request('GET', '/api/visiteur/oauth/google/retour', ['code' => 'code-du-fournisseur', 'state' => $state]);
+        $this->assertResponseStatusCodeSame(400);
+
+        // L'étape intermédiaire n'accepte qu'une demande signée, pour ce fournisseur
+        $this->client->request('GET', '/api/visiteur/oauth/google/aller', ['d' => 'faux.etat']);
+        $this->assertResponseStatusCodeSame(400);
+        $depart = $this->json('POST', '/api/visiteur/oauth/google/demarrer', ['retour' => '/jeu/'])['body'];
+        $this->client->request('GET', str_replace('/google/', '/microsoft/', $depart['url']));
+        $this->assertResponseStatusCodeSame(400);
     }
 }

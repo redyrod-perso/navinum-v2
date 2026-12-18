@@ -254,7 +254,8 @@ export class VisiteurAPI extends BaseResource {
     }
 
     /**
-     * Démarre une connexion OAuth : rend l'adresse du fournisseur où envoyer le joueur.
+     * Démarre une connexion OAuth : rend l'adresse où envoyer le joueur (une étape de Navinum qui lie la connexion à
+     * ce navigateur, puis le fournisseur).
      * @param {string} nom - Fournisseur (`google`, `microsoft`, `facebook`…)
      * @param {{retour: string, memoriser?: boolean}} data - Page de retour (même site)
      * @param {string} [jetonConnecte] - Joueur connecté : le fournisseur lui sera lié
