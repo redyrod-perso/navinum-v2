@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { schema } from '../outils/schema.js';
+import { VOYAGE_DU_MARCHE, schema } from '../outils/schema.js';
 import { APPARENCES, FORMES, LIMITES, lireVoyage } from '../src/logique/voyage.js';
 import {
     OPTIONS_PAR_DEFAUT, cleLieu, clesDuVoyage, compteObjets, decouvrir, lireMemoire, memoireAEcrire, ramasser, ramassesDe, visiter,
@@ -13,6 +13,8 @@ const SCENES = Object.fromEntries(readdirSync(dossier, { withFileTypes: true }).
 const manifeste = JSON.parse(readFileSync(new URL('../public/navinum.json', import.meta.url)));
 const fixture = (nom) => JSON.parse(readFileSync(new URL(`fixtures/${nom}.json`, import.meta.url)));
 const PAR_DEFAUT = { destinations: manifeste.configSchema.properties.destinations.default, bandeau: true };
+// Voyage du lot 1 (le voyage par défaut jusqu'à #493)
+const MARCHE = { destinations: VOYAGE_DU_MARCHE, bandeau: true };
 const lire = (config, signaler) => lireVoyage(config, SCENES, { parDefaut: 'marche', signaler });
 const resume = (voyage) => voyage.map((d) => ({
     scene: d.scene.id, titre: d.titre, points: d.points.map((p) => `${p.type}@${p.emplacement ?? p.id}`),
@@ -25,8 +27,9 @@ test('manifeste : configSchema à jour avec le catalogue, les formes et les appa
 test('schéma : scène choisie dans le catalogue, emplacements « scène/emplacement » réservés au bon type, libellés de l’admin', () => {
     const { properties } = manifeste.configSchema;
     const destination = properties.destinations.items;
-    // Le marché et le village d'abord (lot 1, #387), puis les autres scènes par ordre alphabétique (outils/schema.js)
-    const ordre = ['marche', 'village'];
+    // Marseille (#493), le marché et le village d'abord (lot 1, #387), puis les autres scènes par ordre alphabétique
+    // (outils/schema.js)
+    const ordre = ['marseille', 'marche', 'village'];
     const rang = (id) => ordre.indexOf(id) + 1 || 99;
     assert.deepEqual(destination.properties.scene.enum, Object.keys(SCENES).sort((a, b) => rang(a) - rang(b) || a.localeCompare(b)));
     assert.deepEqual(destination.properties.scene.options.enum_titles, destination.properties.scene.enum.map((id) => SCENES[id].titre));
@@ -54,9 +57,9 @@ test('chaque forme a son dessin, chaque scène suivie d’une autre a un point d
     for (const plan of Object.values(SCENES)) assert.ok(plan.sortie?.libelle, `${plan.id} : sortie`);
 });
 
-test('configuration par défaut : le voyage du lot 1 (le marché, Rosa, les citrons et l’amphore, aux mêmes places)', () => {
+test('voyage du lot 1 (le marché, Rosa, les citrons et l’amphore, aux mêmes places)', () => {
     const messages = [];
-    const voyage = lire(PAR_DEFAUT, (m) => messages.push(m));
+    const voyage = lire(MARCHE, (m) => messages.push(m));
     assert.deepEqual(messages, []);
     assert.equal(voyage.length, 1);
     const [marche] = voyage;
@@ -180,7 +183,7 @@ test('au plus 3 destinations, 16 PNJ et 24 objets (#488) ; sans destination vala
 });
 
 test('mémoire du lot 1 (version 1) relue : lieu et objets du marché, reprise à la première destination', () => {
-    const voyage = lire(PAR_DEFAUT);
+    const voyage = lire(MARCHE);
     const lu = lireMemoire({ version: 1, carnet: { lieux: ['marche'], objets: ['objet2', 'objet1', 'tresor'] }, options: { couleur: 5 } }, voyage);
     assert.deepEqual(lu.carnet, { lieux: ['0/marche'], objets: ['0/marche/devant-citrons', '0/marche/pres-fontaine'], decouverts: [] });
     assert.equal(lu.destination, 0);
