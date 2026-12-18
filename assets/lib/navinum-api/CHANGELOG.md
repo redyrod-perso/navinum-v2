@@ -7,6 +7,13 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.72.1] - 2026-12-18
+
+### Changed
+- **Connexion OAuth** (#478) : l'adresse rendue par `demarrerOAuth()` mène d'abord à une étape de Navinum qui lie la
+  connexion au navigateur, puis au fournisseur. La connexion se termine dans le navigateur qui l'a commencée.
+  Rien à changer pour les pages qui utilisent `api.auth.connecter({ mode: 'oauth' })`.
+
 ## [0.72.0] - 2026-12-18
 
 ### Added
