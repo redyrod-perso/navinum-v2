@@ -283,6 +283,23 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
    scène (hors d'elle : le toucher sur le joystick ne tourne pas la caméra) */
 .wt-jeu .wt-joystick { position: absolute; z-index: 1; }
 
+/* Zoom de la caméra (#517) : deux boutons discrets à droite, à mi-hauteur (hors du joystick, en bas, et des boutons
+   du HUD, en haut), assez grands pour le doigt (44 px) */
+.wt-zooms {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    right: max(var(--nv-esp-2), env(safe-area-inset-right));
+    translate: 0 -50%;
+    display: grid;
+    gap: var(--nv-esp-1);
+}
+.wt-zooms .wt-zooms__bouton {
+    padding: 0;
+    font-size: var(--nv-taille-titre-3);
+    line-height: 1;
+}
+
 /* Voyage à plusieurs (#406) : liste de l'équipe sous le titre du HUD, nom au-dessus de chaque autre joueur */
 .wt-equipe { flex-basis: 100%; max-width: 16rem; }
 .wt-equipe[hidden] { display: none; }

@@ -368,7 +368,7 @@ async function chargerDestination() {
         jeu.compagnon.present = compagnonPresent(jeu.compagnon.reglage, { aPlusieurs: enGroupe() });
         // Le canvas doit avoir sa taille pour créer le moteur : l'écran d'exploration est posé, caché derrière
         jeu.carte = preparerCarte(destination);
-        const exploration = ecranExploration({ autour, carnet, menu, interagir, compagnon: demanderAuCompagnon, carte: voirSurLaCarte }, destination,
+        const exploration = ecranExploration({ autour, carnet, menu, interagir, compagnon: demanderAuCompagnon, carte: voirSurLaCarte, zoomer: (sens) => jeu.commandes?.zoomer(sens) }, destination,
             jeu.compagnon.present ? { nom: jeu.compagnon.reglage.nom } : null, jeu.carte?.mini ?? null);
         exploration.racine.hidden = true;
         app.append(exploration.racine);

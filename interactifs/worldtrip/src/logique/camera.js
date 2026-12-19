@@ -11,7 +11,17 @@ export const HAUTEUR_VISEE = 1.5;
 export const TANGAGE_MIN = 0.05;
 export const TANGAGE_MAX = 1.25;
 export const DISTANCE_MIN = 2;
-export const DISTANCE_MAX = 9;
+/**
+ * Recul maximal (#517) : vue d'ensemble presque du dessus pour se repérer. Au-delà de DISTANCE_MONTEE, la caméra
+ * monte peu à peu vers TANGAGE_ENSEMBLE à mesure qu'on recule (le personnage reste avant la brume des crans « haute » à « basse »).
+ */
+export const DISTANCE_MAX = 30;
+export const DISTANCE_MONTEE = 8;
+export const TANGAGE_ENSEMBLE = 0.9;
+/** Facteur de recul d'un appui sur + ou − (bouton ou touche). */
+export const PAS_TOUCHE = 1.3;
+/** Vitesse du lissage du zoom (par seconde) : le recul affiché rejoint le recul voulu en ~0,3 s. */
+export const VITESSE_ZOOM = 10;
 /** Écart gardé entre la caméra et le mur qui l'arrête (m), et recul minimal quand un mur est tout près. */
 export const MARGE = 0.3;
 export const RECUL_MIN = 0.6;
@@ -102,6 +112,26 @@ export function placerCamera(personnage, camera, recul) {
     const cible = visee(personnage);
     const d = directionRecul(camera);
     return { position: { x: cible.x + d.x * recul, y: cible.y + d.y * recul, z: cible.z + d.z * recul }, cible };
+}
+
+/**
+ * Recul affiché, lissé vers le recul voulu par le joueur (`cible`, la `distance` de la caméra) : une molette ou un
+ * pincement par à-coups donne un zoom fluide. Converge sans dépasser ; mouvements réduits : aussitôt.
+ */
+export function lisserZoom(actuel, cible, dt, { reduit = false } = {}) {
+    if (reduit || !(dt > 0)) return reduit ? cible : actuel;
+    const suite = actuel + (cible - actuel) * Math.min(1, dt * VITESSE_ZOOM);
+    return Math.abs(cible - suite) < 1e-3 ? cible : suite;
+}
+
+/**
+ * Hauteur de la caméra pour un recul donné : le tangage du joueur jusqu'à DISTANCE_MONTEE, puis la caméra monte
+ * progressivement jusqu'à TANGAGE_ENSEMBLE au recul maximal (jamais plus bas que le tangage choisi).
+ */
+export function tangageVue(tangage, distance) {
+    const t = borner((distance - DISTANCE_MONTEE) / (DISTANCE_MAX - DISTANCE_MONTEE), 0, 1);
+    const douce = t * t * (3 - 2 * t);
+    return Math.max(tangage, tangage + (TANGAGE_ENSEMBLE - tangage) * douce);
 }
 
 function borner(v, min, max) {

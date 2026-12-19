@@ -30,7 +30,7 @@ blender -b -P outils/blender/compagnon.py           # compagnon et animations �
   (ombres peintes : dalles plus sombres sous l'arcade, les étals, la fontaine et le personnage).
 - **Personnage** low poly (1,7 m) aux animations glTF `repos`, `marche`, `course`, `interaction` ; son t-shirt prend la
   couleur `--nv-joueur-n` du thème choisie au menu (3 par défaut).
-- **Caméra à la 3e personne**, orientable librement, zoom borné (2 à 9 m), **jamais derrière un mur** : son recul est
+- **Caméra à la 3e personne**, orientable librement, zoom borné (2 à 9 m ; 2 à 30 m depuis #517), **jamais derrière un mur** : son recul est
   raccourci au premier obstacle sur la ligne de vue, puis revient en douceur.
 - **Commandes** :
   - ordinateur : ZQSD/WASD ou flèches (touches physiques, `KeyboardEvent.code`), Maj gauche ou droite pour courir
@@ -947,6 +947,31 @@ correctif sur les cinq bateaux ci-dessus) ; la géométrie voit bien un bateau e
 Modèles régénérés et republiés (Q1, et Q2 et Q3 dont seuls les noms des instances suivantes changent ; terrains
 inchangés). Manifeste **0.25.3**.
 
+## Jouabilité : zoom facile à la souris, au pavé tactile et au toucher (#517)
+
+- **Amplitude** : recul de 2 à **30 m** (avant : 9 m). Au-delà de 8 m (`DISTANCE_MONTEE`), la caméra **monte** à
+  mesure qu'on recule, jusqu'à un tangage de 0,9 rad (`TANGAGE_ENSEMBLE`, environ 50° sous l'horizontale) au recul
+  maximal : vue d'ensemble pour se repérer (`tangageVue()`, `src/logique/camera.js`). Un joueur qui regarde déjà de
+  plus haut n'est pas rabaissé. Le recul reste raccourci par les obstacles (`reculLibre()`).
+- **Lissage** : le recul voulu par le joueur (`distance` de la caméra) est rejoint en douceur à l'affichage
+  (`lisserZoom()`, ~0,3 s, sans dépasser), si bien que les crans d'une molette ou les à-coups d'un pincement donnent
+  un zoom fluide. **Mouvements réduits** : aucun lissage, le recul change aussitôt.
+- **Souris** : un cran de molette (100 px) recule ou avance d'environ 22 % ; lignes (Firefox) et pages converties ; un
+  événement ne fait jamais plus de 50 %.
+- **Pavé tactile** : le pincement arrive en `wheel` avec `ctrlKey` et de petits `deltaY` : gain cinq fois plus fort,
+  et la page ne zoome plus. Le défilement à deux doigts (sans `ctrlKey`) zoome aussi, à petits pas.
+- **Toucher** : gestes sur la scène suivis par `gestesScene()` (`src/logique/commandes.js`, sans DOM) : un doigt
+  tourne, deux pincent, un troisième est ignoré ; quand un doigt se lève, l'autre reprend la rotation sans saut. Le
+  joystick est hors de la scène : **on pince en tenant le joystick**. `lostpointercapture` libère aussi un doigt.
+- **Boutons + / −** (44 px, à droite à mi-hauteur, style des boutons du HUD, `aria-keyshortcuts`) et **touches + et −**
+  (`=` et `_` en QWERTY, pavé numérique ; tenues, elles répètent) : un pas de 30 % (`PAS_TOUCHE`). Ctrl/Cmd + et −
+  restent le zoom du navigateur.
+- Aides à jour : écran de chargement, menu et rappel des touches.
+- **Tests** : `tests/commandes.test.js` (molette, `ctrlKey` + `wheel`, touches selon la disposition, gestes avec le
+  joystick tenu, second doigt reposé sans saut), `tests/camera.test.js` (bornes, montée progressive, lissage convergent
+  et monotone, mouvements réduits, pas réversibles, recul raccourci en vue d'ensemble). Manifeste **0.27.0**.
+  Socle : rien.
+
 ## Organisation
 
 ```text
@@ -962,7 +987,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   equipe.js       voyage à plusieurs (#406) : variante de la partie, positions (encodage, lecture, interpolation),
                   départ selon le rang, état partagé (destination, avatars, battement, proposition, « prêts »), statuts et
                   liste de l'équipe, mission de l'équipe, consignes du HUD
-  camera.js       orbite, zoom, recul sans traverser un mur (rayon contre boîtes), lissage
+  camera.js       orbite, zoom (montée en vue d'ensemble, lissage), recul sans traverser un mur (rayon contre boîtes)
   qualite.js      crans, départ selon l'appareil, baisse après 3 s sous 30 i/s
   chargement.js   progression du chargement des modèles (octets, ou un pas par fichier compressé)
   commandes.js    clavier (Maj, raccourcis), course (Maj ou joystick, #515), pincement, molette (déplacement : api.commandes)
