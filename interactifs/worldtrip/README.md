@@ -325,6 +325,8 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   de la destination du groupe, puis « Entrer » ; les autres la voient « parti » puis « de retour ». Une mission solo en
   cours avant d'entrer dans le groupe est interrompue (elle reprendra au début). Partie finie, abandonnée ou joueur
   exclu : message « vous continuez le voyage seul ».
+- **Quitter le groupe** (#532, manifeste 0.38.0) : bouton du menu, à plusieurs seulement ; départ voulu de la partie
+  (plus de reprise), le joueur continue le voyage seul (`quitterGroupe()` de `src/groupe.js`, `tests/quitter-groupe.test.js`).
 - **Mémoire** : à plusieurs, la destination gardée reste celle du voyage seul (le carnet se remplit comme seul).
 - **Missions à plusieurs**, « prêts », vocaux : partie 2 ci-dessous.
 - **Tests** : `tests/equipe.test.js` (variante, positions, interpolation, état partagé, départs, liste de l'équipe,

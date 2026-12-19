@@ -1557,7 +1557,14 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre l
   n'y a rien à reprendre (délai passé, partie finie, autre interactif). Les autres joueurs voient revenir le joueur.
 - Une page restaurée par le navigateur (retour arrière) revient seule. L'état partagé est relu comme à toute
   connexion ; un jeu qui garde d'autres informations côté serveur les relit de même.
+- La reprise est **liée au visiteur** (#532) : celle d'un autre joueur connecté sur l'appareil est ignorée et effacée ;
+  `api.auth.deconnecter()` et `oublier()` l'effacent. Elle **expire** quand le délai de retour est écoulé depuis le
+  départ (`pagehide`) ou, à défaut, depuis la dernière activité notée (toutes les 30 s au plus, page ouverte) : une page
+  tuée par le téléphone sans `pagehide` ne se reprend plus indéfiniment. Le serveur clôt une partie dont plus aucun
+  joueur n'est là depuis plus que le délai.
 - `quitter()` reste définitif. L'hôte qui part passe la main au premier joueur présent ; il revient comme joueur.
+  Proposez un bouton « Quitter la partie » **pendant le jeu** (pas seulement à la fin) : sans lui, un joueur ne peut
+  revenir au menu (créer, inviter, jouer seul) que lorsque le délai de retour est écoulé.
 - **Mode borne** (`memoriser: false`) : rien n'est gardé sur l'appareil et le visiteur suivant est un autre joueur ;
   le retour est impossible.
 

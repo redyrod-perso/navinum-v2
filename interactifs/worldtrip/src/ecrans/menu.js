@@ -33,9 +33,10 @@ export const listeAide = (lignes) => el('ul', { class: 'wt-aide' },
 
 /**
  * `compagnon` : vrai quand le compagnon de voyage est là (sa case n'est montrée qu'alors). `titre` : destination en
- * cours, rappelée en tête du menu (elle n'est en grand qu'à l'arrivée, #513).
+ * cours, rappelée en tête du menu (elle n'est en grand qu'à l'arrivée, #513). `surQuitterGroupe` : à plusieurs, le
+ * bouton « Quitter le groupe » (#532) l'appelle après avoir fermé le menu.
  */
-export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true, compagnon = false, titre = '' }) {
+export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true, compagnon = false, titre = '', surQuitterGroupe = null }) {
     const changer = (cle, valeur) => {
         options = { ...options, [cle]: valeur };
         surChanger(options);
@@ -91,7 +92,12 @@ export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true
                 listeAide(AIDE_TACTILE),
                 el('p', { class: 'nv-petit' }, 'Autour de moi : la liste des lieux proches ; en choisir un y fait marcher votre personnage.')),
             el('div', { class: 'wt-panneau__actions' },
-                el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => panneau.fermer() }, 'Reprendre')),
+                el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => panneau.fermer() }, 'Reprendre'),
+                // À plusieurs (#532) : quitter la partie du groupe (plus de reprise) et continuer le voyage seul
+                surQuitterGroupe ? el('button', {
+                    type: 'button', class: 'nv-bouton wt-menu__quitter',
+                    onclick: () => { panneau.fermer(); surQuitterGroupe(); },
+                }, 'Quitter le groupe') : null),
         ],
         surFermer: () => surFermer(options),
     });

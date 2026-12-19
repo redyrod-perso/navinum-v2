@@ -7,7 +7,7 @@ import { majuscule } from '../logique/libelles.js';
 import { abandonnerAttentes, attendreAnnonce, equipeEnLigne, equipeLocale } from '../reseau/equipe.js';
 import { annonceAttendue } from '../logique/equipe.js';
 import { api, etat, maintenant, mesBots, moi, nomBot, niveauBot, textes } from '../etat.js';
-import { ecranAccueil, entreeAffichee } from '../ecrans/accueil.js';
+import { ecranAccueil, ecranAccueilHorsLigne, entreeAffichee } from '../ecrans/accueil.js';
 import { afficherMessage, fermerVue, majAttente } from '../ecrans/commun.js';
 import { majTemps, majVerdictOuvert, montrerVerdict } from '../ecrans/jeu.js';
 import { rendre } from '../ecrans/rendre.js';
@@ -21,6 +21,19 @@ export function partirHorsLigne() {
     brancherEquipe(equipeLocale({ moi: 'vous', bot: nomBot(), niveau: niveauBot() }));
     rendre();
     arbitrer();
+}
+
+/**
+ * « Quitter la partie » pendant le jeu (#532) : en ligne, départ voulu (plus de reprise) et retour au menu par
+ * `surPartie` (étape `hors`) ; hors ligne, retour direct à l'accueil.
+ */
+export async function quitterLaPartie() {
+    if (etat.equipe?.enLigne) {
+        await etat.partie.quitter();
+        return;
+    }
+    debrancherEquipe();
+    ecranAccueilHorsLigne();
 }
 
 function brancherEquipe(equipe) {

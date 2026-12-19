@@ -485,13 +485,24 @@ Lecture :
   abandonnée → 404 `SESSION_INTROUVABLE`, pas de nouveau lobby).
 - **Délai** : `x-navinum.retour.delai` à la racine du `configSchema` (secondes, défaut 120, 0 : pas de retour, borné à
   900 = abandon d'une partie), fixé à l'ouverture du lobby dans `session.retour.delai` (connu des joueurs).
-- **Léger pour le serveur** : aucune tâche de fond ni minuteur ; le délai est comparé à la date de départ à chaque
-  demande. Une partie dont tous les joueurs sont partis reste fermée aux nouveaux venus pendant le délai, puis est
-  abandonnée (`isOver()` : personne de présent ni de revenable). Les joueurs partis ne bloquent pas la fin d'une épreuve
+- **Léger pour le serveur** : le délai est comparé à la date de départ à chaque demande. Une partie dont tous les
+  joueurs sont partis reste fermée aux nouveaux venus pendant le délai, puis est abandonnée (`isOver()` : personne de
+  présent ni de revenable).
+- **Parties abandonnées closes** (#532, `App\Partie\Abandons`, tâche `app:parties:abandons` toutes les 60 s dans
+  `src/Schedule.php`) : `pagehide` manque souvent sur téléphone, le départ n'arrive alors jamais. La tâche relit la
+  présence du hub sur le canal de chaque partie active : plus aucun joueur humain là (abonné et non parti ; hub muet :
+  seuls les départs notés comptent) → note interne `personneDepuis` (jamais publiée, sans compter comme une activité) ;
+  passé le délai de retour, la partie est supprimée comme un groupe vide (vocaux effacés, `partie.fermee` si elle était
+  listée). Un joueur revenu entre-temps efface la note (`Retour::suivreAbandon()`). Les joueurs partis ne bloquent pas la fin d'une épreuve
   (« chacun a tout réglé », `Deroulement::enJeu()`).
-- **Librairie** : la partie (code, libellé, interactif, délai, heure du départ) est gardée sur l'appareil
-  (`navinum.partie`, aucun secret) ; `partie.reprendre()` au démarrage y revient par le code ; une page restaurée du
-  cache de navigation (`pageshow` persistant) revient seule. L'état partagé est relu à la reconnexion.
+- **Librairie** : la partie (code, libellé, interactif, visiteur, délai, dernière activité, heure du départ) est gardée
+  sur l'appareil (`navinum.partie`, aucun secret) ; `partie.reprendre()` au démarrage y revient par le code ; une page
+  restaurée du cache de navigation (`pageshow` persistant) revient seule. L'état partagé est relu à la reconnexion.
+  Depuis #532 : reprise d'un autre visiteur ignorée, expiration aussi d'après la dernière activité (sans `pagehide`),
+  effacée par `api.auth.deconnecter()` / `oublier()`.
+- **Sortie pendant le jeu** (#532) : chaque jeu multijoueur a un bouton « Quitter la partie » en cours de partie (Malle
+  à ranger, Archives oubliées, 7 différences : outils du jeu ; quiz « Quitter » ; Dévoilement « Abandonner » ; WorldTrip
+  « Quitter le groupe » au menu, le voyage continue seul).
 - **Mode borne** : pas de retour. Rien n'est gardé sur l'appareil (`memoriser: false`) et le joueur suivant est un
   autre visiteur ; une page rechargée en borne repart de l'accueil.
 

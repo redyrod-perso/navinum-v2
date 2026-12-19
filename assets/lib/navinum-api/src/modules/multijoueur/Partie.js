@@ -209,6 +209,12 @@ export const INTERVALLE_SIGNAUX_DEFAUT = 250;
 export const TAILLE_MAX_ETAT_PARTAGE = 16384;
 /** Durée maximale d'un message vocal (s) quand le serveur ne la donne pas (#265). */
 export const DUREE_VOCAL_DEFAUT = 20;
+
+/** Délai de retour supposé (s) quand la reprise n'en porte pas (celui du serveur par défaut, #276). */
+export const DELAI_RETOUR_DEFAUT = 120;
+
+/** Intervalle maximal (ms) entre deux notes de la dernière activité dans la reprise (#532). */
+export const ACTIVITE_REPRISE = 30000;
 /** Essais de `etatPartage.modifier()` quand d'autres joueurs écrivent en même temps. */
 const ESSAIS_MODIFIER = 5;
 
@@ -492,6 +498,11 @@ export class Partie {
      * Renvoie null, sans erreur, quand il n'y a rien à reprendre : aucune partie gardée, mode borne (`memoriser: false`),
      * autre interactif, délai passé, partie finie ou commencée sans ce joueur. Une erreur réseau est levée.
      *
+     * La reprise est liée au visiteur qui l'a gardée (#532) : celle d'un autre joueur connecté sur l'appareil est
+     * ignorée et effacée, comme celle dont le délai de retour est écoulé depuis le départ (`pagehide`) **ou depuis la
+     * dernière activité notée** (toutes les 30 s au plus tant que la page est ouverte : un téléphone qui tue la page
+     * sans `pagehide` n'empêche plus l'expiration). `api.auth.deconnecter()` et `oublier()` l'effacent aussi.
+     *
      * @returns {Promise<EtatPartie|null>} L'état de la partie retrouvée (lobby ou en cours), ou null
      * @throws {NavinumAPIError} `RESEAU`, `TROP_DE_TENTATIVES`…
      *
@@ -503,14 +514,15 @@ export class Partie {
         if (this.courant.etape !== 'hors') return this.etat();
         const r = this.reprise.lire();
         if (!r || typeof r.code !== 'string' || typeof r.nom !== 'string' || !this.jeton()) return null;
+        // Reprise d'un autre visiteur (autre compte sur l'appareil, #532) ou expirée : effacée sans appel
+        if (r.visiteur !== this.visiteurId() || Partie.repriseExpiree(r, Date.now())) {
+            this.reprise.effacer();
+            return null;
+        }
         // Même interactif seulement : celui de l'option `interactif`, sinon celui du lancement
         const contexte = this.api.contexte && this.api.contexte.interactif;
         const interactif = this.entree(r.nom).interactif || (contexte && contexte.id) || null;
-        const ecoule = Number.isFinite(r.parti) && Number.isFinite(r.delai) && Date.now() - r.parti > r.delai * 1000;
-        if (ecoule || interactif !== (r.interactif || null)) {
-            if (ecoule) this.reprise.effacer();
-            return null;
-        }
+        if (interactif !== (r.interactif || null)) return null;
         let data;
         try {
             data = await this.api.sessions.rejoindreParCode(r.code, { ...this.entree(r.nom), reprendre: true }, this.joueur());
@@ -675,22 +687,49 @@ export class Partie {
     garderPourRevenir() {
         const memoriser = !this.api.auth || this.api.auth.memoriser !== false;
         const noter = (parti) => {
-            if (!memoriser || !this.courant.code || !this.courant.moi) return;
+            if (!memoriser || !this.courant.code || !this.courant.moi || this.courant.etape === 'hors') return;
+            const maintenant = Date.now();
             this.reprise.ecrire({
                 code: this.courant.code, nom: this.courant.moi, interactif: this.interactifPartie || null,
-                delai: this.delaiRetour, ...(parti ? { parti: Date.now() } : {}),
+                visiteur: this.visiteurId(), delai: this.delaiRetour, vu: maintenant, ...(parti ? { parti: maintenant } : {}),
             });
         };
         noter(false);
-        if (typeof window === 'undefined' || !window.addEventListener) return () => {};
+        // Dernière activité (#532) : notée régulièrement tant que la page vit (minuteries gelées page cachée ou tuée)
+        const delai = Number.isFinite(this.delaiRetour) ? this.delaiRetour : DELAI_RETOUR_DEFAUT;
+        const minuterie = setInterval(() => noter(false), Math.max(5000, Math.min(ACTIVITE_REPRISE, delai * 500)));
+        if (minuterie && typeof minuterie.unref === 'function') minuterie.unref(); // Node (tests) : ne retient pas le processus
+        if (typeof window === 'undefined' || !window.addEventListener) return () => clearInterval(minuterie);
         const surDepart = () => noter(true);
         const surRetour = (ev) => { if (ev && ev.persisted) this.revenirSurPlace(); };
         window.addEventListener('pagehide', surDepart);
         window.addEventListener('pageshow', surRetour);
         return () => {
+            clearInterval(minuterie);
             window.removeEventListener('pagehide', surDepart);
             window.removeEventListener('pageshow', surRetour);
         };
+    }
+
+    /** Identifiant du visiteur connecté (lien de la reprise, #532), ou null. @private */
+    visiteurId() {
+        const joueur = this.api.auth && this.api.auth.joueur();
+        return (joueur && joueur.id) || null;
+    }
+
+    /**
+     * Reprise expirée (#532) : délai de retour écoulé depuis le départ noté, sinon depuis la dernière activité notée ;
+     * une reprise sans aucune date (gardée avant #532) l'est toujours.
+     * @param {Object} r - Reprise lue sur l'appareil
+     * @param {number} maintenant - Heure (ms)
+     * @returns {boolean}
+     * @private
+     */
+    static repriseExpiree(r, maintenant) {
+        const depuis = Number.isFinite(r.parti) ? r.parti : r.vu;
+        if (!Number.isFinite(depuis)) return true;
+        const delai = Number.isFinite(r.delai) ? r.delai : DELAI_RETOUR_DEFAUT;
+        return maintenant - depuis > delai * 1000;
     }
 
     /**

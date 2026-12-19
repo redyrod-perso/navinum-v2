@@ -81,4 +81,30 @@ final class RetourTest extends TestCase
         $this->assertSame('finished', $session['status'], 'B, parti, n\'est pas attendu');
         $this->assertSame('A', $session['epreuve']['gagnant']);
     }
+
+    public function testAbandonPlusPersonneDepuisPlusQueLeDelai(): void
+    {
+        $partie = self::partie();
+        [$p, $d] = Retour::suivreAbandon($partie, ['B'], 1000);
+        $this->assertSame([Retour::RIEN, false], [$d, isset($p['personneDepuis'])], 'un joueur abonné : rien');
+
+        [$p, $d] = Retour::suivreAbandon($partie, [], 1000);
+        $this->assertSame([Retour::NOTER, 1000], [$d, $p['personneDepuis']], 'plus personne : noté');
+        $this->assertSame(Retour::RIEN, Retour::suivreAbandon($p, [], 1060)[1]);
+        $this->assertSame(Retour::CLORE, Retour::suivreAbandon($p, [], 1061)[1], 'délai de retour dépassé');
+
+        [$p, $d] = Retour::suivreAbandon($p, ['C'], 1030);
+        $this->assertSame([Retour::NOTER, false], [$d, isset($p['personneDepuis'])], 'un joueur revenu efface la note');
+    }
+
+    public function testAbandonAbonneMaisPartiOuHubMuet(): void
+    {
+        $partie = Retour::partir(Retour::partir(Retour::partir(self::partie(), 0, 900), 1, 950), 2, 980);
+        $this->assertSame([], Retour::la($partie, ['A', 'B', 'C']), 'page fermée : parti même encore abonné');
+        $this->assertSame(Retour::CLORE, Retour::suivreAbandon($partie, null, 1041)[1], 'hub muet : depuis le dernier départ');
+        $this->assertSame(Retour::NOTER, Retour::suivreAbandon($partie, null, 1040)[1]);
+        $this->assertSame(Retour::RIEN, Retour::suivreAbandon(self::partie(), null, 99999)[1], 'hub muet : joueurs sans départ là');
+        $this->assertSame(Retour::CLORE, Retour::suivreAbandon(['players' => []], [], 0)[1]);
+    }
 }
+
