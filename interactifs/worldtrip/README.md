@@ -66,7 +66,7 @@ blender -b -P outils/blender/compagnon.py           # compagnon et animations �
 - **Bouton d'action** en bas à droite (en bas à gauche sur un écran tactile, #427) quand un point est à portée (« Parler · Rosa… », « Examiner · … ») ; au
   clavier, **E** ou **Entrée**.
 - **Carnet de voyage** (**J** ou bouton « Carnet ») : lieux visités (le marché, noté à l'entrée), objets trouvés avec
-  leur dessin, cases « À trouver » pour les autres ; compteur « Objets : 1/2 » dans le HUD.
+  leur dessin, cases « À trouver » pour les autres ; compteur des objets dans la capsule du HUD (#513).
 - **« Autour de moi »** (**Tab** ou bouton) : les points d'intérêt et leur distance, du plus proche au plus loin ; en
   choisir un fait marcher le personnage jusqu'à lui en contournant les obstacles (chemin A* sur une grille de 50 cm,
   `src/logique/trajet.js`) ; toute commande du joueur reprend la main. Au clavier seul, les 3 points sont atteints
@@ -75,7 +75,7 @@ blender -b -P outils/blender/compagnon.py           # compagnon et animations �
   réduire les mouvements (coché d'office si l'appareil le demande), couleur du personnage (les 6 `--nv-joueur-*`),
   aide (commandes au clavier et au doigt), « Reprendre ». Chaque réglage s'applique aussitôt.
 - **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : version 5 depuis #492 (lieux découverts de la carte ; version 4
-  depuis #484, version 3 depuis #392, voir « Lot 3, partie 1/2 »), `options: { qualite, sensibilite, inverser, reduit, couleur, parleSeul }`, relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
+  depuis #484, version 3 depuis #392, voir « Lot 3, partie 1/2 »), `options: { qualite, sensibilite, inverser, reduit, couleur, parleSeul, touchesVues }` (`touchesVues`, #513 : rappel des touches déjà montré déplié), relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
   chaque objet ramassé et à la fermeture du menu. **Sans joueur connecté**, rien n'est gardé : le carnet vit le temps
   de la visite (dit dans le carnet).
 - **Raccourcis** : E, J et Échap partout hors des panneaux ; Tab et Entrée seulement quand le focus est sur la scène
@@ -229,8 +229,8 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   se joue alors avec le PNJ de la mission. Un PNJ qui a une mission à confier ouvre « Nouvelle mission » (titre,
   introduction, consignes des étapes, « Accepter », « Plus tard ») au lieu de son dialogue ; une fois la mission
   réussie, son dialogue revient. Une seule mission à la fois ; sans joueur connecté, pas de mission (message).
-- **Bandeau de mission** dans le HUD : titre, « Étape 2/3 », barre par étape (faites, en cours), consigne. En paysage
-  court, replié en pastille « L'étal de Rosa · 1/2 » qui se déplie au toucher (`aria-expanded`).
+- **Mission en cours** dans le HUD : une ligne « ! L'étal de Rosa 1/2 · consigne… » (#513), qui déplie au toucher ou
+  au clic le détail : titre, « Étape 2/3 », barre par étape (faites, en cours), consigne entière (`aria-expanded`).
 - **Panneaux** : en paysage court, l'étape passe sur deux colonnes (textes à gauche, qui défilent seuls ; choix et
   commandes à droite) ; « Nouvelle mission » et « Mission réussie » font défiler leurs textes, les boutons restent
   visibles. Verdicts, réactions et indices lus dans une zone `role="status"` du panneau.
@@ -310,9 +310,9 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   (destination). Relues sans confiance (`lirePosition()` : bornées à la scène, invalides ignorées), interpolées
   (`creerSuivi()` : 350 ms de retard, angle par le plus court chemin, saut au-delà de 4 m, extrapolation 200 ms). Un
   joueur d'une autre destination n'est pas montré.
-- **Équipe** (HUD, sous le titre) : avatar (#404) ou initiale dans un rond à sa couleur, nom (« vous »), statut « ·
-  parti » (page fermée, ou absent de la présence) et « · de retour » ; en portrait et en paysage court, les pastilles
-  seules. Départs et retours annoncés (zone `#annonce`).
+- **Équipe** (HUD, pastilles, #513) : avatar (#404) ou initiale dans un rond à sa couleur ; nom (« vous ») et statut
+  « · parti » (page fermée, ou absent de la présence) et « · de retour » dans l'infobulle et pour les lecteurs
+  d'écran. Départs et retours annoncés (zone `#annonce`).
 - **État partagé** (`lireVoyageCommun()`) : `destination` (rang du groupe), `avatars` (nom → réglages #404 : la liste
   des joueurs d'une partie ne porte pas ceux des autres ; chacun écrit le sien à l'entrée), `vie` (battement).
   - **Partir ensemble** : un joueur qui prend la sortie (« Toute l'équipe partira avec vous ») écrit la destination
@@ -655,8 +655,8 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 - **Mini-carte** (`src/ecrans/carte.js`) : nord en haut, centrée sur le joueur (flèche corail tournée selon sa
   direction), 180 m de large ; lieux découverts (carrés or), but de l'étape de mission en cours (cercle corail),
   quartiers fermés hachurés avec un cadenas. **Écran tactile** : ronde (140 px, 112 en paysage) en bas à gauche, le
-  bouton d'action et la bulle d'un quartier fermé au-dessus (à sa droite en paysage). **Souris** : en haut à droite
-  sous les boutons, avec « Carte (touche M) » et « Voyage rapide ». Toucher ou cliquer la mini-carte ouvre la carte
+  bouton d'action et la bulle d'un quartier fermé au-dessus (à sa droite en paysage). **Souris** : en bas à gauche
+  aussi (#513 ; en haut à droite avant), avec « Carte (touche M) » et « Voyage rapide ». Toucher ou cliquer la mini-carte ouvre la carte
   agrandie ; **M** aussi (lu par `key` : le M d'un clavier AZERTY compris).
 - **Carte agrandie** (`<dialog>`) : le plan (glisser au doigt ou à la souris, pincer, molette, boutons + et −, flèches
   du clavier quand il a le focus ; de 120 m de large au plan entier), nom et cadenas des quartiers fermés au milieu de
@@ -1006,6 +1006,50 @@ inchangés). Manifeste **0.25.3**.
   les halles, jamais dans un obstacle et jamais de bâtiment entre la caméra et le personnage). Manifeste **0.28.0**.
   Socle : rien.
 
+## Affichage en jeu façon arcade, partie 1/2 : disposition (#513)
+
+Maquette validée par le porteur, variante B. Le bloc d'en-tête (titre, compteur, mission, équipe) devient des éléments
+indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
+
+- **Titre de la destination** : en grand au milieu à l'arrivée seulement (`arrivee()`, 4 s, `DUREE_TITRE`), puis caché
+  à l'œil (il reste le `h1` lu par les lecteurs d'écran) ; rappelé en tête du **Menu** (« Vous êtes à : … »). Un nom
+  long tient sur deux lignes au plus, puis « … » ; la carte laisse libres la colonne des boutons et les boutons de zoom.
+  Fondu coupé en mouvements réduits.
+- **Capsule des compteurs**, centrée en haut : icône + nombre, façon arcade : objets de la destination (`objetsDe()`),
+  XP du voyage (somme des XP comptés des missions réussies, `xpDuVoyage()`), monuments du voyage (#493). Un compteur
+  sans total (destination sans objet, voyage sans monument) est caché. Texte lu : « Objets : 3 sur 6 ».
+- **Mission en cours** sur une ligne dépliable (voir « Missions »).
+- **Pastilles de l'équipe** (voyage à plusieurs), sous les boutons (sous la mission en portrait).
+- **Boutons du jeu** (« Lou », « Autour de moi », « Carnet », « Menu ») : icône + libellé sur ordinateur, **icône
+  seule sur téléphone** (44 px ; le libellé reste le nom accessible et l'infobulle). Icônes : `src/affichage/icones.js`.
+- **Formats** : téléphone en portrait, capsule entre les coins Navinum, mission sur toute la largeur dessous, boutons
+  en colonne sous l'avatar ; téléphone en paysage, une seule ligne (mission, capsule, boutons) et la **colonne des
+  coins Navinum (portail, plein écran) passe à droite**, sous l'avatar (les boutons de zoom à sa gauche) ; ordinateur,
+  capsule et boutons libellés en haut, mission sous la capsule, **mini-carte en bas à gauche** comme sur téléphone (le
+  rappel des touches passe à sa droite).
+- Rien de propre à Marseille : le titre vient de la configuration du voyage, les compteurs du voyage joué.
+- Tests : `tests/interactions.test.js` (`objetsDe()`), `tests/missions.test.js` (`xpDuVoyage()`). Manifeste 0.29.0.
+  **Socle : rien.**
+
+## Affichage en jeu façon arcade, partie 2/2 : finitions (#513)
+
+- **Progression du voyage** au bord bas de l'écran : un segment par mission du voyage, dans l'ordre des destinations
+  (réussie : turquoise ; en cours : or, rempli selon les étapes réussies ; à faire : sombre), et une étiquette au milieu,
+  au-dessus : « 1/4 » sur téléphone, « 1/4 missions · voyage 41 % » sur ordinateur. Le pourcentage compte les missions
+  réussies et les étapes réussies de la mission en cours (`progressionDuVoyage()`, `src/logique/missions.js`). Cachée
+  pour un voyage sans mission. Lue comme une image (« Progression du voyage : 1 mission réussie sur 4, 41 % »). Sur
+  téléphone, l'étiquette s'efface quand le bouton d'action prend sa place en bas.
+- **« +1 » des compteurs** : un compteur qui augmente s'entoure d'or et un « +1 » (« +40 » pour l'XP) glisse sous lui
+  pendant 0,6 s (`DUREE_GAIN`) ; en mouvements réduits, le contour seul. Le gain est lu par les lecteurs d'écran dans une
+  zone polie à part (« +1 objet : 3 sur 6 », « +40 XP : 180 au total »), qui ne coupe pas les annonces du jeu. Rien au
+  premier affichage d'une destination, ni pour une baisse (`gainsDuScore()`, `src/logique/score.js`).
+- **Bouton « Touches »** (ordinateur), à droite de la mini-carte : le rappel des touches se replie dedans
+  (`aria-expanded`) et se déplie au-dessus. Déplié au **premier lancement** seulement : `options.touchesVues` est gardé
+  dans la mémoire du joueur (sans changer de version ; absent : faux). Caché sur écran tactile, comme avant.
+- **Titre long** : vérifié avec 87 caractères dans les quatre formats (deux lignes au plus, puis « … »).
+- Tests : `tests/missions.test.js` (`progressionDuVoyage()`), `tests/score.test.js` (`gainsDuScore()`).
+  Manifeste 0.30.0. **Socle : rien.**
+
 ## Organisation
 
 ```text
@@ -1017,7 +1061,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   trajet.js       chemin jusqu'à un point (A* sur une grille), suivi du trajet (arrivée, abandon), commande
   carnet.js       carnet de tout le voyage et réglages : lecture sûre de api.memoire (versions 1 à 3), ajout, écriture
   missions.js     missions (#392) : lecture sûre, pointeur de l'épreuve, ce que propose un point, réponses (choix, objets
-                  à donner), repères, enchaînement, onglet du carnet, XP, mémoire bornée
+                  à donner), repères, enchaînement, onglet du carnet, XP, progression du voyage (#513), mémoire bornée
   equipe.js       voyage à plusieurs (#406) : variante de la partie, positions (encodage, lecture, interpolation),
                   départ selon le rang, état partagé (destination, avatars, battement, proposition, « prêts »), statuts et
                   liste de l'équipe, mission de l'équipe, consignes du HUD
@@ -1031,6 +1075,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   repliques.js    phrases du compagnon par situation, sans répétition immédiate
   lointain.js     monuments lointains (#490) : homothétie de centre la caméra (sous la distance d'affichage, même
                   taille apparente), éclat de la statue dorée
+  score.js        gains des compteurs du HUD (#513) : « +1 » et texte lu
   monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille
   ferry.js        ferry-boat (#492) : plan relu, passeurs, traversée permise (quartiers fermés), mouvement du bateau,
                   places à bord
@@ -1043,7 +1088,7 @@ src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, 
 src/scene/vie.js          Babylon.js : vie de la ville (#494) : passants (instances de silhouettes animées), bateaux du décor
                           qui tanguent, pavillons, vapeurs et fumée, mouettes
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
-src/ecrans/       chargement, exploration (HUD, bandeau de mission, repères, bouton d'action, joystick), panneau (<dialog>),
+src/ecrans/       chargement, exploration (HUD en éléments séparés, mission, repères, bouton d'action, joystick), panneau (<dialog>),
                   interactions (dialogue, fiche, carnet et ses onglets, autour de moi), missions (mission confiée, étape,
                   réussite et gains), menu, compagnon (tête, bouton, bulle, « Demander à Lou »)
 src/partie.js     partie solo d'une mission (api.multijoueur.partie) : démarrer, vérifier, indice, reprendre, fin

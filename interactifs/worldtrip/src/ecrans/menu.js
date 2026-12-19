@@ -31,8 +31,11 @@ export const AIDE_TACTILE = [
 export const listeAide = (lignes) => el('ul', { class: 'wt-aide' },
     lignes.map(([touche, action]) => el('li', {}, el('strong', {}, touche), ` : ${action}`)));
 
-/** `compagnon` : vrai quand le compagnon de voyage est là (sa case n'est montrée qu'alors). */
-export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true, compagnon = false }) {
+/**
+ * `compagnon` : vrai quand le compagnon de voyage est là (sa case n'est montrée qu'alors). `titre` : destination en
+ * cours, rappelée en tête du menu (elle n'est en grand qu'à l'arrivée, #513).
+ */
+export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true, compagnon = false, titre = '' }) {
     const changer = (cle, valeur) => {
         options = { ...options, [cle]: valeur };
         surChanger(options);
@@ -51,6 +54,7 @@ export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true
         titre: 'Menu',
         classe: 'wt-panneau--menu',
         contenu: [
+            titre ? el('p', { class: 'wt-menu__voyage' }, el('span', { class: 'nv-doux' }, 'Vous êtes à : '), el('strong', {}, titre)) : null,
             radios('qualite', 'Qualité de l’image', QUALITES, options.qualite, 'qualite'),
             el('label', { class: 'nv-champ wt-menu__groupe' },
                 el('span', {}, 'Vitesse de la caméra'),
