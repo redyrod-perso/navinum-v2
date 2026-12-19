@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.25.1",
+  "version": "0.26.0",
   "editeur": "Navinum",
   "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (Marseille vers 1880 par défaut, un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage (objets, missions, pages des monuments découverts) et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
@@ -154,19 +154,19 @@
           "sha256": "c011f274e05e41dbdcab78c9af52a3f3953c27da28e2e44f303da7eb753a7055"
         },
         "terrains/marseille-q1.bin": {
-          "fichier": "marseille-q1-a632bb1e.bin",
-          "taille": 146493,
-          "sha256": "a632bb1ef6a936b6288aeddcf4f05c5dab194666924232cbc50846ecff953791"
+          "fichier": "marseille-q1-0f101b79.bin",
+          "taille": 147123,
+          "sha256": "0f101b79cbb3d29a1cf3c030e840cb52baeeaa03e700d6a6595f2578e2d6a9a3"
         },
         "terrains/marseille-q2.bin": {
-          "fichier": "marseille-q2-b3986a0f.bin",
-          "taille": 73753,
-          "sha256": "b3986a0fafa0e53ef86c9933981fac89a6a7a7517415bed11b359a421edc22d2"
+          "fichier": "marseille-q2-cca58a35.bin",
+          "taille": 75706,
+          "sha256": "cca58a3549572cf5ee9d7a871056a5ace576609e6eed3888e96ca954bf268951"
         },
         "terrains/marseille-q3.bin": {
-          "fichier": "marseille-q3-69b2169c.bin",
-          "taille": 26726,
-          "sha256": "69b2169c98d886bd4e9c1092ef07a563d4b8930b6f4e887ac6b5ae379a7c8cc6"
+          "fichier": "marseille-q3-c4b760c8.bin",
+          "taille": 29918,
+          "sha256": "c4b760c86980c47f307b464d69bc20d2fa2ffcac49457bd775aa836873d63cee"
         }
       }
     },

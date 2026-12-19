@@ -884,6 +884,27 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   toit ; Python et Pillow), `tests/retouches-1880.test.js` (règles `relief` déclarées comme les autres).
   Manifeste **0.25.1**. Socle : rien.
 
+## Lot 7 : on ne marche plus dans l'eau au bord des quais (#514)
+
+- **Constat** : au bord du Vieux-Port, le joueur, Lou et les passants entraient dans l'eau. Le relief du terrain est
+  une grille au pas de 10 m : entre un point de la terre (≥ 1,2 m) et un point de la mer (≤ 0,1 m), l'interpolation
+  ne passe sous `NIVEAU_MER` (0,4 m) que plusieurs mètres au large du mur du quai dessiné par le modèle.
+- **Bord des quais** : `obstacles_quais()` de `outils/ign/terrain.py` écrit, pour chaque côté du bassin portuaire
+  bordé d'un mur (mêmes côtés que `quais()` du script Blender : pas à l'entrée du port), une bande fine (polygone de
+  0,15 m sur le quai à 1 m sur l'eau, noms `quai-<n>`). Le personnage (cercle de 0,35 m) s'arrête à un demi-mètre
+  environ du bord ; Lou (`compagnon.js`) et les trajets calculés (`chemin()` de `trajet.js`) ont les mêmes obstacles.
+  La mer du relief reste un obstacle au large (entrée du port). Le ferry-boat ne change pas : on monte et on descend
+  par le point d'action du passeur.
+- **Plan** (`src/scenes/marseille/plan.json`) : trajets des passants `quai-du-port` et `rive-neuve` redessinés à
+  terre (un point de Rive-Neuve était dans le bassin, un segment du quai du Port rasait l'eau) ; passeur de l'hôtel
+  de ville reculé de 0,5 m.
+- **Tests** : `tests/bord-quai.test.js` (sur l'extrait versionné : un pas vers l'eau depuis le bord du quai est
+  refusé ; sur les vrais terrains : on fonce vers l'eau depuis chaque côté du quai et l'on s'arrête au bord, un trajet
+  de PNJ entre deux points du quai ne passe jamais par l'eau, Lou réapparaît à terre ; trajets des passants et points
+  du plan hors du bassin). `tests/quai.test.js` : les cases du bassin ne comptent plus comme des poches du quai.
+  Terrains et extrait de l'essai régénérés (`python3 outils/ign/terrain.py`, `--fixture`), terrains republiés.
+  Manifeste **0.26.0**. Socle : rien.
+
 ## Organisation
 
 ```text
