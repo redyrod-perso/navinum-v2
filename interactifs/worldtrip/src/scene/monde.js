@@ -49,14 +49,13 @@ import { creerVie } from './vie.js';
 import { creerCiel } from './ciel.js';
 import { creerRendu } from './rendu.js';
 import { reglagesCiel } from '../logique/ciel.js';
+import { choisirAmbiance, horizonTeinte } from '../logique/ambiance.js';
+import { creerEau } from './eau.js';
+import { reglagesEau } from '../logique/eau.js';
 
 const MODELES = ['modeles/personnage.glb', 'modeles/objets.glb'];
 /** Compagnon de voyage (#484), chargé avec les autres modèles quand il est là (voyage seul). */
 const MODELE_COMPAGNON = 'modeles/compagnon.glb';
-
-/** Intensités de la lumière hémisphérique et de la lumière d'environnement (ciel) depuis #520 (avant : 0,75 et 0). */
-const LUMIERE_HEMISPHERE = 0.5;
-const LUMIERE_ENVIRONNEMENT = 1.1;
 
 const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
 
@@ -82,7 +81,7 @@ const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
  * obstacles pour le personnage, entrées barrées (couleur `couleurs.barriere`) ; `fermerQuartiers()` les change.
  */
 export async function creerMonde(canvas, {
-    mobile, reduit, qualite, sansVie = false, perf: avecPerf = false, couleur, couleurs = {}, scene: planDeBase, points = [], ramasses = [], rang = 0, compagnon = null,
+    mobile, reduit, qualite, sansVie = false, perf: avecPerf = false, ambiance: ambianceDemandee = null, couleur, couleurs = {}, scene: planDeBase, points = [], ramasses = [], rang = 0, compagnon = null,
     ressource, onProgres, onQualite, onIps, onImage, onCompagnon, onQuartier, fermes: fermesDeDepart = [],
 }) {
     const quartiers = lireQuartiers(planDeBase);
@@ -93,7 +92,10 @@ export async function creerMonde(canvas, {
     const engine = new Engine(canvas, !mobile, { stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' }, true);
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true; // mêmes coordonnées que glTF, Blender (outils/blender) et src/logique
-    const ciel = Color3.FromInts(...(couleurs.ciel ?? planDeBase.couleurs.ciel));
+    // Ambiance de lumière (#520, partie 3) : celle du plan de la scène, ou `?ambiance=` pour la recette
+    const ambiance = choisirAmbiance(planDeBase, ambianceDemandee);
+    const theme = Color3.FromInts(...(couleurs.ciel ?? planDeBase.couleurs.ciel));
+    const ciel = Color3.FromArray(horizonTeinte(theme.asArray(), ambiance));
     scene.clearColor = new Color4(ciel.r, ciel.g, ciel.b, 1);
     scene.ambientColor = new Color3(0.3, 0.3, 0.3);
     scene.fogMode = Scene.FOGMODE_LINEAR;
@@ -106,18 +108,18 @@ export async function creerMonde(canvas, {
     // Lumière : le soleil, le ciel (lumière d'environnement des matières PBR, #520) et un reste de lumière
     // hémisphérique (les matières sans PBR, et un sol qui renvoie un peu de lumière chaude)
     const lumiere = new HemisphericLight('ciel', new Vector3(0, 1, 0), scene);
-    lumiere.intensity = LUMIERE_HEMISPHERE;
+    lumiere.intensity = ambiance.hemisphere;
     lumiere.groundColor = new Color3(0.55, 0.5, 0.45);
-    const soleil = new DirectionalLight('soleil', new Vector3(-0.4, -1, 0.5), scene);
-    soleil.intensity = 1.6;
-    soleil.diffuse = new Color3(1, 0.95, 0.85);
+    const soleil = new DirectionalLight('soleil', Vector3.FromArray(ambiance.soleil.direction), scene);
+    soleil.intensity = ambiance.soleil.intensite;
+    soleil.diffuse = Color3.FromArray(ambiance.soleil.couleur);
     // Ciel (#520) : dôme peint au chargement (dégradé accordé à la brume, soleil, nuages légers) et carte
     // d'environnement ; dans tous les crans, ils ne coûtent presque rien au rendu (src/scene/ciel.js)
     const leCiel = creerCiel(scene, reglagesCiel({
         horizon: [ciel.r, ciel.g, ciel.b], soleil: soleil.direction.scale(-1).asArray(),
-        couleurSoleil: soleil.diffuse.asArray(), sol: lumiere.groundColor.asArray(),
+        couleurSoleil: soleil.diffuse.asArray(), sol: lumiere.groundColor.asArray(), nuages: ambiance.ciel.nuages,
     }));
-    scene.environmentIntensity = LUMIERE_ENVIRONNEMENT;
+    scene.environmentIntensity = ambiance.environnement;
 
     const camera = new TargetCamera('camera', new Vector3(0, 3, 15), scene);
     camera.minZ = 0.1;
@@ -125,7 +127,7 @@ export async function creerMonde(canvas, {
     // Ombres portées et post-traitement selon le cran (#520, partie 2, src/scene/rendu.js) ; `figees` : matières
     // figées du décor, dégelées une image à chaque changement de réglage
     const figees = new Set();
-    const rendu = creerRendu(scene, { camera, soleil, figees, ciel: leCiel.dome.material });
+    const rendu = creerRendu(scene, { camera, soleil, figees, ciel: leCiel.dome.material, ambiance });
     /** Point { x, y, z } du monde → { x, y } à l'écran en pixels CSS du canvas, et `derriere` (derrière la caméra). */
     const ecran = { largeur: 0, hauteur: 0 };
     const projeterBrut = (point) => {
@@ -404,6 +406,9 @@ export async function creerMonde(canvas, {
         figees.delete(m);
     }
     const teinteEau = lineaire(couleurs.eau ?? plan.couleurs.eau);
+    // Eau riche du cran « haute » (#520, partie 3) : reflets, vagues, écume au pied des quais (src/scene/eau.js)
+    const eau = creerEau(scene, { estEau });
+    eau.ajouter(decor.meshes);
 
     // Monuments lointains (#490, src/logique/lointain.js) : modèle à part, chargé en arrière-plan (un décor : son
     // absence ne bloque rien), rapproché de la caméra à chaque image, sans brume (ses couleurs sont déjà voilées par la
@@ -450,6 +455,7 @@ export async function creerMonde(canvas, {
             m.doNotSyncBoundingInfo = true;
         }
         rendu.recevoir(conteneur.meshes);
+        eau.ajouter(conteneur.meshes);
         await Promise.all(conteneur.meshes.filter((m) => m.material && m.getTotalVertices() > 0)
             .map((m) => m.material.forceCompilationAsync(m).catch(() => {})));
         for (const m of conteneur.materials) {
@@ -531,15 +537,16 @@ export async function creerMonde(canvas, {
     /** Recul maximal de la caméra pour le cran en cours (#521) : le personnage reste net devant la brume. */
     let reculMax = DISTANCE_MAX;
     const appliquer = (cran) => {
-        reculMax = reculMaximal(cran, plan.vue ?? 1);
+        reculMax = reculMaximal(cran, plan.vue ?? 1, ambiance.brume);
         engine.setHardwareScalingLevel(niveauEchelle(cran, window.devicePixelRatio));
         const distance = cran.distance * (plan.vue ?? 1);
         camera.maxZ = distance;
-        scene.fogStart = distance * DEBUT_BRUME;
+        scene.fogStart = distance * DEBUT_BRUME * ambiance.brume;
         scene.fogEnd = distance;
         effets = cran.effets && !mouvementsReduits;
         if (!effets) for (const m of eaux) m.emissiveColor = Color3.Black();
         rendu.regler(reglagesRendu(cran, mouvementsReduits));
+        eau.regler(reglagesEau(cran, mouvementsReduits));
         vieVille?.regler(cran, mouvementsReduits); // passants et mouettes selon le cran, arrêtés en mouvements réduits
         onQualite?.(cran);
     };
@@ -663,6 +670,7 @@ export async function creerMonde(canvas, {
             for (const m of eaux) teinteEau.scaleToRef(v, m.emissiveColor);
         }
         rendu.image(etat);
+        eau.image(maintenant / 1000);
         scene.render();
         perf?.fin(maintenant, debit.cran.nom);
         const nouveau = debit.image(maintenant);

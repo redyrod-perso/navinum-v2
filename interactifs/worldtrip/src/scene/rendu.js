@@ -23,18 +23,20 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 
 import { estDisqueOmbre, pasOmbre } from '../logique/qualite.js';
 
-/** Réglages fins (partagés par les crans qui ont ces effets ; les ambiances de la partie 3 les reprendront). */
-export const OMBRE = { obscurite: 0.35, biais: 0.0015, biaisNormal: 0.02, recul: 80 };
-export const TONS = { exposition: 1.15, contraste: 1.1, saturation: 20 };
+/** Réglages fins (partagés par les crans qui ont ces effets) ; l'obscurité des ombres et la correction tonale viennent
+ * de l'ambiance (src/logique/ambiance.js, #520 partie 3). */
+export const OMBRE = { biais: 0.0015, biaisNormal: 0.02, recul: 80 };
 export const HALO = { seuil: 0.82, poids: 0.22, noyau: 48, echelle: 0.5 };
 export const SSAO = { ratio: 0.5, rayon: 1.2, force: 0.7, echantillons: 8 };
 
 /**
+ * `ambiance` : ambiance de lumière (lireAmbiance()), pour l'obscurité des ombres et la correction tonale ;
  * `figees` : Set des matières figées du décor (dégelées une image à chaque changement) ; `ciel` : matière du dôme
  * (src/scene/ciel.js), dont la couleur passe en espace linéaire quand le post-traitement fait la correction gamma.
  * Rend { regler({ ombres, post }), porter(maillages), recevoir(maillages), image(cible), get ombres, get post }.
  */
-export function creerRendu(scene, { camera, soleil, figees, ciel }) {
+export function creerRendu(scene, { camera, soleil, figees, ciel, ambiance }) {
+    const { tons, ombres: { obscurite } } = ambiance;
     const porteurs = new Set();
     const disques = new Set();
     let generateur = null;
@@ -59,7 +61,7 @@ export function creerRendu(scene, { camera, soleil, figees, ciel }) {
         g.filteringQuality = o.filtre === 'moyen' ? ShadowGenerator.QUALITY_MEDIUM : ShadowGenerator.QUALITY_LOW;
         g.bias = OMBRE.biais;
         g.normalBias = OMBRE.biaisNormal;
-        g.setDarkness(OMBRE.obscurite);
+        g.setDarkness(obscurite);
         for (const m of porteurs) g.addShadowCaster(m, false);
         return g;
     };
@@ -80,12 +82,12 @@ export function creerRendu(scene, { camera, soleil, figees, ciel }) {
         const t = pipeline.imageProcessing;
         t.toneMappingEnabled = p.aces;
         t.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-        t.exposure = TONS.exposition;
-        t.contrast = TONS.contraste;
+        t.exposure = tons.exposition;
+        t.contrast = tons.contraste;
         // ACES ternit le ciel et les façades : un peu de saturation rend les couleurs du thème
         t.colorCurvesEnabled = true;
         t.colorCurves = new ColorCurves();
-        t.colorCurves.globalSaturation = TONS.saturation;
+        t.colorCurves.globalSaturation = tons.saturation;
         pipeline.bloomEnabled = p.halo;
         pipeline.bloomThreshold = HALO.seuil;
         pipeline.bloomWeight = HALO.poids;

@@ -20,20 +20,24 @@
  * `filtre` : douceur du bord) ; `post` = post-traitement (`aces` : correction tonale ACES, `msaa` : échantillons
  * d'anticrénelage, `fxaa` : anticrénelage par l'image, `ssao` : occlusion ambiante à l'écran légère, `halo` : halo
  * discret des reflets du soleil sur l'eau). Réservés aux crans « haute » et « moyenne » ; null dans les crans légers.
+ *
+ * Partie 3 de #520 : `eau` = eau riche (reflets du ciel et des façades, vagues, écume au pied des quais,
+ * src/scene/eau.js), en « haute » seulement ; les matières texturées des modèles (pierre, tuiles, enduits) valent pour
+ * tous les crans, l'allégé (au loin) n'en a pas.
  */
 export const CRANS = [
     {
-        nom: 'haute', densite: 2, distance: 160, effets: true, recul: 30, ciel: true,
+        nom: 'haute', densite: 2, distance: 160, effets: true, recul: 30, ciel: true, eau: true,
         ombres: { taille: 2048, etendue: 44, filtre: 'moyen' },
         post: { aces: true, msaa: 4, fxaa: false, ssao: true, halo: true },
     },
     {
-        nom: 'moyenne', densite: 1.5, distance: 110, effets: true, recul: 30, ciel: true,
+        nom: 'moyenne', densite: 1.5, distance: 110, effets: true, recul: 30, ciel: true, eau: false,
         ombres: { taille: 1024, etendue: 32, filtre: 'bas' },
         post: { aces: true, msaa: 1, fxaa: true, ssao: false, halo: false },
     },
-    { nom: 'basse', densite: 1, distance: 80, effets: false, recul: 20, ciel: true, ombres: null, post: null },
-    { nom: 'minimale', densite: 0.75, distance: 55, effets: false, recul: 14, ciel: true, ombres: null, post: null },
+    { nom: 'basse', densite: 1, distance: 80, effets: false, recul: 20, ciel: true, eau: false, ombres: null, post: null },
+    { nom: 'minimale', densite: 0.75, distance: 55, effets: false, recul: 14, ciel: true, eau: false, ombres: null, post: null },
 ];
 
 /** Taille d'un texel de la carte d'ombre (m) : elle avance par ce pas (pas de scintillement des bords d'ombre). */
@@ -90,10 +94,11 @@ export const PART_NETTE = 0.6;
 
 /**
  * Recul maximal de la caméra pour un cran (#521) : celui du cran, et jamais au-delà de PART_NETTE du début de la brume
- * (`vue` : multiplicateur de la distance d'affichage du plan, `plan.vue`). Au moins 12 m (vue d'ensemble possible).
+ * (`vue` : multiplicateur de la distance d'affichage du plan, `plan.vue` ; `brume` : multiplicateur du début de la
+ * brume de l'ambiance, src/logique/ambiance.js). Au moins 12 m (vue d'ensemble possible).
  */
-export function reculMaximal(cranChoisi, vue = 1) {
-    const net = cranChoisi.distance * vue * DEBUT_BRUME * PART_NETTE;
+export function reculMaximal(cranChoisi, vue = 1, brume = 1) {
+    const net = cranChoisi.distance * vue * DEBUT_BRUME * brume * PART_NETTE;
     return Math.max(12, Math.min(cranChoisi.recul, net));
 }
 

@@ -1594,9 +1594,12 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
 | Ce qui est cuit | décor fusionné (sol, quais, bâtiments, monuments) ; ni l'eau, ni les pièces répétées (maillages partagés), ni les personnages | idem |
 | Ciel | image équirectangulaire 512 × 256 calculée au chargement, horizon = couleur de la brume, zénith tiré de l'horizon (saturation × 2,4, luminosité × 0,8), nuages 0,4 | `src/logique/ciel.js` |
 | Carte d'environnement | cube 6 × 32 × 32 calculé au chargement, sol sous l'horizon | idem, `src/scene/ciel.js` |
-| Lumières | soleil 1,6 (direction `(-0,4, -1, 0,5)`), hémisphérique 0,5 (avant : 0,75), environnement 1,1 | `src/scene/monde.js` |
+| Lumières | ambiance `midi` : soleil 1,6 (direction `(-0,4, -1, 0,5)`), hémisphérique 0,5 (avant : 0,75), environnement 1,1 | `ambiances` du plan de la scène |
+| Ambiances (#520, partie 3) | `apres-midi` (défaut : soleil à l'ouest-sud-ouest, plus bas, chaud, 1,9 ; ciel un peu chaud ; saturation +18), `midi`, `matin` (soleil bas à l'est, 1,25 ; brume à 0,7 ; ombres douces 0,55 ; saturation +6) | `ambiances` de `src/scenes/marseille/plan.json`, lues par `src/logique/ambiance.js` |
+| Textures du décor (#520, partie 3) | motifs dessinés à 128 px rendus à 256 (`FIN` = 2), taches 7 % sur 32 px, grain fin 3,5 % ; pierre et tuiles : 2 m par motif (`MOTIF`) | `texture()` de `outils/blender/marseille.py`, `outils/blender/monuments/formes.py` |
+| Eau riche (haute) | miroir à 0,5 de la résolution, niveau 0,8, Fresnel des matières PBR ; miroir flou 16 px, eau copie de la matière du modèle en rugosité 0,12 ; vagues : carte 128 px pour 6 m, relief 0,5, 0,12 et 0,05 m/s ; écume : bande de 0,9 m | `src/logique/eau.js`, `src/scene/eau.js`, `ECUME` de `marseille.py` |
 | Ombres portées (haute / moyenne) | carte de 2048 / 1024 px, 44 / 32 m de côté autour du joueur, PCF moyen / bas, `setDarkness(0,35)` (0 = ombre noire, 1 = aucune), biais 0,0015, biais normal 0,02, soleil reculé de 80 m | `CRANS` de `src/logique/qualite.js`, `OMBRE` de `src/scene/rendu.js` |
-| Correction tonale (haute et moyenne) | ACES, exposition 1,15, contraste 1,1, saturation +20 | `TONS` de `src/scene/rendu.js` |
+| Correction tonale (haute et moyenne) | ACES ; exposition, contraste, saturation de l'ambiance (`midi` : 1,15, 1,1, +20) | `tons` des ambiances |
 | Anticrénelage | MSAA × 4 en haute, FXAA en moyenne | `CRANS` |
 | Occlusion à l'écran (haute) | SSAO2, demi-résolution, rayon 1,2 m, force 0,7, 8 échantillons | `SSAO` de `src/scene/rendu.js` |
 | Halo du soleil sur l'eau (haute, sans mouvements réduits) | lueur : seuil 0,82, poids 0,22, noyau 48, échelle 0,5 | `HALO` de `src/scene/rendu.js` |
@@ -1624,6 +1627,18 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
     WorldTrip ne les fait pas porter.
   - Un disque d'ombre peint sous un personnage (crans légers) doit disparaître quand les vraies ombres sont là.
   - Poids : ombres, `DefaultRenderingPipeline` et `SSAO2RenderingPipeline` ajoutent environ 0,3 Mo au moteur.
+- **Matières, eau et ambiances (#520, partie 3)** :
+  - **Chaîne de textures** : dessinées par script (fonctions `dessin(x, y)` de Blender, domaine public), teintées par
+    la couleur des sommets (une texture claire sert à toutes les façades), partagées entre les lots (une texture
+    `pierre` pour les quais et les monuments). Coordonnées de texture en mètres / taille du motif, calculées à la
+    construction. Les mipmaps font les niveaux de détail ; le modèle allégé n'a pas de texture. Pas de KTX2 tant que
+    les textures tiennent en quelques Mo : le transcodeur Basis pèse plus que le gain.
+  - **Ambiances dans la configuration** de la scène, jamais en dur : le ciel reste tiré de la couleur du thème
+    (teinte multipliée). L'occlusion cuite ne dépendant pas du soleil, une ambiance n'oblige pas à régénérer les
+    modèles.
+  - **Miroir d'eau** (`MirrorTexture`) : plan `Plane(0, -1, 0, hauteur de l'eau)`, liste des maillages par
+    `renderListPredicate` (gros maillages seulement : pas d'instances), réservé au cran le plus haut. Le plan d'eau
+    d'un modèle Blender n'a pas de coordonnées de texture : on les calcule au chargement depuis les positions.
 
 ### Accessibilité du canvas (règle)
 

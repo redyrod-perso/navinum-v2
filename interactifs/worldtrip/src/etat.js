@@ -28,6 +28,9 @@ export const etatLocal = {
     /** `?perf=1` (#520) : outil de mesure (images par seconde, 1 % lent, temps processeur et carte, appels de dessin,
      *  triangles, textures), src/scene/perf.js ; absent sans ce paramètre. */
     perf: parametres.get('perf') === '1',
+    /** `?ambiance=<nom>` (recette, #520) : ambiance de lumière déclarée par le plan de la scène (src/logique/ambiance.js),
+     *  à la place de celle par défaut ; absent en temps normal. */
+    ambiance: parametres.get('ambiance'),
     /** `?sansvie` (essais, #494) : sans la vie de la ville (passants, bateaux qui tanguent…), pour mesurer son coût. */
     sansVie: parametres.has('sansvie'),
     /** `?scene=<id>` (essais, #387) : ouvre cette scène du catalogue (src/scenes/) au lieu du marché. */

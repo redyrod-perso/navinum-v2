@@ -381,6 +381,7 @@ async function chargerDestination() {
             qualite: jeu.options.qualite,
             sansVie: etatLocal.sansVie,
             perf: etatLocal.perf,
+            ambiance: etatLocal.ambiance,
             // À plusieurs, chacun a la couleur de son rang dans la partie (distincte jusqu'à 6) ; seul, celle du menu
             couleur: couleurTheme(`--nv-joueur-${maCouleur() ?? jeu.options.couleur}`),
             rang: monRang(),

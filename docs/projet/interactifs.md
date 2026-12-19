@@ -1393,6 +1393,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   occlusion ambiante à l'écran, halo du soleil sur l'eau), en « haute » et « moyenne » seulement
   (`src/scene/rendu.js`, `reglagesRendu()`) ; la baisse automatique coupe d'abord le post-traitement ; pas de halo en
   mouvements réduits. Les crans « basse » et « minimale » ne changent pas. Manifeste 0.33.0. **Socle : rien.**
+- **Rendu plus réaliste, partie 3/3 (#520)** : matières de 1880 dans les modèles (pierre de taille des quais, tuiles
+  des toits, textures deux fois plus fines avec grain, tous crans) ; eau riche en « haute » (reflets du ciel et des
+  façades, vagues, écume au pied des quais, `src/scene/eau.js`) ; trois ambiances de lumière déclarées par le plan de
+  la scène (`ambiances`, `src/logique/ambiance.js`), choisies pour la recette par `?ambiance=`. Pas de KTX2 (gain trop
+  faible pour le poids du décodeur). Manifeste 0.34.0. **Socle : rien.**
 
 ### Emplacement des interactifs (#116)
 

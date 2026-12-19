@@ -49,6 +49,7 @@ blender -b -P outils/blender/compagnon.py           # compagnon et animations �
   octets reçus des modèles ; un pas par modèle quand le serveur les compresse sans en donner la taille, #385), rappel des commandes, « Entrer » une fois prêt. Le moteur (3 Mo) est chargé à la demande
   (`import()`) : l'écran de chargement s'affiche aussitôt.
 - Paramètres d'essai : `?ips` (images par seconde et cran affichés), `?perf=1` (outil de mesure, #520),
+  `?ambiance=<nom>` (ambiance de lumière déclarée par le plan de la scène, #520),
   `?qualite=haute|moyenne|basse|minimale` (l'emporte sur le réglage du menu), `?debug` (`window.worldtrip` : état du
   personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la ville, #494 : mesure de son coût).
 
@@ -1040,6 +1041,31 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
 - **Tests** : `tests/qualite.test.js` (ombres et post-traitement en haute et moyenne seulement, pas de halo en
   mouvements réduits, post-traitement coupé à la première baisse et jamais rendu, pas de la carte d'ombre).
   Manifeste **0.33.0**. Socle : rien.
+
+## Rendu plus réaliste, partie 3/3 : matières, eau et ambiances (#520)
+
+- **Matières de 1880** (`outils/blender/marseille.py`, détaillé seulement) : quais en pierre de taille et toits en
+  pente en tuiles canal (textures `pierre` et `tuiles` des monuments, `outils/blender/monuments/formes.py`, partagées :
+  pas de mémoire en plus), façades (enduits, volets, portes en bois) et pavés comme avant. Toutes les textures sont
+  rendues **deux fois plus fines** (`FIN`, 256 px) avec un grain déterministe par-dessus (taches douces d'un enduit
+  patiné `GRAIN_TACHES`, grain fin `GRAIN_FIN`). Niveaux de détail : mipmaps des textures, et le modèle allégé (au
+  loin) reste sans texture. Valent pour tous les crans, téléphone compris (2 Mo de textures environ).
+- **Pas de KTX2/Basis** : toutes les textures du décor tiennent en quelques Mo de mémoire ; le décodeur Basis
+  (transcodeur wasm de plusieurs centaines de Ko, à embarquer dans le build) coûterait plus qu'il ne ferait gagner.
+- **Eau riche en cran « haute »** (`src/scene/eau.js`, `src/logique/eau.js`, `eau` des `CRANS`) : reflets du ciel et
+  des façades (miroir à mi-résolution, flouté ; gros maillages seulement, ni instances ni sol pavé ; Fresnel : surtout de biais), vagues (carte de normales
+  périodique calculée au chargement, qui avance avec le temps ; copie de la matière d'eau du modèle, plus lisse), écume au pied des quais (bande `ecume` des modèles
+  détaillés, texture à transparence calculée au chargement). Autres crans : l'eau du modèle, écume cachée. Mouvements
+  réduits : vagues figées.
+- **Ambiances de lumière** (`src/logique/ambiance.js`) déclarées par le plan de la scène (`ambiances`, `ambiance` par
+  défaut) : `apres-midi` (fin d'après-midi chaude, défaut), `midi` (réglages des parties 1 et 2), `matin` (matin
+  brumeux). Chacune règle le soleil (direction, couleur, intensité), les lumières hémisphérique et d'environnement, le
+  ciel (teinte multipliée à la couleur `--nv-*` du thème, nuages), la brume (début), l'obscurité des ombres et la
+  correction tonale. Recette : `?ambiance=matin` (absent en temps normal ; nom inconnu → défaut). Une scène sans
+  ambiance garde les réglages neutres d'avant. Valeurs bornées à la lecture.
+- **Tests** : `tests/ambiance.test.js` (choix, valeurs bornées, horizon tiré du thème, recul de caméra avec la brume),
+  `tests/eau.test.js` (eau riche en haute seulement, cartes périodiques et reproductibles, écume), budgets des crans.
+  Manifeste **0.34.0**. Socle : rien.
 
 ## Organisation
 
