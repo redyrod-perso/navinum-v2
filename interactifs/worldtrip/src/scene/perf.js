@@ -33,7 +33,7 @@ export function creerPerf(engine, scene) {
 
     const textures = () => memoireTextures(scene.textures.map((t) => {
         const taille = t.getSize?.() ?? { width: 0, height: 0 };
-        return { largeur: taille.width, hauteur: taille.height, mipmaps: !t.noMipmap, cube: !!t.isCube };
+        return { largeur: taille.width, hauteur: taille.height, mipmaps: !t.noMipmap, cube: !!t.isCube, source: t.getInternalTexture?.() ?? null };
     }));
     const releve = () => ({
         ...(mesure.resume() ?? {}),

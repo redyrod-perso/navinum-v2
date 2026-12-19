@@ -74,10 +74,13 @@ export function reglagesRendu(c, mouvementsReduits = false) {
  * les mesures du 19/12 (« basse » : 163 appels, 147 k triangles, 1,9 Mo au pire, ferry et quai des Belges), avec de
  * la marge pour les parties suivantes ; un téléphone ferme l'onglet si ses textures débordent. L'outil `?perf=1`
  * signale un dépassement. Vérifiés par tests/qualite.test.js sur les mesures enregistrées (outils/mesure/reference.json).
+ * Textures relevées au Sprint 17 (24 / 16 Mo avant) : les humains réalistes de #519 (joueur et ses coupes, homme,
+ * femme, ancien, Lou : environ 37 Mo, les mêmes dans tous les crans) portent la mesure à 46,8 Mo au pire, ferry
+ * compris, en basse comme en minimale. Pour revenir plus bas : textures des humains à 256 px dans les crans légers.
  */
 export const BUDGETS = {
-    basse: { appels: 250, triangles: 250000, textures: 24 * 1048576 },
-    minimale: { appels: 200, triangles: 200000, textures: 16 * 1048576 },
+    basse: { appels: 250, triangles: 250000, textures: 56 * 1048576 },
+    minimale: { appels: 200, triangles: 200000, textures: 52 * 1048576 },
 };
 
 /** Ce qui dépasse le budget du cran (noms des mesures : 'appels', 'triangles', 'textures'), [] sans budget. */

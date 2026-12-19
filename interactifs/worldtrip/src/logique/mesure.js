@@ -63,11 +63,18 @@ export function creerMesure({ fenetre = FENETRE } = {}) {
 
 /**
  * Mémoire occupée par des textures (octets, estimation) : 4 octets par pixel (RGBA 8 bits), × 4/3 avec leurs niveaux
- * de détail (mipmaps), × 6 pour une carte d'environnement (cube). `textures` : [{ largeur, hauteur, mipmaps, cube }].
+ * de détail (mipmaps), × 6 pour une carte d'environnement (cube). `textures` : [{ largeur, hauteur, mipmaps, cube,
+ * source }]. `source` : la texture de la carte graphique ; plusieurs textures de même source (copies d'un modèle,
+ * matières clonées) ne comptent qu'une fois (Sprint 17 : chaque PNJ comptait les textures de son modèle).
  */
 export function memoireTextures(textures) {
     let total = 0;
+    const vues = new Set();
     for (const t of textures) {
+        if (t.source != null) {
+            if (vues.has(t.source)) continue;
+            vues.add(t.source);
+        }
         const base = t.largeur * t.hauteur * 4 * (t.cube ? 6 : 1);
         total += t.mipmaps ? Math.round((base * 4) / 3) : base;
     }

@@ -1087,7 +1087,8 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
   lumière hémisphérique passe de 0,75 à 0,5. Un appel de dessin et 0,5 Mo de textures, dans tous les crans (`ciel`
   des `CRANS`). Les couleurs viennent de la brume du thème : aucune couleur en dur.
 - **Budgets des crans « basse » et « minimale »** (`BUDGETS`, `depassements()` de `src/logique/qualite.js`) :
-  250 / 200 appels de dessin, 250 k / 200 k triangles, 24 / 16 Mo de textures.
+  250 / 200 appels de dessin, 250 k / 200 k triangles, 24 / 16 Mo de textures (56 / 52 Mo depuis la recette du Sprint 17,
+  avec les humains de #519).
 - Réglages réutilisables pour une autre ville : `docs/projet/kit-developpeur.md`, « Rendu plus réaliste d'une grande
   scène ».
 - **Tests** : `tests/mesure.test.js` (statistiques, mémoire des textures, outil absent sans `?perf=1`),
@@ -1295,6 +1296,13 @@ la partie 3.
   (`blender -b -P outils/blender/marseille.py`, `python3 outils/ign/terrain.py` et `--fixture`), plan de la carte
   (`carte.py`), humains (`humains.py`), puis `bin/publier-ressources interactifs/worldtrip`. **À publier en prod au
   déploiement**. Manifeste **0.35.0**.
+- **Mesures avec les humains** (parcours `outils/mesure/parcours.mjs`, Intel UHD, `outils/mesure/reference.json` à
+  jour) : ordinateur 1920×1080 en haute 59,9 à 60 i/s, 1 % lent ≤ 18 ms ; téléphone approché 812×375 ×3 en basse et
+  minimale 30 i/s, 1 % lent ≤ 34,3 ms. L'outil `?perf=1` comptait une texture autant de fois que de copies d'un
+  modèle (PNJ) : une texture de la carte graphique ne compte plus qu'une fois (`memoireTextures()`, test dans
+  `tests/mesure.test.js`). Textures réelles en basse et minimale : 46,8 Mo au pire, dont environ 37 Mo d'humains
+  (#519) ; budgets de textures relevés de 24 / 16 Mo à 56 / 52 Mo (`BUDGETS`, `qualite.js`), **à confirmer par le
+  porteur** (autre voie : textures des humains à 256 px dans les crans légers).
 
 ## Organisation
 

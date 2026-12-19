@@ -1442,6 +1442,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   ferry-boat (il recouvrait le panneau « Passer la traversée »), puis se rouvre (`rappelPendantTraversee()`,
   `tests/ferry.test.js`). Ressources de Marseille régénérées une fois après les fusions (terrains, modèles, carte,
   humains), à publier au déploiement. Manifeste 0.35.0. **Socle : rien.**
+  Mesure `?perf=1` : une texture partagée par des copies (PNJ) ne compte qu'une fois ; budgets de textures des crans
+  basse / minimale relevés à 56 / 52 Mo avec les humains de #519 (à confirmer), fluidité tenue (60 i/s ordinateur,
+  30 i/s téléphone approché).
 
 ### Emplacement des interactifs (#116)
 

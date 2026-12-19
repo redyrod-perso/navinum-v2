@@ -46,6 +46,11 @@ test('mesure : mémoire des textures (RGBA, niveaux de détail, cube) et texte a
     assert.equal(memoireTextures([{ largeur: 128, hauteur: 128, mipmaps: false }]), 65536);
     assert.equal(memoireTextures([{ largeur: 128, hauteur: 128, mipmaps: true }]), Math.round((65536 * 4) / 3));
     assert.equal(memoireTextures([{ largeur: 64, hauteur: 64, cube: true }]), 64 * 64 * 4 * 6);
+    // Copies d'un modèle (PNJ) : une texture de la carte graphique partagée ne compte qu'une fois
+    const gpu = {};
+    const copie = { largeur: 128, hauteur: 128, mipmaps: false, source: gpu };
+    assert.equal(memoireTextures([copie, { ...copie }, { ...copie }]), 65536);
+    assert.equal(memoireTextures([copie, { ...copie, source: {} }]), 2 * 65536);
     const texte = texteMesure({ ips: 59.6, lent1: 21.04, cpu: 3.2, gpu: null }, { cran: 'haute', appels: 312, triangles: 412345, textures: 3 * 1048576 });
     assert.match(texte, /60 i\/s · 1 % lent 21\.0 ms · haute/);
     assert.match(texte, /carte – ms/);
