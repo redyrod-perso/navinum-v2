@@ -1383,6 +1383,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   lissé à l'affichage (aucun lissage en mouvements réduits) ; pincement au pavé tactile (`wheel` + `ctrlKey`), molette
   plus progressive, pincement au toucher même joystick tenu (`gestesScene()`), boutons + / − (44 px) et touches + et −.
   Aides à jour. Tests : `tests/commandes.test.js`, `tests/camera.test.js`. Manifeste 0.27.0. **Socle : rien.**
+- **Murs et caméra (#518)** : la caméra teste la forme exacte des obstacles (prismes des bâtiments, cylindres,
+  boîtes) sur cinq rayons, au lieu de la boîte englobante qu'elle ignorait quand le point visé y était (on voyait
+  derrière les façades de biais) ; recul avec hystérésis (retour après 0,5 s), montée contre un mur ; le personnage
+  longe les murs de biais et une arrivée dans un obstacle est dégagée. Tests : `tests/murs.test.js`. Manifeste 0.28.0.
+  **Socle : rien.**
 
 ### Emplacement des interactifs (#116)
 

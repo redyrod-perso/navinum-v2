@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     DISTANCE_MAX, DISTANCE_MIN, MARGE, RECUL_MIN, TANGAGE_MAX, TANGAGE_MIN, cameraDepart, directionRecul, distanceBoite,
-    DISTANCE_MONTEE, PAS_TOUCHE, TANGAGE_ENSEMBLE, lisserRecul, lisserZoom, orbiter, placerCamera, reculLibre, tangageVue,
+    DISTANCE_MONTEE, PAS_TOUCHE, TANGAGE_ENSEMBLE, lisserZoom, orbiter, placerCamera, reculLibre, tangageVue,
     visee, zoomer,
 } from '../src/logique/camera.js';
 
@@ -59,13 +59,6 @@ test('collé au mur, la caméra garde un recul minimal ; au-dessus du parapet ba
     // Face au nord près du parapet (hauteur 0,9) : la caméra est au-dessus, rien ne la raccourcit
     const parapet = reculLibre(visee({ x: 0, z: 14 }), directionRecul({ lacet: Math.PI, tangage: 0.35 }), 5, plan.obstacles);
     proche(parapet, 5);
-});
-
-test('le recul se raccourcit d’un coup et revient en douceur (aussitôt si mouvements réduits)', () => {
-    assert.equal(lisserRecul(5, 2, 0.016), 2);
-    const retour = lisserRecul(2, 5, 0.1);
-    assert.ok(retour > 2 && retour < 5);
-    assert.equal(lisserRecul(2, 5, 0.1, { reduit: true }), 5);
 });
 
 test('zoom (#517) : de tout près à la vue d’ensemble, la caméra monte quand on recule', () => {
