@@ -357,7 +357,8 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   premier « prêt » (`DELAI_FORCER`). Pas de départ en pleine mission d'équipe (la sortie le dit).
 - **Messages vocaux** (`api.voix.pour(partie)`) : « Parler » (maintenir), « Couper le son », « Écouter » (lecture
   bloquée par le navigateur), « Léa parle… ». Cachés quand la voix n'est pas disponible (seul, mode borne, désactivée
-  par le musée).
+  par le musée). Rangés avec les boutons du HUD, avant « Menu » (icônes 44 px sur téléphone : micro, haut-parleur,
+  barré quand le son est coupé ; libellé = nom accessible), « Léa parle… » sous la mission (#528).
 - **Reprise** en pleine mission : l'étape, les indices et les explications reviennent avec l'état de la partie.
 - **Mémoire** : à plusieurs, la mission en cours n'y est pas gardée (elle est dans la partie).
 - **Tests** : `tests/missions-equipe.test.js` (mission de l'équipe, réponse révélée, « prêts », compteur, proposition,
@@ -1432,3 +1433,19 @@ sur un bateau vide, puis revenait au départ.
   arrivée de chacun en face, « Passer » seul posé en face, état abîmé ignoré, textes et boutons du panneau.
 - Essais : `?debug` → `worldtrip.ferry()` (bateau de l'équipe, mon nom, horloge). Manifeste **0.36.0**. Socle et
   librairie : rien.
+
+## Boutons de la voix rangés dans le HUD (#528)
+
+Recette du porteur en prod (0.35.0) : à plusieurs, « Parler » et « Couper le son » flottaient au milieu de l'écran.
+
+- **Cause** : depuis la disposition arcade de #513, ils restaient dans une zone à part (`.wt-voix`) placée en absolu
+  au-dessus du joystick (tactile) ou du bouton d'action : au milieu de l'écran en paysage, sur la scène en portrait.
+- **Correctif** : « Écouter », « Parler » et « Couper le son » sont des boutons du HUD (`.wt-hud__boutons`, avant
+  « Menu ») : icône + libellé sur ordinateur, icône seule de 44 px sur téléphone (libellé = nom accessible et
+  infobulle) ; haut-parleur barré quand le son est coupé (`aria-pressed`, CSS). « Léa parle… » passe avec les infos
+  du HUD, sous la mission. En portrait, ils prolongent la colonne des boutons sous l'avatar ; en paysage, la ligne.
+  Le compte à rebours « Parler · 5 s » reste dans le libellé (lu, et visible sur ordinateur ; sur téléphone, le bouton
+  passe à la couleur d'accent pendant l'enregistrement).
+- **Tests** (`tests/voix-hud.test.js`, faux DOM) : boutons dans `.wt-hud__boutons` et hors d'une zone flottante, icône
+  et libellé, cachés seul et visibles à plusieurs, libellés selon l'état, plus de `.wt-voix` en absolu, bouton caché
+  du HUD vraiment caché. Manifeste **0.37.0**. Socle et librairie : rien.
