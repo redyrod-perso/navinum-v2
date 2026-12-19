@@ -34,3 +34,52 @@ export function cadence(allure, vitesse, animations) {
     const v = vitesse > 0 ? vitesse : (NOMINALE[allure] ?? auSol);
     return Math.min(CADENCE_MAX, Math.max(CADENCE_MIN, v / auSol));
 }
+
+/** Modèles humains générés (clés de src/personnages.json) ; `personnage` : le joueur et les autres joueurs. */
+export const MODELES_HUMAINS = Object.freeze(['personnage', 'homme', 'femme', 'ancien', 'compagnon']);
+
+/**
+ * Le modèle `cle` s'ajoute-t-il tel quel à la scène ? Oui pour le joueur et le compagnon (eux-mêmes) ; non pour les
+ * modèles des PNJ et des passants, dont seules les copies se voient (sinon un humain de trop se tiendrait à l'origine).
+ */
+export function estEnScene(cle) {
+    return cle === 'personnage' || cle === 'compagnon';
+}
+
+/** Modèle d'une apparence de PNJ ou de passant (`apparence.modele`, src/logique/voyage.js) ; `homme` à défaut. */
+export function modeleDe(apparence) {
+    return MODELES_HUMAINS.includes(apparence?.modele) && apparence.modele !== 'compagnon' ? apparence.modele : 'homme';
+}
+
+/**
+ * Modèles à charger pour une scène : le joueur toujours, celui de chaque apparence de `apparences` (PNJ, passeurs,
+ * passants), le compagnon s'il est là. Dans l'ordre de MODELES_HUMAINS, sans doublon.
+ */
+export function modelesNecessaires(apparences = [], { compagnon = false } = {}) {
+    const voulus = new Set(['personnage', ...apparences.map(modeleDe)]);
+    if (compagnon) voulus.add('compagnon');
+    return MODELES_HUMAINS.filter((m) => voulus.has(m));
+}
+
+/**
+ * Distance (m) au-delà de laquelle un humain (PNJ, passant, autre joueur) passe à sa version allégée (`loin`, environ
+ * un quart des triangles, sans yeux ni sourcils), par cran de qualité : plus le cran est bas, plus tôt.
+ */
+export const DISTANCES_DETAIL = Object.freeze({ haute: 30, moyenne: 22, basse: 14, minimale: 10 });
+
+/** `cran` : un cran de src/logique/qualite.js ou son nom ; la distance du cran moyen à défaut. */
+export function distanceDetail(cran) {
+    return DISTANCES_DETAIL[typeof cran === 'string' ? cran : cran?.nom] ?? DISTANCES_DETAIL.moyenne;
+}
+
+/** Marge autour du seuil (part de la distance) : un humain à la limite ne clignote pas d'une version à l'autre. */
+export const HYSTERESIS = 0.1;
+
+/**
+ * Version d'un humain à `distance` m de la caméra : 'detail' ou 'loin'. `precedent` : la version montrée jusque-là ;
+ * elle est gardée tant que la distance reste à moins de HYSTERESIS du seuil.
+ */
+export function niveauDetail(distance, seuil, precedent = 'detail') {
+    if (precedent === 'loin') return distance < seuil * (1 - HYSTERESIS) ? 'detail' : 'loin';
+    return distance > seuil * (1 + HYSTERESIS) ? 'loin' : 'detail';
+}

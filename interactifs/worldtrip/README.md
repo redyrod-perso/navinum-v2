@@ -19,7 +19,6 @@ blender -b -P outils/blender/marche.py              # modèle du marché     →
 blender -b -P outils/blender/village.py             # village côtier       → public/modeles/village.glb
 blender -b -P outils/blender/humains.py             # humains réalistes (MPFB) → ressources/modeles/ (hors Git, #519)
 blender -b -P outils/blender/objets.py              # formes des objets    → public/modeles/objets.glb
-blender -b -P outils/blender/compagnon.py           # compagnon et animations → public/modeles/compagnon.glb
 ```
 
 ## Lot 1, partie 1/2
@@ -374,8 +373,8 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
   de 1 à 20 caractères), revérifiée par `lireCompagnon()`. `actif: false` : pas de compagnon. **À plusieurs :
   absent** (l'équipe s'entraide), décidé à chaque chargement de destination (`compagnonPresent()`) : un voyage à
   plusieurs qui s'arrête en cours de destination laisse le joueur seul sans compagnon jusqu'à la destination suivante.
-- **Modèle** : `outils/blender/compagnon.py` → `public/modeles/compagnon.glb` (environ 1,2 m, chapeau de voyage, sac
-  à dos), chargé avec les autres modèles (barre de progression) seulement quand il est là. Animations `repos`,
+- **Modèle** : enfant réaliste depuis #519 (`outils/blender/humains.py` → `ressources/modeles/compagnon.glb`, hors Git ;
+  jusqu'à 0.29.0 : `outils/blender/compagnon.py`, low poly) : environ 1,2 m, chapeau de voyage, sac à dos, chargé avec les autres modèles (barre de progression) seulement quand il est là. Animations `repos`,
   `marche`, `course`, `saut`, `non`, `oui`, `signe`, `danse` ; sa veste prend la couleur du thème.
 - **Suivre** (`src/logique/compagnon.js`) : il repart quand le joueur est à plus de 3 m, s'arrête à 1,5 m, marche ou
   court comme lui (un peu plus vite, pour le rattraper), contourne les obstacles (ligne droite si elle est libre,
@@ -988,6 +987,47 @@ la partie 3.
   durées des animations, matières neutres, squelette, aucune extension interdite par la CSP). Manifeste **0.29.0**.
   Socle : rien.
 
+## Personnages réalistes, partie 2/3 : PNJ, passants, Lou et niveaux de détail (#519)
+
+- **Cinq humains** générés par la même chaîne (`outils/blender/humains.json` → `ressources/modeles/<clé>.glb`, hors Git,
+  décrits par `src/personnages.json`) : `personnage` (le joueur et les autres joueurs), `homme` (1,79 m, costume
+  `male_casualsuit03`, cheveux `short04`), `femme` (1,59 m, corps `female1605`, tailleur `female_elegantsuit01`, tresse
+  `braid01`), `ancien` (1,67 m, peau `old_caucasian_male`, cheveux blancs `short01`) et `compagnon` (Lou, enfant de
+  1,22 m, cheveux `short03`, chapeau de voyage `fedora01` gonflé pour que les cheveux ne le percent pas, sac à dos).
+  Mêmes noms de matières et même squelette (53 os) pour tous.
+- **Costumes de 1880** : chaque apparence de `APPARENCES` (`src/logique/voyage.js`) choisit son modèle (`modele` :
+  poissonnière et marchandes → `femme`, marin, officier, restaurateur, cordier, portefaix → `homme`, ancien →
+  `ancien`), teint comme avant ; foulard, casquette et tablier sont tirés du corps et du costume de chaque modèle, à
+  des hauteurs relatives à sa taille. Le joueur n'a plus d'accessoires de 1880 (inutiles : il ne les montre pas).
+  Le costume est coupé en `vetement` et `pantalon` par **îlot UV** (une pièce du patron entière par pièce, vote à la
+  surface ; repère d'une couleur ou d'une liste de couleurs).
+- **Lou** : mêmes animations qu'avant (`repos`, `marche`, `course` des captures CMU, `saut`, `non`, `oui`, `signe`,
+  `danse` posées par le script, mêmes durées que `GESTES`), marche et course jouées à sa vitesse (`cadence()`, pieds
+  sans glisser), sa veste à la couleur du thème. `outils/blender/compagnon.py` et `public/modeles/compagnon.glb`
+  disparaissent (−83 Ko dans le build).
+- **Chargement** : seuls les modèles utiles à la scène (`modelesNecessaires()` : le joueur, le modèle de chaque PNJ et
+  passant, Lou s'il est là). Les modèles des PNJ et des passants restent **hors de la scène** (`estEnScene()`) : seules
+  leurs copies se voient.
+- **Niveaux de détail** : chaque humain sauf Lou a une **version de loin** (un quart des triangles, sans yeux ni
+  sourcils ; `loin` dans `humains.json`), montrée au-delà de `distanceDetail(cran)` : 30 m en « haute », 22 m en
+  « moyenne », 14 m en « basse », 10 m en « minimale », avec 10 % de marge pour ne pas clignoter (`niveauDetail()`).
+  PNJ et autres joueurs basculent leurs maillages ; les passants passent par les niveaux de détail de Babylon.js, et
+  leur version de loin est **unie** : couleurs des matières par sommet, une seule matière (plus les cheveux à
+  transparence coupée), soit deux appels de dessin par silhouette au lieu d'un par matière.
+- **Textures** plafonnées à 512 px pour les PNJ et Lou (`textures`), 1 024 px pour le joueur, vu de près.
+- **Licences** : toutes les nouvelles ressources du pack « makehuman_system_assets » portent la mention « This asset
+  was explicitly released as CC0 in september 2020 » (vérifié fichier par fichier, liste dans `LICENCE-GRAPHISMES.md`).
+- **Mesures** (même machine et même parcours que la partie 1, machine au repos ; avant #519 → partie 1 → partie 2).
+  Ordinateur 1920 × 1080, cran « haute », i/s moyen : 141-260 → 128-195 → 141-186 ; 1 % le plus lent ≤ 12 ms hors
+  halles (65 ms aux halles, pic de chargement d'un quartier, 107 ms avant) ; appels de dessin 92 à 194 (avant : 96 à
+  218) ; triangles affichés 119 k à 304 k (partie 1 : 130 k à 451 k). Téléphone approché (812 × 375, densité 3, cran
+  « basse ») : 30 i/s tenus partout, 1 % le plus lent 32,7-33,8 ms (objectif 50), calcul d'une image 1,9-2,9 ms.
+  Mémoire des textures : 0,5 → 14,5 → 31 Mo (cinq modèles).
+- **Tests** : `tests/personnages.test.js` (les cinq humains, leurs animations et leur squelette, Lou d'environ 1,2 m
+  avec ses gestes et pieds sans glisser, modèle de chaque apparence, modèles à charger, distances et hystérésis des
+  niveaux de détail par cran, modèles hors de la scène), `tests/scenes.test.js` (accessoires présents sur le modèle de
+  chaque apparence). Manifeste **0.30.0**. Socle : rien.
+
 ## Organisation
 
 ```text
@@ -1018,7 +1058,8 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
                   places à bord
   vie.js          vie de la ville (#494) : passants et mouettes selon le cran, trajets des passants, houle, pavillons,
                   vol des mouettes, fumée ; arrêt en mouvements réduits
-  personnages.js  personnages réalistes (#519) : animations attendues, cadence des cycles (pieds sans glissement)
+  personnages.js  personnages réalistes (#519) : animations attendues, cadence des cycles (pieds sans glissement),
+                  modèle de chaque apparence, modèles à charger, niveaux de détail par cran
 src/personnages.json  écrit par outils/blender/humains.py : fichier, animations (durée, foulée), triangles par matière
 src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obstacles, emplacements, texte, couleurs),
                   lu aussi par outils/blender/<id>.py (modèle et collisions ne peuvent pas diverger) ; index.js
@@ -1035,8 +1076,8 @@ src/partie.js     partie solo d'une mission (api.multijoueur.partie) : démarrer
 src/groupe.js     voyage à plusieurs (#406) : écrans communs d'entrée, partie de voyage, positions des autres joueurs,
                   état partagé, statuts de l'équipe, missions de l'équipe, « prêts », vocaux (branché sur main.js)
 src/affichage/    dom (el), annonce (aria-live), theme (couleurs --nv-* pour la scène)
-outils/blender/   scripts des modèles (commun.py, marche.py, village.py, objets.py, compagnon.py ; humains.py et
-                  mocap.py pour les humains réalistes, #519)
+outils/blender/   scripts des modèles (commun.py, marche.py, village.py, objets.py ; humains.py et mocap.py pour les
+                  humains réalistes, #519 : joueur, PNJ, passants et Lou)
 outils/mocap/cmu/ captures de mouvement CMU d'origine (ASF/AMC) de la marche et de la course
 outils/schema.js  construit le configSchema du manifeste (catalogue, formes, apparences) : node outils/schema.js
 tests/fixtures/   deux configurations d'exemple (marché puis village ; village seul)
@@ -1056,8 +1097,9 @@ git). `.glb` sans compression (ni Draco, ni meshopt, ni KTX2 : la CSP l'interdit
 |---|---|---|
 | `public/modeles/marche.glb` | 261 288 octets (35 Ko en gzip) | 4 156 triangles, 31 matières, un seul maillage (un appel de dessin par matière) |
 | `public/modeles/village.glb` | 130 088 octets (18 Ko transférés en zstd) | 2 056 triangles, 27 matières, un seul maillage |
-| `ressources/modeles/personnage.glb` (hors Git, #519) | 1 043 188 octets (760 Ko en gzip) | humain MakeHuman : 8 828 triangles, 13 matières, squelette de 53 os, 4 animations (aussi pour les PNJ, les autres joueurs et les passants) ; jusqu'à 0.28.0 : `public/modeles/personnage.glb`, 284 triangles |
-| `public/modeles/compagnon.glb` | 83 032 octets (12 Ko en gzip) | 340 triangles, 9 matières, squelette de 8 os, 8 animations (#484) |
+| `ressources/modeles/personnage.glb` (hors Git, #519) | 1 060 192 octets | le joueur et les autres joueurs : 7 164 triangles vus (1 790 dans la version de loin), squelette de 53 os, 4 animations ; jusqu'à 0.28.0 : `public/modeles/personnage.glb`, 284 triangles |
+| `ressources/modeles/homme.glb`, `femme.glb`, `ancien.glb` (hors Git, #519) | 1 046 728, 1 003 072 et 1 107 828 octets | PNJ et passants : environ 8 000 triangles et une version de loin de 2 000 à 2 200, accessoires de 1880, textures à 512 px |
+| `ressources/modeles/compagnon.glb` (hors Git, #519) | 950 556 octets | Lou, enfant de 1,22 m : 7 866 triangles, 9 animations ; jusqu'à 0.29.0 : `public/modeles/compagnon.glb`, 340 triangles |
 | `public/modeles/objets.glb` | 125 600 octets | 1 820 triangles, 15 matières, une forme par nœud (les 6 `FORMES`), autour de l'origine |
 | `public/images/<forme>.svg` | moins de 1 Ko chacun | dessins des fiches et du carnet, un par forme |
 

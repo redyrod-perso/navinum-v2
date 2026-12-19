@@ -1,5 +1,5 @@
 {
-  "_": "Réglages des humains réalistes (#519), lus par outils/blender/humains.py. Ressources MakeHuman du pack « makehuman_system_assets » (CC0), chemins relatifs au dossier de données de MPFB. Couleurs sRGB (0-255). triangles : budget après allègement.",
+  "_": "Réglages des humains réalistes (#519), lus par outils/blender/humains.py. Ressources MakeHuman du pack « makehuman_system_assets » (CC0), chemins relatifs au dossier de données de MPFB. Couleurs sRGB (0-255) : celles du modèle, que le jeu remplace (apparences, couleur du joueur). triangles : budget après allègement ; loin : part des triangles gardée par la version allégée (foule vue de loin) ; accessoires : foulard, casquette et tablier de 1880 ; gestes : ceux du compagnon ; textures : côté maximal des textures (px, 1024 par défaut). Costume : coupé en pièces d'après la couleur de sa texture (repere : une couleur ou une liste), une pièce du patron (îlot UV) entière par pièce.",
   "captures": {
     "marche": { "asf": "07.asf", "amc": "07_12.amc", "note": "CMU 07_12, brisk walk" },
     "course": { "asf": "16.asf", "amc": "16_46.amc", "note": "CMU 16_46, run/jog" }
@@ -7,25 +7,82 @@
   "personnages": {
     "personnage": {
       "fichier": "personnage.glb",
-      "phenotype": {
-        "gender": 0.62, "age": 0.42, "muscle": 0.5, "weight": 0.45, "proportions": 0.6, "height": 0.5,
-        "cupsize": 0.5, "firmness": 0.5, "race": { "asian": 0.2, "caucasian": 0.6, "african": 0.2 }
-      },
+      "phenotype": { "gender": 0.62, "age": 0.42, "muscle": 0.5, "weight": 0.45, "proportions": 0.6, "height": 0.5, "cupsize": 0.5, "firmness": 0.5, "race": { "asian": 0.2, "caucasian": 0.6, "african": 0.2 } },
       "corps": { "proxy": "proxymeshes/male1591/male1591.proxy", "peau": "skins/young_caucasian_male/young_caucasian_male.mhmat", "couleur": [217, 162, 122] },
       "yeux": { "mhclo": "eyes/low-poly/low-poly.mhclo", "texture": "eyes/materials/brown_eye.png" },
       "sourcils": { "mhclo": "eyebrows/eyebrow001/eyebrow001.mhclo", "triangles": 200 },
       "cheveux": { "mhclo": "hair/short02/short02.mhclo", "triangles": 1400, "couleur": [59, 42, 32] },
-      "costume": {
-        "mhclo": "clothes/male_casualsuit06/male_casualsuit06.mhclo",
-        "triangles": 2600,
-        "pieces": {
-          "vetement": { "repere": [235, 235, 235], "couleur": [255, 255, 255], "detail": false },
-          "pantalon": { "repere": [70, 100, 150], "couleur": [52, 73, 94], "detail": true }
-        }
-      },
+      "costume": { "mhclo": "clothes/male_casualsuit06/male_casualsuit06.mhclo", "triangles": 2600, "pieces": {
+        "vetement": { "repere": [235, 235, 235], "couleur": [255, 255, 255], "detail": false },
+        "pantalon": { "repere": [70, 100, 150], "couleur": [52, 73, 94], "detail": true } } },
       "chaussures": { "mhclo": "clothes/shoes06/shoes06.mhclo", "triangles": 500, "couleur": [90, 59, 40] },
+      "sac": { "couleur": [156, 107, 60] },
+      "loin": 0.25
+    },
+    "homme": {
+      "fichier": "homme.glb",
+      "phenotype": { "gender": 1.0, "age": 0.55, "muscle": 0.6, "weight": 0.55, "proportions": 0.5, "height": 0.55, "cupsize": 0.5, "firmness": 0.5, "race": { "asian": 0.05, "caucasian": 0.8, "african": 0.15 } },
+      "corps": { "proxy": "proxymeshes/male1591/male1591.proxy", "peau": "skins/middleage_caucasian_male/middleage_caucasian_male.mhmat", "couleur": [210, 160, 120] },
+      "yeux": { "mhclo": "eyes/low-poly/low-poly.mhclo", "texture": "eyes/materials/brown_eye.png" },
+      "sourcils": { "mhclo": "eyebrows/eyebrow002/eyebrow002.mhclo", "triangles": 200 },
+      "cheveux": { "mhclo": "hair/short04/short04.mhclo", "triangles": 1200, "couleur": [50, 38, 30] },
+      "costume": { "mhclo": "clothes/male_casualsuit03/male_casualsuit03.mhclo", "triangles": 2600, "pieces": {
+        "vetement": { "repere": [[35, 21, 24], [76, 61, 75], [140, 50, 60]], "couleur": [200, 190, 170], "detail": false },
+        "pantalon": { "repere": [77, 105, 129], "couleur": [70, 75, 90], "detail": true } } },
+      "chaussures": { "mhclo": "clothes/shoes01/shoes01.mhclo", "triangles": 500, "couleur": [70, 45, 30] },
       "chapeau": { "mhclo": "clothes/fedora01/fedora01.mhclo", "triangles": 900, "couleur": [42, 42, 48] },
-      "sac": { "couleur": [156, 107, 60] }
+      "accessoires": true,
+      "loin": 0.25,
+      "textures": 512
+    },
+    "femme": {
+      "fichier": "femme.glb",
+      "phenotype": { "gender": 0.0, "age": 0.5, "muscle": 0.45, "weight": 0.55, "proportions": 0.5, "height": 0.45, "cupsize": 0.5, "firmness": 0.5, "race": { "asian": 0.05, "caucasian": 0.8, "african": 0.15 } },
+      "corps": { "proxy": "proxymeshes/female1605/female1605.proxy", "peau": "skins/young_caucasian_female/young_caucasian_female.mhmat", "couleur": [225, 175, 140] },
+      "yeux": { "mhclo": "eyes/low-poly/low-poly.mhclo", "texture": "eyes/materials/brown_eye.png" },
+      "sourcils": { "mhclo": "eyebrows/eyebrow010/eyebrow010.mhclo", "triangles": 200 },
+      "cheveux": { "mhclo": "hair/braid01/braid01.mhclo", "triangles": 1400, "couleur": [70, 45, 30] },
+      "costume": { "mhclo": "clothes/female_elegantsuit01/female_elegantsuit01.mhclo", "triangles": 2600, "pieces": {
+        "vetement": { "repere": [[38, 31, 32], [84, 61, 64], [150, 50, 70]], "couleur": [150, 110, 70], "detail": false },
+        "pantalon": { "repere": [73, 78, 72], "couleur": [80, 60, 50], "detail": false } } },
+      "chaussures": { "mhclo": "clothes/shoes03/shoes03.mhclo", "triangles": 500, "couleur": [40, 30, 25] },
+      "chapeau": { "mhclo": "clothes/fedora01/fedora01.mhclo", "triangles": 900, "couleur": [42, 42, 48] },
+      "accessoires": true,
+      "loin": 0.25,
+      "textures": 512
+    },
+    "ancien": {
+      "fichier": "ancien.glb",
+      "phenotype": { "gender": 1.0, "age": 0.9, "muscle": 0.4, "weight": 0.6, "proportions": 0.45, "height": 0.4, "cupsize": 0.5, "firmness": 0.4, "race": { "asian": 0.05, "caucasian": 0.85, "african": 0.1 } },
+      "corps": { "proxy": "proxymeshes/male1591/male1591.proxy", "peau": "skins/old_caucasian_male/old_caucasian_male.mhmat", "couleur": [225, 185, 155] },
+      "yeux": { "mhclo": "eyes/low-poly/low-poly.mhclo", "texture": "eyes/materials/grey_eye.png" },
+      "sourcils": { "mhclo": "eyebrows/eyebrow005/eyebrow005.mhclo", "triangles": 200 },
+      "cheveux": { "mhclo": "hair/short01/short01.mhclo", "triangles": 1200, "couleur": [200, 200, 195] },
+      "costume": { "mhclo": "clothes/male_casualsuit03/male_casualsuit03.mhclo", "triangles": 2600, "pieces": {
+        "vetement": { "repere": [[35, 21, 24], [76, 61, 75], [140, 50, 60]], "couleur": [120, 80, 50], "detail": false },
+        "pantalon": { "repere": [77, 105, 129], "couleur": [90, 90, 90], "detail": true } } },
+      "chaussures": { "mhclo": "clothes/shoes01/shoes01.mhclo", "triangles": 500, "couleur": [60, 40, 30] },
+      "chapeau": { "mhclo": "clothes/fedora01/fedora01.mhclo", "triangles": 900, "couleur": [42, 42, 48] },
+      "accessoires": true,
+      "loin": 0.25,
+      "textures": 512
+    },
+    "compagnon": {
+      "fichier": "compagnon.glb",
+      "phenotype": { "gender": 0.8, "age": 0.15, "muscle": 0.5, "weight": 0.5, "proportions": 0.5, "height": 0.5, "cupsize": 0.5, "firmness": 0.5, "race": { "asian": 0.2, "caucasian": 0.55, "african": 0.25 } },
+      "corps": { "proxy": "proxymeshes/male1591/male1591.proxy", "peau": "skins/young_caucasian_male/young_caucasian_male.mhmat", "couleur": [224, 172, 133] },
+      "yeux": { "mhclo": "eyes/low-poly/low-poly.mhclo", "texture": "eyes/materials/brownlight_eye.png" },
+      "sourcils": { "mhclo": "eyebrows/eyebrow001/eyebrow001.mhclo", "triangles": 200 },
+      "cheveux": { "mhclo": "hair/short03/short03.mhclo", "triangles": 1300, "couleur": [107, 66, 38] },
+      "costume": { "mhclo": "clothes/male_casualsuit05/male_casualsuit05.mhclo", "triangles": 2600, "pieces": {
+        "vetement": { "repere": [[51, 48, 47], [61, 74, 81], [20, 20, 20]], "couleur": [255, 255, 255], "detail": false },
+        "pantalon": { "repere": [78, 106, 130], "couleur": [74, 85, 104], "detail": true } } },
+      "chaussures": { "mhclo": "clothes/shoes02/shoes02.mhclo", "triangles": 500, "couleur": [62, 42, 28] },
+      "chapeau": { "mhclo": "clothes/fedora01/fedora01.mhclo", "triangles": 900, "couleur": [216, 195, 154], "gonfler": 0.018 },
+      "sac": { "couleur": [192, 132, 61], "taille": [0.22, 0.1, 0.26] },
+      "ombre": "ombre-compagnon",
+      "gestes": true,
+      "textures": 512
     }
   }
 }

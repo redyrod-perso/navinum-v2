@@ -4,12 +4,13 @@
  * src/logique/vie.js, testée ; ici, seulement l'affichage.
  *
  * Coût réduit : les passants sont des **instances** d'une silhouette animée par apparence (SILHOUETTES : pièces
- * fusionnées en un maillage, un squelette que toutes ses copies partagent) ; mouettes, pavillons et bouffées de fumée
+ * fusionnées en un maillage, un squelette que toutes ses copies partagent), qui passent au-delà de distanceDetail(cran)
+ * à la version allégée du modèle (#519 : un quart des triangles, niveau de détail de Babylon.js) ; mouettes, pavillons et bouffées de fumée
  * sont des instances d'un seul maillage ; les bateaux du décor (barques, voiliers des modèles des quartiers) ne
  * bougent qu'à moins de PORTEE_BATEAUX m de la caméra, et restent figés au-delà.
  */
 import { APPARENCES, pieceVisible } from '../logique/voyage.js';
-import { cadence } from '../logique/personnages.js';
+import { cadence, distanceDetail, modeleDe } from '../logique/personnages.js';
 import PERSONNAGES from '../personnages.json';
 import {
     SILHOUETTES, balancement, bouffee, claquement, foule, lireVie, passants, phaseDe, positionPassant, vitesseSilhouette, vol,
@@ -33,12 +34,13 @@ const VENT = { x: 0.8, z: -0.6 };
 
 /**
  * Prépare la vie de la ville de la scène `plan` (section `vie`, src/logique/vie.js ; creerMonde() ne l'appelle que pour
- * un plan qui en a une). `perso` : conteneur du personnage (silhouettes des passants) ; `sol(x, z)` : hauteur du sol ;
+ * un plan qui en a une). `modeles` : conteneurs des humains par clé de src/personnages.json (silhouettes des passants,
+ * src/logique/personnages.js modeleDe()) ; `sol(x, z)` : hauteur du sol ;
  * `lineaire(rgb)` : couleur du plan → Color3 ; `decors` : conteneurs déjà installés des modèles des quartiers ;
  * `babylon` : { Matrix, CreateBox, Mesh, PBRMaterial } du moteur.
  * Rend { regler(cran, reduit), image(secondes, camera), ajouterDecor(conteneur), get compte } .
  */
-export function creerVie(scene, { plan, perso, sol, lineaire, decors = [], babylon }) {
+export function creerVie(scene, { plan, modeles, sol, lineaire, decors = [], babylon }) {
     ({ Matrix, CreateBox, Mesh, PBRMaterial } = babylon);
     const vie = lireVie(plan);
     const couleurs = plan.couleurs ?? {};
@@ -120,14 +122,37 @@ export function creerVie(scene, { plan, perso, sol, lineaire, decors = [], babyl
 
     // Passants : une silhouette animée par apparence de 1880, ses pièces (une par matière) fusionnées en un seul maillage
     // caché ; chaque passant en est une instance (un seul maillage évalué par passant, même squelette, même pas)
+    // Version allégée en deux appels de dessin au lieu d'un par matière (#519) : les pièces opaques prennent la couleur
+    // de leur matière par sommet et partagent une matière unie (les textures ne se voient pas de loin) ; les pièces à
+    // transparence coupée (cheveux) gardent la leur, en blanc. Géométries rendues uniques d'abord : elles sont partagées
+    // avec les PNJ du même modèle.
+    const unir = (morceaux, nom) => {
+        const opaque = (m) => !m.material.needAlphaTesting() && !m.material.needAlphaBlending();
+        const opaques = morceaux.filter(opaque);
+        if (opaques.length < 2) return morceaux;
+        for (const m of morceaux) {
+            m.makeGeometryUnique();
+            const c = opaque(m) ? m.material.albedoColor : { r: 1, g: 1, b: 1 };
+            const couleurs = new Float32Array(m.getTotalVertices() * 4);
+            for (let i = 0; i < couleurs.length; i += 4) couleurs.set([c.r, c.g, c.b, 1], i);
+            m.setVerticesData('color', couleurs, false, 4);
+        }
+        const uni = Mesh.MergeMeshes(opaques, true, true, undefined, false, false);
+        uni.material = new PBRMaterial(`passant-${nom}-uni`, scene);
+        uni.material.metallic = 0;
+        uni.material.roughness = 0.85;
+        return [uni, ...morceaux.filter((m) => !opaque(m))];
+    };
     const silhouettes = vie.trajets.length ? SILHOUETTES.map((nom, s) => {
         const apparence = APPARENCES[nom];
-        const copie = perso.instantiateModelsToScene((n) => `passant-${nom}-${n}`, true);
+        const modele = modeleDe(apparence);
+        const copie = modeles[modele].instantiateModelsToScene((n) => `passant-${nom}-${n}`, true);
         const racine = copie.rootNodes[0];
         racine.rotationQuaternion = null;
         racine.position.setAll(0);
         racine.computeWorldMatrix(true);
         const pieces = [];
+        const piecesLoin = [];
         for (const m of racine.getChildMeshes()) {
             m.isPickable = false;
             const nomMatiere = m.material?.name.split('-').pop();
@@ -137,19 +162,25 @@ export function creerVie(scene, { plan, perso, sol, lineaire, decors = [], babyl
                 continue;
             }
             m.computeWorldMatrix(true);
-            pieces.push(m);
+            (m.name.includes('loin') || m.parent?.name.includes('loin') ? piecesLoin : pieces).push(m);
         }
         const { skeleton, numBoneInfluencers } = pieces[0];
-        const fusion = Mesh.MergeMeshes(pieces, true, true, undefined, false, true);
-        fusion.name = `passant-${nom}`;
-        fusion.skeleton = skeleton;
-        fusion.numBoneInfluencers = numBoneInfluencers;
-        fusion.isPickable = false;
+        const fusionner = (morceaux, suffixe) => {
+            const f = Mesh.MergeMeshes(morceaux, true, true, undefined, false, true);
+            f.name = `passant-${nom}${suffixe}`;
+            f.skeleton = skeleton;
+            f.numBoneInfluencers = numBoneInfluencers;
+            f.isPickable = false;
+            return f;
+        };
+        const fusion = fusionner(pieces, '');
         fusion.isVisible = false; // seules ses instances se voient
+        // Version allégée : niveau de détail de la silhouette, que chaque instance choisit selon sa distance
+        const loin = piecesLoin.length ? fusionner(unir(piecesLoin, nom), '-loin') : null;
         const groupes = Object.fromEntries(copie.animationGroups.map((g) => [g.name.split('-').pop(), g]));
         for (const g of copie.animationGroups) g.stop();
         // Pieds sans glisser (#519) : cadence de la capture de marche à la vitesse de la silhouette
-        return { s, fusion, groupes, joue: null, vitesse: cadence('marche', vitesseSilhouette(s), PERSONNAGES.personnage.animations) };
+        return { s, fusion, loin, groupes, joue: null, vitesse: cadence('marche', vitesseSilhouette(s), PERSONNAGES[modele].animations) };
     }) : [];
     const noeudsPassants = [];
     const nouveauPassant = (i, p) => {
@@ -163,6 +194,11 @@ export function creerVie(scene, { plan, perso, sol, lineaire, decors = [], babyl
     let nbMouettes = 0;
     const regler = (cran, mouvementsReduits) => {
         reduit = mouvementsReduits;
+        for (const sil of silhouettes) {
+            if (!sil.loin) continue;
+            sil.fusion.removeLODLevel(sil.loin);
+            sil.fusion.addLODLevel(distanceDetail(cran), sil.loin);
+        }
         const n = foule(cran, { reduit, trajets: vie.trajets.length, cercles: vie.mouettes.length });
         liste = passants(n.passants, vie.trajets);
         while (noeudsPassants.length < liste.length) noeudsPassants.push(nouveauPassant(noeudsPassants.length, liste[noeudsPassants.length]));
@@ -231,6 +267,8 @@ export function creerVie(scene, { plan, perso, sol, lineaire, decors = [], babyl
         ajouterDecor,
         /** Pour les essais (`?debug`) : passants, mouettes, bateaux du décor. */
         get compte() { return { passants: liste.length, mouettes: nbMouettes, bateaux: bateaux.length }; },
+        /** Pour les essais : distance de passage à la version allégée des passants (m), null sans version allégée. */
+        get seuilDetail() { return silhouettes[0]?.fusion.getLODLevels()[0]?.distanceOrScreenCoverage ?? null; },
     };
 }
 

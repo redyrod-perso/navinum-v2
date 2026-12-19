@@ -1375,6 +1375,12 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   build (`modeles/personnage.glb`, 1 Mo, `api.ressources.url()`), décrite par `src/personnages.json` ; marche et course
   jouées à la vitesse du personnage (`cadence()`, pieds sans glissement). Licences : `LICENCE-GRAPHISMES.md` du jeu.
   Tests : `tests/personnages.test.js`. Manifeste 0.29.0. **Socle : rien.**
+- **Personnages réalistes, partie 2/3 (#519)** : cinq humains générés par la même chaîne (`personnage` pour les
+  joueurs, `homme`, `femme`, `ancien` pour les PNJ et passants selon leur apparence, `compagnon` pour Lou, enfant de
+  1,2 m avec ses gestes) ; seuls les modèles utiles à la scène se chargent. **Niveaux de détail** : version de loin
+  (un quart des triangles) au-delà d'une distance par cran (30, 22, 14, 10 m), avec hystérésis ; passants de loin en
+  une matière unie (couleurs par sommet). Mesures sur l'Intel UHD intégré au niveau de la partie 1 ou mieux, téléphone
+  approché à 30 i/s. Tests : `tests/personnages.test.js`. Manifeste 0.30.0. **Socle : rien.**
 
 ### Emplacement des interactifs (#116)
 

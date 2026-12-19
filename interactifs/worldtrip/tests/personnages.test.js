@@ -4,13 +4,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { ANIMATIONS, CADENCE_MAX, CADENCE_MIN, cadence, vitesseAuSol } from '../src/logique/personnages.js';
+import {
+    ANIMATIONS, CADENCE_MAX, CADENCE_MIN, DISTANCES_DETAIL, HYSTERESIS, MODELES_HUMAINS, cadence, distanceDetail, estEnScene, modeleDe,
+    modelesNecessaires, niveauDetail, vitesseAuSol,
+} from '../src/logique/personnages.js';
+import { CRANS } from '../src/logique/qualite.js';
+import { SILHOUETTES } from '../src/logique/vie.js';
+import { GESTES, VITESSE as VITESSE_LOU } from '../src/logique/compagnon.js';
 import { VITESSE_COURSE, VITESSE_MARCHE } from '../src/logique/deplacement.js';
-import { ACCESSOIRES, APPARENCES } from '../src/logique/voyage.js';
+import { ACCESSOIRES, APPARENCES, APPARENCE_PAR_DEFAUT } from '../src/logique/voyage.js';
 
 const PERSONNAGES = JSON.parse(readFileSync(new URL('../src/personnages.json', import.meta.url), 'utf8'));
 const joueur = PERSONNAGES.personnage;
-const MATIERES = ['peau', 'cheveux', 'sourcils', 'yeux', 'vetement', 'pantalon', 'chaussures', 'sac', 'ombre-personnage'];
+const MATIERES = ['peau', 'cheveux', 'sourcils', 'yeux', 'vetement', 'pantalon', 'chaussures', 'ombre-personnage'];
+const lou = PERSONNAGES.compagnon;
 
 function lireGlb(chemin) {
     const glb = readFileSync(chemin);
@@ -49,20 +56,85 @@ test('pieds sans glissement : l’animation avance au sol à la vitesse du perso
     assert.equal(cadence('marche', 2, {}), 1); // modèle sans foulée : vitesse d'origine
 });
 
-test('matières : celles que le jeu teint ou cache (apparences, accessoires de 1880) existent toutes', () => {
-    const matieres = Object.keys(joueur.triangles);
-    for (const m of [...MATIERES, ...ACCESSOIRES]) assert.ok(matieres.includes(m), `matière ${m} absente`);
-    for (const [id, a] of Object.entries(APPARENCES)) {
-        for (const cle of Object.keys(a).filter((k) => Array.isArray(a[k]) && !['accessoires', 'sans'].includes(k))) {
-            assert.ok(matieres.includes(cle), `${id} teint « ${cle} », absente du personnage`);
-        }
+test('les cinq humains sont décrits, chacun avec ses animations, sa taille et le même squelette', () => {
+    assert.deepEqual(Object.keys(PERSONNAGES).sort(), [...MODELES_HUMAINS].sort());
+    for (const [cle, p] of Object.entries(PERSONNAGES)) {
+        for (const nom of ANIMATIONS) assert.ok(p.animations[nom]?.duree > 0, `${cle} : ${nom}`);
+        assert.equal(p.os, joueur.os, `${cle} : squelette`);
+        assert.equal(p.fichier, `modeles/${cle}.glb`);
+        for (const m of MATIERES.filter((n) => cle !== 'compagnon' || n !== 'ombre-personnage')) assert.ok(m in p.triangles, `${cle} : matière ${m} absente`);
     }
+    for (const cle of ['homme', 'femme', 'ancien']) {
+        assert.ok(PERSONNAGES[cle].hauteur > 1.5 && PERSONNAGES[cle].hauteur < 1.95, `${cle} : ${PERSONNAGES[cle].hauteur} m`);
+    }
+    assert.ok('sac' in joueur.triangles && 'sac' in lou.triangles, 'sac à dos du voyageur et de Lou');
 });
 
-test('budget : le personnage tel que vu (sans les accessoires cachés) tient sous 9 000 triangles', () => {
-    const vus = Object.entries(joueur.triangles).filter(([m]) => !ACCESSOIRES.includes(m)).reduce((s, [, n]) => s + n, 0);
-    assert.ok(vus <= 9000, `${vus} triangles`);
-    assert.ok(joueur.os <= 64, `${joueur.os} os`);
+test('Lou (#519) : un enfant d’environ 1,2 m, avec ses gestes et sa propre ombre, pieds sans glisser à sa vitesse', () => {
+    assert.ok(lou.hauteur > 1.05 && lou.hauteur < 1.3, `${lou.hauteur} m`);
+    // Les gestes durent ce que le jeu attend (src/logique/compagnon.js GESTES, en ms) : Lou reprend son allure à temps
+    for (const [nom, ms] of Object.entries(GESTES)) assert.ok(Math.abs(lou.animations[nom]?.duree - ms / 1000) < 0.02, `geste ${nom}`);
+    assert.ok('ombre-compagnon' in lou.triangles && !('ombre-personnage' in lou.triangles));
+    for (const allure of ['marche', 'course']) {
+        const auSol = cadence(allure, VITESSE_LOU[allure], lou.animations) * vitesseAuSol(allure, lou.animations);
+        assert.ok(Math.abs(auSol - VITESSE_LOU[allure]) < 0.01, `${allure} : ${auSol} m/s`);
+    }
+    // Un enfant fait de plus petits pas : sa foulée est plus courte que celle du joueur
+    assert.ok(lou.animations.marche.foulee < joueur.animations.marche.foulee);
+});
+
+test('apparences : chaque PNJ et passant a un modèle (femme, ancien, homme à défaut) qui porte ses couleurs et accessoires', () => {
+    assert.equal(modeleDe(APPARENCES.poissonniere), 'femme');
+    assert.equal(modeleDe(APPARENCES.ancien), 'ancien');
+    assert.equal(modeleDe(APPARENCES.officier), 'homme');
+    assert.equal(modeleDe(APPARENCES[APPARENCE_PAR_DEFAUT]), 'femme');
+    assert.equal(modeleDe(undefined), 'homme');
+    assert.equal(modeleDe({ modele: 'compagnon' }), 'homme'); // Lou n'est le modèle de personne d'autre
+    assert.equal(modeleDe({ modele: 'inconnu' }), 'homme');
+    for (const [id, a] of Object.entries(APPARENCES)) {
+        const matieres = Object.keys(PERSONNAGES[modeleDe(a)].triangles);
+        for (const cle of Object.keys(a).filter((k) => Array.isArray(a[k]) && !['accessoires', 'sans'].includes(k))) {
+            assert.ok(matieres.includes(cle), `${id} teint « ${cle} », absente de ${modeleDe(a)}`);
+        }
+        for (const acc of a.accessoires ?? []) assert.ok(matieres.includes(acc), `${id} : ${acc} absent de ${modeleDe(a)}`);
+    }
+    // Le joueur ne porte aucun accessoire de 1880 : son modèle n'en a pas
+    for (const acc of ACCESSOIRES) assert.ok(!(acc in joueur.triangles), acc);
+});
+
+test('modèles à charger : le joueur toujours, ceux des apparences présentes, Lou s’il est là, sans doublon', () => {
+    assert.deepEqual(modelesNecessaires(), ['personnage']);
+    assert.deepEqual(modelesNecessaires([APPARENCES.officier, APPARENCES.portefaix]), ['personnage', 'homme']);
+    assert.deepEqual(modelesNecessaires(SILHOUETTES.map((n) => APPARENCES[n]), { compagnon: true }), ['personnage', 'homme', 'femme', 'compagnon']);
+    assert.deepEqual(modelesNecessaires([APPARENCES.ancien, APPARENCES.marchande]), ['personnage', 'femme', 'ancien']);
+});
+
+test('niveaux de détail : version allégée plus tôt à un cran plus bas, sans clignoter à la limite', () => {
+    const distances = CRANS.map((c) => distanceDetail(c));
+    assert.deepEqual(distances, CRANS.map((c) => DISTANCES_DETAIL[c.nom]));
+    for (let i = 1; i < distances.length; i++) assert.ok(distances[i] < distances[i - 1], CRANS[i].nom);
+    assert.equal(distanceDetail('basse'), DISTANCES_DETAIL.basse);
+    assert.equal(distanceDetail(undefined), DISTANCES_DETAIL.moyenne);
+    const seuil = 20;
+    assert.equal(niveauDetail(5, seuil), 'detail');
+    assert.equal(niveauDetail(40, seuil), 'loin');
+    // Autour du seuil, la version montrée est gardée
+    assert.equal(niveauDetail(seuil * (1 + HYSTERESIS / 2), seuil, 'detail'), 'detail');
+    assert.equal(niveauDetail(seuil * (1 - HYSTERESIS / 2), seuil, 'loin'), 'loin');
+    assert.equal(niveauDetail(seuil * (1 + HYSTERESIS * 1.5), seuil, 'detail'), 'loin');
+    assert.equal(niveauDetail(seuil * (1 - HYSTERESIS * 1.5), seuil, 'loin'), 'detail');
+});
+
+test('budget : chaque humain (tous accessoires compris) tient sous 9 000 triangles, sa version allégée sous 2 500 (au plus 64 os)', () => {
+    for (const [cle, p] of Object.entries(PERSONNAGES)) {
+        const tous = Object.values(p.triangles).reduce((s, n) => s + n, 0); // accessoires compris, même cachés
+        assert.ok(tous <= 9000, `${cle} : ${tous} triangles`);
+        assert.ok(p.os <= 64, `${cle} : ${p.os} os`);
+        if (cle !== 'compagnon') {
+            const loin = p.loin ?? 0;
+            assert.ok(loin > 0 && loin <= 2500, `${cle} : version allégée de ${loin} triangles`);
+        }
+    }
 });
 
 const fichier = new URL(`../ressources/${joueur.fichier}`, import.meta.url);
@@ -87,3 +159,8 @@ test('modèle généré : animations, matières neutres (sans éclairage cuit) e
         assert.equal(gltf.skins[0].joints.length, joueur.os);
         assert.ok(!(gltf.extensionsUsed ?? []).some((e) => /draco|meshopt|basisu/i.test(e)), 'décodeur interdit par la CSP');
     });
+
+test('modèles des PNJ et des passants hors de la scène : seuls le joueur et le compagnon s’y ajoutent tels quels', () => {
+    assert.deepEqual(MODELES_HUMAINS.filter(estEnScene), ['personnage', 'compagnon']);
+    for (const cle of ['homme', 'femme', 'ancien']) assert.equal(estEnScene(cle), false, cle);
+});

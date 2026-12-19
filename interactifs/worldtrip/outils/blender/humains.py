@@ -199,36 +199,47 @@ def mhmat_de(mhclo):
 
 def separer_par_couleur(obj, pieces, diffuse):
     """Coupe le costume en pièces (`vetement`, `pantalon`…) : couleur de la texture au centre UV de chaque face, la plus
-    proche du `repere` de chaque pièce. Rend { pièce: objet }."""
+    proche d'un des `repere` de chaque pièce (une couleur ou une liste). Rend { pièce: objet }."""
     img = bpy.data.images.load(diffuse)
     l, h = img.size
     px = np.array(img.pixels[:], dtype=np.float32).reshape(h, l, 4)
     uv = obj.data.uv_layers.active.data
-    reperes = {nom: np.array(p['repere']) / 255 for nom, p in pieces.items()}
+    reperes = {nom: np.array(p['repere'], dtype=float).reshape(-1, 3) / 255 for nom, p in pieces.items()}
     noms = list(pieces)
     choix = []
     for poly in obj.data.polygons:
         u = sum(uv[i].uv.x for i in poly.loop_indices) / poly.loop_total
         v = sum(uv[i].uv.y for i in poly.loop_indices) / poly.loop_total
         c = px[min(h - 1, max(0, int(v * h))), min(l - 1, max(0, int(u * l))), :3]
-        choix.append(min(noms, key=lambda nom: float(((c - reperes[nom]) ** 2).sum())))
+        choix.append(min(noms, key=lambda nom: float(((reperes[nom] - c) ** 2).sum(axis=1).min())))
     bpy.data.images.remove(img)
-    # Vote des faces voisines (3 passes) : un motif imprimé (logo) ne fait pas changer une face de pièce
-    voisins = [set() for _ in obj.data.polygons]
+    # Vote par îlot UV (une pièce du patron : manche, jambe…) : toutes ses faces vont à la pièce de la majorité, si bien
+    # qu'un motif imprimé (logo) ou un jean délavé ne fait pas changer des faces de pièce
+    parent = list(range(len(obj.data.polygons)))
+
+    def racine(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
     par_arete = {}
     for poly in obj.data.polygons:
-        for k in poly.edge_keys:
-            par_arete.setdefault(k, []).append(poly.index)
+        for li in poly.loop_indices:
+            boucle = obj.data.loops[li]
+            arete = obj.data.edges[boucle.edge_index]
+            # Côté de l'arête dans les UV de cette face : deux faces ne sont du même îlot que si leurs UV se touchent
+            a, b = arete.vertices
+            uv_de = {obj.data.loops[k].vertex_index: tuple(round(x, 5) for x in uv[k].uv) for k in poly.loop_indices}
+            cle = (min(a, b), max(a, b), uv_de[min(a, b)], uv_de[max(a, b)])
+            par_arete.setdefault(cle, []).append(poly.index)
     for faces in par_arete.values():
-        for a in faces:
-            voisins[a].update(f for f in faces if f != a)
-    for _ in range(3):
-        nouveau = list(choix)
-        for i, vs in enumerate(voisins):
-            if vs:
-                votes = [choix[j] for j in vs] + [choix[i]]
-                nouveau[i] = max(set(votes), key=votes.count)
-        choix = nouveau
+        for f in faces[1:]:
+            parent[racine(f)] = racine(faces[0])
+    votes = {}
+    for i, nom in enumerate(choix):
+        votes.setdefault(racine(i), {}).setdefault(nom, 0)
+        votes[racine(i)][nom] += obj.data.polygons[i].area
+    choix = [max(votes[racine(i)].items(), key=lambda kv: kv[1])[0] for i in range(len(choix))]
     resultat = {}
     for nom in noms:
         copie = obj.copy()
@@ -281,6 +292,8 @@ def objet_rigide(nom, bm, os_, armature):
 
 def generer(cle, r):
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    # Côté des textures plafonné (`textures`, px) : PNJ et compagnon, jamais vus en gros plan, à 512
+    px = lambda n: min(n, r.get('textures', 1024))  # noqa: E731
     addon_utils.enable('bl_ext.blender_org.mpfb', default_set=True)
     bpy.context.scene.render.fps = IPS
     info = {
@@ -327,7 +340,7 @@ def generer(cle, r):
 
     peau = r['corps']
     mettre(pieces['peau'], matiere('peau', peau['couleur'], rugosite=0.6,
-                                   detail=image_detail(texture_de(chemin(peau['peau']), 'diffuseTexture'), 1024, 'peau')))
+                                   detail=image_detail(texture_de(chemin(peau['peau']), 'diffuseTexture'), px(1024), 'peau')))
     mettre(pieces['yeux'], matiere('yeux', [255, 255, 255], rugosite=0.3,
                                    detail=image_brute(chemin(r['yeux']['texture']), 256, 'yeux')))
     mhmat = mhmat_de(chemin(r['sourcils']['mhclo']))
@@ -335,19 +348,22 @@ def generer(cle, r):
                                        detail=image_detail(texture_de(mhmat, 'diffuseTexture'), 256, 'sourcils', alpha=True)))
     mhmat = mhmat_de(chemin(r['cheveux']['mhclo']))
     mettre(pieces['cheveux'], matiere('cheveux', r['cheveux']['couleur'], rugosite=0.55, masque=True,
-                                      detail=image_detail(texture_de(mhmat, 'diffuseTexture'), 512, 'cheveux', alpha=True)))
+                                      detail=image_detail(texture_de(mhmat, 'diffuseTexture'), px(512), 'cheveux', alpha=True)))
     mhmat = mhmat_de(chemin(r['chaussures']['mhclo']))
     normale = texture_de(mhmat, 'normalmapTexture')
     mettre(pieces['chaussures'], matiere('chaussures', r['chaussures']['couleur'], rugosite=0.6,
                                          normale=image_brute(normale, 256, 'chaussures-n', couleur=False) if normale else None))
     if 'chapeau' in pieces:
         mettre(pieces['chapeau'], matiere('chapeau', r['chapeau']['couleur'], rugosite=0.9))
+        if r['chapeau'].get('gonfler'):  # les cheveux ne percent pas le chapeau
+            for v in pieces['chapeau'].data.vertices:
+                v.co += v.normal * r['chapeau']['gonfler']
 
     mhmat = mhmat_de(chemin(r['costume']['mhclo']))
     diffuse = texture_de(mhmat, 'diffuseTexture')
     normale = texture_de(mhmat, 'normalmapTexture')
-    carte = image_brute(normale, 512, 'costume-n', couleur=False) if normale else None
-    detail = image_detail(diffuse, 1024, 'costume') if any(p.get('detail') for p in r['costume']['pieces'].values()) else None
+    carte = image_brute(normale, px(512), 'costume-n', couleur=False) if normale else None
+    detail = image_detail(diffuse, px(1024), 'costume') if any(p.get('detail') for p in r['costume']['pieces'].values()) else None
     morceaux = separer_par_couleur(pieces.pop('costume'), r['costume']['pieces'], diffuse)
     for nom, obj in morceaux.items():
         p = r['costume']['pieces'][nom]
@@ -355,47 +371,52 @@ def generer(cle, r):
         pieces[nom] = obj
 
     # Accessoires de 1880 tirés du corps et du costume (une matière chacun, cachés par le jeu sauf sur les PNJ qui les
-    # portent) : foulard et calotte de la casquette sur le crâne, tablier sur le devant du costume
+    # portent) : foulard et calotte de la casquette sur le crâne, tablier sur le devant du costume. Mesures relatives à
+    # la taille du personnage (adulte ou enfant).
     corps = pieces['peau']
     zs = [v.co.z for v in corps.data.vertices]
-    sommet = max(zs)
-    front = sommet - 0.115  # ligne des sourcils, à peu près
-    tete = lambda c, n: c.z > front and not (c.y < -0.06 and c.z < sommet - 0.06)  # noqa: E731
-    pieces['foulard'] = coquille(corps, tete, 0.018, 'foulard')
-    mettre(pieces['foulard'], matiere('foulard', [196, 72, 52], rugosite=0.9))
-    pieces['casquette'] = coquille(corps, lambda c, n: c.z > front + 0.025, 0.014, 'casquette')
-    bm = bmesh.new()
-    bmesh.ops.create_circle(bm, cap_ends=True, segments=12, radius=0.085)
-    for v in bm.verts:
-        v.co.y = -abs(v.co.y)  # demi-disque devant
-        v.co += Vector((0, -0.075, front + 0.03))
-    visiere = objet_rigide('visiere', bm, 'head', armature)
-    mettre(pieces['casquette'], matiere('casquette', [30, 35, 50], rugosite=0.9))
-    visiere.data.materials.append(pieces['casquette'].data.materials[0])
-    taille = min(zs) + (sommet - min(zs)) * 0.74
-    hanche = min(zs) + (sommet - min(zs)) * 0.58
-    tablier = lambda c, n: n.y < -0.35 and 0.5 < c.z < taille and abs(c.x) < (0.12 if c.z > hanche else 0.19)  # noqa: E731
-    mat_tablier = matiere('tablier', [238, 234, 222], rugosite=0.9)
-    for k in ('vetement', 'pantalon'):
-        mettre(coquille(pieces[k], tablier, 0.012, f'tablier-{k}'), mat_tablier)
+    sommet, bas = max(zs), min(zs)
+    h = sommet - bas
+    if r.get('accessoires'):
+        front = sommet - 0.072 * h  # ligne des sourcils, à peu près
+        tete = lambda c, n: c.z > front and not (c.y < -0.06 and c.z < sommet - 0.038 * h)  # noqa: E731
+        pieces['foulard'] = coquille(corps, tete, 0.018, 'foulard')
+        mettre(pieces['foulard'], matiere('foulard', [196, 72, 52], rugosite=0.9))
+        pieces['casquette'] = coquille(corps, lambda c, n: c.z > front + 0.025, 0.014, 'casquette')
+        bm = bmesh.new()
+        bmesh.ops.create_circle(bm, cap_ends=True, segments=12, radius=0.085)
+        for v in bm.verts:
+            v.co.y = -abs(v.co.y)  # demi-disque devant
+            v.co += Vector((0, -0.075, front + 0.03))
+        visiere = objet_rigide('visiere', bm, 'head', armature)
+        mettre(pieces['casquette'], matiere('casquette', [30, 35, 50], rugosite=0.9))
+        visiere.data.materials.append(pieces['casquette'].data.materials[0])
+        taille = bas + h * 0.74
+        hanche = bas + h * 0.58
+        tablier = lambda c, n: n.y < -0.35 and bas + 0.29 * h < c.z < taille and abs(c.x) < (0.12 if c.z > hanche else 0.19)  # noqa: E731
+        mat_tablier = matiere('tablier', [238, 234, 222], rugosite=0.9)
+        for k in ('vetement', 'pantalon'):
+            mettre(coquille(pieces[k], tablier, 0.012, f'tablier-{k}'), mat_tablier)
 
-    # Sac à dos du voyageur (caché par le jeu sur les PNJ de 1880), attaché au haut du dos
-    dos = max(v.co.y for v in corps.data.vertices if 1.15 < v.co.z < 1.4)
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1)
-    for v in bm.verts:
-        v.co = Vector((v.co.x * 0.3, v.co.y * 0.13, v.co.z * 0.36)) + Vector((0, dos + 0.07, sommet * 0.73))
-    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.03, segments=2, affect='EDGES')
-    sac = objet_rigide('sac', bm, 'spine_03', armature)
-    sac.data.materials.append(matiere('sac', r['sac']['couleur'], rugosite=0.85))
+    # Sac à dos (le voyageur, Lou), attaché au haut du dos
+    if 'sac' in r:
+        dos = max(v.co.y for v in corps.data.vertices if bas + 0.68 * h < v.co.z < bas + 0.82 * h)
+        l, e, t = r['sac'].get('taille', [0.3, 0.13, 0.36])
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=1)
+        for v in bm.verts:
+            v.co = Vector((v.co.x * l, v.co.y * e, v.co.z * t)) + Vector((0, dos + e / 2 + 0.005, bas + h * 0.73))
+        bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.03, segments=2, affect='EDGES')
+        sac = objet_rigide('sac', bm, 'spine_03', armature)
+        sac.data.materials.append(matiere('sac', r['sac']['couleur'], rugosite=0.85))
 
     # Ombre peinte sous les pieds (suit la racine)
     bm = bmesh.new()
-    bmesh.ops.create_circle(bm, cap_ends=True, segments=16, radius=0.38)
+    bmesh.ops.create_circle(bm, cap_ends=True, segments=16, radius=0.38 * h / 1.7)
     for v in bm.verts:
         v.co.z = 0.006
     ombre = objet_rigide('ombre', bm, 'Root', armature)
-    ombre.data.materials.append(matiere('ombre-personnage', [180, 157, 120], rugosite=1.0))
+    ombre.data.materials.append(matiere(r.get('ombre', 'ombre-personnage'), [180, 157, 120], rugosite=1.0))
 
     # Un seul maillage déformé par le squelette (une primitive glTF par matière)
     maillages = [o for o in bpy.data.objects if o.type == 'MESH']
@@ -414,8 +435,28 @@ def generer(cle, r):
         nom = corps.data.materials[p.material_index].name
         tri_par_matiere[nom] = tri_par_matiere.get(nom, 0) + len(p.vertices) - 2
 
-    animations = animer(armature)
-    return armature, corps, animations, tri_par_matiere, sommet
+    # Version allégée pour la foule vue de loin (même squelette, mêmes matières ; le jeu la montre au-delà d'une
+    # distance qui dépend du cran) : sans les yeux ni les sourcils, invisibles de loin
+    loin = None
+    if r.get('loin'):
+        loin = corps.copy()
+        loin.data = corps.data.copy()
+        bpy.context.scene.collection.objects.link(loin)
+        bm = bmesh.new()
+        bm.from_mesh(loin.data)
+        sans = {i for i, m in enumerate(loin.data.materials) if m.name in ('yeux', 'sourcils')}
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in sans], context='FACES')
+        bm.to_mesh(loin.data)
+        bm.free()
+        figer(loin, int(sum(tri_par_matiere.values()) * r['loin']))
+        loin.name = 'loin'
+        loin.parent = armature
+        if not any(m.type == 'ARMATURE' for m in loin.modifiers):
+            loin.modifiers.new('squelette', 'ARMATURE').object = armature
+    tri_loin = triangles(loin) if loin else None
+
+    animations = animer(armature, r.get('gestes', False))
+    return armature, corps, animations, tri_par_matiere, sommet, tri_loin
 
 
 # --- Animations -----------------------------------------------------------------------------------------------------
@@ -446,8 +487,9 @@ def pieds(armature):
     return min((armature.matrix_world @ pb[n].head).z for n in ('foot_l', 'foot_r', 'ball_l', 'ball_r'))
 
 
-def animer(armature):
-    """Actions `repos`, `interaction` (posées), `marche` et `course` (captures CMU). Rend leurs métadonnées."""
+def animer(armature, gestes=False):
+    """Actions `repos`, `interaction` (posées), `marche` et `course` (captures CMU) ; `gestes` : ceux du compagnon
+    (`saut`, `non`, `oui`, `signe`, `danse`, durées de GESTES de src/logique/compagnon.js). Rend leurs métadonnées."""
     meta = {}
     au_repos = pieds(armature)
     bras_bas = {
@@ -467,6 +509,9 @@ def animer(armature):
     for image, pose, tete in ((0, bras_bas, 0), (8, tendu, 0.15), (20, tendu, 0.15), (30, bras_bas, 0)):
         cles(armature, image, mocap.poser(armature, pose, {'head': ('X', tete)}))
     meta['interaction'] = {'duree': 1.0}
+
+    if gestes:
+        meta.update(gestes_compagnon(armature, bras_bas))
 
     # Marche et course : captures CMU reciblées
     for nom, capture in REGLAGES['captures'].items():
@@ -496,6 +541,55 @@ def animer(armature):
     return meta
 
 
+def gestes_compagnon(armature, bras_bas):
+    """Gestes du compagnon, posés (une fois chacun) : saut 0,8 s, non 1 s, oui 0,7 s, signe 1,2 s, danse 2 s."""
+    meta = {}
+    hauteur = armature.data.bones['thigh_l'].length + armature.data.bones['calf_l'].length
+    bras_haut = dict(bras_bas, upperarm_l=Vector((0.35, 0, 1)), lowerarm_l=Vector((0.2, 0, 1)),
+                     upperarm_r=Vector((-0.35, 0, 1)), lowerarm_r=Vector((-0.2, 0, 1)))
+    accroupi = {'thigh_l': Vector((0.05, -0.6, -1)), 'calf_l': Vector((0.03, 0.5, -1)),
+                'thigh_r': Vector((-0.05, -0.6, -1)), 'calf_r': Vector((-0.03, 0.5, -1))}
+
+    def bassin(image, z):
+        pb = armature.pose.bones['pelvis']
+        pb.location = armature.data.bones['pelvis'].matrix_local.to_3x3().inverted() @ Vector((0, 0, z))
+        pb.keyframe_insert('location', frame=image)
+
+    # Saut de joie : s'accroupir, bondir bras en l'air, retomber (24 images)
+    nouvelle_action(armature, 'saut')
+    for image, pose, z in ((0, bras_bas, 0), (5, dict(bras_bas, **accroupi), -0.12 * hauteur), (12, bras_haut, 0.3 * hauteur),
+                           (18, dict(bras_bas, **accroupi), -0.06 * hauteur), (24, bras_bas, 0)):
+        cles(armature, image, mocap.poser(armature, pose))
+        bassin(image, z)
+    meta['saut'] = {'duree': 0.8}
+    # Non : la tête tourne de gauche à droite (30 images)
+    nouvelle_action(armature, 'non')
+    for image, angle in ((0, 0), (7, 0.4), (15, -0.4), (22, 0.35), (30, 0)):
+        cles(armature, image, mocap.poser(armature, bras_bas, {'head': ('Z', angle), 'neck_01': ('Z', angle * 0.4)}))
+    meta['non'] = {'duree': 1.0}
+    # Oui : deux signes de tête (21 images)
+    nouvelle_action(armature, 'oui')
+    for image, angle in ((0, 0), (5, 0.3), (10, 0), (15, 0.3), (21, 0)):
+        cles(armature, image, mocap.poser(armature, bras_bas, {'head': ('X', angle)}))
+    meta['oui'] = {'duree': 0.7}
+    # Signe de la main droite levée (36 images)
+    nouvelle_action(armature, 'signe')
+    for image, cote in ((0, None), (7, 0.5), (13, -0.1), (19, 0.5), (25, -0.1), (30, 0.5), (36, None)):
+        pose = bras_bas if cote is None else dict(bras_bas, upperarm_r=Vector((-1, -0.2, 0.6)), lowerarm_r=Vector((-cote, -0.2, 1)))
+        cles(armature, image, mocap.poser(armature, pose))
+    meta['signe'] = {'duree': 1.2}
+    # Danse : balancement des hanches, bras en l'air qui ondulent (60 images)
+    nouvelle_action(armature, 'danse')
+    for k in range(9):
+        image = round(k * 60 / 8)
+        v = math.sin(k * math.pi / 2)
+        pose = dict(bras_haut, upperarm_l=Vector((0.35 + 0.3 * v, 0, 1)), upperarm_r=Vector((-0.35 + 0.3 * v, 0, 1)))
+        cles(armature, image, mocap.poser(armature, pose, {'spine_01': ('Y', 0.12 * v), 'head': ('Y', -0.1 * v)}))
+        bassin(image, -0.02 * hauteur * abs(v))
+    meta['danse'] = {'duree': 2.0}
+    return meta
+
+
 def pieds_a(armature, image):
     bpy.context.scene.frame_set(image)
     return pieds(armature)
@@ -520,7 +614,7 @@ def main():
     meta = json.load(open(METADONNEES, encoding='utf-8')) if os.path.exists(METADONNEES) else {}
     for cle in demandes:
         r = REGLAGES['personnages'][cle]
-        armature, corps, animations, tri, hauteur = generer(cle, r)
+        armature, corps, animations, tri, hauteur, tri_loin = generer(cle, r)
         armature.name = 'personnage'
         poids = exporter(r['fichier'])
         meta[cle] = {
@@ -531,6 +625,8 @@ def main():
             'os': len(armature.data.bones),
             'poids': poids,
         }
+        if tri_loin:
+            meta[cle]['loin'] = tri_loin
         print(f"{r['fichier']} : {poids} octets, {sum(tri.values())} triangles, {meta[cle]['animations']}")
     with open(METADONNEES, 'w', encoding='utf-8') as f:
         json.dump(meta, f, ensure_ascii=False, indent=2, sort_keys=True)

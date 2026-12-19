@@ -8,6 +8,7 @@ import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../src/logiqu
 import { ACCESSOIRES, APPARENCES, FORMES, LIMITES, PNJ, lireVoyage, pieceVisible, obstaclesDeDestination, obstaclesDesPoints, pointsDeScene } from '../src/logique/voyage.js';
 import { indexer } from '../src/logique/grille.js';
 import { terrainsDe } from './aide-terrains.js';
+import { modeleDe } from '../src/logique/personnages.js';
 
 const dossier = new URL('../src/scenes/', import.meta.url);
 const ids = readdirSync(dossier, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
@@ -201,7 +202,11 @@ test('costumes de 1880 (#493) : accessoires du personnage montrés aux seuls PNJ
     // Matières du personnage réaliste (#519) : décrites par src/personnages.json (le modèle est hors du build)
     const personnages = JSON.parse(readFileSync(new URL('../src/personnages.json', import.meta.url), 'utf8'));
     const matieres = Object.keys(personnages.personnage.triangles);
-    for (const a of [...ACCESSOIRES, 'sac']) assert.ok(matieres.includes(a), `matière ${a} absente de personnage.glb`);
+    assert.ok(matieres.includes('sac'), 'matière sac absente de personnage.glb');
+    // Les accessoires sont sur les modèles des PNJ (homme, femme, ancien), pas sur celui du joueur
+    for (const m of ['homme', 'femme', 'ancien']) {
+        for (const a of ACCESSOIRES) assert.ok(a in personnages[m].triangles, `matière ${a} absente de ${m}.glb`);
+    }
     // Le joueur (sans apparence) : ni chapeau, ni tablier… mais son t-shirt et son sac
     for (const a of ACCESSOIRES) assert.equal(pieceVisible(null, a), false, a);
     assert.ok(pieceVisible(null, 'vetement') && pieceVisible(null, 'sac'));
@@ -215,6 +220,7 @@ test('costumes de 1880 (#493) : accessoires du personnage montrés aux seuls PNJ
         for (const acc of a.accessoires ?? []) {
             assert.ok(ACCESSOIRES.includes(acc), `${id} : ${acc} inconnu`);
             assert.ok(Array.isArray(a[acc]) && a[acc].length === 3, `${id} : couleur de ${acc}`);
+            assert.ok(acc in personnages[modeleDe(a)].triangles, `${id} : ${acc} absent de son modèle ${modeleDe(a)}`);
         }
         for (const m of a.sans ?? []) assert.ok(matieres.includes(m), `${id} : ${m} n'est pas une matière du personnage`);
     }
