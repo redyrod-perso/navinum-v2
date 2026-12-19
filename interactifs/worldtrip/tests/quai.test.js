@@ -10,13 +10,16 @@ import { readFileSync } from 'node:fs';
 import { RAYON, libre, obstaclesAuSol, pasPersonnage } from '../src/logique/deplacement.js';
 import { indexer } from '../src/logique/grille.js';
 import { PORTEE } from '../src/logique/proximite.js';
-import { hauteurSol, NIVEAU_MER } from '../src/logique/terrain.js';
+import { dansPolygone, hauteurSol, NIVEAU_MER } from '../src/logique/terrain.js';
 import { chemin, commandeVers, ligneLibre, nouveauTrajet, suivreTrajet } from '../src/logique/trajet.js';
 import { lireVie } from '../src/logique/vie.js';
 import { terrainsDe } from './aide-terrains.js';
 
 const plan = JSON.parse(readFileSync(new URL('../src/scenes/marseille/plan.json', import.meta.url)));
 const marche = JSON.parse(readFileSync(new URL('../outils/ign/marche.json', import.meta.url)));
+// Bassin portuaire (eau visible) : derrière le bord du quai (#514), le relief au pas de 10 m reste « marchable » par endroits
+const bassin = JSON.parse(readFileSync(new URL('../outils/ign/vieux-port.json', import.meta.url))).bassin
+    .reduce((a, b) => (b.length > a.length ? b : a));
 const plaques = JSON.parse(readFileSync(new URL('../src/scenes/marseille/plaques.json', import.meta.url))).plaques;
 const terrains = terrainsDe(plan);
 const absent = !terrains && 'ressources/terrains absent (blender -b -P outils/blender/marseille.py)';
@@ -79,7 +82,8 @@ function marcher(depart, cible) {
 }
 
 test('quai des Belges (terrains générés) : aucune poche fermée entre les étals, tout le quai rejoint la sortie', { skip: absent }, () => {
-    // Cases de 0,5 m sur le quai, du bord de l'eau aux façades ; libres = le personnage y tient (ni obstacle ni mer)
+    // Cases de 0,5 m sur le quai, du bord de l'eau aux façades ; libres = le personnage y tient (ni obstacle ni mer, hors
+    // du bassin)
     const [x0, x1, z0, z1, pas] = [-60, 5, -55, 50, 0.5];
     const nx = Math.round((x1 - x0) / pas) + 1;
     const nz = Math.round((z1 - z0) / pas) + 1;
@@ -88,7 +92,8 @@ test('quai des Belges (terrains générés) : aucune poche fermée entre les ét
         for (let i = 0; i < nx; i++) {
             const x = x0 + i * pas;
             const z = z0 + j * pas;
-            ouvert[j * nx + i] = libre(x, z, RAYON, obstacles) && hauteurSol(terrains.relief, x, z) > NIVEAU_MER ? 1 : 0;
+            ouvert[j * nx + i] = libre(x, z, RAYON, obstacles) && hauteurSol(terrains.relief, x, z) > NIVEAU_MER
+                && !dansPolygone(x, z, bassin) ? 1 : 0;
         }
     }
     // Remplissage depuis la sortie (« Prendre le bateau ») ; une case du bord du rectangle compte comme reliée au reste

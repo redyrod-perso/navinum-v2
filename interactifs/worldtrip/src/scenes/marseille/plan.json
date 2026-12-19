@@ -68,7 +68,7 @@
     "histoire": "Nouveauté de 1880 : le ferry-boat traverse le Vieux-Port entre l'hôtel de ville et la place aux Huiles. Plus besoin de faire le tour du bassin par le quai des Belges.",
     "duree": 30,
     "embarcaderes": [
-      {"id": "hotel-de-ville", "nom": "Quai du Port, côté hôtel de ville", "passeur": {"x": -240, "z": -99, "angle": 0}, "bateau": {"x": -240, "z": -86}, "arrivee": {"x": -236, "z": -100, "angle": 3.14159}},
+      {"id": "hotel-de-ville", "nom": "Quai du Port, côté hôtel de ville", "passeur": {"x": -240, "z": -99.5, "angle": 0}, "bateau": {"x": -240, "z": -86}, "arrivee": {"x": -236, "z": -100, "angle": 3.14159}},
       {"id": "place-aux-huiles", "nom": "Place aux Huiles", "passeur": {"x": -212, "z": 167, "angle": 3.14159}, "bateau": {"x": -212, "z": 151}, "arrivee": {"x": -208, "z": 168, "angle": 0}}
     ]
   },
@@ -76,8 +76,8 @@
     "trajets": [
       {"id": "quai-des-belges", "points": [[-2, -60], [-2, 25]]},
       {"id": "canebiere", "points": [[22, -26], [91, -56], [121, -72.3], [180, -100]]},
-      {"id": "quai-du-port", "points": [[-50, -88], [-108, -107], [-224, -107]]},
-      {"id": "rive-neuve", "points": [[-15, 30], [-26.2, 79.8], [-37.2, 100.8], [-49.2, 111.8], [-199.7, 164.8]]},
+      {"id": "quai-du-port", "points": [[-50, -88], [-108, -108], [-133, -115], [-224, -110]]},
+      {"id": "rive-neuve", "points": [[-15, 30], [-21, 80], [-26, 88.5], [-37.2, 100.8], [-47, 113], [-199.7, 164.8]]},
       {"id": "place-aux-huiles", "points": [[-200, 176], [-560, 290]]}
     ],
     "vapeurs": [{"x": -90, "z": -40, "angle": 1.57}, {"x": -330, "z": 60, "angle": 1.4}],

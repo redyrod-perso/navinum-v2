@@ -1315,6 +1315,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   allées. Piliers et étals sont obstacles (`marche.json` ; étals en polygones tournés). Q1 détaillé 8,87 → 9,29 Mo.
   Tests : `tests/halles.test.js` (emplacements libres dans les allées ; sur les vrais terrains, aucune poche fermée
   sous les halles, on y va à pied depuis le lieu « Noailles »). Manifeste 0.25.0. **Socle : rien.**
+- **Bord des quais (#514)** : le relief au pas de 10 m ne suit pas le mur du quai, si bien que le joueur, Lou et les
+  passants marchaient dans l'eau. `obstacles_quais()` de `outils/ign/terrain.py` ajoute aux terrains une bande fine le
+  long de chaque mur du bassin (0,15 m sur le quai, 1 m sur l'eau) : on s'arrête au bord, Lou et les trajets
+  (`chemin()`) aussi. Trajets des passants `quai-du-port` et `rive-neuve` redessinés à terre. Tests :
+  `tests/bord-quai.test.js`. Manifeste 0.26.0. **Socle : rien.**
 - **Lot 7, partie 6/8 (#492, partie 1/2) : mini-carte, voyage rapide, plaques de rue** : plan vu du dessus dessiné par
   `outils/ign/carte.py` (WebP de 0,66 Mo, ressource publiée hors Git) et `carte` du plan ; mini-carte (ronde en bas à
   gauche au doigt, en haut à droite à la souris) : joueur, lieux découverts, but de la mission, quartiers fermés
