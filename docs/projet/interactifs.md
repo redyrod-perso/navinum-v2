@@ -1388,6 +1388,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   d'environnement des matières PBR, dans tous les crans ; budgets des crans « basse » et « minimale » vérifiés par un
   test. Réglages pour une autre ville : kit, « Rendu plus réaliste d'une grande scène ». Manifeste 0.32.0. **Socle :
   rien.**
+- **Rendu plus réaliste, partie 2/3 (#520)** : ombres portées en temps réel (joueur, compagnon, PNJ, autres joueurs,
+  objets, ferry-boat ; carte d'ombre qui suit le joueur, par pas d'un texel) et post-traitement (ACES, anticrénelage,
+  occlusion ambiante à l'écran, halo du soleil sur l'eau), en « haute » et « moyenne » seulement
+  (`src/scene/rendu.js`, `reglagesRendu()`) ; la baisse automatique coupe d'abord le post-traitement ; pas de halo en
+  mouvements réduits. Les crans « basse » et « minimale » ne changent pas. Manifeste 0.33.0. **Socle : rien.**
 
 ### Emplacement des interactifs (#116)
 

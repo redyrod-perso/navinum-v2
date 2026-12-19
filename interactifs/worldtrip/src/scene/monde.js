@@ -27,7 +27,9 @@ import {
     DISTANCE_MAX, TANGAGE_MAX, directionRecul, lisserMontee, lisserZoom, monteeVoulue, placerCamera, reculDepart, reculLibre, suivreRecul, tangageVue,
     visee,
 } from '../logique/camera.js';
-import { DEBUT_BRUME, niveauEchelle, plafondIps, reculMaximal, surveillerDebit } from '../logique/qualite.js';
+import {
+    DEBUT_BRUME, niveauEchelle, plafondIps, reculMaximal, reglagesRendu, surveillerDebit,
+} from '../logique/qualite.js';
 import { angleVers } from '../logique/proximite.js';
 import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../logique/trajet.js';
 import { progresModeles } from '../logique/chargement.js';
@@ -45,6 +47,7 @@ import {
 } from '../logique/compagnon.js';
 import { creerVie } from './vie.js';
 import { creerCiel } from './ciel.js';
+import { creerRendu } from './rendu.js';
 import { reglagesCiel } from '../logique/ciel.js';
 
 const MODELES = ['modeles/personnage.glb', 'modeles/objets.glb'];
@@ -110,7 +113,7 @@ export async function creerMonde(canvas, {
     soleil.diffuse = new Color3(1, 0.95, 0.85);
     // Ciel (#520) : dôme peint au chargement (dégradé accordé à la brume, soleil, nuages légers) et carte
     // d'environnement ; dans tous les crans, ils ne coûtent presque rien au rendu (src/scene/ciel.js)
-    creerCiel(scene, reglagesCiel({
+    const leCiel = creerCiel(scene, reglagesCiel({
         horizon: [ciel.r, ciel.g, ciel.b], soleil: soleil.direction.scale(-1).asArray(),
         couleurSoleil: soleil.diffuse.asArray(), sol: lumiere.groundColor.asArray(),
     }));
@@ -119,6 +122,10 @@ export async function creerMonde(canvas, {
     const camera = new TargetCamera('camera', new Vector3(0, 3, 15), scene);
     camera.minZ = 0.1;
     camera.fov = 0.9;
+    // Ombres portées et post-traitement selon le cran (#520, partie 2, src/scene/rendu.js) ; `figees` : matières
+    // figées du décor, dégelées une image à chaque changement de réglage
+    const figees = new Set();
+    const rendu = creerRendu(scene, { camera, soleil, figees, ciel: leCiel.dome.material });
     /** Point { x, y, z } du monde → { x, y } à l'écran en pixels CSS du canvas, et `derriere` (derrière la caméra). */
     const ecran = { largeur: 0, hauteur: 0 };
     const projeterBrut = (point) => {
@@ -194,7 +201,12 @@ export async function creerMonde(canvas, {
         m.freezeWorldMatrix(); // décor immobile
         m.doNotSyncBoundingInfo = true;
     }
-    for (const m of [...decor.materials, ...objets.materials]) m.freeze?.();
+    for (const m of [...decor.materials, ...objets.materials]) {
+        m.freeze?.();
+        figees.add(m);
+    }
+    rendu.recevoir(decor.meshes);
+    rendu.porter(Object.values(noeudsObjets).flatMap((n) => n.getChildMeshes()));
 
     const obstaclesScene = obstaclesDeDestination(plan, points);
     let obstacles = [];
@@ -250,6 +262,7 @@ export async function creerMonde(canvas, {
         barrieres.material = matiereBarriere;
         barrieres.isPickable = false;
         barrieres.freezeWorldMatrix();
+        rendu.recevoir([barrieres]);
     };
     poserBarrieres();
 
@@ -264,6 +277,7 @@ export async function creerMonde(canvas, {
         racinePnj.rotationQuaternion = null;
         racinePnj.position.set(p.x, sol(p.x, p.z), p.z); // debout sur le relief, pas enterré (#493)
         racinePnj.rotation.y = p.angle;
+        rendu.porter(racinePnj.getChildMeshes());
         for (const m of racinePnj.getChildMeshes()) {
             m.isPickable = false;
             const matiere = m.material?.name.split('-').pop();
@@ -291,6 +305,8 @@ export async function creerMonde(canvas, {
         const [a, b] = ferry.embarcaderes;
         bateau.position.set(a.bateau.x, 0, a.bateau.z);
         bateau.rotation.y = Math.atan2(b.bateau.x - a.bateau.x, b.bateau.z - a.bateau.z);
+        rendu.porter(bateau.getChildMeshes());
+        rendu.recevoir(bateau.getChildMeshes()); // le pont reçoit l'ombre des passagers et du tendelet
     }
     /** Traversée en cours : { tr (traversee()), debut (ms), fin() } ; le personnage et le compagnon sont à bord. */
     let traversee = null;
@@ -298,6 +314,7 @@ export async function creerMonde(canvas, {
     // Personnage du joueur : racine glTF déplacée par le jeu, t-shirt à sa couleur, animations par allure
     const racine = perso.meshes[0];
     racine.rotationQuaternion = null;
+    rendu.porter(perso.meshes);
     for (const m of perso.meshes) {
         m.isPickable = false;
         if (m.material) m.setEnabled(pieceVisible(null, m.material.name)); // ni chapeau ni tablier (#493)
@@ -325,6 +342,7 @@ export async function creerMonde(canvas, {
             const racineAutre = copie.rootNodes[0];
             racineAutre.rotationQuaternion = null;
             const maillages = racineAutre.getChildMeshes();
+            rendu.porter(maillages);
             for (const m of maillages) {
                 m.isPickable = false;
                 if (m.material) m.setEnabled(pieceVisible(null, m.material.name.split('-').pop()));
@@ -363,6 +381,7 @@ export async function creerMonde(canvas, {
         const racineLou = modeleCompagnon.meshes[0];
         racineLou.rotationQuaternion = null;
         for (const m of modeleCompagnon.meshes) m.isPickable = false;
+        rendu.porter(modeleCompagnon.meshes);
         const veste = modeleCompagnon.materials.find((m) => m.name === 'vetement');
         if (veste && compagnon.couleur) veste.albedoColor = lineaire(compagnon.couleur);
         const gestes = Object.fromEntries(modeleCompagnon.animationGroups.map((g) => [g.name, g]));
@@ -380,7 +399,10 @@ export async function creerMonde(canvas, {
     // Eau qui scintille (effet du cran de qualité, jamais avec les mouvements réduits), teintée par le thème
     const estEau = (m) => m.name === 'eau' || m.name === 'mer-claire';
     const eaux = decor.materials.filter(estEau);
-    for (const m of eaux) m.unfreeze?.();
+    for (const m of eaux) {
+        m.unfreeze?.();
+        figees.delete(m);
+    }
     const teinteEau = lineaire(couleurs.eau ?? plan.couleurs.eau);
 
     // Monuments lointains (#490, src/logique/lointain.js) : modèle à part, chargé en arrière-plan (un décor : son
@@ -427,11 +449,13 @@ export async function creerMonde(canvas, {
             m.freezeWorldMatrix();
             m.doNotSyncBoundingInfo = true;
         }
+        rendu.recevoir(conteneur.meshes);
         await Promise.all(conteneur.meshes.filter((m) => m.material && m.getTotalVertices() > 0)
             .map((m) => m.material.forceCompilationAsync(m).catch(() => {})));
         for (const m of conteneur.materials) {
             if (!estEau(m)) {
                 m.freeze?.();
+                figees.add(m);
                 continue;
             }
             eaux.push(m);
@@ -515,6 +539,7 @@ export async function creerMonde(canvas, {
         scene.fogEnd = distance;
         effets = cran.effets && !mouvementsReduits;
         if (!effets) for (const m of eaux) m.emissiveColor = Color3.Black();
+        rendu.regler(reglagesRendu(cran, mouvementsReduits));
         vieVille?.regler(cran, mouvementsReduits); // passants et mouettes selon le cran, arrêtés en mouvements réduits
         onQualite?.(cran);
     };
@@ -637,6 +662,7 @@ export async function creerMonde(canvas, {
             const v = 0.25 + 0.2 * Math.sin(maintenant / 600);
             for (const m of eaux) teinteEau.scaleToRef(v, m.emissiveColor);
         }
+        rendu.image(etat);
         scene.render();
         perf?.fin(maintenant, debit.cran.nom);
         const nouveau = debit.image(maintenant);

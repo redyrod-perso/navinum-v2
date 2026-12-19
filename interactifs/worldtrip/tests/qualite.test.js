@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    BUDGETS, CRANS, DEBUT_BRUME, cran, cranDepart, depassements, niveauEchelle, plafondIps, reculMaximal, surveillerDebit,
+    BUDGETS, CRANS, DEBUT_BRUME, cran, cranDepart, depassements, estDisqueOmbre, niveauEchelle, pasOmbre, plafondIps, reculMaximal, reglagesRendu,
+    sansPostTraitement, surveillerDebit,
 } from '../src/logique/qualite.js';
 import { DISTANCE_MAX, DISTANCE_MONTEE } from '../src/logique/camera.js';
 
@@ -50,13 +51,14 @@ test('à 60 i/s, ou à 30 i/s plafonnés, rien ne baisse', () => {
 
 test('sous 30 i/s pendant 3 s : un cran de moins, puis encore 3 s avant le suivant', () => {
     const s = surveillerDebit();
-    const { annonces } = rendre(s, 0, 10, 20);
-    assert.deepEqual(annonces.map((a) => a.nom), ['moyenne', 'basse', 'minimale']);
+    const { annonces } = rendre(s, 0, 13, 20);
+    // #520 : la première baisse coupe le post-traitement (même cran), puis les crans descendent
+    assert.deepEqual(annonces.map((a) => a.nom), ['haute', 'moyenne', 'basse', 'minimale']);
     assert.ok(annonces[0].t >= 3000 && annonces[0].t < 4100, `première baisse à ${annonces[0].t}`);
     assert.ok(annonces[1].t - annonces[0].t >= 3000);
     assert.equal(s.cran.nom, 'minimale');
     // Plus rien en dessous du dernier cran
-    assert.deepEqual(rendre(s, 10000, 10, 10).annonces, []);
+    assert.deepEqual(rendre(s, 13000, 10, 10).annonces, []);
 });
 
 test('une lenteur passagère (moins de 3 s) ne baisse pas la qualité', () => {
@@ -124,4 +126,59 @@ test('budgets (#520) : les mesures de référence du parcours tiennent dans le b
         }
     }
     assert.ok(verifiees >= 10, 'basse et minimale mesurées en chaque lieu');
+});
+
+test('ombres et post-traitement (#520, partie 2) : en haute et moyenne seulement', () => {
+    assert.deepEqual(CRANS.filter((c) => c.ombres).map((c) => c.nom), ['haute', 'moyenne']);
+    assert.deepEqual(CRANS.filter((c) => c.post).map((c) => c.nom), ['haute', 'moyenne']);
+    for (const nom of ['basse', 'minimale']) assert.deepEqual(reglagesRendu(cran(nom)), { ombres: null, post: null });
+    const haute = reglagesRendu(cran('haute'));
+    assert.ok(haute.post.aces && haute.post.ssao && haute.post.halo);
+    assert.ok(haute.post.msaa > 1 || haute.post.fxaa, 'anticrénelage');
+    const moyenne = reglagesRendu(cran('moyenne'));
+    assert.ok(moyenne.post.aces && (moyenne.post.msaa > 1 || moyenne.post.fxaa));
+    assert.ok(!moyenne.post.ssao && !moyenne.post.halo, 'moyenne : ni occlusion à l’écran ni halo');
+    assert.ok(moyenne.ombres.taille < haute.ombres.taille && moyenne.ombres.etendue <= haute.ombres.etendue);
+});
+
+test('mouvements réduits : pas de halo (il suit le scintillement de l’eau), le reste demeure', () => {
+    const r = reglagesRendu(cran('haute'), true);
+    assert.equal(r.post.halo, false);
+    assert.ok(r.post.aces && r.post.ssao && r.ombres);
+    assert.equal(cran('haute').post.halo, true, 'le cran lui-même n’est pas modifié');
+});
+
+test('la baisse automatique coupe d’abord le post-traitement, qui ne revient plus', () => {
+    const s = surveillerDebit();
+    const crans = [];
+    let t = 0;
+    for (; t < 20000; t += 50) {
+        const n = s.image(t);
+        if (n) crans.push(n);
+    }
+    assert.equal(crans[0].nom, 'haute');
+    assert.equal(crans[0].post, null);
+    assert.ok(crans[0].ombres, 'les ombres restent à la première baisse');
+    assert.equal(crans[1].nom, 'moyenne');
+    assert.equal(crans[1].post, null, 'pas de retour du post-traitement en moyenne');
+    assert.ok(crans[1].ombres);
+    assert.deepEqual(sansPostTraitement(cran('basse')).post, null);
+    // Réglage manuel : rien ne change, post-traitement compris
+    const manuel = surveillerDebit({ reglage: 'haute' });
+    for (let u = 0; u < 20000; u += 50) assert.equal(manuel.image(u), null);
+    assert.ok(manuel.cran.post);
+});
+
+test('carte d’ombre : pas d’un texel, sous 3 cm', () => {
+    for (const c of CRANS.filter((k) => k.ombres)) {
+        assert.equal(pasOmbre(c.ombres), c.ombres.etendue / c.ombres.taille);
+        assert.ok(pasOmbre(c.ombres) < 0.035, c.nom);
+    }
+});
+
+test('disques d’ombre peints (personnage, compagnon, objets, copies) reconnus, et rien d’autre', () => {
+    for (const nom of ['ombre-personnage', 'ombre-compagnon', 'ombre', 'pnj-3-ombre-personnage', 'objet-pain-ombre']) {
+        assert.ok(estDisqueOmbre(nom), nom);
+    }
+    for (const nom of ['vetement', 'ombrelle', 'pnj-3-peau', 'sombre', '', undefined]) assert.ok(!estDisqueOmbre(nom), String(nom));
 });

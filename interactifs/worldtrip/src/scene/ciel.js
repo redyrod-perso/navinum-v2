@@ -29,10 +29,13 @@ Effect.ShadersStore.wtCielFragmentShader = `
 precision highp float;
 varying vec3 vDirection;
 uniform sampler2D ciel;
+uniform float lineaire;
 void main(void) {
     vec3 d = normalize(vDirection);
     vec2 uv = vec2(atan(d.z, d.x) / 6.28318530718 + 0.5, 0.5 - asin(clamp(d.y, -1.0, 1.0)) / 3.14159265359);
-    gl_FragColor = vec4(texture2D(ciel, uv).rgb, 1.0);
+    vec3 c = texture2D(ciel, uv).rgb;
+    // Avec le post-traitement (src/scene/rendu.js), c'est lui qui repasse en couleurs « écran » (#520)
+    gl_FragColor = vec4(lineaire > 0.5 ? pow(c, vec3(2.2)) : c, 1.0);
 }`;
 
 /** Crée le ciel de `reglages` (reglagesCiel()) ; rend { dome, environnement }. */
@@ -44,9 +47,10 @@ export function creerCiel(scene, reglages) {
     image.wrapV = Texture.CLAMP_ADDRESSMODE;
     image.name = 'ciel';
     const matiere = new ShaderMaterial('ciel', scene, 'wtCiel', {
-        attributes: ['position'], uniforms: ['worldViewProjection'], samplers: ['ciel'],
+        attributes: ['position'], uniforms: ['worldViewProjection', 'lineaire'], samplers: ['ciel'],
     });
     matiere.setTexture('ciel', image);
+    matiere.setFloat('lineaire', 0);
     matiere.backFaceCulling = false;
     matiere.disableDepthWrite = true;
     matiere.depthFunction = Constants.LEQUAL;

@@ -1016,6 +1016,31 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
   `tests/qualite.test.js` (ciel dans tous les crans, eau animée en haute et moyenne, quatre crans forcés, budgets
   tenus par les mesures de référence). Manifeste **0.32.0**. Socle : rien.
 
+## Rendu plus réaliste, partie 2/3 : ombres et post-traitement (#520)
+
+- **Ombres portées en temps réel** (`src/scene/rendu.js`), en « haute » et « moyenne » seulement (`ombres` des
+  `CRANS`) : une carte d'ombre du soleil qui suit le joueur (« cascade courte » : 44 m de côté en 2048 px en haute,
+  32 m en 1024 px en moyenne, bord adouci par PCF), qui avance par pas d'un texel (`pasOmbre()`) pour que le bord des
+  ombres ne scintille pas. Portent une ombre : le joueur, le compagnon, les PNJ, les autres joueurs, les objets à
+  ramasser et le ferry-boat ; le décor la reçoit (son ombre à lui reste l'occlusion cuite de la partie 1). Le disque
+  d'ombre peint sous les personnages et les objets (`estDisqueOmbre()`) est caché quand les vraies ombres sont là, et
+  reste dans les crans légers. Les passants (instances) n'en portent pas : leurs ombres coûtaient une quarantaine
+  d'appels de dessin.
+- **Post-traitement par cran** (`post` des `CRANS`, `reglagesRendu()` de `src/logique/qualite.js`) : correction
+  tonale ACES (exposition 1,15, contraste 1,1, saturation +20, `TONS`) dans les deux crans ; anticrénelage MSAA × 4
+  en haute, FXAA en moyenne ; occlusion ambiante à l'écran légère (SSAO2 à demi-résolution, `SSAO`) et halo discret
+  des reflets du soleil sur l'eau (lueur à seuil élevé, `HALO`) en haute. Avec le post-traitement, le ciel passe en
+  couleurs linéaires (le post-traitement fait la conversion gamma) : horizon et brume restent accordés.
+- **La baisse automatique coupe d'abord le post-traitement** (`surveillerDebit()`, `sansPostTraitement()`) : même
+  cran, sans post-traitement ; il ne revient pas dans les crans suivants. Les ombres partent avec le passage en
+  « basse ».
+- **Mouvements réduits** : pas de halo (il suit le scintillement de l'eau) ; le reste demeure.
+- Les matières du décor sont figées : chaque changement de réglage les dégèle le temps d'une image pour qu'elles se
+  recompilent (ombres reçues, correction tonale faite par le post-traitement ou par elles).
+- **Tests** : `tests/qualite.test.js` (ombres et post-traitement en haute et moyenne seulement, pas de halo en
+  mouvements réduits, post-traitement coupé à la première baisse et jamais rendu, pas de la carte d'ombre).
+  Manifeste **0.33.0**. Socle : rien.
+
 ## Organisation
 
 ```text

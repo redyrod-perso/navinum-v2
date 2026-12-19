@@ -1595,6 +1595,11 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
 | Ciel | image équirectangulaire 512 × 256 calculée au chargement, horizon = couleur de la brume, zénith tiré de l'horizon (saturation × 2,4, luminosité × 0,8), nuages 0,4 | `src/logique/ciel.js` |
 | Carte d'environnement | cube 6 × 32 × 32 calculé au chargement, sol sous l'horizon | idem, `src/scene/ciel.js` |
 | Lumières | soleil 1,6 (direction `(-0,4, -1, 0,5)`), hémisphérique 0,5 (avant : 0,75), environnement 1,1 | `src/scene/monde.js` |
+| Ombres portées (haute / moyenne) | carte de 2048 / 1024 px, 44 / 32 m de côté autour du joueur, PCF moyen / bas, `setDarkness(0,35)` (0 = ombre noire, 1 = aucune), biais 0,0015, biais normal 0,02, soleil reculé de 80 m | `CRANS` de `src/logique/qualite.js`, `OMBRE` de `src/scene/rendu.js` |
+| Correction tonale (haute et moyenne) | ACES, exposition 1,15, contraste 1,1, saturation +20 | `TONS` de `src/scene/rendu.js` |
+| Anticrénelage | MSAA × 4 en haute, FXAA en moyenne | `CRANS` |
+| Occlusion à l'écran (haute) | SSAO2, demi-résolution, rayon 1,2 m, force 0,7, 8 échantillons | `SSAO` de `src/scene/rendu.js` |
+| Halo du soleil sur l'eau (haute, sans mouvements réduits) | lueur : seuil 0,82, poids 0,22, noyau 48, échelle 0,5 | `HALO` de `src/scene/rendu.js` |
 
 - **Occlusion cuite, pas d'ombres du soleil cuites** : l'occlusion ne dépend pas de la direction du soleil, elle reste
   juste pour toutes les ambiances de lumière ; les ombres du soleil sont calculées par le jeu (cran haute et moyenne).
@@ -1606,6 +1611,19 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
   modèles détaillés grossissent d'environ 18 %.
 - **Personnages** : jamais de lumière cuite ; ils sont éclairés par le soleil, le ciel et la carte d'environnement
   (matières PBR).
+- **Ombres et post-traitement avec Babylon.js (#520, partie 2)** : seulement dans les crans qui les supportent
+  (WorldTrip : haute et moyenne), et **coupés en premier** par la baisse automatique. Pièges rencontrés :
+  - **Matières figées** (`material.freeze()`) : elles ne se recompilent plus, ni pour recevoir une ombre ni quand le
+    post-traitement prend la correction gamma (`imageProcessingConfiguration.applyByPostProcess`). À chaque
+    changement : `unfreeze()`, une image, puis `freeze()` (`degeler()` de `src/scene/rendu.js`).
+  - **Shader maison** (ici le ciel, `ShaderMaterial`) : il n'est pas touché par la correction d'image des matières ;
+    avec le post-traitement, ses couleurs doivent passer en linéaire (`pow(c, 2.2)`), sinon il est délavé.
+  - **Une seule carte d'ombre qui suit le joueur** (`DirectionalLight.shadowFrustumSize`, `autoUpdateExtends =
+    false`, position recalée par pas d'un texel) : moins chère qu'une cascade complète, sans scintillement.
+  - **Ombres d'instances** (`createInstance`, passants) : coûteuses en appels de dessin dans la carte d'ombre ;
+    WorldTrip ne les fait pas porter.
+  - Un disque d'ombre peint sous un personnage (crans légers) doit disparaître quand les vraies ombres sont là.
+  - Poids : ombres, `DefaultRenderingPipeline` et `SSAO2RenderingPipeline` ajoutent environ 0,3 Mo au moteur.
 
 ### Accessibilité du canvas (règle)
 

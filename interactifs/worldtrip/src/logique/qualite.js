@@ -14,13 +14,55 @@
  * d'environnement (#520, src/scene/ciel.js), actifs dans tous les crans (ils ne coûtent presque rien : un appel de
  * dessin, 0,5 Mo de textures). L'occlusion ambiante, cuite dans les modèles (outils/blender/marseille.py), vaut aussi
  * pour tous les crans.
+ *
+ * Partie 2 de #520 (src/scene/rendu.js) : `ombres` = ombres portées en temps réel du joueur, des PNJ et des objets
+ * proches, sur une seule carte d'ombre qui suit le joueur (« cascade courte » : `taille` px, `etendue` m de côté,
+ * `filtre` : douceur du bord) ; `post` = post-traitement (`aces` : correction tonale ACES, `msaa` : échantillons
+ * d'anticrénelage, `fxaa` : anticrénelage par l'image, `ssao` : occlusion ambiante à l'écran légère, `halo` : halo
+ * discret des reflets du soleil sur l'eau). Réservés aux crans « haute » et « moyenne » ; null dans les crans légers.
  */
 export const CRANS = [
-    { nom: 'haute', densite: 2, distance: 160, effets: true, recul: 30, ciel: true },
-    { nom: 'moyenne', densite: 1.5, distance: 110, effets: true, recul: 30, ciel: true },
-    { nom: 'basse', densite: 1, distance: 80, effets: false, recul: 20, ciel: true },
-    { nom: 'minimale', densite: 0.75, distance: 55, effets: false, recul: 14, ciel: true },
+    {
+        nom: 'haute', densite: 2, distance: 160, effets: true, recul: 30, ciel: true,
+        ombres: { taille: 2048, etendue: 44, filtre: 'moyen' },
+        post: { aces: true, msaa: 4, fxaa: false, ssao: true, halo: true },
+    },
+    {
+        nom: 'moyenne', densite: 1.5, distance: 110, effets: true, recul: 30, ciel: true,
+        ombres: { taille: 1024, etendue: 32, filtre: 'bas' },
+        post: { aces: true, msaa: 1, fxaa: true, ssao: false, halo: false },
+    },
+    { nom: 'basse', densite: 1, distance: 80, effets: false, recul: 20, ciel: true, ombres: null, post: null },
+    { nom: 'minimale', densite: 0.75, distance: 55, effets: false, recul: 14, ciel: true, ombres: null, post: null },
 ];
+
+/** Taille d'un texel de la carte d'ombre (m) : elle avance par ce pas (pas de scintillement des bords d'ombre). */
+export function pasOmbre(ombres) {
+    return ombres.etendue / ombres.taille;
+}
+
+/**
+ * Matière d'un disque d'ombre peint sous un personnage ou un objet (outils/blender/personnage.py, compagnon.py,
+ * objets.py : 'ombre-personnage', 'ombre-compagnon', 'ombre', préfixées pour les copies : 'pnj-3-ombre-personnage') :
+ * caché quand les vraies ombres sont là (src/scene/rendu.js).
+ */
+export function estDisqueOmbre(nom) {
+    return /(^|-)ombre(-personnage|-compagnon)?$/.test(nom ?? '');
+}
+
+/** Le cran sans son post-traitement (première baisse automatique, #520) ; même nom, `allege` vrai. */
+export function sansPostTraitement(c) {
+    return { ...c, post: null, allege: true };
+}
+
+/**
+ * Réglages du rendu d'un cran (#520, partie 2), mouvements réduits compris : pas de halo (il suit le scintillement de
+ * l'eau). Rend { ombres, post } (null = rien).
+ */
+export function reglagesRendu(c, mouvementsReduits = false) {
+    const post = c.post ? { ...c.post, halo: c.post.halo && !mouvementsReduits } : null;
+    return { ombres: c.ombres ?? null, post };
+}
 
 /**
  * Budgets des crans légers (téléphone, #520) : au plus `appels` appels de dessin, `triangles` triangles dessinés et
@@ -82,7 +124,8 @@ export function cranDepart(reglage, mobile) {
 /**
  * Surveillance du débit d'images. `image(maintenant)` est appelée à chaque image rendue (ms) ; elle rend le nouveau cran
  * quand il faut baisser, sinon null. La mesure se fait par fenêtres d'une seconde ; après une baisse, on attend de
- * nouveau 3 s de lenteur avant la suivante. En réglage manuel, rien ne change.
+ * nouveau 3 s de lenteur avant la suivante. En réglage manuel, rien ne change. La première baisse coupe le
+ * post-traitement (#520 : même cran, `post` null) ; il ne revient plus dans les crans suivants.
  */
 export function surveillerDebit({ reglage = 'auto', mobile = false } = {}) {
     let actuel = cranDepart(reglage, mobile);
@@ -111,10 +154,14 @@ export function surveillerDebit({ reglage = 'auto', mobile = false } = {}) {
             }
             lentDepuis ??= maintenant - ecoule;
             if (maintenant - lentDepuis < DUREE_LENTE) return null;
-            const suivant = CRANS[CRANS.indexOf(actuel) + 1];
             lentDepuis = null;
+            if (actuel.post) {
+                actuel = sansPostTraitement(actuel);
+                return actuel;
+            }
+            const suivant = CRANS[CRANS.findIndex((c) => c.nom === actuel.nom) + 1];
             if (!suivant) return null;
-            actuel = suivant;
+            actuel = suivant.post ? sansPostTraitement(suivant) : suivant;
             return actuel;
         },
         /** Après un arrêt du rendu (onglet caché), la mesure repart de zéro : la pause n'est pas de la lenteur. */
