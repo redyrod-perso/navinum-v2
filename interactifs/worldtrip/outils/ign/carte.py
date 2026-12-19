@@ -9,7 +9,8 @@ Sans Blender ni réseau : Python 3 et Pillow. Mêmes entrées, mêmes octets.
 
 - Plan : il couvre exactement les `limites` du plan de la scène (src/scenes/marseille/plan.json), à ECHELLE pixels par
   mètre, nord en haut (z croît vers le sud, comme l'image) ; sol, rues de 1880, bassin, bâtiments à la couleur de leur
-  toit, monuments en pierre. Rangé dans le plan de la scène sous `carte` ({ image, minX, minZ, maxX, maxZ }).
+  toit, monuments en pierre, halles de Noailles à la couleur de leur toit (outils/ign/halles.py, #512). Rangé dans le
+  plan de la scène sous `carte` ({ image, minX, minZ, maxX, maxZ }).
 - Plaques : un carrefour est un point où se croisent (à moins de CROISEMENT m) au moins deux rues de 1880 de noms
   différents ; les carrefours à moins de REGROUPER m l'un de l'autre n'en font qu'un. Chacun donne
   { x, z, noms } (noms triés), les plaques posées à ce coin de rue.
@@ -23,6 +24,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 JEU = os.path.dirname(os.path.dirname(ICI))
 sys.path.insert(0, ICI)
 import terrain  # noqa: E402
+from halles import HALLES, emprise_halle  # noqa: E402
 
 PLAN = os.path.join(JEU, 'src', 'scenes', 'marseille', 'plan.json')
 IMAGE = os.path.join(JEU, 'ressources', 'images', 'marseille-carte.webp')
@@ -84,7 +86,13 @@ def carrefours(rues):
     return sorted(res, key=lambda c: (c['x'], c['z']))
 
 
-def dessiner(donnees, limites, chemin):
+def couleur_toit(hexa):
+    """Couleur d'un toit '#rrggbb' sur le plan (assombrie comme les toits des bâtiments)."""
+    return tuple(round(int(hexa[i:i + 2], 16) * 0.92) for i in (1, 3, 5))
+
+
+def dessiner(donnees, limites, chemin, format='WEBP'):
+    """Plan vu du dessus dans `chemin` ; (largeur, hauteur) en pixels. `format` 'PNG' : sans perte (tests)."""
     from PIL import Image, ImageDraw
     x0, z0 = limites['minX'], limites['minZ']
     largeur = round((limites['maxX'] - x0) * ECHELLE)
@@ -105,8 +113,13 @@ def dessiner(donnees, limites, chemin):
             continue
         toit = MONUMENT if b.get('monument') else tuple(round(c * 0.92) for c in (b.get('toit') or (170, 120, 100)))
         d.polygon([p(q) for q in b['emprise']], fill=toit, outline=CONTOUR)
+    for h in HALLES:  # dessinées par marseille.py, absentes de l'extrait (#512)
+        d.polygon([p(q) for q in emprise_halle(h)], fill=couleur_toit(h['toit']), outline=CONTOUR)
     os.makedirs(os.path.dirname(chemin), exist_ok=True)
-    im.save(chemin, 'WEBP', quality=QUALITE, method=6)
+    if format == 'WEBP':
+        im.save(chemin, 'WEBP', quality=QUALITE, method=6)
+    else:
+        im.save(chemin, format)
     return largeur, hauteur
 
 

@@ -868,6 +868,22 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   halle, et l'on va à pied du lieu « Noailles » à chaque halle, devant un étal et d'une halle à l'autre).
   Manifeste **0.25.0**. Socle : rien.
 
+## Lot 7 : halles sur la carte, nord du quai des Belges marchable (#512)
+
+- **Halles sur la mini-carte et la carte agrandie** : `outils/ign/carte.py` dessine la halle des Capucins et les halles
+  Delacroix (rectangle du toit, à sa couleur : tuiles, zinc). Leurs données (`HALLES`, repère de la halle) quittent
+  `outils/blender/marseille.py` pour `outils/ign/halles.py` (Python seul), lu par le script Blender et par la carte :
+  modèles des halles et `marche.json` inchangés à l'octet.
+- **Nord du quai des Belges** : deux points de la grille du relief d'aujourd'hui (x -10, z -41 et z -71) sont sous le
+  niveau de la mer, loin du bassin ; la terre y était prise pour de l'eau (mur invisible d'environ 44 m² au milieu
+  du quai, et un creux d'eau dans le modèle). Nouvelle sorte de retouche de 1880, `relief` (`outils/ign/1880.json`,
+  règle `quai-des-belges-a-niveau`) : les points du relief d'une zone, **hors du bassin**, sont relevés à `sol_min`
+  (1,2 m, le sol du quai) ; modèle et terrain en tiennent compte tous deux. Seul le quartier Q1 change.
+- **Tests** : `tests/quai.test.js` (sur les vrais terrains : le nord du quai est marchable, le bassin voisin reste de
+  l'eau), `tests/carte.test.js` (plan dessiné par `carte.py` : pixel du centre de chaque halle à la couleur de son
+  toit ; Python et Pillow), `tests/retouches-1880.test.js` (règles `relief` déclarées comme les autres).
+  Manifeste **0.25.1**. Socle : rien.
+
 ## Organisation
 
 ```text

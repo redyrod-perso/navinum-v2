@@ -24,6 +24,7 @@ lourdes hors du build »). Tout se régénère depuis les fichiers versionnés d
 | `ign/marche.json` | obstacles du quai des Belges, des halles de Noailles et du mobilier de rue : étals, criée, piles, tonneaux, charrettes, réverbères, bornes, poteaux des plaques, piliers et étals des halles (écrit par `marseille.py`, #491) |
 | `ign/voies.json` | rues nommées d'aujourd'hui (BD TOPO, `voie_nommee`), tracés simplifiés, 65 ko |
 | `ign/1880.json` | retouches de 1880 : seule source des écarts à l'IGN (#489, ci-dessous) |
+| `ign/halles.py` | halles de Noailles (`HALLES` : centre, angle, taille, toit, étals), lues par `marseille.py` et `carte.py` (#512) |
 
 Depuis `interactifs/worldtrip` :
 
@@ -45,7 +46,7 @@ python3 outils/ign/terrain.py
 
 # Plan de la mini-carte et plaques de rue (#492) : 2 s, Python 3 + Pillow
 python3 outils/ign/carte.py
-#   → ressources/images/marseille-carte.webp   plan vu du dessus (hors Git, publié avec les ressources)
+#   → ressources/images/marseille-carte.webp   plan vu du dessus, halles comprises (hors Git, publié avec les ressources)
 #     src/scenes/marseille/plaques.json         plaques de rue des carrefours (versionné)
 
 # Bilan des retouches de 1880 (et, avec --plan, plans avant / après en PNG, hors du dépôt)
@@ -67,7 +68,8 @@ fois sans rien changer ne crée aucun nouveau fichier. Après un changement de `
   retouche jamais à la main dans Blender. `terrain.charger()` l'applique par `ign/retouches.py` : modèles et terrains
   en tiennent compte tous deux. Règles : `retirer` (bâtiments ôtés selon une zone, le bassin, la distance à l'eau, une
   hauteur maximale ou minimale ; `garder` épargne églises, monuments et les bâtiments qui contiennent un point donné,
-  comme l'hôtel de ville), `pontons`, `tissus` (quartier redessiné : îlots de maisons tirés à graine fixe le long
+  comme l'hôtel de ville), `pontons`, `relief` (#512 : points du relief d'une zone relevés à `sol_min`, hors du bassin,
+  là où un creux d'aujourd'hui serait pris pour de l'eau, comme au nord du quai des Belges), `tissus` (quartier redessiné : îlots de maisons tirés à graine fixe le long
   d'une façade, avec rues, traverses et places laissées vides ; une parcelle qui touche un bâtiment gardé ou l'eau est
   abandonnée), `ajouter` (bâtiments dessinés un à un) et `rues` (noms de 1880 des rues d'aujourd'hui de
   `ign/voies.json` ; une rue non listée n'a pas de nom en 1880, un morceau qui passe sous une maison ajoutée

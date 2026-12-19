@@ -2,11 +2,14 @@
  * Carte d'une grande scène (#492) : conversion position ↔ plan, lieux découverts, destinations du voyage rapide
  * (découvertes seulement, jamais dans un quartier fermé), cadres de la mini-carte et de la carte agrandie, plaques de
  * rue ; lieux découverts gardés par la mémoire ; lieux et plaques de Marseille (sur les vrais terrains s'ils sont
- * générés).
+ * générés) ; halles dessinées sur le plan (#512, Python et Pillow).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
     PORTEE_PLAQUE, RAYON_DECOUVERTE, RAYON_ICI, VUE_MIN, cadre, centreDe, depuisCarte, destinationsRapides, glisser,
     lieuxDecouverts, lireCarte, lireLieux, plaquesProches, rotationSurCarte, versCarte, voyageRapidePermis, zoomer,
@@ -26,6 +29,15 @@ const SCENES = {
     marche: lire('../src/scenes/marche/plan.json'),
     marseille: { ...lire('../src/scenes/marseille/plan.json'), plaques: lire('../src/scenes/marseille/plaques.json').plaques },
 };
+
+// Python 3 et Pillow, pour dessiner le plan (outils/ign/carte.py) ; tests du plan sautés sans eux
+let python = false;
+try {
+    execFileSync('python3', ['-c', 'import PIL'], { stdio: 'ignore' });
+    python = true;
+} catch {
+    python = false;
+}
 
 const CARTE = lireCarte({ carte: { image: 'images/plan.webp', minX: -100, maxX: 300, minZ: -50, maxZ: 150 } });
 const PROCHE = 1e-9;
@@ -232,4 +244,38 @@ test('Marseille : l’image de la carte est une ressource déclarée (publiée a
     assert.ok(declarees.includes(MARSEILLE.carte.image), `${MARSEILLE.carte.image} à publier (bin/publier-ressources)`);
     const fichier = new URL(`../ressources/${MARSEILLE.carte.image}`, import.meta.url);
     if (existsSync(fichier)) assert.ok(readFileSync(fichier).subarray(8, 12).toString() === 'WEBP');
+});
+
+test('carte : les halles de Noailles sont dessinées sur le plan, à la couleur de leur toit (#512)', { skip: !python && 'python3 ou Pillow absent' }, () => {
+    // Le plan est dessiné par outils/ign/carte.py dans un dossier temporaire ; on lit le pixel du centre de chaque halle
+    const dossier = mkdtempSync(join(tmpdir(), 'carte-'));
+    try {
+        const script = `
+import json, sys
+sys.path.insert(0, ${JSON.stringify(new URL('../outils/ign/', import.meta.url).pathname)})
+import carte, terrain
+from halles import HALLES
+from PIL import Image
+with open(carte.PLAN) as f:
+    limites = json.load(f)['limites']
+donnees, _ = terrain.charger()
+chemin = sys.argv[1] + '/carte.png'
+carte.dessiner(donnees, limites, chemin, 'PNG')
+im = Image.open(chemin)
+res = []
+for h in HALLES:
+    p = ((h['x'] - limites['minX']) * carte.ECHELLE, (h['z'] - limites['minZ']) * carte.ECHELLE)
+    res.append({'id': h['id'], 'pixel': list(im.getpixel(p)), 'toit': list(carte.couleur_toit(h['toit'])),
+                'sol': list(carte.SOL)})
+print(json.dumps(res))
+`;
+        const res = JSON.parse(execFileSync('python3', ['-c', script, dossier], { encoding: 'utf8' }));
+        assert.deepEqual(res.map((h) => h.id), ['capucins', 'delacroix']);
+        for (const h of res) {
+            assert.deepEqual(h.pixel, h.toit, `${h.id} absente du plan`);
+            assert.notDeepEqual(h.pixel, h.sol);
+        }
+    } finally {
+        rmSync(dossier, { recursive: true, force: true });
+    }
 });

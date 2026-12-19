@@ -52,6 +52,7 @@ sys.path.insert(0, os.path.join(ICI, 'monuments'))
 from commun import DOSSIER_JEU, bl  # noqa: E402
 from quantifier import quantifier  # noqa: E402
 import terrain  # noqa: E402
+from halles import HALLES, RANGEE_HALLE, dans_halle  # noqa: E402
 
 TUILE = 250
 FACADES = ['#f3e6cc', '#ecd3a6', '#e2bb92', '#f4ede0', '#ebcdb8', '#dfc8a4', '#f0dcc0', '#e8c49c']
@@ -1169,27 +1170,7 @@ def marche(lots):
 
 # ---------- halles de Noailles (#491, partie 2) ----------
 
-# Halles ouvertes sur les côtés : on y entre entre les piliers ; piliers et étals sont des obstacles. Repère de la halle :
-# u le long (angle comme une pièce posée : u vers (cos a, -sin a)), v en travers ; allée centrale le long de u, allée
-# en travers au milieu (Capucins) ; une rangée d'étals de chaque côté de l'allée centrale, tournés vers elle.
-# Emplacements du plan : « à la halle » dans l'allée, « devant un étal » face à un étal (src/scenes/marseille/plan.json).
-HALLES = [
-    {'id': 'capucins', 'nom': 'halle des Capucins', 'x': 446.0, 'z': -154.5, 'angle': 0.0, 'long': 20.0,
-     'large': 12.0, 'piliers': 'pierre', 'etals': (-6.6, -3.4, 3.4, 6.6),
-     'sortes': ['legumes', 'fruits', 'epices', 'legumes', 'oranges', 'fruits', 'citrons', 'legumes']},
-    # Emprise du bâtiment bas d'aujourd'hui (règle « halles-delacroix » de outils/ign/1880.json), prolongée de 6 m
-    # vers le cours Saint-Louis
-    {'id': 'delacroix', 'nom': 'halles Delacroix', 'x': 327.9, 'z': -100.6, 'angle': 0.425, 'long': 17.0,
-     'large': 13.0, 'piliers': 'fonte', 'etals': (-3.2, 0.0, 3.2),
-     'sortes': ['poissons', 'poissons', 'coquillages', 'poissons', 'coquillages', 'poissons']},
-]
-RANGEE_HALLE = 2.4  # v du centre des étals (allée centrale de 3 m)
-
-
-def dans_halle(h, u, v):
-    """Point (x, z) du repère (u, v) de la halle h."""
-    ca, sa = math.cos(h['angle']), math.sin(h['angle'])
-    return h['x'] + u * ca + v * sa, h['z'] - u * sa + v * ca
+# Données des halles (HALLES, repère (u, v), emplacements) : outils/ign/halles.py, partagé avec la carte (#512).
 
 
 def piliers_de_halle(h):
@@ -1220,7 +1201,7 @@ def halle(geo, h, detail):
     pierre = h['piliers'] == 'pierre'
     corps = rgb('#e4d5b3') if pierre else rgb('#2f4a3a')
     clair = rgb('#f1e6cc') if pierre else rgb('#3d5a48')
-    toit = rgb('#b8623d') if pierre else rgb('#8a96a0')
+    toit = rgb(h['toit'])
     haut = 5.2 if pierre else 4.8
     for u, v in piliers_de_halle(h):
         if pierre:
