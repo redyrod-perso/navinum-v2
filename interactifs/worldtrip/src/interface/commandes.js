@@ -25,7 +25,7 @@ function focusSurUneSaisie(cible) {
  * Écoute les commandes sur la zone de jeu `zone` (le canvas et ce qui le recouvre). `deplacement` : les commandes
  * communes (`api.commandes.ecouter(...)`, joystick compris) ; `joystick` : l'élément du joystick donné à la librairie
  * (son toucher dit que la direction vient du doigt et non du clavier, #515) ; `camera` : réglage de départ ; `options()` rend
- * { sensibilite, inverser } (réglages du menu) ; `actif()` dit si le jeu accepte les commandes (aucun panneau ouvert) ;
+ * { sensibilite, inverser, reculMax } (réglages du menu, recul maximal du cran, #521) ; `actif()` dit si le jeu accepte les commandes (aucun panneau ouvert) ;
  * `raccourcis` : { interagir, carnet, autour, menu }, fonctions appelées par E ou Entrée, J, Tab et Échap.
  * Rend { direction(), course(), camera: { etat() }, zoomer(sens), relacher(), arreter() } ; `zoomer(1)` recule d'un
  * pas, `zoomer(-1)` avance (boutons + / − de l'écran).
@@ -38,7 +38,7 @@ export function ecouterCommandes({ zone, deplacement, joystick = null, camera, o
     let cam = { ...camera };
     /** Doigts ou souris posés sur la scène (caméra) : rotation à un doigt, pincement à deux. */
     const gestes = gestesScene();
-    const pas = (sens) => { cam = zoomer(cam, sens > 0 ? PAS_TOUCHE : 1 / PAS_TOUCHE); };
+    const pas = (sens) => { cam = zoomer(cam, sens > 0 ? PAS_TOUCHE : 1 / PAS_TOUCHE, options().reculMax); };
 
     function surTouche(e) {
         if (estToucheMaj(e.code)) maj.add(e.code);
@@ -79,8 +79,9 @@ export function ecouterCommandes({ zone, deplacement, joystick = null, camera, o
 
     function surGlisse(e) {
         const geste = gestes.glisse(e.pointerId, e.clientX, e.clientY);
-        if (geste?.zoom) cam = zoomer(cam, geste.zoom); // deux doigts : pas de rotation pendant ce temps
-        else if (geste?.tourner) cam = orbiter(cam, geste.tourner.dx, geste.tourner.dy, options());
+        if (geste?.zoom) cam = zoomer(cam, geste.zoom, options().reculMax); // deux doigts : pas de rotation pendant ce temps
+        // Au doigt, la sensibilité du menu est adoucie (camera.js FACTEUR_TOUCHER, #521) ; la souris la garde telle quelle
+        else if (geste?.tourner) cam = orbiter(cam, geste.tourner.dx, geste.tourner.dy, { ...options(), toucher: e.pointerType === 'touch' });
     }
 
     function finPointeur(e) {
@@ -91,7 +92,7 @@ export function ecouterCommandes({ zone, deplacement, joystick = null, camera, o
     function surMolette(e) {
         e.preventDefault();
         if (!actif()) return;
-        cam = zoomer(cam, facteurMolette(e));
+        cam = zoomer(cam, facteurMolette(e), options().reculMax);
     }
 
     const surJoystick = (e) => { doigtJoystick = e.pointerId; };

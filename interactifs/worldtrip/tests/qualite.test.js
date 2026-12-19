@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CRANS, cran, cranDepart, niveauEchelle, plafondIps, surveillerDebit } from '../src/logique/qualite.js';
+import {
+    CRANS, DEBUT_BRUME, cran, cranDepart, niveauEchelle, plafondIps, reculMaximal, surveillerDebit,
+} from '../src/logique/qualite.js';
+import { DISTANCE_MAX, DISTANCE_MONTEE } from '../src/logique/camera.js';
 
 /** Simule `secondes` de rendu à `ips` images par seconde ; rend les crans annoncés. */
 function rendre(surveillance, depuis, secondes, ips) {
@@ -72,4 +75,22 @@ test('réglage manuel : jamais de baisse ; reprise après un onglet caché : la 
     // Première image après 60 s d'onglet caché : pas une fenêtre lente
     assert.equal(s.image(62000), null);
     assert.deepEqual(rendre(s, 62016, 5, 60).annonces, []);
+});
+
+test('le recul maximal de la caméra est borné par cran : le personnage reste net devant la brume (#521)', () => {
+    const recul = Object.fromEntries(CRANS.map((c) => [c.nom, reculMaximal(c)]));
+    assert.equal(recul.haute, DISTANCE_MAX);
+    assert.ok(recul.basse < DISTANCE_MAX && recul.minimale < recul.basse, JSON.stringify(recul));
+    for (const vue of [1, 3]) {
+        for (const c of CRANS) {
+            const max = reculMaximal(c, vue);
+            assert.ok(max <= DISTANCE_MAX, `${c.nom} × ${vue}`);
+            assert.ok(max > DISTANCE_MONTEE, `${c.nom} × ${vue} : la vue d'ensemble reste possible`);
+            // Le personnage est bien avant le début de la brume (à 70 % au plus)
+            assert.ok(max <= 0.7 * c.distance * vue * DEBUT_BRUME, `${c.nom} × ${vue} : ${max} m`);
+        }
+    }
+    // Les crans légers restent bornés même avec une grande distance d'affichage (plan.vue de Marseille)
+    assert.ok(reculMaximal(cran('basse'), 3) < DISTANCE_MAX);
+    assert.ok(reculMaximal(cran('minimale'), 3) < reculMaximal(cran('basse'), 3));
 });

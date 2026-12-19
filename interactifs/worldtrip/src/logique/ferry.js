@@ -139,3 +139,30 @@ export function aBord(bateau, { cote = 0, avant = 0 } = {}) {
     const c = Math.cos(bateau.angle);
     return { x: bateau.x + s * avant + c * cote, z: bateau.z + c * avant - s * cote };
 }
+
+/**
+ * Tendelet (toit en toile) du ferry-boat dans le repère du bateau (#521) : demi-largeur, avant et arrière (m, vers
+ * +z), bas et haut (m). construireBateau() (src/scene/monde.js) en tire la toile (4,2 × 4,6 m centrée 3 m vers
+ * l'avant, à 2,5 m) ; le bas de l'obstacle est un peu sous la toile pour garder la caméra au-dessous.
+ */
+export const TENDELET = { demiLargeur: 2.1, arriere: 0.7, avant: 5.3, bas: 2.35, haut: 2.6 };
+
+/**
+ * Obstacle de la caméra pour le tendelet du bateau en { x, z, angle } (#521) : prisme du rectangle tourné (forme
+ * `polygone` de camera.js distancePrisme), avec sa boîte englobante. La caméra s'arrête dessous au lieu de passer à
+ * travers la toile pendant la traversée.
+ */
+export function toitDuBateau(bateau, toit = TENDELET) {
+    const coins = [[-1, toit.arriere], [1, toit.arriere], [1, toit.avant], [-1, toit.avant]].map(([cote, avant]) => {
+        const p = aBord(bateau, { cote: cote * toit.demiLargeur, avant });
+        return [p.x, p.z];
+    });
+    const xs = coins.map((c) => c[0]);
+    const zs = coins.map((c) => c[1]);
+    return {
+        id: 'ferry-tendelet',
+        min: [Math.min(...xs), toit.bas, Math.min(...zs)],
+        max: [Math.max(...xs), toit.haut, Math.max(...zs)],
+        polygone: coins,
+    };
+}

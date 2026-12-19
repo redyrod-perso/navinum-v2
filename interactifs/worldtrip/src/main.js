@@ -426,7 +426,8 @@ function entrer(exploration, monde) {
         deplacement: api.commandes.ecouter({ joystick: exploration.joystick, actif: () => !panneauOuvert(), touchesAction: [] }),
         joystick: exploration.joystick,
         camera: cameraDepart(plan.depart.angle),
-        options: () => ({ sensibilite: radiansParPixel(jeu.options.sensibilite), inverser: jeu.options.inverser }),
+        // reculMax : recul maximal du cran de qualité en cours (#521)
+        options: () => ({ sensibilite: radiansParPixel(jeu.options.sensibilite), inverser: jeu.options.inverser, reculMax: jeu.monde?.reculMax }),
         actif: () => !panneauOuvert(),
         raccourcis: {
             interagir, carnet, autour, menu, ...(jeu.monde.compagnon ? { compagnon: demanderAuCompagnon } : {}), ...(jeu.carte ? { carte: () => voirLaCarte() } : {}),

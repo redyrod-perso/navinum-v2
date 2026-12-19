@@ -24,10 +24,10 @@ import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 
 import { obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
 import {
-    TANGAGE_MAX, directionRecul, lisserMontee, lisserZoom, monteeVoulue, placerCamera, reculDepart, reculLibre, suivreRecul, tangageVue,
+    DISTANCE_MAX, TANGAGE_MAX, directionRecul, lisserMontee, lisserZoom, monteeVoulue, placerCamera, reculDepart, reculLibre, suivreRecul, tangageVue,
     visee,
 } from '../logique/camera.js';
-import { niveauEchelle, plafondIps, surveillerDebit } from '../logique/qualite.js';
+import { DEBUT_BRUME, niveauEchelle, plafondIps, reculMaximal, surveillerDebit } from '../logique/qualite.js';
 import { angleVers } from '../logique/proximite.js';
 import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../logique/trajet.js';
 import { progresModeles } from '../logique/chargement.js';
@@ -35,7 +35,7 @@ import { departDuRang } from '../logique/equipe.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination, pieceVisible } from '../logique/voyage.js';
 import { fusionnerReliefs, hauteurSol, lireTerrain } from '../logique/terrain.js';
 import { indexer } from '../logique/grille.js';
-import { aBord, lireFerry, positionBateau } from '../logique/ferry.js';
+import { aBord, lireFerry, positionBateau, TENDELET, toitDuBateau } from '../logique/ferry.js';
 import { eclat, homothetie } from '../logique/lointain.js';
 import {
     lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe, quartiersEnDetail,
@@ -487,11 +487,14 @@ export async function creerMonde(canvas, {
     let mouvementsReduits = reduit;
     let debit = surveillerDebit({ reglage: qualite, mobile });
     let effets = true;
+    /** Recul maximal de la caméra pour le cran en cours (#521) : le personnage reste net devant la brume. */
+    let reculMax = DISTANCE_MAX;
     const appliquer = (cran) => {
+        reculMax = reculMaximal(cran, plan.vue ?? 1);
         engine.setHardwareScalingLevel(niveauEchelle(cran, window.devicePixelRatio));
         const distance = cran.distance * (plan.vue ?? 1);
         camera.maxZ = distance;
-        scene.fogStart = distance * 0.45;
+        scene.fogStart = distance * DEBUT_BRUME;
         scene.fogEnd = distance;
         effets = cran.effets && !mouvementsReduits;
         if (!effets) for (const m of eaux) m.emissiveColor = Color3.Black();
@@ -530,16 +533,18 @@ export async function creerMonde(canvas, {
         racine.position.set(etat.x, etat.y, etat.z);
         racine.rotation.y = etat.angle;
         const joueur = reglagesCamera.etat();
-        zoom = lisserZoom(zoom, joueur.distance, precedente ?? 0, { reduit: mouvementsReduits });
-        // Plus on recule, plus la caméra monte (vue d'ensemble plongeante au recul maximal)
-        const vue = { ...joueur, tangage: tangageVue(joueur.tangage, zoom) };
+        zoom = lisserZoom(zoom, Math.min(joueur.distance, reculMax), precedente ?? 0, { reduit: mouvementsReduits });
+        // Plus on recule, plus la caméra monte (vue d'ensemble plongeante au recul maximal du cran)
+        const vue = { ...joueur, tangage: tangageVue(joueur.tangage, zoom, reculMax) };
+        // À bord du ferry-boat, le tendelet arrête aussi la caméra (#521)
+        const mobiles = traversee ? [toitDuBateau({ x: bateau.position.x, z: bateau.position.z, angle: bateau.rotation.y })] : [];
         // Contre un mur, la caméra monte plutôt que de se coller au dos du personnage (#518) ; le recul est toujours
         // recalculé pour le tangage affiché (jamais de mur entre la caméra et le personnage)
         const depuis = visee(etat);
         const dt = precedente ?? 0;
-        montee = lisserMontee(montee, monteeVoulue(depuis, vue, zoom, obstaclesCamera), dt, { reduit: mouvementsReduits });
+        montee = lisserMontee(montee, monteeVoulue(depuis, vue, zoom, obstaclesCamera, mobiles), dt, { reduit: mouvementsReduits });
         const cam = { ...vue, tangage: Math.min(TANGAGE_MAX, vue.tangage + montee) };
-        const voulu = reculLibre(depuis, directionRecul(cam), zoom, obstaclesCamera);
+        const voulu = reculLibre(depuis, directionRecul(cam), zoom, obstaclesCamera, mobiles);
         recul = suivreRecul(recul, voulu, zoom, dt, { reduit: mouvementsReduits });
         const { position, cible } = placerCamera(etat, cam, recul.recul);
         camera.position.set(position.x, position.y, position.z);
@@ -660,7 +665,7 @@ export async function creerMonde(canvas, {
         demarrer(sourceCommandes, cameraJoueur) {
             commandes = sourceCommandes;
             reglagesCamera = cameraJoueur;
-            zoom = cameraJoueur.etat().distance;
+            zoom = Math.min(cameraJoueur.etat().distance, reculMax);
             recul = reculDepart(zoom);
             jouer('repos');
             placer();
@@ -710,12 +715,17 @@ export async function creerMonde(canvas, {
             if (!bateau || traversee) return;
             if (trajet) finTrajet(false);
             occupe = false;
+            // L'avant du bateau dans le sens de la traversée (#521) : au retour, le passager reste à l'arrière, hors
+            // du tendelet (sinon la caméra, arrêtée par la toile, se collerait à lui)
+            bateau.rotation.y = tr.angle;
             traversee = { tr, debut: performance.now(), fin };
         },
         /** « Passer la traversée » : on descend tout de suite en face. */
         passerTraversee() {
             if (traversee) finTraversee();
         },
+        /** Recul maximal de la caméra pour le cran de qualité en cours (m, #521) : borne le zoom des commandes. */
+        get reculMax() { return reculMax; },
         /** Secondes écoulées depuis le départ de la traversée en cours, ou null (à quai). */
         get traversee() {
             return traversee ? (performance.now() - traversee.debut) / 1000 : null;
@@ -795,7 +805,9 @@ function construireBateau(scene, { coque, toile }) {
         ...[[-1.8, 1], [1.8, 1], [-1.8, 5], [1.8, 5]].map(([x, z], i) => boite(`ferry-montant-${i}`, [0.12, 2, 0.12], [x, 1.5, z])),
     ], true, true);
     bois.material = matiere('ferry-coque', coque);
-    const tendelet = boite('ferry-tendelet', [4.2, 0.08, 4.6], [0, 2.5, 3]);
+    // Mêmes cotes que l'obstacle de la caméra (src/logique/ferry.js TENDELET, #521)
+    const { demiLargeur, arriere, avant } = TENDELET;
+    const tendelet = boite('ferry-tendelet', [2 * demiLargeur, 0.08, avant - arriere], [0, 2.5, (avant + arriere) / 2]);
     tendelet.material = matiere('ferry-toile', toile);
     const pont = boite('ferry-pont', [3.6, 0.06, 10.6], [0, PONT - 0.03, 0]);
     pont.material = bois.material;
