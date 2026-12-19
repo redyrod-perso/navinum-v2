@@ -1603,7 +1603,10 @@ build qu'il n'y a qu'un `vendor-babylon-*.js` et pas d'autre gros fichier dans `
 - **Budgets par cran de qualité** : appels de dessin, triangles et mémoire des textures au plus tel seuil pour les
   crans des téléphones (`BUDGETS` de `src/logique/qualite.js` dans WorldTrip), fixés d'après les mesures avec de la
   marge, signalés par l'outil de mesure et vérifiés par un test sur les mesures de référence enregistrées
-  (`outils/mesure/reference.json`).
+  (`outils/mesure/reference.json`). Comptez la mémoire par texture de la carte graphique (`getInternalTexture()`) et
+  non par objet texture : chaque copie d'un modèle (`instantiateModelsToScene`, matières clonées) crée ses objets, qui
+  partagent la même texture (WorldTrip comptait deux fois trop au Sprint 17). Remesurez après l'arrivée des
+  personnages : leurs textures sont les mêmes dans tous les crans.
 
 #### Rendu plus réaliste d'une grande scène : réglages de WorldTrip (#520)
 
