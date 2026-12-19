@@ -3,9 +3,11 @@
  *
  * La caméra tourne autour d'un point au-dessus des épaules du personnage : `lacet` est la direction horizontale dans
  * laquelle elle regarde, `tangage` sa hauteur (0 = à l'horizontale, vers π/2 = au-dessus), `distance` son recul. Elle
- * ne passe jamais derrière un mur : son recul est raccourci jusqu'au premier obstacle sur la ligne de vue.
+ * ne passe jamais derrière un mur : son recul est raccourci jusqu'au premier obstacle (boîte, cercle ou polygone exact)
+ * sur un faisceau de cinq rayons, revient avec un délai (hystérésis), et la caméra monte si le recul devient trop court.
  */
 import { obstaclesPres } from './grille.js';
+import { dansPolygone } from './terrain.js';
 
 export const HAUTEUR_VISEE = 1.5;
 export const TANGAGE_MIN = 0.05;
@@ -85,26 +87,226 @@ export function distanceBoite(origine, direction, boite) {
 }
 
 /**
- * Recul possible sans traverser d'obstacle : `distance` voulue, raccourcie au premier obstacle moins la marge. Avec une
- * liste indexée (grille.js), seuls les obstacles à moins de `distance` du point visé sont testés.
+ * Distance parcourue depuis `origine` dans `direction` (unitaire) avant d'entrer dans le prisme vertical d'un polygone
+ * au sol (`polygone` [[x, z], …], du bas `min[1]` au haut `max[1]`, #518), ou Infinity. Le polygone exact, pas sa boîte
+ * englobante : dans une rue de biais, le point visé est souvent dans la boîte d'un immeuble sans être dans l'immeuble.
+ * Une origine déjà dans le prisme ne compte pas (comme distanceBoite).
+ */
+export function distancePrisme(origine, direction, { min, max, polygone }) {
+    // Tranche verticale [bas, haut] → intervalle [t0, t1] du rayon
+    let t0 = 0;
+    let t1 = Infinity;
+    if (Math.abs(direction.y) < 1e-9) {
+        if (origine.y < min[1] || origine.y > max[1]) return Infinity;
+    } else {
+        let a = (min[1] - origine.y) / direction.y;
+        let b = (max[1] - origine.y) / direction.y;
+        if (a > b) [a, b] = [b, a];
+        t0 = Math.max(t0, a);
+        t1 = Math.min(t1, b);
+        if (t0 > t1) return Infinity;
+    }
+    // Traversées des côtés du polygone par le rayon au sol (paramètre t du rayon 3D)
+    const traversees = [];
+    for (let i = 0, j = polygone.length - 1; i < polygone.length; j = i++) {
+        const [ax, az] = polygone[j];
+        const [bx, bz] = polygone[i];
+        const ex = bx - ax;
+        const ez = bz - az;
+        const det = direction.x * ez - direction.z * ex;
+        if (Math.abs(det) < 1e-12) continue; // côté parallèle au rayon
+        const wx = ax - origine.x;
+        const wz = az - origine.z;
+        const t = (wx * ez - wz * ex) / det;
+        const u = (wx * direction.z - wz * direction.x) / det;
+        if (t > 0 && u >= 0 && u < 1) traversees.push(t);
+    }
+    traversees.sort((p, q) => p - q);
+    let dedans = dansPolygone(origine.x, origine.z, polygone);
+    if (dedans && t0 === 0) return Infinity; // origine dans le prisme
+    let debut = 0;
+    for (const t of [...traversees, Infinity]) {
+        // Segment [debut, t] dans le polygone au sol : entrée dans le prisme s'il croise la tranche verticale
+        if (dedans && Math.max(debut, t0) <= Math.min(t, t1)) return Math.max(debut, t0) > 0 ? Math.max(debut, t0) : Infinity;
+        dedans = !dedans;
+        debut = t;
+    }
+    return Infinity;
+}
+
+/** Distance avant d'entrer dans le cylindre vertical d'un obstacle `cercle` (#518), ou Infinity (même règle). */
+export function distanceCylindre(origine, direction, { min, max, cercle }) {
+    const ox = origine.x - cercle.x;
+    const oz = origine.z - cercle.z;
+    const a = direction.x * direction.x + direction.z * direction.z;
+    const c = ox * ox + oz * oz - cercle.r * cercle.r;
+    let t0;
+    let t1;
+    if (a < 1e-12) {
+        if (c > 0) return Infinity;
+        t0 = -Infinity;
+        t1 = Infinity;
+    } else {
+        const b = ox * direction.x + oz * direction.z;
+        const disc = b * b - a * c;
+        if (disc < 0) return Infinity;
+        t0 = (-b - Math.sqrt(disc)) / a;
+        t1 = (-b + Math.sqrt(disc)) / a;
+    }
+    if (Math.abs(direction.y) < 1e-9) {
+        if (origine.y < min[1] || origine.y > max[1]) return Infinity;
+    } else {
+        let ya = (min[1] - origine.y) / direction.y;
+        let yb = (max[1] - origine.y) / direction.y;
+        if (ya > yb) [ya, yb] = [yb, ya];
+        t0 = Math.max(t0, ya);
+        t1 = Math.min(t1, yb);
+    }
+    if (t0 > t1) return Infinity;
+    return t0 > 0 ? t0 : Infinity;
+}
+
+/** Distance avant d'entrer dans un obstacle selon sa forme (polygone, cercle, boîte) ; la mer n'arrête pas la caméra. */
+export function distanceObstacle(origine, direction, o, longueur = Infinity) {
+    if (!o.min || o.mer) return Infinity;
+    if (o.polygone || o.cercle) {
+        // Rejet rapide : le rayon (jusqu'à `longueur`) ne croise pas la boîte englobante
+        if (!croiseBoite(origine, direction, o, longueur)) return Infinity;
+        return o.polygone ? distancePrisme(origine, direction, o) : distanceCylindre(origine, direction, o);
+    }
+    return distanceBoite(origine, direction, o);
+}
+
+/** Le rayon, de 0 à `longueur`, croise-t-il la boîte (min, max) ? (origine dans la boîte comprise) */
+function croiseBoite(origine, direction, { min, max }, longueur) {
+    let entree = 0;
+    let sortie = longueur;
+    const axes = ['x', 'y', 'z'];
+    for (let i = 0; i < 3; i++) {
+        const o = origine[axes[i]];
+        const d = direction[axes[i]];
+        if (Math.abs(d) < 1e-9) {
+            if (o < min[i] || o > max[i]) return false;
+            continue;
+        }
+        let t1 = (min[i] - o) / d;
+        let t2 = (max[i] - o) / d;
+        if (t1 > t2) [t1, t2] = [t2, t1];
+        entree = Math.max(entree, t1);
+        sortie = Math.min(sortie, t2);
+        if (entree > sortie) return false;
+    }
+    return true;
+}
+
+/**
+ * Demi-largeur (m) du faisceau de rayons au bout du recul (#518) : couvre le plan proche de la caméra (minZ 0,1 m,
+ * monde.js) avec de la marge, pour que le bord de l'écran ne traverse pas un mur que le rayon central évite.
+ */
+export const RAYON_FAISCEAU = 0.3;
+
+/**
+ * Recul possible sans traverser d'obstacle : `distance` voulue, raccourcie au premier obstacle moins la marge. Cinq
+ * rayons (#518) : le central et quatre qui visent les bords d'un carré de RAYON_FAISCEAU autour de la caméra, chacun
+ * ramené sur l'axe du recul. Avec une liste indexée (grille.js), seuls les obstacles à moins de `distance` du point
+ * visé sont testés.
  */
 export function reculLibre(depuis, direction, distance, obstacles) {
+    const proches = obstaclesPres(obstacles, depuis.x, depuis.z, distance + MARGE + RAYON_FAISCEAU);
     let libre = distance;
-    for (const o of obstaclesPres(obstacles, depuis.x, depuis.z, distance + MARGE)) {
-        if (!o.min) continue; // la mer n'arrête pas la caméra
-        const t = distanceBoite(depuis, direction, o);
-        if (t < libre + MARGE) libre = Math.min(libre, t - MARGE);
+    for (const rayon of faisceau(direction, distance)) {
+        for (const o of proches) {
+            const t = distanceObstacle(depuis, rayon.direction, o, (libre + MARGE) / rayon.cos) * rayon.cos;
+            if (t < libre + MARGE) libre = Math.min(libre, t - MARGE);
+        }
     }
     return Math.max(RECUL_MIN, Math.min(distance, libre));
 }
 
+/** Rayons du faisceau : { direction unitaire, cos de son écart à l'axe }. */
+function faisceau(direction, distance) {
+    // Droite et haut de la caméra (perpendiculaires à l'axe du recul)
+    let dx = -direction.z;
+    let dz = direction.x;
+    const l = Math.hypot(dx, dz);
+    if (l < 1e-6) {
+        dx = 1;
+        dz = 0;
+    } else {
+        dx /= l;
+        dz /= l;
+    }
+    const droite = { x: dx, y: 0, z: dz };
+    // Haut = droite × axe (droite est horizontale)
+    const haut = { x: -dz * direction.y, y: dz * direction.x - dx * direction.z, z: dx * direction.y };
+    const rayons = [{ direction, cos: 1 }];
+    const bout = Math.max(distance, 1e-3);
+    for (const [cote, signe] of [[droite, 1], [droite, -1], [haut, 1], [haut, -1]]) {
+        const v = {
+            x: direction.x * bout + cote.x * signe * RAYON_FAISCEAU,
+            y: direction.y * bout + cote.y * signe * RAYON_FAISCEAU,
+            z: direction.z * bout + cote.z * signe * RAYON_FAISCEAU,
+        };
+        const n = Math.hypot(v.x, v.y, v.z);
+        const u = { x: v.x / n, y: v.y / n, z: v.z / n };
+        rayons.push({ direction: u, cos: u.x * direction.x + u.y * direction.y + u.z * direction.z });
+    }
+    return rayons;
+}
+
+/** Délai (s) avant que le recul raccourci par un mur revienne, et vitesse de ce retour (par seconde) (#518). */
+export const DELAI_RETOUR = 0.5;
+export const VITESSE_RETOUR = 3;
+
 /**
- * Recul affiché, d'une image à l'autre : il se raccourcit d'un coup (jamais un mur entre la caméra et le personnage),
- * et revient en douceur (sauf mouvements réduits, où il revient aussitôt).
+ * Recul affiché, d'une image à l'autre (#518). `etat` = { recul, attente, retour } (départ : reculDepart()) ; `voulu` :
+ * reculLibre() ; `distance` : le recul choisi par le joueur (zoom lissé). Un mur raccourcit le recul d'un coup (jamais
+ * de mur entre la caméra et le personnage) ; il ne revient qu'après DELAI_RETOUR sans nouveau raccourcissement, puis en
+ * douceur (aussitôt en mouvements réduits) : le long d'une façade ou d'un coin, plus d'aller-retour du zoom. Sans mur,
+ * le recul suit le zoom du joueur sans délai.
  */
-export function lisserRecul(actuel, voulu, dt, { reduit = false } = {}) {
-    if (voulu <= actuel || reduit) return voulu;
-    return actuel + (voulu - actuel) * Math.min(1, dt * 5);
+export function suivreRecul(etat, voulu, distance, dt, { reduit = false } = {}) {
+    const gene = voulu < distance - 1e-6;
+    if (voulu <= etat.recul) {
+        return gene ? { recul: voulu, attente: DELAI_RETOUR, retour: true } : { recul: voulu, attente: 0, retour: false };
+    }
+    if (!etat.retour) return { recul: voulu, attente: 0, retour: false };
+    if (etat.attente > 0) return { ...etat, attente: Math.max(0, etat.attente - Math.max(dt, 0)) };
+    const recul = reduit ? voulu : etat.recul + (voulu - etat.recul) * Math.min(1, Math.max(dt, 0) * VITESSE_RETOUR);
+    return Math.abs(voulu - recul) < 1e-3 ? { recul: voulu, attente: 0, retour: false } : { recul, attente: 0, retour: true };
+}
+
+export function reculDepart(distance) {
+    return { recul: distance, attente: 0, retour: false };
+}
+
+/** Recul en dessous duquel la caméra monte plutôt que de se coller au dos du personnage (#518), et pas de la montée. */
+export const RECUL_COURT = 1.6;
+const PAS_MONTEE = 0.15;
+
+/**
+ * Supplément de tangage (radians, ≥ 0) qui dégage la vue quand un mur raccourcit trop le recul (#518) : la caméra monte
+ * par pas jusqu'à TANGAGE_MAX, jusqu'au premier tangage qui laisse au moins RECUL_COURT (ou le recul voulu s'il est plus
+ * court) ; sinon celui qui laisse le plus de recul. 0 si le recul est déjà assez long.
+ */
+export function monteeVoulue(depuis, camera, distance, obstacles) {
+    const assez = Math.min(distance, RECUL_COURT);
+    const recul = (tangage) => reculLibre(depuis, directionRecul({ ...camera, tangage }), distance, obstacles);
+    let meilleur = { montee: 0, recul: recul(camera.tangage) };
+    if (meilleur.recul >= assez) return 0;
+    for (let tangage = camera.tangage + PAS_MONTEE; tangage <= TANGAGE_MAX + 1e-9; tangage += PAS_MONTEE) {
+        const r = recul(tangage);
+        if (r >= assez) return tangage - camera.tangage;
+        if (r > meilleur.recul + 0.05) meilleur = { montee: tangage - camera.tangage, recul: r };
+    }
+    return meilleur.montee;
+}
+
+/** Montée affichée, lissée vers la montée voulue (~0,4 s) ; mouvements réduits : aussitôt. */
+export function lisserMontee(actuelle, voulue, dt, { reduit = false } = {}) {
+    if (reduit) return voulue;
+    const suite = actuelle + (voulue - actuelle) * Math.min(1, Math.max(dt, 0) * 6);
+    return Math.abs(voulue - suite) < 1e-3 ? voulue : suite;
 }
 
 /** Position de la caméra et point visé, pour un personnage en { x, z } et un recul donné. */

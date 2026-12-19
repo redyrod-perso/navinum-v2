@@ -23,7 +23,10 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 
 import { obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
-import { lisserRecul, lisserZoom, placerCamera, reculLibre, tangageVue, visee, directionRecul } from '../logique/camera.js';
+import {
+    TANGAGE_MAX, directionRecul, lisserMontee, lisserZoom, monteeVoulue, placerCamera, reculDepart, reculLibre, suivreRecul, tangageVue,
+    visee,
+} from '../logique/camera.js';
 import { niveauEchelle, plafondIps, surveillerDebit } from '../logique/qualite.js';
 import { angleVers } from '../logique/proximite.js';
 import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../logique/trajet.js';
@@ -508,7 +511,9 @@ export async function creerMonde(canvas, {
         lou.etat = nouveauCompagnon(etat, { obstacles, limites: plan.limites, visible: () => false });
         lou.racine.position.set(lou.etat.x, sol(lou.etat.x, lou.etat.z), lou.etat.z);
     }
-    let recul = 5;
+    /** Recul affiché (src/logique/camera.js suivreRecul, #518) et montée de la caméra quand un mur le raccourcit trop. */
+    let recul = reculDepart(5);
+    let montee = 0;
     /** Recul voulu par le joueur, lissé (#517) : la molette et le pincement par à-coups donnent un zoom fluide. */
     let zoom = 5;
     let commandes = null;
@@ -527,10 +532,16 @@ export async function creerMonde(canvas, {
         const joueur = reglagesCamera.etat();
         zoom = lisserZoom(zoom, joueur.distance, precedente ?? 0, { reduit: mouvementsReduits });
         // Plus on recule, plus la caméra monte (vue d'ensemble plongeante au recul maximal)
-        const cam = { ...joueur, tangage: tangageVue(joueur.tangage, zoom) };
-        const voulu = reculLibre(visee(etat), directionRecul(cam), zoom, obstaclesCamera);
-        recul = lisserRecul(recul, voulu, precedente ?? 0, { reduit: mouvementsReduits });
-        const { position, cible } = placerCamera(etat, cam, recul);
+        const vue = { ...joueur, tangage: tangageVue(joueur.tangage, zoom) };
+        // Contre un mur, la caméra monte plutôt que de se coller au dos du personnage (#518) ; le recul est toujours
+        // recalculé pour le tangage affiché (jamais de mur entre la caméra et le personnage)
+        const depuis = visee(etat);
+        const dt = precedente ?? 0;
+        montee = lisserMontee(montee, monteeVoulue(depuis, vue, zoom, obstaclesCamera), dt, { reduit: mouvementsReduits });
+        const cam = { ...vue, tangage: Math.min(TANGAGE_MAX, vue.tangage + montee) };
+        const voulu = reculLibre(depuis, directionRecul(cam), zoom, obstaclesCamera);
+        recul = suivreRecul(recul, voulu, zoom, dt, { reduit: mouvementsReduits });
+        const { position, cible } = placerCamera(etat, cam, recul.recul);
         camera.position.set(position.x, position.y, position.z);
         camera.setTarget(new Vector3(cible.x, cible.y, cible.z));
     }
@@ -649,8 +660,8 @@ export async function creerMonde(canvas, {
         demarrer(sourceCommandes, cameraJoueur) {
             commandes = sourceCommandes;
             reglagesCamera = cameraJoueur;
-            recul = cameraJoueur.etat().distance;
-            zoom = recul;
+            zoom = cameraJoueur.etat().distance;
+            recul = reculDepart(zoom);
             jouer('repos');
             placer();
             engine.resize();

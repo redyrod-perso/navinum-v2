@@ -15,7 +15,7 @@
  *   peut forcer le départ `DELAI_FORCER` ms après le premier « prêt ».
  */
 
-import { avancer } from './deplacement.js';
+import { avancer, degager } from './deplacement.js';
 import { ID_MISSION, cleEpreuve, missionsDuVoyage } from './missions.js';
 
 /** Variante de la partie de voyage (une mission solo a pour variante son identifiant, `[a-z0-9-]`). */
@@ -147,14 +147,17 @@ export const ECART_DEPART = 0.9;
 /**
  * Point de départ du joueur de rang `rang` (0 : celui de la scène) : à côté du départ, de part et d'autre, dans la
  * direction perpendiculaire au regard (rang 1 à droite, 2 à gauche, 3 plus loin à droite…), sans traverser un
- * obstacle (`avancer()` : il s'arrête ou glisse contre). Personne n'apparaît dans un autre.
+ * obstacle (`avancer()` : il s'arrête ou glisse contre). Personne n'apparaît dans un autre, ni dans un obstacle
+ * (`degager()`, #518).
  */
 export function departDuRang(depart, rang, obstacles, limites) {
-    if (!rang) return { ...depart };
+    // Un départ ou une arrivée posés dans un obstacle sont d'abord dégagés (#518) : sinon le personnage y reste coincé
+    const base = { ...depart, ...degager(depart, obstacles, limites) };
+    if (!rang) return base;
     const cote = rang % 2 ? 1 : -1;
     const distance = Math.ceil(rang / 2) * ECART_DEPART * cote;
     // Droite du regard (sin a, cos a) au sol : (-cos a, sin a)
-    const { x, z } = avancer(depart, { x: -Math.cos(depart.angle) * distance, z: Math.sin(depart.angle) * distance }, obstacles, limites);
+    const { x, z } = avancer(base, { x: -Math.cos(depart.angle) * distance, z: Math.sin(depart.angle) * distance }, obstacles, limites);
     return { ...depart, x, z };
 }
 

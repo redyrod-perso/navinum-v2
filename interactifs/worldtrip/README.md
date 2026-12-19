@@ -31,7 +31,8 @@ blender -b -P outils/blender/compagnon.py           # compagnon et animations �
 - **Personnage** low poly (1,7 m) aux animations glTF `repos`, `marche`, `course`, `interaction` ; son t-shirt prend la
   couleur `--nv-joueur-n` du thème choisie au menu (3 par défaut).
 - **Caméra à la 3e personne**, orientable librement, zoom borné (2 à 9 m ; 2 à 30 m depuis #517), **jamais derrière un mur** : son recul est
-  raccourci au premier obstacle sur la ligne de vue, puis revient en douceur.
+  raccourci au premier obstacle (forme exacte : boîte, cercle ou polygone) sur un faisceau de cinq rayons, revient
+  après un court délai et en douceur, et la caméra monte plutôt que de se coller au dos du personnage (#518).
 - **Commandes** :
   - ordinateur : ZQSD/WASD ou flèches (touches physiques, `KeyboardEvent.code`), Maj gauche ou droite pour courir
     (suivie par `keydown` et `keyup`), souris bouton enfoncé pour la caméra, molette pour le zoom ; touches rappelées en
@@ -893,6 +894,39 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   et monotone, mouvements réduits, pas réversibles, recul raccourci en vue d'ensemble). Manifeste **0.27.0**.
   Socle : rien.
 
+## Murs et caméra : on ne passe plus derrière un mur, plus de sauts de zoom (#518)
+
+- **Cause** : la caméra ne connaissait des bâtiments (polygones des terrains) que leur **boîte englobante**, et une
+  boîte qui contient déjà le point visé était ignorée. Dans une rue de biais, le point visé est souvent dans la boîte
+  d'un immeuble sans être dans l'immeuble : la caméra traversait alors sa façade (on voyait « derrière le mur »), et le
+  recul sautait chaque fois que le personnage entrait dans une de ces boîtes ou en sortait.
+- **Caméra** (`src/logique/camera.js`) : `distanceObstacle()` teste la **forme exacte** (prisme d'un polygone
+  `distancePrisme()`, cylindre d'un cercle `distanceCylindre()`, boîte ; rejet rapide par la boîte englobante) ;
+  `reculLibre()` lance **cinq rayons** (le central et quatre vers les bords d'un carré de 0,3 m autour de la caméra,
+  `RAYON_FAISCEAU`) : le bord de l'image ne traverse plus un mur que le rayon central évite, et le plan proche
+  (0,1 m) reste dans la marge.
+- **Recul sans aller-retour** (`suivreRecul()`, remplace `lisserRecul()`) : un mur raccourcit le recul d'un coup (jamais
+  de mur entre la caméra et le personnage), mais il ne revient qu'après **0,5 s** sans nouveau raccourcissement
+  (`DELAI_RETOUR`), puis en douceur (aussitôt en mouvements réduits) : le long d'une façade irrégulière ou à un coin, le
+  recul reste stable. Sans mur, il suit le zoom du joueur sans délai.
+- **Montée contre un mur** (`monteeVoulue()`, `lisserMontee()`) : si un mur laisse moins de 1,6 m de recul
+  (`RECUL_COURT`), la caméra monte par pas (jusqu'à `TANGAGE_MAX`) au premier tangage qui dégage la vue, en ~0,4 s ;
+  le recul est toujours recalculé pour le tangage affiché.
+- **Personnage** (`src/logique/deplacement.js`) : à chaque petit pas bloqué, `avancer()` garde, parmi le pas tourné de
+  22,5°, 45° ou 67,5° (raccourci d'autant) et ses parts en x et en z, le pas libre qui avance le plus : on **longe un
+  mur de biais** au lieu de s'y arrêter (avant, pousser à 30° contre une façade de biais bloquait net), et l'on
+  s'arrête dans un coin rentrant. `degager()` pose une arrivée **dans un obstacle** (voyage rapide, ferry-boat, départ,
+  rang à plusieurs : `departDuRang()`) sur le point libre le plus proche (jusqu'à 12 m) : on n'y reste plus coincé.
+- **Coût** : sur Marseille, 0,001 à 0,12 ms par image (recul maximal de 30 m, quartier dense) pour la caméra.
+- **Emprises** : les bâtiments sont déjà des polygones fidèles aux modèles (même emprise IGN, `outils/ign/terrain.py`),
+  les étals des halles des polygones tournés (#491) ; aucun obstacle n'a été ajouté.
+- **Tests** : `tests/murs.test.js` (point visé dans la boîte d'un immeuble de biais, prisme exact, faisceau contre un
+  mur que le rayon central évite, recul stable le long d'une façade irrégulière puis retour après le délai, montée
+  contre un muret, glissement le long d'un mur de biais, coin rentrant, pas de temps long contre un mur mince, arrivée
+  dans un obstacle ; sur les vrais terrains : parcours à pied et en courant depuis le quai, la Canebière, Noailles et
+  les halles, jamais dans un obstacle et jamais de bâtiment entre la caméra et le personnage). Manifeste **0.28.0**.
+  Socle : rien.
+
 ## Organisation
 
 ```text
@@ -908,7 +942,8 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   equipe.js       voyage à plusieurs (#406) : variante de la partie, positions (encodage, lecture, interpolation),
                   départ selon le rang, état partagé (destination, avatars, battement, proposition, « prêts »), statuts et
                   liste de l'équipe, mission de l'équipe, consignes du HUD
-  camera.js       orbite, zoom (montée en vue d'ensemble, lissage), recul sans traverser un mur (rayon contre boîtes)
+  camera.js       orbite, zoom (montée en vue d'ensemble, lissage), recul sans traverser un mur (faisceau de rayons
+                  contre boîtes, cylindres et prismes exacts, hystérésis, montée contre un mur, #518)
   qualite.js      crans, départ selon l'appareil, baisse après 3 s sous 30 i/s
   chargement.js   progression du chargement des modèles (octets, ou un pas par fichier compressé)
   commandes.js    clavier (Maj, raccourcis), pincement, molette (déplacement : api.commandes)
