@@ -44,8 +44,12 @@ import {
     HAUTEUR_TETE, arreterGuide, faireGeste, guider, nouveauCompagnon, pasCompagnon,
 } from '../logique/compagnon.js';
 import { creerVie } from './vie.js';
+import { cadence } from '../logique/personnages.js';
+import PERSONNAGES from '../personnages.json';
 
-const MODELES = ['modeles/personnage.glb', 'modeles/objets.glb'];
+/** Personnage réaliste (#519, outils/blender/humains.py) : ressource hors du build ; ses animations : src/personnages.json. */
+const MODELE_PERSONNAGE = PERSONNAGES.personnage.fichier;
+const MODELES = ['modeles/objets.glb'];
 /** Compagnon de voyage (#484), chargé avec les autres modèles quand il est là (voyage seul). */
 const MODELE_COMPAGNON = 'modeles/compagnon.glb';
 
@@ -118,7 +122,7 @@ export async function creerMonde(canvas, {
     const versionDepart = (q) => (voulus.has(q.id) ? 'detail' : 'allege');
     const urlVersion = (q, version) => ressource(version === 'detail' ? q.modele : q.allege);
     const decors = quartiers.length ? quartiers.map((q) => urlVersion(q, versionDepart(q))) : [planDeBase.modele];
-    const modeles = [...decors, ...MODELES, ...(compagnon ? [MODELE_COMPAGNON] : [])];
+    const modeles = [...decors, ressource(MODELE_PERSONNAGE), ...MODELES, ...(compagnon ? [MODELE_COMPAGNON] : [])];
     const fichiers = modeles.map(() => ({ recus: 0, total: 0, termine: false }));
     let progres = 0;
     const signaler = () => {
@@ -291,10 +295,16 @@ export async function creerMonde(canvas, {
     const animations = Object.fromEntries(perso.animationGroups.map((g) => [g.name, g]));
     for (const g of perso.animationGroups) g.stop();
     let allureJouee = null;
-    const jouer = (allure) => {
-        if (allure === allureJouee || !animations[allure]) return;
+    // Lecture à la vitesse du personnage (#519) : les pieds ne glissent pas, même joystick à moitié poussé
+    const jouer = (allure, vitesse) => {
+        if (!animations[allure]) return;
+        const ratio = cadence(allure, vitesse, PERSONNAGES.personnage.animations);
+        if (allure === allureJouee) {
+            animations[allure].speedRatio = ratio;
+            return;
+        }
         animations[allureJouee]?.stop();
-        animations[allure].start(true, 1);
+        animations[allure].start(true, ratio);
         allureJouee = allure;
     };
 
@@ -329,7 +339,7 @@ export async function creerMonde(canvas, {
             a.racine.rotation.y = p.angle;
             if (p.allure !== a.allure && a.groupes[p.allure]) {
                 a.groupes[a.allure]?.stop();
-                a.groupes[p.allure].start(true, 1);
+                a.groupes[p.allure].start(true, cadence(p.allure, 0, PERSONNAGES.personnage.animations));
                 a.allure = p.allure;
             }
             if (Boolean(p.estompe) !== a.estompe) {
@@ -592,7 +602,7 @@ export async function creerMonde(canvas, {
             const { commande, lacet, course } = commandeDeLImage(maintenant);
             const pas = pasPersonnage(etat, commande, { lacet, course, dt, obstacles, limites: plan.limites });
             Object.assign(etat, pas);
-            jouer(pas.allure);
+            jouer(pas.allure, pas.vitesse);
         }
         if (lou && traversee) {
             Object.assign(lou.etat, aBord({ x: bateau.position.x, z: bateau.position.z, angle: etat.angle }, { cote: 1.1, avant: -2.6 }));

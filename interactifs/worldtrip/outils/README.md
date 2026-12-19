@@ -6,7 +6,9 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
   apparences (`node outils/schema.js`) ; garde la déclaration `x-navinum.ressources` écrite par
   `bin/publier-ressources`.
 - `blender/` : modèles du jeu, construits par script (Blender 5.2 en ligne de commande, `commun.py` partagé) :
-  `marche.py`, `village.py`, `personnage.py`, `objets.py`, `compagnon.py` → `public/modeles/` (dans le build) ;
+  `marche.py`, `village.py`, `objets.py`, `compagnon.py` → `public/modeles/` (dans le build) ;
+  `humains.py` (humains réalistes MakeHuman / MPFB, réglages `humains.json`, captures `mocap.py` et `mocap/cmu/`,
+  #519 : installation et licences dans le README du jeu) → `ressources/modeles/` et `src/personnages.json` ;
   `marseille.py` → `ressources/` (hors Git, ci-dessous), qui appelle les scripts des monuments faits à la main
   (`monuments/<script>.py`, #490).
 - `ign/` : données de la grande scène « Marseille vers 1880 » (#486).

@@ -1368,6 +1368,13 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   derrière les façades de biais) ; recul avec hystérésis (retour après 0,5 s), montée contre un mur ; le personnage
   longe les murs de biais et une arrivée dans un obstacle est dégagée. Tests : `tests/murs.test.js`. Manifeste 0.28.0.
   **Socle : rien.**
+- **Personnages réalistes, partie 1/3 (#519)** : le personnage low poly devient un humain **MakeHuman / MPFB**
+  (`outils/blender/humains.py`, réglages versionnés ; ressources CC0 du pack MakeHuman, captures de mouvement CMU pour
+  la marche et la course, reciblées par `outils/blender/mocap.py`), même noms de matières et d'animations (apparences,
+  accessoires de 1880 et couleur du joueur inchangés), matières PBR neutres sans éclairage cuit. Ressource hors du
+  build (`modeles/personnage.glb`, 1 Mo, `api.ressources.url()`), décrite par `src/personnages.json` ; marche et course
+  jouées à la vitesse du personnage (`cadence()`, pieds sans glissement). Licences : `LICENCE-GRAPHISMES.md` du jeu.
+  Tests : `tests/personnages.test.js`. Manifeste 0.29.0. **Socle : rien.**
 
 ### Emplacement des interactifs (#116)
 

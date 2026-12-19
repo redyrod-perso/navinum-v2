@@ -1559,7 +1559,20 @@ build qu'il n'y a qu'un `vendor-babylon-*.js` et pas d'autre gros fichier dans `
 - **Mesurer** le premier affichage et les images par seconde sur un téléphone moyen, en plus de l'ordinateur.
   `Emulation.setCPUThrottlingRate` de Chrome ralentit le processeur ; Chrome sans écran (`--headless`) rend par défaut
   en logiciel (swiftshader), bien plus lent qu'un vrai processeur graphique : ses images par seconde ne disent rien.
-  Exemple complet : WorldTrip (`interactifs/worldtrip/README.md`, mesures du lot 1).
+  Exemple complet : WorldTrip (`interactifs/worldtrip/README.md`, mesures du lot 1). Pour mesurer sur le vrai
+  processeur graphique sans fenêtre (un Chrome affiché ne produit aucune image quand l'écran est verrouillé) :
+  `google-chrome --headless=new --use-angle=gl-egl --enable-gpu --ignore-gpu-blocklist`, puis vérifier le nom du
+  processeur graphique (`WEBGL_debug_renderer_info`) ; `--disable-gpu-vsync --disable-frame-rate-limit` lève le plafond
+  de 60 i/s pour voir la marge (#519).
+- **Humains réalistes** (WorldTrip, #519, chaîne réutilisable) : **MakeHuman / MPFB** (extension libre de Blender)
+  génère par script des humains squelettés depuis des réglages versionnés (`outils/blender/humains.py` et
+  `humains.json`) ; seules les ressources CC0 du pack « makehuman_system_assets » (les personnages exportés sont CC0,
+  MPFB lui-même reste un outil GPL hors du dépôt). Allégez vêtements et cheveux à un budget de triangles (Decimate),
+  gardez des **matières neutres** (pas d'occlusion cuite : la lumière du jeu éclaire le personnage) et, pour teindre
+  sans perdre le grain, une texture divisée par sa couleur moyenne multipliée par la couleur de la matière (facteur
+  glTF que le jeu change). Animations : captures **CMU** libres reciblées par `outils/blender/mocap.py` (ASF/AMC lus
+  sans greffon, cycle bouclé, sans avancer) ; jouez-les à la vitesse du personnage (foulée / durée, `cadence()` de
+  `src/logique/personnages.js`) pour que les pieds ne glissent pas. Le modèle (1 Mo) est une ressource hors du build.
 
 ### Accessibilité du canvas (règle)
 

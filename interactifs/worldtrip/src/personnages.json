@@ -1,0 +1,41 @@
+{
+  "personnage": {
+    "animations": {
+      "course": {
+        "capture": "CMU 16_46, run/jog",
+        "duree": 0.6667,
+        "foulee": 2.5426
+      },
+      "interaction": {
+        "duree": 1.0
+      },
+      "marche": {
+        "capture": "CMU 07_12, brisk walk",
+        "duree": 0.8667,
+        "foulee": 1.5989
+      },
+      "repos": {
+        "duree": 2.0
+      }
+    },
+    "fichier": "modeles/personnage.glb",
+    "hauteur": 1.59,
+    "os": 53,
+    "poids": 1043188,
+    "triangles": {
+      "casquette": 166,
+      "chapeau": 900,
+      "chaussures": 499,
+      "cheveux": 1399,
+      "foulard": 176,
+      "ombre-personnage": 14,
+      "pantalon": 856,
+      "peau": 2228,
+      "sac": 60,
+      "sourcils": 192,
+      "tablier": 422,
+      "vetement": 1744,
+      "yeux": 172
+    }
+  }
+}

@@ -198,9 +198,9 @@ test('formes : chacune est un nœud de objets.glb (le jeu le copie sur l’empla
 });
 
 test('costumes de 1880 (#493) : accessoires du personnage montrés aux seuls PNJ qui les portent, jamais au joueur', () => {
-    const glb = readFileSync(new URL('../public/modeles/personnage.glb', import.meta.url));
-    const gltf = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString('utf8'));
-    const matieres = gltf.materials.map((m) => m.name);
+    // Matières du personnage réaliste (#519) : décrites par src/personnages.json (le modèle est hors du build)
+    const personnages = JSON.parse(readFileSync(new URL('../src/personnages.json', import.meta.url), 'utf8'));
+    const matieres = Object.keys(personnages.personnage.triangles);
     for (const a of [...ACCESSOIRES, 'sac']) assert.ok(matieres.includes(a), `matière ${a} absente de personnage.glb`);
     // Le joueur (sans apparence) : ni chapeau, ni tablier… mais son t-shirt et son sac
     for (const a of ACCESSOIRES) assert.equal(pieceVisible(null, a), false, a);

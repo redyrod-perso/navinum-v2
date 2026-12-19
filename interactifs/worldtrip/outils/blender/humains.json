@@ -1,0 +1,31 @@
+{
+  "_": "Réglages des humains réalistes (#519), lus par outils/blender/humains.py. Ressources MakeHuman du pack « makehuman_system_assets » (CC0), chemins relatifs au dossier de données de MPFB. Couleurs sRGB (0-255). triangles : budget après allègement.",
+  "captures": {
+    "marche": { "asf": "07.asf", "amc": "07_12.amc", "note": "CMU 07_12, brisk walk" },
+    "course": { "asf": "16.asf", "amc": "16_46.amc", "note": "CMU 16_46, run/jog" }
+  },
+  "personnages": {
+    "personnage": {
+      "fichier": "personnage.glb",
+      "phenotype": {
+        "gender": 0.62, "age": 0.42, "muscle": 0.5, "weight": 0.45, "proportions": 0.6, "height": 0.5,
+        "cupsize": 0.5, "firmness": 0.5, "race": { "asian": 0.2, "caucasian": 0.6, "african": 0.2 }
+      },
+      "corps": { "proxy": "proxymeshes/male1591/male1591.proxy", "peau": "skins/young_caucasian_male/young_caucasian_male.mhmat", "couleur": [217, 162, 122] },
+      "yeux": { "mhclo": "eyes/low-poly/low-poly.mhclo", "texture": "eyes/materials/brown_eye.png" },
+      "sourcils": { "mhclo": "eyebrows/eyebrow001/eyebrow001.mhclo", "triangles": 200 },
+      "cheveux": { "mhclo": "hair/short02/short02.mhclo", "triangles": 1400, "couleur": [59, 42, 32] },
+      "costume": {
+        "mhclo": "clothes/male_casualsuit06/male_casualsuit06.mhclo",
+        "triangles": 2600,
+        "pieces": {
+          "vetement": { "repere": [235, 235, 235], "couleur": [255, 255, 255], "detail": false },
+          "pantalon": { "repere": [70, 100, 150], "couleur": [52, 73, 94], "detail": true }
+        }
+      },
+      "chaussures": { "mhclo": "clothes/shoes06/shoes06.mhclo", "triangles": 500, "couleur": [90, 59, 40] },
+      "chapeau": { "mhclo": "clothes/fedora01/fedora01.mhclo", "triangles": 900, "couleur": [42, 42, 48] },
+      "sac": { "couleur": [156, 107, 60] }
+    }
+  }
+}

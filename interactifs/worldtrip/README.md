@@ -17,7 +17,7 @@ images par seconde avant la suite (multijoueur, bot, missions, enseignants : tic
 npm ci && npm test && npm run build                 # logique testée, puis build commité
 blender -b -P outils/blender/marche.py              # modèle du marché     → public/modeles/marche.glb
 blender -b -P outils/blender/village.py             # village côtier       → public/modeles/village.glb
-blender -b -P outils/blender/personnage.py          # personnage et animations → public/modeles/personnage.glb
+blender -b -P outils/blender/humains.py             # humains réalistes (MPFB) → ressources/modeles/ (hors Git, #519)
 blender -b -P outils/blender/objets.py              # formes des objets    → public/modeles/objets.glb
 blender -b -P outils/blender/compagnon.py           # compagnon et animations → public/modeles/compagnon.glb
 ```
@@ -202,7 +202,7 @@ départ, ses emplacements, sa sortie et leurs chemins, et que le manifeste est �
 
 Les apparences changent les couleurs du personnage (t-shirt, pantalon, peau, cheveux) : un seul modèle de personnage.
 Costumes de 1880 (#493) : le personnage a des accessoires (chapeau, casquette, foulard, tablier : une matière chacun,
-`outils/blender/personnage.py`), cachés sauf sur les PNJ dont l'apparence les demande (`accessoires`, teinte possible
+`outils/blender/personnage.py`, depuis #519 `outils/blender/humains.py`), cachés sauf sur les PNJ dont l'apparence les demande (`accessoires`, teinte possible
 comme les autres matières) ; `sans` cache une pièce (le sac à dos des PNJ de 1880). Le joueur et les autres joueurs
 n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
 
@@ -927,6 +927,67 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   les halles, jamais dans un obstacle et jamais de bâtiment entre la caméra et le personnage). Manifeste **0.28.0**.
   Socle : rien.
 
+## Personnages réalistes, partie 1/3 : chaîne MakeHuman / MPFB et joueur (#519)
+
+Le personnage low poly (`outils/blender/personnage.py`, 284 triangles) est remplacé par un **humain réaliste** généré
+par **MakeHuman / MPFB** dans Blender, depuis des réglages versionnés. Joueur, autres joueurs, PNJ et passants (#494)
+en sont des copies, comme avant ; Lou et les niveaux de détail de la foule viennent à la partie 2, la tête de l'avatar à
+la partie 3.
+
+- **Chaîne** (`outils/blender/humains.py`, réglages `outils/blender/humains.json`) : corps MakeHuman (phénotype : genre,
+  âge, corpulence, origines), maillage simplifié `male1591`, squelette « game_engine » de MPFB (53 os), costume (t-shirt
+  et jean `male_casualsuit06`), chaussures, cheveux, sourcils et yeux ajustés par MPFB, puis **allégés** à un budget de
+  triangles par pièce ; le costume est coupé en `vetement` et `pantalon` d'après la couleur de sa texture (vote des
+  faces voisines : un logo imprimé ne change pas une face de pièce). Accessoires de 1880 tirés du corps et du costume
+  (foulard et casquette sur le crâne, tablier sur le devant) et chapeau `fedora01` de MakeHuman ; sac à dos et ombre
+  peinte dessinés par le script. Un seul maillage, une primitive par matière : **mêmes noms de matières** que
+  l'ancien personnage, si bien que les apparences (`APPARENCES`), les accessoires (`pieceVisible()`) et la couleur du
+  joueur marchent sans changement.
+- **Matières neutres**, sans éclairage cuit (ni carte d'occlusion, ni émission, ni métal) : c'est la lumière du jeu qui
+  les éclaire (#520). Peau, cheveux, sourcils et jean ont une **texture « détail »** (la texture MakeHuman divisée par
+  sa couleur moyenne, moyenne à 80 % de gris) multipliée par la couleur de la matière : teindre la peau, les cheveux ou
+  le jean garde le grain. T-shirt : couleur unie et carte de normales. Cheveux et sourcils : transparence coupée
+  (`alphaMode: MASK`). Textures JPEG (PNG pour la transparence) de 256 à 1 024 px.
+- **Animations** : `repos` (souffle, 2 s) et `interaction` (main tendue, 1 s) posées par le script ; `marche` et
+  `course` **reciblées depuis la base de captures de mouvement de CMU** (`outils/blender/mocap.py` : lecture des
+  fichiers ASF/AMC d'origine, cycle entre deux passages de la cuisse gauche le plus en avant, boucle refermée sans
+  saut, sans avancer ; pieds posés au sol). Marche : CMU 07_12 (« brisk walk ») ; course : CMU 16_46 (« run/jog »,
+  buste peu penché ; 16_55 penchait de 27°). Les mains suivent l'avant-bras.
+- **Pieds sans glissement** : `src/personnages.json` (écrit par le script) donne la foulée et la durée de chaque
+  cycle ; le jeu joue `marche` et `course` à la vitesse du personnage (`cadence()` de `src/logique/personnages.js` :
+  vitesse / (foulée / durée), bornée de 0,3 à 2,5), joystick à moitié poussé compris. Marche : 1,60 m en 0,87 s
+  (lue × 1,19 à 2,2 m/s) ; course : 2,54 m en 0,67 s (× 1,21 à 4,6 m/s). Les autres joueurs et les passants prennent
+  la cadence de leur vitesse.
+- **Ressource hors du build** : `ressources/modeles/personnage.glb` (1 043 188 octets, 760 Ko en gzip), publiée par
+  `bin/publier-ressources` et chargée par `api.ressources.url()` dans toutes les scènes ; `public/modeles/personnage.glb`
+  quitte le build (−58 Ko). 8 828 triangles dont 7 164 vus sur le joueur, 1,59 m (les accessoires cachés comptent le reste),
+  13 matières, 53 os, 4 animations.
+- **Licences** (voir `LICENCE-GRAPHISMES.md`) : modèles exportés par MakeHuman/MPFB sous **CC0** ; ressources du pack
+  « makehuman_system_assets » toutes **CC0** (corps simplifié `male1591`, peau `young_caucasian_male`, cheveux
+  `short02`, sourcils `eyebrow001`, yeux `low-poly` et `brown_eye`, costume `male_casualsuit06`, chaussures `shoes06`,
+  chapeau `fedora01`) ; captures de mouvement **CMU** (« may be copied, modified, or redistributed without
+  permission », fichiers d'origine dans `outils/mocap/cmu/`). MPFB lui-même (GPL-3.0) n'est qu'un outil de la chaîne,
+  jamais livré. Pas de Mixamo.
+- **Installer la chaîne** (une fois par machine) : extension **MPFB 2.0.18** pour Blender 5.2 (`blender
+  --online-mode --command extension install mpfb --enable`), puis le pack CC0
+  (https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html, 267 Mo) décompressé dans le
+  dossier de données de MPFB (`~/.config/blender/5.2/extensions/.user/blender_org/mpfb/data/`). Rien de cela n'est dans
+  le dépôt ; Blender 5.2.6, génération en 7 s.
+- **Régénérer** (depuis `interactifs/worldtrip`) : `blender -b --factory-startup -P outils/blender/humains.py`, puis
+  `bin/publier-ressources interactifs/worldtrip` depuis la racine du dépôt ; commiter
+  `src/personnages.json` et les deux manifestes, monter la version.
+- **Mesures** (Intel UHD ADL GT2 intégré, Chrome sur ce processeur graphique, jamais SwiftShader ; parcours fixe :
+  quai des Belges immobile, en marchant, en courant, bas de la Canebière, halles Delacroix, embarcadère du ferry-boat,
+  caméra reculée au maximum). Ordinateur 1920 × 1080, cran « haute », images non plafonnées : 141 à 254 i/s avant,
+  128 à 195 i/s après (−10 à −23 %) ; triangles des personnages 13 120 → 325 112 (la foule : ~37 personnages). Téléphone
+  approché (812 × 375, densité 3, cran « basse ») : 30 i/s tenus avant comme après, 1 % le plus lent 32 à 34 ms
+  (objectif 50 ms), temps de calcul d'une image +0,2 à +0,3 ms, mémoire des textures 0,5 → 14,5 Mo. Les niveaux de
+  détail de la partie 2 réduisent la foule.
+- **Tests** : `tests/personnages.test.js` (animations attendues, foulées, pieds sans glissement à toute vitesse,
+  matières teintes ou cachées toutes présentes, budget de 9 000 triangles vus ; sur le modèle généré, s'il est là :
+  durées des animations, matières neutres, squelette, aucune extension interdite par la CSP). Manifeste **0.29.0**.
+  Socle : rien.
+
 ## Organisation
 
 ```text
@@ -957,6 +1018,8 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
                   places à bord
   vie.js          vie de la ville (#494) : passants et mouettes selon le cran, trajets des passants, houle, pavillons,
                   vol des mouettes, fumée ; arrêt en mouvements réduits
+  personnages.js  personnages réalistes (#519) : animations attendues, cadence des cycles (pieds sans glissement)
+src/personnages.json  écrit par outils/blender/humains.py : fichier, animations (durée, foulée), triangles par matière
 src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obstacles, emplacements, texte, couleurs),
                   lu aussi par outils/blender/<id>.py (modèle et collisions ne peuvent pas diverger) ; index.js
 src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, PNJ (apparences), autres joueurs, objets, caméra, trajets,
@@ -972,7 +1035,9 @@ src/partie.js     partie solo d'une mission (api.multijoueur.partie) : démarrer
 src/groupe.js     voyage à plusieurs (#406) : écrans communs d'entrée, partie de voyage, positions des autres joueurs,
                   état partagé, statuts de l'équipe, missions de l'équipe, « prêts », vocaux (branché sur main.js)
 src/affichage/    dom (el), annonce (aria-live), theme (couleurs --nv-* pour la scène)
-outils/blender/   scripts des modèles (commun.py, marche.py, village.py, personnage.py, objets.py, compagnon.py)
+outils/blender/   scripts des modèles (commun.py, marche.py, village.py, objets.py, compagnon.py ; humains.py et
+                  mocap.py pour les humains réalistes, #519)
+outils/mocap/cmu/ captures de mouvement CMU d'origine (ASF/AMC) de la marche et de la course
 outils/schema.js  construit le configSchema du manifeste (catalogue, formes, apparences) : node outils/schema.js
 tests/fixtures/   deux configurations d'exemple (marché puis village ; village seul)
 ```
@@ -984,14 +1049,14 @@ Repère : mètres, x vers l'est, y vers le haut, z vers le sud (la mer). Babylon
 ## Graphismes
 
 Modèles construits par les scripts de `outils/blender/` (Blender 5.2, en ligne de commande), sans modèle ni texture
-tiers : licence dans `LICENCE-GRAPHISMES.md` (Marseille : d'après les données de l'IGN, voir le lot 7). Les `.blend` éventuels restent hors du dépôt (`blender/`, ignoré par
+tiers, sauf les humains réalistes (#519 : ressources MakeHuman CC0 et captures CMU, ci-dessus) : licence dans `LICENCE-GRAPHISMES.md` (Marseille : d'après les données de l'IGN, voir le lot 7). Les `.blend` éventuels restent hors du dépôt (`blender/`, ignoré par
 git). `.glb` sans compression (ni Draco, ni meshopt, ni KTX2 : la CSP l'interdit).
 
 | Fichier | Poids | Contenu |
 |---|---|---|
 | `public/modeles/marche.glb` | 261 288 octets (35 Ko en gzip) | 4 156 triangles, 31 matières, un seul maillage (un appel de dessin par matière) |
 | `public/modeles/village.glb` | 130 088 octets (18 Ko transférés en zstd) | 2 056 triangles, 27 matières, un seul maillage |
-| `public/modeles/personnage.glb` | 58 512 octets (8 Ko en gzip) | 284 triangles, 8 matières, squelette de 8 os, 4 animations (aussi pour Rosa) |
+| `ressources/modeles/personnage.glb` (hors Git, #519) | 1 043 188 octets (760 Ko en gzip) | humain MakeHuman : 8 828 triangles, 13 matières, squelette de 53 os, 4 animations (aussi pour les PNJ, les autres joueurs et les passants) ; jusqu'à 0.28.0 : `public/modeles/personnage.glb`, 284 triangles |
 | `public/modeles/compagnon.glb` | 83 032 octets (12 Ko en gzip) | 340 triangles, 9 matières, squelette de 8 os, 8 animations (#484) |
 | `public/modeles/objets.glb` | 125 600 octets | 1 820 triangles, 15 matières, une forme par nœud (les 6 `FORMES`), autour de l'origine |
 | `public/images/<forme>.svg` | moins de 1 Ko chacun | dessins des fiches et du carnet, un par forme |

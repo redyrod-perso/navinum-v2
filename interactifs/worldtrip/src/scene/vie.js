@@ -9,8 +9,10 @@
  * bougent qu'à moins de PORTEE_BATEAUX m de la caméra, et restent figés au-delà.
  */
 import { APPARENCES, pieceVisible } from '../logique/voyage.js';
+import { cadence } from '../logique/personnages.js';
+import PERSONNAGES from '../personnages.json';
 import {
-    SILHOUETTES, balancement, bouffee, claquement, foule, lireVie, passants, phaseDe, positionPassant, vitesseAnimation, vol,
+    SILHOUETTES, balancement, bouffee, claquement, foule, lireVie, passants, phaseDe, positionPassant, vitesseSilhouette, vol,
 } from '../logique/vie.js';
 
 // Classes du moteur, données par monde.js (`babylon`) : ce module n'importe rien de @babylonjs, si bien que le morceau
@@ -146,7 +148,8 @@ export function creerVie(scene, { plan, perso, sol, lineaire, decors = [], babyl
         fusion.isVisible = false; // seules ses instances se voient
         const groupes = Object.fromEntries(copie.animationGroups.map((g) => [g.name.split('-').pop(), g]));
         for (const g of copie.animationGroups) g.stop();
-        return { s, fusion, groupes, joue: null, vitesse: vitesseAnimation(s) };
+        // Pieds sans glisser (#519) : cadence de la capture de marche à la vitesse de la silhouette
+        return { s, fusion, groupes, joue: null, vitesse: cadence('marche', vitesseSilhouette(s), PERSONNAGES.personnage.animations) };
     }) : [];
     const noeudsPassants = [];
     const nouveauPassant = (i, p) => {

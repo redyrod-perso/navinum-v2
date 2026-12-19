@@ -1,0 +1,540 @@
+"""
+Humains réalistes de WorldTrip (#519), générés par MakeHuman / MPFB dans Blender, depuis des réglages versionnés.
+
+    blender -b -P outils/blender/humains.py                 # depuis interactifs/worldtrip : tous les personnages
+    blender -b -P outils/blender/humains.py -- personnage   # un seul (clé de outils/blender/humains.json)
+
+→ ressources/modeles/<fichier>.glb (hors Git, publié par bin/publier-ressources) et src/personnages.json (versionné :
+animations, foulées, triangles, matières, lus par le jeu et par les tests).
+
+Prérequis (README du jeu, « Humains réalistes ») : l'extension MPFB de Blender et le pack de ressources CC0
+« makehuman_system_assets » dans son dossier de données ; les captures de mouvement CMU dans outils/mocap/cmu/.
+
+- Corps : maillage simplifié MakeHuman (proxy) déformé par le squelette « game_engine » de MPFB (53 os) ; vêtements,
+  cheveux, sourcils et chaussures ajustés par MPFB puis allégés (budget de triangles des réglages).
+- Matières **neutres** (aucun éclairage cuit, pas de carte d'occlusion) : la lumière du jeu les éclaire. Noms repris
+  du personnage précédent (outils/blender/personnage.py), que le jeu teinte : `peau`, `cheveux`, `vetement`,
+  `pantalon`, `chaussures`, `yeux`, `sourcils`, `sac`, `ombre-personnage` et les accessoires de 1880 (`chapeau`,
+  `casquette`, `foulard`, `tablier`), cachés par le jeu sauf sur les PNJ qui les portent. Une texture « détail » est
+  la texture MakeHuman divisée par sa couleur moyenne (moyenne ramenée à 80 % de gris) : la couleur vient du facteur de
+  la matière, que le jeu change (avatar, apparences) sans perdre le grain de la peau ou du tissu.
+- Animations glTF : `repos` et `interaction` posées ici ; `marche` et `course` reciblées depuis la base CMU
+  (outils/blender/mocap.py), en boucle propre, sans avancer : le jeu règle leur vitesse sur celle du personnage
+  (foulée / durée dans src/personnages.json), les pieds ne glissent pas.
+- Ombre peinte (disque sous les pieds) gardée pour les crans sans ombres portées.
+"""
+import json
+import math
+import os
+import sys
+
+import addon_utils
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Vector
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ICI)
+import mocap  # noqa: E402
+
+JEU = os.path.dirname(os.path.dirname(ICI))
+SORTIE = os.path.join(JEU, 'ressources', 'modeles')
+METADONNEES = os.path.join(JEU, 'src', 'personnages.json')
+CAPTURES = os.path.join(JEU, 'outils', 'mocap', 'cmu')
+IPS = 30  # images par seconde des animations
+
+addon_utils.enable('bl_ext.blender_org.mpfb', default_set=True)
+from bl_ext.blender_org.mpfb.services.humanservice import HumanService  # noqa: E402
+from bl_ext.blender_org.mpfb.services.locationservice import LocationService  # noqa: E402
+
+DONNEES = LocationService.get_user_data()
+REGLAGES = json.load(open(os.path.join(ICI, 'humains.json'), encoding='utf-8'))
+
+# Squelette CMU → squelette « game_engine » de MPFB (les mains suivent l'avant-bras : celles de la capture s'ouvrent en
+# griffe sur ce squelette)
+CORRESPONDANCE = {
+    'pelvis': 'root', 'spine_01': 'lowerback', 'spine_02': 'upperback', 'spine_03': 'thorax', 'neck_01': 'lowerneck',
+    'head': 'head', 'clavicle_l': 'lclavicle', 'upperarm_l': 'lhumerus', 'lowerarm_l': 'lradius',
+    'clavicle_r': 'rclavicle', 'upperarm_r': 'rhumerus', 'lowerarm_r': 'rradius',
+    'thigh_l': 'lfemur', 'calf_l': 'ltibia', 'foot_l': 'lfoot', 'ball_l': 'ltoes',
+    'thigh_r': 'rfemur', 'calf_r': 'rtibia', 'foot_r': 'rfoot', 'ball_r': 'rtoes',
+}
+
+
+# --- Outils -----------------------------------------------------------------------------------------------------------
+
+def lineaire(rgb):
+    return tuple(((c / 255) / 12.92 if c / 255 <= 0.04045 else ((c / 255 + 0.055) / 1.055) ** 2.4) for c in rgb) + (1.0,)
+
+
+def chemin(relatif):
+    return os.path.join(DONNEES, relatif)
+
+
+def triangles(obj):
+    return sum(len(p.vertices) - 2 for p in obj.data.polygons)
+
+
+def figer(obj, budget=None):
+    """Applique masques et allègement (Decimate) en gardant les poids des os ; le squelette reste en modificateur."""
+    armature = next((m for m in obj.modifiers if m.type == 'ARMATURE'), None)
+    if armature:
+        armature.show_viewport = False
+    if budget and triangles(obj) > budget:
+        dec = obj.modifiers.new('alleger', 'DECIMATE')
+        dec.ratio = budget / triangles(obj)
+    dg = bpy.context.evaluated_depsgraph_get()
+    donnees = bpy.data.meshes.new_from_object(obj.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
+    if obj.data.shape_keys:
+        obj.shape_key_clear()
+    obj.data = donnees
+    for m in list(obj.modifiers):
+        if m.type != 'ARMATURE':
+            obj.modifiers.remove(m)
+    if armature:
+        armature.show_viewport = True
+    for p in obj.data.polygons:
+        p.use_smooth = True
+    return obj
+
+
+def image_detail(source, taille, nom, alpha=False):
+    """
+    Texture « détail » : la texture source réduite, divisée par sa couleur moyenne (moyenne → 80 % de gris), pour que
+    la couleur vienne du facteur de la matière. `alpha` : garde la transparence (cheveux, sourcils), PNG ; sinon JPEG.
+    """
+    img = bpy.data.images.load(source)
+    img.scale(taille, taille)
+    px = np.array(img.pixels[:], dtype=np.float32).reshape(taille, taille, 4)
+    pleins = px[..., 3] > 0.5 if alpha else np.ones(px.shape[:2], bool)
+    moyenne = px[pleins][:, :3].mean(axis=0)
+    px[..., :3] = np.clip(px[..., :3] / np.maximum(moyenne, 1e-3) * 0.8, 0, 1)
+    if not alpha:
+        px[..., 3] = 1
+    sortie = bpy.data.images.new(nom, taille, taille, alpha=alpha)
+    sortie.pixels[:] = px.ravel()
+    sortie.file_format = 'PNG' if alpha else 'JPEG'
+    sortie.pack()
+    bpy.data.images.remove(img)
+    return sortie
+
+
+def image_brute(source, taille, nom, couleur=True):
+    """Texture source réduite telle quelle (yeux, cartes de normales : `couleur=False`)."""
+    img = bpy.data.images.load(source)
+    img.scale(taille, taille)
+    sortie = bpy.data.images.new(nom, taille, taille, alpha=False, is_data=not couleur)
+    sortie.pixels[:] = img.pixels[:]
+    if not couleur:
+        sortie.colorspace_settings.name = 'Non-Color'
+    sortie.file_format = 'JPEG'
+    sortie.pack()
+    bpy.data.images.remove(img)
+    return sortie
+
+
+def matiere(nom, couleur, *, detail=None, normale=None, rugosite=0.8, masque=False):
+    """
+    Matière PBR neutre : couleur (facteur, sRGB), texture détail multipliée, carte de normales ; `masque` : transparence
+    coupée à 50 % (alphaMode MASK de glTF). Ni métal, ni émission, ni occlusion.
+    """
+    m = bpy.data.materials.new(nom)
+    m.use_nodes = True
+    n = m.node_tree.nodes
+    liens = m.node_tree.links
+    bsdf = n.get('Principled BSDF')
+    bsdf.inputs['Roughness'].default_value = rugosite
+    bsdf.inputs['Metallic'].default_value = 0.0
+    if detail is not None:
+        tex = n.new('ShaderNodeTexImage')
+        tex.image = detail
+        mult = n.new('ShaderNodeMix')
+        mult.data_type = 'RGBA'
+        mult.blend_type = 'MULTIPLY'
+        mult.inputs['Factor'].default_value = 1.0
+        liens.new(tex.outputs['Color'], mult.inputs[6])
+        mult.inputs[7].default_value = lineaire(couleur)
+        liens.new(mult.outputs[2], bsdf.inputs['Base Color'])
+        if masque:
+            arrondi = n.new('ShaderNodeMath')
+            arrondi.operation = 'ROUND'
+            liens.new(tex.outputs['Alpha'], arrondi.inputs[0])
+            liens.new(arrondi.outputs[0], bsdf.inputs['Alpha'])
+    else:
+        bsdf.inputs['Base Color'].default_value = lineaire(couleur)
+    if normale is not None:
+        tex = n.new('ShaderNodeTexImage')
+        tex.image = normale
+        carte = n.new('ShaderNodeNormalMap')
+        liens.new(tex.outputs['Color'], carte.inputs['Color'])
+        liens.new(carte.outputs['Normal'], bsdf.inputs['Normal'])
+    return m
+
+
+def mettre(obj, mat):
+    obj.data.materials.clear()
+    obj.data.materials.append(mat)
+
+
+def texture_de(mhmat, cle):
+    """Fichier de texture `cle` (diffuseTexture, normalmapTexture…) d'un .mhmat, ou None."""
+    dossier = os.path.dirname(mhmat)
+    for ligne in open(mhmat, encoding='utf-8', errors='replace'):
+        mots = ligne.split()
+        if len(mots) >= 2 and mots[0] == cle:
+            f = os.path.join(dossier, mots[1])
+            return f if os.path.exists(f) else None
+    return None
+
+
+def mhmat_de(mhclo):
+    dossier = os.path.dirname(mhclo)
+    for ligne in open(mhclo, encoding='utf-8', errors='replace'):
+        mots = ligne.split()
+        if len(mots) >= 2 and mots[0] == 'material':
+            return os.path.normpath(os.path.join(dossier, mots[1]))
+    return os.path.splitext(mhclo)[0] + '.mhmat'
+
+
+def separer_par_couleur(obj, pieces, diffuse):
+    """Coupe le costume en pièces (`vetement`, `pantalon`…) : couleur de la texture au centre UV de chaque face, la plus
+    proche du `repere` de chaque pièce. Rend { pièce: objet }."""
+    img = bpy.data.images.load(diffuse)
+    l, h = img.size
+    px = np.array(img.pixels[:], dtype=np.float32).reshape(h, l, 4)
+    uv = obj.data.uv_layers.active.data
+    reperes = {nom: np.array(p['repere']) / 255 for nom, p in pieces.items()}
+    noms = list(pieces)
+    choix = []
+    for poly in obj.data.polygons:
+        u = sum(uv[i].uv.x for i in poly.loop_indices) / poly.loop_total
+        v = sum(uv[i].uv.y for i in poly.loop_indices) / poly.loop_total
+        c = px[min(h - 1, max(0, int(v * h))), min(l - 1, max(0, int(u * l))), :3]
+        choix.append(min(noms, key=lambda nom: float(((c - reperes[nom]) ** 2).sum())))
+    bpy.data.images.remove(img)
+    # Vote des faces voisines (3 passes) : un motif imprimé (logo) ne fait pas changer une face de pièce
+    voisins = [set() for _ in obj.data.polygons]
+    par_arete = {}
+    for poly in obj.data.polygons:
+        for k in poly.edge_keys:
+            par_arete.setdefault(k, []).append(poly.index)
+    for faces in par_arete.values():
+        for a in faces:
+            voisins[a].update(f for f in faces if f != a)
+    for _ in range(3):
+        nouveau = list(choix)
+        for i, vs in enumerate(voisins):
+            if vs:
+                votes = [choix[j] for j in vs] + [choix[i]]
+                nouveau[i] = max(set(votes), key=votes.count)
+        choix = nouveau
+    resultat = {}
+    for nom in noms:
+        copie = obj.copy()
+        copie.data = obj.data.copy()
+        bpy.context.scene.collection.objects.link(copie)
+        bm = bmesh.new()
+        bm.from_mesh(copie.data)
+        bm.faces.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if choix[f.index] != nom], context='FACES')
+        bm.to_mesh(copie.data)
+        bm.free()
+        copie.name = nom
+        resultat[nom] = copie
+    bpy.data.objects.remove(obj)
+    return resultat
+
+
+def coquille(source, garder, epaisseur, nom):
+    """Copie des faces de `source` retenues par `garder(centre, normale)`, gonflées de `epaisseur` m le long des
+    normales : foulard ou calotte de casquette (sur la tête), tablier (sur le costume). Poids des os copiés."""
+    copie = source.copy()
+    copie.data = source.data.copy()
+    bpy.context.scene.collection.objects.link(copie)
+    bm = bmesh.new()
+    bm.from_mesh(copie.data)
+    bm.normal_update()
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if not garder(f.calc_center_median(), f.normal)], context='FACES')
+    for v in bm.verts:
+        v.co += v.normal * epaisseur
+    bm.to_mesh(copie.data)
+    bm.free()
+    copie.name = nom
+    return copie
+
+
+def objet_rigide(nom, bm, os_, armature):
+    """Maillage `bm` attaché à un seul os (poids 1)."""
+    donnees = bpy.data.meshes.new(nom)
+    bm.to_mesh(donnees)
+    bm.free()
+    obj = bpy.data.objects.new(nom, donnees)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.vertex_groups.new(name=os_).add(range(len(donnees.vertices)), 1.0, 'REPLACE')
+    obj.parent = armature
+    obj.modifiers.new('squelette', 'ARMATURE').object = armature
+    return obj
+
+
+# --- Génération d'un personnage -------------------------------------------------------------------------------------
+
+def generer(cle, r):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable('bl_ext.blender_org.mpfb', default_set=True)
+    bpy.context.scene.render.fps = IPS
+    info = {
+        'phenotype': r['phenotype'], 'rig': 'game_engine', 'proxy': r['corps']['proxy'],
+        'eyes': r['yeux']['mhclo'], 'eyebrows': r['sourcils']['mhclo'], 'eyelashes': '', 'hair': r['cheveux']['mhclo'],
+        'teeth': '', 'tongue': '', 'clothes': [r['costume']['mhclo'], r['chaussures']['mhclo']]
+        + ([r['chapeau']['mhclo']] if 'chapeau' in r else []),
+        'skin_mhmat': r['corps']['peau'], 'skin_material_type': 'MAKESKIN', 'eyes_material_type': 'MAKESKIN',
+        'clothes_material_type': 'MAKESKIN', 'targets': [], 'name': cle,
+    }
+    reglage = HumanService.get_default_deserialization_settings()
+    reglage['subdiv_levels'] = 0
+    base = HumanService.deserialize_from_dict(info, reglage)
+    armature = base.parent
+    armature.name = cle
+    nom_de = {
+        os.path.splitext(os.path.basename(r['corps']['proxy']))[0]: 'peau',
+        os.path.splitext(os.path.basename(r['yeux']['mhclo']))[0]: 'yeux',
+        os.path.splitext(os.path.basename(r['sourcils']['mhclo']))[0]: 'sourcils',
+        os.path.splitext(os.path.basename(r['cheveux']['mhclo']))[0]: 'cheveux',
+        os.path.splitext(os.path.basename(r['costume']['mhclo']))[0]: 'costume',
+        os.path.splitext(os.path.basename(r['chaussures']['mhclo']))[0]: 'chaussures',
+    }
+    if 'chapeau' in r:
+        nom_de[os.path.splitext(os.path.basename(r['chapeau']['mhclo']))[0]] = 'chapeau'
+    pieces = {}
+    for obj in [o for o in bpy.data.objects if o.type == 'MESH']:
+        if obj is base:
+            continue
+        cle_piece = next((v for k, v in nom_de.items() if obj.name.endswith('.' + k) or obj.name == k), None)
+        if cle_piece is None:
+            bpy.data.objects.remove(obj)
+            continue
+        pieces[cle_piece] = obj
+    bpy.data.objects.remove(base)
+
+    # Allègement et matières
+    budget = {'sourcils': r['sourcils'].get('triangles'), 'cheveux': r['cheveux'].get('triangles'),
+              'costume': r['costume'].get('triangles'), 'chaussures': r['chaussures'].get('triangles'),
+              'chapeau': r.get('chapeau', {}).get('triangles')}
+    for k, obj in pieces.items():
+        figer(obj, budget.get(k))
+        obj.name = k
+
+    peau = r['corps']
+    mettre(pieces['peau'], matiere('peau', peau['couleur'], rugosite=0.6,
+                                   detail=image_detail(texture_de(chemin(peau['peau']), 'diffuseTexture'), 1024, 'peau')))
+    mettre(pieces['yeux'], matiere('yeux', [255, 255, 255], rugosite=0.3,
+                                   detail=image_brute(chemin(r['yeux']['texture']), 256, 'yeux')))
+    mhmat = mhmat_de(chemin(r['sourcils']['mhclo']))
+    mettre(pieces['sourcils'], matiere('sourcils', r['cheveux']['couleur'], rugosite=0.7, masque=True,
+                                       detail=image_detail(texture_de(mhmat, 'diffuseTexture'), 256, 'sourcils', alpha=True)))
+    mhmat = mhmat_de(chemin(r['cheveux']['mhclo']))
+    mettre(pieces['cheveux'], matiere('cheveux', r['cheveux']['couleur'], rugosite=0.55, masque=True,
+                                      detail=image_detail(texture_de(mhmat, 'diffuseTexture'), 512, 'cheveux', alpha=True)))
+    mhmat = mhmat_de(chemin(r['chaussures']['mhclo']))
+    normale = texture_de(mhmat, 'normalmapTexture')
+    mettre(pieces['chaussures'], matiere('chaussures', r['chaussures']['couleur'], rugosite=0.6,
+                                         normale=image_brute(normale, 256, 'chaussures-n', couleur=False) if normale else None))
+    if 'chapeau' in pieces:
+        mettre(pieces['chapeau'], matiere('chapeau', r['chapeau']['couleur'], rugosite=0.9))
+
+    mhmat = mhmat_de(chemin(r['costume']['mhclo']))
+    diffuse = texture_de(mhmat, 'diffuseTexture')
+    normale = texture_de(mhmat, 'normalmapTexture')
+    carte = image_brute(normale, 512, 'costume-n', couleur=False) if normale else None
+    detail = image_detail(diffuse, 1024, 'costume') if any(p.get('detail') for p in r['costume']['pieces'].values()) else None
+    morceaux = separer_par_couleur(pieces.pop('costume'), r['costume']['pieces'], diffuse)
+    for nom, obj in morceaux.items():
+        p = r['costume']['pieces'][nom]
+        mettre(obj, matiere(nom, p['couleur'], rugosite=0.85, normale=carte, detail=detail if p.get('detail') else None))
+        pieces[nom] = obj
+
+    # Accessoires de 1880 tirés du corps et du costume (une matière chacun, cachés par le jeu sauf sur les PNJ qui les
+    # portent) : foulard et calotte de la casquette sur le crâne, tablier sur le devant du costume
+    corps = pieces['peau']
+    zs = [v.co.z for v in corps.data.vertices]
+    sommet = max(zs)
+    front = sommet - 0.115  # ligne des sourcils, à peu près
+    tete = lambda c, n: c.z > front and not (c.y < -0.06 and c.z < sommet - 0.06)  # noqa: E731
+    pieces['foulard'] = coquille(corps, tete, 0.018, 'foulard')
+    mettre(pieces['foulard'], matiere('foulard', [196, 72, 52], rugosite=0.9))
+    pieces['casquette'] = coquille(corps, lambda c, n: c.z > front + 0.025, 0.014, 'casquette')
+    bm = bmesh.new()
+    bmesh.ops.create_circle(bm, cap_ends=True, segments=12, radius=0.085)
+    for v in bm.verts:
+        v.co.y = -abs(v.co.y)  # demi-disque devant
+        v.co += Vector((0, -0.075, front + 0.03))
+    visiere = objet_rigide('visiere', bm, 'head', armature)
+    mettre(pieces['casquette'], matiere('casquette', [30, 35, 50], rugosite=0.9))
+    visiere.data.materials.append(pieces['casquette'].data.materials[0])
+    taille = min(zs) + (sommet - min(zs)) * 0.74
+    hanche = min(zs) + (sommet - min(zs)) * 0.58
+    tablier = lambda c, n: n.y < -0.35 and 0.5 < c.z < taille and abs(c.x) < (0.12 if c.z > hanche else 0.19)  # noqa: E731
+    mat_tablier = matiere('tablier', [238, 234, 222], rugosite=0.9)
+    for k in ('vetement', 'pantalon'):
+        mettre(coquille(pieces[k], tablier, 0.012, f'tablier-{k}'), mat_tablier)
+
+    # Sac à dos du voyageur (caché par le jeu sur les PNJ de 1880), attaché au haut du dos
+    dos = max(v.co.y for v in corps.data.vertices if 1.15 < v.co.z < 1.4)
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1)
+    for v in bm.verts:
+        v.co = Vector((v.co.x * 0.3, v.co.y * 0.13, v.co.z * 0.36)) + Vector((0, dos + 0.07, sommet * 0.73))
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.03, segments=2, affect='EDGES')
+    sac = objet_rigide('sac', bm, 'spine_03', armature)
+    sac.data.materials.append(matiere('sac', r['sac']['couleur'], rugosite=0.85))
+
+    # Ombre peinte sous les pieds (suit la racine)
+    bm = bmesh.new()
+    bmesh.ops.create_circle(bm, cap_ends=True, segments=16, radius=0.38)
+    for v in bm.verts:
+        v.co.z = 0.006
+    ombre = objet_rigide('ombre', bm, 'Root', armature)
+    ombre.data.materials.append(matiere('ombre-personnage', [180, 157, 120], rugosite=1.0))
+
+    # Un seul maillage déformé par le squelette (une primitive glTF par matière)
+    maillages = [o for o in bpy.data.objects if o.type == 'MESH']
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in maillages:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = corps
+    bpy.ops.object.join()
+    corps = bpy.context.active_object
+    corps.name = 'corps'
+    for m in list(corps.modifiers):
+        if m.type == 'ARMATURE':
+            m.object = armature
+    tri_par_matiere = {}
+    for p in corps.data.polygons:
+        nom = corps.data.materials[p.material_index].name
+        tri_par_matiere[nom] = tri_par_matiere.get(nom, 0) + len(p.vertices) - 2
+
+    animations = animer(armature)
+    return armature, corps, animations, tri_par_matiere, sommet
+
+
+# --- Animations -----------------------------------------------------------------------------------------------------
+
+def nouvelle_action(armature, nom):
+    armature.animation_data_create()
+    action = bpy.data.actions.new(nom)
+    action.use_fake_user = True
+    armature.animation_data.action = action
+    for p in armature.pose.bones:
+        p.rotation_mode = 'QUATERNION'
+        p.rotation_quaternion = (1, 0, 0, 0)
+        p.location = (0, 0, 0)
+    return action
+
+
+def cles(armature, image, locales):
+    for nom, q in locales.items():
+        pb = armature.pose.bones[nom]
+        pb.rotation_quaternion = q
+        pb.keyframe_insert('rotation_quaternion', frame=image)
+
+
+def pieds(armature):
+    """Hauteur du plus bas des deux pieds (cheville et bout), pose en cours."""
+    bpy.context.view_layer.update()
+    pb = armature.pose.bones
+    return min((armature.matrix_world @ pb[n].head).z for n in ('foot_l', 'foot_r', 'ball_l', 'ball_r'))
+
+
+def animer(armature):
+    """Actions `repos`, `interaction` (posées), `marche` et `course` (captures CMU). Rend leurs métadonnées."""
+    meta = {}
+    au_repos = pieds(armature)
+    bras_bas = {
+        'upperarm_l': Vector((0.16, 0.02, -1)), 'lowerarm_l': Vector((0.08, -0.12, -1)),
+        'upperarm_r': Vector((-0.16, 0.02, -1)), 'lowerarm_r': Vector((-0.08, -0.12, -1)),
+    }
+
+    # Repos : bras le long du corps, souffle (2 s)
+    nouvelle_action(armature, 'repos')
+    for image, v in ((0, 0), (30, 1), (60, 0)):
+        cles(armature, image, mocap.poser(armature, bras_bas, {'spine_03': ('X', -0.025 * v), 'head': ('X', 0.03 * v)}))
+    meta['repos'] = {'duree': 2.0}
+
+    # Interaction : main droite tendue vers l'avant (examiner, saluer), petit signe de tête (1 s, une fois)
+    nouvelle_action(armature, 'interaction')
+    tendu = dict(bras_bas, upperarm_r=Vector((-0.15, -0.85, -0.4)), lowerarm_r=Vector((-0.1, -1, 0.05)))
+    for image, pose, tete in ((0, bras_bas, 0), (8, tendu, 0.15), (20, tendu, 0.15), (30, bras_bas, 0)):
+        cles(armature, image, mocap.poser(armature, pose, {'head': ('X', tete)}))
+    meta['interaction'] = {'duree': 1.0}
+
+    # Marche et course : captures CMU reciblées
+    for nom, capture in REGLAGES['captures'].items():
+        asf = mocap.lire_asf(os.path.join(CAPTURES, capture['asf']))
+        images = mocap.lire_amc(os.path.join(CAPTURES, capture['amc']))
+        debut, fin, foulee, avant = mocap.cycle(asf, images)
+        jambe_src = (asf['os']['lfemur']['longueur'] + asf['os']['ltibia']['longueur']) * asf['unite']
+        b = armature.data.bones
+        echelle = (b['thigh_l'].length + b['calf_l'].length) / jambe_src
+        duree = (fin - debut) / 120
+        n = max(8, round(duree * IPS))
+        decalage = 0.0
+        for _ in range(2):  # 2e passage : pieds posés au sol (le plus bas des pieds à sa hauteur au repos)
+            action = nouvelle_action(armature, nom)
+            mocap.recibler(armature, asf, images, CORRESPONDANCE, debut, fin, avant, images_cible=n,
+                           echelle=echelle, action=action, decalage=decalage)
+            plus_bas = min(pieds_a(armature, i) for i in range(n + 1))
+            if abs(plus_bas - au_repos) < 0.004:
+                break
+            bpy.data.actions.remove(action)
+            decalage += au_repos - plus_bas
+        meta[nom] = {'duree': round(n / IPS, 4), 'foulee': round(foulee * echelle, 4), 'capture': capture['note']}
+    armature.animation_data.action = None
+    for p in armature.pose.bones:
+        p.rotation_quaternion = (1, 0, 0, 0)
+        p.location = (0, 0, 0)
+    return meta
+
+
+def pieds_a(armature, image):
+    bpy.context.scene.frame_set(image)
+    return pieds(armature)
+
+
+# --- Export ---------------------------------------------------------------------------------------------------------
+
+def exporter(fichier):
+    os.makedirs(SORTIE, exist_ok=True)
+    cible = os.path.join(SORTIE, fichier)
+    bpy.ops.export_scene.gltf(
+        filepath=cible, export_format='GLB', export_yup=True, export_apply=False, export_animations=True,
+        export_animation_mode='ACTIONS', export_optimize_animation_size=True, export_draco_mesh_compression_enable=False,
+        export_cameras=False, export_lights=False, export_morph=False, export_image_format='JPEG',
+        export_jpeg_quality=85,
+    )
+    return os.path.getsize(cible)
+
+
+def main():
+    demandes = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else list(REGLAGES['personnages'])
+    meta = json.load(open(METADONNEES, encoding='utf-8')) if os.path.exists(METADONNEES) else {}
+    for cle in demandes:
+        r = REGLAGES['personnages'][cle]
+        armature, corps, animations, tri, hauteur = generer(cle, r)
+        armature.name = 'personnage'
+        poids = exporter(r['fichier'])
+        meta[cle] = {
+            'fichier': f"modeles/{r['fichier']}",
+            'hauteur': round(hauteur, 3),
+            'animations': animations,
+            'triangles': tri,
+            'os': len(armature.data.bones),
+            'poids': poids,
+        }
+        print(f"{r['fichier']} : {poids} octets, {sum(tri.values())} triangles, {meta[cle]['animations']}")
+    with open(METADONNEES, 'w', encoding='utf-8') as f:
+        json.dump(meta, f, ensure_ascii=False, indent=2, sort_keys=True)
+        f.write('\n')
+
+
+main()
