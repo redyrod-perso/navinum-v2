@@ -124,14 +124,14 @@
           "sha256": "2b10f0985a70034ccccf0aed87eedbbfc83927794fd89543e8ac3c855a05e995"
         },
         "modeles/marseille-q1-allege.glb": {
-          "fichier": "marseille-q1-allege-9246fa20.glb",
-          "taille": 3302772,
-          "sha256": "9246fa20ece8fec0d8473291f9e1d30bbcedd92515be34e203997e75d83878d5"
+          "fichier": "marseille-q1-allege-ca789a5a.glb",
+          "taille": 3302708,
+          "sha256": "ca789a5a4b7be313739818213ca7b556e12a9856d2d5ddb577c95d7b2de357f1"
         },
         "modeles/marseille-q1.glb": {
-          "fichier": "marseille-q1-435b3c34.glb",
-          "taille": 9266768,
-          "sha256": "435b3c34e3c3a5c573d1a0428a7efc84ee1712f375fe0481619547015e37365b"
+          "fichier": "marseille-q1-6acb3b9b.glb",
+          "taille": 9286904,
+          "sha256": "6acb3b9bfb04d08ad1d876cd543251e349e4e9c675a30d147b0135c2d9c29085"
         },
         "modeles/marseille-q2-allege.glb": {
           "fichier": "marseille-q2-allege-ba999749.glb",
@@ -139,19 +139,19 @@
           "sha256": "ba999749885b2e3f8a5360083e1c6f1b726a6de2ae79a43c5b418ac69604413e"
         },
         "modeles/marseille-q2.glb": {
-          "fichier": "marseille-q2-98b40591.glb",
-          "taille": 6474476,
-          "sha256": "98b405919c303ae1cfbca8e35ca23bf92afb8e8fc090c74feb661f74231352ef"
+          "fichier": "marseille-q2-da0550b1.glb",
+          "taille": 6474468,
+          "sha256": "da0550b16b1555c9847b9e55a2542eb13ce024c8573883d816fa33aaff419e6d"
         },
         "modeles/marseille-q3-allege.glb": {
-          "fichier": "marseille-q3-allege-4d109668.glb",
+          "fichier": "marseille-q3-allege-e6846b34.glb",
           "taille": 728696,
-          "sha256": "4d109668b5b7d6fada448e72fc1c875d3b6c6c1a47ae84b49b93e599dd562ff8"
+          "sha256": "e6846b341f4e691734d9a1717743f5841827575f9dbec64afc198c1c79b86c12"
         },
         "modeles/marseille-q3.glb": {
-          "fichier": "marseille-q3-c011f274.glb",
+          "fichier": "marseille-q3-c9ac9cf6.glb",
           "taille": 2396936,
-          "sha256": "c011f274e05e41dbdcab78c9af52a3f3953c27da28e2e44f303da7eb753a7055"
+          "sha256": "c9ac9cf63d0275d04dcbe6f7676de67714f6fcf11e13e69fa7c57e7bdaa75736"
         },
         "terrains/marseille-q1.bin": {
           "fichier": "marseille-q1-0f101b79.bin",

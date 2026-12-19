@@ -1344,6 +1344,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   retour par l'autre passeur ; pas de traversée si un quai est dans un quartier fermé ; mouvements réduits : descente
   directe en face, sans mouvement de caméra imposé. Logique dans `src/logique/ferry.js`, testée
   (`tests/ferry.test.js`, coque dans l'eau sur les vrais terrains). Manifeste 0.20.0. Aucun changement du socle.
+  **Correctif #516** (0.25.3) : le ferry passait à travers un trois-mâts du décor et des barques à quai, tirés au
+  sort par `outils/blender/marseille.py` sans connaître sa route ; le script laisse désormais vide le couloir du ferry
+  (coque balayée d'un quai à l'autre, à quai compris, plus 2 m de chaque côté) et écrit les emprises des bateaux posés
+  dans `outils/ign/bateaux.json`, que `tests/ferry.test.js` confronte à la traversée (avec les vapeurs de `vie`).
 - **Lot 7, partie 7/8 (#493, partie 1/2) : missions de Marseille vers 1880**, dans le jeu de données (parcours
   `marseille-1880`, troisième placement de `data/jeux/worldtrip`) : 7 PNJ en costumes de 1880, 6 objets, **4 missions**
   faites des étapes existantes et jugées par l'épreuve du serveur : *Le passeur de 1880* (Marco, patron du ferry-boat :

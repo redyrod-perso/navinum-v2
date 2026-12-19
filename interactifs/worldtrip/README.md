@@ -926,6 +926,27 @@ Tests : `tests/commandes.test.js` (`allureDemandee`) et `tests/commandes-page.te
 faux événements : flèche seule = marche, Maj = course, bouton à son arrêt = course, perte du focus). Manifeste
 **0.25.2**.
 
+## Correctif : le ferry-boat traverse un autre bateau (#516)
+
+Retour de recette du 18/12 : à bord du ferry-boat, on passe à travers un autre bateau. Cause : les bateaux du décor sont
+tirés au sort par `bateaux()` de `outils/blender/marseille.py` (barques à 5 m des quais, neuf trois-mâts au milieu du
+bassin), sans connaître la route du ferry (#492, posée après coup dans `plan.json`). Relevé dans les modèles publiés :
+un trois-mâts de 34 m en travers de la route au milieu du bassin (vers x = -236, z = 46), deux barques sous le ferry à
+quai côté hôtel de ville et deux autres contre lui place aux Huiles. Les deux vapeurs de la vie de la ville (#494) et
+les passants (sur les quais) ne la croisent pas.
+
+Correctif (jeu seul, socle : rien) : le script laisse vide toute place de bateau dont la coque touche le **couloir du
+ferry** (coque de 13,4 × 4 m de `construireBateau()` balayée d'un embarcadère à l'autre, à quai aux deux bouts compris,
+élargie de 2 m de chaque côté). Les tirages au sort sont inchangés : seuls ces cinq bateaux disparaissent (1 239 → 1 235
+barques, 9 → 8 voiliers). Option retenue, la plus simple : route et embarcadères inchangés (pas de détour ni d'attente),
+rien ne bouge sur l'eau ; `prefers-reduced-motion` n'est pas concerné. Le script écrit aussi les emprises des bateaux
+posés dans `outils/ign/bateaux.json` (versionné, `[x, z, cap, longueur, largeur]`).
+Tests (`tests/ferry.test.js`, sans les ressources générées) : la coque du ferry, élargie, ne touche à aucun instant de
+la traversée, dans les deux sens et à quai, ni une barque ni un voilier du relevé ni un vapeur de `vie` (échoue sans le
+correctif sur les cinq bateaux ci-dessus) ; la géométrie voit bien un bateau en travers ou sous le ferry à quai.
+Modèles régénérés et republiés (Q1, et Q2 et Q3 dont seuls les noms des instances suivantes changent ; terrains
+inchangés). Manifeste **0.25.3**.
+
 ## Organisation
 
 ```text

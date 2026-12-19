@@ -8,6 +8,7 @@ découpé en quartiers (outils/ign/quartiers.json).
           ressources/modeles/marseille-lointain.glb    (monuments lointains, hors de la zone : Notre-Dame-de-la-Garde)
           ressources/terrains/marseille-<q>.bin        (relief et obstacles, outils/ign/terrain.py)
           outils/ign/marche.json                       (obstacles du quai, des halles et du mobilier, versionné)
+          outils/ign/bateaux.json                      (emprise des bateaux posés, versionné, #516)
 
 Ressources hors Git, publiées par `bin/publier-ressources interactifs/worldtrip` (#485). Mêmes entrées → mêmes octets.
 
@@ -18,7 +19,8 @@ Ressources hors Git, publiées par `bin/publier-ressources interactifs/worldtrip
   teintés par la couleur de façade), rez-de-chaussée de 4,5 m puis étages de 3 m, travées de 3,2 m ; toits à quatre
   pans avec débord sur les emprises convexes (couleur de la photo aérienne ramenée à une petite palette), toit plat
   à acrotère sinon. Allégé : murs unis, toits sans débord ni acrotère.
-- Bateaux : barques le long des quais (détaillé), voiliers à trois mâts dans le bassin. Quai des Belges (détaillé,
+- Bateaux : barques le long des quais (détaillé), voiliers à trois mâts dans le bassin, jamais sur la route du
+  ferry-boat (plan.json, #516). Quai des Belges (détaillé,
   #491) : criée, étals, marchandises du port, réverbères, bornes, tonneaux, charrettes ; poteaux des plaques de rue
   (src/scenes/marseille/plaques.json). Rien n'est posé sur un point du plan (src/scenes/marseille/plan.json).
   Halles de Noailles (#491, partie 2) : halle des Capucins et halles Delacroix, ouvertes, avec leurs étals (HALLES).
@@ -69,6 +71,8 @@ GRAINE = 7
 D, QUARTIERS = terrain.charger()
 R = D['relief']
 BASSIN = max(D['bassin'], key=len)
+with open(os.path.join(DOSSIER_JEU, 'src', 'scenes', 'marseille', 'plan.json'), encoding='utf-8') as f:
+    PLAN = json.load(f)
 BX = [p[0] for p in BASSIN]
 BZ = [p[1] for p in BASSIN]
 BOITE_BASSIN = (min(BX), min(BZ), max(BX), max(BZ))
@@ -675,10 +679,57 @@ def coque(geo, longueur, largeur, hauteur, couleur, mats=0):
 
 TEINTES_BARQUES = ['#f2efe6', '#2f5d8a', '#b8432f', '#e8c34a', '#3e7d5a', '#f2efe6']
 
+# Route du ferry-boat (#516) : couloir balayé par sa coque (13,4 × 4 m, construireBateau() de src/scene/monde.js) d'un
+# embarcadère à l'autre, à quai aux deux bouts compris, élargi de DEGAGEMENT_FERRY de chaque côté. Aucun bateau du
+# décor n'y est posé (tests/ferry.test.js le vérifie sur outils/ign/bateaux.json, avec la même géométrie).
+COQUE_FERRY = (13.4, 4.0)
+DEGAGEMENT_FERRY = 2.0
+
+
+def rectangle(x, z, angle, longueur, largeur):
+    """Coins d'un rectangle centré en (x, z), long côté sur le cap `angle` (direction (sin, cos), repère du jeu)."""
+    s, c = math.sin(angle), math.cos(angle)
+    return [(x + s * u + c * v, z + c * u - s * v)
+            for u, v in ((longueur / 2, largeur / 2), (longueur / 2, -largeur / 2),
+                         (-longueur / 2, -largeur / 2), (-longueur / 2, largeur / 2))]
+
+
+def se_coupent(p, q):
+    """Vrai si les polygones convexes p et q se chevauchent (axes séparateurs) ; se toucher ne compte pas."""
+    for poly in (p, q):
+        for i, (xa, za) in enumerate(poly):
+            xb, zb = poly[(i + 1) % len(poly)]
+            ax, az = -(zb - za), xb - xa
+            a = [x * ax + z * az for x, z in p]
+            b = [x * ax + z * az for x, z in q]
+            if max(a) <= min(b) or max(b) <= min(a):
+                return False
+    return True
+
+
+def couloir_du_ferry():
+    """Rectangle de la route du ferry-boat du plan (élargi du dégagement), ou None si la scène n'a pas de ferry."""
+    embarcaderes = PLAN.get('ferry', {}).get('embarcaderes', [])
+    if len(embarcaderes) != 2:
+        return None
+    a, b = (e['bateau'] for e in embarcaderes)
+    longueur, largeur = COQUE_FERRY
+    return rectangle((a['x'] + b['x']) / 2, (a['z'] + b['z']) / 2, math.atan2(b['x'] - a['x'], b['z'] - a['z']),
+                     math.hypot(b['x'] - a['x'], b['z'] - a['z']) + longueur + 2 * DEGAGEMENT_FERRY,
+                     largeur + 2 * DEGAGEMENT_FERRY)
+
+
+def sur_la_route_du_ferry(x, z, angle, longueur, largeur):
+    couloir = couloir_du_ferry()
+    return couloir is not None and se_coupent(couloir, rectangle(x, z, angle, longueur, largeur))
+
 
 def bateaux(lots, detail):
     """Barques le long des quais (détaillé ; trois longueurs, six teintes) et voiliers au milieu du bassin. Les tirages
-    au sort sont les mêmes dans les deux versions : les voiliers sont aux mêmes places."""
+    au sort sont les mêmes dans les deux versions : les voiliers sont aux mêmes places. Une place sur la route du
+    ferry-boat reste vide, sans changer les tirages suivants (#516). Détaillé : emprises écrites dans
+    outils/ign/bateaux.json ([x, z, cap, longueur, largeur] de la coque, repère du jeu)."""
+    emprises = {'barques': [], 'voiliers': []}
     n = 0
     acc = 0.0
     for k in range(len(BASSIN)):
@@ -701,23 +752,36 @@ def bateaux(lots, detail):
             taille = random.randrange(3)
             teinte = random.randrange(len(TEINTES_BARQUES))
             mats = 1 if random.random() < 0.3 else 0
+            longueur, largeur, cap = 4.5 + 1.5 * taille, 1.6 + 0.3 * taille, math.atan2(nx, nz)
+            if sur_la_route_du_ferry(x, z, cap, longueur, largeur):
+                continue
             if detail:
                 lots.poser(f'barque-{taille}-{teinte}-{mats}',
                            lambda g, t_=taille, c_=teinte, m_=mats: coque(g, 4.5 + 1.5 * t_, 1.6 + 0.3 * t_, 0.7,
                                                                          rgb(TEINTES_BARQUES[c_]), m_),
-                           x, 0, z, math.atan2(nx, nz))
+                           x, 0, z, cap)
+                emprises['barques'].append([round(x, 2), round(z, 2), round(cap, 4), round(longueur, 2), round(largeur, 2)])
             n += 1
         acc += lg - t
-    voiliers = 0
+    voiliers = places = 0
     for _ in range(400):
-        if voiliers >= 9:
+        if places >= 9:
             break
         x, z = random.uniform(ZONE[0], ZONE[2]), random.uniform(ZONE[1], ZONE[3])
         if all(dans_bassin(x + dx, z + dz) for dx, dz in [(0, 0), (25, 0), (-25, 0), (0, 25), (0, -25)]):
             taille = random.randrange(3)
+            cap = random.uniform(1.3, 1.8)
+            places += 1
+            if sur_la_route_du_ferry(x, z, cap, 30 + 4 * taille, 7.5):
+                continue
             lots.poser(f'voilier-{taille}', lambda g, t_=taille: coque(g, 30 + 4 * t_, 7.5, 2.2, rgb('#3a3530'), 3),
-                       x, 0, z, random.uniform(1.3, 1.8))
+                       x, 0, z, cap)
+            emprises['voiliers'].append([round(x, 2), round(z, 2), round(cap, 4), 30 + 4 * taille, 7.5])
             voiliers += 1
+    if detail:
+        with open(os.path.join(DOSSIER_JEU, 'outils', 'ign', 'bateaux.json'), 'w') as f:
+            f.write('{\n' + ',\n'.join(f'"{cle}": [\n' + ',\n'.join(json.dumps(e) for e in liste) + '\n]'
+                                       for cle, liste in emprises.items()) + '\n}\n')
     return n, voiliers
 
 
@@ -749,18 +813,16 @@ def libre_de_traverse(z, demi):
     return all(abs(z - t) >= LARGEUR_TRAVERSE / 2 + demi for t in TRAVERSES)
 
 
-def points_du_plan():
+def points_du_plan(plan):
     """(x, z) des emplacements, des lieux du voyage rapide, du départ, de la sortie et des quais du ferry-boat du plan
     de la scène : rien n'y est posé (on y pose le personnage, un PNJ ou un objet)."""
-    with open(os.path.join(DOSSIER_JEU, 'src', 'scenes', 'marseille', 'plan.json'), encoding='utf-8') as f:
-        plan = json.load(f)
     points = plan['emplacements'] + plan.get('lieux', []) + [plan['depart'], plan['sortie']]
     for e in plan.get('ferry', {}).get('embarcaderes', []):
         points += [e['passeur'], e['arrivee']]
     return [(p['x'], p['z']) for p in points]
 
 
-POINTS_DU_PLAN = points_du_plan()
+POINTS_DU_PLAN = points_du_plan(PLAN)
 DEGAGEMENT = 1.5  # m laissés libres autour d'un point du plan, en plus de l'emprise de l'objet
 
 
