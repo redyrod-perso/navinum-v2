@@ -21,10 +21,13 @@ export const etatLocal = {
     mobile: preference('(pointer: coarse)'),
     /** Mouvements réduits demandés par l'appareil : le menu « Réduire les mouvements » est alors coché d'office. */
     reduit: preference('(prefers-reduced-motion: reduce)'),
-    /** `?qualite=basse|haute` (essais) : l'emporte sur le réglage du menu. */
-    qualite: ['basse', 'haute'].includes(parametres.get('qualite')) ? parametres.get('qualite') : 'auto',
+    /** `?qualite=haute|moyenne|basse|minimale` (essais, mesures #520) : l'emporte sur le réglage du menu. */
+    qualite: ['haute', 'moyenne', 'basse', 'minimale'].includes(parametres.get('qualite')) ? parametres.get('qualite') : 'auto',
     /** `?ips` : affiche les images par seconde et le cran de qualité (mesures du lot 1). */
     afficherIps: parametres.has('ips'),
+    /** `?perf=1` (#520) : outil de mesure (images par seconde, 1 % lent, temps processeur et carte, appels de dessin,
+     *  triangles, textures), src/scene/perf.js ; absent sans ce paramètre. */
+    perf: parametres.get('perf') === '1',
     /** `?sansvie` (essais, #494) : sans la vie de la ville (passants, bateaux qui tanguent…), pour mesurer son coût. */
     sansVie: parametres.has('sansvie'),
     /** `?scene=<id>` (essais, #387) : ouvre cette scène du catalogue (src/scenes/) au lieu du marché. */

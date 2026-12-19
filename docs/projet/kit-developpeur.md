@@ -1560,6 +1560,52 @@ build qu'il n'y a qu'un `vendor-babylon-*.js` et pas d'autre gros fichier dans `
   `Emulation.setCPUThrottlingRate` de Chrome ralentit le processeur ; Chrome sans écran (`--headless`) rend par défaut
   en logiciel (swiftshader), bien plus lent qu'un vrai processeur graphique : ses images par seconde ne disent rien.
   Exemple complet : WorldTrip (`interactifs/worldtrip/README.md`, mesures du lot 1).
+- **Mesurer un rendu 3D, avant et après chaque changement (#520)** : WorldTrip a un outil réutilisable par tout jeu
+  Babylon.js. `src/scene/perf.js` (affiché avec `?perf=1`, **chargé par `import()` seulement avec ce paramètre** :
+  les instruments de Babylon.js restent hors du jeu normal) montre les images par seconde moyennes et le **1 % le plus
+  lent** (99e centile de la durée d'une image, sur 10 s), le temps d'une image côté processeur et côté carte graphique
+  (`EngineInstrumentation.captureGPUFrameTime`, qui demande les imports
+  `@babylonjs/core/Engines/AbstractEngine/abstractEngine.timeQuery` et `@babylonjs/core/Engines/Extensions/engine.query`),
+  les appels de dessin (`SceneInstrumentation.drawCallsCounter`), les triangles (`scene.getActiveIndices() / 3`) et la
+  mémoire des textures (estimation, `memoireTextures()`). Statistiques testées sans moteur :
+  `src/logique/mesure.js`. Le **parcours de mesure** (`outils/mesure/parcours.mjs`) pilote un Chrome par le protocole
+  DevTools (sans dépendance), passe une première fois par chaque lieu pour charger tout le décor (sinon les mesures
+  dépendent de ce qui a fini de se charger), puis mesure chaque lieu 8 s et en fait deux captures.
+  **Vrai processeur graphique, pas le rendu logiciel** : Chrome sans tête rend sur la carte intégrée Intel avec
+  `--headless=new --ignore-gpu-blocklist --enable-gpu --use-angle=vulkan --enable-features=Vulkan` ; vérifier le champ
+  `rendu` du résultat (`WEBGL_debug_renderer_info` : « ANGLE (Intel, Vulkan … ADL GT2 …) », jamais « SwiftShader »).
+  Téléphone approché : la même carte, fenêtre 812 × 375, densité 3, `mobile` et `pointer: coarse` (plafond de 30 i/s
+  du jeu). Chrome sans tête suit un écran à 60 Hz : sur ordinateur, 60 i/s est le plafond, la marge se lit dans le
+  temps de la carte graphique.
+- **Budgets par cran de qualité** : appels de dessin, triangles et mémoire des textures au plus tel seuil pour les
+  crans des téléphones (`BUDGETS` de `src/logique/qualite.js` dans WorldTrip), fixés d'après les mesures avec de la
+  marge, signalés par l'outil de mesure et vérifiés par un test sur les mesures de référence enregistrées
+  (`outils/mesure/reference.json`).
+
+#### Rendu plus réaliste d'une grande scène : réglages de WorldTrip (#520)
+
+Réglages retenus pour Marseille vers 1880, à reprendre pour décliner WorldTrip sur une autre ville (tous dans des
+constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont jamais enregistrés).
+
+| Réglage | Valeur | Où |
+|---|---|---|
+| Occlusion ambiante cuite (couleurs des sommets) | distance 7 m, 64 rayons par sommet, plancher 0,42 | `AO_*` de `outils/blender/marseille.py` |
+| Moteur de la cuisson | Cycles sur le processeur, graine fixe, sans débruitage ; cible `VERTEX_COLORS` | `cuire_occlusion()` |
+| Ce qui est cuit | décor fusionné (sol, quais, bâtiments, monuments) ; ni l'eau, ni les pièces répétées (maillages partagés), ni les personnages | idem |
+| Ciel | image équirectangulaire 512 × 256 calculée au chargement, horizon = couleur de la brume, zénith tiré de l'horizon (saturation × 2,4, luminosité × 0,8), nuages 0,4 | `src/logique/ciel.js` |
+| Carte d'environnement | cube 6 × 32 × 32 calculé au chargement, sol sous l'horizon | idem, `src/scene/ciel.js` |
+| Lumières | soleil 1,6 (direction `(-0,4, -1, 0,5)`), hémisphérique 0,5 (avant : 0,75), environnement 1,1 | `src/scene/monde.js` |
+
+- **Occlusion cuite, pas d'ombres du soleil cuites** : l'occlusion ne dépend pas de la direction du soleil, elle reste
+  juste pour toutes les ambiances de lumière ; les ombres du soleil sont calculées par le jeu (cran haute et moyenne).
+  Elle est **multipliée dans la couleur des sommets déjà présente** (`Col`) : aucun sommet, aucune texture, aucun
+  shader de plus, donc aucun coût au rendu, dans tous les crans. Sa finesse suit celle du maillage : un mur d'un seul
+  tenant du sol au toit s'assombrit en dégradé vers son pied ; un sol maillé tous les 10 m ne montre pas l'ombre fine
+  au pied des murs (il faudrait l'affiner, au prix de triangles).
+- **Coût de génération** : la cuisson fait passer `blender -b -P outils/blender/marseille.py` de 22 s à 80 s ; les
+  modèles détaillés grossissent d'environ 18 %.
+- **Personnages** : jamais de lumière cuite ; ils sont éclairés par le soleil, le ciel et la carte d'environnement
+  (matières PBR).
 
 ### Accessibilité du canvas (règle)
 

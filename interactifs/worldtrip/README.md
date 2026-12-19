@@ -48,9 +48,9 @@ blender -b -P outils/blender/compagnon.py           # compagnon et animations �
 - **Chargement** : titre et texte d'accueil de la destination (configuration), barre de progression (moteur 3D, puis
   octets reçus des modèles ; un pas par modèle quand le serveur les compresse sans en donner la taille, #385), rappel des commandes, « Entrer » une fois prêt. Le moteur (3 Mo) est chargé à la demande
   (`import()`) : l'écran de chargement s'affiche aussitôt.
-- Paramètres d'essai : `?ips` (images par seconde et cran affichés), `?qualite=basse|haute` (l'emporte sur le réglage
-  du menu), `?debug` (`window.worldtrip` : état du personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la
-  ville, #494 : mesure de son coût).
+- Paramètres d'essai : `?ips` (images par seconde et cran affichés), `?perf=1` (outil de mesure, #520),
+  `?qualite=haute|moyenne|basse|minimale` (l'emporte sur le réglage du menu), `?debug` (`window.worldtrip` : état du
+  personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la ville, #494 : mesure de son coût).
 
 ## Lot 1, partie 2/2
 
@@ -989,6 +989,32 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
 - **Tests** : `tests/camera.test.js` (toucher plus doux que la souris, zoom borné et ramené, tendelet suivant le cap,
   caméra arrêtée par le tendelet), `tests/qualite.test.js` (recul maximal par cran, avant la brume avec `vue` 1 et 3).
   Manifeste **0.31.0**. Socle : rien.
+
+## Rendu plus réaliste, partie 1/3 : mesure, éclairage précalculé et ciel (#520)
+
+- **Outil de mesure `?perf=1`** (`src/scene/perf.js`, chargé par `import()` seulement avec ce paramètre ; statistiques
+  dans `src/logique/mesure.js`) : images par seconde moyennes et 1 % le plus lent (sur 10 s), temps d'une image côté
+  processeur et carte graphique, appels de dessin, triangles, mémoire des textures, et dépassement du budget du cran.
+  `?qualite=` force désormais n'importe lequel des quatre crans (`haute`, `moyenne`, `basse`, `minimale`).
+- **Parcours de mesure fixe** (`outils/mesure/parcours.mjs`, mode d'emploi en tête du fichier et dans
+  `outils/README.md`) : quai des Belges en marchant, Canebière en courant, halles de Noailles en marchant, traversée
+  du ferry, recul maximal ; préchauffage (tout le décor chargé), 8 s de mesure et deux captures par lieu. Mesures de
+  référence : `outils/mesure/reference.json`.
+- **Occlusion ambiante cuite** dans les couleurs des sommets des modèles de Marseille (`cuire_occlusion()` de
+  `outils/blender/marseille.py`, Cycles, distance 7 m) : pied des murs, rues étroites, cours et dessous des avancées
+  assombris, sans aucun coût au rendu, dans tous les crans. Ni l'eau, ni les pièces répétées, ni les personnages.
+- **Ciel** (`src/logique/ciel.js`, `src/scene/ciel.js`) : dôme peint au chargement (dégradé de la brume de l'horizon
+  au zénith, halo du soleil, nuages légers), et carte d'environnement (cube 32 px) qui éclaire les matières PBR ; la
+  lumière hémisphérique passe de 0,75 à 0,5. Un appel de dessin et 0,5 Mo de textures, dans tous les crans (`ciel`
+  des `CRANS`). Les couleurs viennent de la brume du thème : aucune couleur en dur.
+- **Budgets des crans « basse » et « minimale »** (`BUDGETS`, `depassements()` de `src/logique/qualite.js`) :
+  250 / 200 appels de dessin, 250 k / 200 k triangles, 24 / 16 Mo de textures.
+- Réglages réutilisables pour une autre ville : `docs/projet/kit-developpeur.md`, « Rendu plus réaliste d'une grande
+  scène ».
+- **Tests** : `tests/mesure.test.js` (statistiques, mémoire des textures, outil absent sans `?perf=1`),
+  `tests/ciel.test.js` (horizon = brume, zénith, soleil, nuages sans couture, carte d'environnement),
+  `tests/qualite.test.js` (ciel dans tous les crans, eau animée en haute et moyenne, quatre crans forcés, budgets
+  tenus par les mesures de référence). Manifeste **0.32.0**. Socle : rien.
 
 ## Organisation
 

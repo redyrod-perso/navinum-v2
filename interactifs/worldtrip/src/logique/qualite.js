@@ -10,14 +10,36 @@
  * Du plus beau au plus léger. `densite` : pixels de rendu par pixel CSS, au plus (un écran de densité 3 rendu à 1 en
  * « basse » ; un écran de densité 1 reste net jusqu'à « basse ») ; `distance` : distance d'affichage (m), au-delà la
  * brume ; `effets` : eau qui scintille ; `recul` : recul maximal de la caméra (m, #521), plus court dans les crans
- * légers pour que le personnage reste net devant leur brume plus proche.
+ * légers pour que le personnage reste net devant leur brume plus proche ; `ciel` : ciel peint et lumière
+ * d'environnement (#520, src/scene/ciel.js), actifs dans tous les crans (ils ne coûtent presque rien : un appel de
+ * dessin, 0,5 Mo de textures). L'occlusion ambiante, cuite dans les modèles (outils/blender/marseille.py), vaut aussi
+ * pour tous les crans.
  */
 export const CRANS = [
-    { nom: 'haute', densite: 2, distance: 160, effets: true, recul: 30 },
-    { nom: 'moyenne', densite: 1.5, distance: 110, effets: true, recul: 30 },
-    { nom: 'basse', densite: 1, distance: 80, effets: false, recul: 20 },
-    { nom: 'minimale', densite: 0.75, distance: 55, effets: false, recul: 14 },
+    { nom: 'haute', densite: 2, distance: 160, effets: true, recul: 30, ciel: true },
+    { nom: 'moyenne', densite: 1.5, distance: 110, effets: true, recul: 30, ciel: true },
+    { nom: 'basse', densite: 1, distance: 80, effets: false, recul: 20, ciel: true },
+    { nom: 'minimale', densite: 0.75, distance: 55, effets: false, recul: 14, ciel: true },
 ];
+
+/**
+ * Budgets des crans légers (téléphone, #520) : au plus `appels` appels de dessin, `triangles` triangles dessinés et
+ * `textures` octets de textures, à tout endroit du parcours de mesure (outils/mesure/parcours.mjs). Fixés d'après
+ * les mesures du 19/12 (« basse » : 163 appels, 147 k triangles, 1,9 Mo au pire, ferry et quai des Belges), avec de
+ * la marge pour les parties suivantes ; un téléphone ferme l'onglet si ses textures débordent. L'outil `?perf=1`
+ * signale un dépassement. Vérifiés par tests/qualite.test.js sur les mesures enregistrées (outils/mesure/reference.json).
+ */
+export const BUDGETS = {
+    basse: { appels: 250, triangles: 250000, textures: 24 * 1048576 },
+    minimale: { appels: 200, triangles: 200000, textures: 16 * 1048576 },
+};
+
+/** Ce qui dépasse le budget du cran (noms des mesures : 'appels', 'triangles', 'textures'), [] sans budget. */
+export function depassements(nomCran, releve) {
+    const budget = BUDGETS[nomCran];
+    if (!budget) return [];
+    return Object.keys(budget).filter((k) => releve[k] > budget[k]);
+}
 
 /** La brume commence à cette part de la distance d'affichage (monde.js : fogStart). */
 export const DEBUT_BRUME = 0.45;
@@ -50,9 +72,10 @@ export function cran(nom) {
     return CRANS.find((c) => c.nom === nom) ?? CRANS[0];
 }
 
-/** Cran de départ : celui du réglage, ou en automatique « haute » sur ordinateur et « basse » sur téléphone. */
+/** Cran de départ : celui du réglage (`?qualite=` : n'importe quel cran), ou en automatique « haute » sur ordinateur et « basse » sur téléphone. */
 export function cranDepart(reglage, mobile) {
-    if (reglage === 'haute' || reglage === 'basse') return cran(reglage);
+    // Les quatre crans se forcent par `?qualite=` (mesures, #520) ; le menu n'en propose que deux
+    if (CRANS.some((c) => c.nom === reglage)) return cran(reglage);
     return cran(mobile ? 'basse' : 'haute');
 }
 

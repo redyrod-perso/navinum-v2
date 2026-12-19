@@ -1,0 +1,202 @@
+{
+ "date": "2026-12-19",
+ "ticket": 520,
+ "note": "Mesures du parcours outils/mesure/parcours.mjs après la partie 1/3 (vite, ressources locales).",
+ "series": [
+  {
+   "nom": "ordi",
+   "cran": "haute",
+   "largeur": 1920,
+   "hauteur": 1080,
+   "densite": 1,
+   "rendu": "ANGLE (Intel, Vulkan 1.4.354 (Intel(R) Graphics (ADL GT2) (0x000046A3)), Intel open-source Mesa driver)",
+   "resultats": [
+    {
+     "etape": "quai-des-belges",
+     "cran": "haute",
+     "ips": 60,
+     "lent1": 17.1,
+     "cpu": 4.4,
+     "gpu": 9.3,
+     "appels": 130,
+     "triangles": 128663,
+     "textures": 1082639
+    },
+    {
+     "etape": "canebiere",
+     "cran": "haute",
+     "ips": 60,
+     "lent1": 17.2,
+     "cpu": 4.4,
+     "gpu": 8.6,
+     "appels": 35,
+     "triangles": 60744,
+     "textures": 1082639
+    },
+    {
+     "etape": "halles-de-noailles",
+     "cran": "haute",
+     "ips": 60,
+     "lent1": 17.3,
+     "cpu": 3.9,
+     "gpu": 9.1,
+     "appels": 31,
+     "triangles": 59303,
+     "textures": 1082639
+    },
+    {
+     "etape": "ferry",
+     "cran": "haute",
+     "ips": 60,
+     "lent1": 17.1,
+     "cpu": 4.9,
+     "gpu": 8.9,
+     "appels": 166,
+     "triangles": 89399,
+     "textures": 1956449
+    },
+    {
+     "etape": "recul-maximal",
+     "cran": "haute",
+     "ips": 60,
+     "lent1": 17,
+     "cpu": 4.6,
+     "gpu": 8.6,
+     "appels": 89,
+     "triangles": 117287,
+     "textures": 1956449
+    }
+   ]
+  },
+  {
+   "nom": "tel",
+   "cran": "basse",
+   "largeur": 812,
+   "hauteur": 375,
+   "densite": 3,
+   "rendu": "ANGLE (Intel, Vulkan 1.4.354 (Intel(R) Graphics (ADL GT2) (0x000046A3)), Intel open-source Mesa driver)",
+   "resultats": [
+    {
+     "etape": "quai-des-belges",
+     "cran": "basse",
+     "ips": 30,
+     "lent1": 33.9,
+     "cpu": 7,
+     "gpu": 0.8,
+     "appels": 128,
+     "triangles": 146833,
+     "textures": 1082639
+    },
+    {
+     "etape": "canebiere",
+     "cran": "basse",
+     "ips": 30,
+     "lent1": 34.1,
+     "cpu": 7.2,
+     "gpu": 1.6,
+     "appels": 37,
+     "triangles": 60804,
+     "textures": 1082639
+    },
+    {
+     "etape": "halles-de-noailles",
+     "cran": "basse",
+     "ips": 30,
+     "lent1": 34.2,
+     "cpu": 5.9,
+     "gpu": 0.6,
+     "appels": 30,
+     "triangles": 59267,
+     "textures": 1082639
+    },
+    {
+     "etape": "ferry",
+     "cran": "basse",
+     "ips": 30,
+     "lent1": 34,
+     "cpu": 8.6,
+     "gpu": 0.6,
+     "appels": 163,
+     "triangles": 106967,
+     "textures": 1956449
+    },
+    {
+     "etape": "recul-maximal",
+     "cran": "basse",
+     "ips": 30,
+     "lent1": 34.1,
+     "cpu": 7.4,
+     "gpu": 2.9,
+     "appels": 72,
+     "triangles": 123801,
+     "textures": 1956449
+    }
+   ]
+  },
+  {
+   "nom": "telmin",
+   "cran": "minimale",
+   "largeur": 812,
+   "hauteur": 375,
+   "densite": 3,
+   "rendu": "ANGLE (Intel, Vulkan 1.4.354 (Intel(R) Graphics (ADL GT2) (0x000046A3)), Intel open-source Mesa driver)",
+   "resultats": [
+    {
+     "etape": "quai-des-belges",
+     "cran": "minimale",
+     "ips": 30,
+     "lent1": 34,
+     "cpu": 7.2,
+     "gpu": 1.7,
+     "appels": 108,
+     "triangles": 127079,
+     "textures": 1082639
+    },
+    {
+     "etape": "canebiere",
+     "cran": "minimale",
+     "ips": 29.9,
+     "lent1": 35.6,
+     "cpu": 7.3,
+     "gpu": 2.1,
+     "appels": 37,
+     "triangles": 60804,
+     "textures": 1082639
+    },
+    {
+     "etape": "halles-de-noailles",
+     "cran": "minimale",
+     "ips": 30,
+     "lent1": 34.1,
+     "cpu": 5.5,
+     "gpu": 2.5,
+     "appels": 30,
+     "triangles": 59267,
+     "textures": 1082639
+    },
+    {
+     "etape": "ferry",
+     "cran": "minimale",
+     "ips": 30,
+     "lent1": 34.2,
+     "cpu": 7.9,
+     "gpu": 2,
+     "appels": 91,
+     "triangles": 83237,
+     "textures": 1956449
+    },
+    {
+     "etape": "recul-maximal",
+     "cran": "minimale",
+     "ips": 30,
+     "lent1": 34.1,
+     "cpu": 6.9,
+     "gpu": 2.3,
+     "appels": 61,
+     "triangles": 106227,
+     "textures": 1956449
+    }
+   ]
+  }
+ ]
+}

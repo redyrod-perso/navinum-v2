@@ -534,6 +534,54 @@ def batiment(lots, b, centres, tuiles, stats, detail):
         stats['plats'] += 1
 
 
+# ---------- éclairage précalculé (#520) ----------
+
+# Occlusion ambiante « cuite » dans les couleurs des sommets : le pied des murs, les rues étroites, les cours et le
+# dessous des avancées s'assombrissent doucement, sans aucun coût au rendu (même nombre de sommets, même matière).
+# Seulement l'occlusion (la part du ciel vue de chaque point) : elle ne dépend pas de la direction du soleil, donc
+# reste juste pour toutes les ambiances de lumière ; les ombres du soleil sont calculées par le jeu (#520, partie 2).
+AO_DISTANCE = 7.0   # m : au-delà, un obstacle n'assombrit plus (une rue de 7 m garde du ciel au milieu)
+AO_ECHANTILLONS = 64  # rayons par sommet (Cycles) : assez pour un dégradé lisse, quelques secondes
+AO_PLANCHER = 0.42   # part de la lumière gardée au fond d'un recoin fermé (jamais de noir pur)
+
+
+def cuire_occlusion():
+    """Cuit l'occlusion ambiante (Cycles, cible « couleurs des sommets ») et la multiplie dans la couleur `Col` de
+    chaque maillage du décor. Les pièces répétées (maillages partagés : étals, tonneaux, bateaux) et l'eau ne sont pas
+    cuites, mais assombrissent leurs voisins. Graine fixe : mêmes entrées, mêmes couleurs."""
+    scene = bpy.context.scene
+    scene.render.engine = 'CYCLES'
+    scene.cycles.device = 'CPU'
+    scene.cycles.samples = AO_ECHANTILLONS
+    scene.cycles.seed = GRAINE
+    scene.cycles.use_denoising = False
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new('ciel')
+    scene.world.light_settings.distance = AO_DISTANCE
+    cuits = [o for o in scene.objects if o.type == 'MESH' and o.data.users == 1
+             and not o.name.endswith('-eau') and 'Col' in o.data.color_attributes]
+    if not cuits:
+        return 0
+    for o in scene.objects:
+        o.select_set(False)
+    for o in cuits:
+        ao = o.data.color_attributes.new('AO', 'BYTE_COLOR', 'CORNER')
+        o.data.color_attributes.active_color = ao
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = cuits[0]
+    bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
+    for o in cuits:
+        col = o.data.color_attributes['Col']
+        ao = o.data.color_attributes['AO']
+        for c, a in zip(col.data, ao.data):
+            f = AO_PLANCHER + (1 - AO_PLANCHER) * a.color[0]
+            r, g, b, al = c.color
+            c.color = (r * f, g * f, b * f, al)
+        o.data.color_attributes.remove(ao)
+        o.data.color_attributes.active_color = col
+    return len(cuits)
+
+
 # ---------- monuments faits à la main (#490) ----------
 
 class Atelier:
@@ -1352,10 +1400,12 @@ def construire(detail):
         matieres['rdc'] = matiere_couleurs('rdc', texture('rdc', 128, dessin_rdc))
     nb_monuments = monuments(lots, matieres, detail)
     lots.creer(matieres)
+    cuits = cuire_occlusion()
     print(f"{'détaillé' if detail else 'allégé'} : {stats['pentes']} toits en pente, {stats['plats']} toits plats, "
           f"{barques} barques, {voiliers} voiliers, {etals} étals, {etals_halles} étals des halles, "
           f"{caisses} caisses de la criée, "
-          f"{plaques} poteaux de plaques, {nb_monuments} monuments, {len(lots.lots)} lots, {len(lots.poses)} instances")
+          f"{plaques} poteaux de plaques, {nb_monuments} monuments, {len(lots.lots)} lots, {len(lots.poses)} instances, "
+          f"{cuits} maillages à l'occlusion cuite")
     tailles = {}
     os.makedirs(os.path.join(SORTIE, 'modeles'), exist_ok=True)
     for q in QUARTIERS:

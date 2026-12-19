@@ -1381,6 +1381,13 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Finitions de la caméra (#521)** : rotation au doigt deux fois plus douce qu'à la souris (`FACTEUR_TOUCHER`),
   tendelet du ferry-boat qui arrête la caméra (obstacle mobile `toitDuBateau()`), recul maximal borné par cran de
   qualité (`reculMaximal()` : 20 m en « basse », 14 m en « minimale »). Manifeste 0.31.0. **Socle : rien.**
+- **Rendu plus réaliste, partie 1/3 (#520)** : outil de mesure `?perf=1` (images par seconde, 1 % le plus lent, temps
+  processeur et carte graphique, appels de dessin, triangles, textures) et parcours de mesure fixe
+  (`outils/mesure/parcours.mjs`, sur la carte graphique intégrée, jamais en rendu logiciel) ; occlusion ambiante cuite
+  dans Blender (couleurs des sommets, aucun coût au rendu) ; ciel peint au chargement accordé à la brume et carte
+  d'environnement des matières PBR, dans tous les crans ; budgets des crans « basse » et « minimale » vérifiés par un
+  test. Réglages pour une autre ville : kit, « Rendu plus réaliste d'une grande scène ». Manifeste 0.32.0. **Socle :
+  rien.**
 
 ### Emplacement des interactifs (#116)
 

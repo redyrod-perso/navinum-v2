@@ -10,6 +10,9 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
   `marseille.py` → `ressources/` (hors Git, ci-dessous), qui appelle les scripts des monuments faits à la main
   (`monuments/<script>.py`, #490).
 - `ign/` : données de la grande scène « Marseille vers 1880 » (#486).
+- `mesure/parcours.mjs` : parcours de mesure fixe du rendu (#520), rejoué avant et après chaque changement ; pilote un
+  Chrome lancé à part (commandes en tête du fichier), écrit les mesures en JSON et des captures. Les mesures de
+  référence (`mesure/reference.json`) sont vérifiées par `tests/qualite.test.js` (budgets des crans).
 
 ## Marseille vers 1880 : régénérer les ressources (#487)
 
@@ -32,7 +35,7 @@ Depuis `interactifs/worldtrip` :
 python3 outils/ign/extraire.py
 #    (rarement) rues nommées seules, sans toucher à l'extrait : python3 outils/ign/extraire.py --voies
 
-# 2. Modèles et terrains : 22 s environ, sans réseau
+# 2. Modèles et terrains : 80 s environ (dont l'occlusion ambiante cuite par Cycles, #520), sans réseau
 blender -b -P outils/blender/marseille.py
 #   → ressources/modeles/marseille-q{1,2,3}.glb          détaillés
 #     ressources/modeles/marseille-q{1,2,3}-allege.glb   allégés (silhouettes au loin)

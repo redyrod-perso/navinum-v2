@@ -44,10 +44,16 @@ import {
     HAUTEUR_TETE, arreterGuide, faireGeste, guider, nouveauCompagnon, pasCompagnon,
 } from '../logique/compagnon.js';
 import { creerVie } from './vie.js';
+import { creerCiel } from './ciel.js';
+import { reglagesCiel } from '../logique/ciel.js';
 
 const MODELES = ['modeles/personnage.glb', 'modeles/objets.glb'];
 /** Compagnon de voyage (#484), chargé avec les autres modèles quand il est là (voyage seul). */
 const MODELE_COMPAGNON = 'modeles/compagnon.glb';
+
+/** Intensités de la lumière hémisphérique et de la lumière d'environnement (ciel) depuis #520 (avant : 0,75 et 0). */
+const LUMIERE_HEMISPHERE = 0.5;
+const LUMIERE_ENVIRONNEMENT = 1.1;
 
 const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
 
@@ -73,7 +79,7 @@ const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
  * obstacles pour le personnage, entrées barrées (couleur `couleurs.barriere`) ; `fermerQuartiers()` les change.
  */
 export async function creerMonde(canvas, {
-    mobile, reduit, qualite, sansVie = false, couleur, couleurs = {}, scene: planDeBase, points = [], ramasses = [], rang = 0, compagnon = null,
+    mobile, reduit, qualite, sansVie = false, perf: avecPerf = false, couleur, couleurs = {}, scene: planDeBase, points = [], ramasses = [], rang = 0, compagnon = null,
     ressource, onProgres, onQualite, onIps, onImage, onCompagnon, onQuartier, fermes: fermesDeDepart = [],
 }) {
     const quartiers = lireQuartiers(planDeBase);
@@ -91,13 +97,24 @@ export async function creerMonde(canvas, {
     scene.fogColor = ciel;
     // Commandes écoutées par le jeu (src/interface/commandes.js) : Babylon.js n'écoute ni souris ni toucher
     scene.detachControl();
+    // Outil de mesure `?perf=1` (#520) : module à part, chargé seulement avec ce paramètre
+    const perf = avecPerf ? (await import('./perf.js')).creerPerf(engine, scene) : null;
 
+    // Lumière : le soleil, le ciel (lumière d'environnement des matières PBR, #520) et un reste de lumière
+    // hémisphérique (les matières sans PBR, et un sol qui renvoie un peu de lumière chaude)
     const lumiere = new HemisphericLight('ciel', new Vector3(0, 1, 0), scene);
-    lumiere.intensity = 0.75;
+    lumiere.intensity = LUMIERE_HEMISPHERE;
     lumiere.groundColor = new Color3(0.55, 0.5, 0.45);
     const soleil = new DirectionalLight('soleil', new Vector3(-0.4, -1, 0.5), scene);
     soleil.intensity = 1.6;
     soleil.diffuse = new Color3(1, 0.95, 0.85);
+    // Ciel (#520) : dôme peint au chargement (dégradé accordé à la brume, soleil, nuages légers) et carte
+    // d'environnement ; dans tous les crans, ils ne coûtent presque rien au rendu (src/scene/ciel.js)
+    creerCiel(scene, reglagesCiel({
+        horizon: [ciel.r, ciel.g, ciel.b], soleil: soleil.direction.scale(-1).asArray(),
+        couleurSoleil: soleil.diffuse.asArray(), sol: lumiere.groundColor.asArray(),
+    }));
+    scene.environmentIntensity = LUMIERE_ENVIRONNEMENT;
 
     const camera = new TargetCamera('camera', new Vector3(0, 3, 15), scene);
     camera.minZ = 0.1;
@@ -581,6 +598,7 @@ export async function creerMonde(canvas, {
         const dt = derniere === null ? 0 : (maintenant - derniere) / 1000;
         derniere = maintenant;
         precedente = dt;
+        perf?.debut();
         majQuartiers(maintenant);
         if (traversee) {
             // À bord (#492) : le bateau avance, le personnage et le compagnon avec lui ; les commandes de marche attendent
@@ -620,6 +638,7 @@ export async function creerMonde(canvas, {
             for (const m of eaux) teinteEau.scaleToRef(v, m.emissiveColor);
         }
         scene.render();
+        perf?.fin(maintenant, debit.cran.nom);
         const nouveau = debit.image(maintenant);
         if (nouveau) appliquer(nouveau);
         if (debit.ips !== null) onIps?.(debit.ips, debit.cran);
@@ -649,6 +668,7 @@ export async function creerMonde(canvas, {
         } else {
             derniere = null;
             debit.reprendre();
+            perf?.reprendre();
             engine.runRenderLoop(image);
         }
     };
@@ -659,6 +679,8 @@ export async function creerMonde(canvas, {
         teindre,
         /** Scène Babylon.js (essais : `window.worldtrip.jeu.monde.scene` avec `?debug`). */
         scene,
+        /** Outil de mesure (#520, `?perf=1`) : `perf.releve()`, `perf.reprendre()` (outils/mesure/) ; null sinon. */
+        perf,
         /** Vie de la ville (#494), pour les essais (`?debug`) : `vie.compte` ; null sans `vie` dans le plan. */
         vie: vieVille,
         /** Lance la boucle de rendu : `commandes` = { direction(), course() }, `cameraJoueur` = { etat() }. */
@@ -772,6 +794,7 @@ export async function creerMonde(canvas, {
             document.removeEventListener('visibilitychange', surVisibilite);
             window.removeEventListener('resize', surTaille);
             engine.stopRenderLoop();
+            perf?.arreter();
             engine.dispose();
         },
     };

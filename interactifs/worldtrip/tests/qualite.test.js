@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
-    CRANS, DEBUT_BRUME, cran, cranDepart, niveauEchelle, plafondIps, reculMaximal, surveillerDebit,
+    BUDGETS, CRANS, DEBUT_BRUME, cran, cranDepart, depassements, niveauEchelle, plafondIps, reculMaximal, surveillerDebit,
 } from '../src/logique/qualite.js';
 import { DISTANCE_MAX, DISTANCE_MONTEE } from '../src/logique/camera.js';
 
@@ -93,4 +94,34 @@ test('le recul maximal de la caméra est borné par cran : le personnage reste n
     // Les crans légers restent bornés même avec une grande distance d'affichage (plan.vue de Marseille)
     assert.ok(reculMaximal(cran('basse'), 3) < DISTANCE_MAX);
     assert.ok(reculMaximal(cran('minimale'), 3) < reculMaximal(cran('basse'), 3));
+});
+
+test('effets par cran (#520) : ciel et lumière d’environnement partout, eau animée en haute et moyenne seulement', () => {
+    for (const c of CRANS) assert.equal(c.ciel, true, `${c.nom} : le ciel ne coûte presque rien, il est dans tous les crans`);
+    assert.deepEqual(CRANS.filter((c) => c.effets).map((c) => c.nom), ['haute', 'moyenne']);
+});
+
+test('?qualite= force n’importe lequel des quatre crans (mesures, #520)', () => {
+    for (const c of CRANS) assert.equal(cranDepart(c.nom, true).nom, c.nom);
+    assert.equal(cranDepart('inconnu', true).nom, 'basse');
+});
+
+test('budgets des crans basse et minimale (#520) : minimale plus serrée, dépassements signalés', () => {
+    for (const k of ['appels', 'triangles', 'textures']) assert.ok(BUDGETS.minimale[k] <= BUDGETS.basse[k], k);
+    assert.deepEqual(depassements('basse', { appels: 251, triangles: 10, textures: 10 }), ['appels']);
+    assert.deepEqual(depassements('basse', BUDGETS.basse), [], 'le budget lui-même est permis');
+    assert.deepEqual(depassements('haute', { appels: 1e9 }), [], 'pas de budget en haute');
+});
+
+test('budgets (#520) : les mesures de référence du parcours tiennent dans le budget de leur cran', () => {
+    const reference = JSON.parse(readFileSync(new URL('../outils/mesure/reference.json', import.meta.url), 'utf8'));
+    let verifiees = 0;
+    for (const serie of reference.series) {
+        for (const r of serie.resultats) {
+            assert.equal(r.cran, serie.cran, `${serie.nom} / ${r.etape} : mesuré au cran annoncé`);
+            assert.deepEqual(depassements(r.cran, r), [], `${serie.nom} / ${r.etape}`);
+            if (BUDGETS[r.cran]) verifiees++;
+        }
+    }
+    assert.ok(verifiees >= 10, 'basse et minimale mesurées en chaque lieu');
 });
