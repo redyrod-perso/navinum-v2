@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs';
 import {
     DISTANCE_MAX, DISTANCE_MIN, MARGE, RECUL_MIN, TANGAGE_MAX, TANGAGE_MIN, cameraDepart, directionRecul, distanceBoite,
     DISTANCE_MONTEE, PAS_TOUCHE, TANGAGE_ENSEMBLE, lisserZoom, orbiter, placerCamera, reculLibre, tangageVue,
-    visee, zoomer,
+    visee, zoomer, FACTEUR_TOUCHER, monteeVoulue,
 } from '../src/logique/camera.js';
+import { aBord, TENDELET, toitDuBateau } from '../src/logique/ferry.js';
 
 const plan = JSON.parse(readFileSync(new URL('../src/scenes/marche/plan.json', import.meta.url)));
 const proche = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
@@ -117,4 +118,62 @@ test('vue d’ensemble : le recul reste raccourci par un obstacle sur la ligne d
     const immeuble = { min: [-10, 0, -8], max: [10, 25, -3] };
     const libre = reculLibre(visee({ x: 0, z: 0 }), d, DISTANCE_MAX, [immeuble]);
     assert.ok(libre < DISTANCE_MAX && libre >= RECUL_MIN);
+});
+
+// #521 : finitions de la caméra
+
+test('au doigt, la rotation est plus douce qu’à la souris pour la même sensibilité du menu', () => {
+    const cam = cameraDepart(0);
+    const reglage = { sensibilite: 0.005 };
+    const souris = orbiter(cam, 100, 40, reglage);
+    const doigt = orbiter(cam, 100, 40, { ...reglage, toucher: true });
+    assert.ok(FACTEUR_TOUCHER > 0 && FACTEUR_TOUCHER < 1);
+    proche(cam.lacet - souris.lacet, 0.5, 1e-9); // la souris garde la sensibilité du menu
+    proche(cam.lacet - doigt.lacet, 0.5 * FACTEUR_TOUCHER);
+    proche(doigt.tangage - cam.tangage, 40 * 0.005 * FACTEUR_TOUCHER);
+    // L'inversion de l'axe vertical vaut aussi au doigt
+    assert.ok(orbiter(cam, 0, 40, { ...reglage, toucher: true, inverser: true }).tangage < cam.tangage);
+});
+
+test('le zoom est borné au recul maximal donné (cran de qualité), et un recul trop grand y revient', () => {
+    const cam = { ...cameraDepart(0), distance: 10 };
+    assert.equal(zoomer(cam, 100, 20).distance, 20);
+    assert.equal(zoomer(cam, 100).distance, DISTANCE_MAX, 'sans borne : le recul maximal du jeu');
+    assert.equal(zoomer(cam, 100, 99).distance, DISTANCE_MAX, 'jamais au-delà de DISTANCE_MAX');
+    // Le cran vient de baisser : le recul de 30 m est ramené à 20 m avant d'avancer d'un pas
+    const loin = { ...cam, distance: 30 };
+    proche(zoomer(loin, 1 / PAS_TOUCHE, 20).distance, 20 / PAS_TOUCHE);
+    // La vue plongeante est atteinte au recul maximal du cran
+    proche(tangageVue(0.35, 20, 20), TANGAGE_ENSEMBLE);
+    assert.ok(tangageVue(0.35, 20) < TANGAGE_ENSEMBLE);
+});
+
+test('le tendelet du ferry-boat suit la position et le cap du bateau', () => {
+    const toit = toitDuBateau({ x: 10, z: 20, angle: Math.PI / 2 }); // avant du bateau vers +x
+    proche(toit.min[0], 10 + TENDELET.arriere);
+    proche(toit.max[0], 10 + TENDELET.avant);
+    proche(toit.min[2], 20 - TENDELET.demiLargeur);
+    proche(toit.max[2], 20 + TENDELET.demiLargeur);
+    assert.equal(toit.min[1], TENDELET.bas);
+    assert.equal(toit.max[1], TENDELET.haut);
+    assert.equal(toit.polygone.length, 4);
+});
+
+test('à bord du ferry-boat, la caméra ne passe pas à travers le tendelet', () => {
+    const bateau = { x: 0, z: 0, angle: 0 };
+    const passager = { ...aBord(bateau, { avant: -3.6 }), y: 0.55 }; // à l'arrière, sur le pont
+    const depuis = visee(passager);
+    // Caméra tournée vers l'avant du bateau, presque à l'horizontale : son recul traverse la toile
+    const cam = { lacet: Math.PI, tangage: 0.1, distance: 8 };
+    const toit = toitDuBateau(bateau);
+    assert.equal(reculLibre(depuis, directionRecul(cam), cam.distance, []), cam.distance, 'sans le toit, rien ne l’arrête');
+    const recul = reculLibre(depuis, directionRecul(cam), cam.distance, [], [toit]);
+    assert.ok(recul < cam.distance - MARGE, `arrêtée par le tendelet (${recul})`);
+    const { position } = placerCamera(passager, cam, recul);
+    assert.ok(position.z < TENDELET.arriere, 'la caméra reste en deçà du bord du tendelet');
+    // Caméra derrière le passager (vers la poupe) : le tendelet ne gêne pas
+    const arriere = { ...cam, lacet: 0 };
+    assert.equal(reculLibre(depuis, directionRecul(arriere), 5, [], [toit]), 5);
+    // La montée tient compte du tendelet aussi
+    assert.ok(monteeVoulue(depuis, cam, 3, [], [toit]) >= 0);
 });

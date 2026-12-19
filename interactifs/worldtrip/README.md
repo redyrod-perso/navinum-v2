@@ -971,6 +971,25 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
 - Tests : `tests/missions.test.js` (`progressionDuVoyage()`), `tests/score.test.js` (`gainsDuScore()`).
   Manifeste 0.30.0. **Socle : rien.**
 
+## Finitions de la caméra (#521)
+
+- **Rotation au toucher** : la sensibilité réglée au menu s'applique telle quelle à la souris ; au doigt, elle est
+  multipliée par **0,5** (`FACTEUR_TOUCHER`, option `toucher` de `orbiter()`, `src/logique/camera.js`) : sur un petit
+  écran, un glissement couvre une grande part de l'écran et tournait trop vite. `commandes.js` la choisit selon le
+  `pointerType` du glissement.
+- **Ferry-boat** : le tendelet (toit en toile) arrête la caméra pendant la traversée (`toitDuBateau()`,
+  `src/logique/ferry.js`, prisme du rectangle tourné avec le bateau, passé à `reculLibre()` et `monteeVoulue()` comme
+  obstacle **mobile**, hors de la grille) : elle ne passe plus dessous en traversant la toile. Les cotes du tendelet
+  (`TENDELET`) servent aussi à construire le maillage. Le bateau se tourne dans le sens de la traversée au départ : au
+  retour, le passager reste à l'arrière, hors du tendelet (avant, il se trouvait dessous).
+- **Recul maximal par cran** (`reculMaximal()`, `src/logique/qualite.js`) : 30 m en « haute » et « moyenne », **20 m
+  en « basse », 14 m en « minimale »**, et jamais au-delà de 60 % du début de la brume (petites scènes) : le personnage
+  reste net. Le zoom des commandes et la montée de la vue d'ensemble (`tangageVue()`, atteinte au recul maximal du
+  cran) suivent ; si le cran baisse en cours de partie, le recul y est ramené.
+- **Tests** : `tests/camera.test.js` (toucher plus doux que la souris, zoom borné et ramené, tendelet suivant le cap,
+  caméra arrêtée par le tendelet), `tests/qualite.test.js` (recul maximal par cran, avant la brume avec `vue` 1 et 3).
+  Manifeste **0.31.0**. Socle : rien.
+
 ## Organisation
 
 ```text

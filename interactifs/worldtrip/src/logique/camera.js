@@ -15,7 +15,8 @@ export const TANGAGE_MAX = 1.25;
 export const DISTANCE_MIN = 2;
 /**
  * Recul maximal (#517) : vue d'ensemble presque du dessus pour se repérer. Au-delà de DISTANCE_MONTEE, la caméra
- * monte peu à peu vers TANGAGE_ENSEMBLE à mesure qu'on recule (le personnage reste avant la brume des crans « haute » à « basse »).
+ * monte peu à peu vers TANGAGE_ENSEMBLE à mesure qu'on recule. Les crans légers le bornent plus court (qualite.js
+ * reculMaximal(), #521) : leur brume est plus proche.
  */
 export const DISTANCE_MAX = 30;
 export const DISTANCE_MONTEE = 8;
@@ -33,21 +34,35 @@ export function cameraDepart(angle) {
 }
 
 /**
- * Tourne la caméra d'un glissement (dx, dy) en pixels (souris bouton enfoncé, ou doigt à droite de l'écran).
- * `sensibilite` : radians par pixel ; `inverser` : axe vertical inversé (réglage du menu).
+ * Part de la sensibilité du menu appliquée au doigt (#521) : sur un petit écran, un glissement du doigt couvre une
+ * grande part de l'écran et la sensibilité réglée pour la souris fait tourner trop vite. La souris garde la sensibilité
+ * du menu telle quelle.
  */
-export function orbiter(camera, dx, dy, { sensibilite = 0.005, inverser = false } = {}) {
+export const FACTEUR_TOUCHER = 0.5;
+
+/**
+ * Tourne la caméra d'un glissement (dx, dy) en pixels (souris bouton enfoncé, ou doigt à droite de l'écran).
+ * `sensibilite` : radians par pixel ; `inverser` : axe vertical inversé (réglage du menu) ; `toucher` : glissement
+ * d'un doigt (sensibilité multipliée par FACTEUR_TOUCHER).
+ */
+export function orbiter(camera, dx, dy, { sensibilite = 0.005, inverser = false, toucher = false } = {}) {
     const sens = inverser ? -1 : 1;
+    const k = toucher ? sensibilite * FACTEUR_TOUCHER : sensibilite;
     return {
         ...camera,
-        lacet: camera.lacet - dx * sensibilite,
-        tangage: borner(camera.tangage + sens * dy * sensibilite, TANGAGE_MIN, TANGAGE_MAX),
+        lacet: camera.lacet - dx * k,
+        tangage: borner(camera.tangage + sens * dy * k, TANGAGE_MIN, TANGAGE_MAX),
     };
 }
 
-/** Zoom : `facteur` > 1 recule (molette vers soi, doigts qui se rapprochent), < 1 avance ; borné. */
-export function zoomer(camera, facteur) {
-    return { ...camera, distance: borner(camera.distance * facteur, DISTANCE_MIN, DISTANCE_MAX) };
+/**
+ * Zoom : `facteur` > 1 recule (molette vers soi, doigts qui se rapprochent), < 1 avance ; borné à `max` (recul maximal
+ * du cran de qualité, qualite.js reculMaximal(), #521). Un recul déjà au-delà de `max` (le cran vient de baisser) y est
+ * ramené d'abord : avancer d'un pas se voit aussitôt.
+ */
+export function zoomer(camera, facteur, max = DISTANCE_MAX) {
+    const haut = Math.max(DISTANCE_MIN, Math.min(max, DISTANCE_MAX));
+    return { ...camera, distance: borner(Math.min(camera.distance, haut) * facteur, DISTANCE_MIN, haut) };
 }
 
 /** Point visé (au-dessus des épaules du personnage en { x, z }). */
@@ -209,10 +224,11 @@ export const RAYON_FAISCEAU = 0.3;
  * Recul possible sans traverser d'obstacle : `distance` voulue, raccourcie au premier obstacle moins la marge. Cinq
  * rayons (#518) : le central et quatre qui visent les bords d'un carré de RAYON_FAISCEAU autour de la caméra, chacun
  * ramené sur l'axe du recul. Avec une liste indexée (grille.js), seuls les obstacles à moins de `distance` du point
- * visé sont testés.
+ * visé sont testés. `mobiles` : obstacles qui bougent, hors de la grille (toit du ferry-boat pendant la traversée, #521).
  */
-export function reculLibre(depuis, direction, distance, obstacles) {
-    const proches = obstaclesPres(obstacles, depuis.x, depuis.z, distance + MARGE + RAYON_FAISCEAU);
+export function reculLibre(depuis, direction, distance, obstacles, mobiles = []) {
+    const pres = obstaclesPres(obstacles, depuis.x, depuis.z, distance + MARGE + RAYON_FAISCEAU);
+    const proches = mobiles.length ? [...pres, ...mobiles] : pres;
     let libre = distance;
     for (const rayon of faisceau(direction, distance)) {
         for (const o of proches) {
@@ -289,9 +305,9 @@ const PAS_MONTEE = 0.15;
  * par pas jusqu'à TANGAGE_MAX, jusqu'au premier tangage qui laisse au moins RECUL_COURT (ou le recul voulu s'il est plus
  * court) ; sinon celui qui laisse le plus de recul. 0 si le recul est déjà assez long.
  */
-export function monteeVoulue(depuis, camera, distance, obstacles) {
+export function monteeVoulue(depuis, camera, distance, obstacles, mobiles = []) {
     const assez = Math.min(distance, RECUL_COURT);
-    const recul = (tangage) => reculLibre(depuis, directionRecul({ ...camera, tangage }), distance, obstacles);
+    const recul = (tangage) => reculLibre(depuis, directionRecul({ ...camera, tangage }), distance, obstacles, mobiles);
     let meilleur = { montee: 0, recul: recul(camera.tangage) };
     if (meilleur.recul >= assez) return 0;
     for (let tangage = camera.tangage + PAS_MONTEE; tangage <= TANGAGE_MAX + 1e-9; tangage += PAS_MONTEE) {
@@ -328,10 +344,11 @@ export function lisserZoom(actuel, cible, dt, { reduit = false } = {}) {
 
 /**
  * Hauteur de la caméra pour un recul donné : le tangage du joueur jusqu'à DISTANCE_MONTEE, puis la caméra monte
- * progressivement jusqu'à TANGAGE_ENSEMBLE au recul maximal (jamais plus bas que le tangage choisi).
+ * progressivement jusqu'à TANGAGE_ENSEMBLE au recul maximal `max` (celui du cran, #521 ; jamais plus bas que le
+ * tangage choisi).
  */
-export function tangageVue(tangage, distance) {
-    const t = borner((distance - DISTANCE_MONTEE) / (DISTANCE_MAX - DISTANCE_MONTEE), 0, 1);
+export function tangageVue(tangage, distance, max = DISTANCE_MAX) {
+    const t = borner((distance - DISTANCE_MONTEE) / Math.max(1e-6, max - DISTANCE_MONTEE), 0, 1);
     const douce = t * t * (3 - 2 * t);
     return Math.max(tangage, tangage + (TANGAGE_ENSEMBLE - tangage) * douce);
 }

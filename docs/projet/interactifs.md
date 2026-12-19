@@ -1378,6 +1378,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   réduits) et gain lu dans une zone polie à part, rappel des touches replié dans un bouton « Touches » (déplié au
   premier lancement, `options.touchesVues` en mémoire). Tests : `progressionDuVoyage()`, `gainsDuScore()`. Manifeste
   0.30.0. **Socle : rien.**
+- **Finitions de la caméra (#521)** : rotation au doigt deux fois plus douce qu'à la souris (`FACTEUR_TOUCHER`),
+  tendelet du ferry-boat qui arrête la caméra (obstacle mobile `toitDuBateau()`), recul maximal borné par cran de
+  qualité (`reculMaximal()` : 20 m en « basse », 14 m en « minimale »). Manifeste 0.31.0. **Socle : rien.**
 
 ### Emplacement des interactifs (#116)
 
