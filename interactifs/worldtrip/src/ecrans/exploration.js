@@ -3,7 +3,8 @@
  * affichage « arcade » en éléments séparés (#513) : le titre de la destination en grand à l'arrivée seulement (4 s, puis
  * dans le Menu), la capsule des compteurs (objets, XP, monuments), la mission en cours sur une ligne dépliable, les
  * pastilles de l'équipe, les boutons « Lou », « Autour de moi », « Carnet » et « Menu » (icônes seules sur téléphone) ;
- * le bouton d'action quand un point d'intérêt est à portée, les repères des points d'intérêt, le rappel des touches
+ * le bouton d'action quand un point d'intérêt est à portée, les repères des points d'intérêt, la barre de progression
+ * du voyage (bord bas), le bouton « Touches » qui replie le rappel des touches
  * (ordinateur) et le joystick commun (tactile, en bas à droite, composant nv-joystick du thème ; hors de la scène pour
  * que son toucher ne tourne pas la caméra). Placement par format : styles.css. Le canvas est une image décrite ; les
  * repères, purement visuels, sont cachés aux lecteurs d'écran (« Autour de moi » et les annonces en tiennent lieu).
@@ -12,39 +13,65 @@ import { el } from '../affichage/dom.js';
 import { icone } from '../affichage/icones.js';
 import { etatLocal } from '../etat.js';
 import { echelleRepere, texteDistance } from '../logique/proximite.js';
+import { gainsDuScore } from '../logique/score.js';
 import { boutonCompagnon, bulleCompagnon } from './compagnon.js';
 
 /** Durée d'affichage du titre de la destination à l'arrivée (#513, variante B). */
 export const DUREE_TITRE = 4000;
+/** Durée du « +1 » et du contour doré d'un compteur qui augmente (#513). */
+export const DUREE_GAIN = 600;
 
 /**
  * Construit l'écran de `destination` (src/logique/voyage.js : son titre ; le texte de sa scène, plan.json, est le nom
  * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir(), compagnon(), carte(), zoomer(sens) (boutons + / −, #517) }. `compagnon` (#484) : { nom }
  * du compagnon de voyage, ou null (absent : ni bouton ni bulle). `mini` (#492) : mini-carte d'une grande scène
- * (src/ecrans/carte.js, miniCarte()), ou null.
+ * (src/ecrans/carte.js, miniCarte()), ou null. `touchesOuvertes` (#513) : rappel des touches déplié (premier lancement).
  * Rend { racine, canvas, zone, joystick, ips, voix, arrivee(), compteurs(c), action(point, texte), reperes(liste),
- * mission(bandeau), equipe(membres), consignes(lignes), parole(etat), noms(liste), bulle, guide(texte), ferme(texte),
+ * progression(p), mission(bandeau), equipe(membres), consignes(lignes), parole(etat), noms(liste), bulle, guide(texte), ferme(texte),
  * chargementQuartier(etat), plaques(liste) }.
  */
-export function ecranExploration(actions, destination, compagnon = null, mini = null) {
+export function ecranExploration(actions, destination, compagnon = null, mini = null, { touchesOuvertes = false } = {}) {
     const titre = destination.titre || etatLocal.nom;
     const canvas = el('canvas', { class: 'wt-canvas', role: 'img', 'aria-label': destination.scene.texte });
     const joystick = el('div', { class: 'nv-joystick wt-joystick', 'aria-hidden': 'true' }, el('span', { class: 'nv-joystick__bouton' }));
     const calque = el('div', { class: 'wt-reperes', 'aria-hidden': 'true' });
     const ips = etatLocal.afficherIps ? el('p', { class: 'wt-ips', 'aria-hidden': 'true' }, '…') : null;
-    const touches = el('p', { class: 'wt-touches nv-petit' },
+    // Rappel des touches (ordinateur, #513) : replié dans un bouton « Touches », déplié au premier lancement
+    // (`touchesOuvertes`) ; caché sur écran tactile (styles.css)
+    const listeTouches = el('p', { class: 'wt-touches__liste nv-petit', id: 'wt-touches-liste', hidden: !touchesOuvertes },
         'ZQSD : se déplacer · Maj : courir · souris : caméra · molette, + − : zoom · E : interagir · J : carnet · Tab : autour de moi'
         + `${compagnon ? ` · C : ${compagnon.nom}` : ''}${mini ? ' · M : carte' : ''} · Échap : menu`);
+    const boutonTouches = el('button', {
+        type: 'button', class: 'nv-bouton wt-hud__bouton wt-touches__bouton', 'aria-expanded': String(touchesOuvertes),
+        'aria-controls': 'wt-touches-liste', onpointerdown: (e) => e.preventDefault(), onclick: () => {
+            listeTouches.hidden = !listeTouches.hidden;
+            boutonTouches.setAttribute('aria-expanded', String(!listeTouches.hidden));
+        },
+    }, icone('touches'), 'Touches');
+    const touches = el('div', { class: 'wt-touches' }, boutonTouches, listeTouches);
     // Capsule des compteurs (#513) : icône + nombre, façon arcade ; le texte lu (« Objets : 3 sur 6 ») est caché à l'œil
     const compteur = (cle, nom) => {
         const nombre = el('span', { class: 'wt-score__nombre' });
         const total = el('span', { class: 'wt-score__total', 'aria-hidden': 'true' });
         const lu = el('span', { class: 'sr-only' });
-        const noeud = el('li', { class: `wt-score__compteur wt-score__compteur--${cle}` }, icone(cle), el('span', { class: 'sr-only' }, `${nom} : `), nombre, total, lu);
-        return { noeud, nombre, total, lu };
+        const gain = el('span', { class: 'wt-score__gain', 'aria-hidden': 'true' });
+        const noeud = el('li', { class: `wt-score__compteur wt-score__compteur--${cle}` }, icone(cle), el('span', { class: 'sr-only' }, `${nom} : `), nombre, total, lu, gain);
+        return { noeud, nombre, total, lu, gain, minuterie: null };
     };
     const score = { objets: compteur('objets', 'Objets'), xp: compteur('xp', 'XP'), monuments: compteur('monuments', 'Monuments') };
     const capsule = el('ul', { class: 'wt-score', 'aria-label': 'Score' }, score.objets.noeud, score.xp.noeud, score.monuments.noeud);
+    // Gains du score lus par les lecteurs d'écran (« +1 objet : 3 sur 6 ») : zone polie à part, pour ne pas couper
+    // les annonces du jeu (#annonce) qui disent la même action
+    const annonceScore = el('p', { class: 'sr-only', 'aria-live': 'polite' });
+    let dernierScore = null;
+    // Progression du voyage (#513) : un segment par mission au bord bas, étiquette « 1/4 » (+ « missions · voyage 40 % »
+    // sur ordinateur) ; cachée sans mission. Visuelle et lue (role="img" + aria-label)
+    const segments = el('div', { class: 'wt-progression__segments' });
+    const etiquetteProgression = el('span', { class: 'wt-progression__nombre' });
+    const detailProgression = el('span', { class: 'wt-progression__detail' });
+    const progression = el('div', { class: 'wt-progression', role: 'img', hidden: true },
+        el('p', { class: 'wt-progression__etiquette', 'aria-hidden': 'true' }, icone('drapeau'), etiquetteProgression, detailProgression),
+        segments);
     // Titre de la destination (#513, variante B) : en grand à l'arrivée (arrivee()), puis caché à l'œil seulement : il
     // reste le titre de la page pour les lecteurs d'écran, et le Menu le rappelle
     const carteTitre = el('h1', { class: 'wt-titre wt-titre--cache' }, el('span', { class: 'wt-titre__texte' }, titre));
@@ -140,7 +167,9 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         mini?.noeud,
         zooms,
         joystick,
-        touches);
+        touches,
+        progression,
+        annonceScore);
 
     /** Repères : un losange par point d'intérêt, réutilisé d'une image à l'autre (aucune création par image). */
     const reperes = new Map();
@@ -204,6 +233,33 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             poser(score.objets, c.objets.faites, c.objets.total);
             poser(score.xp, c.xp, null);
             poser(score.monuments, c.monuments.faites, c.monuments.total);
+            // « +1 » qui monte et contour doré pendant DUREE_GAIN (contour seul si mouvements réduits : styles.css)
+            const gains = gainsDuScore(dernierScore, c);
+            dernierScore = structuredClone(c);
+            for (const g of gains) {
+                const s = score[g.cle];
+                clearTimeout(s.minuterie);
+                s.gain.textContent = `+${g.gain}`;
+                s.noeud.classList.remove('wt-score__compteur--gagne');
+                void s.noeud.offsetWidth; // relance l'animation d'un gain qui suit le précédent
+                s.noeud.classList.add('wt-score__compteur--gagne');
+                s.minuterie = setTimeout(() => s.noeud.classList.remove('wt-score__compteur--gagne'), DUREE_GAIN);
+            }
+            if (gains.length) annonceScore.textContent = gains.map((g) => g.texte).join(', ');
+        },
+        /**
+         * Progression du voyage (#513) : `p` = { segments: [{ etat, fraction }], faites, total, pourcent }
+         * (logique/missions.js, progressionDuVoyage()) ; total 0 : cachée.
+         */
+        progression(p) {
+            progression.hidden = p.total === 0;
+            if (!p.total) return;
+            etiquetteProgression.textContent = `${p.faites}/${p.total}`;
+            detailProgression.textContent = ` missions · voyage ${p.pourcent} %`;
+            progression.setAttribute('aria-label', `Progression du voyage : ${p.faites} mission${p.faites > 1 ? 's' : ''} réussie${p.faites > 1 ? 's' : ''} sur ${p.total}, ${p.pourcent} %`);
+            segments.replaceChildren(...p.segments.map((s) => el('span', {
+                class: `wt-progression__segment wt-progression__segment--${s.etat}`, style: `--wt-rempli: ${(s.fraction * 100).toFixed(1)}%`,
+            })));
         },
         /** Mission en cours : `b` = { titre, etape, total, consigne, faites } (logique/missions.js), ou null (cachée). */
         mission(b) {

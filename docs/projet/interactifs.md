@@ -1373,6 +1373,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   monuments), mission sur une ligne dépliable, pastilles de l'équipe, boutons en icônes seules sur téléphone ;
   mini-carte en bas à gauche sur ordinateur ; en paysage, colonne des coins Navinum à droite. Tests : `objetsDe()`,
   `xpDuVoyage()`. Manifeste 0.29.0. **Socle : rien.**
+- **Affichage façon arcade, partie 2/2 (#513)** : barre de progression du voyage au bord bas (un segment par mission,
+  étiquette « 1/4 », pourcentage sur ordinateur), « +1 » doré sur un compteur qui augmente (contour seul en mouvements
+  réduits) et gain lu dans une zone polie à part, rappel des touches replié dans un bouton « Touches » (déplié au
+  premier lancement, `options.touchesVues` en mémoire). Tests : `progressionDuVoyage()`, `gainsDuScore()`. Manifeste
+  0.30.0. **Socle : rien.**
 
 ### Emplacement des interactifs (#116)
 

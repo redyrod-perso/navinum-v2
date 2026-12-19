@@ -75,7 +75,7 @@ blender -b -P outils/blender/compagnon.py           # compagnon et animations �
   réduire les mouvements (coché d'office si l'appareil le demande), couleur du personnage (les 6 `--nv-joueur-*`),
   aide (commandes au clavier et au doigt), « Reprendre ». Chaque réglage s'applique aussitôt.
 - **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : version 5 depuis #492 (lieux découverts de la carte ; version 4
-  depuis #484, version 3 depuis #392, voir « Lot 3, partie 1/2 »), `options: { qualite, sensibilite, inverser, reduit, couleur, parleSeul }`, relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
+  depuis #484, version 3 depuis #392, voir « Lot 3, partie 1/2 »), `options: { qualite, sensibilite, inverser, reduit, couleur, parleSeul, touchesVues }` (`touchesVues`, #513 : rappel des touches déjà montré déplié), relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
   chaque objet ramassé et à la fermeture du menu. **Sans joueur connecté**, rien n'est gardé : le carnet vit le temps
   de la visite (dit dans le carnet).
 - **Raccourcis** : E, J et Échap partout hors des panneaux ; Tab et Entrée seulement quand le focus est sur la scène
@@ -949,9 +949,27 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
   capsule et boutons libellés en haut, mission sous la capsule, **mini-carte en bas à gauche** comme sur téléphone (le
   rappel des touches passe à sa droite).
 - Rien de propre à Marseille : le titre vient de la configuration du voyage, les compteurs du voyage joué.
-- Partie 2/2 (à venir) : barre de progression en segments, « +1 » animé et annonces, bouton « Touches ».
 - Tests : `tests/interactions.test.js` (`objetsDe()`), `tests/missions.test.js` (`xpDuVoyage()`). Manifeste 0.29.0.
   **Socle : rien.**
+
+## Affichage en jeu façon arcade, partie 2/2 : finitions (#513)
+
+- **Progression du voyage** au bord bas de l'écran : un segment par mission du voyage, dans l'ordre des destinations
+  (réussie : turquoise ; en cours : or, rempli selon les étapes réussies ; à faire : sombre), et une étiquette au milieu,
+  au-dessus : « 1/4 » sur téléphone, « 1/4 missions · voyage 41 % » sur ordinateur. Le pourcentage compte les missions
+  réussies et les étapes réussies de la mission en cours (`progressionDuVoyage()`, `src/logique/missions.js`). Cachée
+  pour un voyage sans mission. Lue comme une image (« Progression du voyage : 1 mission réussie sur 4, 41 % »). Sur
+  téléphone, l'étiquette s'efface quand le bouton d'action prend sa place en bas.
+- **« +1 » des compteurs** : un compteur qui augmente s'entoure d'or et un « +1 » (« +40 » pour l'XP) glisse sous lui
+  pendant 0,6 s (`DUREE_GAIN`) ; en mouvements réduits, le contour seul. Le gain est lu par les lecteurs d'écran dans une
+  zone polie à part (« +1 objet : 3 sur 6 », « +40 XP : 180 au total »), qui ne coupe pas les annonces du jeu. Rien au
+  premier affichage d'une destination, ni pour une baisse (`gainsDuScore()`, `src/logique/score.js`).
+- **Bouton « Touches »** (ordinateur), à droite de la mini-carte : le rappel des touches se replie dedans
+  (`aria-expanded`) et se déplie au-dessus. Déplié au **premier lancement** seulement : `options.touchesVues` est gardé
+  dans la mémoire du joueur (sans changer de version ; absent : faux). Caché sur écran tactile, comme avant.
+- **Titre long** : vérifié avec 87 caractères dans les quatre formats (deux lignes au plus, puis « … »).
+- Tests : `tests/missions.test.js` (`progressionDuVoyage()`), `tests/score.test.js` (`gainsDuScore()`).
+  Manifeste 0.30.0. **Socle : rien.**
 
 ## Organisation
 
@@ -964,7 +982,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   trajet.js       chemin jusqu'à un point (A* sur une grille), suivi du trajet (arrivée, abandon), commande
   carnet.js       carnet de tout le voyage et réglages : lecture sûre de api.memoire (versions 1 à 3), ajout, écriture
   missions.js     missions (#392) : lecture sûre, pointeur de l'épreuve, ce que propose un point, réponses (choix, objets
-                  à donner), repères, enchaînement, onglet du carnet, XP, mémoire bornée
+                  à donner), repères, enchaînement, onglet du carnet, XP, progression du voyage (#513), mémoire bornée
   equipe.js       voyage à plusieurs (#406) : variante de la partie, positions (encodage, lecture, interpolation),
                   départ selon le rang, état partagé (destination, avatars, battement, proposition, « prêts »), statuts et
                   liste de l'équipe, mission de l'équipe, consignes du HUD
@@ -978,6 +996,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   repliques.js    phrases du compagnon par situation, sans répétition immédiate
   lointain.js     monuments lointains (#490) : homothétie de centre la caméra (sous la distance d'affichage, même
                   taille apparente), éclat de la statue dorée
+  score.js        gains des compteurs du HUD (#513) : « +1 » et texte lu
   monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille
   ferry.js        ferry-boat (#492) : plan relu, passeurs, traversée permise (quartiers fermés), mouvement du bateau,
                   places à bord

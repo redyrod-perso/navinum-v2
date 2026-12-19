@@ -58,7 +58,7 @@ import {
 import {
     bandeauDeMission, choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, marquesDeMission, missionAcceptee,
     missionAuPoint, missionDeLaPartie, missionReussie, missionsDuCarnet, missionsDuVoyage, reponsesDeLEtape,
-    texteDeLaReponse, xpDeMission, xpDesGains, xpDuVoyage,
+    texteDeLaReponse, xpDeMission, xpDesGains, xpDuVoyage, progressionDuVoyage,
 } from './logique/missions.js';
 import { PORTEE, RAYON_AUTOUR, aPortee, autourDeMoi, distance, pointsPresents, texteDistance } from './logique/proximite.js';
 import {
@@ -369,7 +369,10 @@ async function chargerDestination() {
         // Le canvas doit avoir sa taille pour créer le moteur : l'écran d'exploration est posé, caché derrière
         jeu.carte = preparerCarte(destination);
         const exploration = ecranExploration({ autour, carnet, menu, interagir, compagnon: demanderAuCompagnon, carte: voirSurLaCarte, zoomer: (sens) => jeu.commandes?.zoomer(sens) }, destination,
-            jeu.compagnon.present ? { nom: jeu.compagnon.reglage.nom } : null, jeu.carte?.mini ?? null);
+            jeu.compagnon.present ? { nom: jeu.compagnon.reglage.nom } : null, jeu.carte?.mini ?? null,
+            { touchesOuvertes: !jeu.options.touchesVues && !etatLocal.mobile });
+        // Rappel des touches déplié au premier lancement seulement (#513) : gardé à la prochaine sauvegarde
+        if (!etatLocal.mobile) jeu.options = { ...jeu.options, touchesVues: true };
         exploration.racine.hidden = true;
         app.append(exploration.racine);
         const monde = await creerMonde(exploration.canvas, {
@@ -854,13 +857,14 @@ function apresPanneau() {
 const missionEnCours = () => (jeu.missions.enCours ? ici().missions.find((m) => m.id === jeu.missions.enCours.id) ?? null : null);
 const pointDe = (id) => ici().points.find((p) => p.id === id);
 
-/** Capsule des compteurs du HUD (#513) : objets de la destination, XP du voyage, monuments du voyage. */
+/** Capsule des compteurs du HUD (#513) : objets de la destination, XP du voyage, monuments du voyage ; barre de progression. */
 function majCompteurs() {
     jeu.ecran?.compteurs({
         objets: objetsDe(jeu.carnet, ici()),
         xp: xpDuVoyage(jeu.missions),
         monuments: monumentsDuCarnet(jeu.voyage, jeu.carnet),
     });
+    jeu.ecran?.progression(progressionDuVoyage(jeu.voyage, jeu.missions));
 }
 
 /** Bandeau de mission du HUD, compteurs et repères de mission (à chaque changement des missions ou du carnet). */

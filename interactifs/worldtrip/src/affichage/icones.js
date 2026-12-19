@@ -19,6 +19,10 @@ const TRACES = {
     menu: 'M3 5h18v2.5H3V5Zm0 5.75h18v2.5H3v-2.5Zm0 5.75h18V19H3v-2.5Z',
     // Chevron (mission dépliable)
     chevron: 'M6.4 8.6 12 14.2l5.6-5.6L19 10l-7 7-7-7 1.4-1.4Z',
+    // Drapeau (progression du voyage)
+    drapeau: 'M5 2h2v20H5V2Zm3 1h11l-2.5 4.5L19 12H8V3Z',
+    // Clavier (rappel des touches)
+    touches: 'M2 6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6Zm2 0v12h16V6H4Zm2 2h2v2H6V8Zm4 0h2v2h-2V8Zm4 0h2v2h-2V8Zm4 0h2v2h-2V8ZM6 12h2v2H6v-2Zm4 0h2v2h-2v-2Zm4 0h2v2h-2v-2Zm-6 4h8v2H8v-2Z',
 };
 
 /** Icône `nom` (clé de TRACES) en SVG, classe `wt-icone` (+ `classe`). */

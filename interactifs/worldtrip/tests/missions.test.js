@@ -6,7 +6,7 @@ import { lireMemoire, memoireAEcrire, OPTIONS_PAR_DEFAUT } from '../src/logique/
 import {
     REACTION_COLLECTE, bandeauDeMission, choixEssaye, cleEpreuve, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape,
     marquesDeMission, missionAcceptee, missionAuPoint, missionDeLaPartie, missionReussie, missionsDuCarnet, missionsDuVoyage,
-    reponsesDeLEtape, tailleJson, xpDeMission, xpDesGains, xpDuVoyage,
+    reponsesDeLEtape, tailleJson, xpDeMission, xpDesGains, xpDuVoyage, progressionDuVoyage,
 } from '../src/logique/missions.js';
 
 const dossier = new URL('../src/scenes/', import.meta.url);
@@ -350,6 +350,21 @@ test('XP du voyage (capsule du HUD, #513) : somme des XP comptés des missions r
     assert.equal(xpDuVoyage({ reussies: [], enCours: null }), 0);
     assert.equal(xpDuVoyage(null), 0);
     assert.equal(xpDuVoyage({ reussies: [{ id: 'a', x: 35 }, { id: 'b' }, { id: 'c', x: 20 }], enCours: null }), 55, 'mission sans XP comptés : 0');
+});
+
+test('progression du voyage (barre du HUD, #513) : un segment par mission, étapes de la mission en cours comptées', () => {
+    const m = (id, n) => ({ id, etapes: Array.from({ length: n }, () => ({})) });
+    const voyage = [{ missions: [m('a', 2), m('b', 3)] }, { missions: [] }, {}, { missions: [m('c', 1), m('d', 4)] }];
+    const p = progressionDuVoyage(voyage, { reussies: [{ id: 'a' }], enCours: { id: 'b', etape: 2 } });
+    assert.deepEqual(p.segments.map((s) => s.etat), ['reussie', 'en-cours', 'a-faire', 'a-faire']);
+    assert.equal(p.segments[1].fraction, 2 / 3);
+    assert.equal(p.faites, 1);
+    assert.equal(p.total, 4);
+    assert.equal(p.pourcent, 41, '(1 + 2/3) / 4 = 41,6 %, arrondi en dessous');
+    assert.equal(progressionDuVoyage(voyage, { reussies: ['a', 'b', 'c', 'd'].map((id) => ({ id })), enCours: null }).pourcent, 100);
+    assert.deepEqual(progressionDuVoyage([{}], null), { segments: [], faites: 0, total: 0, pourcent: 0 }, 'voyage sans mission');
+    assert.equal(progressionDuVoyage(voyage, { reussies: [], enCours: { id: 'b', etape: 9 } }).segments[1].fraction, 1, 'étape hors bornes');
+    assert.equal(progressionDuVoyage(voyage, { reussies: [{ id: 'inconnue' }], enCours: null }).faites, 0, 'mission retirée de la configuration');
 });
 
 test('manifeste : XP et médailles des missions par les règles, résultat repris de la partie par le serveur (scoreSession)', () => {

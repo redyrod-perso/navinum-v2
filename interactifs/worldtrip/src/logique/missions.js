@@ -246,6 +246,25 @@ export function xpDuVoyage(suivi) {
     return (suivi?.reussies ?? []).reduce((n, r) => n + (Number.isInteger(r.x) ? r.x : 0), 0);
 }
 
+/**
+ * Progression du voyage (barre du bas du HUD, #513) : un segment par mission du voyage, dans l'ordre des destinations →
+ * { segments: [{ etat: 'reussie' | 'en-cours' | 'a-faire', fraction (0 à 1 : étapes réussies de la mission en cours) }],
+ * faites, total, pourcent }. `pourcent` compte les missions réussies et les étapes réussies de la mission en cours.
+ * Voyage sans mission : total 0 (barre cachée).
+ */
+export function progressionDuVoyage(voyage, suivi) {
+    const reussies = new Set((suivi?.reussies ?? []).map((r) => r.id));
+    const enCours = suivi?.enCours ?? null;
+    const segments = voyage.flatMap((d) => d.missions ?? []).map((m) => {
+        if (reussies.has(m.id)) return { etat: 'reussie', fraction: 1 };
+        if (enCours?.id === m.id) return { etat: 'en-cours', fraction: Math.min(Math.max(enCours.etape, 0), m.etapes.length) / m.etapes.length };
+        return { etat: 'a-faire', fraction: 0 };
+    });
+    const faites = segments.filter((s) => s.etat === 'reussie').length;
+    const somme = segments.reduce((n, s) => n + s.fraction, 0);
+    return { segments, faites, total: segments.length, pourcent: segments.length ? Math.floor((100 * somme) / segments.length) : 0 };
+}
+
 /** XP gagnés d'après les gains rendus par Navinum (`api.gamification.evenement`), ou null (rien de compté). */
 export function xpDesGains(gains) {
     if (!gains || !Array.isArray(gains.xp)) return null;
