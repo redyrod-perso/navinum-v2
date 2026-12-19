@@ -62,22 +62,78 @@ export function libre(x, z, rayon, obstacles) {
     return !obstaclesPres(obstacles, x, z, rayon).some((o) => touche(x, z, rayon, o));
 }
 
+/** Écarts essayés quand le pas voulu est bloqué (#518) : on glisse le long d'un mur de biais, sans le traverser. */
+const ECARTS = [Math.PI / 8, -Math.PI / 8, Math.PI / 4, -Math.PI / 4, (3 * Math.PI) / 8, (-3 * Math.PI) / 8];
+
 /**
  * Avance de `deplacement` { x, z } (mètres) depuis `position` { x, z } : bloqué par les obstacles et les limites de la
- * place, en glissant le long d'un mur (l'axe libre continue). Le déplacement est découpé en petits pas pour ne jamais
- * traverser un obstacle mince. Rend la nouvelle position.
+ * place, en glissant le long d'un mur. Le déplacement est découpé en petits pas pour ne jamais traverser un obstacle
+ * mince. À chaque petit pas bloqué, on garde parmi les pas libres (le pas tourné de 22,5°, 45° ou 67,5° et raccourci
+ * d'autant, ou sa seule part en x ou en z) celui qui avance le plus dans la direction voulue (#518) : le personnage
+ * longe un mur de biais au lieu de s'y arrêter, et s'arrête dans un coin rentrant. Rend la nouvelle position.
  */
 export function avancer(position, deplacement, obstacles, limites, rayon = RAYON) {
     const longueur = Math.hypot(deplacement.x, deplacement.z);
     const pas = Math.max(1, Math.ceil(longueur / (rayon / 2)));
+    const px = deplacement.x / pas;
+    const pz = deplacement.z / pas;
+    const l2 = px * px + pz * pz;
     let { x, z } = position;
-    for (let i = 0; i < pas; i++) {
-        const nx = borner(x + deplacement.x / pas, limites.minX + rayon, limites.maxX - rayon);
-        if (libre(nx, z, rayon, obstacles)) x = nx;
-        const nz = borner(z + deplacement.z / pas, limites.minZ + rayon, limites.maxZ - rayon);
-        if (libre(x, nz, rayon, obstacles)) z = nz;
+    const bx = (v) => borner(v, limites.minX + rayon, limites.maxX - rayon);
+    const bz = (v) => borner(v, limites.minZ + rayon, limites.maxZ - rayon);
+    for (let i = 0; i < pas && l2 > 0; i++) {
+        const nx = bx(x + px);
+        const nz = bz(z + pz);
+        if (libre(nx, nz, rayon, obstacles)) {
+            x = nx;
+            z = nz;
+            continue;
+        }
+        const essais = [[nx, z], [x, nz]];
+        for (const a of ECARTS) {
+            const c = Math.cos(a);
+            const sn = Math.sin(a);
+            essais.push([bx(x + (px * c - pz * sn) * c), bz(z + (px * sn + pz * c) * c)]);
+        }
+        let meilleur = null;
+        let progres = 1e-9;
+        for (const [ex, ez] of essais) {
+            const p = ((ex - x) * px + (ez - z) * pz) / Math.sqrt(l2);
+            if (p > progres && libre(ex, ez, rayon, obstacles)) {
+                meilleur = [ex, ez];
+                progres = p;
+            }
+        }
+        if (!meilleur) break; // coin rentrant ou mur de face : on reste là
+        [x, z] = meilleur;
     }
     return { x, z };
+}
+
+/** Pas (m) et portée (m) de la recherche d'un point libre autour d'une arrivée dans un obstacle. */
+const PAS_DEGAGER = 0.25;
+const PORTEE_DEGAGER = 12;
+
+/**
+ * Point libre le plus proche de `position` { x, z } (#518) : la position elle-même si elle est libre, sinon le premier
+ * point libre sur des cercles de plus en plus grands (pas de PAS_DEGAGER, jusqu'à PORTEE_DEGAGER). Pour une arrivée
+ * de téléportation (voyage rapide, ferry-boat, départ) posée dans un obstacle : le personnage n'y reste jamais coincé.
+ * Rend la position inchangée si rien n'est libre à portée.
+ */
+export function degager(position, obstacles, limites, rayon = RAYON) {
+    const dans = (x, z) => x >= limites.minX + rayon && x <= limites.maxX - rayon
+        && z >= limites.minZ + rayon && z <= limites.maxZ - rayon;
+    if (dans(position.x, position.z) && libre(position.x, position.z, rayon, obstacles)) return { x: position.x, z: position.z };
+    for (let r = PAS_DEGAGER; r <= PORTEE_DEGAGER + 1e-9; r += PAS_DEGAGER) {
+        const n = Math.max(8, Math.ceil((2 * Math.PI * r) / PAS_DEGAGER));
+        for (let k = 0; k < n; k++) {
+            const a = (2 * Math.PI * k) / n;
+            const x = position.x + Math.sin(a) * r;
+            const z = position.z + Math.cos(a) * r;
+            if (dans(x, z) && libre(x, z, rayon, obstacles)) return { x, z };
+        }
+    }
+    return { x: position.x, z: position.z };
 }
 
 /** Angle le plus court de `depuis` vers `vers`, ramené dans ]-π, π]. */

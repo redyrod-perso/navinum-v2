@@ -38,3 +38,7 @@ graph.microsoft.com
 graph.facebook.com
 facebook.com
 api.cloudflare.com
+
+# Ressources libres des humains réalistes de WorldTrip (#519 : licences citées)
+makehumancommunity.org
+mocap.cs.cmu.edu

@@ -33,6 +33,7 @@ import { el } from './affichage/dom.js';
 import { annoncer } from './affichage/annonce.js';
 import { couleurTheme, eclaircir } from './affichage/theme.js';
 import { api, app, erreurs, etatLocal } from './etat.js';
+import { apparenceAvatar, couleurTenue } from './logique/avatar3d.js';
 import { ecranChargement } from './ecrans/chargement.js';
 import { ecranExploration } from './ecrans/exploration.js';
 import {
@@ -50,7 +51,7 @@ import { ecouterCommandes } from './interface/commandes.js';
 import { cameraDepart } from './logique/camera.js';
 import {
     cleLieu, compteObjets, decouvertsDe, decouvrir, lireMemoire, memoireAEcrire, mouvementsReduits, radiansParPixel, ramasser,
-    ramassesDe, visiter,
+    objetsDe, ramassesDe, visiter,
 } from './logique/carnet.js';
 import {
     destinationsRapides, lieuxDecouverts, lireCarte, lireLieux, plaquesProches,
@@ -58,7 +59,7 @@ import {
 import {
     bandeauDeMission, choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, marquesDeMission, missionAcceptee,
     missionAuPoint, missionDeLaPartie, missionReussie, missionsDuCarnet, missionsDuVoyage, reponsesDeLEtape,
-    texteDeLaReponse, xpDeMission, xpDesGains,
+    texteDeLaReponse, xpDeMission, xpDesGains, xpDuVoyage, progressionDuVoyage,
 } from './logique/missions.js';
 import { PORTEE, RAYON_AUTOUR, aPortee, autourDeMoi, distance, pointsPresents, texteDistance } from './logique/proximite.js';
 import {
@@ -124,6 +125,23 @@ const jeu = {
         veille: veilleImmobile(), reste: null,
     },
 };
+/**
+ * Apparence 3D d'un avatar (#519, src/logique/avatar3d.js) : réglages ramenés au catalogue par le module `avatar` de
+ * la librairie ; null sans réglages (apparence par défaut).
+ */
+function apparenceDe(reglages) {
+    if (!reglages || !api.avatar) return null;
+    const r = api.avatar.reglagesDepuis(reglages);
+    return apparenceAvatar(r, api.avatar.couleurs(r));
+}
+/** Réglages de l'avatar du joueur ; `?avatar=<modèle>` (essais) pour un joueur qui n'en a pas. */
+const mesReglages = () => jeu.joueur?.avatarReglages ?? api.avatar?.CATALOGUE.modeles[etatLocal.avatarEssai] ?? null;
+/** Couleur du t-shirt : celle du rang à plusieurs, sinon la tenue de l'avatar, sinon celle du menu (#519). */
+const maTenue = () => couleurTenue(apparenceDe(mesReglages()), {
+    couleurRang: maCouleur() ? couleurTheme(`--nv-joueur-${maCouleur()}`) : null,
+    couleurMenu: couleurTheme(`--nv-joueur-${jeu.options.couleur}`),
+});
+
 /** Destination jouée : { rang, scene (plan du catalogue), titre, accueil, points } (src/logique/voyage.js). */
 const ici = () => jeu.voyage[jeu.destination];
 
@@ -248,6 +266,8 @@ const branchements = {
     voyage: () => jeu.voyage,
     limites: () => ici().scene.limites,
     avatar: () => jeu.joueur?.avatarReglages ?? null,
+    /** Apparence 3D de l'avatar d'un coéquipier (#519), ou null. */
+    apparence: (reglages) => apparenceDe(reglages),
     seul: () => chargerDestination(),
     /** La partie de voyage commence ou reprend, à la destination du groupe. */
     entrer: (rang) => {
@@ -293,7 +313,7 @@ const branchements = {
         jeu.ecran.noms([]);
         jeu.debrancherVoix?.();
         jeu.debrancherVoix = null;
-        jeu.monde.teindre(couleurTheme(`--nv-joueur-${jeu.options.couleur}`));
+        jeu.monde.teindre(maTenue());
         sauver();
         if (panneauOuvert()) return;
         avantPanneau();
@@ -368,8 +388,11 @@ async function chargerDestination() {
         jeu.compagnon.present = compagnonPresent(jeu.compagnon.reglage, { aPlusieurs: enGroupe() });
         // Le canvas doit avoir sa taille pour créer le moteur : l'écran d'exploration est posé, caché derrière
         jeu.carte = preparerCarte(destination);
-        const exploration = ecranExploration({ autour, carnet, menu, interagir, compagnon: demanderAuCompagnon, carte: voirSurLaCarte }, destination,
-            jeu.compagnon.present ? { nom: jeu.compagnon.reglage.nom } : null, jeu.carte?.mini ?? null);
+        const exploration = ecranExploration({ autour, carnet, menu, interagir, compagnon: demanderAuCompagnon, carte: voirSurLaCarte, zoomer: (sens) => jeu.commandes?.zoomer(sens) }, destination,
+            jeu.compagnon.present ? { nom: jeu.compagnon.reglage.nom } : null, jeu.carte?.mini ?? null,
+            { touchesOuvertes: !jeu.options.touchesVues && !etatLocal.mobile });
+        // Rappel des touches déplié au premier lancement seulement (#513) : gardé à la prochaine sauvegarde
+        if (!etatLocal.mobile) jeu.options = { ...jeu.options, touchesVues: true };
         exploration.racine.hidden = true;
         app.append(exploration.racine);
         const monde = await creerMonde(exploration.canvas, {
@@ -377,8 +400,12 @@ async function chargerDestination() {
             reduit: mouvementsReduits(jeu.options, etatLocal.reduit),
             qualite: jeu.options.qualite,
             sansVie: etatLocal.sansVie,
-            // À plusieurs, chacun a la couleur de son rang dans la partie (distincte jusqu'à 6) ; seul, celle du menu
-            couleur: couleurTheme(`--nv-joueur-${maCouleur() ?? jeu.options.couleur}`),
+            perf: etatLocal.perf,
+            ambiance: etatLocal.ambiance,
+            // À plusieurs, chacun a la couleur de son rang dans la partie (distincte jusqu'à 6) ; seul, celle de la tenue
+            // de son avatar, sinon celle du menu ; la tête de son avatar (#519)
+            couleur: maTenue(),
+            avatar: apparenceDe(mesReglages()),
             rang: monRang(),
             couleurs: couleursDuTheme(),
             scene: destination.scene,
@@ -421,8 +448,10 @@ function entrer(exploration, monde) {
         // Déplacement : commandes communes (#427), joystick de l'écran (hors de la scène : glisser sur la scène tourne
         // la caméra), Entrée laissée aux raccourcis du jeu
         deplacement: api.commandes.ecouter({ joystick: exploration.joystick, actif: () => !panneauOuvert(), touchesAction: [] }),
+        joystick: exploration.joystick,
         camera: cameraDepart(plan.depart.angle),
-        options: () => ({ sensibilite: radiansParPixel(jeu.options.sensibilite), inverser: jeu.options.inverser }),
+        // reculMax : recul maximal du cran de qualité en cours (#521)
+        options: () => ({ sensibilite: radiansParPixel(jeu.options.sensibilite), inverser: jeu.options.inverser, reculMax: jeu.monde?.reculMax }),
         actif: () => !panneauOuvert(),
         raccourcis: {
             interagir, carnet, autour, menu, ...(jeu.monde.compagnon ? { compagnon: demanderAuCompagnon } : {}), ...(jeu.carte ? { carte: () => voirLaCarte() } : {}),
@@ -433,7 +462,8 @@ function entrer(exploration, monde) {
     // Le bouton « Entrer » a disparu : le focus va à la scène (raccourcis du jeu), pas au premier bouton du bandeau
     exploration.zone.focus({ preventScroll: true });
     appliquerMouvementsReduits();
-    exploration.compteur(compteObjets(jeu.carnet, destination));
+    majCompteurs();
+    exploration.arrivee();
     exploration.equipe(membres());
     if (enGroupe()) jeu.debrancherVoix = brancherVoix(exploration.voix);
     majBandeau();
@@ -471,7 +501,7 @@ function entrer(exploration, monde) {
     jeu.attendue = null;
     // `?debug` : état du personnage et de la caméra lisibles dans la console (recette, mesures)
     if (etatLocal.debug) {
-        window.worldtrip = { personnage: jeu.monde.etat, camera: jeu.commandes.camera, jeu };
+        window.worldtrip = { personnage: jeu.monde.etat, camera: jeu.commandes.camera, jeu, apparenceDe };
     }
 }
 
@@ -574,6 +604,7 @@ function decouvrirAutour({ annoncer: dire = true } = {}) {
     const nouveaux = lieuxDecouverts(jeu.carte.lieux, jeu.monde.etat, decouvertsDe(jeu.carnet, ici()));
     if (!nouveaux.length) return;
     jeu.carnet = decouvrir(jeu.carnet, ici(), nouveaux, jeu.voyage);
+    majCompteurs();
     sauver();
     // Pages de monuments (#493) : découvertes avec leur lieu ; la dernière du voyage envoie l'événement de la médaille
     const { pages, evenement } = pagesNouvelles(jeu.voyage, jeu.carnet, ici(), nouveaux);
@@ -852,9 +883,20 @@ function apresPanneau() {
 const missionEnCours = () => (jeu.missions.enCours ? ici().missions.find((m) => m.id === jeu.missions.enCours.id) ?? null : null);
 const pointDe = (id) => ici().points.find((p) => p.id === id);
 
-/** Bandeau de mission du HUD et repères de mission (à chaque changement des missions ou du carnet). */
+/** Capsule des compteurs du HUD (#513) : objets de la destination, XP du voyage, monuments du voyage ; barre de progression. */
+function majCompteurs() {
+    jeu.ecran?.compteurs({
+        objets: objetsDe(jeu.carnet, ici()),
+        xp: xpDuVoyage(jeu.missions),
+        monuments: monumentsDuCarnet(jeu.voyage, jeu.carnet),
+    });
+    jeu.ecran?.progression(progressionDuVoyage(jeu.voyage, jeu.missions));
+}
+
+/** Bandeau de mission du HUD, compteurs et repères de mission (à chaque changement des missions ou du carnet). */
 function majBandeau() {
     jeu.ecran?.mission(bandeauDeMission(missionEnCours(), jeu.missions.enCours?.etape ?? 0));
+    majCompteurs();
     jeu.marques = marquesDeMission(ici(), jeu.missions, ramassesDe(jeu.carnet, ici()));
 }
 
@@ -1023,6 +1065,7 @@ async function finirMission(mission, gainsEnvoyes = null) {
     const xp = xpDesGains(gains);
     reussite?.gains(gains, xp);
     jeu.missions = xpDeMission(jeu.missions, mission.id, xp);
+    majCompteurs();
     sauver();
 }
 
@@ -1089,8 +1132,7 @@ function interagir() {
         surRamasser: (objet) => {
             jeu.carnet = ramasser(jeu.carnet, ici(), objet.id, jeu.voyage);
             jeu.monde.retirerObjets(ramassesDe(jeu.carnet, ici()));
-            jeu.ecran.compteur(compteObjets(jeu.carnet, ici()));
-            majBandeau(); // l'objet de l'étape en cours a pu quitter la scène (étape jouée avec le PNJ de la mission)
+            majBandeau(); // compteurs compris // l'objet de l'étape en cours a pu quitter la scène (étape jouée avec le PNJ de la mission)
             sauver();
             jeu.aPortee = null;
             const bravo = direCompagnon('objet', {}, { spontanee: true });
@@ -1193,6 +1235,7 @@ function menu() {
     avantPanneau();
     const avant = jeu.options;
     ouvrirMenu(jeu.options, {
+        titre: ici().titre || etatLocal.nom, // le titre de la destination n'est en grand qu'à l'arrivée (#513)
         couleurLibre: !enGroupe(), // à plusieurs, la couleur est celle du rang dans la partie
         compagnon: Boolean(jeu.monde?.compagnon),
         surChanger: (options) => {

@@ -1141,6 +1141,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   Entrée laissée aux raccourcis du jeu) ; joystick fixe en bas à droite, hors de la scène, masqué pendant un
   panneau ; glisser n'importe où sur la scène tourne la caméra (avant : joystick sous le pouce dans la moitié gauche).
   Bouton d'action en bas à gauche au toucher ; HUD entre les coins Navinum.
+- **Courir** (0.25.2, #515) : Maj au clavier ; au toucher, joystick poussé au-delà de 0,6 d'intensité (bouton presque
+  à son arrêt), course à pleine vitesse (4,6 m/s contre 2,2 m/s en marche, animation `course`). Avant, l'intensité 1
+  du clavier dépassait le seuil du joystick (0,95) : on courait toujours à l'ordinateur, et jamais au doigt sans sortir
+  du joystick. Décision dans `allureDemandee()` (`src/logique/commandes.js`), testée. Socle : rien.
 
 - **Partie 1/2** : scène du marché et personnage en `.glb` construits par des scripts Blender
   (`outils/blender/`), caméra à la 3e personne qui ne passe jamais derrière un mur, commandes clavier, souris et
@@ -1315,6 +1319,18 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   allées. Piliers et étals sont obstacles (`marche.json` ; étals en polygones tournés). Q1 détaillé 8,87 → 9,29 Mo.
   Tests : `tests/halles.test.js` (emplacements libres dans les allées ; sur les vrais terrains, aucune poche fermée
   sous les halles, on y va à pied depuis le lieu « Noailles »). Manifeste 0.25.0. **Socle : rien.**
+- **Halles sur la carte, nord du quai marchable (#512)** : `outils/ign/carte.py` dessine les halles des Capucins et
+  Delacroix sur le plan de la mini-carte (données partagées avec le script Blender dans `outils/ign/halles.py`). Au
+  nord du quai des Belges, deux creux du relief d'aujourd'hui sous le niveau de la mer arrêtaient le personnage :
+  nouvelle retouche `relief` de `1880.json` (points d'une zone relevés au sol du quai, jamais dans le bassin). Tests :
+  `quai.test.js` (zone marchable, bassin bloquant), `carte.test.js` (halles sur le plan). Manifeste 0.25.1.
+  **Socle : rien.**
+
+- **Bord des quais (#514)** : le relief au pas de 10 m ne suit pas le mur du quai, si bien que le joueur, Lou et les
+  passants marchaient dans l'eau. `obstacles_quais()` de `outils/ign/terrain.py` ajoute aux terrains une bande fine le
+  long de chaque mur du bassin (0,15 m sur le quai, 1 m sur l'eau) : on s'arrête au bord, Lou et les trajets
+  (`chemin()`) aussi. Trajets des passants `quai-du-port` et `rive-neuve` redessinés à terre. Tests :
+  `tests/bord-quai.test.js`. Manifeste 0.26.0. **Socle : rien.**
 - **Lot 7, partie 6/8 (#492, partie 1/2) : mini-carte, voyage rapide, plaques de rue** : plan vu du dessus dessiné par
   `outils/ign/carte.py` (WebP de 0,66 Mo, ressource publiée hors Git) et `carte` du plan ; mini-carte (ronde en bas à
   gauche au doigt, en haut à droite à la souris) : joueur, lieux découverts, but de la mission, quartiers fermés
@@ -1328,6 +1344,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   retour par l'autre passeur ; pas de traversée si un quai est dans un quartier fermé ; mouvements réduits : descente
   directe en face, sans mouvement de caméra imposé. Logique dans `src/logique/ferry.js`, testée
   (`tests/ferry.test.js`, coque dans l'eau sur les vrais terrains). Manifeste 0.20.0. Aucun changement du socle.
+  **Correctif #516** (0.25.3) : le ferry passait à travers un trois-mâts du décor et des barques à quai, tirés au
+  sort par `outils/blender/marseille.py` sans connaître sa route ; le script laisse désormais vide le couloir du ferry
+  (coque balayée d'un quai à l'autre, à quai compris, plus 2 m de chaque côté) et écrit les emprises des bateaux posés
+  dans `outils/ign/bateaux.json`, que `tests/ferry.test.js` confronte à la traversée (avec les vapeurs de `vie`).
 - **Lot 7, partie 7/8 (#493, partie 1/2) : missions de Marseille vers 1880**, dans le jeu de données (parcours
   `marseille-1880`, troisième placement de `data/jeux/worldtrip`) : 7 PNJ en costumes de 1880, 6 objets, **4 missions**
   faites des étapes existantes et jugées par l'épreuve du serveur : *Le passeur de 1880* (Marco, patron du ferry-boat :
@@ -1359,6 +1379,72 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   (`?sansvie` pour comparer) : ordinateur 60 i/s (1,5 → 2,5 ms de processeur par image), téléphone émulé 30 i/s, le
   plafond (6,1 → 8,2 ms). Tests : `tests/vie.test.js` (nombre selon le cran, arrêt en mouvements réduits, trajets
   libres d'obstacles et vapeurs dans l'eau sur les vrais terrains). Manifeste 0.23.0. **Socle : rien.**
+- **Jouabilité, zoom (#517)** : recul de 2 à 30 m, la caméra montant vers une vue d'ensemble au-delà de 8 m ; recul
+  lissé à l'affichage (aucun lissage en mouvements réduits) ; pincement au pavé tactile (`wheel` + `ctrlKey`), molette
+  plus progressive, pincement au toucher même joystick tenu (`gestesScene()`), boutons + / − (44 px) et touches + et −.
+  Aides à jour. Tests : `tests/commandes.test.js`, `tests/camera.test.js`. Manifeste 0.27.0. **Socle : rien.**
+- **Murs et caméra (#518)** : la caméra teste la forme exacte des obstacles (prismes des bâtiments, cylindres,
+  boîtes) sur cinq rayons, au lieu de la boîte englobante qu'elle ignorait quand le point visé y était (on voyait
+  derrière les façades de biais) ; recul avec hystérésis (retour après 0,5 s), montée contre un mur ; le personnage
+  longe les murs de biais et une arrivée dans un obstacle est dégagée. Tests : `tests/murs.test.js`. Manifeste 0.28.0.
+  **Socle : rien.**
+- **Affichage façon arcade, partie 1/2 (#513)** : le bloc d'en-tête devient des éléments séparés (variante B de la
+  maquette) : titre en grand à l'arrivée seulement (4 s, puis dans le Menu), capsule des compteurs (objets, XP,
+  monuments), mission sur une ligne dépliable, pastilles de l'équipe, boutons en icônes seules sur téléphone ;
+  mini-carte en bas à gauche sur ordinateur ; en paysage, colonne des coins Navinum à droite. Tests : `objetsDe()`,
+  `xpDuVoyage()`. Manifeste 0.29.0. **Socle : rien.**
+- **Affichage façon arcade, partie 2/2 (#513)** : barre de progression du voyage au bord bas (un segment par mission,
+  étiquette « 1/4 », pourcentage sur ordinateur), « +1 » doré sur un compteur qui augmente (contour seul en mouvements
+  réduits) et gain lu dans une zone polie à part, rappel des touches replié dans un bouton « Touches » (déplié au
+  premier lancement, `options.touchesVues` en mémoire). Tests : `progressionDuVoyage()`, `gainsDuScore()`. Manifeste
+  0.30.0. **Socle : rien.**
+- **Finitions de la caméra (#521)** : rotation au doigt deux fois plus douce qu'à la souris (`FACTEUR_TOUCHER`),
+  tendelet du ferry-boat qui arrête la caméra (obstacle mobile `toitDuBateau()`), recul maximal borné par cran de
+  qualité (`reculMaximal()` : 20 m en « basse », 14 m en « minimale »). Manifeste 0.31.0. **Socle : rien.**
+- **Rendu plus réaliste, partie 1/3 (#520)** : outil de mesure `?perf=1` (images par seconde, 1 % le plus lent, temps
+  processeur et carte graphique, appels de dessin, triangles, textures) et parcours de mesure fixe
+  (`outils/mesure/parcours.mjs`, sur la carte graphique intégrée, jamais en rendu logiciel) ; occlusion ambiante cuite
+  dans Blender (couleurs des sommets, aucun coût au rendu) ; ciel peint au chargement accordé à la brume et carte
+  d'environnement des matières PBR, dans tous les crans ; budgets des crans « basse » et « minimale » vérifiés par un
+  test. Réglages pour une autre ville : kit, « Rendu plus réaliste d'une grande scène ». Manifeste 0.32.0. **Socle :
+  rien.**
+- **Rendu plus réaliste, partie 2/3 (#520)** : ombres portées en temps réel (joueur, compagnon, PNJ, autres joueurs,
+  objets, ferry-boat ; carte d'ombre qui suit le joueur, par pas d'un texel) et post-traitement (ACES, anticrénelage,
+  occlusion ambiante à l'écran, halo du soleil sur l'eau), en « haute » et « moyenne » seulement
+  (`src/scene/rendu.js`, `reglagesRendu()`) ; la baisse automatique coupe d'abord le post-traitement ; pas de halo en
+  mouvements réduits. Les crans « basse » et « minimale » ne changent pas. Manifeste 0.33.0. **Socle : rien.**
+- **Rendu plus réaliste, partie 3/3 (#520)** : matières de 1880 dans les modèles (pierre de taille des quais, tuiles
+  des toits, textures deux fois plus fines avec grain, tous crans) ; eau riche en « haute » (reflets du ciel et des
+  façades, vagues, écume au pied des quais, `src/scene/eau.js`) ; trois ambiances de lumière déclarées par le plan de
+  la scène (`ambiances`, `src/logique/ambiance.js`), choisies pour la recette par `?ambiance=`. Pas de KTX2 (gain trop
+  faible pour le poids du décodeur). Manifeste 0.34.0. **Socle : rien.**
+
+- **Personnages réalistes, partie 1/3 (#519)** : le personnage low poly devient un humain **MakeHuman / MPFB**
+  (`outils/blender/humains.py`, réglages versionnés ; ressources CC0 du pack MakeHuman, captures de mouvement CMU pour
+  la marche et la course, reciblées par `outils/blender/mocap.py`), même noms de matières et d'animations (apparences,
+  accessoires de 1880 et couleur du joueur inchangés), matières PBR neutres sans éclairage cuit. Ressource hors du
+  build (`modeles/personnage.glb`, 1 Mo, `api.ressources.url()`), décrite par `src/personnages.json` ; marche et course
+  jouées à la vitesse du personnage (`cadence()`, pieds sans glissement). Licences : `LICENCE-GRAPHISMES.md` du jeu.
+  Tests : `tests/personnages.test.js`. Manifeste 0.29.0. **Socle : rien.**
+- **Personnages réalistes, partie 2/3 (#519)** : cinq humains générés par la même chaîne (`personnage` pour les
+  joueurs, `homme`, `femme`, `ancien` pour les PNJ et passants selon leur apparence, `compagnon` pour Lou, enfant de
+  1,2 m avec ses gestes) ; seuls les modèles utiles à la scène se chargent. **Niveaux de détail** : version de loin
+  (un quart des triangles) au-delà d'une distance par cran (30, 22, 14, 10 m), avec hystérésis ; passants de loin en
+  une matière unie (couleurs par sommet). Mesures sur l'Intel UHD intégré au niveau de la partie 1 ou mieux, téléphone
+  approché à 30 i/s. Tests : `tests/personnages.test.js`. Manifeste 0.30.0. **Socle : rien.**
+- **Personnages réalistes, partie 3/3 (#519)** : la tête de l'avatar du joueur (#404) sur son personnage 3D
+  (`src/logique/avatar3d.js`) : couleurs de peau et de cheveux, coupe (huit coiffures MakeHuman CC0), accessoire
+  (lunettes, lunettes de soleil, chapeau, foulard, casquette), tenue (seul ; à plusieurs, la couleur du rang) ; chaque
+  coéquipier avec son avatar (état partagé `avatars`), apparence par défaut sans réglages. Yeux et bouche non repris
+  (invisibles à la distance de la caméra). Essais : `?avatar=<modèle>`. Réglages de toute la chaîne :
+  `docs/projet/kit-developpeur.md`, « WorldTrip : décliner une ville ». Manifeste 0.31.0. **Socle et librairie : rien.**
+- **Recette du Sprint 17** : sur ordinateur, le rappel des touches déplié se replie le temps d'une traversée du
+  ferry-boat (il recouvrait le panneau « Passer la traversée »), puis se rouvre (`rappelPendantTraversee()`,
+  `tests/ferry.test.js`). Ressources de Marseille régénérées une fois après les fusions (terrains, modèles, carte,
+  humains), à publier au déploiement. Manifeste 0.35.0. **Socle : rien.**
+  Mesure `?perf=1` : une texture partagée par des copies (PNJ) ne compte qu'une fois ; budgets de textures des crans
+  basse / minimale relevés à 56 / 52 Mo avec les humains de #519 (à confirmer), fluidité tenue (60 i/s ordinateur,
+  30 i/s téléphone approché).
 
 ### Emplacement des interactifs (#116)
 

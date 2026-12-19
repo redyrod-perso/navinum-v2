@@ -139,3 +139,43 @@ export function aBord(bateau, { cote = 0, avant = 0 } = {}) {
     const c = Math.cos(bateau.angle);
     return { x: bateau.x + s * avant + c * cote, z: bateau.z + c * avant - s * cote };
 }
+
+/**
+ * Tendelet (toit en toile) du ferry-boat dans le repère du bateau (#521) : demi-largeur, avant et arrière (m, vers
+ * +z), bas et haut (m). construireBateau() (src/scene/monde.js) en tire la toile (4,2 × 4,6 m centrée 3 m vers
+ * l'avant, à 2,5 m) ; le bas de l'obstacle est un peu sous la toile pour garder la caméra au-dessous.
+ */
+export const TENDELET = { demiLargeur: 2.1, arriere: 0.7, avant: 5.3, bas: 2.35, haut: 2.6 };
+
+/**
+ * Obstacle de la caméra pour le tendelet du bateau en { x, z, angle } (#521) : prisme du rectangle tourné (forme
+ * `polygone` de camera.js distancePrisme), avec sa boîte englobante. La caméra s'arrête dessous au lieu de passer à
+ * travers la toile pendant la traversée.
+ */
+export function toitDuBateau(bateau, toit = TENDELET) {
+    const coins = [[-1, toit.arriere], [1, toit.arriere], [1, toit.avant], [-1, toit.avant]].map(([cote, avant]) => {
+        const p = aBord(bateau, { cote: cote * toit.demiLargeur, avant });
+        return [p.x, p.z];
+    });
+    const xs = coins.map((c) => c[0]);
+    const zs = coins.map((c) => c[1]);
+    return {
+        id: 'ferry-tendelet',
+        min: [Math.min(...xs), toit.bas, Math.min(...zs)],
+        max: [Math.max(...xs), toit.haut, Math.max(...zs)],
+        polygone: coins,
+    };
+}
+
+/**
+ * Rappel des touches pendant une traversée (ordinateur) : `rappel` = { ouvert, replie, enCours } (rappel déplié ;
+ * replié par la traversée ; traversée affichée à l'image précédente) ; `enCours` : une traversée est affichée (l'écran
+ * est rafraîchi à chaque image). Rend le nouvel état. Au départ, un rappel déplié se replie, sinon il recouvre en
+ * partie le panneau « Passer la traversée » ; à l'arrivée, il se rouvre s'il a été replié ainsi. Entre les deux, rien
+ * ne change : le joueur peut le rouvrir (le panneau reste au-dessus, styles.css) ou le refermer (`replie` remis à faux).
+ */
+export function rappelPendantTraversee(rappel, enCours) {
+    if (enCours && !rappel.enCours) return { ouvert: false, replie: rappel.ouvert, enCours: true };
+    if (!enCours && rappel.enCours) return { ouvert: rappel.ouvert || rappel.replie, replie: false, enCours: false };
+    return rappel;
+}

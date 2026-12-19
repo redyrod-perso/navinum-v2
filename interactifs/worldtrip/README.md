@@ -17,9 +17,8 @@ images par seconde avant la suite (multijoueur, bot, missions, enseignants : tic
 npm ci && npm test && npm run build                 # logique testée, puis build commité
 blender -b -P outils/blender/marche.py              # modèle du marché     → public/modeles/marche.glb
 blender -b -P outils/blender/village.py             # village côtier       → public/modeles/village.glb
-blender -b -P outils/blender/personnage.py          # personnage et animations → public/modeles/personnage.glb
+blender -b -P outils/blender/humains.py             # humains réalistes (MPFB) → ressources/modeles/ (hors Git, #519)
 blender -b -P outils/blender/objets.py              # formes des objets    → public/modeles/objets.glb
-blender -b -P outils/blender/compagnon.py           # compagnon et animations → public/modeles/compagnon.glb
 ```
 
 ## Lot 1, partie 1/2
@@ -30,14 +29,15 @@ blender -b -P outils/blender/compagnon.py           # compagnon et animations �
   (ombres peintes : dalles plus sombres sous l'arcade, les étals, la fontaine et le personnage).
 - **Personnage** low poly (1,7 m) aux animations glTF `repos`, `marche`, `course`, `interaction` ; son t-shirt prend la
   couleur `--nv-joueur-n` du thème choisie au menu (3 par défaut).
-- **Caméra à la 3e personne**, orientable librement, zoom borné (2 à 9 m), **jamais derrière un mur** : son recul est
-  raccourci au premier obstacle sur la ligne de vue, puis revient en douceur.
+- **Caméra à la 3e personne**, orientable librement, zoom borné (2 à 9 m ; 2 à 30 m depuis #517), **jamais derrière un mur** : son recul est
+  raccourci au premier obstacle (forme exacte : boîte, cercle ou polygone) sur un faisceau de cinq rayons, revient
+  après un court délai et en douceur, et la caméra monte plutôt que de se coller au dos du personnage (#518).
 - **Commandes** :
   - ordinateur : ZQSD/WASD ou flèches (touches physiques, `KeyboardEvent.code`), Maj gauche ou droite pour courir
     (suivie par `keydown` et `keyup`), souris bouton enfoncé pour la caméra, molette pour le zoom ; touches rappelées en
     bas à gauche (masquées sous 900 px de large) ;
-  - tactile : joystick commun de Navinum (`api.commandes`, #427), fixe en bas à droite, translucide (poussé à fond :
-    courir) ; glisser sur la scène pour la caméra, pincer pour le zoom.
+  - tactile : joystick commun de Navinum (`api.commandes`, #427), fixe en bas à droite, translucide (bouton poussé
+    jusqu'à son arrêt : courir, #515) ; glisser sur la scène pour la caméra, pincer pour le zoom.
 - **Collisions** : le personnage (cercle de 0,35 m) ne traverse ni façades, ni colonnes, ni étals, ni fontaine, et
   glisse le long d'un mur ; il reste sur la place (parapet au sud).
 - **Qualité automatique** : « haute » sur ordinateur, « basse » sur téléphone, puis un cran de moins quand l'image
@@ -47,9 +47,10 @@ blender -b -P outils/blender/compagnon.py           # compagnon et animations �
 - **Chargement** : titre et texte d'accueil de la destination (configuration), barre de progression (moteur 3D, puis
   octets reçus des modèles ; un pas par modèle quand le serveur les compresse sans en donner la taille, #385), rappel des commandes, « Entrer » une fois prêt. Le moteur (3 Mo) est chargé à la demande
   (`import()`) : l'écran de chargement s'affiche aussitôt.
-- Paramètres d'essai : `?ips` (images par seconde et cran affichés), `?qualite=basse|haute` (l'emporte sur le réglage
-  du menu), `?debug` (`window.worldtrip` : état du personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la
-  ville, #494 : mesure de son coût).
+- Paramètres d'essai : `?ips` (images par seconde et cran affichés), `?perf=1` (outil de mesure, #520),
+  `?ambiance=<nom>` (ambiance de lumière déclarée par le plan de la scène, #520),
+  `?qualite=haute|moyenne|basse|minimale` (l'emporte sur le réglage du menu), `?debug` (`window.worldtrip` : état du
+  personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la ville, #494 : mesure de son coût).
 
 ## Lot 1, partie 2/2
 
@@ -65,7 +66,7 @@ blender -b -P outils/blender/compagnon.py           # compagnon et animations �
 - **Bouton d'action** en bas à droite (en bas à gauche sur un écran tactile, #427) quand un point est à portée (« Parler · Rosa… », « Examiner · … ») ; au
   clavier, **E** ou **Entrée**.
 - **Carnet de voyage** (**J** ou bouton « Carnet ») : lieux visités (le marché, noté à l'entrée), objets trouvés avec
-  leur dessin, cases « À trouver » pour les autres ; compteur « Objets : 1/2 » dans le HUD.
+  leur dessin, cases « À trouver » pour les autres ; compteur des objets dans la capsule du HUD (#513).
 - **« Autour de moi »** (**Tab** ou bouton) : les points d'intérêt et leur distance, du plus proche au plus loin ; en
   choisir un fait marcher le personnage jusqu'à lui en contournant les obstacles (chemin A* sur une grille de 50 cm,
   `src/logique/trajet.js`) ; toute commande du joueur reprend la main. Au clavier seul, les 3 points sont atteints
@@ -74,7 +75,7 @@ blender -b -P outils/blender/compagnon.py           # compagnon et animations �
   réduire les mouvements (coché d'office si l'appareil le demande), couleur du personnage (les 6 `--nv-joueur-*`),
   aide (commandes au clavier et au doigt), « Reprendre ». Chaque réglage s'applique aussitôt.
 - **Mémoire du joueur** (`api.memoire`, 4 Ko au plus) : version 5 depuis #492 (lieux découverts de la carte ; version 4
-  depuis #484, version 3 depuis #392, voir « Lot 3, partie 1/2 »), `options: { qualite, sensibilite, inverser, reduit, couleur, parleSeul }`, relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
+  depuis #484, version 3 depuis #392, voir « Lot 3, partie 1/2 »), `options: { qualite, sensibilite, inverser, reduit, couleur, parleSeul, touchesVues }` (`touchesVues`, #513 : rappel des touches déjà montré déplié), relue et vérifiée au chargement (`src/logique/carnet.js`), écrite à
   chaque objet ramassé et à la fermeture du menu. **Sans joueur connecté**, rien n'est gardé : le carnet vit le temps
   de la visite (dit dans le carnet).
 - **Raccourcis** : E, J et Échap partout hors des panneaux ; Tab et Entrée seulement quand le focus est sur la scène
@@ -201,7 +202,7 @@ départ, ses emplacements, sa sortie et leurs chemins, et que le manifeste est �
 
 Les apparences changent les couleurs du personnage (t-shirt, pantalon, peau, cheveux) : un seul modèle de personnage.
 Costumes de 1880 (#493) : le personnage a des accessoires (chapeau, casquette, foulard, tablier : une matière chacun,
-`outils/blender/personnage.py`), cachés sauf sur les PNJ dont l'apparence les demande (`accessoires`, teinte possible
+`outils/blender/personnage.py`, depuis #519 `outils/blender/humains.py`), cachés sauf sur les PNJ dont l'apparence les demande (`accessoires`, teinte possible
 comme les autres matières) ; `sans` cache une pièce (le sac à dos des PNJ de 1880). Le joueur et les autres joueurs
 n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
 
@@ -228,8 +229,8 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   se joue alors avec le PNJ de la mission. Un PNJ qui a une mission à confier ouvre « Nouvelle mission » (titre,
   introduction, consignes des étapes, « Accepter », « Plus tard ») au lieu de son dialogue ; une fois la mission
   réussie, son dialogue revient. Une seule mission à la fois ; sans joueur connecté, pas de mission (message).
-- **Bandeau de mission** dans le HUD : titre, « Étape 2/3 », barre par étape (faites, en cours), consigne. En paysage
-  court, replié en pastille « L'étal de Rosa · 1/2 » qui se déplie au toucher (`aria-expanded`).
+- **Mission en cours** dans le HUD : une ligne « ! L'étal de Rosa 1/2 · consigne… » (#513), qui déplie au toucher ou
+  au clic le détail : titre, « Étape 2/3 », barre par étape (faites, en cours), consigne entière (`aria-expanded`).
 - **Panneaux** : en paysage court, l'étape passe sur deux colonnes (textes à gauche, qui défilent seuls ; choix et
   commandes à droite) ; « Nouvelle mission » et « Mission réussie » font défiler leurs textes, les boutons restent
   visibles. Verdicts, réactions et indices lus dans une zone `role="status"` du panneau.
@@ -309,9 +310,9 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   (destination). Relues sans confiance (`lirePosition()` : bornées à la scène, invalides ignorées), interpolées
   (`creerSuivi()` : 350 ms de retard, angle par le plus court chemin, saut au-delà de 4 m, extrapolation 200 ms). Un
   joueur d'une autre destination n'est pas montré.
-- **Équipe** (HUD, sous le titre) : avatar (#404) ou initiale dans un rond à sa couleur, nom (« vous »), statut « ·
-  parti » (page fermée, ou absent de la présence) et « · de retour » ; en portrait et en paysage court, les pastilles
-  seules. Départs et retours annoncés (zone `#annonce`).
+- **Équipe** (HUD, pastilles, #513) : avatar (#404) ou initiale dans un rond à sa couleur ; nom (« vous ») et statut
+  « · parti » (page fermée, ou absent de la présence) et « · de retour » dans l'infobulle et pour les lecteurs
+  d'écran. Départs et retours annoncés (zone `#annonce`).
 - **État partagé** (`lireVoyageCommun()`) : `destination` (rang du groupe), `avatars` (nom → réglages #404 : la liste
   des joueurs d'une partie ne porte pas ceux des autres ; chacun écrit le sien à l'entrée), `vie` (battement).
   - **Partir ensemble** : un joueur qui prend la sortie (« Toute l'équipe partira avec vous ») écrit la destination
@@ -373,8 +374,8 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
   de 1 à 20 caractères), revérifiée par `lireCompagnon()`. `actif: false` : pas de compagnon. **À plusieurs :
   absent** (l'équipe s'entraide), décidé à chaque chargement de destination (`compagnonPresent()`) : un voyage à
   plusieurs qui s'arrête en cours de destination laisse le joueur seul sans compagnon jusqu'à la destination suivante.
-- **Modèle** : `outils/blender/compagnon.py` → `public/modeles/compagnon.glb` (environ 1,2 m, chapeau de voyage, sac
-  à dos), chargé avec les autres modèles (barre de progression) seulement quand il est là. Animations `repos`,
+- **Modèle** : enfant réaliste depuis #519 (`outils/blender/humains.py` → `ressources/modeles/compagnon.glb`, hors Git ;
+  jusqu'à 0.29.0 : `outils/blender/compagnon.py`, low poly) : environ 1,2 m, chapeau de voyage, sac à dos, chargé avec les autres modèles (barre de progression) seulement quand il est là. Animations `repos`,
   `marche`, `course`, `saut`, `non`, `oui`, `signe`, `danse` ; sa veste prend la couleur du thème.
 - **Suivre** (`src/logique/compagnon.js`) : il repart quand le joueur est à plus de 3 m, s'arrête à 1,5 m, marche ou
   court comme lui (un peu plus vite, pour le rattraper), contourne les obstacles (ligne droite si elle est libre,
@@ -654,8 +655,8 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 - **Mini-carte** (`src/ecrans/carte.js`) : nord en haut, centrée sur le joueur (flèche corail tournée selon sa
   direction), 180 m de large ; lieux découverts (carrés or), but de l'étape de mission en cours (cercle corail),
   quartiers fermés hachurés avec un cadenas. **Écran tactile** : ronde (140 px, 112 en paysage) en bas à gauche, le
-  bouton d'action et la bulle d'un quartier fermé au-dessus (à sa droite en paysage). **Souris** : en haut à droite
-  sous les boutons, avec « Carte (touche M) » et « Voyage rapide ». Toucher ou cliquer la mini-carte ouvre la carte
+  bouton d'action et la bulle d'un quartier fermé au-dessus (à sa droite en paysage). **Souris** : en bas à gauche
+  aussi (#513 ; en haut à droite avant), avec « Carte (touche M) » et « Voyage rapide ». Toucher ou cliquer la mini-carte ouvre la carte
   agrandie ; **M** aussi (lu par `key` : le M d'un clavier AZERTY compris).
 - **Carte agrandie** (`<dialog>`) : le plan (glisser au doigt ou à la souris, pincer, molette, boutons + et −, flèches
   du clavier quand il a le focus ; de 120 m de large au plan entier), nom et cadenas des quartiers fermés au milieu de
@@ -868,6 +869,441 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   halle, et l'on va à pied du lieu « Noailles » à chaque halle, devant un étal et d'une halle à l'autre).
   Manifeste **0.25.0**. Socle : rien.
 
+## Lot 7 : halles sur la carte, nord du quai des Belges marchable (#512)
+
+- **Halles sur la mini-carte et la carte agrandie** : `outils/ign/carte.py` dessine la halle des Capucins et les halles
+  Delacroix (rectangle du toit, à sa couleur : tuiles, zinc). Leurs données (`HALLES`, repère de la halle) quittent
+  `outils/blender/marseille.py` pour `outils/ign/halles.py` (Python seul), lu par le script Blender et par la carte :
+  modèles des halles et `marche.json` inchangés à l'octet.
+- **Nord du quai des Belges** : deux points de la grille du relief d'aujourd'hui (x -10, z -41 et z -71) sont sous le
+  niveau de la mer, loin du bassin ; la terre y était prise pour de l'eau (mur invisible d'environ 44 m² au milieu
+  du quai, et un creux d'eau dans le modèle). Nouvelle sorte de retouche de 1880, `relief` (`outils/ign/1880.json`,
+  règle `quai-des-belges-a-niveau`) : les points du relief d'une zone, **hors du bassin**, sont relevés à `sol_min`
+  (1,2 m, le sol du quai) ; modèle et terrain en tiennent compte tous deux. Seul le quartier Q1 change.
+- **Tests** : `tests/quai.test.js` (sur les vrais terrains : le nord du quai est marchable, le bassin voisin reste de
+  l'eau), `tests/carte.test.js` (plan dessiné par `carte.py` : pixel du centre de chaque halle à la couleur de son
+  toit ; Python et Pillow), `tests/retouches-1880.test.js` (règles `relief` déclarées comme les autres).
+  Manifeste **0.25.1**. Socle : rien.
+
+## Lot 7 : on ne marche plus dans l'eau au bord des quais (#514)
+
+- **Constat** : au bord du Vieux-Port, le joueur, Lou et les passants entraient dans l'eau. Le relief du terrain est
+  une grille au pas de 10 m : entre un point de la terre (≥ 1,2 m) et un point de la mer (≤ 0,1 m), l'interpolation
+  ne passe sous `NIVEAU_MER` (0,4 m) que plusieurs mètres au large du mur du quai dessiné par le modèle.
+- **Bord des quais** : `obstacles_quais()` de `outils/ign/terrain.py` écrit, pour chaque côté du bassin portuaire
+  bordé d'un mur (mêmes côtés que `quais()` du script Blender : pas à l'entrée du port), une bande fine (polygone de
+  0,15 m sur le quai à 1 m sur l'eau, noms `quai-<n>`). Le personnage (cercle de 0,35 m) s'arrête à un demi-mètre
+  environ du bord ; Lou (`compagnon.js`) et les trajets calculés (`chemin()` de `trajet.js`) ont les mêmes obstacles.
+  La mer du relief reste un obstacle au large (entrée du port). Le ferry-boat ne change pas : on monte et on descend
+  par le point d'action du passeur.
+- **Plan** (`src/scenes/marseille/plan.json`) : trajets des passants `quai-du-port` et `rive-neuve` redessinés à
+  terre (un point de Rive-Neuve était dans le bassin, un segment du quai du Port rasait l'eau) ; passeur de l'hôtel
+  de ville reculé de 0,5 m.
+- **Tests** : `tests/bord-quai.test.js` (sur l'extrait versionné : un pas vers l'eau depuis le bord du quai est
+  refusé ; sur les vrais terrains : on fonce vers l'eau depuis chaque côté du quai et l'on s'arrête au bord, un trajet
+  de PNJ entre deux points du quai ne passe jamais par l'eau, Lou réapparaît à terre ; trajets des passants et points
+  du plan hors du bassin). `tests/quai.test.js` : les cases du bassin ne comptent plus comme des poches du quai.
+  Terrains et extrait de l'essai régénérés (`python3 outils/ign/terrain.py`, `--fixture`), terrains republiés.
+  Manifeste **0.26.0**. Socle : rien.
+
+## Correctif : courir au clavier et au doigt (#515)
+
+Retour de recette du 18/12 : « impossible de courir », ni à l'ordinateur ni au téléphone. Mesuré dans Chrome sans tête
+(`?debug`, `window.worldtrip.personnage`) :
+
+- **Ordinateur : le personnage courait toujours**, Maj ne changeait rien. `course()` valait « Maj enfoncée **ou**
+  intensité ≥ `SEUIL_COURSE_JOYSTICK` (0,95) », or les commandes communes rendent une intensité de 1 au clavier : la
+  simple flèche dépassait le seuil du joystick (4,6 m/s et animation `course` sans Maj).
+- **Téléphone : on ne courait qu'en sortant le doigt du joystick**. La librairie arrête le bouton à 0,6 du rayon
+  (intensité 0,69) et ne donne l'intensité 0,95 qu'à 0,77 du rayon : bouton bloqué au bord, le joueur se croyait à fond
+  et marchait à 1,5 m/s.
+
+Correctif (jeu seul, socle : rien) : `allureDemandee()` (`src/logique/commandes.js`) décide de la course. Au clavier,
+seulement avec Maj ; au joystick (doigt posé suivi par `pointerdown` sur l'élément du joystick, passé à
+`ecouterCommandes`), course à pleine vitesse au-delà de `SEUIL_COURSE_JOYSTICK` = **0,6** (bouton presque à son arrêt),
+et en deçà marche dont l'intensité est ramenée sur 0 à 1 (pleine marche juste avant de courir). Marche 2,2 m/s,
+course 4,6 m/s avec l'animation `course` : l'écart se voit. Pas de bouton « Courir » au toucher (le joystick suffit).
+Tests : `tests/commandes.test.js` (`allureDemandee`) et `tests/commandes-page.test.js` (`ecouterCommandes` avec de
+faux événements : flèche seule = marche, Maj = course, bouton à son arrêt = course, perte du focus). Manifeste
+**0.25.2**.
+
+## Correctif : le ferry-boat traverse un autre bateau (#516)
+
+Retour de recette du 18/12 : à bord du ferry-boat, on passe à travers un autre bateau. Cause : les bateaux du décor sont
+tirés au sort par `bateaux()` de `outils/blender/marseille.py` (barques à 5 m des quais, neuf trois-mâts au milieu du
+bassin), sans connaître la route du ferry (#492, posée après coup dans `plan.json`). Relevé dans les modèles publiés :
+un trois-mâts de 34 m en travers de la route au milieu du bassin (vers x = -236, z = 46), deux barques sous le ferry à
+quai côté hôtel de ville et deux autres contre lui place aux Huiles. Les deux vapeurs de la vie de la ville (#494) et
+les passants (sur les quais) ne la croisent pas.
+
+Correctif (jeu seul, socle : rien) : le script laisse vide toute place de bateau dont la coque touche le **couloir du
+ferry** (coque de 13,4 × 4 m de `construireBateau()` balayée d'un embarcadère à l'autre, à quai aux deux bouts compris,
+élargie de 2 m de chaque côté). Les tirages au sort sont inchangés : seuls ces cinq bateaux disparaissent (1 239 → 1 235
+barques, 9 → 8 voiliers). Option retenue, la plus simple : route et embarcadères inchangés (pas de détour ni d'attente),
+rien ne bouge sur l'eau ; `prefers-reduced-motion` n'est pas concerné. Le script écrit aussi les emprises des bateaux
+posés dans `outils/ign/bateaux.json` (versionné, `[x, z, cap, longueur, largeur]`).
+Tests (`tests/ferry.test.js`, sans les ressources générées) : la coque du ferry, élargie, ne touche à aucun instant de
+la traversée, dans les deux sens et à quai, ni une barque ni un voilier du relevé ni un vapeur de `vie` (échoue sans le
+correctif sur les cinq bateaux ci-dessus) ; la géométrie voit bien un bateau en travers ou sous le ferry à quai.
+Modèles régénérés et republiés (Q1, et Q2 et Q3 dont seuls les noms des instances suivantes changent ; terrains
+inchangés). Manifeste **0.25.3**.
+
+## Jouabilité : zoom facile à la souris, au pavé tactile et au toucher (#517)
+
+- **Amplitude** : recul de 2 à **30 m** (avant : 9 m). Au-delà de 8 m (`DISTANCE_MONTEE`), la caméra **monte** à
+  mesure qu'on recule, jusqu'à un tangage de 0,9 rad (`TANGAGE_ENSEMBLE`, environ 50° sous l'horizontale) au recul
+  maximal : vue d'ensemble pour se repérer (`tangageVue()`, `src/logique/camera.js`). Un joueur qui regarde déjà de
+  plus haut n'est pas rabaissé. Le recul reste raccourci par les obstacles (`reculLibre()`).
+- **Lissage** : le recul voulu par le joueur (`distance` de la caméra) est rejoint en douceur à l'affichage
+  (`lisserZoom()`, ~0,3 s, sans dépasser), si bien que les crans d'une molette ou les à-coups d'un pincement donnent
+  un zoom fluide. **Mouvements réduits** : aucun lissage, le recul change aussitôt.
+- **Souris** : un cran de molette (100 px) recule ou avance d'environ 22 % ; lignes (Firefox) et pages converties ; un
+  événement ne fait jamais plus de 50 %.
+- **Pavé tactile** : le pincement arrive en `wheel` avec `ctrlKey` et de petits `deltaY` : gain cinq fois plus fort,
+  et la page ne zoome plus. Le défilement à deux doigts (sans `ctrlKey`) zoome aussi, à petits pas.
+- **Toucher** : gestes sur la scène suivis par `gestesScene()` (`src/logique/commandes.js`, sans DOM) : un doigt
+  tourne, deux pincent, un troisième est ignoré ; quand un doigt se lève, l'autre reprend la rotation sans saut. Le
+  joystick est hors de la scène : **on pince en tenant le joystick**. `lostpointercapture` libère aussi un doigt.
+- **Boutons + / −** (44 px, à droite à mi-hauteur, style des boutons du HUD, `aria-keyshortcuts`) et **touches + et −**
+  (`=` et `_` en QWERTY, pavé numérique ; tenues, elles répètent) : un pas de 30 % (`PAS_TOUCHE`). Ctrl/Cmd + et −
+  restent le zoom du navigateur.
+- Aides à jour : écran de chargement, menu et rappel des touches.
+- **Tests** : `tests/commandes.test.js` (molette, `ctrlKey` + `wheel`, touches selon la disposition, gestes avec le
+  joystick tenu, second doigt reposé sans saut), `tests/camera.test.js` (bornes, montée progressive, lissage convergent
+  et monotone, mouvements réduits, pas réversibles, recul raccourci en vue d'ensemble). Manifeste **0.27.0**.
+  Socle : rien.
+
+## Murs et caméra : on ne passe plus derrière un mur, plus de sauts de zoom (#518)
+
+- **Cause** : la caméra ne connaissait des bâtiments (polygones des terrains) que leur **boîte englobante**, et une
+  boîte qui contient déjà le point visé était ignorée. Dans une rue de biais, le point visé est souvent dans la boîte
+  d'un immeuble sans être dans l'immeuble : la caméra traversait alors sa façade (on voyait « derrière le mur »), et le
+  recul sautait chaque fois que le personnage entrait dans une de ces boîtes ou en sortait.
+- **Caméra** (`src/logique/camera.js`) : `distanceObstacle()` teste la **forme exacte** (prisme d'un polygone
+  `distancePrisme()`, cylindre d'un cercle `distanceCylindre()`, boîte ; rejet rapide par la boîte englobante) ;
+  `reculLibre()` lance **cinq rayons** (le central et quatre vers les bords d'un carré de 0,3 m autour de la caméra,
+  `RAYON_FAISCEAU`) : le bord de l'image ne traverse plus un mur que le rayon central évite, et le plan proche
+  (0,1 m) reste dans la marge.
+- **Recul sans aller-retour** (`suivreRecul()`, remplace `lisserRecul()`) : un mur raccourcit le recul d'un coup (jamais
+  de mur entre la caméra et le personnage), mais il ne revient qu'après **0,5 s** sans nouveau raccourcissement
+  (`DELAI_RETOUR`), puis en douceur (aussitôt en mouvements réduits) : le long d'une façade irrégulière ou à un coin, le
+  recul reste stable. Sans mur, il suit le zoom du joueur sans délai.
+- **Montée contre un mur** (`monteeVoulue()`, `lisserMontee()`) : si un mur laisse moins de 1,6 m de recul
+  (`RECUL_COURT`), la caméra monte par pas (jusqu'à `TANGAGE_MAX`) au premier tangage qui dégage la vue, en ~0,4 s ;
+  le recul est toujours recalculé pour le tangage affiché.
+- **Personnage** (`src/logique/deplacement.js`) : à chaque petit pas bloqué, `avancer()` garde, parmi le pas tourné de
+  22,5°, 45° ou 67,5° (raccourci d'autant) et ses parts en x et en z, le pas libre qui avance le plus : on **longe un
+  mur de biais** au lieu de s'y arrêter (avant, pousser à 30° contre une façade de biais bloquait net), et l'on
+  s'arrête dans un coin rentrant. `degager()` pose une arrivée **dans un obstacle** (voyage rapide, ferry-boat, départ,
+  rang à plusieurs : `departDuRang()`) sur le point libre le plus proche (jusqu'à 12 m) : on n'y reste plus coincé.
+- **Coût** : sur Marseille, 0,001 à 0,12 ms par image (recul maximal de 30 m, quartier dense) pour la caméra.
+- **Emprises** : les bâtiments sont déjà des polygones fidèles aux modèles (même emprise IGN, `outils/ign/terrain.py`),
+  les étals des halles des polygones tournés (#491) ; aucun obstacle n'a été ajouté.
+- **Tests** : `tests/murs.test.js` (point visé dans la boîte d'un immeuble de biais, prisme exact, faisceau contre un
+  mur que le rayon central évite, recul stable le long d'une façade irrégulière puis retour après le délai, montée
+  contre un muret, glissement le long d'un mur de biais, coin rentrant, pas de temps long contre un mur mince, arrivée
+  dans un obstacle ; sur les vrais terrains : parcours à pied et en courant depuis le quai, la Canebière, Noailles et
+  les halles, jamais dans un obstacle et jamais de bâtiment entre la caméra et le personnage). Manifeste **0.28.0**.
+  Socle : rien.
+
+## Affichage en jeu façon arcade, partie 1/2 : disposition (#513)
+
+Maquette validée par le porteur, variante B. Le bloc d'en-tête (titre, compteur, mission, équipe) devient des éléments
+indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
+
+- **Titre de la destination** : en grand au milieu à l'arrivée seulement (`arrivee()`, 4 s, `DUREE_TITRE`), puis caché
+  à l'œil (il reste le `h1` lu par les lecteurs d'écran) ; rappelé en tête du **Menu** (« Vous êtes à : … »). Un nom
+  long tient sur deux lignes au plus, puis « … » ; la carte laisse libres la colonne des boutons et les boutons de zoom.
+  Fondu coupé en mouvements réduits.
+- **Capsule des compteurs**, centrée en haut : icône + nombre, façon arcade : objets de la destination (`objetsDe()`),
+  XP du voyage (somme des XP comptés des missions réussies, `xpDuVoyage()`), monuments du voyage (#493). Un compteur
+  sans total (destination sans objet, voyage sans monument) est caché. Texte lu : « Objets : 3 sur 6 ».
+- **Mission en cours** sur une ligne dépliable (voir « Missions »).
+- **Pastilles de l'équipe** (voyage à plusieurs), sous les boutons (sous la mission en portrait).
+- **Boutons du jeu** (« Lou », « Autour de moi », « Carnet », « Menu ») : icône + libellé sur ordinateur, **icône
+  seule sur téléphone** (44 px ; le libellé reste le nom accessible et l'infobulle). Icônes : `src/affichage/icones.js`.
+- **Formats** : téléphone en portrait, capsule entre les coins Navinum, mission sur toute la largeur dessous, boutons
+  en colonne sous l'avatar ; téléphone en paysage, une seule ligne (mission, capsule, boutons) et la **colonne des
+  coins Navinum (portail, plein écran) passe à droite**, sous l'avatar (les boutons de zoom à sa gauche) ; ordinateur,
+  capsule et boutons libellés en haut, mission sous la capsule, **mini-carte en bas à gauche** comme sur téléphone (le
+  rappel des touches passe à sa droite).
+- Rien de propre à Marseille : le titre vient de la configuration du voyage, les compteurs du voyage joué.
+- Tests : `tests/interactions.test.js` (`objetsDe()`), `tests/missions.test.js` (`xpDuVoyage()`). Manifeste 0.29.0.
+  **Socle : rien.**
+
+## Affichage en jeu façon arcade, partie 2/2 : finitions (#513)
+
+- **Progression du voyage** au bord bas de l'écran : un segment par mission du voyage, dans l'ordre des destinations
+  (réussie : turquoise ; en cours : or, rempli selon les étapes réussies ; à faire : sombre), et une étiquette au milieu,
+  au-dessus : « 1/4 » sur téléphone, « 1/4 missions · voyage 41 % » sur ordinateur. Le pourcentage compte les missions
+  réussies et les étapes réussies de la mission en cours (`progressionDuVoyage()`, `src/logique/missions.js`). Cachée
+  pour un voyage sans mission. Lue comme une image (« Progression du voyage : 1 mission réussie sur 4, 41 % »). Sur
+  téléphone, l'étiquette s'efface quand le bouton d'action prend sa place en bas.
+- **« +1 » des compteurs** : un compteur qui augmente s'entoure d'or et un « +1 » (« +40 » pour l'XP) glisse sous lui
+  pendant 0,6 s (`DUREE_GAIN`) ; en mouvements réduits, le contour seul. Le gain est lu par les lecteurs d'écran dans une
+  zone polie à part (« +1 objet : 3 sur 6 », « +40 XP : 180 au total »), qui ne coupe pas les annonces du jeu. Rien au
+  premier affichage d'une destination, ni pour une baisse (`gainsDuScore()`, `src/logique/score.js`).
+- **Bouton « Touches »** (ordinateur), à droite de la mini-carte : le rappel des touches se replie dedans
+  (`aria-expanded`) et se déplie au-dessus. Déplié au **premier lancement** seulement : `options.touchesVues` est gardé
+  dans la mémoire du joueur (sans changer de version ; absent : faux). Caché sur écran tactile, comme avant.
+- **Titre long** : vérifié avec 87 caractères dans les quatre formats (deux lignes au plus, puis « … »).
+- Tests : `tests/missions.test.js` (`progressionDuVoyage()`), `tests/score.test.js` (`gainsDuScore()`).
+  Manifeste 0.30.0. **Socle : rien.**
+
+## Finitions de la caméra (#521)
+
+- **Rotation au toucher** : la sensibilité réglée au menu s'applique telle quelle à la souris ; au doigt, elle est
+  multipliée par **0,5** (`FACTEUR_TOUCHER`, option `toucher` de `orbiter()`, `src/logique/camera.js`) : sur un petit
+  écran, un glissement couvre une grande part de l'écran et tournait trop vite. `commandes.js` la choisit selon le
+  `pointerType` du glissement.
+- **Ferry-boat** : le tendelet (toit en toile) arrête la caméra pendant la traversée (`toitDuBateau()`,
+  `src/logique/ferry.js`, prisme du rectangle tourné avec le bateau, passé à `reculLibre()` et `monteeVoulue()` comme
+  obstacle **mobile**, hors de la grille) : elle ne passe plus dessous en traversant la toile. Les cotes du tendelet
+  (`TENDELET`) servent aussi à construire le maillage. Le bateau se tourne dans le sens de la traversée au départ : au
+  retour, le passager reste à l'arrière, hors du tendelet (avant, il se trouvait dessous).
+- **Recul maximal par cran** (`reculMaximal()`, `src/logique/qualite.js`) : 30 m en « haute » et « moyenne », **20 m
+  en « basse », 14 m en « minimale »**, et jamais au-delà de 60 % du début de la brume (petites scènes) : le personnage
+  reste net. Le zoom des commandes et la montée de la vue d'ensemble (`tangageVue()`, atteinte au recul maximal du
+  cran) suivent ; si le cran baisse en cours de partie, le recul y est ramené.
+- **Tests** : `tests/camera.test.js` (toucher plus doux que la souris, zoom borné et ramené, tendelet suivant le cap,
+  caméra arrêtée par le tendelet), `tests/qualite.test.js` (recul maximal par cran, avant la brume avec `vue` 1 et 3).
+  Manifeste **0.31.0**. Socle : rien.
+
+## Rendu plus réaliste, partie 1/3 : mesure, éclairage précalculé et ciel (#520)
+
+- **Outil de mesure `?perf=1`** (`src/scene/perf.js`, chargé par `import()` seulement avec ce paramètre ; statistiques
+  dans `src/logique/mesure.js`) : images par seconde moyennes et 1 % le plus lent (sur 10 s), temps d'une image côté
+  processeur et carte graphique, appels de dessin, triangles, mémoire des textures, et dépassement du budget du cran.
+  `?qualite=` force désormais n'importe lequel des quatre crans (`haute`, `moyenne`, `basse`, `minimale`).
+- **Parcours de mesure fixe** (`outils/mesure/parcours.mjs`, mode d'emploi en tête du fichier et dans
+  `outils/README.md`) : quai des Belges en marchant, Canebière en courant, halles de Noailles en marchant, traversée
+  du ferry, recul maximal ; préchauffage (tout le décor chargé), 8 s de mesure et deux captures par lieu. Mesures de
+  référence : `outils/mesure/reference.json`.
+- **Occlusion ambiante cuite** dans les couleurs des sommets des modèles de Marseille (`cuire_occlusion()` de
+  `outils/blender/marseille.py`, Cycles, distance 7 m) : pied des murs, rues étroites, cours et dessous des avancées
+  assombris, sans aucun coût au rendu, dans tous les crans. Ni l'eau, ni les pièces répétées, ni les personnages.
+- **Ciel** (`src/logique/ciel.js`, `src/scene/ciel.js`) : dôme peint au chargement (dégradé de la brume de l'horizon
+  au zénith, halo du soleil, nuages légers), et carte d'environnement (cube 32 px) qui éclaire les matières PBR ; la
+  lumière hémisphérique passe de 0,75 à 0,5. Un appel de dessin et 0,5 Mo de textures, dans tous les crans (`ciel`
+  des `CRANS`). Les couleurs viennent de la brume du thème : aucune couleur en dur.
+- **Budgets des crans « basse » et « minimale »** (`BUDGETS`, `depassements()` de `src/logique/qualite.js`) :
+  250 / 200 appels de dessin, 250 k / 200 k triangles, 24 / 16 Mo de textures (56 / 52 Mo depuis la recette du Sprint 17,
+  avec les humains de #519).
+- Réglages réutilisables pour une autre ville : `docs/projet/kit-developpeur.md`, « Rendu plus réaliste d'une grande
+  scène ».
+- **Tests** : `tests/mesure.test.js` (statistiques, mémoire des textures, outil absent sans `?perf=1`),
+  `tests/ciel.test.js` (horizon = brume, zénith, soleil, nuages sans couture, carte d'environnement),
+  `tests/qualite.test.js` (ciel dans tous les crans, eau animée en haute et moyenne, quatre crans forcés, budgets
+  tenus par les mesures de référence). Manifeste **0.32.0**. Socle : rien.
+
+## Rendu plus réaliste, partie 2/3 : ombres et post-traitement (#520)
+
+- **Ombres portées en temps réel** (`src/scene/rendu.js`), en « haute » et « moyenne » seulement (`ombres` des
+  `CRANS`) : une carte d'ombre du soleil qui suit le joueur (« cascade courte » : 44 m de côté en 2048 px en haute,
+  32 m en 1024 px en moyenne, bord adouci par PCF), qui avance par pas d'un texel (`pasOmbre()`) pour que le bord des
+  ombres ne scintille pas. Portent une ombre : le joueur, le compagnon, les PNJ, les autres joueurs, les objets à
+  ramasser et le ferry-boat ; le décor la reçoit (son ombre à lui reste l'occlusion cuite de la partie 1). Le disque
+  d'ombre peint sous les personnages et les objets (`estDisqueOmbre()`) est caché quand les vraies ombres sont là, et
+  reste dans les crans légers. Les passants (instances) n'en portent pas : leurs ombres coûtaient une quarantaine
+  d'appels de dessin.
+- **Post-traitement par cran** (`post` des `CRANS`, `reglagesRendu()` de `src/logique/qualite.js`) : correction
+  tonale ACES (exposition 1,15, contraste 1,1, saturation +20, `TONS`) dans les deux crans ; anticrénelage MSAA × 4
+  en haute, FXAA en moyenne ; occlusion ambiante à l'écran légère (SSAO2 à demi-résolution, `SSAO`) et halo discret
+  des reflets du soleil sur l'eau (lueur à seuil élevé, `HALO`) en haute. Avec le post-traitement, le ciel passe en
+  couleurs linéaires (le post-traitement fait la conversion gamma) : horizon et brume restent accordés.
+- **La baisse automatique coupe d'abord le post-traitement** (`surveillerDebit()`, `sansPostTraitement()`) : même
+  cran, sans post-traitement ; il ne revient pas dans les crans suivants. Les ombres partent avec le passage en
+  « basse ».
+- **Mouvements réduits** : pas de halo (il suit le scintillement de l'eau) ; le reste demeure.
+- Les matières du décor sont figées : chaque changement de réglage les dégèle le temps d'une image pour qu'elles se
+  recompilent (ombres reçues, correction tonale faite par le post-traitement ou par elles).
+- **Tests** : `tests/qualite.test.js` (ombres et post-traitement en haute et moyenne seulement, pas de halo en
+  mouvements réduits, post-traitement coupé à la première baisse et jamais rendu, pas de la carte d'ombre).
+  Manifeste **0.33.0**. Socle : rien.
+
+## Rendu plus réaliste, partie 3/3 : matières, eau et ambiances (#520)
+
+- **Matières de 1880** (`outils/blender/marseille.py`, détaillé seulement) : quais en pierre de taille et toits en
+  pente en tuiles canal (textures `pierre` et `tuiles` des monuments, `outils/blender/monuments/formes.py`, partagées :
+  pas de mémoire en plus), façades (enduits, volets, portes en bois) et pavés comme avant. Toutes les textures sont
+  rendues **deux fois plus fines** (`FIN`, 256 px) avec un grain déterministe par-dessus (taches douces d'un enduit
+  patiné `GRAIN_TACHES`, grain fin `GRAIN_FIN`). Niveaux de détail : mipmaps des textures, et le modèle allégé (au
+  loin) reste sans texture. Valent pour tous les crans, téléphone compris (2 Mo de textures environ).
+- **Pas de KTX2/Basis** : toutes les textures du décor tiennent en quelques Mo de mémoire ; le décodeur Basis
+  (transcodeur wasm de plusieurs centaines de Ko, à embarquer dans le build) coûterait plus qu'il ne ferait gagner.
+- **Eau riche en cran « haute »** (`src/scene/eau.js`, `src/logique/eau.js`, `eau` des `CRANS`) : reflets du ciel et
+  des façades (miroir à mi-résolution, flouté ; gros maillages seulement, ni instances ni sol pavé ; Fresnel : surtout de biais), vagues (carte de normales
+  périodique calculée au chargement, qui avance avec le temps ; copie de la matière d'eau du modèle, plus lisse), écume au pied des quais (bande `ecume` des modèles
+  détaillés, texture à transparence calculée au chargement). Autres crans : l'eau du modèle, écume cachée. Mouvements
+  réduits : vagues figées.
+- **Ambiances de lumière** (`src/logique/ambiance.js`) déclarées par le plan de la scène (`ambiances`, `ambiance` par
+  défaut) : `apres-midi` (fin d'après-midi chaude, défaut), `midi` (réglages des parties 1 et 2), `matin` (matin
+  brumeux). Chacune règle le soleil (direction, couleur, intensité), les lumières hémisphérique et d'environnement, le
+  ciel (teinte multipliée à la couleur `--nv-*` du thème, nuages), la brume (début), l'obscurité des ombres et la
+  correction tonale. Recette : `?ambiance=matin` (absent en temps normal ; nom inconnu → défaut). Une scène sans
+  ambiance garde les réglages neutres d'avant. Valeurs bornées à la lecture.
+- **Tests** : `tests/ambiance.test.js` (choix, valeurs bornées, horizon tiré du thème, recul de caméra avec la brume),
+  `tests/eau.test.js` (eau riche en haute seulement, cartes périodiques et reproductibles, écume), budgets des crans.
+  Manifeste **0.34.0**. Socle : rien.
+
+## Personnages réalistes, partie 1/3 : chaîne MakeHuman / MPFB et joueur (#519)
+
+Le personnage low poly (`outils/blender/personnage.py`, 284 triangles) est remplacé par un **humain réaliste** généré
+par **MakeHuman / MPFB** dans Blender, depuis des réglages versionnés. Joueur, autres joueurs, PNJ et passants (#494)
+en sont des copies, comme avant ; Lou et les niveaux de détail de la foule viennent à la partie 2, la tête de l'avatar à
+la partie 3.
+
+- **Chaîne** (`outils/blender/humains.py`, réglages `outils/blender/humains.json`) : corps MakeHuman (phénotype : genre,
+  âge, corpulence, origines), maillage simplifié `male1591`, squelette « game_engine » de MPFB (53 os), costume (t-shirt
+  et jean `male_casualsuit06`), chaussures, cheveux, sourcils et yeux ajustés par MPFB, puis **allégés** à un budget de
+  triangles par pièce ; le costume est coupé en `vetement` et `pantalon` d'après la couleur de sa texture (vote des
+  faces voisines : un logo imprimé ne change pas une face de pièce). Accessoires de 1880 tirés du corps et du costume
+  (foulard et casquette sur le crâne, tablier sur le devant) et chapeau `fedora01` de MakeHuman ; sac à dos et ombre
+  peinte dessinés par le script. Un seul maillage, une primitive par matière : **mêmes noms de matières** que
+  l'ancien personnage, si bien que les apparences (`APPARENCES`), les accessoires (`pieceVisible()`) et la couleur du
+  joueur marchent sans changement.
+- **Matières neutres**, sans éclairage cuit (ni carte d'occlusion, ni émission, ni métal) : c'est la lumière du jeu qui
+  les éclaire (#520). Peau, cheveux, sourcils et jean ont une **texture « détail »** (la texture MakeHuman divisée par
+  sa couleur moyenne, moyenne à 80 % de gris) multipliée par la couleur de la matière : teindre la peau, les cheveux ou
+  le jean garde le grain. T-shirt : couleur unie et carte de normales. Cheveux et sourcils : transparence coupée
+  (`alphaMode: MASK`). Textures JPEG (PNG pour la transparence) de 256 à 1 024 px.
+- **Animations** : `repos` (souffle, 2 s) et `interaction` (main tendue, 1 s) posées par le script ; `marche` et
+  `course` **reciblées depuis la base de captures de mouvement de CMU** (`outils/blender/mocap.py` : lecture des
+  fichiers ASF/AMC d'origine, cycle entre deux passages de la cuisse gauche le plus en avant, boucle refermée sans
+  saut, sans avancer ; pieds posés au sol). Marche : CMU 07_12 (« brisk walk ») ; course : CMU 16_46 (« run/jog »,
+  buste peu penché ; 16_55 penchait de 27°). Les mains suivent l'avant-bras.
+- **Pieds sans glissement** : `src/personnages.json` (écrit par le script) donne la foulée et la durée de chaque
+  cycle ; le jeu joue `marche` et `course` à la vitesse du personnage (`cadence()` de `src/logique/personnages.js` :
+  vitesse / (foulée / durée), bornée de 0,3 à 2,5), joystick à moitié poussé compris. Marche : 1,60 m en 0,87 s
+  (lue × 1,19 à 2,2 m/s) ; course : 2,54 m en 0,67 s (× 1,21 à 4,6 m/s). Les autres joueurs et les passants prennent
+  la cadence de leur vitesse.
+- **Ressource hors du build** : `ressources/modeles/personnage.glb` (1 043 188 octets, 760 Ko en gzip), publiée par
+  `bin/publier-ressources` et chargée par `api.ressources.url()` dans toutes les scènes ; `public/modeles/personnage.glb`
+  quitte le build (−58 Ko). 8 828 triangles dont 7 164 vus sur le joueur, 1,59 m (les accessoires cachés comptent le reste),
+  13 matières, 53 os, 4 animations.
+- **Licences** (voir `LICENCE-GRAPHISMES.md`) : modèles exportés par MakeHuman/MPFB sous **CC0** ; ressources du pack
+  « makehuman_system_assets » toutes **CC0** (corps simplifié `male1591`, peau `young_caucasian_male`, cheveux
+  `short02`, sourcils `eyebrow001`, yeux `low-poly` et `brown_eye`, costume `male_casualsuit06`, chaussures `shoes06`,
+  chapeau `fedora01`) ; captures de mouvement **CMU** (« may be copied, modified, or redistributed without
+  permission », fichiers d'origine dans `outils/mocap/cmu/`). MPFB lui-même (GPL-3.0) n'est qu'un outil de la chaîne,
+  jamais livré. Pas de Mixamo.
+- **Installer la chaîne** (une fois par machine) : extension **MPFB 2.0.18** pour Blender 5.2 (`blender
+  --online-mode --command extension install mpfb --enable`), puis le pack CC0
+  (https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html, 267 Mo) décompressé dans le
+  dossier de données de MPFB (`~/.config/blender/5.2/extensions/.user/blender_org/mpfb/data/`). Rien de cela n'est dans
+  le dépôt ; Blender 5.2.6, génération en 7 s.
+- **Régénérer** (depuis `interactifs/worldtrip`) : `blender -b --factory-startup -P outils/blender/humains.py`, puis
+  `bin/publier-ressources interactifs/worldtrip` depuis la racine du dépôt ; commiter
+  `src/personnages.json` et les deux manifestes, monter la version.
+- **Mesures** (Intel UHD ADL GT2 intégré, Chrome sur ce processeur graphique, jamais SwiftShader ; parcours fixe :
+  quai des Belges immobile, en marchant, en courant, bas de la Canebière, halles Delacroix, embarcadère du ferry-boat,
+  caméra reculée au maximum). Ordinateur 1920 × 1080, cran « haute », images non plafonnées : 141 à 254 i/s avant,
+  128 à 195 i/s après (−10 à −23 %) ; triangles des personnages 13 120 → 325 112 (la foule : ~37 personnages). Téléphone
+  approché (812 × 375, densité 3, cran « basse ») : 30 i/s tenus avant comme après, 1 % le plus lent 32 à 34 ms
+  (objectif 50 ms), temps de calcul d'une image +0,2 à +0,3 ms, mémoire des textures 0,5 → 14,5 Mo. Les niveaux de
+  détail de la partie 2 réduisent la foule.
+- **Tests** : `tests/personnages.test.js` (animations attendues, foulées, pieds sans glissement à toute vitesse,
+  matières teintes ou cachées toutes présentes, budget de 9 000 triangles vus ; sur le modèle généré, s'il est là :
+  durées des animations, matières neutres, squelette, aucune extension interdite par la CSP). Manifeste **0.29.0**.
+  Socle : rien.
+
+## Personnages réalistes, partie 2/3 : PNJ, passants, Lou et niveaux de détail (#519)
+
+- **Cinq humains** générés par la même chaîne (`outils/blender/humains.json` → `ressources/modeles/<clé>.glb`, hors Git,
+  décrits par `src/personnages.json`) : `personnage` (le joueur et les autres joueurs), `homme` (1,79 m, costume
+  `male_casualsuit03`, cheveux `short04`), `femme` (1,59 m, corps `female1605`, tailleur `female_elegantsuit01`, tresse
+  `braid01`), `ancien` (1,67 m, peau `old_caucasian_male`, cheveux blancs `short01`) et `compagnon` (Lou, enfant de
+  1,22 m, cheveux `short03`, chapeau de voyage `fedora01` gonflé pour que les cheveux ne le percent pas, sac à dos).
+  Mêmes noms de matières et même squelette (53 os) pour tous.
+- **Costumes de 1880** : chaque apparence de `APPARENCES` (`src/logique/voyage.js`) choisit son modèle (`modele` :
+  poissonnière et marchandes → `femme`, marin, officier, restaurateur, cordier, portefaix → `homme`, ancien →
+  `ancien`), teint comme avant ; foulard, casquette et tablier sont tirés du corps et du costume de chaque modèle, à
+  des hauteurs relatives à sa taille. Le joueur n'a plus d'accessoires de 1880 (inutiles : il ne les montre pas).
+  Le costume est coupé en `vetement` et `pantalon` par **îlot UV** (une pièce du patron entière par pièce, vote à la
+  surface ; repère d'une couleur ou d'une liste de couleurs).
+- **Lou** : mêmes animations qu'avant (`repos`, `marche`, `course` des captures CMU, `saut`, `non`, `oui`, `signe`,
+  `danse` posées par le script, mêmes durées que `GESTES`), marche et course jouées à sa vitesse (`cadence()`, pieds
+  sans glisser), sa veste à la couleur du thème. `outils/blender/compagnon.py` et `public/modeles/compagnon.glb`
+  disparaissent (−83 Ko dans le build).
+- **Chargement** : seuls les modèles utiles à la scène (`modelesNecessaires()` : le joueur, le modèle de chaque PNJ et
+  passant, Lou s'il est là). Les modèles des PNJ et des passants restent **hors de la scène** (`estEnScene()`) : seules
+  leurs copies se voient.
+- **Niveaux de détail** : chaque humain sauf Lou a une **version de loin** (un quart des triangles, sans yeux ni
+  sourcils ; `loin` dans `humains.json`), montrée au-delà de `distanceDetail(cran)` : 30 m en « haute », 22 m en
+  « moyenne », 14 m en « basse », 10 m en « minimale », avec 10 % de marge pour ne pas clignoter (`niveauDetail()`).
+  PNJ et autres joueurs basculent leurs maillages ; les passants passent par les niveaux de détail de Babylon.js, et
+  leur version de loin est **unie** : couleurs des matières par sommet, une seule matière (plus les cheveux à
+  transparence coupée), soit deux appels de dessin par silhouette au lieu d'un par matière.
+- **Textures** plafonnées à 512 px pour les PNJ et Lou (`textures`), 1 024 px pour le joueur, vu de près.
+- **Licences** : toutes les nouvelles ressources du pack « makehuman_system_assets » portent la mention « This asset
+  was explicitly released as CC0 in september 2020 » (vérifié fichier par fichier, liste dans `LICENCE-GRAPHISMES.md`).
+- **Mesures** (même machine et même parcours que la partie 1, machine au repos ; avant #519 → partie 1 → partie 2).
+  Ordinateur 1920 × 1080, cran « haute », i/s moyen : 141-260 → 128-195 → 141-186 ; 1 % le plus lent ≤ 12 ms hors
+  halles (65 ms aux halles, pic de chargement d'un quartier, 107 ms avant) ; appels de dessin 92 à 194 (avant : 96 à
+  218) ; triangles affichés 119 k à 304 k (partie 1 : 130 k à 451 k). Téléphone approché (812 × 375, densité 3, cran
+  « basse ») : 30 i/s tenus partout, 1 % le plus lent 32,7-33,8 ms (objectif 50), calcul d'une image 1,9-2,9 ms.
+  Mémoire des textures : 0,5 → 14,5 → 31 Mo (cinq modèles).
+- **Tests** : `tests/personnages.test.js` (les cinq humains, leurs animations et leur squelette, Lou d'environ 1,2 m
+  avec ses gestes et pieds sans glisser, modèle de chaque apparence, modèles à charger, distances et hystérésis des
+  niveaux de détail par cran, modèles hors de la scène), `tests/scenes.test.js` (accessoires présents sur le modèle de
+  chaque apparence). Manifeste **0.30.0**. Socle : rien.
+
+## Personnages réalistes, partie 3/3 : la tête de l'avatar (#519)
+
+- **Réglages de l'avatar → personnage 3D** (`src/logique/avatar3d.js`, réglages ramenés au catalogue par le module
+  `avatar` de la librairie, `reglagesDepuis()` et `couleurs()` : rien à ajouter à la librairie) : couleur de peau,
+  couleur des cheveux (et des sourcils), **coupe** (une des huit coiffures MakeHuman du modèle du joueur : rasés
+  `short01`, courts `short02` par défaut, hérissés `short04`, frange `bob01`, mi-longs `bob02`, longs `long01`,
+  bouclés `afro01`, chignon `ponytail01`), **accessoire** (lunettes, lunettes de soleil, chapeau, foulard, casquette)
+  et **tenue**. Les yeux, la bouche (expression) et la forme du visage ne sont pas repris : à la distance de la caméra
+  (3 à 12 m), ils ne se voient pas, et le squelette « game_engine » n'a pas d'os du visage.
+- **T-shirt** (`couleurTenue()`) : seul, la tenue de l'avatar, sinon la couleur du menu (qui l'emporte si le joueur
+  la change en cours de partie) ; **à plusieurs, la couleur du rang** du joueur, qui le distingue sur la carte et dans
+  la liste de l'équipe.
+- **Coéquipiers** : chacun avec son avatar (`avatars` de l'état partagé, `apparence` de `autresJoueurs()`), relu à
+  chaque image : un avatar arrivé après la première position s'applique aussitôt. Leurs copies du personnage
+  reprennent les couleurs du modèle quand ils n'ont pas d'avatar (pas celles du joueur). Un invité ou un joueur sans
+  réglages garde l'apparence par défaut (cheveux courts châtains, sans accessoire).
+- **Modèle du joueur** (`humains.json`, `personnage`) : `coiffures` (sept coupes de plus, ajustées au corps par MPFB,
+  une matière `cheveux_<coupe>` chacune), `accessoires` (foulard, casquette, tablier jamais montré), chapeau
+  `fedora01`, **lunettes** dessinées par le script (monture ronde, verres teintés pour le soleil, attachées à la tête).
+  Textures des cheveux en niveaux de gris (la texture de `long01` a des pointes rouges : des cheveux blonds
+  ne le restaient pas), transparence tout ou rien et couleurs sur 16 niveaux : 2 268 856 octets (4,1 Mo sans cela) ; les
+  autres humains, régénérés avec la même règle, s'allègent de 10 à 24 %.
+- **Essais** : `?avatar=<modèle>` (`boussole`, `vague`, `etoile`, `soleil`, `feuille`, `couronne`) donne un avatar du
+  catalogue au joueur qui n'en a pas ; avec `?debug`, `window.worldtrip.apparenceDe(reglages)` et
+  `jeu.monde.suivreAutres()` montrent un coéquipier simulé.
+- **Licences** : coupes `bob01`, `bob02`, `long01`, `afro01`, `ponytail01` du pack CC0 (mention vérifiée dans chaque
+  fichier) ; lunettes écrites par le script (CC0).
+- **Mesures** (même méthode ; joueur avec l'avatar « étoile », machine un peu chargée par une génération voisine) :
+  ordinateur 132 à 178 i/s (partie 2 : 141 à 186), 1 % le plus lent ≤ 10 ms hors pic de chargement des halles,
+  appels de dessin +1 (le foulard) ; téléphone approché 30 i/s tenus, 1 % le plus lent 32,6 à 34,3 ms ; mémoire des
+  textures 31 → 41 Mo (les huit coupes).
+- **Tests** : `tests/avatar3d.test.js` (chaque coupe et accessoire du vrai catalogue de l'avatar a ses pièces dans le
+  modèle, apparence par défaut sans réglages, correspondance réglages → apparence, une seule coupe montrée, lunettes
+  avec ou sans verres teintés, deux coéquipiers différents, réglages abîmés, couleur du t-shirt seul et à plusieurs) ;
+  `tests/personnages.test.js` (budget : une seule coupe vue). Manifeste **0.31.0**. Socle et librairie : rien.
+
+## Recette du Sprint 17 : fusion des tickets #512 à #521
+
+- **Rappel des touches pendant la traversée** (ordinateur) : déplié, il recouvrait en partie le panneau « Passer la
+  traversée » (vu en #521, depuis #513). Il se replie au départ du ferry-boat et se rouvre à l'arrivée s'il était
+  déplié (`rappelPendantTraversee()` de `src/logique/ferry.js`, appelée par l'écran à chaque image, qui ne réagit
+  qu'au départ et à l'arrivée) ; rouvert par le joueur en cours de route, il passe sous le panneau (`z-index`).
+  Test : `tests/ferry.test.js`. Téléphone : inchangé (pas de rappel des touches).
+- **Ressources régénérées une fois** après la fusion des tickets (le relief de #512 et les bords des quais de #514
+  changent tous deux le terrain Q1 ; bateaux retirés de #516, matières de #520, humains de #519) : modèles et terrains
+  (`blender -b -P outils/blender/marseille.py`, `python3 outils/ign/terrain.py` et `--fixture`), plan de la carte
+  (`carte.py`), humains (`humains.py`), puis `bin/publier-ressources interactifs/worldtrip`. **À publier en prod au
+  déploiement**. Manifeste **0.35.0**.
+- **Mesures avec les humains** (parcours `outils/mesure/parcours.mjs`, Intel UHD, `outils/mesure/reference.json` à
+  jour) : ordinateur 1920×1080 en haute 59,9 à 60 i/s, 1 % lent ≤ 18 ms ; téléphone approché 812×375 ×3 en basse et
+  minimale 30 i/s, 1 % lent ≤ 34,3 ms. L'outil `?perf=1` comptait une texture autant de fois que de copies d'un
+  modèle (PNJ) : une texture de la carte graphique ne compte plus qu'une fois (`memoireTextures()`, test dans
+  `tests/mesure.test.js`). Textures réelles en basse et minimale : 46,8 Mo au pire, dont environ 37 Mo d'humains
+  (#519) ; budgets de textures relevés de 24 / 16 Mo à 56 / 52 Mo (`BUDGETS`, `qualite.js`), **à confirmer par le
+  porteur** (autre voie : textures des humains à 256 px dans les crans légers).
+
 ## Organisation
 
 ```text
@@ -879,24 +1315,30 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   trajet.js       chemin jusqu'à un point (A* sur une grille), suivi du trajet (arrivée, abandon), commande
   carnet.js       carnet de tout le voyage et réglages : lecture sûre de api.memoire (versions 1 à 3), ajout, écriture
   missions.js     missions (#392) : lecture sûre, pointeur de l'épreuve, ce que propose un point, réponses (choix, objets
-                  à donner), repères, enchaînement, onglet du carnet, XP, mémoire bornée
+                  à donner), repères, enchaînement, onglet du carnet, XP, progression du voyage (#513), mémoire bornée
   equipe.js       voyage à plusieurs (#406) : variante de la partie, positions (encodage, lecture, interpolation),
                   départ selon le rang, état partagé (destination, avatars, battement, proposition, « prêts »), statuts et
                   liste de l'équipe, mission de l'équipe, consignes du HUD
-  camera.js       orbite, zoom, recul sans traverser un mur (rayon contre boîtes), lissage
+  camera.js       orbite, zoom (montée en vue d'ensemble, lissage), recul sans traverser un mur (faisceau de rayons
+                  contre boîtes, cylindres et prismes exacts, hystérésis, montée contre un mur, #518)
   qualite.js      crans, départ selon l'appareil, baisse après 3 s sous 30 i/s
   chargement.js   progression du chargement des modèles (octets, ou un pas par fichier compressé)
-  commandes.js    clavier (Maj, raccourcis), pincement, molette (déplacement : api.commandes)
+  commandes.js    clavier (Maj, raccourcis), course (Maj ou joystick, #515), pincement, molette (déplacement : api.commandes)
   compagnon.js    compagnon de voyage (#484) : configuration, présence, suivre, réapparaître, « Où aller ? » (cible,
                   guide), gestes, cadence des paroles, placement de la bulle
   repliques.js    phrases du compagnon par situation, sans répétition immédiate
   lointain.js     monuments lointains (#490) : homothétie de centre la caméra (sous la distance d'affichage, même
                   taille apparente), éclat de la statue dorée
+  score.js        gains des compteurs du HUD (#513) : « +1 » et texte lu
   monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille
   ferry.js        ferry-boat (#492) : plan relu, passeurs, traversée permise (quartiers fermés), mouvement du bateau,
                   places à bord
   vie.js          vie de la ville (#494) : passants et mouettes selon le cran, trajets des passants, houle, pavillons,
                   vol des mouettes, fumée ; arrêt en mouvements réduits
+  personnages.js  personnages réalistes (#519) : animations attendues, cadence des cycles (pieds sans glissement),
+                  modèle de chaque apparence, modèles à charger, niveaux de détail par cran
+  avatar3d.js     tête de l'avatar sur le personnage 3D (#519) : couleurs, coupe, accessoire, tenue
+src/personnages.json  écrit par outils/blender/humains.py : fichier, animations (durée, foulée), triangles par matière
 src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obstacles, emplacements, texte, couleurs),
                   lu aussi par outils/blender/<id>.py (modèle et collisions ne peuvent pas diverger) ; index.js
 src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, PNJ (apparences), autres joueurs, objets, caméra, trajets,
@@ -904,7 +1346,7 @@ src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, 
 src/scene/vie.js          Babylon.js : vie de la ville (#494) : passants (instances de silhouettes animées), bateaux du décor
                           qui tanguent, pavillons, vapeurs et fumée, mouettes
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
-src/ecrans/       chargement, exploration (HUD, bandeau de mission, repères, bouton d'action, joystick), panneau (<dialog>),
+src/ecrans/       chargement, exploration (HUD en éléments séparés, mission, repères, bouton d'action, joystick), panneau (<dialog>),
                   interactions (dialogue, fiche, carnet et ses onglets, autour de moi), missions (mission confiée, étape,
                   réussite et gains), menu, compagnon (tête, bouton, bulle, « Demander à Lou »)
 src/partie.js     partie solo d'une mission (api.multijoueur.partie) : démarrer, vérifier, indice, reprendre, fin
@@ -912,7 +1354,9 @@ src/partie.js     partie solo d'une mission (api.multijoueur.partie) : démarrer
 src/groupe.js     voyage à plusieurs (#406) : écrans communs d'entrée, partie de voyage, positions des autres joueurs,
                   état partagé, statuts de l'équipe, missions de l'équipe, « prêts », vocaux (branché sur main.js)
 src/affichage/    dom (el), annonce (aria-live), theme (couleurs --nv-* pour la scène)
-outils/blender/   scripts des modèles (commun.py, marche.py, village.py, personnage.py, objets.py, compagnon.py)
+outils/blender/   scripts des modèles (commun.py, marche.py, village.py, objets.py ; humains.py et mocap.py pour les
+                  humains réalistes, #519 : joueur, PNJ, passants et Lou)
+outils/mocap/cmu/ captures de mouvement CMU d'origine (ASF/AMC) de la marche et de la course
 outils/schema.js  construit le configSchema du manifeste (catalogue, formes, apparences) : node outils/schema.js
 tests/fixtures/   deux configurations d'exemple (marché puis village ; village seul)
 ```
@@ -924,15 +1368,16 @@ Repère : mètres, x vers l'est, y vers le haut, z vers le sud (la mer). Babylon
 ## Graphismes
 
 Modèles construits par les scripts de `outils/blender/` (Blender 5.2, en ligne de commande), sans modèle ni texture
-tiers : licence dans `LICENCE-GRAPHISMES.md` (Marseille : d'après les données de l'IGN, voir le lot 7). Les `.blend` éventuels restent hors du dépôt (`blender/`, ignoré par
+tiers, sauf les humains réalistes (#519 : ressources MakeHuman CC0 et captures CMU, ci-dessus) : licence dans `LICENCE-GRAPHISMES.md` (Marseille : d'après les données de l'IGN, voir le lot 7). Les `.blend` éventuels restent hors du dépôt (`blender/`, ignoré par
 git). `.glb` sans compression (ni Draco, ni meshopt, ni KTX2 : la CSP l'interdit).
 
 | Fichier | Poids | Contenu |
 |---|---|---|
 | `public/modeles/marche.glb` | 261 288 octets (35 Ko en gzip) | 4 156 triangles, 31 matières, un seul maillage (un appel de dessin par matière) |
 | `public/modeles/village.glb` | 130 088 octets (18 Ko transférés en zstd) | 2 056 triangles, 27 matières, un seul maillage |
-| `public/modeles/personnage.glb` | 58 512 octets (8 Ko en gzip) | 284 triangles, 8 matières, squelette de 8 os, 4 animations (aussi pour Rosa) |
-| `public/modeles/compagnon.glb` | 83 032 octets (12 Ko en gzip) | 340 triangles, 9 matières, squelette de 8 os, 8 animations (#484) |
+| `ressources/modeles/personnage.glb` (hors Git, #519) | 2 268 856 octets | le joueur et les autres joueurs : huit coupes, accessoires et lunettes de l'avatar (18 067 triangles en tout, 9 000 vus au plus ; 3 613 dans la version de loin), squelette de 53 os, 4 animations ; jusqu'à 0.28.0 : `public/modeles/personnage.glb`, 284 triangles |
+| `ressources/modeles/homme.glb`, `femme.glb`, `ancien.glb` (hors Git, #519) | 831 208, 827 224 et 889 920 octets | PNJ et passants : environ 8 000 triangles et une version de loin de 2 000 à 2 200, accessoires de 1880, textures à 512 px |
+| `ressources/modeles/compagnon.glb` (hors Git, #519) | 725 968 octets | Lou, enfant de 1,22 m : 7 866 triangles, 9 animations ; jusqu'à 0.29.0 : `public/modeles/compagnon.glb`, 340 triangles |
 | `public/modeles/objets.glb` | 125 600 octets | 1 820 triangles, 15 matières, une forme par nœud (les 6 `FORMES`), autour de l'origine |
 | `public/images/<forme>.svg` | moins de 1 Ko chacun | dessins des fiches et du carnet, un par forme |
 

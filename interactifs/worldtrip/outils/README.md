@@ -6,10 +6,15 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
   apparences (`node outils/schema.js`) ; garde la déclaration `x-navinum.ressources` écrite par
   `bin/publier-ressources`.
 - `blender/` : modèles du jeu, construits par script (Blender 5.2 en ligne de commande, `commun.py` partagé) :
-  `marche.py`, `village.py`, `personnage.py`, `objets.py`, `compagnon.py` → `public/modeles/` (dans le build) ;
+  `marche.py`, `village.py`, `objets.py`, `compagnon.py` → `public/modeles/` (dans le build) ;
+  `humains.py` (humains réalistes MakeHuman / MPFB, réglages `humains.json`, captures `mocap.py` et `mocap/cmu/`,
+  #519 : installation et licences dans le README du jeu) → `ressources/modeles/` et `src/personnages.json` ;
   `marseille.py` → `ressources/` (hors Git, ci-dessous), qui appelle les scripts des monuments faits à la main
   (`monuments/<script>.py`, #490).
 - `ign/` : données de la grande scène « Marseille vers 1880 » (#486).
+- `mesure/parcours.mjs` : parcours de mesure fixe du rendu (#520), rejoué avant et après chaque changement ; pilote un
+  Chrome lancé à part (commandes en tête du fichier), écrit les mesures en JSON et des captures. Les mesures de
+  référence (`mesure/reference.json`) sont vérifiées par `tests/qualite.test.js` (budgets des crans).
 
 ## Marseille vers 1880 : régénérer les ressources (#487)
 
@@ -22,8 +27,10 @@ lourdes hors du build »). Tout se régénère depuis les fichiers versionnés d
 | `ign/vieux-port.json` | extrait IGN (bâtiments, bassin, quais, relief au pas de 10 m), 1,2 Mo |
 | `ign/quartiers.json` | limites des trois quartiers (polygones, coordonnées du jeu) |
 | `ign/marche.json` | obstacles du quai des Belges, des halles de Noailles et du mobilier de rue : étals, criée, piles, tonneaux, charrettes, réverbères, bornes, poteaux des plaques, piliers et étals des halles (écrit par `marseille.py`, #491) |
+| `ign/bateaux.json` | emprises des barques et voiliers posés (`[x, z, cap, longueur, largeur]`, écrit par `marseille.py`) : `tests/ferry.test.js` vérifie que la route du ferry-boat les évite (#516) |
 | `ign/voies.json` | rues nommées d'aujourd'hui (BD TOPO, `voie_nommee`), tracés simplifiés, 65 ko |
 | `ign/1880.json` | retouches de 1880 : seule source des écarts à l'IGN (#489, ci-dessous) |
+| `ign/halles.py` | halles de Noailles (`HALLES` : centre, angle, taille, toit, étals), lues par `marseille.py` et `carte.py` (#512) |
 
 Depuis `interactifs/worldtrip` :
 
@@ -32,20 +39,21 @@ Depuis `interactifs/worldtrip` :
 python3 outils/ign/extraire.py
 #    (rarement) rues nommées seules, sans toucher à l'extrait : python3 outils/ign/extraire.py --voies
 
-# 2. Modèles et terrains : 22 s environ, sans réseau
+# 2. Modèles et terrains : 80 s environ (dont l'occlusion ambiante cuite par Cycles, #520), sans réseau
 blender -b -P outils/blender/marseille.py
 #   → ressources/modeles/marseille-q{1,2,3}.glb          détaillés
 #     ressources/modeles/marseille-q{1,2,3}-allege.glb   allégés (silhouettes au loin)
 #     ressources/terrains/marseille-q{1,2,3}.bin         relief et obstacles (outils/ign/terrain.py)
 #     outils/ign/marche.json                             (inchangé si rien n'a bougé ; lit plan.json et
 #                                                        plaques.json : rien n'est posé sur un point du plan)
+#     outils/ign/bateaux.json                            (bateaux posés ; aucun sur la route du ferry-boat)
 
 # Terrains seuls, sans Blender (même résultat que l'étape 2 pour les .bin)
 python3 outils/ign/terrain.py
 
 # Plan de la mini-carte et plaques de rue (#492) : 2 s, Python 3 + Pillow
 python3 outils/ign/carte.py
-#   → ressources/images/marseille-carte.webp   plan vu du dessus (hors Git, publié avec les ressources)
+#   → ressources/images/marseille-carte.webp   plan vu du dessus, halles comprises (hors Git, publié avec les ressources)
 #     src/scenes/marseille/plaques.json         plaques de rue des carrefours (versionné)
 
 # Bilan des retouches de 1880 (et, avec --plan, plans avant / après en PNG, hors du dépôt)
@@ -67,7 +75,8 @@ fois sans rien changer ne crée aucun nouveau fichier. Après un changement de `
   retouche jamais à la main dans Blender. `terrain.charger()` l'applique par `ign/retouches.py` : modèles et terrains
   en tiennent compte tous deux. Règles : `retirer` (bâtiments ôtés selon une zone, le bassin, la distance à l'eau, une
   hauteur maximale ou minimale ; `garder` épargne églises, monuments et les bâtiments qui contiennent un point donné,
-  comme l'hôtel de ville), `pontons`, `tissus` (quartier redessiné : îlots de maisons tirés à graine fixe le long
+  comme l'hôtel de ville), `pontons`, `relief` (#512 : points du relief d'une zone relevés à `sol_min`, hors du bassin,
+  là où un creux d'aujourd'hui serait pris pour de l'eau, comme au nord du quai des Belges), `tissus` (quartier redessiné : îlots de maisons tirés à graine fixe le long
   d'une façade, avec rues, traverses et places laissées vides ; une parcelle qui touche un bâtiment gardé ou l'eau est
   abandonnée), `ajouter` (bâtiments dessinés un à un) et `rues` (noms de 1880 des rues d'aujourd'hui de
   `ign/voies.json` ; une rue non listée n'a pas de nom en 1880, un morceau qui passe sous une maison ajoutée

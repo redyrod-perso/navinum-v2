@@ -23,8 +23,13 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 
 import { obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
-import { lisserRecul, placerCamera, reculLibre, visee, directionRecul } from '../logique/camera.js';
-import { niveauEchelle, plafondIps, surveillerDebit } from '../logique/qualite.js';
+import {
+    DISTANCE_MAX, TANGAGE_MAX, directionRecul, lisserMontee, lisserZoom, monteeVoulue, placerCamera, reculDepart, reculLibre, suivreRecul, tangageVue,
+    visee,
+} from '../logique/camera.js';
+import {
+    DEBUT_BRUME, niveauEchelle, plafondIps, reculMaximal, reglagesRendu, surveillerDebit,
+} from '../logique/qualite.js';
 import { angleVers } from '../logique/proximite.js';
 import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../logique/trajet.js';
 import { progresModeles } from '../logique/chargement.js';
@@ -32,19 +37,30 @@ import { departDuRang } from '../logique/equipe.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination, pieceVisible } from '../logique/voyage.js';
 import { fusionnerReliefs, hauteurSol, lireTerrain } from '../logique/terrain.js';
 import { indexer } from '../logique/grille.js';
-import { aBord, lireFerry, positionBateau } from '../logique/ferry.js';
+import { aBord, lireFerry, positionBateau, TENDELET, toitDuBateau } from '../logique/ferry.js';
 import { eclat, homothetie } from '../logique/lointain.js';
 import {
     lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe, quartiersEnDetail,
 } from '../logique/quartiers.js';
 import {
-    HAUTEUR_TETE, arreterGuide, faireGeste, guider, nouveauCompagnon, pasCompagnon,
+    HAUTEUR_TETE, VITESSE as VITESSE_LOU, arreterGuide, faireGeste, guider, nouveauCompagnon, pasCompagnon,
 } from '../logique/compagnon.js';
 import { creerVie } from './vie.js';
+import { creerCiel } from './ciel.js';
+import { creerRendu } from './rendu.js';
+import { reglagesCiel } from '../logique/ciel.js';
+import { choisirAmbiance, horizonTeinte } from '../logique/ambiance.js';
+import { creerEau } from './eau.js';
+import { reglagesEau } from '../logique/eau.js';
+import { cadence, distanceDetail, estEnScene, modeleDe, modelesNecessaires, niveauDetail } from '../logique/personnages.js';
+import { SILHOUETTES } from '../logique/vie.js';
+import { estCoiffure, pieceDuJoueur, teinteAvatar } from '../logique/avatar3d.js';
+import PERSONNAGES from '../personnages.json';
 
-const MODELES = ['modeles/personnage.glb', 'modeles/objets.glb'];
-/** Compagnon de voyage (#484), chargé avec les autres modèles quand il est là (voyage seul). */
-const MODELE_COMPAGNON = 'modeles/compagnon.glb';
+const MODELES = ['modeles/objets.glb'];
+
+/** Maillage de la version allégée d'un humain (#519, nœud `loin` de outils/blender/humains.py) ? */
+const estLoin = (m) => m.name.includes('loin') || Boolean(m.parent?.name.includes('loin'));
 
 const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
 
@@ -70,7 +86,7 @@ const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
  * obstacles pour le personnage, entrées barrées (couleur `couleurs.barriere`) ; `fermerQuartiers()` les change.
  */
 export async function creerMonde(canvas, {
-    mobile, reduit, qualite, sansVie = false, couleur, couleurs = {}, scene: planDeBase, points = [], ramasses = [], rang = 0, compagnon = null,
+    mobile, reduit, qualite, sansVie = false, perf: avecPerf = false, ambiance: ambianceDemandee = null, couleur, avatar = null, couleurs = {}, scene: planDeBase, points = [], ramasses = [], rang = 0, compagnon = null,
     ressource, onProgres, onQualite, onIps, onImage, onCompagnon, onQuartier, fermes: fermesDeDepart = [],
 }) {
     const quartiers = lireQuartiers(planDeBase);
@@ -81,24 +97,42 @@ export async function creerMonde(canvas, {
     const engine = new Engine(canvas, !mobile, { stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' }, true);
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true; // mêmes coordonnées que glTF, Blender (outils/blender) et src/logique
-    const ciel = Color3.FromInts(...(couleurs.ciel ?? planDeBase.couleurs.ciel));
+    // Ambiance de lumière (#520, partie 3) : celle du plan de la scène, ou `?ambiance=` pour la recette
+    const ambiance = choisirAmbiance(planDeBase, ambianceDemandee);
+    const theme = Color3.FromInts(...(couleurs.ciel ?? planDeBase.couleurs.ciel));
+    const ciel = Color3.FromArray(horizonTeinte(theme.asArray(), ambiance));
     scene.clearColor = new Color4(ciel.r, ciel.g, ciel.b, 1);
     scene.ambientColor = new Color3(0.3, 0.3, 0.3);
     scene.fogMode = Scene.FOGMODE_LINEAR;
     scene.fogColor = ciel;
     // Commandes écoutées par le jeu (src/interface/commandes.js) : Babylon.js n'écoute ni souris ni toucher
     scene.detachControl();
+    // Outil de mesure `?perf=1` (#520) : module à part, chargé seulement avec ce paramètre
+    const perf = avecPerf ? (await import('./perf.js')).creerPerf(engine, scene) : null;
 
+    // Lumière : le soleil, le ciel (lumière d'environnement des matières PBR, #520) et un reste de lumière
+    // hémisphérique (les matières sans PBR, et un sol qui renvoie un peu de lumière chaude)
     const lumiere = new HemisphericLight('ciel', new Vector3(0, 1, 0), scene);
-    lumiere.intensity = 0.75;
+    lumiere.intensity = ambiance.hemisphere;
     lumiere.groundColor = new Color3(0.55, 0.5, 0.45);
-    const soleil = new DirectionalLight('soleil', new Vector3(-0.4, -1, 0.5), scene);
-    soleil.intensity = 1.6;
-    soleil.diffuse = new Color3(1, 0.95, 0.85);
+    const soleil = new DirectionalLight('soleil', Vector3.FromArray(ambiance.soleil.direction), scene);
+    soleil.intensity = ambiance.soleil.intensite;
+    soleil.diffuse = Color3.FromArray(ambiance.soleil.couleur);
+    // Ciel (#520) : dôme peint au chargement (dégradé accordé à la brume, soleil, nuages légers) et carte
+    // d'environnement ; dans tous les crans, ils ne coûtent presque rien au rendu (src/scene/ciel.js)
+    const leCiel = creerCiel(scene, reglagesCiel({
+        horizon: [ciel.r, ciel.g, ciel.b], soleil: soleil.direction.scale(-1).asArray(),
+        couleurSoleil: soleil.diffuse.asArray(), sol: lumiere.groundColor.asArray(), nuages: ambiance.ciel.nuages,
+    }));
+    scene.environmentIntensity = ambiance.environnement;
 
     const camera = new TargetCamera('camera', new Vector3(0, 3, 15), scene);
     camera.minZ = 0.1;
     camera.fov = 0.9;
+    // Ombres portées et post-traitement selon le cran (#520, partie 2, src/scene/rendu.js) ; `figees` : matières
+    // figées du décor, dégelées une image à chaque changement de réglage
+    const figees = new Set();
+    const rendu = creerRendu(scene, { camera, soleil, figees, ciel: leCiel.dome.material, ambiance });
     /** Point { x, y, z } du monde → { x, y } à l'écran en pixels CSS du canvas, et `derriere` (derrière la caméra). */
     const ecran = { largeur: 0, hauteur: 0 };
     const projeterBrut = (point) => {
@@ -115,7 +149,12 @@ export async function creerMonde(canvas, {
     const versionDepart = (q) => (voulus.has(q.id) ? 'detail' : 'allege');
     const urlVersion = (q, version) => ressource(version === 'detail' ? q.modele : q.allege);
     const decors = quartiers.length ? quartiers.map((q) => urlVersion(q, versionDepart(q))) : [planDeBase.modele];
-    const modeles = [...decors, ...MODELES, ...(compagnon ? [MODELE_COMPAGNON] : [])];
+    // Humains réalistes (#519, ressources hors du build) : le joueur, le modèle de chaque PNJ et passant, le compagnon
+    const apparenceDe = (p) => APPARENCES[p.type === 'ferry' ? 'passeur' : p.donnees?.apparence] ?? APPARENCES[APPARENCE_PAR_DEFAUT];
+    const pnjs = points.filter((point) => point.type === 'pnj' || point.type === 'ferry');
+    const humains = modelesNecessaires([...pnjs.map(apparenceDe), ...(planDeBase.vie && !sansVie ? SILHOUETTES.map((n) => APPARENCES[n]) : [])],
+        { compagnon: Boolean(compagnon) });
+    const modeles = [...decors, ...MODELES, ...humains.map((h) => ressource(PERSONNAGES[h].fichier))];
     const fichiers = modeles.map(() => ({ recus: 0, total: 0, termine: false }));
     let progres = 0;
     const signaler = () => {
@@ -133,8 +172,12 @@ export async function creerMonde(canvas, {
         signaler();
         return conteneur;
     })));
-    for (const c of conteneurs) c.addAllToScene();
-    const [perso, objets, modeleCompagnon] = conteneurs.slice(decors.length);
+    const [objets, ...conteneursHumains] = conteneurs.slice(decors.length);
+    const modelesHumains = Object.fromEntries(humains.map((h, i) => [h, conteneursHumains[i]]));
+    // Les modèles des PNJ et des passants (homme, femme, ancien) restent hors de la scène : seules leurs copies s'y voient
+    for (const c of conteneurs) if (!conteneursHumains.includes(c) || estEnScene(humains[conteneursHumains.indexOf(c)])) c.addAllToScene();
+    const perso = modelesHumains.personnage;
+    const modeleCompagnon = modelesHumains.compagnon;
     const decor = {
         meshes: conteneurs.slice(0, decors.length).flatMap((c) => c.meshes),
         materials: conteneurs.slice(0, decors.length).flatMap((c) => c.materials),
@@ -174,7 +217,12 @@ export async function creerMonde(canvas, {
         m.freezeWorldMatrix(); // décor immobile
         m.doNotSyncBoundingInfo = true;
     }
-    for (const m of [...decor.materials, ...objets.materials]) m.freeze?.();
+    for (const m of [...decor.materials, ...objets.materials]) {
+        m.freeze?.();
+        figees.add(m);
+    }
+    rendu.recevoir(decor.meshes);
+    rendu.porter(Object.values(noeudsObjets).flatMap((n) => n.getChildMeshes()));
 
     const obstaclesScene = obstaclesDeDestination(plan, points);
     let obstacles = [];
@@ -230,26 +278,54 @@ export async function creerMonde(canvas, {
         barrieres.material = matiereBarriere;
         barrieres.isPickable = false;
         barrieres.freezeWorldMatrix();
+        rendu.recevoir([barrieres]);
     };
     poserBarrieres();
 
-    // PNJ : une copie du personnage chacun (squelette, animations et matières compris), sur son emplacement, teinte
-    // selon son apparence (matières de outils/blender/personnage.py : vetement, pantalon, peau, cheveux), avec les
-    // accessoires de son costume de 1880 s'il en a un (#493 : chapeau, tablier…, pieceVisible())
+    // Humains vus de loin (#519) : PNJ et autres joueurs passent à leur version allégée au-delà d'une distance qui
+    // dépend du cran (distanceDetail()), avec une marge pour ne pas clignoter à la limite (niveauDetail())
+    let seuilDetail = distanceDetail(qualite);
+    const detaillables = []; // { racine, detail: [maillages], loin: [maillages], niveau, visible(m) }
+    const montrerNiveau = (h, niveau) => {
+        h.niveau = niveau;
+        for (const m of h.detail) m.setEnabled(niveau === 'detail' && h.visible(m));
+        for (const m of h.loin) m.setEnabled(niveau === 'loin' && h.visible(m));
+    };
+    const niveauxDetail = () => {
+        const c = camera.position;
+        for (const h of detaillables) {
+            if (!h.racine.isEnabled(false)) continue;
+            const p = h.racine.position;
+            const niveau = niveauDetail(Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z), seuilDetail, h.niveau);
+            if (niveau !== h.niveau) montrerNiveau(h, niveau);
+        }
+    };
+    const detaillable = (racine, visible) => {
+        const maillages = racine.getChildMeshes();
+        const h = { racine, detail: maillages.filter((m) => !estLoin(m)), loin: maillages.filter(estLoin), niveau: null, visible };
+        montrerNiveau(h, 'detail');
+        if (h.loin.length) detaillables.push(h);
+        return h;
+    };
+
+    // PNJ : une copie du modèle de son apparence chacun (squelette, animations et matières compris, src/personnages.json),
+    // sur son emplacement, teinte selon son apparence (matières de outils/blender/humains.py : vetement, pantalon, peau,
+    // cheveux), avec les accessoires de son costume de 1880 s'il en a un (#493 : chapeau, tablier…, pieceVisible())
     // (le passeur du ferry-boat, #492, est un marin de 1880)
-    for (const p of points.filter((point) => point.type === 'pnj' || point.type === 'ferry')) {
-        const apparence = APPARENCES[p.type === 'ferry' ? 'passeur' : p.donnees?.apparence] ?? APPARENCES[APPARENCE_PAR_DEFAUT];
-        const pnj = perso.instantiateModelsToScene((nom) => `pnj-${p.id}-${nom}`, true);
+    for (const p of pnjs) {
+        const apparence = apparenceDe(p);
+        const pnj = modelesHumains[modeleDe(apparence)].instantiateModelsToScene((nom) => `pnj-${p.id}-${nom}`, true);
         const racinePnj = pnj.rootNodes[0];
         racinePnj.rotationQuaternion = null;
         racinePnj.position.set(p.x, sol(p.x, p.z), p.z); // debout sur le relief, pas enterré (#493)
         racinePnj.rotation.y = p.angle;
+        rendu.porter(racinePnj.getChildMeshes());
         for (const m of racinePnj.getChildMeshes()) {
             m.isPickable = false;
             const matiere = m.material?.name.split('-').pop();
-            m.setEnabled(pieceVisible(apparence, matiere));
             if (Array.isArray(apparence[matiere])) m.material.albedoColor = lineaire(apparence[matiere]);
         }
+        detaillable(racinePnj, (m) => pieceVisible(apparence, m.material?.name.split('-').pop()));
         for (const g of pnj.animationGroups) {
             if (g.name.endsWith('repos')) g.start(true, 0.8); else g.stop();
         }
@@ -258,7 +334,7 @@ export async function creerMonde(canvas, {
     // Vie de la ville (#494, src/scene/vie.js) : passants, bateaux qui tanguent, pavillons, vapeurs, mouettes
     // `sansVie` (`?sansvie`, essais) : sans elle, pour mesurer son coût
     const vieVille = plan.vie && !sansVie ? creerVie(scene, {
-        plan, perso, sol, lineaire, decors: conteneurs.slice(0, decors.length), babylon: { Matrix, CreateBox, Mesh, PBRMaterial },
+        plan, modeles: modelesHumains, sol, lineaire, decors: conteneurs.slice(0, decors.length), babylon: { Matrix, CreateBox, Mesh, PBRMaterial },
     }) : null;
 
     // Ferry-boat (#492, src/logique/ferry.js) : un bateau fait de boîtes (coque, pont, tendelet sur quatre montants),
@@ -271,27 +347,53 @@ export async function creerMonde(canvas, {
         const [a, b] = ferry.embarcaderes;
         bateau.position.set(a.bateau.x, 0, a.bateau.z);
         bateau.rotation.y = Math.atan2(b.bateau.x - a.bateau.x, b.bateau.z - a.bateau.z);
+        rendu.porter(bateau.getChildMeshes());
+        rendu.recevoir(bateau.getChildMeshes()); // le pont reçoit l'ombre des passagers et du tendelet
     }
     /** Traversée en cours : { tr (traversee()), debut (ms), fin() } ; le personnage et le compagnon sont à bord. */
     let traversee = null;
 
+    // Tête de l'avatar (#519, partie 3, src/logique/avatar3d.js) : peau, cheveux et sourcils à ses couleurs (sinon
+    // celles du modèle, gardées avant toute teinte : les coéquipiers sont des copies du personnage du joueur), sa coupe
+    // et ses accessoires seuls visibles. `nom(m)` : matière d'un maillage (préfixe des copies ôté).
+    const teintesModele = new Map(perso.materials.map((m) => [m.name, m.albedoColor.clone()]));
+    const teindreAvatar = (maillages, apparence, nom) => {
+        for (const m of maillages) {
+            const matiere = m.material && nom(m);
+            if (!matiere || !(estCoiffure(matiere) || ['peau', 'sourcils'].includes(matiere))) continue;
+            const rgb = teinteAvatar(apparence, matiere);
+            if (rgb) m.material.albedoColor = lineaire(rgb);
+            else if (teintesModele.has(matiere)) m.material.albedoColor = teintesModele.get(matiere).clone();
+        }
+    };
+
     // Personnage du joueur : racine glTF déplacée par le jeu, t-shirt à sa couleur, animations par allure
     const racine = perso.meshes[0];
     racine.rotationQuaternion = null;
+    rendu.porter(perso.meshes);
     for (const m of perso.meshes) {
         m.isPickable = false;
-        if (m.material) m.setEnabled(pieceVisible(null, m.material.name)); // ni chapeau ni tablier (#493)
+        // Sa coupe et ses accessoires (#519), jamais le tablier (#493), ni la version allégée (le joueur est toujours
+        // près de la caméra)
+        if (m.material) m.setEnabled(pieceDuJoueur(avatar, m.material.name) && !estLoin(m));
     }
+    teindreAvatar(perso.meshes, avatar, (m) => m.material.name);
     const vetement = perso.materials.find((m) => m.name === 'vetement');
     const teindre = (rgb) => { if (vetement && rgb) vetement.albedoColor = lineaire(rgb); };
     teindre(couleur);
     const animations = Object.fromEntries(perso.animationGroups.map((g) => [g.name, g]));
     for (const g of perso.animationGroups) g.stop();
     let allureJouee = null;
-    const jouer = (allure) => {
-        if (allure === allureJouee || !animations[allure]) return;
+    // Lecture à la vitesse du personnage (#519) : les pieds ne glissent pas, même joystick à moitié poussé
+    const jouer = (allure, vitesse) => {
+        if (!animations[allure]) return;
+        const ratio = cadence(allure, vitesse, PERSONNAGES.personnage.animations);
+        if (allure === allureJouee) {
+            animations[allure].speedRatio = ratio;
+            return;
+        }
         animations[allureJouee]?.stop();
-        animations[allure].start(true, 1);
+        animations[allure].start(true, ratio);
         allureJouee = allure;
     };
 
@@ -299,34 +401,46 @@ export async function creerMonde(canvas, {
     // créée à sa première position, placée à chaque image par la source donnée par le jeu (positions interpolées)
     const autres = new Map();
     let sourceAutres = null;
-    const autre = (nom, rgb) => {
+    const nomCopie = (m) => m.material?.name.split('-').pop();
+    const autre = (nom, rgb, apparence) => {
         if (!autres.has(nom)) {
             const copie = perso.instantiateModelsToScene((n) => `autre-${autres.size}-${n}`, true);
             const racineAutre = copie.rootNodes[0];
             racineAutre.rotationQuaternion = null;
             const maillages = racineAutre.getChildMeshes();
+            rendu.porter(maillages);
             for (const m of maillages) {
                 m.isPickable = false;
-                if (m.material) m.setEnabled(pieceVisible(null, m.material.name.split('-').pop()));
                 if (m.material?.name.split('-').pop() === 'vetement' && rgb) m.material.albedoColor = lineaire(rgb);
             }
-            const groupes = Object.fromEntries(copie.animationGroups.map((g) => [g.name.split('-').pop(), g]));
+            // Son avatar (#519) : relu à chaque image, il peut arriver après sa première position (état partagé)
+            const a = { racine: racineAutre, maillages, groupes: null, allure: null, estompe: false, apparence: null, cle: 'null' };
+            a.detail = detaillable(racineAutre, (m) => Boolean(m.material) && pieceDuJoueur(a.apparence, nomCopie(m)));
+            a.groupes = Object.fromEntries(copie.animationGroups.map((g) => [g.name.split('-').pop(), g]));
             for (const g of copie.animationGroups) g.stop();
-            autres.set(nom, { racine: racineAutre, maillages, groupes, allure: null, estompe: false });
+            autres.set(nom, a);
         }
-        return autres.get(nom);
+        const a = autres.get(nom);
+        const cle = JSON.stringify(apparence ?? null);
+        if (cle !== a.cle) {
+            a.cle = cle;
+            a.apparence = apparence ?? null;
+            teindreAvatar(a.maillages, a.apparence, nomCopie);
+            montrerNiveau(a.detail, a.detail.niveau ?? 'detail');
+        }
+        return a;
     };
     const placerAutres = (maintenant) => {
         const vus = new Set();
         for (const p of sourceAutres?.(maintenant) ?? []) {
-            const a = autre(p.nom, p.couleur);
+            const a = autre(p.nom, p.couleur, p.apparence);
             vus.add(p.nom);
             a.racine.setEnabled(true);
             a.racine.position.set(p.x, sol(p.x, p.z), p.z);
             a.racine.rotation.y = p.angle;
             if (p.allure !== a.allure && a.groupes[p.allure]) {
                 a.groupes[a.allure]?.stop();
-                a.groupes[p.allure].start(true, 1);
+                a.groupes[p.allure].start(true, cadence(p.allure, 0, PERSONNAGES.personnage.animations));
                 a.allure = p.allure;
             }
             if (Boolean(p.estompe) !== a.estompe) {
@@ -337,12 +451,14 @@ export async function creerMonde(canvas, {
         for (const [nom, a] of autres) if (!vus.has(nom)) a.racine.setEnabled(false);
     };
 
-    // Compagnon de voyage (#484) : sa racine glTF, déplacée par src/logique/compagnon.js ; veste à la couleur du thème
+    // Compagnon de voyage (#484, enfant réaliste #519) : sa racine glTF, déplacée par src/logique/compagnon.js ; veste à
+    // la couleur du thème
     let lou = null;
     if (modeleCompagnon) {
         const racineLou = modeleCompagnon.meshes[0];
         racineLou.rotationQuaternion = null;
         for (const m of modeleCompagnon.meshes) m.isPickable = false;
+        rendu.porter(modeleCompagnon.meshes);
         const veste = modeleCompagnon.materials.find((m) => m.name === 'vetement');
         if (veste && compagnon.couleur) veste.albedoColor = lineaire(compagnon.couleur);
         const gestes = Object.fromEntries(modeleCompagnon.animationGroups.map((g) => [g.name, g]));
@@ -352,16 +468,23 @@ export async function creerMonde(canvas, {
     const jouerLou = (nom) => {
         if (nom === lou.joue || !lou.gestes[nom]) return;
         lou.gestes[lou.joue]?.stop();
-        // Les gestes se jouent une fois (le compagnon reprend son allure à leur fin) ; marche, course et repos en boucle
-        lou.gestes[nom].start(['repos', 'marche', 'course'].includes(nom), 1);
+        // Les gestes se jouent une fois (le compagnon reprend son allure à leur fin) ; marche, course et repos en boucle,
+        // marche et course à sa vitesse (pieds sans glisser, #519)
+        lou.gestes[nom].start(['repos', 'marche', 'course'].includes(nom), cadence(nom, VITESSE_LOU[nom] ?? 0, PERSONNAGES.compagnon.animations));
         lou.joue = nom;
     };
 
     // Eau qui scintille (effet du cran de qualité, jamais avec les mouvements réduits), teintée par le thème
     const estEau = (m) => m.name === 'eau' || m.name === 'mer-claire';
     const eaux = decor.materials.filter(estEau);
-    for (const m of eaux) m.unfreeze?.();
+    for (const m of eaux) {
+        m.unfreeze?.();
+        figees.delete(m);
+    }
     const teinteEau = lineaire(couleurs.eau ?? plan.couleurs.eau);
+    // Eau riche du cran « haute » (#520, partie 3) : reflets, vagues, écume au pied des quais (src/scene/eau.js)
+    const eau = creerEau(scene, { estEau });
+    eau.ajouter(decor.meshes);
 
     // Monuments lointains (#490, src/logique/lointain.js) : modèle à part, chargé en arrière-plan (un décor : son
     // absence ne bloque rien), rapproché de la caméra à chaque image, sans brume (ses couleurs sont déjà voilées par la
@@ -407,11 +530,14 @@ export async function creerMonde(canvas, {
             m.freezeWorldMatrix();
             m.doNotSyncBoundingInfo = true;
         }
+        rendu.recevoir(conteneur.meshes);
+        eau.ajouter(conteneur.meshes);
         await Promise.all(conteneur.meshes.filter((m) => m.material && m.getTotalVertices() > 0)
             .map((m) => m.material.forceCompilationAsync(m).catch(() => {})));
         for (const m of conteneur.materials) {
             if (!estEau(m)) {
                 m.freeze?.();
+                figees.add(m);
                 continue;
             }
             eaux.push(m);
@@ -484,14 +610,20 @@ export async function creerMonde(canvas, {
     let mouvementsReduits = reduit;
     let debit = surveillerDebit({ reglage: qualite, mobile });
     let effets = true;
+    /** Recul maximal de la caméra pour le cran en cours (#521) : le personnage reste net devant la brume. */
+    let reculMax = DISTANCE_MAX;
     const appliquer = (cran) => {
+        reculMax = reculMaximal(cran, plan.vue ?? 1, ambiance.brume);
         engine.setHardwareScalingLevel(niveauEchelle(cran, window.devicePixelRatio));
         const distance = cran.distance * (plan.vue ?? 1);
         camera.maxZ = distance;
-        scene.fogStart = distance * 0.45;
+        scene.fogStart = distance * DEBUT_BRUME * ambiance.brume;
         scene.fogEnd = distance;
         effets = cran.effets && !mouvementsReduits;
         if (!effets) for (const m of eaux) m.emissiveColor = Color3.Black();
+        rendu.regler(reglagesRendu(cran, mouvementsReduits));
+        eau.regler(reglagesEau(cran, mouvementsReduits));
+        seuilDetail = distanceDetail(cran); // humains allégés plus près à un cran plus bas (#519)
         vieVille?.regler(cran, mouvementsReduits); // passants et mouettes selon le cran, arrêtés en mouvements réduits
         onQualite?.(cran);
     };
@@ -508,7 +640,11 @@ export async function creerMonde(canvas, {
         lou.etat = nouveauCompagnon(etat, { obstacles, limites: plan.limites, visible: () => false });
         lou.racine.position.set(lou.etat.x, sol(lou.etat.x, lou.etat.z), lou.etat.z);
     }
-    let recul = 5;
+    /** Recul affiché (src/logique/camera.js suivreRecul, #518) et montée de la caméra quand un mur le raccourcit trop. */
+    let recul = reculDepart(5);
+    let montee = 0;
+    /** Recul voulu par le joueur, lissé (#517) : la molette et le pincement par à-coups donnent un zoom fluide. */
+    let zoom = 5;
     let commandes = null;
     let reglagesCamera = null;
     let derniere = null;
@@ -522,10 +658,21 @@ export async function creerMonde(canvas, {
         etat.y = traversee ? PONT : sol(etat.x, etat.z);
         racine.position.set(etat.x, etat.y, etat.z);
         racine.rotation.y = etat.angle;
-        const cam = reglagesCamera.etat();
-        const voulu = reculLibre(visee(etat), directionRecul(cam), cam.distance, obstaclesCamera);
-        recul = lisserRecul(recul, voulu, precedente ?? 0, { reduit: mouvementsReduits });
-        const { position, cible } = placerCamera(etat, cam, recul);
+        const joueur = reglagesCamera.etat();
+        zoom = lisserZoom(zoom, Math.min(joueur.distance, reculMax), precedente ?? 0, { reduit: mouvementsReduits });
+        // Plus on recule, plus la caméra monte (vue d'ensemble plongeante au recul maximal du cran)
+        const vue = { ...joueur, tangage: tangageVue(joueur.tangage, zoom, reculMax) };
+        // À bord du ferry-boat, le tendelet arrête aussi la caméra (#521)
+        const mobiles = traversee ? [toitDuBateau({ x: bateau.position.x, z: bateau.position.z, angle: bateau.rotation.y })] : [];
+        // Contre un mur, la caméra monte plutôt que de se coller au dos du personnage (#518) ; le recul est toujours
+        // recalculé pour le tangage affiché (jamais de mur entre la caméra et le personnage)
+        const depuis = visee(etat);
+        const dt = precedente ?? 0;
+        montee = lisserMontee(montee, monteeVoulue(depuis, vue, zoom, obstaclesCamera, mobiles), dt, { reduit: mouvementsReduits });
+        const cam = { ...vue, tangage: Math.min(TANGAGE_MAX, vue.tangage + montee) };
+        const voulu = reculLibre(depuis, directionRecul(cam), zoom, obstaclesCamera, mobiles);
+        recul = suivreRecul(recul, voulu, zoom, dt, { reduit: mouvementsReduits });
+        const { position, cible } = placerCamera(etat, cam, recul.recul);
         camera.position.set(position.x, position.y, position.z);
         camera.setTarget(new Vector3(cible.x, cible.y, cible.z));
     }
@@ -560,6 +707,7 @@ export async function creerMonde(canvas, {
         const dt = derniere === null ? 0 : (maintenant - derniere) / 1000;
         derniere = maintenant;
         precedente = dt;
+        perf?.debut();
         majQuartiers(maintenant);
         if (traversee) {
             // À bord (#492) : le bateau avance, le personnage et le compagnon avec lui ; les commandes de marche attendent
@@ -576,7 +724,7 @@ export async function creerMonde(canvas, {
             const { commande, lacet, course } = commandeDeLImage(maintenant);
             const pas = pasPersonnage(etat, commande, { lacet, course, dt, obstacles, limites: plan.limites });
             Object.assign(etat, pas);
-            jouer(pas.allure);
+            jouer(pas.allure, pas.vitesse);
         }
         if (lou && traversee) {
             Object.assign(lou.etat, aBord({ x: bateau.position.x, z: bateau.position.z, angle: etat.angle }, { cote: 1.1, avant: -2.6 }));
@@ -593,12 +741,16 @@ export async function creerMonde(canvas, {
         placer();
         placerLointain(maintenant);
         placerAutres(maintenant);
+        niveauxDetail();
         vieVille?.image(maintenant / 1000, camera.position);
         if (effets) {
             const v = 0.25 + 0.2 * Math.sin(maintenant / 600);
             for (const m of eaux) teinteEau.scaleToRef(v, m.emissiveColor);
         }
+        rendu.image(etat);
+        eau.image(maintenant / 1000);
         scene.render();
+        perf?.fin(maintenant, debit.cran.nom);
         const nouveau = debit.image(maintenant);
         if (nouveau) appliquer(nouveau);
         if (debit.ips !== null) onIps?.(debit.ips, debit.cran);
@@ -628,6 +780,7 @@ export async function creerMonde(canvas, {
         } else {
             derniere = null;
             debit.reprendre();
+            perf?.reprendre();
             engine.runRenderLoop(image);
         }
     };
@@ -638,13 +791,16 @@ export async function creerMonde(canvas, {
         teindre,
         /** Scène Babylon.js (essais : `window.worldtrip.jeu.monde.scene` avec `?debug`). */
         scene,
+        /** Outil de mesure (#520, `?perf=1`) : `perf.releve()`, `perf.reprendre()` (outils/mesure/) ; null sinon. */
+        perf,
         /** Vie de la ville (#494), pour les essais (`?debug`) : `vie.compte` ; null sans `vie` dans le plan. */
         vie: vieVille,
         /** Lance la boucle de rendu : `commandes` = { direction(), course() }, `cameraJoueur` = { etat() }. */
         demarrer(sourceCommandes, cameraJoueur) {
             commandes = sourceCommandes;
             reglagesCamera = cameraJoueur;
-            recul = cameraJoueur.etat().distance;
+            zoom = Math.min(cameraJoueur.etat().distance, reculMax);
+            recul = reculDepart(zoom);
             jouer('repos');
             placer();
             engine.resize();
@@ -693,12 +849,17 @@ export async function creerMonde(canvas, {
             if (!bateau || traversee) return;
             if (trajet) finTrajet(false);
             occupe = false;
+            // L'avant du bateau dans le sens de la traversée (#521) : au retour, le passager reste à l'arrière, hors
+            // du tendelet (sinon la caméra, arrêtée par la toile, se collerait à lui)
+            bateau.rotation.y = tr.angle;
             traversee = { tr, debut: performance.now(), fin };
         },
         /** « Passer la traversée » : on descend tout de suite en face. */
         passerTraversee() {
             if (traversee) finTraversee();
         },
+        /** Recul maximal de la caméra pour le cran de qualité en cours (m, #521) : borne le zoom des commandes. */
+        get reculMax() { return reculMax; },
         /** Secondes écoulées depuis le départ de la traversée en cours, ou null (à quai). */
         get traversee() {
             return traversee ? (performance.now() - traversee.debut) / 1000 : null;
@@ -745,6 +906,7 @@ export async function creerMonde(canvas, {
             document.removeEventListener('visibilitychange', surVisibilite);
             window.removeEventListener('resize', surTaille);
             engine.stopRenderLoop();
+            perf?.arreter();
             engine.dispose();
         },
     };
@@ -778,7 +940,9 @@ function construireBateau(scene, { coque, toile }) {
         ...[[-1.8, 1], [1.8, 1], [-1.8, 5], [1.8, 5]].map(([x, z], i) => boite(`ferry-montant-${i}`, [0.12, 2, 0.12], [x, 1.5, z])),
     ], true, true);
     bois.material = matiere('ferry-coque', coque);
-    const tendelet = boite('ferry-tendelet', [4.2, 0.08, 4.6], [0, 2.5, 3]);
+    // Mêmes cotes que l'obstacle de la caméra (src/logique/ferry.js TENDELET, #521)
+    const { demiLargeur, arriere, avant } = TENDELET;
+    const tendelet = boite('ferry-tendelet', [2 * demiLargeur, 0.08, avant - arriere], [0, 2.5, (avant + arriere) / 2]);
     tendelet.material = matiere('ferry-toile', toile);
     const pont = boite('ferry-pont', [3.6, 0.06, 10.6], [0, PONT - 0.03, 0]);
     pont.material = bois.material;

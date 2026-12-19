@@ -845,6 +845,10 @@ deux coins flottants ; tout ce qui concerne la partie est **dans le jeu**.
   (0.61.0) ; au clavier, la dernière touche enfoncée l'emporte (tourner sans lâcher la précédente). Pendant un cartel
   ou une pause, masquer le joystick : `commandes.joystick.hidden = true`. Exemple : Dévoilement
   (`src/affichage/commandes.js`).
+  **Courir ou accélérer** : l'intensité vaut toujours 1 au clavier et la librairie arrête le bouton du joystick à
+  0,6 du rayon (intensité ≈ 0,69). Un seuil d'intensité pour courir ne vaut donc que pour le doigt (suivre
+  `pointerdown` sur l'élément du joystick) et doit rester sous 0,69 ; au clavier, une touche dédiée (Maj). Exemple :
+  WorldTrip, `allureDemandee()` (#515).
   Un jeu qui dessine son propre joystick passe l'élément (`joystick: element`, avec `.nv-joystick__bouton`) ;
   `joystick: false` garde le clavier seul. Une saisie garde ses touches, Entrée sur un bouton active le bouton.
   Le jeu peut ainsi **placer le joystick dans sa mise en page** (classes `nv-joystick` gardées, `position` changée) :
@@ -1088,6 +1092,11 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   pas, que ceux des cases voisines ; bornez aussi la recherche de chemin à une fenêtre autour du départ et de la
   cible (exemple : `src/logique/grille.js` et `chemin()` de `interactifs/worldtrip`). Testez que la grille donne le
   même résultat que le parcours de toute la liste.
+- **Un décor tiré au sort par un script doit connaître les trajets du jeu** (#516) : le ferry-boat de WorldTrip
+  traversait un voilier posé au hasard. Faites lire au script le plan de la scène (routes, points d'intérêt), laissez
+  la place vide sans changer les tirages suivants, et écrivez les emprises posées dans un petit fichier versionné que
+  les tests confrontent aux trajets : le test tourne en CI, sans les ressources lourdes (exemple :
+  `outils/ign/bateaux.json` et `tests/ferry.test.js` de `interactifs/worldtrip`).
 
 ## Le manifeste (`public/navinum.json`)
 
@@ -1559,7 +1568,189 @@ build qu'il n'y a qu'un `vendor-babylon-*.js` et pas d'autre gros fichier dans `
 - **Mesurer** le premier affichage et les images par seconde sur un téléphone moyen, en plus de l'ordinateur.
   `Emulation.setCPUThrottlingRate` de Chrome ralentit le processeur ; Chrome sans écran (`--headless`) rend par défaut
   en logiciel (swiftshader), bien plus lent qu'un vrai processeur graphique : ses images par seconde ne disent rien.
-  Exemple complet : WorldTrip (`interactifs/worldtrip/README.md`, mesures du lot 1).
+  Exemple complet : WorldTrip (`interactifs/worldtrip/README.md`, mesures du lot 1). Pour mesurer sur le vrai
+  processeur graphique sans fenêtre (un Chrome affiché ne produit aucune image quand l'écran est verrouillé) :
+  `google-chrome --headless=new --use-angle=gl-egl --enable-gpu --ignore-gpu-blocklist`, puis vérifier le nom du
+  processeur graphique (`WEBGL_debug_renderer_info`) ; `--disable-gpu-vsync --disable-frame-rate-limit` lève le plafond
+  de 60 i/s pour voir la marge (#519).
+- **Humains réalistes** (WorldTrip, #519, chaîne réutilisable) : **MakeHuman / MPFB** (extension libre de Blender)
+  génère par script des humains squelettés depuis des réglages versionnés (`outils/blender/humains.py` et
+  `humains.json`) ; seules les ressources CC0 du pack « makehuman_system_assets » (les personnages exportés sont CC0,
+  MPFB lui-même reste un outil GPL hors du dépôt). Allégez vêtements et cheveux à un budget de triangles (Decimate),
+  gardez des **matières neutres** (pas d'occlusion cuite : la lumière du jeu éclaire le personnage) et, pour teindre
+  sans perdre le grain, une texture divisée par sa couleur moyenne multipliée par la couleur de la matière (facteur
+  glTF que le jeu change). Animations : captures **CMU** libres reciblées par `outils/blender/mocap.py` (ASF/AMC lus
+  sans greffon, cycle bouclé, sans avancer) ; jouez-les à la vitesse du personnage (foulée / durée, `cadence()` de
+  `src/logique/personnages.js`) pour que les pieds ne glissent pas. Le modèle (1 Mo) est une ressource hors du build.
+  Tous les réglages : « WorldTrip : décliner une ville, réglages des personnages » ci-dessous.
+- **Mesurer un rendu 3D, avant et après chaque changement (#520)** : WorldTrip a un outil réutilisable par tout jeu
+  Babylon.js. `src/scene/perf.js` (affiché avec `?perf=1`, **chargé par `import()` seulement avec ce paramètre** :
+  les instruments de Babylon.js restent hors du jeu normal) montre les images par seconde moyennes et le **1 % le plus
+  lent** (99e centile de la durée d'une image, sur 10 s), le temps d'une image côté processeur et côté carte graphique
+  (`EngineInstrumentation.captureGPUFrameTime`, qui demande les imports
+  `@babylonjs/core/Engines/AbstractEngine/abstractEngine.timeQuery` et `@babylonjs/core/Engines/Extensions/engine.query`),
+  les appels de dessin (`SceneInstrumentation.drawCallsCounter`), les triangles (`scene.getActiveIndices() / 3`) et la
+  mémoire des textures (estimation, `memoireTextures()`). Statistiques testées sans moteur :
+  `src/logique/mesure.js`. Le **parcours de mesure** (`outils/mesure/parcours.mjs`) pilote un Chrome par le protocole
+  DevTools (sans dépendance), passe une première fois par chaque lieu pour charger tout le décor (sinon les mesures
+  dépendent de ce qui a fini de se charger), puis mesure chaque lieu 8 s et en fait deux captures.
+  **Vrai processeur graphique, pas le rendu logiciel** : Chrome sans tête rend sur la carte intégrée Intel avec
+  `--headless=new --ignore-gpu-blocklist --enable-gpu --use-angle=vulkan --enable-features=Vulkan` ; vérifier le champ
+  `rendu` du résultat (`WEBGL_debug_renderer_info` : « ANGLE (Intel, Vulkan … ADL GT2 …) », jamais « SwiftShader »).
+  Téléphone approché : la même carte, fenêtre 812 × 375, densité 3, `mobile` et `pointer: coarse` (plafond de 30 i/s
+  du jeu). Chrome sans tête suit un écran à 60 Hz : sur ordinateur, 60 i/s est le plafond, la marge se lit dans le
+  temps de la carte graphique.
+- **Budgets par cran de qualité** : appels de dessin, triangles et mémoire des textures au plus tel seuil pour les
+  crans des téléphones (`BUDGETS` de `src/logique/qualite.js` dans WorldTrip), fixés d'après les mesures avec de la
+  marge, signalés par l'outil de mesure et vérifiés par un test sur les mesures de référence enregistrées
+  (`outils/mesure/reference.json`). Comptez la mémoire par texture de la carte graphique (`getInternalTexture()`) et
+  non par objet texture : chaque copie d'un modèle (`instantiateModelsToScene`, matières clonées) crée ses objets, qui
+  partagent la même texture (WorldTrip comptait deux fois trop au Sprint 17). Remesurez après l'arrivée des
+  personnages : leurs textures sont les mêmes dans tous les crans.
+
+#### Rendu plus réaliste d'une grande scène : réglages de WorldTrip (#520)
+
+Réglages retenus pour Marseille vers 1880, à reprendre pour décliner WorldTrip sur une autre ville (tous dans des
+constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont jamais enregistrés).
+
+| Réglage | Valeur | Où |
+|---|---|---|
+| Occlusion ambiante cuite (couleurs des sommets) | distance 7 m, 64 rayons par sommet, plancher 0,42 | `AO_*` de `outils/blender/marseille.py` |
+| Moteur de la cuisson | Cycles sur le processeur, graine fixe, sans débruitage ; cible `VERTEX_COLORS` | `cuire_occlusion()` |
+| Ce qui est cuit | décor fusionné (sol, quais, bâtiments, monuments) ; ni l'eau, ni les pièces répétées (maillages partagés), ni les personnages | idem |
+| Ciel | image équirectangulaire 512 × 256 calculée au chargement, horizon = couleur de la brume, zénith tiré de l'horizon (saturation × 2,4, luminosité × 0,8), nuages 0,4 | `src/logique/ciel.js` |
+| Carte d'environnement | cube 6 × 32 × 32 calculé au chargement, sol sous l'horizon | idem, `src/scene/ciel.js` |
+| Lumières | ambiance `midi` : soleil 1,6 (direction `(-0,4, -1, 0,5)`), hémisphérique 0,5 (avant : 0,75), environnement 1,1 | `ambiances` du plan de la scène |
+| Ambiances (#520, partie 3) | `apres-midi` (défaut : soleil à l'ouest-sud-ouest, plus bas, chaud, 1,9 ; ciel un peu chaud ; saturation +18), `midi`, `matin` (soleil bas à l'est, 1,25 ; brume à 0,7 ; ombres douces 0,55 ; saturation +6) | `ambiances` de `src/scenes/marseille/plan.json`, lues par `src/logique/ambiance.js` |
+| Textures du décor (#520, partie 3) | motifs dessinés à 128 px rendus à 256 (`FIN` = 2), taches 7 % sur 32 px, grain fin 3,5 % ; pierre et tuiles : 2 m par motif (`MOTIF`) | `texture()` de `outils/blender/marseille.py`, `outils/blender/monuments/formes.py` |
+| Eau riche (haute) | miroir à 0,5 de la résolution, niveau 0,8, Fresnel des matières PBR ; miroir flou 16 px, eau copie de la matière du modèle en rugosité 0,12 ; vagues : carte 128 px pour 6 m, relief 0,5, 0,12 et 0,05 m/s ; écume : bande de 0,9 m | `src/logique/eau.js`, `src/scene/eau.js`, `ECUME` de `marseille.py` |
+| Ombres portées (haute / moyenne) | carte de 2048 / 1024 px, 44 / 32 m de côté autour du joueur, PCF moyen / bas, `setDarkness(0,35)` (0 = ombre noire, 1 = aucune), biais 0,0015, biais normal 0,02, soleil reculé de 80 m | `CRANS` de `src/logique/qualite.js`, `OMBRE` de `src/scene/rendu.js` |
+| Correction tonale (haute et moyenne) | ACES ; exposition, contraste, saturation de l'ambiance (`midi` : 1,15, 1,1, +20) | `tons` des ambiances |
+| Anticrénelage | MSAA × 4 en haute, FXAA en moyenne | `CRANS` |
+| Occlusion à l'écran (haute) | SSAO2, demi-résolution, rayon 1,2 m, force 0,7, 8 échantillons | `SSAO` de `src/scene/rendu.js` |
+| Halo du soleil sur l'eau (haute, sans mouvements réduits) | lueur : seuil 0,82, poids 0,22, noyau 48, échelle 0,5 | `HALO` de `src/scene/rendu.js` |
+
+- **Occlusion cuite, pas d'ombres du soleil cuites** : l'occlusion ne dépend pas de la direction du soleil, elle reste
+  juste pour toutes les ambiances de lumière ; les ombres du soleil sont calculées par le jeu (cran haute et moyenne).
+  Elle est **multipliée dans la couleur des sommets déjà présente** (`Col`) : aucun sommet, aucune texture, aucun
+  shader de plus, donc aucun coût au rendu, dans tous les crans. Sa finesse suit celle du maillage : un mur d'un seul
+  tenant du sol au toit s'assombrit en dégradé vers son pied ; un sol maillé tous les 10 m ne montre pas l'ombre fine
+  au pied des murs (il faudrait l'affiner, au prix de triangles).
+- **Coût de génération** : la cuisson fait passer `blender -b -P outils/blender/marseille.py` de 22 s à 80 s ; les
+  modèles détaillés grossissent d'environ 18 %.
+- **Personnages** : jamais de lumière cuite ; ils sont éclairés par le soleil, le ciel et la carte d'environnement
+  (matières PBR).
+- **Ombres et post-traitement avec Babylon.js (#520, partie 2)** : seulement dans les crans qui les supportent
+  (WorldTrip : haute et moyenne), et **coupés en premier** par la baisse automatique. Pièges rencontrés :
+  - **Matières figées** (`material.freeze()`) : elles ne se recompilent plus, ni pour recevoir une ombre ni quand le
+    post-traitement prend la correction gamma (`imageProcessingConfiguration.applyByPostProcess`). À chaque
+    changement : `unfreeze()`, une image, puis `freeze()` (`degeler()` de `src/scene/rendu.js`).
+  - **Shader maison** (ici le ciel, `ShaderMaterial`) : il n'est pas touché par la correction d'image des matières ;
+    avec le post-traitement, ses couleurs doivent passer en linéaire (`pow(c, 2.2)`), sinon il est délavé.
+  - **Une seule carte d'ombre qui suit le joueur** (`DirectionalLight.shadowFrustumSize`, `autoUpdateExtends =
+    false`, position recalée par pas d'un texel) : moins chère qu'une cascade complète, sans scintillement.
+  - **Ombres d'instances** (`createInstance`, passants) : coûteuses en appels de dessin dans la carte d'ombre ;
+    WorldTrip ne les fait pas porter.
+  - Un disque d'ombre peint sous un personnage (crans légers) doit disparaître quand les vraies ombres sont là.
+  - Poids : ombres, `DefaultRenderingPipeline` et `SSAO2RenderingPipeline` ajoutent environ 0,3 Mo au moteur.
+- **Matières, eau et ambiances (#520, partie 3)** :
+  - **Chaîne de textures** : dessinées par script (fonctions `dessin(x, y)` de Blender, domaine public), teintées par
+    la couleur des sommets (une texture claire sert à toutes les façades), partagées entre les lots (une texture
+    `pierre` pour les quais et les monuments). Coordonnées de texture en mètres / taille du motif, calculées à la
+    construction. Les mipmaps font les niveaux de détail ; le modèle allégé n'a pas de texture. Pas de KTX2 tant que
+    les textures tiennent en quelques Mo : le transcodeur Basis pèse plus que le gain.
+  - **Ambiances dans la configuration** de la scène, jamais en dur : le ciel reste tiré de la couleur du thème
+    (teinte multipliée). L'occlusion cuite ne dépendant pas du soleil, une ambiance n'oblige pas à régénérer les
+    modèles.
+  - **Miroir d'eau** (`MirrorTexture`) : plan `Plane(0, -1, 0, hauteur de l'eau)`, liste des maillages par
+    `renderListPredicate` (gros maillages seulement : pas d'instances), réservé au cran le plus haut. Le plan d'eau
+    d'un modèle Blender n'a pas de coordonnées de texture : on les calcule au chargement depuis les positions.
+
+### WorldTrip : décliner une ville, réglages des personnages (#519)
+
+Les personnages de WorldTrip (joueur, coéquipiers, PNJ, passants, compagnon Lou) sortent d'une seule chaîne réglée par
+fichier : pour une autre ville ou une autre époque, on change les réglages, pas le code. Références : README du jeu
+(`interactifs/worldtrip/README.md`, sections « Personnages réalistes »), réglages
+`interactifs/worldtrip/outils/blender/humains.json`, résultat `src/personnages.json` (écrit par le script, lu par le
+jeu et les tests), licences `LICENCE-GRAPHISMES.md`. La lumière, les ombres et les matières du décor sont réglées par
+#520 (« Rendu plus réaliste d'une grande scène » ci-dessus : ambiances, matières, eau) ; la caméra par #517 et #518 :
+aucun réglage de caméra propre aux personnages.
+
+**Outils** (une fois par machine, rien dans le dépôt) : Blender 5.2 (5.2.6 utilisé), extension **MPFB 2.0.18**
+(`blender --online-mode --command extension install mpfb --enable`), pack **« makehuman_system_assets »** (CC0, 267 Mo)
+décompressé dans `~/.config/blender/5.2/extensions/.user/blender_org/mpfb/data/`. Captures de mouvement : fichiers
+ASF/AMC de la base CMU, versionnés dans `outils/mocap/cmu/`. N'utilisez que des ressources dont le fichier porte « This
+asset was explicitly released as CC0 » (vérifiez-le fichier par fichier, notez-les dans `LICENCE-GRAPHISMES.md`) ;
+jamais Mixamo.
+
+**Générer** (depuis `interactifs/worldtrip`) : `blender -b --factory-startup -P outils/blender/humains.py [-- clé…]`
+(5 humains en moins d'une minute ; un seul Blender lourd à la fois sur la machine), puis depuis la racine
+`bin/publier-ressources interactifs/worldtrip` (copie hors Git, met à jour les deux manifestes), `npm test`,
+`npm run build`, version du manifeste montée.
+
+**Un humain = une entrée de `personnages`** dans `humains.json` :
+
+| Clé | Rôle | Valeurs actuelles |
+|---|---|---|
+| `fichier` | `ressources/modeles/<fichier>` | `personnage.glb`, `homme.glb`, `femme.glb`, `ancien.glb`, `compagnon.glb` |
+| `phenotype` | corps MakeHuman (0 à 1) : `gender`, `age`, `muscle`, `weight`, `proportions`, `height`, `cupsize`, `firmness`, `race` | joueur : genre 0,62, âge 0,42 (adolescent, 1,59 m) ; homme 1,0 / 0,55 (1,79 m) ; femme 0,0 / 0,5 (1,59 m) ; ancien 1,0 / 0,9 (1,67 m) ; Lou 0,8 / 0,15 (1,22 m) |
+| `corps` | maillage simplifié (`proxy`), peau (`.mhmat`), couleur de base | `male1591` (hommes, Lou), `female1605` (femmes) ; peaux `young_caucasian_male`, `middleage_…`, `old_…`, `young_caucasian_female` |
+| `yeux`, `sourcils`, `cheveux` | `.mhclo`, budget `triangles`, `couleur` | yeux `low-poly` ; sourcils 200 triangles ; cheveux 1 000 à 1 400 |
+| `costume` | `.mhclo`, `triangles` (2 600), `pieces` : `vetement`, `pantalon`, chacune `repere` (couleur ou liste de couleurs de la texture qui la désigne), `couleur`, `detail` (garder le grain) | t-shirt et jean `male_casualsuit06` (joueur), `male_casualsuit03`, `male_casualsuit05`, `female_elegantsuit01` |
+| `chaussures`, `chapeau` | `.mhclo`, `triangles` (500, 900), `couleur` ; `gonfler` (m) : le chapeau s'écarte pour que les cheveux ne le percent pas | `shoes01` à `06`, `fedora01` (gonfler 0,012 joueur, 0,018 Lou) |
+| `accessoires` | `true` : foulard (coquille du crâne à 18 mm), casquette (14 mm, visière), tablier (12 mm sur le costume), hauteurs relatives à la taille | PNJ et joueur |
+| `sac`, `ombre` | sac à dos (couleur, `taille` en m), nom de la matière de l'ombre peinte | joueur, Lou |
+| `lunettes` | monture et verres teintés dessinés devant les yeux : `couleur`, `verres`, `rayon` (0,021 m), `avance` (0,012 m) | joueur (avatar) |
+| `coiffures` | coupes supplémentaires (`cheveux_<coupe>` : `.mhclo`, `triangles`), cachées sauf celle de l'avatar | joueur : `short01`, `short04`, `bob01`, `bob02`, `long01`, `afro01`, `ponytail01` |
+| `gestes` | ajoute `saut`, `non`, `oui`, `signe`, `danse` (posés par le script) | Lou |
+| `loin` | part des triangles de la version de loin | 0,25 (PNJ), 0,2 (joueur) |
+| `textures` | côté maximal des textures (px) | 512 (PNJ, Lou) ; 1 024 par défaut (joueur) |
+
+**Budgets et textures** (contrôlés par `tests/personnages.test.js`) : au plus 9 500 triangles vus par humain (une seule
+coupe, accessoires compris), version de loin au plus 2 500 (PNJ) et au plus le quart ; 53 os (squelette
+« game_engine » de MPFB, 64 au plus). Allègement par Decimate, poids des os gardés. Textures « détail » : la texture
+MakeHuman divisée par sa couleur moyenne (moyenne à 80 % de gris), multipliée par la couleur de la matière que le jeu
+change (apparences, avatar) ; cheveux en niveaux de gris adoucis (0,8 ± 60 %, une texture teinte ne colore plus les
+cheveux) ; transparence tout ou rien et couleurs sur 16 niveaux (PNG bien plus léger, rendu identique). Peau 1 024 px
+(512 PNJ) et costume 1 024 px en JPEG qualité 85, cheveux 512 px PNG, sourcils 256 px PNG, yeux 256 px, cartes de
+normales 512 (costume) et 256 (chaussures). Ni Draco, ni meshopt, ni KTX2 (la CSP interdit le wasm). Poids obtenus :
+joueur 2,3 Mo (huit coupes), PNJ 0,8 à 0,9 Mo, Lou 0,7 Mo.
+
+**Matières neutres** : ni métal, ni émission, ni occlusion cuite ; rugosité peau 0,6, cheveux 0,55, sourcils 0,7,
+yeux 0,3, chaussures 0,6, vêtements 0,85, chapeau, foulard, casquette et tablier 0,9, lunettes 0,4, verres 0,15.
+Cheveux et sourcils en transparence coupée (`alphaMode: MASK`). Une matière par pièce, mêmes noms pour tous les humains
+(`peau`, `cheveux`, `cheveux_<coupe>`, `sourcils`, `yeux`, `vetement`, `pantalon`, `chaussures`, `chapeau`,
+`casquette`, `foulard`, `tablier`, `lunettes`, `verres`, `sac`, `ombre-personnage`) : le jeu les teint et les cache par
+leur nom (pas de tiret dans un nom de pièce : le jeu lit la fin du nom des copies).
+
+**Animations** (30 images par seconde, `IPS` du script) : `marche` = CMU 07_12 (marche rapide), `course` = CMU 16_46
+(course légère, buste peu penché), reciblées par `outils/blender/mocap.py` (`CORRESPONDANCE` des os dans `humains.py`,
+mains qui suivent l'avant-bras) ; cycle entre deux passages de la cuisse gauche le plus en avant, boucle refermée, sans
+avancer, pieds au sol. `repos` (2 s) et `interaction` (1 s) posées ; gestes de Lou : saut 0,8 s, non 1 s, oui 0,7 s,
+signe 1,2 s, danse 2 s (les durées de `GESTES` de `src/logique/compagnon.js`). Vitesses du jeu : marche 2,2 m/s,
+course 4,6 m/s (`deplacement.js`), Lou × 1,2 et × 1,1. Vitesse de lecture = vitesse / (foulée / durée), bornée de
+0,3 à 2,5 (`cadence()`) : joueur 1,60 m en 0,87 s et 2,54 m en 0,67 s ; homme 1,84 et 2,93 m ; Lou 1,19 et 1,90 m.
+
+**Niveaux de détail** (`src/logique/personnages.js`) : version de loin au-delà de 30 m en cran « haute », 22 m
+« moyenne », 14 m « basse », 10 m « minimale », marge de 10 % (hystérésis) ; passants de loin en une matière unie
+(couleurs par sommet). Ne chargez que les modèles utiles (`modelesNecessaires()`) et gardez les modèles des PNJ hors
+de la scène (`estEnScene()`).
+
+**Apparences d'une ville** : `APPARENCES` (`src/logique/voyage.js`) donne à chaque costume d'époque son modèle
+(`modele`), ses couleurs par pièce et ses `accessoires` ; les passants prennent les `SILHOUETTES` de `vie.js`. Pour
+une autre ville : de nouvelles apparences (et au besoin un nouvel humain dans `humains.json`, avec un costume du pack),
+les mêmes captures et les mêmes budgets.
+
+**Avatar du joueur** (`src/logique/avatar3d.js`) : couleurs de peau, de cheveux et de tenue du catalogue de l'avatar
+(`api.avatar.couleurs()`), coupe → coiffure (rasés `short01`, courts `short02`, hérissés `short04`, frange `bob01`,
+mi-longs `bob02`, longs `long01`, bouclés `afro01`, chignon `ponytail01`), accessoire → lunettes (avec verres teintés
+pour les lunettes de soleil), chapeau, foulard ou casquette ; yeux, bouche et forme du visage ne sont pas repris (trop
+petits à la distance de la caméra). À plusieurs, le t-shirt garde la couleur du rang du joueur.
+
+**Mesurer** : sur un processeur graphique intégré (Intel UHD), jamais SwiftShader (voir « Mesurer » plus haut),
+1920 × 1080 en cran « haute » (objectif ≥ 50 i/s, 1 % le plus lent ≤ 33 ms) et téléphone approché (812 × 375,
+densité 3, cran « basse » : 30 i/s tenus, 1 % le plus lent ≤ 50 ms), avant et après, sur un parcours fixe. Chiffres de
+référence : README du jeu.
 
 ### Accessibilité du canvas (règle)
 

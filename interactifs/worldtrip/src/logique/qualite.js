@@ -9,14 +9,101 @@
 /**
  * Du plus beau au plus léger. `densite` : pixels de rendu par pixel CSS, au plus (un écran de densité 3 rendu à 1 en
  * « basse » ; un écran de densité 1 reste net jusqu'à « basse ») ; `distance` : distance d'affichage (m), au-delà la
- * brume ; `effets` : eau qui scintille.
+ * brume ; `effets` : eau qui scintille ; `recul` : recul maximal de la caméra (m, #521), plus court dans les crans
+ * légers pour que le personnage reste net devant leur brume plus proche ; `ciel` : ciel peint et lumière
+ * d'environnement (#520, src/scene/ciel.js), actifs dans tous les crans (ils ne coûtent presque rien : un appel de
+ * dessin, 0,5 Mo de textures). L'occlusion ambiante, cuite dans les modèles (outils/blender/marseille.py), vaut aussi
+ * pour tous les crans.
+ *
+ * Partie 2 de #520 (src/scene/rendu.js) : `ombres` = ombres portées en temps réel du joueur, des PNJ et des objets
+ * proches, sur une seule carte d'ombre qui suit le joueur (« cascade courte » : `taille` px, `etendue` m de côté,
+ * `filtre` : douceur du bord) ; `post` = post-traitement (`aces` : correction tonale ACES, `msaa` : échantillons
+ * d'anticrénelage, `fxaa` : anticrénelage par l'image, `ssao` : occlusion ambiante à l'écran légère, `halo` : halo
+ * discret des reflets du soleil sur l'eau). Réservés aux crans « haute » et « moyenne » ; null dans les crans légers.
+ *
+ * Partie 3 de #520 : `eau` = eau riche (reflets du ciel et des façades, vagues, écume au pied des quais,
+ * src/scene/eau.js), en « haute » seulement ; les matières texturées des modèles (pierre, tuiles, enduits) valent pour
+ * tous les crans, l'allégé (au loin) n'en a pas.
  */
 export const CRANS = [
-    { nom: 'haute', densite: 2, distance: 160, effets: true },
-    { nom: 'moyenne', densite: 1.5, distance: 110, effets: true },
-    { nom: 'basse', densite: 1, distance: 80, effets: false },
-    { nom: 'minimale', densite: 0.75, distance: 55, effets: false },
+    {
+        nom: 'haute', densite: 2, distance: 160, effets: true, recul: 30, ciel: true, eau: true,
+        ombres: { taille: 2048, etendue: 44, filtre: 'moyen' },
+        post: { aces: true, msaa: 4, fxaa: false, ssao: true, halo: true },
+    },
+    {
+        nom: 'moyenne', densite: 1.5, distance: 110, effets: true, recul: 30, ciel: true, eau: false,
+        ombres: { taille: 1024, etendue: 32, filtre: 'bas' },
+        post: { aces: true, msaa: 1, fxaa: true, ssao: false, halo: false },
+    },
+    { nom: 'basse', densite: 1, distance: 80, effets: false, recul: 20, ciel: true, eau: false, ombres: null, post: null },
+    { nom: 'minimale', densite: 0.75, distance: 55, effets: false, recul: 14, ciel: true, eau: false, ombres: null, post: null },
 ];
+
+/** Taille d'un texel de la carte d'ombre (m) : elle avance par ce pas (pas de scintillement des bords d'ombre). */
+export function pasOmbre(ombres) {
+    return ombres.etendue / ombres.taille;
+}
+
+/**
+ * Matière d'un disque d'ombre peint sous un personnage ou un objet (outils/blender/personnage.py, compagnon.py,
+ * objets.py : 'ombre-personnage', 'ombre-compagnon', 'ombre', préfixées pour les copies : 'pnj-3-ombre-personnage') :
+ * caché quand les vraies ombres sont là (src/scene/rendu.js).
+ */
+export function estDisqueOmbre(nom) {
+    return /(^|-)ombre(-personnage|-compagnon)?$/.test(nom ?? '');
+}
+
+/** Le cran sans son post-traitement (première baisse automatique, #520) ; même nom, `allege` vrai. */
+export function sansPostTraitement(c) {
+    return { ...c, post: null, allege: true };
+}
+
+/**
+ * Réglages du rendu d'un cran (#520, partie 2), mouvements réduits compris : pas de halo (il suit le scintillement de
+ * l'eau). Rend { ombres, post } (null = rien).
+ */
+export function reglagesRendu(c, mouvementsReduits = false) {
+    const post = c.post ? { ...c.post, halo: c.post.halo && !mouvementsReduits } : null;
+    return { ombres: c.ombres ?? null, post };
+}
+
+/**
+ * Budgets des crans légers (téléphone, #520) : au plus `appels` appels de dessin, `triangles` triangles dessinés et
+ * `textures` octets de textures, à tout endroit du parcours de mesure (outils/mesure/parcours.mjs). Fixés d'après
+ * les mesures du 19/12 (« basse » : 163 appels, 147 k triangles, 1,9 Mo au pire, ferry et quai des Belges), avec de
+ * la marge pour les parties suivantes ; un téléphone ferme l'onglet si ses textures débordent. L'outil `?perf=1`
+ * signale un dépassement. Vérifiés par tests/qualite.test.js sur les mesures enregistrées (outils/mesure/reference.json).
+ * Textures relevées au Sprint 17 (24 / 16 Mo avant) : les humains réalistes de #519 (joueur et ses coupes, homme,
+ * femme, ancien, Lou : environ 37 Mo, les mêmes dans tous les crans) portent la mesure à 46,8 Mo au pire, ferry
+ * compris, en basse comme en minimale. Pour revenir plus bas : textures des humains à 256 px dans les crans légers.
+ */
+export const BUDGETS = {
+    basse: { appels: 250, triangles: 250000, textures: 56 * 1048576 },
+    minimale: { appels: 200, triangles: 200000, textures: 52 * 1048576 },
+};
+
+/** Ce qui dépasse le budget du cran (noms des mesures : 'appels', 'triangles', 'textures'), [] sans budget. */
+export function depassements(nomCran, releve) {
+    const budget = BUDGETS[nomCran];
+    if (!budget) return [];
+    return Object.keys(budget).filter((k) => releve[k] > budget[k]);
+}
+
+/** La brume commence à cette part de la distance d'affichage (monde.js : fogStart). */
+export const DEBUT_BRUME = 0.45;
+/** Le personnage reste à cette part au plus du début de la brume : bien net, même sur une petite scène (#521). */
+export const PART_NETTE = 0.6;
+
+/**
+ * Recul maximal de la caméra pour un cran (#521) : celui du cran, et jamais au-delà de PART_NETTE du début de la brume
+ * (`vue` : multiplicateur de la distance d'affichage du plan, `plan.vue` ; `brume` : multiplicateur du début de la
+ * brume de l'ambiance, src/logique/ambiance.js). Au moins 12 m (vue d'ensemble possible).
+ */
+export function reculMaximal(cranChoisi, vue = 1, brume = 1) {
+    const net = cranChoisi.distance * vue * DEBUT_BRUME * brume * PART_NETTE;
+    return Math.max(12, Math.min(cranChoisi.recul, net));
+}
 
 /** Niveau de mise à l'échelle du moteur (Engine.setHardwareScalingLevel) pour un cran et la densité de l'écran. */
 export function niveauEchelle(cranChoisi, densiteEcran) {
@@ -35,16 +122,18 @@ export function cran(nom) {
     return CRANS.find((c) => c.nom === nom) ?? CRANS[0];
 }
 
-/** Cran de départ : celui du réglage, ou en automatique « haute » sur ordinateur et « basse » sur téléphone. */
+/** Cran de départ : celui du réglage (`?qualite=` : n'importe quel cran), ou en automatique « haute » sur ordinateur et « basse » sur téléphone. */
 export function cranDepart(reglage, mobile) {
-    if (reglage === 'haute' || reglage === 'basse') return cran(reglage);
+    // Les quatre crans se forcent par `?qualite=` (mesures, #520) ; le menu n'en propose que deux
+    if (CRANS.some((c) => c.nom === reglage)) return cran(reglage);
     return cran(mobile ? 'basse' : 'haute');
 }
 
 /**
  * Surveillance du débit d'images. `image(maintenant)` est appelée à chaque image rendue (ms) ; elle rend le nouveau cran
  * quand il faut baisser, sinon null. La mesure se fait par fenêtres d'une seconde ; après une baisse, on attend de
- * nouveau 3 s de lenteur avant la suivante. En réglage manuel, rien ne change.
+ * nouveau 3 s de lenteur avant la suivante. En réglage manuel, rien ne change. La première baisse coupe le
+ * post-traitement (#520 : même cran, `post` null) ; il ne revient plus dans les crans suivants.
  */
 export function surveillerDebit({ reglage = 'auto', mobile = false } = {}) {
     let actuel = cranDepart(reglage, mobile);
@@ -73,10 +162,14 @@ export function surveillerDebit({ reglage = 'auto', mobile = false } = {}) {
             }
             lentDepuis ??= maintenant - ecoule;
             if (maintenant - lentDepuis < DUREE_LENTE) return null;
-            const suivant = CRANS[CRANS.indexOf(actuel) + 1];
             lentDepuis = null;
+            if (actuel.post) {
+                actuel = sansPostTraitement(actuel);
+                return actuel;
+            }
+            const suivant = CRANS[CRANS.findIndex((c) => c.nom === actuel.nom) + 1];
             if (!suivant) return null;
-            actuel = suivant;
+            actuel = suivant.post ? sansPostTraitement(suivant) : suivant;
             return actuel;
         },
         /** Après un arrêt du rendu (onglet caché), la mesure repart de zéro : la pause n'est pas de la lenteur. */

@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     DISTANCE_MAX, DISTANCE_MIN, MARGE, RECUL_MIN, TANGAGE_MAX, TANGAGE_MIN, cameraDepart, directionRecul, distanceBoite,
-    lisserRecul, orbiter, placerCamera, reculLibre, visee, zoomer,
+    DISTANCE_MONTEE, PAS_TOUCHE, TANGAGE_ENSEMBLE, lisserZoom, orbiter, placerCamera, reculLibre, tangageVue,
+    visee, zoomer, FACTEUR_TOUCHER, monteeVoulue,
 } from '../src/logique/camera.js';
+import { aBord, TENDELET, toitDuBateau } from '../src/logique/ferry.js';
 
 const plan = JSON.parse(readFileSync(new URL('../src/scenes/marche/plan.json', import.meta.url)));
 const proche = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
@@ -60,9 +62,118 @@ test('collé au mur, la caméra garde un recul minimal ; au-dessus du parapet ba
     proche(parapet, 5);
 });
 
-test('le recul se raccourcit d’un coup et revient en douceur (aussitôt si mouvements réduits)', () => {
-    assert.equal(lisserRecul(5, 2, 0.016), 2);
-    const retour = lisserRecul(2, 5, 0.1);
-    assert.ok(retour > 2 && retour < 5);
-    assert.equal(lisserRecul(2, 5, 0.1, { reduit: true }), 5);
+test('zoom (#517) : de tout près à la vue d’ensemble, la caméra monte quand on recule', () => {
+    assert.ok(DISTANCE_MIN <= 2 && DISTANCE_MAX >= 20, 'amplitude : jusqu’à une vue d’ensemble');
+    // Près : le tangage du joueur est gardé
+    assert.equal(tangageVue(0.35, 5), 0.35);
+    assert.equal(tangageVue(0.35, DISTANCE_MONTEE), 0.35);
+    // On recule : la caméra monte sans à-coup, presque au-dessus au recul maximal
+    let avant = 0.35;
+    for (let d = DISTANCE_MONTEE; d <= DISTANCE_MAX; d += 0.5) {
+        const t = tangageVue(0.35, d);
+        assert.ok(t >= avant && t - avant < 0.06, `monte doucement à ${d} m`);
+        avant = t;
+    }
+    proche(tangageVue(0.35, DISTANCE_MAX), TANGAGE_ENSEMBLE);
+    assert.ok(TANGAGE_ENSEMBLE < Math.PI / 2, 'jamais à la verticale (la visée resterait indéfinie)');
+    // Un joueur qui regarde déjà de haut n'est pas rabaissé
+    assert.equal(tangageVue(TANGAGE_MAX, DISTANCE_MAX), Math.max(TANGAGE_MAX, TANGAGE_ENSEMBLE));
+    // Vue d'ensemble : la caméra est haut au-dessus du personnage
+    const { position } = placerCamera({ x: 0, z: 0 }, { lacet: 0, tangage: tangageVue(0.35, DISTANCE_MAX) }, DISTANCE_MAX);
+    assert.ok(position.y > 20);
+});
+
+test('zoom lissé (#517) : converge vers le recul voulu sans le dépasser ; mouvements réduits : aussitôt', () => {
+    let d = 5;
+    const traces = [];
+    for (let i = 0; i < 60; i++) { d = lisserZoom(d, 12, 1 / 60); traces.push(d); }
+    assert.equal(d, 12, 'atteint en une seconde');
+    assert.ok(traces.every((v, i) => v <= 12 && (i === 0 || v >= traces[i - 1])), 'monotone, sans dépasser');
+    assert.ok(traces[0] < 7, 'pas de saut à la première image');
+    // Dans l'autre sens, et un long dt (onglet en arrière-plan) ne dépasse pas
+    assert.equal(lisserZoom(12, 3, 5), 3);
+    assert.ok(lisserZoom(12, 3, 1 / 60) > 3);
+    // Mouvements réduits : sans animation
+    assert.equal(lisserZoom(5, 12, 1 / 60, { reduit: true }), 12);
+    assert.equal(lisserZoom(5, 12, 0, { reduit: true }), 12);
+    // Première image (dt nul) : rien ne bouge
+    assert.equal(lisserZoom(5, 12, 0), 5);
+});
+
+test('zoom au bouton ou à la touche (#517) : pas réguliers, bornés, réversibles', () => {
+    const cam = cameraDepart(0);
+    const recule = zoomer(cam, PAS_TOUCHE);
+    proche(zoomer(recule, 1 / PAS_TOUCHE).distance, cam.distance);
+    let c = cam;
+    for (let i = 0; i < 30; i++) c = zoomer(c, PAS_TOUCHE);
+    assert.equal(c.distance, DISTANCE_MAX);
+    for (let i = 0; i < 30; i++) c = zoomer(c, 1 / PAS_TOUCHE);
+    assert.equal(c.distance, DISTANCE_MIN);
+});
+
+test('vue d’ensemble : le recul reste raccourci par un obstacle sur la ligne de vue', () => {
+    const cam = { lacet: 0, tangage: tangageVue(0.35, DISTANCE_MAX) };
+    const d = directionRecul(cam);
+    // Un grand immeuble (25 m de haut) juste derrière le personnage, vers lequel recule la caméra
+    const immeuble = { min: [-10, 0, -8], max: [10, 25, -3] };
+    const libre = reculLibre(visee({ x: 0, z: 0 }), d, DISTANCE_MAX, [immeuble]);
+    assert.ok(libre < DISTANCE_MAX && libre >= RECUL_MIN);
+});
+
+// #521 : finitions de la caméra
+
+test('au doigt, la rotation est plus douce qu’à la souris pour la même sensibilité du menu', () => {
+    const cam = cameraDepart(0);
+    const reglage = { sensibilite: 0.005 };
+    const souris = orbiter(cam, 100, 40, reglage);
+    const doigt = orbiter(cam, 100, 40, { ...reglage, toucher: true });
+    assert.ok(FACTEUR_TOUCHER > 0 && FACTEUR_TOUCHER < 1);
+    proche(cam.lacet - souris.lacet, 0.5, 1e-9); // la souris garde la sensibilité du menu
+    proche(cam.lacet - doigt.lacet, 0.5 * FACTEUR_TOUCHER);
+    proche(doigt.tangage - cam.tangage, 40 * 0.005 * FACTEUR_TOUCHER);
+    // L'inversion de l'axe vertical vaut aussi au doigt
+    assert.ok(orbiter(cam, 0, 40, { ...reglage, toucher: true, inverser: true }).tangage < cam.tangage);
+});
+
+test('le zoom est borné au recul maximal donné (cran de qualité), et un recul trop grand y revient', () => {
+    const cam = { ...cameraDepart(0), distance: 10 };
+    assert.equal(zoomer(cam, 100, 20).distance, 20);
+    assert.equal(zoomer(cam, 100).distance, DISTANCE_MAX, 'sans borne : le recul maximal du jeu');
+    assert.equal(zoomer(cam, 100, 99).distance, DISTANCE_MAX, 'jamais au-delà de DISTANCE_MAX');
+    // Le cran vient de baisser : le recul de 30 m est ramené à 20 m avant d'avancer d'un pas
+    const loin = { ...cam, distance: 30 };
+    proche(zoomer(loin, 1 / PAS_TOUCHE, 20).distance, 20 / PAS_TOUCHE);
+    // La vue plongeante est atteinte au recul maximal du cran
+    proche(tangageVue(0.35, 20, 20), TANGAGE_ENSEMBLE);
+    assert.ok(tangageVue(0.35, 20) < TANGAGE_ENSEMBLE);
+});
+
+test('le tendelet du ferry-boat suit la position et le cap du bateau', () => {
+    const toit = toitDuBateau({ x: 10, z: 20, angle: Math.PI / 2 }); // avant du bateau vers +x
+    proche(toit.min[0], 10 + TENDELET.arriere);
+    proche(toit.max[0], 10 + TENDELET.avant);
+    proche(toit.min[2], 20 - TENDELET.demiLargeur);
+    proche(toit.max[2], 20 + TENDELET.demiLargeur);
+    assert.equal(toit.min[1], TENDELET.bas);
+    assert.equal(toit.max[1], TENDELET.haut);
+    assert.equal(toit.polygone.length, 4);
+});
+
+test('à bord du ferry-boat, la caméra ne passe pas à travers le tendelet', () => {
+    const bateau = { x: 0, z: 0, angle: 0 };
+    const passager = { ...aBord(bateau, { avant: -3.6 }), y: 0.55 }; // à l'arrière, sur le pont
+    const depuis = visee(passager);
+    // Caméra tournée vers l'avant du bateau, presque à l'horizontale : son recul traverse la toile
+    const cam = { lacet: Math.PI, tangage: 0.1, distance: 8 };
+    const toit = toitDuBateau(bateau);
+    assert.equal(reculLibre(depuis, directionRecul(cam), cam.distance, []), cam.distance, 'sans le toit, rien ne l’arrête');
+    const recul = reculLibre(depuis, directionRecul(cam), cam.distance, [], [toit]);
+    assert.ok(recul < cam.distance - MARGE, `arrêtée par le tendelet (${recul})`);
+    const { position } = placerCamera(passager, cam, recul);
+    assert.ok(position.z < TENDELET.arriere, 'la caméra reste en deçà du bord du tendelet');
+    // Caméra derrière le passager (vers la poupe) : le tendelet ne gêne pas
+    const arriere = { ...cam, lacet: 0 };
+    assert.equal(reculLibre(depuis, directionRecul(arriere), 5, [], [toit]), 5);
+    // La montée tient compte du tendelet aussi
+    assert.ok(monteeVoulue(depuis, cam, 3, [], [toit]) >= 0);
 });

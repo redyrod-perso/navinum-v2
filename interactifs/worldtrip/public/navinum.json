@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.25.0",
+  "version": "0.35.0",
   "editeur": "Navinum",
   "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (Marseille vers 1880 par défaut, un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage (objets, missions, pages des monuments découverts) et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
@@ -114,59 +114,84 @@
       },
       "ressources": {
         "images/marseille-carte.webp": {
-          "fichier": "marseille-carte-80c106e7.webp",
-          "taille": 657504,
-          "sha256": "80c106e70ecdb99c0c63fe2365c77d811fd1ac9c94e5dc7001298a27b30e6334"
+          "fichier": "marseille-carte-216ee97a.webp",
+          "taille": 657782,
+          "sha256": "216ee97a03c463e94cbb26c116556d7131253c687b77fff2de17c08b337d9d4b"
+        },
+        "modeles/ancien.glb": {
+          "fichier": "ancien-5f2a7cc3.glb",
+          "taille": 889920,
+          "sha256": "5f2a7cc325fd5eb4cc25c907554a816db870b496e4fe8857de818686c092ba5b"
+        },
+        "modeles/compagnon.glb": {
+          "fichier": "compagnon-d31c1381.glb",
+          "taille": 725968,
+          "sha256": "d31c1381aa7794d9958db994bcbe07fea82c8f770dceb65fa86b2c90773164cb"
+        },
+        "modeles/femme.glb": {
+          "fichier": "femme-b144de86.glb",
+          "taille": 827224,
+          "sha256": "b144de86fceb62b00a7b1766d22f9179e0b7c765d5de1b2dee8dff8b80db7b63"
+        },
+        "modeles/homme.glb": {
+          "fichier": "homme-1774dda8.glb",
+          "taille": 831208,
+          "sha256": "1774dda81d78d95eb2471cab7c34ac6fa334445a63097c93e8f0b011bdc45f85"
         },
         "modeles/marseille-lointain.glb": {
-          "fichier": "marseille-lointain-2b10f098.glb",
-          "taille": 39144,
-          "sha256": "2b10f0985a70034ccccf0aed87eedbbfc83927794fd89543e8ac3c855a05e995"
+          "fichier": "marseille-lointain-4de01b09.glb",
+          "taille": 42280,
+          "sha256": "4de01b09fda8455800f05b042bbc715c14ef18307d0d2b8441b491eca20c0821"
         },
         "modeles/marseille-q1-allege.glb": {
-          "fichier": "marseille-q1-allege-d0b7e7ae.glb",
-          "taille": 3303028,
-          "sha256": "d0b7e7ae5781c5b88e4c6e8d06a22092464a40c64ad5e94b39f74c3ea26665be"
+          "fichier": "marseille-q1-allege-1105583d.glb",
+          "taille": 3832352,
+          "sha256": "1105583d5e53be7a13aa3419204437d1ff0b1e9fbcf2530bb19dd43ed7af08ac"
         },
         "modeles/marseille-q1.glb": {
-          "fichier": "marseille-q1-8a381be4.glb",
-          "taille": 9288608,
-          "sha256": "8a381be4c884a7b4648954b3c04393c2b088da61f2e9a1a50520f2940178b59d"
+          "fichier": "marseille-q1-79828191.glb",
+          "taille": 11787472,
+          "sha256": "79828191b85e2293daa9b219003cb1c51340528c3dd334223485a6c18a3f7e96"
         },
         "modeles/marseille-q2-allege.glb": {
-          "fichier": "marseille-q2-allege-ba999749.glb",
-          "taille": 2101940,
-          "sha256": "ba999749885b2e3f8a5360083e1c6f1b726a6de2ae79a43c5b418ac69604413e"
+          "fichier": "marseille-q2-allege-cff6a14d.glb",
+          "taille": 2402104,
+          "sha256": "cff6a14d7bf8fddc62495dbf57ae1cc59d33045e704db854ad63c184688e3c50"
         },
         "modeles/marseille-q2.glb": {
-          "fichier": "marseille-q2-98b40591.glb",
-          "taille": 6474476,
-          "sha256": "98b405919c303ae1cfbca8e35ca23bf92afb8e8fc090c74feb661f74231352ef"
+          "fichier": "marseille-q2-c45207ee.glb",
+          "taille": 8314520,
+          "sha256": "c45207eedb8d1bef99b52c7ee8df1fa91bc78387d611fa1283c6dcb474dd00e1"
         },
         "modeles/marseille-q3-allege.glb": {
-          "fichier": "marseille-q3-allege-4d109668.glb",
-          "taille": 728696,
-          "sha256": "4d109668b5b7d6fada448e72fc1c875d3b6c6c1a47ae84b49b93e599dd562ff8"
+          "fichier": "marseille-q3-allege-0d59dd30.glb",
+          "taille": 804384,
+          "sha256": "0d59dd30e83076dcde8a6e484ef7fdc3ebb24053e93ddff126ac1b38c903cfe0"
         },
         "modeles/marseille-q3.glb": {
-          "fichier": "marseille-q3-c011f274.glb",
-          "taille": 2396936,
-          "sha256": "c011f274e05e41dbdcab78c9af52a3f3953c27da28e2e44f303da7eb753a7055"
+          "fichier": "marseille-q3-f265fe9f.glb",
+          "taille": 3196736,
+          "sha256": "f265fe9fd727c84175930eed41304613782af597e6f1ed6992111abdb2fd33b0"
+        },
+        "modeles/personnage.glb": {
+          "fichier": "personnage-309d2058.glb",
+          "taille": 2268856,
+          "sha256": "309d2058c333eae76bf601f67ecf109633730d47889d3765025b7e39ecb96582"
         },
         "terrains/marseille-q1.bin": {
-          "fichier": "marseille-q1-1d9d5419.bin",
-          "taille": 146493,
-          "sha256": "1d9d5419176c6eef36218a42513bb3994766f1d30bd113e5f4429a572153f8c9"
+          "fichier": "marseille-q1-70b2eb20.bin",
+          "taille": 147123,
+          "sha256": "70b2eb200a61787d1d52fe8c9300104fca74f9f84fdb0e9a55e458134e433a6b"
         },
         "terrains/marseille-q2.bin": {
-          "fichier": "marseille-q2-b3986a0f.bin",
-          "taille": 73753,
-          "sha256": "b3986a0fafa0e53ef86c9933981fac89a6a7a7517415bed11b359a421edc22d2"
+          "fichier": "marseille-q2-cca58a35.bin",
+          "taille": 75706,
+          "sha256": "cca58a3549572cf5ee9d7a871056a5ace576609e6eed3888e96ca954bf268951"
         },
         "terrains/marseille-q3.bin": {
-          "fichier": "marseille-q3-69b2169c.bin",
-          "taille": 26726,
-          "sha256": "69b2169c98d886bd4e9c1092ef07a563d4b8930b6f4e887ac6b5ae379a7c8cc6"
+          "fichier": "marseille-q3-c4b760c8.bin",
+          "taille": 29918,
+          "sha256": "c4b760c86980c47f307b464d69bc20d2fa2ffcac49457bd775aa836873d63cee"
         }
       }
     },

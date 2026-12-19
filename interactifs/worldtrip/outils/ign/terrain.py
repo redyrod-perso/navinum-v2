@@ -12,8 +12,9 @@ Appelé aussi par outils/blender/marseille.py (même relief que le modèle). San
 - Obstacles : un polygone par bâtiment (emprise au décimètre, hauteur du toit), plus ceux du marché du quai des Belges
   et du mobilier de rue (outils/ign/marche.json, écrit par outils/blender/marseille.py : boîtes des étals, des piles
   et des charrettes, cercles des réverbères, bornes, tonneaux et poteaux des plaques de rue ; halles de Noailles :
-  cercles des piliers, polygones des étals). Un
-  obstacle va au quartier qui contient son centre (comme le décor).
+  cercles des piliers, polygones des étals), et le bord des quais (#514, `obstacles_quais()` : une bande fine le long
+  de chaque mur du bassin portuaire, car le relief au pas de 10 m ne suit pas le mur). Un obstacle va au quartier qui
+  contient son centre (comme le décor).
 
 Format (petit-boutiste), lu par `lireTerrain()` de src/logique/terrain.js :
 
@@ -38,6 +39,8 @@ VERSION = 1
 SOL_MIN = 1.2      # m : la terre affichée et marchée est au moins à cette hauteur
 MER_MAX = 0.1      # m : au-dessous, c'est la mer (laissée telle quelle)
 HAUTEUR_DEFAUT = 6.0
+MARGE_QUAI = 0.15   # m : le bord du quai bloque un peu avant le mur (#514)
+LARGEUR_QUAI = 1.0  # m : largeur de la bande du bord du quai sur l'eau
 
 
 def charger(retouches=True):
@@ -135,6 +138,41 @@ def obstacles_batiments(donnees):
     return res
 
 
+def obstacles_quais(donnees):
+    """(centre, obstacle) du bord de chaque quai (#514) : le relief au pas de 10 m ne suit pas le mur du quai (la mer
+    interpolée commence jusqu'à plusieurs mètres au large), si bien qu'on marchait dans l'eau. Une bande fine par côté
+    du bassin portuaire, là où outils/blender/marseille.py dresse un mur (terre derrière, dans l'extrait), de MARGE_QUAI m
+    sur le quai à LARGEUR_QUAI m sur l'eau : le personnage (cercle de 0,35 m) s'arrête à un demi-mètre environ du bord,
+    les PNJ et Lou aussi (mêmes obstacles pour leurs trajets)."""
+    relief = donnees['relief']
+    bassin = max(donnees['bassin'], key=len) if donnees.get('bassin') else None
+    if not bassin:
+        return []
+    zone = (relief['x0'], relief['z0'],
+            relief['x0'] + (relief['nx'] - 1) * relief['pas'], relief['z0'] + (relief['nz'] - 1) * relief['pas'])
+    res = []
+    for k in range(len(bassin)):
+        (xa, za), (xb, zb) = bassin[k], bassin[(k + 1) % len(bassin)]
+        lg = math.hypot(xb - xa, zb - za)
+        if lg < 0.2:
+            continue
+        mx, mz = (xa + xb) / 2, (za + zb) / 2
+        if not (zone[0] <= mx <= zone[2] and zone[1] <= mz <= zone[3]):
+            continue
+        nx, nz = -(zb - za) / lg, (xb - xa) / lg
+        # (nx, nz) tourné vers la terre ; si la terre est encore la mer (entrée du port), pas de mur : la mer arrête
+        if dans(mx + nx * 1.5, mz + nz * 1.5, bassin):
+            nx, nz = -nx, -nz
+        if altitude(relief, mx + nx * 1.5, mz + nz * 1.5) <= MER_MAX:
+            continue
+        terre = [(x + nx * MARGE_QUAI, z + nz * MARGE_QUAI) for x, z in ((xa, za), (xb, zb))]
+        eau = [(x - nx * LARGEUR_QUAI, z - nz * LARGEUR_QUAI) for x, z in ((xb, zb), (xa, za))]
+        e = [[round(x, 1), round(z, 1)] for x, z in terre + eau]
+        x0, z0, x1, z1 = boite(e)
+        res.append(((mx, mz), {'nom': f'quai-{k}', 'min': [x0, -1000, z0], 'max': [x1, SOL_MIN, z1], 'polygone': e}))
+    return res
+
+
 def obstacles_marche():
     chemin = os.path.join(ICI, 'marche.json')
     if not os.path.exists(chemin):
@@ -173,7 +211,7 @@ def encoder(relief, obstacles):
 def terrains(donnees, quartiers):
     """{ id du quartier : (relief, obstacles) }."""
     relief = donnees['relief']
-    tous = obstacles_batiments(donnees) + obstacles_marche()
+    tous = obstacles_batiments(donnees) + obstacles_quais(donnees) + obstacles_marche()
     res = {}
     for q in quartiers:
         obstacles = [o for centre, o in tous if quartier_de(quartiers, *centre) == q['id']]
@@ -197,7 +235,7 @@ def fixture(donnees):
     """Petit extrait autour du quai des Belges (bâtiments, bord de l'eau, étals, réverbères) : binaire et JSON de l'essai."""
     fenetre = (-60, -60, 40, 40)
     relief = sous_relief(donnees['relief'], fenetre)
-    obstacles = [o for centre, o in obstacles_batiments(donnees) + obstacles_marche()
+    obstacles = [o for centre, o in obstacles_batiments(donnees) + obstacles_quais(donnees) + obstacles_marche()
                  if fenetre[0] <= centre[0] <= fenetre[2] and fenetre[1] <= centre[1] <= fenetre[3]]
     base = os.path.join(JEU, 'tests', 'fixtures', 'terrain-essai')
     with open(base + '.bin', 'wb') as f:

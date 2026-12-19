@@ -1,0 +1,41 @@
+/*
+ * Icônes du HUD (#513) : petits dessins vectoriels en `currentColor` (la couleur vient du thème, styles.css), purement
+ * décoratifs (`aria-hidden`) : le nom accessible est porté par le texte du bouton ou du compteur.
+ */
+const SVG = 'http://www.w3.org/2000/svg';
+
+const TRACES = {
+    // Sac (objets ramassés)
+    objets: 'M8 8V6a4 4 0 0 1 8 0v2h3l1 13H4L5 8h3Zm2 0h4V6a2 2 0 0 0-4 0v2Z',
+    // Étoile (XP)
+    xp: 'M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5-4.9-4.6 6.6-.8Z',
+    // Édifice à colonnes (monuments)
+    monuments: 'M12 2 2 7v2h20V7L12 2ZM4 11h2.5v7H4v-7Zm4.75 0h2.5v7h-2.5v-7Zm4 0h2.5v7h-2.5v-7Zm4.75 0H20v7h-2.5v-7ZM2 20h20v2H2v-2Z',
+    // Boussole (autour de moi)
+    autour: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16Zm4 4-5.5 2.5L8 16l5.5-2.5L16 8Zm-4 2.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8Z',
+    // Carnet
+    carnet: 'M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm0 2v11h12V4H6Zm0 13v3h12v-3H6Z',
+    // Menu (trois traits)
+    menu: 'M3 5h18v2.5H3V5Zm0 5.75h18v2.5H3v-2.5Zm0 5.75h18V19H3v-2.5Z',
+    // Chevron (mission dépliable)
+    chevron: 'M6.4 8.6 12 14.2l5.6-5.6L19 10l-7 7-7-7 1.4-1.4Z',
+    // Drapeau (progression du voyage)
+    drapeau: 'M5 2h2v20H5V2Zm3 1h11l-2.5 4.5L19 12H8V3Z',
+    // Clavier (rappel des touches)
+    touches: 'M2 6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6Zm2 0v12h16V6H4Zm2 2h2v2H6V8Zm4 0h2v2h-2V8Zm4 0h2v2h-2V8Zm4 0h2v2h-2V8ZM6 12h2v2H6v-2Zm4 0h2v2h-2v-2Zm4 0h2v2h-2v-2Zm-6 4h8v2H8v-2Z',
+};
+
+/** Icône `nom` (clé de TRACES) en SVG, classe `wt-icone` (+ `classe`). */
+export function icone(nom, classe = '') {
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('class', `wt-icone ${classe}`.trim());
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    const chemin = document.createElementNS(SVG, 'path');
+    chemin.setAttribute('d', TRACES[nom]);
+    chemin.setAttribute('fill', 'currentColor');
+    chemin.setAttribute('fill-rule', 'evenodd');
+    svg.append(chemin);
+    return svg;
+}

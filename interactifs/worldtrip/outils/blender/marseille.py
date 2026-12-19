@@ -8,6 +8,7 @@ découpé en quartiers (outils/ign/quartiers.json).
           ressources/modeles/marseille-lointain.glb    (monuments lointains, hors de la zone : Notre-Dame-de-la-Garde)
           ressources/terrains/marseille-<q>.bin        (relief et obstacles, outils/ign/terrain.py)
           outils/ign/marche.json                       (obstacles du quai, des halles et du mobilier, versionné)
+          outils/ign/bateaux.json                      (emprise des bateaux posés, versionné, #516)
 
 Ressources hors Git, publiées par `bin/publier-ressources interactifs/worldtrip` (#485). Mêmes entrées → mêmes octets.
 
@@ -18,12 +19,15 @@ Ressources hors Git, publiées par `bin/publier-ressources interactifs/worldtrip
   teintés par la couleur de façade), rez-de-chaussée de 4,5 m puis étages de 3 m, travées de 3,2 m ; toits à quatre
   pans avec débord sur les emprises convexes (couleur de la photo aérienne ramenée à une petite palette), toit plat
   à acrotère sinon. Allégé : murs unis, toits sans débord ni acrotère.
-- Bateaux : barques le long des quais (détaillé), voiliers à trois mâts dans le bassin. Quai des Belges (détaillé,
+- Bateaux : barques le long des quais (détaillé), voiliers à trois mâts dans le bassin, jamais sur la route du
+  ferry-boat (plan.json, #516). Quai des Belges (détaillé,
   #491) : criée, étals, marchandises du port, réverbères, bornes, tonneaux, charrettes ; poteaux des plaques de rue
   (src/scenes/marseille/plaques.json). Rien n'est posé sur un point du plan (src/scenes/marseille/plan.json).
   Halles de Noailles (#491, partie 2) : halle des Capucins et halles Delacroix, ouvertes, avec leurs étals (HALLES).
 - Objets répétés (barques, voiliers, étals, réverbères…) : un maillage par modèle, posé en instances.
-- Couleurs par sommet ; matières « couleurs », « paves », « etages », « rdc » (textures partagées) et « eau » ; un
+- Couleurs par sommet ; matières « couleurs », « paves », « etages », « rdc », « pierre » (quais), « tuiles » (toits en
+  pente) (textures partagées, rendues FIN fois plus fines avec un grain, #520), « ecume » (bande au pied des quais,
+  montrée par le jeu en cran « haute ») et « eau » ; un
   objet par case de TUILE m, par quartier et par matière (la caméra écarte les cases hors champ).
 - Compression : KHR_mesh_quantization (outils/blender/quantifier.py), lisible sans wasm.
 
@@ -52,6 +56,8 @@ sys.path.insert(0, os.path.join(ICI, 'monuments'))
 from commun import DOSSIER_JEU, bl  # noqa: E402
 from quantifier import quantifier  # noqa: E402
 import terrain  # noqa: E402
+from halles import HALLES, RANGEE_HALLE, dans_halle  # noqa: E402
+from formes import MOTIF, dessin_pierre, dessin_tuiles, _bruit  # noqa: E402
 
 TUILE = 250
 FACADES = ['#f3e6cc', '#ecd3a6', '#e2bb92', '#f4ede0', '#ebcdb8', '#dfc8a4', '#f0dcc0', '#e8c49c']
@@ -68,6 +74,8 @@ GRAINE = 7
 D, QUARTIERS = terrain.charger()
 R = D['relief']
 BASSIN = max(D['bassin'], key=len)
+with open(os.path.join(DOSSIER_JEU, 'src', 'scenes', 'marseille', 'plan.json'), encoding='utf-8') as f:
+    PLAN = json.load(f)
 BX = [p[0] for p in BASSIN]
 BZ = [p[1] for p in BASSIN]
 BOITE_BASSIN = (min(BX), min(BZ), max(BX), max(BZ))
@@ -112,14 +120,36 @@ def lot(x, z):
 
 # ---------- textures (dessinées ici, domaine public) ----------
 
+# Matières de 1880 (#520, partie 3) : chaque motif (dessiné en `taille` px) est rendu FIN fois plus fin, avec un grain
+# déterministe par-dessus : taches douces d'un enduit, d'une pierre ou d'un bois patinés (GRAIN_TACHES, sur 32 px
+# périodiques : pas de couture) et grain fin (GRAIN_FIN). Le jeu en tire les niveaux de détail (mipmaps).
+FIN = 2
+GRAIN_TACHES = 0.07
+GRAIN_FIN = 0.035
+
+
+def _taches(x, y, periode):
+    """Bruit de valeur lissé, périodique de `periode` px, entre 0 et 1 (cellules de 32 px)."""
+    c = 32
+    i, j = x // c, y // c
+    fx, fy = (x % c) / c, (y % c) / c
+    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    n = periode // c
+    a, b = _bruit(i % n, j % n, 9), _bruit((i + 1) % n, j % n, 9)
+    cc, d = _bruit(i % n, (j + 1) % n, 9), _bruit((i + 1) % n, (j + 1) % n, 9)
+    return (a + (b - a) * fx) * (1 - fy) + (cc + (d - cc) * fx) * fy
+
+
 def texture(nom, taille, dessin):
-    img = bpy.data.images.new(nom, taille, taille, alpha=False)
-    px = [1.0] * (taille * taille * 4)
-    for y in range(taille):
-        for x in range(taille):
-            r, g, b = dessin(x, taille - 1 - y)  # y depuis le haut
-            k = (y * taille + x) * 4
-            px[k:k + 3] = [((c / 255) ** 2.2) for c in (r, g, b)]
+    cote = taille * FIN
+    img = bpy.data.images.new(nom, cote, cote, alpha=False)
+    px = [1.0] * (cote * cote * 4)
+    for y in range(cote):
+        for x in range(cote):
+            r, g, b = dessin(x // FIN, (cote - 1 - y) // FIN)  # y depuis le haut
+            f = 1 - GRAIN_TACHES * _taches(x, y, cote) - GRAIN_FIN * _bruit(x, y, 11)
+            k = (y * cote + x) * 4
+            px[k:k + 3] = [((min(255, c * f) / 255) ** 2.2) for c in (r, g, b)]
     img.pixels = px
     img.file_format = 'PNG'
     img.pack()
@@ -346,7 +376,11 @@ def relief(lots, detail):
                                  for (x, z), (di, dj) in zip(coins, [(0, 0), (1, 0), (1, 1), (0, 1)])], terre, detail)
 
 
-def quais(lots):
+ECUME = 0.9  # m : largeur de la bande d'écume au pied des quais (détaillé ; montrée par le jeu en cran « haute »)
+
+
+def quais(lots, detail):
+    """Murs de quai ; détaillé : pierre de taille (texture des monuments, MOTIF m) et bande d'écume côté mer."""
     pierre = rgb(PIERRE)
     for k in range(len(BASSIN)):
         (xa, za), (xb, zb) = BASSIN[k], BASSIN[(k + 1) % len(BASSIN)]
@@ -365,7 +399,19 @@ def quais(lots):
         ha, hb = max(altitude(xa, za), terrain.SOL_MIN), max(altitude(xb, zb), terrain.SOL_MIN)
         pts = [(xa, -3, za), (xb, -3, zb), (xb, hb, zb), (xa, ha, za)]
         face = (0, 1, 2, 3) if cote < 0 else (0, 3, 2, 1)
-        lots.ajouter(lot(mx, mz), 'couleurs', pierre, pts, [face, tuple(reversed(face))])
+        if not detail:
+            lots.ajouter(lot(mx, mz), 'couleurs', pierre, pts, [face, tuple(reversed(face))])
+            continue
+        coords = [(0, -3 / MOTIF), (lg / MOTIF, -3 / MOTIF), (lg / MOTIF, hb / MOTIF), (0, ha / MOTIF)]
+        envers = tuple(reversed(face))
+        lots.ajouter(lot(mx, mz), 'pierre', pierre, pts, [face, envers],
+                     [[coords[i] for i in face], [coords[i] for i in envers]])
+        # Écume : bande horizontale côté mer, u le long du quai (4 m par motif), v de 0 (au mur) à 1 (au large)
+        ex, ez = -cote * nx * ECUME, -cote * nz * ECUME
+        bande = [(xa, 0.08, za), (xb, 0.08, zb), (xb + ex, 0.08, zb + ez), (xa + ex, 0.08, za + ez)]
+        haut_ = (0, 1, 2, 3) if (ex * (zb - za) - ez * (xb - xa)) > 0 else (0, 3, 2, 1)  # tournée vers le haut
+        uv = [(0, 0), (lg / 4, 0), (lg / 4, 1), (0, 1)]
+        lots.ajouter(lot(mx, mz), 'ecume', (1, 1, 1, 1), bande, [haut_], [[uv[i] for i in haut_]])
 
 
 def mers(lots):
@@ -515,6 +561,17 @@ def batiment(lots, b, centres, tuiles, stats, detail):
         sommets = [(x, haut, z) for x, z in poly] + [(x, haut - debord * PENTE, z) for x, z in bord] + \
                   [(x, haut + rise - debord * PENTE, z) for x, z in faite]
         faces = [(k + i, k + (i + 1) % k, 2 * k + (i + 1) % k, 2 * k + i) for i in range(k)]  # pans
+        if detail:  # tuiles canal (texture des monuments) : u le long de l'égout, v dans la pente (#520, partie 3)
+            uvs = []
+            for i, f in enumerate(faces):
+                (xa, za), (xb, zb) = bord[i], bord[(i + 1) % k]
+                lg = math.hypot(xb - xa, zb - za) or 1.0
+                dx, dz = (xb - xa) / lg, (zb - za) / lg
+                uvs.append([((((sommets[n][0] - xa) * dx + (sommets[n][2] - za) * dz) / MOTIF),
+                             abs((sommets[n][0] - xa) * dz - (sommets[n][2] - za) * dx) * math.hypot(1, PENTE) / MOTIF)
+                            for n in f])
+            lots.ajouter(cle, 'tuiles', tuile, sommets, faces, uvs)
+            faces = []
         faces.append(tuple(2 * k + i for i in range(k)))  # faîtage (presque une ligne)
         lots.ajouter(cle, 'couleurs', tuile, sommets, faces)
         if detail:
@@ -532,6 +589,54 @@ def batiment(lots, b, centres, tuiles, stats, detail):
                  [(k + i, k + (i + 1) % k, 2 * k + (i + 1) % k, 2 * k + i) for i in range(k)]
             lots.ajouter(cle, 'couleurs', facade, s2, f2)
         stats['plats'] += 1
+
+
+# ---------- éclairage précalculé (#520) ----------
+
+# Occlusion ambiante « cuite » dans les couleurs des sommets : le pied des murs, les rues étroites, les cours et le
+# dessous des avancées s'assombrissent doucement, sans aucun coût au rendu (même nombre de sommets, même matière).
+# Seulement l'occlusion (la part du ciel vue de chaque point) : elle ne dépend pas de la direction du soleil, donc
+# reste juste pour toutes les ambiances de lumière ; les ombres du soleil sont calculées par le jeu (#520, partie 2).
+AO_DISTANCE = 7.0   # m : au-delà, un obstacle n'assombrit plus (une rue de 7 m garde du ciel au milieu)
+AO_ECHANTILLONS = 64  # rayons par sommet (Cycles) : assez pour un dégradé lisse, quelques secondes
+AO_PLANCHER = 0.42   # part de la lumière gardée au fond d'un recoin fermé (jamais de noir pur)
+
+
+def cuire_occlusion():
+    """Cuit l'occlusion ambiante (Cycles, cible « couleurs des sommets ») et la multiplie dans la couleur `Col` de
+    chaque maillage du décor. Les pièces répétées (maillages partagés : étals, tonneaux, bateaux) et l'eau ne sont pas
+    cuites, mais assombrissent leurs voisins. Graine fixe : mêmes entrées, mêmes couleurs."""
+    scene = bpy.context.scene
+    scene.render.engine = 'CYCLES'
+    scene.cycles.device = 'CPU'
+    scene.cycles.samples = AO_ECHANTILLONS
+    scene.cycles.seed = GRAINE
+    scene.cycles.use_denoising = False
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new('ciel')
+    scene.world.light_settings.distance = AO_DISTANCE
+    cuits = [o for o in scene.objects if o.type == 'MESH' and o.data.users == 1
+             and not o.name.endswith(('-eau', '-ecume')) and 'Col' in o.data.color_attributes]
+    if not cuits:
+        return 0
+    for o in scene.objects:
+        o.select_set(False)
+    for o in cuits:
+        ao = o.data.color_attributes.new('AO', 'BYTE_COLOR', 'CORNER')
+        o.data.color_attributes.active_color = ao
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = cuits[0]
+    bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
+    for o in cuits:
+        col = o.data.color_attributes['Col']
+        ao = o.data.color_attributes['AO']
+        for c, a in zip(col.data, ao.data):
+            f = AO_PLANCHER + (1 - AO_PLANCHER) * a.color[0]
+            r, g, b, al = c.color
+            c.color = (r * f, g * f, b * f, al)
+        o.data.color_attributes.remove(ao)
+        o.data.color_attributes.active_color = col
+    return len(cuits)
 
 
 # ---------- monuments faits à la main (#490) ----------
@@ -674,10 +779,57 @@ def coque(geo, longueur, largeur, hauteur, couleur, mats=0):
 
 TEINTES_BARQUES = ['#f2efe6', '#2f5d8a', '#b8432f', '#e8c34a', '#3e7d5a', '#f2efe6']
 
+# Route du ferry-boat (#516) : couloir balayé par sa coque (13,4 × 4 m, construireBateau() de src/scene/monde.js) d'un
+# embarcadère à l'autre, à quai aux deux bouts compris, élargi de DEGAGEMENT_FERRY de chaque côté. Aucun bateau du
+# décor n'y est posé (tests/ferry.test.js le vérifie sur outils/ign/bateaux.json, avec la même géométrie).
+COQUE_FERRY = (13.4, 4.0)
+DEGAGEMENT_FERRY = 2.0
+
+
+def rectangle(x, z, angle, longueur, largeur):
+    """Coins d'un rectangle centré en (x, z), long côté sur le cap `angle` (direction (sin, cos), repère du jeu)."""
+    s, c = math.sin(angle), math.cos(angle)
+    return [(x + s * u + c * v, z + c * u - s * v)
+            for u, v in ((longueur / 2, largeur / 2), (longueur / 2, -largeur / 2),
+                         (-longueur / 2, -largeur / 2), (-longueur / 2, largeur / 2))]
+
+
+def se_coupent(p, q):
+    """Vrai si les polygones convexes p et q se chevauchent (axes séparateurs) ; se toucher ne compte pas."""
+    for poly in (p, q):
+        for i, (xa, za) in enumerate(poly):
+            xb, zb = poly[(i + 1) % len(poly)]
+            ax, az = -(zb - za), xb - xa
+            a = [x * ax + z * az for x, z in p]
+            b = [x * ax + z * az for x, z in q]
+            if max(a) <= min(b) or max(b) <= min(a):
+                return False
+    return True
+
+
+def couloir_du_ferry():
+    """Rectangle de la route du ferry-boat du plan (élargi du dégagement), ou None si la scène n'a pas de ferry."""
+    embarcaderes = PLAN.get('ferry', {}).get('embarcaderes', [])
+    if len(embarcaderes) != 2:
+        return None
+    a, b = (e['bateau'] for e in embarcaderes)
+    longueur, largeur = COQUE_FERRY
+    return rectangle((a['x'] + b['x']) / 2, (a['z'] + b['z']) / 2, math.atan2(b['x'] - a['x'], b['z'] - a['z']),
+                     math.hypot(b['x'] - a['x'], b['z'] - a['z']) + longueur + 2 * DEGAGEMENT_FERRY,
+                     largeur + 2 * DEGAGEMENT_FERRY)
+
+
+def sur_la_route_du_ferry(x, z, angle, longueur, largeur):
+    couloir = couloir_du_ferry()
+    return couloir is not None and se_coupent(couloir, rectangle(x, z, angle, longueur, largeur))
+
 
 def bateaux(lots, detail):
     """Barques le long des quais (détaillé ; trois longueurs, six teintes) et voiliers au milieu du bassin. Les tirages
-    au sort sont les mêmes dans les deux versions : les voiliers sont aux mêmes places."""
+    au sort sont les mêmes dans les deux versions : les voiliers sont aux mêmes places. Une place sur la route du
+    ferry-boat reste vide, sans changer les tirages suivants (#516). Détaillé : emprises écrites dans
+    outils/ign/bateaux.json ([x, z, cap, longueur, largeur] de la coque, repère du jeu)."""
+    emprises = {'barques': [], 'voiliers': []}
     n = 0
     acc = 0.0
     for k in range(len(BASSIN)):
@@ -700,23 +852,36 @@ def bateaux(lots, detail):
             taille = random.randrange(3)
             teinte = random.randrange(len(TEINTES_BARQUES))
             mats = 1 if random.random() < 0.3 else 0
+            longueur, largeur, cap = 4.5 + 1.5 * taille, 1.6 + 0.3 * taille, math.atan2(nx, nz)
+            if sur_la_route_du_ferry(x, z, cap, longueur, largeur):
+                continue
             if detail:
                 lots.poser(f'barque-{taille}-{teinte}-{mats}',
                            lambda g, t_=taille, c_=teinte, m_=mats: coque(g, 4.5 + 1.5 * t_, 1.6 + 0.3 * t_, 0.7,
                                                                          rgb(TEINTES_BARQUES[c_]), m_),
-                           x, 0, z, math.atan2(nx, nz))
+                           x, 0, z, cap)
+                emprises['barques'].append([round(x, 2), round(z, 2), round(cap, 4), round(longueur, 2), round(largeur, 2)])
             n += 1
         acc += lg - t
-    voiliers = 0
+    voiliers = places = 0
     for _ in range(400):
-        if voiliers >= 9:
+        if places >= 9:
             break
         x, z = random.uniform(ZONE[0], ZONE[2]), random.uniform(ZONE[1], ZONE[3])
         if all(dans_bassin(x + dx, z + dz) for dx, dz in [(0, 0), (25, 0), (-25, 0), (0, 25), (0, -25)]):
             taille = random.randrange(3)
+            cap = random.uniform(1.3, 1.8)
+            places += 1
+            if sur_la_route_du_ferry(x, z, cap, 30 + 4 * taille, 7.5):
+                continue
             lots.poser(f'voilier-{taille}', lambda g, t_=taille: coque(g, 30 + 4 * t_, 7.5, 2.2, rgb('#3a3530'), 3),
-                       x, 0, z, random.uniform(1.3, 1.8))
+                       x, 0, z, cap)
+            emprises['voiliers'].append([round(x, 2), round(z, 2), round(cap, 4), 30 + 4 * taille, 7.5])
             voiliers += 1
+    if detail:
+        with open(os.path.join(DOSSIER_JEU, 'outils', 'ign', 'bateaux.json'), 'w') as f:
+            f.write('{\n' + ',\n'.join(f'"{cle}": [\n' + ',\n'.join(json.dumps(e) for e in liste) + '\n]'
+                                       for cle, liste in emprises.items()) + '\n}\n')
     return n, voiliers
 
 
@@ -748,18 +913,16 @@ def libre_de_traverse(z, demi):
     return all(abs(z - t) >= LARGEUR_TRAVERSE / 2 + demi for t in TRAVERSES)
 
 
-def points_du_plan():
+def points_du_plan(plan):
     """(x, z) des emplacements, des lieux du voyage rapide, du départ, de la sortie et des quais du ferry-boat du plan
     de la scène : rien n'y est posé (on y pose le personnage, un PNJ ou un objet)."""
-    with open(os.path.join(DOSSIER_JEU, 'src', 'scenes', 'marseille', 'plan.json'), encoding='utf-8') as f:
-        plan = json.load(f)
     points = plan['emplacements'] + plan.get('lieux', []) + [plan['depart'], plan['sortie']]
     for e in plan.get('ferry', {}).get('embarcaderes', []):
         points += [e['passeur'], e['arrivee']]
     return [(p['x'], p['z']) for p in points]
 
 
-POINTS_DU_PLAN = points_du_plan()
+POINTS_DU_PLAN = points_du_plan(PLAN)
 DEGAGEMENT = 1.5  # m laissés libres autour d'un point du plan, en plus de l'emprise de l'objet
 
 
@@ -1169,27 +1332,7 @@ def marche(lots):
 
 # ---------- halles de Noailles (#491, partie 2) ----------
 
-# Halles ouvertes sur les côtés : on y entre entre les piliers ; piliers et étals sont des obstacles. Repère de la halle :
-# u le long (angle comme une pièce posée : u vers (cos a, -sin a)), v en travers ; allée centrale le long de u, allée
-# en travers au milieu (Capucins) ; une rangée d'étals de chaque côté de l'allée centrale, tournés vers elle.
-# Emplacements du plan : « à la halle » dans l'allée, « devant un étal » face à un étal (src/scenes/marseille/plan.json).
-HALLES = [
-    {'id': 'capucins', 'nom': 'halle des Capucins', 'x': 446.0, 'z': -154.5, 'angle': 0.0, 'long': 20.0,
-     'large': 12.0, 'piliers': 'pierre', 'etals': (-6.6, -3.4, 3.4, 6.6),
-     'sortes': ['legumes', 'fruits', 'epices', 'legumes', 'oranges', 'fruits', 'citrons', 'legumes']},
-    # Emprise du bâtiment bas d'aujourd'hui (règle « halles-delacroix » de outils/ign/1880.json), prolongée de 6 m
-    # vers le cours Saint-Louis
-    {'id': 'delacroix', 'nom': 'halles Delacroix', 'x': 327.9, 'z': -100.6, 'angle': 0.425, 'long': 17.0,
-     'large': 13.0, 'piliers': 'fonte', 'etals': (-3.2, 0.0, 3.2),
-     'sortes': ['poissons', 'poissons', 'coquillages', 'poissons', 'coquillages', 'poissons']},
-]
-RANGEE_HALLE = 2.4  # v du centre des étals (allée centrale de 3 m)
-
-
-def dans_halle(h, u, v):
-    """Point (x, z) du repère (u, v) de la halle h."""
-    ca, sa = math.cos(h['angle']), math.sin(h['angle'])
-    return h['x'] + u * ca + v * sa, h['z'] - u * sa + v * ca
+# Données des halles (HALLES, repère (u, v), emplacements) : outils/ign/halles.py, partagé avec la carte (#512).
 
 
 def piliers_de_halle(h):
@@ -1220,7 +1363,7 @@ def halle(geo, h, detail):
     pierre = h['piliers'] == 'pierre'
     corps = rgb('#e4d5b3') if pierre else rgb('#2f4a3a')
     clair = rgb('#f1e6cc') if pierre else rgb('#3d5a48')
-    toit = rgb('#b8623d') if pierre else rgb('#8a96a0')
+    toit = rgb(h['toit'])
     haut = 5.2 if pierre else 4.8
     for u, v in piliers_de_halle(h):
         if pierre:
@@ -1335,7 +1478,7 @@ def construire(detail):
     random.seed(GRAINE)
     lots = Lots()
     relief(lots, detail)
-    quais(lots)
+    quais(lots, detail)
     mers(lots)
     batiments = [b for b in D['batiments'] if len(b['emprise']) >= 3]
     centres, tuiles = palette_toits([b['toit'] for b in batiments if b['toit']], PALETTE_TOITS)
@@ -1350,12 +1493,18 @@ def construire(detail):
         matieres['paves'] = matiere_couleurs('paves', texture('paves', 128, dessin_paves))
         matieres['etages'] = matiere_couleurs('etages', texture('etage', 128, dessin_etage))
         matieres['rdc'] = matiere_couleurs('rdc', texture('rdc', 128, dessin_rdc))
+        # Quais et toits (#520, partie 3) : mêmes textures que les monuments (partagées, pas de mémoire en plus)
+        matieres['pierre'] = matiere_couleurs('pierre', texture('pierre', 128, dessin_pierre))
+        matieres['tuiles'] = matiere_couleurs('tuiles', texture('tuiles', 128, dessin_tuiles))
+        matieres['ecume'] = matiere_couleurs('ecume')
     nb_monuments = monuments(lots, matieres, detail)
     lots.creer(matieres)
+    cuits = cuire_occlusion()
     print(f"{'détaillé' if detail else 'allégé'} : {stats['pentes']} toits en pente, {stats['plats']} toits plats, "
           f"{barques} barques, {voiliers} voiliers, {etals} étals, {etals_halles} étals des halles, "
           f"{caisses} caisses de la criée, "
-          f"{plaques} poteaux de plaques, {nb_monuments} monuments, {len(lots.lots)} lots, {len(lots.poses)} instances")
+          f"{plaques} poteaux de plaques, {nb_monuments} monuments, {len(lots.lots)} lots, {len(lots.poses)} instances, "
+          f"{cuits} maillages à l'occlusion cuite")
     tailles = {}
     os.makedirs(os.path.join(SORTIE, 'modeles'), exist_ok=True)
     for q in QUARTIERS:

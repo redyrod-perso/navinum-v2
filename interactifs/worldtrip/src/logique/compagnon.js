@@ -37,7 +37,7 @@ export const VITESSE = { marche: VITESSE_MARCHE * 1.2, course: VITESSE_COURSE * 
 /** Hauteur de sa tête (m) : la bulle se place au-dessus. */
 export const HAUTEUR_TETE = 1.35;
 
-/** Durée (ms) des gestes, comme les animations de outils/blender/compagnon.py (24 images par seconde). */
+/** Durée (ms) des gestes, comme les animations de Lou (outils/blender/humains.py, src/personnages.json). */
 export const GESTES = { saut: 800, non: 1000, oui: 700, signe: 1200, danse: 2000 };
 /** Mouvements réduits : pas de saut ni de danse, un signe de tête. */
 const SANS_MOUVEMENT = { saut: 'oui', danse: 'oui' };
