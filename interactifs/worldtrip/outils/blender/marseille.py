@@ -57,7 +57,6 @@ from commun import DOSSIER_JEU, bl  # noqa: E402
 from quantifier import quantifier  # noqa: E402
 import terrain  # noqa: E402
 from halles import HALLES, RANGEE_HALLE, dans_halle  # noqa: E402
-
 from formes import MOTIF, dessin_pierre, dessin_tuiles, _bruit  # noqa: E402
 
 TUILE = 250

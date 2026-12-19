@@ -118,6 +118,26 @@
           "taille": 657782,
           "sha256": "216ee97a03c463e94cbb26c116556d7131253c687b77fff2de17c08b337d9d4b"
         },
+        "modeles/ancien.glb": {
+          "fichier": "ancien-5f2a7cc3.glb",
+          "taille": 889920,
+          "sha256": "5f2a7cc325fd5eb4cc25c907554a816db870b496e4fe8857de818686c092ba5b"
+        },
+        "modeles/compagnon.glb": {
+          "fichier": "compagnon-d31c1381.glb",
+          "taille": 725968,
+          "sha256": "d31c1381aa7794d9958db994bcbe07fea82c8f770dceb65fa86b2c90773164cb"
+        },
+        "modeles/femme.glb": {
+          "fichier": "femme-b144de86.glb",
+          "taille": 827224,
+          "sha256": "b144de86fceb62b00a7b1766d22f9179e0b7c765d5de1b2dee8dff8b80db7b63"
+        },
+        "modeles/homme.glb": {
+          "fichier": "homme-1774dda8.glb",
+          "taille": 831208,
+          "sha256": "1774dda81d78d95eb2471cab7c34ac6fa334445a63097c93e8f0b011bdc45f85"
+        },
         "modeles/marseille-lointain.glb": {
           "fichier": "marseille-lointain-4de01b09.glb",
           "taille": 42280,
@@ -152,6 +172,11 @@
           "fichier": "marseille-q3-5428f271.glb",
           "taille": 3196736,
           "sha256": "5428f2719f021e8806d9b14395364b341c6847c0625eca0ed672f026fc7a76bf"
+        },
+        "modeles/personnage.glb": {
+          "fichier": "personnage-309d2058.glb",
+          "taille": 2268856,
+          "sha256": "309d2058c333eae76bf601f67ecf109633730d47889d3765025b7e39ecb96582"
         },
         "terrains/marseille-q1.bin": {
           "fichier": "marseille-q1-0f101b79.bin",

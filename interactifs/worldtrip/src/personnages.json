@@ -1,0 +1,219 @@
+{
+  "ancien": {
+    "animations": {
+      "course": {
+        "capture": "CMU 16_46, run/jog",
+        "duree": 0.6667,
+        "foulee": 2.6604
+      },
+      "interaction": {
+        "duree": 1.0
+      },
+      "marche": {
+        "capture": "CMU 07_12, brisk walk",
+        "duree": 0.8667,
+        "foulee": 1.673
+      },
+      "repos": {
+        "duree": 2.0
+      }
+    },
+    "fichier": "modeles/ancien.glb",
+    "hauteur": 1.667,
+    "loin": 2073,
+    "os": 53,
+    "poids": 889920,
+    "triangles": {
+      "casquette": 138,
+      "chapeau": 900,
+      "chaussures": 499,
+      "cheveux": 1200,
+      "foulard": 140,
+      "ombre-personnage": 14,
+      "pantalon": 922,
+      "peau": 2132,
+      "sourcils": 192,
+      "tablier": 309,
+      "vetement": 1677,
+      "yeux": 172
+    }
+  },
+  "compagnon": {
+    "animations": {
+      "course": {
+        "capture": "CMU 16_46, run/jog",
+        "duree": 0.6667,
+        "foulee": 1.8978
+      },
+      "danse": {
+        "duree": 2.0
+      },
+      "interaction": {
+        "duree": 1.0
+      },
+      "marche": {
+        "capture": "CMU 07_12, brisk walk",
+        "duree": 0.8667,
+        "foulee": 1.1934
+      },
+      "non": {
+        "duree": 1.0
+      },
+      "oui": {
+        "duree": 0.7
+      },
+      "repos": {
+        "duree": 2.0
+      },
+      "saut": {
+        "duree": 0.8
+      },
+      "signe": {
+        "duree": 1.2
+      }
+    },
+    "fichier": "modeles/compagnon.glb",
+    "hauteur": 1.217,
+    "os": 53,
+    "poids": 725968,
+    "triangles": {
+      "chapeau": 900,
+      "chaussures": 498,
+      "cheveux": 1299,
+      "ombre-compagnon": 14,
+      "pantalon": 767,
+      "peau": 2132,
+      "sac": 60,
+      "sourcils": 192,
+      "vetement": 1832,
+      "yeux": 172
+    }
+  },
+  "femme": {
+    "animations": {
+      "course": {
+        "capture": "CMU 16_46, run/jog",
+        "duree": 0.6667,
+        "foulee": 2.4467
+      },
+      "interaction": {
+        "duree": 1.0
+      },
+      "marche": {
+        "capture": "CMU 07_12, brisk walk",
+        "duree": 0.8667,
+        "foulee": 1.5386
+      },
+      "repos": {
+        "duree": 2.0
+      }
+    },
+    "fichier": "modeles/femme.glb",
+    "hauteur": 1.586,
+    "loin": 2211,
+    "os": 53,
+    "poids": 827224,
+    "triangles": {
+      "casquette": 138,
+      "chapeau": 900,
+      "chaussures": 499,
+      "cheveux": 1400,
+      "foulard": 136,
+      "ombre-personnage": 14,
+      "pantalon": 512,
+      "peau": 2304,
+      "sourcils": 192,
+      "tablier": 495,
+      "vetement": 2087,
+      "yeux": 172
+    }
+  },
+  "homme": {
+    "animations": {
+      "course": {
+        "capture": "CMU 16_46, run/jog",
+        "duree": 0.6667,
+        "foulee": 2.9306
+      },
+      "interaction": {
+        "duree": 1.0
+      },
+      "marche": {
+        "capture": "CMU 07_12, brisk walk",
+        "duree": 0.8667,
+        "foulee": 1.8429
+      },
+      "repos": {
+        "duree": 2.0
+      }
+    },
+    "fichier": "modeles/homme.glb",
+    "hauteur": 1.794,
+    "loin": 2035,
+    "os": 53,
+    "poids": 831208,
+    "triangles": {
+      "casquette": 162,
+      "chapeau": 900,
+      "chaussures": 500,
+      "cheveux": 1050,
+      "foulard": 156,
+      "ombre-personnage": 14,
+      "pantalon": 929,
+      "peau": 2132,
+      "sourcils": 192,
+      "tablier": 269,
+      "vetement": 1670,
+      "yeux": 172
+    }
+  },
+  "personnage": {
+    "animations": {
+      "course": {
+        "capture": "CMU 16_46, run/jog",
+        "duree": 0.6667,
+        "foulee": 2.5426
+      },
+      "interaction": {
+        "duree": 1.0
+      },
+      "marche": {
+        "capture": "CMU 07_12, brisk walk",
+        "duree": 0.8667,
+        "foulee": 1.5989
+      },
+      "repos": {
+        "duree": 2.0
+      }
+    },
+    "fichier": "modeles/personnage.glb",
+    "hauteur": 1.59,
+    "loin": 3613,
+    "os": 53,
+    "poids": 2268856,
+    "triangles": {
+      "casquette": 142,
+      "chapeau": 900,
+      "chaussures": 499,
+      "cheveux": 1399,
+      "cheveux_boucles": 1400,
+      "cheveux_chignon": 1399,
+      "cheveux_frange": 1399,
+      "cheveux_herisses": 1050,
+      "cheveux_longs": 1400,
+      "cheveux_milongs": 1399,
+      "cheveux_rase": 999,
+      "foulard": 136,
+      "lunettes": 260,
+      "ombre-personnage": 14,
+      "pantalon": 856,
+      "peau": 2228,
+      "sac": 60,
+      "sourcils": 192,
+      "tablier": 395,
+      "verres": 24,
+      "vetement": 1744,
+      "yeux": 172
+    }
+  }
+}

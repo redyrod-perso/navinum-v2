@@ -35,6 +35,11 @@ export const etatLocal = {
     sansVie: parametres.has('sansvie'),
     /** `?scene=<id>` (essais, #387) : ouvre cette scène du catalogue (src/scenes/) au lieu du marché. */
     scene: parametres.get('scene'),
+    /**
+     * `?avatar=<modèle>` (essais, #519) : un avatar du catalogue (`boussole`, `vague`, `etoile`, `soleil`, `feuille`,
+     * `couronne`) pour le joueur qui n'en a pas (invité du bac à sable), pour voir la tête de l'avatar en 3D.
+     */
+    avatarEssai: parametres.get('avatar'),
     /** `?debug` : journal de la librairie, éléments de la configuration ignorés, état du jeu dans la console. */
     debug,
 };

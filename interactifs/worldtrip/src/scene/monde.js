@@ -43,7 +43,7 @@ import {
     lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe, quartiersEnDetail,
 } from '../logique/quartiers.js';
 import {
-    HAUTEUR_TETE, arreterGuide, faireGeste, guider, nouveauCompagnon, pasCompagnon,
+    HAUTEUR_TETE, VITESSE as VITESSE_LOU, arreterGuide, faireGeste, guider, nouveauCompagnon, pasCompagnon,
 } from '../logique/compagnon.js';
 import { creerVie } from './vie.js';
 import { creerCiel } from './ciel.js';
@@ -52,10 +52,15 @@ import { reglagesCiel } from '../logique/ciel.js';
 import { choisirAmbiance, horizonTeinte } from '../logique/ambiance.js';
 import { creerEau } from './eau.js';
 import { reglagesEau } from '../logique/eau.js';
+import { cadence, distanceDetail, estEnScene, modeleDe, modelesNecessaires, niveauDetail } from '../logique/personnages.js';
+import { SILHOUETTES } from '../logique/vie.js';
+import { estCoiffure, pieceDuJoueur, teinteAvatar } from '../logique/avatar3d.js';
+import PERSONNAGES from '../personnages.json';
 
-const MODELES = ['modeles/personnage.glb', 'modeles/objets.glb'];
-/** Compagnon de voyage (#484), chargé avec les autres modèles quand il est là (voyage seul). */
-const MODELE_COMPAGNON = 'modeles/compagnon.glb';
+const MODELES = ['modeles/objets.glb'];
+
+/** Maillage de la version allégée d'un humain (#519, nœud `loin` de outils/blender/humains.py) ? */
+const estLoin = (m) => m.name.includes('loin') || Boolean(m.parent?.name.includes('loin'));
 
 const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
 
@@ -81,7 +86,7 @@ const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
  * obstacles pour le personnage, entrées barrées (couleur `couleurs.barriere`) ; `fermerQuartiers()` les change.
  */
 export async function creerMonde(canvas, {
-    mobile, reduit, qualite, sansVie = false, perf: avecPerf = false, ambiance: ambianceDemandee = null, couleur, couleurs = {}, scene: planDeBase, points = [], ramasses = [], rang = 0, compagnon = null,
+    mobile, reduit, qualite, sansVie = false, perf: avecPerf = false, ambiance: ambianceDemandee = null, couleur, avatar = null, couleurs = {}, scene: planDeBase, points = [], ramasses = [], rang = 0, compagnon = null,
     ressource, onProgres, onQualite, onIps, onImage, onCompagnon, onQuartier, fermes: fermesDeDepart = [],
 }) {
     const quartiers = lireQuartiers(planDeBase);
@@ -144,7 +149,12 @@ export async function creerMonde(canvas, {
     const versionDepart = (q) => (voulus.has(q.id) ? 'detail' : 'allege');
     const urlVersion = (q, version) => ressource(version === 'detail' ? q.modele : q.allege);
     const decors = quartiers.length ? quartiers.map((q) => urlVersion(q, versionDepart(q))) : [planDeBase.modele];
-    const modeles = [...decors, ...MODELES, ...(compagnon ? [MODELE_COMPAGNON] : [])];
+    // Humains réalistes (#519, ressources hors du build) : le joueur, le modèle de chaque PNJ et passant, le compagnon
+    const apparenceDe = (p) => APPARENCES[p.type === 'ferry' ? 'passeur' : p.donnees?.apparence] ?? APPARENCES[APPARENCE_PAR_DEFAUT];
+    const pnjs = points.filter((point) => point.type === 'pnj' || point.type === 'ferry');
+    const humains = modelesNecessaires([...pnjs.map(apparenceDe), ...(planDeBase.vie && !sansVie ? SILHOUETTES.map((n) => APPARENCES[n]) : [])],
+        { compagnon: Boolean(compagnon) });
+    const modeles = [...decors, ...MODELES, ...humains.map((h) => ressource(PERSONNAGES[h].fichier))];
     const fichiers = modeles.map(() => ({ recus: 0, total: 0, termine: false }));
     let progres = 0;
     const signaler = () => {
@@ -162,8 +172,12 @@ export async function creerMonde(canvas, {
         signaler();
         return conteneur;
     })));
-    for (const c of conteneurs) c.addAllToScene();
-    const [perso, objets, modeleCompagnon] = conteneurs.slice(decors.length);
+    const [objets, ...conteneursHumains] = conteneurs.slice(decors.length);
+    const modelesHumains = Object.fromEntries(humains.map((h, i) => [h, conteneursHumains[i]]));
+    // Les modèles des PNJ et des passants (homme, femme, ancien) restent hors de la scène : seules leurs copies s'y voient
+    for (const c of conteneurs) if (!conteneursHumains.includes(c) || estEnScene(humains[conteneursHumains.indexOf(c)])) c.addAllToScene();
+    const perso = modelesHumains.personnage;
+    const modeleCompagnon = modelesHumains.compagnon;
     const decor = {
         meshes: conteneurs.slice(0, decors.length).flatMap((c) => c.meshes),
         materials: conteneurs.slice(0, decors.length).flatMap((c) => c.materials),
@@ -268,13 +282,39 @@ export async function creerMonde(canvas, {
     };
     poserBarrieres();
 
-    // PNJ : une copie du personnage chacun (squelette, animations et matières compris), sur son emplacement, teinte
-    // selon son apparence (matières de outils/blender/personnage.py : vetement, pantalon, peau, cheveux), avec les
-    // accessoires de son costume de 1880 s'il en a un (#493 : chapeau, tablier…, pieceVisible())
+    // Humains vus de loin (#519) : PNJ et autres joueurs passent à leur version allégée au-delà d'une distance qui
+    // dépend du cran (distanceDetail()), avec une marge pour ne pas clignoter à la limite (niveauDetail())
+    let seuilDetail = distanceDetail(qualite);
+    const detaillables = []; // { racine, detail: [maillages], loin: [maillages], niveau, visible(m) }
+    const montrerNiveau = (h, niveau) => {
+        h.niveau = niveau;
+        for (const m of h.detail) m.setEnabled(niveau === 'detail' && h.visible(m));
+        for (const m of h.loin) m.setEnabled(niveau === 'loin' && h.visible(m));
+    };
+    const niveauxDetail = () => {
+        const c = camera.position;
+        for (const h of detaillables) {
+            if (!h.racine.isEnabled(false)) continue;
+            const p = h.racine.position;
+            const niveau = niveauDetail(Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z), seuilDetail, h.niveau);
+            if (niveau !== h.niveau) montrerNiveau(h, niveau);
+        }
+    };
+    const detaillable = (racine, visible) => {
+        const maillages = racine.getChildMeshes();
+        const h = { racine, detail: maillages.filter((m) => !estLoin(m)), loin: maillages.filter(estLoin), niveau: null, visible };
+        montrerNiveau(h, 'detail');
+        if (h.loin.length) detaillables.push(h);
+        return h;
+    };
+
+    // PNJ : une copie du modèle de son apparence chacun (squelette, animations et matières compris, src/personnages.json),
+    // sur son emplacement, teinte selon son apparence (matières de outils/blender/humains.py : vetement, pantalon, peau,
+    // cheveux), avec les accessoires de son costume de 1880 s'il en a un (#493 : chapeau, tablier…, pieceVisible())
     // (le passeur du ferry-boat, #492, est un marin de 1880)
-    for (const p of points.filter((point) => point.type === 'pnj' || point.type === 'ferry')) {
-        const apparence = APPARENCES[p.type === 'ferry' ? 'passeur' : p.donnees?.apparence] ?? APPARENCES[APPARENCE_PAR_DEFAUT];
-        const pnj = perso.instantiateModelsToScene((nom) => `pnj-${p.id}-${nom}`, true);
+    for (const p of pnjs) {
+        const apparence = apparenceDe(p);
+        const pnj = modelesHumains[modeleDe(apparence)].instantiateModelsToScene((nom) => `pnj-${p.id}-${nom}`, true);
         const racinePnj = pnj.rootNodes[0];
         racinePnj.rotationQuaternion = null;
         racinePnj.position.set(p.x, sol(p.x, p.z), p.z); // debout sur le relief, pas enterré (#493)
@@ -283,9 +323,9 @@ export async function creerMonde(canvas, {
         for (const m of racinePnj.getChildMeshes()) {
             m.isPickable = false;
             const matiere = m.material?.name.split('-').pop();
-            m.setEnabled(pieceVisible(apparence, matiere));
             if (Array.isArray(apparence[matiere])) m.material.albedoColor = lineaire(apparence[matiere]);
         }
+        detaillable(racinePnj, (m) => pieceVisible(apparence, m.material?.name.split('-').pop()));
         for (const g of pnj.animationGroups) {
             if (g.name.endsWith('repos')) g.start(true, 0.8); else g.stop();
         }
@@ -294,7 +334,7 @@ export async function creerMonde(canvas, {
     // Vie de la ville (#494, src/scene/vie.js) : passants, bateaux qui tanguent, pavillons, vapeurs, mouettes
     // `sansVie` (`?sansvie`, essais) : sans elle, pour mesurer son coût
     const vieVille = plan.vie && !sansVie ? creerVie(scene, {
-        plan, perso, sol, lineaire, decors: conteneurs.slice(0, decors.length), babylon: { Matrix, CreateBox, Mesh, PBRMaterial },
+        plan, modeles: modelesHumains, sol, lineaire, decors: conteneurs.slice(0, decors.length), babylon: { Matrix, CreateBox, Mesh, PBRMaterial },
     }) : null;
 
     // Ferry-boat (#492, src/logique/ferry.js) : un bateau fait de boîtes (coque, pont, tendelet sur quatre montants),
@@ -313,24 +353,47 @@ export async function creerMonde(canvas, {
     /** Traversée en cours : { tr (traversee()), debut (ms), fin() } ; le personnage et le compagnon sont à bord. */
     let traversee = null;
 
+    // Tête de l'avatar (#519, partie 3, src/logique/avatar3d.js) : peau, cheveux et sourcils à ses couleurs (sinon
+    // celles du modèle, gardées avant toute teinte : les coéquipiers sont des copies du personnage du joueur), sa coupe
+    // et ses accessoires seuls visibles. `nom(m)` : matière d'un maillage (préfixe des copies ôté).
+    const teintesModele = new Map(perso.materials.map((m) => [m.name, m.albedoColor.clone()]));
+    const teindreAvatar = (maillages, apparence, nom) => {
+        for (const m of maillages) {
+            const matiere = m.material && nom(m);
+            if (!matiere || !(estCoiffure(matiere) || ['peau', 'sourcils'].includes(matiere))) continue;
+            const rgb = teinteAvatar(apparence, matiere);
+            if (rgb) m.material.albedoColor = lineaire(rgb);
+            else if (teintesModele.has(matiere)) m.material.albedoColor = teintesModele.get(matiere).clone();
+        }
+    };
+
     // Personnage du joueur : racine glTF déplacée par le jeu, t-shirt à sa couleur, animations par allure
     const racine = perso.meshes[0];
     racine.rotationQuaternion = null;
     rendu.porter(perso.meshes);
     for (const m of perso.meshes) {
         m.isPickable = false;
-        if (m.material) m.setEnabled(pieceVisible(null, m.material.name)); // ni chapeau ni tablier (#493)
+        // Sa coupe et ses accessoires (#519), jamais le tablier (#493), ni la version allégée (le joueur est toujours
+        // près de la caméra)
+        if (m.material) m.setEnabled(pieceDuJoueur(avatar, m.material.name) && !estLoin(m));
     }
+    teindreAvatar(perso.meshes, avatar, (m) => m.material.name);
     const vetement = perso.materials.find((m) => m.name === 'vetement');
     const teindre = (rgb) => { if (vetement && rgb) vetement.albedoColor = lineaire(rgb); };
     teindre(couleur);
     const animations = Object.fromEntries(perso.animationGroups.map((g) => [g.name, g]));
     for (const g of perso.animationGroups) g.stop();
     let allureJouee = null;
-    const jouer = (allure) => {
-        if (allure === allureJouee || !animations[allure]) return;
+    // Lecture à la vitesse du personnage (#519) : les pieds ne glissent pas, même joystick à moitié poussé
+    const jouer = (allure, vitesse) => {
+        if (!animations[allure]) return;
+        const ratio = cadence(allure, vitesse, PERSONNAGES.personnage.animations);
+        if (allure === allureJouee) {
+            animations[allure].speedRatio = ratio;
+            return;
+        }
         animations[allureJouee]?.stop();
-        animations[allure].start(true, 1);
+        animations[allure].start(true, ratio);
         allureJouee = allure;
     };
 
@@ -338,7 +401,8 @@ export async function creerMonde(canvas, {
     // créée à sa première position, placée à chaque image par la source donnée par le jeu (positions interpolées)
     const autres = new Map();
     let sourceAutres = null;
-    const autre = (nom, rgb) => {
+    const nomCopie = (m) => m.material?.name.split('-').pop();
+    const autre = (nom, rgb, apparence) => {
         if (!autres.has(nom)) {
             const copie = perso.instantiateModelsToScene((n) => `autre-${autres.size}-${n}`, true);
             const racineAutre = copie.rootNodes[0];
@@ -347,26 +411,36 @@ export async function creerMonde(canvas, {
             rendu.porter(maillages);
             for (const m of maillages) {
                 m.isPickable = false;
-                if (m.material) m.setEnabled(pieceVisible(null, m.material.name.split('-').pop()));
                 if (m.material?.name.split('-').pop() === 'vetement' && rgb) m.material.albedoColor = lineaire(rgb);
             }
-            const groupes = Object.fromEntries(copie.animationGroups.map((g) => [g.name.split('-').pop(), g]));
+            // Son avatar (#519) : relu à chaque image, il peut arriver après sa première position (état partagé)
+            const a = { racine: racineAutre, maillages, groupes: null, allure: null, estompe: false, apparence: null, cle: 'null' };
+            a.detail = detaillable(racineAutre, (m) => Boolean(m.material) && pieceDuJoueur(a.apparence, nomCopie(m)));
+            a.groupes = Object.fromEntries(copie.animationGroups.map((g) => [g.name.split('-').pop(), g]));
             for (const g of copie.animationGroups) g.stop();
-            autres.set(nom, { racine: racineAutre, maillages, groupes, allure: null, estompe: false });
+            autres.set(nom, a);
         }
-        return autres.get(nom);
+        const a = autres.get(nom);
+        const cle = JSON.stringify(apparence ?? null);
+        if (cle !== a.cle) {
+            a.cle = cle;
+            a.apparence = apparence ?? null;
+            teindreAvatar(a.maillages, a.apparence, nomCopie);
+            montrerNiveau(a.detail, a.detail.niveau ?? 'detail');
+        }
+        return a;
     };
     const placerAutres = (maintenant) => {
         const vus = new Set();
         for (const p of sourceAutres?.(maintenant) ?? []) {
-            const a = autre(p.nom, p.couleur);
+            const a = autre(p.nom, p.couleur, p.apparence);
             vus.add(p.nom);
             a.racine.setEnabled(true);
             a.racine.position.set(p.x, sol(p.x, p.z), p.z);
             a.racine.rotation.y = p.angle;
             if (p.allure !== a.allure && a.groupes[p.allure]) {
                 a.groupes[a.allure]?.stop();
-                a.groupes[p.allure].start(true, 1);
+                a.groupes[p.allure].start(true, cadence(p.allure, 0, PERSONNAGES.personnage.animations));
                 a.allure = p.allure;
             }
             if (Boolean(p.estompe) !== a.estompe) {
@@ -377,7 +451,8 @@ export async function creerMonde(canvas, {
         for (const [nom, a] of autres) if (!vus.has(nom)) a.racine.setEnabled(false);
     };
 
-    // Compagnon de voyage (#484) : sa racine glTF, déplacée par src/logique/compagnon.js ; veste à la couleur du thème
+    // Compagnon de voyage (#484, enfant réaliste #519) : sa racine glTF, déplacée par src/logique/compagnon.js ; veste à
+    // la couleur du thème
     let lou = null;
     if (modeleCompagnon) {
         const racineLou = modeleCompagnon.meshes[0];
@@ -393,8 +468,9 @@ export async function creerMonde(canvas, {
     const jouerLou = (nom) => {
         if (nom === lou.joue || !lou.gestes[nom]) return;
         lou.gestes[lou.joue]?.stop();
-        // Les gestes se jouent une fois (le compagnon reprend son allure à leur fin) ; marche, course et repos en boucle
-        lou.gestes[nom].start(['repos', 'marche', 'course'].includes(nom), 1);
+        // Les gestes se jouent une fois (le compagnon reprend son allure à leur fin) ; marche, course et repos en boucle,
+        // marche et course à sa vitesse (pieds sans glisser, #519)
+        lou.gestes[nom].start(['repos', 'marche', 'course'].includes(nom), cadence(nom, VITESSE_LOU[nom] ?? 0, PERSONNAGES.compagnon.animations));
         lou.joue = nom;
     };
 
@@ -547,6 +623,7 @@ export async function creerMonde(canvas, {
         if (!effets) for (const m of eaux) m.emissiveColor = Color3.Black();
         rendu.regler(reglagesRendu(cran, mouvementsReduits));
         eau.regler(reglagesEau(cran, mouvementsReduits));
+        seuilDetail = distanceDetail(cran); // humains allégés plus près à un cran plus bas (#519)
         vieVille?.regler(cran, mouvementsReduits); // passants et mouettes selon le cran, arrêtés en mouvements réduits
         onQualite?.(cran);
     };
@@ -647,7 +724,7 @@ export async function creerMonde(canvas, {
             const { commande, lacet, course } = commandeDeLImage(maintenant);
             const pas = pasPersonnage(etat, commande, { lacet, course, dt, obstacles, limites: plan.limites });
             Object.assign(etat, pas);
-            jouer(pas.allure);
+            jouer(pas.allure, pas.vitesse);
         }
         if (lou && traversee) {
             Object.assign(lou.etat, aBord({ x: bateau.position.x, z: bateau.position.z, angle: etat.angle }, { cote: 1.1, avant: -2.6 }));
@@ -664,6 +741,7 @@ export async function creerMonde(canvas, {
         placer();
         placerLointain(maintenant);
         placerAutres(maintenant);
+        niveauxDetail();
         vieVille?.image(maintenant / 1000, camera.position);
         if (effets) {
             const v = 0.25 + 0.2 * Math.sin(maintenant / 600);

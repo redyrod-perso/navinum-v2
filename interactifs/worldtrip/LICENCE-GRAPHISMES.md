@@ -1,7 +1,7 @@
 # Licence des graphismes
 
-Les modèles 3D de `public/modeles/` (`marche.glb`, `village.glb`, `personnage.glb` et ses animations, `objets.glb`, `compagnon.glb` et ses animations) sont
-**construits par les scripts de `outils/blender/`** (`commun.py`, `marche.py`, `village.py`, `personnage.py`, `objets.py`, `compagnon.py`) :
+Les modèles 3D de `public/modeles/` (`marche.glb`, `village.glb`, `objets.glb`) sont
+**construits par les scripts de `outils/blender/`** (`commun.py`, `marche.py`, `village.py`, `objets.py`) :
 géométrie, couleurs et animations écrites dans le script, sans aucun modèle, texture ni ressource tierce. Les dessins
 des fiches d'objets (`public/images/<forme>.svg`, un par forme) et la tête du compagnon (SVG de `src/ecrans/compagnon.js`) sont dessinés à la main en SVG, pour ce jeu.
 
@@ -36,6 +36,32 @@ Les monuments faits à la main (`outils/blender/monuments/`, #490) sont dessiné
 tierce. Les tracés marqués `provisoire` sont simplifiés (îlots tirés à graine fixe le long d'une rue) et restent à valider par
 le musée d'après les plans de l'époque, comme tous les noms de rues de 1880.
 
-Aucun modèle CC0 externe n'est utilisé à ce jour. Tout modèle ou texture ajouté (Kenney, Quaternius, Poly Haven…) sera
+**Humains réalistes** (`ressources/modeles/personnage.glb`, `homme.glb`, `femme.glb`, `ancien.glb` et `compagnon.glb`, publiés hors Git, construit par
+`outils/blender/humains.py` et `outils/blender/mocap.py`, #519) :
+
+- générés avec **MakeHuman / MPFB 2.0.18** (extension de Blender, http://static.makehumancommunity.org/mpfb.html) :
+  les personnages exportés par MakeHuman et MPFB sont sous **CC0**. MPFB lui-même (GPL-3.0-or-later) est un outil de
+  la chaîne, installé sur la machine du développeur, jamais copié dans le dépôt ni dans le build ;
+- ressources du pack officiel **« makehuman_system_assets »** (MakeHuman Community,
+  https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html), **toutes sous CC0** (« This
+  asset was explicitly released as CC0 in september 2020 ») : corps simplifié `proxymeshes/male1591`, peau
+  `skins/young_caucasian_male`, yeux `eyes/low-poly` et texture `eyes/materials/brown_eye`, sourcils
+  `eyebrows/eyebrow001`, cheveux `hair/short02`, costume `clothes/male_casualsuit06`, chaussures `clothes/shoes06`,
+  chapeau `clothes/fedora01` ; depuis la partie 2 : corps `proxymeshes/female1605`, peaux
+  `skins/middleage_caucasian_male`, `skins/young_caucasian_female` et `skins/old_caucasian_male`, textures d'yeux
+  `eyes/materials/grey_eye` et `brownlight_eye`, sourcils `eyebrows/eyebrow002`, `eyebrow005` et `eyebrow010`, cheveux
+  `hair/short01`, `short03`, `short04` et `braid01`, costumes `clothes/male_casualsuit03`, `male_casualsuit05` et
+  `female_elegantsuit01`, chaussures `clothes/shoes01`, `shoes02` et `shoes03` ; depuis la partie 3 (coupes de
+  l'avatar) : cheveux `hair/bob01`, `bob02`, `long01`, `afro01` et `ponytail01` (mention CC0 vérifiée dans chaque
+  fichier). Leurs textures sont réduites et neutralisées par le script ; le pack reste hors du dépôt ;
+- animations `marche` et `course` reciblées depuis la **CMU Graphics Lab Motion Capture Database**
+  (http://mocap.cs.cmu.edu ; « The motion capture data may be copied, modified, or redistributed without
+  permission » ; base créée avec le soutien de la NSF, EIA-0196217) : fichiers d'origine `07.asf` et `07_12.amc`
+  (marche rapide), `16.asf` et `16_46.amc` (course), dans `outils/mocap/cmu/`. Aucune animation Mixamo ;
+- sac à dos, ombre peinte, foulard, casquette et tablier (tirés du corps et du costume), animations `repos`,
+  `interaction`, gestes de Lou (`saut`, `non`, `oui`, `signe`, `danse`) et lunettes de l'avatar : écrits par le
+  script, CC0 ci-dessus.
+
+Aucun autre modèle CC0 externe n'est utilisé à ce jour. Tout modèle ou texture ajouté (Kenney, Quaternius, Poly Haven…) sera
 noté ici avec sa source, son auteur et sa licence, et retouché pour garder le style du jeu (low poly coloré, matières
 unies).

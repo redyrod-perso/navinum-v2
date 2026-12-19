@@ -1568,7 +1568,21 @@ build qu'il n'y a qu'un `vendor-babylon-*.js` et pas d'autre gros fichier dans `
 - **Mesurer** le premier affichage et les images par seconde sur un téléphone moyen, en plus de l'ordinateur.
   `Emulation.setCPUThrottlingRate` de Chrome ralentit le processeur ; Chrome sans écran (`--headless`) rend par défaut
   en logiciel (swiftshader), bien plus lent qu'un vrai processeur graphique : ses images par seconde ne disent rien.
-  Exemple complet : WorldTrip (`interactifs/worldtrip/README.md`, mesures du lot 1).
+  Exemple complet : WorldTrip (`interactifs/worldtrip/README.md`, mesures du lot 1). Pour mesurer sur le vrai
+  processeur graphique sans fenêtre (un Chrome affiché ne produit aucune image quand l'écran est verrouillé) :
+  `google-chrome --headless=new --use-angle=gl-egl --enable-gpu --ignore-gpu-blocklist`, puis vérifier le nom du
+  processeur graphique (`WEBGL_debug_renderer_info`) ; `--disable-gpu-vsync --disable-frame-rate-limit` lève le plafond
+  de 60 i/s pour voir la marge (#519).
+- **Humains réalistes** (WorldTrip, #519, chaîne réutilisable) : **MakeHuman / MPFB** (extension libre de Blender)
+  génère par script des humains squelettés depuis des réglages versionnés (`outils/blender/humains.py` et
+  `humains.json`) ; seules les ressources CC0 du pack « makehuman_system_assets » (les personnages exportés sont CC0,
+  MPFB lui-même reste un outil GPL hors du dépôt). Allégez vêtements et cheveux à un budget de triangles (Decimate),
+  gardez des **matières neutres** (pas d'occlusion cuite : la lumière du jeu éclaire le personnage) et, pour teindre
+  sans perdre le grain, une texture divisée par sa couleur moyenne multipliée par la couleur de la matière (facteur
+  glTF que le jeu change). Animations : captures **CMU** libres reciblées par `outils/blender/mocap.py` (ASF/AMC lus
+  sans greffon, cycle bouclé, sans avancer) ; jouez-les à la vitesse du personnage (foulée / durée, `cadence()` de
+  `src/logique/personnages.js`) pour que les pieds ne glissent pas. Le modèle (1 Mo) est une ressource hors du build.
+  Tous les réglages : « WorldTrip : décliner une ville, réglages des personnages » ci-dessous.
 - **Mesurer un rendu 3D, avant et après chaque changement (#520)** : WorldTrip a un outil réutilisable par tout jeu
   Babylon.js. `src/scene/perf.js` (affiché avec `?perf=1`, **chargé par `import()` seulement avec ce paramètre** :
   les instruments de Babylon.js restent hors du jeu normal) montre les images par seconde moyennes et le **1 % le plus
@@ -1648,6 +1662,92 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
   - **Miroir d'eau** (`MirrorTexture`) : plan `Plane(0, -1, 0, hauteur de l'eau)`, liste des maillages par
     `renderListPredicate` (gros maillages seulement : pas d'instances), réservé au cran le plus haut. Le plan d'eau
     d'un modèle Blender n'a pas de coordonnées de texture : on les calcule au chargement depuis les positions.
+
+### WorldTrip : décliner une ville, réglages des personnages (#519)
+
+Les personnages de WorldTrip (joueur, coéquipiers, PNJ, passants, compagnon Lou) sortent d'une seule chaîne réglée par
+fichier : pour une autre ville ou une autre époque, on change les réglages, pas le code. Références : README du jeu
+(`interactifs/worldtrip/README.md`, sections « Personnages réalistes »), réglages
+`interactifs/worldtrip/outils/blender/humains.json`, résultat `src/personnages.json` (écrit par le script, lu par le
+jeu et les tests), licences `LICENCE-GRAPHISMES.md`. La lumière, les ombres et les matières du décor sont réglées par
+#520 (« Rendu plus réaliste d'une grande scène » ci-dessus : ambiances, matières, eau) ; la caméra par #517 et #518 :
+aucun réglage de caméra propre aux personnages.
+
+**Outils** (une fois par machine, rien dans le dépôt) : Blender 5.2 (5.2.6 utilisé), extension **MPFB 2.0.18**
+(`blender --online-mode --command extension install mpfb --enable`), pack **« makehuman_system_assets »** (CC0, 267 Mo)
+décompressé dans `~/.config/blender/5.2/extensions/.user/blender_org/mpfb/data/`. Captures de mouvement : fichiers
+ASF/AMC de la base CMU, versionnés dans `outils/mocap/cmu/`. N'utilisez que des ressources dont le fichier porte « This
+asset was explicitly released as CC0 » (vérifiez-le fichier par fichier, notez-les dans `LICENCE-GRAPHISMES.md`) ;
+jamais Mixamo.
+
+**Générer** (depuis `interactifs/worldtrip`) : `blender -b --factory-startup -P outils/blender/humains.py [-- clé…]`
+(5 humains en moins d'une minute ; un seul Blender lourd à la fois sur la machine), puis depuis la racine
+`bin/publier-ressources interactifs/worldtrip` (copie hors Git, met à jour les deux manifestes), `npm test`,
+`npm run build`, version du manifeste montée.
+
+**Un humain = une entrée de `personnages`** dans `humains.json` :
+
+| Clé | Rôle | Valeurs actuelles |
+|---|---|---|
+| `fichier` | `ressources/modeles/<fichier>` | `personnage.glb`, `homme.glb`, `femme.glb`, `ancien.glb`, `compagnon.glb` |
+| `phenotype` | corps MakeHuman (0 à 1) : `gender`, `age`, `muscle`, `weight`, `proportions`, `height`, `cupsize`, `firmness`, `race` | joueur : genre 0,62, âge 0,42 (adolescent, 1,59 m) ; homme 1,0 / 0,55 (1,79 m) ; femme 0,0 / 0,5 (1,59 m) ; ancien 1,0 / 0,9 (1,67 m) ; Lou 0,8 / 0,15 (1,22 m) |
+| `corps` | maillage simplifié (`proxy`), peau (`.mhmat`), couleur de base | `male1591` (hommes, Lou), `female1605` (femmes) ; peaux `young_caucasian_male`, `middleage_…`, `old_…`, `young_caucasian_female` |
+| `yeux`, `sourcils`, `cheveux` | `.mhclo`, budget `triangles`, `couleur` | yeux `low-poly` ; sourcils 200 triangles ; cheveux 1 000 à 1 400 |
+| `costume` | `.mhclo`, `triangles` (2 600), `pieces` : `vetement`, `pantalon`, chacune `repere` (couleur ou liste de couleurs de la texture qui la désigne), `couleur`, `detail` (garder le grain) | t-shirt et jean `male_casualsuit06` (joueur), `male_casualsuit03`, `male_casualsuit05`, `female_elegantsuit01` |
+| `chaussures`, `chapeau` | `.mhclo`, `triangles` (500, 900), `couleur` ; `gonfler` (m) : le chapeau s'écarte pour que les cheveux ne le percent pas | `shoes01` à `06`, `fedora01` (gonfler 0,012 joueur, 0,018 Lou) |
+| `accessoires` | `true` : foulard (coquille du crâne à 18 mm), casquette (14 mm, visière), tablier (12 mm sur le costume), hauteurs relatives à la taille | PNJ et joueur |
+| `sac`, `ombre` | sac à dos (couleur, `taille` en m), nom de la matière de l'ombre peinte | joueur, Lou |
+| `lunettes` | monture et verres teintés dessinés devant les yeux : `couleur`, `verres`, `rayon` (0,021 m), `avance` (0,012 m) | joueur (avatar) |
+| `coiffures` | coupes supplémentaires (`cheveux_<coupe>` : `.mhclo`, `triangles`), cachées sauf celle de l'avatar | joueur : `short01`, `short04`, `bob01`, `bob02`, `long01`, `afro01`, `ponytail01` |
+| `gestes` | ajoute `saut`, `non`, `oui`, `signe`, `danse` (posés par le script) | Lou |
+| `loin` | part des triangles de la version de loin | 0,25 (PNJ), 0,2 (joueur) |
+| `textures` | côté maximal des textures (px) | 512 (PNJ, Lou) ; 1 024 par défaut (joueur) |
+
+**Budgets et textures** (contrôlés par `tests/personnages.test.js`) : au plus 9 500 triangles vus par humain (une seule
+coupe, accessoires compris), version de loin au plus 2 500 (PNJ) et au plus le quart ; 53 os (squelette
+« game_engine » de MPFB, 64 au plus). Allègement par Decimate, poids des os gardés. Textures « détail » : la texture
+MakeHuman divisée par sa couleur moyenne (moyenne à 80 % de gris), multipliée par la couleur de la matière que le jeu
+change (apparences, avatar) ; cheveux en niveaux de gris adoucis (0,8 ± 60 %, une texture teinte ne colore plus les
+cheveux) ; transparence tout ou rien et couleurs sur 16 niveaux (PNG bien plus léger, rendu identique). Peau 1 024 px
+(512 PNJ) et costume 1 024 px en JPEG qualité 85, cheveux 512 px PNG, sourcils 256 px PNG, yeux 256 px, cartes de
+normales 512 (costume) et 256 (chaussures). Ni Draco, ni meshopt, ni KTX2 (la CSP interdit le wasm). Poids obtenus :
+joueur 2,3 Mo (huit coupes), PNJ 0,8 à 0,9 Mo, Lou 0,7 Mo.
+
+**Matières neutres** : ni métal, ni émission, ni occlusion cuite ; rugosité peau 0,6, cheveux 0,55, sourcils 0,7,
+yeux 0,3, chaussures 0,6, vêtements 0,85, chapeau, foulard, casquette et tablier 0,9, lunettes 0,4, verres 0,15.
+Cheveux et sourcils en transparence coupée (`alphaMode: MASK`). Une matière par pièce, mêmes noms pour tous les humains
+(`peau`, `cheveux`, `cheveux_<coupe>`, `sourcils`, `yeux`, `vetement`, `pantalon`, `chaussures`, `chapeau`,
+`casquette`, `foulard`, `tablier`, `lunettes`, `verres`, `sac`, `ombre-personnage`) : le jeu les teint et les cache par
+leur nom (pas de tiret dans un nom de pièce : le jeu lit la fin du nom des copies).
+
+**Animations** (30 images par seconde, `IPS` du script) : `marche` = CMU 07_12 (marche rapide), `course` = CMU 16_46
+(course légère, buste peu penché), reciblées par `outils/blender/mocap.py` (`CORRESPONDANCE` des os dans `humains.py`,
+mains qui suivent l'avant-bras) ; cycle entre deux passages de la cuisse gauche le plus en avant, boucle refermée, sans
+avancer, pieds au sol. `repos` (2 s) et `interaction` (1 s) posées ; gestes de Lou : saut 0,8 s, non 1 s, oui 0,7 s,
+signe 1,2 s, danse 2 s (les durées de `GESTES` de `src/logique/compagnon.js`). Vitesses du jeu : marche 2,2 m/s,
+course 4,6 m/s (`deplacement.js`), Lou × 1,2 et × 1,1. Vitesse de lecture = vitesse / (foulée / durée), bornée de
+0,3 à 2,5 (`cadence()`) : joueur 1,60 m en 0,87 s et 2,54 m en 0,67 s ; homme 1,84 et 2,93 m ; Lou 1,19 et 1,90 m.
+
+**Niveaux de détail** (`src/logique/personnages.js`) : version de loin au-delà de 30 m en cran « haute », 22 m
+« moyenne », 14 m « basse », 10 m « minimale », marge de 10 % (hystérésis) ; passants de loin en une matière unie
+(couleurs par sommet). Ne chargez que les modèles utiles (`modelesNecessaires()`) et gardez les modèles des PNJ hors
+de la scène (`estEnScene()`).
+
+**Apparences d'une ville** : `APPARENCES` (`src/logique/voyage.js`) donne à chaque costume d'époque son modèle
+(`modele`), ses couleurs par pièce et ses `accessoires` ; les passants prennent les `SILHOUETTES` de `vie.js`. Pour
+une autre ville : de nouvelles apparences (et au besoin un nouvel humain dans `humains.json`, avec un costume du pack),
+les mêmes captures et les mêmes budgets.
+
+**Avatar du joueur** (`src/logique/avatar3d.js`) : couleurs de peau, de cheveux et de tenue du catalogue de l'avatar
+(`api.avatar.couleurs()`), coupe → coiffure (rasés `short01`, courts `short02`, hérissés `short04`, frange `bob01`,
+mi-longs `bob02`, longs `long01`, bouclés `afro01`, chignon `ponytail01`), accessoire → lunettes (avec verres teintés
+pour les lunettes de soleil), chapeau, foulard ou casquette ; yeux, bouche et forme du visage ne sont pas repris (trop
+petits à la distance de la caméra). À plusieurs, le t-shirt garde la couleur du rang du joueur.
+
+**Mesurer** : sur un processeur graphique intégré (Intel UHD), jamais SwiftShader (voir « Mesurer » plus haut),
+1920 × 1080 en cran « haute » (objectif ≥ 50 i/s, 1 % le plus lent ≤ 33 ms) et téléphone approché (812 × 375,
+densité 3, cran « basse » : 30 i/s tenus, 1 % le plus lent ≤ 50 ms), avant et après, sur un parcours fixe. Chiffres de
+référence : README du jeu.
 
 ### Accessibilité du canvas (règle)
 

@@ -33,6 +33,7 @@ import { el } from './affichage/dom.js';
 import { annoncer } from './affichage/annonce.js';
 import { couleurTheme, eclaircir } from './affichage/theme.js';
 import { api, app, erreurs, etatLocal } from './etat.js';
+import { apparenceAvatar, couleurTenue } from './logique/avatar3d.js';
 import { ecranChargement } from './ecrans/chargement.js';
 import { ecranExploration } from './ecrans/exploration.js';
 import {
@@ -124,6 +125,23 @@ const jeu = {
         veille: veilleImmobile(), reste: null,
     },
 };
+/**
+ * Apparence 3D d'un avatar (#519, src/logique/avatar3d.js) : réglages ramenés au catalogue par le module `avatar` de
+ * la librairie ; null sans réglages (apparence par défaut).
+ */
+function apparenceDe(reglages) {
+    if (!reglages || !api.avatar) return null;
+    const r = api.avatar.reglagesDepuis(reglages);
+    return apparenceAvatar(r, api.avatar.couleurs(r));
+}
+/** Réglages de l'avatar du joueur ; `?avatar=<modèle>` (essais) pour un joueur qui n'en a pas. */
+const mesReglages = () => jeu.joueur?.avatarReglages ?? api.avatar?.CATALOGUE.modeles[etatLocal.avatarEssai] ?? null;
+/** Couleur du t-shirt : celle du rang à plusieurs, sinon la tenue de l'avatar, sinon celle du menu (#519). */
+const maTenue = () => couleurTenue(apparenceDe(mesReglages()), {
+    couleurRang: maCouleur() ? couleurTheme(`--nv-joueur-${maCouleur()}`) : null,
+    couleurMenu: couleurTheme(`--nv-joueur-${jeu.options.couleur}`),
+});
+
 /** Destination jouée : { rang, scene (plan du catalogue), titre, accueil, points } (src/logique/voyage.js). */
 const ici = () => jeu.voyage[jeu.destination];
 
@@ -248,6 +266,8 @@ const branchements = {
     voyage: () => jeu.voyage,
     limites: () => ici().scene.limites,
     avatar: () => jeu.joueur?.avatarReglages ?? null,
+    /** Apparence 3D de l'avatar d'un coéquipier (#519), ou null. */
+    apparence: (reglages) => apparenceDe(reglages),
     seul: () => chargerDestination(),
     /** La partie de voyage commence ou reprend, à la destination du groupe. */
     entrer: (rang) => {
@@ -293,7 +313,7 @@ const branchements = {
         jeu.ecran.noms([]);
         jeu.debrancherVoix?.();
         jeu.debrancherVoix = null;
-        jeu.monde.teindre(couleurTheme(`--nv-joueur-${jeu.options.couleur}`));
+        jeu.monde.teindre(maTenue());
         sauver();
         if (panneauOuvert()) return;
         avantPanneau();
@@ -382,8 +402,10 @@ async function chargerDestination() {
             sansVie: etatLocal.sansVie,
             perf: etatLocal.perf,
             ambiance: etatLocal.ambiance,
-            // À plusieurs, chacun a la couleur de son rang dans la partie (distincte jusqu'à 6) ; seul, celle du menu
-            couleur: couleurTheme(`--nv-joueur-${maCouleur() ?? jeu.options.couleur}`),
+            // À plusieurs, chacun a la couleur de son rang dans la partie (distincte jusqu'à 6) ; seul, celle de la tenue
+            // de son avatar, sinon celle du menu ; la tête de son avatar (#519)
+            couleur: maTenue(),
+            avatar: apparenceDe(mesReglages()),
             rang: monRang(),
             couleurs: couleursDuTheme(),
             scene: destination.scene,
@@ -479,7 +501,7 @@ function entrer(exploration, monde) {
     jeu.attendue = null;
     // `?debug` : état du personnage et de la caméra lisibles dans la console (recette, mesures)
     if (etatLocal.debug) {
-        window.worldtrip = { personnage: jeu.monde.etat, camera: jeu.commandes.camera, jeu };
+        window.worldtrip = { personnage: jeu.monde.etat, camera: jeu.commandes.camera, jeu, apparenceDe };
     }
 }
 

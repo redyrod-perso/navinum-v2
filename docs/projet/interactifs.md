@@ -1419,6 +1419,26 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   la scène (`ambiances`, `src/logique/ambiance.js`), choisies pour la recette par `?ambiance=`. Pas de KTX2 (gain trop
   faible pour le poids du décodeur). Manifeste 0.34.0. **Socle : rien.**
 
+- **Personnages réalistes, partie 1/3 (#519)** : le personnage low poly devient un humain **MakeHuman / MPFB**
+  (`outils/blender/humains.py`, réglages versionnés ; ressources CC0 du pack MakeHuman, captures de mouvement CMU pour
+  la marche et la course, reciblées par `outils/blender/mocap.py`), même noms de matières et d'animations (apparences,
+  accessoires de 1880 et couleur du joueur inchangés), matières PBR neutres sans éclairage cuit. Ressource hors du
+  build (`modeles/personnage.glb`, 1 Mo, `api.ressources.url()`), décrite par `src/personnages.json` ; marche et course
+  jouées à la vitesse du personnage (`cadence()`, pieds sans glissement). Licences : `LICENCE-GRAPHISMES.md` du jeu.
+  Tests : `tests/personnages.test.js`. Manifeste 0.29.0. **Socle : rien.**
+- **Personnages réalistes, partie 2/3 (#519)** : cinq humains générés par la même chaîne (`personnage` pour les
+  joueurs, `homme`, `femme`, `ancien` pour les PNJ et passants selon leur apparence, `compagnon` pour Lou, enfant de
+  1,2 m avec ses gestes) ; seuls les modèles utiles à la scène se chargent. **Niveaux de détail** : version de loin
+  (un quart des triangles) au-delà d'une distance par cran (30, 22, 14, 10 m), avec hystérésis ; passants de loin en
+  une matière unie (couleurs par sommet). Mesures sur l'Intel UHD intégré au niveau de la partie 1 ou mieux, téléphone
+  approché à 30 i/s. Tests : `tests/personnages.test.js`. Manifeste 0.30.0. **Socle : rien.**
+- **Personnages réalistes, partie 3/3 (#519)** : la tête de l'avatar du joueur (#404) sur son personnage 3D
+  (`src/logique/avatar3d.js`) : couleurs de peau et de cheveux, coupe (huit coiffures MakeHuman CC0), accessoire
+  (lunettes, lunettes de soleil, chapeau, foulard, casquette), tenue (seul ; à plusieurs, la couleur du rang) ; chaque
+  coéquipier avec son avatar (état partagé `avatars`), apparence par défaut sans réglages. Yeux et bouche non repris
+  (invisibles à la distance de la caméra). Essais : `?avatar=<modèle>`. Réglages de toute la chaîne :
+  `docs/projet/kit-developpeur.md`, « WorldTrip : décliner une ville ». Manifeste 0.31.0. **Socle et librairie : rien.**
+
 ### Emplacement des interactifs (#116)
 
 - **Hébergé par Navinum** : `public/interactifs/<id>/`, où `<id>` est l'**UUID de l'entité Interactif**, le même

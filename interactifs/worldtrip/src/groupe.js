@@ -42,14 +42,15 @@ const groupe = {
     envoiFin: Promise.resolve(null),
     /** Messages vocaux (`api.voix.pour(partie)`, une instance pour la partie), ou null. */
     voix: null,
-    /** Autres joueurs montrés à la dernière image : [{ nom, initiale, couleur, x, z, estompe }]. */
+    /** Autres joueurs montrés à la dernière image : [{ nom, initiale, couleur, x, z, estompe, apparence }]. */
     vus: [],
     couleurs: new Map(),
     minuteur: null,
     rebours: null,
     /**
-     * Branchements du jeu (main.js) : { destination(), voyage(), limites(), avatar(), seul(), entrer(rang), suivre(rang),
-     * equipe(), fin(message), mission(m), missionFinie(m), consignes(lignes), voix(etat), message(titre, texte) }.
+     * Branchements du jeu (main.js) : { destination(), voyage(), limites(), avatar(), apparence(reglages), seul(),
+     * entrer(rang), suivre(rang), equipe(), fin(message), mission(m), missionFinie(m), consignes(lignes), voix(etat),
+     * message(titre, texte) }.
      */
     jeu: null,
 };
@@ -360,7 +361,10 @@ export function autresJoueurs(maintenant) {
         if (m.moi || !autre || autre.destination !== ici) continue;
         const p = autre.suivi.position(maintenant);
         if (!p) continue;
-        groupe.vus.push({ ...p, nom: m.nom, initiale: m.initiale, couleur: teinteDuJoueur(m.couleur), rang: m.couleur, estompe: m.statut === 'parti' });
+        groupe.vus.push({
+            ...p, nom: m.nom, initiale: m.initiale, couleur: teinteDuJoueur(m.couleur), rang: m.couleur, estompe: m.statut === 'parti',
+            apparence: groupe.jeu.apparence?.(m.avatar) ?? null, // tête de son avatar (#519)
+        });
     }
     return groupe.vus;
 }
