@@ -10,12 +10,14 @@ export function estToucheMaj(code) {
 }
 
 /**
- * Raccourci d'une touche (KeyboardEvent), ou null : E (interagir), J (carnet), C (compagnon, #484), M (carte, #492), Échap (menu), et, seulement quand le focus
+ * Raccourci d'une touche (KeyboardEvent), ou null : E (interagir), J (carnet), C (compagnon, #484), M (carte, #492), Échap (menu), + et − (zoomAvant, zoomArriere, #517), et, seulement quand le focus
  * n'est sur aucun bouton (`focusLibre`), Entrée (interagir) et Tab (« Autour de moi ») ; Maj+Tab reste la navigation.
  * E, J, C et M sont lus par `key` (la lettre écrite, quelle que soit la disposition du clavier).
  */
 export function raccourciDe(e, focusLibre) {
     if (e.code === 'Escape') return 'menu';
+    const zoom = zoomDeTouche(e);
+    if (zoom) return zoom;
     if (e.code === 'Tab') return focusLibre && !e.shiftKey ? 'autour' : null;
     if (e.code === 'Enter' || e.code === 'NumpadEnter') return focusLibre ? 'interagir' : null;
     const lettre = (e.key ?? '').toLowerCase();
@@ -23,6 +25,16 @@ export function raccourciDe(e, focusLibre) {
     if (lettre === 'j') return 'carnet';
     if (lettre === 'c') return 'compagnon';
     if (lettre === 'm') return 'carte';
+    return null;
+}
+
+/**
+ * Zoom au clavier (#517) : + (ou =, la même touche sans Maj en QWERTY ; + du pavé numérique) avance, − (ou _, − du
+ * pavé) recule. Rend 'zoomAvant', 'zoomArriere' ou null. Ctrl/Cmd + et − restent le zoom du navigateur (filtrés avant).
+ */
+export function zoomDeTouche(e) {
+    if (e.code === 'NumpadAdd' || e.key === '+' || e.key === '=') return 'zoomAvant';
+    if (e.code === 'NumpadSubtract' || e.key === '-' || e.key === '_' || e.key === '−') return 'zoomArriere';
     return null;
 }
 
@@ -35,7 +47,70 @@ export function facteurPincement(ecartAvant, ecartApres) {
     return ecartAvant / ecartApres;
 }
 
-/** Molette (WheelEvent.deltaY, en pixels) → facteur de recul : vers soi on recule, vers l'écran on avance. */
-export function facteurMolette(deltaY) {
-    return Math.exp(Math.max(-200, Math.min(200, deltaY)) * 0.0015);
+/** Un seul événement de molette ne recule ou n'avance pas de plus de 50 % (souris à crans rapides, pages). */
+const ECART_MOLETTE = 0.4;
+
+/**
+ * Molette ou pavé tactile (WheelEvent) → facteur de recul : vers soi on recule, vers l'écran on avance.
+ * - `deltaMode` : pixels (0), lignes (1, Firefox : ×16) ou pages (2 : ×400) ;
+ * - pincement au pavé tactile : arrive avec `ctrlKey` (Chrome, Safari, Firefox) et de tout petits `deltaY`, d'où un
+ *   gain plus fort (#517) ; le défilement à deux doigts, lui, arrive sans `ctrlKey`, par petits pas.
+ * Un cran de molette (100 px) recule d'environ 22 % ; le lissage (camera.js, lisserZoom) adoucit les crans.
+ */
+export function facteurMolette({ deltaY = 0, deltaMode = 0, ctrlKey = false } = {}) {
+    const pixels = deltaY * (deltaMode === 1 ? 16 : deltaMode === 2 ? 400 : 1);
+    const gain = ctrlKey ? 0.01 : 0.002;
+    return Math.exp(Math.max(-ECART_MOLETTE, Math.min(ECART_MOLETTE, pixels * gain)));
+}
+
+/**
+ * Gestes sur la scène (#517), sans DOM : un doigt (ou la souris) tourne la caméra, deux doigts pincent pour zoomer.
+ * Le joystick commun est hors de la scène : ses doigts n'arrivent jamais ici, si bien qu'on peut pincer la scène
+ * pendant qu'on le tient (un doigt sur le joystick, deux sur la scène). Les doigts sont suivis par `pointerId` ;
+ * au-delà de deux, seuls les deux premiers posés comptent. Quand un doigt se lève, l'autre reprend la rotation sans
+ * saut (sa position est suivie pendant le pincement).
+ * Rend { appui(id, x, y), glisse(id, x, y) → { tourner: { dx, dy } } | { zoom: facteur } | null, fin(id), vider(),
+ * nombre() }.
+ */
+export function gestesScene() {
+    const doigts = new Map();
+    let ecart = null;
+    const ecartDesDoigts = () => {
+        if (doigts.size < 2) return null;
+        const [a, b] = doigts.values();
+        return Math.hypot(a.x - b.x, a.y - b.y);
+    };
+    return {
+        appui(id, x, y) {
+            doigts.set(id, { x, y });
+            ecart = ecartDesDoigts();
+        },
+        glisse(id, x, y) {
+            const p = doigts.get(id);
+            if (!p) return null;
+            const dx = x - p.x;
+            const dy = y - p.y;
+            p.x = x;
+            p.y = y;
+            const maintenant = ecartDesDoigts();
+            if (maintenant !== null) {
+                const [a, b] = doigts.keys();
+                if (id !== a && id !== b) return null; // un troisième doigt ne fait rien
+                const facteur = facteurPincement(ecart, maintenant);
+                ecart = maintenant;
+                return { zoom: facteur };
+            }
+            return dx || dy ? { tourner: { dx, dy } } : null;
+        },
+        fin(id) {
+            if (!doigts.delete(id)) return false;
+            ecart = ecartDesDoigts();
+            return true;
+        },
+        vider() {
+            doigts.clear();
+            ecart = null;
+        },
+        nombre: () => doigts.size,
+    };
 }

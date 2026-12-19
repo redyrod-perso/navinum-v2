@@ -23,7 +23,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 
 import { obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
-import { lisserRecul, placerCamera, reculLibre, visee, directionRecul } from '../logique/camera.js';
+import { lisserRecul, lisserZoom, placerCamera, reculLibre, tangageVue, visee, directionRecul } from '../logique/camera.js';
 import { niveauEchelle, plafondIps, surveillerDebit } from '../logique/qualite.js';
 import { angleVers } from '../logique/proximite.js';
 import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../logique/trajet.js';
@@ -509,6 +509,8 @@ export async function creerMonde(canvas, {
         lou.racine.position.set(lou.etat.x, sol(lou.etat.x, lou.etat.z), lou.etat.z);
     }
     let recul = 5;
+    /** Recul voulu par le joueur, lissé (#517) : la molette et le pincement par à-coups donnent un zoom fluide. */
+    let zoom = 5;
     let commandes = null;
     let reglagesCamera = null;
     let derniere = null;
@@ -522,8 +524,11 @@ export async function creerMonde(canvas, {
         etat.y = traversee ? PONT : sol(etat.x, etat.z);
         racine.position.set(etat.x, etat.y, etat.z);
         racine.rotation.y = etat.angle;
-        const cam = reglagesCamera.etat();
-        const voulu = reculLibre(visee(etat), directionRecul(cam), cam.distance, obstaclesCamera);
+        const joueur = reglagesCamera.etat();
+        zoom = lisserZoom(zoom, joueur.distance, precedente ?? 0, { reduit: mouvementsReduits });
+        // Plus on recule, plus la caméra monte (vue d'ensemble plongeante au recul maximal)
+        const cam = { ...joueur, tangage: tangageVue(joueur.tangage, zoom) };
+        const voulu = reculLibre(visee(etat), directionRecul(cam), zoom, obstaclesCamera);
         recul = lisserRecul(recul, voulu, precedente ?? 0, { reduit: mouvementsReduits });
         const { position, cible } = placerCamera(etat, cam, recul);
         camera.position.set(position.x, position.y, position.z);
@@ -645,6 +650,7 @@ export async function creerMonde(canvas, {
             commandes = sourceCommandes;
             reglagesCamera = cameraJoueur;
             recul = cameraJoueur.etat().distance;
+            zoom = recul;
             jouer('repos');
             placer();
             engine.resize();

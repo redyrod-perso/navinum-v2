@@ -14,7 +14,7 @@ export const AIDE_CLAVIER = [
     ['ZQSD, WASD ou flèches', 'se déplacer'],
     ['Maj', 'courir'],
     ['Souris, bouton enfoncé', 'tourner la caméra'],
-    ['Molette', 'zoomer'],
+    ['Molette, pincer au pavé tactile, + et −', 'zoomer (de tout près à la vue d’ensemble)'],
     ['E ou Entrée', 'parler, examiner'],
     ['J', 'carnet de voyage'],
     ['Tab', 'autour de moi'],
@@ -24,7 +24,7 @@ export const AIDE_CLAVIER = [
 export const AIDE_TACTILE = [
     ['Joystick en bas à droite', 'se déplacer (à fond : courir)'],
     ['Glisser sur la scène', 'tourner la caméra'],
-    ['Pincer', 'zoomer'],
+    ['Pincer, ou boutons + et − à droite', 'zoomer (même joystick tenu)'],
     ['Bouton en bas à gauche', 'parler, examiner'],
 ];
 

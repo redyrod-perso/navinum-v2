@@ -13,7 +13,7 @@ import { boutonCompagnon, bulleCompagnon } from './compagnon.js';
 
 /**
  * Construit l'écran de `destination` (src/logique/voyage.js : son titre ; le texte de sa scène, plan.json, est le nom
- * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir(), compagnon(), carte() }. `compagnon` (#484) : { nom }
+ * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir(), compagnon(), carte(), zoomer(sens) (boutons + / −, #517) }. `compagnon` (#484) : { nom }
  * du compagnon de voyage, ou null (absent : ni bouton ni bulle). `mini` (#492) : mini-carte d'une grande scène
  * (src/ecrans/carte.js, miniCarte()), ou null.
  * Rend { racine, canvas, zone, joystick, ips, voix, compteur(texte), action(point, texte), reperes(liste), mission(bandeau),
@@ -27,9 +27,17 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const calque = el('div', { class: 'wt-reperes', 'aria-hidden': 'true' });
     const ips = etatLocal.afficherIps ? el('p', { class: 'wt-ips', 'aria-hidden': 'true' }, '…') : null;
     const touches = el('p', { class: 'wt-touches nv-petit' },
-        'ZQSD : se déplacer · Maj : courir · souris : caméra · E : interagir · J : carnet · Tab : autour de moi'
+        'ZQSD : se déplacer · Maj : courir · souris : caméra · molette, + − : zoom · E : interagir · J : carnet · Tab : autour de moi'
         + `${compagnon ? ` · C : ${compagnon.nom}` : ''}${mini ? ' · M : carte' : ''} · Échap : menu`);
     const compteur = el('p', { class: 'wt-hud__compteur' });
+    // Zoom de la caméra (#517) : pour qui ne pince pas ; boutons discrets à droite, à mi-hauteur (hors du joystick,
+    // des boutons du HUD et de la mini-carte). Pas de focus au clic : les raccourcis de la scène restent actifs.
+    const boutonZoom = (texte, nom, sens, touche) => el('button', {
+        type: 'button', class: 'nv-bouton wt-hud__bouton wt-zooms__bouton', 'aria-label': nom, title: nom, 'aria-keyshortcuts': touche,
+        onpointerdown: (e) => e.preventDefault(), onclick: () => actions.zoomer?.(sens),
+    }, texte);
+    const zooms = el('div', { class: 'wt-zooms', role: 'group', 'aria-label': 'Zoom de la caméra' },
+        boutonZoom('+', 'Rapprocher la caméra (+)', -1, '+'), boutonZoom('−', 'Éloigner la caméra (−)', 1, '-'));
     const bouton = (texte, onclick, raccourci) => el('button', {
         type: 'button', class: 'nv-bouton wt-hud__bouton', onclick, 'aria-keyshortcuts': raccourci,
     }, texte);
@@ -101,6 +109,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         traversee,
         zoneVoix,
         mini?.noeud,
+        zooms,
         joystick,
         touches);
 
