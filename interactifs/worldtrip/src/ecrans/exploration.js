@@ -12,6 +12,7 @@
 import { el } from '../affichage/dom.js';
 import { icone } from '../affichage/icones.js';
 import { etatLocal } from '../etat.js';
+import { rappelPendantTraversee } from '../logique/ferry.js';
 import { echelleRepere, texteDistance } from '../logique/proximite.js';
 import { gainsDuScore } from '../logique/score.js';
 import { boutonCompagnon, bulleCompagnon } from './compagnon.js';
@@ -44,11 +45,17 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const boutonTouches = el('button', {
         type: 'button', class: 'nv-bouton wt-hud__bouton wt-touches__bouton', 'aria-expanded': String(touchesOuvertes),
         'aria-controls': 'wt-touches-liste', onpointerdown: (e) => e.preventDefault(), onclick: () => {
-            listeTouches.hidden = !listeTouches.hidden;
-            boutonTouches.setAttribute('aria-expanded', String(!listeTouches.hidden));
+            rappel.replie = false; // le choix du joueur l'emporte sur le repli de la traversée
+            montrerTouches(listeTouches.hidden);
         },
     }, icone('touches'), 'Touches');
     const touches = el('div', { class: 'wt-touches' }, boutonTouches, listeTouches);
+    const montrerTouches = (ouvert) => {
+        listeTouches.hidden = !ouvert;
+        boutonTouches.setAttribute('aria-expanded', String(ouvert));
+    };
+    /** Rappel replié le temps d'une traversée (src/logique/ferry.js, rappelPendantTraversee()). */
+    let rappel = { ouvert: touchesOuvertes, replie: false, enCours: false };
     // Capsule des compteurs (#513) : icône + nombre, façon arcade ; le texte lu (« Objets : 3 sur 6 ») est caché à l'œil
     const compteur = (cle, nom) => {
         const nombre = el('span', { class: 'wt-score__nombre' });
@@ -386,6 +393,9 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         /** Traversée en ferry-boat (#492) : { texte, passer() } ; null : cachée. */
         traversee(etat) {
             traversee.hidden = !etat;
+            // Le rappel des touches déplié recouvrait le panneau sur ordinateur : replié pendant la traversée
+            rappel = rappelPendantTraversee({ ...rappel, ouvert: !listeTouches.hidden }, Boolean(etat));
+            if (rappel.ouvert === listeTouches.hidden) montrerTouches(rappel.ouvert);
             surPasser = etat?.passer ?? null;
             if (etat && texteTraversee.textContent !== etat.texte) texteTraversee.textContent = etat.texte;
         },

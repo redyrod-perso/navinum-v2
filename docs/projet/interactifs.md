@@ -1438,6 +1438,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   coéquipier avec son avatar (état partagé `avatars`), apparence par défaut sans réglages. Yeux et bouche non repris
   (invisibles à la distance de la caméra). Essais : `?avatar=<modèle>`. Réglages de toute la chaîne :
   `docs/projet/kit-developpeur.md`, « WorldTrip : décliner une ville ». Manifeste 0.31.0. **Socle et librairie : rien.**
+- **Recette du Sprint 17** : sur ordinateur, le rappel des touches déplié se replie le temps d'une traversée du
+  ferry-boat (il recouvrait le panneau « Passer la traversée »), puis se rouvre (`rappelPendantTraversee()`,
+  `tests/ferry.test.js`). Ressources de Marseille régénérées une fois après les fusions (terrains, modèles, carte,
+  humains), à publier au déploiement. Manifeste 0.35.0. **Socle : rien.**
 
 ### Emplacement des interactifs (#116)
 

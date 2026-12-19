@@ -1283,6 +1283,19 @@ la partie 3.
   avec ou sans verres teintés, deux coéquipiers différents, réglages abîmés, couleur du t-shirt seul et à plusieurs) ;
   `tests/personnages.test.js` (budget : une seule coupe vue). Manifeste **0.31.0**. Socle et librairie : rien.
 
+## Recette du Sprint 17 : fusion des tickets #512 à #521
+
+- **Rappel des touches pendant la traversée** (ordinateur) : déplié, il recouvrait en partie le panneau « Passer la
+  traversée » (vu en #521, depuis #513). Il se replie au départ du ferry-boat et se rouvre à l'arrivée s'il était
+  déplié (`rappelPendantTraversee()` de `src/logique/ferry.js`, appelée par l'écran à chaque image, qui ne réagit
+  qu'au départ et à l'arrivée) ; rouvert par le joueur en cours de route, il passe sous le panneau (`z-index`).
+  Test : `tests/ferry.test.js`. Téléphone : inchangé (pas de rappel des touches).
+- **Ressources régénérées une fois** après la fusion des tickets (le relief de #512 et les bords des quais de #514
+  changent tous deux le terrain Q1 ; bateaux retirés de #516, matières de #520, humains de #519) : modèles et terrains
+  (`blender -b -P outils/blender/marseille.py`, `python3 outils/ign/terrain.py` et `--fixture`), plan de la carte
+  (`carte.py`), humains (`humains.py`), puis `bin/publier-ressources interactifs/worldtrip`. **À publier en prod au
+  déploiement**. Manifeste **0.35.0**.
+
 ## Organisation
 
 ```text

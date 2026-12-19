@@ -166,3 +166,16 @@ export function toitDuBateau(bateau, toit = TENDELET) {
         polygone: coins,
     };
 }
+
+/**
+ * Rappel des touches pendant une traversée (ordinateur) : `rappel` = { ouvert, replie, enCours } (rappel déplié ;
+ * replié par la traversée ; traversée affichée à l'image précédente) ; `enCours` : une traversée est affichée (l'écran
+ * est rafraîchi à chaque image). Rend le nouvel état. Au départ, un rappel déplié se replie, sinon il recouvre en
+ * partie le panneau « Passer la traversée » ; à l'arrivée, il se rouvre s'il a été replié ainsi. Entre les deux, rien
+ * ne change : le joueur peut le rouvrir (le panneau reste au-dessus, styles.css) ou le refermer (`replie` remis à faux).
+ */
+export function rappelPendantTraversee(rappel, enCours) {
+    if (enCours && !rappel.enCours) return { ouvert: false, replie: rappel.ouvert, enCours: true };
+    if (!enCours && rappel.enCours) return { ouvert: rappel.ouvert || rappel.replie, replie: false, enCours: false };
+    return rappel;
+}

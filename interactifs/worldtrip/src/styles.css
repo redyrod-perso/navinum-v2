@@ -261,8 +261,9 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     }
 }
 .wt-ferme__carte { min-height: 44px; }
-/* Traversée en ferry-boat (#492) : même place que la bulle d'un quartier fermé (les deux ne vont pas ensemble) */
-.wt-traversee { border-color: var(--nv-turquoise); }
+/* Traversée en ferry-boat (#492) : même place que la bulle d'un quartier fermé (les deux ne vont pas ensemble) ;
+   au-dessus du rappel des touches s'il est rouvert pendant la traversée (z-index 2) */
+.wt-traversee { z-index: 2; border-color: var(--nv-turquoise); }
 .wt-traversee__texte { margin: 0 0 var(--nv-esp-2); font-variant-numeric: tabular-nums; }
 .wt-traversee__passer { min-height: 44px; }
 .wt-quartier {

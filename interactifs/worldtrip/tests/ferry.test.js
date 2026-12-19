@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     DUREE_MAX, DUREE_MIN, DUREE_TRAVERSEE, aBord, avancement, enFace, lireFerry, pointsDuFerry, positionBateau,
-    resteTraversee, traversee, traverseePermise,
+    resteTraversee, traversee, traverseePermise, rappelPendantTraversee,
 } from '../src/logique/ferry.js';
 import { libelle, verbe } from '../src/ecrans/interactions.js';
 import { libre, RAYON } from '../src/logique/deplacement.js';
@@ -245,4 +245,24 @@ test('Marseille : la route du ferry-boat, dans les deux sens et à quai, ne coup
     for (const depuis of ['hotel-de-ville', 'place-aux-huiles']) {
         assert.deepEqual(bateauxSurLaRoute(traversee(ferry, depuis), bateaux), [], depuis);
     }
+});
+
+test('traversée : le rappel des touches déplié se replie au départ et se rouvre à l’arrivée (panneau lisible)', () => {
+    // Écran rafraîchi à chaque image : l'état ne change qu'au départ et à l'arrivée
+    let r = { ouvert: true, replie: false, enCours: false };
+    r = rappelPendantTraversee(r, true);
+    assert.deepEqual(r, { ouvert: false, replie: true, enCours: true });
+    assert.deepEqual(rappelPendantTraversee(r, true), r, 'replié pendant toute la traversée');
+    assert.deepEqual(rappelPendantTraversee(r, false), { ouvert: true, replie: false, enCours: false });
+    // Rappel replié par le joueur : il le reste
+    const ferme = { ouvert: false, replie: false, enCours: false };
+    assert.equal(rappelPendantTraversee(rappelPendantTraversee(ferme, true), false).ouvert, false);
+    // Le joueur le rouvre pendant la traversée : l'image suivante ne le referme pas, il reste ouvert à l'arrivée
+    const rouvert = { ...rappelPendantTraversee({ ouvert: true, replie: false, enCours: false }, true), ouvert: true, replie: false };
+    assert.equal(rappelPendantTraversee(rouvert, true).ouvert, true);
+    assert.equal(rappelPendantTraversee(rouvert, false).ouvert, true);
+    // Le joueur le referme après l'avoir rouvert : il reste fermé à l'arrivée
+    assert.equal(rappelPendantTraversee({ ouvert: false, replie: false, enCours: true }, false).ouvert, false);
+    // Sans traversée, rien ne bouge
+    assert.deepEqual(rappelPendantTraversee(ferme, false), ferme);
 });
