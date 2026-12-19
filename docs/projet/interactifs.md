@@ -1141,6 +1141,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   Entrée laissée aux raccourcis du jeu) ; joystick fixe en bas à droite, hors de la scène, masqué pendant un
   panneau ; glisser n'importe où sur la scène tourne la caméra (avant : joystick sous le pouce dans la moitié gauche).
   Bouton d'action en bas à gauche au toucher ; HUD entre les coins Navinum.
+- **Courir** (0.25.2, #515) : Maj au clavier ; au toucher, joystick poussé au-delà de 0,6 d'intensité (bouton presque
+  à son arrêt), course à pleine vitesse (4,6 m/s contre 2,2 m/s en marche, animation `course`). Avant, l'intensité 1
+  du clavier dépassait le seuil du joystick (0,95) : on courait toujours à l'ordinateur, et jamais au doigt sans sortir
+  du joystick. Décision dans `allureDemandee()` (`src/logique/commandes.js`), testée. Socle : rien.
 
 - **Partie 1/2** : scène du marché et personnage en `.glb` construits par des scripts Blender
   (`outils/blender/`), caméra à la 3e personne qui ne passe jamais derrière un mur, commandes clavier, souris et

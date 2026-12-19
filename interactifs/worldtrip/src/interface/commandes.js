@@ -3,14 +3,14 @@
  * seulement l'écoute des événements du DOM.
  *
  * - Déplacement : les commandes communes de Navinum (`api.commandes`, #427) : ZQSD, WASD ou flèches au clavier,
- *   joystick translucide fixe en bas à droite sur un écran tactile (joystick poussé à fond : courir).
+ *   joystick translucide fixe en bas à droite sur un écran tactile (bouton poussé au bord : courir, #515).
  * - Clavier, en plus : Maj (gauche ou droite) pour courir ; raccourcis E ou Entrée (interagir), J (carnet), Tab
  *   (« Autour de moi »), Échap (menu), seulement quand aucun panneau n'est ouvert et qu'aucun bouton n'a le focus : Tab
  *   et Entrée gardent leur rôle dans les panneaux et sur les boutons.
  * - Souris : bouton enfoncé et glisser sur la scène pour tourner la caméra, molette pour le zoom.
  * - Tactile : glisser sur la scène tourne la caméra ; deux doigts qui pincent zooment.
  */
-import { estToucheMaj, facteurMolette, facteurPincement, raccourciDe, SEUIL_COURSE_JOYSTICK } from '../logique/commandes.js';
+import { allureDemandee, estToucheMaj, facteurMolette, facteurPincement, raccourciDe } from '../logique/commandes.js';
 import { orbiter, zoomer } from '../logique/camera.js';
 
 /** Une saisie, une liste ou un panneau a le focus : ses touches lui reviennent. */
@@ -20,14 +20,17 @@ function focusSurUneSaisie(cible) {
 
 /**
  * Écoute les commandes sur la zone de jeu `zone` (le canvas et ce qui le recouvre). `deplacement` : les commandes
- * communes (`api.commandes.ecouter(...)`, joystick compris) ; `camera` : réglage de départ ; `options()` rend
+ * communes (`api.commandes.ecouter(...)`, joystick compris) ; `joystick` : l'élément du joystick donné à la librairie
+ * (son toucher dit que la direction vient du doigt et non du clavier, #515) ; `camera` : réglage de départ ; `options()` rend
  * { sensibilite, inverser } (réglages du menu) ; `actif()` dit si le jeu accepte les commandes (aucun panneau ouvert) ;
  * `raccourcis` : { interagir, carnet, autour, menu }, fonctions appelées par E ou Entrée, J, Tab et Échap.
  * Rend { direction(), course(), camera: { etat() }, relacher(), arreter() }.
  */
-export function ecouterCommandes({ zone, deplacement, camera, options = () => ({}), actif = () => true, raccourcis = {} }) {
+export function ecouterCommandes({ zone, deplacement, joystick = null, camera, options = () => ({}), actif = () => true, raccourcis = {} }) {
     /** Touches Maj enfoncées (ShiftLeft, ShiftRight), suivies par keydown et keyup. */
     const maj = new Set();
+    /** Doigt posé sur le joystick (pointerId), ou null : la direction vient alors du clavier. */
+    let doigtJoystick = null;
     let cam = { ...camera };
     /** Doigts ou souris posés sur la scène (caméra) : id → { x, y } */
     const pointeurs = new Map();
@@ -53,6 +56,7 @@ export function ecouterCommandes({ zone, deplacement, camera, options = () => ({
     }
     function toutRelacher() {
         maj.clear();
+        doigtJoystick = null;
         for (const id of [...pointeurs.keys()]) finPointeur({ pointerId: id });
     }
 
@@ -98,6 +102,13 @@ export function ecouterCommandes({ zone, deplacement, camera, options = () => ({
         e.preventDefault();
     }
 
+    const surJoystick = (e) => { doigtJoystick = e.pointerId; };
+    const finJoystick = (e) => { if (e.pointerId === doigtJoystick) doigtJoystick = null; };
+    joystick?.addEventListener('pointerdown', surJoystick);
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) joystick?.addEventListener(type, finJoystick);
+    /** Direction et allure de l'image : Maj au clavier, seuil au joystick (src/logique/commandes.js). */
+    const demande = () => allureDemandee(deplacement.direction(), { maj: maj.size > 0, joystick: doigtJoystick !== null });
+
     window.addEventListener('keydown', surTouche);
     window.addEventListener('keyup', surRelache);
     window.addEventListener('blur', toutRelacher);
@@ -111,10 +122,11 @@ export function ecouterCommandes({ zone, deplacement, camera, options = () => ({
     return {
         /** { x, y, intensite } à l'écran (y vers le bas) : joystick tenu, sinon clavier ; immobile panneau ouvert. */
         direction() {
-            return deplacement.direction();
+            return demande().direction;
         },
+        /** Courir : Maj au clavier, joystick poussé au-delà du seuil au doigt. */
         course() {
-            return maj.size > 0 || deplacement.direction().intensite >= SEUIL_COURSE_JOYSTICK;
+            return demande().course;
         },
         camera: { etat: () => cam },
         /** Un panneau s'ouvre : Maj et doigts sur la caméra relâchés (le déplacement s'arrête seul, `actif()` étant faux). */
@@ -124,6 +136,8 @@ export function ecouterCommandes({ zone, deplacement, camera, options = () => ({
             window.removeEventListener('keydown', surTouche);
             window.removeEventListener('keyup', surRelache);
             window.removeEventListener('blur', toutRelacher);
+            joystick?.removeEventListener('pointerdown', surJoystick);
+            for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) joystick?.removeEventListener(type, finJoystick);
         },
     };
 }
