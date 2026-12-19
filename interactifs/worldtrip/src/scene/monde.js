@@ -46,6 +46,7 @@ import {
 import { creerVie } from './vie.js';
 import { cadence, distanceDetail, estEnScene, modeleDe, modelesNecessaires, niveauDetail } from '../logique/personnages.js';
 import { SILHOUETTES } from '../logique/vie.js';
+import { estCoiffure, pieceDuJoueur, teinteAvatar } from '../logique/avatar3d.js';
 import PERSONNAGES from '../personnages.json';
 
 const MODELES = ['modeles/objets.glb'];
@@ -77,7 +78,7 @@ const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
  * obstacles pour le personnage, entrées barrées (couleur `couleurs.barriere`) ; `fermerQuartiers()` les change.
  */
 export async function creerMonde(canvas, {
-    mobile, reduit, qualite, sansVie = false, couleur, couleurs = {}, scene: planDeBase, points = [], ramasses = [], rang = 0, compagnon = null,
+    mobile, reduit, qualite, sansVie = false, couleur, avatar = null, couleurs = {}, scene: planDeBase, points = [], ramasses = [], rang = 0, compagnon = null,
     ressource, onProgres, onQualite, onIps, onImage, onCompagnon, onQuartier, fermes: fermesDeDepart = [],
 }) {
     const quartiers = lireQuartiers(planDeBase);
@@ -317,14 +318,30 @@ export async function creerMonde(canvas, {
     /** Traversée en cours : { tr (traversee()), debut (ms), fin() } ; le personnage et le compagnon sont à bord. */
     let traversee = null;
 
+    // Tête de l'avatar (#519, partie 3, src/logique/avatar3d.js) : peau, cheveux et sourcils à ses couleurs (sinon
+    // celles du modèle, gardées avant toute teinte : les coéquipiers sont des copies du personnage du joueur), sa coupe
+    // et ses accessoires seuls visibles. `nom(m)` : matière d'un maillage (préfixe des copies ôté).
+    const teintesModele = new Map(perso.materials.map((m) => [m.name, m.albedoColor.clone()]));
+    const teindreAvatar = (maillages, apparence, nom) => {
+        for (const m of maillages) {
+            const matiere = m.material && nom(m);
+            if (!matiere || !(estCoiffure(matiere) || ['peau', 'sourcils'].includes(matiere))) continue;
+            const rgb = teinteAvatar(apparence, matiere);
+            if (rgb) m.material.albedoColor = lineaire(rgb);
+            else if (teintesModele.has(matiere)) m.material.albedoColor = teintesModele.get(matiere).clone();
+        }
+    };
+
     // Personnage du joueur : racine glTF déplacée par le jeu, t-shirt à sa couleur, animations par allure
     const racine = perso.meshes[0];
     racine.rotationQuaternion = null;
     for (const m of perso.meshes) {
         m.isPickable = false;
-        // Ni chapeau ni tablier (#493), ni la version allégée (#519 : le joueur est toujours près de la caméra)
-        if (m.material) m.setEnabled(pieceVisible(null, m.material.name) && !estLoin(m));
+        // Sa coupe et ses accessoires (#519), jamais le tablier (#493), ni la version allégée (le joueur est toujours
+        // près de la caméra)
+        if (m.material) m.setEnabled(pieceDuJoueur(avatar, m.material.name) && !estLoin(m));
     }
+    teindreAvatar(perso.meshes, avatar, (m) => m.material.name);
     const vetement = perso.materials.find((m) => m.name === 'vetement');
     const teindre = (rgb) => { if (vetement && rgb) vetement.albedoColor = lineaire(rgb); };
     teindre(couleur);
@@ -348,7 +365,8 @@ export async function creerMonde(canvas, {
     // créée à sa première position, placée à chaque image par la source donnée par le jeu (positions interpolées)
     const autres = new Map();
     let sourceAutres = null;
-    const autre = (nom, rgb) => {
+    const nomCopie = (m) => m.material?.name.split('-').pop();
+    const autre = (nom, rgb, apparence) => {
         if (!autres.has(nom)) {
             const copie = perso.instantiateModelsToScene((n) => `autre-${autres.size}-${n}`, true);
             const racineAutre = copie.rootNodes[0];
@@ -358,17 +376,27 @@ export async function creerMonde(canvas, {
                 m.isPickable = false;
                 if (m.material?.name.split('-').pop() === 'vetement' && rgb) m.material.albedoColor = lineaire(rgb);
             }
-            detaillable(racineAutre, (m) => Boolean(m.material) && pieceVisible(null, m.material.name.split('-').pop()));
-            const groupes = Object.fromEntries(copie.animationGroups.map((g) => [g.name.split('-').pop(), g]));
+            // Son avatar (#519) : relu à chaque image, il peut arriver après sa première position (état partagé)
+            const a = { racine: racineAutre, maillages, groupes: null, allure: null, estompe: false, apparence: null, cle: 'null' };
+            a.detail = detaillable(racineAutre, (m) => Boolean(m.material) && pieceDuJoueur(a.apparence, nomCopie(m)));
+            a.groupes = Object.fromEntries(copie.animationGroups.map((g) => [g.name.split('-').pop(), g]));
             for (const g of copie.animationGroups) g.stop();
-            autres.set(nom, { racine: racineAutre, maillages, groupes, allure: null, estompe: false });
+            autres.set(nom, a);
         }
-        return autres.get(nom);
+        const a = autres.get(nom);
+        const cle = JSON.stringify(apparence ?? null);
+        if (cle !== a.cle) {
+            a.cle = cle;
+            a.apparence = apparence ?? null;
+            teindreAvatar(a.maillages, a.apparence, nomCopie);
+            montrerNiveau(a.detail, a.detail.niveau ?? 'detail');
+        }
+        return a;
     };
     const placerAutres = (maintenant) => {
         const vus = new Set();
         for (const p of sourceAutres?.(maintenant) ?? []) {
-            const a = autre(p.nom, p.couleur);
+            const a = autre(p.nom, p.couleur, p.apparence);
             vus.add(p.nom);
             a.racine.setEnabled(true);
             a.racine.position.set(p.x, sol(p.x, p.z), p.z);

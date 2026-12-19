@@ -99,18 +99,30 @@ def figer(obj, budget=None):
     return obj
 
 
-def image_detail(source, taille, nom, alpha=False):
+def image_detail(source, taille, nom, alpha=False, gris=False):
     """
     Texture « détail » : la texture source réduite, divisée par sa couleur moyenne (moyenne → 80 % de gris), pour que
     la couleur vienne du facteur de la matière. `alpha` : garde la transparence (cheveux, sourcils), PNG ; sinon JPEG.
+    `gris` (cheveux) : seulement la luminosité, contraste adouci (0,8 ± 60 % de l'écart à la moyenne, entre 0,35 et 1) :
+    une texture teinte ou en dégradé (pointes rouges de `long01`) ne colore plus des cheveux que l'avatar veut blonds.
     """
     img = bpy.data.images.load(source)
     img.scale(taille, taille)
     px = np.array(img.pixels[:], dtype=np.float32).reshape(taille, taille, 4)
     pleins = px[..., 3] > 0.5 if alpha else np.ones(px.shape[:2], bool)
     moyenne = px[pleins][:, :3].mean(axis=0)
-    px[..., :3] = np.clip(px[..., :3] / np.maximum(moyenne, 1e-3) * 0.8, 0, 1)
-    if not alpha:
+    if gris:
+        lum = px[..., :3] @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+        px[..., :3] = np.clip(0.8 + 0.6 * (lum / max(float(lum[pleins].mean()), 1e-3) - 1), 0.35, 1)[..., None]
+    else:
+        px[..., :3] = np.clip(px[..., :3] / np.maximum(moyenne, 1e-3) * 0.8, 0, 1)
+    if alpha:
+        # Poids (#519, partie 3) : transparence tout ou rien (le jeu la coupe à 50 % de toute façon), texels
+        # transparents unis et couleurs sur 16 niveaux : le PNG se compresse plusieurs fois mieux, rendu identique
+        px[..., 3] = pleins
+        px[~pleins, :3] = 0.8
+        px[..., :3] = np.round(px[..., :3] * 15) / 15
+    else:
         px[..., 3] = 1
     sortie = bpy.data.images.new(nom, taille, taille, alpha=alpha)
     sortie.pixels[:] = px.ravel()
@@ -275,6 +287,50 @@ def coquille(source, garder, epaisseur, nom):
     return copie
 
 
+def anneau(bm, centre, rayon, epaisseur, n=14, m=4):
+    """Tore de `rayon` m (tube de `epaisseur` m) dans le plan XZ (face à l'axe Y), autour de `centre`."""
+    grille = [[bm.verts.new(centre + Vector(((rayon + epaisseur * math.cos(b)) * math.cos(a), epaisseur * math.sin(b),
+                                              (rayon + epaisseur * math.cos(b)) * math.sin(a))))
+               for b in (2 * math.pi * j / m for j in range(m))] for a in (2 * math.pi * i / n for i in range(n))]
+    for i in range(n):
+        for j in range(m):
+            bm.faces.new((grille[i][j], grille[(i + 1) % n][j], grille[(i + 1) % n][(j + 1) % m], grille[i][(j + 1) % m]))
+
+
+def barre(bm, a, b, epaisseur):
+    """Boîte fine de `a` à `b` (branches et pont des lunettes)."""
+    milieu, d = (a + b) / 2, b - a
+    res = bmesh.ops.create_cube(bm, size=1)
+    for v in res['verts']:
+        v.co = Vector((v.co.x * (abs(d.x) + epaisseur), v.co.y * (abs(d.y) + epaisseur), v.co.z * epaisseur)) + milieu
+
+
+def lunettes(yeux, armature, r):
+    """Monture ronde et verres devant les yeux (centres lus sur le maillage des yeux), branches jusqu'aux oreilles."""
+    cotes = []
+    for signe in (-1, 1):
+        vs = [v.co for v in yeux.data.vertices if v.co.x * signe > 0]
+        centre = sum(vs, Vector()) / len(vs)
+        devant = min(v.y for v in vs)
+        cotes.append(Vector((centre.x, devant - r.get('avance', 0.012), centre.z)))
+    rayon = r.get('rayon', 0.021)
+    bm = bmesh.new()
+    for c in cotes:
+        anneau(bm, c, rayon, 0.0022)
+        x = c.x + math.copysign(rayon, c.x)
+        barre(bm, Vector((x, c.y, c.z)), Vector((x * 1.12, c.y + 0.1, c.z + 0.004)), 0.004)
+    barre(bm, Vector((cotes[0].x + rayon, cotes[0].y, cotes[0].z + 0.006)), Vector((cotes[1].x - rayon, cotes[1].y, cotes[1].z + 0.006)), 0.004)
+    monture = objet_rigide('lunettes', bm, 'head', armature)
+    monture.data.materials.append(matiere('lunettes', r.get('couleur', [28, 28, 32]), rugosite=0.4))
+    bm = bmesh.new()
+    for c in cotes:
+        disque = bmesh.ops.create_circle(bm, cap_ends=True, segments=14, radius=rayon)
+        for v in disque['verts']:
+            v.co = Vector((v.co.x, 0, v.co.y)) + c + Vector((0, 0.001, 0))
+    verres = objet_rigide('verres', bm, 'head', armature)
+    verres.data.materials.append(matiere('verres', r.get('verres', [24, 28, 34]), rugosite=0.15))
+
+
 def objet_rigide(nom, bm, os_, armature):
     """Maillage `bm` attaché à un seul os (poids 1)."""
     donnees = bpy.data.meshes.new(nom)
@@ -307,6 +363,8 @@ def generer(cle, r):
     reglage = HumanService.get_default_deserialization_settings()
     reglage['subdiv_levels'] = 0
     base = HumanService.deserialize_from_dict(info, reglage)
+    for c in r.get('coiffures', {}).values():  # coupes de l'avatar : des cheveux de plus, ajustés au même corps
+        HumanService.add_mhclo_asset(chemin(c['mhclo']), base, asset_type='Hair', subdiv_levels=0, material_type='MAKESKIN')
     armature = base.parent
     armature.name = cle
     nom_de = {
@@ -319,6 +377,10 @@ def generer(cle, r):
     }
     if 'chapeau' in r:
         nom_de[os.path.splitext(os.path.basename(r['chapeau']['mhclo']))[0]] = 'chapeau'
+    # Coupes de l'avatar (#519, partie 3) : d'autres cheveux MakeHuman ajustés au même corps, une matière chacune
+    # (`cheveux_<coupe>`), que le jeu montre selon les réglages de l'avatar ; `cheveux` reste la coupe par défaut
+    for nom, c in r.get('coiffures', {}).items():
+        nom_de[os.path.splitext(os.path.basename(c['mhclo']))[0]] = nom
     pieces = {}
     for obj in [o for o in bpy.data.objects if o.type == 'MESH']:
         if obj is base:
@@ -333,7 +395,8 @@ def generer(cle, r):
     # Allègement et matières
     budget = {'sourcils': r['sourcils'].get('triangles'), 'cheveux': r['cheveux'].get('triangles'),
               'costume': r['costume'].get('triangles'), 'chaussures': r['chaussures'].get('triangles'),
-              'chapeau': r.get('chapeau', {}).get('triangles')}
+              'chapeau': r.get('chapeau', {}).get('triangles'),
+              **{nom: c.get('triangles') for nom, c in r.get('coiffures', {}).items()}}
     for k, obj in pieces.items():
         figer(obj, budget.get(k))
         obj.name = k
@@ -348,7 +411,11 @@ def generer(cle, r):
                                        detail=image_detail(texture_de(mhmat, 'diffuseTexture'), 256, 'sourcils', alpha=True)))
     mhmat = mhmat_de(chemin(r['cheveux']['mhclo']))
     mettre(pieces['cheveux'], matiere('cheveux', r['cheveux']['couleur'], rugosite=0.55, masque=True,
-                                      detail=image_detail(texture_de(mhmat, 'diffuseTexture'), px(512), 'cheveux', alpha=True)))
+                                      detail=image_detail(texture_de(mhmat, 'diffuseTexture'), px(512), 'cheveux', alpha=True, gris=True)))
+    for nom, c in r.get('coiffures', {}).items():
+        mhmat = mhmat_de(chemin(c['mhclo']))
+        mettre(pieces[nom], matiere(nom, r['cheveux']['couleur'], rugosite=0.55, masque=True,
+                                    detail=image_detail(texture_de(mhmat, 'diffuseTexture'), px(512), nom, alpha=True, gris=True)))
     mhmat = mhmat_de(chemin(r['chaussures']['mhclo']))
     normale = texture_de(mhmat, 'normalmapTexture')
     mettre(pieces['chaussures'], matiere('chaussures', r['chaussures']['couleur'], rugosite=0.6,
@@ -397,6 +464,11 @@ def generer(cle, r):
         mat_tablier = matiere('tablier', [238, 234, 222], rugosite=0.9)
         for k in ('vetement', 'pantalon'):
             mettre(coquille(pieces[k], tablier, 0.012, f'tablier-{k}'), mat_tablier)
+
+    # Lunettes de l'avatar (#519, partie 3) : monture (`lunettes`) et verres teintés (`verres`, lunettes de soleil),
+    # dessinées ici devant les yeux, attachées à la tête ; cachées par le jeu sauf si l'avatar les porte
+    if r.get('lunettes'):
+        lunettes(pieces['yeux'], armature, r['lunettes'])
 
     # Sac à dos (le voyageur, Lou), attaché au haut du dos
     if 'sac' in r:

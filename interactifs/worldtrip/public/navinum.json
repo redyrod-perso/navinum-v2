@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.30.0",
+  "version": "0.31.0",
   "editeur": "Navinum",
   "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (Marseille vers 1880 par défaut, un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage (objets, missions, pages des monuments découverts) et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
@@ -119,24 +119,24 @@
           "sha256": "80c106e70ecdb99c0c63fe2365c77d811fd1ac9c94e5dc7001298a27b30e6334"
         },
         "modeles/ancien.glb": {
-          "fichier": "ancien-5f098f9a.glb",
-          "taille": 1107828,
-          "sha256": "5f098f9a1ac575f290d44fdd114944e93a8c43f0c1d9996df5fb8487307f527b"
+          "fichier": "ancien-5f2a7cc3.glb",
+          "taille": 889920,
+          "sha256": "5f2a7cc325fd5eb4cc25c907554a816db870b496e4fe8857de818686c092ba5b"
         },
         "modeles/compagnon.glb": {
-          "fichier": "compagnon-2e660415.glb",
-          "taille": 950556,
-          "sha256": "2e66041504d0b3cc08575c275cb91be00623db0e06b7117569981ac3f6828e4d"
+          "fichier": "compagnon-d31c1381.glb",
+          "taille": 725968,
+          "sha256": "d31c1381aa7794d9958db994bcbe07fea82c8f770dceb65fa86b2c90773164cb"
         },
         "modeles/femme.glb": {
-          "fichier": "femme-b8941e60.glb",
-          "taille": 1003072,
-          "sha256": "b8941e60ecc731d021a76f1d2a287c588cf94658d97e83fce6fabfe45cd6d21c"
+          "fichier": "femme-b144de86.glb",
+          "taille": 827224,
+          "sha256": "b144de86fceb62b00a7b1766d22f9179e0b7c765d5de1b2dee8dff8b80db7b63"
         },
         "modeles/homme.glb": {
-          "fichier": "homme-6085d159.glb",
-          "taille": 1046728,
-          "sha256": "6085d159d57d33ea328094eb1c9a09765c4b0d71e29fcb8311d042e4ded16394"
+          "fichier": "homme-1774dda8.glb",
+          "taille": 831208,
+          "sha256": "1774dda81d78d95eb2471cab7c34ac6fa334445a63097c93e8f0b011bdc45f85"
         },
         "modeles/marseille-lointain.glb": {
           "fichier": "marseille-lointain-2b10f098.glb",
@@ -174,9 +174,9 @@
           "sha256": "c011f274e05e41dbdcab78c9af52a3f3953c27da28e2e44f303da7eb753a7055"
         },
         "modeles/personnage.glb": {
-          "fichier": "personnage-bb193551.glb",
-          "taille": 1060192,
-          "sha256": "bb193551333112d53cbda7d13d45f2ff9e739c0c796052797c5fbf71477a5ffb"
+          "fichier": "personnage-309d2058.glb",
+          "taille": 2268856,
+          "sha256": "309d2058c333eae76bf601f67ecf109633730d47889d3765025b7e39ecb96582"
         },
         "terrains/marseille-q1.bin": {
           "fichier": "marseille-q1-1d9d5419.bin",

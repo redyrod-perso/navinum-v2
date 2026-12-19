@@ -12,7 +12,7 @@ import { CRANS } from '../src/logique/qualite.js';
 import { SILHOUETTES } from '../src/logique/vie.js';
 import { GESTES, VITESSE as VITESSE_LOU } from '../src/logique/compagnon.js';
 import { VITESSE_COURSE, VITESSE_MARCHE } from '../src/logique/deplacement.js';
-import { ACCESSOIRES, APPARENCES, APPARENCE_PAR_DEFAUT } from '../src/logique/voyage.js';
+import { APPARENCES, APPARENCE_PAR_DEFAUT } from '../src/logique/voyage.js';
 
 const PERSONNAGES = JSON.parse(readFileSync(new URL('../src/personnages.json', import.meta.url), 'utf8'));
 const joueur = PERSONNAGES.personnage;
@@ -98,8 +98,8 @@ test('apparences : chaque PNJ et passant a un modèle (femme, ancien, homme à d
         }
         for (const acc of a.accessoires ?? []) assert.ok(matieres.includes(acc), `${id} : ${acc} absent de ${modeleDe(a)}`);
     }
-    // Le joueur ne porte aucun accessoire de 1880 : son modèle n'en a pas
-    for (const acc of ACCESSOIRES) assert.ok(!(acc in joueur.triangles), acc);
+    // Le joueur porte les accessoires de son avatar (#519, partie 3 : chapeau, casquette, foulard ; tests/avatar3d.test.js)
+    for (const acc of ['chapeau', 'casquette', 'foulard']) assert.ok(acc in joueur.triangles, acc);
 });
 
 test('modèles à charger : le joueur toujours, ceux des apparences présentes, Lou s’il est là, sans doublon', () => {
@@ -125,14 +125,17 @@ test('niveaux de détail : version allégée plus tôt à un cran plus bas, sans
     assert.equal(niveauDetail(seuil * (1 - HYSTERESIS * 1.5), seuil, 'loin'), 'detail');
 });
 
-test('budget : chaque humain (tous accessoires compris) tient sous 9 000 triangles, sa version allégée sous 2 500 (au plus 64 os)', () => {
+test('budget : chaque humain (tous accessoires, une seule coupe) tient sous 9 500 triangles, sa version allégée sous le quart (au plus 64 os)', () => {
     for (const [cle, p] of Object.entries(PERSONNAGES)) {
         const tous = Object.values(p.triangles).reduce((s, n) => s + n, 0); // accessoires compris, même cachés
-        assert.ok(tous <= 9000, `${cle} : ${tous} triangles`);
+        // Coupes de l'avatar (le joueur) : une seule se voit à la fois
+        const coupes = Object.entries(p.triangles).filter(([m]) => m.startsWith('cheveux')).map(([, n]) => n);
+        const vus = tous - coupes.reduce((s, n) => s + n, 0) + Math.max(...coupes);
+        assert.ok(vus <= 9500, `${cle} : ${vus} triangles`);
         assert.ok(p.os <= 64, `${cle} : ${p.os} os`);
         if (cle !== 'compagnon') {
             const loin = p.loin ?? 0;
-            assert.ok(loin > 0 && loin <= 2500, `${cle} : version allégée de ${loin} triangles`);
+            assert.ok(loin > 0 && loin <= tous / 4 && (cle === 'personnage' || loin <= 2500), `${cle} : version allégée de ${loin} triangles`);
         }
     }
 });

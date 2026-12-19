@@ -1028,6 +1028,42 @@ la partie 3.
   niveaux de détail par cran, modèles hors de la scène), `tests/scenes.test.js` (accessoires présents sur le modèle de
   chaque apparence). Manifeste **0.30.0**. Socle : rien.
 
+## Personnages réalistes, partie 3/3 : la tête de l'avatar (#519)
+
+- **Réglages de l'avatar → personnage 3D** (`src/logique/avatar3d.js`, réglages ramenés au catalogue par le module
+  `avatar` de la librairie, `reglagesDepuis()` et `couleurs()` : rien à ajouter à la librairie) : couleur de peau,
+  couleur des cheveux (et des sourcils), **coupe** (une des huit coiffures MakeHuman du modèle du joueur : rasés
+  `short01`, courts `short02` par défaut, hérissés `short04`, frange `bob01`, mi-longs `bob02`, longs `long01`,
+  bouclés `afro01`, chignon `ponytail01`), **accessoire** (lunettes, lunettes de soleil, chapeau, foulard, casquette)
+  et **tenue**. Les yeux, la bouche (expression) et la forme du visage ne sont pas repris : à la distance de la caméra
+  (3 à 12 m), ils ne se voient pas, et le squelette « game_engine » n'a pas d'os du visage.
+- **T-shirt** (`couleurTenue()`) : seul, la tenue de l'avatar, sinon la couleur du menu (qui l'emporte si le joueur
+  la change en cours de partie) ; **à plusieurs, la couleur du rang** du joueur, qui le distingue sur la carte et dans
+  la liste de l'équipe.
+- **Coéquipiers** : chacun avec son avatar (`avatars` de l'état partagé, `apparence` de `autresJoueurs()`), relu à
+  chaque image : un avatar arrivé après la première position s'applique aussitôt. Leurs copies du personnage
+  reprennent les couleurs du modèle quand ils n'ont pas d'avatar (pas celles du joueur). Un invité ou un joueur sans
+  réglages garde l'apparence par défaut (cheveux courts châtains, sans accessoire).
+- **Modèle du joueur** (`humains.json`, `personnage`) : `coiffures` (sept coupes de plus, ajustées au corps par MPFB,
+  une matière `cheveux_<coupe>` chacune), `accessoires` (foulard, casquette, tablier jamais montré), chapeau
+  `fedora01`, **lunettes** dessinées par le script (monture ronde, verres teintés pour le soleil, attachées à la tête).
+  Textures des cheveux en niveaux de gris (la texture de `long01` a des pointes rouges : des cheveux blonds
+  ne le restaient pas), transparence tout ou rien et couleurs sur 16 niveaux : 2 268 856 octets (4,1 Mo sans cela) ; les
+  autres humains, régénérés avec la même règle, s'allègent de 10 à 24 %.
+- **Essais** : `?avatar=<modèle>` (`boussole`, `vague`, `etoile`, `soleil`, `feuille`, `couronne`) donne un avatar du
+  catalogue au joueur qui n'en a pas ; avec `?debug`, `window.worldtrip.apparenceDe(reglages)` et
+  `jeu.monde.suivreAutres()` montrent un coéquipier simulé.
+- **Licences** : coupes `bob01`, `bob02`, `long01`, `afro01`, `ponytail01` du pack CC0 (mention vérifiée dans chaque
+  fichier) ; lunettes écrites par le script (CC0).
+- **Mesures** (même méthode ; joueur avec l'avatar « étoile », machine un peu chargée par une génération voisine) :
+  ordinateur 132 à 178 i/s (partie 2 : 141 à 186), 1 % le plus lent ≤ 10 ms hors pic de chargement des halles,
+  appels de dessin +1 (le foulard) ; téléphone approché 30 i/s tenus, 1 % le plus lent 32,6 à 34,3 ms ; mémoire des
+  textures 31 → 41 Mo (les huit coupes).
+- **Tests** : `tests/avatar3d.test.js` (chaque coupe et accessoire du vrai catalogue de l'avatar a ses pièces dans le
+  modèle, apparence par défaut sans réglages, correspondance réglages → apparence, une seule coupe montrée, lunettes
+  avec ou sans verres teintés, deux coéquipiers différents, réglages abîmés, couleur du t-shirt seul et à plusieurs) ;
+  `tests/personnages.test.js` (budget : une seule coupe vue). Manifeste **0.31.0**. Socle et librairie : rien.
+
 ## Organisation
 
 ```text
@@ -1060,6 +1096,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
                   vol des mouettes, fumée ; arrêt en mouvements réduits
   personnages.js  personnages réalistes (#519) : animations attendues, cadence des cycles (pieds sans glissement),
                   modèle de chaque apparence, modèles à charger, niveaux de détail par cran
+  avatar3d.js     tête de l'avatar sur le personnage 3D (#519) : couleurs, coupe, accessoire, tenue
 src/personnages.json  écrit par outils/blender/humains.py : fichier, animations (durée, foulée), triangles par matière
 src/scenes/        catalogue : <id>/plan.json par scène (limites, départ, obstacles, emplacements, texte, couleurs),
                   lu aussi par outils/blender/<id>.py (modèle et collisions ne peuvent pas diverger) ; index.js
@@ -1097,9 +1134,9 @@ git). `.glb` sans compression (ni Draco, ni meshopt, ni KTX2 : la CSP l'interdit
 |---|---|---|
 | `public/modeles/marche.glb` | 261 288 octets (35 Ko en gzip) | 4 156 triangles, 31 matières, un seul maillage (un appel de dessin par matière) |
 | `public/modeles/village.glb` | 130 088 octets (18 Ko transférés en zstd) | 2 056 triangles, 27 matières, un seul maillage |
-| `ressources/modeles/personnage.glb` (hors Git, #519) | 1 060 192 octets | le joueur et les autres joueurs : 7 164 triangles vus (1 790 dans la version de loin), squelette de 53 os, 4 animations ; jusqu'à 0.28.0 : `public/modeles/personnage.glb`, 284 triangles |
-| `ressources/modeles/homme.glb`, `femme.glb`, `ancien.glb` (hors Git, #519) | 1 046 728, 1 003 072 et 1 107 828 octets | PNJ et passants : environ 8 000 triangles et une version de loin de 2 000 à 2 200, accessoires de 1880, textures à 512 px |
-| `ressources/modeles/compagnon.glb` (hors Git, #519) | 950 556 octets | Lou, enfant de 1,22 m : 7 866 triangles, 9 animations ; jusqu'à 0.29.0 : `public/modeles/compagnon.glb`, 340 triangles |
+| `ressources/modeles/personnage.glb` (hors Git, #519) | 2 268 856 octets | le joueur et les autres joueurs : huit coupes, accessoires et lunettes de l'avatar (18 067 triangles en tout, 9 000 vus au plus ; 3 613 dans la version de loin), squelette de 53 os, 4 animations ; jusqu'à 0.28.0 : `public/modeles/personnage.glb`, 284 triangles |
+| `ressources/modeles/homme.glb`, `femme.glb`, `ancien.glb` (hors Git, #519) | 831 208, 827 224 et 889 920 octets | PNJ et passants : environ 8 000 triangles et une version de loin de 2 000 à 2 200, accessoires de 1880, textures à 512 px |
+| `ressources/modeles/compagnon.glb` (hors Git, #519) | 725 968 octets | Lou, enfant de 1,22 m : 7 866 triangles, 9 animations ; jusqu'à 0.29.0 : `public/modeles/compagnon.glb`, 340 triangles |
 | `public/modeles/objets.glb` | 125 600 octets | 1 820 triangles, 15 matières, une forme par nœud (les 6 `FORMES`), autour de l'origine |
 | `public/images/<forme>.svg` | moins de 1 Ko chacun | dessins des fiches et du carnet, un par forme |
 

@@ -1381,6 +1381,12 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   (un quart des triangles) au-delà d'une distance par cran (30, 22, 14, 10 m), avec hystérésis ; passants de loin en
   une matière unie (couleurs par sommet). Mesures sur l'Intel UHD intégré au niveau de la partie 1 ou mieux, téléphone
   approché à 30 i/s. Tests : `tests/personnages.test.js`. Manifeste 0.30.0. **Socle : rien.**
+- **Personnages réalistes, partie 3/3 (#519)** : la tête de l'avatar du joueur (#404) sur son personnage 3D
+  (`src/logique/avatar3d.js`) : couleurs de peau et de cheveux, coupe (huit coiffures MakeHuman CC0), accessoire
+  (lunettes, lunettes de soleil, chapeau, foulard, casquette), tenue (seul ; à plusieurs, la couleur du rang) ; chaque
+  coéquipier avec son avatar (état partagé `avatars`), apparence par défaut sans réglages. Yeux et bouche non repris
+  (invisibles à la distance de la caméra). Essais : `?avatar=<modèle>`. Réglages de toute la chaîne :
+  `docs/projet/kit-developpeur.md`, « WorldTrip : décliner une ville ». Manifeste 0.31.0. **Socle et librairie : rien.**
 
 ### Emplacement des interactifs (#116)
 

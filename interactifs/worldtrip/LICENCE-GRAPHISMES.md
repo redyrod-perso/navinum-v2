@@ -51,14 +51,16 @@ le musée d'après les plans de l'époque, comme tous les noms de rues de 1880.
   `skins/middleage_caucasian_male`, `skins/young_caucasian_female` et `skins/old_caucasian_male`, textures d'yeux
   `eyes/materials/grey_eye` et `brownlight_eye`, sourcils `eyebrows/eyebrow002`, `eyebrow005` et `eyebrow010`, cheveux
   `hair/short01`, `short03`, `short04` et `braid01`, costumes `clothes/male_casualsuit03`, `male_casualsuit05` et
-  `female_elegantsuit01`, chaussures `clothes/shoes01`, `shoes02` et `shoes03` (mention CC0 vérifiée dans chaque
+  `female_elegantsuit01`, chaussures `clothes/shoes01`, `shoes02` et `shoes03` ; depuis la partie 3 (coupes de
+  l'avatar) : cheveux `hair/bob01`, `bob02`, `long01`, `afro01` et `ponytail01` (mention CC0 vérifiée dans chaque
   fichier). Leurs textures sont réduites et neutralisées par le script ; le pack reste hors du dépôt ;
 - animations `marche` et `course` reciblées depuis la **CMU Graphics Lab Motion Capture Database**
   (http://mocap.cs.cmu.edu ; « The motion capture data may be copied, modified, or redistributed without
   permission » ; base créée avec le soutien de la NSF, EIA-0196217) : fichiers d'origine `07.asf` et `07_12.amc`
   (marche rapide), `16.asf` et `16_46.amc` (course), dans `outils/mocap/cmu/`. Aucune animation Mixamo ;
 - sac à dos, ombre peinte, foulard, casquette et tablier (tirés du corps et du costume), animations `repos`,
-  `interaction` et gestes de Lou (`saut`, `non`, `oui`, `signe`, `danse`) : écrits par le script, CC0 ci-dessus.
+  `interaction`, gestes de Lou (`saut`, `non`, `oui`, `signe`, `danse`) et lunettes de l'avatar : écrits par le
+  script, CC0 ci-dessus.
 
 Aucun autre modèle CC0 externe n'est utilisé à ce jour. Tout modèle ou texture ajouté (Kenney, Quaternius, Poly Haven…) sera
 noté ici avec sa source, son auteur et sa licence, et retouché pour garder le style du jeu (low poly coloré, matières
