@@ -241,6 +241,11 @@ export function missionsDuCarnet(voyage, suivi) {
     return { faites, total, destinations };
 }
 
+/** XP du voyage (capsule des compteurs du HUD, #513) : la somme des XP comptés des missions réussies. */
+export function xpDuVoyage(suivi) {
+    return (suivi?.reussies ?? []).reduce((n, r) => n + (Number.isInteger(r.x) ? r.x : 0), 0);
+}
+
 /** XP gagnés d'après les gains rendus par Navinum (`api.gamification.evenement`), ou null (rien de compté). */
 export function xpDesGains(gains) {
     if (!gains || !Array.isArray(gains.xp)) return null;

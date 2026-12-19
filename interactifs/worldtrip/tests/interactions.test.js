@@ -9,7 +9,7 @@ import {
 import { chemin, commandeVers, ligneLibre } from '../src/logique/trajet.js';
 import { lireVoyage, obstaclesDeDestination } from '../src/logique/voyage.js';
 import {
-    OPTIONS_PAR_DEFAUT, compteObjets, lireMemoire, memoireAEcrire, mouvementsReduits, radiansParPixel, ramasser, visiter,
+    OPTIONS_PAR_DEFAUT, compteObjets, lireMemoire, objetsDe, memoireAEcrire, mouvementsReduits, radiansParPixel, ramasser, visiter,
 } from '../src/logique/carnet.js';
 
 const plan = JSON.parse(readFileSync(new URL('../src/scenes/marche/plan.json', import.meta.url)));
@@ -131,6 +131,7 @@ test('carnet : ramasser et visiter sans doublon, relu à l’identique après é
     carnet = ramasser(carnet, destination, AMPHORE, voyage);
     assert.deepEqual(carnet, { lieux: ['0/marche'], objets: ['0/marche/devant-citrons', '0/marche/pres-fontaine'], decouverts: [] });
     assert.equal(compteObjets(carnet, destination), '2/2');
+    assert.deepEqual(objetsDe(carnet, destination), { faites: 2, total: 2 }); // capsule des compteurs (#513)
     const options = { ...OPTIONS_PAR_DEFAUT, qualite: 'basse', sensibilite: 5, inverser: true, reduit: false, couleur: 1 };
     const ecrit = JSON.parse(JSON.stringify(memoireAEcrire({ carnet, destination: 0, options })));
     assert.deepEqual(lireMemoire(ecrit, voyage), { missions: { reussies: [], enCours: null }, carnet, destination: 0, options });

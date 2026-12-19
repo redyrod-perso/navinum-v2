@@ -1,23 +1,29 @@
 /*
- * Écran d'exploration : la scène 3D en plein écran (les coins Navinum flottent en haut), avec par-dessus, en HTML, le titre
- * de la destination et le compteur d'objets, les boutons « Autour de moi », « Carnet » et « Menu », le bouton d'action
- * quand un point d'intérêt est à portée, les repères des points d'intérêt, le rappel des touches (ordinateur) et le
- * joystick commun (tactile, en bas à droite, composant nv-joystick du thème ; hors de la scène pour que son toucher ne
- * tourne pas la caméra). Le canvas est une image décrite ; les repères, purement visuels, sont cachés aux lecteurs
- * d'écran (« Autour de moi » et les annonces en tiennent lieu).
+ * Écran d'exploration : la scène 3D en plein écran (les coins Navinum flottent en haut), avec par-dessus, en HTML, un
+ * affichage « arcade » en éléments séparés (#513) : le titre de la destination en grand à l'arrivée seulement (4 s, puis
+ * dans le Menu), la capsule des compteurs (objets, XP, monuments), la mission en cours sur une ligne dépliable, les
+ * pastilles de l'équipe, les boutons « Lou », « Autour de moi », « Carnet » et « Menu » (icônes seules sur téléphone) ;
+ * le bouton d'action quand un point d'intérêt est à portée, les repères des points d'intérêt, le rappel des touches
+ * (ordinateur) et le joystick commun (tactile, en bas à droite, composant nv-joystick du thème ; hors de la scène pour
+ * que son toucher ne tourne pas la caméra). Placement par format : styles.css. Le canvas est une image décrite ; les
+ * repères, purement visuels, sont cachés aux lecteurs d'écran (« Autour de moi » et les annonces en tiennent lieu).
  */
 import { el } from '../affichage/dom.js';
+import { icone } from '../affichage/icones.js';
 import { etatLocal } from '../etat.js';
 import { echelleRepere, texteDistance } from '../logique/proximite.js';
 import { boutonCompagnon, bulleCompagnon } from './compagnon.js';
+
+/** Durée d'affichage du titre de la destination à l'arrivée (#513, variante B). */
+export const DUREE_TITRE = 4000;
 
 /**
  * Construit l'écran de `destination` (src/logique/voyage.js : son titre ; le texte de sa scène, plan.json, est le nom
  * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir(), compagnon(), carte(), zoomer(sens) (boutons + / −, #517) }. `compagnon` (#484) : { nom }
  * du compagnon de voyage, ou null (absent : ni bouton ni bulle). `mini` (#492) : mini-carte d'une grande scène
  * (src/ecrans/carte.js, miniCarte()), ou null.
- * Rend { racine, canvas, zone, joystick, ips, voix, compteur(texte), action(point, texte), reperes(liste), mission(bandeau),
- * equipe(membres), consignes(lignes), parole(etat), noms(liste), bulle, guide(texte), ferme(texte),
+ * Rend { racine, canvas, zone, joystick, ips, voix, arrivee(), compteurs(c), action(point, texte), reperes(liste),
+ * mission(bandeau), equipe(membres), consignes(lignes), parole(etat), noms(liste), bulle, guide(texte), ferme(texte),
  * chargementQuartier(etat), plaques(liste) }.
  */
 export function ecranExploration(actions, destination, compagnon = null, mini = null) {
@@ -29,7 +35,20 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const touches = el('p', { class: 'wt-touches nv-petit' },
         'ZQSD : se déplacer · Maj : courir · souris : caméra · molette, + − : zoom · E : interagir · J : carnet · Tab : autour de moi'
         + `${compagnon ? ` · C : ${compagnon.nom}` : ''}${mini ? ' · M : carte' : ''} · Échap : menu`);
-    const compteur = el('p', { class: 'wt-hud__compteur' });
+    // Capsule des compteurs (#513) : icône + nombre, façon arcade ; le texte lu (« Objets : 3 sur 6 ») est caché à l'œil
+    const compteur = (cle, nom) => {
+        const nombre = el('span', { class: 'wt-score__nombre' });
+        const total = el('span', { class: 'wt-score__total', 'aria-hidden': 'true' });
+        const lu = el('span', { class: 'sr-only' });
+        const noeud = el('li', { class: `wt-score__compteur wt-score__compteur--${cle}` }, icone(cle), el('span', { class: 'sr-only' }, `${nom} : `), nombre, total, lu);
+        return { noeud, nombre, total, lu };
+    };
+    const score = { objets: compteur('objets', 'Objets'), xp: compteur('xp', 'XP'), monuments: compteur('monuments', 'Monuments') };
+    const capsule = el('ul', { class: 'wt-score', 'aria-label': 'Score' }, score.objets.noeud, score.xp.noeud, score.monuments.noeud);
+    // Titre de la destination (#513, variante B) : en grand à l'arrivée (arrivee()), puis caché à l'œil seulement : il
+    // reste le titre de la page pour les lecteurs d'écran, et le Menu le rappelle
+    const carteTitre = el('h1', { class: 'wt-titre wt-titre--cache' }, el('span', { class: 'wt-titre__texte' }, titre));
+    let minuterieTitre = null;
     // Zoom de la caméra (#517) : pour qui ne pince pas ; boutons discrets à droite, à mi-hauteur (hors du joystick,
     // des boutons du HUD et de la mini-carte). Pas de focus au clic : les raccourcis de la scène restent actifs.
     const boutonZoom = (texte, nom, sens, touche) => el('button', {
@@ -38,26 +57,32 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     }, texte);
     const zooms = el('div', { class: 'wt-zooms', role: 'group', 'aria-label': 'Zoom de la caméra' },
         boutonZoom('+', 'Rapprocher la caméra (+)', -1, '+'), boutonZoom('−', 'Éloigner la caméra (−)', 1, '-'));
-    const bouton = (texte, onclick, raccourci) => el('button', {
-        type: 'button', class: 'nv-bouton wt-hud__bouton', onclick, 'aria-keyshortcuts': raccourci,
-    }, texte);
+    // Boutons du jeu : icône + libellé ; sur téléphone, l'icône seule (le libellé reste le nom accessible, styles.css)
+    const bouton = (nom, texte, onclick, raccourci) => el('button', {
+        type: 'button', class: 'nv-bouton wt-hud__bouton', onclick, 'aria-keyshortcuts': raccourci, title: texte,
+    }, icone(nom), el('span', { class: 'wt-hud__libelle' }, texte));
     const boutonAction = el('button', {
         type: 'button', class: 'nv-bouton nv-bouton--principal wt-action', hidden: true, onclick: actions.interagir,
         'aria-keyshortcuts': 'E',
     });
-    // Bandeau de la mission en cours (#392) : titre, « Étape 2/3 », barre par étape, consigne. En paysage court, replié
-    // en pastille « Titre · 2/3 » qui se déplie au toucher (styles.css)
+    // Mission en cours (#392) : une ligne « ! Titre 2/3 · consigne… » (#513), qui déplie au toucher ou au clic le
+    // détail (titre, « Étape 2/3 », barre par étape, consigne entière)
+    const ligneTitre = el('strong', { class: 'wt-mission__nom' });
+    const ligneEtape = el('span', { class: 'wt-mission__etape' });
+    const ligneConsigne = el('span', { class: 'wt-mission__resume' });
     const pastille = el('button', {
-        type: 'button', class: 'wt-mission__pastille', 'aria-expanded': 'false', onclick: () => {
+        type: 'button', class: 'wt-mission__pastille', 'aria-expanded': 'false', 'aria-controls': 'wt-mission-detail', onclick: () => {
             const ouvert = !bandeau.classList.contains('wt-mission--ouvert');
             bandeau.classList.toggle('wt-mission--ouvert', ouvert);
             pastille.setAttribute('aria-expanded', String(ouvert));
         },
     });
-    const detail = el('div', { class: 'wt-mission__detail' });
+    pastille.append(el('span', { class: 'wt-mission__signe', 'aria-hidden': 'true' }, '!'),
+        el('span', { class: 'wt-mission__ligne' }, ligneTitre, ligneEtape, ligneConsigne), icone('chevron', 'wt-mission__chevron'));
+    const detail = el('div', { class: 'wt-mission__detail', id: 'wt-mission-detail' });
     const bandeau = el('section', { class: 'wt-mission', 'aria-label': 'Mission en cours', hidden: true }, pastille, detail);
-    // Équipe du voyage à plusieurs (#406) : un joueur par ligne (avatar ou initiale à sa couleur, nom, statut) ; en
-    // paysage court, les pastilles seules (styles.css). Cachée en jouant seul.
+    // Équipe du voyage à plusieurs (#406) : une pastille par joueur (avatar ou initiale à sa couleur, #513) ; nom et
+    // statut lus par les lecteurs d'écran et dans l'infobulle. Cachée en jouant seul.
     const listeEquipe = el('ul', { class: 'wt-equipe__liste' });
     const equipe = el('section', { class: 'wt-equipe', 'aria-label': 'Équipe', hidden: true }, listeEquipe);
     // Consignes d'équipe (#406, partie 2) : mission proposée (« Lancer » du leader), « 2/3 prêts » pour partir. Le compte
@@ -96,13 +121,17 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, calque);
     const racine = el('section', { class: mini ? 'wt-jeu wt-jeu--carte' : 'wt-jeu', 'aria-label': titre },
         zone,
+        // Éléments du HUD indépendants (#513), placés chacun par styles.css selon le format (grille .wt-hud)
         el('header', { class: 'wt-hud' },
-            el('div', { class: 'wt-hud__titres' }, el('h1', { class: 'wt-hud__titre' }, titre), compteur, ips, bandeau, guide, equipe, consignes),
+            carteTitre,
+            capsule,
+            el('div', { class: 'wt-hud__infos' }, bandeau, guide, consignes, ips),
             el('nav', { class: 'wt-hud__boutons', 'aria-label': 'Exploration' },
                 compagnon ? boutonCompagnon(compagnon.nom, actions.compagnon) : null,
-                bouton('Autour de moi', actions.autour, 'Tab'),
-                bouton('Carnet', actions.carnet, 'J'),
-                bouton('Menu', actions.menu, 'Escape'))),
+                bouton('autour', 'Autour de moi', actions.autour, 'Tab'),
+                bouton('carnet', 'Carnet', actions.carnet, 'J'),
+                bouton('menu', 'Menu', actions.menu, 'Escape')),
+            equipe),
         boutonAction,
         ferme,
         chargementQuartier,
@@ -152,14 +181,37 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         taille() {
             return { largeur: calque.clientWidth, hauteur: calque.clientHeight };
         },
-        compteur(texte) {
-            compteur.textContent = `Objets : ${texte}`;
+        /**
+         * Titre de la destination en grand à l'arrivée (#513), caché à l'œil après DUREE_TITRE (fondu, sauf mouvements
+         * réduits : styles.css, .wt-jeu--reduit).
+         */
+        arrivee() {
+            clearTimeout(minuterieTitre);
+            carteTitre.classList.remove('wt-titre--cache');
+            minuterieTitre = setTimeout(() => carteTitre.classList.add('wt-titre--cache'), DUREE_TITRE);
         },
-        /** Bandeau de mission : `b` = { titre, etape, total, consigne, faites } (logique/missions.js), ou null (caché). */
+        /**
+         * Capsule des compteurs (#513) : `c` = { objets: { faites, total }, xp, monuments: { faites, total } }.
+         * Un compteur sans total (destination sans objet, voyage sans monument) est caché.
+         */
+        compteurs(c) {
+            const poser = (s, valeur, total) => {
+                s.noeud.hidden = total === 0;
+                s.nombre.textContent = String(valeur);
+                s.total.textContent = total == null ? '' : `/${total}`;
+                s.lu.textContent = total == null ? '' : ` sur ${total}`;
+            };
+            poser(score.objets, c.objets.faites, c.objets.total);
+            poser(score.xp, c.xp, null);
+            poser(score.monuments, c.monuments.faites, c.monuments.total);
+        },
+        /** Mission en cours : `b` = { titre, etape, total, consigne, faites } (logique/missions.js), ou null (cachée). */
         mission(b) {
             bandeau.hidden = !b;
             if (!b) return;
-            pastille.textContent = `${b.titre} · ${b.etape}/${b.total}`;
+            ligneTitre.textContent = b.titre;
+            ligneEtape.textContent = ` ${b.etape}/${b.total}`;
+            ligneConsigne.textContent = ` · ${b.consigne}`;
             detail.replaceChildren(
                 el('p', { class: 'wt-mission__titre' }, b.titre, el('span', { class: 'nv-doux' }, ` · Étape ${b.etape}/${b.total}`)),
                 el('ol', { class: 'wt-mission__barre', 'aria-label': `${b.faites} étape${b.faites > 1 ? 's' : ''} réussie${b.faites > 1 ? 's' : ''} sur ${b.total}` },
@@ -182,6 +234,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
                 return el('li', {
                     class: `wt-equipe__membre wt-equipe__membre--${m.statut}`,
                     style: `--wt-couleur: var(--nv-joueur-${m.couleur})`,
+                    title: `${m.moi ? `${m.nom} (vous)` : m.nom}${STATUTS[m.statut] ?? ''}`,
                 },
                 el('span', { class: 'wt-equipe__pastille' }, visage),
                 el('span', { class: 'wt-equipe__nom' }, m.moi ? `${m.nom} (vous)` : m.nom,

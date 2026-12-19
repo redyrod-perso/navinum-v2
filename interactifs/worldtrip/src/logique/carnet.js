@@ -161,10 +161,15 @@ export function ramassesDe(carnet, destination) {
     return carnet.objets.filter((id) => id.startsWith(prefixe)).map((id) => id.slice(prefixe.length));
 }
 
-/** Compteur du HUD pour une destination : « 1/2 ». */
+/** Objets de `destination` : { faites (ramassés), total } (capsule des compteurs du HUD, #513). */
+export function objetsDe(carnet, destination) {
+    return { faites: ramassesDe(carnet, destination).length, total: destination.points.filter((p) => p.type === 'objet').length };
+}
+
+/** Compte des objets d'une destination en texte : « 1/2 ». */
 export function compteObjets(carnet, destination) {
-    const total = destination.points.filter((p) => p.type === 'objet').length;
-    return `${ramassesDe(carnet, destination).length}/${total}`;
+    const { faites, total } = objetsDe(carnet, destination);
+    return `${faites}/${total}`;
 }
 
 /** Mouvements réduits en vigueur : le choix du joueur, sinon celui de l'appareil. */

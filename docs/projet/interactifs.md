@@ -1368,6 +1368,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   derrière les façades de biais) ; recul avec hystérésis (retour après 0,5 s), montée contre un mur ; le personnage
   longe les murs de biais et une arrivée dans un obstacle est dégagée. Tests : `tests/murs.test.js`. Manifeste 0.28.0.
   **Socle : rien.**
+- **Affichage façon arcade, partie 1/2 (#513)** : le bloc d'en-tête devient des éléments séparés (variante B de la
+  maquette) : titre en grand à l'arrivée seulement (4 s, puis dans le Menu), capsule des compteurs (objets, XP,
+  monuments), mission sur une ligne dépliable, pastilles de l'équipe, boutons en icônes seules sur téléphone ;
+  mini-carte en bas à gauche sur ordinateur ; en paysage, colonne des coins Navinum à droite. Tests : `objetsDe()`,
+  `xpDuVoyage()`. Manifeste 0.29.0. **Socle : rien.**
 
 ### Emplacement des interactifs (#116)
 

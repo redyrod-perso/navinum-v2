@@ -50,7 +50,7 @@ import { ecouterCommandes } from './interface/commandes.js';
 import { cameraDepart } from './logique/camera.js';
 import {
     cleLieu, compteObjets, decouvertsDe, decouvrir, lireMemoire, memoireAEcrire, mouvementsReduits, radiansParPixel, ramasser,
-    ramassesDe, visiter,
+    objetsDe, ramassesDe, visiter,
 } from './logique/carnet.js';
 import {
     destinationsRapides, lieuxDecouverts, lireCarte, lireLieux, plaquesProches,
@@ -58,7 +58,7 @@ import {
 import {
     bandeauDeMission, choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, marquesDeMission, missionAcceptee,
     missionAuPoint, missionDeLaPartie, missionReussie, missionsDuCarnet, missionsDuVoyage, reponsesDeLEtape,
-    texteDeLaReponse, xpDeMission, xpDesGains,
+    texteDeLaReponse, xpDeMission, xpDesGains, xpDuVoyage,
 } from './logique/missions.js';
 import { PORTEE, RAYON_AUTOUR, aPortee, autourDeMoi, distance, pointsPresents, texteDistance } from './logique/proximite.js';
 import {
@@ -433,7 +433,8 @@ function entrer(exploration, monde) {
     // Le bouton « Entrer » a disparu : le focus va à la scène (raccourcis du jeu), pas au premier bouton du bandeau
     exploration.zone.focus({ preventScroll: true });
     appliquerMouvementsReduits();
-    exploration.compteur(compteObjets(jeu.carnet, destination));
+    majCompteurs();
+    exploration.arrivee();
     exploration.equipe(membres());
     if (enGroupe()) jeu.debrancherVoix = brancherVoix(exploration.voix);
     majBandeau();
@@ -574,6 +575,7 @@ function decouvrirAutour({ annoncer: dire = true } = {}) {
     const nouveaux = lieuxDecouverts(jeu.carte.lieux, jeu.monde.etat, decouvertsDe(jeu.carnet, ici()));
     if (!nouveaux.length) return;
     jeu.carnet = decouvrir(jeu.carnet, ici(), nouveaux, jeu.voyage);
+    majCompteurs();
     sauver();
     // Pages de monuments (#493) : découvertes avec leur lieu ; la dernière du voyage envoie l'événement de la médaille
     const { pages, evenement } = pagesNouvelles(jeu.voyage, jeu.carnet, ici(), nouveaux);
@@ -852,9 +854,19 @@ function apresPanneau() {
 const missionEnCours = () => (jeu.missions.enCours ? ici().missions.find((m) => m.id === jeu.missions.enCours.id) ?? null : null);
 const pointDe = (id) => ici().points.find((p) => p.id === id);
 
-/** Bandeau de mission du HUD et repères de mission (à chaque changement des missions ou du carnet). */
+/** Capsule des compteurs du HUD (#513) : objets de la destination, XP du voyage, monuments du voyage. */
+function majCompteurs() {
+    jeu.ecran?.compteurs({
+        objets: objetsDe(jeu.carnet, ici()),
+        xp: xpDuVoyage(jeu.missions),
+        monuments: monumentsDuCarnet(jeu.voyage, jeu.carnet),
+    });
+}
+
+/** Bandeau de mission du HUD, compteurs et repères de mission (à chaque changement des missions ou du carnet). */
 function majBandeau() {
     jeu.ecran?.mission(bandeauDeMission(missionEnCours(), jeu.missions.enCours?.etape ?? 0));
+    majCompteurs();
     jeu.marques = marquesDeMission(ici(), jeu.missions, ramassesDe(jeu.carnet, ici()));
 }
 
@@ -1023,6 +1035,7 @@ async function finirMission(mission, gainsEnvoyes = null) {
     const xp = xpDesGains(gains);
     reussite?.gains(gains, xp);
     jeu.missions = xpDeMission(jeu.missions, mission.id, xp);
+    majCompteurs();
     sauver();
 }
 
@@ -1089,8 +1102,7 @@ function interagir() {
         surRamasser: (objet) => {
             jeu.carnet = ramasser(jeu.carnet, ici(), objet.id, jeu.voyage);
             jeu.monde.retirerObjets(ramassesDe(jeu.carnet, ici()));
-            jeu.ecran.compteur(compteObjets(jeu.carnet, ici()));
-            majBandeau(); // l'objet de l'étape en cours a pu quitter la scène (étape jouée avec le PNJ de la mission)
+            majBandeau(); // compteurs compris // l'objet de l'étape en cours a pu quitter la scène (étape jouée avec le PNJ de la mission)
             sauver();
             jeu.aPortee = null;
             const bravo = direCompagnon('objet', {}, { spontanee: true });
@@ -1193,6 +1205,7 @@ function menu() {
     avantPanneau();
     const avant = jeu.options;
     ouvrirMenu(jeu.options, {
+        titre: ici().titre || etatLocal.nom, // le titre de la destination n'est en grand qu'à l'arrivée (#513)
         couleurLibre: !enGroupe(), // à plusieurs, la couleur est celle du rang dans la partie
         compagnon: Boolean(jeu.monde?.compagnon),
         surChanger: (options) => {

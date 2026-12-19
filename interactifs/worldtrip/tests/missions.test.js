@@ -6,7 +6,7 @@ import { lireMemoire, memoireAEcrire, OPTIONS_PAR_DEFAUT } from '../src/logique/
 import {
     REACTION_COLLECTE, bandeauDeMission, choixEssaye, cleEpreuve, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape,
     marquesDeMission, missionAcceptee, missionAuPoint, missionDeLaPartie, missionReussie, missionsDuCarnet, missionsDuVoyage,
-    reponsesDeLEtape, tailleJson, xpDeMission, xpDesGains,
+    reponsesDeLEtape, tailleJson, xpDeMission, xpDesGains, xpDuVoyage,
 } from '../src/logique/missions.js';
 
 const dossier = new URL('../src/scenes/', import.meta.url);
@@ -344,6 +344,12 @@ test('XP d’une mission : somme des gains rendus par Navinum, gardée dans la m
     assert.deepEqual(lireMemoire(ecrit, voyage).missions.reussies, [{ id: 'sardines', i: 0, e: [], x: 35 }]);
     ecrit.missions.reussies[0].x = -4;
     assert.deepEqual(lireMemoire(ecrit, voyage).missions.reussies, [{ id: 'sardines', i: 0, e: [] }]);
+});
+
+test('XP du voyage (capsule du HUD, #513) : somme des XP comptés des missions réussies, 0 sans mission', () => {
+    assert.equal(xpDuVoyage({ reussies: [], enCours: null }), 0);
+    assert.equal(xpDuVoyage(null), 0);
+    assert.equal(xpDuVoyage({ reussies: [{ id: 'a', x: 35 }, { id: 'b' }, { id: 'c', x: 20 }], enCours: null }), 55, 'mission sans XP comptés : 0');
 });
 
 test('manifeste : XP et médailles des missions par les règles, résultat repris de la partie par le serveur (scoreSession)', () => {
