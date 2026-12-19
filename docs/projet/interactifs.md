@@ -1401,6 +1401,23 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Finitions de la caméra (#521)** : rotation au doigt deux fois plus douce qu'à la souris (`FACTEUR_TOUCHER`),
   tendelet du ferry-boat qui arrête la caméra (obstacle mobile `toitDuBateau()`), recul maximal borné par cran de
   qualité (`reculMaximal()` : 20 m en « basse », 14 m en « minimale »). Manifeste 0.31.0. **Socle : rien.**
+- **Rendu plus réaliste, partie 1/3 (#520)** : outil de mesure `?perf=1` (images par seconde, 1 % le plus lent, temps
+  processeur et carte graphique, appels de dessin, triangles, textures) et parcours de mesure fixe
+  (`outils/mesure/parcours.mjs`, sur la carte graphique intégrée, jamais en rendu logiciel) ; occlusion ambiante cuite
+  dans Blender (couleurs des sommets, aucun coût au rendu) ; ciel peint au chargement accordé à la brume et carte
+  d'environnement des matières PBR, dans tous les crans ; budgets des crans « basse » et « minimale » vérifiés par un
+  test. Réglages pour une autre ville : kit, « Rendu plus réaliste d'une grande scène ». Manifeste 0.32.0. **Socle :
+  rien.**
+- **Rendu plus réaliste, partie 2/3 (#520)** : ombres portées en temps réel (joueur, compagnon, PNJ, autres joueurs,
+  objets, ferry-boat ; carte d'ombre qui suit le joueur, par pas d'un texel) et post-traitement (ACES, anticrénelage,
+  occlusion ambiante à l'écran, halo du soleil sur l'eau), en « haute » et « moyenne » seulement
+  (`src/scene/rendu.js`, `reglagesRendu()`) ; la baisse automatique coupe d'abord le post-traitement ; pas de halo en
+  mouvements réduits. Les crans « basse » et « minimale » ne changent pas. Manifeste 0.33.0. **Socle : rien.**
+- **Rendu plus réaliste, partie 3/3 (#520)** : matières de 1880 dans les modèles (pierre de taille des quais, tuiles
+  des toits, textures deux fois plus fines avec grain, tous crans) ; eau riche en « haute » (reflets du ciel et des
+  façades, vagues, écume au pied des quais, `src/scene/eau.js`) ; trois ambiances de lumière déclarées par le plan de
+  la scène (`ambiances`, `src/logique/ambiance.js`), choisies pour la recette par `?ambiance=`. Pas de KTX2 (gain trop
+  faible pour le poids du décodeur). Manifeste 0.34.0. **Socle : rien.**
 
 ### Emplacement des interactifs (#116)
 

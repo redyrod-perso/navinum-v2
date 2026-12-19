@@ -48,9 +48,10 @@ blender -b -P outils/blender/compagnon.py           # compagnon et animations �
 - **Chargement** : titre et texte d'accueil de la destination (configuration), barre de progression (moteur 3D, puis
   octets reçus des modèles ; un pas par modèle quand le serveur les compresse sans en donner la taille, #385), rappel des commandes, « Entrer » une fois prêt. Le moteur (3 Mo) est chargé à la demande
   (`import()`) : l'écran de chargement s'affiche aussitôt.
-- Paramètres d'essai : `?ips` (images par seconde et cran affichés), `?qualite=basse|haute` (l'emporte sur le réglage
-  du menu), `?debug` (`window.worldtrip` : état du personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la
-  ville, #494 : mesure de son coût).
+- Paramètres d'essai : `?ips` (images par seconde et cran affichés), `?perf=1` (outil de mesure, #520),
+  `?ambiance=<nom>` (ambiance de lumière déclarée par le plan de la scène, #520),
+  `?qualite=haute|moyenne|basse|minimale` (l'emporte sur le réglage du menu), `?debug` (`window.worldtrip` : état du
+  personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la ville, #494 : mesure de son coût).
 
 ## Lot 1, partie 2/2
 
@@ -1068,6 +1069,82 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
 - **Tests** : `tests/camera.test.js` (toucher plus doux que la souris, zoom borné et ramené, tendelet suivant le cap,
   caméra arrêtée par le tendelet), `tests/qualite.test.js` (recul maximal par cran, avant la brume avec `vue` 1 et 3).
   Manifeste **0.31.0**. Socle : rien.
+
+## Rendu plus réaliste, partie 1/3 : mesure, éclairage précalculé et ciel (#520)
+
+- **Outil de mesure `?perf=1`** (`src/scene/perf.js`, chargé par `import()` seulement avec ce paramètre ; statistiques
+  dans `src/logique/mesure.js`) : images par seconde moyennes et 1 % le plus lent (sur 10 s), temps d'une image côté
+  processeur et carte graphique, appels de dessin, triangles, mémoire des textures, et dépassement du budget du cran.
+  `?qualite=` force désormais n'importe lequel des quatre crans (`haute`, `moyenne`, `basse`, `minimale`).
+- **Parcours de mesure fixe** (`outils/mesure/parcours.mjs`, mode d'emploi en tête du fichier et dans
+  `outils/README.md`) : quai des Belges en marchant, Canebière en courant, halles de Noailles en marchant, traversée
+  du ferry, recul maximal ; préchauffage (tout le décor chargé), 8 s de mesure et deux captures par lieu. Mesures de
+  référence : `outils/mesure/reference.json`.
+- **Occlusion ambiante cuite** dans les couleurs des sommets des modèles de Marseille (`cuire_occlusion()` de
+  `outils/blender/marseille.py`, Cycles, distance 7 m) : pied des murs, rues étroites, cours et dessous des avancées
+  assombris, sans aucun coût au rendu, dans tous les crans. Ni l'eau, ni les pièces répétées, ni les personnages.
+- **Ciel** (`src/logique/ciel.js`, `src/scene/ciel.js`) : dôme peint au chargement (dégradé de la brume de l'horizon
+  au zénith, halo du soleil, nuages légers), et carte d'environnement (cube 32 px) qui éclaire les matières PBR ; la
+  lumière hémisphérique passe de 0,75 à 0,5. Un appel de dessin et 0,5 Mo de textures, dans tous les crans (`ciel`
+  des `CRANS`). Les couleurs viennent de la brume du thème : aucune couleur en dur.
+- **Budgets des crans « basse » et « minimale »** (`BUDGETS`, `depassements()` de `src/logique/qualite.js`) :
+  250 / 200 appels de dessin, 250 k / 200 k triangles, 24 / 16 Mo de textures.
+- Réglages réutilisables pour une autre ville : `docs/projet/kit-developpeur.md`, « Rendu plus réaliste d'une grande
+  scène ».
+- **Tests** : `tests/mesure.test.js` (statistiques, mémoire des textures, outil absent sans `?perf=1`),
+  `tests/ciel.test.js` (horizon = brume, zénith, soleil, nuages sans couture, carte d'environnement),
+  `tests/qualite.test.js` (ciel dans tous les crans, eau animée en haute et moyenne, quatre crans forcés, budgets
+  tenus par les mesures de référence). Manifeste **0.32.0**. Socle : rien.
+
+## Rendu plus réaliste, partie 2/3 : ombres et post-traitement (#520)
+
+- **Ombres portées en temps réel** (`src/scene/rendu.js`), en « haute » et « moyenne » seulement (`ombres` des
+  `CRANS`) : une carte d'ombre du soleil qui suit le joueur (« cascade courte » : 44 m de côté en 2048 px en haute,
+  32 m en 1024 px en moyenne, bord adouci par PCF), qui avance par pas d'un texel (`pasOmbre()`) pour que le bord des
+  ombres ne scintille pas. Portent une ombre : le joueur, le compagnon, les PNJ, les autres joueurs, les objets à
+  ramasser et le ferry-boat ; le décor la reçoit (son ombre à lui reste l'occlusion cuite de la partie 1). Le disque
+  d'ombre peint sous les personnages et les objets (`estDisqueOmbre()`) est caché quand les vraies ombres sont là, et
+  reste dans les crans légers. Les passants (instances) n'en portent pas : leurs ombres coûtaient une quarantaine
+  d'appels de dessin.
+- **Post-traitement par cran** (`post` des `CRANS`, `reglagesRendu()` de `src/logique/qualite.js`) : correction
+  tonale ACES (exposition 1,15, contraste 1,1, saturation +20, `TONS`) dans les deux crans ; anticrénelage MSAA × 4
+  en haute, FXAA en moyenne ; occlusion ambiante à l'écran légère (SSAO2 à demi-résolution, `SSAO`) et halo discret
+  des reflets du soleil sur l'eau (lueur à seuil élevé, `HALO`) en haute. Avec le post-traitement, le ciel passe en
+  couleurs linéaires (le post-traitement fait la conversion gamma) : horizon et brume restent accordés.
+- **La baisse automatique coupe d'abord le post-traitement** (`surveillerDebit()`, `sansPostTraitement()`) : même
+  cran, sans post-traitement ; il ne revient pas dans les crans suivants. Les ombres partent avec le passage en
+  « basse ».
+- **Mouvements réduits** : pas de halo (il suit le scintillement de l'eau) ; le reste demeure.
+- Les matières du décor sont figées : chaque changement de réglage les dégèle le temps d'une image pour qu'elles se
+  recompilent (ombres reçues, correction tonale faite par le post-traitement ou par elles).
+- **Tests** : `tests/qualite.test.js` (ombres et post-traitement en haute et moyenne seulement, pas de halo en
+  mouvements réduits, post-traitement coupé à la première baisse et jamais rendu, pas de la carte d'ombre).
+  Manifeste **0.33.0**. Socle : rien.
+
+## Rendu plus réaliste, partie 3/3 : matières, eau et ambiances (#520)
+
+- **Matières de 1880** (`outils/blender/marseille.py`, détaillé seulement) : quais en pierre de taille et toits en
+  pente en tuiles canal (textures `pierre` et `tuiles` des monuments, `outils/blender/monuments/formes.py`, partagées :
+  pas de mémoire en plus), façades (enduits, volets, portes en bois) et pavés comme avant. Toutes les textures sont
+  rendues **deux fois plus fines** (`FIN`, 256 px) avec un grain déterministe par-dessus (taches douces d'un enduit
+  patiné `GRAIN_TACHES`, grain fin `GRAIN_FIN`). Niveaux de détail : mipmaps des textures, et le modèle allégé (au
+  loin) reste sans texture. Valent pour tous les crans, téléphone compris (2 Mo de textures environ).
+- **Pas de KTX2/Basis** : toutes les textures du décor tiennent en quelques Mo de mémoire ; le décodeur Basis
+  (transcodeur wasm de plusieurs centaines de Ko, à embarquer dans le build) coûterait plus qu'il ne ferait gagner.
+- **Eau riche en cran « haute »** (`src/scene/eau.js`, `src/logique/eau.js`, `eau` des `CRANS`) : reflets du ciel et
+  des façades (miroir à mi-résolution, flouté ; gros maillages seulement, ni instances ni sol pavé ; Fresnel : surtout de biais), vagues (carte de normales
+  périodique calculée au chargement, qui avance avec le temps ; copie de la matière d'eau du modèle, plus lisse), écume au pied des quais (bande `ecume` des modèles
+  détaillés, texture à transparence calculée au chargement). Autres crans : l'eau du modèle, écume cachée. Mouvements
+  réduits : vagues figées.
+- **Ambiances de lumière** (`src/logique/ambiance.js`) déclarées par le plan de la scène (`ambiances`, `ambiance` par
+  défaut) : `apres-midi` (fin d'après-midi chaude, défaut), `midi` (réglages des parties 1 et 2), `matin` (matin
+  brumeux). Chacune règle le soleil (direction, couleur, intensité), les lumières hémisphérique et d'environnement, le
+  ciel (teinte multipliée à la couleur `--nv-*` du thème, nuages), la brume (début), l'obscurité des ombres et la
+  correction tonale. Recette : `?ambiance=matin` (absent en temps normal ; nom inconnu → défaut). Une scène sans
+  ambiance garde les réglages neutres d'avant. Valeurs bornées à la lecture.
+- **Tests** : `tests/ambiance.test.js` (choix, valeurs bornées, horizon tiré du thème, recul de caméra avec la brume),
+  `tests/eau.test.js` (eau riche en haute seulement, cartes périodiques et reproductibles, écume), budgets des crans.
+  Manifeste **0.34.0**. Socle : rien.
 
 ## Organisation
 

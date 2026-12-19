@@ -1569,6 +1569,85 @@ build qu'il n'y a qu'un `vendor-babylon-*.js` et pas d'autre gros fichier dans `
   `Emulation.setCPUThrottlingRate` de Chrome ralentit le processeur ; Chrome sans écran (`--headless`) rend par défaut
   en logiciel (swiftshader), bien plus lent qu'un vrai processeur graphique : ses images par seconde ne disent rien.
   Exemple complet : WorldTrip (`interactifs/worldtrip/README.md`, mesures du lot 1).
+- **Mesurer un rendu 3D, avant et après chaque changement (#520)** : WorldTrip a un outil réutilisable par tout jeu
+  Babylon.js. `src/scene/perf.js` (affiché avec `?perf=1`, **chargé par `import()` seulement avec ce paramètre** :
+  les instruments de Babylon.js restent hors du jeu normal) montre les images par seconde moyennes et le **1 % le plus
+  lent** (99e centile de la durée d'une image, sur 10 s), le temps d'une image côté processeur et côté carte graphique
+  (`EngineInstrumentation.captureGPUFrameTime`, qui demande les imports
+  `@babylonjs/core/Engines/AbstractEngine/abstractEngine.timeQuery` et `@babylonjs/core/Engines/Extensions/engine.query`),
+  les appels de dessin (`SceneInstrumentation.drawCallsCounter`), les triangles (`scene.getActiveIndices() / 3`) et la
+  mémoire des textures (estimation, `memoireTextures()`). Statistiques testées sans moteur :
+  `src/logique/mesure.js`. Le **parcours de mesure** (`outils/mesure/parcours.mjs`) pilote un Chrome par le protocole
+  DevTools (sans dépendance), passe une première fois par chaque lieu pour charger tout le décor (sinon les mesures
+  dépendent de ce qui a fini de se charger), puis mesure chaque lieu 8 s et en fait deux captures.
+  **Vrai processeur graphique, pas le rendu logiciel** : Chrome sans tête rend sur la carte intégrée Intel avec
+  `--headless=new --ignore-gpu-blocklist --enable-gpu --use-angle=vulkan --enable-features=Vulkan` ; vérifier le champ
+  `rendu` du résultat (`WEBGL_debug_renderer_info` : « ANGLE (Intel, Vulkan … ADL GT2 …) », jamais « SwiftShader »).
+  Téléphone approché : la même carte, fenêtre 812 × 375, densité 3, `mobile` et `pointer: coarse` (plafond de 30 i/s
+  du jeu). Chrome sans tête suit un écran à 60 Hz : sur ordinateur, 60 i/s est le plafond, la marge se lit dans le
+  temps de la carte graphique.
+- **Budgets par cran de qualité** : appels de dessin, triangles et mémoire des textures au plus tel seuil pour les
+  crans des téléphones (`BUDGETS` de `src/logique/qualite.js` dans WorldTrip), fixés d'après les mesures avec de la
+  marge, signalés par l'outil de mesure et vérifiés par un test sur les mesures de référence enregistrées
+  (`outils/mesure/reference.json`).
+
+#### Rendu plus réaliste d'une grande scène : réglages de WorldTrip (#520)
+
+Réglages retenus pour Marseille vers 1880, à reprendre pour décliner WorldTrip sur une autre ville (tous dans des
+constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont jamais enregistrés).
+
+| Réglage | Valeur | Où |
+|---|---|---|
+| Occlusion ambiante cuite (couleurs des sommets) | distance 7 m, 64 rayons par sommet, plancher 0,42 | `AO_*` de `outils/blender/marseille.py` |
+| Moteur de la cuisson | Cycles sur le processeur, graine fixe, sans débruitage ; cible `VERTEX_COLORS` | `cuire_occlusion()` |
+| Ce qui est cuit | décor fusionné (sol, quais, bâtiments, monuments) ; ni l'eau, ni les pièces répétées (maillages partagés), ni les personnages | idem |
+| Ciel | image équirectangulaire 512 × 256 calculée au chargement, horizon = couleur de la brume, zénith tiré de l'horizon (saturation × 2,4, luminosité × 0,8), nuages 0,4 | `src/logique/ciel.js` |
+| Carte d'environnement | cube 6 × 32 × 32 calculé au chargement, sol sous l'horizon | idem, `src/scene/ciel.js` |
+| Lumières | ambiance `midi` : soleil 1,6 (direction `(-0,4, -1, 0,5)`), hémisphérique 0,5 (avant : 0,75), environnement 1,1 | `ambiances` du plan de la scène |
+| Ambiances (#520, partie 3) | `apres-midi` (défaut : soleil à l'ouest-sud-ouest, plus bas, chaud, 1,9 ; ciel un peu chaud ; saturation +18), `midi`, `matin` (soleil bas à l'est, 1,25 ; brume à 0,7 ; ombres douces 0,55 ; saturation +6) | `ambiances` de `src/scenes/marseille/plan.json`, lues par `src/logique/ambiance.js` |
+| Textures du décor (#520, partie 3) | motifs dessinés à 128 px rendus à 256 (`FIN` = 2), taches 7 % sur 32 px, grain fin 3,5 % ; pierre et tuiles : 2 m par motif (`MOTIF`) | `texture()` de `outils/blender/marseille.py`, `outils/blender/monuments/formes.py` |
+| Eau riche (haute) | miroir à 0,5 de la résolution, niveau 0,8, Fresnel des matières PBR ; miroir flou 16 px, eau copie de la matière du modèle en rugosité 0,12 ; vagues : carte 128 px pour 6 m, relief 0,5, 0,12 et 0,05 m/s ; écume : bande de 0,9 m | `src/logique/eau.js`, `src/scene/eau.js`, `ECUME` de `marseille.py` |
+| Ombres portées (haute / moyenne) | carte de 2048 / 1024 px, 44 / 32 m de côté autour du joueur, PCF moyen / bas, `setDarkness(0,35)` (0 = ombre noire, 1 = aucune), biais 0,0015, biais normal 0,02, soleil reculé de 80 m | `CRANS` de `src/logique/qualite.js`, `OMBRE` de `src/scene/rendu.js` |
+| Correction tonale (haute et moyenne) | ACES ; exposition, contraste, saturation de l'ambiance (`midi` : 1,15, 1,1, +20) | `tons` des ambiances |
+| Anticrénelage | MSAA × 4 en haute, FXAA en moyenne | `CRANS` |
+| Occlusion à l'écran (haute) | SSAO2, demi-résolution, rayon 1,2 m, force 0,7, 8 échantillons | `SSAO` de `src/scene/rendu.js` |
+| Halo du soleil sur l'eau (haute, sans mouvements réduits) | lueur : seuil 0,82, poids 0,22, noyau 48, échelle 0,5 | `HALO` de `src/scene/rendu.js` |
+
+- **Occlusion cuite, pas d'ombres du soleil cuites** : l'occlusion ne dépend pas de la direction du soleil, elle reste
+  juste pour toutes les ambiances de lumière ; les ombres du soleil sont calculées par le jeu (cran haute et moyenne).
+  Elle est **multipliée dans la couleur des sommets déjà présente** (`Col`) : aucun sommet, aucune texture, aucun
+  shader de plus, donc aucun coût au rendu, dans tous les crans. Sa finesse suit celle du maillage : un mur d'un seul
+  tenant du sol au toit s'assombrit en dégradé vers son pied ; un sol maillé tous les 10 m ne montre pas l'ombre fine
+  au pied des murs (il faudrait l'affiner, au prix de triangles).
+- **Coût de génération** : la cuisson fait passer `blender -b -P outils/blender/marseille.py` de 22 s à 80 s ; les
+  modèles détaillés grossissent d'environ 18 %.
+- **Personnages** : jamais de lumière cuite ; ils sont éclairés par le soleil, le ciel et la carte d'environnement
+  (matières PBR).
+- **Ombres et post-traitement avec Babylon.js (#520, partie 2)** : seulement dans les crans qui les supportent
+  (WorldTrip : haute et moyenne), et **coupés en premier** par la baisse automatique. Pièges rencontrés :
+  - **Matières figées** (`material.freeze()`) : elles ne se recompilent plus, ni pour recevoir une ombre ni quand le
+    post-traitement prend la correction gamma (`imageProcessingConfiguration.applyByPostProcess`). À chaque
+    changement : `unfreeze()`, une image, puis `freeze()` (`degeler()` de `src/scene/rendu.js`).
+  - **Shader maison** (ici le ciel, `ShaderMaterial`) : il n'est pas touché par la correction d'image des matières ;
+    avec le post-traitement, ses couleurs doivent passer en linéaire (`pow(c, 2.2)`), sinon il est délavé.
+  - **Une seule carte d'ombre qui suit le joueur** (`DirectionalLight.shadowFrustumSize`, `autoUpdateExtends =
+    false`, position recalée par pas d'un texel) : moins chère qu'une cascade complète, sans scintillement.
+  - **Ombres d'instances** (`createInstance`, passants) : coûteuses en appels de dessin dans la carte d'ombre ;
+    WorldTrip ne les fait pas porter.
+  - Un disque d'ombre peint sous un personnage (crans légers) doit disparaître quand les vraies ombres sont là.
+  - Poids : ombres, `DefaultRenderingPipeline` et `SSAO2RenderingPipeline` ajoutent environ 0,3 Mo au moteur.
+- **Matières, eau et ambiances (#520, partie 3)** :
+  - **Chaîne de textures** : dessinées par script (fonctions `dessin(x, y)` de Blender, domaine public), teintées par
+    la couleur des sommets (une texture claire sert à toutes les façades), partagées entre les lots (une texture
+    `pierre` pour les quais et les monuments). Coordonnées de texture en mètres / taille du motif, calculées à la
+    construction. Les mipmaps font les niveaux de détail ; le modèle allégé n'a pas de texture. Pas de KTX2 tant que
+    les textures tiennent en quelques Mo : le transcodeur Basis pèse plus que le gain.
+  - **Ambiances dans la configuration** de la scène, jamais en dur : le ciel reste tiré de la couleur du thème
+    (teinte multipliée). L'occlusion cuite ne dépendant pas du soleil, une ambiance n'oblige pas à régénérer les
+    modèles.
+  - **Miroir d'eau** (`MirrorTexture`) : plan `Plane(0, -1, 0, hauteur de l'eau)`, liste des maillages par
+    `renderListPredicate` (gros maillages seulement : pas d'instances), réservé au cran le plus haut. Le plan d'eau
+    d'un modèle Blender n'a pas de coordonnées de texture : on les calcule au chargement depuis les positions.
 
 ### Accessibilité du canvas (règle)
 

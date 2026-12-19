@@ -25,7 +25,9 @@ Ressources hors Git, publiées par `bin/publier-ressources interactifs/worldtrip
   (src/scenes/marseille/plaques.json). Rien n'est posé sur un point du plan (src/scenes/marseille/plan.json).
   Halles de Noailles (#491, partie 2) : halle des Capucins et halles Delacroix, ouvertes, avec leurs étals (HALLES).
 - Objets répétés (barques, voiliers, étals, réverbères…) : un maillage par modèle, posé en instances.
-- Couleurs par sommet ; matières « couleurs », « paves », « etages », « rdc » (textures partagées) et « eau » ; un
+- Couleurs par sommet ; matières « couleurs », « paves », « etages », « rdc », « pierre » (quais), « tuiles » (toits en
+  pente) (textures partagées, rendues FIN fois plus fines avec un grain, #520), « ecume » (bande au pied des quais,
+  montrée par le jeu en cran « haute ») et « eau » ; un
   objet par case de TUILE m, par quartier et par matière (la caméra écarte les cases hors champ).
 - Compression : KHR_mesh_quantization (outils/blender/quantifier.py), lisible sans wasm.
 
@@ -55,6 +57,8 @@ from commun import DOSSIER_JEU, bl  # noqa: E402
 from quantifier import quantifier  # noqa: E402
 import terrain  # noqa: E402
 from halles import HALLES, RANGEE_HALLE, dans_halle  # noqa: E402
+
+from formes import MOTIF, dessin_pierre, dessin_tuiles, _bruit  # noqa: E402
 
 TUILE = 250
 FACADES = ['#f3e6cc', '#ecd3a6', '#e2bb92', '#f4ede0', '#ebcdb8', '#dfc8a4', '#f0dcc0', '#e8c49c']
@@ -117,14 +121,36 @@ def lot(x, z):
 
 # ---------- textures (dessinées ici, domaine public) ----------
 
+# Matières de 1880 (#520, partie 3) : chaque motif (dessiné en `taille` px) est rendu FIN fois plus fin, avec un grain
+# déterministe par-dessus : taches douces d'un enduit, d'une pierre ou d'un bois patinés (GRAIN_TACHES, sur 32 px
+# périodiques : pas de couture) et grain fin (GRAIN_FIN). Le jeu en tire les niveaux de détail (mipmaps).
+FIN = 2
+GRAIN_TACHES = 0.07
+GRAIN_FIN = 0.035
+
+
+def _taches(x, y, periode):
+    """Bruit de valeur lissé, périodique de `periode` px, entre 0 et 1 (cellules de 32 px)."""
+    c = 32
+    i, j = x // c, y // c
+    fx, fy = (x % c) / c, (y % c) / c
+    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    n = periode // c
+    a, b = _bruit(i % n, j % n, 9), _bruit((i + 1) % n, j % n, 9)
+    cc, d = _bruit(i % n, (j + 1) % n, 9), _bruit((i + 1) % n, (j + 1) % n, 9)
+    return (a + (b - a) * fx) * (1 - fy) + (cc + (d - cc) * fx) * fy
+
+
 def texture(nom, taille, dessin):
-    img = bpy.data.images.new(nom, taille, taille, alpha=False)
-    px = [1.0] * (taille * taille * 4)
-    for y in range(taille):
-        for x in range(taille):
-            r, g, b = dessin(x, taille - 1 - y)  # y depuis le haut
-            k = (y * taille + x) * 4
-            px[k:k + 3] = [((c / 255) ** 2.2) for c in (r, g, b)]
+    cote = taille * FIN
+    img = bpy.data.images.new(nom, cote, cote, alpha=False)
+    px = [1.0] * (cote * cote * 4)
+    for y in range(cote):
+        for x in range(cote):
+            r, g, b = dessin(x // FIN, (cote - 1 - y) // FIN)  # y depuis le haut
+            f = 1 - GRAIN_TACHES * _taches(x, y, cote) - GRAIN_FIN * _bruit(x, y, 11)
+            k = (y * cote + x) * 4
+            px[k:k + 3] = [((min(255, c * f) / 255) ** 2.2) for c in (r, g, b)]
     img.pixels = px
     img.file_format = 'PNG'
     img.pack()
@@ -351,7 +377,11 @@ def relief(lots, detail):
                                  for (x, z), (di, dj) in zip(coins, [(0, 0), (1, 0), (1, 1), (0, 1)])], terre, detail)
 
 
-def quais(lots):
+ECUME = 0.9  # m : largeur de la bande d'écume au pied des quais (détaillé ; montrée par le jeu en cran « haute »)
+
+
+def quais(lots, detail):
+    """Murs de quai ; détaillé : pierre de taille (texture des monuments, MOTIF m) et bande d'écume côté mer."""
     pierre = rgb(PIERRE)
     for k in range(len(BASSIN)):
         (xa, za), (xb, zb) = BASSIN[k], BASSIN[(k + 1) % len(BASSIN)]
@@ -370,7 +400,19 @@ def quais(lots):
         ha, hb = max(altitude(xa, za), terrain.SOL_MIN), max(altitude(xb, zb), terrain.SOL_MIN)
         pts = [(xa, -3, za), (xb, -3, zb), (xb, hb, zb), (xa, ha, za)]
         face = (0, 1, 2, 3) if cote < 0 else (0, 3, 2, 1)
-        lots.ajouter(lot(mx, mz), 'couleurs', pierre, pts, [face, tuple(reversed(face))])
+        if not detail:
+            lots.ajouter(lot(mx, mz), 'couleurs', pierre, pts, [face, tuple(reversed(face))])
+            continue
+        coords = [(0, -3 / MOTIF), (lg / MOTIF, -3 / MOTIF), (lg / MOTIF, hb / MOTIF), (0, ha / MOTIF)]
+        envers = tuple(reversed(face))
+        lots.ajouter(lot(mx, mz), 'pierre', pierre, pts, [face, envers],
+                     [[coords[i] for i in face], [coords[i] for i in envers]])
+        # Écume : bande horizontale côté mer, u le long du quai (4 m par motif), v de 0 (au mur) à 1 (au large)
+        ex, ez = -cote * nx * ECUME, -cote * nz * ECUME
+        bande = [(xa, 0.08, za), (xb, 0.08, zb), (xb + ex, 0.08, zb + ez), (xa + ex, 0.08, za + ez)]
+        haut_ = (0, 1, 2, 3) if (ex * (zb - za) - ez * (xb - xa)) > 0 else (0, 3, 2, 1)  # tournée vers le haut
+        uv = [(0, 0), (lg / 4, 0), (lg / 4, 1), (0, 1)]
+        lots.ajouter(lot(mx, mz), 'ecume', (1, 1, 1, 1), bande, [haut_], [[uv[i] for i in haut_]])
 
 
 def mers(lots):
@@ -520,6 +562,17 @@ def batiment(lots, b, centres, tuiles, stats, detail):
         sommets = [(x, haut, z) for x, z in poly] + [(x, haut - debord * PENTE, z) for x, z in bord] + \
                   [(x, haut + rise - debord * PENTE, z) for x, z in faite]
         faces = [(k + i, k + (i + 1) % k, 2 * k + (i + 1) % k, 2 * k + i) for i in range(k)]  # pans
+        if detail:  # tuiles canal (texture des monuments) : u le long de l'égout, v dans la pente (#520, partie 3)
+            uvs = []
+            for i, f in enumerate(faces):
+                (xa, za), (xb, zb) = bord[i], bord[(i + 1) % k]
+                lg = math.hypot(xb - xa, zb - za) or 1.0
+                dx, dz = (xb - xa) / lg, (zb - za) / lg
+                uvs.append([((((sommets[n][0] - xa) * dx + (sommets[n][2] - za) * dz) / MOTIF),
+                             abs((sommets[n][0] - xa) * dz - (sommets[n][2] - za) * dx) * math.hypot(1, PENTE) / MOTIF)
+                            for n in f])
+            lots.ajouter(cle, 'tuiles', tuile, sommets, faces, uvs)
+            faces = []
         faces.append(tuple(2 * k + i for i in range(k)))  # faîtage (presque une ligne)
         lots.ajouter(cle, 'couleurs', tuile, sommets, faces)
         if detail:
@@ -537,6 +590,54 @@ def batiment(lots, b, centres, tuiles, stats, detail):
                  [(k + i, k + (i + 1) % k, 2 * k + (i + 1) % k, 2 * k + i) for i in range(k)]
             lots.ajouter(cle, 'couleurs', facade, s2, f2)
         stats['plats'] += 1
+
+
+# ---------- éclairage précalculé (#520) ----------
+
+# Occlusion ambiante « cuite » dans les couleurs des sommets : le pied des murs, les rues étroites, les cours et le
+# dessous des avancées s'assombrissent doucement, sans aucun coût au rendu (même nombre de sommets, même matière).
+# Seulement l'occlusion (la part du ciel vue de chaque point) : elle ne dépend pas de la direction du soleil, donc
+# reste juste pour toutes les ambiances de lumière ; les ombres du soleil sont calculées par le jeu (#520, partie 2).
+AO_DISTANCE = 7.0   # m : au-delà, un obstacle n'assombrit plus (une rue de 7 m garde du ciel au milieu)
+AO_ECHANTILLONS = 64  # rayons par sommet (Cycles) : assez pour un dégradé lisse, quelques secondes
+AO_PLANCHER = 0.42   # part de la lumière gardée au fond d'un recoin fermé (jamais de noir pur)
+
+
+def cuire_occlusion():
+    """Cuit l'occlusion ambiante (Cycles, cible « couleurs des sommets ») et la multiplie dans la couleur `Col` de
+    chaque maillage du décor. Les pièces répétées (maillages partagés : étals, tonneaux, bateaux) et l'eau ne sont pas
+    cuites, mais assombrissent leurs voisins. Graine fixe : mêmes entrées, mêmes couleurs."""
+    scene = bpy.context.scene
+    scene.render.engine = 'CYCLES'
+    scene.cycles.device = 'CPU'
+    scene.cycles.samples = AO_ECHANTILLONS
+    scene.cycles.seed = GRAINE
+    scene.cycles.use_denoising = False
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new('ciel')
+    scene.world.light_settings.distance = AO_DISTANCE
+    cuits = [o for o in scene.objects if o.type == 'MESH' and o.data.users == 1
+             and not o.name.endswith(('-eau', '-ecume')) and 'Col' in o.data.color_attributes]
+    if not cuits:
+        return 0
+    for o in scene.objects:
+        o.select_set(False)
+    for o in cuits:
+        ao = o.data.color_attributes.new('AO', 'BYTE_COLOR', 'CORNER')
+        o.data.color_attributes.active_color = ao
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = cuits[0]
+    bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
+    for o in cuits:
+        col = o.data.color_attributes['Col']
+        ao = o.data.color_attributes['AO']
+        for c, a in zip(col.data, ao.data):
+            f = AO_PLANCHER + (1 - AO_PLANCHER) * a.color[0]
+            r, g, b, al = c.color
+            c.color = (r * f, g * f, b * f, al)
+        o.data.color_attributes.remove(ao)
+        o.data.color_attributes.active_color = col
+    return len(cuits)
 
 
 # ---------- monuments faits à la main (#490) ----------
@@ -1378,7 +1479,7 @@ def construire(detail):
     random.seed(GRAINE)
     lots = Lots()
     relief(lots, detail)
-    quais(lots)
+    quais(lots, detail)
     mers(lots)
     batiments = [b for b in D['batiments'] if len(b['emprise']) >= 3]
     centres, tuiles = palette_toits([b['toit'] for b in batiments if b['toit']], PALETTE_TOITS)
@@ -1393,12 +1494,18 @@ def construire(detail):
         matieres['paves'] = matiere_couleurs('paves', texture('paves', 128, dessin_paves))
         matieres['etages'] = matiere_couleurs('etages', texture('etage', 128, dessin_etage))
         matieres['rdc'] = matiere_couleurs('rdc', texture('rdc', 128, dessin_rdc))
+        # Quais et toits (#520, partie 3) : mêmes textures que les monuments (partagées, pas de mémoire en plus)
+        matieres['pierre'] = matiere_couleurs('pierre', texture('pierre', 128, dessin_pierre))
+        matieres['tuiles'] = matiere_couleurs('tuiles', texture('tuiles', 128, dessin_tuiles))
+        matieres['ecume'] = matiere_couleurs('ecume')
     nb_monuments = monuments(lots, matieres, detail)
     lots.creer(matieres)
+    cuits = cuire_occlusion()
     print(f"{'détaillé' if detail else 'allégé'} : {stats['pentes']} toits en pente, {stats['plats']} toits plats, "
           f"{barques} barques, {voiliers} voiliers, {etals} étals, {etals_halles} étals des halles, "
           f"{caisses} caisses de la criée, "
-          f"{plaques} poteaux de plaques, {nb_monuments} monuments, {len(lots.lots)} lots, {len(lots.poses)} instances")
+          f"{plaques} poteaux de plaques, {nb_monuments} monuments, {len(lots.lots)} lots, {len(lots.poses)} instances, "
+          f"{cuits} maillages à l'occlusion cuite")
     tailles = {}
     os.makedirs(os.path.join(SORTIE, 'modeles'), exist_ok=True)
     for q in QUARTIERS:

@@ -1,0 +1,267 @@
+{
+ "date": "2026-12-19",
+ "ticket": 520,
+ "note": "Mesures du parcours outils/mesure/parcours.mjs après la partie 3/3 (matières, eau riche en haute, ambiance « apres-midi » par défaut ; vite, ressources locales).",
+ "series": [
+  {
+   "nom": "ordi",
+   "cran": "haute",
+   "largeur": 1920,
+   "hauteur": 1080,
+   "densite": 1,
+   "rendu": "ANGLE (Intel, Vulkan 1.4.354 (Intel(R) Graphics (ADL GT2) (0x000046A3)), Intel open-source Mesa driver)",
+   "resultats": [
+    {
+     "etape": "quai-des-belges",
+     "cran": "haute",
+     "ips": 60.0,
+     "lent1": 17,
+     "cpu": 10.3,
+     "gpu": 11.7,
+     "appels": 417,
+     "triangles": 364397,
+     "textures": 53462286
+    },
+    {
+     "etape": "canebiere",
+     "cran": "haute",
+     "ips": 60.0,
+     "lent1": 17,
+     "cpu": 9.4,
+     "gpu": 11.1,
+     "appels": 314,
+     "triangles": 301247,
+     "textures": 53462286
+    },
+    {
+     "etape": "halles-de-noailles",
+     "cran": "haute",
+     "ips": 60.0,
+     "lent1": 17,
+     "cpu": 8.6,
+     "gpu": 12.2,
+     "appels": 310,
+     "triangles": 299930,
+     "textures": 53462286
+    },
+    {
+     "etape": "ferry",
+     "cran": "haute",
+     "ips": 59.8,
+     "lent1": 20.1,
+     "cpu": 15.1,
+     "gpu": 11.0,
+     "appels": 634,
+     "triangles": 387608,
+     "textures": 57656586
+    },
+    {
+     "etape": "recul-maximal",
+     "cran": "haute",
+     "ips": 60,
+     "lent1": 17,
+     "cpu": 9.4,
+     "gpu": 10.4,
+     "appels": 371,
+     "triangles": 357094,
+     "textures": 57656586
+    }
+   ]
+  },
+  {
+   "nom": "ordi-moyenne",
+   "cran": "moyenne",
+   "largeur": 1920,
+   "hauteur": 1080,
+   "densite": 1,
+   "rendu": "ANGLE (Intel, Vulkan 1.4.354 (Intel(R) Graphics (ADL GT2) (0x000046A3)), Intel open-source Mesa driver)",
+   "resultats": [
+    {
+     "etape": "quai-des-belges",
+     "cran": "moyenne",
+     "ips": 60.0,
+     "lent1": 17.2,
+     "cpu": 4.5,
+     "gpu": 9.8,
+     "appels": 169,
+     "triangles": 123072,
+     "textures": 6762425
+    },
+    {
+     "etape": "canebiere",
+     "cran": "moyenne",
+     "ips": 60.0,
+     "lent1": 17.1,
+     "cpu": 4.4,
+     "gpu": 9.3,
+     "appels": 71,
+     "triangles": 61680,
+     "textures": 6762425
+    },
+    {
+     "etape": "halles-de-noailles",
+     "cran": "moyenne",
+     "ips": 60.0,
+     "lent1": 17.1,
+     "cpu": 4.1,
+     "gpu": 9.4,
+     "appels": 67,
+     "triangles": 60363,
+     "textures": 6762425
+    },
+    {
+     "etape": "ferry",
+     "cran": "moyenne",
+     "ips": 60.0,
+     "lent1": 17,
+     "cpu": 4.6,
+     "gpu": 9.4,
+     "appels": 209,
+     "triangles": 88769,
+     "textures": 10956725
+    },
+    {
+     "etape": "recul-maximal",
+     "cran": "moyenne",
+     "ips": 60.0,
+     "lent1": 17.1,
+     "cpu": 5.0,
+     "gpu": 9.3,
+     "appels": 120,
+     "triangles": 117231,
+     "textures": 10956725
+    }
+   ]
+  },
+  {
+   "nom": "tel",
+   "cran": "basse",
+   "largeur": 812,
+   "hauteur": 375,
+   "densite": 3,
+   "rendu": "ANGLE (Intel, Vulkan 1.4.354 (Intel(R) Graphics (ADL GT2) (0x000046A3)), Intel open-source Mesa driver)",
+   "resultats": [
+    {
+     "etape": "quai-des-belges",
+     "cran": "basse",
+     "ips": 30.0,
+     "lent1": 34.1,
+     "cpu": 7.0,
+     "gpu": 0.8,
+     "appels": 136,
+     "triangles": 138836,
+     "textures": 2568121
+    },
+    {
+     "etape": "canebiere",
+     "cran": "basse",
+     "ips": 30.0,
+     "lent1": 33.9,
+     "cpu": 6.2,
+     "gpu": 3.4,
+     "appels": 40,
+     "triangles": 60632,
+     "textures": 2568121
+    },
+    {
+     "etape": "halles-de-noailles",
+     "cran": "basse",
+     "ips": 30.0,
+     "lent1": 34,
+     "cpu": 5.7,
+     "gpu": 3.2,
+     "appels": 35,
+     "triangles": 59303,
+     "textures": 2568121
+    },
+    {
+     "etape": "ferry",
+     "cran": "basse",
+     "ips": 29.9,
+     "lent1": 38.7,
+     "cpu": 7.9,
+     "gpu": 1.1,
+     "appels": 176,
+     "triangles": 99554,
+     "textures": 6762421
+    },
+    {
+     "etape": "recul-maximal",
+     "cran": "basse",
+     "ips": 30,
+     "lent1": 34,
+     "cpu": 6.8,
+     "gpu": 3.3,
+     "appels": 80,
+     "triangles": 120951,
+     "textures": 6762421
+    }
+   ]
+  },
+  {
+   "nom": "telmin",
+   "cran": "minimale",
+   "largeur": 812,
+   "hauteur": 375,
+   "densite": 3,
+   "rendu": "ANGLE (Intel, Vulkan 1.4.354 (Intel(R) Graphics (ADL GT2) (0x000046A3)), Intel open-source Mesa driver)",
+   "resultats": [
+    {
+     "etape": "quai-des-belges",
+     "cran": "minimale",
+     "ips": 30.0,
+     "lent1": 34.1,
+     "cpu": 6.1,
+     "gpu": 2.3,
+     "appels": 115,
+     "triangles": 119758,
+     "textures": 2568121
+    },
+    {
+     "etape": "canebiere",
+     "cran": "minimale",
+     "ips": 29.9,
+     "lent1": 34.4,
+     "cpu": 6.8,
+     "gpu": 2.6,
+     "appels": 41,
+     "triangles": 60680,
+     "textures": 2568121
+    },
+    {
+     "etape": "halles-de-noailles",
+     "cran": "minimale",
+     "ips": 30.0,
+     "lent1": 33.9,
+     "cpu": 5.3,
+     "gpu": 2.6,
+     "appels": 34,
+     "triangles": 59267,
+     "textures": 2568121
+    },
+    {
+     "etape": "ferry",
+     "cran": "minimale",
+     "ips": 29.9,
+     "lent1": 36.9,
+     "cpu": 7.4,
+     "gpu": 1.9,
+     "appels": 103,
+     "triangles": 82433,
+     "textures": 6762421
+    },
+    {
+     "etape": "recul-maximal",
+     "cran": "minimale",
+     "ips": 30.0,
+     "lent1": 34.1,
+     "cpu": 6.9,
+     "gpu": 2.2,
+     "appels": 69,
+     "triangles": 105427,
+     "textures": 6762421
+    }
+   ]
+  }
+ ]
+}
