@@ -8,6 +8,7 @@
  */
 import { distance } from './proximite.js';
 import { quartierDe } from './quartiers.js';
+import { RienAEcrire } from './equipe.js';
 
 /** Durée de la traversée (s) si le plan ne la donne pas. */
 export const DUREE_TRAVERSEE = 30;
@@ -178,4 +179,137 @@ export function rappelPendantTraversee(rappel, enCours) {
     if (enCours && !rappel.enCours) return { ouvert: false, replie: rappel.ouvert, enCours: true };
     if (!enCours && rappel.enCours) return { ouvert: rappel.ouvert || rappel.replie, replie: false, enCours: false };
     return rappel;
+}
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Ferry-boat à plusieurs (#527) : un seul bateau pour l'équipe, décrit dans l'état partagé du voyage (`ferry`)
+ * ---------------------------------------------------------------------------------------------------------- */
+
+/** Attente à quai (s) entre le premier passager et le départ : les joueurs proches du passeur ont le temps de monter. */
+export const ATTENTE_DEPART = 8;
+/** Distance (m) au passeur sous laquelle un joueur resté à quai est invité à monter. */
+export const PORTEE_INVITATION = 10;
+/**
+ * Places à bord, dans le repère du bateau (cote, avant en m) : derrière le tendelet, deux par rang. La première est
+ * celle du joueur seul (au milieu, comme avant #527), le compagnon se tenant à côté (main droite).
+ */
+export const PLACES = Object.freeze([
+    { cote: 0, avant: -3.6 }, { cote: -1.1, avant: -2.4 }, { cote: 1.1, avant: -2.4 }, { cote: -1.1, avant: -4.8 },
+    { cote: 1.1, avant: -4.8 }, { cote: 0, avant: -1.2 }, { cote: -1.2, avant: -1.2 }, { cote: 1.2, avant: -1.2 },
+]);
+/** Passagers au plus (une place chacun). */
+export const PASSAGERS_MAX = PLACES.length;
+
+/** Place du passager de rang `index` à bord (0 : la première), bornée aux places du bateau. */
+export const placeABord = (index) => PLACES[Math.min(PLACES.length - 1, Math.max(0, index | 0))];
+
+const NOM_MAX = 60;
+const estNom = (n) => typeof n === 'string' && n.length > 0 && n.length <= NOM_MAX;
+
+/**
+ * Ferry de l'équipe lu dans l'état partagé (`brut.ferry`, jamais de confiance) : { depuis (embarcadère), par (celui qui
+ * l'a lancé), passagers (noms, le lanceur en tête), lance (ms : quand il a été lancé, identifie la traversée), depart et
+ * fin (ms, horloge commune), destination } ; null s'il est
+ * absent, abîmé, d'un autre embarcadère que ceux de `ferry`, ou d'une autre destination que `destination`.
+ */
+export function lireFerryCommun(brut, ferry, destination) {
+    const f = brut?.ferry;
+    if (!ferry || !f || typeof f !== 'object') return null;
+    if (!ferry.embarcaderes.some((e) => e.id === f.depuis) || f.destination !== destination) return null;
+    if (!estNom(f.par) || !Array.isArray(f.passagers) || !Number.isFinite(f.depart) || !Number.isFinite(f.fin) || f.fin < f.depart) return null;
+    const passagers = [...new Set([f.par, ...f.passagers.filter(estNom)])].slice(0, PASSAGERS_MAX);
+    return { depuis: f.depuis, par: f.par, passagers, lance: Number.isFinite(f.lance) ? f.lance : f.depart, depart: f.depart, fin: f.fin, destination };
+}
+
+/** Moment de la traversée commune `fc` à l'instant `maintenant` : 'quai' (on embarque), 'route', ou 'fini'. */
+export function phaseFerry(fc, maintenant) {
+    if (!fc || maintenant >= fc.fin) return 'fini';
+    return maintenant < fc.depart ? 'quai' : 'route';
+}
+
+/**
+ * Que peut faire `moi` au passeur de l'embarcadère `depuis` ? 'lancer' (pas de bateau en cours : il part dans
+ * ATTENTE_DEPART s), 'rejoindre' (le bateau attend à ce quai), 'deja' (déjà à bord), 'complet', ou 'parti' (en route,
+ * ou il attend en face : on patiente jusqu'à son arrivée).
+ */
+export function choixEmbarquement(fc, { depuis, moi, maintenant }) {
+    const phase = phaseFerry(fc, maintenant);
+    if (phase === 'fini') return 'lancer';
+    if (fc.passagers.includes(moi)) return 'deja';
+    if (phase === 'route' || fc.depuis !== depuis) return 'parti';
+    return fc.passagers.length >= PASSAGERS_MAX ? 'complet' : 'rejoindre';
+}
+
+/**
+ * Embarque `moi` à l'embarcadère `depuis` (état partagé `brut` → nouvel état) : lance le bateau (départ dans
+ * ATTENTE_DEPART s, traversée de `ferry.duree` s) ou y prend place. Sinon (déjà à bord, complet, parti) : `RienAEcrire`.
+ */
+export function embarquerCommun(brut, { ferry, depuis, moi, maintenant, destination }) {
+    const fc = lireFerryCommun(brut, ferry, destination);
+    const choix = choixEmbarquement(fc, { depuis, moi, maintenant });
+    if (choix === 'lancer') {
+        const depart = maintenant + ATTENTE_DEPART * 1000;
+        return { ...(brut ?? {}), ferry: { depuis, par: moi, passagers: [moi], lance: maintenant, depart, fin: depart + ferry.duree * 1000, destination } };
+    }
+    if (choix !== 'rejoindre') throw new RienAEcrire();
+    return { ...brut, ferry: { ...fc, passagers: [...fc.passagers, moi] } };
+}
+
+/** « Partir » : le lanceur fait partir le bateau tout de suite (il attendait à quai). Sinon : `RienAEcrire`. */
+export function partirCommun(brut, { ferry, moi, maintenant, destination }) {
+    const fc = lireFerryCommun(brut, ferry, destination);
+    if (phaseFerry(fc, maintenant) !== 'quai' || fc.par !== moi) throw new RienAEcrire();
+    return { ...brut, ferry: { ...fc, depart: maintenant, fin: maintenant + (fc.fin - fc.depart) } };
+}
+
+/**
+ * « Passer la traversée » à plusieurs : seul le lanceur la passe, pour tout le bateau (tous descendent en face). Sinon :
+ * `RienAEcrire`.
+ */
+export function passerCommun(brut, { ferry, moi, maintenant, destination }) {
+    const fc = lireFerryCommun(brut, ferry, destination);
+    if (phaseFerry(fc, maintenant) === 'fini' || fc.par !== moi) throw new RienAEcrire();
+    return { ...brut, ferry: { ...fc, depart: Math.min(fc.depart, maintenant), fin: maintenant } };
+}
+
+/**
+ * Fin d'une traversée (accostage ou « Passer ») : où mettre le bateau (à quai en face) et où poser le passager (au point
+ * d'arrivée de l'embarcadère d'en face, à côté selon son rang : departDuRang() d'equipe.js).
+ */
+export const finDeTraversee = (tr) => ({ bateau: { x: tr.a.x, z: tr.a.z }, lieu: { ...tr.arrivee.arrivee } });
+
+/**
+ * Panneau de la traversée commune pour `moi` à l'instant `maintenant` (#527), ou null (rien à montrer) :
+ * { role, texte, bouton, action }. `role` : 'passager' (à bord : départ dans N s, puis en route) ou 'invite' (à quai,
+ * à PORTEE_INVITATION m du passeur, le bateau attend : « Monter à bord ») ; `action` : 'partir' et 'passer' pour le
+ * lanceur seul, 'monter' pour l'invité, null sinon (pas de bouton).
+ */
+export function vueFerry(fc, { ferry, moi, maintenant, position = null }) {
+    const phase = phaseFerry(fc, maintenant);
+    if (phase === 'fini') return null;
+    const vers = enFace(ferry, fc.depuis);
+    const reste = Math.max(0, Math.ceil(((phase === 'quai' ? fc.depart : fc.fin) - maintenant) / 1000));
+    const lanceur = fc.par === moi;
+    if (fc.passagers.includes(moi)) {
+        if (phase === 'quai') {
+            const autres = fc.passagers.length - 1;
+            return {
+                role: 'passager',
+                texte: `Départ vers ${vers.nom} dans ${reste} s${autres ? ` · ${autres + 1} passagers` : ''}`,
+                bouton: 'Partir',
+                action: lanceur ? 'partir' : null,
+            };
+        }
+        return {
+            role: 'passager',
+            texte: `En route vers ${vers.nom} · ${reste} s${lanceur ? '' : ` · ${fc.par} peut passer la traversée`}`,
+            bouton: 'Passer la traversée',
+            action: lanceur ? 'passer' : null,
+        };
+    }
+    const quai = ferry.embarcaderes.find((e) => e.id === fc.depuis);
+    if (phase === 'quai' && position && distance(position, quai.passeur) <= PORTEE_INVITATION && fc.passagers.length < PASSAGERS_MAX) {
+        return { role: 'invite', texte: `${fc.par} part en ferry-boat vers ${vers.nom} dans ${reste} s`, bouton: 'Monter à bord', action: 'monter' };
+    }
+    return null;
 }

@@ -1401,3 +1401,34 @@ Lot 2, partie 2 (10/12, voyage « marché puis village », même méthode, cache
 - village : **60 i/s** sur ordinateur (« haute »), **30 i/s** (le plafond) sur téléphone émulé en « basse ».
 
 Non mesuré : un vrai téléphone (premier affichage sur le wifi, i/s en qualité Auto).
+
+## Ferry-boat : « Passer la traversée » et embarquer à plusieurs (#527)
+
+Recette du porteur en prod (0.35.0) : seul, « Passer la traversée » le ramenait au départ ; à deux, un seul traversait,
+sur un bateau vide, puis revenait au départ.
+
+- **Cause à plusieurs** : chaque appareil avait son propre bateau, animé seulement pour son joueur. Les autres le
+  voyaient marcher sur l'eau (position reçue, posée au niveau du sol) pendant que leur bateau restait à quai, et
+  chacun accostait à sa propre heure.
+- **Seul** : non reproduit dans le bac à sable ni dans une vraie session (« Jouer seul », lancement `?nv=`, au clic,
+  à la touche E, au toucher, aller et retour, dev et build) : « Passer » dépose bien sur le quai d'en face. La fin
+  d'une traversée passe désormais par `finDeTraversee()` (testée). **À revérifier en prod sur le téléphone du porteur.**
+- **Un bateau pour l'équipe** (`src/logique/ferry.js`, état partagé `ferry` : `{ depuis, par, passagers, lance, depart,
+  fin, destination }`, relu sans confiance par `lireFerryCommun()`) : le premier qui monte lance le bateau, qui part
+  dans **8 s** (`ATTENTE_DEPART`) ; les joueurs restés à quai à moins de **10 m** du passeur (`PORTEE_INVITATION`) sont
+  invités (panneau « Léa part en ferry-boat vers… dans N s · Monter à bord », annonce), et peuvent aussi monter par le
+  passeur. Le lanceur seul a **« Partir »** (départ tout de suite) puis **« Passer la traversée »**, qui fait passer
+  **tout le bateau** (choix au plus simple, le porteur n'avait pas tranché) ; les autres passagers lisent « Léa peut
+  passer la traversée ». Bateau en route ou qui attend en face : « déjà parti, attendez son retour » ; 8 places
+  (`PLACES`, deux par rang derrière le tendelet), au-delà : « complet ».
+- **Même bateau partout** : chacun anime son bateau à l'horloge commune (`api.horloge`) d'après `depart` et `fin` ;
+  à bord, chacun à sa place (`placeABord()`), les autres passagers montrés sur le pont (`monde.placeABord()`, plus sur
+  l'eau) ; un joueur resté à quai voit le bateau partir avec eux (`monde.traverser(…, { passager: false })`). À
+  l'accostage ou au « Passer » du lanceur, tous descendent en face, côte à côte selon leur rang (`departDuRang()`).
+  Mouvements réduits à plusieurs : on attend le départ à bord, puis on descend tout de suite en face.
+- **Seul** : inchangé (départ immédiat, « Passer » au bouton, E ou Entrée).
+- **Tests** (`tests/ferry-equipe.test.js`) : lancer, rejoindre (deux passagers dans l'état partagé, places
+  distinctes sur le même bateau), refus (parti, en face, complet, déjà à bord), « Partir » et « Passer » du lanceur seul,
+  arrivée de chacun en face, « Passer » seul posé en face, état abîmé ignoré, textes et boutons du panneau.
+- Essais : `?debug` → `worldtrip.ferry()` (bateau de l'équipe, mon nom, horloge). Manifeste **0.36.0**. Socle et
+  librairie : rien.

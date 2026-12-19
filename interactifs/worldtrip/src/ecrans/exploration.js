@@ -390,13 +390,20 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             if (etat.fraction === null) barreQuartier.removeAttribute('value');
             else barreQuartier.value = String(Math.round(etat.fraction * 100));
         },
-        /** Traversée en ferry-boat (#492) : { texte, passer() } ; null : cachée. */
+        /**
+         * Traversée en ferry-boat (#492) : { texte, passer(), bouton } ; null : cachée. À plusieurs (#527), `bouton` :
+         * « Partir », « Passer la traversée » ou « Monter à bord » (défaut : « Passer la traversée ») ; sans `passer`, pas
+         * de bouton (seul celui qui a lancé le bateau le fait partir ou passe la traversée).
+         */
         traversee(etat) {
             traversee.hidden = !etat;
             // Le rappel des touches déplié recouvrait le panneau sur ordinateur : replié pendant la traversée
             rappel = rappelPendantTraversee({ ...rappel, ouvert: !listeTouches.hidden }, Boolean(etat));
             if (rappel.ouvert === listeTouches.hidden) montrerTouches(rappel.ouvert);
             surPasser = etat?.passer ?? null;
+            boutonPasser.hidden = !surPasser;
+            const libelle = etat?.bouton ?? 'Passer la traversée';
+            if (boutonPasser.textContent !== libelle) boutonPasser.textContent = libelle;
             if (etat && texteTraversee.textContent !== etat.texte) texteTraversee.textContent = etat.texte;
         },
         /** Bouton « Passer la traversée » (le focus y va au départ du bateau). */
