@@ -275,7 +275,8 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   à découvrir ».
 - **Gamification** (`gamification` du manifeste, `scoreSession: ["mission.terminee"]`) : à la fin de chaque mission,
   `mission.terminee` `{ groupe, joueur, mission }` (`signalerFin()` de `src/partie.js`), **avant** de quitter la
-  partie : le serveur y reprend `total` (étapes), `indices` et `termine`. XP : `max(10, total * 15 - indices * 5)` (`indicesEquipe` depuis #530),
+  partie : le serveur y reprend `total` (étapes), `indicesEquipe` (#530 ; seul = `indices`) et `termine`. XP :
+  `max(10, total * 15 - indicesEquipe * 5)`,
   plus 20 sans indice ; médailles uniques « Première mission » et « Mission sans indice » (pas « Sans un indice » :
   ce libellé est celui des Archives oubliées, les médailles sont partagées entre jeux). « Mission réussie » affiche
   « +40 XP » et les médailles gagnées (`role="status"`) ; les XP restent dans la mémoire (`reussies[].x`) pour le
