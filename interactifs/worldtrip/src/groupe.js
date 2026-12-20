@@ -438,6 +438,9 @@ export function autresJoueurs(maintenant) {
     return groupe.vus;
 }
 
+/** Coéquipiers vus dans ma destination à la dernière image (autresJoueurs()) : carte et « Aller près de » (#529). */
+export const coequipiersVus = () => (groupe.actif ? groupe.vus : []);
+
 /** Après chaque image : ma position aux autres, et les noms au-dessus des autres (projetés par le monde). */
 export function apresImage(monde, ecran) {
     if (!groupe.actif) return;

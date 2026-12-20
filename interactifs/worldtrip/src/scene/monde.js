@@ -33,7 +33,7 @@ import {
 import { angleVers } from '../logique/proximite.js';
 import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../logique/trajet.js';
 import { progresModeles } from '../logique/chargement.js';
-import { departDuRang } from '../logique/equipe.js';
+import { departDuRang, pointPres } from '../logique/equipe.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination, pieceVisible } from '../logique/voyage.js';
 import { fusionnerReliefs, hauteurSol, lireTerrain } from '../logique/terrain.js';
 import { indexer } from '../logique/grille.js';
@@ -869,6 +869,20 @@ export async function creerMonde(canvas, {
         teleporter(lieu) {
             if (trajet) finTrajet(false);
             poser(lieu);
+        },
+        /**
+         * « Aller près de <joueur> » (#529) : le personnage est posé près de `cible` { x, z, angle } sur un point
+         * marchable (src/logique/equipe.js pointPres()), tourné vers lui ; le compagnon à côté. Rend false (rien
+         * ne bouge) s'il n'y a aucun point libre près de lui (sur l'eau, à bord).
+         */
+        teleporterPres(cible) {
+            const p = pointPres(cible, obstacles, plan.limites);
+            if (!p) return false;
+            if (trajet) finTrajet(false);
+            Object.assign(etat, { x: p.x, z: p.z, angle: p.angle, vitesse: 0, allure: 'repos' });
+            if (lou) lou.etat = nouveauCompagnon(etat, { obstacles, limites: plan.limites, visible: () => false });
+            derniere = null;
+            return true;
         },
         /**
          * Ferry-boat (#492) : traversée `tr` (src/logique/ferry.js traversee()), le personnage et le compagnon à bord ;

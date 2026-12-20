@@ -144,3 +144,92 @@ export function plaquesProches(plaques, position, portee = PORTEE_PLAQUE) {
         .filter((p) => p.distance <= portee)
         .sort((a, b) => a.distance - b.distance);
 }
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Lieux nommés et coéquipiers sur la carte (#529)
+ * ---------------------------------------------------------------------------------------------------------- */
+
+/** Taille (px à l'écran) du nom d'un lieu sur la carte agrandie. */
+export const TAILLE_NOM_LIEU = 12;
+
+const estPoint = (p) => Number.isFinite(p?.x) && Number.isFinite(p?.z);
+const estTexte = (t) => typeof t === 'string' && t.trim() !== '';
+
+/**
+ * Lieux nommés de la carte, lus dans le plan de la scène (générique : chaque ville déclare les siens) :
+ * [{ id, nom, x, z, type }], où `type` vaut
+ * - 'lieu' : un lieu du voyage rapide (`lieux`, lireLieux()) ;
+ * - 'ferry' : un embarcadère du ferry (`ferry.embarcaderes[].passeur`), nommé du nom du bateau (`ferry.nom`) ;
+ * - 'repere' : un repère seulement nommé sur la carte (`reperes` : [{ id, nom, x, z }], facultatif : marché, église…
+ *   où le voyage rapide ne mène pas).
+ * Un repère sans identifiant, sans nom ou sans position est ignoré, comme un identifiant déjà pris.
+ */
+export function lieuxDeLaCarte(plan) {
+    const tous = lireLieux(plan).map((l) => ({ id: l.id, nom: l.nom, x: l.x, z: l.z, type: 'lieu' }));
+    const ferry = plan.ferry;
+    const nomFerry = estTexte(ferry?.nom) ? ferry.nom : 'Ferry-boat';
+    for (const e of Array.isArray(ferry?.embarcaderes) ? ferry.embarcaderes : []) {
+        if (estTexte(e?.id) && estPoint(e.passeur)) tous.push({ id: `ferry:${e.id}`, nom: nomFerry, x: e.passeur.x, z: e.passeur.z, type: 'ferry' });
+    }
+    for (const r of Array.isArray(plan.reperes) ? plan.reperes : []) {
+        if (estTexte(r?.id) && estTexte(r.nom) && estPoint(r)) tous.push({ id: r.id, nom: r.nom, x: r.x, z: r.z, type: 'repere' });
+    }
+    const vus = new Set();
+    return tous.filter((l) => !vus.has(l.id) && vus.add(l.id));
+}
+
+/**
+ * Boîte (coordonnées du jeu) du nom du lieu `l` écrit sous son repère, à `k` m par pixel : { x0, z0, x1, z1 }.
+ * Largeur estimée à 0,6 em par lettre (pas de mesure du texte : rien n'est lu dans la mise en page).
+ */
+export function boiteNom(l, k, taille = TAILLE_NOM_LIEU) {
+    const largeur = l.nom.length * 0.6 * taille * k;
+    const haut = l.z + 8 * k;
+    return { x0: l.x - largeur / 2, x1: l.x + largeur / 2, z0: haut, z1: haut + taille * 1.25 * k };
+}
+
+const chevauche = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.z0 < b.z1 && b.z0 < a.z1;
+
+/**
+ * Identifiants des lieux dont le nom s'écrit sur la carte à `k` m par pixel (lisible sur téléphone) : dans l'ordre de
+ * `lieux` (priorité : les premiers d'abord), un nom qui en chevaucherait un autre déjà écrit est sauté ; son repère
+ * reste, et le nom revient quand on rapproche (k plus petit).
+ */
+export function nomsLisibles(lieux, k, taille = TAILLE_NOM_LIEU) {
+    const poses = [];
+    const ids = [];
+    for (const l of lieux) {
+        const b = boiteNom(l, k, taille);
+        if (poses.some((p) => chevauche(p, b))) continue;
+        poses.push(b);
+        ids.push(l.id);
+    }
+    return ids;
+}
+
+/**
+ * Pastille d'un coéquipier { x, z } dans le cadre `c` : sa position, ou, s'il est hors du cadre (mini-carte), ramenée
+ * au bord à `marge` m du bord, dans sa direction ; `dehors` dit qu'il est plus loin que ce que montre la carte.
+ * `rond` : le bord est le cercle inscrit dans le cadre (mini-carte ronde d'un écran tactile : un coin serait caché).
+ */
+export function pastilleDansCadre(c, { x, z }, marge = 0, { rond = false } = {}) {
+    if (rond) {
+        const { x: cx, z: cz } = centreDe(c);
+        const r = Math.max(0, Math.min(c.largeur, c.hauteur) / 2 - marge);
+        const d = Math.hypot(x - cx, z - cz);
+        if (d <= r) return { x, z, dehors: false };
+        return { x: cx + ((x - cx) * r) / d, z: cz + ((z - cz) * r) / d, dehors: true };
+    }
+    const px = Math.min(Math.max(x, c.x + marge), c.x + c.largeur - marge);
+    const pz = Math.min(Math.max(z, c.z + marge), c.z + c.hauteur - marge);
+    return { x: px, z: pz, dehors: px !== x || pz !== z };
+}
+
+/**
+ * Pastilles des coéquipiers sur la carte (src/groupe.js autresJoueurs()) : [{ nom, initiale, couleur, x, z }] ;
+ * `couleur` : rang de couleur du joueur (1 à 6, variable --nv-joueur-<n>). Un coéquipier sans position est ignoré.
+ */
+export function pastillesCoequipiers(vus) {
+    return (Array.isArray(vus) ? vus : []).filter((v) => estTexte(v?.nom) && estPoint(v))
+        .map((v) => ({ nom: v.nom, initiale: v.initiale ?? v.nom.slice(0, 1).toUpperCase(), couleur: v.rang, x: v.x, z: v.z }));
+}
