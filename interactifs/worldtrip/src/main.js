@@ -40,7 +40,8 @@ import {
     libelle, ouvrirAutour, ouvrirCarnet, ouvrirDialogue, ouvrirFerry, ouvrirFiche, ouvrirSortie, verbe,
 } from './ecrans/interactions.js';
 import {
-    choixEmbarquement, lireFerry, phaseFerry, resteTraversee, traversee, traverseePermise, vueFerry,
+    attenteAuPasseur, bulleFerry, choixEmbarquement, embarquementEnCours, embarquementRefuse, issueEmbarquement, lireFerry,
+    phaseFerry, resteTraversee, texteRefus, traversee, traverseePermise, vueFerry,
 } from './logique/ferry.js';
 import { ouvrirMenu } from './ecrans/menu.js';
 import { ouvrirDemande } from './ecrans/compagnon.js';
@@ -444,6 +445,8 @@ function entrer(exploration, monde) {
     jeu.ecran = exploration;
     jeu.monde = monde;
     jeu.ferryCommun = null; // bateau de l'équipe suivi (#527) : celui de la destination d'avant ne vaut plus
+    jeu.embarquement = null; // embarquement envoyé (#535) : idem
+    jeu.bulleFerry = false;
     jeu.aPortee = null;
     // Quartiers (#488) : fermés à la création du monde, bulle et chargement remis à zéro
     jeu.fermesPoses = monde.fermes;
@@ -1242,14 +1245,19 @@ function parlerAuPasseur(point) {
     const ferry = lireFerry(ici().scene);
     const q = quartiersIci();
     const { ferme } = traverseePermise(ferry, point.embarcadere, q);
-    ouvrirFerry(point, {
+    const panneau = ouvrirFerry(point, {
         ferry,
         vers: ferry.embarcaderes.find((e) => e.id === point.vers),
         ferme,
         surMonter: () => (enGroupe() ? monterEnGroupe(ferry, point.embarcadere) : embarquer(ferry, point.embarcadere)),
         surCarte: jeu.carte ? () => voirLaCarte() : null,
-        surFermer: apresPanneau,
+        surFermer: () => {
+            jeu.panneauPasseur = null;
+            apresPanneau();
+        },
     });
+    // À plusieurs (#535) : le panneau dit si le bateau de l'équipe attend à ce quai (suivreLeFerry() le met à jour)
+    jeu.panneauPasseur = enGroupe() && !ferme ? { depuis: point.embarcadere, attente: panneau.attente } : null;
 }
 
 /**
@@ -1294,13 +1302,29 @@ function embarquer(ferry, depuis, commun = null) {
  * passagers à bord, et tous descendent ensemble en face.
  */
 
-/** « Monter à bord » à plusieurs : lance le bateau ou y prend place ; parti ou complet : on le dit. */
-function monterEnGroupe(ferry, depuis) {
-    const choix = choixEmbarquement(ferryDuGroupe(ferry), { depuis, moi: monNom(), maintenant: horlogeCommune() });
-    if (choix === 'parti') annoncer(`${ferry.nom} est déjà parti : attendez son retour à quai.`);
-    else if (choix === 'complet') annoncer(`${ferry.nom} est complet.`);
-    else monterAuFerry(ferry, depuis);
+/**
+ * « Monter à bord » à plusieurs : lance le bateau ou y prend place. Retour dans la bulle (#535, bulleFerry()) :
+ * « Embarquement… » (bouton désactivé) jusqu'à la réponse de l'état partagé, puis « Vous êtes à bord », ou la raison
+ * d'un refus (parti, complet), ou « Réessayer » si l'écriture a échoué.
+ */
+async function monterEnGroupe(ferry, depuis) {
+    if (jeu.embarquement?.etat === 'encours' && horlogeCommune() < jeu.embarquement.jusqua) return;
     jeu.ecran.zone.focus({ preventScroll: true });
+    const choix = choixEmbarquement(ferryDuGroupe(ferry), { depuis, moi: monNom(), maintenant: horlogeCommune() });
+    if (choix === 'deja') return;
+    if (choix === 'parti' || choix === 'complet') {
+        jeu.embarquement = embarquementRefuse(choix, depuis, horlogeCommune());
+        annoncer(texteRefus(ferry, choix));
+        return;
+    }
+    const envoi = embarquementEnCours(depuis, horlogeCommune());
+    jeu.embarquement = envoi;
+    const issue = await monterAuFerry(ferry, depuis);
+    if (jeu.embarquement !== envoi) return; // destination changée entre-temps
+    const apres = choixEmbarquement(ferryDuGroupe(ferry), { depuis, moi: monNom(), maintenant: horlogeCommune() });
+    jeu.embarquement = issueEmbarquement(issue, { choix: apres, depuis, maintenant: horlogeCommune() });
+    if (jeu.embarquement?.etat === 'refus') annoncer(texteRefus(ferry, jeu.embarquement.raison));
+    else if (jeu.embarquement?.etat === 'echec') annoncer('Embarquement non enregistré : bouton Réessayer.');
 }
 
 /**
@@ -1315,21 +1339,27 @@ function suivreLeFerry() {
     const maintenant = horlogeCommune();
     const phase = phaseFerry(fc, maintenant);
     const suivi = jeu.ferryCommun;
+    if (jeu.panneauPasseur) jeu.panneauPasseur.attente(attenteAuPasseur(fc, { ferry, depuis: jeu.panneauPasseur.depuis, moi: monNom(), maintenant }));
     if (phase === 'fini') {
         if (suivi) {
             jeu.ferryCommun = null;
             if (jeu.monde.bateauOccupe) jeu.monde.passerTraversee();
-            if (suivi.invite) jeu.ecran.traversee(null);
         }
+        // Bateau lancé depuis le passeur pas encore reçu, refus ou échec : la bulle le dit quand même (#535)
+        montrerBulleFerry(ferry, null, null, maintenant);
         return;
     }
     const place = fc.passagers.indexOf(monNom());
+    if (place >= 0) jeu.embarquement = null; // à bord : la bulle du passager prend le relais
     const debut = performance.now() + (fc.depart - maintenant);
     const cle = `${fc.par}:${fc.lance}`;
     const tr = traversee(ferry, fc.depuis);
     let etat = suivi;
     if (!suivi || suivi.cle !== cle || (place >= 0 && !suivi.passager)) {
-        if (suivi?.invite) jeu.ecran.traversee(null);
+        if (jeu.bulleFerry) {
+            jeu.ecran.traversee(null);
+            jeu.bulleFerry = false;
+        }
         if (place >= 0) embarquer(ferry, fc.depuis, { debut, place, passager: true });
         else jeu.monde.traverser(tr, null, { debut, passager: false });
         etat = { cle, passager: place >= 0, depart: fc.depart, invite: false, action: null };
@@ -1343,19 +1373,33 @@ function suivreLeFerry() {
     if (place >= 0 && phase === 'route' && enTraversee() && mouvementsReduits(jeu.options, etatLocal.reduit)) jeu.monde.passerTraversee();
     const vue = enTraversee() || place < 0
         ? vueFerry(fc, { ferry, moi: monNom(), maintenant, position: jeu.monde.etat }) : null;
+    const bulle = montrerBulleFerry(ferry, fc, vue && (vue.role === 'invite' || enTraversee()) ? vue : null, maintenant);
+    etat.action = bulle?.passer ?? null;
+    if (bulle?.role === 'invite' && !etat.invite) annoncer(`${bulle.texte} : ${etatLocal.mobile ? 'bouton' : 'bouton ou passeur'} Monter à bord.`);
+    etat.invite = bulle?.role === 'invite';
+}
+
+/**
+ * Bulle du ferry-boat à plusieurs (#527, #535) : la vue `vue` corrigée par l'embarquement en cours et par le panneau
+ * ouvert (bulleFerry()), affichée ou cachée. Rend ce qui est affiché ({ role, texte, passer… }) ou null.
+ */
+function montrerBulleFerry(ferry, fc, vue, maintenant) {
+    const bulle = bulleFerry(vue, { ferry, embarquement: jeu.embarquement, panneauOuvert: panneauOuvert(), maintenant });
     const actions = {
         partir: () => partirAuFerry(ferry),
         passer: () => passerAuFerry(ferry),
-        monter: () => monterEnGroupe(ferry, fc.depuis),
+        monter: () => monterEnGroupe(ferry, jeu.embarquement?.depuis ?? fc?.depuis),
     };
-    etat.action = vue?.action ? actions[vue.action] : null;
-    if (vue?.role === 'invite' && !etat.invite) annoncer(`${vue.texte} : ${etatLocal.mobile ? 'bouton' : 'bouton ou passeur'} Monter à bord.`);
-    if (vue && (vue.role === 'invite' || enTraversee())) {
-        jeu.ecran.traversee({ texte: vue.texte, bouton: vue.bouton, passer: etat.action });
-    } else if (etat.invite) {
-        jeu.ecran.traversee(null);
+    if (bulle) {
+        const passer = bulle.action ? actions[bulle.action] : null;
+        jeu.ecran.traversee({ ...bulle, passer });
+        jeu.bulleFerry = true;
+        return { ...bulle, passer };
     }
-    etat.invite = vue?.role === 'invite';
+    // Rien à montrer : cachée, sauf pendant une traversée affichée par embarquer() (la mienne, seul, ou passager)
+    if (jeu.bulleFerry && !enTraversee()) jeu.ecran.traversee(null);
+    jeu.bulleFerry = false;
+    return null;
 }
 
 /** Autres joueurs à bord du bateau de l'équipe (#527) : montrés à leur place sur le pont, pas sur l'eau. */

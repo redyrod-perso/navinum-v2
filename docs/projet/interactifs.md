@@ -1464,6 +1464,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   le lance (départ dans 8 s), les joueurs proches du passeur sont invités, « Partir » et « Passer la traversée » au
   lanceur seul (passe pour tout le bateau) ; chacun anime le même bateau à l'horloge commune, passagers à bord, arrivée
   ensemble (`tests/ferry-equipe.test.js`). Manifeste 0.36.0. **Socle : rien.**
+- **Invitation au ferry-boat sur téléphone (#535)** : pas d'invitation dans la bulle tant qu'un panneau modal est
+  ouvert (il rend la page inerte), elle revient à la fermeture ; le panneau du passeur dit si le bateau de l'équipe
+  attend à ce quai (attente mise à jour). Au toucher : « Embarquement… » (bouton désactivé), puis « Vous êtes à bord ·
+  départ dans N s », ou la raison du refus (parti, complet) dans la bulle, ou « Réessayer » après un échec d'écriture
+  (`bulleFerry()`, `tests/ferry-invitation.test.js`). Manifeste 0.41.1. **Socle : rien.**
 
 ### Emplacement des interactifs (#116)
 

@@ -130,6 +130,8 @@ export function ouvrirFerry(point, { ferry, vers, ferme = null, surMonter, surCa
         ? (surCarte ? el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => choisir(surCarte) }, 'Voir sur la carte') : null)
         : el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => choisir(surMonter) }, 'Monter à bord');
     const minutes = ferry.duree >= 60 ? `${Math.round(ferry.duree / 60)} min` : `${ferry.duree} s`;
+    // Bateau de l'équipe à ce quai (#535) : attente restante, mise à jour à chaque image par main.js (attente())
+    const ligneAttente = el('p', { class: 'wt-ferry__attente', hidden: true });
     panneau = ouvrirPanneau({
         titre: point.libelle,
         classe: 'wt-panneau--ferry',
@@ -139,6 +141,7 @@ export function ouvrirFerry(point, { ferry, vers, ferme = null, surMonter, surCa
                 ? `${ferry.passeur} : pas de traversée pour l’instant, « ${ferme.nom} » est fermé. La mission « ${ferme.mission.titre} » l’ouvrira.`
                 : `${ferry.passeur} : en face, ${vers.nom}. Environ ${minutes} de traversée.`),
             ferry.histoire ? el('p', { class: 'nv-doux' }, ferry.histoire) : null,
+            ligneAttente,
             el('div', { class: 'wt-panneau__actions' },
                 principal,
                 el('button', { type: 'button', class: 'nv-bouton', onclick: () => panneau.fermer() }, 'Rester à quai')),
@@ -149,6 +152,11 @@ export function ouvrirFerry(point, { ferry, vers, ferme = null, surMonter, surCa
             suite?.();
         },
     });
+    /** Ligne du bateau de l'équipe (src/logique/ferry.js attenteAuPasseur()) ; null : cachée. */
+    panneau.attente = (texte) => {
+        ligneAttente.hidden = !texte;
+        if (texte && ligneAttente.textContent !== texte) ligneAttente.textContent = texte;
+    };
     return panneau;
 }
 

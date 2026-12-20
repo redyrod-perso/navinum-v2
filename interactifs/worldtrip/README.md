@@ -1548,3 +1548,27 @@ partie porte `reste` (librairie 0.74.0) : quand le dernier indice révélé a `r
 `missionDuGroupe()`), le bouton disparaît chez tous les joueurs. La ligne garde le texte de l'indice, suivi de
 « (plus d'autre indice) ». Un serveur qui ne donne pas `reste` laisse le bouton comme avant. Test :
 `tests/missions-equipe.test.js`.
+
+## Ferry-boat : l'invitation répond sur téléphone (#535)
+
+Remontée de partie : la bulle « Léa part en ferry-boat vers… · Monter à bord » s'affichait chez un coéquipier sur
+téléphone, mais le bouton ne réagissait pas.
+
+- **Panneau ouvert** : un panneau (passeur, carte, carnet, dialogue) est un `<dialog>` modal, qui rend le reste de la
+  page inerte : la bulle restait visible mais ne recevait pas le toucher. Désormais, pas d'invitation ni de retour
+  d'embarquement dans la bulle tant qu'un panneau est ouvert (`bulleFerry()`, `src/logique/ferry.js`) : ils
+  reviennent à la fermeture si le bateau attend encore. La bulle du passager (à bord) reste.
+- **Panneau du passeur** (choix : le garder ouvert plutôt que le refermer sous les doigts du joueur, qui le lit) : à
+  plusieurs, une ligne y dit, mise à jour à chaque image, si le bateau de l'équipe attend à ce quai (« Le bateau de
+  Léa attend à quai : départ dans N s. « Monter à bord » vous y fait monter. »), s'il est complet ou parti
+  (`attenteAuPasseur()`). « Monter à bord » y rejoint ce bateau.
+- **Retour au toucher** : bouton désactivé et libellé **« Embarquement… »** jusqu'à la réponse de l'état partagé (au
+  plus 15 s, puis la bulle redevient active), même pour un bateau lancé depuis le passeur. Réussite : **« Vous êtes à
+  bord · départ dans N s vers… »** (texte du passager à quai, lanceur compris). Refus (déjà parti, complet, relu
+  après coup si l'état a changé pendant l'écriture) : la raison est affichée dans la bulle (bordure corail) pendant
+  6 s, et annoncée. Échec d'écriture (réseau, serveur) : « Embarquement non enregistré » et **« Réessayer »** pendant
+  15 s, puis l'invitation revient. `monterAuFerry()` (`src/groupe.js`) rend l'issue (`'ecrit'`, `'rien'`, `'echec'`),
+  traduite par `issueEmbarquement()`.
+- **Tests** (`tests/ferry-invitation.test.js`) : pas d'invitation sous un panneau, « Embarquement… » désactivé,
+  « Vous êtes à bord », refus affichés et effacés, « Réessayer » après un échec, ligne du passeur mise à jour.
+  Manifeste **0.41.1**. Socle et librairie : rien.

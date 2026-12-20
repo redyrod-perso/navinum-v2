@@ -270,6 +270,10 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-traversee { z-index: 2; border-color: var(--nv-turquoise); }
 .wt-traversee__texte { margin: 0 0 var(--nv-esp-2); font-variant-numeric: tabular-nums; }
 .wt-traversee__passer { min-height: 44px; }
+.wt-traversee__passer:disabled { opacity: 0.7; cursor: progress; }
+.wt-traversee--alerte { border-color: var(--nv-corail); }
+.wt-ferry__attente { margin: var(--nv-esp-2) 0; padding: var(--nv-esp-2); border-left: 3px solid var(--nv-turquoise); font-variant-numeric: tabular-nums; }
+.wt-ferry__attente[hidden] { display: none; }
 .wt-quartier {
     position: absolute;
     z-index: 2;
