@@ -21,6 +21,14 @@ const TRACES = {
     chevron: 'M6.4 8.6 12 14.2l5.6-5.6L19 10l-7 7-7-7 1.4-1.4Z',
     // Drapeau (progression du voyage)
     drapeau: 'M5 2h2v20H5V2Zm3 1h11l-2.5 4.5L19 12H8V3Z',
+    // Micro (parler, messages vocaux #528)
+    parler: 'M12 2a3.5 3.5 0 0 1 3.5 3.5v6a3.5 3.5 0 0 1-7 0v-6A3.5 3.5 0 0 1 12 2Zm-7 9.5h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.93V21h3v2H8v-2h3v-2.57a7 7 0 0 1-6-6.93Z',
+    // Haut-parleur (couper le son des autres)
+    son: 'M3 9h4l5-4.5v15L7 15H3V9Zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4ZM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6Z',
+    // Haut-parleur barré (remettre le son)
+    sonCoupe: 'M3 9h4l5-4.5v15L7 15H3V9Zm13.3-.7 2.2 2.2 2.2-2.2 1.4 1.4-2.2 2.3 2.2 2.2-1.4 1.4-2.2-2.2-2.2 2.2-1.4-1.4 2.2-2.2-2.2-2.3 1.4-1.4Z',
+    // Lecture (écouter un message bloqué par le navigateur)
+    ecouter: 'M7 4v16l13-8L7 4Z',
     // Clavier (rappel des touches)
     touches: 'M2 6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6Zm2 0v12h16V6H4Zm2 2h2v2H6V8Zm4 0h2v2h-2V8Zm4 0h2v2h-2V8Zm4 0h2v2h-2V8ZM6 12h2v2H6v-2Zm4 0h2v2h-2v-2Zm4 0h2v2h-2v-2Zm-6 4h8v2H8v-2Z',
 };
