@@ -154,7 +154,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-jeu--reduit .wt-score__compteur--gagne .wt-score__gain { display: none; }
 
 /* Progression du voyage (#513) : un segment par mission au bord bas de l'écran (réussie : turquoise ; en cours : or,
-   rempli selon les étapes ; à faire : sombre avec un liseré clair, visible sur un décor clair comme sombre, #525),
+   rempli selon les étapes ; à faire : sombre ; tous ont un liseré clair, visible sur un décor clair comme sombre, #525),
    étiquette « 1/4 » au-dessus, au milieu (« missions · voyage 40 % » sur
    ordinateur). Visuelle : ne reçoit pas le pointeur. */
 .wt-progression { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; pointer-events: none; }
