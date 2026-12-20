@@ -164,7 +164,10 @@ partie.onChange((etat) => montrer(NavinumAPI.equipe.ecranDe(etat)));   // salon 
 
 **Reprise et sortie** (#276, #532) : `partie.reprendre()` ne ramène que la partie **du joueur connecté**, tant que le
 délai de retour n'est pas écoulé depuis son départ ou sa dernière activité ; `api.auth.deconnecter()` / `oublier()`
-l'effacent, et le serveur clôt une partie où plus personne n'est là depuis ce délai. Prévoyez un bouton **« Quitter la
+l'effacent, et le serveur clôt (supprime) une partie où plus personne n'est là depuis ce délai (tâche
+`app:parties:abandons`, chaque minute). « Là » = abonné au canal temps réel de la partie, ce que fait la librairie tant
+que la page garde la partie ouverte : ne fermez pas ce canal pendant le jeu, sinon la partie est close au bout de
+`retour.delai` (120 s par défaut). Prévoyez un bouton **« Quitter la
 partie » pendant le jeu** (`partie.quitter()`, retour à l'écran de choix) et pas seulement à l'écran de fin : sinon le
 joueur ne peut plus créer ni inviter tant que la partie se reprend.
 
