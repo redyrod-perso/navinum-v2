@@ -1207,7 +1207,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   destination : réussies (XP, « Choses apprises » repliées ; sans explication gardée, la réussite seule), en cours
   (étape, consigne), à découvrir. **Gamification** (règles du manifeste, `scoreSession`) : `mission.terminee`
   `{ groupe, joueur, mission }` envoyé à la fin de chaque mission, **avant** de quitter la partie ; XP
-  `max(10, total * 15 - indices * 5)` plus 20 sans indice (`si: termine`) ; médailles « Première mission » et « Mission
+  `max(10, total * 15 - indicesEquipe * 5)` plus 20 sans indice (`si: termine` ; `indicesEquipe` depuis #530 : à
+  plusieurs, l'indice d'un joueur coûte à toute l'équipe, compté une fois ; seul, = `indices`) ; médailles « Première mission » et « Mission
   sans indice » (uniques ; « Sans un indice » est déjà celle des Archives oubliées). XP et médailles s'affichent dans
   « Mission réussie », les XP restent dans le carnet (mémoire `reussies[].x`). Jeu de données : la mission de Rosa
   en 3 étapes (quiz, dialogue, collecte de l'amphore) et un second parcours, « Le village côtier », avec la mission de
@@ -1236,8 +1237,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   d'équipe est une épreuve** de la partie de voyage, lancée par le leader (`partie.epreuveSuivante(cle, { variante:
   '@voyage' })`) ; un coéquipier la **propose** (`proposition` dans l'état partagé), le leader lance ou refuse. Étapes
   `partage: true`, indices d'équipe, `revele: ["solution", "explication"]` : le premier qui répond juste règle l'étape
-  pour tous (« Léa a répondu : … » chez les autres), un indice demandé par l'un s'affiche chez tous. Fin d'épreuve :
-  chacun envoie son `mission.terminee` (XP pour chacun, avec ses indices) sans quitter la partie, le leader attend le
+  pour tous (« Léa a répondu : … » chez les autres), un indice demandé par l'un s'affiche chez tous (#530 : bouton
+  « Indice · −5 XP » dans les consignes d'équipe du HUD, « Indice de Tom : … » chez les autres). Fin d'épreuve :
+  chacun envoie son `mission.terminee` (XP pour chacun, avec les indices de l'équipe comptés une fois, #530) sans quitter la partie, le leader attend le
   sien avant la mission suivante. **Destination suivante** : « Je suis prêt » (`prets` dans l'état partagé, « 2/3
   prêts »), départ quand tous les présents sont prêts, forcé par le leader 30 s après le premier « prêt » ; pas de
   départ en pleine mission. **Vocaux** : `api.voix.pour(partie)` (« Parler », « Couper le son », « Écouter »), cachés
