@@ -1445,6 +1445,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   Mesure `?perf=1` : une texture partagée par des copies (PNJ) ne compte qu'une fois ; budgets de textures des crans
   basse / minimale relevés à 56 / 52 Mo avec les humains de #519 (à confirmer), fluidité tenue (60 i/s ordinateur,
   30 i/s téléphone approché).
+- **Ferry-boat à plusieurs (#527)** : un seul bateau pour l'équipe dans l'état partagé (`ferry`) : le premier qui monte
+  le lance (départ dans 8 s), les joueurs proches du passeur sont invités, « Partir » et « Passer la traversée » au
+  lanceur seul (passe pour tout le bateau) ; chacun anime le même bateau à l'horloge commune, passagers à bord, arrivée
+  ensemble (`tests/ferry-equipe.test.js`). Manifeste 0.36.0. **Socle : rien.**
 
 ### Emplacement des interactifs (#116)
 

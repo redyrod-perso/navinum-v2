@@ -37,7 +37,7 @@ import { departDuRang } from '../logique/equipe.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination, pieceVisible } from '../logique/voyage.js';
 import { fusionnerReliefs, hauteurSol, lireTerrain } from '../logique/terrain.js';
 import { indexer } from '../logique/grille.js';
-import { aBord, lireFerry, positionBateau, TENDELET, toitDuBateau } from '../logique/ferry.js';
+import { aBord, finDeTraversee, lireFerry, placeABord, positionBateau, TENDELET, toitDuBateau } from '../logique/ferry.js';
 import { eclat, homothetie } from '../logique/lointain.js';
 import {
     lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe, quartiersEnDetail,
@@ -350,8 +350,16 @@ export async function creerMonde(canvas, {
         rendu.porter(bateau.getChildMeshes());
         rendu.recevoir(bateau.getChildMeshes()); // le pont reçoit l'ombre des passagers et du tendelet
     }
-    /** Traversée en cours : { tr (traversee()), debut (ms), fin() } ; le personnage et le compagnon sont à bord. */
+    /**
+     * Traversée en cours : { tr (traversee()), debut (ms, performance.now() ; plus tard : le bateau attend à quai), fin(),
+     * place (rang à bord, placeABord()), passager (le personnage et le compagnon sont à bord ; sinon, à plusieurs, le
+     * bateau part sans lui, avec les autres passagers, #527) }.
+     */
     let traversee = null;
+    /** Le personnage est-il à bord du ferry-boat ? */
+    const aBordIci = () => Boolean(traversee?.passager);
+    /** Position { x, z, angle } du bateau. */
+    const bateauIci = () => ({ x: bateau.position.x, z: bateau.position.z, angle: bateau.rotation.y });
 
     // Tête de l'avatar (#519, partie 3, src/logique/avatar3d.js) : peau, cheveux et sourcils à ses couleurs (sinon
     // celles du modèle, gardées avant toute teinte : les coéquipiers sont des copies du personnage du joueur), sa coupe
@@ -436,7 +444,7 @@ export async function creerMonde(canvas, {
             const a = autre(p.nom, p.couleur, p.apparence);
             vus.add(p.nom);
             a.racine.setEnabled(true);
-            a.racine.position.set(p.x, sol(p.x, p.z), p.z);
+            a.racine.position.set(p.x, p.y ?? sol(p.x, p.z), p.z); // `y` : à bord du ferry-boat (#527)
             a.racine.rotation.y = p.angle;
             if (p.allure !== a.allure && a.groupes[p.allure]) {
                 a.groupes[a.allure]?.stop();
@@ -655,7 +663,7 @@ export async function creerMonde(canvas, {
     let occupe = false;
 
     function placer() {
-        etat.y = traversee ? PONT : sol(etat.x, etat.z);
+        etat.y = aBordIci() ? PONT : sol(etat.x, etat.z);
         racine.position.set(etat.x, etat.y, etat.z);
         racine.rotation.y = etat.angle;
         const joueur = reglagesCamera.etat();
@@ -663,7 +671,7 @@ export async function creerMonde(canvas, {
         // Plus on recule, plus la caméra monte (vue d'ensemble plongeante au recul maximal du cran)
         const vue = { ...joueur, tangage: tangageVue(joueur.tangage, zoom, reculMax) };
         // À bord du ferry-boat, le tendelet arrête aussi la caméra (#521)
-        const mobiles = traversee ? [toitDuBateau({ x: bateau.position.x, z: bateau.position.z, angle: bateau.rotation.y })] : [];
+        const mobiles = aBordIci() ? [toitDuBateau(bateauIci())] : [];
         // Contre un mur, la caméra monte plutôt que de se coller au dos du personnage (#518) ; le recul est toujours
         // recalculé pour le tangage affiché (jamais de mur entre la caméra et le personnage)
         const depuis = visee(etat);
@@ -709,13 +717,17 @@ export async function creerMonde(canvas, {
         precedente = dt;
         perf?.debut();
         majQuartiers(maintenant);
+        const passager = aBordIci();
         if (traversee) {
-            // À bord (#492) : le bateau avance, le personnage et le compagnon avec lui ; les commandes de marche attendent
+            // Le bateau attend à quai, puis avance (#492) ; à bord, le personnage et le compagnon avec lui, les commandes
+            // de marche attendent (#527 : chacun à sa place)
             const b = positionBateau(traversee.tr, (maintenant - traversee.debut) / 1000);
             bateau.position.set(b.x, 0, b.z);
-            Object.assign(etat, aBord(b, { avant: -3.6 }), { angle: b.angle, vitesse: 0, allure: 'repos' });
-            jouer('repos');
+            if (passager) Object.assign(etat, aBord(b, placeABord(traversee.place)), { angle: b.angle, vitesse: 0, allure: 'repos' });
             if (b.fini) finTraversee();
+        }
+        if (passager) {
+            jouer('repos');
         } else if (occupe) {
             jouer('interaction');
         } else if (attente) {
@@ -726,8 +738,8 @@ export async function creerMonde(canvas, {
             Object.assign(etat, pas);
             jouer(pas.allure, pas.vitesse);
         }
-        if (lou && traversee) {
-            Object.assign(lou.etat, aBord({ x: bateau.position.x, z: bateau.position.z, angle: etat.angle }, { cote: 1.1, avant: -2.6 }));
+        if (lou && aBordIci()) {
+            Object.assign(lou.etat, aBord({ ...bateauIci(), angle: etat.angle }, { cote: 1.1, avant: -2.6 }));
             lou.racine.position.set(lou.etat.x, PONT, lou.etat.z);
             lou.racine.rotation.y = etat.angle;
             jouerLou('repos');
@@ -757,13 +769,17 @@ export async function creerMonde(canvas, {
         onImage?.();
     }
 
-    /** Fin de la traversée (accostage ou « Passer ») : le bateau à quai en face, le personnage posé sur le quai. */
+    /**
+     * Fin de la traversée (accostage ou « Passer ») : le bateau à quai en face, le passager posé sur le quai d'arrivée
+     * (src/logique/ferry.js finDeTraversee()).
+     */
     function finTraversee() {
         const t = traversee;
         traversee = null;
-        bateau.position.set(t.tr.a.x, 0, t.tr.a.z);
-        poser(t.tr.arrivee.arrivee);
-        t.fin();
+        const { bateau: quai, lieu } = finDeTraversee(t.tr);
+        bateau.position.set(quai.x, 0, quai.z);
+        if (t.passager) poser(lieu);
+        t.fin?.();
     }
 
     /** Pose le personnage sur `lieu` { x, z, angle } (à côté, selon son rang), le compagnon à côté de lui. */
@@ -844,25 +860,43 @@ export async function creerMonde(canvas, {
         /**
          * Ferry-boat (#492) : traversée `tr` (src/logique/ferry.js traversee()), le personnage et le compagnon à bord ;
          * `fin()` à l'accostage ou quand on la passe. Le bateau vient d'abord au quai de départ s'il était en face.
+         * À plusieurs (#527) : `debut` (ms, performance.now()) plus tard que maintenant, le bateau attend à quai jusque-là ;
+         * `place` : rang du passager à bord (placeABord()) ; `passager: false` : le bateau part sans le personnage (il
+         * voit les autres passagers partir). Une traversée où il est à bord n'est jamais remplacée.
          */
-        traverser(tr, fin) {
-            if (!bateau || traversee) return;
-            if (trajet) finTrajet(false);
-            occupe = false;
+        traverser(tr, fin, { debut = performance.now(), place = 0, passager = true } = {}) {
+            if (!bateau || aBordIci()) return;
+            if (passager && trajet) finTrajet(false);
+            if (passager) occupe = false;
             // L'avant du bateau dans le sens de la traversée (#521) : au retour, le passager reste à l'arrière, hors
             // du tendelet (sinon la caméra, arrêtée par la toile, se collerait à lui)
             bateau.rotation.y = tr.angle;
-            traversee = { tr, debut: performance.now(), fin };
+            traversee = { tr, debut, fin, place, passager };
         },
+        /** Nouveau départ de la traversée en cours (ms, performance.now()) : « Partir » du lanceur (#527). */
+        recalerTraversee(debut) {
+            if (traversee) traversee.debut = debut;
+        },
+        /** Position { x, y, z, angle } de la place `index` à bord du bateau, là où il est (autres passagers, #527). */
+        placeABord(index) {
+            if (!bateau) return null;
+            const b = bateauIci();
+            return { ...aBord(b, placeABord(index)), y: PONT, angle: b.angle };
+        },
+        /** Le bateau est-il en route ou à quai pour une traversée (avec ou sans le personnage) ? */
+        get bateauOccupe() { return traversee !== null; },
         /** « Passer la traversée » : on descend tout de suite en face. */
         passerTraversee() {
             if (traversee) finTraversee();
         },
         /** Recul maximal de la caméra pour le cran de qualité en cours (m, #521) : borne le zoom des commandes. */
         get reculMax() { return reculMax; },
-        /** Secondes écoulées depuis le départ de la traversée en cours, ou null (à quai). */
+        /**
+         * Secondes écoulées depuis le départ de la traversée où le personnage est à bord (négatives : le bateau attend à
+         * quai, #527), ou null (pas à bord).
+         */
         get traversee() {
-            return traversee ? (performance.now() - traversee.debut) / 1000 : null;
+            return aBordIci() ? (performance.now() - traversee.debut) / 1000 : null;
         },
         /** Marche jusqu'à `cible` par `etapes` (src/logique/trajet.js) ; `fin(arrive)` à l'arrivée ou à l'abandon. */
         allerVers(etapes, cible, fin) {
