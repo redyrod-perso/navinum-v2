@@ -23,3 +23,16 @@ export function gainsDuScore(avant, apres) {
         return [{ cle, gain, texte }];
     });
 }
+
+/** Durée d'un gain (ms) si la variable CSS manque (#525) : celle de styles.css (--wt-duree-gain). */
+export const DUREE_GAIN_DEFAUT = 600;
+
+/**
+ * Durée CSS (« 600ms », « 0.6s ») en millisecondes (#525) : la durée du gain n'est écrite qu'une fois, dans styles.css
+ * (--wt-duree-gain), et le JS la lit. Valeur absente ou illisible : `defaut`.
+ */
+export function dureeCss(texte, defaut = DUREE_GAIN_DEFAUT) {
+    const m = /^\s*(\d+(?:\.\d+)?|\.\d+)\s*(ms|s)\s*$/.exec(texte ?? '');
+    if (!m) return defaut;
+    return Math.round(Number(m[1]) * (m[2] === 's' ? 1000 : 1));
+}

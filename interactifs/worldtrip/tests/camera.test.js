@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     DISTANCE_MAX, DISTANCE_MIN, MARGE, RECUL_MIN, TANGAGE_MAX, TANGAGE_MIN, cameraDepart, directionRecul, distanceBoite,
-    DISTANCE_MONTEE, PAS_TOUCHE, TANGAGE_ENSEMBLE, lisserZoom, orbiter, placerCamera, reculLibre, tangageVue,
+    DISTANCE_ENSEMBLE, DISTANCE_MONTEE, PAS_TOUCHE, TANGAGE_DESSUS, TANGAGE_ENSEMBLE, lisserZoom, orbiter, placerCamera, reculLibre, tangageVue,
     visee, zoomer, FACTEUR_TOUCHER, monteeVoulue,
 } from '../src/logique/camera.js';
 import { aBord, TENDELET, toitDuBateau } from '../src/logique/ferry.js';
@@ -74,8 +74,20 @@ test('zoom (#517) : de tout près à la vue d’ensemble, la caméra monte quand
         assert.ok(t >= avant && t - avant < 0.06, `monte doucement à ${d} m`);
         avant = t;
     }
-    proche(tangageVue(0.35, DISTANCE_MAX), TANGAGE_ENSEMBLE);
-    assert.ok(TANGAGE_ENSEMBLE < Math.PI / 2, 'jamais à la verticale (la visée resterait indéfinie)');
+    // Vue d'ensemble à 30 m, puis vue de dessus au recul maximal (#525)
+    proche(tangageVue(0.35, DISTANCE_ENSEMBLE), TANGAGE_ENSEMBLE);
+    proche(tangageVue(0.35, DISTANCE_MAX), TANGAGE_DESSUS);
+    assert.ok(DISTANCE_MAX >= 2.5 * DISTANCE_ENSEMBLE, 'on dézoome bien plus loin que l’ancienne vue d’ensemble');
+    assert.ok(TANGAGE_DESSUS > TANGAGE_ENSEMBLE && TANGAGE_DESSUS < Math.PI / 2, 'jamais à la verticale (la visée resterait indéfinie)');
+    // Recul maximal plus court (cran léger, petite scène) : vue d'ensemble puis dessus, sans à-coup
+    avant = 0.35;
+    for (let d = DISTANCE_MONTEE; d <= 40; d += 0.5) {
+        const t = tangageVue(0.35, d, 40);
+        assert.ok(t >= avant && t - avant < 0.06, `monte doucement à ${d} m (max 40)`);
+        avant = t;
+    }
+    proche(tangageVue(0.35, 40, 40), TANGAGE_DESSUS);
+    proche(tangageVue(0.35, 30, 30), TANGAGE_ENSEMBLE); // recul maximal de 30 m : la vue d’ensemble comme avant
     // Un joueur qui regarde déjà de haut n'est pas rabaissé
     assert.equal(tangageVue(TANGAGE_MAX, DISTANCE_MAX), Math.max(TANGAGE_MAX, TANGAGE_ENSEMBLE));
     // Vue d'ensemble : la caméra est haut au-dessus du personnage
