@@ -295,7 +295,7 @@ export function vueFerry(fc, { ferry, moi, maintenant, position = null }) {
             const autres = fc.passagers.length - 1;
             return {
                 role: 'passager',
-                texte: `Départ vers ${vers.nom} dans ${reste} s${autres ? ` · ${autres + 1} passagers` : ''}`,
+                texte: `Vous êtes à bord · départ dans ${reste} s vers ${vers.nom}${autres ? ` · ${autres + 1} passagers` : ''}`,
                 bouton: 'Partir',
                 action: lanceur ? 'partir' : null,
             };
@@ -312,4 +312,80 @@ export function vueFerry(fc, { ferry, moi, maintenant, position = null }) {
         return { role: 'invite', texte: `${fc.par} part en ferry-boat vers ${vers.nom} dans ${reste} s`, bouton: 'Monter à bord', action: 'monter' };
     }
     return null;
+}
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Retour de l'embarquement à plusieurs (#535) : ce que la bulle montre entre le toucher et la réponse de l'état
+ * partagé, et ce que le panneau du passeur dit du bateau de l'équipe
+ * ---------------------------------------------------------------------------------------------------------- */
+
+/** Durée (ms, horloge commune) pendant laquelle un refus reste affiché dans la bulle. */
+export const DUREE_REFUS = 6000;
+/** Durée (ms) pendant laquelle un échec d'écriture reste affiché (« Réessayer ») ; l'invitation revient ensuite. */
+export const DUREE_ECHEC = 15000;
+/** Attente (ms) au plus de la réponse de l'état partagé : au-delà, la bulle revient (le bouton redevient actif). */
+export const DUREE_EMBARQUEMENT = 15000;
+
+/** Embarquement envoyé depuis l'embarcadère `depuis` à `maintenant` : bouton désactivé, « Embarquement… ». */
+export const embarquementEnCours = (depuis, maintenant) => ({ etat: 'encours', depuis, jusqua: maintenant + DUREE_EMBARQUEMENT });
+
+/** Refus avant toute écriture (`choix` de choixEmbarquement() : 'parti' ou 'complet'), affiché DUREE_REFUS ms. */
+export const embarquementRefuse = (choix, depuis, maintenant) => ({ etat: 'refus', raison: choix, depuis, jusqua: maintenant + DUREE_REFUS });
+
+/**
+ * Issue de l'écriture « Monter à bord » : `issue` = 'ecrit' (l'état partagé l'a pris), 'rien' (RienAEcrire : l'état
+ * avait changé entre-temps) ou 'echec' (pas de réponse, refus du serveur) ; `choix` = choixEmbarquement() relu après
+ * l'écriture. Rend le nouvel état de l'embarquement : null (à bord, la bulle du passager prend le relais), un refus
+ * ('parti', 'complet') ou un échec (« Réessayer »).
+ */
+export function issueEmbarquement(issue, { choix, depuis, maintenant }) {
+    if (issue === 'ecrit' || (issue === 'rien' && choix === 'deja')) return null;
+    if (issue === 'rien' && (choix === 'parti' || choix === 'complet')) return embarquementRefuse(choix, depuis, maintenant);
+    return { etat: 'echec', depuis, jusqua: maintenant + DUREE_ECHEC };
+}
+
+const leFerry = (ferry) => ferry.nom.replace(/^le /i, 'le ');
+
+/** Raison d'un refus, à afficher et à annoncer. */
+export const texteRefus = (ferry, raison) => (raison === 'complet'
+    ? `Pas de place : ${leFerry(ferry)} est complet.`
+    : `Trop tard : ${leFerry(ferry)} est déjà parti. Attendez son retour à quai.`);
+
+/**
+ * Bulle du ferry-boat à plusieurs (#535) : `vue` (vueFerry(), ou null) corrigée par l'embarquement en cours et par le
+ * panneau ouvert. Rend { role, texte, bouton, action, actif } ou null (rien à montrer).
+ * - À bord : la vue du passager, telle quelle (« Vous êtes à bord · départ dans N s »).
+ * - Panneau ouvert (dialogue modal : le reste de la page est inerte, le bouton ne recevrait pas le toucher) : pas
+ *   d'invitation ni de retour, ils reviennent à la fermeture.
+ * - Embarquement envoyé : « Embarquement… », bouton désactivé (`actif` faux), même sans invitation (bateau lancé
+ *   depuis le panneau du passeur).
+ * - Refus : la raison, sans bouton ; échec d'écriture : « Réessayer ».
+ * Un état d'embarquement échu (`jusqua` passé) ne compte plus.
+ */
+export function bulleFerry(vue, { ferry, embarquement = null, panneauOuvert = false, maintenant }) {
+    if (vue?.role === 'passager') return { ...vue, actif: true };
+    if (panneauOuvert) return null;
+    const e = embarquement && maintenant < embarquement.jusqua ? embarquement : null;
+    if (e?.etat === 'encours') {
+        return { role: 'embarquement', texte: vue?.texte ?? `Embarquement à bord du ${ferry.nom.replace(/^le /i, '')}`, bouton: 'Embarquement…', action: 'monter', actif: false };
+    }
+    if (e?.etat === 'refus') return { role: 'refus', texte: texteRefus(ferry, e.raison), bouton: null, action: null, actif: true };
+    if (e?.etat === 'echec') {
+        return { role: 'echec', texte: 'Embarquement non enregistré : la connexion n’a pas répondu.', bouton: 'Réessayer', action: 'monter', actif: true };
+    }
+    return vue ? { ...vue, actif: true } : null;
+}
+
+/**
+ * Ligne du panneau du passeur (embarcadère `depuis`) sur le bateau de l'équipe, mise à jour à chaque image (#535) :
+ * il attend à ce quai (« Monter à bord » le rejoint, départ dans N s), il est complet, ou il est parti ; null s'il n'y
+ * a pas de bateau en cours ou si `moi` est déjà à bord.
+ */
+export function attenteAuPasseur(fc, { ferry, depuis, moi, maintenant }) {
+    const choix = choixEmbarquement(fc, { depuis, moi, maintenant });
+    if (choix === 'lancer' || choix === 'deja') return null;
+    if (choix === 'parti') return `${fc.par} est parti avec ${leFerry(ferry)} : attendez son retour à quai.`;
+    const reste = Math.max(0, Math.ceil((fc.depart - maintenant) / 1000));
+    if (choix === 'complet') return `Le bateau de ${fc.par} est complet : départ dans ${reste} s.`;
+    return `Le bateau de ${fc.par} attend à quai : départ dans ${reste} s. « Monter à bord » vous y fait monter.`;
 }

@@ -396,8 +396,21 @@ const ecrireFerry = (fn, ferry, autres = {}) => ecrireCommun((b) => fn(b, {
     ferry, moi: monNom(), maintenant: horloge(), destination: groupe.jeu.destination(), ...autres,
 }));
 
-/** « Monter à bord » à plusieurs : lance le bateau (départ dans quelques secondes) ou y prend place. */
-export const monterAuFerry = (ferry, depuis) => ecrireFerry(embarquerCommun, ferry, { depuis });
+/**
+ * « Monter à bord » à plusieurs : lance le bateau (départ dans quelques secondes) ou y prend place. Rend l'issue de
+ * l'écriture (#535) : 'ecrit', 'rien' (l'état avait changé : déjà parti, complet, déjà à bord) ou 'echec' (pas
+ * écrit : réseau, serveur), que la bulle affiche (src/logique/ferry.js issueEmbarquement()).
+ */
+export const monterAuFerry = (ferry, depuis) => groupe.partie.etatPartage.modifier((b) => embarquerCommun(b, {
+    ferry, moi: monNom(), maintenant: horloge(), destination: groupe.jeu.destination(), depuis,
+})).then((r) => {
+    surCommun(r?.etat);
+    return 'ecrit';
+}).catch((e) => {
+    if (e instanceof RienAEcrire) return 'rien';
+    console.warn('Embarquement non écrit :', e);
+    return 'echec';
+});
 /** « Partir » (le lanceur) : le bateau part sans attendre. */
 export const partirAuFerry = (ferry) => ecrireFerry(partirCommun, ferry);
 /** « Passer la traversée » (le lanceur) : tout le bateau descend en face. */

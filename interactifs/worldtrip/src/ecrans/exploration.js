@@ -403,7 +403,9 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         /**
          * Traversée en ferry-boat (#492) : { texte, passer(), bouton } ; null : cachée. À plusieurs (#527), `bouton` :
          * « Partir », « Passer la traversée » ou « Monter à bord » (défaut : « Passer la traversée ») ; sans `passer`, pas
-         * de bouton (seul celui qui a lancé le bateau le fait partir ou passe la traversée).
+         * de bouton (seul celui qui a lancé le bateau le fait partir ou passe la traversée). `actif` faux (#535) : bouton
+         * visible mais désactivé (« Embarquement… » en attendant l'état partagé) ; `role` 'refus' ou 'echec' : bulle en
+         * alerte.
          */
         traversee(etat) {
             traversee.hidden = !etat;
@@ -412,6 +414,8 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             if (rappel.ouvert === listeTouches.hidden) montrerTouches(rappel.ouvert);
             surPasser = etat?.passer ?? null;
             boutonPasser.hidden = !surPasser;
+            boutonPasser.disabled = etat?.actif === false;
+            traversee.classList.toggle('wt-traversee--alerte', etat?.role === 'refus' || etat?.role === 'echec');
             const libelle = etat?.bouton ?? 'Passer la traversée';
             if (boutonPasser.textContent !== libelle) boutonPasser.textContent = libelle;
             if (etat && texteTraversee.textContent !== etat.texte) texteTraversee.textContent = etat.texte;
