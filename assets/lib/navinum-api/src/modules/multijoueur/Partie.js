@@ -947,7 +947,8 @@ export class Partie {
      * - **texte** (#259) : l'élément porte une liste secrète d'indices (`indices`), révélés un par un, jamais avant
      *   la demande → `{ texte, rang, reste, index }` (`rang` : 1 pour le premier ; `reste` : combien il en reste).
      *   Indices d'équipe (`x-navinum.epreuve.indices.equipe`, épreuve partagée) : progression commune, textes révélés
-     *   dans `etat.epreuve.indices` (rang de l'élément → `[{ texte, joueur, a }]`) ;
+     *   dans `etat.epreuve.indices` (rang de l'élément → `[{ texte, joueur, a, reste }]`, `reste` : indices encore
+     *   disponibles après celui-ci, 0 : plus d'indice pour toute l'équipe) ;
      * - **zone** (comparateur `zone`) : zone élargie autour d'un élément pas encore trouvé → `{ x, y, r, index }`.
      *
      * Sans `element` : zone élargie si possible, sinon l'indice texte suivant du premier élément non réglé qui en a.
@@ -1845,14 +1846,18 @@ export class Partie {
         }));
     }
 
-    /** Indices d'équipe révélés d'une épreuve reçue (#259) : rang → `[{ texte, joueur, a }]`, entrées mal formées ignorées. @private */
+    /**
+     * Indices d'équipe révélés d'une épreuve reçue (#259) : rang → `[{ texte, joueur, a, reste }]` (`reste` : indices encore
+     * disponibles après celui-ci, null si le serveur ne le dit pas), entrées mal formées ignorées. @private
+     */
     static indicesEquipeDe(epreuve) {
         const indices = {};
         const recus = epreuve && epreuve.indices && typeof epreuve.indices === 'object' ? epreuve.indices : {};
         for (const [rang, liste] of Object.entries(recus)) {
             if (!/^\d+$/.test(rang) || !Array.isArray(liste)) continue;
             const textes = liste.filter(i => i && typeof i.texte === 'string')
-                .map(i => ({ texte: i.texte, joueur: typeof i.joueur === 'string' ? i.joueur : null, a: Number.isFinite(i.a) ? i.a : null }));
+                .map(i => ({ texte: i.texte, joueur: typeof i.joueur === 'string' ? i.joueur : null, a: Number.isFinite(i.a) ? i.a : null,
+                    reste: Number.isInteger(i.reste) && i.reste >= 0 ? i.reste : null }));
             if (textes.length) indices[rang] = textes;
         }
         return indices;

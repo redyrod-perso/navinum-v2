@@ -1324,7 +1324,8 @@ const { texte, rang, reste } = await partie.indice(1);   // CONFLIT quand il n'e
 - Révélés un par un, jamais avant la demande ; chacun compte dans `indices` du joueur (coût réglé par les règles de
   gamification du manifeste).
 - `equipe: true` (épreuve partagée) : progression commune ; textes révélés dans `etat.epreuve.indices` (rang →
-  `[{ texte, joueur, a }]`), publiés à tout le groupe. Sinon chaque joueur a les siens.
+  `[{ texte, joueur, a, reste }]`), publiés à tout le groupe ; `reste` (0.74.0) : indices encore disponibles après
+  celui-ci, 0 = plus d'indice pour l'étape, chez tous les joueurs. Sinon chaque joueur a les siens.
 - Élément déjà réglé, sans indice ou verrouillé : `CONFLIT` / `VERROUILLE`.
 
 #### Éléments à activer à plusieurs (`conjoint`)

@@ -3616,7 +3616,8 @@ partie passe à <code>hors</code> avec <code>exclu: true</code>.</p>
 <li><strong>texte</strong> (#259) : l'élément porte une liste secrète d'indices (<code>indices</code>), révélés un par un, jamais avant
 la demande → <code>{ texte, rang, reste, index }</code> (<code>rang</code> : 1 pour le premier ; <code>reste</code> : combien il en reste).
 Indices d'équipe (<code>x-navinum.epreuve.indices.equipe</code>, épreuve partagée) : progression commune, textes révélés
-dans <code>etat.epreuve.indices</code> (rang de l'élément → <code>[{ texte, joueur, a }]</code>) ;</li>
+dans <code>etat.epreuve.indices</code> (rang de l'élément → <code>[{ texte, joueur, a, reste }]</code>, <code>reste</code> : indices encore
+disponibles après celui-ci, 0 : plus d'indice pour toute l'équipe) ;</li>
 <li><strong>zone</strong> (comparateur <code>zone</code>) : zone élargie autour d'un élément pas encore trouvé → <code>{ x, y, r, index }</code>.</li>
 </ul>
 <p>Sans <code>element</code> : zone élargie si possible, sinon l'indice texte suivant du premier élément non réglé qui en a.</p>
@@ -8497,7 +8498,8 @@ Null pour un élément ordinaire.</p></td>
 
 
 <div class="description">
-    <p>Indices d'équipe révélés d'une épreuve reçue (#259) : rang → <code>[{ texte, joueur, a }]</code>, entrées mal formées ignorées. @private</p>
+    <p>Indices d'équipe révélés d'une épreuve reçue (#259) : rang → <code>[{ texte, joueur, a, reste }]</code> (<code>reste</code> : indices encore
+disponibles après celui-ci, null si le serveur ne le dit pas), entrées mal formées ignorées. @private</p>
 </div>
 
 

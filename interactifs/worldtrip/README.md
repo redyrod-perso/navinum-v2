@@ -1539,3 +1539,12 @@ pas où étaient les autres.
 Les tickets du Sprint 18 sont fusionnés dans une seule branche. Chaque section ci-dessus garde la version du manifeste
 de son ticket ; après la fusion, le manifeste passe en **0.41.0**, une version mineure au-dessus de la plus haute
 (0.40.0, #529). Le build commité est régénéré une seule fois, après toutes les fusions.
+
+### Dernier indice pris par un coéquipier (relecture du Sprint 18)
+
+Avant, quand un coéquipier prenait le dernier indice de l'étape, le bouton « Indice · −5 XP » restait affiché chez
+les autres jusqu'à leur clic, qui répondait « Pas d'autre indice ». Désormais, chaque indice publié dans l'état de la
+partie porte `reste` (librairie 0.74.0) : quand le dernier indice révélé a `reste` à 0 (`plusDIndice` de
+`missionDuGroupe()`), le bouton disparaît chez tous les joueurs. La ligne garde le texte de l'indice, suivi de
+« (plus d'autre indice) ». Un serveur qui ne donne pas `reste` laisse le bouton comme avant. Test :
+`tests/missions-equipe.test.js`.

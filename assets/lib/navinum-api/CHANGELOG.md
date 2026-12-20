@@ -7,6 +7,13 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.74.0] - 2026-12-20
+
+### Added
+- **Indices d'équipe : `reste`** (Sprint 18, suite de #530) : chaque indice de `etat.epreuve.indices[rang]` porte
+  `reste`, le nombre d'indices encore disponibles après lui (null si le serveur ne le donne pas). À 0, l'interactif
+  sait chez tous les joueurs qu'il n'y a plus d'indice pour l'étape, sans attendre un clic qui répondrait `CONFLIT`.
+
 ## [0.73.1] - 2026-12-20
 
 ### Fixed

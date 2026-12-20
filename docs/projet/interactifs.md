@@ -567,7 +567,8 @@ Lecture :
 - `Indices::indicesTexte()` lit à **chaque demande** les textes dans la configuration (champ `indices` ou celui de
   `x-navinum.epreuve.indices`), seulement s'ils sont secrets ; ils ne sont jamais copiés dans l'état de la partie avant
   d'être révélés. `Indices::indiceTexte()` : progression par joueur (`players[].indicesVus`) ou commune
-  (`epreuve.indices`, textes révélés publiés) avec `equipe` dans une épreuve partagée ; compte `indices` +1.
+  (`epreuve.indices`, textes révélés publiés avec `reste`, le nombre d'indices encore disponibles) avec `equipe` dans
+  une épreuve partagée ; compte `indices` +1.
 - `SessionController::indice()` : `{ element? }` ; zone élargie d'abord (comportement d'origine), puis texte.
 - Tests : `PartieIndicesTest` (Archives oubliées : indices d'équipe, ordre, fin de liste, rien d'exposé avant la
   demande ; quiz : chacun les siens ; liste non secrète ignorée ; élément verrouillé) ; zone : `PartieTrouvaillesTest`.

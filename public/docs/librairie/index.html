@@ -1418,7 +1418,8 @@ compte comme réglé : jamais de blocage définitif) ; <code>etat.epreuve.requie
 <li>Révélés un par un, jamais avant la demande ; chacun compte dans <code>indices</code> du joueur (coût réglé par les règles de
 gamification du manifeste).</li>
 <li><code>equipe: true</code> (épreuve partagée) : progression commune ; textes révélés dans <code>etat.epreuve.indices</code> (rang →
-<code>[{ texte, joueur, a }]</code>), publiés à tout le groupe. Sinon chaque joueur a les siens.</li>
+<code>[{ texte, joueur, a, reste }]</code>), publiés à tout le groupe ; <code>reste</code> (0.74.0) : indices encore disponibles après
+celui-ci, 0 = plus d'indice pour l'étape, chez tous les joueurs. Sinon chaque joueur a les siens.</li>
 <li>Élément déjà réglé, sans indice ou verrouillé : <code>CONFLIT</code> / <code>VERROUILLE</code>.</li>
 </ul>
 <h4>Éléments à activer à plusieurs (<code>conjoint</code>)</h4>

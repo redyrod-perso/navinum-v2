@@ -2926,8 +2926,8 @@ test('multijoueur (#259) : les indices d’équipe révélés sont dans etat().e
     const epreuve = { cle: '/etapes', total: 2, mode: 'cooperatif', partage: true, resolus: {} };
     alice.recevoir({ ...etat.session, status: 'playing', epreuve });
     assert.deepEqual(alice.etat().epreuve.indices, {}, 'aucun indice révélé');
-    alice.recevoir({ ...etat.session, status: 'playing', epreuve: { ...epreuve, indices: { 1: [{ texte: 'Mayence', joueur: 'Bob', a: 5 }, { texte: 42 }], x: 'mal formé' } } });
-    assert.deepEqual(alice.etat().epreuve.indices, { 1: [{ texte: 'Mayence', joueur: 'Bob', a: 5 }] }, 'entrées mal formées ignorées');
+    alice.recevoir({ ...etat.session, status: 'playing', epreuve: { ...epreuve, indices: { 1: [{ texte: 'Gutenberg', joueur: 'Alice', a: 4 }, { texte: 'Mayence', joueur: 'Bob', a: 5, reste: 0 }, { texte: 42 }], x: 'mal formé' } } });
+    assert.deepEqual(alice.etat().epreuve.indices, { 1: [{ texte: 'Gutenberg', joueur: 'Alice', a: 4, reste: null }, { texte: 'Mayence', joueur: 'Bob', a: 5, reste: 0 }] }, 'entrées mal formées ignorées ; reste lu (null si absent)');
     await alice.quitter();
 });
 

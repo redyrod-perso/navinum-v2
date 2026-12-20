@@ -701,8 +701,9 @@ boutonIndice.disabled = reste === 0;
 
 - Chaque indice compte dans `indices` du joueur (le manifeste peut en faire un coût en XP).
 - Indices d'équipe : `"epreuve": { "indices": { "equipe": true } }` (épreuve partagée) ; les indices déjà révélés sont
-  dans `etat.epreuve.indices[rang]` (`[{ texte, joueur, a }]`, rempli depuis 0.46.1) : les afficher à tous depuis
-  `onChange`.
+  dans `etat.epreuve.indices[rang]` (`[{ texte, joueur, a, reste }]`, rempli depuis 0.46.1) : les afficher à tous depuis
+  `onChange`. `reste` (Sprint 18) : indices encore disponibles après celui-ci ; à 0, masquer le bouton « Indice » chez
+  tous les joueurs, sans attendre leur clic.
 - L'indice de zone (`partie.indice()` sans élément, comparateur `zone`) ne change pas.
 
 ### Questions tirées par lots et éléments passés (`tirage`, `partie.passer`, 0.52.0, #345)
