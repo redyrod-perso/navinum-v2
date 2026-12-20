@@ -370,9 +370,10 @@ test('progression du voyage (barre du HUD, #513) : un segment par mission, étap
 test('manifeste : XP et médailles des missions par les règles, résultat repris de la partie par le serveur (scoreSession)', () => {
     const { regles, medailles } = manifeste.gamification;
     assert.deepEqual(regles.scoreSession, ['mission.terminee']);
-    assert.deepEqual(regles.xp.map((r) => [r.points, r.si]), [['max(10, total * 15 - indices * 5)', 'termine'], ['20', 'termine and indices == 0']]);
+    // #530 : indices de l'équipe, chacun compté une fois (seul : ceux du joueur)
+    assert.deepEqual(regles.xp.map((r) => [r.points, r.si]), [['max(10, total * 15 - indicesEquipe * 5)', 'termine'], ['20', 'termine and indicesEquipe == 0']]);
     assert.deepEqual(regles.medailles.map((r) => [r.medaille, r.si]), [
-        ['Première mission', 'termine'], ['Mission sans indice', 'termine and indices == 0'],
+        ['Première mission', 'termine'], ['Mission sans indice', 'termine and indicesEquipe == 0'],
         // #493 : monuments du carnet (tests/monuments.test.js), règle sans condition (#477)
         ['Marseille 1880', undefined],
     ]);

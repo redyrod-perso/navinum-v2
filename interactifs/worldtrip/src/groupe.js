@@ -19,7 +19,7 @@ import {
 } from './logique/equipe.js';
 import { embarquerCommun, lireFerryCommun, partirCommun, passerCommun } from './logique/ferry.js';
 import { cleEpreuve, missionsDuVoyage } from './logique/missions.js';
-import { preparerPartie } from './partie.js';
+import { demanderIndice, preparerPartie } from './partie.js';
 
 /** Hauteur des noms au-dessus des personnages (m). */
 const HAUTEUR_NOM = 2.05;
@@ -36,6 +36,9 @@ const groupe = {
     autres: new Map(),
     statuts: new Map(),
     commun: { destination: 0, avatars: {}, vie: 0, proposition: null, prets: null },
+    /** « rang:étape » de la mission de l'équipe sans autre indice (#530), ou null. */
+    sansIndice: null,
+    indiceEnCours: false,
     /** État partagé tel que reçu (le ferry-boat de l'équipe, #527, y est relu avec le plan de la scène). */
     brut: null,
     /** Mission de l'équipe (`missionDuGroupe()`), ou null ; rangs des épreuves dont la fin a été traitée. */
@@ -194,6 +197,10 @@ function suivreMission(etat) {
         const par = m.resolus.get(m.etape - 1)?.joueur;
         const qui = par && par !== etat.moi ? `${par} a réussi l’étape ${m.etape}. ` : '';
         annoncer(`${qui}Étape ${m.etape + 1} : ${m.mission.etapes[m.etape].consigne}.`);
+    } else if (m && avant?.rang === m.rang && m.etape === avant.etape && !m.fini) {
+        // Indice révélé à l'équipe (#530) : annoncé à chacun, avec qui l'a demandé
+        const nouveaux = m.indicesPar.slice(avant.indicesPar?.length ?? 0);
+        if (nouveaux.length) annoncer(nouveaux.map((i) => `${i.joueur && i.joueur !== etat.moi ? `Indice de ${i.joueur}` : 'Indice'} : ${i.texte}`).join(' '));
     }
     // Fin d'abord : un panneau d'étape ouvert y lit la dernière étape réglée
     if (m?.fini && !groupe.finies.has(m.rang)) {
@@ -207,7 +214,9 @@ function suivreMission(etat) {
 function majConsignes() {
     if (!groupe.actif) return;
     const titre = (id) => missionsDuVoyage(groupe.jeu.voyage()).find((m) => m.id === id)?.titre ?? null;
-    const lignes = consignesDeLEquipe({ commun: groupe.commun, membres: membres(), mission: groupe.mission, maintenant: horloge(), titre });
+    const m = groupe.mission;
+    const sansIndice = Boolean(m) && groupe.sansIndice === `${m.rang}:${m.etape}`;
+    const lignes = consignesDeLEquipe({ commun: groupe.commun, membres: membres(), mission: m, maintenant: horloge(), titre, sansIndice });
     groupe.jeu.consignes(lignes.map((l) => ({ texte: l.texte, boutons: l.actions.map((a) => BOUTONS[a]) })));
     // Compte à rebours du départ forcé (leader) : rafraîchi chaque seconde tant qu'il y a des « prêts »
     clearTimeout(groupe.rebours);
@@ -222,7 +231,31 @@ const BOUTONS = {
     refuser: { texte: 'Pas maintenant', action: () => ecrireCommun(sansProposition) },
     pret: { texte: 'Je suis prêt', action: () => etrePret() },
     forcer: { texte: 'Partir maintenant', action: () => partirEnGroupe() },
+    indice: { texte: 'Indice · −5 XP', action: () => indiceDeLEquipe() },
 };
+
+/**
+ * « Indice » des consignes (#530) : l'indice suivant de l'étape en cours de la mission de l'équipe, demandé par ce joueur.
+ * Le serveur le compte une fois et le publie à l'équipe (`x-navinum.epreuve.indices.equipe`) : il arrive à chacun par
+ * l'état de la partie (suivreMission()). Plus d'indice : le bouton disparaît pour cette étape.
+ */
+async function indiceDeLEquipe() {
+    const m = missionDeLEquipe();
+    if (!m || groupe.indiceEnCours) return;
+    groupe.indiceEnCours = true;
+    try {
+        const r = await demanderIndice(m.etape);
+        // Plus d'indice (celui-ci était le dernier, ou il n'y en a plus) : le bouton disparaît pour cette étape
+        if (!r || r.reste === 0) groupe.sansIndice = `${m.rang}:${m.etape}`;
+        if (!r) annoncer('Pas d’autre indice pour cette étape.');
+    } catch (e) {
+        console.warn('Indice non reçu :', e);
+        groupe.jeu.message('Indice non reçu', e?.code ? erreurs.decrire(e).message : 'Vérifiez la connexion, puis réessayez.');
+    } finally {
+        groupe.indiceEnCours = false;
+    }
+    majConsignes();
+}
 
 /**
  * Mission proposée à l'équipe (« Accepter » d'un PNJ) : le leader la lance aussitôt, un autre joueur l'écrit dans l'état
@@ -261,6 +294,14 @@ async function lancerMission(mission) {
     }
     ecrireCommun(sansProposition);
     return null;
+}
+
+/** Le panneau d'étape n'a plus reçu d'indice (#530) : plus de bouton « Indice » dans les consignes pour cette étape. */
+export function sansAutreIndice() {
+    const m = missionDeLEquipe();
+    if (!m) return;
+    groupe.sansIndice = `${m.rang}:${m.etape}`;
+    majConsignes();
 }
 
 /** La mission de l'équipe en cours (pas finie), ou null. */

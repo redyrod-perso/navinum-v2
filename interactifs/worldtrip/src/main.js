@@ -80,7 +80,7 @@ import { SCENES, SCENE_PAR_DEFAUT } from './scenes/index.js';
 import {
     afficherEntree, apresImage, autresJoueurs, brancherGroupe, brancherVoix, enGroupe, ferryDuGroupe, horlogeCommune,
     maCouleur, membres, missionDeLEquipe, monNom, monRang, monterAuFerry, oublierPositions, partirAuFerry, passerAuFerry,
-    pretAPartir, proposerMission, reprendreGroupe, suisLeader,
+    pretAPartir, proposerMission, reprendreGroupe, sansAutreIndice, suisLeader,
 } from './groupe.js';
 
 api.onError((info) => console.warn(`[${etatLocal.nom}] ${info.code} :`, info.message));
@@ -962,6 +962,7 @@ function jouerEtape(point, mission, rang) {
         demanderIndice: async () => {
             const r = await demanderIndice(rang);
             if (!aPlusieurs) retenirIndices(rang, r);
+            else if (!r || r.reste === 0) sansAutreIndice();
             if (r && !aPlusieurs) {
                 jeu.missions = indiceRevele(jeu.missions, r.texte);
                 sauver();
@@ -1014,7 +1015,10 @@ function suivreMissionDuGroupe(m) {
         } : null,
     };
     const ouverte = jeu.etapeOuverte;
-    if (ouverte && m?.mission.id === ouverte.id && m.etape === ouverte.rang) ouverte.vue.indices(m.indices);
+    // Indices de l'équipe (#530) : celui d'un coéquipier dit qui l'a demandé
+    if (ouverte && m?.mission.id === ouverte.id && m.etape === ouverte.rang) {
+        ouverte.vue.indices(m.indicesPar.map((i) => ({ texte: i.texte, joueur: i.joueur === monNom() ? '' : i.joueur })));
+    }
     if (ouverte) {
         const groupe = m ?? jeu.finEnAttente?.m;
         const resolu = groupe?.mission.id === ouverte.id ? groupe.resolus.get(ouverte.rang) : null;

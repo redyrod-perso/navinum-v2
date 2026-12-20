@@ -275,7 +275,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   à découvrir ».
 - **Gamification** (`gamification` du manifeste, `scoreSession: ["mission.terminee"]`) : à la fin de chaque mission,
   `mission.terminee` `{ groupe, joueur, mission }` (`signalerFin()` de `src/partie.js`), **avant** de quitter la
-  partie : le serveur y reprend `total` (étapes), `indices` et `termine`. XP : `max(10, total * 15 - indices * 5)`,
+  partie : le serveur y reprend `total` (étapes), `indices` et `termine`. XP : `max(10, total * 15 - indices * 5)` (`indicesEquipe` depuis #530),
   plus 20 sans indice ; médailles uniques « Première mission » et « Mission sans indice » (pas « Sans un indice » :
   ce libellé est celui des Archives oubliées, les médailles sont partagées entre jeux). « Mission réussie » affiche
   « +40 XP » et les médailles gagnées (`role="status"`) ; les XP restent dans la mémoire (`reussies[].x`) pour le
@@ -1476,3 +1476,27 @@ Recette du porteur en prod (19/12) : la vue d'ensemble de #521 ne suffit pas pou
   `tests/qualite.test.js` (reculs par cran, petites scènes, brume décalée et personnage net en `vue` 1 et 3),
   `tests/ambiance.test.js` (matin brumeux), `tests/score.test.js` (durée lue depuis la feuille de style, liseré sans
   couleur en dur). Manifeste **0.38.0**. Socle et librairie : rien.
+
+## Missions à plusieurs : indices pour toute l'équipe (#530)
+
+Recette du porteur en prod (19/12) : seul, on demande un indice pendant une mission ; à plusieurs, rien ne le proposait
+dans le HUD (Lou n'accompagne que le voyage seul) et le coût ne valait que pour celui qui l'avait demandé.
+
+- **Socle : rien.** Les indices d'équipe existaient (#259, `x-navinum.epreuve.indices.equipe` déjà posé sur les étapes) :
+  le serveur compte l'indice une fois, au joueur qui le demande, et le publie dans `etat.epreuve.indices`
+  (rang de l'étape → `[{ texte, joueur, a }]`).
+- **Consignes d'équipe du HUD** (`consignesDeLEquipe()`, `src/logique/equipe.js`) : pendant une mission de l'équipe,
+  une ligne « Besoin d'aide ? Un indice pour l'équipe : −5 XP chacun. » et un bouton **« Indice · −5 XP »** pour
+  chaque joueur, où qu'il soit. Le dernier indice révélé de l'étape remplace l'offre : « Indice de Tom : … »
+  (« Votre indice : … » pour celui qui l'a demandé). Plus d'indice : « Pas d'indice pour cette étape. », sans
+  bouton. Le bouton « Indice » du panneau d'étape reste et marche pareil.
+- **Montré à toute l'équipe** : `missionDuGroupe()` rend aussi `indicesPar` (`[{ texte, joueur }]`) ; un indice
+  nouveau est annoncé à chacun (« Indice de Tom : … ») et s'ajoute au panneau d'étape ouvert, avec qui l'a demandé.
+- **Coût compté une fois pour l'équipe** : les règles de `mission.terminee` lisent `indicesEquipe` (indices de tout le
+  groupe pour l'épreuve en cours, contrôlé par le serveur) au lieu de `indices` (ceux du joueur) :
+  `max(10, total × 15 − indicesEquipe × 5)`, bonus de 20 XP et « Mission sans indice » si `indicesEquipe == 0`.
+  Chaque joueur perd 5 XP par indice de l'équipe, comme s'il l'avait demandé seul ; seul, `indicesEquipe` =
+  `indices` (rien ne change). Avant, celui qui n'avait rien demandé gardait bonus et médaille.
+- **Tests** : `tests/missions-equipe.test.js` (auteurs des indices, ligne et bouton d'indice des consignes),
+  `tests/Functional/JeuWorldTripVoyageAPlusieursTest.php` (l'indice de Tom coûte aussi à Léa : 40 XP chacun, pas de
+  bonus ni de médaille « sans indice »). Manifeste **0.39.0**.

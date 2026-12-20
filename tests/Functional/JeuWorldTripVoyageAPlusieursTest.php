@@ -17,7 +17,7 @@ use Symfony\Component\Clock\MockClock;
  * Léa (leader) et Tom jouent le voyage dans une seule partie (variante `@voyage`, démarrée sans épreuve). Chaque
  * mission est une épreuve **partagée** de cette partie (`x-navinum.partie.enchainement`), lancée par le leader : une
  * étape réglée par l'un l'est pour l'équipe (sa bonne réponse et son explication révélées à tous), les indices sont
- * communs, et chacun reçoit ses XP (`mission.terminee` : étapes de la mission, SES indices).
+ * communs, et chacun reçoit ses XP (`mission.terminee` : étapes de la mission, indices de l'équipe comptés une fois, #530).
  */
 class JeuWorldTripVoyageAPlusieursTest extends WebTestCase
 {
@@ -137,10 +137,11 @@ class JeuWorldTripVoyageAPlusieursTest extends WebTestCase
         $this->assertSame('playing', $collecte['session']['status']);
         $this->assertNotNull($collecte['session']['epreuve']['fin']);
 
-        // XP pour chacun, avant la mission suivante : 3 étapes × 15 ; Tom a demandé l'indice (−5, pas de bonus)
+        // XP pour chacun, avant la mission suivante : 3 étapes × 15 ; l'indice de Tom coûte à toute l'équipe, compté
+        // une fois (#530 : `indicesEquipe`) : −5 pour chacun, ni bonus ni « Mission sans indice »
         $lea = $this->fin('Lea');
-        $this->assertSame([45, 20], array_column($lea['xp'], 'points'));
-        $this->assertSame(['Première mission', 'Mission sans indice'], array_column($lea['medailles'], 'libelle'));
+        $this->assertSame([40], array_column($lea['xp'], 'points'), 'l\'indice de Tom coûte aussi à Léa');
+        $this->assertSame(['Première mission'], array_column($lea['medailles'], 'libelle'));
         $tom = $this->fin('Tom');
         $this->assertSame([40], array_column($tom['xp'], 'points'));
         $this->assertSame(['Première mission'], array_column($tom['medailles'], 'libelle'));

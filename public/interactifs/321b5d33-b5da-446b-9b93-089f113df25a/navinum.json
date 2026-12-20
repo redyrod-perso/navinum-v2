@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.38.0",
+  "version": "0.39.0",
   "editeur": "Navinum",
   "description": "Voyage éducatif en 3D : le joueur visite une à trois destinations (Marseille vers 1880 par défaut, un marché méditerranéen, un village côtier…), parle aux habitants, ramasse des objets, remplit son carnet de voyage (objets, missions, pages des monuments découverts) et accomplit les missions que lui confient les personnages (quiz, dialogues, objets à rapporter, jugés par le serveur), au clavier et à la souris ou au doigt. Destinations, personnages, objets et missions se règlent dans l'admin.",
   "source_type": "html5",
@@ -16,7 +16,7 @@
   "events": [
     {
       "type": "mission.terminee",
-      "description": "Mission réussie (toutes ses étapes réglées), envoyée une fois par mission. Payload : { groupe, joueur, mission (identifiant) }. Le serveur reprend le résultat de la partie solo (scoreSession) : total (étapes), indices (demandés), termine."
+      "description": "Mission réussie (toutes ses étapes réglées), envoyée une fois par mission. Payload : { groupe, joueur, mission (identifiant) }. Le serveur reprend le résultat de la partie (scoreSession) : total (étapes), indicesEquipe (indices demandés pour la mission : par le joueur seul, ou par toute l'équipe à plusieurs, chacun compté une fois), termine."
     },
     {
       "type": "monuments.decouverts",
@@ -28,7 +28,7 @@
       "xp": [
         {
           "evenement": "mission.terminee",
-          "points": "max(10, total * 15 - indices * 5)",
+          "points": "max(10, total * 15 - indicesEquipe * 5)",
           "typologie": "Joueur",
           "si": "termine"
         },
@@ -36,7 +36,7 @@
           "evenement": "mission.terminee",
           "points": "20",
           "typologie": "Joueur",
-          "si": "termine and indices == 0"
+          "si": "termine and indicesEquipe == 0"
         }
       ],
       "medailles": [
@@ -48,7 +48,7 @@
         {
           "medaille": "Mission sans indice",
           "evenement": "mission.terminee",
-          "si": "termine and indices == 0"
+          "si": "termine and indicesEquipe == 0"
         },
         {
           "medaille": "Marseille 1880",
