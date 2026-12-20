@@ -669,7 +669,9 @@ function voirLaCarte({ voyageDabord = false, centre = null } = {}) {
 function equipePourRejoindre() {
     const fc = ferryDuGroupe(lireFerry(ici().scene));
     const enRoute = phaseFerry(fc, horlogeCommune()) === 'route';
-    return pastillesCoequipiers(coequipiersVus()).map((p) => ({
+    // Un coéquipier parti (estompé) n'est plus là : on ne va pas à sa dernière position
+    const partis = new Set(coequipiersVus().filter((v) => v.estompe).map((v) => v.nom));
+    return pastillesCoequipiers(coequipiersVus()).filter((p) => !partis.has(p.nom)).map((p) => ({
         ...p,
         ...rejoindrePermis({
             enTraversee: enTraversee(), aBord: enRoute && fc.passagers.includes(p.nom), dernier: jeu.rejoint, maintenant: performance.now(),
@@ -689,7 +691,8 @@ function rejoindre(nom) {
         return;
     }
     const aller = () => {
-        // Position fraîche : il a pu bouger pendant le fondu
+        // Pendant le fondu, on a pu quitter la destination ou monter à bord ; il a pu bouger
+        if (!jeu.monde || enTraversee()) return;
         const cible = coequipiersVus().find((v) => v.nom === nom);
         if (!cible || !jeu.monde.teleporterPres(cible)) {
             annoncer(`Pas de place près de ${nom} pour l’instant.`);
@@ -716,8 +719,11 @@ function fondu(faire) {
     const voile = jeu.fondu;
     voile.classList.add('wt-fondu--noir');
     setTimeout(() => {
-        faire();
-        voile.classList.remove('wt-fondu--noir');
+        try {
+            faire();
+        } finally {
+            voile.classList.remove('wt-fondu--noir');
+        }
     }, 200);
 }
 

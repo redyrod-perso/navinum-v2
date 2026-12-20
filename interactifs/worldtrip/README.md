@@ -1523,7 +1523,8 @@ pas où étaient les autres.
   un mur, un quartier fermé, ni de l'autre côté d'un quai ; tourné vers lui. Aucun point libre (il est sur l'eau) :
   « Pas de place près de Tom pour l'instant. ». Fondu au noir de 200 ms (`.wt-fondu`), **aucun avec les mouvements
   réduits**. Refusé (bouton grisé avec la raison) pendant ma traversée du ferry (la carte ne s'ouvre pas), quand il est
-  à bord d'une traversée en route, et moins de 5 s après la précédente (`rejoindrePermis()`, `DELAI_REJOINDRE`).
+  à bord d'une traversée en route, et moins de 5 s après la précédente (`rejoindrePermis()`, `DELAI_REJOINDRE`) ;
+  revérifié à la fin du fondu. Un coéquipier parti (estompé) n'a pas de bouton.
 - **Décisions** (porteur absent) : bouton seulement depuis la carte agrandie (pas depuis la liste de l'équipe du HUD,
   qui n'a pas de boutons ; les petites scènes, sans carte, n'en ont pas besoin) ; délai de 5 s ; pas
   de repère ajouté à Marseille (« Noailles et ses halles » est déjà un lieu).
