@@ -9,8 +9,8 @@
 /**
  * Du plus beau au plus léger. `densite` : pixels de rendu par pixel CSS, au plus (un écran de densité 3 rendu à 1 en
  * « basse » ; un écran de densité 1 reste net jusqu'à « basse ») ; `distance` : distance d'affichage (m), au-delà la
- * brume ; `effets` : eau qui scintille ; `recul` : recul maximal de la caméra (m, #521), plus court dans les crans
- * légers pour que le personnage reste net devant leur brume plus proche ; `ciel` : ciel peint et lumière
+ * brume ; `effets` : eau qui scintille ; `recul` : recul maximal de la caméra (m, #521 ; vue de dessus #525), plus court
+ * dans les crans légers (moins de décor à dessiner autour du personnage) ; `ciel` : ciel peint et lumière
  * d'environnement (#520, src/scene/ciel.js), actifs dans tous les crans (ils ne coûtent presque rien : un appel de
  * dessin, 0,5 Mo de textures). L'occlusion ambiante, cuite dans les modèles (outils/blender/marseille.py), vaut aussi
  * pour tous les crans.
@@ -27,17 +27,17 @@
  */
 export const CRANS = [
     {
-        nom: 'haute', densite: 2, distance: 160, effets: true, recul: 30, ciel: true, eau: true,
+        nom: 'haute', densite: 2, distance: 160, effets: true, recul: 90, ciel: true, eau: true,
         ombres: { taille: 2048, etendue: 44, filtre: 'moyen' },
         post: { aces: true, msaa: 4, fxaa: false, ssao: true, halo: true },
     },
     {
-        nom: 'moyenne', densite: 1.5, distance: 110, effets: true, recul: 30, ciel: true, eau: false,
+        nom: 'moyenne', densite: 1.5, distance: 110, effets: true, recul: 75, ciel: true, eau: false,
         ombres: { taille: 1024, etendue: 32, filtre: 'bas' },
         post: { aces: true, msaa: 1, fxaa: true, ssao: false, halo: false },
     },
-    { nom: 'basse', densite: 1, distance: 80, effets: false, recul: 20, ciel: true, eau: false, ombres: null, post: null },
-    { nom: 'minimale', densite: 0.75, distance: 55, effets: false, recul: 14, ciel: true, eau: false, ombres: null, post: null },
+    { nom: 'basse', densite: 1, distance: 80, effets: false, recul: 55, ciel: true, eau: false, ombres: null, post: null },
+    { nom: 'minimale', densite: 0.75, distance: 55, effets: false, recul: 40, ciel: true, eau: false, ombres: null, post: null },
 ];
 
 /** Taille d'un texel de la carte d'ombre (m) : elle avance par ce pas (pas de scintillement des bords d'ombre). */
@@ -94,15 +94,34 @@ export function depassements(nomCran, releve) {
 export const DEBUT_BRUME = 0.45;
 /** Le personnage reste à cette part au plus du début de la brume : bien net, même sur une petite scène (#521). */
 export const PART_NETTE = 0.6;
+/** Recul maximal minimal : la vue d'ensemble (#521) reste possible même dans une petite scène (#525). */
+export const RECUL_ENSEMBLE = 30;
 
 /**
- * Recul maximal de la caméra pour un cran (#521) : celui du cran, et jamais au-delà de PART_NETTE du début de la brume
- * (`vue` : multiplicateur de la distance d'affichage du plan, `plan.vue` ; `brume` : multiplicateur du début de la
- * brume de l'ambiance, src/logique/ambiance.js). Au moins 12 m (vue d'ensemble possible).
+ * Recul maximal de la caméra pour un cran (#521, #525) : celui du cran, borné par la taille de la scène (`etendue` :
+ * plus grand côté de `plan.limites`, m) pour ne pas voir le vide autour d'une petite scène, et jamais sous
+ * RECUL_ENSEMBLE. La brume ne le borne plus : elle recule avec la caméra (decalageBrume()).
  */
-export function reculMaximal(cranChoisi, vue = 1, brume = 1) {
-    const net = cranChoisi.distance * vue * DEBUT_BRUME * brume * PART_NETTE;
-    return Math.max(12, Math.min(cranChoisi.recul, net));
+export function reculMaximal(cranChoisi, etendue = Infinity) {
+    return Math.min(cranChoisi.recul, Math.max(RECUL_ENSEMBLE, etendue));
+}
+
+/**
+ * Recul jusqu'auquel le personnage reste net sans toucher à la brume (#521) : PART_NETTE du début de la brume (`vue` :
+ * multiplicateur de la distance d'affichage du plan, `plan.vue` ; `brume` : multiplicateur du début de la brume de
+ * l'ambiance, src/logique/ambiance.js).
+ */
+export function reculNet(cranChoisi, vue = 1, brume = 1) {
+    return cranChoisi.distance * vue * DEBUT_BRUME * brume * PART_NETTE;
+}
+
+/**
+ * Décalage (m) de la brume et de la distance d'affichage quand la caméra recule au-delà de reculNet() (vue de dessus,
+ * #525) : elles s'éloignent d'autant, le personnage reste net et le décor visible autour de lui garde à peu près la même
+ * étendue (fluidité des crans légers gardée). 0 dans le jeu ordinaire.
+ */
+export function decalageBrume(recul, cranChoisi, vue = 1, brume = 1) {
+    return Math.max(0, recul - reculNet(cranChoisi, vue, brume));
 }
 
 /** Niveau de mise à l'échelle du moteur (Engine.setHardwareScalingLevel) pour un cran et la densité de l'écran. */

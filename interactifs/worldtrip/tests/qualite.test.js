@@ -2,10 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    BUDGETS, CRANS, DEBUT_BRUME, cran, cranDepart, depassements, estDisqueOmbre, niveauEchelle, pasOmbre, plafondIps, reculMaximal, reglagesRendu,
+    BUDGETS, CRANS, DEBUT_BRUME, RECUL_ENSEMBLE, cran, decalageBrume, reculNet, cranDepart, depassements, estDisqueOmbre, niveauEchelle, pasOmbre, plafondIps, reculMaximal, reglagesRendu,
     sansPostTraitement, surveillerDebit,
 } from '../src/logique/qualite.js';
-import { DISTANCE_MAX, DISTANCE_MONTEE } from '../src/logique/camera.js';
+import { DISTANCE_ENSEMBLE, DISTANCE_MAX, DISTANCE_MONTEE } from '../src/logique/camera.js';
 
 /** Simule `secondes` de rendu à `ips` images par seconde ; rend les crans annoncés. */
 function rendre(surveillance, depuis, secondes, ips) {
@@ -80,22 +80,37 @@ test('réglage manuel : jamais de baisse ; reprise après un onglet caché : la 
     assert.deepEqual(rendre(s, 62016, 5, 60).annonces, []);
 });
 
-test('le recul maximal de la caméra est borné par cran : le personnage reste net devant la brume (#521)', () => {
+test('dézoom (#525) : vue de dessus bien au-delà de l’ancienne vue d’ensemble, plus courte dans les crans légers', () => {
     const recul = Object.fromEntries(CRANS.map((c) => [c.nom, reculMaximal(c)]));
     assert.equal(recul.haute, DISTANCE_MAX);
-    assert.ok(recul.basse < DISTANCE_MAX && recul.minimale < recul.basse, JSON.stringify(recul));
+    // Avant #525 : 30, 30, 20 et 14 m (trop court pour se repérer, recette du 19/12)
+    assert.ok(recul.minimale >= 40 && recul.basse >= 55, JSON.stringify(recul));
+    assert.ok(recul.minimale < recul.basse && recul.basse < recul.moyenne && recul.moyenne <= recul.haute);
+    for (const c of CRANS) assert.ok(reculMaximal(c) > DISTANCE_ENSEMBLE && reculMaximal(c) <= DISTANCE_MAX, c.nom);
+    // Petite scène (marché de 29 m, village de 35 m) : pas de vide autour, la vue d'ensemble de 30 m reste possible
+    assert.equal(RECUL_ENSEMBLE, DISTANCE_ENSEMBLE);
+    assert.equal(reculMaximal(cran('haute'), 29.2), 30);
+    assert.equal(reculMaximal(cran('haute'), 35), 35);
+    assert.equal(reculMaximal(cran('minimale'), 1700), 40);
+    assert.ok(reculMaximal(cran('minimale'), 10) > DISTANCE_MONTEE);
+});
+
+test('dézoom (#525) : la brume recule avec la caméra au-delà du recul net, le personnage reste net', () => {
     for (const vue of [1, 3]) {
         for (const c of CRANS) {
-            const max = reculMaximal(c, vue);
-            assert.ok(max <= DISTANCE_MAX, `${c.nom} × ${vue}`);
-            assert.ok(max > DISTANCE_MONTEE, `${c.nom} × ${vue} : la vue d'ensemble reste possible`);
-            // Le personnage est bien avant le début de la brume (à 70 % au plus)
-            assert.ok(max <= 0.7 * c.distance * vue * DEBUT_BRUME, `${c.nom} × ${vue} : ${max} m`);
+            const net = reculNet(c, vue);
+            // Recul net : le personnage est à 60 % au plus du début de la brume (#521)
+            assert.ok(net <= 0.7 * c.distance * vue * DEBUT_BRUME, `${c.nom} × ${vue}`);
+            // Jeu ordinaire : brume inchangée (fluidité de #520 intacte)
+            assert.equal(decalageBrume(Math.min(net, 5), c, vue), 0);
+            // Au recul maximal : le personnage reste avant le début de la brume décalée
+            const max = reculMaximal(c);
+            const debut = c.distance * vue * DEBUT_BRUME + decalageBrume(max, c, vue);
+            assert.ok(max < debut, `${c.nom} × ${vue} : ${max} m < ${debut} m`);
         }
     }
-    // Les crans légers restent bornés même avec une grande distance d'affichage (plan.vue de Marseille)
-    assert.ok(reculMaximal(cran('basse'), 3) < DISTANCE_MAX);
-    assert.ok(reculMaximal(cran('minimale'), 3) < reculMaximal(cran('basse'), 3));
+    // Marseille (plan.vue 3) : en haute, basse et minimale, la brume ne bouge même pas au recul maximal
+    for (const nom of ['haute', 'basse', 'minimale']) assert.equal(decalageBrume(reculMaximal(cran(nom)), cran(nom), 3), 0, nom);
 });
 
 test('effets par cran (#520) : ciel et lumière d’environnement partout, eau animée en haute et moyenne seulement', () => {

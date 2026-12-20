@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { AMBIANCE_NEUTRE, choisirAmbiance, horizonTeinte, lireAmbiance } from '../src/logique/ambiance.js';
-import { CRANS, reculMaximal } from '../src/logique/qualite.js';
+import { CRANS, DEBUT_BRUME, decalageBrume, reculMaximal, reculNet } from '../src/logique/qualite.js';
 
 const marseille = JSON.parse(readFileSync(new URL('../src/scenes/marseille/plan.json', import.meta.url)));
 
@@ -54,11 +54,13 @@ test('horizon : couleur du thème teintée par l\'ambiance (aucune couleur en du
     assert.ok(horizonTeinte([0.6, 0.8, 0.9], matin)[2] > 0.9);
 });
 
-test('brume plus proche (matin) : le recul de la caméra raccourcit, le personnage reste net', () => {
+test('brume plus proche (matin) : le recul net raccourcit, la brume recule davantage, le personnage reste net (#525)', () => {
     const matin = choisirAmbiance(marseille, 'matin');
     for (const c of CRANS) {
-        const r = reculMaximal(c, 1, matin.brume);
-        assert.ok(r <= reculMaximal(c, 1));
-        assert.ok(r === 12 || r <= c.distance * 0.45 * matin.brume * 0.6 + 1e-9, c.nom);
+        assert.ok(reculNet(c, 1, matin.brume) < reculNet(c, 1), c.nom);
+        const max = reculMaximal(c);
+        assert.ok(decalageBrume(max, c, 1, matin.brume) >= decalageBrume(max, c, 1), c.nom);
+        const debut = c.distance * DEBUT_BRUME * matin.brume + decalageBrume(max, c, 1, matin.brume);
+        assert.ok(max < debut, c.nom);
     }
 });

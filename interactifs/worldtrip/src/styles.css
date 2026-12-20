@@ -7,6 +7,7 @@
     --wt-coins: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge)); /* un coin Navinum et sa marge */
     --wt-coin-gauche: calc(2 * var(--nv-coins-taille) + var(--nv-esp-1) + 2 * var(--nv-coins-marge)); /* portail + plein écran */
     --wt-compagnon: var(--nv-turquoise); /* compagnon de voyage (#484) : veste, bord du chapeau, bulle (modèle : main.js) */
+    --wt-duree-gain: 600ms; /* « +1 » d'un compteur qui augmente (#513) : seule source, lue aussi par exploration.js (#525) */
 }
 .wt-attente { padding: var(--nv-esp-4); }
 
@@ -130,7 +131,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-score__nombre { font-size: var(--nv-taille-titre-3); font-weight: var(--nv-graisse-forte); line-height: 1; }
 .wt-score__total { font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); }
 /* Gain (#513) : « +1 » qui glisse sous le compteur (la capsule touche le haut de l'écran) et contour doré pendant
-   DUREE_GAIN (exploration.js, même durée que l'animation) ; mouvements réduits : le contour seul */
+   --wt-duree-gain (exploration.js lit la même variable, #525) ; mouvements réduits : le contour seul */
 .wt-score__compteur { position: relative; border-radius: var(--nv-rayon-rond); }
 .wt-score__gain { display: none; }
 .wt-score__compteur--gagne { box-shadow: inset 0 0 0 2px var(--nv-or); }
@@ -147,13 +148,14 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     font-size: var(--nv-taille-petite);
     font-weight: var(--nv-graisse-forte);
     pointer-events: none;
-    animation: wt-gain 600ms var(--nv-courbe) forwards;
+    animation: wt-gain var(--wt-duree-gain) var(--nv-courbe) forwards;
 }
 @keyframes wt-gain { from { opacity: 1; transform: translateY(-4px); } 70% { opacity: 1; } to { opacity: 0; transform: translateY(8px); } }
 .wt-jeu--reduit .wt-score__compteur--gagne .wt-score__gain { display: none; }
 
 /* Progression du voyage (#513) : un segment par mission au bord bas de l'écran (réussie : turquoise ; en cours : or,
-   rempli selon les étapes ; à faire : sombre), étiquette « 1/4 » au-dessus, au milieu (« missions · voyage 40 % » sur
+   rempli selon les étapes ; à faire : sombre avec un liseré clair, visible sur un décor clair comme sombre, #525),
+   étiquette « 1/4 » au-dessus, au milieu (« missions · voyage 40 % » sur
    ordinateur). Visuelle : ne reçoit pas le pointeur. */
 .wt-progression { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; pointer-events: none; }
 .wt-progression[hidden] { display: none; }
@@ -161,6 +163,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-progression__segment {
     flex: 1;
     background: color-mix(in srgb, var(--nv-fond-profond) 80%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nv-sable-100) 55%, transparent);
 }
 .wt-progression__segment--reussie { background: var(--nv-turquoise); }
 .wt-progression__segment--en-cours {

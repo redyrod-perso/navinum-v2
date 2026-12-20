@@ -14,13 +14,11 @@ import { icone } from '../affichage/icones.js';
 import { etatLocal } from '../etat.js';
 import { rappelPendantTraversee } from '../logique/ferry.js';
 import { echelleRepere, texteDistance } from '../logique/proximite.js';
-import { gainsDuScore } from '../logique/score.js';
+import { dureeCss, gainsDuScore } from '../logique/score.js';
 import { boutonCompagnon, bulleCompagnon } from './compagnon.js';
 
 /** Durée d'affichage du titre de la destination à l'arrivée (#513, variante B). */
 export const DUREE_TITRE = 4000;
-/** Durée du « +1 » et du contour doré d'un compteur qui augmente (#513). */
-export const DUREE_GAIN = 600;
 
 /**
  * Construit l'écran de `destination` (src/logique/voyage.js : son titre ; le texte de sa scène, plan.json, est le nom
@@ -250,9 +248,11 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             poser(score.objets, c.objets.faites, c.objets.total);
             poser(score.xp, c.xp, null);
             poser(score.monuments, c.monuments.faites, c.monuments.total);
-            // « +1 » qui monte et contour doré pendant DUREE_GAIN (contour seul si mouvements réduits : styles.css)
+            // « +1 » qui monte et contour doré pendant --wt-duree-gain (styles.css, seule source, #525 ; contour seul si
+            // mouvements réduits)
             const gains = gainsDuScore(dernierScore, c);
             dernierScore = structuredClone(c);
+            const duree = gains.length ? dureeCss(getComputedStyle(racine).getPropertyValue('--wt-duree-gain')) : 0;
             for (const g of gains) {
                 const s = score[g.cle];
                 clearTimeout(s.minuterie);
@@ -260,7 +260,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
                 s.noeud.classList.remove('wt-score__compteur--gagne');
                 void s.noeud.offsetWidth; // relance l'animation d'un gain qui suit le précédent
                 s.noeud.classList.add('wt-score__compteur--gagne');
-                s.minuterie = setTimeout(() => s.noeud.classList.remove('wt-score__compteur--gagne'), DUREE_GAIN);
+                s.minuterie = setTimeout(() => s.noeud.classList.remove('wt-score__compteur--gagne'), duree);
             }
             if (gains.length) annonceScore.textContent = gains.map((g) => g.texte).join(', ');
         },

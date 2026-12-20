@@ -1449,3 +1449,30 @@ Recette du porteur en prod (0.35.0) : à plusieurs, « Parler » et « Couper le
 - **Tests** (`tests/voix-hud.test.js`, faux DOM) : boutons dans `.wt-hud__boutons` et hors d'une zone flottante, icône
   et libellé, cachés seul et visibles à plusieurs, libellés selon l'état, plus de `.wt-voix` en absolu, bouton caché
   du HUD vraiment caché. Manifeste **0.37.0**. Socle et librairie : rien.
+
+## Petits réglages : dézoom jusqu'à la vue de dessus, barre de progression, durée du gain (#525)
+
+Recette du porteur en prod (19/12) : la vue d'ensemble de #521 ne suffit pas pour se repérer, il faut dézoomer plus.
+
+- **Dézoom jusqu'à une vue de dessus** (`src/logique/camera.js`, `src/logique/qualite.js`) : recul maximal porté à
+  **90 m en « haute », 75 m en « moyenne », 55 m en « basse », 40 m en « minimale »** (avant : 30, 30, 20, 14 m).
+  La caméra monte comme avant jusqu'à la vue d'ensemble (0,9 rad à 30 m, `DISTANCE_ENSEMBLE`), puis jusqu'à
+  `TANGAGE_DESSUS` (1,25 rad, environ 72° sous l'horizontale) au recul maximal (`tangageVue()`, deux montées douces).
+  Petites scènes (marché, village) : le recul maximal est borné par le plus grand côté de `plan.limites`, jamais sous
+  30 m (`reculMaximal(cran, etendue)`) : pas de vide autour.
+- **Brume** : elle ne borne plus le recul. Au-delà du recul « net » (`reculNet()`, 60 % du début de la brume, la
+  règle de #521), la brume et la distance d'affichage reculent d'autant (`decalageBrume()`, appliqué à chaque image
+  par `monde.js`, seulement quand il change) : le personnage reste net, et le décor dessiné autour de lui garde à peu
+  près la même étendue. Sur Marseille (`plan.vue` 3), le décalage est nul dans tous les crans, sauf par matin
+  brumeux. Jeu ordinaire : rien ne change (fluidité de #520). Vue plongeante : le cadre couvre moins de sol au loin
+  qu'une vue à hauteur d'homme.
+- **Barre de progression** (#513) : les segments « à faire » gardent leur fond sombre et prennent un liseré clair
+  (`--nv-sable-100` mêlé de transparence) : visibles sur un décor clair comme sombre.
+- **Durée du gain** (#513) : une seule source, `--wt-duree-gain` (styles.css), lue par l'animation CSS et par
+  `exploration.js` (`dureeCss()`, `src/logique/score.js`, 600 ms si la variable manque). `DUREE_GAIN` disparaît.
+- **Rotation au doigt** (`FACTEUR_TOUCHER` 0,5, #521) : gardée telle quelle, à confirmer sur un vrai téléphone
+  (réglage de sensibilité du menu en appoint).
+- **Tests** : `tests/camera.test.js` (montée douce jusqu'à la vue de dessus, avec un recul maximal de 90 et de 40 m),
+  `tests/qualite.test.js` (reculs par cran, petites scènes, brume décalée et personnage net en `vue` 1 et 3),
+  `tests/ambiance.test.js` (matin brumeux), `tests/score.test.js` (durée lue depuis la feuille de style, liseré sans
+  couleur en dur). Manifeste **0.38.0**. Socle et librairie : rien.

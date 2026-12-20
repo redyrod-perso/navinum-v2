@@ -28,7 +28,7 @@ import {
     visee,
 } from '../logique/camera.js';
 import {
-    DEBUT_BRUME, niveauEchelle, plafondIps, reculMaximal, reglagesRendu, surveillerDebit,
+    DEBUT_BRUME, decalageBrume, niveauEchelle, plafondIps, reculMaximal, reglagesRendu, surveillerDebit,
 } from '../logique/qualite.js';
 import { angleVers } from '../logique/proximite.js';
 import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../logique/trajet.js';
@@ -618,15 +618,26 @@ export async function creerMonde(canvas, {
     let mouvementsReduits = reduit;
     let debit = surveillerDebit({ reglage: qualite, mobile });
     let effets = true;
-    /** Recul maximal de la caméra pour le cran en cours (#521) : le personnage reste net devant la brume. */
+    /** Recul maximal de la caméra pour le cran en cours (#521, vue de dessus #525), borné par la taille de la scène. */
     let reculMax = DISTANCE_MAX;
+    const etendue = Math.max(plan.limites.maxX - plan.limites.minX, plan.limites.maxZ - plan.limites.minZ);
+    /** Cran en cours, distance d'affichage et début de la brume sans décalage (#525 : décalés quand on recule loin). */
+    let cranCourant = null;
+    let affichage = { distance: 0, debut: 0, decalage: -1 };
+    const poserBrume = (decalage) => {
+        if (Math.abs(decalage - affichage.decalage) < 0.05) return;
+        affichage.decalage = decalage;
+        camera.maxZ = affichage.distance + decalage;
+        scene.fogStart = affichage.debut + decalage;
+        scene.fogEnd = affichage.distance + decalage;
+    };
     const appliquer = (cran) => {
-        reculMax = reculMaximal(cran, plan.vue ?? 1, ambiance.brume);
+        cranCourant = cran;
+        reculMax = reculMaximal(cran, etendue);
         engine.setHardwareScalingLevel(niveauEchelle(cran, window.devicePixelRatio));
         const distance = cran.distance * (plan.vue ?? 1);
-        camera.maxZ = distance;
-        scene.fogStart = distance * DEBUT_BRUME * ambiance.brume;
-        scene.fogEnd = distance;
+        affichage = { distance, debut: distance * DEBUT_BRUME * ambiance.brume, decalage: -1 };
+        poserBrume(0);
         effets = cran.effets && !mouvementsReduits;
         if (!effets) for (const m of eaux) m.emissiveColor = Color3.Black();
         rendu.regler(reglagesRendu(cran, mouvementsReduits));
@@ -680,6 +691,8 @@ export async function creerMonde(canvas, {
         const cam = { ...vue, tangage: Math.min(TANGAGE_MAX, vue.tangage + montee) };
         const voulu = reculLibre(depuis, directionRecul(cam), zoom, obstaclesCamera, mobiles);
         recul = suivreRecul(recul, voulu, zoom, dt, { reduit: mouvementsReduits });
+        // Vue de dessus (#525) : la brume et la distance d'affichage reculent avec la caméra au-delà du recul net
+        poserBrume(decalageBrume(recul.recul, cranCourant, plan.vue ?? 1, ambiance.brume));
         const { position, cible } = placerCamera(etat, cam, recul.recul);
         camera.position.set(position.x, position.y, position.z);
         camera.setTarget(new Vector3(cible.x, cible.y, cible.z));
