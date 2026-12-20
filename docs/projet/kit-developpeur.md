@@ -162,6 +162,15 @@ if (!(await partie.reprendre())) await entree.demarrer();  // lien partagé : en
 partie.onChange((etat) => montrer(NavinumAPI.equipe.ecranDe(etat)));   // salon : les écrans communs
 ```
 
+**Reprise et sortie** (#276, #532) : `partie.reprendre()` ne ramène que la partie **du joueur connecté**, tant que le
+délai de retour n'est pas écoulé depuis son départ ou sa dernière activité ; `api.auth.deconnecter()` / `oublier()`
+l'effacent, et le serveur clôt (supprime) une partie où plus personne n'est là depuis ce délai (tâche
+`app:parties:abandons`, chaque minute). « Là » = abonné au canal temps réel de la partie, ce que fait la librairie tant
+que la page garde la partie ouverte : ne fermez pas ce canal pendant le jeu, sinon la partie est close au bout de
+`retour.delai` (120 s par défaut). Prévoyez un bouton **« Quitter la
+partie » pendant le jeu** (`partie.quitter()`, retour à l'écran de choix) et pas seulement à l'écran de fin : sinon le
+joueur ne peut plus créer ni inviter tant que la partie se reprend.
+
 **Places** (manifeste, à la racine du `configSchema`) : `"x-navinum": { "joueurs": { "min": 2, "max": 6, "seul": true } }`.
 `max` : places de la partie, que le champ `joueursMax` de la configuration de l'étape peut réduire (jamais augmenter) ;
 `min` : joueurs nécessaires pour lancer (1 par défaut ; le serveur refuse sinon : `JOUEURS_INSUFFISANTS`) ; `seul` : le
@@ -695,8 +704,9 @@ boutonIndice.disabled = reste === 0;
 
 - Chaque indice compte dans `indices` du joueur (le manifeste peut en faire un coût en XP).
 - Indices d'équipe : `"epreuve": { "indices": { "equipe": true } }` (épreuve partagée) ; les indices déjà révélés sont
-  dans `etat.epreuve.indices[rang]` (`[{ texte, joueur, a }]`, rempli depuis 0.46.1) : les afficher à tous depuis
-  `onChange`.
+  dans `etat.epreuve.indices[rang]` (`[{ texte, joueur, a, reste }]`, rempli depuis 0.46.1) : les afficher à tous depuis
+  `onChange`. `reste` (Sprint 18) : indices encore disponibles après celui-ci ; à 0, masquer le bouton « Indice » chez
+  tous les joueurs, sans attendre leur clic.
 - L'indice de zone (`partie.indice()` sans élément, comparateur `zone`) ne change pas.
 
 ### Questions tirées par lots et éléments passés (`tirage`, `partie.passer`, 0.52.0, #345)
@@ -1751,6 +1761,23 @@ petits à la distance de la caméra). À plusieurs, le t-shirt garde la couleur 
 1920 × 1080 en cran « haute » (objectif ≥ 50 i/s, 1 % le plus lent ≤ 33 ms) et téléphone approché (812 × 375,
 densité 3, cran « basse » : 30 i/s tenus, 1 % le plus lent ≤ 50 ms), avant et après, sur un parcours fixe. Chiffres de
 référence : README du jeu.
+
+#### WorldTrip : lieux nommés sur la carte, rejoindre un coéquipier (#529)
+
+Ce que la carte nomme vient **du plan de la scène**, rien n'est écrit dans le code du jeu pour une ville :
+
+- `lieux` (voyage rapide, déjà présents) : nommés sur la carte agrandie, découverts en plein, à découvrir en pointillé
+  (leur nom est de toute façon dans la liste « Voyage rapide ») ;
+- `ferry.embarcaderes[].passeur` : un rond turquoise nommé du nom du bateau ;
+- `reperes` (facultatif) : `[{ "id", "nom", "x", "z" }]`, un losange nommé où le voyage rapide ne mène pas (marché,
+  église…). Un repère sans identifiant, sans nom ou sans position est ignoré.
+
+Les noms ont une taille constante à l'écran (12 px) ; un nom qui en chevaucherait un autre est sauté et revient quand
+on rapproche (`nomsLisibles()`, `src/logique/carte.js`) : déclarez d'abord, dans `lieux`, ceux qui comptent le plus.
+À plusieurs, chaque coéquipier de la destination a une pastille à sa couleur de rang (`--nv-joueur-<n>`) avec son
+initiale, ramenée au bord de la mini-carte s'il est plus loin ; la carte agrandie propose « Aller près de <joueur> »
+(point marchable atteint en marchant depuis lui, jamais dans l'eau, un mur ou un quartier fermé ; fondu de 200 ms,
+aucun avec les mouvements réduits ; pas pendant la traversée du ferry ni quand il est à bord ; 5 s entre deux).
 
 ### Accessibilité du canvas (règle)
 

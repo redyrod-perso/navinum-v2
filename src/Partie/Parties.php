@@ -176,6 +176,33 @@ final class Parties
         }, $lignes);
     }
 
+    /**
+     * Parties actives depuis CONSERVATION (#532, suivi des abandons) : identifiant de partie → partie.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function toutes(): array
+    {
+        $parties = [];
+        foreach ($this->connexion->fetchFirstColumn('SELECT donnees FROM partie WHERE maj_le >= ?', [(new \DateTimeImmutable(self::CONSERVATION))->format('Y-m-d H:i:s')]) as $donnees) {
+            $session = json_decode((string) $donnees, true);
+            if (\is_array($session) && \is_string($session['id'] ?? null)) {
+                $parties[self::id($session['id'], \is_string($session['interactif'] ?? null) ? $session['interactif'] : null)] = $session;
+            }
+        }
+
+        return $parties;
+    }
+
+    /**
+     * Enregistre une note interne de la partie (#532) sans la compter comme une activité (`lastUpdate` et date de
+     * modification inchangés).
+     */
+    public function annoter(string $sessionId, array $session): void
+    {
+        $this->connexion->executeStatement('UPDATE partie SET donnees = ? WHERE cle = ?', [json_encode($session, \JSON_UNESCAPED_UNICODE), self::cle($sessionId)]);
+    }
+
     /** Supprime toutes les parties ; renvoie leur nombre. */
     public function clear(): int
     {

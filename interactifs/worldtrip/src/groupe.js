@@ -17,8 +17,9 @@ import {
     departSiTousPrets, encoderPosition, estVoyage, lirePosition, lireVoyageCommun, marquerPret, membresDeLEquipe,
     missionDuGroupe, nomsPresents, partirEnsemble, sansProposition, suivreStatuts, texteEvenement,
 } from './logique/equipe.js';
+import { embarquerCommun, lireFerryCommun, partirCommun, passerCommun } from './logique/ferry.js';
 import { cleEpreuve, missionsDuVoyage } from './logique/missions.js';
-import { preparerPartie } from './partie.js';
+import { demanderIndice, preparerPartie } from './partie.js';
 
 /** Hauteur des noms au-dessus des personnages (m). */
 const HAUTEUR_NOM = 2.05;
@@ -35,6 +36,11 @@ const groupe = {
     autres: new Map(),
     statuts: new Map(),
     commun: { destination: 0, avatars: {}, vie: 0, proposition: null, prets: null },
+    /** « rang:étape » de la mission de l'équipe sans autre indice (#530), ou null. */
+    sansIndice: null,
+    indiceEnCours: false,
+    /** État partagé tel que reçu (le ferry-boat de l'équipe, #527, y est relu avec le plan de la scène). */
+    brut: null,
     /** Mission de l'équipe (`missionDuGroupe()`), ou null ; rangs des épreuves dont la fin a été traitée. */
     mission: null,
     finies: new Set(),
@@ -191,6 +197,10 @@ function suivreMission(etat) {
         const par = m.resolus.get(m.etape - 1)?.joueur;
         const qui = par && par !== etat.moi ? `${par} a réussi l’étape ${m.etape}. ` : '';
         annoncer(`${qui}Étape ${m.etape + 1} : ${m.mission.etapes[m.etape].consigne}.`);
+    } else if (m && avant?.rang === m.rang && m.etape === avant.etape && !m.fini) {
+        // Indice révélé à l'équipe (#530) : annoncé à chacun, avec qui l'a demandé
+        const nouveaux = m.indicesPar.slice(avant.indicesPar?.length ?? 0);
+        if (nouveaux.length) annoncer(nouveaux.map((i) => `${i.joueur && i.joueur !== etat.moi ? `Indice de ${i.joueur}` : 'Indice'} : ${i.texte}`).join(' '));
     }
     // Fin d'abord : un panneau d'étape ouvert y lit la dernière étape réglée
     if (m?.fini && !groupe.finies.has(m.rang)) {
@@ -204,7 +214,9 @@ function suivreMission(etat) {
 function majConsignes() {
     if (!groupe.actif) return;
     const titre = (id) => missionsDuVoyage(groupe.jeu.voyage()).find((m) => m.id === id)?.titre ?? null;
-    const lignes = consignesDeLEquipe({ commun: groupe.commun, membres: membres(), mission: groupe.mission, maintenant: horloge(), titre });
+    const m = groupe.mission;
+    const sansIndice = Boolean(m) && groupe.sansIndice === `${m.rang}:${m.etape}`;
+    const lignes = consignesDeLEquipe({ commun: groupe.commun, membres: membres(), mission: m, maintenant: horloge(), titre, sansIndice });
     groupe.jeu.consignes(lignes.map((l) => ({ texte: l.texte, boutons: l.actions.map((a) => BOUTONS[a]) })));
     // Compte à rebours du départ forcé (leader) : rafraîchi chaque seconde tant qu'il y a des « prêts »
     clearTimeout(groupe.rebours);
@@ -219,7 +231,31 @@ const BOUTONS = {
     refuser: { texte: 'Pas maintenant', action: () => ecrireCommun(sansProposition) },
     pret: { texte: 'Je suis prêt', action: () => etrePret() },
     forcer: { texte: 'Partir maintenant', action: () => partirEnGroupe() },
+    indice: { texte: 'Indice · −5 XP', action: () => indiceDeLEquipe() },
 };
+
+/**
+ * « Indice » des consignes (#530) : l'indice suivant de l'étape en cours de la mission de l'équipe, demandé par ce joueur.
+ * Le serveur le compte une fois et le publie à l'équipe (`x-navinum.epreuve.indices.equipe`) : il arrive à chacun par
+ * l'état de la partie (suivreMission()). Plus d'indice : le bouton disparaît pour cette étape.
+ */
+async function indiceDeLEquipe() {
+    const m = missionDeLEquipe();
+    if (!m || groupe.indiceEnCours) return;
+    groupe.indiceEnCours = true;
+    try {
+        const r = await demanderIndice(m.etape);
+        // Plus d'indice (celui-ci était le dernier, ou il n'y en a plus) : le bouton disparaît pour cette étape
+        if (!r || r.reste === 0) groupe.sansIndice = `${m.rang}:${m.etape}`;
+        if (!r) annoncer('Pas d’autre indice pour cette étape.');
+    } catch (e) {
+        console.warn('Indice non reçu :', e);
+        groupe.jeu.message('Indice non reçu', e?.code ? erreurs.decrire(e).message : 'Vérifiez la connexion, puis réessayez.');
+    } finally {
+        groupe.indiceEnCours = false;
+    }
+    majConsignes();
+}
 
 /**
  * Mission proposée à l'équipe (« Accepter » d'un PNJ) : le leader la lance aussitôt, un autre joueur l'écrit dans l'état
@@ -258,6 +294,14 @@ async function lancerMission(mission) {
     }
     ecrireCommun(sansProposition);
     return null;
+}
+
+/** Le panneau d'étape n'a plus reçu d'indice (#530) : plus de bouton « Indice » dans les consignes pour cette étape. */
+export function sansAutreIndice() {
+    const m = missionDeLEquipe();
+    if (!m) return;
+    groupe.sansIndice = `${m.rang}:${m.etape}`;
+    majConsignes();
 }
 
 /** La mission de l'équipe en cours (pas finie), ou null. */
@@ -307,6 +351,7 @@ function battement() {
 function surCommun(brut) {
     if (!groupe.actif) return;
     const avant = groupe.commun;
+    groupe.brut = brut ?? null;
     groupe.commun = lireVoyageCommun(brut, groupe.jeu.voyage().length);
     if (JSON.stringify(avant.avatars) !== JSON.stringify(groupe.commun.avatars)) groupe.jeu.equipe();
     // La proposition d'un autre joueur : annoncée (le leader la lance depuis le HUD)
@@ -333,6 +378,30 @@ function recevoirPosition(joueur, donnees) {
     autre.destination = p.destination;
     autre.suivi.recevoir(p, performance.now());
 }
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Ferry-boat de l'équipe (#527, src/logique/ferry.js) : un bateau pour tous, dans l'état partagé
+ * ---------------------------------------------------------------------------------------------------------- */
+
+/** Horloge commune de la partie (ms), celle des départs du ferry-boat. */
+export const horlogeCommune = () => horloge();
+
+/** Mon nom dans la partie (null hors groupe). */
+export const monNom = () => (groupe.actif ? groupe.partie.etat().moi : null);
+
+/** Ferry de l'équipe en cours ou fini (lireFerryCommun()), pour le ferry `ferry` de la destination jouée ; null sinon. */
+export const ferryDuGroupe = (ferry) => (groupe.actif ? lireFerryCommun(groupe.brut, ferry, groupe.jeu.destination()) : null);
+
+const ecrireFerry = (fn, ferry, autres = {}) => ecrireCommun((b) => fn(b, {
+    ferry, moi: monNom(), maintenant: horloge(), destination: groupe.jeu.destination(), ...autres,
+}));
+
+/** « Monter à bord » à plusieurs : lance le bateau (départ dans quelques secondes) ou y prend place. */
+export const monterAuFerry = (ferry, depuis) => ecrireFerry(embarquerCommun, ferry, { depuis });
+/** « Partir » (le lanceur) : le bateau part sans attendre. */
+export const partirAuFerry = (ferry) => ecrireFerry(partirCommun, ferry);
+/** « Passer la traversée » (le lanceur) : tout le bateau descend en face. */
+export const passerAuFerry = (ferry) => ecrireFerry(passerCommun, ferry);
 
 /** Point de sortie : je suis prêt à partir (tous prêts : l'équipe part ; sinon « 2/3 prêts »). */
 export const pretAPartir = () => etrePret();
@@ -368,6 +437,9 @@ export function autresJoueurs(maintenant) {
     }
     return groupe.vus;
 }
+
+/** Coéquipiers vus dans ma destination à la dernière image (autresJoueurs()) : carte et « Aller près de » (#529). */
+export const coequipiersVus = () => (groupe.actif ? groupe.vus : []);
 
 /** Après chaque image : ma position aux autres, et les noms au-dessus des autres (projetés par le monde). */
 export function apresImage(monde, ecran) {
@@ -411,6 +483,15 @@ function fermerVoix() {
     groupe.voix?.annuler();
     groupe.voix?.fermer();
     groupe.voix = null;
+}
+
+/**
+ * « Quitter le groupe » (menu, #532) : départ voulu de la partie de voyage (plus de reprise), le joueur continue seul.
+ */
+export async function quitterGroupe() {
+    if (!groupe.actif) return;
+    finirGroupe('Vous avez quitté le groupe : vous continuez le voyage seul.');
+    await groupe.partie.quitter().catch((e) => console.warn('Groupe non quitté :', e));
 }
 
 /** La partie de voyage s'arrête (terminée, abandonnée, exclu) : le joueur continue seul. */

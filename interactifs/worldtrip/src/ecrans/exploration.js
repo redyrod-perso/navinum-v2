@@ -2,7 +2,7 @@
  * Écran d'exploration : la scène 3D en plein écran (les coins Navinum flottent en haut), avec par-dessus, en HTML, un
  * affichage « arcade » en éléments séparés (#513) : le titre de la destination en grand à l'arrivée seulement (4 s, puis
  * dans le Menu), la capsule des compteurs (objets, XP, monuments), la mission en cours sur une ligne dépliable, les
- * pastilles de l'équipe, les boutons « Lou », « Autour de moi », « Carnet » et « Menu » (icônes seules sur téléphone) ;
+ * pastilles de l'équipe, les boutons « Lou », « Autour de moi », « Carnet », ceux de la voix à plusieurs et « Menu » (icônes seules sur téléphone) ;
  * le bouton d'action quand un point d'intérêt est à portée, les repères des points d'intérêt, la barre de progression
  * du voyage (bord bas), le bouton « Touches » qui replie le rappel des touches
  * (ordinateur) et le joystick commun (tactile, en bas à droite, composant nv-joystick du thème ; hors de la scène pour
@@ -14,13 +14,11 @@ import { icone } from '../affichage/icones.js';
 import { etatLocal } from '../etat.js';
 import { rappelPendantTraversee } from '../logique/ferry.js';
 import { echelleRepere, texteDistance } from '../logique/proximite.js';
-import { gainsDuScore } from '../logique/score.js';
+import { dureeCss, gainsDuScore } from '../logique/score.js';
 import { boutonCompagnon, bulleCompagnon } from './compagnon.js';
 
 /** Durée d'affichage du titre de la destination à l'arrivée (#513, variante B). */
 export const DUREE_TITRE = 4000;
-/** Durée du « +1 » et du contour doré d'un compteur qui augmente (#513). */
-export const DUREE_GAIN = 600;
 
 /**
  * Construit l'écran de `destination` (src/logique/voyage.js : son titre ; le texte de sa scène, plan.json, est le nom
@@ -123,14 +121,24 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     // à rebours change chaque seconde : pas de zone lue ici (les annonces du jeu en tiennent lieu)
     const consignes = el('section', { class: 'wt-consignes', 'aria-label': 'Équipe : à faire', hidden: true });
     // Messages vocaux (#406, api.voix) : « Parler » se maintient ; couper le son des autres ; « Écouter » si le
-    // navigateur a bloqué la lecture. Cachés quand la voix n'est pas disponible (seul, mode borne, désactivée)
+    // navigateur a bloqué la lecture. Rangés avec les boutons du HUD (#528 : ils flottaient au milieu de l'écran),
+    // icône + libellé (icône seule sur téléphone ; haut-parleur barré quand le son est coupé, styles.css) ; « Léa parle… » avec les infos. Cachés quand la voix n'est pas
+    // disponible (seul, mode borne, désactivée)
+    const boutonVoix = (nom, texte, attributs = {}) => {
+        const libelle = el('span', { class: 'wt-hud__libelle' }, texte);
+        const icones = nom === 'son' ? [icone('son', 'wt-voix__icone-son'), icone('sonCoupe', 'wt-voix__icone-coupe')] : [icone(nom)];
+        const noeud = el('button', { type: 'button', class: `nv-bouton wt-hud__bouton wt-voix__${nom}`, hidden: true, title: texte, ...attributs }, ...icones, libelle);
+        return { noeud, libelle };
+    };
+    const vParler = boutonVoix('parler', 'Parler');
+    const vSon = boutonVoix('son', 'Couper le son', { 'aria-pressed': 'false' });
+    const vEcouter = boutonVoix('ecouter', 'Écouter');
     const voix = {
-        parler: el('button', { type: 'button', class: 'nv-bouton wt-hud__bouton wt-voix__parler', hidden: true }, 'Parler'),
-        son: el('button', { type: 'button', class: 'nv-bouton wt-hud__bouton wt-voix__son', hidden: true, 'aria-pressed': 'false' }, 'Couper le son'),
-        ecouter: el('button', { type: 'button', class: 'nv-bouton wt-hud__bouton wt-voix__ecouter', hidden: true }, 'Écouter'),
+        parler: vParler.noeud,
+        son: vSon.noeud,
+        ecouter: vEcouter.noeud,
         parle: el('p', { class: 'wt-voix__parle nv-petit', hidden: true }),
     };
-    const zoneVoix = el('div', { class: 'wt-voix', hidden: true }, voix.parle, voix.ecouter, voix.parler, voix.son);
     // Compagnon de voyage (#484) : bulle au-dessus de lui (dans le calque des repères), pastille « Lou te montre… »
     // pendant « Où aller ? » (visuelle : l'annonce du départ et de l'arrivée en tient lieu)
     const bulle = compagnon ? bulleCompagnon() : null;
@@ -159,18 +167,18 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         el('header', { class: 'wt-hud' },
             carteTitre,
             capsule,
-            el('div', { class: 'wt-hud__infos' }, bandeau, guide, consignes, ips),
+            el('div', { class: 'wt-hud__infos' }, bandeau, guide, consignes, voix.parle, ips),
             el('nav', { class: 'wt-hud__boutons', 'aria-label': 'Exploration' },
                 compagnon ? boutonCompagnon(compagnon.nom, actions.compagnon) : null,
                 bouton('autour', 'Autour de moi', actions.autour, 'Tab'),
                 bouton('carnet', 'Carnet', actions.carnet, 'J'),
+                voix.ecouter, voix.parler, voix.son,
                 bouton('menu', 'Menu', actions.menu, 'Escape')),
             equipe),
         boutonAction,
         ferme,
         chargementQuartier,
         traversee,
-        zoneVoix,
         mini?.noeud,
         zooms,
         joystick,
@@ -240,9 +248,11 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             poser(score.objets, c.objets.faites, c.objets.total);
             poser(score.xp, c.xp, null);
             poser(score.monuments, c.monuments.faites, c.monuments.total);
-            // « +1 » qui monte et contour doré pendant DUREE_GAIN (contour seul si mouvements réduits : styles.css)
+            // « +1 » qui monte et contour doré pendant --wt-duree-gain (styles.css, seule source, #525 ; contour seul si
+            // mouvements réduits)
             const gains = gainsDuScore(dernierScore, c);
             dernierScore = structuredClone(c);
+            const duree = gains.length ? dureeCss(getComputedStyle(racine).getPropertyValue('--wt-duree-gain')) : 0;
             for (const g of gains) {
                 const s = score[g.cle];
                 clearTimeout(s.minuterie);
@@ -250,7 +260,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
                 s.noeud.classList.remove('wt-score__compteur--gagne');
                 void s.noeud.offsetWidth; // relance l'animation d'un gain qui suit le précédent
                 s.noeud.classList.add('wt-score__compteur--gagne');
-                s.minuterie = setTimeout(() => s.noeud.classList.remove('wt-score__compteur--gagne'), DUREE_GAIN);
+                s.minuterie = setTimeout(() => s.noeud.classList.remove('wt-score__compteur--gagne'), duree);
             }
             if (gains.length) annonceScore.textContent = gains.map((g) => g.texte).join(', ');
         },
@@ -323,14 +333,14 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         parole(v) {
             const visible = Boolean(v.disponible || v.micro);
             voix.parler.hidden = !visible;
-            voix.parler.textContent = v.micro ? `Parler · ${Math.ceil((v.restant ?? 0) / 1000)} s` : 'Parler';
+            vParler.libelle.textContent = v.micro ? `Parler · ${Math.ceil((v.restant ?? 0) / 1000)} s` : 'Parler';
             voix.son.hidden = !visible && !v.sonCoupe;
             voix.son.setAttribute('aria-pressed', String(Boolean(v.sonCoupe)));
-            voix.son.textContent = v.sonCoupe ? 'Remettre le son' : 'Couper le son';
+            vSon.libelle.textContent = v.sonCoupe ? 'Remettre le son' : 'Couper le son';
+            voix.son.title = vSon.libelle.textContent;
             voix.ecouter.hidden = !v.lectureBloquee || v.sonCoupe;
             voix.parle.hidden = !v.parle;
             voix.parle.textContent = v.parle ? `${v.parle} parle…` : '';
-            zoneVoix.hidden = voix.parler.hidden && voix.son.hidden && voix.ecouter.hidden;
         },
         /**
          * Noms au-dessus des autres joueurs : `liste` = [{ nom, initiale, couleur, ecran: { x, y } | null, estompe }].
@@ -390,13 +400,20 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             if (etat.fraction === null) barreQuartier.removeAttribute('value');
             else barreQuartier.value = String(Math.round(etat.fraction * 100));
         },
-        /** Traversée en ferry-boat (#492) : { texte, passer() } ; null : cachée. */
+        /**
+         * Traversée en ferry-boat (#492) : { texte, passer(), bouton } ; null : cachée. À plusieurs (#527), `bouton` :
+         * « Partir », « Passer la traversée » ou « Monter à bord » (défaut : « Passer la traversée ») ; sans `passer`, pas
+         * de bouton (seul celui qui a lancé le bateau le fait partir ou passe la traversée).
+         */
         traversee(etat) {
             traversee.hidden = !etat;
             // Le rappel des touches déplié recouvrait le panneau sur ordinateur : replié pendant la traversée
             rappel = rappelPendantTraversee({ ...rappel, ouvert: !listeTouches.hidden }, Boolean(etat));
             if (rappel.ouvert === listeTouches.hidden) montrerTouches(rappel.ouvert);
             surPasser = etat?.passer ?? null;
+            boutonPasser.hidden = !surPasser;
+            const libelle = etat?.bouton ?? 'Passer la traversée';
+            if (boutonPasser.textContent !== libelle) boutonPasser.textContent = libelle;
             if (etat && texteTraversee.textContent !== etat.texte) texteTraversee.textContent = etat.texte;
         },
         /** Bouton « Passer la traversée » (le focus y va au départ du bateau). */

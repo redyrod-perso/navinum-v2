@@ -58,7 +58,7 @@ const imageObjet = (objet) => objet.image ?? `images/${objet.forme}.svg`;
  * erreur (réseau) est dite dans le panneau, sans rien perdre. Étape réussie : le panneau montre l'explication et
  * « Étape suivante » (ou « Terminer la mission »), qui le ferme. `pnj` : le point du personnage de la mission (sa
  * réaction à une réponse fausse). Collecte : un objet faux est rendu (il reste dans le carnet).
- * Rend { panneau, resolue({ par, texte, explication }), indices(textes) } : à plusieurs (#406), l'étape réglée par un
+ * Rend { panneau, resolue({ par, texte, explication }), indices(liste) } : à plusieurs (#406), l'étape réglée par un
  * coéquipier (sa réponse et l'explication s'affichent, comme une bonne réponse) et les indices révélés à l'équipe.
  * `compagnon` (#484, voyage seul) : { nom, reagir(juste) } ou null. Sa tête et sa bulle (zone `role="status"`) en haut du
  * panneau ; la `replique` de l'étape y est dite à l'ouverture ; « Demander un indice à Lou · −5 XP » remplace « Indice »
@@ -236,11 +236,12 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
             const quoi = collecte ? 'a donné' : 'a répondu';
             reussir(reponse ? `${par} ${quoi} : ${reponse}` : `${par} a réussi l’étape.`, explication);
         },
-        indices(textes) {
+        /** Indices révélés à l'équipe : textes, ou { texte, joueur } (#530 : joueur = coéquipier qui l'a demandé, ou ''). */
+        indices(liste) {
             const vus = vusIndices();
-            textes.filter((t) => !vus.includes(t)).forEach((t) => {
-                ajouterIndice(t);
-                statut.replaceChildren(el('p', { class: 'nv-lecteur' }, `Indice : ${t}`));
+            liste.map((i) => (typeof i === 'string' ? { texte: i, joueur: '' } : i)).filter((i) => !vus.includes(i.texte)).forEach((i) => {
+                ajouterIndice(i.texte);
+                statut.replaceChildren(el('p', { class: 'nv-lecteur' }, `${i.joueur ? `Indice de ${i.joueur}` : 'Indice'} : ${i.texte}`));
             });
         },
     };

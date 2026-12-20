@@ -118,7 +118,11 @@ class PartieIndicesTest extends WebTestCase
         $this->assertStringContainsString('IND-SECRET-2', $this->toutCeQuiEstSorti(), 'publié au groupe');
         $this->assertSame([1, 1], array_column($deux['session']['players'], 'indices'), 'compté au joueur qui demande');
 
-        $this->assertSame(0, $this->appel('POST', "$chemin/indice", 'Alice', ['element' => 0])['indice']['reste']);
+        $this->assertSame([2, 1], array_column($deux['session']['epreuve']['indices']['0'], 'reste'), 'publié à l\'équipe : indices encore disponibles');
+
+        $trois = $this->appel('POST', "$chemin/indice", 'Alice', ['element' => 0]);
+        $this->assertSame(0, $trois['indice']['reste']);
+        $this->assertSame(0, $trois['session']['epreuve']['indices']['0'][2]['reste'], 'Bob sait, par l\'état publié, qu\'il n\'y a plus d\'indice');
         $fin = $this->appel('POST', "$chemin/indice", 'Bob', ['element' => 0]);
         $this->assertResponseStatusCodeSame(409);
         $this->assertSame('CONFLIT', $fin['code']);

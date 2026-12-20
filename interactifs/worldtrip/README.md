@@ -275,7 +275,8 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   à découvrir ».
 - **Gamification** (`gamification` du manifeste, `scoreSession: ["mission.terminee"]`) : à la fin de chaque mission,
   `mission.terminee` `{ groupe, joueur, mission }` (`signalerFin()` de `src/partie.js`), **avant** de quitter la
-  partie : le serveur y reprend `total` (étapes), `indices` et `termine`. XP : `max(10, total * 15 - indices * 5)`,
+  partie : le serveur y reprend `total` (étapes), `indicesEquipe` (#530 ; seul = `indices`) et `termine`. XP :
+  `max(10, total * 15 - indicesEquipe * 5)`,
   plus 20 sans indice ; médailles uniques « Première mission » et « Mission sans indice » (pas « Sans un indice » :
   ce libellé est celui des Archives oubliées, les médailles sont partagées entre jeux). « Mission réussie » affiche
   « +40 XP » et les médailles gagnées (`role="status"`) ; les XP restent dans la mémoire (`reussies[].x`) pour le
@@ -325,6 +326,8 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   de la destination du groupe, puis « Entrer » ; les autres la voient « parti » puis « de retour ». Une mission solo en
   cours avant d'entrer dans le groupe est interrompue (elle reprendra au début). Partie finie, abandonnée ou joueur
   exclu : message « vous continuez le voyage seul ».
+- **Quitter le groupe** (#532, manifeste 0.38.0) : bouton du menu, à plusieurs seulement ; départ voulu de la partie
+  (plus de reprise), le joueur continue le voyage seul (`quitterGroupe()` de `src/groupe.js`, `tests/quitter-groupe.test.js`).
 - **Mémoire** : à plusieurs, la destination gardée reste celle du voyage seul (le carnet se remplit comme seul).
 - **Missions à plusieurs**, « prêts », vocaux : partie 2 ci-dessous.
 - **Tests** : `tests/equipe.test.js` (variante, positions, interpolation, état partagé, départs, liste de l'équipe,
@@ -357,7 +360,8 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   premier « prêt » (`DELAI_FORCER`). Pas de départ en pleine mission d'équipe (la sortie le dit).
 - **Messages vocaux** (`api.voix.pour(partie)`) : « Parler » (maintenir), « Couper le son », « Écouter » (lecture
   bloquée par le navigateur), « Léa parle… ». Cachés quand la voix n'est pas disponible (seul, mode borne, désactivée
-  par le musée).
+  par le musée). Rangés avec les boutons du HUD, avant « Menu » (icônes 44 px sur téléphone : micro, haut-parleur,
+  barré quand le son est coupé ; libellé = nom accessible), « Léa parle… » sous la mission (#528).
 - **Reprise** en pleine mission : l'étape, les indices et les explications reviennent avec l'état de la partie.
 - **Mémoire** : à plusieurs, la mission en cours n'y est pas gardée (elle est dans la partie).
 - **Tests** : `tests/missions-equipe.test.js` (mission de l'équipe, réponse révélée, « prêts », compteur, proposition,
@@ -1401,3 +1405,146 @@ Lot 2, partie 2 (10/12, voyage « marché puis village », même méthode, cache
 - village : **60 i/s** sur ordinateur (« haute »), **30 i/s** (le plafond) sur téléphone émulé en « basse ».
 
 Non mesuré : un vrai téléphone (premier affichage sur le wifi, i/s en qualité Auto).
+
+## Ferry-boat : « Passer la traversée » et embarquer à plusieurs (#527)
+
+Recette du porteur en prod (0.35.0) : seul, « Passer la traversée » le ramenait au départ ; à deux, un seul traversait,
+sur un bateau vide, puis revenait au départ.
+
+- **Cause à plusieurs** : chaque appareil avait son propre bateau, animé seulement pour son joueur. Les autres le
+  voyaient marcher sur l'eau (position reçue, posée au niveau du sol) pendant que leur bateau restait à quai, et
+  chacun accostait à sa propre heure.
+- **Seul** : non reproduit dans le bac à sable ni dans une vraie session (« Jouer seul », lancement `?nv=`, au clic,
+  à la touche E, au toucher, aller et retour, dev et build) : « Passer » dépose bien sur le quai d'en face. La fin
+  d'une traversée passe désormais par `finDeTraversee()` (testée). **À revérifier en prod sur le téléphone du porteur.**
+- **Un bateau pour l'équipe** (`src/logique/ferry.js`, état partagé `ferry` : `{ depuis, par, passagers, lance, depart,
+  fin, destination }`, relu sans confiance par `lireFerryCommun()`) : le premier qui monte lance le bateau, qui part
+  dans **8 s** (`ATTENTE_DEPART`) ; les joueurs restés à quai à moins de **10 m** du passeur (`PORTEE_INVITATION`) sont
+  invités (panneau « Léa part en ferry-boat vers… dans N s · Monter à bord », annonce), et peuvent aussi monter par le
+  passeur. Le lanceur seul a **« Partir »** (départ tout de suite) puis **« Passer la traversée »**, qui fait passer
+  **tout le bateau** (choix au plus simple, le porteur n'avait pas tranché) ; les autres passagers lisent « Léa peut
+  passer la traversée ». Bateau en route ou qui attend en face : « déjà parti, attendez son retour » ; 8 places
+  (`PLACES`, deux par rang derrière le tendelet), au-delà : « complet ».
+- **Même bateau partout** : chacun anime son bateau à l'horloge commune (`api.horloge`) d'après `depart` et `fin` ;
+  à bord, chacun à sa place (`placeABord()`), les autres passagers montrés sur le pont (`monde.placeABord()`, plus sur
+  l'eau) ; un joueur resté à quai voit le bateau partir avec eux (`monde.traverser(…, { passager: false })`). À
+  l'accostage ou au « Passer » du lanceur, tous descendent en face, côte à côte selon leur rang (`departDuRang()`).
+  Mouvements réduits à plusieurs : on attend le départ à bord, puis on descend tout de suite en face.
+- **Seul** : inchangé (départ immédiat, « Passer » au bouton, E ou Entrée).
+- **Tests** (`tests/ferry-equipe.test.js`) : lancer, rejoindre (deux passagers dans l'état partagé, places
+  distinctes sur le même bateau), refus (parti, en face, complet, déjà à bord), « Partir » et « Passer » du lanceur seul,
+  arrivée de chacun en face, « Passer » seul posé en face, état abîmé ignoré, textes et boutons du panneau.
+- Essais : `?debug` → `worldtrip.ferry()` (bateau de l'équipe, mon nom, horloge). Manifeste **0.36.0**. Socle et
+  librairie : rien.
+
+## Boutons de la voix rangés dans le HUD (#528)
+
+Recette du porteur en prod (0.35.0) : à plusieurs, « Parler » et « Couper le son » flottaient au milieu de l'écran.
+
+- **Cause** : depuis la disposition arcade de #513, ils restaient dans une zone à part (`.wt-voix`) placée en absolu
+  au-dessus du joystick (tactile) ou du bouton d'action : au milieu de l'écran en paysage, sur la scène en portrait.
+- **Correctif** : « Écouter », « Parler » et « Couper le son » sont des boutons du HUD (`.wt-hud__boutons`, avant
+  « Menu ») : icône + libellé sur ordinateur, icône seule de 44 px sur téléphone (libellé = nom accessible et
+  infobulle) ; haut-parleur barré quand le son est coupé (`aria-pressed`, CSS). « Léa parle… » passe avec les infos
+  du HUD, sous la mission. En portrait, ils prolongent la colonne des boutons sous l'avatar ; en paysage, la ligne.
+  Le compte à rebours « Parler · 5 s » reste dans le libellé (lu, et visible sur ordinateur ; sur téléphone, le bouton
+  passe à la couleur d'accent pendant l'enregistrement).
+- **Tests** (`tests/voix-hud.test.js`, faux DOM) : boutons dans `.wt-hud__boutons` et hors d'une zone flottante, icône
+  et libellé, cachés seul et visibles à plusieurs, libellés selon l'état, plus de `.wt-voix` en absolu, bouton caché
+  du HUD vraiment caché. Manifeste **0.37.0**. Socle et librairie : rien.
+
+## Petits réglages : dézoom jusqu'à la vue de dessus, barre de progression, durée du gain (#525)
+
+Recette du porteur en prod (19/12) : la vue d'ensemble de #521 ne suffit pas pour se repérer, il faut dézoomer plus.
+
+- **Dézoom jusqu'à une vue de dessus** (`src/logique/camera.js`, `src/logique/qualite.js`) : recul maximal porté à
+  **90 m en « haute », 75 m en « moyenne », 55 m en « basse », 40 m en « minimale »** (avant : 30, 30, 20, 14 m).
+  La caméra monte comme avant jusqu'à la vue d'ensemble (0,9 rad à 30 m, `DISTANCE_ENSEMBLE`), puis jusqu'à
+  `TANGAGE_DESSUS` (1,25 rad, environ 72° sous l'horizontale) au recul maximal (`tangageVue()`, deux montées douces).
+  Petites scènes (marché, village) : le recul maximal est borné par le plus grand côté de `plan.limites`, jamais sous
+  30 m (`reculMaximal(cran, etendue)`) : pas de vide autour.
+- **Brume** : elle ne borne plus le recul. Au-delà du recul « net » (`reculNet()`, 60 % du début de la brume, la
+  règle de #521), la brume et la distance d'affichage reculent d'autant (`decalageBrume()`, appliqué à chaque image
+  par `monde.js`, seulement quand il change) : le personnage reste net, et le décor dessiné autour de lui garde à peu
+  près la même étendue. Sur Marseille (`plan.vue` 3), le décalage est nul dans tous les crans, sauf par matin
+  brumeux. Jeu ordinaire : rien ne change (fluidité de #520). Vue plongeante : le cadre couvre moins de sol au loin
+  qu'une vue à hauteur d'homme.
+- **Barre de progression** (#513) : les segments « à faire » gardent leur fond sombre et prennent un liseré clair
+  (`--nv-sable-100` mêlé de transparence) : visibles sur un décor clair comme sombre.
+- **Durée du gain** (#513) : une seule source, `--wt-duree-gain` (styles.css), lue par l'animation CSS et par
+  `exploration.js` (`dureeCss()`, `src/logique/score.js`, 600 ms si la variable manque). `DUREE_GAIN` disparaît.
+- **Rotation au doigt** (`FACTEUR_TOUCHER` 0,5, #521) : gardée telle quelle, à confirmer sur un vrai téléphone
+  (réglage de sensibilité du menu en appoint).
+- **Tests** : `tests/camera.test.js` (montée douce jusqu'à la vue de dessus, avec un recul maximal de 90 et de 40 m),
+  `tests/qualite.test.js` (reculs par cran, petites scènes, brume décalée et personnage net en `vue` 1 et 3),
+  `tests/ambiance.test.js` (matin brumeux), `tests/score.test.js` (durée lue depuis la feuille de style, liseré sans
+  couleur en dur). Manifeste **0.38.0**. Socle et librairie : rien.
+
+## Missions à plusieurs : indices pour toute l'équipe (#530)
+
+Recette du porteur en prod (19/12) : seul, on demande un indice pendant une mission ; à plusieurs, rien ne le proposait
+dans le HUD (Lou n'accompagne que le voyage seul) et le coût ne valait que pour celui qui l'avait demandé.
+
+- **Socle : rien.** Les indices d'équipe existaient (#259, `x-navinum.epreuve.indices.equipe` déjà posé sur les étapes) :
+  le serveur compte l'indice une fois, au joueur qui le demande, et le publie dans `etat.epreuve.indices`
+  (rang de l'étape → `[{ texte, joueur, a }]`).
+- **Consignes d'équipe du HUD** (`consignesDeLEquipe()`, `src/logique/equipe.js`) : pendant une mission de l'équipe,
+  une ligne « Besoin d'aide ? Un indice pour l'équipe : −5 XP chacun. » et un bouton **« Indice · −5 XP »** pour
+  chaque joueur, où qu'il soit. Le dernier indice révélé de l'étape remplace l'offre : « Indice de Tom : … »
+  (« Votre indice : … » pour celui qui l'a demandé). Plus d'indice : « Pas d'indice pour cette étape. », sans
+  bouton. Le bouton « Indice » du panneau d'étape reste et marche pareil.
+- **Montré à toute l'équipe** : `missionDuGroupe()` rend aussi `indicesPar` (`[{ texte, joueur }]`) ; un indice
+  nouveau est annoncé à chacun (« Indice de Tom : … ») et s'ajoute au panneau d'étape ouvert, avec qui l'a demandé.
+- **Coût compté une fois pour l'équipe** : les règles de `mission.terminee` lisent `indicesEquipe` (indices de tout le
+  groupe pour l'épreuve en cours, contrôlé par le serveur) au lieu de `indices` (ceux du joueur) :
+  `max(10, total × 15 − indicesEquipe × 5)`, bonus de 20 XP et « Mission sans indice » si `indicesEquipe == 0`.
+  Chaque joueur perd 5 XP par indice de l'équipe, comme s'il l'avait demandé seul ; seul, `indicesEquipe` =
+  `indices` (rien ne change). Avant, celui qui n'avait rien demandé gardait bonus et médaille.
+- **Tests** : `tests/missions-equipe.test.js` (auteurs des indices, ligne et bouton d'indice des consignes),
+  `tests/Functional/JeuWorldTripVoyageAPlusieursTest.php` (l'indice de Tom coûte aussi à Léa : 40 XP chacun, pas de
+  bonus ni de médaille « sans indice »). Manifeste **0.39.0**.
+
+## Carte : lieux nommés, coéquipiers, « Aller près de » (#529)
+
+Recette du porteur en prod après le Sprint 17 : on ne situait pas les halles sur la carte, et à plusieurs on ne voyait
+pas où étaient les autres.
+
+- **Lieux nommés**, lus dans le plan de la scène (`lieuxDeLaCarte()`, `src/logique/carte.js`) : `lieux` du voyage
+  rapide (découverts en plein, à découvrir en pointillé et en italique), embarcadères du ferry (`ferry.embarcaderes[].passeur`,
+  rond turquoise, nom du bateau) et `reperes` facultatifs (`[{ id, nom, x, z }]`, losange ; Marseille n'en déclare
+  pas). Sur la carte agrandie, les noms s'écrivent à 12 px sous leur repère ; un nom qui en chevaucherait un autre est
+  sauté (`nomsLisibles()` : découverts d'abord, puis embarcadères et repères, puis à découvrir) et revient quand on
+  rapproche. Mini-carte : repères sans noms. Survol : le nom en infobulle (`<title>`). Le plan reste caché aux
+  lecteurs d'écran : la liste « Voyage rapide » en tient lieu.
+- **Coéquipiers** : une pastille à la couleur de leur rang (`--nv-joueur-<n>`) avec leur initiale
+  (`pastillesCoequipiers()`), sur la mini-carte (ramenée au bord, en pointillé, s'il est hors du cadre :
+  `pastilleDansCadre()`) et sur la carte agrandie, qui suit leurs déplacements chaque seconde. La mienne reste la flèche.
+- **« Aller près de <joueur> »** : section « Équipe » de la carte agrandie, un bouton par coéquipier de la destination.
+  Arrivée (`pointPres()`, `src/logique/equipe.js`) : derrière lui, sinon à sa droite, à sa gauche, devant, à 1,5 m,
+  atteinte **en marchant depuis lui** (`avancer()` ne traverse aucun obstacle) : jamais dans l'eau (obstacle de mer),
+  un mur, un quartier fermé, ni de l'autre côté d'un quai ; tourné vers lui. Aucun point libre (il est sur l'eau) :
+  « Pas de place près de Tom pour l'instant. ». Fondu au noir de 200 ms (`.wt-fondu`), **aucun avec les mouvements
+  réduits**. Refusé (bouton grisé avec la raison) pendant ma traversée du ferry (la carte ne s'ouvre pas), quand il est
+  à bord d'une traversée en route, et moins de 5 s après la précédente (`rejoindrePermis()`, `DELAI_REJOINDRE`) ;
+  revérifié à la fin du fondu. Un coéquipier parti (estompé) n'a pas de bouton.
+- **Décisions** (porteur absent) : bouton seulement depuis la carte agrandie (pas depuis la liste de l'équipe du HUD,
+  qui n'a pas de boutons ; les petites scènes, sans carte, n'en ont pas besoin) ; délai de 5 s ; pas
+  de repère ajouté à Marseille (« Noailles et ses halles » est déjà un lieu).
+- **Tests** : `tests/rejoindre.test.js` (lieux lus depuis le plan, halles et embarcadères de Marseille, noms sans
+  chevauchement, pastilles et bord du cadre, point d'arrivée marchable : quai et eau, ruelle, quartier fermé, sur
+  l'eau ; règles du bouton). Manifeste **0.40.0**. Socle et librairie : rien.
+
+## Sprint 18 : fusion des tickets #527, #528, #525, #530, #529 et #532
+
+Les tickets du Sprint 18 sont fusionnés dans une seule branche. Chaque section ci-dessus garde la version du manifeste
+de son ticket ; après la fusion, le manifeste passe en **0.41.0**, une version mineure au-dessus de la plus haute
+(0.40.0, #529). Le build commité est régénéré une seule fois, après toutes les fusions.
+
+### Dernier indice pris par un coéquipier (relecture du Sprint 18)
+
+Avant, quand un coéquipier prenait le dernier indice de l'étape, le bouton « Indice · −5 XP » restait affiché chez
+les autres jusqu'à leur clic, qui répondait « Pas d'autre indice ». Désormais, chaque indice publié dans l'état de la
+partie porte `reste` (librairie 0.74.0) : quand le dernier indice révélé a `reste` à 0 (`plusDIndice` de
+`missionDuGroupe()`), le bouton disparaît chez tous les joueurs. La ligne garde le texte de l'indice, suivi de
+« (plus d'autre indice) ». Un serveur qui ne donne pas `reste` laisse le bouton comme avant. Test :
+`tests/missions-equipe.test.js`.

@@ -15,7 +15,7 @@
  *   peut forcer le départ `DELAI_FORCER` ms après le premier « prêt ».
  */
 
-import { avancer, degager } from './deplacement.js';
+import { RAYON, avancer, degager, libre } from './deplacement.js';
 import { ID_MISSION, cleEpreuve, missionsDuVoyage } from './missions.js';
 
 /** Variante de la partie de voyage (une mission solo a pour variante son identifiant, `[a-z0-9-]`). */
@@ -275,13 +275,20 @@ export function sansProposition(brut) {
  * Missions à plusieurs : une épreuve partagée de la partie de voyage par mission
  * ---------------------------------------------------------------------------------------------------------- */
 
-const textesIndices = (liste) => (Array.isArray(liste) ? liste : [])
-    .map((i) => (typeof i?.texte === 'string' ? i.texte : '')).filter(Boolean);
+/**
+ * Indices révélés à l'équipe d'une étape (`etat.epreuve.indices[rang]`) → [{ texte, joueur, reste }], mal formés ignorés ;
+ * `reste` : indices encore disponibles après celui-ci (null : inconnu).
+ */
+const indicesDe = (liste) => (Array.isArray(liste) ? liste : [])
+    .filter((i) => typeof i?.texte === 'string' && i.texte !== '')
+    .map((i) => ({ texte: i.texte, joueur: typeof i.joueur === 'string' ? i.joueur : '', reste: Number.isInteger(i.reste) ? i.reste : null }));
+const textesIndices = (liste) => indicesDe(liste).map((i) => i.texte);
 
 /**
  * Mission de l'équipe d'après l'état de la partie de voyage (`etat.epreuve`), ou null (aucune, ou plus dans la
  * configuration). → { mission, rang (rang de l'épreuve dans la partie), etape (première étape pas encore réglée),
- * fini, indices (textes révélés de l'étape en cours), n (indices demandés par l'équipe pour la mission), explications
+ * fini, indices (textes révélés de l'étape en cours), indicesPar (les mêmes avec qui les a demandés : [{ texte, joueur, reste }],
+ * #530), plusDIndice (le dernier indice révélé de l'étape était le dernier : `reste` 0, vu par toute l'équipe), n (indices demandés par l'équipe pour la mission, chacun compté une fois), explications
  * (des étapes réglées, dans l'ordre), resolus: Map rang de l'étape → { joueur, solution } }.
  */
 export function missionDuGroupe(voyage, etat) {
@@ -311,6 +318,8 @@ export function missionDuGroupe(voyage, etat) {
         etape,
         fini: Boolean(e.fin) || etape >= total,
         indices: textesIndices(parEtape[etape]),
+        indicesPar: indicesDe(parEtape[etape]),
+        plusDIndice: indicesDe(parEtape[etape]).at(-1)?.reste === 0,
         n,
         explications,
         resolus,
@@ -394,12 +403,29 @@ export function texteEvenement({ type, nom }) {
 }
 
 /**
- * Consignes d'équipe du HUD : [{ texte, actions }] (vide : rien à afficher). `actions` : boutons à montrer, parmi
- * `lancer` et `refuser` (leader, mission proposée), `pret` (pas encore prêt) et `forcer` (leader, délai passé).
- * `commun` : état partagé relu ; `membres` : liste de l'équipe ; `mission` : `missionDuGroupe()` ou null ;
- * `titre(id)` : titre d'une mission du voyage (ou null : plus dans la configuration).
+ * Ligne « indice » d'une mission de l'équipe (#530) : le dernier indice révélé de l'étape en cours et qui l'a demandé,
+ * sinon l'offre ; bouton `indice` tant que le serveur en a encore : dès qu'un coéquipier a pris le dernier
+ * (`plusDIndice`, lu dans l'état publié), le bouton disparaît chez tous les joueurs, sans attendre leur clic. Le coût (−5 XP) vaut pour chacun : la règle de la
+ * mission compte les indices de l'équipe (`indicesEquipe`), chacun une fois.
  */
-export function consignesDeLEquipe({ commun, membres, mission, maintenant, titre }) {
+function ligneIndice(mission, moi, sansIndiceSignale) {
+    const sansIndice = sansIndiceSignale || mission.plusDIndice === true;
+    const dernier = mission.indicesPar?.at(-1);
+    const qui = dernier && (dernier.joueur === moi ? 'Votre indice' : dernier.joueur ? `Indice de ${dernier.joueur}` : 'Indice');
+    const texte = dernier ? `${qui} : ${dernier.texte}${sansIndice ? ' (plus d’autre indice)' : ''}`
+        : sansIndice ? 'Pas d’indice pour cette étape.' : 'Besoin d’aide ? Un indice pour l’équipe : −5 XP chacun.';
+    return { texte, actions: sansIndice ? [] : ['indice'] };
+}
+
+/**
+ * Consignes d'équipe du HUD : [{ texte, actions }] (vide : rien à afficher). `actions` : boutons à montrer, parmi
+ * `lancer` et `refuser` (leader, mission proposée), `pret` (pas encore prêt), `forcer` (leader, délai passé) et
+ * `indice` (#530 : mission de l'équipe en cours, tout joueur peut demander l'indice suivant de l'étape, montré à toute
+ * l'équipe avec qui l'a demandé). `commun` : état partagé relu ; `membres` : liste de l'équipe ; `mission` :
+ * `missionDuGroupe()` ou null ; `titre(id)` : titre d'une mission du voyage (ou null : plus dans la configuration) ;
+ * `sansIndice` : le serveur n'a plus d'indice pour l'étape en cours.
+ */
+export function consignesDeLEquipe({ commun, membres, mission, maintenant, titre, sansIndice = false }) {
     const lignes = [];
     const moi = membres.find((m) => m.moi);
     const leader = membres.find((m) => m.leader);
@@ -419,5 +445,52 @@ export function consignesDeLEquipe({ commun, membres, mission, maintenant, titre
             actions: [...(prets.moiPret ? [] : ['pret']), ...(prets.forcer ? ['forcer'] : [])],
         });
     }
+    if (mission?.mission && !mission.fini) lignes.push(ligneIndice(mission, moi?.nom, sansIndice));
     return lignes;
+}
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Rejoindre un coéquipier (#529) : « Aller près de <joueur> »
+ * ---------------------------------------------------------------------------------------------------------- */
+
+/** Délai (ms) entre deux téléportations près d'un coéquipier. */
+export const DELAI_REJOINDRE = 5 * 1000;
+/** Distance (m) visée entre le coéquipier et le point d'arrivée. */
+export const ECART_REJOINDRE = 1.5;
+
+/**
+ * Point d'arrivée près du coéquipier `cible` { x, z, angle } : marchable (jamais dans l'eau ni dans un mur, ni dans un
+ * quartier fermé : les obstacles du monde comprennent la mer, les murs et les quartiers fermés), atteint en marchant
+ * depuis lui (`avancer()` ne traverse aucun obstacle : on reste du même côté du quai ou du mur que lui). Essais :
+ * derrière lui, à sa droite, à sa gauche, devant lui ; le premier qui s'écarte d'au moins la moitié de l'écart voulu.
+ * Rend { x, z, angle } (tourné vers lui), ou null si aucun point libre n'est à portée (il est sur l'eau, à bord).
+ */
+export function pointPres(cible, obstacles, limites, ecart = ECART_REJOINDRE) {
+    const base = degager(cible, obstacles, limites);
+    const dedans = base.x >= limites.minX && base.x <= limites.maxX && base.z >= limites.minZ && base.z <= limites.maxZ;
+    if (!dedans || !libre(base.x, base.z, RAYON, obstacles)) return null;
+    const a = Number.isFinite(cible.angle) ? cible.angle : 0;
+    // Regard (sin a, cos a) au sol ; derrière, droite, gauche, devant
+    const directions = [a + Math.PI, a - Math.PI / 2, a + Math.PI / 2, a];
+    for (const d of directions) {
+        const p = avancer(base, { x: Math.sin(d) * ecart, z: Math.cos(d) * ecart }, obstacles, limites);
+        if (Math.hypot(p.x - base.x, p.z - base.z) >= ecart / 2) {
+            return { x: p.x, z: p.z, angle: Math.atan2(base.x - p.x, base.z - p.z) };
+        }
+    }
+    return { x: base.x, z: base.z, angle: a };
+}
+
+/**
+ * « Aller près de <joueur> » permis ? { permis, raison } : pas pendant ma traversée du ferry, ni quand il est à bord,
+ * ni moins de DELAI_REJOINDRE ms après la précédente (`dernier` : son heure, ms, ou null). `raison` : texte court
+ * montré sous le bouton (null si permis).
+ */
+export function rejoindrePermis({ enTraversee = false, aBord = false, dernier = null, maintenant }) {
+    if (enTraversee) return { permis: false, raison: 'Pas pendant la traversée' };
+    if (aBord) return { permis: false, raison: 'À bord du ferry' };
+    if (dernier != null && maintenant - dernier < DELAI_REJOINDRE) {
+        return { permis: false, raison: `Encore ${Math.ceil((DELAI_REJOINDRE - (maintenant - dernier)) / 1000)} s` };
+    }
+    return { permis: true, raison: null };
 }

@@ -48,6 +48,8 @@ final class Indices
     /**
      * Indice texte suivant de l'élément `$index` pour ce joueur (#259), compté dans ses `indices`. Progression commune
      * (`epreuve.indices`, publiée) si `$equipe` et l'épreuve est partagée, sinon propre au joueur (`indicesVus`).
+     * Chaque indice publié porte `reste` (indices encore disponibles après lui) : toute l'équipe sait quand il n'y en a
+     * plus, sans connaître les textes à venir.
      * Null : plus d'indice pour cet élément.
      *
      * @param list<string> $textes
@@ -70,7 +72,7 @@ final class Indices
         }
         $texte = $textes[$vus];
         if ($commun) {
-            $reveles[$cle] = [...(array) ($reveles[$cle] ?? []), ['texte' => $texte, 'joueur' => (string) $session['players'][$joueur]['name'], 'a' => $maintenant]];
+            $reveles[$cle] = [...(array) ($reveles[$cle] ?? []), ['texte' => $texte, 'joueur' => (string) $session['players'][$joueur]['name'], 'a' => $maintenant, 'reste' => \count($textes) - $vus - 1]];
             $session['epreuve']['indices'] = (object) $reveles;
         } else {
             $parJoueur[$cle] = $vus + 1;

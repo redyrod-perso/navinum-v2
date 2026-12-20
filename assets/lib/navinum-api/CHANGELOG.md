@@ -7,6 +7,23 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.74.0] - 2026-12-20
+
+### Added
+- **Indices d'équipe : `reste`** (Sprint 18, suite de #530) : chaque indice de `etat.epreuve.indices[rang]` porte
+  `reste`, le nombre d'indices encore disponibles après lui (null si le serveur ne le donne pas). À 0, l'interactif
+  sait chez tous les joueurs qu'il n'y a plus d'indice pour l'étape, sans attendre un clic qui répondrait `CONFLIT`.
+
+## [0.73.1] - 2026-12-20
+
+### Fixed
+- **Partie quittée reprise au lieu du menu** (#532) : la partie gardée pour y revenir (`partie.reprendre()`, #276) est
+  désormais **liée au visiteur** (celle d'un autre joueur connecté sur l'appareil est ignorée et effacée), **expire
+  d'après la dernière activité** notée toutes les 30 s au plus tant que la page vit (plus seulement d'après `pagehide`,
+  qui manque souvent sur téléphone) et est **effacée par `api.auth.deconnecter()` et `oublier()`**. Une reprise gardée
+  avant cette version (sans visiteur ni date) est effacée au premier appel. Côté serveur, une partie dont plus aucun
+  joueur n'est là depuis plus que le délai de retour est close (tâche planifiée) : `reprendre()` rend alors null.
+
 ## [0.73.0] - 2026-12-18
 
 ### Added

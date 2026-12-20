@@ -240,7 +240,7 @@ et `passer` (#345 : `true`), voir plus bas.
     éléments d'une liste publique ; non secrète : ignorée) → `{ indice: { texte, rang, reste, index }, session }`
     (`rang` 1 pour le premier), révélés un par un, jamais avant la demande ; plus d'indice : 409 `CONFLIT`. Sans
     `equipe` : progression du joueur (`players[].indicesVus`, rang → nombre). `equipe: true` dans une épreuve
-    partagée : progression commune, textes révélés gardés dans `epreuve.indices` (rang → `[{ texte, joueur, a }]`),
+    partagée : progression commune, textes révélés gardés dans `epreuve.indices` (rang → `[{ texte, joueur, a, reste }]`, `reste` : indices encore disponibles),
     publiés `partie.etat` ;
   - zone (comparateur `zone`) : `{ indice: { x, y, r, index }, session }` (zone élargie autour du visé, ou du premier
     élément non réglé). Sans `element` : zone si possible, sinon texte du premier élément non réglé qui en a encore.

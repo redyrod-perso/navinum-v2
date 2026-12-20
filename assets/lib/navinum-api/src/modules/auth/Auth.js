@@ -1,7 +1,7 @@
 import { ValidationError, UnauthorizedError } from '../../core/Errors.js';
 import { erreurs } from '../erreurs/Erreurs.js';
 import { ModeInvite } from './ModeInvite.js';
-import { Stockage } from './Stockage.js';
+import { Stockage, PARTIE_STORAGE_KEY } from './Stockage.js';
 import { ModeCompte } from './ModeCompte.js';
 import { ModeOAuth } from './ModeOAuth.js';
 
@@ -545,11 +545,13 @@ export class Auth {
     }
 
     /**
-     * Oublie le joueur sur cet appareil sans le déconnecter côté serveur (« Ce n'est pas moi »).
+     * Oublie le joueur sur cet appareil sans le déconnecter côté serveur (« Ce n'est pas moi »). La partie multijoueur
+     * gardée pour y revenir est oubliée avec lui (#532) : le joueur suivant arrive au menu du jeu.
      */
     oublier() {
         this.joueurCourant = null;
         this.stockage.effacer();
+        new Stockage(this.api.config, PARTIE_STORAGE_KEY).effacer();
         this.notifier(null);
     }
 

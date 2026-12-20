@@ -7,6 +7,7 @@
     --wt-coins: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge)); /* un coin Navinum et sa marge */
     --wt-coin-gauche: calc(2 * var(--nv-coins-taille) + var(--nv-esp-1) + 2 * var(--nv-coins-marge)); /* portail + plein écran */
     --wt-compagnon: var(--nv-turquoise); /* compagnon de voyage (#484) : veste, bord du chapeau, bulle (modèle : main.js) */
+    --wt-duree-gain: 600ms; /* « +1 » d'un compteur qui augmente (#513) : seule source, lue aussi par exploration.js (#525) */
 }
 .wt-attente { padding: var(--nv-esp-4); }
 
@@ -95,6 +96,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     color: var(--nv-texte);
 }
 .wt-hud__boutons .wt-hud__bouton { display: inline-flex; align-items: center; justify-content: center; gap: var(--nv-esp-1); padding-inline: var(--nv-esp-3); }
+.wt-hud__boutons .wt-hud__bouton[hidden] { display: none; } /* boutons de la voix seul (#528) */
 .wt-icone { width: 22px; height: 22px; flex: none; }
 
 /* Capsule des compteurs : icône + nombre, séparés par un filet ; hauteur d'un coin Navinum */
@@ -129,7 +131,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-score__nombre { font-size: var(--nv-taille-titre-3); font-weight: var(--nv-graisse-forte); line-height: 1; }
 .wt-score__total { font-size: var(--nv-taille-petite); color: var(--nv-texte-doux); }
 /* Gain (#513) : « +1 » qui glisse sous le compteur (la capsule touche le haut de l'écran) et contour doré pendant
-   DUREE_GAIN (exploration.js, même durée que l'animation) ; mouvements réduits : le contour seul */
+   --wt-duree-gain (exploration.js lit la même variable, #525) ; mouvements réduits : le contour seul */
 .wt-score__compteur { position: relative; border-radius: var(--nv-rayon-rond); }
 .wt-score__gain { display: none; }
 .wt-score__compteur--gagne { box-shadow: inset 0 0 0 2px var(--nv-or); }
@@ -146,13 +148,14 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     font-size: var(--nv-taille-petite);
     font-weight: var(--nv-graisse-forte);
     pointer-events: none;
-    animation: wt-gain 600ms var(--nv-courbe) forwards;
+    animation: wt-gain var(--wt-duree-gain) var(--nv-courbe) forwards;
 }
 @keyframes wt-gain { from { opacity: 1; transform: translateY(-4px); } 70% { opacity: 1; } to { opacity: 0; transform: translateY(8px); } }
 .wt-jeu--reduit .wt-score__compteur--gagne .wt-score__gain { display: none; }
 
 /* Progression du voyage (#513) : un segment par mission au bord bas de l'écran (réussie : turquoise ; en cours : or,
-   rempli selon les étapes ; à faire : sombre), étiquette « 1/4 » au-dessus, au milieu (« missions · voyage 40 % » sur
+   rempli selon les étapes ; à faire : sombre ; tous ont un liseré clair, visible sur un décor clair comme sombre, #525),
+   étiquette « 1/4 » au-dessus, au milieu (« missions · voyage 40 % » sur
    ordinateur). Visuelle : ne reçoit pas le pointeur. */
 .wt-progression { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; pointer-events: none; }
 .wt-progression[hidden] { display: none; }
@@ -160,6 +163,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-progression__segment {
     flex: 1;
     background: color-mix(in srgb, var(--nv-fond-profond) 80%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nv-sable-100) 55%, transparent);
 }
 .wt-progression__segment--reussie { background: var(--nv-turquoise); }
 .wt-progression__segment--en-cours {
@@ -464,22 +468,22 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-consignes__texte { margin: 0; flex: 1 1 10rem; }
 .wt-consignes__bouton { min-height: 44px; }
 
-/* Messages vocaux : à droite, au-dessus du bouton d'action (souris) ou du joystick (tactile) */
-.wt-voix {
-    position: absolute; z-index: 1;
-    right: max(var(--nv-esp-3), env(safe-area-inset-right));
-    bottom: calc(max(var(--nv-esp-4), env(safe-area-inset-bottom)) + 56px + var(--nv-esp-2));
-    display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--nv-esp-1);
-    max-width: min(22rem, calc(100% - 2 * var(--nv-esp-3)));
-}
-.wt-voix[hidden], .wt-voix [hidden] { display: none; }
-.wt-voix .nv-bouton { min-height: 44px; }
+/* Messages vocaux (#528) : boutons rangés dans .wt-hud__boutons (icônes 44 px sur téléphone), « Léa parle… » avec
+   les infos du HUD ; haut-parleur barré quand le son des autres est coupé */
+.wt-voix__son .wt-voix__icone-coupe, .wt-voix__son[aria-pressed="true"] .wt-voix__icone-son { display: none; }
+.wt-voix__son[aria-pressed="true"] .wt-voix__icone-coupe { display: block; }
 /* Maintenir pour parler : un début de défilement ne doit pas couper l'enregistrement */
 .wt-voix__parler { touch-action: none; user-select: none; }
-.wt-voix__parler[data-nv-voix="micro"] { background: var(--nv-accent); border-color: var(--nv-accent); color: var(--nv-sur-accent); }
-.wt-voix__parle { flex-basis: 100%; margin: 0; text-align: right; text-shadow: 0 1px 2px var(--nv-fond-profond); }
-@media (pointer: coarse) {
-    .wt-voix { bottom: calc(max(var(--nv-esp-4), env(safe-area-inset-bottom)) + var(--nv-joystick-taille) + var(--nv-esp-2)); }
+.wt-hud__boutons .wt-voix__parler[data-nv-voix="micro"] { background: var(--nv-accent); border-color: var(--nv-accent); color: var(--nv-sur-accent); }
+.wt-voix__parle { margin: 0; padding: var(--nv-esp-1) var(--nv-esp-2); border-radius: var(--nv-rayon); background: var(--wt-fond-hud); color: var(--nv-texte); }
+.wt-voix__parle[hidden] { display: none; }
+/* Téléphone en paysage étroit (640 × 360) : six boutons sur la ligne ne laissaient que « ! » à la mission ; ceux de la
+   voix passent sur une seconde ligne, sous les autres (Menu reste au bout de la première) */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 720px) {
+    .wt-hud__boutons:has(.wt-voix__parler:not([hidden])) { flex-wrap: wrap; max-width: calc(4 * 44px + 3 * var(--nv-esp-1)); row-gap: var(--nv-esp-1); }
+    .wt-hud__boutons .wt-voix__parler, .wt-hud__boutons .wt-voix__son, .wt-hud__boutons .wt-voix__ecouter { order: 1; }
+    /* pastilles de l'équipe sous la capsule, à gauche de cette ligne (sinon sur le zoom) */
+    .wt-hud:has(.wt-voix__parler:not([hidden])) { grid-template-areas: "infos score boutons" ". equipe boutons"; }
 }
 .wt-nom { position: absolute; top: 0; left: 0; will-change: transform; }
 .wt-nom[hidden] { display: none; }
@@ -841,6 +845,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-bulle--entree, .wt-etape__bulle { animation: none; }
     .wt-chargement__barre::-webkit-progress-value { transition: none; }
     .wt-repere__losange { animation: none; }
+    .wt-fondu { transition: none; }
 }
 
 /* Carte d'une grande scène (#492) : mini-carte, carte agrandie et « Voyage rapide », plaques de rue. Le plan est une
@@ -899,6 +904,13 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-carte__fond { fill: var(--nv-sable-300); }
 .wt-carte__joueur { fill: var(--nv-corail); stroke: var(--nv-sable-50); stroke-width: 2px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .wt-carte__lieu { fill: var(--nv-or); stroke: var(--nv-nuit-900); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.wt-carte__lieu--ferry { fill: var(--nv-turquoise); }
+.wt-carte__lieu--repere { fill: var(--nv-sable-50); }
+.wt-carte__lieu--a-decouvrir { fill: var(--nv-sable-50); stroke-dasharray: 3 2; }
+.wt-carte__nom--a-decouvrir { font-weight: normal; font-style: italic; }
+.wt-carte__coequipier circle { fill: var(--wt-couleur); stroke: var(--nv-sable-50); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.wt-carte__coequipier text { fill: var(--nv-sable-50); font-weight: var(--nv-graisse-forte); paint-order: stroke; stroke: var(--nv-nuit-900); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.wt-carte__coequipier--loin circle { stroke-dasharray: 4 3; }
 .wt-carte__but { fill: none; stroke: var(--nv-corail); stroke-width: 3px; vector-effect: non-scaling-stroke; }
 .wt-carte__hachure-fond { fill: color-mix(in srgb, var(--nv-nuit-800) 55%, transparent); }
 .wt-carte__hachure { fill: color-mix(in srgb, var(--nv-sable-50) 22%, transparent); }
@@ -988,6 +1000,17 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 }
 .wt-carte__voyage { display: flex; flex-direction: column; min-height: 0; }
 .wt-carte__voyage .wt-panneau__sous-titre { margin-top: 0; }
+.wt-carte__equipe { margin-bottom: var(--nv-esp-3); }
+.wt-carte__equipe .wt-panneau__sous-titre { margin-top: 0; }
+.wt-carte__rejoindre { width: 100%; text-align: start; }
+.wt-carte__rejoindre:disabled { opacity: 0.6; cursor: not-allowed; }
+.wt-carte__pastille {
+    flex: none; display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%;
+    background: var(--wt-couleur); color: var(--nv-sable-50); border: 2px solid var(--nv-sable-50); font-weight: var(--nv-graisse-forte);
+}
+/* Fondu de la téléportation près d'un coéquipier (#529) ; aucun avec les mouvements réduits (main.js) */
+.wt-fondu { position: fixed; inset: 0; background: var(--nv-nuit-900); opacity: 0; pointer-events: none; transition: opacity 180ms ease; z-index: 5; }
+.wt-fondu--noir { opacity: 1; }
 .wt-voyage { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-rows: max-content; gap: var(--nv-esp-2); overflow: auto; min-height: 0; overscroll-behavior: contain; }
 .wt-voyage__ligne {
     display: flex;

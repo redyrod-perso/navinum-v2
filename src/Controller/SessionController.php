@@ -253,6 +253,7 @@ class SessionController extends AbstractController
             return null;
         }
         $dependances = isset($session['epreuve']['requiert']);
+        unset($session['personneDepuis']); // suivi de l'abandon (#532), interne au serveur
         if (isset($session['bots'])) {
             $session['bots'] = Bots::publics($session); // #332 : jamais le visiteur qui pilote le bot
         }
@@ -949,6 +950,7 @@ class SessionController extends AbstractController
                 return $session;
             }
         }
+        unset($session['personneDepuis']); // #532 : un joueur arrive, la partie n'est plus abandonnée
         $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), $playerName);
 
         return $this->entree($sessionId, $session, $playerName);

@@ -315,6 +315,8 @@ function Jeu({ partie, etat, scene, config, agir, erreur, lance, joueurSuivant }
                 <button type="button" className="sd-outil" onClick={() => setZoom((z) => Math.min(2.5, z + 0.5))} disabled={zoom >= 2.5} aria-label="Agrandir les images"><Icone nom="plus" /></button>
                 <button type="button" className="sd-outil" onClick={() => setZoom((z) => Math.max(1, z - 0.5))} disabled={zoom <= 1} aria-label="Réduire les images"><Icone nom="moins" /></button>
                 {!termine && <button type="button" className="sd-outil" onClick={demanderIndice} aria-label="Indice (coûte des points)" title="Un indice coûte des points"><Icone nom="indice" /></button>}
+                {/* Sortie pendant le jeu (#532) : la partie est quittée (plus de reprise), retour à l'entrée */}
+                {!termine && <button type="button" className="sd-outil" onClick={() => agir(() => partie.quitter())} aria-label="Quitter la partie" title="Quitter la partie"><Icone nom="quitter" /></button>}
             </div>
             {scene.credit && <p className="nv-petit nv-doux sd-credit">{scene.credit}</p>}
 
@@ -351,6 +353,7 @@ function Icone({ nom }) {
     const traces = {
         plus: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6" /></>,
         moins: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21M7.5 10.5h6" /></>,
+        quitter: <><path d="M14 4h5v16h-5" /><path d="M10 8l-4 4 4 4M6 12h10" /></>,
         indice: <><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z" /></>,
     };
     return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">{traces[nom]}</svg>;

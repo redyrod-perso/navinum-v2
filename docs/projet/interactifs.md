@@ -485,13 +485,25 @@ Lecture :
   abandonnée → 404 `SESSION_INTROUVABLE`, pas de nouveau lobby).
 - **Délai** : `x-navinum.retour.delai` à la racine du `configSchema` (secondes, défaut 120, 0 : pas de retour, borné à
   900 = abandon d'une partie), fixé à l'ouverture du lobby dans `session.retour.delai` (connu des joueurs).
-- **Léger pour le serveur** : aucune tâche de fond ni minuteur ; le délai est comparé à la date de départ à chaque
-  demande. Une partie dont tous les joueurs sont partis reste fermée aux nouveaux venus pendant le délai, puis est
-  abandonnée (`isOver()` : personne de présent ni de revenable). Les joueurs partis ne bloquent pas la fin d'une épreuve
-  (« chacun a tout réglé », `Deroulement::enJeu()`).
-- **Librairie** : la partie (code, libellé, interactif, délai, heure du départ) est gardée sur l'appareil
-  (`navinum.partie`, aucun secret) ; `partie.reprendre()` au démarrage y revient par le code ; une page restaurée du
-  cache de navigation (`pageshow` persistant) revient seule. L'état partagé est relu à la reconnexion.
+- **Léger pour le serveur** : le délai est comparé à la date de départ à chaque demande. Une partie dont tous les
+  joueurs sont partis reste fermée aux nouveaux venus pendant le délai, puis est abandonnée (`isOver()` : personne de
+  présent ni de revenable). Les joueurs partis ne bloquent pas la fin d'une épreuve (« chacun a tout réglé »,
+  `Deroulement::enJeu()`).
+- **Parties abandonnées closes** (#532, `App\Partie\Abandons`, tâche `app:parties:abandons` toutes les 60 s dans
+  `src/Schedule.php`) : `pagehide` manque souvent sur téléphone, le départ n'arrive alors jamais. La tâche relit la
+  présence du hub sur le canal de chaque partie active : plus aucun joueur humain là (abonné et non parti ; hub muet :
+  seuls les départs notés comptent) → note interne `personneDepuis` (jamais publiée, sans compter comme une activité) ;
+  passé le délai de retour, la partie est supprimée comme un groupe vide (vocaux effacés, `partie.fermee` si elle était
+  listée). Un joueur revenu entre-temps (abonné, ou `join` avec reprise) efface la note (`Retour::suivreAbandon()`,
+  `Retour::revenir()`) ; une partie finie n'est pas suivie (conservation ordinaire).
+- **Librairie** : la partie (code, libellé, interactif, visiteur, délai, dernière activité, heure du départ) est gardée
+  sur l'appareil (`navinum.partie`, aucun secret) ; `partie.reprendre()` au démarrage y revient par le code ; une page
+  restaurée du cache de navigation (`pageshow` persistant) revient seule. L'état partagé est relu à la reconnexion.
+  Depuis #532 : reprise d'un autre visiteur ignorée, expiration aussi d'après la dernière activité (sans `pagehide`),
+  effacée par `api.auth.deconnecter()` / `oublier()`.
+- **Sortie pendant le jeu** (#532) : chaque jeu multijoueur a un bouton « Quitter la partie » en cours de partie (Malle
+  à ranger, Archives oubliées, 7 différences : outils du jeu ; quiz « Quitter » ; Dévoilement « Abandonner » ; WorldTrip
+  « Quitter le groupe » au menu, le voyage continue seul).
 - **Mode borne** : pas de retour. Rien n'est gardé sur l'appareil (`memoriser: false`) et le joueur suivant est un
   autre visiteur ; une page rechargée en borne repart de l'accueil.
 
@@ -555,7 +567,8 @@ Lecture :
 - `Indices::indicesTexte()` lit à **chaque demande** les textes dans la configuration (champ `indices` ou celui de
   `x-navinum.epreuve.indices`), seulement s'ils sont secrets ; ils ne sont jamais copiés dans l'état de la partie avant
   d'être révélés. `Indices::indiceTexte()` : progression par joueur (`players[].indicesVus`) ou commune
-  (`epreuve.indices`, textes révélés publiés) avec `equipe` dans une épreuve partagée ; compte `indices` +1.
+  (`epreuve.indices`, textes révélés publiés avec `reste`, le nombre d'indices encore disponibles) avec `equipe` dans
+  une épreuve partagée ; compte `indices` +1.
 - `SessionController::indice()` : `{ element? }` ; zone élargie d'abord (comportement d'origine), puis texte.
 - Tests : `PartieIndicesTest` (Archives oubliées : indices d'équipe, ordre, fin de liste, rien d'exposé avant la
   demande ; quiz : chacun les siens ; liste non secrète ignorée ; élément verrouillé) ; zone : `PartieTrouvaillesTest`.
@@ -1207,7 +1220,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   destination : réussies (XP, « Choses apprises » repliées ; sans explication gardée, la réussite seule), en cours
   (étape, consigne), à découvrir. **Gamification** (règles du manifeste, `scoreSession`) : `mission.terminee`
   `{ groupe, joueur, mission }` envoyé à la fin de chaque mission, **avant** de quitter la partie ; XP
-  `max(10, total * 15 - indices * 5)` plus 20 sans indice (`si: termine`) ; médailles « Première mission » et « Mission
+  `max(10, total * 15 - indicesEquipe * 5)` plus 20 sans indice (`si: termine` ; `indicesEquipe` depuis #530 : à
+  plusieurs, l'indice d'un joueur coûte à toute l'équipe, compté une fois ; seul, = `indices`) ; médailles « Première mission » et « Mission
   sans indice » (uniques ; « Sans un indice » est déjà celle des Archives oubliées). XP et médailles s'affichent dans
   « Mission réussie », les XP restent dans le carnet (mémoire `reussies[].x`). Jeu de données : la mission de Rosa
   en 3 étapes (quiz, dialogue, collecte de l'amphore) et un second parcours, « Le village côtier », avec la mission de
@@ -1236,8 +1250,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   d'équipe est une épreuve** de la partie de voyage, lancée par le leader (`partie.epreuveSuivante(cle, { variante:
   '@voyage' })`) ; un coéquipier la **propose** (`proposition` dans l'état partagé), le leader lance ou refuse. Étapes
   `partage: true`, indices d'équipe, `revele: ["solution", "explication"]` : le premier qui répond juste règle l'étape
-  pour tous (« Léa a répondu : … » chez les autres), un indice demandé par l'un s'affiche chez tous. Fin d'épreuve :
-  chacun envoie son `mission.terminee` (XP pour chacun, avec ses indices) sans quitter la partie, le leader attend le
+  pour tous (« Léa a répondu : … » chez les autres), un indice demandé par l'un s'affiche chez tous (#530 : bouton
+  « Indice · −5 XP » dans les consignes d'équipe du HUD, « Indice de Tom : … » chez les autres). Fin d'épreuve :
+  chacun envoie son `mission.terminee` (XP pour chacun, avec les indices de l'équipe comptés une fois, #530) sans quitter la partie, le leader attend le
   sien avant la mission suivante. **Destination suivante** : « Je suis prêt » (`prets` dans l'état partagé, « 2/3
   prêts »), départ quand tous les présents sont prêts, forcé par le leader 30 s après le premier « prêt » ; pas de
   départ en pleine mission. **Vocaux** : `api.voix.pour(partie)` (« Parler », « Couper le son », « Écouter »), cachés
@@ -1445,6 +1460,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   Mesure `?perf=1` : une texture partagée par des copies (PNJ) ne compte qu'une fois ; budgets de textures des crans
   basse / minimale relevés à 56 / 52 Mo avec les humains de #519 (à confirmer), fluidité tenue (60 i/s ordinateur,
   30 i/s téléphone approché).
+- **Ferry-boat à plusieurs (#527)** : un seul bateau pour l'équipe dans l'état partagé (`ferry`) : le premier qui monte
+  le lance (départ dans 8 s), les joueurs proches du passeur sont invités, « Partir » et « Passer la traversée » au
+  lanceur seul (passe pour tout le bateau) ; chacun anime le même bateau à l'horloge commune, passagers à bord, arrivée
+  ensemble (`tests/ferry-equipe.test.js`). Manifeste 0.36.0. **Socle : rien.**
 
 ### Emplacement des interactifs (#116)
 

@@ -10,7 +10,7 @@ const COMMANDES_CLAVIER = [
     ['ZQSD, WASD ou flèches', 'se déplacer'],
     ['Maj', 'courir'],
     ['Souris, bouton enfoncé', 'tourner la caméra'],
-    ['Molette, pincer au pavé tactile, + et −', 'zoomer (de tout près à la vue d’ensemble)'],
+    ['Molette, pincer au pavé tactile, + et −', 'zoomer (de tout près à la vue de dessus)'],
     ['E', 'parler, examiner'],
     ['J, Tab, Échap', 'carnet, autour de moi, menu'],
 ];
