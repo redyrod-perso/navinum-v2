@@ -845,6 +845,7 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-bulle--entree, .wt-etape__bulle { animation: none; }
     .wt-chargement__barre::-webkit-progress-value { transition: none; }
     .wt-repere__losange { animation: none; }
+    .wt-fondu { transition: none; }
 }
 
 /* Carte d'une grande scène (#492) : mini-carte, carte agrandie et « Voyage rapide », plaques de rue. Le plan est une
@@ -903,6 +904,13 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 .wt-carte__fond { fill: var(--nv-sable-300); }
 .wt-carte__joueur { fill: var(--nv-corail); stroke: var(--nv-sable-50); stroke-width: 2px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .wt-carte__lieu { fill: var(--nv-or); stroke: var(--nv-nuit-900); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.wt-carte__lieu--ferry { fill: var(--nv-turquoise); }
+.wt-carte__lieu--repere { fill: var(--nv-sable-50); }
+.wt-carte__lieu--a-decouvrir { fill: var(--nv-sable-50); stroke-dasharray: 3 2; }
+.wt-carte__nom--a-decouvrir { font-weight: normal; font-style: italic; }
+.wt-carte__coequipier circle { fill: var(--wt-couleur); stroke: var(--nv-sable-50); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.wt-carte__coequipier text { fill: var(--nv-sable-50); font-weight: var(--nv-graisse-forte); paint-order: stroke; stroke: var(--nv-nuit-900); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.wt-carte__coequipier--loin circle { stroke-dasharray: 4 3; }
 .wt-carte__but { fill: none; stroke: var(--nv-corail); stroke-width: 3px; vector-effect: non-scaling-stroke; }
 .wt-carte__hachure-fond { fill: color-mix(in srgb, var(--nv-nuit-800) 55%, transparent); }
 .wt-carte__hachure { fill: color-mix(in srgb, var(--nv-sable-50) 22%, transparent); }
@@ -992,6 +1000,17 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
 }
 .wt-carte__voyage { display: flex; flex-direction: column; min-height: 0; }
 .wt-carte__voyage .wt-panneau__sous-titre { margin-top: 0; }
+.wt-carte__equipe { margin-bottom: var(--nv-esp-3); }
+.wt-carte__equipe .wt-panneau__sous-titre { margin-top: 0; }
+.wt-carte__rejoindre { width: 100%; text-align: start; }
+.wt-carte__rejoindre:disabled { opacity: 0.6; cursor: not-allowed; }
+.wt-carte__pastille {
+    flex: none; display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%;
+    background: var(--wt-couleur); color: var(--nv-sable-50); border: 2px solid var(--nv-sable-50); font-weight: var(--nv-graisse-forte);
+}
+/* Fondu de la téléportation près d'un coéquipier (#529) ; aucun avec les mouvements réduits (main.js) */
+.wt-fondu { position: fixed; inset: 0; background: var(--nv-nuit-900); opacity: 0; pointer-events: none; transition: opacity 180ms ease; z-index: 5; }
+.wt-fondu--noir { opacity: 1; }
 .wt-voyage { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-rows: max-content; gap: var(--nv-esp-2); overflow: auto; min-height: 0; overscroll-behavior: contain; }
 .wt-voyage__ligne {
     display: flex;

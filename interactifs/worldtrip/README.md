@@ -1501,3 +1501,33 @@ dans le HUD (Lou n'accompagne que le voyage seul) et le coût ne valait que pour
 - **Tests** : `tests/missions-equipe.test.js` (auteurs des indices, ligne et bouton d'indice des consignes),
   `tests/Functional/JeuWorldTripVoyageAPlusieursTest.php` (l'indice de Tom coûte aussi à Léa : 40 XP chacun, pas de
   bonus ni de médaille « sans indice »). Manifeste **0.39.0**.
+
+## Carte : lieux nommés, coéquipiers, « Aller près de » (#529)
+
+Recette du porteur en prod après le Sprint 17 : on ne situait pas les halles sur la carte, et à plusieurs on ne voyait
+pas où étaient les autres.
+
+- **Lieux nommés**, lus dans le plan de la scène (`lieuxDeLaCarte()`, `src/logique/carte.js`) : `lieux` du voyage
+  rapide (découverts en plein, à découvrir en pointillé et en italique), embarcadères du ferry (`ferry.embarcaderes[].passeur`,
+  rond turquoise, nom du bateau) et `reperes` facultatifs (`[{ id, nom, x, z }]`, losange ; Marseille n'en déclare
+  pas). Sur la carte agrandie, les noms s'écrivent à 12 px sous leur repère ; un nom qui en chevaucherait un autre est
+  sauté (`nomsLisibles()` : découverts d'abord, puis embarcadères et repères, puis à découvrir) et revient quand on
+  rapproche. Mini-carte : repères sans noms. Survol : le nom en infobulle (`<title>`). Le plan reste caché aux
+  lecteurs d'écran : la liste « Voyage rapide » en tient lieu.
+- **Coéquipiers** : une pastille à la couleur de leur rang (`--nv-joueur-<n>`) avec leur initiale
+  (`pastillesCoequipiers()`), sur la mini-carte (ramenée au bord, en pointillé, s'il est hors du cadre :
+  `pastilleDansCadre()`) et sur la carte agrandie, qui suit leurs déplacements chaque seconde. La mienne reste la flèche.
+- **« Aller près de <joueur> »** : section « Équipe » de la carte agrandie, un bouton par coéquipier de la destination.
+  Arrivée (`pointPres()`, `src/logique/equipe.js`) : derrière lui, sinon à sa droite, à sa gauche, devant, à 1,5 m,
+  atteinte **en marchant depuis lui** (`avancer()` ne traverse aucun obstacle) : jamais dans l'eau (obstacle de mer),
+  un mur, un quartier fermé, ni de l'autre côté d'un quai ; tourné vers lui. Aucun point libre (il est sur l'eau) :
+  « Pas de place près de Tom pour l'instant. ». Fondu au noir de 200 ms (`.wt-fondu`), **aucun avec les mouvements
+  réduits**. Refusé (bouton grisé avec la raison) pendant ma traversée du ferry (la carte ne s'ouvre pas), quand il est
+  à bord d'une traversée en route, et moins de 5 s après la précédente (`rejoindrePermis()`, `DELAI_REJOINDRE`) ;
+  revérifié à la fin du fondu. Un coéquipier parti (estompé) n'a pas de bouton.
+- **Décisions** (porteur absent) : bouton seulement depuis la carte agrandie (pas depuis la liste de l'équipe du HUD,
+  qui n'a pas de boutons ; les petites scènes, sans carte, n'en ont pas besoin) ; délai de 5 s ; pas
+  de repère ajouté à Marseille (« Noailles et ses halles » est déjà un lieu).
+- **Tests** : `tests/rejoindre.test.js` (lieux lus depuis le plan, halles et embarcadères de Marseille, noms sans
+  chevauchement, pastilles et bord du cadre, point d'arrivée marchable : quai et eau, ruelle, quartier fermé, sur
+  l'eau ; règles du bouton). Manifeste **0.40.0**. Socle et librairie : rien.

@@ -15,7 +15,7 @@
  *   peut forcer le départ `DELAI_FORCER` ms après le premier « prêt ».
  */
 
-import { avancer, degager } from './deplacement.js';
+import { RAYON, avancer, degager, libre } from './deplacement.js';
 import { ID_MISSION, cleEpreuve, missionsDuVoyage } from './missions.js';
 
 /** Variante de la partie de voyage (une mission solo a pour variante son identifiant, `[a-z0-9-]`). */
@@ -441,4 +441,50 @@ export function consignesDeLEquipe({ commun, membres, mission, maintenant, titre
     }
     if (mission?.mission && !mission.fini) lignes.push(ligneIndice(mission, moi?.nom, sansIndice));
     return lignes;
+}
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Rejoindre un coéquipier (#529) : « Aller près de <joueur> »
+ * ---------------------------------------------------------------------------------------------------------- */
+
+/** Délai (ms) entre deux téléportations près d'un coéquipier. */
+export const DELAI_REJOINDRE = 5 * 1000;
+/** Distance (m) visée entre le coéquipier et le point d'arrivée. */
+export const ECART_REJOINDRE = 1.5;
+
+/**
+ * Point d'arrivée près du coéquipier `cible` { x, z, angle } : marchable (jamais dans l'eau ni dans un mur, ni dans un
+ * quartier fermé : les obstacles du monde comprennent la mer, les murs et les quartiers fermés), atteint en marchant
+ * depuis lui (`avancer()` ne traverse aucun obstacle : on reste du même côté du quai ou du mur que lui). Essais :
+ * derrière lui, à sa droite, à sa gauche, devant lui ; le premier qui s'écarte d'au moins la moitié de l'écart voulu.
+ * Rend { x, z, angle } (tourné vers lui), ou null si aucun point libre n'est à portée (il est sur l'eau, à bord).
+ */
+export function pointPres(cible, obstacles, limites, ecart = ECART_REJOINDRE) {
+    const base = degager(cible, obstacles, limites);
+    const dedans = base.x >= limites.minX && base.x <= limites.maxX && base.z >= limites.minZ && base.z <= limites.maxZ;
+    if (!dedans || !libre(base.x, base.z, RAYON, obstacles)) return null;
+    const a = Number.isFinite(cible.angle) ? cible.angle : 0;
+    // Regard (sin a, cos a) au sol ; derrière, droite, gauche, devant
+    const directions = [a + Math.PI, a - Math.PI / 2, a + Math.PI / 2, a];
+    for (const d of directions) {
+        const p = avancer(base, { x: Math.sin(d) * ecart, z: Math.cos(d) * ecart }, obstacles, limites);
+        if (Math.hypot(p.x - base.x, p.z - base.z) >= ecart / 2) {
+            return { x: p.x, z: p.z, angle: Math.atan2(base.x - p.x, base.z - p.z) };
+        }
+    }
+    return { x: base.x, z: base.z, angle: a };
+}
+
+/**
+ * « Aller près de <joueur> » permis ? { permis, raison } : pas pendant ma traversée du ferry, ni quand il est à bord,
+ * ni moins de DELAI_REJOINDRE ms après la précédente (`dernier` : son heure, ms, ou null). `raison` : texte court
+ * montré sous le bouton (null si permis).
+ */
+export function rejoindrePermis({ enTraversee = false, aBord = false, dernier = null, maintenant }) {
+    if (enTraversee) return { permis: false, raison: 'Pas pendant la traversée' };
+    if (aBord) return { permis: false, raison: 'À bord du ferry' };
+    if (dernier != null && maintenant - dernier < DELAI_REJOINDRE) {
+        return { permis: false, raison: `Encore ${Math.ceil((DELAI_REJOINDRE - (maintenant - dernier)) / 1000)} s` };
+    }
+    return { permis: true, raison: null };
 }

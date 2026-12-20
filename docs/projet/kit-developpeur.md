@@ -1752,6 +1752,23 @@ petits à la distance de la caméra). À plusieurs, le t-shirt garde la couleur 
 densité 3, cran « basse » : 30 i/s tenus, 1 % le plus lent ≤ 50 ms), avant et après, sur un parcours fixe. Chiffres de
 référence : README du jeu.
 
+#### WorldTrip : lieux nommés sur la carte, rejoindre un coéquipier (#529)
+
+Ce que la carte nomme vient **du plan de la scène**, rien n'est écrit dans le code du jeu pour une ville :
+
+- `lieux` (voyage rapide, déjà présents) : nommés sur la carte agrandie, découverts en plein, à découvrir en pointillé
+  (leur nom est de toute façon dans la liste « Voyage rapide ») ;
+- `ferry.embarcaderes[].passeur` : un rond turquoise nommé du nom du bateau ;
+- `reperes` (facultatif) : `[{ "id", "nom", "x", "z" }]`, un losange nommé où le voyage rapide ne mène pas (marché,
+  église…). Un repère sans identifiant, sans nom ou sans position est ignoré.
+
+Les noms ont une taille constante à l'écran (12 px) ; un nom qui en chevaucherait un autre est sauté et revient quand
+on rapproche (`nomsLisibles()`, `src/logique/carte.js`) : déclarez d'abord, dans `lieux`, ceux qui comptent le plus.
+À plusieurs, chaque coéquipier de la destination a une pastille à sa couleur de rang (`--nv-joueur-<n>`) avec son
+initiale, ramenée au bord de la mini-carte s'il est plus loin ; la carte agrandie propose « Aller près de <joueur> »
+(point marchable atteint en marchant depuis lui, jamais dans l'eau, un mur ou un quartier fermé ; fondu de 200 ms,
+aucun avec les mouvements réduits ; pas pendant la traversée du ferry ni quand il est à bord ; 5 s entre deux).
+
 ### Accessibilité du canvas (règle)
 
 Un canvas est une image muette pour un lecteur d'écran et ne reçoit pas le clavier par défaut. Modèle à suivre :

@@ -56,8 +56,9 @@ import {
     objetsDe, ramassesDe, visiter,
 } from './logique/carnet.js';
 import {
-    destinationsRapides, lieuxDecouverts, lireCarte, lireLieux, plaquesProches,
+    destinationsRapides, lieuxDeLaCarte, lieuxDecouverts, lireCarte, lireLieux, pastillesCoequipiers, plaquesProches,
 } from './logique/carte.js';
+import { rejoindrePermis } from './logique/equipe.js';
 import {
     bandeauDeMission, choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, marquesDeMission, missionAcceptee,
     missionAuPoint, missionDeLaPartie, missionReussie, missionsDuCarnet, missionsDuVoyage, reponsesDeLEtape,
@@ -78,7 +79,7 @@ import {
 } from './partie.js';
 import { SCENES, SCENE_PAR_DEFAUT } from './scenes/index.js';
 import {
-    afficherEntree, apresImage, autresJoueurs, brancherGroupe, brancherVoix, enGroupe, ferryDuGroupe, horlogeCommune,
+    afficherEntree, apresImage, autresJoueurs, brancherGroupe, coequipiersVus, brancherVoix, enGroupe, ferryDuGroupe, horlogeCommune,
     maCouleur, membres, missionDeLEquipe, monNom, monRang, monterAuFerry, oublierPositions, partirAuFerry, passerAuFerry,
     pretAPartir, proposerMission, reprendreGroupe, sansAutreIndice, suisLeader,
 } from './groupe.js';
@@ -117,6 +118,10 @@ const jeu = {
      */
     carte: null,
     carrefour: null,
+    /** Dernière téléportation près d'un coéquipier (#529, ms, performance.now()), ou null. */
+    rejoint: null,
+    /** Voile du fondu de cette téléportation (créé au premier usage). */
+    fondu: null,
     /**
      * Compagnon de voyage (#484) : réglage de la configuration ({ actif, nom }), présent dans la destination jouée
      * (voyage seul), points d'intérêt déjà venus à portée (« Où aller ? » ne les montre plus), point montré par
@@ -590,17 +595,22 @@ function preparerCarte(destination) {
         return null;
     }
     const mini = miniCarte(carte, url, { carte: () => voirLaCarte(), voyage: () => voirLaCarte({ voyageDabord: true }) });
-    return { carte, url, mini, lieux: lireLieux(destination.scene) };
+    return { carte, url, mini, lieux: lireLieux(destination.scene), nommes: lieuxDeLaCarte(destination.scene) };
 }
 
-/** Ce que montrent la mini-carte et la carte agrandie : joueur, lieux découverts, but de la mission, quartiers fermés. */
+/**
+ * Ce que montrent la mini-carte et la carte agrandie : joueur, lieux nommés (découverts ou non, #529), but de la
+ * mission, quartiers fermés, coéquipiers (#529).
+ */
 function etatDeLaCarte() {
     const decouverts = decouvertsDe(jeu.carnet, ici());
     const q = quartiersIci();
     const cible = jeu.marques.cible ? pointDe(jeu.marques.cible) : null;
     return {
         joueur: jeu.monde.etat,
-        lieux: jeu.carte.lieux.filter((l) => decouverts.includes(l.id)),
+        // Embarcadères et repères : toujours connus ; lieux du voyage rapide : découverts ou à découvrir
+        lieux: jeu.carte.nommes.map((l) => ({ ...l, decouvert: l.type !== 'lieu' || decouverts.includes(l.id) })),
+        coequipiers: pastillesCoequipiers(coequipiersVus()),
         but: cible ? { x: cible.x, z: cible.z } : null,
         fermes: q.fermes.map((f) => q.quartiers.find((x) => x.id === f.id)).filter(Boolean),
     };
@@ -649,7 +659,72 @@ function voirLaCarte({ voyageDabord = false, centre = null } = {}) {
         centre,
         surFermer: apresPanneau,
         surVoyager: voyagerVers,
+        equipe: equipePourRejoindre(),
+        surRejoindre: rejoindre,
+        actualiser: etatDeLaCarte,
     });
+}
+
+/** Coéquipiers de la destination pour « Aller près de <joueur> » (#529) : [{ nom, initiale, couleur, permis, raison }]. */
+function equipePourRejoindre() {
+    const fc = ferryDuGroupe(lireFerry(ici().scene));
+    const enRoute = phaseFerry(fc, horlogeCommune()) === 'route';
+    // Un coéquipier parti (estompé) n'est plus là : on ne va pas à sa dernière position
+    const partis = new Set(coequipiersVus().filter((v) => v.estompe).map((v) => v.nom));
+    return pastillesCoequipiers(coequipiersVus()).filter((p) => !partis.has(p.nom)).map((p) => ({
+        ...p,
+        ...rejoindrePermis({
+            enTraversee: enTraversee(), aBord: enRoute && fc.passagers.includes(p.nom), dernier: jeu.rejoint, maintenant: performance.now(),
+        }),
+    }));
+}
+
+/**
+ * « Aller près de <nom> » (#529) : téléportation sur un point marchable à côté de lui, avec un fondu court (aucun avec
+ * les mouvements réduits) ; refusée pendant la traversée, quand il est à bord, ou moins de 5 s après la précédente.
+ */
+function rejoindre(nom) {
+    const m = equipePourRejoindre().find((x) => x.nom === nom);
+    if (!jeu.monde || !m) return;
+    if (!m.permis) {
+        annoncer(`${nom} : ${m.raison.toLowerCase()}.`);
+        return;
+    }
+    const aller = () => {
+        // Pendant le fondu, on a pu quitter la destination ou monter à bord ; il a pu bouger
+        if (!jeu.monde || enTraversee()) return;
+        const cible = coequipiersVus().find((v) => v.nom === nom);
+        if (!cible || !jeu.monde.teleporterPres(cible)) {
+            annoncer(`Pas de place près de ${nom} pour l’instant.`);
+            return;
+        }
+        jeu.rejoint = performance.now();
+        jeu.monde.compagnon?.arreterGuide();
+        jeu.compagnon.guide = null;
+        jeu.aPortee = null;
+        jeu.carrefour = null;
+        annoncer(`Vous voici près de ${nom}.`);
+    };
+    jeu.ecran.zone.focus({ preventScroll: true });
+    fondu(aller);
+}
+
+/** Fondu au noir court autour de `faire()` (téléportation) ; immédiat avec les mouvements réduits. */
+function fondu(faire) {
+    if (mouvementsReduits(jeu.options, etatLocal.reduit)) {
+        faire();
+        return;
+    }
+    jeu.fondu ??= document.body.appendChild(el('div', { class: 'wt-fondu', 'aria-hidden': 'true' }));
+    const voile = jeu.fondu;
+    voile.classList.add('wt-fondu--noir');
+    setTimeout(() => {
+        try {
+            faire();
+        } finally {
+            voile.classList.remove('wt-fondu--noir');
+        }
+    }, 200);
 }
 
 /** Voyage rapide vers `lieu` (découvert, quartier ouvert : la liste ne propose que ceux-là). */

@@ -15,8 +15,10 @@
  *   (caché aux lecteurs d'écran) : la liste en tient lieu.
  */
 import { el } from '../affichage/dom.js';
+import { etatLocal } from '../etat.js';
 import {
-    VUE_MINI, cadre as cadreDe, centreDe, glisser, rotationSurCarte, voyageRapidePermis, zoomer,
+    TAILLE_NOM_LIEU, VUE_MINI, cadre as cadreDe, centreDe, glisser, nomsLisibles, pastilleDansCadre, rotationSurCarte,
+    voyageRapidePermis, zoomer,
 } from '../logique/carte.js';
 import { texteDistance } from '../logique/proximite.js';
 import { ouvrirPanneau } from './panneau.js';
@@ -39,25 +41,36 @@ const cadenas = () => svg('g', { class: 'wt-carte__cadenas' },
     svg('path', { d: 'M -0.35 -0.1 V -0.45 A 0.35 0.35 0 0 1 0.35 -0.45 V -0.1', class: 'wt-carte__anse' }),
     svg('rect', { x: -0.55, y: -0.1, width: 1.1, height: 0.85, rx: 0.12 }));
 
+/** Repère d'un lieu de la carte (#529), centré sur l'origine, à l'échelle `k` (m par pixel). */
+function repereLieu(l, k) {
+    const classe = `wt-carte__lieu wt-carte__lieu--${l.type}${l.decouvert ? '' : ' wt-carte__lieu--a-decouvrir'}`;
+    if (l.type === 'ferry') return svg('circle', { class: classe, cx: l.x, cy: l.z, r: 6 * k });
+    if (l.type === 'repere') return svg('rect', { class: classe, x: l.x - 4.5 * k, y: l.z - 4.5 * k, width: 9 * k, height: 9 * k, transform: `rotate(45 ${l.x} ${l.z})` });
+    return svg('rect', { class: classe, x: l.x - 6 * k, y: l.z - 6 * k, width: 12 * k, height: 12 * k, rx: 3 * k });
+}
+
 /**
- * Dessin du plan : { svg, poser(etat, cadre, largeur) } ; `etat` = { joueur: { x, z, angle }, lieux (découverts), but
- * ({ x, z } ou null), fermes: [{ nom, polygone }] } ; `largeur` : celle du plan à l'écran (px), donnée par l'appelant
+ * Dessin du plan : { svg, poser(etat, cadre, largeur) } ; `etat` = { joueur: { x, z, angle }, lieux (lieuxDeLaCarte()
+ * avec `decouvert`), but ({ x, z } ou null), fermes: [{ nom, polygone }], coequipiers (pastillesCoequipiers()) } ;
+ * `noms` : les noms des lieux sont écrits (carte agrandie : ceux qui ne se chevauchent pas, nomsLisibles()) ; `rond` :
+ * mini-carte ronde, les coéquipiers hors du cadre sont ramenés sur le cercle ; `largeur` : celle du plan à l'écran (px), donnée par l'appelant
  * (pas de lecture de la mise en page à chaque image). `poser` ne reconstruit que ce qui a changé.
  */
-function dessinCarte(carte, url, { noms = false } = {}) {
+function dessinCarte(carte, url, { noms = false, rond = false } = {}) {
     const id = `wt-hachures-${++compteur}`;
     const motif = svg('pattern', { id, patternUnits: 'userSpaceOnUse', width: 10, height: 10, patternTransform: 'rotate(45)' },
         svg('rect', { width: 10, height: 10, class: 'wt-carte__hachure-fond' }),
         svg('rect', { width: 4, height: 10, class: 'wt-carte__hachure' }));
     const fermes = svg('g');
     const lieux = svg('g');
+    const coequipiers = svg('g');
     const but = svg('circle', { class: 'wt-carte__but', r: 1 });
     const fleche = svg('path', { class: 'wt-carte__joueur', d: 'M 0 -1 L 0.75 0.85 L 0 0.45 L -0.75 0.85 Z' });
     const racine = svg('svg', { class: 'wt-carte__plan', 'aria-hidden': 'true', focusable: 'false', preserveAspectRatio: 'xMidYMid meet' },
         svg('defs', {}, motif),
         svg('rect', { class: 'wt-carte__fond', x: carte.minX - 5000, y: carte.minZ - 5000, width: carte.largeur + 10000, height: carte.hauteur + 10000 }),
         url ? svg('image', { href: url, x: carte.minX, y: carte.minZ, width: carte.largeur, height: carte.hauteur, preserveAspectRatio: 'none' }) : null,
-        fermes, lieux, but, fleche);
+        fermes, lieux, but, coequipiers, fleche);
     const cles = {};
     let etiquettes = [];
     return {
@@ -75,12 +88,36 @@ function dessinCarte(carte, url, { noms = false } = {}) {
                 but.setAttribute('r', (8 * k).toFixed(2));
             }
             const kArrondi = k.toPrecision(2);
-            const cleLieux = `${kArrondi}|${etat.lieux.map((l) => l.id).join(',')}`;
+            const cleLieux = `${kArrondi}|${etat.lieux.map((l) => `${l.id}${l.decouvert ? '+' : ''}`).join(',')}`;
             if (cleLieux !== cles.lieux) {
                 cles.lieux = cleLieux;
-                lieux.replaceChildren(...etat.lieux.map((l) => svg('rect', {
-                    class: 'wt-carte__lieu', x: l.x - 6 * k, y: l.z - 6 * k, width: 12 * k, height: 12 * k, rx: 3 * k,
-                })));
+                // Noms : lieux découverts d'abord, puis embarcadères et repères, lieux à découvrir en dernier
+                const rang = (l) => (l.decouvert ? 0 : 2) + (l.type === 'lieu' ? 0 : 1);
+                const ecrits = noms ? new Set(nomsLisibles([...etat.lieux].sort((a, b) => rang(a) - rang(b)), k)) : new Set();
+                lieux.replaceChildren(...etat.lieux.map((l) => svg('g', {},
+                    svg('title', {}, l.nom),
+                    repereLieu(l, k),
+                    ecrits.has(l.id) ? svg('text', {
+                        x: l.x, y: l.z + (8 + TAILLE_NOM_LIEU) * k, 'font-size': (TAILLE_NOM_LIEU * k).toFixed(2), 'text-anchor': 'middle',
+                        class: `wt-carte__nom wt-carte__nom--lieu${l.decouvert ? '' : ' wt-carte__nom--a-decouvrir'}`,
+                    }, l.nom) : null)));
+            }
+            // Coéquipiers (#529) : une pastille à sa couleur avec son initiale, ramenée au bord s'il est hors du cadre
+            const pastilles = etat.coequipiers ?? [];
+            const cleEquipe = `${kArrondi}|${c.x.toFixed(0)},${c.z.toFixed(0)}|${pastilles.map((p) => `${p.nom}:${p.x.toFixed(1)},${p.z.toFixed(1)}`).join(';')}`;
+            if (cleEquipe !== cles.equipe) {
+                cles.equipe = cleEquipe;
+                coequipiers.replaceChildren(...pastilles.map((p) => {
+                    const { x, z, dehors } = pastilleDansCadre(c, p, 10 * k, { rond });
+                    return svg('g', {
+                        class: `wt-carte__coequipier${dehors ? ' wt-carte__coequipier--loin' : ''}`,
+                        style: `--wt-couleur: var(--nv-joueur-${p.couleur})`,
+                        transform: `translate(${x.toFixed(1)} ${z.toFixed(1)}) scale(${k.toFixed(3)})`,
+                    },
+                    svg('title', {}, p.nom),
+                    svg('circle', { r: 9 }),
+                    svg('text', { y: 4, 'font-size': 11, 'text-anchor': 'middle' }, p.initiale));
+                }));
             }
             const cleFermes = `${kArrondi}|${etat.fermes.map((f) => f.nom).join(',')}`;
             if (cleFermes !== cles.fermes) {
@@ -124,7 +161,8 @@ function dessinCarte(carte, url, { noms = false } = {}) {
  * agrandie), { voyage() } (la même, liste « Voyage rapide » en tête, souris seulement).
  */
 export function miniCarte(carte, url, actions) {
-    const dessin = dessinCarte(carte, url);
+    // Ronde sur un écran tactile (styles.css) : les pastilles des coéquipiers lointains restent dans le cercle
+    const dessin = dessinCarte(carte, url, { rond: etatLocal.mobile });
     const vue = el('button', {
         type: 'button', class: 'wt-mini__vue', onclick: actions.carte, 'aria-keyshortcuts': 'M', 'aria-label': 'Carte (touche M)',
     }, dessin.svg, el('span', { class: 'wt-mini__nord', 'aria-hidden': 'true' }, 'N'), el('span', { class: 'wt-mini__legende', 'aria-hidden': 'true' }, 'Carte'));
@@ -143,7 +181,7 @@ export function miniCarte(carte, url, actions) {
             const { joueur } = etat;
             if (!taille.largeur) return; // pas encore affichée
             // Rien à redessiner si le joueur n'a ni bougé ni tourné, et que rien d'autre n'a changé
-            const cle = `${joueur.x.toFixed(1)}|${joueur.z.toFixed(1)}|${joueur.angle.toFixed(2)}|${etat.lieux.length}|${etat.but?.x},${etat.but?.z}|${etat.fermes.length}|${taille.largeur}x${taille.hauteur}`;
+            const cle = `${joueur.x.toFixed(1)}|${joueur.z.toFixed(1)}|${joueur.angle.toFixed(2)}|${etat.lieux.filter((l) => l.decouvert).length}|${(etat.coequipiers ?? []).map((p) => `${p.x.toFixed(1)},${p.z.toFixed(1)}`).join(';')}|${etat.but?.x},${etat.but?.z}|${etat.fermes.length}|${taille.largeur}x${taille.hauteur}`;
             if (cle === derniere) return;
             derniere = cle;
             dessin.poser(etat, cadreDe(carte, joueur, VUE_MINI, taille.hauteur / taille.largeur), taille.largeur);
@@ -173,11 +211,18 @@ function ligneVoyage(l, surVoyager) {
  * la destination ; `surVoyager(lieu)` : voyage rapide choisi (le panneau est déjà fermé) ; `surFermer()`.
  * `voyageDabord` : le focus va au premier lieu de la liste plutôt qu'au plan. `centre` ({ x, z }, #493) : le plan
  * s'ouvre centré là plutôt que sur le joueur (page de monument du carnet).
+ * À plusieurs (#529) : `equipe` = [{ nom, initiale, couleur, permis, raison }] (coéquipiers de la destination, un
+ * bouton « Aller près de <nom> » chacun, désactivé avec sa raison) ; `surRejoindre(nom)` : choisi (panneau fermé) ;
+ * `actualiser()` : état frais de la carte, relu chaque seconde (les pastilles suivent les coéquipiers).
  */
-export function ouvrirCarte(carte, url, { etat, destinations, titre, tactile, surVoyager, surFermer, voyageDabord = false, centre = null }) {
+export function ouvrirCarte(carte, url, {
+    etat, destinations, titre, tactile, surVoyager, surFermer, voyageDabord = false, centre = null,
+    equipe = [], surRejoindre = null, actualiser = null,
+}) {
     const dessin = dessinCarte(carte, url, { noms: true });
     let c = null;
     let choisi = null;
+    let rejoint = null;
     const poser = () => dessin.poser(etat, c, dessin.svg.clientWidth);
     const cadreInitial = () => {
         const largeur = dessin.svg.clientWidth || 1;
@@ -256,6 +301,17 @@ export function ouvrirCarte(carte, url, { etat, destinations, titre, tactile, su
             el('span', {}, el('span', { class: 'wt-voyage__nom' }, `${f.quartier} (fermé)`),
                 el('span', { class: 'nv-petit wt-voyage__detail' }, `Après la mission « ${f.mission.titre} »`)))));
     const libres = ouverts.filter(voyageRapidePermis).length;
+    const rejoindre = equipe.length && surRejoindre ? el('section', { class: 'wt-carte__equipe', 'aria-label': 'Équipe' },
+        el('h3', { class: 'wt-panneau__sous-titre' }, 'Équipe'),
+        el('ul', { class: 'wt-voyage' }, equipe.map((m) => el('li', {},
+            el('button', {
+                type: 'button', class: 'nv-bouton wt-voyage__ligne wt-carte__rejoindre', disabled: !m.permis,
+                style: `--wt-couleur: var(--nv-joueur-${m.couleur})`,
+                onclick: () => { rejoint = m.nom; panneau.fermer(); },
+            },
+            el('span', { class: 'wt-carte__pastille', 'aria-hidden': 'true' }, m.initiale),
+            el('span', { class: 'wt-voyage__nom' }, `Aller près de ${m.nom}`,
+                m.raison ? el('span', { class: 'nv-petit wt-voyage__detail' }, m.raison) : null)))))) : null;
     const aide = el('p', { class: 'nv-petit nv-doux wt-carte__aide' },
         tactile ? 'Glissez pour déplacer, pincez pour zoomer.' : 'Glissez pour déplacer, molette pour zoomer.');
     const panneau = ouvrirPanneau({
@@ -266,6 +322,7 @@ export function ouvrirCarte(carte, url, { etat, destinations, titre, tactile, su
                 el('div', { class: 'wt-carte__gauche' }, aide, zone,
                     carte.source ? el('p', { class: 'nv-petit nv-doux wt-carte__source' }, carte.source) : null),
                 el('section', { class: 'wt-carte__voyage', 'aria-label': 'Voyage rapide' },
+                    rejoindre,
                     el('h3', { class: 'wt-panneau__sous-titre' }, 'Voyage rapide'),
                     libres ? null : el('p', { class: 'nv-petit nv-doux' }, 'Découvrez des lieux à pied : vous pourrez y revenir d’ici.'),
                     liste)),
@@ -275,6 +332,7 @@ export function ouvrirCarte(carte, url, { etat, destinations, titre, tactile, su
         surFermer: () => {
             surFermer?.();
             if (choisi) surVoyager(choisi);
+            if (rejoint) surRejoindre(rejoint);
         },
     });
     if (voyageDabord) (liste.querySelector('button') ?? panneau.racine.querySelector('.wt-panneau__actions button')).focus();
@@ -284,6 +342,11 @@ export function ouvrirCarte(carte, url, { etat, destinations, titre, tactile, su
     const surTaille = () => { c = cadreDe(carte, centreDe(c), c.largeur, (dessin.svg.clientHeight || 1) / (dessin.svg.clientWidth || 1), { borner: true }); poser(); };
     const observateur = new ResizeObserver(surTaille);
     observateur.observe(dessin.svg);
-    panneau.racine.addEventListener('close', () => observateur.disconnect(), { once: true });
+    // Coéquipiers suivis pendant que la carte est ouverte
+    const minuterie = actualiser ? setInterval(() => { etat = actualiser(); poser(); }, 1000) : null;
+    panneau.racine.addEventListener('close', () => {
+        observateur.disconnect();
+        clearInterval(minuterie);
+    }, { once: true });
     return panneau;
 }
