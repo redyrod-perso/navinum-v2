@@ -162,6 +162,12 @@ if (!(await partie.reprendre())) await entree.demarrer();  // lien partagé : en
 partie.onChange((etat) => montrer(NavinumAPI.equipe.ecranDe(etat)));   // salon : les écrans communs
 ```
 
+**Reprise et sortie** (#276, #532) : `partie.reprendre()` ne ramène que la partie **du joueur connecté**, tant que le
+délai de retour n'est pas écoulé depuis son départ ou sa dernière activité ; `api.auth.deconnecter()` / `oublier()`
+l'effacent, et le serveur clôt une partie où plus personne n'est là depuis ce délai. Prévoyez un bouton **« Quitter la
+partie » pendant le jeu** (`partie.quitter()`, retour à l'écran de choix) et pas seulement à l'écran de fin : sinon le
+joueur ne peut plus créer ni inviter tant que la partie se reprend.
+
 **Places** (manifeste, à la racine du `configSchema`) : `"x-navinum": { "joueurs": { "min": 2, "max": 6, "seul": true } }`.
 `max` : places de la partie, que le champ `joueursMax` de la configuration de l'étape peut réduire (jamais augmenter) ;
 `min` : joueurs nécessaires pour lancer (1 par défaut ; le serveur refuse sinon : `JOUEURS_INSUFFISANTS`) ; `seul` : le

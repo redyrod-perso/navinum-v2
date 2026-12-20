@@ -485,6 +485,15 @@ function fermerVoix() {
     groupe.voix = null;
 }
 
+/**
+ * « Quitter le groupe » (menu, #532) : départ voulu de la partie de voyage (plus de reprise), le joueur continue seul.
+ */
+export async function quitterGroupe() {
+    if (!groupe.actif) return;
+    finirGroupe('Vous avez quitté le groupe : vous continuez le voyage seul.');
+    await groupe.partie.quitter().catch((e) => console.warn('Groupe non quitté :', e));
+}
+
 /** La partie de voyage s'arrête (terminée, abandonnée, exclu) : le joueur continue seul. */
 function finirGroupe(message) {
     groupe.actif = false;

@@ -4,7 +4,7 @@
  */
 import { annoncer, el } from '../affichage/dom.js';
 import { afficherFps, api, app, etat, reduit } from '../etat.js';
-import { basculerRepere, chronometre, envoyerSignal, majEquipeHud, majEquipeScene } from '../jeu/partie.js';
+import { basculerRepere, chronometre, envoyerSignal, majEquipeHud, majEquipeScene, quitterSalle } from '../jeu/partie.js';
 import { examinerObjet, fermerPanneau, majPortes, surPortee } from '../jeu/salle.js';
 import { basculerSonVoix, brancherVoix, ecouterTouchesSignaux } from '../jeu/voix.js';
 import { fichesDesObjets, suiviExamens } from '../monde/interactions.js';
@@ -100,7 +100,9 @@ export async function entrer({ multi = false } = {}) {
         el('div', { class: 'ao-hud' }, el('h1', { class: 'ao-titre' }, etat.nom), chrono, enigmesHud, progression, equipe, fps),
         journalZone, touches, joystick, examiner, aideTuto, tuto);
     app.replaceChildren(scene,
-        el('div', { class: 'ao-actions' }, boutonIndices, signaux, voix), tourner, panneau, indices, briefing, fin);
+        el('div', { class: 'ao-actions' }, boutonIndices, signaux, voix,
+            // Sortie pendant le jeu (#532) : retour à l'accueil, la partie est quittée (plus de reprise)
+            el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret ao-quitter', 'aria-label': 'Quitter la partie', title: 'Quitter la partie', onclick: quitterSalle }, 'Quitter')), tourner, panneau, indices, briefing, fin);
     suivreOrientation();
     mettreAJourProgression();
     majProgressionEnigmes();

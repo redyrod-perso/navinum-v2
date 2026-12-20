@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Partie\Abandons;
 use App\Portail\EnCeMoment;
 use Symfony\Component\Console\Messenger\RunCommandMessage;
 use Symfony\Component\Scheduler\Attribute\AsSchedule;
@@ -39,6 +40,8 @@ final class Schedule implements ScheduleProviderInterface
                 new \DateTimeImmutable('today '.self::PURGE_RGPD_HEURE, new \DateTimeZone(self::FUSEAU)),
             ))
             // Présence du portail (#400) : nombres « En ce moment » relus et publiés s'ils ont changé
-            ->add(RecurringMessage::every(EnCeMoment::RAFRAICHISSEMENT.' seconds', new RunCommandMessage('app:portail:presence --no-interaction')));
+            ->add(RecurringMessage::every(EnCeMoment::RAFRAICHISSEMENT.' seconds', new RunCommandMessage('app:portail:presence --no-interaction')))
+            // Parties abandonnées (#532) : plus aucun joueur là depuis plus que le délai de retour → closes
+            ->add(RecurringMessage::every(Abandons::INTERVALLE.' seconds', new RunCommandMessage('app:parties:abandons --no-interaction')));
     }
 }

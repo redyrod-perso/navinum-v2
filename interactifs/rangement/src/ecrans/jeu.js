@@ -1,6 +1,6 @@
 /*
  * Écran de jeu d'un entrepôt (#346, #347, #360) : en-tête (lieu, temps, annulations), légende, plateau, zone réservée
- * (message, blocage, équipe, verdict), outils (annuler, recommencer, carnet ; ou le vote en cours) et commandes.
+ * (message, blocage, équipe, verdict), outils (annuler, recommencer, carnet, quitter ; ou le vote en cours) et commandes.
  * `construireJeu()` le crée une fois par entrepôt ; `majJeu()` le met à jour à chaque changement.
  */
 import { annoncer, el } from '../affichage/dom.js';
@@ -18,6 +18,7 @@ import {
     bouger, demanderRecommencer, faireAnnuler, faireRevenir, nommerCaisseEn, proposerRecommencer, touche, voterRecommencer,
 } from '../jeu/commandes.js';
 import { envoyerPositions, poserMesDockers } from '../jeu/positions.js';
+import { quitterLaPartie } from '../jeu/partie.js';
 import { afficher, arcadeDans, dockersAffiches, legendeDe, titreIllustre, titreRange } from './commun.js';
 
 export function construireJeu(p) {
@@ -130,6 +131,8 @@ function outilsJeu(p) {
         el('button', { type: 'button', class: 'nv-bouton en-outil--recommencer', onclick: demanderRecommencer }, 'Recommencer'),
         // Carnet : pages réparties et indices (objets du musée seulement ; rien à l'entraînement)
         etat.entrainement ? null : el('button', { type: 'button', class: 'nv-bouton', 'aria-haspopup': 'dialog', 'aria-keyshortcuts': 'C', onclick: ouvrirCarnet }, `Carnet (${contenuDuCarnet().nombre})`),
+        // Sortie pendant le jeu (#532) : retour au menu (créer, inviter, jouer seul), sans reprise
+        el('button', { type: 'button', class: 'nv-bouton nv-bouton--discret en-outil--quitter', 'aria-label': 'Quitter la partie', title: 'Quitter la partie', onclick: quitterLaPartie }, 'Quitter'),
     ].filter(Boolean);
 }
 

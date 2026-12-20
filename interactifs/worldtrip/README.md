@@ -326,6 +326,8 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   de la destination du groupe, puis « Entrer » ; les autres la voient « parti » puis « de retour ». Une mission solo en
   cours avant d'entrer dans le groupe est interrompue (elle reprendra au début). Partie finie, abandonnée ou joueur
   exclu : message « vous continuez le voyage seul ».
+- **Quitter le groupe** (#532, manifeste 0.38.0) : bouton du menu, à plusieurs seulement ; départ voulu de la partie
+  (plus de reprise), le joueur continue le voyage seul (`quitterGroupe()` de `src/groupe.js`, `tests/quitter-groupe.test.js`).
 - **Mémoire** : à plusieurs, la destination gardée reste celle du voyage seul (le carnet se remplit comme seul).
 - **Missions à plusieurs**, « prêts », vocaux : partie 2 ci-dessous.
 - **Tests** : `tests/equipe.test.js` (variante, positions, interpolation, état partagé, départs, liste de l'équipe,
@@ -1531,3 +1533,9 @@ pas où étaient les autres.
 - **Tests** : `tests/rejoindre.test.js` (lieux lus depuis le plan, halles et embarcadères de Marseille, noms sans
   chevauchement, pastilles et bord du cadre, point d'arrivée marchable : quai et eau, ruelle, quartier fermé, sur
   l'eau ; règles du bouton). Manifeste **0.40.0**. Socle et librairie : rien.
+
+## Sprint 18 : fusion des tickets #527, #528, #525, #530, #529 et #532
+
+Les tickets du Sprint 18 sont fusionnés dans une seule branche. Chaque section ci-dessus garde la version du manifeste
+de son ticket ; après la fusion, le manifeste passe en **0.41.0**, une version mineure au-dessus de la plus haute
+(0.40.0, #529). Le build commité est régénéré une seule fois, après toutes les fusions.

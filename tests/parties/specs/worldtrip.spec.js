@@ -77,3 +77,23 @@ test('rechargement de B en plein voyage : il revient dans le groupe, positions r
     expect(b.erreurs, 'erreurs console de B').toEqual([]);
     await fermer(a, b);
 });
+
+test('#532 : B quitte le groupe par le menu ; il continue seul, et ne revient pas dans le groupe au rechargement', async ({ browser }, testInfo) => {
+    const { a, b } = await ensemble(browser, testInfo);
+    await b.page.getByRole('button', { name: 'Menu' }).click();
+    const quitter = b.page.getByRole('button', { name: 'Quitter le groupe' });
+    await expect(quitter).toBeVisible();
+    if (process.env.RECETTE_DIR) {
+        for (const [l, h] of [[375, 812], [812, 375], [640, 360], [1280, 800]]) {
+            await b.page.setViewportSize({ width: l, height: h });
+            await b.page.waitForTimeout(600);
+            await b.page.screenshot({ path: `${process.env.RECETTE_DIR}/worldtrip-menu-${l}x${h}.png` });
+        }
+    }
+    await quitter.click();
+    await expect(enScene(b.page)).toBeVisible(); // le voyage continue, seul
+    await b.page.reload();
+    await expect(b.page.getByRole('button', { name: /Créer une partie/ })).toBeVisible({ timeout: 30_000 });
+    expect([...a.erreurs, ...b.erreurs]).toEqual([]);
+    await fermer(a, b);
+});

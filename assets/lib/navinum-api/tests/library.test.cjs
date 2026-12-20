@@ -2643,7 +2643,7 @@ test('multijoueur (#276) : rien à reprendre → null (délai passé, refus du s
     const stockage = memoryStorage();
     const api = connecter(makeApi(routes, { storage: stockage }), 'Léa');
     etat.session = { id: `#${code}`, code, interactif: 'i-7', status: 'playing', players: [{ name: 'Léa', score: 0 }] };
-    const garder = (extra = {}) => stockage.setItem('navinum.partie', JSON.stringify({ code, nom: 'Léa', interactif: 'i-7', delai: 90, ...extra }));
+    const garder = (extra = {}) => stockage.setItem('navinum.partie', JSON.stringify({ code, nom: 'Léa', interactif: 'i-7', visiteur: 'v-Léa', delai: 90, vu: Date.now(), ...extra }));
 
     assert.equal(await api.multijoueur.partie({ interactif: 'i-7' }).reprendre(), null, 'aucune partie gardée');
 
@@ -2672,6 +2672,49 @@ test('multijoueur (#276) : rien à reprendre → null (délai passé, refus du s
     borne.auth.memoriser = false;
     await borne.multijoueur.partie({ interactif: 'i-7' }).creer('Léa');
     assert.equal(stockage.getItem('navinum.partie'), null);
+});
+
+test('multijoueur (#532) : reprise liée au visiteur, expirée sans pagehide (dernière activité), effacée à la déconnexion', async () => {
+    const { etat, routes, code } = serveurRetour();
+    const stockage = memoryStorage();
+    etat.session = { id: `#${code}`, code, interactif: 'i-7', status: 'playing', players: [{ name: 'Léa', score: 0 }] };
+    const garder = (extra = {}) => stockage.setItem('navinum.partie', JSON.stringify({ code, nom: 'Léa', interactif: 'i-7', visiteur: 'v-Léa', delai: 90, vu: Date.now(), ...extra }));
+    const reprendre = (api) => api.multijoueur.partie({ interactif: 'i-7' }).reprendre();
+
+    // La partie gardée porte le visiteur et la dernière activité, sans attendre pagehide
+    const lea = connecter(makeApi(routes, { storage: stockage }), 'Léa');
+    etat.session = null;
+    await lea.multijoueur.partie({ interactif: 'i-7' }).creer('Léa');
+    const garde = JSON.parse(stockage.getItem('navinum.partie'));
+    assert.equal(garde.visiteur, 'v-Léa');
+    assert.ok(Number.isFinite(garde.vu) && !('parti' in garde), 'dernière activité notée dès l’entrée');
+    etat.session = { id: `#${code}`, code, interactif: 'i-7', status: 'playing', players: [{ name: 'Léa', score: 0 }] };
+
+    // Autre visiteur sur le même appareil : ignorée et effacée, aucun appel
+    garder();
+    assert.equal(await reprendre(connecter(makeApi(routes, { storage: stockage }), 'Tom')), null, 'reprise d’un autre visiteur');
+    assert.equal(etat.retours.length, 0);
+    assert.equal(stockage.getItem('navinum.partie'), null);
+
+    // Page tuée sans pagehide (téléphone) : expirée d'après la dernière activité
+    garder({ vu: Date.now() - 91_000 });
+    assert.equal(await reprendre(connecter(makeApi(routes, { storage: stockage }), 'Léa')), null, 'dernière activité trop ancienne');
+    assert.equal(stockage.getItem('navinum.partie'), null);
+    garder({ vu: undefined });
+    assert.equal(await reprendre(connecter(makeApi(routes, { storage: stockage }), 'Léa')), null, 'reprise sans date (avant #532)');
+    assert.equal(etat.retours.length, 0);
+
+    // Activité récente : reprise
+    garder({ vu: Date.now() - 30_000 });
+    assert.ok(await reprendre(connecter(makeApi(routes, { storage: stockage }), 'Léa')));
+
+    // Déconnexion et « ce n'est pas moi » : la partie est oubliée avec le joueur
+    for (const sortie of ['deconnecter', 'oublier']) {
+        garder();
+        const api = connecter(makeApi({ ...routes, 'POST /api/visiteur/deconnexion': () => ({ status: 204, body: null }) }, { storage: stockage }), 'Léa');
+        await api.auth[sortie]();
+        assert.equal(stockage.getItem('navinum.partie'), null, sortie);
+    }
 });
 
 // --- Éléments conjoints (#258) ---------------------------------------------------------------------

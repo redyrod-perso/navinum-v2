@@ -1,6 +1,6 @@
 // La malle à ranger : parties automatiques à 2 joueurs (#456), plan dans plans/malle.md.
 import { test, expect } from '../lib/test.js';
-import { creerJoueur, lancerEtape, creerPartie, rejoindreParCode, ecart, tempsReel, deplacementVu, fermer } from '../lib/navinum.js';
+import { creerJoueur, lancerEtape, creerPartie, rejoindreParCode, ecart, ecranEntree, tempsReel, deplacementVu, fermer } from '../lib/navinum.js';
 import { mesurer } from '../lib/rapport.js';
 
 /** Étape du jeu de données `parties-test` : un entrepôt facile de 3 caisses, 30 s. */
@@ -82,5 +82,47 @@ test('le même joueur dans deux onglets : ni blocage, ni partie cassée', async 
     await expect(scoreFinal(a.page)).toBeVisible({ timeout: 60_000 });
     await expect(scoreFinal(b.page)).toBeVisible({ timeout: 10_000 });
     expect([...a.erreurs, ...onglet.erreurs, ...b.erreurs]).toEqual([]);
+    await fermer(a, b);
+});
+
+/** Captures de la recette (#532) aux formats exigés, hors dépôt (`RECETTE_DIR`, ex. /tmp/recette-532). */
+async function captures(page, nom) {
+    const dossier = process.env.RECETTE_DIR;
+    if (!dossier) return;
+    const avant = page.viewportSize();
+    for (const [l, h] of [[375, 812], [812, 375], [640, 360], [1280, 800]]) {
+        await page.setViewportSize({ width: l, height: h });
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: `${dossier}/${nom}-${l}x${h}.png` });
+    }
+    await page.setViewportSize(avant);
+}
+
+test('#532 : « Quitter la partie » pendant le jeu ramène au menu, sans reprise au rechargement', async ({ browser }) => {
+    const a = await creerJoueur(browser, 'Alice');
+    await lancerEtape(a, ETAPE);
+    await a.page.getByRole('button', { name: /Jouer seul/ }).click();
+    await expect(minuteur(a.page)).toBeVisible({ timeout: 20_000 });
+    const quitter = a.page.getByRole('button', { name: 'Quitter la partie' });
+    await expect(quitter).toBeVisible();
+    await captures(a.page, 'malle-jeu');
+    await quitter.click();
+    await expect(ecranEntree(a.page)).toBeVisible({ timeout: 10_000 });
+    // Rechargement : le menu, pas la partie quittée
+    await a.page.reload();
+    await expect(ecranEntree(a.page)).toBeVisible({ timeout: 30_000 });
+    await expect(minuteur(a.page)).toHaveCount(0);
+    expect(a.erreurs, 'erreurs console').toEqual([]);
+    await fermer(a);
+});
+
+test('#532 : à 2, B quitte en pleine partie ; il revient au menu, A continue', async ({ browser }, testInfo) => {
+    const { a, b } = await ensemble(browser, testInfo);
+    await ouvrirEntrepot(a, b, testInfo);
+    await b.page.getByRole('button', { name: 'Quitter la partie' }).click();
+    await expect(ecranEntree(b.page)).toBeVisible({ timeout: 10_000 });
+    await expect(minuteur(a.page)).toBeVisible();
+    await expect(scoreFinal(a.page)).toBeVisible({ timeout: 60_000 });
+    expect([...a.erreurs, ...b.erreurs]).toEqual([]);
     await fermer(a, b);
 });

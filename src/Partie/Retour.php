@@ -14,6 +14,12 @@ namespace App\Partie;
  * Délai réglé par l'interactif à la racine de son `configSchema` : `"x-navinum": { "retour": { "delai": 120 } }`
  * (secondes, défaut DELAI_DEFAUT, 0 : pas de retour), borné à DELAI_MAX (au-delà, la partie serait de toute façon
  * abandonnée faute d'activité). Le départ volontaire (`partie.quitter()`) retire le joueur comme avant.
+ *
+ * Abandon (#532) : une page fermée sans `pagehide` (téléphone) ne prévient pas. La tâche planifiée `app:parties:abandons`
+ * ({@see Abandons}) relit la présence du hub : quand plus aucun joueur humain n'est là (ni abonné au canal de la partie,
+ * ni présent sans être parti), la partie note `personneDepuis` ; passé le délai de retour, elle est close (supprimée,
+ * plus comptée nulle part). Un joueur revenu entre-temps (abonné, ou `join` avec reprise : {@see revenir()}) efface la
+ * note ; une partie finie n'est pas suivie.
  */
 final class Retour
 {
@@ -96,7 +102,7 @@ final class Retour
      */
     public static function revenir(array $session, int $index): array
     {
-        unset($session['players'][$index]['parti']);
+        unset($session['players'][$index]['parti'], $session['personneDepuis']); // #532 : plus abandonnée
         $hote = null;
         foreach ($session['players'] as $i => $joueur) {
             if (($session['leader'] ?? null) === $joueur['name']) {
@@ -111,5 +117,70 @@ final class Retour
         }
 
         return $session;
+    }
+
+    /** Décisions de {@see suivreAbandon()}. */
+    public const RIEN = 'rien';
+    public const NOTER = 'noter';
+    public const CLORE = 'clore';
+
+    /**
+     * Joueurs humains encore là (#532) : ni partis (page fermée), ni absents du canal de la partie quand le hub répond.
+     *
+     * @param list<string>|null $abonnes noms des joueurs abonnés au canal de la partie (null : hub muet)
+     *
+     * @return list<int> rangs
+     */
+    public static function la(array $session, ?array $abonnes): array
+    {
+        $la = [];
+        foreach ($session['players'] ?? [] as $i => $joueur) {
+            if (!self::parti($joueur) && (null === $abonnes || \in_array($joueur['name'] ?? null, $abonnes, true))) {
+                $la[] = $i;
+            }
+        }
+
+        return $la;
+    }
+
+    /**
+     * Suivi de l'abandon d'une partie (#532), à chaque passage de la tâche planifiée : rend la partie (avec ou sans la
+     * note `personneDepuis`) et la décision, RIEN, NOTER (partie à enregistrer : note posée ou effacée) ou CLORE (plus
+     * personne depuis plus que le délai de retour). La note part du dernier départ connu si tous sont partis.
+     *
+     * @param list<string>|null $abonnes noms des joueurs abonnés au canal de la partie (null : hub muet)
+     *
+     * @return array{0: array<string, mixed>, 1: string}
+     */
+    public static function suivreAbandon(array $session, ?array $abonnes, int $maintenant): array
+    {
+        if ('finished' === ($session['status'] ?? null)) {
+            return [$session, self::RIEN]; // partie finie : gardée (écran de fin), conservation ordinaire
+        }
+        if ([] === ($session['players'] ?? [])) {
+            return [$session, self::CLORE];
+        }
+        if ([] !== self::la($session, $abonnes)) {
+            if (!isset($session['personneDepuis'])) {
+                return [$session, self::RIEN];
+            }
+            unset($session['personneDepuis']);
+
+            return [$session, self::NOTER];
+        }
+        $depuis = $session['personneDepuis'] ?? null;
+        if (!\is_int($depuis)) {
+            $departs = array_filter(array_map(static fn (array $j): mixed => $j['parti'] ?? null, $session['players']), 'is_int');
+            $depuis = \count($departs) === \count($session['players']) ? max($departs) : $maintenant;
+        }
+        if ($maintenant - $depuis > self::delaiPartie($session)) {
+            return [$session, self::CLORE];
+        }
+        if (($session['personneDepuis'] ?? null) === $depuis) {
+            return [$session, self::RIEN];
+        }
+        $session['personneDepuis'] = $depuis;
+
+        return [$session, self::NOTER];
     }
 }

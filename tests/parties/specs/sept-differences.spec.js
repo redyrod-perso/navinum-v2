@@ -1,6 +1,6 @@
 // 7 différences : parties automatiques à 2 joueurs (#456), plan dans plans/sept-differences.md.
 import { test, expect } from '../lib/test.js';
-import { creerJoueur, lancerEtape, creerPartie, rejoindreParCode, ecart, veille, ralentir, resume, fermer } from '../lib/navinum.js';
+import { creerJoueur, lancerEtape, creerPartie, rejoindreParCode, ecart, ecranEntree, veille, ralentir, resume, fermer } from '../lib/navinum.js';
 import { mesurer } from '../lib/rapport.js';
 
 /** Étape du jeu de données `parties-test` : scène « cabinet », mode course, 90 s. */
@@ -99,5 +99,25 @@ test('téléphone d\'entrée de gamme (B) : 4G simulée, processeur ×4', async 
     await mesurer(testInfo, 'différence vue par les deux (médiane)', mediane, { seuil: SEUILS.propagation });
     await mesurer(testInfo, 'différence vue par les deux (max)', max);
     await finIdentique(a, b);
+    await fermer(a, b);
+});
+
+test('#532 : à 2, B quitte en pleine partie (« Quitter la partie ») ; il revient à l\'entrée, sans reprise', async ({ browser }, testInfo) => {
+    const { a, b } = await ensemble(browser, testInfo);
+    const quitter = b.page.getByRole('button', { name: 'Quitter la partie' });
+    await expect(quitter).toBeVisible();
+    if (process.env.RECETTE_DIR) {
+        for (const [l, h] of [[375, 812], [812, 375], [640, 360], [1280, 800]]) {
+            await b.page.setViewportSize({ width: l, height: h });
+            await b.page.waitForTimeout(400);
+            await b.page.screenshot({ path: `${process.env.RECETTE_DIR}/7diff-jeu-${l}x${h}.png` });
+        }
+    }
+    await quitter.click();
+    await expect(ecranEntree(b.page)).toBeVisible({ timeout: 10_000 });
+    await b.page.reload();
+    await expect(ecranEntree(b.page)).toBeVisible({ timeout: 30_000 });
+    await expect(a.page.locator('.sd-cadre').first()).toBeVisible();
+    expect([...a.erreurs, ...b.erreurs]).toEqual([]);
     await fermer(a, b);
 });

@@ -1,6 +1,6 @@
 // Les Archives oubliées : parties automatiques à 2 joueurs (#456), plan dans plans/archives.md.
 import { test, expect } from '../lib/test.js';
-import { creerJoueur, lancerEtape, creerPartie, rejoindreParCode, ecart, tempsReel, deplacementVu, ralentir, fermer } from '../lib/navinum.js';
+import { creerJoueur, lancerEtape, creerPartie, rejoindreParCode, ecart, ecranEntree, tempsReel, deplacementVu, ralentir, fermer } from '../lib/navinum.js';
 import { mesurer } from '../lib/rapport.js';
 
 /** Étape du jeu de données `archives-oubliees`. */
@@ -73,5 +73,26 @@ test('téléphone d\'entrée de gamme (B) : 4G simulée, processeur ×4', async 
     await mesurer(testInfo, 'déplacement de B (ralenti) vu par A', await deplacementVu(b, a.suivi, { type: POSITION, touche: 'ArrowLeft' }), { seuil: SEUILS.propagation });
     expect(a.erreurs, 'erreurs console de A').toEqual([]);
     expect(b.erreurs, 'erreurs console de B').toEqual([]);
+    await fermer(a, b);
+});
+
+test('#532 : à 2, B quitte la salle en pleine partie (« Quitter la partie ») ; il revient à l\'accueil, sans reprise', async ({ browser }, testInfo) => {
+    const { a, b } = await ensemble(browser, testInfo);
+    const quitter = b.page.getByRole('button', { name: 'Quitter la partie' });
+    await expect(quitter).toBeVisible();
+    if (process.env.RECETTE_DIR) {
+        for (const [l, h] of [[375, 812], [812, 375], [640, 360], [1280, 800]]) {
+            await b.page.setViewportSize({ width: l, height: h });
+            await b.page.waitForTimeout(600);
+            await b.page.screenshot({ path: `${process.env.RECETTE_DIR}/archives-jeu-${l}x${h}.png` });
+        }
+        await b.page.setViewportSize({ width: PAYSAGE.largeur, height: PAYSAGE.hauteur });
+    }
+    await quitter.click();
+    await expect(ecranEntree(b.page)).toBeVisible({ timeout: 10_000 });
+    await b.page.reload();
+    await expect(ecranEntree(b.page)).toBeVisible({ timeout: 30_000 });
+    await expect(chrono(a.page)).toBeVisible();
+    expect([...a.erreurs, ...b.erreurs]).toEqual([]);
     await fermer(a, b);
 });
