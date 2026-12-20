@@ -487,14 +487,15 @@ Lecture :
   900 = abandon d'une partie), fixé à l'ouverture du lobby dans `session.retour.delai` (connu des joueurs).
 - **Léger pour le serveur** : le délai est comparé à la date de départ à chaque demande. Une partie dont tous les
   joueurs sont partis reste fermée aux nouveaux venus pendant le délai, puis est abandonnée (`isOver()` : personne de
-  présent ni de revenable).
+  présent ni de revenable). Les joueurs partis ne bloquent pas la fin d'une épreuve (« chacun a tout réglé »,
+  `Deroulement::enJeu()`).
 - **Parties abandonnées closes** (#532, `App\Partie\Abandons`, tâche `app:parties:abandons` toutes les 60 s dans
   `src/Schedule.php`) : `pagehide` manque souvent sur téléphone, le départ n'arrive alors jamais. La tâche relit la
   présence du hub sur le canal de chaque partie active : plus aucun joueur humain là (abonné et non parti ; hub muet :
   seuls les départs notés comptent) → note interne `personneDepuis` (jamais publiée, sans compter comme une activité) ;
   passé le délai de retour, la partie est supprimée comme un groupe vide (vocaux effacés, `partie.fermee` si elle était
-  listée). Un joueur revenu entre-temps efface la note (`Retour::suivreAbandon()`). Les joueurs partis ne bloquent pas la fin d'une épreuve
-  (« chacun a tout réglé », `Deroulement::enJeu()`).
+  listée). Un joueur revenu entre-temps (abonné, ou `join` avec reprise) efface la note (`Retour::suivreAbandon()`,
+  `Retour::revenir()`) ; une partie finie n'est pas suivie (conservation ordinaire).
 - **Librairie** : la partie (code, libellé, interactif, visiteur, délai, dernière activité, heure du départ) est gardée
   sur l'appareil (`navinum.partie`, aucun secret) ; `partie.reprendre()` au démarrage y revient par le code ; une page
   restaurée du cache de navigation (`pageshow` persistant) revient seule. L'état partagé est relu à la reconnexion.

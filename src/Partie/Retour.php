@@ -18,7 +18,8 @@ namespace App\Partie;
  * Abandon (#532) : une page fermée sans `pagehide` (téléphone) ne prévient pas. La tâche planifiée `app:parties:abandons`
  * ({@see Abandons}) relit la présence du hub : quand plus aucun joueur humain n'est là (ni abonné au canal de la partie,
  * ni présent sans être parti), la partie note `personneDepuis` ; passé le délai de retour, elle est close (supprimée,
- * plus comptée nulle part). Un joueur revenu entre-temps efface la note ({@see suivreAbandon()}).
+ * plus comptée nulle part). Un joueur revenu entre-temps (abonné, ou `join` avec reprise : {@see revenir()}) efface la
+ * note ; une partie finie n'est pas suivie.
  */
 final class Retour
 {
@@ -101,7 +102,7 @@ final class Retour
      */
     public static function revenir(array $session, int $index): array
     {
-        unset($session['players'][$index]['parti']);
+        unset($session['players'][$index]['parti'], $session['personneDepuis']); // #532 : plus abandonnée
         $hote = null;
         foreach ($session['players'] as $i => $joueur) {
             if (($session['leader'] ?? null) === $joueur['name']) {
@@ -153,6 +154,9 @@ final class Retour
      */
     public static function suivreAbandon(array $session, ?array $abonnes, int $maintenant): array
     {
+        if ('finished' === ($session['status'] ?? null)) {
+            return [$session, self::RIEN]; // partie finie : gardée (écran de fin), conservation ordinaire
+        }
         if ([] === ($session['players'] ?? [])) {
             return [$session, self::CLORE];
         }

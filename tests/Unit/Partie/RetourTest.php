@@ -105,6 +105,13 @@ final class RetourTest extends TestCase
         $this->assertSame(Retour::NOTER, Retour::suivreAbandon($partie, null, 1040)[1]);
         $this->assertSame(Retour::RIEN, Retour::suivreAbandon(self::partie(), null, 99999)[1], 'hub muet : joueurs sans départ là');
         $this->assertSame(Retour::CLORE, Retour::suivreAbandon(['players' => []], [], 0)[1]);
+        $this->assertSame(Retour::RIEN, Retour::suivreAbandon(['status' => 'finished'] + $partie, [], 99999)[1], 'partie finie : pas suivie');
+    }
+
+    public function testRevenirEffaceLaNoteDAbandon(): void
+    {
+        $partie = Retour::suivreAbandon(self::partie(), [], 1000)[0];
+        $this->assertArrayNotHasKey('personneDepuis', Retour::revenir($partie, 0));
     }
 }
 

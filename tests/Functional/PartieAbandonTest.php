@@ -115,6 +115,20 @@ class PartieAbandonTest extends WebTestCase
         $this->assertArrayNotHasKey('personneDepuis', $etat['body']['session'], 'note interne, jamais publiée');
     }
 
+    /** Retour après plus que le délai sans départ noté : le join réussit et la tâche ne clôt pas la partie reprise. */
+    public function testRepriseJusteAvantLaTacheGardeLaPartie(): void
+    {
+        $this->partieSolo();
+        $t = time();
+        $this->suivre($t - 10 * Retour::DELAI_DEFAUT); // note ancienne : page tuée sans pagehide
+        $etat = $this->post('/api/session/'.rawurlencode($this->groupe).'/join', 'Alice', ['playerName' => 'Alice', 'reprendre' => true]);
+        $this->assertSame(200, $etat['status']);
+        $this->assertArrayNotHasKey('personneDepuis', $this->partie());
+
+        $this->suivre($t); // EventSource pas encore rouverte : hub vide
+        $this->assertNotNull($this->partie(), 'partie reprise : pas close');
+    }
+
     public function testHubMuetSeulsLesDepartsNotesComptent(): void
     {
         $this->partieSolo();

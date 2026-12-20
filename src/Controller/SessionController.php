@@ -950,6 +950,7 @@ class SessionController extends AbstractController
                 return $session;
             }
         }
+        unset($session['personneDepuis']); // #532 : un joueur arrive, la partie n'est plus abandonnée
         $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), $playerName);
 
         return $this->entree($sessionId, $session, $playerName);
