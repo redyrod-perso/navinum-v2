@@ -55,5 +55,5 @@ DevTools, la page n'est pas modifiée).
 | Archives oubliées | `plans/archives.md` | `archives-oubliees` | 1 min |
 | WorldTrip | `plans/worldtrip.md` | `worldtrip` | 1 min |
 
-Échecs attendus (tickets ouverts) : #505 (quiz, reprise après rechargement), #506 (Malle, même joueur dans deux
+Échec attendu (ticket ouvert) : #506 (Malle, même joueur dans deux
 onglets). Échec intermittent connu : #507 (7 différences, téléphone ralenti : le temps réel n'arrive plus chez B).
