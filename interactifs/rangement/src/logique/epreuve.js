@@ -20,6 +20,18 @@ export function lotsDuServeur(lots, caisses) {
 }
 
 /**
+ * Lots du départ d'une partie en ligne (#506) : `undefined` tant que le serveur n'a pas donné l'épreuve (l'hôte passe
+ * en cours avant sa réponse : départ optimiste ; on attend), sinon {@link lotsDuServeur} (null : lots qui ne vont pas
+ * avec les entrepôts, vraie erreur de configuration).
+ * @param {{lots: Array}|null} epreuve - `etat().epreuve` de la partie
+ * @param {number[]} caisses
+ */
+export function lotsDuDepart(epreuve, caisses) {
+    if (!epreuve) return undefined;
+    return lotsDuServeur(epreuve.lots, caisses);
+}
+
+/**
  * Éléments à passer au serveur (`partie.passer`) : ceux des entrepôts déjà réglés dans l'état partagé (tous si la partie
  * est finie) qui ne sont ni trouvés ni passés par le serveur. L'arbitre écrit d'abord la fin de l'entrepôt, puis passe :
  * s'il part entre les deux, le suivant le fait.

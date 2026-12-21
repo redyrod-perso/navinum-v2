@@ -501,6 +501,16 @@ Lecture :
   restaurée du cache de navigation (`pageshow` persistant) revient seule. L'état partagé est relu à la reconnexion.
   Depuis #532 : reprise d'un autre visiteur ignorée, expiration aussi d'après la dernière activité (sans `pagehide`),
   effacée par `api.auth.deconnecter()` / `oublier()`.
+- **Un seul onglet par jeu et par joueur** (#506, librairie 0.75.0, module `multijoueur/Onglet.js`) : la page qui
+  entre dans une partie prend un verrou Web Locks (`navinum:partie:<interactif>:<visiteur>`), gardé jusqu'à sa sortie
+  ou sa fermeture ; dans un autre onglet du même navigateur, le même joueur reçoit `JEU_OUVERT_AILLEURS` (reprise,
+  création, entrée par le code ou par invitation), sans appel au serveur. Constat d'origine : deux onglets ouvrent
+  chacun trois flux temps réel (présence, invitations, partie) ; en HTTP/1.1 (serveur local, `http://`), ces six flux
+  prennent les six connexions que Chrome permet vers un même hôte, et plus aucun appel ne part (le `start` de l'hôte
+  restait en attente : partie démarrée chez lui seul, faux message de configuration dans la Malle, B en salle
+  d'attente). En HTTP/2 (production), pas de blocage, mais le joueur aurait joué en double. Sans Web Locks (cadre
+  isolé, navigateur ancien) : aucune vérification. Un onglet ouvert directement et un autre dans le cadre du portail
+  ont des verrous séparés (stockage partitionné par site) : non couvert.
 - **Sortie pendant le jeu** (#532) : chaque jeu multijoueur a un bouton « Quitter la partie » en cours de partie (Malle
   à ranger, Archives oubliées, 7 différences : outils du jeu ; quiz « Quitter » ; Dévoilement « Abandonner » ; WorldTrip
   « Quitter le groupe » au menu, le voyage continue seul).

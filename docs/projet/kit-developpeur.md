@@ -647,6 +647,18 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange reçoit 
 - Une page restaurée par le bouton « retour » du navigateur revient seule. L'état partagé est relu à la reconnexion ;
   ce que le jeu garde côté serveur (épreuve, informations du joueur) arrive avec l'état de la partie.
 - `partie.quitter()` (bouton « Quitter ») reste **définitif** : pas de retour.
+- **Un seul onglet par jeu et par joueur** (0.75.0, #506) : tant qu'une page est dans une partie, le même joueur qui
+  ouvre le même jeu dans un autre onglet du navigateur n'y entre pas : `reprendre()`, `creer()`, `rejoindre()`,
+  `rejoindreParCode()` et `accepterInvitation()` y lèvent `JEU_OUVERT_AILLEURS` (« Ce jeu est déjà ouvert dans un
+  autre onglet… »), sans aucun appel au serveur. **Affichez ce message** (`erreurs.decrire(e).message`) au lieu de
+  l'accueil : c'est ce que fait déjà un jeu qui montre les erreurs de son démarrage (Malle, Archives) ; les écrans
+  communs (`api.multijoueur.entree`) l'affichent seuls pour leurs actions. L'onglet libéré (partie quittée, page
+  fermée), le joueur entre normalement après un rechargement. Verrou du navigateur (Web Locks) : sans lui (navigateur
+  ancien, cadre isolé, `verrous: null` dans la configuration), rien n'est vérifié.
+- **Départ optimiste de l'hôte** : `partie.demarrer()` passe la page de l'hôte `en_cours` **avant** la réponse du
+  serveur ; `etat().epreuve` (et ses `lots`) n'arrive qu'avec elle. Un jeu qui prépare son départ d'après l'épreuve
+  attend qu'elle soit là (rien à faire tant qu'elle est null) au lieu d'annoncer une erreur de configuration (Malle,
+  `lotsDuDepart()` de `src/logique/epreuve.js`, #506).
 - **Mode borne** (`memoriser: false`) : pas de retour, rien n'est gardé sur l'appareil ; le joueur suivant repart de
   l'accueil.
 - **Exemple** : « Les Archives oubliées » (`interactifs/archives-oubliees/src/main.js`, `demarrer()`, et

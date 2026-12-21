@@ -8,7 +8,7 @@ import {
     entrepotRegle, entrepotSuivant, etatDeDepart, finir, juger, mondeAffiche, PAUSE, planDe, pousser,
     proposer, recaler, revenirAvantBlocage, tirerPlans, voteOuvert, voter,
 } from '../src/logique/equipe.js';
-import { aPasserAuServeur, finParLeServeur, lotsDuServeur } from '../src/logique/epreuve.js';
+import { aPasserAuServeur, finParLeServeur, lotsDuDepart, lotsDuServeur } from '../src/logique/epreuve.js';
 import { DUREE_VOTE } from '../src/logique/entrepot.js';
 import { PLANS } from '../src/logique/plans.js';
 
@@ -237,6 +237,12 @@ test('lots du serveur (#348) : propositions → étiquettes ; refusés s\'ils ne
     assert.equal(lotsDuServeur(serveur, [4, 1]), null, 'autant d\'objets que de caisses');
     assert.equal(lotsDuServeur([{ elements: [4], propositions: null }], [1]), null, 'propositions demandées au serveur');
     assert.equal(lotsDuServeur(undefined, [3]), null, 'partie sans tirage');
+});
+
+test('lots du départ (#506) : pas encore d\'épreuve (départ optimiste de l\'hôte) → on attend, pas d\'erreur de configuration', () => {
+    assert.equal(lotsDuDepart(null, [1]), undefined, 'serveur pas encore répondu');
+    assert.deepEqual(lotsDuDepart({ lots: [{ elements: [7], propositions: ['russie'] }] }, [1]), [{ elements: [7], etiquettes: ['russie'] }]);
+    assert.equal(lotsDuDepart({ lots: [] }, [1]), null, 'épreuve reçue, lots faux : vraie erreur de configuration');
 });
 
 test('objets à passer au serveur : ceux des entrepôts réglés, ni trouvés ni passés (repris par l\'arbitre suivant)', () => {

@@ -914,6 +914,13 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
 - Erreurs : `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `TROP_DE_TENTATIVES` (trop de codes essayés),
   `NON_LEADER`, `PARTIE_DEMARREE` (réglages et exclusion : dans le lobby seulement).
 - `rejoindre(nom, joueur)` reste le chemin des groupes **publics** désignés par leur nom (borne, classe au musée).
+- **Un seul onglet par jeu et par joueur** (0.75.0, #506) : la page qui entre dans une partie prend un verrou du
+  navigateur (Web Locks, `navigator.locks`, nom `navinum:partie:<interactif>:<visiteur>`) et le garde jusqu'à sa
+  sortie (`quitter()`, exclusion, fin du groupe) ou sa fermeture. Dans un autre onglet, le même joueur reçoit
+  `JEU_OUVERT_AILLEURS` de `reprendre()`, `creer()`, `rejoindre()`, `rejoindreParCode()` et `accepterInvitation()`,
+  sans appel au serveur ni flux temps réel ouvert (deux onglets en HTTP/1.1 prenaient sinon toutes les connexions
+  permises vers le serveur). Option de configuration `verrous` (`navigator.locks` par défaut, `null` : aucune
+  vérification, comme sans Web Locks).
 
 - Le jeton de lancement (`api.launch()`) est transmis : le serveur impose le nombre maximum de joueurs du parcours.
 - Temps réel sur le canal **privé** de la partie (jeton remis par le serveur, renouvelé s'il expire), état relu à
@@ -1627,6 +1634,7 @@ Le serveur peut imposer le code : `{ "error": "…", "code": "PARTIE_EN_COURS" }
 | `SESSION_INVALIDE` | nom de groupe invalide | non | `CORRIGER` |
 | `PARTIE_EN_COURS` | partie en cours dans le groupe | oui | `CHOISIR_AUTRE_GROUPE` |
 | `PARTIE_DEMARREE` | la partie a déjà commencé | non | `AUCUNE` |
+| `JEU_OUVERT_AILLEURS` | le même joueur est déjà dans une partie de ce jeu dans un autre onglet (#506) | non | `RECHARGER` |
 | `GROUPE_COMPLET` | groupe complet | non | `CHOISIR_AUTRE_GROUPE` |
 | `NON_LEADER` | action réservée au leader | non | `AUCUNE` |
 | `PROFIL_CACHE` | parties ouvertes : le compte ne se montre pas aux autres visiteurs (#498) | non | `AUCUNE` |
