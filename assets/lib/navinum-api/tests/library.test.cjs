@@ -2688,7 +2688,9 @@ test('multijoueur (#506) : même joueur dans un second onglet : JEU_OUVERT_AILLE
 
     // Premier onglet : dans la partie, il tient le verrou de ce jeu et de ce joueur
     const premier = onglet();
-    await premier.creer('Léa');
+    // Deux entrées en même temps dans la même page (double appui) : pas de JEU_OUVERT_AILLEURS contre elle-même
+    await Promise.all([premier.creer('Léa'), premier.creer('Léa')]);
+    assert.equal(premier.etat().etape, 'lobby');
     assert.deepEqual(await tenus(), ['navinum:partie:i-7:v-Léa']);
 
     // Second onglet, même joueur : ni reprise, ni entrée par le code, ni création ; aucun appel au serveur

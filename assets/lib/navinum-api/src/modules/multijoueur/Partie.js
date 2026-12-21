@@ -346,6 +346,8 @@ export class Partie {
         this.ecouteursEpreuve = [];
         /** Verrou « un seul onglet » tenu pendant la partie (#506) : fonction qui le libère, ou null. @private */
         this.liberationOnglet = null;
+        /** Demande du verrou en cours (#506), partagée par les entrées simultanées. @private */
+        this.priseOnglet = null;
         /** Dernière part reçue (null : jamais lue). @private */
         this.partConnue = null;
         this.minuteursPart = [];
@@ -662,13 +664,19 @@ export class Partie {
      */
     async dansCetOnglet(action) {
         if (!this.liberationOnglet) {
-            const contexte = this.api.contexte && this.api.contexte.interactif;
-            const interactif = this.entree('').interactif || (contexte && contexte.id) || null;
-            const liberer = await prendreOnglet(nomDuVerrou(interactif, this.visiteurId()), this.api.config.verrous);
+            // Deux entrées en même temps dans cette page (double appui) : une seule demande du verrou, partagée
+            if (!this.priseOnglet) {
+                const contexte = this.api.contexte && this.api.contexte.interactif;
+                const interactif = this.entree('').interactif || (contexte && contexte.id) || null;
+                this.priseOnglet = prendreOnglet(nomDuVerrou(interactif, this.visiteurId()), this.api.config.verrous)
+                    .finally(() => { this.priseOnglet = null; });
+            }
+            const liberer = await this.priseOnglet;
             if (!liberer) throw erreurs.creer('JEU_OUVERT_AILLEURS');
-            // Une entrée concurrente a pris le verrou pendant l'attente : on garde le sien
-            if (this.liberationOnglet) liberer();
-            else this.liberationOnglet = liberer;
+            if (this.liberationOnglet !== liberer) {
+                if (this.liberationOnglet) this.liberationOnglet();
+                this.liberationOnglet = liberer;
+            }
         }
         try {
             return await action();
