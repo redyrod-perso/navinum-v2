@@ -57,3 +57,5 @@ DevTools, la page n'est pas modifiée).
 
 Échec attendu (ticket ouvert) : #506 (Malle, même joueur dans deux
 onglets). Échec intermittent connu : #507 (7 différences, téléphone ralenti : le temps réel n'arrive plus chez B).
+
+Échecs attendus (tickets ouverts) : #505 (quiz, reprise après rechargement). Échec intermittent connu : #507 (7 différences, téléphone ralenti : le temps réel n'arrive plus chez B).

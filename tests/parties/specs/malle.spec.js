@@ -65,8 +65,7 @@ test('l\'arbitre (A) ferme sa page : B prend la main, l\'entrepôt se termine qu
 });
 
 test('le même joueur dans deux onglets : ni blocage, ni partie cassée', async ({ browser }, testInfo) => {
-    // Le départ échoue (faux message de configuration, B bloqué en salle d'attente) : échec attendu jusqu'à #506
-    test.fail(true, '#506 : même joueur dans deux onglets');
+    // #506 : un seul onglet par jeu et par joueur ; le second dit clairement que le jeu est ouvert ailleurs
     const { a, b } = await ensemble(browser, testInfo);
     // A ouvre le jeu une seconde fois, dans un autre onglet du même navigateur (même joueur)
     const onglet = { ...a, page: await a.context.newPage(), erreurs: [] };
@@ -78,6 +77,7 @@ test('le même joueur dans deux onglets : ni blocage, ni partie cassée', async 
     const texte = (await onglet.page.locator('body').innerText()).replace(/\s+/g, ' ');
     await mesurer(testInfo, 'second onglet', texte.slice(0, 120), { unite: '' });
     expect(texte, 'second onglet bloqué en préparation').not.toMatch(/Préparation de l.entrepôt/);
+    expect(texte, 'second onglet : message clair').toMatch(/déjà ouvert dans un autre onglet/);
     // La partie des deux autres pages continue jusqu'à la fin
     await expect(scoreFinal(a.page)).toBeVisible({ timeout: 60_000 });
     await expect(scoreFinal(b.page)).toBeVisible({ timeout: 10_000 });

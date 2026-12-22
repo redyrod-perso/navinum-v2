@@ -6,6 +6,7 @@ import { Groupes } from './Groupes.js';
 import { Invitations } from './Invitations.js';
 import { arbitre, equipe, Positions, presentsDe } from './Equipe.js';
 import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
+import { nomDuVerrou, prendreOnglet } from './Onglet.js';
 
 /**
  * Joueur d'une partie.
@@ -343,6 +344,10 @@ export class Partie {
         this.ecouteursAttente = [];
         /** Écouteurs des nouvelles épreuves (#467, {@link Partie#onEpreuve}). @private */
         this.ecouteursEpreuve = [];
+        /** Verrou « un seul onglet » tenu pendant la partie (#506) : fonction qui le libère, ou null. @private */
+        this.liberationOnglet = null;
+        /** Demande du verrou en cours (#506), partagée par les entrées simultanées. @private */
+        this.priseOnglet = null;
         /** Dernière part reçue (null : jamais lue). @private */
         this.partConnue = null;
         this.minuteursPart = [];
@@ -406,7 +411,7 @@ export class Partie {
      * @param {string} nom - Nom du joueur
      * @returns {Promise<EtatPartie>}
      * @throws {NavinumAPIError} `VALIDATION`, `NON_IDENTIFIE`, `NOM_DEJA_PRIS`, `GROUPE_COMPLET`, `PARTIE_EN_COURS`,
-     *         `RESEAU`… (module d'erreurs)
+     *         `JEU_OUVERT_AILLEURS` (#506 : ce joueur joue déjà à ce jeu dans un autre onglet), `RESEAU`… (module d'erreurs)
      */
     async rejoindre(groupe, nom) {
         const g = typeof groupe === 'string' ? groupe.trim() : '';
@@ -416,16 +421,18 @@ export class Partie {
         if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifiez-vous pour jouer en groupe.');
         if (this.courant.etape !== 'hors') await this.quitter();
 
-        await this.api.multijoueur.groupes.trouverOuCreer(g);
-        const entree = this.entree(n);
-        let data;
-        try {
-            data = await this.api.sessions.join(g, entree, this.joueur());
-        } catch (error) {
-            if (!(error instanceof NotFoundError)) throw error;
-            data = await this.api.sessions.create({ ...entree, sessionId: g, rfidGroupeName: g }, this.joueur());
-        }
-        return this.entrer(data, n, g);
+        return this.dansCetOnglet(async () => {
+            await this.api.multijoueur.groupes.trouverOuCreer(g);
+            const entree = this.entree(n);
+            let data;
+            try {
+                data = await this.api.sessions.join(g, entree, this.joueur());
+            } catch (error) {
+                if (!(error instanceof NotFoundError)) throw error;
+                data = await this.api.sessions.create({ ...entree, sessionId: g, rfidGroupeName: g }, this.joueur());
+            }
+            return this.entrer(data, n, g);
+        });
     }
 
     /**
@@ -443,7 +450,8 @@ export class Partie {
      * @param {string} [options.nomGroupe] - Nom du groupe (généré sinon, ex. « Les Castors curieux »)
      * @param {Object} [options.options] - Options du groupe, réglées tout de suite (voir {@link Partie#regler})
      * @returns {Promise<EtatPartie>}
-     * @throws {NavinumAPIError} `VALIDATION`, `NON_IDENTIFIE`, `SESSION_INVALIDE` (nom de groupe), `RESEAU`…
+     * @throws {NavinumAPIError} `VALIDATION`, `NON_IDENTIFIE`, `SESSION_INVALIDE` (nom de groupe), `JEU_OUVERT_AILLEURS`,
+     *         `RESEAU`…
      *
      * @example
      * const etat = await partie.creer('Léa');               // groupe privé, nom généré
@@ -458,11 +466,13 @@ export class Partie {
         const prive = options.prive !== false;
         const nomGroupe = typeof options.nomGroupe === 'string' && options.nomGroupe.trim() ? options.nomGroupe.trim() : undefined;
         // Un groupe public nommé reste visible dans la liste des groupes ; un groupe privé n'y apparaît jamais
-        if (!prive && nomGroupe) await this.api.multijoueur.groupes.trouverOuCreer(nomGroupe);
-        const data = await this.api.sessions.create({
-            ...this.entree(n), prive, ...(nomGroupe ? { nom: nomGroupe } : {}), ...(!prive && nomGroupe ? { rfidGroupeName: nomGroupe } : {}),
-        }, this.joueur());
-        const etat = this.entrer(data, n, data && data.sessionId);
+        const etat = await this.dansCetOnglet(async () => {
+            if (!prive && nomGroupe) await this.api.multijoueur.groupes.trouverOuCreer(nomGroupe);
+            const data = await this.api.sessions.create({
+                ...this.entree(n), prive, ...(nomGroupe ? { nom: nomGroupe } : {}), ...(!prive && nomGroupe ? { rfidGroupeName: nomGroupe } : {}),
+            }, this.joueur());
+            return this.entrer(data, n, data && data.sessionId);
+        });
         if (options.options && typeof options.options === 'object') return this.regler({ options: options.options });
         return etat;
     }
@@ -475,7 +485,7 @@ export class Partie {
      * @param {string} nom - Nom du joueur
      * @returns {Promise<EtatPartie>}
      * @throws {NavinumAPIError} `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `GROUPE_COMPLET`, `PARTIE_EN_COURS`,
-     *         `NOM_DEJA_PRIS`, `TROP_DE_TENTATIVES`, `NON_IDENTIFIE`, `VALIDATION`…
+     *         `JEU_OUVERT_AILLEURS`, `NOM_DEJA_PRIS`, `TROP_DE_TENTATIVES`, `NON_IDENTIFIE`, `VALIDATION`…
      */
     async rejoindreParCode(code, nom) {
         const c = typeof code === 'string' ? code.trim() : '';
@@ -485,8 +495,10 @@ export class Partie {
         if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifiez-vous pour jouer en groupe.');
         if (this.courant.etape !== 'hors') await this.quitter();
 
-        const data = await this.api.sessions.rejoindreParCode(c, this.entree(n), this.joueur());
-        return this.entrer(data, n, data && data.sessionId);
+        return this.dansCetOnglet(async () => {
+            const data = await this.api.sessions.rejoindreParCode(c, this.entree(n), this.joueur());
+            return this.entrer(data, n, data && data.sessionId);
+        });
     }
 
     /**
@@ -503,8 +515,12 @@ export class Partie {
      * dernière activité notée** (toutes les 30 s au plus tant que la page est ouverte : un téléphone qui tue la page
      * sans `pagehide` n'empêche plus l'expiration). `api.auth.deconnecter()` et `oublier()` l'effacent aussi.
      *
+     * Un seul onglet par jeu et par joueur (#506) : si la partie est déjà jouée dans un autre onglet de ce navigateur,
+     * `JEU_OUVERT_AILLEURS` est levée (à afficher : « Ce jeu est déjà ouvert dans un autre onglet… ») et la reprise est
+     * gardée pour cet onglet-là.
+     *
      * @returns {Promise<EtatPartie|null>} L'état de la partie retrouvée (lobby ou en cours), ou null
-     * @throws {NavinumAPIError} `RESEAU`, `TROP_DE_TENTATIVES`…
+     * @throws {NavinumAPIError} `JEU_OUVERT_AILLEURS`, `RESEAU`, `TROP_DE_TENTATIVES`…
      *
      * @example
      * await api.auth.exigerJoueur();
@@ -523,15 +539,18 @@ export class Partie {
         const contexte = this.api.contexte && this.api.contexte.interactif;
         const interactif = this.entree(r.nom).interactif || (contexte && contexte.id) || null;
         if (interactif !== (r.interactif || null)) return null;
-        let data;
-        try {
-            data = await this.api.sessions.rejoindreParCode(r.code, { ...this.entree(r.nom), reprendre: true }, this.joueur());
-        } catch (error) {
-            if (!erreurs.est(error, 'SESSION_INTROUVABLE', 'PARTIE_EN_COURS', 'EXCLU', 'GROUPE_COMPLET', 'NOM_DEJA_PRIS', 'NON_IDENTIFIE')) throw error;
-            this.reprise.effacer();
-            return null;
-        }
-        return this.entrer(data, r.nom, data && data.sessionId);
+        // Partie déjà jouée dans un autre onglet (#506) : JEU_OUVERT_AILLEURS, la reprise y reste
+        return this.dansCetOnglet(async () => {
+            let data;
+            try {
+                data = await this.api.sessions.rejoindreParCode(r.code, { ...this.entree(r.nom), reprendre: true }, this.joueur());
+            } catch (error) {
+                if (!erreurs.est(error, 'SESSION_INTROUVABLE', 'PARTIE_EN_COURS', 'EXCLU', 'GROUPE_COMPLET', 'NOM_DEJA_PRIS', 'NON_IDENTIFIE')) throw error;
+                this.reprise.effacer();
+                return null;
+            }
+            return this.entrer(data, r.nom, data && data.sessionId);
+        });
     }
 
     /**
@@ -561,7 +580,8 @@ export class Partie {
      * @param {string} id - Identifiant de l'invitation (`invitation.id`)
      * @param {string} nom - Nom du joueur
      * @returns {Promise<EtatPartie>}
-     * @throws {NavinumAPIError} `INVITATION_INTROUVABLE` (expirée, annulée au lancement), `NOM_DEJA_PRIS`, `EXCLU`…
+     * @throws {NavinumAPIError} `INVITATION_INTROUVABLE` (expirée, annulée au lancement), `NOM_DEJA_PRIS`, `EXCLU`,
+     *         `JEU_OUVERT_AILLEURS`…
      */
     async accepterInvitation(id, nom) {
         const n = typeof nom === 'string' ? nom.trim() : '';
@@ -570,8 +590,10 @@ export class Partie {
         if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifiez-vous pour jouer en groupe.');
         if (this.courant.etape !== 'hors') await this.quitter();
 
-        const data = await this.api.sessions.accepterInvitation(id, { playerName: n }, { visiteurToken: this.jeton() });
-        return this.entrer(data, n, data && data.sessionId);
+        return this.dansCetOnglet(async () => {
+            const data = await this.api.sessions.accepterInvitation(id, { playerName: n }, { visiteurToken: this.jeton() });
+            return this.entrer(data, n, data && data.sessionId);
+        });
     }
 
     /**
@@ -628,6 +650,46 @@ export class Partie {
         url.searchParams.set(PARAM_INVITATION, this.courant.code);
         url.hash = '';
         return url.toString();
+    }
+
+    /**
+     * Un seul onglet par jeu et par joueur (#506, module `Onglet`) : prend le verrou de ce jeu et de ce visiteur, puis
+     * fait l'entrée `action`. Le verrou reste pris tant que la page est dans la partie (libéré par la sortie, ou par la
+     * fermeture de la page) ; il est rendu tout de suite si l'entrée échoue ou ne mène à aucune partie.
+     * @param {function(): Promise<*>} action
+     * @returns {Promise<*>}
+     * @throws {NavinumAPIError} `JEU_OUVERT_AILLEURS` : le même joueur est déjà dans une partie de ce jeu, dans un autre
+     *         onglet de ce navigateur
+     * @private
+     */
+    async dansCetOnglet(action) {
+        if (!this.liberationOnglet) {
+            // Deux entrées en même temps dans cette page (double appui) : une seule demande du verrou, partagée
+            if (!this.priseOnglet) {
+                const contexte = this.api.contexte && this.api.contexte.interactif;
+                const interactif = this.entree('').interactif || (contexte && contexte.id) || null;
+                this.priseOnglet = prendreOnglet(nomDuVerrou(interactif, this.visiteurId()), this.api.config.verrous)
+                    .finally(() => { this.priseOnglet = null; });
+            }
+            const liberer = await this.priseOnglet;
+            if (!liberer) throw erreurs.creer('JEU_OUVERT_AILLEURS');
+            if (this.liberationOnglet !== liberer) {
+                if (this.liberationOnglet) this.liberationOnglet();
+                this.liberationOnglet = liberer;
+            }
+        }
+        try {
+            return await action();
+        } finally {
+            if (this.courant.etape === 'hors') this.libererOnglet();
+        }
+    }
+
+    /** Rend le verrou « un seul onglet » (#506), s'il est tenu. @private */
+    libererOnglet() {
+        const liberer = this.liberationOnglet;
+        this.liberationOnglet = null;
+        if (liberer) liberer();
     }
 
     /**
@@ -1418,6 +1480,7 @@ export class Partie {
         this.arrets.splice(0).forEach(arret => { try { arret(); } catch (e) { /* déjà arrêté */ } });
         this.retrait = false;
         this.changer({ ...ETAT_INITIAL, ...suite });
+        this.libererOnglet();
     }
 
     /**

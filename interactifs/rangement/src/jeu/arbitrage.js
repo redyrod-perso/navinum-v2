@@ -6,7 +6,7 @@
 import { el } from '../affichage/dom.js';
 import { orphelins, presentsDuVote, tacheDeLArbitre } from '../logique/arbitrage.js';
 import { estArbitre } from '../reseau/equipe.js';
-import { aPasserAuServeur, lotsDuServeur } from '../logique/epreuve.js';
+import { aPasserAuServeur, lotsDuDepart } from '../logique/epreuve.js';
 import {
     Abandon, cloreVote, enAttenteDeVerdict, etatDeDepart, finir, planDe, PREPARATION, tirerPlans,
 } from '../logique/equipe.js';
@@ -68,10 +68,13 @@ async function passerAuServeur(rangs) {
 async function ecrireDepart() {
     await etat.plansPrets;
     const r = etat.reglages;
+    // Objets tirés par le serveur au démarrage (lots et bonnes zones mélangées) ; à l'entraînement, par le jeu.
+    // Départ optimiste de l'hôte (#506) : tant que le serveur n'a pas répondu, pas de lots ; on attend le battement
+    // suivant au lieu d'annoncer une fausse erreur de configuration.
+    const lots = etat.entrainement ? tirerLots(etat.objets, r.caisses) : lotsDuDepart(epreuve(), r.caisses);
+    if (lots === undefined) return;
     // Seul avec le bot (#360) : on ne pousse jamais à deux, les caisses lourdes deviennent ordinaires
     const plans = tirerPlans(etat.bibliotheque, r.difficultes, r.tempsLimite, Math.random, { allege: joueurs().some(j => j.bot) });
-    // Objets tirés par le serveur au démarrage (lots et bonnes zones mélangées) ; à l'entraînement, par le jeu
-    const lots = etat.entrainement ? tirerLots(etat.objets, r.caisses) : lotsDuServeur(epreuve()?.lots, r.caisses);
     if (plans.some(p => !p) || !lots) {
         afficher(el('p', { class: 'nv-alerte nv-alerte--erreur', role: 'alert' }, etat.entrainement
             ? 'Pas assez de plans ou d\'objets dans le thème pour cette partie.'

@@ -12,6 +12,11 @@ const path = require('node:path');
 
 const NavinumAPI = require(path.join(__dirname, '..', 'dist', 'navinum-api.js'));
 
+// Verrous « un seul onglet » (#506) : les Web Locks de Node sont communs à tout le processus (comme un seul navigateur
+// pour tous les tests). Retirés ici ; seul le test qui les vérifie les reprend (`VERROUS_DU_NAVIGATEUR`).
+const VERROUS_DU_NAVIGATEUR = globalThis.navigator && globalThis.navigator.locks;
+if (globalThis.navigator) Object.defineProperty(globalThis.navigator, 'locks', { value: undefined, configurable: true });
+
 // --- Doubles de test ---------------------------------------------------------------------------
 
 /** fetch simulé : routes "METHODE chemin" → { status, body, contentType } ou fonction(requête). */
@@ -2765,6 +2770,60 @@ test('multijoueur (#276) : rien à reprendre → null (délai passé, refus du s
     borne.auth.memoriser = false;
     await borne.multijoueur.partie({ interactif: 'i-7' }).creer('Léa');
     assert.equal(stockage.getItem('navinum.partie'), null);
+});
+
+test('multijoueur (#506) : même joueur dans un second onglet : JEU_OUVERT_AILLEURS, sans appel ; libre après la sortie', async () => {
+    const { etat, routes, code } = serveurRetour();
+    const stockage = memoryStorage(); // même navigateur : même stockage, mêmes verrous (Web Locks de Node)
+    const verrous = VERROUS_DU_NAVIGATEUR;
+    const tenus = async () => (await verrous.query()).held.filter((v) => v.name.startsWith('navinum:partie:')).map((v) => v.name);
+    const onglet = () => connecter(makeApi(routes, { storage: stockage, verrous }), 'Léa').multijoueur.partie({ interactif: 'i-7' });
+
+    // Premier onglet : dans la partie, il tient le verrou de ce jeu et de ce joueur
+    const premier = onglet();
+    // Deux entrées en même temps dans la même page (double appui) : pas de JEU_OUVERT_AILLEURS contre elle-même
+    await Promise.all([premier.creer('Léa'), premier.creer('Léa')]);
+    assert.equal(premier.etat().etape, 'lobby');
+    assert.deepEqual(await tenus(), ['navinum:partie:i-7:v-Léa']);
+
+    // Second onglet, même joueur : ni reprise, ni entrée par le code, ni création ; aucun appel au serveur
+    const second = onglet();
+    const ouvert = (e) => e.code === 'JEU_OUVERT_AILLEURS' && /autre onglet/.test(e.message);
+    await assert.rejects(second.reprendre(), ouvert);
+    await assert.rejects(second.rejoindreParCode(code, 'Léa'), ouvert);
+    await assert.rejects(second.creer('Léa'), ouvert);
+    assert.equal(etat.retours.length, 0, 'aucun join envoyé');
+    assert.equal(second.etat().etape, 'hors');
+    assert.notEqual(stockage.getItem('navinum.partie'), null, 'la reprise reste au premier onglet');
+
+    // Un autre joueur du même navigateur n'est pas gêné (verrou propre au visiteur)
+    const tom = connecter(makeApi(routes, { storage: memoryStorage(), verrous }), 'Tom').multijoueur.partie({ interactif: 'i-7' });
+    await tom.rejoindreParCode(code, 'Tom');
+    assert.equal(tom.etat().etape, 'lobby');
+    await tom.quitter();
+
+    // Le premier onglet quitte : le second peut entrer à son tour
+    await premier.quitter();
+    assert.deepEqual(await tenus(), []);
+    await second.rejoindreParCode(code, 'Léa');
+    assert.equal(second.etat().etape, 'lobby');
+    assert.deepEqual(await tenus(), ['navinum:partie:i-7:v-Léa']);
+    await second.quitter();
+
+    // Entrée refusée par le serveur : le verrou est rendu tout de suite
+    etat.refus = 'PARTIE_EN_COURS';
+    await assert.rejects(onglet().rejoindreParCode(code, 'Léa'), (e) => e.code === 'PARTIE_EN_COURS');
+    assert.deepEqual(await tenus(), []);
+    etat.refus = null;
+
+    // Sans Web Locks, ou Web Locks refusés (cadre isolé) : rien n'est vérifié, l'entrée se fait comme avant
+    const refuses = { request: () => Promise.reject(Object.assign(new Error('refusé'), { name: 'SecurityError' })) };
+    for (const v of [null, refuses]) {
+        const p = connecter(makeApi(routes, { storage: memoryStorage(), verrous: v }), 'Léa').multijoueur.partie({ interactif: 'i-7' });
+        await p.rejoindreParCode(code, 'Léa');
+        assert.equal(p.etat().etape, 'lobby');
+        await p.quitter();
+    }
 });
 
 test('multijoueur (#532) : reprise liée au visiteur, expirée sans pagehide (dernière activité), effacée à la déconnexion', async () => {

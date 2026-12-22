@@ -29,6 +29,21 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   appel réseau ; les écouteurs `onChange` sont prévenus.
 - Thème : composant `nv-popin-profil`.
 
+## [0.75.0] - 2026-12-21
+
+### Added
+- **Un seul onglet par jeu et par joueur** (#506) : la page qui entre dans une partie (`reprendre`, `creer`,
+  `rejoindre`, `rejoindreParCode`, `accepterInvitation`) prend un verrou du navigateur (Web Locks) propre au jeu et au
+  visiteur, gardé jusqu'à la sortie ou la fermeture de la page. Le même joueur dans un autre onglet reçoit le nouveau
+  code d'erreur **`JEU_OUVERT_AILLEURS`** (« Ce jeu est déjà ouvert dans un autre onglet… »), sans appel au serveur.
+  Option de configuration `verrous` (`navigator.locks` par défaut ; `null` : aucune vérification).
+
+### Fixed
+- **Même joueur dans deux onglets : plus aucun appel ne partait** (#506) : chaque onglet ouvrait trois flux temps
+  réel ; en HTTP/1.1, deux onglets prenaient les six connexions permises vers le serveur et le démarrage de la partie
+  restait en attente (partie lancée chez l'hôte seul, les autres en salle d'attente). Le second onglet n'entre plus
+  dans la partie et n'ouvre pas ses flux.
+
 ## [0.74.0] - 2026-12-20
 
 ### Added
