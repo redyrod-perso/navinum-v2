@@ -1677,7 +1677,7 @@ les missions (#557) viennent ensuite.
   ferait un quartier plus lourd que tous ceux de Marseille.
 - **Garonne** : quais 3 à 4 m au-dessus de l'eau, seize grands voiliers au mouillage en aval du pont (couleur de l'eau :
   partie 2/8).
-- **Pont de pierre** praticable d'une rive à l'autre (17 arches, 14,6 m de large), dessin provisoire (#553).
+- **Pont de pierre** praticable d'une rive à l'autre (17 arches, 14,6 m de large), redessiné par la partie 3/8 (#553).
 - **Moteur du jeu : rien** (`src/logique/`, `src/scene/` : commentaires seulement) ; `tests/bordeaux.test.js` vérifie
   qu'aucun nom de Bordeaux n'y entre.
 - **Tests** (`tests/bordeaux.test.js`, terrains écrits par Python depuis l'extrait versionné, donc joués aussi en CI) :
@@ -1726,7 +1726,7 @@ un dessin plausible, à ne jamais présenter comme un fait dans un texte du jeu.
   Trois Grâces (1869) place de la Bourse ; aux Quinconces, en terre battue, promenades plantées et statues de Montaigne et
   de Montesquieu.
 - **Pour la suite** : `rails` d'id `tramway` porte le tracé des Quinconces à Saint-Michel par le pont (#555) ; les navires à
-  quai sont dans `bateaux.json`, clé `amarres` (#558) ; le pont garde son dessin provisoire (#553).
+  quai sont dans `bateaux.json`, clé `amarres` (#558).
 - **Eau limoneuse** : `couleurs.eauPropre: true` dans le plan ; le thème du musée ne la rend plus turquoise. C'est le seul
   changement du moteur du jeu (`src/scene/monde.js`). Marseille : mêmes octets.
 - **Tests** (`tests/bordeaux.test.js`) : sources et `provisoire` de chaque règle, 906 m, 100 m et 207 m, bâtiments ôtés et
@@ -1755,3 +1755,52 @@ Mesures du 22/12 (`outils/mesure/parcours.mjs --scene bordeaux --angle gl --mesu
 | Idem, partie 2 | 30 | 2,1 à 4,6 ms | 1,6 à 1,9 ms | 43 à 74 | 28 à 127 k | 38 Mo |
 | Portrait 375 × 812, basse, partie 1 | 30 | 1,8 à 3,9 ms | 1,1 à 1,4 ms | 40 à 62 | 33 à 103 k | 38 Mo |
 | Idem, partie 2 | 30 | 1,7 à 3,9 ms | 1,6 à 1,8 ms | 41 à 60 | 37 à 103 k | 38 Mo |
+
+## Lot 8, partie 3/8 : Bordeaux, monuments faits à la main (1) (#553)
+
+Cinq monuments dessinés à la main, dans leur état de 1880, à la place des volumes de l'IGN : **un script chacun** dans
+`outils/blender/monuments/`, nommé par la section `monuments` de `outils/ign/bordeaux/1880.json` (sources, emprises, ce qui
+est `provisoire`). Le vocabulaire classique qu'ils partagent (colonnes, frontons, balustrades, croisées, combles brisés,
+statues) est dans `ordonnance.py`.
+
+- **Place de la Bourse** : hôtel de la Bourse, hôtel des Fermes et pavillon central ; arcades, deux étages sous pilastres,
+  corniche, balustrade, combles d'ardoise ; pavillons à fronton et lanternon.
+- **Grand-Théâtre** : douze colonnes corinthiennes, douze statues de 2,3 m, degrés de 1848, galeries latérales.
+- **Colonnes rostrales** : 21 m, quatre proues chacune, la Navigation au nord et le Commerce au sud.
+- **Porte Cailhau** : 35 m, montrée restaurée ; **on passe dessous à pied**.
+- **Pont de pierre** : dix-sept arches de brique à bandeaux de pierre, médaillons, corniche à modillons, candélabres, et les
+  deux pavillons de l'octroi, démolis en 1954.
+- **Dessin plausible** (`provisoire`, à ne jamais présenter comme un fait) : sujets des frontons et façades arrière de la
+  Bourse, combles et arrière du théâtre, sens des proues et matière des statues des colonnes, bout du pont où se trouvait
+  l'octroi (placé côté Bastide).
+- **Chaîne** : `reparti` range un monument étendu case par case ; `pont` lui confie un pont de `ponts`. Marseille : mêmes
+  octets. Moteur du jeu, socle et librairie : rien.
+- **Tests** (`tests/bordeaux.test.js`, sans Blender) : sources, aucun bâtiment gardé sous un monument, pièces infranchissables,
+  passage sous la porte Cailhau, accès aux monuments depuis le quai, faces valides, textures déclarées, hauteurs, douze
+  colonnes et douze statues, dix-sept arches, budget de triangles. Manifeste **0.44.0**.
+
+| Monument | Triangles, détaillé | Triangles, allégé |
+|---|---|---|
+| Place de la Bourse | 24 568 | 400 |
+| Grand-Théâtre | 11 352 | 174 |
+| Colonnes rostrales | 4 064 | 84 |
+| Porte Cailhau | 2 891 | 132 |
+| Pont de pierre et octroi | 10 826 | 2 638 |
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` Le cœur du port | 9,3 Mo | 2,2 Mo | 97 Ko (1 758 obstacles) |
+| `q2` Les Chartrons | 3,6 Mo | 1,1 Mo | 50 Ko (834 obstacles) |
+| `q3` Saint-Michel et le pont | 10,5 Mo | 3,3 Mo | 121 Ko (2 763 obstacles) |
+| `q4` La Bastide | 4,8 Mo | 1,3 Mo | 88 Ko (816 obstacles) |
+| `q5` Saint-André | 2,5 Mo | 0,7 Mo | 29 Ko (588 obstacles) |
+
+En tout 39,8 Mo publiés (partie 2 : 35,9 Mo). Quartier le plus lourd : 10,5 Mo, contre 11,7 Mo à Marseille.
+
+Mesures du 22/12, mêmes conditions que la partie 2 (un vrai téléphone reste à essayer) : la fluidité ne bouge pas.
+
+| Série | i/s | Carte graphique | Processeur | Appels | Triangles | Textures |
+|---|---|---|---|---|---|---|
+| Ordinateur 1920 × 1080, haute | 60 | 8,2 à 12,1 ms | 5,3 à 9,5 ms | 215 à 445 | 279 à 522 k | 83 Mo |
+| Téléphone approché 812 × 375, basse | 30 | 2,3 à 5,0 ms | 1,4 à 1,9 ms | 45 à 95 | 31 à 162 k | 42 Mo |
+| Portrait 375 × 812, basse | 30 | 1,9 à 4,0 ms | 1,5 à 1,9 ms | 44 à 72 | 42 à 130 k | 42 Mo |

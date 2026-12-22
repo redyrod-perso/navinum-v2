@@ -1,5 +1,5 @@
 {
-  "description": "Retouches de « Bordeaux vers 1880 » : seule source des écarts à l'IGN d'aujourd'hui (format : outils/ign/retouches.py). #551 : le pont de pierre, praticable. #552 : quais, cales et berges de 1880, rive des Queyries, bâti postérieur ôté, rails du tramway, arbres des Quinconces, abords de la gare d'Orléans, passerelle de chemin de fer. Monuments faits à la main : #553 et #554.",
+  "description": "Retouches de « Bordeaux vers 1880 » : seule source des écarts à l'IGN d'aujourd'hui (format : outils/ign/retouches.py). #551 : le pont de pierre, praticable. #552 : quais, cales et berges de 1880, rive des Queyries, bâti postérieur ôté, rails du tramway, arbres des Quinconces, abords de la gare d'Orléans, passerelle de chemin de fer. #553 : place de la Bourse, Grand-Théâtre, colonnes rostrales, porte Cailhau et pont de pierre faits à la main. #554 : les suivants.",
   "sources": {
     "ign": {"titre": "BD TOPO et RGE ALTI", "auteur": "IGN", "date": "2026", "lien": "https://geoservices.ign.fr/", "licence": "Licence Ouverte Etalab 2.0"},
     "etat-major": {"titre": "Carte de l'état-major (1820-1866), minute au 1:40 000", "auteur": "Dépôt de la Guerre, diffusée par l'IGN", "date": "1820-1866 ; la passerelle de 1860 y figure", "lien": "https://remonterletemps.ign.fr/", "licence": "Licence Ouverte Etalab 2.0 (référence seulement, aucune image copiée)"},
@@ -12,7 +12,17 @@
     "gare-bastide": {"titre": "Gare de Bordeaux-Bastide", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#549, #552)", "lien": "https://fr.wikipedia.org/wiki/Gare_de_Bordeaux-Bastide", "licence": "CC BY-SA 4.0 (faits seulement)"},
     "tramway": {"titre": "Ancien tramway de Bordeaux", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#549, #552)", "lien": "https://fr.wikipedia.org/wiki/Ancien_tramway_de_Bordeaux", "licence": "CC BY-SA 4.0 (faits seulement)"},
     "lalanne": {"titre": "Bordeaux, vue des quais (eau-forte)", "auteur": "Maxime Lalanne", "date": "1873", "lien": "https://commons.wikimedia.org/wiki/File:Bordeaux_(NYPL_b14945259-ps_prn_cd10_145).jpg", "licence": "Domaine public (référence seulement, aucune image copiée)"},
-    "smith": {"titre": "Tramway devant les Quinconces par temps de pluie (peinture)", "auteur": "Alfred Smith", "date": "1880 d'après Wikimedia Commons", "lien": "https://commons.wikimedia.org/wiki/File:Alfred_Smith_-_Tramway_devant_les_Quinconces_par_temps_de_pluie.jpg", "licence": "Domaine public (référence seulement, aucune image copiée)"}
+    "smith": {"titre": "Tramway devant les Quinconces par temps de pluie (peinture)", "auteur": "Alfred Smith", "date": "1880 d'après Wikimedia Commons", "lien": "https://commons.wikimedia.org/wiki/File:Alfred_Smith_-_Tramway_devant_les_Quinconces_par_temps_de_pluie.jpg", "licence": "Domaine public (référence seulement, aucune image copiée)"},
+    "bourse": {"titre": "Place de la Bourse (Bordeaux)", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#549, #553)", "lien": "https://fr.wikipedia.org/wiki/Place_de_la_Bourse_(Bordeaux)", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "theatre": {"titre": "Grand Théâtre de Bordeaux", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#549, #553)", "lien": "https://fr.wikipedia.org/wiki/Grand_Th%C3%A9%C3%A2tre_de_Bordeaux", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "cailhau": {"titre": "Porte Cailhau", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#549, #553)", "lien": "https://fr.wikipedia.org/wiki/Porte_Cailhau", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "bourse-photo": {"titre": "La place de la Bourse et la rade (photographie, fonds du baron Bertrand)", "auteur": "Société de géographie, BnF", "date": "1865-1881", "lien": "https://commons.wikimedia.org/wiki/File:496_phot._en_6_albums,_don_du_baron_Bertrand_en_1894_-_btv1b8594569r_(0178_of_1046).jpg", "licence": "Domaine public (référence seulement, aucune image copiée)"},
+    "bourse-1900": {"titre": "La place de la Bourse à Bordeaux (photographie)", "auteur": "anonyme", "date": "1900", "lien": "https://commons.wikimedia.org/wiki/File:La_place_de_Bourse_%C3%A0_Bordeaux_en_1900.jpg", "licence": "Domaine public (référence seulement, aucune image copiée)"},
+    "theatre-photo": {"titre": "Le Grand-Théâtre (photographie, fonds du baron Bertrand)", "auteur": "Société de géographie, BnF", "date": "1865-1881", "lien": "https://commons.wikimedia.org/wiki/File:496_phot._en_6_albums,_don_du_baron_Bertrand_en_1894_-_btv1b8594569r_(0188_of_1046).jpg", "licence": "Domaine public (référence seulement, aucune image copiée)"},
+    "pont-photo": {"titre": "Le pont, vue prise de La Bastide (photographie, fonds du baron Bertrand)", "auteur": "Société de géographie, BnF", "date": "1865-1881", "lien": "https://commons.wikimedia.org/wiki/File:496_phot._en_6_albums,_don_du_baron_Bertrand_en_1894_-_btv1b8594569r_(0180_of_1046).jpg", "licence": "Domaine public (référence seulement, aucune image copiée)"},
+    "octroi": {"titre": "Octroi du pont de Bordeaux (maquette du musée d'Aquitaine)", "auteur": "Wikimedia Commons", "date": "bâtiment démoli en 1954", "lien": "https://commons.wikimedia.org/wiki/File:Mus%C3%A9e_d%27Aquitaine_-_Octroi_du_pont_de_Bordeaux_01.jpg", "licence": "photographie sous licence libre (référence seulement, aucune image copiée)"},
+    "rostrales-photo": {"titre": "Bordeaux. Colonnes rostrales (photographie)", "auteur": "bibliothèque municipale de Pau, Gallica", "date": "XIXe siècle (navires à voiles à quai)", "lien": "https://commons.wikimedia.org/wiki/File:Bordeaux_-_Colonnes_rostrales_-_btv1b10581524c.jpg", "licence": "Domaine public (référence seulement, aucune image copiée)"},
+    "cailhau-litho": {"titre": "Bordeaux, vue de la porte du Caillau (lithographie, « La France de nos jours »)", "auteur": "BnF, Gallica", "date": "XIXe siècle", "lien": "https://commons.wikimedia.org/wiki/File:Bordeaux,_Vue_de_la_Porte_du_Caillau_(i.e._Cailhau)_-_btv1b10572056n.jpg", "licence": "Domaine public (référence seulement, aucune image copiée)"}
   },
   "rives": [
     {
@@ -294,9 +304,9 @@
     {
       "id": "pont-de-pierre",
       "nom": "Le pont de pierre",
-      "raison": "Pont de 1822, 17 arches ; 14,6 m de large en 1880 (élargi à 19 m en 1954). Axe et altitudes du tablier : BD TOPO, moins le niveau de la Garonne. Dessin provisoire, remplacé par le monument fait à la main (#553).",
+      "raison": "Pont de 1822, 17 arches ; 14,6 m de large en 1880 (élargi à 19 m en 1954). Axe et altitudes du tablier : BD TOPO, moins le niveau de la Garonne. Dessiné par le monument `pont-de-pierre` (#553).",
       "sources": ["ign", "pont-de-pierre"],
-      "provisoire": true,
+      "monument": "pont-de-pierre",
       "de": [321.1, 509.4],
       "a": [694.0, 164.4],
       "largeur": 14.6,
@@ -315,6 +325,89 @@
       "travees": 7,
       "poutre": 5,
       "profil": [[0, 8.1], [510, 8.1]]
+    }
+  ],
+  "ajouter": [
+    {
+      "id": "maison-derriere-le-pavillon",
+      "raison": "Reste de l'îlot du pavillon central de la place, derrière le monument fait à la main (emprise de l'IGN).",
+      "sources": ["ign"],
+      "emprise": [[-129.1, 12.9], [-137.1, 12.8], [-137.9, 24.2], [-128.5, 19.2]],
+      "hauteur": 16.4,
+      "toit": [176, 140, 112]
+    }
+  ],
+  "monuments": [
+    {
+      "id": "place-de-la-bourse",
+      "nom": "Place de la Bourse",
+      "script": "place_de_la_bourse",
+      "raison": "Place Royale des Gabriel (1730-1755) : hôtel de la Bourse, hôtel des Fermes (Douanes) et pavillon central à fronton. Emprises de l'IGN, simplifiées ; ordonnance et hauteurs relevées sur les photographies de 1865-1881 et de 1900. Frontons du côté du fleuve et façades arrière : dessin plausible.",
+      "sources": ["ign", "bourse", "bourse-photo", "bourse-1900"],
+      "provisoire": true,
+      "reparti": true,
+      "retirer": {"zone": [[-150, -52], [-150, -76], [-140, -118], [-90, -133], [-66, -70], [-105, -52], [-116, -41], [-107, -9], [-116, 1], [-113, 14], [-97, 16], [-91, 44], [-76, 52], [-36, 40], [-16, 106], [-52, 118], [-62.5, 117.5], [-70, 87], [-90, 70], [-109, 54], [-116, 34], [-116, 15], [-130, 22], [-139, 25], [-138.5, 11.5], [-129.8, 11], [-130.5, 0], [-118, -3], [-133, -6], [-138, -36], [-137.2, -50.5]]},
+      "pieces": [
+        {"id": "bourse", "emprise": [[-72.2, -69.3], [-111.1, -57.8], [-120.3, -40.8], [-111.6, -11.6], [-131.2, -13.8], [-132.6, -21.6], [-136.8, -37.3], [-136.1, -52.4], [-147.1, -51.7], [-148.5, -71.0], [-125.6, -74.4], [-134.0, -100.5], [-137.5, -113.6], [-91.5, -127.9]], "hauteur": 19.7},
+        {"id": "douane", "emprise": [[-38.0, 43.7], [-76.2, 56.3], [-93.4, 47.5], [-102.4, 18.3], [-114.6, 22.4], [-112.7, 33.9], [-107.0, 52.4], [-98.1, 59.7], [-88.6, 67.0], [-85.3, 70.1], [-68.5, 83.9], [-61.7, 116.4], [-53.4, 114.6], [-20.1, 104.4]], "hauteur": 19.7},
+        {"id": "pavillon-bourse-place", "emprise": [[-71.7, -69], [-91.6, -62.7], [-97.9, -82.7], [-78.0, -88.9]], "hauteur": 21},
+        {"id": "pavillon-bourse-nord", "emprise": [[-91.2, -128.4], [-111.1, -122.1], [-104.9, -102.2], [-84.9, -108.5]], "hauteur": 21},
+        {"id": "pavillon-douane-place", "emprise": [[-37.7, 43.2], [-57.6, 49.5], [-51.4, 69.4], [-31.4, 63.1]], "hauteur": 21},
+        {"id": "pavillon-douane-sud", "emprise": [[-19.6, 104.7], [-39.5, 111.0], [-45.8, 91.0], [-25.9, 84.8]], "hauteur": 21},
+        {"id": "pavillon-central", "emprise": [[-120.3, 0.1], [-129.5, 0.4], [-128.5, 19.0], [-116.8, 12.2]], "hauteur": 21}
+      ]
+    },
+    {
+      "id": "grand-theatre",
+      "nom": "Grand-Théâtre",
+      "script": "grand_theatre",
+      "raison": "Théâtre de Victor Louis (1773-1780) : douze colonnes corinthiennes, douze statues de 2,3 m ; degrés de 1848 sur la place de la Comédie. Emprise de l'IGN ; proportions relevées sur la photographie de 1865-1881, à l'échelle des statues. Combles et façade arrière : dessin plausible.",
+      "sources": ["ign", "theatre", "theatre-photo"],
+      "provisoire": true,
+      "retirer": {"zone": [[-398, -151], [-313, -162], [-306, -112], [-391, -100]]},
+      "pieces": [
+        {"id": "corps", "emprise": [[-395.7, -148.5], [-315.1, -159.3], [-308.9, -113.5], [-389.6, -102.9]], "hauteur": 23.2},
+        {"id": "degres", "emprise": [[-399.3, -148.4], [-395.7, -148.9], [-389.5, -102.5], [-393.1, -102.0]], "hauteur": 1.6}
+      ]
+    },
+    {
+      "id": "colonnes-rostrales",
+      "nom": "Colonnes rostrales",
+      "script": "colonnes_rostrales",
+      "raison": "Deux colonnes de 21 m élevées en 1828-1829 par Poitevin au bout de l'esplanade des Quinconces ; statues du Commerce (sud) et de la Navigation (nord). Emplacement relevé sur la BD ORTHO, proportions sur une photographie du XIXe siècle. Sens des proues et matière des statues en 1880 : non trouvés.",
+      "sources": ["ign", "quinconces", "rostrales-photo"],
+      "provisoire": true,
+      "pieces": [
+        {"id": "navigation", "emprise": [[-158.8, -495.9], [-158.3, -491.8], [-162.4, -491.3], [-162.9, -495.4]], "hauteur": 21},
+        {"id": "commerce", "emprise": [[-156.3, -475.4], [-155.8, -471.3], [-159.9, -470.8], [-160.4, -474.9]], "hauteur": 21}
+      ]
+    },
+    {
+      "id": "porte-cailhau",
+      "nom": "Porte Cailhau",
+      "script": "porte_cailhau",
+      "raison": "Porte de 1493-1496, haute de 35 m, montrée restaurée (décision du porteur, Q-H3 de #549 : la restauration commence en 1880). Emprise de l'IGN ; proportions relevées sur une lithographie du XIXe siècle et sur l'état actuel. On passe dessous.",
+      "sources": ["ign", "cailhau", "cailhau-litho"],
+      "retirer": {"zone": [[49, 287], [56, 284], [62, 293], [64, 298], [58, 302], [53, 300]]},
+      "repere": {"centre": [56.5, 293.0], "axe": [3.1, 6.3]},
+      "pieces": [
+        {"id": "corps-nord", "emprise": [[52.9, 292.8], [50.6, 288.2], [53.5, 286.8], [55.9, 286.7], [57.7, 288.3], [58.6, 290.0]], "hauteur": 20},
+        {"id": "corps-sud", "emprise": [[54.4, 296.0], [56.7, 300.6], [59.5, 299.2], [61.2, 297.3], [61.0, 294.9], [60.1, 293.2]], "hauteur": 20}
+      ]
+    },
+    {
+      "id": "pont-de-pierre",
+      "nom": "Pont de pierre",
+      "script": "pont_de_pierre",
+      "raison": "Pont de 1822 avant l'élargissement de 1954 : archivoltes de pierre, tympans de brique, médaillons, corniche à modillons ; deux pavillons d'octroi à portique dorique, démolis en 1954. Bout du pont où ils se trouvaient non trouvé dans les textes : placés du côté de La Bastide, où la BD ORTHO montre deux redents symétriques. Emplacement et taille plausibles.",
+      "sources": ["ign", "pont-de-pierre", "pont-photo", "octroi"],
+      "provisoire": true,
+      "reparti": true,
+      "pont": "pont-de-pierre",
+      "pieces": [
+        {"id": "octroi-aval", "emprise": [[682.0, 164.0], [688.7, 157.9], [683.2, 152.0], [676.6, 158.1]], "hauteur": 8},
+        {"id": "octroi-amont", "emprise": [[693.5, 176.3], [700.1, 170.2], [705.5, 176.1], [698.9, 182.2]], "hauteur": 8}
+      ]
     }
   ]
 }

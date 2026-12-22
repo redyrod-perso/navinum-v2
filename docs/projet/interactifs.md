@@ -1535,6 +1535,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   des Trois Grâces ; bâtiments postérieurs ôtés ou ramenés à la hauteur de leurs voisins. Chaque écart à l'IGN porte sa
   source, ou `provisoire`, dans `outils/ign/bordeaux/1880.json`. Dans le jeu, une seule option : `couleurs.eauPropre` du plan
   (la scène garde la couleur de son eau malgré le thème). **Socle : rien.**
+- **Lot 8, partie 3/8 (#553) : monuments de Bordeaux faits à la main (1)** : place de la Bourse, Grand-Théâtre, colonnes
+  rostrales, porte Cailhau (on passe dessous) et pont de pierre avec ses pavillons d'octroi. Section `monuments` de
+  `outils/ign/bordeaux/1880.json`, un script par monument dans `outils/blender/monuments/`, architecture classique partagée
+  dans `ordonnance.py`. Rien dans le moteur du jeu. Manifeste 0.44.0. **Socle : rien.**
 
 ### Poids et premier écran sur téléphone (#450)
 

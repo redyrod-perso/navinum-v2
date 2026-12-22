@@ -784,6 +784,8 @@ def ponts(lots, detail):
     ou anse de panier, piles et parapets. Un dessin simple, qu'un monument fait à la main peut remplacer."""
     pierre, sombre = rgb(PIERRE, 1.12), rgb(PIERRE, 0.8)
     for pont in PONTS:
+        if pont.get('monument'):  # dessiné par le script de son monument (#553)
+            continue
         lg = terrain.repere_pont(pont)[4]
         arches, demi = pont['arches'], pont['largeur'] / 2
         travee = lg / arches
@@ -1086,15 +1088,23 @@ class Atelier:
         pts = [p for x in monument.get('pieces', []) for p in x['emprise']] + \
               [p for x in monument.get('murs', []) for p in x['ligne']]
         # Monument lointain : à part, dans <ville>-lointain.glb
-        self.cle = 'lointain' if 'lointain' in monument else \
+        self.cle = 'lointain' if 'lointain' in monument else None if monument.get('reparti') else \
             lot(sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
         self.rgb = rgb
         self.sol = sol
+        self.reparti = monument.get('reparti', False)
+        # Monument qui est un pont : son entrée de `ponts`, le relief et les outils de terrain.py (#553)
+        self.pont = next((p for p in PONTS if p['id'] == monument.get('pont')), None)
+        self.terrain = terrain
+        self.relief = D['relief']
 
     def ajouter(self, matiere, couleur, sommets, faces, uvs=None):
         if not self.detail or matiere == 'couleurs':
             matiere, uvs = 'couleurs', None
-        self.lots.ajouter(self.cle, matiere, couleur, sommets, faces, uvs)
+        cle = self.cle
+        if self.reparti:  # monument étendu : la case de cette face, pas celle du centre
+            cle = lot(sum(s[0] for s in sommets) / len(sommets), sum(s[2] for s in sommets) / len(sommets))
+        self.lots.ajouter(cle, matiere, couleur, sommets, faces, uvs)
 
 
 def materiau_or():
