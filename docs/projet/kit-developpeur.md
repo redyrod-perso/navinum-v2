@@ -114,6 +114,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | **`api.memoire`** | **Retenir quelque chose d'une partie à l'autre** (niveau atteint, record personnel, options) | voir ci-dessous |
 | `api.theme` | Thème Navinum (facultatif) | `appliquer()`, `variables()` (dont `joueur1` à `joueur6` : couleurs des joueurs d'une partie, #332) |
 | `api.erreurs` | Messages d'erreur prêts à afficher | `decrire(err)` → `{ titre, message, action }` |
+| `api.incidents` | **Erreurs remontées au serveur** (#546, 0.75.0) : les erreurs de la librairie (API, temps réel) partent **sans rien faire** ; une erreur propre au jeu se signale | `signaler(err, { module, code })`, `ignorer(code)` ; voir ci-dessous |
 | **`NavinumAPI.avatar`** | **Avatar dessiné du joueur** (#404), sans image ni ressource en ligne | voir ci-dessous |
 | `api.presence` | **« En ce moment »** du portail (#400, 0.59.0) : le jeu compte parmi les « joueurs en ce moment » **sans rien faire** (dès `api.configuration.charger()`, jusqu'à la fermeture de la page ; la déconnexion le recompte sans identité) | rien à appeler ; `new NavinumAPI({ presence: false })` pour ne pas compter (page de test, écran d'attente) |
 
@@ -626,6 +627,36 @@ l'identifiant de connexion). Pour un incident (« la manche 3 n'a pas démarré 
 l'arbitre, puis sa réception chez chacun ; un `*.annonce-recue` absent ou tardif avec un `etat-partage.relu` juste
 avant désigne un flux muet rattrapé par la relecture ; un `partie.etape` avec un gros `retard` désigne une page
 rechargée ou sortie de veille en pleine partie.
+
+### Incidents remontés au serveur (`api.incidents`, 0.75.0, #546)
+
+Une erreur chez un joueur (écriture de l'état partagé refusée, hub injoignable, appel en échec) n'allait que dans la
+console de son navigateur, jamais lue sur un téléphone. La librairie l'envoie désormais **d'elle-même** au serveur
+(journal `incidents`, lu par l'équipe Navinum) : **le jeu n'a rien à faire** pour les erreurs de la librairie.
+
+Le jeu signale **ses propres erreurs**, celles que la librairie ne voit pas (ressource qui ne charge pas, état
+incohérent rattrapé, exception d'un moteur de jeu) :
+
+```javascript
+try {
+    await scene.charger('vieux-port');
+} catch (e) {
+    api.incidents.signaler(e, { module: 'scene', code: 'SCENE_INDISPONIBLE' });
+    afficherVersionSimple();
+}
+api.incidents.ignorer('PARTIE_EN_COURS'); // refus attendu par ce jeu (il le gère), pas une panne
+```
+
+- `module` : `^[a-z][a-z0-9._-]{0,31}$` (défaut `interactif`) ; `code` : `^[A-Z][A-Z0-9_]{1,47}$`, un code du
+  catalogue (`api.erreurs`) ou le vôtre ; défaut : celui du catalogue pour une erreur de la librairie, sinon `INCONNU`.
+- **Message sans donnée personnelle** : jamais de pseudo, d'e-mail, de texte saisi ni de contenu ; la librairie coupe à
+  200 caractères et masque e-mails et jetons, mais c'est au jeu de ne rien y mettre.
+- Groupé et borné par la librairie (un incident répété = une ligne avec son nombre) : signaler dans une boucle ou à
+  chaque image ne coûte rien de plus, mais ne remplace pas une correction.
+- `signaler()` ne lève jamais et rend `true` si l'incident part au prochain envoi ; rien ne part sans joueur
+  identifié, ni avec `new NavinumAPI({ incidents: false })` (bac à sable, page de test).
+- Pendant une partie, l'incident est aussi un repère `incident` du journal temps réel : la chronologie le montre à sa
+  place (`app:temps-reel:chronologie`).
 
 ### Revenir dans la partie après un rechargement (`partie.reprendre()`, 0.46.0, #276)
 

@@ -458,6 +458,7 @@ n'en est qu'un exemple) :
 | multijoueur | `api.multijoueur` | groupe, lobby, leader, démarrage synchronisé, scores en direct, gagnant, départs |
 | voix | `api.voix` | messages vocaux d'une partie : bouton « parler », envoi, lecture à la suite |
 | temps réel | `api.tempsReel`, `api.horloge` | canaux privés, reprise après coupure, présence, horloge commune |
+| incidents | `api.incidents` | erreurs de la librairie (API, temps réel) remontées d'elles-mêmes au serveur, groupées et bornées ; `signaler()` pour une erreur du jeu (voir [Remontée des incidents](#remontée-des-incidents-546)) |
 | bandeau | `api.bandeau` | coins Navinum : portail et plein écran à gauche, avatar et panneau du profil à droite (rendu DOM isolé dans `VueCoins`) |
 | commandes | `api.commandes`, `NavinumAPI.commandes` | clavier et joystick virtuel communs (`nv-joystick`) |
 | arcade | `api.arcade`, `NavinumAPI.arcade` | score façon arcade dans le jeu (`nv-arcade`) |
@@ -477,6 +478,7 @@ import { Gamification } from '@navinum/api/gamification';
 import { Partie } from '@navinum/api/multijoueur';
 import { TempsReel, Horloge } from '@navinum/api/temps-reel';
 import { Voix } from '@navinum/api/voix';
+import { Incidents } from '@navinum/api/incidents';
 import { Bandeau } from '@navinum/api/bandeau';
 import { commandes } from '@navinum/api/commandes';
 import { arcade } from '@navinum/api/arcade';
@@ -1640,6 +1642,47 @@ Le serveur peut imposer le code : `{ "error": "…", "code": "PARTIE_EN_COURS" }
 | `INCONNU` | tout le reste | oui | `REESSAYER` |
 
 Codes et actions : `NavinumAPI.erreurs.codes`, `NavinumAPI.erreurs.actions`.
+
+### Remontée des incidents (#546)
+
+Sur un téléphone, en partie réelle, la console du navigateur ne se lit jamais. `api.incidents` envoie donc
+**de lui-même** au serveur les erreurs de la librairie : appels à l'API refusés ou impossibles (après les nouvelles
+tentatives, comme `api.onError` : écriture de l'état partagé, signal, score…) et connexions au hub temps réel
+échouées ou refusées. **Un interactif n'a rien à faire.** Pour une erreur propre au jeu :
+
+```javascript
+try {
+    await chargerCarte();
+} catch (e) {
+    api.incidents.signaler(e, { module: 'carte', code: 'CARTE_INDISPONIBLE' }); // module et code facultatifs
+    afficherCarteDeSecours();
+}
+api.incidents.signaler('Tuile absente', { module: 'carte' });  // un simple message
+api.incidents.ignorer('PARTIE_EN_COURS');                      // un refus attendu par ce jeu, pas une panne
+```
+
+- **Ce qui part** : module (`api`, `temps-reel`, ou celui du jeu, `^[a-z][a-z0-9._-]{0,31}$`), code (catalogue
+  d'erreurs, ou celui du jeu `^[A-Z][A-Z0-9_]{1,47}$`, sinon `INCONNU`), statut HTTP, requête (méthode et chemin,
+  dont le serveur ne garde que le nom de la route), message court (200 caractères, adresses e-mail, jetons et longues
+  suites de chiffres masqués), nombre d'occurrences, première et dernière date ; pour le lot : interactif et version
+  (manifeste), version de la librairie (`NavinumAPI.VERSION`), appareil approximatif (`telephone` / `tablette` /
+  `ordinateur`, système, famille de navigateur). Ni pseudo, ni agent utilisateur complet, ni contenu saisi : un jeu
+  ne met aucune donnée personnelle dans ses messages.
+- **Groupé et borné** : un incident identique n'est envoyé qu'une fois par lot avec son nombre ; 30 incidents
+  différents en attente au plus (au-delà, leur nombre seul part), 20 par lot ; premier envoi 5 s après l'incident
+  (une rafale part ensemble), puis toutes les 30 s au plus ; tout de suite en `keepalive` quand la page est quittée
+  (et cachée, pendant une partie) ; 40 envois par page au plus ; pause de 5 min si le serveur limite le débit.
+- **Pas de boucle** : l'envoi ne passe ni par les nouvelles tentatives ni par `api.onError` ; un envoi raté ne crée
+  jamais d'incident (lot gardé si le serveur est en panne ou limite le débit, abandonné s'il le refuse).
+- **Joueurs identifiés seulement** : l'envoi porte le jeton visiteur (`api.auth.joueur()`) ; sans joueur, les
+  incidents attendent (bornés) qu'il y en ait un.
+- **Pendant une partie**, un incident de l'API ou du jeu est aussi noté dans le journal temps réel (repère
+  `incident`), et l'identifiant de connexion relie les deux journaux.
+- **Désactivable** : `new NavinumAPI({ incidents: false })` ; ignorés par défaut (saisies du joueur, pas des pannes) :
+  `IDENTIFIANTS_INVALIDES`, `EMAIL_DEJA_UTILISE`, `NOM_DEJA_PRIS`, `LIEN_COMPTE_INVALIDE`.
+
+Serveur : `POST /api/incidents` (jeton visiteur ; 202 `{ recus }`, 400 `VALIDATION`, 401 `NON_IDENTIFIE`, 429
+`TROP_DE_REQUETES`), une ligne JSON par incident dans le journal `incidents` (fichier à part).
 
 ### Classes d'erreurs disponibles
 

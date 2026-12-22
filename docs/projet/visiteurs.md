@@ -94,6 +94,12 @@
   route** = l'ajouter, avec la raison de l'ouverture, à la liste qui convient du test : `OUVERTES` (sans jeton),
   `JOUEUR` (tout joueur identifié, invité compris : la route vérifie ensuite ce qui revient au joueur) ou
   `OPERATIONS_OUVERTES` (API Platform). Une entrée sans route fait aussi échouer le test.
+- **Incidents des interactifs (#546)** : `POST /api/incidents` (liste `JOUEUR`) : jeton visiteur exigé (401
+  `NON_IDENTIFIE`), corps de 16 Ko au plus et 20 incidents par lot (400 `VALIDATION`), limiteur `incidents` 6 envois
+  par minute et par visiteur (429 `TROP_DE_REQUETES`). Journal `incidents` sans donnée personnelle en clair : visiteur
+  sous une empreinte (HMAC tronqué de son identifiant avec `APP_SECRET`), requête par le nom de sa route (jamais son
+  chemin, qui peut porter un nom de groupe), message masqué (e-mails, jetons, suites de chiffres), appareil ramené à
+  type, système et navigateur ; ni IP, ni jeton, ni pseudo.
 
 ### Authentification (visiteurs et interactifs)
 

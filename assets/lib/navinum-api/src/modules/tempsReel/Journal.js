@@ -216,6 +216,8 @@ export class Journal {
                 cachee = Date.now();
                 this.noter('page.cachee');
                 this.envoyer({ depart: true });
+                // Les incidents en attente partent aussi (#546) : la page peut ne plus tourner
+                if (this.api.incidents) this.api.incidents.envoyer({ depart: true });
             } else {
                 this.noter('page.visible', cachee ? { absence: Date.now() - cachee } : undefined);
                 cachee = null;

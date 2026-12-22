@@ -7,6 +7,21 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.75.0] - 2026-12-22
+
+### Added
+- **Remontée des incidents** (#546, module `incidents`, `api.incidents`) : les erreurs de la librairie chez un joueur
+  (appels à l'API après les nouvelles tentatives, connexions au hub temps réel échouées ou refusées) partent d'elles-
+  mêmes à `POST /api/incidents`, avec le jeton visiteur du joueur. Groupées (un incident identique = une entrée avec
+  son nombre, sa première et sa dernière date) et bornées (30 différents en attente, 20 par lot, premier envoi après
+  5 s puis toutes les 30 s au plus, `keepalive` au départ de la page, 40 envois par page, pause de 5 min sur un 429) ;
+  jamais de boucle (envoi hors nouvelles tentatives et hors `api.onError`). Contexte : interactif et version du
+  manifeste, version de la librairie, appareil approximatif ; message court sans e-mail ni jeton. Pendant une partie,
+  repère `incident` dans le journal temps réel. `api.incidents.signaler(erreur, { module, code })` pour une erreur
+  propre au jeu, `api.incidents.ignorer(code…)` pour un refus attendu. Option `new NavinumAPI({ incidents: false })`.
+- **`NavinumAPI.VERSION`** : version de la librairie, posée au build depuis `package.json`.
+- `api.client.addErrorListener(fn)` : l'écouteur reçoit aussi la requête en cause, `fn(erreur, { method, endpoint })`.
+
 ## [0.74.0] - 2026-12-20
 
 ### Added

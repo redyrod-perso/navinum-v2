@@ -133,7 +133,11 @@ export class TempsReel {
                 jeton,
                 lastEventId,
                 onOpen: surOuverture,
-                onError: options.onError,
+                onError: (e) => {
+                    // Remontée des incidents (#546) : la connexion au hub a échoué ou a été refusée
+                    if (this.api.incidents) this.api.incidents.depuisTempsReel(e);
+                    if (options.onError) options.onError(e);
+                },
                 renouveler: options.renouveler ? async () => {
                     const nouvel = await options.renouveler();
                     jeton = (nouvel && nouvel.jeton) || null;

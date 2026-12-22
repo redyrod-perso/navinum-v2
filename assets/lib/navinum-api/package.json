@@ -1,6 +1,6 @@
 {
   "name": "@navinum/api",
-  "version": "0.74.0",
+  "version": "0.75.0",
   "description": "Navinum API Client - Librairie JavaScript pour interagir avec les APIs Symfony Navinum",
   "main": "dist/navinum-api.js",
   "module": "src/index.js",
@@ -21,6 +21,7 @@
     "./editeur": "./src/modules/editeur/index.js",
     "./temps-reel": "./src/modules/tempsReel/index.js",
     "./voix": "./src/modules/voix/index.js",
+    "./incidents": "./src/modules/incidents/index.js",
     "./avatar": "./src/modules/avatar/index.js",
     "./commandes": "./src/modules/commandes/index.js",
     "./arcade": "./src/modules/arcade/index.js",

@@ -20,6 +20,8 @@ export class Config {
         this.mercureHub = options.mercureHub || '/.well-known/mercure';
         // Journal temps réel du navigateur (#425) : false pour ne rien noter ni envoyer (ni en-tête de connexion)
         this.journalTempsReel = options.journalTempsReel !== false;
+        // Remontée des incidents (#546) : false pour ne rien garder ni envoyer
+        this.incidents = options.incidents !== false;
         // Présence du portail (#400) : un interactif chargé compte parmi les joueurs du moment ; false pour ne pas compter
         this.presence = options.presence !== false;
         // En-têtes ajoutés à chaque appel, relus à chaque fois (identifiant de connexion du journal temps réel)
