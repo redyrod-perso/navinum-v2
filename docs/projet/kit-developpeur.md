@@ -253,7 +253,8 @@ partie.onChange((etat) => { if (etat.exclu) afficherMessage('L’hôte vous a re
 privé), `code`, `prive`, `places` (places restantes), `options` (réglées par l'hôte, `{}` sinon), `exclu` (vrai quand
 l'hôte vous a retiré, étape `hors`). Erreurs : `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `TROP_DE_TENTATIVES`,
 `NON_LEADER`, `PARTIE_DEMARREE`. `rejoindre(nomDuGroupe, pseudo)` reste le chemin des groupes **publics** nommés
-(borne, classe au musée). Le QR code du lien est à la charge du jeu (aucun générateur dans la librairie).
+(borne, classe au musée) ; il ne passe plus par un catalogue des groupes : `api.rfidGroupes` et
+`api.multijoueur.groupes` sont retirés (0.77.0, #476), il n'y a ni liste ni annonce des groupes. Le QR code du lien est à la charge du jeu (aucun générateur dans la librairie).
 
 **Parties ouvertes (socle, 0.71.0, #498).** Exception à « jamais listé » : l'hôte qui a un compte et se montre aux autres
 visiteurs peut **ouvrir** sa partie ; elle est alors listée sur le portail et rejointe sans code par d'autres comptes

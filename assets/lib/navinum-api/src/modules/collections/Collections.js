@@ -5,8 +5,8 @@
  *
  * @class
  * @example
- * const tout = await Collections.toutesLesPages((adresse, options) => client.get(adresse, options), '/api/rfid_groupes',
- *     { params: { nom: 'Classe' }, headers: { Accept: 'application/ld+json' } });
+ * const tout = await Collections.toutesLesPages((adresse, options) => client.get(adresse, options), '/api/expositions',
+ *     { params: { page: 1 }, headers: { Accept: 'application/ld+json' } });
  */
 export class Collections {
     /**

@@ -84,8 +84,9 @@
 - Pare-feu `api` (`^/api`) **sans session** ; les futurs modes d'authentification (clé d'intégration n8n, jeton visiteur,
   RFID) s'y brancheront.
 - API Platform : catalogue en lecture publique (expositions, interactifs, organisateurs) ; visiteurs, badges RFID,
-  flottes, périphériques réservés à `ROLE_ADMIN` ; toute écriture réservée à `ROLE_ADMIN`. Groupes RFID : lecture et
-  création publiques (quiz), modification/suppression admin. Routes historiques du journal des visites
+  flottes, périphériques réservés à `ROLE_ADMIN` ; toute écriture réservée à `ROLE_ADMIN`. Groupes de visiteurs
+  (`/api/rfid_groupes`) : toutes les opérations réservées à `ROLE_ADMIN` (#476) ; les jeux entrent en partie par l'API
+  des parties (code, lien ou nom d'un groupe public), sans liste des groupes. Routes historiques du journal des visites
   (`/api/log_visite/*`) : `ROLE_ADMIN` ; un visiteur lit sa progression par `/api/visiteur/moi/progression`.
 - Ne jamais exposer une relation qui boucle (ex. `Exposition.parcours` est `#[Ignore]`).
 - **Fermé par défaut, vérifié par la CI** (#469, `tests/Functional/ApiFermeeParDefautTest.php`) : le test lit toutes
