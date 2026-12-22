@@ -1572,3 +1572,26 @@ téléphone, mais le bouton ne réagissait pas.
 - **Tests** (`tests/ferry-invitation.test.js`) : pas d'invitation sous un panneau, « Embarquement… » désactivé,
   « Vous êtes à bord », refus affichés et effacés, « Réessayer » après un échec, ligne du passeur mise à jour.
   Manifeste **0.41.1**. Socle et librairie : rien.
+
+## Ferry-boat sur téléphone : bulle en bas, « Continuer » (#539)
+
+Recette du porteur (20/12) : pendant la traversée, sur téléphone, la bulle « Passer la traversée » se trouvait au
+milieu de l'écran (au-dessus de la mini-carte et de la place du bouton d'action) et ne se fermait pas ; un passager
+qui n'avait pas lancé le bateau n'y avait aucun bouton.
+
+- **Place** (`src/styles.css`, classe `wt-jeu--a-bord` posée par l'écran tant qu'on est à bord) : sur écran tactile,
+  à bord, le joystick est caché ; la bulle descend en bas de l'écran, sur la largeur libre (à droite de la mini-carte
+  d'une grande scène). En paysage, texte et boutons tiennent sur une ou deux lignes (62 px de haut en 812×375). Hors
+  du bord (invitation « Monter à bord », refus), la bulle garde sa place au-dessus de la mini-carte, à côté du
+  joystick visible. Ordinateur : inchangé (en bas au milieu).
+- **« Continuer »** à côté de « Passer la traversée » (ou de « Partir »), et seul chez un passager qui ne peut pas
+  passer : il replie la bulle, la traversée continue. Un **rappel** discret (« 18 s », « Départ 6 s » à quai, 44 px,
+  lu « Traversée en cours, rouvrir : 18 s ») reste à sa place et la rouvre au toucher (le focus va sur « Passer » ou
+  « Continuer »). La fin de la traversée la rouvre : la suivante commence dépliée. E et Entrée passent toujours la
+  traversée, bulle repliée ou non.
+- **Logique** : `bulleTraversee(etat, replie)` (`src/logique/ferry.js`) dit si « Continuer » est proposé (à bord
+  seulement : seul, ou passager à plusieurs ; ni invitation, ni refus, ni « Embarquement… »), si la bulle est repliée,
+  et le texte du rappel ; `vueFerry()` rend aussi `reste` (secondes avant le départ ou l'arrivée).
+- **Tests** (`tests/ferry-bulle.test.js`) : « Continuer » seul et chez un passager sans « Passer », rappel des
+  secondes et du départ, pas de repli pour une invitation ou un refus, bulle rouverte à la fin, place en bas à bord
+  (styles). Manifeste **0.41.3** (0.41.2 est pris par #538). Socle et librairie : rien.

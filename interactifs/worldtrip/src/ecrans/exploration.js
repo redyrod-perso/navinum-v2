@@ -12,7 +12,7 @@
 import { el } from '../affichage/dom.js';
 import { icone } from '../affichage/icones.js';
 import { etatLocal } from '../etat.js';
-import { rappelPendantTraversee } from '../logique/ferry.js';
+import { bulleTraversee, rappelPendantTraversee } from '../logique/ferry.js';
 import { echelleRepere, texteDistance } from '../logique/proximite.js';
 import { dureeCss, gainsDuScore } from '../logique/score.js';
 import { boutonCompagnon, bulleCompagnon } from './compagnon.js';
@@ -154,11 +154,30 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const texteQuartier = el('p', { class: 'nv-doux wt-quartier__texte' });
     const chargementQuartier = el('div', { class: 'wt-quartier nv-panneau', hidden: true },
         el('p', { class: 'wt-quartier__titre' }, 'Chargement du quartier…'), barreQuartier, texteQuartier);
-    // Traversée en ferry-boat (#492) : où va le bateau, secondes restantes, « Passer la traversée »
+    // Traversée en ferry-boat (#492) : où va le bateau, secondes restantes, « Passer la traversée » ; « Continuer »
+    // (#539) replie la bulle en un rappel discret (« 18 s ») qui la rouvre au toucher (src/logique/ferry.js, bulleTraversee())
     const texteTraversee = el('p', { class: 'wt-traversee__texte' });
     const boutonPasser = el('button', { type: 'button', class: 'nv-bouton wt-traversee__passer', onclick: () => surPasser?.() }, 'Passer la traversée');
     let surPasser = null;
-    const traversee = el('div', { class: 'wt-traversee nv-panneau', hidden: true }, texteTraversee, boutonPasser);
+    let etatTraversee = null;
+    let traverseeRepliee = false;
+    const boutonContinuer = el('button', {
+        type: 'button', class: 'nv-bouton wt-traversee__continuer', hidden: true, onclick: () => {
+            traverseeRepliee = true;
+            afficherTraversee(etatTraversee);
+            zone.focus({ preventScroll: true });
+        },
+    }, 'Continuer');
+    const texteRappel = el('span', { class: 'wt-traversee-rappel__texte' });
+    const rappelTraversee = el('button', {
+        type: 'button', class: 'nv-bouton wt-traversee-rappel', hidden: true, onclick: () => {
+            traverseeRepliee = false;
+            afficherTraversee(etatTraversee);
+            (boutonPasser.hidden || boutonPasser.disabled ? boutonContinuer : boutonPasser).focus({ preventScroll: true });
+        },
+    }, el('span', { class: 'sr-only' }, 'Traversée en cours, rouvrir : '), texteRappel);
+    const traversee = el('div', { class: 'wt-traversee nv-panneau', hidden: true }, texteTraversee,
+        el('div', { class: 'wt-traversee__boutons' }, boutonPasser, boutonContinuer));
     // La scène prend le focus à l'entrée (main.js) : les raccourcis Tab et Entrée y sont ceux du jeu
     const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, calque);
     const racine = el('section', { class: mini ? 'wt-jeu wt-jeu--carte' : 'wt-jeu', 'aria-label': titre },
@@ -179,12 +198,43 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         ferme,
         chargementQuartier,
         traversee,
+        rappelTraversee,
         mini?.noeud,
         zooms,
         joystick,
         touches,
         progression,
         annonceScore);
+
+    /**
+     * Traversée en ferry-boat (#492) : { texte, passer(), bouton, role, reste } ; null : cachée. À plusieurs (#527),
+     * `bouton` : « Partir », « Passer la traversée » ou « Monter à bord » (défaut : « Passer la traversée ») ; sans
+     * `passer`, pas de bouton (seul celui qui a lancé le bateau le fait partir ou passe la traversée). `actif` faux
+     * (#535) : bouton visible mais désactivé (« Embarquement… » en attendant l'état partagé) ; `role` 'refus' ou
+     * 'echec' : bulle en alerte. À bord, « Continuer » (#539) replie la bulle jusqu'à la fin de la traversée, ou
+     * jusqu'à ce que le joueur touche le rappel (`reste` : secondes affichées).
+     */
+    function afficherTraversee(etat) {
+        etatTraversee = etat;
+        const bulle = bulleTraversee(etat, traverseeRepliee);
+        traverseeRepliee = bulle.replie;
+        traversee.hidden = !etat || bulle.replie;
+        rappelTraversee.hidden = !bulle.replie;
+        if (bulle.rappel && texteRappel.textContent !== bulle.rappel) texteRappel.textContent = bulle.rappel;
+        boutonContinuer.hidden = !bulle.continuer;
+        // À bord, le joystick est caché (main.js, embarquer()) : la bulle descend à sa place, en bas (styles.css)
+        racine.classList.toggle('wt-jeu--a-bord', bulle.continuer);
+        // Le rappel des touches déplié recouvrait le panneau sur ordinateur : replié pendant la traversée
+        rappel = rappelPendantTraversee({ ...rappel, ouvert: !listeTouches.hidden }, Boolean(etat));
+        if (rappel.ouvert === listeTouches.hidden) montrerTouches(rappel.ouvert);
+        surPasser = etat?.passer ?? null;
+        boutonPasser.hidden = !surPasser;
+        boutonPasser.disabled = etat?.actif === false;
+        traversee.classList.toggle('wt-traversee--alerte', etat?.role === 'refus' || etat?.role === 'echec');
+        const libelle = etat?.bouton ?? 'Passer la traversée';
+        if (boutonPasser.textContent !== libelle) boutonPasser.textContent = libelle;
+        if (etat && texteTraversee.textContent !== etat.texte) texteTraversee.textContent = etat.texte;
+    }
 
     /** Repères : un losange par point d'intérêt, réutilisé d'une image à l'autre (aucune création par image). */
     const reperes = new Map();
@@ -400,26 +450,8 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             if (etat.fraction === null) barreQuartier.removeAttribute('value');
             else barreQuartier.value = String(Math.round(etat.fraction * 100));
         },
-        /**
-         * Traversée en ferry-boat (#492) : { texte, passer(), bouton } ; null : cachée. À plusieurs (#527), `bouton` :
-         * « Partir », « Passer la traversée » ou « Monter à bord » (défaut : « Passer la traversée ») ; sans `passer`, pas
-         * de bouton (seul celui qui a lancé le bateau le fait partir ou passe la traversée). `actif` faux (#535) : bouton
-         * visible mais désactivé (« Embarquement… » en attendant l'état partagé) ; `role` 'refus' ou 'echec' : bulle en
-         * alerte.
-         */
-        traversee(etat) {
-            traversee.hidden = !etat;
-            // Le rappel des touches déplié recouvrait le panneau sur ordinateur : replié pendant la traversée
-            rappel = rappelPendantTraversee({ ...rappel, ouvert: !listeTouches.hidden }, Boolean(etat));
-            if (rappel.ouvert === listeTouches.hidden) montrerTouches(rappel.ouvert);
-            surPasser = etat?.passer ?? null;
-            boutonPasser.hidden = !surPasser;
-            boutonPasser.disabled = etat?.actif === false;
-            traversee.classList.toggle('wt-traversee--alerte', etat?.role === 'refus' || etat?.role === 'echec');
-            const libelle = etat?.bouton ?? 'Passer la traversée';
-            if (boutonPasser.textContent !== libelle) boutonPasser.textContent = libelle;
-            if (etat && texteTraversee.textContent !== etat.texte) texteTraversee.textContent = etat.texte;
-        },
+        /** Bulle de la traversée en ferry-boat : voir afficherTraversee() ci-dessus. */
+        traversee: afficherTraversee,
         /** Bouton « Passer la traversée » (le focus y va au départ du bateau). */
         boutonPasser,
         /** Bouton d'action : « Parler · Rosa » quand un point est à portée, caché sinon. */
