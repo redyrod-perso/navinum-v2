@@ -14,8 +14,14 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   LICENCE-GRAPHISMES.md.
 - `retirer` : règles qui ôtent des bâtiments de l'IGN. Un bâtiment est retiré si son centre remplit TOUTES les
   conditions de la règle : `zone` (polygone), `dans_bassin` (centre sur l'eau du bassin), `pres_du_bassin` (à moins de
-  tant de mètres du bord de l'eau), `hauteur_max`, `hauteur_min` (m). `garder` épargne les `natures` IGN listées
-  (églises…) et les bâtiments qui contiennent l'un des `points`.
+  tant de mètres du bord de l'eau), `hauteur_max`, `hauteur_min` (m), `annee_min` (#552 : construit cette année-là ou
+  après, d'après l'IGN ; un bâtiment sans année connue ne remplit pas la condition). `garder` épargne les `natures` IGN
+  listées (églises…) et les bâtiments qui contiennent l'un des `points`.
+- `remplacer` (#552) : mêmes conditions que `retirer`, pour un tissu de rues resté en place : la parcelle est gardée, et
+  le bâtiment d'aujourd'hui rend la hauteur de ses voisins d'alors (médiane des bâtiments d'avant `annee_min` à moins de
+  `voisins` m), s'il est plus haut qu'eux.
+- `rives` (#552) : [{ id, raison, sources, provisoire?, trace }] : le bord du bassin est remplacé, entre les deux points
+  du bord les plus proches des extrémités de `trace` ([[x, z], …]), par cette ligne (une rive avancée depuis 1880).
 - `pontons` : { retirer : true, raison } ôte les pontons de la BD TOPO (`quais` de l'extrait).
 - `relief` (#512) : [{ id, raison, sources, zone, sol_min }] : les points de la grille du relief dans `zone`
   (polygone) et hors du bassin sont relevés à `sol_min` m au moins (creux d'aujourd'hui pris pour de l'eau, alors que
@@ -46,10 +52,20 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   Monument lointain (hors de la zone, ex. Notre-Dame-de-la-Garde) : ni `retirer` ni `pieces`, mais `lointain` :
   { x, z, sol } (position et altitude du sol) ; ville.py le dessine dans son propre modèle
   (ressources/modeles/<ville>-lointain.glb), que le jeu montre au-delà de la distance d'affichage.
+- `cales` (#552) : [{ id, nom, raison, sources, provisoire?, de, a, recul, profil }] : rive en pente (cale pavée, berge),
+  du point du bord de l'eau le plus proche de `de` à celui de `a` ([x, z], par le plus court). Le sol descend du quai à
+  la hauteur la plus basse où l'on marche (terrain.SOL_MIN) sur `recul` m (terrain.poser_cales()), puis ville.py le
+  prolonge dans l'eau : `profil` : [{ large, altitude, couleur, pave? }], bandes de plus en plus au large, la dernière
+  sous l'eau. Une rive sans cale garde son mur de quai vertical.
+- `rails` (#552) : [{ id, nom, raison, sources, provisoire?, trace, ecartement, voies?, entraxe? }] : rails posés au ras du
+  sol le long de `trace` ([[x, z], …]). `sols` : [{ id, raison, sources, zone, couleur }] : sol sans pavés (terre battue,
+  prés). `arbres` : [{ id, raison, sources, de, a, pas, rangs, entre, quinconce? }] : `rangs` rangs parallèles à [de, a],
+  décalés d'un demi-pas un rang sur deux si `quinconce`.
 - `ponts` (#551) : [{ id, nom, raison, sources, de, a, largeur, profil, arches }] : tablier droit de `de` à `a`
   ([x, z]), large de `largeur` m, à l'altitude `profil` ([[m depuis `de`, altitude], …]) sur `arches` arches. On y
   marche : terrain.poser_ponts() relève le relief dessous, terrain.obstacles_ponts() pose les parapets, ville.py le
-  dessine.
+  dessine. `decor: true` (#552) : pont de fer hors du contour, dessiné seulement (poutres en croix de Saint-André de
+  `poutre` m de haut, `travees` travées) ; on n'y marche pas, seules arrêtent ses culées dans le contour.
 """
 import json
 import math
@@ -167,6 +183,60 @@ def bassin_de(donnees):
     return max(donnees['bassin'], key=len) if donnees.get('bassin') else None
 
 
+def plus_proche(p, poly):
+    """(rang de l'arête, point) du bord de poly le plus proche de p."""
+    res = None
+    for k, a in enumerate(poly):
+        b = poly[(k + 1) % len(poly)]
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        l2 = dx * dx + dz * dz
+        t = 0.0 if l2 == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l2))
+        q = (a[0] + dx * t, a[1] + dz * t)
+        d = math.hypot(p[0] - q[0], p[1] - q[1])
+        if res is None or d < res[0]:
+            res = (d, k, q)
+    return res[1], res[2]
+
+
+def longueur(ligne):
+    return sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(ligne, ligne[1:]))
+
+
+def section(poly, de, a):
+    """(section, reste) : ligne du bord de poly entre les points du bord les plus proches de `de` et de `a`, par le plus
+    court, de `de` vers `a` ; et l'autre partie du bord, de `a` vers `de`."""
+    (i, p), (j, q) = plus_proche(de, poly), plus_proche(a, poly)
+    n = len(poly)
+
+    def avancer(m, d, k, f):
+        """De d (sur l'arête m) à f (sur l'arête k), dans le sens de poly."""
+        pts = [d]
+        if m != k or math.hypot(d[0] - poly[m][0], d[1] - poly[m][1]) > math.hypot(f[0] - poly[m][0], f[1] - poly[m][1]):
+            r = (m + 1) % n
+            while True:
+                pts.append(tuple(poly[r]))
+                if r == k:
+                    break
+                r = (r + 1) % n
+        return pts + [f]
+
+    direct, retour = avancer(i, p, j, q), avancer(j, q, i, p)
+    if longueur(direct) <= longueur(retour):
+        return direct, retour
+    return retour[::-1], direct[::-1]
+
+
+def rives_1880(bassin, regles):
+    """Bord du bassin redessiné par les règles `rives` (voir l'en-tête)."""
+    for regle in regles:
+        trace = [tuple(p) for p in regle['trace']]
+        _, reste = section(bassin, trace[0], trace[-1])
+        poly = trace[1:-1] + reste
+        bassin = [[round(x, 2), round(z, 2)] for k, (x, z) in enumerate(poly)
+                  if math.hypot(x - poly[k - 1][0], z - poly[k - 1][1]) > 0.05]
+    return bassin
+
+
 def a_retirer(b, regle, bassin):
     """Vrai si le bâtiment b de l'IGN tombe sous la règle `retirer`."""
     e = b['emprise']
@@ -183,6 +253,8 @@ def a_retirer(b, regle, bassin):
     if 'hauteur_max' in regle and (b.get('hauteur') or 0) > regle['hauteur_max']:
         return False
     if 'hauteur_min' in regle and (b.get('hauteur') or 0) < regle['hauteur_min']:
+        return False
+    if 'annee_min' in regle and (b.get('annee') or 0) < regle['annee_min']:
         return False
     if regle.get('dans_bassin') and not (bassin and dans(*c, bassin)):
         return False
@@ -358,11 +430,37 @@ def relief_1880(relief, regles, bassin):
     return dict(relief, altitudes=altitudes), bilan
 
 
+def remplacer(batiments, regle, bassin):
+    """(bâtiments, nombre) : les bâtiments récents de la règle `remplacer` ramenés à la hauteur de leurs voisins d'alors."""
+    anciens = {}
+    portee = regle['voisins']
+    for b in batiments:
+        if b.get('annee') and b['annee'] < regle['annee_min'] and b.get('hauteur') and len(b['emprise']) >= 3:
+            x, z = centre(b['emprise'])
+            anciens.setdefault((int(x // portee), int(z // portee)), []).append((x, z, b['hauteur']))
+    res, n = [], 0
+    for b in batiments:
+        if a_retirer(b, regle, bassin):
+            x, z = centre(b['emprise'])
+            i, j = int(x // portee), int(z // portee)
+            autour = sorted(h for di in (-1, 0, 1) for dj in (-1, 0, 1) for u, w, h in anciens.get((i + di, j + dj), [])
+                            if math.hypot(u - x, w - z) <= portee)
+            if autour and (b.get('hauteur') or 0) > autour[len(autour) // 2]:
+                b = dict(b, hauteur=autour[len(autour) // 2], remplace=regle['id'])
+                n += 1
+        res.append(b)
+    return res, n
+
+
 def appliquer(donnees, retouches):
     """Extrait retouché (nouvel objet, l'extrait n'est pas modifié) et bilan { règle : nombre }."""
     bassin = bassin_de(donnees)
     bilan = {}
     gardes = []
+    if retouches.get('rives'):
+        ancien, bassin = bassin, rives_1880(bassin, retouches['rives'])
+        donnees = dict(donnees, bassin=[bassin if b is ancien else b for b in donnees['bassin']])
+        bilan['rives'] = len(retouches['rives'])
     regles = retouches.get('retirer', []) + [dict(m['retirer'], id=m['id']) for m in retouches.get('monuments', [])
                                              if 'retirer' in m]
     for b in donnees['batiments']:
@@ -371,6 +469,8 @@ def appliquer(donnees, retouches):
             bilan[regle['id']] = bilan.get(regle['id'], 0) - 1
         else:
             gardes.append(b)
+    for regle in retouches.get('remplacer', []):
+        gardes, bilan[regle['id']] = remplacer(gardes, regle, bassin)
     occupe = Grille()
     for b in gardes:
         if len(b['emprise']) >= 3:
@@ -420,9 +520,10 @@ def appliquer(donnees, retouches):
     if 'voies' in donnees:
         res['rues'] = rues_1880(donnees['voies'], retouches.get('rues'), ajoutes)
         bilan['rues'] = len(res['rues'])
-    if retouches.get('ponts'):
-        res['ponts'] = retouches['ponts']
-        bilan['ponts'] = len(retouches['ponts'])
+    for cle in ('ponts', 'cales', 'rails', 'sols', 'arbres'):
+        if retouches.get(cle):
+            res[cle] = retouches[cle]
+            bilan[cle] = len(retouches[cle])
     if retouches.get('pontons', {}).get('retirer'):
         bilan['pontons'] = -len(donnees.get('quais', []))
         res['quais'] = []

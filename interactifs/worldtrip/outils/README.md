@@ -104,10 +104,10 @@ zone, son origine, son eau, ses façades et ses bateaux sont dans `ign/villes.py
 | Fichier versionné de `ign/bordeaux/` | Rôle |
 |---|---|
 | `quartiers.json` | écrit à la main : `contour` (ce qui est construit et où l'on marche), polygone et plan d'`eau` de chaque quartier |
-| `1880.json` | écrit à la main : retouches et `ponts` (format : `ign/retouches.py`) |
+| `1880.json` | écrit à la main : retouches et `ponts` (format : `ign/retouches.py`) ; depuis #552, rives, cales, sols, arbres, rails et passerelle |
 | `extrait.json` | extrait IGN (1,3 Mo) : bâtiments du contour et de 60 m autour, au décimètre, avec leur `annee` de construction quand les fichiers fonciers la donnent (utile pour ôter ce qui est postérieur à 1880) ; la Garonne en un seul polygone ; relief |
 | `voies.json` | rues nommées d'aujourd'hui (BD TOPO) dans le contour |
-| `marche.json`, `bateaux.json` | obstacles du mobilier (vide pour l'instant) et bateaux posés, écrits par `bordeaux.py` |
+| `marche.json`, `bateaux.json` | obstacles du mobilier des quais et bateaux posés (`amarres` : navires à quai, #552), écrits par `bordeaux.py` |
 
 ```bash
 python3 outils/ign/extraire.py bordeaux            # rarement : 3 à 4 min, réseau (le relief accepte 5 requêtes par seconde)
@@ -126,6 +126,14 @@ Ce que la chaîne sait faire de plus que pour Marseille, réglé par les donnée
   10 m fait descendre le quai en pente. Le sol est coupé au droit du mur (`bord_de_quai()` de `ville.py`).
 - **Ponts** (`ponts` de `1880.json`) : axe, largeur, profil du tablier, nombre d'arches. Le relief est relevé sous le
   tablier (on y marche, le jeu n'a rien à savoir), les parapets sont des obstacles, le bord des quais s'ouvre dessous.
+- **Reconstitution** (#552, tout dans `1880.json`, format en tête de `ign/retouches.py`) : `rives` (bord redessiné),
+  `cales` (rive en pente ; ailleurs, mur vertical), `remplacer` et `annee_min` (immeuble récent ramené à la hauteur de ses
+  voisins d'alors), `sols`, `arbres`, `rails`, pont `decor` (dessiné, hors du contour). Le lanceur de la ville dessine ce
+  qui n'est qu'à elle : `lancer(habiller, amarres)`, où `habiller(lots, obstacles, detail)` pose le mobilier et `amarres`
+  donne les navires à quai, dont les barques tirées au sort s'écartent.
+- **Haut de quai** (`combler()` de `terrain.py`, #552) : au bord, le relief de l'IGN mêle l'eau et la terre. Un point à terre
+  au niveau de l'eau est comblé (le sol manquait), un point du bord est relevé à la hauteur de l'intérieur.
+- **Couleur de l'eau** : `couleur_eau` de `ign/villes.py` dans les modèles, `couleurs.eau` et `eauPropre` du plan dans le jeu.
 - **Bateaux** : écart entre les barques, nombre de voiliers, zone de mouillage, cap le long de la rive.
 
 **Une ville de plus** : une entrée dans `ign/villes.py`, `quartiers.json` et `1880.json` à la main dans

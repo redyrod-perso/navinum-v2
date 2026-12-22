@@ -1,10 +1,295 @@
 {
-  "description": "Retouches de « Bordeaux vers 1880 » : seule source des écarts à l'IGN d'aujourd'hui (format : outils/ign/retouches.py). Première version (#551) : le pont de pierre, praticable, d'après ses dimensions connues ; les bâtiments et les quais sont encore ceux d'aujourd'hui (reconstitution : #552, monuments : #553 et #554).",
+  "description": "Retouches de « Bordeaux vers 1880 » : seule source des écarts à l'IGN d'aujourd'hui (format : outils/ign/retouches.py). #551 : le pont de pierre, praticable. #552 : quais, cales et berges de 1880, rive des Queyries, bâti postérieur ôté, rails du tramway, arbres des Quinconces, abords de la gare d'Orléans, passerelle de chemin de fer. Monuments faits à la main : #553 et #554.",
   "sources": {
     "ign": {"titre": "BD TOPO et RGE ALTI", "auteur": "IGN", "date": "2026", "lien": "https://geoservices.ign.fr/", "licence": "Licence Ouverte Etalab 2.0"},
-    "pont-de-pierre": {"titre": "Pont de pierre (Bordeaux)", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#549)", "lien": "https://fr.wikipedia.org/wiki/Pont_de_pierre_(Bordeaux)", "licence": "CC BY-SA 4.0 (faits seulement)"}
+    "etat-major": {"titre": "Carte de l'état-major (1820-1866), minute au 1:40 000", "auteur": "Dépôt de la Guerre, diffusée par l'IGN", "date": "1820-1866 ; la passerelle de 1860 y figure", "lien": "https://remonterletemps.ign.fr/", "licence": "Licence Ouverte Etalab 2.0 (référence seulement, aucune image copiée)"},
+    "photo-1950": {"titre": "Photographies aériennes 1950-1965 (BD ORTHO historique)", "auteur": "IGN", "date": "1950-1965", "lien": "https://remonterletemps.ign.fr/", "licence": "Licence Ouverte Etalab 2.0 (référence seulement, aucune image copiée)"},
+    "port": {"titre": "Port de Bordeaux, section « Les quais »", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#549, #552)", "lien": "https://fr.wikipedia.org/wiki/Port_de_Bordeaux", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "quinconces": {"titre": "Place des Quinconces", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#549, #552)", "lien": "https://fr.wikipedia.org/wiki/Place_des_Quinconces", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "trois-graces": {"titre": "Fontaine des Trois Grâces (Bordeaux)", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#549, #552)", "lien": "https://fr.wikipedia.org/wiki/Fontaine_des_Trois_Gr%C3%A2ces_(Bordeaux)", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "pont-de-pierre": {"titre": "Pont de pierre (Bordeaux)", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#549)", "lien": "https://fr.wikipedia.org/wiki/Pont_de_pierre_(Bordeaux)", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "passerelle": {"titre": "Passerelle Eiffel", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#549, #552)", "lien": "https://fr.wikipedia.org/wiki/Passerelle_Eiffel", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "gare-bastide": {"titre": "Gare de Bordeaux-Bastide", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#549, #552)", "lien": "https://fr.wikipedia.org/wiki/Gare_de_Bordeaux-Bastide", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "tramway": {"titre": "Ancien tramway de Bordeaux", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#549, #552)", "lien": "https://fr.wikipedia.org/wiki/Ancien_tramway_de_Bordeaux", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "lalanne": {"titre": "Bordeaux, vue des quais (eau-forte)", "auteur": "Maxime Lalanne", "date": "1873", "lien": "https://commons.wikimedia.org/wiki/File:Bordeaux_(NYPL_b14945259-ps_prn_cd10_145).jpg", "licence": "Domaine public (référence seulement, aucune image copiée)"},
+    "smith": {"titre": "Tramway devant les Quinconces par temps de pluie (peinture)", "auteur": "Alfred Smith", "date": "1880 d'après Wikimedia Commons", "lien": "https://commons.wikimedia.org/wiki/File:Alfred_Smith_-_Tramway_devant_les_Quinconces_par_temps_de_pluie.jpg", "licence": "Domaine public (référence seulement, aucune image copiée)"}
   },
-  "retirer": [],
+  "rives": [
+    {
+      "id": "rive-des-queyries",
+      "raison": "La rive droite s'est avancée depuis de 70 à 110 m sur ses vasières : la carte de l'état-major la place plus à l'est, et le front bâti ancien suit cette ligne sur la photographie aérienne de 1950-1965. Tracé d'après cette photographie, la carte étant décalée par endroits d'une centaine de mètres (précision : 30 m environ).",
+      "sources": ["etat-major", "photo-1950", "port"],
+      "provisoire": true,
+      "trace": [[540, 45], [482, -42], [415, -150], [362, -283], [348, -400], [346, -500], [350, -583], [364, -669], [405, -783], [480, -897], [580, -1000], [700, -1126], [800, -1204], [930, -1290], [1150, -1420], [1657.4, -1796.97]]
+    },
+    {
+      "id": "quai-de-bourgogne",
+      "raison": "Encoche et ponton d'aujourd'hui en aval du pont de pierre : rive redressée.",
+      "sources": ["ign", "etat-major"],
+      "trace": [[160, 216], [196, 296], [240, 357]]
+    },
+    {
+      "id": "quai-des-chartrons",
+      "raison": "Encoches des pontons d'aujourd'hui, à la place du quai vertical des Chartrons : rive redressée.",
+      "sources": ["ign"],
+      "trace": [[-16, -890], [29, -993], [62, -1080]]
+    }
+  ],
+  "cales": [
+    {
+      "id": "cale-de-la-douane",
+      "nom": "La cale de la Douane",
+      "raison": "Cale de 100 m au bout sud du quai vertical de 906 m (1846-1854), devant l'hôtel des Douanes. Largeur et pente non trouvées : dessin plausible.",
+      "sources": ["port"],
+      "provisoire": true,
+      "de": [79, 62],
+      "a": [123.0, 151.6],
+      "recul": 20,
+      "profil": [{"large": 7, "altitude": 0.35, "couleur": "#a8987a", "pave": true}, {"large": 14, "altitude": -0.6, "couleur": "#7d6f55"}]
+    },
+    {
+      "id": "cale-de-l-entrepot",
+      "nom": "La cale de l'Entrepôt",
+      "raison": "Cale de 100 m au bout nord du quai vertical de 906 m, compté depuis la cale de la Douane. Largeur et pente non trouvées : dessin plausible.",
+      "sources": ["port"],
+      "provisoire": true,
+      "de": [-37.0, -809.7],
+      "a": [-8.9, -905.2],
+      "recul": 20,
+      "profil": [{"large": 7, "altitude": 0.35, "couleur": "#a8987a", "pave": true}, {"large": 14, "altitude": -0.6, "couleur": "#7d6f55"}]
+    },
+    {
+      "id": "berge-de-bacalan",
+      "nom": "Les Chartrons, en aval du quai vertical",
+      "raison": "En aval des 207 m de quai vertical des Chartrons (1863-1867 ; place exacte non trouvée, supposée à la suite de la cale), la rive est encore une berge pavée, envasée au pied.",
+      "sources": ["port"],
+      "provisoire": true,
+      "de": [72.1, -1095.2],
+      "a": [255, -1310],
+      "recul": 20,
+      "profil": [{"large": 4, "altitude": 0.75, "couleur": "#a39476", "pave": true}, {"large": 12, "altitude": 0.2, "couleur": "#86775b"}, {"large": 20, "altitude": -0.5, "couleur": "#74674e"}]
+    },
+    {
+      "id": "berge-de-bourgogne",
+      "nom": "Le quai de Bourgogne",
+      "raison": "Entre la Douane et le pont de pierre : berge pavée depuis le XVIIIe siècle, sans quai vertical en 1880.",
+      "sources": ["port"],
+      "de": [123.0, 151.6],
+      "a": [312, 444],
+      "recul": 18,
+      "profil": [{"large": 4, "altitude": 0.75, "couleur": "#a39476", "pave": true}, {"large": 12, "altitude": 0.2, "couleur": "#86775b"}, {"large": 20, "altitude": -0.5, "couleur": "#74674e"}]
+    },
+    {
+      "id": "berge-saint-michel",
+      "nom": "Le port de Saint-Michel",
+      "raison": "En amont du pont de pierre, le port fluvial : cales et berges pavées où accostent les gabares.",
+      "sources": ["port"],
+      "de": [385, 531],
+      "a": [1290, 1275],
+      "recul": 18,
+      "profil": [{"large": 4, "altitude": 0.75, "couleur": "#a39476", "pave": true}, {"large": 12, "altitude": 0.2, "couleur": "#86775b"}, {"large": 20, "altitude": -0.5, "couleur": "#74674e"}]
+    },
+    {
+      "id": "vasieres-des-queyries",
+      "nom": "La rive des Queyries",
+      "raison": "Rive droite non aménagée : berge basse et vasières découvertes à marée basse (marnage de 2 à 6 m).",
+      "sources": ["etat-major", "port"],
+      "provisoire": true,
+      "de": [622, 130],
+      "a": [1000, -1331],
+      "recul": 12,
+      "profil": [{"large": 6, "altitude": 0.7, "couleur": "#8f8160"}, {"large": 30, "altitude": 0.2, "couleur": "#84755a"}, {"large": 48, "altitude": -0.4, "couleur": "#74674e"}]
+    },
+    {
+      "id": "berge-de-la-bastide",
+      "nom": "Le quai de La Bastide, en amont du pont",
+      "raison": "Rive droite en amont du pont de pierre : berge, sans quai vertical trouvé avant 1880.",
+      "sources": ["etat-major", "port"],
+      "provisoire": true,
+      "de": [718, 244],
+      "a": [1330, 830],
+      "recul": 12,
+      "profil": [{"large": 4, "altitude": 0.75, "couleur": "#a39476", "pave": true}, {"large": 12, "altitude": 0.2, "couleur": "#86775b"}, {"large": 20, "altitude": -0.5, "couleur": "#74674e"}]
+    }
+  ],
+  "relief": [
+    {
+      "id": "sol-des-queyries",
+      "raison": "L'extrait de l'IGN s'arrête au contour d'aujourd'hui de La Bastide : le sol des Queyries, agrandies vers l'est, est mis au niveau de la rive actuelle (2,6 m au-dessus de la Garonne).",
+      "sources": ["ign"],
+      "sol_min": 2.6,
+      "zone": [[300, -1360], [1200, -1360], [1000, -1160], [800, -950], [680, -780], [620, -600], [640, -380], [560, -330], [330, -250]]
+    }
+  ],
+  "retirer": [
+    {
+      "id": "monument-aux-girondins",
+      "raison": "Décidé en 1883, élevé de 1894 à 1902.",
+      "sources": ["quinconces"],
+      "zone": [[-480, -480], [-410, -480], [-410, -410], [-480, -410]]
+    },
+    {
+      "id": "quinconces",
+      "raison": "Pavillons et abris d'aujourd'hui sur l'esplanade (gare de tramway, kiosques).",
+      "sources": ["ign", "quinconces"],
+      "zone": [[-450, -600], [-90, -660], [-60, -330], [-340, -300], [-420, -300]],
+      "hauteur_max": 8
+    },
+    {
+      "id": "kiosques",
+      "raison": "Kiosques d'aujourd'hui, places de la Comédie et Tourny, quai Louis-XVIII.",
+      "sources": ["ign"],
+      "hauteur_max": 4,
+      "zone": [[-460, -210], [-425, -210], [-240, -115], [-140, -180], [-110, -180], [-110, -150], [-235, -85], [-290, -85], [-440, -185], [-460, -185]]
+    },
+    {
+      "id": "quais-rive-gauche",
+      "raison": "Hangars et pavillons des quais : aucun hangar daté d'avant 1880 n'a été trouvé.",
+      "sources": ["ign", "port"],
+      "pres_du_bassin": 76,
+      "zone": [[260, -1360], [60, -1240], [-150, -820], [-140, -200], [60, 130], [260, 480], [620, 900], [690, 1090], [1320, 1330], [1320, 1000], [420, 560], [130, 140], [-20, -500], [60, -1040]]
+    },
+    {
+      "id": "dans-le-fleuve",
+      "raison": "Constructions d'aujourd'hui là où coulait la Garonne vers 1880.",
+      "sources": ["ign", "etat-major"],
+      "dans_bassin": true
+    },
+    {
+      "id": "la-bastide-aval",
+      "raison": "Quartiers de La Bastide construits à partir des années 1990 sur les terrains de la gare d'Orléans et des Queyries (jardin botanique, logements, cinéma).",
+      "sources": ["ign", "etat-major"],
+      "zone": [[330, -1300], [1300, -1300], [900, -900], [560, -380], [725, -255], [800, -185], [765, -120], [690, -110], [650, -165], [540, -45], [440, -60], [330, -300]]
+    },
+    {
+      "id": "la-benauge",
+      "raison": "Caserne et cité du XXe siècle, en amont du pont de pierre.",
+      "sources": ["ign", "etat-major"],
+      "zone": [[785, 235], [850, 185], [945, 190], [965, 222], [1100, 212], [1150, 440], [1320, 700], [1100, 720], [880, 440], [800, 360]]
+    }
+  ],
+  "remplacer": [
+    {
+      "id": "immeubles-d-apres-1880",
+      "raison": "Bâtiments construits depuis dans des rues anciennes : la parcelle est gardée, à la hauteur des maisons voisines d'avant 1880 (fichiers fonciers).",
+      "sources": ["ign"],
+      "annee_min": 1881,
+      "voisins": 60
+    }
+  ],
+  "tissus": [
+    {
+      "id": "maisons-des-queyries",
+      "raison": "Rang de maisons le long de la rive, entre la gare d'Orléans et les Queyries, porté sur la carte de l'état-major. Maisons tirées au sort (graine fixe).",
+      "sources": ["etat-major"],
+      "provisoire": true,
+      "facade": [[396, -670], [380, -583], [375, -500], [377, -402], [390, -290], [442, -164], [474, -112]],
+      "cote": "gauche",
+      "rangees": [{"profondeur": 12}],
+      "hauteur": [5.5, 9.5],
+      "parcelle": [8, 15],
+      "traverses": {"ecart": [34, 70], "largeur": 9},
+      "toits": [[176, 140, 112], [168, 128, 104], [186, 152, 124]]
+    },
+    {
+      "id": "maisons-de-la-benauge",
+      "raison": "Maisons et chais le long du chemin de fer, en amont du pont de pierre, portés sur la carte de l'état-major. Tirés au sort (graine fixe).",
+      "sources": ["etat-major"],
+      "provisoire": true,
+      "facade": [[812, 283], [857, 340], [912, 398], [970, 453], [1028, 508], [1086, 563], [1146, 615], [1200, 662]],
+      "cote": "gauche",
+      "rangees": [{"profondeur": 14}],
+      "hauteur": [5.5, 9],
+      "parcelle": [9, 18],
+      "traverses": {"ecart": [40, 80], "largeur": 9},
+      "toits": [[176, 140, 112], [168, 128, 104], [186, 152, 124]]
+    }
+  ],
+  "sols": [
+    {
+      "id": "esplanade-des-quinconces",
+      "raison": "Esplanade et promenades plantées : terre battue, pas de pavés.",
+      "sources": ["quinconces"],
+      "provisoire": true,
+      "zone": [[-462, -618], [-150, -660], [-118, -640], [-108, -330], [-138, -312], [-400, -284], [-440, -330], [-485, -420], [-488, -520]],
+      "couleur": "#d2c09a"
+    },
+    {
+      "id": "pres-des-queyries",
+      "raison": "Prés et jardins derrière les maisons de la rive (parcelles de la carte de l'état-major).",
+      "sources": ["etat-major"],
+      "provisoire": true,
+      "zone": [[975, -1290], [815, -1176], [720, -1100], [600, -975], [500, -868], [428, -770], [412, -672], [396, -583], [391, -500], [393, -402], [406, -290], [458, -164], [505, -112], [560, -100], [640, -175], [735, -268], [620, -380], [620, -640], [1160, -1290]],
+      "couleur": "#93995f"
+    },
+    {
+      "id": "jardins-de-la-benauge",
+      "raison": "Prés et jardins derrière les maisons du chemin de fer.",
+      "sources": ["etat-major"],
+      "provisoire": true,
+      "zone": [[850, 300], [900, 240], [960, 232], [1090, 222], [1125, 440], [1300, 690], [1230, 664], [1100, 550], [985, 445], [925, 385]],
+      "couleur": "#93995f"
+    }
+  ],
+  "arbres": [
+    {
+      "id": "quinconces-nord",
+      "raison": "Promenade plantée en quinconce dès 1818, au nord de l'esplanade. Nombre de rangs et d'arbres : dessin plausible.",
+      "sources": ["quinconces", "etat-major", "lalanne"],
+      "provisoire": true,
+      "de": [-445, -606],
+      "a": [-160, -645],
+      "pas": 10,
+      "rangs": 4,
+      "entre": 10,
+      "quinconce": true
+    },
+    {
+      "id": "quinconces-sud",
+      "raison": "Promenade plantée en quinconce dès 1818, au sud de l'esplanade. Nombre de rangs et d'arbres : dessin plausible.",
+      "sources": ["quinconces", "etat-major", "lalanne"],
+      "provisoire": true,
+      "de": [-405, -296],
+      "a": [-135, -327],
+      "pas": 10,
+      "rangs": 4,
+      "entre": -10,
+      "quinconce": true
+    }
+  ],
+  "rails": [
+    {
+      "id": "tramway",
+      "nom": "Le tramway à chevaux",
+      "raison": "Première ligne, inaugurée le 4 mai 1880, des Quinconces vers le sud. Passage par les quais, le pont de pierre et Saint-Michel : décision du porteur (22/12, #549), à confirmer sur le plan de 1879. Rails devant les Quinconces : peinture d'Alfred Smith. Écartement normal supposé.",
+      "sources": ["tramway", "smith"],
+      "provisoire": true,
+      "trace": [[-112, -470], [-88, -300], [-52, -160], [-14, -60], [14, 20], [48, 105], [95, 195], [140, 285], [190, 375], [232, 438], [262, 478], [290, 540], [338, 602], [392, 662]],
+      "ecartement": 1.44
+    },
+    {
+      "id": "gare-d-orleans",
+      "nom": "Les voies de la gare d'Orléans",
+      "raison": "Faisceau de la gare vers le nord-est (gare de 1852, carte de l'état-major). Nombre de voies : dessin plausible.",
+      "sources": ["gare-bastide", "etat-major"],
+      "provisoire": true,
+      "trace": [[662, -112], [740, -179], [802, -232]],
+      "ecartement": 1.44,
+      "voies": 4,
+      "entraxe": 4.5
+    },
+    {
+      "id": "raccordement",
+      "nom": "Le chemin de fer du quai Deschamps",
+      "raison": "Voies de la rive droite entre la passerelle de 1860 et La Bastide, portées sur la carte de l'état-major.",
+      "sources": ["etat-major", "passerelle"],
+      "provisoire": true,
+      "trace": [[775, 278], [838, 354], [893, 412], [951, 467], [1009, 522], [1067, 577], [1127, 629], [1188, 681], [1249, 733], [1320, 790]],
+      "ecartement": 1.44,
+      "voies": 2,
+      "entraxe": 4
+    }
+  ],
   "ponts": [
     {
       "id": "pont-de-pierre",
@@ -17,6 +302,19 @@
       "largeur": 14.6,
       "arches": 17,
       "profil": [[0, 7.2], [20, 8.9], [77, 10.0], [150, 10.6], [240, 11.4], [330, 11.2], [427, 10.3], [490, 9.0], [508, 8.0]]
+    },
+    {
+      "id": "passerelle",
+      "nom": "La passerelle de chemin de fer",
+      "raison": "Pont de fer de 1860 (ingénieur de la construction : Gustave Eiffel) : 509,69 m de long, 8,60 m de large, 6 piles, poutres en croix de Saint-André. Axe et altitude : BD TOPO ; hauteur des poutres non trouvée (5 m, plausible). Hors du contour : dessinée, on n'y marche pas.",
+      "sources": ["passerelle", "ign"],
+      "decor": true,
+      "de": [1220.7, 1245.7],
+      "a": [1514.3, 829.3],
+      "largeur": 8.6,
+      "travees": 7,
+      "poutre": 5,
+      "profil": [[0, 8.1], [510, 8.1]]
     }
   ]
 }

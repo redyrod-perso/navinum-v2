@@ -26,6 +26,7 @@ Les deux versions sont indépendantes : `--detaille` et `--allege` peuvent tourn
   à acrotère sinon. Allégé : murs unis, toits sans débord ni acrotère.
 - Ponts (#551) : tablier, piles et parapets simples des `ponts` de 1880.json ; on y marche (relief relevé sous le
   tablier par terrain.poser_ponts()).
+- Rives en pente, rails, sols sans pavés et arbres (#552) : `cales`, `rails`, `sols` et `arbres` de 1880.json.
 - Bateaux : barques le long des quais (détaillé), voiliers à trois mâts, jamais sur la route d'un ferry-boat (#516) ni
   sous un pont. Rien n'est posé sur un point du plan (src/scenes/<ville>/plan.json).
 - Objets répétés (barques, voiliers, étals, réverbères…) : un maillage par modèle, posé en instances.
@@ -86,6 +87,9 @@ BOITE_BASSIN = (min(BX), min(BZ), max(BX), max(BZ))
 SORTIE = os.path.join(DOSSIER_JEU, 'ressources')
 CONTOUR = D.get('contour')
 PONTS = D.get('ponts', [])
+# Rives en pente (#552) : (cale, ligne du bord de l'eau)
+CALES = [(c, terrain.bord_de_cale(c, BASSIN)) for c in D.get('cales', [])]
+SOLS = [(s, terrain.boite(s['zone'])) for s in D.get('sols', [])]
 MONUMENTS = [(m, importlib.import_module(m['script'])) for m in D.get('monuments', [])]
 
 
@@ -261,7 +265,7 @@ def materiau_eau():
     m = bpy.data.materials.new('eau')
     m.use_nodes = True
     bsdf = m.node_tree.nodes.get('Principled BSDF')
-    bsdf.inputs['Base Color'].default_value = (0.05, 0.27, 0.38, 1)
+    bsdf.inputs['Base Color'].default_value = (*VILLE.get('couleur_eau', (0.05, 0.27, 0.38)), 1)
     bsdf.inputs['Roughness'].default_value = 0.4
     return m
 
@@ -348,11 +352,34 @@ class Lots:
             bpy.context.collection.objects.link(obj)
 
 
+def sol_nu(x, z):
+    """Couleur du sol sans pavés (`sols` de 1880.json) en (x, z), ou None."""
+    for s, (x0, z0, x1, z1) in SOLS:
+        if x0 <= x <= x1 and z0 <= z <= z1 and dans(x, z, s['zone']):
+            return s['couleur']
+    return None
+
+
+def teinte_du_sol(hexa, x, z):
+    """Terre ou pré : la couleur varie doucement d'un endroit à l'autre (taches de 45 m), sinon une grande surface sans
+    texture paraît vide."""
+    u, v = x / 45 + 100, z / 45 + 100
+    i, j = int(u), int(v)
+    a, b = u - i, v - j
+    n = (_bruit(i, j, 21) * (1 - a) + _bruit(i + 1, j, 21) * a) * (1 - b) + \
+        (_bruit(i, j + 1, 21) * (1 - a) + _bruit(i + 1, j + 1, 21) * a) * b
+    return rgb(hexa, 0.94 + 0.11 * n)
+
+
 def quad_haut(lots, pts, couleur, detail):
     """Quadrilatère de sol (x, z dans l'ordre de la grille) tourné vers le haut, pavé en détaillé."""
     face = (0, 3, 2, 1)
-    cle = lot(sum(p[0] for p in pts) / 4, sum(p[2] for p in pts) / 4)
-    if detail:
+    cx, cz = sum(p[0] for p in pts) / 4, sum(p[2] for p in pts) / 4
+    cle = lot(cx, cz)
+    nu = sol_nu(cx, cz)
+    if nu:
+        lots.ajouter(cle, 'couleurs', teinte_du_sol(nu, cx, cz), pts, [face])
+    elif detail:
         uv = [(pts[i][0] / PAVE, -pts[i][2] / PAVE) for i in face]
         lots.ajouter(cle, 'paves', couleur, pts, [face], [uv])
     else:
@@ -397,46 +424,123 @@ def relief(lots, detail):
                             continue
                         quad_haut(lots, [(p[0], hh - sous_un_tablier(p[0], p[2]), p[2]) for p, hh in zip(pts, h)], terre,
                                   detail)
+            elif detail and len({sol_nu(x, z) for x, z in coins}) > 1:  # bord d'un sol sans pavés : affiné à 5 m
+                for b in range(2):
+                    for c in range(2):
+                        xa, za, d = x0 + c * pas / 2, z0 + b * pas / 2, pas / 2
+                        quad_haut(lots, [(x, max(altitude(x, z), terrain.SOL_MIN) - sous_un_tablier(x, z), z)
+                                         for x, z in ((xa, za), (xa + d, za), (xa + d, za + d), (xa, za + d))], terre, detail)
             else:
                 quad_haut(lots, [(x, max(a[(j + dj) * n + i + di], terrain.SOL_MIN) - sous_un_tablier(x, z), z)
                                  for (x, z), (di, dj) in zip(coins, [(0, 0), (1, 0), (1, 1), (0, 1)])], terre, detail)
 
 
+def traverse(a, b, x0, z0, x1, z1):
+    """Vrai si le segment [a, b] passe dans le rectangle."""
+    k0, k1 = 0.0, 1.0
+    for p, d, bas, haut in ((a[0], b[0] - a[0], x0, x1), (a[1], b[1] - a[1], z0, z1)):
+        if abs(d) < 1e-9:
+            if not bas <= p <= haut:
+                return False
+            continue
+        u, w = sorted(((bas - p) / d, (haut - p) / d))
+        k0, k1 = max(k0, u), min(k1, w)
+    return k0 < k1
+
+
+def partager(poly, a, b):
+    """Les deux morceaux du polygone convexe poly de part et d'autre de la droite (a, b), sans les miettes."""
+    lg = math.hypot(b[0] - a[0], b[1] - a[1])
+    nx, nz = -(b[1] - a[1]) / lg, (b[0] - a[0]) / lg
+    cotes = [(x - a[0]) * nx + (z - a[1]) * nz for x, z in poly]
+    res = []
+    for signe in (1, -1):
+        morceau = []
+        for i, (p, d) in enumerate(zip(poly, cotes)):
+            q, e = poly[(i + 1) % len(poly)], cotes[(i + 1) % len(poly)]
+            if d * signe >= 0:
+                morceau.append(p)
+            if d * e < 0:
+                morceau.append((p[0] + (q[0] - p[0]) * d / (d - e), p[1] + (q[1] - p[1]) * d / (d - e)))
+        if len(morceau) >= 3 and max(d * signe for d in cotes) > 0.001:
+            res.append(morceau)
+    return res
+
+
 def bord_de_quai(lots, pts, couleur, detail):
     """Case du sol à cheval sur le bord d'un quai haut (`berges`) : coupée au droit du mur. Ailleurs, la case plonge vers
-    l'eau, ce qui ne se voit pas derrière un quai bas."""
-    poly = [(p[0], p[2]) for p in pts]
-    x0, z0, x1, z1 = terrain.boite(poly)
+    l'eau, ce qui ne se voit pas derrière un quai bas. Seules coupent les arêtes du bassin qui traversent la case (#552 : une
+    longue arête de biais trouait le sol bien au-delà d'elle) ; on garde les morceaux à terre."""
+    x0, z0, x1, z1 = terrain.boite([(p[0], p[2]) for p in pts])
+    morceaux = [[(p[0], p[2]) for p in pts]]
     for a, b in zip(BASSIN, BASSIN[1:] + BASSIN[:1]):
         if max(a[0], b[0]) < x0 or min(a[0], b[0]) > x1 or max(a[1], b[1]) < z0 or min(a[1], b[1]) > z1:
             continue
-        lg = math.hypot(b[0] - a[0], b[1] - a[1])
-        if lg < 0.2:
+        if math.hypot(b[0] - a[0], b[1] - a[1]) >= 0.2 and traverse(a, b, x0, z0, x1, z1):
+            morceaux = [m for poly in morceaux for m in partager(poly, a, b)]
+    for poly in morceaux:
+        c = terrain.centre(poly)
+        if dans_bassin(*c):
             continue
-        nx, nz = -(b[1] - a[1]) / lg, (b[0] - a[0]) / lg  # tournée vers la terre
-        mx, mz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
-        if dans_bassin(mx + nx * 0.05, mz + nz * 0.05):
-            nx, nz = -nx, -nz
-        cotes = [(x - a[0]) * nx + (z - a[1]) * nz for x, z in poly]
-        if min(cotes) >= 0 or max(cotes) <= 0:
-            continue
-        res = []
-        for i, (p, d) in enumerate(zip(poly, cotes)):
-            q, e = poly[(i + 1) % len(poly)], cotes[(i + 1) % len(poly)]
-            if d >= 0:
-                res.append(p)
-            if (d >= 0) != (e >= 0):
-                res.append((p[0] + (q[0] - p[0]) * d / (d - e), p[1] + (q[1] - p[1]) * d / (d - e)))
-        poly = res
-    if len(poly) < 3 or dans_bassin(*terrain.centre(poly)):
-        return
-    sommets = [(x, max(altitude(x, z), terrain.SOL_MIN) - sous_un_tablier(x, z), z) for x, z in poly]
-    face = tuple(range(len(poly)))[::-1]  # même sens que quad_haut()
-    cle = lot(*terrain.centre(poly))
-    if detail:
-        lots.ajouter(cle, 'paves', couleur, sommets, [face], [[(sommets[i][0] / PAVE, -sommets[i][2] / PAVE) for i in face]])
-    else:
-        lots.ajouter(cle, 'couleurs', couleur, sommets, [face])
+        sommets = [(x, max(altitude(x, z), terrain.SOL_MIN) - sous_un_tablier(x, z), z) for x, z in poly]
+        face = tuple(range(len(poly)))[::-1]  # même sens que quad_haut()
+        nu = sol_nu(*c)
+        if nu:
+            lots.ajouter(lot(*c), 'couleurs', teinte_du_sol(nu, *c), sommets, [face])
+        elif detail:
+            lots.ajouter(lot(*c), 'paves', couleur, sommets, [face],
+                         [[(sommets[i][0] / PAVE, -sommets[i][2] / PAVE) for i in face]])
+        else:
+            lots.ajouter(lot(*c), 'couleurs', couleur, sommets, [face])
+
+
+def cale_en(x, z):
+    """La cale (`cales`) dont le bord de l'eau passe par le point (x, z) du bord du bassin, ou None."""
+    return next((c for c, ligne in CALES if terrain.distance_ligne((x, z), ligne)[0] < 0.05), None)
+
+
+def glacis(lots, detail):
+    """Partie des rives en pente qui plonge dans l'eau (`profil` des `cales`) : bandes de plus en plus au large, pavées puis
+    couvertes de vase, et une joue de pierre à chaque bout, contre le mur de quai voisin."""
+    for cale, ligne in CALES:
+        pts = [ligne[0]] + [q for p, q in zip(ligne, ligne[1:]) if math.hypot(q[0] - p[0], q[1] - p[1]) > 0.5]
+        normales_ = []
+        for (xa, za), (xb, zb) in zip(pts, pts[1:]):
+            lg = math.hypot(xb - xa, zb - za)
+            nx, nz = -(zb - za) / lg, (xb - xa) / lg
+            mx, mz = (xa + xb) / 2, (za + zb) / 2
+            if not dans_bassin(mx + nx * 0.5, mz + nz * 0.5):
+                nx, nz = -nx, -nz
+            normales_.append((nx, nz))
+        large = []  # direction du large en chaque point : bissectrice des deux arêtes
+        for k in range(len(pts)):
+            (ax, az), (bx, bz) = normales_[max(0, k - 1)], normales_[min(k, len(normales_) - 1)]
+            lg = math.hypot(ax + bx, az + bz) or 1.0
+            large.append(((ax + bx) / lg, (az + bz) / lg))
+        rangs = [[(x, max(altitude(x, z), terrain.SOL_MIN), z) for x, z in pts]]
+        for bande in cale['profil']:
+            rangs.append([(x + u * bande['large'], bande['altitude'], z + w * bande['large'])
+                          for (x, z), (u, w) in zip(pts, large)])
+        for bande, haut, bas in zip(cale['profil'], rangs, rangs[1:]):
+            for k in range(len(pts) - 1):
+                quad = [haut[k], haut[k + 1], bas[k + 1], bas[k]]
+                mx, mz = sum(p[0] for p in quad) / 4, sum(p[2] for p in quad) / 4
+                if not dans_contour(mx, mz):
+                    continue
+                aire = sum(p[0] * q[2] - q[0] * p[2] for p, q in zip(quad, quad[1:] + quad[:1]))
+                face = (0, 1, 2, 3) if aire < 0 else (3, 2, 1, 0)  # tournée vers le haut
+                pave = detail and bande.get('pave')
+                lots.ajouter(lot(mx, mz), 'paves' if pave else 'couleurs', rgb(bande['couleur']), quad, [face],
+                             [[(quad[i][0] / PAVE, -quad[i][2] / PAVE) for i in face]] if pave else None)
+        for k in (0, -1):  # joues : du quai voisin jusqu'au fond de la pente
+            joue = [r[k] for r in rangs]
+            (x, _, z), (u, w) = joue[0], large[k]
+            haut_ = max(altitude(x - u * cale['recul'], z - w * cale['recul']), terrain.SOL_MIN)
+            contour_ = [(x - u * cale['recul'], haut_, z - w * cale['recul'])] + joue
+            contour_ += [(joue[-1][0], -3.0, joue[-1][2]), (contour_[0][0], -3.0, contour_[0][2])]
+            face = tuple(range(len(contour_)))
+            if dans_contour(x, z):
+                lots.ajouter(lot(x, z), 'couleurs', rgb(PIERRE), contour_, [face, face[::-1]])
 
 
 ECUME = 0.9  # m : largeur de la bande d'écume au pied des quais (détaillé ; montrée par le jeu en cran « haute »)
@@ -458,6 +562,8 @@ def quais(lots, detail):
         cote = 1 if not dans_bassin(mx + nx * 1.5, mz + nz * 1.5) else -1
         tx, tz = mx + cote * nx * 1.5, mz + cote * nz * 1.5
         if altitude(tx, tz) <= terrain.MER_MAX or not dans_contour(tx, tz):
+            continue
+        if cale_en(mx, mz):  # rive en pente, dessinée par glacis()
             continue
         ha, hb = max(altitude(xa, za), terrain.SOL_MIN), max(altitude(xb, zb), terrain.SOL_MIN)
         pts = [(xa, -3, za), (xb, -3, zb), (xb, hb, zb), (xa, ha, za)]
@@ -496,7 +602,177 @@ def mers(lots):
                      [(x0, 0.05, z0), (x1, 0.05, z0), (x1, 0.05, z1), (x0, 0.05, z1)], [(0, 3, 2, 1)])
 
 
+# ---------- rails et arbres (#552) ----------
+
+RAIL = 0.09       # m : largeur dessinée d'un rail
+PAS_RAILS = 10.0  # m : longueur d'un morceau de rail, coupé en deux là où le sol le dépasserait (SAILLIE m)
+SAILLIE = 0.03    # m : hauteur du rail au-dessus du sol
+
+
+def dessus_du_sol(x, z):
+    """Altitude au-dessus du sol dessiné : chaque case de la grille est coupée en deux triangles, d'un côté ou de l'autre ;
+    on prend la plus haute des deux surfaces possibles."""
+    pas, n = R['pas'], R['nx']
+    i = min(max(int((x - R['x0']) // pas), 0), n - 2)
+    j = min(max(int((z - R['z0']) // pas), 0), R['nz'] - 2)
+    u, v = (x - R['x0']) / pas - i, (z - R['z0']) / pas - j
+    a, b, c, d = (max(R['altitudes'][q * n + p], terrain.SOL_MIN) for p, q in ((i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)))
+    une = a + (b - a) * u + (d - b) * v if u >= v else a + (d - c) * u + (c - a) * v
+    autre = a + (b - a) * u + (c - a) * v if u + v <= 1 else d + (c - d) * (1 - u) + (b - d) * (1 - v)
+    return max(une, autre)
+
+
+def suivre_le_sol(p, q):
+    """Points de p à q assez serrés pour qu'un rail tendu entre eux ne passe nulle part sous le sol."""
+    lg = math.dist(p, q)
+    hp, hq = dessus_du_sol(*p), dessus_du_sol(*q)
+    if lg > 0.6 and any(dessus_du_sol(p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f) - hp - (hq - hp) * f > SAILLIE / 2
+                        for f in (k / 8 for k in range(1, 8))):
+        m = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+        return suivre_le_sol(p, m)[:-1] + suivre_le_sol(m, q)
+    return [p, q]
+
+
+def rails(lots, detail):
+    """Rails au ras du sol (`rails` de 1880.json) : deux filets par voie. Rien en allégé : invisibles de loin."""
+    if not detail:
+        return 0
+    fer = rgb('#4b4641')
+    for ligne in D.get('rails', []):
+        trace = [tuple(p) for p in ligne['trace']]
+        n = ligne.get('voies', 1)
+        axes = [(k - (n - 1) / 2) * ligne.get('entraxe', 3.5) for k in range(n)]
+        for v in [axe + cote * ligne['ecartement'] / 2 for axe in axes for cote in (-1, 1)]:
+            decale = []  # tracé décalé de v, onglets aux angles
+            for k, (x, z) in enumerate(trace):
+                ns = [(-(q[1] - p[1]) / math.dist(p, q), (q[0] - p[0]) / math.dist(p, q))
+                      for p, q in zip(trace[max(0, k - 1):k + 1], trace[max(1, k):k + 2])]
+                mx, mz = sum(t[0] for t in ns), sum(t[1] for t in ns)
+                lg = math.hypot(mx, mz)
+                f = v * len(ns) / (lg * lg)
+                decale.append((x + mx * f, z + mz * f))
+            for (xa, za), (xb, zb) in zip(decale, decale[1:]):
+                lg = math.dist((xa, za), (xb, zb))
+                morceaux = max(1, math.ceil(lg / PAS_RAILS))
+                nx, nz = -(zb - za) / lg * RAIL / 2, (xb - xa) / lg * RAIL / 2
+                pts = [(xa + (xb - xa) * k / morceaux, za + (zb - za) * k / morceaux) for k in range(morceaux + 1)]
+                pts = [c for p, q in zip(pts, pts[1:]) for c in suivre_le_sol(p, q)[:-1]] + pts[-1:]
+                for p, q in zip(pts, pts[1:]):
+                    if not dans_contour(*p) or not dans_contour(*q):
+                        continue
+                    quad = [(p[0] - nx, 0, p[1] - nz), (q[0] - nx, 0, q[1] - nz), (q[0] + nx, 0, q[1] + nz),
+                            (p[0] + nx, 0, p[1] + nz)]
+                    quad = [(x, dessus_du_sol(x, z) + SAILLIE, z) for x, _, z in quad]
+                    lots.ajouter(lot((p[0] + q[0]) / 2, (p[1] + q[1]) / 2), 'couleurs', fer, quad, [(3, 2, 1, 0)])
+    return len(D.get('rails', []))
+
+
+def arbre(geo, sorte, detail):
+    """Arbre d'alignement (orme ou platane taillé haut) : tronc et deux masses de feuillage à six pans."""
+    pc = Pieces(geo)
+    vert = [rgb('#6f8449'), rgb('#7d8f4f'), rgb('#647a45')][sorte]
+    haut = 6.6 + sorte * 0.8
+    tronc = Geo()
+    Pieces(tronc).cylindre(0, 0, 0, 0.2, haut * 0.5, rgb('#6b5a45'), cotes=5 if detail else 3, r_haut=0.14)
+    geo.ajouter(rgb('#6b5a45'), tronc.s, tronc.f[:5 if detail else 3])
+    if not detail:
+        pc.boule(0, haut * 0.75, 0, haut * 0.36, vert)
+        return
+    # Houppier : une boule à trois rangs de six points un peu irréguliers, plus sombre dessous
+    n = 6
+    rangs = ((0.42, 0.20, 0.0), (0.62, 0.33, 0.5), (0.84, 0.25, 0.0))
+    s = [(0, haut * 0.36, 0)]
+    for k, (y, r, a0) in enumerate(rangs):
+        for i in range(n):
+            t, f = 2 * math.pi * (i + a0) / n, 0.9 + 0.22 * _bruit(i, k, 30 + sorte)
+            s.append((haut * r * f * math.cos(t), haut * y * (0.98 + 0.04 * (i % 2)), haut * r * f * math.sin(t)))
+    s.append((0, haut, 0))
+    teintes = [tuple(min(1.0, c * f) for c in vert[:3]) + (1.0,) for f in (0.6, 0.82, 1.0, 1.15)]
+    geo.ajouter(teintes[0], s, [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)])
+    for k in range(2):
+        a, b = 1 + k * n, 1 + (k + 1) * n
+        d = 0 if k == 0 else 1  # le rang du dessus est décalé d'un demi-pas, dans un sens puis dans l'autre
+        for i in range(n):
+            j_ = (i + 1) % n
+            faces = [(a + i, b + i, a + j_), (a + j_, b + i, b + j_)] if d == 0 else \
+                    [(a + i, b + j_, a + j_), (a + i, b + i, b + j_)]
+            geo.ajouter(teintes[k + 1], s, faces)
+    geo.ajouter(teintes[3], s, [(3 * n + 1, 1 + 2 * n + (i + 1) % n, 1 + 2 * n + i) for i in range(n)])
+
+
+def arbres(lots, obstacles, detail):
+    """Rangs d'arbres (`arbres` de 1880.json) ; le tronc est un obstacle (`obstacles` en détaillé)."""
+    n = 0
+    for groupe in D.get('arbres', []):
+        (xa, za), (xb, zb) = groupe['de'], groupe['a']
+        lg = math.hypot(xb - xa, zb - za)
+        ux, uz = (xb - xa) / lg, (zb - za) / lg
+        for rang in range(groupe['rangs']):
+            t = groupe['pas'] / 2 if groupe.get('quinconce') and rang % 2 else 0.0
+            v = rang * groupe['entre']
+            while t <= lg:
+                x, z = xa + ux * t - uz * v, za + uz * t + ux * v
+                sorte = int(_bruit(int(t), rang, 5) * 3) % 3
+                angle = _bruit(int(t), rang, 6) * 2 * math.pi
+                t += groupe['pas']
+                if eau(x, z) or not degage(x, z, 0.3):
+                    continue
+                lots.poser(f"arbre-{sorte}{'' if detail else '-allege'}", lambda g, s_=sorte: arbre(g, s_, detail),
+                           x, sol(x, z) - 0.1, z, angle)
+                if detail:
+                    cercle_obstacle(obstacles, f"arbre-{groupe['id']}-{n}", x, z, 0.3, 3.0)
+                n += 1
+    return n
+
+
 # ---------- ponts (#551) ----------
+
+def ponts_decor(lots, detail, obstacles):
+    """Ponts de fer du décor (`ponts` à `decor` de 1880.json, #552), hors du contour : poutres droites en croix de
+    Saint-André, piles et culées de pierre."""
+    fer, pierre = rgb('#4d4a48'), rgb(PIERRE)
+    for pont in D.get('ponts_decor', []):
+        xa, za, ux, uz, lg = terrain.repere_pont(pont)
+        travee, demi, haut = lg / pont['travees'], pont['largeur'] / 2, pont['poutre']
+        angle = math.atan2(-uz, ux)
+
+        def pose(t0, t1, v, y, large, epais, couleur, y1=None):
+            """Barre de t0 à t1 le long du pont, à v m de l'axe, de l'altitude y à y1."""
+            y1 = y if y1 is None else y1
+            cle = lot(*terrain.point_pont(pont, (t0 + t1) / 2, v))
+            s = []
+            for t, y_ in ((t0, y), (t1, y1)):
+                for dv, dy in ((-large / 2, 0), (large / 2, 0), (large / 2, epais), (-large / 2, epais)):
+                    x, z = terrain.point_pont(pont, t, v + dv)
+                    s.append((x, y_ + dy, z))
+            f = [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+            lots.ajouter(cle, 'couleurs', couleur, s, f + [tuple(reversed(q)) for q in f])
+
+        for a in range(pont['travees']):
+            t0, t1 = a * travee, (a + 1) * travee
+            y = terrain.niveau_tablier(pont, (t0 + t1) / 2)
+            pose(t0, t1, 0, y - 0.6, pont['largeur'], 0.6, fer)
+            for cote in (-1, 1):
+                pose(t0, t1, cote * demi, y + haut - 0.4, 0.4, 0.4, fer)
+                pose(t0, t1, cote * demi, y, 0.4, 0.4, fer)
+                n = max(1, round(travee / haut)) if detail else max(1, round(travee / haut / 2))
+                for k in range(n):
+                    u0, u1 = t0 + travee * k / n, t0 + travee * (k + 1) / n
+                    pose(u0, u1, cote * demi, y, 0.2, 0.3, fer, y + haut - 0.3)
+                    pose(u0, u1, cote * demi, y + haut - 0.3, 0.2, 0.3, fer, y)
+        for a in range(pont['travees'] + 1):
+            t = a * travee
+            x, z = terrain.point_pont(pont, t, 0)
+            geo = Geo()
+            culee = a in (0, pont['travees'])
+            Pieces(geo).boite(x, -3, z, 22.0 if culee else 3.6, terrain.niveau_tablier(pont, t) - 0.6 + 3,
+                              pont['largeur'] + (6 if culee else 2), pierre, angle=angle)
+            lots.ajouter(lot(x, z), 'couleurs', pierre, geo.s, geo.f)
+            if culee and dans_contour(x, z):
+                polygone_obstacle(obstacles, f"{pont['id']}-culee-{a}", x, z, 22.0, pont['largeur'] + 6,
+                                  terrain.niveau_tablier(pont, t), angle)
+    return len(D.get('ponts_decor', []))
+
 
 CHAUSSEE = 1.2   # m : épaisseur du tablier au-dessus des arches
 PILE = 4.0       # m : largeur d'une pile
@@ -994,14 +1270,25 @@ def cap_de_la_rive(x, z):
     return cap + math.pi if random.random() < 0.5 else cap
 
 
-def bateaux(lots, detail):
+def bateaux(lots, detail, amarres=()):
     """Barques le long des quais (détaillé ; trois longueurs, six teintes) et voiliers au milieu du bassin. Les tirages
     au sort sont les mêmes dans les deux versions : les voiliers sont aux mêmes places. Une place sur la route du
-    ferry-boat reste vide, sans changer les tirages suivants (#516). Détaillé : emprises écrites dans
+    ferry-boat reste vide, sans changer les tirages suivants (#516). `amarres` (#552) : navires de la ville posés à quai par
+    son lanceur, { nom, construire(geo), x, z, cap, longueur, largeur } ; leur place est réservée. Détaillé : emprises écrites dans
     bateaux.json ([x, z, cap, longueur, largeur] de la coque, repère du jeu)."""
     reglage = VILLE['bateaux']
     pas = reglage['pas']
     emprises = {'barques': [], 'voiliers': []}
+    reserves = []
+    for a in amarres:
+        lots.poser(a['nom'], a['construire'], a['x'], 0, a['z'], a['cap'])
+        reserves.append(rectangle(a['x'], a['z'], a['cap'], a['longueur'] + 6, a['largeur'] + 4))
+        emprises.setdefault('amarres', []).append([round(a['x'], 2), round(a['z'], 2), round(a['cap'], 4), a['longueur'],
+                                                   a['largeur']])
+
+    def reservee(x, z, cap, longueur, largeur):
+        return any(se_coupent(r, rectangle(x, z, cap, longueur, largeur)) for r in reserves)
+
     n = 0
     acc = 0.0
     for k in range(len(BASSIN)):
@@ -1018,14 +1305,18 @@ def bateaux(lots, detail):
             acc = 0.0
             if random.random() < 0.35:
                 continue
-            x, z = xa + (xb - xa) * t / lg + nx * 5, za + (zb - za) * t / lg + nz * 5
+            cale = cale_en(xa + (xb - xa) * t / lg, za + (zb - za) * t / lg)
+            # Au large de la pente d'une cale (#552) : là où elle est sous l'eau
+            recul = 5 if cale is None else next(b['large'] for b in cale['profil'] if b['altitude'] < 0) + 3
+            x, z = xa + (xb - xa) * t / lg + nx * recul, za + (zb - za) * t / lg + nz * recul
             if not dans_zone(x, z, 20) or not dans_bassin(x, z) or not dans_bassin(x + nx * 4, z + nz * 4):
                 continue
             taille = random.randrange(3)
             teinte = random.randrange(len(TEINTES_BARQUES))
             mats = 1 if random.random() < 0.3 else 0
             longueur, largeur, cap = 4.5 + 1.5 * taille, 1.6 + 0.3 * taille, math.atan2(nx, nz)
-            if sur_la_route_du_ferry(x, z, cap, longueur, largeur) or pres_d_un_pont(x, z, 5) or not dans_contour(x, z):
+            if sur_la_route_du_ferry(x, z, cap, longueur, largeur) or pres_d_un_pont(x, z, 5) or not dans_contour(x, z) \
+                    or reservee(x, z, cap, longueur, largeur):
                 continue
             if detail:
                 lots.poser(f'barque-{taille}-{teinte}-{mats}',
@@ -1051,7 +1342,8 @@ def bateaux(lots, detail):
             taille = random.randrange(3)
             cap = random.uniform(*reglage['cap']) if 'cap' in reglage else cap_de_la_rive(x, z)
             places.append((x, z))
-            if sur_la_route_du_ferry(x, z, cap, 30 + 4 * taille, 7.5) or pres_d_un_pont(x, z, 25):
+            if sur_la_route_du_ferry(x, z, cap, 30 + 4 * taille, 7.5) or pres_d_un_pont(x, z, 25) \
+                    or reservee(x, z, cap, 30 + 4 * taille, 7.5):
                 continue
             lots.poser(f'voilier-{taille}', lambda g, t_=taille: coque(g, 30 + 4 * t_, 7.5, 2.2, rgb('#3a3530'), 3),
                        x, 0, z, cap)
@@ -1423,24 +1715,29 @@ def polygone_obstacle(obstacles, nom, x, z, lx, lz, haut, angle):
 
 # ---------- construction et export ----------
 
-def construire(detail, habiller):
+def construire(detail, habiller, amarres=()):
     """Construit la scène (détaillée ou allégée) et exporte un .glb par quartier ; renvoie { quartier : octets }."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     random.seed(GRAINE)
     lots = Lots()
     relief(lots, detail)
     quais(lots, detail)
+    glacis(lots, detail)
     mers(lots)
-    nb_ponts = ponts(lots, detail)
+    obstacles = []
+    nb_ponts = ponts(lots, detail) + ponts_decor(lots, detail, obstacles)
+    nb_rails = rails(lots, detail)
     batiments = [b for b in D['batiments'] if len(b['emprise']) >= 3]
     centres, tuiles = palette_toits([b['toit'] for b in batiments if b.get('toit')], PALETTE_TOITS)
     stats = {'pentes': 0, 'plats': 0}
     for b in batiments:
         if not b.get('monument'):  # dessiné par le script de son monument
             batiment(lots, b, centres, tuiles, stats, detail)
-    barques, voiliers = bateaux(lots, detail)
-    obstacles = []
+    barques, voiliers = bateaux(lots, detail, amarres)
+    nb_arbres = arbres(lots, obstacles, detail)
     habillage = habiller(lots, obstacles, detail)
+    if nb_rails or nb_arbres:
+        habillage += f', {nb_rails} lignes de rails, {nb_arbres} arbres'
     if detail:
         with open(villes.chemin(VILLE, 'marche.json'), 'w') as f:
             json.dump(obstacles, f)
@@ -1498,13 +1795,14 @@ def sans_habillage(lots, obstacles, detail):
     return f'{plaques_de_rue(lots, obstacles) if detail else 0} poteaux de plaques'
 
 
-def lancer(habiller=sans_habillage):
+def lancer(habiller=sans_habillage, amarres=()):
     """Construit la ville choisie : `--detaille` ou `--allege` pour une seule version, sans les terrains.
     `habiller(lots, obstacles, detail)` pose ce qui est propre à la ville (son marché, ses halles) après les bateaux, note
-    les obstacles du mobilier dans `obstacles` (écrits dans marche.json en détaillé) et rend un résumé."""
+    les obstacles du mobilier dans `obstacles` (écrits dans marche.json en détaillé) et rend un résumé. `amarres` : navires à
+    quai (bateaux())."""
     seules = [v for v, option in ((True, '--detaille'), (False, '--allege')) if option in sys.argv]
     for detail in seules or (True, False):
-        construire(detail, habiller)
+        construire(detail, habiller, amarres)
     if not seules:
         for qid, (n, taille) in terrain.ecrire_terrains(D, QUARTIERS, os.path.join(SORTIE, 'terrains')).items():
             print(f"  ressources/terrains/{VILLE['nom']}-{qid}.bin : {n} obstacles, {taille} octets")

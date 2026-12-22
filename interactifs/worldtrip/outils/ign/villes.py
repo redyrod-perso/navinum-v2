@@ -19,6 +19,7 @@ Clés d'une ville :
 - `berges` : vrai si le quai domine l'eau de plusieurs mètres (fleuve) : le relief du haut du quai est prolongé d'une
   case sur l'eau (terrain.prolonger_berges()), sinon la grille de 10 m ferait descendre le quai en pente vers l'eau ;
 - `facades` : couleurs des façades ;
+- `couleur_eau` : couleur (linéaire) de l'eau des modèles (#552), absente : celle de la mer ;
 - `bateaux` : `pas` (m entre deux places de barque le long des quais), `voiliers` (nombre de grands voiliers), `cap`
   ([min, max], ou absent : le long de la rive la plus proche), `ecart` (m entre deux voiliers), `zone` (polygone où ils
   mouillent ; absent : toute l'eau).
@@ -49,11 +50,14 @@ VILLES = {
         'eau': 'Ecoulement naturel',
         'niveau_eau': 2.2,  # la Garonne du RGE ALTI, plane ; les quais sont à 5 ou 6 m NGF
         'berges': True,
+        'couleur_eau': (0.17, 0.155, 0.10),  # la Garonne est limoneuse
         # Pierre blonde de Saint-Macaire et de Frontenac : crème à ocre clair, quelques façades patinées
         'facades': ['#efe2c4', '#e8d6b0', '#dcc79e', '#f2e8d2', '#e4d2b4', '#d3c09c', '#ebdcbe', '#dbc8a6'],
         'bateaux': {'pas': 14.0, 'voiliers': 16, 'ecart': 60.0,
                     # En aval du pont de pierre seulement : en amont, le port fluvial (#549, 12.3)
-                    'zone': [[-120, -1300], [620, -1300], [620, 120], [200, 260], [-120, 100]]},
+                    'zone': [[190, -1290], [700, -1290], [560, -1130], [420, -950], [310, -780], [270, -620], [265, -430], [290, -270],
+                             [400, -80], [540, 100], [560, 180], [230, 180], [150, -30], [60, -250], [10, -450], [0, -600],
+                             [20, -800], [90, -1000]]},
     },
 }
 

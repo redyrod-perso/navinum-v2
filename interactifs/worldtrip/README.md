@@ -112,7 +112,8 @@ d'un jeu 2D.
 - **Catalogue** : `src/scenes/<id>/plan.json`, déclaré dans `src/scenes/index.js`. Une scène est choisie par son
   identifiant, jamais par un chemin. Son plan donne : `titre`, `texte` (description de la scène, nom accessible du
   canvas et annonce d'arrivée), `modele` (`.glb` construit par `outils/blender/<id>.py` à partir du même plan),
-  `couleurs` par défaut (ciel et eau, quand le thème n'en donne pas), `limites`, `depart`, `obstacles` et
+  `couleurs` par défaut (ciel et eau, quand le thème n'en donne pas ; `eauPropre: true` : l'eau garde celle du plan malgré
+  le thème, #552), `limites`, `depart`, `obstacles` et
   **`emplacements`**.
 - **Emplacements nommés** : 6 à 10 par scène, `{ id, libelle, x, z, angle, pour }`. `libelle` est le texte de l'admin,
   `angle` la direction regardée, `pour` liste `pnj`, `objet` ou les deux. Un PNJ ou un objet de la destination est
@@ -1674,8 +1675,8 @@ les missions (#557) viennent ensuite.
   dans l'admin (à retirer avec #557). Mêmes ambiances, même portée de vue et mêmes crans de qualité que Marseille.
 - **Cinq quartiers**, dont Saint-André (cathédrale et tour Pey-Berland) à part : son poids, ajouté à Saint-Michel, en
   ferait un quartier plus lourd que tous ceux de Marseille.
-- **Garonne** : quais 3 à 4 m au-dessus de l'eau, seize grands voiliers au mouillage en aval du pont. L'eau garde la
-  couleur du thème (`--nv-turquoise-clair`), comme à Marseille.
+- **Garonne** : quais 3 à 4 m au-dessus de l'eau, seize grands voiliers au mouillage en aval du pont (couleur de l'eau :
+  partie 2/8).
 - **Pont de pierre** praticable d'une rive à l'autre (17 arches, 14,6 m de large), dessin provisoire (#553).
 - **Moteur du jeu : rien** (`src/logique/`, `src/scene/` : commentaires seulement) ; `tests/bordeaux.test.js` vérifie
   qu'aucun nom de Bordeaux n'y entre.
@@ -1704,3 +1705,53 @@ et 30 i/s ; un vrai téléphone reste à essayer) :
 | Bordeaux, téléphone approché 812 × 375, basse | 30 | 2,0 à 4,5 ms | 1,1 à 1,4 ms | 44 à 71 | 27 à 121 k | 38 Mo |
 | Marseille, idem | 30 | 3,2 à 4,8 ms | 2,0 à 3,6 ms | 40 à 150 | 70 à 160 k | 47 Mo |
 | Bordeaux, portrait 375 × 812, basse | 30 | 1,8 à 4,1 ms | 1,2 à 1,5 ms | 40 à 61 | 32 à 102 k | 38 Mo |
+
+## Lot 8, partie 2/8 : Bordeaux, reconstitution de 1880 et quais de la Garonne (#552)
+
+La ville de la partie 1 est ramenée à 1880. **Chaque écart à l'IGN est une règle de `outils/ign/bordeaux/1880.json`**, avec
+sa raison et ses sources (liens dans `LICENCE-GRAPHISMES.md`) ; ce qui n'a pas été trouvé y est marqué `provisoire` : c'est
+un dessin plausible, à ne jamais présenter comme un fait dans un texte du jeu.
+
+- **Quais** : quai vertical de 906 m (1846-1854) entre deux cales de 100 m, devant la Douane et devant l'Entrepôt, puis
+  207 m aux Chartrons ; ailleurs des berges pavées en pente, envasées au pied. Le personnage descend jusqu'au bord de
+  l'eau et s'y arrête. Haut du quai régulier, à 3 ou 4 m au-dessus de l'eau. Aucun hangar (aucun n'est daté
+  d'avant 1880) ; les baraques et abris de bois de l'eau-forte de 1873 (ci-dessous) ne sont pas dessinés.
+- **Rive droite** : la rive des Queyries est ramenée de 70 à 110 m vers l'est (vasières comblées depuis), bordée d'un rang
+  de maisons et de prés ; gare d'Orléans et ses voies ; **passerelle** de 1860, dessinée au loin (on n'y marche pas).
+- **Ôtés** : monument aux Girondins, pavillons des quais et des Quinconces, hangars, îlots récents de La Bastide et de La
+  Benauge (140 bâtiments). 471 immeubles récents gardent leur parcelle, à la hauteur de leurs voisins d'avant 1880.
+- **Sur les quais** (`outils/blender/bordeaux.py`) : cinq trois-mâts et cinq grues le long des quais verticaux, gabares,
+  pontons et appontements, barriques, sacs, charrettes, bornes ; grande chèvre de levage et réverbères, d'après une
+  eau-forte de Maxime Lalanne (1873) et une peinture d'Alfred Smith (liens dans `LICENCE-GRAPHISMES.md`) ; fontaine des
+  Trois Grâces (1869) place de la Bourse ; aux Quinconces, en terre battue, promenades plantées et statues de Montaigne et
+  de Montesquieu.
+- **Pour la suite** : `rails` d'id `tramway` porte le tracé des Quinconces à Saint-Michel par le pont (#555) ; les navires à
+  quai sont dans `bateaux.json`, clé `amarres` (#558) ; le pont garde son dessin provisoire (#553).
+- **Eau limoneuse** : `couleurs.eauPropre: true` dans le plan ; le thème du musée ne la rend plus turquoise. C'est le seul
+  changement du moteur du jeu (`src/scene/monde.js`). Marseille : mêmes octets.
+- **Tests** (`tests/bordeaux.test.js`) : sources et `provisoire` de chaque règle, 906 m, 100 m et 207 m, bâtiments ôtés et
+  gardés, hauteurs, pente et bord des cales, haut de quai régulier et aucun trou dans le sol, rails hors des murs et de
+  l'eau, navires dans l'eau et qui ne se touchent pas, fonctions de la chaîne. Manifeste **0.43.0**. Socle et librairie :
+  rien.
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` Le cœur du port | 6,5 Mo | 2,1 Mo | 98 Ko (1 753 obstacles) |
+| `q2` Les Chartrons | 3,6 Mo | 1,1 Mo | 50 Ko (834 obstacles) |
+| `q3` Saint-Michel et le pont | 10,1 Mo | 3,4 Mo | 121 Ko (2 763 obstacles) |
+| `q4` La Bastide | 4,2 Mo | 1,3 Mo | 88 Ko (814 obstacles) |
+| `q5` Saint-André | 2,5 Mo | 0,7 Mo | 29 Ko (588 obstacles) |
+
+En tout 35,9 Mo publiés, **2,6 % de plus** que la partie 1 (35,0 Mo).
+
+Mesures du 22/12 (`outils/mesure/parcours.mjs --scene bordeaux --angle gl --mesure 5`, carte intégrée Intel ADL GT2, plafonds de
+60 et 30 i/s, séries l'une après l'autre ; un vrai téléphone reste à essayer) : la fluidité ne bouge pas.
+
+| Série | i/s | Carte graphique | Processeur | Appels | Triangles | Textures |
+|---|---|---|---|---|---|---|
+| Ordinateur 1920 × 1080, haute, partie 1 | 60 | 8,1 à 11,9 ms | 4,1 à 7,4 ms | 198 à 385 | 270 à 447 k | 79 Mo |
+| Idem, partie 2 | 60 | 8,2 à 12,5 ms | 5,5 à 8,2 ms | 215 à 407 | 280 à 476 k | 79 Mo |
+| Téléphone approché 812 × 375, basse, partie 1 | 30 | 2,0 à 4,5 ms | 1,2 à 1,5 ms | 44 à 71 | 27 à 122 k | 38 Mo |
+| Idem, partie 2 | 30 | 2,1 à 4,6 ms | 1,6 à 1,9 ms | 43 à 74 | 28 à 127 k | 38 Mo |
+| Portrait 375 × 812, basse, partie 1 | 30 | 1,8 à 3,9 ms | 1,1 à 1,4 ms | 40 à 62 | 33 à 103 k | 38 Mo |
+| Idem, partie 2 | 30 | 1,7 à 3,9 ms | 1,6 à 1,8 ms | 41 à 60 | 37 à 103 k | 38 Mo |

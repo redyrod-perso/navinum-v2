@@ -25,6 +25,25 @@ Git, #551) : mêmes données, même licence et même partage que Marseille (extr
 est dessiné par le script d'après l'axe et les altitudes de la BD TOPO et les dimensions de 1822 données par
 [Wikipédia](https://fr.wikipedia.org/wiki/Pont_de_pierre_(Bordeaux)) (faits seulement, aucune image copiée).
 
+**Retouches de 1880 de Bordeaux** (`outils/ign/bordeaux/1880.json`, #552) : rives, cales, sols, arbres, rails, passerelle
+et bâtiments d'après 1880, sources citées règle par règle ; ce qui n'a pas été trouvé y est marqué `provisoire` (dessin
+plausible). Navires, grues, marchandises, fontaine et statues sont dessinés par `outils/blender/bordeaux.py` (CC0
+ci-dessus), sans copie d'image. Sources :
+
+- BD TOPO et RGE ALTI, IGN, https://geoservices.ign.fr/ (Licence Ouverte Etalab 2.0) ;
+- carte de l'état-major (1820-1866) et photographies aériennes 1950-1965, IGN, https://remonterletemps.ign.fr/ (Licence
+  Ouverte Etalab 2.0 ; tracés relevés, aucune image copiée) ;
+- vues anciennes du domaine public, regardées pour les navires, la chèvre de levage, les réverbères et les arbres : Maxime
+  Lalanne, « Bordeaux », eau-forte, 1873, https://commons.wikimedia.org/wiki/File:Bordeaux_(NYPL_b14945259-ps_prn_cd10_145).jpg ;
+  Alfred Smith, « Tramway devant les Quinconces par temps de pluie »,
+  https://commons.wikimedia.org/wiki/File:Alfred_Smith_-_Tramway_devant_les_Quinconces_par_temps_de_pluie.jpg ;
+- articles de Wikipédia (CC BY-SA 4.0 ; faits seulement) : [Port de Bordeaux](https://fr.wikipedia.org/wiki/Port_de_Bordeaux),
+  [Place des Quinconces](https://fr.wikipedia.org/wiki/Place_des_Quinconces),
+  [Fontaine des Trois Grâces](https://fr.wikipedia.org/wiki/Fontaine_des_Trois_Gr%C3%A2ces_(Bordeaux)),
+  [Passerelle Eiffel](https://fr.wikipedia.org/wiki/Passerelle_Eiffel),
+  [Gare de Bordeaux-Bastide](https://fr.wikipedia.org/wiki/Gare_de_Bordeaux-Bastide),
+  [Ancien tramway de Bordeaux](https://fr.wikipedia.org/wiki/Ancien_tramway_de_Bordeaux).
+
 **Retouches de 1880** (`outils/ign/1880.json`, appliqué par `outils/ign/retouches.py`, #489) : les écarts à l'IGN
 d'aujourd'hui (rive nord d'avant 1943 et vieux quartier derrière la Bourse redessinés, kiosques, pontons, Mucem et
 tours modernes retirés, noms des rues de 1880, monuments faits à la main : fort Saint-Jean, hôtel de ville, Consigne sanitaire, chantier de la Major et
