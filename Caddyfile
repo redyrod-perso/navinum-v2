@@ -11,6 +11,41 @@
 
 :80 {
 	root * /app/public
+
+	# Journal d'accès de l'API (#545) : une ligne JSON par requête /api (méthode, chemin, code, durée, horodatage) pour
+	# savoir si une requête est arrivée et ce que le serveur a répondu. Le reste du site (pages, fichiers statiques,
+	# hub Mercure, sous-domaine des interactifs) n'y est pas (log_skip plus bas). Aucune donnée personnelle ni secret :
+	# en-têtes de la requête (Authorization, Cookie, X-Forwarded-For…) et de la réponse (Set-Cookie) supprimés, ni
+	# adresse IP ni port, ni utilisateur, ni TLS ; jamais de corps (Caddy ne les journalise pas). Dans le chemin : les
+	# paramètres de requête sont retirés, les jetons de lancement (32 caractères hexadécimaux ou plus) et le code d'un
+	# groupe privé remplacés par « … ». Taille bornée : 10 Mo par fichier, 5 anciens fichiers gardés 7 jours au plus
+	# (comme le journal temps_reel). Fichier dans var/log du dépôt déployé (dossier monté depuis l'hôte), en 0640.
+	# Lecture : docs/projet/environnements.md (Dépannage) ; contrôle : bin/check-journal-api.sh.
+	log journalApi {
+		output file {$JOURNAL_API_FICHIER:/app/var/log/acces-api.log} {
+			mode 0640
+			roll_size 10MiB
+			roll_keep 5
+			roll_keep_for 168h
+		}
+		format filter {
+			wrap json
+			fields {
+				request>headers delete
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				request>tls delete
+				resp_headers delete
+				user_id delete
+				request>uri multi_regexp {
+					regexp \?.*$ ""
+					regexp /code/[^/]+ /code/…
+					regexp [0-9A-Fa-f]{32,} …
+				}
+			}
+		}
+	}
 	# Compression : les types que Caddy compresse par défaut (liste recopiée de Caddy v2.11.9, encode.go, Provision),
 	# plus les modèles 3D glTF des interactifs (#385 : model/gltf-binary pour .glb, model/gltf+json pour .gltf), que
 	# Caddy laisse sinon tels quels. Les images (PNG, JPEG, WebP) et les sons, déjà compressés, n'y sont pas.
@@ -63,6 +98,8 @@
 	# Navinum (connect-src), à travers @navinum/api.
 	@hoteInteractifs expression `"{$INTERACTIFS_URL:http://interactif.localhost}".endsWith("//" + {http.request.hostport})`
 	handle @hoteInteractifs {
+		# Pas de journal d'accès sur le sous-domaine des interactifs : fichiers statiques seulement (#545)
+		log_skip
 		header {
 			# « ? » : valeur par défaut, posée seulement si aucune règle plus précise (empreinte, ci-dessous) n'en a mis
 			?Cache-Control "no-cache"
@@ -124,6 +161,10 @@
 		# iframe du sous-domaine des interactifs ; l'application y pose elle-même frame-ancestors (ce sous-domaine seul).
 		@encadrementInterdit not path /profil/jeu
 		header @encadrementInterdit X-Frame-Options "SAMEORIGIN"
+
+		# Journal d'accès (#545) : routes /api seulement
+		@horsApi not path /api /api/*
+		log_skip @horsApi
 
 		# API : corps de requête limité (JSON seulement, les envois de fichiers passent par l'admin)
 		@api path /api/*
