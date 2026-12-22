@@ -779,7 +779,8 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   - **Échéances** à l'heure du serveur (`api.horloge`) : graine commune par manche, départ 3 s après le démarrage,
     temps restant compté depuis ce départ ; l'hôte annonce la fin et l'heure de la manche suivante (50 s plus tard)
     dans l'état partagé `{ manches, fins }` ; les autres terminent une fois joués ses derniers chemins (1,5 s au plus).
-    Pause : seul son propre mineur s'arrête.
+    « Commencer maintenant » sur l'attente de la manche suivante (#541) : l'hôte de la partie (leader) avance ce départ
+    à dans 3 s pour tous, le joueur seul part dès le chargement. Pause : seul son propre mineur s'arrête.
   - Mesuré sur le serveur d'essai, deux navigateurs (ordinateur, 812 × 375, 640 × 360, 375 × 812) : grilles et
     surfaces identiques sur les deux appareils, mineur distant 2 cases derrière en moyenne, rôdeurs à 0,4 case près en
     moyenne, au plus 4 signaux par seconde et par joueur, 100 octets au plus.
