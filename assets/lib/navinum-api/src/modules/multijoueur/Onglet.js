@@ -26,24 +26,41 @@ export function nomDuVerrou(interactif, visiteur) {
 }
 
 /**
- * Prend le verrou `nom` s'il est libre, sans attendre.
+ * Prend le verrou `nom` s'il est libre, sans attendre ; avec `prendreLaMain` (#540), le prend même s'il est tenu par
+ * une autre page (Web Locks `steal`) : celle-ci en est prévenue par son `perdu`.
  * @param {string} nom
  * @param {{request: Function}|null} verrous - `navigator.locks` (ou équivalent)
+ * @param {Object} [options]
+ * @param {boolean} [options.prendreLaMain=false] - Prendre le verrou à l'autre page (« Jouer dans cet onglet »)
+ * @param {function(): void} [options.perdu] - Appelé si une autre page prend la main sur ce verrou alors qu'il est tenu
  * @returns {Promise<?Function>} Fonction qui libère le verrou (idempotente), ou null s'il est déjà pris
  *          par une autre page. Sans Web Locks, une fonction sans effet (rien n'est vérifié).
  */
-export async function prendreOnglet(nom, verrous) {
+export async function prendreOnglet(nom, verrous, options = {}) {
     const sansEffet = () => {};
     if (!verrous || typeof verrous.request !== 'function') return sansEffet;
     let liberer = sansEffet;
-    const tenu = new Promise((resolve) => { liberer = () => resolve(); });
+    let libere = false;
+    const tenu = new Promise((resolve) => { liberer = () => { libere = true; resolve(); }; });
     try {
         const obtenu = await new Promise((resolve, reject) => {
-            const demande = verrous.request(nom, { ifAvailable: true }, (verrou) => {
-                resolve(Boolean(verrou));
+            const reglage = options.prendreLaMain ? { steal: true } : { ifAvailable: true };
+            let accorde = false;
+            const demande = verrous.request(nom, reglage, (verrou) => {
+                accorde = Boolean(verrou);
+                resolve(accorde);
                 return verrou ? tenu : null;
             });
-            if (demande && typeof demande.catch === 'function') demande.catch(reject);
+            if (demande && typeof demande.catch === 'function') {
+                demande.catch((e) => {
+                    // Verrou pris par une autre page (`steal`) pendant qu'on le tenait : elle joue désormais (#540)
+                    if (accorde && !libere && typeof options.perdu === 'function') {
+                        libere = true;
+                        options.perdu();
+                    }
+                    reject(e);
+                });
+            }
         });
         return obtenu ? liberer : null;
     } catch (e) {

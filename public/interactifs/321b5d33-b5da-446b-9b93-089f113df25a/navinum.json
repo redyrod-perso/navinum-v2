@@ -89,7 +89,8 @@
         "seul": true
       },
       "retour": {
-        "delai": 900
+        "delai": 900,
+        "inactivite": 900
       },
       "partie": {
         "enchainement": true

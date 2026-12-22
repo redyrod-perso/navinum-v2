@@ -855,7 +855,10 @@ Tous les jeux à plusieurs entrent en partie par les **mêmes écrans**, fournis
 `nv-entree`) : « Créer une partie » / « Rejoindre une partie » (/ « Jouer seul » si le jeu le déclare), salle
 d'attente du créateur (code à 4 caractères, « Partager » par les applications du téléphone, « Copier le lien »,
 joueurs, « Lancer la partie » à partir du minimum de joueurs), saisie du code, salle d'attente d'un invité. Le lien
-partagé fait entrer directement. Seul le créateur partage.
+partagé fait entrer directement. Seul le créateur partage. Une partie gardée sur l'appareil mais quittée depuis plus
+que le délai d'inactivité (#540) donne d'abord l'écran « Une partie t'attend » : « Reprendre » ou « Nouvelle partie ».
+Le même joueur dans un second onglet du navigateur voit l'écran « Le jeu est ouvert dans un autre onglet » (`ailleurs`,
+0.76.0) : « Jouer dans cet onglet » y prend la main, l'autre onglet se retire.
 
 ```javascript
 const partie = api.multijoueur.partie({ interactif: manifest.id });
@@ -921,6 +924,15 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
   sans appel au serveur ni flux temps réel ouvert (deux onglets en HTTP/1.1 prenaient sinon toutes les connexions
   permises vers le serveur). Option de configuration `verrous` (`navigator.locks` par défaut, `null` : aucune
   vérification, comme sans Web Locks).
+- **Un seul onglet actif** (0.76.0, #540) : `reprendre()` refusé par le verrou rend **null** (plus d'erreur) ; tout
+  refus met l'état à **`ailleurs: true`** (`partie.ouverteAilleurs()`). Les écrans communs affichent alors l'écran
+  **`ailleurs`** (« Le jeu est ouvert dans un autre onglet ») et son action `entree.jouerIci()`. **`partie.jouerIci()`**
+  (« Jouer dans cet onglet ») prend le verrou à l'autre onglet (Web Locks `steal`) et revient dans la partie
+  (`reprendre({ forcer: true })`) ; l'autre onglet se retire sans quitter la partie côté serveur ni effacer la reprise
+  (étape `hors`, `ailleurs: true`, journal `partie.ailleurs`), puis **recharge sa page** : option de
+  `api.multijoueur.partie()` `retrait` (`'recharger'` par défaut ; `'etat'` : le jeu gère `etat.ailleurs` lui-même).
+  `abandonnerReprise()` lève `JEU_OUVERT_AILLEURS` au lieu de quitter la partie jouée ailleurs (avec `?nvnouvelle=1`,
+  `reprendre()` rend null et `ailleurs: true`).
 
 - Le jeton de lancement (`api.launch()`) est transmis : le serveur impose le nombre maximum de joueurs du parcours.
 - Temps réel sur le canal **privé** de la partie (jeton remis par le serveur, renouvelé s'il expire), état relu à
@@ -1588,6 +1600,14 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre l
   départ (`pagehide`) ou, à défaut, depuis la dernière activité notée (toutes les 30 s au plus, page ouverte) : une page
   tuée par le téléphone sans `pagehide` ne se reprend plus indéfiniment. Le serveur clôt une partie dont plus aucun
   joueur n'est là depuis plus que le délai.
+- **Délai d'inactivité** (#540) : le retour n'est **silencieux** que si la page a été quittée depuis peu
+  (`"retour": { "inactivite": 15 }`, secondes, 15 par défaut, 0 : jamais ; option `inactivite` de
+  `api.multijoueur.partie()`). Au-delà, `reprendre()` rend null **et garde la partie** : `partie.repriseEnAttente()`
+  la décrit (`{ code, nom, depuis }`), les écrans communs affichent l'écran `reprise` (« Reprendre » →
+  `reprendre({ forcer: true })`, « Nouvelle partie » → `abandonnerReprise()`, qui quitte proprement l'ancienne partie
+  sans y entrer côté page). Ouvert avec `?nvnouvelle=1` (« Nouvelle partie » de la bulle du portail), le jeu quitte la
+  partie gardée au lieu d'y revenir ; `api.multijoueur.nouvellePartieDemandee()` le lit (une fois, puis le retire de
+  l'adresse).
 - `quitter()` reste définitif. L'hôte qui part passe la main au premier joueur présent ; il revient comme joueur.
   Proposez un bouton « Quitter la partie » **pendant le jeu** (pas seulement à la fin) : sans lui, un joueur ne peut
   revenir au menu (créer, inviter, jouer seul) que lorsque le délai de retour est écoulé.

@@ -524,6 +524,24 @@ Lecture :
   d'attente). En HTTP/2 (production), pas de blocage, mais le joueur aurait joué en double. Sans Web Locks (cadre
   isolé, navigateur ancien) : aucune vérification. Un onglet ouvert directement et un autre dans le cadre du portail
   ont des verrous séparés (stockage partitionné par site) : non couvert.
+- **Reprendre ou Nouvelle partie** (#540, librairie seulement) : le retour n'est silencieux que pendant le **délai
+  d'inactivité** (`x-navinum.retour.inactivite`, 15 s par défaut, depuis le départ ou la dernière activité notée) ;
+  au-delà, `partie.reprendre()` rend null en gardant la partie (`partie.repriseEnAttente()`) et l'entrée commune
+  affiche l'écran `reprise` : « Reprendre » (`reprendre({ forcer: true })`) ou « Nouvelle partie »
+  (`abandonnerReprise()` : `join` avec reprise puis `leave`, sans que la page entre dans la partie). Portail : une étape
+  en cours propose dans sa bulle « Reprendre » et « Nouvelle partie » (lancement avec `?nvnouvelle=1`, lu une fois par
+  la librairie, qui quitte la partie gardée, puis retiré de l'adresse). WorldTrip garde le retour silencieux
+  (`inactivite: 900`, missions solo reprises sans l'entrée).
+- **Un seul onglet actif** (#540, partie 2/2, librairie 0.76.0, sur le verrou de #506) : la reprise refusée par le
+  verrou rend null (plus d'erreur) et met l'état à `ailleurs: true` (`partie.ouverteAilleurs()`), comme une création ou
+  une entrée refusée (`JEU_OUVERT_AILLEURS`) ; l'entrée commune affiche l'écran **`ailleurs`** (« Le jeu est ouvert dans
+  un autre onglet ») avec **« Jouer dans cet onglet »** (`partie.jouerIci()`) : le verrou est pris à l'autre onglet
+  (Web Locks `steal`), qui se retire sans quitter la partie côté serveur ni effacer la reprise (journal
+  `partie.ailleurs`), puis **recharge sa page** (option `retrait: 'recharger'` par défaut ; `'etat'` : le jeu gère
+  lui-même `etat.ailleurs`) et affiche à son tour l'écran `ailleurs`. Aucun jeu modifié : tous montrent leur accueil
+  quand `reprendre()` rend null. Le verrou est vérifié **avant** le délai d'inactivité, et `abandonnerReprise()` lève
+  `JEU_OUVERT_AILLEURS` au lieu de quitter la partie jouée dans l'autre onglet (avec `?nvnouvelle=1`, `reprendre()` rend
+  alors null, `ailleurs: true`).
 - **Sortie pendant le jeu** (#532) : chaque jeu multijoueur a un bouton « Quitter la partie » en cours de partie (Malle
   à ranger, Archives oubliées, 7 différences : outils du jeu ; quiz « Quitter » ; Dévoilement « Abandonner » ; WorldTrip
   « Quitter le groupe » au menu, le voyage continue seul).

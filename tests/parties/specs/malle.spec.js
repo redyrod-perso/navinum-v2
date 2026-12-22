@@ -77,11 +77,31 @@ test('le même joueur dans deux onglets : ni blocage, ni partie cassée', async 
     const texte = (await onglet.page.locator('body').innerText()).replace(/\s+/g, ' ');
     await mesurer(testInfo, 'second onglet', texte.slice(0, 120), { unite: '' });
     expect(texte, 'second onglet bloqué en préparation').not.toMatch(/Préparation de l.entrepôt/);
-    expect(texte, 'second onglet : message clair').toMatch(/déjà ouvert dans un autre onglet/);
+    // #540 : écran commun « ailleurs », avec « Jouer dans cet onglet »
+    expect(texte, 'second onglet : message clair').toMatch(/ouvert dans un autre onglet/);
+    await expect(onglet.page.getByRole('button', { name: /Jouer dans cet onglet/ })).toBeVisible();
     // La partie des deux autres pages continue jusqu'à la fin
     await expect(scoreFinal(a.page)).toBeVisible({ timeout: 60_000 });
     await expect(scoreFinal(b.page)).toBeVisible({ timeout: 10_000 });
     expect([...a.erreurs, ...onglet.erreurs, ...b.erreurs]).toEqual([]);
+    await fermer(a, b);
+});
+
+test('#540 : « Jouer dans cet onglet » prend la main, le premier onglet se retire sans quitter la partie', async ({ browser }, testInfo) => {
+    const { a, b } = await ensemble(browser, testInfo);
+    await ouvrirEntrepot(a, b, testInfo);
+    // A rouvre le jeu dans un second onglet, en pleine partie : écran « ailleurs »
+    const onglet = { ...a, page: await a.context.newPage(), erreurs: [] };
+    onglet.page.on('pageerror', (e) => onglet.erreurs.push(String(e)));
+    await lancerEtape(onglet, ETAPE, { pret: (page) => page.getByRole('button', { name: /Jouer dans cet onglet/ }) });
+    await onglet.page.getByRole('button', { name: /Jouer dans cet onglet/ }).click();
+    // Le second onglet reprend la partie à la place de A ; le premier, rechargé, le dit à son tour
+    await expect(minuteur(onglet.page)).toBeVisible({ timeout: 20_000 });
+    await expect(a.page.getByRole('button', { name: /Jouer dans cet onglet/ })).toBeVisible({ timeout: 20_000 });
+    // La partie continue pour B et pour A dans le second onglet, jusqu'à la fin
+    await expect(scoreFinal(onglet.page)).toBeVisible({ timeout: 60_000 });
+    await expect(scoreFinal(b.page)).toBeVisible({ timeout: 10_000 });
+    expect([...onglet.erreurs, ...b.erreurs]).toEqual([]);
     await fermer(a, b);
 });
 
