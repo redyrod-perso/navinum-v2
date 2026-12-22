@@ -41,6 +41,7 @@ export const etat = {
     enigmes: [], // énigmes de la configuration (sans leurs secrets)
     ouverte: null, // énigme affichée dans le panneau
     saisies: new Map(), // rang → réponse en cours (gardée d'un rendu à l'autre)
+    libererTourner: null, // focus gardé dans « Tournez votre téléphone » (#454) : rend le focus et retire le piège
     portraitAccepte: false, // « Jouer quand même » en portrait (#321) : on ne le redemande plus de la visite
     // Boutons qui se signalent quand ils deviennent utiles (#322) ; énigme à deux qui attend un second joueur
     attention: { examiner: suiviAttention(), parler: suiviAttention() },
