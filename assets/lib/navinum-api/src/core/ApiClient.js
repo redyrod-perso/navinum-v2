@@ -20,8 +20,9 @@ export class ApiClient {
     }
 
     /**
-     * Ajoute un écouteur appelé pour chaque erreur levée par une requête (après les tentatives).
-     * @param {function(Error): void} fn
+     * Ajoute un écouteur appelé pour chaque erreur levée par une requête (après les tentatives), avec la requête
+     * en cause `{ method, endpoint }` (remontée des incidents, #546).
+     * @param {function(Error, {method: string, endpoint: string}): void} fn
      * @returns {function(): void} Fonction de retrait
      */
     addErrorListener(fn) {
@@ -30,9 +31,9 @@ export class ApiClient {
     }
 
     /** @private */
-    notifyError(error) {
+    notifyError(error, requete = null) {
         for (const listener of this.errorListeners) {
-            try { listener(error); } catch (e) { /* un écouteur ne doit jamais casser la requête */ }
+            try { listener(error, requete); } catch (e) { /* un écouteur ne doit jamais casser la requête */ }
         }
     }
 
@@ -164,7 +165,7 @@ export class ApiClient {
                 await new Promise(resolve => setTimeout(resolve, this.config.retryDelay));
                 return this.requestWithRetry(method, endpoint, data, options, attempt + 1);
             }
-            this.notifyError(error);
+            this.notifyError(error, { method, endpoint });
             throw error;
         }
     }

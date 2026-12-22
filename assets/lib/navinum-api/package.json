@@ -22,6 +22,7 @@
     "./editeur": "./src/modules/editeur/index.js",
     "./temps-reel": "./src/modules/tempsReel/index.js",
     "./voix": "./src/modules/voix/index.js",
+    "./incidents": "./src/modules/incidents/index.js",
     "./avatar": "./src/modules/avatar/index.js",
     "./commandes": "./src/modules/commandes/index.js",
     "./arcade": "./src/modules/arcade/index.js",

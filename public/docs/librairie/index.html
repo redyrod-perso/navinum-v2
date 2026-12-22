@@ -70,7 +70,6 @@ permet aux développeurs tiers de créer un interactif sans connaître les déta
 <li><a href="#multijoueur">Multijoueur</a></li>
 <li><a href="#coins-navinum">Coins Navinum</a></li>
 <li><a href="#commandes-de-d%C3%A9placement">Commandes de déplacement</a></li>
-<li><a href="#accessibilit%C3%A9">Accessibilité</a></li>
 <li><a href="#score-arcade">Score arcade</a></li>
 <li><a href="#temps-r%C3%A9el">Temps réel</a></li>
 <li><a href="#gestion-des-erreurs">Gestion des erreurs</a></li>
@@ -438,6 +437,11 @@ n'en est qu'un exemple) :</p>
 <td>canaux privés, reprise après coupure, présence, horloge commune</td>
 </tr>
 <tr>
+<td>incidents</td>
+<td><code>api.incidents</code></td>
+<td>erreurs de la librairie (API, temps réel) remontées d'elles-mêmes au serveur, groupées et bornées ; <code>signaler()</code> pour une erreur du jeu (voir <a href="#remont%C3%A9e-des-incidents-546">Remontée des incidents</a>)</td>
+</tr>
+<tr>
 <td>bandeau</td>
 <td><code>api.bandeau</code></td>
 <td>coins Navinum : portail et plein écran à gauche, avatar et panneau du profil à droite (rendu DOM isolé dans <code>VueCoins</code>)</td>
@@ -446,11 +450,6 @@ n'en est qu'un exemple) :</p>
 <td>commandes</td>
 <td><code>api.commandes</code>, <code>NavinumAPI.commandes</code></td>
 <td>clavier et joystick virtuel communs (<code>nv-joystick</code>)</td>
-</tr>
-<tr>
-<td>accessibilite</td>
-<td><code>api.accessibilite</code>, <code>NavinumAPI.accessibilite</code></td>
-<td>annonces aux lecteurs d'écran (y compris sous un <code>&lt;dialog&gt;</code> modal), focus gardé dans un panneau</td>
 </tr>
 <tr>
 <td>arcade</td>
@@ -483,6 +482,7 @@ import { Gamification } from '@navinum/api/gamification';
 import { Partie } from '@navinum/api/multijoueur';
 import { TempsReel, Horloge } from '@navinum/api/temps-reel';
 import { Voix } from '@navinum/api/voix';
+import { Incidents } from '@navinum/api/incidents';
 import { Bandeau } from '@navinum/api/bandeau';
 import { commandes } from '@navinum/api/commandes';
 import { arcade } from '@navinum/api/arcade';
@@ -604,11 +604,6 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 <td><code>commandes</code>, <code>Commandes</code></td>
 <td><code>NavinumAPI.commandes</code>, <code>NavinumAPI.Commandes</code>, <code>api.commandes</code></td>
 <td>clavier et joystick : <code>ecouter(options)</code>, <code>directionClavier()</code>, <code>directionJoystick()</code>, <code>borneJoystick()</code>, <code>directionCardinale()</code> (voir <a href="#commandes-de-d%C3%A9placement">Commandes</a>)</td>
-</tr>
-<tr>
-<td><code>accessibilite</code></td>
-<td><code>NavinumAPI.accessibilite</code>, <code>api.accessibilite</code></td>
-<td><code>annoncer(texte)</code>, <code>pieger(panneau, { focus, echap })</code> → <code>liberer()</code>, <code>focusables(panneau)</code> (voir <a href="#accessibilit%C3%A9">Accessibilité</a>)</td>
 </tr>
 <tr>
 <td><code>arcade</code>, <code>CompteurArcade</code></td>
@@ -1255,31 +1250,6 @@ la fenêtre relâche tout. Le joystick tenu l'emporte sur le clavier.</p>
 <p>Styles : composant <code>nv-joystick</code> du thème (<code>--nv-joystick-taille</code>, 128 px ; 112 px en paysage sur téléphone).</p>
 </li>
 </ul>
-<h2>Accessibilité</h2>
-<p><code>NavinumAPI.accessibilite</code> (aussi <code>api.accessibilite</code>, ou <code>import { annoncer, pieger } from '@navinum/api/accessibilite'</code>,
-#454) : ce que tous les jeux refaisaient chacun, sans instance.</p>
-<pre class="prettyprint source lang-javascript"><code>const { annoncer, pieger } = NavinumAPI.accessibilite;
-
-annoncer('Manche 2 sur 5 : à vous de jouer');   // manche, tour, score, fin : en texte, jamais seulement dessiné
-
-const liberer = pieger(panneau, { echap: fermer }); // panneau qui n'est pas un &lt;dialog> modal
-// … à la fermeture
-liberer();                                          // le focus revient à l'élément qui l'avait
-</code></pre>
-<ul>
-<li><strong><code>annoncer(texte)</code></strong> écrit dans la zone <code>aria-live</code> de la page (<code>&lt;p id=&quot;annonce&quot; class=&quot;nv-lecteur&quot; aria-live=&quot;polite&quot;&gt;</code>
-de <code>index.html</code>, créée dans <code>body</code> si elle manque). La zone est vidée puis remplie 100 ms plus tard : un même texte
-répété est relu, et la dernière annonce remplace celle encore en attente. <strong>Pendant qu'un <code>&lt;dialog&gt;</code> est ouvert par
-<code>showModal()</code></strong>, le reste de la page est inerte, zone d'annonce comprise : l'annonce va alors dans une zone du panneau
-(<code>[data-nv-annonce]</code>, créée au besoin). Un <code>&lt;dialog&gt;</code> ouvert par <code>show()</code> ne change rien. Texte vide ou pas de
-document : rien.</li>
-<li><strong><code>pieger(panneau, options)</code></strong> garde le focus dans un panneau affiché par-dessus le jeu (<code>role=&quot;dialog&quot;</code>,
-<code>aria-modal=&quot;true&quot;</code>) : <code>options.focus</code> (sinon le premier élément focusable, sinon le panneau lui-même) reçoit le
-focus, Tab et Maj+Tab tournent dans le panneau, Échap appelle <code>options.echap</code> s'il est donné. Rend <code>liberer()</code>, qui
-retire le piège et rend le focus à l'élément qui l'avait (s'il est encore dans la page). Inutile pour un <code>&lt;dialog&gt;</code>
-ouvert par <code>showModal()</code> : le navigateur le fait.</li>
-<li><strong><code>focusables(panneau)</code></strong> : éléments du panneau qui prennent le focus au clavier, dans l'ordre (hors <code>hidden</code>, <code>inert</code>).</li>
-</ul>
 <h2>Score arcade</h2>
 <p>Le score s'affiche <strong>dans le jeu</strong>, façon arcade (#427) : chiffres à largeur fixe (<code>012480</code>), libellé discret, vies
 en cœurs. Pas de bloc qui change de taille : la largeur ne bouge pas quand le score monte.</p>
@@ -1871,6 +1841,43 @@ Le serveur peut imposer le code : <code>{ &quot;error&quot;: &quot;…&quot;, &q
 </tbody>
 </table>
 <p>Codes et actions : <code>NavinumAPI.erreurs.codes</code>, <code>NavinumAPI.erreurs.actions</code>.</p>
+<h3>Remontée des incidents (#546)</h3>
+<p>Sur un téléphone, en partie réelle, la console du navigateur ne se lit jamais. <code>api.incidents</code> envoie donc
+<strong>de lui-même</strong> au serveur les erreurs de la librairie : appels à l'API refusés ou impossibles (après les nouvelles
+tentatives, comme <code>api.onError</code> : écriture de l'état partagé, signal, score…) et connexions au hub temps réel
+échouées ou refusées. <strong>Un interactif n'a rien à faire.</strong> Pour une erreur propre au jeu :</p>
+<pre class="prettyprint source lang-javascript"><code>try {
+    await chargerCarte();
+} catch (e) {
+    api.incidents.signaler(e, { module: 'carte', code: 'CARTE_INDISPONIBLE' }); // module et code facultatifs
+    afficherCarteDeSecours();
+}
+api.incidents.signaler('Tuile absente', { module: 'carte' });  // un simple message
+api.incidents.ignorer('PARTIE_EN_COURS');                      // un refus attendu par ce jeu, pas une panne
+</code></pre>
+<ul>
+<li><strong>Ce qui part</strong> : module (<code>api</code>, <code>temps-reel</code>, ou celui du jeu, <code>^[a-z][a-z0-9._-]{0,31}$</code>), code (catalogue
+d'erreurs, ou celui du jeu <code>^[A-Z][A-Z0-9_]{1,47}$</code>, sinon <code>INCONNU</code>), statut HTTP, requête (méthode et chemin,
+dont le serveur ne garde que le nom de la route), message court (200 caractères, adresses e-mail, jetons et longues
+suites de chiffres masqués), nombre d'occurrences, première et dernière date ; pour le lot : interactif et version
+(manifeste), version de la librairie (<code>NavinumAPI.VERSION</code>), appareil approximatif (<code>telephone</code> / <code>tablette</code> /
+<code>ordinateur</code>, système, famille de navigateur). Ni pseudo, ni agent utilisateur complet, ni contenu saisi : un jeu
+ne met aucune donnée personnelle dans ses messages.</li>
+<li><strong>Groupé et borné</strong> : un incident identique n'est envoyé qu'une fois par lot avec son nombre ; 30 incidents
+différents en attente au plus (au-delà, leur nombre seul part), 20 par lot ; premier envoi 5 s après l'incident
+(une rafale part ensemble), puis toutes les 30 s au plus ; tout de suite en <code>keepalive</code> quand la page est quittée
+(et cachée, pendant une partie) ; 40 envois par page au plus ; pause de 5 min si le serveur limite le débit.</li>
+<li><strong>Pas de boucle</strong> : l'envoi ne passe ni par les nouvelles tentatives ni par <code>api.onError</code> ; un envoi raté ne crée
+jamais d'incident (lot gardé si le serveur est en panne ou limite le débit, abandonné s'il le refuse).</li>
+<li><strong>Joueurs identifiés seulement</strong> : l'envoi porte le jeton visiteur (<code>api.auth.joueur()</code>) ; sans joueur, les
+incidents attendent (bornés) qu'il y en ait un.</li>
+<li><strong>Pendant une partie</strong>, un incident de l'API ou du jeu est aussi noté dans le journal temps réel (repère
+<code>incident</code>), et l'identifiant de connexion relie les deux journaux.</li>
+<li><strong>Désactivable</strong> : <code>new NavinumAPI({ incidents: false })</code> ; ignorés par défaut (saisies du joueur, pas des pannes) :
+<code>IDENTIFIANTS_INVALIDES</code>, <code>EMAIL_DEJA_UTILISE</code>, <code>NOM_DEJA_PRIS</code>, <code>LIEN_COMPTE_INVALIDE</code>.</li>
+</ul>
+<p>Serveur : <code>POST /api/incidents</code> (jeton visiteur ; 202 <code>{ recus }</code>, 400 <code>VALIDATION</code>, 401 <code>NON_IDENTIFIE</code>, 429
+<code>TROP_DE_REQUETES</code>), une ligne JSON par incident dans le journal <code>incidents</code> (fichier à part).</p>
 <h3>Classes d'erreurs disponibles</h3>
 <p>La librairie fournit une hiérarchie d'erreurs pour gérer les différents cas :</p>
 <ul>
@@ -2228,7 +2235,7 @@ open http://interactif.localhost:8002/interactifs/01a1ff1a-e2c7-7a84-a105-14bce9
 </div>
 
 <nav aria-label="Sommaire de la librairie">
-    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-arcade_Arcade.html">arcade/Arcade</a></li><li><a href="module-avatar_Avatar.html">avatar/Avatar</a></li><li><a href="module-commandes_Commandes.html">commandes/Commandes</a></li><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-multijoueur_Entree.html">multijoueur/Entree</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li><li><a href="module-tempsReel_Journal.html">tempsReel/Journal</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Editeur.html">Editeur</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Invitations.html">Invitations</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="Presence.html">Presence</a></li><li><a href="Ressources.html">Ressources</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="VueEntree_VueEntree.html">VueEntree</a></li><li><a href="module-arcade_Arcade.CompteurArcade.html">CompteurArcade</a></li><li><a href="module-commandes_Commandes.Commandes.html">Commandes</a></li><li><a href="module-multijoueur_Entree.Entree.html">Entree</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li><li><a href="module-tempsReel_Journal.Journal.html">Journal</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#ACTIVITE_REPRISE">ACTIVITE_REPRISE</a></li><li><a href="global.html#ATTENTE_ANNONCE">ATTENTE_ANNONCE</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI">DELAI</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DELAI_RETOUR_DEFAUT">DELAI_RETOUR_DEFAUT</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#ICONES">ICONES</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#NOTIFICATIONS_MAX">NOTIFICATIONS_MAX</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#PROTOCOLE">PROTOCOLE</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#SVG">SVG</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#annoncer">annoncer</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#compte">compte</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#dialogModalOuvert">dialogModalOuvert</a></li><li><a href="global.html#enAttente">enAttente</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#estModal">estModal</a></li><li><a href="global.html#focusables">focusables</a></li><li><a href="global.html#normaliserInvitation">normaliserInvitation</a></li><li><a href="global.html#normaliserNombres">normaliserNombres</a></li><li><a href="global.html#pieger">pieger</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li><li><a href="global.html#zoneAnnonce">zoneAnnonce</a></li></ul>
+    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-arcade_Arcade.html">arcade/Arcade</a></li><li><a href="module-avatar_Avatar.html">avatar/Avatar</a></li><li><a href="module-commandes_Commandes.html">commandes/Commandes</a></li><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-incidents_Incidents.html">incidents/Incidents</a></li><li><a href="module-multijoueur_Entree.html">multijoueur/Entree</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li><li><a href="module-tempsReel_Journal.html">tempsReel/Journal</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Editeur.html">Editeur</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Invitations.html">Invitations</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="Presence.html">Presence</a></li><li><a href="Ressources.html">Ressources</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="VueEntree_VueEntree.html">VueEntree</a></li><li><a href="module-arcade_Arcade.CompteurArcade.html">CompteurArcade</a></li><li><a href="module-commandes_Commandes.Commandes.html">Commandes</a></li><li><a href="module-incidents_Incidents.Incidents.html">Incidents</a></li><li><a href="module-multijoueur_Entree.Entree.html">Entree</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li><li><a href="module-tempsReel_Journal.Journal.html">Journal</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#ACTIVITE_REPRISE">ACTIVITE_REPRISE</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI">DELAI</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DELAI_RETOUR_DEFAUT">DELAI_RETOUR_DEFAUT</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#ICONES">ICONES</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#NOTIFICATIONS_MAX">NOTIFICATIONS_MAX</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#PROTOCOLE">PROTOCOLE</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#SVG">SVG</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#compte">compte</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#normaliserInvitation">normaliserInvitation</a></li><li><a href="global.html#normaliserNombres">normaliserNombres</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li></ul>
 </nav>
 
 <br class="clear">

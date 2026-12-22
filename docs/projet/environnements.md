@@ -397,6 +397,29 @@ journalisées (les deux dernières masquées) et qu'aucun en-tête, IP, paramèt
 n'est dans les lignes de l'essai. `bin/deployer`
 le lance à chaque déploiement (étape Vérifications).
 
+### Incidents des interactifs (#546)
+
+Les erreurs vues chez les joueurs (appel à l'API refusé ou impossible, écriture de l'état partagé, hub injoignable ou
+refusé, incident signalé par un jeu) sont envoyées par la librairie (`api.incidents`) et écrites dans le **journal
+`incidents`** : `var/log/incidents-AAAA-MM-JJ.log` (dossier de l'application, sur le disque de l'hôte), une ligne
+JSON `incident` par incident groupé : `module` (`api`, `temps-reel` ou celui du jeu), `code`, `nombre`, `premiere` /
+`derniere` (UTC), `statut`, `route` et `methode` de l'appel en cause, `detail` (message court masqué), `interactif`,
+`versionInteractif`, `versionLibrairie`, `appareil` (type, système, navigateur), `visiteur` (empreinte, pas
+l'identifiant) et `connexion` (le même identifiant que dans le journal `temps_reel`). Une ligne `incidents.perdus`
+compte ce que le navigateur n'a pas pu garder et les incidents mal formés. Ni IP, ni jeton, ni pseudo.
+
+```bash
+f=var/log/incidents-$(date +%F).log
+jq -c '.context | {derniere, module, code, nombre, route, statut, interactif, appareil}' "$f" | tail -50
+jq -r '.context | [.interactif, .module, .code, .route] | @tsv' "$f" | sort | uniq -c | sort -rn | head  # les plus fréquents
+jq -c 'select(.context.connexion == "<id de connexion>") | .context' "$f"   # un appareil, à rapprocher de la chronologie
+```
+
+Pendant une partie, chaque incident de l'API ou du jeu est aussi une ligne `navigateur.incident` du journal
+`temps_reel` : `app:temps-reel:chronologie <code>` le montre à sa place dans la partie. **Conservation** : rotation
+quotidienne, **14 jours** en prod, 5 en dev (handler `incidents` de `config/packages/monolog.yaml`) ; une ligne pèse
+environ 600 octets et la librairie borne les envois (un toutes les 30 s par appareil au plus, 40 par page).
+
 ## Troubleshooting
 
 ### Build navinum-api échoue

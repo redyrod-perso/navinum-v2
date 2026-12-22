@@ -155,6 +155,8 @@ api.auth.ajouterMode(nom, { connecter, entretenir?, deconnecter? })  // contrat 
 api.auth.joueur() / deconnecter()
 NavinumAPI.erreurs.decrire(err)      // { code, titre, message, reessayable, action, … } — aucun affichage
 api.onError(info => …)               // toutes les erreurs d'API (journal)
+api.incidents.signaler(err, { module, code })  // incidents remontés au serveur (#546) : ceux de la librairie partent seuls
+                                     // (resources/IncidentAPI.js = appel HTTP ; modules/incidents = regroupement, bornes)
 api.sessions.quitterEnPartant()      // quitte le groupe à la fermeture de la page
 ```
 
@@ -227,6 +229,14 @@ Types d'erreurs: `NetworkError`, `ValidationError`, `UnauthorizedError`, `NotFou
 stable** (`RESEAU`, `LIEN_EXPIRE`, `PARTIE_EN_COURS`, `GROUPE_COMPLET`…), un titre et un message en français et
 l'action conseillée. Côté Symfony, toute réponse d'erreur d'API destinée aux interactifs porte `{ "error": "…",
 "code": "…" }` avec un code du catalogue (`assets/lib/navinum-api/src/modules/Erreurs.js`).
+
+**Remontée des incidents (#546)** : `api.incidents` (module `modules/incidents/Incidents.js`, ressource
+`resources/IncidentAPI.js`) écoute `api.client.addErrorListener` (qui reçoit aussi `{ method, endpoint }`) et
+`onError` des connexions de `api.tempsReel`, groupe et borne les incidents, et les envoie à `POST /api/incidents`
+(contrôleur `App\Controller\Api\IncidentsController`, forme validée par `App\Incidents\LotIncidents`, canal Monolog
+`incidents`). L'envoi passe par `executeRequest` (ni nouvelles tentatives ni `notifyError`) : jamais de boucle.
+Version de la librairie : `__NAVINUM_API_VERSION__`, posée par le `DefinePlugin` de `webpack.config.js` depuis
+`package.json` (`NavinumAPI.VERSION`). Tests : `tests/incidents.test.cjs`.
 
 ### Modification de l'API Client
 
