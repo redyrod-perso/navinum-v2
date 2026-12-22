@@ -5,35 +5,10 @@ namespace App\Tests\Traits;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Trait to help with database cleanup in functional tests
+ * Outils communs des tests fonctionnels : connexion d'un compte d'admin, chargement des jeux de données.
  */
 trait DatabaseTestTrait
 {
-    /**
-     * Clear all data from an entity table
-     * Must be called after createClient() has been called
-     */
-    protected function clearTable($client, string $entityClass): void
-    {
-        $container = $client->getContainer();
-        $em = $container->get(EntityManagerInterface::class);
-
-        $connection = $em->getConnection();
-        $tableName = $em->getClassMetadata($entityClass)->getTableName();
-
-        // Disable foreign key checks for SQLite
-        $platform = $connection->getDatabasePlatform()->getName();
-        if ($platform === 'sqlite') {
-            $connection->executeStatement('PRAGMA foreign_keys = OFF');
-        }
-
-        $connection->executeStatement("DELETE FROM {$tableName}");
-
-        if ($platform === 'sqlite') {
-            $connection->executeStatement('PRAGMA foreign_keys = ON');
-        }
-    }
-
     /**
      * Connecte un compte d'admin (créé à la volée) sur le client de test.
      * $role : User::ROLE_ADMIN ou User::ROLE_ORGANISATEUR.
