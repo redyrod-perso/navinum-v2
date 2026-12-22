@@ -23,7 +23,7 @@ export class IncidentAPI {
     async envoyer(lot, { visiteurToken, keepalive = false } = {}) {
         return this.client.executeRequest('POST', '/api/incidents', lot, {
             headers: { Authorization: `Bearer ${visiteurToken}` },
-            ...(keepalive ? { keepalive: true } : {}),
+            keepalive: Boolean(keepalive),
         });
     }
 }
