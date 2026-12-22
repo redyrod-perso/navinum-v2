@@ -34,6 +34,15 @@ async function entrer(joueur) {
     return Date.now() - debut;
 }
 
+/**
+ * #533 : chacun voit l'autre dans sa scène (nom posé au-dessus de son personnage : position reçue, lue et placée par le
+ * jeu), pas seulement dans le temps réel reçu.
+ */
+async function vusDansLaScene(a, b) {
+    await expect(a.page.locator('.wt-nom', { hasText: b.pseudo }), `${b.pseudo} vu dans la scène de ${a.pseudo}`).toHaveCount(1, { timeout: 5_000 });
+    await expect(b.page.locator('.wt-nom', { hasText: a.pseudo }), `${a.pseudo} vu dans la scène de ${b.pseudo}`).toHaveCount(1, { timeout: 5_000 });
+}
+
 async function ensemble(browser, testInfo) {
     const joueurs = [];
     for (const pseudo of ['Alice', 'Bruno']) {
@@ -58,6 +67,7 @@ test('à 2 : départ commun, chaque voyageur vu par l\'autre', async ({ browser 
     await expect(b.page.getByText('Alice', { exact: true }).first()).toBeVisible();
     await mesurer(testInfo, 'déplacement de A vu par B', await deplacementVu(a, b.suivi, { type: POSITION, touche: 'ArrowUp' }), { seuil: SEUILS.propagation });
     await mesurer(testInfo, 'déplacement de B vu par A', await deplacementVu(b, a.suivi, { type: POSITION, touche: 'ArrowUp' }), { seuil: SEUILS.propagation });
+    await vusDansLaScene(a, b);
     expect(a.erreurs, 'erreurs console de A').toEqual([]);
     expect(b.erreurs, 'erreurs console de B').toEqual([]);
     await fermer(a, b);
@@ -73,6 +83,7 @@ test('rechargement de B en plein voyage : il revient dans le groupe, positions r
     await mesurer(testInfo, 'retour de B dans la scène après rechargement', Date.now() - debut, { seuil: SEUILS.scene });
     await mesurer(testInfo, 'déplacement de B (revenu) vu par A', await deplacementVu(b, a.suivi, { type: POSITION, touche: 'ArrowUp' }), { seuil: SEUILS.propagation });
     await mesurer(testInfo, 'déplacement de A vu par B (revenu)', await deplacementVu(a, b.suivi, { type: POSITION, touche: 'ArrowUp' }), { seuil: SEUILS.propagation });
+    await vusDansLaScene(a, b);
     expect(a.erreurs, 'erreurs console de A').toEqual([]);
     expect(b.erreurs, 'erreurs console de B').toEqual([]);
     await fermer(a, b);
