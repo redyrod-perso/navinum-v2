@@ -43,20 +43,25 @@ async function vusDansLaScene(a, b) {
     await expect(b.page.locator('.wt-nom', { hasText: a.pseudo }), `${a.pseudo} vu dans la scène de ${b.pseudo}`).toHaveCount(1, { timeout: 5_000 });
 }
 
-async function ensemble(browser, testInfo) {
+/**
+ * A et B dans la même partie, scène 3D prête chez les deux. `etape` : options de lancerEtape() (autre parcours,
+ * `?debug`…) ; `mesures` faux : les mesures de chargement ne vont pas au rapport (déjà prises par la première partie).
+ */
+async function ensemble(browser, testInfo, { etape = {}, mesures = true } = {}) {
+    const noter = (nom, valeur, options) => (mesures ? mesurer(testInfo, nom, valeur, options) : null);
     const joueurs = [];
     for (const pseudo of ['Alice', 'Bruno']) {
         const j = await creerJoueur(browser, pseudo);
         j.suivi = await tempsReel(j);
-        await mesurer(testInfo, `chargement ${pseudo}`, await lancerEtape(j, ETAPE), { seuil: SEUILS.chargement });
+        await noter(`chargement ${pseudo}`, await lancerEtape(j, ETAPE, etape), { seuil: SEUILS.chargement });
         joueurs.push(j);
     }
     const [a, b] = joueurs;
     const code = await creerPartie(a);
-    await mesurer(testInfo, 'entrée de B vue par A', await rejoindreParCode(b, code, a), { seuil: SEUILS.entree });
+    await noter('entrée de B vue par A', await rejoindreParCode(b, code, a), { seuil: SEUILS.entree });
     await a.page.getByRole('button', { name: 'Lancer la partie' }).click();
-    await mesurer(testInfo, 'écart de départ (destination)', await ecart([a, b], (page) => page.getByRole('button', { name: 'Entrer' }), { timeout: 30_000 }), { seuil: SEUILS.depart });
-    for (const j of [a, b]) await mesurer(testInfo, `scène 3D de ${j.pseudo} prête`, await entrer(j), { seuil: SEUILS.scene });
+    await noter('écart de départ (destination)', await ecart([a, b], (page) => page.getByRole('button', { name: 'Entrer' }), { timeout: 30_000 }), { seuil: SEUILS.depart });
+    for (const j of [a, b]) await noter(`scène 3D de ${j.pseudo} prête`, await entrer(j), { seuil: SEUILS.scene });
     return { a, b };
 }
 
@@ -106,5 +111,115 @@ test('#532 : B quitte le groupe par le menu ; il continue seul, et ne revient pa
     await b.page.reload();
     await expect(b.page.getByRole('button', { name: /Créer une partie/ })).toBeVisible({ timeout: 30_000 });
     expect([...a.erreurs, ...b.erreurs]).toEqual([]);
+    await fermer(a, b);
+});
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Ferry-boat à deux (#547, suite de #535) : grande scène de Marseille, B en affichage téléphone (390 × 844, toucher
+ * émulé, `pointer: coarse`). Les deux voyageurs sont posés au quai du passeur par `?debug` (window.worldtrip, le
+ * quai est à 260 m du départ) ; tout le reste passe par l'interface : « Autour de moi », passeur, bulle.
+ * ---------------------------------------------------------------------------------------------------------- */
+
+/** Étape WorldTrip du parcours de Marseille, avec `?debug` (état du jeu dans window.worldtrip). */
+const MARSEILLE = { parcours: 'Marseille vers 1880', query: 'debug' };
+/** Arrivée de l'embarcadère « hotel-de-ville » (src/scenes/marseille/plan.json), à moins de 10 m du passeur. */
+const QUAI = { x: -236, z: -100, angle: Math.PI };
+/** Le quai d'en face (place aux Huiles) est au sud du bassin : z > 100. */
+const EN_FACE_Z = 100;
+
+/** Bulle du ferry-boat (invitation, à bord, traversée) et son bouton. */
+const bulle = (page) => page.locator('.wt-traversee');
+const boutonBulle = (page) => page.locator('.wt-traversee__passer');
+
+/** Pose le voyageur au quai du passeur (téléportation de recette, `?debug`), puis rend la main à la scène. */
+async function auQuai(joueur) {
+    await joueur.page.waitForFunction(() => window.worldtrip?.jeu?.monde, null, { timeout: 15_000 });
+    await joueur.page.evaluate((quai) => window.worldtrip.jeu.monde.teleporter(quai), QUAI);
+    await expect.poll(() => position(joueur).then((p) => Math.hypot(p.x - QUAI.x, p.z - QUAI.z)), { message: `${joueur.pseudo} au quai` }).toBeLessThan(6);
+}
+
+const position = (joueur) => joueur.page.evaluate(() => ({ x: window.worldtrip.personnage.x, z: window.worldtrip.personnage.z }));
+
+/** A va au passeur par « Autour de moi » et ouvre son panneau (bouton d'action « Monter à bord »). */
+async function ouvrirPasseur(joueur) {
+    const { page } = joueur;
+    await page.getByRole('button', { name: 'Autour de moi' }).tap();
+    await page.getByRole('dialog').getByRole('button', { name: /Le passeur du ferry-boat/ }).tap();
+    const action = page.locator('.wt-action');
+    await expect(action).toHaveText(/^Monter à bord/, { timeout: 20_000 }); // il y a marché seul
+    await action.tap();
+    const panneau = page.getByRole('dialog');
+    await expect(panneau.getByRole('button', { name: 'Rester à quai' })).toBeVisible();
+    return panneau;
+}
+
+/** Affichage téléphone de B : le jeu doit se croire sur un appareil tactile (joystick, qualité basse). */
+async function verifierTelephone(joueur) {
+    expect(joueur.page.viewportSize()).toEqual({ width: 390, height: 844 });
+    expect(await joueur.page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'pointer: coarse chez B').toBe(true);
+}
+
+/**
+ * Le reste de la traversée à deux : A fait partir le bateau, les deux sont à bord, puis « Passer la traversée » du
+ * lanceur fait descendre tout le bateau en face.
+ */
+async function traverserEnsemble(a, b, testInfo) {
+    await expect(bulle(b.page)).toContainText('Vous êtes à bord');
+    await expect(bulle(a.page)).toContainText('2 passagers');
+    await expect(boutonBulle(a.page)).toHaveText('Partir');
+    await boutonBulle(a.page).tap();
+    await expect(bulle(a.page)).toContainText('En route vers');
+    await expect(bulle(b.page)).toContainText('En route vers');
+    await expect(bulle(b.page)).toContainText('Alice peut passer la traversée');
+    await expect(boutonBulle(b.page), 'seul le lanceur passe la traversée').toBeHidden();
+    await expect(boutonBulle(a.page)).toHaveText('Passer la traversée');
+    const debut = Date.now();
+    await boutonBulle(a.page).tap();
+    for (const j of [a, b]) {
+        await expect.poll(() => position(j).then((p) => p.z), { message: `${j.pseudo} descendu en face`, timeout: 15_000 }).toBeGreaterThan(EN_FACE_Z);
+        await expect(bulle(j.page)).toBeHidden();
+    }
+    await mesurer(testInfo, 'tout le bateau descendu en face (« Passer »)', Date.now() - debut, { seuil: SEUILS.propagation * 5 });
+}
+
+test('ferry-boat à deux : A lance le bateau, B (téléphone) monte par la bulle, « Passer » fait descendre tout le bateau', async ({ browser }, testInfo) => {
+    const { a, b } = await ensemble(browser, testInfo, { etape: MARSEILLE, mesures: false });
+    await verifierTelephone(b);
+    for (const j of [a, b]) await auQuai(j);
+    const panneau = await ouvrirPasseur(a);
+    const debut = Date.now();
+    await panneau.getByRole('button', { name: 'Monter à bord' }).tap();
+    // B, à côté du passeur, voit l'invitation et monte au toucher
+    await expect(bulle(b.page)).toContainText('Alice part en ferry-boat vers');
+    await mesurer(testInfo, 'invitation au ferry vue par B', Date.now() - debut, { seuil: SEUILS.propagation * 2 });
+    await expect(boutonBulle(b.page)).toHaveText('Monter à bord');
+    await boutonBulle(b.page).tap();
+    await traverserEnsemble(a, b, testInfo);
+    expect(a.erreurs, 'erreurs console de A').toEqual([]);
+    expect(b.erreurs, 'erreurs console de B').toEqual([]);
+    await fermer(a, b);
+});
+
+test('ferry-boat à deux, #535 : B a le carnet ouvert quand l\'invitation arrive ; il le ferme, puis monte', async ({ browser }, testInfo) => {
+    const { a, b } = await ensemble(browser, testInfo, { etape: MARSEILLE, mesures: false });
+    await verifierTelephone(b);
+    for (const j of [a, b]) await auQuai(j);
+    const panneau = await ouvrirPasseur(a);
+    await b.page.getByRole('button', { name: 'Carnet' }).tap();
+    const carnet = b.page.getByRole('dialog');
+    await expect(carnet).toBeVisible();
+    await panneau.getByRole('button', { name: 'Monter à bord' }).tap();
+    // Le bateau attend à quai (A est à bord) ; sous le carnet (page inerte), pas d'invitation chez B
+    await expect(bulle(a.page)).toBeVisible();
+    await b.page.waitForTimeout(1_000);
+    await expect(bulle(b.page), 'pas d\'invitation sous un panneau ouvert').toBeHidden();
+    await carnet.getByRole('button', { name: 'Fermer' }).tap();
+    await expect(carnet).toBeHidden();
+    // Fermé : l'invitation revient, et le bouton répond au toucher
+    await expect(bulle(b.page)).toContainText('Alice part en ferry-boat vers');
+    await boutonBulle(b.page).tap();
+    await traverserEnsemble(a, b, testInfo);
+    expect(a.erreurs, 'erreurs console de A').toEqual([]);
+    expect(b.erreurs, 'erreurs console de B').toEqual([]);
     await fermer(a, b);
 });

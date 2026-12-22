@@ -307,6 +307,12 @@ CI**. Détails, lecture du rapport et ajout d'un jeu : `tests/parties/README.md`
 - **Lire un échec** : `tests/parties/resultats/rapport-<date>.md` (un tableau par jeu, mesures hors seuil marquées
   ⚠️), puis la trace de la partie (`npx playwright show-trace`). Un échec attendu (ticket ouvert) est marqué
   `test.fail` avec son numéro.
+- **Scénarios propres à un jeu** : dans son script (`tests/parties/specs/<jeu>.spec.js`), jamais dans le socle. Ex.
+  WorldTrip, ferry-boat à deux (#547) : sur la grande scène de Marseille, A lance le bateau au passeur, B monte par
+  la bulle d'invitation en affichage téléphone (390 × 844, toucher émulé, `pointer: coarse`), aussi après avoir fermé
+  un panneau ouvert à l'arrivée de l'invitation ; « Passer » du lanceur fait descendre tout le bateau en face. Un
+  scénario qui doit amener les joueurs loin du départ peut ouvrir le jeu avec son paramètre de recette (`query` de
+  `lancerEtape`, ex. `?debug`) plutôt que de les faire marcher.
 
 ### Logs du temps réel (#425)
 

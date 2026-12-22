@@ -8,6 +8,14 @@ temps réel reçu (`tempsReel`, signal `pos`).
 |---|---|---|---|
 | À 2 | A crée, B saisit le code, A lance ; chacun touche « Entrer » quand la destination est chargée ; A puis B avancent | chacun voit l'autre dans l'équipe, chaque déplacement arrive chez l'autre, chacun voit l'autre dans sa scène (nom au-dessus de son personnage, #533), aucune erreur dans la console | chargement (3 s), entrée (1,5 s), écart de départ (1 s), scène 3D prête (15 s), déplacement vu par l'autre (1 s) |
 | Rechargement de B | B recharge sa page en plein voyage | B revient dans le voyage du groupe (pas sur l'écran d'entrée), ses déplacements et ceux de A circulent de nouveau, chacun revoit l'autre dans sa scène | retour dans la scène (15 s), déplacements |
+| Quitter le groupe (#532) | B quitte le groupe par le menu, puis recharge | B continue seul, et revient seul (écran d'entrée) au rechargement | — |
+| Ferry-boat à deux (#547) | Grande scène de Marseille (étape du parcours « Marseille vers 1880 », `?debug`) ; A et B posés au quai du passeur ; A va au passeur par « Autour de moi », bouton d'action, « Monter à bord » ; B touche « Monter à bord » dans la bulle ; A « Partir », puis « Passer la traversée » | B en affichage téléphone (390 × 844, toucher, `pointer: coarse`) ; invitation chez B, « Vous êtes à bord », 2 passagers chez A, seul le lanceur peut passer la traversée, les deux descendent en face (place aux Huiles), aucune erreur dans la console | invitation vue par B (2 s), tout le bateau descendu en face après « Passer » (5 s) |
+| Ferry-boat, panneau ouvert (#535) | Même partie ; B ouvre son carnet avant que A lance le bateau, le ferme, puis monte | pas d'invitation chez B tant que le carnet est ouvert (page inerte) ; elle revient à la fermeture et le bouton répond au toucher ; puis même traversée | idem |
+
+Les deux parties du ferry-boat échouent sur le build d'avant #535 (vérifié le 22/12 : ni « Vous êtes à bord », ni
+bouton « Monter à bord » utilisable après la fermeture du carnet) et réussissent après. Le quai du passeur est à 260 m
+du départ et le voyage rapide n'y mène pas (lieu à découvrir) : les deux voyageurs y sont posés par la téléportation
+de recette de `?debug` (`window.worldtrip.jeu.monde.teleporter`), tout le reste passe par l'interface.
 
 Non couvert : « une action commune » (mission de l'équipe, destination suivante). Elle demande d'aller parler à un
 personnage de la scène ; à ajouter avec un repère de test, à décider.
