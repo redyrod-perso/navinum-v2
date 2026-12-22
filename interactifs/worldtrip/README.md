@@ -756,7 +756,8 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   « ‹ » et « › » (44 px, en haut, toujours visibles) et le compteur « 3/8 », puis le lieu et « découvert », le nom, le
   texte, l'encart **« Le saviez-vous ? »**, « Encore 5 monuments pour la médaille « Marseille 1880 » » et **« Voir sur
   la carte »** (ferme le carnet, ouvre la carte agrandie centrée sur le monument ; seulement dans la destination jouée).
-  Page à découvrir : son nom et le lieu où aller, sans le texte. Le carnet s'ouvre sur la première page découverte.
+  Page à découvrir : son nom et le lieu où aller, sans le texte. Le carnet s'ouvre sur la première page découverte. Un encart absent (pas de « Le saviez-vous ? », pas de
+  « Voir sur la carte ») n'est simplement pas affiché (#543 : `tests/carnet-null.test.js`).
   Pas d'image « Vue du jeu » pour l'instant (la maquette en montre une).
 - **Annonce** : « Lieu découvert : Consigne sanitaire. … Nouvelle page dans le carnet : La Consigne sanitaire
   (monuments : 3 sur 8). »
