@@ -60,7 +60,7 @@ async function trouverTout(a, b, pendant = async () => {}) {
 /** Même classement des deux côtés à la fin, sans erreur dans la console. */
 async function finIdentique(a, b) {
     const lire = async (j) => {
-        await expect(j.page.getByRole('button', { name: 'Nouvelle partie' })).toBeVisible({ timeout: 30_000 });
+        await expect(j.page.getByRole('button', { name: 'Rejouer' })).toBeVisible({ timeout: 30_000 });
         return (await j.page.locator('.sd-classement tbody tr').allInnerTexts()).map((l) => l.replace(/\s*\((vous|toi)\)/i, '').replace(/\s+/g, ' ').trim());
     };
     const [ca, cb] = await Promise.all([lire(a), lire(b)]);
@@ -92,7 +92,7 @@ test('A trouve pendant que B dort ; B réveillé la voit, puis continue', async 
     await fermer(a, b);
 });
 
-// Échoue par intermittence (B, réseau ralenti, ne reçoit plus le temps réel après le départ) : voir #507
+// #507 : échouait par intermittence (relecture de l'état revenue après la 1re différence, qui l'effaçait chez B)
 test('téléphone d\'entrée de gamme (B) : 4G simulée, processeur ×4', async ({ browser }, testInfo) => {
     const { a, b } = await ensemble(browser, testInfo, { lent: true });
     const { mediane, max } = resume(await trouverTout(a, b));

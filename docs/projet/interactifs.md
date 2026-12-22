@@ -286,6 +286,11 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   (`etat.relu` / `etat-partage.relu` avec `cause` : `connexion`, `retour`, `restauree`, `en-ligne`) ; flux resté muet
   4 s après le retour (`Partie.VERIFICATION_RETOUR`) → relancé avec `Last-Event-ID` (`connexion.relancee`). Une
   annonce publiée pendant la veille n'est plus perdue tant que le jeu réagit à l'état (pas à l'événement seul).
+- **Relecture périmée** (#507, librairie 0.75.1) : sur un réseau lent, la réponse d'une relecture de l'état de la
+  session peut arriver après un `partie.etat` plus récent reçu par le flux (une différence trouvée par l'autre joueur
+  pendant la relecture faite à l'ouverture du flux). Elle l'écrasait par l'état d'avant, et le jeu restait en retard
+  jusqu'à la publication suivante. Elle est désormais ignorée (`etat.relu` avec `perimee: true`) : le flux étant
+  ouvert quand elle part, tout ce qu'elle aurait apporté arrive aussi par lui.
 - **Attente garantie** (#428, librairie 0.64.0) : `partie.attendre(condition, { delaiMax, signal, nom })` attend le
   départ ou une annonce de l'état partagé en relisant l'état de la session et l'état partagé à intervalle croissant
   (2 s, 4 s, puis 8 s, `Partie.INTERVALLES_ATTENTE`) tant que la condition n'est pas remplie ; `null` si le jeu

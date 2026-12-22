@@ -917,7 +917,8 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
 
 - Le jeton de lancement (`api.launch()`) est transmis : le serveur impose le nombre maximum de joueurs du parcours.
 - Temps réel sur le canal **privé** de la partie (jeton remis par le serveur, renouvelé s'il expire), état relu à
-  chaque (re)connexion, reprise sans perte après une coupure ;
+  chaque (re)connexion, reprise sans perte après une coupure ; une relecture dont la réponse arrive après un état plus
+  récent reçu par le flux (réseau lent) est ignorée (0.75.1, #507 ; journal `etat.relu` avec `perimee: true`) ;
   **retour de la page** (0.63.0, #428) : quand la page redevient visible (sortie de veille), est restaurée ou retrouve
   le réseau, l'état de la session et l'état partagé sont relus tout de suite (journal `etat.relu`, cause `retour`,
   `restauree` ou `en-ligne`) ; si le flux n'a toujours rien reçu 4 s plus tard, il est relancé

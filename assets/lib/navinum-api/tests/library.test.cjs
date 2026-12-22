@@ -4380,6 +4380,58 @@ test('retour de la page (#428) : passage au jeu manqué hors ligne, relu quand l
     }
 });
 
+test('réseau lent (#507) : la relecture de la connexion, revenue après un état plus récent reçu par le flux, ne l’écrase pas', async () => {
+    const { etat, routes, topic } = partieJournal('Lente');
+    const apiA = connecter(makeApi(routes), 'Alice');
+    const apiB = connecter(new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null }), 'Bob');
+    const alice = apiA.multijoueur.partie({ objectif: 5 });
+    const bob = apiB.multijoueur.partie({ objectif: 5 });
+    await alice.rejoindre('Lente', 'Alice');
+    await bob.rejoindre('Lente', 'Bob');
+    await alice.demarrer('niveau-1');
+    await flush(); await flush();
+    const scoreDeBob = () => alice.etat().joueurs.find((j) => j.nom === 'Bob').score;
+    assert.equal(scoreDeBob(), 0);
+
+    // La relecture d'Alice part (état du serveur à cet instant : Bob à 0) et sa réponse traîne sur le réseau
+    const lectureLente = routes['GET /api/session/Lente'];
+    let repondre = null;
+    routes['GET /api/session/Lente'] = () => {
+        const instantane = lectureLente();
+        const copie = { ...instantane, body: JSON.parse(JSON.stringify(instantane.body)) };
+        return new Promise((r) => { repondre = () => r(copie); });
+    };
+    const flux = FakeHub.instances.find((c) => !c.closed && c.headers.Authorization === 'Bearer jwt-Alice' && c.topics.includes(topic));
+    flux.couper();
+    await attendre(1100);
+    await flush(); await flush();
+    assert.ok(repondre, 'relecture partie à la reconnexion');
+
+    // Pendant ce temps, Bob marque : le flux d'Alice le reçoit
+    await bob.marquerPoint();
+    await bob.marquerPoint();
+    await flush();
+    assert.equal(scoreDeBob(), 2);
+
+    // La relecture périmée arrive enfin : ignorée, notée dans le journal
+    repondre();
+    await flush(); await flush();
+    assert.equal(scoreDeBob(), 2, 'l’état plus récent reçu par le flux reste');
+
+    // Une relecture sans état reçu entre-temps s'applique comme avant
+    routes['GET /api/session/Lente'] = lectureLente;
+    etat.session.players.find((j) => j.name === 'Bob').score = 3;   // publication manquée
+    await alice.relecture('attente');
+    assert.equal(scoreDeBob(), 3, 'relecture à jour appliquée');
+
+    await apiA.tempsReel.journal.envoyer();
+    const relus = etat.journal.filter((c) => c.headers['X-Navinum-Connexion'] === apiA.tempsReel.journal.connexion)
+        .flatMap((c) => c.body.evenements).filter((e) => e.evenement === 'etat.relu').map((e) => e.donnees);
+    assert.deepEqual(relus.slice(-2), [{ statut: 'playing', cause: 'connexion', perimee: true }, { statut: 'playing', cause: 'attente' }]);
+    await alice.quitter();
+    await bob.quitter();
+});
+
 test('temps réel (#428) : relancer() reconnecte tout de suite, même en attente de reconnexion ; derniereReception()', async () => {
     makeApi({});
     const api = new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null });
