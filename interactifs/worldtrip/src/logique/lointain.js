@@ -2,7 +2,7 @@
  * Monuments lointains d'une grande scène (#490), sans DOM ni moteur 3D (testé par `npm test`).
  *
  * Un monument lointain (Notre-Dame-de-la-Garde, à 1,2 km du Vieux-Port) est dessiné à l'échelle réelle dans son propre
- * modèle (« lointain » du plan, outils/blender/marseille.py), mais il est au-delà de la distance d'affichage : la
+ * modèle (« lointain » du plan, outils/blender/ville.py), mais il est au-delà de la distance d'affichage : la
  * caméra ne le verrait pas. On le rapproche donc d'elle par une homothétie de centre la caméra : chaque point P
  * devient C + k (P − C). Vu de la caméra, rien ne change (même direction, même taille apparente), mais le modèle tient
  * sous la distance d'affichage, devant la brume. Un décor plus proche le cache normalement.

@@ -31,7 +31,9 @@ test('schéma : scène choisie dans le catalogue, emplacements « scène/emplace
     // (outils/schema.js)
     const ordre = ['marseille', 'marche', 'village'];
     const rang = (id) => ordre.indexOf(id) + 1 || 99;
-    assert.deepEqual(destination.properties.scene.enum, Object.keys(SCENES).sort((a, b) => rang(a) - rang(b) || a.localeCompare(b)));
+    // Une scène en préparation (#551) n'est pas proposée
+    const proposees = Object.keys(SCENES).filter((id) => !SCENES[id].enPreparation);
+    assert.deepEqual(destination.properties.scene.enum, proposees.sort((a, b) => rang(a) - rang(b) || a.localeCompare(b)));
     assert.deepEqual(destination.properties.scene.options.enum_titles, destination.properties.scene.enum.map((id) => SCENES[id].titre));
     for (const [type, pour] of [['pnj', 'pnj'], ['objets', 'objet']]) {
         const champ = destination.properties[type].items.properties.emplacement;

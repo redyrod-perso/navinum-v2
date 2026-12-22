@@ -19,6 +19,12 @@ cette part). Toute réutilisation doit garder la mention de la source. Il en va 
 (`ressources/images/marseille-carte.webp`, dessiné par `outils/ign/carte.py` d'après le même extrait retouché, #492),
 dont la source est rappelée sous la carte agrandie du jeu.
 
+**Grande scène « Bordeaux vers 1880 »** (`outils/blender/bordeaux.py`, modèles et terrains de `ressources/`, publiés hors
+Git, #551) : mêmes données, même licence et même partage que Marseille (extrait `outils/ign/bordeaux/extrait.json`, rues
+`voies.json`) : **Source : IGN, BD TOPO, RGE ALTI, BD ORTHO, Licence Ouverte Etalab 2.0**. Le pont de pierre, provisoire,
+est dessiné par le script d'après l'axe et les altitudes de la BD TOPO et les dimensions de 1822 données par
+[Wikipédia](https://fr.wikipedia.org/wiki/Pont_de_pierre_(Bordeaux)) (faits seulement, aucune image copiée).
+
 **Retouches de 1880** (`outils/ign/1880.json`, appliqué par `outils/ign/retouches.py`, #489) : les écarts à l'IGN
 d'aujourd'hui (rive nord d'avant 1943 et vieux quartier derrière la Bourse redessinés, kiosques, pontons, Mucem et
 tours modernes retirés, noms des rues de 1880, monuments faits à la main : fort Saint-Jean, hôtel de ville, Consigne sanitaire, chantier de la Major et

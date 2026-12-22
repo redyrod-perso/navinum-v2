@@ -4,7 +4,7 @@
  *
  * - Ombres : une carte d'ombre du soleil, carrée, qui suit le joueur (« cascade courte » : `etendue` m de côté autour
  *   de lui). Seuls le joueur, le compagnon, les PNJ, les autres joueurs, les objets à ramasser et le ferry-boat en
- *   portent (`porter()`) ; le décor les reçoit (`recevoir()`), son ombre à lui est cuite (outils/blender/marseille.py).
+ *   portent (`porter()`) ; le décor les reçoit (`recevoir()`), son ombre à lui est cuite (outils/blender/ville.py).
  *   La carte avance par pas d'un texel : pas de scintillement du bord des ombres quand le joueur marche. Le disque
  *   d'ombre peint sous les personnages et les objets (crans légers) est caché quand les vraies ombres sont là.
  * - Post-traitement : correction tonale ACES, anticrénelage (MSAA ou FXAA), occlusion ambiante à l'écran légère, halo

@@ -1,14 +1,14 @@
 """
-Grande scène « Marseille vers 1880 » (#489) : retouches de 1880 appliquées à l'extrait IGN d'aujourd'hui.
+Grandes scènes « … vers 1880 » (#489, #551) : retouches de 1880 appliquées à l'extrait IGN d'aujourd'hui.
 
-    python3 outils/ign/retouches.py            → bilan des retouches (bâtiments retirés et ajoutés, par règle)
+    python3 outils/ign/retouches.py [ville]    → bilan des retouches (bâtiments retirés et ajoutés, par règle)
     python3 outils/ign/retouches.py --plan <dossier>   → en plus, plans avant / après en PNG (Pillow), hors du dépôt
 
-Le fichier versionné outils/ign/1880.json est la SEULE source des écarts à l'IGN : outils/ign/terrain.py et
-outils/blender/marseille.py lisent l'extrait par terrain.charger(), qui applique ces retouches (jamais de retouche à la
+Le fichier versionné 1880.json de la ville (villes.py) est la SEULE source des écarts à l'IGN : outils/ign/terrain.py et
+outils/blender/ville.py lisent l'extrait par terrain.charger(), qui applique ces retouches (jamais de retouche à la
 main dans Blender). Python 3 seul, sans réseau ; mêmes entrées → mêmes sorties (tirages à graine fixe par tissu).
 
-Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, origine au quai des Belges) :
+Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, origine de la ville) :
 
 - `sources` : { id : { titre, auteur, date, lien, licence } }, citées par les règles (`sources`) et reprises dans
   LICENCE-GRAPHISMES.md.
@@ -35,17 +35,21 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   `ajouter`) disparaît. Résultat : `rues` de l'extrait retouché, [{ nom, aujourdhui, provisoire, lignes }], pour la
   mini-carte et les plaques de rue (#492).
 - `monuments` (#490) : monuments faits à la main, dessinés par `outils/blender/monuments/<script>.py` (appelé par
-  marseille.py) : { id, nom, script, raison, sources, provisoire?, retirer, pieces, murs? }
+  ville.py) : { id, nom, script, raison, sources, provisoire?, retirer, pieces, murs? }
   (ou `lointain` à la place de `retirer` et `pieces`, voir plus bas). `retirer` : { zone,
   garder? } comme une règle `retirer` (bâtiments IGN de l'emprise du monument, toutes natures, sauf `garder`) ;
   `pieces` : [{ id, emprise, hauteur }] (tours, corps de bâtiment) ; `murs` : [{ id, ligne, epaisseur, hauteur }]
   (remparts : une ligne brisée, changée en un rectangle par segment). Pièces et murs deviennent des bâtiments de
   l'extrait (`monument` : id du monument, `piece` : id de la pièce) : obstacles des terrains, rues coupées dessous,
-  parcelles des tissus écartées ; marseille.py ne les dessine pas en bâtiment ordinaire, le script du monument s'en
+  parcelles des tissus écartées ; ville.py ne les dessine pas en bâtiment ordinaire, le script du monument s'en
   charge. Résultat : `monuments` de l'extrait retouché ({ id, nom, script, pieces, murs, lointain }).
   Monument lointain (hors de la zone, ex. Notre-Dame-de-la-Garde) : ni `retirer` ni `pieces`, mais `lointain` :
-  { x, z, sol } (position et altitude du sol) ; marseille.py le dessine dans son propre modèle
-  (ressources/modeles/marseille-lointain.glb), que le jeu montre au-delà de la distance d'affichage.
+  { x, z, sol } (position et altitude du sol) ; ville.py le dessine dans son propre modèle
+  (ressources/modeles/<ville>-lointain.glb), que le jeu montre au-delà de la distance d'affichage.
+- `ponts` (#551) : [{ id, nom, raison, sources, de, a, largeur, profil, arches }] : tablier droit de `de` à `a`
+  ([x, z]), large de `largeur` m, à l'altitude `profil` ([[m depuis `de`, altitude], …]) sur `arches` arches. On y
+  marche : terrain.poser_ponts() relève le relief dessous, terrain.obstacles_ponts() pose les parapets, ville.py le
+  dessine.
 """
 import json
 import math
@@ -416,6 +420,9 @@ def appliquer(donnees, retouches):
     if 'voies' in donnees:
         res['rues'] = rues_1880(donnees['voies'], retouches.get('rues'), ajoutes)
         bilan['rues'] = len(res['rues'])
+    if retouches.get('ponts'):
+        res['ponts'] = retouches['ponts']
+        bilan['ponts'] = len(retouches['ponts'])
     if retouches.get('pontons', {}).get('retirer'):
         bilan['pontons'] = -len(donnees.get('quais', []))
         res['quais'] = []
@@ -455,18 +462,25 @@ def plan(donnees, chemin, fenetre, echelle=1.5):
 if __name__ == '__main__':
     sys.path.insert(0, ICI)
     import terrain  # noqa: E402
+    import villes  # noqa: E402
+    ville = villes.courante()
     brut, _ = terrain.charger(retouches=False)
-    retouche, bilan = appliquer(brut, charger())
+    retouche, bilan = appliquer(brut, charger(villes.chemin(ville, '1880.json')))
     for regle, n in bilan.items():
         print(f'{regle} : {"+" if n > 0 else ""}{n}')
     print(f"{len(brut['batiments'])} bâtiments IGN → {len(retouche['batiments'])} après retouches")
     if '--plan' in sys.argv:
         dossier = sys.argv[sys.argv.index('--plan') + 1]
         os.makedirs(dossier, exist_ok=True)
+        rl = brut['relief']
+        ensemble = (rl['x0'], rl['z0'], rl['x0'] + (rl['nx'] - 1) * rl['pas'], rl['z0'] + (rl['nz'] - 1) * rl['pas'])
         for nom, d in [('avant', brut), ('apres', retouche)]:
-            plan(d, os.path.join(dossier, f'1880-rive-nord-{nom}.png'), (-1000, -420, 0, 80))
-            plan(d, os.path.join(dossier, f'1880-fond-du-port-{nom}.png'), (-450, -250, 150, 200))
-            plan(d, os.path.join(dossier, f'1880-bourse-{nom}.png'), (-100, -500, 350, -50), 2)
-            plan(d, os.path.join(dossier, f'1880-j4-{nom}.png'), (-1300, -450, -800, 0))
-            plan(d, os.path.join(dossier, f'1880-ensemble-{nom}.png'), (-1300, -650, 480, 650), 1)
+            if ville['nom'] == villes.PAR_DEFAUT:
+                plan(d, os.path.join(dossier, f'1880-rive-nord-{nom}.png'), (-1000, -420, 0, 80))
+                plan(d, os.path.join(dossier, f'1880-fond-du-port-{nom}.png'), (-450, -250, 150, 200))
+                plan(d, os.path.join(dossier, f'1880-bourse-{nom}.png'), (-100, -500, 350, -50), 2)
+                plan(d, os.path.join(dossier, f'1880-j4-{nom}.png'), (-1300, -450, -800, 0))
+                plan(d, os.path.join(dossier, f'1880-ensemble-{nom}.png'), (-1300, -650, 480, 650), 1)
+            else:
+                plan(d, os.path.join(dossier, f"{ville['nom']}-{nom}.png"), ensemble, 1)
         print(f'plans → {dossier}')

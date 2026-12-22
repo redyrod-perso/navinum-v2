@@ -1,11 +1,11 @@
 """
-Grande scène « Marseille vers 1880 » (#487) : terrain de chaque quartier (relief et obstacles) en binaire compact, tiré
-de l'extrait IGN (outils/ign/vieux-port.json) et des limites des quartiers (outils/ign/quartiers.json).
+Grandes scènes « … vers 1880 » (#487, #551) : terrain de chaque quartier (relief et obstacles) en binaire compact, tiré
+de l'extrait IGN de la ville et des limites de ses quartiers (villes.py : fichiers de chaque ville).
 
-    python3 outils/ign/terrain.py              → ressources/terrains/marseille-<quartier>.bin (hors Git, #485)
+    python3 outils/ign/terrain.py [ville]      → ressources/terrains/<ville>-<quartier>.bin (hors Git, #485)
     python3 outils/ign/terrain.py --fixture    → tests/fixtures/terrain-essai.{bin,json} (petit extrait, versionné)
 
-Appelé aussi par outils/blender/marseille.py (même relief que le modèle). Sans Blender : Python 3 seul.
+Appelé aussi par outils/blender/ville.py (même relief que le modèle). Sans Blender : Python 3 seul.
 
 - Relief : la grille RGE ALTI de l'extrait (pas de 10 m), réduite aux cases du quartier et une case de marge ; la terre
   est gardée au-dessus de 1,2 m, comme le sol du modèle (la mer reste ≤ 0,1 m : le personnage s'y arrête).
@@ -17,6 +17,9 @@ Appelé aussi par outils/blender/marseille.py (même relief que le modèle). San
   contient son centre (comme le décor). Hauteurs (#523) : celles d'une boîte ou d'un cercle se comptent depuis le sol
   (le jeu les pose sur le relief) ; le haut d'un polygone est absolu (celui d'un étal des halles reçoit le sol à son
   centre).
+- Ville à `contour` (quartiers.json, #551) : les bâtiments hors du contour sont ôtés, une bande fine invisible arrête le
+  personnage le long de ses bords sur la terre. Ponts (`ponts` de 1880.json) : relief relevé au niveau du tablier,
+  parapets en obstacles, bord des quais ouvert sous le tablier (`poser_ponts()`, `obstacles_ponts()`).
 
 Format (petit-boutiste), lu par `lireTerrain()` de src/logique/terrain.js :
 
@@ -36,6 +39,9 @@ import struct
 import sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ICI)
+import villes  # noqa: E402
+
 JEU = os.path.dirname(os.path.dirname(ICI))
 VERSION = 1
 SOL_MIN = 1.2      # m : la terre affichée et marchée est au moins à cette hauteur
@@ -43,22 +49,173 @@ MER_MAX = 0.1      # m : au-dessous, c'est la mer (laissée telle quelle)
 HAUTEUR_DEFAUT = 6.0
 MARGE_QUAI = 0.15   # m : le bord du quai bloque un peu avant le mur (#514)
 LARGEUR_QUAI = 1.0  # m : largeur de la bande du bord du quai sur l'eau
+PARAPET = 0.4       # m : épaisseur du parapet d'un pont
+HAUT_PARAPET = 1.0  # m : hauteur du parapet au-dessus du tablier
+PAS_BORD = 20.0     # m : longueur des morceaux du bord du contour et des parapets
 
 
 def charger(retouches=True):
-    """(extrait IGN, quartiers) ; l'extrait passe par les retouches de 1880 (outils/ign/1880.json, retouches.py)."""
-    with open(os.path.join(ICI, 'vieux-port.json')) as f:
+    """(extrait IGN, quartiers) de la ville courante (villes.py) ; l'extrait passe par les retouches de 1880
+    (1880.json, retouches.py), puis, selon la ville, par le contour, les berges et les ponts."""
+    ville = villes.courante()
+    with open(villes.chemin(ville, ville['extrait'])) as f:
         donnees = json.load(f)
-    with open(os.path.join(ICI, 'quartiers.json')) as f:
-        quartiers = json.load(f)['quartiers']
-    chemin_voies = os.path.join(ICI, 'voies.json')
+    with open(villes.chemin(ville, 'quartiers.json')) as f:
+        decoupage = json.load(f)
+    quartiers = decoupage['quartiers']
+    contour = decoupage.get('contour')
+    if contour:
+        donnees['contour'] = contour
+        donnees['batiments'] = [b for b in donnees['batiments']
+                                if len(b['emprise']) >= 3 and dans(*centre(b['emprise']), contour)]
+    chemin_voies = villes.chemin(ville, 'voies.json')
     if os.path.exists(chemin_voies):  # rues nommées d'aujourd'hui, renommées pour 1880 par les retouches
         with open(chemin_voies) as f:
             donnees['voies'] = json.load(f)['voies']
     if retouches:
         import retouches as r
-        donnees, _ = r.appliquer(donnees, r.charger())
+        donnees, _ = r.appliquer(donnees, r.charger(villes.chemin(ville, '1880.json')))
+    if ville.get('berges'):
+        donnees['relief'] = prolonger_berges(donnees['relief'], max(donnees['bassin'], key=len))
+    if donnees.get('ponts'):
+        donnees['relief'] = poser_ponts(donnees['relief'], donnees['ponts'])
     return donnees, quartiers
+
+
+def centre(poly):
+    return sum(p[0] for p in poly) / len(poly), sum(p[1] for p in poly) / len(poly)
+
+
+def prolonger_berges(relief, bassin):
+    """Relief d'un quai haut (fleuve) : chaque point de la grille sur l'eau qui touche la terre prend l'altitude moyenne
+    de ses voisins à terre. Sans cela, l'interpolation ferait descendre le quai vers l'eau sur toute une case ; le bord
+    est tenu par obstacles_quais(), l'eau dessinée ne suit que le bassin."""
+    nx, nz, pas, a = relief['nx'], relief['nz'], relief['pas'], relief['altitudes']
+    x0, z0, x1, z1 = boite(bassin)
+    mouille = [x0 <= x <= x1 and z0 <= z <= z1 and dans(x, z, bassin)
+               for z in (relief['z0'] + j * pas for j in range(nz)) for x in (relief['x0'] + i * pas for i in range(nx))]
+    res = list(a)
+    for j in range(nz):
+        for i in range(nx):
+            if not mouille[j * nx + i]:
+                continue
+            terre = [a[n * nx + m] for n in range(max(0, j - 1), min(nz, j + 2))
+                     for m in range(max(0, i - 1), min(nx, i + 2)) if not mouille[n * nx + m]]
+            res[j * nx + i] = round(max(SOL_MIN, sum(terre) / len(terre)), 1) if terre else min(a[j * nx + i], 0.0)
+    return dict(relief, altitudes=res)
+
+
+# ---------- ponts (#551) ----------
+
+def repere_pont(pont):
+    """(x0, z0, ux, uz, longueur) : départ, direction et longueur du tablier."""
+    (xa, za), (xb, zb) = pont['de'], pont['a']
+    lg = math.hypot(xb - xa, zb - za)
+    return xa, za, (xb - xa) / lg, (zb - za) / lg, lg
+
+
+def sur_pont(pont, x, z):
+    """(t le long du tablier, écart à son axe) du point (x, z)."""
+    xa, za, ux, uz, _ = repere_pont(pont)
+    return (x - xa) * ux + (z - za) * uz, -(x - xa) * uz + (z - za) * ux
+
+
+def point_pont(pont, t, v):
+    """(x, z) du point à t m du départ et v m de l'axe du tablier."""
+    xa, za, ux, uz, _ = repere_pont(pont)
+    return xa + ux * t - uz * v, za + uz * t + ux * v
+
+
+def niveau_tablier(pont, t):
+    """Altitude du tablier à t m du départ (`profil` : [[t, altitude], …], interpolé)."""
+    p = pont['profil']
+    t = min(max(t, p[0][0]), p[-1][0])
+    for (ta, ya), (tb, yb) in zip(p, p[1:]):
+        if t <= tb:
+            return ya + (yb - ya) * (t - ta) / (tb - ta)
+    return p[-1][1]
+
+
+def poser_ponts(relief, ponts):
+    """Relief relevé au niveau du tablier de chaque pont, sur sa largeur et une case autour : l'altitude interpolée
+    est alors celle du tablier d'un parapet à l'autre."""
+    pas, nx = relief['pas'], relief['nx']
+    res = list(relief['altitudes'])
+    for pont in ponts:
+        lg = repere_pont(pont)[4]
+        marge = pas * math.sqrt(2)
+        for j in range(relief['nz']):
+            for i in range(nx):
+                t, v = sur_pont(pont, relief['x0'] + i * pas, relief['z0'] + j * pas)
+                if 0 <= t <= lg and abs(v) <= pont['largeur'] / 2 + marge:
+                    res[j * nx + i] = round(niveau_tablier(pont, t), 1)
+    return dict(relief, altitudes=res)
+
+
+def hors_des_ponts(a, b, ponts):
+    """Morceaux du segment [a, b] qui ne passent pas sous un tablier (entre les parapets)."""
+    morceaux = [(0.0, 1.0)]
+    for pont in ponts:
+        lg, demi = repere_pont(pont)[4], pont['largeur'] / 2
+        (ta, va), (tb, vb) = sur_pont(pont, *a), sur_pont(pont, *b)
+        k0, k1 = 0.0, 1.0
+        for p, q, bas, haut in ((ta, tb, 0.0, lg), (va, vb, -demi, demi)):
+            if abs(q - p) < 1e-9:
+                if not bas <= p <= haut:
+                    k0, k1 = 1.0, 0.0
+                continue
+            u, w = sorted(((bas - p) / (q - p), (haut - p) / (q - p)))
+            k0, k1 = max(k0, u), min(k1, w)
+        if k0 < k1:
+            morceaux = [m for d, f in morceaux for m in ((d, min(f, k0)), (max(d, k1), f)) if m[1] - m[0] > 1e-6]
+    return [tuple((a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k) for k in m) for m in morceaux]
+
+
+def bande(xa, za, xb, zb, nx, nz, dedans, dehors):
+    """Rectangle le long de [a, b], de `dedans` m du côté (nx, nz) à `dehors` m de l'autre, au décimètre."""
+    e = [(x + nx * dedans, z + nz * dedans) for x, z in ((xa, za), (xb, zb))] + \
+        [(x - nx * dehors, z - nz * dehors) for x, z in ((xb, zb), (xa, za))]
+    return [[round(x, 1), round(z, 1)] for x, z in e]
+
+
+def obstacles_ponts(donnees):
+    """(centre, obstacle) des parapets de chaque pont : un rectangle par morceau de PAS_BORD m et par côté."""
+    res = []
+    for pont in donnees.get('ponts', []):
+        lg = repere_pont(pont)[4]
+        n = math.ceil(lg / PAS_BORD)
+        for cote in (-1, 1):
+            v0, v1 = cote * pont['largeur'] / 2, cote * (pont['largeur'] / 2 + PARAPET)
+            for k in range(n):
+                t0, t1 = lg * k / n, lg * (k + 1) / n
+                e = [[round(c, 1) for c in point_pont(pont, t, v)] for t, v in ((t0, v0), (t1, v0), (t1, v1), (t0, v1))]
+                x0, z0, x1, z1 = boite(e)
+                haut = round(max(niveau_tablier(pont, t0), niveau_tablier(pont, t1)) + HAUT_PARAPET, 1)
+                res.append((centre(e), {'nom': f"{pont['id']}-parapet-{k}-{cote}", 'min': [x0, -1000, z0],
+                                        'max': [x1, haut, z1], 'polygone': e}))
+    return res
+
+
+def obstacles_contour(donnees):
+    """(centre, obstacle) du bord du contour sur la terre : une bande fine, plus basse que le sol (elle arrête le
+    personnage, jamais la caméra)."""
+    contour = donnees.get('contour')
+    if not contour:
+        return []
+    bassin = max(donnees['bassin'], key=len)
+    res = []
+    for k, (a, b) in enumerate(zip(contour, contour[1:] + contour[:1])):
+        lg = math.hypot(b[0] - a[0], b[1] - a[1])
+        n = max(1, math.ceil(lg / PAS_BORD))
+        nx, nz = -(b[1] - a[1]) / lg, (b[0] - a[0]) / lg
+        for m in range(n):
+            p, q = ([a[i] + (b[i] - a[i]) * f / n for i in (0, 1)] for f in (m, m + 1))
+            if dans(*p, bassin) and dans(*q, bassin):
+                continue
+            e = bande(*p, *q, nx, nz, 0.3, 0.3)
+            x0, z0, x1, z1 = boite(e)
+            res.append((centre(e), {'nom': f'bord-{k}-{m}', 'min': [x0, -1000, z0], 'max': [x1, 0.0, z1], 'polygone': e}))
+    return res
 
 
 def altitude(relief, x, z):
@@ -135,7 +292,7 @@ def obstacles_batiments(donnees):
         res.append((centre, {
             'nom': f'batiment-{k}',
             'min': [x0, -1000, z0],
-            'max': [x1, round(sol + (b['hauteur'] or HAUTEUR_DEFAUT), 1), z1],
+            'max': [x1, round(sol + (b.get('hauteur') or HAUTEUR_DEFAUT), 1), z1],
             'polygone': e,
         }))
     return res
@@ -144,9 +301,10 @@ def obstacles_batiments(donnees):
 def obstacles_quais(donnees):
     """(centre, obstacle) du bord de chaque quai (#514) : le relief au pas de 10 m ne suit pas le mur du quai (la mer
     interpolée commence jusqu'à plusieurs mètres au large), si bien qu'on marchait dans l'eau. Une bande fine par côté
-    du bassin portuaire, là où outils/blender/marseille.py dresse un mur (terre derrière, dans l'extrait), de MARGE_QUAI m
+    du bassin portuaire, là où outils/blender/ville.py dresse un mur (terre derrière, dans l'extrait), de MARGE_QUAI m
     sur le quai à LARGEUR_QUAI m sur l'eau : le personnage (cercle de 0,35 m) s'arrête à un demi-mètre environ du bord,
-    les PNJ et Lou aussi (mêmes obstacles pour leurs trajets)."""
+    les PNJ et Lou aussi (mêmes obstacles pour leurs trajets). Rien sous le tablier d'un pont (on y passe) ni le long
+    d'une rive hors du contour."""
     relief = donnees['relief']
     bassin = max(donnees['bassin'], key=len) if donnees.get('bassin') else None
     if not bassin:
@@ -168,11 +326,13 @@ def obstacles_quais(donnees):
             nx, nz = -nx, -nz
         if altitude(relief, mx + nx * 1.5, mz + nz * 1.5) <= MER_MAX:
             continue
-        terre = [(x + nx * MARGE_QUAI, z + nz * MARGE_QUAI) for x, z in ((xa, za), (xb, zb))]
-        eau = [(x - nx * LARGEUR_QUAI, z - nz * LARGEUR_QUAI) for x, z in ((xb, zb), (xa, za))]
-        e = [[round(x, 1), round(z, 1)] for x, z in terre + eau]
-        x0, z0, x1, z1 = boite(e)
-        res.append(((mx, mz), {'nom': f'quai-{k}', 'min': [x0, -1000, z0], 'max': [x1, SOL_MIN, z1], 'polygone': e}))
+        if donnees.get('contour') and not dans(mx + nx * 1.5, mz + nz * 1.5, donnees['contour']):
+            continue
+        for (xc, zc), (xd, zd) in hors_des_ponts((xa, za), (xb, zb), donnees.get('ponts', [])):
+            e = bande(xc, zc, xd, zd, nx, nz, MARGE_QUAI, LARGEUR_QUAI)
+            x0, z0, x1, z1 = boite(e)
+            res.append((((xc + xd) / 2, (zc + zd) / 2),
+                        {'nom': f'quai-{k}', 'min': [x0, -1000, z0], 'max': [x1, SOL_MIN, z1], 'polygone': e}))
     return res
 
 
@@ -181,7 +341,7 @@ def obstacles_marche(donnees):
     gardent leur bas (0) : le jeu les pose sur le relief (src/logique/camera.js obstaclesPourCamera()). Un polygone
     n'a dans le format que son haut, absolu (-1000 m en bas, comme un bâtiment) : celui d'un étal des halles est
     relevé du sol à son centre (#523), sinon il restait sous le relief de Noailles pour la caméra."""
-    chemin = os.path.join(ICI, 'marche.json')
+    chemin = villes.chemin(villes.courante(), 'marche.json')
     if not os.path.exists(chemin):
         return []
     with open(chemin) as f:
@@ -226,7 +386,8 @@ def encoder(relief, obstacles):
 def terrains(donnees, quartiers):
     """{ id du quartier : (relief, obstacles) }."""
     relief = donnees['relief']
-    tous = obstacles_batiments(donnees) + obstacles_quais(donnees) + obstacles_marche(donnees)
+    tous = (obstacles_batiments(donnees) + obstacles_quais(donnees) + obstacles_marche(donnees)
+            + obstacles_ponts(donnees) + obstacles_contour(donnees))
     res = {}
     for q in quartiers:
         obstacles = [o for centre, o in tous if quartier_de(quartiers, *centre) == q['id']]
@@ -237,9 +398,10 @@ def terrains(donnees, quartiers):
 
 def ecrire_terrains(donnees, quartiers, dossier):
     os.makedirs(dossier, exist_ok=True)
+    nom = villes.courante()['nom']
     tailles = {}
     for qid, (relief, obstacles) in terrains(donnees, quartiers).items():
-        chemin = os.path.join(dossier, f'marseille-{qid}.bin')
+        chemin = os.path.join(dossier, f'{nom}-{qid}.bin')
         with open(chemin, 'wb') as f:
             f.write(encoder(relief, obstacles))
         tailles[qid] = (len(obstacles), os.path.getsize(chemin))
@@ -269,4 +431,4 @@ if __name__ == '__main__':
         fixture(D)
     else:
         for qid, (n, taille) in ecrire_terrains(D, Q, os.path.join(JEU, 'ressources', 'terrains')).items():
-            print(f'marseille-{qid}.bin : {n} obstacles, {taille} octets')
+            print(f"{villes.courante()['nom']}-{qid}.bin : {n} obstacles, {taille} octets")

@@ -584,7 +584,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 - **Monuments** : section `monuments` de `outils/ign/1880.json` (format en tête de `outils/ign/retouches.py`). Chacun
   retire les bâtiments IGN de son emprise (`retirer` : zone, `garder`), déclare ses `pieces` (emprise, hauteur) et
   ses `murs` (ligne brisée, épaisseur ; un rectangle par segment) : ils deviennent des bâtiments de l'extrait retouché,
-  donc des **obstacles des terrains**, coupent les rues dessous et écartent les parcelles des tissus. `marseille.py` ne
+  donc des **obstacles des terrains**, coupent les rues dessous et écartent les parcelles des tissus. `ville.py` ne
   les dessine pas en bâtiment ordinaire : il appelle le script du monument, `outils/blender/monuments/<script>.py`
   (`TEXTURES` et `construire(atelier)`, voir `monuments/formes.py`), en détaillé et en allégé (volumes seuls).
 - **Fort Saint-Jean** (Q2) : remparts crénelés sur le bord du rocher, descendus jusqu'au pied de la pente, meurtrières
@@ -798,7 +798,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 - **Nombre selon le cran de qualité** (`FOULE`) : passants 32 / 20 / 12 / 6 et mouettes 10 / 6 / 4 / 0 en « haute »,
   « moyenne », « basse », « minimale ». Une baisse de cran retire des passants sans déplacer les autres.
 - **Décor vivant** : barques et voiliers des modèles des quartiers (nœuds `q<n>-barque-…`, `q<n>-voilier-…` de
-  `outils/blender/marseille.py`, y compris ceux d'un quartier chargé plus tard) **tanguent** (roulis, tangage,
+  `outils/blender/ville.py`, y compris ceux d'un quartier chargé plus tard) **tanguent** (roulis, tangage,
   pilonnement, déphasés par bateau ; les grands voiliers moins) à moins de 110 m de la caméra, figés droits au-delà ;
   une flamme claque au vent en haut du grand mât de chaque voilier et à l'arrière des vapeurs ; les **mouettes**
   planent en rond ; la **fumée** des vapeurs (7 bouffées cubiques par cheminée) monte, grossit, dérive sous le vent et se
@@ -937,7 +937,7 @@ faux événements : flèche seule = marche, Maj = course, bouton à son arrêt =
 ## Correctif : le ferry-boat traverse un autre bateau (#516)
 
 Retour de recette du 18/12 : à bord du ferry-boat, on passe à travers un autre bateau. Cause : les bateaux du décor sont
-tirés au sort par `bateaux()` de `outils/blender/marseille.py` (barques à 5 m des quais, neuf trois-mâts au milieu du
+tirés au sort par `bateaux()` de `outils/blender/ville.py` (barques à 5 m des quais, neuf trois-mâts au milieu du
 bassin), sans connaître la route du ferry (#492, posée après coup dans `plan.json`). Relevé dans les modèles publiés :
 un trois-mâts de 34 m en travers de la route au milieu du bassin (vers x = -236, z = 46), deux barques sous le ferry à
 quai côté hôtel de ville et deux autres contre lui place aux Huiles. Les deux vapeurs de la vie de la ville (#494) et
@@ -1088,7 +1088,7 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
   du ferry, recul maximal ; préchauffage (tout le décor chargé), 8 s de mesure et deux captures par lieu. Mesures de
   référence : `outils/mesure/reference.json`.
 - **Occlusion ambiante cuite** dans les couleurs des sommets des modèles de Marseille (`cuire_occlusion()` de
-  `outils/blender/marseille.py`, Cycles, distance 7 m) : pied des murs, rues étroites, cours et dessous des avancées
+  `outils/blender/ville.py`, Cycles, distance 7 m) : pied des murs, rues étroites, cours et dessous des avancées
   assombris, sans aucun coût au rendu, dans tous les crans. Ni l'eau, ni les pièces répétées, ni les personnages.
 - **Ciel** (`src/logique/ciel.js`, `src/scene/ciel.js`) : dôme peint au chargement (dégradé de la brume de l'horizon
   au zénith, halo du soleil, nuages légers), et carte d'environnement (cube 32 px) qui éclaire les matières PBR ; la
@@ -1131,7 +1131,7 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
 
 ## Rendu plus réaliste, partie 3/3 : matières, eau et ambiances (#520)
 
-- **Matières de 1880** (`outils/blender/marseille.py`, détaillé seulement) : quais en pierre de taille et toits en
+- **Matières de 1880** (`outils/blender/ville.py`, détaillé seulement) : quais en pierre de taille et toits en
   pente en tuiles canal (textures `pierre` et `tuiles` des monuments, `outils/blender/monuments/formes.py`, partagées :
   pas de mémoire en plus), façades (enduits, volets, portes en bois) et pavés comme avant. Toutes les textures sont
   rendues **deux fois plus fines** (`FIN`, 256 px) avec un grain déterministe par-dessus (taches douces d'un enduit
@@ -1659,3 +1659,48 @@ le relief, ils restaient en partie ou tout entiers « sous terre » pour elle (u
   bord de quai, jamais sous le quai), bande du quai, et sur les vrais terrains (sautés s'ils sont absents) : étals des
   halles à 1,4 m au-dessus du sol, piliers posés, caméra jamais dans un pilier ni un étal depuis les allées.
   Manifeste **0.41.2**. Socle et librairie : rien.
+
+## Lot 8, partie 1/8 : Bordeaux, chaîne IGN, quartiers et terrain (#551)
+
+Deuxième grand voyage, « Bordeaux vers 1880 » (#548), par la chaîne de Marseille rendue commune aux villes. C'est encore
+la ville **d'aujourd'hui** : la reconstitution (#552), les monuments (#553, #554), le tramway (#555), la carte (#556) et
+les missions (#557) viennent ensuite.
+
+- **Chaîne** : `outils/blender/ville.py` construit toutes les grandes scènes ; `marseille.py` (avec son marché et ses
+  halles) et `bordeaux.py` sont ses lanceurs, `outils/ign/villes.py` décrit ce qui change. Marseille reconstruite par
+  la nouvelle chaîne donne les mêmes octets. Détail et mode d'emploi : `outils/README.md`.
+- **Scène** `src/scenes/bordeaux/plan.json` : origine sur le quai devant la place de la Bourse, altitudes comptées
+  depuis la Garonne. `enPreparation` : **ouverte par `?scene=bordeaux` seulement**, `outils/schema.js` ne la propose pas
+  dans l'admin (à retirer avec #557). Mêmes ambiances, même portée de vue et mêmes crans de qualité que Marseille.
+- **Cinq quartiers**, dont Saint-André (cathédrale et tour Pey-Berland) à part : son poids, ajouté à Saint-Michel, en
+  ferait un quartier plus lourd que tous ceux de Marseille.
+- **Garonne** : quais 3 à 4 m au-dessus de l'eau, seize grands voiliers au mouillage en aval du pont. L'eau garde la
+  couleur du thème (`--nv-turquoise-clair`), comme à Marseille.
+- **Pont de pierre** praticable d'une rive à l'autre (17 arches, 14,6 m de large), dessin provisoire (#553).
+- **Moteur du jeu : rien** (`src/logique/`, `src/scene/` : commentaires seulement) ; `tests/bordeaux.test.js` vérifie
+  qu'aucun nom de Bordeaux n'y entre.
+- **Tests** (`tests/bordeaux.test.js`, terrains écrits par Python depuis l'extrait versionné, donc joués aussi en CI) :
+  poids au plus ceux de Marseille, scène absente du schéma, quartier de chaque monument, quai plat jusqu'au bord et
+  bord infranchissable tout le long des deux rives, traversée du pont à pied image par image, parapets, bord du
+  contour, fonctions de la chaîne. Manifeste **0.42.0**. Socle et librairie : rien.
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` Le cœur du port | 6,1 Mo | 2,0 Mo | 76 Ko (1 448 obstacles) |
+| `q2` Les Chartrons | 3,5 Mo | 1,0 Mo | 48 Ko (803 obstacles) |
+| `q3` Saint-Michel et le pont | 9,9 Mo | 3,2 Mo | 121 Ko (2 737 obstacles) |
+| `q4` La Bastide | 4,4 Mo | 1,3 Mo | 92 Ko (905 obstacles) |
+| `q5` Saint-André | 2,5 Mo | 0,7 Mo | 29 Ko (588 obstacles) |
+
+En tout 35,0 Mo publiés (Marseille : 30,8 Mo pour ses trois quartiers).
+
+Mesures du 22/12 (`outils/mesure/parcours.mjs --angle gl`, carte intégrée Intel ADL GT2, 5 s par étape, plafonds de 60
+et 30 i/s ; un vrai téléphone reste à essayer) :
+
+| Série | i/s | Carte graphique | Processeur | Appels | Triangles | Textures |
+|---|---|---|---|---|---|---|
+| Bordeaux, ordinateur 1920 × 1080, haute | 60 | 7,9 à 12,0 ms | 4,5 à 7,4 ms | 198 à 385 | 270 à 446 k | 79 Mo |
+| Marseille, idem | 60 | 10,7 à 12,6 ms | 11,3 à 14,5 ms | 315 à 636 | 346 à 469 k | 87 Mo |
+| Bordeaux, téléphone approché 812 × 375, basse | 30 | 2,0 à 4,5 ms | 1,1 à 1,4 ms | 44 à 71 | 27 à 121 k | 38 Mo |
+| Marseille, idem | 30 | 3,2 à 4,8 ms | 2,0 à 3,6 ms | 40 à 150 | 70 à 160 k | 47 Mo |
+| Bordeaux, portrait 375 × 812, basse | 30 | 1,8 à 4,1 ms | 1,2 à 1,5 ms | 40 à 61 | 32 à 102 k | 38 Mo |
