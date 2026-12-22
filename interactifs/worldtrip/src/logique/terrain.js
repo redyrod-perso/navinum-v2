@@ -2,8 +2,10 @@
  * Terrain d'une grande scène (« Marseille vers 1880 », #487) : relief en grille et obstacles polygonaux, sans DOM ni
  * moteur 3D (testé par `npm test`).
  *
- * `relief` : { x0, z0, pas, nx, nz, altitudes } (altitudes ligne par ligne, z croissant), lu par interpolation
- * bilinéaire et borné à la grille. Sans relief, le sol est à 0.
+ * `relief` : { x0, z0, pas, nx, nz, altitudes, solMin? } (altitudes ligne par ligne, z croissant), lu par interpolation
+ * bilinéaire et borné à la grille. Sans relief, le sol est à 0. `solMin` (#522) : hauteur minimale de la terre, celle du
+ * sol affiché par le modèle ; au-dessus du niveau de la mer, le sol interpolé n'est jamais plus bas (au bord d'un quai,
+ * l'interpolation entre la terre et la mer, sur une case de 10 m, enfonçait le personnage dans le sol affiché).
  *
  * Chaque quartier a son terrain en binaire compact (ressource hors Git, #485), écrit par outils/ign/terrain.py et lu
  * par `lireTerrain()` ; `fusionnerReliefs()` assemble les reliefs des quartiers chargés.
@@ -21,7 +23,8 @@ export function hauteurSol(relief, x, z) {
     const v = fj - j;
     const haut = a[j * nx + i] * (1 - u) + a[j * nx + i + 1] * u;
     const bas = a[(j + 1) * nx + i] * (1 - u) + a[(j + 1) * nx + i + 1] * u;
-    return haut * (1 - v) + bas * v;
+    const h = haut * (1 - v) + bas * v;
+    return relief.solMin && h > NIVEAU_MER ? Math.max(h, relief.solMin) : h;
 }
 
 /** Altitude sous laquelle le sol est la mer (le personnage s'arrête au bord du quai). */
@@ -90,7 +93,7 @@ export function lireTerrain(octets) {
     if (signature !== MAGIE) throw new Error('Terrain illisible : signature inconnue.');
     const version = u16();
     if (version !== VERSION) throw new Error(`Terrain illisible : version ${version} inconnue.`);
-    u16();
+    const solMin = u16() / 10;
     const x0 = f64();
     const z0 = f64();
     const pas = f64();
@@ -99,7 +102,7 @@ export function lireTerrain(octets) {
     if (nx < 2 || nz < 2 || !(pas > 0)) throw new Error('Terrain illisible : grille du relief vide.');
     const altitudes = new Float64Array(nx * nz);
     for (let i = 0; i < altitudes.length; i++) altitudes[i] = i16() / 10;
-    const relief = { x0, z0, pas, nx, nz, altitudes };
+    const relief = solMin ? { x0, z0, pas, nx, nz, altitudes, solMin } : { x0, z0, pas, nx, nz, altitudes };
 
     const obstacles = [];
     const nombre = u32();
@@ -169,5 +172,6 @@ export function fusionnerReliefs(reliefs) {
                 : r.altitudes.slice(j * r.nx, (j + 1) * r.nx), (dj + j) * nx + di);
         }
     }
-    return { x0, z0, pas, nx, nz, altitudes };
+    const solMin = Math.max(0, ...liste.map((r) => r.solMin ?? 0));
+    return solMin ? { x0, z0, pas, nx, nz, altitudes, solMin } : { x0, z0, pas, nx, nz, altitudes };
 }

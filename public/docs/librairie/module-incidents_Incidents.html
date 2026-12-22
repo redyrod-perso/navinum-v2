@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Module incidents/Incidents · @navinum/api</title>
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <link type="text/css" rel="stylesheet" href="../../theme/navinum.css">
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+    <link type="text/css" rel="stylesheet" href="navinum-doc.css">
+</head>
+
+<body>
+
+<div id="main">
+    <h1 class="page-title">Module incidents/Incidents</h1>
+    
+
+
+
+
+<section>
+
+<header>
+    
+        
+            
+        
+    
+</header>
+
+<article>
+    <div class="container-overview">
+    
+        
+            <div class="description"><p>Remontée des incidents (#546) : les erreurs de la librairie chez un joueur (appel à l'API refusé ou impossible,
+écriture de l'état partagé, signal, connexion au hub temps réel) partent au serveur, qui les écrit dans le journal
+<code>incidents</code> (fichier à part). Sur un téléphone, en partie réelle, la console du navigateur ne se lit jamais : ce
+journal la remplace pour le diagnostic.</p>
+<ul>
+<li><strong>Rien à faire dans un interactif</strong> : la librairie remonte d'elle-même les erreurs de l'API (après les nouvelles
+tentatives, comme <code>api.onError</code>) et celles du temps réel. Un jeu peut signaler une erreur à lui :
+<code>api.incidents.signaler(erreur, { module: 'carte' })</code>.</li>
+<li><strong>Groupé</strong> : un même incident (module, code, statut, requête, message) n'est envoyé qu'une fois par lot, avec son
+nombre d'occurrences, la première et la dernière date.</li>
+<li><strong>Borné</strong> : <code>MAX_GROUPES</code> incidents différents en attente au plus (au-delà, seul leur nombre part,
+<code>perdus</code>), <code>PAR_ENVOI</code> par lot, un envoi toutes les <code>INTERVALLE_ENVOI</code> ms au plus (le premier
+<code>DELAI_PREMIER_ENVOI</code> ms après l'incident, pour grouper une rafale), tout de suite quand la page est cachée
+ou quittée (<code>keepalive</code> ; page cachée : pendant une partie) ; <code>MAX_ENVOIS</code> envois par page au plus ; pause de <code>PAUSE_APRES_REFUS</code> ms
+si le serveur limite le débit.</li>
+<li><strong>Pas de boucle</strong> : l'envoi ne passe ni par les nouvelles tentatives ni par <code>api.onError</code> ; un envoi qui échoue ne
+crée jamais d'incident.</li>
+<li><strong>Joueurs identifiés seulement</strong> : l'envoi porte le jeton visiteur du joueur (<code>api.auth.joueur()</code>) ; sans joueur
+identifié, les incidents attendent (bornés) qu'il le soit.</li>
+<li><strong>Sans donnée personnelle</strong> : message court (<code>TAILLE_MESSAGE</code> caractères), adresses e-mail et jetons
+masqués ; appareil approximatif (type, système, navigateur), jamais l'agent utilisateur complet. Le serveur ne
+journalise pas le chemin de la requête, seulement le nom de sa route, et le visiteur sous une empreinte.</li>
+<li><strong>Désactivable</strong> : <code>new NavinumAPI({ incidents: false })</code> : rien n'est gardé ni envoyé. Actif par défaut.</li>
+<li>Ne lève jamais d'exception et ne gêne jamais le jeu.</li>
+</ul>
+<p>Pendant une partie, chaque incident de l'API ou du jeu est aussi noté dans le journal temps réel (<code>incident</code>, voir
+<a href="module-tempsReel_Journal.html"><code>module:tempsReel/Journal</code></a>) : la chronologie de la partie le montre à sa place (les erreurs du hub y sont
+déjà, <code>connexion.erreur</code>, <code>jeton.refuse</code>).</p></div>
+        
+
+        
+            
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+    
+    </div>
+
+    
+
+    
+
+    
+        <h3 class="subsection-title">Classes</h3>
+
+        <dl>
+            <dt><a href="module-incidents_Incidents.Incidents.html">Incidents</a></dt>
+            <dd></dd>
+        </dl>
+    
+
+    
+
+    
+
+    
+
+    
+        <h3 class="subsection-title">Members</h3>
+
+        
+            
+<h4 class="name" id=".CODES_IGNORES"><span class="type-signature">(static, constant) </span>CODES_IGNORES<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Codes de l'API jamais remontés : refus attendus d'une saisie du joueur, pas des pannes.
+<code>api.incidents.ignorer(code…)</code> en ajoute.</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".DELAI_PREMIER_ENVOI"><span class="type-signature">(static, constant) </span>DELAI_PREMIER_ENVOI<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Attente avant le premier envoi après un incident (ms) : une rafale part en un seul lot.</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".INTERVALLE_ENVOI"><span class="type-signature">(static, constant) </span>INTERVALLE_ENVOI<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Délai minimal entre deux envois (ms).</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".MAX_ENVOIS"><span class="type-signature">(static, constant) </span>MAX_ENVOIS<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Envois au plus par page ouverte.</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".MAX_GROUPES"><span class="type-signature">(static, constant) </span>MAX_GROUPES<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Incidents différents gardés au plus en attente d'envoi.</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".MOTIF_CODE"><span class="type-signature">(static, constant) </span>MOTIF_CODE<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Code d'un incident : majuscules, chiffres, « _ » (ex. <code>RESEAU</code>, <code>CARTE_INDISPONIBLE</code>).</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".MOTIF_MODULE"><span class="type-signature">(static, constant) </span>MOTIF_MODULE<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Module d'un incident signalé par un jeu : minuscules, chiffres, « . », « _ », « - », 32 caractères au plus.</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".PAR_ENVOI"><span class="type-signature">(static, constant) </span>PAR_ENVOI<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Incidents par envoi (limite du serveur).</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".PAUSE_APRES_REFUS"><span class="type-signature">(static, constant) </span>PAUSE_APRES_REFUS<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Pause des envois après un refus de débit du serveur (ms).</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".TAILLE_MESSAGE"><span class="type-signature">(static, constant) </span>TAILLE_MESSAGE<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Longueur maximale du message d'un incident (caractères).</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="~VERSION_LIBRAIRIE"><span class="type-signature">(inner, constant) </span>VERSION_LIBRAIRIE<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Version de la librairie, posée au build (webpack, <code>package.json</code>).</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+    
+
+    
+        <h3 class="subsection-title">Methods</h3>
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".appareil"><span class="type-signature">(static) </span>appareil<span class="signature">(nav<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Object}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Appareil approximatif, sans empreinte : type, système et famille de navigateur.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>nav</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p><code>navigator</code> (défaut : celui de la page)</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Object</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".messageCourt"><span class="type-signature">(static) </span>messageCourt<span class="signature">(texte)</span><span class="type-signature"> &rarr; {string}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Message court et sans donnée personnelle : adresses e-mail, jetons et longues suites de chiffres masqués.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>texte</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">*</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">string</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+    
+
+    
+
+    
+</article>
+
+</section>
+
+
+
+
+</div>
+
+<nav aria-label="Sommaire de la librairie">
+    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-arcade_Arcade.html">arcade/Arcade</a></li><li><a href="module-avatar_Avatar.html">avatar/Avatar</a></li><li><a href="module-commandes_Commandes.html">commandes/Commandes</a></li><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-incidents_Incidents.html">incidents/Incidents</a></li><li><a href="module-multijoueur_Entree.html">multijoueur/Entree</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li><li><a href="module-multijoueur_Onglet.html">multijoueur/Onglet</a></li><li><a href="module-tempsReel_Journal.html">tempsReel/Journal</a></li></ul><h3>Classes</h3><ul><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="Editeur.html">Editeur</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Groupes.html">Groupes</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Invitations.html">Invitations</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="Presence.html">Presence</a></li><li><a href="Ressources.html">Ressources</a></li><li><a href="RfidGroupeAPI.html">RfidGroupeAPI</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="VueEntree_VueEntree.html">VueEntree</a></li><li><a href="module-arcade_Arcade.CompteurArcade.html">CompteurArcade</a></li><li><a href="module-commandes_Commandes.Commandes.html">Commandes</a></li><li><a href="module-incidents_Incidents.Incidents.html">Incidents</a></li><li><a href="module-multijoueur_Entree.Entree.html">Entree</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li><li><a href="module-tempsReel_Journal.Journal.html">Journal</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#ACTIVITE_REPRISE">ACTIVITE_REPRISE</a></li><li><a href="global.html#ATTENTE_ANNONCE">ATTENTE_ANNONCE</a></li><li><a href="global.html#CHAMPS_JOUEUR_PROFIL">CHAMPS_JOUEUR_PROFIL</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI">DELAI</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DELAI_RETOUR_DEFAUT">DELAI_RETOUR_DEFAUT</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#ICONES">ICONES</a></li><li><a href="global.html#INACTIVITE_DEFAUT">INACTIVITE_DEFAUT</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MODES_A_VENIR">MODES_A_VENIR</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#NOTIFICATIONS_MAX">NOTIFICATIONS_MAX</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#PARAM_NOUVELLE">PARAM_NOUVELLE</a></li><li><a href="global.html#PROTOCOLE">PROTOCOLE</a></li><li><a href="global.html#RFID_GROUPES_TOPIC">RFID_GROUPES_TOPIC</a></li><li><a href="global.html#SVG">SVG</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#annoncer">annoncer</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#compte">compte</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#dialogModalOuvert">dialogModalOuvert</a></li><li><a href="global.html#enAttente">enAttente</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#estModal">estModal</a></li><li><a href="global.html#focusables">focusables</a></li><li><a href="global.html#normaliserInvitation">normaliserInvitation</a></li><li><a href="global.html#normaliserNombres">normaliserNombres</a></li><li><a href="global.html#pieger">pieger</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li><li><a href="global.html#zoneAnnonce">zoneAnnonce</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation de <strong>@navinum/api</strong>, générée depuis ses commentaires par JSDoc
+    4.0.5 (<code>npm run doc</code> dans <code>assets/lib/navinum-api</code>).
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

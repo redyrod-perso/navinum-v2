@@ -31,7 +31,8 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   couleur `--nv-joueur-n` du thème choisie au menu (3 par défaut).
 - **Caméra à la 3e personne**, orientable librement, zoom borné (2 à 9 m ; 2 à 30 m depuis #517), **jamais derrière un mur** : son recul est
   raccourci au premier obstacle (forme exacte : boîte, cercle ou polygone) sur un faisceau de cinq rayons, revient
-  après un court délai et en douceur, et la caméra monte plutôt que de se coller au dos du personnage (#518).
+  après un court délai et en douceur, et la caméra monte plutôt que de se coller au dos du personnage (#518). Les
+  obstacles posés (étals, piliers, réverbères…) l'arrêtent aussi sur le relief d'une grande scène (#523).
 - **Commandes** :
   - ordinateur : ZQSD/WASD ou flèches (touches physiques, `KeyboardEvent.code`), Maj gauche ou droite pour courir
     (suivie par `keydown` et `keyup`), souris bouton enfoncé pour la caméra, molette pour le zoom ; touches rappelées en
@@ -243,7 +244,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   révélés de l'étape en cours, explications déjà vues, indices demandés). Mesurée comme Navinum (JSON de PHP, accents
   échappés : `tailleJson()`) et gardée sous 4 000 octets : les plus vieilles explications cèdent la place, les
   réussites restent (test avec 3 destinations pleines, 9 missions de 5 étapes).
-- **Reprise** : une page rechargée revient dans la partie (`partie.reprendre()`, `x-navinum.retour.delai` : 900 s),
+- **Reprise** : une page rechargée revient dans la partie (`partie.reprendre()`, `x-navinum.retour.delai` : 900 s ; `retour.inactivite` : 900 s, retour toujours silencieux, la mission reprend sans passer par l’écran « Reprendre / Nouvelle partie » de #540),
   à l'étape donnée par le score. Partie finie entre-temps : la mission est réussie ; délai passé : elle reprend au
   début (annoncé à l'entrée). Partir vers la destination suivante abandonne la mission en cours (dit dans le panneau de
   la sortie).
@@ -274,7 +275,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   apprises » repliées ; sans explication gardée en mémoire, la réussite seule), en cours (étape et consigne), « Mission
   à découvrir ».
 - **Gamification** (`gamification` du manifeste, `scoreSession: ["mission.terminee"]`) : à la fin de chaque mission,
-  `mission.terminee` `{ groupe, joueur, mission }` (`signalerFin()` de `src/partie.js`), **avant** de quitter la
+  `mission.terminee` `{ groupe, joueur, mission, epreuveRang? }` (`signalerFin()` de `src/partie.js`), **avant** de quitter la
   partie : le serveur y reprend `total` (étapes), `indicesEquipe` (#530 ; seul = `indices`) et `termine`. XP :
   `max(10, total * 15 - indicesEquipe * 5)`,
   plus 20 sans indice ; médailles uniques « Première mission » et « Mission sans indice » (pas « Sans un indice » :
@@ -351,8 +352,9 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   Les choix déjà essayés restent ceux de chaque joueur.
 - **Fin de mission** : l'épreuve close (`epreuve.fin`, `epreuveFinie()` de `src/partie.js`), chacun la voit réussie
   dans son carnet et envoie **aussitôt** son `mission.terminee` (XP pour chacun, avec SES indices) **sans quitter** la
-  partie de voyage : le serveur juge l'épreuve en cours ou juste terminée, l'envoi précède donc la mission suivante (le
-  leader attend le sien avant `epreuveSuivante()`). Panneau d'étape ouvert : la réussite s'affiche à sa fermeture.
+  partie de voyage. L'envoi nomme son épreuve (`epreuveRang`, rang de l'épreuve de la mission, #481) : celui d'un
+  coéquipier hors ligne qui arrive après le lancement de la mission suivante est jugé sur la bonne mission (dans les
+  10 min qui suivent sa fin). Le leader attend quand même le sien avant `epreuveSuivante()`. Panneau d'étape ouvert : la réussite s'affiche à sa fermeture.
 - **Destination suivante** : la sortie propose « Je suis prêt » (`marquerPret()` : `prets: { depuis, noms, a }` dans
   l'état partagé, `a` = premier « prêt », horloge commune). HUD : « Destination suivante : 2/3 prêts » et « Je suis
   prêt ». Le dernier présent prêt fait partir l'équipe (même écriture) ; un joueur parti ne retient personne
@@ -756,7 +758,8 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   « ‹ » et « › » (44 px, en haut, toujours visibles) et le compteur « 3/8 », puis le lieu et « découvert », le nom, le
   texte, l'encart **« Le saviez-vous ? »**, « Encore 5 monuments pour la médaille « Marseille 1880 » » et **« Voir sur
   la carte »** (ferme le carnet, ouvre la carte agrandie centrée sur le monument ; seulement dans la destination jouée).
-  Page à découvrir : son nom et le lieu où aller, sans le texte. Le carnet s'ouvre sur la première page découverte.
+  Page à découvrir : son nom et le lieu où aller, sans le texte. Le carnet s'ouvre sur la première page découverte. Un encart absent (pas de « Le saviez-vous ? », pas de
+  « Voir sur la carte ») n'est simplement pas affiché (#543 : `tests/carnet-null.test.js`).
   Pas d'image « Vue du jeu » pour l'instant (la maquette en montre une).
 - **Annonce** : « Lieu découvert : Consigne sanitaire. … Nouvelle page dans le carnet : La Consigne sanitaire
   (monuments : 3 sur 8). »
@@ -1027,8 +1030,9 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
 - **Boutons du jeu** (« Lou », « Autour de moi », « Carnet », « Menu ») : icône + libellé sur ordinateur, **icône
   seule sur téléphone** (44 px ; le libellé reste le nom accessible et l'infobulle). Icônes : `src/affichage/icones.js`.
 - **Formats** : téléphone en portrait, capsule entre les coins Navinum, mission sur toute la largeur dessous, boutons
-  en colonne sous l'avatar ; téléphone en paysage, une seule ligne (mission, capsule, boutons) et la **colonne des
-  coins Navinum (portail, plein écran) passe à droite**, sous l'avatar (les boutons de zoom à sa gauche) ; ordinateur,
+  en colonne sous l'avatar ; téléphone en paysage, une seule ligne (mission, capsule, boutons) entre la **colonne des
+  coins Navinum (portail, plein écran), restée en haut à gauche** comme dans tous les jeux (#538), et l'avatar ; les
+  boutons de zoom au bord droit, au-dessus du joystick ; ordinateur,
   capsule et boutons libellés en haut, mission sous la capsule, **mini-carte en bas à gauche** comme sur téléphone (le
   rappel des touches passe à sa droite).
 - Rien de propre à Marseille : le titre vient de la configuration du voyage, les compteurs du voyage joué.
@@ -1324,7 +1328,8 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
                   départ selon le rang, état partagé (destination, avatars, battement, proposition, « prêts »), statuts et
                   liste de l'équipe, mission de l'équipe, consignes du HUD
   camera.js       orbite, zoom (montée en vue d'ensemble, lissage), recul sans traverser un mur (faisceau de rayons
-                  contre boîtes, cylindres et prismes exacts, hystérésis, montée contre un mur, #518)
+                  contre boîtes, cylindres et prismes exacts, hystérésis, montée contre un mur, #518), obstacles
+                  posés mis à l'altitude du relief (obstaclesPourCamera(), #523)
   qualite.js      crans, départ selon l'appareil, baisse après 3 s sous 30 i/s
   chargement.js   progression du chargement des modèles (octets, ou un pas par fichier compressé)
   commandes.js    clavier (Maj, raccourcis), course (Maj ou joystick, #515), pincement, molette (déplacement : api.commandes)
@@ -1572,3 +1577,85 @@ téléphone, mais le bouton ne réagissait pas.
 - **Tests** (`tests/ferry-invitation.test.js`) : pas d'invitation sous un panneau, « Embarquement… » désactivé,
   « Vous êtes à bord », refus affichés et effacés, « Réessayer » après un échec, ligne du passeur mise à jour.
   Manifeste **0.41.1**. Socle et librairie : rien.
+
+## Téléphone en paysage : coins Navinum en haut à gauche pendant le jeu (#538)
+
+Recette du porteur : sur téléphone couché, le portail et le plein écran restent **en haut à gauche, l'un sous
+l'autre**, comme dans tous les jeux (règle commune du thème), au lieu de passer à droite sous l'avatar pendant
+l'exploration (#513). Le HUD tient sur une ligne entre cette colonne et l'avatar ; les **boutons de zoom + et −**
+reviennent au bord droit, à mi-hauteur, au-dessus du joystick (vérifié en 812 × 375 et 640 × 360). La mini-carte, en
+bas à gauche, reste sous la colonne des coins. Manifeste **0.41.2**. Socle et librairie : rien.
+
+## Ferry-boat sur téléphone : bulle en bas, « Continuer » (#539)
+
+Recette du porteur (20/12) : pendant la traversée, sur téléphone, la bulle « Passer la traversée » se trouvait au
+milieu de l'écran (au-dessus de la mini-carte et de la place du bouton d'action) et ne se fermait pas ; un passager
+qui n'avait pas lancé le bateau n'y avait aucun bouton.
+
+- **Place** (`src/styles.css`, classe `wt-jeu--a-bord` posée par l'écran tant qu'on est à bord) : sur écran tactile,
+  à bord, le joystick est caché ; la bulle descend en bas de l'écran, sur la largeur libre (à droite de la mini-carte
+  d'une grande scène). En paysage, texte et boutons tiennent sur une ou deux lignes (62 px de haut en 812×375). Hors
+  du bord (invitation « Monter à bord », refus), la bulle garde sa place au-dessus de la mini-carte, à côté du
+  joystick visible. Ordinateur : inchangé (en bas au milieu).
+- **« Continuer »** à côté de « Passer la traversée » (ou de « Partir »), et seul chez un passager qui ne peut pas
+  passer : il replie la bulle, la traversée continue. Un **rappel** discret (« 18 s », « Départ 6 s » à quai, 44 px,
+  lu « Traversée en cours, rouvrir : 18 s ») reste à sa place et la rouvre au toucher (le focus va sur « Passer » ou
+  « Continuer »). La fin de la traversée la rouvre : la suivante commence dépliée. E et Entrée passent toujours la
+  traversée, bulle repliée ou non.
+- **Logique** : `bulleTraversee(etat, replie)` (`src/logique/ferry.js`) dit si « Continuer » est proposé (à bord
+  seulement : seul, ou passager à plusieurs ; ni invitation, ni refus, ni « Embarquement… »), si la bulle est repliée,
+  et le texte du rappel ; `vueFerry()` rend aussi `reste` (secondes avant le départ ou l'arrivée).
+- **Tests** (`tests/ferry-bulle.test.js`) : « Continuer » seul et chez un passager sans « Passer », rappel des
+  secondes et du départ, pas de repli pour une invitation ou un refus, bulle rouverte à la fin, place en bas à bord
+  (styles). Manifeste **0.41.3** (0.41.2 est pris par #538). Socle et librairie : rien.
+
+## Creux du relief et jambes coupées au bord du quai (#522)
+
+Suite de #512 (recette du porteur, 20/12).
+
+- **Creux isolés** : hors du bassin portuaire, 13 creux du relief d'aujourd'hui (99 points de la grille de 10 m,
+  jusqu'à 5 m sous le niveau de la mer) faisaient des trous d'eau dans le modèle et des murs invisibles (la « mer »
+  arrête le personnage). Les plus grands : derrière la Bourse (fouilles du port antique, 34 points, entre les maisons
+  du quartier de 1880), autour du bassin de carénage (43 points en quatre creux), à l'ouest du Panier (17 points) ;
+  puis quatre petits creux (Panier, bas de la Canebière, derrière le quai du Port, Rive-Neuve). Sept nouvelles
+  règles `relief` d'`outils/ign/1880.json` les relèvent à 1,2 m (zones déclarées, jamais dans le bassin). Restent
+  sous le niveau de la mer, hors du polygone du bassin, onze points au ras de l'eau (voisins du bassin) : c'est le
+  bord de l'eau, laissé tel quel (le mur du quai et sa bande de #514 y passent).
+- **Jambes coupées au bord du quai** : le modèle dessine la terre à 1,2 m au moins jusqu'au mur du quai, mais le
+  relief marché, interpolé sur des cases de 10 m entre un point de terre et un point de mer, descendait jusqu'à
+  0,4 m : le personnage (et Lou, les PNJ, les autres joueurs) paraissait enfoncé jusqu'aux genoux. Le terrain binaire
+  porte désormais dans son en-tête le **sol minimal de la terre** (`SOL_MIN`, en dm, à la place du mot réservé : un
+  ancien fichier vaut 0, sans effet) ; `hauteurSol()` ne descend jamais sous ce sol au-dessus du niveau de la mer
+  (`NIVEAU_MER`, 0,4 m) : la mer reste la mer, et l'arrêt au bord ne change pas.
+- **Tests** : `tests/creux.test.js` (aucun point du relief sous le niveau de la mer hors du bassin, sauf voisin du
+  bassin ; 92 creux sans le correctif), `tests/bord-quai.test.js` (près du bord des quais, sur 6 distances, le
+  personnage libre a les pieds à 1,2 m au moins ; 658 points enfoncés sans le correctif), `tests/terrain.test.js`
+  (sol minimal lu dans l'en-tête, gardé par l'assemblage des quartiers, la mer intacte).
+  Ressources régénérées et republiées (modèles et terrains des trois quartiers). Manifeste **0.41.2**. Socle et
+  librairie : rien.
+
+## Caméra et obstacles posés sur le relief (#523)
+
+La caméra traversait les étals du quai des Belges et les piliers et étals des halles de Noailles : ces obstacles
+(étals, piles, charrettes, réverbères, bornes, tonneaux, piliers, objets des emplacements) ont des hauteurs **comptées
+depuis le sol**, comme pour le personnage (`obstaclesAuSol()`), alors que la caméra calcule en altitude du monde. Sur
+le relief, ils restaient en partie ou tout entiers « sous terre » pour elle (un réverbère de 4,3 m posé à 18 m).
+
+- **Règle** (générique, toute scène) : un obstacle dont le bas est à 0 ou plus est posé sur le sol ; pour la caméra,
+  `obstaclesPourCamera(obstacles, sol)` (`src/logique/camera.js`) le relève de l'altitude du sol à son centre, une fois
+  par liste (pas à chaque image : aucun coût par image). Un obstacle au bas négatif (polygone d'un terrain : bâtiment,
+  bord de quai, de -1000 m à son haut absolu) et la mer restent tels quels. Le personnage garde la liste d'origine.
+  Petite scène (sol plat à 0) : rien ne change.
+- **Terrains** : le format ne garde d'un polygone que son haut, absolu. Les étals des halles (polygones de
+  `outils/ign/marche.json`, haut de 1,4 m depuis le sol) sont donc écrits avec le sol à leur centre ajouté
+  (`obstacles_marche()`, `outils/ign/terrain.py`). Terrain Q1 régénéré (`python3 outils/ign/terrain.py`, sans Blender)
+  et publié en local, à publier au déploiement ; Q2, Q3 et l'extrait de l'essai sont identiques.
+- **Bords des quais** (#514) : polygones au haut absolu, déjà pris en compte par la caméra depuis #518. Comme le point
+  visé est à 1,5 m au-dessus du personnage et que la caméra est toujours au-dessus de lui, elle ne passe pas sous le
+  niveau du quai : vérifié par les tests, rien à changer.
+- **Tests** (`tests/obstacles-poses.test.js`) : obstacles relevés (boîte, cercle, polygone posé ; terrain, mer et petite
+  scène intacts), étal sur un relief à 18 m et étal du quai des Belges (extrait versionné) qui arrêtent une caméra
+  basse et la laissent passer en vue plongeante, balayage du quai des Belges (jamais dans un étal, un réverbère ni un
+  bord de quai, jamais sous le quai), bande du quai, et sur les vrais terrains (sautés s'ils sont absents) : étals des
+  halles à 1,4 m au-dessus du sol, piliers posés, caméra jamais dans un pilier ni un étal depuis les allées.
+  Manifeste **0.41.2**. Socle et librairie : rien.

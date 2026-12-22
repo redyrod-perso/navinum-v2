@@ -70,12 +70,16 @@ export async function demanderIndice(rang) {
  * Mission réussie (partie terminée) : l'événement `mission.terminee` de la gamification, AVANT de quitter le groupe (le
  * serveur y reprend le résultat de la partie : étapes, indices, règle `scoreSession` du manifeste). Rend les gains
  * (`{ xp, medailles, totalXp }`), ou null (sans joueur, mode autonome, erreur : jamais bloquant).
+ * `rang` : rang de l'épreuve de la mission à plusieurs (`epreuveRang`, #481) ; l'envoi arrivé en retard, quand le
+ * leader a déjà lancé la mission suivante, est ainsi jugé sur la bonne mission.
  */
-export async function signalerFin(mission) {
+export async function signalerFin(mission, rang = null) {
     const etat = partie?.etat();
     if (!etat?.groupe) return null;
     repereFin(api, { mission: mission.id });
-    return api.gamification.evenement('mission.terminee', { groupe: etat.groupe, joueur: etat.moi, mission: mission.id }).catch(() => null);
+    const donnees = { groupe: etat.groupe, joueur: etat.moi, mission: mission.id };
+    if (Number.isInteger(rang)) donnees.epreuveRang = rang;
+    return api.gamification.evenement('mission.terminee', donnees).catch(() => null);
 }
 
 /** Quitte la partie (mission finie ou abandonnée) : plus de reprise possible. Sans erreur. */

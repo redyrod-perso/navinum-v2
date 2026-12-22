@@ -29,6 +29,7 @@ Librairie JavaScript complète pour interagir avec les APIs Symfony de Navinum. 
 - [Multijoueur](#multijoueur)
 - [Coins Navinum](#coins-navinum)
 - [Commandes de déplacement](#commandes-de-déplacement)
+- [Accessibilité](#accessibilité)
 - [Score arcade](#score-arcade)
 - [Temps réel](#temps-réel)
 - [Gestion des erreurs](#gestion-des-erreurs)
@@ -335,6 +336,9 @@ Ordre de fusion : valeurs par défaut du manifeste → **configuration de l'inte
 Configuration) → configuration du parcours. En mode autonome, `GET /api/interactifs/{id}/configuration` (`id` du
 manifeste ; `api.interactifs.configuration(id)`).
 
+Lancé par `?nv=`, le manifeste et le lancement sont demandés **en même temps** (0.76.0, #450 : un aller-retour de moins
+avant le premier écran) ; en mode autonome, la configuration attend le manifeste, qui donne l'`id`.
+
 ### Lancement d'un interactif (jeton `?nv=`)
 
 > Depuis la version 0.2.0
@@ -458,8 +462,10 @@ n'en est qu'un exemple) :
 | multijoueur | `api.multijoueur` | groupe, lobby, leader, démarrage synchronisé, scores en direct, gagnant, départs |
 | voix | `api.voix` | messages vocaux d'une partie : bouton « parler », envoi, lecture à la suite |
 | temps réel | `api.tempsReel`, `api.horloge` | canaux privés, reprise après coupure, présence, horloge commune |
+| incidents | `api.incidents` | erreurs de la librairie (API, temps réel) remontées d'elles-mêmes au serveur, groupées et bornées ; `signaler()` pour une erreur du jeu (voir [Remontée des incidents](#remontée-des-incidents-546)) |
 | bandeau | `api.bandeau` | coins Navinum : portail et plein écran à gauche, avatar et panneau du profil à droite (rendu DOM isolé dans `VueCoins`) |
 | commandes | `api.commandes`, `NavinumAPI.commandes` | clavier et joystick virtuel communs (`nv-joystick`) |
+| accessibilite | `api.accessibilite`, `NavinumAPI.accessibilite` | annonces aux lecteurs d'écran (y compris sous un `<dialog>` modal), focus gardé dans un panneau |
 | arcade | `api.arcade`, `NavinumAPI.arcade` | score façon arcade dans le jeu (`nv-arcade`) |
 | avatar | `NavinumAPI.avatar`, `api.avatar` | avatar dessiné du joueur (#404) : réglages, dessin SVG, `reglagesDepuis` |
 | editeur | `api.editeur`, `NavinumAPI.Editeur` | éditeur dédié d'un interactif, ouvert dans l'admin (#411) : `lire()`, `proposer(config)`, `choisirMedia()`, `valide(rappel)` (voir [Éditeur](#éditeur-dédié-dun-interactif)) |
@@ -477,6 +483,7 @@ import { Gamification } from '@navinum/api/gamification';
 import { Partie } from '@navinum/api/multijoueur';
 import { TempsReel, Horloge } from '@navinum/api/temps-reel';
 import { Voix } from '@navinum/api/voix';
+import { Incidents } from '@navinum/api/incidents';
 import { Bandeau } from '@navinum/api/bandeau';
 import { commandes } from '@navinum/api/commandes';
 import { arcade } from '@navinum/api/arcade';
@@ -540,6 +547,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `Theme` | `api.theme` | thème graphique : `adresse()`, `appliquer({ variante, activer })`, `variante(nom)`, `variables()` (voir [Thème](#thème-graphique-navinum-facultatif)) |
 | `Bandeau` | `NavinumAPI.Bandeau`, `api.bandeau` | coins Navinum (voir [Coins](#coins-navinum)) |
 | `commandes`, `Commandes` | `NavinumAPI.commandes`, `NavinumAPI.Commandes`, `api.commandes` | clavier et joystick : `ecouter(options)`, `directionClavier()`, `directionJoystick()`, `borneJoystick()`, `directionCardinale()` (voir [Commandes](#commandes-de-déplacement)) |
+| `accessibilite` | `NavinumAPI.accessibilite`, `api.accessibilite` | `annoncer(texte)`, `pieger(panneau, { focus, echap })` → `liberer()`, `focusables(panneau)` (voir [Accessibilité](#accessibilité)) |
 | `arcade`, `CompteurArcade` | `NavinumAPI.arcade`, `NavinumAPI.CompteurArcade`, `api.arcade` | score arcade : `creer(parent, options)`, `formaterScore()`, `vies()` (voir [Score arcade](#score-arcade)) |
 | `Configuration` | `api.configuration` | manifeste et configuration de l'interactif (voir [Configuration](#configuration-de-linteractif-lancé-ou-autonome)) |
 | `Editeur` | `NavinumAPI.Editeur`, `api.editeur` | éditeur dédié ouvert dans l'admin : `disponible()`, `lire()`, `proposer(config)`, `choisirMedia({ actuel })`, `valide(rappel)` (voir [Éditeur](#éditeur-dédié-dun-interactif)) |
@@ -564,7 +572,7 @@ Marquées `@interne` dans la JSDoc : un interactif n'en a pas besoin (il reçoit
 | `api.auth.motDePasseOublie(email, { retour })` | envoie un lien de nouveau mot de passe (1 h, usage unique) ; réponse neutre, que le compte existe ou non |
 | `api.auth.reinitialiserMotDePasse(jeton, motDePasse)` | nouveau mot de passe depuis le lien reçu ; révoque toutes les sessions ; erreurs `LIEN_COMPTE_INVALIDE`, `VALIDATION` |
 | `api.auth.renvoyerVerification()` | renvoie l'e-mail de vérification de l'adresse (3 par 24 h au plus) ; erreur `NON_IDENTIFIE` |
-| `api.presence.suivre({ exposition, interactif }, callback)` | « En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres `{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties }` (`parties` : parties ouvertes aux autres visiteurs, #498) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (`pagehide`) |
+| `api.presence.suivre({ exposition, interactif }, callback)` | « En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres `{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties }` (`parties` : parties ouvertes aux autres visiteurs, #498) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (`pagehide`). Avec `callback`, nombres relus quand la page redevient visible (`visibilitychange`, retour arrière) puis toutes les minutes tant qu'elle l'est, jamais onglet caché (#537) |
 | `api.presence.nombres()` | nombres de la présence, publics (borne comprise) ; jamais d'exception (`disponible: false`) |
 | `api.presence.visibles({ exposition, interactif, recherche })` | visiteurs présents qui se montrent (`cle` pour les inviter, pseudo, avatar, lieux, `enPartie`), pour un **compte** connecté ; erreurs `NON_IDENTIFIE` (invité compris), `TROP_DE_REQUETES` |
 | `api.bandeau.urlPortail()` | adresse du retour au portail : page de l'exposition du lancement, sinon accueil du portail |
@@ -855,7 +863,10 @@ Tous les jeux à plusieurs entrent en partie par les **mêmes écrans**, fournis
 `nv-entree`) : « Créer une partie » / « Rejoindre une partie » (/ « Jouer seul » si le jeu le déclare), salle
 d'attente du créateur (code à 4 caractères, « Partager » par les applications du téléphone, « Copier le lien »,
 joueurs, « Lancer la partie » à partir du minimum de joueurs), saisie du code, salle d'attente d'un invité. Le lien
-partagé fait entrer directement. Seul le créateur partage.
+partagé fait entrer directement. Seul le créateur partage. Une partie gardée sur l'appareil mais quittée depuis plus
+que le délai d'inactivité (#540) donne d'abord l'écran « Une partie t'attend » : « Reprendre » ou « Nouvelle partie ».
+Le même joueur dans un second onglet du navigateur voit l'écran « Le jeu est ouvert dans un autre onglet » (`ailleurs`,
+0.76.0) : « Jouer dans cet onglet » y prend la main, l'autre onglet se retire.
 
 ```javascript
 const partie = api.multijoueur.partie({ interactif: manifest.id });
@@ -864,7 +875,7 @@ const entree = api.multijoueur.entree(partie, {
     seulChoisi: () => jouerSeul(),           // « Jouer seul », si x-navinum.joueurs.seul
 });
 entree.afficher(document.querySelector('#entree'));   // masqué pendant la partie
-if (!(await partie.reprendre())) await entree.demarrer();   // ?nvgroupe=<code> : entre directement
+await entree.demarrer();   // retour après un rechargement (partie.reprendre()), sinon ?nvgroupe=<code>
 ```
 
 - Places, à la racine du `configSchema` : `"x-navinum": { "joueurs": { "min": 2, "max": 6, "seul": true } }` ;
@@ -914,10 +925,27 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
 - Erreurs : `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `TROP_DE_TENTATIVES` (trop de codes essayés),
   `NON_LEADER`, `PARTIE_DEMARREE` (réglages et exclusion : dans le lobby seulement).
 - `rejoindre(nom, joueur)` reste le chemin des groupes **publics** désignés par leur nom (borne, classe au musée).
+- **Un seul onglet par jeu et par joueur** (0.76.0, #506) : la page qui entre dans une partie prend un verrou du
+  navigateur (Web Locks, `navigator.locks`, nom `navinum:partie:<interactif>:<visiteur>`) et le garde jusqu'à sa
+  sortie (`quitter()`, exclusion, fin du groupe) ou sa fermeture. Dans un autre onglet, le même joueur reçoit
+  `JEU_OUVERT_AILLEURS` de `reprendre()`, `creer()`, `rejoindre()`, `rejoindreParCode()` et `accepterInvitation()`,
+  sans appel au serveur ni flux temps réel ouvert (deux onglets en HTTP/1.1 prenaient sinon toutes les connexions
+  permises vers le serveur). Option de configuration `verrous` (`navigator.locks` par défaut, `null` : aucune
+  vérification, comme sans Web Locks).
+- **Un seul onglet actif** (0.76.0, #540) : `reprendre()` refusé par le verrou rend **null** (plus d'erreur) ; tout
+  refus met l'état à **`ailleurs: true`** (`partie.ouverteAilleurs()`). Les écrans communs affichent alors l'écran
+  **`ailleurs`** (« Le jeu est ouvert dans un autre onglet ») et son action `entree.jouerIci()`. **`partie.jouerIci()`**
+  (« Jouer dans cet onglet ») prend le verrou à l'autre onglet (Web Locks `steal`) et revient dans la partie
+  (`reprendre({ forcer: true })`) ; l'autre onglet se retire sans quitter la partie côté serveur ni effacer la reprise
+  (étape `hors`, `ailleurs: true`, journal `partie.ailleurs`), puis **recharge sa page** : option de
+  `api.multijoueur.partie()` `retrait` (`'recharger'` par défaut ; `'etat'` : le jeu gère `etat.ailleurs` lui-même).
+  `abandonnerReprise()` lève `JEU_OUVERT_AILLEURS` au lieu de quitter la partie jouée ailleurs (avec `?nvnouvelle=1`,
+  `reprendre()` rend null et `ailleurs: true`).
 
 - Le jeton de lancement (`api.launch()`) est transmis : le serveur impose le nombre maximum de joueurs du parcours.
 - Temps réel sur le canal **privé** de la partie (jeton remis par le serveur, renouvelé s'il expire), état relu à
-  chaque (re)connexion, reprise sans perte après une coupure ;
+  chaque (re)connexion, reprise sans perte après une coupure ; une relecture dont la réponse arrive après un état plus
+  récent reçu par le flux (réseau lent) est ignorée (0.76.0, #507 ; journal `etat.relu` avec `perimee: true`) ;
   **retour de la page** (0.63.0, #428) : quand la page redevient visible (sortie de veille), est restaurée ou retrouve
   le réseau, l'état de la session et l'état partagé sont relus tout de suite (journal `etat.relu`, cause `retour`,
   `restauree` ou `en-ligne`) ; si le flux n'a toujours rien reçu 4 s plus tard, il est relancé
@@ -1080,14 +1108,25 @@ aucune place au jeu, en portrait comme en paysage. L'objet reste `api.bandeau`.
   permet pas, comme sur iPhone ; `pleinEcran: false` pour le masquer).
 - **Coin droit** : l'**avatar** du joueur (son avatar dessiné #404, sinon son initiale). Il ouvre le **panneau du
   profil** : pseudo, XP (détail par typologie au survol), médailles et niveau, **dernières notifications** (5 au
-  plus, la plus récente d'abord), lien **Mon profil** (page `/profil` du portail) et **« Ce n'est pas moi »**. Une
+  plus, la plus récente d'abord), lien **Mon profil** et **« Ce n'est pas moi »**. Une
   **pastille dorée** signale du nouveau depuis la dernière ouverture ; Échap ou un toucher ailleurs ferme le panneau.
+- **Popin du profil** (0.76.0, #542) : « Mon profil » ouvre une popin **au-dessus du jeu**, qui reste chargé dessous
+  et reprend à la fermeture (bouton Fermer, 44 px en haut à droite, ou Échap). Elle affiche la page `/profil/jeu` de
+  Navinum (pseudo, avatar, compte, sans « Mes données ») dans un cadre ; le jeu n'a rien à faire. Le joueur affiché est
+  **celui du jeu** : la page le demande par `postMessage` (`navinum:profil-pret`), les coins le lui envoient
+  (`navinum:profil-joueur`, pour l'origine du site Navinum seulement) ; un profil enregistré revient
+  (`navinum:profil-modifie`) et est reporté sur le joueur (`api.auth.appliquerProfil()`, interne) : pseudo et avatar
+  des coins redessinés. Seuls les messages du cadre de la popin ouverte, venus de l'origine du site, sont traités.
+  Ctrl/Cmd + clic sur le lien ouvre la page du portail à part. Par code : `api.bandeau.profil(true|false)`.
+  Pour un interactif hébergé hors du sous-domaine des interactifs, sa CSP doit autoriser le site Navinum en
+  `frame-src`, et ce site doit l'accepter en `frame-ancestors` (voir le kit).
 
 ```javascript
 if (config.bandeau !== false) api.bandeau.afficher();   // réglage « bandeau » de la configuration (manifeste)
 api.bandeau.afficher({ avantPortail: () => api.memoire.ecrire(etat) }); // enregistrer avant le retour au portail
 api.bandeau.notifier({ texte: 'Bonus débloqué', type: 'recompense', icone: '★' }); // canal générique
 api.bandeau.panneau(true);                              // ouvrir le panneau du profil par code
+api.bandeau.profil(true);                               // ouvrir la popin du profil par code (#542)
 api.bandeau.masquer();                                  // borne, écran sans coins…
 ```
 
@@ -1153,6 +1192,34 @@ commandes.arreter();                       // fin de partie : écouteurs retiré
 - Fonctions pures, sans instance : `NavinumAPI.commandes.directionClavier(touches)`, `directionJoystick(dx, dy, rayon)`,
   `borneJoystick(dx, dy, rayon)`, `directionCardinale(d)`, `estToucheDeplacement(cle)`, `TOUCHES`.
 - Styles : composant `nv-joystick` du thème (`--nv-joystick-taille`, 128 px ; 112 px en paysage sur téléphone).
+
+## Accessibilité
+
+`NavinumAPI.accessibilite` (aussi `api.accessibilite`, ou `import { annoncer, pieger } from '@navinum/api/accessibilite'`,
+#454) : ce que tous les jeux refaisaient chacun, sans instance.
+
+```javascript
+const { annoncer, pieger } = NavinumAPI.accessibilite;
+
+annoncer('Manche 2 sur 5 : à vous de jouer');   // manche, tour, score, fin : en texte, jamais seulement dessiné
+
+const liberer = pieger(panneau, { echap: fermer }); // panneau qui n'est pas un <dialog> modal
+// … à la fermeture
+liberer();                                          // le focus revient à l'élément qui l'avait
+```
+
+- **`annoncer(texte)`** écrit dans la zone `aria-live` de la page (`<p id="annonce" class="nv-lecteur" aria-live="polite">`
+  de `index.html`, créée dans `body` si elle manque). La zone est vidée puis remplie 100 ms plus tard : un même texte
+  répété est relu, et la dernière annonce remplace celle encore en attente. **Pendant qu'un `<dialog>` est ouvert par
+  `showModal()`**, le reste de la page est inerte, zone d'annonce comprise : l'annonce va alors dans une zone du panneau
+  (`[data-nv-annonce]`, créée au besoin). Un `<dialog>` ouvert par `show()` ne change rien. Texte vide ou pas de
+  document : rien.
+- **`pieger(panneau, options)`** garde le focus dans un panneau affiché par-dessus le jeu (`role="dialog"`,
+  `aria-modal="true"`) : `options.focus` (sinon le premier élément focusable, sinon le panneau lui-même) reçoit le
+  focus, Tab et Maj+Tab tournent dans le panneau, Échap appelle `options.echap` s'il est donné. Rend `liberer()`, qui
+  retire le piège et rend le focus à l'élément qui l'avait (s'il est encore dans la page). Inutile pour un `<dialog>`
+  ouvert par `showModal()` : le navigateur le fait.
+- **`focusables(panneau)`** : éléments du panneau qui prennent le focus au clavier, dans l'ordre (hors `hidden`, `inert`).
 
 ## Score arcade
 
@@ -1410,6 +1477,10 @@ la fin de l'épreuve termine la partie.
 - **Gamification** : chaque épreuve compte à part. Envoyez l'événement de fin d'épreuve (règle `scoreSession`) **avant**
   `epreuveSuivante()` : le serveur le juge sur l'épreuve en cours ou juste terminée (`epreuveRang`, `duree` de
   l'épreuve seule).
+- **Résultat envoyé en retard** (0.76.0, #481) : nommez l'épreuve dans le payload, `epreuveRang: etat.epreuve.rang`
+  (relevé quand l'épreuve finit). L'envoi d'un joueur hors ligne qui arrive après le lancement de l'épreuve suivante
+  est alors jugé sur la sienne, telle qu'à sa fin, s'il arrive dans les **10 min** qui suivent cette fin ; plus tard,
+  ou pour une épreuve jamais jouée, rien n'est compté (`verifie: false`). Sans `epreuveRang`, l'épreuve en cours.
 - Reprise (`partie.reprendre()`) : l'épreuve en cours et son rang reviennent avec l'état.
 
 ```javascript
@@ -1418,7 +1489,7 @@ partie.onChange((etat, avant) => {
     if (etat.epreuve?.fin && !avant.epreuve?.fin) afficherBilan(etat.epreuve);   // l'épreuve est finie
 });
 // Leader : score de cette épreuve d'abord, puis la suivante
-await api.gamification.evenement('epreuve.terminee', { groupe: etat.groupe });
+await api.gamification.evenement('epreuve.terminee', { groupe: etat.groupe, epreuveRang: etat.epreuve.rang });
 await partie.epreuveSuivante('/niveaux/1/elements', { variante: 'niveau-2' });
 await partie.terminer();                                                         // fin de la partie
 ```
@@ -1556,6 +1627,8 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre l
 
 - `reprendre()` rejoint la dernière partie de ce joueur sur cet appareil (même visiteur, même interactif) ; null s'il
   n'y a rien à reprendre (délai passé, partie finie, autre interactif). Les autres joueurs voient revenir le joueur.
+- Salle d'attente (0.76.0, #480) : le créateur seul qui recharge la page retrouve son lobby avec le même code.
+  `entree.demarrer()` (écrans communs) appelle `reprendre()` avant de regarder le lien partagé.
 - Une page restaurée par le navigateur (retour arrière) revient seule. L'état partagé est relu comme à toute
   connexion ; un jeu qui garde d'autres informations côté serveur les relit de même.
 - La reprise est **liée au visiteur** (#532) : celle d'un autre joueur connecté sur l'appareil est ignorée et effacée ;
@@ -1563,6 +1636,14 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre l
   départ (`pagehide`) ou, à défaut, depuis la dernière activité notée (toutes les 30 s au plus, page ouverte) : une page
   tuée par le téléphone sans `pagehide` ne se reprend plus indéfiniment. Le serveur clôt une partie dont plus aucun
   joueur n'est là depuis plus que le délai.
+- **Délai d'inactivité** (#540) : le retour n'est **silencieux** que si la page a été quittée depuis peu
+  (`"retour": { "inactivite": 15 }`, secondes, 15 par défaut, 0 : jamais ; option `inactivite` de
+  `api.multijoueur.partie()`). Au-delà, `reprendre()` rend null **et garde la partie** : `partie.repriseEnAttente()`
+  la décrit (`{ code, nom, depuis }`), les écrans communs affichent l'écran `reprise` (« Reprendre » →
+  `reprendre({ forcer: true })`, « Nouvelle partie » → `abandonnerReprise()`, qui quitte proprement l'ancienne partie
+  sans y entrer côté page). Ouvert avec `?nvnouvelle=1` (« Nouvelle partie » de la bulle du portail), le jeu quitte la
+  partie gardée au lieu d'y revenir ; `api.multijoueur.nouvellePartieDemandee()` le lit (une fois, puis le retire de
+  l'adresse).
 - `quitter()` reste définitif. L'hôte qui part passe la main au premier joueur présent ; il revient comme joueur.
   Proposez un bouton « Quitter la partie » **pendant le jeu** (pas seulement à la fin) : sans lui, un joueur ne peut
   revenir au menu (créer, inviter, jouer seul) que lorsque le délai de retour est écoulé.
@@ -1627,6 +1708,7 @@ Le serveur peut imposer le code : `{ "error": "…", "code": "PARTIE_EN_COURS" }
 | `SESSION_INVALIDE` | nom de groupe invalide | non | `CORRIGER` |
 | `PARTIE_EN_COURS` | partie en cours dans le groupe | oui | `CHOISIR_AUTRE_GROUPE` |
 | `PARTIE_DEMARREE` | la partie a déjà commencé | non | `AUCUNE` |
+| `JEU_OUVERT_AILLEURS` | le même joueur est déjà dans une partie de ce jeu dans un autre onglet (#506) | non | `RECHARGER` |
 | `GROUPE_COMPLET` | groupe complet | non | `CHOISIR_AUTRE_GROUPE` |
 | `NON_LEADER` | action réservée au leader | non | `AUCUNE` |
 | `PROFIL_CACHE` | parties ouvertes : le compte ne se montre pas aux autres visiteurs (#498) | non | `AUCUNE` |
@@ -1640,6 +1722,47 @@ Le serveur peut imposer le code : `{ "error": "…", "code": "PARTIE_EN_COURS" }
 | `INCONNU` | tout le reste | oui | `REESSAYER` |
 
 Codes et actions : `NavinumAPI.erreurs.codes`, `NavinumAPI.erreurs.actions`.
+
+### Remontée des incidents (#546)
+
+Sur un téléphone, en partie réelle, la console du navigateur ne se lit jamais. `api.incidents` envoie donc
+**de lui-même** au serveur les erreurs de la librairie : appels à l'API refusés ou impossibles (après les nouvelles
+tentatives, comme `api.onError` : écriture de l'état partagé, signal, score…) et connexions au hub temps réel
+échouées ou refusées. **Un interactif n'a rien à faire.** Pour une erreur propre au jeu :
+
+```javascript
+try {
+    await chargerCarte();
+} catch (e) {
+    api.incidents.signaler(e, { module: 'carte', code: 'CARTE_INDISPONIBLE' }); // module et code facultatifs
+    afficherCarteDeSecours();
+}
+api.incidents.signaler('Tuile absente', { module: 'carte' });  // un simple message
+api.incidents.ignorer('PARTIE_EN_COURS');                      // un refus attendu par ce jeu, pas une panne
+```
+
+- **Ce qui part** : module (`api`, `temps-reel`, ou celui du jeu, `^[a-z][a-z0-9._-]{0,31}$`), code (catalogue
+  d'erreurs, ou celui du jeu `^[A-Z][A-Z0-9_]{1,47}$`, sinon `INCONNU`), statut HTTP, requête (méthode et chemin,
+  dont le serveur ne garde que le nom de la route), message court (200 caractères, adresses e-mail, jetons et longues
+  suites de chiffres masqués), nombre d'occurrences, première et dernière date ; pour le lot : interactif et version
+  (manifeste), version de la librairie (`NavinumAPI.VERSION`), appareil approximatif (`telephone` / `tablette` /
+  `ordinateur`, système, famille de navigateur). Ni pseudo, ni agent utilisateur complet, ni contenu saisi : un jeu
+  ne met aucune donnée personnelle dans ses messages.
+- **Groupé et borné** : un incident identique n'est envoyé qu'une fois par lot avec son nombre ; 30 incidents
+  différents en attente au plus (au-delà, leur nombre seul part), 20 par lot ; premier envoi 5 s après l'incident
+  (une rafale part ensemble), puis toutes les 30 s au plus ; tout de suite en `keepalive` quand la page est quittée
+  (et cachée, pendant une partie) ; 40 envois par page au plus ; pause de 5 min si le serveur limite le débit.
+- **Pas de boucle** : l'envoi ne passe ni par les nouvelles tentatives ni par `api.onError` ; un envoi raté ne crée
+  jamais d'incident (lot gardé si le serveur est en panne ou limite le débit, abandonné s'il le refuse).
+- **Joueurs identifiés seulement** : l'envoi porte le jeton visiteur (`api.auth.joueur()`) ; sans joueur, les
+  incidents attendent (bornés) qu'il y en ait un.
+- **Pendant une partie**, un incident de l'API ou du jeu est aussi noté dans le journal temps réel (repère
+  `incident`), et l'identifiant de connexion relie les deux journaux.
+- **Désactivable** : `new NavinumAPI({ incidents: false })` ; ignorés par défaut (saisies du joueur, pas des pannes) :
+  `IDENTIFIANTS_INVALIDES`, `EMAIL_DEJA_UTILISE`, `NOM_DEJA_PRIS`, `LIEN_COMPTE_INVALIDE`.
+
+Serveur : `POST /api/incidents` (jeton visiteur ; 202 `{ recus }`, 400 `VALIDATION`, 401 `NON_IDENTIFIE`, 429
+`TROP_DE_REQUETES`), une ligne JSON par incident dans le journal `incidents` (fichier à part).
 
 ### Classes d'erreurs disponibles
 

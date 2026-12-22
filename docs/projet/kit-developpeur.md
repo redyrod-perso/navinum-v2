@@ -71,7 +71,8 @@ sources ») et « Les Archives oubliées » (`interactifs/archives-oubliees`, av
 **Rendu en multijoueur** : l'écran se redessine quand un autre joueur marque. `remplacer()` (`src/affichage/dom.js`)
 garde le texte saisi et le focus ; un champ qui change de sens prend une autre `data-cle` et repart vide. Le focus
 n'est donné qu'à l'arrivée d'une nouvelle question, jamais repris pendant que le joueur fait autre chose. Les
-annonces aux lecteurs d'écran passent par une zone `aria-live` dédiée (`annoncer()`), pas par tout l'écran.
+annonces aux lecteurs d'écran passent par une zone `aria-live` dédiée (`annoncer()` de `src/affichage/dom.js`, qui
+appelle `api.accessibilite.annoncer()` de la librairie, #454), pas par tout l'écran.
 
 Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 
@@ -103,8 +104,9 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 |---|---|---|
 | `api.configuration` | Réglages de l'admin (par interactif, par placement), **nom du jeu** | `charger()` → `{ config, ctx, manifest, interactif }` (`interactif.libelle` : nom saisi dans l'admin, à afficher) ; `ctx.onConfigChange()` à chaud |
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
-| `api.bandeau` | **Coins Navinum** (#427), en surimpression : retour au portail et plein écran à gauche ; à droite l'avatar, qui ouvre le panneau du profil (XP, médailles, dernières notifications, lien vers le profil, « Ce n'est pas moi ») ; pastille dorée quand il y a du nouveau ; gains animés | `afficher({ avantPortail })`, `notifier({ texte })` ; le jeu garde libres les coins du haut |
+| `api.bandeau` | **Coins Navinum** (#427), en surimpression : retour au portail et plein écran à gauche ; à droite l'avatar, qui ouvre le panneau du profil (XP, médailles, dernières notifications, « Mon profil » en popin au-dessus du jeu, « Ce n'est pas moi ») ; pastille dorée quand il y a du nouveau ; gains animés | `afficher({ avantPortail })`, `notifier({ texte })` ; le jeu garde libres les coins du haut |
 | `api.commandes` | **Clavier et joystick communs** (#427) : flèches, ZQSD, WASD, Entrée ; joystick tactile à droite, sous le pouce | `ecouter({ actif, onAction })` → `direction()`, `onChange()`, `arreter()` ; `NavinumAPI.commandes.directionCardinale(d)` |
+| `api.accessibilite` | **Lecteurs d'écran et clavier** (#454) : annonces `aria-live`, y compris sous un `<dialog>` modal ; focus gardé dans un panneau puis rendu | `annoncer(texte)`, `pieger(panneau, { echap })` → `liberer()` ; liste de contrôle : [Accessibilité](#accessibilité--liste-de-contrôle-de-la-recette-454) |
 | `api.arcade` | **Score façon arcade dans le jeu** (#427) : chiffres à largeur fixe, vies en cœurs | `creer(parent, { vies })` → `score(n)`, `vies(r)` ; `formaterScore(n)` |
 | `api.pleinEcran` | Plein écran de la page (masqué si impossible, iPhone) ; orientation verrouillée en plein écran (Android) | `possible()`, `basculer()`, `onChange()`, `verrouillerOrientation('landscape')` |
 | `api.multijoueur` | Partie de groupe : lobby, hôte (leader), invitation par code ou lien, démarrage, scores, épreuve vérifiée par le serveur, **signaux éphémères** (positions, signaux prédéfinis, réactions) | `partie()`, `creer`, `rejoindreParCode`, `rejoindre`, `regler`, `exclure`, `demarrer`, `verifier`, `terminer`, `signaler`, `onSignal`, `etatPartage` (`lire`, `ecrire`, `modifier`, `actuel`), `onEtatPartage`, `attendre` (attente garantie), `part`, `onPart`, `partager` ; `codeInvitation()` |
@@ -114,8 +116,9 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | **`api.memoire`** | **Retenir quelque chose d'une partie à l'autre** (niveau atteint, record personnel, options) | voir ci-dessous |
 | `api.theme` | Thème Navinum (facultatif) | `appliquer()`, `variables()` (dont `joueur1` à `joueur6` : couleurs des joueurs d'une partie, #332) |
 | `api.erreurs` | Messages d'erreur prêts à afficher | `decrire(err)` → `{ titre, message, action }` |
+| `api.incidents` | **Erreurs remontées au serveur** (#546, 0.76.0) : les erreurs de la librairie (API, temps réel) partent **sans rien faire** ; une erreur propre au jeu se signale | `signaler(err, { module, code })`, `ignorer(code)` ; voir ci-dessous |
 | **`NavinumAPI.avatar`** | **Avatar dessiné du joueur** (#404), sans image ni ressource en ligne | voir ci-dessous |
-| `api.presence` | **« En ce moment »** du portail (#400, 0.59.0) : le jeu compte parmi les « joueurs en ce moment » **sans rien faire** (dès `api.configuration.charger()`, jusqu'à la fermeture de la page ; la déconnexion le recompte sans identité) | rien à appeler ; `new NavinumAPI({ presence: false })` pour ne pas compter (page de test, écran d'attente) |
+| `api.presence` | **« En ce moment »** du portail (#400, 0.59.0) : le jeu compte parmi les « joueurs en ce moment » **sans rien faire** (dès `api.configuration.charger()`, jusqu'à la fermeture de la page ; la déconnexion le recompte sans identité). Un jeu qui affiche lui-même les nombres (`api.presence.suivre(lieu, callback)`) les reçoit aussi au retour sur l'onglet puis chaque minute (#537) | rien à appeler ; `new NavinumAPI({ presence: false })` pour ne pas compter (page de test, écran d'attente) |
 
 ### Entrée en partie à plusieurs : écrans communs (`api.multijoueur.entree`, 0.58.0, #426)
 
@@ -158,7 +161,7 @@ const entree = api.multijoueur.entree(partie, {
     seulChoisi: () => jouerSeul(),                // « Jouer seul » (si x-navinum.joueurs.seul)
 });
 entree.afficher(document.querySelector('#entree'));   // un élément vide de la page
-if (!(await partie.reprendre())) await entree.demarrer();  // lien partagé : entre directement dans la partie
+await entree.demarrer();   // retour après un rechargement (partie.reprendre()), sinon lien partagé ?nvgroupe=
 partie.onChange((etat) => montrer(NavinumAPI.equipe.ecranDe(etat)));   // salon : les écrans communs
 ```
 
@@ -170,6 +173,18 @@ que la page garde la partie ouverte : ne fermez pas ce canal pendant le jeu, sin
 `retour.delai` (120 s par défaut). Prévoyez un bouton **« Quitter la
 partie » pendant le jeu** (`partie.quitter()`, retour à l'écran de choix) et pas seulement à l'écran de fin : sinon le
 joueur ne peut plus créer ni inviter tant que la partie se reprend.
+
+**« Reprendre » ou « Nouvelle partie »** (#540, librairie 0.76.0) : `partie.reprendre()` ne revient **en silence** que
+si la page a été quittée depuis peu (rechargement, retour arrière : délai d'inactivité `x-navinum.retour.inactivite`,
+15 s par défaut, depuis le départ ou la dernière activité notée). Au-delà, il renvoie null et garde la partie : les
+écrans communs affichent l'écran **`reprise`** (« Une partie t'attend » : « Reprendre » / « Nouvelle partie ») au lieu
+du choix. « Reprendre » y revient (`partie.reprendre({ forcer: true })`) ; « Nouvelle partie » la quitte proprement
+(`partie.abandonnerReprise()`) et montre le choix. Rien à écrire dans le jeu : le schéma ci-dessus suffit (afficher
+l'entrée quand `reprendre()` rend null). Un jeu qui reprend sans passer par l'entrée (mission solo, par exemple) règle
+`"retour": { "delai": 900, "inactivite": 900 }` pour rester silencieux pendant tout le délai ; `inactivite: 0` : jamais
+en silence. Le bouton « Nouvelle partie » de la bulle du portail (étape en cours) ouvre le jeu avec `?nvnouvelle=1` :
+`reprendre()` quitte alors la partie gardée et rend null ; `api.multijoueur.nouvellePartieDemandee()` le dit au jeu
+(pour sa propre mémoire, s'il en a une).
 
 **Places** (manifeste, à la racine du `configSchema`) : `"x-navinum": { "joueurs": { "min": 2, "max": 6, "seul": true } }`.
 `max` : places de la partie, que le champ `joueursMax` de la configuration de l'étape peut réduire (jamais augmenter) ;
@@ -203,8 +218,9 @@ voir son README).
 Autres options d'`entree()` : `nom` (sinon le pseudo du joueur), `jeu` (sinon le `libelle` du manifeste), `seul` (forcer
 l'affichage de « Jouer seul »), `creer` (options de `partie.creer`), `adresse`, `interactif` (sinon l'`id` du
 manifeste). Pour un rendu propre au jeu, `entree.modele()` et `entree.onChange(modele => …)` donnent l'écran
-(`choix`, `rejoindre`, `salle`, `inviter`, `invitation`) et ses données, et les actions sont des méthodes (`creer`,
-`choisirRejoindre`, `saisir`, `rejoindre`, `partager`, `copier`, `lancer`, `quitter`, `jouerSeul`, `retour` ;
+(`ailleurs`, `reprise`, `choix`, `rejoindre`, `salle`, `inviter`, `invitation`) et ses données, et les actions sont des
+méthodes (`jouerIci`, `reprendre`, `nouvellePartie`, `creer`, `choisirRejoindre`, `saisir`, `rejoindre`, `partager`, `copier`, `lancer`,
+`quitter`, `jouerSeul`, `retour` ;
 invitations : `ouvrirInviter`, `basculer`, `chercher`, `choisir`, `retirerChoix`, `envoyerInvitations`,
 `fermerInviter`, `voirInvitation`, `accepterInvitation`, `refuserInvitation`, `plusDisponible`, `fermerInvitation`).
 Sans les écrans communs : `partie.inviter(cles)` (clés de `api.presence.visibles({ interactif })`),
@@ -602,7 +618,8 @@ api.tempsReel.journal.noter('manche.depart', { manche: 3, retard: 120 });     //
 **Déjà notés par la librairie, rien à faire** : `partie.entree` (salon rejoint ou retour en pleine partie, avec le
 statut), `partie.etape` à chaque changement d'étape (0.67.0 : `{ etape, avant }`, plus `retard` en ms par rapport au
 `debut` du serveur au départ, `duree` à la fin), `partie.sortie`, les attentes de `partie.attendre()` (`attente.*`),
-les relectures (`etat.relu`, `etat-partage.relu`), la page cachée ou revenue, les connexions au hub.
+les relectures (`etat.relu`, `etat-partage.relu` ; 0.76.0, #507 : `perimee: true` quand la réponse arrive après un
+état plus récent reçu par le flux, et qu'elle est donc ignorée), la page cachée ou revenue, les connexions au hub.
 
 **À noter par le jeu**, nommé `domaine.evenement` (ex. `manche.depart`, `question.debut`, `enigme.verdict`) :
 
@@ -627,11 +644,44 @@ l'arbitre, puis sa réception chez chacun ; un `*.annonce-recue` absent ou tardi
 avant désigne un flux muet rattrapé par la relecture ; un `partie.etape` avec un gros `retard` désigne une page
 rechargée ou sortie de veille en pleine partie.
 
+### Incidents remontés au serveur (`api.incidents`, 0.76.0, #546)
+
+Une erreur chez un joueur (écriture de l'état partagé refusée, hub injoignable, appel en échec) n'allait que dans la
+console de son navigateur, jamais lue sur un téléphone. La librairie l'envoie désormais **d'elle-même** au serveur
+(journal `incidents`, lu par l'équipe Navinum) : **le jeu n'a rien à faire** pour les erreurs de la librairie.
+
+Le jeu signale **ses propres erreurs**, celles que la librairie ne voit pas (ressource qui ne charge pas, état
+incohérent rattrapé, exception d'un moteur de jeu) :
+
+```javascript
+try {
+    await scene.charger('vieux-port');
+} catch (e) {
+    api.incidents.signaler(e, { module: 'scene', code: 'SCENE_INDISPONIBLE' });
+    afficherVersionSimple();
+}
+api.incidents.ignorer('PARTIE_EN_COURS'); // refus attendu par ce jeu (il le gère), pas une panne
+```
+
+- `module` : `^[a-z][a-z0-9._-]{0,31}$` (défaut `interactif`) ; `code` : `^[A-Z][A-Z0-9_]{1,47}$`, un code du
+  catalogue (`api.erreurs`) ou le vôtre ; défaut : celui du catalogue pour une erreur de la librairie, sinon `INCONNU`.
+- **Message sans donnée personnelle** : jamais de pseudo, d'e-mail, de texte saisi ni de contenu ; la librairie coupe à
+  200 caractères et masque e-mails et jetons, mais c'est au jeu de ne rien y mettre.
+- Groupé et borné par la librairie (un incident répété = une ligne avec son nombre) : signaler dans une boucle ou à
+  chaque image ne coûte rien de plus, mais ne remplace pas une correction.
+- `signaler()` ne lève jamais et rend `true` si l'incident part au prochain envoi ; rien ne part sans joueur
+  identifié, ni avec `new NavinumAPI({ incidents: false })` (bac à sable, page de test).
+- Pendant une partie, l'incident est aussi un repère `incident` du journal temps réel : la chronologie le montre à sa
+  place (`app:temps-reel:chronologie`).
+
 ### Revenir dans la partie après un rechargement (`partie.reprendre()`, 0.46.0, #276)
 
 Sur téléphone, une page rechargée ou tuée par le système est fréquente. Le joueur ne perd plus sa place dans une
 partie **en cours** : il reste dans la partie, avec son rang (donc son avatar, s'il dépend du rang), son libellé et son
-score, pendant le délai de retour. Au démarrage du jeu, une fois le joueur connecté :
+score, pendant le délai de retour. Le **créateur seul dans sa salle d'attente** qui recharge la retrouve aussi, avec
+le même code (#480) ; dans un lobby où d'autres joueurs restent, il y revient comme un nouvel arrivant (l'hôte passe au
+suivant). Les écrans communs (`entree.demarrer()`, librairie 0.76.0) appellent `partie.reprendre()` eux-mêmes ; sans
+eux, au démarrage du jeu, une fois le joueur connecté :
 
 ```js
 await api.auth.exigerJoueur();
@@ -647,6 +697,23 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange reçoit 
 - Une page restaurée par le bouton « retour » du navigateur revient seule. L'état partagé est relu à la reconnexion ;
   ce que le jeu garde côté serveur (épreuve, informations du joueur) arrive avec l'état de la partie.
 - `partie.quitter()` (bouton « Quitter ») reste **définitif** : pas de retour.
+- **Un seul onglet par jeu et par joueur** (0.76.0, #506) : tant qu'une page est dans une partie, le même joueur qui
+  ouvre le même jeu dans un autre onglet du navigateur n'y entre pas : `reprendre()`, `creer()`, `rejoindre()`,
+  `rejoindreParCode()` et `accepterInvitation()` y lèvent `JEU_OUVERT_AILLEURS` (« Ce jeu est déjà ouvert dans un
+  autre onglet… »), sans aucun appel au serveur ; **`reprendre()` y rend null** (0.76.0, #540) et l'état passe à
+  **`ailleurs: true`** (`partie.ouverteAilleurs()`). **Rien à faire dans le jeu** : montrez votre accueil comme quand il
+  n'y a rien à reprendre ; les écrans communs (`api.multijoueur.entree`) y affichent l'écran **`ailleurs`** (« Le jeu
+  est ouvert dans un autre onglet ») avec **« Jouer dans cet onglet »** (`partie.jouerIci()`). Ce bouton prend la main :
+  cette page revient dans la partie, à la place du joueur, et l'autre onglet se retire (sans quitter la partie) puis
+  **recharge sa page**, qui affiche à son tour l'écran `ailleurs`. Un jeu qui préfère gérer ce retrait lui-même passe
+  `retrait: 'etat'` à `api.multijoueur.partie()` et réagit à l'étape `hors` avec `etat.ailleurs`. Un jeu sans écrans
+  communs affiche `erreurs.decrire(e).message` pour `JEU_OUVERT_AILLEURS`. L'onglet libéré (partie quittée, page
+  fermée), le joueur entre normalement. Verrou du navigateur (Web Locks) : sans lui (navigateur ancien, cadre isolé,
+  `verrous: null` dans la configuration), rien n'est vérifié.
+- **Départ optimiste de l'hôte** : `partie.demarrer()` passe la page de l'hôte `en_cours` **avant** la réponse du
+  serveur ; `etat().epreuve` (et ses `lots`) n'arrive qu'avec elle. Un jeu qui prépare son départ d'après l'épreuve
+  attend qu'elle soit là (rien à faire tant qu'elle est null) au lieu d'annoncer une erreur de configuration (Malle,
+  `lotsDuDepart()` de `src/logique/epreuve.js`, #506).
 - **Mode borne** (`memoriser: false`) : pas de retour, rien n'est gardé sur l'appareil ; le joueur suivant repart de
   l'accueil.
 - **Exemple** : « Les Archives oubliées » (`interactifs/archives-oubliees/src/main.js`, `demarrer()`, et
@@ -666,7 +733,7 @@ partie.onChange((etat, avant) => {
     if (etat.etape === 'terminee') afficherFinDuVoyage(etat.epreuves);               // fin de la partie
 });
 // Leader, au bouton « Mission suivante » : 1. score de l'épreuve finie, 2. épreuve suivante
-await api.gamification.evenement('mission.terminee', { groupe: etat.groupe });
+await api.gamification.evenement('mission.terminee', { groupe: etat.groupe, epreuveRang: etat.epreuve.rang });
 await partie.epreuveSuivante('/destinations/0/missions/1/etapes', { variante: 'filet-de-marco' });
 // Leader, au bouton « Terminer le voyage »
 await partie.terminer();
@@ -679,6 +746,10 @@ await partie.terminer();
   l'épreuve **en cours ou juste terminée**. Envoyez donc l'événement de fin d'épreuve **avant** `epreuveSuivante()` :
   après, le score de l'épreuve finie est remis à zéro. Le payload contrôlé porte `epreuveRang` et la `duree` de
   l'épreuve seule.
+- **Nommez l'épreuve dans l'événement** (0.76.0, #481) : `epreuveRang: etat.epreuve.rang`, relevé quand l'épreuve
+  finit. L'envoi d'un coéquipier hors ligne qui n'arrive qu'après le lancement de l'épreuve suivante est alors jugé
+  sur la bonne épreuve, telle qu'à sa fin, pendant **10 min** après cette fin ; plus tard, rien n'est compté. Sans
+  `epreuveRang`, l'épreuve en cours (le résultat en retard se rapporterait à la suivante).
 - `epreuveSuivante()` : leader seulement (`NON_LEADER`), épreuve précédente finie (`EPREUVE_EN_COURS`), pointeur
   valide (`VALIDATION`). Trouvés, essais, erreurs, indices, tirage et informations réparties repartent de zéro ; la
   part de chacun est relue toute seule (`onPart`).
@@ -812,6 +883,12 @@ deux coins flottants ; tout ce qui concerne la partie est **dans le jeu**.
   notifications (gains, arrivées et départs, points des autres, fin de partie), lien « Mon profil », « Ce n'est pas
   moi ». Une **pastille dorée** signale du nouveau ; rien ne s'affiche en bulle par-dessus le jeu (les notifications
   sont annoncées aux lecteurs d'écran). Échap ou un toucher ailleurs referme le panneau.
+- **Profil dans une popin** (0.76.0, #542) : « Mon profil » ouvre la page du profil de Navinum (`/profil/jeu`, sans
+  « Mes données ») dans une popin au-dessus du jeu, fermée par son bouton (en haut à droite) ou Échap. **Le jeu reste
+  chargé et continue dessous** : un jeu en temps réel n'a rien à faire ; un jeu solo qui veut se mettre en pause le
+  fait comme d'habitude (il ne reçoit pas d'événement). Pseudo et avatar modifiés sont redessinés dans les coins
+  (`api.auth.onChange` est appelé avec le joueur à jour : un jeu qui affiche le pseudo peut l'écouter). La CSP des
+  interactifs hébergés autorise le site Navinum en `frame-src` ; un interactif servi ailleurs doit faire de même.
 - **Gains animés**, sans rien à coder : dès qu'un événement rapporte de l'XP ou une médaille
   (`api.gamification.evenement`), un « +N XP » s'envole de l'avatar et chaque nouvelle médaille est célébrée 3,6 s
   sous l'avatar (une à la fois). Avec `prefers-reduced-motion`, rien ne bouge.
@@ -1102,6 +1179,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   pas, que ceux des cases voisines ; bornez aussi la recherche de chemin à une fenêtre autour du départ et de la
   cible (exemple : `src/logique/grille.js` et `chemin()` de `interactifs/worldtrip`). Testez que la grille donne le
   même résultat que le parcours de toute la liste.
+- **Hauteurs des obstacles sur un relief** (#523) : décidez si elles se comptent depuis le sol ou en altitude, et
+  tenez-vous-y partout. Un étal haut de 2,3 m « depuis le sol », comparé tel quel à l'altitude de la caméra, reste sous
+  terre dès que le sol monte : la caméra le traverse. Dans WorldTrip, les obstacles posés (bas à 0) sont relevés du sol
+  une fois pour la caméra (`obstaclesPourCamera()`, `src/logique/camera.js`) ; testez-le sur un sol en hauteur.
 - **Un décor tiré au sort par un script doit connaître les trajets du jeu** (#516) : le ferry-boat de WorldTrip
   traversait un voilier posé au hasard. Faites lire au script le plan de la scène (routes, points d'intérêt), laissez
   la place vide sans changer les tirages suivants, et écrivez les emprises posées dans un petit fichier versionné que
@@ -1245,7 +1326,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   configuration de l'étape réduit `max` ; voir « Entrée en partie à plusieurs »).
 - **Retour après un rechargement** (`partie.reprendre()`, #276) : à la racine du `configSchema`,
   `"x-navinum": { "retour": { "delai": 120 } }` (secondes pendant lesquelles un joueur parti garde sa place dans une
-  partie en cours ; 120 par défaut, 900 au plus, 0 : pas de retour).
+  partie en cours ; 120 par défaut, 900 au plus, 0 : pas de retour). `"inactivite": 15` (#540, secondes) : au-delà,
+  le retour n'est plus silencieux, l'entrée propose « Reprendre » / « Nouvelle partie » (15 par défaut, 0 : toujours).
 - **Messages vocaux** (`api.voix`, #265) : à la racine du `configSchema`, `"x-navinum": { "vocal": false }` (aucun
   message) ou `{ "vocal": { "duree": 15 } }` (s ; 20 par défaut, 30 au plus).
 - **Bot du joueur seul** (`partie.bots()`, #332) : à la racine du `configSchema`, `"x-navinum": { "bot": { "mode":
@@ -1377,6 +1459,28 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
   contrôleurs du portail, librairie) et refuse tout nom de jeu, commentaires compris : un besoin du jeu devient une
   option générique de sa configuration.
 
+## Jeu en canvas : partir de Dévoilement
+
+Pour un jeu dessiné dans un `<canvas>` (2D sans moteur, ou avec un moteur ci-dessous), **Dévoilement est la
+référence** (#208, #472) : partir du modèle (`bin/nouvel-interactif`), puis reprendre l'organisation et
+l'accessibilité de `interactifs/devoilement/`. Fichiers à regarder (chemins relatifs à ce dossier) :
+
+| Fichier | Ce qu'il montre |
+|---|---|
+| `src/logique/` (`moteur.js`, `grille.js`, `score.js`, `niveaux.js`, `chrono.js`…) | Toute la règle du jeu, sans DOM ni canvas : `pas(etat, dt, directions)` avance la manche et rend des **événements** (capture, vie perdue, fin de manche) que l'affichage traduit ; à graine, donc rejouable en test |
+| `tests/*.test.js` (`logique.test.js`, `chrono.test.js`, `palette.test.js`…) | Les tests de cette logique (`node --test`, lancés par la CI avant le build) |
+| `src/affichage/plateau.js` | Le dessin seul : canvas 2D, netteté (`devicePixelRatio`), `dimensionner()` au redimensionnement, animations coupées quand les mouvements sont réduits |
+| `src/affichage/palette.js` | Couleurs du canvas en un seul endroit, dérivées par défaut du thème lu par `api.theme.variables()` (le dessin ne voit pas les `--nv-*` du CSS) ; l'interface HTML garde les variables `--nv-*` |
+| `src/affichage/commandes.js`, `src/affichage/sons.js` | Commandes communes (`api.commandes` : flèches, ZQSD, joystick tactile, Échap = pause) ; sons synthétisés, coupés par défaut |
+| `src/affichage/dom.js` | Construction du DOM sans HTML venu d'un texte (`textContent`) |
+| `src/contexte.js` | État commun aux modules, dont `reduit` : `prefers-reduced-motion` lu en JS |
+| `src/main.js` | Le câblage : boucle `requestAnimationFrame` ; canvas `role="img"` avec un `aria-label` qui décrit la scène ; zone d'annonce `role="status"` (équivaut à `aria-live="polite"`) remplie par `annoncer()` à chaque événement ; pause et son en `<button>` (`aria-label`, `aria-pressed`) ; joueurs, scores et quiz en HTML |
+| `src/styles.css` | `prefers-reduced-motion` côté CSS (`@media (prefers-reduced-motion: reduce)`) |
+| `src/ecrans/salle.js`, `src/partie/reseau.js`, `src/logique/reseau.js` | À plusieurs : entrée par les écrans communs, déroulement en réseau, logique réseau pure et testée |
+
+Règles détaillées : [Accessibilité du canvas](#accessibilité-du-canvas-règle) et
+[Smartphones](#smartphones--portrait-et-paysage-règles-retours-de-recette-du-3011).
+
 ## Moteurs de jeu (Phaser, PixiJS, Babylon.js)
 
 Pour un jeu d'action, de plateau animé ou en vue isométrique, un moteur de jeu dessine dans un `<canvas>` (WebGL).
@@ -1453,6 +1557,8 @@ verrouillés par `tests/Functional/DurcissementSiteTest.php` :
   demanderait d'ouvrir la CSP : ticket, jeu d'essai et PR relue (étiquette `sensible`).
 - Ce qui passe déjà : WebGL, Web Audio, images et sons chargés par XHR puis lus en `blob:` (`img-src`, `media-src`),
   JSON (cartes de tuiles), polices du jeu (`font-src 'self'`).
+- **Iframes** (`frame-src 'self'` et le site principal, #542) : seulement pour la popin du profil de la librairie
+  (`/profil/jeu`, seule page du site principal qui se laisse encadrer). Un jeu n'encadre pas d'autre site.
 
 Un besoin qui casse la CSP ne se contourne pas dans le jeu : le signaler (ticket), avec le message exact de la console.
 
@@ -1789,8 +1895,9 @@ Dévoilement (`interactifs/devoilement/src/main.js`).
   Phaser.WEBGL, … })`), ou poser les attributs sur `game.canvas` après le démarrage.
 - **Annonces** : un élément `aria-live="polite"` hors du canvas reçoit, en texte, ce qui se passe (objet trouvé, tour du
   joueur, fin de partie). Jamais une information donnée seulement par le dessin, la couleur ou le son. Piège : pendant
-  qu'un `<dialog>` est ouvert par `showModal()`, tout le reste de la page est inerte, **zone d'annonce comprise** : ce
-  qui arrive dans le panneau (réponse d'un personnage) va dans une zone `aria-live` du panneau lui-même, ou en
+  qu'un `<dialog>` est ouvert par `showModal()`, tout le reste de la page est inerte, **zone d'annonce comprise** :
+  `api.accessibilite.annoncer()` (#454) écrit alors dans une zone du panneau ouvert ; une annonce écrite à la main dans
+  `#annonce` serait perdue. Un texte durable du panneau (réponse d'un personnage) peut aussi aller en
   `aria-describedby` du bouton qui prend le focus. Autre piège : l'événement `close` d'un `<dialog>` arrive après
   `close()` ; pour savoir si un panneau est ouvert, lire `dialog.open`.
 - **Commandes en `<button>` HTML hors du canvas** (flèches, actions, pause, son), avec un libellé (`aria-label`) et
@@ -1814,7 +1921,7 @@ Dévoilement (`interactifs/devoilement/src/main.js`).
   - fichier du moteur (`vendor-<moteur>-*.js`) : **2 000 000** (Phaser 4.2.1 en pèse 1 684 942) ; pour le moteur 3D
     Babylon.js, **3 500 000** (fonction `plafond_moteur` du script, #372 : 3 022 768 avec le chargeur glTF) ;
   - tout le reste du JavaScript du build : **500 000** (le quiz, avec React, en pèse 158 545) ;
-  - le dossier entier du build (images, sons, polices compris) : **10 000 000** (Dévoilement : 2,7 Mo).
+  - le dossier entier du build (images, sons, polices compris) : **10 000 000** (WorldTrip : 4,3 Mo, Dévoilement : 3,1 Mo, mesurés le 22/12).
 
   Pourquoi : le build est commité dans le dossier de chaque jeu, le moteur est donc recopié par jeu (sans cache commun
   entre jeux) ; une borne ou un téléphone télécharge tout au premier lancement. Le serveur compresse (zstd, brotli,
@@ -1832,6 +1939,16 @@ Dévoilement (`interactifs/devoilement/src/main.js`).
 - **Rendu** : `type: Phaser.WEBGL` (repli `Phaser.AUTO` si une borne n'a pas WebGL) ; `fps: { limit: 30 }` suffit à un
   jeu de plateau et ménage les téléphones ; mettre en pause ce qui ne bouge pas.
 - **Mesurer tôt** sur un téléphone d'entrée de gamme et sur la borne, pas seulement sur un ordinateur.
+- **Premier écran sur téléphone** (#450) : `bin/mesurer-chargement [<id>…] [--profil 4g|4g-lente] [--lancement]
+  [--detail]` sert `public/` en local (brotli, sans cache), ouvre chaque jeu dans Chrome sans tête aux débit, latence
+  et processeur d'un téléphone (profils de Lighthouse) et donne le temps jusqu'au premier titre ou bouton dessiné par
+  le jeu, les octets transférés à cet instant et une fois le réseau calme ; `--detail` liste chaque fichier reçu.
+  L'API est simulée (404 partout, joueur invité ; `--lancement` : `?nv=` avec une configuration vide). Prérequis :
+  Chrome et `npm ci` dans `tests/parties`. Tableau des jeux actuels : `docs/projet/interactifs.md`, « Poids et
+  premier écran sur téléphone ». Ce qui garde le premier écran léger : **moteur chargé après l'accueil** (`import()`
+  du module de jeu, moteur isolé par `manualChunks`, et pour Vite l'aide `vite/preload-helper` hors du moteur, comme
+  dans `interactifs/worldtrip/vite.config.js`), images d'un niveau chargées à ce niveau, ressources lourdes à la
+  demande (« Ressources lourdes »). La librairie demande déjà le manifeste et le lancement ensemble (0.76.0).
 - **Exemple complet** : « Les Archives oubliées » (`interactifs/archives-oubliees`, #260) : salle isométrique (carte
   Tiled), logique du monde séparée et testée (`src/monde/` : projection, collisions, profondeur), Phaser chargé à
   la demande (`import()` à l'entrée dans la salle), aucune entrée Phaser (clavier et joystick écoutés dans la page),
@@ -1860,6 +1977,32 @@ Jeu dessiné dans un canvas (Phaser, Babylon) : ce qui se passe dans le canvas (
 déplacé) se lit dans le temps réel reçu par l'autre page (`tempsReel`, `deplacementVu` des helpers) ; donnez un type
 stable à vos signaux (`pos`, `position`). Ce qui ne se voit ni dans la page ni dans le temps réel (une caisse
 rangée, une énigme résolue au bout d'un trajet) n'est pas encore couvert : c'est la limite actuelle de l'outil.
+
+## Accessibilité : liste de contrôle de la recette (#454)
+
+À passer pour chaque jeu, au clavier seul puis avec un lecteur d'écran (Orca sous Linux, NVDA sous Windows, VoiceOver
+sur iPhone), en plus de la recette smartphone ci-dessous. Le canvas a ses règles propres :
+[Accessibilité du canvas](#accessibilité-du-canvas-règle).
+
+- **Tout se joue au clavier** : Tab atteint chaque bouton de chaque écran (accueil, partie, cartel, quiz, pause, fin),
+  dans l'ordre de lecture ; aucun élément caché (`hidden`, largeur nulle) ne prend le focus ; chaque geste a sa touche.
+- **Focus visible** partout : le thème le donne (`.nv :focus-visible`, `--nv-focus`) ; un `outline: none` sans
+  `box-shadow: var(--nv-focus)` à la place est interdit (sauf sur un titre qui reçoit le focus pour être lu).
+- **Chaque bouton a un nom** : son texte, ou un `aria-label` pour une icône seule ; `aria-pressed` pour une bascule
+  (pause, son) ; les emoji décoratifs en `aria-hidden="true"`.
+- **Annonces** par `api.accessibilite.annoncer()` : début et changement de manche ou de tour, score gagné, bonne ou
+  mauvaise réponse, joueur parti ou revenu, fin de partie et résultat. Quand un écran remplace le précédent et que le
+  focus va à un bouton, le résultat est annoncé (le lecteur ne lit que le bouton). Pas d'annonce à chaque seconde d'un
+  compte à rebours (`role="timer"` avec `aria-live="off"`), seulement aux seuils.
+- **Panneaux** : un `<dialog>` ouvert par `showModal()` (focus piégé et rendu par le navigateur, Échap le ferme) ; un
+  panneau en `div` (`role="dialog"`, `aria-modal="true"`) passe par `api.accessibilite.pieger(panneau)` et appelle
+  `liberer()` à la fermeture. À l'ouverture, le focus va dans le panneau ; à la fermeture, il revient où il était.
+- **Pas d'information seulement par la couleur, le dessin ou le son** : couleur des joueurs doublée d'un nom ou d'une
+  forme, son coupé par un bouton visible.
+- **`prefers-reduced-motion`** : tremblements, particules, défilements automatiques et clignotements coupés,
+  transitions raccourcies.
+- À noter dans le commentaire de fin du ticket : ce qui a été vérifié au clavier et au lecteur d'écran, et ce qui ne
+  l'a pas été.
 
 ## Smartphones : portrait et paysage (règles, retours de recette du 30/11)
 
@@ -1901,6 +2044,9 @@ hauteur manque le plus.
   - sur téléphone en paysage, le coin gauche passe **en colonne** (0.61.0) : le jeu garde libre une bande à gauche de
     `--nv-coins-taille` + 2 × `--nv-coins-marge` ;
   - le jeu laisse libres ces deux coins (`--nv-coins-taille` + `--nv-coins-marge`, encoche comprise) ;
+  - **un jeu ne déplace pas les coins** (#538) : en paysage, portail en haut à gauche et plein écran juste dessous,
+    pendant la partie aussi ; le jeu range ses propres boutons (zoom, outils) ailleurs. Le modèle (1.5.1) laisse leur
+    bande en haut de l'écran de jeu (portrait, ordinateur) et sur les côtés en paysage ;
   - le bouton **plein écran** du coin gauche est masqué là où l'appareil ne le permet pas (iPhone).
 - **Vérification** : le navigateur de l'app de bureau (`resize_window`, mobile 375 × 812, ou une taille personnalisée
   812 × 375) et un vrai téléphone, au doigt.

@@ -196,6 +196,24 @@ export function distanceObstacle(origine, direction, o, longueur = Infinity) {
     return distanceBoite(origine, direction, o);
 }
 
+/**
+ * Obstacles mis à l'altitude du monde pour la caméra (#523). Les hauteurs d'un obstacle dont le bas est à 0 ou plus
+ * (boîte, cercle, polygone posé : étal, pile, charrette, réverbère, pilier, objet d'un emplacement) se comptent depuis
+ * le sol, comme pour le personnage (deplacement.js obstaclesAuSol()) : elles sont relevées de l'altitude `sol(x, z)`
+ * au centre de l'obstacle. Sans cela, sur le relief d'une grande scène, un étal haut de 2,3 m posé à 18 m d'altitude
+ * restait « sous terre » pour la caméra, qui le traversait. Un obstacle dont le bas est négatif (polygone d'un terrain :
+ * bâtiment, bord de quai, de -1000 m à son haut absolu) et la mer restent tels quels. Copie : la liste d'origine sert
+ * au personnage. À faire une fois par liste (pas à chaque image).
+ */
+export function obstaclesPourCamera(obstacles, sol) {
+    return obstacles.map((o) => {
+        if (!o.min || !o.max || o.mer || o.min[1] < 0) return o;
+        const y = sol((o.min[0] + o.max[0]) / 2, (o.min[2] + o.max[2]) / 2);
+        if (!y) return o;
+        return { ...o, min: [o.min[0], o.min[1] + y, o.min[2]], max: [o.max[0], o.max[1] + y, o.max[2]] };
+    });
+}
+
 /** Le rayon, de 0 à `longueur`, croise-t-il la boîte (min, max) ? (origine dans la boîte comprise) */
 function croiseBoite(origine, direction, { min, max }, longueur) {
     let entree = 0;

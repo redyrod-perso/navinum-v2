@@ -32,6 +32,7 @@ class JeuxDeDonneesTest extends KernelTestCase
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
         $this->jeux = static::getContainer()->get(JeuxDeDonnees::class);
         $this->jeux->retirer('test-minimal'); // reste d'un test interrompu
+        $this->manifestesAJour();
     }
 
     protected function tearDown(): void
@@ -234,6 +235,71 @@ class JeuxDeDonneesTest extends KernelTestCase
             $this->fail('médaille d\'interactif refusée attendue');
         } catch (JeuInvalide $e) {
             $this->assertStringContainsString('déjà déclarée dans le manifeste', $e->getMessage());
+        }
+    }
+
+    /**
+     * #483 : un interactif partagé dont le manifeste en base est plus ancien que le fichier désigné par le jeu bloque le
+     * chargement, aussi en simulation, avec la commande d'import à lancer ; rien n'est écrit.
+     */
+    public function testManifesteEnBasePlusAncienRefuse(): void
+    {
+        $chemin = 'public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json';
+        $fichier = static::getContainer()->getParameter('kernel.project_dir').'/'.$chemin;
+        $version = json_decode((string) file_get_contents($fichier), true)['version'];
+        $quiz = $this->em->getRepository(Interactif::class)->findOneBy(['libelle' => 'Quiz multi-joueurs'])
+            ?? static::getContainer()->get(\App\Service\ManifestImporter::class)->import((string) file_get_contents($fichier))[0];
+        $quiz->setVersion('0.0.1');
+        $this->em->flush();
+        $expositions = $this->compter(Exposition::class);
+        try {
+            foreach ([true, false] as $simuler) {
+                try {
+                    $this->jeux->charger('test-minimal', simuler: $simuler);
+                    $this->fail('manifeste en base plus ancien : chargement refusé attendu');
+                } catch (JeuInvalide $e) {
+                    $this->assertStringContainsString('version 0.0.1 en base', $e->getMessage());
+                    $this->assertStringContainsString("($version)", $e->getMessage());
+                    $this->assertStringContainsString("bin/console app:interactif:import $chemin", $e->getMessage());
+                }
+                $this->assertSame($expositions, $this->compter(Exposition::class), 'rien n\'est écrit');
+                $this->assertSame(0, $this->compter(JeuDonneesElement::class, ['jeu' => 'test-minimal']));
+            }
+            // Une version égale ou plus récente en base passe
+            $quiz = $this->em->getRepository(Interactif::class)->findOneBy(['libelle' => 'Quiz multi-joueurs']);
+            $quiz->setVersion('99.0.0');
+            $this->em->flush();
+            $this->assertContains('interactif:quiz', $this->jeux->charger('test-minimal', simuler: true)['partages']);
+        } finally {
+            $quiz = $this->em->getRepository(Interactif::class)->findOneBy(['libelle' => 'Quiz multi-joueurs']);
+            $quiz->setVersion($version);
+            $this->em->flush();
+        }
+    }
+
+    /** #483 : un champ de configuration que le schéma de l'interactif ne déclare pas est refusé (pas ignoré). */
+    public function testChampDeConfigurationInconnuRefuse(): void
+    {
+        $this->jeuTemporaire = static::getContainer()->getParameter('kernel.project_dir').'/data/jeux/tmp-'.bin2hex(random_bytes(3));
+        mkdir($this->jeuTemporaire);
+        file_put_contents($this->jeuTemporaire.'/jeu.yaml', <<<'YAML'
+            interactif:
+              quiz: { manifeste: public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json }
+            parcours:
+              p:
+                libelle: Parcours au champ inconnu (test)
+                interactifs:
+                  - interactif: '@interactif:quiz'
+                    config:
+                      nbQuestionz: 3
+                      themes: [{ id: t, libelle: Thème, couleur: rouge, questions: [] }]
+            YAML);
+        try {
+            $this->jeux->charger(basename($this->jeuTemporaire), simuler: true);
+            $this->fail('champ inconnu : chargement refusé attendu');
+        } catch (JeuInvalide $e) {
+            $this->assertStringContainsString('champs inconnus du schéma', $e->getMessage());
+            $this->assertStringContainsString('nbQuestionz, themes[0].couleur', $e->getMessage());
         }
     }
 

@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { normaliserNiveau } from '../src/logique/niveaux.js';
 import { creerNiveau, pas, replacerDistant } from '../src/logique/moteur.js';
 import {
-    BLOCAGE_MAX, RATTRAPAGE_MAX, RETARD_NORMAL, abandonnerAttentes, aEnvoyer, annonceDeFin, annonceDeManche, attendreAnnonce, appliquerEnnemis, creerEmetteur, creerSuiveur, devenirHote, ecrireFinDeManche, ennemisRecus, estHote,
-    etatDesEnnemis, finPrete, graineCommune, noter, numeroDeDepart, rattrapage, recevoir, suivre, tempsRestant,
+    BLOCAGE_MAX, DECOMPTE, RATTRAPAGE_MAX, RETARD_NORMAL, abandonnerAttentes, avancerManche, aEnvoyer, annonceDeFin, annonceDeManche, attendreAnnonce, appliquerEnnemis, creerEmetteur, creerSuiveur, devenirHote, ecrireFinDeManche, ennemisRecus, estHote,
+    etatDesEnnemis, finPrete, graineCommune, noter, numeroDeDepart, peutCommencerMaintenant, rattrapage, recevoir, suivre, tempsRestant,
 } from '../src/logique/reseau.js';
 
 const DT = 1 / 60;
@@ -427,4 +427,24 @@ test('hôte revenu (#441) : juste après sa reprise, il applique l’état des e
     assert.equal(ennemisRecus({ hote: true, rang: 1, moi: 0 }), 'ignorer', 'rang supérieur, hôte depuis longtemps');
     assert.equal(ennemisRecus({ hote: true, rang: 1, moi: 0, depuisReprise: 300, fenetre: 2000 }), 'appliquer', 'revenu de veille : état du remplaçant');
     assert.equal(ennemisRecus({ hote: true, rang: 1, moi: 0, depuisReprise: 2500, fenetre: 2000 }), 'ignorer');
+});
+
+test('« Commencer maintenant » (#541) : proposé à l’hôte ou au joueur seul, le départ commun avance chez tous', () => {
+    const debut = 50_000;
+    assert.equal(peutCommencerMaintenant({ leader: true, seul: false, debut, maintenant: 10_000 }), true, 'hôte de la partie');
+    assert.equal(peutCommencerMaintenant({ leader: false, seul: true, debut, maintenant: 10_000 }), true, 'joueur seul');
+    assert.equal(peutCommencerMaintenant({ leader: false, seul: false, debut, maintenant: 10_000 }), false, 'les autres joueurs voient seulement le départ avancer');
+    assert.equal(peutCommencerMaintenant({ leader: true, seul: false, debut: undefined, maintenant: 10_000 }), false, 'départ pas encore annoncé');
+    assert.equal(peutCommencerMaintenant({ leader: true, seul: false, debut, maintenant: debut - DECOMPTE - 500 }), false, 'chargement déjà imminent');
+
+    // L'hôte avance le départ de la manche 1 : maintenant + DECOMPTE (décompte du plateau gardé)
+    const partage = { fins: { 0: 'objectif' }, manches: { 0: 1000, 1: debut } };
+    const avance = avancerManche(partage, 1, 10_000 + DECOMPTE);
+    assert.deepEqual(avance, { fins: { 0: 'objectif' }, manches: { 0: 1000, 1: 13_000 } });
+    assert.equal(avancerManche(avance, 1, 20_000), avance, 'jamais reculé (deux clics, réseau lent)');
+    assert.deepEqual(avancerManche({ manches: {} }, 2, 10_000), { manches: {} }, 'pas de départ posé avant l’annonce de l’hôte');
+    assert.deepEqual(avancerManche(null, 1, 10_000), {}, 'état vide');
+
+    // Un joueur qui a manqué la publication relit l'état partagé (#428) : il y trouve le départ avancé, comme les autres
+    assert.equal(annonceDeManche(1)(null, avance), 13_000);
 });

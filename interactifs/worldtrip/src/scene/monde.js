@@ -24,7 +24,7 @@ import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 
 import { obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
 import {
-    DISTANCE_MAX, TANGAGE_MAX, directionRecul, lisserMontee, lisserZoom, monteeVoulue, placerCamera, reculDepart, reculLibre, suivreRecul, tangageVue,
+    DISTANCE_MAX, TANGAGE_MAX, directionRecul, lisserMontee, lisserZoom, monteeVoulue, obstaclesPourCamera, placerCamera, reculDepart, reculLibre, suivreRecul, tangageVue,
     visee,
 } from '../logique/camera.js';
 import {
@@ -225,6 +225,8 @@ export async function creerMonde(canvas, {
     rendu.porter(Object.values(noeudsObjets).flatMap((n) => n.getChildMeshes()));
 
     const obstaclesScene = obstaclesDeDestination(plan, points);
+    // Pour la caméra, les obstacles posés (étals, réverbères…) sont mis à l'altitude du relief (#523)
+    const obstaclesSceneCamera = obstaclesPourCamera(obstaclesScene, sol);
     let obstacles = [];
     let obstaclesCamera = [];
     let retires = ramasses;
@@ -234,8 +236,8 @@ export async function creerMonde(canvas, {
         for (const id of liste) noeudsObjets[id]?.setEnabled(false);
         // Rangés dans une grille (#488) : à chaque pas, seuls les obstacles voisins sont testés. Un quartier fermé
         // arrête le personnage, pas la caméra (elle reste libre de regarder par-dessus la barrière).
-        obstaclesCamera = indexer(sansObjetsRamasses(obstaclesScene, liste));
-        obstacles = indexer([...obstaclesAuSol(obstaclesCamera), ...obstaclesFermes(quartiers, fermes)]);
+        obstaclesCamera = indexer(sansObjetsRamasses(obstaclesSceneCamera, liste));
+        obstacles = indexer([...obstaclesAuSol(sansObjetsRamasses(obstaclesScene, liste)), ...obstaclesFermes(quartiers, fermes)]);
     };
     retirerObjets(ramasses);
 

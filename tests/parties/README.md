@@ -35,7 +35,9 @@ pour un autre exécutable).
 1. `plans/<jeu>.md` : le scénario minimal (voir #456) et ce qu'on mesure, avec les seuils proposés.
 2. `specs/<jeu>.spec.js` : les helpers génériques de `lib/navinum.js` (joueurs invités, ouverture directe ou
    lancement d'une étape comme depuis le portail, entrée par code ou par lien, veille, ralentissement, mesures) ; ce
-   qui est propre au jeu (lancer, jouer un tour, lire la fin) reste dans le script du jeu.
+   qui est propre au jeu (lancer, jouer un tour, lire la fin) reste dans le script du jeu. `lancerEtape(joueur, titre,
+   { parcours, query })` : `parcours` choisit l'étape quand plusieurs parcours en ont une du même titre, `query` ajoute
+   des paramètres à l'adresse du jeu (ex. `debug` pour lire ou régler l'état du jeu depuis le script).
 3. Une configuration courte et prévisible (manches de quelques secondes, une seule scène) : une étape de plus dans le
    jeu de données `parties-test` (`data/jeux/parties-test/jeu.yaml`), lancée par `lancerEtape(joueur, titre)`.
 4. Le jeu de données qui l'installe dans `bin/parties-test` (`donnees`).
@@ -53,7 +55,17 @@ DevTools, la page n'est pas modifiée).
 | 7 différences | `plans/sept-differences.md` | `parties-test` | 1 min |
 | Malle à ranger | `plans/malle.md` | `parties-test` | 2 min |
 | Archives oubliées | `plans/archives.md` | `archives-oubliees` | 1 min |
-| WorldTrip | `plans/worldtrip.md` | `worldtrip` | 1 min |
+| WorldTrip | `plans/worldtrip.md` | `worldtrip` | 2 min |
+
+Échec attendu (ticket ouvert) : #506 (Malle, même joueur dans deux
+onglets). Échec intermittent connu : #507 (7 différences, téléphone ralenti : le temps réel n'arrive plus chez B).
+
+Échecs attendus (tickets ouverts) : #505 (quiz, reprise après rechargement). Échec intermittent connu : #507 (7 différences, téléphone ralenti : le temps réel n'arrive plus chez B).
 
 Échecs attendus (tickets ouverts) : #505 (quiz, reprise après rechargement), #506 (Malle, même joueur dans deux
-onglets). Échec intermittent connu : #507 (7 différences, téléphone ralenti : le temps réel n'arrive plus chez B).
+onglets).
+
+#507 (7 différences, téléphone ralenti : la différence trouvée par A n'apparaissait jamais chez B) n'était pas un
+artefact de l'émulation réseau : la relecture de l'état faite à l'ouverture du flux revenait après la publication de
+la différence et l'effaçait (corrigé dans la librairie 0.75.1). Pour lire un tel cas, `app:temps-reel:chronologie
+<code>` montre l'ordre `evenement.recu` → `etat.relu` côté navigateur.

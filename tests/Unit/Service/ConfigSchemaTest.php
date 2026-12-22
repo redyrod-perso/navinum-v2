@@ -227,4 +227,26 @@ class ConfigSchemaTest extends TestCase
         $this->assertNotSame([], ConfigSchema::erreursDuSchema(['$schema' => 'https://json-schema.org/draft/2020-12/schema', 'type' => 'object']));
         $this->assertSame([], ConfigSchema::erreursDuSchema(self::COMPLET));
     }
+
+    /** #483 : champs absents du schéma, à tous les niveaux ; un objet libre n'est pas contrôlé. */
+    public function testChampsInconnus(): void
+    {
+        $schema = [
+            'type' => 'object',
+            'definitions' => ['etape' => ['type' => 'object', 'properties' => ['nom' => ['type' => 'string']]]],
+            'properties' => [
+                'n' => ['type' => 'integer'],
+                'etapes' => ['type' => 'array', 'items' => ['$ref' => '#/definitions/etape']],
+                'libre' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']],
+                'ferme' => ['type' => 'object', 'additionalProperties' => false, 'properties' => ['a' => []]],
+                'variantes' => ['oneOf' => [['type' => 'object', 'properties' => ['x' => []]]]],
+            ],
+        ];
+        $this->assertSame([], ConfigSchema::champsInconnus($schema, ['n' => 1, 'etapes' => [['nom' => 'a']], 'libre' => ['k' => 'v'], 'variantes' => ['y' => 1]]));
+        $this->assertSame(
+            ['m', 'etapes[1].couleur', 'ferme.b'],
+            ConfigSchema::champsInconnus($schema, ['n' => 1, 'm' => 2, 'etapes' => [['nom' => 'a'], ['nom' => 'b', 'couleur' => 'rouge']], 'ferme' => ['a' => 1, 'b' => 2]]),
+        );
+        $this->assertSame([], ConfigSchema::champsInconnus(['type' => 'object'], ['tout' => 'accepté']), 'objet sans properties : libre');
+    }
 }

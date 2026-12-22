@@ -11,7 +11,10 @@ export function majTourner() {
     const montrer = Boolean(portraitTelephone?.matches) && !etat.portraitAccepte && !etat.finie;
     if (tourner.hidden === !montrer) return;
     tourner.hidden = !montrer;
-    if (montrer) tourner.querySelector('button').focus();
+    // Panneau modal : le focus y reste (Tab ne sort pas vers la salle cachée) et revient où il était ensuite (#454)
+    etat.libererTourner?.();
+    etat.libererTourner = montrer ? (globalThis.NavinumAPI?.accessibilite?.pieger(tourner) ?? null) : null;
+    if (montrer && !etat.libererTourner) tourner.querySelector('button').focus();
 }
 
 /**
@@ -26,6 +29,8 @@ export function suivreOrientation() {
     portraitTelephone?.addEventListener?.('change', majTourner);
     etat.arretOrientation = () => {
         arretPleinEcran();
+        etat.libererTourner?.();
+        etat.libererTourner = null;
         portraitTelephone?.removeEventListener?.('change', majTourner);
     };
     majTourner();

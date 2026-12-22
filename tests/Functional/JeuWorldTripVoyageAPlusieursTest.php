@@ -32,12 +32,14 @@ class JeuWorldTripVoyageAPlusieursTest extends WebTestCase
     private string $groupe;
     /** @var array<string, string> jeton de lancement de chaque joueur (un appareil chacun) */
     private array $jetons = [];
+    private MockClock $horloge;
 
     protected function setUp(): void
     {
         $this->client = static::createClient();
         $this->client->disableReboot();
-        static::getContainer()->set('clock', new MockClock('2026-12-16 10:00:00 UTC'));
+        $this->horloge = new MockClock('2026-12-16 10:00:00 UTC');
+        static::getContainer()->set('clock', $this->horloge);
         $this->chargerJeu('worldtrip');
         $this->groupe = 'Voyage '.bin2hex(random_bytes(4));
 
@@ -91,15 +93,57 @@ class JeuWorldTripVoyageAPlusieursTest extends WebTestCase
         return $this->appel($joueur, 'verifier', ['reponse' => $reponse, 'element' => $etape])['body'];
     }
 
-    /** `mission.terminee` envoyé par chacun à la fin de la mission (`signalerFin()`) : ses gains. */
-    private function fin(string $joueur): array
+    /**
+     * `mission.terminee` envoyé par chacun à la fin de la mission (`signalerFin()`) : ses gains. `$rang` : l'épreuve que
+     * le jeu nomme (`epreuveRang`, #481), aucune si null.
+     */
+    private function fin(string $joueur, ?int $rang = null): array
     {
         $this->client->jsonRequest('POST', "/api/launch/{$this->jetons[$joueur]}/events", ['type' => 'mission.terminee', 'payload' => [
             'groupe' => $this->groupe, 'joueur' => $joueur, 'mission' => 'x', 'total' => 99, 'indices' => 0,
-        ]], $this->enTetesJoueur($this->client, $joueur));
+        ] + (null === $rang ? [] : ['epreuveRang' => $rang])], $this->enTetesJoueur($this->client, $joueur));
         $this->assertResponseIsSuccessful();
 
         return json_decode((string) $this->client->getResponse()->getContent(), true)['gamification'];
+    }
+
+    /**
+     * #481 : Tom est hors ligne à la fin de la mission de Rosa et Léa lance aussitôt celle de Marco. Le `mission.terminee`
+     * de Tom arrive pendant la mission de Marco : il nomme son épreuve (`epreuveRang` 1) et il est jugé sur la mission
+     * de Rosa telle qu'à sa fin (mêmes XP que Léa), pas sur celle de Marco en cours. Au-delà de 10 min, plus rien.
+     */
+    public function testUnResultatEnvoyeEnRetardEstJugeSurSaMission(): void
+    {
+        $this->appel('Lea', 'create', ['sessionId' => $this->groupe]);
+        $this->appel('Tom', 'join');
+        $this->assertSame(200, $this->appel('Lea', 'start', ['variante' => '@voyage'])['status']);
+        $this->assertSame(200, $this->appel('Lea', 'epreuve', ['epreuve' => self::ROSA, 'variante' => '@voyage'])['status']);
+        $this->assertTrue($this->repondre('Tom', 0, '2')['juste']);
+        $this->assertTrue($this->repondre('Tom', 1, '3')['juste']);
+        $this->assertTrue($this->repondre('Lea', 2, 'marche/pres-fontaine')['juste']);
+        $lea = $this->fin('Lea', 1);
+        $this->assertNotSame([], $lea['xp']);
+
+        // Léa lance la mission de Marco avant que l'envoi de Tom n'arrive ; Tom règle déjà une étape de Marco
+        $this->horloge->sleep(30);
+        $marco = $this->appel('Lea', 'epreuve', ['epreuve' => self::MARCO, 'variante' => '@voyage']);
+        $this->assertSame(200, $marco['status']);
+        $this->assertArrayNotHasKey('epreuvesRecentes', $marco['body']['session'], 'interne au serveur');
+        $this->assertTrue($this->repondre('Tom', 0, '2')['juste']);
+
+        $this->horloge->sleep(60);
+        $tom = $this->fin('Tom', 1);
+        $this->assertSame(array_column($lea['xp'], 'points'), array_column($tom['xp'], 'points'), 'jugé sur la mission de Rosa');
+        $this->assertSame(array_column($lea['medailles'], 'libelle'), array_column($tom['medailles'], 'libelle'));
+        $this->assertSame([], $this->fin('Tom', 7)['xp'], 'épreuve jamais jouée : rien');
+
+        // Mission de Marco finie : son propre résultat, sans mélange avec Rosa
+        $this->assertTrue($this->repondre('Lea', 1, 'village/pres-filets')['juste']);
+        $this->assertSame([30, 20], array_column($this->fin('Tom', 2)['xp'], 'points'));
+
+        // Plus de 10 min après la fin de la mission de Rosa : un envoi qui la nomme ne compte plus
+        $this->horloge->sleep(600);
+        $this->assertSame([], $this->fin('Lea', 1)['xp'], 'trop tard');
     }
 
     public function testDeuxJoueursEnchainentDeuxMissionsPartagees(): void
@@ -144,7 +188,7 @@ class JeuWorldTripVoyageAPlusieursTest extends WebTestCase
         $this->assertSame(['Première mission'], array_column($lea['medailles'], 'libelle'));
         $tom = $this->fin('Tom');
         $this->assertSame([40], array_column($tom['xp'], 'points'));
-        $this->assertSame(['Première mission'], array_column($tom['medailles'], 'libelle'));
+        $this->assertSame(array_column($lea['medailles'], 'libelle'), array_column($tom['medailles'], 'libelle'));
 
         // Destination suivante, mission de Marco : les compteurs repartent de zéro, chacun ses XP de cette mission
         $marco = $this->appel('Lea', 'epreuve', ['epreuve' => self::MARCO, 'variante' => '@voyage']);

@@ -18,6 +18,8 @@ import { RfidGroupeAPI } from './resources/RfidGroupeAPI.js';
 import { PortailAPI } from './resources/PortailAPI.js';
 import { LaunchAPI, LAUNCH_TOKEN_PARAM } from './resources/LaunchAPI.js';
 import { HorlogeAPI } from './resources/HorlogeAPI.js';
+import { IncidentAPI } from './resources/IncidentAPI.js';
+import { Incidents } from './modules/incidents/Incidents.js';
 import { Erreurs, erreurs, CODES, ACTIONS } from './modules/erreurs/Erreurs.js';
 import { Auth } from './modules/auth/Auth.js';
 import { Gamification } from './modules/gamification/Gamification.js';
@@ -40,6 +42,7 @@ import { TempsReel, Horloge } from './modules/tempsReel/TempsReel.js';
 import { Voix, MessagesVocaux } from './modules/voix/Voix.js';
 import { avatar } from './modules/avatar/Avatar.js';
 import { commandes, Commandes } from './modules/commandes/Commandes.js';
+import { accessibilite } from './modules/accessibilite/Accessibilite.js';
 import { arcade, CompteurArcade } from './modules/arcade/Arcade.js';
 import { creerHooks } from './react/hooks.js';
 
@@ -74,6 +77,8 @@ export class NavinumAPI {
      *        (défaut : true ; false : rien n'est noté ni envoyé, voir {@link module:tempsReel/Journal})
      * @param {boolean} options.presence - Un interactif chargé (`api.configuration.charger()`) compte parmi les joueurs
      *        du moment, présence du portail (défaut : true ; false : ne compte pas, voir {@link Presence})
+     * @param {boolean} options.incidents - Erreurs de la librairie (API, temps réel) et incidents signalés par le jeu
+     *        remontés au serveur (défaut : true ; false : rien n'est gardé ni envoyé, voir {@link Incidents})
      */
     constructor(options = {}) {
         this.config = new Config(options);
@@ -88,10 +93,13 @@ export class NavinumAPI {
         this.launches = new LaunchAPI(this.client);
         this.portails = new PortailAPI(this.client);
         this.horlogeServeur = new HorlogeAPI(this.client);
+        this.incidentsServeur = new IncidentAPI(this.client);
 
         // Modules
         /** Gestion des erreurs (voir {@link Erreurs}) ; aussi accessible par `NavinumAPI.erreurs`. */
         this.erreurs = erreurs;
+        /** Remontée des incidents au serveur (#546), d'elle-même ; `api.incidents.signaler(e)` pour un jeu (voir {@link Incidents}). */
+        this.incidents = new Incidents(this);
         /** Authentification des joueurs (voir {@link Auth}). */
         this.auth = new Auth(this);
         /** Gamification : événements, XP et médailles gagnés (voir {@link Gamification}). */
@@ -128,6 +136,8 @@ export class NavinumAPI {
         this.bandeau = new Bandeau(this);
         /** Commandes de déplacement communes (#427) : clavier et joystick, voir {@link Commandes}. */
         this.commandes = commandes;
+        /** Accessibilité commune (#454) : annonces aux lecteurs d'écran, focus gardé, voir {@link accessibilite}. */
+        this.accessibilite = accessibilite;
         /** Score façon arcade dans le jeu (#427), voir {@link CompteurArcade}. */
         this.arcade = arcade;
         /** Avatar dessiné du joueur (#404) : réglages et dessin SVG, voir {@link module:avatar/Avatar}. */
@@ -261,6 +271,8 @@ NavinumAPI.avatar = avatar;
 /** Commandes (#427) : `NavinumAPI.commandes.directionCardinale(d)`, sans instance ; la classe sert aux tests. */
 NavinumAPI.commandes = commandes;
 NavinumAPI.Commandes = Commandes;
+/** Accessibilité (#454) : `NavinumAPI.accessibilite.annoncer(texte)`, `pieger(panneau)`, sans instance. */
+NavinumAPI.accessibilite = accessibilite;
 /** Score arcade (#427) : `NavinumAPI.arcade.formaterScore(480)`, sans instance. */
 NavinumAPI.arcade = arcade;
 NavinumAPI.CompteurArcade = CompteurArcade;
@@ -278,6 +290,10 @@ NavinumAPI.Lancement = Lancement;
 NavinumAPI.Collections = Collections;
 NavinumAPI.Configuration = Configuration;
 NavinumAPI.Voix = Voix;
+/** Remontée des incidents (#546) : `api.incidents` ; la classe sert aux tests. */
+NavinumAPI.Incidents = Incidents;
+/** Version de la librairie (posée au build depuis `package.json`). */
+NavinumAPI.VERSION = typeof __NAVINUM_API_VERSION__ !== 'undefined' ? __NAVINUM_API_VERSION__ : null; // eslint-disable-line no-undef
 /** Couche React facultative : `const { usePartie } = NavinumAPI.creerHooksReact(React)`. */
 NavinumAPI.creerHooksReact = creerHooks;
 
@@ -304,6 +320,7 @@ export {
     avatar,
     commandes,
     Commandes,
+    accessibilite,
     arcade,
     CompteurArcade,
     Positions,
@@ -320,6 +337,7 @@ export {
     Editeur,
     Voix,
     MessagesVocaux,
+    Incidents,
     Portail,
     Presence,
     creerHooks

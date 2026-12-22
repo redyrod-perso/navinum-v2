@@ -210,6 +210,60 @@ class PartieRetourTest extends WebTestCase
         $this->assertSame(['Alice'], array_column($depart['body']['session']['players'], 'name'));
     }
 
+    /** #480 : le créateur seul dans sa salle d'attente qui recharge la page la retrouve, avec le même code. */
+    public function testLeCreateurSeulRetrouveSaSalleDAttenteApresUnRechargement(): void
+    {
+        $creation = $this->post('/api/session/create', 'Alice', ['playerName' => 'Alice', 'prive' => true]);
+        $code = $creation['body']['session']['code'];
+        $this->groupe = $creation['body']['sessionId'];
+
+        $depart = $this->post($this->chemin('leave'), 'Alice', ['playerName' => 'Alice', 'revenir' => true]);
+        $this->assertSame(200, $depart['status']);
+        $this->assertSame(['Alice'], array_column($depart['body']['session']['players'], 'name'), 'le groupe n\'est pas dissous');
+        $this->assertTrue($depart['body']['session']['players'][0]['parti']);
+
+        $retour = $this->post("/api/session/code/$code/join", 'Alice', ['playerName' => 'Alice', 'reprendre' => true]);
+        $this->assertSame(200, $retour['status']);
+        $session = $retour['body']['session'];
+        $this->assertSame(['lobby', $code, 'Alice'], [$session['status'], $session['code'], $session['leader']]);
+        $this->assertArrayNotHasKey('parti', $session['players'][0]);
+        $this->assertTrue($session['players'][0]['isLeader']);
+    }
+
+    public function testLaSalleDAttenteDuCreateurPartiExpireAvecLeDelai(): void
+    {
+        $creation = $this->post('/api/session/create', 'Alice', ['playerName' => 'Alice', 'prive' => true]);
+        $code = $creation['body']['session']['code'];
+        $this->groupe = $creation['body']['sessionId'];
+        $this->post($this->chemin('leave'), 'Alice', ['playerName' => 'Alice', 'revenir' => true]);
+        $this->vieillirDeparts(Retour::DELAI_DEFAUT + 1);
+
+        $refus = $this->post("/api/session/code/$code/join", 'Alice', ['playerName' => 'Alice', 'reprendre' => true]);
+        $this->assertSame([404, 'SESSION_INTROUVABLE'], [$refus['status'], $refus['body']['code']]);
+    }
+
+    public function testUnArrivantPendantLAbsenceDuCreateurDevientLHote(): void
+    {
+        $this->post('/api/session/create', 'Alice', ['playerName' => 'Alice', 'sessionId' => $this->groupe]);
+        $this->post($this->chemin('leave'), 'Alice', ['playerName' => 'Alice', 'revenir' => true]);
+
+        $bob = $this->post($this->chemin('join'), 'Bob', ['playerName' => 'Bob']);
+        $this->assertSame(['Alice', 'Bob'], array_column($bob['body']['session']['players'], 'name'));
+        $this->assertSame('Bob', $bob['body']['session']['leader']);
+
+        // Alice revient : sa place, sans son rôle d'hôte
+        $alice = $this->post($this->chemin('join'), 'Alice', ['playerName' => 'Alice', 'reprendre' => true]);
+        $this->assertSame([200, 'Bob'], [$alice['status'], $alice['body']['session']['leader']]);
+        $this->assertArrayNotHasKey('parti', $alice['body']['session']['players'][0]);
+    }
+
+    public function testDepartVolontaireDuCreateurSeulDissoutLeGroupe(): void
+    {
+        $this->post('/api/session/create', 'Alice', ['playerName' => 'Alice', 'sessionId' => $this->groupe]);
+        $depart = $this->post($this->chemin('leave'), 'Alice', ['playerName' => 'Alice']);
+        $this->assertNull($depart['body']['session']);
+    }
+
     public function testDelaiRegleParLInteractif(): void
     {
         $this->jeu = $this->interactif(30);

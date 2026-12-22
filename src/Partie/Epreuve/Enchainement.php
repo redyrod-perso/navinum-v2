@@ -14,12 +14,22 @@ namespace App\Partie\Epreuve;
  * - le leader lance l'épreuve suivante ({@see suivante()}) : elle est résolue comme au démarrage, ce qui lui est propre
  *   (trouvés, essais, erreurs, indices, passes, tirage, répartition) repart de zéro, son rang (`epreuve.rang`) monte
  *   de 1 et l'épreuve terminée rejoint l'historique court `session.epreuves` ;
- * - la partie se termine quand le leader le demande ({@see terminerPartie()}), ou après le délai d'abandon habituel.
+ * - la partie se termine quand le leader le demande ({@see terminerPartie()}), ou après le délai d'abandon habituel ;
+ * - résultat envoyé en retard (#481) : les dernières épreuves terminées sont gardées telles qu'à leur fin
+ *   (`session.epreuvesRecentes`, interne au serveur, jamais publié) ; un événement de gamification qui nomme son
+ *   épreuve (`epreuveRang`) est jugé sur elle si elle a fini depuis moins de {@see RETARD_MAX} ms
+ *   ({@see epreuveRecente()}).
  */
 final class Enchainement
 {
     /** Épreuves gardées dans l'historique de la partie (les plus récentes). */
     public const HISTORIQUE_MAX = 50;
+
+    /** Épreuves terminées gardées telles qu'à leur fin pour juger un résultat envoyé en retard (#481). */
+    public const RECENTES_MAX = 3;
+
+    /** Délai (ms) après la fin d'une épreuve pendant lequel un résultat envoyé en retard est encore jugé sur elle (#481). */
+    public const RETARD_MAX = 600_000;
 
     /** L'interactif déclare-t-il l'enchaînement des épreuves (racine de son `configSchema`) ? */
     public static function declare(?array $schema): bool
@@ -45,6 +55,7 @@ final class Enchainement
         if (isset($session['epreuve'])) {
             $rang = (int) ($session['epreuve']['rang'] ?? 1) + 1;
             $session['epreuves'] = \array_slice([...($session['epreuves'] ?? []), self::resume($session)], -self::HISTORIQUE_MAX);
+            $session['epreuvesRecentes'] = \array_slice([...($session['epreuvesRecentes'] ?? []), self::figer($session)], -self::RECENTES_MAX);
         }
         foreach ($session['players'] as $i => $joueur) {
             unset($session['players'][$i]['indicesVus'], $session['players'][$i]['passes']);
@@ -55,6 +66,29 @@ final class Enchainement
         $session['variante'] = $variante;
 
         return $session;
+    }
+
+    /**
+     * La partie telle qu'à la fin de l'épreuve `$rang` (#481), pour juger un résultat envoyé en retard : épreuve, joueurs
+     * (score, erreurs, indices de cette épreuve), éléments partagés et début de la partie remis comme ils étaient. Null
+     * si l'épreuve n'est pas gardée (trop ancienne, jamais jouée, ou en cours) ou si elle a fini depuis plus de
+     * {@see RETARD_MAX} ms.
+     */
+    public static function epreuveRecente(array $session, int $rang, int $maintenant): ?array
+    {
+        foreach (\is_array($session['epreuvesRecentes'] ?? null) ? $session['epreuvesRecentes'] : [] as $figee) {
+            $fin = $figee['epreuve']['fin'] ?? null;
+            if (($figee['epreuve']['rang'] ?? null) !== $rang || !\is_int($fin) || $maintenant - $fin > self::RETARD_MAX) {
+                continue;
+            }
+            $session['epreuve'] = $figee['epreuve'];
+            $session['players'] = $figee['players'];
+            $session['repartition'] = ['partages' => $figee['partages']];
+
+            return $session;
+        }
+
+        return null;
     }
 
     /**
@@ -69,6 +103,24 @@ final class Enchainement
         $session['status'] = 'finished';
 
         return $session;
+    }
+
+    /**
+     * Épreuve terminée telle qu'à sa fin (#481) : ce que la gamification contrôle (voir `SessionScoreVerifier`), rien
+     * d'autre. Les joueurs gardent leur rang (indice de coopération).
+     *
+     * @return array{epreuve: array, players: list<array>, partages: array}
+     */
+    private static function figer(array $session): array
+    {
+        $epreuve = $session['epreuve'];
+        $epreuve['rang'] = (int) ($epreuve['rang'] ?? 1);
+
+        return [
+            'epreuve' => $epreuve,
+            'players' => array_map(static fn (array $j): array => array_intersect_key($j, array_flip(['name', 'visiteur', 'score', 'erreurs', 'indices'])), array_values($session['players'])),
+            'partages' => (array) ($session['repartition']['partages'] ?? []),
+        ];
     }
 
     /**

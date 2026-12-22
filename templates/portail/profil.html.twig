@@ -1,9 +1,13 @@
-{% extends 'portail/_layout.html.twig' %}
+{#
+    « Mon profil » (#91) ; `dans_jeu` (#542) : la même page affichée dans un interactif (/profil/jeu), sans en-tête du
+    portail ni bloc « Mes données » (export et suppression du compte restent sur le portail).
+#}
+{% extends dans_jeu ? 'portail/_layout_jeu.html.twig' : 'portail/_layout.html.twig' %}
 {% block title %}Mon profil · Navinum{% endblock %}
 {% block contenu %}
 <div class="portail-page portail-connexion-page" data-controller="portail--profil"
      data-portail--profil-portail--avatar-outlet="#avatar-joueur"
-     data-portail--profil-connexion-value="{{ path('portail_connexion', { retour: path('portail_profil') }) }}">
+     data-portail--profil-connexion-value="{{ dans_jeu ? '' : path('portail_connexion', { retour: path('portail_profil') }) }}">
     <h1>Mon profil</h1>
     <p class="nv-doux" data-portail--profil-target="chargement">Chargement…</p>
     <div class="nv-alerte nv-alerte--succes" data-portail--profil-target="succes" role="status" hidden>Profil enregistré.</div>
@@ -35,7 +39,8 @@
 
         <div class="nv-carte" data-portail--profil-target="invite" hidden>
             <p>Vous jouez en invité : créez un compte pour garder votre progression sur tous vos appareils et compléter votre profil.</p>
-            <a class="nv-bouton" href="{{ path('portail_connexion', { retour: path('portail_profil') }) }}">Créer un compte</a>
+            {# Dans un jeu, l'écran de connexion ne s'affiche pas dans la popin : il s'ouvre à côté, le jeu reste chargé #}
+            <a class="nv-bouton" href="{{ path('portail_connexion', { retour: path('portail_profil') }) }}"{% if dans_jeu %} target="_blank" rel="noopener"{% endif %}>Créer un compte</a>
         </div>
 
         <button class="nv-bouton nv-bouton--principal nv-bouton--large" type="submit">Enregistrer</button>
@@ -65,10 +70,12 @@
         </div>
         <ul class="nv-petit nv-doux portail-garanties">
             <li>Jamais votre nom ni votre e-mail.</li>
-            <li>Rien n'est gardé : vous disparaissez dès que vous quittez Navinum. <a href="{{ path('portail_confidentialite') }}#en-ce-moment">En savoir plus</a></li>
+            <li>Rien n'est gardé : vous disparaissez dès que vous quittez Navinum. <a href="{{ path('portail_confidentialite') }}#en-ce-moment"{% if dans_jeu %} target="_blank" rel="noopener"{% endif %}>En savoir plus</a></li>
         </ul>
     </fieldset>
 
+    {# Mes données : comptes seulement (affiché par portail--profil), jamais dans un jeu (#542) #}
+    {% if not dans_jeu %}
     <section class="nv-carte nv-pile" data-portail--profil-target="donnees" hidden aria-labelledby="titre-donnees">
         <h2 class="h-carte" id="titre-donnees">Mes données</h2>
         <p class="nv-petit nv-doux">Vous pouvez récupérer toutes vos données ou supprimer votre compte. Voir la <a href="{{ path('portail_confidentialite') }}">politique de confidentialité</a>.</p>
@@ -83,5 +90,6 @@
             </form>
         </details>
     </section>
+    {% endif %}
 </div>
 {% endblock %}

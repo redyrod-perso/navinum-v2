@@ -94,7 +94,9 @@ npm run tournoi                       # bot (#334) : centaines de manches simul�
   - **Manches** à l'heure du serveur (`api.horloge`) : même graine partout (`graineCommune`), départ 3 s après le
     démarrage, temps restant calculé depuis ce départ ; l'hôte annonce la fin et le départ de la suivante (50 s plus
     tard : classement, cartel et quiz) dans l'état partagé (`{ manches, fins }`) ; les autres finissent une fois joués
-    ses derniers chemins. Pause : seul son mineur s'arrête, la manche continue pour les autres.
+    ses derniers chemins. Sur l'attente de la manche suivante, **« Commencer maintenant »** (1.15.3, #541) : réservé à
+    l'hôte de la partie (leader), il avance ce départ commun à dans 3 s (décompte du plateau gardé, `avancerManche`,
+    jamais reculé) et tous partent avec lui ; seul, la manche part dès son chargement. Pause : seul son mineur s'arrête, la manche continue pour les autres.
   - **Chacun juge de son mineur** (1.11.0) : un contact vu ici sur un mineur distant devient une demande `t`
     ([rang, début du tracé]) ; l'appareil touché la vérifie, allume la mèche et l'annonce (`c` : [par, position × 10]) ;
     les autres la font avancer à la même vitesse ; lui seul décide de la vie perdue. Une capture est annoncée avec les

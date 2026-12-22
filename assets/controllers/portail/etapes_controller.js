@@ -7,7 +7,7 @@ import { api, estUnCompte, etapesDeLaPage, etatPresence, pastille, progressionDu
  * (partie rattachée au joueur connecté).
  *
  * Présentation d'une étape : un clic sur son bouton fait grandir une bulle depuis ce bouton (texte court, état,
- * Jouer) ; « Voir plus » ouvre une popin quand le texte est long ou que l'interactif a des images. La bulle se ferme
+ * Jouer ; « Reprendre » et « Nouvelle partie » pour une étape en cours, #540) ; « Voir plus » ouvre une popin quand le texte est long ou que l'interactif a des images. La bulle se ferme
  * par ×, Échap, un clic à côté ou un nouveau clic sur le bouton.
  */
 const ETATS = { termine: ['✓', 'Terminée'], en_cours: ['▶', 'Partie en cours'], dispo: ['▶', 'À jouer'], verrou: ['?', 'Bientôt disponible'] };
@@ -27,9 +27,9 @@ function qui(pseudos, caches) {
 export default class extends Controller {
     static targets = [
         'etape', 'compte',
-        'bulle', 'bulleParcours', 'bulleTitre', 'bulleTexte', 'bulleDetail', 'bulleAction', 'bullePlus', 'bulleErreur',
+        'bulle', 'bulleParcours', 'bulleTitre', 'bulleTexte', 'bulleDetail', 'bulleAction', 'bulleNouvelle', 'bullePlus', 'bulleErreur',
         'bullePresents', 'bullePastilles', 'bulleNombre', 'bulleQui',
-        'popin', 'popinParcours', 'popinTitre', 'popinImages', 'popinTexte', 'popinDetail', 'popinAction',
+        'popin', 'popinParcours', 'popinTitre', 'popinImages', 'popinTexte', 'popinDetail', 'popinAction', 'popinNouvelle',
     ];
 
     async connect() {
@@ -149,6 +149,7 @@ export default class extends Controller {
         this.bulleDetailTarget.hidden = this.bulleDetailTarget.textContent === '';
         this.bulleActionTarget.hidden = etat === 'verrou';
         this.bulleActionTarget.textContent = { termine: 'Rejouer', en_cours: 'Reprendre' }[etat] || 'Jouer';
+        this.bulleNouvelleTarget.hidden = etat !== 'en_cours';
         this.bullePlusTarget.hidden = !(court.length > TEXTE_COURT || (complet && complet !== court) || etape.images?.length);
         this.bulleErreurTarget.hidden = true;
         this.afficherPresents(id);
@@ -215,6 +216,7 @@ export default class extends Controller {
         this.popinDetailTarget.hidden = this.popinDetailTarget.textContent === '';
         this.popinActionTarget.hidden = this.bulleActionTarget.hidden;
         this.popinActionTarget.textContent = this.bulleActionTarget.textContent;
+        this.popinNouvelleTarget.hidden = this.bulleNouvelleTarget.hidden;
         this.popinImagesTarget.replaceChildren(...(etape.images || []).map((src) => Object.assign(document.createElement('img'), { src, alt: '', loading: 'lazy' })));
         this.popinImagesTarget.hidden = !etape.images?.length;
         this.popinTarget.classList.remove('portail-popin--ferme');
@@ -247,12 +249,22 @@ export default class extends Controller {
         return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
 
-    async jouer(event) {
+    /**
+     * « Nouvelle partie » d'une étape en cours (#540) : le jeu s'ouvre avec `?nvnouvelle=1`, il quitte la partie gardée
+     * au lieu de la reprendre et montre son entrée.
+     */
+    nouvellePartie(event) {
+        return this.jouer(event, true);
+    }
+
+    async jouer(event, nouvelle = false) {
         if (!this.choisie) return;
         const bouton = event?.currentTarget || this.bulleActionTarget;
         bouton.setAttribute('aria-busy', 'true');
         try {
-            window.location.href = await api.portail.lancer(this.choisie);
+            const url = new URL(await api.portail.lancer(this.choisie), window.location.href);
+            if (nouvelle) url.searchParams.set('nvnouvelle', '1');
+            window.location.href = url.href;
         } catch (error) {
             const info = window.NavinumAPI.erreurs.decrire(error);
             this.bulleErreurTarget.textContent = `${info.titre} : ${info.message}`;

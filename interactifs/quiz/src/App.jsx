@@ -3,7 +3,7 @@ import { epreuveDuTheme, libelleTheme, normaliserConfig, questionsDuTheme, surti
 import {
     SECONDES_URGENCE, aDesGains, anecdoteRevelee, annonceQuestion, annonceVerdict, apresVerdict, bonneReponseRevelee,
     classement, compteurArcade, delaiSuivante, etatReponse, initiale, joueursAffiches, lettreReponse, minuteurActif,
-    minuteurUrgent, partRestante, rangDe, reponseDeLaTouche, cleReponse, tempsDeReponse, unitePoints, verdictAffiche, xpGagnes,
+    minuteurUrgent, partRestante, questionDeReprise, rangDe, reponseDeLaTouche, cleReponse, tempsDeReponse, unitePoints, verdictAffiche, xpGagnes,
 } from './logique/partie.js';
 import { repereQuestion, repereReponse } from './logique/reperes.js';
 
@@ -140,14 +140,11 @@ const IconeMedaille = () => (
 );
 
 /**
- * Annonce aux lecteurs d'écran (zone `#annonce` de la page, aria-live poli) : vidée puis remplie, pour qu'un même
- * texte soit relu.
+ * Annonce aux lecteurs d'écran : `accessibilite.annoncer()` de la librairie (#454), zone `#annonce` de la page
+ * (aria-live poli), vidée puis remplie pour qu'un même texte soit relu.
  */
 function annoncer(texte) {
-    const zone = document.getElementById('annonce');
-    if (!zone || !texte) return;
-    zone.textContent = '';
-    setTimeout(() => { zone.textContent = texte; }, 50);
+    globalThis.NavinumAPI?.accessibilite?.annoncer(texte);
 }
 
 // Manifeste de l'interactif : son configSchema porte les valeurs par défaut
@@ -208,6 +205,8 @@ function QuizApp() {
     }
     const partie = partieRef.current;
     const etat = usePartie(partie);
+    // Partie retrouvée après un rechargement (#505) : les questions reprennent là où le joueur en était
+    const repriseRef = useRef(false);
     const stage = { hors: 'home', lobby: 'lobby', en_cours: 'playing', terminee: 'finished' }[etat.etape];
     const sessionId = etat.groupe || '';
     const players = joueursAffiches(etat);
@@ -275,7 +274,16 @@ function QuizApp() {
                 // Hors borne, le joueur est celui du portail Navinum : repris sur l'appareil, sinon le portail
                 // demande la connexion puis ramène ici (#89). Sur une borne, le pseudo se saisit sur place.
                 if (!config.modeBorne) {
-                    api.auth.exigerJoueur().then(joueur => {
+                    api.auth.exigerJoueur().then(async joueur => {
+                        // Page rechargée en pleine partie (#505) : le joueur reprend sa place, sa question et son score
+                        // (comme les autres jeux, #276), avant les écrans d'entrée en partie. Marquée avant l'appel :
+                        // la partie retrouvée peut s'afficher avant la suite de cette fonction
+                        repriseRef.current = true;
+                        const retrouvee = await partie.reprendre().catch(e => {
+                            console.warn('[Quiz] Reprise de la partie impossible :', erreurs.decrire(e).message);
+                            return null;
+                        });
+                        if (!retrouvee || retrouvee.etape !== 'en_cours') repriseRef.current = false;
                         if (!cancelled) setPlayerName(joueur.pseudo);
                     }).catch(e => {
                         // Joueur impossible à remettre (ouvert sans le portail, #173) : message au lieu d'une boucle
@@ -356,7 +364,8 @@ function QuizApp() {
 
     // Événements de début et de fin de partie (envoyés seulement avec un jeton)
     useEffect(() => {
-        if (stage === 'playing') {
+        // Partie reprise après un rechargement (#505) : elle a déjà commencé, pas de second « started »
+        if (stage === 'playing' && !repriseRef.current) {
             track('quiz.started', {
                 theme: etat.variante,
                 nbQuestions: etat.epreuve ? etat.epreuve.total : null,
@@ -420,15 +429,22 @@ function QuizApp() {
             return;
         }
 
+        // Reprise après un rechargement (#505) : première question sans réponse du joueur (score et erreurs gardés
+        // par le serveur) ; toutes répondues, il a fini sa part
+        const depart = repriseRef.current ? questionDeReprise(partie.etat().joueurs.find(j => j.moi), questions.length) : 0;
+        repriseRef.current = false;
+        const toutesRepondues = depart >= questions.length;
+
         setQuestions(questions);
-        setCurrentQuestionIndex(0);
+        setCurrentQuestionIndex(toutesRepondues ? questions.length - 1 : depart);
         setSelectedAnswer(null);
-        setShowResult(false);
+        setShowResult(toutesRepondues);
         setAnecdote(null);
         setVerdictJuste(null);
         setGains(null);
         setTimeLeft(config.tempsParQuestion);
         setSelectedTheme(themeId);
+        if (toutesRepondues) partie.terminer().catch(() => null);
     };
 
     // Épreuve : les questions du thème, dont le serveur vérifie les réponses et tient le score

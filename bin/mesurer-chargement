@@ -1,0 +1,169 @@
+#!/usr/bin/env node
+// Mesure le chargement des interactifs construits sur un téléphone en 4G simulée (#450).
+//
+// Sert public/ en local (compression brotli comme le serveur, aucun cache : première visite), ouvre chaque
+// interactif dans Chrome sans tête avec le débit, la latence et le processeur d'un téléphone (profils de Lighthouse),
+// et relève :
+//   - premier écran utile : premier titre ou bouton visible, rendu par le jeu (les pages construites n'en ont aucun
+//     avant que le jeu ait chargé son code et dessiné son accueil) ;
+//   - octets transférés à cet instant, puis une fois le réseau calme (ressources chargées à la demande comprises :
+//     moteur de jeu, niveaux) ;
+//   - premier affichage (First Contentful Paint).
+// L'API de Navinum est simulée : chaque appel reçoit une 404 (après la latence du réseau simulé, sans les nouvelles
+// tentatives qu'une API injoignable provoquerait) et un joueur invité est mis dans le stockage de la librairie. Le jeu
+// dessine donc son accueil, ou son message « aucune configuration » quand celle-ci ne vient que de l'API (quiz,
+// 7 différences). Avec --lancement, la page est ouverte avec ?nv= et le lancement répond (configuration vide : défauts
+// du manifeste), comme depuis le portail. Les ressources lourdes (RESSOURCES_URL, #485) ne sont pas comptées : elles
+// viennent à la demande, quartier par quartier.
+//
+// Usage : bin/mesurer-chargement [<id ou dossier d'interactif>…] [--profil 4g|4g-lente] [--port 8013] [--lancement]
+//                                 [--detail]
+//   --detail  liste aussi chaque fichier reçu (instant, octets transférés) sur la sortie d'erreur
+// Prérequis : Chrome installé, et `npm ci` dans tests/parties (playwright-core). Jamais en CI.
+'use strict';
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const zlib = require('zlib');
+
+const RACINE = path.resolve(__dirname, '..');
+const PUBLIC = path.join(RACINE, 'public');
+const { chromium } = require(path.join(RACINE, 'tests/parties/node_modules/playwright-core'));
+
+// Profils « mobile » de Lighthouse (DevTools) : octets par seconde, latence en ms, ralentissement du processeur
+const PROFILS = {
+    '4g': { debit: (9000 * 1024 * 0.9) / 8, envoi: (1500 * 1024 * 0.9) / 8, latence: 150, processeur: 4 },
+    '4g-lente': { debit: (1638.4 * 1024 * 0.9) / 8, envoi: (750 * 1024 * 0.9) / 8, latence: 562.5, processeur: 4 },
+};
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
+    '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
+    '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg',
+    '.ogg': 'audio/ogg' };
+const COMPRESSES = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg']);
+
+const args = process.argv.slice(2);
+const option = (nom, defaut) => {
+    const i = args.indexOf(nom);
+    if (i < 0) return defaut;
+    const v = args[i + 1];
+    args.splice(i, 2);
+    return v;
+};
+const profil = PROFILS[option('--profil', '4g')];
+const port = Number(option('--port', '8013'));
+const drapeau = (nom) => args.includes(nom) && args.splice(args.indexOf(nom), 1).length > 0;
+const detail = drapeau('--detail');
+const lancement = drapeau('--lancement');
+if (!profil) { console.error('Profil inconnu (4g ou 4g-lente)'); process.exit(2); }
+const ids = (args.length ? args : fs.readdirSync(path.join(PUBLIC, 'interactifs')))
+    .map((a) => path.basename(a.replace(/\/$/, '')))
+    .filter((id) => fs.existsSync(path.join(PUBLIC, 'interactifs', id, 'index.html')));
+
+const serveur = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://local');
+    if (url.pathname === '/config.js') {
+        const origine = `http://127.0.0.1:${port}`;
+        res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' });
+        res.end(`window.APP_CONFIG = { API_URL: "${origine}", MERCURE_PUBLIC_URL: "${origine}/.well-known/mercure", RESSOURCES_URL: "${origine}/_ressources" };`);
+        return;
+    }
+    if (lancement && url.pathname === '/api/launch/essai') {
+        // Lancement simulé : l'interactif est celui de la page qui le demande
+        const id = (new URL(req.headers.referer || 'http://local/').pathname.match(/^\/interactifs\/([0-9a-f-]{36})\//) || [])[1];
+        if (!id) { res.writeHead(404); res.end(); return; }
+        const libelle = JSON.parse(fs.readFileSync(path.join(PUBLIC, 'interactifs', id, 'navinum.json'), 'utf8')).libelle;
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ interactif: { id, libelle, version: null }, parcours: null, exposition: null, config: {},
+            visiteur: null, expiresAt: new Date(Date.now() + 3600000).toISOString(), ressources: {}, mercure: null }));
+        return;
+    }
+    if (/^\/(api|_ressources|\.well-known)\//.test(url.pathname)) {
+        res.writeHead(404, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ error: 'Banc de mesure : pas d\'API', code: 'INTROUVABLE' }));
+        return;
+    }
+    const fichier = path.normalize(path.join(PUBLIC, decodeURIComponent(url.pathname)));
+    let cible = fichier.endsWith(path.sep) ? path.join(fichier, 'index.html') : fichier;
+    if (!cible.startsWith(PUBLIC + path.sep) || !fs.existsSync(cible)) { res.writeHead(404); res.end(); return; }
+    if (fs.statSync(cible).isDirectory()) cible = path.join(cible, 'index.html');
+    const ext = path.extname(cible);
+    let corps = fs.readFileSync(cible);
+    const entetes = { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' };
+    if (COMPRESSES.has(ext) && /\bbr\b/.test(req.headers['accept-encoding'] || '')) {
+        corps = zlib.brotliCompressSync(corps, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } });
+        entetes['Content-Encoding'] = 'br';
+    }
+    res.writeHead(200, entetes);
+    res.end(corps);
+});
+
+const ECRAN = 'h1, h2, button';
+const ko = (o) => `${Math.round(o / 1024)} Ko`;
+const s = (ms) => (ms == null ? '—' : `${(ms / 1000).toFixed(1)} s`);
+
+async function mesurer(navigateur, id) {
+    const contexte = await navigateur.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+    // Joueur invité déjà identifié : sinon la librairie renvoie vers la connexion du portail
+    await contexte.addInitScript(() => localStorage.setItem('navinum.visiteur', JSON.stringify({
+        id: '00000000-0000-0000-0000-000000000001', pseudo: 'Essai', token: 'essai', mode: 'invite', anonyme: true,
+        expiresAt: new Date(Date.now() + 86400000).toISOString() })));
+    const page = await contexte.newPage();
+    const cdp = await contexte.newCDPSession(page);
+    await cdp.send('Network.enable');
+    await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: profil.latence,
+        downloadThroughput: profil.debit, uploadThroughput: profil.envoi });
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: profil.processeur });
+    let octets = 0;
+    let dernier = Date.now();
+    const enCours = new Map(); // requestId → adresse
+    const fichiers = [];
+    cdp.on('Network.requestWillBeSent', (e) => { enCours.set(e.requestId, e.request.url); dernier = Date.now(); });
+    cdp.on('Network.loadingFinished', (e) => {
+        octets += e.encodedDataLength;
+        fichiers.push({ adresse: enCours.get(e.requestId), octets: e.encodedDataLength, ms: Date.now() - debut });
+        enCours.delete(e.requestId);
+        dernier = Date.now();
+    });
+    cdp.on('Network.loadingFailed', (e) => { enCours.delete(e.requestId); dernier = Date.now(); });
+    const debut = Date.now();
+    await page.goto(`http://127.0.0.1:${port}/interactifs/${id}/${lancement ? '?nv=essai' : ''}`, { waitUntil: 'commit' });
+    let ecran = null;
+    let octetsEcran = null;
+    try {
+        // Vérifié à chaque image, instant pris dans la page (même origine que le premier affichage)
+        const poignee = await page.waitForFunction((selecteur) => {
+            const el = [...document.querySelectorAll(selecteur)].find((e) => e.checkVisibility?.() && e.innerText.trim());
+            return el ? performance.now() : null;
+        }, ECRAN, { polling: 'raf', timeout: 60000 });
+        ecran = await poignee.jsonValue();
+        octetsEcran = octets;
+    } catch { /* rien d'affiché en 60 s */ }
+    // Réseau calme : aucune requête en cours depuis 2 s (moteur et niveaux chargés à la demande compris), 90 s au plus
+    while ((enCours.size > 0 || Date.now() - dernier < 2000) && Date.now() - debut < 90000) await new Promise((r) => setTimeout(r, 200));
+    const fcp = await page.evaluate(() => performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null);
+    const texte = ecran == null ? '' : await page.evaluate((selecteur) => [...document.querySelectorAll(selecteur)]
+        .find((e) => e.checkVisibility?.() && e.innerText.trim())?.innerText.trim().split('\n')[0].slice(0, 30) ?? '', ECRAN);
+    await contexte.close();
+    return { id, fcp, ecran, octetsEcran, octets, texte, fichiers };
+}
+
+(async () => {
+    await new Promise((r) => serveur.listen(port, '127.0.0.1', r));
+    const navigateur = await chromium.launch({ channel: 'chrome', headless: true });
+    try {
+        console.log('| Interactif | Premier affichage | Premier écran utile | Transféré au premier écran | Transféré, réseau calme | Premier texte vu |');
+        console.log('|---|---|---|---|---|---|');
+        for (const id of ids) {
+            const manifeste = JSON.parse(fs.readFileSync(path.join(PUBLIC, 'interactifs', id, 'navinum.json'), 'utf8'));
+            const m = await mesurer(navigateur, id);
+            if (detail) {
+                for (const f of m.fichiers) console.error(`  ${manifeste.libelle} ${s(f.ms)} ${ko(f.octets)} ${f.adresse.replace(/^https?:\/\/[^/]+/, '')}`);
+            }
+            console.log(`| ${manifeste.libelle} | ${s(m.fcp)} | ${s(m.ecran)} | ${m.octetsEcran == null ? '—' : ko(m.octetsEcran)} | ${ko(m.octets)} | ${m.texte} |`);
+        }
+    } finally {
+        await navigateur.close();
+        serveur.close();
+    }
+})().catch((e) => { console.error(e); process.exit(1); });

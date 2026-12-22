@@ -12,6 +12,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -252,7 +253,35 @@ final class AccueilController extends AbstractController
     #[Route('/profil', name: 'portail_profil', methods: ['GET'])]
     public function profil(): Response
     {
-        return $this->render('portail/profil.html.twig', ['index' => []]);
+        return $this->render('portail/profil.html.twig', ['index' => [], 'dans_jeu' => false]);
+    }
+
+    /**
+     * « Mon profil » ouvert depuis un interactif (#542) : la popin de la librairie l'affiche dans une iframe. Sans
+     * en-tête du portail ni bloc « Mes données ». Le joueur est celui du jeu, envoyé par postMessage depuis l'origine
+     * des interactifs seulement (`assets/portail/navinum.js`, joueurDuJeu), gardé en mémoire. Seule page du site que
+     * le sous-domaine des interactifs peut encadrer (`frame-ancestors` ici ; le Caddyfile n'y pose pas
+     * `X-Frame-Options: SAMEORIGIN`).
+     */
+    #[Route('/profil/jeu', name: 'portail_profil_jeu', methods: ['GET'])]
+    public function profilDansUnJeu(#[Autowire('%env(INTERACTIFS_URL)%')] string $interactifsUrl): Response
+    {
+        $origine = self::origine($interactifsUrl);
+        $reponse = $this->render('portail/profil.html.twig', ['index' => [], 'dans_jeu' => true, 'origine_jeu' => $origine]);
+        $reponse->headers->set('Content-Security-Policy', "frame-ancestors 'self'".('' !== $origine ? ' '.$origine : ''));
+
+        return $reponse;
+    }
+
+    /** Origine (schéma, hôte, port) d'une adresse, ou '' si elle n'en a pas. */
+    private static function origine(string $adresse): string
+    {
+        $parties = parse_url($adresse);
+        if (!\is_array($parties) || !isset($parties['scheme'], $parties['host']) || !\in_array($parties['scheme'], ['http', 'https'], true)) {
+            return '';
+        }
+
+        return $parties['scheme'].'://'.$parties['host'].(isset($parties['port']) ? ':'.$parties['port'] : '');
     }
 
     /**

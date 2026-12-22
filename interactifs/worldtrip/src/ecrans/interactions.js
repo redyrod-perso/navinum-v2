@@ -231,7 +231,7 @@ function onglets(liste) {
  * `voirSurLaCarte(page)` : une fonction qui ferme le carnet et ouvre la carte, ou null (pas de carte pour cette page).
  * Commence par la première page découverte (sinon la première).
  */
-function pagesMonuments(monuments, voirSurLaCarte, fermer) {
+export function pagesMonuments(monuments, voirSurLaCarte, fermer) {
     const { pages, faites, total } = monuments;
     let rang = Math.max(0, pages.findIndex((p) => p.decouvert));
     const page = el('article', { class: 'wt-monument', 'aria-live': 'polite' });
@@ -244,7 +244,8 @@ function pagesMonuments(monuments, voirSurLaCarte, fermer) {
         const m = p.monument;
         const voir = p.decouvert ? voirSurLaCarte(p) : null;
         compteur.textContent = `${rang + 1}/${pages.length}`;
-        page.replaceChildren(
+        // replaceChildren() écrirait « null » pour un enfant absent (#543) : on ne garde que les nœuds présents
+        page.replaceChildren(...[
             el('p', { class: 'wt-monument__lieu nv-petit' }, `${m.lieuNom} · ${p.decouvert ? 'découvert' : 'à découvrir'}`),
             el('h3', { class: 'wt-monument__nom' }, m.nom),
             ...(p.decouvert
@@ -255,7 +256,7 @@ function pagesMonuments(monuments, voirSurLaCarte, fermer) {
                 : [el('p', { class: 'nv-doux' }, `Approchez-vous de ce lieu (${m.lieuNom}${pages.some((x) => x.titre !== p.titre) ? `, ${p.titre}` : ''}) : sa page entrera dans votre carnet.`)]),
             el('p', { class: 'wt-monument__medaille nv-petit' }, texteMedaille(faites, total)),
             voir ? el('button', { type: 'button', class: 'nv-bouton wt-monument__voir', onclick: () => { fermer(); voir(); } }, 'Voir sur la carte') : null,
-        );
+        ].filter(Boolean));
     }
     montrer(rang);
     return [

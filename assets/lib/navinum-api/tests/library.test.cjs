@@ -12,6 +12,46 @@ const path = require('node:path');
 
 const NavinumAPI = require(path.join(__dirname, '..', 'dist', 'navinum-api.js'));
 
+// Verrous « un seul onglet » (#506) : les Web Locks de Node (Node 24, absents de Node 22 utilisé par la CI) sont
+// communs à tout le processus. Retirés ici ; les tests qui les vérifient passent un double (`fauxVerrous`).
+if (globalThis.navigator) Object.defineProperty(globalThis.navigator, 'locks', { value: undefined, configurable: true });
+
+/**
+ * Web Locks simulés (`navigator.locks`) : verrous exclusifs, `ifAvailable`, `steal` (la demande de la page qui tenait
+ * le verrou est rejetée par une AbortError, comme dans le navigateur) et `query()`. Un double par « navigateur ».
+ */
+function fauxVerrous() {
+    const tenus = new Map(); // nom → jeton de la demande qui tient le verrou
+    return {
+        request(nom, options, rappel) {
+            return new Promise((resolve, reject) => {
+                const actuel = tenus.get(nom);
+                if (actuel && options.ifAvailable) {
+                    Promise.resolve().then(() => rappel(null)).then(resolve, reject);
+                    return;
+                }
+                if (actuel && !options.steal) {
+                    reject(new Error('fauxVerrous : attente d’un verrou tenu non simulée'));
+                    return;
+                }
+                if (actuel) {
+                    tenus.delete(nom);
+                    actuel.rejeter(Object.assign(new Error('Verrou pris par une autre page'), { name: 'AbortError' }));
+                }
+                const jeton = { rejeter: reject };
+                tenus.set(nom, jeton);
+                const rendre = () => { if (tenus.get(nom) === jeton) tenus.delete(nom); };
+                Promise.resolve()
+                    .then(() => rappel({ name: nom, mode: 'exclusive' }))
+                    .then((v) => { rendre(); resolve(v); }, (e) => { rendre(); reject(e); });
+            });
+        },
+        async query() {
+            return { held: [...tenus.keys()].map((name) => ({ name, mode: 'exclusive' })), pending: [] };
+        },
+    };
+}
+
 // --- Doubles de test ---------------------------------------------------------------------------
 
 /** fetch simulé : routes "METHODE chemin" → { status, body, contentType } ou fonction(requête). */
@@ -1747,6 +1787,43 @@ test('configuration.charger : lancement, sinon configuration de Navinum, sinon d
     await assert.rejects(makeApi({}).configuration.charger({ manifeste: url, jeton: null }));
 });
 
+test('configuration.charger : manifeste et lancement demandés ensemble, sans attendre l’un pour l’autre (#450)', async () => {
+    const manifeste = { id: 'q1', configSchema: { type: 'object', properties: { duree: { default: 20 } } } };
+    const url = 'http://navinum.test/interactifs/q1/navinum.json';
+    // Chaque réponse attend que l'autre requête soit partie : en série, charger() ne finirait jamais
+    const parties = new Set();
+    let tousPartis;
+    const ensemble = new Promise((r) => { tousPartis = r; });
+    const attendreLAutre = async (nom, reponse) => {
+        parties.add(nom);
+        if (parties.size === 2) tousPartis();
+        await Promise.race([ensemble, new Promise((_, ko) => setTimeout(() => ko(new Error(`${nom} attendu seul`)), 500))]);
+        return reponse;
+    };
+    const api = makeApi({
+        'GET /interactifs/q1/navinum.json': () => attendreLAutre('manifeste', { status: 200, body: manifeste }),
+        'GET /api/launch/abc': () => attendreLAutre('lancement', { status: 200, body: { interactif: { id: 'q1' }, config: { duree: 45 }, visiteur: null } }),
+    });
+    const resultat = await api.configuration.charger({ manifeste: url, jeton: 'abc' });
+    assert.equal(resultat.source, 'lancement');
+    assert.deepEqual(resultat.config, { duree: 45 });
+    assert.deepEqual(resultat.defaults, { duree: 20 });
+
+    // Lancement refusé, manifeste lu : l'erreur du lancement remonte (jamais de rejet non traité)
+    const refuse = makeApi({
+        'GET /interactifs/q1/navinum.json': { status: 200, body: manifeste },
+        'GET /api/launch/abc': { status: 410, body: { error: 'Lancement expiré', code: 'LANCEMENT_EXPIRE' } },
+    });
+    await assert.rejects(refuse.configuration.charger({ manifeste: url, jeton: 'abc' }), (e) => e.status === 410);
+
+    // Manifeste introuvable, lancement valide : configuration du lancement, sans défauts
+    const sansManifeste = makeApi({ 'GET /api/launch/abc': { status: 200, body: { interactif: { id: 'q1' }, config: { duree: 45 }, visiteur: null } } });
+    const r = await sansManifeste.configuration.charger({ manifeste: url, jeton: 'abc' });
+    assert.equal(r.source, 'lancement');
+    assert.deepEqual(r.config, { duree: 45 });
+    assert.equal(r.manifest, null);
+});
+
 // --- Épreuve partagée (ex. zones à trouver ensemble, #100) -----------------------------------
 
 test('multijoueur, épreuve partagée : le serveur décide, l’échéance est demandée automatiquement', async () => {
@@ -1942,6 +2019,99 @@ test('coins : l’avatar dessiné du joueur ; le score d’un jeu solo est reten
     bandeau.score(10);
     assert.equal(vue.dernier().gains.xp, 0, 'un envol ne se rejoue pas au rendu suivant');
     bandeau.masquer();
+});
+
+test('coins : « Mon profil » ouvre une popin au-dessus du jeu, qui reçoit le joueur et renvoie le profil modifié (#542)', async () => {
+    const api = connecter(makeApi({ 'GET /api/visiteur/moi/progression': { status: 200, body: { totalXp: 0, medailles: 0, xpParTypologie: [] } } }), 'Léa');
+    api.auth.joueurCourant.appareil = 'secret-appareil';
+    api.auth.joueurCourant.rattache = true; // champ de la page du jeu : pas envoyé
+    // Fenêtre du jeu (reçoit les messages) et fenêtre de la page du profil chargée dans la popin
+    const ecouteurs = [];
+    const fenetre = {
+        addEventListener: (type, f) => { if (type === 'message') ecouteurs.push(f); },
+        removeEventListener: (type, f) => { const i = ecouteurs.indexOf(f); if (i >= 0) ecouteurs.splice(i, 1); },
+    };
+    const envoyes = [];
+    const cadre = { postMessage: (message, origine) => envoyes.push({ message, origine }) };
+    const message = (data, { source = cadre, origin = 'http://navinum.test' } = {}) => ecouteurs.forEach(f => f({ data, source, origin }));
+    const rendus = [];
+    let commandes;
+    const fabrique = (opts) => {
+        commandes = opts;
+        return {
+            rendre: (etat) => rendus.push(etat),
+            detruire: () => {},
+            fenetreProfil: () => (rendus[rendus.length - 1]?.profilOuvert ? cadre : null),
+        };
+    };
+    const dernier = () => rendus[rendus.length - 1];
+    const bandeau = new NavinumAPI.Bandeau(api, { vue: fabrique, fenetre });
+    bandeau.afficher({ document: null });
+    await flush(); await flush();
+    assert.equal(dernier().urlProfilJeu, 'http://navinum.test/profil/jeu', 'la page du profil faite pour un jeu');
+    assert.equal(dernier().profilOuvert, false);
+
+    message({ type: 'navinum:profil-pret' });
+    assert.equal(envoyes.length, 0, 'popin fermée : aucun joueur envoyé');
+
+    commandes.panneau(true);
+    commandes.profil(true);
+    assert.deepEqual([dernier().profilOuvert, dernier().panneauOuvert], [true, false], 'popin ouverte, panneau refermé');
+
+    message({ type: 'navinum:profil-pret' }, { origin: 'http://interactif.navinum.test' });
+    message({ type: 'navinum:profil-pret' }, { source: {} });
+    assert.equal(envoyes.length, 0, 'autre origine ou autre fenêtre : ignorés');
+
+    message({ type: 'navinum:profil-pret' });
+    assert.equal(envoyes.length, 1);
+    assert.equal(envoyes[0].origine, 'http://navinum.test', 'envoyé pour l’origine du site Navinum seulement');
+    assert.equal(envoyes[0].message.type, 'navinum:profil-joueur');
+    assert.deepEqual(Object.keys(envoyes[0].message.joueur).sort(), ['anonyme', 'appareil', 'expiresAt', 'id', 'pseudo', 'token']);
+    assert.equal(envoyes[0].message.joueur.token, 'nvv2.Léa');
+
+    const reglages = { v: 1, visage: 'rond', peau: 'brune', coupe: 'boucles', cheveux: 'roux', yeux: 'rieurs', bouche: 'rire', accessoire: 'lunettes', tenue: 'vert', fond: 'menthe' };
+    message({ type: 'navinum:profil-modifie', profil: { pseudo: 'Lou', avatar: null, avatarReglages: reglages } }, { origin: 'http://ailleurs.test' });
+    assert.equal(api.auth.joueur().pseudo, 'Léa', 'profil d’une autre origine ignoré');
+    message({ type: 'navinum:profil-modifie', profil: { pseudo: 42 } });
+    assert.equal(api.auth.joueur().pseudo, 'Léa', 'profil mal formé ignoré');
+    message({ type: 'navinum:profil-modifie', profil: { pseudo: 'Lou', avatar: null, avatarReglages: reglages } });
+    assert.equal(api.auth.joueur().pseudo, 'Lou', 'profil reporté sur le joueur du jeu');
+    assert.equal(api.auth.joueur().token, 'nvv2.Léa', 'même session');
+    assert.deepEqual([dernier().pseudo, dernier().avatar], ['Lou', reglages], 'coins redessinés');
+    assert.equal(dernier().profilOuvert, true, 'la popin reste ouverte');
+
+    commandes.profil(false);
+    assert.equal(dernier().profilOuvert, false, 'bouton Fermer ou Échap : le jeu reprend');
+    message({ type: 'navinum:profil-pret' });
+    assert.equal(envoyes.length, 1, 'popin fermée : plus rien envoyé');
+
+    commandes.profil(true);
+    api.auth.joueurCourant = null;
+    api.auth.notifier(null);
+    assert.equal(dernier().profilOuvert, false, 'plus de joueur : popin fermée');
+    commandes.profil(true);
+    assert.equal(dernier().profilOuvert, false, 'sans joueur, elle ne s’ouvre pas');
+
+    bandeau.masquer();
+    assert.equal(ecouteurs.length, 0, 'plus aucune écoute une fois masqué');
+});
+
+test('auth : appliquerProfil reporte un profil déjà enregistré, sans appel réseau, et prévient les écouteurs', async () => {
+    const api = connecter(makeApi({}), 'Léa');
+    const vus = [];
+    api.auth.onChange(j => vus.push(j && j.pseudo));
+    assert.equal(api.auth.appliquerProfil({ pseudo: 'Léa' }), null, 'rien de changé');
+    assert.equal(api.auth.appliquerProfil({ pseudo: '  ' }), null, 'pseudo vide refusé');
+    assert.equal(api.auth.appliquerProfil({ pseudo: 'Lou', avatarReglages: [1] }), null, 'réglages mal formés refusés');
+    assert.equal(api.auth.appliquerProfil({ pseudo: 'Lou', avatar: 3 }), null, 'avatar mal formé refusé');
+    const joueur = api.auth.appliquerProfil({ pseudo: 'Lou', avatar: 'etoile' });
+    assert.deepEqual([joueur.pseudo, joueur.avatar, joueur.token], ['Lou', 'etoile', 'nvv2.Léa']);
+    assert.deepEqual(vus, ['Lou']);
+    assert.equal(JSON.parse(api.config.storage.getItem('navinum.visiteur')).pseudo, 'Lou', 'conservé sur l’appareil');
+    assert.equal(global.fetch.calls.length, 0, 'aucun appel réseau');
+    api.auth.joueurCourant = null;
+    api.config.storage.removeItem('navinum.visiteur');
+    assert.equal(api.auth.appliquerProfil({ pseudo: 'Lou' }), null, 'sans joueur : ignoré');
 });
 
 test('bandeau : chaque nouvelle médaille est célébrée, une à la fois, illustration en adresse absolue', async () => {
@@ -2576,6 +2746,42 @@ function serveurRetour() {
     return { etat, routes, code, id };
 }
 
+test('entrée en partie (#480) : le créateur qui recharge sa page retrouve sa salle d’attente par entree.demarrer()', async () => {
+    const fenetre = fenetreSimulee();
+    global.window = fenetre;
+    try {
+        const { etat, routes, code } = serveurRetour();
+        const stockage = memoryStorage();
+        const api = connecter(makeApi(routes, { storage: stockage }), 'Léa');
+        const entree = api.multijoueur.entree(api.multijoueur.partie({ interactif: 'i-7' }), { adresse: 'https://jeux.test/i/' });
+        await entree.creer();
+        assert.equal(entree.modele().ecran, 'salle');
+        fenetre.declencher('pagehide'); // rechargement : départ « pour revenir », salle gardée sur l'appareil
+        await flush();
+        entree.detruire();
+
+        // Nouvelle page, sans lien partagé : retour dans la salle d'attente, même code, toujours créatrice
+        global.window = fenetreSimulee();
+        const api2 = connecter(makeApi(routes, { storage: stockage }), 'Léa');
+        const entree2 = api2.multijoueur.entree(api2.multijoueur.partie({ interactif: 'i-7' }), { adresse: 'https://jeux.test/i/' });
+        assert.equal(await entree2.demarrer(), true);
+        assert.deepEqual(etat.retours.at(-1), { playerName: 'Léa', interactif: 'i-7', reprendre: true });
+        const m = entree2.modele();
+        assert.deepEqual([m.ecran, m.code, m.createur], ['salle', code, true]);
+        entree2.detruire();
+
+        // Salle disparue entre-temps : rien à reprendre, l'accueil reste proposé (et la reprise est effacée)
+        etat.refus = 'SESSION_INTROUVABLE';
+        const api3 = connecter(makeApi(routes, { storage: stockage }), 'Léa');
+        const entree3 = api3.multijoueur.entree(api3.multijoueur.partie({ interactif: 'i-7' }), { adresse: 'https://jeux.test/i/' });
+        assert.equal(await entree3.demarrer(), false);
+        assert.equal(entree3.modele().ecran, 'choix');
+        entree3.detruire();
+    } finally {
+        delete global.window;
+    }
+});
+
 test('multijoueur (#276) : page rechargée en pleine partie, le joueur reprend sa place (rang, libellé) ; quitter() efface tout', async () => {
     const fenetre = fenetreSimulee();
     global.window = fenetre;
@@ -2674,6 +2880,144 @@ test('multijoueur (#276) : rien à reprendre → null (délai passé, refus du s
     assert.equal(stockage.getItem('navinum.partie'), null);
 });
 
+test('multijoueur (#506) : même joueur dans un second onglet : JEU_OUVERT_AILLEURS, sans appel ; libre après la sortie', async () => {
+    const { etat, routes, code } = serveurRetour();
+    const stockage = memoryStorage(); // même navigateur : même stockage, mêmes verrous
+    const verrous = fauxVerrous();
+    const tenus = async () => (await verrous.query()).held.filter((v) => v.name.startsWith('navinum:partie:')).map((v) => v.name);
+    const onglet = () => connecter(makeApi(routes, { storage: stockage, verrous }), 'Léa').multijoueur.partie({ interactif: 'i-7' });
+
+    // Premier onglet : dans la partie, il tient le verrou de ce jeu et de ce joueur
+    const premier = onglet();
+    // Deux entrées en même temps dans la même page (double appui) : pas de JEU_OUVERT_AILLEURS contre elle-même
+    await Promise.all([premier.creer('Léa'), premier.creer('Léa')]);
+    assert.equal(premier.etat().etape, 'lobby');
+    assert.deepEqual(await tenus(), ['navinum:partie:i-7:v-Léa']);
+
+    // Second onglet, même joueur : ni reprise, ni entrée par le code, ni création ; aucun appel au serveur
+    const second = onglet();
+    const ouvert = (e) => e.code === 'JEU_OUVERT_AILLEURS' && /autre onglet/.test(e.message);
+    assert.equal(await second.reprendre(), null, 'reprise : null, et l’état le dit (#540)');
+    assert.equal(second.etat().ailleurs, true);
+    await assert.rejects(second.rejoindreParCode(code, 'Léa'), ouvert);
+    await assert.rejects(second.creer('Léa'), ouvert);
+    assert.equal(etat.retours.length, 0, 'aucun join envoyé');
+    assert.equal(second.etat().etape, 'hors');
+    assert.notEqual(stockage.getItem('navinum.partie'), null, 'la reprise reste au premier onglet');
+
+    // Un autre joueur du même navigateur n'est pas gêné (verrou propre au visiteur)
+    const tom = connecter(makeApi(routes, { storage: memoryStorage(), verrous }), 'Tom').multijoueur.partie({ interactif: 'i-7' });
+    await tom.rejoindreParCode(code, 'Tom');
+    assert.equal(tom.etat().etape, 'lobby');
+    await tom.quitter();
+
+    // Le premier onglet quitte : le second peut entrer à son tour
+    await premier.quitter();
+    assert.deepEqual(await tenus(), []);
+    await second.rejoindreParCode(code, 'Léa');
+    assert.equal(second.etat().etape, 'lobby');
+    assert.deepEqual(await tenus(), ['navinum:partie:i-7:v-Léa']);
+    await second.quitter();
+
+    // Entrée refusée par le serveur : le verrou est rendu tout de suite
+    etat.refus = 'PARTIE_EN_COURS';
+    await assert.rejects(onglet().rejoindreParCode(code, 'Léa'), (e) => e.code === 'PARTIE_EN_COURS');
+    assert.deepEqual(await tenus(), []);
+    etat.refus = null;
+
+    // Sans Web Locks, ou Web Locks refusés (cadre isolé) : rien n'est vérifié, l'entrée se fait comme avant
+    const refuses = { request: () => Promise.reject(Object.assign(new Error('refusé'), { name: 'SecurityError' })) };
+    for (const v of [null, refuses]) {
+        const p = connecter(makeApi(routes, { storage: memoryStorage(), verrous: v }), 'Léa').multijoueur.partie({ interactif: 'i-7' });
+        await p.rejoindreParCode(code, 'Léa');
+        assert.equal(p.etat().etape, 'lobby');
+        await p.quitter();
+    }
+});
+
+test('multijoueur (#540) : un seul onglet actif ; écran « ailleurs », « Jouer dans cet onglet » prend la main, l’autre se retire', async () => {
+    const { etat, routes, code } = serveurRetour();
+    const stockage = memoryStorage(); // même navigateur : même stockage, mêmes verrous
+    const verrous = fauxVerrous();
+    const tenus = async () => (await verrous.query()).held.filter((v) => v.name.startsWith('navinum:partie:')).map((v) => v.name);
+    const onglet = () => {
+        const api = connecter(makeApi(routes, { storage: stockage, verrous }), 'Léa');
+        return { api, partie: api.multijoueur.partie({ interactif: 'i-7' }) };
+    };
+
+    // Premier onglet en pleine partie
+    const a = onglet();
+    await a.partie.creer('Léa');
+    etat.session.status = 'playing';
+    await a.partie.reprendre();
+    const etapesA = [];
+    a.partie.onChange((e) => etapesA.push([e.etape, e.ailleurs]));
+
+    // Second onglet, ouvert plus de 15 s après la dernière activité notée : il n'affiche pas « Une partie t'attend »
+    // (dont « Nouvelle partie » quitterait la partie jouée dans le premier) mais l'écran « ailleurs »
+    const garde = JSON.parse(stockage.getItem('navinum.partie'));
+    stockage.setItem('navinum.partie', JSON.stringify({ ...garde, vu: Date.now() - 25_000 }));
+    const b = onglet();
+    const entreeB = b.api.multijoueur.entree(b.partie, { jeu: 'Jeu test' });
+    assert.equal(await b.partie.reprendre(), null);
+    assert.equal(etat.retours.length, 0, 'aucun appel du second onglet');
+    assert.equal(b.partie.ouverteAilleurs(), true);
+    assert.equal(b.partie.etat().ailleurs, true);
+    assert.equal(b.partie.repriseEnAttente(), null);
+    assert.deepEqual([entreeB.modele().ecran, entreeB.modele().erreur], ['ailleurs', null]);
+    // Créer depuis cet onglet : refusé, l'écran reste « ailleurs », sans message en double
+    await entreeB.creer();
+    assert.deepEqual([entreeB.modele().ecran, entreeB.modele().erreur], ['ailleurs', null]);
+    // « Nouvelle partie » demandée par le portail (?nvnouvelle=1) : la partie du premier onglet n'est pas quittée
+    await assert.rejects(b.partie.abandonnerReprise(), (e) => e.code === 'JEU_OUVERT_AILLEURS');
+    b.api.multijoueur.nouvellePartieDemandee = () => true;
+    assert.equal(await b.partie.reprendre(), null, '?nvnouvelle=1 : pas d’erreur bloquante');
+    assert.equal(b.partie.ouverteAilleurs(), true);
+    assert.equal(etat.departs.length, 0, 'aucun départ envoyé');
+    assert.notEqual(stockage.getItem('navinum.partie'), null);
+
+    // « Jouer dans cet onglet » : le second prend la main et revient à sa place ; le premier se retire, sans départ
+    const retours = etat.retours.length;
+    await entreeB.jouerIci();
+    assert.equal(b.partie.etat().etape, 'en_cours');
+    assert.equal(b.partie.ouverteAilleurs(), false);
+    assert.equal(entreeB.modele().ecran, null, 'le jeu affiche la partie');
+    assert.deepEqual(etat.retours.slice(retours), [{ playerName: 'Léa', interactif: 'i-7', reprendre: true }]);
+    await flush();
+    assert.deepEqual(etapesA.at(-1), ['hors', true], 'le premier onglet se retire');
+    assert.equal(a.partie.ouverteAilleurs(), true);
+    assert.equal(etat.departs.length, 0, 'le joueur reste dans la partie (il y joue dans le second onglet)');
+    assert.notEqual(stockage.getItem('navinum.partie'), null, 'reprise gardée');
+    assert.deepEqual(await tenus(), ['navinum:partie:i-7:v-Léa']);
+    const entreeA = a.api.multijoueur.entree(a.partie, { jeu: 'Jeu test' });
+    assert.equal(entreeA.modele().ecran, 'ailleurs');
+
+    // Et inversement : le premier reprend la main, le second se retire et sa page est rechargée (option par défaut)
+    const fenetre = fenetreSimulee();
+    let recharges = 0;
+    fenetre.location.reload = () => { recharges += 1; };
+    global.window = fenetre;
+    try {
+        await entreeA.jouerIci();
+        await flush();
+    } finally {
+        delete global.window;
+    }
+    assert.equal(recharges, 1, 'page du second onglet rechargée');
+    assert.equal(a.partie.etat().etape, 'en_cours');
+    assert.deepEqual([b.partie.etat().etape, b.partie.ouverteAilleurs(), entreeB.modele().ecran], ['hors', true, 'ailleurs']);
+    assert.deepEqual(await tenus(), ['navinum:partie:i-7:v-Léa']);
+
+    // Le premier quitte vraiment : « Jouer dans cet onglet » sans partie à reprendre mène au choix
+    await a.partie.quitter();
+    assert.equal(etat.departs.length, 1);
+    await entreeB.jouerIci();
+    assert.deepEqual([b.partie.etat().etape, b.partie.ouverteAilleurs(), entreeB.modele().ecran], ['hors', false, 'choix']);
+    assert.deepEqual(await tenus(), []);
+    entreeA.detruire();
+    entreeB.detruire();
+});
+
 test('multijoueur (#532) : reprise liée au visiteur, expirée sans pagehide (dernière activité), effacée à la déconnexion', async () => {
     const { etat, routes, code } = serveurRetour();
     const stockage = memoryStorage();
@@ -2704,9 +3048,9 @@ test('multijoueur (#532) : reprise liée au visiteur, expirée sans pagehide (de
     assert.equal(await reprendre(connecter(makeApi(routes, { storage: stockage }), 'Léa')), null, 'reprise sans date (avant #532)');
     assert.equal(etat.retours.length, 0);
 
-    // Activité récente : reprise
+    // Activité récente : reprise (au-delà du délai d'inactivité de #540, sur le choix du joueur)
     garder({ vu: Date.now() - 30_000 });
-    assert.ok(await reprendre(connecter(makeApi(routes, { storage: stockage }), 'Léa')));
+    assert.ok(await connecter(makeApi(routes, { storage: stockage }), 'Léa').multijoueur.partie({ interactif: 'i-7' }).reprendre({ forcer: true }));
 
     // Déconnexion et « ce n'est pas moi » : la partie est oubliée avec le joueur
     for (const sortie of ['deconnecter', 'oublier']) {
@@ -2714,6 +3058,165 @@ test('multijoueur (#532) : reprise liée au visiteur, expirée sans pagehide (de
         const api = connecter(makeApi({ ...routes, 'POST /api/visiteur/deconnexion': () => ({ status: 204, body: null }) }, { storage: stockage }), 'Léa');
         await api.auth[sortie]();
         assert.equal(stockage.getItem('navinum.partie'), null, sortie);
+    }
+});
+
+// --- Reprendre ou Nouvelle partie, délai d'inactivité (#540) -------------------------------------
+
+/** Partie en cours gardée sur l'appareil, quittée il y a `il` ms (départ noté par pagehide). */
+function partieGardee(stockage, code, il, extra = {}) {
+    stockage.setItem('navinum.partie', JSON.stringify({ code, nom: 'Léa', interactif: 'i-7', visiteur: 'v-Léa', delai: 90, vu: Date.now() - il, parti: Date.now() - il, ...extra }));
+}
+
+test('multijoueur (#540) : au-delà du délai d’inactivité, pas de reprise silencieuse ; l’entrée propose Reprendre', async () => {
+    const { etat, routes, code, id } = serveurRetour();
+    const stockage = memoryStorage();
+    etat.session = { id, code, interactif: 'i-7', status: 'playing', retour: { delai: 90 }, players: [{ name: 'Léa', score: 3, parti: true }, { name: 'Bob', score: 2 }] };
+
+    // Rechargement (quitté il y a 3 s) : retour silencieux, comme avant
+    partieGardee(stockage, code, 3_000);
+    const recharge = connecter(makeApi(routes, { storage: stockage }), 'Léa').multijoueur.partie({ interactif: 'i-7' });
+    assert.equal((await recharge.reprendre()).etape, 'en_cours');
+    assert.equal(recharge.repriseEnAttente(), null, 'rien à proposer : déjà dans la partie');
+    await recharge.quitter();
+
+    // Retour au bout d'une minute : null, aucun appel, la partie reste gardée et l'entrée propose le choix
+    etat.retours.length = 0;
+    partieGardee(stockage, code, 60_000);
+    const api = connecter(makeApi(routes, { storage: stockage }), 'Léa');
+    const partie = api.multijoueur.partie({ interactif: 'i-7' });
+    const changements = [];
+    partie.onChange((e) => changements.push(e.etape));
+    assert.equal(await partie.reprendre(), null, 'pas de reprise en silence');
+    assert.equal(etat.retours.length, 0);
+    assert.notEqual(stockage.getItem('navinum.partie'), null, 'gardée pour « Reprendre »');
+    const attente = partie.repriseEnAttente();
+    assert.equal(attente.code, code);
+    assert.ok(attente.depuis >= 60_000);
+    assert.equal(changements.length, 0);
+
+    const entree = api.multijoueur.entree(partie, { jeu: 'Jeu test' });
+    const m = entree.modele();
+    assert.deepEqual([m.ecran, m.code, m.depuis], ['reprise', code, 'il y a 1 min']);
+
+    // « Reprendre » : retour à sa place, même après le délai d'inactivité
+    await entree.reprendre();
+    assert.deepEqual(etat.retours.at(-1), { playerName: 'Léa', interactif: 'i-7', reprendre: true });
+    assert.equal(partie.etat().etape, 'en_cours');
+    assert.equal(entree.modele().ecran, null, 'le jeu affiche la partie');
+    entree.detruire();
+    await partie.quitter();
+});
+
+test('multijoueur (#540) : « Nouvelle partie » quitte proprement l’ancienne et mène au choix ; reprise refusée → choix et message', async () => {
+    const { etat, routes, code, id } = serveurRetour();
+    const stockage = memoryStorage();
+    etat.session = { id, code, interactif: 'i-7', status: 'playing', retour: { delai: 90 }, players: [{ name: 'Léa', score: 3, parti: true }, { name: 'Bob', score: 2 }] };
+    partieGardee(stockage, code, 60_000);
+    const api = connecter(makeApi(routes, { storage: stockage }), 'Léa');
+    const partie = api.multijoueur.partie({ interactif: 'i-7' });
+    const changements = [];
+    partie.onChange((e) => changements.push(e.etape));
+    await partie.reprendre();
+    const entree = api.multijoueur.entree(partie, { seul: true, seulChoisi: () => null });
+    assert.equal(entree.modele().ecran, 'reprise');
+
+    await entree.nouvellePartie();
+    assert.deepEqual(etat.retours.at(-1), { playerName: 'Léa', interactif: 'i-7', reprendre: true }, 'place reprise côté serveur…');
+    assert.deepEqual(etat.departs.at(-1), { playerName: 'Léa' }, '…puis départ définitif');
+    assert.equal(stockage.getItem('navinum.partie'), null);
+    assert.deepEqual(changements, [], 'la page n’entre pas dans l’ancienne partie');
+    const m = entree.modele();
+    assert.deepEqual([m.ecran, m.seul, m.erreur], ['choix', true, null]);
+    assert.equal(partie.repriseEnAttente(), null);
+
+    // Ancienne partie finie entre-temps : « Reprendre » revient au choix avec un message
+    partieGardee(stockage, code, 60_000);
+    const autre = api.multijoueur.partie({ interactif: 'i-7' });
+    await autre.reprendre();
+    const entree2 = api.multijoueur.entree(autre);
+    etat.refus = 'SESSION_INTROUVABLE';
+    await entree2.reprendre();
+    const m2 = entree2.modele();
+    assert.equal(m2.ecran, 'choix');
+    assert.match(m2.erreur, /plus disponible/);
+    assert.equal(stockage.getItem('navinum.partie'), null);
+
+    // Ancienne partie introuvable pendant « Nouvelle partie » : oubliée sans erreur
+    partieGardee(stockage, code, 60_000);
+    const troisieme = api.multijoueur.partie({ interactif: 'i-7' });
+    await troisieme.reprendre();
+    await troisieme.abandonnerReprise();
+    assert.equal(stockage.getItem('navinum.partie'), null);
+    entree.detruire();
+    entree2.detruire();
+});
+
+test('multijoueur (#540) : délai d’inactivité réglable (manifeste, option) ; reprise d’un autre interactif jamais proposée', async () => {
+    const { etat, routes, code, id } = serveurRetour();
+    const stockage = memoryStorage();
+    etat.session = { id, code, interactif: 'i-7', status: 'playing', retour: { delai: 900 }, players: [{ name: 'Léa', score: 3, parti: true }] };
+    const api = () => connecter(makeApi(routes, { storage: stockage }), 'Léa');
+
+    // x-navinum.retour.inactivite = 900 : silencieux pendant tout le délai de retour (missions solo)
+    partieGardee(stockage, code, 300_000, { delai: 900 });
+    const longue = api();
+    longue.configuration.manifest = { id: 'i-7', configSchema: { 'x-navinum': { retour: { delai: 900, inactivite: 900 } } } };
+    assert.ok(await longue.multijoueur.partie({ interactif: 'i-7' }).reprendre(), 'reprise silencieuse');
+
+    // Option inactivite: 0 : jamais en silence
+    partieGardee(stockage, code, 1_000);
+    const jamais = api().multijoueur.partie({ interactif: 'i-7', inactivite: 0 });
+    assert.equal(await jamais.reprendre(), null);
+    assert.ok(jamais.repriseEnAttente());
+
+    // Valeur invalide : 15 s par défaut
+    partieGardee(stockage, code, 20_000);
+    const invalide = api();
+    invalide.configuration.manifest = { id: 'i-7', configSchema: { 'x-navinum': { retour: { inactivite: 'beaucoup' } } } };
+    assert.equal(await invalide.multijoueur.partie({ interactif: 'i-7' }).reprendre(), null);
+
+    // Partie d'un autre interactif : ni reprise ni proposition
+    partieGardee(stockage, code, 60_000);
+    const ailleurs = api().multijoueur.partie({ interactif: 'autre' });
+    assert.equal(await ailleurs.reprendre(), null);
+    assert.equal(ailleurs.repriseEnAttente(), null);
+    await ailleurs.abandonnerReprise();
+    assert.notEqual(stockage.getItem('navinum.partie'), null, 'la partie d’un autre interactif reste gardée pour lui');
+    assert.equal(api().multijoueur.entree(ailleurs).modele().ecran, 'choix');
+
+    // Sans appel à reprendre() (jeu qui ne reprend jamais) : rien n'est proposé
+    assert.equal(api().multijoueur.entree(api().multijoueur.partie({ interactif: 'i-7' })).modele().ecran, 'choix');
+});
+
+test('multijoueur (#540) : ?nvnouvelle=1 (portail) quitte la partie gardée, une seule fois, et sort de l’adresse', async () => {
+    const fenetre = fenetreSimulee();
+    fenetre.location.href = 'https://jeux.test/i/?nv=jeton&nvnouvelle=1';
+    const remplacees = [];
+    global.window = fenetre;
+    global.history = { state: null, replaceState: (_e, _t, url) => { remplacees.push(url); fenetre.location.href = url; } };
+    try {
+        const { etat, routes, code, id } = serveurRetour();
+        const stockage = memoryStorage();
+        etat.session = { id, code, interactif: 'i-7', status: 'playing', retour: { delai: 90 }, players: [{ name: 'Léa', score: 3, parti: true }, { name: 'Bob', score: 2 }] };
+        partieGardee(stockage, code, 2_000); // même récente
+        const api = connecter(makeApi(routes, { storage: stockage }), 'Léa');
+        const partie = api.multijoueur.partie({ interactif: 'i-7' });
+        assert.equal(await partie.reprendre(), null);
+        assert.deepEqual(etat.departs.at(-1), { playerName: 'Léa' }, 'ancienne partie quittée');
+        assert.equal(stockage.getItem('navinum.partie'), null);
+        assert.deepEqual(remplacees, ['https://jeux.test/i/?nv=jeton']);
+        assert.equal(api.multijoueur.nouvellePartieDemandee(), true, 'le jeu peut encore le lire');
+        assert.equal(api.multijoueur.nouvellePartieDemandee('https://jeux.test/i/?nvnouvelle=0'), false);
+
+        // Une autre partie de la page ne quitte pas celle qu'on vient de retrouver
+        partieGardee(stockage, code, 2_000);
+        const departs = etat.departs.length;
+        assert.ok(await api.multijoueur.partie({ interactif: 'i-7' }).reprendre(), 'prise en compte une seule fois');
+        assert.equal(etat.departs.length, departs);
+    } finally {
+        delete global.window;
+        delete global.history;
     }
 });
 
@@ -4380,6 +4883,58 @@ test('retour de la page (#428) : passage au jeu manqué hors ligne, relu quand l
     }
 });
 
+test('réseau lent (#507) : la relecture de la connexion, revenue après un état plus récent reçu par le flux, ne l’écrase pas', async () => {
+    const { etat, routes, topic } = partieJournal('Lente');
+    const apiA = connecter(makeApi(routes), 'Alice');
+    const apiB = connecter(new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null }), 'Bob');
+    const alice = apiA.multijoueur.partie({ objectif: 5 });
+    const bob = apiB.multijoueur.partie({ objectif: 5 });
+    await alice.rejoindre('Lente', 'Alice');
+    await bob.rejoindre('Lente', 'Bob');
+    await alice.demarrer('niveau-1');
+    await flush(); await flush();
+    const scoreDeBob = () => alice.etat().joueurs.find((j) => j.nom === 'Bob').score;
+    assert.equal(scoreDeBob(), 0);
+
+    // La relecture d'Alice part (état du serveur à cet instant : Bob à 0) et sa réponse traîne sur le réseau
+    const lectureLente = routes['GET /api/session/Lente'];
+    let repondre = null;
+    routes['GET /api/session/Lente'] = () => {
+        const instantane = lectureLente();
+        const copie = { ...instantane, body: JSON.parse(JSON.stringify(instantane.body)) };
+        return new Promise((r) => { repondre = () => r(copie); });
+    };
+    const flux = FakeHub.instances.find((c) => !c.closed && c.headers.Authorization === 'Bearer jwt-Alice' && c.topics.includes(topic));
+    flux.couper();
+    await attendre(1100);
+    await flush(); await flush();
+    assert.ok(repondre, 'relecture partie à la reconnexion');
+
+    // Pendant ce temps, Bob marque : le flux d'Alice le reçoit
+    await bob.marquerPoint();
+    await bob.marquerPoint();
+    await flush();
+    assert.equal(scoreDeBob(), 2);
+
+    // La relecture périmée arrive enfin : ignorée, notée dans le journal
+    repondre();
+    await flush(); await flush();
+    assert.equal(scoreDeBob(), 2, 'l’état plus récent reçu par le flux reste');
+
+    // Une relecture sans état reçu entre-temps s'applique comme avant
+    routes['GET /api/session/Lente'] = lectureLente;
+    etat.session.players.find((j) => j.name === 'Bob').score = 3;   // publication manquée
+    await alice.relecture('attente');
+    assert.equal(scoreDeBob(), 3, 'relecture à jour appliquée');
+
+    await apiA.tempsReel.journal.envoyer();
+    const relus = etat.journal.filter((c) => c.headers['X-Navinum-Connexion'] === apiA.tempsReel.journal.connexion)
+        .flatMap((c) => c.body.evenements).filter((e) => e.evenement === 'etat.relu').map((e) => e.donnees);
+    assert.deepEqual(relus.slice(-2), [{ statut: 'playing', cause: 'connexion', perimee: true }, { statut: 'playing', cause: 'attente' }]);
+    await alice.quitter();
+    await bob.quitter();
+});
+
 test('temps réel (#428) : relancer() reconnecte tout de suite, même en attente de reconnexion ; derniereReception()', async () => {
     makeApi({});
     const api = new NavinumAPI({ baseURL: 'http://navinum.test', retryAttempts: 1, storage: null });
@@ -4802,12 +5357,95 @@ test('présence (#400) : à la déconnexion, l’abonnement qui portait l’iden
     assert.equal(FakeHub.ouvertes('/navinum/presence').length, 0);
 });
 
+test('présence (#537) : nombres relus au retour sur la page puis toutes les minutes tant qu’elle est visible ; rien onglet caché', async () => {
+    const page = pageSimulee();
+    const Presence = makeApi({}).presence.constructor;
+    const [relecture, minimum] = [Presence.RELECTURE, Presence.RELECTURE_MIN];
+    Presence.RELECTURE = 60;
+    Presence.RELECTURE_MIN = 20;
+    try {
+        const routes = serveurPresence();
+        let musee = 3;
+        routes['GET /api/portail/presence'] = () => ({ status: 200, body: { disponible: true, musee, expositions: {}, interactifs: {} } });
+        const api = makeApi(routes);
+        const lectures = () => global.fetch.calls.filter((c) => c.method === 'GET' && c.path === '/api/portail/presence').length;
+        const recus = [];
+        const stop = api.presence.suivre({ exposition: 'e1' }, (n) => recus.push(n.musee));
+        await flush(); await flush();
+        assert.equal(lectures(), 1, 'lu à l’ouverture');
+
+        // Visible : relu toutes les « minutes »
+        musee = 4;
+        await attendre(90);
+        assert.ok(lectures() >= 2, 'relu pendant que la page est visible');
+        assert.equal(recus.at(-1), 4);
+
+        // Onglet caché : aucune lecture
+        page.cacher();
+        const cache = lectures();
+        await attendre(150);
+        assert.equal(lectures(), cache, 'aucun appel onglet caché');
+
+        // Retour arrière (page gardée par le navigateur) : pageshow et visibilitychange ensemble, une seule relecture
+        page.fenetre.declencher('pagehide');
+        musee = 7;
+        page.fenetre.declencher('pageshow', { persisted: true });
+        page.montrer();
+        await flush(); await flush();
+        assert.equal(lectures(), cache + 1, 'relu une fois au retour');
+        assert.equal(recus.at(-1), 7, 'compteur à jour sans rechargement');
+
+        // Retour sur l'onglet (sans pageshow) : relu tout de suite
+        page.cacher();
+        await attendre(30);
+        musee = 8;
+        page.montrer();
+        await flush(); await flush();
+        assert.equal(lectures(), cache + 2);
+        assert.equal(recus.at(-1), 8);
+
+        stop();
+        const fin = lectures();
+        await attendre(150);
+        assert.equal(lectures(), fin, 'plus rien une fois arrêté');
+        assert.equal(global.document.nombre('visibilitychange'), 0, 'écouteur retiré');
+    } finally {
+        Presence.RELECTURE = relecture;
+        Presence.RELECTURE_MIN = minimum;
+        page.nettoyer();
+    }
+});
+
+test('présence (#537) : sans callback (interactif), jamais de relecture des nombres', async () => {
+    const page = pageSimulee();
+    const Presence = makeApi({}).presence.constructor;
+    const relecture = Presence.RELECTURE;
+    Presence.RELECTURE = 30;
+    try {
+        const api = makeApi(serveurPresence());
+        const stop = api.presence.suivre({ interactif: 'q1' });
+        await flush(); await flush();
+        const lectures = () => global.fetch.calls.filter((c) => c.method === 'GET' && c.path === '/api/portail/presence').length;
+        const avant = lectures();
+        page.cacher();
+        page.montrer();
+        await attendre(100);
+        assert.equal(lectures(), avant);
+        assert.equal(global.document.nombre('visibilitychange'), 0);
+        stop();
+    } finally {
+        Presence.RELECTURE = relecture;
+        page.nettoyer();
+    }
+});
+
 test('présence (#400) : sans hub, les nombres seuls ; serveur injoignable, disponible: false', async () => {
     const api = makeApi({ 'POST /api/portail/presence/abonnement': { status: 503, body: { error: 'x', code: 'INDISPONIBLE' } }, 'GET /api/portail/presence': { status: 200, body: { disponible: true, musee: 1, expositions: {}, interactifs: {} } } });
     const recus = [];
-    api.presence.suivre({}, (n) => recus.push(n));
+    const stop = api.presence.suivre({}, (n) => recus.push(n));
     await attendre(20);
     assert.equal(recus.at(-1).musee, 1);
+    stop();
     assert.deepEqual(await makeApi({}).presence.nombres(), { disponible: false, musee: 0, expositions: {}, interactifs: {}, parties: 0 });
 });
 
@@ -5076,9 +5714,10 @@ test('présence (#400) : un interactif chargé compte parmi les joueurs (une foi
 test('présence (#400) : les nombres sans attendre le jeton (429), puis relus à chaque reconnexion au hub', async () => {
     const refuse = makeApi({ ...serveurPresence(), 'POST /api/portail/presence/abonnement': { status: 429, body: { error: 'x', code: 'TROP_DE_REQUETES' } } }, { retryAttempts: 1 });
     const vus = [];
-    refuse.presence.suivre({}, (n) => vus.push(n.musee));
+    const stopRefuse = refuse.presence.suivre({}, (n) => vus.push(n.musee));
     await attendre(20);
     assert.deepEqual(vus, [3], 'nombres affichés malgré le jeton refusé');
+    stopRefuse();
 
     const api = makeApi(serveurPresence());
     api.presence.suivre({});
@@ -5236,4 +5875,119 @@ test('ressources : le contexte de lancement garde la liste envoyée par le serve
     api.contexte = NavinumAPI.Lancement.contexte({}, 'jeton', { ressources: [] });
     assert.deepEqual(api.ressources.liste(), {});
     assert.throws(() => api.ressources.url('a'), (e) => e.code === 'INTROUVABLE');
+});
+
+// --- Accessibilité (#454) ----------------------------------------------------------------------
+
+/** Mini-DOM : éléments avec enfants, attributs, focus ; seules les requêtes utilisées par le module sont simulées. */
+function docAccessibilite() {
+    const ecouteurs = [];
+    const d = {
+        activeElement: null,
+        addEventListener: (t, f) => ecouteurs.push(f),
+        removeEventListener: (t, f) => { const i = ecouteurs.indexOf(f); if (i >= 0) ecouteurs.splice(i, 1); },
+        touche: (key, shiftKey = false) => { const ev = { key, shiftKey, empeche: false, preventDefault() { this.empeche = true; } }; ecouteurs.slice().forEach(f => f(ev)); return ev; },
+        ecouteurs,
+        createElement: (tag) => elementA11y(d, tag),
+        getElementById: (id) => tous(d.body).find(e => e.id === id) || null,
+        querySelectorAll: (sel) => sel === 'dialog[open]' ? tous(d.body).filter(e => e.tag === 'dialog' && e.open) : [],
+    };
+    d.body = elementA11y(d, 'body');
+    return d;
+}
+function tous(racine) { return racine.enfants.flatMap(e => [e, ...tous(e)]); }
+function elementA11y(d, tag, { modal = false, focusable = false } = {}) {
+    const e = {
+        tag, enfants: [], attributs: {}, id: '', className: '', textContent: '', hidden: false, open: false, parentNode: null, isConnected: true,
+        setAttribute(n, v) { this.attributs[n] = v; }, hasAttribute(n) { return n in this.attributs; },
+        appendChild(c) { c.parentNode = this; this.enfants.push(c); return c; },
+        matches: (sel) => sel === ':modal' && modal,
+        querySelectorAll(sel) { return sel === '[data-nv-annonce]' ? tous(this).filter(c => 'data-nv-annonce' in c.attributs) : tous(this).filter(c => c.focusable); },
+        closest: () => null,
+        focus() { d.activeElement = this; },
+        focusable,
+    };
+    return e;
+}
+
+test('accessibilite.annoncer : zone #annonce vidée puis remplie, la dernière annonce l’emporte, zone créée si absente', async () => {
+    const { annoncer } = NavinumAPI.accessibilite;
+    assert.equal(annoncer('rien', {}), null, 'sans document : rien, sans erreur');
+    const d = docAccessibilite();
+    const zone = d.body.appendChild(elementA11y(d, 'p'));
+    zone.id = 'annonce';
+    zone.textContent = 'Manche 1';
+    assert.equal(annoncer('Manche 1', { doc: d, attente: 5 }), zone);
+    assert.equal(zone.textContent, '', 'vidée d’abord : le même texte répété est relu');
+    annoncer('Manche 2', { doc: d, attente: 5 });
+    await attendre(20);
+    assert.equal(zone.textContent, 'Manche 2', 'la dernière annonce remplace celle en attente');
+    assert.equal(annoncer('', { doc: d }), null, 'texte vide : rien');
+
+    const sansZone = docAccessibilite();
+    const creee = annoncer('Fin de la partie', { doc: sansZone, attente: 1 });
+    assert.equal(creee.id, 'annonce');
+    assert.equal(creee.attributs['aria-live'], 'polite');
+    assert.equal(creee.className, 'nv-lecteur');
+    await attendre(10);
+    assert.equal(creee.textContent, 'Fin de la partie');
+    assert.equal(NavinumAPI.accessibilite, new NavinumAPI({ baseUrl: 'http://x' }).accessibilite, 'aussi api.accessibilite');
+});
+
+test('accessibilite.annoncer : un <dialog> modal ouvert reçoit l’annonce (la page est inerte), pas un dialog non modal', async () => {
+    const { annoncer } = NavinumAPI.accessibilite;
+    const d = docAccessibilite();
+    const page = d.body.appendChild(elementA11y(d, 'p'));
+    page.id = 'annonce';
+    const nonModal = d.body.appendChild(elementA11y(d, 'dialog'));
+    nonModal.open = true;
+    assert.equal(annoncer('Tour de Léa', { doc: d, attente: 1 }), page, 'dialog ouvert par show() : la page n’est pas inerte');
+    const modal = d.body.appendChild(elementA11y(d, 'dialog', { modal: true }));
+    modal.open = true;
+    const zone = annoncer('Indice reçu', { doc: d, attente: 1 });
+    assert.equal(zone.parentNode, modal, 'zone créée dans le panneau modal');
+    assert.equal(zone.attributs['aria-live'], 'polite');
+    assert.equal(annoncer('Indice 2', { doc: d, attente: 1 }), zone, 'réutilisée ensuite');
+    await attendre(10);
+    assert.equal(zone.textContent, 'Indice 2');
+    assert.equal(page.textContent, '', 'la zone de la page, inerte, n’a rien reçu');
+    modal.open = false;
+    assert.equal(annoncer('Panneau fermé', { doc: d, attente: 1 }), page, 'panneau fermé : retour à la zone de la page');
+});
+
+test('accessibilite.pieger : focus donné au panneau, Tab tourne dedans, Échap, focus rendu à la libération', () => {
+    const { pieger } = NavinumAPI.accessibilite;
+    const d = docAccessibilite();
+    const bouton = d.body.appendChild(elementA11y(d, 'button', { focusable: true }));
+    bouton.focus();
+    const panneau = d.body.appendChild(elementA11y(d, 'div'));
+    const a = panneau.appendChild(elementA11y(d, 'button', { focusable: true }));
+    const b = panneau.appendChild(elementA11y(d, 'button', { focusable: true }));
+    let fermetures = 0;
+    const liberer = pieger(panneau, { doc: d, echap: () => { fermetures += 1; } });
+    assert.equal(d.activeElement, a, 'premier focusable du panneau');
+    assert.equal(d.touche('Tab').empeche, false, 'Tab au milieu : le navigateur avance');
+    b.focus();
+    assert.ok(d.touche('Tab').empeche);
+    assert.equal(d.activeElement, a, 'Tab sur le dernier : retour au premier');
+    d.touche('Tab', true);
+    assert.equal(d.activeElement, b, 'Maj+Tab sur le premier : au dernier');
+    bouton.focus();
+    d.touche('Tab');
+    assert.equal(d.activeElement, a, 'focus sorti du panneau (clic) : Tab y revient');
+    d.touche('Escape');
+    assert.equal(fermetures, 1);
+    liberer();
+    assert.equal(d.activeElement, bouton, 'focus rendu à l’élément d’avant');
+    assert.equal(d.ecouteurs.length, 0, 'écouteur retiré');
+    liberer();
+
+    const vide = d.body.appendChild(elementA11y(d, 'div'));
+    const liberer2 = pieger(vide, { doc: d });
+    assert.equal(d.activeElement, vide, 'sans focusable : le panneau lui-même');
+    assert.equal(vide.attributs.tabindex, '-1');
+    assert.ok(d.touche('Tab').empeche, 'Tab ne sort pas');
+    bouton.isConnected = false;
+    liberer2();
+    assert.equal(d.activeElement, vide, 'élément d’avant retiré de la page : focus laissé où il est');
 });

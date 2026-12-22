@@ -69,11 +69,11 @@ test('terrain binaire : relief marché (terre ≥ 1,2 m, mer ≤ 0,4 m) et polyg
 });
 
 /** Octets d'un terrain fait à la main (même format qu'outils/ign/terrain.py). */
-function terrainBinaire({ signature = 'WTT1', version = 1, nx = 2, nz = 2, altitudes = [0, 1.2, 2.5, -0.3], obstacles = [] } = {}) {
+function terrainBinaire({ signature = 'WTT1', version = 1, solMin = 0, nx = 2, nz = 2, altitudes = [0, 1.2, 2.5, -0.3], obstacles = [] } = {}) {
     const morceaux = [];
     const ecrire = (taille, f) => { const v = new DataView(new ArrayBuffer(taille)); f(v); morceaux.push(new Uint8Array(v.buffer)); };
     ecrire(4, (v) => [...signature].forEach((c, i) => v.setUint8(i, c.charCodeAt(0))));
-    ecrire(4, (v) => v.setUint16(0, version, true));
+    ecrire(4, (v) => { v.setUint16(0, version, true); v.setUint16(2, Math.round(solMin * 10), true); });
     ecrire(28, (v) => { v.setFloat64(0, -5, true); v.setFloat64(8, 10, true); v.setFloat64(16, 2, true); v.setUint16(24, nx, true); v.setUint16(26, nz, true); });
     ecrire(altitudes.length * 2, (v) => altitudes.forEach((a, i) => v.setInt16(i * 2, Math.round(a * 10), true)));
     ecrire(4, (v) => v.setUint32(0, obstacles.length, true));
@@ -93,6 +93,19 @@ test('terrain binaire : relief à la main, ArrayBuffer ou Uint8Array, sans obsta
         assert.deepEqual(obstacles, []);
         assert.ok(Math.abs(hauteurSol(relief, -4, 11) - (0 + 1.2 + 2.5 - 0.3) / 4) < 1e-9);
     }
+});
+
+test('terrain binaire : sol minimal de la terre (#522), jamais plus bas au-dessus du niveau de la mer', () => {
+    // Case entre la mer (0) et la terre (1,2) : l'interpolation descendait jusqu'à la mer, sous le sol affiché
+    const { relief } = lireTerrain(terrainBinaire({ solMin: 1.2, altitudes: [0, 1.2, 0, 1.2] }));
+    assert.equal(relief.solMin, 1.2);
+    assert.equal(hauteurSol(relief, -5, 11), 0, 'la mer reste la mer');
+    assert.ok(hauteurSol(relief, -4.5, 11) <= NIVEAU_MER, 'au ras de l\'eau, toujours la mer (le personnage s\'arrête)');
+    assert.equal(hauteurSol(relief, -4, 11), 1.2, 'au milieu de la case : le sol affiché, pas 0,6 m');
+    assert.equal(hauteurSol(relief, -3, 11), 1.2);
+    // Sans sol minimal (0 dans l'en-tête) : interpolation seule ; les quartiers assemblés le gardent
+    assert.ok(Math.abs(hauteurSol(lireTerrain(terrainBinaire({ altitudes: [0, 1.2, 0, 1.2] })).relief, -4, 11) - 0.6) < 1e-9);
+    assert.equal(fusionnerReliefs([relief, { ...relief, x0: -3 }]).solMin, 1.2);
 });
 
 test('terrain binaire : un fichier illisible lève une erreur claire', () => {

@@ -61,7 +61,8 @@ Longueurs limitées par le schéma : énoncé 150 caractères, réponse 60.
 - Lobby multi-joueurs en temps réel (Mercure)
 - Sélection de thème
 - **Coins Navinum** (#427, autrefois bandeau #150, `api.bandeau`) : portail et plein écran en haut à gauche, avatar en
-  haut à droite (panneau du profil : XP, médailles, notifications du groupe) ; le score est affiché par le jeu (façon
+  haut à droite (panneau du profil : XP, médailles, notifications du groupe ; « Mon profil » ouvre une popin au-dessus
+  du jeu, #542) ; le score est affiché par le jeu (façon
   arcade, `api.arcade`) ; réglage `bandeau` (booléen, vrai par défaut) dans le manifeste du quiz et des 7 différences pour le
   désactiver. Le quiz (#234) et les 7 différences activent le thème sur `<body class="nv">`.
   Bouton **« Ce n'est pas moi »** (joueur connecté) : quitte la partie, déconnecte le joueur et recharge l'interactif
@@ -77,7 +78,11 @@ Longueurs limitées par le schéma : énoncé 150 caractères, réponse 60.
   autonome, le quiz désigne son interactif (id du manifeste). Les questions par défaut du manifeste restent lisibles
   dans `navinum.json` (public) : ce sont des exemples ; les vraies questions se règlent dans l'admin.
 - Scores en temps réel
-- Gestion des déconnexions
+- Gestion des déconnexions. **Retour après un rechargement** (#505, manifeste 1.6.3) : au démarrage, une fois le
+  joueur connu, le quiz appelle `partie.reprendre()` avant les écrans d'entrée en partie ; revenu dans une partie en
+  cours, il reprend à la première question sans réponse (`score + erreurs` du joueur, tenus par le serveur : une seule
+  réponse par question) avec son score, minuteur reparti du début ; toutes répondues, il a fini sa part
+  (`partie.terminer()`). Pas de second événement `quiz.started`. Mode borne : pas de retour.
 
 **Routes API utilisées** (toutes avec le **jeton visiteur** du joueur, `Authorization: Bearer`, #58 : le joueur est
 ce visiteur, `playerName` n'est que son libellé, unique dans le groupe → 409 `NOM_DEJA_PRIS` ; sans jeton 401
@@ -286,6 +291,11 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   (`etat.relu` / `etat-partage.relu` avec `cause` : `connexion`, `retour`, `restauree`, `en-ligne`) ; flux resté muet
   4 s après le retour (`Partie.VERIFICATION_RETOUR`) → relancé avec `Last-Event-ID` (`connexion.relancee`). Une
   annonce publiée pendant la veille n'est plus perdue tant que le jeu réagit à l'état (pas à l'événement seul).
+- **Relecture périmée** (#507, librairie 0.76.0) : sur un réseau lent, la réponse d'une relecture de l'état de la
+  session peut arriver après un `partie.etat` plus récent reçu par le flux (une différence trouvée par l'autre joueur
+  pendant la relecture faite à l'ouverture du flux). Elle l'écrasait par l'état d'avant, et le jeu restait en retard
+  jusqu'à la publication suivante. Elle est désormais ignorée (`etat.relu` avec `perimee: true`) : le flux étant
+  ouvert quand elle part, tout ce qu'elle aurait apporté arrive aussi par lui.
 - **Attente garantie** (#428, librairie 0.64.0) : `partie.attendre(condition, { delaiMax, signal, nom })` attend le
   départ ou une annonce de l'état partagé en relisant l'état de la session et l'état partagé à intervalle croissant
   (2 s, 4 s, puis 8 s, `Partie.INTERVALLES_ATTENTE`) tant que la condition n'est pas remplie ; `null` si le jeu
@@ -476,9 +486,12 @@ Lecture :
   le départ du joueur, et le serveur refusait ensuite d'entrer dans une partie lancée (`PARTIE_EN_COURS`).
 - **Départ « pour revenir »** : la librairie envoie `leave` avec `revenir: true` à la fermeture de la page (`pagehide`).
   Dans une partie **en cours** (`playing`), le joueur n'est pas retiré : `players[i].parti` = date du départ (secondes),
-  publié `parti: true` ; son rang (donc son avatar), son libellé et son score restent. Lobby, partie finie, délai 0 ou
-  départ volontaire (`partie.quitter()`, sans `revenir`) : retiré comme avant. L'hôte qui part passe la main au premier
-  joueur présent (s'il n'en reste aucun, le premier qui revient la reprend).
+  publié `parti: true` ; son rang (donc son avatar), son libellé et son score restent. **Lobby** (#480) : de même si le
+  joueur est le **dernier présent** (le créateur seul qui recharge retrouve sa salle d'attente et son code, au lieu de
+  `SESSION_INTROUVABLE`) ; s'il reste d'autres joueurs présents, il est retiré (le groupe continue sans lui). Partie
+  finie, délai 0 ou départ volontaire (`partie.quitter()`, sans `revenir`) : retiré comme avant. L'hôte qui part passe
+  la main au premier joueur présent (s'il n'en reste aucun, le premier qui revient ou **arrive** dans le lobby la
+  reprend). Un lobby dont l'hôte est parti n'est plus listé dans les parties ouvertes (#498) tant qu'il n'est pas revenu.
 - **Retour** (`App\Partie\Retour`) : `join` (nom ou code) d'une partie en cours par **le même visiteur** (jeton) rend sa
   place au joueur présent ou parti depuis moins du délai ; il garde son ancien libellé. Tout autre visiteur, ou le
   joueur après le délai : 409 `PARTIE_EN_COURS`. `reprendre: true` dans le corps : revenir seulement (partie finie ou
@@ -487,7 +500,7 @@ Lecture :
   900 = abandon d'une partie), fixé à l'ouverture du lobby dans `session.retour.delai` (connu des joueurs).
 - **Léger pour le serveur** : le délai est comparé à la date de départ à chaque demande. Une partie dont tous les
   joueurs sont partis reste fermée aux nouveaux venus pendant le délai, puis est abandonnée (`isOver()` : personne de
-  présent ni de revenable). Les joueurs partis ne bloquent pas la fin d'une épreuve (« chacun a tout réglé »,
+  présent ni de revenable ; de même pour un lobby, #480 : le suivant qui arrive ouvre un nouveau lobby). Les joueurs partis ne bloquent pas la fin d'une épreuve (« chacun a tout réglé »,
   `Deroulement::enJeu()`).
 - **Parties abandonnées closes** (#532, `App\Partie\Abandons`, tâche `app:parties:abandons` toutes les 60 s dans
   `src/Schedule.php`) : `pagehide` manque souvent sur téléphone, le départ n'arrive alors jamais. La tâche relit la
@@ -501,6 +514,34 @@ Lecture :
   restaurée du cache de navigation (`pageshow` persistant) revient seule. L'état partagé est relu à la reconnexion.
   Depuis #532 : reprise d'un autre visiteur ignorée, expiration aussi d'après la dernière activité (sans `pagehide`),
   effacée par `api.auth.deconnecter()` / `oublier()`.
+- **Un seul onglet par jeu et par joueur** (#506, librairie 0.76.0, module `multijoueur/Onglet.js`) : la page qui
+  entre dans une partie prend un verrou Web Locks (`navinum:partie:<interactif>:<visiteur>`), gardé jusqu'à sa sortie
+  ou sa fermeture ; dans un autre onglet du même navigateur, le même joueur reçoit `JEU_OUVERT_AILLEURS` (reprise,
+  création, entrée par le code ou par invitation), sans appel au serveur. Constat d'origine : deux onglets ouvrent
+  chacun trois flux temps réel (présence, invitations, partie) ; en HTTP/1.1 (serveur local, `http://`), ces six flux
+  prennent les six connexions que Chrome permet vers un même hôte, et plus aucun appel ne part (le `start` de l'hôte
+  restait en attente : partie démarrée chez lui seul, faux message de configuration dans la Malle, B en salle
+  d'attente). En HTTP/2 (production), pas de blocage, mais le joueur aurait joué en double. Sans Web Locks (cadre
+  isolé, navigateur ancien) : aucune vérification. Un onglet ouvert directement et un autre dans le cadre du portail
+  ont des verrous séparés (stockage partitionné par site) : non couvert.
+- **Reprendre ou Nouvelle partie** (#540, librairie seulement) : le retour n'est silencieux que pendant le **délai
+  d'inactivité** (`x-navinum.retour.inactivite`, 15 s par défaut, depuis le départ ou la dernière activité notée) ;
+  au-delà, `partie.reprendre()` rend null en gardant la partie (`partie.repriseEnAttente()`) et l'entrée commune
+  affiche l'écran `reprise` : « Reprendre » (`reprendre({ forcer: true })`) ou « Nouvelle partie »
+  (`abandonnerReprise()` : `join` avec reprise puis `leave`, sans que la page entre dans la partie). Portail : une étape
+  en cours propose dans sa bulle « Reprendre » et « Nouvelle partie » (lancement avec `?nvnouvelle=1`, lu une fois par
+  la librairie, qui quitte la partie gardée, puis retiré de l'adresse). WorldTrip garde le retour silencieux
+  (`inactivite: 900`, missions solo reprises sans l'entrée).
+- **Un seul onglet actif** (#540, partie 2/2, librairie 0.76.0, sur le verrou de #506) : la reprise refusée par le
+  verrou rend null (plus d'erreur) et met l'état à `ailleurs: true` (`partie.ouverteAilleurs()`), comme une création ou
+  une entrée refusée (`JEU_OUVERT_AILLEURS`) ; l'entrée commune affiche l'écran **`ailleurs`** (« Le jeu est ouvert dans
+  un autre onglet ») avec **« Jouer dans cet onglet »** (`partie.jouerIci()`) : le verrou est pris à l'autre onglet
+  (Web Locks `steal`), qui se retire sans quitter la partie côté serveur ni effacer la reprise (journal
+  `partie.ailleurs`), puis **recharge sa page** (option `retrait: 'recharger'` par défaut ; `'etat'` : le jeu gère
+  lui-même `etat.ailleurs`) et affiche à son tour l'écran `ailleurs`. Aucun jeu modifié : tous montrent leur accueil
+  quand `reprendre()` rend null. Le verrou est vérifié **avant** le délai d'inactivité, et `abandonnerReprise()` lève
+  `JEU_OUVERT_AILLEURS` au lieu de quitter la partie jouée dans l'autre onglet (avec `?nvnouvelle=1`, `reprendre()` rend
+  alors null, `ailleurs: true`).
 - **Sortie pendant le jeu** (#532) : chaque jeu multijoueur a un bouton « Quitter la partie » en cours de partie (Malle
   à ranger, Archives oubliées, 7 différences : outils du jeu ; quiz « Quitter » ; Dévoilement « Abandonner » ; WorldTrip
   « Quitter le groupe » au menu, le voyage continue seul).
@@ -557,10 +598,14 @@ Lecture :
 - `POST /api/session/{id}/terminer` : `Enchainement::terminerPartie()` (épreuve en cours terminée, puis `finished`).
   Sans appel, `isOver()` libère le groupe après `ABANDON_DELAY` comme pour toute partie en cours.
 - Gamification : `SessionScoreVerifier` lit l'épreuve courante (en cours ou juste terminée), `duree` depuis
-  `epreuve.debut`, et ajoute `epreuveRang`.
+  `epreuve.debut`, et ajoute `epreuveRang`. Résultat envoyé en retard (#481) : `suivante()` garde aussi les 3 dernières
+  épreuves telles qu'à leur fin (`session.epreuvesRecentes` : épreuve, score / erreurs / indices des joueurs, éléments
+  partagés ; retiré par `publique()`) ; un événement qui nomme une autre épreuve (`payload.epreuveRang`) est jugé sur
+  elle si elle a fini depuis moins de `Enchainement::RETARD_MAX` (10 min), sinon rien n'est compté.
 - Tests : `PartieEnchainementTest` (quiz à manches fictif : sans déclaration inchangé, manche finie sans fin de
   partie, refus non-leader / épreuve en cours / pointeur invalide / lobby, gamification par manche, reprise ;
-  WorldTrip : deux missions à la suite) ; librairie : `library.test.cjs` (#467).
+  WorldTrip : deux missions à la suite), `JeuWorldTripVoyageAPlusieursTest` (#481 : fin de mission envoyée en
+  retard) ; librairie : `library.test.cjs` (#467).
 
 ### Indices progressifs en texte (#259)
 
@@ -779,7 +824,8 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   - **Échéances** à l'heure du serveur (`api.horloge`) : graine commune par manche, départ 3 s après le démarrage,
     temps restant compté depuis ce départ ; l'hôte annonce la fin et l'heure de la manche suivante (50 s plus tard)
     dans l'état partagé `{ manches, fins }` ; les autres terminent une fois joués ses derniers chemins (1,5 s au plus).
-    Pause : seul son propre mineur s'arrête.
+    « Commencer maintenant » sur l'attente de la manche suivante (#541) : l'hôte de la partie (leader) avance ce départ
+    à dans 3 s pour tous, le joueur seul part dès le chargement. Pause : seul son propre mineur s'arrête.
   - Mesuré sur le serveur d'essai, deux navigateurs (ordinateur, 812 × 375, 640 × 360, 375 × 812) : grilles et
     surfaces identiques sur les deux appareils, mineur distant 2 cases derrière en moyenne, rôdeurs à 0,4 case près en
     moyenne, au plus 4 signaux par seconde et par joueur, 100 octets au plus.
@@ -1340,6 +1386,12 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   nouvelle retouche `relief` de `1880.json` (points d'une zone relevés au sol du quai, jamais dans le bassin). Tests :
   `quai.test.js` (zone marchable, bassin bloquant), `carte.test.js` (halles sur le plan). Manifeste 0.25.1.
   **Socle : rien.**
+- **Creux du relief et jambes coupées au bord du quai (#522)** : les treize autres creux isolés du relief d'aujourd'hui
+  (derrière la Bourse, ouest du Panier, abords du bassin de carénage, quatre petits creux) sont relevés par sept
+  nouvelles règles `relief` de `1880.json`. Au bord des quais, le relief marché (interpolé sur des cases de 10 m entre
+  la terre et la mer) passait sous le sol affiché (1,2 m) et enfonçait le personnage : l'en-tête du terrain binaire
+  porte désormais le sol minimal de la terre, que `hauteurSol()` respecte au-dessus du niveau de la mer. Tests :
+  `creux.test.js`, `bord-quai.test.js`, `terrain.test.js`. Manifeste 0.41.2. **Socle : rien.**
 
 - **Bord des quais (#514)** : le relief au pas de 10 m ne suit pas le mur du quai, si bien que le joueur, Lou et les
   passants marchaient dans l'eau. `obstacles_quais()` de `outils/ign/terrain.py` ajoute aux terrains une bande fine le
@@ -1469,6 +1521,58 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   attend à ce quai (attente mise à jour). Au toucher : « Embarquement… » (bouton désactivé), puis « Vous êtes à bord ·
   départ dans N s », ou la raison du refus (parti, complet) dans la bulle, ou « Réessayer » après un échec d'écriture
   (`bulleFerry()`, `tests/ferry-invitation.test.js`). Manifeste 0.41.1. **Socle : rien.**
+- **Caméra et obstacles posés (#523)** : les étals, piliers, réverbères… (hauteurs comptées depuis le sol) sont mis à
+  l'altitude du relief pour la caméra (`obstaclesPourCamera()`), qui ne les traverse plus ; étals des halles écrits avec
+  un haut absolu dans le terrain Q1 (`outils/ign/terrain.py`, à publier au déploiement). Manifeste 0.41.2. **Socle :
+  rien.**
+
+### Poids et premier écran sur téléphone (#450)
+
+Mesuré le 22/12 (`bin/mesurer-chargement`, guide : kit du développeur, « Poids et performances »). Poids des builds
+commités (`public/interactifs/<id>/`, Ko non compressés) :
+
+| Interactif | Build | JavaScript hors moteur | Moteur | Images du jeu | Logo (catalogue) | Modèles 3D |
+|---|---|---|---|---|---|---|
+| Quiz multi-joueurs | 482 | 162 | — | — | 280 | — |
+| 7 différences | 1 371 | 174 | — | 999 (scènes, médailles) | 174 | — |
+| Les Archives oubliées | 1 907 | 77 | 1 446 (Phaser) | 101 | 224 | — |
+| WorldTrip | 4 307 | 229 | 3 235 (Babylon.js) | 6 | 184 | 542 |
+| Dévoilement | 3 056 | 84 | — | 2 596 (photos des niveaux) | 340 | — |
+| La malle à ranger | 258 | 92 | — | — | 133 | — |
+| Énigmes (modèle) | 131 | 11 | — | — | 110 | — |
+
+Aucun son dans les builds. **WorldTrip** télécharge en plus, à la demande, ses ressources lourdes (#485, hors build,
+36 Mo publiés pour Marseille) : quartiers en version complète ou allégée selon le cran de qualité (q1 11,7 Mo / 3,8 Mo
+allégé, q2 8,2 / 2,4, q3 3,0 / 0,8), personnages (5,5 Mo pour cinq modèles), carte (0,6 Mo), reliefs (0,25 Mo). Le
+logo ne sert qu'au catalogue (importé dans la médiathèque), jamais au jeu.
+
+Premier écran utile (premier titre ou bouton dessiné par le jeu), lancé par `?nv=`, première visite (aucun cache),
+profils mobiles de Lighthouse (4G : 150 ms, 8 Mbit/s ; 4G lente : 562 ms, 1,4 Mbit/s ; processeur ralenti 4 fois) :
+
+| Interactif | Transféré au premier écran | 4G, avant → après | 4G lente, avant → après | Transféré ensuite |
+|---|---|---|---|---|
+| Quiz multi-joueurs | 115 Ko | 0,5 s | 1,8 s | 8 Ko |
+| 7 différences | 113 Ko | 0,5 s | 1,8 s | 6 Ko |
+| Les Archives oubliées | 90 Ko | 0,8 → 0,6 s | 2,8 → 2,3 s | 3 Ko (Phaser à l'entrée dans la partie) |
+| WorldTrip | 141 Ko | 0,8 → 0,7 s | 3,1 → 2,5 s | 629 Ko (Babylon.js, chargé derrière l'accueil ; quartiers en plus) |
+| Dévoilement | 99 Ko | 0,8 → 0,6 s | 2,9 → 2,3 s | 3 Ko (une photo par niveau) |
+| La malle à ranger | 99 Ko | 0,8 → 0,6 s | 2,9 → 2,3 s | 2 Ko |
+| Énigmes (modèle) | 68 Ko | 0,7 → 0,6 s | 2,7 → 2,2 s | 2 Ko |
+
+Ce qui compte au premier écran : la page, `/config.js`, le thème (10 Ko compressés), la librairie (49 Ko compressés),
+le code du jeu (20 à 61 Ko compressés), puis le manifeste et le lancement. Le quiz et les 7 différences dessinent leur
+titre avant d'avoir lu le lancement (d'où l'absence de gain). Constats :
+
+- **Déjà en place** : moteurs (Phaser, Babylon.js) chargés après l'accueil (`import()` et `manualChunks`) ; photos et
+  scènes chargées au niveau qui les montre ; compression zstd/brotli et cache d'un an des fichiers à empreinte (#451) ;
+  ressources lourdes de WorldTrip à la demande (#485).
+- **Gagné ici** : la librairie 0.76.0 demande le manifeste et le lancement en même temps (un aller-retour de moins,
+  0,1 à 0,2 s en 4G, 0,5 à 0,6 s en 4G lente).
+- **Images** : déjà compressées (JPEG de qualité 75 à 85, aux tailles d'affichage) ; réencodées en WebP ou en JPEG
+  optimisé, elles ne gagnent que 0 à 15 % (la tour Eiffel du Dévoilement grossit même), sans effet sur le premier
+  écran : laissées telles quelles, ce qui évite aussi de renommer des fichiers cités par les configurations.
+- **Limites** : celles de `bin/check-poids-interactifs.sh` (CI, échec au-delà) restent le budget de chaque jeu ; le
+  plus proche est WorldTrip (moteur 3,2 Mo pour 3,5 Mo).
 
 ### Emplacement des interactifs (#116)
 

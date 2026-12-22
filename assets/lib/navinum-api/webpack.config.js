@@ -1,4 +1,6 @@
 const path = require('path');
+const webpack = require('webpack');
+const { version } = require('./package.json');
 
 module.exports = (env, argv) => {
     const isProduction = argv.mode === 'production';
@@ -36,6 +38,8 @@ module.exports = (env, argv) => {
                 }
             ]
         },
+        // Version de la librairie dans le bundle (remontée des incidents, #546)
+        plugins: [new webpack.DefinePlugin({ __NAVINUM_API_VERSION__: JSON.stringify(version) })],
         resolve: {
             extensions: ['.js']
         },
