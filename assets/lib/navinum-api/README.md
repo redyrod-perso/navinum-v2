@@ -1080,14 +1080,25 @@ aucune place au jeu, en portrait comme en paysage. L'objet reste `api.bandeau`.
   permet pas, comme sur iPhone ; `pleinEcran: false` pour le masquer).
 - **Coin droit** : l'**avatar** du joueur (son avatar dessiné #404, sinon son initiale). Il ouvre le **panneau du
   profil** : pseudo, XP (détail par typologie au survol), médailles et niveau, **dernières notifications** (5 au
-  plus, la plus récente d'abord), lien **Mon profil** (page `/profil` du portail) et **« Ce n'est pas moi »**. Une
+  plus, la plus récente d'abord), lien **Mon profil** et **« Ce n'est pas moi »**. Une
   **pastille dorée** signale du nouveau depuis la dernière ouverture ; Échap ou un toucher ailleurs ferme le panneau.
+- **Popin du profil** (0.75.0, #542) : « Mon profil » ouvre une popin **au-dessus du jeu**, qui reste chargé dessous
+  et reprend à la fermeture (bouton Fermer, 44 px en haut à droite, ou Échap). Elle affiche la page `/profil/jeu` de
+  Navinum (pseudo, avatar, compte, sans « Mes données ») dans un cadre ; le jeu n'a rien à faire. Le joueur affiché est
+  **celui du jeu** : la page le demande par `postMessage` (`navinum:profil-pret`), les coins le lui envoient
+  (`navinum:profil-joueur`, pour l'origine du site Navinum seulement) ; un profil enregistré revient
+  (`navinum:profil-modifie`) et est reporté sur le joueur (`api.auth.appliquerProfil()`, interne) : pseudo et avatar
+  des coins redessinés. Seuls les messages du cadre de la popin ouverte, venus de l'origine du site, sont traités.
+  Ctrl/Cmd + clic sur le lien ouvre la page du portail à part. Par code : `api.bandeau.profil(true|false)`.
+  Pour un interactif hébergé hors du sous-domaine des interactifs, sa CSP doit autoriser le site Navinum en
+  `frame-src`, et ce site doit l'accepter en `frame-ancestors` (voir le kit).
 
 ```javascript
 if (config.bandeau !== false) api.bandeau.afficher();   // réglage « bandeau » de la configuration (manifeste)
 api.bandeau.afficher({ avantPortail: () => api.memoire.ecrire(etat) }); // enregistrer avant le retour au portail
 api.bandeau.notifier({ texte: 'Bonus débloqué', type: 'recompense', icone: '★' }); // canal générique
 api.bandeau.panneau(true);                              // ouvrir le panneau du profil par code
+api.bandeau.profil(true);                               // ouvrir la popin du profil par code (#542)
 api.bandeau.masquer();                                  // borne, écran sans coins…
 ```
 

@@ -103,7 +103,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 |---|---|---|
 | `api.configuration` | Réglages de l'admin (par interactif, par placement), **nom du jeu** | `charger()` → `{ config, ctx, manifest, interactif }` (`interactif.libelle` : nom saisi dans l'admin, à afficher) ; `ctx.onConfigChange()` à chaud |
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `connecter({ pseudo, memoriser: false })`, `deconnecter()` en fin de partie |
-| `api.bandeau` | **Coins Navinum** (#427), en surimpression : retour au portail et plein écran à gauche ; à droite l'avatar, qui ouvre le panneau du profil (XP, médailles, dernières notifications, lien vers le profil, « Ce n'est pas moi ») ; pastille dorée quand il y a du nouveau ; gains animés | `afficher({ avantPortail })`, `notifier({ texte })` ; le jeu garde libres les coins du haut |
+| `api.bandeau` | **Coins Navinum** (#427), en surimpression : retour au portail et plein écran à gauche ; à droite l'avatar, qui ouvre le panneau du profil (XP, médailles, dernières notifications, « Mon profil » en popin au-dessus du jeu, « Ce n'est pas moi ») ; pastille dorée quand il y a du nouveau ; gains animés | `afficher({ avantPortail })`, `notifier({ texte })` ; le jeu garde libres les coins du haut |
 | `api.commandes` | **Clavier et joystick communs** (#427) : flèches, ZQSD, WASD, Entrée ; joystick tactile à droite, sous le pouce | `ecouter({ actif, onAction })` → `direction()`, `onChange()`, `arreter()` ; `NavinumAPI.commandes.directionCardinale(d)` |
 | `api.arcade` | **Score façon arcade dans le jeu** (#427) : chiffres à largeur fixe, vies en cœurs | `creer(parent, { vies })` → `score(n)`, `vies(r)` ; `formaterScore(n)` |
 | `api.pleinEcran` | Plein écran de la page (masqué si impossible, iPhone) ; orientation verrouillée en plein écran (Android) | `possible()`, `basculer()`, `onChange()`, `verrouillerOrientation('landscape')` |
@@ -812,6 +812,12 @@ deux coins flottants ; tout ce qui concerne la partie est **dans le jeu**.
   notifications (gains, arrivées et départs, points des autres, fin de partie), lien « Mon profil », « Ce n'est pas
   moi ». Une **pastille dorée** signale du nouveau ; rien ne s'affiche en bulle par-dessus le jeu (les notifications
   sont annoncées aux lecteurs d'écran). Échap ou un toucher ailleurs referme le panneau.
+- **Profil dans une popin** (0.75.0, #542) : « Mon profil » ouvre la page du profil de Navinum (`/profil/jeu`, sans
+  « Mes données ») dans une popin au-dessus du jeu, fermée par son bouton (en haut à droite) ou Échap. **Le jeu reste
+  chargé et continue dessous** : un jeu en temps réel n'a rien à faire ; un jeu solo qui veut se mettre en pause le
+  fait comme d'habitude (il ne reçoit pas d'événement). Pseudo et avatar modifiés sont redessinés dans les coins
+  (`api.auth.onChange` est appelé avec le joueur à jour : un jeu qui affiche le pseudo peut l'écouter). La CSP des
+  interactifs hébergés autorise le site Navinum en `frame-src` ; un interactif servi ailleurs doit faire de même.
 - **Gains animés**, sans rien à coder : dès qu'un événement rapporte de l'XP ou une médaille
   (`api.gamification.evenement`), un « +N XP » s'envole de l'avatar et chaque nouvelle médaille est célébrée 3,6 s
   sous l'avatar (une à la fois). Avec `prefers-reduced-motion`, rien ne bouge.
@@ -1453,6 +1459,8 @@ verrouillés par `tests/Functional/DurcissementSiteTest.php` :
   demanderait d'ouvrir la CSP : ticket, jeu d'essai et PR relue (étiquette `sensible`).
 - Ce qui passe déjà : WebGL, Web Audio, images et sons chargés par XHR puis lus en `blob:` (`img-src`, `media-src`),
   JSON (cartes de tuiles), polices du jeu (`font-src 'self'`).
+- **Iframes** (`frame-src 'self'` et le site principal, #542) : seulement pour la popin du profil de la librairie
+  (`/profil/jeu`, seule page du site principal qui se laisse encadrer). Un jeu n'encadre pas d'autre site.
 
 Un besoin qui casse la CSP ne se contourne pas dans le jeu : le signaler (ticket), avec le message exact de la console.
 

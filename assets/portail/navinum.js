@@ -1,5 +1,58 @@
+/*
+ * Profil ouvert depuis un jeu (#542, /profil/jeu, `data-origine-jeu` sur <body>) : le joueur est celui de
+ * l'interactif, qui l'envoie par postMessage (voir joueurDuJeu), et non celui conservé sur le portail. Il est gardé
+ * en mémoire seulement : rien n'est écrit dans le stockage du portail.
+ */
+const ORIGINE_JEU = document.body?.dataset.origineJeu || '';
+const memoireDuJeu = new Map();
+const stockageDuJeu = {
+    getItem: (cle) => memoireDuJeu.get(cle) ?? null,
+    setItem: (cle, valeur) => { memoireDuJeu.set(cle, String(valeur)); },
+    removeItem: (cle) => { memoireDuJeu.delete(cle); },
+};
+
 // Instance partagée de la librairie @navinum/api pour les contrôleurs du portail (chargée par /build/navinum-api.js).
-export const api = new window.NavinumAPI();
+export const api = ORIGINE_JEU ? new window.NavinumAPI({ storage: stockageDuJeu }) : new window.NavinumAPI();
+
+/** Champs du joueur acceptés du jeu (ceux que la librairie conserve d'un joueur, sans rien d'autre). */
+const CHAMPS_JOUEUR = ['id', 'pseudo', 'token', 'expiresAt', 'appareil', 'anonyme', 'mode', 'avatar', 'avatarReglages'];
+
+/**
+ * Page ouverte depuis un jeu (#542) : demande son joueur à l'interactif qui l'encadre (`navinum:profil-pret`) et
+ * attend sa réponse (`navinum:profil-joueur`, `{ joueur }`), venue de la fenêtre parente et de l'origine des
+ * interactifs seulement. Rend le joueur (gardé en mémoire), ou null sans réponse valable dans le délai.
+ * @param {number} [delai] - ms
+ * @returns {Promise<Object|null>}
+ */
+export function joueurDuJeu(delai = 5000) {
+    if (!ORIGINE_JEU || window.parent === window) return Promise.resolve(null);
+    return new Promise((resoudre) => {
+        const fin = (joueur) => {
+            window.removeEventListener('message', recevoir);
+            clearTimeout(minuteur);
+            resoudre(joueur);
+        };
+        const recevoir = (event) => {
+            if (event.source !== window.parent || event.origin !== ORIGINE_JEU) return;
+            if (event.data?.type !== 'navinum:profil-joueur') return;
+            const recu = event.data.joueur;
+            if (!recu || typeof recu.token !== 'string' || !recu.token || typeof recu.pseudo !== 'string') return fin(null);
+            const joueur = Object.fromEntries(CHAMPS_JOUEUR.filter((c) => recu[c] !== undefined).map((c) => [c, recu[c]]));
+            stockageDuJeu.setItem('navinum.visiteur', JSON.stringify(joueur));
+            fin(joueur);
+        };
+        const minuteur = setTimeout(() => fin(null), delai);
+        window.addEventListener('message', recevoir);
+        window.parent.postMessage({ type: 'navinum:profil-pret' }, ORIGINE_JEU);
+    });
+}
+
+/** Prévient le jeu que le profil a changé (`navinum:profil-modifie`), pour qu'il redessine pseudo et avatar. */
+export function profilModifiePourLeJeu(profil) {
+    if (!ORIGINE_JEU || window.parent === window) return;
+    const { pseudo, avatar, avatarReglages } = profil || {};
+    window.parent.postMessage({ type: 'navinum:profil-modifie', profil: { pseudo, avatar, avatarReglages } }, ORIGINE_JEU);
+}
 
 /** Étapes connues de la page (titre, exposition…), écrites par le serveur dans #portail-etapes. */
 export function etapesDeLaPage() {

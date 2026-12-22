@@ -299,7 +299,11 @@ button.portail-ile { background: none; border: 0; padding: 0; font: inherit; col
 .portail-menu-contenu { position: absolute; right: 0; top: calc(100% + var(--nv-esp-2)); width: 220px; padding: var(--nv-esp-3); box-shadow: var(--nv-ombre); z-index: 20; }
 /* Écran de connexion (#89), compact (#317) : dans la popin comme sur la page /connexion */
 .portail-connexion-page { display: grid; gap: var(--nv-esp-3); }
+/* Profil ouvert depuis un jeu (#542, /profil/jeu) : pas d'en-tête du portail au-dessus */
+.portail--jeu main { padding-top: var(--nv-esp-4); }
 .nv .portail-connexion-page h1 { margin: 0; padding-right: 40px; font-size: 1.3rem; }
+/* Le bouton Fermer de la popin (librairie, 44 px en haut à droite) est posé sur la page : le titre lui laisse la place */
+.nv.portail--jeu .portail-connexion-page h1 { padding-right: 52px; }
 .portail-connexion-page > p { margin: calc(-1 * var(--nv-esp-2)) 0 0; font-size: var(--nv-taille-petite); }
 .portail-connexion-page .nv-carte { padding: var(--nv-esp-3); gap: var(--nv-esp-2); }
 .nv .portail-connexion-page .h-carte { margin: 0 0 var(--nv-esp-4); font-size: 1rem; }

@@ -16,6 +16,19 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   (`Presence.RELECTURE`). Onglet caché : aucune lecture. Sans `callback` (un interactif qui compte seulement), rien ne
   change : aucune relecture.
 
+## [0.75.0] - 2026-12-22
+
+### Added
+- **Popin du profil dans les jeux** (#542) : le lien « Mon profil » des coins (`api.bandeau`) ouvre la page
+  `/profil/jeu` de Navinum dans une popin au-dessus du jeu (`dialog.nv-popin-profil`, bouton Fermer, Échap), au lieu
+  de quitter le jeu. Le jeu reste chargé dessous. La page reçoit le joueur du jeu par `postMessage`
+  (`navinum:profil-pret` → `navinum:profil-joueur`, pour l'origine du site Navinum seulement) et renvoie le profil
+  enregistré (`navinum:profil-modifie`) : pseudo et avatar des coins redessinés. `api.bandeau.profil(ouvert)` l'ouvre
+  ou la ferme par code ; état `profilOuvert` et `urlProfilJeu` dans `api.bandeau.etat()`.
+- **`api.auth.appliquerProfil(profil)`** (interne) : reporte sur le joueur un profil déjà enregistré ailleurs, sans
+  appel réseau ; les écouteurs `onChange` sont prévenus.
+- Thème : composant `nv-popin-profil`.
+
 ## [0.74.0] - 2026-12-20
 
 ### Added

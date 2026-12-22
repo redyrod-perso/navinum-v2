@@ -61,7 +61,8 @@ Longueurs limitées par le schéma : énoncé 150 caractères, réponse 60.
 - Lobby multi-joueurs en temps réel (Mercure)
 - Sélection de thème
 - **Coins Navinum** (#427, autrefois bandeau #150, `api.bandeau`) : portail et plein écran en haut à gauche, avatar en
-  haut à droite (panneau du profil : XP, médailles, notifications du groupe) ; le score est affiché par le jeu (façon
+  haut à droite (panneau du profil : XP, médailles, notifications du groupe ; « Mon profil » ouvre une popin au-dessus
+  du jeu, #542) ; le score est affiché par le jeu (façon
   arcade, `api.arcade`) ; réglage `bandeau` (booléen, vrai par défaut) dans le manifeste du quiz et des 7 différences pour le
   désactiver. Le quiz (#234) et les 7 différences activent le thème sur `<body class="nv">`.
   Bouton **« Ce n'est pas moi »** (joueur connecté) : quitte la partie, déconnecte le joueur et recharge l'interactif
