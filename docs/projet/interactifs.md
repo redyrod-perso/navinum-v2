@@ -1539,6 +1539,14 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   rostrales, porte Cailhau (on passe dessous) et pont de pierre avec ses pavillons d'octroi. Section `monuments` de
   `outils/ign/bordeaux/1880.json`, un script par monument dans `outils/blender/monuments/`, architecture classique partagée
   dans `ordonnance.py`. Rien dans le moteur du jeu. Manifeste 0.44.0. **Socle : rien.**
+- **Lot 8, partie 5/8 (#555) : tramway à chevaux, une ligne à plusieurs arrêts** : la traversée du ferry-boat devient le
+  véhicule de la scène, `ferry` (deux quais) ou `vehicule` (tracé, arrêts, vitesse, `desserte` par niveau) du plan, relus
+  sous une même forme (`lireVehicule()` de `src/logique/ferry.js`, `src/logique/ligne.js`). Panneau du cocher (arrêt au
+  choix, durée, arrêt fermé et sa mission) ; seul, « Descendre à « … » » au prochain arrêt ; à plusieurs, une voiture pour
+  l'équipe, jusqu'à l'arrêt du lanceur (`ferry.vers` de l'état partagé). Bordeaux : Quinconces, Bourse, pont de pierre,
+  Saint-Michel ; les deux premiers seulement en Découverte (`?niveau=decouverte` en attendant #574). Tests :
+  `tests/ligne.test.js`, `tests/bordeaux.test.js`, partie à deux de `tests/parties`. Ferry de Marseille : inchangé.
+  Manifeste 0.45.0. **Socle : rien.**
 
 ### Poids et premier écran sur téléphone (#450)
 

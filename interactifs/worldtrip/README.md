@@ -51,7 +51,8 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
 - Paramètres d'essai : `?ips` (images par seconde et cran affichés), `?perf=1` (outil de mesure, #520),
   `?ambiance=<nom>` (ambiance de lumière déclarée par le plan de la scène, #520),
   `?qualite=haute|moyenne|basse|minimale` (l'emporte sur le réglage du menu), `?debug` (`window.worldtrip` : état du
-  personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la ville, #494 : mesure de son coût).
+  personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la ville, #494 : mesure de son coût),
+  `?niveau=<id>` (niveau de difficulté des données de la scène, #555 : arrêts desservis par la ligne).
 
 ## Lot 1, partie 2/2
 
@@ -1342,7 +1343,9 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   score.js        gains des compteurs du HUD (#513) : « +1 » et texte lu
   monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille
   ferry.js        ferry-boat (#492) : plan relu, passeurs, traversée permise (quartiers fermés), mouvement du bateau,
-                  places à bord
+                  places à bord ; aussi ce qui est commun à tout véhicule (lireVehicule(), gabarits, état de l'équipe)
+  ligne.js        ligne à plusieurs arrêts (#555) : plan relu (tracé, arrêts, niveau), voiture sur son tracé, trajet entre
+                  deux arrêts, descente au prochain arrêt
   vie.js          vie de la ville (#494) : passants et mouettes selon le cran, trajets des passants, houle, pavillons,
                   vol des mouettes, fumée ; arrêt en mouvements réduits
   personnages.js  personnages réalistes (#519) : animations attendues, cadence des cycles (pieds sans glissement),
@@ -1355,6 +1358,7 @@ src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, 
                           projection des repères, boucle de rendu, qualité
 src/scene/vie.js          Babylon.js : vie de la ville (#494) : passants (instances de silhouettes animées), bateaux du décor
                           qui tanguent, pavillons, vapeurs et fumée, mouettes
+src/scene/vehicule.js     Babylon.js : ferry-boat (#492) et voiture à chevaux (#555)
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
 src/ecrans/       chargement, exploration (HUD en éléments séparés, mission, repères, bouton d'action, joystick), panneau (<dialog>),
                   interactions (dialogue, fiche, carnet et ses onglets, autour de moi), missions (mission confiée, étape,
@@ -1804,3 +1808,46 @@ Mesures du 22/12, mêmes conditions que la partie 2 (un vrai téléphone reste �
 | Ordinateur 1920 × 1080, haute | 60 | 8,2 à 12,1 ms | 5,3 à 9,5 ms | 215 à 445 | 279 à 522 k | 83 Mo |
 | Téléphone approché 812 × 375, basse | 30 | 2,3 à 5,0 ms | 1,4 à 1,9 ms | 45 à 95 | 31 à 162 k | 42 Mo |
 | Portrait 375 × 812, basse | 30 | 1,9 à 4,0 ms | 1,5 à 1,9 ms | 44 à 72 | 42 à 130 k | 42 Mo |
+
+## Lot 8, partie 5/8 : tramway à chevaux, une ligne à plusieurs arrêts (#555)
+
+La traversée du ferry-boat (#492, #527, #535, #539) devient le **véhicule de la scène** : un bateau entre deux quais
+(`ferry` du plan) ou une voiture sur rails qui dessert plusieurs arrêts (`vehicule`). `lireVehicule()` rend les deux sous la
+même forme ; embarquement, état partagé, bulles et panneaux sont communs et ne changent que de mots (`MOTS_FERRY`,
+`MOTS_LIGNE`). Aucun nom de Bordeaux dans le moteur. **Le ferry de Marseille ne change pas** : ses tests sont intacts.
+
+- **Plan** : `vehicule` = `{ nom, passeur, apparence, histoire, vitesse (m/s, 2 à 15, 9 par défaut), trace: [[x, z], …],
+  arrets, desserte }` ; un arrêt = `{ id, nom, passeur: { x, z, angle }, arrivee: { x, z, angle } }`. La voiture s'arrête sur
+  le tracé, à la hauteur du cocher ; un arrêt incomplet, en double ou à plus de 12 m du tracé est ignoré, et il en faut deux.
+  `desserte` = `{ <niveau>: [ids] }` : arrêts desservis à un niveau de difficulté, tous si le niveau n'y est pas. Couleurs
+  facultatives : `couleurs.voiture`, `voitureBois`, `voitureToit`, `voitureFer`, `cheval`, `crin`. Une scène avec un `ferry`
+  garde son ferry.
+- **Bordeaux** : Quinconces, Place de la Bourse, Pont de pierre, Saint-Michel, sur les rails de `1880.json` (un test compare
+  les deux tracés), 138 s d'un bout à l'autre. En **Découverte**, les deux arrêts du cœur du port : `?niveau=decouverte` en
+  attendant le choix du niveau (#574).
+- **Cocher** : un par arrêt, bouton « Monter ». Son panneau propose les arrêts et leur durée ; un arrêt d'un quartier fermé
+  est grisé avec la mission qui l'ouvre.
+- **Seul** : « Passer le trajet » et **« Descendre à « … » »**, au prochain arrêt où la voiture peut encore freiner. Elle roule
+  à vitesse constante entre deux manœuvres de 5 s : le trajet raccourci se confond avec le premier, sans saut. Mouvements
+  réduits : on descend tout de suite à l'arrêt choisi.
+- **À plusieurs** : une seule voiture, 8 places, l'arrêt est celui du lanceur (`vers` dans l'état partagé `ferry`, jamais de
+  confiance). Le panneau d'un coéquipier annonce cette voiture et cache le choix de l'arrêt.
+- **Voiture** (`src/scene/vehicule.js`) : caisse vitrée, plate-forme arrière découverte pour les joueurs, deux chevaux au trot,
+  un cocher à son poste en route. Posée sur le relief par ses deux essieux ; à l'arrêt, un obstacle pour le personnage et la
+  caméra ; en route, elle traverse les piétons, comme le bateau.
+- **Plausible, jamais présenté comme un fait** (#549) : arrêts intermédiaires, forme et couleurs de la voiture, absence
+  d'impériale, nombre de chevaux. Le texte du cocher dit seulement « tirée par des chevaux ».
+- **Tests** : `tests/ligne.test.js` (plan, niveau, trajet sans saut de position ni de cap, descente en route, quartier fermé,
+  équipe, textes, places, relief) et `tests/bordeaux.test.js` (sur les vrais terrains : la voiture ne touche rien d'un bout à
+  l'autre dans les deux sens, cochers et descentes libres). Partie à deux : `tests/parties/specs/worldtrip.spec.js`.
+  Manifeste **0.45.0**. Socle et librairie : rien.
+- **Ombres** : un porteur d'ombre est redessiné à chaque image où qu'il soit. PNJ, passeurs et véhicule sont donc éteints quand
+  ils sont tout entiers dans la brume (`horsDeVue()`, `src/logique/personnages.js`) ; rien ne change à l'écran.
+
+Mesures du 23/12, mêmes conditions que la partie 3 (un vrai téléphone reste à essayer). Le processeur monte de 2 à 3 ms sur
+ordinateur près de la ligne (cochers, voiture) ; la fluidité tient.
+
+| Série | i/s | Carte graphique | Processeur | Appels | Triangles |
+|---|---|---|---|---|---|
+| Ordinateur 1920 × 1080, haute (Bourse, Quinconces, Chartrons, Saint-Michel) | 60 | 10,3 à 11,7 ms | 7,7 à 11,5 ms | 314 à 433 | 297 à 469 k |
+| Téléphone approché 812 × 375, basse (Bourse, Quinconces, Chartrons ; avant l'extinction au loin) | 30 | 3,1 à 5,1 ms | 2,1 à 2,7 ms | 60 à 105 | 58 à 167 k |

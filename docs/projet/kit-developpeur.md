@@ -1185,6 +1185,11 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   volume. Une texture multiplie la couleur des sommets et l'assombrit : gardez son fond presque blanc, sinon la pierre
   texturée jure avec les pièces unies voisines. Un monument étendu est rangé case par case (`reparti`), sinon il
   s'affiche et disparaît d'un bloc.
+- **Un véhicule qui suit un trajet** (#492, #555) : calculez sa position à partir de l'heure de départ (`positionBateau()`
+  de `interactifs/worldtrip/src/logique/ferry.js`), jamais image par image ; tous les joueurs voient alors la même chose
+  avec trois nombres dans l'état partagé (départ, fin, arrêt visé), et raccourcir le trajet ne le fait pas sauter. Posez-le
+  sur le relief par ses deux essieux (altitude et pente), et vérifiez par un test que son gabarit ne touche rien sur les
+  vrais terrains, dans les deux sens. À l'arrêt, c'est un obstacle ; en route, non.
 - **Découpez une grande scène** en morceaux chargés à la demande (un modèle et un terrain par quartier) plutôt qu'un
   seul fichier : premier chargement plus court, et un morceau modifié ne change que son fichier publié. Montrez en
   détail le morceau du joueur et ses voisins, les autres en version allégée ; chargez une version en arrière-plan,
