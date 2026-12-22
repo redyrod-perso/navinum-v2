@@ -1146,6 +1146,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   pas, que ceux des cases voisines ; bornez aussi la recherche de chemin à une fenêtre autour du départ et de la
   cible (exemple : `src/logique/grille.js` et `chemin()` de `interactifs/worldtrip`). Testez que la grille donne le
   même résultat que le parcours de toute la liste.
+- **Hauteurs des obstacles sur un relief** (#523) : décidez si elles se comptent depuis le sol ou en altitude, et
+  tenez-vous-y partout. Un étal haut de 2,3 m « depuis le sol », comparé tel quel à l'altitude de la caméra, reste sous
+  terre dès que le sol monte : la caméra le traverse. Dans WorldTrip, les obstacles posés (bas à 0) sont relevés du sol
+  une fois pour la caméra (`obstaclesPourCamera()`, `src/logique/camera.js`) ; testez-le sur un sol en hauteur.
 - **Un décor tiré au sort par un script doit connaître les trajets du jeu** (#516) : le ferry-boat de WorldTrip
   traversait un voilier posé au hasard. Faites lire au script le plan de la scène (routes, points d'intérêt), laissez
   la place vide sans changer les tirages suivants, et écrivez les emprises posées dans un petit fichier versionné que

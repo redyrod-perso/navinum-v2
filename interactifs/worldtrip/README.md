@@ -31,7 +31,8 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   couleur `--nv-joueur-n` du thème choisie au menu (3 par défaut).
 - **Caméra à la 3e personne**, orientable librement, zoom borné (2 à 9 m ; 2 à 30 m depuis #517), **jamais derrière un mur** : son recul est
   raccourci au premier obstacle (forme exacte : boîte, cercle ou polygone) sur un faisceau de cinq rayons, revient
-  après un court délai et en douceur, et la caméra monte plutôt que de se coller au dos du personnage (#518).
+  après un court délai et en douceur, et la caméra monte plutôt que de se coller au dos du personnage (#518). Les
+  obstacles posés (étals, piliers, réverbères…) l'arrêtent aussi sur le relief d'une grande scène (#523).
 - **Commandes** :
   - ordinateur : ZQSD/WASD ou flèches (touches physiques, `KeyboardEvent.code`), Maj gauche ou droite pour courir
     (suivie par `keydown` et `keyup`), souris bouton enfoncé pour la caméra, molette pour le zoom ; touches rappelées en
@@ -1327,7 +1328,8 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
                   départ selon le rang, état partagé (destination, avatars, battement, proposition, « prêts »), statuts et
                   liste de l'équipe, mission de l'équipe, consignes du HUD
   camera.js       orbite, zoom (montée en vue d'ensemble, lissage), recul sans traverser un mur (faisceau de rayons
-                  contre boîtes, cylindres et prismes exacts, hystérésis, montée contre un mur, #518)
+                  contre boîtes, cylindres et prismes exacts, hystérésis, montée contre un mur, #518), obstacles
+                  posés mis à l'altitude du relief (obstaclesPourCamera(), #523)
   qualite.js      crans, départ selon l'appareil, baisse après 3 s sous 30 i/s
   chargement.js   progression du chargement des modèles (octets, ou un pas par fichier compressé)
   commandes.js    clavier (Maj, raccourcis), course (Maj ou joystick, #515), pincement, molette (déplacement : api.commandes)
@@ -1631,3 +1633,29 @@ Suite de #512 (recette du porteur, 20/12).
   (sol minimal lu dans l'en-tête, gardé par l'assemblage des quartiers, la mer intacte).
   Ressources régénérées et republiées (modèles et terrains des trois quartiers). Manifeste **0.41.2**. Socle et
   librairie : rien.
+
+## Caméra et obstacles posés sur le relief (#523)
+
+La caméra traversait les étals du quai des Belges et les piliers et étals des halles de Noailles : ces obstacles
+(étals, piles, charrettes, réverbères, bornes, tonneaux, piliers, objets des emplacements) ont des hauteurs **comptées
+depuis le sol**, comme pour le personnage (`obstaclesAuSol()`), alors que la caméra calcule en altitude du monde. Sur
+le relief, ils restaient en partie ou tout entiers « sous terre » pour elle (un réverbère de 4,3 m posé à 18 m).
+
+- **Règle** (générique, toute scène) : un obstacle dont le bas est à 0 ou plus est posé sur le sol ; pour la caméra,
+  `obstaclesPourCamera(obstacles, sol)` (`src/logique/camera.js`) le relève de l'altitude du sol à son centre, une fois
+  par liste (pas à chaque image : aucun coût par image). Un obstacle au bas négatif (polygone d'un terrain : bâtiment,
+  bord de quai, de -1000 m à son haut absolu) et la mer restent tels quels. Le personnage garde la liste d'origine.
+  Petite scène (sol plat à 0) : rien ne change.
+- **Terrains** : le format ne garde d'un polygone que son haut, absolu. Les étals des halles (polygones de
+  `outils/ign/marche.json`, haut de 1,4 m depuis le sol) sont donc écrits avec le sol à leur centre ajouté
+  (`obstacles_marche()`, `outils/ign/terrain.py`). Terrain Q1 régénéré (`python3 outils/ign/terrain.py`, sans Blender)
+  et publié en local, à publier au déploiement ; Q2, Q3 et l'extrait de l'essai sont identiques.
+- **Bords des quais** (#514) : polygones au haut absolu, déjà pris en compte par la caméra depuis #518. Comme le point
+  visé est à 1,5 m au-dessus du personnage et que la caméra est toujours au-dessus de lui, elle ne passe pas sous le
+  niveau du quai : vérifié par les tests, rien à changer.
+- **Tests** (`tests/obstacles-poses.test.js`) : obstacles relevés (boîte, cercle, polygone posé ; terrain, mer et petite
+  scène intacts), étal sur un relief à 18 m et étal du quai des Belges (extrait versionné) qui arrêtent une caméra
+  basse et la laissent passer en vue plongeante, balayage du quai des Belges (jamais dans un étal, un réverbère ni un
+  bord de quai, jamais sous le quai), bande du quai, et sur les vrais terrains (sautés s'ils sont absents) : étals des
+  halles à 1,4 m au-dessus du sol, piliers posés, caméra jamais dans un pilier ni un étal depuis les allées.
+  Manifeste **0.41.2**. Socle et librairie : rien.
