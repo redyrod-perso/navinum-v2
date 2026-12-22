@@ -62,6 +62,14 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   `epreuveRang`, rien ne change (épreuve en cours ou juste terminée). Documentation seule côté librairie (JSDoc de
   `gamification.evenement()`, README).
 
+## [0.75.1] - 2026-12-22
+
+### Fixed
+- **Relecture périmée sur réseau lent** (#507) : la relecture de l'état de la session (à l'ouverture du flux, au
+  retour de la page, pendant une attente) dont la réponse arrive après un `partie.etat` plus récent reçu par le flux
+  est ignorée, au lieu de remettre l'état d'avant (7 différences : une différence trouvée par l'autre joueur
+  disparaissait chez un joueur en 4G jusqu'à la publication suivante). Journal : `etat.relu` avec `perimee: true`.
+
 ## [0.74.0] - 2026-12-20
 
 ### Added

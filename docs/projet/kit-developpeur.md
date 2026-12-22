@@ -602,7 +602,8 @@ api.tempsReel.journal.noter('manche.depart', { manche: 3, retard: 120 });     //
 **Déjà notés par la librairie, rien à faire** : `partie.entree` (salon rejoint ou retour en pleine partie, avec le
 statut), `partie.etape` à chaque changement d'étape (0.67.0 : `{ etape, avant }`, plus `retard` en ms par rapport au
 `debut` du serveur au départ, `duree` à la fin), `partie.sortie`, les attentes de `partie.attendre()` (`attente.*`),
-les relectures (`etat.relu`, `etat-partage.relu`), la page cachée ou revenue, les connexions au hub.
+les relectures (`etat.relu`, `etat-partage.relu` ; 0.75.1, #507 : `perimee: true` quand la réponse arrive après un
+état plus récent reçu par le flux, et qu'elle est donc ignorée), la page cachée ou revenue, les connexions au hub.
 
 **À noter par le jeu**, nommé `domaine.evenement` (ex. `manche.depart`, `question.debut`, `enigme.verdict`) :
 

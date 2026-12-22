@@ -360,6 +360,11 @@ export class Partie {
         /** Relecture de la session et de l'état partagé de la partie suivie (null hors partie). @private */
         this.relecture = null;
         /**
+         * États de la session (`partie.etat`) reçus par le temps réel : une relecture partie avant le dernier reçu est
+         * périmée et ignorée (#507). @private
+         */
+        this.etatsRecus = 0;
+        /**
          * Page en retrait (#441) : cachée pendant la partie, elle a quitté la présence et cédé l'arbitrage ; revenue, elle
          * ne le reprend qu'une fois l'état relu (voir {@link Partie#relireAuRetour}). @private
          */
@@ -1502,10 +1507,15 @@ export class Partie {
         const journal = this.api.tempsReel.journal;
         const relire = (cause = 'connexion') => {
             const lectures = [];
+            // Réseau lent (#507) : la réponse peut arriver après un état plus récent reçu par le flux (un point marqué
+            // pendant la relecture) ; elle est alors périmée et ne doit pas l'écraser. Le flux étant ouvert
+            // quand la relecture part, tout ce qu'elle aurait apporté de plus arrive aussi par lui.
+            const recusAvant = this.etatsRecus;
             lectures.push(this.api.sessions.get(groupe, this.joueur())
                 .then(res => {
-                    journal.noter('etat.relu', { statut: (res && res.session && res.session.status) || null, cause });
-                    if (res && res.session && this.courant.groupe === groupe) this.recevoir(res.session);
+                    const perimee = this.etatsRecus !== recusAvant;
+                    journal.noter('etat.relu', { statut: (res && res.session && res.session.status) || null, cause, ...(perimee ? { perimee: true } : {}) });
+                    if (res && res.session && this.courant.groupe === groupe && !perimee) this.recevoir(res.session);
                 })
                 .catch(error => {
                     journal.noter('etat.echec', { code: (error && error.code) || null, statut: (error && error.status) || null });
@@ -1536,7 +1546,10 @@ export class Partie {
             presence: true,
             onOpen: () => relire('connexion'),
             onEvenement: (ev) => {
-                if (ev.type === 'partie.etat' && ev.donnees.session && this.courant.groupe === groupe) this.recevoir(ev.donnees.session);
+                if (ev.type === 'partie.etat' && ev.donnees.session && this.courant.groupe === groupe) {
+                    this.etatsRecus++;
+                    this.recevoir(ev.donnees.session);
+                }
                 if (ev.type === 'partie.signal' && this.courant.groupe === groupe) this.recevoirSignal(ev);
                 if (ev.type === 'partie.vocal' && this.courant.groupe === groupe) this.recevoirVocal(ev);
                 if (ev.type === 'partie.part' && this.courant.groupe === groupe && Array.isArray(ev.donnees.joueurs) && ev.donnees.joueurs.includes(this.courant.moi)) this.relirePart();

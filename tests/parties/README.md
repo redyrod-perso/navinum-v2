@@ -59,3 +59,11 @@ DevTools, la page n'est pas modifiée).
 onglets). Échec intermittent connu : #507 (7 différences, téléphone ralenti : le temps réel n'arrive plus chez B).
 
 Échecs attendus (tickets ouverts) : #505 (quiz, reprise après rechargement). Échec intermittent connu : #507 (7 différences, téléphone ralenti : le temps réel n'arrive plus chez B).
+
+Échecs attendus (tickets ouverts) : #505 (quiz, reprise après rechargement), #506 (Malle, même joueur dans deux
+onglets).
+
+#507 (7 différences, téléphone ralenti : la différence trouvée par A n'apparaissait jamais chez B) n'était pas un
+artefact de l'émulation réseau : la relecture de l'état faite à l'ouverture du flux revenait après la publication de
+la différence et l'effaçait (corrigé dans la librairie 0.75.1). Pour lire un tel cas, `app:temps-reel:chronologie
+<code>` montre l'ordre `evenement.recu` → `etat.relu` côté navigateur.
