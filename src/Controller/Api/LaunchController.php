@@ -123,7 +123,21 @@ final class LaunchController extends AbstractController
 
         // Fin de partie multijoueur : score repris de la session contrôlée par le serveur (règle scoreSession),
         // celui du joueur crédité dans la partie (reconnu par son visiteur)
-        ['payload' => $payload, 'controle' => $controle] = $this->scores->controler($launchToken, $type, $payload, $rattache ? $launchToken->getVisiteur()?->getId()->toRfc4122() : null);
+        $visiteur = $rattache ? $launchToken->getVisiteur()?->getId()->toRfc4122() : null;
+        ['payload' => $payload, 'controle' => $controle] = $this->scores->controler($launchToken, $type, $payload, $visiteur);
+
+        // Même résultat d'épreuve envoyé deux fois (nouvel essai du réseau, double appui) : compté une fois (#563)
+        return $this->json($this->scores->uneFois($launchToken, $type, $payload, $controle, $visiteur,
+            fn (): array => $this->enregistrer($launchToken, $type, $payload, $controle, $rattache, $request)), 202);
+    }
+
+    /**
+     * Journal, gamification et webhook d'un événement accepté ; rend la réponse à l'interactif.
+     *
+     * @return array{accepted: true, logVisite: string, gamification: ?array, rattache: bool}
+     */
+    private function enregistrer(LaunchToken $launchToken, string $type, array $payload, array $controle, bool $rattache, Request $request): array
+    {
         $log = $this->launch->recordEvent(
             $launchToken,
             $type,
@@ -155,12 +169,12 @@ final class LaunchController extends AbstractController
             ]);
         }
 
-        return $this->json([
+        return [
             'accepted' => true,
             'logVisite' => (string) $log->getId(),
             'gamification' => $gamification,
             'rattache' => $rattache,
-        ], 202);
+        ];
     }
 
     /**

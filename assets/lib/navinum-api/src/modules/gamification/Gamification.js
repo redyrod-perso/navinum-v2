@@ -31,6 +31,7 @@ export class Gamification {
         this.api = api;
         this.ecouteurs = [];
         this.cumul = { xp: 0, medailles: [], totalXp: null };
+        this.resultats = new Set(); // résultats d'épreuve déjà cumulés (#563)
     }
 
     /**
@@ -39,6 +40,9 @@ export class Gamification {
      * Épreuves enchaînées (`x-navinum.partie.enchainement`) : `payload.epreuveRang` (entier, `etat.epreuve.rang` relevé à
      * la fin de l'épreuve) nomme l'épreuve jugée. Un envoi arrivé après le lancement de l'épreuve suivante est jugé sur
      * celle qu'il nomme, telle qu'à sa fin, dans les 10 min qui suivent cette fin (au-delà : rien n'est compté).
+     * Le même résultat envoyé deux fois (nouvel essai du réseau, double appui) n'est compté qu'une fois par le serveur,
+     * qui rend la même réponse : les gains sont rendus à chaque appel, mais cumulés (`bilan()`) et annoncés (`onGains()`)
+     * une seule fois.
      *
      * @param {string} type - Type d'événement
      * @param {Object} [payload={}] - Données de l'événement (variables des règles : `score`, `total`…, `groupe`,
@@ -57,7 +61,15 @@ export class Gamification {
                 this.api.config.log(`Événement ${type} : gains non comptés (lancement rattaché à un autre joueur)`);
                 return null;
             }
-            return this.enregistrer(res && res.gamification ? res.gamification : null);
+            const gains = res && res.gamification ? res.gamification : null;
+            // Résultat d'épreuve déjà reçu par cette page (#563) : mêmes gains, ni recomptés ni réannoncés
+            if (res && res.resultat) {
+                if (this.resultats.has(res.resultat)) {
+                    return gains;
+                }
+                this.resultats.add(res.resultat);
+            }
+            return this.enregistrer(gains);
         } catch (error) {
             this.api.config.log(`Événement ${type} non envoyé`, error);
             return null;

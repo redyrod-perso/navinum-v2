@@ -7,6 +7,14 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.76.1] - 2026-12-22
+
+### Fixed
+- **Résultat d'épreuve envoyé deux fois** (#563) : dans une partie qui enchaîne ses épreuves, le serveur ne compte
+  qu'une fois le même résultat (même joueur, même partie, même épreuve terminée, même événement de `scoreSession`) et
+  rend au second envoi la réponse du premier, avec le même identifiant `resultat`. `api.gamification.evenement()` rend
+  ces gains à chaque appel, mais ne les cumule (`bilan()`) et ne les annonce (`onGains()`) qu'une fois.
+
 ## [0.76.0] - 2026-12-22
 
 Sprint 22 : une seule version pour les tickets du sprint (fusionnés dans la branche `sprint`).

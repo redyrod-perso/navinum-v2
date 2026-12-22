@@ -834,6 +834,34 @@ test('gamification : événements → gains notifiés et cumulés ; mode autonom
     assert.equal(await api.gamification.evenement('quiz.answered', {}), null);
 });
 
+test('gamification : un même résultat renvoyé (réseau, double appui) est cumulé et annoncé une seule fois (#563)', async () => {
+    const token = 'f'.repeat(48);
+    const url = `POST /api/launch/${token}/events`;
+    let coupures = 1;
+    const reponse = (rang) => ({ accepted: true, resultat: `r${rang}`, gamification: { xp: [{ typologie: 'Joueur', points: 30 * rang }], medailles: [], totalXp: 30 * rang } });
+    const api = makeApi({
+        [`GET /api/launch/${token}`]: { status: 200, body: { interactif: { id: 'i' }, config: {}, visiteur: null, mercure: null } },
+        // Première réponse perdue en route : la librairie renvoie la même requête, le serveur rend la même réponse
+        [url]: (call) => (coupures-- > 0 ? { throw: new TypeError('Failed to fetch') } : { status: 202, body: reponse(call.body.payload.epreuveRang) }),
+    });
+    api.config.retryAttempts = 2;
+    api.config.retryDelay = 1;
+    await api.launch(token);
+    const annonces = [];
+    api.gamification.onGains((g) => annonces.push(g.xp[0].points));
+
+    const premier = await api.gamification.evenement('epreuve.terminee', { groupe: 'G', epreuveRang: 1 });
+    const envois = fetch.calls.filter((c) => `${c.method} ${c.path}` === url);
+    assert.equal(envois.length, 2, 'renvoyé après la coupure');
+    assert.deepEqual(envois[0].body, envois[1].body, 'même résultat');
+    assert.deepEqual(await api.gamification.evenement('epreuve.terminee', { groupe: 'G', epreuveRang: 1 }), premier, 'double appui : mêmes gains');
+    assert.deepEqual(annonces, [30]);
+    assert.equal(api.gamification.bilan().xp, 30);
+
+    await api.gamification.evenement('epreuve.terminee', { groupe: 'G', epreuveRang: 2 });
+    assert.deepEqual([annonces, api.gamification.bilan().xp], [[30, 60], 90], 'épreuve suivante : un autre résultat');
+});
+
 test('auth : la logique de session est dans le module, pas dans api.visiteurs', async () => {
     const api = makeApi({ 'POST /api/visiteur/invite': (call) => ({ status: 201, body: { visiteur: { id: 'v1', pseudo: call.body.pseudo }, token: 't', expiresAt: new Date(Date.now() + 1800e3).toISOString(), appareil: 'nva1.x' } }) });
     const joueur = await api.auth.connecter({ pseudo: 'Ana' });
