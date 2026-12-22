@@ -136,3 +136,44 @@ test('téléphone d\'entrée de gamme (B) : 4G simulée, processeur ×4', async 
     await finIdentique([a, b]);
     await fermer(a, b);
 });
+
+const commencer = (page) => page.getByRole('button', { name: 'Commencer maintenant' });
+
+test('« Commencer maintenant » (#541) : l\'hôte avance la manche 2, les deux partent ensemble ; B ne voit pas le bouton', async ({ browser }, testInfo) => {
+    const [a, b] = await ensemble(browser, testInfo);
+    await a.page.getByRole('button', { name: 'Lancer la partie' }).click();
+    await expect(manche(1)(a.page)).toBeVisible();
+    await finDeManche([a, b], false);
+    await expect(commencer(a.page)).toBeVisible();
+    await expect(b.page.getByText(/^Départ dans \d+ s$/)).toBeVisible();
+    await expect(commencer(b.page)).toBeHidden();
+    await a.page.screenshot({ path: testInfo.outputPath('attente-hote-portrait.png') });
+    const clic = Date.now();
+    await commencer(a.page).click();
+    // Sans le bouton, la manche 2 part 50 s après la fin de la manche 1 : ici, dans les secondes qui suivent le clic
+    await mesurer(testInfo, 'écart de départ, manche 2 avancée', await ecart([a, b], manche(2), { timeout: 10_000 }), { seuil: SEUILS.depart });
+    await mesurer(testInfo, 'manche 2 chargée après le clic', Date.now() - clic, { seuil: 6_000 });
+    await a.page.waitForTimeout(4_000); // décompte du plateau, gardé à plusieurs
+    await mesurer(testInfo, 'capture de B vue par A (manche avancée)', await capturer([a, b], 1), { seuil: SEUILS.propagation });
+    await finDeManche([a, b], true);
+    await finIdentique([a, b]);
+    await fermer(a, b);
+});
+
+test('seul (#541) : « Commencer maintenant » lance la manche 2 aussitôt', async ({ browser }, testInfo) => {
+    const a = await creerJoueur(browser, 'Alice');
+    await mesurer(testInfo, 'chargement Alice', await lancerEtape(a, ETAPE), { seuil: SEUILS.chargement });
+    await a.page.getByRole('button', { name: 'Jouer seul' }).click();
+    await expect(manche(1)(a.page)).toBeVisible({ timeout: 10_000 });
+    await finDeManche([a], false);
+    await a.page.screenshot({ path: testInfo.outputPath('attente-seul-portrait.png') });
+    const clic = Date.now();
+    await commencer(a.page).click();
+    await expect(manche(2)(a.page)).toBeVisible({ timeout: 5_000 });
+    await mesurer(testInfo, 'manche 2 chargée après le clic (seul)', Date.now() - clic, { seuil: 3_000 });
+    await expect(a.page.getByText(/^Départ dans/)).toHaveCount(0);
+    await finDeManche([a], true);
+    await expect(a.page.getByRole('button', { name: 'Nouvelle partie' })).toBeVisible({ timeout: 30_000 });
+    expect(a.erreurs, 'erreurs console').toEqual([]);
+    await fermer(a);
+});
