@@ -8,8 +8,11 @@ import { dessinerAvatar } from '../avatar/Avatar.js';
  *   plein écran ;
  * - le coin droit (`.nv-coins--droite`) : l'avatar (`.nv-coin--avatar`, pastille dorée `.nv-coin__pastille`) qui ouvre
  *   le panneau du profil (`.nv-profil`), et la célébration d'une nouvelle médaille (`.nv-celebration`), décorative ;
+ * - la popin du profil (`dialog.nv-popin-profil`, #542) : la page `/profil/jeu` de Navinum dans un cadre
+ *   (`.nv-popin-profil__cadre`) et un bouton Fermer (`.nv-popin-profil__fermer`) ;
  * - une région `aria-live="polite"` qui annonce les notifications.
- * `<body>` reçoit `nv-avec-coins`. Styles : composants `nv-coins` et `nv-profil` du thème, variables `--nv-*`.
+ * `<body>` reçoit `nv-avec-coins`. Styles : composants `nv-coins`, `nv-profil` et `nv-popin-profil` du thème,
+ * variables `--nv-*`.
  * Les coins tiennent compte des encoches (`env(safe-area-inset-*)`) ; le jeu garde libres les deux coins du haut
  * (`--nv-coins-taille` + `--nv-coins-marge`).
  */
@@ -23,8 +26,9 @@ export class VueCoins {
      * @param {number} [options.dureeMaintien=1500] - Durée d'appui pour revenir au portail, en ms
      * @param {function(): void} [options.pleinEcran] - Bouton plein écran
      * @param {function(boolean=): void} [options.panneau] - Ouvre ou ferme le panneau du profil (sans argument : bascule)
+     * @param {function(boolean): void} [options.profil] - Ouvre ou ferme la popin du profil (#542)
      */
-    constructor({ document: doc, pasMoi, portail, indicePortail, dureeMaintien = 1500, pleinEcran, panneau }) {
+    constructor({ document: doc, pasMoi, portail, indicePortail, dureeMaintien = 1500, pleinEcran, panneau, profil }) {
         this.doc = doc && doc.body ? doc : null;
         if (!this.doc) return;
         const creer = (balise, classe, parent) => {
@@ -98,6 +102,12 @@ export class VueCoins {
         this.lien = creer('a', 'nv-profil__lien', this.panneau);
         this.lien.textContent = 'Mon profil';
         this.lien.target = '_top';
+        // Le profil s'ouvre dans une popin au-dessus du jeu (#542) ; Ctrl/Cmd/Maj + clic : la page du portail à part
+        this.lien.addEventListener('click', (e) => {
+            if (!profil || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button > 0) return;
+            e.preventDefault();
+            profil(true);
+        });
         this.boutonPasMoi = creer('button', 'nv-profil__pas-moi', this.panneau);
         this.boutonPasMoi.type = 'button';
         this.boutonPasMoi.textContent = 'Ce n’est pas moi';
@@ -122,12 +132,27 @@ export class VueCoins {
         creer('span', 'nv-celebration__titre', texte).textContent = 'Nouvelle médaille !';
         this.celebrationLibelle = creer('strong', 'nv-celebration__libelle', texte);
 
+        // Popin du profil (#542) : la page /profil/jeu de Navinum dans un cadre, bouton Fermer ; Échap la ferme aussi
+        this.popin = creer('dialog', 'nv nv-popin-profil');
+        this.popin.setAttribute('aria-label', 'Mon profil');
+        this.fermerPopin = creer('button', 'nv-popin-profil__fermer', this.popin);
+        this.fermerPopin.type = 'button';
+        this.fermerPopin.setAttribute('aria-label', 'Fermer le profil et revenir au jeu');
+        this.fermerPopin.title = 'Fermer';
+        this.fermerPopin.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>';
+        this.fermerPopin.addEventListener('click', () => { if (profil) profil(false); });
+        this.cadre = creer('iframe', 'nv-popin-profil__cadre', this.popin);
+        this.cadre.title = 'Mon profil';
+        this.popin.addEventListener('cancel', (e) => { e.preventDefault(); if (profil) profil(false); });
+        this.popin.addEventListener('close', () => { if (this.popinOuverte && profil) profil(false); });
+        this.popinOuverte = false;
+
         this.annonce = creer('p', 'nv-lecteur');
         this.annonce.setAttribute('aria-live', 'polite');
         this.annonce.setAttribute('role', 'status');
 
         const body = this.doc.body;
-        [this.gauche, this.droite, this.annonce].forEach(el => body.appendChild(el));
+        [this.gauche, this.droite, this.popin, this.annonce].forEach(el => body.appendChild(el));
         body.classList.add('nv-avec-coins');
         this.cles = { avatar: null, notifications: null, annonce: null, celebration: '' };
     }
@@ -198,6 +223,30 @@ export class VueCoins {
         if (etat.animer.length) this.relancer(this.avatar, 'nv-pop');
         if (etat.gains && etat.gains.xp > 0) this.envoler(this.avatar, `+${etat.gains.xp} XP`);
         this.rendreCelebration(etat.celebration);
+        this.rendrePopin(Boolean(etat.profilOuvert), etat.urlProfilJeu);
+    }
+
+    /**
+     * Ouvre la popin du profil (page rechargée à chaque ouverture : profil à jour) ou la ferme (page déchargée).
+     * @private
+     */
+    rendrePopin(ouverte, url) {
+        if (ouverte === this.popinOuverte) return;
+        this.popinOuverte = ouverte;
+        if (ouverte) {
+            this.cadre.src = url || '/profil/jeu';
+            if (typeof this.popin.showModal === 'function') this.popin.showModal(); else this.popin.setAttribute('open', '');
+            this.fermerPopin.focus();
+            return;
+        }
+        if (typeof this.popin.close === 'function' && this.popin.open) this.popin.close(); else this.popin.removeAttribute('open');
+        this.cadre.src = 'about:blank';
+        if (this.avatar) this.avatar.focus();
+    }
+
+    /** Fenêtre de la page du profil chargée dans la popin (seule source acceptée de ses messages), ou null. */
+    fenetreProfil() {
+        return this.cadre && this.popinOuverte ? this.cadre.contentWindow : null;
     }
 
     /**
@@ -287,7 +336,8 @@ export class VueCoins {
         this.arreterMaintien();
         this.doc.removeEventListener('pointerdown', this.fermerDehors);
         this.doc.removeEventListener('keydown', this.fermerEchap);
-        [this.gauche, this.droite, this.annonce].forEach(el => el.remove());
+        this.popinOuverte = false;
+        [this.gauche, this.droite, this.popin, this.annonce].forEach(el => el.remove());
         this.doc.body.classList.remove('nv-avec-coins');
     }
 }

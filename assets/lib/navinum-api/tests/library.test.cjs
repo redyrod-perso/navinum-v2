@@ -1944,6 +1944,99 @@ test('coins : l’avatar dessiné du joueur ; le score d’un jeu solo est reten
     bandeau.masquer();
 });
 
+test('coins : « Mon profil » ouvre une popin au-dessus du jeu, qui reçoit le joueur et renvoie le profil modifié (#542)', async () => {
+    const api = connecter(makeApi({ 'GET /api/visiteur/moi/progression': { status: 200, body: { totalXp: 0, medailles: 0, xpParTypologie: [] } } }), 'Léa');
+    api.auth.joueurCourant.appareil = 'secret-appareil';
+    api.auth.joueurCourant.rattache = true; // champ de la page du jeu : pas envoyé
+    // Fenêtre du jeu (reçoit les messages) et fenêtre de la page du profil chargée dans la popin
+    const ecouteurs = [];
+    const fenetre = {
+        addEventListener: (type, f) => { if (type === 'message') ecouteurs.push(f); },
+        removeEventListener: (type, f) => { const i = ecouteurs.indexOf(f); if (i >= 0) ecouteurs.splice(i, 1); },
+    };
+    const envoyes = [];
+    const cadre = { postMessage: (message, origine) => envoyes.push({ message, origine }) };
+    const message = (data, { source = cadre, origin = 'http://navinum.test' } = {}) => ecouteurs.forEach(f => f({ data, source, origin }));
+    const rendus = [];
+    let commandes;
+    const fabrique = (opts) => {
+        commandes = opts;
+        return {
+            rendre: (etat) => rendus.push(etat),
+            detruire: () => {},
+            fenetreProfil: () => (rendus[rendus.length - 1]?.profilOuvert ? cadre : null),
+        };
+    };
+    const dernier = () => rendus[rendus.length - 1];
+    const bandeau = new NavinumAPI.Bandeau(api, { vue: fabrique, fenetre });
+    bandeau.afficher({ document: null });
+    await flush(); await flush();
+    assert.equal(dernier().urlProfilJeu, 'http://navinum.test/profil/jeu', 'la page du profil faite pour un jeu');
+    assert.equal(dernier().profilOuvert, false);
+
+    message({ type: 'navinum:profil-pret' });
+    assert.equal(envoyes.length, 0, 'popin fermée : aucun joueur envoyé');
+
+    commandes.panneau(true);
+    commandes.profil(true);
+    assert.deepEqual([dernier().profilOuvert, dernier().panneauOuvert], [true, false], 'popin ouverte, panneau refermé');
+
+    message({ type: 'navinum:profil-pret' }, { origin: 'http://interactif.navinum.test' });
+    message({ type: 'navinum:profil-pret' }, { source: {} });
+    assert.equal(envoyes.length, 0, 'autre origine ou autre fenêtre : ignorés');
+
+    message({ type: 'navinum:profil-pret' });
+    assert.equal(envoyes.length, 1);
+    assert.equal(envoyes[0].origine, 'http://navinum.test', 'envoyé pour l’origine du site Navinum seulement');
+    assert.equal(envoyes[0].message.type, 'navinum:profil-joueur');
+    assert.deepEqual(Object.keys(envoyes[0].message.joueur).sort(), ['anonyme', 'appareil', 'expiresAt', 'id', 'pseudo', 'token']);
+    assert.equal(envoyes[0].message.joueur.token, 'nvv2.Léa');
+
+    const reglages = { v: 1, visage: 'rond', peau: 'brune', coupe: 'boucles', cheveux: 'roux', yeux: 'rieurs', bouche: 'rire', accessoire: 'lunettes', tenue: 'vert', fond: 'menthe' };
+    message({ type: 'navinum:profil-modifie', profil: { pseudo: 'Lou', avatar: null, avatarReglages: reglages } }, { origin: 'http://ailleurs.test' });
+    assert.equal(api.auth.joueur().pseudo, 'Léa', 'profil d’une autre origine ignoré');
+    message({ type: 'navinum:profil-modifie', profil: { pseudo: 42 } });
+    assert.equal(api.auth.joueur().pseudo, 'Léa', 'profil mal formé ignoré');
+    message({ type: 'navinum:profil-modifie', profil: { pseudo: 'Lou', avatar: null, avatarReglages: reglages } });
+    assert.equal(api.auth.joueur().pseudo, 'Lou', 'profil reporté sur le joueur du jeu');
+    assert.equal(api.auth.joueur().token, 'nvv2.Léa', 'même session');
+    assert.deepEqual([dernier().pseudo, dernier().avatar], ['Lou', reglages], 'coins redessinés');
+    assert.equal(dernier().profilOuvert, true, 'la popin reste ouverte');
+
+    commandes.profil(false);
+    assert.equal(dernier().profilOuvert, false, 'bouton Fermer ou Échap : le jeu reprend');
+    message({ type: 'navinum:profil-pret' });
+    assert.equal(envoyes.length, 1, 'popin fermée : plus rien envoyé');
+
+    commandes.profil(true);
+    api.auth.joueurCourant = null;
+    api.auth.notifier(null);
+    assert.equal(dernier().profilOuvert, false, 'plus de joueur : popin fermée');
+    commandes.profil(true);
+    assert.equal(dernier().profilOuvert, false, 'sans joueur, elle ne s’ouvre pas');
+
+    bandeau.masquer();
+    assert.equal(ecouteurs.length, 0, 'plus aucune écoute une fois masqué');
+});
+
+test('auth : appliquerProfil reporte un profil déjà enregistré, sans appel réseau, et prévient les écouteurs', async () => {
+    const api = connecter(makeApi({}), 'Léa');
+    const vus = [];
+    api.auth.onChange(j => vus.push(j && j.pseudo));
+    assert.equal(api.auth.appliquerProfil({ pseudo: 'Léa' }), null, 'rien de changé');
+    assert.equal(api.auth.appliquerProfil({ pseudo: '  ' }), null, 'pseudo vide refusé');
+    assert.equal(api.auth.appliquerProfil({ pseudo: 'Lou', avatarReglages: [1] }), null, 'réglages mal formés refusés');
+    assert.equal(api.auth.appliquerProfil({ pseudo: 'Lou', avatar: 3 }), null, 'avatar mal formé refusé');
+    const joueur = api.auth.appliquerProfil({ pseudo: 'Lou', avatar: 'etoile' });
+    assert.deepEqual([joueur.pseudo, joueur.avatar, joueur.token], ['Lou', 'etoile', 'nvv2.Léa']);
+    assert.deepEqual(vus, ['Lou']);
+    assert.equal(JSON.parse(api.config.storage.getItem('navinum.visiteur')).pseudo, 'Lou', 'conservé sur l’appareil');
+    assert.equal(global.fetch.calls.length, 0, 'aucun appel réseau');
+    api.auth.joueurCourant = null;
+    api.config.storage.removeItem('navinum.visiteur');
+    assert.equal(api.auth.appliquerProfil({ pseudo: 'Lou' }), null, 'sans joueur : ignoré');
+});
+
 test('bandeau : chaque nouvelle médaille est célébrée, une à la fois, illustration en adresse absolue', async () => {
     const api = connecter(makeApi({ 'GET /api/visiteur/moi/progression': { status: 200, body: { totalXp: 0, medailles: 0, xpParTypologie: [] } } }), 'Léa');
     const { vue, fabrique } = vueSimulee();

@@ -55,7 +55,10 @@
   dans le stockage du portail. Après « Enregistrer », la page envoie `{type: 'navinum:profil-modifie', profil: {pseudo,
   avatar, avatarReglages}}` au jeu (pour redessiner son bandeau). Sans réponse du jeu en 5 s (ou page ouverte hors
   iframe) : « Aucun joueur sur cet appareil. », jamais de redirection vers la connexion ; « Créer un compte » (invité)
-  s'ouvre dans un nouvel onglet, le jeu reste chargé. Le côté jeu (popin, envoi du joueur) vient dans la librairie (partie 2 du #542).
+  s'ouvre dans un nouvel onglet, le jeu reste chargé. Côté jeu : la popin des coins de la librairie (`api.bandeau`,
+  `VueCoins` : `dialog.nv-popin-profil`, cadre et bouton Fermer posé sur la page, d'où le titre décalé de
+  `.portail--jeu`), qui répond à `navinum:profil-pret` pour la seule origine du site et reporte
+  `navinum:profil-modifie` sur son joueur (`api.auth.appliquerProfil`).
   **Avatar dessiné (#404)** : réglages `avatarReglages` validés par `App\Service\AvatarReglages`, dessinés par
   `NavinumAPI.avatar.dessinerAvatar` (le même dessin que dans les jeux). Carte du profil (partiel `_avatar.html.twig`,
   contrôleur `portail--avatar`, relié à `portail--profil` par un outlet) : l'avatar en grand (112 px), « Personnaliser »,
