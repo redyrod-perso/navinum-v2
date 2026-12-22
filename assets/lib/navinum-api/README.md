@@ -864,7 +864,7 @@ const entree = api.multijoueur.entree(partie, {
     seulChoisi: () => jouerSeul(),           // « Jouer seul », si x-navinum.joueurs.seul
 });
 entree.afficher(document.querySelector('#entree'));   // masqué pendant la partie
-if (!(await partie.reprendre())) await entree.demarrer();   // ?nvgroupe=<code> : entre directement
+await entree.demarrer();   // retour après un rechargement (partie.reprendre()), sinon ?nvgroupe=<code>
 ```
 
 - Places, à la racine du `configSchema` : `"x-navinum": { "joueurs": { "min": 2, "max": 6, "seul": true } }` ;
@@ -1574,6 +1574,8 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre l
 
 - `reprendre()` rejoint la dernière partie de ce joueur sur cet appareil (même visiteur, même interactif) ; null s'il
   n'y a rien à reprendre (délai passé, partie finie, autre interactif). Les autres joueurs voient revenir le joueur.
+- Salle d'attente (0.74.1, #480) : le créateur seul qui recharge la page retrouve son lobby avec le même code.
+  `entree.demarrer()` (écrans communs) appelle `reprendre()` avant de regarder le lien partagé.
 - Une page restaurée par le navigateur (retour arrière) revient seule. L'état partagé est relu comme à toute
   connexion ; un jeu qui garde d'autres informations côté serveur les relit de même.
 - La reprise est **liée au visiteur** (#532) : celle d'un autre joueur connecté sur l'appareil est ignorée et effacée ;

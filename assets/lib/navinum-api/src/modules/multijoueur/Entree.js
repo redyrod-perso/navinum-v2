@@ -159,7 +159,7 @@ export function tempsRestant(ms) {
  * const partie = api.multijoueur.partie();
  * const entree = api.multijoueur.entree(partie, { lancer: (p) => p.demarrer('niveau-1') });
  * entree.afficher(document.querySelector('#entree'));   // écrans communs, masqués pendant la partie
- * await entree.demarrer();                               // lien partagé : entre directement dans la partie
+ * await entree.demarrer();                               // retour après un rechargement, ou lien partagé
  */
 export class Entree {
     /**
@@ -662,13 +662,24 @@ export class Entree {
     }
 
     /**
-     * Entrée directe par le lien partagé (`?nvgroupe=<code>`) : à appeler au démarrage, une fois le joueur connecté.
-     * Sans code dans l'adresse, rien. Code inconnu : écran de saisie, avec le code et l'erreur.
+     * Au démarrage, une fois le joueur connecté : retour dans la partie gardée sur l'appareil après un rechargement
+     * ({@link Partie#reprendre}, #480 : salle d'attente du créateur comprise, avec le même code), sinon entrée directe
+     * par le lien partagé (`?nvgroupe=<code>`). Ni l'un ni l'autre : rien. Code inconnu : écran de saisie, avec le code
+     * et l'erreur.
      * @returns {Promise<boolean>} vrai si le joueur est entré dans une partie
      */
     async demarrer() {
+        if (this.partie.etat().etape !== 'hors') return false;
+        if (typeof this.partie.reprendre === 'function') {
+            try {
+                await this.partie.reprendre();
+            } catch (e) {
+                this.api.config.log('Retour dans la partie impossible', e); // réseau : l'accueil reste proposé
+            }
+            if (this.partie.etat().etape !== 'hors') return true;
+        }
         const code = nettoyerCode(this.api.multijoueur.codeInvitation(this.options.adresse) || '');
-        if (!code || this.partie.etat().etape !== 'hors') return false;
+        if (!code) return false;
         this.code = code;
         this.ecranLocal = 'rejoindre';
         await this.rejoindre();

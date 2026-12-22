@@ -158,7 +158,7 @@ const entree = api.multijoueur.entree(partie, {
     seulChoisi: () => jouerSeul(),                // « Jouer seul » (si x-navinum.joueurs.seul)
 });
 entree.afficher(document.querySelector('#entree'));   // un élément vide de la page
-if (!(await partie.reprendre())) await entree.demarrer();  // lien partagé : entre directement dans la partie
+await entree.demarrer();   // retour après un rechargement (partie.reprendre()), sinon lien partagé ?nvgroupe=
 partie.onChange((etat) => montrer(NavinumAPI.equipe.ecranDe(etat)));   // salon : les écrans communs
 ```
 
@@ -631,7 +631,10 @@ rechargée ou sortie de veille en pleine partie.
 
 Sur téléphone, une page rechargée ou tuée par le système est fréquente. Le joueur ne perd plus sa place dans une
 partie **en cours** : il reste dans la partie, avec son rang (donc son avatar, s'il dépend du rang), son libellé et son
-score, pendant le délai de retour. Au démarrage du jeu, une fois le joueur connecté :
+score, pendant le délai de retour. Le **créateur seul dans sa salle d'attente** qui recharge la retrouve aussi, avec
+le même code (#480) ; dans un lobby où d'autres joueurs restent, il y revient comme un nouvel arrivant (l'hôte passe au
+suivant). Les écrans communs (`entree.demarrer()`, librairie 0.74.1) appellent `partie.reprendre()` eux-mêmes ; sans
+eux, au démarrage du jeu, une fois le joueur connecté :
 
 ```js
 await api.auth.exigerJoueur();

@@ -395,7 +395,8 @@ class SessionController extends AbstractController
     private function isOver(array $session): bool
     {
         if ('lobby' === ($session['status'] ?? null)) {
-            return (time() - ($session['lastUpdate'] ?? time())) > self::LOBBY_ABANDON;
+            // Lobby dont tous les joueurs sont partis depuis plus que le délai de retour (#480) : abandonné aussi
+            return !Retour::occupee($session, time()) || (time() - ($session['lastUpdate'] ?? time())) > self::LOBBY_ABANDON;
         }
         if ('finished' === ($session['status'] ?? null)) {
             return true; // épreuve terminée (tout réglé ou échéance) : le groupe peut rejouer
@@ -403,6 +404,12 @@ class SessionController extends AbstractController
 
         // Plus personne, ni présent ni parti depuis moins du délai de retour (#276)
         return !Retour::occupee($session, time()) || (time() - ($session['lastUpdate'] ?? 0)) > self::ABANDON_DELAY;
+    }
+
+    /** Lobby dont ce joueur est le seul présent (#480) : son départ « pour revenir » ne doit pas dissoudre le groupe. */
+    private static function seulDansLeLobby(array $session, int $index): bool
+    {
+        return 'lobby' === ($session['status'] ?? null) && [$index] === Retour::presents($session);
     }
 
     private function deleteSession(string $sessionId): void
@@ -949,6 +956,8 @@ class SessionController extends AbstractController
             if ($session instanceof JsonResponse) {
                 return $session;
             }
+            // Retour dans le lobby (#480) : le joueur parti reprend sa place ; un arrivant devient l'hôte si l'hôte est parti
+            $session = Retour::revenir($session, (int) self::indexJoueur($session, $visiteur));
         }
         unset($session['personneDepuis']); // #532 : un joueur arrive, la partie n'est plus abandonnée
         $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), $playerName);
@@ -1484,7 +1493,9 @@ class SessionController extends AbstractController
 
     /**
      * Départ du joueur. `$revenir` (page fermée ou rechargée, #276) : dans une partie en cours, le joueur garde sa place
-     * pendant le délai de retour ; sinon (départ volontaire, lobby, partie finie) il est retiré du groupe.
+     * pendant le délai de retour ; de même dans un lobby dont il est le dernier joueur présent (#480 : le créateur seul
+     * qui recharge retrouve sa salle d'attente et son code) ; sinon (départ volontaire, lobby où d'autres restent,
+     * partie finie) il est retiré du groupe.
      */
     private function quitter(string $sessionId, bool $revenir = false): JsonResponse
     {
@@ -1503,7 +1514,7 @@ class SessionController extends AbstractController
         }
         $playerName = $session['players'][$index]['name'];
 
-        if ($revenir && 'playing' === ($session['status'] ?? null) && Retour::delaiPartie($session) > 0) {
+        if ($revenir && Retour::delaiPartie($session) > 0 && ('playing' === ($session['status'] ?? null) || self::seulDansLeLobby($session, $index))) {
             $session = Retour::partir($session, $index, time());
             $this->notifySessionUpdate($sessionId, $this->saveSession($sessionId, $session), $playerName);
 

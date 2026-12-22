@@ -558,7 +558,7 @@ défaut, l'<code>id</code> du manifeste)</p></td>
     <pre class="prettyprint"><code>const partie = api.multijoueur.partie();
 const entree = api.multijoueur.entree(partie, { lancer: (p) => p.demarrer('niveau-1') });
 entree.afficher(document.querySelector('#entree'));   // écrans communs, masqués pendant la partie
-await entree.demarrer();                               // lien partagé : entre directement dans la partie</code></pre>
+await entree.demarrer();                               // retour après un rechargement, ou lien partagé</code></pre>
 
 
 
@@ -2015,8 +2015,10 @@ partie lançable.</p>
 
 
 <div class="description">
-    <p>Entrée directe par le lien partagé (<code>?nvgroupe=&lt;code&gt;</code>) : à appeler au démarrage, une fois le joueur connecté.
-Sans code dans l'adresse, rien. Code inconnu : écran de saisie, avec le code et l'erreur.</p>
+    <p>Au démarrage, une fois le joueur connecté : retour dans la partie gardée sur l'appareil après un rechargement
+(<a href="Partie.html#reprendre"><code>Partie#reprendre</code></a>, #480 : salle d'attente du créateur comprise, avec le même code), sinon entrée directe
+par le lien partagé (<code>?nvgroupe=&lt;code&gt;</code>). Ni l'un ni l'autre : rien. Code inconnu : écran de saisie, avec le code
+et l'erreur.</p>
 </div>
 
 
