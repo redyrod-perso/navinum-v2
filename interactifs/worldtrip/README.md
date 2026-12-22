@@ -1694,7 +1694,7 @@ les missions (#557) viennent ensuite.
 
 En tout 35,0 Mo publiés (Marseille : 30,8 Mo pour ses trois quartiers).
 
-Mesures du 22/12 (`outils/mesure/parcours.mjs --angle gl`, carte intégrée Intel ADL GT2, 5 s par étape, plafonds de 60
+Mesures du 22/12 (`outils/mesure/parcours.mjs --angle gl`, carte intégrée Intel ADL GT2, 5 s par étape, 3 s en portrait, plafonds de 60
 et 30 i/s ; un vrai téléphone reste à essayer) :
 
 | Série | i/s | Carte graphique | Processeur | Appels | Triangles | Textures |
