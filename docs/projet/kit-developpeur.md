@@ -1901,6 +1901,9 @@ hauteur manque le plus.
   - sur téléphone en paysage, le coin gauche passe **en colonne** (0.61.0) : le jeu garde libre une bande à gauche de
     `--nv-coins-taille` + 2 × `--nv-coins-marge` ;
   - le jeu laisse libres ces deux coins (`--nv-coins-taille` + `--nv-coins-marge`, encoche comprise) ;
+  - **un jeu ne déplace pas les coins** (#538) : en paysage, portail en haut à gauche et plein écran juste dessous,
+    pendant la partie aussi ; le jeu range ses propres boutons (zoom, outils) ailleurs. Le modèle (1.5.1) laisse leur
+    bande en haut de l'écran de jeu (portrait, ordinateur) et sur les côtés en paysage ;
   - le bouton **plein écran** du coin gauche est masqué là où l'appareil ne le permet pas (iPhone).
 - **Vérification** : le navigateur de l'app de bureau (`resize_window`, mobile 375 × 812, ou une taille personnalisée
   812 × 375) et un vrai téléphone, au doigt.

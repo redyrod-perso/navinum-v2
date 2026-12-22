@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Oedipus_and_the_Sphinx_MET_DP-14201-023.jpg",
     "licence": "CC0"
   },
-  "version": "1.5.0",
+  "version": "1.5.1",
   "editeur": "Navinum",
   "description": "Modèle de départ d'un interactif (#101) : un groupe résout des énigmes ; chaque réponse est vérifiée par le serveur, qui tient les scores et désigne le gagnant. À copier avec bin/nouvel-interactif.",
   "source_type": "html5",

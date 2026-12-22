@@ -1,8 +1,8 @@
 /* Styles propres au jeu : uniquement des variables --nv-* du thème Navinum (marque blanche, aucune couleur en dur).
    La scène 3D garde ses propres couleurs (graphismes du jeu) ; tout le texte est en HTML par-dessus.
    Règles « Smartphones » du kit : la page ne défile pas pendant l'exploration (100dvh), zones de toucher de 44 px. Les
-   coins Navinum (#427) flottent en haut : portail et plein écran à gauche (en colonne sur téléphone en paysage,
-   passée à droite sous l'avatar pendant le jeu, #513), avatar à droite ; le jeu ne pose rien dessous. */
+   coins Navinum (#427) flottent en haut : portail et plein écran à gauche (en colonne sur téléphone en paysage, en
+   jeu aussi : #538), avatar à droite ; le jeu ne pose rien dessous. */
 :root {
     --wt-coins: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge)); /* un coin Navinum et sa marge */
     --wt-coin-gauche: calc(2 * var(--nv-coins-taille) + var(--nv-esp-1) + 2 * var(--nv-coins-marge)); /* portail + plein écran */
@@ -709,21 +709,16 @@ body:has(.wt-jeu:not([hidden])) { overflow: hidden; }
     .wt-app--entree { padding: 0 0 0 calc(var(--wt-coins) + env(safe-area-inset-left)); }
     .wt-app--entree .nv-entree { min-height: 100dvh; }
     .wt-app--entree .nv-entree:not(.nv-entree--choix) { padding-right: calc(var(--wt-coins) + env(safe-area-inset-right)); }
-    /* En jeu (#513) : la colonne des coins Navinum (portail, plein écran) passe à droite, sous l'avatar ; le HUD tient
-       sur une ligne à sa gauche : mission, capsule, boutons ; pastilles de l'équipe sous les boutons */
-    body:has(.wt-jeu:not([hidden])) .nv-coins--gauche {
-        left: auto;
-        right: calc(var(--nv-coins-marge) + env(safe-area-inset-right));
-        top: calc(2 * var(--nv-coins-marge) + var(--nv-coins-taille) + env(safe-area-inset-top));
-    }
+    /* En jeu : la colonne des coins Navinum (portail, plein écran) reste en haut à gauche, comme dans tous les jeux
+       (#538 ; #513 la passait à droite) ; le HUD tient sur une ligne entre elle et l'avatar : mission, capsule,
+       boutons ; pastilles de l'équipe sous les boutons */
     .wt-hud {
-        left: calc(var(--nv-coins-marge) + env(safe-area-inset-left));
+        left: calc(var(--wt-coins) + env(safe-area-inset-left));
         grid-template-columns: minmax(0, 1fr) auto auto;
         grid-template-areas: "infos score boutons" ". . equipe";
     }
     .wt-hud__infos { justify-self: stretch; justify-items: start; width: auto; }
     .wt-mission { max-width: 22rem; }
-    .wt-zooms { right: calc(var(--wt-coins) + env(safe-area-inset-right)); }
     .wt-titre { max-width: calc(100% - 2 * (var(--wt-coins) + 44px + 2 * var(--nv-esp-2))); } /* hors des boutons de zoom */
     .wt-chargement { padding: var(--nv-esp-3); width: min(44rem, 100%); }
     .wt-chargement h1 { font-size: var(--nv-taille-titre-3); margin: 0; }
