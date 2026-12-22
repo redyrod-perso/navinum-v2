@@ -258,6 +258,50 @@ final class ConfigSchema
     }
 
     /**
+     * Champs d'une configuration que le schéma ne déclare pas (#483), même quand le schéma ne les interdit pas
+     * (`additionalProperties` absent) : un champ inconnu vient le plus souvent d'une faute de frappe ou d'un schéma
+     * plus ancien que la configuration. Seuls les objets qui listent leurs `properties` sont contrôlés ; un objet
+     * libre (`additionalProperties`, `patternProperties`, combinaisons `allOf`/`anyOf`/`oneOf`…) est accepté tel quel.
+     *
+     * @return list<string> chemins des champs inconnus (ex. "niveaux[0].couleur")
+     */
+    public static function champsInconnus(array $schema, mixed $config, string $chemin = '', ?array $racine = null): array
+    {
+        $racine ??= $schema;
+        $schema = self::resoudre($racine, $schema);
+        if (!\is_array($config) || [] === $config) {
+            return [];
+        }
+        if (array_is_list($config)) {
+            if (!\is_array($schema['items'] ?? null) || array_is_list($schema['items'])) {
+                return [];
+            }
+
+            return array_merge([], ...array_map(static fn (int $i, mixed $valeur): array => self::champsInconnus($schema['items'], $valeur, $chemin."[$i]", $racine), array_keys($config), $config));
+        }
+        foreach (['additionalProperties', 'patternProperties', 'allOf', 'anyOf', 'oneOf', 'if', 'dependencies', 'dependentSchemas', 'unevaluatedProperties'] as $libre) {
+            if (\array_key_exists($libre, $schema) && !('additionalProperties' === $libre && false === $schema[$libre])) {
+                return [];
+            }
+        }
+        $proprietes = $schema['properties'] ?? null;
+        if (!\is_array($proprietes)) {
+            return [];
+        }
+        $inconnus = [];
+        foreach ($config as $cle => $valeur) {
+            $ici = ('' === $chemin ? '' : $chemin.'.').$cle;
+            if (!\array_key_exists($cle, $proprietes)) {
+                $inconnus[] = $ici;
+            } elseif (\is_array($proprietes[$cle])) {
+                $inconnus = [...$inconnus, ...self::champsInconnus($proprietes[$cle], $valeur, $ici, $racine)];
+            }
+        }
+
+        return $inconnus;
+    }
+
+    /**
      * Les mêmes erreurs que validate(), écrites pour la personne qui remplit le formulaire de l'admin (#225) : le champ
      * est nommé par son `title` (à défaut, par sa clé), avec où il se trouve, sans chemin technique.
      * Ex. « Durée » (Étape 2 › Élément 3) : un nombre entier attendu.

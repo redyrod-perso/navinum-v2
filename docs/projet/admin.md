@@ -130,7 +130,11 @@
   ce qui a été créé ; interactif et typologie existants partagés sans modification ; conflit de nom refusé ;
   transaction. `--dry-run` vaut pour `charger` et `retirer` (transaction annulée, aucun fichier touché) ; `retirer`
   demande une confirmation (`-n` pour un script). Un `jeu.yaml` mal formé donne un message avec la ligne de l'erreur
-  (`JeuInvalide`, #226), pour `lister` comme pour `charger`. Un jeu par interactif (`devoilement`, `sept-differences`, `archives-oubliees`,
+  (`JeuInvalide`, #226), pour `lister` comme pour `charger`. **Contrôles du chargement (#483)**, aussi en
+  `--dry-run` : un interactif en base dans une version plus ancienne que le manifeste désigné par le jeu bloque le
+  chargement (message avec la commande `app:interactif:import` à lancer ; le jeu n'importe jamais un interactif
+  partagé) ; un champ de configuration absent du schéma de l'interactif est refusé
+  (`ConfigSchema::champsInconnus()`, objets libres du schéma non contrôlés). Un jeu par interactif (`devoilement`, `sept-differences`, `archives-oubliees`,
   `rangement-voyage`, `worldtrip`) plus `demo-musee` (dev, prod) et `test-minimal` (tests : `$this->chargerJeu()` du
   `DatabaseTestTrait`).
   **Rôle (#446)** : installer un contenu jouable d'un coup. Il crée une exposition et un parcours parce qu'un visiteur
