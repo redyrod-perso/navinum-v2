@@ -215,8 +215,8 @@ voir son README).
 Autres options d'`entree()` : `nom` (sinon le pseudo du joueur), `jeu` (sinon le `libelle` du manifeste), `seul` (forcer
 l'affichage de « Jouer seul »), `creer` (options de `partie.creer`), `adresse`, `interactif` (sinon l'`id` du
 manifeste). Pour un rendu propre au jeu, `entree.modele()` et `entree.onChange(modele => …)` donnent l'écran
-(`reprise`, `choix`, `rejoindre`, `salle`, `inviter`, `invitation`) et ses données, et les actions sont des méthodes
-(`reprendre`, `nouvellePartie`, `creer`, `choisirRejoindre`, `saisir`, `rejoindre`, `partager`, `copier`, `lancer`,
+(`ailleurs`, `reprise`, `choix`, `rejoindre`, `salle`, `inviter`, `invitation`) et ses données, et les actions sont des
+méthodes (`jouerIci`, `reprendre`, `nouvellePartie`, `creer`, `choisirRejoindre`, `saisir`, `rejoindre`, `partager`, `copier`, `lancer`,
 `quitter`, `jouerSeul`, `retour` ;
 invitations : `ouvrirInviter`, `basculer`, `chercher`, `choisir`, `retirerChoix`, `envoyerInvitations`,
 `fermerInviter`, `voirInvitation`, `accepterInvitation`, `refuserInvitation`, `plusDisponible`, `fermerInvitation`).
@@ -660,6 +660,23 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange reçoit 
 - Une page restaurée par le bouton « retour » du navigateur revient seule. L'état partagé est relu à la reconnexion ;
   ce que le jeu garde côté serveur (épreuve, informations du joueur) arrive avec l'état de la partie.
 - `partie.quitter()` (bouton « Quitter ») reste **définitif** : pas de retour.
+- **Un seul onglet par jeu et par joueur** (0.75.0, #506) : tant qu'une page est dans une partie, le même joueur qui
+  ouvre le même jeu dans un autre onglet du navigateur n'y entre pas : `reprendre()`, `creer()`, `rejoindre()`,
+  `rejoindreParCode()` et `accepterInvitation()` y lèvent `JEU_OUVERT_AILLEURS` (« Ce jeu est déjà ouvert dans un
+  autre onglet… »), sans aucun appel au serveur ; **`reprendre()` y rend null** (0.76.0, #540) et l'état passe à
+  **`ailleurs: true`** (`partie.ouverteAilleurs()`). **Rien à faire dans le jeu** : montrez votre accueil comme quand il
+  n'y a rien à reprendre ; les écrans communs (`api.multijoueur.entree`) y affichent l'écran **`ailleurs`** (« Le jeu
+  est ouvert dans un autre onglet ») avec **« Jouer dans cet onglet »** (`partie.jouerIci()`). Ce bouton prend la main :
+  cette page revient dans la partie, à la place du joueur, et l'autre onglet se retire (sans quitter la partie) puis
+  **recharge sa page**, qui affiche à son tour l'écran `ailleurs`. Un jeu qui préfère gérer ce retrait lui-même passe
+  `retrait: 'etat'` à `api.multijoueur.partie()` et réagit à l'étape `hors` avec `etat.ailleurs`. Un jeu sans écrans
+  communs affiche `erreurs.decrire(e).message` pour `JEU_OUVERT_AILLEURS`. L'onglet libéré (partie quittée, page
+  fermée), le joueur entre normalement. Verrou du navigateur (Web Locks) : sans lui (navigateur ancien, cadre isolé,
+  `verrous: null` dans la configuration), rien n'est vérifié.
+- **Départ optimiste de l'hôte** : `partie.demarrer()` passe la page de l'hôte `en_cours` **avant** la réponse du
+  serveur ; `etat().epreuve` (et ses `lots`) n'arrive qu'avec elle. Un jeu qui prépare son départ d'après l'épreuve
+  attend qu'elle soit là (rien à faire tant qu'elle est null) au lieu d'annoncer une erreur de configuration (Malle,
+  `lotsDuDepart()` de `src/logique/epreuve.js`, #506).
 - **Mode borne** (`memoriser: false`) : pas de retour, rien n'est gardé sur l'appareil ; le joueur suivant repart de
   l'accueil.
 - **Exemple** : « Les Archives oubliées » (`interactifs/archives-oubliees/src/main.js`, `demarrer()`, et

@@ -6,6 +6,7 @@ import { Groupes } from './Groupes.js';
 import { Invitations } from './Invitations.js';
 import { arbitre, equipe, Positions, presentsDe } from './Equipe.js';
 import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
+import { nomDuVerrou, prendreOnglet } from './Onglet.js';
 
 /**
  * Joueur d'une partie.
@@ -144,6 +145,8 @@ import { Stockage, PARTIE_STORAGE_KEY } from '../auth/Stockage.js';
  *           de l'invité et fin de validité (horloge de l'appareil, en ms) ; chacune réserve une place
  * @property {Object} options - Options réglées par l'hôte dans le lobby ({@link Partie#regler}), `{}` sans réglage
  * @property {boolean} exclu - Le joueur de cette page vient d'être exclu par l'hôte (étape `hors`)
+ * @property {boolean} ailleurs - Le jeu est ouvert pour ce joueur dans un autre onglet de ce navigateur (#540, étape `hors`) :
+ *           entrée refusée (`JEU_OUVERT_AILLEURS`), ou un autre onglet a pris la main ({@link Partie#jouerIci})
  * @property {string|null} moi - Nom du joueur de cette page
  * @property {JoueurPartie[]} joueurs - Joueurs (après la fin : figés, y compris ceux partis)
  * @property {boolean} leader - Le joueur de cette page est le leader (l'hôte)
@@ -230,7 +233,7 @@ export const PARAM_INVITATION = 'nvgroupe';
 
 const ETAT_INITIAL = Object.freeze({
     etape: 'hors', groupe: null, nomGroupe: null, code: null, prive: false, places: null, invitations: [], options: {}, exclu: false,
-    moi: null, joueurs: [], leader: false, joueursMax: null, joueursMin: 1, seul: false,
+    ailleurs: false, moi: null, joueurs: [], leader: false, joueursMax: null, joueursMin: 1, seul: false,
     variante: null, objectif: null, score: 0, gagnant: null, victoire: false, debut: null, presents: [], epreuve: null,
     partages: [], enchainement: false, epreuves: [],
 });
@@ -330,6 +333,10 @@ export class Partie {
      *        la clé de la partie ; lancé par Navinum, le jeton de lancement suffit)
      * @param {number} [options.inactivite] - Délai d'inactivité (s, #540) au-delà duquel {@link Partie#reprendre} ne revient
      *        plus en silence (par défaut, `x-navinum.retour.inactivite` du manifeste, sinon 15 ; 0 : jamais en silence)
+     * @param {string} [options.retrait='recharger'] - Page retirée de la partie par un autre onglet du même joueur
+     *        (« Jouer dans cet onglet », #540) : `recharger` (par défaut) recharge la page, qui affiche alors l'écran
+     *        `ailleurs` des écrans communs, quel que soit l'écran où le jeu en était ; `etat` : le jeu s'en charge lui-même,
+     *        à l'étape `hors` avec `ailleurs: true`
      */
     constructor(api, options = {}) {
         this.api = api;
@@ -360,6 +367,10 @@ export class Partie {
         this.ecouteursAttente = [];
         /** Écouteurs des nouvelles épreuves (#467, {@link Partie#onEpreuve}). @private */
         this.ecouteursEpreuve = [];
+        /** Verrou « un seul onglet » tenu pendant la partie (#506) : fonction qui le libère, ou null. @private */
+        this.liberationOnglet = null;
+        /** Demande du verrou en cours (#506), partagée par les entrées simultanées. @private */
+        this.priseOnglet = null;
         /** Dernière part reçue (null : jamais lue). @private */
         this.partConnue = null;
         this.minuteursPart = [];
@@ -423,7 +434,7 @@ export class Partie {
      * @param {string} nom - Nom du joueur
      * @returns {Promise<EtatPartie>}
      * @throws {NavinumAPIError} `VALIDATION`, `NON_IDENTIFIE`, `NOM_DEJA_PRIS`, `GROUPE_COMPLET`, `PARTIE_EN_COURS`,
-     *         `RESEAU`… (module d'erreurs)
+     *         `JEU_OUVERT_AILLEURS` (#506 : ce joueur joue déjà à ce jeu dans un autre onglet), `RESEAU`… (module d'erreurs)
      */
     async rejoindre(groupe, nom) {
         const g = typeof groupe === 'string' ? groupe.trim() : '';
@@ -433,16 +444,18 @@ export class Partie {
         if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifiez-vous pour jouer en groupe.');
         if (this.courant.etape !== 'hors') await this.quitter();
 
-        await this.api.multijoueur.groupes.trouverOuCreer(g);
-        const entree = this.entree(n);
-        let data;
-        try {
-            data = await this.api.sessions.join(g, entree, this.joueur());
-        } catch (error) {
-            if (!(error instanceof NotFoundError)) throw error;
-            data = await this.api.sessions.create({ ...entree, sessionId: g, rfidGroupeName: g }, this.joueur());
-        }
-        return this.entrer(data, n, g);
+        return this.dansCetOnglet(async () => {
+            await this.api.multijoueur.groupes.trouverOuCreer(g);
+            const entree = this.entree(n);
+            let data;
+            try {
+                data = await this.api.sessions.join(g, entree, this.joueur());
+            } catch (error) {
+                if (!(error instanceof NotFoundError)) throw error;
+                data = await this.api.sessions.create({ ...entree, sessionId: g, rfidGroupeName: g }, this.joueur());
+            }
+            return this.entrer(data, n, g);
+        });
     }
 
     /**
@@ -460,7 +473,8 @@ export class Partie {
      * @param {string} [options.nomGroupe] - Nom du groupe (généré sinon, ex. « Les Castors curieux »)
      * @param {Object} [options.options] - Options du groupe, réglées tout de suite (voir {@link Partie#regler})
      * @returns {Promise<EtatPartie>}
-     * @throws {NavinumAPIError} `VALIDATION`, `NON_IDENTIFIE`, `SESSION_INVALIDE` (nom de groupe), `RESEAU`…
+     * @throws {NavinumAPIError} `VALIDATION`, `NON_IDENTIFIE`, `SESSION_INVALIDE` (nom de groupe), `JEU_OUVERT_AILLEURS`,
+     *         `RESEAU`…
      *
      * @example
      * const etat = await partie.creer('Léa');               // groupe privé, nom généré
@@ -475,11 +489,13 @@ export class Partie {
         const prive = options.prive !== false;
         const nomGroupe = typeof options.nomGroupe === 'string' && options.nomGroupe.trim() ? options.nomGroupe.trim() : undefined;
         // Un groupe public nommé reste visible dans la liste des groupes ; un groupe privé n'y apparaît jamais
-        if (!prive && nomGroupe) await this.api.multijoueur.groupes.trouverOuCreer(nomGroupe);
-        const data = await this.api.sessions.create({
-            ...this.entree(n), prive, ...(nomGroupe ? { nom: nomGroupe } : {}), ...(!prive && nomGroupe ? { rfidGroupeName: nomGroupe } : {}),
-        }, this.joueur());
-        const etat = this.entrer(data, n, data && data.sessionId);
+        const etat = await this.dansCetOnglet(async () => {
+            if (!prive && nomGroupe) await this.api.multijoueur.groupes.trouverOuCreer(nomGroupe);
+            const data = await this.api.sessions.create({
+                ...this.entree(n), prive, ...(nomGroupe ? { nom: nomGroupe } : {}), ...(!prive && nomGroupe ? { rfidGroupeName: nomGroupe } : {}),
+            }, this.joueur());
+            return this.entrer(data, n, data && data.sessionId);
+        });
         if (options.options && typeof options.options === 'object') return this.regler({ options: options.options });
         return etat;
     }
@@ -492,7 +508,7 @@ export class Partie {
      * @param {string} nom - Nom du joueur
      * @returns {Promise<EtatPartie>}
      * @throws {NavinumAPIError} `SESSION_INTROUVABLE` (code inconnu), `EXCLU`, `GROUPE_COMPLET`, `PARTIE_EN_COURS`,
-     *         `NOM_DEJA_PRIS`, `TROP_DE_TENTATIVES`, `NON_IDENTIFIE`, `VALIDATION`…
+     *         `JEU_OUVERT_AILLEURS`, `NOM_DEJA_PRIS`, `TROP_DE_TENTATIVES`, `NON_IDENTIFIE`, `VALIDATION`…
      */
     async rejoindreParCode(code, nom) {
         const c = typeof code === 'string' ? code.trim() : '';
@@ -502,8 +518,10 @@ export class Partie {
         if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifiez-vous pour jouer en groupe.');
         if (this.courant.etape !== 'hors') await this.quitter();
 
-        const data = await this.api.sessions.rejoindreParCode(c, this.entree(n), this.joueur());
-        return this.entrer(data, n, data && data.sessionId);
+        return this.dansCetOnglet(async () => {
+            const data = await this.api.sessions.rejoindreParCode(c, this.entree(n), this.joueur());
+            return this.entrer(data, n, data && data.sessionId);
+        });
     }
 
     /**
@@ -520,6 +538,11 @@ export class Partie {
      * dernière activité notée** (toutes les 30 s au plus tant que la page est ouverte : un téléphone qui tue la page
      * sans `pagehide` n'empêche plus l'expiration). `api.auth.deconnecter()` et `oublier()` l'effacent aussi.
      *
+     * Un seul onglet par jeu et par joueur (#506) : si la partie est déjà jouée dans un autre onglet de ce navigateur,
+     * la reprise est gardée pour cet onglet-là ; null, et l'état passe à `ailleurs: true` (#540) : le jeu affiche son
+     * accueil comme sans partie, et les écrans communs y montrent « Le jeu est ouvert dans un autre onglet » avec
+     * « Jouer dans cet onglet » ({@link Partie#jouerIci}).
+     *
      * Délai d'inactivité (#540) : si la page a été quittée (ou sans activité notée) depuis plus de
      * `x-navinum.retour.inactivite` secondes (15 par défaut, option `inactivite`), le retour n'est plus silencieux :
      * null, et la partie reste gardée ({@link Partie#repriseEnAttente}) ; les écrans communs proposent alors
@@ -529,7 +552,8 @@ export class Partie {
      * @param {Object} [options]
      * @param {boolean} [options.forcer=false] - Reprendre même après le délai d'inactivité (choix du joueur)
      * @returns {Promise<EtatPartie|null>} L'état de la partie retrouvée (lobby ou en cours), ou null
-     * @throws {NavinumAPIError} `RESEAU`, `TROP_DE_TENTATIVES`…
+     * @throws {NavinumAPIError} `RESEAU`, `TROP_DE_TENTATIVES`… ; `JEU_OUVERT_AILLEURS` seulement avec `?nvnouvelle=1`
+     *         (la partie gardée, jouée dans un autre onglet, n'est pas quittée)
      *
      * @example
      * await api.auth.exigerJoueur();
@@ -543,22 +567,31 @@ export class Partie {
         }
         const r = this.repriseLisible();
         if (!r) return null;
-        // Page quittée depuis plus que le délai d'inactivité (#540) : pas de retour en silence, la partie reste gardée
-        // pour « Reprendre » ou « Nouvelle partie » (écrans communs)
-        if (options.forcer !== true && Partie.inactiveDepuis(r, Date.now()) > this.delaiInactivite() * 1000) {
-            this.repriseProposee = true;
-            return null;
-        }
-        this.repriseProposee = false;
-        let data;
-        try {
-            data = await this.api.sessions.rejoindreParCode(r.code, { ...this.entree(r.nom), reprendre: true }, this.joueur());
-        } catch (error) {
-            if (!erreurs.est(error, 'SESSION_INTROUVABLE', 'PARTIE_EN_COURS', 'EXCLU', 'GROUPE_COMPLET', 'NOM_DEJA_PRIS', 'NON_IDENTIFIE')) throw error;
-            this.reprise.effacer();
-            return null;
-        }
-        return this.entrer(data, r.nom, data && data.sessionId);
+        // Partie déjà jouée dans un autre onglet (#506) : la reprise y reste ; null et `ailleurs: true` (#540), les écrans
+        // communs le disent. Vérifié avant le délai d'inactivité : sinon l'onglet de trop proposerait « Nouvelle
+        // partie », qui la quitterait.
+        const etat = await this.dansCetOnglet(async () => {
+            // Page quittée depuis plus que le délai d'inactivité (#540) : pas de retour en silence, la partie reste
+            // gardée pour « Reprendre » ou « Nouvelle partie » (écrans communs)
+            if (options.forcer !== true && Partie.inactiveDepuis(r, Date.now()) > this.delaiInactivite() * 1000) {
+                this.repriseProposee = true;
+                return null;
+            }
+            this.repriseProposee = false;
+            let data;
+            try {
+                data = await this.api.sessions.rejoindreParCode(r.code, { ...this.entree(r.nom), reprendre: true }, this.joueur());
+            } catch (error) {
+                if (!erreurs.est(error, 'SESSION_INTROUVABLE', 'PARTIE_EN_COURS', 'EXCLU', 'GROUPE_COMPLET', 'NOM_DEJA_PRIS', 'NON_IDENTIFIE')) throw error;
+                this.reprise.effacer();
+                return null;
+            }
+            return this.entrer(data, r.nom, data && data.sessionId);
+        }).catch((error) => {
+            if (erreurs.est(error, 'JEU_OUVERT_AILLEURS')) return null;
+            throw error;
+        });
+        return etat;
     }
 
     /**
@@ -579,21 +612,26 @@ export class Partie {
     /**
      * « Nouvelle partie » (#540) : quitte proprement la partie gardée sur l'appareil, sans y entrer côté page (aucun
      * écouteur prévenu) : le serveur rend la place puis enregistre le départ, comme {@link Partie#quitter}. Jamais
-     * bloquant : partie déjà finie ou délai passé, la reprise est simplement oubliée.
+     * bloquant : partie déjà finie ou délai passé, la reprise est simplement oubliée. Partie jouée dans un autre onglet
+     * de ce navigateur : elle n'est pas quittée, `JEU_OUVERT_AILLEURS` (#540).
      * @returns {Promise<void>}
+     * @throws {NavinumAPIError} `JEU_OUVERT_AILLEURS`
      */
     async abandonnerReprise() {
         this.repriseProposee = false;
         const r = this.repriseLisible();
         if (!r || this.courant.etape !== 'hors') return; // celle d'un autre interactif reste gardée pour lui
-        this.reprise.effacer();
-        try {
-            const data = await this.api.sessions.rejoindreParCode(r.code, { ...this.entree(r.nom), reprendre: true }, this.joueur());
-            const groupe = (data && (data.sessionId || (data.session && data.session.id))) || null;
-            if (groupe) await this.api.sessions.leave(groupe, { playerName: r.nom }, this.joueur());
-        } catch (error) {
-            this.api.config.log('Ancienne partie non quittée', error);
-        }
+        // Partie jouée dans un autre onglet (#540) : on ne l'y quitte pas, JEU_OUVERT_AILLEURS
+        await this.dansCetOnglet(async () => {
+            this.reprise.effacer();
+            try {
+                const data = await this.api.sessions.rejoindreParCode(r.code, { ...this.entree(r.nom), reprendre: true }, this.joueur());
+                const groupe = (data && (data.sessionId || (data.session && data.session.id))) || null;
+                if (groupe) await this.api.sessions.leave(groupe, { playerName: r.nom }, this.joueur());
+            } catch (error) {
+                this.api.config.log('Ancienne partie non quittée', error);
+            }
+        });
     }
 
     /**
@@ -664,7 +702,8 @@ export class Partie {
      * @param {string} id - Identifiant de l'invitation (`invitation.id`)
      * @param {string} nom - Nom du joueur
      * @returns {Promise<EtatPartie>}
-     * @throws {NavinumAPIError} `INVITATION_INTROUVABLE` (expirée, annulée au lancement), `NOM_DEJA_PRIS`, `EXCLU`…
+     * @throws {NavinumAPIError} `INVITATION_INTROUVABLE` (expirée, annulée au lancement), `NOM_DEJA_PRIS`, `EXCLU`,
+     *         `JEU_OUVERT_AILLEURS`…
      */
     async accepterInvitation(id, nom) {
         const n = typeof nom === 'string' ? nom.trim() : '';
@@ -673,8 +712,10 @@ export class Partie {
         if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifiez-vous pour jouer en groupe.');
         if (this.courant.etape !== 'hors') await this.quitter();
 
-        const data = await this.api.sessions.accepterInvitation(id, { playerName: n }, { visiteurToken: this.jeton() });
-        return this.entrer(data, n, data && data.sessionId);
+        return this.dansCetOnglet(async () => {
+            const data = await this.api.sessions.accepterInvitation(id, { playerName: n }, { visiteurToken: this.jeton() });
+            return this.entrer(data, n, data && data.sessionId);
+        });
     }
 
     /**
@@ -731,6 +772,104 @@ export class Partie {
         url.searchParams.set(PARAM_INVITATION, this.courant.code);
         url.hash = '';
         return url.toString();
+    }
+
+    /**
+     * Un seul onglet par jeu et par joueur (#506, module `Onglet`) : prend le verrou de ce jeu et de ce visiteur, puis
+     * fait l'entrée `action`. Le verrou reste pris tant que la page est dans la partie (libéré par la sortie, ou par la
+     * fermeture de la page) ; il est rendu tout de suite si l'entrée échoue ou ne mène à aucune partie.
+     * Refus : l'état passe à `ailleurs: true` (#540, écran `ailleurs` des écrans communs). Avec `prendreLaMain`
+     * (« Jouer dans cet onglet », {@link Partie#jouerIci}), le verrou est pris à l'autre onglet, qui se retire de la
+     * partie ({@link Partie#ongletPerdu}).
+     * @param {function(): Promise<*>} action
+     * @param {{prendreLaMain?: boolean}} [options]
+     * @returns {Promise<*>}
+     * @throws {NavinumAPIError} `JEU_OUVERT_AILLEURS` : le même joueur est déjà dans une partie de ce jeu, dans un autre
+     *         onglet de ce navigateur
+     * @private
+     */
+    async dansCetOnglet(action, options = {}) {
+        if (!this.liberationOnglet) {
+            // Deux entrées en même temps dans cette page (double appui) : une seule demande du verrou, partagée
+            if (!this.priseOnglet) {
+                const contexte = this.api.contexte && this.api.contexte.interactif;
+                const interactif = this.entree('').interactif || (contexte && contexte.id) || null;
+                let liberation = null;
+                const perdu = () => { if (liberation && this.liberationOnglet === liberation) this.ongletPerdu(); };
+                this.priseOnglet = prendreOnglet(nomDuVerrou(interactif, this.visiteurId()), this.api.config.verrous, { prendreLaMain: options.prendreLaMain === true, perdu })
+                    .then((l) => { liberation = l; return l; })
+                    .finally(() => { this.priseOnglet = null; });
+            }
+            const liberer = await this.priseOnglet;
+            if (!liberer) {
+                // Ouvert dans un autre onglet (#540) : les écrans communs le disent et proposent d'y jouer ici
+                if (this.courant.etape === 'hors' && !this.courant.ailleurs) this.changer({ ...this.courant, ailleurs: true });
+                throw erreurs.creer('JEU_OUVERT_AILLEURS');
+            }
+            if (this.liberationOnglet !== liberer) {
+                if (this.liberationOnglet) this.liberationOnglet();
+                this.liberationOnglet = liberer;
+            }
+        }
+        try {
+            return await action();
+        } finally {
+            if (this.courant.etape === 'hors') this.libererOnglet();
+        }
+    }
+
+    /**
+     * Un autre onglet a pris la main sur la partie (« Jouer dans cet onglet », #540) : cette page se retire sans quitter
+     * la partie côté serveur (le joueur y continue ailleurs) ni effacer la reprise ; état initial avec `ailleurs: true`,
+     * puis rechargement de la page (sauf option `retrait: 'etat'`).
+     * @private
+     */
+    ongletPerdu() {
+        this.liberationOnglet = null;
+        if (this.courant.etape === 'hors') {
+            if (!this.courant.ailleurs) this.changer({ ...this.courant, ailleurs: true });
+            return;
+        }
+        this.api.tempsReel.journal.noter('partie.ailleurs', {});
+        this.sortir({ ailleurs: true });
+        // Le jeu en était peut-être en pleine partie, sur ses propres écrans : rechargée, la page n'entre plus dans la
+        // partie (JEU_OUVERT_AILLEURS) et les écrans communs affichent `ailleurs`
+        if (this.options.retrait !== 'etat' && typeof window !== 'undefined' && window.location && typeof window.location.reload === 'function') {
+            window.location.reload();
+        }
+    }
+
+    /**
+     * Le jeu est-il ouvert dans un autre onglet de ce navigateur pour ce joueur (#540) ? Vrai après une entrée refusée
+     * (`JEU_OUVERT_AILLEURS`) ou quand un autre onglet a pris la main ; faux de nouveau à l'entrée dans une partie.
+     * Équivaut à `etat().ailleurs`.
+     * @returns {boolean}
+     */
+    ouverteAilleurs() {
+        return this.courant.ailleurs === true;
+    }
+
+    /**
+     * « Jouer dans cet onglet » (#540) : prend la main sur la partie jouée par ce joueur dans un autre onglet de ce
+     * navigateur. L'autre onglet se retire (état `ailleurs: true`, sans quitter la partie côté serveur, puis page
+     * rechargée sauf option `retrait: 'etat'`) et cette page y
+     * revient, comme {@link Partie#reprendre} avec `forcer`. Sans partie à reprendre, l'autre onglet se retire quand
+     * même et null est renvoyé (le joueur choisit alors une partie ici).
+     * @returns {Promise<EtatPartie|null>}
+     * @throws {NavinumAPIError} `RESEAU`, `TROP_DE_TENTATIVES`…
+     */
+    async jouerIci() {
+        if (this.courant.etape !== 'hors') return this.etat();
+        const etat = await this.dansCetOnglet(() => this.reprendre({ forcer: true }), { prendreLaMain: true });
+        if (!etat && this.courant.ailleurs) this.changer({ ...this.courant, ailleurs: false });
+        return etat;
+    }
+
+    /** Rend le verrou « un seul onglet » (#506), s'il est tenu. @private */
+    libererOnglet() {
+        const liberer = this.liberationOnglet;
+        this.liberationOnglet = null;
+        if (liberer) liberer();
     }
 
     /**
@@ -1527,6 +1666,7 @@ export class Partie {
         this.arrets.splice(0).forEach(arret => { try { arret(); } catch (e) { /* déjà arrêté */ } });
         this.retrait = false;
         this.changer({ ...ETAT_INITIAL, ...suite });
+        this.libererOnglet();
     }
 
     /**

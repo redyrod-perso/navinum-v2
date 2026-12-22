@@ -28,6 +28,11 @@ export class Config {
         this.storage = options.storage !== undefined
             ? options.storage
             : (typeof localStorage !== 'undefined' ? localStorage : null);
+        // Verrous du navigateur (Web Locks) : un seul onglet par jeu et par joueur dans une partie (#506) ;
+        // `navigator.locks` par défaut, null pour ne rien vérifier
+        this.verrous = options.verrous !== undefined
+            ? options.verrous
+            : (typeof navigator !== 'undefined' && navigator.locks ? navigator.locks : null);
     }
 
     /**

@@ -475,7 +475,7 @@ body.nv {
 .nv-entree__jeu { font-size: var(--nv-taille-petite); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--nv-texte-doux); }
 .nv-entree__jeu--droite { margin-left: auto; letter-spacing: 0; text-transform: none; font-weight: 400; text-align: right; }
 .nv .nv-entree__titre { margin: 0; font-size: var(--nv-taille-titre-2); font-weight: 800; line-height: 1.15; }
-.nv-entree--choix .nv-entree__titre, .nv-entree--reprise .nv-entree__titre { font-size: 1.75rem; }
+.nv-entree--choix .nv-entree__titre, .nv-entree--reprise .nv-entree__titre, .nv-entree--ailleurs .nv-entree__titre { font-size: 1.75rem; }
 .nv-entree__titre:focus { outline: none; box-shadow: none; }
 .nv-entree__texte { color: var(--nv-texte-doux); }
 .nv-entree__texte--petit { font-size: var(--nv-taille-petite); }
@@ -645,9 +645,9 @@ body.nv {
             var(--nv-esp-3) calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge) + env(safe-area-inset-left));
     }
     .nv-entree__col { flex: 1; gap: var(--nv-esp-2); }
-    .nv-entree--choix .nv-entree__col--tete, .nv-entree--reprise .nv-entree__col--tete { justify-content: center; }
+    .nv-entree--choix .nv-entree__col--tete, .nv-entree--reprise .nv-entree__col--tete, .nv-entree--ailleurs .nv-entree__col--tete { justify-content: center; }
     .nv-entree__col--choix, .nv-entree__col--code { flex: 1.15; justify-content: center; }
-    .nv-entree--choix .nv-entree__titre, .nv-entree--reprise .nv-entree__titre { font-size: var(--nv-taille-titre-2); }
+    .nv-entree--choix .nv-entree__titre, .nv-entree--reprise .nv-entree__titre, .nv-entree--ailleurs .nv-entree__titre { font-size: var(--nv-taille-titre-2); }
     .nv-entree__choix { padding: var(--nv-esp-3) var(--nv-esp-4); }
     .nv-entree__case { width: 60px; height: 68px; }
     .nv-entree__carte-code { padding: var(--nv-esp-3) var(--nv-esp-4); }
@@ -663,7 +663,7 @@ body.nv {
     .nv-entree__pastille--grande { width: 52px; height: 52px; font-size: 1.4rem; }
 }
 @media (orientation: landscape) and (max-height: 380px) {
-    .nv-entree--choix .nv-entree__texte, .nv-entree--reprise .nv-entree__texte { font-size: var(--nv-taille-petite); }
+    .nv-entree--choix .nv-entree__texte, .nv-entree--reprise .nv-entree__texte, .nv-entree--ailleurs .nv-entree__texte { font-size: var(--nv-taille-petite); }
     .nv-entree__choix-icone { width: 40px; height: 40px; }
     /* 640 × 360 (#455) : les trois choix tiennent sans défiler ; le titre du choix suffit, le détail est retiré */
     .nv-entree__choix { align-items: center; padding: var(--nv-esp-2) var(--nv-esp-3); }

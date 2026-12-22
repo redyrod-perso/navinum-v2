@@ -6,6 +6,9 @@
  * - rendu DOM : {@link VueEntree}, thème `nv-entree` (`/theme/navinum.css`).
  *
  * Écrans (`Entree#modele().ecran`) :
+ * - `ailleurs` (#540) : le jeu est déjà ouvert pour ce joueur dans un autre onglet de ce navigateur (entrée refusée,
+ *   `JEU_OUVERT_AILLEURS`, ou un autre onglet a pris la main) : « Jouer dans cet onglet » ({@link Partie#jouerIci})
+ *   y prend la main, l'autre onglet affiche à son tour cet écran ;
  * - `reprise` (#540) : une partie gardée sur l'appareil n'a pas été reprise en silence (page quittée depuis plus que le
  *   délai d'inactivité, {@link Partie#repriseEnAttente}) : « Reprendre » y revient, « Nouvelle partie » la quitte
  *   proprement et mène au choix ;
@@ -29,6 +32,9 @@
  */
 import { erreurs } from '../erreurs/Erreurs.js';
 import { VueEntree } from './VueEntree.js';
+
+/** Message du catalogue pour `JEU_OUVERT_AILLEURS` : déjà dit par l'écran `ailleurs` (#540). */
+const MESSAGE_AILLEURS = erreurs.decrire(erreurs.creer('JEU_OUVERT_AILLEURS')).message;
 
 /** Caractères d'un code de partie : ni 0, O, 1 ni I (#426, comme le serveur). */
 export const ALPHABET_CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -296,12 +302,14 @@ export class Entree {
 
     /**
      * Modèle de l'écran à afficher, tiré de l'état de la partie et de ce que le joueur a choisi ou saisi.
-     * @returns {Object} `{ ecran: 'reprise'|'choix'|'rejoindre'|'salle'|'inviter'|'invitation'|null, ... }` (voir le module)
+     * @returns {Object} `{ ecran: 'ailleurs'|'reprise'|'choix'|'rejoindre'|'salle'|'inviter'|'invitation'|null, ... }` (voir le module)
      */
     modele() {
         const etat = this.partie.etat();
         const base = { jeu: this.jeu(), erreur: this.erreur, occupe: this.occupe };
         if (etat.etape === 'hors') {
+            // Un seul onglet actif par joueur et par partie (#540) : le message de l'écran remplace l'erreur
+            if (etat.ailleurs) return { ...base, ecran: 'ailleurs', erreur: this.erreur === MESSAGE_AILLEURS ? null : this.erreur };
             const reprise = this.ecranLocal === 'choix' ? this.partie.repriseEnAttente?.() : null;
             if (reprise) return { ...base, ecran: 'reprise', code: reprise.code, depuis: depuisQuand(reprise.depuis) };
             if (this.ecranLocal === 'rejoindre') {
@@ -644,6 +652,15 @@ export class Entree {
             const etat = await this.partie.reprendre({ forcer: true });
             if (!etat) throw erreurs.creer('SESSION_INTROUVABLE', 'Cette partie n\'est plus disponible : elle est finie, ou tu es parti trop longtemps.');
         });
+    }
+
+    /**
+     * « Jouer dans cet onglet » (écran `ailleurs`, #540) : prend la main sur la partie jouée dans l'autre onglet, qui se
+     * retire ({@link Partie#jouerIci}). Sans partie à reprendre : écran du choix.
+     * @returns {Promise<void>}
+     */
+    jouerIci() {
+        return this.agir(() => this.partie.jouerIci());
     }
 
     /**

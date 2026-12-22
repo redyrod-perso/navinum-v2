@@ -105,6 +105,7 @@ export class VueEntree {
         this.element.className = `nv nv-entree${modele.ecran ? ` nv-entree--${modele.ecran}` : ''}${modele.ecran === 'salle' ? ` nv-entree--${ecran}` : ''}`;
         this.element.hidden = !ecran;
         const contenu = {
+            ailleurs: () => this.ailleurs(modele),
             reprise: () => this.reprise(modele),
             choix: () => this.choix(modele),
             rejoindre: () => this.rejoindre(modele),
@@ -140,6 +141,19 @@ export class VueEntree {
         this.el('span', { class: 'nv-entree__choix-texte' },
             this.el('span', { class: 'nv-entree__choix-titre' }, titre),
             this.el('span', { class: 'nv-entree__choix-detail' }, detail)));
+    }
+
+    /** Écran 0 (#540) : jeu déjà ouvert dans un autre onglet : « Jouer dans cet onglet ». @private */
+    ailleurs(m) {
+        return [
+            this.el('div', { class: 'nv-entree__col nv-entree__col--tete' },
+                m.jeu ? this.el('span', { class: 'nv-entree__jeu' }, m.jeu) : null,
+                this.titre('Le jeu est ouvert dans un autre onglet'),
+                this.el('p', { class: 'nv-entree__texte' }, 'Tu joues déjà dans un autre onglet de ce navigateur. Continue là-bas, ou joue ici : l\'autre onglet s\'arrête.')),
+            this.el('div', { class: 'nv-entree__col nv-entree__col--choix' },
+                this.carte('ici', true, 'entrer', 'Jouer dans cet onglet', 'Tu reprends ta partie ici, à ta place.', () => this.entree.jouerIci(), m.occupe),
+                this.erreur(m)),
+        ];
     }
 
     /** Écran 0 (#540) : partie gardée, pas reprise en silence : « Reprendre » ou « Nouvelle partie ». @private */

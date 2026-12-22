@@ -501,6 +501,16 @@ Lecture :
   restaurée du cache de navigation (`pageshow` persistant) revient seule. L'état partagé est relu à la reconnexion.
   Depuis #532 : reprise d'un autre visiteur ignorée, expiration aussi d'après la dernière activité (sans `pagehide`),
   effacée par `api.auth.deconnecter()` / `oublier()`.
+- **Un seul onglet par jeu et par joueur** (#506, librairie 0.75.0, module `multijoueur/Onglet.js`) : la page qui
+  entre dans une partie prend un verrou Web Locks (`navinum:partie:<interactif>:<visiteur>`), gardé jusqu'à sa sortie
+  ou sa fermeture ; dans un autre onglet du même navigateur, le même joueur reçoit `JEU_OUVERT_AILLEURS` (reprise,
+  création, entrée par le code ou par invitation), sans appel au serveur. Constat d'origine : deux onglets ouvrent
+  chacun trois flux temps réel (présence, invitations, partie) ; en HTTP/1.1 (serveur local, `http://`), ces six flux
+  prennent les six connexions que Chrome permet vers un même hôte, et plus aucun appel ne part (le `start` de l'hôte
+  restait en attente : partie démarrée chez lui seul, faux message de configuration dans la Malle, B en salle
+  d'attente). En HTTP/2 (production), pas de blocage, mais le joueur aurait joué en double. Sans Web Locks (cadre
+  isolé, navigateur ancien) : aucune vérification. Un onglet ouvert directement et un autre dans le cadre du portail
+  ont des verrous séparés (stockage partitionné par site) : non couvert.
 - **Reprendre ou Nouvelle partie** (#540, librairie seulement) : le retour n'est silencieux que pendant le **délai
   d'inactivité** (`x-navinum.retour.inactivite`, 15 s par défaut, depuis le départ ou la dernière activité notée) ;
   au-delà, `partie.reprendre()` rend null en gardant la partie (`partie.repriseEnAttente()`) et l'entrée commune
@@ -508,7 +518,16 @@ Lecture :
   (`abandonnerReprise()` : `join` avec reprise puis `leave`, sans que la page entre dans la partie). Portail : une étape
   en cours propose dans sa bulle « Reprendre » et « Nouvelle partie » (lancement avec `?nvnouvelle=1`, lu une fois par
   la librairie, qui quitte la partie gardée, puis retiré de l'adresse). WorldTrip garde le retour silencieux
-  (`inactivite: 900`, missions solo reprises sans l'entrée). Plusieurs onglets : partie 2/2 du ticket.
+  (`inactivite: 900`, missions solo reprises sans l'entrée).
+- **Un seul onglet actif** (#540, partie 2/2, librairie 0.76.0, sur le verrou de #506) : la reprise refusée par le
+  verrou rend null (plus d'erreur) et met l'état à `ailleurs: true` (`partie.ouverteAilleurs()`), comme une création ou
+  une entrée refusée (`JEU_OUVERT_AILLEURS`) ; l'entrée commune affiche l'écran **`ailleurs`** (« Le jeu est ouvert dans
+  un autre onglet ») avec **« Jouer dans cet onglet »** (`partie.jouerIci()`) : le verrou est pris à l'autre onglet
+  (Web Locks `steal`), qui se retire sans quitter la partie côté serveur ni effacer la reprise (journal
+  `partie.ailleurs`), puis **recharge sa page** (option `retrait: 'recharger'` par défaut ; `'etat'` : le jeu gère
+  lui-même `etat.ailleurs`) et affiche à son tour l'écran `ailleurs`. Aucun jeu modifié : tous montrent leur accueil
+  quand `reprendre()` rend null. Le verrou est vérifié **avant** le délai d'inactivité, et `abandonnerReprise()` (donc
+  `?nvnouvelle=1`) lève `JEU_OUVERT_AILLEURS` au lieu de quitter la partie jouée dans l'autre onglet.
 - **Sortie pendant le jeu** (#532) : chaque jeu multijoueur a un bouton « Quitter la partie » en cours de partie (Malle
   à ranger, Archives oubliées, 7 différences : outils du jeu ; quiz « Quitter » ; Dévoilement « Abandonner » ; WorldTrip
   « Quitter le groupe » au menu, le voyage continue seul).

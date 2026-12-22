@@ -7,9 +7,30 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.76.0] - 2026-12-22
+
+### Added
+- **Un seul onglet actif par joueur et par partie** (#540, partie 2/2, sur le verrou de #506) : une entrée refusée
+  (`JEU_OUVERT_AILLEURS`) met l'état de la partie à **`ailleurs: true`** (`partie.ouverteAilleurs()`), et les écrans
+  communs affichent le nouvel écran **`ailleurs`** (« Le jeu est ouvert dans un autre onglet »), même dans un jeu qui
+  avale l'erreur de `reprendre()`. **`partie.jouerIci()`** (« Jouer dans cet onglet », `entree.jouerIci()`) prend la
+  main : le verrou est pris à l'autre onglet (Web Locks `steal`), qui **se retire** de la partie sans la quitter côté
+  serveur ni effacer la reprise (étape `hors`, `ailleurs: true`, journal `partie.ailleurs`) ; cette page revient dans
+  la partie à la place du joueur.
+
+### Fixed
+- **« Nouvelle partie » depuis un second onglet** (#540) : `reprendre()` vérifie l'onglet avant le délai d'inactivité,
+  et `abandonnerReprise()` lève `JEU_OUVERT_AILLEURS` au lieu de quitter la partie jouée dans l'autre onglet (un second
+  onglet ouvert plus de 15 s après la dernière activité notée proposait « Une partie t'attend »).
+
 ## [0.75.0] - 2026-12-22
 
 ### Added
+- **Un seul onglet par jeu et par joueur** (#506) : la page qui entre dans une partie (`reprendre`, `creer`,
+  `rejoindre`, `rejoindreParCode`, `accepterInvitation`) prend un verrou du navigateur (Web Locks) propre au jeu et au
+  visiteur, gardé jusqu'à la sortie ou la fermeture de la page. Le même joueur dans un autre onglet reçoit le nouveau
+  code d'erreur **`JEU_OUVERT_AILLEURS`** (« Ce jeu est déjà ouvert dans un autre onglet… »), sans appel au serveur.
+  Option de configuration `verrous` (`navigator.locks` par défaut ; `null` : aucune vérification).
 - **« Reprendre » ou « Nouvelle partie », délai d'inactivité** (#540, partie 1/2) : `partie.reprendre()` ne revient
   plus **en silence** dans la partie gardée quand la page a été quittée depuis plus que le délai d'inactivité
   (`x-navinum.retour.inactivite`, 15 s par défaut, option `inactivite` ; 0 : jamais en silence) : il rend null et garde
@@ -23,6 +44,12 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 ### Changed
 - Un jeu qui reprend sa partie sans passer par les écrans communs garde le retour silencieux en réglant
   `retour.inactivite` égal à `retour.delai` (WorldTrip : 900).
+
+### Fixed
+- **Même joueur dans deux onglets : plus aucun appel ne partait** (#506) : chaque onglet ouvrait trois flux temps
+  réel ; en HTTP/1.1, deux onglets prenaient les six connexions permises vers le serveur et le démarrage de la partie
+  restait en attente (partie lancée chez l'hôte seul, les autres en salle d'attente). Le second onglet n'entre plus
+  dans la partie et n'ouvre pas ses flux.
 
 ## [0.74.0] - 2026-12-20
 
